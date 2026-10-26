@@ -1,0 +1,78 @@
+# Prod trên VM riêng của Moov App, thư mục /home/moovpark/moov-app (infra/README.md).
+# Biến lấy từ file .env cùng thư mục (mẫu: .env.example). IMAGE_TAG do CI đặt bằng commit sha.
+name: moov-app
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: moov-app-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 512m
+    logging: *logging
+
+  api:
+    image: ${DOCKERHUB_USERNAME}/moov-app-api:${IMAGE_TAG:-latest}
+    container_name: moov-app-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+    mem_limit: 1g
+    logging: *logging
+
+  web:
+    image: ${DOCKERHUB_USERNAME}/moov-app-web:${IMAGE_TAG:-latest}
+    container_name: moov-app-web
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+    mem_limit: 384m
+    logging: *logging
+
+  caddy:
+    image: ${DOCKERHUB_USERNAME}/moov-app-caddy:${IMAGE_TAG:-latest}
+    container_name: moov-app-caddy
+    restart: unless-stopped
+    depends_on:
+      - api
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: 128m
+    logging: *logging
+
+volumes:
+  db_data:
+  caddy_data:
+  caddy_config:

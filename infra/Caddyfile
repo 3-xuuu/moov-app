@@ -1,0 +1,23 @@
+{
+	email {$ACME_EMAIL}
+}
+
+# app.moovpark.com: trang Moov. <slug>.app.moovpark.com: app của từng trung tâm.
+# Cả hai dùng cert lấy qua DNS-01 (Cloudflare API token), vì HTTP-01 không cấp được wildcard.
+{$APP_DOMAIN}, *.{$APP_DOMAIN} {
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+	}
+
+	encode zstd gzip
+
+	# Cùng origin cho web và API: không cần CORS, cookie học sinh đặt được trên .{$APP_DOMAIN}.
+	# Caddy giữ nguyên Host và gửi X-Forwarded-Host/Proto, API đọc ra subdomain trung tâm.
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}

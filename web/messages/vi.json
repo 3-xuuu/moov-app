@@ -1,0 +1,13 @@
+{
+  "platform": {
+    "title": "Moov App",
+    "tagline": "Trung tâm tự tạo app học cho học sinh, không cần lập trình."
+  },
+  "student": {
+    "comingSoon": "App học sinh đang được xây dựng."
+  },
+  "centerAdmin": {
+    "title": "Quản trị trung tâm {slug}",
+    "comingSoon": "Trang quản trị đang được xây dựng."
+  }
+}

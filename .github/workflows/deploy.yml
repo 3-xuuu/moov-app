@@ -1,0 +1,104 @@
+name: Deploy
+
+# Chạy tay (Actions → Deploy → Run workflow) cho tới khi VM chạy ổn.
+# Sau đó thêm `push: branches: [main]` để push main là deploy, giống moovpark-backend.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  api:
+    uses: ./.github/workflows/api.yml
+
+  web:
+    uses: ./.github/workflows/web.yml
+
+  build-and-push:
+    needs: [api, web]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - image: moov-app-api
+            context: api
+            file: api/Dockerfile
+          - image: moov-app-web
+            context: web
+            file: web/Dockerfile
+          - image: moov-app-caddy
+            context: infra
+            file: infra/Dockerfile.caddy
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      # :<sha> để rollback: trên VM đặt IMAGE_TAG=<sha cũ> rồi docker compose up -d.
+      - uses: docker/build-push-action@v5
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.image }}:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.image }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy docker-compose.yml + Caddyfile to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          source: "infra/docker-compose.yml,infra/Caddyfile"
+          target: "/home/moovpark/moov-app/"
+          strip_components: 1
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          script: |
+            set -e
+            cd /home/moovpark/moov-app
+            # Tag theo sha: compose chắc chắn tạo lại container khi image đổi (tag :latest có thể bị cache).
+            export IMAGE_TAG=${{ github.sha }}
+
+            docker compose pull api web caddy
+            docker compose up -d
+            # Caddyfile là bind mount: đổi nội dung không làm container tạo lại, phải reload.
+            docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile
+
+            # Flyway chạy lúc api khởi động. Chờ tối đa 5 phút.
+            for i in $(seq 1 30); do
+              if docker compose exec -T api curl -fsS http://localhost:8080/api/health; then
+                echo
+                break
+              fi
+              if [ "$i" -eq 30 ]; then
+                docker compose logs --tail 150 api
+                exit 1
+              fi
+              sleep 10
+            done
+
+            docker image prune -f
+            docker compose ps

@@ -1,0 +1,13 @@
+{
+  "platform": {
+    "title": "Moov App",
+    "tagline": "Centers build learning apps for their students, no coding needed."
+  },
+  "student": {
+    "comingSoon": "The student app is under construction."
+  },
+  "centerAdmin": {
+    "title": "{slug} center admin",
+    "comingSoon": "The admin area is under construction."
+  }
+}

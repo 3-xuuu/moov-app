@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: moov-app-api
+  # SPRING_DATASOURCE_URL / _USERNAME / _PASSWORD lấy từ biến môi trường (infra/docker-compose.yml).
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5434/moovapp}
+    username: ${SPRING_DATASOURCE_USERNAME:moovapp}
+    password: ${SPRING_DATASOURCE_PASSWORD:moovapp}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Schema do Flyway quản lý. Hibernate chỉ đối chiếu entity với schema.
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+server:
+  port: 8080
+  # Caddy đứng trước: tin X-Forwarded-Host/Proto để biết subdomain trung tâm và https.
+  forward-headers-strategy: framework
+
+# Caddy chuyển /api/* sang container này, nên health nằm ở /api/health.
+management:
+  endpoints:
+    web:
+      base-path: /api
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never

@@ -1,0 +1,22 @@
+# api
+api/.gradle/
+api/build/
+api/bin/
+api/.env
+
+# web
+web/node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+web/*.tsbuildinfo
+web/.env*.local
+
+# infra
+infra/.env
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
