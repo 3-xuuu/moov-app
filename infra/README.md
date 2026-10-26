@@ -58,4 +58,4 @@ IMAGE_TAG=<commit sha cũ> docker compose up -d api web caddy
 ## Ghi chú
 
 - Đổi cấu hình `db` (image, mem_limit) không tự áp dụng khi deploy, vì deploy chỉ pull `api web caddy`. Muốn áp dụng, backup trước rồi chạy `docker compose up -d db`.
-- Backup DB hằng ngày lên GCS làm ở tuần 7 (`docs/MOOV_APP_GIAI_DOAN_1_PLAN.md` trong repo moovpark).
+- Backup DB hằng ngày lên GCS làm ở tuần 7 (`docs/MOOV_APP_GIAI_DOAN_1_PLAN.md`).

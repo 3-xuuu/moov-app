@@ -2,7 +2,7 @@
 
 Trung tâm tự tạo app học cho học sinh, không cần lập trình. Chạy độc lập với moovpark-backend: repo, DB, đăng nhập và deploy riêng.
 
-Kế hoạch giai đoạn 1: `docs/MOOV_APP_GIAI_DOAN_1_PLAN.md` trong repo moovpark.
+Kế hoạch giai đoạn 1: `docs/MOOV_APP_GIAI_DOAN_1_PLAN.md`.
 
 | Thư mục | Nội dung |
 |---|---|

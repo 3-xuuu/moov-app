@@ -1,4 +1,4 @@
--- V1: bảng lõi của Moov App — docs/MOOV_APP_GIAI_DOAN_1_PLAN.md (repo moovpark) mục 4.
+-- V1: bảng lõi của Moov App — docs/MOOV_APP_GIAI_DOAN_1_PLAN.md mục 4.
 -- Trung tâm, nhân sự, setting của Moov, sổ credit, nhật ký thao tác.
 -- Bảng mã kích hoạt, học sinh, nội dung thêm ở migration của tuần tương ứng.
 
