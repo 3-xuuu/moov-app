@@ -4,6 +4,7 @@ import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -27,8 +28,20 @@ public interface StaffMembers {
     record Invitation(String email, String fullName, String locale) {
     }
 
+    /** Một trung tâm người này đang hoạt động trong đó. */
+    record Membership(UUID centerId, CenterRole role) {
+    }
+
     /** Vai trò của người này ở trung tâm, rỗng nếu chưa nhận lời mời, đã bị gỡ hoặc không thuộc trung tâm. */
     Optional<CenterRole> activeRole(UUID centerId, UUID staffUserId);
+
+    /**
+     * Các trung tâm người này đang ACTIVE (không gồm lời mời chưa nhận, tư cách đã bị gỡ). Tối đa
+     * {@link #MAX_MEMBERSHIPS}: một người thật chỉ thuộc vài trung tâm, trần này chỉ để danh sách luôn có giới hạn.
+     */
+    List<Membership> activeMemberships(UUID staffUserId);
+
+    int MAX_MEMBERSHIPS = 100;
 
     /** Chủ trung tâm đứng đầu, rồi theo thứ tự được mời. Có cả người đã bị gỡ (để mời lại). */
     PageResponse<Member> list(UUID centerId, Paging paging);

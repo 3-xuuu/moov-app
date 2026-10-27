@@ -71,6 +71,19 @@ class CenterAdminService {
         return new PageResponse<>(items, paging.page(), paging.size(), total);
     }
 
+    /** Một trung tâm (không gồm trung tâm MOOV), kèm số dư. */
+    @Transactional(readOnly = true)
+    Summary get(UUID centerId) {
+        Row row = jdbc.sql("SELECT id, slug, name, status, created_at FROM centers WHERE id = :id AND kind = 'CENTER'")
+                .param("id", centerId)
+                .query((rs, i) -> new Row(rs.getObject("id", UUID.class), rs.getString("slug"), rs.getString("name"),
+                        rs.getString("status"), rs.getObject("created_at", OffsetDateTime.class).toInstant()))
+                .optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không tìm thấy trung tâm."));
+        int balance = credits.balances(List.of(centerId)).getOrDefault(centerId, 0);
+        return new Summary(row.id(), row.slug(), row.name(), row.status(), row.createdAt(), balance);
+    }
+
     /** Đổi trạng thái. Cùng trạng thái hiện tại thì không làm gì và không ghi nhật ký. @return trạng thái sau khi đổi */
     @Transactional
     String changeStatus(UUID centerId, String newStatus, String reason, UUID actorStaffId) {

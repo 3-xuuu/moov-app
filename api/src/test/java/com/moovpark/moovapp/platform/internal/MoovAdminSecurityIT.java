@@ -44,6 +44,7 @@ class MoovAdminSecurityIT {
     /** Mọi endpoint của khu Moov admin, kể cả ghi: thêm endpoint mới thì thêm vào đây. */
     private final List<Function<Cookie, MockHttpServletRequestBuilder>> endpoints = List.of(
             c -> withCookie(get("/api/moov-admin/centers"), c),
+            c -> withCookie(get("/api/moov-admin/centers/" + SOME_ID), c),
             c -> withCookie(patch("/api/moov-admin/centers/" + SOME_ID + "/status").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"status\":\"CLOSED\",\"reason\":\"test\"}"), c),
             c -> withCookie(get("/api/moov-admin/centers/" + SOME_ID + "/credit-ledger"), c),

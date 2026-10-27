@@ -51,6 +51,11 @@ class CenterAdminController {
         return centers.search(q, status, Paging.of(page, size));
     }
 
+    @GetMapping("/{centerId}")
+    CenterAdminService.Summary get(@PathVariable UUID centerId) {
+        return centers.get(centerId);
+    }
+
     @PatchMapping("/{centerId}/status")
     StatusResponse changeStatus(@PathVariable UUID centerId, @Valid @RequestBody ChangeStatusRequest request) {
         return new StatusResponse(centers.changeStatus(centerId, request.status(), request.reason(), currentStaff.requireId()));

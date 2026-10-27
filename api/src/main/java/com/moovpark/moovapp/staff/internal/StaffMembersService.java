@@ -62,6 +62,19 @@ class StaffMembersService implements StaffMembers {
 
     @Override
     @Transactional(readOnly = true)
+    public List<Membership> activeMemberships(UUID staffUserId) {
+        return jdbc.sql("""
+                        SELECT center_id, role FROM center_members
+                         WHERE staff_user_id = :staff AND status = 'ACTIVE'
+                         LIMIT :limit""")
+                .param("staff", staffUserId)
+                .param("limit", MAX_MEMBERSHIPS)
+                .query((rs, i) -> new Membership(rs.getObject("center_id", UUID.class), CenterRole.valueOf(rs.getString("role"))))
+                .list();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public PageResponse<Member> list(UUID centerId, Paging paging) {
         long total = jdbc.sql("SELECT count(*) FROM center_members WHERE center_id = :center")
                 .param("center", centerId)

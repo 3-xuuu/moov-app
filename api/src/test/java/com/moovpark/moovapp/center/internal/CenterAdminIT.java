@@ -122,6 +122,24 @@ class CenterAdminIT {
                 .andExpect(jsonPath("$.size").value(1)).andExpect(jsonPath("$.page").value(0));
     }
 
+    // ── Một trung tâm ─────────────────────────────────────────────────────────
+
+    @Test
+    void oneCenterComesWithItsBalanceButNeverTheMoovCenter() throws Exception {
+        UUID id = newCenter("bee-center", "Bee", "SUSPENDED", "2026-01-01");
+        jdbc.update("UPDATE centers SET credit_balance = 7 WHERE id = ?", id);
+        UUID moov = jdbc.queryForObject("SELECT id FROM centers WHERE kind = 'MOOV'", UUID.class);
+
+        mvc.perform(get("/api/moov-admin/centers/" + id).cookie(admin.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slug").value("bee-center"))
+                .andExpect(jsonPath("$.status").value("SUSPENDED"))
+                .andExpect(jsonPath("$.creditBalance").value(7));
+        mvc.perform(get("/api/moov-admin/centers/" + moov).cookie(admin.cookie()))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CENTER_NOT_FOUND"));
+        mvc.perform(get("/api/moov-admin/centers/" + UUID.randomUUID()).cookie(admin.cookie())).andExpect(status().isNotFound());
+    }
+
     // ── Đổi trạng thái ────────────────────────────────────────────────────────
 
     @Test
