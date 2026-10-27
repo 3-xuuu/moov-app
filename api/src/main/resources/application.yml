@@ -24,6 +24,12 @@ spring:
   flyway:
     enabled: true
 
+# OpenAPI cho npm run gen:api. Mặc định tắt, chỉ bật ở application-dev.yml.
+# /v3/api-docs nằm ngoài /api nên Caddy không mở ra ngoài, nhưng prod vẫn tắt cho chắc.
+springdoc:
+  api-docs:
+    enabled: false
+
 server:
   port: 8080
   # Caddy đứng trước: tin X-Forwarded-Host/Proto để biết subdomain trung tâm và https.

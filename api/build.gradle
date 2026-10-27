@@ -18,6 +18,13 @@ repositories {
     mavenCentral()
 }
 
+dependencyManagement {
+    imports {
+        // Dòng 1.3 của Spring Modulith đi với Boot 3.4 (1.4 trở lên cần Boot 3.5).
+        mavenBom 'org.springframework.modulith:spring-modulith-bom:1.3.12'
+    }
+}
+
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
@@ -25,6 +32,9 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.flywaydb:flyway-core'
     implementation 'org.flywaydb:flyway-database-postgresql'
+    // OpenAPI để web sinh type TS (npm run gen:api). Chỉ bật ở profile dev (application-dev.yml).
+    // 2.8.8 là bản cuối build trên Boot 3.4, từ 2.8.9 cần Boot 3.5.
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:2.8.8'
     runtimeOnly 'org.postgresql:postgresql'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
@@ -32,9 +42,16 @@ dependencies {
     // Cấu hình: src/test/java/.../testsupport/EmbeddedPostgresAutoConfiguration.
     testImplementation platform('io.zonky.test.postgres:embedded-postgres-binaries-bom:16.15.0')
     testImplementation 'io.zonky.test:embedded-postgres:2.2.2'
+    // Kiểm tra ranh giới module: src/test/java/.../ModularityTests.
+    testImplementation 'org.springframework.modulith:spring-modulith-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 tasks.named('test') {
     useJUnitPlatform()
+}
+
+// bootRun là chạy ở máy dev, nên bật profile dev (application-dev.yml).
+tasks.named('bootRun') {
+    args '--spring.profiles.active=dev'
 }
