@@ -106,7 +106,7 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 
 | Module | Sở hữu |
 |---|---|
-| `center` | `centers` (trừ các cột credit). Đăng ký trung tâm, bootstrap trung tâm MOOV và Moov admin đầu tiên, Moov admin xem danh sách và đổi trạng thái, quản lý giáo viên của trung tâm. Public API: `CenterAccess` (cổng phân quyền `/api/admin/**`) |
+| `center` | `centers` (trừ các cột credit). Đăng ký trung tâm, bootstrap trung tâm MOOV và Moov admin đầu tiên, Moov admin xem danh sách và đổi trạng thái, quản lý giáo viên của trung tâm, tên app/màu/logo/icon và endpoint công khai `/api/public/centers/current`. Public API: `CenterAccess` (cổng phân quyền `/api/admin/**`) |
 | `staff` | `staff_users`, `center_members`, `refresh_tokens`, `staff_tokens`. Public API: `StaffOnboarding` (tạo chủ trung tâm, Moov admin), `StaffMembers` (vai trò theo trung tâm, mời và gỡ giáo viên), `CenterRole` |
 | `student` | `students`, `student_center_profiles`, `devices`, `otp_challenges` |
 | `credit` | `credit_ledger`, `topup_orders`, các cột `centers.credit_balance`, `code_issuing_blocked`, `min_topup_exempt`. Public API: `CreditQuery` (đọc số dư) |
@@ -116,6 +116,7 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 | `report` | `export_jobs`. Đọc dữ liệu qua service của `learning` và `code` |
 | `platform` | `platform_settings`, `audit_log`, `rate_limits`. Public API: `RateLimiter`, `AuditLog`, `PlatformSettings`. Chỉ phụ thuộc `shared` |
 | `notification` | `email_outbox`. Public API: `EmailOutbox.enqueue(...)`, `EmailSender` |
+| `storage` | Không có bảng. Cổng ra nơi lưu file. Public API: `FileStorage` (hiện chỉ bucket công khai). Chỉ phụ thuộc `shared` |
 | `shared` | Không có bảng. Module OPEN (package con dùng được từ module khác): `tenant` (`CurrentTenant`), `error` (`ApiException`, `GlobalExceptionHandler`), `web` (`OriginCheckFilter`, `ClientIp`, `ProblemResponseWriter`, `PageResponse`, `Paging`), `security` (`CurrentStaff`), `AppUrls`, sau này mã hoá PII |
 
 **Đăng nhập nhân sự (module `staff`)**
@@ -140,6 +141,15 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 - Mời có hạn mức vì ai cũng đăng ký trung tâm được: 20 lời mời/giờ/trung tâm và 3/ngày/người nhận (người nhận tính chung mọi trung tâm).
 - Gỡ giáo viên (`DELETE /api/admin/members/{staffUserId}`) đặt DISABLED, có hiệu lực ngay ở trung tâm đó và không đụng trung tâm khác của người ấy. Không gỡ được chủ trung tâm; đổi chủ chưa làm.
 - Đặt trong module `center` (không phải `staff`) vì `center` đã phụ thuộc `staff`: `staff` mà gọi lại `center` để đổi slug ra id thì thành vòng phụ thuộc. `staff` sở hữu dữ liệu và lộ `StaffMembers`.
+
+**Thương hiệu trung tâm và file công khai (module `center`, `storage`)**
+
+- `GET`/`PUT /api/admin/branding` (tên app, màu `#rrggbb`; để trống là về mặc định) và `PUT /api/admin/branding/logo` (multipart `file`): chỉ OWNER. Ghi `audit_log` (`center.branding_update`, `center.logo_update`).
+- Logo do người dùng gửi nên `LogoProcessor` không tin gì: loại ảnh đoán từ nội dung (chỉ PNG, JPEG), đọc kích thước từ phần đầu file trước khi giải mã (mỗi cạnh 128–4096 px, tối đa 16 triệu điểm ảnh, file ≤ 2MB) để chặn ảnh nén cực lớn, rồi vẽ lại từ đầu nên metadata của ảnh gốc không đi theo. Không dùng ImageIO tạo file tạm (`MemoryCacheImageInputStream`). Giới hạn 2MB cũng đặt ở `spring.servlet.multipart`: nâng khi làm upload ảnh/audio của Studio, và kiểm tra riêng từng loại ở controller.
+- Một lần tải logo sinh cả bộ: `logo.png`, `icon-192`, `icon-512`, `icon-maskable-512`, `apple-touch-180`, cùng thư mục `centers/<centerId>/<hash>/`. Hash là SHA-256 của ảnh gốc, nên đổi logo thì ra URL mới và điện thoại không giữ icon cũ (plan mục 4.8). Chỉ khi đã tải đủ bộ mới đổi `centers.logo_url`; URL icon suy ra từ `logo_url` (`IconUrls`), không có cột riêng. Icon maskable và apple-touch nền trắng cố định, không theo màu chính, vì màu đổi được sau khi icon đã cắt.
+- Xử lý ảnh và tải lên storage làm NGOÀI transaction (bản GCS là lời gọi HTTP); transaction chỉ bọc câu UPDATE và nhật ký ở cuối. Tải logo giới hạn 10 lượt/giờ/trung tâm vì mỗi lượt giải mã và nén 5 ảnh trên VM 1 vCPU.
+- `FileStorage.putPublic(key, bytes, contentType)` trả URL không hết hạn. Dev và test dùng `LocalFileStorage` (`moovapp.storage.type=local`, thư mục `api/var/files`, đã trong `.gitignore`) và `LocalFileController` phát lại ở `/api/public/files/<key>` (chỉ `.png`, URL tương đối nên cùng origin với trang). **Bản GCS chưa làm**: `moovapp.storage.type` để trống thì api không khởi động, để prod không lặng lẽ ghi file vào ổ đĩa VM. Phải làm xong trước khi deploy.
+- `GET /api/public/centers/current` (công khai, trung tâm lấy từ host): slug, tên, tên app đã chốt (tên app, hoặc tên trung tâm nếu chưa đặt), màu, ngôn ngữ, logo, icon. Không số dư, trạng thái hay thành viên. Trung tâm MOOV trả 404: nó là kho giáo trình, không có app học sinh. Đây là endpoint để server của web dựng layout và `manifest.webmanifest`.
 
 **Khu Moov admin (`/api/moov-admin/**`)**
 

@@ -3,6 +3,8 @@ api/.gradle/
 api/build/
 api/bin/
 api/.env
+# file tải lên khi chạy dev (LocalFileStorage)
+api/var/
 
 # web
 web/node_modules/

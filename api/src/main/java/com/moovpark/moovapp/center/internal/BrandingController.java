@@ -1,0 +1,77 @@
+package com.moovpark.moovapp.center.internal;
+
+import com.moovpark.moovapp.center.CenterAccess;
+import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.staff.CenterRole;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.time.Duration;
+
+/** Chủ trung tâm đổi tên app, màu chính và logo. Trung tâm luôn lấy từ host ({@link CenterAccess}). */
+@RestController
+@RequestMapping("/api/admin/branding")
+class BrandingController {
+
+    // Mỗi lần tải logo là một lượt giải mã và nén 5 ảnh trên VM 1 vCPU (plan mục 4.12).
+    private static final int LOGO_UPLOADS_PER_HOUR = 10;
+
+    private final CenterAccess access;
+    private final BrandingService branding;
+    private final RateLimiter limiter;
+
+    BrandingController(CenterAccess access, BrandingService branding, RateLimiter limiter) {
+        this.access = access;
+        this.branding = branding;
+        this.limiter = limiter;
+    }
+
+    /** @param appName null = chưa đặt, app dùng tên trung tâm. @param icons null nếu chưa có logo */
+    record BrandingResponse(String appName, String primaryColor, String logoUrl, IconUrls icons) {
+
+        static BrandingResponse of(BrandingService.Branding b) {
+            return new BrandingResponse(b.appName(), b.primaryColor(), b.logoUrl(), IconUrls.of(b.logoUrl()));
+        }
+    }
+
+    /** Gửi cả hai trường mỗi lần; trường để trống nghĩa là về mặc định. */
+    record UpdateBrandingRequest(
+            @Size(max = 100) String appName,
+            @Pattern(regexp = "#[0-9a-fA-F]{6}", message = "Màu dạng #rrggbb.") String primaryColor) {
+    }
+
+    @GetMapping
+    BrandingResponse get() {
+        CenterAccess.Context center = access.require(CenterRole.OWNER);
+        return BrandingResponse.of(branding.get(center.centerId()));
+    }
+
+    @PutMapping
+    BrandingResponse update(@Valid @RequestBody UpdateBrandingRequest request) {
+        CenterAccess.Context center = access.require(CenterRole.OWNER);
+        return BrandingResponse.of(branding.update(center, request.appName(), request.primaryColor()));
+    }
+
+    /** File lớn hơn 2MB bị Spring chặn từ trước (413 {@code HTTP_413}); {@link LogoProcessor} kiểm tra lại cùng giới hạn đó. */
+    @PutMapping("/logo")
+    BrandingResponse uploadLogo(@RequestParam("file") MultipartFile file) {
+        CenterAccess.Context center = access.require(CenterRole.OWNER);
+        limiter.check(RateLimiter.key("logo:center", center.centerId().toString()), LOGO_UPLOADS_PER_HOUR, Duration.ofHours(1));
+        try {
+            return BrandingResponse.of(branding.replaceLogo(center, file.getBytes()));
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IMAGE", "Không đọc được ảnh tải lên.");
+        }
+    }
+}

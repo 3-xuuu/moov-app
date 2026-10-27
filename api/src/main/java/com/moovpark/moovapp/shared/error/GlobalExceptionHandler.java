@@ -12,6 +12,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.util.List;
@@ -29,6 +30,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ApiException.class)
     public ProblemDetail handleApi(ApiException ex) {
         return problem(ex.status(), ex.code(), ex.getMessage());
+    }
+
+    /**
+     * Gửi JSON (hay không gửi gì) tới endpoint upload là lỗi của client, không phải lỗi hệ thống. File quá lớn
+     * ({@code MaxUploadSizeExceededException}, cũng là một MultipartException) có handler cụ thể hơn ở lớp cha: 413.
+     */
+    @ExceptionHandler(MultipartException.class)
+    public ProblemDetail handleMultipart(MultipartException ex) {
+        return problem(HttpStatus.BAD_REQUEST, "HTTP_400", "Yêu cầu phải là multipart/form-data kèm file.");
     }
 
     @ExceptionHandler(Exception.class)

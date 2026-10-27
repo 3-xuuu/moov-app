@@ -11,6 +11,11 @@ spring:
       maximum-pool-size: 10
       # Hết kết nối thì báo lỗi sau 5 giây, không để request treo 30 giây (mặc định của Hikari).
       connection-timeout: 5000
+  # Logo tối đa 2MB (LogoProcessor). Nâng khi làm upload ảnh/audio của Studio (plan mục 4.8), kiểm tra riêng từng loại ở controller.
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
   jpa:
     open-in-view: false
     hibernate:
@@ -56,6 +61,10 @@ moovapp:
   bootstrap:
     # Email Moov admin đầu tiên. Chỉ dùng khi chưa có Moov admin nào; tạo xong thì gỡ biến này được.
     admin-email: ${MOOV_BOOTSTRAP_ADMIN_EMAIL:}
+  storage:
+    # local (dev, test: thư mục trên máy). Bản GCS cho prod chưa làm, nên mặc định để trống: api không khởi động nếu thiếu.
+    type:
+    local-dir: ./var/files
   center:
     # Phiên bản Điều khoản + Chính sách bảo mật lưu khi chủ trung tâm tick đồng ý (plan mục 4.10).
     terms-version: draft-1

@@ -1,0 +1,100 @@
+package com.moovpark.moovapp.center.internal;
+
+import com.moovpark.moovapp.center.CenterAccess;
+import com.moovpark.moovapp.platform.AuditLog;
+import com.moovpark.moovapp.storage.FileStorage;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Tên app, màu chính, logo và icon của trung tâm (plan mục 4.10). Không đánh dấu {@code @Transactional}: xử lý ảnh và tải
+ * lên storage (bản GCS là lời gọi HTTP) làm trước, ngoài transaction; DB chỉ cập nhật trong một transaction ngắn ở cuối.
+ */
+@Service
+class BrandingService {
+
+    /** Tên file trong thư mục của một lần tải logo. Các icon suy ra từ URL của logo: xem {@link IconUrls#of}. */
+    static final String LOGO_FILE = "logo.png";
+
+    /** Giá trị riêng của trung tâm; null = chưa đặt (app dùng tên trung tâm, màu mặc định, không có logo). */
+    record Branding(String appName, String primaryColor, String logoUrl) {
+    }
+
+    private final JdbcClient jdbc;
+    private final FileStorage storage;
+    private final AuditLog audit;
+    private final TransactionTemplate tx;
+
+    BrandingService(JdbcClient jdbc, FileStorage storage, AuditLog audit, TransactionTemplate tx) {
+        this.jdbc = jdbc;
+        this.storage = storage;
+        this.audit = audit;
+        this.tx = tx;
+    }
+
+    Branding get(UUID centerId) {
+        return jdbc.sql("SELECT app_name, primary_color, logo_url FROM centers WHERE id = :id")
+                .param("id", centerId)
+                .query((rs, i) -> new Branding(rs.getString("app_name"), rs.getString("primary_color"), rs.getString("logo_url")))
+                .single();
+    }
+
+    /** @param appName null hoặc rỗng = dùng tên trung tâm. @param primaryColor null = màu mặc định, dạng {@code #rrggbb} */
+    Branding update(CenterAccess.Context center, String appName, String primaryColor) {
+        String name = appName == null || appName.isBlank() ? null : appName.trim();
+        String color = primaryColor == null ? null : primaryColor.toLowerCase(Locale.ROOT);
+        return tx.execute(status -> {
+            Branding before = get(center.centerId());
+            jdbc.sql("UPDATE centers SET app_name = :name, primary_color = :color, updated_at = now() WHERE id = :id")
+                    .param("name", name)
+                    .param("color", color)
+                    .param("id", center.centerId())
+                    .update();
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("appName", change(before.appName(), name));
+            payload.put("primaryColor", change(before.primaryColor(), color));
+            audit.record(AuditLog.ACTOR_STAFF, center.staffId(), center.centerId(), "center.branding_update", "center",
+                    center.centerId().toString(), payload);
+            return new Branding(name, color, before.logoUrl());
+        });
+    }
+
+    /**
+     * Đổi logo: sinh icon rồi tải cả bộ lên storage trước, chỉ khi xong hết mới đổi {@code logo_url}. Lỗi giữa chừng thì
+     * trung tâm vẫn dùng logo cũ nguyên vẹn (file mồ côi trong storage không ai trỏ tới).
+     */
+    Branding replaceLogo(CenterAccess.Context center, byte[] upload) {
+        LogoProcessor.Result images = LogoProcessor.process(upload);
+        // Tên thư mục chứa hash ảnh gốc: logo mới ra URL mới, nên trình duyệt và điện thoại không giữ icon cũ.
+        String dir = "centers/" + center.centerId() + "/" + images.hash() + "/";
+        String logoUrl = storage.putPublic(dir + LOGO_FILE, images.logo(), "image/png");
+        storage.putPublic(dir + IconUrls.ICON_192, images.icon192(), "image/png");
+        storage.putPublic(dir + IconUrls.ICON_512, images.icon512(), "image/png");
+        storage.putPublic(dir + IconUrls.MASKABLE_512, images.maskable512(), "image/png");
+        storage.putPublic(dir + IconUrls.APPLE_TOUCH_180, images.appleTouch180(), "image/png");
+
+        return tx.execute(status -> {
+            jdbc.sql("UPDATE centers SET logo_url = :url, updated_at = now() WHERE id = :id")
+                    .param("url", logoUrl)
+                    .param("id", center.centerId())
+                    .update();
+            audit.record(AuditLog.ACTOR_STAFF, center.staffId(), center.centerId(), "center.logo_update", "center",
+                    center.centerId().toString(), Map.of("hash", images.hash()));
+            return get(center.centerId());
+        });
+    }
+
+    /** Map.of không nhận null, mà "chưa đặt" là giá trị hợp lệ của cả hai trường. */
+    private static Map<String, Object> change(String from, String to) {
+        Map<String, Object> change = new LinkedHashMap<>();
+        change.put("from", from);
+        change.put("to", to);
+        return change;
+    }
+}
