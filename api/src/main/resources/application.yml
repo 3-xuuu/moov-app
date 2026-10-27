@@ -30,6 +30,10 @@ springdoc:
   api-docs:
     enabled: false
 
+moovapp:
+  # Tên miền gốc: trang Moov ở chính nó, app trung tâm ở <slug>.<app-domain> (plan mục 4.4).
+  app-domain: ${APP_DOMAIN:app.moovpark.com}
+
 server:
   port: 8080
   # Caddy đứng trước: tin X-Forwarded-Host/Proto để biết subdomain trung tâm và https.

@@ -4,3 +4,7 @@
 springdoc:
   api-docs:
     enabled: true
+
+# Dev mở web ở app.localhost / abc.app.localhost (README.md, mục Chạy ở máy dev).
+moovapp:
+  app-domain: ${APP_DOMAIN:app.localhost}

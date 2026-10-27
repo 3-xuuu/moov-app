@@ -50,6 +50,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      # api cần biết tên miền gốc để nhận ra trung tâm từ host và kiểm tra Origin.
+      APP_DOMAIN: ${APP_DOMAIN}
     # Khi tắt, Spring chờ request đang chạy tối đa 30 giây. Docker mặc định kill sau 10 giây.
     stop_grace_period: 40s
     mem_limit: 1g
