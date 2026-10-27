@@ -13,6 +13,18 @@ services:
     image: postgres:16-alpine
     container_name: moov-app-db
     restart: unless-stopped
+    # Log query chậm hơn 500ms để biết chỗ thiếu index.
+    # Huỷ transaction bỏ treo quá 60 giây, để không giữ khoá dòng centers mãi.
+    # Deploy không tạo lại db: đổi mục này phải áp dụng tay (infra/README.md).
+    command:
+      - postgres
+      - -c
+      - log_min_duration_statement=500ms
+      - -c
+      - idle_in_transaction_session_timeout=60s
+    # Docker mặc định /dev/shm 64MB, query song song của Postgres có thể lỗi
+    # "could not resize shared memory segment".
+    shm_size: 128mb
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
@@ -38,6 +50,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+    # Khi tắt, Spring chờ request đang chạy tối đa 30 giây. Docker mặc định kill sau 10 giây.
+    stop_grace_period: 40s
     mem_limit: 1g
     logging: *logging
 
@@ -47,6 +61,8 @@ services:
     restart: unless-stopped
     environment:
       APP_DOMAIN: ${APP_DOMAIN}
+      # Heap Node nhỏ hơn mem_limit, để GC chạy trước khi container bị kill vì hết RAM.
+      NODE_OPTIONS: --max-old-space-size=256
     mem_limit: 384m
     logging: *logging
 

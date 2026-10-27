@@ -14,7 +14,7 @@ Moov App chạy trên 1 VM GCP riêng, tách khỏi VM của moovpark-backend. V
 Làm đúng thứ tự. Bước 5 cần VM đã chạy, nếu không Caddy không lấy được cert.
 
 1. **Tạo VM** trên GCP Console:
-   - Máy `e2-medium` (2 vCPU, 4GB), Ubuntu 24.04 LTS, đĩa 30GB, cùng region với VM hiện tại.
+   - Máy `e2-medium` (4GB), Ubuntu 24.04 LTS, đĩa 30GB, cùng region với VM hiện tại. Đây là máy shared-core: chạy bền 1 vCPU, chỉ lên 2 vCPU trong thời gian ngắn. Sức chịu tải ở plan mục 4.12.
    - Đặt IP ngoài là static.
    - Firewall: mở `tcp:80`, `tcp:443`, `udp:443`.
 2. **Cài Docker** (SSH vào VM):
@@ -52,10 +52,16 @@ curl -sI https://test.app.moovpark.com/ | head -1   # HTTP/2 200, cert wildcard 
 
 ```bash
 cd /home/moovpark/moov-app
-IMAGE_TAG=<commit sha cũ> docker compose up -d api web caddy
+IMAGE_TAG=<commit sha cũ> docker compose up -d --no-deps api web caddy
 ```
 
 ## Ghi chú
 
-- Đổi cấu hình `db` (image, mem_limit) không tự áp dụng khi deploy, vì deploy chỉ pull `api web caddy`. Muốn áp dụng, backup trước rồi chạy `docker compose up -d db`.
+- Deploy làm api ngừng vài chục giây. Caddy giữ request chờ tối đa 30 giây. Chỉ deploy ngoài 17h–22h và không deploy khi trung tâm có lịch thi.
+- Deploy không tạo lại container `db` (`--no-recreate`), để DB không khởi động lại khi chưa backup. Đổi cấu hình `db` trong `docker-compose.yml` (image, `command`, `mem_limit`...) phải áp dụng tay trên VM. Làm ngoài giờ học, vì DB khởi động lại thì api lỗi trong lúc đó:
+  ```bash
+  cd /home/moovpark/moov-app
+  docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > ~/moovapp-$(date +%F-%H%M).dump
+  docker compose up -d db
+  ```
 - Backup DB hằng ngày lên GCS làm ở tuần 7 (`docs/MOOV_APP_GIAI_DOAN_1_PLAN.md`).

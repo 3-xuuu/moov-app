@@ -6,11 +6,21 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5434/moovapp}
     username: ${SPRING_DATASOURCE_USERNAME:moovapp}
     password: ${SPRING_DATASOURCE_PASSWORD:moovapp}
+    hikari:
+      # 10 kết nối đủ cho VM 1 vCPU (plan mục 4.12).
+      maximum-pool-size: 10
+      # Hết kết nối thì báo lỗi sau 5 giây, không để request treo 30 giây (mặc định của Hikari).
+      connection-timeout: 5000
   jpa:
     open-in-view: false
     hibernate:
       # Schema do Flyway quản lý. Hibernate chỉ đối chiếu entity với schema.
       ddl-auto: validate
+    properties:
+      # Insert lô 1.000 mã theo nhóm 50 dòng, không phải 1.000 lần gọi DB.
+      # Chỉ có tác dụng khi id sinh ở app (AGENTS.md, mục API).
+      hibernate.jdbc.batch_size: 50
+      hibernate.order_inserts: true
   flyway:
     enabled: true
 

@@ -13,11 +13,17 @@
 
 	# Cùng origin cho web và API: không cần CORS, cookie học sinh đặt được trên .{$APP_DOMAIN}.
 	# Caddy giữ nguyên Host và gửi X-Forwarded-Host/Proto, API đọc ra subdomain trung tâm.
+	# Deploy làm api/web khởi động lại mất vài chục giây. Không kết nối được thì
+	# Caddy thử lại tới 30 giây, request chờ thay vì nhận 502 ngay (plan mục 4.12).
 	handle /api/* {
-		reverse_proxy api:8080
+		reverse_proxy api:8080 {
+			lb_try_duration 30s
+		}
 	}
 
 	handle {
-		reverse_proxy web:3000
+		reverse_proxy web:3000 {
+			lb_try_duration 30s
+		}
 	}
 }

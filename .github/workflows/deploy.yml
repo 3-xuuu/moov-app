@@ -83,7 +83,10 @@ jobs:
             export IMAGE_TAG=${{ github.sha }}
 
             docker compose pull api web caddy
-            docker compose up -d
+            # db: chỉ tạo khi chưa có, không tạo lại khi cấu hình đổi.
+            # Đổi cấu hình db phải áp dụng tay sau khi backup (infra/README.md).
+            docker compose up -d --no-recreate db
+            docker compose up -d --no-deps api web caddy
             # Caddyfile là bind mount: đổi nội dung không làm container tạo lại, phải reload.
             docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile
 
