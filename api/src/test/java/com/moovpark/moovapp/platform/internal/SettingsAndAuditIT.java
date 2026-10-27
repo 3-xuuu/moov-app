@@ -1,0 +1,192 @@
+package com.moovpark.moovapp.platform.internal;
+
+import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.testsupport.StaffFixtures;
+import com.moovpark.moovapp.testsupport.TestDb;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class SettingsAndAuditIT {
+
+    /** Giá trị seed của V1: khôi phục sau mỗi test vì cả context dùng chung một DB. */
+    private static final Map<String, String> SEED = Map.of(
+            "code.credit_cost", "{\"OWN\": {\"3\": 1, \"6\": 1, \"12\": 1}, \"LIBRARY\": {\"3\": 1, \"6\": 1, \"12\": 1}}",
+            "code.max_per_batch", "1000",
+            "min_topup", "{\"period\": \"MONTH\", \"credits\": 0, \"grace_days\": 30}",
+            "storage.quota_bytes", "2147483648",
+            "device.max_active", "2",
+            "device.self_remove_per_year", "3");
+
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    JdbcTemplate jdbc;
+    @Autowired
+    PasswordEncoder encoder;
+    @Autowired
+    PlatformSettings settings;
+
+    StaffFixtures.Admin admin;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        TestDb.resetStaffAndCenters(jdbc);
+        admin = new StaffFixtures(mvc, jdbc, encoder).newAdmin();
+    }
+
+    @AfterEach
+    void restoreSeed() {
+        TestDb.resetStaffAndCenters(jdbc);
+        SEED.forEach((key, value) -> jdbc.update("UPDATE platform_settings SET value = CAST(? AS jsonb), updated_by = NULL WHERE key = ?", value, key));
+    }
+
+    // ── Settings ──────────────────────────────────────────────────────────────
+
+    @Test
+    void listReturnsEverySeededSettingSortedByKey() throws Exception {
+        mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(6))
+                .andExpect(jsonPath("$[0].key").value("code.credit_cost"))
+                .andExpect(jsonPath("$[0].value.OWN['12']").value(1))
+                .andExpect(jsonPath("$[1].key").value("code.max_per_batch"))
+                .andExpect(jsonPath("$[1].value").value(1000));
+    }
+
+    @Test
+    void updatingASettingChangesItEverywhereAndLeavesBeforeAndAfterInTheAudit() throws Exception {
+        put("device.max_active", "3")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.key").value("device.max_active"))
+                .andExpect(jsonPath("$.value").value(3))
+                .andExpect(jsonPath("$.updatedBy").value(admin.id().toString()));
+
+        assertThat(settings.getInt("device.max_active")).as("code khác đọc qua PlatformSettings thấy giá trị mới").isEqualTo(3);
+        assertThat(jdbc.queryForMap("SELECT actor_id, action, target_type, target_id, payload->>'before' AS b, payload->>'after' AS a FROM audit_log"))
+                .containsEntry("actor_id", admin.id()).containsEntry("action", "setting.update")
+                .containsEntry("target_type", "setting").containsEntry("target_id", "device.max_active")
+                .containsEntry("b", "2").containsEntry("a", "3");
+    }
+
+    @Test
+    void structuredSettingsCanBeUpdatedToo() throws Exception {
+        put("min_topup", "{\"period\":\"YEAR\",\"credits\":120,\"grace_days\":45}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.value.period").value("YEAR")).andExpect(jsonPath("$.value.credits").value(120));
+        put("code.credit_cost", "{\"OWN\":{\"3\":1,\"6\":2,\"12\":3},\"LIBRARY\":{\"3\":2,\"6\":3,\"12\":4}}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.value.LIBRARY['12']").value(4));
+
+        assertThat(settings.get("min_topup").get("grace_days").asInt()).isEqualTo(45);
+    }
+
+    @Test
+    void invalidValuesAreRefusedAndChangeNothing() throws Exception {
+        put("device.max_active", "0").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SETTING_INVALID"));
+        put("device.max_active", "\"3\"").andExpect(status().isBadRequest());
+        put("min_topup", "{\"period\":\"WEEK\",\"credits\":0,\"grace_days\":30}").andExpect(status().isBadRequest());
+        put("code.max_per_batch", "null").andExpect(status().isBadRequest());
+
+        assertThat(settings.getInt("device.max_active")).isEqualTo(2);
+        assertThat(settings.getInt("code.max_per_batch")).isEqualTo(1000);
+        assertThat(count("audit_log")).isZero();
+    }
+
+    @Test
+    void unknownSettingsAreNotFoundAndCannotBeCreated() throws Exception {
+        put("made.up_key", "1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SETTING_NOT_FOUND"));
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(6);
+    }
+
+    @Test
+    void aBodyWithoutAValueIsRefused() throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/moov-admin/settings/device.max_active")
+                        .cookie(admin.cookie()).header("Origin", StaffFixtures.ORIGIN).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    }
+
+    // ── Nhật ký ───────────────────────────────────────────────────────────────
+
+    @Test
+    void auditLogListsNewestFirstAndFiltersByCenterAndAction() throws Exception {
+        UUID centerA = newCenter("audit-a");
+        UUID centerB = newCenter("audit-b");
+        audit(centerA, "credit.manual_adjust");
+        audit(centerA, "center.status_change");
+        audit(centerB, "credit.manual_adjust");
+        audit(null, "setting.update");
+
+        mvc.perform(get("/api/moov-admin/audit-log").cookie(admin.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(4))
+                .andExpect(jsonPath("$.items[0].action").value("setting.update"))
+                .andExpect(jsonPath("$.items[3].centerId").value(centerA.toString()));
+        mvc.perform(get("/api/moov-admin/audit-log?centerId=" + centerA).cookie(admin.cookie()))
+                .andExpect(jsonPath("$.total").value(2));
+        mvc.perform(get("/api/moov-admin/audit-log?action=credit.manual_adjust").cookie(admin.cookie()))
+                .andExpect(jsonPath("$.total").value(2));
+        mvc.perform(get("/api/moov-admin/audit-log?centerId=" + centerA + "&action=credit.manual_adjust").cookie(admin.cookie()))
+                .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].action").value("credit.manual_adjust"));
+        mvc.perform(get("/api/moov-admin/audit-log?centerId=" + UUID.randomUUID()).cookie(admin.cookie()))
+                .andExpect(jsonPath("$.total").value(0)).andExpect(jsonPath("$.items.length()").value(0));
+    }
+
+    @Test
+    void auditLogPagesAndCapsTheSize() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            audit(null, "setting.update");
+        }
+
+        mvc.perform(get("/api/moov-admin/audit-log?size=2&page=2").cookie(admin.cookie()))
+                .andExpect(jsonPath("$.total").value(5)).andExpect(jsonPath("$.items.length()").value(1));
+        mvc.perform(get("/api/moov-admin/audit-log?size=999").cookie(admin.cookie())).andExpect(jsonPath("$.size").value(100));
+    }
+
+    @Test
+    void auditLogDoesNotOpenAnSqlInjectionThroughTheFilters() throws Exception {
+        audit(null, "setting.update");
+
+        mvc.perform(get("/api/moov-admin/audit-log?action=' OR '1'='1").cookie(admin.cookie()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+        assertThat(count("audit_log")).isEqualTo(1);
+    }
+
+    // ── helpers ───────────────────────────────────────────────────────────────
+
+    private ResultActions put(String key, String jsonValue) throws Exception {
+        return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/moov-admin/settings/" + key)
+                .cookie(admin.cookie()).header("Origin", StaffFixtures.ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"value\":" + jsonValue + "}"));
+    }
+
+    private void audit(UUID centerId, String action) {
+        jdbc.update("INSERT INTO audit_log (actor_type, center_id, action) VALUES ('SYSTEM', ?, ?)", centerId, action);
+    }
+
+    private UUID newCenter(String slug) {
+        return jdbc.queryForObject("INSERT INTO centers (slug, name) VALUES (?, ?) RETURNING id", UUID.class, slug, "Center " + slug);
+    }
+
+    private int count(String table) {
+        return jdbc.queryForObject("SELECT count(*) FROM " + table, Integer.class);
+    }
+}

@@ -2,8 +2,8 @@ package com.moovpark.moovapp.staff.internal;
 
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.security.CurrentStaff;
 import com.moovpark.moovapp.shared.web.ClientIp;
-import com.moovpark.moovapp.staff.CurrentStaff;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;

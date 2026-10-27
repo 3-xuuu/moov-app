@@ -1,0 +1,93 @@
+package com.moovpark.moovapp.platform.internal;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.shared.error.ApiException;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class SettingValidatorTest {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    private static JsonNode json(String text) {
+        try {
+            return JSON.readTree(text);
+        } catch (Exception e) {
+            throw new IllegalArgumentException(e);
+        }
+    }
+
+    private static void assertRejected(String key, String value) {
+        assertThatThrownBy(() -> SettingValidator.validate(key, json(value)))
+                .as("%s = %s", key, value)
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("SETTING_INVALID"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "code.max_per_batch, 1", "code.max_per_batch, 1000", "code.max_per_batch, 10000",
+            "device.max_active, 1", "device.max_active, 10",
+            "device.self_remove_per_year, 0", "device.self_remove_per_year, 100",
+            "storage.quota_bytes, 0", "storage.quota_bytes, 2147483648", "storage.quota_bytes, 1099511627776",
+    })
+    void validIntegersPass(String key, String value) {
+        assertThatCode(() -> SettingValidator.validate(key, json(value))).doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "code.max_per_batch, 0", "code.max_per_batch, -1", "code.max_per_batch, 10001",
+            "device.max_active, 0", "device.max_active, 11",
+            "device.self_remove_per_year, -1", "device.self_remove_per_year, 101",
+            "storage.quota_bytes, -1", "storage.quota_bytes, 1099511627777",
+    })
+    void integersOutOfRangeAreRejected(String key, String value) {
+        assertRejected(key, value);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\"3\"", "2.5", "null", "true", "[]", "{}", "99999999999999999999"})
+    void nonIntegersAreRejected(String value) {
+        assertRejected("device.max_active", value);
+    }
+
+    @Test
+    void minTopupAcceptsTheSeededShapeAndRejectsEverythingElse() {
+        assertThatCode(() -> SettingValidator.validate("min_topup", json("{\"period\":\"MONTH\",\"credits\":0,\"grace_days\":30}"))).doesNotThrowAnyException();
+        assertThatCode(() -> SettingValidator.validate("min_topup", json("{\"period\":\"YEAR\",\"credits\":500,\"grace_days\":0}"))).doesNotThrowAnyException();
+
+        assertRejected("min_topup", "{\"period\":\"WEEK\",\"credits\":0,\"grace_days\":30}");
+        assertRejected("min_topup", "{\"period\":\"MONTH\",\"credits\":-1,\"grace_days\":30}");
+        assertRejected("min_topup", "{\"period\":\"MONTH\",\"credits\":0,\"grace_days\":366}");
+        assertRejected("min_topup", "{\"period\":\"MONTH\",\"credits\":0}");
+        assertRejected("min_topup", "{\"period\":\"MONTH\",\"credits\":0,\"grace_days\":30,\"extra\":1}");
+        assertRejected("min_topup", "{\"period\":\"MONTH\",\"credits\":\"0\",\"grace_days\":30}");
+        assertRejected("min_topup", "5");
+    }
+
+    @Test
+    void creditCostNeedsBothSourcesAndExactlyTheThreeDurations() {
+        String ok = "{\"OWN\":{\"3\":1,\"6\":2,\"12\":3},\"LIBRARY\":{\"3\":0,\"6\":1,\"12\":1}}";
+        assertThatCode(() -> SettingValidator.validate("code.credit_cost", json(ok))).doesNotThrowAnyException();
+
+        assertRejected("code.credit_cost", "{\"OWN\":{\"3\":1,\"6\":1,\"12\":1}}");
+        assertRejected("code.credit_cost", "{\"OWN\":{\"3\":1,\"6\":1,\"12\":1},\"LIBRARY\":{\"3\":1,\"6\":1,\"12\":1},\"X\":{}}");
+        assertRejected("code.credit_cost", "{\"OWN\":{\"3\":1,\"6\":1},\"LIBRARY\":{\"3\":1,\"6\":1,\"12\":1}}");
+        assertRejected("code.credit_cost", "{\"OWN\":{\"3\":1,\"6\":1,\"12\":1,\"24\":1},\"LIBRARY\":{\"3\":1,\"6\":1,\"12\":1}}");
+        assertRejected("code.credit_cost", "{\"OWN\":{\"3\":-1,\"6\":1,\"12\":1},\"LIBRARY\":{\"3\":1,\"6\":1,\"12\":1}}");
+        assertRejected("code.credit_cost", "{\"OWN\":{\"3\":1001,\"6\":1,\"12\":1},\"LIBRARY\":{\"3\":1,\"6\":1,\"12\":1}}");
+        assertRejected("code.credit_cost", "{\"OWN\":5,\"LIBRARY\":{\"3\":1,\"6\":1,\"12\":1}}");
+    }
+
+    @Test
+    void aSettingWithoutARuleCannotBeEdited() {
+        assertRejected("some.new_setting", "1");
+    }
+}

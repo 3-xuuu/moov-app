@@ -106,17 +106,17 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 
 | Module | Sở hữu |
 |---|---|
-| `center` | `centers` (trừ các cột credit). Đăng ký trung tâm, bootstrap trung tâm MOOV và Moov admin đầu tiên |
-| `staff` | `staff_users`, `center_members`, `refresh_tokens`, `staff_tokens`. Public API: `CurrentStaff`, `StaffOnboarding` (tạo chủ trung tâm, Moov admin) |
+| `center` | `centers` (trừ các cột credit). Đăng ký trung tâm, bootstrap trung tâm MOOV và Moov admin đầu tiên, Moov admin xem danh sách và đổi trạng thái |
+| `staff` | `staff_users`, `center_members`, `refresh_tokens`, `staff_tokens`. Public API: `StaffOnboarding` (tạo chủ trung tâm, Moov admin) |
 | `student` | `students`, `student_center_profiles`, `devices`, `otp_challenges` |
-| `credit` | `credit_ledger`, `topup_orders`, các cột `centers.credit_balance`, `code_issuing_blocked`, `min_topup_exempt` |
+| `credit` | `credit_ledger`, `topup_orders`, các cột `centers.credit_balance`, `code_issuing_blocked`, `min_topup_exempt`. Public API: `CreditQuery` (đọc số dư) |
 | `code` | `code_batches`, `activation_codes`, `enrollments` |
 | `content` | `courses`, `course_modules`, `lessons`, `activities`, `course_versions`, `center_courses`, `media_assets` |
 | `learning` | `activity_attempts`, `lesson_progress`, `exam_attempts`, `student_badges`, `weekly_xp` |
 | `report` | `export_jobs`. Đọc dữ liệu qua service của `learning` và `code` |
-| `platform` | `platform_settings`, `audit_log`, `rate_limits`. Public API: `RateLimiter` |
+| `platform` | `platform_settings`, `audit_log`, `rate_limits`. Public API: `RateLimiter`, `AuditLog`, `PlatformSettings`. Chỉ phụ thuộc `shared` |
 | `notification` | `email_outbox`. Public API: `EmailOutbox.enqueue(...)`, `EmailSender` |
-| `shared` | Không có bảng. Module OPEN (package con dùng được từ module khác): `tenant` (`CurrentTenant`), `error` (`ApiException`, `GlobalExceptionHandler`), `web` (`OriginCheckFilter`, `ClientIp`, `ProblemResponseWriter`), `AppUrls`, sau này mã hoá PII |
+| `shared` | Không có bảng. Module OPEN (package con dùng được từ module khác): `tenant` (`CurrentTenant`), `error` (`ApiException`, `GlobalExceptionHandler`), `web` (`OriginCheckFilter`, `ClientIp`, `ProblemResponseWriter`, `PageResponse`, `Paging`), `security` (`CurrentStaff`), `AppUrls`, sau này mã hoá PII |
 
 **Đăng nhập nhân sự (module `staff`)**
 
@@ -129,6 +129,26 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 - Đăng nhập giới hạn 10 lượt/15 phút theo email và 60 lượt/15 phút theo IP. Quên mật khẩu luôn trả 202 dù email có tài khoản hay không (không để dò email).
 - Tài khoản mới (chủ trung tâm đăng ký, sau này giáo viên được mời) chưa có mật khẩu. Họ đặt mật khẩu qua link một lần trong email (`POST /api/auth/set-password`), việc này đồng thời xác minh email và thu hồi mọi phiên cũ. Token lưu hash trong `staff_tokens`, hết hạn sau 24 giờ.
 - Module khác muốn tạo tài khoản nhân sự thì gọi `StaffOnboarding`, không ghi vào bảng của `staff`.
+
+**Khu Moov admin (`/api/moov-admin/**`)**
+
+- Quyền vào khu này quy định MỘT chỗ: `SecurityConfig` (`hasRole("MOOV_ADMIN")`). Controller không tự kiểm tra lại. Endpoint mới dưới `/api/moov-admin/**` tự được bảo vệ; thêm vào `MoovAdminSecurityIT` để test 401/403.
+- `StaffAuthenticationConverter` tra DB mỗi request: cấp `ROLE_MOOV_ADMIN` theo `platform_role`, và coi token của tài khoản bị khoá hoặc đã xoá là vô hiệu ngay (không đợi 15 phút). Thu quyền admin có tác dụng ngay.
+- Mỗi endpoint đặt ở module sở hữu dữ liệu: credit (`credit`), trạng thái trung tâm (`center`), settings và nhật ký (`platform`). Module nào cũng lấy người thao tác bằng `CurrentStaff.requireId()` (nằm ở `shared`). Không để `platform` gọi `staff`/`center`/`credit`: các module đó đã phụ thuộc `platform`, sẽ thành vòng.
+- Danh sách luôn phân trang bằng `Paging.of(page, size)` (mặc định 20, tối đa 100) và trả `PageResponse`. Bộ lọc dùng cờ boolean + tham số bind, không ghép chuỗi SQL.
+
+**Sổ credit (module `credit`, `LedgerService`)**
+
+- Đổi số dư chỉ bằng MỘT câu `UPDATE centers SET credit_balance = credit_balance + :delta ... WHERE credit_balance + :delta >= 0 RETURNING`, rồi ghi `credit_ledger` (có `balance_after`) và `audit_log` trong cùng transaction. Không đọc số dư rồi mới ghi.
+- Mỗi sự kiện có `idempotency_key` (cộng trừ tay: `manual:<requestId>`, `requestId` do giao diện sinh mỗi lần mở form). Gửi lặp cùng nội dung trả 200 với kết quả cũ; cùng `requestId` mà nội dung khác trả 409 `IDEMPOTENCY_KEY_REUSED`. Hai request song song cùng key: một bên thắng, bên kia rollback hết rồi trả kết quả cũ.
+- Bất biến luôn đúng: `credit_balance` = tổng `delta` của sổ, mỗi dòng `balance_after` = tổng `delta` tới dòng đó, không bao giờ âm. `CreditAdminIT` kiểm tra bằng cả test song song.
+- Muốn thêm loại giao dịch (tạo lô mã, nạp tiền, hoàn huỷ mã): thêm vào `LedgerService`, dùng lại đúng câu UPDATE đó, KHÔNG viết câu UPDATE `credit_balance` ở chỗ khác.
+
+**Settings và nhật ký (module `platform`)**
+
+- Đọc setting bằng `PlatformSettings.get/getInt`, không đọc bảng trực tiếp, không hardcode (quy tắc 8). Chưa cache; gọi trên đường nóng thì thêm cache có thời hạn ngắn ngay trong `PlatformSettings`.
+- Setting chỉ sửa được khi có quy tắc ở `SettingValidator` (khoảng giá trị, đúng tên trường). Thêm setting mới (seed bằng migration) thì thêm quy tắc, nếu không Moov admin chưa sửa được.
+- Thao tác đáng ghi (credit tay, đổi trạng thái trung tâm, sửa setting, huỷ mã, reset thiết bị, gỡ nội dung) gọi `AuditLog.record(...)` trong CÙNG transaction với thao tác. `action` dạng `nhóm.hành_động`. Không đưa mật khẩu, token, OTP vào `payload`.
 
 **Moov admin đầu tiên (module `center`, `MoovBootstrap`)**
 
@@ -194,6 +214,7 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 - `@SpringBootTest` tự dùng Postgres nhúng (`testsupport/EmbeddedPostgresAutoConfiguration`). Mỗi Spring context có một database riêng, Flyway dựng schema bằng migration thật.
 - Không tạo `src/test/resources/application.yml`: file đó che mất `application.yml` chính. Cấu hình riêng cho test đặt trong `src/test/resources/application.properties` (bổ sung, không thay thế) hoặc `@SpringBootTest(properties = ...)`.
 - Test nào gọi endpoint giả (`/api/test/**`) đặt controller thành class riêng trong `src/test`: Spring Boot không quét class lồng trong class test. Chain bảo mật cho `/api/test/**` ở `testsupport/TestSecurityConfig`.
+- Test tạo dữ liệu nhân sự, trung tâm, sổ credit hay nhật ký phải dọn bằng `TestDb.resetStaffAndCenters(jdbc)` ở `@BeforeEach` và `@AfterEach`: cả context dùng chung một DB, dòng sót lại làm test khác vướng khoá ngoại. Đăng nhập trong test bằng `StaffFixtures` (qua `/api/auth/login` thật).
 - Email trong test do `testsupport/RecordingEmailSender` ghi lại. Worker email tắt trong test, gọi `processor.runOnce()` bằng tay.
 - Test tranh chấp (kích hoạt song song) phải chạy bằng nhiều thread thật.
 - Các case test bắt buộc nằm ở plan mục 7.1. Làm tới phần nào thì viết test của phần đó.
@@ -324,6 +345,8 @@ VM prod là e2-medium shared-core: api, web và Postgres dùng chung khoảng 1 
 ## Lưu ý đang mở
 
 - CI chưa kiểm tra `web/src/shared/api/schema.d.ts` có lệch với api không. Đổi DTO phải nhớ chạy lại `npm run gen:api`.
+- Trạng thái trung tâm (`SUSPENDED`, `CLOSED`) mới chỉ được ghi lại và hiển thị. Chưa có chỗ nào chặn theo trạng thái đó (tạo mã, đăng nhập quản trị): làm cùng Code Engine (plan mục 4.10).
+- Chưa có endpoint tổng quan (số trung tâm, mã, học sinh) cho Moov admin: chờ có bảng mã và học sinh.
 - Trung tâm vừa đăng ký chưa xác minh vẫn giữ slug và ở trạng thái ACTIVE. Chưa có job dọn trung tâm chủ chưa bao giờ đặt mật khẩu. Giới hạn 5 lượt đăng ký/giờ/IP làm chậm việc chiếm slug hàng loạt.
 - Chưa có văn bản Điều khoản thật: `moovapp.center.terms-version` đang là `draft-1` (plan mục 3, luật sư duyệt trước pilot).
 - Cookie đăng nhập đặt `Domain=app.localhost` ở dev. `curl` và trình duyệt chỉ gửi nó tới `*.app.localhost`, không gửi tới `localhost`. Cần thử bằng trình duyệt thật khi web có trang đăng nhập (Chrome xử lý `*.localhost` hơi khác `curl`).

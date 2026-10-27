@@ -1,0 +1,82 @@
+package com.moovpark.moovapp.platform.internal;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.shared.error.ApiException;
+import org.springframework.http.HttpStatus;
+
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Set;
+
+/**
+ * Kiểm tra giá trị setting trước khi lưu. Giá trị sai (số âm, tên trường lạ) sẽ làm hỏng code đọc nó ở chỗ khác, nên
+ * chặn ngay lúc ghi. Setting chưa có quy tắc ở đây thì không sửa được: thêm setting mới phải thêm cả quy tắc.
+ */
+final class SettingValidator {
+
+    private static final Set<String> CREDIT_SOURCES = Set.of("OWN", "LIBRARY");
+    private static final Set<String> CREDIT_MONTHS = Set.of("3", "6", "12");
+    private static final long MAX_QUOTA_BYTES = 1L << 40; // 1 TiB
+
+    private SettingValidator() {
+    }
+
+    static void validate(String key, JsonNode value) {
+        switch (key) {
+            case "code.max_per_batch" -> integer(key, value, 1, 10_000);
+            case "device.max_active" -> integer(key, value, 1, 10);
+            case "device.self_remove_per_year" -> integer(key, value, 0, 100);
+            case "storage.quota_bytes" -> integer(key, value, 0, MAX_QUOTA_BYTES);
+            case "min_topup" -> minTopup(value);
+            case "code.credit_cost" -> creditCost(value);
+            default -> throw invalid(key + " chưa có quy tắc kiểm tra nên chưa sửa được.");
+        }
+    }
+
+    private static void minTopup(JsonNode value) {
+        object("min_topup", value, Set.of("period", "credits", "grace_days"));
+        JsonNode period = value.get("period");
+        if (!period.isTextual() || !Set.of("MONTH", "YEAR").contains(period.asText())) {
+            throw invalid("min_topup.period phải là MONTH hoặc YEAR.");
+        }
+        integer("min_topup.credits", value.get("credits"), 0, 10_000_000);
+        integer("min_topup.grace_days", value.get("grace_days"), 0, 365);
+    }
+
+    private static void creditCost(JsonNode value) {
+        object("code.credit_cost", value, CREDIT_SOURCES);
+        for (String source : CREDIT_SOURCES) {
+            JsonNode perMonths = value.get(source);
+            object("code.credit_cost." + source, perMonths, CREDIT_MONTHS);
+            for (String months : CREDIT_MONTHS) {
+                integer("code.credit_cost." + source + "." + months, perMonths.get(months), 0, 1_000);
+            }
+        }
+    }
+
+    /** Object có đúng các trường này: thiếu hoặc thừa đều sai (thừa thường là gõ nhầm tên). */
+    private static void object(String name, JsonNode value, Set<String> fields) {
+        if (value == null || !value.isObject()) {
+            throw invalid(name + " phải là object.");
+        }
+        Set<String> actual = new HashSet<>();
+        Iterator<String> names = value.fieldNames();
+        while (names.hasNext()) {
+            actual.add(names.next());
+        }
+        if (!actual.equals(fields)) {
+            throw invalid(name + " phải có đúng các trường: " + String.join(", ", new java.util.TreeSet<>(fields)) + ".");
+        }
+    }
+
+    private static void integer(String name, JsonNode value, long min, long max) {
+        if (value == null || !value.isIntegralNumber() || !value.canConvertToLong()
+                || value.longValue() < min || value.longValue() > max) {
+            throw invalid(name + " phải là số nguyên từ " + min + " đến " + max + ".");
+        }
+    }
+
+    private static ApiException invalid(String message) {
+        return new ApiException(HttpStatus.BAD_REQUEST, "SETTING_INVALID", message);
+    }
+}

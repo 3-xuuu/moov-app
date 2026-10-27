@@ -246,7 +246,7 @@ Số mã tối đa mỗi lô là setting, mặc định 1000. Số credit mỗi 
 - Trạng thái `ACTIVE | SUSPENDED | CLOSED`. Khi CLOSED: không tạo mã, không sửa bài, học sinh vẫn học tới hết hạn.
 
 **Moov admin:**
-- Danh sách trung tâm, đổi trạng thái.
+- Danh sách trung tâm (tìm theo tên/slug, lọc trạng thái, phân trang, kèm số dư credit), đổi trạng thái (bắt buộc ghi lý do).
 - Cộng hoặc trừ credit bằng tay, bắt buộc ghi lý do.
 - Tổng quan: số trung tâm, số mã đã tạo và đã kích hoạt, số học sinh.
 - Settings, quản lý kho giáo trình, gỡ nội dung, nhật ký thao tác.
@@ -361,7 +361,7 @@ Thư viện mới: `katex`, `function-plot`, `@dnd-kit/*`, `@playwright/test`, `
 | Tuần | Ngày | Việc | Xong khi |
 |---|---|---|---|
 | 0 | 27–31/10 | Tạo repo, khung api và web, Flyway V1 lõi, CI. Tạo VM mới, Caddy wildcard, đổi DNS. Gửi danh sách mục 3 cho sếp | `https://test.app.moovpark.com/api/health` trả 200, TLS hợp lệ |
-| 1 | 2–8/11 | Migration V2 (`password_hash` cho phép NULL, `refresh_tokens`, `email_outbox`), V3 (`staff_tokens`, `rate_limits`, cùng đăng ký trung tâm). Đăng ký trung tâm, đặt/quên mật khẩu và SMTP đã xong. Tạo Moov admin đầu tiên. Job gửi email (xác minh, mời, quên mật khẩu). Trung tâm: đăng ký, đăng nhập, mời giáo viên, phân quyền, đổi logo/màu/tên, sinh icon app từ logo. Moov admin: danh sách trung tâm, settings, cộng credit tay. Ledger | Tạo trung tâm, đổi logo, Moov admin cộng credit, số dư đúng |
+| 1 | 2–8/11 | **Đã xong ở api:** migration V2, V3; đăng nhập nhân sự (cookie JWT, refresh xoay vòng); đăng ký trung tâm; đặt/quên mật khẩu; email outbox + SMTP; giới hạn tần suất; trung tâm MOOV và Moov admin đầu tiên; Moov admin: danh sách trung tâm, đổi trạng thái, cộng trừ credit tay có lý do, sổ credit, settings, nhật ký thao tác. **Còn lại:** mời giáo viên và phân quyền OWNER/TEACHER (kiểm tra trung tâm A không đọc được trung tâm B), đổi logo/màu/tên app, sinh icon app từ logo, endpoint `/api/public/...`, toàn bộ giao diện web (đăng ký, đăng nhập, quản trị, Moov admin) | Tạo trung tâm, đổi logo, Moov admin cộng credit, số dư đúng |
 | 2 | 9–15/11 | Code Engine: tạo lô, danh sách mã, huỷ và hoàn credit, xuất Excel, PDF thẻ QR. Học sinh: OTP, thiết bị, kích hoạt, deep link, tick đồng ý. Course tối thiểu (chỉ có tên) để gắn mã | Quét QR trên thẻ PDF, đăng nhập, mã tự điền, kích hoạt thành công |
 | 3 | 16–22/11 | Studio: cây khoá học, kéo thả thứ tự, upload ảnh/audio có quota, link video, xuất bản | Soạn và xuất bản 1 khoá có Module và Lesson |
 | 4 | 23–29/11 | Editor và player cho CONTENT, FLASHCARD, MCQ, FILL_BLANK, MATCH, ORDER, NUMERIC. KaTeX, đồ thị. Chấm điểm phía server | Học sinh làm đủ 7 loại, điểm lưu đúng |

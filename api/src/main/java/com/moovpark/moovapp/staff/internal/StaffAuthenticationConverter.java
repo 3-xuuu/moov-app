@@ -1,0 +1,42 @@
+package com.moovpark.moovapp.staff.internal;
+
+import org.springframework.core.convert.converter.Converter;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.AbstractOAuth2TokenAuthenticationToken;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Biến JWT hợp lệ thành người dùng đăng nhập, và hỏi DB mỗi request:
+ * <ul>
+ *   <li>Tài khoản không còn hoặc bị khoá thì token coi như vô hiệu ngay, không đợi token hết hạn (15 phút).</li>
+ *   <li>Quyền {@code ROLE_MOOV_ADMIN} lấy từ {@code platform_role} trong DB, không nằm trong token: thu quyền có tác dụng ngay.</li>
+ * </ul>
+ * Quyền theo từng trung tâm (OWNER, TEACHER) kiểm tra ở nơi dùng, vì phụ thuộc trung tâm của request.
+ */
+@Component
+class StaffAuthenticationConverter implements Converter<Jwt, AbstractOAuth2TokenAuthenticationToken<Jwt>> {
+
+    private final StaffUserRepository users;
+
+    StaffAuthenticationConverter(StaffUserRepository users) {
+        this.users = users;
+    }
+
+    @Override
+    public JwtAuthenticationToken convert(Jwt jwt) {
+        StaffUser user = users.findById(UUID.fromString(jwt.getSubject()))
+                .filter(found -> !found.isDisabled())
+                .orElseThrow(() -> new InvalidBearerTokenException("Tài khoản không còn hiệu lực."));
+        List<GrantedAuthority> authorities = "MOOV_ADMIN".equals(user.getPlatformRole())
+                ? List.of(new SimpleGrantedAuthority("ROLE_MOOV_ADMIN"))
+                : List.of();
+        return new JwtAuthenticationToken(jwt, authorities, jwt.getSubject());
+    }
+}

@@ -1,0 +1,150 @@
+package com.moovpark.moovapp.credit.internal;
+
+import com.moovpark.moovapp.platform.AuditLog;
+import com.moovpark.moovapp.shared.error.ApiException;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Sổ credit. Hai quy tắc không được phá (AGENTS.md, quy tắc 4):
+ * <ul>
+ *   <li>{@code centers.credit_balance} chỉ đổi cùng transaction với một dòng {@code credit_ledger} có {@code balance_after}.</li>
+ *   <li>Sổ chỉ ghi thêm; mỗi sự kiện có {@code idempotency_key}, gọi lặp không cộng hai lần.</li>
+ * </ul>
+ */
+@Service
+class LedgerService {
+
+    record Entry(long id, UUID centerId, String type, int delta, int balanceAfter, String note, UUID actorStaffId, Instant createdAt) {
+    }
+
+    /** @param created false nếu đây là lần gọi lặp của một yêu cầu đã xử lý: trả lại kết quả cũ, số dư không đổi */
+    record Posted(Entry entry, boolean created) {
+    }
+
+    private final JdbcClient jdbc;
+    private final AuditLog audit;
+    private final TransactionTemplate tx;
+
+    LedgerService(JdbcClient jdbc, AuditLog audit, TransactionTemplate tx) {
+        this.jdbc = jdbc;
+        this.audit = audit;
+        this.tx = tx;
+    }
+
+    /**
+     * Moov admin cộng (delta &gt; 0) hoặc trừ (delta &lt; 0) credit bằng tay. {@code requestId} do giao diện sinh cho mỗi
+     * lần bấm nút: bấm đúp hay mạng lỗi gửi lại thì cùng requestId, chỉ tính một lần.
+     */
+    Posted adjustManually(UUID centerId, int delta, String note, UUID requestId, UUID actorStaffId) {
+        if (delta == 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "DELTA_ZERO", "Số credit cộng hoặc trừ phải khác 0.");
+        }
+        String key = "manual:" + requestId;
+        Optional<Entry> existing = findByKey(key);
+        if (existing.isPresent()) {
+            return replay(existing.get(), centerId, delta);
+        }
+        try {
+            Entry entry = tx.execute(status -> apply(centerId, delta, note, key, actorStaffId));
+            return new Posted(entry, true);
+        } catch (DuplicateKeyException e) {
+            // Hai request cùng requestId chạy song song: một bên thắng, bên kia rollback toàn bộ (kể cả số dư) rồi tới đây.
+            return replay(findByKey(key).orElseThrow(() -> e), centerId, delta);
+        }
+    }
+
+    private Entry apply(UUID centerId, int delta, String note, String key, UUID actorStaffId) {
+        // Một câu UPDATE vừa kiểm tra đủ số dư vừa đổi số dư, giữ khoá dòng tới hết transaction: không có khe hở
+        // giữa "đọc số dư" và "ghi số dư" cho hai request trừ cùng lúc.
+        Optional<Integer> balanceAfter = jdbc.sql("""
+                        UPDATE centers SET credit_balance = credit_balance + :delta, updated_at = now()
+                         WHERE id = :id AND kind = 'CENTER' AND credit_balance + :delta >= 0
+                        RETURNING credit_balance""")
+                .param("delta", delta)
+                .param("id", centerId)
+                .query(Integer.class)
+                .optional();
+        if (balanceAfter.isEmpty()) {
+            boolean exists = jdbc.sql("SELECT EXISTS (SELECT 1 FROM centers WHERE id = :id AND kind = 'CENTER')")
+                    .param("id", centerId).query(Boolean.class).single();
+            throw exists
+                    ? new ApiException(HttpStatus.CONFLICT, "INSUFFICIENT_CREDIT", "Số dư không đủ để trừ.")
+                    : new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không tìm thấy trung tâm.");
+        }
+        Entry entry = jdbc.sql("""
+                        INSERT INTO credit_ledger (center_id, entry_type, delta, balance_after, idempotency_key, actor_staff_id, note)
+                        VALUES (:center, 'MANUAL_ADJUST', :delta, :balance, :key, :actor, :note)
+                        RETURNING id, center_id, entry_type, delta, balance_after, note, actor_staff_id, created_at""")
+                .param("center", centerId)
+                .param("delta", delta)
+                .param("balance", balanceAfter.get())
+                .param("key", key)
+                .param("actor", actorStaffId)
+                .param("note", note)
+                .query(LedgerService::mapEntry)
+                .single();
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("delta", delta);
+        payload.put("balanceAfter", entry.balanceAfter());
+        payload.put("note", note);
+        payload.put("ledgerEntryId", entry.id());
+        audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "credit.manual_adjust", "center", centerId.toString(), payload);
+        return entry;
+    }
+
+    /** Lần gọi lặp cùng requestId: trả kết quả cũ, nhưng cùng requestId mà nội dung khác thì là lỗi của người gọi. */
+    private Posted replay(Entry existing, UUID centerId, int delta) {
+        if (!existing.centerId().equals(centerId) || existing.delta() != delta) {
+            throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED",
+                    "requestId này đã được dùng cho một yêu cầu khác.");
+        }
+        return new Posted(existing, false);
+    }
+
+    private Optional<Entry> findByKey(String key) {
+        return jdbc.sql("""
+                        SELECT id, center_id, entry_type, delta, balance_after, note, actor_staff_id, created_at
+                          FROM credit_ledger WHERE idempotency_key = :key""")
+                .param("key", key)
+                .query(LedgerService::mapEntry)
+                .optional();
+    }
+
+    /** Số dư hiện tại, hoặc rỗng nếu không có trung tâm này (hoặc là trung tâm MOOV, không dùng credit). */
+    Optional<Integer> balanceOf(UUID centerId) {
+        return jdbc.sql("SELECT credit_balance FROM centers WHERE id = :id AND kind = 'CENTER'")
+                .param("id", centerId).query(Integer.class).optional();
+    }
+
+    long count(UUID centerId) {
+        return jdbc.sql("SELECT count(*) FROM credit_ledger WHERE center_id = :id").param("id", centerId).query(Long.class).single();
+    }
+
+    List<Entry> history(UUID centerId, int limit, long offset) {
+        return jdbc.sql("""
+                        SELECT id, center_id, entry_type, delta, balance_after, note, actor_staff_id, created_at
+                          FROM credit_ledger WHERE center_id = :id ORDER BY id DESC LIMIT :limit OFFSET :offset""")
+                .param("id", centerId).param("limit", limit).param("offset", offset)
+                .query(LedgerService::mapEntry)
+                .list();
+    }
+
+    private static Entry mapEntry(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
+        return new Entry(rs.getLong("id"), rs.getObject("center_id", UUID.class), rs.getString("entry_type"), rs.getInt("delta"),
+                rs.getInt("balance_after"), rs.getString("note"), rs.getObject("actor_staff_id", UUID.class),
+                rs.getObject("created_at", OffsetDateTime.class).toInstant());
+    }
+}

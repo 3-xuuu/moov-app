@@ -57,18 +57,22 @@ class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, CookieBearerTokenResolver tokenResolver,
                                             AuthenticationEntryPoint entryPoint, AccessDeniedHandler deniedHandler,
-                                            JwtDecoder decoder) throws Exception {
+                                            JwtDecoder decoder, StaffAuthenticationConverter converter) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(a -> a.requestMatchers(publicPaths()).permitAll().anyRequest().authenticated())
+                .authorizeHttpRequests(a -> a
+                        .requestMatchers(publicPaths()).permitAll()
+                        // Một chỗ duy nhất quy định ai vào được khu Moov admin; controller không tự kiểm tra lại.
+                        .requestMatchers("/api/moov-admin/**").hasRole("MOOV_ADMIN")
+                        .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o
                         .bearerTokenResolver(tokenResolver)
                         .authenticationEntryPoint(entryPoint)
-                        .jwt(j -> j.decoder(decoder)))
+                        .jwt(j -> j.decoder(decoder).jwtAuthenticationConverter(converter)))
                 .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint).accessDeniedHandler(deniedHandler));
         return http.build();
     }
