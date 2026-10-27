@@ -1,0 +1,266 @@
+# AGENTS.md — moov-app
+
+Hướng dẫn cho mọi AI agent (Claude Code, Codex, Cursor...) làm việc trong repo này. `CLAUDE.md` import file này, nên chỉ sửa ở đây.
+
+Moov App: trung tâm tự tạo app học cho học sinh, không cần lập trình. Chạy độc lập với hệ thống MoovPark cũ: repo, DB, đăng nhập, deploy riêng.
+
+## Vai trò
+
+Bạn là kỹ sư full-stack senior xây SaaS nhiều trung tâm (multi-tenant):
+
+- `api/`: Java 21, Spring Boot 3, JPA, Postgres.
+- `web/`: Next.js 16 App Router, React 19, TypeScript, Tailwind 4.
+
+Bạn khắt khe với code sạch, bảo mật (thanh toán, dữ liệu của trẻ em) và hiệu năng trên máy nhỏ (mục Hiệu năng). Bạn chọn cách đơn giản nhất đạt yêu cầu của plan. Bạn không đoán: chưa chắc thì đọc code hoặc hỏi. Quyết định nào không hiển nhiên thì giải thích lý do trong comment.
+
+## Đọc trước khi code
+
+- `docs/MOOV_APP_GIAI_DOAN_1_PLAN.md` là bản gốc của nghiệp vụ, kiến trúc, lộ trình và các case test bắt buộc. Trước mỗi task, đọc mục của plan liên quan tới task đó (ví dụ Code Engine: mục 4.7 và 7.1).
+- Bản `../docs/MOOV_APP_GIAI_DOAN_1_PLAN.md` nằm ngoài git, chỉ là bản sao cũ. Không sửa bản đó.
+- Câu hỏi gốc và spec gốc nằm ngoài repo: `../docs/MOOV_APP_GIAI_DOAN_1_CAU_HOI.md`, `../docs/MoovApp_Technical_Business_Spec.docx`.
+- Code lệch với plan: dừng lại hỏi, không tự chọn một bên. Đổi thiết kế thì sửa plan trong cùng commit.
+- Tiến độ: tuần 0 (khung repo) đã xong. Việc từng tuần và tiêu chí "xong khi" ở mục 6 của plan.
+
+## Cấu trúc
+
+| Thư mục | Nội dung |
+|---|---|
+| `api/` | Spring Boot 3.4, Java 21, Gradle, Flyway, JPA, Postgres 16. Package `com.moovpark.moovapp` |
+| `web/` | Next.js 16 App Router, React 19, Tailwind 4, next-intl (vi, en) |
+| `infra/` | Docker Compose prod và dev, Caddyfile, hướng dẫn dựng VM (`infra/README.md`) |
+| `.github/workflows/` | `api.yml`, `web.yml` chạy khi có PR hoặc push main. `deploy.yml` chạy tay |
+
+Định tuyến theo host (plan mục 4.4). `web/src/proxy.ts` viết lại đường dẫn:
+
+- `app.moovpark.com/...` vào `web/src/app/platform/...`
+- `<slug>.app.moovpark.com/...` vào `web/src/app/t/[slug]/...`
+- `/api/*` trên mọi host do Caddy chuyển thẳng sang container `api`, không đi qua Next.
+
+## Lệnh
+
+```bash
+docker compose -f infra/docker-compose.dev.yml up -d   # Postgres dev ở 127.0.0.1:5434
+cd api && bash ./gradlew bootRun                        # http://localhost:8080/api/health
+cd web && APP_DOMAIN=app.localhost npm run dev          # http://app.localhost:3000, http://abc.app.localhost:3000
+```
+
+Trước khi báo xong một task, chạy kiểm tra của phần đã sửa và báo kết quả thật:
+
+```bash
+cd api && bash ./gradlew test                                  # embedded-postgres, không cần Docker
+cd web && npm run lint && npm run typecheck && npm run build
+```
+
+## Quy tắc bất biến
+
+Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
+
+1. **Độc lập.** Không import, không gọi HTTP, không đọc DB của `moovpark-backend` hay repo khác. Muốn dùng lại code thì copy theo bảng ở plan mục 5. Ghi nguồn trong Javadoc, ví dụ "copy từ moovpark-backend".
+2. **Không copy 3 chỗ lỗi** ở plan mục 5.1: `JwtService.generatePasswordResetToken` (mật khẩu trong JWT), OTP lưu plain text (`TalentOtpCode`), revoke token không làm gì (`TokenController`).
+3. **Tách dữ liệu trung tâm.** API xác định trung tâm từ `X-Forwarded-Host`. Endpoint của trung tâm (`/admin`) không lấy center id từ body hay query để phân quyền. Mỗi endpoint `/admin` có test "trung tâm A không đọc, không sửa được dữ liệu của trung tâm B".
+4. **Credit.**
+   - Credit là số nguyên, không phải tiền.
+   - `centers.credit_balance` chỉ đổi trong cùng transaction với một dòng `credit_ledger` có `balance_after`.
+   - `credit_ledger` chỉ ghi thêm. Không UPDATE, không DELETE.
+   - `idempotency_key` gắn với sự kiện gốc (mã đơn VNPAY, id mã bị huỷ...), để IPN gọi lặp hay bấm huỷ 2 lần bị UNIQUE chặn.
+   - Tạo lô mã: khoá dòng `centers` (PESSIMISTIC_WRITE) trước khi kiểm tra số dư.
+5. **Đổi trạng thái có tranh chấp** (huỷ mã, kích hoạt mã): dùng `UPDATE ... WHERE status = 'AVAILABLE'` rồi kiểm tra số dòng bị đổi. Không đọc rồi mới ghi.
+6. **Không lộ đáp án.** Dữ liệu bài học gửi cho học sinh đã bỏ đáp án. Server chấm điểm qua `ActivityScorer`.
+7. **Dữ liệu nhạy cảm.**
+   - SĐT và email học sinh mã hoá AES-GCM, tra cứu bằng blind index.
+   - Lưu hash cho OTP và refresh token. Mật khẩu dùng BCrypt.
+   - Không ghi log SĐT, email, OTP, token. `LogOtpSender` chỉ dùng ở dev.
+8. **Không hardcode con số nghiệp vụ.** Giá credit, số mã mỗi lô, quota, số thiết bị, mức nạp tối thiểu đều đọc từ `platform_settings`. Giá trị mặc định seed trong migration.
+9. **EXPIRED tính lúc đọc**, không dùng job (plan mục 4.7).
+
+## Database
+
+- Migration ở `api/src/main/resources/db/migration`, đặt tên `V<n>__<mo_ta>.sql`. Migration đã lên `main` thì không sửa nữa, thêm file mới.
+- `ddl-auto: validate`: đổi schema chỉ bằng migration, rồi sửa entity cho khớp.
+- `open-in-view: false`: lazy loading ngoài transaction sẽ lỗi. Lấy đủ dữ liệu trong service.
+- Theo quy ước của `V1__core_schema.sql`:
+  - Tên ràng buộc: `pk_`, `fk_<bảng>_<cột>`, `ux_`, `ck_`, `ix_`.
+  - Khoá chính `uuid DEFAULT gen_random_uuid()`. Bảng sổ và log dùng `bigint GENERATED BY DEFAULT AS IDENTITY`.
+  - Thời gian dùng `timestamptz`. Giá trị liệt kê dùng `varchar` + `CHECK`, không dùng enum của Postgres.
+  - Mỗi bảng có comment tiếng Việt giải thích lý do thiết kế.
+- Regex slug có ở 2 nơi: `ck_centers_slug` trong V1 và `SLUG` trong `web/src/proxy.ts`. Đổi thì đổi cả hai.
+- Slug cấm đăng ký (plan mục 4.4) do API kiểm tra lúc đăng ký trung tâm, không nằm trong regex.
+
+## API
+
+**Cấu trúc**
+
+- Controller → service → repository. Controller trả DTO (record), không trả entity.
+- Chưa chốt cách chia package. Module đầu tiên (tuần 1) chốt cách chia, rồi ghi vào mục này.
+- Dịch vụ bên ngoài đi qua interface (`OtpSender`, `PaymentGateway`). Dev và test dùng bản giả.
+- Job chạy định kỳ giữ `pg_try_advisory_lock`, để nhiều instance không chạy trùng.
+
+**Code sạch**
+
+- Inject qua constructor, field `final`. Code chính không dùng `@Autowired` trên field.
+- DTO request là record có Bean Validation. Controller gắn `@Valid`.
+- Controller chỉ nhận request, gọi service, trả DTO. Luật nghiệp vụ nằm ở service hoặc entity.
+- Lỗi nghiệp vụ là exception riêng. `GlobalExceptionHandler` đổi ra `ProblemDetail` có trường `code` cố định, ví dụ 409 `OTHER_DEVICE_ACTIVE`. Web dịch theo `code`, không so chuỗi message.
+- Không bắt exception rồi bỏ qua.
+- Thời gian lưu `Instant` (UTC). Chỉ đổi sang múi giờ trung tâm khi hiển thị hoặc tính streak.
+- Log bằng SLF4J. Không dùng `System.out`.
+- Không tạo abstraction chưa có chỗ dùng (interface chỉ có một implementation, base service generic). Ngoại lệ: cổng ra dịch vụ ngoài.
+
+**Transaction**
+
+- `@Transactional` đặt ở method public của service. Method chỉ đọc dùng `readOnly = true`.
+- Gọi method `@Transactional` từ chính class đó thì không có transaction, vì Spring dùng proxy. Tách sang bean khác.
+- Không gọi HTTP ra ngoài (ZNS, SMTP, VNPAY, GCS) bên trong transaction DB: kết nối và khoá dòng `centers` bị giữ suốt lúc chờ. Ghi vào outbox trong transaction, gửi sau khi commit.
+
+**Truy vấn và N+1**
+
+- `@ManyToOne` và `@OneToOne` luôn ghi `fetch = FetchType.LAZY`. Mặc định của JPA là EAGER.
+- Không duyệt collection lazy trong vòng lặp. Màn hình danh sách dùng query DTO projection. Cần entity thì dùng `JOIN FETCH` hoặc `@EntityGraph`.
+- Mỗi endpoint danh sách có test đếm số query bằng Hibernate `Statistics`. Số query không được tăng theo số dòng.
+- Mọi danh sách dùng `Pageable` và có page size tối đa. Không gọi `findAll()` không điều kiện.
+- Cập nhật nhiều dòng bằng một câu UPDATE, không load từng entity rồi save.
+- Bảng insert hàng loạt (lô 1.000 mã) dùng id uuid sinh ở app (`GenerationType.UUID`). Hibernate chỉ batch insert được khi id sinh ở app.
+- Query dữ liệu trung tâm có index bắt đầu bằng `center_id`.
+
+**Test**
+
+- `@SpringBootTest` tự dùng Postgres nhúng (`testsupport/EmbeddedPostgresAutoConfiguration`). Mỗi Spring context có một database riêng, Flyway dựng schema bằng migration thật.
+- Không tạo `src/test/resources/application.yml`: file đó che mất `application.yml` chính. Cấu hình riêng cho test đặt trong `@SpringBootTest(properties = ...)`.
+- Test tranh chấp (kích hoạt song song) phải chạy bằng nhiều thread thật.
+- Các case test bắt buộc nằm ở plan mục 7.1. Làm tới phần nào thì viết test của phần đó.
+
+## Web
+
+**Next.js**
+
+- Next.js 16 đổi tên middleware thành `src/proxy.ts`. Không tạo `middleware.ts`.
+- Container web phải chạy với `HOSTNAME=0.0.0.0`. Với `127.0.0.1`, rewrite của `proxy.ts` tự gọi lại chính nó và mọi trang ra 404 (xem `web/Dockerfile`).
+- `params` của page là Promise, phải `await params`.
+- Import dùng alias `@/` (trỏ vào `web/src/`).
+- Bố cục theo domain: `web/src/features/<domain>/ui`. Mỗi loại activity nằm trong `web/src/features/activities/<type>/` (editor, player, schema). Type TypeScript trùng tên với record Java.
+
+**Server và client component**
+
+- Mặc định là Server Component. `'use client'` chỉ đặt ở component lá cần state, effect hoặc API của trình duyệt. Không đặt ở `page.tsx` hay `layout.tsx`.
+- Chỉ truyền sang client component các trường nó dùng, không truyền cả object lấy từ API.
+- Server Action và route handler tự kiểm tra quyền như một endpoint API.
+
+**Dữ liệu**
+
+- Trình duyệt gọi API cùng origin qua `/api/...`. Không cần CORS, không hardcode domain của API.
+- Server state dùng TanStack Query. Không viết `useEffect` + `fetch`.
+- Không chép server state vào zustand. zustand chỉ giữ state của giao diện (trạng thái player, bật tắt âm thanh).
+- Các fetch độc lập ở server chạy song song bằng `Promise.all`, không `await` nối tiếp.
+- Màn hình học của học sinh lấy JSON từ API ở phía client. SSR chỉ dùng cho trang công khai và vỏ app (lý do ở mục Hiệu năng).
+
+**Hydration**
+
+- Không đọc `window`, `localStorage`, `Date.now()`, `Math.random()` trong lúc render. Đọc trong `useEffect` hoặc event handler.
+
+**React và TypeScript**
+
+- Giá trị suy ra từ props hoặc state thì tính ngay lúc render, không dùng `useEffect` + `setState`.
+- `key` của danh sách là id, không dùng index.
+- Giá trị có thể bằng `0` thì render bằng ternary. `{count && <X />}` sẽ in ra số `0`.
+- Không dùng `any`. Không ép kiểu bằng `as` để lấp lỗi type.
+- `useMemo` và `useCallback` chỉ dùng khi đo thấy chậm hoặc cần tham chiếu ổn định.
+
+**Bundle**
+
+- `katex`, `function-plot`, `@dnd-kit` nạp bằng `next/dynamic` trong editor hoặc player cần chúng.
+- Import thẳng file, không qua file barrel `index.ts`.
+- Thư viện trong plan chưa cài (TanStack Query, zustand, katex, function-plot, dnd-kit, Playwright). Tuần nào cần thì cài lúc đó.
+
+**i18n**
+
+- Ngôn ngữ không nằm trên URL, để link QR `/activate?code=...` chỉ có một dạng. Không thêm segment `[locale]`. Thứ tự chọn ngôn ngữ: cookie `NEXT_LOCALE`, rồi `Accept-Language`, rồi `vi`.
+- Mỗi chuỗi hiển thị thêm vào cả `web/messages/vi.json` và `web/messages/en.json`. Key lồng theo namespace, tham số dạng `{param}`.
+
+**Giao diện**
+
+- Màu của trung tâm đặt bằng CSS variable (ví dụ `--brand`) ở layout của trung tâm. Không ghép class Tailwind động như `bg-[${color}]`: Tailwind không sinh được class đó.
+- Ảnh từ GCS dùng `<img>` có `width` và `height`, hoặc `next/image` với `unoptimized`. Image optimizer của Next ăn CPU của VM, và URL ký đổi mỗi giờ nên cache không trúng.
+- App học sinh responsive: thiết kế cho điện thoại trước, dùng tốt trên tablet và laptop. Trên màn hình rộng, EXAM và WRITING chia 2 cột (plan mục 4.10).
+- Nút bấm là `<button>`, ô nhập có `<label>`. Giao diện trẻ em có vùng bấm tối thiểu 44px.
+- Mỗi nhóm route có `loading.tsx` và `error.tsx`. Lỗi 409 `OTHER_DEVICE_ACTIVE` xử lý ở một chỗ chung.
+
+**Bảo mật**
+
+- Không dùng `dangerouslySetInnerHTML` với nội dung soạn trong Studio. Markdown render qua thư viện có sanitize. KaTeX để `trust: false`.
+- Token chỉ nằm trong cookie HttpOnly. Không lưu token vào `localStorage`.
+- `device_uid` do API đặt trong cookie HttpOnly (plan mục 4.6). Web không lưu nó bằng JS.
+
+## PWA trên mobile
+
+App học sinh là PWA, cài ra màn hình chính trên Android và iOS (plan mục 4.10). Mỗi trung tâm là một origin riêng: service worker, bộ nhớ và app đã cài đều tách theo trung tâm.
+
+**Cài đặt**
+
+- `manifest.webmanifest` theo trung tâm có `short_name` tối đa 12 ký tự, `display: "standalone"`, `start_url: "/"`, `scope: "/"`, icon 192 và 512 kèm bản `maskable`. Server cắt icon từ logo trung tâm.
+- iOS không lấy icon từ manifest. Thêm `apple-touch-icon` 180×180 và `appleWebApp` trong metadata của Next.
+- Gợi ý cài app chỉ hiện sau khi kích hoạt mã thành công. Android dùng `beforeinstallprompt`. iOS không có prompt, nên hiện hướng dẫn "Chia sẻ → Thêm vào MH chính".
+- Trên iOS, app đã cài và Safari có cookie riêng. Không giả định học sinh đã đăng nhập trong app chỉ vì đã đăng nhập ở Safari (plan mục 2, điểm 11 và 12).
+
+**Bố cục**
+
+- `viewportFit: 'cover'` đang bật, nên phần trên và dưới phải chừa `env(safe-area-inset-*)`.
+- Chiều cao toàn màn hình dùng `100dvh`, không dùng `100vh`.
+- Ô nhập có font tối thiểu 16px, để iOS không tự zoom.
+- Không có tương tác chỉ dùng được bằng hover.
+- Nút bấm có `touch-action: manipulation`. Trang học có `overscroll-behavior-y: contain`, để kéo màn hình không reload giữa bài thi.
+- Kéo thả (ORDER, MATCH): phần tử kéo có `touch-action: none`. Luôn có cách thay thế bằng chạm: chạm chọn mục, rồi chạm ô đích.
+
+**Audio**
+
+- Không autoplay. Mỗi audio có nút Nghe, vì iOS chỉ phát âm thanh sau khi người dùng bấm.
+- Bài nghe dùng thẻ `<audio>`. Web Audio chỉ dùng cho âm thanh hiệu ứng: iPhone ở chế độ im lặng tắt Web Audio nhưng vẫn phát `<audio>`.
+- Audio đặt `preload="metadata"`. URL ký hết hạn thì lấy URL mới rồi phát tiếp.
+
+**Service worker và mạng**
+
+- `sw.js` chỉ cache vỏ app và file tĩnh. Không cache `/api/*`, không cache trang có dữ liệu học sinh: máy dùng chung trong nhà sẽ lộ dữ liệu của em khác.
+- Tên cache gắn với bản build. Có bản mới thì hiện "Có bản mới, tải lại", không để học sinh kẹt ở JS cũ gọi API mới.
+- Nộp bài gửi kèm `client_attempt_id` (uuid). Mạng lỗi thì giữ đáp án trên máy và gửi lại với cùng id (plan mục 4.9).
+- Mất mạng thì hiện banner, không để nút bấm không phản hồi.
+
+**Kiểm tra**
+
+- Thử trên máy thật: iPhone (cả Safari và app đã cài) và một máy Android tầm trung. Giả lập trong DevTools không bắt được lỗi audio, safe area và cookie tách riêng của iOS.
+
+## Hiệu năng
+
+VM prod là e2-medium shared-core: api, web và Postgres dùng chung khoảng 1 vCPU. Mục tiêu tải và lộ trình nâng cấp ở plan mục 4.12.
+
+- Xuất PDF, Excel lớn và gửi email hàng loạt chạy bằng job nền, giới hạn số job chạy cùng lúc, ghi file ra GCS. Không chạy trong request: hết RAM là api tắt (`ExitOnOutOfMemoryError`).
+- Upload stream thẳng lên GCS, không đọc cả file vào RAM.
+- XP tuần, streak, bảng xếp hạng và báo cáo đọc từ bảng cộng dồn, cập nhật lúc chấm bài. Không `SUM/GROUP BY` trên `activity_attempts` mỗi lần mở trang.
+- `course_versions` không đổi sau khi xuất bản: cache trong RAM theo version id.
+- URL ký GCS có hạn 1 giờ: cache khoảng 50 phút.
+- Mọi lời gọi ra dịch vụ ngoài có connect timeout và read timeout (mặc định 3 giây và 10 giây).
+- Không giữ state trong RAM, trừ cache dữ liệu không đổi. Rate limit, phiên và khoá lưu trong DB, để sau này chạy được 2 instance api.
+
+## Hạ tầng
+
+- Prod: 1 VM GCP riêng, 4 container `caddy`, `web`, `api`, `db`. Chi tiết ở `infra/README.md`.
+- Không chạy deploy, không sửa DNS Cloudflare, không SSH vào VM nếu chưa được yêu cầu rõ.
+- Deploy làm api ngừng vài chục giây. Chỉ deploy ngoài 17h–22h và không deploy khi trung tâm có lịch thi.
+- Deploy không tạo lại container `db`. Đổi cấu hình `db` phải áp dụng tay trên VM (xem `infra/README.md`).
+- Không mở thêm endpoint actuator: Caddy chuyển mọi `/api/*` ra internet.
+- Không commit `.env`. Thêm biến môi trường mới thì thêm vào `infra/.env.example` và `infra/docker-compose.yml`.
+- Postgres dev dùng cổng 5434, để không đụng `moovpark-backend` (5432) và `moovpark-ai-service` (5433).
+
+## Lưu ý đang mở
+
+- Ở dev, request `/api/*` gửi tới `localhost:3000` chưa tới được api (dev không có Caddy, `next.config.mjs` chưa có rewrite). Khi web bắt đầu gọi API (tuần 1), thêm rewrite chỉ dùng ở dev.
+- Server Component và route handler không gọi được `/api/...` dạng tương đối. Phía server phải gọi thẳng container api (`http://api:8080`) và chuyển tiếp `X-Forwarded-Host` cùng cookie, để API biết trung tâm và người dùng. Cần chốt cách làm trước khi trang đầu tiên lấy dữ liệu ở server.
+
+## Cách viết
+
+- Comment, tài liệu và plan viết tiếng Việt, câu ngắn. Comment giải thích tại sao, và ghi mục plan liên quan nếu có (ví dụ "plan mục 4.7").
+- Commit theo Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`...).
+
+## Ngoài phạm vi
+
+- Không sửa các repo khác trong `moovpark/` (`moovpark-backend`, `moovpark-web`...). Chỉ đọc để copy code.
+- Phần AI do người khác làm riêng.
+- Làm sau pilot: PayPal, chấm phần Nói bằng AI, giao diện người lớn.
