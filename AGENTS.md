@@ -107,7 +107,7 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 | Module | Sở hữu |
 |---|---|
 | `center` | `centers` (trừ các cột credit) |
-| `staff` | `staff_users`, `center_members`, `refresh_tokens`, `staff_tokens` |
+| `staff` | `staff_users`, `center_members`, `refresh_tokens`, `staff_tokens` (V3). Public API: `CurrentStaff` |
 | `student` | `students`, `student_center_profiles`, `devices`, `otp_challenges` |
 | `credit` | `credit_ledger`, `topup_orders`, các cột `centers.credit_balance`, `code_issuing_blocked`, `min_topup_exempt` |
 | `code` | `code_batches`, `activation_codes`, `enrollments` |
@@ -115,8 +115,23 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 | `learning` | `activity_attempts`, `lesson_progress`, `exam_attempts`, `student_badges`, `weekly_xp` |
 | `report` | `export_jobs`. Đọc dữ liệu qua service của `learning` và `code` |
 | `platform` | `platform_settings`, `audit_log`, `rate_limits` |
-| `notification` | `email_outbox` |
+| `notification` | `email_outbox`. Public API: `EmailOutbox.enqueue(...)`, `EmailSender` |
 | `shared` | Không có bảng. Module OPEN (package con dùng được từ module khác): `tenant` (`CurrentTenant`), `error` (`ApiException`, `GlobalExceptionHandler`), `web` (`OriginCheckFilter`), sau này mã hoá PII |
+
+**Đăng nhập nhân sự (module `staff`)**
+
+- Mặc định mọi đường dẫn cần đăng nhập. Endpoint công khai phải thêm vào `SecurityConfig.publicPaths()`: hiện có health, `/api/auth/login|refresh|logout`, `/api/public/**`, `/v3/api-docs`.
+- Access token (JWT, 15 phút) và refresh token (30 ngày) nằm trong cookie HttpOnly `moov_at`, `moov_rt`. Không đọc header `Authorization`, không trả token trong body.
+- JWT chỉ có id nhân sự (`sub`) và `typ=staff`. Quyền theo trung tâm đọc từ `center_members` mỗi request, không nhét vào token. Lấy id người đang đăng nhập bằng `CurrentStaff.requireId()`.
+- Refresh token xoay vòng, lưu hash SHA-256. Token đã dùng bị đưa lại sau 10 giây thì thu hồi cả family.
+- `MOOV_JWT_SECRET` (ít nhất 32 byte) bắt buộc ở prod, thiếu thì api không khởi động. Dev có khoá mặc định trong `application-dev.yml`.
+- Đăng nhập sai luôn trả cùng một lỗi `INVALID_CREDENTIALS`, kể cả email không tồn tại hay chưa đặt mật khẩu.
+
+**Email (module `notification`)**
+
+- Muốn gửi email: gọi `EmailOutbox.enqueue(...)` trong transaction sinh ra email. Gọi ngoài transaction sẽ ném exception. Không gọi SMTP trực tiếp.
+- Worker gửi ngoài transaction, nhận việc bằng `FOR UPDATE SKIP LOCKED`, lỗi thì thử lại sau 2, 4, 8... phút, tối đa 6 lần.
+- Dev: `LogEmailSender` in email (kèm link, token) ra log. Prod chưa có `EmailSender` nên api chưa khởi động được ở prod (xem Lưu ý đang mở).
 
 **OpenAPI**
 
@@ -154,7 +169,9 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 **Test**
 
 - `@SpringBootTest` tự dùng Postgres nhúng (`testsupport/EmbeddedPostgresAutoConfiguration`). Mỗi Spring context có một database riêng, Flyway dựng schema bằng migration thật.
-- Không tạo `src/test/resources/application.yml`: file đó che mất `application.yml` chính. Cấu hình riêng cho test đặt trong `@SpringBootTest(properties = ...)`.
+- Không tạo `src/test/resources/application.yml`: file đó che mất `application.yml` chính. Cấu hình riêng cho test đặt trong `src/test/resources/application.properties` (bổ sung, không thay thế) hoặc `@SpringBootTest(properties = ...)`.
+- Test nào gọi endpoint giả (`/api/test/**`) đặt controller thành class riêng trong `src/test`: Spring Boot không quét class lồng trong class test. Chain bảo mật cho `/api/test/**` ở `testsupport/TestSecurityConfig`.
+- Email trong test do `testsupport/RecordingEmailSender` ghi lại. Worker email tắt trong test, gọi `processor.runOnce()` bằng tay.
 - Test tranh chấp (kích hoạt song song) phải chạy bằng nhiều thread thật.
 - Các case test bắt buộc nằm ở plan mục 7.1. Làm tới phần nào thì viết test của phần đó.
 
@@ -284,6 +301,9 @@ VM prod là e2-medium shared-core: api, web và Postgres dùng chung khoảng 1 
 ## Lưu ý đang mở
 
 - CI chưa kiểm tra `web/src/shared/api/schema.d.ts` có lệch với api không. Đổi DTO phải nhớ chạy lại `npm run gen:api`.
+- Chưa có giới hạn số lần đăng nhập sai (staff). Cần bảng `rate_limits` (plan mục 4.11), làm cùng đăng ký trung tâm ở phần sau của tuần 1, trước khi mở cho người dùng thật.
+- Prod chưa có `EmailSender` (SMTP của MoovPark), nên api không khởi động ở prod. Làm cùng đăng ký trung tâm, là chỗ đầu tiên cần gửi email thật.
+- Cookie đăng nhập đặt `Domain=app.localhost` ở dev. `curl` và trình duyệt chỉ gửi nó tới `*.app.localhost`, không gửi tới `localhost`. Cần thử bằng trình duyệt thật khi web có trang đăng nhập (Chrome xử lý `*.localhost` hơi khác `curl`).
 - `API_INTERNAL_URL` chưa có trong `infra/docker-compose.yml`, và chưa có helper để server của web gọi api. Thêm khi có lệnh gọi đầu tiên (layout của trung tâm, tuần 1).
 
 ## Cách viết

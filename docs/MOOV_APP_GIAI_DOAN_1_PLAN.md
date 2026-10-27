@@ -118,7 +118,7 @@ Slug không cho đăng ký: `www, api, app, admin, cdn, static, mail, moov, help
 **Nhân sự trung tâm và nhân viên Moov:**
 - Đăng nhập bằng email và mật khẩu (BCrypt). Xác minh email khi đăng ký. Quên mật khẩu: gửi link dùng một lần.
 - Access JWT sống 15 phút, lưu trong cookie HttpOnly.
-- Refresh token xoay vòng, lưu hash trong bảng `refresh_tokens`, thu hồi được khi đăng xuất.
+- Refresh token xoay vòng, lưu hash trong bảng `refresh_tokens`, thu hồi được khi đăng xuất. Token đã dùng bị đưa lại sau 10 giây ân hạn (hai tab refresh cùng lúc) thì thu hồi cả family. Access token là JWT HS256 ký bằng `MOOV_JWT_SECRET`, chỉ chứa id nhân sự.
 - Cookie đặt trên `.app.moovpark.com`: đăng nhập ở `app.moovpark.com`, dùng được ở `<slug>.app.moovpark.com/admin`. Quyền xét theo `center_members` của trung tâm ứng với host đang mở.
 - Chống CSRF: cookie `SameSite=Lax`. Request POST, PUT, PATCH, DELETE phải có header `Origin` thuộc `app.moovpark.com` hoặc `*.app.moovpark.com`, sai thì trả 403.
 - Token dùng một lần (xác minh email, đặt lại mật khẩu, mời giáo viên, đặt mật khẩu lần đầu) lưu ở bảng `staff_tokens`: hash của token, `purpose`, `expires_at`, `used_at`. Hết hạn sau 24 giờ, riêng link mời giáo viên hết hạn sau 7 ngày.
@@ -277,7 +277,7 @@ Tạo bằng Flyway, đánh số `V1__...`, `V2__...`:
 
 `centers`, `staff_users`, `center_members`, `refresh_tokens`, `platform_settings`, `audit_log`, `credit_ledger` (idempotency_key UNIQUE, balance_after), `topup_orders`, `code_batches`, `activation_codes`, `students`, `student_center_profiles`, `devices`, `otp_challenges`, `enrollments`, `courses`, `course_modules`, `lessons`, `activities`, `course_versions`, `center_courses`, `media_assets`, `activity_attempts` (`client_attempt_id` UNIQUE), `lesson_progress`, `exam_attempts`, `student_badges`, `email_outbox`, `staff_tokens`, `weekly_xp` (XP cộng dồn theo tuần, cho bảng xếp hạng), `export_jobs` (job xuất PDF, Excel), `rate_limits` (đếm số lần gửi OTP, nhập mã sai).
 
-V2 đổi `staff_users.password_hash` thành cho phép NULL (mục 4.5). Mỗi bảng thuộc đúng một module của api, bảng phân công ở `AGENTS.md`, mục API.
+V2 đổi `staff_users.password_hash` thành cho phép NULL (mục 4.5) và tạo `refresh_tokens`, `email_outbox`. `staff_tokens` và `rate_limits` tạo ở V3, khi có chỗ dùng. Mỗi bảng thuộc đúng một module của api, bảng phân công ở `AGENTS.md`, mục API.
 
 SĐT và email của học sinh mã hoá AES-GCM. Tra cứu bằng blind index.
 
@@ -356,7 +356,7 @@ Thư viện mới: `katex`, `function-plot`, `@dnd-kit/*`, `@playwright/test`, `
 | Tuần | Ngày | Việc | Xong khi |
 |---|---|---|---|
 | 0 | 27–31/10 | Tạo repo, khung api và web, Flyway V1 lõi, CI. Tạo VM mới, Caddy wildcard, đổi DNS. Gửi danh sách mục 3 cho sếp | `https://test.app.moovpark.com/api/health` trả 200, TLS hợp lệ |
-| 1 | 2–8/11 | Migration V2 (`password_hash` cho phép NULL, `refresh_tokens`, `staff_tokens`, `email_outbox`). Tạo Moov admin đầu tiên. Job gửi email (xác minh, mời, quên mật khẩu). Trung tâm: đăng ký, đăng nhập, mời giáo viên, phân quyền, đổi logo/màu/tên, sinh icon app từ logo. Moov admin: danh sách trung tâm, settings, cộng credit tay. Ledger | Tạo trung tâm, đổi logo, Moov admin cộng credit, số dư đúng |
+| 1 | 2–8/11 | Migration V2 (`password_hash` cho phép NULL, `refresh_tokens`, `email_outbox`), V3 (`staff_tokens`, `rate_limits`, cùng đăng ký trung tâm). Tạo Moov admin đầu tiên. Job gửi email (xác minh, mời, quên mật khẩu). Trung tâm: đăng ký, đăng nhập, mời giáo viên, phân quyền, đổi logo/màu/tên, sinh icon app từ logo. Moov admin: danh sách trung tâm, settings, cộng credit tay. Ledger | Tạo trung tâm, đổi logo, Moov admin cộng credit, số dư đúng |
 | 2 | 9–15/11 | Code Engine: tạo lô, danh sách mã, huỷ và hoàn credit, xuất Excel, PDF thẻ QR. Học sinh: OTP, thiết bị, kích hoạt, deep link, tick đồng ý. Course tối thiểu (chỉ có tên) để gắn mã | Quét QR trên thẻ PDF, đăng nhập, mã tự điền, kích hoạt thành công |
 | 3 | 16–22/11 | Studio: cây khoá học, kéo thả thứ tự, upload ảnh/audio có quota, link video, xuất bản | Soạn và xuất bản 1 khoá có Module và Lesson |
 | 4 | 23–29/11 | Editor và player cho CONTENT, FLASHCARD, MCQ, FILL_BLANK, MATCH, ORDER, NUMERIC. KaTeX, đồ thị. Chấm điểm phía server | Học sinh làm đủ 7 loại, điểm lưu đúng |

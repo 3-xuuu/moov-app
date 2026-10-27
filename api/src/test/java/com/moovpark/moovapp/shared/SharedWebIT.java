@@ -101,7 +101,7 @@ class SharedWebIT {
 
     @Test
     void springMvcErrorsGetACodeToo() throws Exception {
-        mvc.perform(get("/api/does-not-exist"))
+        mvc.perform(get("/api/public/does-not-exist"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("HTTP_404"));
         mvc.perform(post("/api/health").header("Origin", OWN_ORIGIN))

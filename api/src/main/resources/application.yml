@@ -33,6 +33,9 @@ springdoc:
 moovapp:
   # Tên miền gốc: trang Moov ở chính nó, app trung tâm ở <slug>.<app-domain> (plan mục 4.4).
   app-domain: ${APP_DOMAIN:app.moovpark.com}
+  auth:
+    # Khoá ký JWT, bắt buộc ở prod (ít nhất 32 byte). Sinh bằng: openssl rand -base64 48
+    jwt-secret: ${MOOV_JWT_SECRET:}
 
 server:
   port: 8080

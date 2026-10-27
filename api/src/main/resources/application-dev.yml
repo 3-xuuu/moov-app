@@ -8,3 +8,7 @@ springdoc:
 # Dev mở web ở app.localhost / abc.app.localhost (README.md, mục Chạy ở máy dev).
 moovapp:
   app-domain: ${APP_DOMAIN:app.localhost}
+  auth:
+    # Khoá dev, không dùng ở prod. http://app.localhost không có https nên cookie không đặt Secure.
+    jwt-secret: ${MOOV_JWT_SECRET:dev-only-jwt-secret-dev-only-jwt-secret}
+    cookie-secure: false

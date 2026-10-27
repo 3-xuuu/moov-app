@@ -1,14 +1,11 @@
 package com.moovpark.moovapp.shared.web;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.shared.MoovAppProperties;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -34,11 +31,11 @@ public class OriginCheckFilter extends OncePerRequestFilter {
     private static final Set<String> EXEMPT_PREFIXES = Set.of();
 
     private final String appDomain;
-    private final ObjectMapper objectMapper;
+    private final ProblemResponseWriter problems;
 
-    public OriginCheckFilter(MoovAppProperties properties, ObjectMapper objectMapper) {
+    public OriginCheckFilter(MoovAppProperties properties, ProblemResponseWriter problems) {
         this.appDomain = properties.appDomain().toLowerCase(Locale.ROOT);
-        this.objectMapper = objectMapper;
+        this.problems = problems;
     }
 
     @Override
@@ -57,11 +54,7 @@ public class OriginCheckFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "Origin không được phép.");
-        problem.setProperty("code", "ORIGIN_NOT_ALLOWED");
-        response.setStatus(HttpStatus.FORBIDDEN.value());
-        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-        objectMapper.writeValue(response.getOutputStream(), problem);
+        problems.write(response, HttpStatus.FORBIDDEN, "ORIGIN_NOT_ALLOWED", "Origin không được phép.");
     }
 
     private boolean isAllowed(String origin) {
