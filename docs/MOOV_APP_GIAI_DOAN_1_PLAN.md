@@ -77,8 +77,8 @@ Repo mới `3-xuuu/moov-app`, clone tại `/home/dat-tran/projects/source/moovpa
 
 ```
 moov-app/
-  api/     Spring Boot 3.4, Java 21, Gradle, Flyway, JPA, Postgres 16
-  web/     Next.js 16 App Router, React 19, Tailwind 4, TanStack Query 5, zustand, next-intl (vi, en)
+  api/     Spring Boot 3.4, Java 21, Gradle, Flyway, JPA, Postgres 16, Spring Modulith (ranh giới module), springdoc-openapi
+  web/     Next.js 16 App Router, React 19, Tailwind 4, TanStack Query 5, zustand, next-intl (vi, en), openapi-typescript (sinh type từ API)
   infra/   docker-compose.yml, Caddyfile, Dockerfile.caddy, backup.sh
   .github/workflows/  api.yml, web.yml (lọc theo path), deploy có bước duyệt
 ```
@@ -86,7 +86,7 @@ moov-app/
 ### 4.2. Hạ tầng
 
 - 1 VM GCP mới chạy Docker Compose gồm 4 container: `caddy`, `web` (Next standalone), `api`, `db` (postgres:16-alpine).
-- File lưu ở bucket GCS riêng `moov-app-media`.
+- File lưu ở 2 bucket GCS riêng: `moov-app-media` (riêng tư, ảnh và audio bài học) và `moov-app-public` (công khai, logo và icon app).
 - Email gửi qua SMTP hiện có của MoovPark.
 - Backup DB hằng ngày bằng `pg_dump` lên GCS.
 
@@ -108,12 +108,25 @@ moov-app/
 
 Slug không cho đăng ký: `www, api, app, admin, cdn, static, mail, moov, help, support, status, docs, blog`.
 
+**Web gọi API:**
+- Trình duyệt gọi `/api/...` cùng origin. Dữ liệu cần đăng nhập chỉ lấy ở trình duyệt.
+- Server của web (layout, `manifest.webmanifest`) chỉ gọi endpoint công khai `/api/public/...`, ví dụ tên, logo, màu của trung tâm. Server gọi thẳng `API_INTERNAL_URL` (`http://api:8080`) và gửi kèm `X-Forwarded-Host`.
+- Dev không có Caddy: `web/next.config.mjs` chuyển `/api/*` sang `localhost:8080`. Next gửi kèm `X-Forwarded-Host` (đã kiểm tra), nên API vẫn biết trung tâm.
+
 ### 4.5. Xác thực
 
 **Nhân sự trung tâm và nhân viên Moov:**
 - Đăng nhập bằng email và mật khẩu (BCrypt). Xác minh email khi đăng ký. Quên mật khẩu: gửi link dùng một lần.
 - Access JWT sống 15 phút, lưu trong cookie HttpOnly.
 - Refresh token xoay vòng, lưu hash trong bảng `refresh_tokens`, thu hồi được khi đăng xuất.
+- Cookie đặt trên `.app.moovpark.com`: đăng nhập ở `app.moovpark.com`, dùng được ở `<slug>.app.moovpark.com/admin`. Quyền xét theo `center_members` của trung tâm ứng với host đang mở.
+- Chống CSRF: cookie `SameSite=Lax`. Request POST, PUT, PATCH, DELETE phải có header `Origin` thuộc `app.moovpark.com` hoặc `*.app.moovpark.com`, sai thì trả 403.
+- Token dùng một lần (xác minh email, đặt lại mật khẩu, mời giáo viên, đặt mật khẩu lần đầu) lưu ở bảng `staff_tokens`: hash của token, `purpose`, `expires_at`, `used_at`. Hết hạn sau 24 giờ, riêng link mời giáo viên hết hạn sau 7 ngày.
+- `staff_users.password_hash` cho phép NULL, nghĩa là chưa đặt mật khẩu (giáo viên mới được mời, Moov admin đầu tiên). NULL thì không đăng nhập bằng mật khẩu được. V1 đang để NOT NULL, V2 đổi lại.
+
+**Moov admin đầu tiên:** api khởi động, giữ `pg_try_advisory_lock`, rồi:
+1. Chưa có trung tâm loại MOOV thì tạo, slug `moov`.
+2. Chưa có tài khoản `MOOV_ADMIN` mà có biến `MOOV_BOOTSTRAP_ADMIN_EMAIL` thì tạo tài khoản đó, rồi gửi email link đặt mật khẩu.
 
 **Học sinh:**
 - Đăng nhập bằng SĐT (chuẩn hoá E.164) hoặc email.
@@ -165,7 +178,7 @@ Số mã tối đa mỗi lô là setting, mặc định 1000. Số credit mỗi 
 - Bấm "Xuất bản" thì cả cây khoá học được chụp thành JSON, lưu vào `course_versions`. Học sinh chỉ đọc bản đã xuất bản, không thấy bản đang sửa dở.
 - `activities.content` là JSONB. Mỗi `type` có một schema riêng.
   - Java: record + Jackson `@JsonTypeInfo` + Bean Validation.
-  - Web: type TypeScript cùng tên, đặt trong `web/src/features/activities/<type>/` (editor, player, schema).
+  - Web: type TypeScript sinh từ OpenAPI (`npm run gen:api`), không viết tay. Editor và player đặt trong `web/src/features/activities/<type>/`.
 
 **Loại activity:**
 
@@ -191,6 +204,8 @@ Số mã tối đa mỗi lô là setting, mặc định 1000. Số credit mỗi 
 - Upload qua server. Ảnh tối đa 5MB, audio tối đa 20MB. Kiểm tra MIME.
 - Dung lượng cộng dồn vào quota của trung tâm (mặc định 2GB, setting).
 - Học sinh nhận URL ký của GCS, hạn 1 giờ.
+- Logo và icon app (192, 512, maskable, apple-touch 180) để ở bucket công khai `moov-app-public`, URL không hết hạn. Lý do: điện thoại lưu icon lúc cài app, URL ký hết hạn thì icon hỏng. Tên file có hash, đổi logo là ra URL mới, nên không bị cache cũ.
+- Code dùng interface `FileStorage`. Dev dùng `LocalFileStorage` (thư mục trên máy), chỉ bật ở profile dev.
 
 **Kho giáo trình Moov:**
 - Moov là một bản ghi trong `centers`, loại `MOOV`, dùng chung Studio với trung tâm.
@@ -260,7 +275,9 @@ Số mã tối đa mỗi lô là setting, mặc định 1000. Số credit mỗi 
 
 Tạo bằng Flyway, đánh số `V1__...`, `V2__...`:
 
-`centers`, `staff_users`, `center_members`, `refresh_tokens`, `platform_settings`, `audit_log`, `credit_ledger` (idempotency_key UNIQUE, balance_after), `topup_orders`, `code_batches`, `activation_codes`, `students`, `student_center_profiles`, `devices`, `otp_challenges`, `enrollments`, `courses`, `course_modules`, `lessons`, `activities`, `course_versions`, `center_courses`, `media_assets`, `activity_attempts`, `lesson_progress`, `exam_attempts`, `student_badges`, `email_outbox`.
+`centers`, `staff_users`, `center_members`, `refresh_tokens`, `platform_settings`, `audit_log`, `credit_ledger` (idempotency_key UNIQUE, balance_after), `topup_orders`, `code_batches`, `activation_codes`, `students`, `student_center_profiles`, `devices`, `otp_challenges`, `enrollments`, `courses`, `course_modules`, `lessons`, `activities`, `course_versions`, `center_courses`, `media_assets`, `activity_attempts` (`client_attempt_id` UNIQUE), `lesson_progress`, `exam_attempts`, `student_badges`, `email_outbox`, `staff_tokens`, `weekly_xp` (XP cộng dồn theo tuần, cho bảng xếp hạng), `export_jobs` (job xuất PDF, Excel), `rate_limits` (đếm số lần gửi OTP, nhập mã sai).
+
+V2 đổi `staff_users.password_hash` thành cho phép NULL (mục 4.5). Mỗi bảng thuộc đúng một module của api, bảng phân công ở `AGENTS.md`, mục API.
 
 SĐT và email của học sinh mã hoá AES-GCM. Tra cứu bằng blind index.
 
@@ -328,18 +345,18 @@ Copy code sang repo mới. Không import và không gọi sang repo cũ.
 | Khung app | `moovpark-center-web`: `src/libs/http/client.ts`, `src/libs/query-client.ts`, `messages/`, `public/sw.js`, `src/libs/pwa-install.ts`, `src/components/shell/InstallBanner.tsx`. Bố cục `src/features/<domain>/ui` lấy từ `moovpark-teacher-web` |
 | Subdomain | `moovpark-web/src/proxy.ts:134-199` |
 | Bảng quản trị | `moovpark-web/src/components/ui/data-table.tsx`, `pagination.tsx`, `modal.tsx`, `form-field.tsx`, `toast.tsx`, `moovpark-web/src/libs/download-xlsx.ts` |
-| Studio và player | academy của moovpark-web: `course-builder-client.tsx`, `quiz-editor.tsx`, `quiz-runner.tsx`, `lesson-viewer-client.tsx`. Kéo thả: `layout-block-builder.tsx` (dnd-kit) |
+| Studio và player | academy của moovpark-web: `src/app/admin/(dashboard)/academy/[id]/_components/course-builder-client.tsx`, `.../academy/[id]/_components/quiz-editor.tsx`, `src/app/subdomains/academy/course/[slug]/lesson/[lessonSlug]/_components/quiz-runner.tsx`, `.../lesson/[lessonSlug]/_components/lesson-viewer-client.tsx`. Kéo thả: `src/app/admin/(dashboard)/reports/_components/layout-block-builder.tsx` (dnd-kit) |
 | Màn hình OTP | `moovpark-web/src/app/subdomains/talent/login/TalentLoginClient.tsx` |
 | Hiển thị QR | `qrcode.react`, như `moovpark-family-web/src/screens/cards-list.tsx` |
 
-Thư viện mới: `katex`, `function-plot`, `@dnd-kit/*`, `@playwright/test`.
+Thư viện mới: `katex`, `function-plot`, `@dnd-kit/*`, `@playwright/test`, `openapi-typescript`.
 
 ## 6. Lộ trình
 
 | Tuần | Ngày | Việc | Xong khi |
 |---|---|---|---|
 | 0 | 27–31/10 | Tạo repo, khung api và web, Flyway V1 lõi, CI. Tạo VM mới, Caddy wildcard, đổi DNS. Gửi danh sách mục 3 cho sếp | `https://test.app.moovpark.com/api/health` trả 200, TLS hợp lệ |
-| 1 | 2–8/11 | Trung tâm: đăng ký, đăng nhập, mời giáo viên, phân quyền, đổi logo/màu/tên. Moov admin: danh sách trung tâm, settings, cộng credit tay. Ledger | Tạo trung tâm, đổi logo, Moov admin cộng credit, số dư đúng |
+| 1 | 2–8/11 | Migration V2 (`password_hash` cho phép NULL, `refresh_tokens`, `staff_tokens`, `email_outbox`). Tạo Moov admin đầu tiên. Job gửi email (xác minh, mời, quên mật khẩu). Trung tâm: đăng ký, đăng nhập, mời giáo viên, phân quyền, đổi logo/màu/tên, sinh icon app từ logo. Moov admin: danh sách trung tâm, settings, cộng credit tay. Ledger | Tạo trung tâm, đổi logo, Moov admin cộng credit, số dư đúng |
 | 2 | 9–15/11 | Code Engine: tạo lô, danh sách mã, huỷ và hoàn credit, xuất Excel, PDF thẻ QR. Học sinh: OTP, thiết bị, kích hoạt, deep link, tick đồng ý. Course tối thiểu (chỉ có tên) để gắn mã | Quét QR trên thẻ PDF, đăng nhập, mã tự điền, kích hoạt thành công |
 | 3 | 16–22/11 | Studio: cây khoá học, kéo thả thứ tự, upload ảnh/audio có quota, link video, xuất bản | Soạn và xuất bản 1 khoá có Module và Lesson |
 | 4 | 23–29/11 | Editor và player cho CONTENT, FLASHCARD, MCQ, FILL_BLANK, MATCH, ORDER, NUMERIC. KaTeX, đồ thị. Chấm điểm phía server | Học sinh làm đủ 7 loại, điểm lưu đúng |

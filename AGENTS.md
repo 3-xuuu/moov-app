@@ -19,7 +19,7 @@ Bạn khắt khe với code sạch, bảo mật (thanh toán, dữ liệu của 
 - Bản `../docs/MOOV_APP_GIAI_DOAN_1_PLAN.md` nằm ngoài git, chỉ là bản sao cũ. Không sửa bản đó.
 - Câu hỏi gốc và spec gốc nằm ngoài repo: `../docs/MOOV_APP_GIAI_DOAN_1_CAU_HOI.md`, `../docs/MoovApp_Technical_Business_Spec.docx`.
 - Code lệch với plan: dừng lại hỏi, không tự chọn một bên. Đổi thiết kế thì sửa plan trong cùng commit.
-- Tiến độ: tuần 0 (khung repo) đã xong. Việc từng tuần và tiêu chí "xong khi" ở mục 6 của plan.
+- Tiến độ: tuần 0 xong phần code và CI. Phần hạ tầng (VM, DNS, deploy) chưa xong: `https://test.app.moovpark.com/api/health` chưa trả 200. Việc từng tuần và tiêu chí "xong khi" ở mục 6 của plan.
 
 ## Cấu trúc
 
@@ -40,8 +40,9 @@ Bạn khắt khe với code sạch, bảo mật (thanh toán, dữ liệu của 
 
 ```bash
 docker compose -f infra/docker-compose.dev.yml up -d   # Postgres dev ở 127.0.0.1:5434
-cd api && bash ./gradlew bootRun                        # http://localhost:8080/api/health
+cd api && bash ./gradlew bootRun                        # profile dev, http://localhost:8080/api/health
 cd web && APP_DOMAIN=app.localhost npm run dev          # http://app.localhost:3000, http://abc.app.localhost:3000
+cd web && npm run gen:api                               # api đang chạy: sinh src/shared/api/schema.d.ts
 ```
 
 Trước khi báo xong một task, chạy kiểm tra của phần đã sửa và báo kết quả thật:
@@ -57,7 +58,7 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 
 1. **Độc lập.** Không import, không gọi HTTP, không đọc DB của `moovpark-backend` hay repo khác. Muốn dùng lại code thì copy theo bảng ở plan mục 5. Ghi nguồn trong Javadoc, ví dụ "copy từ moovpark-backend".
 2. **Không copy 3 chỗ lỗi** ở plan mục 5.1: `JwtService.generatePasswordResetToken` (mật khẩu trong JWT), OTP lưu plain text (`TalentOtpCode`), revoke token không làm gì (`TokenController`).
-3. **Tách dữ liệu trung tâm.** API xác định trung tâm từ `X-Forwarded-Host`. Endpoint của trung tâm (`/admin`) không lấy center id từ body hay query để phân quyền. Mỗi endpoint `/admin` có test "trung tâm A không đọc, không sửa được dữ liệu của trung tâm B".
+3. **Tách dữ liệu trung tâm.** API xác định trung tâm từ `X-Forwarded-Host`, bỏ phần cổng (dev gửi `abc.app.localhost:3000`). Endpoint của trung tâm (`/admin`) không lấy center id từ body hay query để phân quyền. Mỗi endpoint `/admin` có test "trung tâm A không đọc, không sửa được dữ liệu của trung tâm B".
 4. **Credit.**
    - Credit là số nguyên, không phải tiền.
    - `centers.credit_balance` chỉ đổi trong cùng transaction với một dòng `credit_ledger` có `balance_after`.
@@ -69,7 +70,7 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 7. **Dữ liệu nhạy cảm.**
    - SĐT và email học sinh mã hoá AES-GCM, tra cứu bằng blind index.
    - Lưu hash cho OTP và refresh token. Mật khẩu dùng BCrypt.
-   - Không ghi log SĐT, email, OTP, token. `LogOtpSender` chỉ dùng ở dev.
+   - Không ghi log SĐT, email, OTP, token. `LogOtpSender` chỉ dùng ở dev, test và VM load test. Không bao giờ bật ở prod.
 8. **Không hardcode con số nghiệp vụ.** Giá credit, số mã mỗi lô, quota, số thiết bị, mức nạp tối thiểu đều đọc từ `platform_settings`. Giá trị mặc định seed trong migration.
 9. **EXPIRED tính lúc đọc**, không dùng job (plan mục 4.7).
 
@@ -91,9 +92,36 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 **Cấu trúc**
 
 - Controller → service → repository. Controller trả DTO (record), không trả entity.
-- Chưa chốt cách chia package. Module đầu tiên (tuần 1) chốt cách chia, rồi ghi vào mục này.
-- Dịch vụ bên ngoài đi qua interface (`OtpSender`, `PaymentGateway`). Dev và test dùng bản giả.
+- Dịch vụ bên ngoài đi qua interface (`OtpSender`, `PaymentGateway`, `FileStorage`). Dev và test dùng bản giả.
 - Job chạy định kỳ giữ `pg_try_advisory_lock`, để nhiều instance không chạy trùng.
+
+**Module (Spring Modulith)**
+
+- Mỗi module là một package con của `com.moovpark.moovapp`, ví dụ `com.moovpark.moovapp.credit`.
+- Package gốc của module là API công khai: service, DTO, event. Entity, repository và implementation để trong `<module>.internal`.
+- Module khác chỉ gọi API công khai. Không import `internal`, không đọc hay ghi bảng của module khác.
+- `ModularityTests` (`ApplicationModules.of(MoovAppApplication.class).verify()`) đỏ khi vi phạm ranh giới hoặc có phụ thuộc vòng.
+- Gọi sang module khác bằng service. Chỉ dùng event khi việc phía sau không cần chung transaction.
+- Thêm bảng mới thì ghi module sở hữu vào bảng dưới đây.
+
+| Module | Sở hữu |
+|---|---|
+| `center` | `centers` (trừ các cột credit) |
+| `staff` | `staff_users`, `center_members`, `refresh_tokens`, `staff_tokens` |
+| `student` | `students`, `student_center_profiles`, `devices`, `otp_challenges` |
+| `credit` | `credit_ledger`, `topup_orders`, các cột `centers.credit_balance`, `code_issuing_blocked`, `min_topup_exempt` |
+| `code` | `code_batches`, `activation_codes`, `enrollments` |
+| `content` | `courses`, `course_modules`, `lessons`, `activities`, `course_versions`, `center_courses`, `media_assets` |
+| `learning` | `activity_attempts`, `lesson_progress`, `exam_attempts`, `student_badges`, `weekly_xp` |
+| `report` | `export_jobs`. Đọc dữ liệu qua service của `learning` và `code` |
+| `platform` | `platform_settings`, `audit_log`, `rate_limits` |
+| `notification` | `email_outbox` |
+| `shared` | Không có bảng: xác định trung tâm, xử lý lỗi, mã hoá PII, cấu hình web |
+
+**OpenAPI**
+
+- springdoc sinh `/v3/api-docs`, chỉ bật ở profile `dev` (`application-dev.yml`). Đường dẫn này nằm ngoài `/api`, nên Caddy không mở ra ngoài.
+- Đổi DTO thì chạy `npm run gen:api` trong `web/` và commit `web/src/shared/api/schema.d.ts` cùng commit đó.
 
 **Code sạch**
 
@@ -137,7 +165,8 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 - Container web phải chạy với `HOSTNAME=0.0.0.0`. Với `127.0.0.1`, rewrite của `proxy.ts` tự gọi lại chính nó và mọi trang ra 404 (xem `web/Dockerfile`).
 - `params` của page là Promise, phải `await params`.
 - Import dùng alias `@/` (trỏ vào `web/src/`).
-- Bố cục theo domain: `web/src/features/<domain>/ui`. Mỗi loại activity nằm trong `web/src/features/activities/<type>/` (editor, player, schema). Type TypeScript trùng tên với record Java.
+- Bố cục: `web/src/features/<domain>/ui` cho từng mảng nghiệp vụ. `web/src/shared/` cho http client, query client, type API, component UI dùng chung. Mỗi loại activity nằm trong `web/src/features/activities/<type>/` (editor, player).
+- Trang học sinh nằm trong route group `web/src/app/t/[slug]/(student)/`, trang quản trị ở `web/src/app/t/[slug]/admin/`. Mỗi bên có layout riêng, để vỏ PWA của học sinh không bọc trang quản trị.
 
 **Server và client component**
 
@@ -148,6 +177,8 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 **Dữ liệu**
 
 - Trình duyệt gọi API cùng origin qua `/api/...`. Không cần CORS, không hardcode domain của API.
+- Server của web chỉ gọi endpoint công khai `/api/public/...` qua `API_INTERNAL_URL`, gửi kèm `X-Forwarded-Host` (plan mục 4.4). Dữ liệu cần đăng nhập chỉ lấy ở trình duyệt.
+- Type dữ liệu API import từ `@/shared/api/schema` (sinh bằng `gen:api`), không viết tay.
 - Server state dùng TanStack Query. Không viết `useEffect` + `fetch`.
 - Không chép server state vào zustand. zustand chỉ giữ state của giao diện (trạng thái player, bật tắt âm thanh).
 - Các fetch độc lập ở server chạy song song bằng `Promise.all`, không `await` nối tiếp.
@@ -251,8 +282,8 @@ VM prod là e2-medium shared-core: api, web và Postgres dùng chung khoảng 1 
 
 ## Lưu ý đang mở
 
-- Ở dev, request `/api/*` gửi tới `localhost:3000` chưa tới được api (dev không có Caddy, `next.config.mjs` chưa có rewrite). Khi web bắt đầu gọi API (tuần 1), thêm rewrite chỉ dùng ở dev.
-- Server Component và route handler không gọi được `/api/...` dạng tương đối. Phía server phải gọi thẳng container api (`http://api:8080`) và chuyển tiếp `X-Forwarded-Host` cùng cookie, để API biết trung tâm và người dùng. Cần chốt cách làm trước khi trang đầu tiên lấy dữ liệu ở server.
+- CI chưa kiểm tra `web/src/shared/api/schema.d.ts` có lệch với api không. Đổi DTO phải nhớ chạy lại `npm run gen:api`.
+- `API_INTERNAL_URL` chưa có trong `infra/docker-compose.yml`, và chưa có helper để server của web gọi api. Thêm khi có lệnh gọi đầu tiên (layout của trung tâm, tuần 1).
 
 ## Cách viết
 
