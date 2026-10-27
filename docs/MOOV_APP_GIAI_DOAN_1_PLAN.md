@@ -129,7 +129,9 @@ Slug không cho đăng ký: `www, api, app, admin, cdn, static, mail, moov, help
 
 **Moov admin đầu tiên:** api khởi động, giữ `pg_try_advisory_lock`, rồi:
 1. Chưa có trung tâm loại MOOV thì tạo, slug `moov`.
-2. Chưa có tài khoản `MOOV_ADMIN` mà có biến `MOOV_BOOTSTRAP_ADMIN_EMAIL` thì tạo tài khoản đó, rồi gửi email link đặt mật khẩu.
+2. Chưa có tài khoản `MOOV_ADMIN` mà có biến `MOOV_BOOTSTRAP_ADMIN_EMAIL` thì tạo tài khoản đó (OWNER của trung tâm MOOV, để soạn kho giáo trình trong Studio), rồi gửi email link đặt mật khẩu.
+
+Email đó đã thuộc một tài khoản có sẵn thì không nâng quyền, chỉ ghi log lỗi. Có Moov admin rồi thì biến này bị bỏ qua và gỡ đi được. Admin mất link thì dùng "Quên mật khẩu". Việc này đã xong.
 
 **Học sinh:**
 - Đăng nhập bằng SĐT (chuẩn hoá E.164) hoặc email.

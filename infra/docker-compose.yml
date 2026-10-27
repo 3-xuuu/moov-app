@@ -54,6 +54,8 @@ services:
       APP_DOMAIN: ${APP_DOMAIN}
       # Khoá ký JWT đăng nhập nhân sự. Thiếu hoặc ngắn hơn 32 byte thì api không khởi động.
       MOOV_JWT_SECRET: ${MOOV_JWT_SECRET}
+      # Email Moov admin đầu tiên (tuỳ chọn). Có rồi thì gỡ được.
+      MOOV_BOOTSTRAP_ADMIN_EMAIL: ${MOOV_BOOTSTRAP_ADMIN_EMAIL:-}
       # SMTP có sẵn của MoovPark (cùng tên biến với moovpark-backend). Thiếu SPRING_MAIL_HOST thì api không khởi động.
       SPRING_MAIL_HOST: ${SPRING_MAIL_HOST}
       SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-465}

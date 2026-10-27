@@ -106,8 +106,8 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 
 | Module | Sở hữu |
 |---|---|
-| `center` | `centers` (trừ các cột credit). Đăng ký trung tâm |
-| `staff` | `staff_users`, `center_members`, `refresh_tokens`, `staff_tokens`. Public API: `CurrentStaff`, `StaffOnboarding` |
+| `center` | `centers` (trừ các cột credit). Đăng ký trung tâm, bootstrap trung tâm MOOV và Moov admin đầu tiên |
+| `staff` | `staff_users`, `center_members`, `refresh_tokens`, `staff_tokens`. Public API: `CurrentStaff`, `StaffOnboarding` (tạo chủ trung tâm, Moov admin) |
 | `student` | `students`, `student_center_profiles`, `devices`, `otp_challenges` |
 | `credit` | `credit_ledger`, `topup_orders`, các cột `centers.credit_balance`, `code_issuing_blocked`, `min_topup_exempt` |
 | `code` | `code_batches`, `activation_codes`, `enrollments` |
@@ -129,6 +129,15 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 - Đăng nhập giới hạn 10 lượt/15 phút theo email và 60 lượt/15 phút theo IP. Quên mật khẩu luôn trả 202 dù email có tài khoản hay không (không để dò email).
 - Tài khoản mới (chủ trung tâm đăng ký, sau này giáo viên được mời) chưa có mật khẩu. Họ đặt mật khẩu qua link một lần trong email (`POST /api/auth/set-password`), việc này đồng thời xác minh email và thu hồi mọi phiên cũ. Token lưu hash trong `staff_tokens`, hết hạn sau 24 giờ.
 - Module khác muốn tạo tài khoản nhân sự thì gọi `StaffOnboarding`, không ghi vào bảng của `staff`.
+
+**Moov admin đầu tiên (module `center`, `MoovBootstrap`)**
+
+- Lúc api khởi động: chưa có trung tâm loại MOOV thì tạo (slug `moov`); chưa có Moov admin mà có `MOOV_BOOTSTRAP_ADMIN_EMAIL` thì tạo tài khoản đó, kèm email link đặt mật khẩu. Chạy lại bao nhiêu lần cũng không tạo thêm.
+- Dưới `pg_try_advisory_xact_lock`: nhiều instance khởi động cùng lúc thì chỉ một instance làm.
+- Moov admin đầu tiên là OWNER của trung tâm MOOV, để soạn được kho giáo trình trong Studio. `platform_role = MOOV_ADMIN` là quyền vào `/moov-admin`; quyền này đọc từ DB mỗi request, không nằm trong JWT.
+- Email đã thuộc tài khoản có sẵn thì KHÔNG nâng quyền, chỉ ghi log lỗi. Admin mất link thì dùng "Quên mật khẩu".
+- Đặt chung trong `center` (không phải `platform`) vì `staff` đã dùng `platform.RateLimiter`: `platform` gọi lại `staff` sẽ tạo vòng phụ thuộc, `ModularityTests` đỏ.
+- Dev: `application-dev.yml` mặc định `admin@moov.localhost`, link đặt mật khẩu in ra log.
 
 **Giới hạn tần suất (module `platform`)**
 

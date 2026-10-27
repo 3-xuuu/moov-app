@@ -8,6 +8,9 @@ springdoc:
 # Dev mở web ở app.localhost / abc.app.localhost (README.md, mục Chạy ở máy dev).
 moovapp:
   app-domain: ${APP_DOMAIN:app.localhost}
+  bootstrap:
+    # Moov admin để thử ở máy dev: link đặt mật khẩu in ra log (LogEmailSender).
+    admin-email: ${MOOV_BOOTSTRAP_ADMIN_EMAIL:admin@moov.localhost}
   email:
     sender: log
   url:

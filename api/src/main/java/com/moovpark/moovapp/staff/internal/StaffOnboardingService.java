@@ -31,21 +31,54 @@ class StaffOnboardingService implements StaffOnboarding {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void registerOwner(OwnerRegistration r) {
-        String email = r.email().trim().toLowerCase(Locale.ROOT);
+        String email = normalize(r.email());
         // saveAndFlush: email trùng thì lỗi ngay tại đây (ux_staff_users_email), không đợi tới lúc commit.
         StaffUser owner = users.saveAndFlush(new StaffUser(email, r.fullName().trim(), r.locale()));
-        jdbc.sql("""
-                        INSERT INTO center_members (center_id, staff_user_id, role, status, joined_at)
-                        VALUES (:center, :staff, 'OWNER', 'ACTIVE', now())""")
-                .param("center", r.centerId())
-                .param("staff", owner.getId())
-                .update();
-
-        String token = tokens.issue(owner.getId(), StaffTokenService.Purpose.SET_PASSWORD);
+        String setPasswordUrl = addOwnerAndIssueSetPasswordLink(r.centerId(), owner);
         outbox.enqueue(email, "owner-welcome", r.locale(), Map.of(
                 "fullName", owner.getFullName(),
                 "centerName", r.centerName(),
                 "centerUrl", urls.center(r.centerSlug(), "/admin"),
-                "setPasswordUrl", urls.platform("/set-password?token=" + token)));
+                "setPasswordUrl", setPasswordUrl));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean moovAdminExists() {
+        return Boolean.TRUE.equals(jdbc.sql("SELECT EXISTS (SELECT 1 FROM staff_users WHERE platform_role = 'MOOV_ADMIN')")
+                .query(Boolean.class).single());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean accountExists(String email) {
+        return users.findByEmail(normalize(email)).isPresent();
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registerMoovAdmin(MoovAdminRegistration r) {
+        String email = normalize(r.email());
+        StaffUser admin = users.saveAndFlush(StaffUser.moovAdmin(email, r.fullName().trim(), r.locale()));
+        String setPasswordUrl = addOwnerAndIssueSetPasswordLink(r.moovCenterId(), admin);
+        outbox.enqueue(email, "admin-welcome", r.locale(), Map.of(
+                "fullName", admin.getFullName(),
+                "setPasswordUrl", setPasswordUrl));
+    }
+
+    /** Gắn người này làm OWNER của trung tâm và cấp token đặt mật khẩu. @return link đặt mật khẩu cho email. */
+    private String addOwnerAndIssueSetPasswordLink(java.util.UUID centerId, StaffUser owner) {
+        jdbc.sql("""
+                        INSERT INTO center_members (center_id, staff_user_id, role, status, joined_at)
+                        VALUES (:center, :staff, 'OWNER', 'ACTIVE', now())""")
+                .param("center", centerId)
+                .param("staff", owner.getId())
+                .update();
+        String token = tokens.issue(owner.getId(), StaffTokenService.Purpose.SET_PASSWORD);
+        return urls.platform("/set-password?token=" + token);
+    }
+
+    private static String normalize(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 }

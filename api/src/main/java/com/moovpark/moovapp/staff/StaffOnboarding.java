@@ -17,4 +17,20 @@ public interface StaffOnboarding {
      * kèm link đặt mật khẩu vào hàng đợi. Phải gọi trong transaction đang tạo trung tâm: lỗi ở đâu thì rollback cả khối.
      */
     void registerOwner(OwnerRegistration registration);
+
+    /** @param moovCenterId trung tâm MOOV: người này thành OWNER của nó, nên soạn được kho giáo trình trong Studio */
+    record MoovAdminRegistration(UUID moovCenterId, String email, String fullName, String locale) {
+    }
+
+    /** Đã có ít nhất một tài khoản Moov admin (kể cả chưa đặt mật khẩu). */
+    boolean moovAdminExists();
+
+    /** Email này đã thuộc một tài khoản nhân sự. */
+    boolean accountExists(String email);
+
+    /**
+     * Tạo tài khoản Moov admin (chưa có mật khẩu) và đặt email chứa link đặt mật khẩu vào hàng đợi. Phải gọi trong
+     * transaction.
+     */
+    void registerMoovAdmin(MoovAdminRegistration registration);
 }

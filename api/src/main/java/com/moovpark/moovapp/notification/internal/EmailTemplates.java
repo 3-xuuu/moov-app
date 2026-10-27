@@ -31,6 +31,17 @@ class EmailTemplates {
                     "Trung tâm <b>" + e(p, "centerName") + "</b> đã được tạo. Hãy đặt mật khẩu để bắt đầu:",
                     p, "setPasswordUrl", "Đặt mật khẩu",
                     "Link chỉ dùng được một lần và hết hạn sau 24 giờ. Sau đó bạn quản trị trung tâm tại " + e(p, "centerUrl") + ".");
+            case "admin-welcome" -> en
+                    ? layout("Moov App admin account: set your password",
+                    "Hello " + e(p, "fullName") + ",",
+                    "An administrator account was created for you on Moov App. Set your password to sign in:",
+                    p, "setPasswordUrl", "Set password",
+                    "This link works once and expires in 24 hours. If it expires, use \"Forgot password\" on the sign-in page.")
+                    : layout("Tài khoản quản trị Moov App: đặt mật khẩu",
+                    "Xin chào " + e(p, "fullName") + ",",
+                    "Một tài khoản quản trị Moov App đã được tạo cho bạn. Hãy đặt mật khẩu để đăng nhập:",
+                    p, "setPasswordUrl", "Đặt mật khẩu",
+                    "Link chỉ dùng được một lần và hết hạn sau 24 giờ. Hết hạn thì dùng \"Quên mật khẩu\" ở trang đăng nhập.");
             case "password-reset" -> en
                     ? layout("Reset your Moov App password",
                     "Hello " + e(p, "fullName") + ",",

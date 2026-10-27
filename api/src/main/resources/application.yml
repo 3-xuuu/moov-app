@@ -53,6 +53,9 @@ moovapp:
     # smtp (prod) | log (dev, in email ra log). Bản SMTP cần SPRING_MAIL_HOST.
     sender: smtp
     from: ${APP_MAIL_FROM:noreply@moovpark.com}
+  bootstrap:
+    # Email Moov admin đầu tiên. Chỉ dùng khi chưa có Moov admin nào; tạo xong thì gỡ biến này được.
+    admin-email: ${MOOV_BOOTSTRAP_ADMIN_EMAIL:}
   center:
     # Phiên bản Điều khoản + Chính sách bảo mật lưu khi chủ trung tâm tick đồng ý (plan mục 4.10).
     terms-version: draft-1

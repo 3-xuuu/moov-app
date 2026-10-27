@@ -52,6 +52,13 @@ class StaffUser {
         this.platformRole = "NONE";
     }
 
+    /** Nhân viên Moov: vào được /moov-admin (plan mục 4.10). Chưa có mật khẩu, chưa xác minh email. */
+    static StaffUser moovAdmin(String email, String fullName, String locale) {
+        StaffUser admin = new StaffUser(email, fullName, locale);
+        admin.platformRole = "MOOV_ADMIN";
+        return admin;
+    }
+
     UUID getId() {
         return id;
     }
