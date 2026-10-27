@@ -4,7 +4,7 @@
 **Nguồn:** sếp chốt 26 câu trong "Moov App Technical & Business Specification Masterplan" (trang 3–4). Câu hỏi gốc ở `docs/MOOV_APP_GIAI_DOAN_1_CAU_HOI.md`. Spec gốc ở `docs/MoovApp_Technical_Business_Spec.docx`.
 **Người làm:** 1 dev + AI agent.
 **Mốc:** pilot 5 trung tâm Việt Nam cuối tháng 12/2026.
-**Cập nhật:** 2026-10-26.
+**Cập nhật:** 2026-10-27.
 
 Mốc của sếp là tháng 10 xong Code Engine. Tài liệu này bắt đầu ngày 27/10, nên Code Engine xong khoảng giữa tháng 11. Studio và app học sinh xong đầu tháng 12. Pilot vẫn giữ cuối tháng 12.
 
@@ -48,6 +48,11 @@ Các điểm dưới đây không chặn việc code. Dev làm theo mặc địn
 5. Bảng xếp hạng chỉ hiện biệt danh của học sinh. Trung tâm tắt được bảng xếp hạng.
 6. 5 trung tâm pilot được miễn mức nạp tối thiểu.
 7. PayPal làm ngay sau khi pilot chạy, vì pilot chỉ có trung tâm Việt Nam.
+8. Backup DB 1 lần/ngày. Hỏng VM thì mất tối đa 24 giờ dữ liệu, kể cả credit và đơn nạp. Đơn nạp đối chiếu lại được với lịch sử giao dịch VNPAY. Muốn mất ít hơn thì chuyển DB sang Cloud SQL (mục 4.12), tốn thêm chi phí.
+9. Mỗi lần deploy, api ngừng vài chục giây. Dev chỉ deploy ngoài 17h–22h và không deploy khi trung tâm có lịch thi.
+10. Học sinh học được cả trên trình duyệt laptop (mục 4.10). Mỗi trình duyệt tính là 1 thiết bị (Câu 18): dùng điện thoại và laptop là hết 2 chỗ, cùng laptop mở Chrome và Safari tính 2 máy. Mặc định giữ tối đa 2. Số này là setting `device.max_active`, sếp đổi được không cần sửa code.
+11. Menu chuyển trung tâm (Câu 19) trong app đã cài ra màn hình chính: mỗi trung tâm là một subdomain (Câu 20), nên chuyển trung tâm sẽ mở trang của trung tâm kia ra ngoài app (Safari hoặc tab trình duyệt). Trên iOS còn phải đăng nhập OTP lại. Mặc định chấp nhận, vì học ở 2 trung tâm là trường hợp ít. Muốn chuyển ngay trong app thì phải bỏ subdomain riêng của app học sinh.
+12. Trên iOS, app đã cài và Safari có cookie riêng. Học sinh học trên Safari rồi mới cài app có thể bị tính 2 thiết bị. Mặc định: gợi ý cài app ngay sau khi kích hoạt mã, và xoá máy chưa học bài nào thì không tính vào lượt tự xoá (mục 4.6).
 
 ## 3. Việc bên kinh doanh cần bắt đầu ngay
 
@@ -115,13 +120,15 @@ Slug không cho đăng ký: `www, api, app, admin, cdn, static, mail, moov, help
 - OTP 6 số, lưu dạng hash, hết hạn sau 5 phút, sai tối đa 5 lần, gửi lại sau 60 giây. Giới hạn số lần gửi theo SĐT mỗi ngày và theo IP.
 - Với SĐT: gửi qua ZNS trước, lỗi thì gửi SMS. Với email: gửi qua email.
 - Code dùng interface `OtpSender`. Môi trường dev dùng `LogOtpSender` (in OTP ra log).
-- Cookie của học sinh đặt trên `.app.moovpark.com`. Nhờ vậy menu chuyển trung tâm không bắt đăng nhập lại.
+- Cookie của học sinh đặt trên `.app.moovpark.com`. Nhờ vậy trên trình duyệt, menu chuyển trung tâm không bắt đăng nhập lại. Ngoại lệ: app đã cài ra màn hình chính trên iOS có cookie riêng, tách khỏi Safari, nên mở trung tâm khác từ app đó phải đăng nhập lại (mục 2, điểm 11).
 
 ### 4.6. Thiết bị (Câu 18)
 
-- Trình duyệt tự sinh `device_uid` (UUID), lưu trong localStorage và cookie. Khi đăng nhập, thiết bị được ghi vào bảng `devices`.
+- API sinh `device_uid` (UUID) lần đầu trình duyệt gọi tới, đặt trong cookie HttpOnly trên `.app.moovpark.com`, hạn 1 năm. Khi đăng nhập, thiết bị được ghi vào bảng `devices`.
+- Không lưu `device_uid` bằng JS (localStorage, `document.cookie`). Safari xoá dữ liệu do JS ghi sau 7 ngày không mở trang, máy cũ sẽ bị tính là máy mới và học sinh mất lượt tự xoá máy.
 - Tài khoản đã có 2 thiết bị: app hiện danh sách để học sinh xoá 1 máy.
 - Học sinh tự xoá tối đa 3 lần trong 12 tháng gần nhất (setting). Quá số này, app báo liên hệ trung tâm. Trung tâm có nút "Reset thiết bị".
+- Xoá máy chưa học bài nào thì không tính lượt (mục 2, điểm 12). Ví dụ: tab Safari dùng để kích hoạt mã trước khi cài app.
 - Chỉ 1 máy học tại một thời điểm: lưu `students.active_device_id`. Máy khác gọi API học bài sẽ nhận 409 `OTHER_DEVICE_ACTIVE`. App hỏi "Học trên máy này?" rồi chuyển phiên sang máy đó.
 
 ### 4.7. Code Engine
@@ -196,6 +203,8 @@ Số mã tối đa mỗi lô là setting, mặc định 1000. Số credit mỗi 
 
 **Tiến độ:** `activity_attempts`, `lesson_progress`, `exam_attempts` gắn với bộ (học sinh, trung tâm, khoá học). Gia hạn bằng mã mới không mất tiến độ. Báo cáo tách theo trung tâm.
 
+**Nộp bài khi mạng yếu:** mỗi lần nộp gửi kèm `client_attempt_id` (uuid do app sinh), cột này UNIQUE trong `activity_attempts`. Mạng lỗi thì app giữ đáp án và gửi lại với cùng id, nên không bị cộng XP 2 lần.
+
 **Gamification (giao diện trẻ em):**
 - XP: cộng điểm của activity, chỉ tính lần hoàn thành đầu tiên.
 - Streak: số ngày liên tiếp có ít nhất 1 activity hoàn thành, tính theo múi giờ của trung tâm.
@@ -234,6 +243,13 @@ Số mã tối đa mỗi lô là setting, mặc định 1000. Số credit mỗi 
 **PWA:**
 - Route `manifest.webmanifest` sinh theo trung tâm (tên, icon, màu).
 - `sw.js` chỉ cache vỏ app. Chưa học khi không có mạng.
+- Cùng địa chỉ đó mở trên trình duyệt laptop là học được, không cần cài.
+- Giao diện responsive: thiết kế cho điện thoại trước, rồi tablet và laptop. Trên màn hình rộng, EXAM và WRITING chia 2 cột: bài đọc bên trái, câu hỏi bên phải.
+- Manifest có `short_name` tối đa 12 ký tự, icon 192 và 512 (kèm bản `maskable`) cắt từ logo trung tâm. iOS cần thêm `apple-touch-icon` 180×180.
+- Gợi ý cài app hiện ngay sau khi kích hoạt mã thành công. Android dùng prompt của trình duyệt, iOS hiện hướng dẫn "Chia sẻ → Thêm vào MH chính".
+- `sw.js` không cache `/api/*` và trang có dữ liệu học sinh. Cache gắn theo bản build, có bản mới thì app báo tải lại.
+- Bài nghe phát bằng thẻ `<audio>` khi học sinh bấm nút Nghe. iOS chặn autoplay và tắt Web Audio khi máy ở chế độ im lặng.
+- Quy tắc giao diện mobile chi tiết ở `AGENTS.md`, mục "PWA trên mobile".
 
 **Nạp credit:**
 - VNPAY: copy gateway, IPN và job đối soát từ moovpark-backend.
@@ -247,6 +263,39 @@ Tạo bằng Flyway, đánh số `V1__...`, `V2__...`:
 `centers`, `staff_users`, `center_members`, `refresh_tokens`, `platform_settings`, `audit_log`, `credit_ledger` (idempotency_key UNIQUE, balance_after), `topup_orders`, `code_batches`, `activation_codes`, `students`, `student_center_profiles`, `devices`, `otp_challenges`, `enrollments`, `courses`, `course_modules`, `lessons`, `activities`, `course_versions`, `center_courses`, `media_assets`, `activity_attempts`, `lesson_progress`, `exam_attempts`, `student_badges`, `email_outbox`.
 
 SĐT và email của học sinh mã hoá AES-GCM. Tra cứu bằng blind index.
+
+### 4.12. Tải và vận hành
+
+**Mục tiêu giai đoạn 1:** 5 trung tâm, tối đa 2.500 học sinh, 300 học sinh học cùng lúc vào giờ cao điểm. Ở mức này API trả p95 dưới 500ms, lỗi dưới 1%.
+
+**Sức chịu của VM:**
+- e2-medium là máy shared-core: chạy bền 1 vCPU, chỉ lên 2 vCPU trong thời gian ngắn. 4 container dùng chung 1 vCPU và 4GB.
+- Giả định: mỗi học sinh đang học gửi 1 request mỗi 15–20 giây. Ảnh và audio tải thẳng từ GCS, không qua VM.
+- Ước lượng trần: 80–150 request/giây, tức khoảng 1.000 học sinh học cùng lúc. Con số này phải đo lại bằng load test ở tuần 7 (mục 7.4).
+
+**Quy tắc để không nghẽn sớm** (chi tiết ở `AGENTS.md`, mục Hiệu năng):
+- Xuất PDF, Excel lớn và gửi email hàng loạt chạy nền, không chạy trong request.
+- Upload stream thẳng lên GCS.
+- Số liệu tổng hợp (XP tuần, streak, bảng xếp hạng, báo cáo) đọc từ bảng cộng dồn.
+- Cache `course_versions` đã xuất bản và URL ký GCS.
+- App học sinh lấy dữ liệu ở phía client, không SSR mỗi lần chuyển bài.
+- Mọi lời gọi ra dịch vụ ngoài có timeout.
+- Không giữ state trong RAM, để chạy được 2 instance api khi cần.
+
+**Vận hành:**
+- Deploy làm api ngừng vài chục giây. Caddy giữ request chờ tối đa 30 giây khi không kết nối được api (`lb_try_duration`), nên request gửi lúc đó chờ thay vì lỗi ngay. Chỉ deploy ngoài 17h–22h và không deploy khi có lịch thi (mục 2, điểm 9).
+- Player giữ đáp án trên máy và gửi lại khi API lên lại.
+- Backup DB 1 lần/ngày. Hỏng VM thì mất tối đa 24 giờ dữ liệu (mục 2, điểm 8).
+- Cloudflare chỉ dùng DNS, nên không có chống DDoS. Rate limit OTP và kích hoạt mã nằm ở API (mục 4.5, 4.7).
+
+**Lộ trình nâng cấp:** chỉ làm khi đo thấy dấu hiệu.
+
+| Dấu hiệu | Việc | Đổi code |
+|---|---|---|
+| CPU VM trên 70% kéo dài vào giờ cao điểm, hoặc p95 trên 500ms | Đổi máy sang e2-standard-2 (2 vCPU thật, 8GB) | Không |
+| Trên khoảng 1.000 học sinh học cùng lúc, hoặc cần mất dữ liệu ít hơn 24 giờ | Chuyển DB sang Cloud SQL (có khôi phục theo thời điểm) | Không, chỉ đổi `SPRING_DATASOURCE_URL` |
+| Cần deploy không gián đoạn, hoặc 1 máy không đủ | Chạy 2 instance api sau Caddy | Không, nếu giữ quy tắc không lưu state trong RAM |
+| Bị tấn công DDoS | Bật proxy Cloudflare, mua Advanced Certificate Manager cho `*.app.moovpark.com` | Không |
 
 ## 5. Code tái dùng
 
@@ -294,9 +343,9 @@ Thư viện mới: `katex`, `function-plot`, `@dnd-kit/*`, `@playwright/test`.
 | 2 | 9–15/11 | Code Engine: tạo lô, danh sách mã, huỷ và hoàn credit, xuất Excel, PDF thẻ QR. Học sinh: OTP, thiết bị, kích hoạt, deep link, tick đồng ý. Course tối thiểu (chỉ có tên) để gắn mã | Quét QR trên thẻ PDF, đăng nhập, mã tự điền, kích hoạt thành công |
 | 3 | 16–22/11 | Studio: cây khoá học, kéo thả thứ tự, upload ảnh/audio có quota, link video, xuất bản | Soạn và xuất bản 1 khoá có Module và Lesson |
 | 4 | 23–29/11 | Editor và player cho CONTENT, FLASHCARD, MCQ, FILL_BLANK, MATCH, ORDER, NUMERIC. KaTeX, đồ thị. Chấm điểm phía server | Học sinh làm đủ 7 loại, điểm lưu đúng |
-| 5 | 30/11–6/12 | DIALOGUE, EXAM. Kho Moov và "Thêm vào app". App học sinh: trang chủ trung tâm, danh sách khoá, bản đồ bài học, menu chuyển trung tâm, manifest theo trung tâm, giao diện trẻ em | Trung tâm thêm khoá từ kho, tạo mã, học sinh học được |
+| 5 | 30/11–6/12 | DIALOGUE, EXAM. Kho Moov và "Thêm vào app". App học sinh: trang chủ trung tâm, danh sách khoá, bản đồ bài học, menu chuyển trung tâm, manifest theo trung tâm, giao diện trẻ em responsive cho điện thoại và laptop | Trung tâm thêm khoá từ kho, tạo mã, học sinh học được trên điện thoại và laptop |
 | 6 | 7–13/12 | XP, streak, thanh năng lượng, huy hiệu, bảng xếp hạng tuần. Báo cáo giáo viên và xuất Excel. Gửi mã qua email. Bên nội dung bắt đầu nhập 2 khoá kho | Giáo viên xem đúng tiến độ và điểm |
-| 7 | 14–20/12 | Nạp VNPAY và đối soát. Job mức nạp tối thiểu. Trạng thái CLOSED. Gỡ nội dung. Reset thiết bị. Rà tiếng Việt và tiếng Anh. Rà bảo mật. Backup DB | Nạp VNPAY sandbox cộng credit đúng 1 lần dù IPN gọi lặp |
+| 7 | 14–20/12 | Nạp VNPAY và đối soát. Job mức nạp tối thiểu. Trạng thái CLOSED. Gỡ nội dung. Reset thiết bị. Rà tiếng Việt và tiếng Anh. Rà bảo mật. Backup DB. Load test k6 (mục 7.4) | Nạp VNPAY sandbox cộng credit đúng 1 lần dù IPN gọi lặp. Load test 300 học sinh ảo đạt p95 dưới 500ms |
 | 8 | 21–27/12 | Đưa 5 trung tâm vào dùng, UAT, sửa lỗi | Pilot chạy |
 | 9+ | 1/2027 | PayPal, SMS dự phòng (nếu chưa xong), các phần còn lại | |
 
@@ -325,9 +374,21 @@ Chạy `cd api && bash ./gradlew test`. Test dùng embedded-postgres. Các case 
 
 - Chạy `npm run lint && npm run typecheck && npm run build`.
 - Playwright e2e cho luồng chính: đăng ký trung tâm, soạn và xuất bản khoá, tạo mã, học sinh đăng nhập OTP (`LogOtpSender`), kích hoạt mã, làm bài, giáo viên thấy điểm.
+- Luồng của học sinh chạy ở 2 kích thước: điện thoại (390×844) và laptop (1366×768).
 
 ### 7.3. Hạ tầng
 
 - `curl -I https://abc.app.moovpark.com` trả chứng chỉ hợp lệ.
 - `/manifest.webmanifest` trả đúng tên và màu của trung tâm.
 - Cài app ra màn hình chính được trên Android Chrome và iOS Safari.
+- Mở bằng Chrome và Safari trên laptop học được, không cần cài.
+- Trên iPhone thật: kích hoạt mã bằng Safari, cài app, đăng nhập lại trong app. Danh sách thiết bị phải hiện đúng, và xoá máy Safari không tốn lượt. Bài nghe phát được khi máy ở chế độ im lặng.
+- Trên một máy Android tầm trung: cài app, làm đủ các loại bài, kéo thả bằng tay không bị trang cuộn theo.
+
+### 7.4. Tải
+
+- Script k6 đặt ở `loadtest/`. Viết ở tuần 7, khi đã có luồng học.
+- Chạy trên VM tạm cùng loại e2-medium, dựng bằng chính `infra/docker-compose.yml`, dùng `LogOtpSender`. Đo xong thì xoá VM. Không load test trên prod.
+- Kịch bản: 300 học sinh ảo, mỗi em mở bài và nộp activity mỗi 15–20 giây, chạy 30 phút. Cùng lúc, 1 trung tâm tạo lô 1.000 mã và xuất PDF thẻ.
+- Đạt khi: p95 dưới 500ms, lỗi dưới 1%, container api không khởi động lại, RAM các container không chạm `mem_limit`.
+- Đạt xong thì tăng dần số học sinh ảo tới khi p95 vượt 500ms. Ghi con số trần đo được vào mục 4.12.
