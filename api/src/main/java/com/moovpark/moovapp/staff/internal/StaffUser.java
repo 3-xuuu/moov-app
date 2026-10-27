@@ -2,6 +2,8 @@ package com.moovpark.moovapp.staff.internal;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
@@ -14,6 +16,7 @@ import java.util.UUID;
 class StaffUser {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Column(nullable = false)
@@ -39,6 +42,14 @@ class StaffUser {
     private Instant disabledAt;
 
     protected StaffUser() {
+    }
+
+    /** Tài khoản chưa đặt mật khẩu, chưa xác minh email. created_at/updated_at lấy mặc định của DB. */
+    StaffUser(String email, String fullName, String locale) {
+        this.email = email;
+        this.fullName = fullName;
+        this.locale = locale;
+        this.platformRole = "NONE";
     }
 
     UUID getId() {

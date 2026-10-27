@@ -5,14 +5,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -31,7 +25,6 @@ class RefreshTokenService {
      */
     private static final Duration REUSE_GRACE = Duration.ofSeconds(10);
 
-    private final SecureRandom random = new SecureRandom();
     private final RefreshTokenRepository repository;
     private final StaffAuthProperties properties;
 
@@ -55,7 +48,7 @@ class RefreshTokenService {
     /** Đổi token cũ lấy token mới. Rỗng nếu token sai, hết hạn, đã thu hồi hoặc đã dùng. */
     @Transactional
     Optional<Rotated> rotate(String rawToken) {
-        String hash = hash(rawToken);
+        String hash = TokenCodec.hash(rawToken);
         Instant now = Instant.now();
         if (repository.markUsed(hash, now) == 1) {
             RefreshToken used = repository.findByTokenHash(hash).orElseThrow();
@@ -78,24 +71,13 @@ class RefreshTokenService {
     /** Đăng xuất: thu hồi cả family của token này. Token lạ thì bỏ qua. */
     @Transactional
     void revokeFamilyOf(String rawToken) {
-        repository.findByTokenHash(hash(rawToken))
+        repository.findByTokenHash(TokenCodec.hash(rawToken))
                 .ifPresent(token -> repository.revokeFamily(token.getFamilyId(), Instant.now()));
     }
 
     private Issued issue(UUID staffUserId, UUID familyId) {
-        byte[] bytes = new byte[32];
-        random.nextBytes(bytes);
-        String raw = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        repository.save(new RefreshToken(staffUserId, familyId, hash(raw), Instant.now().plus(properties.refreshTtl())));
+        String raw = TokenCodec.newRawToken();
+        repository.save(new RefreshToken(staffUserId, familyId, TokenCodec.hash(raw), Instant.now().plus(properties.refreshTtl())));
         return new Issued(raw, familyId);
-    }
-
-    static String hash(String rawToken) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(rawToken.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

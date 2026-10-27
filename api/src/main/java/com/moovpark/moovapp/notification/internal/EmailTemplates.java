@@ -1,0 +1,69 @@
+package com.moovpark.moovapp.notification.internal;
+
+import com.moovpark.moovapp.notification.OutgoingEmail;
+import org.springframework.stereotype.Component;
+import org.springframework.web.util.HtmlUtils;
+
+import java.util.Map;
+
+/**
+ * Nội dung email theo mẫu và ngôn ngữ (vi, en). Mọi giá trị chèn vào HTML đều được escape: tên trung tâm và tên chủ
+ * trung tâm do người dùng nhập.
+ */
+@Component
+class EmailTemplates {
+
+    record Rendered(String subject, String html) {
+    }
+
+    Rendered render(OutgoingEmail email) {
+        boolean en = "en".equals(email.locale());
+        Map<String, Object> p = email.params();
+        return switch (email.template()) {
+            case "owner-welcome" -> en
+                    ? layout("Welcome to Moov App: set your password",
+                    "Hello " + e(p, "fullName") + ",",
+                    "Your center <b>" + e(p, "centerName") + "</b> is ready. Set your password to start:",
+                    p, "setPasswordUrl", "Set password",
+                    "This link works once and expires in 24 hours. After that, manage your center at " + e(p, "centerUrl") + ".")
+                    : layout("Chào mừng đến Moov App: đặt mật khẩu của bạn",
+                    "Xin chào " + e(p, "fullName") + ",",
+                    "Trung tâm <b>" + e(p, "centerName") + "</b> đã được tạo. Hãy đặt mật khẩu để bắt đầu:",
+                    p, "setPasswordUrl", "Đặt mật khẩu",
+                    "Link chỉ dùng được một lần và hết hạn sau 24 giờ. Sau đó bạn quản trị trung tâm tại " + e(p, "centerUrl") + ".");
+            case "password-reset" -> en
+                    ? layout("Reset your Moov App password",
+                    "Hello " + e(p, "fullName") + ",",
+                    "We received a request to reset your password:",
+                    p, "resetUrl", "Reset password",
+                    "This link works once and expires in 24 hours. If you did not ask for this, ignore this email.")
+                    : layout("Đặt lại mật khẩu Moov App",
+                    "Xin chào " + e(p, "fullName") + ",",
+                    "Chúng tôi nhận được yêu cầu đặt lại mật khẩu của bạn:",
+                    p, "resetUrl", "Đặt lại mật khẩu",
+                    "Link chỉ dùng được một lần và hết hạn sau 24 giờ. Nếu bạn không yêu cầu, hãy bỏ qua email này.");
+            default -> throw new IllegalArgumentException("Không có mẫu email: " + email.template());
+        };
+    }
+
+    private static Rendered layout(String subject, String greeting, String intro, Map<String, Object> params,
+                                   String linkKey, String buttonText, String footer) {
+        String url = e(params, linkKey);
+        String html = """
+                <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#1f2937">
+                  <p>%s</p>
+                  <p>%s</p>
+                  <p><a href="%s" style="display:inline-block;background:#2563eb;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">%s</a></p>
+                  <p style="font-size:13px;color:#6b7280">%s</p>
+                </div>""".formatted(greeting, intro, url, buttonText, footer);
+        return new Rendered(subject, html);
+    }
+
+    private static String e(Map<String, Object> params, String key) {
+        Object value = params.get(key);
+        if (value == null) {
+            throw new IllegalArgumentException("Thiếu tham số email: " + key);
+        }
+        return HtmlUtils.htmlEscape(value.toString());
+    }
+}

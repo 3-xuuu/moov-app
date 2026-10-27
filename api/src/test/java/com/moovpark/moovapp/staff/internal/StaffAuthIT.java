@@ -59,7 +59,9 @@ class StaffAuthIT {
     @BeforeEach
     void cleanDb() {
         jdbc.update("DELETE FROM refresh_tokens");
+        jdbc.update("DELETE FROM staff_tokens");
         jdbc.update("DELETE FROM staff_users");
+        jdbc.update("DELETE FROM rate_limits");
     }
 
     // ── Đăng nhập ─────────────────────────────────────────────────────────────

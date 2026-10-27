@@ -121,7 +121,10 @@ Slug không cho đăng ký: `www, api, app, admin, cdn, static, mail, moov, help
 - Refresh token xoay vòng, lưu hash trong bảng `refresh_tokens`, thu hồi được khi đăng xuất. Token đã dùng bị đưa lại sau 10 giây ân hạn (hai tab refresh cùng lúc) thì thu hồi cả family. Access token là JWT HS256 ký bằng `MOOV_JWT_SECRET`, chỉ chứa id nhân sự.
 - Cookie đặt trên `.app.moovpark.com`: đăng nhập ở `app.moovpark.com`, dùng được ở `<slug>.app.moovpark.com/admin`. Quyền xét theo `center_members` của trung tâm ứng với host đang mở.
 - Chống CSRF: cookie `SameSite=Lax`. Request POST, PUT, PATCH, DELETE phải có header `Origin` thuộc `app.moovpark.com` hoặc `*.app.moovpark.com`, sai thì trả 403.
-- Token dùng một lần (xác minh email, đặt lại mật khẩu, mời giáo viên, đặt mật khẩu lần đầu) lưu ở bảng `staff_tokens`: hash của token, `purpose`, `expires_at`, `used_at`. Hết hạn sau 24 giờ, riêng link mời giáo viên hết hạn sau 7 ngày.
+- Token dùng một lần lưu ở bảng `staff_tokens`: hash của token, `purpose`, `expires_at`, `used_at`. Hai loại đang có: `SET_PASSWORD` (email chào mừng: đặt mật khẩu lần đầu và xác minh email cùng lúc, nên không cần loại `VERIFY_EMAIL` riêng) và `RESET_PASSWORD`, đều hết hạn sau 24 giờ. Link mời giáo viên (7 ngày, kèm `center_id`) thêm ở phần mời giáo viên. Đặt mật khẩu xong thì thu hồi mọi phiên đăng nhập cũ.
+- Đăng ký trung tâm không nhập mật khẩu: chủ trung tâm nhận email có link đặt mật khẩu. Làm vậy không có tài khoản nào có mật khẩu mà chưa xác minh email.
+- Giới hạn tần suất (bảng `rate_limits`, đếm trong DB): đăng nhập 10 lượt/15 phút/email và 60/15 phút/IP; đăng ký trung tâm 5/giờ/IP; quên mật khẩu 3/giờ/email và 20/giờ/IP; đặt mật khẩu 30/giờ/IP. Quên mật khẩu luôn trả 202, dù email có tài khoản hay không.
+- Email gửi qua SMTP có sẵn của MoovPark (biến `SPRING_MAIL_*`, `APP_MAIL_FROM`) qua hàng đợi `email_outbox`.
 - `staff_users.password_hash` cho phép NULL, nghĩa là chưa đặt mật khẩu (giáo viên mới được mời, Moov admin đầu tiên). NULL thì không đăng nhập bằng mật khẩu được. V1 đang để NOT NULL, V2 đổi lại.
 
 **Moov admin đầu tiên:** api khởi động, giữ `pg_try_advisory_lock`, rồi:
@@ -356,7 +359,7 @@ Thư viện mới: `katex`, `function-plot`, `@dnd-kit/*`, `@playwright/test`, `
 | Tuần | Ngày | Việc | Xong khi |
 |---|---|---|---|
 | 0 | 27–31/10 | Tạo repo, khung api và web, Flyway V1 lõi, CI. Tạo VM mới, Caddy wildcard, đổi DNS. Gửi danh sách mục 3 cho sếp | `https://test.app.moovpark.com/api/health` trả 200, TLS hợp lệ |
-| 1 | 2–8/11 | Migration V2 (`password_hash` cho phép NULL, `refresh_tokens`, `email_outbox`), V3 (`staff_tokens`, `rate_limits`, cùng đăng ký trung tâm). Tạo Moov admin đầu tiên. Job gửi email (xác minh, mời, quên mật khẩu). Trung tâm: đăng ký, đăng nhập, mời giáo viên, phân quyền, đổi logo/màu/tên, sinh icon app từ logo. Moov admin: danh sách trung tâm, settings, cộng credit tay. Ledger | Tạo trung tâm, đổi logo, Moov admin cộng credit, số dư đúng |
+| 1 | 2–8/11 | Migration V2 (`password_hash` cho phép NULL, `refresh_tokens`, `email_outbox`), V3 (`staff_tokens`, `rate_limits`, cùng đăng ký trung tâm). Đăng ký trung tâm, đặt/quên mật khẩu và SMTP đã xong. Tạo Moov admin đầu tiên. Job gửi email (xác minh, mời, quên mật khẩu). Trung tâm: đăng ký, đăng nhập, mời giáo viên, phân quyền, đổi logo/màu/tên, sinh icon app từ logo. Moov admin: danh sách trung tâm, settings, cộng credit tay. Ledger | Tạo trung tâm, đổi logo, Moov admin cộng credit, số dư đúng |
 | 2 | 9–15/11 | Code Engine: tạo lô, danh sách mã, huỷ và hoàn credit, xuất Excel, PDF thẻ QR. Học sinh: OTP, thiết bị, kích hoạt, deep link, tick đồng ý. Course tối thiểu (chỉ có tên) để gắn mã | Quét QR trên thẻ PDF, đăng nhập, mã tự điền, kích hoạt thành công |
 | 3 | 16–22/11 | Studio: cây khoá học, kéo thả thứ tự, upload ảnh/audio có quota, link video, xuất bản | Soạn và xuất bản 1 khoá có Module và Lesson |
 | 4 | 23–29/11 | Editor và player cho CONTENT, FLASHCARD, MCQ, FILL_BLANK, MATCH, ORDER, NUMERIC. KaTeX, đồ thị. Chấm điểm phía server | Học sinh làm đủ 7 loại, điểm lưu đúng |

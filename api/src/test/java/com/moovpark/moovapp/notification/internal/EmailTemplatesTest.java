@@ -1,0 +1,55 @@
+package com.moovpark.moovapp.notification.internal;
+
+import com.moovpark.moovapp.notification.OutgoingEmail;
+import org.junit.jupiter.api.Test;
+
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class EmailTemplatesTest {
+
+    private final EmailTemplates templates = new EmailTemplates();
+
+    private static OutgoingEmail email(String template, String locale, Map<String, Object> params) {
+        return new OutgoingEmail(UUID.randomUUID(), "to@example.com", template, locale, params);
+    }
+
+    private static final Map<String, Object> WELCOME = Map.of(
+            "fullName", "Nguyễn Văn A", "centerName", "Bee <b>English</b>", "centerUrl", "https://bee.app.moovpark.com/admin",
+            "setPasswordUrl", "https://app.moovpark.com/set-password?token=abc_-123&x=1");
+
+    @Test
+    void welcomeEmailIsRenderedInBothLanguages() {
+        EmailTemplates.Rendered vi = templates.render(email("owner-welcome", "vi", WELCOME));
+        EmailTemplates.Rendered en = templates.render(email("owner-welcome", "en", WELCOME));
+
+        assertThat(vi.subject()).contains("Chào mừng");
+        assertThat(en.subject()).contains("Welcome");
+        assertThat(vi.html()).contains("Đặt mật khẩu").contains("Xin chào Nguyễn Văn A");
+        assertThat(en.html()).contains("Set password").contains("Hello Nguyễn Văn A");
+    }
+
+    @Test
+    void valuesTypedByUsersAreEscaped() {
+        String html = templates.render(email("owner-welcome", "vi", WELCOME)).html();
+
+        assertThat(html).doesNotContain("<b>English</b>").contains("Bee &lt;b&gt;English&lt;/b&gt;");
+        assertThat(html).contains("token=abc_-123&amp;x=1");
+    }
+
+    @Test
+    void anUnknownLocaleFallsBackToVietnamese() {
+        assertThat(templates.render(email("password-reset", "th", Map.of("fullName", "A", "resetUrl", "https://x/y"))).subject())
+                .contains("Đặt lại mật khẩu");
+    }
+
+    @Test
+    void unknownTemplateAndMissingParamsFailLoudly() {
+        assertThatThrownBy(() -> templates.render(email("nope", "vi", Map.of()))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> templates.render(email("password-reset", "vi", Map.of("fullName", "A"))))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("resetUrl");
+    }
+}

@@ -15,9 +15,12 @@
 	# Caddy giữ nguyên Host và gửi X-Forwarded-Host/Proto, API đọc ra subdomain trung tâm.
 	# Deploy làm api/web khởi động lại mất vài chục giây. Không kết nối được thì
 	# Caddy thử lại tới 30 giây, request chờ thay vì nhận 502 ngay (plan mục 4.12).
+	# X-Client-IP: IP thật của người dùng, cho giới hạn tần suất ở api. Ghi đè header client gửi lên, nên không giả mạo
+	# được. api không mở cổng ra ngoài, chỉ Caddy tới được (api/.../shared/web/ClientIp.java).
 	handle /api/* {
 		reverse_proxy api:8080 {
 			lb_try_duration 30s
+			header_up X-Client-IP {remote_host}
 		}
 	}
 

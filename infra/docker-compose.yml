@@ -54,6 +54,12 @@ services:
       APP_DOMAIN: ${APP_DOMAIN}
       # Khoá ký JWT đăng nhập nhân sự. Thiếu hoặc ngắn hơn 32 byte thì api không khởi động.
       MOOV_JWT_SECRET: ${MOOV_JWT_SECRET}
+      # SMTP có sẵn của MoovPark (cùng tên biến với moovpark-backend). Thiếu SPRING_MAIL_HOST thì api không khởi động.
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-465}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD}
+      APP_MAIL_FROM: ${APP_MAIL_FROM:-noreply@moovpark.com}
     # Khi tắt, Spring chờ request đang chạy tối đa 30 giây. Docker mặc định kill sau 10 giây.
     stop_grace_period: 40s
     mem_limit: 1g

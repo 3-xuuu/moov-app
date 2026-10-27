@@ -41,13 +41,15 @@ import java.nio.charset.StandardCharsets;
 @EnableWebSecurity
 class SecurityConfig {
 
-    /** Đăng nhập, refresh, đăng xuất, health, thông tin công khai của trung tâm, OpenAPI (chỉ có ở dev). */
+    /** Đăng nhập, refresh, đăng xuất, quên/đặt mật khẩu, health, thông tin công khai của trung tâm, OpenAPI (chỉ có ở dev). */
     static RequestMatcher publicPaths() {
         return new OrRequestMatcher(
                 new AntPathRequestMatcher("/api/health/**"),
                 new AntPathRequestMatcher("/api/auth/login"),
                 new AntPathRequestMatcher("/api/auth/refresh"),
                 new AntPathRequestMatcher("/api/auth/logout"),
+                new AntPathRequestMatcher("/api/auth/forgot-password"),
+                new AntPathRequestMatcher("/api/auth/set-password"),
                 new AntPathRequestMatcher("/api/public/**"),
                 new AntPathRequestMatcher("/v3/api-docs/**"));
     }
