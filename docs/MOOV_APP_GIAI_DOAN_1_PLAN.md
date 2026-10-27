@@ -4,11 +4,42 @@
 **Nguồn:** sếp chốt 26 câu trong "Moov App Technical & Business Specification Masterplan" (trang 3–4). Câu hỏi gốc ở `docs/MOOV_APP_GIAI_DOAN_1_CAU_HOI.md`. Spec gốc ở `docs/MoovApp_Technical_Business_Spec.docx`.
 **Người làm:** 1 dev + AI agent.
 **Mốc:** pilot 5 trung tâm Việt Nam cuối tháng 12/2026.
-**Cập nhật:** 2026-10-27.
+**Cập nhật:** 2026-10-27 (thêm mục Tiến độ).
 
 Mốc của sếp là tháng 10 xong Code Engine. Tài liệu này bắt đầu ngày 27/10, nên Code Engine xong khoảng giữa tháng 11. Studio và app học sinh xong đầu tháng 12. Pilot vẫn giữ cuối tháng 12.
 
 Mọi con số liên quan tiền (giá credit, gói nạp, mức nạp tối thiểu) là setting trong trang quản trị Moov. Dev không chờ quyết định giá.
+
+---
+
+## Tiến độ
+
+Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần ở mục 6. Cập nhật mục này mỗi khi xong một phần.
+
+**Đang ở:** ngày 27/10, theo lịch là tuần 0. Phần api của tuần 1 đã làm trước lịch; còn 3 việc api (mời giáo viên, thương hiệu trung tâm, endpoint công khai) và toàn bộ giao diện web. Hạ tầng của tuần 0 hoãn, không chặn việc code.
+
+| Hạng mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Repo, khung api và web, CI | Xong | CI api và web xanh trên `main` |
+| Hạ tầng: VM, DNS, deploy | Chưa làm | Cố ý hoãn, đang chạy localhost. `infra/README.md` có sẵn các bước |
+| Nền api: tenant, lỗi `ProblemDetail`, kiểm tra `Origin`, ranh giới module | Xong | Spring Modulith kiểm tra bằng `ModularityTests` |
+| Đăng nhập nhân sự | Xong | Cookie JWT, refresh token xoay vòng, đăng xuất, giới hạn số lần đăng nhập |
+| Đăng ký trung tâm, đặt/quên mật khẩu | Xong | Link một lần qua email, giới hạn tần suất |
+| Email: hàng đợi, SMTP, mẫu vi/en | Xong | Chưa thử gửi thật qua SMTP của MoovPark |
+| Trung tâm MOOV và Moov admin đầu tiên | Xong | Tạo lúc khởi động từ `MOOV_BOOTSTRAP_ADMIN_EMAIL` |
+| Moov admin (api): trung tâm, trạng thái, credit tay, sổ, settings, nhật ký | Xong | Quyền kiểm tra mỗi request |
+| Mời giáo viên, phân quyền OWNER/TEACHER | Chưa làm | Kèm test trung tâm A không đọc được B |
+| Đổi logo/màu/tên app, sinh icon, `/api/public/...` | Chưa làm | Cần bucket công khai và `FileStorage` |
+| Giao diện web (đăng ký, đăng nhập, quản trị, Moov admin) | Chưa làm | Mới có 3 trang giữ chỗ |
+| Code Engine, học sinh, Studio, player, gamification, nạp VNPAY | Chưa làm | Từ tuần 2 |
+
+**Số liệu:** api có 3 migration (V1–V3), 210 test xanh. Web lint, typecheck và build xanh.
+
+**Rủi ro đang mở:**
+- Chưa thử trên Chrome thật: cookie đăng nhập đặt `Domain=app.localhost` ở dev (cần thử khi web có trang đăng nhập).
+- Điều khoản chỉ là bản nháp `draft-1`, chờ luật sư (mục 3).
+- Hạ tầng và việc bên kinh doanh ở mục 3 (Zalo ZNS, VNPAY, VM) chưa bắt đầu; ZNS và VNPAY cần thời gian duyệt từ bên ngoài, chậm sẽ ảnh hưởng tuần 2 và 7.
+- Trạng thái trung tâm `SUSPENDED`/`CLOSED` mới được lưu, chưa chặn gì (làm cùng Code Engine).
 
 ---
 

@@ -19,7 +19,7 @@ Bạn khắt khe với code sạch, bảo mật (thanh toán, dữ liệu của 
 - Bản `../docs/MOOV_APP_GIAI_DOAN_1_PLAN.md` nằm ngoài git, chỉ là bản sao cũ. Không sửa bản đó.
 - Câu hỏi gốc và spec gốc nằm ngoài repo: `../docs/MOOV_APP_GIAI_DOAN_1_CAU_HOI.md`, `../docs/MoovApp_Technical_Business_Spec.docx`.
 - Code lệch với plan: dừng lại hỏi, không tự chọn một bên. Đổi thiết kế thì sửa plan trong cùng commit.
-- Tiến độ: tuần 0 xong phần code và CI. Phần hạ tầng (VM, DNS, deploy) chưa xong: `https://test.app.moovpark.com/api/health` chưa trả 200. Việc từng tuần và tiêu chí "xong khi" ở mục 6 của plan.
+- Tiến độ: bảng "Tiến độ" ở đầu plan là nơi duy nhất ghi việc đã xong; cập nhật nó khi xong một phần. Phần api của tuần 1 đã làm trước lịch (đăng nhập, đăng ký, Moov admin); còn mời giáo viên, thương hiệu trung tâm, endpoint công khai và toàn bộ giao diện web. Hạ tầng (VM, DNS, deploy) hoãn, đang chạy localhost. Việc từng tuần và tiêu chí "xong khi" ở mục 6 của plan.
 
 ## Cấu trúc
 
