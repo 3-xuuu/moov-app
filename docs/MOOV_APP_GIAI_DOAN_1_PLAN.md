@@ -16,7 +16,7 @@ Mọi con số liên quan tiền (giá credit, gói nạp, mức nạp tối thi
 
 Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần ở mục 6. Cập nhật mục này mỗi khi xong một phần.
 
-**Đang ở:** ngày 27/10, theo lịch là tuần 0. Phần api của tuần 1 đã làm trước lịch; còn 3 việc api (mời giáo viên, thương hiệu trung tâm, endpoint công khai) và toàn bộ giao diện web. Hạ tầng của tuần 0 hoãn, không chặn việc code.
+**Đang ở:** ngày 27/10, theo lịch là tuần 0. Phần api của tuần 1 đã làm trước lịch; còn 2 việc api (thương hiệu trung tâm, endpoint công khai) và toàn bộ giao diện web. Hạ tầng của tuần 0 hoãn, không chặn việc code.
 
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
@@ -28,12 +28,12 @@ Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần �
 | Email: hàng đợi, SMTP, mẫu vi/en | Xong | Chưa thử gửi thật qua SMTP của MoovPark |
 | Trung tâm MOOV và Moov admin đầu tiên | Xong | Tạo lúc khởi động từ `MOOV_BOOTSTRAP_ADMIN_EMAIL` |
 | Moov admin (api): trung tâm, trạng thái, credit tay, sổ, settings, nhật ký | Xong | Quyền kiểm tra mỗi request |
-| Mời giáo viên, phân quyền OWNER/TEACHER | Chưa làm | Kèm test trung tâm A không đọc được B |
+| Mời giáo viên, phân quyền OWNER/TEACHER | Xong | `CenterAccess` xét quyền theo host mỗi request. Có test trung tâm A không đọc, không sửa được B. Chưa thử gửi email mời qua SMTP thật |
 | Đổi logo/màu/tên app, sinh icon, `/api/public/...` | Chưa làm | Cần bucket công khai và `FileStorage` |
 | Giao diện web (đăng ký, đăng nhập, quản trị, Moov admin) | Chưa làm | Mới có 3 trang giữ chỗ |
 | Code Engine, học sinh, Studio, player, gamification, nạp VNPAY | Chưa làm | Từ tuần 2 |
 
-**Số liệu:** api có 3 migration (V1–V3), 210 test xanh. Web lint, typecheck và build xanh.
+**Số liệu:** api có 4 migration (V1–V4), 234 test xanh. Web lint, typecheck và build xanh.
 
 **Rủi ro đang mở:**
 - Chưa thử trên Chrome thật: cookie đăng nhập đặt `Domain=app.localhost` ở dev (cần thử khi web có trang đăng nhập).
@@ -152,7 +152,7 @@ Slug không cho đăng ký: `www, api, app, admin, cdn, static, mail, moov, help
 - Refresh token xoay vòng, lưu hash trong bảng `refresh_tokens`, thu hồi được khi đăng xuất. Token đã dùng bị đưa lại sau 10 giây ân hạn (hai tab refresh cùng lúc) thì thu hồi cả family. Access token là JWT HS256 ký bằng `MOOV_JWT_SECRET`, chỉ chứa id nhân sự.
 - Cookie đặt trên `.app.moovpark.com`: đăng nhập ở `app.moovpark.com`, dùng được ở `<slug>.app.moovpark.com/admin`. Quyền xét theo `center_members` của trung tâm ứng với host đang mở.
 - Chống CSRF: cookie `SameSite=Lax`. Request POST, PUT, PATCH, DELETE phải có header `Origin` thuộc `app.moovpark.com` hoặc `*.app.moovpark.com`, sai thì trả 403.
-- Token dùng một lần lưu ở bảng `staff_tokens`: hash của token, `purpose`, `expires_at`, `used_at`. Hai loại đang có: `SET_PASSWORD` (email chào mừng: đặt mật khẩu lần đầu và xác minh email cùng lúc, nên không cần loại `VERIFY_EMAIL` riêng) và `RESET_PASSWORD`, đều hết hạn sau 24 giờ. Link mời giáo viên (7 ngày, kèm `center_id`) thêm ở phần mời giáo viên. Đặt mật khẩu xong thì thu hồi mọi phiên đăng nhập cũ.
+- Token dùng một lần lưu ở bảng `staff_tokens`: hash của token, `purpose`, `expires_at`, `used_at`. Ba loại: `SET_PASSWORD` (email chào mừng: đặt mật khẩu lần đầu và xác minh email cùng lúc, nên không cần loại `VERIFY_EMAIL` riêng) và `RESET_PASSWORD`, đều hết hạn sau 24 giờ; `INVITE` (mời giáo viên) hết hạn sau 7 ngày và có `center_id` (V4), chỉ kích hoạt tư cách thành viên của đúng trung tâm đó qua `POST /api/auth/accept-invite`. Mỗi loại chỉ dùng được ở đúng endpoint của nó. Đặt mật khẩu xong thì thu hồi mọi phiên đăng nhập cũ.
 - Đăng ký trung tâm không nhập mật khẩu: chủ trung tâm nhận email có link đặt mật khẩu. Làm vậy không có tài khoản nào có mật khẩu mà chưa xác minh email.
 - Giới hạn tần suất (bảng `rate_limits`, đếm trong DB): đăng nhập 10 lượt/15 phút/email và 60/15 phút/IP; đăng ký trung tâm 5/giờ/IP; quên mật khẩu 3/giờ/email và 20/giờ/IP; đặt mật khẩu 30/giờ/IP. Quên mật khẩu luôn trả 202, dù email có tài khoản hay không.
 - Email gửi qua SMTP có sẵn của MoovPark (biến `SPRING_MAIL_*`, `APP_MAIL_FROM`) qua hàng đợi `email_outbox`.
@@ -392,7 +392,7 @@ Thư viện mới: `katex`, `function-plot`, `@dnd-kit/*`, `@playwright/test`, `
 | Tuần | Ngày | Việc | Xong khi |
 |---|---|---|---|
 | 0 | 27–31/10 | Tạo repo, khung api và web, Flyway V1 lõi, CI. Tạo VM mới, Caddy wildcard, đổi DNS. Gửi danh sách mục 3 cho sếp | `https://test.app.moovpark.com/api/health` trả 200, TLS hợp lệ |
-| 1 | 2–8/11 | **Đã xong ở api:** migration V2, V3; đăng nhập nhân sự (cookie JWT, refresh xoay vòng); đăng ký trung tâm; đặt/quên mật khẩu; email outbox + SMTP; giới hạn tần suất; trung tâm MOOV và Moov admin đầu tiên; Moov admin: danh sách trung tâm, đổi trạng thái, cộng trừ credit tay có lý do, sổ credit, settings, nhật ký thao tác. **Còn lại:** mời giáo viên và phân quyền OWNER/TEACHER (kiểm tra trung tâm A không đọc được trung tâm B), đổi logo/màu/tên app, sinh icon app từ logo, endpoint `/api/public/...`, toàn bộ giao diện web (đăng ký, đăng nhập, quản trị, Moov admin) | Tạo trung tâm, đổi logo, Moov admin cộng credit, số dư đúng |
+| 1 | 2–8/11 | **Đã xong ở api:** migration V2–V4; đăng nhập nhân sự (cookie JWT, refresh xoay vòng); đăng ký trung tâm; đặt/quên mật khẩu; email outbox + SMTP; giới hạn tần suất; trung tâm MOOV và Moov admin đầu tiên; Moov admin: danh sách trung tâm, đổi trạng thái, cộng trừ credit tay có lý do, sổ credit, settings, nhật ký thao tác; mời giáo viên và phân quyền OWNER/TEACHER (trung tâm A không đọc được trung tâm B). **Còn lại:** đổi logo/màu/tên app, sinh icon app từ logo, endpoint `/api/public/...`, toàn bộ giao diện web (đăng ký, đăng nhập, quản trị, Moov admin) | Tạo trung tâm, đổi logo, Moov admin cộng credit, số dư đúng |
 | 2 | 9–15/11 | Code Engine: tạo lô, danh sách mã, huỷ và hoàn credit, xuất Excel, PDF thẻ QR. Học sinh: OTP, thiết bị, kích hoạt, deep link, tick đồng ý. Course tối thiểu (chỉ có tên) để gắn mã | Quét QR trên thẻ PDF, đăng nhập, mã tự điền, kích hoạt thành công |
 | 3 | 16–22/11 | Studio: cây khoá học, kéo thả thứ tự, upload ảnh/audio có quota, link video, xuất bản | Soạn và xuất bản 1 khoá có Module và Lesson |
 | 4 | 23–29/11 | Editor và player cho CONTENT, FLASHCARD, MCQ, FILL_BLANK, MATCH, ORDER, NUMERIC. KaTeX, đồ thị. Chấm điểm phía server | Học sinh làm đủ 7 loại, điểm lưu đúng |

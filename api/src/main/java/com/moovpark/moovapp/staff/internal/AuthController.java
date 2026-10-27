@@ -31,15 +31,17 @@ class AuthController {
     private final AuthCookies cookies;
     private final CurrentStaff currentStaff;
     private final PasswordService passwords;
+    private final InvitationService invitations;
     private final RateLimiter limiter;
     private final ClientIp clientIp;
 
     AuthController(AuthService auth, AuthCookies cookies, CurrentStaff currentStaff, PasswordService passwords,
-                   RateLimiter limiter, ClientIp clientIp) {
+                   InvitationService invitations, RateLimiter limiter, ClientIp clientIp) {
         this.auth = auth;
         this.cookies = cookies;
         this.currentStaff = currentStaff;
         this.passwords = passwords;
+        this.invitations = invitations;
         this.limiter = limiter;
         this.clientIp = clientIp;
     }
@@ -59,6 +61,10 @@ class AuthController {
     }
 
     record SetPasswordRequest(@NotBlank String token, @NotBlank @Size(min = 8, max = 64) String password) {
+    }
+
+    /** {@code password} chỉ cần với tài khoản chưa có mật khẩu (giáo viên mới); tài khoản đã có thì bị bỏ qua. */
+    record AcceptInviteRequest(@NotBlank String token, @Size(min = 8, max = 64) String password) {
     }
 
     record StaffProfile(UUID id, String email, String fullName, String locale, String platformRole) {
@@ -115,6 +121,13 @@ class AuthController {
     void setPassword(@Valid @RequestBody SetPasswordRequest request, HttpServletRequest http) {
         limiter.check(RateLimiter.key("setpw:ip", clientIp.of(http)), 30, HOUR);
         passwords.setPassword(request.token(), request.password());
+    }
+
+    @PostMapping("/accept-invite")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void acceptInvite(@Valid @RequestBody AcceptInviteRequest request, HttpServletRequest http) {
+        limiter.check(RateLimiter.key("acceptinv:ip", clientIp.of(http)), 30, HOUR);
+        invitations.accept(request.token(), request.password());
     }
 
     @GetMapping("/me")

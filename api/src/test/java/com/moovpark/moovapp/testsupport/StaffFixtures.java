@@ -38,6 +38,17 @@ public class StaffFixtures {
         return id;
     }
 
+    /** Trung tâm loại CENTER, trạng thái ACTIVE. */
+    public UUID createCenter(String slug) {
+        return jdbc.queryForObject("INSERT INTO centers (slug, name) VALUES (?, ?) RETURNING id", UUID.class, slug, "Center " + slug);
+    }
+
+    /** @param role OWNER hoặc TEACHER @param status INVITED, ACTIVE hoặc DISABLED */
+    public void addMember(UUID centerId, UUID staffId, String role, String status) {
+        jdbc.update("INSERT INTO center_members (center_id, staff_user_id, role, status, joined_at) VALUES (?, ?, ?, ?, now())",
+                centerId, staffId, role, status);
+    }
+
     /** Đăng nhập và trả cookie access token. */
     public Cookie login(String email) throws Exception {
         // Nhiều test dùng chung DB trong một context: xoá bộ đếm để không chạm giới hạn đăng nhập theo IP.

@@ -42,6 +42,18 @@ class EmailTemplates {
                     "Một tài khoản quản trị Moov App đã được tạo cho bạn. Hãy đặt mật khẩu để đăng nhập:",
                     p, "setPasswordUrl", "Đặt mật khẩu",
                     "Link chỉ dùng được một lần và hết hạn sau 24 giờ. Hết hạn thì dùng \"Quên mật khẩu\" ở trang đăng nhập.");
+            // Tiêu đề không chèn tên trung tâm hay tên người mời: hai giá trị đó do người dùng nhập, và tiêu đề là header thư.
+            case "teacher-invite" -> en
+                    ? layout("You are invited to join a center on Moov App",
+                    "Hello " + e(p, "fullName") + ",",
+                    e(p, "inviterName") + " invited you to teach at <b>" + e(p, "centerName") + "</b> on Moov App. Accept the invitation to join:",
+                    p, "acceptUrl", "Accept invitation",
+                    "This link works once and expires in 7 days. After that, sign in at " + e(p, "centerUrl") + ". If you do not know the sender, ignore this email.")
+                    : layout("Lời mời tham gia một trung tâm trên Moov App",
+                    "Xin chào " + e(p, "fullName") + ",",
+                    e(p, "inviterName") + " mời bạn làm giáo viên tại <b>" + e(p, "centerName") + "</b> trên Moov App. Hãy nhận lời mời để tham gia:",
+                    p, "acceptUrl", "Nhận lời mời",
+                    "Link chỉ dùng được một lần và hết hạn sau 7 ngày. Sau đó bạn đăng nhập tại " + e(p, "centerUrl") + ". Nếu bạn không biết người gửi, hãy bỏ qua email này.");
             case "password-reset" -> en
                     ? layout("Reset your Moov App password",
                     "Hello " + e(p, "fullName") + ",",

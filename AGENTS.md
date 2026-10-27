@@ -106,8 +106,8 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 
 | Module | Sở hữu |
 |---|---|
-| `center` | `centers` (trừ các cột credit). Đăng ký trung tâm, bootstrap trung tâm MOOV và Moov admin đầu tiên, Moov admin xem danh sách và đổi trạng thái |
-| `staff` | `staff_users`, `center_members`, `refresh_tokens`, `staff_tokens`. Public API: `StaffOnboarding` (tạo chủ trung tâm, Moov admin) |
+| `center` | `centers` (trừ các cột credit). Đăng ký trung tâm, bootstrap trung tâm MOOV và Moov admin đầu tiên, Moov admin xem danh sách và đổi trạng thái, quản lý giáo viên của trung tâm. Public API: `CenterAccess` (cổng phân quyền `/api/admin/**`) |
+| `staff` | `staff_users`, `center_members`, `refresh_tokens`, `staff_tokens`. Public API: `StaffOnboarding` (tạo chủ trung tâm, Moov admin), `StaffMembers` (vai trò theo trung tâm, mời và gỡ giáo viên), `CenterRole` |
 | `student` | `students`, `student_center_profiles`, `devices`, `otp_challenges` |
 | `credit` | `credit_ledger`, `topup_orders`, các cột `centers.credit_balance`, `code_issuing_blocked`, `min_topup_exempt`. Public API: `CreditQuery` (đọc số dư) |
 | `code` | `code_batches`, `activation_codes`, `enrollments` |
@@ -120,15 +120,26 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 
 **Đăng nhập nhân sự (module `staff`)**
 
-- Mặc định mọi đường dẫn cần đăng nhập. Endpoint công khai phải thêm vào `SecurityConfig.publicPaths()`: hiện có health, `/api/auth/login|refresh|logout`, `/api/public/**`, `/v3/api-docs`.
+- Mặc định mọi đường dẫn cần đăng nhập. Endpoint công khai phải thêm vào `SecurityConfig.publicPaths()`: hiện có health, `/api/auth/login|refresh|logout|forgot-password|set-password|accept-invite`, `/api/public/**`, `/v3/api-docs`.
 - Access token (JWT, 15 phút) và refresh token (30 ngày) nằm trong cookie HttpOnly `moov_at`, `moov_rt`. Không đọc header `Authorization`, không trả token trong body.
 - JWT chỉ có id nhân sự (`sub`) và `typ=staff`. Quyền theo trung tâm đọc từ `center_members` mỗi request, không nhét vào token. Lấy id người đang đăng nhập bằng `CurrentStaff.requireId()`.
 - Refresh token xoay vòng, lưu hash SHA-256. Token đã dùng bị đưa lại sau 10 giây thì thu hồi cả family.
 - `MOOV_JWT_SECRET` (ít nhất 32 byte) bắt buộc ở prod, thiếu thì api không khởi động. Dev có khoá mặc định trong `application-dev.yml`.
 - Đăng nhập sai luôn trả cùng một lỗi `INVALID_CREDENTIALS`, kể cả email không tồn tại hay chưa đặt mật khẩu.
 - Đăng nhập giới hạn 10 lượt/15 phút theo email và 60 lượt/15 phút theo IP. Quên mật khẩu luôn trả 202 dù email có tài khoản hay không (không để dò email).
-- Tài khoản mới (chủ trung tâm đăng ký, sau này giáo viên được mời) chưa có mật khẩu. Họ đặt mật khẩu qua link một lần trong email (`POST /api/auth/set-password`), việc này đồng thời xác minh email và thu hồi mọi phiên cũ. Token lưu hash trong `staff_tokens`, hết hạn sau 24 giờ.
+- Tài khoản mới (chủ trung tâm đăng ký, Moov admin đầu tiên) chưa có mật khẩu. Họ đặt mật khẩu qua link một lần trong email (`POST /api/auth/set-password`), việc này đồng thời xác minh email và thu hồi mọi phiên cũ. Token lưu hash trong `staff_tokens`, hết hạn sau 24 giờ. Giáo viên được mời đi đường khác: xem mục "Trang quản trị trung tâm".
 - Module khác muốn tạo tài khoản nhân sự thì gọi `StaffOnboarding`, không ghi vào bảng của `staff`.
+
+**Trang quản trị trung tâm (`/api/admin/**`)**
+
+- Trung tâm của request suy ra từ HOST (`CurrentTenant`), không bao giờ từ body, query hay đường dẫn. Endpoint nào dưới `/api/admin/**` cũng bắt đầu bằng `CenterAccess.require(CenterRole.X)`: nó đọc `center_members` mỗi request (không nằm trong JWT) và trả 404 `CENTER_NOT_FOUND` (host không phải trung tâm), 403 `NOT_A_MEMBER` (không thuộc trung tâm này, chưa nhận lời mời hoặc đã bị gỡ), 403 `FORBIDDEN` (thiếu vai trò). Moov admin không tự vào được trung tâm nào, họ chỉ là OWNER của trung tâm MOOV.
+- `CenterRole` có thứ tự `TEACHER < OWNER`. Việc nào cũng ghi rõ vai trò thấp nhất được làm. Hiện: `GET /me` cho mọi thành viên; danh sách, mời và gỡ giáo viên chỉ OWNER. Ma trận quyền cho Studio và Code Engine chưa chốt: chốt cùng tuần làm chúng, rồi ghi vào đây.
+- Mỗi endpoint `/admin` có test "trung tâm A không đọc, không sửa được dữ liệu của B" (mẫu: `CenterTeamIT`). Thêm endpoint mới thì thêm vào test đó hoặc test cùng kiểu.
+- Mời giáo viên: `POST /api/admin/members` tạo tài khoản nếu email chưa có, đặt `center_members` ở INVITED, gửi email mẫu `teacher-invite` (token `INVITE` có `center_id`, hết hạn 7 ngày; mời lại thì link cũ hết hiệu lực). Người nhận mở link, web gọi `POST /api/auth/accept-invite`: tài khoản chưa có mật khẩu phải gửi `password` (đồng thời xác minh email), tài khoản đã có thì `password` bị bỏ qua; INVITED thành ACTIVE bằng một câu UPDATE có điều kiện. Token chỉ kích hoạt đúng trung tâm ghi trong nó, và token mời không dùng được ở `set-password` (cũng như ngược lại).
+- Kết quả mời không được lộ email đã có tài khoản ở Moov hay chưa: cùng mã 201, cùng trường, trả lại tên người mời đã gõ; danh sách ẩn tên (`fullName` null) cho tới khi người đó nhận lời mời. Tài khoản bị khoá không nhận email nhưng người mời thấy kết quả y hệt.
+- Mời có hạn mức vì ai cũng đăng ký trung tâm được: 20 lời mời/giờ/trung tâm và 3/ngày/người nhận (người nhận tính chung mọi trung tâm).
+- Gỡ giáo viên (`DELETE /api/admin/members/{staffUserId}`) đặt DISABLED, có hiệu lực ngay ở trung tâm đó và không đụng trung tâm khác của người ấy. Không gỡ được chủ trung tâm; đổi chủ chưa làm.
+- Đặt trong module `center` (không phải `staff`) vì `center` đã phụ thuộc `staff`: `staff` mà gọi lại `center` để đổi slug ra id thì thành vòng phụ thuộc. `staff` sở hữu dữ liệu và lộ `StaffMembers`.
 
 **Khu Moov admin (`/api/moov-admin/**`)**
 

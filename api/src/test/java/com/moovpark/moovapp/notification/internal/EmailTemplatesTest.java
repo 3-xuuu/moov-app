@@ -40,6 +40,24 @@ class EmailTemplatesTest {
         assertThat(html).contains("token=abc_-123&amp;x=1");
     }
 
+    private static final Map<String, Object> INVITE = Map.of(
+            "fullName", "Nguyễn Thị Lan", "inviterName", "Chủ <i>Bee</i>", "centerName", "Bee <b>English</b>",
+            "centerUrl", "https://bee.app.moovpark.com/admin", "acceptUrl", "https://app.moovpark.com/accept-invite?token=abc&needsPassword=1");
+
+    @Test
+    void teacherInviteIsRenderedInBothLanguagesWithUserTextEscapedAndOutOfTheSubject() {
+        EmailTemplates.Rendered vi = templates.render(email("teacher-invite", "vi", INVITE));
+        EmailTemplates.Rendered en = templates.render(email("teacher-invite", "en", INVITE));
+
+        assertThat(vi.html()).contains("Nhận lời mời").contains("Xin chào Nguyễn Thị Lan").contains("7 ngày");
+        assertThat(en.html()).contains("Accept invitation").contains("Hello Nguyễn Thị Lan").contains("7 days");
+        assertThat(vi.html()).doesNotContain("<b>English</b>").doesNotContain("<i>Bee</i>")
+                .contains("Bee &lt;b&gt;English&lt;/b&gt;").contains("Chủ &lt;i&gt;Bee&lt;/i&gt;")
+                .contains("token=abc&amp;needsPassword=1");
+        // Tên trung tâm và tên người mời do người dùng nhập: không đưa vào tiêu đề thư.
+        assertThat(vi.subject() + en.subject()).doesNotContain("Bee");
+    }
+
     @Test
     void anUnknownLocaleFallsBackToVietnamese() {
         assertThat(templates.render(email("password-reset", "th", Map.of("fullName", "A", "resetUrl", "https://x/y"))).subject())
