@@ -7,6 +7,9 @@ const nextConfig = {
   reactStrictMode: true,
   // Chạy bằng Docker trên VM (infra/docker-compose.yml), không phải Vercel.
   output: 'standalone',
+  // Chỉ dev: `next dev` chặn file /_next/* (JS, HMR) khi trang mở từ host khác localhost, nên trang trung tâm
+  // abc.app.localhost không hydrate được. Prod không đọc giá trị này.
+  allowedDevOrigins: [`*.${process.env.APP_DOMAIN ?? 'app.localhost'}`],
   // Chỉ cho dev: ở prod, Caddy chuyển /api/* sang container api trước khi tới Next.
   async rewrites() {
     if (process.env.NODE_ENV === 'production') return [];

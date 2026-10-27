@@ -1,13 +1,352 @@
 {
+  "common": {
+    "appName": "Moov App",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "signOut": "Sign out",
+    "signIn": "Sign in",
+    "registerCenter": "Register a center"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again in a few minutes.",
+    "NETWORK": "Could not connect. Check your network and try again.",
+    "RATE_LIMITED": "Too many attempts. Please try again in a few minutes.",
+    "VALIDATION_FAILED": "Some details are not valid. Please check them.",
+    "INVALID_CREDENTIALS": "Wrong email or password.",
+    "ACCOUNT_DISABLED": "This account is disabled. Contact Moov for help.",
+    "EMAIL_NOT_VERIFIED": "Your email is not verified yet. Open the link in the welcome email to set your password.",
+    "SLUG_TAKEN": "Another center already uses this address. Choose another one.",
+    "SLUG_INVALID": "The address may use lowercase letters, digits and hyphens, 3 to 40 characters.",
+    "SLUG_RESERVED": "This address is reserved. Choose another one.",
+    "EMAIL_TAKEN": "This email already has an account. Sign in, or use another email.",
+    "TOKEN_INVALID": "This link was already used or has expired. Ask for a new one.",
+    "INVITE_INVALID": "This invitation was used, cancelled or has expired. Ask the center owner to invite you again.",
+    "PASSWORD_REQUIRED": "Set a password to accept the invitation.",
+    "NOT_A_MEMBER": "This account does not belong to this center.",
+    "FORBIDDEN": "You are not allowed to do this.",
+    "CENTER_NOT_FOUND": "Center not found.",
+    "ALREADY_MEMBER": "This person is already in the center.",
+    "CANNOT_REMOVE_OWNER": "The center owner cannot be removed.",
+    "MEMBER_NOT_FOUND": "This person is not in the center.",
+    "INVALID_IMAGE": "Only PNG or JPG images, at least 128 px on each side.",
+    "IMAGE_TOO_LARGE": "The image is too large: 2 MB and 4096 px per side at most.",
+    "HTTP_413": "The image is too large: 2 MB and 4096 px per side at most.",
+    "INSUFFICIENT_CREDIT": "The balance is too low to take off this many credits.",
+    "IDEMPOTENCY_KEY_REUSED": "This request was already sent with different content. Reopen the form and try again.",
+    "DELTA_ZERO": "The number of credits must not be 0.",
+    "SETTING_INVALID": "This value is not valid.",
+    "SETTING_NOT_FOUND": "This setting does not exist."
+  },
   "platform": {
     "title": "Moov App",
-    "tagline": "Centers build learning apps for their students, no coding needed."
+    "tagline": "Centers build learning apps for their students, no coding needed.",
+    "registerCta": "Register a center",
+    "signInCta": "Sign in"
+  },
+  "auth": {
+    "shell": {
+      "haveAccount": "Already have an account?",
+      "noAccount": "No center yet?"
+    },
+    "login": {
+      "title": "Sign in",
+      "subtitle": "For center owners, teachers and Moov staff.",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign in",
+      "forgot": "Forgot your password?",
+      "redirecting": "Signed in. Opening the admin area…"
+    },
+    "register": {
+      "title": "Register a center",
+      "subtitle": "Create your center's own learning app. Moov emails you a link to set your password.",
+      "centerName": "Center name",
+      "slug": "App address",
+      "slugHint": "Students open the app at {address}. Lowercase letters, digits and hyphens; 3 to 40 characters.",
+      "slugRules": "Lowercase letters, digits and hyphens; 3 to 40 characters. Students open the app at this address.",
+      "preview": {
+        "label": "Preview of the center's app",
+        "placeholderName": "Center",
+        "caption": "Your center's app lives at its own address. Students open it on a phone or a computer, and can add it to the home screen. The logo and colour can be changed after you create it."
+      },
+      "ownerName": "Owner's full name",
+      "ownerEmail": "Owner's email",
+      "ownerEmailHint": "The link to set your password goes to this email.",
+      "terms": "I agree to the Moov App Terms of Use and Privacy Policy.",
+      "submit": "Create center",
+      "doneTitle": "Check your email",
+      "doneBody": "{name} has been created. Moov has sent a link to set your password to {email}. The link works once, for 24 hours.",
+      "doneAddress": "Your center's admin area: {url}"
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "subtitle": "Enter your sign-in email and Moov will send a link to reset your password.",
+      "email": "Email",
+      "submit": "Send link",
+      "done": "If {email} has an account, a reset link has been sent to it. The link works once, for 24 hours."
+    },
+    "setPassword": {
+      "title": "Set your password",
+      "subtitle": "The new password replaces the old one, and every device signed in will have to sign in again.",
+      "password": "New password",
+      "confirm": "Repeat the password",
+      "passwordHint": "8 to 64 characters.",
+      "mismatch": "The two passwords do not match.",
+      "submit": "Save password",
+      "done": "Password saved. You can sign in now.",
+      "missingToken": "The link has no code. Open the link from the email again, or ask for a new one."
+    },
+    "acceptInvite": {
+      "title": "Accept invitation",
+      "subtitleNew": "Set a password for your account to join the center.",
+      "subtitleExisting": "You already have a Moov App account. Accept to add this center to it.",
+      "submit": "Accept invitation",
+      "done": "You have joined the center. Sign in to start."
+    },
+    "centers": {
+      "title": "Choose a center",
+      "subtitle": "Your account belongs to these centers.",
+      "empty": "This account does not belong to any center yet. If you are a teacher, open the invitation link in your email.",
+      "library": "Moov course library",
+      "moovAdmin": "Moov admin",
+      "moovAdminHint": "Centers, credits, settings and audit log",
+      "owner": "Owner",
+      "teacher": "Teacher"
+    }
   },
   "student": {
     "comingSoon": "The student app is under construction."
   },
+  "moovAdmin": {
+    "product": "Moov admin",
+    "nav": {
+      "centers": "Centers",
+      "settings": "Settings",
+      "auditLog": "Audit log",
+      "label": "Moov admin navigation",
+      "menu": "Open menu",
+      "close": "Close menu"
+    },
+    "gate": {
+      "forbiddenTitle": "You cannot open Moov admin",
+      "forbiddenBody": "The account you are signed in with is not a Moov staff account.",
+      "switchAccount": "Sign in with another account",
+      "loadFailed": "Could not load your account."
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended",
+      "CLOSED": "Closed"
+    },
+    "centers": {
+      "title": "Centers",
+      "search": "Search by name or address",
+      "all": "All",
+      "filterLabel": "Filter by status",
+      "name": "Center",
+      "state": "Status",
+      "created": "Registered",
+      "balance": "Credit balance",
+      "range": "{from}–{to} of {total} centers",
+      "prev": "Previous page",
+      "next": "Next page",
+      "empty": "No center matches the filter.",
+      "none": "No center has registered yet."
+    },
+    "center": {
+      "back": "All centers",
+      "openAdmin": "Open admin area",
+      "registered": "Registered {date}",
+      "balance": "Balance",
+      "credits": "credits",
+      "adjust": "Add or remove credits",
+      "delta": "Credits",
+      "deltaHint": "A positive number adds, a negative number removes.",
+      "note": "Reason",
+      "noteHint": "Required. Goes into the credit ledger and the audit log.",
+      "submit": "Post to ledger",
+      "cancel": "Cancel",
+      "adjusted": "Posted {delta} credits. New balance: {balance}.",
+      "ledger": "Credit ledger",
+      "ledgerEmpty": "No transactions yet.",
+      "when": "When",
+      "type": "Type",
+      "change": "Change",
+      "after": "Balance after",
+      "entryNote": "Note",
+      "types": {
+        "TOPUP": "Top-up",
+        "MANUAL_ADJUST": "Manual adjustment",
+        "CODE_ISSUE": "Code batch",
+        "CODE_CANCEL_REFUND": "Refund for cancelled code"
+      },
+      "loadMore": "Show more",
+      "shown": "{shown} of {total} transactions",
+      "statusSection": "Status",
+      "statusHint": "Status changes go into the audit log. For now they are only recorded; they do not yet block codes or sign-in (comes with the Code Engine).",
+      "newStatus": "New status",
+      "reason": "Reason",
+      "reasonHint": "Required, at least 3 characters.",
+      "changeStatus": "Change status",
+      "statusChanged": "Status changed to {status}."
+    },
+    "settings": {
+      "title": "Settings",
+      "subtitle": "Numbers that apply to every center. Each save goes into the audit log.",
+      "save": "Save",
+      "saved": "Saved.",
+      "updated": "Last changed {date}",
+      "codeCost": {
+        "title": "Price of one code",
+        "hint": "Credits taken for each code, by course source and length.",
+        "OWN": "Center's own course",
+        "LIBRARY": "Moov library course",
+        "months": "{months} months"
+      },
+      "maxPerBatch": {
+        "title": "Codes per batch",
+        "hint": "1 to 10,000 codes.",
+        "label": "Codes"
+      },
+      "device": {
+        "title": "Student devices",
+        "hint": "Each student account uses at most this many devices, and removes a device itself at most this many times in 12 months.",
+        "maxActive": "Devices at most",
+        "selfRemove": "Self-removals per year"
+      },
+      "quota": {
+        "title": "Image and audio storage",
+        "hint": "Per center. Videos are links and do not count.",
+        "label": "Storage (GB)"
+      },
+      "minTopup": {
+        "title": "Minimum top-up",
+        "hint": "A center that tops up too little past the grace days cannot create codes. 0 credits turns this off.",
+        "period": "Period",
+        "MONTH": "Month",
+        "YEAR": "Year",
+        "credits": "Credits per period",
+        "graceDays": "Grace days"
+      }
+    },
+    "audit": {
+      "title": "Audit log",
+      "subtitle": "Recorded actions of Moov admins and center owners, newest first.",
+      "when": "When",
+      "action": "Action",
+      "target": "Target",
+      "detail": "Details",
+      "empty": "Nothing recorded yet.",
+      "shown": "{shown} of {total} entries",
+      "loadMore": "Show more",
+      "actions": {
+        "center_status_change": "Center status changed",
+        "credit_manual_adjust": "Manual credit adjustment",
+        "setting_update": "Setting changed",
+        "member_invite": "Teacher invited",
+        "member_accept": "Invitation accepted",
+        "member_remove": "Teacher removed",
+        "center_branding_update": "App name, colour changed",
+        "center_logo_update": "Logo changed"
+      }
+    }
+  },
   "centerAdmin": {
-    "title": "{slug} center admin",
-    "comingSoon": "The admin area is under construction."
+    "nav": {
+      "overview": "Overview",
+      "teachers": "Teachers",
+      "branding": "Branding",
+      "label": "Admin navigation",
+      "menu": "Open menu",
+      "close": "Close menu"
+    },
+    "role": {
+      "OWNER": "Owner",
+      "TEACHER": "Teacher"
+    },
+    "gate": {
+      "signInTitle": "Sign in required",
+      "notMemberTitle": "You cannot open this center",
+      "notMemberBody": "The account you are signed in with does not belong to {name}. If you were just invited, open the link in your email first.",
+      "switchAccount": "Sign in with another account",
+      "loadFailed": "Could not load the center."
+    },
+    "overview": {
+      "subtitle": "You manage this center's app as {role}.",
+      "address": "Students open the app at",
+      "addressHint": "Works on phones and computers; on a phone it can be added to the home screen.",
+      "setupTitle": "Set up the app",
+      "setupProgress": "{done} of {total} steps",
+      "steps": {
+        "branding": {
+          "title": "Set the name, colour and logo",
+          "done": "Logo and app icons are in place.",
+          "todo": "No logo yet: the app shows the first letter of its name.",
+          "action": "Open Branding"
+        },
+        "teachers": {
+          "title": "Invite teachers",
+          "done": "{count, plural, one {# teacher} other {# teachers}} invited.",
+          "todo": "No teacher invited yet.",
+          "action": "Open Teachers"
+        }
+      }
+    },
+    "teachers": {
+      "title": "Teachers",
+      "summary": "{active, plural, one {# teaching} other {# teaching}}, {invited, plural, one {# invitation not accepted} other {# invitations not accepted}}.",
+      "invite": "Invite a teacher",
+      "inviteHint": "The teacher gets an email with a link to accept, valid for 7 days.",
+      "email": "Teacher's email",
+      "fullName": "Full name",
+      "fullNameHint": "Used when this person has no Moov App account yet.",
+      "send": "Send invitation",
+      "cancel": "Cancel",
+      "sent": "Invitation sent to {email}. The link works for 7 days.",
+      "person": "Person",
+      "state": "Status",
+      "since": "Since",
+      "status": {
+        "INVITED": "Invitation sent",
+        "ACTIVE": "Teaching",
+        "DISABLED": "Removed"
+      },
+      "owner": "Owner",
+      "nameHidden": "Not accepted yet",
+      "resend": "Resend invitation",
+      "reinvite": "Invite again",
+      "resent": "Invitation sent again to {email}.",
+      "remove": "Remove",
+      "removeConfirm": "Remove {who} from the center? They will no longer open this center's admin area, and any pending invitation stops working.",
+      "removeYes": "Remove from center",
+      "removed": "{who} removed.",
+      "loadMore": "Show more",
+      "shown": "{shown} of {total} people",
+      "empty": "No teachers invited yet. Enter a teacher's email to send the first invitation."
+    },
+    "branding": {
+      "title": "Branding",
+      "subtitle": "Your student app's name, colour and logo. Students see them when they open the app and when they add it to their home screen.",
+      "nameSection": "Name and colour",
+      "nameSectionHint": "The main colour marks highlights in the student app and in this admin area.",
+      "appName": "App name",
+      "appNameHint": "Leave empty to use the center's name. Phone home screens show only about the first 12 characters.",
+      "color": "Main colour",
+      "colorHint": "As #rrggbb. Leave empty for the default colour.",
+      "colorPicker": "Pick the main colour",
+      "save": "Save name and colour",
+      "saved": "Name and colour saved.",
+      "logoSection": "Logo and app icon",
+      "logoSectionHint": "One logo makes every icon: Android, iPhone and the browser tab.",
+      "logoHint": "PNG or JPG, 2 MB at most, 128 to 4096 px on each side. A square logo on a transparent background makes the best icon.",
+      "upload": "Upload logo",
+      "replace": "Change logo",
+      "uploaded": "Logo and app icons updated.",
+      "noLogo": "No logo yet: the app shows the first letter of its name.",
+      "preview": "On the home screen",
+      "android": "Android",
+      "iphone": "iPhone"
+    },
+    "metaTitle": "{name} · Admin"
   }
 }

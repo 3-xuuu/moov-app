@@ -1,0 +1,118 @@
+import { expect, test, type Page } from '@playwright/test';
+import { latestEmailLink, resetRateLimits } from './devDb';
+import { adminUrl, login, ownerOfNewCenter, PASSWORD, solidPng, unique } from './helpers';
+
+test.use({ locale: 'vi-VN' });
+
+test.beforeEach(() => resetRateLimits());
+
+/** Mở một mục menu: trên điện thoại phải mở menu trước. */
+async function openNav(page: Page, isMobile: boolean, name: string) {
+  if (isMobile) await page.getByRole('button', { name: 'Mở menu' }).click();
+  await page.getByRole('navigation').getByRole('link', { name }).click();
+}
+
+test('chủ trung tâm mời giáo viên; giáo viên đặt mật khẩu, vào trung tâm với quyền giáo viên', async ({ page, browser, isMobile }) => {
+  const center = await ownerOfNewCenter(page);
+  const teacherEmail = `${unique('gv')}@example.com`;
+
+  await openNav(page, isMobile, 'Giáo viên');
+  // Màn hình rộng: form mời luôn hiện ở cột phải; điện thoại phải bấm mở.
+  if (isMobile) await page.getByRole('button', { name: 'Mời giáo viên' }).click();
+  await page.getByLabel('Email giáo viên').fill(teacherEmail);
+  await page.getByLabel('Họ tên').fill('Cô Lan');
+  await page.getByRole('button', { name: 'Gửi lời mời' }).click();
+  await expect(page.getByText(`Đã gửi lời mời tới ${teacherEmail}`)).toBeVisible();
+  // Nhãn trạng thái có một bản cho điện thoại và một bản cho màn hình rộng: lấy bản đang hiện.
+  const row = page.getByRole('row').filter({ hasText: teacherEmail });
+  await expect(row.getByText('Chờ nhận lời mời').filter({ visible: true })).toBeVisible();
+
+  // Giáo viên mở link trong email ở một trình duyệt khác.
+  const teacher = await (await browser.newContext({ locale: 'vi-VN' })).newPage();
+  await teacher.goto(latestEmailLink(teacherEmail, 'acceptUrl'));
+  await teacher.getByLabel('Mật khẩu mới').fill(PASSWORD);
+  await teacher.getByLabel('Nhập lại mật khẩu').fill(PASSWORD);
+  await teacher.getByRole('button', { name: 'Nhận lời mời' }).click();
+  await expect(teacher.getByText('Bạn đã vào trung tâm')).toBeVisible();
+
+  await teacher.getByRole('link', { name: 'Đăng nhập' }).click();
+  await login(teacher, teacherEmail);
+  await teacher.waitForURL(adminUrl(center.slug));
+  await expect(teacher.getByText('vai trò Giáo viên')).toBeVisible();
+  // Giáo viên không thấy mục của chủ trung tâm, và gõ thẳng địa chỉ cũng bị từ chối.
+  await expect(teacher.getByRole('link', { name: 'Thương hiệu' })).toHaveCount(0);
+  await teacher.goto(adminUrl(center.slug, '/teachers'));
+  await expect(teacher.getByText('Bạn không có quyền làm việc này.')).toBeVisible();
+
+  // Chủ trung tâm thấy giáo viên đã nhận lời mời, kèm tên thật.
+  await page.reload();
+  await expect(page.getByRole('row').filter({ hasText: teacherEmail }).getByText('Cô Lan')).toBeVisible();
+  await teacher.context().close();
+});
+
+test('gỡ giáo viên phải xác nhận, gỡ xong giáo viên mất quyền ngay', async ({ page, browser, isMobile }) => {
+  const center = await ownerOfNewCenter(page);
+  const teacherEmail = `${unique('gv')}@example.com`;
+  await openNav(page, isMobile, 'Giáo viên');
+  // Màn hình rộng: form mời luôn hiện ở cột phải; điện thoại phải bấm mở.
+  if (isMobile) await page.getByRole('button', { name: 'Mời giáo viên' }).click();
+  await page.getByLabel('Email giáo viên').fill(teacherEmail);
+  await page.getByLabel('Họ tên').fill('Thầy Minh');
+  await page.getByRole('button', { name: 'Gửi lời mời' }).click();
+  await expect(page.getByText(`Đã gửi lời mời tới ${teacherEmail}`)).toBeVisible();
+
+  const teacher = await (await browser.newContext({ locale: 'vi-VN' })).newPage();
+  await teacher.goto(latestEmailLink(teacherEmail, 'acceptUrl'));
+  await teacher.getByLabel('Mật khẩu mới').fill(PASSWORD);
+  await teacher.getByLabel('Nhập lại mật khẩu').fill(PASSWORD);
+  await teacher.getByRole('button', { name: 'Nhận lời mời' }).click();
+  await teacher.getByRole('link', { name: 'Đăng nhập' }).click();
+  await login(teacher, teacherEmail);
+  await teacher.waitForURL(adminUrl(center.slug));
+
+  await page.reload();
+  const row = page.getByRole('row').filter({ hasText: teacherEmail });
+  await row.getByRole('button', { name: 'Gỡ', exact: true }).click();
+  await expect(page.getByText('Gỡ Thầy Minh khỏi trung tâm?')).toBeVisible();
+  await page.getByRole('button', { name: 'Gỡ khỏi trung tâm' }).click();
+  await expect(page.getByText('Đã gỡ Thầy Minh.')).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: teacherEmail }).getByText('Đã gỡ', { exact: true }).filter({ visible: true })).toBeVisible();
+
+  await teacher.reload();
+  await expect(teacher.getByRole('heading', { name: 'Không vào được trung tâm này' })).toBeVisible();
+  await teacher.context().close();
+});
+
+test('chủ trung tâm đổi tên app, màu và logo; trang công khai và menu đổi theo', async ({ page, request, isMobile }) => {
+  const center = await ownerOfNewCenter(page);
+
+  await openNav(page, isMobile, 'Thương hiệu');
+  await page.getByLabel('Tên app').fill('Bee English');
+  await page.getByLabel('Màu chính', { exact: true }).fill('#C2185B');
+  // Bản xem trước đổi ngay khi gõ, trước khi lưu: tên hiện dưới cả icon Android lẫn iPhone.
+  await expect(page.getByRole('figure').getByText('Bee English')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Lưu tên và màu' }).click();
+  await expect(page.getByText('Đã lưu tên và màu.')).toBeVisible();
+
+  await page.getByLabel('Tải logo lên').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: solidPng(300, 300, [194, 24, 91]) });
+  await expect(page.getByText('Đã cập nhật logo và bộ icon app.')).toBeVisible();
+  await expect(page.getByRole('figure').locator('img')).toHaveCount(2);
+
+  const res = await request.get(`http://${center.slug}.app.localhost:3000/api/public/centers/current`);
+  const body = await res.json();
+  expect(body.appName).toBe('Bee English');
+  expect(body.primaryColor).toBe('#c2185b');
+  expect(body.icons.maskable512).toMatch(/icon-maskable-512\.png$/);
+
+  // Tên mới hiện ở khung quản trị (layout đọc lại sau khi lưu): thanh trên của điện thoại hoặc sidebar, cái đang hiện.
+  await expect(page.getByText('Bee English', { exact: true }).filter({ visible: true }).first()).toBeVisible();
+});
+
+test('ảnh không phải PNG hoặc JPG bị từ chối với một câu rõ ràng', async ({ page, isMobile }) => {
+  await ownerOfNewCenter(page);
+  await openNav(page, isMobile, 'Thương hiệu');
+
+  await page.getByLabel('Tải logo lên').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>') });
+
+  await expect(page.getByText('Chỉ nhận ảnh PNG hoặc JPG, mỗi cạnh từ 128 px.')).toBeVisible();
+});

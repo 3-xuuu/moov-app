@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 @Component
 public class TenantResolver {
 
-    // Trùng ck_centers_slug trong V1__core_schema.sql và SLUG trong web/src/proxy.ts. Đổi thì đổi cả ba.
+    // Trùng ck_centers_slug trong V1__core_schema.sql, SlugPolicy và SLUG trong web/src/shared/slug.ts. Đổi thì đổi cả bốn.
     private static final Pattern SLUG = Pattern.compile("^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$");
 
     private final String appDomain;

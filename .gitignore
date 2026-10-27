@@ -13,6 +13,10 @@ web/out/
 web/next-env.d.ts
 web/*.tsbuildinfo
 web/.env*.local
+# kết quả e2e và ảnh chụp kiểm tra giao diện
+web/e2e/.results/
+web/playwright-report/
+web/.taste-skill/
 
 # infra
 infra/.env

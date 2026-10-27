@@ -1,9 +1,106 @@
 @import "tailwindcss";
 
+/*
+ * Token giao diện (style "accent ladder"): MỘT hue đậm chỉ trên dấu nhỏ (icon nav đang chọn, dữ liệu,
+ * vạch tiến độ), các tông nhạt của nó phủ vùng (dòng nav đang chọn, thẻ gói, badge). Nút chính màu gần đen.
+ *
+ * Hue là --brand: trang Moov dùng xanh MoovPark; layout của trung tâm ghi đè bằng màu chính của trung tâm
+ * (centers.primary_color), nên mỗi trung tâm nhìn thấy app quản trị theo màu của mình. Nút chính không dùng
+ * --brand vì màu trung tâm chọn có thể quá nhạt cho chữ trắng.
+ */
+:root {
+  --brand: #074694;
+
+  --ground: #f9fafb;
+  --surface: #ffffff;
+  --raised: #f3f4f6;
+  --border: #e5e7eb;
+  --rule: #f2f2f2;
+  --control: #d1d5db;
+  --text: #111827;
+  --muted: #5f6672;
+  --primary: #1d1f20;
+
+  --positive: #247b50;
+  --negative: #c4242a;
+  --pill-positive-bg: #dcfce7;
+  --pill-positive-ink: #14532d;
+  --pill-negative-bg: #ffedea;
+  --pill-negative-ink: #831c1e;
+  --pill-warning-bg: #fffbeb;
+  --pill-warning-ink: #92400e;
+  --pill-neutral-bg: #f3f4f6;
+  --pill-neutral-ink: #374151;
+}
+
+/*
+ * Thang màu tính từ --brand. Khai báo lại ở mọi phần tử có data-brand (layout của trung tâm đặt --brand ở đó):
+ * var() được tính tại nơi khai báo, nên nếu chỉ khai báo ở :root thì con cháu vẫn nhận màu của trang Moov.
+ */
+:root,
+[data-brand] {
+  --accent: var(--brand);
+  --accent-soft: color-mix(in oklab, var(--accent) 7%, white);
+  --accent-track: color-mix(in oklab, var(--accent) 18%, white);
+  --accent-ink: color-mix(in oklab, var(--accent) 55%, black);
+}
+
 @theme inline {
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-be-vietnam), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-border: var(--border);
+  --color-rule: var(--rule);
+  --color-control: var(--control);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-track: var(--accent-track);
+  --color-accent-ink: var(--accent-ink);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-pill-positive-bg: var(--pill-positive-bg);
+  --color-pill-positive-ink: var(--pill-positive-ink);
+  --color-pill-negative-bg: var(--pill-negative-bg);
+  --color-pill-negative-ink: var(--pill-negative-ink);
+  --color-pill-warning-bg: var(--pill-warning-bg);
+  --color-pill-warning-ink: var(--pill-warning-ink);
+  --color-pill-neutral-bg: var(--pill-neutral-bg);
+  --color-pill-neutral-ink: var(--pill-neutral-ink);
+
+  --radius-card: 8px;
+  --radius-control: 6px;
 }
 
 body {
-  @apply bg-white text-slate-900 antialiased;
+  @apply bg-ground text-ink antialiased;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Bấm trên điện thoại không chờ double-tap zoom (AGENTS.md, mục PWA trên mobile). */
+button,
+a,
+input,
+select,
+textarea,
+label {
+  touch-action: manipulation;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

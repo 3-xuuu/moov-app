@@ -16,7 +16,7 @@ Mọi con số liên quan tiền (giá credit, gói nạp, mức nạp tối thi
 
 Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần ở mục 6. Cập nhật mục này mỗi khi xong một phần.
 
-**Đang ở:** ngày 27/10, theo lịch là tuần 0. Phần api của tuần 1 đã làm xong trước lịch; còn toàn bộ giao diện web. Hạ tầng của tuần 0 hoãn, không chặn việc code.
+**Đang ở:** ngày 27/10, theo lịch là tuần 0. Tuần 1 đã xong trước lịch, cả api lẫn web, trừ trang giới thiệu. Tiêu chí "xong khi" của tuần 1 (tạo trung tâm, đổi logo, Moov admin cộng credit, số dư đúng) có e2e chạy trên stack dev. Hạ tầng của tuần 0 hoãn, không chặn việc code. Việc tiếp theo: tuần 2 (Code Engine, học sinh).
 
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
@@ -30,13 +30,15 @@ Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần �
 | Moov admin (api): trung tâm, trạng thái, credit tay, sổ, settings, nhật ký | Xong | Quyền kiểm tra mỗi request |
 | Mời giáo viên, phân quyền OWNER/TEACHER | Xong | `CenterAccess` xét quyền theo host mỗi request. Có test trung tâm A không đọc, không sửa được B. Chưa thử gửi email mời qua SMTP thật |
 | Đổi logo/màu/tên app, sinh icon, `/api/public/centers/current` | Xong | Dev và test lưu file ở thư mục máy (`LocalFileStorage`). **`GcsFileStorage` chưa làm**, cần bucket `moov-app-public`; thiếu nó api prod không khởi động |
-| Giao diện web (đăng ký, đăng nhập, quản trị, Moov admin) | Chưa làm | Mới có 3 trang giữ chỗ |
+| Web: đăng ký trung tâm, đăng nhập, quên/đặt mật khẩu, nhận lời mời, chọn trung tâm | Xong | E2E Playwright ở 1366×768 và 390×844, chạy trên stack dev thật (`npm run e2e`), chưa vào CI |
+| Web: quản trị trung tâm (khung, tổng quan, giáo viên, thương hiệu) | Xong | Màu chính của trung tâm tô giao diện quản trị. Tổng quan có các bước thiết lập app; thêm số liệu khi có mã và học sinh |
+| Web: Moov admin (trung tâm, credit tay, sổ, trạng thái, cài đặt, nhật ký) | Xong | `GET /api/moov-admin/centers/{id}` thêm cho màn chi tiết |
+| Web: trang giới thiệu | Chưa làm | Chờ nội dung từ bên kinh doanh; tạm có lối vào đăng ký và đăng nhập |
 | Code Engine, học sinh, Studio, player, gamification, nạp VNPAY | Chưa làm | Từ tuần 2 |
 
-**Số liệu:** api có 4 migration (V1–V4), 264 test xanh. Đã chạy thật trên api dev: tải logo qua Tomcat, giới hạn 2MB trả 413, icon phát đúng. Web lint, typecheck và build xanh.
+**Số liệu:** api có 4 migration (V1–V4), 269 test xanh. Đã chạy thật trên api dev: tải logo qua Tomcat, giới hạn 2MB trả 413, icon phát đúng. Web lint, typecheck và build xanh; 14 kịch bản e2e × 2 kích thước (1366×768, 390×844) = 28 lượt xanh.
 
 **Rủi ro đang mở:**
-- Chưa thử trên Chrome thật: cookie đăng nhập đặt `Domain=app.localhost` ở dev (cần thử khi web có trang đăng nhập).
 - Điều khoản chỉ là bản nháp `draft-1`, chờ luật sư (mục 3).
 - Chưa có `GcsFileStorage` (xem bảng trên): chặn deploy prod cho tới khi có bucket và bản cài đặt.
 - Hạ tầng và việc bên kinh doanh ở mục 3 (Zalo ZNS, VNPAY, VM) chưa bắt đầu; ZNS và VNPAY cần thời gian duyệt từ bên ngoài, chậm sẽ ảnh hưởng tuần 2 và 7.
@@ -393,7 +395,7 @@ Thư viện mới: `katex`, `function-plot`, `@dnd-kit/*`, `@playwright/test`, `
 | Tuần | Ngày | Việc | Xong khi |
 |---|---|---|---|
 | 0 | 27–31/10 | Tạo repo, khung api và web, Flyway V1 lõi, CI. Tạo VM mới, Caddy wildcard, đổi DNS. Gửi danh sách mục 3 cho sếp | `https://test.app.moovpark.com/api/health` trả 200, TLS hợp lệ |
-| 1 | 2–8/11 | **Đã xong ở api:** migration V2–V4; đăng nhập nhân sự (cookie JWT, refresh xoay vòng); đăng ký trung tâm; đặt/quên mật khẩu; email outbox + SMTP; giới hạn tần suất; trung tâm MOOV và Moov admin đầu tiên; Moov admin: danh sách trung tâm, đổi trạng thái, cộng trừ credit tay có lý do, sổ credit, settings, nhật ký thao tác; mời giáo viên và phân quyền OWNER/TEACHER (trung tâm A không đọc được trung tâm B). đổi logo/màu/tên app, sinh icon app từ logo (192, 512, maskable, apple-touch 180), endpoint `/api/public/centers/current`. **Còn lại:** toàn bộ giao diện web (đăng ký, đăng nhập, quản trị, Moov admin) | Tạo trung tâm, đổi logo, Moov admin cộng credit, số dư đúng |
+| 1 | 2–8/11 | **Đã xong ở api:** migration V2–V4; đăng nhập nhân sự (cookie JWT, refresh xoay vòng); đăng ký trung tâm; đặt/quên mật khẩu; email outbox + SMTP; giới hạn tần suất; trung tâm MOOV và Moov admin đầu tiên; Moov admin: danh sách trung tâm, đổi trạng thái, cộng trừ credit tay có lý do, sổ credit, settings, nhật ký thao tác; mời giáo viên và phân quyền OWNER/TEACHER (trung tâm A không đọc được trung tâm B); đổi logo/màu/tên app, sinh icon app từ logo (192, 512, maskable, apple-touch 180), endpoint `/api/public/centers/current`. **Đã xong ở web:** đăng ký trung tâm, đăng nhập, quên/đặt mật khẩu, nhận lời mời, quản trị trung tâm (tổng quan, giáo viên, thương hiệu), Moov admin (trung tâm, credit, trạng thái, cài đặt, nhật ký), e2e Playwright. **Còn lại:** trang giới thiệu (chờ nội dung) | Tạo trung tâm, đổi logo, Moov admin cộng credit, số dư đúng |
 | 2 | 9–15/11 | Code Engine: tạo lô, danh sách mã, huỷ và hoàn credit, xuất Excel, PDF thẻ QR. Học sinh: OTP, thiết bị, kích hoạt, deep link, tick đồng ý. Course tối thiểu (chỉ có tên) để gắn mã | Quét QR trên thẻ PDF, đăng nhập, mã tự điền, kích hoạt thành công |
 | 3 | 16–22/11 | Studio: cây khoá học, kéo thả thứ tự, upload ảnh/audio có quota, link video, xuất bản | Soạn và xuất bản 1 khoá có Module và Lesson |
 | 4 | 23–29/11 | Editor và player cho CONTENT, FLASHCARD, MCQ, FILL_BLANK, MATCH, ORDER, NUMERIC. KaTeX, đồ thị. Chấm điểm phía server | Học sinh làm đủ 7 loại, điểm lưu đúng |

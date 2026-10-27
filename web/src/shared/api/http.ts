@@ -1,0 +1,115 @@
+/**
+ * Client gọi API từ trình duyệt: cùng origin qua `/api/...`, token nằm trong cookie HttpOnly nên không có header
+ * Authorization và không có token nào trong JS (AGENTS.md, mục Web).
+ *
+ * Phỏng theo `moovpark-center-web/src/libs/http/client.ts` (single-flight refresh, ApiError), bỏ phần lưu token ở
+ * localStorage của bản đó.
+ */
+
+/** Lỗi theo `ProblemDetail` của api: web dịch theo `code`, không so chuỗi message. */
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    message: string,
+    /** Trường bị từ chối khi `code` là VALIDATION_FAILED. */
+    public readonly fields: ReadonlyArray<{ field: string; message: string }> = [],
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+type Query = Record<string, string | number | boolean | null | undefined>;
+
+type Options = {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  query?: Query;
+  /** Gửi dạng JSON. */
+  json?: unknown;
+  /** Gửi nguyên (multipart). */
+  form?: FormData;
+  signal?: AbortSignal;
+};
+
+/** Refresh đang chạy: nhiều request cùng hết hạn chỉ dùng chung một lần gọi /api/auth/refresh. */
+let refreshing: Promise<boolean> | null = null;
+
+function refreshSession(): Promise<boolean> {
+  refreshing ??= fetch('/api/auth/refresh', { method: 'POST', credentials: 'same-origin' })
+    .then((res) => res.ok)
+    .catch(() => false)
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
+function withQuery(path: string, query?: Query): string {
+  if (!query) return path;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null && value !== '') params.append(key, String(value));
+  }
+  const qs = params.toString();
+  return qs ? `${path}?${qs}` : path;
+}
+
+async function send(path: string, opts: Options): Promise<Response> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  let body: BodyInit | undefined;
+  if (opts.form) {
+    body = opts.form;
+  } else if (opts.json !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    body = JSON.stringify(opts.json);
+  }
+  try {
+    return await fetch(withQuery(path, opts.query), {
+      method: opts.method ?? 'GET',
+      headers,
+      body,
+      credentials: 'same-origin',
+      signal: opts.signal,
+    });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') throw e;
+    throw new ApiError(0, 'NETWORK', 'Network error');
+  }
+}
+
+async function toError(res: Response): Promise<ApiError> {
+  try {
+    const problem = (await res.json()) as { code?: string; detail?: string; fields?: Array<{ field: string; message: string }> };
+    return new ApiError(res.status, problem.code ?? `HTTP_${res.status}`, problem.detail ?? res.statusText, problem.fields ?? []);
+  } catch {
+    return new ApiError(res.status, `HTTP_${res.status}`, res.statusText);
+  }
+}
+
+export async function apiRequest<T>(path: string, opts: Options = {}): Promise<T> {
+  let res = await send(path, opts);
+  if (res.status === 401) {
+    const error = await toError(res);
+    // Chỉ access token hết hạn (UNAUTHENTICATED) mới đáng thử refresh; sai mật khẩu, token mời hỏng... thì không.
+    if (error.code !== 'UNAUTHENTICATED' || !(await refreshSession())) throw error;
+    res = await send(path, opts);
+  }
+  if (!res.ok) throw await toError(res);
+  // 204, và cả 202 của quên mật khẩu, không có body.
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+export const api = {
+  get: <T>(path: string, query?: Query, signal?: AbortSignal) => apiRequest<T>(path, { query, signal }),
+  post: <T>(path: string, json?: unknown) => apiRequest<T>(path, { method: 'POST', json }),
+  put: <T>(path: string, json?: unknown) => apiRequest<T>(path, { method: 'PUT', json }),
+  patch: <T>(path: string, json?: unknown) => apiRequest<T>(path, { method: 'PATCH', json }),
+  del: <T>(path: string) => apiRequest<T>(path, { method: 'DELETE' }),
+  putForm: <T>(path: string, form: FormData) => apiRequest<T>(path, { method: 'PUT', form }),
+};
+
+export function isApiError(error: unknown, code?: string): error is ApiError {
+  return error instanceof ApiError && (code === undefined || error.code === code);
+}

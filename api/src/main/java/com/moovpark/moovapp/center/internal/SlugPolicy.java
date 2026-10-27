@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 /** Slug là subdomain: chữ thường, số, gạch ngang, 3–40 ký tự. */
 final class SlugPolicy {
 
-    // Trùng ck_centers_slug (V1), SLUG trong web/src/proxy.ts và TenantResolver. Đổi thì đổi cả bốn.
+    // Trùng ck_centers_slug (V1), SLUG trong web/src/shared/slug.ts và TenantResolver. Đổi thì đổi cả bốn.
     private static final Pattern FORMAT = Pattern.compile("^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$");
 
     // Plan mục 4.4. Các tên này là subdomain hệ thống hoặc dễ bị mạo danh.

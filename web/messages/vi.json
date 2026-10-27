@@ -1,13 +1,352 @@
 {
+  "common": {
+    "appName": "Moov App",
+    "loading": "Đang tải…",
+    "retry": "Thử lại",
+    "signOut": "Đăng xuất",
+    "signIn": "Đăng nhập",
+    "registerCenter": "Đăng ký trung tâm"
+  },
+  "errors": {
+    "generic": "Có lỗi xảy ra. Hãy thử lại sau ít phút.",
+    "NETWORK": "Không kết nối được. Kiểm tra mạng rồi thử lại.",
+    "RATE_LIMITED": "Bạn thao tác quá nhiều lần. Hãy thử lại sau ít phút.",
+    "VALIDATION_FAILED": "Một vài thông tin chưa hợp lệ. Hãy kiểm tra lại.",
+    "INVALID_CREDENTIALS": "Email hoặc mật khẩu không đúng.",
+    "ACCOUNT_DISABLED": "Tài khoản này đã bị khoá. Liên hệ Moov để được hỗ trợ.",
+    "EMAIL_NOT_VERIFIED": "Email chưa được xác minh. Mở link trong email chào mừng để đặt mật khẩu.",
+    "SLUG_TAKEN": "Địa chỉ này đã có trung tâm dùng. Hãy chọn địa chỉ khác.",
+    "SLUG_INVALID": "Địa chỉ chỉ gồm chữ thường không dấu, số và dấu gạch ngang, dài 3 đến 40 ký tự.",
+    "SLUG_RESERVED": "Địa chỉ này đã được hệ thống giữ. Hãy chọn địa chỉ khác.",
+    "EMAIL_TAKEN": "Email này đã có tài khoản. Hãy đăng nhập, hoặc dùng email khác.",
+    "TOKEN_INVALID": "Link đã được dùng hoặc đã hết hạn. Hãy yêu cầu link mới.",
+    "INVITE_INVALID": "Lời mời đã được dùng, đã bị huỷ hoặc đã hết hạn. Hãy nhờ chủ trung tâm mời lại.",
+    "PASSWORD_REQUIRED": "Hãy đặt mật khẩu để nhận lời mời.",
+    "NOT_A_MEMBER": "Tài khoản này không thuộc trung tâm này.",
+    "FORBIDDEN": "Bạn không có quyền làm việc này.",
+    "CENTER_NOT_FOUND": "Không tìm thấy trung tâm.",
+    "ALREADY_MEMBER": "Người này đã ở trong trung tâm.",
+    "CANNOT_REMOVE_OWNER": "Không gỡ được chủ trung tâm.",
+    "MEMBER_NOT_FOUND": "Không tìm thấy người này trong trung tâm.",
+    "INVALID_IMAGE": "Chỉ nhận ảnh PNG hoặc JPG, mỗi cạnh từ 128 px.",
+    "IMAGE_TOO_LARGE": "Ảnh quá lớn: tối đa 2 MB và 4096 px mỗi cạnh.",
+    "HTTP_413": "Ảnh quá lớn: tối đa 2 MB và 4096 px mỗi cạnh.",
+    "INSUFFICIENT_CREDIT": "Số dư không đủ để trừ chừng này credit.",
+    "IDEMPOTENCY_KEY_REUSED": "Yêu cầu này đã được gửi với nội dung khác. Mở lại form rồi thử lại.",
+    "DELTA_ZERO": "Số credit cộng hoặc trừ phải khác 0.",
+    "SETTING_INVALID": "Giá trị không hợp lệ.",
+    "SETTING_NOT_FOUND": "Không có cài đặt này."
+  },
   "platform": {
     "title": "Moov App",
-    "tagline": "Trung tâm tự tạo app học cho học sinh, không cần lập trình."
+    "tagline": "Trung tâm tự tạo app học cho học sinh, không cần lập trình.",
+    "registerCta": "Đăng ký trung tâm",
+    "signInCta": "Đăng nhập"
+  },
+  "auth": {
+    "shell": {
+      "haveAccount": "Đã có tài khoản?",
+      "noAccount": "Chưa có trung tâm?"
+    },
+    "login": {
+      "title": "Đăng nhập",
+      "subtitle": "Dành cho chủ trung tâm, giáo viên và nhân viên Moov.",
+      "email": "Email",
+      "password": "Mật khẩu",
+      "submit": "Đăng nhập",
+      "forgot": "Quên mật khẩu?",
+      "redirecting": "Đã đăng nhập. Đang mở trang quản trị…"
+    },
+    "register": {
+      "title": "Đăng ký trung tâm",
+      "subtitle": "Tạo app học riêng cho trung tâm của bạn. Moov gửi link đặt mật khẩu qua email.",
+      "centerName": "Tên trung tâm",
+      "slug": "Địa chỉ app",
+      "slugHint": "Học sinh mở app ở {address}. Chữ thường không dấu, số, gạch ngang; 3 đến 40 ký tự.",
+      "slugRules": "Chữ thường không dấu, số, gạch ngang; 3 đến 40 ký tự. Đây là địa chỉ học sinh mở app.",
+      "preview": {
+        "label": "Xem trước app của trung tâm",
+        "placeholderName": "Trung tâm",
+        "caption": "App của trung tâm ở địa chỉ riêng. Học sinh mở trên điện thoại hay máy tính, và cài được ra màn hình chính. Logo và màu đổi được sau khi tạo."
+      },
+      "ownerName": "Họ tên chủ trung tâm",
+      "ownerEmail": "Email chủ trung tâm",
+      "ownerEmailHint": "Link đặt mật khẩu gửi về email này.",
+      "terms": "Tôi đồng ý với Điều khoản sử dụng và Chính sách bảo mật của Moov App.",
+      "submit": "Tạo trung tâm",
+      "doneTitle": "Kiểm tra email của bạn",
+      "doneBody": "Trung tâm {name} đã được tạo. Moov vừa gửi link đặt mật khẩu tới {email}. Link dùng được một lần, trong 24 giờ.",
+      "doneAddress": "Trang quản trị của trung tâm: {url}"
+    },
+    "forgot": {
+      "title": "Quên mật khẩu",
+      "subtitle": "Nhập email đăng nhập, Moov gửi link đặt lại mật khẩu.",
+      "email": "Email",
+      "submit": "Gửi link",
+      "done": "Nếu {email} có tài khoản, link đặt lại mật khẩu đã được gửi tới đó. Link dùng được một lần, trong 24 giờ."
+    },
+    "setPassword": {
+      "title": "Đặt mật khẩu",
+      "subtitle": "Mật khẩu mới thay mật khẩu cũ, và mọi thiết bị đang đăng nhập sẽ phải đăng nhập lại.",
+      "password": "Mật khẩu mới",
+      "confirm": "Nhập lại mật khẩu",
+      "passwordHint": "Từ 8 đến 64 ký tự.",
+      "mismatch": "Hai mật khẩu chưa giống nhau.",
+      "submit": "Lưu mật khẩu",
+      "done": "Đã lưu mật khẩu. Bạn có thể đăng nhập.",
+      "missingToken": "Link thiếu mã. Hãy mở lại link trong email, hoặc yêu cầu link mới."
+    },
+    "acceptInvite": {
+      "title": "Nhận lời mời",
+      "subtitleNew": "Đặt mật khẩu cho tài khoản của bạn để vào trung tâm.",
+      "subtitleExisting": "Bạn đã có tài khoản Moov App. Nhận lời mời để thêm trung tâm này vào tài khoản.",
+      "submit": "Nhận lời mời",
+      "done": "Bạn đã vào trung tâm. Đăng nhập để bắt đầu."
+    },
+    "centers": {
+      "title": "Chọn trung tâm",
+      "subtitle": "Tài khoản của bạn thuộc các trung tâm dưới đây.",
+      "empty": "Tài khoản này chưa thuộc trung tâm nào. Nếu bạn là giáo viên, hãy mở link mời trong email.",
+      "library": "Kho giáo trình Moov",
+      "moovAdmin": "Moov admin",
+      "moovAdminHint": "Trung tâm, credit, cài đặt và nhật ký",
+      "owner": "Chủ trung tâm",
+      "teacher": "Giáo viên"
+    }
   },
   "student": {
     "comingSoon": "App học sinh đang được xây dựng."
   },
+  "moovAdmin": {
+    "product": "Moov admin",
+    "nav": {
+      "centers": "Trung tâm",
+      "settings": "Cài đặt",
+      "auditLog": "Nhật ký thao tác",
+      "label": "Điều hướng Moov admin",
+      "menu": "Mở menu",
+      "close": "Đóng menu"
+    },
+    "gate": {
+      "forbiddenTitle": "Không vào được Moov admin",
+      "forbiddenBody": "Tài khoản đang đăng nhập không phải nhân viên Moov.",
+      "switchAccount": "Đăng nhập tài khoản khác",
+      "loadFailed": "Không tải được thông tin tài khoản."
+    },
+    "status": {
+      "ACTIVE": "Hoạt động",
+      "SUSPENDED": "Tạm ngưng",
+      "CLOSED": "Đã đóng"
+    },
+    "centers": {
+      "title": "Trung tâm",
+      "search": "Tìm theo tên hoặc địa chỉ",
+      "all": "Tất cả",
+      "filterLabel": "Lọc theo trạng thái",
+      "name": "Trung tâm",
+      "state": "Trạng thái",
+      "created": "Ngày đăng ký",
+      "balance": "Số dư credit",
+      "range": "{from}–{to} / {total} trung tâm",
+      "prev": "Trang trước",
+      "next": "Trang sau",
+      "empty": "Không có trung tâm nào khớp bộ lọc.",
+      "none": "Chưa có trung tâm nào đăng ký."
+    },
+    "center": {
+      "back": "Tất cả trung tâm",
+      "openAdmin": "Mở trang quản trị",
+      "registered": "Đăng ký ngày {date}",
+      "balance": "Số dư",
+      "credits": "credit",
+      "adjust": "Cộng hoặc trừ credit",
+      "delta": "Số credit",
+      "deltaHint": "Số dương là cộng, số âm là trừ.",
+      "note": "Lý do",
+      "noteHint": "Bắt buộc. Ghi vào sổ credit và nhật ký thao tác.",
+      "submit": "Ghi vào sổ",
+      "cancel": "Huỷ",
+      "adjusted": "Đã ghi {delta} credit. Số dư mới: {balance}.",
+      "ledger": "Sổ credit",
+      "ledgerEmpty": "Chưa có giao dịch nào.",
+      "when": "Thời điểm",
+      "type": "Loại",
+      "change": "Thay đổi",
+      "after": "Số dư sau",
+      "entryNote": "Ghi chú",
+      "types": {
+        "TOPUP": "Nạp tiền",
+        "MANUAL_ADJUST": "Điều chỉnh tay",
+        "CODE_ISSUE": "Tạo lô mã",
+        "CODE_CANCEL_REFUND": "Hoàn khi huỷ mã"
+      },
+      "loadMore": "Xem thêm",
+      "shown": "{shown} / {total} giao dịch",
+      "statusSection": "Trạng thái",
+      "statusHint": "Đổi trạng thái được ghi vào nhật ký thao tác. Hiện mới ghi lại, chưa chặn tạo mã hay đăng nhập (làm cùng Code Engine).",
+      "newStatus": "Trạng thái mới",
+      "reason": "Lý do",
+      "reasonHint": "Bắt buộc, từ 3 ký tự.",
+      "changeStatus": "Đổi trạng thái",
+      "statusChanged": "Đã đổi trạng thái thành {status}."
+    },
+    "settings": {
+      "title": "Cài đặt",
+      "subtitle": "Các con số áp dụng cho mọi trung tâm. Mỗi lần lưu được ghi vào nhật ký thao tác.",
+      "save": "Lưu",
+      "saved": "Đã lưu.",
+      "updated": "Sửa lần cuối {date}",
+      "codeCost": {
+        "title": "Giá một mã",
+        "hint": "Số credit trừ cho mỗi mã, theo nguồn khoá và thời hạn.",
+        "OWN": "Khoá của trung tâm",
+        "LIBRARY": "Khoá trong kho Moov",
+        "months": "{months} tháng"
+      },
+      "maxPerBatch": {
+        "title": "Số mã tối đa mỗi lô",
+        "hint": "Từ 1 đến 10.000 mã.",
+        "label": "Số mã"
+      },
+      "device": {
+        "title": "Thiết bị của học sinh",
+        "hint": "Mỗi tài khoản học sinh dùng tối đa chừng này máy, và tự xoá máy tối đa chừng này lần trong 12 tháng.",
+        "maxActive": "Số thiết bị tối đa",
+        "selfRemove": "Lượt tự xoá máy mỗi năm"
+      },
+      "quota": {
+        "title": "Dung lượng ảnh và audio",
+        "hint": "Cho mỗi trung tâm. Video chỉ dán link nên không tính.",
+        "label": "Dung lượng (GB)"
+      },
+      "minTopup": {
+        "title": "Mức nạp tối thiểu",
+        "hint": "Trung tâm nạp thiếu quá số ngày ân hạn thì bị khoá nút Tạo mã. Số credit bằng 0 là tắt.",
+        "period": "Kỳ",
+        "MONTH": "Tháng",
+        "YEAR": "Năm",
+        "credits": "Số credit mỗi kỳ",
+        "graceDays": "Số ngày ân hạn"
+      }
+    },
+    "audit": {
+      "title": "Nhật ký thao tác",
+      "subtitle": "Thao tác đáng ghi của Moov admin và chủ trung tâm, mới nhất trước.",
+      "when": "Thời điểm",
+      "action": "Thao tác",
+      "target": "Đối tượng",
+      "detail": "Chi tiết",
+      "empty": "Chưa có thao tác nào.",
+      "shown": "{shown} / {total} dòng",
+      "loadMore": "Xem thêm",
+      "actions": {
+        "center_status_change": "Đổi trạng thái trung tâm",
+        "credit_manual_adjust": "Cộng trừ credit tay",
+        "setting_update": "Sửa cài đặt",
+        "member_invite": "Mời giáo viên",
+        "member_accept": "Nhận lời mời",
+        "member_remove": "Gỡ giáo viên",
+        "center_branding_update": "Đổi tên app, màu",
+        "center_logo_update": "Đổi logo"
+      }
+    }
+  },
   "centerAdmin": {
-    "title": "Quản trị trung tâm {slug}",
-    "comingSoon": "Trang quản trị đang được xây dựng."
+    "nav": {
+      "overview": "Tổng quan",
+      "teachers": "Giáo viên",
+      "branding": "Thương hiệu",
+      "label": "Điều hướng quản trị",
+      "menu": "Mở menu",
+      "close": "Đóng menu"
+    },
+    "role": {
+      "OWNER": "Chủ trung tâm",
+      "TEACHER": "Giáo viên"
+    },
+    "gate": {
+      "signInTitle": "Cần đăng nhập",
+      "notMemberTitle": "Không vào được trung tâm này",
+      "notMemberBody": "Tài khoản đang đăng nhập không thuộc {name}. Nếu bạn vừa được mời, hãy mở link trong email trước.",
+      "switchAccount": "Đăng nhập tài khoản khác",
+      "loadFailed": "Không tải được thông tin trung tâm."
+    },
+    "overview": {
+      "subtitle": "Bạn đang quản trị app của trung tâm với vai trò {role}.",
+      "address": "Học sinh mở app ở",
+      "addressHint": "Mở được trên điện thoại và máy tính; trên điện thoại cài được ra màn hình chính.",
+      "setupTitle": "Thiết lập app",
+      "setupProgress": "{done}/{total} bước",
+      "steps": {
+        "branding": {
+          "title": "Đặt tên, màu và logo",
+          "done": "Đã có logo và bộ icon app.",
+          "todo": "Chưa có logo: app đang dùng chữ cái đầu của tên.",
+          "action": "Mở Thương hiệu"
+        },
+        "teachers": {
+          "title": "Mời giáo viên",
+          "done": "{count, plural, other {# giáo viên}} đã được mời.",
+          "todo": "Chưa mời giáo viên nào.",
+          "action": "Mở Giáo viên"
+        }
+      }
+    },
+    "teachers": {
+      "title": "Giáo viên",
+      "summary": "{active, plural, other {# người đang dạy}}, {invited, plural, other {# lời mời chưa nhận}}.",
+      "invite": "Mời giáo viên",
+      "inviteHint": "Giáo viên nhận email kèm link nhận lời mời, dùng được trong 7 ngày.",
+      "email": "Email giáo viên",
+      "fullName": "Họ tên",
+      "fullNameHint": "Dùng khi người này chưa có tài khoản Moov App.",
+      "send": "Gửi lời mời",
+      "cancel": "Huỷ",
+      "sent": "Đã gửi lời mời tới {email}. Link dùng được trong 7 ngày.",
+      "person": "Người",
+      "state": "Trạng thái",
+      "since": "Từ ngày",
+      "status": {
+        "INVITED": "Chờ nhận lời mời",
+        "ACTIVE": "Đang dạy",
+        "DISABLED": "Đã gỡ"
+      },
+      "owner": "Chủ trung tâm",
+      "nameHidden": "Chưa nhận lời mời",
+      "resend": "Gửi lại lời mời",
+      "reinvite": "Mời lại",
+      "resent": "Đã gửi lại lời mời tới {email}.",
+      "remove": "Gỡ",
+      "removeConfirm": "Gỡ {who} khỏi trung tâm? Người này không vào được trang quản trị của trung tâm nữa, và lời mời chưa nhận cũng hết hiệu lực.",
+      "removeYes": "Gỡ khỏi trung tâm",
+      "removed": "Đã gỡ {who}.",
+      "loadMore": "Xem thêm",
+      "shown": "{shown} / {total} người",
+      "empty": "Chưa mời giáo viên nào. Nhập email của giáo viên để gửi lời mời đầu tiên."
+    },
+    "branding": {
+      "title": "Thương hiệu",
+      "subtitle": "Tên, màu và logo của app học sinh. Học sinh thấy chúng khi mở app và khi cài app ra màn hình chính.",
+      "nameSection": "Tên và màu",
+      "nameSectionHint": "Màu chính tô các điểm nhấn trong app học sinh và trong trang quản trị này.",
+      "appName": "Tên app",
+      "appNameHint": "Để trống thì app dùng tên trung tâm. Màn hình chính của điện thoại chỉ hiện khoảng 12 ký tự đầu.",
+      "color": "Màu chính",
+      "colorHint": "Dạng #rrggbb. Để trống thì dùng màu mặc định.",
+      "colorPicker": "Chọn màu chính",
+      "save": "Lưu tên và màu",
+      "saved": "Đã lưu tên và màu.",
+      "logoSection": "Logo và icon app",
+      "logoSectionHint": "Một logo sinh ra cả bộ icon: Android, iPhone và tab trình duyệt.",
+      "logoHint": "PNG hoặc JPG, tối đa 2 MB, mỗi cạnh từ 128 đến 4096 px. Logo vuông trên nền trong suốt cho icon đẹp nhất.",
+      "upload": "Tải logo lên",
+      "replace": "Đổi logo",
+      "uploaded": "Đã cập nhật logo và bộ icon app.",
+      "noLogo": "Chưa có logo: app đang dùng chữ cái đầu của tên.",
+      "preview": "Trên màn hình chính",
+      "android": "Android",
+      "iphone": "iPhone"
+    },
+    "metaTitle": "{name} · Quản trị"
   }
 }
