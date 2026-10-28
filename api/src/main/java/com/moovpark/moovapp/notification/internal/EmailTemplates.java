@@ -65,6 +65,14 @@ class EmailTemplates {
                     "Chúng tôi nhận được yêu cầu đặt lại mật khẩu của bạn:",
                     p, "resetUrl", "Đặt lại mật khẩu",
                     "Link chỉ dùng được một lần và hết hạn sau 24 giờ. Nếu bạn không yêu cầu, hãy bỏ qua email này.");
+            // Email OTP của học sinh. Mã là số 6 chữ số do api sinh, nhưng vẫn qua e() như mọi giá trị khác.
+            case "student-otp" -> en
+                    ? otp("Your Moov App code: " + e(p, "code"),
+                    "Your sign-in code is:", p,
+                    "The code expires in " + e(p, "minutes") + " minutes. Never share it with anyone. If you did not ask for it, ignore this email.")
+                    : otp("Mã đăng nhập Moov App: " + e(p, "code"),
+                    "Mã đăng nhập của bạn là:", p,
+                    "Mã hết hạn sau " + e(p, "minutes") + " phút. Không chia sẻ mã này cho ai. Nếu bạn không yêu cầu, hãy bỏ qua email này.");
             default -> throw new IllegalArgumentException("Không có mẫu email: " + email.template());
         };
     }
@@ -79,6 +87,16 @@ class EmailTemplates {
                   <p><a href="%s" style="display:inline-block;background:#2563eb;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">%s</a></p>
                   <p style="font-size:13px;color:#6b7280">%s</p>
                 </div>""".formatted(greeting, intro, url, buttonText, footer);
+        return new Rendered(subject, html);
+    }
+
+    private static Rendered otp(String subject, String intro, Map<String, Object> params, String footer) {
+        String html = """
+                <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#1f2937">
+                  <p>%s</p>
+                  <p style="font-size:32px;font-weight:bold;letter-spacing:6px;margin:12px 0">%s</p>
+                  <p style="font-size:13px;color:#6b7280">%s</p>
+                </div>""".formatted(intro, e(params, "code"), footer);
         return new Rendered(subject, html);
     }
 

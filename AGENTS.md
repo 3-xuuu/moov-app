@@ -107,18 +107,18 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 
 | Module | Sở hữu |
 |---|---|
-| `center` | `centers` (trừ các cột credit). Đăng ký trung tâm, bootstrap trung tâm MOOV và Moov admin đầu tiên, Moov admin xem danh sách và đổi trạng thái, quản lý giáo viên của trung tâm, tên app/màu/logo/icon và endpoint công khai `/api/public/centers/current`. Public API: `CenterAccess` (cổng phân quyền `/api/admin/**`), `CenterStatusGuard` (khoá dòng `centers`, đòi ACTIVE) |
+| `center` | `centers` (trừ các cột credit). Đăng ký trung tâm, bootstrap trung tâm MOOV và Moov admin đầu tiên, Moov admin xem danh sách và đổi trạng thái, quản lý giáo viên của trung tâm, tên app/màu/logo/icon và endpoint công khai `/api/public/centers/current`. Public API: `CenterAccess` (cổng phân quyền `/api/admin/**`), `CenterStatusGuard` (khoá dòng `centers`, đòi ACTIVE), `CenterLookup` (slug ra trung tâm, cho module phục vụ học sinh) |
 | `staff` | `staff_users`, `center_members`, `refresh_tokens`, `staff_tokens`. Public API: `StaffOnboarding` (tạo chủ trung tâm, Moov admin), `StaffMembers` (vai trò theo trung tâm, mời và gỡ giáo viên), `CenterRole` |
-| `student` | `students`, `student_center_profiles`, `devices`, `otp_challenges` |
+| `student` | `students`, `student_center_profiles`, `devices`, `otp_challenges`, `student_refresh_tokens`. Đăng nhập OTP, phiên, thiết bị, đồng ý Điều khoản. Public API: `CurrentStudent`, `StudentDevices` (cổng thiết bị cho API học bài), `StudentProfiles`, `OtpSender` |
 | `credit` | `credit_ledger`, `topup_orders`, các cột `centers.credit_balance`, `code_issuing_blocked`, `min_topup_exempt`. Public API: `CreditQuery` (đọc số dư), `CreditLedger` (ghi sổ cho tạo lô và huỷ mã) |
-| `code` | `code_batches`, `activation_codes`, `enrollments`. Tạo lô, xem lô và mã, huỷ mã |
+| `code` | `code_batches`, `activation_codes`, `enrollments`. Tạo lô, xem lô và mã, huỷ mã, xuất Excel/PDF, học sinh kích hoạt mã |
 | `content` | `courses`, `course_modules`, `lessons`, `activities`, `course_versions`, `center_courses`, `media_assets`. Public API: `CourseCatalog` (khoá nào trung tâm được gắn mã, tên khoá) |
 | `learning` | `activity_attempts`, `lesson_progress`, `exam_attempts`, `student_badges`, `weekly_xp` |
 | `report` | `export_jobs`. Đọc dữ liệu qua service của `learning` và `code` |
 | `platform` | `platform_settings`, `audit_log`, `rate_limits`. Public API: `RateLimiter`, `AuditLog`, `PlatformSettings`. Chỉ phụ thuộc `shared` |
 | `notification` | `email_outbox`. Public API: `EmailOutbox.enqueue(...)`, `EmailSender` |
 | `storage` | Không có bảng. Cổng ra nơi lưu file. Public API: `FileStorage` (hiện chỉ bucket công khai). Chỉ phụ thuộc `shared` |
-| `shared` | Không có bảng. Module OPEN (package con dùng được từ module khác): `tenant` (`CurrentTenant`), `error` (`ApiException`, `GlobalExceptionHandler`), `web` (`OriginCheckFilter`, `ClientIp`, `ProblemResponseWriter`, `PageResponse`, `Paging`), `security` (`CurrentStaff`), `AppUrls`, sau này mã hoá PII |
+| `shared` | Không có bảng. Module OPEN (package con dùng được từ module khác): `tenant` (`CurrentTenant`), `error` (`ApiException`, `GlobalExceptionHandler`), `web` (`OriginCheckFilter`, `ClientIp`, `ProblemResponseWriter`, `PageResponse`, `Paging`), `security` (`CurrentStaff`), `crypto` (`PiiCipher`, `PiiProperties`, `TokenCodec`), `AppUrls` |
 
 **Đăng nhập nhân sự (module `staff`)**
 
@@ -174,6 +174,25 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 - Huỷ mã (`POST /api/admin/codes/{id}/cancel`): `UPDATE ... WHERE status = 'AVAILABLE'`; huỷ lần hai trả 200 với `refundedCredits = 0`, mã đã kích hoạt trả 409 `CODE_ALREADY_ACTIVATED`.
 - Xuất file: `GET /api/admin/code-batches/{id}/export.xlsx` (mọi mã kèm trạng thái và link) và `/cards.pdf` (thẻ A4, 10 thẻ mỗi trang, chỉ mã còn dùng được; QR vẽ vector, font Be Vietnam Pro nhúng từ `api/src/main/resources/fonts`). TEACHER tải được. Ghi thẳng ra response, không job nền, không cần GCS: lô có trần `code.max_per_batch`. Plan mục 4.11 ghi job nền; chỉ báo cáo lớn (tuần 6) mới dùng `export_jobs`. Mã là bí mật nên mỗi lần tải ghi `code.export` vào nhật ký, response `Cache-Control: no-store`, giới hạn 30 lượt/giờ/trung tâm, PDF chỉ chạy một bản cùng lúc mỗi instance (`EXPORT_BUSY`), tối đa 2.000 thẻ một file PDF. Ô Excel luôn là chuỗi, không bao giờ là công thức. Tên trung tâm và khoá học đi qua `Text.clean` trước khi vào PDF (emoji, CJK, xuống dòng làm font ném lỗi). Không dùng `PDType0Font.hasGlyph` (3.0.4 trả sai với chữ Việt có dấu nặng); hỏi bằng `encode`.
 - EXPIRED không lưu: mã AVAILABLE của lô `validity_from = ISSUE` đã quá `expires_at` hiển thị EXPIRED, vẫn huỷ được để lấy lại credit (plan mục 2, điểm 2). Mã đã kích hoạt hết hạn theo `access_end`, tính khi có `enrollments`.
+
+**Đăng nhập học sinh (module `student`, plan mục 4.5, 4.6)**
+
+- Chain bảo mật riêng cho `/api/student/**` (`StudentSecurityConfig`, `@Order(1)`), đứng trước chain nhân sự. Token học sinh (`typ=student`, cookie `moov_st`, refresh `moov_sr` ở path `/api/student/auth`) và token nhân sự (`typ=staff`, `moov_at`) không dùng được ở khu của nhau: mỗi chain có decoder chỉ nhận đúng loại. Hai chain dùng chung khoá `MOOV_JWT_SECRET`. Một người vừa là giáo viên vừa là phụ huynh có cả hai bộ cookie. Không khai báo thêm bean `JwtEncoder`/`JwtDecoder`: sẽ đụng bean của nhân sự.
+- Endpoint công khai chỉ gồm `/api/student/auth/otp`, `/otp/verify`, `/refresh`, `/logout` (`StudentSecurityConfig.publicPaths()`). Mọi đường dẫn khác dưới `/api/student` cần đăng nhập. Học sinh luôn lấy từ token (`CurrentStudent.requireId()`), trung tâm luôn từ host (`CurrentTenant`): không có id nào trong body hay đường dẫn.
+- SĐT và email: chuẩn hoá (`Identifier`: SĐT về E.164, số `0...` là Việt Nam; email chữ thường), lưu mã hoá AES-GCM (`PiiCipher`, AAD là tên cột) kèm blind index HMAC. Không bao giờ trả SĐT hay email bản rõ ra API: chỉ dạng che (`+84•••••678`). `MOOV_PII_KEY` bắt buộc, thiếu thì api không khởi động; mất khoá là mất dữ liệu. Email học sinh trong `email_outbox` bị xoá sau 1 giờ (`EmailOutboxPurger`).
+- OTP: 6 số, lưu `HMAC(id lượt || mã)`, hết hạn 5 phút, sai tối đa 5 lần (đếm bằng một câu UPDATE có điều kiện), gửi lại sau 60 giây, 5 OTP/ngày/SĐT hoặc email, 30/ngày/IP. Ai gõ số nào cũng được gửi OTP (tài khoản tạo khi OTP đúng), nên không lộ "số này đã có tài khoản". SĐT gửi qua `OtpSender` NGOÀI transaction; email đi qua `email_outbox` (mẫu `student-otp`). `moovapp.otp.sender=log` (dev) in OTP ra log, `recording` là bản của test. **Bản gửi thật qua Zalo ZNS và SMS chưa làm**: để trống thì api không khởi động (không bean `OtpSender`), như `moovapp.storage.type`. Phải làm xong trước khi deploy; email OTP chạy được không cần nó.
+- Phiên: access 15 phút, refresh 90 ngày (`moovapp.student-auth.refresh-ttl`; OTP qua Zalo tốn tiền), xoay vòng và thu hồi family như nhân sự (`StudentSessions`).
+- Thiết bị: `device_uid` do api sinh trong cookie HttpOnly `moov_dv` (hạn 1 năm). Tối đa `device.max_active` máy; máy thứ ba vẫn đăng nhập được (`deviceRegistered=false`) để vào chọn xoá một máy. Tự xoá tối đa `device.self_remove_per_year` lần/12 tháng, chỉ tính máy từng học (`first_learned_at`). Khoá dòng `students` khi đăng ký hoặc xoá máy để chạy song song không lọt giới hạn.
+- Mọi API học bài (tuần 4 trở đi) gọi `StudentDevices.requireActive(request)` ở đầu: máy chưa đăng ký trả 409 `DEVICE_NOT_REGISTERED`, máy khác đang học trả 409 `OTHER_DEVICE_ACTIVE` (app hỏi "Học trên máy này?" rồi gọi `POST /api/student/devices/current/claim`). Cổng này cũng là chỗ đánh dấu máy "đã học".
+
+**Kích hoạt mã (module `code`, plan mục 4.7)**
+
+- `POST /api/student/activate` (`{code, acceptTerms}`): mã nhận cả dạng có gạch, chữ thường, khoảng trắng. Một câu `UPDATE ... WHERE status = 'AVAILABLE'` chiếm mã; mã chưa chiếm được thì tra lý do: không có hoặc của trung tâm khác (cùng một lỗi 404 `CODE_INVALID`, không cho dò mã nào thuộc trung tâm nào), 409 `CODE_ALREADY_USED`, `CODE_CANCELLED`, `CODE_EXPIRED`.
+- Tick đồng ý Điều khoản (`StudentProfiles`) bắt buộc ở lần đầu vào một trung tâm và khi phiên bản (`moovapp.student-auth.terms-version`) đổi: 400 `TERMS_REQUIRED`, mã chưa bị chiếm. `GET /api/student/activation` cho form biết có hiện ô tick không.
+- Gia hạn: một dòng `enrollments` cho mỗi (học sinh, trung tâm, khoá). Lô "tính từ lúc kích hoạt": `access_end = max(now, access_end hiện tại) + số tháng`. Lô "tính từ ngày cấp": `access_end` là hạn cố định của lô (không bao giờ lùi). Gia hạn không tạo dòng mới nên tiến độ giữ nguyên.
+- Sai tối đa 5 lần/15 phút theo học sinh và theo IP, chỉ tính lỗi đoán mã (`CODE_INVALID`, `ALREADY_USED`, `CANCELLED`, `EXPIRED`), không tính `TERMS_REQUIRED` hay `CENTER_NOT_ACTIVE`: 429 `ACTIVATION_LOCKED`. Dùng `RateLimiter.isExceeded` rồi `tryAcquire` khi thất bại.
+- Trung tâm SUSPENDED hoặc CLOSED không kích hoạt thêm mã: 409 `CENTER_NOT_ACTIVE` (plan mục 2, điểm 13 chờ sếp xác nhận).
+- Hai request song song cùng một mã (hoặc huỷ cùng lúc kích hoạt) thì chỉ một bên thắng; bên thua rollback hết, kể cả việc tick đồng ý. `ActivationIT` kiểm tra bằng nhiều thread thật.
 
 **Settings và nhật ký (module `platform`)**
 
@@ -388,7 +407,7 @@ VM prod là e2-medium shared-core: api, web và Postgres dùng chung khoảng 1 
 - Trạng thái trung tâm (`SUSPENDED`, `CLOSED`) mới chặn tạo lô mã (`CenterStatusGuard`, plan mục 4.7). Chưa chặn sửa bài (làm cùng Studio, plan mục 4.10) và chưa chặn đăng nhập quản trị.
 - Chưa có endpoint tổng quan (số trung tâm, mã, học sinh) cho Moov admin: chờ có bảng mã và học sinh.
 - Trung tâm vừa đăng ký chưa xác minh vẫn giữ slug và ở trạng thái ACTIVE. Chưa có job dọn trung tâm chủ chưa bao giờ đặt mật khẩu. Giới hạn 5 lượt đăng ký/giờ/IP làm chậm việc chiếm slug hàng loạt.
-- Chưa có văn bản Điều khoản thật: `moovapp.center.terms-version` đang là `draft-1` (plan mục 3, luật sư duyệt trước pilot).
+- Chưa có văn bản Điều khoản thật: `moovapp.center.terms-version` và `moovapp.student-auth.terms-version` đang là `draft-1` (plan mục 3, luật sư duyệt trước pilot).
 - E2E (`npm run e2e`) chưa chạy trong CI: cần cả api dev và DB dev. Thêm vào CI khi dựng được stack trong workflow.
 
 ## Cách viết

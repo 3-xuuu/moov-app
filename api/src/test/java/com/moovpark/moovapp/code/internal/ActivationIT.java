@@ -1,0 +1,459 @@
+package com.moovpark.moovapp.code.internal;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.testsupport.RecordingOtpSender;
+import com.moovpark.moovapp.testsupport.StaffFixtures;
+import com.moovpark.moovapp.testsupport.StudentFixtures;
+import com.moovpark.moovapp.testsupport.TestDb;
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Học sinh kích hoạt mã (Câu 6–11, plan mục 4.7; case bắt buộc ở mục 7.1): kích hoạt song song chỉ một bên thắng, mã của
+ * trung tâm B không kích hoạt được ở A, sai quá 5 lần bị khoá, gia hạn không mất ngày, tick đồng ý Điều khoản.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+class ActivationIT {
+
+    private static final String ORIGIN = StaffFixtures.ORIGIN;
+
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    JdbcTemplate jdbc;
+    @Autowired
+    PasswordEncoder encoder;
+    @Autowired
+    RecordingOtpSender otpSender;
+    final ObjectMapper json = new ObjectMapper();
+
+    StaffFixtures staff;
+    StudentFixtures students;
+    UUID centerA;
+    UUID centerB;
+    Cookie ownerA;
+    Cookie ownerB;
+    UUID courseA;
+    UUID courseB;
+    StudentFixtures.Browser mai;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        TestDb.resetStaffAndCenters(jdbc);
+        otpSender.reset();
+        staff = new StaffFixtures(mvc, jdbc, encoder);
+        students = new StudentFixtures(mvc, jdbc, otpSender);
+        centerA = staff.createCenter("center-a");
+        centerB = staff.createCenter("center-b");
+        ownerA = owner(centerA, "owner-a@example.com");
+        ownerB = owner(centerB, "owner-b@example.com");
+        jdbc.update("UPDATE centers SET credit_balance = 1000 WHERE id IN (?, ?)", centerA, centerB);
+        courseA = createCourse("a", ownerA, "Cambridge Starters");
+        courseB = createCourse("b", ownerB, "STEAM 1");
+        mai = students.loginWithPhone("+84912345678", null);
+    }
+
+    @AfterEach
+    void cleanUp() {
+        TestDb.resetStaffAndCenters(jdbc);
+        otpSender.reset();
+    }
+
+    // ── Kích hoạt ─────────────────────────────────────────────────────────────
+
+    @Test
+    void activatingACodeGrantsTheCourseForTheBatchDurationAndRecordsConsent() throws Exception {
+        String code = batch("a", ownerA, courseA, 3, 12, "ACTIVATION").getFirst();
+        int creditBefore = balance(centerA);
+
+        // Học sinh gõ chữ thường, có gạch, có khoảng trắng.
+        activate("a", mai, " " + display(code).toLowerCase() + " ", true).andExpect(status().isOk())
+                .andExpect(jsonPath("$.courseTitle").value("Cambridge Starters")).andExpect(jsonPath("$.centerName").value("Center center-a"))
+                .andExpect(jsonPath("$.renewed").value(false));
+
+        assertThat(jdbc.queryForMap("SELECT status, activated_by, activated_at IS NOT NULL AS has_time FROM activation_codes WHERE code = ?", code))
+                .containsEntry("status", "ACTIVATED").containsEntry("activated_by", mai.studentId()).containsEntry("has_time", true);
+        Map<String, Object> enrollment = jdbc.queryForMap("SELECT student_id, center_id, course_id, access_start, access_end FROM enrollments");
+        assertThat(enrollment).containsEntry("student_id", mai.studentId()).containsEntry("center_id", centerA).containsEntry("course_id", courseA);
+        assertThat(instant(enrollment.get("access_end"))).isBetween(Instant.now().plus(Duration.ofDays(364)), Instant.now().plus(Duration.ofDays(367)));
+        assertThat(jdbc.queryForMap("SELECT terms_version FROM student_center_profiles WHERE student_id = ? AND center_id = ?", mai.studentId(), centerA))
+                .containsEntry("terms_version", "draft-1");
+        assertThat(jdbc.queryForMap("SELECT actor_type, actor_id, center_id, payload->>'renewed' AS renewed FROM audit_log WHERE action = 'code.activate'"))
+                .containsEntry("actor_type", "STUDENT").containsEntry("actor_id", mai.studentId()).containsEntry("center_id", centerA).containsEntry("renewed", "false");
+        assertThat(balance(centerA)).as("kích hoạt không đụng credit").isEqualTo(creditBefore);
+        getAs("a", mai, "/api/student/enrollments").andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].courseTitle").value("Cambridge Starters"))
+                .andExpect(jsonPath("$[0].expired").value(false));
+    }
+
+    @Test
+    void theFirstActivationAtACenterNeedsTheTermsTickAndAfterThatNot() throws Exception {
+        List<String> codes = batch("a", ownerA, courseA, 2, 6, "ACTIVATION");
+        getAs("a", mai, "/api/student/activation").andExpect(status().isOk())
+                .andExpect(jsonPath("$.termsVersion").value("draft-1")).andExpect(jsonPath("$.termsAccepted").value(false));
+
+        activate("a", mai, codes.get(0), false).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("TERMS_REQUIRED"));
+        assertThat(codeStatus(codes.get(0))).as("chưa tick thì mã chưa bị chiếm").isEqualTo("AVAILABLE");
+        assertThat(count("student_center_profiles")).isZero();
+
+        activate("a", mai, codes.get(0), true).andExpect(status().isOk());
+        getAs("a", mai, "/api/student/activation").andExpect(jsonPath("$.termsAccepted").value(true));
+        activate("a", mai, codes.get(1), false).andExpect(status().isOk());
+
+        // Điều khoản đổi phiên bản thì phải tick lại.
+        jdbc.update("UPDATE student_center_profiles SET terms_version = 'older'");
+        getAs("a", mai, "/api/student/activation").andExpect(jsonPath("$.termsAccepted").value(false));
+    }
+
+    @Test
+    void consentAtOneCenterDoesNotCoverAnother() throws Exception {
+        String codeA = batch("a", ownerA, courseA, 1, 12, "ACTIVATION").getFirst();
+        String codeB = batch("b", ownerB, courseB, 1, 12, "ACTIVATION").getFirst();
+        activate("a", mai, codeA, true).andExpect(status().isOk());
+
+        activate("b", mai, codeB, false).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("TERMS_REQUIRED"));
+        activate("b", mai, codeB, true).andExpect(status().isOk());
+
+        assertThat(count("student_center_profiles")).isEqualTo(2);
+        // Một tài khoản, hai trung tâm, danh sách khoá tách riêng (Câu 19).
+        getAs("a", mai, "/api/student/enrollments").andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].courseTitle").value("Cambridge Starters"));
+        getAs("b", mai, "/api/student/enrollments").andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].courseTitle").value("STEAM 1"));
+    }
+
+    @Test
+    void aCodeFromAnotherCenterIsIndistinguishableFromANonexistentOne() throws Exception {
+        String codeB = batch("b", ownerB, courseB, 1, 12, "ACTIVATION").getFirst();
+
+        ResultActions other = activate("a", mai, codeB, true).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CODE_INVALID"));
+        String otherBody = other.andReturn().getResponse().getContentAsString();
+        String unknownBody = activate("a", mai, "ABCD-2345-EFGH-6789", true).andExpect(status().isNotFound()).andReturn().getResponse().getContentAsString();
+
+        assertThat(json.readTree(otherBody).get("detail")).isEqualTo(json.readTree(unknownBody).get("detail"));
+        assertThat(codeStatus(codeB)).isEqualTo("AVAILABLE");
+        assertThat(count("enrollments")).isZero();
+    }
+
+    @Test
+    void malformedCodesAreInvalidNotServerErrors() throws Exception {
+        for (String bad : List.of("1234", "ABCD-2345-EFGH-678I", "ABCD-2345-EFGH-6789-XXXX", "0000000000000000", "'; DROP TABLE courses;--", "ĐÂY-LÀ-MÃ-SAI")) {
+            jdbc.update("DELETE FROM rate_limits");
+            activate("a", mai, bad, true).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CODE_INVALID"));
+        }
+        activate("a", mai, " ", true).andExpect(status().isBadRequest());
+    }
+
+    // ── Trạng thái của mã ─────────────────────────────────────────────────────
+
+    @Test
+    void usedCancelledAndExpiredCodesAreRefusedWithAReason() throws Exception {
+        List<String> codes = batch("a", ownerA, courseA, 2, 12, "ACTIVATION");
+        activate("a", mai, codes.get(0), true).andExpect(status().isOk());
+        StudentFixtures.Browser other = students.loginWithPhone("+84987654321", null);
+
+        activate("a", other, codes.get(0), true).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CODE_ALREADY_USED"));
+
+        cancel("a", ownerA, codes.get(1)).andExpect(status().isOk());
+        jdbc.update("DELETE FROM rate_limits");
+        activate("a", other, codes.get(1), true).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CODE_CANCELLED"));
+
+        String expiring = batch("a", ownerA, courseA, 1, 3, "ISSUE").getFirst();
+        jdbc.update("UPDATE code_batches SET expires_at = now() - interval '1 day' WHERE id = (SELECT batch_id FROM activation_codes WHERE code = ?)", expiring);
+        jdbc.update("DELETE FROM rate_limits");
+        activate("a", other, expiring, true).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CODE_EXPIRED"));
+        assertThat(codeStatus(expiring)).isEqualTo("AVAILABLE");
+        assertThat(count("enrollments")).isEqualTo(1);
+    }
+
+    @Test
+    void aBatchCountedFromIssueDateGrantsAccessUntilTheBatchEndsNotLonger() throws Exception {
+        String code = batch("a", ownerA, courseA, 1, 3, "ISSUE").getFirst();
+        Instant fixedEnd = Instant.now().plus(Duration.ofDays(20));
+        jdbc.update("UPDATE code_batches SET expires_at = ? WHERE id = (SELECT batch_id FROM activation_codes WHERE code = ?)", java.sql.Timestamp.from(fixedEnd), code);
+
+        activate("a", mai, code, true).andExpect(status().isOk());
+
+        assertThat(instant(jdbc.queryForObject("SELECT access_end FROM enrollments", Object.class))).isCloseTo(fixedEnd, org.assertj.core.api.Assertions.within(1, java.time.temporal.ChronoUnit.SECONDS));
+    }
+
+    @Test
+    void aSuspendedOrClosedCenterDoesNotGrantNewAccess() throws Exception {
+        String code = batch("a", ownerA, courseA, 1, 12, "ACTIVATION").getFirst();
+
+        for (String state : List.of("SUSPENDED", "CLOSED")) {
+            jdbc.update("UPDATE centers SET status = ? WHERE id = ?", state, centerA);
+            activate("a", mai, code, true).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CENTER_NOT_ACTIVE"));
+        }
+        assertThat(codeStatus(code)).isEqualTo("AVAILABLE");
+        // Lỗi trạng thái trung tâm không phải đoán mã nên không tính vào 5 lần sai.
+        jdbc.update("UPDATE centers SET status = 'ACTIVE' WHERE id = ?", centerA);
+        activate("a", mai, code, true).andExpect(status().isOk());
+    }
+
+    // ── Gia hạn ───────────────────────────────────────────────────────────────
+
+    @Test
+    void renewingBeforeExpiryAddsToTheRemainingTimeAndKeepsTheSameEnrollment() throws Exception {
+        List<String> codes = batch("a", ownerA, courseA, 2, 6, "ACTIVATION");
+        activate("a", mai, codes.get(0), true).andExpect(status().isOk());
+        UUID enrollmentId = jdbc.queryForObject("SELECT id FROM enrollments", UUID.class);
+        Instant firstEnd = instant(jdbc.queryForObject("SELECT access_end FROM enrollments", Object.class));
+
+        activate("a", mai, codes.get(1), false).andExpect(status().isOk()).andExpect(jsonPath("$.renewed").value(true));
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM enrollments", Long.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT id FROM enrollments", UUID.class)).as("tiến độ gắn với dòng này nên không được tạo dòng mới").isEqualTo(enrollmentId);
+        Instant secondEnd = instant(jdbc.queryForObject("SELECT access_end FROM enrollments", Object.class));
+        // 6 tháng thêm vào phần còn lại: không mất ngày nào (khoảng 181–184 ngày).
+        assertThat(Duration.between(firstEnd, secondEnd)).isBetween(Duration.ofDays(180), Duration.ofDays(185));
+    }
+
+    @Test
+    void renewingAfterExpiryCountsFromNowNotFromTheOldEnd() throws Exception {
+        List<String> codes = batch("a", ownerA, courseA, 2, 3, "ACTIVATION");
+        activate("a", mai, codes.get(0), true).andExpect(status().isOk());
+        jdbc.update("UPDATE enrollments SET access_start = now() - interval '200 days', access_end = now() - interval '100 days'");
+        getAs("a", mai, "/api/student/enrollments").andExpect(jsonPath("$[0].expired").value(true));
+
+        activate("a", mai, codes.get(1), false).andExpect(status().isOk());
+
+        assertThat(instant(jdbc.queryForObject("SELECT access_end FROM enrollments", Object.class)))
+                .isBetween(Instant.now().plus(Duration.ofDays(88)), Instant.now().plus(Duration.ofDays(93)));
+        getAs("a", mai, "/api/student/enrollments").andExpect(jsonPath("$[0].expired").value(false));
+    }
+
+    // ── Tranh chấp ────────────────────────────────────────────────────────────
+
+    @Test
+    void whenManyStudentsActivateTheSameCodeAtOnceExactlyOneWins() throws Exception {
+        String code = batch("a", ownerA, courseA, 1, 12, "ACTIVATION").getFirst();
+        List<StudentFixtures.Browser> kids = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            kids.add(students.loginWithPhone("+8498765432" + i, null));
+        }
+        List<Integer> index = new ArrayList<>(List.of(0, 1, 2, 3));
+
+        List<Integer> statuses = inParallel(4, () -> {
+            int who;
+            synchronized (index) {
+                who = index.removeFirst();
+            }
+            return activate("a", kids.get(who), code, true).andReturn().getResponse().getStatus();
+        });
+
+        assertThat(statuses).filteredOn(s -> s == 200).hasSize(1);
+        assertThat(statuses).filteredOn(s -> s == 409).hasSize(3);
+        assertThat(count("enrollments")).isEqualTo(1);
+        assertThat(codeStatus(code)).isEqualTo("ACTIVATED");
+        // Người thua không để lại đồng ý Điều khoản hay enrollment: transaction của họ rollback.
+        assertThat(count("student_center_profiles")).isEqualTo(1);
+    }
+
+    @Test
+    void cancellingAndActivatingTheSameCodeAtOnceNeverBothSucceed() throws Exception {
+        for (int round = 0; round < 5; round++) {
+            String code = batch("a", ownerA, courseA, 1, 12, "ACTIVATION").getFirst();
+            jdbc.update("DELETE FROM rate_limits");
+            int creditAfterIssue = balance(centerA);
+            List<Integer> turn = new ArrayList<>(List.of(0, 1));
+
+            List<Integer> statuses = inParallel(2, () -> {
+                int who;
+                synchronized (turn) {
+                    who = turn.removeFirst();
+                }
+                return (who == 0 ? activate("a", mai, code, true) : cancel("a", ownerA, code)).andReturn().getResponse().getStatus();
+            });
+
+            String finalStatus = codeStatus(code);
+            if (finalStatus.equals("ACTIVATED")) {
+                assertThat(statuses).containsExactlyInAnyOrder(200, 409);
+                assertThat(balance(centerA)).as("kích hoạt thắng: không hoàn credit").isEqualTo(creditAfterIssue);
+            } else {
+                assertThat(finalStatus).isEqualTo("CANCELLED");
+                assertThat(statuses).containsExactlyInAnyOrder(200, 409);
+                assertThat(balance(centerA)).as("huỷ thắng: hoàn đúng 1 credit").isEqualTo(creditAfterIssue + 1);
+            }
+        }
+    }
+
+    // ── Giới hạn thử sai ──────────────────────────────────────────────────────
+
+    @Test
+    void fiveWrongCodesLockActivationEvenForTheRightCode() throws Exception {
+        String code = batch("a", ownerA, courseA, 1, 12, "ACTIVATION").getFirst();
+
+        for (int i = 0; i < 5; i++) {
+            activate("a", mai, "ABCD-2345-EFGH-67" + (80 + i), true).andExpect(status().isNotFound());
+        }
+        activate("a", mai, code, true).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("ACTIVATION_LOCKED"));
+        assertThat(codeStatus(code)).isEqualTo("AVAILABLE");
+
+        // Hết 15 phút thì thử lại được.
+        jdbc.update("UPDATE rate_limits SET window_start = now() - interval '16 minutes'");
+        activate("a", mai, code, true).andExpect(status().isOk());
+    }
+
+    @Test
+    void theFailureCountIsPerStudentAndAlsoPerIp() throws Exception {
+        String code = batch("a", ownerA, courseA, 1, 12, "ACTIVATION").getFirst();
+        StudentFixtures.Browser other = students.loginWithPhone("+84987654321", null);
+        for (int i = 0; i < 5; i++) {
+            activate("a", mai, "ABCD-2345-EFGH-67" + (80 + i), true).andExpect(status().isNotFound());
+        }
+
+        // Mai bị khoá, nhưng một học sinh khác ở IP khác vẫn kích hoạt được.
+        activate("a", mai, code, true).andExpect(status().isTooManyRequests());
+        activate("a", other, code, true, "203.0.113.9").andExpect(status().isOk());
+
+        // Cùng IP với kẻ đoán mã thì bị khoá theo IP dù là học sinh khác.
+        jdbc.update("DELETE FROM rate_limits");
+        String second = batch("a", ownerA, courseA, 1, 12, "ACTIVATION").getFirst();
+        for (int i = 0; i < 5; i++) {
+            activate("a", mai, "ABCD-2345-EFGH-67" + (80 + i), true, "198.51.100.7").andExpect(status().isNotFound());
+        }
+        activate("a", other, second, true, "198.51.100.7").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("ACTIVATION_LOCKED"));
+    }
+
+    // ── Đăng nhập và host ─────────────────────────────────────────────────────
+
+    @Test
+    void activationNeedsALoginAndACenterHost() throws Exception {
+        String code = batch("a", ownerA, courseA, 1, 12, "ACTIVATION").getFirst();
+
+        mvc.perform(post("/api/student/activate").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"" + code + "\",\"acceptTerms\":true}")).andExpect(status().isUnauthorized());
+        // Host của trang Moov không phải trung tâm nào.
+        mvc.perform(post("/api/student/activate").header("X-Forwarded-Host", "app.moovpark.com").header("Origin", ORIGIN).cookie(mai.cookies())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + code + "\",\"acceptTerms\":true}"))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CENTER_NOT_FOUND"));
+        assertThat(codeStatus(code)).isEqualTo("AVAILABLE");
+    }
+
+    // ── Tiện ích ──────────────────────────────────────────────────────────────
+
+    private static String host(String suffix) {
+        return "center-" + suffix + ".app.moovpark.com";
+    }
+
+    private static String display(String code) {
+        return CodeFormat.display(code);
+    }
+
+    private Cookie owner(UUID centerId, String email) throws Exception {
+        UUID id = staff.createStaff(email, "NONE");
+        staff.addMember(centerId, id, "OWNER", "ACTIVE");
+        return staff.login(email);
+    }
+
+    private UUID createCourse(String suffix, Cookie by, String title) throws Exception {
+        String body = mvc.perform(post("/api/admin/courses").header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by)
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("title", title))))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return UUID.fromString(json.readTree(body).get("id").asText());
+    }
+
+    /** Tạo lô qua API quản trị thật rồi trả các mã (dạng liền) theo thứ tự in. */
+    private List<String> batch(String suffix, Cookie by, UUID course, int quantity, int months, String validityFrom) throws Exception {
+        Map<String, Object> request = new HashMap<>();
+        request.put("courseId", course);
+        request.put("quantity", quantity);
+        request.put("durationMonths", months);
+        request.put("validityFrom", validityFrom);
+        request.put("requestId", UUID.randomUUID());
+        String body = mvc.perform(post("/api/admin/code-batches").header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by)
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(request)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        JsonNode batch = json.readTree(body);
+        return jdbc.queryForList("SELECT code FROM activation_codes WHERE batch_id = ?::uuid ORDER BY seq", String.class, batch.get("id").asText());
+    }
+
+    private ResultActions cancel(String suffix, Cookie by, String code) throws Exception {
+        UUID id = jdbc.queryForObject("SELECT id FROM activation_codes WHERE code = ?", UUID.class, code);
+        return mvc.perform(post("/api/admin/codes/" + id + "/cancel").header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by));
+    }
+
+    private ResultActions activate(String suffix, StudentFixtures.Browser by, String code, boolean acceptTerms) throws Exception {
+        return activate(suffix, by, code, acceptTerms, null);
+    }
+
+    private ResultActions activate(String suffix, StudentFixtures.Browser by, String code, boolean acceptTerms, String ip) throws Exception {
+        var request = post("/api/student/activate").header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by.cookies())
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("code", code, "acceptTerms", acceptTerms)));
+        if (ip != null) {
+            request.header("X-Client-IP", ip);
+        }
+        return mvc.perform(request);
+    }
+
+    private ResultActions getAs(String suffix, StudentFixtures.Browser by, String path) throws Exception {
+        return mvc.perform(get(path).header("X-Forwarded-Host", host(suffix)).cookie(by.cookies()));
+    }
+
+    private String codeStatus(String code) {
+        return jdbc.queryForObject("SELECT status FROM activation_codes WHERE code = ?", String.class, code);
+    }
+
+    private int balance(UUID centerId) {
+        return jdbc.queryForObject("SELECT credit_balance FROM centers WHERE id = ?", Integer.class, centerId);
+    }
+
+    private long count(String table) {
+        return jdbc.queryForObject("SELECT count(*) FROM " + table, Long.class);
+    }
+
+    private static Instant instant(Object timestamp) {
+        return ((java.sql.Timestamp) timestamp).toInstant();
+    }
+
+    private <T> List<T> inParallel(int threads, Callable<T> task) throws Exception {
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            List<Future<T>> futures = new ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                futures.add(pool.submit(() -> {
+                    start.await();
+                    return task.call();
+                }));
+            }
+            start.countDown();
+            List<T> results = new ArrayList<>();
+            for (Future<T> f : futures) {
+                results.add(f.get());
+            }
+            return results;
+        } finally {
+            pool.shutdown();
+        }
+    }
+}

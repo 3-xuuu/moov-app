@@ -44,6 +44,19 @@ public class RateLimiter {
         return hits <= limit;
     }
 
+    /**
+     * Đã đủ hạn mức trong cửa sổ hiện tại chưa, KHÔNG tính thêm một lượt. Dùng khi chỉ muốn đếm lượt thất bại (nhập sai mã
+     * kích hoạt): hỏi trước bằng hàm này, thất bại rồi mới {@link #tryAcquire}.
+     */
+    public boolean isExceeded(String key, int limit, Duration window) {
+        return jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM rate_limits
+                                        WHERE limit_key = :key AND hits >= :limit
+                                          AND window_start > now() - make_interval(secs => CAST(:secs AS double precision)))""")
+                .param("key", key).param("limit", limit).param("secs", window.toSeconds())
+                .query(Boolean.class).single();
+    }
+
     /** Như {@link #tryAcquire} nhưng vượt hạn mức thì ném 429 {@code RATE_LIMITED}. */
     public void check(String key, int limit, Duration window) {
         if (!tryAcquire(key, limit, window)) {

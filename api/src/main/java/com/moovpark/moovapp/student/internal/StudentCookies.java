@@ -1,0 +1,93 @@
+package com.moovpark.moovapp.student.internal;
+
+import com.moovpark.moovapp.shared.MoovAppProperties;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
+import org.springframework.stereotype.Component;
+
+import java.time.Duration;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Cookie của học sinh (plan mục 4.5, 4.6), đặt trên tên miền gốc để dùng chung giữa các trung tâm (Câu 19). Tên khác cookie
+ * nhân sự nên một người vừa là giáo viên vừa là phụ huynh dùng cả hai trên cùng trình duyệt.
+ *
+ * <p>{@code device_uid} do api sinh và đặt (HttpOnly), web không lưu nó bằng JS: Safari xoá dữ liệu do JS ghi sau 7 ngày
+ * không mở trang, máy cũ sẽ bị tính là máy mới.</p>
+ */
+@Component
+class StudentCookies {
+
+    static final String ACCESS = "moov_st";
+    static final String REFRESH = "moov_sr";
+    static final String DEVICE = "moov_dv";
+
+    /** Refresh cookie chỉ đi kèm request tới /api/student/auth. */
+    static final String REFRESH_PATH = "/api/student/auth";
+    private static final Duration DEVICE_TTL = Duration.ofDays(365);
+
+    private final StudentProperties properties;
+    private final String domain;
+
+    StudentCookies(StudentProperties properties, MoovAppProperties app) {
+        this.properties = properties;
+        this.domain = app.appDomain();
+    }
+
+    void writeSession(HttpServletResponse response, String accessToken, String refreshToken) {
+        add(response, build(ACCESS, accessToken, "/", properties.accessTtl()));
+        add(response, build(REFRESH, refreshToken, REFRESH_PATH, properties.refreshTtl()));
+    }
+
+    void clearSession(HttpServletResponse response) {
+        add(response, build(ACCESS, "", "/", Duration.ZERO));
+        add(response, build(REFRESH, "", REFRESH_PATH, Duration.ZERO));
+    }
+
+    void writeDevice(HttpServletResponse response, UUID deviceUid) {
+        add(response, build(DEVICE, deviceUid.toString(), "/", DEVICE_TTL));
+    }
+
+    Optional<String> read(HttpServletRequest request, String name) {
+        Cookie[] cookies = request.getCookies();
+        if (cookies == null) {
+            return Optional.empty();
+        }
+        for (Cookie cookie : cookies) {
+            if (cookie.getName().equals(name) && !cookie.getValue().isBlank()) {
+                return Optional.of(cookie.getValue());
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Cookie hỏng hoặc bị sửa tay (không phải UUID) coi như chưa có. */
+    Optional<UUID> readDevice(HttpServletRequest request) {
+        return read(request, DEVICE).flatMap(value -> {
+            try {
+                return Optional.of(UUID.fromString(value));
+            } catch (IllegalArgumentException e) {
+                return Optional.empty();
+            }
+        });
+    }
+
+    private ResponseCookie build(String name, String value, String path, Duration maxAge) {
+        return ResponseCookie.from(name, value)
+                .httpOnly(true)
+                .secure(properties.cookieSecure())
+                .sameSite("Lax")
+                .domain(domain)
+                .path(path)
+                .maxAge(maxAge)
+                .build();
+    }
+
+    private static void add(HttpServletResponse response, ResponseCookie cookie) {
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    }
+}

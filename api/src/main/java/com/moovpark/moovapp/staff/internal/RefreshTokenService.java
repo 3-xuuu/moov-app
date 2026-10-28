@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.staff.internal;
 
+import com.moovpark.moovapp.shared.crypto.TokenCodec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;

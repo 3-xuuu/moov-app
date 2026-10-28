@@ -1,0 +1,100 @@
+package com.moovpark.moovapp.student.internal;
+
+import com.moovpark.moovapp.shared.crypto.TokenCodec;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Duration;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Refresh token của học sinh, xoay vòng như của nhân sự (staff/internal/RefreshTokenService): mỗi lần dùng sinh token mới
+ * cùng family; token đã dùng mà bị đưa lại sau thời gian ân hạn nghĩa là có bản sao bị lộ, thu hồi cả family.
+ */
+@Service
+class StudentSessions {
+
+    private static final Logger log = LoggerFactory.getLogger(StudentSessions.class);
+
+    /** Hai tab cùng refresh một lúc là chuyện bình thường (cookie dùng chung): tab thua nhận 401 nhưng không bị coi là trộm. */
+    private static final Duration REUSE_GRACE = Duration.ofSeconds(10);
+
+    record Rotated(UUID studentId, String rawToken) {
+    }
+
+    private final JdbcClient jdbc;
+    private final StudentProperties properties;
+
+    StudentSessions(JdbcClient jdbc, StudentProperties properties) {
+        this.jdbc = jdbc;
+        this.properties = properties;
+    }
+
+    /** Phiên mới (đăng nhập): family mới. @return refresh token dạng thô, chỉ đưa cho trình duyệt */
+    @Transactional
+    String issueNewFamily(UUID studentId) {
+        return issue(studentId, UUID.randomUUID());
+    }
+
+    /** Đổi token cũ lấy token mới. Rỗng nếu token sai, hết hạn, đã thu hồi hoặc đã dùng. */
+    @Transactional
+    Optional<Rotated> rotate(String rawToken) {
+        String hash = TokenCodec.hash(rawToken);
+        record Used(UUID studentId, UUID familyId) {
+        }
+        Optional<Used> used = jdbc.sql("""
+                        UPDATE student_refresh_tokens SET used_at = now()
+                         WHERE token_hash = :hash AND used_at IS NULL AND revoked_at IS NULL AND expires_at > now()
+                        RETURNING student_id, family_id""")
+                .param("hash", hash)
+                .query((rs, i) -> new Used(rs.getObject("student_id", UUID.class), rs.getObject("family_id", UUID.class)))
+                .optional();
+        if (used.isPresent()) {
+            return Optional.of(new Rotated(used.get().studentId(), issue(used.get().studentId(), used.get().familyId())));
+        }
+        // Token đã dùng, quá thời gian ân hạn, chưa bị thu hồi: có bản sao bị lộ.
+        Optional<UUID> reusedFamily = jdbc.sql("""
+                        SELECT family_id FROM student_refresh_tokens
+                         WHERE token_hash = :hash AND used_at IS NOT NULL AND revoked_at IS NULL
+                           AND used_at < now() - make_interval(secs => CAST(:grace AS double precision))""")
+                .param("hash", hash).param("grace", REUSE_GRACE.toSeconds())
+                .query(UUID.class)
+                .optional();
+        reusedFamily.ifPresent(family -> {
+            // Không ghi token hay thông tin học sinh vào log.
+            log.warn("Refresh token học sinh đã dùng bị đưa lại, thu hồi family {}", family);
+            revokeFamily(family);
+        });
+        return Optional.empty();
+    }
+
+    /** Đăng xuất: thu hồi cả family của token này. Token lạ thì bỏ qua. */
+    @Transactional
+    void revokeFamilyOf(String rawToken) {
+        jdbc.sql("SELECT family_id FROM student_refresh_tokens WHERE token_hash = :hash")
+                .param("hash", TokenCodec.hash(rawToken))
+                .query(UUID.class)
+                .optional()
+                .ifPresent(this::revokeFamily);
+    }
+
+    private void revokeFamily(UUID familyId) {
+        jdbc.sql("UPDATE student_refresh_tokens SET revoked_at = now() WHERE family_id = :family AND revoked_at IS NULL")
+                .param("family", familyId).update();
+    }
+
+    private String issue(UUID studentId, UUID familyId) {
+        String raw = TokenCodec.newRawToken();
+        jdbc.sql("""
+                        INSERT INTO student_refresh_tokens (student_id, family_id, token_hash, expires_at)
+                        VALUES (:student, :family, :hash, now() + make_interval(secs => CAST(:ttl AS double precision)))""")
+                .param("student", studentId).param("family", familyId).param("hash", TokenCodec.hash(raw))
+                .param("ttl", properties.refreshTtl().toSeconds())
+                .update();
+        return raw;
+    }
+}

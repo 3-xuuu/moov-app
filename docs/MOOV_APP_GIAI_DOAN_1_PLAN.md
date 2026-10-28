@@ -90,6 +90,8 @@ Các điểm dưới đây không chặn việc code. Dev làm theo mặc địn
 10. Học sinh học được cả trên trình duyệt laptop (mục 4.10). Mỗi trình duyệt tính là 1 thiết bị (Câu 18): dùng điện thoại và laptop là hết 2 chỗ, cùng laptop mở Chrome và Safari tính 2 máy. Mặc định giữ tối đa 2. Số này là setting `device.max_active`, sếp đổi được không cần sửa code.
 11. Menu chuyển trung tâm (Câu 19) trong app đã cài ra màn hình chính: mỗi trung tâm là một subdomain (Câu 20), nên chuyển trung tâm sẽ mở trang của trung tâm kia ra ngoài app (Safari hoặc tab trình duyệt). Trên iOS còn phải đăng nhập OTP lại. Mặc định chấp nhận, vì học ở 2 trung tâm là trường hợp ít. Muốn chuyển ngay trong app thì phải bỏ subdomain riêng của app học sinh.
 12. Trên iOS, app đã cài và Safari có cookie riêng. Học sinh học trên Safari rồi mới cài app có thể bị tính 2 thiết bị. Mặc định: gợi ý cài app ngay sau khi kích hoạt mã, và xoá máy chưa học bài nào thì không tính vào lượt tự xoá (mục 4.6).
+13. Trung tâm SUSPENDED hoặc CLOSED không kích hoạt thêm mã (học sinh có mã chưa dùng nhận lỗi, trung tâm huỷ mã để lấy lại credit). Plan chỉ ghi "CLOSED: học sinh vẫn học tới hết hạn", chưa nói mã chưa kích hoạt. Mặc định: chặn kích hoạt.
+14. Phiên đăng nhập của học sinh sống 90 ngày (nhân sự 30 ngày), vì OTP qua Zalo tốn tiền và trẻ em không nên bị bắt nhập lại mỗi tháng. Là cấu hình `moovapp.student-auth.refresh-ttl`.
 
 ## 3. Việc bên kinh doanh cần bắt đầu ngay
 

@@ -1,4 +1,4 @@
-package com.moovpark.moovapp.staff.internal;
+package com.moovpark.moovapp.shared.crypto;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -11,20 +11,20 @@ import java.util.HexFormat;
  * Token ngẫu nhiên 32 byte đưa cho người dùng (refresh token, link đặt mật khẩu). DB chỉ lưu SHA-256: token đã đủ
  * entropy nên không cần bcrypt, và DB bị lộ cũng không dùng được token.
  */
-final class TokenCodec {
+public final class TokenCodec {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private TokenCodec() {
     }
 
-    static String newRawToken() {
+    public static String newRawToken() {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    static String hash(String rawToken) {
+    public static String hash(String rawToken) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(rawToken.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);

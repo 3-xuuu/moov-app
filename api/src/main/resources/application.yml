@@ -71,6 +71,16 @@ moovapp:
   auth:
     # Khoá ký JWT, bắt buộc ở prod (ít nhất 32 byte). Sinh bằng: openssl rand -base64 48
     jwt-secret: ${MOOV_JWT_SECRET:}
+  pii:
+    # Khoá mã hoá SĐT và email học sinh, bắt buộc ở prod (base64 của ít nhất 32 byte). Sinh bằng: openssl rand -base64 32
+    key: ${MOOV_PII_KEY:}
+  student-auth:
+    # Cùng khoá ký với nhân sự (một biến MOOV_JWT_SECRET): hai loại token khác nhau ở claim typ, mỗi bên từ chối typ của bên kia.
+    jwt-secret: ${moovapp.auth.jwt-secret}
+  otp:
+    # log (dev, test: in OTP SĐT ra log) | để trống = api không khởi động. Bản gửi thật qua Zalo ZNS và SMS chưa làm:
+    # OTP email đi qua email_outbox nên chạy được ở mọi môi trường.
+    sender:
 
 server:
   port: 8080

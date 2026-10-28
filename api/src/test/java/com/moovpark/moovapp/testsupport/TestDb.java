@@ -15,6 +15,15 @@ public final class TestDb {
     public static void resetStaffAndCenters(JdbcTemplate jdbc) {
         // platform_settings.updated_by trỏ tới staff_users: gỡ liên kết trước khi xoá nhân sự.
         jdbc.update("UPDATE platform_settings SET updated_by = NULL");
+        // Học sinh trước nhân sự và trung tâm: enrollments, mã đã kích hoạt, hồ sơ trung tâm đều trỏ tới students.
+        jdbc.update("DELETE FROM enrollments");
+        jdbc.update("UPDATE activation_codes SET status = 'AVAILABLE', activated_at = NULL, activated_by = NULL WHERE status = 'ACTIVATED'");
+        jdbc.update("DELETE FROM student_center_profiles");
+        jdbc.update("DELETE FROM student_refresh_tokens");
+        jdbc.update("DELETE FROM otp_challenges");
+        jdbc.update("UPDATE students SET active_device_id = NULL");
+        jdbc.update("DELETE FROM devices");
+        jdbc.update("DELETE FROM students");
         jdbc.update("DELETE FROM activation_codes");
         jdbc.update("DELETE FROM code_batches");
         jdbc.update("DELETE FROM courses");

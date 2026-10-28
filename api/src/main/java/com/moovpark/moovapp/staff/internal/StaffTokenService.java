@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.staff.internal;
 
+import com.moovpark.moovapp.shared.crypto.TokenCodec;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 

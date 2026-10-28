@@ -1,0 +1,19 @@
+package com.moovpark.moovapp.student;
+
+import java.util.UUID;
+
+/** Hồ sơ của học sinh ở từng trung tâm: việc đồng ý Điều khoản và Chính sách bảo mật (Câu 24–26). */
+public interface StudentProfiles {
+
+    /** Phiên bản Điều khoản hiện hành. Học sinh phải đồng ý lại khi phiên bản đổi. */
+    String currentTermsVersion();
+
+    /** Học sinh đã đồng ý đúng phiên bản hiện hành ở trung tâm này chưa. */
+    boolean hasAcceptedCurrentTerms(UUID studentId, UUID centerId);
+
+    /**
+     * Ghi việc đồng ý phiên bản hiện hành. Chạy trong transaction của người gọi (kích hoạt mã): mã không kích hoạt được
+     * thì việc đồng ý cũng không được ghi.
+     */
+    void recordConsent(UUID studentId, UUID centerId);
+}

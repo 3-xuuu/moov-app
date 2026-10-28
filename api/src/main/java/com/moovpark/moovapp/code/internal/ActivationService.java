@@ -1,0 +1,227 @@
+package com.moovpark.moovapp.code.internal;
+
+import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.content.CourseCatalog;
+import com.moovpark.moovapp.platform.AuditLog;
+import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.student.StudentProfiles;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Học sinh nhập mã kích hoạt (Câu 6–11, plan mục 4.7). Mã phải thuộc trung tâm của subdomain đang mở; đổi trạng thái bằng
+ * một câu {@code UPDATE ... WHERE status = 'AVAILABLE'} nên hai người nhập cùng một mã thì chỉ một người thành công.
+ */
+@Service
+class ActivationService {
+
+    /** Sai tối đa 5 lần trong 15 phút, tính theo học sinh và theo IP (plan mục 4.7). */
+    private static final int MAX_FAILURES = 5;
+    private static final Duration FAILURE_WINDOW = Duration.ofMinutes(15);
+    /** Lỗi đoán mã. Các lỗi khác (chưa đồng ý điều khoản, trung tâm đã đóng) không phải đoán mã nên không tính. */
+    private static final Set<String> GUESS_ERRORS = Set.of("CODE_INVALID", "CODE_ALREADY_USED", "CODE_CANCELLED", "CODE_EXPIRED");
+
+    record Activated(UUID courseId, String courseTitle, String centerName, Instant accessStart, Instant accessEnd, boolean renewed) {
+    }
+
+    record Enrollment(UUID courseId, String courseTitle, Instant accessStart, Instant accessEnd, boolean expired) {
+    }
+
+    record Context(String termsVersion, boolean termsAccepted) {
+    }
+
+    private record Consumed(UUID codeId, UUID courseId, int months, String validityFrom, Instant batchExpiresAt) {
+    }
+
+    private final JdbcClient jdbc;
+    private final TransactionTemplate tx;
+    private final RateLimiter limiter;
+    private final CenterLookup centers;
+    private final CourseCatalog catalog;
+    private final StudentProfiles profiles;
+    private final AuditLog audit;
+
+    ActivationService(JdbcClient jdbc, TransactionTemplate tx, RateLimiter limiter, CenterLookup centers, CourseCatalog catalog,
+                      StudentProfiles profiles, AuditLog audit) {
+        this.jdbc = jdbc;
+        this.tx = tx;
+        this.limiter = limiter;
+        this.centers = centers;
+        this.catalog = catalog;
+        this.profiles = profiles;
+        this.audit = audit;
+    }
+
+    Context context(UUID studentId, String slug) {
+        CenterLookup.CenterRef center = requireCenter(slug);
+        return new Context(profiles.currentTermsVersion(), profiles.hasAcceptedCurrentTerms(studentId, center.id()));
+    }
+
+    /**
+     * @param acceptTerms học sinh tick đồng ý Điều khoản và Chính sách bảo mật. Bắt buộc ở lần đầu vào trung tâm này, và khi
+     *                    phiên bản Điều khoản đổi
+     * @throws ApiException 429 {@code ACTIVATION_LOCKED}, 404 {@code CODE_INVALID}, 409 {@code CODE_ALREADY_USED},
+     *                      {@code CODE_CANCELLED}, {@code CODE_EXPIRED}, {@code CENTER_NOT_ACTIVE}, 400 {@code TERMS_REQUIRED}
+     */
+    Activated activate(UUID studentId, String slug, String rawCode, boolean acceptTerms, String clientIp) {
+        // Các bộ đếm chạy NGOÀI transaction: thất bại rollback transaction kích hoạt nhưng lượt sai vẫn được tính.
+        String studentKey = "code-activate-fail:student:" + studentId;
+        String ipKey = RateLimiter.key("code-activate-fail:ip", clientIp);
+        if (limiter.isExceeded(studentKey, MAX_FAILURES, FAILURE_WINDOW) || limiter.isExceeded(ipKey, MAX_FAILURES, FAILURE_WINDOW)) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "ACTIVATION_LOCKED", "Bạn nhập sai mã quá nhiều lần, hãy thử lại sau 15 phút.");
+        }
+        try {
+            return tx.execute(status -> doActivate(studentId, slug, rawCode, acceptTerms));
+        } catch (ApiException e) {
+            if (GUESS_ERRORS.contains(e.code())) {
+                limiter.tryAcquire(studentKey, MAX_FAILURES, FAILURE_WINDOW);
+                limiter.tryAcquire(ipKey, MAX_FAILURES, FAILURE_WINDOW);
+            }
+            throw e;
+        }
+    }
+
+    private Activated doActivate(UUID studentId, String slug, String rawCode, boolean acceptTerms) {
+        CenterLookup.CenterRef center = requireCenter(slug);
+        if (!center.active()) {
+            // Trung tâm đang tạm khoá hoặc đã đóng thì không phát thêm quyền học (plan mục 4.10: CLOSED không tạo mã).
+            throw new ApiException(HttpStatus.CONFLICT, "CENTER_NOT_ACTIVE", "Trung tâm hiện không kích hoạt thêm mã.");
+        }
+        boolean needsConsent = !profiles.hasAcceptedCurrentTerms(studentId, center.id());
+        if (needsConsent && !acceptTerms) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "TERMS_REQUIRED", "Bạn cần đồng ý Điều khoản sử dụng và Chính sách bảo mật.");
+        }
+        String code = normalize(rawCode).orElseThrow(this::invalid);
+
+        // Một câu UPDATE vừa kiểm tra mã còn dùng được vừa chiếm mã: không có khe hở giữa "đọc" và "ghi" (quy tắc 5).
+        Consumed consumed = jdbc.sql("""
+                        UPDATE activation_codes c SET status = 'ACTIVATED', activated_at = now(), activated_by = :student
+                          FROM code_batches b
+                         WHERE c.code = :code AND c.center_id = :center AND c.status = 'AVAILABLE' AND b.id = c.batch_id
+                           AND (b.expires_at IS NULL OR b.expires_at > now())
+                        RETURNING c.id, b.course_id, b.duration_months, b.validity_from, b.expires_at""")
+                .param("student", studentId).param("code", code).param("center", center.id())
+                .query((rs, i) -> new Consumed(rs.getObject("id", UUID.class), rs.getObject("course_id", UUID.class),
+                        rs.getInt("duration_months"), rs.getString("validity_from"), instant(rs.getObject("expires_at", OffsetDateTime.class))))
+                .optional()
+                .orElseThrow(() -> whyNotUsable(center.id(), code));
+
+        if (needsConsent) {
+            profiles.recordConsent(studentId, center.id());
+        }
+
+        // Gia hạn bằng mã mới cùng khoá: cộng vào access_end hiện tại, giữ nguyên dòng (và tiến độ gắn với nó). Lô "tính từ
+        // lúc kích hoạt" cộng số tháng vào max(now, access_end); lô "tính từ ngày cấp" có hạn cố định của lô.
+        boolean fromActivation = "ACTIVATION".equals(consumed.validityFrom());
+        record Granted(Instant start, Instant end, boolean inserted) {
+        }
+        Granted granted = jdbc.sql("""
+                        INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end)
+                        VALUES (:student, :center, :course, now(),
+                                CASE WHEN :fromActivation THEN now() + make_interval(months => :months) ELSE CAST(:fixedEnd AS timestamptz) END)
+                        ON CONFLICT (student_id, center_id, course_id) DO UPDATE SET
+                            access_end = CASE WHEN :fromActivation
+                                              THEN GREATEST(now(), enrollments.access_end) + make_interval(months => :months)
+                                              ELSE GREATEST(enrollments.access_end, EXCLUDED.access_end) END,
+                            updated_at = now()
+                        RETURNING access_start, access_end, (xmax = 0) AS inserted""")
+                .param("student", studentId).param("center", center.id()).param("course", consumed.courseId())
+                .param("fromActivation", fromActivation).param("months", consumed.months())
+                .param("fixedEnd", consumed.batchExpiresAt() == null ? null : OffsetDateTime.ofInstant(consumed.batchExpiresAt(), java.time.ZoneOffset.UTC))
+                .query((rs, i) -> new Granted(instant(rs.getObject("access_start", OffsetDateTime.class)),
+                        instant(rs.getObject("access_end", OffsetDateTime.class)), rs.getBoolean("inserted")))
+                .single();
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("courseId", consumed.courseId());
+        payload.put("accessEnd", granted.end());
+        payload.put("renewed", !granted.inserted());
+        audit.record(AuditLog.ACTOR_STUDENT, studentId, center.id(), "code.activate", "activation_code", consumed.codeId().toString(), payload);
+
+        String title = catalog.titles(List.of(consumed.courseId())).get(consumed.courseId());
+        return new Activated(consumed.courseId(), title, center.name(), granted.start(), granted.end(), !granted.inserted());
+    }
+
+    /** Khoá học của học sinh ở trung tâm đang mở, còn hạn trước. */
+    List<Enrollment> enrollments(UUID studentId, String slug) {
+        CenterLookup.CenterRef center = requireCenter(slug);
+        record Row(UUID courseId, Instant start, Instant end) {
+        }
+        List<Row> rows = jdbc.sql("""
+                        SELECT course_id, access_start, access_end FROM enrollments
+                         WHERE student_id = :student AND center_id = :center ORDER BY access_end DESC LIMIT 100""")
+                .param("student", studentId).param("center", center.id())
+                .query((rs, i) -> new Row(rs.getObject("course_id", UUID.class), instant(rs.getObject("access_start", OffsetDateTime.class)),
+                        instant(rs.getObject("access_end", OffsetDateTime.class))))
+                .list();
+        Map<UUID, String> titles = catalog.titles(rows.stream().map(Row::courseId).toList());
+        Instant now = Instant.now();
+        return rows.stream().map(r -> new Enrollment(r.courseId(), titles.get(r.courseId()), r.start(), r.end(), !r.end().isAfter(now))).toList();
+    }
+
+    /** Mã không dùng được: nói rõ lý do cho người cầm đúng mã (cancelled, used, expired), còn mã lạ thì chỉ "không hợp lệ". */
+    private ApiException whyNotUsable(UUID centerId, String code) {
+        record Found(String status, Instant batchExpiresAt) {
+        }
+        Optional<Found> found = jdbc.sql("""
+                        SELECT c.status, b.expires_at FROM activation_codes c JOIN code_batches b ON b.id = c.batch_id
+                         WHERE c.code = :code AND c.center_id = :center""")
+                .param("code", code).param("center", centerId)
+                .query((rs, i) -> new Found(rs.getString("status"), instant(rs.getObject("expires_at", OffsetDateTime.class))))
+                .optional();
+        if (found.isEmpty()) {
+            return invalid();
+        }
+        return switch (found.get().status()) {
+            case "ACTIVATED" -> new ApiException(HttpStatus.CONFLICT, "CODE_ALREADY_USED", "Mã này đã được sử dụng.");
+            case "CANCELLED" -> new ApiException(HttpStatus.CONFLICT, "CODE_CANCELLED", "Mã này đã bị huỷ, hãy liên hệ trung tâm.");
+            // AVAILABLE mà không chiếm được: lô tính từ ngày cấp đã quá hạn.
+            default -> new ApiException(HttpStatus.CONFLICT, "CODE_EXPIRED", "Mã này đã hết hạn, hãy liên hệ trung tâm.");
+        };
+    }
+
+    private ApiException invalid() {
+        // Cùng một lỗi cho mã sai định dạng, mã không có, và mã của trung tâm khác: không cho dò mã nào thuộc trung tâm nào.
+        return new ApiException(HttpStatus.NOT_FOUND, "CODE_INVALID", "Mã không đúng, hãy kiểm tra lại.");
+    }
+
+    private CenterLookup.CenterRef requireCenter(String slug) {
+        return centers.findBySlug(slug)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm."));
+    }
+
+    /** Học sinh gõ hoặc quét: chữ hoa, bỏ dấu gạch và khoảng trắng (plan mục 4.7). */
+    static Optional<String> normalize(String input) {
+        if (input == null) {
+            return Optional.empty();
+        }
+        String code = input.replaceAll("[\\s-]", "").toUpperCase(Locale.ROOT);
+        if (code.length() != CodeFormat.LENGTH) {
+            return Optional.empty();
+        }
+        for (int i = 0; i < code.length(); i++) {
+            if (CodeFormat.ALPHABET.indexOf(code.charAt(i)) < 0) {
+                return Optional.empty();
+            }
+        }
+        return Optional.of(code);
+    }
+
+    private static Instant instant(OffsetDateTime value) {
+        return value == null ? null : value.toInstant();
+    }
+}
