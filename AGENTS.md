@@ -294,6 +294,8 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 - Server của web chỉ gọi endpoint công khai `/api/public/...` qua `API_INTERNAL_URL`, gửi kèm `X-Forwarded-Host` (plan mục 4.4), bằng helper trong `web/src/shared/api/server.ts` (`getPublicCenter` có `React.cache`). Dữ liệu cần đăng nhập chỉ lấy ở trình duyệt.
 - Link sang host khác (trang Moov và trang trung tâm) dựng bằng `web/src/shared/urls.ts`. `useOrigin()` dùng `useSyncExternalStore` nên không đọc `window` lúc render. Link `next` sau đăng nhập phải qua `safeNext` (chỉ trang Moov và subdomain của nó).
 - Khu quản trị trung tâm: `AdminGate` gọi `/api/admin/me`. Chưa đăng nhập thì về trang đăng nhập kèm `next`; `NOT_A_MEMBER` thì báo rõ. Vai trò đọc bằng `useAdminSession()`. Màn hình chỉ cho OWNER bọc trong `RequireOwner`; api vẫn kiểm tra lại.
+- Khu học sinh (`web/src/features/student/ui`): `useStudentMe()` (chưa đăng nhập là `null`, không phải lỗi), `StudentLogin` (SĐT hoặc email + OTP), `ActivateScreen` (đích của link QR `/activate?code=...`, mã điền sẵn), `StudentHome`, `DevicesPanel`. `shared/api/http.ts` chọn endpoint refresh theo đường dẫn: `/api/student/*` dùng `/api/student/auth/refresh`, còn lại dùng của nhân sự. Tải file (Excel, PDF) qua `apiDownload` và `DownloadButton`, không dùng `<a href>`: lỗi phải hiện thành câu báo lỗi chứ không phải trang JSON.
+- Hai query khác hình dạng dữ liệu (phân trang vô hạn và danh sách thường) không dùng chung một query key: cache sẽ hỏng (đã gặp ở danh sách khoá học và form tạo lô).
 - Khu Moov admin (`app.moovpark.com/moov-admin`, `web/src/app/platform/moov-admin/`): `MoovAdminGate` đọc `/api/auth/me` và chỉ chọn màn hình theo `platformRole`; quyền thật ở `SecurityConfig` của api.
 - Cả hai khu dùng chung khung `AppShell` (`web/src/shared/ui/AppShell.tsx`: sidebar 230px, gập thành thanh trên 48px dưới 1024px), `AccountRow` và `signOutTo` (`web/src/features/auth/ui/`).
 - Màn cộng trừ credit sinh `requestId` (`crypto.randomUUID()`) lúc mở form và giữ nguyên khi gửi lại, để bấm đúp hay mạng lỗi không ghi sổ hai lần.
@@ -405,6 +407,7 @@ VM prod là e2-medium shared-core: api, web và Postgres dùng chung khoảng 1 
 
 - CI chưa kiểm tra `web/src/shared/api/schema.d.ts` có lệch với api không. Đổi DTO phải nhớ chạy lại `npm run gen:api`.
 - Trạng thái trung tâm (`SUSPENDED`, `CLOSED`) mới chặn tạo lô mã (`CenterStatusGuard`, plan mục 4.7). Chưa chặn sửa bài (làm cùng Studio, plan mục 4.10) và chưa chặn đăng nhập quản trị.
+- Mã đã kích hoạt chưa hiển thị EXPIRED theo `enrollments.access_end` (danh sách lô chỉ tính EXPIRED cho mã chưa dùng của lô "tính từ ngày cấp"). Làm cùng báo cáo tuần 6.
 - Chưa có endpoint tổng quan (số trung tâm, mã, học sinh) cho Moov admin: chờ có bảng mã và học sinh.
 - Trung tâm vừa đăng ký chưa xác minh vẫn giữ slug và ở trạng thái ACTIVE. Chưa có job dọn trung tâm chủ chưa bao giờ đặt mật khẩu. Giới hạn 5 lượt đăng ký/giờ/IP làm chậm việc chiếm slug hàng loạt.
 - Chưa có văn bản Điều khoản thật: `moovapp.center.terms-version` và `moovapp.student-auth.terms-version` đang là `draft-1` (plan mục 3, luật sư duyệt trước pilot).

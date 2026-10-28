@@ -32,17 +32,29 @@ type Options = {
   signal?: AbortSignal;
 };
 
-/** Refresh đang chạy: nhiều request cùng hết hạn chỉ dùng chung một lần gọi /api/auth/refresh. */
-let refreshing: Promise<boolean> | null = null;
+/**
+ * Refresh đang chạy: nhiều request cùng hết hạn chỉ dùng chung một lần gọi. Nhân sự và học sinh có phiên riêng (cookie
+ * khác nhau), nên mỗi bên một lần refresh và một endpoint.
+ */
+const refreshing = new Map<string, Promise<boolean>>();
 
-function refreshSession(): Promise<boolean> {
-  refreshing ??= fetch('/api/auth/refresh', { method: 'POST', credentials: 'same-origin' })
-    .then((res) => res.ok)
-    .catch(() => false)
-    .finally(() => {
-      refreshing = null;
-    });
-  return refreshing;
+function refreshPathFor(path: string): string {
+  return path.startsWith('/api/student/') ? '/api/student/auth/refresh' : '/api/auth/refresh';
+}
+
+function refreshSession(path: string): Promise<boolean> {
+  const refreshPath = refreshPathFor(path);
+  let pending = refreshing.get(refreshPath);
+  if (!pending) {
+    pending = fetch(refreshPath, { method: 'POST', credentials: 'same-origin' })
+      .then((res) => res.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshing.delete(refreshPath);
+      });
+    refreshing.set(refreshPath, pending);
+  }
+  return pending;
 }
 
 function withQuery(path: string, query?: Query): string {
@@ -92,13 +104,26 @@ export async function apiRequest<T>(path: string, opts: Options = {}): Promise<T
   if (res.status === 401) {
     const error = await toError(res);
     // Chỉ access token hết hạn (UNAUTHENTICATED) mới đáng thử refresh; sai mật khẩu, token mời hỏng... thì không.
-    if (error.code !== 'UNAUTHENTICATED' || !(await refreshSession())) throw error;
+    if (error.code !== 'UNAUTHENTICATED' || !(await refreshSession(path))) throw error;
     res = await send(path, opts);
   }
   if (!res.ok) throw await toError(res);
   // 204, và cả 202 của quên mật khẩu, không có body.
   const text = await res.text();
   return (text ? JSON.parse(text) : undefined) as T;
+}
+
+/**
+ * Tải một file (Excel, PDF) bằng cookie đăng nhập. Dùng fetch thay vì thẻ <a href> để lỗi (hết hạn mức, không có mã để in)
+ * hiện thành câu báo lỗi trong trang, không phải một trang JSON.
+ */
+export async function apiDownload(path: string): Promise<{ blob: Blob; filename: string }> {
+  let res = await send(path, {});
+  if (res.status === 401 && (await refreshSession(path))) res = await send(path, {});
+  if (!res.ok) throw await toError(res);
+  const disposition = res.headers.get('Content-Disposition') ?? '';
+  const filename = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? 'download';
+  return { blob: await res.blob(), filename };
 }
 
 export const api = {

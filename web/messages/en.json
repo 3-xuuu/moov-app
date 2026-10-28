@@ -35,7 +35,33 @@
     "IDEMPOTENCY_KEY_REUSED": "This request was already sent with different content. Reopen the form and try again.",
     "DELTA_ZERO": "The number of credits must not be 0.",
     "SETTING_INVALID": "This value is not valid.",
-    "SETTING_NOT_FOUND": "This setting does not exist."
+    "SETTING_NOT_FOUND": "This setting does not exist.",
+    "OTP_EXPIRED": "The code has expired or was never sent. Request a new one.",
+    "OTP_INVALID": "That code is not right. Check it and try again.",
+    "OTP_TOO_MANY_ATTEMPTS": "Too many wrong attempts. Request a new code.",
+    "OTP_RESEND_TOO_SOON": "Wait a moment before requesting another code.",
+    "OTP_DELIVERY_FAILED": "We could not send the code. Try again later.",
+    "INVALID_IDENTIFIER": "That phone number or email is not valid.",
+    "CODE_INVALID": "That code is not right. Check every character.",
+    "CODE_ALREADY_USED": "This code has already been used.",
+    "CODE_CANCELLED": "This code was cancelled. Contact your center.",
+    "CODE_EXPIRED": "This code has expired. Contact your center.",
+    "ACTIVATION_LOCKED": "Too many wrong codes. Try again in 15 minutes.",
+    "TERMS_REQUIRED": "Tick the box to accept the Terms of Use and Privacy Policy.",
+    "CENTER_NOT_ACTIVE": "This center is not activating new codes right now. Contact your center.",
+    "DEVICE_LIMIT_REACHED": "Your account already has the maximum number of devices. Remove one.",
+    "DEVICE_REMOVAL_LIMIT": "You have used all your device removals this year. Contact your center to reset.",
+    "DEVICE_NOT_FOUND": "Device not found.",
+    "CODE_ALREADY_ACTIVATED": "This code is already activated, so it cannot be cancelled.",
+    "CODE_NOT_FOUND": "Code not found.",
+    "CODE_BATCH_NOT_FOUND": "Code batch not found.",
+    "COURSE_NOT_FOUND": "Course not found.",
+    "BATCH_TOO_LARGE": "That is more codes than one batch allows.",
+    "INVALID_DURATION": "Code duration must be 3, 6 or 12 months.",
+    "CODE_ISSUING_BLOCKED": "Your center has not met the minimum top-up, so it cannot create codes for now.",
+    "EXPORT_BUSY": "Another PDF is being built. Try again in a few minutes.",
+    "EXPORT_TOO_LARGE": "This batch is too large for one PDF. Download the Excel file.",
+    "NO_CODES_TO_PRINT": "This batch has no usable codes left to print."
   },
   "platform": {
     "title": "Moov App",
@@ -115,7 +141,58 @@
     }
   },
   "student": {
-    "comingSoon": "The student app is under construction."
+    "title": "Activate a course",
+    "comingSoon": "The student app is being built.",
+    "home": {
+      "hello": "Your courses",
+      "empty": "You have no courses at {center} yet. Enter the code on your card to start.",
+      "enter": "Enter an activation code",
+      "until": "Access until {date}",
+      "expiredPill": "Expired",
+      "activePill": "Active",
+      "signIn": "Sign in to see your courses",
+      "signOut": "Sign out",
+      "learnSoon": "The learning screen comes in a later release."
+    },
+    "login": {
+      "title": "Sign in",
+      "identifier": "Phone number or email",
+      "identifierHint": "We send a 6-digit code here. No password needed.",
+      "send": "Send code",
+      "codeTitle": "Enter the 6-digit code",
+      "codeSent": "We sent a code to {to}.",
+      "code": "6-digit code",
+      "verify": "Sign in",
+      "resend": "Send again",
+      "resendIn": "Send again in {seconds}s",
+      "change": "Use a different phone or email"
+    },
+    "activate": {
+      "title": "Activate a course",
+      "intro": "Enter the code on your card. Scanning the QR code fills it in for you.",
+      "code": "Activation code",
+      "codeHint": "16 characters. Lowercase and missing dashes are fine.",
+      "terms": "I accept the Terms of Use and Privacy Policy of {center} (version {version}).",
+      "submit": "Activate",
+      "doneTitle": "Activated",
+      "doneRenewed": "Renewed \"{course}\" at {center}. Your progress is kept.",
+      "done": "You now have \"{course}\" at {center}.",
+      "until": "Access until the end of {date}.",
+      "toHome": "Go to my courses",
+      "another": "Enter another code",
+      "signedInAs": "Signed in as {contact}",
+      "signOut": "Switch account"
+    },
+    "devices": {
+      "title": "Devices",
+      "hint": "Each account can use up to {max} devices, and learn on one device at a time.",
+      "current": "This device",
+      "notRegistered": "This device is not registered because the account is full. Remove a device, then register this one.",
+      "register": "Register this device",
+      "remove": "Remove",
+      "removeLeft": "{n} self-removals left this year (a device that never studied does not count).",
+      "lastSeen": "Last used {date}"
+    }
   },
   "moovAdmin": {
     "product": "Moov admin",
@@ -258,7 +335,9 @@
       "branding": "Branding",
       "label": "Admin navigation",
       "menu": "Open menu",
-      "close": "Close menu"
+      "close": "Close menu",
+      "courses": "Courses",
+      "codes": "Activation codes"
     },
     "role": {
       "OWNER": "Owner",
@@ -347,6 +426,84 @@
       "android": "Android",
       "iphone": "iPhone"
     },
-    "metaTitle": "{name} · Admin"
+    "metaTitle": "{name} · Admin",
+    "courses": {
+      "title": "Courses",
+      "empty": "No courses yet. Create the first one so codes can be attached to it.",
+      "formTitle": "Create a course",
+      "formHint": "Just a name for now. Authoring lessons in Studio comes in a later release.",
+      "titleLabel": "Course name",
+      "add": "Create course",
+      "created": "Created course \"{title}\".",
+      "createdAt": "Created",
+      "name": "Course",
+      "shown": "Showing {shown} of {total} courses",
+      "loadMore": "Show more"
+    },
+    "codes": {
+      "title": "Activation codes",
+      "issue": "Create a batch",
+      "summary": "Balance: {balance} credits",
+      "empty": "No batches yet. Create the first one to hand out to parents.",
+      "needCourse": "You need at least one course before creating codes.",
+      "goCourses": "Create a course",
+      "batch": "Batch",
+      "course": "Course",
+      "quantity": "Codes",
+      "available": "Unused",
+      "activated": "Activated",
+      "cancelled": "Cancelled",
+      "expired": "Expired",
+      "createdAt": "Created",
+      "unlabeled": "Unnamed batch",
+      "months": "{n} months",
+      "shown": "Showing {shown} of {total} batches",
+      "loadMore": "Show more",
+      "form": {
+        "title": "Create a batch",
+        "hint": "Each code opens one course for one student. Credits are charged when the batch is created; cancelling an unused code refunds them.",
+        "course": "Course",
+        "quantity": "Number of codes",
+        "quantityHint": "Up to {max} codes per batch.",
+        "duration": "Duration",
+        "validity": "Count the duration from",
+        "fromActivation": "When the student activates (default)",
+        "fromIssue": "The day the code is issued",
+        "label": "Batch name (optional)",
+        "labelHint": "For example: Class 3A, November intake.",
+        "cost": "This batch costs {total} credits ({per} per code). Balance {balance}, {after} left.",
+        "notEnough": "Not enough credits: need {total}, you have {balance}.",
+        "submit": "Create {quantity} codes",
+        "cancel": "Close",
+        "created": "Created a batch of {quantity} codes."
+      },
+      "detail": {
+        "back": "All batches",
+        "excel": "Download Excel",
+        "pdf": "Download printable cards (PDF)",
+        "downloading": "Preparing the file…",
+        "codes": "Codes in this batch",
+        "number": "No.",
+        "code": "Code",
+        "status": "Status",
+        "cancel": "Cancel code",
+        "confirmCancel": "Cancel this code and refund {credit} credits?",
+        "confirm": "Yes, cancel it",
+        "keep": "Keep it",
+        "cancelledNotice": "Code cancelled, {credit} credits refunded.",
+        "duration": "{n} months, counted from activation",
+        "durationIssue": "{n} months, counted from issue, ends {date}",
+        "price": "{per} credits per code, {total} in total",
+        "shown": "Showing {shown} of {total} codes",
+        "loadMore": "Show more",
+        "secretNote": "Anyone with a code can use it. Only send it to the right parent."
+      },
+      "status": {
+        "AVAILABLE": "Unused",
+        "ACTIVATED": "Activated",
+        "CANCELLED": "Cancelled",
+        "EXPIRED": "Expired"
+      }
+    }
   }
 }

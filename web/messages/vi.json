@@ -35,7 +35,33 @@
     "IDEMPOTENCY_KEY_REUSED": "Yêu cầu này đã được gửi với nội dung khác. Mở lại form rồi thử lại.",
     "DELTA_ZERO": "Số credit cộng hoặc trừ phải khác 0.",
     "SETTING_INVALID": "Giá trị không hợp lệ.",
-    "SETTING_NOT_FOUND": "Không có cài đặt này."
+    "SETTING_NOT_FOUND": "Không có cài đặt này.",
+    "OTP_EXPIRED": "Mã đã hết hạn hoặc chưa được gửi. Hãy lấy mã mới.",
+    "OTP_INVALID": "Mã không đúng. Hãy kiểm tra lại.",
+    "OTP_TOO_MANY_ATTEMPTS": "Bạn nhập sai quá nhiều lần. Hãy lấy mã mới.",
+    "OTP_RESEND_TOO_SOON": "Hãy đợi một lát rồi gửi lại mã.",
+    "OTP_DELIVERY_FAILED": "Không gửi được mã. Hãy thử lại sau.",
+    "INVALID_IDENTIFIER": "Số điện thoại hoặc email chưa đúng.",
+    "CODE_INVALID": "Mã không đúng. Hãy kiểm tra lại từng ký tự.",
+    "CODE_ALREADY_USED": "Mã này đã được dùng.",
+    "CODE_CANCELLED": "Mã này đã bị huỷ. Hãy liên hệ trung tâm.",
+    "CODE_EXPIRED": "Mã này đã hết hạn. Hãy liên hệ trung tâm.",
+    "ACTIVATION_LOCKED": "Bạn nhập sai quá nhiều lần. Hãy thử lại sau 15 phút.",
+    "TERMS_REQUIRED": "Hãy tick đồng ý Điều khoản sử dụng và Chính sách bảo mật.",
+    "CENTER_NOT_ACTIVE": "Trung tâm hiện không kích hoạt thêm mã. Hãy liên hệ trung tâm.",
+    "DEVICE_LIMIT_REACHED": "Tài khoản đã đủ số thiết bị. Hãy xoá một thiết bị.",
+    "DEVICE_REMOVAL_LIMIT": "Bạn đã dùng hết số lần tự xoá thiết bị trong năm. Hãy liên hệ trung tâm để được reset.",
+    "DEVICE_NOT_FOUND": "Không tìm thấy thiết bị.",
+    "CODE_ALREADY_ACTIVATED": "Mã đã được kích hoạt nên không huỷ được.",
+    "CODE_NOT_FOUND": "Không tìm thấy mã.",
+    "CODE_BATCH_NOT_FOUND": "Không tìm thấy lô mã.",
+    "COURSE_NOT_FOUND": "Không tìm thấy khoá học.",
+    "BATCH_TOO_LARGE": "Số mã vượt giới hạn của một lô.",
+    "INVALID_DURATION": "Thời hạn mã phải là 3, 6 hoặc 12 tháng.",
+    "CODE_ISSUING_BLOCKED": "Trung tâm chưa nạp đủ mức tối thiểu nên tạm thời không tạo được mã.",
+    "EXPORT_BUSY": "Hệ thống đang dựng một file PDF khác. Hãy thử lại sau ít phút.",
+    "EXPORT_TOO_LARGE": "Lô quá lớn để in một file PDF. Hãy tải Excel.",
+    "NO_CODES_TO_PRINT": "Lô này không còn mã nào dùng được để in."
   },
   "platform": {
     "title": "Moov App",
@@ -115,7 +141,58 @@
     }
   },
   "student": {
-    "comingSoon": "App học sinh đang được xây dựng."
+    "title": "Kích hoạt khoá học",
+    "comingSoon": "App học sinh đang được xây dựng.",
+    "home": {
+      "hello": "Khoá học của bạn",
+      "empty": "Bạn chưa có khoá học nào ở {center}. Nhập mã trên thẻ để bắt đầu.",
+      "enter": "Nhập mã kích hoạt",
+      "until": "Học được đến {date}",
+      "expiredPill": "Đã hết hạn",
+      "activePill": "Đang học",
+      "signIn": "Đăng nhập để xem khoá học",
+      "signOut": "Đăng xuất",
+      "learnSoon": "Màn hình học sẽ có ở bản sau."
+    },
+    "login": {
+      "title": "Đăng nhập",
+      "identifier": "Số điện thoại hoặc email",
+      "identifierHint": "Chúng tôi gửi mã 6 số tới đây. Không cần mật khẩu.",
+      "send": "Gửi mã",
+      "codeTitle": "Nhập mã 6 số",
+      "codeSent": "Đã gửi mã tới {to}.",
+      "code": "Mã 6 số",
+      "verify": "Đăng nhập",
+      "resend": "Gửi lại mã",
+      "resendIn": "Gửi lại sau {seconds} giây",
+      "change": "Đổi số điện thoại hoặc email"
+    },
+    "activate": {
+      "title": "Kích hoạt khoá học",
+      "intro": "Nhập mã trên thẻ của bạn. Quét mã QR sẽ tự điền sẵn.",
+      "code": "Mã kích hoạt",
+      "codeHint": "16 ký tự, có thể gõ chữ thường hoặc bỏ dấu gạch.",
+      "terms": "Tôi đồng ý Điều khoản sử dụng và Chính sách bảo mật của {center} (phiên bản {version}).",
+      "submit": "Kích hoạt",
+      "doneTitle": "Kích hoạt thành công",
+      "doneRenewed": "Đã gia hạn khoá \"{course}\" tại {center}. Tiến độ cũ được giữ nguyên.",
+      "done": "Bạn đã có khoá \"{course}\" tại {center}.",
+      "until": "Học được đến hết ngày {date}.",
+      "toHome": "Về trang khoá học",
+      "another": "Nhập mã khác",
+      "signedInAs": "Đang đăng nhập: {contact}",
+      "signOut": "Đổi tài khoản"
+    },
+    "devices": {
+      "title": "Thiết bị",
+      "hint": "Mỗi tài khoản dùng tối đa {max} thiết bị, và chỉ học trên một thiết bị mỗi lúc.",
+      "current": "Máy này",
+      "notRegistered": "Máy này chưa được đăng ký vì tài khoản đã đủ thiết bị. Hãy xoá một thiết bị rồi đăng ký máy này.",
+      "register": "Đăng ký máy này",
+      "remove": "Xoá",
+      "removeLeft": "Còn {n} lần tự xoá trong năm (máy chưa học bài nào không tính).",
+      "lastSeen": "Dùng lần cuối {date}"
+    }
   },
   "moovAdmin": {
     "product": "Moov admin",
@@ -258,7 +335,9 @@
       "branding": "Thương hiệu",
       "label": "Điều hướng quản trị",
       "menu": "Mở menu",
-      "close": "Đóng menu"
+      "close": "Đóng menu",
+      "courses": "Khoá học",
+      "codes": "Mã kích hoạt"
     },
     "role": {
       "OWNER": "Chủ trung tâm",
@@ -347,6 +426,84 @@
       "android": "Android",
       "iphone": "iPhone"
     },
-    "metaTitle": "{name} · Quản trị"
+    "metaTitle": "{name} · Quản trị",
+    "courses": {
+      "title": "Khoá học",
+      "empty": "Chưa có khoá học nào. Tạo khoá đầu tiên để gắn mã kích hoạt.",
+      "formTitle": "Tạo khoá học",
+      "formHint": "Mới chỉ có tên. Soạn bài trong Studio sẽ có ở bản sau.",
+      "titleLabel": "Tên khoá học",
+      "add": "Tạo khoá",
+      "created": "Đã tạo khoá \"{title}\".",
+      "createdAt": "Ngày tạo",
+      "name": "Khoá học",
+      "shown": "Đang hiện {shown} trên {total} khoá",
+      "loadMore": "Xem thêm"
+    },
+    "codes": {
+      "title": "Mã kích hoạt",
+      "issue": "Tạo lô mã",
+      "summary": "Số dư {balance} credit",
+      "empty": "Chưa có lô mã nào. Tạo lô đầu tiên để phát cho phụ huynh.",
+      "needCourse": "Cần có ít nhất một khoá học trước khi tạo mã.",
+      "goCourses": "Tạo khoá học",
+      "batch": "Lô",
+      "course": "Khoá học",
+      "quantity": "Số mã",
+      "available": "Còn dùng",
+      "activated": "Đã kích hoạt",
+      "cancelled": "Đã huỷ",
+      "expired": "Hết hạn",
+      "createdAt": "Ngày tạo",
+      "unlabeled": "Lô không tên",
+      "months": "{n} tháng",
+      "shown": "Đang hiện {shown} trên {total} lô",
+      "loadMore": "Xem thêm",
+      "form": {
+        "title": "Tạo lô mã",
+        "hint": "Mỗi mã mở một khoá cho một học sinh. Credit bị trừ ngay khi tạo lô; huỷ mã chưa kích hoạt sẽ được hoàn lại.",
+        "course": "Khoá học",
+        "quantity": "Số mã",
+        "quantityHint": "Tối đa {max} mã mỗi lô.",
+        "duration": "Thời hạn",
+        "validity": "Tính hạn từ",
+        "fromActivation": "Lúc học sinh kích hoạt (mặc định)",
+        "fromIssue": "Ngày cấp mã",
+        "label": "Tên lô (không bắt buộc)",
+        "labelHint": "Ví dụ: Lớp 3A, đợt tháng 11.",
+        "cost": "Lô này tốn {total} credit ({per} credit mỗi mã). Số dư {balance}, còn lại {after}.",
+        "notEnough": "Số dư không đủ: cần {total} credit, đang có {balance}.",
+        "submit": "Tạo {quantity} mã",
+        "cancel": "Đóng",
+        "created": "Đã tạo lô {quantity} mã."
+      },
+      "detail": {
+        "back": "Tất cả lô mã",
+        "excel": "Tải Excel",
+        "pdf": "Tải PDF thẻ in",
+        "downloading": "Đang chuẩn bị file…",
+        "codes": "Mã trong lô",
+        "number": "STT",
+        "code": "Mã",
+        "status": "Trạng thái",
+        "cancel": "Huỷ mã",
+        "confirmCancel": "Huỷ mã này và hoàn {credit} credit?",
+        "confirm": "Xác nhận huỷ",
+        "keep": "Giữ lại",
+        "cancelledNotice": "Đã huỷ mã, hoàn {credit} credit.",
+        "duration": "Thời hạn {n} tháng, tính từ lúc kích hoạt",
+        "durationIssue": "Thời hạn {n} tháng, tính từ ngày cấp, hết hạn {date}",
+        "price": "{per} credit mỗi mã, tổng {total}",
+        "shown": "Đang hiện {shown} trên {total} mã",
+        "loadMore": "Xem thêm",
+        "secretNote": "Ai có mã là dùng được. Chỉ gửi cho đúng phụ huynh."
+      },
+      "status": {
+        "AVAILABLE": "Còn dùng",
+        "ACTIVATED": "Đã kích hoạt",
+        "CANCELLED": "Đã huỷ",
+        "EXPIRED": "Hết hạn"
+      }
+    }
   }
 }

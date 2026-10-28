@@ -27,3 +27,30 @@ export function latestEmailLink(email: string, key: string): string {
 export function resetRateLimits(): void {
   sql('DELETE FROM rate_limits');
 }
+
+/** Cộng credit cho trung tâm như một lần nạp (có dòng sổ), để e2e tạo lô mà không đi qua cổng thanh toán (chưa làm). */
+export function grantCredits(slug: string, credits: number): void {
+  if (!/^[a-z0-9-]+$/.test(slug) || !Number.isInteger(credits) || credits <= 0) throw new Error('slug hoặc credits lạ');
+  sql(`WITH c AS (UPDATE centers SET credit_balance = credit_balance + ${credits} WHERE slug = '${slug}' RETURNING id, credit_balance)
+       INSERT INTO credit_ledger (center_id, entry_type, delta, balance_after, idempotency_key)
+       SELECT id, 'TOPUP', ${credits}, credit_balance, 'e2e:' || gen_random_uuid() FROM c`);
+}
+
+/** OTP mới nhất gửi tới email của học sinh (dev: email không gửi đi, mã nằm trong hàng đợi). */
+export function latestOtp(email: string): string {
+  if (!/^[a-z0-9@.+-]+$/.test(email)) throw new Error('email lạ');
+  const code = sql(`SELECT payload->>'code' FROM email_outbox WHERE to_email = '${email}' AND template = 'student-otp' ORDER BY created_at DESC LIMIT 1`);
+  if (!code) throw new Error(`Không có OTP cho ${email}`);
+  return code;
+}
+
+/** Mã còn dùng được của trung tâm, theo thứ tự in, dạng liền 16 ký tự. */
+export function availableCodes(slug: string): string[] {
+  if (!/^[a-z0-9-]+$/.test(slug)) throw new Error('slug lạ');
+  return sql(
+    `SELECT ac.code FROM activation_codes ac JOIN centers c ON c.id = ac.center_id
+      WHERE c.slug = '${slug}' AND ac.status = 'AVAILABLE' ORDER BY ac.batch_id, ac.seq`,
+  )
+    .split('\n')
+    .filter(Boolean);
+}

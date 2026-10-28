@@ -60,3 +60,17 @@ export const SignOutIcon = () => (
     <path d="M6 2.5H3a.5.5 0 0 0-.5.5v10a.5.5 0 0 0 .5.5h3M10.5 11 13.5 8l-3-3M13.5 8H6" />
   </Icon>
 );
+
+export const BookIcon = () => (
+  <Icon>
+    <path d="M2.5 3.5c1.8-.6 3.7-.6 5.5.5v9c-1.8-1.1-3.7-1.1-5.5-.5v-9Z" />
+    <path d="M13.5 3.5c-1.8-.6-3.7-.6-5.5.5v9c1.8-1.1 3.7-1.1 5.5-.5v-9Z" />
+  </Icon>
+);
+
+export const TicketIcon = () => (
+  <Icon>
+    <path d="M2.5 5.5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1.2a1.3 1.3 0 0 0 0 2.6v1.2a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V9.3a1.3 1.3 0 0 0 0-2.6V5.5Z" />
+    <path d="M9.5 4.5v7" strokeDasharray="1.5 1.5" />
+  </Icon>
+);
