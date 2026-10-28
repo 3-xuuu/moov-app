@@ -286,6 +286,42 @@ class CodeBatchService {
                 row.validityFrom(), row.expiresAt(), row.creditPerCode(), row.creditPerCode() * row.quantity(), row.createdAt(), counts);
     }
 
+    // ── Xuất file ─────────────────────────────────────────────────────────────
+
+    /** @param code dạng hiển thị {@code XXXX-XXXX-XXXX-XXXX}; {@code status} đã tính EXPIRED */
+    record ExportCode(int seq, String code, String status) {
+    }
+
+    record ExportData(BatchView batch, List<ExportCode> codes) {
+    }
+
+    /**
+     * Toàn bộ mã của một lô để xuất Excel hoặc in thẻ. Mã kích hoạt là bí mật (ai có mã là dùng được), nên mỗi lần xuất
+     * ghi nhật ký cùng transaction với việc đọc. Đọc xong thì trả về, việc dựng file làm NGOÀI transaction.
+     *
+     * @param format {@code xlsx} hoặc {@code pdf}, chỉ để ghi nhật ký
+     */
+    @Transactional
+    ExportData exportData(UUID centerId, UUID batchId, String format, UUID actorStaffId) {
+        BatchRow batch = requireBatch(centerId, batchId);
+        Instant now = Instant.now();
+        List<ExportCode> codes = jdbc.sql("SELECT " + CODE_COLUMNS
+                        + " FROM activation_codes WHERE center_id = :center AND batch_id = :batch ORDER BY seq")
+                .param("center", centerId).param("batch", batchId)
+                .query((rs, i) -> {
+                    CodeView c = mapCode(rs, batch.expired(now));
+                    return new ExportCode(c.seq(), c.code(), c.status());
+                })
+                .list();
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("format", format);
+        payload.put("codes", codes.size());
+        audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "code.export", "code_batch", batchId.toString(), payload);
+
+        return new ExportData(views(centerId, List.of(batch)).getFirst(), codes);
+    }
+
     // ── Huỷ mã ────────────────────────────────────────────────────────────────
 
     /**
