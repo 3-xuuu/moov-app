@@ -1,0 +1,130 @@
+package com.moovpark.moovapp.code.internal;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.center.CenterAccess;
+import com.moovpark.moovapp.credit.CreditQuery;
+import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.shared.web.PageResponse;
+import com.moovpark.moovapp.shared.web.Paging;
+import com.moovpark.moovapp.staff.CenterRole;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Code Engine trong trang quản trị trung tâm (plan mục 4.7). Trung tâm lấy từ host ({@link CenterAccess}).
+ *
+ * <p>Quyền: TEACHER xem lô và mã (để phát mã cho phụ huynh); chỉ OWNER tạo lô (tiêu credit) và huỷ mã (hoàn credit).</p>
+ */
+@RestController
+@RequestMapping("/api/admin")
+class CodeAdminController {
+
+    private final CenterAccess access;
+    private final CodeBatchService batches;
+    private final CreditQuery credits;
+    private final PlatformSettings settings;
+
+    CodeAdminController(CenterAccess access, CodeBatchService batches, CreditQuery credits, PlatformSettings settings) {
+        this.access = access;
+        this.batches = batches;
+        this.credits = credits;
+        this.settings = settings;
+    }
+
+    /**
+     * @param quantity       trần thật là setting {@code code.max_per_batch}; 10.000 ở đây chỉ chặn giá trị vô lý
+     * @param durationMonths 3, 6 hoặc 12 (Câu 7, 8); số khác trong khoảng bị service từ chối
+     * @param validityFrom   ACTIVATION (mặc định ở giao diện) hoặc ISSUE
+     * @param requestId      do giao diện sinh mới mỗi lần mở form; gửi lại cùng giá trị thì chỉ tạo một lô
+     */
+    record CreateBatchRequest(
+            @NotNull UUID courseId,
+            @Min(1) @Max(10_000) int quantity,
+            @Min(3) @Max(12) int durationMonths,
+            @NotNull @Pattern(regexp = "ACTIVATION|ISSUE") String validityFrom,
+            @Size(max = 100) String label,
+            @NotNull UUID requestId) {
+
+        CreateBatchRequest {
+            label = label == null || label.isBlank() ? null : label.trim();
+        }
+    }
+
+    /**
+     * Dữ liệu cho form tạo lô. {@code creditCost} theo nguồn khoá (OWN, LIBRARY) rồi số tháng, như setting
+     * {@code code.credit_cost}.
+     */
+    record IssueOptions(int creditBalance, int maxPerBatch, Map<String, Map<String, Integer>> creditCost) {
+    }
+
+    @GetMapping("/code-batches/options")
+    IssueOptions options() {
+        CenterAccess.Context context = access.require(CenterRole.OWNER);
+        int balance = credits.balances(List.of(context.centerId())).getOrDefault(context.centerId(), 0);
+        return new IssueOptions(balance, settings.getInt("code.max_per_batch"), creditCost(settings.get("code.credit_cost")));
+    }
+
+    @GetMapping("/code-batches")
+    PageResponse<CodeBatchService.BatchView> list(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
+        CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        return batches.list(context.centerId(), Paging.of(page, size));
+    }
+
+    /** 201 nếu vừa tạo; 200 nếu là lần gửi lặp cùng requestId (lô cũ, không trừ credit lần nữa). */
+    @PostMapping("/code-batches")
+    ResponseEntity<CodeBatchService.BatchView> create(@Valid @RequestBody CreateBatchRequest request) {
+        CenterAccess.Context context = access.require(CenterRole.OWNER);
+        CodeBatchService.Issued issued = batches.create(context.centerId(), new CodeBatchService.NewBatch(request.courseId(),
+                request.quantity(), request.durationMonths(), request.validityFrom(), request.label(),
+                request.requestId()), context.staffId());
+        return ResponseEntity.status(issued.created() ? HttpStatus.CREATED : HttpStatus.OK).body(issued.batch());
+    }
+
+    @GetMapping("/code-batches/{batchId}")
+    CodeBatchService.BatchView get(@PathVariable UUID batchId) {
+        CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        return batches.get(context.centerId(), batchId);
+    }
+
+    @GetMapping("/code-batches/{batchId}/codes")
+    PageResponse<CodeBatchService.CodeView> codes(@PathVariable UUID batchId, @RequestParam(required = false) Integer page,
+                                                  @RequestParam(required = false) Integer size) {
+        CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        return batches.codes(context.centerId(), batchId, Paging.of(page, size));
+    }
+
+    /** Huỷ lần hai trả 200 với {@code refundedCredits = 0}: credit chỉ hoàn một lần. */
+    @PostMapping("/codes/{codeId}/cancel")
+    CodeBatchService.Cancelled cancel(@PathVariable UUID codeId) {
+        CenterAccess.Context context = access.require(CenterRole.OWNER);
+        return batches.cancel(context.centerId(), codeId, context.staffId());
+    }
+
+    private static Map<String, Map<String, Integer>> creditCost(JsonNode node) {
+        Map<String, Map<String, Integer>> result = new LinkedHashMap<>();
+        node.fields().forEachRemaining(source -> {
+            Map<String, Integer> perMonths = new LinkedHashMap<>();
+            source.getValue().fields().forEachRemaining(months -> perMonths.put(months.getKey(), months.getValue().intValue()));
+            result.put(source.getKey(), perMonths);
+        });
+        return result;
+    }
+}

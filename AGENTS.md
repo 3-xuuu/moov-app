@@ -107,12 +107,12 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 
 | Module | Sở hữu |
 |---|---|
-| `center` | `centers` (trừ các cột credit). Đăng ký trung tâm, bootstrap trung tâm MOOV và Moov admin đầu tiên, Moov admin xem danh sách và đổi trạng thái, quản lý giáo viên của trung tâm, tên app/màu/logo/icon và endpoint công khai `/api/public/centers/current`. Public API: `CenterAccess` (cổng phân quyền `/api/admin/**`) |
+| `center` | `centers` (trừ các cột credit). Đăng ký trung tâm, bootstrap trung tâm MOOV và Moov admin đầu tiên, Moov admin xem danh sách và đổi trạng thái, quản lý giáo viên của trung tâm, tên app/màu/logo/icon và endpoint công khai `/api/public/centers/current`. Public API: `CenterAccess` (cổng phân quyền `/api/admin/**`), `CenterStatusGuard` (khoá dòng `centers`, đòi ACTIVE) |
 | `staff` | `staff_users`, `center_members`, `refresh_tokens`, `staff_tokens`. Public API: `StaffOnboarding` (tạo chủ trung tâm, Moov admin), `StaffMembers` (vai trò theo trung tâm, mời và gỡ giáo viên), `CenterRole` |
 | `student` | `students`, `student_center_profiles`, `devices`, `otp_challenges` |
-| `credit` | `credit_ledger`, `topup_orders`, các cột `centers.credit_balance`, `code_issuing_blocked`, `min_topup_exempt`. Public API: `CreditQuery` (đọc số dư) |
-| `code` | `code_batches`, `activation_codes`, `enrollments` |
-| `content` | `courses`, `course_modules`, `lessons`, `activities`, `course_versions`, `center_courses`, `media_assets` |
+| `credit` | `credit_ledger`, `topup_orders`, các cột `centers.credit_balance`, `code_issuing_blocked`, `min_topup_exempt`. Public API: `CreditQuery` (đọc số dư), `CreditLedger` (ghi sổ cho tạo lô và huỷ mã) |
+| `code` | `code_batches`, `activation_codes`, `enrollments`. Tạo lô, xem lô và mã, huỷ mã |
+| `content` | `courses`, `course_modules`, `lessons`, `activities`, `course_versions`, `center_courses`, `media_assets`. Public API: `CourseCatalog` (khoá nào trung tâm được gắn mã, tên khoá) |
 | `learning` | `activity_attempts`, `lesson_progress`, `exam_attempts`, `student_badges`, `weekly_xp` |
 | `report` | `export_jobs`. Đọc dữ liệu qua service của `learning` và `code` |
 | `platform` | `platform_settings`, `audit_log`, `rate_limits`. Public API: `RateLimiter`, `AuditLog`, `PlatformSettings`. Chỉ phụ thuộc `shared` |
@@ -135,7 +135,7 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 **Trang quản trị trung tâm (`/api/admin/**`)**
 
 - Trung tâm của request suy ra từ HOST (`CurrentTenant`), không bao giờ từ body, query hay đường dẫn. Endpoint nào dưới `/api/admin/**` cũng bắt đầu bằng `CenterAccess.require(CenterRole.X)`: nó đọc `center_members` mỗi request (không nằm trong JWT) và trả 404 `CENTER_NOT_FOUND` (host không phải trung tâm), 403 `NOT_A_MEMBER` (không thuộc trung tâm này, chưa nhận lời mời hoặc đã bị gỡ), 403 `FORBIDDEN` (thiếu vai trò). Moov admin không tự vào được trung tâm nào, họ chỉ là OWNER của trung tâm MOOV.
-- `CenterRole` có thứ tự `TEACHER < OWNER`. Việc nào cũng ghi rõ vai trò thấp nhất được làm. Hiện: `GET /me` cho mọi thành viên; danh sách, mời và gỡ giáo viên chỉ OWNER. Ma trận quyền cho Studio và Code Engine chưa chốt: chốt cùng tuần làm chúng, rồi ghi vào đây.
+- `CenterRole` có thứ tự `TEACHER < OWNER`. Việc nào cũng ghi rõ vai trò thấp nhất được làm. Hiện: `GET /me` cho mọi thành viên; danh sách, mời và gỡ giáo viên chỉ OWNER. Code Engine: TEACHER xem lô và mã (để phát cho phụ huynh), chỉ OWNER tạo lô (tiêu credit), huỷ mã (hoàn credit) và xem form tạo lô (`/code-batches/options`, có số dư). Khoá học tối thiểu: TEACHER tạo được (giáo viên là người soạn bài). Ma trận quyền đầy đủ của Studio chốt ở tuần 3, rồi ghi vào đây.
 - Mỗi endpoint `/admin` có test "trung tâm A không đọc, không sửa được dữ liệu của B" (mẫu: `CenterTeamIT`). Thêm endpoint mới thì thêm vào test đó hoặc test cùng kiểu.
 - Mời giáo viên: `POST /api/admin/members` tạo tài khoản nếu email chưa có, đặt `center_members` ở INVITED, gửi email mẫu `teacher-invite` (token `INVITE` có `center_id`, hết hạn 7 ngày; mời lại thì link cũ hết hiệu lực). Người nhận mở link, web gọi `POST /api/auth/accept-invite`: tài khoản chưa có mật khẩu phải gửi `password` (đồng thời xác minh email), tài khoản đã có thì `password` bị bỏ qua; INVITED thành ACTIVE bằng một câu UPDATE có điều kiện. Token chỉ kích hoạt đúng trung tâm ghi trong nó, và token mời không dùng được ở `set-password` (cũng như ngược lại).
 - Kết quả mời không được lộ email đã có tài khoản ở Moov hay chưa: cùng mã 201, cùng trường, trả lại tên người mời đã gõ; danh sách ẩn tên (`fullName` null) cho tới khi người đó nhận lời mời. Tài khoản bị khoá không nhận email nhưng người mời thấy kết quả y hệt.
@@ -165,6 +165,14 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 - Mỗi sự kiện có `idempotency_key` (cộng trừ tay: `manual:<requestId>`, `requestId` do giao diện sinh mỗi lần mở form). Gửi lặp cùng nội dung trả 200 với kết quả cũ; cùng `requestId` mà nội dung khác trả 409 `IDEMPOTENCY_KEY_REUSED`. Hai request song song cùng key: một bên thắng, bên kia rollback hết rồi trả kết quả cũ.
 - Bất biến luôn đúng: `credit_balance` = tổng `delta` của sổ, mỗi dòng `balance_after` = tổng `delta` tới dòng đó, không bao giờ âm. `CreditAdminIT` kiểm tra bằng cả test song song.
 - Muốn thêm loại giao dịch (tạo lô mã, nạp tiền, hoàn huỷ mã): thêm vào `LedgerService`, dùng lại đúng câu UPDATE đó, KHÔNG viết câu UPDATE `credit_balance` ở chỗ khác.
+- Module khác ghi sổ qua `CreditLedger` (bắt buộc chạy trong transaction của người gọi): `chargeCodeIssue` (khoá `code-issue:<batchId>`, xét cả cờ `code_issuing_blocked`) và `refundCodeCancel` (khoá `code-cancel:<codeId>`). Giá 0 credit thì không ghi dòng sổ.
+
+**Code Engine (module `code`, plan mục 4.7)**
+
+- Tạo lô (`POST /api/admin/code-batches`) là một transaction: `CenterStatusGuard.lockActive` (khoá dòng `centers`, đòi ACTIVE), `CreditLedger.chargeCodeIssue`, insert lô và mã (batch insert, id sinh ở app). `requestId` do giao diện sinh mỗi lần mở form, UNIQUE theo trung tâm: gửi lặp trả 200 với lô cũ.
+- Giá mỗi mã đọc từ setting `code.credit_cost` theo nguồn khoá và số tháng, rồi chụp vào `code_batches.credit_per_code`: Moov đổi giá sau đó thì huỷ mã vẫn hoàn đúng số đã trừ.
+- Huỷ mã (`POST /api/admin/codes/{id}/cancel`): `UPDATE ... WHERE status = 'AVAILABLE'`; huỷ lần hai trả 200 với `refundedCredits = 0`, mã đã kích hoạt trả 409 `CODE_ALREADY_ACTIVATED`.
+- EXPIRED không lưu: mã AVAILABLE của lô `validity_from = ISSUE` đã quá `expires_at` hiển thị EXPIRED, vẫn huỷ được để lấy lại credit (plan mục 2, điểm 2). Mã đã kích hoạt hết hạn theo `access_end`, tính khi có `enrollments`.
 
 **Settings và nhật ký (module `platform`)**
 
@@ -376,7 +384,7 @@ VM prod là e2-medium shared-core: api, web và Postgres dùng chung khoảng 1 
 ## Lưu ý đang mở
 
 - CI chưa kiểm tra `web/src/shared/api/schema.d.ts` có lệch với api không. Đổi DTO phải nhớ chạy lại `npm run gen:api`.
-- Trạng thái trung tâm (`SUSPENDED`, `CLOSED`) mới chỉ được ghi lại và hiển thị. Chưa có chỗ nào chặn theo trạng thái đó (tạo mã, đăng nhập quản trị): làm cùng Code Engine (plan mục 4.10).
+- Trạng thái trung tâm (`SUSPENDED`, `CLOSED`) mới chặn tạo lô mã (`CenterStatusGuard`, plan mục 4.7). Chưa chặn sửa bài (làm cùng Studio, plan mục 4.10) và chưa chặn đăng nhập quản trị.
 - Chưa có endpoint tổng quan (số trung tâm, mã, học sinh) cho Moov admin: chờ có bảng mã và học sinh.
 - Trung tâm vừa đăng ký chưa xác minh vẫn giữ slug và ở trạng thái ACTIVE. Chưa có job dọn trung tâm chủ chưa bao giờ đặt mật khẩu. Giới hạn 5 lượt đăng ký/giờ/IP làm chậm việc chiếm slug hàng loạt.
 - Chưa có văn bản Điều khoản thật: `moovapp.center.terms-version` đang là `draft-1` (plan mục 3, luật sư duyệt trước pilot).

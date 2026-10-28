@@ -1,11 +1,14 @@
 package com.moovpark.moovapp.credit.internal;
 
+import com.moovpark.moovapp.credit.CreditLedger;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
@@ -24,7 +27,7 @@ import java.util.UUID;
  * </ul>
  */
 @Service
-class LedgerService {
+class LedgerService implements CreditLedger {
 
     record Entry(long id, UUID centerId, String type, int delta, int balanceAfter, String note, UUID actorStaffId, Instant createdAt) {
     }
@@ -66,6 +69,59 @@ class LedgerService {
     }
 
     private Entry apply(UUID centerId, int delta, String note, String key, UUID actorStaffId) {
+        Entry entry = post(centerId, "MANUAL_ADJUST", delta, key, null, null, actorStaffId, note);
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("delta", delta);
+        payload.put("balanceAfter", entry.balanceAfter());
+        payload.put("note", note);
+        payload.put("ledgerEntryId", entry.id());
+        audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "credit.manual_adjust", "center", centerId.toString(), payload);
+        return entry;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int chargeCodeIssue(UUID centerId, UUID batchId, int credits, UUID actorStaffId) {
+        if (credits < 0) {
+            throw new IllegalArgumentException("credits phải >= 0: " + credits);
+        }
+        // Khoá dòng trước khi xét cờ khoá tạo mã và số dư (AGENTS.md, quy tắc 4): job mức nạp tối thiểu bật cờ cùng lúc
+        // thì một trong hai phải đợi.
+        boolean blocked = jdbc.sql("SELECT code_issuing_blocked FROM centers WHERE id = :id AND kind = 'CENTER' FOR UPDATE")
+                .param("id", centerId).query(Boolean.class).optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không tìm thấy trung tâm."));
+        if (blocked) {
+            throw new ApiException(HttpStatus.CONFLICT, "CODE_ISSUING_BLOCKED",
+                    "Trung tâm chưa nạp đủ mức tối thiểu nên tạm thời không tạo được mã.");
+        }
+        if (credits == 0) {
+            // Sổ chỉ ghi giao dịch có đổi số dư (dòng 0 credit vi phạm ck_credit_ledger_sign).
+            return balanceOf(centerId).orElseThrow();
+        }
+        return post(centerId, "CODE_ISSUE", -credits, "code-issue:" + batchId, "code_batch", batchId.toString(), actorStaffId, null)
+                .balanceAfter();
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int refundCodeCancel(UUID centerId, UUID codeId, int credits, UUID actorStaffId) {
+        requirePositive(credits);
+        return post(centerId, "CODE_CANCEL_REFUND", credits, "code-cancel:" + codeId, "activation_code", codeId.toString(), actorStaffId, null)
+                .balanceAfter();
+    }
+
+    /** Lỗi lập trình của module gọi, không phải lỗi người dùng: dòng sổ 0 credit vi phạm ck_credit_ledger_sign. */
+    private static void requirePositive(int credits) {
+        if (credits <= 0) {
+            throw new IllegalArgumentException("credits phải > 0: " + credits);
+        }
+    }
+
+    /**
+     * Câu UPDATE duy nhất đổi {@code credit_balance}, rồi dòng sổ cùng transaction. Loại giao dịch mới dùng lại method
+     * này, không viết câu UPDATE khác (AGENTS.md, mục "Sổ credit").
+     */
+    private Entry post(UUID centerId, String type, int delta, String key, String refType, String refId, UUID actorStaffId, String note) {
         // Một câu UPDATE vừa kiểm tra đủ số dư vừa đổi số dư, giữ khoá dòng tới hết transaction: không có khe hở
         // giữa "đọc số dư" và "ghi số dư" cho hai request trừ cùng lúc.
         Optional<Integer> balanceAfter = jdbc.sql("""
@@ -83,26 +139,21 @@ class LedgerService {
                     ? new ApiException(HttpStatus.CONFLICT, "INSUFFICIENT_CREDIT", "Số dư không đủ để trừ.")
                     : new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không tìm thấy trung tâm.");
         }
-        Entry entry = jdbc.sql("""
-                        INSERT INTO credit_ledger (center_id, entry_type, delta, balance_after, idempotency_key, actor_staff_id, note)
-                        VALUES (:center, 'MANUAL_ADJUST', :delta, :balance, :key, :actor, :note)
+        return jdbc.sql("""
+                        INSERT INTO credit_ledger (center_id, entry_type, delta, balance_after, ref_type, ref_id, idempotency_key, actor_staff_id, note)
+                        VALUES (:center, :type, :delta, :balance, :refType, :refId, :key, :actor, :note)
                         RETURNING id, center_id, entry_type, delta, balance_after, note, actor_staff_id, created_at""")
                 .param("center", centerId)
+                .param("type", type)
                 .param("delta", delta)
                 .param("balance", balanceAfter.get())
+                .param("refType", refType)
+                .param("refId", refId)
                 .param("key", key)
                 .param("actor", actorStaffId)
                 .param("note", note)
                 .query(LedgerService::mapEntry)
                 .single();
-
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("delta", delta);
-        payload.put("balanceAfter", entry.balanceAfter());
-        payload.put("note", note);
-        payload.put("ledgerEntryId", entry.id());
-        audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "credit.manual_adjust", "center", centerId.toString(), payload);
-        return entry;
     }
 
     /** Lần gọi lặp cùng requestId: trả kết quả cũ, nhưng cùng requestId mà nội dung khác thì là lỗi của người gọi. */

@@ -4,7 +4,7 @@
 **Nguồn:** sếp chốt 26 câu trong "Moov App Technical & Business Specification Masterplan" (trang 3–4). Câu hỏi gốc ở `docs/MOOV_APP_GIAI_DOAN_1_CAU_HOI.md`. Spec gốc ở `docs/MoovApp_Technical_Business_Spec.docx`.
 **Người làm:** 1 dev + AI agent.
 **Mốc:** pilot 5 trung tâm Việt Nam cuối tháng 12/2026.
-**Cập nhật:** 2026-10-27 (thêm mục Tiến độ).
+**Cập nhật:** 2026-10-28 (Code Engine phía api: khoá tối thiểu, tạo lô, huỷ mã).
 
 Mốc của sếp là tháng 10 xong Code Engine. Tài liệu này bắt đầu ngày 27/10, nên Code Engine xong khoảng giữa tháng 11. Studio và app học sinh xong đầu tháng 12. Pilot vẫn giữ cuối tháng 12.
 
@@ -16,7 +16,7 @@ Mọi con số liên quan tiền (giá credit, gói nạp, mức nạp tối thi
 
 Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần ở mục 6. Cập nhật mục này mỗi khi xong một phần.
 
-**Đang ở:** ngày 27/10, theo lịch là tuần 0. Tuần 1 đã xong trước lịch, cả api lẫn web, trừ trang giới thiệu. Tiêu chí "xong khi" của tuần 1 (tạo trung tâm, đổi logo, Moov admin cộng credit, số dư đúng) có e2e chạy trên stack dev. Hạ tầng của tuần 0 hoãn, không chặn việc code. Việc tiếp theo: tuần 2 (Code Engine, học sinh).
+**Đang ở:** ngày 27/10, theo lịch là tuần 0. Tuần 1 đã xong trước lịch, cả api lẫn web, trừ trang giới thiệu. Tiêu chí "xong khi" của tuần 1 (tạo trung tâm, đổi logo, Moov admin cộng credit, số dư đúng) có e2e chạy trên stack dev. Hạ tầng của tuần 0 hoãn, không chặn việc code. Tuần 2 đã bắt đầu: phần api của Code Engine (khoá tối thiểu, tạo lô, xem mã, huỷ và hoàn credit) xong ngày 28/10. Việc tiếp theo trong tuần 2: học sinh (OTP, thiết bị, kích hoạt), xuất Excel và PDF thẻ QR, giao diện web của Code Engine.
 
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
@@ -34,15 +34,18 @@ Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần �
 | Web: quản trị trung tâm (khung, tổng quan, giáo viên, thương hiệu) | Xong | Màu chính của trung tâm tô giao diện quản trị. Tổng quan có các bước thiết lập app; thêm số liệu khi có mã và học sinh |
 | Web: Moov admin (trung tâm, credit tay, sổ, trạng thái, cài đặt, nhật ký) | Xong | `GET /api/moov-admin/centers/{id}` thêm cho màn chi tiết |
 | Web: trang giới thiệu | Chưa làm | Chờ nội dung từ bên kinh doanh; tạm có lối vào đăng ký và đăng nhập |
-| Code Engine, học sinh, Studio, player, gamification, nạp VNPAY | Chưa làm | Từ tuần 2 |
+| Code Engine (api): khoá tối thiểu, tạo lô, danh sách lô và mã, huỷ mã hoàn credit | Xong | Migration V5. Quyền: TEACHER xem, OWNER tạo lô và huỷ. Trung tâm SUSPENDED/CLOSED hoặc bị khoá do mức nạp tối thiểu không tạo được lô. Có test song song (cùng `requestId`, nhiều lô tranh số dư, huỷ cùng lúc) và test trung tâm A không đụng được B |
+| Code Engine: xuất Excel, PDF thẻ QR, giao diện web | Chưa làm | Tuần 2. `schema.d.ts` chưa sinh lại cho các endpoint mới (cần api dev đang chạy) |
+| Học sinh: OTP, thiết bị, kích hoạt mã, deep link | Chưa làm | Tuần 2 |
+| Studio, player, gamification, nạp VNPAY | Chưa làm | Từ tuần 3 |
 
-**Số liệu:** api có 4 migration (V1–V4), 269 test xanh. Đã chạy thật trên api dev: tải logo qua Tomcat, giới hạn 2MB trả 413, icon phát đúng. Web lint, typecheck và build xanh; 14 kịch bản e2e × 2 kích thước (1366×768, 390×844) = 28 lượt xanh.
+**Số liệu:** api có 5 migration (V1–V5), 291 test xanh. Đã chạy thật trên api dev: tải logo qua Tomcat, giới hạn 2MB trả 413, icon phát đúng. Web lint, typecheck và build xanh; 14 kịch bản e2e × 2 kích thước (1366×768, 390×844) = 28 lượt xanh.
 
 **Rủi ro đang mở:**
 - Điều khoản chỉ là bản nháp `draft-1`, chờ luật sư (mục 3).
 - Chưa có `GcsFileStorage` (xem bảng trên): chặn deploy prod cho tới khi có bucket và bản cài đặt.
 - Hạ tầng và việc bên kinh doanh ở mục 3 (Zalo ZNS, VNPAY, VM) chưa bắt đầu; ZNS và VNPAY cần thời gian duyệt từ bên ngoài, chậm sẽ ảnh hưởng tuần 2 và 7.
-- Trạng thái trung tâm `SUSPENDED`/`CLOSED` mới được lưu, chưa chặn gì (làm cùng Code Engine).
+- Trạng thái trung tâm `SUSPENDED`/`CLOSED` mới chặn tạo lô mã; chưa chặn sửa bài (làm cùng Studio).
 
 ---
 

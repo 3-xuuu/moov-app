@@ -1,0 +1,362 @@
+package com.moovpark.moovapp.code.internal;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.center.CenterStatusGuard;
+import com.moovpark.moovapp.content.CourseCatalog;
+import com.moovpark.moovapp.credit.CreditLedger;
+import com.moovpark.moovapp.platform.AuditLog;
+import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.web.PageResponse;
+import com.moovpark.moovapp.shared.web.Paging;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/** Code Engine phía trung tâm: tạo lô (trừ credit), xem lô và mã, huỷ mã chưa kích hoạt (hoàn credit). Plan mục 4.7. */
+@Service
+class CodeBatchService {
+
+    static final String STATUS_AVAILABLE = "AVAILABLE";
+    static final String STATUS_ACTIVATED = "ACTIVATED";
+    static final String STATUS_CANCELLED = "CANCELLED";
+    /** Không lưu trong DB: tính lúc đọc (AGENTS.md, quy tắc 9). */
+    static final String STATUS_EXPIRED = "EXPIRED";
+
+    /** Câu 7, 8. Cũng là các mốc của setting {@code code.credit_cost} và {@code ck_code_batches_duration}. */
+    private static final Set<Integer> DURATIONS = Set.of(3, 6, 12);
+
+    record NewBatch(UUID courseId, int quantity, int durationMonths, String validityFrom, String label, UUID requestId) {
+    }
+
+    record Counts(int available, int activated, int cancelled, int expired) {
+    }
+
+    record BatchView(UUID id, UUID courseId, String courseTitle, String label, int quantity, int durationMonths,
+                     String validityFrom, Instant expiresAt, int creditPerCode, int creditTotal, Instant createdAt, Counts counts) {
+    }
+
+    /** @param created false nếu là lần gửi lặp cùng requestId: trả lô cũ, không trừ credit lần nữa */
+    record Issued(BatchView batch, boolean created) {
+    }
+
+    record CodeView(UUID id, int seq, String code, String status, Instant activatedAt, Instant cancelledAt) {
+    }
+
+    /** @param refundedCredits 0 nếu mã đã huỷ từ trước (bấm huỷ lần hai) */
+    record Cancelled(CodeView code, int refundedCredits) {
+    }
+
+    private record BatchRow(UUID id, UUID courseId, UUID requestId, String label, int quantity, int durationMonths,
+                            String validityFrom, Instant expiresAt, int creditPerCode, Instant createdAt) {
+
+        boolean expired(Instant now) {
+            return expiresAt != null && expiresAt.isBefore(now);
+        }
+    }
+
+    private static final String BATCH_COLUMNS =
+            "id, course_id, request_id, label, quantity, duration_months, validity_from, expires_at, credit_per_code, created_at";
+    private static final String CODE_COLUMNS = "id, seq, code, status, activated_at, cancelled_at";
+
+    private final JdbcClient jdbc;
+    private final JdbcTemplate jdbcTemplate;
+    private final TransactionTemplate tx;
+    private final CenterStatusGuard centerStatus;
+    private final CourseCatalog catalog;
+    private final CreditLedger ledger;
+    private final PlatformSettings settings;
+    private final AuditLog audit;
+
+    CodeBatchService(JdbcClient jdbc, JdbcTemplate jdbcTemplate, TransactionTemplate tx, CenterStatusGuard centerStatus,
+                     CourseCatalog catalog, CreditLedger ledger, PlatformSettings settings, AuditLog audit) {
+        this.jdbc = jdbc;
+        this.jdbcTemplate = jdbcTemplate;
+        this.tx = tx;
+        this.centerStatus = centerStatus;
+        this.catalog = catalog;
+        this.ledger = ledger;
+        this.settings = settings;
+        this.audit = audit;
+    }
+
+    // ── Tạo lô ────────────────────────────────────────────────────────────────
+
+    /**
+     * Một transaction (plan mục 4.7): khoá dòng {@code centers} và đòi ACTIVE, kiểm tra cờ khoá tạo mã và số dư, ghi sổ
+     * {@code CODE_ISSUE}, insert lô và các mã. Thiếu credit thì không có gì được ghi.
+     */
+    Issued create(UUID centerId, NewBatch request, UUID actorStaffId) {
+        Optional<BatchRow> existing = findByRequest(centerId, request.requestId());
+        if (existing.isPresent()) {
+            return replay(centerId, existing.get(), request);
+        }
+        try {
+            BatchView created = tx.execute(status -> issue(centerId, request, actorStaffId));
+            return new Issued(created, true);
+        } catch (DuplicateKeyException e) {
+            // Hai request cùng requestId chạy song song: bên thua rollback hết (kể cả credit đã trừ) rồi trả lô của bên thắng.
+            // Không thấy lô thì lỗi trùng đến từ chỗ khác (trùng mã: xác suất ~1e-18 với 80 bit), ném tiếp.
+            BatchRow winner = findByRequest(centerId, request.requestId()).orElseThrow(() -> e);
+            return replay(centerId, winner, request);
+        }
+    }
+
+    private BatchView issue(UUID centerId, NewBatch request, UUID actorStaffId) {
+        CourseCatalog.Course course = catalog.findUsable(centerId, request.courseId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học."));
+        if (!DURATIONS.contains(request.durationMonths())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_DURATION", "Thời hạn mã là 3, 6 hoặc 12 tháng.");
+        }
+        int maxPerBatch = settings.getInt("code.max_per_batch");
+        if (request.quantity() > maxPerBatch) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "BATCH_TOO_LARGE", "Mỗi lô tối đa " + maxPerBatch + " mã.");
+        }
+        int creditPerCode = creditPerCode(course.source(), request.durationMonths());
+
+        centerStatus.lockActive(centerId);
+
+        UUID batchId = UUID.randomUUID();
+        BatchRow batch = jdbc.sql("""
+                        INSERT INTO code_batches (id, center_id, course_id, request_id, label, quantity, duration_months,
+                                                  validity_from, expires_at, course_source, credit_per_code, created_by)
+                        VALUES (:id, :center, :course, :request, :label, :quantity, :months, :validity,
+                                CASE WHEN :validity = 'ISSUE' THEN now() + make_interval(months => :months) END,
+                                :source, :credit, :actor)
+                        RETURNING\s""" + BATCH_COLUMNS)
+                .param("id", batchId)
+                .param("center", centerId)
+                .param("course", course.id())
+                .param("request", request.requestId())
+                .param("label", request.label())
+                .param("quantity", request.quantity())
+                .param("months", request.durationMonths())
+                .param("validity", request.validityFrom())
+                .param("source", course.source())
+                .param("credit", creditPerCode)
+                .param("actor", actorStaffId)
+                .query(CodeBatchService::mapBatch)
+                .single();
+
+        int creditTotal = creditPerCode * request.quantity();
+        int balanceAfter = ledger.chargeCodeIssue(centerId, batchId, creditTotal, actorStaffId);
+
+        insertCodes(centerId, batchId, request.quantity());
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("courseId", course.id());
+        payload.put("quantity", request.quantity());
+        payload.put("durationMonths", request.durationMonths());
+        payload.put("validityFrom", request.validityFrom());
+        payload.put("creditTotal", creditTotal);
+        payload.put("balanceAfter", balanceAfter);
+        audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "code.batch_create", "code_batch", batchId.toString(), payload);
+
+        return view(batch, course.title(), new Counts(request.quantity(), 0, 0, 0));
+    }
+
+    private int creditPerCode(String source, int durationMonths) {
+        JsonNode cost = settings.get("code.credit_cost").path(source).path(String.valueOf(durationMonths));
+        if (!cost.isIntegralNumber()) {
+            // SettingValidator đảm bảo đủ nguồn và mốc 3/6/12: thiếu là setting hỏng, không phải lỗi người dùng.
+            throw new IllegalStateException("code.credit_cost thiếu " + source + "." + durationMonths);
+        }
+        return cost.intValue();
+    }
+
+    /** Insert theo nhóm (một lượt gửi cho cả lô 1.000 mã), id sinh ở app. */
+    private void insertCodes(UUID centerId, UUID batchId, int quantity) {
+        List<Object[]> rows = new ArrayList<>(quantity);
+        for (int seq = 1; seq <= quantity; seq++) {
+            rows.add(new Object[]{UUID.randomUUID(), centerId, batchId, seq, CodeFormat.generate()});
+        }
+        jdbcTemplate.batchUpdate("INSERT INTO activation_codes (id, center_id, batch_id, seq, code) VALUES (?, ?, ?, ?, ?)", rows);
+    }
+
+    /** Lần gửi lặp cùng requestId: trả lô cũ. Cùng requestId mà nội dung khác là lỗi của người gọi. */
+    private Issued replay(UUID centerId, BatchRow existing, NewBatch request) {
+        boolean same = existing.courseId().equals(request.courseId())
+                && existing.quantity() == request.quantity()
+                && existing.durationMonths() == request.durationMonths()
+                && existing.validityFrom().equals(request.validityFrom())
+                && Objects.equals(existing.label(), request.label());
+        if (!same) {
+            throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "requestId này đã được dùng cho một lô khác.");
+        }
+        return new Issued(views(centerId, List.of(existing)).getFirst(), false);
+    }
+
+    private Optional<BatchRow> findByRequest(UUID centerId, UUID requestId) {
+        return jdbc.sql("SELECT " + BATCH_COLUMNS + " FROM code_batches WHERE center_id = :center AND request_id = :request")
+                .param("center", centerId).param("request", requestId)
+                .query(CodeBatchService::mapBatch)
+                .optional();
+    }
+
+    // ── Xem ───────────────────────────────────────────────────────────────────
+
+    /** Bốn câu SELECT cố định cho mỗi trang, không tăng theo số lô. */
+    @Transactional(readOnly = true)
+    PageResponse<BatchView> list(UUID centerId, Paging paging) {
+        long total = jdbc.sql("SELECT count(*) FROM code_batches WHERE center_id = :center")
+                .param("center", centerId).query(Long.class).single();
+        List<BatchRow> rows = jdbc.sql("SELECT " + BATCH_COLUMNS
+                        + " FROM code_batches WHERE center_id = :center ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset")
+                .param("center", centerId).param("limit", paging.size()).param("offset", paging.offset())
+                .query(CodeBatchService::mapBatch)
+                .list();
+        return new PageResponse<>(views(centerId, rows), paging.page(), paging.size(), total);
+    }
+
+    @Transactional(readOnly = true)
+    BatchView get(UUID centerId, UUID batchId) {
+        return views(centerId, List.of(requireBatch(centerId, batchId))).getFirst();
+    }
+
+    @Transactional(readOnly = true)
+    PageResponse<CodeView> codes(UUID centerId, UUID batchId, Paging paging) {
+        BatchRow batch = requireBatch(centerId, batchId);
+        Instant now = Instant.now();
+        List<CodeView> items = jdbc.sql("SELECT " + CODE_COLUMNS
+                        + " FROM activation_codes WHERE center_id = :center AND batch_id = :batch ORDER BY seq LIMIT :limit OFFSET :offset")
+                .param("center", centerId).param("batch", batchId).param("limit", paging.size()).param("offset", paging.offset())
+                .query((rs, i) -> mapCode(rs, batch.expired(now)))
+                .list();
+        return new PageResponse<>(items, paging.page(), paging.size(), batch.quantity());
+    }
+
+    private BatchRow requireBatch(UUID centerId, UUID batchId) {
+        // Lọc theo center_id: lô của trung tâm khác trả 404 như không tồn tại.
+        return jdbc.sql("SELECT " + BATCH_COLUMNS + " FROM code_batches WHERE id = :id AND center_id = :center")
+                .param("id", batchId).param("center", centerId)
+                .query(CodeBatchService::mapBatch)
+                .optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CODE_BATCH_NOT_FOUND", "Không tìm thấy lô mã."));
+    }
+
+    /** Đếm trạng thái và lấy tên khoá cho cả danh sách: mỗi việc một câu SELECT. */
+    private List<BatchView> views(UUID centerId, List<BatchRow> rows) {
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> ids = rows.stream().map(BatchRow::id).toList();
+        Map<UUID, Map<String, Integer>> counts = new HashMap<>();
+        jdbc.sql("""
+                        SELECT batch_id, status, count(*) AS n FROM activation_codes
+                         WHERE center_id = :center AND batch_id IN (:ids) GROUP BY batch_id, status""")
+                .param("center", centerId).param("ids", ids)
+                .query((rs, i) -> counts.computeIfAbsent(rs.getObject("batch_id", UUID.class), k -> new HashMap<>())
+                        .put(rs.getString("status"), rs.getInt("n")))
+                .list();
+        Map<UUID, String> titles = catalog.titles(rows.stream().map(BatchRow::courseId).distinct().toList());
+
+        Instant now = Instant.now();
+        return rows.stream().map(row -> {
+            Map<String, Integer> byStatus = counts.getOrDefault(row.id(), Map.of());
+            int available = byStatus.getOrDefault(STATUS_AVAILABLE, 0);
+            // Lô "tính từ ngày cấp" đã quá hạn: mã chưa dùng thành EXPIRED (mục 2, điểm 2). Mã đã kích hoạt hết hạn theo
+            // access_end, tính khi có bảng enrollments.
+            boolean expired = row.expired(now);
+            Counts c = new Counts(expired ? 0 : available, byStatus.getOrDefault(STATUS_ACTIVATED, 0),
+                    byStatus.getOrDefault(STATUS_CANCELLED, 0), expired ? available : 0);
+            return view(row, titles.get(row.courseId()), c);
+        }).toList();
+    }
+
+    private static BatchView view(BatchRow row, String courseTitle, Counts counts) {
+        return new BatchView(row.id(), row.courseId(), courseTitle, row.label(), row.quantity(), row.durationMonths(),
+                row.validityFrom(), row.expiresAt(), row.creditPerCode(), row.creditPerCode() * row.quantity(), row.createdAt(), counts);
+    }
+
+    // ── Huỷ mã ────────────────────────────────────────────────────────────────
+
+    /**
+     * Huỷ mã chưa kích hoạt và hoàn đủ credit đã trừ cho mã đó (Câu 10). Đổi trạng thái bằng
+     * {@code UPDATE ... WHERE status = 'AVAILABLE'} (AGENTS.md, quy tắc 5): bấm huỷ hai lần, hay huỷ đúng lúc học sinh
+     * kích hoạt, thì chỉ một bên đổi được dòng. Mã EXPIRED của lô "tính từ ngày cấp" vẫn là AVAILABLE trong DB nên huỷ
+     * được để lấy lại credit (mục 2, điểm 2).
+     */
+    @Transactional
+    Cancelled cancel(UUID centerId, UUID codeId, UUID actorStaffId) {
+        record Changed(UUID batchId, int creditPerCode) {
+        }
+        Optional<Changed> changed = jdbc.sql("""
+                        UPDATE activation_codes c SET status = 'CANCELLED', cancelled_at = now(), cancelled_by = :actor
+                          FROM code_batches b
+                         WHERE c.id = :id AND c.center_id = :center AND c.status = 'AVAILABLE' AND b.id = c.batch_id
+                        RETURNING c.batch_id, b.credit_per_code""")
+                .param("actor", actorStaffId).param("id", codeId).param("center", centerId)
+                .query((rs, i) -> new Changed(rs.getObject("batch_id", UUID.class), rs.getInt("credit_per_code")))
+                .optional();
+
+        if (changed.isEmpty()) {
+            CodeView current = findCode(centerId, codeId)
+                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CODE_NOT_FOUND", "Không tìm thấy mã."));
+            if (STATUS_CANCELLED.equals(current.status())) {
+                return new Cancelled(current, 0);
+            }
+            throw new ApiException(HttpStatus.CONFLICT, "CODE_ALREADY_ACTIVATED", "Mã đã được kích hoạt nên không huỷ được.");
+        }
+
+        int refund = changed.get().creditPerCode();
+        Integer balanceAfter = refund > 0 ? ledger.refundCodeCancel(centerId, codeId, refund, actorStaffId) : null;
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("batchId", changed.get().batchId());
+        payload.put("refundedCredits", refund);
+        payload.put("balanceAfter", balanceAfter);
+        audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "code.cancel", "activation_code", codeId.toString(), payload);
+
+        return new Cancelled(findCode(centerId, codeId).orElseThrow(), refund);
+    }
+
+    private Optional<CodeView> findCode(UUID centerId, UUID codeId) {
+        return jdbc.sql("SELECT " + CODE_COLUMNS + " FROM activation_codes WHERE id = :id AND center_id = :center")
+                .param("id", codeId).param("center", centerId)
+                .query((rs, i) -> mapCode(rs, false))
+                .optional();
+    }
+
+    // ── Đọc dòng ──────────────────────────────────────────────────────────────
+
+    private static BatchRow mapBatch(ResultSet rs, int row) throws SQLException {
+        OffsetDateTime expiresAt = rs.getObject("expires_at", OffsetDateTime.class);
+        return new BatchRow(rs.getObject("id", UUID.class), rs.getObject("course_id", UUID.class), rs.getObject("request_id", UUID.class),
+                rs.getString("label"), rs.getInt("quantity"), rs.getInt("duration_months"), rs.getString("validity_from"),
+                expiresAt == null ? null : expiresAt.toInstant(), rs.getInt("credit_per_code"),
+                rs.getObject("created_at", OffsetDateTime.class).toInstant());
+    }
+
+    /** @param batchExpired lô "tính từ ngày cấp" đã quá hạn: mã AVAILABLE hiển thị EXPIRED */
+    private static CodeView mapCode(ResultSet rs, boolean batchExpired) throws SQLException {
+        String status = rs.getString("status");
+        if (batchExpired && STATUS_AVAILABLE.equals(status)) {
+            status = STATUS_EXPIRED;
+        }
+        return new CodeView(rs.getObject("id", UUID.class), rs.getInt("seq"), CodeFormat.display(rs.getString("code")), status,
+                instant(rs, "activated_at"), instant(rs, "cancelled_at"));
+    }
+
+    private static Instant instant(ResultSet rs, String column) throws SQLException {
+        OffsetDateTime value = rs.getObject(column, OffsetDateTime.class);
+        return value == null ? null : value.toInstant();
+    }
+}
