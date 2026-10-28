@@ -385,7 +385,7 @@ App học sinh là PWA, cài ra màn hình chính trên Android và iOS (plan m�
 
 VM prod là e2-medium shared-core: api, web và Postgres dùng chung khoảng 1 vCPU. Mục tiêu tải và lộ trình nâng cấp ở plan mục 4.12.
 
-- Xuất PDF, Excel lớn và gửi email hàng loạt chạy bằng job nền, giới hạn số job chạy cùng lúc, ghi file ra GCS. Không chạy trong request: hết RAM là api tắt (`ExitOnOutOfMemoryError`).
+- Xuất PDF, Excel lớn và gửi email hàng loạt chạy bằng job nền, giới hạn số job chạy cùng lúc, ghi file ra GCS. Không chạy trong request: hết RAM là api tắt (`ExitOnOutOfMemoryError`). Ngoại lệ duy nhất: Excel và PDF thẻ in của một lô mã (có trần, đã đo, chỉ một PDF cùng lúc mỗi instance), xem mục Code Engine và plan mục 4.12. Báo cáo lớn của tuần 6 không được dùng ngoại lệ này.
 - Upload stream thẳng lên GCS, không đọc cả file vào RAM.
 - XP tuần, streak, bảng xếp hạng và báo cáo đọc từ bảng cộng dồn, cập nhật lúc chấm bài. Không `SUM/GROUP BY` trên `activity_attempts` mỗi lần mở trang.
 - `course_versions` không đổi sau khi xuất bản: cache trong RAM theo version id.

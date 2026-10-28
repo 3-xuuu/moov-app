@@ -340,7 +340,7 @@ SĐT và email của học sinh mã hoá AES-GCM. Tra cứu bằng blind index.
 - Ước lượng trần: 80–150 request/giây, tức khoảng 1.000 học sinh học cùng lúc. Con số này phải đo lại bằng load test ở tuần 7 (mục 7.4).
 
 **Quy tắc để không nghẽn sớm** (chi tiết ở `AGENTS.md`, mục Hiệu năng):
-- Xuất PDF, Excel lớn và gửi email hàng loạt chạy nền, không chạy trong request.
+- Gửi email hàng loạt và báo cáo lớn (xuất Excel báo cáo học sinh, tuần 6) chạy nền, không chạy trong request. Ngoại lệ: Excel và PDF thẻ in của MỘT lô mã (trần `code.max_per_batch`, mặc định 1.000) ghi thẳng ra response, mỗi instance chỉ dựng một PDF cùng lúc. Đo ngày 28/10 trên máy dev, lô 1.000 mã: PDF 1,6 MB mất 1,2–2,0 giây, Excel 50 KB mất 0,1 giây, đỉnh heap khoảng 110 MB (đã gồm ~45 MB nền) trong khi heap api tối đa khoảng 700 MB. Chưa đo trên e2-medium dùng chung CPU: đo lại ở tuần 7 (mục 7.4); chậm hoặc nặng quá thì chuyển sang job nền với `export_jobs` và `FileStorage` riêng tư.
 - Upload stream thẳng lên GCS.
 - Số liệu tổng hợp (XP tuần, streak, bảng xếp hạng, báo cáo) đọc từ bảng cộng dồn.
 - Cache `course_versions` đã xuất bản và URL ký GCS.
@@ -455,6 +455,6 @@ Chạy `cd api && bash ./gradlew test`. Test dùng embedded-postgres. Các case 
 
 - Script k6 đặt ở `loadtest/`. Viết ở tuần 7, khi đã có luồng học.
 - Chạy trên VM tạm cùng loại e2-medium, dựng bằng chính `infra/docker-compose.yml`, dùng `LogOtpSender`. Đo xong thì xoá VM. Không load test trên prod.
-- Kịch bản: 300 học sinh ảo, mỗi em mở bài và nộp activity mỗi 15–20 giây, chạy 30 phút. Cùng lúc, 1 trung tâm tạo lô 1.000 mã và xuất PDF thẻ.
+- Kịch bản: 300 học sinh ảo, mỗi em mở bài và nộp activity mỗi 15–20 giây, chạy 30 phút. Cùng lúc, 1 trung tâm tạo lô 1.000 mã và xuất PDF thẻ (PDF dựng ngay trong request, xem mục 4.12: ghi lại thời gian và RAM đo được).
 - Đạt khi: p95 dưới 500ms, lỗi dưới 1%, container api không khởi động lại, RAM các container không chạm `mem_limit`.
 - Đạt xong thì tăng dần số học sinh ảo tới khi p95 vượt 500ms. Ghi con số trần đo được vào mục 4.12.
