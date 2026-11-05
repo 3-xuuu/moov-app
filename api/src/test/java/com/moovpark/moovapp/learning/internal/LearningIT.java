@@ -1,0 +1,510 @@
+package com.moovpark.moovapp.learning.internal;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.testsupport.RecordingOtpSender;
+import com.moovpark.moovapp.testsupport.StaffFixtures;
+import com.moovpark.moovapp.testsupport.StudentFixtures;
+import com.moovpark.moovapp.testsupport.TestDb;
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * App học của học sinh (plan mục 4.9, tuần 4): chỉ thấy bản đã xuất bản, không bao giờ nhận đáp án trước khi nộp, chấm điểm
+ * phía server, nộp lại không tính hai lần, lần nộp đầu mới tính điểm, quyền học theo mã đã kích hoạt, tách trung tâm, máy
+ * đang học.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+class LearningIT {
+
+    private static final String ORIGIN = StaffFixtures.ORIGIN;
+    private static final byte[] PNG_HEAD = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+    private static final String PHONE = "+84912345678";
+    private static final String PHONE_2 = "+84987654321";
+    private static final String TEXT = "{\"type\":\"TEXT\",\"markdown\":\"Đề bài\"}";
+
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    JdbcTemplate jdbc;
+    @Autowired
+    PasswordEncoder encoder;
+    @Autowired
+    RecordingOtpSender otpSender;
+    final ObjectMapper json = new ObjectMapper();
+
+    UUID centerA;
+    UUID centerB;
+    Cookie ownerA;
+    Cookie ownerB;
+    StudentFixtures students;
+    StudentFixtures.Browser anna;
+    UUID courseA;
+    UUID lessonA;
+    UUID mediaA;
+    final Map<String, UUID> activity = new LinkedHashMap<>();
+
+    @BeforeEach
+    void setUp() throws Exception {
+        TestDb.resetStaffAndCenters(jdbc);
+        resetSettings();
+        otpSender.reset();
+        StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
+        centerA = fixtures.createCenter("center-a");
+        centerB = fixtures.createCenter("center-b");
+        ownerA = member(fixtures, centerA, "owner-a@example.com");
+        ownerB = member(fixtures, centerB, "owner-b@example.com");
+        students = new StudentFixtures(mvc, jdbc, otpSender);
+        anna = students.loginWithPhone(PHONE, null);
+
+        courseA = createCourse("a", ownerA, "Cambridge Starters");
+        UUID module = addModule("a", ownerA, courseA, "Unit 1");
+        lessonA = addLesson("a", ownerA, courseA, module, "Animals");
+        mediaA = uploadImage("a", ownerA);
+        buildActivities();
+        publish("a", ownerA, courseA);
+        enroll(anna, courseA, "now() + interval '30 days'");
+    }
+
+    @AfterEach
+    void cleanUp() {
+        TestDb.resetStaffAndCenters(jdbc);
+        resetSettings();
+        otpSender.reset();
+    }
+
+    private void buildActivities() throws Exception {
+        add("CONTENT", "Đọc", "{\"blocks\":[" + TEXT + ",{\"type\":\"IMAGE\",\"mediaId\":\"" + mediaA + "\",\"alt\":\"mèo\"}]}");
+        add("FLASHCARD", "Thẻ", "{\"cards\":[{\"front\":\"cat\",\"back\":\"mèo\"}]}");
+        add("MCQ", "Chọn", "{\"prompt\":[" + TEXT + "],\"options\":[{\"id\":\"a\",\"text\":\"Một\",\"correct\":true},{\"id\":\"b\",\"text\":\"Hai\"},{\"id\":\"c\",\"text\":\"Ba\"}],\"explanation\":\"EXPL-MCQ-secret\"}");
+        add("FILL_BLANK", "Điền", "{\"text\":\"I {{1}} to {{2}}.\",\"blanks\":[{\"answers\":[\"go-secret\"]},{\"answers\":[\"school-secret\"]}],\"explanation\":\"EXPL-FILL-secret\"}");
+        add("MATCH", "Nối", "{\"pairs\":[{\"id\":\"p1\",\"left\":\"cat\",\"right\":\"mèo\"},{\"id\":\"p2\",\"left\":\"dog\",\"right\":\"chó\"},{\"id\":\"p3\",\"left\":\"cow\",\"right\":\"bò\"}]}");
+        add("ORDER", "Xếp", "{\"items\":[{\"id\":\"i1\",\"text\":\"one\"},{\"id\":\"i2\",\"text\":\"two\"},{\"id\":\"i3\",\"text\":\"three\"},{\"id\":\"i4\",\"text\":\"four\"}]}");
+        add("NUMERIC", "Số", "{\"prompt\":[" + TEXT + "],\"answer\":42.5,\"tolerance\":0.5,\"unit\":\"kg\",\"explanation\":\"EXPL-NUM-secret\"}");
+    }
+
+    // ── Chỉ thấy bản đã xuất bản, không có đáp án ─────────────────────────────
+
+    @Test
+    void theLessonIsDeliveredWithoutAnyAnswerOrExplanationAndWithSignedMediaUrls() throws Exception {
+        String lesson = mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lessonA, anna, "a")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.activities.length()").value(7)).andReturn().getResponse().getContentAsString();
+
+        for (String leaked : List.of("secret", "\"correct\"", "\"answers\"", "\"answer\"", "tolerance", "explanation", "mediaId", "42.5", "go-", "school-")) {
+            assertThat(lesson).as("không được lộ %s", leaked).doesNotContain(leaked);
+        }
+        JsonNode tree = json.readTree(lesson);
+        JsonNode content = tree.get("activities").get(0).get("content");
+        String imageUrl = content.at("/blocks/1/url").asText();
+        assertThat(imageUrl).startsWith("/api/public/media/centers/" + centerA + "/media/");
+        mvc.perform(get(imageUrl)).andExpect(status().isOk());
+        // Câu hỏi vẫn có đủ phần để làm bài.
+        JsonNode mcq = tree.get("activities").get(2).get("content");
+        assertThat(mcq.get("options")).hasSize(3);
+        assertThat(mcq.get("options").get(0).fieldNames()).toIterable().containsExactlyInAnyOrder("id", "text");
+        assertThat(tree.get("activities").get(3).get("content").get("blankCount").asInt()).isEqualTo(2);
+        assertThat(tree.get("activities").get(6).get("content").get("unit").asText()).isEqualTo("kg");
+        assertThat(tree.get("activities").get(0).get("done").asBoolean()).isFalse();
+    }
+
+    @Test
+    void orderItemsAndMatchRightsAreShuffledAndAnOrderIsNeverDeliveredAlreadySolved() throws Exception {
+        Set<String> orders = new HashSet<>();
+        Set<String> rightOrders = new HashSet<>();
+        for (int i = 0; i < 40; i++) {
+            JsonNode tree = body(mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lessonA, anna, "a")).andExpect(status().isOk()));
+            List<String> items = new ArrayList<>();
+            tree.at("/activities/5/content/items").forEach(n -> items.add(n.get("id").asText()));
+            assertThat(items).as("đề ORDER không được phát ra đã đúng thứ tự").isNotEqualTo(List.of("i1", "i2", "i3", "i4"));
+            assertThat(items).containsExactlyInAnyOrder("i1", "i2", "i3", "i4");
+            orders.add(String.join(",", items));
+            List<String> rights = new ArrayList<>();
+            tree.at("/activities/4/content/rights").forEach(n -> rights.add(n.get("id").asText()));
+            assertThat(rights).containsExactlyInAnyOrder("p1", "p2", "p3");
+            rightOrders.add(String.join(",", rights));
+            assertThat(tree.at("/activities/4/content/lefts/0/id").asText()).isEqualTo("p1");
+        }
+        assertThat(orders.size()).as("thứ tự thay đổi giữa các lần phát").isGreaterThan(1);
+        assertThat(rightOrders.size()).isGreaterThan(1);
+    }
+
+    @Test
+    void studentsOnlySeeThePublishedVersionNeverTheDraft() throws Exception {
+        String mcq = activity.get("MCQ").toString();
+        // Sửa bản nháp: đổi đáp án đúng sang b, đổi tên bài. Chưa xuất bản.
+        updateDraft("MCQ", "Bản nháp", "{\"prompt\":[" + TEXT + "],\"options\":[{\"id\":\"a\",\"text\":\"Một\"},{\"id\":\"b\",\"text\":\"Hai\",\"correct\":true},{\"id\":\"c\",\"text\":\"Ba\"}]}");
+
+        JsonNode lesson = body(mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lessonA, anna, "a")).andExpect(status().isOk()));
+        assertThat(lesson.at("/activities/2/title").asText()).isEqualTo("Chọn");
+        // Chấm theo bản đã xuất bản: "a" vẫn đúng.
+        submit(anna, "a", courseA, mcq, UUID.randomUUID(), "{\"optionIds\":[\"a\"]}").andExpect(status().isOk()).andExpect(jsonPath("$.correct").value(true));
+
+        // Xuất bản lại: giờ "b" mới đúng, và học sinh thấy tên mới.
+        publish("a", ownerA, courseA);
+        submit(anna, "a", courseA, mcq, UUID.randomUUID(), "{\"optionIds\":[\"b\"]}").andExpect(status().isOk()).andExpect(jsonPath("$.correct").value(true));
+        mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lessonA, anna, "a")).andExpect(jsonPath("$.activities[2].title").value("Bản nháp"));
+    }
+
+    @Test
+    void anActivityDeletedAndRepublishedDisappearsAndNoLongerCountsTowardsProgress() throws Exception {
+        submit(anna, "a", courseA, activity.get("CONTENT").toString(), UUID.randomUUID(), "{}").andExpect(status().isOk());
+        mvc.perform(getS("/api/student/courses/" + courseA, anna, "a")).andExpect(jsonPath("$.activitiesTotal").value(7)).andExpect(jsonPath("$.activitiesDone").value(1));
+
+        sendStaff(delete("/api/admin/courses/" + courseA + "/activities/" + activity.get("CONTENT")), "a", ownerA).andExpect(status().isOk());
+        // Chưa xuất bản lại: học sinh vẫn làm được bài đó (nó còn trong bản đã xuất bản).
+        submit(anna, "a", courseA, activity.get("CONTENT").toString(), UUID.randomUUID(), "{}").andExpect(status().isOk());
+        publish("a", ownerA, courseA);
+
+        mvc.perform(getS("/api/student/courses/" + courseA, anna, "a")).andExpect(jsonPath("$.activitiesTotal").value(6)).andExpect(jsonPath("$.activitiesDone").value(0));
+        submit(anna, "a", courseA, activity.get("CONTENT").toString(), UUID.randomUUID(), "{}").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("ACTIVITY_NOT_FOUND"));
+        // Tiến độ của bài đã xoá vẫn nằm trong DB (không bị xoá theo), chỉ không được tính.
+        assertThat(count("activity_progress")).isEqualTo(1);
+    }
+
+    // ── Chấm điểm ─────────────────────────────────────────────────────────────
+
+    @Test
+    void everyTypeIsScoredOnTheServerAndTheAnswerIsRevealedAfterSubmitting() throws Exception {
+        submit(anna, "a", courseA, activity.get("CONTENT").toString(), UUID.randomUUID(), "{}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.fraction").value(1.0)).andExpect(jsonPath("$.pointsPossible").value(0)).andExpect(jsonPath("$.pointsEarned").value(0)).andExpect(jsonPath("$.counted").value(true));
+        submit(anna, "a", courseA, activity.get("FLASHCARD").toString(), UUID.randomUUID(), "{}").andExpect(status().isOk()).andExpect(jsonPath("$.correct").value(true));
+
+        submit(anna, "a", courseA, activity.get("MCQ").toString(), UUID.randomUUID(), "{\"optionIds\":[\"c\"]}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.correct").value(false)).andExpect(jsonPath("$.pointsEarned").value(0)).andExpect(jsonPath("$.pointsPossible").value(10))
+                .andExpect(jsonPath("$.feedback.correct.optionIds[0]").value("a")).andExpect(jsonPath("$.feedback.explanation").value("EXPL-MCQ-secret"));
+        submit(anna, "a", courseA, activity.get("FILL_BLANK").toString(), UUID.randomUUID(), "{\"answers\":[\"GO-secret\",\"nope\"]}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.fraction").value(0.5)).andExpect(jsonPath("$.pointsEarned").value(5)).andExpect(jsonPath("$.correct").value(false))
+                .andExpect(jsonPath("$.feedback.results[0]").value(true)).andExpect(jsonPath("$.feedback.results[1]").value(false)).andExpect(jsonPath("$.feedback.correct.answers[1]").value("school-secret"));
+        submit(anna, "a", courseA, activity.get("MATCH").toString(), UUID.randomUUID(), "{\"pairs\":{\"p1\":\"p1\",\"p2\":\"p3\",\"p3\":\"p2\"}}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.fraction").value(0.3333)).andExpect(jsonPath("$.pointsEarned").value(3));
+        submit(anna, "a", courseA, activity.get("ORDER").toString(), UUID.randomUUID(), "{\"itemIds\":[\"i1\",\"i2\",\"i3\",\"i4\"]}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.correct").value(true)).andExpect(jsonPath("$.pointsEarned").value(10));
+        submit(anna, "a", courseA, activity.get("NUMERIC").toString(), UUID.randomUUID(), "{\"value\":42.9}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.correct").value(true)).andExpect(jsonPath("$.feedback.correct.value").value(42.5));
+
+        assertThat(count("activity_attempts")).isEqualTo(7);
+        assertThat(count("activity_progress")).isEqualTo(7);
+        mvc.perform(getS("/api/student/courses/" + courseA, anna, "a")).andExpect(jsonPath("$.activitiesDone").value(7)).andExpect(jsonPath("$.lessonsDone").value(1));
+        // Điểm lưu trong DB đúng bằng điểm trả về cho client.
+        assertThat(jdbc.queryForList("SELECT activity_type || ':' || points_earned || '/' || points_possible FROM activity_attempts ORDER BY activity_type", String.class))
+                .contains("MCQ:0/10", "FILL_BLANK:5/10", "MATCH:3/10", "ORDER:10/10", "NUMERIC:10/10", "CONTENT:0/0", "FLASHCARD:0/0");
+    }
+
+    @Test
+    void onlyTheFirstAttemptCountsAndLaterOnesAreKeptButNotCounted() throws Exception {
+        String mcq = activity.get("MCQ").toString();
+
+        submit(anna, "a", courseA, mcq, UUID.randomUUID(), "{\"optionIds\":[\"b\"]}").andExpect(jsonPath("$.counted").value(true)).andExpect(jsonPath("$.pointsEarned").value(0));
+        submit(anna, "a", courseA, mcq, UUID.randomUUID(), "{\"optionIds\":[\"a\"]}").andExpect(jsonPath("$.counted").value(false)).andExpect(jsonPath("$.correct").value(true));
+
+        assertThat(jdbc.queryForMap("SELECT first_points, attempts, best_fraction FROM activity_progress"))
+                .containsEntry("first_points", 0).containsEntry("attempts", 2).containsEntry("best_fraction", new java.math.BigDecimal("1.0000"));
+        assertThat(jdbc.queryForList("SELECT counted FROM activity_attempts ORDER BY created_at", Boolean.class)).containsExactly(true, false);
+    }
+
+    @Test
+    void sendingTheSameAttemptIdAgainReturnsTheStoredResultAndChangesNothing() throws Exception {
+        String mcq = activity.get("MCQ").toString();
+        UUID attemptId = UUID.randomUUID();
+
+        JsonNode first = body(submit(anna, "a", courseA, mcq, attemptId, "{\"optionIds\":[\"b\"]}").andExpect(status().isOk()).andExpect(jsonPath("$.replay").value(false)));
+        // Mạng lỗi, app gửi lại đúng id (kể cả khi đáp án trong body khác đi: id mới là khoá).
+        JsonNode again = body(submit(anna, "a", courseA, mcq, attemptId, "{\"optionIds\":[\"a\"]}").andExpect(status().isOk()).andExpect(jsonPath("$.replay").value(true)));
+
+        assertThat(again.get("fraction")).isEqualTo(first.get("fraction"));
+        assertThat(again.get("pointsEarned")).isEqualTo(first.get("pointsEarned"));
+        assertThat(again.get("counted")).isEqualTo(first.get("counted"));
+        assertThat(again.get("feedback")).isEqualTo(first.get("feedback"));
+        assertThat(count("activity_attempts")).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT attempts FROM activity_progress", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void anAttemptIdCannotBeBorrowedByAnotherStudentOrAnotherActivity() throws Exception {
+        StudentFixtures.Browser bob = students.loginWithPhone(PHONE_2, null);
+        enroll(bob, courseA, "now() + interval '30 days'");
+        UUID attemptId = UUID.randomUUID();
+        submit(anna, "a", courseA, activity.get("MCQ").toString(), attemptId, "{\"optionIds\":[\"a\"]}").andExpect(status().isOk());
+
+        submit(bob, "a", courseA, activity.get("MCQ").toString(), attemptId, "{\"optionIds\":[\"a\"]}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ATTEMPT_ID_REUSED"));
+        submit(anna, "a", courseA, activity.get("NUMERIC").toString(), attemptId, "{\"value\":1}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ATTEMPT_ID_REUSED"));
+
+        assertThat(count("activity_attempts")).isEqualTo(1);
+    }
+
+    @Test
+    void malformedAnswersAreRefusedAndStoreNothing() throws Exception {
+        String mcq = activity.get("MCQ").toString();
+
+        submit(anna, "a", courseA, mcq, UUID.randomUUID(), "{\"optionIds\":[\"zzz\"]}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ANSWER_INVALID"));
+        submit(anna, "a", courseA, mcq, UUID.randomUUID(), "{\"optionIds\":[\"a\",\"b\"]}").andExpect(status().isBadRequest());
+        submit(anna, "a", courseA, mcq, UUID.randomUUID(), "{\"hack\":1}").andExpect(status().isBadRequest());
+        submit(anna, "a", courseA, activity.get("FILL_BLANK").toString(), UUID.randomUUID(), "{\"answers\":[\"x\"]}").andExpect(status().isBadRequest());
+        submit(anna, "a", courseA, activity.get("ORDER").toString(), UUID.randomUUID(), "{\"itemIds\":[\"i1\"]}").andExpect(status().isBadRequest());
+        submit(anna, "a", courseA, activity.get("NUMERIC").toString(), UUID.randomUUID(), "{\"value\":\"abc\"}").andExpect(status().isBadRequest());
+        mvc.perform(postS("/api/student/courses/" + courseA + "/activities/" + mcq + "/attempts", anna, "a", "{\"answer\":{\"optionIds\":[\"a\"]}}")).andExpect(status().isBadRequest());
+        mvc.perform(postS("/api/student/courses/" + courseA + "/activities/" + mcq + "/attempts", anna, "a",
+                "{\"clientAttemptId\":\"" + UUID.randomUUID() + "\",\"answer\":{\"optionIds\":[\"" + "a".repeat(9000) + "\"]}}")).andExpect(status().isBadRequest());
+
+        assertThat(count("activity_attempts")).isZero();
+        assertThat(count("activity_progress")).isZero();
+    }
+
+    @Test
+    void parallelFirstAttemptsOfOneActivityHaveExactlyOneCountedAndParallelReplaysStoreOnce() throws Exception {
+        String mcq = activity.get("MCQ").toString();
+
+        inParallel(6, () -> submit(anna, "a", courseA, mcq, UUID.randomUUID(), "{\"optionIds\":[\"b\"]}").andReturn().getResponse().getStatus());
+
+        assertThat(count("activity_attempts")).isEqualTo(6);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM activity_attempts WHERE counted", Long.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT attempts FROM activity_progress", Integer.class)).isEqualTo(6);
+
+        UUID same = UUID.randomUUID();
+        String numeric = activity.get("NUMERIC").toString();
+        List<Integer> statuses = inParallel(6, () -> submit(anna, "a", courseA, numeric, same, "{\"value\":42.5}").andReturn().getResponse().getStatus());
+        assertThat(statuses).containsOnly(200);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM activity_attempts WHERE client_attempt_id = ?", Long.class, same)).isEqualTo(1);
+    }
+
+    @Test
+    void theAttemptRateLimitComesFromSettings() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'learning.attempts_per_hour'");
+        String mcq = activity.get("MCQ").toString();
+
+        submit(anna, "a", courseA, mcq, UUID.randomUUID(), "{\"optionIds\":[\"a\"]}").andExpect(status().isOk());
+        submit(anna, "a", courseA, mcq, UUID.randomUUID(), "{\"optionIds\":[\"a\"]}").andExpect(status().isOk());
+        submit(anna, "a", courseA, mcq, UUID.randomUUID(), "{\"optionIds\":[\"a\"]}").andExpect(status().isTooManyRequests());
+        assertThat(count("activity_attempts")).isEqualTo(2);
+    }
+
+    // ── Quyền học, tách trung tâm, máy đang học ───────────────────────────────
+
+    @Test
+    void aStudentWhoNeverActivatedTheCourseGetsNotFoundEverywhere() throws Exception {
+        StudentFixtures.Browser stranger = students.loginWithPhone(PHONE_2, null);
+
+        mvc.perform(getS("/api/student/courses", stranger, "a")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(getS("/api/student/courses/" + courseA, stranger, "a")).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("COURSE_NOT_FOUND"));
+        mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lessonA, stranger, "a")).andExpect(status().isNotFound());
+        submit(stranger, "a", courseA, activity.get("MCQ").toString(), UUID.randomUUID(), "{\"optionIds\":[\"a\"]}").andExpect(status().isNotFound());
+        assertThat(count("activity_attempts")).isZero();
+    }
+
+    @Test
+    void theCourseOfOneCenterIsInvisibleOnAnotherCentersHostEvenToAnEnrolledStudent() throws Exception {
+        mvc.perform(getS("/api/student/courses", anna, "b")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(getS("/api/student/courses/" + courseA, anna, "b")).andExpect(status().isNotFound());
+        mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lessonA, anna, "b")).andExpect(status().isNotFound());
+        submit(anna, "b", courseA, activity.get("MCQ").toString(), UUID.randomUUID(), "{\"optionIds\":[\"a\"]}").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anExpiredEnrollmentCannotLearnButKeepsItsProgressAndCanRenew() throws Exception {
+        submit(anna, "a", courseA, activity.get("CONTENT").toString(), UUID.randomUUID(), "{}").andExpect(status().isOk());
+        jdbc.update("UPDATE enrollments SET access_end = now() - interval '1 minute', access_start = now() - interval '2 days'");
+
+        mvc.perform(getS("/api/student/courses/" + courseA, anna, "a")).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ENROLLMENT_EXPIRED"));
+        mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lessonA, anna, "a")).andExpect(status().isForbidden());
+        submit(anna, "a", courseA, activity.get("MCQ").toString(), UUID.randomUUID(), "{\"optionIds\":[\"a\"]}").andExpect(status().isForbidden());
+        mvc.perform(getS("/api/student/courses", anna, "a")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].expired").value(true)).andExpect(jsonPath("$[0].activitiesDone").value(1));
+
+        // Gia hạn: cùng dòng enrollments, tiến độ còn nguyên.
+        jdbc.update("UPDATE enrollments SET access_end = now() + interval '30 days'");
+        mvc.perform(getS("/api/student/courses/" + courseA, anna, "a")).andExpect(status().isOk()).andExpect(jsonPath("$.activitiesDone").value(1));
+    }
+
+    @Test
+    void theCourseListShowsPublishedCoursesWithProgressAndSkipsUnpublishedOnes() throws Exception {
+        UUID draft = createCourse("a", ownerA, "Chưa xuất bản");
+        enroll(anna, draft, "now() + interval '30 days'");
+        submit(anna, "a", courseA, activity.get("CONTENT").toString(), UUID.randomUUID(), "{}").andExpect(status().isOk());
+
+        mvc.perform(getS("/api/student/courses", anna, "a")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].courseId").value(courseA.toString())).andExpect(jsonPath("$[0].title").value("Cambridge Starters"))
+                .andExpect(jsonPath("$[0].expired").value(false)).andExpect(jsonPath("$[0].lessonsTotal").value(1))
+                .andExpect(jsonPath("$[0].lessonsDone").value(0)).andExpect(jsonPath("$[0].activitiesTotal").value(7)).andExpect(jsonPath("$[0].activitiesDone").value(1));
+        mvc.perform(getS("/api/student/courses/" + draft, anna, "a")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theOutlineShowsPerActivityDoneFlags() throws Exception {
+        submit(anna, "a", courseA, activity.get("MCQ").toString(), UUID.randomUUID(), "{\"optionIds\":[\"b\"]}").andExpect(status().isOk());
+
+        JsonNode course = body(mvc.perform(getS("/api/student/courses/" + courseA, anna, "a")).andExpect(status().isOk()));
+        JsonNode lesson = course.at("/modules/0/lessons/0");
+        assertThat(lesson.get("activitiesTotal").asInt()).isEqualTo(7);
+        assertThat(lesson.get("activitiesDone").asInt()).isEqualTo(1);
+        assertThat(lesson.at("/activities/2/done").asBoolean()).isTrue();
+        assertThat(lesson.at("/activities/0/done").asBoolean()).isFalse();
+        assertThat(course.toString()).doesNotContain("secret").doesNotContain("correct");
+    }
+
+    @Test
+    void onlyTheDeviceThatIsLearningCanLearn() throws Exception {
+        StudentFixtures.Browser laptop = students.loginWithPhone(PHONE, null);
+
+        mvc.perform(getS("/api/student/courses", anna, "a")).andExpect(status().isOk());
+        mvc.perform(getS("/api/student/courses", laptop, "a")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OTHER_DEVICE_ACTIVE"));
+        submit(laptop, "a", courseA, activity.get("MCQ").toString(), UUID.randomUUID(), "{\"optionIds\":[\"a\"]}").andExpect(status().isConflict());
+        assertThat(count("activity_attempts")).isZero();
+    }
+
+    @Test
+    void anonymousRequestsAreUnauthorized() throws Exception {
+        mvc.perform(get("/api/student/courses").header("X-Forwarded-Host", host("a"))).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/student/courses/" + courseA + "/activities/" + activity.get("MCQ") + "/attempts").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
+    }
+
+    // ── Hỗ trợ ────────────────────────────────────────────────────────────────
+
+    private static String host(String suffix) {
+        return "center-" + suffix + ".app.moovpark.com";
+    }
+
+    private MockHttpServletRequestBuilder getS(String path, StudentFixtures.Browser by, String suffix) {
+        return get(path).header("X-Forwarded-Host", host(suffix)).cookie(by.cookies());
+    }
+
+    private MockHttpServletRequestBuilder postS(String path, StudentFixtures.Browser by, String suffix, String body) {
+        return post(path).header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by.cookies()).contentType(MediaType.APPLICATION_JSON).content(body);
+    }
+
+    private ResultActions submit(StudentFixtures.Browser by, String suffix, UUID course, String activityId, UUID attemptId, String answerJson) throws Exception {
+        return mvc.perform(postS("/api/student/courses/" + course + "/activities/" + activityId + "/attempts", by, suffix,
+                "{\"clientAttemptId\":\"" + attemptId + "\",\"answer\":" + answerJson + "}"));
+    }
+
+    private void enroll(StudentFixtures.Browser student, UUID course, String endExpression) {
+        UUID center = jdbc.queryForObject("SELECT center_id FROM courses WHERE id = ?", UUID.class, course);
+        jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', " + endExpression + ")",
+                student.studentId(), center, course);
+    }
+
+    private ResultActions sendStaff(MockHttpServletRequestBuilder request, String suffix, Cookie by) throws Exception {
+        return mvc.perform(request.header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by));
+    }
+
+    private ResultActions sendStaff(MockHttpServletRequestBuilder request, String suffix, Cookie by, Object body) throws Exception {
+        return mvc.perform(request.header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)));
+    }
+
+    private void add(String type, String title, String contentJson) throws Exception {
+        JsonNode tree = body(sendStaff(post("/api/admin/courses/" + courseA + "/lessons/" + lessonA + "/activities"), "a", ownerA,
+                Map.of("type", type, "title", title, "content", json.readTree(contentJson))).andExpect(status().isCreated()));
+        JsonNode activities = tree.at("/modules/0/lessons/0/activities");
+        activity.put(type, UUID.fromString(activities.get(activities.size() - 1).get("id").asText()));
+    }
+
+    private void updateDraft(String type, String title, String contentJson) throws Exception {
+        sendStaff(put("/api/admin/courses/" + courseA + "/activities/" + activity.get(type)), "a", ownerA,
+                Map.of("type", type, "title", title, "content", json.readTree(contentJson))).andExpect(status().isOk());
+    }
+
+    private void publish(String suffix, Cookie by, UUID course) throws Exception {
+        sendStaff(post("/api/admin/courses/" + course + "/publish"), suffix, by, Map.of()).andExpect(status().isOk());
+    }
+
+    private UUID createCourse(String suffix, Cookie by, String title) throws Exception {
+        return UUID.fromString(body(sendStaff(post("/api/admin/courses"), suffix, by, Map.of("title", title)).andExpect(status().isCreated())).get("id").asText());
+    }
+
+    private UUID addModule(String suffix, Cookie by, UUID course, String title) throws Exception {
+        JsonNode modules = body(sendStaff(post("/api/admin/courses/" + course + "/modules"), suffix, by, Map.of("title", title)).andExpect(status().isCreated())).get("modules");
+        return UUID.fromString(modules.get(modules.size() - 1).get("id").asText());
+    }
+
+    private UUID addLesson(String suffix, Cookie by, UUID course, UUID module, String title) throws Exception {
+        JsonNode tree = body(sendStaff(post("/api/admin/courses/" + course + "/modules/" + module + "/lessons"), suffix, by, Map.of("title", title, "kind", "STANDARD")).andExpect(status().isCreated()));
+        JsonNode lessons = tree.at("/modules/0/lessons");
+        return UUID.fromString(lessons.get(lessons.size() - 1).get("id").asText());
+    }
+
+    private UUID uploadImage(String suffix, Cookie by) throws Exception {
+        byte[] content = new byte[64];
+        Arrays.fill(content, (byte) 7);
+        System.arraycopy(PNG_HEAD, 0, content, 0, PNG_HEAD.length);
+        return UUID.fromString(body(mvc.perform(multipart("/api/admin/media").file(new MockMultipartFile("file", "cat.png", "image/png", content))
+                .header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by)).andExpect(status().isCreated())).get("id").asText());
+    }
+
+    private Cookie member(StaffFixtures fixtures, UUID centerId, String email) throws Exception {
+        UUID id = fixtures.createStaff(email, "NONE");
+        fixtures.addMember(centerId, id, "OWNER", "ACTIVE");
+        return fixtures.login(email);
+    }
+
+    private JsonNode body(ResultActions result) throws Exception {
+        return json.readTree(result.andReturn().getResponse().getContentAsString());
+    }
+
+    private long count(String table) {
+        return jdbc.queryForObject("SELECT count(*) FROM " + table, Long.class);
+    }
+
+    private void resetSettings() {
+        jdbc.update("UPDATE platform_settings SET value = '1000' WHERE key = 'learning.attempts_per_hour'");
+    }
+
+    private <T> List<T> inParallel(int threads, Callable<T> task) throws Exception {
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            List<Future<T>> futures = new ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                futures.add(pool.submit(() -> {
+                    start.await();
+                    return task.call();
+                }));
+            }
+            start.countDown();
+            List<T> results = new ArrayList<>();
+            for (Future<T> future : futures) {
+                results.add(future.get());
+            }
+            return results;
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+}

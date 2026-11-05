@@ -1,0 +1,77 @@
+package com.moovpark.moovapp.learning.internal;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.tenant.CurrentTenant;
+import com.moovpark.moovapp.student.StudentDevices;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * API học bài của học sinh. Endpoint nào cũng bắt đầu bằng {@link StudentDevices#requireActive}: máy phải đã đăng ký và là
+ * máy đang học (plan mục 4.6), và đó cũng là chỗ lấy id học sinh từ token. Trung tâm lấy từ host.
+ */
+@RestController
+@RequestMapping("/api/student/courses")
+class LearningController {
+
+    private final StudentDevices devices;
+    private final CurrentTenant tenant;
+    private final CenterLookup centers;
+    private final LearningService learning;
+
+    LearningController(StudentDevices devices, CurrentTenant tenant, CenterLookup centers, LearningService learning) {
+        this.devices = devices;
+        this.tenant = tenant;
+        this.centers = centers;
+        this.learning = learning;
+    }
+
+    /** @param clientAttemptId uuid do app sinh cho mỗi lần nộp; gửi lại cùng id thì trả kết quả cũ, không tính thêm lần nào */
+    record AttemptRequest(@NotNull UUID clientAttemptId, @NotNull JsonNode answer) {
+    }
+
+    @GetMapping
+    List<LearningService.CourseSummary> courses(HttpServletRequest request) {
+        UUID studentId = devices.requireActive(request);
+        return learning.courses(studentId, centerId());
+    }
+
+    @GetMapping("/{courseId}")
+    LearningService.CourseState course(HttpServletRequest request, @PathVariable UUID courseId) {
+        UUID studentId = devices.requireActive(request);
+        return learning.course(studentId, centerId(), courseId);
+    }
+
+    @GetMapping("/{courseId}/lessons/{lessonId}")
+    LearningService.LessonView lesson(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID lessonId) {
+        UUID studentId = devices.requireActive(request);
+        return learning.lesson(studentId, centerId(), courseId, lessonId);
+    }
+
+    /** Nộp một bài tập. Trả kết quả chấm kèm đáp án đúng và lời giải: chỉ lộ SAU khi đã nộp. */
+    @PostMapping("/{courseId}/activities/{activityId}/attempts")
+    LearningService.AttemptResult submit(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId,
+                                         @Valid @RequestBody AttemptRequest body) {
+        UUID studentId = devices.requireActive(request);
+        return learning.submit(studentId, centerId(), courseId, activityId, body.clientAttemptId(), body.answer());
+    }
+
+    private UUID centerId() {
+        return centers.findBySlug(tenant.requireCenterSlug())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm."))
+                .id();
+    }
+}

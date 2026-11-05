@@ -1,0 +1,109 @@
+package com.moovpark.moovapp.learning.internal;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.shared.error.ApiException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Phần DB của việc nộp bài: một lần nộp là một transaction ngắn, ghi dòng {@code activity_attempts} và cộng dồn
+ * {@code activity_progress}. Chấm điểm đã xong ở ngoài (không giữ transaction trong lúc tính).
+ *
+ * <p>Nộp lại cùng {@code clientAttemptId} (mạng lỗi, bấm đúp) trả đúng kết quả đã lưu, không chấm và không tính thêm
+ * lần nào (plan mục 4.9). Tính "lần nộp đầu" bằng chính câu upsert của bảng tiến độ, nên hai lần nộp song song của một
+ * bài tập chỉ có đúng một lần là lần đầu.</p>
+ */
+@Service
+class AttemptStore {
+
+    /** @param counted đây là lần nộp ĐẦU của học sinh cho bài tập này, và chỉ lần này tính điểm */
+    record Outcome(double fraction, int pointsPossible, int pointsEarned, boolean counted, JsonNode feedback, boolean replay) {
+    }
+
+    private final JdbcClient jdbc;
+    private final ObjectMapper json;
+
+    AttemptStore(JdbcClient jdbc, ObjectMapper json) {
+        this.jdbc = jdbc;
+        this.json = json;
+    }
+
+    @Transactional
+    Outcome record(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID clientAttemptId, JsonNode answer, PublishedCourses.Scored scored) {
+        BigDecimal fraction = BigDecimal.valueOf(scored.fraction()).setScale(4, RoundingMode.HALF_UP);
+        // Điểm làm tròn theo tỉ lệ đã làm tròn 4 chữ số, để số lưu và số trả về luôn khớp nhau.
+        int earned = Math.min(scored.pointsPossible(), fraction.multiply(BigDecimal.valueOf(scored.pointsPossible())).setScale(0, RoundingMode.HALF_UP).intValueExact());
+
+        Optional<UUID> inserted = jdbc.sql("""
+                        INSERT INTO activity_attempts (client_attempt_id, student_id, center_id, course_id, course_version, lesson_id, activity_id,
+                                                       activity_type, answer, result, fraction, points_possible, points_earned, counted)
+                        VALUES (:client, :student, :center, :course, :version, :lesson, :activity, :type,
+                                CAST(:answer AS jsonb), CAST(:result AS jsonb), :fraction, :possible, :earned, false)
+                        ON CONFLICT (client_attempt_id) DO NOTHING
+                        RETURNING id""")
+                .param("client", clientAttemptId).param("student", studentId).param("center", centerId).param("course", courseId)
+                .param("version", scored.version()).param("lesson", scored.lessonId()).param("activity", activityId).param("type", scored.type())
+                .param("answer", text(answer)).param("result", text(scored.feedback())).param("fraction", fraction)
+                .param("possible", scored.pointsPossible()).param("earned", earned)
+                .query(UUID.class).optional();
+        if (inserted.isEmpty()) {
+            return replay(studentId, activityId, clientAttemptId);
+        }
+
+        // xmax = 0 chỉ khi dòng vừa được INSERT (chưa từng có): đó là lần nộp đầu. Câu này khoá dòng tiến độ tới hết
+        // transaction, nên hai lần nộp song song của cùng một bài tập đi lần lượt và chỉ một bên thấy "chưa từng có".
+        boolean first = jdbc.sql("""
+                        INSERT INTO activity_progress (student_id, center_id, course_id, lesson_id, activity_id, first_fraction, first_points, best_fraction)
+                        VALUES (:student, :center, :course, :lesson, :activity, :fraction, :earned, :fraction)
+                        ON CONFLICT (student_id, center_id, activity_id) DO UPDATE
+                           SET best_fraction = GREATEST(activity_progress.best_fraction, EXCLUDED.best_fraction),
+                               attempts = activity_progress.attempts + 1, updated_at = now()
+                        RETURNING (xmax = 0)""")
+                .param("student", studentId).param("center", centerId).param("course", courseId).param("lesson", scored.lessonId())
+                .param("activity", activityId).param("fraction", fraction).param("earned", earned)
+                .query(Boolean.class).single();
+        if (first) {
+            jdbc.sql("UPDATE activity_attempts SET counted = true WHERE id = :id").param("id", inserted.get()).update();
+        }
+        return new Outcome(fraction.doubleValue(), scored.pointsPossible(), earned, first, scored.feedback(), false);
+    }
+
+    /** Gửi lại cùng id: trả kết quả đã lưu. Id thuộc học sinh khác hoặc bài tập khác là 409, không lộ kết quả của ai. */
+    private Outcome replay(UUID studentId, UUID activityId, UUID clientAttemptId) {
+        record Stored(UUID studentId, UUID activityId, double fraction, int possible, int earned, boolean counted, String result) {
+        }
+        Stored stored = jdbc.sql("""
+                        SELECT student_id, activity_id, fraction, points_possible, points_earned, counted, result::text AS result
+                          FROM activity_attempts WHERE client_attempt_id = :client""")
+                .param("client", clientAttemptId)
+                .query((rs, i) -> new Stored(rs.getObject("student_id", UUID.class), rs.getObject("activity_id", UUID.class), rs.getBigDecimal("fraction").doubleValue(),
+                        rs.getInt("points_possible"), rs.getInt("points_earned"), rs.getBoolean("counted"), rs.getString("result")))
+                .single();
+        if (!stored.studentId().equals(studentId) || !stored.activityId().equals(activityId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "ATTEMPT_ID_REUSED", "Mã lần nộp này đã được dùng cho một bài khác.");
+        }
+        try {
+            return new Outcome(stored.fraction(), stored.possible(), stored.earned(), stored.counted(), json.readTree(stored.result()), true);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Kết quả đã lưu của lần nộp " + clientAttemptId + " không phải JSON", e);
+        }
+    }
+
+    private String text(JsonNode node) {
+        try {
+            return json.writeValueAsString(node);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Không ghi được JSON", e);
+        }
+    }
+}
