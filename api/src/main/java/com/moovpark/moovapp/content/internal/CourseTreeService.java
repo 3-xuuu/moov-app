@@ -33,7 +33,11 @@ import java.util.stream.Collectors;
 @Service
 class CourseTreeService {
 
-    record LessonNode(UUID id, String title, String kind, int position) {
+    /** Tóm tắt một bài tập cho sườn khoá; nội dung đầy đủ (có đáp án) lấy riêng ở {@code GET /activities/{id}}. */
+    record ActivityNode(UUID id, String type, String title, int points, int position) {
+    }
+
+    record LessonNode(UUID id, String title, String kind, int position, List<ActivityNode> activities) {
     }
 
     record ModuleNode(UUID id, String title, int position, List<LessonNode> lessons) {
@@ -92,11 +96,21 @@ class CourseTreeService {
                 .query((rs, i) -> new ModuleNode(rs.getObject("id", UUID.class), rs.getString("title"), rs.getInt("position"), new ArrayList<>()))
                 .list()
                 .forEach(m -> modules.put(m.id(), m));
+        Map<UUID, LessonNode> lessons = new LinkedHashMap<>();
         jdbc.sql("SELECT id, module_id, title, kind, position FROM lessons WHERE course_id = :course AND center_id = :center ORDER BY position")
                 .param("course", courseId).param("center", centerId)
                 .query((rs, i) -> Map.entry(rs.getObject("module_id", UUID.class), lesson(rs)))
                 .list()
-                .forEach(e -> modules.get(e.getKey()).lessons().add(e.getValue()));
+                .forEach(e -> {
+                    modules.get(e.getKey()).lessons().add(e.getValue());
+                    lessons.put(e.getValue().id(), e.getValue());
+                });
+        jdbc.sql("SELECT id, lesson_id, type, title, points, position FROM activities WHERE course_id = :course AND center_id = :center ORDER BY position")
+                .param("course", courseId).param("center", centerId)
+                .query((rs, i) -> Map.entry(rs.getObject("lesson_id", UUID.class),
+                        new ActivityNode(rs.getObject("id", UUID.class), rs.getString("type"), rs.getString("title"), rs.getInt("points"), rs.getInt("position"))))
+                .list()
+                .forEach(e -> lessons.get(e.getKey()).activities().add(e.getValue()));
 
         return new CourseTree(courseId, head.title(), head.description(), head.version(), head.publishedAt(), head.changed(),
                 List.copyOf(modules.values()));
@@ -148,6 +162,8 @@ class CourseTreeService {
     CourseTree deleteModule(UUID centerId, UUID courseId, UUID moduleId, UUID actorStaffId) {
         lockCourse(centerId, courseId);
         requireModule(courseId, moduleId);
+        // Bài tập của các bài trong module đi trước (activity_media xoá theo bằng ON DELETE CASCADE).
+        jdbc.sql("DELETE FROM activities WHERE lesson_id IN (SELECT id FROM lessons WHERE module_id = :id)").param("id", moduleId).update();
         int lessons = jdbc.sql("DELETE FROM lessons WHERE module_id = :id").param("id", moduleId).update();
         jdbc.sql("DELETE FROM course_modules WHERE id = :id").param("id", moduleId).update();
         touch(courseId);
@@ -203,6 +219,7 @@ class CourseTreeService {
     CourseTree deleteLesson(UUID centerId, UUID courseId, UUID lessonId, UUID actorStaffId) {
         lockCourse(centerId, courseId);
         requireLesson(courseId, lessonId);
+        jdbc.sql("DELETE FROM activities WHERE lesson_id = :id").param("id", lessonId).update();
         jdbc.sql("DELETE FROM lessons WHERE id = :id").param("id", lessonId).update();
         touch(courseId);
         audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "content.lesson_delete", "lesson", lessonId.toString(),
@@ -254,7 +271,7 @@ class CourseTreeService {
         }
     }
 
-    private void requireLesson(UUID courseId, UUID lessonId) {
+    void requireLesson(UUID courseId, UUID lessonId) {
         boolean found = jdbc.sql("SELECT EXISTS (SELECT 1 FROM lessons WHERE id = :id AND course_id = :course)")
                 .param("id", lessonId).param("course", courseId).query(Boolean.class).single();
         if (!found) {
@@ -266,7 +283,7 @@ class CourseTreeService {
      * Thứ tự mới phải chứa ĐÚNG các phần tử đang có, không thêm, không bớt, không trùng. Client gửi danh sách cũ
      * (một người khác vừa thêm bài) thì bị từ chối thay vì lặng lẽ làm mất bài đó khỏi thứ tự.
      */
-    private static void requireSameSet(String what, Set<UUID> current, List<UUID> ordered) {
+    static void requireSameSet(String what, Set<UUID> current, List<UUID> ordered) {
         if (ordered.size() != current.size() || !new HashSet<>(ordered).equals(current)) {
             throw new ApiException(HttpStatus.CONFLICT, "ORDER_STALE",
                     "Danh sách " + what + " đã thay đổi. Tải lại trang rồi sắp xếp lại.");
@@ -278,7 +295,7 @@ class CourseTreeService {
      * transaction nên hai dòng đổi chỗ cho nhau không đụng nhau giữa chừng. {@code table} là hằng của code, không
      * bao giờ lấy từ request.
      */
-    private void renumber(String table, List<UUID> orderedIds) {
+    void renumber(String table, List<UUID> orderedIds) {
         String csv = orderedIds.stream().map(UUID::toString).collect(Collectors.joining(","));
         jdbc.sql("UPDATE " + table + " t SET position = o.ord, updated_at = clock_timestamp() "
                         + "FROM unnest(string_to_array(:ids, ',')::uuid[]) WITH ORDINALITY AS o(id, ord) WHERE t.id = o.id")
@@ -286,7 +303,7 @@ class CourseTreeService {
     }
 
     private static LessonNode lesson(ResultSet rs) throws SQLException {
-        return new LessonNode(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("kind"), rs.getInt("position"));
+        return new LessonNode(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("kind"), rs.getInt("position"), new ArrayList<>());
     }
 
     static ApiException courseNotFound() {

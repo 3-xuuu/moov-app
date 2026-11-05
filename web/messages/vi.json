@@ -76,7 +76,12 @@
     "MEDIA_TOO_LARGE": "File quá lớn so với giới hạn của loại file này.",
     "MEDIA_EMPTY": "File rỗng.",
     "MEDIA_UNREADABLE": "Không đọc được file. Hãy chọn file khác.",
-    "MEDIA_NOT_FOUND": "Không tìm thấy file. Có thể người khác vừa xoá, hãy tải lại trang."
+    "MEDIA_NOT_FOUND": "Không tìm thấy file. Có thể người khác vừa xoá, hãy tải lại trang.",
+    "LESSON_EMPTY": "Có bài học chưa có bài tập. Thêm bài tập hoặc xoá bài học đó trước khi xuất bản.",
+    "ACTIVITY_NOT_FOUND": "Không tìm thấy bài tập. Có thể người khác vừa xoá, hãy tải lại trang.",
+    "ACTIVITY_LIMIT": "Bài học đã đạt số bài tập tối đa.",
+    "ACTIVITY_INVALID": "Nội dung bài tập chưa hợp lệ. Hãy kiểm tra lại.",
+    "MEDIA_IN_USE": "File đang được dùng trong bài học nên chưa xoá được. Gỡ khỏi bài trước."
   },
   "platform": {
     "title": "Moov App",

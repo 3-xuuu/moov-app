@@ -3,6 +3,9 @@ package com.moovpark.moovapp.content.internal;
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.staff.CenterRole;
 import jakarta.validation.Valid;
+import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -39,11 +42,13 @@ class CourseTreeController {
     private final CenterAccess access;
     private final CourseTreeService tree;
     private final CoursePublishService publisher;
+    private final ActivityService activities;
 
-    CourseTreeController(CenterAccess access, CourseTreeService tree, CoursePublishService publisher) {
+    CourseTreeController(CenterAccess access, CourseTreeService tree, CoursePublishService publisher, ActivityService activities) {
         this.access = access;
         this.tree = tree;
         this.publisher = publisher;
+        this.activities = activities;
     }
 
     record UpdateCourseRequest(@NotBlank @Size(max = 200) String title, @Size(max = 2000) String description) {
@@ -70,6 +75,15 @@ class CourseTreeController {
 
     /** Danh sách id theo thứ tự mới. Trần 1.000 vì setting trần module, bài đều nhỏ hơn. */
     record OrderRequest(@NotEmpty @Size(max = 1000) List<@NotNull UUID> ids) {
+    }
+
+    /** {@code points} null là điểm mặc định của loại bài. {@code content} có hình dạng riêng của từng loại: {@code ActivityCodec} kiểm tra. */
+    record ActivityRequest(@NotNull @Size(max = 16) String type, @NotBlank @Size(max = 200) String title, @Min(0) @Max(1000) Integer points,
+                           @NotNull JsonNode content) {
+
+        ActivityRequest {
+            title = title == null ? null : title.trim();
+        }
     }
 
     @GetMapping
@@ -136,6 +150,41 @@ class CourseTreeController {
     CourseTreeService.CourseTree deleteLesson(@PathVariable UUID courseId, @PathVariable UUID lessonId) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
         return tree.deleteLesson(context.centerId(), courseId, lessonId, context.staffId());
+    }
+
+    // ── Bài tập (cấp 4) ───────────────────────────────────────────────────────
+
+    /** Bản đầy đủ CÓ ĐÁP ÁN, cho trình soạn. */
+    @GetMapping("/activities/{activityId}")
+    ActivityService.ActivityView getActivity(@PathVariable UUID courseId, @PathVariable UUID activityId) {
+        CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        return activities.get(context.centerId(), courseId, activityId);
+    }
+
+    @PostMapping("/lessons/{lessonId}/activities")
+    @ResponseStatus(HttpStatus.CREATED)
+    CourseTreeService.CourseTree addActivity(@PathVariable UUID courseId, @PathVariable UUID lessonId, @Valid @RequestBody ActivityRequest request) {
+        CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        return activities.create(context.centerId(), courseId, lessonId, request.type(), request.title(), request.points(), request.content());
+    }
+
+    @PutMapping("/lessons/{lessonId}/activities/order")
+    CourseTreeService.CourseTree reorderActivities(@PathVariable UUID courseId, @PathVariable UUID lessonId, @Valid @RequestBody OrderRequest request) {
+        CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        return activities.reorder(context.centerId(), courseId, lessonId, request.ids());
+    }
+
+    /** Thay toàn bộ nội dung. {@code type} trong body phải đúng loại hiện tại: loại không đổi được. */
+    @PutMapping("/activities/{activityId}")
+    CourseTreeService.CourseTree updateActivity(@PathVariable UUID courseId, @PathVariable UUID activityId, @Valid @RequestBody ActivityRequest request) {
+        CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        return activities.update(context.centerId(), courseId, activityId, request.type(), request.title(), request.points(), request.content());
+    }
+
+    @DeleteMapping("/activities/{activityId}")
+    CourseTreeService.CourseTree deleteActivity(@PathVariable UUID courseId, @PathVariable UUID activityId) {
+        CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        return activities.delete(context.centerId(), courseId, activityId, context.staffId());
     }
 
     @PostMapping("/publish")

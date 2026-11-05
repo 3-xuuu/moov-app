@@ -105,11 +105,24 @@ class MediaStore {
     /**
      * Xoá dòng và trả dung lượng. Chưa xoá file trong storage: người gọi làm sau khi commit.
      *
-     * @throws ApiException 404 {@code MEDIA_NOT_FOUND} (không có, hoặc của trung tâm khác), 409 {@code CENTER_NOT_EDITABLE}
+     * @throws ApiException 404 {@code MEDIA_NOT_FOUND} (không có, hoặc của trung tâm khác), 409 {@code MEDIA_IN_USE},
+     *                      409 {@code CENTER_NOT_EDITABLE}
      */
     @Transactional
     Asset remove(UUID centerId, UUID staffId, UUID assetId) {
         centerStatus.lockEditable(centerId);
+        // Đang dùng: có trong bản nháp của một bài, hoặc trong bản xuất bản MỚI NHẤT của một khoá (học sinh đang đọc bản đó).
+        // Chỉ xét media của trung tâm này, nên id của trung tâm khác vẫn là 404 bên dưới, không lộ gì.
+        boolean inUse = jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM media_assets m JOIN activity_media am ON am.media_id = m.id WHERE m.id = :id AND m.center_id = :center)
+                            OR EXISTS (SELECT 1 FROM media_assets m JOIN course_version_media vm ON vm.media_id = m.id
+                                         JOIN course_versions v ON v.id = vm.version_id
+                                        WHERE m.id = :id AND m.center_id = :center
+                                          AND v.version = (SELECT max(version) FROM course_versions WHERE course_id = v.course_id))""")
+                .param("id", assetId).param("center", centerId).query(Boolean.class).single();
+        if (inUse) {
+            throw new ApiException(HttpStatus.CONFLICT, "MEDIA_IN_USE", "File đang được dùng trong bài học. Gỡ khỏi bài trước khi xoá.");
+        }
         Asset asset = jdbc.sql("""
                         DELETE FROM media_assets WHERE id = :id AND center_id = :center
                         RETURNING id, kind, content_type, size_bytes, original_name, storage_key, created_at""")

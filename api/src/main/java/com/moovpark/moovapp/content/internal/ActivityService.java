@@ -1,0 +1,202 @@
+package com.moovpark.moovapp.content.internal;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.content.internal.activity.ActivityCodec;
+import com.moovpark.moovapp.content.internal.activity.ActivityContent;
+import com.moovpark.moovapp.content.internal.activity.ActivityType;
+import com.moovpark.moovapp.platform.AuditLog;
+import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.shared.error.ApiException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Bài tập (cấp 4) trong Studio. Cùng khuôn với {@link CourseTreeService}: mọi thao tác ghi bắt đầu bằng
+ * {@code lockCourse} (trung tâm phải ACTIVE, khoá dòng khoá học) nên sửa song song và xuất bản đi lần lượt, mọi câu SQL lọc
+ * theo {@code center_id} lấy từ host, và mọi thao tác ghi trả về cả cây mới.
+ */
+@Service
+class ActivityService {
+
+    /** Bản đầy đủ của một bài, CÓ ĐÁP ÁN: chỉ giáo viên của trung tâm (Studio) được xem. */
+    record ActivityView(UUID id, UUID lessonId, String type, String title, int points, int position, JsonNode content) {
+    }
+
+    private final JdbcClient jdbc;
+    private final CourseTreeService tree;
+    private final ActivityCodec codec;
+    private final PlatformSettings settings;
+    private final AuditLog audit;
+    private final ObjectMapper json;
+
+    ActivityService(JdbcClient jdbc, CourseTreeService tree, ActivityCodec codec, PlatformSettings settings, AuditLog audit, ObjectMapper json) {
+        this.jdbc = jdbc;
+        this.tree = tree;
+        this.codec = codec;
+        this.settings = settings;
+        this.audit = audit;
+        this.json = json;
+    }
+
+    @Transactional(readOnly = true)
+    ActivityView get(UUID centerId, UUID courseId, UUID activityId) {
+        return jdbc.sql("""
+                        SELECT id, lesson_id, type, title, points, position, content::text AS content
+                          FROM activities WHERE id = :id AND course_id = :course AND center_id = :center""")
+                .param("id", activityId).param("course", courseId).param("center", centerId)
+                .query((rs, i) -> new ActivityView(rs.getObject("id", UUID.class), rs.getObject("lesson_id", UUID.class), rs.getString("type"),
+                        rs.getString("title"), rs.getInt("points"), rs.getInt("position"), readJson(rs.getString("content"))))
+                .optional()
+                .orElseThrow(ActivityService::notFound);
+    }
+
+    /**
+     * @param points null là điểm mặc định của loại bài; loại không chấm điểm luôn là 0
+     * @throws ApiException 400 {@code ACTIVITY_INVALID}, 404 {@code LESSON_NOT_FOUND}, 409 {@code ACTIVITY_LIMIT}
+     */
+    @Transactional
+    CourseTreeService.CourseTree create(UUID centerId, UUID courseId, UUID lessonId, String typeName, String title, Integer points, JsonNode content) {
+        ActivityType type = parseType(typeName);
+        tree.lockCourse(centerId, courseId);
+        tree.requireLesson(courseId, lessonId);
+        int max = settings.getInt("content.max_activities_per_lesson");
+        int count = jdbc.sql("SELECT count(*) FROM activities WHERE lesson_id = :lesson").param("lesson", lessonId).query(Integer.class).single();
+        if (count >= max) {
+            throw new ApiException(HttpStatus.CONFLICT, "ACTIVITY_LIMIT", "Mỗi bài học tối đa " + max + " bài tập.");
+        }
+        ActivityCodec.Parsed parsed = codec.parse(type, content);
+        checkMedia(centerId, parsed.content());
+        UUID id = jdbc.sql("""
+                        INSERT INTO activities (center_id, course_id, lesson_id, type, title, points, position, content)
+                        VALUES (:center, :course, :lesson, :type, :title, :points,
+                                (SELECT COALESCE(max(position), 0) + 1 FROM activities WHERE lesson_id = :lesson), CAST(:content AS jsonb))
+                        RETURNING id""")
+                .param("center", centerId).param("course", courseId).param("lesson", lessonId).param("type", type.name())
+                .param("title", title).param("points", pointsFor(type, points)).param("content", parsed.json().toString())
+                .query(UUID.class).single();
+        saveMediaRefs(id, parsed.content());
+        tree.touch(courseId);
+        return tree.load(centerId, courseId);
+    }
+
+    /** Loại bài không đổi được: nội dung của hai loại không dùng lại cho nhau. Muốn đổi loại thì xoá rồi tạo lại. */
+    @Transactional
+    CourseTreeService.CourseTree update(UUID centerId, UUID courseId, UUID activityId, String typeName, String title, Integer points, JsonNode content) {
+        tree.lockCourse(centerId, courseId);
+        ActivityType type = ActivityType.valueOf(jdbc.sql("SELECT type FROM activities WHERE id = :id AND course_id = :course AND center_id = :center")
+                .param("id", activityId).param("course", courseId).param("center", centerId)
+                .query(String.class).optional().orElseThrow(ActivityService::notFound));
+        if (type != parseType(typeName)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Loại bài không đổi được. Xoá bài rồi tạo lại bằng loại khác.");
+        }
+        ActivityCodec.Parsed parsed = codec.parse(type, content);
+        checkMedia(centerId, parsed.content());
+        jdbc.sql("""
+                        UPDATE activities SET title = :title, points = :points, content = CAST(:content AS jsonb), updated_at = clock_timestamp()
+                         WHERE id = :id""")
+                .param("title", title).param("points", pointsFor(type, points)).param("content", parsed.json().toString()).param("id", activityId).update();
+        saveMediaRefs(activityId, parsed.content());
+        tree.touch(courseId);
+        return tree.load(centerId, courseId);
+    }
+
+    @Transactional
+    CourseTreeService.CourseTree delete(UUID centerId, UUID courseId, UUID activityId, UUID actorStaffId) {
+        tree.lockCourse(centerId, courseId);
+        int deleted = jdbc.sql("DELETE FROM activities WHERE id = :id AND course_id = :course AND center_id = :center")
+                .param("id", activityId).param("course", courseId).param("center", centerId).update();
+        if (deleted == 0) {
+            throw notFound();
+        }
+        tree.touch(courseId);
+        audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "content.activity_delete", "activity", activityId.toString(), Map.of("courseId", courseId));
+        return tree.load(centerId, courseId);
+    }
+
+    /** Đổi thứ tự bài tập trong MỘT bài học. Cùng luật với module và bài học: danh sách phải đủ và đúng. */
+    @Transactional
+    CourseTreeService.CourseTree reorder(UUID centerId, UUID courseId, UUID lessonId, List<UUID> orderedIds) {
+        tree.lockCourse(centerId, courseId);
+        tree.requireLesson(courseId, lessonId);
+        Set<UUID> current = jdbc.sql("SELECT id FROM activities WHERE lesson_id = :lesson")
+                .param("lesson", lessonId).query((rs, i) -> rs.getObject("id", UUID.class)).set();
+        CourseTreeService.requireSameSet("bài tập", current, orderedIds);
+        tree.renumber("activities", orderedIds);
+        tree.touch(courseId);
+        return tree.load(centerId, courseId);
+    }
+
+    // ── Dùng chung ────────────────────────────────────────────────────────────
+
+    /**
+     * Media tham chiếu phải có thật, thuộc trung tâm này và đúng loại (ảnh chỗ ảnh, audio chỗ audio). Khoá dạng SHARE trên
+     * dòng media: xoá media cùng lúc phải chờ lần lưu này xong, nên không có bài nào trỏ vào media vừa bị xoá.
+     */
+    private void checkMedia(UUID centerId, ActivityContent content) {
+        List<ActivityContent.MediaRef> refs = content.mediaRefs();
+        if (refs.isEmpty()) {
+            return;
+        }
+        Set<UUID> ids = new LinkedHashSet<>();
+        refs.forEach(ref -> ids.add(ref.id()));
+        Map<UUID, String> kinds = new HashMap<>();
+        jdbc.sql("SELECT id, kind FROM media_assets WHERE center_id = :center AND id IN (:ids) FOR SHARE")
+                .param("center", centerId).param("ids", ids)
+                .query((rs, i) -> kinds.put(rs.getObject("id", UUID.class), rs.getString("kind"))).list();
+        for (ActivityContent.MediaRef ref : refs) {
+            // Media của trung tâm khác và media không tồn tại cho cùng một câu: không để dò id của trung tâm khác.
+            if (!ref.kind().equals(kinds.get(ref.id()))) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID",
+                        "Nội dung bài không hợp lệ: " + ("IMAGE".equals(ref.kind()) ? "ảnh" : "audio") + " không có trong thư viện media của trung tâm.");
+            }
+        }
+    }
+
+    private void saveMediaRefs(UUID activityId, ActivityContent content) {
+        jdbc.sql("DELETE FROM activity_media WHERE activity_id = :id").param("id", activityId).update();
+        Set<UUID> ids = new LinkedHashSet<>();
+        content.mediaRefs().forEach(ref -> ids.add(ref.id()));
+        for (UUID mediaId : ids) {
+            jdbc.sql("INSERT INTO activity_media (activity_id, media_id) VALUES (:activity, :media)")
+                    .param("activity", activityId).param("media", mediaId).update();
+        }
+    }
+
+    private static int pointsFor(ActivityType type, Integer requested) {
+        if (!type.scored()) {
+            return 0;
+        }
+        return requested == null ? ActivityType.DEFAULT_POINTS : requested;
+    }
+
+    private static ActivityType parseType(String name) {
+        try {
+            return ActivityType.valueOf(name);
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Loại bài không hợp lệ.");
+        }
+    }
+
+    private JsonNode readJson(String text) {
+        try {
+            return json.readTree(text);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Nội dung bài đã lưu không phải JSON", e);
+        }
+    }
+
+    private static ApiException notFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập.");
+    }
+}

@@ -194,12 +194,14 @@ class StudioTreeIT {
     void publishingSnapshotsTheTreeAndLaterEditsDoNotChangeIt() throws Exception {
         UUID m1 = addModule("a", teacherA, courseA, "Unit 1");
         UUID l1 = addLesson("a", teacherA, courseA, m1, "Colours", "STANDARD");
+        addActivity("a", teacherA, courseA, l1);
 
         send(post(base(courseA) + "/publish"), "a", teacherA, Map.of()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value(1)).andExpect(jsonPath("$.publishedAt").isNotEmpty());
 
         JsonNode v1 = json.readTree(jdbc.queryForObject("SELECT snapshot::text FROM course_versions WHERE course_id = ? AND version = 1", String.class, courseA));
-        assertThat(v1.get("schema").asInt()).isEqualTo(1);
+        assertThat(v1.get("schema").asInt()).isEqualTo(2);
+        assertThat(v1.at("/modules/0/lessons/0/activities/0/type").asText()).isEqualTo("CONTENT");
         assertThat(v1.get("title").asText()).isEqualTo("Cambridge Starters");
         assertThat(v1.at("/modules/0/id").asText()).isEqualTo(m1.toString());
         assertThat(v1.at("/modules/0/lessons/0/id").asText()).isEqualTo(l1.toString());
@@ -225,7 +227,7 @@ class StudioTreeIT {
     void anEditRightAfterPublishingIsNeverMistakenForPublished() throws Exception {
         // Hồi quy cho now() so với clock_timestamp(): dù sửa sát ngay sau xuất bản, cờ "chưa xuất bản" phải bật.
         UUID m1 = addModule("a", ownerA, courseA, "Unit 1");
-        addLesson("a", ownerA, courseA, m1, "L1", "STANDARD");
+        addActivity("a", ownerA, courseA, addLesson("a", ownerA, courseA, m1, "L1", "STANDARD"));
         for (int i = 0; i < 5; i++) {
             send(post(base(courseA) + "/publish"), "a", ownerA, Map.of()).andExpect(status().isOk());
             send(patch(base(courseA) + "/modules/" + m1), "a", ownerA, Map.of("title", "Unit " + i)).andExpect(status().isOk())
@@ -240,7 +242,10 @@ class StudioTreeIT {
         UUID m1 = addModule("a", ownerA, courseA, "Unit 1");
         send(post(base(courseA) + "/publish"), "a", ownerA, Map.of()).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("MODULE_EMPTY"));
-        addLesson("a", ownerA, courseA, m1, "L1", "STANDARD");
+        UUID l1 = addLesson("a", ownerA, courseA, m1, "L1", "STANDARD");
+        send(post(base(courseA) + "/publish"), "a", ownerA, Map.of()).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("LESSON_EMPTY"));
+        addActivity("a", ownerA, courseA, l1);
         send(post(base(courseA) + "/publish"), "a", ownerA, Map.of()).andExpect(status().isOk());
         send(post(base(courseA) + "/publish"), "a", ownerA, Map.of()).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("NOTHING_TO_PUBLISH"));
@@ -250,7 +255,7 @@ class StudioTreeIT {
     @Test
     void parallelPublishesProduceOneVersionAndTheOthersSeeNothingNew() throws Exception {
         UUID m1 = addModule("a", ownerA, courseA, "Unit 1");
-        addLesson("a", ownerA, courseA, m1, "L1", "STANDARD");
+        addActivity("a", ownerA, courseA, addLesson("a", ownerA, courseA, m1, "L1", "STANDARD"));
 
         List<Integer> statuses = inParallel(4, () -> mvc.perform(withA(post(base(courseA) + "/publish"), ownerA)
                 .contentType(MediaType.APPLICATION_JSON).content("{}")).andReturn().getResponse().getStatus());
@@ -363,6 +368,13 @@ class StudioTreeIT {
             }
         }
         throw new AssertionError("module không có trong cây");
+    }
+
+    /** Một trang CONTENT tối thiểu: xuất bản đòi mỗi bài học có ít nhất một bài tập. */
+    private void addActivity(String suffix, Cookie by, UUID courseId, UUID lessonId) throws Exception {
+        send(post(base(courseId) + "/lessons/" + lessonId + "/activities"), suffix, by,
+                Map.of("type", "CONTENT", "title", "Trang", "content", Map.of("blocks", List.of(Map.of("type", "TEXT", "markdown", "Xin chào")))))
+                .andExpect(status().isCreated());
     }
 
     private UUID createCourse(String suffix, Cookie by, String title) throws Exception {

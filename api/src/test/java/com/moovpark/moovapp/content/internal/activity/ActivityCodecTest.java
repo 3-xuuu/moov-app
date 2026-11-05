@@ -1,0 +1,142 @@
+package com.moovpark.moovapp.content.internal.activity;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.shared.error.ApiException;
+import jakarta.validation.Validation;
+import org.junit.jupiter.api.Test;
+
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class ActivityCodecTest {
+
+    private final ObjectMapper mapper = new ObjectMapper();
+    private final ActivityCodec codec = new ActivityCodec(mapper, Validation.buildDefaultValidatorFactory().getValidator());
+
+    private JsonNode json(String text) throws Exception {
+        return mapper.readTree(text);
+    }
+
+    private ActivityCodec.Parsed parse(ActivityType type, String text) throws Exception {
+        return codec.parse(type, json(text));
+    }
+
+    private void assertInvalid(ActivityType type, String text, String expectedPart) {
+        assertThatThrownBy(() -> parse(type, text)).isInstanceOfSatisfying(ApiException.class, e -> {
+            assertThat(e.code()).isEqualTo("ACTIVITY_INVALID");
+            assertThat(e.getMessage()).contains(expectedPart);
+        });
+    }
+
+    private static final String TEXT = "{\"type\":\"TEXT\",\"markdown\":\"Chọn đáp án $x^2$\"}";
+
+    // ── Hợp lệ: mỗi loại một ví dụ ────────────────────────────────────────────
+
+    @Test
+    void everyTypeAcceptsAWellFormedExample() throws Exception {
+        UUID image = UUID.randomUUID();
+        parse(ActivityType.CONTENT, "{\"blocks\":[" + TEXT + ",{\"type\":\"IMAGE\",\"mediaId\":\"" + image + "\",\"alt\":\"mèo\"},"
+                + "{\"type\":\"GRAPH\",\"expressions\":[\"x^2\",\"sin(x)\"],\"xMin\":-5,\"xMax\":5,\"yMin\":-2,\"yMax\":10}]}");
+        parse(ActivityType.FLASHCARD, "{\"cards\":[{\"front\":\"cat\",\"back\":\"mèo\"},{\"front\":\"dog\",\"back\":\"chó\",\"audioMediaId\":\"" + UUID.randomUUID() + "\"}]}");
+        parse(ActivityType.MCQ, "{\"prompt\":[" + TEXT + "],\"options\":[{\"id\":\"a\",\"text\":\"1\",\"correct\":true},{\"id\":\"b\",\"text\":\"2\",\"correct\":false}]}");
+        parse(ActivityType.FILL_BLANK, "{\"text\":\"I {{1}} to {{2}}.\",\"blanks\":[{\"answers\":[\"go\",\"went\"]},{\"answers\":[\"school\"],\"caseSensitive\":true}]}");
+        parse(ActivityType.MATCH, "{\"pairs\":[{\"id\":\"p1\",\"left\":\"cat\",\"right\":\"mèo\"},{\"id\":\"p2\",\"left\":\"dog\",\"right\":\"chó\"}]}");
+        parse(ActivityType.ORDER, "{\"items\":[{\"id\":\"i1\",\"text\":\"I\"},{\"id\":\"i2\",\"text\":\"like\"},{\"id\":\"i3\",\"text\":\"cats\"}]}");
+        parse(ActivityType.NUMERIC, "{\"prompt\":[" + TEXT + "],\"answer\":3.14,\"tolerance\":0.01,\"unit\":\"cm\"}");
+    }
+
+    @Test
+    void theNormalisedJsonCanBeReadBackToTheSameContent() throws Exception {
+        ActivityCodec.Parsed parsed = parse(ActivityType.MCQ, "{\"prompt\":[" + TEXT + "],\"options\":[{\"id\":\"a\",\"text\":\"1\",\"correct\":true},"
+                + "{\"id\":\"b\",\"text\":\"2\",\"correct\":false}],\"multiple\":false,\"explanation\":\"  vì 1 + 0  \"}");
+
+        assertThat(codec.read(ActivityType.MCQ, parsed.json())).isEqualTo(parsed.content());
+        assertThat(parsed.json().get("explanation").asText()).isEqualTo("vì 1 + 0");
+        // Khối nhận diện loại bằng "type" khi đọc lại.
+        assertThat(parsed.json().at("/prompt/0/type").asText()).isEqualTo("TEXT");
+    }
+
+    @Test
+    void videoLinksAreStoredInCanonicalForm() throws Exception {
+        ActivityCodec.Parsed parsed = parse(ActivityType.CONTENT, "{\"blocks\":[{\"type\":\"VIDEO\",\"url\":\"https://youtu.be/dQw4w9WgXcQ?si=zzz\"}]}");
+
+        assertThat(parsed.json().at("/blocks/0/url").asText()).isEqualTo("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    }
+
+    // ── Không hợp lệ ──────────────────────────────────────────────────────────
+
+    @Test
+    void unknownFieldsAreRefusedInsteadOfSilentlyDropped() {
+        // Gõ nhầm "correct" thành "corect": nếu bị bỏ lặng lẽ, đáp án đúng sẽ mất mà không ai biết.
+        assertInvalid(ActivityType.MCQ, "{\"prompt\":[" + TEXT + "],\"options\":[{\"id\":\"a\",\"text\":\"1\",\"corect\":true},{\"id\":\"b\",\"text\":\"2\"}]}", "định dạng");
+        assertInvalid(ActivityType.NUMERIC, "{\"prompt\":[" + TEXT + "],\"anwser\":3,\"tolerance\":0}", "định dạng");
+        assertInvalid(ActivityType.CONTENT, "{\"blocks\":[{\"type\":\"SCRIPT\",\"code\":\"x\"}]}", "định dạng");
+        assertInvalid(ActivityType.CONTENT, "{\"blocks\":[{\"markdown\":\"thiếu type\"}]}", "định dạng");
+    }
+
+    @Test
+    void mcqNeedsExactlyTheRightNumberOfCorrectOptions() {
+        String prompt = "\"prompt\":[" + TEXT + "]";
+        assertInvalid(ActivityType.MCQ, "{" + prompt + ",\"options\":[{\"id\":\"a\",\"text\":\"1\"},{\"id\":\"b\",\"text\":\"2\"}]}", "ít nhất một đáp án đúng");
+        assertInvalid(ActivityType.MCQ, "{" + prompt + ",\"options\":[{\"id\":\"a\",\"text\":\"1\",\"correct\":true},{\"id\":\"b\",\"text\":\"2\",\"correct\":true}]}", "chỉ được có đúng một");
+        assertInvalid(ActivityType.MCQ, "{" + prompt + ",\"options\":[{\"id\":\"a\",\"text\":\"1\",\"correct\":true},{\"id\":\"a\",\"text\":\"2\"}]}", "id đáp án bị trùng");
+        assertInvalid(ActivityType.MCQ, "{" + prompt + ",\"options\":[{\"id\":\"a\",\"text\":\"1\",\"correct\":true}]}", "options");
+    }
+
+    @Test
+    void fillBlankPlaceholdersMustMatchTheAnswers() {
+        assertInvalid(ActivityType.FILL_BLANK, "{\"text\":\"I {{1}} to {{3}}.\",\"blanks\":[{\"answers\":[\"go\"]},{\"answers\":[\"x\"]}]}", "chỗ trống");
+        assertInvalid(ActivityType.FILL_BLANK, "{\"text\":\"I {{1}} to {{1}}.\",\"blanks\":[{\"answers\":[\"go\"]},{\"answers\":[\"x\"]}]}", "chỗ trống");
+        assertInvalid(ActivityType.FILL_BLANK, "{\"text\":\"I go to school.\",\"blanks\":[{\"answers\":[\"go\"]}]}", "chỗ trống");
+        assertInvalid(ActivityType.FILL_BLANK, "{\"text\":\"I {{1}} to {{2}}.\",\"blanks\":[{\"answers\":[\"go\"]}]}", "chỗ trống");
+        assertInvalid(ActivityType.FILL_BLANK, "{\"text\":\"I {{1}}.\",\"blanks\":[{\"answers\":[]}]}", "answers");
+        assertInvalid(ActivityType.FILL_BLANK, "{\"text\":\"I {{1}}.\",\"blanks\":[{\"answers\":[\"  \"]}]}", "answers");
+    }
+
+    @Test
+    void matchAndOrderRefuseAmbiguousOrDuplicateItems() {
+        assertInvalid(ActivityType.MATCH, "{\"pairs\":[{\"id\":\"p1\",\"left\":\"a\",\"right\":\"X\"},{\"id\":\"p2\",\"left\":\"b\",\"right\":\"x\"}]}", "vế phải bị trùng");
+        assertInvalid(ActivityType.MATCH, "{\"pairs\":[{\"id\":\"p1\",\"left\":\"a\",\"right\":\"X\"},{\"id\":\"p1\",\"left\":\"b\",\"right\":\"Y\"}]}", "id cặp bị trùng");
+        assertInvalid(ActivityType.MATCH, "{\"pairs\":[{\"id\":\"p1\",\"left\":\"a\",\"right\":\"X\"}]}", "pairs");
+        assertInvalid(ActivityType.ORDER, "{\"items\":[{\"id\":\"i1\",\"text\":\"the\"},{\"id\":\"i2\",\"text\":\"The\"}]}", "nội dung mục bị trùng");
+        assertInvalid(ActivityType.ORDER, "{\"items\":[{\"id\":\"i1\",\"text\":\"a\"},{\"id\":\"i1\",\"text\":\"b\"}]}", "id mục bị trùng");
+        assertInvalid(ActivityType.ORDER, "{\"items\":[{\"id\":\"BAD ID\",\"text\":\"a\"},{\"id\":\"i2\",\"text\":\"b\"}]}", "id");
+    }
+
+    @Test
+    void numericToleranceCannotBeNegative() {
+        assertInvalid(ActivityType.NUMERIC, "{\"prompt\":[" + TEXT + "],\"answer\":3,\"tolerance\":-0.1}", "tolerance");
+        assertInvalid(ActivityType.NUMERIC, "{\"prompt\":[" + TEXT + "],\"tolerance\":0}", "answer");
+        assertInvalid(ActivityType.NUMERIC, "{\"prompt\":[" + TEXT + "],\"answer\":\"ba\",\"tolerance\":0}", "định dạng");
+    }
+
+    @Test
+    void blocksAreChecked() {
+        assertInvalid(ActivityType.CONTENT, "{\"blocks\":[]}", "blocks");
+        assertInvalid(ActivityType.CONTENT, "{\"blocks\":[{\"type\":\"TEXT\",\"markdown\":\"  \"}]}", "markdown");
+        assertInvalid(ActivityType.CONTENT, "{\"blocks\":[{\"type\":\"VIDEO\",\"url\":\"https://evil.com/x\"}]}", "YouTube hoặc Vimeo");
+        assertInvalid(ActivityType.CONTENT, "{\"blocks\":[{\"type\":\"VIDEO\",\"url\":\"javascript:alert(1)\"}]}", "YouTube hoặc Vimeo");
+        assertInvalid(ActivityType.CONTENT, "{\"blocks\":[{\"type\":\"IMAGE\"}]}", "mediaId");
+        assertInvalid(ActivityType.CONTENT, "{\"blocks\":[{\"type\":\"GRAPH\",\"expressions\":[\"x; alert(1)\"],\"xMin\":-1,\"xMax\":1,\"yMin\":-1,\"yMax\":1}]}", "expressions");
+        assertInvalid(ActivityType.CONTENT, "{\"blocks\":[{\"type\":\"GRAPH\",\"expressions\":[\"x\"],\"xMin\":5,\"xMax\":1,\"yMin\":-1,\"yMax\":1}]}", "khoảng giá trị");
+        assertInvalid(ActivityType.CONTENT, "{\"blocks\":[{\"type\":\"TEXT\",\"markdown\":\"" + "x".repeat(4001) + "\"}]}", "markdown");
+    }
+
+    @Test
+    void mediaReferencesAreCollectedWithTheirExpectedKind() throws Exception {
+        UUID image = UUID.randomUUID();
+        UUID audio = UUID.randomUUID();
+        UUID cardImage = UUID.randomUUID();
+        UUID leftImage = UUID.randomUUID();
+
+        assertThat(parse(ActivityType.CONTENT, "{\"blocks\":[{\"type\":\"IMAGE\",\"mediaId\":\"" + image + "\"},{\"type\":\"AUDIO\",\"mediaId\":\"" + audio + "\"}]}").content().mediaRefs())
+                .containsExactly(new ActivityContent.MediaRef(image, "IMAGE"), new ActivityContent.MediaRef(audio, "AUDIO"));
+        assertThat(parse(ActivityType.FLASHCARD, "{\"cards\":[{\"front\":\"a\",\"back\":\"b\",\"imageMediaId\":\"" + cardImage + "\"}]}").content().mediaRefs())
+                .containsExactly(new ActivityContent.MediaRef(cardImage, "IMAGE"));
+        assertThat(parse(ActivityType.MATCH, "{\"pairs\":[{\"id\":\"p1\",\"left\":\"a\",\"leftImageMediaId\":\"" + leftImage + "\",\"right\":\"X\"},{\"id\":\"p2\",\"left\":\"b\",\"right\":\"Y\"}]}").content().mediaRefs())
+                .containsExactly(new ActivityContent.MediaRef(leftImage, "IMAGE"));
+    }
+}

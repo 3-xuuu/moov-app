@@ -12,6 +12,25 @@ async function openNav(page: Page, isMobile: boolean, name: string) {
   await page.getByRole('navigation').getByRole('link', { name }).click();
 }
 
+/**
+ * Thêm một trang CONTENT vào mọi bài học của khoá qua API: xuất bản đòi mỗi bài học có ít nhất một bài tập, mà giao diện
+ * soạn bài tập chưa có (tuần 4, lát sau). Dùng cùng cookie đăng nhập của trang.
+ */
+async function addActivityToEveryLesson(page: Page) {
+  const origin = new URL(page.url()).origin;
+  const courseId = new URL(page.url()).pathname.split('/').pop();
+  const tree = await (await page.request.get(`${origin}/api/admin/courses/${courseId}`)).json();
+  for (const unit of tree.modules) {
+    for (const lesson of unit.lessons) {
+      const res = await page.request.post(`${origin}/api/admin/courses/${courseId}/lessons/${lesson.id}/activities`, {
+        headers: { Origin: origin },
+        data: { type: 'CONTENT', title: 'Trang', content: { blocks: [{ type: 'TEXT', markdown: 'Xin chào' }] } },
+      });
+      expect(res.ok()).toBeTruthy();
+    }
+  }
+}
+
 /** Đổi thứ tự bằng bàn phím: nhấc bằng Space, mũi tên, thả bằng Space. Cùng đường với cảm ứng, chỉ khác đầu vào. */
 async function moveDown(page: Page, handleName: string) {
   const handle = page.getByRole('button', { name: handleName });
@@ -75,6 +94,12 @@ test('soạn khoá: thêm module và bài, đổi thứ tự, xuất bản, sử
   // Đổi thứ tự module.
   await moveDown(page, 'Kéo để đổi thứ tự: Unit 1');
   await expect(page.locator('section h3')).toHaveText(['Unit 2', 'Unit 1']);
+
+  // Bài học chưa có bài tập thì chưa xuất bản được.
+  await page.getByRole('button', { name: 'Xuất bản' }).click();
+  await expect(page.getByText('Có bài học chưa có bài tập', { exact: false })).toBeVisible();
+  await addActivityToEveryLesson(page);
+  await page.reload();
 
   // Xuất bản.
   await page.getByRole('button', { name: 'Xuất bản' }).click();

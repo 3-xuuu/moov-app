@@ -76,7 +76,12 @@
     "MEDIA_TOO_LARGE": "The file is larger than the limit for this file type.",
     "MEDIA_EMPTY": "The file is empty.",
     "MEDIA_UNREADABLE": "Could not read the file. Choose another one.",
-    "MEDIA_NOT_FOUND": "File not found. Someone may have just deleted it, reload the page."
+    "MEDIA_NOT_FOUND": "File not found. Someone may have just deleted it, reload the page.",
+    "LESSON_EMPTY": "A lesson has no activity. Add an activity or delete the lesson before publishing.",
+    "ACTIVITY_NOT_FOUND": "Activity not found. Someone may have just deleted it, reload the page.",
+    "ACTIVITY_LIMIT": "This lesson reached the maximum number of activities.",
+    "ACTIVITY_INVALID": "The activity content is not valid. Check it again.",
+    "MEDIA_IN_USE": "The file is used in a lesson, so it cannot be deleted yet. Remove it from the lesson first."
   },
   "platform": {
     "title": "Moov App",

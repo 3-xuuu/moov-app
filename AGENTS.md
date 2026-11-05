@@ -112,7 +112,7 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 | `student` | `students`, `student_center_profiles`, `devices`, `otp_challenges`, `student_refresh_tokens`. Đăng nhập OTP, phiên, thiết bị, đồng ý Điều khoản. Public API: `CurrentStudent`, `StudentDevices` (cổng thiết bị cho API học bài), `StudentProfiles`, `OtpSender` |
 | `credit` | `credit_ledger`, `topup_orders`, các cột `centers.credit_balance`, `code_issuing_blocked`, `min_topup_exempt`. Public API: `CreditQuery` (đọc số dư), `CreditLedger` (ghi sổ cho tạo lô và huỷ mã) |
 | `code` | `code_batches`, `activation_codes`, `enrollments`. Tạo lô, xem lô và mã, huỷ mã, xuất Excel/PDF, học sinh kích hoạt mã |
-| `content` | `courses`, `course_modules`, `lessons`, `course_versions` (V7), `media_assets`, `media_usage` (V8); sau này `activities`, `center_courses`. Public API: `CourseCatalog` (khoá nào trung tâm được gắn mã, tên khoá) |
+| `content` | `courses`, `course_modules`, `lessons`, `course_versions` (V7), `media_assets`, `media_usage` (V8), `activities`, `activity_media`, `course_version_media` (V9); sau này `center_courses`. Public API: `CourseCatalog` (khoá nào trung tâm được gắn mã, tên khoá) |
 | `learning` | `activity_attempts`, `lesson_progress`, `exam_attempts`, `student_badges`, `weekly_xp` |
 | `report` | `export_jobs`. Đọc dữ liệu qua service của `learning` và `code` |
 | `platform` | `platform_settings`, `audit_log`, `rate_limits`. Public API: `RateLimiter`, `AuditLog`, `PlatformSettings`. Chỉ phụ thuộc `shared` |
@@ -186,6 +186,15 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 - Đổi thứ tự: client gửi đủ danh sách id theo thứ tự mới; thiếu, thừa, trùng thì 409 `ORDER_STALE` (không lặng lẽ làm mất mục người khác vừa thêm). Một câu UPDATE, UNIQUE `(cha, position)` hoãn tới cuối transaction. Chuyển bài sang module khác chưa làm.
 - `course_versions` bất biến, không UPDATE/DELETE: tiến độ học (tuần 4) sẽ trỏ vào id module, bài trong snapshot. Snapshot có `schema: 1`.
 - Web: `web/src/features/center-admin/ui/studio/`. Kéo thả bằng `@dnd-kit` chỉ từ nút tay cầm (`touch-action: none` chỉ trên nút, phần còn lại của dòng vẫn cuộn trang), có bàn phím (Space nhấc, mũi tên, Space thả). Thứ tự hiện ngay (lạc quan) rồi gửi lên; lỗi bất kỳ thì tải lại cây. Chưa dùng `next/dynamic` cho dnd-kit vì chỉ có một màn hình dùng nó.
+
+**Bài tập (module `content`, plan mục 4.8, tuần 4)**
+
+- Cấp 4 của cây khoá. Endpoint dưới `/api/admin/courses/{id}`: `GET /activities/{id}` (bản đầy đủ CÓ ĐÁP ÁN, chỉ cho Studio), `POST /lessons/{id}/activities`, `PUT /lessons/{id}/activities/order`, `PUT /activities/{id}`, `DELETE /activities/{id}`. Mọi lần ghi trả về cả `CourseTree`; sườn khoá chỉ có tóm tắt (`ActivityNode`: id, loại, tên, điểm, thứ tự), không có nội dung. Cùng luật khoá và quyền với phần cây (TEACHER làm được hết; `lockCourse`; lọc theo `center_id`).
+- Loại bài ở cột `type`, KHÔNG nằm trong JSON `content`. `ActivityType` chọn record nào ở `ActivityContent` để đọc. Đổi loại bài không được (400 `ACTIVITY_INVALID`): xoá rồi tạo lại. Thêm loại mới: một giá trị ở `ActivityType`, một record ở `ActivityContent`, một nhánh ở `ActivityCodec`, bộ chấm điểm và bộ bỏ đáp án, và giá trị mới trong `ck_activities_type` bằng migration.
+- `ActivityCodec.parse` chạy MỌI lần lưu và là nơi duy nhất nhận JSON của giáo viên: bật `FAIL_ON_UNKNOWN_PROPERTIES` (gõ nhầm `anwser` bị từ chối chứ không lặng lẽ mất đáp án), Bean Validation từng trường, rồi luật nhiều trường (id không trùng, chỗ trống `{{n}}` khớp số đáp án, vế phải của MATCH không trùng, MCQ có đúng số đáp án đúng, link video về dạng chính tắc). Dữ liệu trong DB luôn là bản đã chuẩn hoá nên bộ chấm điểm và bộ phát cho học sinh không phải phòng thủ trước JSON lạ. `FAIL_ON_NULL_FOR_PRIMITIVES` để TẮT, vì Jackson coi trường vắng của record là null.
+- Ảnh và audio chỉ tham chiếu `media_assets` bằng id, không có URL trong dữ liệu bài (URL ký sống 1 giờ). `checkMedia` đòi media có thật, thuộc trung tâm này, đúng loại (khoá dòng SHARE: xoá media cùng lúc phải chờ), và trả cùng một lỗi cho "không tồn tại" và "của trung tâm khác". `activity_media` giữ danh sách media của bản nháp; `course_version_media` ghi lúc xuất bản. Media đang nằm trong bản nháp hoặc trong bản xuất bản MỚI NHẤT của một khoá không xoá được (409 `MEDIA_IN_USE`); media chỉ còn ở bản cũ thì xoá được (quota phải lấy lại được).
+- Video: chỉ YouTube và Vimeo qua https (`VideoLinks`: host đúng, không userinfo, không cổng, mã đúng dạng). Web nhúng iframe theo mã video, không theo URL người dùng gõ.
+- Xuất bản đòi mỗi bài học có ít nhất một bài tập (409 `LESSON_EMPTY`). Snapshot `schema: 2`: mỗi bài học có `activities` kèm nội dung đầy đủ có đáp án. Dữ liệu này KHÔNG bao giờ đi thẳng ra học sinh: bộ phát cho học sinh phải bỏ đáp án (quy tắc bất biến 6).
 
 **Thư viện media (module `content`, plan mục 4.8)**
 

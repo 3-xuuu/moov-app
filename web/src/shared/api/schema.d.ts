@@ -52,6 +52,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/courses/{courseId}/lessons/{lessonId}/activities/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["reorderActivities"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/courses/{courseId}/activities/{activityId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getActivity"];
+        put: operations["updateActivity"];
+        post?: never;
+        delete: operations["deleteActivity"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/branding": {
         parameters: {
             query?: never;
@@ -414,6 +446,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["addLesson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/courses/{courseId}/lessons/{lessonId}/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addActivity"];
         delete?: never;
         options?: never;
         head?: never;
@@ -919,6 +967,16 @@ export interface components {
         OrderRequest: {
             ids: string[];
         };
+        ActivityNode: {
+            /** Format: uuid */
+            id?: string;
+            type?: string;
+            title?: string;
+            /** Format: int32 */
+            points?: number;
+            /** Format: int32 */
+            position?: number;
+        };
         CourseTree: {
             /** Format: uuid */
             id?: string;
@@ -938,6 +996,7 @@ export interface components {
             kind?: string;
             /** Format: int32 */
             position?: number;
+            activities?: components["schemas"]["ActivityNode"][];
         };
         ModuleNode: {
             /** Format: uuid */
@@ -946,6 +1005,13 @@ export interface components {
             /** Format: int32 */
             position?: number;
             lessons?: components["schemas"]["LessonNode"][];
+        };
+        ActivityRequest: {
+            type: string;
+            title: string;
+            /** Format: int32 */
+            points?: number;
+            content: components["schemas"]["JsonNode"];
         };
         UpdateBrandingRequest: {
             appName?: string;
@@ -1337,6 +1403,19 @@ export interface components {
             /** Format: int64 */
             total?: number;
         };
+        ActivityView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            lessonId?: string;
+            type?: string;
+            title?: string;
+            /** Format: int32 */
+            points?: number;
+            /** Format: int32 */
+            position?: number;
+            content?: components["schemas"]["JsonNode"];
+        };
         PageResponseBatchView: {
             items?: components["schemas"]["BatchView"][];
             /** Format: int32 */
@@ -1454,6 +1533,106 @@ export interface operations {
             };
         };
     };
+    reorderActivities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                lessonId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CourseTree"];
+                };
+            };
+        };
+    };
+    getActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityView"];
+                };
+            };
+        };
+    };
+    updateActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CourseTree"];
+                };
+            };
+        };
+    };
+    deleteActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CourseTree"];
+                };
+            };
+        };
+    };
     get: {
         parameters: {
             query?: never;
@@ -1505,14 +1684,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": {
-                    /** Format: binary */
-                    file: string;
-                };
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -1927,14 +2099,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": {
-                    /** Format: binary */
-                    file: string;
-                };
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Created */
             201: {
@@ -2055,6 +2220,33 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["LessonRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CourseTree"];
+                };
+            };
+        };
+    };
+    addActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                lessonId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityRequest"];
             };
         };
         responses: {

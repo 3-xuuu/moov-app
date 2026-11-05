@@ -26,9 +26,13 @@ public final class TestDb {
         jdbc.update("DELETE FROM students");
         jdbc.update("DELETE FROM activation_codes");
         jdbc.update("DELETE FROM code_batches");
+        // Bảng con trước bảng cha: activity_media trỏ tới activities và media_assets.
+        jdbc.update("DELETE FROM activity_media");
+        jdbc.update("DELETE FROM activities");
+        jdbc.update("DELETE FROM course_version_media");
+        jdbc.update("DELETE FROM course_versions");
         jdbc.update("DELETE FROM media_assets");
         jdbc.update("DELETE FROM media_usage");
-        jdbc.update("DELETE FROM course_versions");
         jdbc.update("DELETE FROM lessons");
         jdbc.update("DELETE FROM course_modules");
         jdbc.update("DELETE FROM courses");

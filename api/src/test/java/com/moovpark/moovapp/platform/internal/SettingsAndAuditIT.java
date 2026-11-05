@@ -39,6 +39,7 @@ class SettingsAndAuditIT {
             Map.entry("media.uploads_per_hour", "60"),
             Map.entry("content.max_modules_per_course", "50"),
             Map.entry("content.max_lessons_per_module", "100"),
+            Map.entry("content.max_activities_per_lesson", "50"),
             Map.entry("device.max_active", "2"),
             Map.entry("device.self_remove_per_year", "3"));
 
@@ -84,7 +85,7 @@ class SettingsAndAuditIT {
     void listReturnsEverySeededSettingSortedByKey() throws Exception {
         mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(11))
+                .andExpect(jsonPath("$.length()").value(12))
                 .andExpect(jsonPath("$[0].key").value("code.credit_cost"))
                 .andExpect(jsonPath("$[0].value.OWN['12']").value(1))
                 .andExpect(jsonPath("$[1].key").value("code.max_per_batch"))
@@ -132,7 +133,7 @@ class SettingsAndAuditIT {
     void unknownSettingsAreNotFoundAndCannotBeCreated() throws Exception {
         put("made.up_key", "1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SETTING_NOT_FOUND"));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(11);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(12);
     }
 
     @Test

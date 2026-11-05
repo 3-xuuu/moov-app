@@ -42,11 +42,12 @@ Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần �
 | Rà soát bảo mật tuần 1–2 (5/11) | Xong | Sửa 9 mục: Điều khoản không tự ghi khi lỗi tải, chặn khởi động prod với khoá dev hoặc sender `log`, OTP email mã hoá trong `email_outbox`, link đặt/quên mật khẩu cũ hết hiệu lực, access token chết khi đăng xuất/đổi mật khẩu (`sid`), đếm sai mã kích hoạt nguyên tử, Origin chỉ nhận trang Moov hoặc chính host (Moov admin chỉ ở trang Moov), đăng ký trùng email không lộ, giới hạn kích thước body. Còn mở: cookie dùng chung cả tên miền (cần CSP trước Studio), ngưỡng IP khi kích hoạt mã, các mục "để sau" trong báo cáo review |
 | Studio: cây Course > Module > Lesson, kéo thả đổi thứ tự, xuất bản (api + web) | Xong | Migration V7 (`course_modules`, `lessons`, `course_versions`). Xuất bản chụp cả cây thành JSON bất biến. TEACHER làm được mọi việc, kể cả xuất bản (mặc định, sếp đổi được). Trung tâm SUSPENDED/CLOSED không sửa được (409 `CENTER_NOT_EDITABLE`). Trần module/bài là setting `content.max_modules_per_course` (50), `content.max_lessons_per_module` (100). Test song song (thêm, xuất bản), test trung tâm A không đụng được B, e2e bàn phím ở 2 kích thước. Chưa thử kéo bằng ngón tay trên máy thật |
 | Studio: thư viện media (upload ảnh PNG/JPEG/WebP và audio MP3/M4A/WAV, quota, URL ký, xoá) | Xong (bản local) | Migration V8 (`media_assets`, `media_usage`, 2 setting trần file). Loại file nhận diện từ nội dung, không tin MIME hay đuôi. Quota giữ chỗ bằng một câu UPDATE có điều kiện (test 6 upload song song chỉ lọt 2). URL ký hạn 1 giờ, phát có `Range` cho iOS. Caddy mở 22MB riêng cho `POST /api/admin/media`. **Mới có `LocalFileStorage`** (đã qua một lượt review riêng, đã sửa các điểm có căn cứ): bản GCS (bucket `moov-app-media`, URL ký thật) chưa làm, vẫn chặn deploy prod. Web: màn `/admin/media`. Chưa thử trên điện thoại thật |
-| Studio: khối link YouTube/Vimeo, gắn media vào bài | Chưa làm | Thuộc khối nội dung của activity: làm cùng editor ở tuần 4 |
+| Tuần 4, lát 1: bài tập trong Studio (api) | Xong | Migration V9 (`activities`, `activity_media`, `course_version_media`). 7 loại bài (CONTENT, FLASHCARD, MCQ, FILL_BLANK, MATCH, ORDER, NUMERIC), nội dung kiểm tra chặt (`ActivityCodec`: trường lạ bị từ chối, id không trùng, ô trống khớp đáp án). Khối nội dung gồm chữ, ảnh, audio, link YouTube/Vimeo (chuẩn hoá, host lạ bị từ chối), đồ thị. Media phải đúng loại và thuộc trung tâm; xoá media đang dùng trong bản nháp hoặc bản xuất bản mới nhất trả 409 `MEDIA_IN_USE`. Xuất bản đòi mỗi bài học có ít nhất một bài tập (409 `LESSON_EMPTY`), snapshot `schema: 2` có bài tập kèm đáp án. Chưa có giao diện soạn bài |
+| Tuần 4, lát 2 trở đi | Chưa làm | Phía học sinh (bản đã xuất bản, bỏ đáp án, `ActivityScorer`, nộp bài `client_attempt_id`, `activity_attempts`, `lesson_progress`), editor web 7 loại, player web 7 loại, KaTeX và đồ thị, CSP |
 | Kho Moov, "Thêm vào app" | Chưa làm | Tuần 5 |
 | Player, gamification, nạp VNPAY | Chưa làm | Từ tuần 4 |
 
-**Số liệu:** api có 8 migration (V1–V8), 407 test xanh. Đã chạy thật trên api dev: tải logo qua Tomcat, giới hạn 2MB trả 413, icon phát đúng. Web lint, typecheck và build xanh; 18 kịch bản e2e × 2 kích thước (1366×768, 390×844) = 36 lượt xanh.
+**Số liệu:** api có 9 migration (V1–V9), 434 test xanh. Đã chạy thật trên api dev: tải logo qua Tomcat, giới hạn 2MB trả 413, icon phát đúng. Web lint, typecheck và build xanh; 18 kịch bản e2e × 2 kích thước (1366×768, 390×844) = 36 lượt xanh.
 
 **Rủi ro đang mở:**
 - Chưa có bản gửi OTP tới SĐT (Zalo ZNS, SMS): để trống `moovapp.otp.sender` thì api không khởi động, chặn deploy prod cho tới khi làm. Cần Zalo OA và mẫu ZNS được duyệt (mục 3). Email OTP không bị chặn.
@@ -55,7 +56,35 @@ Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần �
 - Điều khoản chỉ là bản nháp `draft-1`, chờ luật sư (mục 3).
 - Chưa có `GcsFileStorage` (xem bảng trên): chặn deploy prod cho tới khi có bucket (`moov-app-public`, `moov-app-media`) và bản cài đặt đủ `putPublic`, `putPrivate`, `signedUrl`. Dev và test dùng `LocalFileStorage`.
 - Hạ tầng và việc bên kinh doanh ở mục 3 (Zalo ZNS, VNPAY, VM) chưa bắt đầu; ZNS và VNPAY cần thời gian duyệt từ bên ngoài, chậm sẽ ảnh hưởng tuần 2 và 7.
-- Trạng thái trung tâm `SUSPENDED`/`CLOSED` mới chặn tạo lô mã; chưa chặn sửa bài (làm cùng Studio).
+- Trạng thái trung tâm `SUSPENDED`/`CLOSED` đã chặn tạo lô mã và sửa bài trong Studio (`CENTER_NOT_EDITABLE`). Chưa chặn đăng nhập quản trị, và chưa có phía học sinh (học tới hết hạn mã, tuần 7).
+
+**Còn thiếu của Giai đoạn 1** (ghi 2026-11-05; việc xong thì xoá dòng ở đây và ghi vào bảng trên):
+
+Tuần 3 (Studio) còn lại:
+- [ ] `GcsFileStorage`: `putPublic`, `putPrivate` (stream), `deletePrivate`, `signedUrl` (V4, hạn 1 giờ); phát file với `nosniff` và `Content-Security-Policy: sandbox`. Cần bucket `moov-app-public`, `moov-app-media` và tài khoản dịch vụ. Chặn deploy prod.
+- [ ] Job dọn file mồ côi trong storage riêng tư (file không có dòng `media_assets`). Cần trước prod.
+- [ ] CSP cho web: cookie đăng nhập dùng chung cả tên miền, nên phải có trước khi giáo viên nhập nội dung tự do (tuần 4).
+- [ ] Chuyển bài sang module khác (mới đổi thứ tự trong cùng module).
+- [ ] Thử kéo bằng ngón tay và nghe audio trên điện thoại thật.
+- [ ] Sếp xác nhận: TEACHER được xuất bản và xoá media (mặc định hiện tại).
+
+Các tuần sau (chưa bắt đầu, chi tiết ở mục 6):
+- [ ] Tuần 4 (còn lại sau lát 1): phía học sinh đọc bài đã xuất bản (bỏ đáp án), chấm điểm phía server, nộp bài và lưu tiến độ; editor và player web cho 7 loại; KaTeX, đồ thị; CSP.
+- [ ] Tuần 5: DIALOGUE, EXAM; kho Moov và "Thêm vào app"; app học sinh (trang chủ, danh sách khoá, bản đồ bài học, menu chuyển trung tâm, manifest PWA, giao diện trẻ em).
+- [ ] Tuần 6: XP, streak, thanh năng lượng, huy hiệu, bảng xếp hạng tuần; báo cáo giáo viên và xuất Excel (job nền, `export_jobs`); gửi mã qua email; nhập 2 khoá kho.
+- [ ] Tuần 7: nạp VNPAY và đối soát; job mức nạp tối thiểu; CLOSED phía học sinh; gỡ nội dung của Moov admin; reset thiết bị; rà tiếng Việt và Anh; rà bảo mật; backup DB; load test k6.
+- [ ] Tuần 8: 5 trung tâm pilot, UAT.
+
+Chặn prod, không thuộc tuần nào:
+- [ ] Gửi OTP qua Zalo ZNS và SMS dự phòng (cần Zalo OA, mẫu ZNS được duyệt).
+- [ ] VM GCP, DNS Cloudflare, TLS wildcard, deploy (`infra/README.md`).
+- [ ] Trang giới thiệu (chờ nội dung của bên kinh doanh).
+- [ ] Điều khoản thật (luật sư duyệt) thay `draft-1`.
+- [ ] Thử gửi email thật qua SMTP của MoovPark (OTP, đặt mật khẩu, mời giáo viên).
+- [ ] Thử trên iPhone (Safari và app đã cài) và Android tầm trung: quét QR từ thẻ in, cookie tách riêng của iOS, audio khi im lặng.
+- [ ] Sinh `MOOV_PII_KEY` ở prod và sao lưu riêng.
+- [ ] Việc bên kinh doanh ở mục 3 (VNPAY merchant, PayPal, SPF/DKIM, danh sách 5 trung tâm pilot): ZNS và VNPAY cần thời gian duyệt, chậm sẽ ảnh hưởng tuần 7.
+- [ ] Nhỏ, để sau: ngưỡng IP khi kích hoạt mã (sếp quyết); endpoint tổng quan cho Moov admin; CI kiểm tra `schema.d.ts` lệch api; đưa e2e vào CI.
 
 ---
 

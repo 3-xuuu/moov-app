@@ -1,0 +1,119 @@
+package com.moovpark.moovapp.content.internal.activity;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+/**
+ * Nội dung của một bài tập, mỗi loại một record (plan mục 4.8). Loại nằm ở cột {@code activities.type}, KHÔNG nằm trong
+ * JSON: {@link ActivityType} chọn record nào để đọc. Dữ liệu này có ĐÁP ÁN, chỉ giáo viên (Studio) và server chấm điểm được
+ * thấy; học sinh nhận bản đã bỏ đáp án (tuần 4, phần học sinh).
+ *
+ * <p>Mọi record chỉ kiểm tra từng trường ở đây. Luật liên quan nhiều trường (id không trùng, ô trống khớp đáp án, media
+ * có thuộc trung tâm này không) ở {@link ActivityCodec}.</p>
+ */
+public sealed interface ActivityContent {
+
+    /** Id của media mà nội dung tham chiếu, cùng loại kỳ vọng ({@code IMAGE} hoặc {@code AUDIO}). */
+    record MediaRef(UUID id, String kind) {
+    }
+
+    default List<MediaRef> mediaRefs() {
+        return List.of();
+    }
+
+    /** Dùng cho mọi loại có đề bài là danh sách khối. */
+    private static Stream<MediaRef> refsOf(List<Block> blocks) {
+        return blocks.stream().flatMap(block -> switch (block) {
+            case Block.Image image -> Stream.of(new MediaRef(image.mediaId(), "IMAGE"));
+            case Block.Audio audio -> Stream.of(new MediaRef(audio.mediaId(), "AUDIO"));
+            default -> Stream.empty();
+        });
+    }
+
+    /** Trang lý thuyết, không chấm điểm. */
+    record Page(@NotEmpty @Size(max = 30) List<@NotNull @Valid Block> blocks) implements ActivityContent {
+        @Override
+        public List<MediaRef> mediaRefs() {
+            return refsOf(blocks).toList();
+        }
+    }
+
+    /** Lật thẻ từ vựng, không chấm điểm: xong khi học sinh đã lật hết thẻ. */
+    record Flashcards(@NotEmpty @Size(max = 60) List<@NotNull @Valid Card> cards) implements ActivityContent {
+        public record Card(@NotBlank @Size(max = 300) String front, @NotBlank @Size(max = 300) String back, UUID imageMediaId, UUID audioMediaId) {
+        }
+
+        @Override
+        public List<MediaRef> mediaRefs() {
+            return cards.stream().flatMap(card -> Stream.of(
+                    card.imageMediaId() == null ? null : new MediaRef(card.imageMediaId(), "IMAGE"),
+                    card.audioMediaId() == null ? null : new MediaRef(card.audioMediaId(), "AUDIO"))).filter(java.util.Objects::nonNull).toList();
+        }
+    }
+
+    /** Trắc nghiệm nghe, đọc hoặc STEM. {@code multiple}: được chọn nhiều đáp án, phải chọn đúng và đủ. */
+    record Mcq(@NotEmpty @Size(max = 10) List<@NotNull @Valid Block> prompt,
+               @NotNull @Size(min = 2, max = 8) List<@NotNull @Valid Option> options,
+               boolean multiple,
+               @Size(max = 1000) String explanation) implements ActivityContent {
+        public record Option(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 300) String text, boolean correct) {
+        }
+
+        @Override
+        public List<MediaRef> mediaRefs() {
+            return refsOf(prompt).toList();
+        }
+    }
+
+    /**
+     * Điền từ. {@code text} có các chỗ trống {@code {{1}}}, {@code {{2}}}... và {@code blanks} là đáp án chấp nhận được của
+     * từng chỗ, theo thứ tự số.
+     */
+    record FillBlank(@NotBlank @Size(max = 1000) String text,
+                     @NotNull @Size(min = 1, max = 20) List<@NotNull @Valid Blank> blanks,
+                     @Size(max = 1000) String explanation) implements ActivityContent {
+        public record Blank(@NotEmpty @Size(max = 10) List<@NotBlank @Size(max = 100) String> answers, boolean caseSensitive) {
+        }
+    }
+
+    /** Nối cặp: mỗi {@code left} đi với đúng một {@code right}. Học sinh thấy hai cột, cột phải đã xáo. */
+    record Match(@NotNull @Size(min = 2, max = 10) List<@NotNull @Valid Pair> pairs,
+                 @Size(max = 1000) String explanation) implements ActivityContent {
+        public record Pair(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 300) String left,
+                           UUID leftImageMediaId, @NotBlank @Size(max = 300) String right) {
+        }
+
+        @Override
+        public List<MediaRef> mediaRefs() {
+            return pairs.stream().filter(pair -> pair.leftImageMediaId() != null).map(pair -> new MediaRef(pair.leftImageMediaId(), "IMAGE")).toList();
+        }
+    }
+
+    /** Xếp thứ tự (xếp câu, sắp xếp STEM). {@code items} lưu theo thứ tự ĐÚNG; học sinh nhận bản đã xáo. */
+    record Order(@NotNull @Size(min = 2, max = 10) List<@NotNull @Valid Item> items,
+                 @Size(max = 1000) String explanation) implements ActivityContent {
+        public record Item(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 300) String text) {
+        }
+    }
+
+    /** Điền đáp số, đúng khi {@code |trả lời - answer| <= tolerance}. */
+    record Numeric(@NotEmpty @Size(max = 10) List<@NotNull @Valid Block> prompt,
+                   @NotNull Double answer,
+                   @NotNull @PositiveOrZero Double tolerance,
+                   @Size(max = 20) String unit,
+                   @Size(max = 1000) String explanation) implements ActivityContent {
+        @Override
+        public List<MediaRef> mediaRefs() {
+            return refsOf(prompt).toList();
+        }
+    }
+}

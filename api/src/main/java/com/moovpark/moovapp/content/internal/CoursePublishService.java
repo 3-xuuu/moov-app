@@ -24,7 +24,8 @@ import java.util.UUID;
 class CoursePublishService {
 
     /** Phiên bản của chính định dạng snapshot, để player sau này đọc được cả bản cũ khi định dạng đổi. */
-    private static final int SNAPSHOT_SCHEMA = 1;
+    // 2: mỗi bài học có danh sách `activities` kèm nội dung đầy đủ (có đáp án). Bản 1 chưa có bài tập.
+    private static final int SNAPSHOT_SCHEMA = 2;
 
     record PublishResult(int version, Instant publishedAt) {
     }
@@ -46,7 +47,8 @@ class CoursePublishService {
      * hai lần xuất bản song song đi lần lượt (lần hai thấy "không có gì mới").
      *
      * @throws ApiException 409 {@code COURSE_EMPTY} (chưa có module), 409 {@code MODULE_EMPTY} (module chưa có bài),
-     *                      409 {@code NOTHING_TO_PUBLISH} (cây nháp giống hệt bản đã xuất bản)
+     *                      409 {@code LESSON_EMPTY} (bài học chưa có bài tập), 409 {@code NOTHING_TO_PUBLISH} (cây nháp
+     *                      giống hệt bản đã xuất bản)
      */
     @Transactional
     PublishResult publish(UUID centerId, UUID courseId, UUID actorStaffId) {
@@ -60,6 +62,12 @@ class CoursePublishService {
             if (module.lessons().isEmpty()) {
                 throw new ApiException(HttpStatus.CONFLICT, "MODULE_EMPTY", "Module \"" + module.title() + "\" chưa có bài học. Thêm bài hoặc xoá module.");
             }
+            for (CourseTreeService.LessonNode lesson : module.lessons()) {
+                // Bài học không có bài tập thì học sinh mở ra một trang trống.
+                if (lesson.activities().isEmpty()) {
+                    throw new ApiException(HttpStatus.CONFLICT, "LESSON_EMPTY", "Bài học \"" + lesson.title() + "\" chưa có bài tập. Thêm bài tập hoặc xoá bài học.");
+                }
+            }
         }
         if (!draft.hasUnpublishedChanges()) {
             throw new ApiException(HttpStatus.CONFLICT, "NOTHING_TO_PUBLISH", "Không có thay đổi nào chưa xuất bản.");
@@ -67,28 +75,58 @@ class CoursePublishService {
 
         int version = jdbc.sql("SELECT COALESCE(max(version), 0) + 1 FROM course_versions WHERE course_id = :course")
                 .param("course", courseId).query(Integer.class).single();
-        jdbc.sql("""
+        UUID versionId = jdbc.sql("""
                         INSERT INTO course_versions (center_id, course_id, version, snapshot, published_by)
-                        VALUES (:center, :course, :version, CAST(:snapshot AS jsonb), :actor)""")
+                        VALUES (:center, :course, :version, CAST(:snapshot AS jsonb), :actor)
+                        RETURNING id""")
                 .param("center", centerId).param("course", courseId).param("version", version)
-                .param("snapshot", snapshotJson(draft)).param("actor", actorStaffId).update();
+                .param("snapshot", snapshotJson(draft, loadActivities(courseId))).param("actor", actorStaffId).query(UUID.class).single();
+        // Media của bản này: xoá media đang nằm trong bản MỚI NHẤT bị chặn (MEDIA_IN_USE), media chỉ còn ở bản cũ thì xoá được.
+        jdbc.sql("""
+                        INSERT INTO course_version_media (version_id, media_id)
+                        SELECT DISTINCT :version, am.media_id FROM activity_media am JOIN activities a ON a.id = am.activity_id
+                         WHERE a.course_id = :course""")
+                .param("version", versionId).param("course", courseId).update();
         // clock_timestamp(): xem CourseTreeService.touch. Lần sửa nào sau đây cũng có updated_at lớn hơn published_at.
         Instant publishedAt = jdbc.sql("UPDATE courses SET published_at = clock_timestamp() WHERE id = :id RETURNING published_at")
                 .param("id", courseId).query((rs, i) -> rs.getObject("published_at", OffsetDateTime.class).toInstant()).single();
 
         audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "content.course_publish", "course", courseId.toString(),
                 Map.of("version", version, "modules", draft.modules().size(),
-                        "lessons", draft.modules().stream().mapToInt(m -> m.lessons().size()).sum()));
+                        "lessons", draft.modules().stream().mapToInt(m -> m.lessons().size()).sum(),
+                        "activities", draft.modules().stream().flatMap(m -> m.lessons().stream()).mapToInt(l -> l.activities().size()).sum()));
         return new PublishResult(version, publishedAt);
     }
 
-    private String snapshotJson(CourseTreeService.CourseTree draft) {
+    /** Nội dung đầy đủ (có đáp án) của mọi bài tập của khoá, theo bài học. Một câu SELECT cho cả khoá. */
+    private Map<UUID, List<Map<String, Object>>> loadActivities(UUID courseId) {
+        Map<UUID, List<Map<String, Object>>> byLesson = new LinkedHashMap<>();
+        jdbc.sql("SELECT id, lesson_id, type, title, points, content::text AS content FROM activities WHERE course_id = :course ORDER BY position")
+                .param("course", courseId)
+                .query((rs, i) -> {
+                    Map<String, Object> activity = new LinkedHashMap<>();
+                    activity.put("id", rs.getObject("id", UUID.class));
+                    activity.put("type", rs.getString("type"));
+                    activity.put("title", rs.getString("title"));
+                    activity.put("points", rs.getInt("points"));
+                    try {
+                        activity.put("content", json.readTree(rs.getString("content")));
+                    } catch (JsonProcessingException e) {
+                        throw new IllegalStateException("Nội dung bài đã lưu không phải JSON", e);
+                    }
+                    byLesson.computeIfAbsent(rs.getObject("lesson_id", UUID.class), k -> new java.util.ArrayList<>()).add(activity);
+                    return null;
+                }).list();
+        return byLesson;
+    }
+
+    private String snapshotJson(CourseTreeService.CourseTree draft, Map<UUID, List<Map<String, Object>>> activities) {
         Map<String, Object> snapshot = new LinkedHashMap<>();
         snapshot.put("schema", SNAPSHOT_SCHEMA);
         snapshot.put("courseId", draft.id());
         snapshot.put("title", draft.title());
         snapshot.put("description", draft.description());
-        snapshot.put("modules", draft.modules().stream().map(CoursePublishService::module).toList());
+        snapshot.put("modules", draft.modules().stream().map(m -> module(m, activities)).toList());
         try {
             return json.writeValueAsString(snapshot);
         } catch (JsonProcessingException e) {
@@ -96,7 +134,7 @@ class CoursePublishService {
         }
     }
 
-    private static Map<String, Object> module(CourseTreeService.ModuleNode module) {
+    private static Map<String, Object> module(CourseTreeService.ModuleNode module, Map<UUID, List<Map<String, Object>>> activities) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("id", module.id());
         out.put("title", module.title());
@@ -105,6 +143,7 @@ class CoursePublishService {
             l.put("id", lesson.id());
             l.put("title", lesson.title());
             l.put("kind", lesson.kind());
+            l.put("activities", activities.getOrDefault(lesson.id(), List.of()));
             return l;
         }).toList();
         out.put("lessons", lessons);
