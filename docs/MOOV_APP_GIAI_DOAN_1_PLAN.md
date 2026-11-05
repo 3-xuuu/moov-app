@@ -4,7 +4,7 @@
 **Nguồn:** sếp chốt 26 câu trong "Moov App Technical & Business Specification Masterplan" (trang 3–4). Câu hỏi gốc ở `docs/MOOV_APP_GIAI_DOAN_1_CAU_HOI.md`. Spec gốc ở `docs/MoovApp_Technical_Business_Spec.docx`.
 **Người làm:** 1 dev + AI agent.
 **Mốc:** pilot 5 trung tâm Việt Nam cuối tháng 12/2026.
-**Cập nhật:** 2026-11-05 (tuần 3: cây khoá, xuất bản, thư viện media xong ở bản local; còn `GcsFileStorage`).
+**Cập nhật:** 2026-11-05 (tuần 3 xong ở bản local; tuần 4 xong phần api: bài tập trong Studio, phía học sinh, chấm điểm. Còn giao diện soạn và làm bài).
 
 Mốc của sếp là tháng 10 xong Code Engine. Tài liệu này bắt đầu ngày 27/10, nên Code Engine xong khoảng giữa tháng 11. Studio và app học sinh xong đầu tháng 12. Pilot vẫn giữ cuối tháng 12.
 
@@ -16,7 +16,15 @@ Mọi con số liên quan tiền (giá credit, gói nạp, mức nạp tối thi
 
 Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần ở mục 6. Cập nhật mục này mỗi khi xong một phần.
 
-**Đang ở:** ngày 27/10, theo lịch là tuần 0. Tuần 1 đã xong trước lịch, cả api lẫn web, trừ trang giới thiệu. Tiêu chí "xong khi" của tuần 1 (tạo trung tâm, đổi logo, Moov admin cộng credit, số dư đúng) có e2e chạy trên stack dev. Hạ tầng của tuần 0 hoãn, không chặn việc code. Tuần 2 xong ngày 28/10, sớm hơn lịch (9–15/11): Code Engine (api và web), xuất Excel và PDF thẻ QR, đăng nhập học sinh bằng OTP, thiết bị, kích hoạt mã và gia hạn. Tiêu chí "xong khi" của tuần 2 (quét QR, đăng nhập, mã tự điền, kích hoạt thành công) có e2e trên stack dev: mở link `/activate?code=...`, OTP email, kích hoạt. Chưa thử quét QR bằng điện thoại thật và chưa gửi OTP qua SĐT thật (xem Rủi ro). Tuần 3 (Studio) đã có cây khoá, xuất bản và thư viện media; còn `GcsFileStorage` và gắn media, link video vào bài (cùng editor tuần 4).
+**Đang ở:** ngày 5/11, nhanh hơn lịch (theo lịch là tuần 0 đến 1). Tuần 1 và 2 xong từ trước, kể cả e2e (tạo trung tâm, đổi logo, Moov admin cộng credit; quét QR, đăng nhập OTP, kích hoạt mã). Tuần 3 (Studio) xong ở bản local: cây khoá, kéo thả, xuất bản, thư viện media. Tuần 4 mới xong phần api: bài tập 7 loại trong Studio, học sinh đọc bản đã xuất bản (bỏ đáp án), chấm điểm phía server, nộp bài và tiến độ, đã qua review riêng. **Chưa có giao diện nào cho bài tập**: giáo viên chưa soạn được bài tập và học sinh chưa làm được bài trên web, chỉ có api và test. Hạ tầng (VM, DNS, deploy) hoãn, không chặn việc code. Chưa thử OTP qua SĐT thật, quét QR từ thẻ in, kéo bằng ngón tay và audio trên điện thoại thật (xem Rủi ro).
+
+**Làm tiếp ở phiên sau, theo thứ tự:**
+1. Player web cho học sinh (7 loại): màn danh sách khoá, sườn khoá, làm bài, kết quả sau khi nộp. Api đã xong: `/api/student/courses` (xem `AGENTS.md`, mục "App học của học sinh"); id của MATCH và ORDER là token mờ lấy từ bài đã phát, không phải id giáo viên đặt. Gửi `clientAttemptId` mỗi lần nộp, giữ đáp án trên máy khi mạng lỗi. MATCH và ORDER phải có cách thay thế bằng chạm (AGENTS.md, mục PWA).
+2. Editor web cho giáo viên (7 loại) trong Studio: mỗi bài học mở được danh sách bài tập, thêm, sửa, xoá, kéo thả đổi thứ tự. Nội dung bài tập có đáp án: lấy ở `GET /api/admin/courses/{id}/activities/{activityId}`. Cần KaTeX (`trust: false`) và `function-plot` nạp bằng `next/dynamic`.
+3. CSP (cookie đăng nhập dùng chung cả tên miền: phải có trước khi giáo viên nhập nội dung tự do) và `npm run gen:api` mỗi khi đổi DTO.
+4. E2E cả luồng: giáo viên soạn và xuất bản, học sinh kích hoạt mã và làm đủ 7 loại, điểm lưu đúng (tiêu chí "xong khi" của tuần 4). E2E Studio hiện thêm bài tập qua API (`addActivityToEveryLesson` ở `web/e2e/studio.spec.ts`): thay bằng thao tác trên giao diện khi editor có.
+
+Chạy lại ở máy mới: `docker compose -f infra/docker-compose.dev.yml up -d`, `cd api && bash ./gradlew bootRun`, `cd web && APP_DOMAIN=app.localhost npm run dev`. Nếu DB dev lỗi "Migrations have failed validation": một migration chưa lên main từng bị sửa sau khi chạy, xoá bảng của nó và dòng tương ứng trong `flyway_schema_history` (chỉ DB dev). Nếu trang trung tâm 404 sau khi chạy `next build`: xoá `web/.next`.
 
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
