@@ -127,7 +127,8 @@ class LearningIT {
         String lesson = mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lessonA, anna, "a")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.activities.length()").value(7)).andReturn().getResponse().getContentAsString();
 
-        for (String leaked : List.of("secret", "\"correct\"", "\"answers\"", "\"answer\"", "tolerance", "explanation", "mediaId", "42.5", "go-", "school-")) {
+        for (String leaked : List.of("secret", "\"correct\"", "\"answers\"", "\"answer\"", "tolerance", "explanation", "mediaId", "42.5", "go-", "school-",
+                "\"p1\"", "\"p2\"", "\"p3\"", "\"i1\"", "\"i2\"", "\"i3\"", "\"i4\"")) {
             assertThat(lesson).as("không được lộ %s", leaked).doesNotContain(leaked);
         }
         JsonNode tree = json.readTree(lesson);
@@ -145,23 +146,36 @@ class LearningIT {
     }
 
     @Test
-    void orderItemsAndMatchRightsAreShuffledAndAnOrderIsNeverDeliveredAlreadySolved() throws Exception {
+    void matchAndOrderUseOpaqueIdsThatDoNotRevealTheAnswerAndTheOrderIsShuffled() throws Exception {
         Set<String> orders = new HashSet<>();
         Set<String> rightOrders = new HashSet<>();
+        Map<String, String> leftIdOfText = new LinkedHashMap<>();
+        Map<String, String> rightIdOfText = new LinkedHashMap<>();
+        Map<String, String> itemIdOfText = new LinkedHashMap<>();
         for (int i = 0; i < 40; i++) {
-            JsonNode tree = body(mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lessonA, anna, "a")).andExpect(status().isOk()));
-            List<String> items = new ArrayList<>();
-            tree.at("/activities/5/content/items").forEach(n -> items.add(n.get("id").asText()));
-            assertThat(items).as("đề ORDER không được phát ra đã đúng thứ tự").isNotEqualTo(List.of("i1", "i2", "i3", "i4"));
-            assertThat(items).containsExactlyInAnyOrder("i1", "i2", "i3", "i4");
-            orders.add(String.join(",", items));
+            JsonNode lesson = body(mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lessonA, anna, "a")).andExpect(status().isOk()));
+            JsonNode match = lesson.at("/activities/4/content");
+            JsonNode order = lesson.at("/activities/5/content");
             List<String> rights = new ArrayList<>();
-            tree.at("/activities/4/content/rights").forEach(n -> rights.add(n.get("id").asText()));
-            assertThat(rights).containsExactlyInAnyOrder("p1", "p2", "p3");
+            match.get("rights").forEach(n -> rights.add(n.get("text").asText()));
             rightOrders.add(String.join(",", rights));
-            assertThat(tree.at("/activities/4/content/lefts/0/id").asText()).isEqualTo("p1");
+            List<String> items = new ArrayList<>();
+            order.get("items").forEach(n -> items.add(n.get("text").asText()));
+            orders.add(String.join(",", items));
+            // Id vế trái, vế phải và mục ORDER đều là token mờ: ổn định giữa các lần tải (không cho biết gì thêm qua việc tải lại).
+            match.get("lefts").forEach(n -> assertThat(leftIdOfText.merge(n.get("text").asText(), n.get("id").asText(), (x, y) -> x.equals(y) ? x : "UNSTABLE")).isNotEqualTo("UNSTABLE"));
+            match.get("rights").forEach(n -> assertThat(rightIdOfText.merge(n.get("text").asText(), n.get("id").asText(), (x, y) -> x.equals(y) ? x : "UNSTABLE")).isNotEqualTo("UNSTABLE"));
+            order.get("items").forEach(n -> assertThat(itemIdOfText.merge(n.get("text").asText(), n.get("id").asText(), (x, y) -> x.equals(y) ? x : "UNSTABLE")).isNotEqualTo("UNSTABLE"));
         }
-        assertThat(orders.size()).as("thứ tự thay đổi giữa các lần phát").isGreaterThan(1);
+        // Không id nào trùng id do giáo viên đặt, và id vế phải không bằng id vế trái của chính cặp đó (cũng không bằng cái nào).
+        Set<String> authored = Set.of("p1", "p2", "p3", "i1", "i2", "i3", "i4");
+        for (Map<String, String> ids : List.of(leftIdOfText, rightIdOfText, itemIdOfText)) {
+            assertThat(ids.values()).doesNotContainAnyElementsOf(authored);
+        }
+        assertThat(rightIdOfText.values()).doesNotContainAnyElementsOf(leftIdOfText.values());
+        assertThat(new HashSet<>(itemIdOfText.values())).hasSize(4);
+        // Thứ tự thay đổi giữa các lần tải. Có thể ra đúng thứ tự (xác suất 1/n!): loại trừ nó sẽ lộ đáp án qua việc tải lại.
+        assertThat(orders.size()).isGreaterThan(1);
         assertThat(rightOrders.size()).isGreaterThan(1);
     }
 
@@ -212,9 +226,18 @@ class LearningIT {
         submit(anna, "a", courseA, activity.get("FILL_BLANK").toString(), UUID.randomUUID(), "{\"answers\":[\"GO-secret\",\"nope\"]}").andExpect(status().isOk())
                 .andExpect(jsonPath("$.fraction").value(0.5)).andExpect(jsonPath("$.pointsEarned").value(5)).andExpect(jsonPath("$.correct").value(false))
                 .andExpect(jsonPath("$.feedback.results[0]").value(true)).andExpect(jsonPath("$.feedback.results[1]").value(false)).andExpect(jsonPath("$.feedback.correct.answers[1]").value("school-secret"));
-        submit(anna, "a", courseA, activity.get("MATCH").toString(), UUID.randomUUID(), "{\"pairs\":{\"p1\":\"p1\",\"p2\":\"p3\",\"p3\":\"p2\"}}").andExpect(status().isOk())
-                .andExpect(jsonPath("$.fraction").value(0.3333)).andExpect(jsonPath("$.pointsEarned").value(3));
-        submit(anna, "a", courseA, activity.get("ORDER").toString(), UUID.randomUUID(), "{\"itemIds\":[\"i1\",\"i2\",\"i3\",\"i4\"]}").andExpect(status().isOk())
+        // MATCH và ORDER dùng token mờ lấy từ bài đã phát, ghép theo chữ hiển thị (học sinh chỉ có chữ để nối).
+        JsonNode delivered = body(mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lessonA, anna, "a")).andExpect(status().isOk()));
+        Map<String, String> left = idsByText(delivered.at("/activities/4/content/lefts"));
+        Map<String, String> right = idsByText(delivered.at("/activities/4/content/rights"));
+        Map<String, String> item = idsByText(delivered.at("/activities/5/content/items"));
+        // cat → mèo đúng; dog → bò sai; cow → chó sai.
+        submit(anna, "a", courseA, activity.get("MATCH").toString(), UUID.randomUUID(),
+                "{\"pairs\":{\"" + left.get("cat") + "\":\"" + right.get("mèo") + "\",\"" + left.get("dog") + "\":\"" + right.get("bò") + "\",\"" + left.get("cow") + "\":\"" + right.get("chó") + "\"}}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.fraction").value(0.3333)).andExpect(jsonPath("$.pointsEarned").value(3))
+                .andExpect(jsonPath("$.feedback.correct.pairs." + left.get("dog")).value(right.get("chó")));
+        submit(anna, "a", courseA, activity.get("ORDER").toString(), UUID.randomUUID(),
+                "{\"itemIds\":[\"" + item.get("one") + "\",\"" + item.get("two") + "\",\"" + item.get("three") + "\",\"" + item.get("four") + "\"]}").andExpect(status().isOk())
                 .andExpect(jsonPath("$.correct").value(true)).andExpect(jsonPath("$.pointsEarned").value(10));
         submit(anna, "a", courseA, activity.get("NUMERIC").toString(), UUID.randomUUID(), "{\"value\":42.9}").andExpect(status().isOk())
                 .andExpect(jsonPath("$.correct").value(true)).andExpect(jsonPath("$.feedback.correct.value").value(42.5));
@@ -257,6 +280,22 @@ class LearningIT {
     }
 
     @Test
+    void aRetryOfAStoredAttemptStillReturnsTheStoredResultAfterTheActivityWasDeletedAndRepublished() throws Exception {
+        String mcq = activity.get("MCQ").toString();
+        UUID attemptId = UUID.randomUUID();
+        JsonNode first = body(submit(anna, "a", courseA, mcq, attemptId, "{\"optionIds\":[\"b\"]}").andExpect(status().isOk()));
+
+        // Phản hồi đầu bị mất; trong lúc chờ giáo viên xoá bài và xuất bản lại. Chấm lại sẽ ra 404, nhưng lần nộp đầu đã được ghi.
+        sendStaff(delete("/api/admin/courses/" + courseA + "/activities/" + activity.get("MCQ")), "a", ownerA).andExpect(status().isOk());
+        publish("a", ownerA, courseA);
+
+        JsonNode retry = body(submit(anna, "a", courseA, mcq, attemptId, "{\"optionIds\":[\"b\"]}").andExpect(status().isOk()).andExpect(jsonPath("$.replay").value(true)));
+        assertThat(retry.get("feedback")).isEqualTo(first.get("feedback"));
+        submit(anna, "a", courseA, mcq, UUID.randomUUID(), "{\"optionIds\":[\"b\"]}").andExpect(status().isNotFound());
+        assertThat(count("activity_attempts")).isEqualTo(1);
+    }
+
+    @Test
     void anAttemptIdCannotBeBorrowedByAnotherStudentOrAnotherActivity() throws Exception {
         StudentFixtures.Browser bob = students.loginWithPhone(PHONE_2, null);
         enroll(bob, courseA, "now() + interval '30 days'");
@@ -280,8 +319,12 @@ class LearningIT {
         submit(anna, "a", courseA, activity.get("ORDER").toString(), UUID.randomUUID(), "{\"itemIds\":[\"i1\"]}").andExpect(status().isBadRequest());
         submit(anna, "a", courseA, activity.get("NUMERIC").toString(), UUID.randomUUID(), "{\"value\":\"abc\"}").andExpect(status().isBadRequest());
         mvc.perform(postS("/api/student/courses/" + courseA + "/activities/" + mcq + "/attempts", anna, "a", "{\"answer\":{\"optionIds\":[\"a\"]}}")).andExpect(status().isBadRequest());
-        mvc.perform(postS("/api/student/courses/" + courseA + "/activities/" + mcq + "/attempts", anna, "a",
-                "{\"clientAttemptId\":\"" + UUID.randomUUID() + "\",\"answer\":{\"optionIds\":[\"" + "a".repeat(9000) + "\"]}}")).andExpect(status().isBadRequest());
+        // Bài không chấm điểm chỉ nhận {}: không để lưu JSON tuỳ ý (tới 8.000 ký tự) mỗi lần nộp.
+        submit(anna, "a", courseA, activity.get("CONTENT").toString(), UUID.randomUUID(), "{\"junk\":\"" + "x".repeat(5000) + "\"}").andExpect(status().isBadRequest());
+        submit(anna, "a", courseA, activity.get("FLASHCARD").toString(), UUID.randomUUID(), "[]").andExpect(status().isBadRequest());
+        // NUL làm Postgres từ chối lưu JSON: phải là 400 có kiểm soát, không phải 500.
+        submit(anna, "a", courseA, activity.get("FILL_BLANK").toString(), UUID.randomUUID(), "{\"answers\":[\"\\u0000\",\"x\"]}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("ANSWER_INVALID"));
 
         assertThat(count("activity_attempts")).isZero();
         assertThat(count("activity_progress")).isZero();
@@ -353,6 +396,20 @@ class LearningIT {
     }
 
     @Test
+    void aStrayEnrollmentRowOfAnotherCenterNeverExposesTheCoursesPublishedVersion() throws Exception {
+        // Dòng enrollments ở trung tâm B trỏ vào khoá của trung tâm A (không thể có qua kích hoạt, nhưng bộ lọc center_id của
+        // PublishedCourses.latest phải đứng vững một mình, không dựa vào việc dữ liệu luôn sạch).
+        jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', now() + interval '30 days')",
+                anna.studentId(), centerB, courseA);
+
+        mvc.perform(getS("/api/student/courses", anna, "b")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(getS("/api/student/courses/" + courseA, anna, "b")).andExpect(status().isNotFound());
+        mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lessonA, anna, "b")).andExpect(status().isNotFound());
+        submit(anna, "b", courseA, activity.get("MCQ").toString(), UUID.randomUUID(), "{\"optionIds\":[\"a\"]}").andExpect(status().isNotFound());
+        assertThat(count("activity_attempts")).isZero();
+    }
+
+    @Test
     void theCourseListShowsPublishedCoursesWithProgressAndSkipsUnpublishedOnes() throws Exception {
         UUID draft = createCourse("a", ownerA, "Chưa xuất bản");
         enroll(anna, draft, "now() + interval '30 days'");
@@ -412,6 +469,13 @@ class LearningIT {
     private ResultActions submit(StudentFixtures.Browser by, String suffix, UUID course, String activityId, UUID attemptId, String answerJson) throws Exception {
         return mvc.perform(postS("/api/student/courses/" + course + "/activities/" + activityId + "/attempts", by, suffix,
                 "{\"clientAttemptId\":\"" + attemptId + "\",\"answer\":" + answerJson + "}"));
+    }
+
+    /** Chữ hiển thị → id trong một danh sách {id, text} đã phát cho học sinh. */
+    private static Map<String, String> idsByText(JsonNode list) {
+        Map<String, String> ids = new LinkedHashMap<>();
+        list.forEach(n -> ids.put(n.get("text").asText(), n.get("id").asText()));
+        return ids;
     }
 
     private void enroll(StudentFixtures.Browser student, UUID course, String endExpression) {
@@ -483,7 +547,7 @@ class LearningIT {
     }
 
     private void resetSettings() {
-        jdbc.update("UPDATE platform_settings SET value = '1000' WHERE key = 'learning.attempts_per_hour'");
+        jdbc.update("UPDATE platform_settings SET value = '600' WHERE key = 'learning.attempts_per_hour'");
     }
 
     private <T> List<T> inParallel(int threads, Callable<T> task) throws Exception {

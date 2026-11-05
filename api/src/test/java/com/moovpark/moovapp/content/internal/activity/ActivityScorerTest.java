@@ -22,8 +22,13 @@ class ActivityScorerTest {
         return codec.parse(type, mapper.readTree(json)).content();
     }
 
+    // Token giả, đọc được: "mục đích:id". Token thật là HMAC (ActivityTokensTest); ở đây chỉ cần ánh xạ ổn định hai chiều.
+    private static String token(String purpose, String id) {
+        return purpose + ":" + id;
+    }
+
     private ActivityScorer.Result score(ActivityContent content, String answer) throws Exception {
-        return scorer.score(content, mapper.readTree(answer));
+        return scorer.score(content, mapper.readTree(answer), ActivityScorerTest::token);
     }
 
     private void assertInvalid(ActivityContent content, String answer) {
@@ -96,12 +101,12 @@ class ActivityScorerTest {
     void matchScoresTheShareOfRightPairs() throws Exception {
         ActivityContent match = content(ActivityType.MATCH, "{\"pairs\":[{\"id\":\"p1\",\"left\":\"cat\",\"right\":\"mèo\"},{\"id\":\"p2\",\"left\":\"dog\",\"right\":\"chó\"},{\"id\":\"p3\",\"left\":\"cow\",\"right\":\"bò\"},{\"id\":\"p4\",\"left\":\"pig\",\"right\":\"lợn\"}]}");
 
-        assertThat(score(match, "{\"pairs\":{\"p1\":\"p1\",\"p2\":\"p2\",\"p3\":\"p3\",\"p4\":\"p4\"}}").fraction()).isEqualTo(1);
-        ActivityScorer.Result half = score(match, "{\"pairs\":{\"p1\":\"p1\",\"p2\":\"p2\",\"p3\":\"p4\",\"p4\":\"p3\"}}");
+        assertThat(score(match, "{\"pairs\":{\"ML:p1\":\"MR:p1\",\"ML:p2\":\"MR:p2\",\"ML:p3\":\"MR:p3\",\"ML:p4\":\"MR:p4\"}}").fraction()).isEqualTo(1);
+        ActivityScorer.Result half = score(match, "{\"pairs\":{\"ML:p1\":\"MR:p1\",\"ML:p2\":\"MR:p2\",\"ML:p3\":\"MR:p4\",\"ML:p4\":\"MR:p3\"}}");
         assertThat(half.fraction()).isEqualTo(0.5);
-        assertThat(half.feedback().get("results").get("p3").asBoolean()).isFalse();
+        assertThat(half.feedback().get("results").get("ML:p3").asBoolean()).isFalse();
         // Nối thiếu: các cặp chưa nối tính là sai, không phải lỗi.
-        assertThat(score(match, "{\"pairs\":{\"p1\":\"p1\"}}").fraction()).isEqualTo(0.25);
+        assertThat(score(match, "{\"pairs\":{\"ML:p1\":\"MR:p1\"}}").fraction()).isEqualTo(0.25);
         assertThat(score(match, "{\"pairs\":{}}").fraction()).isEqualTo(0);
     }
 
@@ -109,27 +114,27 @@ class ActivityScorerTest {
     void matchRefusesUnknownIdsAndAReusedRightSide() throws Exception {
         ActivityContent match = content(ActivityType.MATCH, "{\"pairs\":[{\"id\":\"p1\",\"left\":\"a\",\"right\":\"X\"},{\"id\":\"p2\",\"left\":\"b\",\"right\":\"Y\"}]}");
 
-        assertInvalid(match, "{\"pairs\":{\"zz\":\"p1\"}}");
-        assertInvalid(match, "{\"pairs\":{\"p1\":\"zz\"}}");
-        assertInvalid(match, "{\"pairs\":{\"p1\":\"p2\",\"p2\":\"p2\"}}");
+        assertInvalid(match, "{\"pairs\":{\"zz\":\"MR:p1\"}}");
+        assertInvalid(match, "{\"pairs\":{\"ML:p1\":\"zz\"}}");
+        assertInvalid(match, "{\"pairs\":{\"ML:p1\":\"MR:p2\",\"ML:p2\":\"MR:p2\"}}");
     }
 
     @Test
     void orderScoresTheShareOfItemsInTheRightPlace() throws Exception {
         ActivityContent order = content(ActivityType.ORDER, "{\"items\":[{\"id\":\"i1\",\"text\":\"I\"},{\"id\":\"i2\",\"text\":\"like\"},{\"id\":\"i3\",\"text\":\"cats\"},{\"id\":\"i4\",\"text\":\"a lot\"}]}");
 
-        assertThat(score(order, "{\"itemIds\":[\"i1\",\"i2\",\"i3\",\"i4\"]}").fraction()).isEqualTo(1);
-        assertThat(score(order, "{\"itemIds\":[\"i1\",\"i2\",\"i4\",\"i3\"]}").fraction()).isEqualTo(0.5);
-        assertThat(score(order, "{\"itemIds\":[\"i2\",\"i1\",\"i4\",\"i3\"]}").fraction()).isEqualTo(0);
+        assertThat(score(order, "{\"itemIds\":[\"OI:i1\",\"OI:i2\",\"OI:i3\",\"OI:i4\"]}").fraction()).isEqualTo(1);
+        assertThat(score(order, "{\"itemIds\":[\"OI:i1\",\"OI:i2\",\"OI:i4\",\"OI:i3\"]}").fraction()).isEqualTo(0.5);
+        assertThat(score(order, "{\"itemIds\":[\"OI:i2\",\"OI:i1\",\"OI:i4\",\"OI:i3\"]}").fraction()).isEqualTo(0);
     }
 
     @Test
     void orderMustBeACompletePermutation() throws Exception {
         ActivityContent order = content(ActivityType.ORDER, "{\"items\":[{\"id\":\"i1\",\"text\":\"a\"},{\"id\":\"i2\",\"text\":\"b\"},{\"id\":\"i3\",\"text\":\"c\"}]}");
 
-        assertInvalid(order, "{\"itemIds\":[\"i1\",\"i2\"]}");
-        assertInvalid(order, "{\"itemIds\":[\"i1\",\"i2\",\"i2\"]}");
-        assertInvalid(order, "{\"itemIds\":[\"i1\",\"i2\",\"zz\"]}");
+        assertInvalid(order, "{\"itemIds\":[\"OI:i1\",\"OI:i2\"]}");
+        assertInvalid(order, "{\"itemIds\":[\"OI:i1\",\"OI:i2\",\"OI:i2\"]}");
+        assertInvalid(order, "{\"itemIds\":[\"OI:i1\",\"OI:i2\",\"zz\"]}");
     }
 
     // ── NUMERIC ───────────────────────────────────────────────────────────────
@@ -166,7 +171,43 @@ class ActivityScorerTest {
         ActivityContent page = content(ActivityType.CONTENT, "{\"blocks\":[" + TEXT + "]}");
         ActivityContent cards = content(ActivityType.FLASHCARD, "{\"cards\":[{\"front\":\"a\",\"back\":\"b\"}]}");
 
-        assertThat(scorer.score(page, anything).fraction()).isEqualTo(1);
-        assertThat(scorer.score(cards, anything).fraction()).isEqualTo(1);
+        assertThat(scorer.score(page, anything, ActivityScorerTest::token).fraction()).isEqualTo(1);
+        assertThat(scorer.score(cards, anything, ActivityScorerTest::token).fraction()).isEqualTo(1);
+    }
+
+    @Test
+    void nonScoredTypesAcceptOnlyAnEmptyObjectSoNoJunkIsStored() throws Exception {
+        ActivityContent page = content(ActivityType.CONTENT, "{\"blocks\":[" + TEXT + "]}");
+
+        assertInvalid(page, "{\"junk\":\"x\"}");
+        assertInvalid(page, "[]");
+        assertInvalid(page, "\"x\"");
+        assertInvalid(page, "null");
+    }
+
+    @Test
+    void whitespaceOfAnyKindAndZeroWidthCharactersDoNotMakeACorrectAnswerWrong() throws Exception {
+        ActivityContent fill = content(ActivityType.FILL_BLANK, "{\"text\":\"{{1}}\",\"blanks\":[{\"answers\":[\"Hà Nội\"]}]}");
+
+        // NBSP (bàn phím iOS hay chèn), khoảng trắng rộng U+3000, ký tự rộng bằng 0 giữa các chữ, tab.
+        for (String typed : new String[]{"Hà\u00A0Nội", "\u3000Hà Nội\u3000", "Hà \u200BNội", "Hà\tNội", "Hà\u202FNội"}) {
+            assertThat(score(fill, "{\"answers\":[" + mapper.writeValueAsString(typed) + "]}").fraction()).as(typed).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void controlCharactersInAFillAnswerAreRefusedBecauseTheyCannotBeStored() throws Exception {
+        ActivityContent fill = content(ActivityType.FILL_BLANK, "{\"text\":\"{{1}}\",\"blanks\":[{\"answers\":[\"go\"]}]}");
+
+        assertInvalid(fill, "{\"answers\":[\"\\u0000\"]}");
+        assertInvalid(fill, "{\"answers\":[\"a\\nb\"]}");
+    }
+
+    @Test
+    void theNumericNoiseAllowanceDoesNotGrowWithTheMagnitude() throws Exception {
+        ActivityContent big = content(ActivityType.NUMERIC, "{\"prompt\":[" + TEXT + "],\"answer\":1000000000,\"tolerance\":0}");
+
+        assertThat(score(big, "{\"value\":1000000000}").fraction()).isEqualTo(1);
+        assertThat(score(big, "{\"value\":1000000001}").fraction()).as("lệch 1 ở 1e9 với sai số 0 là sai").isEqualTo(0);
     }
 }

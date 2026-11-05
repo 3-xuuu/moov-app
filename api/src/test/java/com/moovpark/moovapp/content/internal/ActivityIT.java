@@ -191,6 +191,57 @@ class ActivityIT {
                 .andExpect(jsonPath("$.code").value("ACTIVITY_LIMIT"));
     }
 
+    @Test
+    void theDefaultPointsAndTheSizeLimitsComeFromSettings() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '7' WHERE key = 'content.default_activity_points'");
+        create("a", ownerA, courseA, lessonA, "NUMERIC", "N", null, "{\"prompt\":[" + TEXT + "],\"answer\":1,\"tolerance\":0}").andExpect(status().isCreated());
+        assertThat(jdbc.queryForObject("SELECT points FROM activities", Integer.class)).isEqualTo(7);
+
+        // Mỗi khoá tối đa N bài tập (ngoài trần theo bài học).
+        jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'content.max_activities_per_course'");
+        UUID lesson2 = addLesson("a", ownerA, courseA, moduleA, "Animals");
+        create("a", ownerA, courseA, lesson2, "CONTENT", "2", null, "{\"blocks\":[" + TEXT + "]}").andExpect(status().isCreated());
+        create("a", ownerA, courseA, lesson2, "CONTENT", "3", null, "{\"blocks\":[" + TEXT + "]}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ACTIVITY_LIMIT"));
+
+        // Cỡ JSON của một bài (khi tạo và khi sửa).
+        jdbc.update("UPDATE platform_settings SET value = '1000' WHERE key = 'content.max_activity_bytes'");
+        jdbc.update("UPDATE platform_settings SET value = '50' WHERE key = 'content.max_activities_per_course'");
+        String big = "{\"blocks\":[{\"type\":\"TEXT\",\"markdown\":\"" + "x".repeat(1200) + "\"}]}";
+        create("a", ownerA, courseA, lesson2, "CONTENT", "Dài", null, big).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_INVALID"));
+        String id = firstActivityId(createContent("nhỏ"));
+        update("a", ownerA, courseA, id, "CONTENT", "Dài", null, big).andExpect(status().isBadRequest());
+        assertThat(count("activities")).isEqualTo(3);
+    }
+
+    @Test
+    void parallelCreatesInOneLessonNeverCollideOnPosition() throws Exception {
+        List<Integer> statuses = inParallel(8, () -> createContent("song song").andReturn().getResponse().getStatus());
+
+        assertThat(statuses).containsOnly(201);
+        assertThat(jdbc.queryForList("SELECT position FROM activities WHERE lesson_id = ? ORDER BY position", Integer.class, lessonA))
+                .containsExactly(1, 2, 3, 4, 5, 6, 7, 8);
+    }
+
+    @Test
+    void savingAnActivityRacingWithDeletingItsMediaNeverEndsInAServerErrorOrADanglingReference() throws Exception {
+        for (int round = 0; round < 8; round++) {
+            UUID image = uploadMedia("a", ownerA, "r" + round + ".png", PNG_HEAD);
+            String title = "vòng " + round;
+            List<Integer> statuses = runTogether(
+                    () -> create("a", ownerA, courseA, lessonA, "CONTENT", title, null, "{\"blocks\":[{\"type\":\"IMAGE\",\"mediaId\":\"" + image + "\"}]}").andReturn().getResponse().getStatus(),
+                    () -> deleteMedia("a", ownerA, image).andReturn().getResponse().getStatus());
+
+            // Lưu bài: 201, hoặc 400 nếu media đã bị xoá trước. Xoá media: 204, hoặc 409 nếu bài đã nhận nó. Không bao giờ 500
+            // (trước khi sửa, xoá chen giữa lúc lưu chưa commit sẽ dội lên thành lỗi khoá ngoại).
+            assertThat(statuses.get(0)).as("lưu bài, vòng %d", round).isIn(201, 400);
+            assertThat(statuses.get(1)).as("xoá media, vòng %d", round).isIn(204, 409);
+            assertThat(statuses.get(0) == 201 && statuses.get(1) == 204).as("không được vừa có bài trỏ vào media vừa xoá media").isFalse();
+            boolean mediaExists = jdbc.queryForObject("SELECT count(*) FROM media_assets WHERE id = ?", Long.class, image) == 1;
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM activity_media WHERE media_id = ?", Long.class, image) == 1).isEqualTo(statuses.get(0) == 201);
+            assertThat(mediaExists).isEqualTo(statuses.get(1) != 204);
+        }
+    }
+
     // ── Thứ tự và xoá ─────────────────────────────────────────────────────────
 
     @Test
@@ -285,6 +336,26 @@ class ActivityIT {
         assertThat(activities.get(1).at("/content/options/0/correct").asBoolean()).isTrue();
         assertThat(jdbc.queryForList("SELECT media_id FROM course_version_media", UUID.class)).containsExactly(image);
         assertThat(jdbc.queryForObject("SELECT payload->>'activities' FROM audit_log WHERE action = 'content.course_publish'", String.class)).isEqualTo("2");
+    }
+
+    @Test
+    void eachPublishedVersionRecordsOnlyItsOwnMediaAndDeletingTheLessonDoesNotFreeMediaOfTheLatestVersion() throws Exception {
+        UUID first = uploadMedia("a", ownerA, "1.png", PNG_HEAD);
+        UUID second = uploadMedia("a", ownerA, "2.png", PNG_HEAD);
+        String activity = firstActivityId(create("a", ownerA, courseA, lessonA, "CONTENT", "Ảnh", null, "{\"blocks\":[{\"type\":\"IMAGE\",\"mediaId\":\"" + first + "\"}]}"));
+        send(post(base(courseA) + "/publish"), "a", ownerA, Map.of()).andExpect(status().isOk());
+        update("a", ownerA, courseA, activity, "CONTENT", "Ảnh", null, "{\"blocks\":[{\"type\":\"IMAGE\",\"mediaId\":\"" + second + "\"}]}").andExpect(status().isOk());
+        send(post(base(courseA) + "/publish"), "a", ownerA, Map.of()).andExpect(status().isOk());
+
+        assertThat(jdbc.queryForList("SELECT v.version || ':' || vm.media_id FROM course_version_media vm JOIN course_versions v ON v.id = vm.version_id ORDER BY v.version", String.class))
+                .containsExactly("1:" + first, "2:" + second);
+
+        // Xoá cả bài học khỏi bản nháp: bản xuất bản mới nhất vẫn dùng ảnh thứ hai, nên chưa xoá được; ảnh thứ nhất chỉ còn ở bản cũ.
+        mvc.perform(withA(delete(base(courseA) + "/lessons/" + lessonA), ownerA)).andExpect(status().isOk());
+        deleteMedia("a", ownerA, second).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("MEDIA_IN_USE"));
+        deleteMedia("a", ownerA, first).andExpect(status().isNoContent());
+        // Id của trung tâm khác hay không tồn tại: cùng một 404.
+        deleteMedia("b", ownerB, second).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("MEDIA_NOT_FOUND"));
     }
 
     // ── Quyền, tách trung tâm, trạng thái ─────────────────────────────────────
@@ -430,6 +501,37 @@ class ActivityIT {
         return mvc.perform(delete("/api/admin/media/" + mediaId).header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by));
     }
 
+    /** Chạy các việc cùng lúc ở thread thật, thả cùng một lúc, trả trạng thái HTTP theo đúng thứ tự khai báo. */
+    @SafeVarargs
+    private List<Integer> runTogether(java.util.concurrent.Callable<Integer>... tasks) throws Exception {
+        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(tasks.length);
+        try {
+            List<java.util.concurrent.Future<Integer>> futures = new java.util.ArrayList<>();
+            for (java.util.concurrent.Callable<Integer> task : tasks) {
+                futures.add(pool.submit(() -> {
+                    start.await();
+                    return task.call();
+                }));
+            }
+            start.countDown();
+            List<Integer> results = new java.util.ArrayList<>();
+            for (java.util.concurrent.Future<Integer> future : futures) {
+                results.add(future.get());
+            }
+            return results;
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private List<Integer> inParallel(int threads, java.util.concurrent.Callable<Integer> task) throws Exception {
+        @SuppressWarnings("unchecked")
+        java.util.concurrent.Callable<Integer>[] tasks = new java.util.concurrent.Callable[threads];
+        java.util.Arrays.fill(tasks, task);
+        return runTogether(tasks);
+    }
+
     private Cookie member(StaffFixtures fixtures, UUID centerId, String email, String role) throws Exception {
         UUID id = fixtures.createStaff(email, "NONE");
         fixtures.addMember(centerId, id, role, "ACTIVE");
@@ -446,5 +548,8 @@ class ActivityIT {
 
     private void resetSettings() {
         jdbc.update("UPDATE platform_settings SET value = '50' WHERE key = 'content.max_activities_per_lesson'");
+        jdbc.update("UPDATE platform_settings SET value = '500' WHERE key = 'content.max_activities_per_course'");
+        jdbc.update("UPDATE platform_settings SET value = '32000' WHERE key = 'content.max_activity_bytes'");
+        jdbc.update("UPDATE platform_settings SET value = '10' WHERE key = 'content.default_activity_points'");
     }
 }

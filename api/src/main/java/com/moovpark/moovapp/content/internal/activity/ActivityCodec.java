@@ -25,7 +25,14 @@ import java.util.stream.Collectors;
 @Component
 public class ActivityCodec {
 
-    private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{(\\d+)}}");
+    // Tối đa 3 chữ số: số chỗ trống không quá 20, và một dãy số dài hơn sẽ làm Integer.parseInt ném lỗi (500 thay vì 400).
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{(\\d{1,3})}}");
+    // Biểu thức đồ thị chỉ gồm: số, biến x, hằng pi và e, vài hàm toán học, toán tử và ngoặc. Không có dấu chấm ngoài số thập phân
+    // nên không có truy cập thuộc tính (x.constructor), và không có tên nào ngoài danh sách nên không gọi được gì khác.
+    private static final Pattern GRAPH_TOKEN = Pattern.compile(
+            "\\s+|\\d+(?:\\.\\d+)?|asin|acos|atan|sin|cos|tan|sqrt|abs|log|ln|exp|floor|ceil|pi|x|e|[-+*/^(),]");
+    // Trần khoảng giá trị: tràn số (xMax - xMin) ở trình duyệt khi cả hai gần 1e308.
+    private static final double GRAPH_MAX_BOUND = 1e6;
 
     /** Kết quả: nội dung đã kiểm tra, và JSON chuẩn hoá để lưu. */
     public record Parsed(ActivityContent content, JsonNode json) {
@@ -49,7 +56,7 @@ public class ActivityCodec {
         try {
             content = strict.treeToValue(raw, type.contentClass());
         } catch (JsonProcessingException | IllegalArgumentException e) {
-            throw invalid("không đúng định dạng của loại " + type + " (" + shortMessage(e) + ")");
+            throw invalid("không đúng định dạng của loại " + type + " (" + where(e) + ")");
         }
         if (content == null) {
             throw invalid("thiếu nội dung");
@@ -85,6 +92,8 @@ public class ActivityCodec {
 
     private ActivityContent.Mcq checkMcq(ActivityContent.Mcq mcq) {
         requireDistinct("id đáp án", mcq.options().stream().map(ActivityContent.Mcq.Option::id).toList());
+        // Hai đáp án giống hệt nhau (một đúng một sai) thì không trả lời được.
+        requireDistinct("nội dung đáp án", mcq.options().stream().map(o -> key(o.text())).toList());
         long correct = mcq.options().stream().filter(ActivityContent.Mcq.Option::correct).count();
         if (correct == 0) {
             throw invalid("phải có ít nhất một đáp án đúng");
@@ -120,13 +129,14 @@ public class ActivityCodec {
     private ActivityContent.Match checkMatch(ActivityContent.Match match) {
         requireDistinct("id cặp", match.pairs().stream().map(ActivityContent.Match.Pair::id).toList());
         // Hai vế phải giống hệt nhau thì học sinh không phân biệt được: bắt nối "đúng" mà không có cách biết.
-        requireDistinct("vế phải", match.pairs().stream().map(p -> p.right().trim().toLowerCase()).toList());
+        requireDistinct("vế phải", match.pairs().stream().map(p -> key(p.right())).toList());
+        requireDistinct("vế trái", match.pairs().stream().map(p -> key(p.left())).toList());
         return match;
     }
 
     private ActivityContent.Order checkOrder(ActivityContent.Order order) {
         requireDistinct("id mục", order.items().stream().map(ActivityContent.Order.Item::id).toList());
-        requireDistinct("nội dung mục", order.items().stream().map(i -> i.text().trim().toLowerCase()).toList());
+        requireDistinct("nội dung mục", order.items().stream().map(i -> key(i.text())).toList());
         return order;
     }
 
@@ -139,14 +149,41 @@ public class ActivityCodec {
             case Block.Video video -> new Block.Video(VideoLinks.canonicalize(video.url())
                     .orElseThrow(() -> invalid("link video phải là YouTube hoặc Vimeo (https)")));
             case Block.Graph graph -> {
-                boolean finite = Double.isFinite(graph.xMin()) && Double.isFinite(graph.xMax()) && Double.isFinite(graph.yMin()) && Double.isFinite(graph.yMax());
-                if (!finite || graph.xMin() >= graph.xMax() || graph.yMin() >= graph.yMax()) {
-                    throw invalid("đồ thị: khoảng giá trị phải hữu hạn và nhỏ đến lớn");
+                double[] bounds = {graph.xMin(), graph.xMax(), graph.yMin(), graph.yMax()};
+                boolean sane = java.util.Arrays.stream(bounds).allMatch(b -> Double.isFinite(b) && Math.abs(b) <= GRAPH_MAX_BOUND);
+                if (!sane || graph.xMin() >= graph.xMax() || graph.yMin() >= graph.yMax()) {
+                    throw invalid("đồ thị: khoảng giá trị phải hữu hạn, nhỏ đến lớn, và không vượt quá ±1.000.000");
                 }
+                graph.expressions().forEach(expression -> {
+                    if (!validExpression(expression)) {
+                        throw invalid("đồ thị: biểu thức \"" + expression + "\" không hợp lệ (chỉ gồm số, x, pi, e, sin, cos, tan, asin, acos, atan, sqrt, abs, log, ln, exp, floor, ceil và + - * / ^ ( ) ,)");
+                    }
+                });
                 yield graph;
             }
             default -> block;
         };
+    }
+
+    /** Cú pháp: chỉ các token cho phép, ngoặc cân bằng. Không kiểm tra ngữ nghĩa (trình vẽ báo lỗi biểu thức cụt). */
+    static boolean validExpression(String expression) {
+        Matcher matcher = GRAPH_TOKEN.matcher(expression);
+        int position = 0;
+        int depth = 0;
+        while (position < expression.length()) {
+            if (!matcher.find(position) || matcher.start() != position) {
+                return false;
+            }
+            String token = matcher.group();
+            if (token.equals("(")) {
+                depth++;
+            } else if (token.equals(")") && --depth < 0) {
+                return false;
+            }
+            position = matcher.end();
+        }
+        // Ngoặc rỗng "()" cân bằng nhưng vô nghĩa: trình vẽ sẽ báo lỗi, nên chặn ngay lúc soạn.
+        return depth == 0 && !expression.isBlank() && !expression.replaceAll("\\s+", "").contains("()");
     }
 
     private static void requireDistinct(String what, List<String> values) {
@@ -158,15 +195,25 @@ public class ActivityCodec {
         }
     }
 
+    /**
+     * Khoá so trùng: hai chữ nhìn giống nhau với người đọc phải trùng nhau. Chuẩn hoá NFKC (chữ Việt gõ dạng tổ hợp hay dựng sẵn,
+     * chữ rộng nửa/cả ô), bỏ khoảng trắng thừa, không phân biệt hoa thường theo {@code Locale.ROOT} (không phụ thuộc máy chủ).
+     */
+    private static String key(String text) {
+        return java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKC).strip().replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT);
+    }
+
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
     }
 
-    private static String shortMessage(Exception e) {
-        String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-        int cut = message.indexOf('\n');
-        message = cut > 0 ? message.substring(0, cut) : message;
-        return message.length() > 160 ? message.substring(0, 160) : message;
+    /** Chỉ nói trường nào sai, không lặp lại thông báo của Jackson (có tên class nội bộ của server). */
+    private static String where(Exception e) {
+        if (e instanceof com.fasterxml.jackson.databind.JsonMappingException mapping && !mapping.getPath().isEmpty()) {
+            return "ở " + mapping.getPath().stream().map(ref -> ref.getFieldName() != null ? ref.getFieldName() : "[" + ref.getIndex() + "]")
+                    .collect(Collectors.joining("."));
+        }
+        return "sai cấu trúc";
     }
 
     private static ApiException invalid(String detail) {

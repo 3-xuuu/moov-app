@@ -16,6 +16,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiFunction;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -52,8 +54,10 @@ public class ActivityScorer {
     }
 
     private static final int MAX_TEXT = 200;
-    // Sai số cho phép khi so số thực: 1e-9 tương đối, để 0.1 + 0.2 so với 0.3 không bị chấm sai vì làm tròn nhị phân.
-    private static final double EPSILON = 1e-9;
+    // Số đơn vị ulp được bù khi so số thực, để 0.1 + 0.2 so với 0.3 không bị chấm sai vì làm tròn nhị phân.
+    private static final int NOISE_ULPS = 8;
+    // Khoảng trắng thật sự của người dùng: Unicode Z (kể cả NBSP mà bàn phím iOS hay chèn), khoảng trắng ASCII và ký tự rộng bằng 0.
+    private static final Pattern SPACES = Pattern.compile("[\\p{Z}\\s\\u200B-\\u200D\\u2060\\uFEFF]+");
 
     private final ObjectMapper mapper;
 
@@ -62,15 +66,19 @@ public class ActivityScorer {
         this.mapper = base.copy().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
     }
 
-    /** @throws ApiException 400 {@code ANSWER_INVALID} */
-    public Result score(ActivityContent content, JsonNode answer) {
+    /**
+     * @param tokenOf id mờ của mục MATCH và ORDER theo (mục đích, id mục): xem {@link ActivityTokens}. Học sinh gửi và nhận
+     *                token, không bao giờ là id của giáo viên
+     * @throws ApiException 400 {@code ANSWER_INVALID}
+     */
+    public Result score(ActivityContent content, JsonNode answer, BiFunction<String, String, String> tokenOf) {
         return switch (content) {
-            case ActivityContent.Page page -> done(null);
-            case ActivityContent.Flashcards cards -> done(null);
+            case ActivityContent.Page page -> done(requireEmpty(answer));
+            case ActivityContent.Flashcards cards -> done(requireEmpty(answer));
             case ActivityContent.Mcq mcq -> scoreMcq(mcq, read(answer, McqAnswer.class));
             case ActivityContent.FillBlank fill -> scoreFill(fill, read(answer, FillAnswer.class));
-            case ActivityContent.Match match -> scoreMatch(match, read(answer, MatchAnswer.class));
-            case ActivityContent.Order order -> scoreOrder(order, read(answer, OrderAnswer.class));
+            case ActivityContent.Match match -> scoreMatch(match, read(answer, MatchAnswer.class), tokenOf);
+            case ActivityContent.Order order -> scoreOrder(order, read(answer, OrderAnswer.class), tokenOf);
             case ActivityContent.Numeric numeric -> scoreNumeric(numeric, read(answer, NumericAnswer.class));
         };
     }
@@ -109,6 +117,10 @@ public class ActivityScorer {
             if (text.length() > MAX_TEXT) {
                 throw invalid("câu trả lời quá dài");
             }
+            // Ký tự điều khiển (kể cả NUL) không phải câu trả lời: và NUL còn làm Postgres từ chối lưu JSON.
+            if (text.chars().anyMatch(c -> Character.isISOControl(c) && c != '\t')) {
+                throw invalid("câu trả lời có ký tự không hợp lệ");
+            }
             boolean ok = blank.answers().stream().anyMatch(accepted -> same(accepted, text, blank.caseSensitive()));
             results.add(ok);
             correctAnswers.add(blank.answers().get(0));
@@ -122,20 +134,24 @@ public class ActivityScorer {
         return new Result((double) right / given.size(), feedback);
     }
 
-    private Result scoreMatch(ActivityContent.Match match, MatchAnswer answer) {
+    private Result scoreMatch(ActivityContent.Match match, MatchAnswer answer, BiFunction<String, String, String> tokenOf) {
         Map<String, String> given = require(answer.pairs(), "pairs");
-        Set<String> ids = match.pairs().stream().map(ActivityContent.Match.Pair::id).collect(Collectors.toSet());
-        // Vế phải được gọi bằng id của cặp chứa nó. Mỗi vế phải chỉ dùng một lần.
-        if (!ids.containsAll(given.keySet()) || !ids.containsAll(given.values()) || new HashSet<>(given.values()).size() != given.size()) {
+        // Học sinh nối bằng token: token vế trái và token vế phải của CÙNG một cặp không liên quan nhau (hai "mục đích").
+        Set<String> lefts = match.pairs().stream().map(p -> tokenOf.apply(ActivityTokens.MATCH_LEFT, p.id())).collect(Collectors.toSet());
+        Set<String> rights = match.pairs().stream().map(p -> tokenOf.apply(ActivityTokens.MATCH_RIGHT, p.id())).collect(Collectors.toSet());
+        // Mỗi vế phải chỉ dùng một lần.
+        if (!lefts.containsAll(given.keySet()) || !rights.containsAll(given.values()) || new HashSet<>(given.values()).size() != given.size()) {
             throw invalid("cặp nối không có trong câu hỏi hoặc dùng một vế hai lần");
         }
         ObjectNode results = mapper.createObjectNode();
         ObjectNode correct = mapper.createObjectNode();
         int right = 0;
         for (ActivityContent.Match.Pair pair : match.pairs()) {
-            boolean ok = pair.id().equals(given.get(pair.id()));
-            results.put(pair.id(), ok);
-            correct.put(pair.id(), pair.id());
+            String leftToken = tokenOf.apply(ActivityTokens.MATCH_LEFT, pair.id());
+            String rightToken = tokenOf.apply(ActivityTokens.MATCH_RIGHT, pair.id());
+            boolean ok = rightToken.equals(given.get(leftToken));
+            results.put(leftToken, ok);
+            correct.put(leftToken, rightToken);
             if (ok) {
                 right++;
             }
@@ -146,9 +162,9 @@ public class ActivityScorer {
         return new Result((double) right / match.pairs().size(), feedback);
     }
 
-    private Result scoreOrder(ActivityContent.Order order, OrderAnswer answer) {
+    private Result scoreOrder(ActivityContent.Order order, OrderAnswer answer, BiFunction<String, String, String> tokenOf) {
         List<String> given = require(answer.itemIds(), "itemIds");
-        List<String> correct = order.items().stream().map(ActivityContent.Order.Item::id).toList();
+        List<String> correct = order.items().stream().map(item -> tokenOf.apply(ActivityTokens.ORDER_ITEM, item.id())).toList();
         // Phải là một hoán vị đủ của các mục: thiếu hay thừa là client lỗi.
         if (given.size() != correct.size() || !new HashSet<>(given).equals(new HashSet<>(correct))) {
             throw invalid("thứ tự phải có đủ mọi mục, mỗi mục một lần");
@@ -173,7 +189,8 @@ public class ActivityScorer {
         if (value == null || !Double.isFinite(value)) {
             throw invalid("đáp số phải là một số");
         }
-        double allowed = numeric.tolerance() + EPSILON * Math.max(1, Math.abs(numeric.answer()));
+        // Chỉ bù nhiễu làm tròn nhị phân (vài đơn vị ulp), KHÔNG co giãn theo độ lớn: đáp số 1e9 sai số 0 không được nhận 1e9 + 1.
+        double allowed = numeric.tolerance() + NOISE_ULPS * Math.ulp(Math.max(Math.abs(value), Math.abs(numeric.answer())));
         double fraction = Math.abs(value - numeric.answer()) <= allowed ? 1 : 0;
         ObjectNode feedback = feedback(numeric.explanation());
         ObjectNode correct = feedback.putObject("correct");
@@ -231,7 +248,15 @@ public class ActivityScorer {
     }
 
     private static String normalize(String text) {
-        return Normalizer.normalize(text, Normalizer.Form.NFC).strip().replaceAll("\\s+", " ");
+        return SPACES.matcher(Normalizer.normalize(text, Normalizer.Form.NFC)).replaceAll(" ").strip();
+    }
+
+    /** Bài không chấm điểm (CONTENT, FLASHCARD) không có câu trả lời: nhận đúng {@code {}}, không cho lưu JSON tuỳ ý. */
+    private static String requireEmpty(JsonNode answer) {
+        if (answer == null || !answer.isObject() || !answer.isEmpty()) {
+            throw invalid("bài này không có câu trả lời, chỉ gửi {}");
+        }
+        return null;
     }
 
     private static ApiException invalid(String detail) {

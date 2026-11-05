@@ -75,7 +75,12 @@ class ActivityService {
         if (count >= max) {
             throw new ApiException(HttpStatus.CONFLICT, "ACTIVITY_LIMIT", "Mỗi bài học tối đa " + max + " bài tập.");
         }
+        int maxPerCourse = settings.getInt("content.max_activities_per_course");
+        if (jdbc.sql("SELECT count(*) FROM activities WHERE course_id = :course").param("course", courseId).query(Integer.class).single() >= maxPerCourse) {
+            throw new ApiException(HttpStatus.CONFLICT, "ACTIVITY_LIMIT", "Mỗi khoá tối đa " + maxPerCourse + " bài tập.");
+        }
         ActivityCodec.Parsed parsed = codec.parse(type, content);
+        checkSize(parsed);
         checkMedia(centerId, parsed.content());
         UUID id = jdbc.sql("""
                         INSERT INTO activities (center_id, course_id, lesson_id, type, title, points, position, content)
@@ -101,6 +106,7 @@ class ActivityService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Loại bài không đổi được. Xoá bài rồi tạo lại bằng loại khác.");
         }
         ActivityCodec.Parsed parsed = codec.parse(type, content);
+        checkSize(parsed);
         checkMedia(centerId, parsed.content());
         jdbc.sql("""
                         UPDATE activities SET title = :title, points = :points, content = CAST(:content AS jsonb), updated_at = clock_timestamp()
@@ -173,11 +179,20 @@ class ActivityService {
         }
     }
 
-    private static int pointsFor(ActivityType type, Integer requested) {
+    /** Điểm mặc định là setting {@code content.default_activity_points}, không phải hằng trong code (quy tắc 8). */
+    private int pointsFor(ActivityType type, Integer requested) {
         if (!type.scored()) {
             return 0;
         }
-        return requested == null ? ActivityType.DEFAULT_POINTS : requested;
+        return requested == null ? settings.getInt("content.default_activity_points") : requested;
+    }
+
+    /** Cỡ JSON của một bài: chặn một bài phình tới hàng trăm KB (mọi lần xuất bản đọc cả khoá vào RAM). */
+    private void checkSize(ActivityCodec.Parsed parsed) {
+        int max = settings.getInt("content.max_activity_bytes");
+        if (parsed.json().toString().length() > max) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Nội dung bài không hợp lệ: quá dài (tối đa " + max + " ký tự).");
+        }
     }
 
     private static ActivityType parseType(String name) {

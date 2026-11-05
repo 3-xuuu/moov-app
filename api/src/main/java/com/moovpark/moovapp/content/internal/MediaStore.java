@@ -111,6 +111,12 @@ class MediaStore {
     @Transactional
     Asset remove(UUID centerId, UUID staffId, UUID assetId) {
         centerStatus.lockEditable(centerId);
+        // Khoá dòng media TRƯỚC khi xét "đang dùng": một lần lưu bài đang tham chiếu media này (đã khoá SHARE ở checkMedia, chưa commit)
+        // phải xong trước, nên không bỏ sót dòng activity_media chưa commit và không dội lên thành lỗi khoá ngoại 500. Không có dòng
+        // (hoặc của trung tâm khác) là 404.
+        jdbc.sql("SELECT id FROM media_assets WHERE id = :id AND center_id = :center FOR UPDATE")
+                .param("id", assetId).param("center", centerId).query(UUID.class).optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "MEDIA_NOT_FOUND", "Không tìm thấy file."));
         // Đang dùng: có trong bản nháp của một bài, hoặc trong bản xuất bản MỚI NHẤT của một khoá (học sinh đang đọc bản đó).
         // Chỉ xét media của trung tâm này, nên id của trung tâm khác vẫn là 404 bên dưới, không lộ gì.
         boolean inUse = jdbc.sql("""

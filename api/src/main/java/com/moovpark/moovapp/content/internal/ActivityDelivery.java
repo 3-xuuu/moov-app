@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.moovpark.moovapp.content.internal.activity.ActivityContent;
+import com.moovpark.moovapp.content.internal.activity.ActivityTokens;
 import com.moovpark.moovapp.content.internal.activity.Block;
 import org.springframework.stereotype.Component;
 
@@ -13,6 +14,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /**
@@ -26,7 +28,7 @@ import java.util.function.Function;
 public class ActivityDelivery {
 
     /** Một bài tập lấy từ bản xuất bản (CÓ đáp án): đầu vào của {@link #deliver(UUID, List)}. */
-    public record Source(UUID id, String type, String title, int points, ActivityContent content) {
+    public record Source(UUID versionId, UUID id, String type, String title, int points, ActivityContent content) {
     }
 
     /** Bài tập đã dựng cho học sinh: {@code content} đã bỏ đáp án. */
@@ -35,10 +37,12 @@ public class ActivityDelivery {
 
     private final ObjectMapper mapper;
     private final MediaUrls mediaUrls;
+    private final ActivityTokens tokens;
 
-    ActivityDelivery(ObjectMapper mapper, MediaUrls mediaUrls) {
+    ActivityDelivery(ObjectMapper mapper, MediaUrls mediaUrls, ActivityTokens tokens) {
         this.mapper = mapper;
         this.mediaUrls = mediaUrls;
+        this.tokens = tokens;
     }
 
     /** Cả bài học: một câu SELECT lấy URL ký của mọi media trong bài. */
@@ -46,11 +50,12 @@ public class ActivityDelivery {
         java.util.Set<UUID> mediaIds = new java.util.LinkedHashSet<>();
         sources.forEach(source -> source.content().mediaRefs().forEach(ref -> mediaIds.add(ref.id())));
         java.util.Map<UUID, String> urls = mediaUrls.signed(centerId, mediaIds);
-        return sources.stream().map(source -> new Delivered(source.id(), source.type(), source.title(), source.points(), deliver(source.content(), urls::get))).toList();
+        return sources.stream().map(source -> new Delivered(source.id(), source.type(), source.title(), source.points(),
+                deliver(source.content(), urls::get, (purpose, itemId) -> tokens.token(purpose, source.versionId(), source.id(), itemId)))).toList();
     }
 
     /** @param urlOf URL ký theo id media; id không có thì {@code null} (media đã bị gỡ khỏi trung tâm) */
-    JsonNode deliver(ActivityContent content, Function<UUID, String> urlOf) {
+    JsonNode deliver(ActivityContent content, Function<UUID, String> urlOf, BiFunction<String, String, String> tokenOf) {
         ObjectNode out = mapper.createObjectNode();
         switch (content) {
             case ActivityContent.Page page -> out.set("blocks", blocks(page.blocks(), urlOf));
@@ -77,23 +82,26 @@ public class ActivityDelivery {
                 out.put("blankCount", fill.blanks().size());
             }
             case ActivityContent.Match match -> {
+                // Id gửi đi là token mờ, KHÔNG phải id của cặp: nếu hai vế của một cặp mang cùng id thì học sinh nối theo id là
+                // đúng hết. Vế trái và vế phải dùng hai "mục đích" khác nhau nên hai token của một cặp không liên quan nhau.
                 ArrayNode lefts = out.putArray("lefts");
                 for (ActivityContent.Match.Pair pair : match.pairs()) {
                     ObjectNode node = lefts.addObject();
-                    node.put("id", pair.id());
+                    node.put("id", tokenOf.apply(ActivityTokens.MATCH_LEFT, pair.id()));
                     node.put("text", pair.left());
                     putUrl(node, "imageUrl", pair.leftImageMediaId(), urlOf);
                 }
-                // Vế phải mang id của cặp chứa nó và đã xáo: id không cho biết vế nào đi với vế trái nào.
                 ArrayNode rights = out.putArray("rights");
                 for (ActivityContent.Match.Pair pair : shuffled(match.pairs())) {
-                    rights.addObject().put("id", pair.id()).put("text", pair.right());
+                    rights.addObject().put("id", tokenOf.apply(ActivityTokens.MATCH_RIGHT, pair.id())).put("text", pair.right());
                 }
             }
             case ActivityContent.Order order -> {
+                // Xáo ĐỀU, kể cả có thể ra đúng thứ tự (xác suất 1/n!). Loại trừ thứ tự đúng sẽ lộ đáp án: với n = 2 thứ tự
+                // phát ra luôn là đảo của đáp án, và với n lớn hơn, thứ tự không bao giờ xuất hiện qua nhiều lần tải lại là đáp án.
                 ArrayNode items = out.putArray("items");
-                for (ActivityContent.Order.Item item : shuffledNotSame(order.items())) {
-                    items.addObject().put("id", item.id()).put("text", item.text());
+                for (ActivityContent.Order.Item item : shuffled(order.items())) {
+                    items.addObject().put("id", tokenOf.apply(ActivityTokens.ORDER_ITEM, item.id())).put("text", item.text());
                 }
             }
             case ActivityContent.Numeric numeric -> {
@@ -145,15 +153,6 @@ public class ActivityDelivery {
     private static <T> List<T> shuffled(List<T> list) {
         List<T> copy = new ArrayList<>(list);
         Collections.shuffle(copy, ThreadLocalRandom.current());
-        return copy;
-    }
-
-    /** Xáo cho tới khi khác thứ tự đúng (với 2 mục trở lên): đề không được phát ra đã sẵn đúng thứ tự. */
-    private static <T> List<T> shuffledNotSame(List<T> items) {
-        List<T> copy = shuffled(items);
-        for (int attempts = 0; copy.equals(items) && items.size() > 1 && attempts < 20; attempts++) {
-            copy = shuffled(items);
-        }
         return copy;
     }
 }

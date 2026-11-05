@@ -60,7 +60,9 @@ class AttemptStore {
             return replay(studentId, activityId, clientAttemptId);
         }
 
-        // xmax = 0 chỉ khi dòng vừa được INSERT (chưa từng có): đó là lần nộp đầu. Câu này khoá dòng tiến độ tới hết
+        // xmax = 0 chỉ khi dòng vừa được INSERT (chưa từng có): đó là lần nộp đầu. Đây là hành vi của Postgres không có trong tài liệu
+        // chính thức nhưng ổn định nhiều năm (đã kiểm tra trên PG 16, LearningIT có test song song); nếu nâng Postgres thì chạy lại
+        // test đó. Câu này khoá dòng tiến độ tới hết
         // transaction, nên hai lần nộp song song của cùng một bài tập đi lần lượt và chỉ một bên thấy "chưa từng có".
         boolean first = jdbc.sql("""
                         INSERT INTO activity_progress (student_id, center_id, course_id, lesson_id, activity_id, first_fraction, first_points, best_fraction)
@@ -76,6 +78,17 @@ class AttemptStore {
             jdbc.sql("UPDATE activity_attempts SET counted = true WHERE id = :id").param("id", inserted.get()).update();
         }
         return new Outcome(fraction.doubleValue(), scored.pointsPossible(), earned, first, scored.feedback(), false);
+    }
+
+    /**
+     * Đã có lần nộp với id này chưa? Gọi TRƯỚC khi chấm: lần gửi lại phải trả đúng kết quả đã lưu kể cả khi bài vừa bị giáo viên
+     * xoá hoặc sửa trong lúc chờ, lúc đó chấm lại sẽ lỗi trong khi lần nộp đầu đã được ghi.
+     */
+    @Transactional(readOnly = true)
+    Optional<Outcome> findReplay(UUID studentId, UUID activityId, UUID clientAttemptId) {
+        boolean exists = jdbc.sql("SELECT EXISTS (SELECT 1 FROM activity_attempts WHERE client_attempt_id = :client)")
+                .param("client", clientAttemptId).query(Boolean.class).single();
+        return exists ? Optional.of(replay(studentId, activityId, clientAttemptId)) : Optional.empty();
     }
 
     /** Gửi lại cùng id: trả kết quả đã lưu. Id thuộc học sinh khác hoặc bài tập khác là 409, không lộ kết quả của ai. */

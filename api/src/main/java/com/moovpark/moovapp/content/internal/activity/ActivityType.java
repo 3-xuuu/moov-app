@@ -15,9 +15,6 @@ public enum ActivityType {
     ORDER(ActivityContent.Order.class, true),
     NUMERIC(ActivityContent.Numeric.class, true);
 
-    /** Điểm mặc định của một bài chấm điểm khi giáo viên không nhập. */
-    public static final int DEFAULT_POINTS = 10;
-
     private final Class<? extends ActivityContent> contentClass;
     private final boolean scored;
 

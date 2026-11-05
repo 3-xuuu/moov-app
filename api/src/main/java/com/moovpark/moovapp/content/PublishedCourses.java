@@ -7,10 +7,10 @@ import com.moovpark.moovapp.content.internal.ActivityDelivery;
 import com.moovpark.moovapp.content.internal.activity.ActivityCodec;
 import com.moovpark.moovapp.content.internal.activity.ActivityContent;
 import com.moovpark.moovapp.content.internal.activity.ActivityScorer;
+import com.moovpark.moovapp.content.internal.activity.ActivityTokens;
 import com.moovpark.moovapp.content.internal.activity.ActivityType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -28,6 +28,9 @@ import java.util.UUID;
  * <p>Mọi dữ liệu trả ra ĐÃ BỎ ĐÁP ÁN ({@link #deliver}); đáp án chỉ ở trong {@link #score}, tức trong server. Snapshot
  * không đổi sau khi xuất bản nên cache trong RAM theo id bản (AGENTS.md, mục Hiệu năng): mỗi request chỉ tốn một câu SELECT
  * nhỏ để biết bản mới nhất là bản nào.</p>
+ *
+ * <p>Cố ý KHÔNG {@code @Transactional}: {@link ActivityDelivery} gọi {@code FileStorage.signedUrl}, mà ở bản GCS đó có thể là lời gọi
+ * mạng, và không được giữ kết nối DB lúc đó (AGENTS.md, mục Transaction). Mỗi câu SELECT ở đây đứng độc lập.</p>
  */
 @Service
 public class PublishedCourses {
@@ -66,13 +69,15 @@ public class PublishedCourses {
     private record Snapshot(UUID versionId, int version, Outline outline, Map<UUID, PublishedActivity> activities) {
     }
 
-    private static final int CACHE_SIZE = 128;
+    // Mỗi snapshot parse xong có thể nặng vài MB (khoá lớn): giữ ít bản. Hầu hết request chỉ chạm vài khoá đang học.
+    private static final int CACHE_SIZE = 32;
 
     private final JdbcClient jdbc;
     private final ObjectMapper json;
     private final ActivityCodec codec;
     private final ActivityScorer scorer;
     private final ActivityDelivery delivery;
+    private final ActivityTokens tokens;
     // LRU theo lần dùng. Snapshot bất biến nên không bao giờ cần xoá vì "cũ"; chỉ cần chặn kích thước.
     private final Map<UUID, Snapshot> cache = Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
         @Override
@@ -80,23 +85,25 @@ public class PublishedCourses {
             return size() > CACHE_SIZE;
         }
     });
+    // Khoá theo id bản để nhiều request cùng trượt cache (ngay sau khi xuất bản) chỉ có MỘT request đi parse, các request
+    // còn lại chờ rồi dùng kết quả. Không có thì mỗi request tự parse cả snapshot: đúng lúc cả lớp vừa mở bài mới.
+    private final Map<UUID, Object> loading = new java.util.concurrent.ConcurrentHashMap<>();
 
-    PublishedCourses(JdbcClient jdbc, ObjectMapper json, ActivityCodec codec, ActivityScorer scorer, ActivityDelivery delivery) {
+    PublishedCourses(JdbcClient jdbc, ObjectMapper json, ActivityCodec codec, ActivityScorer scorer, ActivityDelivery delivery, ActivityTokens tokens) {
         this.jdbc = jdbc;
         this.json = json;
         this.codec = codec;
         this.scorer = scorer;
         this.delivery = delivery;
+        this.tokens = tokens;
     }
 
     /** Rỗng nếu khoá chưa xuất bản lần nào, hoặc không thuộc trung tâm này. */
-    @Transactional(readOnly = true)
     public Optional<Outline> outline(UUID centerId, UUID courseId) {
         return latest(centerId, courseId).map(Snapshot::outline);
     }
 
     /** @return rỗng nếu bài học không có trong bản xuất bản mới nhất */
-    @Transactional(readOnly = true)
     public Optional<DeliveredLesson> deliver(UUID centerId, UUID courseId, UUID lessonId) {
         Optional<Snapshot> snapshot = latest(centerId, courseId);
         if (snapshot.isEmpty()) {
@@ -106,7 +113,7 @@ public class PublishedCourses {
             for (LessonOutline lesson : module.lessons()) {
                 if (lesson.id().equals(lessonId)) {
                     List<ActivityDelivery.Source> sources = lesson.activities().stream().map(a -> snapshot.get().activities().get(a.id()))
-                            .map(a -> new ActivityDelivery.Source(a.id(), a.type().name(), a.title(), a.points(), a.content())).toList();
+                            .map(a -> new ActivityDelivery.Source(snapshot.get().versionId(), a.id(), a.type().name(), a.title(), a.points(), a.content())).toList();
                     List<DeliveredActivity> delivered = delivery.deliver(centerId, sources).stream()
                             .map(d -> new DeliveredActivity(d.id(), d.type(), d.title(), d.points(), d.content())).toList();
                     return Optional.of(new DeliveredLesson(lesson.id(), lesson.title(), lesson.kind(), delivered));
@@ -122,14 +129,14 @@ public class PublishedCourses {
      * @return rỗng nếu bài tập không có trong bản xuất bản mới nhất của khoá (giáo viên vừa xoá, hoặc id của khoá khác)
      * @throws com.moovpark.moovapp.shared.error.ApiException 400 {@code ANSWER_INVALID}
      */
-    @Transactional(readOnly = true)
     public Optional<Scored> score(UUID centerId, UUID courseId, UUID activityId, JsonNode answer) {
         Optional<Snapshot> snapshot = latest(centerId, courseId);
         PublishedActivity activity = snapshot.map(s -> s.activities().get(activityId)).orElse(null);
         if (activity == null) {
             return Optional.empty();
         }
-        ActivityScorer.Result result = scorer.score(activity.content(), answer);
+        UUID versionId = snapshot.get().versionId();
+        ActivityScorer.Result result = scorer.score(activity.content(), answer, (purpose, itemId) -> tokens.token(purpose, versionId, activityId, itemId));
         return Optional.of(new Scored(activity.lessonId(), snapshot.get().version(), activity.type().name(), activity.points(), result.fraction(), result.feedback()));
     }
 
@@ -143,9 +150,15 @@ public class PublishedCourses {
             if (cached != null) {
                 return cached;
             }
-            Snapshot loaded = load(id, courseId);
-            cache.put(id, loaded);
-            return loaded;
+            synchronized (loading.computeIfAbsent(id, key -> new Object())) {
+                Snapshot again = cache.get(id);
+                if (again != null) {
+                    return again;
+                }
+                Snapshot loaded = load(id, courseId);
+                cache.put(id, loaded);
+                return loaded;
+            }
         });
     }
 

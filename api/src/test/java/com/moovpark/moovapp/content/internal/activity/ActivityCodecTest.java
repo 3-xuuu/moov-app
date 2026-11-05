@@ -139,4 +139,46 @@ class ActivityCodecTest {
         assertThat(parse(ActivityType.MATCH, "{\"pairs\":[{\"id\":\"p1\",\"left\":\"a\",\"leftImageMediaId\":\"" + leftImage + "\",\"right\":\"X\"},{\"id\":\"p2\",\"left\":\"b\",\"right\":\"Y\"}]}").content().mediaRefs())
                 .containsExactly(new ActivityContent.MediaRef(leftImage, "IMAGE"));
     }
+
+    @Test
+    void aHugePlaceholderNumberIsA400NotA500() {
+        assertInvalid(ActivityType.FILL_BLANK, "{\"text\":\"I {{99999999999}}\",\"blanks\":[{\"answers\":[\"go\"]}]}", "chỗ trống");
+        assertInvalid(ActivityType.FILL_BLANK, "{\"text\":\"I {{1000}}\",\"blanks\":[{\"answers\":[\"go\"]}]}", "chỗ trống");
+    }
+
+    @Test
+    void graphExpressionsMustFollowTheSmallGrammar() throws Exception {
+        for (String ok : new String[]{"x^2", "sin(x) + cos(2*x)", "sqrt(abs(x))", "2.5*x - 1", "pi*x", "e^x", "log(x, 10)", "atan(x)/2"}) {
+            parse(ActivityType.CONTENT, "{\"blocks\":[{\"type\":\"GRAPH\",\"expressions\":[\"" + ok + "\"],\"xMin\":-5,\"xMax\":5,\"yMin\":-5,\"yMax\":5}]}");
+        }
+        for (String bad : new String[]{"x.constructor", "alert(1)", "window", "x y z", "((", "x)", "()", "constructor(x)", "1.", ".5", "x;1"}) {
+            assertThat(ActivityCodec.validExpression(bad)).as(bad).isFalse();
+        }
+        assertInvalid(ActivityType.CONTENT, "{\"blocks\":[{\"type\":\"GRAPH\",\"expressions\":[\"alert(1)\"],\"xMin\":-5,\"xMax\":5,\"yMin\":-5,\"yMax\":5}]}", "biểu thức");
+    }
+
+    @Test
+    void graphRangesAreCappedSoTheBrowserCannotOverflow() {
+        assertInvalid(ActivityType.CONTENT, "{\"blocks\":[{\"type\":\"GRAPH\",\"expressions\":[\"x\"],\"xMin\":-1e308,\"xMax\":1e308,\"yMin\":-1,\"yMax\":1}]}", "khoảng giá trị");
+        assertInvalid(ActivityType.CONTENT, "{\"blocks\":[{\"type\":\"GRAPH\",\"expressions\":[\"x\"],\"xMin\":-1,\"xMax\":1,\"yMin\":0,\"yMax\":2000000}]}", "khoảng giá trị");
+    }
+
+    @Test
+    void lookAlikeTextsCountAsDuplicatesIncludingUnicodeForms() {
+        String prompt = "\"prompt\":[" + TEXT + "]";
+        // "Hà" dựng sẵn và "Ha" + dấu huyền rời nhìn y hệt nhau.
+        assertInvalid(ActivityType.MCQ, "{" + prompt + ",\"options\":[{\"id\":\"a\",\"text\":\"H\u00e0\",\"correct\":true},{\"id\":\"b\",\"text\":\"Ha\u0300 \"}]}", "nội dung đáp án bị trùng");
+        assertInvalid(ActivityType.MATCH, "{\"pairs\":[{\"id\":\"p1\",\"left\":\"cat\",\"right\":\"X\"},{\"id\":\"p2\",\"left\":\" CAT\",\"right\":\"Y\"}]}", "vế trái bị trùng");
+        assertInvalid(ActivityType.MATCH, "{\"pairs\":[{\"id\":\"p1\",\"left\":\"a\",\"right\":\"H\u00e0\"},{\"id\":\"p2\",\"left\":\"b\",\"right\":\"Ha\u0300\"}]}", "vế phải bị trùng");
+        assertInvalid(ActivityType.ORDER, "{\"items\":[{\"id\":\"i1\",\"text\":\"\uff21\"},{\"id\":\"i2\",\"text\":\"a\"}]}", "nội dung mục bị trùng");
+    }
+
+    @Test
+    void errorMessagesNameTheFieldAndNeverLeakInternalClassNames() {
+        assertThatThrownBy(() -> parse(ActivityType.MCQ, "{\"prompt\":[" + TEXT + "],\"options\":[{\"id\":\"a\",\"text\":\"1\",\"corect\":true},{\"id\":\"b\",\"text\":\"2\"}]}"))
+                .isInstanceOfSatisfying(ApiException.class, e -> {
+                    assertThat(e.getMessage()).doesNotContain("com.moovpark").doesNotContain("class ").doesNotContain("Unrecognized");
+                    assertThat(e.getMessage()).contains("options");
+                });
+    }
 }
