@@ -324,6 +324,23 @@ class ActivationIT {
     }
 
     @Test
+    void aBurstOfWrongGuessesFromOneStudentOnlyGetsFiveTries() throws Exception {
+        List<Integer> statuses = inParallel(20, () -> activate("a", mai, "ABCD-2345-EFGH-6799", true).andReturn().getResponse().getStatus());
+
+        // Trước đây hỏi "đã quá chưa" rồi mới đếm sau khi sai: cả 20 request cùng qua cửa. Nay giữ chỗ nguyên tử.
+        assertThat(statuses).filteredOn(s -> s == 404).hasSize(5);
+        assertThat(statuses).filteredOn(s -> s == 429).hasSize(15);
+    }
+
+    @Test
+    void rightCodesDoNotUseUpTheStudentsTries() throws Exception {
+        for (int i = 0; i < 6; i++) {
+            String code = batch("a", ownerA, courseA, 1, 12, "ACTIVATION").getFirst();
+            activate("a", mai, code, true).andExpect(status().isOk());
+        }
+    }
+
+    @Test
     void theFailureCountIsPerStudentAndAlsoPerIp() throws Exception {
         String code = batch("a", ownerA, courseA, 1, 12, "ACTIVATION").getFirst();
         StudentFixtures.Browser other = students.loginWithPhone("+84987654321", null);

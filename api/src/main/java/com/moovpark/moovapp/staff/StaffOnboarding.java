@@ -25,6 +25,13 @@ public interface StaffOnboarding {
     /** Đã có ít nhất một tài khoản Moov admin (kể cả chưa đặt mật khẩu). */
     boolean moovAdminExists();
 
+    /**
+     * Có người đăng ký trung tâm bằng email đã có tài khoản. Không tạo gì cả; chỉ gửi cho chủ email một thư báo (kèm link
+     * đăng nhập và quên mật khẩu). Người đăng ký nhận cùng phản hồi như khi đăng ký mới, nên không biết email đã có tài
+     * khoản hay chưa. Phải gọi trong transaction.
+     */
+    void notifyAlreadyRegistered(String email, String locale);
+
     /** Email này đã thuộc một tài khoản nhân sự. */
     boolean accountExists(String email);
 

@@ -50,21 +50,21 @@ class AuthController {
     private static final Duration LOGIN_WINDOW = Duration.ofMinutes(15);
     private static final Duration HOUR = Duration.ofHours(1);
 
-    record LoginRequest(@NotBlank String email, @NotBlank String password) {
+    record LoginRequest(@NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 128) String password) {
     }
 
-    record ForgotPasswordRequest(@NotBlank @Email String email) {
+    record ForgotPasswordRequest(@NotBlank @Email @Size(max = 254) String email) {
 
         ForgotPasswordRequest {
             email = email == null ? null : email.trim();
         }
     }
 
-    record SetPasswordRequest(@NotBlank String token, @NotBlank @Size(min = 8, max = 64) String password) {
+    record SetPasswordRequest(@NotBlank @Size(max = 200) String token, @NotBlank @Size(min = 8, max = 64) String password) {
     }
 
     /** {@code password} chỉ cần với tài khoản chưa có mật khẩu (giáo viên mới); tài khoản đã có thì bị bỏ qua. */
-    record AcceptInviteRequest(@NotBlank String token, @Size(min = 8, max = 64) String password) {
+    record AcceptInviteRequest(@NotBlank @Size(max = 200) String token, @Size(min = 8, max = 64) String password) {
     }
 
     record StaffProfile(UUID id, String email, String fullName, String locale, String platformRole) {

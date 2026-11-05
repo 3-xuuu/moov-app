@@ -54,6 +54,18 @@ class EmailTemplates {
                     e(p, "inviterName") + " mời bạn làm giáo viên tại <b>" + e(p, "centerName") + "</b> trên Moov App. Hãy nhận lời mời để tham gia:",
                     p, "acceptUrl", "Nhận lời mời",
                     "Link chỉ dùng được một lần và hết hạn sau 7 ngày. Sau đó bạn đăng nhập tại " + e(p, "centerUrl") + ". Nếu bạn không biết người gửi, hãy bỏ qua email này.");
+            // Gửi khi có người đăng ký trung tâm bằng email này mà email đã có tài khoản. Không chứa dữ liệu người dùng nhập.
+            case "register-existing" -> en
+                    ? layout("Someone tried to register a center with your email",
+                    "Hello,",
+                    "Someone tried to create a Moov App center using this email address, which already has an account. Nothing was created. If it was you, sign in:",
+                    p, "loginUrl", "Sign in",
+                    "Forgot your password? Reset it at " + e(p, "forgotUrl") + ". If it was not you, ignore this email.")
+                    : layout("Có người đăng ký trung tâm bằng email của bạn",
+                    "Xin chào,",
+                    "Có người vừa thử tạo trung tâm trên Moov App bằng địa chỉ email này, nhưng email đã có tài khoản nên chưa có gì được tạo. Nếu là bạn, hãy đăng nhập:",
+                    p, "loginUrl", "Đăng nhập",
+                    "Quên mật khẩu? Đặt lại tại " + e(p, "forgotUrl") + ". Nếu không phải bạn, hãy bỏ qua email này.");
             case "password-reset" -> en
                     ? layout("Reset your Moov App password",
                     "Hello " + e(p, "fullName") + ",",

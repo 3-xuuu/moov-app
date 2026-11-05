@@ -39,9 +39,10 @@ Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần �
 | Code Engine: giao diện web (khoá học, lô mã, tạo lô, tải file, huỷ mã) | Xong | E2E ở 1366×768 và 390×844. Giáo viên xem và tải, chỉ chủ trung tâm tạo lô và huỷ |
 | Học sinh: đăng nhập OTP (SĐT, email), phiên, thiết bị, kích hoạt mã, gia hạn, tick Điều khoản | Xong | SĐT và email mã hoá AES-GCM + blind index. **OTP gửi tới SĐT chưa có bản thật** (Zalo ZNS, SMS): chỉ có bản log cho dev. OTP email chạy thật qua SMTP |
 | Học sinh: web (link QR, đăng nhập, kích hoạt, danh sách khoá, thiết bị) | Xong | Là bản tối thiểu của tuần 2. Vỏ PWA, manifest theo trung tâm, gợi ý cài app: tuần 5 |
+| Rà soát bảo mật tuần 1–2 (5/11) | Xong | Sửa 9 mục: Điều khoản không tự ghi khi lỗi tải, chặn khởi động prod với khoá dev hoặc sender `log`, OTP email mã hoá trong `email_outbox`, link đặt/quên mật khẩu cũ hết hiệu lực, access token chết khi đăng xuất/đổi mật khẩu (`sid`), đếm sai mã kích hoạt nguyên tử, Origin chỉ nhận trang Moov hoặc chính host (Moov admin chỉ ở trang Moov), đăng ký trùng email không lộ, giới hạn kích thước body. Còn mở: cookie dùng chung cả tên miền (cần CSP trước Studio), ngưỡng IP khi kích hoạt mã, các mục "để sau" trong báo cáo review |
 | Studio, player, gamification, nạp VNPAY | Chưa làm | Từ tuần 3 |
 
-**Số liệu:** api có 6 migration (V1–V6), 349 test xanh. Đã chạy thật trên api dev: tải logo qua Tomcat, giới hạn 2MB trả 413, icon phát đúng. Web lint, typecheck và build xanh; 16 kịch bản e2e × 2 kích thước (1366×768, 390×844) = 32 lượt xanh.
+**Số liệu:** api có 6 migration (V1–V6), 364 test xanh. Đã chạy thật trên api dev: tải logo qua Tomcat, giới hạn 2MB trả 413, icon phát đúng. Web lint, typecheck và build xanh; 16 kịch bản e2e × 2 kích thước (1366×768, 390×844) = 32 lượt xanh.
 
 **Rủi ro đang mở:**
 - Chưa có bản gửi OTP tới SĐT (Zalo ZNS, SMS): để trống `moovapp.otp.sender` thì api không khởi động, chặn deploy prod cho tới khi làm. Cần Zalo OA và mẫu ZNS được duyệt (mục 3). Email OTP không bị chặn.
@@ -164,7 +165,7 @@ Slug không cho đăng ký: `www, api, app, admin, cdn, static, mail, moov, help
 - Access JWT sống 15 phút, lưu trong cookie HttpOnly.
 - Refresh token xoay vòng, lưu hash trong bảng `refresh_tokens`, thu hồi được khi đăng xuất. Token đã dùng bị đưa lại sau 10 giây ân hạn (hai tab refresh cùng lúc) thì thu hồi cả family. Access token là JWT HS256 ký bằng `MOOV_JWT_SECRET`, chỉ chứa id nhân sự.
 - Cookie đặt trên `.app.moovpark.com`: đăng nhập ở `app.moovpark.com`, dùng được ở `<slug>.app.moovpark.com/admin`. Quyền xét theo `center_members` của trung tâm ứng với host đang mở.
-- Chống CSRF: cookie `SameSite=Lax`. Request POST, PUT, PATCH, DELETE phải có header `Origin` thuộc `app.moovpark.com` hoặc `*.app.moovpark.com`, sai thì trả 403.
+- Chống CSRF: cookie `SameSite=Lax`. Request POST, PUT, PATCH, DELETE phải có header `Origin` là `app.moovpark.com` hoặc chính host đang nhận request (không tin mọi `*.app.moovpark.com`, vì ai cũng đăng ký được subdomain), sai thì trả 403. `/api/moov-admin/**` chỉ phục vụ ở `app.moovpark.com`.
 - Token dùng một lần lưu ở bảng `staff_tokens`: hash của token, `purpose`, `expires_at`, `used_at`. Ba loại: `SET_PASSWORD` (email chào mừng: đặt mật khẩu lần đầu và xác minh email cùng lúc, nên không cần loại `VERIFY_EMAIL` riêng) và `RESET_PASSWORD`, đều hết hạn sau 24 giờ; `INVITE` (mời giáo viên) hết hạn sau 7 ngày và có `center_id` (V4), chỉ kích hoạt tư cách thành viên của đúng trung tâm đó qua `POST /api/auth/accept-invite`. Mỗi loại chỉ dùng được ở đúng endpoint của nó. Đặt mật khẩu xong thì thu hồi mọi phiên đăng nhập cũ.
 - Đăng ký trung tâm không nhập mật khẩu: chủ trung tâm nhận email có link đặt mật khẩu. Làm vậy không có tài khoản nào có mật khẩu mà chưa xác minh email.
 - Giới hạn tần suất (bảng `rate_limits`, đếm trong DB): đăng nhập 10 lượt/15 phút/email và 60/15 phút/IP; đăng ký trung tâm 5/giờ/IP; quên mật khẩu 3/giờ/email và 20/giờ/IP; đặt mật khẩu 30/giờ/IP. Quên mật khẩu luôn trả 202, dù email có tài khoản hay không.
@@ -324,7 +325,7 @@ Số mã tối đa mỗi lô là setting, mặc định 1000. Số credit mỗi 
 
 Tạo bằng Flyway, đánh số `V1__...`, `V2__...`:
 
-`centers`, `staff_users`, `center_members`, `refresh_tokens`, `platform_settings`, `audit_log`, `credit_ledger` (idempotency_key UNIQUE, balance_after), `topup_orders`, `code_batches`, `activation_codes`, `students`, `student_center_profiles`, `devices`, `otp_challenges`, `enrollments`, `courses`, `course_modules`, `lessons`, `activities`, `course_versions`, `center_courses`, `media_assets`, `activity_attempts` (`client_attempt_id` UNIQUE), `lesson_progress`, `exam_attempts`, `student_badges`, `email_outbox`, `staff_tokens`, `weekly_xp` (XP cộng dồn theo tuần, cho bảng xếp hạng), `export_jobs` (job xuất PDF, Excel), `rate_limits` (đếm số lần gửi OTP, nhập mã sai).
+`centers`, `staff_users`, `center_members`, `refresh_tokens`, `platform_settings`, `audit_log`, `credit_ledger` (idempotency_key UNIQUE, balance_after), `topup_orders`, `code_batches`, `activation_codes`, `students`, `student_center_profiles`, `devices`, `otp_challenges`, `enrollments`, `courses`, `course_modules`, `lessons`, `activities`, `course_versions`, `center_courses`, `media_assets`, `activity_attempts` (`client_attempt_id` UNIQUE), `lesson_progress`, `exam_attempts`, `student_badges`, `email_outbox`, `staff_tokens`, `weekly_xp` (XP cộng dồn theo tuần, cho bảng xếp hạng), `export_jobs` (job xuất báo cáo lớn của tuần 6; xuất Excel và PDF của lô mã chạy trong request, không dùng bảng này, xem mục 4.12), `rate_limits` (đếm số lần gửi OTP, nhập mã sai).
 
 V2 đổi `staff_users.password_hash` thành cho phép NULL (mục 4.5) và tạo `refresh_tokens`, `email_outbox`. `staff_tokens` và `rate_limits` tạo ở V3, khi có chỗ dùng. Mỗi bảng thuộc đúng một module của api, bảng phân công ở `AGENTS.md`, mục API.
 
@@ -340,7 +341,7 @@ SĐT và email của học sinh mã hoá AES-GCM. Tra cứu bằng blind index.
 - Ước lượng trần: 80–150 request/giây, tức khoảng 1.000 học sinh học cùng lúc. Con số này phải đo lại bằng load test ở tuần 7 (mục 7.4).
 
 **Quy tắc để không nghẽn sớm** (chi tiết ở `AGENTS.md`, mục Hiệu năng):
-- Gửi email hàng loạt và báo cáo lớn (xuất Excel báo cáo học sinh, tuần 6) chạy nền, không chạy trong request. Ngoại lệ: Excel và PDF thẻ in của MỘT lô mã (trần `code.max_per_batch`, mặc định 1.000) ghi thẳng ra response, mỗi instance chỉ dựng một PDF cùng lúc. Đo ngày 28/10 trên máy dev, lô 1.000 mã: PDF 1,6 MB mất 1,2–2,0 giây, Excel 50 KB mất 0,1 giây, đỉnh heap khoảng 110 MB (đã gồm ~45 MB nền) trong khi heap api tối đa khoảng 700 MB. Chưa đo trên e2-medium dùng chung CPU: đo lại ở tuần 7 (mục 7.4); chậm hoặc nặng quá thì chuyển sang job nền với `export_jobs` và `FileStorage` riêng tư.
+- Gửi email hàng loạt và báo cáo lớn (xuất Excel báo cáo học sinh, tuần 6) chạy nền, không chạy trong request. Ngoại lệ: Excel và PDF thẻ in của MỘT lô mã (trần `code.max_per_batch`, mặc định 1.000) dựng vào bộ nhớ trong request rồi trả quyền chạy trước khi ghi ra mạng. Mỗi instance chỉ dựng một PDF cùng lúc và tối đa 4 Excel cùng lúc (quá thì 503 `EXPORT_BUSY`). PDF có trần riêng 2.000 thẻ (`PDF_MAX_CARDS`, quá thì 400 `EXPORT_TOO_LARGE`) vì `code.max_per_batch` nâng được tới 10.000; Excel không có trần riêng ngoài setting đó. Đo ngày 28/10 trên máy dev, lô 1.000 mã: PDF 1,6 MB mất 1,2–2,0 giây, Excel 50 KB mất 0,1 giây, đỉnh heap khoảng 110 MB (đã gồm ~45 MB nền) trong khi heap api tối đa khoảng 700 MB. Chưa đo lô 10.000 mã (Excel) và chưa đo trên e2-medium dùng chung CPU: đo lại ở tuần 7 (mục 7.4); chậm hoặc nặng quá thì chuyển sang job nền với `export_jobs` và `FileStorage` riêng tư.
 - Upload stream thẳng lên GCS.
 - Số liệu tổng hợp (XP tuần, streak, bảng xếp hạng, báo cáo) đọc từ bảng cộng dồn.
 - Cache `course_versions` đã xuất bản và URL ký GCS.
@@ -455,6 +456,6 @@ Chạy `cd api && bash ./gradlew test`. Test dùng embedded-postgres. Các case 
 
 - Script k6 đặt ở `loadtest/`. Viết ở tuần 7, khi đã có luồng học.
 - Chạy trên VM tạm cùng loại e2-medium, dựng bằng chính `infra/docker-compose.yml`, dùng `LogOtpSender`. Đo xong thì xoá VM. Không load test trên prod.
-- Kịch bản: 300 học sinh ảo, mỗi em mở bài và nộp activity mỗi 15–20 giây, chạy 30 phút. Cùng lúc, 1 trung tâm tạo lô 1.000 mã và xuất PDF thẻ (PDF dựng ngay trong request, xem mục 4.12: ghi lại thời gian và RAM đo được).
+- Kịch bản: 300 học sinh ảo, mỗi em mở bài và nộp activity mỗi 15–20 giây, chạy 30 phút. Cùng lúc, 1 trung tâm tạo lô 1.000 mã và xuất PDF thẻ (PDF dựng ngay trong request, xem mục 4.12: ghi lại thời gian và RAM đo được). Thêm một kịch bản xuất song song: 5 trung tâm cùng xuất PDF và Excel (có cả một lô 10.000 mã chỉ Excel); ghi lại tỉ lệ 503 `EXPORT_BUSY`, thời gian chờ và đỉnh heap.
 - Đạt khi: p95 dưới 500ms, lỗi dưới 1%, container api không khởi động lại, RAM các container không chạm `mem_limit`.
 - Đạt xong thì tăng dần số học sinh ảo tới khi p95 vượt 500ms. Ghi con số trần đo được vào mục 4.12.

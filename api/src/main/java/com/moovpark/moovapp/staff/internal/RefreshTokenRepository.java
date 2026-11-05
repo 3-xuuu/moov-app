@@ -13,6 +13,8 @@ interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID> {
 
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 
+    boolean existsByFamilyIdAndRevokedAtIsNotNull(UUID familyId);
+
     /**
      * Đánh dấu token đã dùng, chỉ khi còn dùng được. Một câu UPDATE: hai request refresh cùng lúc với cùng
      * một token thì đúng một request thấy 1 dòng bị đổi (AGENTS.md, quy tắc 5).

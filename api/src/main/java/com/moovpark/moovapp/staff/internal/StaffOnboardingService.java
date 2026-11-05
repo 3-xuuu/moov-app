@@ -66,6 +66,14 @@ class StaffOnboardingService implements StaffOnboarding {
                 "setPasswordUrl", setPasswordUrl));
     }
 
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void notifyAlreadyRegistered(String email, String locale) {
+        outbox.enqueue(normalize(email), "register-existing", locale, Map.of(
+                "loginUrl", urls.platform("/login"),
+                "forgotUrl", urls.platform("/forgot-password")));
+    }
+
     /** Gắn người này làm OWNER của trung tâm và cấp token đặt mật khẩu. @return link đặt mật khẩu cho email. */
     private String addOwnerAndIssueSetPasswordLink(java.util.UUID centerId, StaffUser owner) {
         jdbc.sql("""

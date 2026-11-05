@@ -81,18 +81,35 @@ class ActivationService {
         // Các bộ đếm chạy NGOÀI transaction: thất bại rollback transaction kích hoạt nhưng lượt sai vẫn được tính.
         String studentKey = "code-activate-fail:student:" + studentId;
         String ipKey = RateLimiter.key("code-activate-fail:ip", clientIp);
-        if (limiter.isExceeded(studentKey, MAX_FAILURES, FAILURE_WINDOW) || limiter.isExceeded(ipKey, MAX_FAILURES, FAILURE_WINDOW)) {
-            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "ACTIVATION_LOCKED", "Bạn nhập sai mã quá nhiều lần, hãy thử lại sau 15 phút.");
+        // Theo học sinh: GIỮ chỗ trước khi thử, một câu UPDATE nguyên tử. Hỏi "đã quá chưa" rồi mới đếm sau khi sai thì 200
+        // request song song đều qua cửa trước khi lượt nào được tính. Thử đúng hoặc lỗi không phải đoán mã thì trả chỗ.
+        if (!limiter.tryAcquire(studentKey, MAX_FAILURES, FAILURE_WINDOW)) {
+            throw locked();
+        }
+        // Theo IP: chỉ hỏi trước, đếm sau khi sai. Giữ chỗ ở đây sẽ khoá cả lớp học kích hoạt đúng cùng lúc qua một router.
+        if (limiter.isExceeded(ipKey, MAX_FAILURES, FAILURE_WINDOW)) {
+            limiter.release(studentKey);
+            throw locked();
         }
         try {
-            return tx.execute(status -> doActivate(studentId, slug, rawCode, acceptTerms));
+            Activated activated = tx.execute(status -> doActivate(studentId, slug, rawCode, acceptTerms));
+            limiter.release(studentKey);
+            return activated;
         } catch (ApiException e) {
             if (GUESS_ERRORS.contains(e.code())) {
-                limiter.tryAcquire(studentKey, MAX_FAILURES, FAILURE_WINDOW);
                 limiter.tryAcquire(ipKey, MAX_FAILURES, FAILURE_WINDOW);
+            } else {
+                limiter.release(studentKey);
             }
             throw e;
+        } catch (RuntimeException e) {
+            limiter.release(studentKey);
+            throw e;
         }
+    }
+
+    private static ApiException locked() {
+        return new ApiException(HttpStatus.TOO_MANY_REQUESTS, "ACTIVATION_LOCKED", "Bạn nhập sai mã quá nhiều lần, hãy thử lại sau 15 phút.");
     }
 
     private Activated doActivate(UUID studentId, String slug, String rawCode, boolean acceptTerms) {

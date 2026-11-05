@@ -16,8 +16,12 @@ import java.util.Set;
 
 /**
  * Chống CSRF (plan mục 4.5): cookie đăng nhập đặt trên {@code .app.moovpark.com} với {@code SameSite=Lax},
- * và request đổi dữ liệu (POST, PUT, PATCH, DELETE) phải có {@code Origin} thuộc {@code app.moovpark.com}
- * hoặc {@code *.app.moovpark.com}. Thiếu hoặc sai thì 403 {@code ORIGIN_NOT_ALLOWED}.
+ * và request đổi dữ liệu (POST, PUT, PATCH, DELETE) phải có {@code Origin} là trang Moov ({@code app.moovpark.com}) hoặc
+ * chính host đang nhận request. Thiếu hoặc sai thì 403 {@code ORIGIN_NOT_ALLOWED}.
+ *
+ * <p>Không tin mọi {@code *.app.moovpark.com}: ai cũng đăng ký được trung tâm và có subdomain riêng, nên script chạy trên
+ * subdomain A (XSS, nội dung do người dùng) cùng site với cookie và gọi được sang trung tâm B hay trang Moov. Origin của
+ * nó là A, không khớp host nhận request, nên bị chặn.</p>
  *
  * <p>Trình duyệt luôn gửi {@code Origin} với các method này. Webhook của cổng thanh toán (VNPAY IPN)
  * không phải trình duyệt: khi làm tới, thêm đường dẫn của nó vào {@link #EXEMPT_PREFIXES}.</p>
@@ -50,14 +54,15 @@ public class OriginCheckFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (isAllowed(request.getHeader("Origin"))) {
+        if (isAllowed(request.getHeader("Origin"), request.getServerName())) {
             chain.doFilter(request, response);
             return;
         }
         problems.write(response, HttpStatus.FORBIDDEN, "ORIGIN_NOT_ALLOWED", "Origin không được phép.");
     }
 
-    private boolean isAllowed(String origin) {
+    /** @param requestHost host nhận request (đã qua X-Forwarded-Host, không cổng) */
+    private boolean isAllowed(String origin, String requestHost) {
         if (origin == null || origin.isBlank()) {
             return false;
         }
@@ -67,7 +72,7 @@ public class OriginCheckFilter extends OncePerRequestFilter {
                 return false;
             }
             String h = host.toLowerCase(Locale.ROOT);
-            return h.equals(appDomain) || h.endsWith("." + appDomain);
+            return h.equals(appDomain) || (requestHost != null && h.equals(requestHost.toLowerCase(Locale.ROOT)) && h.endsWith("." + appDomain));
         } catch (IllegalArgumentException e) {
             return false;
         }

@@ -59,7 +59,7 @@ function ActivateForm({ initialCode, centerName, contact }: { initialCode: strin
   const needsTerms = context.data ? !context.data.termsAccepted : false;
 
   const activate = useMutation({
-    mutationFn: () => api.post<Activated>('/api/student/activate', { code, acceptTerms: agreed || !needsTerms }),
+    mutationFn: () => api.post<Activated>('/api/student/activate', { code, acceptTerms: context.data ? agreed || !needsTerms : false }),
     onSuccess: (result) => {
       setDone(result);
       void queryClient.invalidateQueries({ queryKey: ['student', 'activation'] });
@@ -130,7 +130,7 @@ function ActivateForm({ initialCode, centerName, contact }: { initialCode: strin
           <span>{t('terms', { center: centerName, version: context.data?.termsVersion ?? '' })}</span>
         </label>
       ) : null}
-      <Button type="submit" variant="primary" className="h-11" pending={activate.isPending} disabled={context.isPending || (needsTerms && !agreed)}>
+      <Button type="submit" variant="primary" className="h-11" pending={activate.isPending} disabled={!context.data || (needsTerms && !agreed)}>
         {t('submit')}
       </Button>
     </form>

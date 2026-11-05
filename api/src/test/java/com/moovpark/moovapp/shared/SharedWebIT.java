@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class SharedWebIT {
 
-    private static final String OWN_ORIGIN = "https://abc.app.moovpark.com";
+    private static final String OWN_ORIGIN = "https://app.moovpark.com";
 
     @Autowired
     MockMvc mvc;

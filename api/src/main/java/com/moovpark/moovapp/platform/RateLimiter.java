@@ -57,6 +57,16 @@ public class RateLimiter {
                 .query(Boolean.class).single();
     }
 
+    /**
+     * Trả lại một lượt đã giữ bằng {@link #tryAcquire}: dùng khi lượt đó hoá ra không đáng tính (kích hoạt đúng mã). Không
+     * xuống dưới 0. Nếu cửa sổ đã sang kỳ mới giữa chừng thì kỳ mới bớt một lượt, sai số không đáng kể.
+     */
+    public void release(String key) {
+        jdbc.sql("UPDATE rate_limits SET hits = GREATEST(hits - 1, 0) WHERE limit_key = :key")
+                .param("key", key)
+                .update();
+    }
+
     /** Như {@link #tryAcquire} nhưng vượt hạn mức thì ném 429 {@code RATE_LIMITED}. */
     public void check(String key, int limit, Duration window) {
         if (!tryAcquire(key, limit, window)) {

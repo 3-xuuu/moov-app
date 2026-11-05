@@ -17,7 +17,12 @@
 	# Caddy thử lại tới 30 giây, request chờ thay vì nhận 502 ngay (plan mục 4.12).
 	# X-Client-IP: IP thật của người dùng, cho giới hạn tần suất ở api. Ghi đè header client gửi lên, nên không giả mạo
 	# được. api không mở cổng ra ngoài, chỉ Caddy tới được (api/.../shared/web/ClientIp.java).
+	# Body tối đa 3MB (bằng max-request-size của api): body lớn hơn bị từ chối ở Caddy, không vào heap của api.
+	# Nâng cùng lúc với multipart khi Studio nhận upload audio (plan mục 4.8).
 	handle /api/* {
+		request_body {
+			max_size 3MB
+		}
 		reverse_proxy api:8080 {
 			lb_try_duration 30s
 			header_up X-Client-IP {remote_host}

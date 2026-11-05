@@ -2,6 +2,7 @@ package com.moovpark.moovapp.student.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.shared.crypto.PiiCipher;
 import com.moovpark.moovapp.testsupport.RecordingOtpSender;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
@@ -21,6 +22,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -43,6 +45,9 @@ class StudentAuthIT {
 
     private static final String ORIGIN = StaffFixtures.ORIGIN;
     private static final String PHONE = "+84912345678";
+
+    @Autowired
+    private PiiCipher cipher;
 
     @Autowired
     MockMvc mvc;
@@ -142,8 +147,10 @@ class StudentAuthIT {
         assertThat(otpSender.sent()).as("OTP email không đi qua OtpSender của SĐT").isEmpty();
         Map<String, Object> row = jdbc.queryForMap("SELECT to_email, template, locale, payload->>'code' AS code FROM email_outbox");
         assertThat(row).containsEntry("to_email", "kid@example.com").containsEntry("template", "student-otp").containsEntry("locale", "vi");
-        assertThat((String) row.get("code")).matches("[0-9]{6}");
-        verify("kid@example.com", (String) row.get("code"), null).andExpect(status().isOk()).andExpect(jsonPath("$.student.contact").value("k•••@example.com"));
+        assertThat((String) row.get("code")).as("OTP trong hàng đợi phải là bản mã hoá, không phải 6 số").startsWith("enc:").doesNotMatch("[0-9]{6}");
+        String code = emailOtp("kid@example.com");
+        assertThat(code).matches("[0-9]{6}");
+        verify("kid@example.com", code, null).andExpect(status().isOk()).andExpect(jsonPath("$.student.contact").value("k•••@example.com"));
     }
 
     @Test
@@ -367,7 +374,8 @@ class StudentAuthIT {
 
     /** OTP email của lượt gần nhất, đọc từ hàng đợi email. */
     private String emailOtp(String email) {
-        return jdbc.queryForObject("SELECT payload->>'code' FROM email_outbox WHERE to_email = ? ORDER BY created_at DESC LIMIT 1", String.class, email);
+        String stored = jdbc.queryForObject("SELECT payload->>'code' FROM email_outbox WHERE to_email = ? ORDER BY created_at DESC LIMIT 1", String.class, email);
+        return cipher.decrypt("email_outbox.payload.code", Base64.getDecoder().decode(stored.substring("enc:".length())));
     }
 
     private <T> List<T> inParallel(int threads, Callable<T> task) throws Exception {

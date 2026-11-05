@@ -66,6 +66,8 @@ class CenterController {
         }
         // Mỗi lượt tạo một trung tâm và gửi một email: giới hạn chặt để không bị dùng làm máy gửi thư rác.
         limiter.check(RateLimiter.key("register:ip", clientIp.of(http)), 5, Duration.ofHours(1));
+        // Đổi IP vẫn không dùng được làm máy gửi thư tới một người: mỗi email tối đa 3 lần đăng ký một ngày.
+        limiter.check(RateLimiter.key("register:email", request.ownerEmail().toLowerCase(java.util.Locale.ROOT)), 3, Duration.ofDays(1));
         String slug = registration.register(new CenterRegistrationService.Command(
                 request.centerName(), request.slug(), request.ownerFullName(), request.ownerEmail(),
                 request.locale() == null ? "vi" : request.locale()));

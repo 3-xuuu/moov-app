@@ -101,8 +101,8 @@
       "terms": "I agree to the Moov App Terms of Use and Privacy Policy.",
       "submit": "Create center",
       "doneTitle": "Check your email",
-      "doneBody": "{name} has been created. Moov has sent a link to set your password to {email}. The link works once, for 24 hours.",
-      "doneAddress": "Your center's admin area: {url}"
+      "doneBody": "Moov has just sent an email to {email}. Open it to set your password and finish creating {name}. The link works once, for 24 hours. If you do not see it, check your spam folder.",
+      "doneAddress": "After you set your password, manage your center at: {url}"
     },
     "forgot": {
       "title": "Forgot password",
