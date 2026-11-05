@@ -11,11 +11,16 @@ spring:
       maximum-pool-size: 10
       # Hết kết nối thì báo lỗi sau 5 giây, không để request treo 30 giây (mặc định của Hikari).
       connection-timeout: 5000
-  # Logo tối đa 2MB (LogoProcessor). Nâng khi làm upload ảnh/audio của Studio (plan mục 4.8), kiểm tra riêng từng loại ở controller.
+  # Trần chung 20MB là audio (plan mục 4.8). Từng loại kiểm tra lại riêng: logo 2MB (LogoProcessor), ảnh bài học 5MB và
+  # audio 20MB (setting media.max_image_bytes, media.max_audio_bytes). Caddy chỉ mở 21MB cho POST /api/admin/media.
+  # file-size-threshold mặc định 0: file ghi thẳng ra đĩa tạm, không giữ trong heap.
   servlet:
     multipart:
-      max-file-size: 2MB
-      max-request-size: 3MB
+      max-file-size: 20MB
+      max-request-size: 21MB
+      # Chỉ phân tích multipart (ghi file ra đĩa tạm) khi controller gọi UploadedFile.require, tức SAU khi đã kiểm tra quyền và
+      # hạn mức. Tắt thì mọi tài khoản đăng nhập đều bắt VM ghi tới 21MB mỗi request, kể cả khi bị từ chối.
+      resolve-lazily: true
   jpa:
     open-in-view: false
     hibernate:

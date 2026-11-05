@@ -30,7 +30,7 @@
     "MEMBER_NOT_FOUND": "Không tìm thấy người này trong trung tâm.",
     "INVALID_IMAGE": "Chỉ nhận ảnh PNG hoặc JPG, mỗi cạnh từ 128 px.",
     "IMAGE_TOO_LARGE": "Ảnh quá lớn: tối đa 2 MB và 4096 px mỗi cạnh.",
-    "HTTP_413": "Ảnh quá lớn: tối đa 2 MB và 4096 px mỗi cạnh.",
+    "HTTP_413": "File quá lớn so với giới hạn cho phép.",
     "INSUFFICIENT_CREDIT": "Số dư không đủ để trừ chừng này credit.",
     "IDEMPOTENCY_KEY_REUSED": "Yêu cầu này đã được gửi với nội dung khác. Mở lại form rồi thử lại.",
     "DELTA_ZERO": "Số credit cộng hoặc trừ phải khác 0.",
@@ -61,7 +61,22 @@
     "CODE_ISSUING_BLOCKED": "Trung tâm chưa nạp đủ mức tối thiểu nên tạm thời không tạo được mã.",
     "EXPORT_BUSY": "Hệ thống đang dựng một file PDF khác. Hãy thử lại sau ít phút.",
     "EXPORT_TOO_LARGE": "Lô quá lớn để in một file PDF. Hãy tải Excel.",
-    "NO_CODES_TO_PRINT": "Lô này không còn mã nào dùng được để in."
+    "NO_CODES_TO_PRINT": "Lô này không còn mã nào dùng được để in.",
+    "CENTER_NOT_EDITABLE": "Trung tâm đang tạm khoá hoặc đã ngừng nên không sửa được bài. Hãy liên hệ Moov.",
+    "MODULE_NOT_FOUND": "Không tìm thấy module. Có thể người khác vừa xoá, hãy tải lại trang.",
+    "LESSON_NOT_FOUND": "Không tìm thấy bài học. Có thể người khác vừa xoá, hãy tải lại trang.",
+    "MODULE_LIMIT": "Khoá đã đạt số module tối đa.",
+    "LESSON_LIMIT": "Module đã đạt số bài học tối đa.",
+    "ORDER_STALE": "Khoá vừa được người khác sửa nên thứ tự chưa lưu. Đã tải lại, hãy sắp xếp lại.",
+    "COURSE_EMPTY": "Khoá chưa có module nào để xuất bản.",
+    "MODULE_EMPTY": "Có module chưa có bài học. Thêm bài hoặc xoá module đó trước khi xuất bản.",
+    "NOTHING_TO_PUBLISH": "Không có thay đổi nào chưa xuất bản.",
+    "QUOTA_EXCEEDED": "Thư viện media đã đầy. Xoá bớt file hoặc liên hệ Moov để tăng dung lượng.",
+    "MEDIA_UNSUPPORTED": "Chỉ nhận ảnh PNG, JPEG, WebP và audio MP3, M4A, WAV.",
+    "MEDIA_TOO_LARGE": "File quá lớn so với giới hạn của loại file này.",
+    "MEDIA_EMPTY": "File rỗng.",
+    "MEDIA_UNREADABLE": "Không đọc được file. Hãy chọn file khác.",
+    "MEDIA_NOT_FOUND": "Không tìm thấy file. Có thể người khác vừa xoá, hãy tải lại trang."
   },
   "platform": {
     "title": "Moov App",
@@ -337,7 +352,8 @@
       "menu": "Mở menu",
       "close": "Đóng menu",
       "courses": "Khoá học",
-      "codes": "Mã kích hoạt"
+      "codes": "Mã kích hoạt",
+      "media": "Thư viện media"
     },
     "role": {
       "OWNER": "Chủ trung tâm",
@@ -431,7 +447,7 @@
       "title": "Khoá học",
       "empty": "Chưa có khoá học nào. Tạo khoá đầu tiên để gắn mã kích hoạt.",
       "formTitle": "Tạo khoá học",
-      "formHint": "Mới chỉ có tên. Soạn bài trong Studio sẽ có ở bản sau.",
+      "formHint": "Tạo khoá rồi mở khoá để soạn module và bài học.",
       "titleLabel": "Tên khoá học",
       "add": "Tạo khoá",
       "created": "Đã tạo khoá \"{title}\".",
@@ -504,6 +520,71 @@
         "CANCELLED": "Đã huỷ",
         "EXPIRED": "Hết hạn"
       }
+    },
+    "studio": {
+      "back": "Tất cả khoá học",
+      "untitled": "Chưa đặt tên",
+      "status": {
+        "draft": "Chưa xuất bản",
+        "published": "Đã xuất bản bản {version}",
+        "changed": "Có thay đổi chưa xuất bản"
+      },
+      "publish": "Xuất bản",
+      "publishHint": "Học sinh chỉ thấy bản đã xuất bản. Sửa xong hãy xuất bản lại.",
+      "published": "Đã xuất bản bản {version}.",
+      "courseTitle": "Tên khoá học",
+      "courseDescription": "Mô tả",
+      "saveCourse": "Lưu",
+      "modules": "Module",
+      "modulesEmpty": "Chưa có module. Thêm module đầu tiên, rồi thêm bài học vào đó.",
+      "addModule": "Thêm module",
+      "moduleTitle": "Tên module",
+      "lessons": "Bài học",
+      "lessonsEmpty": "Module này chưa có bài học.",
+      "addLesson": "Thêm bài học",
+      "lessonTitle": "Tên bài học",
+      "lessonKind": "Loại",
+      "kind": {
+        "STANDARD": "Bài học",
+        "EXAM": "Đề thi"
+      },
+      "rename": "Sửa tên",
+      "save": "Lưu",
+      "cancel": "Huỷ",
+      "delete": "Xoá",
+      "confirmDelete": "Xoá thật?",
+      "confirmDeleteModule": "Xoá module \"{title}\" và {count} bài học trong đó?",
+      "dragHandle": "Kéo để đổi thứ tự: {title}",
+      "dragInstructions": "Nhấn Space để nhấc mục này, dùng phím mũi tên để di chuyển, nhấn Space lần nữa để thả, Esc để huỷ.",
+      "loadFailed": "Không tải được khoá học."
+    },
+    "media": {
+      "title": "Thư viện media",
+      "subtitle": "Ảnh và audio dùng trong bài học. Video không tải lên: dán link YouTube hoặc Vimeo vào bài.",
+      "upload": "Tải file lên",
+      "uploading": "Đang tải {name}…",
+      "uploaded": "Đã tải {count} file.",
+      "accepted": "PNG, JPEG, WebP tới {image}; MP3, M4A, WAV tới {audio}.",
+      "usage": "Đã dùng {used} trên {quota}",
+      "usageLabel": "Dung lượng thư viện",
+      "filterAll": "Tất cả",
+      "filterImage": "Ảnh",
+      "filterAudio": "Audio",
+      "filterLabel": "Loại file",
+      "empty": "Chưa có file nào. Tải ảnh hoặc audio lên để dùng trong bài học.",
+      "delete": "Xoá",
+      "confirm": "Xác nhận xoá",
+      "cancel": "Huỷ",
+      "deleted": "Đã xoá file.",
+      "loadMore": "Xem thêm",
+      "shown": "Đang hiện {shown} trên {total} file",
+      "tooLargeImage": "\"{name}\" lớn hơn {max}.",
+      "tooLargeAudio": "\"{name}\" lớn hơn {max}.",
+      "failedFile": "Không tải được \"{name}\": {reason}",
+      "unsupportedType": "\"{name}\" không phải ảnh hay audio được hỗ trợ.",
+      "imageAlt": "Ảnh {name}",
+      "deleteNamed": "Xoá {name}",
+      "confirmNamed": "Xác nhận xoá {name}"
     }
   }
 }

@@ -1,0 +1,295 @@
+package com.moovpark.moovapp.content.internal;
+
+import com.moovpark.moovapp.center.CenterStatusGuard;
+import com.moovpark.moovapp.platform.AuditLog;
+import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.shared.error.ApiException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * Cây nháp của một khoá: Course > Module > Lesson (plan mục 4.8). Mọi thao tác ghi đều bắt đầu bằng {@link #lockCourse}:
+ * khoá dòng khoá học nên hai người cùng sửa một khoá, hay sửa lúc đang xuất bản, đi lần lượt. Nhờ vậy số thứ tự
+ * (position) và "có thay đổi chưa xuất bản" không bao giờ lệch.
+ *
+ * <p>Mọi câu SQL đều lọc theo {@code center_id} lấy từ host (AGENTS.md, quy tắc 3): id module, lesson trong URL thuộc
+ * trung tâm khác thì trả 404 như không tồn tại.</p>
+ */
+@Service
+class CourseTreeService {
+
+    record LessonNode(UUID id, String title, String kind, int position) {
+    }
+
+    record ModuleNode(UUID id, String title, int position, List<LessonNode> lessons) {
+    }
+
+    /**
+     * @param publishedVersion null nếu chưa xuất bản lần nào
+     * @param hasUnpublishedChanges cây nháp khác bản đã xuất bản (hoặc chưa xuất bản lần nào)
+     */
+    record CourseTree(UUID id, String title, String description, Integer publishedVersion, Instant publishedAt,
+                      boolean hasUnpublishedChanges, List<ModuleNode> modules) {
+    }
+
+    private final JdbcClient jdbc;
+    private final CenterStatusGuard centerStatus;
+    private final PlatformSettings settings;
+    private final AuditLog audit;
+
+    CourseTreeService(JdbcClient jdbc, CenterStatusGuard centerStatus, PlatformSettings settings, AuditLog audit) {
+        this.jdbc = jdbc;
+        this.centerStatus = centerStatus;
+        this.settings = settings;
+        this.audit = audit;
+    }
+
+    // ── Đọc ───────────────────────────────────────────────────────────────────
+
+    /** Ba câu SELECT cố định dù cây có bao nhiêu bài (AGENTS.md, mục Truy vấn). */
+    @Transactional(readOnly = true)
+    CourseTree get(UUID centerId, UUID courseId) {
+        return load(centerId, courseId);
+    }
+
+    /** Dùng chung với việc xuất bản, nên không đóng gói thêm transaction. */
+    CourseTree load(UUID centerId, UUID courseId) {
+        record Head(String title, String description, Instant publishedAt, boolean changed, Integer version) {
+        }
+        Head head = jdbc.sql("""
+                        SELECT c.title, c.description, c.published_at,
+                               (c.published_at IS NULL OR c.updated_at > c.published_at) AS changed,
+                               (SELECT max(v.version) FROM course_versions v WHERE v.course_id = c.id) AS version
+                          FROM courses c WHERE c.id = :id AND c.center_id = :center""")
+                .param("id", courseId).param("center", centerId)
+                .query((rs, i) -> {
+                    OffsetDateTime publishedAt = rs.getObject("published_at", OffsetDateTime.class);
+                    return new Head(rs.getString("title"), rs.getString("description"),
+                            publishedAt == null ? null : publishedAt.toInstant(), rs.getBoolean("changed"),
+                            (Integer) rs.getObject("version"));
+                })
+                .optional()
+                .orElseThrow(CourseTreeService::courseNotFound);
+
+        Map<UUID, ModuleNode> modules = new LinkedHashMap<>();
+        jdbc.sql("SELECT id, title, position FROM course_modules WHERE course_id = :course AND center_id = :center ORDER BY position")
+                .param("course", courseId).param("center", centerId)
+                .query((rs, i) -> new ModuleNode(rs.getObject("id", UUID.class), rs.getString("title"), rs.getInt("position"), new ArrayList<>()))
+                .list()
+                .forEach(m -> modules.put(m.id(), m));
+        jdbc.sql("SELECT id, module_id, title, kind, position FROM lessons WHERE course_id = :course AND center_id = :center ORDER BY position")
+                .param("course", courseId).param("center", centerId)
+                .query((rs, i) -> Map.entry(rs.getObject("module_id", UUID.class), lesson(rs)))
+                .list()
+                .forEach(e -> modules.get(e.getKey()).lessons().add(e.getValue()));
+
+        return new CourseTree(courseId, head.title(), head.description(), head.version(), head.publishedAt(), head.changed(),
+                List.copyOf(modules.values()));
+    }
+
+    // ── Khoá học ──────────────────────────────────────────────────────────────
+
+    @Transactional
+    CourseTree updateCourse(UUID centerId, UUID courseId, String title, String description) {
+        lockCourse(centerId, courseId);
+        jdbc.sql("UPDATE courses SET title = :title, description = :description WHERE id = :id")
+                .param("title", title).param("description", description).param("id", courseId).update();
+        touch(courseId);
+        return load(centerId, courseId);
+    }
+
+    // ── Module ────────────────────────────────────────────────────────────────
+
+    @Transactional
+    CourseTree addModule(UUID centerId, UUID courseId, String title) {
+        lockCourse(centerId, courseId);
+        int max = settings.getInt("content.max_modules_per_course");
+        int count = jdbc.sql("SELECT count(*) FROM course_modules WHERE course_id = :course")
+                .param("course", courseId).query(Integer.class).single();
+        if (count >= max) {
+            throw new ApiException(HttpStatus.CONFLICT, "MODULE_LIMIT", "Mỗi khoá tối đa " + max + " module.");
+        }
+        jdbc.sql("""
+                        INSERT INTO course_modules (center_id, course_id, title, position)
+                        VALUES (:center, :course, :title,
+                                (SELECT COALESCE(max(position), 0) + 1 FROM course_modules WHERE course_id = :course))""")
+                .param("center", centerId).param("course", courseId).param("title", title).update();
+        touch(courseId);
+        return load(centerId, courseId);
+    }
+
+    @Transactional
+    CourseTree renameModule(UUID centerId, UUID courseId, UUID moduleId, String title) {
+        lockCourse(centerId, courseId);
+        requireModule(courseId, moduleId);
+        jdbc.sql("UPDATE course_modules SET title = :title, updated_at = clock_timestamp() WHERE id = :id")
+                .param("title", title).param("id", moduleId).update();
+        touch(courseId);
+        return load(centerId, courseId);
+    }
+
+    /** Xoá cả các bài trong module. Chỉ xoá bản nháp: bản đã xuất bản nằm trong {@code course_versions}, không đổi. */
+    @Transactional
+    CourseTree deleteModule(UUID centerId, UUID courseId, UUID moduleId, UUID actorStaffId) {
+        lockCourse(centerId, courseId);
+        requireModule(courseId, moduleId);
+        int lessons = jdbc.sql("DELETE FROM lessons WHERE module_id = :id").param("id", moduleId).update();
+        jdbc.sql("DELETE FROM course_modules WHERE id = :id").param("id", moduleId).update();
+        touch(courseId);
+        audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "content.module_delete", "course_module", moduleId.toString(),
+                Map.of("courseId", courseId, "lessonsDeleted", lessons));
+        return load(centerId, courseId);
+    }
+
+    @Transactional
+    CourseTree reorderModules(UUID centerId, UUID courseId, List<UUID> orderedIds) {
+        lockCourse(centerId, courseId);
+        Set<UUID> current = jdbc.sql("SELECT id FROM course_modules WHERE course_id = :course")
+                .param("course", courseId).query((rs, i) -> rs.getObject("id", UUID.class)).set();
+        requireSameSet("module", current, orderedIds);
+        renumber("course_modules", orderedIds);
+        touch(courseId);
+        return load(centerId, courseId);
+    }
+
+    // ── Lesson ────────────────────────────────────────────────────────────────
+
+    @Transactional
+    CourseTree addLesson(UUID centerId, UUID courseId, UUID moduleId, String title, String kind) {
+        lockCourse(centerId, courseId);
+        requireModule(courseId, moduleId);
+        int max = settings.getInt("content.max_lessons_per_module");
+        int count = jdbc.sql("SELECT count(*) FROM lessons WHERE module_id = :module")
+                .param("module", moduleId).query(Integer.class).single();
+        if (count >= max) {
+            throw new ApiException(HttpStatus.CONFLICT, "LESSON_LIMIT", "Mỗi module tối đa " + max + " bài học.");
+        }
+        jdbc.sql("""
+                        INSERT INTO lessons (center_id, course_id, module_id, title, kind, position)
+                        VALUES (:center, :course, :module, :title, :kind,
+                                (SELECT COALESCE(max(position), 0) + 1 FROM lessons WHERE module_id = :module))""")
+                .param("center", centerId).param("course", courseId).param("module", moduleId)
+                .param("title", title).param("kind", kind).update();
+        touch(courseId);
+        return load(centerId, courseId);
+    }
+
+    @Transactional
+    CourseTree updateLesson(UUID centerId, UUID courseId, UUID lessonId, String title, String kind) {
+        lockCourse(centerId, courseId);
+        requireLesson(courseId, lessonId);
+        jdbc.sql("UPDATE lessons SET title = :title, kind = :kind, updated_at = clock_timestamp() WHERE id = :id")
+                .param("title", title).param("kind", kind).param("id", lessonId).update();
+        touch(courseId);
+        return load(centerId, courseId);
+    }
+
+    @Transactional
+    CourseTree deleteLesson(UUID centerId, UUID courseId, UUID lessonId, UUID actorStaffId) {
+        lockCourse(centerId, courseId);
+        requireLesson(courseId, lessonId);
+        jdbc.sql("DELETE FROM lessons WHERE id = :id").param("id", lessonId).update();
+        touch(courseId);
+        audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "content.lesson_delete", "lesson", lessonId.toString(),
+                Map.of("courseId", courseId));
+        return load(centerId, courseId);
+    }
+
+    /** Đổi thứ tự bài trong MỘT module. Chuyển bài sang module khác chưa hỗ trợ. */
+    @Transactional
+    CourseTree reorderLessons(UUID centerId, UUID courseId, UUID moduleId, List<UUID> orderedIds) {
+        lockCourse(centerId, courseId);
+        requireModule(courseId, moduleId);
+        Set<UUID> current = jdbc.sql("SELECT id FROM lessons WHERE module_id = :module")
+                .param("module", moduleId).query((rs, i) -> rs.getObject("id", UUID.class)).set();
+        requireSameSet("bài học", current, orderedIds);
+        renumber("lessons", orderedIds);
+        touch(courseId);
+        return load(centerId, courseId);
+    }
+
+    // ── Dùng chung ────────────────────────────────────────────────────────────
+
+    /**
+     * Mở đầu mọi thao tác ghi: trung tâm phải ACTIVE (plan mục 4.10), rồi khoá dòng khoá học của đúng trung tâm này.
+     * Thứ tự cố định (trung tâm trước, khoá sau) để không có hai transaction khoá ngược nhau.
+     */
+    void lockCourse(UUID centerId, UUID courseId) {
+        centerStatus.lockEditable(centerId);
+        jdbc.sql("SELECT id FROM courses WHERE id = :id AND center_id = :center FOR UPDATE")
+                .param("id", courseId).param("center", centerId)
+                .query(UUID.class).optional()
+                .orElseThrow(CourseTreeService::courseNotFound);
+    }
+
+    /**
+     * Đánh dấu cây nháp đã đổi. {@code clock_timestamp()} chứ không phải {@code now()}: now() là giờ BẮT ĐẦU
+     * transaction, nên một lần sửa đã chờ khoá trong lúc người khác xuất bản sẽ có giờ cũ hơn {@code published_at}
+     * và bị coi là đã nằm trong bản xuất bản dù chưa có.
+     */
+    void touch(UUID courseId) {
+        jdbc.sql("UPDATE courses SET updated_at = clock_timestamp() WHERE id = :id").param("id", courseId).update();
+    }
+
+    private void requireModule(UUID courseId, UUID moduleId) {
+        boolean found = jdbc.sql("SELECT EXISTS (SELECT 1 FROM course_modules WHERE id = :id AND course_id = :course)")
+                .param("id", moduleId).param("course", courseId).query(Boolean.class).single();
+        if (!found) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "MODULE_NOT_FOUND", "Không tìm thấy module.");
+        }
+    }
+
+    private void requireLesson(UUID courseId, UUID lessonId) {
+        boolean found = jdbc.sql("SELECT EXISTS (SELECT 1 FROM lessons WHERE id = :id AND course_id = :course)")
+                .param("id", lessonId).param("course", courseId).query(Boolean.class).single();
+        if (!found) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "LESSON_NOT_FOUND", "Không tìm thấy bài học.");
+        }
+    }
+
+    /**
+     * Thứ tự mới phải chứa ĐÚNG các phần tử đang có, không thêm, không bớt, không trùng. Client gửi danh sách cũ
+     * (một người khác vừa thêm bài) thì bị từ chối thay vì lặng lẽ làm mất bài đó khỏi thứ tự.
+     */
+    private static void requireSameSet(String what, Set<UUID> current, List<UUID> ordered) {
+        if (ordered.size() != current.size() || !new HashSet<>(ordered).equals(current)) {
+            throw new ApiException(HttpStatus.CONFLICT, "ORDER_STALE",
+                    "Danh sách " + what + " đã thay đổi. Tải lại trang rồi sắp xếp lại.");
+        }
+    }
+
+    /**
+     * Gán position 1..n theo thứ tự trong danh sách bằng MỘT câu UPDATE. UNIQUE (cha, position) hoãn tới cuối
+     * transaction nên hai dòng đổi chỗ cho nhau không đụng nhau giữa chừng. {@code table} là hằng của code, không
+     * bao giờ lấy từ request.
+     */
+    private void renumber(String table, List<UUID> orderedIds) {
+        String csv = orderedIds.stream().map(UUID::toString).collect(Collectors.joining(","));
+        jdbc.sql("UPDATE " + table + " t SET position = o.ord, updated_at = clock_timestamp() "
+                        + "FROM unnest(string_to_array(:ids, ',')::uuid[]) WITH ORDINALITY AS o(id, ord) WHERE t.id = o.id")
+                .param("ids", csv).update();
+    }
+
+    private static LessonNode lesson(ResultSet rs) throws SQLException {
+        return new LessonNode(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("kind"), rs.getInt("position"));
+    }
+
+    static ApiException courseNotFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học.");
+    }
+}

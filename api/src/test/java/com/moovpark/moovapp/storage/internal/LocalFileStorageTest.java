@@ -60,4 +60,95 @@ class LocalFileStorageTest {
     void aMissingFileIsEmpty() {
         assertThat(storage().read("nothing/here.png")).isEmpty();
     }
+
+    // ── Bucket riêng tư và URL ký ─────────────────────────────────────────────
+
+    private static final java.time.Instant NOW = java.time.Instant.parse("2026-11-05T10:00:00Z");
+
+    private LocalFileStorage storageAt(java.time.Instant now) {
+        return new LocalFileStorage(new StorageProperties("local", root.resolve("files").toString()), java.time.Clock.fixed(now, java.time.ZoneOffset.UTC));
+    }
+
+    private static long param(String url, String name) {
+        return Long.parseLong(url.replaceAll(".*[?&]" + name + "=([^&]*).*", "$1"));
+    }
+
+    private static String sig(String url) {
+        return url.replaceAll(".*[?&]sig=([^&]*).*", "$1");
+    }
+
+    @Test
+    void aPrivateFileIsReachableOnlyWithAValidUnexpiredSignature() throws Exception {
+        LocalFileStorage storage = storageAt(NOW);
+        storage.putPrivate("centers/c1/media/a.mp3", new java.io.ByteArrayInputStream(new byte[]{1, 2, 3}), 3, "audio/mpeg");
+
+        String url = storage.signedUrl("centers/c1/media/a.mp3", java.time.Duration.ofHours(1));
+
+        assertThat(url).startsWith("/api/public/media/centers/c1/media/a.mp3?exp=");
+        assertThat(storage.openPrivate("centers/c1/media/a.mp3", param(url, "exp"), sig(url))).isPresent();
+        // Sai chữ ký, đổi key, đổi hạn: đều bị từ chối.
+        assertThat(storage.openPrivate("centers/c1/media/a.mp3", param(url, "exp"), sig(url) + "x")).isEmpty();
+        assertThat(storage.openPrivate("centers/c1/media/b.mp3", param(url, "exp"), sig(url))).isEmpty();
+        assertThat(storage.openPrivate("centers/c1/media/a.mp3", param(url, "exp") + 1, sig(url))).isEmpty();
+        // Hết hạn: cùng chữ ký, nhưng đồng hồ đã qua hạn.
+        LocalFileStorage later = new LocalFileStorage(new StorageProperties("local", root.resolve("files").toString()),
+                java.time.Clock.fixed(NOW.plus(java.time.Duration.ofHours(1)).plusSeconds(1), java.time.ZoneOffset.UTC));
+        assertThat(later.openPrivate("centers/c1/media/a.mp3", param(url, "exp"), sig(url))).isEmpty();
+    }
+
+    @Test
+    void aSignatureFromOneInstanceIsUselessToAnother() {
+        LocalFileStorage first = storageAt(NOW);
+        LocalFileStorage second = storageAt(NOW);
+        first.putPrivate("a/b.png", new java.io.ByteArrayInputStream(new byte[]{1}), 1, "image/png");
+        String url = first.signedUrl("a/b.png", java.time.Duration.ofHours(1));
+
+        assertThat(first.openPrivate("a/b.png", param(url, "exp"), sig(url))).isPresent();
+        assertThat(second.openPrivate("a/b.png", param(url, "exp"), sig(url))).isEmpty();
+    }
+
+    @Test
+    void privateFilesLiveOutsideThePublicRootSoAPublicKeyCannotReachThem() {
+        LocalFileStorage storage = storageAt(NOW);
+        storage.putPrivate("centers/c1/media/a.png", new java.io.ByteArrayInputStream(new byte[]{9}), 1, "image/png");
+
+        assertThat(storage.read("centers/c1/media/a.png")).isEmpty();
+        assertThat(root.resolve("files-private/centers/c1/media/a.png")).exists();
+        assertThat(root.resolve("files/centers/c1/media/a.png")).doesNotExist();
+    }
+
+    @Test
+    void aStreamThatIsShorterThanDeclaredLeavesNoFile() throws Exception {
+        LocalFileStorage storage = storageAt(NOW);
+
+        assertThatThrownBy(() -> storage.putPrivate("a/b.mp3", new java.io.ByteArrayInputStream(new byte[]{1, 2}), 5, "audio/mpeg"))
+                .isInstanceOf(java.io.UncheckedIOException.class);
+
+        String url = storage.signedUrl("a/b.mp3", java.time.Duration.ofHours(1));
+        assertThat(storage.openPrivate("a/b.mp3", param(url, "exp"), sig(url))).isEmpty();
+        try (var files = Files.walk(root.resolve("files-private"))) {
+            assertThat(files.filter(Files::isRegularFile)).isEmpty();
+        }
+    }
+
+    @Test
+    void deletingAPrivateFileTwiceIsFine() {
+        LocalFileStorage storage = storageAt(NOW);
+        storage.putPrivate("a/b.png", new java.io.ByteArrayInputStream(new byte[]{1}), 1, "image/png");
+        String url = storage.signedUrl("a/b.png", java.time.Duration.ofHours(1));
+
+        storage.deletePrivate("a/b.png");
+        storage.deletePrivate("a/b.png");
+
+        assertThat(storage.openPrivate("a/b.png", param(url, "exp"), sig(url))).isEmpty();
+    }
+
+    @Test
+    void privateKeysThatCouldEscapeTheRootAreRefused() {
+        LocalFileStorage storage = storageAt(NOW);
+        for (String key : List.of("../x.png", "a/../../x.png", "/etc/passwd", "a//b.png", "A/b.png")) {
+            assertThatThrownBy(() -> storage.putPrivate(key, new java.io.ByteArrayInputStream(new byte[]{1}), 1, "image/png"))
+                    .as("ghi %s", key).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
 }

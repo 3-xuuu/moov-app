@@ -1,10 +1,14 @@
 package com.moovpark.moovapp.storage;
 
+import java.io.InputStream;
+import java.time.Duration;
+
 /**
  * API công khai của module {@code storage}: cổng ra nơi lưu file (plan mục 4.8). Prod là GCS, dev và test là thư mục trên máy
  * ({@code LocalFileStorage}). Gọi từ ngoài transaction DB: bản GCS là một lời gọi HTTP.
  *
- * <p>Mới có bucket công khai (logo, icon app). Bucket riêng tư (ảnh, audio bài học, URL ký) thêm cùng Studio.</p>
+ * <p>Hai bucket: công khai (logo, icon app, URL không hết hạn) và riêng tư (ảnh, audio bài học, chỉ truy cập bằng URL ký
+ * hết hạn). Hai bên không chung key: key riêng tư không bao giờ đọc được qua URL công khai.</p>
  */
 public interface FileStorage {
 
@@ -17,4 +21,22 @@ public interface FileStorage {
      * @return URL dùng được ngay trên trình duyệt và không hết hạn: điện thoại lưu icon lúc cài app (plan mục 4.8)
      */
     String putPublic(String key, byte[] content, String contentType);
+
+    /**
+     * Lưu một file vào bucket riêng tư, ghi đè nếu đã có. Đọc từ luồng, không giữ cả file trong RAM (file tới 20MB, heap
+     * api chỉ khoảng 700MB). Người gọi đã kiểm tra loại và kích thước; {@code contentType} là loại đã nhận diện và là
+     * Content-Type khi phát lại.
+     *
+     * @param key chữ thường/số/{@code - _ . /}, không bao giờ chứa tên file do người dùng đặt
+     */
+    void putPrivate(String key, InputStream content, long length, String contentType);
+
+    /** Xoá file ở bucket riêng tư. Không có file thì không làm gì (gọi lại bao nhiêu lần cũng được). */
+    void deletePrivate(String key);
+
+    /**
+     * URL tạm để trình duyệt tải file riêng tư, tự hết hạn sau {@code ttl}. Dựng ở máy này, không gọi mạng, nên gọi cho
+     * cả danh sách được. Ai có URL là tải được tới lúc hết hạn: không đưa URL vào log hay nhật ký.
+     */
+    String signedUrl(String key, Duration ttl);
 }

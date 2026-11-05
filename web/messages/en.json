@@ -30,7 +30,7 @@
     "MEMBER_NOT_FOUND": "This person is not in the center.",
     "INVALID_IMAGE": "Only PNG or JPG images, at least 128 px on each side.",
     "IMAGE_TOO_LARGE": "The image is too large: 2 MB and 4096 px per side at most.",
-    "HTTP_413": "The image is too large: 2 MB and 4096 px per side at most.",
+    "HTTP_413": "The file is larger than the allowed limit.",
     "INSUFFICIENT_CREDIT": "The balance is too low to take off this many credits.",
     "IDEMPOTENCY_KEY_REUSED": "This request was already sent with different content. Reopen the form and try again.",
     "DELTA_ZERO": "The number of credits must not be 0.",
@@ -61,7 +61,22 @@
     "CODE_ISSUING_BLOCKED": "Your center has not met the minimum top-up, so it cannot create codes for now.",
     "EXPORT_BUSY": "Another PDF is being built. Try again in a few minutes.",
     "EXPORT_TOO_LARGE": "This batch is too large for one PDF. Download the Excel file.",
-    "NO_CODES_TO_PRINT": "This batch has no usable codes left to print."
+    "NO_CODES_TO_PRINT": "This batch has no usable codes left to print.",
+    "CENTER_NOT_EDITABLE": "This center is suspended or closed, so lessons cannot be edited. Contact Moov.",
+    "MODULE_NOT_FOUND": "Module not found. Someone may have just deleted it, reload the page.",
+    "LESSON_NOT_FOUND": "Lesson not found. Someone may have just deleted it, reload the page.",
+    "MODULE_LIMIT": "This course reached the maximum number of modules.",
+    "LESSON_LIMIT": "This module reached the maximum number of lessons.",
+    "ORDER_STALE": "Someone else just edited this course, so the order was not saved. It was reloaded, sort again.",
+    "COURSE_EMPTY": "The course has no module to publish yet.",
+    "MODULE_EMPTY": "A module has no lesson. Add a lesson or delete the module before publishing.",
+    "NOTHING_TO_PUBLISH": "There are no unpublished changes.",
+    "QUOTA_EXCEEDED": "The media library is full. Delete some files or contact Moov for more space.",
+    "MEDIA_UNSUPPORTED": "Only PNG, JPEG, WebP images and MP3, M4A, WAV audio are accepted.",
+    "MEDIA_TOO_LARGE": "The file is larger than the limit for this file type.",
+    "MEDIA_EMPTY": "The file is empty.",
+    "MEDIA_UNREADABLE": "Could not read the file. Choose another one.",
+    "MEDIA_NOT_FOUND": "File not found. Someone may have just deleted it, reload the page."
   },
   "platform": {
     "title": "Moov App",
@@ -337,7 +352,8 @@
       "menu": "Open menu",
       "close": "Close menu",
       "courses": "Courses",
-      "codes": "Activation codes"
+      "codes": "Activation codes",
+      "media": "Media library"
     },
     "role": {
       "OWNER": "Owner",
@@ -431,7 +447,7 @@
       "title": "Courses",
       "empty": "No courses yet. Create the first one so codes can be attached to it.",
       "formTitle": "Create a course",
-      "formHint": "Just a name for now. Authoring lessons in Studio comes in a later release.",
+      "formHint": "Create a course, then open it to edit modules and lessons.",
       "titleLabel": "Course name",
       "add": "Create course",
       "created": "Created course \"{title}\".",
@@ -504,6 +520,71 @@
         "CANCELLED": "Cancelled",
         "EXPIRED": "Expired"
       }
+    },
+    "studio": {
+      "back": "All courses",
+      "untitled": "Untitled",
+      "status": {
+        "draft": "Not published",
+        "published": "Published, version {version}",
+        "changed": "Unpublished changes"
+      },
+      "publish": "Publish",
+      "publishHint": "Students only see the published version. Publish again after editing.",
+      "published": "Published version {version}.",
+      "courseTitle": "Course title",
+      "courseDescription": "Description",
+      "saveCourse": "Save",
+      "modules": "Modules",
+      "modulesEmpty": "No modules yet. Add the first module, then add lessons to it.",
+      "addModule": "Add module",
+      "moduleTitle": "Module title",
+      "lessons": "Lessons",
+      "lessonsEmpty": "This module has no lessons yet.",
+      "addLesson": "Add lesson",
+      "lessonTitle": "Lesson title",
+      "lessonKind": "Type",
+      "kind": {
+        "STANDARD": "Lesson",
+        "EXAM": "Exam"
+      },
+      "rename": "Rename",
+      "save": "Save",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "confirmDelete": "Really delete?",
+      "confirmDeleteModule": "Delete module \"{title}\" and its {count} lessons?",
+      "dragHandle": "Drag to reorder: {title}",
+      "dragInstructions": "Press Space to pick this item up, use the arrow keys to move it, press Space again to drop it, Esc to cancel.",
+      "loadFailed": "Could not load the course."
+    },
+    "media": {
+      "title": "Media library",
+      "subtitle": "Images and audio used in lessons. Videos are not uploaded: paste a YouTube or Vimeo link into the lesson.",
+      "upload": "Upload files",
+      "uploading": "Uploading {name}…",
+      "uploaded": "Uploaded {count} files.",
+      "accepted": "PNG, JPEG, WebP up to {image}; MP3, M4A, WAV up to {audio}.",
+      "usage": "Used {used} of {quota}",
+      "usageLabel": "Library storage",
+      "filterAll": "All",
+      "filterImage": "Images",
+      "filterAudio": "Audio",
+      "filterLabel": "File type",
+      "empty": "No files yet. Upload images or audio to use in lessons.",
+      "delete": "Delete",
+      "confirm": "Confirm delete",
+      "cancel": "Cancel",
+      "deleted": "File deleted.",
+      "loadMore": "Load more",
+      "shown": "Showing {shown} of {total} files",
+      "tooLargeImage": "\"{name}\" is larger than {max}.",
+      "tooLargeAudio": "\"{name}\" is larger than {max}.",
+      "failedFile": "Could not upload \"{name}\": {reason}",
+      "unsupportedType": "\"{name}\" is not a supported image or audio file.",
+      "imageAlt": "Image {name}",
+      "deleteNamed": "Delete {name}",
+      "confirmNamed": "Confirm delete {name}"
     }
   }
 }

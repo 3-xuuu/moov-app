@@ -74,3 +74,11 @@ export const TicketIcon = () => (
     <path d="M9.5 4.5v7" strokeDasharray="1.5 1.5" />
   </Icon>
 );
+
+export const ImageIcon = () => (
+  <Icon>
+    <rect x="2.5" y="3" width="11" height="10" rx="1" />
+    <circle cx="6" cy="6.5" r="1" />
+    <path d="m2.5 11.5 3.5-3 2.5 2 2-1.5 3 2.5" />
+  </Icon>
+);

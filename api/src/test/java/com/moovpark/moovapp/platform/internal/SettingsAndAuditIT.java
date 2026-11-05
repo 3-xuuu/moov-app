@@ -28,14 +28,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class SettingsAndAuditIT {
 
-    /** Giá trị seed của V1: khôi phục sau mỗi test vì cả context dùng chung một DB. */
-    private static final Map<String, String> SEED = Map.of(
-            "code.credit_cost", "{\"OWN\": {\"3\": 1, \"6\": 1, \"12\": 1}, \"LIBRARY\": {\"3\": 1, \"6\": 1, \"12\": 1}}",
-            "code.max_per_batch", "1000",
-            "min_topup", "{\"period\": \"MONTH\", \"credits\": 0, \"grace_days\": 30}",
-            "storage.quota_bytes", "2147483648",
-            "device.max_active", "2",
-            "device.self_remove_per_year", "3");
+    /** Giá trị seed của V1, V7 và V8: khôi phục sau mỗi test vì cả context dùng chung một DB. */
+    private static final Map<String, String> SEED = Map.ofEntries(
+            Map.entry("code.credit_cost", "{\"OWN\": {\"3\": 1, \"6\": 1, \"12\": 1}, \"LIBRARY\": {\"3\": 1, \"6\": 1, \"12\": 1}}"),
+            Map.entry("code.max_per_batch", "1000"),
+            Map.entry("min_topup", "{\"period\": \"MONTH\", \"credits\": 0, \"grace_days\": 30}"),
+            Map.entry("storage.quota_bytes", "2147483648"),
+            Map.entry("media.max_image_bytes", "5242880"),
+            Map.entry("media.max_audio_bytes", "20971520"),
+            Map.entry("media.uploads_per_hour", "60"),
+            Map.entry("content.max_modules_per_course", "50"),
+            Map.entry("content.max_lessons_per_module", "100"),
+            Map.entry("device.max_active", "2"),
+            Map.entry("device.self_remove_per_year", "3"));
 
     @Autowired
     MockMvc mvc;
@@ -62,11 +67,24 @@ class SettingsAndAuditIT {
 
     // ── Settings ──────────────────────────────────────────────────────────────
 
+    @org.springframework.beans.factory.annotation.Value("${spring.servlet.multipart.max-file-size}")
+    org.springframework.util.unit.DataSize multipartMaxFile;
+
+    @Test
+    void theUploadSizeCapInTheValidatorMatchesTheMultipartLimit() {
+        // SettingValidator.MAX_UPLOAD_BYTES chép tay giới hạn multipart của api: lệch thì Moov admin đặt được một trần mà
+        // Spring chặn trước, hoặc bị từ chối một trần vẫn dùng được.
+        long limit = multipartMaxFile.toBytes();
+        SettingValidator.validate("media.max_audio_bytes", new com.fasterxml.jackson.databind.node.LongNode(limit));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> SettingValidator.validate("media.max_audio_bytes", new com.fasterxml.jackson.databind.node.LongNode(limit + 1)))
+                .isInstanceOf(com.moovpark.moovapp.shared.error.ApiException.class);
+    }
+
     @Test
     void listReturnsEverySeededSettingSortedByKey() throws Exception {
         mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(6))
+                .andExpect(jsonPath("$.length()").value(11))
                 .andExpect(jsonPath("$[0].key").value("code.credit_cost"))
                 .andExpect(jsonPath("$[0].value.OWN['12']").value(1))
                 .andExpect(jsonPath("$[1].key").value("code.max_per_batch"))
@@ -114,7 +132,7 @@ class SettingsAndAuditIT {
     void unknownSettingsAreNotFoundAndCannotBeCreated() throws Exception {
         put("made.up_key", "1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SETTING_NOT_FOUND"));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(6);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(11);
     }
 
     @Test

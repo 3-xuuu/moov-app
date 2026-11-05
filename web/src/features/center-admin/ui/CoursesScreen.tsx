@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
@@ -94,7 +95,11 @@ export function CoursesScreen() {
               <tbody>
                 {rows.map((course) => (
                   <tr key={course.id} className="border-t border-rule">
-                    <td className="truncate py-3 pr-3 font-medium">{course.title}</td>
+                    <td className="truncate py-3 pr-3 font-medium">
+                      <Link href={`/admin/courses/${course.id}`} className="underline-offset-2 hover:underline">
+                        {course.title}
+                      </Link>
+                    </td>
                     <td className="num py-3 text-right text-muted">
                       {course.createdAt ? format.dateTime(new Date(course.createdAt), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'}
                     </td>

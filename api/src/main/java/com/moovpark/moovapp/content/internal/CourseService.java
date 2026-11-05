@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.content.internal;
 
+import com.moovpark.moovapp.center.CenterStatusGuard;
 import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
@@ -19,9 +20,11 @@ class CourseService {
     }
 
     private final JdbcClient jdbc;
+    private final CenterStatusGuard centerStatus;
 
-    CourseService(JdbcClient jdbc) {
+    CourseService(JdbcClient jdbc, CenterStatusGuard centerStatus) {
         this.jdbc = jdbc;
+        this.centerStatus = centerStatus;
     }
 
     @Transactional(readOnly = true)
@@ -39,6 +42,7 @@ class CourseService {
 
     @Transactional
     CourseView create(UUID centerId, String title, UUID actorStaffId) {
+        centerStatus.lockEditable(centerId);
         return jdbc.sql("""
                         INSERT INTO courses (center_id, title, created_by) VALUES (:center, :title, :actor)
                         RETURNING id, title, created_at""")

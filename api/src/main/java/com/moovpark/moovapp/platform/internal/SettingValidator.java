@@ -17,6 +17,7 @@ final class SettingValidator {
     private static final Set<String> CREDIT_SOURCES = Set.of("OWN", "LIBRARY");
     private static final Set<String> CREDIT_MONTHS = Set.of("3", "6", "12");
     private static final long MAX_QUOTA_BYTES = 1L << 40; // 1 TiB
+    private static final long MAX_UPLOAD_BYTES = 20L * 1024 * 1024; // = spring.servlet.multipart.max-file-size
 
     private SettingValidator() {
     }
@@ -27,6 +28,11 @@ final class SettingValidator {
             case "device.max_active" -> integer(key, value, 1, 10);
             case "device.self_remove_per_year" -> integer(key, value, 0, 100);
             case "storage.quota_bytes" -> integer(key, value, 0, MAX_QUOTA_BYTES);
+            // Trần của api: spring.servlet.multipart.max-file-size. Đặt cao hơn thì file vẫn bị Spring chặn trước.
+            case "media.max_image_bytes", "media.max_audio_bytes" -> integer(key, value, 1, MAX_UPLOAD_BYTES);
+            case "media.uploads_per_hour" -> integer(key, value, 1, 10_000);
+            case "content.max_modules_per_course" -> integer(key, value, 1, 500);
+            case "content.max_lessons_per_module" -> integer(key, value, 1, 1_000);
             case "min_topup" -> minTopup(value);
             case "code.credit_cost" -> creditCost(value);
             default -> throw invalid(key + " chưa có quy tắc kiểm tra nên chưa sửa được.");

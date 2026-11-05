@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentProps } from 'react';
 
 /** primary: nút chính duy nhất của màn hình (gần đen). secondary: viền. ghost: chữ. danger: thao tác xoá, gỡ. */
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -10,7 +10,8 @@ const VARIANTS: Record<Variant, string> = {
   danger: 'border border-control bg-surface text-negative hover:bg-pill-negative-bg',
 };
 
-type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
+// ComponentProps (không phải ButtonHTMLAttributes): có cả `ref`, để màn hình đưa focus về đúng nút (React 19).
+type Props = ComponentProps<'button'> & {
   variant?: Variant;
   /** Đang gửi: khoá nút để không bấm hai lần, và báo cho trình đọc màn hình. */
   pending?: boolean;

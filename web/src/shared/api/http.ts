@@ -132,6 +132,7 @@ export const api = {
   put: <T>(path: string, json?: unknown) => apiRequest<T>(path, { method: 'PUT', json }),
   patch: <T>(path: string, json?: unknown) => apiRequest<T>(path, { method: 'PATCH', json }),
   del: <T>(path: string) => apiRequest<T>(path, { method: 'DELETE' }),
+  postForm: <T>(path: string, form: FormData) => apiRequest<T>(path, { method: 'POST', form }),
   putForm: <T>(path: string, form: FormData) => apiRequest<T>(path, { method: 'PUT', form }),
 };
 

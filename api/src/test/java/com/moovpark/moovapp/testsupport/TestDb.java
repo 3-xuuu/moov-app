@@ -26,6 +26,11 @@ public final class TestDb {
         jdbc.update("DELETE FROM students");
         jdbc.update("DELETE FROM activation_codes");
         jdbc.update("DELETE FROM code_batches");
+        jdbc.update("DELETE FROM media_assets");
+        jdbc.update("DELETE FROM media_usage");
+        jdbc.update("DELETE FROM course_versions");
+        jdbc.update("DELETE FROM lessons");
+        jdbc.update("DELETE FROM course_modules");
         jdbc.update("DELETE FROM courses");
         jdbc.update("DELETE FROM audit_log");
         jdbc.update("DELETE FROM credit_ledger");

@@ -3,7 +3,9 @@ package com.moovpark.moovapp.center.internal;
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.web.UploadedFile;
 import com.moovpark.moovapp.staff.CenterRole;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -63,11 +65,17 @@ class BrandingController {
         return BrandingResponse.of(branding.update(center, request.appName(), request.primaryColor()));
     }
 
-    /** File lớn hơn 2MB bị Spring chặn từ trước (413 {@code HTTP_413}); {@link LogoProcessor} kiểm tra lại cùng giới hạn đó. */
+    /** File lớn hơn 2MB bị chặn ở đây (413 {@code IMAGE_TOO_LARGE}); {@link LogoProcessor} kiểm tra lại cùng giới hạn đó. */
     @PutMapping("/logo")
-    BrandingResponse uploadLogo(@RequestParam("file") MultipartFile file) {
+    BrandingResponse uploadLogo(HttpServletRequest request) {
         CenterAccess.Context center = access.require(CenterRole.OWNER);
         limiter.check(RateLimiter.key("logo:center", center.centerId().toString()), LOGO_UPLOADS_PER_HOUR, Duration.ofHours(1));
+        // Lấy file sau quyền và hạn mức: multipart phân tích lười (xem UploadedFile).
+        MultipartFile file = UploadedFile.require(request, "file");
+        // Spring chỉ chặn từ 20MB (giới hạn chung với audio): kiểm tra trước khi getBytes() để file lớn không vào heap.
+        if (file.getSize() > LogoProcessor.MAX_BYTES) {
+            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGE_TOO_LARGE", "Ảnh tối đa " + LogoProcessor.MAX_BYTES / (1024 * 1024) + " MB.");
+        }
         try {
             return BrandingResponse.of(branding.replaceLogo(center, file.getBytes()));
         } catch (IOException e) {

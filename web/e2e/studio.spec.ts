@@ -1,0 +1,94 @@
+import { expect, test, type Page } from '@playwright/test';
+import { resetRateLimits } from './devDb';
+import { ownerOfNewCenter } from './helpers';
+
+test.use({ locale: 'vi-VN' });
+
+test.beforeEach(() => resetRateLimits());
+
+/** Mở một mục menu: trên điện thoại phải mở menu trước. */
+async function openNav(page: Page, isMobile: boolean, name: string) {
+  if (isMobile) await page.getByRole('button', { name: 'Mở menu' }).click();
+  await page.getByRole('navigation').getByRole('link', { name }).click();
+}
+
+/** Đổi thứ tự bằng bàn phím: nhấc bằng Space, mũi tên, thả bằng Space. Cùng đường với cảm ứng, chỉ khác đầu vào. */
+async function moveDown(page: Page, handleName: string) {
+  const handle = page.getByRole('button', { name: handleName });
+  await handle.focus();
+  // dnd-kit gắn bộ nghe phím sau khi nhấc và dịch theo từng khung hình: phải chờ giữa các phím, bấm dồn thì bị bỏ.
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(250);
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(250);
+  await page.keyboard.press('Space');
+}
+
+test('soạn khoá: thêm module và bài, đổi thứ tự, xuất bản, sửa tiếp thì báo có thay đổi chưa xuất bản', async ({ page, isMobile }) => {
+  await ownerOfNewCenter(page);
+  await openNav(page, isMobile, 'Khoá học');
+  await page.getByLabel('Tên khoá học').fill('Cambridge Starters');
+  await page.getByRole('button', { name: 'Tạo khoá' }).click();
+  await page.getByRole('link', { name: 'Cambridge Starters' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Cambridge Starters', level: 1 })).toBeVisible();
+  await expect(page.getByText('Chưa xuất bản', { exact: true })).toBeVisible();
+
+  // Xuất bản khoá rỗng bị từ chối bằng câu dễ hiểu.
+  await page.getByRole('button', { name: 'Xuất bản' }).click();
+  await expect(page.getByText('Khoá chưa có module nào để xuất bản.', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Thêm module' }).click();
+  await page.getByPlaceholder('Tên module').fill('Unit 1');
+  await page.getByRole('button', { name: 'Thêm module' }).click();
+  await expect(page.getByRole('heading', { name: 'Unit 1' })).toBeVisible();
+  await page.getByRole('button', { name: 'Thêm module' }).click();
+  await page.getByPlaceholder('Tên module').fill('Unit 2');
+  await page.getByRole('button', { name: 'Thêm module' }).click();
+  await expect(page.getByRole('heading', { name: 'Unit 2' })).toBeVisible();
+
+  // Module chưa có bài thì không xuất bản được.
+  await page.getByRole('button', { name: 'Xuất bản' }).click();
+  await expect(page.getByText('Có module chưa có bài học', { exact: false })).toBeVisible();
+
+  const unit1 = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Unit 1' }) });
+  for (const title of ['Colours', 'Animals']) {
+    await unit1.getByRole('button', { name: 'Thêm bài học' }).click();
+    await unit1.getByPlaceholder('Tên bài học').fill(title);
+    await unit1.getByRole('button', { name: 'Thêm bài học' }).click();
+    await expect(unit1.getByText(title, { exact: true })).toBeVisible();
+  }
+  const unit2 = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Unit 2' }) });
+  await unit2.getByRole('button', { name: 'Thêm bài học' }).click();
+  await unit2.getByPlaceholder('Tên bài học').fill('Mock test');
+  await unit2.getByLabel('Loại').selectOption('EXAM');
+  await unit2.getByRole('button', { name: 'Thêm bài học' }).click();
+  await expect(unit2.getByText('Đề thi', { exact: true })).toBeVisible();
+
+  // Đổi thứ tự bài trong Unit 1: Colours xuống dưới Animals. Tải lại trang vẫn giữ thứ tự (đã lưu ở server).
+  await moveDown(page, 'Kéo để đổi thứ tự: Colours');
+  const lessonOrder = unit1.locator('ul li span.truncate');
+  await expect(lessonOrder).toHaveText(['Animals', 'Colours']);
+  await page.reload();
+  await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Unit 1' }) }).locator('ul li span.truncate')).toHaveText(['Animals', 'Colours']);
+
+  // Đổi thứ tự module.
+  await moveDown(page, 'Kéo để đổi thứ tự: Unit 1');
+  await expect(page.locator('section h3')).toHaveText(['Unit 2', 'Unit 1']);
+
+  // Xuất bản.
+  await page.getByRole('button', { name: 'Xuất bản' }).click();
+  await expect(page.getByText('Đã xuất bản bản 1.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Đã xuất bản bản 1', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Xuất bản' })).toBeDisabled();
+
+  // Sửa tiếp: có thay đổi chưa xuất bản, nút Xuất bản bật lại.
+  const unit2Again = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Unit 2' }) });
+  await unit2Again.getByRole('button', { name: 'Sửa tên' }).first().click();
+  // Khi đang sửa tên, heading biến mất nên không tìm lại module theo tên cũ được: ô nhập đang mở là ô duy nhất.
+  await page.getByPlaceholder('Tên module').fill('Unit 2 mới');
+  await page.locator('form').filter({ has: page.getByPlaceholder('Tên module') }).getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByRole('heading', { name: 'Unit 2 mới' })).toBeVisible();
+  await expect(page.getByText('Có thay đổi chưa xuất bản')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Xuất bản' })).toBeEnabled();
+});

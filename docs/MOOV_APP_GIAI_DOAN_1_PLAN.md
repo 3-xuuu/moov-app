@@ -4,7 +4,7 @@
 **Nguồn:** sếp chốt 26 câu trong "Moov App Technical & Business Specification Masterplan" (trang 3–4). Câu hỏi gốc ở `docs/MOOV_APP_GIAI_DOAN_1_CAU_HOI.md`. Spec gốc ở `docs/MoovApp_Technical_Business_Spec.docx`.
 **Người làm:** 1 dev + AI agent.
 **Mốc:** pilot 5 trung tâm Việt Nam cuối tháng 12/2026.
-**Cập nhật:** 2026-10-28 (xong tuần 2: Code Engine, đăng nhập học sinh, thiết bị, kích hoạt mã, web).
+**Cập nhật:** 2026-11-05 (tuần 3: cây khoá, xuất bản, thư viện media xong ở bản local; còn `GcsFileStorage`).
 
 Mốc của sếp là tháng 10 xong Code Engine. Tài liệu này bắt đầu ngày 27/10, nên Code Engine xong khoảng giữa tháng 11. Studio và app học sinh xong đầu tháng 12. Pilot vẫn giữ cuối tháng 12.
 
@@ -16,7 +16,7 @@ Mọi con số liên quan tiền (giá credit, gói nạp, mức nạp tối thi
 
 Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần ở mục 6. Cập nhật mục này mỗi khi xong một phần.
 
-**Đang ở:** ngày 27/10, theo lịch là tuần 0. Tuần 1 đã xong trước lịch, cả api lẫn web, trừ trang giới thiệu. Tiêu chí "xong khi" của tuần 1 (tạo trung tâm, đổi logo, Moov admin cộng credit, số dư đúng) có e2e chạy trên stack dev. Hạ tầng của tuần 0 hoãn, không chặn việc code. Tuần 2 xong ngày 28/10, sớm hơn lịch (9–15/11): Code Engine (api và web), xuất Excel và PDF thẻ QR, đăng nhập học sinh bằng OTP, thiết bị, kích hoạt mã và gia hạn. Tiêu chí "xong khi" của tuần 2 (quét QR, đăng nhập, mã tự điền, kích hoạt thành công) có e2e trên stack dev: mở link `/activate?code=...`, OTP email, kích hoạt. Chưa thử quét QR bằng điện thoại thật và chưa gửi OTP qua SĐT thật (xem Rủi ro). Việc tiếp theo: tuần 3 (Studio).
+**Đang ở:** ngày 27/10, theo lịch là tuần 0. Tuần 1 đã xong trước lịch, cả api lẫn web, trừ trang giới thiệu. Tiêu chí "xong khi" của tuần 1 (tạo trung tâm, đổi logo, Moov admin cộng credit, số dư đúng) có e2e chạy trên stack dev. Hạ tầng của tuần 0 hoãn, không chặn việc code. Tuần 2 xong ngày 28/10, sớm hơn lịch (9–15/11): Code Engine (api và web), xuất Excel và PDF thẻ QR, đăng nhập học sinh bằng OTP, thiết bị, kích hoạt mã và gia hạn. Tiêu chí "xong khi" của tuần 2 (quét QR, đăng nhập, mã tự điền, kích hoạt thành công) có e2e trên stack dev: mở link `/activate?code=...`, OTP email, kích hoạt. Chưa thử quét QR bằng điện thoại thật và chưa gửi OTP qua SĐT thật (xem Rủi ro). Tuần 3 (Studio) đã có cây khoá, xuất bản và thư viện media; còn `GcsFileStorage` và gắn media, link video vào bài (cùng editor tuần 4).
 
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
@@ -40,16 +40,20 @@ Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần �
 | Học sinh: đăng nhập OTP (SĐT, email), phiên, thiết bị, kích hoạt mã, gia hạn, tick Điều khoản | Xong | SĐT và email mã hoá AES-GCM + blind index. **OTP gửi tới SĐT chưa có bản thật** (Zalo ZNS, SMS): chỉ có bản log cho dev. OTP email chạy thật qua SMTP |
 | Học sinh: web (link QR, đăng nhập, kích hoạt, danh sách khoá, thiết bị) | Xong | Là bản tối thiểu của tuần 2. Vỏ PWA, manifest theo trung tâm, gợi ý cài app: tuần 5 |
 | Rà soát bảo mật tuần 1–2 (5/11) | Xong | Sửa 9 mục: Điều khoản không tự ghi khi lỗi tải, chặn khởi động prod với khoá dev hoặc sender `log`, OTP email mã hoá trong `email_outbox`, link đặt/quên mật khẩu cũ hết hiệu lực, access token chết khi đăng xuất/đổi mật khẩu (`sid`), đếm sai mã kích hoạt nguyên tử, Origin chỉ nhận trang Moov hoặc chính host (Moov admin chỉ ở trang Moov), đăng ký trùng email không lộ, giới hạn kích thước body. Còn mở: cookie dùng chung cả tên miền (cần CSP trước Studio), ngưỡng IP khi kích hoạt mã, các mục "để sau" trong báo cáo review |
-| Studio, player, gamification, nạp VNPAY | Chưa làm | Từ tuần 3 |
+| Studio: cây Course > Module > Lesson, kéo thả đổi thứ tự, xuất bản (api + web) | Xong | Migration V7 (`course_modules`, `lessons`, `course_versions`). Xuất bản chụp cả cây thành JSON bất biến. TEACHER làm được mọi việc, kể cả xuất bản (mặc định, sếp đổi được). Trung tâm SUSPENDED/CLOSED không sửa được (409 `CENTER_NOT_EDITABLE`). Trần module/bài là setting `content.max_modules_per_course` (50), `content.max_lessons_per_module` (100). Test song song (thêm, xuất bản), test trung tâm A không đụng được B, e2e bàn phím ở 2 kích thước. Chưa thử kéo bằng ngón tay trên máy thật |
+| Studio: thư viện media (upload ảnh PNG/JPEG/WebP và audio MP3/M4A/WAV, quota, URL ký, xoá) | Xong (bản local) | Migration V8 (`media_assets`, `media_usage`, 2 setting trần file). Loại file nhận diện từ nội dung, không tin MIME hay đuôi. Quota giữ chỗ bằng một câu UPDATE có điều kiện (test 6 upload song song chỉ lọt 2). URL ký hạn 1 giờ, phát có `Range` cho iOS. Caddy mở 22MB riêng cho `POST /api/admin/media`. **Mới có `LocalFileStorage`** (đã qua một lượt review riêng, đã sửa các điểm có căn cứ): bản GCS (bucket `moov-app-media`, URL ký thật) chưa làm, vẫn chặn deploy prod. Web: màn `/admin/media`. Chưa thử trên điện thoại thật |
+| Studio: khối link YouTube/Vimeo, gắn media vào bài | Chưa làm | Thuộc khối nội dung của activity: làm cùng editor ở tuần 4 |
+| Kho Moov, "Thêm vào app" | Chưa làm | Tuần 5 |
+| Player, gamification, nạp VNPAY | Chưa làm | Từ tuần 4 |
 
-**Số liệu:** api có 6 migration (V1–V6), 364 test xanh. Đã chạy thật trên api dev: tải logo qua Tomcat, giới hạn 2MB trả 413, icon phát đúng. Web lint, typecheck và build xanh; 16 kịch bản e2e × 2 kích thước (1366×768, 390×844) = 32 lượt xanh.
+**Số liệu:** api có 8 migration (V1–V8), 407 test xanh. Đã chạy thật trên api dev: tải logo qua Tomcat, giới hạn 2MB trả 413, icon phát đúng. Web lint, typecheck và build xanh; 18 kịch bản e2e × 2 kích thước (1366×768, 390×844) = 36 lượt xanh.
 
 **Rủi ro đang mở:**
 - Chưa có bản gửi OTP tới SĐT (Zalo ZNS, SMS): để trống `moovapp.otp.sender` thì api không khởi động, chặn deploy prod cho tới khi làm. Cần Zalo OA và mẫu ZNS được duyệt (mục 3). Email OTP không bị chặn.
 - `MOOV_PII_KEY` (mã hoá SĐT và email học sinh) phải sinh ở prod và sao lưu riêng, ngoài backup DB: mất khoá là mất khả năng đọc dữ liệu đã lưu và học sinh không đăng nhập lại được bằng SĐT/email cũ.
 - Chưa thử trên máy thật: quét QR từ thẻ in, cookie của app cài ra màn hình chính trên iOS (mục 7.3).
 - Điều khoản chỉ là bản nháp `draft-1`, chờ luật sư (mục 3).
-- Chưa có `GcsFileStorage` (xem bảng trên): chặn deploy prod cho tới khi có bucket và bản cài đặt.
+- Chưa có `GcsFileStorage` (xem bảng trên): chặn deploy prod cho tới khi có bucket (`moov-app-public`, `moov-app-media`) và bản cài đặt đủ `putPublic`, `putPrivate`, `signedUrl`. Dev và test dùng `LocalFileStorage`.
 - Hạ tầng và việc bên kinh doanh ở mục 3 (Zalo ZNS, VNPAY, VM) chưa bắt đầu; ZNS và VNPAY cần thời gian duyệt từ bên ngoài, chậm sẽ ảnh hưởng tuần 2 và 7.
 - Trạng thái trung tâm `SUSPENDED`/`CLOSED` mới chặn tạo lô mã; chưa chặn sửa bài (làm cùng Studio).
 
