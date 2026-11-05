@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.zxing.BinaryBitmap;
 import com.google.zxing.DecodeHintType;
-import com.google.zxing.NotFoundException;
+import com.google.zxing.ReaderException;
 import com.google.zxing.RGBLuminanceSource;
 import com.google.zxing.common.HybridBinarizer;
 import com.google.zxing.qrcode.QRCodeReader;
@@ -54,7 +54,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CodeExportIT {
 
     private static final String ORIGIN = StaffFixtures.ORIGIN;
-    private static final int DPI = 200;
+    /**
+     * Reader zxing đọc ảnh raster khử răng cưa, mà mỗi ô QR rộng một số pixel lẻ: đo trên 2.500 thẻ với mã ngẫu nhiên, mỗi
+     * mức DPI trượt khoảng 0,2% thẻ (ChecksumException hay NotFoundException), tuỳ mã. File PDF vẫn đúng. Thẻ nào trượt thì
+     * thử lại ở DPI khác; đo được 0/2.500 thẻ trượt cả sáu mức.
+     */
+    private static final int[] DPIS = {200, 240, 280, 320, 360, 400};
 
     @Autowired
     MockMvc mvc;
@@ -143,7 +148,7 @@ class CodeExportIT {
             Set<String> decoded = new HashSet<>();
             for (int page = 0; page < pdf.getNumberOfPages(); page++) {
                 int cards = Math.min(10, 12 - page * 10);
-                decoded.addAll(decodeQrCodes(new PDFRenderer(pdf).renderImageWithDPI(page, DPI), cards));
+                decoded.addAll(decodeQrCodes(pdf, page, cards));
             }
             assertThat(decoded).hasSize(12);
             for (String code : codes) {
@@ -164,7 +169,7 @@ class CodeExportIT {
         byte[] bytes = export(ownerA, "a", batch, "cards.pdf").andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
 
         try (PDDocument pdf = Loader.loadPDF(bytes)) {
-            Set<String> decoded = new HashSet<>(decodeQrCodes(new PDFRenderer(pdf).renderImageWithDPI(0, DPI), 2));
+            Set<String> decoded = new HashSet<>(decodeQrCodes(pdf, 0, 2));
             assertThat(decoded).hasSize(2);
             assertThat(decoded).allMatch(url -> usable.stream().anyMatch(c -> url.endsWith(display(c))));
         }
@@ -210,7 +215,7 @@ class CodeExportIT {
 
         try (PDDocument pdf = Loader.loadPDF(bytes)) {
             assertThat(pdf.getNumberOfPages()).isEqualTo(1);
-            assertThat(decodeQrCodes(new PDFRenderer(pdf).renderImageWithDPI(0, DPI), 2)).hasSize(2);
+            assertThat(decodeQrCodes(pdf, 0, 2)).hasSize(2);
         }
     }
 
@@ -308,29 +313,47 @@ class CodeExportIT {
     }
 
     /**
-     * Cắt từng thẻ (lưới 2 x 5, lề 10 mm, như CodeExportWriter) rồi giải mã QR riêng từng thẻ. Quét cả trang một lượt bằng
-     * multi-reader thì thỉnh thoảng bỏ sót, không phải do file sai.
+     * Cắt từng thẻ (lưới 2 x 5, lề 10 mm, như CodeExportWriter) rồi giải mã QR riêng từng thẻ, thử lại ở DPI khác khi reader
+     * trượt (xem {@link #DPIS}). Quét cả trang một lượt bằng multi-reader còn hay bỏ sót hơn.
      *
      * @param cards số thẻ có trên trang này, theo thứ tự trái sang phải, trên xuống dưới
      */
-    private static List<String> decodeQrCodes(BufferedImage page, int cards) throws Exception {
-        double px = DPI / 72.0;
+    private static List<String> decodeQrCodes(PDDocument pdf, int pageIndex, int cards) throws Exception {
+        PDFRenderer renderer = new PDFRenderer(pdf);
+        // Chỉ dựng lại trang ở DPI khác khi có thẻ trượt, nên trường hợp thường chỉ tốn một lần dựng.
+        BufferedImage[] pages = new BufferedImage[DPIS.length];
+        List<String> texts = new java.util.ArrayList<>();
+        for (int i = 0; i < cards; i++) {
+            String text = null;
+            ReaderException last = null;
+            for (int d = 0; d < DPIS.length && text == null; d++) {
+                if (pages[d] == null) {
+                    pages[d] = renderer.renderImageWithDPI(pageIndex, DPIS[d]);
+                }
+                try {
+                    text = decodeCard(pages[d], DPIS[d], i);
+                } catch (ReaderException e) {
+                    last = e;
+                }
+            }
+            if (text == null) {
+                throw new AssertionError("Thẻ thứ " + i + " không đọc được ở mọi mức DPI " + java.util.Arrays.toString(DPIS), last);
+            }
+            texts.add(text);
+        }
+        return texts;
+    }
+
+    private static String decodeCard(BufferedImage page, int dpi, int index) throws ReaderException {
+        double px = dpi / 72.0;
         double margin = 28.35 * px;
         double cardW = page.getWidth() / 2.0 - margin;
         double cardH = (page.getHeight() - 2 * margin) / 5;
-        List<String> texts = new java.util.ArrayList<>();
-        for (int i = 0; i < cards; i++) {
-            int x = (int) (margin + (i % 2) * cardW);
-            int y = (int) (margin + (i / 2) * cardH);
-            BufferedImage card = page.getSubimage(x, y, (int) cardW, (int) cardH);
-            int[] pixels = card.getRGB(0, 0, card.getWidth(), card.getHeight(), null, 0, card.getWidth());
-            BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(card.getWidth(), card.getHeight(), pixels)));
-            try {
-                texts.add(new QRCodeReader().decode(bitmap, Map.of(DecodeHintType.TRY_HARDER, Boolean.TRUE)).getText());
-            } catch (NotFoundException e) {
-                throw new AssertionError("Thẻ thứ " + i + " không có QR đọc được", e);
-            }
-        }
-        return texts;
+        int x = (int) (margin + (index % 2) * cardW);
+        int y = (int) (margin + (index / 2) * cardH);
+        BufferedImage card = page.getSubimage(x, y, (int) cardW, (int) cardH);
+        int[] pixels = card.getRGB(0, 0, card.getWidth(), card.getHeight(), null, 0, card.getWidth());
+        BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(card.getWidth(), card.getHeight(), pixels)));
+        return new QRCodeReader().decode(bitmap, Map.of(DecodeHintType.TRY_HARDER, Boolean.TRUE)).getText();
     }
 }
