@@ -2,13 +2,17 @@ package com.moovpark.moovapp.notification.internal;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.notification.EmailSender;
 import com.moovpark.moovapp.notification.OutgoingEmail;
+import com.moovpark.moovapp.shared.crypto.PiiCipher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -34,11 +38,13 @@ class EmailOutboxProcessor {
     private final JdbcClient jdbc;
     private final EmailSender sender;
     private final ObjectMapper objectMapper;
+    private final PiiCipher cipher;
 
-    EmailOutboxProcessor(JdbcClient jdbc, EmailSender sender, ObjectMapper objectMapper) {
+    EmailOutboxProcessor(JdbcClient jdbc, EmailSender sender, ObjectMapper objectMapper, PiiCipher cipher) {
         this.jdbc = jdbc;
         this.sender = sender;
         this.objectMapper = objectMapper;
+        this.cipher = cipher;
     }
 
     private record Claimed(OutgoingEmail email, int attempts) {
@@ -79,7 +85,7 @@ class EmailOutboxProcessor {
                                 rs.getString("to_email"),
                                 rs.getString("template"),
                                 rs.getString("locale"),
-                                parse(rs.getString("payload"))),
+                                reveal(rs.getString("template"), parse(rs.getString("payload")))),
                         rs.getInt("attempts")))
                 .list();
     }
@@ -105,6 +111,18 @@ class EmailOutboxProcessor {
                 .param("wait", (int) waitMinutes)
                 .param("id", claimed.email().id())
                 .update();
+    }
+
+    /** Giải mã OTP ngay trước khi gửi; chỉ nằm trong bộ nhớ, không ghi lại DB. */
+    private Map<String, Object> reveal(String template, Map<String, Object> params) {
+        if (EmailOutbox.OTP_TEMPLATE.equals(template)
+                && params.get("code") instanceof String code && code.startsWith(EmailOutbox.ENCRYPTED_PREFIX)) {
+            Map<String, Object> copy = new HashMap<>(params);
+            byte[] data = Base64.getDecoder().decode(code.substring(EmailOutbox.ENCRYPTED_PREFIX.length()));
+            copy.put("code", cipher.decrypt(EmailOutbox.OTP_CONTEXT, data));
+            return copy;
+        }
+        return params;
     }
 
     private Map<String, Object> parse(String json) {

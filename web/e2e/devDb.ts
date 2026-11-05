@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createDecipheriv, createHmac } from 'node:crypto';
 
 /**
  * Đọc DB dev qua `docker exec psql`: email ở dev không gửi đi (LogEmailSender), nên link đặt mật khẩu và link mời lấy
@@ -36,12 +37,26 @@ export function grantCredits(slug: string, credits: number): void {
        SELECT id, 'TOPUP', ${credits}, credit_balance, 'e2e:' || gen_random_uuid() FROM c`);
 }
 
-/** OTP mới nhất gửi tới email của học sinh (dev: email không gửi đi, mã nằm trong hàng đợi). */
+// Khoá dev của api (application-dev.yml). Api mã hoá OTP trong hàng đợi bằng AES-GCM với khoá con HMAC(master, "moov-pii-aes").
+const DEV_PII_KEY = process.env.E2E_PII_KEY ?? 'ZGV2LW9ubHktcGlpLWtleS1kZXYtb25seS1waWkta2V5LTAx';
+const OTP_AAD = 'email_outbox.payload.code';
+
+function decryptOtp(stored: string): string {
+  if (!stored.startsWith('enc:')) throw new Error('OTP trong hàng đợi không được mã hoá');
+  const data = Buffer.from(stored.slice(4), 'base64');
+  const key = createHmac('sha256', Buffer.from(DEV_PII_KEY, 'base64')).update('moov-pii-aes').digest();
+  const decipher = createDecipheriv('aes-256-gcm', key, data.subarray(0, 12));
+  decipher.setAAD(Buffer.from(OTP_AAD));
+  decipher.setAuthTag(data.subarray(data.length - 16));
+  return Buffer.concat([decipher.update(data.subarray(12, data.length - 16)), decipher.final()]).toString('utf8');
+}
+
+/** OTP mới nhất gửi tới email của học sinh (dev: email không gửi đi, mã nằm mã hoá trong hàng đợi). */
 export function latestOtp(email: string): string {
   if (!/^[a-z0-9@.+-]+$/.test(email)) throw new Error('email lạ');
   const code = sql(`SELECT payload->>'code' FROM email_outbox WHERE to_email = '${email}' AND template = 'student-otp' ORDER BY created_at DESC LIMIT 1`);
   if (!code) throw new Error(`Không có OTP cho ${email}`);
-  return code;
+  return decryptOtp(code);
 }
 
 /** Mã còn dùng được của trung tâm, theo thứ tự in, dạng liền 16 ký tự. */

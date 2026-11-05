@@ -2,11 +2,14 @@ package com.moovpark.moovapp.notification;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.shared.crypto.PiiCipher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Base64;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
@@ -16,10 +19,18 @@ public class EmailOutbox {
 
     private final JdbcClient jdbc;
     private final ObjectMapper objectMapper;
+    private final PiiCipher cipher;
 
-    EmailOutbox(JdbcClient jdbc, ObjectMapper objectMapper) {
+    /** Mẫu mà {@code code} trong payload là mã OTP còn hiệu lực: lưu bản mã hoá, không lưu bản rõ. */
+    public static final String OTP_TEMPLATE = "student-otp";
+    /** AAD của bản mã OTP; {@code EmailOutboxProcessor} giải mã bằng cùng giá trị. */
+    public static final String OTP_CONTEXT = "email_outbox.payload.code";
+    public static final String ENCRYPTED_PREFIX = "enc:";
+
+    EmailOutbox(JdbcClient jdbc, ObjectMapper objectMapper, PiiCipher cipher) {
         this.jdbc = jdbc;
         this.objectMapper = objectMapper;
+        this.cipher = cipher;
     }
 
     /**
@@ -34,8 +45,18 @@ public class EmailOutbox {
                 .param("to", toEmail.trim().toLowerCase(Locale.ROOT))
                 .param("template", template)
                 .param("locale", locale)
-                .param("payload", toJson(params))
+                .param("payload", toJson(protect(template, params)))
                 .update();
+    }
+
+    /** OTP đang sống 5 phút: DB, bản sao lưu hay replica đọc được payload cũng không lấy được mã. */
+    private Map<String, Object> protect(String template, Map<String, Object> params) {
+        if (!OTP_TEMPLATE.equals(template) || !(params.get("code") instanceof String code)) {
+            return params;
+        }
+        Map<String, Object> copy = new HashMap<>(params);
+        copy.put("code", ENCRYPTED_PREFIX + Base64.getEncoder().encodeToString(cipher.encrypt(OTP_CONTEXT, code)));
+        return copy;
     }
 
     private String toJson(Map<String, Object> params) {

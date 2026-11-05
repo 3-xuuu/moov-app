@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.UUID;
@@ -21,8 +22,9 @@ import java.util.concurrent.Semaphore;
 /**
  * Tải Excel và PDF thẻ QR của một lô mã (Câu 14). TEACHER tải được: giáo viên là người phát mã cho phụ huynh.
  *
- * <p>Plan mục 4.11 ghi xuất file chạy job nền; với lô có trần 1.000 mã thì ghi thẳng ra response là đủ và không cần GCS.
- * Job nền vẫn dành cho báo cáo lớn (tuần 6). Mã là bí mật nên mỗi lần tải có nhật ký {@code code.export} và response
+ * <p>Plan mục 4.12 cho code engine xuất file ngay trong request thay vì job nền; không cần GCS. Job nền chỉ dành cho báo
+ * cáo lớn (tuần 6). File được dựng vào bộ nhớ khi đang giữ quyền chạy, trả quyền rồi mới ghi ra mạng: client đọc chậm
+ * không giữ được quyền của cả instance. Mã là bí mật nên mỗi lần tải có nhật ký {@code code.export} và response
  * không được cache.</p>
  */
 @RestController
@@ -33,6 +35,8 @@ class CodeExportController {
     // Dựng PDF tốn CPU và RAM trên VM 1 vCPU (AGENTS.md, mục Hiệu năng). Giới hạn trong từng instance api là đủ: nó
     // chỉ bảo vệ chính instance đó khỏi hết RAM, không phải một bộ đếm nghiệp vụ nên không cần nằm trong DB.
     private static final Semaphore PDF_SLOTS = new Semaphore(1);
+    // Excel nhẹ hơn nhiều (tối đa 10.000 dòng chữ, cỡ vài MB) nhưng vẫn nạp cả lô vào RAM, nên cũng có trần song song.
+    private static final Semaphore EXCEL_SLOTS = new Semaphore(4);
     // Trần kỹ thuật của một file PDF; setting code.max_per_batch có thể nâng tới 10.000 mã. Quá trần thì dùng Excel.
     private static final int PDF_MAX_CARDS = 2_000;
 
@@ -55,19 +59,20 @@ class CodeExportController {
     void excel(@PathVariable UUID batchId, HttpServletResponse response) throws IOException {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
         limiter.check("code-export:" + context.centerId(), EXPORTS_PER_CENTER_PER_HOUR, Duration.ofHours(1));
-        CodeBatchService.ExportData data = batches.exportData(context.centerId(), batchId, "xlsx", context.staffId());
-        begin(response, XLSX, context, batchId, "xlsx");
-        writer.writeExcel(data, center(context), response.getOutputStream());
+        byte[] file = build(EXCEL_SLOTS, "Hệ thống đang dựng nhiều file Excel, hãy thử lại sau ít phút.", () -> {
+            CodeBatchService.ExportData data = batches.exportData(context.centerId(), batchId, "xlsx", context.staffId());
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            writer.writeExcel(data, center(context), out);
+            return out.toByteArray();
+        });
+        send(response, file, XLSX, context, batchId, "xlsx");
     }
 
     @GetMapping("/cards.pdf")
     void cards(@PathVariable UUID batchId, HttpServletResponse response) throws IOException {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
         limiter.check("code-export:" + context.centerId(), EXPORTS_PER_CENTER_PER_HOUR, Duration.ofHours(1));
-        if (!PDF_SLOTS.tryAcquire()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "EXPORT_BUSY", "Hệ thống đang dựng một file PDF khác, hãy thử lại sau ít phút.");
-        }
-        try {
+        byte[] file = build(PDF_SLOTS, "Hệ thống đang dựng một file PDF khác, hãy thử lại sau ít phút.", () -> {
             CodeBatchService.ExportData data = batches.exportData(context.centerId(), batchId, "pdf", context.staffId());
             int printable = CodeExportWriter.printable(data).size();
             if (printable == 0) {
@@ -76,11 +81,35 @@ class CodeExportController {
             if (printable > PDF_MAX_CARDS) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "EXPORT_TOO_LARGE", "Lô quá lớn để in một file PDF, hãy tải Excel.");
             }
-            begin(response, PDF, context, batchId, "pdf");
-            writer.writePdf(data, center(context), response.getOutputStream());
-        } finally {
-            PDF_SLOTS.release();
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            writer.writePdf(data, center(context), out);
+            return out.toByteArray();
+        });
+        send(response, file, PDF, context, batchId, "pdf");
+    }
+
+    @FunctionalInterface
+    private interface Builder {
+        byte[] build() throws IOException;
+    }
+
+    /** Dựng file khi đang giữ quyền, trả quyền ngay khi xong. Việc ghi ra mạng nằm ngoài quyền này. */
+    private static byte[] build(Semaphore slots, String busyMessage, Builder builder) throws IOException {
+        if (!slots.tryAcquire()) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "EXPORT_BUSY", busyMessage);
         }
+        try {
+            return builder.build();
+        } finally {
+            slots.release();
+        }
+    }
+
+    private static void send(HttpServletResponse response, byte[] file, String contentType, CenterAccess.Context context,
+                             UUID batchId, String extension) throws IOException {
+        begin(response, contentType, context, batchId, extension);
+        response.setContentLength(file.length);
+        response.getOutputStream().write(file);
     }
 
     /** Header đặt sau khi mọi kiểm tra đã qua: lỗi nghiệp vụ còn trả được JSON {@code ProblemDetail}. */

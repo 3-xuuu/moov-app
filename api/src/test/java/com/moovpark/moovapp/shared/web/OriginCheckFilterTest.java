@@ -26,11 +26,24 @@ class OriginCheckFilterTest {
             "https://abc.app.moovpark.com",
             "http://abc.app.moovpark.com:3000",
     })
-    void postFromOwnDomainPasses(String origin) throws Exception {
-        Result r = run("POST", origin);
+    void postFromThePlatformOrFromTheHostItself(String origin) throws Exception {
+        // Request tới abc.app.moovpark.com: origin là trang Moov hoặc chính abc đều hợp lệ.
+        Result r = run("POST", origin, "abc.app.moovpark.com");
 
         assertThat(r.chain.getRequest()).isNotNull();
         assertThat(r.response.getStatus()).isEqualTo(200);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"https://evil.app.moovpark.com", "http://evil.app.moovpark.com:3000"})
+    void anotherCentersSubdomainIsNotTrusted(String origin) throws Exception {
+        // Ai cũng đăng ký được subdomain: script ở evil.* không được ghi sang trung tâm abc hay trang Moov.
+        for (String host : new String[] {"abc.app.moovpark.com", "app.moovpark.com"}) {
+            Result r = run("POST", origin, host);
+
+            assertThat(r.chain.getRequest()).as(host).isNull();
+            assertThat(r.response.getStatus()).as(host).isEqualTo(403);
+        }
     }
 
     @ParameterizedTest
@@ -66,7 +79,12 @@ class OriginCheckFilterTest {
     }
 
     private Result run(String method, String origin) throws ServletException, IOException {
+        return run(method, origin, "app.moovpark.com");
+    }
+
+    private Result run(String method, String origin, String host) throws ServletException, IOException {
         MockHttpServletRequest request = new MockHttpServletRequest(method, "/api/anything");
+        request.setServerName(host);
         if (origin != null) {
             request.addHeader("Origin", origin);
         }

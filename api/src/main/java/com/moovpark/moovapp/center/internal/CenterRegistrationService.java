@@ -33,7 +33,10 @@ class CenterRegistrationService {
         this.tx = tx;
     }
 
-    /** @return slug đã chuẩn hoá */
+    /**
+     * @return slug đã chuẩn hoá. Email đã có tài khoản thì không tạo gì, gửi thư báo cho chủ email, và vẫn trả như đăng ký
+     * thành công: phản hồi không cho biết một email đã đăng ký hay chưa.
+     */
     String register(Command command) {
         String slug = SlugPolicy.validate(command.slug());
         try {
@@ -43,20 +46,17 @@ class CenterRegistrationService {
                         center.getId(), slug, command.centerName().trim(), command.ownerEmail(), command.ownerFullName(), command.locale()));
             });
         } catch (DataIntegrityViolationException e) {
-            throw translate(e);
+            String constraint = constraintName(e);
+            if (constraint.contains("ux_centers_slug")) {
+                throw new ApiException(HttpStatus.CONFLICT, "SLUG_TAKEN", "Địa chỉ này đã có người dùng.");
+            }
+            if (constraint.contains("ux_staff_users_email")) {
+                tx.executeWithoutResult(status -> staff.notifyAlreadyRegistered(command.ownerEmail(), command.locale()));
+                return slug;
+            }
+            throw e;
         }
         return slug;
-    }
-
-    private static RuntimeException translate(DataIntegrityViolationException e) {
-        String constraint = constraintName(e);
-        if (constraint.contains("ux_centers_slug")) {
-            return new ApiException(HttpStatus.CONFLICT, "SLUG_TAKEN", "Địa chỉ này đã có người dùng.");
-        }
-        if (constraint.contains("ux_staff_users_email")) {
-            return new ApiException(HttpStatus.CONFLICT, "EMAIL_TAKEN", "Email này đã được đăng ký.");
-        }
-        return e;
     }
 
     private static String constraintName(Throwable error) {

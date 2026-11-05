@@ -84,17 +84,39 @@ class CenterRegistrationIT {
     }
 
     @Test
-    void sameSlugOrEmailIsRefusedAndLeavesNothingBehind() throws Exception {
+    void sameSlugIsRefusedAndLeavesNothingBehind() throws Exception {
         register("Bee", "bee-center", "owner@example.com", true).andExpect(status().isCreated());
 
         register("Other", "bee-center", "second@example.com", true)
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SLUG_TAKEN"));
-        register("Other", "other-center", "OWNER@example.com", true)
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EMAIL_TAKEN"));
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM centers WHERE kind = 'CENTER'", Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM staff_users", Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM email_outbox", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void anEmailThatAlreadyHasAnAccountGetsTheSameAnswerAsANewOne() throws Exception {
+        String fresh = register("Bee", "bee-center", "owner@example.com", true).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+
+        // Người lạ đoán email: không biết email này đã đăng ký (không 409), và không tạo thêm gì.
+        String again = register("Other", "other-center", "OWNER@example.com", true).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+
+        assertThat(again).contains("\"slug\":\"other-center\"").contains("other-center.app.moovpark.com/admin");
+        assertThat(fresh).contains("\"slug\":\"bee-center\"");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM centers WHERE kind = 'CENTER'", Integer.class)).as("không tạo trung tâm thứ hai").isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM staff_users", Integer.class)).isEqualTo(1);
+        // Chủ email thật nhận thư báo, không phải link đặt mật khẩu mới.
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM email_outbox WHERE template = 'register-existing' AND to_email = 'owner@example.com'", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM staff_tokens", Integer.class)).as("không cấp token mới").isEqualTo(1);
+    }
+
+    @Test
+    void oneEmailCannotBeUsedToSpamSomeoneWithRegistrations() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            register("Bee " + i, "bee-center-" + i, "victim@example.com", true).andExpect(status().isCreated());
+        }
+        register("Bee 4", "bee-center-4", "victim@example.com", true).andExpect(status().isTooManyRequests());
     }
 
     @ParameterizedTest

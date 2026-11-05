@@ -43,7 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class StaffAuthIT {
 
-    private static final String ORIGIN = "https://abc.app.moovpark.com";
+    private static final String ORIGIN = "https://app.moovpark.com";
     private static final String EMAIL = "owner@example.com";
     private static final String PASSWORD = "correct horse battery";
 
@@ -270,6 +270,27 @@ class StaffAuthIT {
 
         assertThat(result.getResponse().getHeaders("Set-Cookie")).hasSize(2).allSatisfy(h -> assertThat(h).contains("Max-Age=0"));
         refresh(tokens.refresh).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void anAccessTokenStopsWorkingTheMomentItsSessionIsRevoked() throws Exception {
+        insertStaff(EMAIL, PASSWORD, true, false);
+        Tokens tokens = loginTokens();
+        mvc.perform(get("/api/auth/me").cookie(new Cookie("moov_at", tokens.access))).andExpect(status().isOk());
+
+        mvc.perform(post("/api/auth/logout").header("Origin", ORIGIN).cookie(new Cookie("moov_rt", tokens.refresh)))
+                .andExpect(status().isNoContent());
+
+        // Access token còn hạn 15 phút nhưng phiên đã bị thu hồi: kẻ có bản sao cookie cũng không dùng được nữa.
+        mvc.perform(get("/api/auth/me").cookie(new Cookie("moov_at", tokens.access))).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void anAccessTokenWithoutASessionClaimIsRefused() throws Exception {
+        UUID id = insertStaff(EMAIL, PASSWORD, true, false);
+        String noSid = jwt(jwtSecret, id, "staff", Instant.now().plusSeconds(600));
+
+        mvc.perform(get("/api/auth/me").cookie(new Cookie("moov_at", noSid))).andExpect(status().isUnauthorized());
     }
 
     @Test

@@ -51,7 +51,7 @@ class AuthService {
             throw new ApiException(HttpStatus.FORBIDDEN, "EMAIL_NOT_VERIFIED", "Email chưa được xác minh.");
         }
         RefreshTokenService.Issued refresh = refreshTokens.issueNewFamily(user.getId());
-        return new Session(user, jwt.issueAccessToken(user.getId()), refresh.rawToken());
+        return new Session(user, jwt.issueAccessToken(user.getId(), refresh.familyId()), refresh.rawToken());
     }
 
     Session refresh(String rawRefreshToken) {
@@ -62,7 +62,7 @@ class AuthService {
             refreshTokens.revokeFamilyOf(rotated.rawToken());
             throw invalidRefresh();
         }
-        return new Session(user, jwt.issueAccessToken(user.getId()), rotated.rawToken());
+        return new Session(user, jwt.issueAccessToken(user.getId(), rotated.familyId()), rotated.rawToken());
     }
 
     void logout(String rawRefreshToken) {

@@ -28,11 +28,17 @@ class StaffTokenService {
         this.jdbc = jdbc;
     }
 
-    /** Token đặt mật khẩu hoặc quên mật khẩu. @return token gốc, chỉ để đưa vào email. Trong DB chỉ có hash. */
+    /** Token đặt mật khẩu hoặc quên mật khẩu; token cũ cùng loại của người này hết hiệu lực. Gọi trong transaction của việc gửi. @return token gốc, chỉ để đưa vào email. Trong DB chỉ có hash. */
     String issue(UUID staffUserId, Purpose purpose) {
         if (purpose == Purpose.INVITE) {
             throw new IllegalArgumentException("Token mời phải gắn với trung tâm: dùng issueInvite.");
         }
+        // Link cũ chưa dùng hết hiệu lực: người đã đặt lại mật khẩu không bị link cũ bị lộ đặt lại lần nữa.
+        jdbc.sql("""
+                        UPDATE staff_tokens SET used_at = now()
+                         WHERE staff_user_id = :staff AND purpose IN ('SET_PASSWORD', 'RESET_PASSWORD') AND used_at IS NULL""")
+                .param("staff", staffUserId)
+                .update();
         return insert(staffUserId, purpose, null, TTL);
     }
 

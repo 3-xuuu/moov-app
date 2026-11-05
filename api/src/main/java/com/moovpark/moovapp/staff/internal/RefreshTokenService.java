@@ -37,7 +37,7 @@ class RefreshTokenService {
     record Issued(String rawToken, UUID familyId) {
     }
 
-    record Rotated(UUID staffUserId, String rawToken) {
+    record Rotated(UUID staffUserId, UUID familyId, String rawToken) {
     }
 
     /** Phiên mới (đăng nhập): family mới. */
@@ -54,7 +54,7 @@ class RefreshTokenService {
         if (repository.markUsed(hash, now) == 1) {
             RefreshToken used = repository.findByTokenHash(hash).orElseThrow();
             Issued next = issue(used.getStaffUserId(), used.getFamilyId());
-            return Optional.of(new Rotated(used.getStaffUserId(), next.rawToken()));
+            return Optional.of(new Rotated(used.getStaffUserId(), used.getFamilyId(), next.rawToken()));
         }
         repository.findByTokenHash(hash).ifPresent(old -> {
             boolean reused = old.getUsedAt() != null
@@ -67,6 +67,12 @@ class RefreshTokenService {
             }
         });
         return Optional.empty();
+    }
+
+    /** Phiên (family) này đã bị thu hồi: đăng xuất, đổi mật khẩu, hoặc phát hiện dùng lại token. */
+    @Transactional(readOnly = true)
+    boolean isRevoked(UUID familyId) {
+        return repository.existsByFamilyIdAndRevokedAtIsNotNull(familyId);
     }
 
     /** Đăng xuất: thu hồi cả family của token này. Token lạ thì bỏ qua. */

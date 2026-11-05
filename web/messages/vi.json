@@ -101,8 +101,8 @@
       "terms": "Tôi đồng ý với Điều khoản sử dụng và Chính sách bảo mật của Moov App.",
       "submit": "Tạo trung tâm",
       "doneTitle": "Kiểm tra email của bạn",
-      "doneBody": "Trung tâm {name} đã được tạo. Moov vừa gửi link đặt mật khẩu tới {email}. Link dùng được một lần, trong 24 giờ.",
-      "doneAddress": "Trang quản trị của trung tâm: {url}"
+      "doneBody": "Moov vừa gửi thư tới {email}. Mở thư để đặt mật khẩu và hoàn tất việc tạo trung tâm {name}. Link dùng được một lần, trong 24 giờ. Chưa thấy thư thì kiểm tra mục thư rác.",
+      "doneAddress": "Sau khi đặt mật khẩu, bạn quản trị trung tâm tại: {url}"
     },
     "forgot": {
       "title": "Quên mật khẩu",
