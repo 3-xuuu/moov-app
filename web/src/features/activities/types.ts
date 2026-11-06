@@ -1,0 +1,155 @@
+/**
+ * Dữ liệu bài tập đã bỏ đáp án mà api gửi cho học sinh (`ActivityDelivery`) và phản hồi sau khi nộp (`ActivityScorer`).
+ * Schema OpenAPI chỉ khai `JsonNode` (unknown) cho `content` và `feedback`, nên parse ở đây bằng type guard thay vì ép kiểu
+ * bằng `as`: dữ liệu sai hình dạng cho ra `null`, màn hình báo lỗi thay vì vỡ.
+ */
+
+export type Block =
+  | { type: 'TEXT'; markdown: string }
+  | { type: 'IMAGE'; url: string | null; alt: string | null }
+  | { type: 'AUDIO'; url: string | null }
+  | { type: 'VIDEO'; url: string }
+  | { type: 'GRAPH'; expressions: string[]; xMin: number; xMax: number; yMin: number; yMax: number };
+
+export type Activity =
+  | { type: 'CONTENT'; blocks: Block[] }
+  | { type: 'FLASHCARD'; cards: { front: string; back: string; imageUrl: string | null; audioUrl: string | null }[] }
+  | { type: 'MCQ'; prompt: Block[]; multiple: boolean; options: { id: string; text: string }[] }
+  | { type: 'FILL_BLANK'; text: string; blankCount: number }
+  | { type: 'MATCH'; lefts: { id: string; text: string; imageUrl: string | null }[]; rights: { id: string; text: string }[] }
+  | { type: 'ORDER'; items: { id: string; text: string }[] }
+  | { type: 'NUMERIC'; prompt: Block[]; unit: string | null };
+
+/** Câu trả lời gửi lên, đúng hình dạng `ActivityScorer` đọc. */
+export type Answer =
+  | Record<string, never>
+  | { optionIds: string[] }
+  | { answers: string[] }
+  | { pairs: Record<string, string> }
+  | { itemIds: string[] }
+  | { value: number };
+
+/** Phản hồi sau khi nộp: đáp án đúng và lời giải chỉ có ở đây. `results` là đúng sai từng chỗ (FILL_BLANK, MATCH, ORDER). */
+export type Feedback = {
+  explanation: string | null;
+  correct: Record<string, unknown> | null;
+  results: unknown;
+};
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function str(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
+function list<T>(value: unknown, item: (entry: unknown) => T | null): T[] | null {
+  if (!Array.isArray(value)) return null;
+  const out: T[] = [];
+  for (const entry of value) {
+    const parsed = item(entry);
+    if (parsed === null) return null;
+    out.push(parsed);
+  }
+  return out;
+}
+
+function parseBlock(value: unknown): Block | null {
+  if (!isRecord(value)) return null;
+  switch (value.type) {
+    case 'TEXT': {
+      const markdown = str(value.markdown);
+      return markdown === null ? null : { type: 'TEXT', markdown };
+    }
+    case 'IMAGE':
+      return { type: 'IMAGE', url: str(value.url), alt: str(value.alt) };
+    case 'AUDIO':
+      return { type: 'AUDIO', url: str(value.url) };
+    case 'VIDEO': {
+      const url = str(value.url);
+      return url === null ? null : { type: 'VIDEO', url };
+    }
+    case 'GRAPH': {
+      const expressions = list(value.expressions, str);
+      const { xMin, xMax, yMin, yMax } = value;
+      if (!expressions || typeof xMin !== 'number' || typeof xMax !== 'number' || typeof yMin !== 'number' || typeof yMax !== 'number') return null;
+      return { type: 'GRAPH', expressions, xMin, xMax, yMin, yMax };
+    }
+    default:
+      return null;
+  }
+}
+
+function idText(value: unknown): { id: string; text: string } | null {
+  if (!isRecord(value)) return null;
+  const id = str(value.id);
+  const text = str(value.text);
+  return id === null || text === null ? null : { id, text };
+}
+
+export function parseActivity(type: string | undefined, content: unknown): Activity | null {
+  if (!isRecord(content)) return null;
+  switch (type) {
+    case 'CONTENT': {
+      const blocks = list(content.blocks, parseBlock);
+      return blocks ? { type, blocks } : null;
+    }
+    case 'FLASHCARD': {
+      const cards = list(content.cards, (card) => {
+        if (!isRecord(card)) return null;
+        const front = str(card.front);
+        const back = str(card.back);
+        return front === null || back === null ? null : { front, back, imageUrl: str(card.imageUrl), audioUrl: str(card.audioUrl) };
+      });
+      return cards ? { type, cards } : null;
+    }
+    case 'MCQ': {
+      const prompt = list(content.prompt, parseBlock);
+      const options = list(content.options, idText);
+      return prompt && options ? { type, prompt, multiple: content.multiple === true, options } : null;
+    }
+    case 'FILL_BLANK': {
+      const text = str(content.text);
+      return text !== null && typeof content.blankCount === 'number' ? { type, text, blankCount: content.blankCount } : null;
+    }
+    case 'MATCH': {
+      const lefts = list(content.lefts, (entry) => {
+        const base = idText(entry);
+        return base && isRecord(entry) ? { ...base, imageUrl: str(entry.imageUrl) } : null;
+      });
+      const rights = list(content.rights, idText);
+      return lefts && rights ? { type, lefts, rights } : null;
+    }
+    case 'ORDER': {
+      const items = list(content.items, idText);
+      return items ? { type, items } : null;
+    }
+    case 'NUMERIC': {
+      const prompt = list(content.prompt, parseBlock);
+      return prompt ? { type, prompt, unit: str(content.unit) } : null;
+    }
+    default:
+      return null;
+  }
+}
+
+export function parseFeedback(value: unknown): Feedback {
+  if (!isRecord(value)) return { explanation: null, correct: null, results: null };
+  return { explanation: str(value.explanation), correct: isRecord(value.correct) ? value.correct : null, results: value.results ?? null };
+}
+
+/** Mảng đúng sai theo vị trí (FILL_BLANK, ORDER). */
+export function boolList(value: unknown): boolean[] {
+  return Array.isArray(value) ? value.map((entry) => entry === true) : [];
+}
+
+/** Bản đồ đúng sai theo id (MATCH). */
+export function boolMap(value: unknown): Record<string, boolean> {
+  if (!isRecord(value)) return {};
+  return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, entry === true]));
+}
+
+export function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
+}

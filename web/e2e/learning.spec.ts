@@ -1,0 +1,184 @@
+import { expect, test, type Page } from '@playwright/test';
+import { availableCodes, grantCredits, latestOtp, resetRateLimits } from './devDb';
+import { ownerOfNewCenter, unique } from './helpers';
+
+test.use({ locale: 'vi-VN' });
+test.beforeEach(() => resetRateLimits());
+
+// Chuỗi gài trong lời giải: nếu nó xuất hiện trong JSON bài học trước khi nộp là đã lộ đáp án (AGENTS.md, quy tắc 6).
+const SECRET = 'GIAI-THICH-BI-MAT';
+
+/** Soạn khoá 1 module, 1 bài học, đủ 7 loại bài qua API (giao diện soạn bài tập chưa có) rồi xuất bản. Trả id khoá. */
+async function publishCourseWithEveryActivity(page: Page): Promise<string> {
+  const origin = new URL(page.url()).origin;
+  const headers = { Origin: origin };
+  const post = async (path: string, data: unknown) => {
+    const res = await page.request.post(`${origin}/api/admin${path}`, { headers, data });
+    expect(res.ok(), `${path}: ${res.status()} ${await res.text()}`).toBeTruthy();
+    return res.json();
+  };
+
+  const course = await post('/courses', { title: 'Cambridge Starters' });
+  let tree = await post(`/courses/${course.id}/modules`, { title: 'Unit 1' });
+  tree = await post(`/courses/${course.id}/modules/${tree.modules[0].id}/lessons`, { title: 'Bài 1', kind: 'STANDARD' });
+  const lessonId: string = tree.modules[0].lessons[0].id;
+
+  const activities = [
+    { type: 'CONTENT', title: 'Đọc', content: { blocks: [{ type: 'TEXT', markdown: 'Xin chào các bạn' }] } },
+    { type: 'FLASHCARD', title: 'Thẻ từ', content: { cards: [{ front: 'cat', back: 'con mèo' }, { front: 'dog', back: 'con chó' }] } },
+    {
+      type: 'MCQ',
+      title: 'Trắc nghiệm',
+      content: {
+        prompt: [{ type: 'TEXT', markdown: 'Con mèo tiếng Anh là gì?' }],
+        options: [
+          { id: 'a', text: 'cat', correct: true },
+          { id: 'b', text: 'dog', correct: false },
+        ],
+        multiple: false,
+        explanation: SECRET,
+      },
+    },
+    { type: 'FILL_BLANK', title: 'Điền từ', content: { text: 'I {{1}} a student.', blanks: [{ answers: ['am'], caseSensitive: false }], explanation: SECRET } },
+    {
+      type: 'MATCH',
+      title: 'Nối cặp',
+      content: {
+        pairs: [
+          { id: 'a', left: 'dog', right: 'chó' },
+          { id: 'b', left: 'cat', right: 'mèo' },
+        ],
+        explanation: SECRET,
+      },
+    },
+    {
+      type: 'ORDER',
+      title: 'Sắp xếp',
+      content: {
+        items: [
+          { id: 'a', text: 'Một' },
+          { id: 'b', text: 'Hai' },
+          { id: 'c', text: 'Ba' },
+        ],
+        explanation: SECRET,
+      },
+    },
+    { type: 'NUMERIC', title: 'Tính', content: { prompt: [{ type: 'TEXT', markdown: '2 + 3 = ?' }], answer: 5, tolerance: 0, explanation: SECRET } },
+  ];
+  for (const activity of activities) await post(`/courses/${course.id}/lessons/${lessonId}/activities`, activity);
+  await post(`/courses/${course.id}/publish`, {});
+  return course.id;
+}
+
+test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không lộ trước khi nộp', async ({ page, browser }) => {
+  const center = await ownerOfNewCenter(page);
+  grantCredits(center.slug, 10);
+  const courseId = await publishCourseWithEveryActivity(page);
+
+  const origin = new URL(page.url()).origin;
+  const batch = await page.request.post(`${origin}/api/admin/code-batches`, {
+    headers: { Origin: origin },
+    data: { courseId, quantity: 1, durationMonths: 3, validityFrom: 'ACTIVATION', requestId: crypto.randomUUID() },
+  });
+  expect(batch.ok()).toBeTruthy();
+  const [code] = availableCodes(center.slug);
+
+  // ── Học sinh: đăng nhập, kích hoạt ──
+  const email = `${unique('hs')}@example.com`;
+  const context = await browser.newContext({ locale: 'vi-VN', viewport: page.viewportSize() ?? { width: 390, height: 844 } });
+  const student = await context.newPage();
+  await student.goto(`http://${center.slug}.app.localhost:3000/activate?code=${code}`);
+  await student.getByLabel('Số điện thoại hoặc email').fill(email);
+  await student.getByRole('button', { name: 'Gửi mã' }).click();
+  await student.getByLabel('Mã 6 số').fill(latestOtp(email));
+  await student.getByRole('button', { name: 'Đăng nhập' }).click();
+  await student.getByLabel(/Tôi đồng ý/).check();
+  await student.getByRole('button', { name: 'Kích hoạt', exact: true }).click();
+  await expect(student.getByText('Kích hoạt thành công')).toBeVisible();
+
+  // ── Sườn khoá ──
+  await student.getByRole('link', { name: 'Về trang khoá học' }).click();
+  await student.getByRole('link', { name: /Cambridge Starters/ }).click();
+  await expect(student.getByRole('heading', { name: 'Cambridge Starters', level: 1 })).toBeVisible();
+  await expect(student.getByText('0/7 bài tập').first()).toBeVisible();
+
+  // JSON bài học gửi cho học sinh không chứa đáp án hay lời giải.
+  const lessonResponse = student.waitForResponse((res) => /\/lessons\/[0-9a-f-]+$/.test(res.url()) && res.request().method() === 'GET');
+  await student.getByRole('link', { name: 'Bắt đầu học' }).click();
+  const lessonBody = await (await lessonResponse).text();
+  expect(lessonBody).not.toContain(SECRET);
+  expect(lessonBody).not.toContain('"correct"');
+
+  // 1. CONTENT
+  await expect(student.getByText('Xin chào các bạn')).toBeVisible();
+  await student.getByRole('button', { name: 'Đã xong, tiếp tục' }).click();
+  await student.getByRole('button', { name: 'Tiếp tục' }).click();
+
+  // 2. FLASHCARD
+  await expect(student.getByText('Thẻ 1/2')).toBeVisible();
+  // Nhiều thẻ: chỉ xong khi đã tới thẻ cuối.
+  await expect(student.getByRole('button', { name: 'Đã xong, tiếp tục' })).toBeDisabled();
+  await student.getByRole('button', { name: 'Bấm để xem mặt sau' }).first().click();
+  await expect(student.getByText('con mèo')).toBeVisible();
+  await student.getByRole('button', { name: 'Thẻ sau' }).click();
+  await expect(student.getByText('Thẻ 2/2')).toBeVisible();
+  await student.getByRole('button', { name: 'Đã xong, tiếp tục' }).click();
+
+  // Thoát giữa chừng rồi vào lại: tiếp tục ở bài tập chưa làm (cờ đã làm trong cache bài học được cập nhật sau mỗi lần nộp).
+  await student.getByRole('link', { name: 'Về khoá học' }).click();
+  await expect(student.getByText('2/7 bài tập').first()).toBeVisible();
+  await student.getByRole('link', { name: 'Học tiếp' }).click();
+  await expect(student.getByText('Bài tập 3/7')).toBeVisible();
+
+  // 3. MCQ: chọn sai trước, thấy đáp án đúng và lời giải; làm lại chọn đúng, không tính thêm điểm.
+  await expect(student.getByText('Con mèo tiếng Anh là gì?')).toBeVisible();
+  await expect(student.getByRole('button', { name: 'Nộp bài' })).toBeDisabled();
+  await student.getByRole('radio', { name: 'dog' }).click();
+  await student.getByRole('button', { name: 'Nộp bài' }).click();
+  await expect(student.getByText('Chưa đúng')).toBeVisible();
+  await expect(student.getByText(SECRET)).toBeVisible();
+  await student.getByRole('button', { name: 'Làm lại' }).click();
+  await student.getByRole('radio', { name: 'cat' }).click();
+  await student.getByRole('button', { name: 'Nộp bài' }).click();
+  await expect(student.getByText('Chính xác')).toBeVisible();
+  await expect(student.getByText('Lần làm lại không tính thêm điểm')).toBeVisible();
+  await student.getByRole('button', { name: 'Tiếp tục' }).click();
+
+  // 4. FILL_BLANK
+  await student.getByLabel('Chỗ trống 1').fill('am');
+  await student.getByRole('button', { name: 'Nộp bài' }).click();
+  await expect(student.getByText('Chính xác')).toBeVisible();
+  await student.getByRole('button', { name: 'Tiếp tục' }).click();
+
+  // 5. MATCH: nối bằng chạm, không kéo.
+  const lefts = student.getByRole('group', { name: 'Cột bên trái' });
+  const rights = student.getByRole('group', { name: 'Cột bên phải' });
+  await lefts.getByRole('button', { name: /^dog/ }).click();
+  await rights.getByRole('button', { name: 'chó' }).click();
+  await expect(student.getByRole('button', { name: 'Nộp bài' })).toBeDisabled();
+  await lefts.getByRole('button', { name: /^cat/ }).click();
+  await rights.getByRole('button', { name: 'mèo' }).click();
+  await student.getByRole('button', { name: 'Nộp bài' }).click();
+  await expect(student.getByText('Chính xác')).toBeVisible();
+  await student.getByRole('button', { name: 'Tiếp tục' }).click();
+
+  // 6. ORDER: thứ tự phát ra là ngẫu nhiên, nên chỉ kiểm tra nút đổi chỗ hoạt động và nộp được.
+  await student.getByRole('button', { name: /^Đưa xuống: / }).first().click();
+  await student.getByRole('button', { name: 'Nộp bài' }).click();
+  await expect(student.getByText(/Chính xác|Đúng một phần|Chưa đúng/)).toBeVisible();
+  await student.getByRole('button', { name: 'Tiếp tục' }).click();
+
+  // 7. NUMERIC
+  await student.getByLabel('Đáp số').fill('5');
+  await student.getByRole('button', { name: 'Nộp bài' }).click();
+  await expect(student.getByText('Chính xác')).toBeVisible();
+  await student.getByRole('button', { name: 'Hoàn thành bài học' }).click();
+
+  // ── Kết quả ──
+  await expect(student.getByRole('heading', { name: 'Bạn đã xong bài học' })).toBeVisible();
+  await student.getByRole('link', { name: 'Về khoá học' }).last().click();
+  await expect(student.getByText('7/7 bài tập').first()).toBeVisible();
+  await expect(student.getByText('100%')).toBeVisible();
+  expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await context.close();
+});

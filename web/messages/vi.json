@@ -81,7 +81,13 @@
     "ACTIVITY_NOT_FOUND": "Không tìm thấy bài tập. Có thể người khác vừa xoá, hãy tải lại trang.",
     "ACTIVITY_LIMIT": "Bài học đã đạt số bài tập tối đa.",
     "ACTIVITY_INVALID": "Nội dung bài tập chưa hợp lệ. Hãy kiểm tra lại.",
-    "MEDIA_IN_USE": "File đang được dùng trong bài học nên chưa xoá được. Gỡ khỏi bài trước."
+    "MEDIA_IN_USE": "File đang được dùng trong bài học nên chưa xoá được. Gỡ khỏi bài trước.",
+    "ENROLLMENT_EXPIRED": "Khoá học đã hết hạn. Nhập mã gia hạn để học tiếp, tiến độ của bạn vẫn được giữ.",
+    "OTHER_DEVICE_ACTIVE": "Tài khoản của bạn đang học trên một máy khác.",
+    "DEVICE_NOT_REGISTERED": "Máy này chưa được đăng ký. Hãy đăng ký máy ở trang khoá học.",
+    "ANSWER_INVALID": "Câu trả lời chưa hợp lệ. Hãy kiểm tra lại.",
+    "ATTEMPT_ID_REUSED": "Lần nộp này bị trùng. Hãy tải lại trang rồi thử lại.",
+    "UNAUTHENTICATED": "Phiên đăng nhập đã hết. Hãy đăng nhập lại."
   },
   "platform": {
     "title": "Moov App",
@@ -212,6 +218,91 @@
       "remove": "Xoá",
       "removeLeft": "Còn {n} lần tự xoá trong năm (máy chưa học bài nào không tính).",
       "lastSeen": "Dùng lần cuối {date}"
+    },
+    "course": {
+      "back": "Khoá học của bạn",
+      "signIn": "Đăng nhập để xem khoá học",
+      "progress": "Tiến độ khoá học",
+      "activities": "{done}/{total} bài tập",
+      "until": "Học được đến {date}",
+      "start": "Bắt đầu học",
+      "continue": "Học tiếp",
+      "lessonDone": "Đã xong",
+      "lessonProgress": "{done}/{total} bài tập"
+    },
+    "learn": {
+      "signIn": "Đăng nhập để làm bài",
+      "backToCourse": "Về khoá học",
+      "step": "Bài tập {n}/{total}",
+      "lessonProgress": "Tiến độ bài học",
+      "submit": "Nộp bài",
+      "done": "Đã xong, tiếp tục",
+      "next": "Tiếp tục",
+      "finish": "Hoàn thành bài học",
+      "retry": "Làm lại",
+      "lessonDoneTitle": "Bạn đã xong bài học",
+      "lessonDoneBody": "Tiến độ đã được lưu. Chọn bài tiếp theo trong khoá học.",
+      "unsupported": "Bài tập này chưa hiển thị được trên bản app này. Hãy tải lại trang.",
+      "audio": "Nghe audio",
+      "video": "Video bài học",
+      "graph": "Đồ thị: {expressions}",
+      "result": {
+        "right": "Chính xác",
+        "partial": "Đúng một phần",
+        "wrong": "Chưa đúng",
+        "points": "Bạn được {earned}/{total} điểm",
+        "notCounted": "Lần làm lại không tính thêm điểm",
+        "explanation": "Giải thích:"
+      },
+      "flashcard": {
+        "position": "Thẻ {n}/{total}",
+        "showBack": "Bấm để xem mặt sau",
+        "showFront": "Bấm để xem mặt trước",
+        "audio": "Nghe phát âm",
+        "previous": "Thẻ trước",
+        "next": "Thẻ sau"
+      },
+      "mcq": {
+        "options": "Các đáp án",
+        "multipleHint": "Chọn tất cả đáp án đúng.",
+        "right": "Đúng",
+        "wrong": "Sai",
+        "missed": "Đáp án đúng"
+      },
+      "fill": {
+        "blank": "Chỗ trống {n}",
+        "rightBlank": "Chỗ trống {n}: đúng",
+        "wrongBlank": "Chỗ trống {n}: đáp án là {answer}"
+      },
+      "match": {
+        "hint": "Chạm một mục bên trái, rồi chạm mục bên phải để nối. Chạm lại để gỡ.",
+        "lefts": "Cột bên trái",
+        "rights": "Cột bên phải",
+        "matched": "Nối với: {text}",
+        "correctIs": "Đáp án đúng: {text}",
+        "right": "Nối đúng",
+        "wrong": "Nối sai"
+      },
+      "order": {
+        "hint": "Dùng nút mũi tên để đặt các mục theo đúng thứ tự.",
+        "moveUp": "Đưa lên: {text}",
+        "moveDown": "Đưa xuống: {text}",
+        "right": "Đúng vị trí",
+        "wrong": "Sai vị trí",
+        "correctOrder": "Thứ tự đúng:"
+      },
+      "numeric": {
+        "answer": "Đáp số",
+        "notNumber": "Hãy nhập một số.",
+        "correctIs": "Đáp số đúng: {value} {unit}"
+      },
+      "error": {
+        "otherDevice": "Tài khoản của bạn đang học trên một máy khác. Học trên máy này?",
+        "claim": "Học trên máy này",
+        "toDevices": "Quản lý thiết bị",
+        "renew": "Nhập mã gia hạn"
+      },
+      "emptyLesson": "Bài học này chưa có bài tập nào."
     }
   },
   "moovAdmin": {

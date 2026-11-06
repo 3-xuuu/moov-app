@@ -1,0 +1,28 @@
+import type { Activity, Answer, Feedback } from './types';
+
+/**
+ * Props chung của mọi player. Player giữ state nhập của riêng nó và báo câu trả lời qua `onChange` (null = chưa đủ để nộp).
+ * `feedback` khác null nghĩa là đã nộp: player khoá nhập và hiện đúng sai kèm đáp án.
+ */
+export type PlayerProps<K extends Activity['type']> = {
+  activity: Extract<Activity, { type: K }>;
+  feedback: Feedback | null;
+  onChange: (answer: Answer | null) => void;
+};
+
+/**
+ * Câu trả lời khi học sinh chưa chạm gì: chỉ có với CONTENT, FLASHCARD một thẻ (không có gì để lật tiếp) và ORDER (thứ tự đang
+ * hiện). FLASHCARD nhiều thẻ chỉ nộp được sau khi tới thẻ cuối: player gọi `onChange({})` lúc đó.
+ */
+export function defaultAnswer(activity: Activity): Answer | null {
+  switch (activity.type) {
+    case 'CONTENT':
+      return {};
+    case 'FLASHCARD':
+      return activity.cards.length <= 1 ? {} : null;
+    case 'ORDER':
+      return { itemIds: activity.items.map((item) => item.id) };
+    default:
+      return null;
+  }
+}

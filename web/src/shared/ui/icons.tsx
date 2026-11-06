@@ -82,3 +82,21 @@ export const ImageIcon = () => (
     <path d="m2.5 11.5 3.5-3 2.5 2 2-1.5 3 2.5" />
   </Icon>
 );
+
+export const CheckIcon = () => (
+  <Icon>
+    <path d="M3 8.5 6.5 12 13 4.5" />
+  </Icon>
+);
+
+export const ArrowUpIcon = () => (
+  <Icon>
+    <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />
+  </Icon>
+);
+
+export const ArrowDownIcon = () => (
+  <Icon>
+    <path d="M8 3v10M3.5 8.5 8 13l4.5-4.5" />
+  </Icon>
+);

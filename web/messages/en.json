@@ -81,7 +81,13 @@
     "ACTIVITY_NOT_FOUND": "Activity not found. Someone may have just deleted it, reload the page.",
     "ACTIVITY_LIMIT": "This lesson reached the maximum number of activities.",
     "ACTIVITY_INVALID": "The activity content is not valid. Check it again.",
-    "MEDIA_IN_USE": "The file is used in a lesson, so it cannot be deleted yet. Remove it from the lesson first."
+    "MEDIA_IN_USE": "The file is used in a lesson, so it cannot be deleted yet. Remove it from the lesson first.",
+    "ENROLLMENT_EXPIRED": "This course has expired. Enter a renewal code to keep learning; your progress is kept.",
+    "OTHER_DEVICE_ACTIVE": "Your account is learning on another device.",
+    "DEVICE_NOT_REGISTERED": "This device isn't registered. Register it from the courses page.",
+    "ANSWER_INVALID": "That answer isn't valid. Please check it.",
+    "ATTEMPT_ID_REUSED": "This submission is a duplicate. Reload the page and try again.",
+    "UNAUTHENTICATED": "Your session has ended. Please sign in again."
   },
   "platform": {
     "title": "Moov App",
@@ -212,6 +218,91 @@
       "remove": "Remove",
       "removeLeft": "{n} self-removals left this year (a device that never studied does not count).",
       "lastSeen": "Last used {date}"
+    },
+    "course": {
+      "back": "Your courses",
+      "signIn": "Sign in to see this course",
+      "progress": "Course progress",
+      "activities": "{done}/{total} activities",
+      "until": "Access until {date}",
+      "start": "Start learning",
+      "continue": "Continue",
+      "lessonDone": "Done",
+      "lessonProgress": "{done}/{total} activities"
+    },
+    "learn": {
+      "signIn": "Sign in to start",
+      "backToCourse": "Back to course",
+      "step": "Activity {n}/{total}",
+      "lessonProgress": "Lesson progress",
+      "submit": "Submit",
+      "done": "Done, continue",
+      "next": "Continue",
+      "finish": "Finish lesson",
+      "retry": "Try again",
+      "lessonDoneTitle": "Lesson complete",
+      "lessonDoneBody": "Your progress is saved. Pick the next lesson in the course.",
+      "unsupported": "This activity can't be shown in this version of the app. Reload the page.",
+      "audio": "Play audio",
+      "video": "Lesson video",
+      "graph": "Graph: {expressions}",
+      "result": {
+        "right": "Correct",
+        "partial": "Partly correct",
+        "wrong": "Not quite",
+        "points": "You earned {earned}/{total} points",
+        "notCounted": "Retries don't earn more points",
+        "explanation": "Explanation:"
+      },
+      "flashcard": {
+        "position": "Card {n}/{total}",
+        "showBack": "Tap to see the back",
+        "showFront": "Tap to see the front",
+        "audio": "Play pronunciation",
+        "previous": "Previous card",
+        "next": "Next card"
+      },
+      "mcq": {
+        "options": "Answers",
+        "multipleHint": "Select all correct answers.",
+        "right": "Correct",
+        "wrong": "Wrong",
+        "missed": "Correct answer"
+      },
+      "fill": {
+        "blank": "Blank {n}",
+        "rightBlank": "Blank {n}: correct",
+        "wrongBlank": "Blank {n}: the answer is {answer}"
+      },
+      "match": {
+        "hint": "Tap an item on the left, then an item on the right to pair them. Tap again to undo.",
+        "lefts": "Left column",
+        "rights": "Right column",
+        "matched": "Paired with: {text}",
+        "correctIs": "Correct: {text}",
+        "right": "Matched correctly",
+        "wrong": "Matched wrongly"
+      },
+      "order": {
+        "hint": "Use the arrow buttons to put the items in the right order.",
+        "moveUp": "Move up: {text}",
+        "moveDown": "Move down: {text}",
+        "right": "In the right place",
+        "wrong": "In the wrong place",
+        "correctOrder": "Correct order:"
+      },
+      "numeric": {
+        "answer": "Answer",
+        "notNumber": "Enter a number.",
+        "correctIs": "Correct answer: {value} {unit}"
+      },
+      "error": {
+        "otherDevice": "Your account is learning on another device. Learn on this one?",
+        "claim": "Learn on this device",
+        "toDevices": "Manage devices",
+        "renew": "Enter a renewal code"
+      },
+      "emptyLesson": "This lesson doesn't have any activities yet."
     }
   },
   "moovAdmin": {

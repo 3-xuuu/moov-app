@@ -1,0 +1,74 @@
+'use client';
+
+import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { ArrowDownIcon, ArrowUpIcon } from '@/shared/ui/icons';
+import type { PlayerProps } from '../player';
+import { boolList, stringList } from '../types';
+
+/**
+ * ORDER: sắp xếp bằng nút lên/xuống (chạm được, bàn phím được). Cách thay thế cho kéo thả theo AGENTS.md, mục PWA; kéo thả
+ * bằng ngón tay thêm sau khi thử trên máy thật. Thứ tự đang hiện là thứ tự api đã xáo, nên nộp luôn hợp lệ
+ * (`defaultAnswer`): học sinh không chạm gì vẫn nộp được, như khi đoán đúng thứ tự phát.
+ */
+export function OrderPlayer({ activity, feedback, onChange }: PlayerProps<'ORDER'>) {
+  const t = useTranslations('student.learn.order');
+  const [order, setOrder] = useState<string[]>(() => activity.items.map((item) => item.id));
+  const done = feedback !== null;
+  const results = boolList(feedback?.results);
+  const textOf = (id: string) => activity.items.find((item) => item.id === id)?.text ?? '';
+
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= order.length) return;
+    const next = [...order];
+    const [item] = next.splice(from, 1);
+    if (item === undefined) return;
+    next.splice(to, 0, item);
+    setOrder(next);
+    onChange({ itemIds: next });
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-muted">{t('hint')}</p>
+      <ol className="flex flex-col gap-2">
+        {order.map((id, index) => {
+          const ok = results[index];
+          return (
+            <li
+              key={id}
+              className={`flex min-h-12 items-center gap-2 rounded-[var(--radius-card)] border-2 py-1 pl-3 pr-1 ${
+                done ? (ok ? 'border-positive bg-pill-positive-bg text-pill-positive-ink' : 'border-negative bg-pill-negative-bg text-pill-negative-ink') : 'border-control bg-surface'
+              }`}
+            >
+              <span className="num w-5 shrink-0 text-sm text-muted">{index + 1}</span>
+              <span className="min-w-0 flex-1 text-base">{textOf(id)}</span>
+              {done ? (
+                <span className="sr-only">{ok ? t('right') : t('wrong')}</span>
+              ) : (
+                <span className="flex shrink-0">
+                  <button type="button" aria-label={t('moveUp', { text: textOf(id) })} disabled={index === 0} onClick={() => move(index, index - 1)} className="flex size-11 items-center justify-center rounded-[var(--radius-control)] hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-30">
+                    <ArrowUpIcon />
+                  </button>
+                  <button type="button" aria-label={t('moveDown', { text: textOf(id) })} disabled={index === order.length - 1} onClick={() => move(index, index + 1)} className="flex size-11 items-center justify-center rounded-[var(--radius-control)] hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-30">
+                    <ArrowDownIcon />
+                  </button>
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {done && results.some((ok) => !ok) ? (
+        <div className="rounded-[var(--radius-card)] bg-raised px-4 py-3 text-sm">
+          <p className="font-medium">{t('correctOrder')}</p>
+          <ol className="mt-1 list-decimal pl-5">
+            {stringList(feedback?.correct?.itemIds).map((id) => (
+              <li key={id}>{textOf(id)}</li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+    </div>
+  );
+}

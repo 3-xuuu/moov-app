@@ -31,7 +31,7 @@ export default async function StudentLayout({ children, params }: Props) {
         <CenterAvatar name={name} logoUrl={center.logoUrl} size={32} />
         <span className="truncate font-semibold">{name}</span>
       </header>
-      <main className="mx-auto w-full max-w-md px-4 pb-10 pt-2">{children}</main>
+      <main className="mx-auto w-full max-w-xl px-4 pb-10 pt-2">{children}</main>
     </div>
   );
 }
