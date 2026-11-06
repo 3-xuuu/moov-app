@@ -68,15 +68,16 @@ test('giáo viên thêm, sửa bài tập trên giao diện rồi xuất bản',
   await page.getByLabel('Loại bài tập').selectOption('CONTENT');
   await page.getByRole('button', { name: 'Thêm bài tập' }).click();
   await page.getByLabel('Tên bài tập').fill('Đồ thị');
-  await page.getByLabel('Nội dung chữ').fill('Đồ thị của $x^2$');
+  await page.getByLabel('Nội dung chữ').fill('Đồ thị của $$x^2$$');
   await page.getByRole('button', { name: 'Thêm đồ thị' }).click();
   await page.getByLabel('x max').fill('abc');
   await page.getByRole('button', { name: 'Lưu bài tập' }).click();
   await expect(page.getByText('Đồ thị cần ít nhất một biểu thức', { exact: false })).toBeVisible();
+  await page.getByLabel('Biểu thức theo x').fill('sin(pi*x)\nln(x)');
   await page.getByLabel('x max').fill('4');
   await page.getByRole('button', { name: 'Lưu bài tập' }).click();
   await page.getByRole('link', { name: 'Đồ thị', exact: true }).click();
-  await expect(page.getByLabel('Biểu thức theo x')).toHaveValue('x^2');
+  await expect(page.getByLabel('Biểu thức theo x')).toHaveValue('sin(pi*x)\nln(x)');
   await expect(page.getByLabel('x max')).toHaveValue('4');
   await page.getByRole('link', { name: 'Huỷ' }).click();
 

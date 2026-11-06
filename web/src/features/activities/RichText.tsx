@@ -13,11 +13,13 @@ import remarkMath from 'remark-math';
  *   `strict: 'ignore'` để cú pháp lạ không ném lỗi; lỗi công thức hiện nguyên mã thay vì làm vỡ trang. Dùng katex >= 0.18.2
  *   (bản cũ hơn có lỗi bypass `trust`, GHSA-238p-pmpm-9mq7; `overrides` trong package.json giữ bản mới).
  * - Ảnh trong Markdown bị bỏ: ảnh của bài là khối IMAGE tham chiếu thư viện media, không phải URL tự do (theo dõi người học).
- * - Link chỉ http, https, mailto (`urlTransform` mặc định của react-markdown, thêm bỏ `javascript:`); mở tab mới, không gửi referrer.
+ * - Link chỉ http, https, mailto (`safeUrl` bên dưới): `urlTransform` mặc định của react-markdown còn nhận URL tương đối (`/api/...`,
+ *   `//host`), irc và xmpp. Mở tab mới, không gửi referrer.
  * Nạp bằng `next/dynamic` (AGENTS.md, mục Bundle): chỉ trang có chữ cần định dạng mới tải KaTeX.
  */
 const COMPONENTS: ComponentProps<typeof ReactMarkdown>['components'] = {
-  p: ({ children }) => <p className="text-base leading-relaxed">{children}</p>,
+  // pre-line: markdown gộp một dấu xuống dòng thành khoảng trắng, còn đường chữ thường (BlockView) giữ xuống dòng. Hai đường phải giống nhau.
+  p: ({ children }) => <p className="whitespace-pre-line text-base leading-relaxed">{children}</p>,
   ul: ({ children }) => <ul className="list-disc pl-6 text-base leading-relaxed">{children}</ul>,
   ol: ({ children }) => <ol className="list-decimal pl-6 text-base leading-relaxed">{children}</ol>,
   h1: ({ children }) => <p className="text-xl font-semibold">{children}</p>,
@@ -36,13 +38,19 @@ const COMPONENTS: ComponentProps<typeof ReactMarkdown>['components'] = {
     ),
 };
 
+/** Chỉ http, https, mailto; còn lại trả chuỗi rỗng (link thành chữ thường, xem `a` ở trên). */
+const safeUrl = (url: string): string => (/^(https?:|mailto:)/i.test(url) ? url : '');
+
 export default function RichText({ markdown }: { markdown: string }) {
   return (
     <div className="flex flex-col gap-3">
       <ReactMarkdown
-        remarkPlugins={[remarkMath]}
+        // singleDollarTextMath: false — công thức chỉ trong `$$...$$` (cùng dòng là công thức nội dòng, riêng dòng là công thức khối); một
+        // dấu `$` giữ nguyên là chữ, vì bài tiếng Anh/STEM có giá tiền ("$5 and $10").
+        remarkPlugins={[[remarkMath, { singleDollarTextMath: false }]]}
         rehypePlugins={[[rehypeKatex, { trust: false, strict: 'ignore', maxExpand: 1000, maxSize: 20, throwOnError: false }]]}
         skipHtml
+        urlTransform={safeUrl}
         disallowedElements={['img']}
         components={COMPONENTS}
       >

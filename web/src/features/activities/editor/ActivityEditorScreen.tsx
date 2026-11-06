@@ -49,8 +49,11 @@ export function ActivityEditorScreen(props: Props) {
     queryKey: ['admin', 'activity', props.courseId, activityId],
     queryFn: async () => parseLoaded(await api.get<unknown>(`/api/admin/courses/${props.courseId}/activities/${activityId}`)),
     enabled: isEdit,
-    // Bản nháp đang sửa không được bị tải lại đè lên (đổi tab, mạng chập chờn).
+    // Bản nháp đang sửa không được bị tải lại đè lên (đổi tab, mạng chập chờn): không tải lại khi form còn mở. Nhưng gcTime 0: đóng
+    // form là bỏ cache, lần mở sau luôn lấy bản mới. Giữ cache thì người thứ hai mở lại bài trong vài phút sẽ sửa trên bản cũ và
+    // ghi đè thay đổi của người thứ nhất (PUT thay toàn bộ nội dung, không có kiểm tra phiên bản).
     staleTime: Infinity,
+    gcTime: 0,
     refetchOnWindowFocus: false,
   });
 
@@ -58,27 +61,28 @@ export function ActivityEditorScreen(props: Props) {
 
   if (props.mode === 'new') {
     if (!isActivityType(props.type)) return <div className="flex flex-col gap-3">{back}<Notice tone="error">{t('unknownType')}</Notice></div>;
-    return <div className="max-w-[880px]">{back}<EditorForm courseId={props.courseId} target={{ mode: 'new', lessonId: props.lessonId }} initial={{ type: props.type, title: '', points: null, content: blankContent(props.type) }} /></div>;
+    return <div className="max-w-[880px]">{back}<EditorForm courseId={props.courseId} target={{ mode: 'new', lessonId: props.lessonId }} type={props.type} initial={null} /></div>;
   }
   if (loaded.isPending) return <p className="text-sm text-muted">…</p>;
   if (loaded.isError) return <div className="flex flex-col gap-3">{back}<Notice tone="error">{errorText(loaded.error)}</Notice></div>;
   if (!loaded.data) return <div className="flex flex-col gap-3">{back}<Notice tone="error">{t('unreadable')}</Notice></div>;
-  return <div className="max-w-[880px]">{back}<EditorForm courseId={props.courseId} target={{ mode: 'edit', activityId: props.activityId }} initial={loaded.data} /></div>;
+  return <div className="max-w-[880px]">{back}<EditorForm courseId={props.courseId} target={{ mode: 'edit', activityId: props.activityId }} type={loaded.data.type} initial={loaded.data} /></div>;
 }
 
 type Target = { mode: 'new'; lessonId: string } | { mode: 'edit'; activityId: string };
 
-function EditorForm({ courseId, target, initial }: { courseId: string; target: Target; initial: Loaded }) {
+// `initial` null = bài mới: nội dung trống dựng trong `useState` lười, không phải lúc render (blankContent sinh uuid; AGENTS.md cấm
+// đọc giá trị ngẫu nhiên lúc render).
+function EditorForm({ courseId, target, type, initial }: { courseId: string; target: Target; type: ActivityType; initial: Loaded | null }) {
   const t = useTranslations('centerAdmin.activityEditor');
   const tType = useTranslations('centerAdmin.activityType');
   const errorText = useErrorMessage();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [title, setTitle] = useState(initial.title);
-  const [points, setPoints] = useState(initial.points === null ? '' : String(initial.points));
-  const [content, setContent] = useState<EContent>(initial.content);
+  const [title, setTitle] = useState(initial?.title ?? '');
+  const [points, setPoints] = useState(initial?.points == null ? '' : String(initial.points));
+  const [content, setContent] = useState<EContent>(() => initial?.content ?? blankContent(type));
   const [localError, setLocalError] = useState<string | null>(null);
-  const type = initial.type;
 
   const save = useMutation({
     mutationFn: (body: { type: ActivityType; title: string; points: number | undefined; content: Record<string, unknown> }) =>

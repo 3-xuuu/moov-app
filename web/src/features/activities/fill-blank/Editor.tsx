@@ -18,9 +18,18 @@ export function FillBlankEditor({ content, onChange }: EditorProps<'FILL_BLANK'>
 
   const addBlank = () => {
     const n = blanks.length + 1;
-    onChange({ ...content, text: `${content.text.trimEnd()} {{${n}}}`.trimStart(), blanks: [...blanks, { _k: newKey(), answers: [''], caseSensitive: false }] });
+    // Chỉ nối thêm: không cắt hay sửa khoảng trắng của chữ giáo viên đã gõ.
+    const gap = content.text === '' || /\s$/.test(content.text) ? '' : ' ';
+    onChange({ ...content, text: `${content.text}${gap}{{${n}}}`, blanks: [...blanks, { _k: newKey(), answers: [''], caseSensitive: false }] });
   };
-  const removeLast = () => onChange({ ...content, text: content.text.replace(`{{${blanks.length}}}`, '').replace(/ {2,}/g, ' ').trim(), blanks: blanks.slice(0, -1) });
+  // Bỏ đúng dấu {{n}} cuối và MỘT khoảng trắng đứng ngay trước nó; mọi chỗ khác của câu giữ nguyên.
+  const removeLast = () => {
+    const token = `{{${blanks.length}}}`;
+    const at = content.text.lastIndexOf(token);
+    const from = at > 0 && content.text[at - 1] === ' ' ? at - 1 : at;
+    const text = at < 0 ? content.text : content.text.slice(0, from) + content.text.slice(at + token.length);
+    onChange({ ...content, text, blanks: blanks.slice(0, -1) });
+  };
 
   return (
     <div className="flex flex-col gap-4">

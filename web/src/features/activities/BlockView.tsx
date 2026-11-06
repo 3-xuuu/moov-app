@@ -6,9 +6,10 @@ import type { Block } from './types';
 const RichText = dynamic(() => import('./RichText'), { ssr: false, loading: () => <p aria-hidden="true" className="h-6 animate-pulse rounded bg-raised" /> });
 const GraphPlot = dynamic(() => import('./GraphPlot'), { ssr: false, loading: () => <div aria-hidden="true" className="aspect-[10/7] w-full animate-pulse rounded-[var(--radius-card)] bg-raised" /> });
 
-// Chữ có ký hiệu định dạng (công thức $, nhấn mạnh * _, mã `, tiêu đề #, trích >, liên kết [], danh sách) mới cần Markdown/KaTeX;
-// chữ thường (phần lớn đề bài) hiện ngay, không chờ tải thư viện.
-const NEEDS_RICH = /[$*_`#>\[\]\\~|]|^\s*([-+]|\d+\.)\s/m;
+// Chữ có ký hiệu định dạng (công thức $$, nhấn mạnh * _, mã `, tiêu đề #, trích >, liên kết [], danh sách) mới cần Markdown/KaTeX;
+// chữ thường (phần lớn đề bài) hiện ngay, không chờ tải thư viện. Công thức chỉ dùng `$$...$$`: một dấu `$` là chữ thường, để
+// "giá 5$ hoặc 10$" trong bài không bị đọc thành công thức.
+const NEEDS_RICH = /\$\$|[*_`#>\[\]\\~|]|^\s*([-+]|\d+\.)\s/m;
 
 /**
  * Khối nội dung của bài (chữ, ảnh, audio, video, đồ thị). KHÔNG dùng dangerouslySetInnerHTML với nội dung soạn trong Studio

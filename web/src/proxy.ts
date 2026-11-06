@@ -22,7 +22,6 @@ function rewriteWithCsp(req: NextRequest, url: URL): NextResponse {
   const nonce = btoa(crypto.randomUUID());
   const csp = buildCsp(nonce, process.env.NODE_ENV !== 'production');
   const headers = new Headers(req.headers);
-  headers.set('x-nonce', nonce);
   headers.set('Content-Security-Policy', csp);
   const res = NextResponse.rewrite(url, { request: { headers } });
   res.headers.set('Content-Security-Policy', csp);

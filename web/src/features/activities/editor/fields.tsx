@@ -6,6 +6,7 @@ import { useId, type ReactNode } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { TextField } from '@/shared/ui/TextField';
 import { ArrowDownIcon, ArrowUpIcon, CloseIcon } from '@/shared/ui/icons';
 import { newKey, newTextBlock, type EBlock } from './model';
 
@@ -13,25 +14,22 @@ type MediaPage = components['schemas']['PageResponseMediaView'];
 
 const CONTROL = 'block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent-track';
 
-/** Ô nhập một dòng có nhãn thấy được (nhãn ẩn thì giáo viên mất ngữ cảnh khi form dài). */
+/**
+ * Ô nhập một dòng: dùng lại `TextField` dùng chung (nhãn thấy được, gợi ý nối với ô bằng aria-describedby) nhưng nhận `value` và
+ * `onChange(value)` kiểu chuỗi cho gọn ở các editor.
+ */
 export function TextInput({ label, value, onChange, maxLength, hint, inputMode }: { label: string; value: string; onChange: (value: string) => void; maxLength?: number; hint?: ReactNode; inputMode?: 'decimal' | 'text' }) {
-  const id = useId();
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium">{label}</label>
-      <input id={id} value={value} maxLength={maxLength} inputMode={inputMode} autoComplete="off" onChange={(event) => onChange(event.target.value)} className={`${CONTROL} h-10`} />
-      {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
-    </div>
-  );
+  return <TextField label={label} hint={hint} value={value} maxLength={maxLength} inputMode={inputMode} onChange={(event) => onChange(event.target.value)} />;
 }
 
 export function TextArea({ label, value, onChange, maxLength, rows = 3, hint }: { label: string; value: string; onChange: (value: string) => void; maxLength?: number; rows?: number; hint?: ReactNode }) {
   const id = useId();
+  const hintId = hint ? `${id}-hint` : undefined;
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm font-medium">{label}</label>
-      <textarea id={id} value={value} maxLength={maxLength} rows={rows} onChange={(event) => onChange(event.target.value)} className={`${CONTROL} py-2`} />
-      {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
+      <textarea id={id} aria-describedby={hintId} value={value} maxLength={maxLength} rows={rows} onChange={(event) => onChange(event.target.value)} className={`${CONTROL} py-2`} />
+      {hint ? <p id={hintId} className="mt-1 text-xs text-muted">{hint}</p> : null}
     </div>
   );
 }

@@ -775,9 +775,9 @@
       "numericToleranceHint": "Correct when the difference is at most this.",
       "numericUnit": "Unit (optional)",
       "notNumber": "Enter a number.",
-      "blockTextHint": "Supports Markdown (**bold**, lists) and formulas like $x^2$. Display formulas: $$x^2 + y^2$$.",
+      "blockTextHint": "Supports Markdown (**bold**, lists). Write formulas between double dollar signs: $$x^2$$. A single $ is plain text (e.g. prices).",
       "graphExpressions": "Expressions in x",
-      "graphExpressionsHint": "One graph per line, e.g. x^2 or sin(x). Functions: sin, cos, tan, sqrt, abs, log, ln, exp...",
+      "graphExpressionsHint": "One graph per line, e.g. x^2 or sin(pi*x). Functions: sin, cos, tan, asin, acos, atan, sqrt, abs, log (= ln, natural logarithm), exp, floor, ceil; constants pi, e.",
       "addGraph": "Add graph",
       "graphInvalid": "A graph needs at least one expression and numeric x min, x max, y min, y max."
     }

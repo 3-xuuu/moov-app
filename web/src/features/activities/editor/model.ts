@@ -179,7 +179,8 @@ const orUndefined = (value: string): string | undefined => (value.trim() === '' 
 /** Số từ ô nhập: nhận cả dấu phẩy thập phân; không phải số hữu hạn thì `null`. */
 export function parseDecimal(raw: string): number | null {
   const text = raw.trim();
-  if (!/^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/.test(text)) return null;
+  // Có cả ký hiệu mũ: số api trả về, như 1.6e-19, được `String()` đổi thành dạng đó, và editor phải đọc lại được dữ liệu của chính nó.
+  if (!/^[+-]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/.test(text)) return null;
   const value = Number(text.replace(',', '.'));
   return Number.isFinite(value) ? value : null;
 }

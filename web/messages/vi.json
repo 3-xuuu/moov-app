@@ -775,9 +775,9 @@
       "numericToleranceHint": "Đúng khi lệch không quá số này.",
       "numericUnit": "Đơn vị (tuỳ chọn)",
       "notNumber": "Hãy nhập một số.",
-      "blockTextHint": "Hỗ trợ Markdown (**đậm**, danh sách) và công thức như $x^2$. Công thức riêng một dòng: $$x^2 + y^2$$.",
+      "blockTextHint": "Hỗ trợ Markdown (**đậm**, danh sách). Công thức viết trong hai dấu đô la: $$x^2$$. Một dấu $ là chữ thường (ví dụ giá tiền).",
       "graphExpressions": "Biểu thức theo x",
-      "graphExpressionsHint": "Mỗi dòng một đồ thị, ví dụ x^2 hoặc sin(x). Hàm: sin, cos, tan, sqrt, abs, log, ln, exp...",
+      "graphExpressionsHint": "Mỗi dòng một đồ thị, ví dụ x^2 hoặc sin(pi*x). Hàm: sin, cos, tan, asin, acos, atan, sqrt, abs, log (= ln, logarit tự nhiên), exp, floor, ceil; hằng số pi, e.",
       "addGraph": "Thêm đồ thị",
       "graphInvalid": "Đồ thị cần ít nhất một biểu thức và bốn giá trị x min, x max, y min, y max là số."
     }

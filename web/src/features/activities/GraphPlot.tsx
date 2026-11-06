@@ -6,39 +6,62 @@ import { useTranslations } from 'next-intl';
 
 type Props = { expressions: string[]; xMin: number; xMax: number; yMin: number; yMax: number };
 
+// Api nhận pi, e, ln (ActivityCodec), nhưng bộ tính của function-plot (built-in-math-eval) chỉ có PI, E và `log` là logarit tự nhiên:
+// "pi", "e", "ln" ném lỗi "symbol is undefined" và học sinh chỉ thấy báo lỗi. Đổi tên trước khi vẽ; \b để `exp`, `asin`... không bị đụng.
+const RENAMES: Record<string, string> = { pi: 'PI', e: 'E', ln: 'log' };
+const toPlotSyntax = (expression: string) => expression.replace(/\b(pi|e|ln)\b/g, (word) => RENAMES[word] ?? word);
+
 /**
  * Đồ thị hàm số. Biểu thức do giáo viên nhập đi vào bộ tính của function-plot, nên api chỉ nhận ký tự toán học, hàm trong danh
  * sách cho phép và khoảng hữu hạn (`ActivityCodec`); ở đây vẫn bọc try/catch để biểu thức lạ không làm vỡ cả bài. Nạp bằng
  * `next/dynamic` (AGENTS.md, mục Bundle). Tắt zoom và kéo: đồ thị là hình minh hoạ, không làm vướng cuộn trang trên điện thoại.
+ * Vẽ lại khi chiều rộng khung đổi (xoay màn hình, đổi cỡ cửa sổ): SVG có chiều rộng cố định, không co theo khung.
  */
 export default function GraphPlot({ expressions, xMin, xMax, yMin, yMax }: Props) {
   const t = useTranslations('student.learn');
   const target = useRef<HTMLDivElement>(null);
   const failedText = t('graphFailed');
-  // Khoá theo nội dung: mảng mới mỗi lần render không được vẽ lại đồ thị.
+  // Khoá theo nội dung: mảng mới mỗi lần render không được vẽ lại đồ thị. Biểu thức không chứa "|" (ActivityCodec) nên an toàn làm dấu tách.
   const key = expressions.join('|');
 
   useEffect(() => {
     const element = target.current;
     if (!element) return;
-    const width = Math.min(element.clientWidth || 320, 640);
-    try {
-      functionPlot({
-        target: element,
-        width,
-        height: Math.round(width * 0.7),
-        grid: true,
-        disableZoom: true,
-        xAxis: { domain: [xMin, xMax] },
-        yAxis: { domain: [yMin, yMax] },
-        data: key.split('|').map((fn) => ({ fn, graphType: 'polyline' as const })),
-      });
-    } catch {
-      // Ghi thẳng vào phần tử đồ thị (nó do thư viện quản lý, React không vẽ gì trong đó): tránh setState trong effect.
-      element.textContent = failedText;
-      element.classList.add('p-2', 'text-sm', 'text-negative');
-    }
-    return () => element.replaceChildren();
+    let drawnWidth = 0;
+
+    const draw = () => {
+      element.replaceChildren();
+      element.classList.remove('p-2', 'text-sm', 'text-negative');
+      const width = Math.min(element.clientWidth || 320, 640);
+      drawnWidth = width;
+      try {
+        functionPlot({
+          target: element,
+          width,
+          height: Math.round(width * 0.7),
+          grid: true,
+          disableZoom: true,
+          xAxis: { domain: [xMin, xMax] },
+          yAxis: { domain: [yMin, yMax] },
+          data: key.split('|').map((fn) => ({ fn: toPlotSyntax(fn), graphType: 'polyline' as const })),
+        });
+      } catch {
+        // Ghi thẳng vào phần tử đồ thị (nó do thư viện quản lý, React không vẽ gì trong đó): tránh setState trong effect.
+        element.textContent = failedText;
+        element.classList.add('p-2', 'text-sm', 'text-negative');
+      }
+    };
+
+    draw();
+    // Chỉ vẽ lại khi chiều rộng đổi đáng kể: vẽ xong, SVG không làm khung đổi cỡ nên không lặp vô hạn.
+    const observer = new ResizeObserver(() => {
+      if (Math.abs(Math.min(element.clientWidth, 640) - drawnWidth) > 8) draw();
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      element.replaceChildren();
+    };
   }, [key, xMin, xMax, yMin, yMax, failedText]);
 
   return (

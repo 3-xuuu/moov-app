@@ -30,9 +30,11 @@ async function publishCourseWithEveryActivity(page: Page): Promise<string> {
       content: {
         blocks: [
           { type: 'TEXT', markdown: 'Xin chào các bạn' },
+          // Một dấu $ là chữ thường (giá tiền), và xuống dòng đơn được giữ.
+          { type: 'TEXT', markdown: 'Giá 5$ hoặc 10$.\nDòng thứ hai.' },
           // Markdown, công thức và nội dung thù địch (HTML thô, ảnh, link javascript:, \\href của KaTeX) cùng một khối.
-          { type: 'TEXT', markdown: '**Đậm** và $x^2$\n\n- mục một\n- mục hai\n\n<img src=x onerror="window.__xss=1"> [bấm](javascript:window.__xss=2) ![ảnh](https://example.com/a.png) $\\href{javascript:window.__xss=3}{click}$' },
-          { type: 'GRAPH', expressions: ['x^2'], xMin: -5, xMax: 5, yMin: -5, yMax: 25 },
+          { type: 'TEXT', markdown: '**Đậm** và $$x^2$$\n\n- mục một\n- mục hai\n\n<img src=x onerror="window.__xss=1"> [bấm](javascript:window.__xss=2) ![ảnh](https://example.com/a.png) [rel](//attacker.example/x) [abs](/api/student/auth/logout) $$\\href{javascript:window.__xss=3}{click}$$' },
+          { type: 'GRAPH', expressions: ['x^2', 'sin(pi*x)', 'ln(x+6)', 'e^(x/5)'], xMin: -5, xMax: 5, yMin: -5, yMax: 25 },
         ],
       },
     },
@@ -131,13 +133,19 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
   // 1. CONTENT
   await expect(student.getByText('Xin chào các bạn')).toBeVisible();
   // Markdown, KaTeX và đồ thị hiện ra; nội dung thù địch chỉ là chữ vô hại.
+  await expect(student.getByText('Giá 5$ hoặc 10$.')).toBeVisible();
+  await expect(student.locator('p', { hasText: 'Dòng thứ hai.' }).first()).toHaveCSS('white-space', 'pre-line');
   await expect(student.locator('strong', { hasText: 'Đậm' })).toBeVisible();
   await expect(student.locator('.katex').first()).toBeVisible();
   await expect(student.locator('li', { hasText: 'mục hai' })).toBeVisible();
   await expect(student.locator('svg.function-plot')).toBeVisible();
+  // pi, e và ln được api nhận nên phải vẽ được (function-plot chỉ có PI, E, log): không có câu báo lỗi.
+  await expect(student.getByText('Không vẽ được đồ thị này.')).toHaveCount(0);
   await expect(student.locator('img[src="x"]')).toHaveCount(0);
   await expect(student.locator('img[src^="https://example.com"]')).toHaveCount(0);
   await expect(student.locator('a[href^="javascript:"]')).toHaveCount(0);
+  // Link tương đối và theo giao thức tương đối bị bỏ: chỉ http, https, mailto.
+  await expect(student.locator('a[href^="//"], a[href^="/api"]')).toHaveCount(0);
   await expect(student.locator('a', { hasText: 'bấm' })).toHaveCount(0);
   await student.waitForTimeout(500);
   expect(await student.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
