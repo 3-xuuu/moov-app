@@ -4,7 +4,7 @@
 **Nguồn:** sếp chốt 26 câu trong "Moov App Technical & Business Specification Masterplan" (trang 3–4). Câu hỏi gốc ở `docs/MOOV_APP_GIAI_DOAN_1_CAU_HOI.md`. Spec gốc ở `docs/MoovApp_Technical_Business_Spec.docx`.
 **Người làm:** 1 dev + AI agent.
 **Mốc:** pilot 5 trung tâm Việt Nam cuối tháng 12/2026.
-**Cập nhật:** 2026-11-06 (tuần 3 xong ở bản local; tuần 4 xong api và player web của học sinh. Còn editor web của giáo viên, KaTeX/đồ thị, CSP).
+**Cập nhật:** 2026-11-06 (tuần 3 và tuần 4 xong ở bản local, đã push lên `main`. Tuần 5 chưa bắt đầu).
 
 Mốc của sếp là tháng 10 xong Code Engine. Tài liệu này bắt đầu ngày 27/10, nên Code Engine xong khoảng giữa tháng 11. Studio và app học sinh xong đầu tháng 12. Pilot vẫn giữ cuối tháng 12.
 
@@ -16,13 +16,23 @@ Mọi con số liên quan tiền (giá credit, gói nạp, mức nạp tối thi
 
 Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần ở mục 6. Cập nhật mục này mỗi khi xong một phần.
 
-**Đang ở:** ngày 6/11, nhanh hơn lịch (theo lịch là tuần 0 đến 1). Tuần 1 và 2 xong từ trước, kể cả e2e (tạo trung tâm, đổi logo, Moov admin cộng credit; quét QR, đăng nhập OTP, kích hoạt mã). Tuần 3 (Studio) xong ở bản local: cây khoá, kéo thả, xuất bản, thư viện media. Tuần 4 mới xong phần api: bài tập 7 loại trong Studio, học sinh đọc bản đã xuất bản (bỏ đáp án), chấm điểm phía server, nộp bài và tiến độ, đã qua review riêng. Player web của học sinh xong (6/11): danh sách khoá kèm tiến độ, sườn khoá, làm đủ 7 loại bài, kết quả sau khi nộp. Editor web cho giáo viên xong (7 loại, thêm/sửa/xoá/kéo thả đổi thứ tự bài tập trong Studio, chọn ảnh và audio từ thư viện), Markdown, KaTeX và đồ thị đã render và soạn được, CSP đã có. **Tiêu chí "xong khi" của tuần 4 đạt ở bản local** (giáo viên soạn trên giao diện, học sinh làm đủ 7 loại, điểm lưu đúng). Hạ tầng (VM, DNS, deploy) hoãn, không chặn việc code. Chưa thử OTP qua SĐT thật, quét QR từ thẻ in, kéo bằng ngón tay và audio trên điện thoại thật (xem Rủi ro).
+**Đang ở:** cuối ngày 6/11, nhanh hơn lịch (theo lịch là tuần 0 đến 1). Tuần 1 đến 4 xong ở bản local, kể cả e2e. Tuần 4 đạt tiêu chí "xong khi": giáo viên soạn bài tập trên giao diện (7 loại, có Markdown, KaTeX, đồ thị), học sinh làm đủ 7 loại, điểm chấm phía server và lưu đúng. CSP đã có. Hai lượt review riêng cho tuần 4 (api, rồi web) đã sửa hết các điểm có căn cứ. Tất cả đã lên `main` (`f22d0f6`, CI Web xanh). Hạ tầng (VM, DNS, deploy) hoãn, không chặn việc code. Chưa thử OTP qua SĐT thật, quét QR từ thẻ in, kéo bằng ngón tay và audio trên điện thoại thật (xem Rủi ro).
 
-**Làm tiếp ở phiên sau, theo thứ tự:**
-1. Player web: còn kéo bằng ngón tay cho ORDER (hiện có nút lên/xuống), giữ đáp án khi mất mạng sau khi tải lại trang (hiện chỉ giữ trong lúc trang còn mở, gửi lại cùng `clientAttemptId`), âm thanh hiệu ứng, thử trên máy thật.
-2. Editor: còn xem trước bài như học sinh thấy, ô tìm trong bộ chọn media (hiện liệt kê 100 file gần nhất), cảnh báo khi rời trang có thay đổi chưa lưu, chuyển bài tập sang bài học khác.
-3. CSP đã có (6/11). Còn: chạy thử trên VM thật (nguồn media là bucket GCS, biến `MEDIA_ORIGIN`), và `npm run gen:api` mỗi khi đổi DTO.
-4. E2E: phía học sinh đã có (`web/e2e/learning.spec.ts`: làm đủ 7 loại, đáp án không lộ trước khi nộp, tiến độ 7/7). Giáo viên soạn bài tập hiện đi qua API (`learning.spec.ts`, `addActivityToEveryLesson` ở `studio.spec.ts`): thay bằng thao tác trên giao diện khi editor có.
+**Làm tiếp ngày mai (7/11): bắt đầu tuần 5.** Đề xuất thứ tự, mỗi mục xong thì cập nhật bảng dưới:
+1. **Kho Moov và "Thêm vào app"** (api + web): trung tâm MOOV soạn giáo trình trong Studio, trung tâm khác thêm khoá từ kho. Cần trước tiên vì không có nó trung tâm chỉ dạy được nội dung tự soạn. Đọc plan mục 4.8 và 4.10 trước; bảng `center_courses` (module `content`) chưa có.
+2. **App học sinh**: trang chủ trung tâm, bản đồ bài học, menu chuyển trung tâm, manifest PWA theo trung tâm (`short_name`, icon, `apple-touch-icon`), gợi ý cài app sau khi kích hoạt. Api đã có `/api/public/centers/current` và icon sinh từ logo.
+3. **DIALOGUE và EXAM**: loại bài mới (thêm đúng theo hướng dẫn "Thêm loại mới" ở `AGENTS.md`: `ActivityType`, `ActivityContent`, `ActivityCodec`, bộ chấm, bộ bỏ đáp án, `ck_activities_type` bằng migration, kèm đáp án gài trong `LearningIT`). EXAM có hai cột trên màn hình rộng và giờ đếm ngược (giờ đếm ngược nằm trong danh sách cắt nếu trễ, mục 6; DIALOGUE cũng vậy).
+4. **`GcsFileStorage`** để sau, khi bắt đầu hạ tầng: cần bucket và tài khoản dịch vụ GCP nên không kiểm tra thật được ở máy dev. Vẫn chặn deploy prod, nên làm trước khi dựng VM.
+
+Còn lại của tuần 4 (không chặn tuần 5):
+- Player web: kéo bằng ngón tay cho ORDER (hiện có nút lên/xuống), giữ đáp án khi mất mạng sau khi tải lại trang (hiện chỉ giữ trong lúc trang còn mở, gửi lại cùng `clientAttemptId`), âm thanh hiệu ứng, thử trên máy thật.
+- Editor: xem trước bài như học sinh thấy, ô tìm trong bộ chọn media (hiện liệt kê 100 file gần nhất), cảnh báo khi rời trang có thay đổi chưa lưu, chuyển bài tập sang bài học khác.
+- CSP: chạy thử trên VM thật (nguồn media là bucket GCS, biến `MEDIA_ORIGIN`); `npm run gen:api` mỗi khi đổi DTO.
+- E2E: phía giáo viên đã có (`activity-editor.spec.ts`), phía học sinh có (`learning.spec.ts`). `studio.spec.ts` còn thêm bài tập qua API (`addActivityToEveryLesson`): có thể đổi sang giao diện.
+
+**Môi trường làm việc (6/11):**
+- Repo GitHub là `3-xuuu/moov-app` (có dấu gạch), giống các repo MoovPark khác. Email commit của repo này đặt là `trantandatt03@gmail.com`: email `tech.guidepass@gmail.com` không gắn với tài khoản GitHub nào nên team Guide Pass trên Vercel đánh dấu deployment "Blocked". Các commit cũ tới `ed3fcd9` vẫn mang email cũ, không viết lại lịch sử. Vercel không phải nơi deploy chính thức của repo này (deploy là Docker trên VM); bản Vercel chỉ build được phần web, không có api.
+- Tài khoản demo trên DB dev (dựng bằng tay 6/11, không nằm trong repo, mất khi dựng lại DB): trung tâm `demo` tại `http://demo.app.localhost:3000`; chủ `demo-owner@example.com`, giáo viên `demo-teacher@example.com`, cùng mật khẩu `demo-password-123`; học sinh đăng nhập OTP bằng email bất kỳ (OTP in ở log của api khi `moovapp.email.sender=log`). Khoá "Tiếng Anh cho bé - Starters (demo)" có 1 bài học đủ 7 loại bài. Moov admin `admin@moov.localhost` có mật khẩu do e2e đặt (`e2e-password-123`). DB dev còn hàng trăm trung tâm `e2e…` do các lượt e2e để lại.
 
 Chạy lại ở máy mới: `docker compose -f infra/docker-compose.dev.yml up -d`, `cd api && bash ./gradlew bootRun`, `cd web && APP_DOMAIN=app.localhost npm run dev`. Nếu DB dev lỗi "Migrations have failed validation": một migration chưa lên main từng bị sửa sau khi chạy, xoá bảng của nó và dòng tương ứng trong `flyway_schema_history` (chỉ DB dev). Nếu trang trung tâm 404 sau khi chạy `next build`: xoá `web/.next`.
 
@@ -47,7 +57,7 @@ Chạy lại ở máy mới: `docker compose -f infra/docker-compose.dev.yml up 
 | Code Engine: giao diện web (khoá học, lô mã, tạo lô, tải file, huỷ mã) | Xong | E2E ở 1366×768 và 390×844. Giáo viên xem và tải, chỉ chủ trung tâm tạo lô và huỷ |
 | Học sinh: đăng nhập OTP (SĐT, email), phiên, thiết bị, kích hoạt mã, gia hạn, tick Điều khoản | Xong | SĐT và email mã hoá AES-GCM + blind index. **OTP gửi tới SĐT chưa có bản thật** (Zalo ZNS, SMS): chỉ có bản log cho dev. OTP email chạy thật qua SMTP |
 | Học sinh: web (link QR, đăng nhập, kích hoạt, danh sách khoá, thiết bị) | Xong | Là bản tối thiểu của tuần 2. Vỏ PWA, manifest theo trung tâm, gợi ý cài app: tuần 5 |
-| Rà soát bảo mật tuần 1–2 (5/11) | Xong | Sửa 9 mục: Điều khoản không tự ghi khi lỗi tải, chặn khởi động prod với khoá dev hoặc sender `log`, OTP email mã hoá trong `email_outbox`, link đặt/quên mật khẩu cũ hết hiệu lực, access token chết khi đăng xuất/đổi mật khẩu (`sid`), đếm sai mã kích hoạt nguyên tử, Origin chỉ nhận trang Moov hoặc chính host (Moov admin chỉ ở trang Moov), đăng ký trùng email không lộ, giới hạn kích thước body. Còn mở: cookie dùng chung cả tên miền (cần CSP trước Studio), ngưỡng IP khi kích hoạt mã, các mục "để sau" trong báo cáo review |
+| Rà soát bảo mật tuần 1–2 (5/11) | Xong | Sửa 9 mục: Điều khoản không tự ghi khi lỗi tải, chặn khởi động prod với khoá dev hoặc sender `log`, OTP email mã hoá trong `email_outbox`, link đặt/quên mật khẩu cũ hết hiệu lực, access token chết khi đăng xuất/đổi mật khẩu (`sid`), đếm sai mã kích hoạt nguyên tử, Origin chỉ nhận trang Moov hoặc chính host (Moov admin chỉ ở trang Moov), đăng ký trùng email không lộ, giới hạn kích thước body. Còn mở: ngưỡng IP khi kích hoạt mã, các mục "để sau" trong báo cáo review |
 | Studio: cây Course > Module > Lesson, kéo thả đổi thứ tự, xuất bản (api + web) | Xong | Migration V7 (`course_modules`, `lessons`, `course_versions`). Xuất bản chụp cả cây thành JSON bất biến. TEACHER làm được mọi việc, kể cả xuất bản (mặc định, sếp đổi được). Trung tâm SUSPENDED/CLOSED không sửa được (409 `CENTER_NOT_EDITABLE`). Trần module/bài là setting `content.max_modules_per_course` (50), `content.max_lessons_per_module` (100). Test song song (thêm, xuất bản), test trung tâm A không đụng được B, e2e bàn phím ở 2 kích thước. Chưa thử kéo bằng ngón tay trên máy thật |
 | Studio: thư viện media (upload ảnh PNG/JPEG/WebP và audio MP3/M4A/WAV, quota, URL ký, xoá) | Xong (bản local) | Migration V8 (`media_assets`, `media_usage`, 2 setting trần file). Loại file nhận diện từ nội dung, không tin MIME hay đuôi. Quota giữ chỗ bằng một câu UPDATE có điều kiện (test 6 upload song song chỉ lọt 2). URL ký hạn 1 giờ, phát có `Range` cho iOS. Caddy mở 22MB riêng cho `POST /api/admin/media`. **Mới có `LocalFileStorage`** (đã qua một lượt review riêng, đã sửa các điểm có căn cứ): bản GCS (bucket `moov-app-media`, URL ký thật) chưa làm, vẫn chặn deploy prod. Web: màn `/admin/media`. Chưa thử trên điện thoại thật |
 | Tuần 4, lát 1: bài tập trong Studio (api) | Xong | Migration V9 (`activities`, `activity_media`, `course_version_media`). 7 loại bài (CONTENT, FLASHCARD, MCQ, FILL_BLANK, MATCH, ORDER, NUMERIC), nội dung kiểm tra chặt (`ActivityCodec`: trường lạ bị từ chối, id không trùng, ô trống khớp đáp án). Khối nội dung gồm chữ, ảnh, audio, link YouTube/Vimeo (chuẩn hoá, host lạ bị từ chối), đồ thị. Media phải đúng loại và thuộc trung tâm; xoá media đang dùng trong bản nháp hoặc bản xuất bản mới nhất trả 409 `MEDIA_IN_USE`. Xuất bản đòi mỗi bài học có ít nhất một bài tập (409 `LESSON_EMPTY`), snapshot `schema: 2` có bài tập kèm đáp án. Chưa có giao diện soạn bài |
@@ -56,8 +66,11 @@ Chạy lại ở máy mới: `docker compose -f infra/docker-compose.dev.yml up 
 | Tuần 4, lát 4: editor web của giáo viên | Xong (6/11) | Trang `/admin/courses/<khoá>/lessons/<bài>/activities/new?type=` và `/admin/courses/<khoá>/activities/<id>`; mỗi bài học trong Studio có danh sách bài tập (kéo thả, sửa, xoá hai bước, thêm theo loại). 7 editor ở `web/src/features/activities/<loại>/Editor.tsx`, mô hình dữ liệu ở `editor/model.ts` (`_k` là khoá cục bộ, không gửi lên). Lỗi `ACTIVITY_INVALID` hiện nguyên câu của api. E2E `activity-editor.spec.ts` ở 2 kích thước xanh. Chưa thử trên máy thật |
 | CSP cho web | Xong (6/11) | Nonce theo request (`proxy.ts`), `script-src` không `unsafe-inline`, `frame-ancestors 'none'`, iframe chỉ YouTube-nocookie và Vimeo, ảnh/audio chỉ cùng origin và `MEDIA_ORIGIN`. Kiểm tra: toàn bộ e2e (40 lượt) xanh ở dev, `learning.spec.ts` bắt vi phạm CSP trong console; bản build production (không `unsafe-eval`) hydrate được, không vi phạm. Chưa thử với URL ký của GCS thật |
 | Tuần 4, lát 5: Markdown, KaTeX, đồ thị | Xong (6/11) | `RichText` (react-markdown + remark-math + rehype-katex, `trust: false`, HTML thô và ảnh trong chữ bị bỏ, link chỉ http/https/mailto) và `GraphPlot` (function-plot), cả hai nạp bằng `next/dynamic`; chữ thường không có ký hiệu định dạng hiện ngay, không tải thư viện. Editor có khối đồ thị và gợi ý cú pháp. katex ghim `^0.19.1` bằng `overrides` (bản <0.18.2 có lỗi bypass `trust`, GHSA-238p-pmpm-9mq7). E2E `learning.spec.ts` kiểm tra nội dung thù địch (HTML thô, `javascript:`, `\href`) không chạy được |
-| Kho Moov, "Thêm vào app" | Chưa làm | Tuần 5 |
-| Player, gamification, nạp VNPAY | Chưa làm | Từ tuần 4 |
+| Review tuần 4 phần web (6/11) | Xong | 9 phát hiện của hai lượt `/code-review` (slice 3, rồi slice 4–5), đã kiểm chứng từng điểm trước khi sửa: trang chủ không được gọi API học bài (nó giành chỗ "máy đang học"), cache bài học cập nhật sau mỗi lần nộp, `clientAttemptId` bỏ khi đổi câu trả lời, đồ thị với `pi`/`e`/`ln`, tiền `$` không thành công thức, link chỉ http/https/mailto, nhập số dạng mũ, bản cache cũ không ghi đè được bài của người khác |
+| Kho Moov, "Thêm vào app" | Chưa làm | Tuần 5, việc đầu tiên |
+| App học sinh: trang chủ trung tâm, bản đồ bài học, menu chuyển trung tâm, manifest PWA | Chưa làm | Tuần 5 |
+| DIALOGUE, EXAM | Chưa làm | Tuần 5 |
+| Gamification (XP, streak, huy hiệu, xếp hạng), báo cáo giáo viên, nạp VNPAY | Chưa làm | Tuần 6 và 7 |
 
 **Số liệu:** api có 11 migration (V1–V11), 479 test xanh. Đã chạy thật trên api dev: tải logo qua Tomcat, giới hạn 2MB trả 413, icon phát đúng. Web lint, typecheck và build xanh; 20 kịch bản e2e × 2 kích thước (1366×768, 390×844) = 40 lượt xanh.
 
@@ -71,7 +84,7 @@ Chạy lại ở máy mới: `docker compose -f infra/docker-compose.dev.yml up 
 - Hạ tầng và việc bên kinh doanh ở mục 3 (Zalo ZNS, VNPAY, VM) chưa bắt đầu; ZNS và VNPAY cần thời gian duyệt từ bên ngoài, chậm sẽ ảnh hưởng tuần 2 và 7.
 - Trạng thái trung tâm `SUSPENDED`/`CLOSED` đã chặn tạo lô mã và sửa bài trong Studio (`CENTER_NOT_EDITABLE`). Chưa chặn đăng nhập quản trị, và chưa có phía học sinh (học tới hết hạn mã, tuần 7).
 
-**Còn thiếu của Giai đoạn 1** (ghi 2026-11-05; việc xong thì xoá dòng ở đây và ghi vào bảng trên):
+**Còn thiếu của Giai đoạn 1** (ghi 2026-11-05, cập nhật 2026-11-06; việc xong thì xoá dòng ở đây và ghi vào bảng trên):
 
 Tuần 3 (Studio) còn lại:
 - [ ] `GcsFileStorage`: `putPublic`, `putPrivate` (stream), `deletePrivate`, `signedUrl` (V4, hạn 1 giờ); phát file với `nosniff` và `Content-Security-Policy: sandbox`. Cần bucket `moov-app-public`, `moov-app-media` và tài khoản dịch vụ. Chặn deploy prod.
@@ -82,7 +95,7 @@ Tuần 3 (Studio) còn lại:
 - [ ] Sếp xác nhận: TEACHER được xuất bản và xoá media (mặc định hiện tại).
 
 Các tuần sau (chưa bắt đầu, chi tiết ở mục 6):
-- [ ] Tuần 4 (còn lại sau lát 2): editor và player web cho 7 loại bài; KaTeX, đồ thị; CSP; e2e cả luồng giáo viên soạn, học sinh làm bài.
+- [x] Tuần 4: editor và player web cho 7 loại bài; KaTeX, đồ thị; CSP; e2e cả luồng giáo viên soạn, học sinh làm bài (6/11). Phần còn lại ở mục "Làm tiếp ngày mai".
 - [ ] Tuần 5: DIALOGUE, EXAM; kho Moov và "Thêm vào app"; app học sinh (trang chủ, danh sách khoá, bản đồ bài học, menu chuyển trung tâm, manifest PWA, giao diện trẻ em).
 - [ ] Tuần 6: XP, streak, thanh năng lượng, huy hiệu, bảng xếp hạng tuần; báo cáo giáo viên và xuất Excel (job nền, `export_jobs`); gửi mã qua email; nhập 2 khoá kho.
 - [ ] Tuần 7: nạp VNPAY và đối soát; job mức nạp tối thiểu; CLOSED phía học sinh; gỡ nội dung của Moov admin; reset thiết bị; rà tiếng Việt và Anh; rà bảo mật; backup DB; load test k6.
