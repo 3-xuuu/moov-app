@@ -1,10 +1,18 @@
+import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import type { Block } from './types';
 
+// KaTeX và function-plot nặng: nạp khi cần (AGENTS.md, mục Bundle), không vào bundle chung của app học sinh.
+const RichText = dynamic(() => import('./RichText'), { ssr: false, loading: () => <p aria-hidden="true" className="h-6 animate-pulse rounded bg-raised" /> });
+const GraphPlot = dynamic(() => import('./GraphPlot'), { ssr: false, loading: () => <div aria-hidden="true" className="aspect-[10/7] w-full animate-pulse rounded-[var(--radius-card)] bg-raised" /> });
+
+// Chữ có ký hiệu định dạng (công thức $, nhấn mạnh * _, mã `, tiêu đề #, trích >, liên kết [], danh sách) mới cần Markdown/KaTeX;
+// chữ thường (phần lớn đề bài) hiện ngay, không chờ tải thư viện.
+const NEEDS_RICH = /[$*_`#>\[\]\\~|]|^\s*([-+]|\d+\.)\s/m;
+
 /**
- * Khối nội dung của bài (chữ, ảnh, audio, video, đồ thị). Chữ render thành văn bản thuần: KHÔNG dùng
- * dangerouslySetInnerHTML với nội dung soạn trong Studio (AGENTS.md, mục Bảo mật). Markdown có sanitize và KaTeX
- * (`trust: false`) làm ở bước sau; đồ thị cần `function-plot` nạp bằng next/dynamic.
+ * Khối nội dung của bài (chữ, ảnh, audio, video, đồ thị). KHÔNG dùng dangerouslySetInnerHTML với nội dung soạn trong Studio
+ * (AGENTS.md, mục Bảo mật): chữ qua `RichText` (Markdown, KaTeX `trust: false`, HTML thô bị bỏ), chữ thường là văn bản thuần.
  */
 export function BlockView({ blocks }: { blocks: Block[] }) {
   const t = useTranslations('student.learn');
@@ -14,7 +22,9 @@ export function BlockView({ blocks }: { blocks: Block[] }) {
         // Khối không có id riêng: danh sách chỉ đọc, không đổi thứ tự trong lúc xem, nên index đủ làm key.
         switch (block.type) {
           case 'TEXT':
-            return (
+            return NEEDS_RICH.test(block.markdown) ? (
+              <RichText key={index} markdown={block.markdown} />
+            ) : (
               <p key={index} className="whitespace-pre-line text-base leading-relaxed">
                 {block.markdown}
               </p>
@@ -27,11 +37,7 @@ export function BlockView({ blocks }: { blocks: Block[] }) {
           case 'VIDEO':
             return <VideoEmbed key={index} url={block.url} title={t('video')} />;
           case 'GRAPH':
-            return (
-              <p key={index} className="rounded-[var(--radius-card)] border border-border bg-raised px-3 py-2 text-sm text-muted">
-                {t('graph', { expressions: block.expressions.join(', ') })}
-              </p>
-            );
+            return <GraphPlot key={index} expressions={block.expressions} xMin={block.xMin} xMax={block.xMax} yMin={block.yMin} yMax={block.yMax} />;
         }
       })}
     </div>

@@ -1,0 +1,53 @@
+'use client';
+
+import 'katex/dist/katex.min.css';
+import type { ComponentProps } from 'react';
+import ReactMarkdown from 'react-markdown';
+import rehypeKatex from 'rehype-katex';
+import remarkMath from 'remark-math';
+
+/**
+ * Chữ của bài: Markdown cơ bản và công thức `$...$` / `$$...$$` (KaTeX). Nội dung do giáo viên gõ nên KHÔNG tin:
+ * - react-markdown dựng cây phần tử React, không có `dangerouslySetInnerHTML`; HTML thô trong chữ bị bỏ (`skipHtml`).
+ * - KaTeX `trust: false` (không cho `\href`, `\includegraphics`, `\url`...), `maxExpand` và `maxSize` chặn công thức phình vô hạn,
+ *   `strict: 'ignore'` để cú pháp lạ không ném lỗi; lỗi công thức hiện nguyên mã thay vì làm vỡ trang. Dùng katex >= 0.18.2
+ *   (bản cũ hơn có lỗi bypass `trust`, GHSA-238p-pmpm-9mq7; `overrides` trong package.json giữ bản mới).
+ * - Ảnh trong Markdown bị bỏ: ảnh của bài là khối IMAGE tham chiếu thư viện media, không phải URL tự do (theo dõi người học).
+ * - Link chỉ http, https, mailto (`urlTransform` mặc định của react-markdown, thêm bỏ `javascript:`); mở tab mới, không gửi referrer.
+ * Nạp bằng `next/dynamic` (AGENTS.md, mục Bundle): chỉ trang có chữ cần định dạng mới tải KaTeX.
+ */
+const COMPONENTS: ComponentProps<typeof ReactMarkdown>['components'] = {
+  p: ({ children }) => <p className="text-base leading-relaxed">{children}</p>,
+  ul: ({ children }) => <ul className="list-disc pl-6 text-base leading-relaxed">{children}</ul>,
+  ol: ({ children }) => <ol className="list-decimal pl-6 text-base leading-relaxed">{children}</ol>,
+  h1: ({ children }) => <p className="text-xl font-semibold">{children}</p>,
+  h2: ({ children }) => <p className="text-lg font-semibold">{children}</p>,
+  h3: ({ children }) => <p className="text-base font-semibold">{children}</p>,
+  blockquote: ({ children }) => <blockquote className="border-l-4 border-accent-track pl-4 text-base text-muted">{children}</blockquote>,
+  code: ({ children }) => <code className="rounded bg-raised px-1 py-0.5 text-[0.9em]">{children}</code>,
+  // Link bị `urlTransform` bỏ href (giao thức không cho phép, như javascript:) chỉ còn là chữ, không phải thẻ <a> không đi đâu.
+  a: ({ href, children }) =>
+    href ? (
+      <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent-ink underline underline-offset-2">
+        {children}
+      </a>
+    ) : (
+      <span>{children}</span>
+    ),
+};
+
+export default function RichText({ markdown }: { markdown: string }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <ReactMarkdown
+        remarkPlugins={[remarkMath]}
+        rehypePlugins={[[rehypeKatex, { trust: false, strict: 'ignore', maxExpand: 1000, maxSize: 20, throwOnError: false }]]}
+        skipHtml
+        disallowedElements={['img']}
+        components={COMPONENTS}
+      >
+        {markdown}
+      </ReactMarkdown>
+    </div>
+  );
+}

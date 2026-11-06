@@ -245,7 +245,7 @@
       "unsupported": "Bài tập này chưa hiển thị được trên bản app này. Hãy tải lại trang.",
       "audio": "Nghe audio",
       "video": "Video bài học",
-      "graph": "Đồ thị: {expressions}",
+      "graph": "Đồ thị hàm số: {expressions}",
       "result": {
         "right": "Chính xác",
         "partial": "Đúng một phần",
@@ -302,7 +302,8 @@
         "toDevices": "Quản lý thiết bị",
         "renew": "Nhập mã gia hạn"
       },
-      "emptyLesson": "Bài học này chưa có bài tập nào."
+      "emptyLesson": "Bài học này chưa có bài tập nào.",
+      "graphFailed": "Không vẽ được đồ thị này."
     }
   },
   "moovAdmin": {
@@ -734,7 +735,6 @@
       "blockAlt": "Mô tả ảnh",
       "blockAltHint": "Đọc cho học sinh dùng trình đọc màn hình.",
       "blockAudio": "Audio",
-      "blockGraph": "Đồ thị: {expressions} (chưa sửa được ở bản này)",
       "addText": "Thêm chữ",
       "addImage": "Thêm ảnh",
       "addAudio": "Thêm audio",
@@ -774,7 +774,12 @@
       "numericTolerance": "Sai số cho phép",
       "numericToleranceHint": "Đúng khi lệch không quá số này.",
       "numericUnit": "Đơn vị (tuỳ chọn)",
-      "notNumber": "Hãy nhập một số."
+      "notNumber": "Hãy nhập một số.",
+      "blockTextHint": "Hỗ trợ Markdown (**đậm**, danh sách) và công thức như $x^2$. Công thức riêng một dòng: $$x^2 + y^2$$.",
+      "graphExpressions": "Biểu thức theo x",
+      "graphExpressionsHint": "Mỗi dòng một đồ thị, ví dụ x^2 hoặc sin(x). Hàm: sin, cos, tan, sqrt, abs, log, ln, exp...",
+      "addGraph": "Thêm đồ thị",
+      "graphInvalid": "Đồ thị cần ít nhất một biểu thức và bốn giá trị x min, x max, y min, y max là số."
     }
   }
 }

@@ -24,7 +24,18 @@ async function publishCourseWithEveryActivity(page: Page): Promise<string> {
   const lessonId: string = tree.modules[0].lessons[0].id;
 
   const activities = [
-    { type: 'CONTENT', title: 'Đọc', content: { blocks: [{ type: 'TEXT', markdown: 'Xin chào các bạn' }] } },
+    {
+      type: 'CONTENT',
+      title: 'Đọc',
+      content: {
+        blocks: [
+          { type: 'TEXT', markdown: 'Xin chào các bạn' },
+          // Markdown, công thức và nội dung thù địch (HTML thô, ảnh, link javascript:, \\href của KaTeX) cùng một khối.
+          { type: 'TEXT', markdown: '**Đậm** và $x^2$\n\n- mục một\n- mục hai\n\n<img src=x onerror="window.__xss=1"> [bấm](javascript:window.__xss=2) ![ảnh](https://example.com/a.png) $\\href{javascript:window.__xss=3}{click}$' },
+          { type: 'GRAPH', expressions: ['x^2'], xMin: -5, xMax: 5, yMin: -5, yMax: 25 },
+        ],
+      },
+    },
     { type: 'FLASHCARD', title: 'Thẻ từ', content: { cards: [{ front: 'cat', back: 'con mèo' }, { front: 'dog', back: 'con chó' }] } },
     {
       type: 'MCQ',
@@ -119,6 +130,17 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
 
   // 1. CONTENT
   await expect(student.getByText('Xin chào các bạn')).toBeVisible();
+  // Markdown, KaTeX và đồ thị hiện ra; nội dung thù địch chỉ là chữ vô hại.
+  await expect(student.locator('strong', { hasText: 'Đậm' })).toBeVisible();
+  await expect(student.locator('.katex').first()).toBeVisible();
+  await expect(student.locator('li', { hasText: 'mục hai' })).toBeVisible();
+  await expect(student.locator('svg.function-plot')).toBeVisible();
+  await expect(student.locator('img[src="x"]')).toHaveCount(0);
+  await expect(student.locator('img[src^="https://example.com"]')).toHaveCount(0);
+  await expect(student.locator('a[href^="javascript:"]')).toHaveCount(0);
+  await expect(student.locator('a', { hasText: 'bấm' })).toHaveCount(0);
+  await student.waitForTimeout(500);
+  expect(await student.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
   await student.getByRole('button', { name: 'Đã xong, tiếp tục' }).click();
   await student.getByRole('button', { name: 'Tiếp tục' }).click();
 

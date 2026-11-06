@@ -19,7 +19,7 @@ import { NumericEditor } from '../numeric/Editor';
 import { OrderEditor } from '../order/Editor';
 import { isRecord } from '../types';
 import { TextInput } from './fields';
-import { blankContent, isActivityType, isGraded, parseContent, parseDecimal, serialize, type ActivityType, type EContent } from './model';
+import { blankContent, hasInvalidGraph, isActivityType, isGraded, parseContent, parseDecimal, serialize, type ActivityType, type EContent } from './model';
 
 type CourseTree = components['schemas']['CourseTree'];
 
@@ -100,6 +100,7 @@ function EditorForm({ courseId, target, initial }: { courseId: string; target: T
     const pointsValue = points.trim() === '' ? undefined : Number(points);
     if (pointsValue !== undefined && (!Number.isInteger(pointsValue) || pointsValue < 0 || pointsValue > 1000)) return setLocalError(t('pointsInvalid'));
     if (content.type === 'NUMERIC' && (parseDecimal(content.answer) === null || (parseDecimal(content.tolerance) ?? -1) < 0)) return setLocalError(t('numericInvalid'));
+    if (hasInvalidGraph(content)) return setLocalError(t('graphInvalid'));
     save.mutate({ type, title: trimmed, points: isGraded(type) ? pointsValue : undefined, content: serialize(content) });
   }
 

@@ -28,8 +28,8 @@ export type EBlock = Keyed &
     | { type: 'IMAGE'; mediaId: string; alt: string }
     | { type: 'AUDIO'; mediaId: string }
     | { type: 'VIDEO'; url: string }
-    // Chưa có trình soạn đồ thị (cần function-plot): khối đã có được giữ nguyên, sửa ở bản sau.
-    | { type: 'GRAPH'; expressions: string[]; xMin: number; xMax: number; yMin: number; yMax: number }
+    // Biểu thức mỗi dòng một cái; khoảng giữ dạng chuỗi lúc gõ, đổi thành số khi gửi.
+    | { type: 'GRAPH'; expressions: string; xMin: string; xMax: string; yMin: string; yMax: string }
   );
 
 export type EContent =
@@ -121,7 +121,7 @@ function parseBlock(entry: Record<string, unknown>): EBlock | null {
     case 'GRAPH': {
       const { expressions, xMin, xMax, yMin, yMax } = entry;
       if (!Array.isArray(expressions) || typeof xMin !== 'number' || typeof xMax !== 'number' || typeof yMin !== 'number' || typeof yMax !== 'number') return null;
-      return { _k, type: 'GRAPH', expressions: expressions.filter((e): e is string => typeof e === 'string'), xMin, xMax, yMin, yMax };
+      return { _k, type: 'GRAPH', expressions: expressions.filter((e): e is string => typeof e === 'string').join('\n'), xMin: String(xMin), xMax: String(xMax), yMin: String(yMin), yMax: String(yMax) };
     }
     default:
       return null;
@@ -196,7 +196,14 @@ function wireBlocks(blocks: EBlock[]) {
       case 'VIDEO':
         return { type: block.type, url: block.url.trim() };
       case 'GRAPH':
-        return { type: block.type, expressions: block.expressions, xMin: block.xMin, xMax: block.xMax, yMin: block.yMin, yMax: block.yMax };
+        return {
+          type: block.type,
+          expressions: block.expressions.split('\n').map((line) => line.trim()).filter((line) => line !== ''),
+          xMin: parseDecimal(block.xMin),
+          xMax: parseDecimal(block.xMax),
+          yMin: parseDecimal(block.yMin),
+          yMax: parseDecimal(block.yMax),
+        };
     }
   });
 }
@@ -241,3 +248,25 @@ export type EditorProps<K extends EContent['type']> = {
   content: Extract<EContent, { type: K }>;
   onChange: (content: Extract<EContent, { type: K }>) => void;
 };
+
+/** Mọi khối của nội dung (đề bài hoặc trang), để kiểm tra chung trước khi gửi. */
+export function blocksOf(content: EContent): EBlock[] {
+  switch (content.type) {
+    case 'CONTENT':
+      return content.blocks;
+    case 'MCQ':
+    case 'NUMERIC':
+      return content.prompt;
+    default:
+      return [];
+  }
+}
+
+/** Khối đồ thị có khoảng không phải số, hoặc không có biểu thức nào: báo ngay ở trình duyệt thay vì lỗi chung của api. */
+export function hasInvalidGraph(content: EContent): boolean {
+  return blocksOf(content).some(
+    (block) =>
+      block.type === 'GRAPH' &&
+      (block.expressions.trim() === '' || [block.xMin, block.xMax, block.yMin, block.yMax].some((value) => parseDecimal(value) === null)),
+  );
+}

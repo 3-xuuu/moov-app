@@ -245,7 +245,7 @@
       "unsupported": "This activity can't be shown in this version of the app. Reload the page.",
       "audio": "Play audio",
       "video": "Lesson video",
-      "graph": "Graph: {expressions}",
+      "graph": "Graph of: {expressions}",
       "result": {
         "right": "Correct",
         "partial": "Partly correct",
@@ -302,7 +302,8 @@
         "toDevices": "Manage devices",
         "renew": "Enter a renewal code"
       },
-      "emptyLesson": "This lesson doesn't have any activities yet."
+      "emptyLesson": "This lesson doesn't have any activities yet.",
+      "graphFailed": "Couldn't draw this graph."
     }
   },
   "moovAdmin": {
@@ -734,7 +735,6 @@
       "blockAlt": "Image description",
       "blockAltHint": "Read out to students using a screen reader.",
       "blockAudio": "Audio",
-      "blockGraph": "Graph: {expressions} (can't be edited in this version)",
       "addText": "Add text",
       "addImage": "Add image",
       "addAudio": "Add audio",
@@ -774,7 +774,12 @@
       "numericTolerance": "Tolerance",
       "numericToleranceHint": "Correct when the difference is at most this.",
       "numericUnit": "Unit (optional)",
-      "notNumber": "Enter a number."
+      "notNumber": "Enter a number.",
+      "blockTextHint": "Supports Markdown (**bold**, lists) and formulas like $x^2$. Display formulas: $$x^2 + y^2$$.",
+      "graphExpressions": "Expressions in x",
+      "graphExpressionsHint": "One graph per line, e.g. x^2 or sin(x). Functions: sin, cos, tan, sqrt, abs, log, ln, exp...",
+      "addGraph": "Add graph",
+      "graphInvalid": "A graph needs at least one expression and numeric x min, x max, y min, y max."
     }
   }
 }

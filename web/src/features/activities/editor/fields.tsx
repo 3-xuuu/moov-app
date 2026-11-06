@@ -130,8 +130,8 @@ export function MediaPicker({ kind, value, onChange, label }: { kind: 'IMAGE' | 
 // ── Danh sách khối nội dung ────────────────────────────────────────────────────
 
 /**
- * Soạn danh sách khối (đề bài, trang lý thuyết): chữ, ảnh, audio, link video. Khối đồ thị đã có thì giữ nguyên (chưa có trình
- * soạn). Chữ là văn bản thuần ở bản này: Markdown và công thức render ở bản sau.
+ * Soạn danh sách khối (đề bài, trang lý thuyết): chữ (Markdown và công thức KaTeX), ảnh, audio, link video, đồ thị. Api kiểm tra
+ * lại tất cả (biểu thức chỉ nhận ký tự và hàm toán học, khoảng hữu hạn).
  */
 export function BlocksEditor({ label, blocks, onChange }: { label: string; blocks: EBlock[]; onChange: (blocks: EBlock[]) => void }) {
   const t = useTranslations('centerAdmin.activityEditor');
@@ -140,6 +140,8 @@ export function BlocksEditor({ label, blocks, onChange }: { label: string; block
   const setMarkdown = (key: string, markdown: string) => map(key, (block) => (block.type === 'TEXT' ? { ...block, markdown } : block));
   const setUrl = (key: string, url: string) => map(key, (block) => (block.type === 'VIDEO' ? { ...block, url } : block));
   const setAlt = (key: string, alt: string) => map(key, (block) => (block.type === 'IMAGE' ? { ...block, alt } : block));
+  const setGraph = (key: string, patch: Partial<Record<'expressions' | 'xMin' | 'xMax' | 'yMin' | 'yMax', string>>) =>
+    map(key, (block) => (block.type === 'GRAPH' ? { ...block, ...patch } : block));
   const setMedia = (key: string, mediaId: string) => map(key, (block) => (block.type === 'IMAGE' || block.type === 'AUDIO' ? { ...block, mediaId } : block));
   const add = (block: EBlock) => onChange([...blocks, block]);
 
@@ -153,7 +155,7 @@ export function BlocksEditor({ label, blocks, onChange }: { label: string; block
             title={t(`block.${block.type}`)}
             controls={<RowControls index={index} length={blocks.length} label={t(`block.${block.type}`)} onMove={(from, to) => onChange(moved(blocks, from, to))} onRemove={() => onChange(blocks.filter((entry) => entry._k !== block._k))} />}
           >
-            {block.type === 'TEXT' ? <TextArea label={t('blockText')} value={block.markdown} maxLength={4000} rows={4} onChange={(markdown) => setMarkdown(block._k, markdown)} /> : null}
+            {block.type === 'TEXT' ? <TextArea label={t('blockText')} hint={t('blockTextHint')} value={block.markdown} maxLength={4000} rows={4} onChange={(markdown) => setMarkdown(block._k, markdown)} /> : null}
             {block.type === 'VIDEO' ? <TextInput label={t('blockVideo')} hint={t('blockVideoHint')} value={block.url} maxLength={300} onChange={(url) => setUrl(block._k, url)} /> : null}
             {block.type === 'IMAGE' ? (
               <>
@@ -162,7 +164,17 @@ export function BlocksEditor({ label, blocks, onChange }: { label: string; block
               </>
             ) : null}
             {block.type === 'AUDIO' ? <MediaPicker kind="AUDIO" label={t('blockAudio')} value={block.mediaId} onChange={(mediaId) => setMedia(block._k, mediaId)} /> : null}
-            {block.type === 'GRAPH' ? <p className="text-sm text-muted">{t('blockGraph', { expressions: block.expressions.join(', ') })}</p> : null}
+            {block.type === 'GRAPH' ? (
+              <>
+                <TextArea label={t('graphExpressions')} hint={t('graphExpressionsHint')} value={block.expressions} rows={2} onChange={(expressions) => setGraph(block._k, { expressions })} />
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <TextInput label="x min" inputMode="decimal" value={block.xMin} maxLength={12} onChange={(xMin) => setGraph(block._k, { xMin })} />
+                  <TextInput label="x max" inputMode="decimal" value={block.xMax} maxLength={12} onChange={(xMax) => setGraph(block._k, { xMax })} />
+                  <TextInput label="y min" inputMode="decimal" value={block.yMin} maxLength={12} onChange={(yMin) => setGraph(block._k, { yMin })} />
+                  <TextInput label="y max" inputMode="decimal" value={block.yMax} maxLength={12} onChange={(yMax) => setGraph(block._k, { yMax })} />
+                </div>
+              </>
+            ) : null}
           </ItemCard>
         ))}
       </ul>
@@ -171,6 +183,7 @@ export function BlocksEditor({ label, blocks, onChange }: { label: string; block
         <Button onClick={() => add({ _k: newKey(), type: 'IMAGE', mediaId: '', alt: '' })}>{t('addImage')}</Button>
         <Button onClick={() => add({ _k: newKey(), type: 'AUDIO', mediaId: '' })}>{t('addAudio')}</Button>
         <Button onClick={() => add({ _k: newKey(), type: 'VIDEO', url: '' })}>{t('addVideo')}</Button>
+        <Button onClick={() => add({ _k: newKey(), type: 'GRAPH', expressions: 'x^2', xMin: '-5', xMax: '5', yMin: '-5', yMax: '25' })}>{t('addGraph')}</Button>
       </div>
     </fieldset>
   );

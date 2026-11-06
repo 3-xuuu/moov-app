@@ -64,6 +64,22 @@ test('giáo viên thêm, sửa bài tập trên giao diện rồi xuất bản',
   await page.getByRole('button', { name: 'Lưu bài tập' }).click();
   await expect(page.getByRole('link', { name: 'Tính' })).toBeVisible();
 
+  // ── Trang nội dung có đồ thị: khoảng không phải số bị chặn ngay, rồi lưu và mở lại thấy đúng giá trị ──
+  await page.getByLabel('Loại bài tập').selectOption('CONTENT');
+  await page.getByRole('button', { name: 'Thêm bài tập' }).click();
+  await page.getByLabel('Tên bài tập').fill('Đồ thị');
+  await page.getByLabel('Nội dung chữ').fill('Đồ thị của $x^2$');
+  await page.getByRole('button', { name: 'Thêm đồ thị' }).click();
+  await page.getByLabel('x max').fill('abc');
+  await page.getByRole('button', { name: 'Lưu bài tập' }).click();
+  await expect(page.getByText('Đồ thị cần ít nhất một biểu thức', { exact: false })).toBeVisible();
+  await page.getByLabel('x max').fill('4');
+  await page.getByRole('button', { name: 'Lưu bài tập' }).click();
+  await page.getByRole('link', { name: 'Đồ thị', exact: true }).click();
+  await expect(page.getByLabel('Biểu thức theo x')).toHaveValue('x^2');
+  await expect(page.getByLabel('x max')).toHaveValue('4');
+  await page.getByRole('link', { name: 'Huỷ' }).click();
+
   // ── Xoá có xác nhận ──
   await page.getByRole('button', { name: 'Xoá bài tập Tính' }).click();
   await page.getByRole('button', { name: 'Xoá bài tập?' }).click();
