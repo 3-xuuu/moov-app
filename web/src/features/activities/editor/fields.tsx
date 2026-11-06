@@ -1,0 +1,177 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
+import { useId, type ReactNode } from 'react';
+import { api } from '@/shared/api/http';
+import type { components } from '@/shared/api/schema';
+import { Button } from '@/shared/ui/Button';
+import { ArrowDownIcon, ArrowUpIcon, CloseIcon } from '@/shared/ui/icons';
+import { newKey, newTextBlock, type EBlock } from './model';
+
+type MediaPage = components['schemas']['PageResponseMediaView'];
+
+const CONTROL = 'block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent-track';
+
+/** Ô nhập một dòng có nhãn thấy được (nhãn ẩn thì giáo viên mất ngữ cảnh khi form dài). */
+export function TextInput({ label, value, onChange, maxLength, hint, inputMode }: { label: string; value: string; onChange: (value: string) => void; maxLength?: number; hint?: ReactNode; inputMode?: 'decimal' | 'text' }) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium">{label}</label>
+      <input id={id} value={value} maxLength={maxLength} inputMode={inputMode} autoComplete="off" onChange={(event) => onChange(event.target.value)} className={`${CONTROL} h-10`} />
+      {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
+    </div>
+  );
+}
+
+export function TextArea({ label, value, onChange, maxLength, rows = 3, hint }: { label: string; value: string; onChange: (value: string) => void; maxLength?: number; rows?: number; hint?: ReactNode }) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium">{label}</label>
+      <textarea id={id} value={value} maxLength={maxLength} rows={rows} onChange={(event) => onChange(event.target.value)} className={`${CONTROL} py-2`} />
+      {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
+    </div>
+  );
+}
+
+export function Checkbox({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="flex min-h-10 items-center gap-2 text-sm">
+      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="size-5 accent-[var(--accent)]" />
+      {label}
+    </label>
+  );
+}
+
+/** Lời giải: chỉ hiện cho học sinh SAU khi nộp (api bỏ khỏi bài phát). */
+export function ExplanationField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const t = useTranslations('centerAdmin.activityEditor');
+  return <TextArea label={t('explanation')} hint={t('explanationHint')} value={value} onChange={onChange} maxLength={1000} rows={2} />;
+}
+
+/** Đổi chỗ và xoá một mục của danh sách. `index` của mục, `length` để khoá nút ở hai đầu. */
+export function RowControls({ index, length, label, onMove, onRemove, minLength = 1 }: { index: number; length: number; label: string; onMove: (from: number, to: number) => void; onRemove: () => void; minLength?: number }) {
+  const t = useTranslations('centerAdmin.activityEditor');
+  const btn = 'flex size-11 items-center justify-center rounded-[var(--radius-control)] hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-30';
+  return (
+    <span className="flex shrink-0">
+      <button type="button" className={btn} aria-label={t('moveUp', { label })} disabled={index === 0} onClick={() => onMove(index, index - 1)}><ArrowUpIcon /></button>
+      <button type="button" className={btn} aria-label={t('moveDown', { label })} disabled={index === length - 1} onClick={() => onMove(index, index + 1)}><ArrowDownIcon /></button>
+      <button type="button" className={`${btn} text-negative`} aria-label={t('remove', { label })} disabled={length <= minLength} onClick={onRemove}><CloseIcon /></button>
+    </span>
+  );
+}
+
+/** Dời phần tử `from` tới vị trí `to`, trả mảng mới. */
+export function moved<T>(list: T[], from: number, to: number): T[] {
+  if (to < 0 || to >= list.length) return list;
+  const next = [...list];
+  const [item] = next.splice(from, 1);
+  if (item === undefined) return list;
+  next.splice(to, 0, item);
+  return next;
+}
+
+/** Thẻ bọc một mục của danh sách (đáp án, cặp, thẻ...): tiêu đề nhỏ, nút điều khiển, nội dung. */
+export function ItemCard({ title, controls, children }: { title: string; controls: ReactNode; children: ReactNode }) {
+  return (
+    <li className="rounded-[var(--radius-card)] border border-border bg-surface p-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="text-sm font-medium text-muted">{title}</span>
+        {controls}
+      </div>
+      <div className="flex flex-col gap-3">{children}</div>
+    </li>
+  );
+}
+
+// ── Chọn media từ thư viện ─────────────────────────────────────────────────────
+
+/**
+ * Chọn ảnh hoặc audio đã tải lên thư viện (`/admin/media`). Bài tập chỉ lưu id media, URL ký dựng lúc phát (api). Danh sách tối đa
+ * 100 file gần nhất (trần của một trang); thư viện lớn hơn thì cần ô tìm, làm khi có nhu cầu.
+ */
+export function MediaPicker({ kind, value, onChange, label }: { kind: 'IMAGE' | 'AUDIO'; value: string; onChange: (id: string) => void; label: string }) {
+  const t = useTranslations('centerAdmin.activityEditor');
+  const id = useId();
+  const media = useQuery({
+    queryKey: ['admin', 'media', 'picker', kind],
+    queryFn: () => api.get<MediaPage>('/api/admin/media', { kind, size: 100 }),
+    // URL ký trong danh sách sống 1 giờ; chỉ dùng để xem trước.
+    staleTime: 5 * 60_000,
+  });
+  const files = media.data?.items ?? [];
+  const selected = files.find((file) => file.id === value);
+
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium">{label}</label>
+      <select id={id} value={value} onChange={(event) => onChange(event.target.value)} className={`${CONTROL} h-10`}>
+        <option value="">{media.isPending ? '…' : t('mediaNone')}</option>
+        {/* Media đã chọn mà không còn trong 100 file gần nhất: vẫn giữ trong ô chọn để lưu không làm mất. */}
+        {value && !selected ? <option value={value}>{t('mediaUnknown')}</option> : null}
+        {files.map((file) => (
+          <option key={file.id} value={file.id}>{file.originalName}</option>
+        ))}
+      </select>
+      {media.isError ? <p className="mt-1 text-xs text-negative">{t('mediaLoadFailed')}</p> : null}
+      {files.length === 0 && media.isSuccess ? <p className="mt-1 text-xs text-muted">{t('mediaEmpty')}</p> : null}
+      {selected?.url && kind === 'IMAGE' ? (
+        // eslint-disable-next-line @next/next/no-img-element -- URL ký đổi mỗi giờ (AGENTS.md, mục Giao diện)
+        <img src={selected.url} alt="" width={160} height={100} className="mt-2 h-auto max-h-24 w-auto rounded-[var(--radius-control)]" />
+      ) : null}
+      {selected?.url && kind === 'AUDIO' ? <audio controls preload="metadata" src={selected.url} className="mt-2 w-full" aria-label={selected.originalName} /> : null}
+    </div>
+  );
+}
+
+// ── Danh sách khối nội dung ────────────────────────────────────────────────────
+
+/**
+ * Soạn danh sách khối (đề bài, trang lý thuyết): chữ, ảnh, audio, link video. Khối đồ thị đã có thì giữ nguyên (chưa có trình
+ * soạn). Chữ là văn bản thuần ở bản này: Markdown và công thức render ở bản sau.
+ */
+export function BlocksEditor({ label, blocks, onChange }: { label: string; blocks: EBlock[]; onChange: (blocks: EBlock[]) => void }) {
+  const t = useTranslations('centerAdmin.activityEditor');
+  // Mỗi trường một hàm có kiểm tra loại khối: spread một union với Partial của nó thì TypeScript không giữ được liên hệ type-trường.
+  const map = (key: string, change: (block: EBlock) => EBlock) => onChange(blocks.map((block) => (block._k === key ? change(block) : block)));
+  const setMarkdown = (key: string, markdown: string) => map(key, (block) => (block.type === 'TEXT' ? { ...block, markdown } : block));
+  const setUrl = (key: string, url: string) => map(key, (block) => (block.type === 'VIDEO' ? { ...block, url } : block));
+  const setAlt = (key: string, alt: string) => map(key, (block) => (block.type === 'IMAGE' ? { ...block, alt } : block));
+  const setMedia = (key: string, mediaId: string) => map(key, (block) => (block.type === 'IMAGE' || block.type === 'AUDIO' ? { ...block, mediaId } : block));
+  const add = (block: EBlock) => onChange([...blocks, block]);
+
+  return (
+    <fieldset className="flex flex-col gap-3">
+      <legend className="mb-1 text-sm font-medium">{label}</legend>
+      <ul className="flex flex-col gap-2">
+        {blocks.map((block, index) => (
+          <ItemCard
+            key={block._k}
+            title={t(`block.${block.type}`)}
+            controls={<RowControls index={index} length={blocks.length} label={t(`block.${block.type}`)} onMove={(from, to) => onChange(moved(blocks, from, to))} onRemove={() => onChange(blocks.filter((entry) => entry._k !== block._k))} />}
+          >
+            {block.type === 'TEXT' ? <TextArea label={t('blockText')} value={block.markdown} maxLength={4000} rows={4} onChange={(markdown) => setMarkdown(block._k, markdown)} /> : null}
+            {block.type === 'VIDEO' ? <TextInput label={t('blockVideo')} hint={t('blockVideoHint')} value={block.url} maxLength={300} onChange={(url) => setUrl(block._k, url)} /> : null}
+            {block.type === 'IMAGE' ? (
+              <>
+                <MediaPicker kind="IMAGE" label={t('blockImage')} value={block.mediaId} onChange={(mediaId) => setMedia(block._k, mediaId)} />
+                <TextInput label={t('blockAlt')} hint={t('blockAltHint')} value={block.alt} maxLength={200} onChange={(alt) => setAlt(block._k, alt)} />
+              </>
+            ) : null}
+            {block.type === 'AUDIO' ? <MediaPicker kind="AUDIO" label={t('blockAudio')} value={block.mediaId} onChange={(mediaId) => setMedia(block._k, mediaId)} /> : null}
+            {block.type === 'GRAPH' ? <p className="text-sm text-muted">{t('blockGraph', { expressions: block.expressions.join(', ') })}</p> : null}
+          </ItemCard>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => add(newTextBlock())}>{t('addText')}</Button>
+        <Button onClick={() => add({ _k: newKey(), type: 'IMAGE', mediaId: '', alt: '' })}>{t('addImage')}</Button>
+        <Button onClick={() => add({ _k: newKey(), type: 'AUDIO', mediaId: '' })}>{t('addAudio')}</Button>
+        <Button onClick={() => add({ _k: newKey(), type: 'VIDEO', url: '' })}>{t('addVideo')}</Button>
+      </div>
+    </fieldset>
+  );
+}

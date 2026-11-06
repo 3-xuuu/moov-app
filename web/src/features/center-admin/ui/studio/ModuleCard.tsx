@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { StatusPill } from '@/shared/ui/StatusPill';
+import { ActivityList } from './ActivityList';
 import { InlineForm } from './InlineForm';
 import { SortableItem, SortableList } from './SortableList';
 
@@ -15,6 +16,7 @@ export const LESSON_KINDS = ['STANDARD', 'EXAM'] as const;
 const TITLE_MAX = 200;
 
 type Props = {
+  courseId: string;
   module: ModuleNode;
   /** Tay cầm kéo module, do danh sách module đưa xuống. */
   handle: React.ReactNode;
@@ -25,10 +27,12 @@ type Props = {
   onUpdateLesson: (lessonId: string, title: string, kind: string) => void;
   onDeleteLesson: (lessonId: string) => void;
   onReorderLessons: (ids: string[]) => void;
+  onDeleteActivity: (activityId: string) => void;
+  onReorderActivities: (lessonId: string, ids: string[]) => void;
 };
 
 /** Một module: tên, các bài học kéo thả được, thêm bài. Xoá hai bước để bấm nhầm không mất cả module. */
-export function ModuleCard({ module, handle, pending, onRename, onDelete, onAddLesson, onUpdateLesson, onDeleteLesson, onReorderLessons }: Props) {
+export function ModuleCard({ courseId, module, handle, pending, onRename, onDelete, onAddLesson, onUpdateLesson, onDeleteLesson, onReorderLessons, onDeleteActivity, onReorderActivities }: Props) {
   const t = useTranslations('centerAdmin.studio');
   const lessons = module.lessons ?? [];
   const [renaming, setRenaming] = useState(false);
@@ -99,6 +103,7 @@ export function ModuleCard({ module, handle, pending, onRename, onDelete, onAddL
               return (
                 <SortableItem key={id} id={id} title={lesson.title ?? ''}>
                   {(lessonHandle) => (
+                    <>
                     <div className="flex items-center gap-1 rounded-[var(--radius-control)] bg-surface">
                       {lessonHandle}
                       {editingLesson === id ? (
@@ -138,6 +143,15 @@ export function ModuleCard({ module, handle, pending, onRename, onDelete, onAddL
                         </>
                       )}
                     </div>
+                    <ActivityList
+                      courseId={courseId}
+                      lessonId={id}
+                      activities={lesson.activities ?? []}
+                      pending={pending}
+                      onDelete={onDeleteActivity}
+                      onReorder={(ids) => onReorderActivities(id, ids)}
+                    />
+                    </>
                   )}
                 </SortableItem>
               );

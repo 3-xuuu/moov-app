@@ -58,7 +58,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
     edit.mutate(call);
   }
 
-  async function reorder(kind: 'modules' | 'lessons', ids: string[], moduleId?: string) {
+  async function reorder(kind: 'modules' | 'lessons' | 'activities', ids: string[], parentId?: string) {
     // Huỷ lần tải lại đang chạy: nó về sau thứ tự vừa kéo sẽ đè bản cũ lên màn hình.
     await queryClient.cancelQueries({ queryKey: key });
     // Hiện thứ tự mới ngay, rồi gửi lên server.
@@ -69,16 +69,34 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
         const modules = byId(tree.modules);
         return { ...tree, modules: ids.flatMap((id) => modules.get(id) ?? []) };
       }
+      if (kind === 'activities') {
+        return {
+          ...tree,
+          modules: (tree.modules ?? []).map((module) => ({
+            ...module,
+            lessons: (module.lessons ?? []).map((lesson) => {
+              if (lesson.id !== parentId) return lesson;
+              const activities = byId(lesson.activities);
+              return { ...lesson, activities: ids.flatMap((id) => activities.get(id) ?? []) };
+            }),
+          })),
+        };
+      }
       return {
         ...tree,
         modules: (tree.modules ?? []).map((module) => {
-          if (module.id !== moduleId) return module;
+          if (module.id !== parentId) return module;
           const lessons = byId(module.lessons);
           return { ...module, lessons: ids.flatMap((id) => lessons.get(id) ?? []) };
         }),
       };
     });
-    const path = kind === 'modules' ? `/api/admin/courses/${courseId}/modules/order` : `/api/admin/courses/${courseId}/modules/${moduleId}/lessons/order`;
+    const path =
+      kind === 'modules'
+        ? `/api/admin/courses/${courseId}/modules/order`
+        : kind === 'lessons'
+          ? `/api/admin/courses/${courseId}/modules/${parentId}/lessons/order`
+          : `/api/admin/courses/${courseId}/lessons/${parentId}/activities/order`;
     run(() => api.put<CourseTree>(path, { ids }));
   }
 
@@ -159,6 +177,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
                 <SortableItem key={id} id={id} title={module.title ?? ''}>
                   {(handle) => (
                     <ModuleCard
+                      courseId={courseId}
                       module={module}
                       handle={handle}
                       pending={busy}
@@ -168,6 +187,8 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
                       onUpdateLesson={(lessonId, title, kind) => run(() => api.patch<CourseTree>(`/api/admin/courses/${courseId}/lessons/${lessonId}`, { title, kind }))}
                       onDeleteLesson={(lessonId) => run(() => api.del<CourseTree>(`/api/admin/courses/${courseId}/lessons/${lessonId}`))}
                       onReorderLessons={(ids) => reorder('lessons', ids, id)}
+                      onDeleteActivity={(activityId) => run(() => api.del<CourseTree>(`/api/admin/courses/${courseId}/activities/${activityId}`))}
+                      onReorderActivities={(lessonId, ids) => reorder('activities', ids, lessonId)}
                     />
                   )}
                 </SortableItem>
