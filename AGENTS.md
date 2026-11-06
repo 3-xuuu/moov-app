@@ -388,6 +388,8 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 
 **Bảo mật**
 
+- CSP (`web/src/shared/csp.ts`, gắn ở `proxy.ts`): nonce theo request, script không `unsafe-inline`. Thêm nguồn ngoài (ảnh, audio, iframe, `connect-src`) thì sửa ở đó và chạy e2e: vi phạm CSP hiện ở console, `learning.spec.ts` kiểm tra. Trang nào tĩnh hoá (SSG) sẽ mất script vì nonce không có: mọi trang phải render theo request. `MEDIA_ORIGIN` (mặc định `https://storage.googleapis.com`) là nguồn ảnh/audio của bucket media ở prod.
+
 - Không dùng `dangerouslySetInnerHTML` với nội dung soạn trong Studio. Markdown render qua thư viện có sanitize. KaTeX để `trust: false`.
 - Token chỉ nằm trong cookie HttpOnly. Không lưu token vào `localStorage`.
 - `device_uid` do API đặt trong cookie HttpOnly (plan mục 4.6). Web không lưu nó bằng JS.

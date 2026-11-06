@@ -21,7 +21,7 @@ Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần �
 **Làm tiếp ở phiên sau, theo thứ tự:**
 1. Player web: còn render Markdown có sanitize, KaTeX (`trust: false`) và đồ thị `function-plot` (nạp bằng `next/dynamic`; hiện bài chữ là văn bản thuần, đồ thị chỉ in biểu thức), kéo bằng ngón tay cho ORDER (hiện có nút lên/xuống), giữ đáp án khi mất mạng sau khi tải lại trang (hiện chỉ giữ trong lúc trang còn mở, gửi lại cùng `clientAttemptId`), âm thanh hiệu ứng.
 2. Editor: còn trình soạn khối đồ thị (cần `function-plot`), xem trước bài như học sinh thấy, ô tìm trong bộ chọn media (hiện liệt kê 100 file gần nhất), cảnh báo khi rời trang có thay đổi chưa lưu, chuyển bài tập sang bài học khác.
-3. CSP (cookie đăng nhập dùng chung cả tên miền: phải có trước khi giáo viên nhập nội dung tự do) và `npm run gen:api` mỗi khi đổi DTO.
+3. CSP đã có (6/11). Còn: chạy thử trên VM thật (nguồn media là bucket GCS, biến `MEDIA_ORIGIN`), và `npm run gen:api` mỗi khi đổi DTO.
 4. E2E: phía học sinh đã có (`web/e2e/learning.spec.ts`: làm đủ 7 loại, đáp án không lộ trước khi nộp, tiến độ 7/7). Giáo viên soạn bài tập hiện đi qua API (`learning.spec.ts`, `addActivityToEveryLesson` ở `studio.spec.ts`): thay bằng thao tác trên giao diện khi editor có.
 
 Chạy lại ở máy mới: `docker compose -f infra/docker-compose.dev.yml up -d`, `cd api && bash ./gradlew bootRun`, `cd web && APP_DOMAIN=app.localhost npm run dev`. Nếu DB dev lỗi "Migrations have failed validation": một migration chưa lên main từng bị sửa sau khi chạy, xoá bảng của nó và dòng tương ứng trong `flyway_schema_history` (chỉ DB dev). Nếu trang trung tâm 404 sau khi chạy `next build`: xoá `web/.next`.
@@ -54,7 +54,8 @@ Chạy lại ở máy mới: `docker compose -f infra/docker-compose.dev.yml up 
 | Tuần 4, lát 2: phía học sinh (api) | Xong | Migration V10 (`activity_attempts`, `activity_progress`). Học sinh chỉ đọc bản đã xuất bản (`PublishedCourses`, cache theo id bản), nhận bài đã bỏ đáp án và lời giải, ORDER và vế phải của MATCH được xáo. `ActivityScorer` chấm 7 loại phía server (MCQ và NUMERIC đúng/sai, FILL_BLANK, MATCH, ORDER theo tỉ lệ), đáp án đúng và lời giải chỉ trả sau khi nộp. Nộp bài với `clientAttemptId`: gửi lại trả kết quả cũ, không tính hai lần; chỉ lần nộp đầu tính điểm (`counted`), tính bằng chính câu upsert của bảng tiến độ nên song song vẫn chỉ một lần. Quyền học theo `enrollments` còn hạn (hết hạn 403 `ENROLLMENT_EXPIRED`, chưa kích hoạt 404), qua cổng máy đang học. Hạn mức nộp bài là setting `learning.attempts_per_hour`. `lesson_progress` không làm: tiến độ bài học tính từ `activity_progress`. Đã qua một lượt review riêng, sửa 1 lỗi nặng (id của MATCH trùng đáp án) và các điểm có căn cứ (V11). Chưa có giao diện |
 | Tuần 4, lát 3: player web của học sinh | Xong (6/11) | Trang chủ có link và thanh tiến độ, `/courses/<id>` (sườn kèm tiến độ), `/courses/<id>/lessons/<id>` (từng bài tập: nộp, kết quả đúng sai kèm đáp án và lời giải, làm lại). 7 player ở `web/src/features/activities/<loại>/`; MATCH nối bằng chạm, ORDER bằng nút lên/xuống. Lỗi 409 máy học (`OTHER_DEVICE_ACTIVE`) và `ENROLLMENT_EXPIRED` xử lý một chỗ (`StudentError`). E2E `learning.spec.ts` ở 2 kích thước xanh. Chưa thử trên máy thật |
 | Tuần 4, lát 4: editor web của giáo viên | Xong (6/11) | Trang `/admin/courses/<khoá>/lessons/<bài>/activities/new?type=` và `/admin/courses/<khoá>/activities/<id>`; mỗi bài học trong Studio có danh sách bài tập (kéo thả, sửa, xoá hai bước, thêm theo loại). 7 editor ở `web/src/features/activities/<loại>/Editor.tsx`, mô hình dữ liệu ở `editor/model.ts` (`_k` là khoá cục bộ, không gửi lên). Lỗi `ACTIVITY_INVALID` hiện nguyên câu của api. E2E `activity-editor.spec.ts` ở 2 kích thước xanh. Chưa thử trên máy thật |
-| Tuần 4, lát 5 trở đi | Chưa làm | Markdown/KaTeX/đồ thị (soạn và hiển thị), CSP |
+| CSP cho web | Xong (6/11) | Nonce theo request (`proxy.ts`), `script-src` không `unsafe-inline`, `frame-ancestors 'none'`, iframe chỉ YouTube-nocookie và Vimeo, ảnh/audio chỉ cùng origin và `MEDIA_ORIGIN`. Kiểm tra: toàn bộ e2e (40 lượt) xanh ở dev, `learning.spec.ts` bắt vi phạm CSP trong console; bản build production (không `unsafe-eval`) hydrate được, không vi phạm. Chưa thử với URL ký của GCS thật |
+| Tuần 4, lát 5 trở đi | Chưa làm | Markdown/KaTeX/đồ thị (soạn và hiển thị) |
 | Kho Moov, "Thêm vào app" | Chưa làm | Tuần 5 |
 | Player, gamification, nạp VNPAY | Chưa làm | Từ tuần 4 |
 
@@ -74,7 +75,7 @@ Chạy lại ở máy mới: `docker compose -f infra/docker-compose.dev.yml up 
 Tuần 3 (Studio) còn lại:
 - [ ] `GcsFileStorage`: `putPublic`, `putPrivate` (stream), `deletePrivate`, `signedUrl` (V4, hạn 1 giờ); phát file với `nosniff` và `Content-Security-Policy: sandbox`. Cần bucket `moov-app-public`, `moov-app-media` và tài khoản dịch vụ. Chặn deploy prod.
 - [ ] Job dọn file mồ côi trong storage riêng tư (file không có dòng `media_assets`). Cần trước prod.
-- [ ] CSP cho web: cookie đăng nhập dùng chung cả tên miền, nên phải có trước khi giáo viên nhập nội dung tự do (tuần 4).
+- [x] CSP cho web (6/11): `web/src/shared/csp.ts`, gắn nonce theo từng request ở `proxy.ts`. Chưa thử với bucket GCS thật.
 - [ ] Chuyển bài sang module khác (mới đổi thứ tự trong cùng module).
 - [ ] Thử kéo bằng ngón tay và nghe audio trên điện thoại thật.
 - [ ] Sếp xác nhận: TEACHER được xuất bản và xoá media (mặc định hiện tại).

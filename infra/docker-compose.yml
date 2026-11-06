@@ -77,6 +77,8 @@ services:
       APP_DOMAIN: ${APP_DOMAIN}
       # Server của web gọi thẳng api trong mạng Docker, chỉ endpoint công khai /api/public/... (plan mục 4.4).
       API_INTERNAL_URL: http://api:8080
+      # Nguồn ảnh/audio được CSP cho phép (URL ký của bucket media). Mặc định là GCS; chỉ đặt khi bucket ở host khác.
+      MEDIA_ORIGIN: ${MEDIA_ORIGIN:-https://storage.googleapis.com}
       # Heap Node nhỏ hơn mem_limit, để GC chạy trước khi container bị kill vì hết RAM.
       NODE_OPTIONS: --max-old-space-size=256
     mem_limit: 384m

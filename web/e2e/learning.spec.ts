@@ -87,6 +87,11 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
   const email = `${unique('hs')}@example.com`;
   const context = await browser.newContext({ locale: 'vi-VN', viewport: page.viewportSize() ?? { width: 390, height: 844 } });
   const student = await context.newPage();
+  // CSP: không có vi phạm nào trong cả luồng (script bị chặn, ảnh/audio/iframe sai nguồn đều hiện ở console).
+  const violations: string[] = [];
+  student.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) violations.push(message.text());
+  });
   await student.goto(`http://${center.slug}.app.localhost:3000/activate?code=${code}`);
   await student.getByLabel('Số điện thoại hoặc email').fill(email);
   await student.getByRole('button', { name: 'Gửi mã' }).click();
@@ -100,6 +105,9 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
   await student.getByRole('link', { name: 'Về trang khoá học' }).click();
   await student.getByRole('link', { name: /Cambridge Starters/ }).click();
   await expect(student.getByRole('heading', { name: 'Cambridge Starters', level: 1 })).toBeVisible();
+  const csp = (await student.request.get(student.url())).headers()['content-security-policy'];
+  expect(csp).toContain("frame-ancestors 'none'");
+  expect(csp).not.toContain("script-src 'self' 'unsafe-inline'");
   await expect(student.getByText('0/7 bài tập').first()).toBeVisible();
 
   // JSON bài học gửi cho học sinh không chứa đáp án hay lời giải.
@@ -180,5 +188,6 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
   await expect(student.getByText('7/7 bài tập').first()).toBeVisible();
   await expect(student.getByText('100%')).toBeVisible();
   expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(violations).toEqual([]);
   await context.close();
 });

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { buildCsp } from '@/shared/csp';
 import { SLUG } from '@/shared/slug';
 
 /**
@@ -12,20 +13,36 @@ import { SLUG } from '@/shared/slug';
  */
 const APP_DOMAIN = process.env.APP_DOMAIN ?? 'app.moovpark.com';
 
+/**
+ * Viết lại đường dẫn VÀ gắn Content-Security-Policy có nonce riêng của request. Nonce phải nằm ở header của request (để Next
+ * gắn vào script của nó khi render) và ở header của response (để trình duyệt áp dụng). Trang nào cũng render theo request
+ * nên nonce dùng được; trang tĩnh hoá sẽ mất script (kiểm tra bằng e2e, xem learning.spec.ts).
+ */
+function rewriteWithCsp(req: NextRequest, url: URL): NextResponse {
+  const nonce = btoa(crypto.randomUUID());
+  const csp = buildCsp(nonce, process.env.NODE_ENV !== 'production');
+  const headers = new Headers(req.headers);
+  headers.set('x-nonce', nonce);
+  headers.set('Content-Security-Policy', csp);
+  const res = NextResponse.rewrite(url, { request: { headers } });
+  res.headers.set('Content-Security-Policy', csp);
+  return res;
+}
+
 export function proxy(req: NextRequest) {
   const host = (req.headers.get('host') ?? '').split(':')[0].toLowerCase();
   const url = req.nextUrl.clone();
 
   if (host === APP_DOMAIN) {
     url.pathname = `/platform${url.pathname}`;
-    return NextResponse.rewrite(url);
+    return rewriteWithCsp(req, url);
   }
 
   const suffix = `.${APP_DOMAIN}`;
   const slug = host.endsWith(suffix) ? host.slice(0, -suffix.length) : '';
   if (SLUG.test(slug)) {
     url.pathname = `/t/${slug}${url.pathname}`;
-    return NextResponse.rewrite(url);
+    return rewriteWithCsp(req, url);
   }
 
   return new NextResponse(null, { status: 404 });
