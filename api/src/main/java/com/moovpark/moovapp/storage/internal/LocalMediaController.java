@@ -31,7 +31,9 @@ class LocalMediaController {
             "webp", MediaType.parseMediaType("image/webp"),
             "mp3", MediaType.parseMediaType("audio/mpeg"),
             "m4a", MediaType.parseMediaType("audio/mp4"),
-            "wav", MediaType.parseMediaType("audio/wav"));
+            "wav", MediaType.parseMediaType("audio/wav"),
+            // Báo cáo Excel của giáo viên (module report): tải về, không mở trong trang.
+            "xlsx", MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
 
     private final LocalFileStorage storage;
 
@@ -56,7 +58,7 @@ class LocalMediaController {
                         // Dữ liệu người dùng phát cùng origin: sandbox + chặn mọi tài nguyên, phòng khi loại file bị nhận nhầm.
                         // Bản GCS phải đặt cùng các header này (response-header override của URL ký, hoặc metadata của object).
                         .header("Content-Security-Policy", "sandbox; default-src 'none'")
-                        .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
+                        .header(HttpHeaders.CONTENT_DISPOSITION, extension.equals("xlsx") ? "attachment; filename=\"bao-cao-hoc-sinh.xlsx\"" : "inline")
                         // Không cache ở chỗ dùng chung: URL đổi mỗi giờ và ai giữ URL cũng tải được tới lúc hết hạn.
                         .cacheControl(CacheControl.noStore())
                         .body(new FileSystemResource(file)))

@@ -32,6 +32,9 @@ final class SettingValidator {
             case "media.max_image_bytes", "media.max_audio_bytes" -> integer(key, value, 1, MAX_UPLOAD_BYTES);
             case "media.uploads_per_hour" -> integer(key, value, 1, 10_000);
             case "exam.default_minutes" -> integer(key, value, 1, 300);
+            case "report.exports_per_hour" -> integer(key, value, 1, 1_000);
+            case "report.max_export_rows" -> integer(key, value, 1, 1_000_000);
+            case "report.export_ttl_hours" -> integer(key, value, 1, 720);
             case "exam.starts_per_hour" -> integer(key, value, 1, 1_000);
             case "exam.grace_seconds" -> integer(key, value, 0, 600);
             case "exam.saves_per_hour" -> integer(key, value, 1, 100_000);
