@@ -34,6 +34,22 @@ public class StudentEnrollments {
     public record CenterEnrollment(UUID centerId, int activeCourses, Instant accessEnd) {
     }
 
+    /**
+     * Một dòng báo cáo: quyền học của một học sinh ở một khoá.
+     *
+     * @param classLabel nhãn của lô mã kích hoạt gần nhất của học sinh cho khoá này (thường là tên lớp giáo viên đặt khi tạo lô); null nếu không có
+     */
+    public record ReportRow(UUID studentId, UUID courseId, Instant accessStart, Instant accessEnd, String classLabel) {
+    }
+
+    public record ReportPage(List<ReportRow> items, long total) {
+    }
+
+    /** Lọc theo hạn: {@code ALL}, {@code ACTIVE} (còn hạn) hoặc {@code EXPIRED} (hết hạn). */
+    public static final String ALL = "ALL";
+    public static final String ACTIVE = "ACTIVE";
+    public static final String EXPIRED = "EXPIRED";
+
     private final JdbcClient jdbc;
 
     StudentEnrollments(JdbcClient jdbc) {
@@ -65,6 +81,33 @@ public class StudentEnrollments {
                 .query((rs, i) -> new CenterEnrollment(rs.getObject("center_id", UUID.class), rs.getInt("active_courses"),
                         rs.getObject("access_end", OffsetDateTime.class).toInstant()))
                 .list();
+    }
+
+    /**
+     * Mọi quyền học của trung tâm (báo cáo giáo viên), hạn xa nhất trước, phân trang. Chỉ đọc dòng của chính trung tâm này; dùng
+     * {@code ix_enrollments_center}. Nhãn lớp lấy bằng một truy vấn con trên mã đã kích hoạt, nên số câu SELECT không tăng theo số dòng.
+     *
+     * @param courseId null là mọi khoá
+     * @param status {@link #ALL}, {@link #ACTIVE} hoặc {@link #EXPIRED}
+     */
+    @Transactional(readOnly = true)
+    public ReportPage page(UUID centerId, UUID courseId, String status, int limit, int offset) {
+        String where = " WHERE e.center_id = :center AND (CAST(:course AS uuid) IS NULL OR e.course_id = :course)"
+                + " AND (:status = 'ALL' OR (:status = 'ACTIVE' AND e.access_end > now()) OR (:status = 'EXPIRED' AND e.access_end <= now()))";
+        long total = jdbc.sql("SELECT count(*) FROM enrollments e" + where)
+                .param("center", centerId).param("course", courseId).param("status", status).query(Long.class).single();
+        List<ReportRow> items = jdbc.sql("""
+                        SELECT e.student_id, e.course_id, e.access_start, e.access_end,
+                               (SELECT b.label FROM activation_codes c JOIN code_batches b ON b.id = c.batch_id
+                                 WHERE c.activated_by = e.student_id AND c.center_id = e.center_id AND b.course_id = e.course_id AND c.status = 'ACTIVATED'
+                                 ORDER BY c.activated_at DESC LIMIT 1) AS class_label
+                          FROM enrollments e""" + where + " ORDER BY e.access_end DESC, e.student_id, e.course_id LIMIT :limit OFFSET :offset")
+                .param("center", centerId).param("course", courseId).param("status", status).param("limit", limit).param("offset", offset)
+                .query((rs, i) -> new ReportRow(rs.getObject("student_id", UUID.class), rs.getObject("course_id", UUID.class),
+                        rs.getObject("access_start", OffsetDateTime.class).toInstant(), rs.getObject("access_end", OffsetDateTime.class).toInstant(),
+                        rs.getString("class_label")))
+                .list();
+        return new ReportPage(items, total);
     }
 
     /** Rỗng nếu học sinh chưa từng kích hoạt khoá này ở trung tâm này. Khoá của trung tâm khác cũng rỗng. */
