@@ -53,7 +53,8 @@ class LocalMediaController {
         return storage.openPrivate(path, exp, sig)
                 .<ResponseEntity<Resource>>map((Path file) -> ResponseEntity.ok()
                         .contentType(type)
-                        // nosniff: trình duyệt không được đoán lại loại; inline: ảnh hiện, audio phát, không tự tải về.
+                        // nosniff: trình duyệt không được đoán lại loại. Ảnh và audio phát inline (hiện, nghe ngay); báo cáo Excel của giáo viên là
+                        // attachment (tải về). Bản GCS phải đặt cùng Content-Type và Content-Disposition cho từng loại (response-header override).
                         .header("X-Content-Type-Options", "nosniff")
                         // Dữ liệu người dùng phát cùng origin: sandbox + chặn mọi tài nguyên, phòng khi loại file bị nhận nhầm.
                         // Bản GCS phải đặt cùng các header này (response-header override của URL ký, hoặc metadata của object).

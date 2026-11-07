@@ -110,6 +110,47 @@ public class StudentEnrollments {
         return new ReportPage(items, total);
     }
 
+    /**
+     * Số quyền học khớp bộ lọc tại thời điểm {@code asOf} (xuất báo cáo dùng MỘT {@code asOf} cho cả file, để bộ lọc ACTIVE và EXPIRED không
+     * trôi giữa các trang). Tách khỏi {@link #scan} để file lớn chỉ đếm một lần.
+     */
+    @Transactional(readOnly = true)
+    public long count(UUID centerId, UUID courseId, String status, Instant asOf) {
+        return jdbc.sql("SELECT count(*) FROM enrollments e WHERE e.center_id = :center AND (CAST(:course AS uuid) IS NULL OR e.course_id = :course)"
+                        + " AND (:status = 'ALL' OR (:status = 'ACTIVE' AND e.access_end > :asOf) OR (:status = 'EXPIRED' AND e.access_end <= :asOf))")
+                .param("center", centerId).param("course", courseId).param("status", status).param("asOf", utc(asOf)).query(Long.class).single();
+    }
+
+    /**
+     * Quét quyền học theo khoá chính (học sinh, khoá) bằng con trỏ, không dùng OFFSET: thêm hay hết hạn dòng giữa chừng không làm bỏ sót hay
+     * lặp dòng. Dùng cho xuất báo cáo; danh sách phân trang cho giao diện vẫn là {@link #page}.
+     *
+     * @param afterStudent con trỏ: dòng cuối của trang trước (null cho trang đầu); {@code afterCourse} đi cùng
+     */
+    @Transactional(readOnly = true)
+    public List<ReportRow> scan(UUID centerId, UUID courseId, String status, Instant asOf, UUID afterStudent, UUID afterCourse, int limit) {
+        return jdbc.sql("""
+                        SELECT e.student_id, e.course_id, e.access_start, e.access_end,
+                               (SELECT b.label FROM activation_codes c JOIN code_batches b ON b.id = c.batch_id
+                                 WHERE c.activated_by = e.student_id AND c.center_id = e.center_id AND b.course_id = e.course_id AND c.status = 'ACTIVATED'
+                                 ORDER BY c.activated_at DESC LIMIT 1) AS class_label
+                          FROM enrollments e
+                         WHERE e.center_id = :center AND (CAST(:course AS uuid) IS NULL OR e.course_id = :course)
+                           AND (:status = 'ALL' OR (:status = 'ACTIVE' AND e.access_end > :asOf) OR (:status = 'EXPIRED' AND e.access_end <= :asOf))
+                           AND (CAST(:afterStudent AS uuid) IS NULL OR (e.student_id, e.course_id) > (CAST(:afterStudent AS uuid), CAST(:afterCourse AS uuid)))
+                         ORDER BY e.student_id, e.course_id LIMIT :limit""")
+                .param("center", centerId).param("course", courseId).param("status", status).param("asOf", utc(asOf))
+                .param("afterStudent", afterStudent).param("afterCourse", afterCourse).param("limit", limit)
+                .query((rs, i) -> new ReportRow(rs.getObject("student_id", UUID.class), rs.getObject("course_id", UUID.class),
+                        rs.getObject("access_start", OffsetDateTime.class).toInstant(), rs.getObject("access_end", OffsetDateTime.class).toInstant(),
+                        rs.getString("class_label")))
+                .list();
+    }
+
+    private static OffsetDateTime utc(Instant instant) {
+        return OffsetDateTime.ofInstant(instant, java.time.ZoneOffset.UTC);
+    }
+
     /** Rỗng nếu học sinh chưa từng kích hoạt khoá này ở trung tâm này. Khoá của trung tâm khác cũng rỗng. */
     @Transactional(readOnly = true)
     public Optional<Entitlement> find(UUID studentId, UUID centerId, UUID courseId) {

@@ -1,6 +1,12 @@
 spring:
   application:
     name: moov-app-api
+  task:
+    scheduling:
+      # Mặc định là MỘT luồng: một job dài (xuất báo cáo Excel) sẽ chặn worker email, tức học sinh không nhận được OTP. Mỗi hàm @Scheduled
+      # (fixedDelay) vẫn không bao giờ chạy chồng lên chính nó, nên một instance vẫn chỉ dựng một báo cáo cùng lúc.
+      pool:
+        size: 4
   # SPRING_DATASOURCE_URL / _USERNAME / _PASSWORD lấy từ biến môi trường (infra/docker-compose.yml).
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5434/moovapp}

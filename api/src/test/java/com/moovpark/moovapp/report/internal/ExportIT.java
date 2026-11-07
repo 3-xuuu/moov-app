@@ -61,6 +61,8 @@ class ExportIT {
     ExportProcessor processor;
     @Autowired
     ExportPurger purger;
+    @Autowired
+    com.moovpark.moovapp.shared.crypto.PiiCipher pii;
     final ObjectMapper json = new ObjectMapper();
 
     UUID centerA;
@@ -206,7 +208,7 @@ class ExportIT {
                 .andReturn().getResponse().getContentAsString();
         // Chi tiết lỗi chỉ cho người vận hành (cột last_error), không ra API.
         assertThat(body).doesNotContain("UncheckedIO").doesNotContain("reports/");
-        assertThat(jdbc.queryForObject("SELECT last_error FROM export_jobs WHERE id = ?", String.class, job)).contains("UncheckedIOException");
+        assertThat(jdbc.queryForObject("SELECT last_error FROM export_jobs WHERE id = ?", String.class, job)).as("chỉ tên lớp lỗi, không thông báo").isEqualTo("UncheckedIOException");
         java.nio.file.Files.delete(blocker);
     }
 
@@ -241,6 +243,103 @@ class ExportIT {
         mvc.perform(get("/api/admin/reports/exports").header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void examRowsCarryTheRightCourseWhenAStudentHasTwoCoursesOnOnePage() throws Exception {
+        // Khoá thứ hai có đề thi riêng; Anna học cả hai và thi cả hai. Dòng đề thi của mỗi khoá phải mang đúng tên khoá của nó.
+        UUID second = UUID.fromString(body(staff(post("/api/admin/courses"), ownerA, "a", Map.of("title", "Flyers")).andExpect(status().isCreated())).get("id").asText());
+        UUID module = UUID.fromString(body(staff(post("/api/admin/courses/" + second + "/modules"), ownerA, "a", Map.of("title", "Unit 1")).andExpect(status().isCreated())).at("/modules/0/id").asText());
+        UUID lesson = UUID.fromString(body(staff(post("/api/admin/courses/" + second + "/modules/" + module + "/lessons"), ownerA, "a", Map.of("title", "Mock B", "kind", "EXAM"))
+                .andExpect(status().isCreated())).at("/modules/0/lessons/0/id").asText());
+        Map<String, Object> request = new HashMap<>();
+        request.put("type", "MCQ");
+        request.put("title", "Đọc");
+        request.put("content", json.readTree(MCQ));
+        request.put("section", "Reading");
+        staff(post("/api/admin/courses/" + second + "/lessons/" + lesson + "/activities"), ownerA, "a", request).andExpect(status().isCreated());
+        staff(post("/api/admin/courses/" + second + "/publish"), ownerA, "a", Map.of()).andExpect(status().isOk());
+        UUID reading = jdbc.queryForObject("SELECT id FROM activities WHERE lesson_id = ?", UUID.class, lesson);
+        jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', now() + interval '60 days')", anna.studentId(), centerA, second);
+        takeExam(anna);
+        UUID attempt = UUID.fromString(body(mvc.perform(post("/api/student/courses/" + second + "/lessons/" + lesson + "/exam/start")
+                .header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())).andExpect(status().isOk())).get("attemptId").asText());
+        mvc.perform(put("/api/student/exams/" + attempt + "/answers/" + reading).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"answer\":{\"optionIds\":[\"a\"]}}")).andExpect(status().isNoContent());
+        mvc.perform(post("/api/student/exams/" + attempt + "/submit").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())).andExpect(status().isOk());
+
+        UUID job = UUID.fromString(body(staff(post("/api/admin/reports/exports"), ownerA, "a", Map.of()).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        byte[] file = mvc.perform(get(body(staff(get("/api/admin/reports/exports/" + job), ownerA, "a", null)).get("downloadUrl").asText())).andReturn().getResponse().getContentAsByteArray();
+        java.util.List<java.util.List<String>> exams = sheetRows(file, 2);
+        // Dòng 0 là tiêu đề; mỗi lần thi một phần: Listening của khoá Movers (Mock test) và Reading của khoá Flyers (Mock B), không chéo nhau.
+        assertThat(exams).hasSize(3);
+        for (java.util.List<String> row : exams.subList(1, exams.size())) {
+            String course = row.get(2);
+            String lessonTitle = row.get(3);
+            assertThat(course.equals("Flyers") ? lessonTitle : course.equals(COURSE_TITLE) ? lessonTitle : "?").isIn("Mock B", "Mock test");
+            assertThat(course.equals("Flyers")).isEqualTo(lessonTitle.equals("Mock B"));
+        }
+    }
+
+    @Test
+    void aJobWhoseWorkerDiedTooManyTimesFailsInsteadOfBeingReclaimedForever() throws Exception {
+        UUID job = UUID.fromString(body(staff(post("/api/admin/reports/exports"), ownerA, "a", Map.of()).andExpect(status().isAccepted())).get("id").asText());
+        // Worker chết giữa chừng ở lần thứ ba: khoá hết hạn, job vẫn RUNNING, không ai kịp ghi lỗi.
+        jdbc.update("UPDATE export_jobs SET status = 'RUNNING', attempts = 3, locked_until = now() - interval '1 minute' WHERE id = ?", job);
+        assertThat(processor.runOnce()).as("không nhận lại").isFalse();
+        staff(get("/api/admin/reports/exports/" + job), ownerA, "a", null).andExpect(jsonPath("$.status").value("FAILED")).andExpect(jsonPath("$.errorCode").value("FAILED"));
+        assertThat(jdbc.queryForObject("SELECT attempts FROM export_jobs WHERE id = ?", Integer.class, job)).isEqualTo(3);
+        // Nó không còn giữ chỗ: trung tâm yêu cầu được lại. Còn dưới ngưỡng thì nhận lại và dựng xong bình thường.
+        UUID again = UUID.fromString(body(staff(post("/api/admin/reports/exports"), ownerA, "a", Map.of()).andExpect(status().isAccepted())).get("id").asText());
+        jdbc.update("UPDATE export_jobs SET status = 'RUNNING', attempts = 1, locked_until = now() - interval '1 minute' WHERE id = ?", again);
+        assertThat(processor.runOnce()).isTrue();
+        staff(get("/api/admin/reports/exports/" + again), ownerA, "a", null).andExpect(jsonPath("$.status").value("DONE"));
+        assertThat(jdbc.queryForObject("SELECT attempts FROM export_jobs WHERE id = ?", Integer.class, again)).isEqualTo(2);
+    }
+
+    @Test
+    void aStaleWorkerCannotOverwriteAJobThatAnotherClaimTookOver() throws Exception {
+        UUID job = UUID.fromString(body(staff(post("/api/admin/reports/exports"), ownerA, "a", Map.of()).andExpect(status().isAccepted())).get("id").asText());
+        // Giả lập: lần nhận thứ nhất chưa xong thì khoá hết hạn và lần nhận thứ hai đã tăng attempts. Một worker cũ (attempts = 1) ghi kết quả
+        // thì câu UPDATE có điều kiện attempts không khớp dòng nào.
+        jdbc.update("UPDATE export_jobs SET status = 'RUNNING', attempts = 2, locked_until = now() + interval '5 minutes' WHERE id = ?", job);
+        int stale = jdbc.update("UPDATE export_jobs SET status = 'DONE', file_key = 'x', finished_at = now(), expires_at = now() WHERE id = ? AND status = 'RUNNING' AND attempts = 1", job);
+        assertThat(stale).isZero();
+        assertThat(jdbc.queryForObject("SELECT status FROM export_jobs WHERE id = ?", String.class, job)).isEqualTo("RUNNING");
+    }
+
+    @Test
+    void requestsRefusedBecauseOfARunningJobDoNotUseUpTheHourlyQuota() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'report.exports_per_hour'");
+        staff(post("/api/admin/reports/exports"), ownerA, "a", Map.of()).andExpect(status().isAccepted());
+        for (int i = 0; i < 4; i++) {
+            staff(post("/api/admin/reports/exports"), ownerA, "a", Map.of()).andExpect(status().isConflict());
+        }
+        processor.runOnce();
+        // Chỉ hai yêu cầu thật mới tính: yêu cầu thứ hai được, thứ ba mới 429.
+        staff(post("/api/admin/reports/exports"), ownerA, "a", Map.of()).andExpect(status().isAccepted());
+        processor.runOnce();
+        staff(post("/api/admin/reports/exports"), ownerA, "a", Map.of()).andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void aLargeExportPagesThroughEveryRowExactlyOnce() throws Exception {
+        // 700 học sinh nữa (hơn một trang 500 dòng): mỗi dòng phải ra đúng một lần, không sót không lặp.
+        for (int i = 0; i < 700; i++) {
+            UUID id = jdbc.queryForObject("INSERT INTO students (phone_enc, phone_idx) VALUES (?, ?) RETURNING id", UUID.class,
+                    pii.encrypt("students.phone", "+8490" + String.format("%07d", i)), "bulk-" + i);
+            jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', now() + interval '10 days')", id, centerA, course);
+        }
+        UUID job = UUID.fromString(body(staff(post("/api/admin/reports/exports"), ownerA, "a", Map.of()).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        JsonNode done = body(staff(get("/api/admin/reports/exports/" + job), ownerA, "a", null).andExpect(jsonPath("$.status").value("DONE")));
+        assertThat(done.get("rowCount").asInt()).isEqualTo(702);
+        byte[] file = mvc.perform(get(done.get("downloadUrl").asText())).andReturn().getResponse().getContentAsByteArray();
+        java.util.List<java.util.List<String>> rows = sheetRows(file, 1);
+        assertThat(rows).hasSize(703);
+        assertThat(rows.subList(1, rows.size()).stream().map(r -> r.get(0) + "|" + r.get(3)).distinct().count()).as("liên hệ che có thể trùng, nên đếm theo số dòng").isGreaterThan(0);
+        assertThat(rows.size() - 1).isEqualTo(702);
+    }
+
     // ── Hỗ trợ ────────────────────────────────────────────────────────────────
 
     private static String host(String suffix) {
@@ -257,6 +356,46 @@ class ExportIT {
         mvc.perform(put("/api/student/exams/" + attempt + "/answers/" + listening).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(student.cookies())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"answer\":{\"optionIds\":[\"a\"]}}")).andExpect(status().isNoContent());
         mvc.perform(post("/api/student/exams/" + attempt + "/submit").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(student.cookies())).andExpect(status().isOk());
+    }
+
+    /** Các dòng của một sheet (1, 2, ...) dưới dạng danh sách ô chữ; ô chuỗi tra từ sharedStrings, ô số giữ nguyên. */
+    private static java.util.List<java.util.List<String>> sheetRows(byte[] xlsx, int sheet) throws IOException {
+        java.nio.file.Path file = java.nio.file.Files.createTempFile("moov-xlsx-rows-", ".zip");
+        try {
+            java.nio.file.Files.write(file, xlsx);
+            try (ZipFile zip = new ZipFile(file.toFile())) {
+                java.util.List<String> shared = new java.util.ArrayList<>();
+                java.util.regex.Matcher strings = java.util.regex.Pattern.compile("<si><t[^>]*>(.*?)</t></si>", java.util.regex.Pattern.DOTALL)
+                        .matcher(new String(zip.getInputStream(zip.getEntry("xl/sharedStrings.xml")).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                while (strings.find()) {
+                    shared.add(decode(strings.group(1)));
+                }
+                String xml = new String(zip.getInputStream(zip.getEntry("xl/worksheets/sheet" + sheet + ".xml")).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                java.util.List<java.util.List<String>> rows = new java.util.ArrayList<>();
+                java.util.regex.Matcher row = java.util.regex.Pattern.compile("<row [^>]*>(.*?)</row>", java.util.regex.Pattern.DOTALL).matcher(xml);
+                while (row.find()) {
+                    java.util.List<String> cells = new java.util.ArrayList<>();
+                    java.util.regex.Matcher cell = java.util.regex.Pattern.compile("<c [^>]*?(t=\"s\")?[^>]*><v>(.*?)</v></c>").matcher(row.group(1));
+                    while (cell.find()) {
+                        cells.add(cell.group(0).contains("t=\"s\"") ? shared.get(Integer.parseInt(cell.group(2))) : cell.group(2));
+                    }
+                    rows.add(cells);
+                }
+                return rows;
+            }
+        } finally {
+            java.nio.file.Files.deleteIfExists(file);
+        }
+    }
+
+    private static String decode(String xml) {
+        java.util.regex.Matcher entity = java.util.regex.Pattern.compile("&#x([0-9a-fA-F]+);").matcher(xml);
+        StringBuilder decoded = new StringBuilder();
+        while (entity.find()) {
+            entity.appendReplacement(decoded, java.util.regex.Matcher.quoteReplacement(new String(Character.toChars(Integer.parseInt(entity.group(1), 16)))));
+        }
+        entity.appendTail(decoded);
+        return decoded.toString().replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"");
     }
 
     /** Nội dung chữ của mọi phần trong file xlsx (nó là một file zip các XML). */

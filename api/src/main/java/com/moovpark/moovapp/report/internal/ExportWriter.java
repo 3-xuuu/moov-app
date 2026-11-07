@@ -34,10 +34,11 @@ class ExportWriter {
     private static final int FLUSH_EVERY = 500;
 
     /**
-     * Ghi workbook ra {@code out}. {@code studentRows} gọi lại hàm nhận từng dòng cho tới khi hết (người gọi lật trang), rồi {@code examRows}
-     * là danh sách đã gom (ít hơn nhiều so với số học sinh).
+     * Ghi workbook ra {@code out}. Cả hai sheet đều là NGUỒN GỌI LẠI: người gọi lật trang và đưa từng dòng vào hàm nhận, nên không có danh sách
+     * nào giữ cả báo cáo trong bộ nhớ (xem {@code ExportProcessor}). Sheet học sinh phải xong trước khi mở sheet đề thi (fastexcel ghi tuần tự
+     * từng sheet), nên người gọi quét dữ liệu hai lượt.
      */
-    void write(OutputStream out, ZoneId zone, Consumer<Consumer<ReportService.StudentRow>> studentRows, List<ExamRow> examRows) throws IOException {
+    void write(OutputStream out, ZoneId zone, Consumer<Consumer<ReportService.StudentRow>> studentRows, Consumer<Consumer<ExamRow>> examRows) throws IOException {
         try (Workbook workbook = new Workbook(out, "Moov App", "1.0")) {
             Worksheet students = workbook.newWorksheet("Học sinh");
             header(students, STUDENT_HEADERS);
@@ -57,31 +58,36 @@ class ExportWriter {
                 students.value(row[0], 11, s.streak());
                 students.value(row[0], 12, s.streakBest());
                 row[0]++;
-                if (row[0] % FLUSH_EVERY == 0) {
-                    try {
-                        students.flush();
-                    } catch (IOException e) {
-                        throw new java.io.UncheckedIOException(e);
-                    }
-                }
+                flushEvery(students, row[0]);
             });
             students.finish();
 
             Worksheet exams = workbook.newWorksheet("Đề thi theo phần");
             header(exams, EXAM_HEADERS);
-            int r = 1;
-            for (ExamRow exam : examRows) {
-                exams.value(r, 0, exam.contact());
-                exams.value(r, 1, nullToEmpty(exam.nickname()));
-                exams.value(r, 2, exam.courseTitle());
-                exams.value(r, 3, exam.lessonTitle());
-                exams.value(r, 4, time(exam.submittedAt(), zone));
-                exams.value(r, 5, exam.autoSubmitted() ? "Có" : "Không");
-                exams.value(r, 6, exam.section() == null ? "Chung" : exam.section());
-                exams.value(r, 7, exam.pointsEarned());
-                exams.value(r, 8, exam.pointsPossible());
-                exams.value(r, 9, exam.ungradedAnswers());
-                r++;
+            int[] r = {1};
+            examRows.accept(exam -> {
+                exams.value(r[0], 0, exam.contact());
+                exams.value(r[0], 1, nullToEmpty(exam.nickname()));
+                exams.value(r[0], 2, exam.courseTitle());
+                exams.value(r[0], 3, exam.lessonTitle());
+                exams.value(r[0], 4, time(exam.submittedAt(), zone));
+                exams.value(r[0], 5, exam.autoSubmitted() ? "Có" : "Không");
+                exams.value(r[0], 6, exam.section() == null ? "Chung" : exam.section());
+                exams.value(r[0], 7, exam.pointsEarned());
+                exams.value(r[0], 8, exam.pointsPossible());
+                exams.value(r[0], 9, exam.ungradedAnswers());
+                r[0]++;
+                flushEvery(exams, r[0]);
+            });
+        }
+    }
+
+    private static void flushEvery(Worksheet sheet, int row) {
+        if (row % FLUSH_EVERY == 0) {
+            try {
+                sheet.flush();
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
             }
         }
     }

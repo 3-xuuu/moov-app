@@ -75,6 +75,12 @@ class ExportService {
         if (courseId != null && catalog.findUsable(centerId, courseId).isEmpty()) {
             throw new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học.");
         }
+        // Có job đang chờ hoặc chạy thì báo ngay, TRƯỚC khi tính hạn mức: bộ đếm hạn mức commit riêng, nên bấm đúp hay hỏi lại trong lúc
+        // một job chạy sẽ ăn hết hạn mức của trung tâm vì những yêu cầu không tạo ra gì. Chỉ mục duy nhất vẫn là chốt cuối khi hai
+        // yêu cầu đến cùng lúc.
+        if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM export_jobs WHERE center_id = :center AND status IN ('PENDING', 'RUNNING'))").param("center", centerId).query(Boolean.class).single()) {
+            throw new ApiException(HttpStatus.CONFLICT, "EXPORT_IN_PROGRESS", "Đang có một báo cáo được dựng. Đợi nó xong rồi yêu cầu tiếp.");
+        }
         limiter.check(RateLimiter.key("report-export:center", centerId.toString()), settings.getInt("report.exports_per_hour"), WINDOW);
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("courseId", courseId);
