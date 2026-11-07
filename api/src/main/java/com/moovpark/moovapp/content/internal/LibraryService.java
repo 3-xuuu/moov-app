@@ -97,13 +97,11 @@ class LibraryService {
     /** Khoá đang trong kho và đã có bản xuất bản, mới nhất trước. Một câu SELECT cho cả trang. */
     @Transactional(readOnly = true)
     PageResponse<LibraryCourse> list(UUID centerId, Paging paging) {
-        long total = jdbc.sql("""
-                        SELECT count(*) FROM courses c
-                         WHERE c.is_library AND EXISTS (SELECT 1 FROM course_versions v WHERE v.course_id = c.id)""")
+        // Cùng một điều kiện cho đếm và lấy trang (LISTED), để `total` không lệch `items` khi luật "trong kho" đổi.
+        long total = jdbc.sql("SELECT count(*) FROM courses c LEFT JOIN LATERAL " + LATEST_VERSION + " ON true WHERE " + LISTED)
                 .query(Long.class).single();
-        List<LibraryCourse> items = jdbc.sql(SELECT_LIBRARY_COURSE + """
-                         WHERE c.is_library AND v.version IS NOT NULL
-                         ORDER BY v.published_at DESC, c.id LIMIT :limit OFFSET :offset""")
+        List<LibraryCourse> items = jdbc.sql(SELECT_LIBRARY_COURSE + " WHERE " + LISTED
+                        + " ORDER BY v.published_at DESC, c.id LIMIT :limit OFFSET :offset")
                 .param("center", centerId).param("limit", paging.size()).param("offset", paging.offset())
                 .query(LibraryService::map)
                 .list();
@@ -188,14 +186,18 @@ class LibraryService {
 
     // ── Hỗ trợ ────────────────────────────────────────────────────────────────
 
+    /** Bản xuất bản mới nhất của khoá {@code c}, nối bằng {@code LEFT JOIN LATERAL ... v ON true}. */
+    private static final String LATEST_VERSION = "(SELECT version, published_at FROM course_versions WHERE course_id = c.id ORDER BY version DESC LIMIT 1) v";
+
+    /** Khoá đang trong kho: bật cờ và đã có bản xuất bản. MỘT chỗ cho cả đếm và lấy trang. */
+    private static final String LISTED = "c.is_library AND v.version IS NOT NULL";
+
     private static final String SELECT_LIBRARY_COURSE = """
             SELECT c.id, c.center_id AS owner_center_id, c.title, c.description, v.version, v.published_at,
                    EXISTS (SELECT 1 FROM center_courses cc
                             WHERE cc.center_id = :center AND cc.course_id = c.id AND cc.removed_at IS NULL) AS added
               FROM courses c
-              LEFT JOIN LATERAL (SELECT version, published_at FROM course_versions
-                                  WHERE course_id = c.id ORDER BY version DESC LIMIT 1) v ON true
-            """;
+              LEFT JOIN LATERAL\s""" + LATEST_VERSION + " ON true ";
 
     private record Visible(LibraryCourse course, UUID ownerCenterId) {
     }

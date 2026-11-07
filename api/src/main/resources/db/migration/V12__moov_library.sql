@@ -8,7 +8,7 @@
 -- nên service kiểm tra (LibraryService).
 ALTER TABLE courses ADD COLUMN is_library boolean DEFAULT false NOT NULL;
 
-CREATE INDEX ix_courses_library ON courses (is_library, title) WHERE is_library;
+-- Không có index riêng cho is_library: kho nhỏ (vài chục khoá), danh sách sắp theo bản xuất bản mới nhất nên index theo title không dùng được.
 
 -- ─── Khoá kho trung tâm đã thêm vào app (module content) ──────────────────────────────────────
 -- Gỡ khỏi app là xoá mềm (removed_at): học sinh đã kích hoạt mã vẫn học tới hết hạn, chỉ không phát mã mới được.

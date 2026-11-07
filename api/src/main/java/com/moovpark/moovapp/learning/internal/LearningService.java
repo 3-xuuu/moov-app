@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -79,8 +80,10 @@ class LearningService {
     List<CourseSummary> courses(UUID studentId, UUID centerId) {
         Instant now = Instant.now();
         Set<UUID> done = doneActivities(studentId, centerId, null);
-        return enrollments.list(studentId, centerId).stream()
-                .map(entitlement -> published.outline(centerId, entitlement.courseId()).map(outline -> summary(outline, entitlement, done, now)))
+        List<StudentEnrollments.Entitlement> entitlements = enrollments.list(studentId, centerId);
+        Map<UUID, PublishedCourses.Outline> outlines = published.outlines(centerId, entitlements.stream().map(StudentEnrollments.Entitlement::courseId).toList());
+        return entitlements.stream()
+                .map(entitlement -> Optional.ofNullable(outlines.get(entitlement.courseId())).map(outline -> summary(outline, entitlement, done, now)))
                 .flatMap(Optional::stream)
                 .toList();
     }
@@ -151,7 +154,7 @@ class LearningService {
     }
 
     /** Id mọi bài tập học sinh đã làm ở trung tâm này. Một câu SELECT trên bảng cộng dồn, không quét lần nộp. */
-    Set<UUID> doneActivities(UUID studentId, UUID centerId, UUID courseId) {
+    private Set<UUID> doneActivities(UUID studentId, UUID centerId, UUID courseId) {
         // Có khoá thì lọc theo khoá (dùng ix_activity_progress_course): không tải tiến độ của mọi khoá khác ở mỗi lần mở bài.
         return new HashSet<>(jdbc.sql("SELECT activity_id FROM activity_progress WHERE student_id = :student AND center_id = :center"
                         + " AND (CAST(:course AS uuid) IS NULL OR course_id = :course)")

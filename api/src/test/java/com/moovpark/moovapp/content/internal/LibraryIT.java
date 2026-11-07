@@ -181,7 +181,9 @@ class LibraryIT {
             send(post("/api/admin/library/" + course + "/add"), "a", ownerA).andExpect(status().isOk()).andExpect(jsonPath("$.added").value(true));
             assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'content.library_add'", Long.class)).isEqualTo(1);
 
-            send(get("/api/admin/courses"), "a", teacherA).andExpect(status().isOk())
+            // Studio chỉ liệt kê khoá của chính trung tâm (khoá kho không mở được cây nháp); form tạo lô xin thêm khoá kho.
+            send(get("/api/admin/courses"), "a", teacherA).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+            send(get("/api/admin/courses?includeLibrary=true"), "a", teacherA).andExpect(status().isOk())
                     .andExpect(jsonPath("$.total").value(1))
                     .andExpect(jsonPath("$.items[0].id").value(course.toString()))
                     .andExpect(jsonPath("$.items[0].source").value("LIBRARY"));
@@ -214,7 +216,7 @@ class LibraryIT {
         send(post("/api/admin/library/" + course + "/add"), "a", ownerA).andExpect(status().isOk());
 
         // B chưa thêm: danh sách khoá của B trống, không phát mã, không gỡ được dòng của A.
-        send(get("/api/admin/courses"), "b", ownerB).andExpect(jsonPath("$.total").value(0));
+        send(get("/api/admin/courses?includeLibrary=true"), "b", ownerB).andExpect(jsonPath("$.total").value(0));
         send(get("/api/admin/library"), "b", ownerB).andExpect(jsonPath("$.items[0].added").value(false));
         fund(centerB, 10);
         createBatch("b", ownerB).andExpect(status().isNotFound());
@@ -259,7 +261,7 @@ class LibraryIT {
         send(delete("/api/admin/library/" + course), "a", ownerA).andExpect(status().isNoContent());
         send(delete("/api/admin/library/" + course), "a", ownerA).andExpect(status().isNoContent());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'content.library_remove'", Long.class)).isEqualTo(1);
-        send(get("/api/admin/courses"), "a", ownerA).andExpect(jsonPath("$.total").value(0));
+        send(get("/api/admin/courses?includeLibrary=true"), "a", ownerA).andExpect(jsonPath("$.total").value(0));
         fund(centerA, 10);
         createBatch("a", ownerA).andExpect(status().isNotFound());
         mvc.perform(getS("/api/student/courses/" + course + "/lessons/" + lesson, anna, "a")).andExpect(status().isOk());

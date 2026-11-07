@@ -40,9 +40,10 @@ class CourseController {
     }
 
     @GetMapping
-    PageResponse<CourseService.CourseView> list(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
+    PageResponse<CourseService.CourseView> list(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size,
+                                                @RequestParam(defaultValue = "false") boolean includeLibrary) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        return courses.list(context.centerId(), Paging.of(page, size));
+        return courses.list(context.centerId(), includeLibrary, Paging.of(page, size));
     }
 
     @PostMapping

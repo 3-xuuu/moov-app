@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -107,6 +108,27 @@ public class PublishedCourses {
         return latest(centerId, courseId).map(Snapshot::outline);
     }
 
+    /**
+     * Như {@link #outline} cho nhiều khoá, cùng quy tắc quyền: MỘT câu SELECT lấy bản mới nhất của mọi khoá thay vì mỗi khoá
+     * một câu (trang chủ học sinh có thể có hàng chục khoá). Khoá chưa xuất bản hoặc không thuộc trung tâm này vắng trong kết quả.
+     */
+    public Map<UUID, Outline> outlines(UUID centerId, Collection<UUID> courseIds) {
+        Map<UUID, Outline> outlines = new HashMap<>();
+        if (courseIds.isEmpty()) {
+            return outlines;
+        }
+        jdbc.sql("""
+                        SELECT DISTINCT ON (v.course_id) v.course_id, v.id FROM course_versions v
+                         WHERE v.course_id IN (:courses)
+                           AND (v.center_id = :center
+                                OR EXISTS (SELECT 1 FROM center_courses cc WHERE cc.center_id = :center AND cc.course_id = v.course_id))
+                         ORDER BY v.course_id, v.version DESC""")
+                .param("courses", courseIds).param("center", centerId)
+                .query((rs, i) -> outlines.put(rs.getObject("course_id", UUID.class), snapshot(rs.getObject("id", UUID.class), rs.getObject("course_id", UUID.class)).outline()))
+                .list();
+        return outlines;
+    }
+
     /** @return rỗng nếu bài học không có trong bản xuất bản mới nhất */
     public Optional<DeliveredLesson> deliver(UUID centerId, UUID courseId, UUID lessonId) {
         Optional<Snapshot> snapshot = latest(centerId, courseId);
@@ -154,21 +176,24 @@ public class PublishedCourses {
                                 OR EXISTS (SELECT 1 FROM center_courses cc WHERE cc.center_id = :center AND cc.course_id = :course))
                          ORDER BY v.version DESC LIMIT 1""")
                 .param("course", courseId).param("center", centerId).query(UUID.class).optional();
-        return versionId.map(id -> {
-            Snapshot cached = cache.get(id);
-            if (cached != null) {
-                return cached;
+        return versionId.map(id -> snapshot(id, courseId));
+    }
+
+    /** Snapshot của một bản đã biết id: từ cache, hoặc parse một lần (khoá theo id bản, xem {@code loading}). */
+    private Snapshot snapshot(UUID id, UUID courseId) {
+        Snapshot cached = cache.get(id);
+        if (cached != null) {
+            return cached;
+        }
+        synchronized (loading.computeIfAbsent(id, key -> new Object())) {
+            Snapshot again = cache.get(id);
+            if (again != null) {
+                return again;
             }
-            synchronized (loading.computeIfAbsent(id, key -> new Object())) {
-                Snapshot again = cache.get(id);
-                if (again != null) {
-                    return again;
-                }
-                Snapshot loaded = load(id, courseId);
-                cache.put(id, loaded);
-                return loaded;
-            }
-        });
+            Snapshot loaded = load(id, courseId);
+            cache.put(id, loaded);
+            return loaded;
+        }
     }
 
     private Snapshot load(UUID versionId, UUID courseId) {

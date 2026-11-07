@@ -201,7 +201,7 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 **Kho giáo trình Moov (module `content`, plan mục 4.8)**
 
 - `PUT /api/admin/courses/{id}/library` (chỉ OWNER của trung tâm MOOV, khoá đã xuất bản), `GET /api/admin/library`, `GET /library/{id}`, `GET /library/{id}/lessons/{id}` (TEACHER), `POST /library/{id}/add`, `DELETE /library/{id}` (OWNER). Luật nghiệp vụ ở plan mục 4.8.
-- Khoá kho trung tâm được dạy = có dòng `center_courses`. `CourseCatalog.findUsable` (phát mã) đòi dòng chưa gỡ (`removed_at IS NULL`); `PublishedCourses` (học sinh) nhận cả dòng đã gỡ, để học sinh đã kích hoạt học tới hết hạn. Đổi một bên thì xét bên kia.
+- `GET /api/admin/courses` chỉ trả khoá của chính trung tâm (Studio mở được cây nháp của chúng); khoá kho không mở được ở Studio (404), nên chỉ có khi xin `?includeLibrary=true` (form tạo lô mã) và xem ở `/api/admin/library/{id}`. Danh sách nhiều khoá của học sinh lấy sườn bằng `PublishedCourses.outlines` (một câu SELECT), không gọi `outline` trong vòng lặp. Khoá kho trung tâm được dạy = có dòng `center_courses`. `CourseCatalog.findUsable` (phát mã) đòi dòng chưa gỡ (`removed_at IS NULL`); `PublishedCourses` (học sinh) nhận cả dòng đã gỡ, để học sinh đã kích hoạt học tới hết hạn. Đổi một bên thì xét bên kia.
 - Media của khoá kho thuộc trung tâm MOOV: `PublishedCourses` ký URL theo trung tâm chủ của bản xuất bản (`ownerCenterId`), không theo host. Tiến độ, điểm vẫn ghi theo trung tâm của host.
 - Xem trước khoá kho chỉ trả bài đã bỏ đáp án (`PublishedCourses.deliver`), không bao giờ trả cây nháp hay bản có đáp án cho trung tâm khác.
 

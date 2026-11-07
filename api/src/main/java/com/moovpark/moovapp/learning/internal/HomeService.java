@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -54,14 +55,12 @@ class HomeService {
     private final StudentEnrollments enrollments;
     private final PublishedCourses published;
     private final CenterLookup centers;
-    private final LearningService learning;
 
-    HomeService(JdbcClient jdbc, StudentEnrollments enrollments, PublishedCourses published, CenterLookup centers, LearningService learning) {
+    HomeService(JdbcClient jdbc, StudentEnrollments enrollments, PublishedCourses published, CenterLookup centers) {
         this.jdbc = jdbc;
         this.enrollments = enrollments;
         this.published = published;
         this.centers = centers;
-        this.learning = learning;
     }
 
     /**
@@ -70,13 +69,17 @@ class HomeService {
      */
     Home home(UUID studentId, UUID centerId) {
         Instant now = Instant.now();
-        Set<UUID> done = learning.doneActivities(studentId, centerId, null);
-        Map<UUID, Instant> lastActivity = lastActivity(studentId, centerId);
+        Set<UUID> done = new HashSet<>();
+        Map<UUID, Instant> lastActivity = new HashMap<>();
+        progress(studentId, centerId, done, lastActivity);
 
         record Entry(PublishedCourses.Outline outline, LearningService.CourseSummary summary, Instant last, boolean active) {
         }
-        List<Entry> entries = enrollments.list(studentId, centerId).stream()
-                .map(entitlement -> published.outline(centerId, entitlement.courseId()).map(outline -> {
+        List<StudentEnrollments.Entitlement> entitlements = enrollments.list(studentId, centerId);
+        // Một câu SELECT cho mọi khoá (không phải mỗi khoá một câu): số query không tăng theo số khoá.
+        Map<UUID, PublishedCourses.Outline> outlines = published.outlines(centerId, entitlements.stream().map(StudentEnrollments.Entitlement::courseId).toList());
+        List<Entry> entries = entitlements.stream()
+                .map(entitlement -> Optional.ofNullable(outlines.get(entitlement.courseId())).map(outline -> {
                     LearningService.CourseSummary summary = LearningService.summary(outline, entitlement, done, now);
                     return new Entry(outline, summary, lastActivity.get(outline.courseId()), entitlement.activeAt(now));
                 }))
@@ -118,13 +121,19 @@ class HomeService {
         return Optional.empty();
     }
 
-    /** Lần nộp bài gần nhất theo khoá: một câu SELECT trên bảng cộng dồn (ix_activity_progress_course), không quét lần nộp. */
-    private Map<UUID, Instant> lastActivity(UUID studentId, UUID centerId) {
-        Map<UUID, Instant> last = new HashMap<>();
-        jdbc.sql("SELECT course_id, max(updated_at) AS last FROM activity_progress WHERE student_id = :student AND center_id = :center GROUP BY course_id")
+    /**
+     * Bài tập đã làm và lần làm gần nhất của từng khoá, từ MỘT câu SELECT trên bảng cộng dồn (ix_activity_progress_course),
+     * không quét lần nộp.
+     */
+    private void progress(UUID studentId, UUID centerId, Set<UUID> done, Map<UUID, Instant> lastActivity) {
+        jdbc.sql("SELECT activity_id, course_id, updated_at FROM activity_progress WHERE student_id = :student AND center_id = :center")
                 .param("student", studentId).param("center", centerId)
-                .query((rs, i) -> last.put(rs.getObject("course_id", UUID.class), rs.getObject("last", OffsetDateTime.class).toInstant()))
+                .query((rs, i) -> {
+                    done.add(rs.getObject("activity_id", UUID.class));
+                    lastActivity.merge(rs.getObject("course_id", UUID.class), rs.getObject("updated_at", OffsetDateTime.class).toInstant(),
+                            (a, b) -> a.isAfter(b) ? a : b);
+                    return null;
+                })
                 .list();
-        return last;
     }
 }
