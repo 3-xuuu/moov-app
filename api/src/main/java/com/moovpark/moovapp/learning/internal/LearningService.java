@@ -54,7 +54,12 @@ class LearningService {
     }
 
     /** @param counted lần nộp đầu của bài tập này: chỉ lần này tính điểm; @param replay gửi lại một lần nộp đã có */
-    record AttemptResult(double fraction, boolean correct, int pointsPossible, int pointsEarned, boolean counted, boolean replay, JsonNode feedback) {
+    /**
+     * @param xpGained XP vừa cộng (chỉ lần làm đầu, 0 nếu gửi lại); @param streak chuỗi ngày hiện tại, null nếu gửi lại;
+     *                 @param newBadges huy hiệu vừa mở ({@code Gamification.Badge})
+     */
+    record AttemptResult(double fraction, boolean correct, int pointsPossible, int pointsEarned, boolean counted, boolean replay, JsonNode feedback,
+                         int xpGained, Integer streak, List<String> newBadges) {
     }
 
     private static final Duration ATTEMPT_WINDOW = Duration.ofHours(1);
@@ -137,7 +142,8 @@ class LearningService {
     }
 
     private static AttemptResult result(AttemptStore.Outcome outcome) {
-        return new AttemptResult(outcome.fraction(), outcome.fraction() >= 1.0, outcome.pointsPossible(), outcome.pointsEarned(), outcome.counted(), outcome.replay(), outcome.feedback());
+        return new AttemptResult(outcome.fraction(), outcome.fraction() >= 1.0, outcome.pointsPossible(), outcome.pointsEarned(), outcome.counted(), outcome.replay(), outcome.feedback(),
+                outcome.gain().xp(), outcome.gain().streak(), outcome.gain().newBadges());
     }
 
     // ── Dùng chung ────────────────────────────────────────────────────────────

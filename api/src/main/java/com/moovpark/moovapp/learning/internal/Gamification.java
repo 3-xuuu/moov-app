@@ -1,0 +1,327 @@
+package com.moovpark.moovapp.learning.internal;
+
+import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.code.StudentEnrollments;
+import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.shared.error.ApiException;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.text.Normalizer;
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+/**
+ * XP, streak, huy hiệu và bảng xếp hạng tuần (plan mục 4.9, tuần 6, lát B5).
+ *
+ * <p>Mọi số liệu cộng dồn được cập nhật NGAY trong transaction ghi lần nộp ({@link #onAttempt} do {@link AttemptStore#record} gọi), từ
+ * kết quả mà {@code activity_progress} vừa quyết định: XP chỉ cộng ở lần làm ĐẦU của một bài tập ({@code first}, nguyên tử nhờ câu
+ * upsert của bảng tiến độ), nên nộp lại, nộp song song hay thi lại không bao giờ cộng hai lần. Đọc (trang chủ, bảng xếp hạng) chỉ
+ * đụng các bảng cộng dồn, không quét lần nộp (AGENTS.md, mục Hiệu năng).</p>
+ *
+ * <p>Ngày của streak và tuần của bảng xếp hạng tính theo múi giờ của trung tâm, không theo máy chủ hay máy học sinh.</p>
+ */
+@Service
+class Gamification {
+
+    /** Luật mở huy hiệu viết ở đây (plan mục 4.9). Tên là giá trị lưu trong {@code student_badges.badge}. */
+    enum Badge {
+        FIRST_ACTIVITY, STREAK_3, STREAK_7, STREAK_30, COURSE_25, COURSE_50, COURSE_100, EXAM_PERFECT
+    }
+
+    /**
+     * Phần thưởng của một lần nộp.
+     *
+     * @param xp XP vừa được cộng (0 nếu không phải lần làm đầu, hoặc làm sai hết)
+     * @param streak chuỗi ngày hiện tại sau lần nộp này; null với lần gửi lại (không tính gì)
+     * @param newBadges huy hiệu vừa mở, tên theo {@link Badge}
+     */
+    record Gain(int xp, Integer streak, List<String> newBadges) {
+
+        static final Gain NONE = new Gain(0, null, List.of());
+    }
+
+    record BadgeView(String badge, String scope, Instant earnedAt) {
+    }
+
+    /**
+     * @param streak 0 nếu chuỗi đã đứt (không học hôm nay lẫn hôm qua)
+     * @param activeToday hôm nay đã học: app hiện "giữ chuỗi" nếu chưa
+     * @param weekXp XP tuần này (theo múi giờ trung tâm)
+     * @param nickname null nếu học sinh chưa đặt: chưa vào bảng xếp hạng
+     */
+    record Progress(int xp, int activitiesCompleted, int streak, int streakBest, boolean activeToday, int weekXp, String nickname,
+                    boolean leaderboardEnabled, List<BadgeView> badges) {
+    }
+
+    record Entry(int rank, String nickname, long xp, boolean me) {
+    }
+
+    /**
+     * @param enabled false: trung tâm tắt bảng xếp hạng, không có danh sách
+     * @param entries tối đa 20, XP cao nhất trước, chỉ học sinh đã đặt biệt danh
+     * @param me dòng của chính học sinh (kể cả ngoài top 20); null nếu chưa đặt biệt danh hoặc tuần này chưa có XP
+     */
+    record Leaderboard(boolean enabled, LocalDate weekStart, List<Entry> entries, Entry me) {
+    }
+
+    private static final int TOP = 20;
+    private static final int STREAK_3 = 3;
+    private static final int STREAK_7 = 7;
+    private static final int STREAK_30 = 30;
+    private static final int[] COURSE_STEPS = {25, 50, 100};
+    private static final Duration WINDOW = Duration.ofHours(1);
+    private static final int NICKNAME_CHANGES_PER_HOUR = 20;
+    private static final Pattern NICKNAME = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{N} _-]*");
+
+    private final JdbcClient jdbc;
+    private final CenterLookup centers;
+    private final PublishedCourses published;
+    private final StudentEnrollments enrollments;
+    private final RateLimiter limiter;
+
+    Gamification(JdbcClient jdbc, CenterLookup centers, PublishedCourses published, StudentEnrollments enrollments, RateLimiter limiter) {
+        this.jdbc = jdbc;
+        this.centers = centers;
+        this.published = published;
+        this.enrollments = enrollments;
+        this.limiter = limiter;
+    }
+
+    // ── Ghi: gọi trong transaction của AttemptStore.record ────────────────────
+
+    /**
+     * Cộng dồn sau một lần nộp MỚI (không phải gửi lại). Streak tính cho mọi lần nộp (học lại cũng là một ngày học); XP, số bài đã
+     * làm và huy hiệu theo bài chỉ ở lần làm đầu.
+     *
+     * @param earned điểm của lần nộp (chỉ cộng vào XP khi {@code first})
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    Gain onAttempt(UUID studentId, UUID centerId, UUID courseId, UUID activityId, int earned, boolean first) {
+        ZoneId zone = centers.learningSettings(centerId).map(CenterLookup.LearningSettings::zone).orElse(ZoneId.of("Asia/Ho_Chi_Minh"));
+        LocalDate today = LocalDate.now(zone);
+        int xp = first ? earned : 0;
+
+        // Một câu upsert: streak nối tiếp nếu hôm qua có học, giữ nguyên nếu hôm nay đã học, ngược lại về 1. Câu tự khoá dòng nên hai
+        // lần nộp song song của một học sinh đi lần lượt. CASE lặp hai lần vì SET không đọc được giá trị mới của chính nó.
+        String nextStreak = """
+                CASE WHEN student_stats.last_active_date = CAST(:today AS date) THEN student_stats.streak_current
+                     WHEN student_stats.last_active_date = CAST(:today AS date) - 1 THEN student_stats.streak_current + 1
+                     ELSE 1 END""";
+        record Stats(int streak, int completed) {
+        }
+        Stats stats = jdbc.sql("""
+                        INSERT INTO student_stats (student_id, center_id, xp_total, activities_completed, streak_current, streak_best, last_active_date)
+                        VALUES (:student, :center, :xp, :completed, 1, 1, CAST(:today AS date))
+                        ON CONFLICT (student_id, center_id) DO UPDATE SET
+                            xp_total = student_stats.xp_total + :xp,
+                            activities_completed = student_stats.activities_completed + :completed,
+                            streak_current = %s,
+                            streak_best = GREATEST(student_stats.streak_best, %s),
+                            last_active_date = CAST(:today AS date),
+                            updated_at = now()
+                        RETURNING streak_current, activities_completed""".formatted(nextStreak, nextStreak))
+                .param("student", studentId).param("center", centerId).param("xp", xp).param("completed", first ? 1 : 0).param("today", today)
+                .query((rs, i) -> new Stats(rs.getInt("streak_current"), rs.getInt("activities_completed"))).single();
+
+        if (xp > 0) {
+            LocalDate weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+            jdbc.sql("""
+                            INSERT INTO weekly_xp (center_id, week_start, student_id, course_id, xp) VALUES (:center, :week, :student, :course, :xp)
+                            ON CONFLICT (center_id, week_start, student_id, course_id) DO UPDATE SET xp = weekly_xp.xp + EXCLUDED.xp""")
+                    .param("center", centerId).param("week", weekStart).param("student", studentId).param("course", courseId).param("xp", xp).update();
+        }
+
+        List<String> badges = new ArrayList<>();
+        if (first && stats.completed() == 1) {
+            award(studentId, centerId, Badge.FIRST_ACTIVITY, "", badges);
+        }
+        // Streak tăng từng ngày một nên đi qua đúng từng mốc; mốc đã có thì khoá chính bỏ qua.
+        switch (stats.streak()) {
+            case STREAK_3 -> award(studentId, centerId, Badge.STREAK_3, "", badges);
+            case STREAK_7 -> award(studentId, centerId, Badge.STREAK_7, "", badges);
+            case STREAK_30 -> award(studentId, centerId, Badge.STREAK_30, "", badges);
+            default -> {
+            }
+        }
+        if (first) {
+            courseBadges(studentId, centerId, courseId, activityId, badges);
+        }
+        return new Gain(xp, stats.streak(), List.copyOf(badges));
+    }
+
+    /** Huy hiệu "đề thi điểm tuyệt đối" của một bài thi. Rỗng nếu đã có. Gọi trong transaction nộp bài thi. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    Optional<String> examPerfect(UUID studentId, UUID centerId, UUID lessonId) {
+        List<String> out = new ArrayList<>();
+        award(studentId, centerId, Badge.EXAM_PERFECT, lessonId.toString(), out);
+        return out.stream().findFirst();
+    }
+
+    /**
+     * Huy hiệu xong 25%, 50%, 100% khoá: chỉ mốc VỪA vượt qua ở lần làm đầu này (trước chưa tới, sau đã tới), nên mỗi lần làm đầu chỉ tốn
+     * một lần đọc tiến độ của khoá và không ghi gì khi không qua mốc nào. Tính trên bản xuất bản mới nhất: bài đã xoá không có trong mẫu số.
+     */
+    private void courseBadges(UUID studentId, UUID centerId, UUID courseId, UUID activityId, List<String> out) {
+        Optional<PublishedCourses.Outline> outline = published.outline(centerId, courseId);
+        if (outline.isEmpty()) {
+            return;
+        }
+        Set<UUID> inCourse = new HashSet<>();
+        outline.get().modules().forEach(m -> m.lessons().forEach(l -> l.activities().forEach(a -> inCourse.add(a.id()))));
+        if (inCourse.isEmpty() || !inCourse.contains(activityId)) {
+            return;
+        }
+        int after = (int) jdbc.sql("SELECT activity_id FROM activity_progress WHERE student_id = :student AND center_id = :center AND course_id = :course")
+                .param("student", studentId).param("center", centerId).param("course", courseId)
+                .query(UUID.class).list().stream().filter(inCourse::contains).count();
+        int total = inCourse.size();
+        int percentBefore = (after - 1) * 100 / total;
+        int percentAfter = after * 100 / total;
+        for (int step : COURSE_STEPS) {
+            if (percentBefore < step && step <= percentAfter) {
+                award(studentId, centerId, step == 25 ? Badge.COURSE_25 : step == 50 ? Badge.COURSE_50 : Badge.COURSE_100, courseId.toString(), out);
+            }
+        }
+    }
+
+    private void award(UUID studentId, UUID centerId, Badge badge, String scope, List<String> out) {
+        int inserted = jdbc.sql("""
+                        INSERT INTO student_badges (student_id, center_id, badge, scope) VALUES (:student, :center, :badge, :scope)
+                        ON CONFLICT (student_id, center_id, badge, scope) DO NOTHING""")
+                .param("student", studentId).param("center", centerId).param("badge", badge.name()).param("scope", scope).update();
+        if (inserted > 0) {
+            out.add(badge.name());
+        }
+    }
+
+    // ── Đọc ───────────────────────────────────────────────────────────────────
+
+    /** Thống kê và huy hiệu của học sinh ở trung tâm này. Chưa học gì thì toàn số 0. */
+    @Transactional(readOnly = true)
+    Progress progress(UUID studentId, UUID centerId) {
+        CenterLookup.LearningSettings settings = settings(centerId);
+        LocalDate today = LocalDate.now(settings.zone());
+        record Stats(int xp, int completed, int streak, int best, LocalDate last, String nickname) {
+        }
+        Stats stats = jdbc.sql("SELECT xp_total, activities_completed, streak_current, streak_best, last_active_date, nickname FROM student_stats WHERE student_id = :student AND center_id = :center")
+                .param("student", studentId).param("center", centerId)
+                .query((rs, i) -> new Stats(rs.getInt("xp_total"), rs.getInt("activities_completed"), rs.getInt("streak_current"), rs.getInt("streak_best"),
+                        rs.getObject("last_active_date", LocalDate.class), rs.getString("nickname")))
+                .optional().orElse(new Stats(0, 0, 0, 0, null, null));
+        // Chuỗi còn sống nếu hôm nay hoặc hôm qua có học; đứt thì hiện 0 (bản ghi giữ số cũ tới lần học sau).
+        boolean alive = stats.last() != null && !stats.last().isBefore(today.minusDays(1));
+        boolean activeToday = stats.last() != null && stats.last().equals(today);
+        int weekXp = jdbc.sql("SELECT COALESCE(sum(xp), 0) FROM weekly_xp WHERE center_id = :center AND week_start = :week AND student_id = :student")
+                .param("center", centerId).param("week", weekStart(today)).param("student", studentId).query(Integer.class).single();
+        List<BadgeView> badges = jdbc.sql("SELECT badge, scope, earned_at FROM student_badges WHERE student_id = :student AND center_id = :center ORDER BY earned_at, badge")
+                .param("student", studentId).param("center", centerId)
+                .query((rs, i) -> new BadgeView(rs.getString("badge"), rs.getString("scope"), rs.getObject("earned_at", OffsetDateTime.class).toInstant())).list();
+        return new Progress(stats.xp(), stats.completed(), alive ? stats.streak() : 0, stats.best(), activeToday, weekXp, stats.nickname(),
+                settings.leaderboardEnabled(), badges);
+    }
+
+    /**
+     * Bảng xếp hạng tuần này của trung tâm, hoặc của một khoá. Chỉ học sinh đã đặt biệt danh, hiện biệt danh chứ không tên hay SĐT.
+     *
+     * @param courseId null là cả trung tâm; có thì học sinh phải có khoá đó ở trung tâm này
+     * @throws ApiException 404 {@code COURSE_NOT_FOUND}
+     */
+    @Transactional(readOnly = true)
+    Leaderboard leaderboard(UUID studentId, UUID centerId, UUID courseId) {
+        CenterLookup.LearningSettings settings = settings(centerId);
+        LocalDate week = weekStart(LocalDate.now(settings.zone()));
+        if (!settings.leaderboardEnabled()) {
+            return new Leaderboard(false, week, List.of(), null);
+        }
+        if (courseId != null && enrollments.find(studentId, centerId, courseId).isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học.");
+        }
+        // Hạng đánh theo XP giảm dần, cùng XP thì theo biệt danh: ổn định giữa các lần tải. Lấy top 20 và dòng của chính học sinh trong một câu.
+        List<Entry> rows = jdbc.sql("""
+                        SELECT student_id, nickname, xp, rnk FROM (
+                            SELECT w.student_id, s.nickname, sum(w.xp) AS xp,
+                                   row_number() OVER (ORDER BY sum(w.xp) DESC, lower(s.nickname)) AS rnk
+                              FROM weekly_xp w
+                              JOIN student_stats s ON s.student_id = w.student_id AND s.center_id = w.center_id
+                             WHERE w.center_id = :center AND w.week_start = :week AND s.nickname IS NOT NULL
+                               AND (CAST(:course AS uuid) IS NULL OR w.course_id = :course)
+                             GROUP BY w.student_id, s.nickname
+                            HAVING sum(w.xp) > 0) ranked
+                         WHERE rnk <= :top OR student_id = :me
+                         ORDER BY rnk""")
+                .param("center", centerId).param("week", week).param("course", courseId).param("top", TOP).param("me", studentId)
+                .query((rs, i) -> new Entry(rs.getInt("rnk"), rs.getString("nickname"), rs.getLong("xp"), rs.getObject("student_id", UUID.class).equals(studentId)))
+                .list();
+        return new Leaderboard(true, week, rows.stream().filter(e -> e.rank() <= TOP).toList(), rows.stream().filter(Entry::me).findFirst().orElse(null));
+    }
+
+    // ── Biệt danh ─────────────────────────────────────────────────────────────
+
+    /**
+     * Đặt biệt danh cho bảng xếp hạng của trung tâm này. Phải có ít nhất một khoá ở trung tâm này (đã kích hoạt mã). Biệt danh là dữ
+     * liệu của trẻ em: chỉ chữ, số, khoảng trắng, gạch dưới, gạch nối; không '@', không dãy số dài (SĐT), phải có chữ cái.
+     *
+     * @throws ApiException 400 {@code NICKNAME_INVALID}, 409 {@code NICKNAME_TAKEN}, 404 {@code PROFILE_NOT_FOUND}, 429 {@code RATE_LIMITED}
+     */
+    void setNickname(UUID studentId, UUID centerId, String raw) {
+        limiter.check(RateLimiter.key("nickname:student", studentId.toString()), NICKNAME_CHANGES_PER_HOUR, WINDOW);
+        String nickname = normalizeNickname(raw);
+        if (enrollments.list(studentId, centerId).isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "PROFILE_NOT_FOUND", "Em chưa có khoá học nào ở trung tâm này.");
+        }
+        try {
+            jdbc.sql("""
+                            INSERT INTO student_stats (student_id, center_id, nickname) VALUES (:student, :center, :nickname)
+                            ON CONFLICT (student_id, center_id) DO UPDATE SET nickname = :nickname, updated_at = now()""")
+                    .param("student", studentId).param("center", centerId).param("nickname", nickname).update();
+        } catch (DuplicateKeyException e) {
+            throw new ApiException(HttpStatus.CONFLICT, "NICKNAME_TAKEN", "Biệt danh này đã có người dùng. Chọn tên khác.");
+        }
+    }
+
+    /** Rút khỏi bảng xếp hạng (xoá biệt danh). XP và huy hiệu giữ nguyên. */
+    void clearNickname(UUID studentId, UUID centerId) {
+        jdbc.sql("UPDATE student_stats SET nickname = NULL, updated_at = now() WHERE student_id = :student AND center_id = :center")
+                .param("student", studentId).param("center", centerId).update();
+    }
+
+    static String normalizeNickname(String raw) {
+        String nickname = raw == null ? "" : Normalizer.normalize(raw, Normalizer.Form.NFC).strip().replaceAll("\\s+", " ");
+        int length = nickname.codePointCount(0, nickname.length());
+        boolean ok = length >= 2 && length <= 20 && NICKNAME.matcher(nickname).matches()
+                && nickname.codePoints().anyMatch(Character::isLetter)
+                // Dãy số dài giống SĐT: không cho lộ qua biệt danh.
+                && nickname.codePoints().filter(Character::isDigit).count() <= 4;
+        if (!ok) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "NICKNAME_INVALID",
+                    "Biệt danh dài 2 đến 20 ký tự, chỉ gồm chữ, số, khoảng trắng, gạch dưới và gạch nối, có ít nhất một chữ cái, không quá 4 chữ số.");
+        }
+        return nickname;
+    }
+
+    private CenterLookup.LearningSettings settings(UUID centerId) {
+        return centers.learningSettings(centerId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm."));
+    }
+
+    private static LocalDate weekStart(LocalDate day) {
+        return day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    }
+}

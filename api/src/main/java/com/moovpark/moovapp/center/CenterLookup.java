@@ -66,6 +66,22 @@ public class CenterLookup {
         return brands;
     }
 
+    /**
+     * Cài đặt học tập của trung tâm cho module phục vụ học sinh: múi giờ (ngày của streak, tuần của bảng xếp hạng) và bảng xếp hạng
+     * có bật không.
+     */
+    public record LearningSettings(java.time.ZoneId zone, boolean leaderboardEnabled) {
+    }
+
+    /** Một câu SELECT nhỏ mỗi lần gọi (múi giờ và công tắc đổi được, nên không cache trong RAM). Id lạ thì rỗng. */
+    @Transactional(readOnly = true)
+    public Optional<LearningSettings> learningSettings(UUID centerId) {
+        return jdbc.sql("SELECT timezone, leaderboard_enabled FROM centers WHERE id = :id AND kind = 'CENTER'")
+                .param("id", centerId)
+                .query((rs, i) -> new LearningSettings(java.time.ZoneId.of(rs.getString("timezone")), rs.getBoolean("leaderboard_enabled")))
+                .optional();
+    }
+
     /** Trung tâm MOOV (kho giáo trình, plan mục 4.8): chỉ nó được đưa khoá vào kho, và nó không thêm khoá kho vào app. */
     @Transactional(readOnly = true)
     public boolean isMoov(UUID centerId) {

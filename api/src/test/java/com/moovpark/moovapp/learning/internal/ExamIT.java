@@ -295,6 +295,38 @@ class ExamIT {
                 .andExpect(jsonPath("$.resume.lessonKind").value("EXAM")).andExpect(jsonPath("$.resume.timeLimitMinutes").value(30));
     }
 
+    @Test
+    void aPerfectExamEarnsXpAndTheBadgeOnceAndAnImperfectOneDoesNot() throws Exception {
+        // Sai một câu: có XP của phần đúng nhưng không có huy hiệu điểm tuyệt đối.
+        UUID first = attemptId(start(anna, "a"));
+        save(anna, "a", first, listening, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
+        save(anna, "a", first, reading, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
+        save(anna, "a", first, fill, "{\"answers\":[\"go-secret\"]}").andExpect(status().isNoContent());
+        submit(anna, "a", first).andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.xpGained").value(20)).andExpect(jsonPath("$.result.streak").value(1))
+                .andExpect(jsonPath("$.result.newBadges[?(@=='FIRST_ACTIVITY')]").exists())
+                .andExpect(jsonPath("$.result.newBadges[?(@=='EXAM_PERFECT')]").doesNotExist());
+
+        // Thi lại đúng hết: không thêm XP (chỉ lần thi đầu tính), nhưng mở huy hiệu điểm tuyệt đối của đề này, một lần.
+        UUID second = attemptId(start(anna, "a"));
+        save(anna, "a", second, listening, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
+        save(anna, "a", second, reading, "{\"optionIds\":[\"b\"]}").andExpect(status().isNoContent());
+        save(anna, "a", second, fill, "{\"answers\":[\"go-secret\"]}").andExpect(status().isNoContent());
+        submit(anna, "a", second).andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.xpGained").value(0)).andExpect(jsonPath("$.result.newBadges[0]").value("EXAM_PERFECT"));
+        UUID third = attemptId(start(anna, "a"));
+        save(anna, "a", third, listening, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
+        save(anna, "a", third, reading, "{\"optionIds\":[\"b\"]}").andExpect(status().isNoContent());
+        save(anna, "a", third, fill, "{\"answers\":[\"go-secret\"]}").andExpect(status().isNoContent());
+        submit(anna, "a", third).andExpect(jsonPath("$.result.newBadges.length()").value(0));
+        assertThat(jdbc.queryForObject("SELECT scope FROM student_badges WHERE badge = 'EXAM_PERFECT'", String.class)).isEqualTo(examLesson.toString());
+        assertThat(jdbc.queryForObject("SELECT xp_total FROM student_stats WHERE student_id = ?", Integer.class, anna.studentId())).isEqualTo(20);
+        // Nộp trắng không bao giờ là điểm tuyệt đối.
+        StudentFixtures.Browser bob = students.loginWithPhone("+84987654321", null);
+        enroll(bob, centerA, "now() + interval '30 days'");
+        submit(bob, "a", attemptId(start(bob, "a"))).andExpect(jsonPath("$.result.newBadges[?(@=='EXAM_PERFECT')]").doesNotExist());
+    }
+
     // ── Bản đề khoá lúc bắt đầu, thi lại ──────────────────────────────────────
 
     @Test

@@ -58,8 +58,10 @@ class ExamStore {
     private final PlatformSettings settings;
     private final PublishedCourses published;
     private final AttemptStore attempts;
+    private final Gamification gamification;
 
-    ExamStore(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, PublishedCourses published, AttemptStore attempts) {
+    ExamStore(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, PublishedCourses published, AttemptStore attempts, Gamification gamification) {
+        this.gamification = gamification;
         this.jdbc = jdbc;
         this.json = json;
         this.settings = settings;
@@ -139,6 +141,10 @@ class ExamStore {
         Map<String, int[]> sections = new LinkedHashMap<>();
         int earnedTotal = 0;
         int possibleTotal = 0;
+        int xpGained = 0;
+        Integer streak = null;
+        boolean allGradedRight = true;
+        List<String> newBadges = new java.util.ArrayList<>();
         for (PublishedCourses.ExamScore score : scores) {
             // Id lần nộp suy ra từ (lần thi, bài tập): chạy lại cũng ra đúng id đó, nên không bao giờ tính hai lần.
             UUID clientId = UUID.nameUUIDFromBytes(("exam:" + attemptId + ":" + score.activityId()).getBytes(StandardCharsets.UTF_8));
@@ -158,6 +164,12 @@ class ExamStore {
             node.put("pointsPossible", outcome.pointsPossible());
             node.put("pointsEarned", outcome.pointsEarned());
             node.set("feedback", outcome.feedback());
+            xpGained += outcome.gain().xp();
+            streak = outcome.gain().streak() != null ? outcome.gain().streak() : streak;
+            newBadges.addAll(outcome.gain().newBadges());
+            if (score.graded() && outcome.fraction() < 1.0) {
+                allGradedRight = false;
+            }
 
             // Điểm phần: chỉ bài chấm được. Bài viết đã nộp đếm riêng (chờ giáo viên xem), không vào điểm.
             int[] totals = sections.computeIfAbsent(score.section() == null ? "" : score.section(), k -> new int[3]);
@@ -182,6 +194,16 @@ class ExamStore {
         });
         result.put("pointsEarned", earnedTotal);
         result.put("pointsPossible", possibleTotal);
+        // Đề thi điểm tuyệt đối: có bài chấm điểm và đúng hết (bài bỏ trống tính là sai vì fraction 0).
+        if (possibleTotal > 0 && allGradedRight) {
+            gamification.examPerfect(studentId, centerId, locked.lessonId()).ifPresent(newBadges::add);
+        }
+        result.put("xpGained", xpGained);
+        if (streak != null) {
+            result.put("streak", streak);
+        }
+        ArrayNode badgeNodes = result.putArray("newBadges");
+        newBadges.forEach(badgeNodes::add);
 
         jdbc.sql("""
                         UPDATE exam_attempts SET status = 'SUBMITTED', submitted_at = clock_timestamp(), auto_submitted = :auto,

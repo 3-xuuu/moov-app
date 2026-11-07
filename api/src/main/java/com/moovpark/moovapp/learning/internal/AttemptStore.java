@@ -27,15 +27,17 @@ import java.util.UUID;
 class AttemptStore {
 
     /** @param counted đây là lần nộp ĐẦU của học sinh cho bài tập này, và chỉ lần này tính điểm */
-    record Outcome(double fraction, int pointsPossible, int pointsEarned, boolean counted, JsonNode feedback, boolean replay) {
+    record Outcome(double fraction, int pointsPossible, int pointsEarned, boolean counted, JsonNode feedback, boolean replay, Gamification.Gain gain) {
     }
 
     private final JdbcClient jdbc;
     private final ObjectMapper json;
+    private final Gamification gamification;
 
-    AttemptStore(JdbcClient jdbc, ObjectMapper json) {
+    AttemptStore(JdbcClient jdbc, ObjectMapper json, Gamification gamification) {
         this.jdbc = jdbc;
         this.json = json;
+        this.gamification = gamification;
     }
 
     @Transactional
@@ -77,7 +79,9 @@ class AttemptStore {
         if (first) {
             jdbc.sql("UPDATE activity_attempts SET counted = true WHERE id = :id").param("id", inserted.get()).update();
         }
-        return new Outcome(fraction.doubleValue(), scored.pointsPossible(), earned, first, scored.feedback(), false);
+        // XP, streak, huy hiệu: cùng transaction, từ kết quả `first` vừa quyết định ở trên.
+        Gamification.Gain gain = gamification.onAttempt(studentId, centerId, courseId, activityId, earned, first);
+        return new Outcome(fraction.doubleValue(), scored.pointsPossible(), earned, first, scored.feedback(), false, gain);
     }
 
     /**
@@ -106,7 +110,7 @@ class AttemptStore {
             throw new ApiException(HttpStatus.CONFLICT, "ATTEMPT_ID_REUSED", "Mã lần nộp này đã được dùng cho một bài khác.");
         }
         try {
-            return new Outcome(stored.fraction(), stored.possible(), stored.earned(), stored.counted(), json.readTree(stored.result()), true);
+            return new Outcome(stored.fraction(), stored.possible(), stored.earned(), stored.counted(), json.readTree(stored.result()), true, Gamification.Gain.NONE);
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Kết quả đã lưu của lần nộp " + clientAttemptId + " không phải JSON", e);
         }
