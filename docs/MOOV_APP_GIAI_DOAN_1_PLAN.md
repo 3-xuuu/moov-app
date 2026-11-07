@@ -16,7 +16,7 @@ Mọi con số liên quan tiền (giá credit, gói nạp, mức nạp tối thi
 
 Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần ở mục 6. Cập nhật mục này mỗi khi xong một phần.
 
-**Đang ở:** 7/11, đã vẽ xong bộ UX/UI v3 trên Figma. B1 (Kho Moov) và B2 (trang chủ, menu trung tâm) xong ở api; tiếp theo là B3 (DIALOGUE). Tình trạng cuối ngày 6/11: nhanh hơn lịch (theo lịch là tuần 0 đến 1). Tuần 1 đến 4 xong ở bản local, kể cả e2e. Tuần 4 đạt tiêu chí "xong khi": giáo viên soạn bài tập trên giao diện (7 loại, có Markdown, KaTeX, đồ thị), học sinh làm đủ 7 loại, điểm chấm phía server và lưu đúng. CSP đã có. Hai lượt review riêng cho tuần 4 (api, rồi web) đã sửa hết các điểm có căn cứ. Tất cả đã lên `main` (`f22d0f6`, CI Web xanh). Hạ tầng (VM, DNS, deploy) hoãn, không chặn việc code. Chưa thử OTP qua SĐT thật, quét QR từ thẻ in, kéo bằng ngón tay và audio trên điện thoại thật (xem Rủi ro).
+**Đang ở:** 7/11, đã vẽ xong bộ UX/UI v3 trên Figma. B1 (Kho Moov), B2 (trang chủ, menu trung tâm) và B3 (DIALOGUE) xong ở api; tiếp theo là B4 (EXAM, WRITING). Tình trạng cuối ngày 6/11: nhanh hơn lịch (theo lịch là tuần 0 đến 1). Tuần 1 đến 4 xong ở bản local, kể cả e2e. Tuần 4 đạt tiêu chí "xong khi": giáo viên soạn bài tập trên giao diện (7 loại, có Markdown, KaTeX, đồ thị), học sinh làm đủ 7 loại, điểm chấm phía server và lưu đúng. CSP đã có. Hai lượt review riêng cho tuần 4 (api, rồi web) đã sửa hết các điểm có căn cứ. Tất cả đã lên `main` (`f22d0f6`, CI Web xanh). Hạ tầng (VM, DNS, deploy) hoãn, không chặn việc code. Chưa thử OTP qua SĐT thật, quét QR từ thẻ in, kéo bằng ngón tay và audio trên điện thoại thật (xem Rủi ro).
 
 **Làm tiếp (từ 7/11): backend trước, UI sau.** Bộ UX/UI v3 đã vẽ xong trên Figma (mục "Quy trình UI: Figma trước"). Chủ dự án chọn làm hết phần api của giai đoạn 1 trước, rồi mới code UI theo Figma. Mỗi lát api có test (kể cả test "trung tâm A không đụng được B") và cập nhật bảng dưới khi xong. Thứ tự:
 1. **B1. Kho Moov và "Thêm vào app"** (tuần 5): trung tâm MOOV đưa khoá đã xuất bản vào kho, trung tâm khác xem kho, thêm khoá vào app, phát mã và học sinh học khoá kho. Thiết kế ở mục 4.8, "Kho giáo trình Moov".
@@ -78,10 +78,11 @@ Chạy lại ở máy mới: `docker compose -f infra/docker-compose.dev.yml up 
 | Kho Moov, "Thêm vào app" (api) | Xong (7/11) | Migration V12 (`courses.is_library`, `center_courses`). Endpoint: `PUT /api/admin/courses/{id}/library`, `GET /api/admin/library`, `GET /api/admin/library/{id}`, `GET /api/admin/library/{id}/lessons/{id}`, `POST /api/admin/library/{id}/add`, `DELETE /api/admin/library/{id}`. `GET /api/admin/courses` chỉ liệt kê khoá của chính trung tâm (danh sách Studio); `?includeLibrary=true` thêm khoá kho đã thêm vào app (`source: LIBRARY`), cho form tạo lô mã; phát mã khoá kho theo giá `LIBRARY`; học sinh học được. `LibraryIT` 7 test: quyền, xem trước không lộ đáp án, phát mã đúng giá, tách trung tâm, gỡ và thêm lại, rút khỏi kho. 486 test api xanh. Chưa chạy `npm run gen:api` (Docker dev chưa bật); chưa có giao diện. Luật chi tiết ở mục 4.8 |
 | App học sinh (api): trang chủ trung tâm, menu chuyển trung tâm | Xong (7/11) | `GET /api/student/home` (khoá của học sinh ở trung tâm của host, mỗi khoá có tiến độ và `lastActivityAt`, kèm `resume`: bài đầu tiên còn bài tập chưa làm trong khoá em học gần nhất còn hạn; khoá còn hạn trước, hết hạn xuống cuối và không được gợi ý) và `GET /api/student/centers` (mọi trung tâm học sinh có khoá, hạn xa nhất trước: slug, tên app, màu, logo, `current`, `activeCourses`). Cả hai chỉ cần đăng nhập, KHÔNG qua cổng "máy đang học" (mở trang chủ không giành chỗ học của máy khác). Không migration. `HomeIT` 5 test. 491 test api xanh. Chưa có giao diện, chưa chạy `gen:api` |
 | App học sinh (web): trang chủ, bản đồ bài học, menu chuyển trung tâm, manifest PWA | Chưa làm | Sau khi xong api, theo Figma v3 |
-| DIALOGUE, EXAM (api) | Chưa làm | B3, B4, tuần 5 |
+| DIALOGUE (api) | Xong (7/11) | Migration V13 (`ck_activities_type`). Kịch bản một đường thẳng, không rẽ nhánh: lượt `PARTNER` có lời (tuỳ chọn audio), lượt `STUDENT` có 2 đến 4 câu, đúng một câu đúng; tối đa 20 lượt, cần ít nhất một lượt của học sinh. Nộp cả hội thoại một lần (`{"choices": {"<id lượt>": "<id câu>"}}`, đủ mọi lượt của học sinh), điểm theo tỉ lệ lượt đúng; đáp án đúng, kết quả từng lượt và lời giải chỉ trả sau khi nộp. Học sinh nhận lời nhân vật (công khai) và câu chọn không có cờ `correct`. Test: codec 2, scorer 2, `LearningIT` 1 (đáp án gài `EXPL-DLG-secret`). 496 test api xanh. Chưa có editor và player web |
+| EXAM, WRITING (api) | Chưa làm | B4, tuần 5 |
 | Gamification (XP, streak, huy hiệu, xếp hạng), báo cáo giáo viên, nạp VNPAY | Chưa làm | Tuần 6 và 7 |
 
-**Số liệu:** api có 12 migration (V1–V12), 491 test xanh (7/11). Đã chạy thật trên api dev: tải logo qua Tomcat, giới hạn 2MB trả 413, icon phát đúng. Web lint, typecheck và build xanh; 20 kịch bản e2e × 2 kích thước (1366×768, 390×844) = 40 lượt xanh.
+**Số liệu:** api có 13 migration (V1–V13), 496 test xanh (7/11). 13 migration (V1–V13). Đã chạy thật trên api dev: tải logo qua Tomcat, giới hạn 2MB trả 413, icon phát đúng. Web lint, typecheck và build xanh; 20 kịch bản e2e × 2 kích thước (1366×768, 390×844) = 40 lượt xanh.
 
 **Rủi ro đang mở:**
 - `npm audit` báo `next` 16.2.2 có lỗi DoS với Server Components (cần ≥ 16.2.3), kèm `postcss` và `sharp` đi theo `next`. Có từ trước, chưa nâng vì nâng `next` ngoài phạm vi tuần 4; làm trước khi deploy.
@@ -398,7 +399,7 @@ Số mã tối đa mỗi lô là setting, mặc định 1000. Số credit mỗi 
 | `FILL_BLANK` | Điền từ |
 | `MATCH` | Nối từ với hình |
 | `ORDER` | Xếp câu, kéo thả sắp xếp STEM |
-| `DIALOGUE` | Hội thoại theo kịch bản, học sinh chọn câu trả lời |
+| `DIALOGUE` | Hội thoại theo kịch bản, học sinh chọn câu trả lời ở từng lượt của mình (xong ở api, V13) |
 | `NUMERIC` | Điền đáp số, có sai số cho phép |
 | `WRITING` | Chỉ dùng trong đề thi. Lưu bài, không chấm |
 

@@ -120,6 +120,45 @@ class LearningIT {
         add("NUMERIC", "Số", "{\"prompt\":[" + TEXT + "],\"answer\":42.5,\"tolerance\":0.5,\"unit\":\"kg\",\"explanation\":\"EXPL-NUM-secret\"}");
     }
 
+    // ── DIALOGUE (B3) ─────────────────────────────────────────────────────────
+
+    @Test
+    void aDialogueIsDeliveredWithoutTheRightOptionsAndScoredByTurn() throws Exception {
+        UUID module = UUID.fromString(body(sendStaff(get("/api/admin/courses/" + courseA), "a", ownerA).andExpect(status().isOk())).at("/modules/0/id").asText());
+        UUID lesson = addLesson("a", ownerA, courseA, module, "At the bakery");
+        JsonNode tree = body(sendStaff(post("/api/admin/courses/" + courseA + "/lessons/" + lesson + "/activities"), "a", ownerA,
+                Map.of("type", "DIALOGUE", "title", "Tiệm bánh", "content", json.readTree("{\"partnerName\":\"Cô Lily\",\"turns\":[{\"id\":\"t1\",\"speaker\":\"PARTNER\",\"text\":\"Good morning! What would you like?\"},{\"id\":\"t2\",\"speaker\":\"STUDENT\",\"options\":[{\"id\":\"a\",\"text\":\"I would like two cupcakes, please.\",\"correct\":true},{\"id\":\"b\",\"text\":\"Yes, I am.\"}]},{\"id\":\"t3\",\"speaker\":\"PARTNER\",\"text\":\"Sure! Chocolate or strawberry?\"},{\"id\":\"t4\",\"speaker\":\"STUDENT\",\"options\":[{\"id\":\"a\",\"text\":\"I am nine.\"},{\"id\":\"b\",\"text\":\"Strawberry, please.\",\"correct\":true},{\"id\":\"c\",\"text\":\"Goodbye.\"}]}],\"explanation\":\"EXPL-DLG-secret\"}"))).andExpect(status().isCreated()));
+        UUID dialogue = UUID.fromString(tree.at("/modules/0/lessons/1/activities/0/id").asText());
+        publish("a", ownerA, courseA);
+
+        String delivered = mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lesson, anna, "a")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.activities[0].type").value("DIALOGUE"))
+                .andExpect(jsonPath("$.activities[0].content.partnerName").value("Cô Lily"))
+                .andExpect(jsonPath("$.activities[0].content.turns.length()").value(4))
+                .andReturn().getResponse().getContentAsString();
+        // Không lộ đáp án: không có cờ correct, lời giải, và lượt học sinh không có text. Lời nhân vật thì công khai.
+        for (String leaked : List.of("secret", "\"correct\"", "explanation")) {
+            assertThat(delivered).as("không được lộ %s", leaked).doesNotContain(leaked);
+        }
+        JsonNode turns = json.readTree(delivered).at("/activities/0/content/turns");
+        assertThat(turns.get(0).get("text").asText()).isEqualTo("Good morning! What would you like?");
+        assertThat(turns.get(1).has("text")).isFalse();
+        assertThat(turns.get(1).get("options").get(0).fieldNames()).toIterable().containsExactlyInAnyOrder("id", "text");
+
+        // Sai một lượt: được nửa điểm, lời giải và đáp án đúng chỉ lộ SAU khi nộp.
+        submit(anna, "a", courseA, dialogue.toString(), UUID.randomUUID(), "{\"choices\":{\"t2\":\"a\",\"t4\":\"a\"}}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fraction").value(0.5)).andExpect(jsonPath("$.correct").value(false))
+                .andExpect(jsonPath("$.feedback.results.t2").value(true)).andExpect(jsonPath("$.feedback.results.t4").value(false))
+                .andExpect(jsonPath("$.feedback.correct.choices.t4").value("b"))
+                .andExpect(jsonPath("$.feedback.explanation").value("EXPL-DLG-secret"));
+        // Thiếu lượt: 400 và không ghi lần nộp nào.
+        long before = count("activity_attempts");
+        submit(anna, "a", courseA, dialogue.toString(), UUID.randomUUID(), "{\"choices\":{\"t2\":\"a\"}}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("ANSWER_INVALID"));
+        assertThat(count("activity_attempts")).isEqualTo(before);
+    }
+
     // ── Chỉ thấy bản đã xuất bản, không có đáp án ─────────────────────────────
 
     @Test

@@ -74,6 +74,7 @@ public class ActivityCodec {
             case ActivityContent.FillBlank fill -> checkFillBlank(fill);
             case ActivityContent.Match match -> checkMatch(match);
             case ActivityContent.Order order -> checkOrder(order);
+            case ActivityContent.Dialogue dialogue -> checkDialogue(dialogue);
             case ActivityContent.Flashcards flashcards -> flashcards;
         };
         return new Parsed(content, strict.valueToTree(content));
@@ -138,6 +139,44 @@ public class ActivityCodec {
         requireDistinct("id mục", order.items().stream().map(ActivityContent.Order.Item::id).toList());
         requireDistinct("nội dung mục", order.items().stream().map(i -> key(i.text())).toList());
         return order;
+    }
+
+    private ActivityContent.Dialogue checkDialogue(ActivityContent.Dialogue dialogue) {
+        requireDistinct("id lượt", dialogue.turns().stream().map(ActivityContent.Dialogue.Turn::id).toList());
+        List<ActivityContent.Dialogue.Turn> turns = new java.util.ArrayList<>();
+        int studentTurns = 0;
+        for (ActivityContent.Dialogue.Turn turn : dialogue.turns()) {
+            List<ActivityContent.Dialogue.Option> options = turn.options() == null ? List.of() : turn.options();
+            if (turn.speaker() == ActivityContent.Dialogue.Speaker.PARTNER) {
+                if (blankToNull(turn.text()) == null) {
+                    throw invalid("lượt " + turn.id() + " của nhân vật phải có lời");
+                }
+                if (!options.isEmpty()) {
+                    throw invalid("lượt " + turn.id() + " của nhân vật không có đáp án để chọn");
+                }
+                turns.add(new ActivityContent.Dialogue.Turn(turn.id(), turn.speaker(), turn.text().trim(), turn.audioMediaId(), List.of()));
+                continue;
+            }
+            studentTurns++;
+            // Lượt của học sinh không có lời sẵn (lời là câu học sinh chọn) và không có audio: có thì client hiện cả hai.
+            if (blankToNull(turn.text()) != null || turn.audioMediaId() != null) {
+                throw invalid("lượt " + turn.id() + " của học sinh không có lời hay audio sẵn");
+            }
+            if (options.size() < 2) {
+                throw invalid("lượt " + turn.id() + " của học sinh cần 2 đến 4 câu để chọn");
+            }
+            requireDistinct("id câu chọn của lượt " + turn.id(), options.stream().map(ActivityContent.Dialogue.Option::id).toList());
+            requireDistinct("nội dung câu chọn của lượt " + turn.id(), options.stream().map(o -> key(o.text())).toList());
+            if (options.stream().filter(ActivityContent.Dialogue.Option::correct).count() != 1) {
+                throw invalid("lượt " + turn.id() + " của học sinh phải có đúng một câu đúng");
+            }
+            turns.add(new ActivityContent.Dialogue.Turn(turn.id(), turn.speaker(), null, null,
+                    options.stream().map(o -> new ActivityContent.Dialogue.Option(o.id(), o.text().trim(), o.correct())).toList()));
+        }
+        if (studentTurns == 0) {
+            throw invalid("hội thoại cần ít nhất một lượt của học sinh");
+        }
+        return new ActivityContent.Dialogue(dialogue.partnerName().trim(), turns, blankToNull(dialogue.explanation()));
     }
 
     private List<Block> canonicalBlocks(List<Block> blocks) {

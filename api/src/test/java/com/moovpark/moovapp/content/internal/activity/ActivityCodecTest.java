@@ -181,4 +181,41 @@ class ActivityCodecTest {
                     assertThat(e.getMessage()).contains("options");
                 });
     }
+
+    // ── DIALOGUE ──────────────────────────────────────────────────────────────
+
+    private static final String DIALOGUE = """
+            {"partnerName":" Cô Lily ","turns":[
+              {"id":"t1","speaker":"PARTNER","text":" Good morning! "},
+              {"id":"t2","speaker":"STUDENT","options":[{"id":"a","text":" I would like a cake. ","correct":true},{"id":"b","text":"Yes, I am."}]}]}""";
+
+    @Test
+    void dialogueIsNormalisedOnSave() throws Exception {
+        ActivityCodec.Parsed parsed = parse(ActivityType.DIALOGUE, DIALOGUE);
+
+        assertThat(parsed.json().get("partnerName").asText()).isEqualTo("Cô Lily");
+        assertThat(parsed.json().at("/turns/0/text").asText()).isEqualTo("Good morning!");
+        assertThat(parsed.json().at("/turns/1/options/0/text").asText()).isEqualTo("I would like a cake.");
+        assertThat(ActivityType.DIALOGUE.scored()).isTrue();
+    }
+
+    @Test
+    void dialogueRejectsAScriptThatCannotBePlayedOrScored() throws Exception {
+        String partner = "{\"id\":\"t1\",\"speaker\":\"PARTNER\",\"text\":\"Hi\"}";
+        String student = "{\"id\":\"t2\",\"speaker\":\"STUDENT\",\"options\":[{\"id\":\"a\",\"text\":\"X\",\"correct\":true},{\"id\":\"b\",\"text\":\"Y\"}]}";
+        String head = "{\"partnerName\":\"Lily\",\"turns\":[";
+
+        assertInvalid(ActivityType.DIALOGUE, head + partner + "," + partner + "]}", "id lượt bị trùng");
+        assertInvalid(ActivityType.DIALOGUE, head + partner + ",{\"id\":\"t3\",\"speaker\":\"PARTNER\",\"text\":\"Bye\"}]}", "ít nhất một lượt của học sinh");
+        assertInvalid(ActivityType.DIALOGUE, head + "{\"id\":\"t1\",\"speaker\":\"PARTNER\"}," + student + "]}", "phải có lời");
+        assertInvalid(ActivityType.DIALOGUE, head + "{\"id\":\"t1\",\"speaker\":\"PARTNER\",\"text\":\"Hi\",\"options\":[{\"id\":\"a\",\"text\":\"X\"}]}," + student + "]}", "không có đáp án để chọn");
+        assertInvalid(ActivityType.DIALOGUE, head + partner + ",{\"id\":\"t2\",\"speaker\":\"STUDENT\",\"text\":\"Tôi nói trước\",\"options\":[{\"id\":\"a\",\"text\":\"X\",\"correct\":true},{\"id\":\"b\",\"text\":\"Y\"}]}]}", "không có lời hay audio sẵn");
+        assertInvalid(ActivityType.DIALOGUE, head + partner + ",{\"id\":\"t2\",\"speaker\":\"STUDENT\",\"options\":[{\"id\":\"a\",\"text\":\"X\",\"correct\":true}]}]}", "2 đến 4 câu");
+        assertInvalid(ActivityType.DIALOGUE, head + partner + ",{\"id\":\"t2\",\"speaker\":\"STUDENT\",\"options\":[{\"id\":\"a\",\"text\":\"X\"},{\"id\":\"b\",\"text\":\"Y\"}]}]}", "đúng một câu đúng");
+        assertInvalid(ActivityType.DIALOGUE, head + partner + ",{\"id\":\"t2\",\"speaker\":\"STUDENT\",\"options\":[{\"id\":\"a\",\"text\":\"X\",\"correct\":true},{\"id\":\"b\",\"text\":\"Y\",\"correct\":true}]}]}", "đúng một câu đúng");
+        assertInvalid(ActivityType.DIALOGUE, head + partner + ",{\"id\":\"t2\",\"speaker\":\"STUDENT\",\"options\":[{\"id\":\"a\",\"text\":\"X\",\"correct\":true},{\"id\":\"b\",\"text\":\" x \"}]}]}", "nội dung câu chọn của lượt t2 bị trùng");
+        assertInvalid(ActivityType.DIALOGUE, head + partner + ",{\"id\":\"t2\",\"speaker\":\"STUDENT\",\"options\":[{\"id\":\"a\",\"text\":\"X\",\"correct\":true},{\"id\":\"a\",\"text\":\"Y\"}]}]}", "id câu chọn của lượt t2 bị trùng");
+        assertInvalid(ActivityType.DIALOGUE, head + partner + "," + student + "],\"nhanVat\":\"x\"}", "định dạng");
+        assertInvalid(ActivityType.DIALOGUE, head + "{\"id\":\"t1\",\"speaker\":\"ROBOT\",\"text\":\"Hi\"}," + student + "]}", "định dạng");
+    }
 }

@@ -210,4 +210,43 @@ class ActivityScorerTest {
         assertThat(score(big, "{\"value\":1000000000}").fraction()).isEqualTo(1);
         assertThat(score(big, "{\"value\":1000000001}").fraction()).as("lệch 1 ở 1e9 với sai số 0 là sai").isEqualTo(0);
     }
+
+    // ── DIALOGUE ──────────────────────────────────────────────────────────────
+
+    private ActivityContent dialogue() throws Exception {
+        return content(ActivityType.DIALOGUE, "{\"partnerName\":\"Lily\",\"turns\":["
+                + "{\"id\":\"t1\",\"speaker\":\"PARTNER\",\"text\":\"Hi\"},"
+                + "{\"id\":\"t2\",\"speaker\":\"STUDENT\",\"options\":[{\"id\":\"a\",\"text\":\"X\",\"correct\":true},{\"id\":\"b\",\"text\":\"Y\"}]},"
+                + "{\"id\":\"t3\",\"speaker\":\"PARTNER\",\"text\":\"Cake?\"},"
+                + "{\"id\":\"t4\",\"speaker\":\"STUDENT\",\"options\":[{\"id\":\"a\",\"text\":\"P\"},{\"id\":\"b\",\"text\":\"Q\",\"correct\":true}]}],"
+                + "\"explanation\":\"vì X\"}");
+    }
+
+    @Test
+    void dialogueScoresTheShareOfRightTurnsAndRevealsTheAnswersAfterwards() throws Exception {
+        ActivityContent dialogue = dialogue();
+
+        assertThat(score(dialogue, "{\"choices\":{\"t2\":\"a\",\"t4\":\"b\"}}").fraction()).isEqualTo(1);
+        ActivityScorer.Result half = score(dialogue, "{\"choices\":{\"t2\":\"a\",\"t4\":\"a\"}}");
+        assertThat(half.fraction()).isCloseTo(0.5, within(1e-9));
+        assertThat(half.feedback().at("/results/t2").asBoolean()).isTrue();
+        assertThat(half.feedback().at("/results/t4").asBoolean()).isFalse();
+        assertThat(half.feedback().at("/correct/choices/t4").asText()).isEqualTo("b");
+        assertThat(half.feedback().get("explanation").asText()).isEqualTo("vì X");
+        assertThat(score(dialogue, "{\"choices\":{\"t2\":\"b\",\"t4\":\"a\"}}").fraction()).isEqualTo(0);
+    }
+
+    @Test
+    void dialogueRejectsAnAnswerThatDoesNotMatchTheScript() throws Exception {
+        ActivityContent dialogue = dialogue();
+
+        assertInvalid(dialogue, "{}");
+        assertInvalid(dialogue, "{\"choices\":null}");
+        assertInvalid(dialogue, "{\"choices\":{\"t2\":\"a\"}}");
+        assertInvalid(dialogue, "{\"choices\":{\"t2\":\"a\",\"t4\":\"b\",\"t1\":\"a\"}}");
+        assertInvalid(dialogue, "{\"choices\":{\"t2\":\"a\",\"t3\":\"b\"}}");
+        assertInvalid(dialogue, "{\"choices\":{\"t2\":\"a\",\"t4\":\"zz\"}}");
+        assertInvalid(dialogue, "{\"choices\":{\"t2\":\"a\",\"t4\":null}}");
+        assertInvalid(dialogue, "{\"choices\":{\"t2\":\"a\",\"t4\":\"b\"},\"extra\":1}");
+    }
 }

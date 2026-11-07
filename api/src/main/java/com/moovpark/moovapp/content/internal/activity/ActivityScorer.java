@@ -53,6 +53,10 @@ public class ActivityScorer {
     record NumericAnswer(Double value) {
     }
 
+    /** @param choices id lượt của học sinh sang id câu đã chọn */
+    record DialogueAnswer(Map<String, String> choices) {
+    }
+
     private static final int MAX_TEXT = 200;
     // Số đơn vị ulp được bù khi so số thực, để 0.1 + 0.2 so với 0.3 không bị chấm sai vì làm tròn nhị phân.
     private static final int NOISE_ULPS = 8;
@@ -80,6 +84,7 @@ public class ActivityScorer {
             case ActivityContent.Match match -> scoreMatch(match, read(answer, MatchAnswer.class), tokenOf);
             case ActivityContent.Order order -> scoreOrder(order, read(answer, OrderAnswer.class), tokenOf);
             case ActivityContent.Numeric numeric -> scoreNumeric(numeric, read(answer, NumericAnswer.class));
+            case ActivityContent.Dialogue dialogue -> scoreDialogue(dialogue, read(answer, DialogueAnswer.class));
         };
     }
 
@@ -182,6 +187,36 @@ public class ActivityScorer {
         feedback.putObject("correct").set("itemIds", strings(correct));
         feedback.set("results", results);
         return new Result((double) right / correct.size(), feedback);
+    }
+
+    private Result scoreDialogue(ActivityContent.Dialogue dialogue, DialogueAnswer answer) {
+        Map<String, String> given = require(answer.choices(), "choices");
+        List<ActivityContent.Dialogue.Turn> studentTurns = dialogue.turns().stream()
+                .filter(turn -> turn.speaker() == ActivityContent.Dialogue.Speaker.STUDENT).toList();
+        // Phải trả lời đủ MỌI lượt của học sinh, không thừa lượt nào: thiếu hay lạ là client lỗi.
+        if (!given.keySet().equals(studentTurns.stream().map(ActivityContent.Dialogue.Turn::id).collect(Collectors.toSet()))) {
+            throw invalid("phải chọn câu trả lời cho đủ " + studentTurns.size() + " lượt của em, không thừa lượt nào");
+        }
+        ObjectNode results = mapper.createObjectNode();
+        ObjectNode correct = mapper.createObjectNode();
+        int right = 0;
+        for (ActivityContent.Dialogue.Turn turn : studentTurns) {
+            String chosen = given.get(turn.id());
+            if (turn.options().stream().noneMatch(option -> option.id().equals(chosen))) {
+                throw invalid("câu chọn của lượt " + turn.id() + " không có trong lượt đó");
+            }
+            String rightId = turn.options().stream().filter(ActivityContent.Dialogue.Option::correct).findFirst().orElseThrow().id();
+            boolean ok = rightId.equals(chosen);
+            results.put(turn.id(), ok);
+            correct.put(turn.id(), rightId);
+            if (ok) {
+                right++;
+            }
+        }
+        ObjectNode feedback = feedback(dialogue.explanation());
+        feedback.putObject("correct").set("choices", correct);
+        feedback.set("results", results);
+        return new Result((double) right / studentTurns.size(), feedback);
     }
 
     private Result scoreNumeric(ActivityContent.Numeric numeric, NumericAnswer answer) {

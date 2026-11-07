@@ -104,6 +104,26 @@ public class ActivityDelivery {
                     items.addObject().put("id", tokenOf.apply(ActivityTokens.ORDER_ITEM, item.id())).put("text", item.text());
                 }
             }
+            case ActivityContent.Dialogue dialogue -> {
+                // Lời của nhân vật công khai (kịch bản không rẽ nhánh); lượt của học sinh chỉ có id và chữ của từng câu, KHÔNG có
+                // cờ correct. Thứ tự câu giữ như giáo viên soạn, như MCQ.
+                out.put("partnerName", dialogue.partnerName());
+                ArrayNode turns = out.putArray("turns");
+                for (ActivityContent.Dialogue.Turn turn : dialogue.turns()) {
+                    ObjectNode node = turns.addObject();
+                    node.put("id", turn.id());
+                    node.put("speaker", turn.speaker().name());
+                    if (turn.speaker() == ActivityContent.Dialogue.Speaker.PARTNER) {
+                        node.put("text", turn.text());
+                        putUrl(node, "audioUrl", turn.audioMediaId(), urlOf);
+                    } else {
+                        ArrayNode options = node.putArray("options");
+                        for (ActivityContent.Dialogue.Option option : turn.options()) {
+                            options.addObject().put("id", option.id()).put("text", option.text());
+                        }
+                    }
+                }
+            }
             case ActivityContent.Numeric numeric -> {
                 out.set("prompt", blocks(numeric.prompt(), urlOf));
                 if (numeric.unit() != null) {

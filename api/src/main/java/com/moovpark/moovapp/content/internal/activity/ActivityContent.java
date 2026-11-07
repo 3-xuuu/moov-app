@@ -105,6 +105,35 @@ public sealed interface ActivityContent {
         }
     }
 
+    /**
+     * Hội thoại theo kịch bản (plan mục 4.8): nhân vật {@code partnerName} nói, đến lượt học sinh thì chọn câu trả lời hợp lý
+     * trong 2 đến 4 câu. Kịch bản là một đường thẳng, KHÔNG rẽ nhánh theo lựa chọn: lời của nhân vật không phụ thuộc học sinh
+     * chọn gì, nên mọi lời của nhân vật là công khai (học sinh được thấy dần theo lượt), chỉ cột {@code correct} là đáp án.
+     * Học sinh nộp cả hội thoại một lần, điểm theo tỉ lệ lượt chọn đúng.
+     */
+    record Dialogue(@NotBlank @Size(max = 100) String partnerName,
+                    @NotNull @Size(min = 2, max = 20) List<@NotNull @Valid Turn> turns,
+                    @Size(max = 1000) String explanation) implements ActivityContent {
+        public enum Speaker {PARTNER, STUDENT}
+
+        /**
+         * Lượt của nhân vật ({@code PARTNER}): có {@code text}, tuỳ chọn audio, không có {@code options}. Lượt của học sinh
+         * ({@code STUDENT}): không có {@code text} và audio, có {@code options}: câu được chọn là lời của học sinh.
+         */
+        public record Turn(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotNull Speaker speaker,
+                           @Size(max = 300) String text, UUID audioMediaId,
+                           @Size(max = 4) List<@NotNull @Valid Option> options) {
+        }
+
+        public record Option(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 300) String text, boolean correct) {
+        }
+
+        @Override
+        public List<MediaRef> mediaRefs() {
+            return turns.stream().filter(turn -> turn.audioMediaId() != null).map(turn -> new MediaRef(turn.audioMediaId(), "AUDIO")).toList();
+        }
+    }
+
     /** Điền đáp số, đúng khi {@code |trả lời - answer| <= tolerance}. */
     record Numeric(@NotEmpty @Size(max = 10) List<@NotNull @Valid Block> prompt,
                    @NotNull Double answer,
