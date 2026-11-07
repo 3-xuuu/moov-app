@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>v3 · 3 Học sinh điện thoại</title>
+<!--FONTS:lexend,inter-->
+<!--CSS:v3/kit.css-->
+<style>
+/*
+ * v3 · App học sinh trên điện thoại (390x844). Cùng giọng game với bản laptop (_ref-hub.html):
+ * nền trời đêm, nút dày, icon 3D thật. Trên điện thoại HUD thu thành một hàng pill, điều hướng là thanh dưới 5 mục.
+ * Chừa safe-area: status bar 44px trên, thanh home 34px dưới.
+ * Icon nét viết {{i:tên:cỡ}} (bung bằng scratchpad/v3m/icons.py trước khi build).
+ * Trung tâm mẫu: "Trung tâm Ánh Dương" (logo chữ Á nền #F5A524). Khoá vừa kích hoạt: Cambridge Movers (thế giới Rừng Phiêu Lưu);
+ * khoá đang học ở hub và bản đồ: Cambridge Starters (thế giới Vườn Trên Mây), vì bản đồ dọc của điện thoại dùng ảnh map-sky.jpg.
+ */
+.f-mobile { color: #fff; }
+.sb { position: absolute; left: 0; right: 0; top: 0; height: 44px; padding: 0 26px 0 30px; display: flex; align-items: center; justify-content: space-between; font: 600 16px/1 Inter; color: #fff; z-index: 40; }
+.sb .r { display: flex; gap: 6px; align-items: center; }
+.sb.dark { color: var(--ink); }
+.home-ind { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: #fff; z-index: 60; }
+.home-ind.dark { background: var(--ink); }
+.scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,44,95,.25) 0%, rgba(5,44,95,.05) 40%, rgba(5,44,95,.7) 100%); }
+
+/* Đầu trang: thương hiệu trung tâm */
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand .logo { width: 44px; height: 44px; border-radius: 13px; background: #f5a524; color: #111827; display: grid; place-items: center; font: 800 22px/1 Lexend; box-shadow: 0 4px 0 #a76f15; flex: none; }
+.brand.big .logo { width: 72px; height: 72px; border-radius: 22px; font-size: 36px; box-shadow: 0 6px 0 #a76f15; }
+.brand b { font: 800 18px/1.2 Lexend; display: block; }
+.brand small { font: 500 14px/1.3 Lexend; opacity: .8; display: block; }
+
+/* Hàng pill tài nguyên */
+.res-row { position: absolute; left: 16px; right: 16px; top: 52px; display: flex; align-items: center; gap: 8px; z-index: 30; }
+.av-sm { width: 48px; height: 48px; border-radius: 50%; position: relative; flex: none; }
+.av-sm img { width: 48px; height: 48px; border-radius: 50%; border: 3px solid #fff; object-fit: cover; }
+.av-sm .lv { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); background: var(--brand-navy); color: #fff; font: 700 10px/1 Lexend; padding: 3px 6px; border-radius: 99px; border: 2px solid #fff; white-space: nowrap; }
+.pr { height: 40px; flex: 1; border-radius: 12px; position: relative; padding-left: 38px; display: flex; align-items: center; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 2px rgba(255,255,255,.2); font: 700 15px/1 Lexend; color: #fff; font-variant-numeric: tabular-nums; }
+.pr img { position: absolute; left: -2px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; object-fit: contain; }
+.pr .plus { position: absolute; right: -6px; top: -7px; width: 20px; height: 20px; border-radius: 50%; background: var(--orange); border: 2px solid #fff; color: var(--ink-navy); font: 800 14px/16px Lexend; text-align: center; }
+
+
+/* ===== Trang chủ mobile (V3-07): cùng bố cục với trang chủ laptop ===== */
+.mh-top { position: absolute; left: 16px; right: 16px; top: 52px; display: flex; align-items: center; gap: 8px; }
+.mh-center { white-space: nowrap; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 10px 0 4px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 2px var(--line-sky); font: 700 14px/1 Lexend; color: var(--ink-navy); }
+.mh-center .logo { width: 34px; height: 34px; border-radius: 9px; background: #f5a524; color: #111827; display: grid; place-items: center; font: 800 17px/1 Lexend; }
+.mh-chip { display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 10px 0 4px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 2px var(--line-sky); font: 700 14px/1 Lexend; color: var(--ink-navy); font-variant-numeric: tabular-nums; }
+.mh-chip img { width: 28px; height: 28px; object-fit: contain; }
+.mh-top .mv-avatar { width: 40px; height: 40px; margin-left: auto; }
+.mh-hero { position: absolute; left: 16px; right: 16px; top: 110px; height: 316px; border-radius: 26px; background: var(--brand-navy); color: #fff; overflow: hidden; padding: 20px; }
+.mh-hero::before { content: ""; position: absolute; right: 60px; top: -20px; width: 60px; height: 190px; background: var(--brand-cyan); transform: skewX(-22deg); box-shadow: 92px 0 0 rgba(255,255,255,.10); }
+.mh-hero .planet { position: absolute; right: -8px; top: 0; width: 150px; height: 150px; object-fit: contain; }
+.mh-hero .course { position: relative; display: flex; align-items: center; font: 600 13px/1.3 Lexend; color: #cfe3f5; width: 170px; }
+.mh-hero .mv-slash { height: 20px; width: 6px; box-shadow: 9px 0 0 #fff; margin-right: 14px; }
+.mh-hero h1 { position: relative; font: 800 28px/1.12 Lexend; margin-top: 30px; width: 200px; }
+.mh-hero .sub { position: relative; font: 400 15px/1.45 Inter; color: #dce9f6; margin-top: 10px; }
+.mh-hero .prog { position: relative; display: flex; align-items: center; gap: 12px; margin-top: 14px; font: 700 14px/1 Lexend; }
+.mh-hero .prog .mv-progress { flex: 1; height: 12px; background: rgba(255,255,255,.18); }
+.mh-hero .mv-btn { position: relative; width: 100%; margin-top: 16px; height: 56px; }
+.mh-sec { position: absolute; left: 16px; right: 16px; top: 446px; display: flex; align-items: baseline; justify-content: space-between; }
+.mh-sec h2 { font: 700 20px/1.2 Lexend; color: var(--ink-navy); }
+.mh-sec span { font: 600 14px/1 Lexend; color: var(--brand-navy); }
+.mh-worlds { position: absolute; left: 16px; top: 482px; display: flex; gap: 12px; }
+.mh-world { width: 168px; flex: none; border-radius: 20px; background: #fff; box-shadow: 0 0 0 2px var(--line-sky); overflow: hidden; }
+.mh-world.cur { box-shadow: 0 0 0 3px var(--brand-cyan); }
+.mh-world .pic { height: 92px; display: flex; align-items: center; justify-content: center; background: var(--cyan-50); overflow: hidden; }
+.mh-world .pic img { width: 92px; height: 92px; object-fit: contain; }
+.mh-world .body { padding: 10px 12px 12px; }
+.mh-world b { display: block; white-space: nowrap; font: 700 14px/1.2 Lexend; color: var(--ink-navy); }
+.mh-world small { display: block; font: 500 12px/1.3 Lexend; color: var(--muted); margin-top: 2px; }
+.mh-world .mv-progress { height: 8px; margin-top: 10px; }
+.mh-streak { position: absolute; left: 16px; right: 16px; top: 676px; height: 62px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 2px var(--line-sky); display: flex; align-items: center; gap: 10px; padding: 0 12px 0 8px; color: var(--ink-navy); }
+.mh-streak img { width: 40px; height: 40px; object-fit: contain; }
+.mh-streak b { font: 700 15px/1.2 Lexend; display: block; white-space: nowrap; } .mh-streak small { font: 500 12px/1.2 Lexend; color: var(--muted); white-space: nowrap; }
+.mh-days { margin-left: auto; display: flex; gap: 4px; }
+.mh-days i { width: 16px; height: 22px; border-radius: 6px; background: var(--brand-cyan); }
+.mh-days i.today { background: #fff; box-shadow: inset 0 0 0 2px var(--orange); }
+.mh-days i.off { background: var(--ground); box-shadow: inset 0 0 0 2px var(--line-sky); }
+
+/* Thanh dưới */
+.bnav { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; padding: 8px 6px 34px; display: flex; justify-content: space-around; z-index: 30;
+  background: #fff; box-shadow: 0 -2px 0 var(--line-sky); }
+.bnav a { width: 74px; display: flex; flex-direction: column; align-items: center; gap: 3px; font: 600 12px/1.1 Lexend; color: var(--muted); text-decoration: none; position: relative; }
+.bnav a img { width: 30px; height: 30px; object-fit: contain; }
+.bnav a .ic { color: var(--brand-navy); margin: 3px 0; }
+.bnav a.on { color: var(--ink-navy); }
+.bnav a.on::before { content: ""; position: absolute; top: -4px; left: 8px; right: 8px; height: 40px; border-radius: 12px; background: var(--cyan-50); box-shadow: inset 0 -3px 0 var(--brand-cyan); z-index: -1; }
+.bnav a .dot { position: absolute; top: -2px; right: 14px; width: 18px; height: 18px; border-radius: 50%; background: var(--orange); border: 2px solid #fff; font: 700 11px/14px Lexend; color: var(--ink-navy); text-align: center; }
+
+/* Panel sáng trên nền tối */
+.sheet { position: absolute; left: 12px; right: 12px; background: #fff; color: var(--ink); border-radius: 28px; border: 4px solid #e7f0f9; box-shadow: 0 10px 0 rgba(5,44,95,.35); padding: 22px 20px; }
+.h-title { font: 800 26px/1.2 Lexend; }
+.h-sub { font: 500 15px/1.5 Inter; color: var(--muted); margin-top: 6px; }
+.lbl { font: 700 14px/1.2 Lexend; color: var(--ink-2); display: block; margin-bottom: 8px; }
+.field { height: 56px; border-radius: 16px; border: 3px solid #d8e5f2; border-bottom-width: 5px; display: flex; align-items: center; gap: 10px; padding: 0 14px; font: 600 18px/1 Lexend; color: var(--ink); background: #fff; }
+.field.focus { border-color: var(--cyan); background: #f2fcfe; }
+.field.err { border-color: var(--bad); background: #fff6f6; }
+.field .pre { color: var(--muted); padding-right: 10px; border-right: 2px solid #e2e8f0; display: flex; align-items: center; gap: 6px; }
+.help { font: 500 14px/1.5 Inter; color: var(--muted); margin-top: 8px; }
+.w100 { width: 100%; }
+.seg { display: flex; padding: 5px; gap: 5px; border-radius: 16px; background: #eef2fa; }
+.seg span { flex: 1; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 16px/1 Lexend; color: var(--muted); }
+.seg span.on { background: #fff; color: var(--ink); box-shadow: 0 3px 0 #cfd8ea; }
+.check { display: flex; gap: 12px; align-items: flex-start; font: 500 14px/1.5 Inter; color: var(--ink-2); }
+.check .box { width: 28px; height: 28px; flex: none; border-radius: 8px; background: var(--green); color: #fff; display: grid; place-items: center; box-shadow: 0 3px 0 var(--green-edge); }
+.check a { color: #0b5cad; font-weight: 600; text-decoration: underline; }
+.link { font: 700 15px/1.2 Lexend; color: #0b5cad; text-decoration: underline; }
+.center-x { display: flex; justify-content: center; }
+.codebox { display: flex; gap: 6px; align-items: center; justify-content: center; }
+.codebox b { height: 52px; min-width: 72px; padding: 0 8px; border-radius: 12px; background: #f3f6fc; border: 3px solid #d8e5f2; border-bottom-width: 5px; display: grid; place-items: center; font: 800 19px/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .06em; color: var(--ink); }
+.codebox i { width: 8px; height: 3px; border-radius: 2px; background: #b6c2d8; }
+.codebox.err b { border-color: #f3a3a6; background: #fff6f6; }
+.tag { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 99px; font: 700 13px/1 Lexend; }
+.tag.ok { background: var(--ok-bg); color: var(--ok-ink); }
+.tag.info { background: var(--info-bg); color: var(--info-ink); }
+.tag.warn { background: var(--warn-bg); color: var(--warn-ink); }
+.tag.bad { background: var(--bad-bg); color: var(--bad-ink); }
+
+/* Bàn phím số giả lập iOS */
+.kbd { position: absolute; left: 0; right: 0; bottom: 0; height: 290px; background: #d1d5db; padding: 8px 6px 40px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.kbd span { background: #fff; border-radius: 8px; box-shadow: 0 1px 0 #8a8f98; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 400 26px/1 Inter; color: #111; }
+.kbd span small { font: 600 10px/1 Inter; letter-spacing: .14em; color: #333; margin-top: 2px; }
+.kbd span.blank { background: transparent; box-shadow: none; }
+.otp { display: flex; gap: 8px; justify-content: center; }
+.otp b { width: 48px; height: 60px; border-radius: 14px; border: 3px solid #d8e5f2; border-bottom-width: 5px; display: grid; place-items: center; font: 800 28px/1 Lexend; color: var(--ink); background: #fff; }
+.otp b.cur { border-color: var(--cyan); background: #f2fcfe; }
+.otp b.cur::after { content: ""; width: 3px; height: 30px; border-radius: 2px; background: var(--cyan); }
+
+/* Thanh trên khi làm bài */
+.lesson-bg { background: linear-gradient(180deg, #e8f3ff 0%, #f6faff 45%, #ffffff 100%); color: var(--ink); }
+.ltop { position: absolute; left: 16px; right: 16px; top: 52px; display: flex; align-items: center; gap: 10px; }
+.ib { width: 48px; height: 48px; border-radius: 14px; background: #fff; border: 2px solid #dbe3f2; box-shadow: 0 4px 0 #cfd8ea; display: grid; place-items: center; color: var(--ink-2); flex: none; }
+.ib.ai { background: linear-gradient(180deg, #8c6dff, #074694); border-color: #074694; box-shadow: 0 4px 0 #052c5f; }
+.ib.ai img { width: 34px; height: 34px; object-fit: contain; }
+.ltop .mv-progress { flex: 1; height: 20px; }
+.e-chip { display: flex; align-items: center; gap: 4px; font: 800 16px/1 Lexend; color: #b26b00; }
+.e-chip img { width: 30px; height: 30px; object-fit: contain; }
+.qwrap { position: absolute; left: 20px; right: 20px; top: 124px; }
+.qkind { font: 600 14px/1 Lexend; color: #6a7899; }
+.qtext { font: 700 24px/1.35 Lexend; color: var(--ink); margin-top: 10px; }
+.qtext u { text-decoration: none; display: inline-block; min-width: 70px; border-bottom: 3px solid #9fb0d0; }
+.answers { display: flex; flex-direction: column; gap: 12px; margin-top: 22px; }
+.bottom-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 20px 44px; display: flex; gap: 12px; background: #fff; border-top: 2px solid #e6ebf5; }
+.bottom-bar .mv-btn { flex: 1; }
+.audio-row { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.audio-row .mv-round { width: 56px; height: 56px; }
+.audio-row span { font: 600 15px/1.4 Inter; color: var(--muted); }
+.peek { position: absolute; right: 8px; width: 92px; }
+
+/* Bản đồ */
+.map-img { position: absolute; left: -43px; top: 0; width: 476px; height: 844px; object-fit: cover; }
+.mtop { position: absolute; left: 12px; right: 12px; top: 50px; height: 64px; border-radius: 20px; background: #fff; color: var(--ink); display: flex; align-items: center; gap: 10px; padding: 0 10px; box-shadow: 0 6px 0 rgba(5,44,95,.25); z-index: 20; }
+.mtop .t { flex: 1; min-width: 0; }
+.mtop b { font: 800 16px/1.2 Lexend; display: block; }
+.mtop .mv-progress { height: 12px; margin-top: 6px; }
+.mtop .plant { width: 44px; height: 48px; object-fit: contain; }
+.chip-r { position: absolute; z-index: 10; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 12px; font: 800 14px/1 Lexend; color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.25); white-space: nowrap; }
+.chip-r.green { background: var(--green); } .chip-r.navy { background: #1d4fb8; } .chip-r.gray { background: #64748b; }
+.map-card { position: absolute; left: 12px; right: 12px; bottom: 44px; height: 92px; border-radius: 24px; background: #fff; color: var(--ink); display: flex; align-items: center; gap: 12px; padding: 0 12px; box-shadow: 0 8px 0 rgba(5,44,95,.3); z-index: 20; }
+.map-card img { width: 72px; height: 72px; object-fit: contain; }
+.map-card .t { flex: 1; }
+.map-card small { font: 600 13px/1.2 Lexend; color: #c8571a; }
+.map-card b { font: 800 18px/1.25 Lexend; display: block; margin-top: 3px; }
+
+/* Hộp thoại phủ */
+.dim { position: absolute; inset: 0; background: rgba(8,14,40,.66); z-index: 35; }
+.dialog { position: absolute; left: 16px; right: 16px; z-index: 40; background: #fff; color: var(--ink); border-radius: 28px; border: 4px solid #e7f0f9; padding: 26px 22px 22px; box-shadow: 0 10px 0 rgba(0,0,0,.35); text-align: center; }
+
+/* Danh sách cài đặt */
+.light { background: linear-gradient(180deg, #eaf2ff 0%, #f6f8fc 30%); color: var(--ink); }
+.list { background: #fff; border-radius: 22px; border: 2px solid #e1ebf5; overflow: hidden; }
+.row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 16px; border-bottom: 2px solid #eef2f8; font: 600 16px/1.3 Lexend; color: var(--ink); }
+.row:last-child { border-bottom: 0; }
+.row .ic-w { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+.row .t { flex: 1; min-width: 0; }
+.row small { display: block; font: 500 13.5px/1.35 Inter; color: var(--muted); margin-top: 2px; }
+.row .chev { color: #9aa6bd; }
+.sec { font: 600 14px/1 Lexend; color: #6a7899; margin: 18px 4px 10px; }
+.sw { width: 52px; height: 32px; border-radius: 99px; background: var(--green); position: relative; flex: none; }
+.sw::after { content: ""; position: absolute; right: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 2px 2px rgba(0,0,0,.2); }
+.mini-seg { display: flex; border-radius: 12px; background: #eef2fa; padding: 3px; }
+.mini-seg span { height: 36px; min-width: 52px; display: grid; place-items: center; border-radius: 9px; font: 700 15px/1 Lexend; color: var(--muted); }
+.mini-seg span.on { background: #fff; color: var(--ink); box-shadow: 0 2px 0 #cfd8ea; }
+</style></head>
+<body>
+
+<!-- ============ V3-01 Mở link QR ============ -->
+<section class="frame f-mobile bg-night" id="V3-01" data-name="V3-01 Mở link QR · chào của trung tâm · GĐ1">
+  <div class="sb"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div style="position:absolute;left:24px;right:24px;top:66px" class="brand big"><span class="logo">Á</span><span><b style="font-size:22px">Trung tâm Ánh Dương</b><small>Chạy trên Moov App</small></span></div>
+  <img src="{{img:mascot-wave.png@480}}" alt="Robot Moov vẫy tay" style="position:absolute;left:22px;top:150px;width:130px">
+  <div class="mv-bubble" style="position:absolute;left:160px;top:168px;width:212px;font-size:15px">Chào em! Thẻ này mở khoá <b>Cambridge Movers</b>.</div>
+  <div class="sheet" style="bottom:44px">
+    <div class="h-title" style="font-size:22px">Đăng nhập để kích hoạt mã</div>
+    <div class="h-sub">Mã trên thẻ đã điền sẵn. Đăng nhập bằng SĐT hoặc email của phụ huynh.</div>
+    <div class="codebox" style="margin-top:16px"><b>K7QM</b><i></i><b>4XPA</b><i></i><b>R9TD</b><i></i><b>2HWN</b></div>
+    <div class="center-x" style="margin-top:10px"><span class="tag ok">{{i:scan:16:2.5}}Đã đọc từ mã QR</span></div>
+    <div style="margin-top:18px"><span class="mv-btn w100">{{i:smartphone:22:2.5}}Đăng nhập bằng SĐT</span></div>
+    <div style="margin-top:14px"><span class="mv-btn white w100">{{i:mail:22:2.5}}Dùng email</span></div>
+    <p class="help" style="text-align:center;margin-top:14px">Chưa có tài khoản? Tài khoản tự tạo khi em nhập đúng mã OTP.</p>
+  </div>
+  <i class="home-ind"></i><span class="mv-phase p1">GĐ1 · Pilot</span>
+</section>
+
+<!-- ============ V3-02 Đăng nhập ============ -->
+<section class="frame f-mobile bg-night" id="V3-02" data-name="V3-02 Đăng nhập SĐT hoặc email · GĐ1">
+  <div class="sb"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div style="position:absolute;left:16px;right:16px;top:54px;display:flex;align-items:center;gap:12px">
+    <span class="ib" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);box-shadow:none;color:#fff">{{i:arrow-left:24:2.5}}</span>
+    <div class="brand"><span class="logo">Á</span><span><b>Trung tâm Ánh Dương</b><small>Chạy trên Moov App</small></span></div>
+  </div>
+  <img src="{{img:mascot-hint.png@360}}" alt="" style="position:absolute;right:22px;top:128px;width:110px">
+  <div style="position:absolute;left:24px;top:150px;width:230px">
+    <div class="t-h1" style="font-size:30px">Đăng nhập</div>
+    <p style="font:500 16px/1.5 Inter;color:#dce9f6;margin-top:6px">Dùng số điện thoại hoặc email của phụ huynh.</p>
+  </div>
+  <div class="sheet" style="top:292px">
+    <div class="seg"><span class="on">{{i:smartphone:20:2.5}}Số điện thoại</span><span>{{i:mail:20:2.5}}Email</span></div>
+    <div style="margin-top:20px">
+      <span class="lbl">Số điện thoại</span>
+      <div class="field focus"><span class="pre">VN +84</span><span>0912 345 678</span></div>
+      <p class="help">{{i:message:15:2.5}} Mã OTP gửi qua Zalo. Không có Zalo thì gửi tin nhắn SMS.</p>
+    </div>
+    <div style="margin-top:20px"><span class="mv-btn w100">Gửi mã OTP</span></div>
+    <div class="check" style="margin-top:20px"><span class="box">{{i:check:18:3.5}}</span><span>Em và phụ huynh đồng ý <a>Điều khoản sử dụng</a> và <a>Chính sách bảo mật</a> của Moov App.</span></div>
+  </div>
+  <p style="position:absolute;left:24px;right:24px;bottom:56px;text-align:center;font:500 14px/1.5 Inter;color:#c4cff5">Tài khoản tự tạo khi nhập đúng mã. Số này chỉ dùng để đăng nhập, trung tâm không thấy số đầy đủ.</p>
+  <i class="home-ind"></i><span class="mv-phase p1">GĐ1 · Pilot</span>
+</section>
+
+<!-- ============ V3-03 OTP ============ -->
+<section class="frame f-mobile" id="V3-03" data-name="V3-03 Nhập OTP 6 số · GĐ1" style="background:#f4f7fd;color:var(--ink)">
+  <div class="sb dark"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div style="position:absolute;left:16px;top:54px"><span class="ib">{{i:arrow-left:24:2.5}}</span></div>
+  <div style="position:absolute;left:24px;right:24px;top:118px;text-align:center">
+    <img src="{{img:icon-bell.png@160}}" alt="" style="width:64px;margin:0 auto">
+    <div class="h-title" style="margin-top:8px">Nhập mã 6 số</div>
+    <p class="h-sub">Đã gửi qua Zalo tới <b style="color:var(--ink)">+84•••••678</b></p>
+    <div class="otp" style="margin-top:22px"><b>4</b><b>8</b><b>2</b><b>7</b><b class="cur"></b><b></b></div>
+    <p class="help" style="margin-top:16px">{{i:clock:15:2.5}} Gửi lại mã sau <b class="num" style="color:var(--ink)">0:42</b></p>
+    <div style="margin-top:12px"><span class="link">Đổi số điện thoại</span></div>
+  </div>
+  <div class="kbd">
+    <span>1<small>&nbsp;</small></span><span>2<small>ABC</small></span><span>3<small>DEF</small></span>
+    <span>4<small>GHI</small></span><span>5<small>JKL</small></span><span>6<small>MNO</small></span>
+    <span>7<small>PQRS</small></span><span>8<small>TUV</small></span><span>9<small>WXYZ</small></span>
+    <span class="blank"></span><span>0</span><span class="blank">{{i:delete:26}}</span>
+  </div>
+  <i class="home-ind dark"></i><span class="mv-phase p1">GĐ1 · Pilot</span>
+</section>
+
+<!-- ============ V3-04 Kích hoạt mã ============ -->
+<section class="frame f-mobile bg-night" id="V3-04" data-name="V3-04 Kích hoạt mã · GĐ1">
+  <div class="sb"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div style="position:absolute;left:16px;right:16px;top:54px;display:flex;align-items:center;gap:12px">
+    <span class="ib" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);box-shadow:none;color:#fff">{{i:arrow-left:24:2.5}}</span>
+    <b style="font:800 20px/1 Lexend">Kích hoạt khoá học</b>
+  </div>
+  <div style="position:absolute;left:0;right:0;top:104px;display:flex;flex-direction:column;align-items:center">
+    <div style="position:absolute;top:18px;width:260px;height:240px;border-radius:50%;background:radial-gradient(closest-side, rgba(120,220,140,.45), rgba(120,220,140,0))"></div>
+    <img src="{{img:planet-jungle.png@520}}" alt="Thế giới Rừng Phiêu Lưu" style="width:236px;height:236px;object-fit:contain;position:relative">
+    <div class="mv-ribbon green sm" style="margin-top:-34px"><b class="tail l"></b><b class="tail r"></b><div class="face"><h3>Cambridge Movers</h3></div></div>
+    <p style="font:600 15px/1.4 Lexend;color:#dce9f6;margin-top:12px;text-align:center;padding:0 24px">Thế giới Rừng Phiêu Lưu<br>Học 12 tháng tính từ lúc kích hoạt</p>
+  </div>
+  <div class="sheet" style="bottom:44px">
+    <span class="lbl">Mã kích hoạt 16 ký tự</span>
+    <div class="codebox"><b>K7QM</b><i></i><b>4XPA</b><i></i><b>R9TD</b><i></i><b>2HWN</b></div>
+    <p class="help">Gõ thường hay hoa, có gạch hay không đều được.</p>
+    <div class="check" style="margin-top:16px"><span class="box">{{i:check:18:3.5}}</span><span>Phụ huynh đồng ý <a>Điều khoản</a> và <a>Chính sách bảo mật</a> của Trung tâm Ánh Dương và Moov App.</span></div>
+    <div style="margin-top:18px"><span class="mv-btn lg w100">Kích hoạt</span></div>
+  </div>
+  <i class="home-ind"></i><span class="mv-phase p1">GĐ1 · Pilot</span>
+</section>
+
+<!-- ============ V3-05 Lỗi mã ============ -->
+<section class="frame f-mobile bg-night" id="V3-05" data-name="V3-05 Lỗi mã đã được dùng · GĐ1">
+  <div class="sb"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div style="position:absolute;left:16px;right:16px;top:54px;display:flex;align-items:center;gap:12px">
+    <span class="ib" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);box-shadow:none;color:#fff">{{i:arrow-left:24:2.5}}</span>
+    <b style="font:800 20px/1 Lexend">Kích hoạt khoá học</b>
+  </div>
+  <img src="{{img:mascot-sad.png@380}}" alt="" style="position:absolute;left:30px;top:120px;width:120px">
+  <div class="mv-bubble" style="position:absolute;left:156px;top:150px;width:216px">Ôi, mã này đã có bạn khác dùng rồi.</div>
+  <div class="sheet" style="top:340px">
+    <span class="lbl">Mã kích hoạt</span>
+    <div class="codebox err"><b>B6WN</b><i></i><b>T3KE</b><i></i><b>9QZP</b><i></i><b>HM2C</b></div>
+    <div style="margin-top:16px;border-radius:18px;background:var(--bad-bg);border:2px solid #ffc2c2;padding:14px 14px;display:flex;gap:12px;color:var(--bad-ink)">
+      <span style="flex:none;margin-top:2px">{{i:alert:24:2.5}}</span>
+      <div><b style="font:800 17px/1.3 Lexend">Mã đã được dùng</b><p style="font:500 14.5px/1.5 Inter;margin-top:4px">Mỗi mã chỉ mở khoá cho một học sinh. Em hỏi lại trung tâm để nhận mã mới nhé.</p></div>
+    </div>
+    <p class="help" style="display:flex;gap:8px;align-items:center;margin-top:12px">{{i:info:16:2.5}} Còn 3 lần thử. Sai 5 lần thì tạm khoá 15 phút.</p>
+    <div style="margin-top:16px"><span class="mv-btn w100">Nhập mã khác</span></div>
+    <div style="margin-top:14px"><span class="mv-btn white w100">{{i:message:20:2.5}}Nhắn trung tâm qua Zalo</span></div>
+  </div>
+  <i class="home-ind"></i><span class="mv-phase p1">GĐ1 · Pilot</span>
+</section>
+
+<!-- ============ V3-06 Kích hoạt thành công + cài app ============ -->
+<section class="frame f-mobile bg-night" id="V3-06" data-name="V3-06 Kích hoạt thành công + cài app iOS · GĐ1">
+  <div class="sb"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div style="position:absolute;left:50%;top:60px;transform:translateX(-50%);width:300px;height:250px;border-radius:50%;background:radial-gradient(closest-side, rgba(255,214,90,.55), rgba(255,214,90,0))"></div>
+  <img src="{{img:planet-jungle.png@460}}" alt="" style="position:absolute;left:96px;top:56px;width:210px">
+  <img src="{{img:mascot-celebrate.png@360}}" alt="" style="position:absolute;left:14px;top:150px;width:124px">
+  <img src="{{img:chest.png@240}}" alt="" style="position:absolute;right:16px;top:186px;width:96px">
+  <div style="position:absolute;left:0;right:0;top:282px;text-align:center">
+    <div class="t-h1" style="font-size:28px">Mở khoá thành công!</div>
+    <p style="font:600 15px/1.4 Lexend;color:#dce9f6;margin-top:6px">Cambridge Movers · học đến 06/11/2027</p>
+  </div>
+  <div class="sheet" style="top:368px;padding:18px 18px">
+    <div style="display:flex;align-items:center;gap:12px">
+      <span style="width:52px;height:52px;border-radius:14px;background:#f5a524;display:grid;place-items:center;font:800 26px/1 Lexend;color:#111827;box-shadow:0 3px 0 #a76f15;flex:none">Á</span>
+      <div><b style="font:800 18px/1.25 Lexend">Thêm app vào màn hình chính</b><p style="font:500 14px/1.45 Inter;color:var(--muted)">Mở học nhanh như app thật.</p></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <div style="flex:1;border-radius:16px;background:#f3f6fc;border:2px solid #e1ebf5;padding:12px 10px">
+        <span class="tag info">Bước 1</span>
+        <div style="margin:12px 0 8px;height:44px;border-radius:10px;background:#fff;border:2px solid #e1ebf5;display:flex;justify-content:space-around;align-items:center;color:#9aa6bd">{{i:chev-left:18}}<span style="width:36px;height:36px;border-radius:10px;background:#dbeafe;color:#074694;display:grid;place-items:center;box-shadow:0 0 0 3px #93c5fd">{{i:share-ios:20:2.5}}</span>{{i:book:18}}</div>
+        <p style="font:600 14px/1.4 Lexend">Bấm nút Chia sẻ ở thanh dưới Safari</p>
+      </div>
+      <div style="flex:1;border-radius:16px;background:#f3f6fc;border:2px solid #e1ebf5;padding:12px 10px">
+        <span class="tag info">Bước 2</span>
+        <div style="margin:12px 0 8px;height:44px;border-radius:10px;background:#fff;border:2px solid #93c5fd;display:flex;align-items:center;gap:8px;padding:0 10px;font:600 13px/1.1 Inter;color:var(--ink)">Thêm vào MH chính<span style="margin-left:auto;color:#074694">{{i:plus-square:20:2.5}}</span></div>
+        <p style="font:600 14px/1.4 Lexend">Chọn "Thêm vào MH chính"</p>
+      </div>
+    </div>
+    <p class="help" style="display:flex;gap:8px;align-items:flex-start">{{i:info:16:2.5}}<span>Trên iPhone, lần đầu mở app vừa cài em cần đăng nhập lại một lần.</span></p>
+    <div style="margin-top:14px"><span class="mv-btn w100">Vào thế giới {{i:arrow-right:22:3}}</span></div>
+  </div>
+  <i class="home-ind"></i><span class="mv-phase p1">GĐ1 · Pilot</span>
+</section>
+
+<!-- ============ V3-07 Hub mobile ============ -->
+<section class="frame f-mobile bg-ground" id="V3-07" data-name="V3-07 Hub chọn thế giới mobile · GĐ1">
+  <div class="sb dark"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div class="mh-top">
+    <div class="mh-center"><span class="logo">Á</span>Ánh Dương{{i:chev-down:16}}</div>
+    <span class="mh-chip"><img src="{{img:badge-streak.png@64}}" alt="">12</span>
+    <span class="mh-chip"><img src="{{img:icon-energy.png@64}}" alt="">1.761</span>
+    <div class="mv-avatar"><img class="face" src="{{img:avatar-2.png@100}}" alt=""></div>
+  </div>
+  <div class="mh-hero">
+    <img class="planet" src="{{img:planet-sky.png@400}}" alt="Thế giới Vườn Trên Mây">
+    <p class="course"><i class="mv-slash on-dark"></i>Cambridge Starters</p>
+    <h1>Bài 4 · At the zoo</h1>
+    <p class="sub">Chặng 2 · Animals · khoảng 8 phút</p>
+    <div class="prog"><div class="mv-progress"><i style="width:39%"></i></div>12/31 bài</div>
+    <span class="mv-btn lg">Học tiếp {{i:arrow-right:22:2.5}}</span>
+  </div>
+  <div class="mh-sec"><h2>Thế giới của em</h2><span>Nhập mã mới</span></div>
+  <div class="mh-worlds"><div class="mh-world cur"><div class="pic"><img src="{{img:planet-sky.png@220}}" alt=""></div><div class="body"><b>Cambridge Starters</b><small>Vườn Trên Mây · 12/31</small><div class="mv-progress light"><i style="width:39%"></i></div></div></div><div class="mh-world"><div class="pic"><img src="{{img:planet-ocean.png@220}}" alt=""></div><div class="body"><b>Cambridge Flyers</b><small>Đại Dương Xanh · 0/34</small><div class="mv-progress light"><i style="width:0%"></i></div></div></div><div class="mh-world"><div class="pic"><img src="{{img:planet-robot.png@220}}" alt=""></div><div class="body"><b>Lập trình Scratch</b><small>Thành Phố Robot · 4/22</small><div class="mv-progress light"><i style="width:18%"></i></div></div></div></div>
+  <div class="mh-streak"><img src="{{img:badge-streak.png@100}}" alt=""><div><b>12 ngày liên tiếp</b><small>Học 1 bài hôm nay để giữ</small></div><div class="mh-days"><i></i><i></i><i></i><i></i><i class="today"></i><i class="off"></i><i class="off"></i></div></div>
+  <nav class="bnav">
+    <a class="on">{{i:home:24}}Trang chủ</a>
+    <a>{{i:map:24}}Bản đồ</a>
+    <a>{{i:trophy:24}}Xếp hạng</a>
+    <a>{{i:book:24}}Sổ tay</a>
+    <a><img src="{{img:avatar-2.png@90}}" alt="" style="border-radius:50%;width:30px;height:30px">Em</a>
+  </nav>
+  <i class="home-ind dark"></i><span class="mv-phase p1">GĐ1 · Nhiệm vụ, AI Credit: GĐ2</span>
+</section>
+
+<!-- ============ V3-08 Bản đồ mobile ============ -->
+<section class="frame f-mobile" id="V3-08" data-name="V3-08 Bản đồ khoá học mobile · GĐ1" style="background:#cfe6ff">
+  <img class="map-img" src="{{img:map-sky.jpg@960}}" alt="">
+  <div class="sb dark"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div class="mtop">
+    <span class="ib" style="width:44px;height:44px">{{i:arrow-left:22:2.5}}</span>
+    <div class="t"><b>Cambridge Starters</b><div class="mv-progress light"><i style="width:39%"></i></div></div>
+    <b class="num" style="font:800 15px/1 Lexend">12/31</b>
+    <img class="plant" src="{{img:plant-3.png@100}}" alt="Cây đang ra nụ">
+  </div>
+  <!-- chặng và điểm bài -->
+  <span class="chip-r gray" style="left:120px;top:150px">{{i:lock:14:2.5}}Chặng 4 · Shopping</span>
+  <span class="chip-r navy" style="left:18px;top:278px">Chặng 3 · Numbers</span>
+  <span class="chip-r green" style="left:16px;top:640px">{{i:check:15:3}}Chặng 2 · Animals</span>
+  <div class="mv-node locked" style="left:232px;top:214px">{{i:lock:22:2.5}}</div>
+  <div class="mv-node" style="left:204px;top:330px">14</div>
+  <div class="mv-node current" style="left:210px;top:448px"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+  <div class="mv-node done" style="left:186px;top:562px">{{i:star:24:2.5}}</div>
+  <div class="mv-node done" style="left:206px;top:648px">{{i:star:24:2.5}}</div>
+  <img src="{{img:mascot-wave.png@200}}" alt="" style="position:absolute;left:276px;top:400px;width:72px">
+  <div class="mv-bubble" style="position:absolute;left:250px;top:330px;width:126px;font-size:14px;padding:8px 10px">Bài 13 nè!</div>
+  <img src="{{img:chest.png@140}}" alt="Rương chặng 3" style="position:absolute;left:300px;top:250px;width:62px;opacity:.85">
+  <div class="map-card">
+    <img src="{{img:island-language.png@160}}" alt="">
+    <div class="t"><small>Đang học · 2/5</small><b style="font-size:16px">Bài 13 · Count to 20</b></div>
+    <span class="mv-btn sm">Học</span>
+  </div>
+  <i class="home-ind dark"></i><span class="mv-phase p1">GĐ1 · Pilot</span>
+</section>
+
+<!-- ============ V3-09 MCQ ============ -->
+<section class="frame f-mobile lesson-bg" id="V3-09" data-name="V3-09 Làm bài MCQ mobile · GĐ1 (nút AI GĐ2)">
+  <div class="sb dark"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div class="ltop">
+    <span class="ib">{{i:map:22:2.5}}</span>
+    <div class="mv-progress light"><i style="width:40%"></i></div>
+    <span class="e-chip"><img src="{{img:icon-energy.png@70}}" alt="">20</span>
+    <span class="ib ai"><img src="{{img:icon-ai.png@80}}" alt="Hỏi Moov AI"></span>
+  </div>
+  <div class="qwrap">
+    <div class="qkind">Trắc nghiệm · Câu 2/5</div>
+    <div class="qtext">The monkey <u>&nbsp;</u> up the tree.</div>
+    <div class="audio-row"><span class="mv-round cyan">{{i:volume:26:2.5}}</span><span>Nghe câu mẫu</span></div>
+    <div class="answers">
+      <div class="mv-answer"><span class="key">A</span>climbs</div>
+      <div class="mv-answer sel"><span class="key">B</span>swims</div>
+      <div class="mv-answer"><span class="key">C</span>flies</div>
+      <div class="mv-answer"><span class="key">D</span>sleeps</div>
+    </div>
+  </div>
+  <img src="{{img:mascot-hint.png@200}}" alt="" class="peek" style="bottom:118px;width:70px">
+  <div class="bottom-bar"><span class="mv-btn white" style="flex:0 0 112px">Bỏ qua</span><span class="mv-btn">Kiểm tra</span></div>
+  <i class="home-ind dark"></i><span class="mv-phase p1">GĐ1 · nút AI: GĐ2</span>
+</section>
+
+<!-- ============ V3-10 MCQ sai ============ -->
+<section class="frame f-mobile lesson-bg" id="V3-10" data-name="V3-10 MCQ đã nộp sai · GĐ1">
+  <div class="sb dark"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div class="ltop">
+    <span class="ib">{{i:map:22:2.5}}</span>
+    <div class="mv-progress light"><i style="width:40%"></i></div>
+    <span class="e-chip"><img src="{{img:icon-energy.png@70}}" alt="">20</span>
+    <span class="ib ai"><img src="{{img:icon-ai.png@80}}" alt="Hỏi Moov AI"></span>
+  </div>
+  <div class="qwrap">
+    <div class="qkind">Trắc nghiệm · Câu 2/5</div>
+    <div class="qtext">The monkey <u style="color:var(--ok);border-color:var(--ok)">climbs</u> up the tree.</div>
+    <div class="answers">
+      <div class="mv-answer missed ok"><span class="key">{{i:check:18:3.5}}</span>climbs<span class="tag ok" style="margin-left:auto">Đáp án đúng</span></div>
+      <div class="mv-answer bad"><span class="key">{{i:x:18:3.5}}</span>swims<span class="tag bad" style="margin-left:auto">Em chọn</span></div>
+      <div class="mv-answer" style="opacity:.5"><span class="key">C</span>flies</div>
+      <div class="mv-answer" style="opacity:.5"><span class="key">D</span>sleeps</div>
+    </div>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:0;height:248px;background:#ffe1e1;border-top:3px solid #ffb9b9;border-radius:28px 28px 0 0;padding:18px 20px 44px;color:var(--bad-ink)">
+    <div style="display:flex;gap:12px;align-items:flex-start">
+      <img src="{{img:mascot-sad.png@200}}" alt="" style="width:70px;margin-top:-46px">
+      <div><h4 style="font:800 22px/1.2 Lexend;display:flex;align-items:center;gap:8px">{{i:x:22:3.5}}Chưa đúng rồi</h4>
+      <p style="font:500 15px/1.5 Inter;margin-top:6px;color:#6b1a1c">"Swim" là bơi. Khỉ <b>trèo</b> lên cây nên chọn <b>climbs</b>.</p></div>
+    </div>
+    <div style="margin-top:18px"><span class="mv-btn red w100">Tiếp tục</span></div>
+  </div>
+  <i class="home-ind dark"></i><span class="mv-phase p1">GĐ1 · Pilot</span>
+</section>
+
+<!-- ============ V3-11 MATCH ============ -->
+<section class="frame f-mobile lesson-bg" id="V3-11" data-name="V3-11 Nối cặp (chạm hai bên) mobile · GĐ1">
+  <div class="sb dark"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div class="ltop">
+    <span class="ib">{{i:map:22:2.5}}</span>
+    <div class="mv-progress light"><i style="width:60%"></i></div>
+    <span class="e-chip"><img src="{{img:icon-energy.png@70}}" alt="">30</span>
+    <span class="ib ai"><img src="{{img:icon-ai.png@80}}" alt="Hỏi Moov AI"></span>
+  </div>
+  <div class="qwrap">
+    <div class="qkind">Nối cặp · Câu 3/5</div>
+    <div class="qtext" style="font-size:22px">Nối con vật với tên tiếng Việt</div>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:12px;border-radius:16px;background:#eef4ff;padding:10px 12px">
+      <img src="{{img:mascot-hint.png@120}}" alt="" style="width:40px"><span style="font:600 14.5px/1.4 Lexend;color:#264a8a">Chạm một từ bên trái, rồi chạm nghĩa bên phải.</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px">
+      <div class="mv-answer ok" style="justify-content:space-between">monkey<span class="tag ok">1</span></div>
+      <div class="mv-answer" >con vẹt</div>
+      <div class="mv-answer sel">parrot</div>
+      <div class="mv-answer">con hổ</div>
+      <div class="mv-answer">snake</div>
+      <div class="mv-answer ok" style="justify-content:space-between">con khỉ<span class="tag ok">1</span></div>
+      <div class="mv-answer">tiger</div>
+      <div class="mv-answer">con rắn</div>
+    </div>
+  </div>
+  <div class="bottom-bar"><span class="mv-btn white" style="flex:0 0 112px">Làm lại</span><span class="mv-btn disabled">Kiểm tra</span></div>
+  <i class="home-ind dark"></i><span class="mv-phase p1">GĐ1 · Pilot</span>
+</section>
+
+<!-- ============ V3-12 Kết quả bài ============ -->
+<section class="frame f-mobile bg-night" id="V3-12" data-name="V3-12 Kết quả bài học mobile · GĐ1">
+  <div class="sb"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div style="position:absolute;left:50%;top:70px;transform:translateX(-50%);width:340px;height:300px;border-radius:50%;background:radial-gradient(closest-side, rgba(255,214,90,.5), rgba(255,214,90,0))"></div>
+  <div style="position:absolute;left:0;right:0;top:66px;display:flex;justify-content:center;gap:4px;align-items:flex-end">
+    <img src="{{img:icon-star.png@120}}" alt="" style="width:58px">
+    <img src="{{img:icon-star.png@140}}" alt="" style="width:74px;margin-bottom:12px">
+    <img src="{{img:icon-star.png@120}}" alt="" style="width:58px;opacity:.3">
+  </div>
+  <img src="{{img:mascot-celebrate.png@440}}" alt="" style="position:absolute;left:112px;top:150px;width:170px">
+  <div style="position:absolute;left:0;right:0;top:342px;text-align:center">
+    <div class="t-h1" style="font-size:30px">Xong bài 13!</div>
+    <p style="font:600 15px/1.4 Lexend;color:#dce9f6;margin-top:4px">Count to 20 · Chặng 3 · Numbers</p>
+  </div>
+  <div style="position:absolute;left:16px;right:16px;top:414px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+    <div class="mv-panel-dark" style="padding:12px 8px;text-align:center"><span class="t-label" style="color:#cfe3f5">Điểm</span><b class="num" style="display:block;font:800 26px/1.2 Lexend;margin-top:6px">8/10</b></div>
+    <div class="mv-panel-dark" style="padding:12px 8px;text-align:center"><span class="t-label" style="color:#cfe3f5">Đúng</span><b class="num" style="display:block;font:800 26px/1.2 Lexend;margin-top:6px">4/5</b></div>
+    <div class="mv-panel-dark" style="padding:12px 8px;text-align:center"><span class="t-label" style="color:#cfe3f5">Năng lượng</span><b class="num" style="display:flex;justify-content:center;align-items:center;gap:2px;font:800 26px/1.2 Lexend;margin-top:6px"><img src="{{img:icon-energy.png@60}}" alt="" style="width:26px">+20</b></div>
+  </div>
+  <div class="mv-panel" style="position:absolute;left:16px;right:16px;top:520px;padding:10px 14px;display:flex;align-items:center;gap:10px">
+    <img src="{{img:plant-3.png@110}}" alt="" style="width:46px;opacity:.6">
+    <span style="color:#9aa6bd">{{i:arrow-right:22:3}}</span>
+    <img src="{{img:plant-4.png@140}}" alt="" style="width:58px">
+    <div style="flex:1"><b style="font:800 16px/1.25 Lexend;color:var(--green-edge)">Cây nở hoa rồi!</b><p style="font:500 14px/1.4 Inter;color:var(--muted)">Khoá xong 42%. Còn 2 bài là mở rương.</p></div>
+  </div>
+  <div style="position:absolute;left:16px;right:16px;bottom:44px;display:flex;flex-direction:column;gap:14px">
+    <span class="mv-btn w100">Bài tiếp theo {{i:arrow-right:22:3}}</span>
+    <span class="mv-btn ghost w100">Về bản đồ</span>
+  </div>
+  <i class="home-ind"></i><span class="mv-phase p1">GĐ1 · Pilot</span>
+</section>
+
+<!-- ============ V3-13 Máy khác đang học ============ -->
+<section class="frame f-mobile bg-night" id="V3-13" data-name="V3-13 Máy khác đang học · GĐ1">
+  <img src="{{img:planet-sky.png@400}}" alt="" style="position:absolute;left:70px;top:150px;width:250px;opacity:.7">
+  <div class="dim"></div>
+  <div class="sb"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div class="dialog" style="top:176px">
+    <div style="display:flex;justify-content:center;gap:14px;align-items:flex-end;color:#063a7a">
+      <span style="width:72px;height:72px;border-radius:20px;background:#eef5fb;display:grid;place-items:center">{{i:tablet:38:2}}</span>
+      <span style="color:#f58440;margin-bottom:24px">{{i:arrow-right:28:3}}</span>
+      <span style="width:72px;height:72px;border-radius:20px;background:#fff1e6;display:grid;place-items:center;color:#c8571a;box-shadow:0 0 0 3px #ffb37a">{{i:smartphone:38:2}}</span>
+    </div>
+    <div class="h-title" style="margin-top:18px;font-size:24px">Em đang học trên máy khác</div>
+    <p class="h-sub" style="font-size:16px"><b style="color:var(--ink)">iPad của Bảo An</b> đang mở bài lúc 20:14. Mỗi lúc chỉ học được trên một máy.</p>
+    <div style="margin-top:14px;border-radius:16px;background:#f3f6fc;padding:12px 14px;display:flex;gap:10px;text-align:left;font:500 14px/1.45 Inter;color:var(--ink-2)">{{i:info:18:2.5}}<span>Máy kia sẽ dừng lại. Bài đã làm xong vẫn được lưu.</span></div>
+    <div style="margin-top:18px"><span class="mv-btn w100">Học trên máy này</span></div>
+    <div style="margin-top:14px"><span class="mv-btn white w100">Để sau</span></div>
+  </div>
+  <i class="home-ind"></i><span class="mv-phase p1">GĐ1 · Pilot</span>
+</section>
+
+<!-- ============ V3-14 Thiết bị ============ -->
+<section class="frame f-mobile light" id="V3-14" data-name="V3-14 Thiết bị của em · GĐ1">
+  <div class="sb dark"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div style="position:absolute;left:16px;right:16px;top:54px;display:flex;align-items:center;gap:12px"><span class="ib">{{i:arrow-left:24:2.5}}</span><b style="font:800 22px/1 Lexend">Thiết bị của em</b></div>
+  <div style="position:absolute;left:16px;right:16px;top:124px">
+    <div style="display:flex;gap:12px;align-items:center;border-radius:20px;background:#fff;border:2px solid #e1ebf5;padding:14px">
+      <div style="display:flex;gap:6px"><i style="width:30px;height:12px;border-radius:6px;background:#22a55b"></i><i style="width:30px;height:12px;border-radius:6px;background:#22a55b"></i></div>
+      <div><b style="font:800 17px/1.2 Lexend">Đã dùng 2/2 máy</b><p style="font:500 14px/1.4 Inter;color:var(--muted)">Mỗi lúc chỉ học trên một máy.</p></div>
+    </div>
+    <div class="sec">Máy đã đăng ký</div>
+    <div class="list">
+      <div class="row" style="min-height:76px"><span class="ic-w" style="background:#e6f9fc;color:#1b9fb4">{{i:smartphone:22:2.5}}</span><div class="t">iPhone này<small>Safari · đang học</small></div><span class="tag ok">Máy này</span></div>
+      <div class="row" style="min-height:76px"><span class="ic-w" style="background:#eef5fb;color:#063a7a">{{i:tablet:22:2.5}}</span><div class="t">iPad của Bảo An<small>App đã cài · học lần cuối 2 ngày trước</small></div><span class="mv-btn white sm" style="color:#b42318;height:44px">{{i:trash:18:2.5}}Xoá</span></div>
+    </div>
+    <div style="margin-top:16px;border-radius:20px;background:var(--warn-bg);border:2px solid #ffe2a3;padding:14px;display:flex;gap:12px;color:var(--warn-ink)">
+      <span style="flex:none">{{i:info:22:2.5}}</span>
+      <div><b style="font:800 16px/1.3 Lexend">Còn 2/3 lượt tự xoá máy năm nay</b><p style="font:500 14px/1.5 Inter;margin-top:4px">Hết lượt thì nhờ trung tâm xoá giúp. Máy chưa học bài nào thì xoá không mất lượt.</p></div>
+    </div>
+  </div>
+  <div class="dim" style="background:rgba(15,23,42,.45)"></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;z-index:45;background:#fff;border-radius:28px 28px 0 0;border-top:2px solid #e1ebf5;box-shadow:0 -10px 30px rgba(15,23,42,.12);padding:22px 20px 44px">
+    <b style="font:800 20px/1.3 Lexend">Xoá "iPad của Bảo An"?</b>
+    <p style="font:500 15px/1.5 Inter;color:var(--muted);margin-top:6px">iPad sẽ đăng xuất. Tiến độ học không mất. Em sẽ còn 1/3 lượt tự xoá năm nay.</p>
+    <div style="display:flex;gap:12px;margin-top:16px"><span class="mv-btn white" style="flex:1">Huỷ</span><span class="mv-btn red" style="flex:1">Xoá máy</span></div>
+  </div>
+  <i class="home-ind dark"></i><span class="mv-phase p1">GĐ1 · Pilot</span>
+</section>
+
+<!-- ============ V3-15 Hết hạn ============ -->
+<section class="frame f-mobile bg-night" id="V3-15" data-name="V3-15 Khoá hết hạn · gia hạn bằng mã mới · GĐ1">
+  <div class="sb"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div style="position:absolute;left:16px;right:16px;top:54px;display:flex;align-items:center;gap:12px">
+    <span class="ib" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);box-shadow:none;color:#fff">{{i:arrow-left:24:2.5}}</span>
+    <b style="font:800 20px/1 Lexend">Gia hạn khoá học</b>
+  </div>
+  <img src="{{img:planet-jungle.png@440}}" alt="" style="position:absolute;left:100px;top:104px;width:190px;opacity:.55">
+  <span style="position:absolute;left:50%;top:180px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:12px;white-space:nowrap;background:#334155;border:2px solid rgba(255,255,255,.4);font:800 15px/1 Lexend;box-shadow:0 4px 0 #0f172a">{{i:hourglass:18:2.5}}Hết hạn 01/11/2026</span>
+  <div style="position:absolute;left:0;right:0;top:296px;text-align:center">
+    <div class="t-h1" style="font-size:22px">Cambridge Movers đã hết hạn</div>
+  </div>
+  <div class="sheet" style="top:350px">
+    <div style="display:flex;gap:12px;align-items:center;border-radius:18px;background:var(--ok-bg);padding:12px 14px;color:var(--ok-ink)">
+      <img src="{{img:plant-4.png@100}}" alt="" style="width:40px">
+      <div><b style="font:800 16px/1.3 Lexend">Tiến độ vẫn còn nguyên</b><p style="font:500 14px/1.4 Inter">24/40 bài, 3 huy hiệu, chuỗi 12 ngày.</p></div>
+    </div>
+    <div style="margin-top:16px"><span class="lbl">Nhập mã mới của khoá Cambridge Movers</span>
+      <div class="field focus" style="font-family:'JetBrains Mono',monospace;letter-spacing:.06em">XXXX-XXXX-XXXX-XXXX</div>
+      <p class="help">Mã của khoá khác sẽ mở khoá đó, không gia hạn khoá này.</p>
+    </div>
+    <div style="margin-top:16px"><span class="mv-btn w100">Gia hạn</span></div>
+    <div style="margin-top:14px;text-align:center"><span class="link">Hỏi trung tâm mua mã gia hạn</span></div>
+  </div>
+  <i class="home-ind"></i><span class="mv-phase p1">GĐ1 · Pilot</span>
+</section>
+
+<!-- ============ V3-16 Mất mạng ============ -->
+<section class="frame f-mobile lesson-bg" id="V3-16" data-name="V3-16 Mất mạng · giữ đáp án và gửi lại · GĐ1">
+  <div class="sb dark"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi-off:18}}{{i:battery:22}}</span></div>
+  <div style="position:absolute;left:12px;right:12px;top:48px;z-index:20;border-radius:16px;background:#1f2a44;color:#fff;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 0 rgba(15,23,42,.25)">
+    <span style="width:40px;height:40px;border-radius:12px;background:#f59e0b;color:#1f2a44;display:grid;place-items:center;flex:none">{{i:wifi-off:22:2.5}}</span>
+    <div><b style="font:800 16px/1.2 Lexend">Mất mạng</b><p style="font:500 14px/1.4 Inter;color:#cbd5e1;margin-top:2px">Đáp án được giữ trên máy, tự gửi khi có mạng.</p></div>
+  </div>
+  <div class="qwrap" style="top:160px">
+    <div class="qkind">Điền số · Câu 4/5</div>
+    <div class="qtext">How many apples? <span style="color:#6a7899">7 + 8 =</span></div>
+    <div style="margin-top:18px" class="field focus"><span style="font-size:24px">15</span></div>
+    <div style="margin-top:18px;border-radius:18px;background:#fff;border:2px dashed #b6c2d8;padding:14px;display:flex;gap:12px;align-items:center">
+      <span style="width:40px;height:40px;border-radius:12px;background:#fff4d6;color:#8a5a00;display:grid;place-items:center;flex:none">{{i:cloud-up:22:2.5}}</span>
+      <div style="flex:1"><b style="font:800 15px/1.3 Lexend">2 câu đang chờ gửi</b><p style="font:500 13.5px/1.4 Inter;color:var(--muted)">Gửi lại với cùng mã lần nộp, không bị tính hai lần.</p></div>
+    </div>
+  </div>
+  <div style="position:absolute;left:12px;right:12px;bottom:120px;border-radius:18px;background:#fff;border:2px solid #c7d7f5;box-shadow:0 6px 0 #cfd8ea;padding:12px 12px 12px 14px;display:flex;align-items:center;gap:12px">
+    <span style="width:40px;height:40px;border-radius:12px;background:#e3f0ff;color:#0b3d91;display:grid;place-items:center;flex:none">{{i:refresh:22:2.5}}</span>
+    <div style="flex:1"><b style="font:800 15px/1.3 Lexend">Có bản mới của app</b><p style="font:500 13.5px/1.4 Inter;color:var(--muted)">Tải lại sau khi xong câu này.</p></div>
+    <span class="mv-btn cyan sm">Tải lại</span>
+  </div>
+  <div class="bottom-bar"><span class="mv-btn disabled" style="gap:10px">{{i:hourglass:20:2.5}}Đang chờ mạng…</span></div>
+  <i class="home-ind dark"></i><span class="mv-phase p1">GĐ1 · học offline đầy đủ: GĐ2</span>
+</section>
+
+<!-- ============ V3-17 Menu Em ============ -->
+<section class="frame f-mobile light" id="V3-17" data-name="V3-17 Menu Em · hồ sơ, trung tâm, cài đặt · GĐ1">
+  <div class="sb dark"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div style="position:absolute;left:16px;right:16px;top:52px;height:118px;border-radius:24px;background:linear-gradient(180deg,#063a7a,#1a2a78);color:#fff;display:flex;align-items:center;gap:14px;padding:0 16px;box-shadow:0 6px 0 #052c5f">
+    <div style="position:relative;width:84px;height:84px;flex:none">
+      <img src="{{img:avatar-2.png@170}}" alt="" style="position:absolute;left:12px;top:12px;width:60px;height:60px;border-radius:50%">
+      <img src="{{img:frame-neon.png@180}}" alt="" style="position:absolute;inset:0;width:84px;height:84px;object-fit:contain">
+    </div>
+    <div style="flex:1"><b style="font:800 20px/1.2 Lexend">Trần Bảo An</b>
+      <div style="display:flex;gap:8px;margin-top:8px"><span class="tag" style="background:#ffc531;color:#3b2a00">Lv 7</span><span class="tag" style="background:rgba(255,255,255,.16);color:#fff"><img src="{{img:badge-streak.png@50}}" alt="" style="width:20px">12 ngày</span></div>
+    </div>
+    <span style="color:#cfe3f5">{{i:chev-right:22:2.5}}</span>
+  </div>
+  <div style="position:absolute;left:16px;right:16px;top:178px">
+    <div class="sec" style="margin-top:8px">Trung tâm của em</div>
+    <div class="list">
+      <div class="row"><span class="ic-w" style="background:#f5a524;color:#111827;font:800 18px/1 Lexend">Á</span><div class="t">Trung tâm Ánh Dương<small>anhduong.app.moovpark.com</small></div><span class="tag ok">{{i:check:14:3}}</span></div>
+      <div class="row"><span class="ic-w" style="background:#074694;color:#fff;font:800 18px/1 Lexend">M</span><div class="t">Moov English Hub<small>Mở trang của trung tâm này</small></div><span class="chev">{{i:external:20:2.5}}</span></div>
+    </div>
+    <div class="sec">Cài đặt</div>
+    <div class="list">
+      <div class="row"><span class="ic-w" style="background:#e6f9fc;color:#1b9fb4">{{i:globe:20:2.5}}</span><div class="t">Ngôn ngữ</div><div class="mini-seg"><span class="on">VI</span><span>EN</span></div></div>
+      <div class="row"><span class="ic-w" style="background:#fff1e6;color:#c8571a">{{i:volume:20:2.5}}</span><div class="t">Âm thanh hiệu ứng</div><span class="sw"></span></div>
+      <div class="row"><span class="ic-w" style="background:#eef5fb;color:#063a7a">{{i:smartphone:20:2.5}}</span><div class="t">Thiết bị<small>2/2 máy</small></div><span class="chev">{{i:chev-right:20:2.5}}</span></div>
+      <div class="row"><span class="ic-w" style="background:#e7f0f9;color:#074694">{{i:lock:20:2.5}}</span><div class="t">Chế độ phụ huynh<small>Cần mã PIN</small></div><span class="chev">{{i:chev-right:20:2.5}}</span></div>
+      <div class="row" style="color:#b42318"><span class="ic-w" style="background:#ffe4e4;color:#b42318">{{i:logout:20:2.5}}</span><div class="t">Đăng xuất</div></div>
+    </div>
+  </div>
+  <nav class="bnav">
+    <a><img src="{{img:icon-leveltest.png@90}}" alt="">Thế giới</a>
+    <a><img src="{{img:icon-quests.png@90}}" alt="">Nhiệm vụ</a>
+    <a><img src="{{img:icon-leaderboard.png@90}}" alt="">Xếp hạng</a>
+    <a><img src="{{img:icon-gift.png@90}}" alt="">Cửa hàng</a>
+    <a class="on"><img src="{{img:avatar-2.png@90}}" alt="" style="border-radius:50%;border:2px solid #fff;width:32px;height:32px">Em</a>
+  </nav>
+  <i class="home-ind"></i><span class="mv-phase p1">GĐ1 · phụ huynh: GĐ2</span>
+</section>
+
+</body></html>

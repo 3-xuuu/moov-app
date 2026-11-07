@@ -144,6 +144,16 @@ class LearningIT {
         assertThat(turns.get(0).get("text").asText()).isEqualTo("Good morning! What would you like?");
         assertThat(turns.get(1).has("text")).isFalse();
         assertThat(turns.get(1).get("options").get(0).fieldNames()).toIterable().containsExactlyInAnyOrder("id", "text");
+        // Câu chọn xáo mỗi lần phát (không để câu đúng luôn ở đầu); lượt học sinh t4 có 3 câu nên 40 lần tải gần như chắc chắn khác nhau.
+        Set<String> optionOrders = new HashSet<>();
+        for (int i = 0; i < 40; i++) {
+            JsonNode again = body(mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lesson, anna, "a")).andExpect(status().isOk()));
+            List<String> ids = new ArrayList<>();
+            again.at("/activities/0/content/turns/3/options").forEach(o -> ids.add(o.get("id").asText()));
+            optionOrders.add(String.join(",", ids));
+            assertThat(ids).containsExactlyInAnyOrder("a", "b", "c");
+        }
+        assertThat(optionOrders.size()).isGreaterThan(1);
 
         // Sai một lượt: được nửa điểm, lời giải và đáp án đúng chỉ lộ SAU khi nộp.
         submit(anna, "a", courseA, dialogue.toString(), UUID.randomUUID(), "{\"choices\":{\"t2\":\"a\",\"t4\":\"a\"}}")

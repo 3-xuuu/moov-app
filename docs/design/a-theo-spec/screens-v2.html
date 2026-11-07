@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bộ A v2 — Theo spec sếp (Vườn trên mây)</title>
+<!--
+  Bộ A v2: mockup bám "Đặc tả Giao diện & Cấu hình Moov App" (PDF của sếp), nâng cấp theo góp ý:
+  học Flyer (thế giới game, HUD), ELSA (chữ tô màu theo âm, vòng %), Duolingo (lộ trình một đường, nút dày, nhân vật nói).
+  Chủ đề thế giới: "Vườn trên mây" — đảo nổi, cây lớn dần theo bài học, rương báu khi xong đảo, Robot Moov đi cùng.
+  Nhân vật và cảnh là thiết kế riêng của Moov (ảnh AI trong docs/design/assets/), không lấy từ game có sẵn.
+  - Placeholder do tool thay: <!-FONTS:...->, {{LOGO}}, {{MARK}}, {{img:…}}, {{i:icon:cỡ}}, {{gem:cỡ}}.
+  - Số liệu trong các màn là số mẫu.
+  - Bản v1 giữ ở screens.html để so.
+-->
+<!--FONTS:lexend,inter-->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#E6EAF0;font-family:Inter,sans-serif;color:#0B1F44;padding:80px;display:flex;gap:120px;align-items:flex-start;width:max-content;-webkit-font-smoothing:antialiased}
+.frame{position:relative;overflow:hidden;flex:none;background:#fff}
+.d{width:1440px}.m{width:390px;height:844px}
+.lx{font-family:Lexend,sans-serif}
+.ic{flex:none;display:block}
+.row{display:flex;align-items:center}
+.col{display:flex;flex-direction:column}
+.num{font-variant-numeric:tabular-nums}
+.abs{position:absolute}
+img{display:block}
+td,th{padding-right:14px}
+/* nút B2B (giữ từ v1) */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;font-family:Lexend,sans-serif;font-weight:700;border:0;white-space:nowrap}
+.cta{background:linear-gradient(180deg,#FF7A26 0%,#FF6A13 55%,#F25A05 100%);color:#fff;border-radius:16px;box-shadow:0 0 0 4px rgba(255,106,19,.18),0 10px 28px rgba(255,106,19,.45),inset 0 -4px 0 rgba(160,50,0,.35);letter-spacing:.02em}
+.ghost-navy{background:transparent;border:2px solid #074694;color:#074694;border-radius:8px}
+.navy{background:#074694;color:#fff;border-radius:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;font-weight:600;white-space:nowrap}
+/* nút kiểu game: dày, viền dưới đậm (trạng thái thường); .pressed = đang ấn (lún 4px) */
+.g{display:flex;align-items:center;justify-content:center;gap:10px;font-family:Lexend,sans-serif;font-weight:800;border-radius:16px;white-space:nowrap;letter-spacing:.02em}
+.g-or{background:#FF6A13;color:#fff;box-shadow:0 5px 0 #B9470A}
+.g-gr{background:#22A55B;color:#fff;box-shadow:0 5px 0 #137A3E}
+.g-rd{background:#E5484D;color:#fff;box-shadow:0 5px 0 #A92A2F}
+.g-nv{background:#074694;color:#fff;box-shadow:0 5px 0 #032D63}
+.g-wh{background:#fff;color:#0B1F44;border:2px solid #DCE4EF;box-shadow:0 4px 0 #C9D5E6}
+.g-cy{background:#50CDDF;color:#0B1F44;box-shadow:0 5px 0 #2794A6}
+.pressed{transform:translateY(3px);box-shadow:0 2px 0 #B9470A}
+/* HUD */
+.hud{display:flex;align-items:center;gap:4px;height:38px;padding:0 12px 0 2px;border-radius:999px;background:#fff;border:2px solid #fff;box-shadow:0 3px 0 rgba(11,31,68,.18),0 6px 14px rgba(11,31,68,.12);font-family:Lexend,sans-serif;font-weight:800;font-size:16px;color:#0B1F44}
+.hud img{margin-left:-6px}
+.ribbon{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:10px;font-family:Lexend,sans-serif;font-weight:800;font-size:14px;white-space:nowrap;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.22)}
+.bubble{position:absolute;background:#fff;border-radius:16px;padding:10px 14px;font-family:Lexend,sans-serif;font-weight:600;font-size:14px;line-height:20px;color:#0B1F44;box-shadow:0 4px 0 rgba(11,31,68,.12),0 8px 20px rgba(11,31,68,.14)}
+.statusbar{height:44px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:15px}
+.sb-icons{display:flex;gap:6px;align-items:center}
+.sb-icons i{display:block;width:17px;height:11px;border-radius:2px;background:currentColor;opacity:.9}
+.homebar{position:absolute;left:50%;bottom:8px;width:134px;height:5px;border-radius:3px;margin-left:-67px;background:#0B1F44;opacity:.85}
+.tsh{text-shadow:0 2px 0 rgba(255,255,255,.7)}
+.tshd{text-shadow:0 2px 0 rgba(0,0,0,.25)}
+#A11-admin-v2 td{white-space:nowrap}
+#A11-admin-v2 td.num[style*="letter-spacing"]{letter-spacing:.02em!important}
+</style>
+</head>
+<body>
+<!-- Bố cục canvas: cột trái là màn desktop, cột phải là lưới màn mobile 390x844. -->
+<div class="col" style="gap:80px">
+<!-- ============================ A01 LANDING 1440 v2 ============================ -->
+<section class="frame d" id="A01-landing-v2" data-name="A01 Landing phễu kép 1440 v2" style="background:#fff">
+  <header class="row" style="height:76px;padding:0 64px;justify-content:space-between;border-bottom:1px solid #E3E9F2;background:#fff;position:relative;z-index:3">
+    <img src="{{LOGO}}" width="188" height="48" alt="Moov App — Education for all">
+    <nav class="row" style="gap:36px;font-weight:600;font-size:15px;color:#33415C">
+      <span style="color:#074694">Học sinh</span><span>Nhà giáo dục</span><span>Thế giới học tập</span><span>Bảng giá</span>
+    </nav>
+    <div class="row" style="gap:16px">
+      <div class="row" style="gap:2px;padding:4px;border:1px solid #D5DEEA;border-radius:999px;background:#F6F8FB">
+        <span class="row" style="gap:6px;padding:0 10px;color:#074694">{{i:globe:18}}</span>
+        <span class="chip" style="height:30px;padding:0 12px;background:#074694;color:#fff;font-size:13px">VI · Tiếng Việt</span>
+        <span class="chip" style="height:30px;padding:0 10px;color:#33415C;font-size:13px">EN</span>
+        <span class="chip" style="height:30px;padding:0 10px;color:#33415C;font-size:13px">FR</span>
+        <span class="chip" style="height:30px;padding:0 10px;color:#33415C;font-size:13px">JA</span>
+        <span class="chip" style="height:30px;padding:0 10px;color:#33415C;font-size:13px">KO</span>
+      </div>
+      <span class="btn ghost-navy" style="height:44px;padding:0 18px;font-size:14px">Studio Builder</span>
+    </div>
+  </header>
+
+  <!-- HERO: ảnh thế giới Vườn trên mây full-bleed, khối kích hoạt Pass Code bên trái -->
+  <div style="position:relative;height:780px;overflow:hidden;background:#BFE3FA">
+    <img src="{{img:hero-sky.jpg}}" width="1440" height="810" alt="" class="abs" style="left:0;top:0">
+    <div class="abs" style="left:0;top:0;width:900px;height:780px;background:linear-gradient(90deg,rgba(236,247,255,.94) 0%,rgba(236,247,255,.82) 42%,rgba(236,247,255,0) 100%)"></div>
+    <div class="abs" style="left:0;bottom:0;width:1440px;height:120px;background:linear-gradient(180deg,rgba(255,255,255,0),#fff)"></div>
+    <div class="abs" style="left:80px;top:78px;width:640px">
+      <span class="chip lx" style="height:36px;padding:0 16px 0 6px;background:#fff;color:#B4480E;font-size:14px;font-weight:700;box-shadow:0 3px 0 rgba(11,31,68,.1)"><img src="{{img:badge-energy.png}}" width="28" height="28" alt="">Dành cho Học sinh &amp; Phụ huynh</span>
+      <h1 class="lx tsh" style="margin-top:20px;font-size:66px;line-height:74px;font-weight:800;letter-spacing:-.025em;color:#0B1F44">Một mã thẻ.<br>Mở cả <span style="color:#FF6A13">khu vườn<br>trên mây.</span></h1>
+      <p style="margin-top:18px;font-size:19px;line-height:30px;color:#22324F;width:540px">Nhập Pass Code trên thẻ của trung tâm, hoặc quét QR. Mỗi bài học xong, cây của em lớn thêm một nấc.</p>
+      <!-- thẻ nhập mã -->
+      <div style="margin-top:28px;width:600px;background:#fff;border-radius:24px;padding:20px;border:2px solid #fff;box-shadow:0 6px 0 rgba(7,70,148,.14),0 24px 50px rgba(7,70,148,.18)">
+        <div class="row" style="justify-content:space-between;font-size:14px;font-weight:600;color:#33415C"><span>Pass Code 16 ký tự</span><span style="color:#4A5873;font-weight:500">Không phân biệt hoa thường</span></div>
+        <div class="row" style="margin-top:12px;gap:12px">
+          <div class="row lx num" style="flex:1;height:68px;border-radius:999px;border:3px solid #074694;padding:0 26px;font-size:24px;font-weight:700;letter-spacing:.05em;white-space:nowrap;color:#0B1F44;box-shadow:0 0 0 5px #DCE7F7">K7QM<span style="color:#9AA9C7;margin:0 8px">-</span>4XPA<span style="color:#9AA9C7;margin:0 8px">-</span>R9<span style="display:inline-block;width:2px;height:32px;background:#FF6A13;margin:0 1px"></span><span style="color:#B7C2D4">XX<span style="margin:0 8px">-</span>XXXX</span></div>
+          <div class="g g-nv col" style="width:68px;height:68px;border-radius:20px;gap:2px;font-size:11px;font-weight:700">{{i:scan:24}}QR</div>
+        </div>
+        <div class="g g-or" style="margin-top:20px;height:64px;font-size:21px">VÀO HỌC NGAY {{i:rocket:22}}</div>
+      </div>
+      <div class="row" style="margin-top:16px;gap:10px;font-size:14px;color:#22324F">{{i:link:16}}<span>Có link từ trung tâm (<b>app.moovpark.com/active?code=…</b>)? Mở link là vào thẳng bản đồ.</span></div>
+    </div>
+    <!-- bong bóng của Robot trên khinh khí cầu (ảnh nền) -->
+    <div class="bubble" style="left:1010px;top:56px;font-size:16px">Chào em! Lên khinh khí cầu nào!<span class="abs" style="left:150px;bottom:-9px;width:18px;height:18px;background:#fff;transform:rotate(45deg)"></span></div>
+    <!-- HUD mẫu nổi trên cảnh -->
+    <div class="row abs" style="left:900px;top:640px;gap:10px">
+      <span class="hud"><img src="{{img:badge-streak.png}}" width="34" height="34" alt="">12 ngày</span>
+      <span class="hud"><img src="{{img:badge-energy.png}}" width="34" height="34" alt="">340</span>
+      <span class="hud" style="padding-left:6px">{{gem:26}}25</span>
+    </div>
+  </div>
+
+  <!-- THẾ GIỚI HỌC TẬP: cơ chế có ý nghĩa -->
+  <div style="position:relative;padding:40px 80px 96px;background:#fff">
+    <div class="row" style="gap:56px;align-items:center">
+      <div style="position:relative;width:380px;height:440px;flex:none">
+        <div class="abs" style="left:30px;top:70px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#DDF3FB 0%,#EAF6FD 55%,rgba(234,246,253,0) 72%)"></div>
+        <img src="{{img:mascot-wave.png}}" width="245" height="360" alt="Robot Moov" class="abs" style="left:68px;top:50px">
+        <div class="bubble" style="left:190px;top:0;width:200px">Mình là Moov, bạn đồng hành của em!<span class="abs" style="left:30px;bottom:-9px;width:18px;height:18px;background:#fff;transform:rotate(45deg)"></span></div>
+      </div>
+      <div style="flex:1">
+        <span class="chip" style="height:32px;padding:0 14px;background:#E6F8FB;color:#0E6F7C;font-size:14px">{{i:map:16}} Thế giới học tập</span>
+        <h2 class="lx" style="margin-top:16px;font-size:46px;line-height:56px;font-weight:800;letter-spacing:-.02em">Học là chăm một khu vườn<br>trên những hòn đảo mây</h2>
+        <p style="margin-top:12px;font-size:18px;line-height:29px;color:#3C4A66;width:640px">Không còn bảng điểm khô khan. Mỗi môn là một hòn đảo, mỗi bài học tưới cho cây lớn thêm, xong đảo thì mở rương báu.</p>
+        <div class="row" style="margin-top:32px;gap:20px;align-items:stretch">
+          <div style="flex:1;border-radius:20px;background:#F2F9FF;border:2px solid #DDEBF8;padding:20px 20px 22px;position:relative">
+            <img src="{{img:island-language.png}}" width="132" height="134" alt="" style="margin:-6px auto 0">
+            <div class="lx" style="margin-top:6px;font-size:19px;font-weight:800">1 môn = 1 hòn đảo</div>
+            <p style="margin-top:6px;font-size:15px;line-height:23px;color:#3C4A66">Đảo Ngôn Ngữ, Thung Lũng Toán… Bài học là những bậc mây nối các đảo.</p>
+          </div>
+          <div style="flex:1.35;border-radius:20px;background:#F3FBF4;border:2px solid #D7EFDB;padding:20px 20px 22px">
+            <div class="row" style="height:128px;justify-content:space-between;align-items:flex-end;padding:0 4px">
+              <img src="{{img:plant-1.png}}" width="58" height="75" alt=""><img src="{{img:plant-2.png}}" width="55" height="85" alt=""><img src="{{img:plant-3.png}}" width="58" height="107" alt=""><img src="{{img:plant-4.png}}" width="67" height="116" alt=""><img src="{{img:plant-5.png}}" width="65" height="121" alt="">
+            </div>
+            <div class="lx" style="margin-top:12px;font-size:19px;font-weight:800">Mỗi bài học, cây lớn một nấc</div>
+            <p style="margin-top:6px;font-size:15px;line-height:23px;color:#3C4A66">Từ hạt mầm tới cây sáng quả. Nghỉ học, cây không chết, chỉ chờ em quay lại.</p>
+          </div>
+          <div style="flex:1;border-radius:20px;background:#FFF7EE;border:2px solid #FBE3C9;padding:20px 20px 22px">
+            <img src="{{img:chest.png}}" width="124" height="133" alt="" style="margin:-4px auto 0">
+            <div class="lx" style="margin-top:6px;font-size:19px;font-weight:800">Xong đảo, mở rương</div>
+            <p style="margin-top:6px;font-size:15px;line-height:23px;color:#3C4A66">Trang phục cho Robot, khung avatar, theme phòng học. Quà số, không đổi ra tiền.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KHỐI 2: B2B -->
+  <div style="padding:88px 80px 96px;background:linear-gradient(180deg,#F4F7FB 0%,#fff 100%);border-top:1px solid #E3E9F2">
+    <div class="row" style="justify-content:space-between;align-items:flex-end">
+      <div style="width:760px">
+        <span class="chip" style="height:32px;padding:0 14px;background:#EAF1FB;color:#074694;font-size:14px">{{i:users:16}} Dành cho Nhà Giáo Dục</span>
+        <h2 class="lx" style="margin-top:18px;font-size:50px;line-height:60px;font-weight:800;letter-spacing:-.02em;color:#0B1F44">Chuyển Đổi Số Trung Tâm<br>Trong 24h</h2>
+        <p style="margin-top:14px;font-size:18px;line-height:29px;color:#3C4A66">App học mang thương hiệu trung tâm, soạn bài No-Code, phát mã cho học viên. Không cần lập trình viên.</p>
+      </div>
+      <div class="col" style="gap:14px;align-items:flex-end">
+        <div class="row" style="gap:28px">
+          <div><div class="lx num" style="font-size:34px;font-weight:800;color:#074694">24h</div><div style="font-size:13px;color:#4A5873">lên app riêng</div></div>
+          <div><div class="lx num" style="font-size:34px;font-weight:800;color:#074694">100%</div><div style="font-size:13px;color:#4A5873">doanh thu giữ lại</div></div>
+          <div><div class="lx num" style="font-size:34px;font-weight:800;color:#074694">0</div><div style="font-size:13px;color:#4A5873">dòng code</div></div>
+        </div>
+        <span class="btn ghost-navy" style="height:56px;padding:0 26px;font-size:16px;letter-spacing:.03em;background:#fff">ĐĂNG NHẬP STUDIO BUILDER {{i:arrow-right:20}}</span>
+      </div>
+    </div>
+    <div class="row" style="gap:24px;margin-top:48px;align-items:stretch">
+      <div style="flex:1;border:1px solid #DCE4EF;border-radius:8px;padding:28px;background:#fff;box-shadow:0 10px 30px rgba(11,31,68,.07);position:relative;overflow:hidden">
+        <div class="row" style="width:52px;height:52px;border-radius:8px;background:#074694;color:#fff;justify-content:center">{{i:coins:26}}</div>
+        <h3 class="lx" style="margin-top:20px;font-size:22px;font-weight:700">Mô hình 1-1-1 Credit</h3>
+        <p style="margin-top:8px;font-size:16px;line-height:26px;color:#3C4A66">1 Credit = 1 Pass Code = 1 USD. Trung tâm tự định giá khoá học và <b style="color:#0B1F44">giữ 100% doanh thu</b>.</p>
+        <div class="row lx" style="margin-top:20px;gap:6px;font-weight:700;font-size:14px;color:#074694"><span style="padding:6px 10px;background:#EAF1FB;border-radius:6px;white-space:nowrap">1 Credit</span>={{i:chev-right:16}}<span style="padding:6px 10px;background:#EAF1FB;border-radius:6px;white-space:nowrap">1 Pass Code</span>={{i:chev-right:16}}<span style="padding:6px 10px;background:#FFF0E6;color:#B4480E;border-radius:6px;white-space:nowrap">1 USD</span></div>
+      </div>
+      <div style="flex:1;border:1px solid #DCE4EF;border-radius:8px;padding:28px;background:#fff;box-shadow:0 10px 30px rgba(11,31,68,.07)">
+        <div class="row" style="width:52px;height:52px;border-radius:8px;background:#0B1F44;color:#50CDDF;justify-content:center">{{i:shield:26}}</div>
+        <h3 class="lx" style="margin-top:20px;font-size:22px;font-weight:700">Bảo mật bài giảng PWA</h3>
+        <p style="margin-top:8px;font-size:16px;line-height:26px;color:#3C4A66">Mỗi Pass Code gắn với thiết bị của học viên. <b style="color:#0B1F44">Chống chia sẻ tài khoản</b>, media phát qua link có hạn.</p>
+        <div class="row" style="margin-top:20px;gap:8px;font-size:14px;font-weight:600;color:#33415C">{{i:phone:18}} Thiết bị đã khoá<span style="margin-left:auto;color:#1E7A46" class="row">{{i:check:16}}&nbsp;Đang bảo vệ</span></div>
+      </div>
+      <div style="flex:1;border:1px solid #DCE4EF;border-radius:8px;padding:28px;background:#fff;box-shadow:0 10px 30px rgba(11,31,68,.07);position:relative">
+        <img src="{{img:mascot-hint.png}}" width="62" height="111" alt="" class="abs" style="right:22px;top:-26px">
+        <div class="row" style="width:52px;height:52px;border-radius:8px;background:#FF6A13;color:#fff;justify-content:center">{{i:list:26}}</div>
+        <h3 class="lx" style="margin-top:20px;font-size:22px;font-weight:700">Tạo đề thi No-Code</h3>
+        <p style="margin-top:8px;font-size:16px;line-height:26px;color:#3C4A66">Kéo-thả câu hỏi, hoặc tải PDF giáo án để AI <b style="color:#0B1F44">sinh bài trong 30 giây</b>.</p>
+        <div class="row" style="margin-top:20px;gap:8px">
+          <span class="chip" style="height:28px;padding:0 10px;background:#F1F4F9;font-size:13px;color:#33415C">Trắc nghiệm</span><span class="chip" style="height:28px;padding:0 10px;background:#F1F4F9;font-size:13px;color:#33415C">Điền từ</span><span class="chip" style="height:28px;padding:0 10px;background:#F1F4F9;font-size:13px;color:#33415C">Nối cặp</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2.1 SLIDER MÔN HỌC: 4 hòn đảo thật -->
+  <div style="position:relative;padding:84px 0 92px 80px;background:linear-gradient(180deg,#0B1F44 0%,#10306A 100%);overflow:hidden">
+    <div class="row" style="justify-content:space-between;padding-right:80px">
+      <div>
+        <span class="chip" style="height:30px;padding:0 12px;background:rgba(80,205,223,.16);color:#9BE6F0;font-size:13px">Phân hệ bài học cốt lõi</span>
+        <h2 class="lx" style="margin-top:14px;font-size:44px;line-height:54px;font-weight:800;color:#fff;letter-spacing:-.02em">Bốn hòn đảo, bốn môn học thật</h2>
+      </div>
+      <div class="row" style="gap:12px">
+        <span class="row" style="width:52px;height:52px;border-radius:26px;border:2px solid #3B5487;color:#fff;justify-content:center">{{i:chev-left:22}}</span>
+        <span class="g g-or" style="width:52px;height:52px;border-radius:26px">{{i:chev-right:22}}</span>
+      </div>
+    </div>
+    <div class="row" style="margin-top:40px;gap:24px;align-items:stretch;width:1500px">
+      <div style="width:320px;flex:none;border-radius:20px;background:#fff;overflow:hidden;box-shadow:0 8px 0 rgba(0,0,0,.25)">
+        <div style="height:220px;background:radial-gradient(circle at 50% 60%,#C9F1F7 0%,#7FD9E6 70%);position:relative"><img src="{{img:island-language.png}}" width="214" height="216" alt="" class="abs" style="left:53px;top:6px"></div>
+        <div style="padding:18px 22px 22px"><div class="row" style="justify-content:space-between"><span class="lx" style="font-size:13px;font-weight:700;color:#0E6F7C">ĐẢO 01</span><span class="chip" style="height:24px;padding:0 8px;background:#E6F8FB;color:#0E6F7C;font-size:12px">12 chặng</span></div><div class="lx" style="font-size:23px;font-weight:800;margin-top:6px">Ngoại ngữ</div><p style="font-size:15px;line-height:23px;color:#3C4A66;margin-top:6px">Luyện phát âm AI chuẩn bản xứ, từ vựng Flashcard.</p></div>
+      </div>
+      <div style="width:320px;flex:none;border-radius:20px;background:#fff;overflow:hidden;box-shadow:0 8px 0 rgba(0,0,0,.25)">
+        <div style="height:220px;background:radial-gradient(circle at 50% 60%,#FFE3CC 0%,#FFB27A 75%);position:relative"><img src="{{img:island-math.png}}" width="220" height="217" alt="" class="abs" style="left:50px;top:4px"></div>
+        <div style="padding:18px 22px 22px"><div class="row" style="justify-content:space-between"><span class="lx" style="font-size:13px;font-weight:700;color:#B4480E">ĐẢO 02</span><span class="chip" style="height:24px;padding:0 8px;background:#FFF0E6;color:#B4480E;font-size:12px">10 chặng</span></div><div class="lx" style="font-size:23px;font-weight:800;margin-top:6px">Toán &amp; Khoa học</div><p style="font-size:15px;line-height:23px;color:#3C4A66;margin-top:6px">Phòng thí nghiệm ảo, tư duy logic giải toán.</p></div>
+      </div>
+      <div style="width:320px;flex:none;border-radius:20px;background:#fff;overflow:hidden;box-shadow:0 8px 0 rgba(0,0,0,.25)">
+        <div style="height:220px;background:radial-gradient(circle at 50% 60%,#CFE0FF 0%,#7EA6EA 75%);position:relative"><img src="{{img:island-coding.png}}" width="190" height="218" alt="" class="abs" style="left:65px;top:2px"></div>
+        <div style="padding:18px 22px 22px"><div class="row" style="justify-content:space-between"><span class="lx" style="font-size:13px;font-weight:700;color:#074694">ĐẢO 03</span><span class="chip" style="height:24px;padding:0 8px;background:#EAF1FB;color:#074694;font-size:12px">8 chặng</span></div><div class="lx" style="font-size:23px;font-weight:800;margin-top:6px">Lập trình</div><p style="font-size:15px;line-height:23px;color:#3C4A66;margin-top:6px">Rèn thuật toán qua khối lệnh kéo-thả Block Code.</p></div>
+      </div>
+      <div style="width:320px;flex:none;border-radius:20px;background:#fff;overflow:hidden;box-shadow:0 8px 0 rgba(0,0,0,.25)">
+        <div style="height:220px;background:radial-gradient(circle at 50% 60%,#D6F5DF 0%,#8BD7A2 75%);position:relative"><img src="{{img:island-life.png}}" width="214" height="216" alt="" class="abs" style="left:53px;top:6px"></div>
+        <div style="padding:18px 22px 22px"><div class="row" style="justify-content:space-between"><span class="lx" style="font-size:13px;font-weight:700;color:#1E6B43">ĐẢO 04</span><span class="chip" style="height:24px;padding:0 8px;background:#E8F7EC;color:#1E6B43;font-size:12px">6 chặng</span></div><div class="lx" style="font-size:23px;font-weight:800;margin-top:6px">Kỹ năng Sống</div><p style="font-size:15px;line-height:23px;color:#3C4A66;margin-top:6px">Nhập vai xử lý tình huống tài chính, giao tiếp.</p></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:32px;gap:8px"><span style="width:28px;height:8px;border-radius:4px;background:#FF6A13"></span><span style="width:8px;height:8px;border-radius:4px;background:#3B5487"></span><span style="width:8px;height:8px;border-radius:4px;background:#3B5487"></span></div>
+  </div>
+
+  <footer class="row" style="height:128px;padding:0 80px;justify-content:space-between;background:#F4F7FB;border-top:1px solid #E3E9F2">
+    <img src="{{LOGO}}" width="157" height="40" alt="Moov App">
+    <div class="row" style="gap:28px;font-size:14px;color:#3C4A66"><span>Điều khoản</span><span>Chính sách bảo mật</span><span>Liên hệ</span><span>© 2026 Moov Park Holdings</span></div>
+  </footer>
+</section>
+<!-- ============================ A09 ADULT MODE – DASHBOARD PHỤ HUYNH 1440 v2 ============================ -->
+<section class="frame d" id="A09-parent-v2" data-name="A09 Adult Mode – Dashboard phụ huynh 1440 (dark) v2" style="height:1056px;background:#08122A;color:#E6ECF7;display:flex">
+  <aside class="col" style="width:248px;background:#061026;border-right:1px solid #16264A;padding:24px 16px">
+    <div class="row" style="gap:10px;padding:0 8px"><img src="{{MARK}}" width="42" height="32" alt=""><span class="lx" style="font-weight:800;font-size:18px;color:#fff">MOOV <span style="color:#FF924E">APP</span></span></div>
+    <div class="chip" style="margin:18px 8px 0;height:28px;padding:0 10px;background:#13234A;color:#9BE6F0;font-size:12px">{{i:lock:13}} Chế độ Phụ huynh</div>
+    <nav class="col" style="margin-top:22px;gap:4px;font-size:15px;font-weight:500;color:#AEBBD6">
+      <span class="row" style="height:44px;padding:0 12px;gap:12px;border-radius:8px;background:#13234A;color:#fff;font-weight:600">{{i:dash:20}}Tổng quan</span>
+      <span class="row" style="height:44px;padding:0 12px;gap:12px">{{i:trend:20}}Tiến độ học</span>
+      <span class="row" style="height:44px;padding:0 12px;gap:12px">{{i:clock:20}}Thời gian online</span>
+      <span class="row" style="height:44px;padding:0 12px;gap:12px">{{i:bot:20}}Nhật ký AI</span>
+      <span class="row" style="height:44px;padding:0 12px;gap:12px">{{i:gem:20}}Nạp AI Credit</span>
+      <span class="row" style="height:44px;padding:0 12px;gap:12px">{{i:settings:20}}Cài đặt &amp; PIN</span>
+    </nav>
+    <div style="margin-top:auto;border:1px solid #1C2C52;border-radius:8px;padding:14px">
+      <div style="font-size:13px;color:#AEBBD6">Đã mở bằng mã PIN</div>
+      <div class="row" style="margin-top:10px;height:40px;border-radius:8px;background:#FF6A13;color:#fff;justify-content:center;gap:8px;font-weight:700;font-size:14px" >{{i:logout:16}} Về Kids Mode</div>
+    </div>
+  </aside>
+  <main style="flex:1;padding:28px 32px">
+    <div class="row" style="justify-content:space-between">
+      <div><h1 style="font-size:26px;font-weight:700;color:#fff">Tổng quan học tập</h1><p style="font-size:14px;color:#9AA9C7;margin-top:4px">7 ngày qua · 31/10 – 06/11/2026 · Số liệu mẫu</p></div>
+      <div class="row" style="gap:12px">
+        <span class="row" style="height:44px;padding:0 12px 0 6px;gap:10px;border:1px solid #1C2C52;border-radius:8px;background:#0F1D3D"><span class="row" style="width:32px;height:32px;border-radius:16px;background:#FF924E;color:#0B1F44;justify-content:center">{{i:user:18}}</span><span style="font-weight:600;font-size:14px">Bảo An · Lớp 5</span>{{i:chev-down:16}}</span>
+        <span class="row" style="height:44px;padding:4px;gap:4px;border:1px solid #1C2C52;border-radius:8px;background:#0F1D3D"><span class="row" style="width:36px;height:34px;border-radius:6px;justify-content:center;color:#9AA9C7">{{i:sun:18}}</span><span class="row" style="width:36px;height:34px;border-radius:6px;justify-content:center;background:#1C2C52;color:#fff">{{i:moon:18}}</span></span>
+      </div>
+    </div>
+    <!-- KPI -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:24px">
+      <div style="background:#0F1D3D;border:1px solid #1C2C52;border-radius:8px;padding:18px"><div class="row" style="gap:8px;font-size:13px;color:#9AA9C7">{{i:clock:16}}Thời gian học</div><div class="num" style="font-size:30px;font-weight:700;color:#fff;margin-top:8px">8 giờ 00 phút</div><div style="font-size:13px;color:#6EE7A8;margin-top:4px">+1 giờ 20 phút so với tuần trước</div></div>
+      <div style="background:#0F1D3D;border:1px solid #1C2C52;border-radius:8px;padding:18px"><div class="row" style="gap:8px;font-size:13px;color:#9AA9C7"><img src="{{img:badge-streak.png}}" width="22" height="22" alt="">Chuỗi ngày học</div><div class="num" style="font-size:30px;font-weight:700;color:#fff;margin-top:8px">12 ngày</div><div style="font-size:13px;color:#9AA9C7;margin-top:4px">Kỷ lục: 15 ngày</div></div>
+      <div style="background:#0F1D3D;border:1px solid #1C2C52;border-radius:8px;padding:18px"><div class="row" style="gap:8px;font-size:13px;color:#9AA9C7">{{i:check:16}}Bài đã hoàn thành</div><div class="num" style="font-size:30px;font-weight:700;color:#fff;margin-top:8px">38 bài</div><div style="font-size:13px;color:#9AA9C7;margin-top:4px">Đúng trung bình 82%</div></div>
+      <div style="background:#0F1D3D;border:1px solid #1C2C52;border-radius:8px;padding:18px"><div class="row" style="gap:8px;font-size:13px;color:#9AA9C7">{{i:gem:16}}AI Credit còn lại</div><div class="num" style="font-size:30px;font-weight:700;color:#fff;margin-top:8px">11 / 25</div><div style="margin-top:10px;height:6px;border-radius:3px;background:#1C2C52"><div style="width:44%;height:6px;border-radius:3px;background:#50CDDF"></div></div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-top:16px">
+      <!-- radar -->
+      <div style="background:#0F1D3D;border:1px solid #1C2C52;border-radius:8px;padding:18px 20px">
+        <div class="row" style="justify-content:space-between"><h2 style="font-size:16px;font-weight:600;color:#fff">Phân tích điểm mạnh / yếu</h2><span class="row" style="gap:14px;font-size:12px;color:#AEBBD6"><span class="row" style="gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:#FF924E"></span>Tuần này</span><span class="row" style="gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:#50CDDF"></span>Tháng trước</span></span></div>
+        <div class="row" style="gap:12px;margin-top:6px;align-items:center">
+          <svg width="430" height="290" viewBox="0 0 430 290"><g transform="translate(74,0)" font-family="Inter" font-size="13" font-weight="600" fill="#C9D5EA">
+            <g fill="none" stroke="#24365F" stroke-width="1">
+              <polygon points="170,40 284.1,122.9 240.6,257.1 99.4,257.1 55.9,122.9"/><polygon points="170,70 255.6,132.2 222.9,232.8 117.1,232.8 84.4,132.2"/><polygon points="170,100 227.1,141.5 205.3,208.5 134.7,208.5 112.9,141.5"/><polygon points="170,130 198.5,150.7 187.6,184.3 152.4,184.3 141.5,150.7"/>
+              <path d="M170 160L170 40M170 160L284.1 122.9M170 160L240.6 257.1M170 160L99.4 257.1M170 160L55.9 122.9"/></g>
+            <polygon points="170,76 232.8,139.6 201.8,203.7 134.7,208.5 112.9,141.5" fill="#50CDDF" fill-opacity=".12" stroke="#50CDDF" stroke-width="2" stroke-dasharray="5 4"/>
+            <polygon points="170,52 244.2,135.9 205.3,208.5 117.1,232.8 107.2,139.6" fill="#FF924E" fill-opacity=".25" stroke="#FF924E" stroke-width="2.5"/>
+            <g fill="#FF924E"><circle cx="170" cy="52" r="4"/><circle cx="244.2" cy="135.9" r="4"/><circle cx="205.3" cy="208.5" r="4"/><circle cx="117.1" cy="232.8" r="4"/><circle cx="107.2" cy="139.6" r="4"/></g>
+            <text x="170" y="28" text-anchor="middle">Ngoại ngữ 90</text><text x="292" y="120">Toán 65</text><text x="246" y="278" text-anchor="middle">Khoa học 50</text><text x="94" y="278" text-anchor="middle">Lập trình 75</text><text x="50" y="118" text-anchor="end">Kỹ năng sống 55</text>
+          </g></svg>
+          <div class="col" style="gap:14px;width:118px;flex:none">
+            <div style="border-left:3px solid #3DDC84;padding-left:10px"><div style="font-size:13px;color:#9AA9C7">Mạnh nhất</div><div style="font-size:15px;font-weight:600;color:#fff">Ngoại ngữ</div></div>
+            <div style="border-left:3px solid #FF924E;padding-left:10px"><div style="font-size:13px;color:#9AA9C7">Cần luyện thêm</div><div style="font-size:15px;font-weight:600;color:#fff">Khoa học</div></div>
+          </div>
+        </div>
+      </div>
+      <!-- thời gian online -->
+      <div style="background:#0F1D3D;border:1px solid #1C2C52;border-radius:8px;padding:18px 20px">
+        <div class="row" style="justify-content:space-between"><h2 style="font-size:16px;font-weight:600;color:#fff">Thời gian online thực tế</h2><span style="font-size:12px;color:#9AA9C7">giờ / ngày</span></div>
+        <svg width="500" height="270" viewBox="0 0 580 270" style="margin-top:12px" font-family="Inter" font-size="12" fill="#9AA9C7">
+          <g stroke="#1C2C52"><path d="M40 20H570M40 84H570M40 148H570M40 212H570"/></g>
+          <text x="30" y="24" text-anchor="end">2,5</text><text x="30" y="88" text-anchor="end">1,5</text><text x="30" y="152" text-anchor="end">0,5</text><text x="30" y="216" text-anchor="end">0</text>
+          <g fill="#3B6FD1"><rect x="62" y="161" width="44" height="51" rx="6"/><rect x="138" y="135" width="44" height="77" rx="6"/><rect x="214" y="180" width="44" height="32" rx="6"/><rect x="290" y="116" width="44" height="96" rx="6"/><rect x="366" y="154" width="44" height="58" rx="6"/><rect x="518" y="148" width="44" height="64" rx="6"/></g>
+          <rect x="442" y="78" width="44" height="134" rx="6" fill="#FF924E"/>
+          <text x="464" y="68" text-anchor="middle" fill="#fff" font-weight="600">2 giờ 06</text>
+          <g text-anchor="middle"><text x="84" y="236">T2</text><text x="160" y="236">T3</text><text x="236" y="236">T4</text><text x="312" y="236">T5</text><text x="388" y="236">T6</text><text x="464" y="236" fill="#fff">T7</text><text x="540" y="236">CN</text></g>
+          <text x="40" y="262">Khung giờ học nhiều nhất: 19:00 – 21:00</text>
+        </svg>
+      </div>
+    </div>
+    <!-- khu vườn & huy hiệu của con (cùng thế giới Vườn trên mây của Kids Mode) -->
+    <div class="row" style="margin-top:16px;gap:16px;align-items:stretch">
+      <div class="row" style="flex:1.1;background:#0F1D3D;border:1px solid #1C2C52;border-radius:8px;padding:16px 20px;gap:18px">
+        <div style="width:120px;height:136px;flex:none;border-radius:8px;background:radial-gradient(circle at 50% 60%,#1E3A6E 0%,#0F1D3D 75%);position:relative"><img src="{{img:plant-4.png}}" width="72" height="124" alt="" class="abs" style="left:24px;top:6px"></div>
+        <div style="flex:1">
+          <h2 style="font-size:16px;font-weight:600;color:#fff">Khu vườn của Bảo An</h2>
+          <p style="font-size:14px;color:#AEBBD6;margin-top:6px;line-height:21px">Cây ở nấc <b style="color:#fff">4/5</b> trên Thung Lũng Toán. Còn 3 bài nữa cây ra quả, 8 bài nữa mở rương của đảo.</p>
+          <div class="row" style="margin-top:12px;gap:10px">
+            <div class="row" style="gap:6px;height:34px;padding:0 10px 0 4px;border-radius:8px;background:#13234A;font-size:13px;font-weight:600"><img src="{{img:island-language.png}}" width="28" height="28" alt="">Đảo Ngôn Ngữ · xong</div>
+            <div class="row" style="gap:6px;height:34px;padding:0 10px 0 4px;border-radius:8px;background:#13234A;font-size:13px;font-weight:600"><img src="{{img:island-math.png}}" width="28" height="28" alt="">Thung Lũng Toán · 4/12</div>
+          </div>
+        </div>
+      </div>
+      <div style="flex:1;background:#0F1D3D;border:1px solid #1C2C52;border-radius:8px;padding:16px 20px">
+        <div class="row" style="justify-content:space-between"><h2 style="font-size:16px;font-weight:600;color:#fff">Huy hiệu con đã nhận</h2><span style="font-size:13px;color:#9AA9C7">3 / 12</span></div>
+        <div class="row" style="margin-top:14px;gap:20px">
+          <div class="col" style="align-items:center;gap:6px;width:96px;text-align:center"><img src="{{img:badge-streak.png}}" width="56" height="56" alt=""><span style="font-size:13px;color:#C9D5EA">Lửa 7 ngày</span></div>
+          <div class="col" style="align-items:center;gap:6px;width:96px;text-align:center"><img src="{{img:badge-book.png}}" width="56" height="56" alt=""><span style="font-size:13px;color:#C9D5EA">Trùm Ngôn Ngữ</span></div>
+          <div class="col" style="align-items:center;gap:6px;width:96px;text-align:center"><img src="{{img:badge-trophy.png}}" width="50" height="56" alt=""><span style="font-size:13px;color:#C9D5EA">Chiến Thần Đấu Trường</span></div>
+          <div class="col" style="align-items:center;gap:6px;width:96px;text-align:center"><img src="{{img:chest.png}}" width="52" height="56" alt=""><span style="font-size:13px;color:#C9D5EA">1 rương đã mở</span></div>
+        </div>
+      </div>
+    </div>
+    <!-- nhật ký AI -->
+    <div style="background:#0F1D3D;border:1px solid #1C2C52;border-radius:8px;margin-top:16px">
+      <div class="row" style="justify-content:space-between;padding:14px 20px;border-bottom:1px solid #1C2C52"><h2 style="font-size:16px;font-weight:600;color:#fff">Nhật ký gọi AI của con</h2><span style="font-size:13px;color:#9AA9C7">Mỗi lần gọi trừ 1 AI Credit · chờ 30 giây giữa 2 lần</span></div>
+      <table style="width:100%;border-collapse:collapse;font-size:14px">
+        <tr style="color:#9AA9C7;text-align:left;font-size:12px;font-weight:600"><th style="padding:10px 20px">Thời gian</th><th>Tính năng</th><th>Nội dung</th><th>Credit</th><th>Kết quả</th></tr>
+        <tr style="border-top:1px solid #16264A"><td class="num" style="padding:12px 20px">Hôm nay 19:42</td><td><span class="chip" style="height:26px;padding:0 10px;background:#13234A;color:#9BE6F0;font-size:12px">{{i:mic:13}} Chấm phát âm</span></td><td>“I would like a glass of water.”</td><td class="num">−1</td><td style="color:#FFC23D">78/100 · 1 từ sai</td></tr>
+        <tr style="border-top:1px solid #16264A"><td class="num" style="padding:12px 20px">Hôm nay 19:30</td><td><span class="chip" style="height:26px;padding:0 10px;background:#13234A;color:#FFB27A;font-size:12px">{{i:bulb:13}} Auto-Hint</span></td><td>Phép nhân 2 chữ số · Câu 4</td><td class="num">−1</td><td>3 bước gợi ý, tự giải đúng</td></tr>
+        <tr style="border-top:1px solid #16264A"><td class="num" style="padding:12px 20px">Hôm qua 20:15</td><td><span class="chip" style="height:26px;padding:0 10px;background:#13234A;color:#C9D5EA;font-size:12px">{{i:bot:13}} Trợ lý Moov AI</span></td><td>“Vì sao lá cây có màu xanh?”</td><td class="num">−1</td><td>Đã trả lời</td></tr>
+      </table>
+    </div>
+  </main>
+</section>
+<!-- ============================ A10 CREATOR STUDIO 1440 v2 ============================ -->
+<section class="frame d" id="A10-studio-v2" data-name="A10 Creator Studio – Kéo thả No-Code 1440 v2" style="height:880px;background:#EEF2F7;display:flex;flex-direction:column">
+  <!-- thanh công cụ -->
+  <header class="row" style="height:64px;background:#fff;border-bottom:1px solid #DCE4EF;padding:0 20px;gap:16px">
+    <img src="{{MARK}}" width="40" height="30" alt="">
+    <div style="font-size:14px;color:#4A5873;white-space:nowrap">Tiếng Anh Giao Tiếp Cơ Bản <span style="color:#B7C2D4">/</span> Unit 2 <span style="color:#B7C2D4">/</span> <b style="color:#0B1F44">Bài 3: At the café</b></div>
+    <span class="chip" style="height:24px;padding:0 8px;background:#FEF3C7;color:#92400E;font-size:12px">Bản nháp · đã lưu 10:42</span>
+    <div class="row" style="margin-left:auto;gap:8px">
+      <span class="row" style="height:40px;padding:4px;gap:2px;border:1px solid #DCE4EF;border-radius:8px"><span class="row" style="width:34px;height:30px;border-radius:6px;background:#EAF1FB;color:#074694;justify-content:center">{{i:phone:16}}</span><span class="row" style="width:34px;height:30px;justify-content:center;color:#4A5873">{{i:monitor:16}}</span></span>
+      <span class="row" style="width:40px;height:40px;justify-content:center;color:#4A5873">{{i:undo:18}}</span><span class="row" style="width:40px;height:40px;justify-content:center;color:#4A5873">{{i:redo:18}}</span>
+      <span class="btn" style="height:40px;padding:0 14px;border-radius:8px;background:linear-gradient(135deg,#50CDDF,#074694);color:#fff;font-size:14px;box-shadow:0 0 14px rgba(80,205,223,.45)">{{i:sparkles:16}} Generate Lesson</span>
+      <span class="btn" style="height:40px;padding:0 14px;border-radius:8px;border:1px solid #C9D5E6;background:#fff;color:#0B1F44;font-size:14px">{{i:languages:16}} Dịch Bài Giảng {{i:chev-down:14}}</span>
+      <span class="btn" style="height:40px;padding:0 14px;border-radius:8px;border:1px solid #C9D5E6;background:#fff;color:#0B1F44;font-size:14px">{{i:eye:16}} Xem trước</span>
+      <span class="btn navy" style="height:40px;padding:0 18px;font-size:14px">Xuất bản</span>
+    </div>
+  </header>
+  <div class="row" style="flex:1;align-items:stretch;min-height:0">
+    <!-- cột trái: block -->
+    <aside style="width:272px;background:#fff;border-right:1px solid #DCE4EF;padding:18px 16px">
+      <div style="font-size:12px;font-weight:700;color:#4A5873;letter-spacing:.06em">KHỐI NỘI DUNG</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+        <div class="col" style="height:76px;border:1px solid #DCE4EF;border-radius:8px;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;color:#0B1F44"><span style="color:#074694">{{i:type:22}}</span>Chữ</div>
+        <div class="col" style="height:76px;border:1px solid #DCE4EF;border-radius:8px;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;color:#0B1F44"><span style="color:#D63D85">{{i:video:22}}</span>Video</div>
+        <div class="col" style="height:76px;border:2px solid #FF6A13;background:#FFF5EE;border-radius:8px;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;color:#0B1F44"><span style="color:#D9601C">{{i:list:22}}</span>Trắc nghiệm</div>
+        <div class="col" style="height:76px;border:1px solid #DCE4EF;border-radius:8px;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;color:#0B1F44"><span style="color:#0E6F7C">{{i:music:22}}</span>Audio</div>
+        <div class="col" style="height:76px;border:1px solid #DCE4EF;border-radius:8px;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;color:#0B1F44"><span style="color:#074694">{{i:copy:22}}</span>Flashcard</div>
+        <div class="col" style="height:76px;border:1px solid #DCE4EF;border-radius:8px;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;color:#0B1F44"><span style="color:#1E6B43">{{i:link:22}}</span>Nối cặp</div>
+      </div>
+      <!-- AI content generator -->
+      <div style="margin-top:28px;border-radius:8px;background:linear-gradient(160deg,#0B1F44,#123A7A);color:#fff;padding:16px;position:relative">
+        <img src="{{img:mascot-hint.png}}" width="48" height="86" alt="" class="abs" style="right:10px;top:-34px">
+        <div class="row" style="gap:8px;font-weight:700;font-size:15px;padding-right:48px">{{i:sparkles:18}} AI sinh bài tự động</div>
+        <p style="font-size:13px;color:#C9D5EA;margin-top:6px;line-height:19px">Tải PDF giáo án hoặc dán link bài đọc. AI tạo Trắc nghiệm + Flashcard trong ~30 giây.</p>
+        <div class="col" style="margin-top:12px;height:86px;border:1.5px dashed #50CDDF;border-radius:8px;align-items:center;justify-content:center;gap:4px;font-size:13px;color:#9BE6F0">{{i:upload:20}}<span>Thả file PDF vào đây</span></div>
+        <div class="row" style="margin-top:8px;height:38px;border-radius:8px;background:rgba(255,255,255,.1);padding:0 10px;gap:8px;font-size:13px;color:#C9D5EA">{{i:link:14}} https://…</div>
+        <div class="btn" style="margin-top:10px;width:100%;height:42px;border-radius:8px;background:#FF6A13;color:#fff;font-size:14px;box-shadow:0 0 14px rgba(255,106,19,.5)">{{i:sparkles:16}} Generate Lesson</div>
+      </div>
+    </aside>
+    <!-- cột giữa: canvas -->
+    <div class="col" style="flex:1;align-items:center;padding:24px 0;overflow:hidden;background:#EEF2F7;background-image:radial-gradient(#D5DEEA 1px,transparent 1px);background-size:20px 20px">
+      <div style="width:420px;background:#fff;border-radius:24px;border:1px solid #DCE4EF;box-shadow:0 18px 40px rgba(11,31,68,.12);padding:20px 18px">
+        <div class="row" style="justify-content:space-between;font-size:12px;color:#4A5873"><span>Học sinh sẽ thấy</span><span class="num">Màn 3 / 8</span></div>
+        <div style="margin-top:10px;border:1px dashed transparent;border-radius:10px;padding:6px">
+          <div class="lx" style="font-size:22px;font-weight:700">Ordering at a café</div>
+          <p style="font-size:15px;color:#3C4A66;margin-top:4px">Xem video rồi trả lời câu hỏi bên dưới.</p>
+        </div>
+        <div style="margin-top:8px;height:150px;border-radius:14px;background:linear-gradient(135deg,#2A3B5E,#0B1F44);position:relative">
+          <span class="row" style="position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:26px;background:#fff;color:#0B1F44;justify-content:center">{{i:play:22}}</span>
+          <span class="chip" style="position:absolute;left:10px;bottom:10px;height:24px;padding:0 8px;background:rgba(0,0,0,.5);color:#fff;font-size:12px">YouTube · dừng ở 01:12 để hỏi</span>
+        </div>
+        <!-- vạch thả -->
+        <div class="row" style="margin:10px 0 50px;gap:8px;color:#D9601C;font-size:12px;font-weight:700"><span style="flex:1;height:3px;border-radius:2px;background:#FF6A13"></span>Thả khối vào đây<span style="flex:1;height:3px;border-radius:2px;background:#FF6A13"></span></div>
+        <!-- khối đang chọn -->
+        <div style="position:relative;border:2px solid #074694;border-radius:12px;padding:14px;box-shadow:0 0 0 4px rgba(7,70,148,.12)">
+          <div class="row" style="position:absolute;top:-38px;right:0;height:32px;padding:0 4px;gap:2px;background:#0B1F44;border-radius:8px;color:#fff"><span class="row" style="width:28px;height:28px;justify-content:center">{{i:grip:15}}</span><span class="row" style="width:28px;height:28px;justify-content:center">{{i:copy:15}}</span><span class="row" style="width:28px;height:28px;justify-content:center">{{i:trash:15}}</span></div>
+          <span class="chip" style="height:22px;padding:0 8px;background:#FFF0E6;color:#B4480E;font-size:12px">Trắc nghiệm · 10 điểm · 30 giây</span>
+          <div class="lx" style="font-size:17px;font-weight:700;margin-top:8px">What would you like to drink?</div>
+          <div class="col" style="gap:8px;margin-top:10px;font-size:15px">
+            <div class="row" style="height:46px;border:2px solid #DCE4EF;border-radius:12px;padding:0 12px;gap:10px"><b style="color:#4A5873">A</b>A sandwich, please.</div>
+            <div class="row" style="height:46px;border:2px solid #1F9D55;background:#ECFDF3;border-radius:12px;padding:0 12px;gap:10px"><b style="color:#14632F">B</b>An orange juice, please.<span class="row" style="margin-left:auto;color:#1F9D55">{{i:check:18:3}}</span></div>
+            <div class="row" style="height:46px;border:2px solid #DCE4EF;border-radius:12px;padding:0 12px;gap:10px"><b style="color:#4A5873">C</b>Yes, I do.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- cột phải: thuộc tính -->
+    <aside style="width:320px;background:#fff;border-left:1px solid #DCE4EF;padding:18px 18px">
+      <div class="row" style="justify-content:space-between"><span style="font-size:12px;font-weight:700;color:#4A5873;letter-spacing:.06em">THUỘC TÍNH</span><span class="chip" style="height:24px;padding:0 8px;background:#FFF0E6;color:#B4480E;font-size:12px">Trắc nghiệm</span></div>
+      <label style="display:block;margin-top:18px;font-size:13px;font-weight:600;color:#33415C">Điểm số</label>
+      <div class="row" style="margin-top:6px;height:42px;border:1px solid #C9D5E6;border-radius:8px"><span class="row" style="width:42px;height:40px;justify-content:center;color:#4A5873;border-right:1px solid #DCE4EF">{{i:minus:16}}</span><span class="num" style="flex:1;text-align:center;font-weight:600">10</span><span class="row" style="width:42px;height:40px;justify-content:center;color:#4A5873;border-left:1px solid #DCE4EF">{{i:plus:16}}</span></div>
+      <label style="display:block;margin-top:14px;font-size:13px;font-weight:600;color:#33415C">Thời gian trả lời</label>
+      <div class="row" style="margin-top:6px;gap:6px"><span class="chip" style="height:36px;padding:0 12px;border:1px solid #C9D5E6;font-size:13px">15 giây</span><span class="chip" style="height:36px;padding:0 12px;background:#074694;color:#fff;font-size:13px">30 giây</span><span class="chip" style="height:36px;padding:0 12px;border:1px solid #C9D5E6;font-size:13px">60 giây</span></div>
+      <label style="display:block;margin-top:14px;font-size:13px;font-weight:600;color:#33415C">Màu nhấn</label>
+      <div class="row" style="margin-top:8px;gap:10px"><span style="width:30px;height:30px;border-radius:15px;background:#074694;box-shadow:0 0 0 2px #fff,0 0 0 4px #074694"></span><span style="width:30px;height:30px;border-radius:15px;background:#FF6A13"></span><span style="width:30px;height:30px;border-radius:15px;background:#50CDDF"></span><span style="width:30px;height:30px;border-radius:15px;background:#2E9E62"></span><span style="width:30px;height:30px;border-radius:15px;background:#D63D85"></span></div>
+      <div style="margin-top:18px;border-top:1px solid #E3E9F2;padding-top:16px">
+        <div class="row" style="justify-content:space-between"><span class="row" style="gap:8px;font-weight:600;font-size:14px">{{i:bulb:18}} Auto-Hint</span><span style="width:44px;height:26px;border-radius:13px;background:#FF6A13;position:relative"><span style="position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:10px;background:#fff"></span></span></div>
+        <p style="font-size:13px;color:#4A5873;margin-top:6px;line-height:19px">Học sinh làm sai: AI gợi ý từng bước, không đưa đáp án.</p>
+        <div style="margin-top:10px;background:#F6F8FB;border-radius:8px;padding:10px 12px;font-size:13px;line-height:19px;color:#33415C">
+          <div><b>Gợi ý 1:</b> Câu hỏi hỏi về đồ <i>uống</i> hay đồ <i>ăn</i>?</div>
+          <div style="margin-top:4px"><b>Gợi ý 2:</b> “drink” nghĩa là gì?</div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:16px;justify-content:space-between;font-size:14px;font-weight:600"><span>Xáo trộn đáp án</span><span style="width:44px;height:26px;border-radius:13px;background:#C9D5E6;position:relative"><span style="position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:10px;background:#fff"></span></span></div>
+      <div style="margin-top:16px;border-top:1px solid #E3E9F2;padding-top:14px">
+        <div style="font-size:13px;font-weight:600;color:#33415C">Bản dịch (1-Click)</div>
+        <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><span class="chip" style="height:28px;padding:0 10px;background:#ECFDF3;color:#14632F;font-size:12px">{{i:check:12}} EN</span><span class="chip" style="height:28px;padding:0 10px;background:#ECFDF3;color:#14632F;font-size:12px">{{i:check:12}} FR</span><span class="chip" style="height:28px;padding:0 10px;background:#FEF3C7;color:#92400E;font-size:12px">JA đang dịch…</span><span class="chip" style="height:28px;padding:0 10px;border:1px dashed #C9D5E6;color:#4A5873;font-size:12px">+ KO</span></div>
+      </div>
+    </aside>
+  </div>
+</section>
+<!-- ============================ A11 ADMIN – VÍ CREDIT + SINH MÃ 1440 v2 ============================ -->
+<section class="frame d" id="A11-admin-v2" data-name="A11 Admin – Ví 1-1-1 Credit & Phân phối mã 1440 v2" style="background:#F3F6FA;display:flex">
+  <aside class="col" style="width:248px;background:#0B1F44;color:#C9D5EA;padding:22px 14px">
+    <div class="row" style="gap:10px;padding:0 8px"><img src="{{MARK}}" width="40" height="30" alt=""><div><div class="lx" style="font-weight:800;font-size:16px;color:#fff">MOOV <span style="color:#FF924E">APP</span></div><div style="font-size:12px;color:#9AA9C7">Trung tâm Ánh Dương</div></div></div>
+    <nav class="col" style="margin-top:26px;gap:4px;font-size:15px">
+      <span class="row" style="height:44px;padding:0 12px;gap:12px">{{i:dash:19}}Tổng quan</span>
+      <span class="row" style="height:44px;padding:0 12px;gap:12px;border-radius:8px;background:#163777;color:#fff;font-weight:600">{{i:wallet:19}}Ví Credit &amp; Mã</span>
+      <span class="row" style="height:44px;padding:0 12px;gap:12px">{{i:book:19}}Khoá học</span>
+      <span class="row" style="height:44px;padding:0 12px;gap:12px">{{i:sparkles:19}}Studio Builder</span>
+      <span class="row" style="height:44px;padding:0 12px;gap:12px">{{i:users:19}}Học viên</span>
+      <span class="row" style="height:44px;padding:0 12px;gap:12px">{{i:user:19}}Giáo viên</span>
+      <span class="row" style="height:44px;padding:0 12px;gap:12px">{{i:settings:19}}Cài đặt</span>
+    </nav>
+  </aside>
+  <main style="flex:1;padding:28px 32px 36px">
+    <div class="row" style="justify-content:space-between">
+      <div><h1 style="font-size:26px;font-weight:700">Ví Credit &amp; Phân phối Pass Code</h1><p style="font-size:14px;color:#4A5873;margin-top:4px">1 Credit = 1 Pass Code = 1 USD · Số liệu mẫu</p></div>
+      <div class="row" style="gap:10px"><span class="row" style="width:44px;height:44px;border-radius:8px;border:1px solid #DCE4EF;background:#fff;justify-content:center;color:#4A5873">{{i:bell:18}}</span><span class="row" style="height:44px;padding:0 12px 0 6px;gap:8px;border:1px solid #DCE4EF;border-radius:8px;background:#fff;font-size:14px;font-weight:600"><span class="row" style="width:32px;height:32px;border-radius:16px;background:#EAF1FB;color:#074694;justify-content:center">{{i:user:16}}</span>Cô Lan · Chủ trung tâm</span></div>
+    </div>
+    <!-- ví -->
+    <div style="display:grid;grid-template-columns:1.1fr 1.1fr .8fr;gap:16px;margin-top:22px">
+      <div style="border-radius:8px;padding:22px;background:linear-gradient(135deg,#074694,#0B1F44);color:#fff;box-shadow:0 10px 26px rgba(7,70,148,.25)">
+        <div class="row" style="justify-content:space-between"><span class="row" style="gap:8px;font-size:14px;color:#C9D5EA">{{i:wallet:18}} Số dư Credit · Code Generation Wallet</span></div>
+        <div class="row num" style="margin-top:14px;gap:10px;align-items:baseline"><span style="font-size:44px;font-weight:700;letter-spacing:-.01em">1.250</span><span style="font-size:16px;color:#9BE6F0;font-weight:600">Credit</span></div>
+        <div style="font-size:14px;color:#C9D5EA;margin-top:2px">Tạo được 1.250 Pass Code</div>
+        <div class="row" style="margin-top:18px;gap:10px"><span class="btn" style="height:44px;padding:0 18px;border-radius:8px;background:#FF6A13;color:#fff;font-size:15px;box-shadow:0 0 16px rgba(255,106,19,.5)">{{i:plus:18}} Nạp Thêm Credit</span><span class="btn" style="height:44px;padding:0 16px;border-radius:8px;border:1px solid rgba(255,255,255,.35);color:#fff;font-size:14px">Lịch sử giao dịch</span></div>
+      </div>
+      <div style="border-radius:8px;padding:22px;background:#fff;border:1px solid #DCE4EF">
+        <div class="row" style="justify-content:space-between"><span class="row" style="gap:8px;font-size:14px;color:#4A5873">{{i:coins:18}} Ví AI Revenue Share</span><span class="chip" style="height:24px;padding:0 8px;background:#ECFDF3;color:#14632F;font-size:12px">20%</span></div>
+        <div class="num" style="margin-top:14px;font-size:44px;font-weight:700;letter-spacing:-.01em;color:#0B1F44">$342,60</div>
+        <div style="font-size:14px;color:#4A5873;margin-top:2px">20% của $1.713 học viên nạp AI Credit tháng 11</div>
+        <div class="row" style="margin-top:18px;gap:10px"><span class="btn ghost-navy" style="height:44px;padding:0 16px;font-size:15px">Rút Tiền</span><span class="btn" style="height:44px;padding:0 16px;border-radius:8px;background:#EAF1FB;color:#074694;font-size:15px">{{i:refresh:16}} Đổi sang Pass Code</span></div>
+      </div>
+      <div style="border-radius:8px;padding:22px;background:#fff;border:1px solid #DCE4EF">
+        <div style="font-size:14px;color:#4A5873">Tháng này</div>
+        <div class="row num" style="margin-top:12px;justify-content:space-between"><span style="font-size:14px">Mã đã sinh</span><b style="font-size:20px">600</b></div>
+        <div class="row num" style="margin-top:10px;justify-content:space-between"><span style="font-size:14px">Đang học</span><b style="font-size:20px;color:#1E7A46">395</b></div>
+        <div class="row num" style="margin-top:10px;justify-content:space-between"><span style="font-size:14px">Đã thu hồi</span><b style="font-size:20px;color:#4A5873">12</b></div>
+      </div>
+    </div>
+    <!-- wizard sinh mã -->
+    <div style="margin-top:16px;background:#fff;border:1px solid #DCE4EF;border-radius:8px;padding:20px 22px">
+      <div class="row" style="justify-content:space-between"><h2 style="font-size:17px;font-weight:700">Sinh mã mới</h2><span style="font-size:13px;color:#4A5873">Bước 2 / 4</span></div>
+      <!-- stepper -->
+      <div class="row" style="margin-top:16px;gap:0">
+        <div class="row" style="gap:10px;flex:1"><span class="row" style="width:30px;height:30px;border-radius:15px;background:#1F9D55;color:#fff;justify-content:center">{{i:check:16:3}}</span><span style="font-size:14px;font-weight:600">Chọn khoá học</span><span style="flex:1;height:2px;background:#1F9D55;margin:0 12px"></span></div>
+        <div class="row" style="gap:10px;flex:1"><span class="row num" style="width:30px;height:30px;border-radius:15px;background:#074694;color:#fff;justify-content:center;font-weight:700;font-size:14px;box-shadow:0 0 0 4px #DCE7F7">2</span><span style="font-size:14px;font-weight:700;color:#074694">Số lượng mã</span><span style="flex:1;height:2px;background:#DCE4EF;margin:0 12px"></span></div>
+        <div class="row" style="gap:10px;flex:1"><span class="row num" style="width:30px;height:30px;border-radius:15px;border:2px solid #C9D5E6;color:#4A5873;justify-content:center;font-weight:700;font-size:14px">3</span><span style="font-size:14px;font-weight:600;color:#4A5873">Thời hạn</span><span style="flex:1;height:2px;background:#DCE4EF;margin:0 12px"></span></div>
+        <div class="row" style="gap:10px"><span class="row num" style="width:30px;height:30px;border-radius:15px;border:2px solid #C9D5E6;color:#4A5873;justify-content:center;font-weight:700;font-size:14px">4</span><span style="font-size:14px;font-weight:600;color:#4A5873">Xuất bản</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1.2fr 1fr 1fr;gap:14px;margin-top:18px">
+        <div style="border:1px solid #DCE4EF;border-radius:8px;padding:14px;background:#F8FAFC"><div style="font-size:12px;font-weight:600;color:#4A5873">1 · Khoá học</div><div class="row" style="margin-top:6px;gap:8px;font-weight:600;font-size:14px;white-space:nowrap"><img src="{{img:island-language.png}}" width="30" height="30" alt="">Tiếng Anh Giao Tiếp Cơ Bản</div></div>
+        <div style="border:2px solid #074694;border-radius:8px;padding:14px;box-shadow:0 0 0 4px rgba(7,70,148,.08)"><label style="font-size:12px;font-weight:600;color:#074694">2 · Số lượng mã</label>
+          <div class="row" style="margin-top:8px;gap:10px"><span class="row num" style="width:120px;height:42px;border:1px solid #C9D5E6;border-radius:8px;padding:0 12px;font-size:18px;font-weight:700">100</span><span style="font-size:13px;color:#33415C;line-height:18px">Trừ <b class="num">100</b> Credit<br>Còn lại <b class="num">1.150</b></span></div></div>
+        <div style="border:1px solid #DCE4EF;border-radius:8px;padding:14px"><div style="font-size:12px;font-weight:600;color:#4A5873">3 · Thời hạn (từ ngày kích hoạt)</div><div class="row" style="margin-top:8px;height:42px;padding:3px;border-radius:8px;background:#F1F4F9;gap:3px"><span class="row" style="flex:1;height:36px;justify-content:center;font-size:14px;font-weight:600;color:#4A5873">3 tháng</span><span class="row" style="flex:1;height:36px;justify-content:center;font-size:14px;font-weight:600;color:#4A5873">6 tháng</span><span class="row" style="flex:1;height:36px;justify-content:center;font-size:14px;font-weight:700;background:#fff;border-radius:6px;box-shadow:0 1px 2px rgba(11,31,68,.15)">12 tháng</span></div></div>
+        <div style="border:1px solid #DCE4EF;border-radius:8px;padding:14px"><div style="font-size:12px;font-weight:600;color:#4A5873">4 · Xuất bản</div><div class="row" style="margin-top:8px;gap:8px"><span class="row" style="flex:1;height:42px;border:1px solid #C9D5E6;border-radius:8px;justify-content:center;gap:6px;font-size:13px;font-weight:600;color:#1E6B43">{{i:sheet:16}} Excel</span><span class="row" style="flex:1;height:42px;border:1px solid #C9D5E6;border-radius:8px;justify-content:center;gap:6px;font-size:13px;font-weight:600;color:#B42318">{{i:qr:16}} PDF thẻ QR</span></div></div>
+      </div>
+      <div class="row" style="margin-top:16px;justify-content:flex-end;gap:10px"><span class="btn" style="height:44px;padding:0 18px;border-radius:8px;border:1px solid #C9D5E6;color:#33415C;font-size:15px">Quay lại</span><span class="btn navy" style="height:44px;padding:0 22px;font-size:15px">Tiếp tục {{i:arrow-right:18}}</span></div>
+    </div>
+    <!-- lifecycle grid -->
+    <div style="margin-top:16px;background:#fff;border:1px solid #DCE4EF;border-radius:8px">
+      <div class="row" style="padding:14px 20px;gap:10px;border-bottom:1px solid #E3E9F2">
+        <h2 style="font-size:17px;font-weight:700">Vòng đời mã</h2>
+        <span class="row" style="gap:6px;font-size:13px;color:#1E7A46;font-weight:600"><span style="width:8px;height:8px;border-radius:4px;background:#1F9D55;box-shadow:0 0 0 3px #DCFCE7"></span>Real-time</span>
+        <div class="row" style="margin-left:24px;gap:6px">
+          <span class="chip" style="height:32px;padding:0 12px;background:#0B1F44;color:#fff;font-size:13px">Tất cả <span class="num">600</span></span>
+          <span class="chip" style="height:32px;padding:0 12px;background:#E0F2FE;color:#075985;font-size:13px">AVAILABLE <span class="num">188</span></span>
+          <span class="chip" style="height:32px;padding:0 12px;background:#DCFCE7;color:#14532D;font-size:13px">ACTIVATED <span class="num">395</span></span>
+          <span class="chip" style="height:32px;padding:0 12px;background:#FFEDEA;color:#831C1E;font-size:13px">EXPIRED <span class="num">17</span></span>
+        </div>
+        <span class="row" style="margin-left:auto;width:260px;height:38px;border:1px solid #C9D5E6;border-radius:8px;padding:0 12px;gap:8px;font-size:14px;color:#4A5873">{{i:search:16}} Tìm mã hoặc học viên</span>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:14px">
+        <tr style="text-align:left;font-size:12px;color:#4A5873;background:#F8FAFC"><th style="padding:10px 20px">Mã</th><th>Khoá học</th><th>Trạng thái</th><th>Học viên</th><th>Kích hoạt</th><th>Hết hạn</th><th style="text-align:right;padding-right:20px">Thao tác</th></tr>
+        <tr style="border-top:1px solid #EEF2F7"><td class="num" style="padding:11px 20px;font-weight:600;letter-spacing:.04em">K7QM-4XPA-R9TD-2HWN</td><td>Tiếng Anh Giao Tiếp Cơ Bản</td><td><span class="chip" style="height:24px;padding:0 8px;background:#E0F2FE;color:#075985;font-size:12px">AVAILABLE · Chưa dùng</span></td><td style="color:#4A5873">—</td><td style="color:#4A5873">—</td><td style="color:#4A5873">—</td><td style="text-align:right;padding-right:20px"><span class="btn" style="height:32px;padding:0 12px;border-radius:6px;border:1px solid #F4B4AE;color:#B42318;font-size:13px;font-family:Inter">{{i:undo:14}} Thu hồi · hoàn 1 Credit</span></td></tr>
+        <tr style="border-top:1px solid #EEF2F7"><td class="num" style="padding:11px 20px;font-weight:600;letter-spacing:.04em">PZ3C-8MKE-6QAV-T4JR</td><td>Tiếng Anh Giao Tiếp Cơ Bản</td><td><span class="chip" style="height:24px;padding:0 8px;background:#DCFCE7;color:#14532D;font-size:12px">ACTIVATED · Đang học</span></td><td>Nguyễn Bảo An</td><td class="num">02/11/2026</td><td class="num">02/11/2027</td><td style="text-align:right;padding-right:20px;color:#B7C2D4">—</td></tr>
+        <tr style="border-top:1px solid #EEF2F7"><td class="num" style="padding:11px 20px;font-weight:600;letter-spacing:.04em">W5NH-2RTX-9KQF-BD7M</td><td>Toán Tư Duy Lớp 3</td><td><span class="chip" style="height:24px;padding:0 8px;background:#DCFCE7;color:#14532D;font-size:12px">ACTIVATED · Đang học</span></td><td>Trần Minh Khôi</td><td class="num">28/10/2026</td><td class="num">28/04/2027</td><td style="text-align:right;padding-right:20px;color:#B7C2D4">—</td></tr>
+        <tr style="border-top:1px solid #EEF2F7"><td class="num" style="padding:11px 20px;font-weight:600;letter-spacing:.04em">H8TL-5VZP-3CMW-QX2N</td><td>Toán Tư Duy Lớp 3</td><td><span class="chip" style="height:24px;padding:0 8px;background:#FFEDEA;color:#831C1E;font-size:12px">EXPIRED · Đã hết hạn</span></td><td>Lê Gia Hân</td><td class="num">01/08/2026</td><td class="num">01/11/2026</td><td style="text-align:right;padding-right:20px;color:#B7C2D4">—</td></tr>
+        <tr style="border-top:1px solid #EEF2F7"><td class="num" style="padding:11px 20px;font-weight:600;letter-spacing:.04em">B4QD-7NWE-K2PZ-6HTA</td><td>Tiếng Anh Giao Tiếp Cơ Bản</td><td><span class="chip" style="height:24px;padding:0 8px;background:#E0F2FE;color:#075985;font-size:12px">AVAILABLE · Chưa dùng</span></td><td style="color:#4A5873">—</td><td style="color:#4A5873">—</td><td style="color:#4A5873">—</td><td style="text-align:right;padding-right:20px"><span class="btn" style="height:32px;padding:0 12px;border-radius:6px;border:1px solid #F4B4AE;color:#B42318;font-size:13px;font-family:Inter">{{i:undo:14}} Thu hồi · hoàn 1 Credit</span></td></tr>
+      </table>
+      <div class="row" style="padding:12px 20px;justify-content:space-between;border-top:1px solid #EEF2F7;font-size:13px;color:#4A5873"><span>Hiển thị 1–5 / 600 mã</span><span class="row" style="gap:6px"><span class="row" style="height:32px;padding:0 10px;border:1px solid #DCE4EF;border-radius:6px;gap:6px">{{i:download:14}} Tải Excel</span><span class="row" style="height:32px;padding:0 10px;border:1px solid #DCE4EF;border-radius:6px;gap:6px">{{i:qr:14}} In thẻ PDF</span></span></div>
+    </div>
+  </main>
+</section>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,390px);gap:80px">
+<!-- ============================ A02 KÍCH HOẠT MÃ 390 v2 ============================ -->
+<section class="frame m" id="A02-activate-v2" data-name="A02 Kích hoạt mã – Quét QR 390 v2" style="background:#0A1226">
+  <!-- khung camera giả lập -->
+  <div style="position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 30%,#2A3B5E 0%,#121C33 55%,#0A1226 100%)"></div>
+  <div style="position:absolute;left:70px;top:150px;width:250px;height:170px;border-radius:14px;background:linear-gradient(135deg,#F5F1E8,#E3DccC);transform:rotate(-6deg);opacity:.35"></div>
+  <div class="statusbar" style="position:relative;color:#fff"><span>9:41</span><span class="sb-icons"><i></i><i style="width:24px"></i></span></div>
+  <div class="row" style="position:relative;padding:8px 16px;justify-content:space-between;color:#fff">
+    <span class="row" style="width:44px;height:44px;border-radius:999px;background:rgba(255,255,255,.14);justify-content:center">{{i:x:22}}</span>
+    <span class="lx" style="font-weight:700;font-size:17px">Quét mã trên thẻ</span>
+    <span class="row" style="width:44px;height:44px;border-radius:999px;background:rgba(255,255,255,.14);justify-content:center">{{i:zap:20}}</span>
+  </div>
+  <!-- khung quét -->
+  <div style="position:absolute;left:65px;top:150px;width:260px;height:260px">
+    <svg width="260" height="260" viewBox="0 0 260 260" fill="none" stroke="#FF6A13" stroke-width="7" stroke-linecap="round">
+      <path d="M4 52V22A18 18 0 0 1 22 4h30"/><path d="M208 4h30a18 18 0 0 1 18 18v30"/><path d="M256 208v30a18 18 0 0 1-18 18h-30"/><path d="M52 256H22A18 18 0 0 1 4 238v-30"/>
+    </svg>
+    <!-- QR mờ -->
+    <svg width="150" height="150" viewBox="0 0 21 21" style="position:absolute;left:55px;top:55px;opacity:.55" fill="#fff"><path d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM14 0h7v7h-7zm1 1v5h5V1zm1 1h3v3h-3zM0 14h7v7H0zm1 1v5h5v-5zm1 1h3v3H2zM9 0h2v2H9zm0 3h1v3H9zm2 2h2v2h-2zM8 8h3v1H8zm4 0h2v3h-2zM9 10h2v2H9zM0 9h2v2H0zm3 0h3v1H3zm11 2h3v2h-3zm4-2h3v2h-3zM9 14h2v3H9zm3 0h1v2h-1zm2 1h3v2h-3zm4 3h3v3h-3zm-6 1h4v2h-4zm-3 1h2v1H9z"/></svg>
+    <div style="position:absolute;left:24px;right:24px;top:124px;height:4px;border-radius:2px;background:#50CDDF;box-shadow:0 0 18px 4px rgba(80,205,223,.7)"></div>
+  </div>
+  <!-- Robot Moov đứng trên mép sheet, nói hướng dẫn -->
+  <div class="bubble" style="left:28px;top:420px;width:236px">Đưa mã QR trên thẻ học vào khung nhé!<span class="abs" style="right:-7px;top:20px;width:16px;height:16px;background:#fff;transform:rotate(45deg)"></span></div>
+  <img src="{{img:mascot-wave.png}}" width="78" height="115" alt="Robot Moov" class="abs" style="right:26px;top:384px;z-index:2">
+  <!-- sheet nhập tay -->
+  <div style="position:absolute;left:0;right:0;bottom:0;height:356px;background:#fff;border-radius:28px 28px 0 0;padding:12px 20px 0;z-index:1">
+    <div style="width:44px;height:5px;border-radius:3px;background:#D5DEEA;margin:0 auto"></div>
+    <h2 class="lx" style="margin-top:16px;font-size:20px;font-weight:700">Hoặc nhập mã tay</h2>
+    <p style="margin-top:4px;font-size:14px;color:#3C4A66">16 ký tự in trên thẻ, không phân biệt hoa thường</p>
+    <div class="row lx num" style="gap:8px;margin-top:16px">
+      <div style="flex:1;height:58px;border-radius:16px;border:2px solid #C9D5E6;background:#F6F9FD;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;letter-spacing:.06em">K7QM</div>
+      <div style="flex:1;height:58px;border-radius:16px;border:2px solid #C9D5E6;background:#F6F9FD;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;letter-spacing:.06em">4XPA</div>
+      <div style="flex:1;height:58px;border-radius:16px;border:3px solid #074694;box-shadow:0 0 0 4px rgba(80,205,223,.3);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;letter-spacing:.06em">R9<span style="display:inline-block;width:2px;height:24px;background:#FF6A13;margin-left:2px"></span></div>
+      <div style="flex:1;height:58px;border-radius:16px;border:2px solid #C9D5E6;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#B7C2D4">····</div>
+    </div>
+    <div class="g g-or" style="margin-top:22px;width:100%;height:60px;font-size:19px">VÀO HỌC NGAY {{i:rocket:22}}</div>
+    <p class="row" style="margin-top:16px;gap:8px;justify-content:center;font-size:13px;color:#3C4A66">{{i:shield:16}} Mã sẽ gắn với thiết bị này</p>
+    <div class="homebar"></div>
+  </div>
+</section>
+<!-- ============================ A03 KIDS MODE – BẢN ĐỒ VƯỜN TRÊN MÂY 390 v2 ============================ -->
+<!-- Lộ trình một đường (kiểu Duolingo) đặt trên thế giới đảo nổi (kiểu Flyer). Đảo = môn/chặng, bậc mây = bài học. -->
+<section class="frame m" id="A03-kids-map-v2" data-name="A03 Kids Mode – Bản đồ Vườn trên mây 390 v2" style="background:#BFE3FA">
+  <img src="{{img:map-sky.jpg}}" width="474" height="843" alt="" class="abs" style="left:-42px;top:0">
+  <div class="abs" style="left:0;top:0;width:390px;height:120px;background:linear-gradient(180deg,rgba(150,205,240,.95) 0%,rgba(150,205,240,.55) 60%,rgba(150,205,240,0) 100%)"></div>
+  <div class="statusbar" style="position:relative;color:#0B1F44"><span>9:41</span><span class="sb-icons"><i></i><i style="width:24px"></i></span></div>
+  <!-- HUD -->
+  <div class="row abs" style="left:14px;top:48px;right:14px;gap:6px">
+    <div style="position:relative;width:46px;height:46px;flex:none">
+      <div style="width:46px;height:46px;border-radius:23px;background:conic-gradient(#FF6A13,#FFC531,#50CDDF,#FF6A13);padding:3px"><div style="width:40px;height:40px;border-radius:20px;background:#E6F2FF;overflow:hidden;position:relative"><img src="{{img:outfit-explorer.png}}" width="44" height="76" alt="" class="abs" style="left:-2px;top:2px"></div></div>
+      <span class="lx abs" style="left:6px;bottom:-8px;height:18px;padding:0 6px;border-radius:9px;background:#074694;color:#fff;font-size:11px;font-weight:800;line-height:18px;border:2px solid #fff">Lv7</span>
+    </div>
+    <span class="hud" style="margin-left:6px"><img src="{{img:badge-streak.png}}" width="34" height="34" alt="">12</span>
+    <span class="hud"><img src="{{img:badge-energy.png}}" width="34" height="34" alt="">340</span>
+    <span class="hud" style="padding-left:6px">{{gem:24}}25</span>
+  </div>
+
+  <!-- nhãn đảo -->
+  <span class="ribbon abs" style="right:12px;top:190px;background:#8A97AE">{{i:lock:14}} Phố Kỹ Năng</span>
+  <span class="ribbon abs" style="left:12px;top:256px;background:#5E6E8C">{{i:lock:14}} Rừng Lập Trình</span>
+  <span class="ribbon abs" style="right:12px;top:456px;background:#FF6A13">Thung Lũng Toán</span>
+  <span class="ribbon abs" style="left:12px;top:556px;background:#22A55B">{{i:check:14:3}} Đảo Ngôn Ngữ</span>
+
+  <!-- điểm bài học: khoá -->
+  <div class="row abs" style="left:240px;top:126px;width:50px;height:50px;border-radius:25px;background:#C9D5E6;border:4px solid #fff;box-shadow:0 5px 0 #8C9AB3;justify-content:center;color:#5E6E8C">{{i:lock:20}}</div>
+  <div class="row abs" style="left:152px;top:210px;width:52px;height:52px;border-radius:26px;background:#C9D5E6;border:4px solid #fff;box-shadow:0 5px 0 #8C9AB3;justify-content:center;color:#5E6E8C">{{i:lock:20}}</div>
+  <div class="row abs" style="left:192px;top:276px;width:52px;height:52px;border-radius:26px;background:#C9D5E6;border:4px solid #fff;box-shadow:0 5px 0 #8C9AB3;justify-content:center;color:#5E6E8C">{{i:lock:20}}</div>
+  <!-- đang học: to, có vòng tiến độ -->
+  <div class="abs" style="left:192px;top:346px;width:96px;height:96px">
+    <svg width="96" height="96" viewBox="0 0 96 96" class="abs" style="left:0;top:0"><circle cx="48" cy="48" r="44" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="8"/><circle cx="48" cy="48" r="44" fill="none" stroke="#FFC531" stroke-width="8" stroke-linecap="round" stroke-dasharray="92 277" transform="rotate(-90 48 48)"/></svg>
+    <div class="row abs" style="left:12px;top:10px;width:72px;height:72px;border-radius:36px;background:#FF6A13;border:4px solid #fff;box-shadow:0 6px 0 #B9470A;justify-content:center;color:#fff">{{i:play:30}}</div>
+  </div>
+  <!-- Robot đi cùng + bong bóng -->
+  <div class="bubble" style="left:262px;top:304px;padding:8px 12px">Học tiếp nào!<span class="abs" style="left:24px;bottom:-7px;width:14px;height:14px;background:#fff;transform:rotate(45deg)"></span></div>
+  <img src="{{img:mascot-wave.png}}" width="62" height="91" alt="Robot Moov" class="abs" style="left:290px;top:350px">
+  <!-- rương của đảo đang học -->
+  <div class="abs" style="left:112px;top:368px;width:72px;text-align:center">
+    <img src="{{img:chest.png}}" width="56" height="60" alt="Rương Thung Lũng Toán" style="margin:0 auto">
+    <span class="lx" style="display:inline-block;margin-top:-4px;height:20px;padding:0 7px;border-radius:10px;background:#0B1F44;color:#fff;font-size:11px;font-weight:700;line-height:20px">còn 8 bài</span>
+  </div>
+  <!-- đã xong: vàng có sao -->
+  <div class="row abs" style="left:180px;top:428px;width:52px;height:52px;border-radius:26px;background:#FFC531;border:4px solid #fff;box-shadow:0 5px 0 #C98A00;justify-content:center;color:#fff">{{i:star:22:2.5}}</div>
+  <div class="row abs" style="left:138px;top:494px;width:52px;height:52px;border-radius:26px;background:#FFC531;border:4px solid #fff;box-shadow:0 5px 0 #C98A00;justify-content:center;color:#fff">{{i:star:22:2.5}}</div>
+  <div class="row abs" style="left:168px;top:586px;width:52px;height:52px;border-radius:26px;background:#FFC531;border:4px solid #fff;box-shadow:0 5px 0 #C98A00;justify-content:center;color:#fff">{{i:star:22:2.5}}</div>
+
+  <!-- chậu cây: lớn theo số bài đã học -->
+  <div class="col abs" style="left:294px;top:522px;width:84px;height:110px;border-radius:18px;background:#fff;border:3px solid #fff;box-shadow:0 4px 0 rgba(11,31,68,.16),0 8px 18px rgba(11,31,68,.14);align-items:center;padding-top:6px">
+    <img src="{{img:plant-3.png}}" width="38" height="70" alt="Cây nấc 3">
+    <span class="lx" style="font-size:12px;font-weight:800;margin-top:4px">Cây 3/5</span>
+    <div class="row" style="gap:3px;margin-top:3px"><i style="width:9px;height:5px;border-radius:3px;background:#22A55B"></i><i style="width:9px;height:5px;border-radius:3px;background:#22A55B"></i><i style="width:9px;height:5px;border-radius:3px;background:#22A55B"></i><i style="width:9px;height:5px;border-radius:3px;background:#DCE4EF"></i><i style="width:9px;height:5px;border-radius:3px;background:#DCE4EF"></i></div>
+  </div>
+
+  <!-- tiếp tục học -->
+  <div class="row abs" style="left:12px;right:12px;top:650px;height:92px;border-radius:22px;background:#fff;padding:0 12px 0 8px;gap:10px;box-shadow:0 5px 0 rgba(11,31,68,.16),0 10px 24px rgba(11,31,68,.16)">
+    <img src="{{img:island-math.png}}" width="74" height="73" alt="">
+    <div style="flex:1;min-width:0">
+      <div style="font-size:13px;font-weight:600;color:#B4480E">Thung Lũng Toán · Bài 4/12</div>
+      <div class="lx" style="font-size:18px;font-weight:800;margin-top:2px;white-space:nowrap">Phép nhân 2 chữ số</div>
+      <div style="margin-top:8px;height:10px;border-radius:5px;background:#FFE7D6"><div style="width:33%;height:10px;border-radius:5px;background:#FF6A13"></div></div>
+    </div>
+    <div class="g g-or" style="width:58px;height:58px;border-radius:18px">{{i:play:24}}</div>
+  </div>
+
+  <!-- thanh điều hướng -->
+  <nav class="row abs" style="left:0;right:0;bottom:0;height:88px;background:#fff;border-top:2px solid #E6EDF6;padding:6px 10px 22px;justify-content:space-around">
+    <span class="col" style="align-items:center;gap:2px;width:76px"><span class="row" style="width:52px;height:38px;border-radius:13px;background:#FFE7D6;border:2px solid #FF6A13;justify-content:center;color:#D9601C">{{i:map:22}}</span><span class="lx" style="font-size:12px;font-weight:800;color:#D9601C">Bản đồ</span></span>
+    <span class="col" style="align-items:center;gap:2px;width:76px;color:#4A5873"><span class="row" style="width:52px;height:38px;justify-content:center">{{i:swords:22}}</span><span class="lx" style="font-size:12px;font-weight:700">Đấu trường</span></span>
+    <span class="col" style="align-items:center;gap:2px;width:76px;color:#4A5873"><span class="row" style="width:52px;height:38px;justify-content:center">{{i:bag:22}}</span><span class="lx" style="font-size:12px;font-weight:700">Cửa hàng</span></span>
+    <span class="col" style="align-items:center;gap:2px;width:76px;color:#4A5873"><span class="row" style="width:52px;height:38px;justify-content:center">{{i:user:22}}</span><span class="lx" style="font-size:12px;font-weight:700">Hồ sơ</span></span>
+  </nav>
+  <div class="homebar"></div>
+</section>
+<!-- ============================ A04 LESSON PLAYER – FLASHCARD 390 v2 ============================ -->
+<section class="frame m" id="A04-flashcard-v2" data-name="A04 Lesson Player – Flashcard 390 v2" style="background:linear-gradient(180deg,#DDF1FF 0%,#EEF8FF 45%,#F8FBFF 100%)">
+  <svg class="abs" style="left:0;top:90px" width="390" height="520" viewBox="0 0 390 520"><g fill="#fff" opacity=".9"><ellipse cx="40" cy="60" rx="60" ry="22"/><ellipse cx="80" cy="48" rx="34" ry="22"/><ellipse cx="350" cy="140" rx="64" ry="20"/><ellipse cx="320" cy="128" rx="30" ry="20"/><ellipse cx="30" cy="470" rx="70" ry="22"/><ellipse cx="360" cy="420" rx="50" ry="18"/></g></svg>
+  <div class="statusbar" style="position:relative"><span>9:41</span><span class="sb-icons"><i></i><i style="width:24px"></i></span></div>
+  <!-- thanh trên: về bản đồ, thanh nạp năng lượng, nút Moov AI -->
+  <div class="row" style="position:relative;padding:6px 14px;gap:10px">
+    <span class="g g-wh" style="width:46px;height:46px;border-radius:14px;flex:none">{{i:map:20}}</span>
+    <div style="flex:1;position:relative;height:22px;border-radius:11px;background:#DCE6F2;box-shadow:inset 0 2px 0 rgba(11,31,68,.08)">
+      <div style="width:60%;height:22px;border-radius:11px;background:linear-gradient(90deg,#FFB020,#FF6A13);box-shadow:inset 0 -4px 0 rgba(160,50,0,.25)"><div style="margin:4px 10px 0;height:5px;border-radius:3px;background:rgba(255,255,255,.55)"></div></div>
+      <img src="{{img:badge-energy.png}}" width="36" height="36" alt="" class="abs" style="left:-8px;top:-7px">
+    </div>
+    <span class="lx num" style="font-size:14px;font-weight:800;color:#B4480E">6/10</span>
+    <div style="position:relative;width:50px;height:50px;flex:none;border-radius:25px;background:#fff;border:3px solid #50CDDF;box-shadow:0 4px 0 #2794A6;overflow:hidden"><img src="{{img:mascot-hint.png}}" width="44" height="79" alt="Trợ lý Moov AI" class="abs" style="left:1px;top:2px"></div>
+  </div>
+  <div style="position:relative;padding:14px 22px 0">
+    <div class="row" style="gap:8px"><span class="chip" style="height:26px;padding:0 10px;background:#E8F7EC;color:#1E6B43;font-size:12px">Từ vựng · Chợ &amp; mua sắm</span><span style="font-size:13px;color:#4A5873;font-weight:600">Thẻ 6 / 10</span></div>
+    <h2 class="lx" style="margin-top:8px;font-size:24px;font-weight:800">Chạm thẻ để lật mặt sau</h2>
+  </div>
+  <!-- chồng thẻ -->
+  <div style="position:relative;height:392px;margin-top:10px">
+    <div class="abs" style="left:58px;top:20px;width:274px;height:356px;border-radius:28px;background:#CDEFF6;border:3px solid #fff;transform:rotate(7deg)"></div>
+    <div class="abs" style="left:58px;top:16px;width:274px;height:356px;border-radius:28px;background:#FFD8BD;border:3px solid #fff;transform:rotate(-6deg)"></div>
+    <div class="abs" style="left:45px;top:6px;width:300px;height:372px;border-radius:28px;background:#fff;border:3px solid #fff;box-shadow:0 8px 0 #D3DDEA,0 18px 36px rgba(11,31,68,.14);overflow:hidden">
+      <div style="height:196px;background:radial-gradient(circle at 50% 70%,#FFF4D6 0%,#FFD9A8 70%);position:relative">
+        <img src="{{img:island-life.png}}" width="186" height="188" alt="Minh hoạ khu chợ" class="abs" style="left:57px;top:6px">
+        <span class="chip lx abs" style="left:12px;top:12px;height:26px;padding:0 10px;background:rgba(255,255,255,.9);color:#B4480E;font-size:12px;font-weight:800">Mặt trước</span>
+      </div>
+      <div class="col" style="align-items:center;padding:14px 18px 0">
+        <div class="lx" style="font-size:40px;line-height:46px;font-weight:800;letter-spacing:-.01em">market</div>
+        <div style="font-size:17px;color:#4A5873;margin-top:2px">/ˈmɑː.kɪt/ · danh từ</div>
+        <div class="row" style="margin-top:14px;gap:10px">
+          <span class="g g-cy" style="width:54px;height:54px;border-radius:27px">{{i:volume:24}}</span>
+          <span class="g g-wh" style="height:50px;padding:0 16px;border-radius:25px;font-size:14px;font-weight:700">{{i:refresh:16}} Lật thẻ</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Robot gợi ý -->
+  <div style="position:relative;height:118px">
+    <img src="{{img:mascot-hint.png}}" width="62" height="111" alt="Robot Moov" class="abs" style="left:18px;top:4px">
+    <div class="bubble" style="left:92px;top:22px;width:270px">Nghe 2 lần rồi đọc theo nhé. Lật thẻ để xem nghĩa: <b style="color:#D9601C">cái chợ</b>.<span class="abs" style="left:-7px;top:22px;width:16px;height:16px;background:#fff;transform:rotate(45deg)"></span></div>
+  </div>
+  <!-- thanh dưới -->
+  <div class="row abs" style="left:0;right:0;bottom:0;height:116px;padding:14px 16px 34px;gap:12px;background:#fff;border-top:2px solid #E6EDF6">
+    <span class="g g-wh" style="width:110px;height:58px;font-size:16px;font-weight:800;color:#4A5873">{{i:skip:18}} Bỏ qua</span>
+    <span class="g g-or" style="flex:1;height:58px;font-size:18px">KIỂM TRA ĐÁP ÁN {{i:rocket:20}}</span>
+  </div>
+  <div class="homebar"></div>
+</section>
+<!-- ============================ A05 PHÒNG THI ẢO – BẮN BONG BÓNG 390 v2 (trạng thái đúng) ============================ -->
+<section class="frame m" id="A05-bubble-v2" data-name="A05 Phòng Thi Ảo – Bắn bong bóng (đúng) 390 v2" style="background:linear-gradient(180deg,#6CC0F0 0%,#A9DDFA 40%,#E3F4FF 70%,#FFF1E2 100%)">
+  <svg class="abs" style="left:0;top:0" width="390" height="640" viewBox="0 0 390 640"><g fill="#fff"><ellipse cx="60" cy="210" rx="70" ry="22" opacity=".85"/><ellipse cx="100" cy="196" rx="36" ry="24" opacity=".85"/><ellipse cx="340" cy="250" rx="60" ry="20" opacity=".85"/><ellipse cx="200" cy="560" rx="240" ry="50" opacity=".95"/><ellipse cx="40" cy="520" rx="80" ry="40" opacity=".95"/><ellipse cx="360" cy="530" rx="90" ry="44" opacity=".95"/></g></svg>
+  <div class="statusbar" style="position:relative"><span>9:41</span><span class="sb-icons"><i></i><i style="width:24px"></i></span></div>
+  <div class="row" style="position:relative;padding:6px 14px;gap:10px">
+    <span class="g g-wh" style="width:46px;height:46px;border-radius:14px;flex:none">{{i:x:20}}</span>
+    <div style="flex:1;height:20px;border-radius:10px;background:rgba(255,255,255,.7)"><div style="width:30%;height:20px;border-radius:10px;background:linear-gradient(90deg,#3DDC84,#22A55B);box-shadow:inset 0 -4px 0 rgba(0,90,40,.25)"></div></div>
+    <span class="chip lx num" style="height:36px;padding:0 12px;background:#fff;font-size:15px;font-weight:800;box-shadow:0 3px 0 rgba(11,31,68,.15)">{{i:clock:16}} 00:24</span>
+  </div>
+  <!-- đề -->
+  <div style="position:relative;margin:12px 16px 0;border-radius:22px;background:#fff;padding:14px 18px;box-shadow:0 5px 0 rgba(11,31,68,.12)">
+    <div style="font-size:13px;font-weight:700;color:#4A5873">Câu 3/10 · Bắn bong bóng có từ đúng</div>
+    <div class="lx" style="margin-top:6px;font-size:22px;line-height:32px;font-weight:700">She <span style="display:inline-block;min-width:76px;padding:0 10px;border-radius:10px;background:#D7F5E1;color:#137A3E;text-align:center;border-bottom:3px solid #22A55B">goes</span> to school every day.</div>
+  </div>
+  <!-- bong bóng -->
+  <div class="abs" style="left:26px;top:262px;width:104px;height:104px;border-radius:52px;background:radial-gradient(circle at 32% 28%,#fff 0%,#BFE0FF 18%,#4C8CF0 70%,#2F62C8 100%);box-shadow:0 8px 18px rgba(30,70,160,.3)"><div class="lx" style="text-align:center;line-height:104px;font-size:24px;font-weight:800;color:#fff" >go</div></div>
+  <div class="abs" style="left:250px;top:300px;width:110px;height:110px;border-radius:55px;background:radial-gradient(circle at 32% 28%,#fff 0%,#FFD3EA 18%,#F06BAF 70%,#C9408A 100%);box-shadow:0 8px 18px rgba(170,40,110,.3)"><div class="lx" style="text-align:center;line-height:110px;font-size:23px;font-weight:800;color:#fff">going</div></div>
+  <div class="abs" style="left:60px;top:400px;width:96px;height:96px;border-radius:48px;background:radial-gradient(circle at 32% 28%,#fff 0%,#E3D5FF 18%,#9B6BF0 70%,#6E45C8 100%);box-shadow:0 8px 18px rgba(90,50,170,.3)"><div class="lx" style="text-align:center;line-height:96px;font-size:23px;font-weight:800;color:#fff">gone</div></div>
+  <!-- bong bóng đúng vừa nổ -->
+  <div class="abs" style="left:146px;top:240px;width:130px;height:130px">
+    <svg width="130" height="130" viewBox="0 0 130 130" class="abs" style="left:0;top:0"><g stroke="#FFC531" stroke-width="6" stroke-linecap="round"><path d="M65 4v18M65 108v18M4 65h18M108 65h18M22 22l12 12M96 96l12 12M108 22 96 34M34 96l-12 12"/></g><circle cx="65" cy="65" r="40" fill="#22A55B" stroke="#fff" stroke-width="5"/></svg>
+    <div class="col abs lx" style="left:25px;top:36px;width:80px;align-items:center;color:#fff;font-size:21px;font-weight:800;line-height:24px">{{i:check:22:3.5}}goes</div>
+  </div>
+  <!-- người bắn + đường ngắm -->
+  <svg class="abs" style="left:150px;top:370px" width="80" height="140" viewBox="0 0 80 140"><path d="M10 136C20 90 40 50 62 6" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/></svg>
+  <img src="{{img:mascot-wave.png}}" width="78" height="115" alt="" class="abs" style="left:132px;top:470px">
+  <!-- sheet phản hồi đúng (kiểu Duolingo) -->
+  <div class="abs" style="left:0;right:0;bottom:0;height:232px;background:#D7F5E1;border-top:3px solid #A8E6BF;padding:18px 18px 0">
+    <div class="row" style="gap:12px;align-items:flex-start">
+      <img src="{{img:mascot-celebrate.png}}" width="86" height="97" alt="" style="margin-top:-56px">
+      <div style="flex:1">
+        <div class="lx row" style="gap:8px;font-size:24px;font-weight:800;color:#137A3E">Tuyệt vời!<span class="chip" style="height:28px;padding:0 10px 0 2px;background:#fff;color:#B4480E;font-size:14px;font-weight:800"><img src="{{img:badge-energy.png}}" width="26" height="26" alt="">+10</span></div>
+        <p style="margin-top:4px;font-size:15px;line-height:22px;color:#14532D">“She” là ngôi thứ ba số ít, nên động từ thêm <b>-es</b>: <b>goes</b>.</p>
+      </div>
+    </div>
+    <div class="g g-gr" style="margin-top:20px;height:58px;font-size:19px">TIẾP TỤC</div>
+  </div>
+  <div class="homebar" style="z-index:2"></div>
+</section>
+<!-- ============================ A06 AI SPEECH COACH 390 v2 (kiểu ELSA: tô màu đến từng âm) ============================ -->
+<section class="frame m" id="A06-speech-v2" data-name="A06 AI Speech Coach 390 v2" style="background:linear-gradient(180deg,#EEF4FF 0%,#F7F9FF 100%)">
+  <div class="statusbar" style="position:relative"><span>9:41</span><span class="sb-icons"><i></i><i style="width:24px"></i></span></div>
+  <div class="row" style="padding:6px 14px;gap:10px">
+    <span class="g g-wh" style="width:46px;height:46px;border-radius:14px;flex:none">{{i:arrow-left:20}}</span>
+    <div style="flex:1;height:20px;border-radius:10px;background:#DCE6F2"><div style="width:45%;height:20px;border-radius:10px;background:linear-gradient(90deg,#FFB020,#FF6A13);box-shadow:inset 0 -4px 0 rgba(160,50,0,.25)"></div></div>
+    <!-- nút AI đang hồi chiêu 30s (chống spam) -->
+    <div style="position:relative;width:50px;height:50px;flex:none">
+      <svg width="50" height="50" viewBox="0 0 50 50" class="abs" style="left:0;top:0"><circle cx="25" cy="25" r="23" fill="#fff"/><circle cx="25" cy="25" r="22" fill="none" stroke="#DCE6F2" stroke-width="4"/><circle cx="25" cy="25" r="22" fill="none" stroke="#50CDDF" stroke-width="4" stroke-linecap="round" stroke-dasharray="40 139" transform="rotate(-90 25 25)"/></svg>
+      <div class="abs" style="left:5px;top:5px;width:40px;height:40px;border-radius:20px;overflow:hidden;opacity:.5"><img src="{{img:mascot-hint.png}}" width="36" height="65" alt="" class="abs" style="left:2px;top:2px"></div>
+      <span class="lx num abs" style="left:0;right:0;bottom:-16px;text-align:center;font-size:11px;font-weight:800;color:#0E6F7C">28s</span>
+    </div>
+  </div>
+  <!-- câu cần đọc + điểm -->
+  <div style="margin:14px 16px 0;border-radius:24px;background:#fff;padding:18px 18px 16px;box-shadow:0 5px 0 #DCE4EF">
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:700;color:#4A5873">Đọc to câu này</div>
+        <div class="lx" style="margin-top:8px;font-size:25px;line-height:34px;font-weight:700"><span style="color:#16A34A">I would like a</span> <span style="color:#D18A00">glass</span> <span style="color:#16A34A">of</span> <span style="color:#E5484D;border-bottom:3px dotted #E5484D">water</span>.</div>
+      </div>
+      <div style="position:relative;width:96px;height:96px;flex:none;margin-left:8px">
+        <svg width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="48" r="40" fill="none" stroke="#FFF1D6" stroke-width="10"/><circle cx="48" cy="48" r="40" fill="none" stroke="#F5A524" stroke-width="10" stroke-linecap="round" stroke-dasharray="196 251" transform="rotate(-90 48 48)"/></svg>
+        <div class="col abs lx" style="left:0;top:24px;width:96px;align-items:center"><span class="num" style="font-size:28px;font-weight:800;line-height:30px">78%</span><span style="font-size:11px;font-weight:700;color:#92400E">Khá tốt</span></div>
+      </div>
+    </div>
+    <div style="margin-top:8px;font-size:16px;color:#4A5873;letter-spacing:.01em">/aɪ wʊd laɪk ə <span style="color:#D18A00;font-weight:600">ɡlɑːs</span> əv <span style="color:#E5484D;font-weight:600">ˈwɔː.tər</span>/</div>
+    <div class="row" style="margin-top:12px;gap:14px;font-size:13px;font-weight:600;color:#33415C">
+      <span class="row" style="gap:6px"><i style="width:10px;height:10px;border-radius:5px;background:#16A34A"></i>Chuẩn</span>
+      <span class="row" style="gap:6px"><i style="width:10px;height:10px;border-radius:5px;background:#F5A524"></i>Gần đúng</span>
+      <span class="row" style="gap:6px"><i style="width:10px;height:10px;border-radius:5px;background:#E5484D"></i>Sai · chạm để sửa</span>
+    </div>
+  </div>
+  <!-- chi tiết từ đỏ -->
+  <div style="margin:12px 16px 0;border-radius:22px;background:#FFF5F5;border:2px solid #FBD0D1;padding:14px 16px">
+    <div class="row" style="justify-content:space-between"><div class="lx" style="font-size:20px;font-weight:800">water <span style="font-family:Inter;font-weight:500;font-size:15px;color:#4A5873">/ˈwɔː.tər/</span></div><span class="chip" style="height:26px;padding:0 10px;background:#FFE1E1;color:#A92A2F;font-size:12px">52%</span></div>
+    <div class="row lx" style="margin-top:10px;gap:8px">
+      <span class="col" style="align-items:center;width:56px;height:56px;border-radius:14px;background:#DCFCE7;border:2px solid #86E0A5;justify-content:center;font-size:20px;font-weight:800;color:#14632F">w</span>
+      <span class="col" style="align-items:center;width:56px;height:56px;border-radius:14px;background:#DCFCE7;border:2px solid #86E0A5;justify-content:center;font-size:20px;font-weight:800;color:#14632F">ɔː</span>
+      <span class="col" style="align-items:center;width:56px;height:56px;border-radius:14px;background:#FFE1E1;border:2px solid #E5484D;justify-content:center;font-size:20px;font-weight:800;color:#A92A2F;box-shadow:0 0 0 4px #FFD0D2">t</span>
+      <span class="col" style="align-items:center;width:56px;height:56px;border-radius:14px;background:#FFF1D6;border:2px solid #F5C66A;justify-content:center;font-size:20px;font-weight:800;color:#92400E">ər</span>
+    </div>
+    <div class="row" style="margin-top:12px;gap:10px">
+      <span class="g g-wh" style="flex:1;height:48px;font-size:15px;font-weight:800">{{i:volume:18}} Nghe AI đọc mẫu</span>
+      <span class="g g-cy" style="flex:1;height:48px;font-size:15px;font-weight:800">{{i:mic:18}} Thu lại từ này</span>
+    </div>
+  </div>
+  <!-- Robot gợi ý -->
+  <div style="position:relative;height:104px;margin-top:8px">
+    <img src="{{img:mascot-hint.png}}" width="56" height="100" alt="Robot Moov" class="abs" style="left:18px;top:2px">
+    <div class="bubble" style="left:86px;top:16px;width:284px">Âm <b style="color:#E5484D">/t/</b> giữa “water” đọc nhẹ, gần như /d/ nhé: <b>wó-đờ</b>.<span class="abs" style="left:-7px;top:22px;width:16px;height:16px;background:#fff;transform:rotate(45deg)"></span></div>
+  </div>
+  <!-- ghi âm -->
+  <div class="col abs" style="left:0;right:0;bottom:0;height:160px;background:#fff;border-top:2px solid #E6EDF6;align-items:center;padding-top:12px">
+    <svg width="300" height="34" viewBox="0 0 300 34"><g stroke-linecap="round" stroke-width="5"><path stroke="#16A34A" d="M10 17v0M22 12v10M34 8v18M46 14v6M58 6v22M70 11v12M82 15v4M94 9v16M106 13v8"/><path stroke="#F5A524" d="M118 7v20M130 12v10M142 5v24M154 14v6"/><path stroke="#16A34A" d="M166 11v12M178 15v4"/><path stroke="#E5484D" d="M190 6v22M202 10v14M214 4v26M226 12v10M238 8v18"/><path stroke="#C9D5E6" d="M250 15v4M262 16v2M274 15v4M286 17v0"/></g></svg>
+    <div class="g g-or" style="margin-top:4px;width:68px;height:68px;border-radius:34px">{{i:mic:30}}</div><span class="lx" style="margin-top:8px;font-size:12px;font-weight:700;color:#4A5873">Chạm để nói</span>
+  </div>
+  <div class="homebar"></div>
+</section>
+<!-- ============================ A07 ĐẤU TRƯỜNG TRI THỨC – LIVE 1v1 390 v2 ============================ -->
+<section class="frame m" id="A07-arena-v2" data-name="A07 Đấu Trường Tri Thức – Live 1v1 390 v2" style="background:#8FA8F0;color:#fff">
+  <img src="{{img:arena.jpg}}" width="475" height="844" alt="" class="abs" style="left:-42px;top:0">
+  <div class="abs" style="left:0;top:0;width:390px;height:250px;background:linear-gradient(180deg,rgba(30,24,90,.78) 0%,rgba(30,24,90,.45) 55%,rgba(30,24,90,0) 100%)"></div>
+  <div class="statusbar" style="position:relative;color:#fff"><span>9:41</span><span class="sb-icons"><i></i><i style="width:24px"></i></span></div>
+  <!-- HUD 2 người chơi + đồng hồ -->
+  <div class="row abs" style="left:10px;right:10px;top:48px;justify-content:space-between;align-items:flex-start">
+    <div style="width:136px;border-radius:16px;background:#074694;border:3px solid #fff;padding:8px 10px;box-shadow:0 4px 0 rgba(0,0,0,.25)">
+      <div class="row" style="gap:8px"><div style="width:34px;height:34px;border-radius:17px;background:#DDEBFF;overflow:hidden;position:relative;flex:none"><img src="{{img:outfit-astronaut.png}}" width="34" height="63" alt="" class="abs" style="left:0;top:1px"></div><div><div class="lx" style="font-size:13px;font-weight:800;line-height:16px">Bảo An</div><div class="lx num" style="font-size:18px;font-weight:800;line-height:20px;color:#9BE6F0">320</div></div></div>
+      <div style="margin-top:6px;height:8px;border-radius:4px;background:rgba(255,255,255,.25)"><div style="width:72%;height:8px;border-radius:4px;background:#50CDDF"></div></div>
+    </div>
+    <div style="position:relative;width:84px;height:84px;margin-top:-2px">
+      <svg width="84" height="84" viewBox="0 0 84 84" class="abs" style="left:0;top:0"><circle cx="42" cy="42" r="39" fill="#fff"/><circle cx="42" cy="42" r="33" fill="none" stroke="#FFE1E1" stroke-width="8"/><circle cx="42" cy="42" r="33" fill="none" stroke="#E5484D" stroke-width="8" stroke-linecap="round" stroke-dasharray="145 207" transform="rotate(-90 42 42)"/></svg>
+      <div class="col abs lx" style="left:0;top:18px;width:84px;align-items:center;color:#0B1F44"><span class="num" style="font-size:30px;font-weight:800;line-height:32px;color:#E5484D">07</span><span style="font-size:10px;font-weight:700;color:#4A5873">giây</span></div>
+    </div>
+    <div style="width:136px;border-radius:16px;background:#D9601C;border:3px solid #fff;padding:8px 10px;box-shadow:0 4px 0 rgba(0,0,0,.25)">
+      <div class="row" style="gap:8px;justify-content:flex-end"><div style="text-align:right"><div class="lx" style="font-size:13px;font-weight:800;line-height:16px">Minh Khôi</div><div class="lx num" style="font-size:18px;font-weight:800;line-height:20px;color:#FFE0B8">280</div></div><div style="width:34px;height:34px;border-radius:17px;background:#FFE7D6;overflow:hidden;position:relative;flex:none"><img src="{{img:outfit-knight.png}}" width="34" height="56" alt="" class="abs" style="left:0;top:1px"></div></div>
+      <div style="margin-top:6px;height:8px;border-radius:4px;background:rgba(255,255,255,.25)"><div style="width:63%;height:8px;border-radius:4px;background:#FFC531;margin-left:auto"></div></div>
+    </div>
+  </div>
+  <!-- câu hỏi -->
+  <div class="abs" style="left:24px;right:24px;top:150px;border-radius:22px;background:#fff;color:#0B1F44;padding:12px 16px 14px;text-align:center;box-shadow:0 6px 0 rgba(30,24,90,.35)">
+    <div class="row" style="justify-content:center;gap:8px;font-size:13px;font-weight:700;color:#4A5873">Câu 4/10 · Tính nhanh<span class="chip" style="height:24px;padding:0 8px 0 0;background:#FFF0E6;color:#B4480E;font-size:12px;font-weight:800"><img src="{{img:badge-streak.png}}" width="24" height="24" alt="">Combo x3</span></div>
+    <div class="lx num" style="margin-top:4px;font-size:40px;line-height:46px;font-weight:800">7 × 8 = ?</div>
+  </div>
+  <!-- xếp hạng lớp -->
+  <div class="row abs" style="left:50%;top:578px;margin-left:-124px;width:248px;height:36px;border-radius:18px;background:rgba(11,31,68,.82);justify-content:center;gap:8px;font-size:13px;font-weight:600"><img src="{{img:badge-trophy.png}}" width="24" height="27" alt="">Bảng lớp 5A · em đang hạng 2</div>
+  <!-- đáp án dạng bong bóng -->
+  <div class="abs" style="left:16px;right:16px;top:628px;display:grid;grid-template-columns:1fr 1fr;gap:14px 12px">
+    <div class="g lx num" style="height:72px;border-radius:22px;background:radial-gradient(circle at 30% 25%,#9CC4FF 0%,#4C8CF0 55%,#2F62C8 100%);box-shadow:0 6px 0 #22489A;color:#fff;font-size:30px">54</div>
+    <div class="g lx num" style="height:72px;border-radius:22px;background:radial-gradient(circle at 30% 25%,#8BF0B4 0%,#22A55B 55%,#16864A 100%);box-shadow:0 6px 0 #0F6436;color:#fff;font-size:30px;outline:4px solid #fff">56</div>
+    <div class="g lx num" style="height:72px;border-radius:22px;background:radial-gradient(circle at 30% 25%,#FFB3D9 0%,#F06BAF 55%,#C9408A 100%);box-shadow:0 6px 0 #962E66;color:#fff;font-size:30px">48</div>
+    <div class="g lx num" style="height:72px;border-radius:22px;background:radial-gradient(circle at 30% 25%,#D2BCFF 0%,#9B6BF0 55%,#6E45C8 100%);box-shadow:0 6px 0 #51319A;color:#fff;font-size:30px">64</div>
+  </div>
+  <div class="homebar" style="background:#fff"></div>
+</section>
+<!-- ============================ A08 CỬA HÀNG VẬT PHẨM & HUY HIỆU 390 v2 ============================ -->
+<section class="frame m" id="A08-store-v2" data-name="A08 Cửa hàng vật phẩm &amp; Huy hiệu 390 v2" style="background:#F2F7FE">
+  <div class="abs" style="left:0;top:0;width:390px;height:176px;background:linear-gradient(180deg,#4FAEE9 0%,#8ED3F6 100%)"></div>
+  <svg class="abs" style="left:0;top:96px" width="390" height="90" viewBox="0 0 390 90"><g fill="#fff"><ellipse cx="40" cy="70" rx="70" ry="26"/><ellipse cx="120" cy="80" rx="60" ry="22"/><ellipse cx="250" cy="78" rx="80" ry="24"/><ellipse cx="360" cy="66" rx="60" ry="28"/><rect x="0" y="80" width="390" height="10"/></g></svg>
+  <div class="statusbar" style="position:relative;color:#0B1F44"><span>9:41</span><span class="sb-icons"><i></i><i style="width:24px"></i></span></div>
+  <div class="row" style="position:relative;padding:6px 16px 0;justify-content:space-between">
+    <h1 class="lx tshd" style="font-size:28px;font-weight:800;color:#fff">Cửa hàng</h1>
+    <div class="row" style="gap:6px"><span class="hud"><img src="{{img:badge-energy.png}}" width="34" height="34" alt="">340</span><span class="hud" style="padding-left:6px">{{gem:24}}25</span></div>
+  </div>
+  <!-- tab -->
+  <div class="row" style="position:relative;margin:16px 16px 0;height:48px;padding:4px;border-radius:16px;background:#fff;gap:4px;box-shadow:0 4px 0 rgba(11,31,68,.1)">
+    <span class="row lx" style="flex:1;height:40px;border-radius:12px;background:#074694;color:#fff;justify-content:center;font-size:14px;font-weight:800">Trang phục</span>
+    <span class="row lx" style="flex:1;height:40px;justify-content:center;font-size:14px;font-weight:700;color:#4A5873">Khung avatar</span>
+    <span class="row lx" style="flex:1;height:40px;justify-content:center;font-size:14px;font-weight:700;color:#4A5873">Phòng học</span>
+  </div>
+  <!-- rương -->
+  <div class="row" style="position:relative;margin:30px 16px 0;height:96px;border-radius:20px;background:linear-gradient(135deg,#0B1F44,#163777);padding:0 14px 0 6px;gap:8px;box-shadow:0 5px 0 #06132B">
+    <img src="{{img:chest.png}}" width="96" height="103" alt="" style="margin-top:-24px">
+    <div style="flex:1;color:#fff">
+      <div class="lx" style="font-size:16px;font-weight:800">Rương Thung Lũng Toán</div>
+      <div style="font-size:13px;color:#C9D5EA;margin-top:2px">Xong đảo để mở · còn 8 bài</div>
+      <div style="margin-top:8px;height:10px;border-radius:5px;background:rgba(255,255,255,.2)"><div style="width:33%;height:10px;border-radius:5px;background:#FFC531"></div></div>
+    </div>
+  </div>
+  <!-- trang phục Robot -->
+  <div style="position:relative;margin:18px 16px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+    <div class="col" style="border-radius:18px;background:#fff;border:3px solid #22A55B;align-items:center;padding:8px 6px 10px;box-shadow:0 4px 0 #BFE8CE">
+      <div style="height:118px;width:100%;border-radius:12px;background:radial-gradient(circle at 50% 60%,#E9F7EE,#fff 75%);position:relative"><img src="{{img:outfit-explorer.png}}" width="64" height="111" alt="" style="margin:4px auto 0"></div>
+      <div class="lx" style="font-size:13px;font-weight:800;margin-top:4px">Thám hiểm</div>
+      <span class="row" style="margin-top:6px;height:34px;width:100%;border-radius:12px;background:#D7F5E1;color:#137A3E;justify-content:center;gap:4px;font-size:13px;font-weight:800">{{i:check:14:3}} Đang mặc</span>
+    </div>
+    <div class="col" style="border-radius:18px;background:#fff;border:2px solid #E3EAF4;align-items:center;padding:9px 7px 11px;box-shadow:0 4px 0 #D3DDEA">
+      <div style="height:118px;width:100%;border-radius:12px;background:radial-gradient(circle at 50% 60%,#E7F0FF,#fff 75%)"><img src="{{img:outfit-astronaut.png}}" width="62" height="115" alt="" style="margin:2px auto 0"></div>
+      <div class="lx" style="font-size:13px;font-weight:800;margin-top:4px">Phi hành gia</div>
+      <span class="g g-or" style="margin-top:6px;height:34px;width:100%;border-radius:12px;font-size:14px;gap:2px;box-shadow:0 4px 0 #B9470A"><img src="{{img:badge-energy.png}}" width="24" height="24" alt="">500</span>
+    </div>
+    <div class="col" style="border-radius:18px;background:#fff;border:2px solid #E3EAF4;align-items:center;padding:9px 7px 11px;box-shadow:0 4px 0 #D3DDEA">
+      <div style="height:118px;width:100%;border-radius:12px;background:radial-gradient(circle at 50% 60%,#EEF1F6,#fff 75%)"><img src="{{img:outfit-knight.png}}" width="72" height="114" alt="" style="margin:2px auto 0"></div>
+      <div class="lx" style="font-size:13px;font-weight:800;margin-top:4px">Hiệp sĩ</div>
+      <span class="g g-cy" style="margin-top:6px;height:34px;width:100%;border-radius:12px;font-size:14px;gap:4px;box-shadow:0 4px 0 #2794A6">{{gem:18}}30</span>
+    </div>
+  </div>
+  <!-- huy hiệu -->
+  <div style="position:relative;margin:18px 16px 0;border-radius:20px;background:#fff;padding:12px 12px 12px;box-shadow:0 4px 0 #D3DDEA">
+    <div class="row" style="justify-content:space-between"><span class="lx" style="font-size:16px;font-weight:800">Huy hiệu của em</span><span style="font-size:13px;font-weight:700;color:#074694">3 / 12</span></div>
+    <div class="row" style="margin-top:8px;justify-content:space-between;align-items:flex-start">
+      <div class="col" style="width:80px;align-items:center;text-align:center"><img src="{{img:badge-streak.png}}" width="54" height="54" alt=""><span style="font-size:12px;font-weight:700;line-height:15px;margin-top:4px">Lửa 7 ngày</span></div>
+      <div class="col" style="width:80px;align-items:center;text-align:center"><img src="{{img:badge-book.png}}" width="54" height="54" alt=""><span style="font-size:12px;font-weight:700;line-height:15px;margin-top:4px">Trùm Ngôn Ngữ</span></div>
+      <div class="col" style="width:80px;align-items:center;text-align:center"><img src="{{img:badge-trophy.png}}" width="48" height="54" alt=""><span style="font-size:12px;font-weight:700;line-height:15px;margin-top:4px">Chiến Thần Đấu Trường</span></div>
+      <div class="col" style="width:80px;align-items:center;text-align:center;position:relative"><img src="{{img:badge-energy.png}}" width="47" height="54" alt="" style="opacity:.3"><span class="row abs" style="left:28px;top:16px;width:24px;height:24px;border-radius:12px;background:#4A5873;color:#fff;justify-content:center">{{i:lock:13}}</span><span style="font-size:12px;font-weight:700;line-height:15px;margin-top:4px;color:#4A5873">Tia Chớp</span></div>
+    </div>
+  </div>
+  <!-- theme phòng học -->
+  <div class="row" style="position:relative;margin:12px 16px 0;gap:10px">
+    <div style="flex:1;height:76px;border-radius:16px;overflow:hidden;position:relative;border:3px solid #22A55B"><img src="{{img:map-sky.jpg}}" width="170" height="302" alt="" class="abs" style="left:0;top:-120px"><span class="chip lx abs" style="left:6px;bottom:6px;height:24px;padding:0 8px;background:#fff;color:#137A3E;font-size:12px;font-weight:800">{{i:check:12:3}} Vườn mây</span></div>
+    <div style="flex:1;height:76px;border-radius:16px;overflow:hidden;position:relative;border:2px solid #E3EAF4"><img src="{{img:arena.jpg}}" width="170" height="302" alt="" class="abs" style="left:0;top:-150px"><span class="chip lx abs" style="left:6px;bottom:6px;height:24px;padding:0 8px;background:#fff;color:#0B1F44;font-size:12px;font-weight:800">Hoàng hôn · {{gem:14}}40</span></div>
+  </div>
+  <nav class="row abs" style="left:0;right:0;bottom:0;height:88px;background:#fff;border-top:2px solid #E6EDF6;padding:6px 10px 22px;justify-content:space-around">
+    <span class="col" style="align-items:center;gap:2px;width:76px;color:#4A5873"><span class="row" style="width:52px;height:38px;justify-content:center">{{i:map:22}}</span><span class="lx" style="font-size:12px;font-weight:700">Bản đồ</span></span>
+    <span class="col" style="align-items:center;gap:2px;width:76px;color:#4A5873"><span class="row" style="width:52px;height:38px;justify-content:center">{{i:swords:22}}</span><span class="lx" style="font-size:12px;font-weight:700">Đấu trường</span></span>
+    <span class="col" style="align-items:center;gap:2px;width:76px"><span class="row" style="width:52px;height:38px;border-radius:13px;background:#FFE7D6;border:2px solid #FF6A13;justify-content:center;color:#D9601C">{{i:bag:22}}</span><span class="lx" style="font-size:12px;font-weight:800;color:#D9601C">Cửa hàng</span></span>
+    <span class="col" style="align-items:center;gap:2px;width:76px;color:#4A5873"><span class="row" style="width:52px;height:38px;justify-content:center">{{i:user:22}}</span><span class="lx" style="font-size:12px;font-weight:700">Hồ sơ</span></span>
+  </nav>
+  <div class="homebar"></div>
+</section>
+<!-- ============================ A12 XONG BÀI HỌC 390 v2 (mới) ============================ -->
+<!-- Ý nghĩa: bài học xong thì cây lớn thêm một nấc, tiến tới mở rương của đảo. -->
+<section class="frame m" id="A12-done-v2" data-name="A12 Xong bài học – cây lớn lên 390 v2" style="background:radial-gradient(120% 70% at 50% 22%,#FFF6E6 0%,#E6F4FF 60%,#CFE8FF 100%)">
+  <svg class="abs" style="left:0;top:40px" width="390" height="300" viewBox="0 0 390 300"><g>
+    <rect x="40" y="40" width="10" height="16" rx="2" fill="#FF6A13" transform="rotate(20 45 48)"/><rect x="330" y="60" width="10" height="16" rx="2" fill="#50CDDF" transform="rotate(-25 335 68)"/>
+    <rect x="80" y="150" width="9" height="14" rx="2" fill="#FFC531" transform="rotate(-15 84 157)"/><rect x="300" y="170" width="9" height="14" rx="2" fill="#F06BAF" transform="rotate(30 304 177)"/>
+    <rect x="20" y="230" width="9" height="14" rx="2" fill="#22A55B" transform="rotate(40 24 237)"/><rect x="360" y="240" width="9" height="14" rx="2" fill="#074694" transform="rotate(-35 364 247)"/>
+    <path d="M60 100l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#FFC531"/><path d="M332 120l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#FF924E"/><path d="M110 20l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="#50CDDF"/>
+  </g></svg>
+  <div class="statusbar" style="position:relative"><span>9:41</span><span class="sb-icons"><i></i><i style="width:24px"></i></span></div>
+  <img src="{{img:mascot-celebrate.png}}" width="186" height="210" alt="Robot Moov ăn mừng" style="margin:6px auto 0;position:relative">
+  <div style="text-align:center;position:relative">
+    <h1 class="lx" style="font-size:31px;font-weight:800;letter-spacing:-.01em">Xong bài 4 rồi!</h1>
+    <p style="font-size:15px;color:#3C4A66;margin-top:2px">Phép nhân 2 chữ số · Thung Lũng Toán</p>
+  </div>
+  <!-- cây lớn lên -->
+  <div class="row" style="position:relative;margin:14px 16px 0;height:122px;border-radius:22px;background:#fff;padding:0 16px 0 12px;gap:6px;box-shadow:0 5px 0 #D3DDEA">
+    <img src="{{img:plant-3.png}}" width="38" height="70" alt="" style="opacity:.45;margin-top:22px">
+    <span style="color:#22A55B">{{i:arrow-right:22:3}}</span>
+    <div style="position:relative;width:70px;height:112px;flex:none">
+      <div class="abs" style="left:-8px;top:18px;width:86px;height:86px;border-radius:43px;background:radial-gradient(circle,#FFF0B8 0%,rgba(255,240,184,0) 70%)"></div>
+      <img src="{{img:plant-4.png}}" width="62" height="107" alt="Cây nấc 4" class="abs" style="left:4px;top:4px">
+    </div>
+    <div style="flex:1;margin-left:4px">
+      <div class="lx" style="font-size:17px;font-weight:800;color:#137A3E;line-height:22px">Cây lớn lên nấc 4!</div>
+      <p style="font-size:14px;line-height:20px;color:#3C4A66;margin-top:4px">Thêm 3 bài nữa, cây sẽ ra quả sáng.</p>
+    </div>
+  </div>
+  <!-- ô số liệu kiểu Duolingo -->
+  <div class="row" style="position:relative;margin:14px 16px 0;gap:10px">
+    <div style="flex:1;border-radius:16px;background:#FFC531;padding:3px;box-shadow:0 4px 0 #C98A00"><div class="lx" style="text-align:center;font-size:12px;font-weight:800;color:#5A3D00;height:20px;line-height:20px">TỔNG XP</div><div class="row lx num" style="height:46px;border-radius:13px;background:#fff;justify-content:center;font-size:21px;font-weight:800;color:#B07400">+20</div></div>
+    <div style="flex:1;border-radius:16px;background:#FF6A13;padding:3px;box-shadow:0 4px 0 #B9470A"><div class="lx" style="text-align:center;font-size:12px;font-weight:800;color:#fff;height:20px;line-height:20px">NĂNG LƯỢNG</div><div class="row lx num" style="height:46px;border-radius:13px;background:#fff;justify-content:center;gap:2px;font-size:21px;font-weight:800;color:#D9601C"><img src="{{img:badge-energy.png}}" width="26" height="26" alt="">+15</div></div>
+    <div style="flex:1;border-radius:16px;background:#22A55B;padding:3px;box-shadow:0 4px 0 #137A3E"><div class="lx" style="text-align:center;font-size:12px;font-weight:800;color:#fff;height:20px;line-height:20px">CHÍNH XÁC</div><div class="row lx num" style="height:46px;border-radius:13px;background:#fff;justify-content:center;font-size:21px;font-weight:800;color:#137A3E">90%</div></div>
+  </div>
+  <!-- tiến tới rương -->
+  <div class="row" style="position:relative;margin:14px 16px 0;gap:10px">
+    <img src="{{img:chest.png}}" width="48" height="52" alt="">
+    <div style="flex:1"><div class="row" style="justify-content:space-between;font-size:14px;font-weight:700"><span>Rương Thung Lũng Toán</span><span class="num" style="color:#4A5873">4/12</span></div><div style="margin-top:6px;height:12px;border-radius:6px;background:#DCE6F2"><div style="width:33%;height:12px;border-radius:6px;background:linear-gradient(90deg,#FFC531,#FF924E)"></div></div></div>
+  </div>
+  <!-- chuỗi ngày -->
+  <div class="row" style="position:relative;margin:12px 16px 0;height:64px;border-radius:18px;background:#FFF0E6;border:2px solid #FFD2B3;padding:0 12px 0 6px;gap:8px">
+    <img src="{{img:badge-streak.png}}" width="48" height="48" alt="">
+    <div style="flex:1"><div class="lx" style="font-size:15px;font-weight:800;color:#B4480E">Chuỗi 13 ngày!</div><div style="font-size:13px;color:#7A3A10">Ngày mai học tiếp để giữ lửa</div></div>
+    <div class="row" style="gap:4px"><i style="width:14px;height:14px;border-radius:7px;background:#FF6A13"></i><i style="width:14px;height:14px;border-radius:7px;background:#FF6A13"></i><i style="width:14px;height:14px;border-radius:7px;background:#FF6A13"></i><i style="width:14px;height:14px;border-radius:7px;background:#FF6A13"></i><i style="width:14px;height:14px;border-radius:7px;background:#FF6A13;box-shadow:0 0 0 3px #FFC9A6"></i><i style="width:14px;height:14px;border-radius:7px;background:#FFD2B3"></i><i style="width:14px;height:14px;border-radius:7px;background:#FFD2B3"></i></div>
+  </div>
+  <div class="abs" style="left:16px;right:16px;bottom:34px">
+    <div class="g g-or" style="height:60px;font-size:19px">TIẾP TỤC</div>
+    <div class="lx" style="margin-top:12px;text-align:center;font-size:15px;font-weight:700;color:#074694">Xem lại bài làm</div>
+  </div>
+  <div class="homebar"></div>
+</section>
+</div>
+</body>
+</html>

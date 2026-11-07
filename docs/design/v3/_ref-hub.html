@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Moov v3 — màn mẫu Hub</title>
+<!--FONTS:lexend,inter-->
+<!--CSS:v3/kit.css-->
+<style>
+/* Hub chọn thế giới (laptop). Mỗi khoá học đã kích hoạt là một thế giới; khoá ở giữa to nhất. */
+.hub-stage { position: absolute; inset: 0; }
+.hub-center { position: absolute; left: 50%; top: 168px; transform: translateX(-50%); width: 560px; display: flex; flex-direction: column; align-items: center; }
+.hub-center .planet { width: 470px; height: 470px; object-fit: contain; filter: none; }
+.hub-center .glow { position: absolute; top: 40px; width: 480px; height: 420px; border-radius: 50%; background: radial-gradient(closest-side, rgba(120,170,255,.45), rgba(120,170,255,0)); }
+.hub-center .mv-ribbon { margin-top: -78px; }
+.hub-side { position: absolute; top: 300px; width: 300px; display: flex; flex-direction: column; align-items: center; opacity: .5; }
+.hub-side img { width: 280px; height: 280px; object-fit: contain; }
+.hub-side .mv-ribbon { margin-top: -40px; }
+.hub-left { left: 150px; } .hub-right { right: 150px; }
+.arrow { position: absolute; top: 420px; }
+.arrow.l { left: 48px; } .arrow.r { right: 48px; }
+.meta { display: flex; gap: 12px; align-items: center; margin-top: 18px; }
+.meta .mv-progress { width: 220px; }
+.meta span { font: 700 15px/1 Lexend; color: #fff; }
+.cta { margin-top: 18px; }
+.side-card { position: absolute; width: 200px; border-radius: 20px; overflow: hidden; }
+.daily { right: 28px; bottom: 120px; background: linear-gradient(180deg, #ffe08a, #ffb84d); color: #4a2a00; padding: 14px; box-shadow: 0 6px 0 #c47a00; border: 3px solid #fff; }
+.daily img { width: 74px; height: 74px; object-fit: contain; position: absolute; right: 6px; top: 6px; }
+.daily b { font: 800 18px/1.15 Lexend; display: block; width: 110px; }
+.daily small { font: 600 13px/1.3 Lexend; display: block; margin-top: 8px; width: 104px; }
+.daily .bar { margin-top: 10px; height: 12px; border-radius: 99px; background: rgba(0,0,0,.12); overflow: hidden; }
+.daily .bar i { display: block; width: 66%; height: 100%; background: #f58440; border-radius: 99px; }
+.mascot-card { left: 28px; bottom: 120px; background: linear-gradient(180deg, #50cddf, #1b9fb4); padding: 14px 14px 0; box-shadow: 0 6px 0 #0e6f80; border: 3px solid #fff; height: 196px; }
+.mascot-card b { font: 800 18px/1.15 Lexend; color: #fff; display: block; }
+.mascot-card small { font: 600 13px/1.3 Lexend; color: #eafcff; display: block; margin-top: 4px; width: 96px; }
+.mascot-card img { position: absolute; right: -6px; bottom: -8px; width: 104px; }
+.center-switch { position: absolute; right: 28px; top: 132px; display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border-radius: 14px; background: rgba(5,44,95,.55); border: 2px solid rgba(255,255,255,.2); font: 700 13px/1.2 Lexend; color: #fff; }
+.center-switch .logo { width: 32px; height: 32px; border-radius: 9px; background: #f5a524; color: #111827; display: grid; place-items: center; font: 800 16px/1 Lexend; }
+.streak { position: absolute; left: 50%; top: 104px; transform: translateX(-50%); display: flex; gap: 10px; }
+.chip { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 4px; border-radius: 999px; background: rgba(5,44,95,.6); border: 2px solid rgba(255,255,255,.2); font: 800 15px/1 Lexend; color: #fff; }
+.chip img { width: 30px; height: 30px; object-fit: contain; }
+</style></head>
+<body>
+<section class="frame f-laptop bg-night" id="REF-hub" data-name="REF Hub chọn thế giới 1440 · GĐ1">
+  <img class="bg-img" src="{{img:hub-bg.jpg@1600}}" alt="">
+  <div class="mv-hud">
+    <div class="mv-hud-group">
+      <div class="mv-tile"><img src="{{img:icon-challenge.png@120}}" alt=""><span>Thách đấu</span></div>
+      <div class="mv-tile"><img src="{{img:icon-speaking.png@120}}" alt=""><span>Luyện nói</span></div>
+      <div class="mv-tile"><img src="{{img:icon-writing.png@120}}" alt=""><span>Luyện viết</span></div>
+      <div class="mv-tile"><img src="{{img:icon-vocab.png@120}}" alt=""><span>Từ vựng</span></div>
+    </div>
+    <div class="mv-hud-group" style="gap:26px;align-items:center;margin-top:4px">
+      <div class="mv-res"><img src="{{img:icon-energy.png@120}}" alt=""><small>Năng lượng</small><b>1.761</b></div>
+      <div class="mv-player"><div class="mv-avatar"><img class="face" src="{{img:avatar-2.png@160}}" alt=""><span class="lv">Lv 7</span></div></div>
+      <div class="mv-res"><img src="{{img:icon-gem.png@120}}" alt=""><small>AI Credit</small><b>200</b><span class="plus">+</span></div>
+    </div>
+    <div class="mv-hud-group">
+      <div class="mv-tile"><img src="{{img:icon-leaderboard.png@120}}" alt=""><span>Xếp hạng</span></div>
+      <div class="mv-tile"><img src="{{img:icon-quests.png@120}}" alt=""><span>Nhiệm vụ</span><b class="badge">3</b></div>
+      <div class="mv-tile"><img src="{{img:icon-notebook.png@120}}" alt=""><span>Sổ tay</span></div>
+      <div class="mv-tile"><img src="{{img:icon-bell.png@120}}" alt=""><span>Thông báo</span><b class="badge">2</b></div>
+    </div>
+  </div>
+  <div class="streak">
+    <div class="chip"><img src="{{img:badge-streak.png@80}}" alt="">12 ngày</div>
+    <div class="mv-name" style="font-size:14px;align-self:center">Trần Bảo An</div>
+  </div>
+  <div class="center-switch"><span class="logo">Á</span>Trung tâm Ánh Dương<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></div>
+
+  <div class="hub-side hub-left">
+    <img src="{{img:planet-ocean.png@400}}" alt="">
+    <div class="mv-ribbon teal sm"><b class="tail l"></b><b class="tail r"></b><div class="face"><h3>Cambridge Flyers</h3></div></div>
+  </div>
+  <div class="hub-side hub-right">
+    <img src="{{img:planet-robot.png@400}}" alt="">
+    <div class="mv-ribbon navy sm"><b class="tail l"></b><b class="tail r"></b><div class="face"><h3>Lập trình Scratch</h3></div></div>
+  </div>
+
+  <div class="hub-center">
+    <div class="glow"></div>
+    <img class="planet" src="{{img:planet-sky.png@640}}" alt="Thế giới Vườn Trên Mây">
+    <div class="mv-ribbon"><b class="tail l"></b><b class="tail r"></b><div class="face"><h3>Cambridge Movers</h3><p>Thế giới Vườn Trên Mây</p></div></div>
+    <div class="meta"><div class="mv-progress"><i style="width:39%"></i></div><span class="num">12/31 bài</span><span style="opacity:.8">· còn 214 ngày</span></div>
+    <div class="cta"><span class="mv-btn lg">Học tiếp <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span></div>
+  </div>
+  <span class="mv-round arrow l"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></span>
+  <span class="mv-round arrow r orange"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg></span>
+
+  <div class="side-card mascot-card"><b>Thêm khoá học</b><small>Có mã mới? Nhập để mở thế giới mới.</small><img src="{{img:mascot-wave.png@240}}" alt=""></div>
+  <div class="side-card daily"><img src="{{img:icon-quests.png@140}}" alt=""><b>Nhiệm vụ hôm nay</b><small>2/3 xong · +30 năng lượng</small><div class="bar"><i></i></div></div>
+
+  <div class="mv-dock">
+    <div class="mv-dock-item"><img src="{{img:icon-leveltest.png@100}}" alt="">Kiểm tra trình độ</div>
+    <div class="mv-dock-item"><img src="{{img:icon-school.png@100}}" alt="">Phòng thi ảo</div>
+    <div class="mv-dock-item"><img src="{{img:icon-gift.png@100}}" alt="">Cửa hàng</div>
+    <div class="mv-dock-item"><img src="{{img:icon-history.png@100}}" alt="">Lịch sử</div>
+    <div class="mv-dock-item"><img src="{{img:icon-heart.png@100}}" alt="">Phụ huynh</div>
+  </div>
+  <span class="mv-phase p1">GĐ1 · Pilot (HUD AI, Thách đấu: GĐ2–3)</span>
+</section>
+</body></html>

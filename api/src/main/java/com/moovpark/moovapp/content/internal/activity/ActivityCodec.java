@@ -145,9 +145,16 @@ public class ActivityCodec {
         requireDistinct("id lượt", dialogue.turns().stream().map(ActivityContent.Dialogue.Turn::id).toList());
         List<ActivityContent.Dialogue.Turn> turns = new java.util.ArrayList<>();
         int studentTurns = 0;
+        boolean previousWasStudent = false;
         for (ActivityContent.Dialogue.Turn turn : dialogue.turns()) {
             List<ActivityContent.Dialogue.Option> options = turn.options() == null ? List.of() : turn.options();
-            if (turn.speaker() == ActivityContent.Dialogue.Speaker.PARTNER) {
+            boolean student = turn.speaker() == ActivityContent.Dialogue.Speaker.STUDENT;
+            // Hai lượt chọn liền nhau là hai câu hỏi không có hội thoại ở giữa: xen một lời của nhân vật.
+            if (student && previousWasStudent) {
+                throw invalid("lượt " + turn.id() + " của học sinh đứng ngay sau một lượt của học sinh, cần một lời của nhân vật ở giữa");
+            }
+            previousWasStudent = student;
+            if (!student) {
                 if (blankToNull(turn.text()) == null) {
                     throw invalid("lượt " + turn.id() + " của nhân vật phải có lời");
                 }

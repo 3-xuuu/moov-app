@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>v3 · 4 Phụ huynh</title>
+<!--FONTS:lexend,inter-->
+<!--CSS:v3/kit.css-->
+<style>
+/*
+ * v3 · Chế độ phụ huynh (GĐ2). Giọng người lớn: Inter, nền sáng (laptop) hoặc tối (điện thoại), dashboard rõ số.
+ * Không game hoá: không nút dày, không HUD. Chỉ giữ ảnh cây và huy hiệu của con để phụ huynh thấy con đang có gì.
+ * Vào bằng mã PIN 4 số từ menu "Em" của app học sinh (cùng máy, cùng tài khoản SĐT phụ huynh).
+ * Mọi số liệu là số mẫu.
+ * Icon nét viết {{i:tên:cỡ}} (bung bằng scratchpad/v3m/icons.py trước khi build).
+ */
+.f-admin { color: var(--ink); }
+.ad-side .brand .logo { width: 36px; height: 36px; border-radius: 10px; background: #f5a524; color: #111827; display: grid; place-items: center; font: 800 18px/1 Lexend; flex: none; }
+.ad-side .brand small { display: block; font: 500 12px/1.3 Inter; color: #9fb2da; }
+.ad-nav svg { flex: none; }
+.child { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px 0 6px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; font: 600 14px/1.2 Inter; }
+.child img { width: 32px; height: 32px; border-radius: 50%; }
+.child small { display: block; font: 500 12px/1.2 Inter; color: var(--muted); }
+.seg2 { display: flex; padding: 3px; border-radius: 10px; background: var(--paper-3); }
+.seg2 span { height: 34px; padding: 0 14px; display: grid; place-items: center; border-radius: 8px; font: 600 13px/1 Inter; color: var(--muted); }
+.seg2 span.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(15,23,42,.12); }
+.grid { display: grid; gap: 20px; }
+.kpi-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; }
+.trend { font: 600 12.5px/1 Inter; color: var(--green-edge); display: inline-flex; gap: 4px; align-items: center; margin-top: 6px; }
+.trend.down { color: #b42318; }
+.bars { display: flex; align-items: flex-end; gap: 18px; height: 180px; padding: 0 6px; border-bottom: 1px solid var(--line); position: relative; }
+.bars .b { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; }
+.bars .b i { display: block; width: 100%; max-width: 40px; border-radius: 6px 6px 0 0; background: #074694; }
+.bars .b i.lo { background: #9db7e3; }
+.bars .b small { font: 600 12px/1 Inter; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.xlab { display: flex; gap: 18px; padding: 8px 6px 0; }
+.xlab span { flex: 1; text-align: center; font: 500 12.5px/1 Inter; color: var(--muted); }
+.goal { position: absolute; left: 0; right: 0; border-top: 2px dashed #f59e0b; }
+.goal span { position: absolute; left: 0; top: -20px; font: 600 11.5px/1 Inter; color: #b45309; background: #fff; padding: 0 4px; }
+.rl { font: 600 13px/1 Inter; fill: var(--ink-2); }
+.strength li { list-style: none; display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); font: 400 14px/1.45 Inter; color: var(--ink-2); }
+.strength li:last-child { border-bottom: 0; }
+.strength b { color: var(--ink); font-weight: 600; }
+.dotc { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex: none; }
+.course { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.course:last-child { border-bottom: 0; }
+.course img { width: 52px; height: 52px; object-fit: contain; flex: none; }
+.course .t { flex: 1; min-width: 0; }
+.course b { font: 600 14.5px/1.3 Inter; display: block; }
+.course small { font: 400 13px/1.4 Inter; color: var(--muted); }
+.course .mv-progress { height: 8px; margin-top: 8px; border-width: 0; }
+.badges { display: flex; gap: 10px; }
+.badges img { width: 52px; height: 52px; object-fit: contain; }
+.badges img.off { opacity: .25; }
+/* điện thoại tối */
+.pm { background: #0f172a; color: #e2e8f0; font-family: Inter, sans-serif; }
+.pm .sb { position: absolute; left: 0; right: 0; top: 0; height: 44px; padding: 0 26px 0 30px; display: flex; align-items: center; justify-content: space-between; font: 600 16px/1 Inter; color: #fff; }
+.pm .sb .r { display: flex; gap: 6px; }
+.pm .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 16px; }
+.pm .k small { font: 500 12.5px/1.3 Inter; color: #94a3b8; }
+.pm .k b { display: block; font: 700 24px/1.2 Inter; color: #fff; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.home-ind { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: #fff; }
+.home-ind.dark { background: var(--ink); }
+.pinpad { display: grid; grid-template-columns: repeat(3, 72px); gap: 18px 28px; justify-content: center; }
+.pinpad span { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; font: 500 28px/1 Inter; }
+.dots { display: flex; gap: 18px; justify-content: center; }
+.dots i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; }
+.dots i.on { background: currentColor; }
+.tbl-wrap { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.pkg { border: 1px solid var(--line-2); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 6px; position: relative; }
+.pkg.on { border: 2px solid #074694; background: #f3f7ff; }
+.pkg b { font: 700 20px/1.2 Inter; display: flex; align-items: center; gap: 6px; }
+.pkg small { font: 500 13px/1.3 Inter; color: var(--muted); }
+.pay { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 10px; font: 600 14px/1 Inter; }
+.pay.on { border: 2px solid #074694; background: #f3f7ff; }
+.radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line-2); flex: none; }
+.radio.on { border: 5px solid #074694; }
+.setrow { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.setrow:last-child { border-bottom: 0; }
+.setrow .t { flex: 1; }
+.setrow b { font: 600 14.5px/1.3 Inter; display: block; }
+.setrow small { font: 400 13px/1.45 Inter; color: var(--muted); }
+.sw { width: 44px; height: 26px; border-radius: 99px; background: #074694; position: relative; flex: none; }
+.sw::after { content: ""; position: absolute; right: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+.sw.off { background: #cbd5e1; }
+.sw.off::after { right: auto; left: 3px; }
+.stepper { display: flex; align-items: center; border: 1px solid var(--line-2); border-radius: 8px; height: 40px; }
+.stepper span { width: 40px; height: 100%; display: grid; place-items: center; color: var(--ink-2); }
+.stepper b { min-width: 86px; text-align: center; font: 600 14px/1 Inter; border-left: 1px solid var(--line); border-right: 1px solid var(--line); height: 100%; display: grid; place-items: center; }
+</style></head>
+<body>
+
+<!-- ============ V4-01a Nhập PIN ============ -->
+<section class="frame f-mobile pm" id="V4-01a" data-name="V4-01a Nhập mã PIN phụ huynh · GĐ2">
+  <div class="sb"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div style="position:absolute;left:16px;top:54px;width:44px;height:44px;border-radius:12px;border:1px solid #334155;display:grid;place-items:center;color:#cbd5e1">{{i:x:22}}</div>
+  <div style="position:absolute;left:24px;right:24px;top:132px;text-align:center">
+    <span style="width:64px;height:64px;border-radius:18px;background:#1e3a8a;color:#bfdbfe;display:inline-grid;place-items:center">{{i:lock:30}}</span>
+    <h2 style="font:700 24px/1.3 Inter;color:#fff;margin-top:18px">Chế độ phụ huynh</h2>
+    <p style="font:400 15px/1.5 Inter;color:#94a3b8;margin-top:6px">Nhập mã PIN 4 số để xem báo cáo học tập của con.</p>
+    <div class="dots" style="color:#93c5fd;margin-top:28px"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+  </div>
+  <div class="pinpad" style="position:absolute;left:0;right:0;top:410px;color:#fff">
+    <span style="background:#1e293b">1</span><span style="background:#1e293b">2</span><span style="background:#1e293b">3</span>
+    <span style="background:#1e293b">4</span><span style="background:#1e293b">5</span><span style="background:#1e293b">6</span>
+    <span style="background:#1e293b">7</span><span style="background:#1e293b">8</span><span style="background:#1e293b">9</span>
+    <span></span><span style="background:#1e293b">0</span><span style="color:#94a3b8">{{i:delete:26}}</span>
+  </div>
+  <p style="position:absolute;left:0;right:0;bottom:48px;text-align:center;font:500 14px/1.4 Inter;color:#93c5fd;text-decoration:underline">Quên mã PIN? Đặt lại bằng OTP</p>
+  <i class="home-ind"></i><span class="mv-phase p2">GĐ2</span>
+</section>
+
+<!-- ============ V4-01b Đặt PIN lần đầu ============ -->
+<section class="frame f-mobile" id="V4-01b" data-name="V4-01b Đặt PIN phụ huynh lần đầu · GĐ2" style="background:#f8fafc;color:var(--ink);font-family:Inter,sans-serif">
+  <div style="position:absolute;left:0;right:0;top:0;height:44px;padding:0 26px 0 30px;display:flex;align-items:center;justify-content:space-between;font:600 16px/1 Inter"><span>9:41</span><span style="display:flex;gap:6px">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div style="position:absolute;left:16px;top:54px;width:44px;height:44px;border-radius:12px;border:1px solid var(--line-2);background:#fff;display:grid;place-items:center">{{i:arrow-left:22}}</div>
+  <div style="position:absolute;left:24px;right:24px;top:118px">
+    <span class="pill ai" style="background:#e3f0ff;color:#0b3d91">Bước 2/2</span>
+    <h2 style="font:700 24px/1.3 Inter;margin-top:12px">Tạo mã PIN phụ huynh</h2>
+    <p style="font:400 15px/1.55 Inter;color:var(--muted);margin-top:6px">Mã PIN giữ cho trẻ không tự vào trang báo cáo, nạp AI Credit hay đổi cài đặt.</p>
+    <div style="margin-top:22px;border-radius:12px;background:#fff;border:1px solid var(--line);padding:16px">
+      <span class="ad-label">Nhập lại mã PIN</span>
+      <div style="display:flex;gap:12px;margin-top:4px">
+        <span style="flex:1;height:56px;border-radius:10px;border:1px solid var(--line-2);display:grid;place-items:center;font:700 22px/1 Inter">•</span>
+        <span style="flex:1;height:56px;border-radius:10px;border:1px solid var(--line-2);display:grid;place-items:center;font:700 22px/1 Inter">•</span>
+        <span style="flex:1;height:56px;border-radius:10px;border:2px solid #074694;display:grid;place-items:center;font:700 22px/1 Inter;background:#f3f7ff">•</span>
+        <span style="flex:1;height:56px;border-radius:10px;border:1px solid var(--line-2)"></span>
+      </div>
+      <p style="font:400 13.5px/1.5 Inter;color:var(--muted);margin-top:10px;display:flex;gap:8px">{{i:info:16}}Không dùng 1234, 0000 hay ngày sinh của con.</p>
+    </div>
+    <div style="margin-top:16px;border-radius:12px;background:#fff;border:1px solid var(--line);padding:14px 16px;display:flex;gap:12px;align-items:center">
+      <span class="kpi-ic" style="background:#ecfdf5;color:#15803d">{{i:shield:20}}</span>
+      <div style="flex:1"><b style="font:600 14.5px/1.3 Inter">Đã xác minh bằng OTP</b><p style="font:400 13px/1.4 Inter;color:var(--muted)">Gửi tới +84•••••678 (SĐT phụ huynh)</p></div>
+      <span style="color:#15803d">{{i:check:20:2.5}}</span>
+    </div>
+  </div>
+  <div style="position:absolute;left:24px;right:24px;bottom:48px"><span class="ad-btn primary" style="width:100%;height:52px;justify-content:center;font-size:16px;opacity:.5">Lưu mã PIN</span></div>
+  <i class="home-ind dark"></i><span class="mv-phase p2">GĐ2</span>
+</section>
+
+<!-- ============ V4-02 Dashboard laptop ============ -->
+<section class="frame f-admin" id="V4-02" data-name="V4-02 Dashboard phụ huynh laptop · GĐ2" style="height:1060px">
+  <div class="ad" style="min-height:1060px">
+    <aside class="ad-side">
+      <div class="brand"><span class="logo">Á</span><span>Trung tâm Ánh Dương<small>Chế độ phụ huynh</small></span></div>
+      <a class="ad-nav on">{{i:home:18}}Tổng quan</a>
+      <a class="ad-nav">{{i:book:18}}Khoá học và hạn dùng</a>
+      <a class="ad-nav">{{i:chart:18}}Báo cáo chi tiết</a>
+      <a class="ad-nav">{{i:bot:18}}Nhật ký AI</a>
+      <a class="ad-nav">{{i:gem:18}}AI Credit</a>
+      <div class="grp">Quản lý</div>
+      <a class="ad-nav">{{i:smartphone:18}}Thiết bị của con</a>
+      <a class="ad-nav">{{i:settings:18}}Cài đặt</a>
+      <div style="flex:1"></div>
+      <a class="ad-nav" style="border:1px solid #2a4579">{{i:logout:18}}Về app của con</a>
+    </aside>
+    <main class="ad-main">
+      <div class="ad-top">
+        <div class="child"><img src="{{img:avatar-2.png@80}}" alt=""><span>Trần Bảo An<small>Lớp 4 · 2 khoá</small></span>{{i:chev-down:16}}</div>
+        <div class="child" style="opacity:.7"><img src="{{img:avatar-1.png@80}}" alt=""><span>Trần Minh Thư<small>Lớp 2 · 1 khoá</small></span></div>
+        <div style="flex:1"></div>
+        <div class="seg2"><span>Hôm nay</span><span class="on">7 ngày</span><span>30 ngày</span></div>
+        <div class="seg2"><span class="on">{{i:sun:16}}</span><span>{{i:moon:16}}</span></div>
+      </div>
+      <div class="ad-body">
+        <div><h1 class="ad-h1">Bảo An học thế nào tuần này?</h1><p class="ad-sub">31/10 – 06/11/2026 · Số liệu mẫu</p></div>
+        <div class="grid" style="grid-template-columns:repeat(4,1fr)">
+          <div class="ad-card ad-kpi"><span class="kpi-ic" style="background:#e3f0ff;color:#0b3d91">{{i:clock:18}}</span><small style="display:block;margin-top:10px">Thời gian học thật</small><b>4 giờ 20 phút</b><span class="trend">{{i:trend:14}}+35 phút so với tuần trước</span></div>
+          <div class="ad-card ad-kpi"><span class="kpi-ic" style="background:#fff1e6;color:#c2560c">{{i:flame:18}}</span><small style="display:block;margin-top:10px">Chuỗi ngày học</small><b>12 ngày</b><span class="trend" style="color:var(--muted)">Kỷ lục: 15 ngày</span></div>
+          <div class="ad-card ad-kpi"><span class="kpi-ic" style="background:#ecfdf5;color:#15803d">{{i:check:18}}</span><small style="display:block;margin-top:10px">Bài học xong</small><b>9 bài</b><span class="trend">{{i:trend:14}}36/71 bài cả 2 khoá</span></div>
+          <div class="ad-card ad-kpi"><span class="kpi-ic" style="background:#efe9ff;color:#4b2bb8">{{i:target:18}}</span><small style="display:block;margin-top:10px">Tỉ lệ đúng lần đầu</small><b>82%</b><span class="trend down">-3% so với tuần trước</span></div>
+        </div>
+        <div class="grid" style="grid-template-columns:1.45fr 1fr">
+          <div class="ad-card">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><h3>Thời gian học mỗi ngày (phút)</h3><span class="ad-sub">Chỉ tính lúc con đang làm bài</span></div>
+            <div style="margin-top:28px;position:relative">
+              <div class="bars">
+                <div class="goal" style="bottom:83px"><span>Mục tiêu 30 phút</span></div>
+                <div class="b"><small>35</small><i style="height:97px"></i></div>
+                <div class="b"><small>50</small><i style="height:138px"></i></div>
+                <div class="b"><small>0</small><i class="lo" style="height:2px"></i></div>
+                <div class="b"><small>42</small><i style="height:116px"></i></div>
+                <div class="b"><small>28</small><i class="lo" style="height:77px"></i></div>
+                <div class="b"><small>65</small><i style="height:160px"></i></div>
+                <div class="b"><small>40</small><i style="height:110px"></i></div>
+              </div>
+              <div class="xlab"><span>T6</span><span>T7</span><span>CN</span><span>T2</span><span>T3</span><span>T4</span><span>T5</span></div>
+            </div>
+          </div>
+          <div class="ad-card" style="display:flex;gap:8px">
+            <div style="flex:1"><h3>Kỹ năng tiếng Anh</h3><p class="ad-sub">Cambridge Starters · điểm 0–100</p>
+              <svg width="370" height="270" viewBox="-50 0 370 270" style="margin-top:6px">
+                <polygon points="150.0,50.0 245.1,119.1 208.8,230.9 91.2,230.9 54.9,119.1" fill="#f8fafc" stroke="#e2e8f0"/>
+                <polygon points="150.0,75.0 221.3,126.8 194.1,210.7 105.9,210.7 78.7,126.8" fill="none" stroke="#e2e8f0"/>
+                <polygon points="150.0,100.0 197.6,134.5 179.4,190.5 120.6,190.5 102.4,134.5" fill="none" stroke="#e2e8f0"/>
+                <polygon points="150.0,125.0 173.8,142.3 164.7,170.2 135.3,170.2 126.2,142.3" fill="none" stroke="#e2e8f0"/>
+                <g stroke="#e2e8f0"><line x1="150" y1="150" x2="150" y2="50"/><line x1="150" y1="150" x2="245.1" y2="119.1"/><line x1="150" y1="150" x2="208.8" y2="230.9"/><line x1="150" y1="150" x2="91.2" y2="230.9"/><line x1="150" y1="150" x2="54.9" y2="119.1"/></g>
+                <polygon points="150.0,70.0 202.3,133.0 200.0,218.8 113.6,200.2 64.4,122.2" fill="rgba(7,70,148,.18)" stroke="#074694" stroke-width="2.5"/>
+                <g fill="#074694"><circle cx="150" cy="70" r="4"/><circle cx="202.3" cy="133" r="4"/><circle cx="200" cy="218.8" r="4"/><circle cx="113.6" cy="200.2" r="4"/><circle cx="64.4" cy="122.2" r="4"/></g>
+                <text class="rl" x="150" y="36" text-anchor="middle">Nghe 80</text>
+                <text class="rl" x="252" y="108" text-anchor="start">Nói 55</text>
+                <text class="rl" x="214" y="254" text-anchor="start">Đọc 85</text>
+                <text class="rl" x="86" y="254" text-anchor="end">Viết 62</text>
+                <text class="rl" x="48" y="108" text-anchor="end">Từ vựng 90</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="grid" style="grid-template-columns:1fr 1fr 1fr">
+          <div class="ad-card"><h3>Điểm mạnh và cần luyện</h3>
+            <ul class="strength" style="margin-top:8px">
+              <li><span class="dotc" style="background:#22a55b"></span><span><b>Từ vựng con vật</b> — đúng 18/19 câu lần đầu.</span></li>
+              <li><span class="dotc" style="background:#22a55b"></span><span><b>Đọc hiểu câu ngắn</b> — nhanh hơn 20% so với tháng trước.</span></li>
+              <li><span class="dotc" style="background:#f59e0b"></span><span><b>Nói</b> — âm /θ/ (three, think) còn sai nhiều.</span></li>
+              <li><span class="dotc" style="background:#f59e0b"></span><span><b>Chia động từ ngôi thứ ba</b> — sai 4/7 câu.</span></li>
+            </ul>
+          </div>
+          <div class="ad-card"><h3>Khoá học và hạn dùng</h3>
+            <div style="margin-top:6px">
+              <div class="course"><img src="{{img:planet-sky.png@110}}" alt=""><div class="t"><b>Cambridge Starters</b><small>12/31 bài · hạn đến 07/06/2027</small><div class="mv-progress light"><i style="width:39%;background:#074694;box-shadow:none"></i></div></div></div>
+              <div class="course"><img src="{{img:planet-desert.png@110}}" alt=""><div class="t"><b>Toán Tư Duy Lớp 4</b><small>24/40 bài · <span style="color:#b45309;font-weight:600">còn 9 ngày</span></small><div class="mv-progress light"><i style="width:60%;background:#074694;box-shadow:none"></i></div></div><span class="ad-btn line" style="height:34px;padding:0 12px">Gia hạn</span></div>
+            </div>
+          </div>
+          <div class="ad-card"><h3>Khu vườn và huy hiệu của con</h3>
+            <div style="display:flex;gap:16px;align-items:center;margin-top:12px">
+              <img src="{{img:plant-4.png@140}}" alt="" style="width:62px">
+              <p style="font:400 14px/1.5 Inter;color:var(--ink-2)">Cây lớn theo phần trăm khoá đã học. Cây của Bảo An đang <b>nở hoa</b> (42% khoá Starters).</p>
+            </div>
+            <div class="badges" style="margin-top:14px"><img src="{{img:badge-streak.png@110}}" alt="Chuỗi 7 ngày"><img src="{{img:badge-book.png@110}}" alt="Bài đầu tiên"><img src="{{img:badge-energy.png@110}}" alt="Năng lượng"><img class="off" src="{{img:badge-trophy.png@110}}" alt="Chưa có"></div>
+            <p class="ad-sub" style="margin-top:8px">3 huy hiệu · còn 5 huy hiệu chưa mở</p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <span class="mv-phase p2">GĐ2 · Chế độ phụ huynh</span>
+</section>
+
+<!-- ============ V4-03 Dashboard mobile tối ============ -->
+<section class="frame f-mobile pm" id="V4-03" data-name="V4-03 Dashboard phụ huynh mobile (tối) · GĐ2">
+  <div class="sb"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div style="position:absolute;left:16px;right:16px;top:52px;display:flex;align-items:center;gap:12px">
+    <img src="{{img:avatar-2.png@100}}" alt="" style="width:44px;height:44px;border-radius:50%">
+    <div style="flex:1"><b style="font:700 17px/1.2 Inter;color:#fff">Trần Bảo An</b><p style="font:400 13px/1.3 Inter;color:#94a3b8">7 ngày qua · số liệu mẫu</p></div>
+    <span style="width:44px;height:44px;border-radius:12px;border:1px solid #334155;display:grid;place-items:center;color:#cbd5e1">{{i:users:20}}</span>
+    <span style="width:44px;height:44px;border-radius:12px;border:1px solid #334155;display:grid;place-items:center;color:#cbd5e1">{{i:logout:20}}</span>
+  </div>
+  <div style="position:absolute;left:16px;right:16px;top:116px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div class="card k"><small>Thời gian học</small><b>4 g 20 ph</b></div>
+    <div class="card k"><small>Chuỗi ngày</small><b>12 ngày</b></div>
+    <div class="card k"><small>Bài xong</small><b>9 bài</b></div>
+    <div class="card k"><small>Đúng lần đầu</small><b>82%</b></div>
+  </div>
+  <div class="card" style="position:absolute;left:16px;right:16px;top:330px">
+    <b style="font:600 15px/1.3 Inter;color:#fff">Phút học mỗi ngày</b>
+    <div style="display:flex;align-items:flex-end;gap:12px;height:110px;margin-top:14px;border-bottom:1px solid #334155">
+      <i style="flex:1;height:59px;background:#60a5fa;border-radius:4px 4px 0 0"></i><i style="flex:1;height:85px;background:#60a5fa;border-radius:4px 4px 0 0"></i><i style="flex:1;height:2px;background:#475569"></i><i style="flex:1;height:71px;background:#60a5fa;border-radius:4px 4px 0 0"></i><i style="flex:1;height:47px;background:#3b5b8c;border-radius:4px 4px 0 0"></i><i style="flex:1;height:110px;background:#60a5fa;border-radius:4px 4px 0 0"></i><i style="flex:1;height:68px;background:#60a5fa;border-radius:4px 4px 0 0"></i>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:6px;font:500 12px/1 Inter;color:#94a3b8"><span style="flex:1;text-align:center">T6</span><span style="flex:1;text-align:center">T7</span><span style="flex:1;text-align:center">CN</span><span style="flex:1;text-align:center">T2</span><span style="flex:1;text-align:center">T3</span><span style="flex:1;text-align:center">T4</span><span style="flex:1;text-align:center">T5</span></div>
+  </div>
+  <div class="card" style="position:absolute;left:16px;right:16px;top:536px;padding:4px 16px">
+    <div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #334155"><img src="{{img:planet-sky.png@90}}" alt="" style="width:40px"><div style="flex:1"><b style="font:600 14.5px/1.3 Inter;color:#fff">Cambridge Starters</b><p style="font:400 13px/1.3 Inter;color:#94a3b8">12/31 bài · hạn 07/06/2027</p></div></div>
+    <div style="display:flex;gap:12px;align-items:center;padding:12px 0"><img src="{{img:planet-desert.png@90}}" alt="" style="width:40px"><div style="flex:1"><b style="font:600 14.5px/1.3 Inter;color:#fff">Toán Tư Duy Lớp 4</b><p style="font:400 13px/1.3 Inter;color:#fbbf24">Còn 9 ngày</p></div><span style="height:36px;padding:0 12px;border-radius:8px;background:#fbbf24;color:#1f1300;display:grid;place-items:center;font:600 13px/1 Inter">Gia hạn</span></div>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:0;height:84px;padding:8px 0 30px;display:flex;justify-content:space-around;background:#111c33;border-top:1px solid #334155">
+    <span style="display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px/1 Inter;color:#93c5fd">{{i:home:22}}Tổng quan</span>
+    <span style="display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px/1 Inter;color:#94a3b8">{{i:chart:22}}Báo cáo</span>
+    <span style="display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px/1 Inter;color:#94a3b8">{{i:bot:22}}AI</span>
+    <span style="display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px/1 Inter;color:#94a3b8">{{i:settings:22}}Cài đặt</span>
+  </div>
+  <i class="home-ind"></i><span class="mv-phase p2" style="bottom:90px">GĐ2</span>
+</section>
+
+<!-- ============ V4-04 Nhật ký AI + nạp AI Credit ============ -->
+<section class="frame f-admin" id="V4-04" data-name="V4-04 Nhật ký AI và nạp AI Credit · GĐ2">
+  <div class="ad">
+    <aside class="ad-side">
+      <div class="brand"><span class="logo">Á</span><span>Trung tâm Ánh Dương<small>Chế độ phụ huynh</small></span></div>
+      <a class="ad-nav">{{i:home:18}}Tổng quan</a>
+      <a class="ad-nav">{{i:book:18}}Khoá học và hạn dùng</a>
+      <a class="ad-nav">{{i:chart:18}}Báo cáo chi tiết</a>
+      <a class="ad-nav on">{{i:bot:18}}Nhật ký AI</a>
+      <a class="ad-nav">{{i:gem:18}}AI Credit</a>
+      <div class="grp">Quản lý</div>
+      <a class="ad-nav">{{i:smartphone:18}}Thiết bị của con</a>
+      <a class="ad-nav">{{i:settings:18}}Cài đặt</a>
+    </aside>
+    <main class="ad-main">
+      <div class="ad-top"><div class="child"><img src="{{img:avatar-2.png@80}}" alt=""><span>Trần Bảo An<small>Lớp 4</small></span>{{i:chev-down:16}}</div></div>
+      <div class="ad-body" style="flex-direction:row;align-items:flex-start;gap:20px">
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:16px">
+          <div><h1 class="ad-h1">Nhật ký AI của con</h1><p class="ad-sub">Mỗi lần con dùng trợ lý AI đều được ghi lại. Mỗi lượt tốn 1 AI Credit.</p></div>
+          <div style="display:flex;gap:10px"><span class="ad-input" style="width:260px;gap:8px;color:var(--muted)">{{i:search:16}}Tìm theo câu hỏi</span><span class="ad-btn line">{{i:filter:16}}Tất cả tính năng</span><span class="ad-btn line">{{i:calendar:16}}7 ngày qua</span></div>
+          <div class="tbl-wrap"><table class="ad-table">
+            <thead><tr><th>Thời gian</th><th>Tính năng</th><th>Con hỏi gì</th><th style="text-align:right">Credit</th></tr></thead>
+            <tbody>
+              <tr><td class="num">06/11 · 20:14</td><td><span class="pill ai">Chấm phát âm</span></td><td style="white-space:normal">Đọc câu "Three monkeys climb the tree"</td><td class="num" style="text-align:right">-1</td></tr>
+              <tr><td class="num">06/11 · 20:09</td><td><span class="pill ai">Gợi ý giải bài</span></td><td style="white-space:normal">Bài 13 câu 4: 7 + 8 bằng mấy</td><td class="num" style="text-align:right">-1</td></tr>
+              <tr><td class="num">05/11 · 19:40</td><td><span class="pill ai">Chấm phát âm</span></td><td style="white-space:normal">Từ "think", "thank you"</td><td class="num" style="text-align:right">-1</td></tr>
+              <tr><td class="num">05/11 · 19:31</td><td><span class="pill" style="background:#eef0f4;color:#4b5565">Bị chặn</span></td><td style="white-space:normal;color:var(--muted)">Bấm liên tục, chờ 30 giây giữa hai lượt</td><td class="num" style="text-align:right;color:var(--muted)">0</td></tr>
+              <tr><td class="num">03/11 · 18:02</td><td><span class="pill ai">Gợi ý giải bài</span></td><td style="white-space:normal">Toán tư duy: đếm hình tam giác</td><td class="num" style="text-align:right">-1</td></tr>
+              <tr><td class="num">02/11 · 20:45</td><td><span class="pill ai">Chấm phát âm</span></td><td style="white-space:normal">Đoạn hội thoại "At the zoo"</td><td class="num" style="text-align:right">-1</td></tr>
+            </tbody></table></div>
+          <p class="ad-sub">AI chỉ gợi ý từng bước, không đưa đáp án. Con không gửi được ảnh hay thông tin cá nhân cho AI.</p>
+        </div>
+        <div style="width:420px;flex:none;display:flex;flex-direction:column;gap:16px">
+          <div class="ad-card" style="background:linear-gradient(135deg,#0b1f44,#1d3f8f);color:#fff;border:0">
+            <small style="font:600 12px/1 Inter;color:#9fb2da;text-transform:uppercase;letter-spacing:.06em">AI Credit của Bảo An</small>
+            <div style="display:flex;align-items:center;gap:10px;margin-top:10px"><img src="{{img:icon-gem.png@90}}" alt="" style="width:40px"><b style="font:700 36px/1 Inter" class="num">200</b><span style="font:500 14px/1 Inter;color:#c9d6f2">credit còn lại</span></div>
+            <p style="font:400 13.5px/1.5 Inter;color:#c9d6f2;margin-top:10px">Tuần này con dùng 23 credit. Đủ dùng khoảng 8 tuần nữa.</p>
+          </div>
+          <div class="ad-card">
+            <h3>Nạp thêm AI Credit</h3>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px">
+              <div class="pkg"><b><img src="{{img:icon-gem.png@50}}" alt="" style="width:22px">50</b><small>49.000đ</small></div>
+              <div class="pkg on"><span class="pill activated" style="position:absolute;top:-12px;left:10px">Phổ biến</span><b><img src="{{img:icon-gem.png@50}}" alt="" style="width:22px">120</b><small>99.000đ</small></div>
+              <div class="pkg"><b><img src="{{img:icon-gem.png@50}}" alt="" style="width:22px">300</b><small>229.000đ</small></div>
+            </div>
+            <p class="ad-sub" style="margin-top:8px">Giá mẫu, Moov sẽ chốt.</p>
+            <span class="ad-label" style="margin-top:16px">Thanh toán</span>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div class="pay on"><span class="radio on"></span>{{i:qr:18}}VNPAY QR (ứng dụng ngân hàng)</div>
+              <div class="pay"><span class="radio"></span>{{i:credit:18}}Thẻ ATM nội địa</div>
+              <div class="pay"><span class="radio"></span>{{i:credit:18}}Visa / Mastercard</div>
+            </div>
+            <span class="ad-btn accent" style="width:100%;height:48px;justify-content:center;margin-top:16px;font-size:15px">Thanh toán 99.000đ</span>
+          </div>
+          <div class="ad-card" style="padding:16px 20px"><h3>Lịch sử nạp</h3>
+            <div class="setrow" style="padding:10px 0"><div class="t"><b class="num">+120 credit</b><small>12/10/2026 · VNPAY QR</small></div><span class="num" style="font:600 14px/1 Inter">99.000đ</span></div>
+            <div class="setrow" style="padding:10px 0"><div class="t"><b class="num">+50 credit</b><small>20/09/2026 · Thẻ ATM</small></div><span class="num" style="font:600 14px/1 Inter">49.000đ</span></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <span class="mv-phase p2">GĐ2 · AI</span>
+</section>
+
+<!-- ============ V4-05 Gia hạn, thiết bị, cài đặt ============ -->
+<section class="frame f-admin" id="V4-05" data-name="V4-05 Gia hạn, thiết bị và cài đặt cho con · GĐ2">
+  <div class="ad">
+    <aside class="ad-side">
+      <div class="brand"><span class="logo">Á</span><span>Trung tâm Ánh Dương<small>Chế độ phụ huynh</small></span></div>
+      <a class="ad-nav">{{i:home:18}}Tổng quan</a>
+      <a class="ad-nav on">{{i:book:18}}Khoá học và hạn dùng</a>
+      <a class="ad-nav">{{i:chart:18}}Báo cáo chi tiết</a>
+      <a class="ad-nav">{{i:bot:18}}Nhật ký AI</a>
+      <a class="ad-nav">{{i:gem:18}}AI Credit</a>
+      <div class="grp">Quản lý</div>
+      <a class="ad-nav">{{i:smartphone:18}}Thiết bị của con</a>
+      <a class="ad-nav">{{i:settings:18}}Cài đặt</a>
+    </aside>
+    <main class="ad-main">
+      <div class="ad-top"><div class="child"><img src="{{img:avatar-2.png@80}}" alt=""><span>Trần Bảo An<small>Lớp 4</small></span>{{i:chev-down:16}}</div></div>
+      <div class="ad-body">
+        <div><h1 class="ad-h1">Khoá học, thiết bị và cài đặt</h1><p class="ad-sub">Thay đổi ở đây áp dụng ngay trên mọi máy của con.</p></div>
+        <div class="grid" style="grid-template-columns:1.1fr 1fr">
+          <div class="ad-card">
+            <div style="display:flex;gap:14px;align-items:center">
+              <img src="{{img:planet-desert.png@140}}" alt="" style="width:64px">
+              <div style="flex:1"><h3>Toán Tư Duy Lớp 4</h3><p class="ad-sub">24/40 bài · hết hạn 15/11/2026</p></div>
+              <span class="pill warn">Còn 9 ngày</span>
+            </div>
+            <div style="margin-top:16px;border-radius:8px;background:var(--paper-2);border:1px solid var(--line);padding:16px">
+              <span class="ad-label">Nhập mã gia hạn của khoá này</span>
+              <div style="display:flex;gap:10px"><span class="ad-input code" style="flex:1;color:var(--muted)">XXXX-XXXX-XXXX-XXXX</span><span class="ad-btn primary">Gia hạn</span></div>
+              <p class="ad-sub" style="margin-top:10px">Hạn mới cộng nối tiếp hạn cũ. Tiến độ, huy hiệu và chuỗi ngày của con giữ nguyên.</p>
+            </div>
+            <div style="margin-top:14px;display:flex;gap:12px;align-items:center;padding:14px;border:1px dashed var(--line-2);border-radius:8px">
+              <span class="kpi-ic" style="background:#fff1e6;color:#c2560c">{{i:phone:18}}</span>
+              <div style="flex:1"><b style="font:600 14px/1.3 Inter">Chưa có mã?</b><p class="ad-sub" style="font-size:13px">Trung tâm Ánh Dương bán mã gia hạn. Hotline 0901 234 567.</p></div>
+              <span class="ad-btn line">{{i:message:16}}Nhắn Zalo</span>
+            </div>
+          </div>
+          <div class="ad-card">
+            <div style="display:flex;justify-content:space-between;align-items:center"><h3>Thiết bị của con</h3><span class="pill available">2/2 máy</span></div>
+            <div style="margin-top:6px">
+              <div class="setrow"><span class="kpi-ic" style="background:#e6f9fc;color:#1688a0">{{i:smartphone:18}}</span><div class="t"><b>iPhone của mẹ</b><small>Safari · đang học lúc 20:14</small></div><span class="pill activated">Đang học</span></div>
+              <div class="setrow"><span class="kpi-ic" style="background:#eef2ff;color:#2b3a9b">{{i:tablet:18}}</span><div class="t"><b>iPad của Bảo An</b><small>App đã cài · lần cuối 04/11</small></div><span class="ad-btn danger" style="height:34px;padding:0 12px">{{i:trash:15}}Xoá</span></div>
+            </div>
+            <p class="ad-sub" style="margin-top:10px">Còn 2/3 lượt tự xoá máy năm nay. Hết lượt thì trung tâm xoá giúp.</p>
+          </div>
+        </div>
+        <div class="ad-card">
+          <h3>Cài đặt học tập</h3>
+          <div style="margin-top:4px">
+            <div class="setrow"><span class="kpi-ic" style="background:#e3f0ff;color:#0b3d91">{{i:clock:18}}</span><div class="t"><b>Giới hạn thời gian học mỗi ngày</b><small>Hết giờ, app nhắc con nghỉ và khoá bài mới tới sáng hôm sau.</small></div><div class="stepper"><span>{{i:minus:16}}</span><b>60 phút</b><span>{{i:plus:16}}</span></div><span class="sw"></span></div>
+            <div class="setrow"><span class="kpi-ic" style="background:#fff4d6;color:#8a5a00">{{i:moon:18}}</span><div class="t"><b>Không học sau 21:00</b><small>Giúp con ngủ đúng giờ.</small></div><span class="sw"></span></div>
+            <div class="setrow"><span class="kpi-ic" style="background:#efe9ff;color:#4b2bb8">{{i:trophy:18}}</span><div class="t"><b>Hiện con trên bảng xếp hạng lớp</b><small>Tắt thì con vẫn thấy bảng, nhưng tên con không hiện với bạn khác.</small></div><span class="sw off"></span></div>
+            <div class="setrow"><span class="kpi-ic" style="background:#efe9ff;color:#4b2bb8">{{i:bot:18}}</span><div class="t"><b>Cho con dùng trợ lý AI</b><small>Tắt thì nút AI ẩn khỏi bài học, không trừ credit.</small></div><span class="sw"></span></div>
+            <div class="setrow"><span class="kpi-ic" style="background:#ecfdf5;color:#15803d">{{i:mail:18}}</span><div class="t"><b>Báo cáo tuần qua email</b><small>Gửi tối Chủ nhật tới me•••@gmail.com</small></div><span class="sw"></span></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <span class="mv-phase p2">GĐ2 · Chế độ phụ huynh</span>
+</section>
+
+</body></html>

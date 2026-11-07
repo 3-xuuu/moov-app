@@ -82,7 +82,7 @@ Chạy lại ở máy mới: `docker compose -f infra/docker-compose.dev.yml up 
 | EXAM, WRITING (api) | Chưa làm | B4, tuần 5 |
 | Gamification (XP, streak, huy hiệu, xếp hạng), báo cáo giáo viên, nạp VNPAY | Chưa làm | Tuần 6 và 7 |
 
-**Số liệu:** api có 13 migration (V1–V13), 496 test xanh (7/11). 13 migration (V1–V13). Đã chạy thật trên api dev: tải logo qua Tomcat, giới hạn 2MB trả 413, icon phát đúng. Web lint, typecheck và build xanh; 20 kịch bản e2e × 2 kích thước (1366×768, 390×844) = 40 lượt xanh.
+**Số liệu:** api có 13 migration (V1–V13), 496 test xanh (7/11). Đã chạy thật trên api dev: tải logo qua Tomcat, giới hạn 2MB trả 413, icon phát đúng. Web lint, typecheck và build xanh; 20 kịch bản e2e × 2 kích thước (1366×768, 390×844) = 40 lượt xanh.
 
 **Rủi ro đang mở:**
 - `npm audit` báo `next` 16.2.2 có lỗi DoS với Server Components (cần ≥ 16.2.3), kèm `postcss` và `sharp` đi theo `next`. Có từ trước, chưa nâng vì nâng `next` ngoài phạm vi tuần 4; làm trước khi deploy.

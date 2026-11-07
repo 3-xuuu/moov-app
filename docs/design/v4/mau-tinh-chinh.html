@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>v4 · Mẫu tinh chỉnh (duyệt hướng)</title>
+<!--FONTS:lexend,inter-->
+<!--CSS:v3/kit.css-->
+<style>
+/*
+ * v4 · Mẫu tinh chỉnh: 4 màn để duyệt hướng trước khi áp cho cả bộ.
+ * Khác v3 ở 4 điểm (góp ý 7/11 "vẫn thấy chất AI"):
+ *  A. Ít ảnh: mỗi màn tối đa một ảnh lớn. Thanh trên, lối tắt, chip dùng icon nét. Robot chỉ hiện khi chúc mừng.
+ *  B. Phân cấp: thẻ phụ không viền, không bóng, chỉ khác nền một bậc. Lexend cho tiêu đề, Inter cho mọi chữ khác.
+ *  C. Cắt: trang chủ GĐ1 chỉ còn Học tiếp, khoá của em, nhập mã, chuỗi ngày, phòng thi. Không chip GĐ trong màn.
+ *  D. Chi tiết riêng Moov: thanh tiến độ là các vạch xiên của chữ M trong logo, mỗi vạch là một bài.
+ */
+.v4 { position: relative; overflow: hidden; background: var(--ground); color: var(--ink-navy); font-family: Inter, sans-serif; }
+.v4.lap { width: 1440px; height: 900px; }
+.v4.mob { width: 390px; height: 844px; }
+.v4 h1, .v4 h2, .v4 h3 { font-family: Lexend, sans-serif; letter-spacing: -.01em; }
+.ic { flex: none; }
+
+/* Vạch tiến độ kiểu logo: mỗi vạch một bài */
+.slashes { display: flex; gap: 6px; padding-left: 6px; }
+.slashes i { display: block; width: 34px; height: 14px; border-radius: 3px; transform: skewX(-22deg); background: rgba(255,255,255,.22); }
+.slashes i.done { background: var(--brand-cyan); }
+.slashes i.now { background: var(--orange); }
+.slashes.light i { background: var(--line-sky); }
+.slashes.light i.done { background: var(--cyan-edge); }
+
+/* Nút */
+.b { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 56px; padding: 0 26px; border-radius: 14px; font: 600 18px/1 Lexend; white-space: nowrap; }
+.b.main { background: var(--orange); color: var(--ink-navy); box-shadow: 0 4px 0 var(--orange-edge); }
+.b.navy { background: var(--brand-navy); color: #fff; }
+.b.text { padding: 0 6px; height: auto; color: inherit; font: 600 17px/1 Inter; }
+.b.ok { background: #178a47; color: #fff; box-shadow: 0 4px 0 #0f6633; }
+.b.lg { height: 64px; padding: 0 34px; font-size: 20px; border-radius: 16px; }
+
+/* ---------- Thanh trên laptop ---------- */
+.top { position: absolute; left: 0; right: 0; top: 0; height: 72px; background: #fff; display: flex; align-items: center; gap: 36px; padding: 0 48px; }
+.center { display: flex; align-items: center; gap: 12px; font: 600 15px/1.2 Inter; }
+.center .lg { width: 36px; height: 36px; border-radius: 9px; background: #f5a524; color: #111827; display: grid; place-items: center; font: 700 18px/1 Lexend; }
+.center small { display: block; font: 400 13px/1.2 Inter; color: var(--muted); }
+.nav { display: flex; gap: 6px; height: 72px; }
+.nav span { display: flex; align-items: center; gap: 8px; padding: 0 14px; font: 500 15px/1 Inter; color: var(--ink-2); }
+.nav span.on { color: var(--ink-navy); font-weight: 600; box-shadow: inset 0 -3px 0 var(--brand-cyan); }
+.me { margin-left: auto; display: flex; align-items: center; gap: 18px; }
+.streak-s { display: flex; align-items: center; gap: 6px; font: 600 15px/1 Inter; color: var(--ink-navy); }
+.streak-s .ic { color: var(--orange-edge); }
+.ini { width: 40px; height: 40px; border-radius: 50%; background: var(--brand-navy); color: #fff; display: grid; place-items: center; font: 600 15px/1 Lexend; }
+
+/* ---------- Trang chủ laptop ---------- */
+.home { position: absolute; left: 48px; right: 48px; top: 104px; display: grid; grid-template-columns: 1fr 400px; gap: 24px; }
+.hero { position: relative; height: 456px; border-radius: 22px; background: var(--brand-navy); color: #fff; overflow: hidden; }
+.hero::before { content: ""; position: absolute; left: 520px; top: -60px; width: 120px; height: 560px; background: var(--brand-cyan); transform: skewX(-22deg); box-shadow: 160px 0 0 rgba(255,255,255,.08); }
+.hero .txt { position: absolute; left: 48px; top: 60px; width: 500px; }
+.hero .course { font: 500 17px/1.3 Inter; color: #cfe3f5; }
+.hero h1 { font-size: 64px; line-height: 1; font-weight: 700; margin-top: 14px; }
+.hero .where { font: 400 19px/1.5 Inter; color: #dce9f6; margin-top: 14px; }
+.hero .slashes { margin-top: 30px; }
+.hero .slashes i { width: 44px; height: 16px; }
+.hero .prog-t { font: 500 15px/1 Inter; color: #cfe3f5; margin-top: 12px; }
+.hero .acts { display: flex; align-items: center; gap: 22px; margin-top: 36px; }
+.hero .planet { position: absolute; right: -10px; top: 18px; width: 440px; height: 440px; object-fit: contain; }
+
+.side { display: flex; flex-direction: column; gap: 16px; }
+.card { background: #fff; border-radius: 18px; padding: 24px; }
+.card h2 { font-size: 20px; font-weight: 600; }
+.card p { font: 400 15px/1.5 Inter; color: var(--ink-2); margin-top: 6px; }
+.code { display: flex; gap: 10px; margin-top: 16px; }
+.code .in { flex: 1; height: 56px; border-radius: 14px; background: var(--ground); display: flex; align-items: center; padding: 0 16px; font: 500 18px/1 Inter; color: #8a9ab3; letter-spacing: .02em; }
+.code .qr { width: 56px; height: 56px; border-radius: 14px; background: var(--ground); color: var(--brand-navy); display: grid; place-items: center; }
+.big-n { display: flex; align-items: baseline; gap: 10px; margin-top: 8px; }
+.big-n b { font: 700 48px/1 Lexend; color: var(--ink-navy); font-variant-numeric: tabular-nums; }
+.big-n span { font: 500 16px/1.3 Inter; color: var(--ink-2); }
+.week { display: flex; gap: 8px; margin-top: 16px; }
+.week span { flex: 1; text-align: center; font: 500 13px/1 Inter; color: var(--muted); }
+.week span i { display: block; height: 32px; border-radius: 8px; background: var(--cyan-50); margin-bottom: 8px; }
+.week span.d i { background: var(--brand-cyan); }
+.week span.t i { background: #fff; box-shadow: inset 0 0 0 2px var(--orange); }
+.week span.t { color: var(--ink-navy); font-weight: 600; }
+
+.mine { grid-column: 1; }
+.mine h2 { font-size: 22px; font-weight: 600; margin: 32px 0 14px; }
+.courses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.cr { background: #fff; border-radius: 18px; padding: 20px 18px; display: flex; gap: 14px; align-items: center; }
+.cr.cur { background: var(--cyan-50); }
+.cr img { width: 68px; height: 68px; object-fit: contain; flex: none; }
+.cr b { display: block; font: 600 16px/1.25 Lexend; white-space: nowrap; }
+.cr small { display: block; font: 400 14px/1.3 Inter; color: var(--ink-2); margin-top: 3px; }
+.cr .bar { height: 6px; border-radius: 3px; background: var(--line-sky); margin-top: 12px; overflow: hidden; width: 170px; }
+.cr .bar i { display: block; height: 100%; background: var(--cyan-edge); }
+.cr .n { font: 500 13px/1 Inter; color: var(--muted); margin-top: 8px; font-variant-numeric: tabular-nums; }
+.exam { margin-top: 70px; }
+.exam .row { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.exam .row .ic { color: var(--brand-navy); }
+.exam .row > span:not(.b) { font: 400 15px/1.4 Inter; color: var(--ink-2); }
+
+/* ---------- Màn làm bài ---------- */
+.ptop { position: absolute; left: 0; right: 0; top: 0; height: 88px; display: flex; align-items: center; gap: 28px; padding: 0 48px; }
+.x { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; color: var(--ink-2); }
+.ptop .slashes { flex: 1; justify-content: center; }
+.ptop .slashes i { width: 96px; height: 14px; }
+.ptop .cnt { font: 600 15px/1 Inter; color: var(--ink-2); width: 80px; text-align: right; font-variant-numeric: tabular-nums; }
+.q { position: absolute; left: 50%; top: 178px; width: 900px; margin-left: -450px; }
+.q .kind { font: 500 17px/1 Inter; color: var(--ink-2); }
+.q h1 { font-size: 46px; line-height: 1.2; font-weight: 600; margin-top: 18px; }
+.q h1 .blank { display: inline-block; width: 150px; border-bottom: 5px solid var(--brand-navy); margin: 0 6px; transform: translateY(-6px); }
+.q h1 .blank.fill { width: auto; border-bottom-color: #178a47; color: #146c3c; padding: 0 6px; transform: none; }
+.listen { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 18px 0 14px; border-radius: 12px; background: var(--cyan-50); color: var(--ink-navy); font: 600 16px/1 Inter; margin-top: 22px; }
+.listen .ic { color: var(--cyan-edge); }
+.ans { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 48px; }
+.an { height: 112px; border-radius: 16px; background: #fff; display: flex; align-items: center; gap: 18px; padding: 0 24px; box-shadow: 0 4px 0 var(--line-sky); font: 600 26px/1 Lexend; }
+.an .k { width: 36px; height: 36px; border-radius: 9px; background: var(--ground); display: grid; place-items: center; font: 600 16px/1 Inter; color: var(--ink-2); }
+.an.sel { background: var(--cyan-50); box-shadow: inset 0 0 0 3px var(--cyan-edge), 0 4px 0 var(--cyan-edge); }
+.an.sel .k { background: var(--cyan-edge); color: #fff; }
+.an.ok { background: #e3f7ea; box-shadow: inset 0 0 0 3px #178a47, 0 4px 0 #178a47; color: #0f5a30; }
+.an.ok .k { background: #178a47; color: #fff; }
+.an.dim { opacity: .45; }
+.pbot { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; display: flex; align-items: center; justify-content: space-between; padding: 0 48px; background: #fff; }
+.pbot .b.text { color: var(--ink-2); }
+.fb { background: #e3f7ea; color: #0f5a30; }
+.fb .msg { display: flex; align-items: center; gap: 18px; padding-left: 150px; }
+.fb .msg h2 { font-size: 28px; font-weight: 700; }
+.fb .msg p { font: 400 17px/1.45 Inter; margin-top: 4px; color: #14532d; }
+.fb .robot { position: absolute; left: 34px; bottom: 6px; width: 120px; }
+
+/* ---------- Mobile ---------- */
+.sbar { position: absolute; left: 0; right: 0; top: 0; height: 44px; padding: 0 26px 0 30px; display: flex; align-items: center; justify-content: space-between; font: 600 16px/1 Inter; color: var(--ink); }
+.sbar .r { display: flex; gap: 6px; }
+.mtop { position: absolute; left: 20px; right: 20px; top: 54px; display: flex; align-items: center; gap: 10px; }
+.mtop .center .lg { width: 34px; height: 34px; }
+.mtop .streak-s { margin-left: auto; }
+.mtop .ini { width: 36px; height: 36px; font-size: 14px; }
+.mhero { position: absolute; left: 20px; right: 20px; top: 112px; height: 330px; border-radius: 22px; background: var(--brand-navy); color: #fff; overflow: hidden; padding: 24px; }
+.mhero::before { content: ""; position: absolute; right: 4px; top: -30px; width: 52px; height: 200px; background: var(--brand-cyan); transform: skewX(-22deg); box-shadow: -70px 0 0 rgba(255,255,255,.06); }
+.mhero .planet { position: absolute; right: -26px; top: 2px; width: 130px; height: 130px; object-fit: contain; }
+.mhero .course { position: relative; font: 500 15px/1.3 Inter; color: #cfe3f5; }
+.mhero h1 { position: relative; font-size: 36px; line-height: 1; font-weight: 700; margin-top: 64px; }
+.mhero .where { position: relative; font: 400 16px/1.4 Inter; color: #dce9f6; margin-top: 10px; }
+.mhero .slashes { position: relative; margin-top: 18px; }
+.mhero .slashes i { width: 30px; height: 12px; }
+.mhero .b { position: relative; width: 100%; margin-top: 20px; }
+.mlist { position: absolute; left: 20px; right: 20px; top: 464px; }
+.mlist h2 { font-size: 19px; font-weight: 600; margin-bottom: 10px; }
+.mrow { display: flex; align-items: center; gap: 14px; height: 68px; padding: 0 14px 0 8px; border-radius: 16px; background: #fff; margin-bottom: 8px; }
+.mrow.cur { background: var(--cyan-50); }
+.mrow img { width: 52px; height: 52px; object-fit: contain; }
+.mrow b { display: block; font: 600 16px/1.2 Lexend; }
+.mrow small { display: block; font: 400 13px/1.3 Inter; color: var(--ink-2); margin-top: 2px; }
+.mrow .r { margin-left: auto; font: 500 13px/1 Inter; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mrow.add { background: transparent; box-shadow: inset 0 0 0 2px var(--line-sky); color: var(--brand-navy); font: 600 15px/1 Inter; justify-content: flex-start; padding-left: 18px; }
+.tab { position: absolute; left: 0; right: 0; bottom: 0; height: 88px; background: #fff; display: flex; justify-content: space-around; padding: 10px 8px 30px; }
+.tab span { width: 80px; display: flex; flex-direction: column; align-items: center; gap: 5px; font: 500 12px/1 Inter; color: var(--muted); }
+.tab span.on { color: var(--ink-navy); font-weight: 600; }
+.tab span.on .ic { color: var(--brand-navy); }
+.hind { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); }
+</style>
+</head>
+<body>
+
+<!-- ================= Trang chủ laptop ================= -->
+<section class="frame v4 lap" id="M1" data-name="v4 · Trang chủ laptop (mẫu)">
+  <div class="top">
+    <div class="center"><span class="lg">Á</span><div>Trung tâm Ánh Dương<small>Chạy trên Moov App</small></div>{{i:chev-down:18}}</div>
+    <div class="nav"><span class="on">{{i:home:20}}Trang chủ</span><span>{{i:map:20}}Bản đồ</span><span>{{i:trophy:20}}Xếp hạng</span><span>{{i:book:20}}Sổ tay</span></div>
+    <div class="me"><span class="streak-s">{{i:flame:20}}12 ngày</span><span class="ini">BA</span></div>
+  </div>
+  <div class="home">
+    <div class="hero">
+      <div class="txt">
+        <p class="course">Cambridge Starters · Thế giới Vườn Trên Mây</p>
+        <h1>At the zoo</h1>
+        <p class="where">Bài 4 của chặng Animals, khoảng 8 phút.</p>
+        <div class="slashes"><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i><i></i></div>
+        <p class="prog-t">Còn 2 bài nữa là xong chặng</p>
+        <div class="acts"><span class="b main lg">Học tiếp {{i:arrow-right:22:2.5}}</span><span class="b text">{{i:map:20}}Xem bản đồ</span></div>
+      </div>
+      <img class="planet" src="{{img:planet-sky.png@840}}" alt="Thế giới Vườn Trên Mây">
+    </div>
+    <div class="side">
+      <div class="card">
+        <h2>Có mã khoá học mới?</h2>
+        <p>Mã 16 ký tự trên thẻ trung tâm phát. Mỗi mã mở một khoá học.</p>
+        <div class="code"><span class="in">XXXX-XXXX-XXXX-XXXX</span><span class="qr">{{i:qr:24}}</span></div>
+      </div>
+      <div class="card">
+        <h2>Chuỗi ngày học</h2>
+        <div class="big-n"><b>12</b><span>ngày liên tiếp. Học một bài hôm nay để giữ chuỗi.</span></div>
+        <div class="week"><span class="d"><i></i>T2</span><span class="d"><i></i>T3</span><span class="d"><i></i>T4</span><span class="d"><i></i>T5</span><span class="t"><i></i>T6</span><span><i></i>T7</span><span><i></i>CN</span></div>
+      </div>
+    </div>
+    <div class="mine">
+      <h2>Khoá học của em</h2>
+      <div class="courses">
+        <div class="cr cur"><img src="{{img:planet-sky.png@200}}" alt=""><div><b>Cambridge Starters</b><small>Vườn Trên Mây</small><div class="bar"><i style="width:39%"></i></div><p class="n">12/31 bài, còn 214 ngày</p></div></div>
+        <div class="cr"><img src="{{img:planet-ocean.png@200}}" alt=""><div><b>Cambridge Flyers</b><small>Đại Dương Xanh</small><div class="bar"><i style="width:0%"></i></div><p class="n">Chưa bắt đầu</p></div></div>
+        <div class="cr"><img src="{{img:planet-desert.png@200}}" alt=""><div><b>Toán Tư Duy Lớp 4</b><small>Kim Tự Tháp Số</small><div class="bar"><i style="width:64%"></i></div><p class="n">20/31 bài, còn 98 ngày</p></div></div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="card exam" style="margin-top:74px">
+        <h2>Phòng thi ảo</h2>
+        <div class="row">{{i:clock:20}}<span>Thi thử Starters, đề 05. Có giờ đếm ngược như thi thật.</span></div>
+        <div class="row"><span class="b navy" style="height:44px;font-size:15px;padding:0 18px">Vào phòng thi</span></div>
+      </div>
+    </div>
+  </div>
+  <span class="mv-phase p1">GĐ1 · mẫu duyệt hướng</span>
+</section>
+
+<!-- ================= Làm bài: đang chọn ================= -->
+<section class="frame v4 lap" id="M2" data-name="v4 · Làm bài trắc nghiệm, đang chọn (mẫu)">
+  <div class="ptop">
+    <span class="x">{{i:x:26}}</span>
+    <div class="slashes light"><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i></div>
+    <span class="cnt">Câu 3/5</span>
+  </div>
+  <div class="q">
+    <p class="kind">Chọn từ đúng để hoàn thành câu</p>
+    <h1>The giraffe has a very<span class="blank"></span>neck.</h1>
+    <span class="listen">{{i:volume:22}}Nghe câu</span>
+    <div class="ans">
+      <div class="an"><span class="k">A</span>short</div>
+      <div class="an sel"><span class="k">B</span>long</div>
+      <div class="an"><span class="k">C</span>small</div>
+      <div class="an"><span class="k">D</span>round</div>
+    </div>
+  </div>
+  <div class="pbot"><span class="b text">Bỏ qua</span><span class="b main lg">Kiểm tra</span></div>
+  <span class="mv-phase p1">GĐ1 · mẫu duyệt hướng</span>
+</section>
+
+<!-- ================= Làm bài: đúng ================= -->
+<section class="frame v4 lap" id="M3" data-name="v4 · Làm bài trắc nghiệm, đã đúng (mẫu)">
+  <div class="ptop">
+    <span class="x">{{i:x:26}}</span>
+    <div class="slashes light"><i class="done"></i><i class="done"></i><i class="done"></i><i></i><i></i></div>
+    <span class="cnt">Câu 3/5</span>
+  </div>
+  <div class="q">
+    <p class="kind">Chọn từ đúng để hoàn thành câu</p>
+    <h1>The giraffe has a very<span class="blank fill">long</span>neck.</h1>
+    <span class="listen">{{i:volume:22}}Nghe câu</span>
+    <div class="ans">
+      <div class="an dim"><span class="k">A</span>short</div>
+      <div class="an ok"><span class="k">{{i:check:20:3}}</span>long</div>
+      <div class="an dim"><span class="k">C</span>small</div>
+      <div class="an dim"><span class="k">D</span>round</div>
+    </div>
+  </div>
+  <div class="pbot fb">
+    <img class="robot" src="{{img:mascot-celebrate.png@260}}" alt="">
+    <div class="msg"><div><h2>Chính xác!</h2><p>"Long neck" là cổ dài. Hươu cao cổ có cổ dài nhất trong các loài vật.</p></div></div>
+    <span class="b ok lg">Tiếp tục</span>
+  </div>
+  <span class="mv-phase p1">GĐ1 · mẫu duyệt hướng</span>
+</section>
+
+<!-- ================= Trang chủ mobile ================= -->
+<section class="frame v4 mob" id="M4" data-name="v4 · Trang chủ mobile (mẫu)">
+  <div class="sbar"><span>9:41</span><span class="r">{{i:signal:18}}{{i:wifi:18}}{{i:battery:22}}</span></div>
+  <div class="mtop">
+    <div class="center"><span class="lg">Á</span>Ánh Dương{{i:chev-down:16}}</div>
+    <span class="streak-s">{{i:flame:18}}12</span>
+    <span class="ini">BA</span>
+  </div>
+  <div class="mhero">
+    <img class="planet" src="{{img:planet-sky.png@400}}" alt="Thế giới Vườn Trên Mây">
+    <p class="course">Cambridge Starters</p>
+    <h1>At the zoo</h1>
+    <p class="where">Bài 4 của chặng Animals</p>
+    <div class="slashes"><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i><i></i></div>
+    <span class="b main">Học tiếp {{i:arrow-right:20:2.5}}</span>
+  </div>
+  <div class="mlist">
+    <h2>Khoá học của em</h2>
+    <div class="mrow cur"><img src="{{img:planet-sky.png@120}}" alt=""><div><b>Cambridge Starters</b><small>Vườn Trên Mây</small></div><span class="r">12/31</span></div>
+    <div class="mrow"><img src="{{img:planet-ocean.png@120}}" alt=""><div><b>Cambridge Flyers</b><small>Đại Dương Xanh</small></div><span class="r">0/34</span></div>
+    <div class="mrow add">{{i:plus:20}}&nbsp;Nhập mã khoá học mới</div>
+  </div>
+  <div class="tab">
+    <span class="on">{{i:home:24}}Trang chủ</span><span>{{i:map:24}}Bản đồ</span><span>{{i:trophy:24}}Xếp hạng</span><span>{{i:user:24}}Em</span>
+  </div>
+  <i class="hind"></i>
+  <span class="mv-phase p1" style="bottom:94px">GĐ1 · mẫu</span>
+</section>
+
+</body></html>

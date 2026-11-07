@@ -215,6 +215,7 @@ class ActivityCodecTest {
         assertInvalid(ActivityType.DIALOGUE, head + partner + ",{\"id\":\"t2\",\"speaker\":\"STUDENT\",\"options\":[{\"id\":\"a\",\"text\":\"X\",\"correct\":true},{\"id\":\"b\",\"text\":\"Y\",\"correct\":true}]}]}", "đúng một câu đúng");
         assertInvalid(ActivityType.DIALOGUE, head + partner + ",{\"id\":\"t2\",\"speaker\":\"STUDENT\",\"options\":[{\"id\":\"a\",\"text\":\"X\",\"correct\":true},{\"id\":\"b\",\"text\":\" x \"}]}]}", "nội dung câu chọn của lượt t2 bị trùng");
         assertInvalid(ActivityType.DIALOGUE, head + partner + ",{\"id\":\"t2\",\"speaker\":\"STUDENT\",\"options\":[{\"id\":\"a\",\"text\":\"X\",\"correct\":true},{\"id\":\"a\",\"text\":\"Y\"}]}]}", "id câu chọn của lượt t2 bị trùng");
+        assertInvalid(ActivityType.DIALOGUE, head + partner + "," + student + "," + student.replace("t2", "t5") + "]}", "cần một lời của nhân vật ở giữa");
         assertInvalid(ActivityType.DIALOGUE, head + partner + "," + student + "],\"nhanVat\":\"x\"}", "định dạng");
         assertInvalid(ActivityType.DIALOGUE, head + "{\"id\":\"t1\",\"speaker\":\"ROBOT\",\"text\":\"Hi\"}," + student + "]}", "định dạng");
     }

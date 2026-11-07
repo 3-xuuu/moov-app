@@ -106,7 +106,7 @@ public class ActivityDelivery {
             }
             case ActivityContent.Dialogue dialogue -> {
                 // Lời của nhân vật công khai (kịch bản không rẽ nhánh); lượt của học sinh chỉ có id và chữ của từng câu, KHÔNG có
-                // cờ correct. Thứ tự câu giữ như giáo viên soạn, như MCQ.
+                // cờ correct. Câu chọn được xáo mỗi lần phát (giáo viên hay đặt câu đúng lên đầu); thứ tự lượt thì giữ nguyên.
                 out.put("partnerName", dialogue.partnerName());
                 ArrayNode turns = out.putArray("turns");
                 for (ActivityContent.Dialogue.Turn turn : dialogue.turns()) {
@@ -118,7 +118,7 @@ public class ActivityDelivery {
                         putUrl(node, "audioUrl", turn.audioMediaId(), urlOf);
                     } else {
                         ArrayNode options = node.putArray("options");
-                        for (ActivityContent.Dialogue.Option option : turn.options()) {
+                        for (ActivityContent.Dialogue.Option option : shuffled(turn.options())) {
                             options.addObject().put("id", option.id()).put("text", option.text());
                         }
                     }
