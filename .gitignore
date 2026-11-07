@@ -26,3 +26,6 @@ infra/.env
 .vscode/
 *.iml
 .DS_Store
+
+# mockup thiết kế: font nhúng tải tự động
+docs/design/.cache/
