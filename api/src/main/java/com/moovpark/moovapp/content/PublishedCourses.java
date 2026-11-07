@@ -66,7 +66,8 @@ public class PublishedCourses {
     private record PublishedActivity(UUID id, UUID lessonId, ActivityType type, String title, int points, ActivityContent content) {
     }
 
-    private record Snapshot(UUID versionId, int version, Outline outline, Map<UUID, PublishedActivity> activities) {
+    /** @param ownerCenterId trung tâm soạn khoá (với khoá kho là trung tâm MOOV): media của bài thuộc trung tâm này */
+    private record Snapshot(UUID versionId, UUID ownerCenterId, int version, Outline outline, Map<UUID, PublishedActivity> activities) {
     }
 
     // Mỗi snapshot parse xong có thể nặng vài MB (khoá lớn): giữ ít bản. Hầu hết request chỉ chạm vài khoá đang học.
@@ -98,7 +99,10 @@ public class PublishedCourses {
         this.tokens = tokens;
     }
 
-    /** Rỗng nếu khoá chưa xuất bản lần nào, hoặc không thuộc trung tâm này. */
+    /**
+     * Rỗng nếu khoá chưa xuất bản lần nào, hoặc trung tâm này không dạy khoá đó. Trung tâm dạy khoá của chính nó và khoá kho
+     * Moov đã "Thêm vào app" (plan mục 4.8), kể cả khoá đã gỡ khỏi app: học sinh đã kích hoạt mã vẫn học tới hết hạn.
+     */
     public Optional<Outline> outline(UUID centerId, UUID courseId) {
         return latest(centerId, courseId).map(Snapshot::outline);
     }
@@ -114,7 +118,7 @@ public class PublishedCourses {
                 if (lesson.id().equals(lessonId)) {
                     List<ActivityDelivery.Source> sources = lesson.activities().stream().map(a -> snapshot.get().activities().get(a.id()))
                             .map(a -> new ActivityDelivery.Source(snapshot.get().versionId(), a.id(), a.type().name(), a.title(), a.points(), a.content())).toList();
-                    List<DeliveredActivity> delivered = delivery.deliver(centerId, sources).stream()
+                    List<DeliveredActivity> delivered = delivery.deliver(snapshot.get().ownerCenterId(), sources).stream()
                             .map(d -> new DeliveredActivity(d.id(), d.type(), d.title(), d.points(), d.content())).toList();
                     return Optional.of(new DeliveredLesson(lesson.id(), lesson.title(), lesson.kind(), delivered));
                 }
@@ -143,7 +147,12 @@ public class PublishedCourses {
     // ── Đọc snapshot ──────────────────────────────────────────────────────────
 
     private Optional<Snapshot> latest(UUID centerId, UUID courseId) {
-        Optional<UUID> versionId = jdbc.sql("SELECT id FROM course_versions WHERE course_id = :course AND center_id = :center ORDER BY version DESC LIMIT 1")
+        Optional<UUID> versionId = jdbc.sql("""
+                        SELECT v.id FROM course_versions v
+                         WHERE v.course_id = :course
+                           AND (v.center_id = :center
+                                OR EXISTS (SELECT 1 FROM center_courses cc WHERE cc.center_id = :center AND cc.course_id = :course))
+                         ORDER BY v.version DESC LIMIT 1""")
                 .param("course", courseId).param("center", centerId).query(UUID.class).optional();
         return versionId.map(id -> {
             Snapshot cached = cache.get(id);
@@ -163,10 +172,10 @@ public class PublishedCourses {
     }
 
     private Snapshot load(UUID versionId, UUID courseId) {
-        record Row(int version, String snapshot) {
+        record Row(UUID centerId, int version, String snapshot) {
         }
-        Row row = jdbc.sql("SELECT version, snapshot::text AS snapshot FROM course_versions WHERE id = :id").param("id", versionId)
-                .query((rs, i) -> new Row(rs.getInt("version"), rs.getString("snapshot"))).single();
+        Row row = jdbc.sql("SELECT center_id, version, snapshot::text AS snapshot FROM course_versions WHERE id = :id").param("id", versionId)
+                .query((rs, i) -> new Row(rs.getObject("center_id", UUID.class), rs.getInt("version"), rs.getString("snapshot"))).single();
         JsonNode root;
         try {
             root = json.readTree(row.snapshot());
@@ -196,6 +205,6 @@ public class PublishedCourses {
         }
         Outline outline = new Outline(courseId, row.version(), root.path("title").asText(),
                 root.path("description").isNull() ? null : root.path("description").asText(null), List.copyOf(modules));
-        return new Snapshot(versionId, row.version(), outline, Map.copyOf(activities));
+        return new Snapshot(versionId, row.centerId(), row.version(), outline, Map.copyOf(activities));
     }
 }

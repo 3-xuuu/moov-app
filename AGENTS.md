@@ -112,7 +112,7 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 | `student` | `students`, `student_center_profiles`, `devices`, `otp_challenges`, `student_refresh_tokens`. Đăng nhập OTP, phiên, thiết bị, đồng ý Điều khoản. Public API: `CurrentStudent`, `StudentDevices` (cổng thiết bị cho API học bài), `StudentProfiles`, `OtpSender` |
 | `credit` | `credit_ledger`, `topup_orders`, các cột `centers.credit_balance`, `code_issuing_blocked`, `min_topup_exempt`. Public API: `CreditQuery` (đọc số dư), `CreditLedger` (ghi sổ cho tạo lô và huỷ mã) |
 | `code` | `code_batches`, `activation_codes`, `enrollments`. Tạo lô, xem lô và mã, huỷ mã, xuất Excel/PDF, học sinh kích hoạt mã. Public API: `StudentEnrollments` (quyền học còn hạn của học sinh) |
-| `content` | `courses`, `course_modules`, `lessons`, `course_versions` (V7), `media_assets`, `media_usage` (V8), `activities`, `activity_media`, `course_version_media` (V9); sau này `center_courses`. Public API: `CourseCatalog`, `PublishedCourses` (bản đã xuất bản cho học sinh: sườn khoá, bài đã bỏ đáp án, chấm điểm). Public API: `CourseCatalog` (khoá nào trung tâm được gắn mã, tên khoá) |
+| `content` | `courses`, `course_modules`, `lessons`, `course_versions` (V7), `media_assets`, `media_usage` (V8), `activities`, `activity_media`, `course_version_media` (V9), `center_courses` (V12, kho Moov). Public API: `CourseCatalog`, `PublishedCourses` (bản đã xuất bản cho học sinh: sườn khoá, bài đã bỏ đáp án, chấm điểm). Public API: `CourseCatalog` (khoá nào trung tâm được gắn mã, tên khoá) |
 | `learning` | `activity_attempts`, `activity_progress` (V10; thay cho `lesson_progress`: tiến độ bài học tính từ đây), sau này `exam_attempts`, `student_badges`, `weekly_xp`. App học của học sinh: danh sách khoá, sườn khoá kèm tiến độ, bài học, nộp bài. Phụ thuộc `code` (`StudentEnrollments`), `content` (`PublishedCourses`), `center` (`CenterLookup`), `student` (`StudentDevices`) |
 | `report` | `export_jobs`. Đọc dữ liệu qua service của `learning` và `code` |
 | `platform` | `platform_settings`, `audit_log`, `rate_limits`. Public API: `RateLimiter`, `AuditLog`, `PlatformSettings`. Chỉ phụ thuộc `shared` |
@@ -197,6 +197,13 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 - Đồ thị: biểu thức chỉ gồm số, `x`, `pi`, `e`, sin cos tan asin acos atan sqrt abs log ln exp floor ceil và `+ - * / ^ ( ) ,` (kiểm tra bằng bộ tách token, không phải chỉ danh sách ký tự: không có `.` ngoài số thập phân nên không có `x.constructor`); khoảng giá trị hữu hạn và không quá ±1.000.000. Hai đáp án MCQ, hai vế trái hoặc hai vế phải của MATCH, hai mục ORDER trùng nhau (so theo NFKC, `Locale.ROOT`) bị từ chối.
 - Video: chỉ YouTube và Vimeo qua https (`VideoLinks`: host đúng, không userinfo, không cổng, mã đúng dạng). Web nhúng iframe theo mã video, không theo URL người dùng gõ.
 - Xuất bản đòi mỗi bài học có ít nhất một bài tập (409 `LESSON_EMPTY`). Snapshot `schema: 2`: mỗi bài học có `activities` kèm nội dung đầy đủ có đáp án. Dữ liệu này KHÔNG bao giờ đi thẳng ra học sinh: bộ phát cho học sinh phải bỏ đáp án (quy tắc bất biến 6).
+
+**Kho giáo trình Moov (module `content`, plan mục 4.8)**
+
+- `PUT /api/admin/courses/{id}/library` (chỉ OWNER của trung tâm MOOV, khoá đã xuất bản), `GET /api/admin/library`, `GET /library/{id}`, `GET /library/{id}/lessons/{id}` (TEACHER), `POST /library/{id}/add`, `DELETE /library/{id}` (OWNER). Luật nghiệp vụ ở plan mục 4.8.
+- Khoá kho trung tâm được dạy = có dòng `center_courses`. `CourseCatalog.findUsable` (phát mã) đòi dòng chưa gỡ (`removed_at IS NULL`); `PublishedCourses` (học sinh) nhận cả dòng đã gỡ, để học sinh đã kích hoạt học tới hết hạn. Đổi một bên thì xét bên kia.
+- Media của khoá kho thuộc trung tâm MOOV: `PublishedCourses` ký URL theo trung tâm chủ của bản xuất bản (`ownerCenterId`), không theo host. Tiến độ, điểm vẫn ghi theo trung tâm của host.
+- Xem trước khoá kho chỉ trả bài đã bỏ đáp án (`PublishedCourses.deliver`), không bao giờ trả cây nháp hay bản có đáp án cho trung tâm khác.
 
 **Thư viện media (module `content`, plan mục 4.8)**
 

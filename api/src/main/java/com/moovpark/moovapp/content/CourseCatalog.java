@@ -17,10 +17,13 @@ import java.util.UUID;
 @Service
 public class CourseCatalog {
 
-    /** Khoá của chính trung tâm. Khoá kho Moov ("Thêm vào app", plan mục 4.8) sẽ có nguồn {@code LIBRARY}. */
+    /** Khoá của chính trung tâm. */
     public static final String SOURCE_OWN = "OWN";
 
-    /** @param source {@link #SOURCE_OWN} hoặc {@code LIBRARY}: giá credit mỗi mã theo nguồn (setting {@code code.credit_cost}) */
+    /** Khoá kho Moov trung tâm đã "Thêm vào app" (plan mục 4.8). */
+    public static final String SOURCE_LIBRARY = "LIBRARY";
+
+    /** @param source {@link #SOURCE_OWN} hoặc {@link #SOURCE_LIBRARY}: giá credit mỗi mã theo nguồn (setting {@code code.credit_cost}) */
     public record Course(UUID id, String title, String source) {
     }
 
@@ -30,12 +33,21 @@ public class CourseCatalog {
         this.jdbc = jdbc;
     }
 
-    /** Khoá mà trung tâm này được phát mã. Khoá của trung tâm khác trả rỗng, như không tồn tại. */
+    /**
+     * Khoá mà trung tâm này được phát mã: khoá của chính nó, hoặc khoá kho đã thêm vào app và chưa gỡ. Khoá của trung tâm
+     * khác (kể cả khoá kho chưa thêm) trả rỗng, như không tồn tại.
+     */
     @Transactional(readOnly = true)
     public Optional<Course> findUsable(UUID centerId, UUID courseId) {
-        return jdbc.sql("SELECT id, title FROM courses WHERE id = :id AND center_id = :center")
+        return jdbc.sql("""
+                        SELECT c.id, c.title, CASE WHEN c.center_id = :center THEN 'OWN' ELSE 'LIBRARY' END AS source
+                          FROM courses c
+                         WHERE c.id = :id
+                           AND (c.center_id = :center
+                                OR EXISTS (SELECT 1 FROM center_courses cc
+                                            WHERE cc.center_id = :center AND cc.course_id = c.id AND cc.removed_at IS NULL))""")
                 .param("id", courseId).param("center", centerId)
-                .query((rs, i) -> new Course(rs.getObject("id", UUID.class), rs.getString("title"), SOURCE_OWN))
+                .query((rs, i) -> new Course(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("source")))
                 .optional();
     }
 

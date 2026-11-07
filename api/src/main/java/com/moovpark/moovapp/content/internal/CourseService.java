@@ -27,15 +27,27 @@ class CourseService {
         this.centerStatus = centerStatus;
     }
 
+    /**
+     * Khoá của trung tâm cộng khoá kho đã "Thêm vào app" và chưa gỡ (nguồn LIBRARY, plan mục 4.8): đây là danh sách
+     * form tạo lô mã và Studio dùng. Khoá kho mở ở Studio bằng {@code /api/admin/library/{id}} (chỉ xem), không phải cây nháp.
+     * {@code createdAt} của khoá kho là lúc trung tâm thêm nó.
+     */
     @Transactional(readOnly = true)
     PageResponse<CourseView> list(UUID centerId, Paging paging) {
-        long total = jdbc.sql("SELECT count(*) FROM courses WHERE center_id = :center")
+        long total = jdbc.sql("""
+                        SELECT (SELECT count(*) FROM courses WHERE center_id = :center)
+                             + (SELECT count(*) FROM center_courses WHERE center_id = :center AND removed_at IS NULL)""")
                 .param("center", centerId).query(Long.class).single();
         List<CourseView> items = jdbc.sql("""
-                        SELECT id, title, created_at FROM courses WHERE center_id = :center
+                        SELECT id, title, 'OWN' AS source, created_at FROM courses WHERE center_id = :center
+                        UNION ALL
+                        SELECT c.id, c.title, 'LIBRARY', cc.added_at
+                          FROM center_courses cc JOIN courses c ON c.id = cc.course_id
+                         WHERE cc.center_id = :center AND cc.removed_at IS NULL
                          ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset""")
                 .param("center", centerId).param("limit", paging.size()).param("offset", paging.offset())
-                .query(CourseService::map)
+                .query((rs, i) -> new CourseView(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("source"),
+                        rs.getObject("created_at", OffsetDateTime.class).toInstant()))
                 .list();
         return new PageResponse<>(items, paging.page(), paging.size(), total);
     }

@@ -46,9 +46,10 @@ class CourseTreeService {
     /**
      * @param publishedVersion null nếu chưa xuất bản lần nào
      * @param hasUnpublishedChanges cây nháp khác bản đã xuất bản (hoặc chưa xuất bản lần nào)
+     * @param library khoá đang nằm trong kho Moov (chỉ khoá của trung tâm MOOV, plan mục 4.8)
      */
     record CourseTree(UUID id, String title, String description, Integer publishedVersion, Instant publishedAt,
-                      boolean hasUnpublishedChanges, List<ModuleNode> modules) {
+                      boolean hasUnpublishedChanges, boolean library, List<ModuleNode> modules) {
     }
 
     private final JdbcClient jdbc;
@@ -73,10 +74,10 @@ class CourseTreeService {
 
     /** Dùng chung với việc xuất bản, nên không đóng gói thêm transaction. */
     CourseTree load(UUID centerId, UUID courseId) {
-        record Head(String title, String description, Instant publishedAt, boolean changed, Integer version) {
+        record Head(String title, String description, Instant publishedAt, boolean changed, Integer version, boolean library) {
         }
         Head head = jdbc.sql("""
-                        SELECT c.title, c.description, c.published_at,
+                        SELECT c.title, c.description, c.published_at, c.is_library,
                                (c.published_at IS NULL OR c.updated_at > c.published_at) AS changed,
                                (SELECT max(v.version) FROM course_versions v WHERE v.course_id = c.id) AS version
                           FROM courses c WHERE c.id = :id AND c.center_id = :center""")
@@ -85,7 +86,7 @@ class CourseTreeService {
                     OffsetDateTime publishedAt = rs.getObject("published_at", OffsetDateTime.class);
                     return new Head(rs.getString("title"), rs.getString("description"),
                             publishedAt == null ? null : publishedAt.toInstant(), rs.getBoolean("changed"),
-                            (Integer) rs.getObject("version"));
+                            (Integer) rs.getObject("version"), rs.getBoolean("is_library"));
                 })
                 .optional()
                 .orElseThrow(CourseTreeService::courseNotFound);
@@ -112,7 +113,7 @@ class CourseTreeService {
                 .list()
                 .forEach(e -> lessons.get(e.getKey()).activities().add(e.getValue()));
 
-        return new CourseTree(courseId, head.title(), head.description(), head.version(), head.publishedAt(), head.changed(),
+        return new CourseTree(courseId, head.title(), head.description(), head.version(), head.publishedAt(), head.changed(), head.library(),
                 List.copyOf(modules.values()));
     }
 

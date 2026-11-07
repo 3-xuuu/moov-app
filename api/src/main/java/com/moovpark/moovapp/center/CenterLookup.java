@@ -36,4 +36,10 @@ public class CenterLookup {
                 .query((rs, i) -> new CenterRef(rs.getObject("id", UUID.class), rs.getString("slug"), rs.getString("name"), rs.getString("status")))
                 .optional();
     }
+
+    /** Trung tâm MOOV (kho giáo trình, plan mục 4.8): chỉ nó được đưa khoá vào kho, và nó không thêm khoá kho vào app. */
+    @Transactional(readOnly = true)
+    public boolean isMoov(UUID centerId) {
+        return jdbc.sql("SELECT kind = 'MOOV' FROM centers WHERE id = :id").param("id", centerId).query(Boolean.class).optional().orElse(false);
+    }
 }

@@ -4,7 +4,7 @@
 **Nguồn:** sếp chốt 26 câu trong "Moov App Technical & Business Specification Masterplan" (trang 3–4). Câu hỏi gốc ở `docs/MOOV_APP_GIAI_DOAN_1_CAU_HOI.md`. Spec gốc ở `docs/MoovApp_Technical_Business_Spec.docx`.
 **Người làm:** 1 dev + AI agent.
 **Mốc:** pilot 5 trung tâm Việt Nam cuối tháng 12/2026.
-**Cập nhật:** 2026-11-06 (tuần 3 và tuần 4 xong ở bản local, đã push lên `main`. Tuần 5 chưa bắt đầu).
+**Cập nhật:** 2026-11-07 (tuần 1–4 xong, đã lên `main`. Bộ UX/UI v3 đã vẽ xong trên Figma. Tuần 5 làm backend trước, code UI sau).
 
 Mốc của sếp là tháng 10 xong Code Engine. Tài liệu này bắt đầu ngày 27/10, nên Code Engine xong khoảng giữa tháng 11. Studio và app học sinh xong đầu tháng 12. Pilot vẫn giữ cuối tháng 12.
 
@@ -16,13 +16,20 @@ Mọi con số liên quan tiền (giá credit, gói nạp, mức nạp tối thi
 
 Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần ở mục 6. Cập nhật mục này mỗi khi xong một phần.
 
-**Đang ở:** cuối ngày 6/11, nhanh hơn lịch (theo lịch là tuần 0 đến 1). Tuần 1 đến 4 xong ở bản local, kể cả e2e. Tuần 4 đạt tiêu chí "xong khi": giáo viên soạn bài tập trên giao diện (7 loại, có Markdown, KaTeX, đồ thị), học sinh làm đủ 7 loại, điểm chấm phía server và lưu đúng. CSP đã có. Hai lượt review riêng cho tuần 4 (api, rồi web) đã sửa hết các điểm có căn cứ. Tất cả đã lên `main` (`f22d0f6`, CI Web xanh). Hạ tầng (VM, DNS, deploy) hoãn, không chặn việc code. Chưa thử OTP qua SĐT thật, quét QR từ thẻ in, kéo bằng ngón tay và audio trên điện thoại thật (xem Rủi ro).
+**Đang ở:** 7/11, đã vẽ xong bộ UX/UI v3 trên Figma. B1 (Kho Moov, api) xong; tiếp theo là B2. Tình trạng cuối ngày 6/11: nhanh hơn lịch (theo lịch là tuần 0 đến 1). Tuần 1 đến 4 xong ở bản local, kể cả e2e. Tuần 4 đạt tiêu chí "xong khi": giáo viên soạn bài tập trên giao diện (7 loại, có Markdown, KaTeX, đồ thị), học sinh làm đủ 7 loại, điểm chấm phía server và lưu đúng. CSP đã có. Hai lượt review riêng cho tuần 4 (api, rồi web) đã sửa hết các điểm có căn cứ. Tất cả đã lên `main` (`f22d0f6`, CI Web xanh). Hạ tầng (VM, DNS, deploy) hoãn, không chặn việc code. Chưa thử OTP qua SĐT thật, quét QR từ thẻ in, kéo bằng ngón tay và audio trên điện thoại thật (xem Rủi ro).
 
-**Làm tiếp ngày mai (7/11): bắt đầu tuần 5.** Đề xuất thứ tự, mỗi mục xong thì cập nhật bảng dưới:
-1. **Kho Moov và "Thêm vào app"** (api + web): trung tâm MOOV soạn giáo trình trong Studio, trung tâm khác thêm khoá từ kho. Cần trước tiên vì không có nó trung tâm chỉ dạy được nội dung tự soạn. Đọc plan mục 4.8 và 4.10 trước; bảng `center_courses` (module `content`) chưa có.
-2. **App học sinh**: trang chủ trung tâm, bản đồ bài học, menu chuyển trung tâm, manifest PWA theo trung tâm (`short_name`, icon, `apple-touch-icon`), gợi ý cài app sau khi kích hoạt. Api đã có `/api/public/centers/current` và icon sinh từ logo.
-3. **DIALOGUE và EXAM**: loại bài mới (thêm đúng theo hướng dẫn "Thêm loại mới" ở `AGENTS.md`: `ActivityType`, `ActivityContent`, `ActivityCodec`, bộ chấm, bộ bỏ đáp án, `ck_activities_type` bằng migration, kèm đáp án gài trong `LearningIT`). EXAM có hai cột trên màn hình rộng và giờ đếm ngược (giờ đếm ngược nằm trong danh sách cắt nếu trễ, mục 6; DIALOGUE cũng vậy).
-4. **`GcsFileStorage`** để sau, khi bắt đầu hạ tầng: cần bucket và tài khoản dịch vụ GCP nên không kiểm tra thật được ở máy dev. Vẫn chặn deploy prod, nên làm trước khi dựng VM.
+**Làm tiếp (từ 7/11): backend trước, UI sau.** Bộ UX/UI v3 đã vẽ xong trên Figma (mục "Quy trình UI: Figma trước"). Chủ dự án chọn làm hết phần api của giai đoạn 1 trước, rồi mới code UI theo Figma. Mỗi lát api có test (kể cả test "trung tâm A không đụng được B") và cập nhật bảng dưới khi xong. Thứ tự:
+1. **B1. Kho Moov và "Thêm vào app"** (tuần 5): trung tâm MOOV đưa khoá đã xuất bản vào kho, trung tâm khác xem kho, thêm khoá vào app, phát mã và học sinh học khoá kho. Thiết kế ở mục 4.8, "Kho giáo trình Moov".
+2. **B2. API app học sinh** (tuần 5): trang chủ trung tâm (khoá đang học, "Học tiếp"), danh sách trung tâm của học sinh cho menu chuyển trung tâm. Manifest PWA là việc của web (đã có `/api/public/centers/current` và icon).
+3. **B3. DIALOGUE** (tuần 5): theo hướng dẫn "Thêm loại mới" ở `AGENTS.md`, kèm đáp án gài trong `LearningIT`.
+4. **B4. EXAM và WRITING** (tuần 5): `lessons.kind = EXAM`, phần theo kỹ năng, giờ đếm ngược tính ở server, `exam_attempts`, điểm theo kỹ năng; WRITING lưu bài, không chấm.
+5. **B5. Gamification** (tuần 6): XP (lần nộp đầu), streak theo múi giờ trung tâm, huy hiệu, `weekly_xp` và bảng xếp hạng tuần (biệt danh, trung tâm tắt được).
+6. **B6. Báo cáo giáo viên** (tuần 6): danh sách học sinh, tiến độ và điểm từng bài, điểm đề thi theo kỹ năng; xuất Excel bằng job nền (`export_jobs`).
+7. **B7. Gửi mã qua email cho phụ huynh** (tuần 6).
+8. **B8. Nạp VNPAY và đối soát** (tuần 7), **B9. job mức nạp tối thiểu**, **B10.** CLOSED phía học sinh, Moov admin gỡ nội dung, reset thiết bị, endpoint tổng quan cho Moov admin.
+9. Chặn prod, làm khi bắt đầu hạ tầng: `GcsFileStorage`, job dọn file mồ côi, gửi OTP qua Zalo ZNS/SMS (cần bucket, tài khoản dịch vụ, Zalo OA nên không kiểm tra thật được ở máy dev).
+
+Sau khi xong api: code UI app học sinh theo Figma v3 (chỉ phần giai đoạn 1), rồi giao diện quản trị cho các lát trên.
 
 Còn lại của tuần 4 (không chặn tuần 5):
 - Player web: kéo bằng ngón tay cho ORDER (hiện có nút lên/xuống), giữ đáp án khi mất mạng sau khi tải lại trang (hiện chỉ giữ trong lúc trang còn mở, gửi lại cùng `clientAttemptId`), âm thanh hiệu ứng, thử trên máy thật.
@@ -67,12 +74,14 @@ Chạy lại ở máy mới: `docker compose -f infra/docker-compose.dev.yml up 
 | CSP cho web | Xong (6/11) | Nonce theo request (`proxy.ts`), `script-src` không `unsafe-inline`, `frame-ancestors 'none'`, iframe chỉ YouTube-nocookie và Vimeo, ảnh/audio chỉ cùng origin và `MEDIA_ORIGIN`. Kiểm tra: toàn bộ e2e (40 lượt) xanh ở dev, `learning.spec.ts` bắt vi phạm CSP trong console; bản build production (không `unsafe-eval`) hydrate được, không vi phạm. Chưa thử với URL ký của GCS thật |
 | Tuần 4, lát 5: Markdown, KaTeX, đồ thị | Xong (6/11) | `RichText` (react-markdown + remark-math + rehype-katex, `trust: false`, HTML thô và ảnh trong chữ bị bỏ, link chỉ http/https/mailto) và `GraphPlot` (function-plot), cả hai nạp bằng `next/dynamic`; chữ thường không có ký hiệu định dạng hiện ngay, không tải thư viện. Editor có khối đồ thị và gợi ý cú pháp. katex ghim `^0.19.1` bằng `overrides` (bản <0.18.2 có lỗi bypass `trust`, GHSA-238p-pmpm-9mq7). E2E `learning.spec.ts` kiểm tra nội dung thù địch (HTML thô, `javascript:`, `\href`) không chạy được |
 | Review tuần 4 phần web (6/11) | Xong | 9 phát hiện của hai lượt `/code-review` (slice 3, rồi slice 4–5), đã kiểm chứng từng điểm trước khi sửa: trang chủ không được gọi API học bài (nó giành chỗ "máy đang học"), cache bài học cập nhật sau mỗi lần nộp, `clientAttemptId` bỏ khi đổi câu trả lời, đồ thị với `pi`/`e`/`ln`, tiền `$` không thành công thức, link chỉ http/https/mailto, nhập số dạng mũ, bản cache cũ không ghi đè được bài của người khác |
-| Kho Moov, "Thêm vào app" | Chưa làm | Tuần 5, việc đầu tiên |
-| App học sinh: trang chủ trung tâm, bản đồ bài học, menu chuyển trung tâm, manifest PWA | Chưa làm | Tuần 5 |
-| DIALOGUE, EXAM | Chưa làm | Tuần 5 |
+| Thiết kế UX/UI trên Figma (bộ v3) | Xong (7/11) | 7 khu: nền tảng, học sinh laptop (học, thi; game, AI, lập trình), học sinh điện thoại, phụ huynh, quản trị trung tâm, Studio và Moov admin. Nguồn HTML ở `docs/design/v3/`. Nhãn GĐ1/GĐ2/GĐ3 trên từng màn là đề xuất, sếp chưa chốt; code chỉ làm phần GĐ1 của plan này. Chi tiết ở mục "Quy trình UI: Figma trước" |
+| Kho Moov, "Thêm vào app" (api) | Xong (7/11) | Migration V12 (`courses.is_library`, `center_courses`). Endpoint: `PUT /api/admin/courses/{id}/library`, `GET /api/admin/library`, `GET /api/admin/library/{id}`, `GET /api/admin/library/{id}/lessons/{id}`, `POST /api/admin/library/{id}/add`, `DELETE /api/admin/library/{id}`. `GET /api/admin/courses` gồm cả khoá kho đã thêm (`source: LIBRARY`); phát mã khoá kho theo giá `LIBRARY`; học sinh học được. `LibraryIT` 7 test: quyền, xem trước không lộ đáp án, phát mã đúng giá, tách trung tâm, gỡ và thêm lại, rút khỏi kho. 486 test api xanh. Chưa chạy `npm run gen:api` (Docker dev chưa bật); chưa có giao diện. Luật chi tiết ở mục 4.8 |
+| App học sinh (api): trang chủ trung tâm, menu chuyển trung tâm | Chưa làm | B2, tuần 5 |
+| App học sinh (web): trang chủ, bản đồ bài học, menu chuyển trung tâm, manifest PWA | Chưa làm | Sau khi xong api, theo Figma v3 |
+| DIALOGUE, EXAM (api) | Chưa làm | B3, B4, tuần 5 |
 | Gamification (XP, streak, huy hiệu, xếp hạng), báo cáo giáo viên, nạp VNPAY | Chưa làm | Tuần 6 và 7 |
 
-**Số liệu:** api có 11 migration (V1–V11), 479 test xanh. Đã chạy thật trên api dev: tải logo qua Tomcat, giới hạn 2MB trả 413, icon phát đúng. Web lint, typecheck và build xanh; 20 kịch bản e2e × 2 kích thước (1366×768, 390×844) = 40 lượt xanh.
+**Số liệu:** api có 12 migration (V1–V12), 486 test xanh (7/11). Đã chạy thật trên api dev: tải logo qua Tomcat, giới hạn 2MB trả 413, icon phát đúng. Web lint, typecheck và build xanh; 20 kịch bản e2e × 2 kích thước (1366×768, 390×844) = 40 lượt xanh.
 
 **Rủi ro đang mở:**
 - `npm audit` báo `next` 16.2.2 có lỗi DoS với Server Components (cần ≥ 16.2.3), kèm `postcss` và `sharp` đi theo `next`. Có từ trước, chưa nâng vì nâng `next` ngoài phạm vi tuần 4; làm trước khi deploy.
@@ -96,9 +105,10 @@ Tuần 3 (Studio) còn lại:
 
 Các tuần sau (chưa bắt đầu, chi tiết ở mục 6):
 - [x] Tuần 4: editor và player web cho 7 loại bài; KaTeX, đồ thị; CSP; e2e cả luồng giáo viên soạn, học sinh làm bài (6/11). Phần còn lại ở mục "Làm tiếp ngày mai".
+- [x] Thiết kế UX/UI trên Figma, bộ v3 (7/11).
 - [ ] Tuần 5: DIALOGUE, EXAM; kho Moov và "Thêm vào app"; app học sinh (trang chủ, danh sách khoá, bản đồ bài học, menu chuyển trung tâm, manifest PWA, giao diện trẻ em).
-- [ ] Tuần 6: XP, streak, thanh năng lượng, huy hiệu, bảng xếp hạng tuần; báo cáo giáo viên và xuất Excel (job nền, `export_jobs`); gửi mã qua email; nhập 2 khoá kho.
-- [ ] Tuần 7: nạp VNPAY và đối soát; job mức nạp tối thiểu; CLOSED phía học sinh; gỡ nội dung của Moov admin; reset thiết bị; rà tiếng Việt và Anh; rà bảo mật; backup DB; load test k6.
+- [ ] Tuần 6: thiết kế Figma (đợt 3) cho gamification và báo cáo giáo viên trước khi code; XP, streak, thanh năng lượng, huy hiệu, bảng xếp hạng tuần; báo cáo giáo viên và xuất Excel (job nền, `export_jobs`); gửi mã qua email; nhập 2 khoá kho.
+- [ ] Tuần 7: thiết kế Figma màn nạp credit; nạp VNPAY và đối soát; job mức nạp tối thiểu; CLOSED phía học sinh; gỡ nội dung của Moov admin; reset thiết bị; rà tiếng Việt và Anh; rà bảo mật; backup DB; load test k6.
 - [ ] Tuần 8: 5 trung tâm pilot, UAT.
 
 Chặn prod, không thuộc tuần nào:
@@ -111,6 +121,95 @@ Chặn prod, không thuộc tuần nào:
 - [ ] Sinh `MOOV_PII_KEY` ở prod và sao lưu riêng.
 - [ ] Việc bên kinh doanh ở mục 3 (VNPAY merchant, PayPal, SPF/DKIM, danh sách 5 trung tâm pilot): ZNS và VNPAY cần thời gian duyệt, chậm sẽ ảnh hưởng tuần 7.
 - [ ] Nhỏ, để sau: ngưỡng IP khi kích hoạt mã (sếp quyết); endpoint tổng quan cho Moov admin; CI kiểm tra `schema.d.ts` lệch api; đưa e2e vào CI.
+
+## Quy trình UI: Figma trước
+
+Ghi 2026-11-06, đã duyệt. **Đã vẽ xong bộ v3 trên Figma (7/11)**; code UI làm sau khi xong phần api (mục "Làm tiếp"). Lý do: plan này mô tả nghiệp vụ và logic nhưng không có bước thiết kế. UI hiện có được dựng thẳng trong code theo token "accent ladder" (`web/src/app/globals.css`) mà chưa ai duyệt. Từ tuần 5, màn hình mới của app học sinh được dựng và duyệt trong Figma trước, rồi mới code.
+
+**File Figma:** "Moov App — UI", https://www.figma.com/design/47v7ZQFYYuFbmNDXzrleRZ (team `đatsad's team`, gói Starter miễn phí, tài khoản `trantandatt03@gmail.com`).
+
+**Ai làm gì:** Claude dựng thiết kế, chủ dự án duyệt. Phạm vi trước tiên là app học sinh tuần 5. Phần quản trị Kho Moov / "Thêm vào app" dùng kiểu quản trị hiện có, không qua Figma đợt này.
+
+**Ràng buộc gói Figma miễn phí:**
+- Figma MCP giới hạn lượt ĐỌC (`get_screenshot`, `get_design_context`, `get_metadata`...) khoảng 6–20 lượt/tháng ở gói Starter (các nguồn không khớp nhau; trang chính thức ghi 20).
+- Lượt GHI không bị giới hạn: `create_new_file`, `html_to_figma`/`generate_figma_design`, `whoami`.
+- `use_figma` chưa xác nhận có được miễn hay không, nên không dùng để dựng biến hay component.
+- Nguồn: https://developers.figma.com/docs/figma-mcp-server/rate-limits-access/
+
+**Cách làm (gần như không tốn lượt đọc):**
+1. Claude soạn mockup bằng HTML tự chứa ở `docs/design/student-app/*.html`, cùng một file token CSS chép từ `globals.css`. Phải nhúng font Be Vietnam Pro (base64) và tính sẵn màu ra mã hex, vì `html_to_figma` không tải tài nguyên ngoài.
+2. Đẩy lên Figma bằng `html_to_figma`, mỗi frame một node (`cssSelector`), tối đa 20 frame/lần, mỗi đợt một page. Kết quả là layer thường, không có component hay variable của Figma: file Figma là bản vẽ để duyệt, không phải thư viện design system.
+3. Chủ dự án góp ý trong chat (kèm ảnh chụp màn hình, không tốn lượt). Chỉ khi chủ dự án sửa trực tiếp trên Figma thì Claude mới đọc lại frame đó bằng `get_screenshot` (1 lượt/frame). Ngân sách tối đa khoảng 10 lượt/tháng; ghi số lượt đã dùng vào đây.
+4. Bản sửa đẩy thành frame mới, giữ bản cũ để so.
+5. Duyệt xong thì code: token riêng của app học sinh chỉ áp dưới layout học sinh (`web/src/app/t/[slug]/(student)/layout.tsx`), giữ nguyên logic, hook và e2e (chỉ sửa selector nếu chữ đổi).
+
+**Các đợt và điểm duyệt:**
+
+| Đợt | Nội dung | Kích thước frame |
+|---|---|---|
+| 0 | Foundations: màu (thử 2 màu trung tâm mẫu `#074694` và `#F5A524`), chữ, nút, thẻ, ô chọn ở 5 trạng thái (thường, đang chọn, đúng, sai, đáp án đúng bị bỏ sót), thanh tiến độ, điểm bài học trên bản đồ, thẻ khoá học, thanh trên cùng, thông báo kết quả, chip phần thưởng. Kèm một màn mẫu (trang chủ 390) | 390 |
+| 1 | Trang chủ trung tâm (chừa chỗ XP/streak/năng lượng tuần 6), bản đồ bài học (module là chặng, bài học là điểm trên lộ trình, trạng thái đã xong/đang học/chưa học), màn làm bài 7 loại (MCQ ở 3 trạng thái, FILL_BLANK, MATCH, ORDER, NUMERIC, FLASHCARD, CONTENT có công thức và đồ thị), kết quả từng bài, màn "xong bài học" | 390, 1366; bản đồ và làm bài thêm 820 |
+| 2 | Đăng nhập OTP (2 bước), kích hoạt mã, kích hoạt thành công, gợi ý cài app (Android, iOS), menu chuyển trung tâm, thiết bị; trạng thái đang tải, máy khác đang học, khoá hết hạn, mất mạng, có bản mới | 390, 1366 |
+| 3 | DIALOGUE; EXAM (2 cột trên màn rộng, giờ đếm ngược, điểm theo kỹ năng); gamification tuần 6 (XP, streak, huy hiệu, bảng xếp hạng); màn nạp credit VNPAY tuần 7 | theo màn |
+
+Chủ dự án duyệt sau đợt 0 (hướng thiết kế) và sau mỗi đợt màn hình.
+
+**Hướng thiết kế đã chọn cho đợt 0** (từ skill `ui-ux-pro-max`: phong cách "clay" nhẹ cho app trẻ em; skill `design-taste-frontend`: mỗi màn trả lời một câu hỏi chính, màu đặt trên dữ liệu):
+- **Câu hỏi chính của từng màn.** Trang chủ: "Hôm nay học tiếp gì?" (thẻ "Học tiếp" lớn nhất). Bản đồ: "Mình đang ở đâu trong khoá?" (điểm đang học nổi bật). Làm bài: "Câu này trả lời thế nào?" (đề và đáp án to). Kết quả: "Mình làm đúng không?".
+- **Font:** giữ Be Vietnam Pro (bộ chữ Việt đầy đủ, theo `AGENTS.md`). Không thêm font trẻ em (skill gợi ý Baloo 2); cảm giác trẻ em đến từ cỡ chữ, hình khối và màu.
+- **Cỡ chữ:** tiêu đề lớn 32/36 (800), tiêu đề 24/30 (700), đề bài 22/30 (600), nội dung 18/28, nhãn 16/24 (600), chữ phụ 14/20. Không chữ nào dưới 14px.
+- **Hình khối:** thẻ bo 20px, nút bo 16px, chip bo tròn. Viền 2px cho thẻ. Ô chọn đáp án viền 3px, có viền dưới 4px đậm hơn để trông "ấn được"; khi ấn lún 2px. Không đổ bóng, không gradient.
+- **Nút chính dùng màu trung tâm.** Chữ trên nút là trắng hoặc đen tuỳ độ tương phản. Layout học sinh tính sẵn ở server (đã có `safeColor`): trắng nếu tương phản với màu nền nút ≥ 4.5, ngược lại `#111827`. Viền dưới là màu trung tâm trộn 75% với đen. Ví dụ: `#074694` chữ trắng (9.08:1), viền dưới `#032d63`; `#F5A524` chữ đen (8.69:1), viền dưới `#a76f15`. Khác với giao diện quản trị (nút chính gần đen), vì app trẻ em cần màu.
+- **Nền app học sinh:** màu trung tâm 4% trộn trắng (ví dụ `#f5f7fb`, `#fffcf8`), để mỗi trung tâm có "khuôn mặt" riêng. Thang `accent-soft`/`track`/`ink` giữ như `globals.css`.
+- **Màu cố định theo nghĩa** (không theo trung tâm):
+  - Đúng: viền `#1F9D55`, nền `#DCFCE7`, chữ `#14532D`.
+  - Sai: viền `#D93A3F`, nền `#FFEDEA`, chữ `#831C1E`.
+  - Phần thưởng (XP, streak, tuần 6): `#F59E0B`, nền `#FEF3C7`, chữ `#92400E`.
+  - Đúng/sai luôn có icon và chữ, không chỉ màu.
+- **Bố cục:**
+  - Điện thoại trước. Nút nộp bài ghim ở đáy, chừa safe-area.
+  - Tablet 820: một cột rộng tối đa 640, bản đồ zigzag.
+  - Laptop 1366: trang chủ 2 cột (cột chính "Học tiếp" và các khoá; cột phải là ô nhập mã và chỗ cho XP/streak tuần 6). Màn làm bài là một cột giữa rộng tối đa 720.
+- **Không dùng:** emoji làm icon, ảnh minh hoạ hay linh vật (chưa có tài sản), số liệu bịa. Số mẫu trong mockup ghi rõ là mẫu.
+- **Chuyển động:** ấn nút 120ms, đáp án đúng nảy nhẹ; tắt khi người dùng bật `prefers-reduced-motion`.
+
+**Kiểm tra mỗi đợt:**
+- Figma: đủ frame, chữ tiếng Việt đủ dấu, đúng font (không bị thay), hai màu mẫu đều đọc được.
+- Sau khi code: `lint`, `typecheck`, `build`, toàn bộ e2e ở 2 kích thước, chụp 390/820/1366 so với frame Figma, `design-taste-frontend` `inspect.mjs --app`, vùng bấm ≥ 48px.
+
+**Đã làm (6/11):** tạo file Figma trống (link ở trên). Lượt đọc Figma đã dùng tháng 11: 0 (chỉ gọi `whoami`, `create_new_file` và đọc tài liệu skill).
+
+**Đã làm (6/11, tối):** 2 bộ mockup chờ duyệt, mỗi bộ 2 bản (v1, v2), mỗi bản một page Figma:
+- Bộ A theo file "Đặc tả Giao diện & Cấu hình Moov App" của sếp: `docs/design/a-theo-spec/`.
+- Bộ B đề xuất, chỉ tính năng giai đoạn 1: `docs/design/b-de-xuat/`.
+- v2 theo góp ý của chủ dự án (học Flyer, ELSA, Duolingo; chủ đề "Vườn trên mây").
+- Ảnh 3D ở `docs/design/assets/`, sinh bằng `generate_image` của Figma (14 ảnh, tốn credit Figma AI): Robot Moov, đảo, rương, huy hiệu, cây lớn dần.
+- Lượt đọc Figma vẫn là 0.
+- Chưa chốt bộ nào. File đặc tả của sếp lệch plan ở nhiều điểm: ví AI 20%, Live Arena, AI Speech Coach, cửa hàng ảo, 5 ngôn ngữ, đá phiên máy cũ, 1 Credit = 1 USD. Cần sếp chọn trước khi code.
+
+**Đã làm (6/11 tối – 7/11):** bộ v3 (toàn bộ giai đoạn, GĐ1/GĐ2/GĐ3 trên từng màn là đề xuất chờ sếp chốt), nguồn ở `docs/design/v3/`, 7 page Figma:
+- 0 Nền tảng UX & trang công khai (13 màn), 1 Học sinh laptop — Học & Thi (19), 2 Học sinh laptop — Game, AI, Lập trình (19), 3 Học sinh điện thoại (17), 4 Phụ huynh (6).
+- 5 Quản trị trung tâm (16 màn, `20-quan-tri-trung-tam.html`, node `136:2`) và 6 Studio & Moov admin (12 màn, `21-studio-moov-admin.html`, node `153:2`): đẩy ngày 7/11 vì nhánh này hết lượt giữa chừng hôm 6/11.
+- Lượt đọc Figma vẫn là 0.
+- 7/11: đã xoá 48 frame của Bộ A/B v1, v2 trên Figma (nguồn HTML vẫn ở `docs/design/a-theo-spec/`, `b-de-xuat/`). Gói Starter chỉ cho 3 page, nên bộ v3 nằm chung page "Moov App v3", mỗi khu một Section; 41 ảnh AI ở page "Tài sản · Ảnh AI". `html_to_figma` đẩy bản mới vào page đầu tiên, sau đó phải tự kéo vào Section.
+- 7/11: **`use_figma` có tính vào hạn mức MCP của gói Starter.** Sau 5 lượt (liệt kê page, liệt kê node, kiểm tra, dọn page) lượt thứ 6 bị chặn ("reached the Figma MCP tool call limit"). Từ giờ chỉ dùng `html_to_figma` (không bị chặn), còn sắp xếp trên Figma thì chủ dự án làm tay.
+- 7/11: **refactor theo thương hiệu** (chủ dự án góp ý: app học sinh giống Flyer, mất màu thương hiệu):
+  - `kit.css`: màu app học sinh lấy từ logo. Navy `#074694` là nền tối phẳng, không tím, không trời sao. Cyan `#50cddf` cho tiến độ và trạng thái đang chọn. Cam `#f58440` cho nút chính, chữ trên nút là navy đậm (chữ trắng trên cam chỉ đạt 2,5:1).
+  - Bỏ các chi tiết kiểu game của app khác:
+    - HUD ô icon to thành thanh trên trắng (icon nhỏ cạnh chữ).
+    - Dock thành thanh trắng phẳng.
+    - Ribbon có đuôi thành bảng navy có hai vạch xiên của chữ M trong logo (họa tiết duy nhất).
+    - Nhãn VIẾT HOA thành chữ thường câu.
+    - Bỏ nền ảnh trời sao `hub-bg.jpg`.
+  - Trang chủ laptop và mobile làm lại bố cục, không còn carousel hành tinh: thẻ "Học tiếp" navy lớn nhất, lưới "Thế giới của em", chuỗi ngày, nhập mã mới.
+  - Màn làm bài: nền sáng, thanh trên và dưới màu trắng.
+  - Page 0 cập nhật bảng màu.
+  - Đã đẩy 4 page mới (node `172:2`, `185:2`, `205:2`, `224:2`). Đã thay bản cũ trong Section v3 · 0–3 bằng bản mới (dùng acc Figma thứ hai `dattran.moovpark@gmail.com`, quyền sửa file, 1 lượt `use_figma`).
+  - 7/11: thử hướng v4 (ít ảnh 3D, phân cấp rõ, cắt tính năng ngoài GĐ1, thanh tiến độ bằng vạch xiên của logo) ở `docs/design/v4/mau-tinh-chinh.html` (4 màn). Chủ dự án chọn **giữ bản v3 đang có trên Figma**; v4 chỉ là tham khảo, chưa đẩy lên Figma.
+  - Công cụ dựng mockup giờ nằm trong repo: `docs/design/tools/` (`build.py` gộp icon, font, kit, ảnh; `shot.mjs`; `brandmap.py`; `sentcase.py`). Font cache ở `docs/design/.cache/` (không commit).
+
+**Sau khi xong đợt 1:** ghi quy tắc "màn mới của app học sinh phải có frame đã duyệt trong Figma; mockup ở `docs/design/`" vào `AGENTS.md`, mục "Giao diện".
+
 
 ---
 
@@ -322,6 +421,15 @@ Số mã tối đa mỗi lô là setting, mặc định 1000. Số credit mỗi 
 - Trung tâm bấm "Thêm vào app" thì tạo dòng trong `center_courses`.
 - Studio của trung tâm mở khoá kho ở chế độ chỉ xem.
 - Moov admin có nút gỡ khoá học hoặc media khi có khiếu nại.
+
+Chi tiết đã làm (B1, migration V12):
+- Chỉ chủ trung tâm MOOV bật `is_library`, và chỉ cho khoá đã xuất bản (409 `COURSE_NOT_PUBLISHED`). Trung tâm khác gọi thì 409 `LIBRARY_MOOV_ONLY`. Giáo viên của MOOV soạn được nhưng không đưa vào kho.
+- Trung tâm khác: TEACHER xem kho và xem trước bài. Bài xem trước đã bỏ đáp án như học sinh thấy; bản nháp có đáp án của kho không mở được. Chỉ OWNER thêm vào app hay gỡ, vì khoá trong app là thứ trung tâm bán (như tạo lô mã). Thêm vào app không tốn credit; credit trừ lúc phát mã, giá theo nguồn `LIBRARY` của `code.credit_cost`.
+- Học sinh học bản xuất bản mới nhất của MOOV. Media ký theo trung tâm MOOV. Tiến độ và điểm ghi theo trung tâm của học sinh. MOOV xuất bản lại thì mọi trung tâm thấy bản mới ngay.
+- Gỡ khỏi app là xoá mềm (`removed_at`): không phát mã mới, học sinh đã kích hoạt vẫn học tới hết hạn. Thêm lại được.
+- MOOV rút khoá khỏi kho (`is_library = false`): trung tâm đã thêm vẫn xem, phát mã và dạy được; trung tâm chưa thêm không thấy nữa. Gỡ hẳn vì khiếu nại là việc của Moov admin (tuần 7).
+- Trung tâm MOOV không thêm khoá kho vào app (409 `LIBRARY_OWN_CENTER`): nó không có app học sinh. Trung tâm SUSPENDED/CLOSED không thêm hay gỡ được (409 `CENTER_NOT_EDITABLE`).
+- Sếp xác nhận: chỉ OWNER thêm/gỡ khoá kho; MOOV rút khỏi kho không ảnh hưởng trung tâm đã thêm.
 
 ### 4.9. Học, gamification và báo cáo
 

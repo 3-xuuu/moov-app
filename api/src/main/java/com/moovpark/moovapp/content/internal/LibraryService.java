@@ -1,0 +1,224 @@
+package com.moovpark.moovapp.content.internal;
+
+import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.center.CenterStatusGuard;
+import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.platform.AuditLog;
+import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.web.PageResponse;
+import com.moovpark.moovapp.shared.web.Paging;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Kho giáo trình Moov và "Thêm vào app" (plan mục 4.8, tuần 5, lát B1).
+ *
+ * <p>Trung tâm MOOV soạn khoá bằng Studio như mọi trung tâm, rồi bật {@code is_library} cho khoá đã xuất bản. Trung tâm
+ * khác xem kho (chỉ bản đã xuất bản, bài đã bỏ đáp án như học sinh thấy), thêm khoá vào app ({@code center_courses}), từ
+ * đó phát mã và học sinh học được ({@code CourseCatalog.findUsable}, {@code PublishedCourses}).</p>
+ *
+ * <p>Xem trước dùng {@link PublishedCourses} với id trung tâm MOOV (chủ của bản xuất bản), nên trung tâm xem được khoá kho
+ * trước khi thêm mà {@code PublishedCourses} vẫn giữ luật chặt cho học sinh: chỉ khoá của trung tâm hoặc khoá đã thêm.</p>
+ */
+@Service
+class LibraryService {
+
+    /**
+     * Một khoá trong kho, nhìn từ trung tâm đang xem.
+     *
+     * @param version bản xuất bản mới nhất
+     * @param added trung tâm này đã thêm vào app và chưa gỡ
+     */
+    record LibraryCourse(UUID id, String title, String description, int version, Instant publishedAt, boolean added) {
+    }
+
+    record LibraryCourseDetail(LibraryCourse course, PublishedCourses.Outline outline) {
+    }
+
+    private final JdbcClient jdbc;
+    private final CenterLookup centers;
+    private final CenterStatusGuard centerStatus;
+    private final CourseTreeService tree;
+    private final PublishedCourses published;
+    private final AuditLog audit;
+
+    LibraryService(JdbcClient jdbc, CenterLookup centers, CenterStatusGuard centerStatus, CourseTreeService tree,
+                   PublishedCourses published, AuditLog audit) {
+        this.jdbc = jdbc;
+        this.centers = centers;
+        this.centerStatus = centerStatus;
+        this.tree = tree;
+        this.published = published;
+        this.audit = audit;
+    }
+
+    // ── Phía trung tâm MOOV: đưa khoá vào kho ─────────────────────────────────
+
+    /**
+     * Bật hoặc tắt {@code is_library}. Tắt không đụng trung tâm đã thêm (xem V12): chỉ trung tâm chưa thêm không thấy nữa.
+     *
+     * @throws ApiException 409 {@code LIBRARY_MOOV_ONLY} (không phải trung tâm MOOV), 409 {@code COURSE_NOT_PUBLISHED}
+     *                      (bật khi chưa xuất bản lần nào: kho chỉ phát bản đã xuất bản), 404 {@code COURSE_NOT_FOUND}
+     */
+    @Transactional
+    CourseTreeService.CourseTree setListed(UUID centerId, UUID courseId, boolean listed, UUID actorStaffId) {
+        if (!centers.isMoov(centerId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "LIBRARY_MOOV_ONLY", "Chỉ trung tâm Moov được đưa khoá vào kho.");
+        }
+        // Cùng khoá với sửa cây và xuất bản: không đổi cờ giữa lúc đang xuất bản.
+        tree.lockCourse(centerId, courseId);
+        boolean hasVersion = jdbc.sql("SELECT EXISTS (SELECT 1 FROM course_versions WHERE course_id = :course)")
+                .param("course", courseId).query(Boolean.class).single();
+        if (listed && !hasVersion) {
+            throw new ApiException(HttpStatus.CONFLICT, "COURSE_NOT_PUBLISHED", "Xuất bản khoá trước khi đưa vào kho.");
+        }
+        int changed = jdbc.sql("UPDATE courses SET is_library = :listed WHERE id = :id AND is_library <> :listed")
+                .param("listed", listed).param("id", courseId).update();
+        if (changed > 0) {
+            audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, listed ? "content.library_list" : "content.library_unlist",
+                    "course", courseId.toString(), Map.of());
+        }
+        return tree.load(centerId, courseId);
+    }
+
+    // ── Phía trung tâm: xem kho, thêm, gỡ ─────────────────────────────────────
+
+    /** Khoá đang trong kho và đã có bản xuất bản, mới nhất trước. Một câu SELECT cho cả trang. */
+    @Transactional(readOnly = true)
+    PageResponse<LibraryCourse> list(UUID centerId, Paging paging) {
+        long total = jdbc.sql("""
+                        SELECT count(*) FROM courses c
+                         WHERE c.is_library AND EXISTS (SELECT 1 FROM course_versions v WHERE v.course_id = c.id)""")
+                .query(Long.class).single();
+        List<LibraryCourse> items = jdbc.sql(SELECT_LIBRARY_COURSE + """
+                         WHERE c.is_library AND v.version IS NOT NULL
+                         ORDER BY v.published_at DESC, c.id LIMIT :limit OFFSET :offset""")
+                .param("center", centerId).param("limit", paging.size()).param("offset", paging.offset())
+                .query(LibraryService::map)
+                .list();
+        return new PageResponse<>(items, paging.page(), paging.size(), total);
+    }
+
+    /**
+     * Sườn bản xuất bản mới nhất. Trung tâm xem được khoá đang trong kho, và khoá mình từng thêm (kể cả Moov đã rút khỏi
+     * kho hay trung tâm đã gỡ khỏi app): học sinh của trung tâm có thể vẫn đang học khoá đó.
+     *
+     * @throws ApiException 404 {@code COURSE_NOT_FOUND}
+     */
+    LibraryCourseDetail detail(UUID centerId, UUID courseId) {
+        Visible visible = requireVisible(centerId, courseId);
+        PublishedCourses.Outline outline = published.outline(visible.ownerCenterId(), courseId).orElseThrow(CourseTreeService::courseNotFound);
+        return new LibraryCourseDetail(visible.course(), outline);
+    }
+
+    /**
+     * Xem trước một bài học như học sinh thấy: ĐÃ BỎ ĐÁP ÁN (quy tắc bất biến 6). Giáo viên trung tâm khác không cần đáp án
+     * của kho để chọn khoá, và bản có đáp án chỉ dành cho người soạn.
+     *
+     * @throws ApiException 404 {@code COURSE_NOT_FOUND}, 404 {@code LESSON_NOT_FOUND}
+     */
+    PublishedCourses.DeliveredLesson previewLesson(UUID centerId, UUID courseId, UUID lessonId) {
+        Visible visible = requireVisible(centerId, courseId);
+        return published.deliver(visible.ownerCenterId(), courseId, lessonId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "LESSON_NOT_FOUND", "Không tìm thấy bài học."));
+    }
+
+    /**
+     * "Thêm vào app". Thêm lần hai trả kết quả như cũ, không ghi nhật ký lần nữa. Khoá đã gỡ thì thêm lại.
+     *
+     * @throws ApiException 409 {@code LIBRARY_OWN_CENTER} (trung tâm MOOV không có app học sinh), 409 {@code CENTER_NOT_EDITABLE},
+     *                      404 {@code COURSE_NOT_FOUND} (không có trong kho)
+     */
+    @Transactional
+    LibraryCourse add(UUID centerId, UUID courseId, UUID actorStaffId) {
+        if (centers.isMoov(centerId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "LIBRARY_OWN_CENTER", "Trung tâm Moov là chủ kho, không thêm khoá kho vào app.");
+        }
+        // Khoá dòng centers (SHARE, đòi ACTIVE): trung tâm bị khoá không thêm nội dung mới, như Studio.
+        centerStatus.lockEditable(centerId);
+        // Khoá dòng khoá học (SHARE): Moov rút khoá khỏi kho cùng lúc thì một bên chờ bên kia, không thêm được khoá vừa rút.
+        jdbc.sql("""
+                        SELECT c.id FROM courses c
+                         WHERE c.id = :course AND c.is_library AND EXISTS (SELECT 1 FROM course_versions v WHERE v.course_id = c.id)
+                           FOR SHARE""")
+                .param("course", courseId).query(UUID.class).optional()
+                .orElseThrow(CourseTreeService::courseNotFound);
+        int changed = jdbc.sql("""
+                        INSERT INTO center_courses (center_id, course_id, added_by) VALUES (:center, :course, :actor)
+                        ON CONFLICT (center_id, course_id) DO UPDATE
+                           SET removed_at = NULL, added_by = EXCLUDED.added_by, added_at = now()
+                         WHERE center_courses.removed_at IS NOT NULL""")
+                .param("center", centerId).param("course", courseId).param("actor", actorStaffId).update();
+        if (changed > 0) {
+            audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "content.library_add", "course", courseId.toString(), Map.of());
+        }
+        return find(centerId, courseId).orElseThrow(CourseTreeService::courseNotFound);
+    }
+
+    /**
+     * Gỡ khỏi app (xoá mềm, xem V12): không phát mã mới, học sinh đã kích hoạt vẫn học tới hết hạn. Gỡ lần hai vẫn 204.
+     *
+     * @throws ApiException 404 {@code COURSE_NOT_FOUND} (trung tâm chưa từng thêm khoá này)
+     */
+    @Transactional
+    void remove(UUID centerId, UUID courseId, UUID actorStaffId) {
+        centerStatus.lockEditable(centerId);
+        boolean exists = jdbc.sql("SELECT EXISTS (SELECT 1 FROM center_courses WHERE center_id = :center AND course_id = :course)")
+                .param("center", centerId).param("course", courseId).query(Boolean.class).single();
+        if (!exists) {
+            throw CourseTreeService.courseNotFound();
+        }
+        int changed = jdbc.sql("UPDATE center_courses SET removed_at = now() WHERE center_id = :center AND course_id = :course AND removed_at IS NULL")
+                .param("center", centerId).param("course", courseId).update();
+        if (changed > 0) {
+            audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "content.library_remove", "course", courseId.toString(), Map.of());
+        }
+    }
+
+    // ── Hỗ trợ ────────────────────────────────────────────────────────────────
+
+    private static final String SELECT_LIBRARY_COURSE = """
+            SELECT c.id, c.center_id AS owner_center_id, c.title, c.description, v.version, v.published_at,
+                   EXISTS (SELECT 1 FROM center_courses cc
+                            WHERE cc.center_id = :center AND cc.course_id = c.id AND cc.removed_at IS NULL) AS added
+              FROM courses c
+              LEFT JOIN LATERAL (SELECT version, published_at FROM course_versions
+                                  WHERE course_id = c.id ORDER BY version DESC LIMIT 1) v ON true
+            """;
+
+    private record Visible(LibraryCourse course, UUID ownerCenterId) {
+    }
+
+    private Visible requireVisible(UUID centerId, UUID courseId) {
+        return jdbc.sql(SELECT_LIBRARY_COURSE + """
+                         WHERE c.id = :course AND v.version IS NOT NULL
+                           AND (c.is_library OR EXISTS (SELECT 1 FROM center_courses cc2 WHERE cc2.center_id = :center AND cc2.course_id = c.id))""")
+                .param("center", centerId).param("course", courseId)
+                .query((rs, i) -> new Visible(map(rs, i), rs.getObject("owner_center_id", UUID.class)))
+                .optional()
+                .orElseThrow(CourseTreeService::courseNotFound);
+    }
+
+    private Optional<LibraryCourse> find(UUID centerId, UUID courseId) {
+        return jdbc.sql(SELECT_LIBRARY_COURSE + " WHERE c.id = :course AND v.version IS NOT NULL")
+                .param("center", centerId).param("course", courseId)
+                .query(LibraryService::map)
+                .optional();
+    }
+
+    private static LibraryCourse map(ResultSet rs, int row) throws SQLException {
+        return new LibraryCourse(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("description"),
+                rs.getInt("version"), rs.getObject("published_at", OffsetDateTime.class).toInstant(), rs.getBoolean("added"));
+    }
+}
