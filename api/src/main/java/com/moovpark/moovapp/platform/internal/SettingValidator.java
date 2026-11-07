@@ -31,6 +31,7 @@ final class SettingValidator {
             // Trần của api: spring.servlet.multipart.max-file-size. Đặt cao hơn thì file vẫn bị Spring chặn trước.
             case "media.max_image_bytes", "media.max_audio_bytes" -> integer(key, value, 1, MAX_UPLOAD_BYTES);
             case "media.uploads_per_hour" -> integer(key, value, 1, 10_000);
+            case "exam.default_minutes" -> integer(key, value, 1, 300);
             case "learning.attempts_per_hour" -> integer(key, value, 1, 100_000);
             case "content.max_activities_per_lesson" -> integer(key, value, 1, 500);
             case "content.max_activities_per_course" -> integer(key, value, 1, 5_000);

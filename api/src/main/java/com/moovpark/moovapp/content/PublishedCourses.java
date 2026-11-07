@@ -9,6 +9,8 @@ import com.moovpark.moovapp.content.internal.activity.ActivityContent;
 import com.moovpark.moovapp.content.internal.activity.ActivityScorer;
 import com.moovpark.moovapp.content.internal.activity.ActivityTokens;
 import com.moovpark.moovapp.content.internal.activity.ActivityType;
+import com.moovpark.moovapp.shared.error.ApiException;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
@@ -39,7 +41,8 @@ public class PublishedCourses {
     public record ActivityOutline(UUID id, String type, String title, int points) {
     }
 
-    public record LessonOutline(UUID id, String title, String kind, List<ActivityOutline> activities) {
+    /** @param timeLimitMinutes giờ làm bài của đề thi (kind EXAM); null với bài học thường */
+    public record LessonOutline(UUID id, String title, String kind, Integer timeLimitMinutes, List<ActivityOutline> activities) {
     }
 
     public record ModuleOutline(UUID id, String title, List<LessonOutline> lessons) {
@@ -64,7 +67,7 @@ public class PublishedCourses {
     public record Scored(UUID lessonId, int version, String type, int pointsPossible, double fraction, JsonNode feedback) {
     }
 
-    private record PublishedActivity(UUID id, UUID lessonId, ActivityType type, String title, int points, ActivityContent content) {
+    private record PublishedActivity(UUID id, UUID lessonId, String lessonKind, ActivityType type, String title, int points, ActivityContent content) {
     }
 
     /** @param ownerCenterId trung tâm soạn khoá (với khoá kho là trung tâm MOOV): media của bài thuộc trung tâm này */
@@ -138,6 +141,7 @@ public class PublishedCourses {
         for (ModuleOutline module : snapshot.get().outline().modules()) {
             for (LessonOutline lesson : module.lessons()) {
                 if (lesson.id().equals(lessonId)) {
+                    requireNotExam(lesson.kind());
                     List<ActivityDelivery.Source> sources = lesson.activities().stream().map(a -> snapshot.get().activities().get(a.id()))
                             .map(a -> new ActivityDelivery.Source(snapshot.get().versionId(), a.id(), a.type().name(), a.title(), a.points(), a.content())).toList();
                     List<DeliveredActivity> delivered = delivery.deliver(snapshot.get().ownerCenterId(), sources).stream()
@@ -161,9 +165,20 @@ public class PublishedCourses {
         if (activity == null) {
             return Optional.empty();
         }
+        requireNotExam(activity.lessonKind());
         UUID versionId = snapshot.get().versionId();
         ActivityScorer.Result result = scorer.score(activity.content(), answer, (purpose, itemId) -> tokens.token(purpose, versionId, activityId, itemId));
         return Optional.of(new Scored(activity.lessonId(), snapshot.get().version(), activity.type().name(), activity.points(), result.fraction(), result.feedback()));
+    }
+
+    /**
+     * Bài học của đề thi (EXAM) KHÔNG phát và không chấm từng bài ở đây: phát từng bài không có giờ đếm ngược, và chấm từng
+     * bài trả đáp án ngay giữa lúc đang thi. Đề thi đi qua luồng thi riêng (một lần làm có giờ, nộp cả đề).
+     */
+    private static void requireNotExam(String lessonKind) {
+        if ("EXAM".equals(lessonKind)) {
+            throw new ApiException(HttpStatus.CONFLICT, "EXAM_ONLY", "Đây là đề thi: bắt đầu bài thi để làm, không mở từng bài.");
+        }
     }
 
     // ── Đọc snapshot ──────────────────────────────────────────────────────────
@@ -213,6 +228,7 @@ public class PublishedCourses {
             List<LessonOutline> lessons = new ArrayList<>();
             for (JsonNode lesson : module.path("lessons")) {
                 UUID lessonId = UUID.fromString(lesson.path("id").asText());
+                String lessonKind = lesson.path("kind").asText();
                 List<ActivityOutline> outlines = new ArrayList<>();
                 // Bản schema 1 (trước khi có bài tập) không có "activities": coi là rỗng.
                 for (JsonNode node : lesson.path("activities")) {
@@ -221,10 +237,11 @@ public class PublishedCourses {
                     int points = node.path("points").asInt();
                     String title = node.path("title").asText();
                     // Nội dung đã qua ActivityCodec lúc lưu; đọc lỗi ở đây là dữ liệu hỏng, không phải lỗi người dùng.
-                    activities.put(id, new PublishedActivity(id, lessonId, type, title, points, codec.read(type, node.path("content"))));
+                    activities.put(id, new PublishedActivity(id, lessonId, lessonKind, type, title, points, codec.read(type, node.path("content"))));
                     outlines.add(new ActivityOutline(id, type.name(), title, points));
                 }
-                lessons.add(new LessonOutline(lessonId, lesson.path("title").asText(), lesson.path("kind").asText(), List.copyOf(outlines)));
+                lessons.add(new LessonOutline(lessonId, lesson.path("title").asText(), lessonKind,
+                        lesson.path("timeLimitMinutes").isNumber() ? lesson.path("timeLimitMinutes").asInt() : null, List.copyOf(outlines)));
             }
             modules.add(new ModuleOutline(UUID.fromString(module.path("id").asText()), module.path("title").asText(), List.copyOf(lessons)));
         }

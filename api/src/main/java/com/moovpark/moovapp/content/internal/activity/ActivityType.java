@@ -1,7 +1,7 @@
 package com.moovpark.moovapp.content.internal.activity;
 
 /**
- * Các loại bài (plan mục 4.8): 7 loại của tuần 4, DIALOGUE (tuần 5). Đề thi EXAM và WRITING thêm sau. Thêm một loại là thêm: một giá
+ * Các loại bài (plan mục 4.8): 7 loại của tuần 4, DIALOGUE và WRITING (tuần 5). Thêm một loại là thêm: một giá
  * trị ở đây, một record ở {@link ActivityContent}, một nhánh ở {@link ActivityCodec} và ở bộ chấm điểm, và một giá trị vào
  * {@code ck_activities_type} bằng migration mới.
  */
@@ -14,7 +14,9 @@ public enum ActivityType {
     MATCH(ActivityContent.Match.class, true),
     ORDER(ActivityContent.Order.class, true),
     NUMERIC(ActivityContent.Numeric.class, true),
-    DIALOGUE(ActivityContent.Dialogue.class, true);
+    DIALOGUE(ActivityContent.Dialogue.class, true),
+    /** Bài viết, chỉ dùng trong đề thi: lưu bài cho giáo viên xem, không chấm điểm. */
+    WRITING(ActivityContent.Writing.class, false);
 
     private final Class<? extends ActivityContent> contentClass;
     private final boolean scored;

@@ -1,6 +1,8 @@
 package com.moovpark.moovapp.content.internal.activity;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -131,6 +133,18 @@ public sealed interface ActivityContent {
         @Override
         public List<MediaRef> mediaRefs() {
             return turns.stream().filter(turn -> turn.audioMediaId() != null).map(turn -> new MediaRef(turn.audioMediaId(), "AUDIO")).toList();
+        }
+    }
+
+    /**
+     * Bài viết trong đề thi: học sinh gõ một đoạn văn trả lời đề, server lưu lại cho giáo viên xem, KHÔNG chấm (plan mục 2,
+     * điểm 4). {@code maxWords} chỉ là gợi ý hiển thị cho học sinh, server chỉ giới hạn số ký tự của bài nộp.
+     */
+    record Writing(@NotEmpty @Size(max = 10) List<@NotNull @Valid Block> prompt,
+                   @Min(1) @Max(2000) Integer maxWords) implements ActivityContent {
+        @Override
+        public List<MediaRef> mediaRefs() {
+            return refsOf(prompt).toList();
         }
     }
 

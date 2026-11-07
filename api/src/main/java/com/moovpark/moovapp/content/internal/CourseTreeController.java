@@ -66,7 +66,9 @@ class CourseTreeController {
         }
     }
 
-    record LessonRequest(@NotBlank @Size(max = 200) String title, @NotNull @Pattern(regexp = LESSON_KIND) String kind) {
+    /** {@code timeLimitMinutes}: giờ làm bài của đề thi; bỏ trống thì giữ giờ hiện có (hoặc mặc định). Bài học thường không có giờ. */
+    record LessonRequest(@NotBlank @Size(max = 200) String title, @NotNull @Pattern(regexp = LESSON_KIND) String kind,
+                         @Min(1) @Max(300) Integer timeLimitMinutes) {
 
         LessonRequest {
             title = title == null ? null : title.trim();
@@ -77,12 +79,13 @@ class CourseTreeController {
     record OrderRequest(@NotEmpty @Size(max = 1000) List<@NotNull UUID> ids) {
     }
 
-    /** {@code points} null là điểm mặc định của loại bài. {@code content} có hình dạng riêng của từng loại: {@code ActivityCodec} kiểm tra. */
+    /** {@code section}: phần (kỹ năng) của bài tập trong đề thi, chỉ cho bài học EXAM. {@code points} null là điểm mặc định của loại bài. {@code content} có hình dạng riêng của từng loại: {@code ActivityCodec} kiểm tra. */
     record ActivityRequest(@NotNull @Size(max = 16) String type, @NotBlank @Size(max = 200) String title, @Min(0) @Max(1000) Integer points,
-                           @NotNull JsonNode content) {
+                           @Size(max = 60) String section, @NotNull JsonNode content) {
 
         ActivityRequest {
             title = title == null ? null : title.trim();
+            section = section == null || section.isBlank() ? null : section.trim();
         }
     }
 
@@ -129,7 +132,7 @@ class CourseTreeController {
     CourseTreeService.CourseTree addLesson(@PathVariable UUID courseId, @PathVariable UUID moduleId,
                                            @Valid @RequestBody LessonRequest request) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        return tree.addLesson(context.centerId(), courseId, moduleId, request.title(), request.kind());
+        return tree.addLesson(context.centerId(), courseId, moduleId, request.title(), request.kind(), request.timeLimitMinutes());
     }
 
     @PutMapping("/modules/{moduleId}/lessons/order")
@@ -143,7 +146,7 @@ class CourseTreeController {
     CourseTreeService.CourseTree updateLesson(@PathVariable UUID courseId, @PathVariable UUID lessonId,
                                               @Valid @RequestBody LessonRequest request) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        return tree.updateLesson(context.centerId(), courseId, lessonId, request.title(), request.kind());
+        return tree.updateLesson(context.centerId(), courseId, lessonId, request.title(), request.kind(), request.timeLimitMinutes());
     }
 
     @DeleteMapping("/lessons/{lessonId}")
@@ -165,7 +168,7 @@ class CourseTreeController {
     @ResponseStatus(HttpStatus.CREATED)
     CourseTreeService.CourseTree addActivity(@PathVariable UUID courseId, @PathVariable UUID lessonId, @Valid @RequestBody ActivityRequest request) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        return activities.create(context.centerId(), courseId, lessonId, request.type(), request.title(), request.points(), request.content());
+        return activities.create(context.centerId(), courseId, lessonId, request.type(), request.title(), request.points(), request.section(), request.content());
     }
 
     @PutMapping("/lessons/{lessonId}/activities/order")
@@ -178,7 +181,7 @@ class CourseTreeController {
     @PutMapping("/activities/{activityId}")
     CourseTreeService.CourseTree updateActivity(@PathVariable UUID courseId, @PathVariable UUID activityId, @Valid @RequestBody ActivityRequest request) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        return activities.update(context.centerId(), courseId, activityId, request.type(), request.title(), request.points(), request.content());
+        return activities.update(context.centerId(), courseId, activityId, request.type(), request.title(), request.points(), request.section(), request.content());
     }
 
     @DeleteMapping("/activities/{activityId}")

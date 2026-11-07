@@ -36,7 +36,8 @@ class LearningService {
     record ActivityState(UUID id, String type, String title, int points, boolean done) {
     }
 
-    record LessonState(UUID id, String title, String kind, int activitiesTotal, int activitiesDone, List<ActivityState> activities) {
+    /** @param timeLimitMinutes giờ làm bài của đề thi (kind EXAM); null với bài học thường */
+    record LessonState(UUID id, String title, String kind, Integer timeLimitMinutes, int activitiesTotal, int activitiesDone, List<ActivityState> activities) {
     }
 
     record ModuleState(UUID id, String title, List<LessonState> lessons) {
@@ -96,7 +97,7 @@ class LearningService {
                 module.lessons().stream().map(lesson -> {
                     List<ActivityState> states = lesson.activities().stream()
                             .map(a -> new ActivityState(a.id(), a.type(), a.title(), a.points(), done.contains(a.id()))).toList();
-                    return new LessonState(lesson.id(), lesson.title(), lesson.kind(), states.size(), (int) states.stream().filter(ActivityState::done).count(), states);
+                    return new LessonState(lesson.id(), lesson.title(), lesson.kind(), lesson.timeLimitMinutes(), states.size(), (int) states.stream().filter(ActivityState::done).count(), states);
                 }).toList())).toList();
         CourseSummary totals = summary(outline, entitlement, done, Instant.now());
         return new CourseState(courseId, outline.title(), outline.description(), entitlement.accessEnd(), outline.version(),

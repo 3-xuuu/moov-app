@@ -124,6 +124,12 @@ public class ActivityDelivery {
                     }
                 }
             }
+            case ActivityContent.Writing writing -> {
+                out.set("prompt", blocks(writing.prompt(), urlOf));
+                if (writing.maxWords() != null) {
+                    out.put("maxWords", writing.maxWords());
+                }
+            }
             case ActivityContent.Numeric numeric -> {
                 out.set("prompt", blocks(numeric.prompt(), urlOf));
                 if (numeric.unit() != null) {

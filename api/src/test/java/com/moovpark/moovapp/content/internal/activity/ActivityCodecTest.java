@@ -219,4 +219,18 @@ class ActivityCodecTest {
         assertInvalid(ActivityType.DIALOGUE, head + partner + "," + student + "],\"nhanVat\":\"x\"}", "định dạng");
         assertInvalid(ActivityType.DIALOGUE, head + "{\"id\":\"t1\",\"speaker\":\"ROBOT\",\"text\":\"Hi\"}," + student + "]}", "định dạng");
     }
+
+    // ── WRITING ───────────────────────────────────────────────────────────────
+
+    @Test
+    void writingAcceptsAPromptAndAnOptionalWordHint() throws Exception {
+        ActivityCodec.Parsed parsed = parse(ActivityType.WRITING, "{\"prompt\":[" + TEXT + "],\"maxWords\":50}");
+
+        assertThat(parsed.json().get("maxWords").asInt()).isEqualTo(50);
+        assertThat(ActivityType.WRITING.scored()).isFalse();
+        parse(ActivityType.WRITING, "{\"prompt\":[" + TEXT + "]}");
+        assertInvalid(ActivityType.WRITING, "{\"prompt\":[]}", "prompt");
+        assertInvalid(ActivityType.WRITING, "{\"prompt\":[" + TEXT + "],\"maxWords\":0}", "maxWords");
+        assertInvalid(ActivityType.WRITING, "{\"prompt\":[" + TEXT + "],\"maxWord\":5}", "định dạng");
+    }
 }

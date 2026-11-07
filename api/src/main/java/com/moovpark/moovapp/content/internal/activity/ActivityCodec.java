@@ -75,6 +75,7 @@ public class ActivityCodec {
             case ActivityContent.Match match -> checkMatch(match);
             case ActivityContent.Order order -> checkOrder(order);
             case ActivityContent.Dialogue dialogue -> checkDialogue(dialogue);
+            case ActivityContent.Writing writing -> new ActivityContent.Writing(canonicalBlocks(writing.prompt()), writing.maxWords());
             case ActivityContent.Flashcards flashcards -> flashcards;
         };
         return new Parsed(content, strict.valueToTree(content));

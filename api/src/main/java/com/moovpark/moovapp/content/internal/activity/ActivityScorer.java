@@ -53,11 +53,15 @@ public class ActivityScorer {
     record NumericAnswer(Double value) {
     }
 
+    record WritingAnswer(String text) {
+    }
+
     /** @param choices id lượt của học sinh sang id câu đã chọn */
     record DialogueAnswer(Map<String, String> choices) {
     }
 
     private static final int MAX_TEXT = 200;
+    private static final int MAX_WRITING = 6_000;
     // Số đơn vị ulp được bù khi so số thực, để 0.1 + 0.2 so với 0.3 không bị chấm sai vì làm tròn nhị phân.
     private static final int NOISE_ULPS = 8;
     // Khoảng trắng thật sự của người dùng: Unicode Z (kể cả NBSP mà bàn phím iOS hay chèn), khoảng trắng ASCII và ký tự rộng bằng 0.
@@ -85,6 +89,7 @@ public class ActivityScorer {
             case ActivityContent.Order order -> scoreOrder(order, read(answer, OrderAnswer.class), tokenOf);
             case ActivityContent.Numeric numeric -> scoreNumeric(numeric, read(answer, NumericAnswer.class));
             case ActivityContent.Dialogue dialogue -> scoreDialogue(dialogue, read(answer, DialogueAnswer.class));
+            case ActivityContent.Writing writing -> acceptWriting(read(answer, WritingAnswer.class));
         };
     }
 
@@ -187,6 +192,25 @@ public class ActivityScorer {
         feedback.putObject("correct").set("itemIds", strings(correct));
         feedback.set("results", results);
         return new Result((double) right / correct.size(), feedback);
+    }
+
+    /**
+     * Bài viết không chấm: nhận bài, kiểm tra cỡ và ký tự, trả điểm 1 ("đã nộp"). Điểm của đề thi chỉ tính từ bài chấm được, nên
+     * bài viết không làm đổi điểm. Cỡ 6.000 ký tự (khoảng 1.000 từ) để cả câu trả lời nằm trong trần 8.000 ký tự của API nộp bài.
+     */
+    private Result acceptWriting(WritingAnswer answer) {
+        String text = require(answer.text(), "text");
+        if (text.length() > MAX_WRITING) {
+            throw invalid("bài viết quá dài (tối đa " + MAX_WRITING + " ký tự)");
+        }
+        // Xuống dòng và tab là của người viết; ký tự điều khiển khác (kể cả NUL, làm Postgres từ chối lưu JSON) thì không.
+        if (text.chars().anyMatch(c -> Character.isISOControl(c) && c != '\n' && c != '\r' && c != '\t')) {
+            throw invalid("bài viết có ký tự không hợp lệ");
+        }
+        if (text.isBlank()) {
+            throw invalid("bài viết đang trống");
+        }
+        return new Result(1, mapper.createObjectNode());
     }
 
     private Result scoreDialogue(ActivityContent.Dialogue dialogue, DialogueAnswer answer) {

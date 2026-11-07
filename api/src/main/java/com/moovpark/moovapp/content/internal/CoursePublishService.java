@@ -25,7 +25,7 @@ class CoursePublishService {
 
     /** Phiên bản của chính định dạng snapshot, để player sau này đọc được cả bản cũ khi định dạng đổi. */
     // 2: mỗi bài học có danh sách `activities` kèm nội dung đầy đủ (có đáp án). Bản 1 chưa có bài tập.
-    private static final int SNAPSHOT_SCHEMA = 2;
+    private static final int SNAPSHOT_SCHEMA = 3;
 
     record PublishResult(int version, Instant publishedAt) {
     }
@@ -101,7 +101,7 @@ class CoursePublishService {
     /** Nội dung đầy đủ (có đáp án) của mọi bài tập của khoá, theo bài học. Một câu SELECT cho cả khoá. */
     private Map<UUID, List<Map<String, Object>>> loadActivities(UUID courseId) {
         Map<UUID, List<Map<String, Object>>> byLesson = new LinkedHashMap<>();
-        jdbc.sql("SELECT id, lesson_id, type, title, points, content::text AS content FROM activities WHERE course_id = :course ORDER BY position")
+        jdbc.sql("SELECT id, lesson_id, type, title, points, section, content::text AS content FROM activities WHERE course_id = :course ORDER BY position")
                 .param("course", courseId)
                 .query((rs, i) -> {
                     Map<String, Object> activity = new LinkedHashMap<>();
@@ -109,6 +109,7 @@ class CoursePublishService {
                     activity.put("type", rs.getString("type"));
                     activity.put("title", rs.getString("title"));
                     activity.put("points", rs.getInt("points"));
+                    activity.put("section", rs.getString("section"));
                     try {
                         activity.put("content", json.readTree(rs.getString("content")));
                     } catch (JsonProcessingException e) {
@@ -143,6 +144,7 @@ class CoursePublishService {
             l.put("id", lesson.id());
             l.put("title", lesson.title());
             l.put("kind", lesson.kind());
+            l.put("timeLimitMinutes", lesson.timeLimitMinutes());
             l.put("activities", activities.getOrDefault(lesson.id(), List.of()));
             return l;
         }).toList();

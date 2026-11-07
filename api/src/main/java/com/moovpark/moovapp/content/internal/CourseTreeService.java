@@ -34,10 +34,11 @@ import java.util.stream.Collectors;
 class CourseTreeService {
 
     /** Tóm tắt một bài tập cho sườn khoá; nội dung đầy đủ (có đáp án) lấy riêng ở {@code GET /activities/{id}}. */
-    record ActivityNode(UUID id, String type, String title, int points, int position) {
+    record ActivityNode(UUID id, String type, String title, int points, String section, int position) {
     }
 
-    record LessonNode(UUID id, String title, String kind, int position, List<ActivityNode> activities) {
+    /** @param timeLimitMinutes giờ làm bài của đề thi (EXAM); null với bài học thường */
+    record LessonNode(UUID id, String title, String kind, Integer timeLimitMinutes, int position, List<ActivityNode> activities) {
     }
 
     record ModuleNode(UUID id, String title, int position, List<LessonNode> lessons) {
@@ -98,7 +99,7 @@ class CourseTreeService {
                 .list()
                 .forEach(m -> modules.put(m.id(), m));
         Map<UUID, LessonNode> lessons = new LinkedHashMap<>();
-        jdbc.sql("SELECT id, module_id, title, kind, position FROM lessons WHERE course_id = :course AND center_id = :center ORDER BY position")
+        jdbc.sql("SELECT id, module_id, title, kind, time_limit_minutes, position FROM lessons WHERE course_id = :course AND center_id = :center ORDER BY position")
                 .param("course", courseId).param("center", centerId)
                 .query((rs, i) -> Map.entry(rs.getObject("module_id", UUID.class), lesson(rs)))
                 .list()
@@ -106,10 +107,10 @@ class CourseTreeService {
                     modules.get(e.getKey()).lessons().add(e.getValue());
                     lessons.put(e.getValue().id(), e.getValue());
                 });
-        jdbc.sql("SELECT id, lesson_id, type, title, points, position FROM activities WHERE course_id = :course AND center_id = :center ORDER BY position")
+        jdbc.sql("SELECT id, lesson_id, type, title, points, section, position FROM activities WHERE course_id = :course AND center_id = :center ORDER BY position")
                 .param("course", courseId).param("center", centerId)
                 .query((rs, i) -> Map.entry(rs.getObject("lesson_id", UUID.class),
-                        new ActivityNode(rs.getObject("id", UUID.class), rs.getString("type"), rs.getString("title"), rs.getInt("points"), rs.getInt("position"))))
+                        new ActivityNode(rs.getObject("id", UUID.class), rs.getString("type"), rs.getString("title"), rs.getInt("points"), rs.getString("section"), rs.getInt("position"))))
                 .list()
                 .forEach(e -> lessons.get(e.getKey()).activities().add(e.getValue()));
 
@@ -186,8 +187,27 @@ class CourseTreeService {
 
     // ── Lesson ────────────────────────────────────────────────────────────────
 
+    /**
+     * Giờ làm bài lưu trong DB: EXAM luôn có (giá trị gửi lên, hoặc giá trị đang có, hoặc setting {@code exam.default_minutes}),
+     * STANDARD luôn null. Gửi giờ cho bài học thường là lỗi chứ không lặng lẽ bỏ qua.
+     *
+     * @throws ApiException 400 {@code LESSON_INVALID}
+     */
+    private Integer examMinutes(String kind, Integer requested, Integer existing) {
+        if (!"EXAM".equals(kind)) {
+            if (requested != null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "LESSON_INVALID", "Chỉ đề thi (EXAM) mới có giờ làm bài.");
+            }
+            return null;
+        }
+        if (requested != null) {
+            return requested;
+        }
+        return existing != null ? existing : settings.getInt("exam.default_minutes");
+    }
+
     @Transactional
-    CourseTree addLesson(UUID centerId, UUID courseId, UUID moduleId, String title, String kind) {
+    CourseTree addLesson(UUID centerId, UUID courseId, UUID moduleId, String title, String kind, Integer timeLimitMinutes) {
         lockCourse(centerId, courseId);
         requireModule(courseId, moduleId);
         int max = settings.getInt("content.max_lessons_per_module");
@@ -197,21 +217,33 @@ class CourseTreeService {
             throw new ApiException(HttpStatus.CONFLICT, "LESSON_LIMIT", "Mỗi module tối đa " + max + " bài học.");
         }
         jdbc.sql("""
-                        INSERT INTO lessons (center_id, course_id, module_id, title, kind, position)
-                        VALUES (:center, :course, :module, :title, :kind,
+                        INSERT INTO lessons (center_id, course_id, module_id, title, kind, time_limit_minutes, position)
+                        VALUES (:center, :course, :module, :title, :kind, :limit,
                                 (SELECT COALESCE(max(position), 0) + 1 FROM lessons WHERE module_id = :module))""")
                 .param("center", centerId).param("course", courseId).param("module", moduleId)
-                .param("title", title).param("kind", kind).update();
+                .param("title", title).param("kind", kind).param("limit", examMinutes(kind, timeLimitMinutes, null)).update();
         touch(courseId);
         return load(centerId, courseId);
     }
 
     @Transactional
-    CourseTree updateLesson(UUID centerId, UUID courseId, UUID lessonId, String title, String kind) {
+    CourseTree updateLesson(UUID centerId, UUID courseId, UUID lessonId, String title, String kind, Integer timeLimitMinutes) {
         lockCourse(centerId, courseId);
         requireLesson(courseId, lessonId);
-        jdbc.sql("UPDATE lessons SET title = :title, kind = :kind, updated_at = clock_timestamp() WHERE id = :id")
-                .param("title", title).param("kind", kind).param("id", lessonId).update();
+        record Current(String kind, Integer timeLimit, int activities) {
+        }
+        Current current = jdbc.sql("""
+                        SELECT kind, time_limit_minutes, (SELECT count(*) FROM activities WHERE lesson_id = lessons.id) AS activities
+                          FROM lessons WHERE id = :id""")
+                .param("id", lessonId)
+                .query((rs, i) -> new Current(rs.getString("kind"), (Integer) rs.getObject("time_limit_minutes"), rs.getInt("activities"))).single();
+        // Đổi loại bài học khi đã có bài tập thì phần của bài tập (chỉ có ở đề thi) và bài viết (chỉ ở đề thi) thành sai chỗ.
+        if (!current.kind().equals(kind) && current.activities() > 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "LESSON_NOT_EMPTY", "Bài học đã có bài tập nên không đổi loại được. Tạo bài học mới hoặc xoá hết bài tập trước.");
+        }
+        jdbc.sql("UPDATE lessons SET title = :title, kind = :kind, time_limit_minutes = :limit, updated_at = clock_timestamp() WHERE id = :id")
+                .param("title", title).param("kind", kind)
+                .param("limit", examMinutes(kind, timeLimitMinutes, current.kind().equals(kind) ? current.timeLimit() : null)).param("id", lessonId).update();
         touch(courseId);
         return load(centerId, courseId);
     }
@@ -304,7 +336,7 @@ class CourseTreeService {
     }
 
     private static LessonNode lesson(ResultSet rs) throws SQLException {
-        return new LessonNode(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("kind"), rs.getInt("position"), new ArrayList<>());
+        return new LessonNode(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("kind"), (Integer) rs.getObject("time_limit_minutes"), rs.getInt("position"), new ArrayList<>());
     }
 
     static ApiException courseNotFound() {

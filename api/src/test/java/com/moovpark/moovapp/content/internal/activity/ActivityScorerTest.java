@@ -249,4 +249,22 @@ class ActivityScorerTest {
         assertInvalid(dialogue, "{\"choices\":{\"t2\":\"a\",\"t4\":null}}");
         assertInvalid(dialogue, "{\"choices\":{\"t2\":\"a\",\"t4\":\"b\"},\"extra\":1}");
     }
+
+    // ── WRITING ───────────────────────────────────────────────────────────────
+
+    @Test
+    void writingIsAcceptedNotGradedAndRejectsBadText() throws Exception {
+        ActivityContent writing = content(ActivityType.WRITING, "{\"prompt\":[" + TEXT + "]}");
+
+        ActivityScorer.Result ok = score(writing, "{\"text\":\"My name is An.\\nI am nine.\"}");
+        assertThat(ok.fraction()).isEqualTo(1);
+        assertThat(ok.feedback().isEmpty()).isTrue();
+        assertInvalid(writing, "{}");
+        assertInvalid(writing, "{\"text\":null}");
+        assertInvalid(writing, "{\"text\":\"   \"}");
+        assertInvalid(writing, "{\"text\":\"a\\u0000b\"}");
+        assertInvalid(writing, "{\"text\":\"" + "x".repeat(6001) + "\"}");
+        assertThat(score(writing, "{\"text\":\"" + "x".repeat(6000) + "\"}").fraction()).isEqualTo(1);
+        assertInvalid(writing, "{\"text\":\"a\",\"extra\":1}");
+    }
 }
