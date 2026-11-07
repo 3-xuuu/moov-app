@@ -32,7 +32,8 @@ class HomeService {
     }
 
     /** Bài học nên học tiếp: bài đầu tiên còn bài tập chưa làm, trong khoá em học gần nhất còn hạn. */
-    record Resume(UUID courseId, String courseTitle, UUID lessonId, String lessonTitle, String lessonKind,
+    /** @param timeLimitMinutes giờ làm bài nếu {@code lessonKind} là EXAM: đề thi mở bằng luồng thi, không mở như bài thường */
+    record Resume(UUID courseId, String courseTitle, UUID lessonId, String lessonTitle, String lessonKind, Integer timeLimitMinutes,
                   int lessonActivitiesTotal, int lessonActivitiesDone, int courseLessonsTotal, int courseLessonsDone) {
     }
 
@@ -113,7 +114,7 @@ class HomeService {
                 int lessonDone = (int) lesson.activities().stream().filter(a -> done.contains(a.id())).count();
                 // Bài không có bài tập (bản xuất bản schema 1) không có gì để làm.
                 if (total > 0 && lessonDone < total) {
-                    return Optional.of(new Resume(outline.courseId(), outline.title(), lesson.id(), lesson.title(), lesson.kind(),
+                    return Optional.of(new Resume(outline.courseId(), outline.title(), lesson.id(), lesson.title(), lesson.kind(), lesson.timeLimitMinutes(),
                             total, lessonDone, summary.lessonsTotal(), summary.lessonsDone()));
                 }
             }

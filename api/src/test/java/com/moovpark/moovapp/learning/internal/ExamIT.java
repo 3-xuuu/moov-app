@@ -257,6 +257,44 @@ class ExamIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM exam_attempts WHERE status = 'IN_PROGRESS'", Long.class)).isEqualTo(1);
     }
 
+    @Test
+    void submittingInsideTheGraceWindowIsManualAndOnlyALateSubmitIsMarkedAutomatic() throws Exception {
+        UUID attempt = attemptId(start(anna, "a"));
+        setDeadlineSecondsAgo(attempt, 5);
+        submit(anna, "a", attempt).andExpect(status().isOk()).andExpect(jsonPath("$.autoSubmitted").value(false));
+
+        UUID second = attemptId(start(anna, "a"));
+        setDeadlineSecondsAgo(second, 31);
+        submit(anna, "a", second).andExpect(status().isOk()).andExpect(jsonPath("$.autoSubmitted").value(true));
+    }
+
+    @Test
+    void anEssayWithManyEscapedCharactersStillFitsAndSavingsHaveTheirOwnLimit() throws Exception {
+        UUID attempt = attemptId(start(anna, "a"));
+        // 5.500 dấu ngoặc kép: 5.500 ký tự gốc (dưới trần 6.000 của bài viết) nhưng hơn 11.000 sau khi escape trong JSON.
+        String text = "\\\"".repeat(5_500);
+        save(anna, "a", attempt, writing, "{\"text\":\"" + text + "\"}").andExpect(status().isNoContent());
+        // Hạn mức lưu nháp là setting riêng, không dùng chung với nộp bài thường (learning.attempts_per_hour).
+        jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'learning.attempts_per_hour'");
+        jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'exam.saves_per_hour'");
+        try {
+            save(anna, "a", attempt, listening, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
+            save(anna, "a", attempt, listening, "{\"optionIds\":[\"b\"]}").andExpect(status().isTooManyRequests());
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '600' WHERE key = 'learning.attempts_per_hour'");
+        }
+    }
+
+    @Test
+    void anExamPublishedBeforeTimeLimitsExistedStillOpensWithTheDefaultTime() throws Exception {
+        // Mô phỏng bản xuất bản cũ (schema 2): không có timeLimitMinutes trong snapshot.
+        jdbc.update("UPDATE course_versions SET snapshot = jsonb_set(snapshot #- '{modules,0,lessons,0,timeLimitMinutes}', '{schema}', '2') WHERE course_id = ?", course);
+        start(anna, "a").andExpect(status().isOk()).andExpect(jsonPath("$.timeLimitMinutes").value(30));
+        // Học sinh đang ở đúng bài đó trên trang chủ: gợi ý "học tiếp" cho biết đây là đề thi và giờ làm bài.
+        mvc.perform(getS("/api/student/home", anna, "a")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.resume.lessonKind").value("EXAM")).andExpect(jsonPath("$.resume.timeLimitMinutes").value(30));
+    }
+
     // ── Bản đề khoá lúc bắt đầu, thi lại ──────────────────────────────────────
 
     @Test
@@ -419,6 +457,7 @@ class ExamIT {
 
     private void resetSettings() {
         jdbc.update("UPDATE platform_settings SET value = '20' WHERE key = 'exam.starts_per_hour'");
+        jdbc.update("UPDATE platform_settings SET value = '3000' WHERE key = 'exam.saves_per_hour'");
     }
 
     private <T> List<T> inParallel(int threads, Callable<T> task) throws Exception {

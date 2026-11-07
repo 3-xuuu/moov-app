@@ -35,8 +35,9 @@ import java.util.UUID;
 class ExamService {
 
     private static final Duration WINDOW = Duration.ofHours(1);
-    // Như LearningService: câu trả lời hợp lệ dài nhất cũng chỉ vài nghìn byte (bài viết 6.000 ký tự).
-    private static final int MAX_ANSWER_CHARS = 8_000;
+    // Đo trên JSON đã escape: bài viết 6.000 ký tự có thể thành 36.000 khi toàn dấu ngoặc kép hay ký tự cần \\u. Cỡ thật của bài viết do
+    // ActivityScorer giới hạn (6.000 ký tự gốc); trần này chỉ chặn body bậy bạ.
+    private static final int MAX_ANSWER_CHARS = 40_000;
 
     record Section(String name, List<PublishedCourses.ExamActivity> activities) {
     }
@@ -76,7 +77,7 @@ class ExamService {
         limiter.check(RateLimiter.key("exam-start:student", studentId.toString()), settings.getInt("exam.starts_per_hour"), WINDOW);
         Optional<ExamStore.Attempt> open = store.findOpen(studentId, centerId, lessonId);
         if (open.isPresent() && open.get().overdue()) {
-            store.finalizeAttempt(open.get().id(), studentId, centerId);
+            store.finalizeAttempt(open.get().id(), studentId, centerId, false);
             open = Optional.empty();
         }
         ExamStore.Attempt attempt;
@@ -94,7 +95,7 @@ class ExamService {
     ExamState get(UUID studentId, UUID centerId, UUID attemptId) {
         ExamStore.Attempt attempt = store.find(attemptId, studentId, centerId).orElseThrow(ExamStore::notFound);
         if (!attempt.submitted() && attempt.overdue()) {
-            attempt = store.finalizeAttempt(attemptId, studentId, centerId);
+            attempt = store.finalizeAttempt(attemptId, studentId, centerId, false);
         }
         return state(attempt);
     }
@@ -106,7 +107,7 @@ class ExamService {
      *                      sai: phần đã lưu được tự nộp), 404 {@code ACTIVITY_NOT_FOUND}, 400 {@code ANSWER_INVALID}
      */
     void saveAnswer(UUID studentId, UUID centerId, UUID attemptId, UUID activityId, JsonNode answer) {
-        limiter.check(RateLimiter.key("exam-save:student", studentId.toString()), settings.getInt("learning.attempts_per_hour"), WINDOW);
+        limiter.check(RateLimiter.key("exam-save:student", studentId.toString()), settings.getInt("exam.saves_per_hour"), WINDOW);
         if (answer == null || answer.toString().length() > MAX_ANSWER_CHARS) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ANSWER_INVALID", "Câu trả lời không hợp lệ: thiếu hoặc quá dài.");
         }
@@ -116,14 +117,14 @@ class ExamService {
         if (!store.saveAnswer(attemptId, studentId, centerId, activityId, answer)) {
             // Thua một cuộc đua: vừa nộp, hoặc vừa quá giờ giữa hai câu lệnh.
             requireOpen(store.find(attemptId, studentId, centerId).orElseThrow(ExamStore::notFound));
-            store.finalizeAttempt(attemptId, studentId, centerId);
+            store.finalizeAttempt(attemptId, studentId, centerId, false);
             throw timeUp();
         }
     }
 
     /** Nộp cả đề. Nộp lần hai (hay song song) trả đúng kết quả đã có; nộp sau deadline vẫn nhận phần đã lưu, đánh dấu tự nộp. */
     ExamState submit(UUID studentId, UUID centerId, UUID attemptId) {
-        return state(store.finalizeAttempt(attemptId, studentId, centerId));
+        return state(store.finalizeAttempt(attemptId, studentId, centerId, true));
     }
 
     // ── Hỗ trợ ────────────────────────────────────────────────────────────────
@@ -133,7 +134,7 @@ class ExamService {
             throw new ApiException(HttpStatus.CONFLICT, "EXAM_SUBMITTED", "Bài thi đã nộp.");
         }
         if (attempt.overdue()) {
-            store.finalizeAttempt(attempt.id(), attempt.studentId(), attempt.centerId());
+            store.finalizeAttempt(attempt.id(), attempt.studentId(), attempt.centerId(), false);
             throw timeUp();
         }
     }

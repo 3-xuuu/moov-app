@@ -9,6 +9,7 @@ import com.moovpark.moovapp.content.internal.activity.ActivityContent;
 import com.moovpark.moovapp.content.internal.activity.ActivityScorer;
 import com.moovpark.moovapp.content.internal.activity.ActivityTokens;
 import com.moovpark.moovapp.content.internal.activity.ActivityType;
+import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -83,6 +84,7 @@ public class PublishedCourses {
     private final ActivityScorer scorer;
     private final ActivityDelivery delivery;
     private final ActivityTokens tokens;
+    private final PlatformSettings settings;
     // LRU theo lần dùng. Snapshot bất biến nên không bao giờ cần xoá vì "cũ"; chỉ cần chặn kích thước.
     private final Map<UUID, Snapshot> cache = Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
         @Override
@@ -94,7 +96,9 @@ public class PublishedCourses {
     // còn lại chờ rồi dùng kết quả. Không có thì mỗi request tự parse cả snapshot: đúng lúc cả lớp vừa mở bài mới.
     private final Map<UUID, Object> loading = new java.util.concurrent.ConcurrentHashMap<>();
 
-    PublishedCourses(JdbcClient jdbc, ObjectMapper json, ActivityCodec codec, ActivityScorer scorer, ActivityDelivery delivery, ActivityTokens tokens) {
+    PublishedCourses(JdbcClient jdbc, ObjectMapper json, ActivityCodec codec, ActivityScorer scorer, ActivityDelivery delivery, ActivityTokens tokens,
+                     PlatformSettings settings) {
+        this.settings = settings;
         this.jdbc = jdbc;
         this.json = json;
         this.codec = codec;
@@ -329,8 +333,15 @@ public class PublishedCourses {
                             node.path("section").isTextual() ? node.path("section").asText() : null, codec.read(type, node.path("content"))));
                     outlines.add(new ActivityOutline(id, type.name(), title, points));
                 }
-                lessons.add(new LessonOutline(lessonId, lesson.path("title").asText(), lessonKind,
-                        lesson.path("timeLimitMinutes").isNumber() ? lesson.path("timeLimitMinutes").asInt() : null, List.copyOf(outlines)));
+                // Bản xuất bản trước V14 (schema 1 và 2) chưa có giờ làm bài: bài EXAM của nó lấy giờ mặc định thay vì bị khoá.
+                // Integer tường minh: một ba ngôi trộn int với Integer null sẽ unbox và ném NullPointerException.
+                Integer timeLimit = null;
+                if (lesson.path("timeLimitMinutes").isNumber()) {
+                    timeLimit = lesson.path("timeLimitMinutes").asInt();
+                } else if ("EXAM".equals(lessonKind)) {
+                    timeLimit = settings.getInt("exam.default_minutes");
+                }
+                lessons.add(new LessonOutline(lessonId, lesson.path("title").asText(), lessonKind, timeLimit, List.copyOf(outlines)));
             }
             modules.add(new ModuleOutline(UUID.fromString(module.path("id").asText()), module.path("title").asText(), List.copyOf(lessons)));
         }

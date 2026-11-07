@@ -39,4 +39,7 @@ INSERT INTO platform_settings (key, value) VALUES
     -- Số lần bắt đầu hoặc mở lại bài thi mỗi giờ của một học sinh.
     ('exam.starts_per_hour', '20'),
     -- Dung sai (giây) sau deadline cho lần lưu và nộp cuối, bù độ trễ mạng. Quá mức này server tự nộp phần đã lưu.
-    ('exam.grace_seconds', '30');
+    ('exam.grace_seconds', '30'),
+    -- Lần lưu nháp mỗi giờ của một học sinh: app tự lưu khi học sinh gõ bài viết hay đổi đáp án, nên rộng hơn nhiều so với
+    -- learning.attempts_per_hour (mỗi lần nộp một bài tập).
+    ('exam.saves_per_hour', '3000');

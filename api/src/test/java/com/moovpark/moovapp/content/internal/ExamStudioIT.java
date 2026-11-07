@@ -151,6 +151,16 @@ class ExamStudioIT {
     }
 
     @Test
+    void publishingRefusesAStandardLessonThatHoldsExamOnlyContent() throws Exception {
+        UUID standard = addLesson("Thường", "STANDARD");
+        addActivity(standard, "MCQ", MCQ, null).andExpect(status().isCreated());
+        // Luật đã giữ lúc ghi; giả lập dữ liệu sai (ghi thẳng DB) để kiểm tra chốt cuối lúc xuất bản.
+        jdbc.update("UPDATE activities SET section = 'Reading' WHERE lesson_id = ?", standard);
+        send(post(base() + "/publish"), "a", ownerA, Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("LESSON_INVALID"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM course_versions", Long.class)).isZero();
+    }
+
+    @Test
     void thePublishedSnapshotKeepsTheTimeLimitAndSections() throws Exception {
         UUID exam = addLesson("Thi", "EXAM");
         addActivity(exam, "MCQ", MCQ, "Reading").andExpect(status().isCreated());

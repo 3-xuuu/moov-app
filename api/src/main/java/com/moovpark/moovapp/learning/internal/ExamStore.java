@@ -117,17 +117,21 @@ class ExamStore {
      * (lần thi đầu của học sinh là lần tính điểm, như mọi bài tập), rồi đóng lần thi. Nộp lần hai (hay song song) trả đúng kết quả
      * đã lưu: dòng bị khoá nên chỉ một bên chấm.
      *
+     * @param manual lệnh nộp của chính học sinh (false: server nộp thay vì hết giờ)
+     *
      * @throws ApiException 404 {@code EXAM_NOT_FOUND}
      */
     @Transactional
-    Attempt finalizeAttempt(UUID attemptId, UUID studentId, UUID centerId) {
+    Attempt finalizeAttempt(UUID attemptId, UUID studentId, UUID centerId, boolean manual) {
         Attempt locked = jdbc.sql(SELECT + "WHERE id = :id AND student_id = :student AND center_id = :center FOR UPDATE")
                 .param("grace", grace()).param("id", attemptId).param("student", studentId).param("center", centerId)
                 .query(this::map).optional().orElseThrow(ExamStore::notFound);
         if (locked.submitted()) {
             return locked;
         }
-        boolean auto = jdbc.sql("SELECT clock_timestamp() > deadline_at FROM exam_attempts WHERE id = :id").param("id", attemptId).query(Boolean.class).single();
+        // Tự nộp khi server nộp thay (lần mở, lưu hay nộp trễ thấy quá hạn), hoặc khi lệnh nộp của học sinh đến sau cả dung sai.
+        // Học sinh bấm nộp trong dung sai thì là nộp tay, dù đã quá deadline vài giây.
+        boolean auto = !manual || locked.overdue();
 
         List<PublishedCourses.ExamScore> scores = published.scoreExam(locked.versionId(), locked.courseId(), locked.lessonId(), locked.answers());
         ObjectNode result = json.createObjectNode();

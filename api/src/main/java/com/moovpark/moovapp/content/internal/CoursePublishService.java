@@ -67,6 +67,11 @@ class CoursePublishService {
                 if (lesson.activities().isEmpty()) {
                     throw new ApiException(HttpStatus.CONFLICT, "LESSON_EMPTY", "Bài học \"" + lesson.title() + "\" chưa có bài tập. Thêm bài tập hoặc xoá bài học.");
                 }
+                // Phần (kỹ năng) và bài viết chỉ có trong đề thi. ActivityService và updateLesson đã giữ luật này lúc ghi; kiểm tra lại ở đây
+                // vì CHECK của DB không đọc được bảng khác, và một bản xuất bản sai thì không sửa được (course_versions bất biến).
+                if (!"EXAM".equals(lesson.kind()) && lesson.activities().stream().anyMatch(a -> a.section() != null || "WRITING".equals(a.type()))) {
+                    throw new ApiException(HttpStatus.CONFLICT, "LESSON_INVALID", "Bài học \"" + lesson.title() + "\" có bài viết hoặc phần của đề thi nhưng không phải đề thi.");
+                }
             }
         }
         if (!draft.hasUnpublishedChanges()) {
