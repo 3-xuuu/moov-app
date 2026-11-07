@@ -93,6 +93,16 @@ public class ActivityScorer {
         };
     }
 
+    /**
+     * Bài chưa trả lời lúc hết giờ hay nộp đề thi: loại chấm điểm được 0 điểm, loại không chấm (CONTENT, FLASHCARD, WRITING) tính
+     * là đã qua (như khi nộp bình thường). Không có đáp án đúng trong phản hồi: học sinh chưa làm thì không có gì để so.
+     */
+    public Result unanswered(ActivityType type) {
+        ObjectNode feedback = mapper.createObjectNode();
+        feedback.put("unanswered", true);
+        return new Result(type.scored() ? 0 : 1, feedback);
+    }
+
     // ── Từng loại ─────────────────────────────────────────────────────────────
 
     private Result scoreMcq(ActivityContent.Mcq mcq, McqAnswer answer) {

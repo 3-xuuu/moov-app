@@ -67,7 +67,7 @@ public class PublishedCourses {
     public record Scored(UUID lessonId, int version, String type, int pointsPossible, double fraction, JsonNode feedback) {
     }
 
-    private record PublishedActivity(UUID id, UUID lessonId, String lessonKind, ActivityType type, String title, int points, ActivityContent content) {
+    private record PublishedActivity(UUID id, UUID lessonId, String lessonKind, ActivityType type, String title, int points, String section, ActivityContent content) {
     }
 
     /** @param ownerCenterId trung tâm soạn khoá (với khoá kho là trung tâm MOOV): media của bài thuộc trung tâm này */
@@ -171,6 +171,94 @@ public class PublishedCourses {
         return Optional.of(new Scored(activity.lessonId(), snapshot.get().version(), activity.type().name(), activity.points(), result.fraction(), result.feedback()));
     }
 
+    // ── Đề thi (plan mục 4.9, B4b) ────────────────────────────────────────────
+
+    /** Bản đề thi mới nhất: học sinh bắt đầu thi trên bản này và giữ nó tới hết lần thi. */
+    public record ExamHead(UUID versionId, String title, int timeLimitMinutes) {
+    }
+
+    /** @param section phần (kỹ năng) trong đề; null là phần chung */
+    public record ExamActivity(UUID id, String type, String title, int points, String section, JsonNode content) {
+    }
+
+    public record DeliveredExam(String title, int timeLimitMinutes, List<ExamActivity> activities) {
+    }
+
+    /**
+     * @param answered đã có câu trả lời lúc chấm; false là bỏ trống
+     * @param graded bài chấm điểm được (WRITING, CONTENT, FLASHCARD thì không: lưu cho giáo viên xem, không tính điểm)
+     */
+    public record ExamScore(UUID activityId, String section, boolean answered, boolean graded, Scored scored) {
+    }
+
+    /** Rỗng nếu khoá chưa xuất bản, không thuộc trung tâm này, hoặc bài học không phải đề thi. */
+    public Optional<ExamHead> latestExam(UUID centerId, UUID courseId, UUID lessonId) {
+        return latest(centerId, courseId).flatMap(snapshot -> examLesson(snapshot, lessonId)
+                .map(lesson -> new ExamHead(snapshot.versionId(), lesson.title(), lesson.timeLimitMinutes())));
+    }
+
+    /**
+     * Đề thi của đúng bản {@code versionId} (đã lưu lúc bắt đầu thi), đã bỏ đáp án, URL media ký. Người gọi đã kiểm tra lần thi
+     * thuộc học sinh và trung tâm: {@code versionId} đến từ dòng {@code exam_attempts}, không từ client.
+     */
+    public Optional<DeliveredExam> deliverExam(UUID versionId, UUID courseId, UUID lessonId) {
+        Snapshot snapshot = snapshot(versionId, courseId);
+        return examLesson(snapshot, lessonId).map(lesson -> {
+            List<ActivityDelivery.Source> sources = lesson.activities().stream().map(a -> snapshot.activities().get(a.id()))
+                    .map(a -> new ActivityDelivery.Source(snapshot.versionId(), a.id(), a.type().name(), a.title(), a.points(), a.content())).toList();
+            List<ExamActivity> delivered = delivery.deliver(snapshot.ownerCenterId(), sources).stream()
+                    .map(d -> new ExamActivity(d.id(), d.type(), d.title(), d.points(), snapshot.activities().get(d.id()).section(), d.content())).toList();
+            return new DeliveredExam(lesson.title(), lesson.timeLimitMinutes(), delivered);
+        });
+    }
+
+    /**
+     * Kiểm tra câu trả lời lưu nháp: bài tập phải thuộc đề, câu trả lời đúng định dạng (chấm thử và bỏ kết quả, không trả gì về).
+     *
+     * @throws ApiException 404 {@code ACTIVITY_NOT_FOUND}, 400 {@code ANSWER_INVALID}
+     */
+    public void checkExamAnswer(UUID versionId, UUID courseId, UUID lessonId, UUID activityId, JsonNode answer) {
+        Snapshot snapshot = snapshot(versionId, courseId);
+        PublishedActivity activity = examLesson(snapshot, lessonId).flatMap(lesson -> lesson.activities().stream().filter(a -> a.id().equals(activityId)).findFirst())
+                .map(a -> snapshot.activities().get(a.id()))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập trong đề thi."));
+        scorer.score(activity.content(), answer, (purpose, itemId) -> tokens.token(purpose, versionId, activityId, itemId));
+    }
+
+    /**
+     * Chấm cả đề theo bản {@code versionId}, theo thứ tự đề. Bài bỏ trống (hoặc câu trả lời đã lưu mà bộ chấm giờ không nhận, chỉ
+     * xảy ra khi code chấm đổi giữa lúc lưu và lúc nộp) được tính như chưa làm, không làm hỏng cả lần nộp.
+     */
+    public List<ExamScore> scoreExam(UUID versionId, UUID courseId, UUID lessonId, Map<UUID, JsonNode> answers) {
+        Snapshot snapshot = snapshot(versionId, courseId);
+        LessonOutline lesson = examLesson(snapshot, lessonId).orElseThrow(() -> new IllegalStateException("Bản " + versionId + " không có đề thi " + lessonId));
+        List<ExamScore> scores = new ArrayList<>();
+        for (ActivityOutline outline : lesson.activities()) {
+            PublishedActivity activity = snapshot.activities().get(outline.id());
+            JsonNode answer = answers.get(outline.id());
+            ActivityScorer.Result result = null;
+            if (answer != null) {
+                try {
+                    result = scorer.score(activity.content(), answer, (purpose, itemId) -> tokens.token(purpose, versionId, activity.id(), itemId));
+                } catch (ApiException e) {
+                    result = null;
+                }
+            }
+            boolean answered = result != null;
+            if (!answered) {
+                result = scorer.unanswered(activity.type());
+            }
+            scores.add(new ExamScore(activity.id(), activity.section(), answered, activity.type().scored(),
+                    new Scored(lessonId, snapshot.version(), activity.type().name(), activity.points(), result.fraction(), result.feedback())));
+        }
+        return scores;
+    }
+
+    private static Optional<LessonOutline> examLesson(Snapshot snapshot, UUID lessonId) {
+        return snapshot.outline().modules().stream().flatMap(m -> m.lessons().stream())
+                .filter(l -> l.id().equals(lessonId) && "EXAM".equals(l.kind()) && l.timeLimitMinutes() != null).findFirst();
+    }
+
     /**
      * Bài học của đề thi (EXAM) KHÔNG phát và không chấm từng bài ở đây: phát từng bài không có giờ đếm ngược, và chấm từng
      * bài trả đáp án ngay giữa lúc đang thi. Đề thi đi qua luồng thi riêng (một lần làm có giờ, nộp cả đề).
@@ -237,7 +325,8 @@ public class PublishedCourses {
                     int points = node.path("points").asInt();
                     String title = node.path("title").asText();
                     // Nội dung đã qua ActivityCodec lúc lưu; đọc lỗi ở đây là dữ liệu hỏng, không phải lỗi người dùng.
-                    activities.put(id, new PublishedActivity(id, lessonId, lessonKind, type, title, points, codec.read(type, node.path("content"))));
+                    activities.put(id, new PublishedActivity(id, lessonId, lessonKind, type, title, points,
+                            node.path("section").isTextual() ? node.path("section").asText() : null, codec.read(type, node.path("content"))));
                     outlines.add(new ActivityOutline(id, type.name(), title, points));
                 }
                 lessons.add(new LessonOutline(lessonId, lesson.path("title").asText(), lessonKind,

@@ -1,0 +1,226 @@
+package com.moovpark.moovapp.learning.internal;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.shared.error.ApiException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Bảng {@code exam_attempts} (plan mục 4.9): các bước ghi ngắn của một lần thi, mỗi bước một transaction. Giờ luôn lấy từ đồng hồ
+ * của DB ({@code clock_timestamp()}), không từ Java hay client: hai instance api lệch giờ nhau vẫn thấy cùng một deadline.
+ *
+ * <p>{@link #finalizeAttempt} khoá dòng rồi chấm và ghi kết quả trong CÙNG transaction. Không có lời gọi mạng nào trong đó (chấm
+ * chỉ tính trên snapshot đã cache), nên giữ khoá dòng không nguy hiểm; lưu nháp đang chờ khoá sẽ thấy lần thi đã nộp.</p>
+ */
+@Service
+class ExamStore {
+
+    /**
+     * @param serverNow giờ của DB lúc đọc, để app căn đồng hồ đếm ngược theo server
+     * @param overdue quá deadline cộng dung sai: không nhận lưu hay nộp nữa, chỉ còn tự nộp phần đã lưu
+     * @param answers câu trả lời lưu nháp; {@code result} chỉ có khi đã nộp
+     */
+    record Attempt(UUID id, UUID studentId, UUID centerId, UUID courseId, UUID lessonId, UUID versionId, String status, Instant startedAt,
+                   Instant deadlineAt, Instant serverNow, boolean overdue, boolean autoSubmitted, Map<UUID, JsonNode> answers, JsonNode result) {
+
+        boolean submitted() {
+            return "SUBMITTED".equals(status);
+        }
+    }
+
+    private static final String SELECT = """
+            SELECT id, student_id, center_id, course_id, lesson_id, version_id, status, started_at, deadline_at, clock_timestamp() AS server_now,
+                   (clock_timestamp() > deadline_at + make_interval(secs => CAST(:grace AS double precision))) AS overdue,
+                   auto_submitted, answers::text AS answers, result::text AS result
+              FROM exam_attempts\s""";
+
+    private final JdbcClient jdbc;
+    private final ObjectMapper json;
+    private final PlatformSettings settings;
+    private final PublishedCourses published;
+    private final AttemptStore attempts;
+
+    ExamStore(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, PublishedCourses published, AttemptStore attempts) {
+        this.jdbc = jdbc;
+        this.json = json;
+        this.settings = settings;
+        this.published = published;
+        this.attempts = attempts;
+    }
+
+    @Transactional(readOnly = true)
+    Optional<Attempt> find(UUID attemptId, UUID studentId, UUID centerId) {
+        return jdbc.sql(SELECT + "WHERE id = :id AND student_id = :student AND center_id = :center")
+                .param("grace", grace()).param("id", attemptId).param("student", studentId).param("center", centerId)
+                .query(this::map).optional();
+    }
+
+    @Transactional(readOnly = true)
+    Optional<Attempt> findOpen(UUID studentId, UUID centerId, UUID lessonId) {
+        return jdbc.sql(SELECT + "WHERE student_id = :student AND center_id = :center AND lesson_id = :lesson AND status = 'IN_PROGRESS'")
+                .param("grace", grace()).param("student", studentId).param("center", centerId).param("lesson", lessonId)
+                .query(this::map).optional();
+    }
+
+    /**
+     * Mở một lần thi, hoặc trả lần đang mở nếu hai request bắt đầu cùng lúc (chỉ mục duy nhất một phần
+     * {@code ux_exam_attempts_open} chặn lần thứ hai).
+     */
+    @Transactional
+    Attempt start(UUID studentId, UUID centerId, UUID courseId, UUID lessonId, UUID versionId, int minutes) {
+        jdbc.sql("""
+                        INSERT INTO exam_attempts (student_id, center_id, course_id, lesson_id, version_id, deadline_at)
+                        VALUES (:student, :center, :course, :lesson, :version, clock_timestamp() + make_interval(mins => :minutes))
+                        ON CONFLICT (student_id, center_id, lesson_id) WHERE status = 'IN_PROGRESS' DO NOTHING""")
+                .param("student", studentId).param("center", centerId).param("course", courseId).param("lesson", lessonId)
+                .param("version", versionId).param("minutes", minutes).update();
+        return findOpen(studentId, centerId, lessonId).orElseThrow(() -> new IllegalStateException("Không mở được lần thi cho bài " + lessonId));
+    }
+
+    /**
+     * Lưu một câu trả lời nháp bằng MỘT câu UPDATE có điều kiện (còn mở, chưa quá deadline cộng dung sai): không đọc rồi mới
+     * ghi, nên không lọt qua deadline hay đè lên lần nộp đang chấm.
+     *
+     * @return true nếu đã lưu; false nếu lần thi đã nộp hoặc đã quá giờ (người gọi tra lý do)
+     */
+    @Transactional
+    boolean saveAnswer(UUID attemptId, UUID studentId, UUID centerId, UUID activityId, JsonNode answer) {
+        return jdbc.sql("""
+                        UPDATE exam_attempts SET answers = jsonb_set(answers, ARRAY[CAST(:activity AS text)], CAST(:answer AS jsonb), true)
+                         WHERE id = :id AND student_id = :student AND center_id = :center AND status = 'IN_PROGRESS'
+                           AND clock_timestamp() <= deadline_at + make_interval(secs => CAST(:grace AS double precision))""")
+                .param("activity", activityId.toString()).param("answer", text(answer)).param("grace", grace())
+                .param("id", attemptId).param("student", studentId).param("center", centerId).update() == 1;
+    }
+
+    /**
+     * Nộp: chấm cả đề theo bản đề lúc bắt đầu thi, ghi từng bài vào {@code activity_attempts} và {@code activity_progress}
+     * (lần thi đầu của học sinh là lần tính điểm, như mọi bài tập), rồi đóng lần thi. Nộp lần hai (hay song song) trả đúng kết quả
+     * đã lưu: dòng bị khoá nên chỉ một bên chấm.
+     *
+     * @throws ApiException 404 {@code EXAM_NOT_FOUND}
+     */
+    @Transactional
+    Attempt finalizeAttempt(UUID attemptId, UUID studentId, UUID centerId) {
+        Attempt locked = jdbc.sql(SELECT + "WHERE id = :id AND student_id = :student AND center_id = :center FOR UPDATE")
+                .param("grace", grace()).param("id", attemptId).param("student", studentId).param("center", centerId)
+                .query(this::map).optional().orElseThrow(ExamStore::notFound);
+        if (locked.submitted()) {
+            return locked;
+        }
+        boolean auto = jdbc.sql("SELECT clock_timestamp() > deadline_at FROM exam_attempts WHERE id = :id").param("id", attemptId).query(Boolean.class).single();
+
+        List<PublishedCourses.ExamScore> scores = published.scoreExam(locked.versionId(), locked.courseId(), locked.lessonId(), locked.answers());
+        ObjectNode result = json.createObjectNode();
+        ArrayNode activities = result.putArray("activities");
+        Map<String, int[]> sections = new LinkedHashMap<>();
+        int earnedTotal = 0;
+        int possibleTotal = 0;
+        for (PublishedCourses.ExamScore score : scores) {
+            // Id lần nộp suy ra từ (lần thi, bài tập): chạy lại cũng ra đúng id đó, nên không bao giờ tính hai lần.
+            UUID clientId = UUID.nameUUIDFromBytes(("exam:" + attemptId + ":" + score.activityId()).getBytes(StandardCharsets.UTF_8));
+            JsonNode answer = locked.answers().getOrDefault(score.activityId(), json.createObjectNode());
+            AttemptStore.Outcome outcome = attempts.record(studentId, centerId, locked.courseId(), score.activityId(), clientId, answer, score.scored());
+
+            ObjectNode node = activities.addObject();
+            node.put("id", score.activityId().toString());
+            node.put("type", score.scored().type());
+            if (score.section() != null) {
+                node.put("section", score.section());
+            }
+            node.put("answered", score.answered());
+            node.put("graded", score.graded());
+            node.put("fraction", outcome.fraction());
+            node.put("correct", score.graded() && outcome.fraction() >= 1.0);
+            node.put("pointsPossible", outcome.pointsPossible());
+            node.put("pointsEarned", outcome.pointsEarned());
+            node.set("feedback", outcome.feedback());
+
+            // Điểm phần: chỉ bài chấm được. Bài viết đã nộp đếm riêng (chờ giáo viên xem), không vào điểm.
+            int[] totals = sections.computeIfAbsent(score.section() == null ? "" : score.section(), k -> new int[3]);
+            if (score.graded()) {
+                totals[0] += outcome.pointsEarned();
+                totals[1] += outcome.pointsPossible();
+                earnedTotal += outcome.pointsEarned();
+                possibleTotal += outcome.pointsPossible();
+            } else if (score.answered()) {
+                totals[2]++;
+            }
+        }
+        ArrayNode sectionNodes = result.putArray("sections");
+        sections.forEach((name, totals) -> {
+            ObjectNode node = sectionNodes.addObject();
+            if (!name.isEmpty()) {
+                node.put("name", name);
+            }
+            node.put("pointsEarned", totals[0]);
+            node.put("pointsPossible", totals[1]);
+            node.put("ungradedAnswers", totals[2]);
+        });
+        result.put("pointsEarned", earnedTotal);
+        result.put("pointsPossible", possibleTotal);
+
+        jdbc.sql("""
+                        UPDATE exam_attempts SET status = 'SUBMITTED', submitted_at = clock_timestamp(), auto_submitted = :auto,
+                               result = CAST(:result AS jsonb), points_earned = :earned, points_possible = :possible
+                         WHERE id = :id""")
+                .param("auto", auto).param("result", text(result)).param("earned", earnedTotal).param("possible", possibleTotal).param("id", attemptId).update();
+        return find(attemptId, studentId, centerId).orElseThrow(ExamStore::notFound);
+    }
+
+    private Attempt map(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
+        Map<UUID, JsonNode> answers = new HashMap<>();
+        JsonNode stored = read(rs.getString("answers"));
+        stored.fields().forEachRemaining(e -> answers.put(UUID.fromString(e.getKey()), e.getValue()));
+        String result = rs.getString("result");
+        OffsetDateTime deadline = rs.getObject("deadline_at", OffsetDateTime.class);
+        return new Attempt(rs.getObject("id", UUID.class), rs.getObject("student_id", UUID.class), rs.getObject("center_id", UUID.class),
+                rs.getObject("course_id", UUID.class), rs.getObject("lesson_id", UUID.class), rs.getObject("version_id", UUID.class),
+                rs.getString("status"), rs.getObject("started_at", OffsetDateTime.class).toInstant(), deadline.toInstant(),
+                rs.getObject("server_now", OffsetDateTime.class).toInstant(), rs.getBoolean("overdue"), rs.getBoolean("auto_submitted"),
+                Map.copyOf(answers), result == null ? null : read(result));
+    }
+
+    private BigDecimal grace() {
+        return BigDecimal.valueOf(settings.getInt("exam.grace_seconds"));
+    }
+
+    private JsonNode read(String text) {
+        try {
+            return json.readTree(text);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Dữ liệu lần thi không phải JSON", e);
+        }
+    }
+
+    private String text(JsonNode node) {
+        try {
+            return json.writeValueAsString(node);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    static ApiException notFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "EXAM_NOT_FOUND", "Không tìm thấy lần thi.");
+    }
+}

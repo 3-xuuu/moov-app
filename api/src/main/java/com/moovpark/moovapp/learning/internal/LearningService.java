@@ -146,7 +146,7 @@ class LearningService {
      * Quyền học còn hạn của chính học sinh này ở trung tâm này. Chưa từng kích hoạt khoá (hoặc khoá của trung tâm khác) là 404
      * như khoá không tồn tại; hết hạn là 403 riêng để app nhắc nhập mã gia hạn (Câu 11).
      */
-    private StudentEnrollments.Entitlement requireAccess(UUID studentId, UUID centerId, UUID courseId) {
+    StudentEnrollments.Entitlement requireAccess(UUID studentId, UUID centerId, UUID courseId) {
         StudentEnrollments.Entitlement entitlement = enrollments.find(studentId, centerId, courseId).orElseThrow(LearningService::courseNotFound);
         if (!entitlement.activeAt(Instant.now())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "ENROLLMENT_EXPIRED", "Khoá học đã hết hạn. Nhập mã mới để học tiếp.");
