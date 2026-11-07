@@ -4,6 +4,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -35,6 +38,32 @@ public class CenterLookup {
                 .param("slug", slug)
                 .query((rs, i) -> new CenterRef(rs.getObject("id", UUID.class), rs.getString("slug"), rs.getString("name"), rs.getString("status")))
                 .optional();
+    }
+
+    /**
+     * Thông tin hiển thị của trung tâm cho menu chuyển trung tâm của học sinh: không số dư, thành viên hay email.
+     *
+     * @param appName tên app đã chốt (tên app, hoặc tên trung tâm nếu chưa đặt)
+     * @param logoUrl null nếu chưa có logo
+     */
+    public record Brand(UUID id, String slug, String name, String appName, String primaryColor, String logoUrl, String status) {
+    }
+
+    /** Trung tâm loại CENTER trong danh sách id, một câu SELECT. Id không có hoặc là trung tâm MOOV thì vắng trong kết quả. */
+    @Transactional(readOnly = true)
+    public Map<UUID, Brand> brands(Collection<UUID> centerIds) {
+        Map<UUID, Brand> brands = new HashMap<>();
+        if (centerIds.isEmpty()) {
+            return brands;
+        }
+        jdbc.sql("""
+                        SELECT id, slug, name, COALESCE(app_name, name) AS app_name, primary_color, logo_url, status
+                          FROM centers WHERE kind = 'CENTER' AND id IN (:ids)""")
+                .param("ids", centerIds)
+                .query((rs, i) -> brands.put(rs.getObject("id", UUID.class), new Brand(rs.getObject("id", UUID.class), rs.getString("slug"),
+                        rs.getString("name"), rs.getString("app_name"), rs.getString("primary_color"), rs.getString("logo_url"), rs.getString("status"))))
+                .list();
+        return brands;
     }
 
     /** Trung tâm MOOV (kho giáo trình, plan mục 4.8): chỉ nó được đưa khoá vào kho, và nó không thêm khoá kho vào app. */

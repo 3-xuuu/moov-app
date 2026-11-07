@@ -25,6 +25,15 @@ public class StudentEnrollments {
         }
     }
 
+    /**
+     * Một trung tâm mà học sinh có khoá học.
+     *
+     * @param activeCourses số khoá còn hạn
+     * @param accessEnd hạn xa nhất trong các khoá của trung tâm này
+     */
+    public record CenterEnrollment(UUID centerId, int activeCourses, Instant accessEnd) {
+    }
+
     private final JdbcClient jdbc;
 
     StudentEnrollments(JdbcClient jdbc) {
@@ -39,6 +48,22 @@ public class StudentEnrollments {
                          WHERE student_id = :student AND center_id = :center ORDER BY access_end DESC LIMIT 100""")
                 .param("student", studentId).param("center", centerId)
                 .query((rs, i) -> entitlement(rs))
+                .list();
+    }
+
+    /**
+     * Mọi trung tâm học sinh từng kích hoạt khoá, hạn xa nhất trước: cho menu chuyển trung tâm. Chỉ dòng của chính học sinh;
+     * tối đa 50 trung tâm (một em học ở vài trung tâm là nhiều).
+     */
+    @Transactional(readOnly = true)
+    public List<CenterEnrollment> centers(UUID studentId) {
+        return jdbc.sql("""
+                        SELECT center_id, count(*) FILTER (WHERE access_end > now()) AS active_courses, max(access_end) AS access_end
+                          FROM enrollments WHERE student_id = :student
+                         GROUP BY center_id ORDER BY max(access_end) DESC LIMIT 50""")
+                .param("student", studentId)
+                .query((rs, i) -> new CenterEnrollment(rs.getObject("center_id", UUID.class), rs.getInt("active_courses"),
+                        rs.getObject("access_end", OffsetDateTime.class).toInstant()))
                 .list();
     }
 

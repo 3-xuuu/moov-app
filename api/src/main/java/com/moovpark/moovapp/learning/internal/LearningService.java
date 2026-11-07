@@ -151,7 +151,7 @@ class LearningService {
     }
 
     /** Id mọi bài tập học sinh đã làm ở trung tâm này. Một câu SELECT trên bảng cộng dồn, không quét lần nộp. */
-    private Set<UUID> doneActivities(UUID studentId, UUID centerId, UUID courseId) {
+    Set<UUID> doneActivities(UUID studentId, UUID centerId, UUID courseId) {
         // Có khoá thì lọc theo khoá (dùng ix_activity_progress_course): không tải tiến độ của mọi khoá khác ở mỗi lần mở bài.
         return new HashSet<>(jdbc.sql("SELECT activity_id FROM activity_progress WHERE student_id = :student AND center_id = :center"
                         + " AND (CAST(:course AS uuid) IS NULL OR course_id = :course)")
@@ -159,7 +159,7 @@ class LearningService {
     }
 
     /** Chỉ đếm bài tập có trong bản xuất bản mới nhất: bài giáo viên đã xoá không làm tiến độ lệch. */
-    private static CourseSummary summary(PublishedCourses.Outline outline, StudentEnrollments.Entitlement entitlement, Set<UUID> done, Instant now) {
+    static CourseSummary summary(PublishedCourses.Outline outline, StudentEnrollments.Entitlement entitlement, Set<UUID> done, Instant now) {
         int lessons = 0;
         int lessonsDone = 0;
         int activities = 0;

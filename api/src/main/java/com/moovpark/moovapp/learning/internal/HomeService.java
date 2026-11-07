@@ -1,0 +1,130 @@
+package com.moovpark.moovapp.learning.internal;
+
+import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.code.StudentEnrollments;
+import com.moovpark.moovapp.content.PublishedCourses;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Trang chủ của học sinh ở một trung tâm và menu chuyển trung tâm (plan mục 4.9, 4.10, tuần 5, lát B2).
+ *
+ * <p>Cả hai chỉ ĐỌC và KHÔNG qua {@code StudentDevices.requireActive}: cổng đó giành chỗ "máy đang học" và đánh dấu máy đã
+ * học (tính vào hạn mức tự xoá máy, plan mục 4.6), mà mở trang chủ chưa phải là đang học. Chỉ trả dữ liệu của chính học
+ * sinh (id lấy từ token). Mọi khoá lấy từ {@link PublishedCourses}, nên không bao giờ có bản nháp hay đáp án.</p>
+ */
+@Service
+class HomeService {
+
+    /** @param lastActivityAt lần nộp bài gần nhất của học sinh trong khoá này; null nếu chưa làm bài nào */
+    record HomeCourse(LearningService.CourseSummary course, Instant lastActivityAt) {
+    }
+
+    /** Bài học nên học tiếp: bài đầu tiên còn bài tập chưa làm, trong khoá em học gần nhất còn hạn. */
+    record Resume(UUID courseId, String courseTitle, UUID lessonId, String lessonTitle, String lessonKind,
+                  int lessonActivitiesTotal, int lessonActivitiesDone, int courseLessonsTotal, int courseLessonsDone) {
+    }
+
+    /** @param resume null nếu không còn gì để học tiếp (chưa có khoá còn hạn, hoặc đã làm hết) */
+    record Home(List<HomeCourse> courses, Resume resume) {
+    }
+
+    /**
+     * Một trung tâm của học sinh.
+     *
+     * @param current đúng trung tâm của host đang mở
+     * @param activeCourses số khoá còn hạn; 0 nghĩa là mọi khoá đã hết hạn (app nhắc nhập mã gia hạn)
+     * @param status ACTIVE, SUSPENDED hoặc CLOSED
+     */
+    record StudentCenter(String slug, String name, String appName, String primaryColor, String logoUrl, String status,
+                         boolean current, int activeCourses, Instant accessEnd) {
+    }
+
+    private final JdbcClient jdbc;
+    private final StudentEnrollments enrollments;
+    private final PublishedCourses published;
+    private final CenterLookup centers;
+    private final LearningService learning;
+
+    HomeService(JdbcClient jdbc, StudentEnrollments enrollments, PublishedCourses published, CenterLookup centers, LearningService learning) {
+        this.jdbc = jdbc;
+        this.enrollments = enrollments;
+        this.published = published;
+        this.centers = centers;
+        this.learning = learning;
+    }
+
+    /**
+     * Khoá còn hạn trước (em học gần nhất lên đầu, chưa làm bài nào thì theo hạn xa nhất), khoá hết hạn sau cùng.
+     * Khoá chưa xuất bản bản nào thì vắng, như {@code GET /api/student/courses}.
+     */
+    Home home(UUID studentId, UUID centerId) {
+        Instant now = Instant.now();
+        Set<UUID> done = learning.doneActivities(studentId, centerId, null);
+        Map<UUID, Instant> lastActivity = lastActivity(studentId, centerId);
+
+        record Entry(PublishedCourses.Outline outline, LearningService.CourseSummary summary, Instant last, boolean active) {
+        }
+        List<Entry> entries = enrollments.list(studentId, centerId).stream()
+                .map(entitlement -> published.outline(centerId, entitlement.courseId()).map(outline -> {
+                    LearningService.CourseSummary summary = LearningService.summary(outline, entitlement, done, now);
+                    return new Entry(outline, summary, lastActivity.get(outline.courseId()), entitlement.activeAt(now));
+                }))
+                .flatMap(Optional::stream)
+                // sort ổn định: cùng điều kiện thì giữ thứ tự của enrollments.list (hạn xa nhất trước)
+                .sorted(Comparator.comparing((Entry e) -> !e.active())
+                        .thenComparing(Comparator.comparing(Entry::last, Comparator.nullsLast(Comparator.reverseOrder()))))
+                .toList();
+
+        Resume resume = entries.stream().filter(Entry::active)
+                .map(e -> resumeIn(e.outline(), e.summary(), done)).flatMap(Optional::stream).findFirst().orElse(null);
+        return new Home(entries.stream().map(e -> new HomeCourse(e.summary(), e.last())).toList(), resume);
+    }
+
+    /**
+     * Mọi trung tâm học sinh có khoá, hạn xa nhất trước. Trung tâm lấy từ {@code enrollments} của chính học sinh, nên không
+     * lộ trung tâm nào khác. {@code currentSlug} chỉ để đánh dấu, không dùng để lọc.
+     */
+    List<StudentCenter> centers(UUID studentId, String currentSlug) {
+        List<StudentEnrollments.CenterEnrollment> rows = enrollments.centers(studentId);
+        Map<UUID, CenterLookup.Brand> brands = centers.brands(rows.stream().map(StudentEnrollments.CenterEnrollment::centerId).toList());
+        return rows.stream().flatMap(row -> Optional.ofNullable(brands.get(row.centerId())).map(brand ->
+                new StudentCenter(brand.slug(), brand.name(), brand.appName(), brand.primaryColor(), brand.logoUrl(), brand.status(),
+                        brand.slug().equals(currentSlug), row.activeCourses(), row.accessEnd())).stream()).toList();
+    }
+
+    private static Optional<Resume> resumeIn(PublishedCourses.Outline outline, LearningService.CourseSummary summary, Set<UUID> done) {
+        for (PublishedCourses.ModuleOutline module : outline.modules()) {
+            for (PublishedCourses.LessonOutline lesson : module.lessons()) {
+                int total = lesson.activities().size();
+                int lessonDone = (int) lesson.activities().stream().filter(a -> done.contains(a.id())).count();
+                // Bài không có bài tập (bản xuất bản schema 1) không có gì để làm.
+                if (total > 0 && lessonDone < total) {
+                    return Optional.of(new Resume(outline.courseId(), outline.title(), lesson.id(), lesson.title(), lesson.kind(),
+                            total, lessonDone, summary.lessonsTotal(), summary.lessonsDone()));
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Lần nộp bài gần nhất theo khoá: một câu SELECT trên bảng cộng dồn (ix_activity_progress_course), không quét lần nộp. */
+    private Map<UUID, Instant> lastActivity(UUID studentId, UUID centerId) {
+        Map<UUID, Instant> last = new HashMap<>();
+        jdbc.sql("SELECT course_id, max(updated_at) AS last FROM activity_progress WHERE student_id = :student AND center_id = :center GROUP BY course_id")
+                .param("student", studentId).param("center", centerId)
+                .query((rs, i) -> last.put(rs.getObject("course_id", UUID.class), rs.getObject("last", OffsetDateTime.class).toInstant()))
+                .list();
+        return last;
+    }
+}
