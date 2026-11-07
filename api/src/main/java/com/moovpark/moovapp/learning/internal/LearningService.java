@@ -53,8 +53,8 @@ class LearningService {
     record LessonView(UUID id, String title, String kind, List<ActivityView> activities) {
     }
 
-    /** @param counted lần nộp đầu của bài tập này: chỉ lần này tính điểm; @param replay gửi lại một lần nộp đã có */
     /**
+     * @param counted lần nộp đầu của bài tập này: chỉ lần này tính điểm; @param replay gửi lại một lần nộp đã có
      * @param xpGained XP vừa cộng (chỉ lần làm đầu, 0 nếu gửi lại); @param streak chuỗi ngày hiện tại, null nếu gửi lại;
      *                 @param newBadges huy hiệu vừa mở ({@code Gamification.Badge})
      */

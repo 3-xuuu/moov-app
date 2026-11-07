@@ -176,33 +176,37 @@ class ExamIT {
         assertThat(result.at("/activities/2/correct").asBoolean()).as("Reading MCQ chọn sai").isFalse();
         assertThat(result.at("/activities/1/correct").asBoolean()).isTrue();
 
-        // Mỗi bài của đề (kể cả bài chép và bài viết) có một lần nộp và một dòng tiến độ; lần thi đầu là lần tính điểm.
-        assertThat(count("activity_attempts")).isEqualTo(5);
-        assertThat(count("activity_progress")).isEqualTo(5);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM activity_attempts WHERE counted", Long.class)).isEqualTo(5);
+        // Mỗi bài ĐÃ TRẢ LỜI (4 bài, kể cả bài viết) có một lần nộp và một dòng tiến độ; bài chép chưa xem thì không ghi gì.
+        assertThat(count("activity_attempts")).isEqualTo(4);
+        assertThat(count("activity_progress")).isEqualTo(4);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM activity_attempts WHERE counted", Long.class)).isEqualTo(4);
         assertThat(jdbc.queryForObject("SELECT answer->>'text' FROM activity_attempts WHERE activity_id = ?", String.class, writing)).isEqualTo("My name is An.");
         mvc.perform(getS("/api/student/courses/" + course, anna, "a")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.modules[0].lessons[0].activitiesDone").value(5));
+                .andExpect(jsonPath("$.modules[0].lessons[0].activitiesDone").value(4));
 
         // Nộp lần hai trả đúng kết quả đã có, không ghi thêm; xem lại bằng GET cũng vậy; lưu nháp sau khi nộp là 409.
         JsonNode second = body(submit(anna, "a", attempt).andExpect(status().isOk()));
         assertThat(second.get("result")).isEqualTo(result);
-        assertThat(count("activity_attempts")).isEqualTo(5);
+        assertThat(count("activity_attempts")).isEqualTo(4);
         get(anna, "a", attempt).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUBMITTED")).andExpect(jsonPath("$.result.pointsEarned").value(20));
         save(anna, "a", attempt, listening, "{\"optionIds\":[\"b\"]}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXAM_SUBMITTED"));
     }
 
     @Test
-    void anEmptySubmissionScoresZeroMarksEveryActivityUnansweredAndStillClosesTheLesson() throws Exception {
+    void anEmptySubmissionScoresZeroMarksEveryActivityUnansweredAndRecordsNothing() throws Exception {
         UUID attempt = attemptId(start(anna, "a"));
         submit(anna, "a", attempt).andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.pointsEarned").value(0))
                 .andExpect(jsonPath("$.result.pointsPossible").value(30))
                 .andExpect(jsonPath("$.result.activities[1].answered").value(false))
                 .andExpect(jsonPath("$.result.activities[1].feedback.unanswered").value(true));
+        // Nộp trắng không ghi lần nộp hay tiến độ nào, không XP, không streak, không huy hiệu, và không đốt "lần làm đầu" của bài nào.
+        assertThat(count("activity_attempts")).isZero();
+        assertThat(count("activity_progress")).isZero();
+        assertThat(count("student_stats")).isZero();
+        assertThat(count("student_badges")).isZero();
         // Bài bỏ trống không lộ đáp án đúng.
-        assertThat(jdbc.queryForObject("SELECT result::text FROM activity_attempts WHERE activity_id = ?", String.class, listening)).doesNotContain("secret");
-        assertThat(count("activity_progress")).isEqualTo(5);
+        assertThat(jdbc.queryForObject("SELECT result::text FROM exam_attempts WHERE id = ?", String.class, attempt)).doesNotContain("secret");
     }
 
     @Test
@@ -236,7 +240,7 @@ class ExamIT {
                 .andExpect(jsonPath("$.result.pointsEarned").value(20))
                 .andExpect(jsonPath("$.result.activities[3].answered").value(false));
         submit(anna, "a", attempt).andExpect(status().isOk()).andExpect(jsonPath("$.autoSubmitted").value(true));
-        assertThat(count("activity_progress")).isEqualTo(5);
+        assertThat(count("activity_progress")).as("chỉ 2 bài đã lưu").isEqualTo(2);
     }
 
     @Test
@@ -296,35 +300,48 @@ class ExamIT {
     }
 
     @Test
-    void aPerfectExamEarnsXpAndTheBadgeOnceAndAnImperfectOneDoesNot() throws Exception {
-        // Sai một câu: có XP của phần đúng nhưng không có huy hiệu điểm tuyệt đối.
+    void thePerfectExamBadgeGoesToTheFirstAttemptOnlyAndXpToo() throws Exception {
+        // Lần thi đầu sai một câu: có XP của phần đúng, không có huy hiệu điểm tuyệt đối.
         UUID first = attemptId(start(anna, "a"));
-        save(anna, "a", first, listening, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
-        save(anna, "a", first, reading, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
-        save(anna, "a", first, fill, "{\"answers\":[\"go-secret\"]}").andExpect(status().isNoContent());
+        answerAll(anna, first, "a", "a");
         submit(anna, "a", first).andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.xpGained").value(20)).andExpect(jsonPath("$.result.streak").value(1))
                 .andExpect(jsonPath("$.result.newBadges[?(@=='FIRST_ACTIVITY')]").exists())
                 .andExpect(jsonPath("$.result.newBadges[?(@=='EXAM_PERFECT')]").doesNotExist());
-
-        // Thi lại đúng hết: không thêm XP (chỉ lần thi đầu tính), nhưng mở huy hiệu điểm tuyệt đối của đề này, một lần.
+        // Thi lại đúng hết: đã thấy đáp án nên không có XP lẫn huy hiệu (chỉ lần thi đầu tính).
         UUID second = attemptId(start(anna, "a"));
-        save(anna, "a", second, listening, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
-        save(anna, "a", second, reading, "{\"optionIds\":[\"b\"]}").andExpect(status().isNoContent());
-        save(anna, "a", second, fill, "{\"answers\":[\"go-secret\"]}").andExpect(status().isNoContent());
+        answerAll(anna, second, "a", "b");
         submit(anna, "a", second).andExpect(status().isOk())
-                .andExpect(jsonPath("$.result.xpGained").value(0)).andExpect(jsonPath("$.result.newBadges[0]").value("EXAM_PERFECT"));
-        UUID third = attemptId(start(anna, "a"));
-        save(anna, "a", third, listening, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
-        save(anna, "a", third, reading, "{\"optionIds\":[\"b\"]}").andExpect(status().isNoContent());
-        save(anna, "a", third, fill, "{\"answers\":[\"go-secret\"]}").andExpect(status().isNoContent());
-        submit(anna, "a", third).andExpect(jsonPath("$.result.newBadges.length()").value(0));
-        assertThat(jdbc.queryForObject("SELECT scope FROM student_badges WHERE badge = 'EXAM_PERFECT'", String.class)).isEqualTo(examLesson.toString());
+                .andExpect(jsonPath("$.result.xpGained").value(0)).andExpect(jsonPath("$.result.newBadges[?(@=='EXAM_PERFECT')]").doesNotExist());
         assertThat(jdbc.queryForObject("SELECT xp_total FROM student_stats WHERE student_id = ?", Integer.class, anna.studentId())).isEqualTo(20);
+
+        // Một học sinh khác thi đúng hết ngay lần đầu: XP đủ và huy hiệu của đề này.
+        StudentFixtures.Browser carol = students.loginWithPhone("+84900000001", null);
+        enroll(carol, centerA, "now() + interval '30 days'");
+        UUID perfect = attemptId(start(carol, "a"));
+        answerAll(carol, perfect, "a", "b");
+        submit(carol, "a", perfect).andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.xpGained").value(30)).andExpect(jsonPath("$.result.newBadges[?(@=='EXAM_PERFECT')]").exists());
+        assertThat(jdbc.queryForObject("SELECT scope FROM student_badges WHERE badge = 'EXAM_PERFECT'", String.class)).isEqualTo(examLesson.toString());
         // Nộp trắng không bao giờ là điểm tuyệt đối.
         StudentFixtures.Browser bob = students.loginWithPhone("+84987654321", null);
         enroll(bob, centerA, "now() + interval '30 days'");
-        submit(bob, "a", attemptId(start(bob, "a"))).andExpect(jsonPath("$.result.newBadges[?(@=='EXAM_PERFECT')]").doesNotExist());
+        submit(bob, "a", attemptId(start(bob, "a"))).andExpect(jsonPath("$.result.newBadges.length()").value(0));
+    }
+
+    @Test
+    void blankExamActivitiesNeitherBurnTheFirstAttemptNorCountTowardsBadges() throws Exception {
+        // Trả lời đúng một câu rồi nộp: chỉ câu đó có XP, huy hiệu khoá tính trên 1 bài trong 5 (20%), không phải cả đề.
+        UUID first = attemptId(start(anna, "a"));
+        save(anna, "a", first, listening, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
+        submit(anna, "a", first).andExpect(status().isOk()).andExpect(jsonPath("$.result.xpGained").value(10))
+                .andExpect(jsonPath("$.result.newBadges[?(@=='COURSE_25')]").doesNotExist());
+        assertThat(jdbc.queryForObject("SELECT activities_completed FROM student_stats WHERE student_id = ?", Integer.class, anna.studentId())).isEqualTo(1);
+        // Bài đã bỏ trống ở lần thi đầu vẫn còn "lần làm đầu" cho lần thi sau: trả lời đúng sẽ có XP.
+        UUID second = attemptId(start(anna, "a"));
+        save(anna, "a", second, reading, "{\"optionIds\":[\"b\"]}").andExpect(status().isNoContent());
+        submit(anna, "a", second).andExpect(status().isOk()).andExpect(jsonPath("$.result.xpGained").value(10));
+        assertThat(jdbc.queryForObject("SELECT xp_total FROM student_stats WHERE student_id = ?", Integer.class, anna.studentId())).isEqualTo(20);
     }
 
     // ── Bản đề khoá lúc bắt đầu, thi lại ──────────────────────────────────────
@@ -400,8 +417,8 @@ class ExamIT {
         save(anna, "a", attempt, listening, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
         List<Integer> statuses = inParallel(8, () -> submit(anna, "a", attempt).andReturn().getResponse().getStatus());
         assertThat(statuses).containsOnly(200);
-        assertThat(count("activity_attempts")).isEqualTo(5);
-        assertThat(count("activity_progress")).isEqualTo(5);
+        assertThat(count("activity_attempts")).isEqualTo(1);
+        assertThat(count("activity_progress")).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT attempts FROM activity_progress WHERE activity_id = ?", Integer.class, listening)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM exam_attempts WHERE status = 'SUBMITTED'", Long.class)).isEqualTo(1);
     }
@@ -420,6 +437,13 @@ class ExamIT {
         // started_at phải nhỏ hơn deadline_at (ck_exam_attempts_deadline): lùi cả hai.
         jdbc.update("UPDATE exam_attempts SET started_at = now() - make_interval(secs => ?) - interval '30 minutes', deadline_at = now() - make_interval(secs => ?) WHERE id = ?",
                 (double) seconds, (double) seconds, attempt);
+    }
+
+    /** Trả lời hết ba bài chấm được (Listening "a" đúng, Reading theo {@code reading}, điền từ đúng) trong một lần thi. */
+    private void answerAll(StudentFixtures.Browser by, UUID attempt, String suffix, String readingOption) throws Exception {
+        save(by, suffix, attempt, listening, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
+        save(by, suffix, attempt, reading, "{\"optionIds\":[\"" + readingOption + "\"]}").andExpect(status().isNoContent());
+        save(by, suffix, attempt, fill, "{\"answers\":[\"go-secret\"]}").andExpect(status().isNoContent());
     }
 
     private ResultActions start(StudentFixtures.Browser by, String suffix) throws Exception {

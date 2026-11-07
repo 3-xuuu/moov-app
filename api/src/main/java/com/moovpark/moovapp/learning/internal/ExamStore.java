@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -61,12 +62,12 @@ class ExamStore {
     private final Gamification gamification;
 
     ExamStore(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, PublishedCourses published, AttemptStore attempts, Gamification gamification) {
-        this.gamification = gamification;
         this.jdbc = jdbc;
         this.json = json;
         this.settings = settings;
         this.published = published;
         this.attempts = attempts;
+        this.gamification = gamification;
     }
 
     @Transactional(readOnly = true)
@@ -144,12 +145,20 @@ class ExamStore {
         int xpGained = 0;
         Integer streak = null;
         boolean allGradedRight = true;
-        List<String> newBadges = new java.util.ArrayList<>();
+        List<String> newBadges = new ArrayList<>();
         for (PublishedCourses.ExamScore score : scores) {
-            // Id lần nộp suy ra từ (lần thi, bài tập): chạy lại cũng ra đúng id đó, nên không bao giờ tính hai lần.
-            UUID clientId = UUID.nameUUIDFromBytes(("exam:" + attemptId + ":" + score.activityId()).getBytes(StandardCharsets.UTF_8));
-            JsonNode answer = locked.answers().getOrDefault(score.activityId(), json.createObjectNode());
-            AttemptStore.Outcome outcome = attempts.record(studentId, centerId, locked.courseId(), score.activityId(), clientId, answer, score.scored());
+            // Chỉ bài ĐÃ TRẢ LỜI mới ghi lần nộp và tiến độ. Bài bỏ trống không được ghi: ghi thì nó đốt luôn "lần làm đầu" (XP về sau
+            // của bài đó mất), tính vào số bài đã làm và huy hiệu khoá, và nộp trắng cũng thành một ngày học. Bài bỏ trống chỉ hiện trong
+            // kết quả (0 điểm); bài học thi tính là xong khi mọi bài đã trả lời (bài chép, thẻ từ: app lưu `{}` khi học sinh đã xem).
+            AttemptStore.Outcome outcome = null;
+            if (score.answered()) {
+                // Id lần nộp suy ra từ (lần thi, bài tập): chạy lại cũng ra đúng id đó, nên không bao giờ tính hai lần.
+                UUID clientId = UUID.nameUUIDFromBytes(("exam:" + attemptId + ":" + score.activityId()).getBytes(StandardCharsets.UTF_8));
+                outcome = attempts.record(studentId, centerId, locked.courseId(), score.activityId(), clientId, locked.answers().get(score.activityId()), score.scored());
+            }
+            double fraction = outcome != null ? outcome.fraction() : 0;
+            int pointsPossible = outcome != null ? outcome.pointsPossible() : score.scored().pointsPossible();
+            int pointsEarned = outcome != null ? outcome.pointsEarned() : 0;
 
             ObjectNode node = activities.addObject();
             node.put("id", score.activityId().toString());
@@ -159,25 +168,27 @@ class ExamStore {
             }
             node.put("answered", score.answered());
             node.put("graded", score.graded());
-            node.put("fraction", outcome.fraction());
-            node.put("correct", score.graded() && outcome.fraction() >= 1.0);
-            node.put("pointsPossible", outcome.pointsPossible());
-            node.put("pointsEarned", outcome.pointsEarned());
-            node.set("feedback", outcome.feedback());
-            xpGained += outcome.gain().xp();
-            streak = outcome.gain().streak() != null ? outcome.gain().streak() : streak;
-            newBadges.addAll(outcome.gain().newBadges());
-            if (score.graded() && outcome.fraction() < 1.0) {
+            node.put("fraction", fraction);
+            node.put("correct", score.graded() && fraction >= 1.0);
+            node.put("pointsPossible", pointsPossible);
+            node.put("pointsEarned", pointsEarned);
+            node.set("feedback", outcome != null ? outcome.feedback() : score.scored().feedback());
+            if (outcome != null) {
+                xpGained += outcome.gain().xp();
+                streak = outcome.gain().streak() != null ? outcome.gain().streak() : streak;
+                newBadges.addAll(outcome.gain().newBadges());
+            }
+            if (score.graded() && fraction < 1.0) {
                 allGradedRight = false;
             }
 
             // Điểm phần: chỉ bài chấm được. Bài viết đã nộp đếm riêng (chờ giáo viên xem), không vào điểm.
             int[] totals = sections.computeIfAbsent(score.section() == null ? "" : score.section(), k -> new int[3]);
             if (score.graded()) {
-                totals[0] += outcome.pointsEarned();
-                totals[1] += outcome.pointsPossible();
-                earnedTotal += outcome.pointsEarned();
-                possibleTotal += outcome.pointsPossible();
+                totals[0] += pointsEarned;
+                totals[1] += pointsPossible;
+                earnedTotal += pointsEarned;
+                possibleTotal += pointsPossible;
             } else if (score.answered()) {
                 totals[2]++;
             }
@@ -195,7 +206,10 @@ class ExamStore {
         result.put("pointsEarned", earnedTotal);
         result.put("pointsPossible", possibleTotal);
         // Đề thi điểm tuyệt đối: có bài chấm điểm và đúng hết (bài bỏ trống tính là sai vì fraction 0).
-        if (possibleTotal > 0 && allGradedRight) {
+        // Chỉ lần thi ĐẦU của bài này: sau lần đầu học sinh đã thấy đáp án, nên thi lại đúng hết không còn nói lên điều gì (như XP).
+        boolean firstExam = jdbc.sql("SELECT NOT EXISTS (SELECT 1 FROM exam_attempts WHERE student_id = :student AND center_id = :center AND lesson_id = :lesson AND status = 'SUBMITTED')")
+                .param("student", studentId).param("center", centerId).param("lesson", locked.lessonId()).query(Boolean.class).single();
+        if (firstExam && possibleTotal > 0 && allGradedRight) {
             gamification.examPerfect(studentId, centerId, locked.lessonId()).ifPresent(newBadges::add);
         }
         result.put("xpGained", xpGained);

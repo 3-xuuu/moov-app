@@ -115,14 +115,16 @@ class Gamification {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     Gain onAttempt(UUID studentId, UUID centerId, UUID courseId, UUID activityId, int earned, boolean first) {
-        ZoneId zone = centers.learningSettings(centerId).map(CenterLookup.LearningSettings::zone).orElse(ZoneId.of("Asia/Ho_Chi_Minh"));
+        // Không đoán múi giờ khi không tìm thấy trung tâm (ngày và tuần ghi ở đây phải là ngày và tuần mà đường đọc tính): báo lỗi như đường đọc.
+        ZoneId zone = settings(centerId).zone();
         LocalDate today = LocalDate.now(zone);
         int xp = first ? earned : 0;
 
-        // Một câu upsert: streak nối tiếp nếu hôm qua có học, giữ nguyên nếu hôm nay đã học, ngược lại về 1. Câu tự khoá dòng nên hai
+        // Một câu upsert: streak nối tiếp nếu hôm qua có học, giữ nguyên nếu hôm nay đã học (hay ngày học gần nhất còn ở tương lai, khi
+        // múi giờ trung tâm bị đổi lùi), ngược lại về 1. Câu tự khoá dòng nên hai
         // lần nộp song song của một học sinh đi lần lượt. CASE lặp hai lần vì SET không đọc được giá trị mới của chính nó.
         String nextStreak = """
-                CASE WHEN student_stats.last_active_date = CAST(:today AS date) THEN student_stats.streak_current
+                CASE WHEN student_stats.last_active_date >= CAST(:today AS date) THEN student_stats.streak_current
                      WHEN student_stats.last_active_date = CAST(:today AS date) - 1 THEN student_stats.streak_current + 1
                      ELSE 1 END""";
         record Stats(int streak, int completed) {
@@ -135,7 +137,7 @@ class Gamification {
                             activities_completed = student_stats.activities_completed + :completed,
                             streak_current = %s,
                             streak_best = GREATEST(student_stats.streak_best, %s),
-                            last_active_date = CAST(:today AS date),
+                            last_active_date = GREATEST(student_stats.last_active_date, CAST(:today AS date)),
                             updated_at = now()
                         RETURNING streak_current, activities_completed""".formatted(nextStreak, nextStreak))
                 .param("student", studentId).param("center", centerId).param("xp", xp).param("completed", first ? 1 : 0).param("today", today)
@@ -228,7 +230,7 @@ class Gamification {
                 .optional().orElse(new Stats(0, 0, 0, 0, null, null));
         // Chuỗi còn sống nếu hôm nay hoặc hôm qua có học; đứt thì hiện 0 (bản ghi giữ số cũ tới lần học sau).
         boolean alive = stats.last() != null && !stats.last().isBefore(today.minusDays(1));
-        boolean activeToday = stats.last() != null && stats.last().equals(today);
+        boolean activeToday = stats.last() != null && !stats.last().isBefore(today);
         int weekXp = jdbc.sql("SELECT COALESCE(sum(xp), 0) FROM weekly_xp WHERE center_id = :center AND week_start = :week AND student_id = :student")
                 .param("center", centerId).param("week", weekStart(today)).param("student", studentId).query(Integer.class).single();
         List<BadgeView> badges = jdbc.sql("SELECT badge, scope, earned_at FROM student_badges WHERE student_id = :student AND center_id = :center ORDER BY earned_at, badge")
@@ -250,6 +252,10 @@ class Gamification {
         LocalDate week = weekStart(LocalDate.now(settings.zone()));
         if (!settings.leaderboardEnabled()) {
             return new Leaderboard(false, week, List.of(), null);
+        }
+        // Chỉ học sinh của trung tâm này xem được bảng của nó (biệt danh của trẻ em): không có khoá nào ở đây thì như chưa vào trung tâm.
+        if (enrollments.list(studentId, centerId).isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "PROFILE_NOT_FOUND", "Em chưa có khoá học nào ở trung tâm này.");
         }
         if (courseId != null && enrollments.find(studentId, centerId, courseId).isEmpty()) {
             throw new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học.");
@@ -308,13 +314,19 @@ class Gamification {
         int length = nickname.codePointCount(0, nickname.length());
         boolean ok = length >= 2 && length <= 20 && NICKNAME.matcher(nickname).matches()
                 && nickname.codePoints().anyMatch(Character::isLetter)
-                // Dãy số dài giống SĐT: không cho lộ qua biệt danh.
-                && nickname.codePoints().filter(Character::isDigit).count() <= 4;
+                // Dãy số dài giống SĐT: không cho lộ qua biệt danh. Đếm mọi ký tự số của Unicode (chữ số rộng, ①, ², số La Mã), không chỉ
+                // Character.isDigit (chỉ loại Nd): "①②③④⑤⑥" cũng là số điện thoại.
+                && nickname.codePoints().filter(Gamification::isNumeric).count() <= 4;
         if (!ok) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "NICKNAME_INVALID",
                     "Biệt danh dài 2 đến 20 ký tự, chỉ gồm chữ, số, khoảng trắng, gạch dưới và gạch nối, có ít nhất một chữ cái, không quá 4 chữ số.");
         }
         return nickname;
+    }
+
+    private static boolean isNumeric(int codePoint) {
+        int type = Character.getType(codePoint);
+        return type == Character.DECIMAL_DIGIT_NUMBER || type == Character.LETTER_NUMBER || type == Character.OTHER_NUMBER;
     }
 
     private CenterLookup.LearningSettings settings(UUID centerId) {

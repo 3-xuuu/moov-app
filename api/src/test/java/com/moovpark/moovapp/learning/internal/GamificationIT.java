@@ -168,6 +168,16 @@ class GamificationIT {
     }
 
     @Test
+    void aLastActiveDateInTheFutureKeepsTheStreakInsteadOfResettingIt() throws Exception {
+        submit(anna, activities.get(0), UUID.randomUUID(), "a").andExpect(status().isOk());
+        // Múi giờ của trung tâm đổi lùi: "hôm nay" mới còn nhỏ hơn ngày học gần nhất đã ghi.
+        jdbc.update("UPDATE student_stats SET streak_current = 5, streak_best = 5, last_active_date = " + TODAY + " + 1 WHERE student_id = ?", anna.studentId());
+        submit(anna, activities.get(1), UUID.randomUUID(), "a").andExpect(jsonPath("$.streak").value(5));
+        progress(anna).andExpect(jsonPath("$.streak").value(5)).andExpect(jsonPath("$.activeToday").value(true));
+        assertThat(jdbc.queryForObject("SELECT last_active_date = " + TODAY + " + 1 FROM student_stats WHERE student_id = ?", Boolean.class, anna.studentId())).isTrue();
+    }
+
+    @Test
     void aBrokenStreakReadsZeroUntilTheNextActivityDay() throws Exception {
         submit(anna, activities.get(0), UUID.randomUUID(), "a").andExpect(status().isOk());
         setStreak(anna, 5, 5, 1);
@@ -195,7 +205,9 @@ class GamificationIT {
 
     @Test
     void nicknamesAreSafeUniquePerCenterAndNeedAnEnrollment() throws Exception {
-        for (String bad : List.of("a", "x".repeat(21), "an@example.com", "Gọi 0912345678", "a<b>", "   ", "123", "Tên!", "Em/Anh")) {
+        // Số điện thoại viết bằng chữ số rộng, số tròn ①, chữ số mũ ² cũng là số (Character.isDigit chỉ biết loại Nd).
+        for (String bad : List.of("a", "x".repeat(21), "an@example.com", "Gọi 0912345678", "a<b>", "   ", "123", "Tên!", "Em/Anh",
+                "An ０９１２３４５６", "An ①②③④⑤⑥", "An ⁰¹²³⁴⁵")) {
             nickname(anna, bad).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("NICKNAME_INVALID"));
         }
         nickname(anna, "  Sóc   Nhanh ").andExpect(status().isNoContent());
@@ -274,6 +286,11 @@ class GamificationIT {
         leaderboard(anna, "a", UUID.randomUUID()).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("COURSE_NOT_FOUND"));
         StudentFixtures.Browser carol = students.loginWithPhone("+84900000001", null);
         leaderboard(carol, "a", course).andExpect(status().isNotFound());
+        // Không có khoá nào ở trung tâm này thì cũng không xem được bảng của cả trung tâm (biệt danh của trẻ em), kể cả có khoá ở nơi khác.
+        leaderboard(carol, "a", null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
+        enrollIn(carol, centerB);
+        leaderboard(carol, "a", null).andExpect(status().isNotFound());
+        leaderboard(carol, "b", null).andExpect(status().isOk());
         // XP của khoá khác không vào bảng của khoá này.
         jdbc.update("UPDATE weekly_xp SET course_id = ? WHERE student_id = ?", UUID.randomUUID(), anna.studentId());
         leaderboard(anna, "a", course).andExpect(jsonPath("$.me").doesNotExist());
