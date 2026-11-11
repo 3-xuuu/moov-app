@@ -71,7 +71,7 @@ class Gamification {
                     boolean leaderboardEnabled, List<BadgeView> badges) {
     }
 
-    record Entry(int rank, String nickname, long xp, boolean me) {
+    record LeaderboardEntry(int rank, String nickname, long xp, boolean me) {
     }
 
     /**
@@ -79,7 +79,7 @@ class Gamification {
      * @param entries tối đa 20, XP cao nhất trước, chỉ học sinh đã đặt biệt danh
      * @param me dòng của chính học sinh (kể cả ngoài top 20); null nếu chưa đặt biệt danh hoặc tuần này chưa có XP
      */
-    record Leaderboard(boolean enabled, LocalDate weekStart, List<Entry> entries, Entry me) {
+    record Leaderboard(boolean enabled, LocalDate weekStart, List<LeaderboardEntry> entries, LeaderboardEntry me) {
     }
 
     private static final int TOP = 20;
@@ -261,7 +261,7 @@ class Gamification {
             throw new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học.");
         }
         // Hạng đánh theo XP giảm dần, cùng XP thì theo biệt danh: ổn định giữa các lần tải. Lấy top 20 và dòng của chính học sinh trong một câu.
-        List<Entry> rows = jdbc.sql("""
+        List<LeaderboardEntry> rows = jdbc.sql("""
                         SELECT student_id, nickname, xp, rnk FROM (
                             SELECT w.student_id, s.nickname, sum(w.xp) AS xp,
                                    row_number() OVER (ORDER BY sum(w.xp) DESC, lower(s.nickname)) AS rnk
@@ -274,9 +274,9 @@ class Gamification {
                          WHERE rnk <= :top OR student_id = :me
                          ORDER BY rnk""")
                 .param("center", centerId).param("week", week).param("course", courseId).param("top", TOP).param("me", studentId)
-                .query((rs, i) -> new Entry(rs.getInt("rnk"), rs.getString("nickname"), rs.getLong("xp"), rs.getObject("student_id", UUID.class).equals(studentId)))
+                .query((rs, i) -> new LeaderboardEntry(rs.getInt("rnk"), rs.getString("nickname"), rs.getLong("xp"), rs.getObject("student_id", UUID.class).equals(studentId)))
                 .list();
-        return new Leaderboard(true, week, rows.stream().filter(e -> e.rank() <= TOP).toList(), rows.stream().filter(Entry::me).findFirst().orElse(null));
+        return new Leaderboard(true, week, rows.stream().filter(e -> e.rank() <= TOP).toList(), rows.stream().filter(LeaderboardEntry::me).findFirst().orElse(null));
     }
 
     // ── Biệt danh ─────────────────────────────────────────────────────────────

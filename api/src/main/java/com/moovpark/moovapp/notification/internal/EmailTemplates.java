@@ -98,6 +98,8 @@ class EmailTemplates {
                     "<b>" + e(p, "centerName") + "</b> gửi bạn mã để bắt đầu khoá học. Hãy mở link bên dưới, hoặc nhập mã trong app:",
                     p, "Bắt đầu học",
                     "Mã chỉ dùng được một lần. Không chia sẻ mã này. Nếu bạn không mong đợi email này, hãy bỏ qua.");
+            // Nhắc trung tâm chưa nạp đủ mức tối thiểu (B9). Tiêu đề không chèn tên trung tâm (người dùng nhập).
+            case "min-topup-reminder" -> minTopupReminder(en, p);
             default -> throw new IllegalArgumentException("Không có mẫu email: " + email.template());
         };
     }
@@ -139,6 +141,32 @@ class EmailTemplates {
                   <p style="font-size:13px;color:#6b7280">%s</p>
                 </div>""".formatted(greeting, intro, display, link, buttonText, footer);
         return new Rendered(subject, html);
+    }
+
+    /**
+     * Nhắc mức nạp tối thiểu. {@code periodCredits} là mức mỗi kỳ, {@code requiredCredits} là tổng cần có tính đến hạn,
+     * {@code toppedUpCredits} là tổng đã nạp từ ngày tạo trung tâm; {@code blocked} quyết định câu cuối (đã khoá tạo mã
+     * hay chỉ cảnh báo).
+     */
+    private static Rendered minTopupReminder(boolean en, Map<String, Object> params) {
+        boolean year = "YEAR".equals(String.valueOf(params.get("period")));
+        boolean blocked = Boolean.TRUE.equals(params.get("blocked"));
+        String period = en ? (year ? "year" : "month") : (year ? "năm" : "tháng");
+        String subject = en ? "Moov App: minimum top-up not reached" : "Moov App: chưa nạp đủ mức nạp tối thiểu";
+        String intro = en
+                ? "<b>" + e(params, "centerName") + "</b> must top up at least " + e(params, "periodCredits")
+                + " credits per " + period + ". By the due date <b>" + e(params, "deadline") + "</b> it needs "
+                + e(params, "requiredCredits") + " credits in total and has topped up " + e(params, "toppedUpCredits") + "."
+                : "<b>" + e(params, "centerName") + "</b> cần nạp tối thiểu " + e(params, "periodCredits")
+                + " credit mỗi " + period + ". Tính đến hạn <b>" + e(params, "deadline") + "</b>, trung tâm cần có "
+                + e(params, "requiredCredits") + " credit và đã nạp " + e(params, "toppedUpCredits") + " credit.";
+        String footer = blocked
+                ? (en ? "The center cannot issue new codes until the minimum is reached. Students can keep learning."
+                : "Trung tâm tạm thời không tạo được mã mới cho tới khi nạp đủ. Học sinh vẫn học bình thường.")
+                : (en ? "If the minimum is not reached by the due date, the center cannot issue new codes. Students can keep learning."
+                : "Quá hạn trên mà chưa nạp đủ, trung tâm sẽ tạm thời không tạo được mã mới. Học sinh vẫn học bình thường.");
+        return layout(subject, en ? "Hello," : "Xin chào,", intro, params,
+                "centerUrl", en ? "Open admin" : "Mở trang quản trị", footer);
     }
 
     private static String e(Map<String, Object> params, String key) {

@@ -59,6 +59,28 @@ class EmailTemplatesTest {
     }
 
     @Test
+    void minimumTopUpReminderIsRenderedInBothLanguagesWithCenterNameEscaped() {
+        Map<String, Object> params = Map.of(
+                "centerName", "Bee <b>English</b>", "periodCredits", 50, "requiredCredits", 100, "toppedUpCredits", 10,
+                "period", "MONTH", "deadline", "11/12/2026", "blocked", false,
+                "centerUrl", "https://bee.app.moovpark.com/admin?x=1&y=2");
+
+        EmailTemplates.Rendered vi = templates.render(email("min-topup-reminder", "vi", params));
+        EmailTemplates.Rendered en = templates.render(email("min-topup-reminder", "en", params));
+        EmailTemplates.Rendered blocked = templates.render(email("min-topup-reminder", "vi",
+                Map.of("centerName", "Bee", "periodCredits", 50, "requiredCredits", 50, "toppedUpCredits", 0,
+                        "period", "YEAR", "deadline", "11/12/2026", "blocked", true,
+                        "centerUrl", "https://bee.app.moovpark.com/admin")));
+
+        assertThat(vi.subject()).contains("mức nạp tối thiểu");
+        assertThat(en.subject()).contains("minimum top-up");
+        assertThat(vi.html()).contains("50 credit mỗi tháng").contains("100 credit").contains("10 credit").contains("11/12/2026")
+                .contains("Bee &lt;b&gt;English&lt;/b&gt;").doesNotContain("<b>English</b>").contains("x=1&amp;y=2");
+        assertThat(en.html()).contains("50 credits per month").contains("100 credits").contains("topped up 10");
+        assertThat(blocked.html()).contains("không tạo được mã mới").contains("mỗi năm");
+    }
+
+    @Test
     void anUnknownLocaleFallsBackToVietnamese() {
         assertThat(templates.render(email("password-reset", "th", Map.of("fullName", "A", "resetUrl", "https://x/y"))).subject())
                 .contains("Đặt lại mật khẩu");

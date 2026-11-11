@@ -108,9 +108,9 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 | Module | Sở hữu |
 |---|---|
 | `center` | `centers` (trừ các cột credit). Đăng ký trung tâm, bootstrap trung tâm MOOV và Moov admin đầu tiên, Moov admin xem danh sách và đổi trạng thái, quản lý giáo viên của trung tâm, tên app/màu/logo/icon và endpoint công khai `/api/public/centers/current`. Public API: `CenterAccess` (cổng phân quyền `/api/admin/**`), `CenterStatusGuard` (khoá dòng `centers`, đòi ACTIVE), `CenterLookup` (slug ra trung tâm, cho module phục vụ học sinh) |
-| `staff` | `staff_users`, `center_members`, `refresh_tokens`, `staff_tokens`. Public API: `StaffOnboarding` (tạo chủ trung tâm, Moov admin), `StaffMembers` (vai trò theo trung tâm, mời và gỡ giáo viên), `CenterRole` |
+| `staff` | `staff_users`, `center_members`, `refresh_tokens`, `staff_tokens`. Public API: `StaffOnboarding` (tạo chủ trung tâm, Moov admin), `StaffMembers` (vai trò theo trung tâm, mời và gỡ giáo viên, liên hệ chủ trung tâm cho email vận hành), `CenterRole` |
 | `student` | `students`, `student_center_profiles`, `devices`, `otp_challenges`, `student_refresh_tokens`. Đăng nhập OTP, phiên, thiết bị, đồng ý Điều khoản. Public API: `CurrentStudent`, `StudentDevices` (cổng thiết bị cho API học bài), `StudentProfiles`, `OtpSender` |
-| `credit` | `credit_ledger`, các cột `centers.credit_balance`, `code_issuing_blocked`, `min_topup_exempt`. Public API: `CreditQuery` (đọc số dư), `CreditLedger` (ghi sổ cho tạo lô, huỷ mã và cộng nạp tiền `creditTopup`) |
+| `credit` | `credit_ledger`, `min_topup_reminders` (V20), các cột `centers.credit_balance`, `code_issuing_blocked`, `code_issuing_blocked_reason`, `min_topup_exempt`. Public API: `CreditQuery` (đọc số dư), `CreditLedger` (ghi sổ cho tạo lô, huỷ mã và cộng nạp tiền `creditTopup`). Job mức nạp tối thiểu (B9), miễn trung tâm qua `/api/moov-admin/**` |
 | `payment` | `topup_orders`, `payment_ipn_log` (V19). Nạp credit qua VNPAY: tạo đơn, IPN, đối soát. Không có public API; gọi `credit.CreditLedger.creditTopup` để cộng. Là module riêng vì controller của OWNER cần `center.CenterAccess` mà `center` đã phụ thuộc `credit`: để trong `credit` sẽ thành vòng |
 | `code` | `code_batches`, `activation_codes`, `enrollments`. Tạo lô, xem lô và mã, huỷ mã, xuất Excel/PDF, gửi mã cho phụ huynh qua email, học sinh kích hoạt mã. Public API: `StudentEnrollments` (quyền học còn hạn của học sinh) |
 | `content` | `courses`, `course_modules`, `lessons`, `course_versions` (V7), `media_assets`, `media_usage` (V8), `activities`, `activity_media`, `course_version_media` (V9), `center_courses` (V12, kho Moov). Public API: `CourseCatalog`, `PublishedCourses` (bản đã xuất bản cho học sinh: sườn khoá, bài đã bỏ đáp án, chấm điểm). Public API: `CourseCatalog` (khoá nào trung tâm được gắn mã, tên khoá) |
@@ -179,6 +179,16 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 - Bất biến luôn đúng: `credit_balance` = tổng `delta` của sổ, mỗi dòng `balance_after` = tổng `delta` tới dòng đó, không bao giờ âm. `CreditAdminIT` kiểm tra bằng cả test song song.
 - Muốn thêm loại giao dịch (tạo lô mã, nạp tiền `TOPUP`, hoàn huỷ mã): thêm vào `LedgerService`, dùng lại đúng câu UPDATE đó, KHÔNG viết câu UPDATE `credit_balance` ở chỗ khác.
 - Module khác ghi sổ qua `CreditLedger` (bắt buộc chạy trong transaction của người gọi): `chargeCodeIssue` (khoá `code-issue:<batchId>`, xét cả cờ `code_issuing_blocked`) và `refundCodeCancel` (khoá `code-cancel:<codeId>`). Giá 0 credit thì không ghi dòng sổ.
+
+**Mức nạp tối thiểu (module `credit`, B9; plan mục 4.10)**
+
+- `MinTopupService` chạy hằng ngày 02:15 (`MinTopupScheduler`, tắt ở test bằng `moovapp.min-topup.job-enabled=false`). Kỳ đầu tính từ `centers.created_at`, các kỳ sau nối tiếp theo tháng/năm; `TOPUP` cộng dồn từ ngày tạo nên nạp trước được tính cho kỳ sau. Kỳ chỉ bị coi là thiếu sau khi kết thúc thêm `min_topup.grace_days`.
+- Job dùng `pg_try_advisory_xact_lock` trong MỘT transaction (không phải session lock): hai instance không chạy trùng, instance chết không giữ khoá. Mọi thay đổi cờ và email nằm trong transaction đó.
+- Khi số kỳ đã quá hạn (`due`) mà tổng `TOPUP` < `credits * due`: bật `code_issuing_blocked` + `code_issuing_blocked_reason = 'MIN_TOPUP'`; nạp đủ (hoặc `min_topup.credits = 0`, hoặc `centers.min_topup_exempt`) thì job gỡ cờ. Chỉ gỡ cờ có lý do `MIN_TOPUP`, không đụng cờ do người vận hành đặt với lý do khác.
+- Chỉ `TOPUP` (tiền thật qua cổng) được tính; `MANUAL_ADJUST` của Moov admin không thay nghĩa vụ nạp. Setting `min_topup.credits` là mức mỗi kỳ, `period` là `MONTH|YEAR`, `grace_days` mặc định 30.
+- Nhắc email một lần mỗi kỳ (`min-topup-reminder`, vi/en) cho chủ trung tâm đang ACTIVE qua `StaffMembers.ownerContacts` (một câu SELECT cho cả danh sách). Email đi qua `email_outbox`; dấu đã nhắc ở `min_topup_reminders` (PK `center_id, period_kind, period_start`). Chỉ nhắc khi chưa bị khoá; nếu bị khoá ngay lần đầu thì email nói rõ đã khoá.
+- Moov admin miễn/bỏ miễn: `PATCH /api/moov-admin/centers/{id}/min-topup-exempt` `{exempt, reason}`, ghi `audit_log` `credit.min_topup_exempt`. Miễn thì gỡ khoá `MIN_TOPUP` ngay.
+- Đổi mô hình kỳ hạn (ví dụ sang tháng dương lịch hoặc không cộng dồn) thì sửa `MinTopupService` và mục 4.10 của plan cùng lúc; đây là quyết định nghiệp vụ, không tự đổi một bên.
 
 **Code Engine (module `code`, plan mục 4.7)**
 

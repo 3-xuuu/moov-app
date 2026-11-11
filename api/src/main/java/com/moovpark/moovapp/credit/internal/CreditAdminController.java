@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -28,10 +29,12 @@ import java.util.UUID;
 class CreditAdminController {
 
     private final LedgerService ledger;
+    private final MinTopupService minTopup;
     private final CurrentStaff currentStaff;
 
-    CreditAdminController(LedgerService ledger, CurrentStaff currentStaff) {
+    CreditAdminController(LedgerService ledger, MinTopupService minTopup, CurrentStaff currentStaff) {
         this.ledger = ledger;
+        this.minTopup = minTopup;
         this.currentStaff = currentStaff;
     }
 
@@ -57,6 +60,21 @@ class CreditAdminController {
     }
 
     record LedgerPage(int balance, PageResponse<EntryView> entries) {
+    }
+
+    /** @param reason lý do miễn/bỏ miễn, bắt buộc và vào nhật ký thao tác */
+    record MinTopupExemptRequest(boolean exempt, @NotBlank @Size(min = 3, max = 500) String reason) {
+
+        MinTopupExemptRequest {
+            reason = reason == null ? null : reason.trim();
+        }
+    }
+
+    /** Miễn mức nạp tối thiểu cho trung tâm pilot. Miễn thì gỡ khoá tạo mã do job đặt ngay. */
+    @PatchMapping("/min-topup-exempt")
+    MinTopupService.ExemptResult setMinTopupExempt(@PathVariable UUID centerId,
+                                                   @Valid @RequestBody MinTopupExemptRequest request) {
+        return minTopup.setExempt(centerId, request.exempt(), request.reason(), currentStaff.requireId());
     }
 
     /** 201 nếu vừa ghi; 200 nếu là lần gửi lặp của một yêu cầu đã xử lý (kết quả cũ, số dư không đổi lần nữa). */

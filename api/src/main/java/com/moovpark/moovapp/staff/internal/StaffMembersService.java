@@ -17,6 +17,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -71,6 +73,26 @@ class StaffMembersService implements StaffMembers {
                 .param("limit", MAX_MEMBERSHIPS)
                 .query((rs, i) -> new Membership(rs.getObject("center_id", UUID.class), CenterRole.valueOf(rs.getString("role"))))
                 .list();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, OwnerContact> ownerContacts(Collection<UUID> centerIds) {
+        if (centerIds.isEmpty()) {
+            return Map.of();
+        }
+        // Một câu SELECT cho cả danh sách: job chạy hằng ngày trên mọi trung tâm, không gọi từng trung tâm một lần.
+        Map<UUID, OwnerContact> owners = new HashMap<>();
+        jdbc.sql("""
+                        SELECT m.center_id, u.email, u.locale
+                          FROM center_members m JOIN staff_users u ON u.id = m.staff_user_id
+                         WHERE m.center_id IN (:ids) AND m.role = 'OWNER' AND m.status = 'ACTIVE' AND u.disabled_at IS NULL""")
+                .param("ids", centerIds)
+                .query((rs, i) -> Map.entry(rs.getObject("center_id", UUID.class),
+                        new OwnerContact(rs.getString("email"), rs.getString("locale"))))
+                .list()
+                .forEach(entry -> owners.put(entry.getKey(), entry.getValue()));
+        return owners;
     }
 
     @Override

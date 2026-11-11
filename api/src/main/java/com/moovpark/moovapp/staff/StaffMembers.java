@@ -4,7 +4,9 @@ import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -31,6 +33,16 @@ public interface StaffMembers {
     /** Một trung tâm người này đang hoạt động trong đó. */
     record Membership(UUID centerId, CenterRole role) {
     }
+
+    /** Liên hệ của chủ trung tâm để gửi email vận hành (job mức nạp tối thiểu). Không trả tên hay số điện thoại. */
+    record OwnerContact(String email, String locale) {
+    }
+
+    /**
+     * Chủ trung tâm đang ACTIVE của từng trung tâm trong danh sách, một câu SELECT. Trung tâm không có chủ
+     * (dữ liệu bất thường) hoặc chủ đã bị khoá thì vắng trong kết quả.
+     */
+    Map<UUID, OwnerContact> ownerContacts(Collection<UUID> centerIds);
 
     /** Vai trò của người này ở trung tâm, rỗng nếu chưa nhận lời mời, đã bị gỡ hoặc không thuộc trung tâm. */
     Optional<CenterRole> activeRole(UUID centerId, UUID staffUserId);
