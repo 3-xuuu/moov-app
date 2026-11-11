@@ -82,6 +82,12 @@ public class CenterLookup {
                 .optional();
     }
 
+    /** Số trung tâm khách hàng (không tính trung tâm MOOV), cho tổng quan Moov admin. */
+    @Transactional(readOnly = true)
+    public long countCenters() {
+        return jdbc.sql("SELECT count(*) FROM centers WHERE kind = 'CENTER'").query(Long.class).single();
+    }
+
     /** Trung tâm MOOV (kho giáo trình, plan mục 4.8): chỉ nó được đưa khoá vào kho, và nó không thêm khoá kho vào app. */
     @Transactional(readOnly = true)
     public boolean isMoov(UUID centerId) {

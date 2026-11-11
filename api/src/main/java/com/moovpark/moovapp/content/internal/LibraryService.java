@@ -148,7 +148,8 @@ class LibraryService {
         // Khoá dòng khoá học (SHARE): Moov rút khoá khỏi kho cùng lúc thì một bên chờ bên kia, không thêm được khoá vừa rút.
         jdbc.sql("""
                         SELECT c.id FROM courses c
-                         WHERE c.id = :course AND c.is_library AND EXISTS (SELECT 1 FROM course_versions v WHERE v.course_id = c.id)
+                         WHERE c.id = :course AND c.is_library AND c.removed_at IS NULL
+                           AND EXISTS (SELECT 1 FROM course_versions v WHERE v.course_id = c.id)
                            FOR SHARE""")
                 .param("course", courseId).query(UUID.class).optional()
                 .orElseThrow(CourseTreeService::courseNotFound);
@@ -184,13 +185,45 @@ class LibraryService {
         }
     }
 
+    /**
+     * Gỡ hẳn một khoá khỏi mọi trung tâm vì khiếu nại (Moov admin, B10). Xoá mềm: giữ bản xuất bản, mã đã phát, báo cáo cũ.
+     * Khoá bị gỡ không còn trong kho, không phát mã mới, không mở được ở Studio và học sinh không tải được nữa. Học sinh
+     * đang làm đề thi dở vẫn nộp được vì lần thi giữ id bản xuất bản.
+     *
+     * @throws ApiException 404 {@code COURSE_NOT_FOUND}
+     */
+    @Transactional
+    void removeCourseForModeration(UUID courseId, String reason, UUID actorStaffId) {
+        record Row(UUID centerId, Instant removedAt) {
+        }
+        Row row = jdbc.sql("SELECT center_id, removed_at FROM courses WHERE id = :id FOR UPDATE")
+                .param("id", courseId)
+                .query((rs, i) -> new Row(rs.getObject("center_id", UUID.class),
+                        rs.getObject("removed_at", OffsetDateTime.class) == null ? null
+                                : rs.getObject("removed_at", OffsetDateTime.class).toInstant()))
+                .optional()
+                .orElseThrow(CourseTreeService::courseNotFound);
+        if (row.removedAt() != null) {
+            return;
+        }
+        jdbc.sql("""
+                        UPDATE courses SET removed_at = now(), is_library = false, updated_at = clock_timestamp()
+                         WHERE id = :id AND removed_at IS NULL""")
+                .param("id", courseId).update();
+        // Mọi trung tâm đã thêm cũng dừng phát mã mới; học sinh không tải được vì các truy vấn phát khoá lọc removed_at.
+        jdbc.sql("UPDATE center_courses SET removed_at = now() WHERE course_id = :course AND removed_at IS NULL")
+                .param("course", courseId).update();
+        audit.record(AuditLog.ACTOR_STAFF, actorStaffId, row.centerId(), "content.course_removal", "course",
+                courseId.toString(), Map.of("reason", reason));
+    }
+
     // ── Hỗ trợ ────────────────────────────────────────────────────────────────
 
     /** Bản xuất bản mới nhất của khoá {@code c}, nối bằng {@code LEFT JOIN LATERAL ... v ON true}. */
     private static final String LATEST_VERSION = "(SELECT version, published_at FROM course_versions WHERE course_id = c.id ORDER BY version DESC LIMIT 1) v";
 
-    /** Khoá đang trong kho: bật cờ và đã có bản xuất bản. MỘT chỗ cho cả đếm và lấy trang. */
-    private static final String LISTED = "c.is_library AND v.version IS NOT NULL";
+    /** Khoá đang trong kho: bật cờ, chưa bị gỡ vì khiếu nại và đã có bản xuất bản. MỘT chỗ cho cả đếm và lấy trang. */
+    private static final String LISTED = "c.is_library AND c.removed_at IS NULL AND v.version IS NOT NULL";
 
     private static final String SELECT_LIBRARY_COURSE = """
             SELECT c.id, c.center_id AS owner_center_id, c.title, c.description, v.version, v.published_at,
@@ -204,7 +237,7 @@ class LibraryService {
 
     private Visible requireVisible(UUID centerId, UUID courseId) {
         return jdbc.sql(SELECT_LIBRARY_COURSE + """
-                         WHERE c.id = :course AND v.version IS NOT NULL
+                         WHERE c.id = :course AND c.removed_at IS NULL AND v.version IS NOT NULL
                            AND (c.is_library OR EXISTS (SELECT 1 FROM center_courses cc2 WHERE cc2.center_id = :center AND cc2.course_id = c.id))""")
                 .param("center", centerId).param("course", courseId)
                 .query((rs, i) -> new Visible(map(rs, i), rs.getObject("owner_center_id", UUID.class)))
@@ -213,7 +246,7 @@ class LibraryService {
     }
 
     private Optional<LibraryCourse> find(UUID centerId, UUID courseId) {
-        return jdbc.sql(SELECT_LIBRARY_COURSE + " WHERE c.id = :course AND v.version IS NOT NULL")
+        return jdbc.sql(SELECT_LIBRARY_COURSE + " WHERE c.id = :course AND c.removed_at IS NULL AND v.version IS NOT NULL")
                 .param("center", centerId).param("course", courseId)
                 .query(LibraryService::map)
                 .optional();

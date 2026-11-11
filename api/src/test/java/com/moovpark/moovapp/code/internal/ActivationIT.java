@@ -206,6 +206,19 @@ class ActivationIT {
     }
 
     @Test
+    void aCodeForACourseRemovedForModerationStaysAvailableAndGrantsNothing() throws Exception {
+        String code = batch("a", ownerA, courseA, 1, 12, "ACTIVATION").getFirst();
+        jdbc.update("UPDATE courses SET removed_at = now() WHERE id = ?", courseA);
+
+        activate("a", mai, code, true).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("COURSE_NOT_AVAILABLE"));
+
+        assertThat(codeStatus(code)).isEqualTo("AVAILABLE");
+        assertThat(count("enrollments")).isZero();
+        assertThat(count("student_center_profiles")).isZero();
+    }
+
+    @Test
     void aSuspendedOrClosedCenterDoesNotGrantNewAccess() throws Exception {
         String code = batch("a", ownerA, courseA, 1, 12, "ACTIVATION").getFirst();
 

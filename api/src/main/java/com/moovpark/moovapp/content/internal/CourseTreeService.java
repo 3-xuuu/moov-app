@@ -81,7 +81,7 @@ class CourseTreeService {
                         SELECT c.title, c.description, c.published_at, c.is_library,
                                (c.published_at IS NULL OR c.updated_at > c.published_at) AS changed,
                                (SELECT max(v.version) FROM course_versions v WHERE v.course_id = c.id) AS version
-                          FROM courses c WHERE c.id = :id AND c.center_id = :center""")
+                          FROM courses c WHERE c.id = :id AND c.center_id = :center AND c.removed_at IS NULL""")
                 .param("id", courseId).param("center", centerId)
                 .query((rs, i) -> {
                     OffsetDateTime publishedAt = rs.getObject("published_at", OffsetDateTime.class);
@@ -281,7 +281,7 @@ class CourseTreeService {
      */
     void lockCourse(UUID centerId, UUID courseId) {
         centerStatus.lockEditable(centerId);
-        jdbc.sql("SELECT id FROM courses WHERE id = :id AND center_id = :center FOR UPDATE")
+        jdbc.sql("SELECT id FROM courses WHERE id = :id AND center_id = :center AND removed_at IS NULL FOR UPDATE")
                 .param("id", courseId).param("center", centerId)
                 .query(UUID.class).optional()
                 .orElseThrow(CourseTreeService::courseNotFound);

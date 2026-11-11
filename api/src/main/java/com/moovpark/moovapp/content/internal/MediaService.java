@@ -105,6 +105,17 @@ class MediaService {
         deleteQuietly(asset.storageKey());
     }
 
+    /**
+     * Moov admin gỡ media vì khiếu nại (B10), kể cả khi đang dùng trong bài. Dòng và quota đã xoá trong transaction của
+     * {@link MediaStore#removeForModeration}; file xoá sau khi commit.
+     *
+     * @throws ApiException 404 {@code MEDIA_NOT_FOUND}
+     */
+    void removeForModeration(UUID assetId, String reason, UUID actorStaffId) {
+        MediaStore.RemovedMedia removed = store.removeForModeration(assetId, reason, actorStaffId);
+        deleteQuietly(removed.asset().storageKey());
+    }
+
     private MediaSniffer.Detected sniff(BufferedInputStream in) {
         byte[] head = new byte[MediaSniffer.HEAD_BYTES];
         int read;

@@ -32,6 +32,10 @@ class MediaStore {
     record Asset(UUID id, String kind, String contentType, long sizeBytes, String originalName, String storageKey, Instant createdAt) {
     }
 
+    /** @param centerId trung tâm sở hữu file, để trả quota và ghi nhật ký khi Moov admin gỡ */
+    record RemovedMedia(UUID centerId, Asset asset) {
+    }
+
     private final JdbcClient jdbc;
     private final CenterStatusGuard centerStatus;
     private final PlatformSettings settings;
@@ -140,6 +144,38 @@ class MediaStore {
         audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "media.delete", "media_asset", assetId.toString(),
                 Map.of("kind", asset.kind(), "sizeBytes", asset.sizeBytes()));
         return asset;
+    }
+
+    /**
+     * Moov admin gỡ media vì khiếu nại (B10): xoá cả file khỏi mọi bài đang dùng, không chặn vì "đang dùng". Dòng
+     * {@code activity_media} và {@code course_version_media} bị xoá trước; bài đã xuất bản còn id media nhưng lúc phát
+     * {@code MediaUrls} không tìm thấy nên bỏ URL (ảnh/audio biến mất), không làm hỏng cả bài. File trong storage do người
+     * gọi xoá sau khi transaction commit.
+     *
+     * @throws ApiException 404 {@code MEDIA_NOT_FOUND}
+     */
+    @Transactional
+    RemovedMedia removeForModeration(UUID assetId, String reason, UUID actorStaffId) {
+        record Row(UUID centerId) {
+        }
+        Row row = jdbc.sql("SELECT center_id FROM media_assets WHERE id = :id FOR UPDATE")
+                .param("id", assetId).query((rs, i) -> new Row(rs.getObject("center_id", UUID.class))).optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "MEDIA_NOT_FOUND", "Không tìm thấy file."));
+        jdbc.sql("DELETE FROM activity_media WHERE media_id = :id").param("id", assetId).update();
+        jdbc.sql("DELETE FROM course_version_media WHERE media_id = :id").param("id", assetId).update();
+        Asset asset = jdbc.sql("""
+                        DELETE FROM media_assets WHERE id = :id
+                        RETURNING id, kind, content_type, size_bytes, original_name, storage_key, created_at""")
+                .param("id", assetId).query(MediaStore::map).single();
+        jdbc.sql("UPDATE media_usage SET used_bytes = used_bytes - :size WHERE center_id = :center")
+                .param("size", asset.sizeBytes()).param("center", row.centerId()).update();
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("kind", asset.kind());
+        payload.put("sizeBytes", asset.sizeBytes());
+        payload.put("reason", reason);
+        audit.record(AuditLog.ACTOR_STAFF, actorStaffId, row.centerId(), "content.media_removal", "media_asset",
+                assetId.toString(), payload);
+        return new RemovedMedia(row.centerId(), asset);
     }
 
     /** @param kind null là cả hai loại */

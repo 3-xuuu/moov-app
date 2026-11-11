@@ -55,7 +55,12 @@ class MoovAdminSecurityIT {
             c -> withCookie(get("/api/moov-admin/settings"), c),
             c -> withCookie(put("/api/moov-admin/settings/device.max_active").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"value\":3}"), c),
-            c -> withCookie(get("/api/moov-admin/audit-log"), c));
+            c -> withCookie(get("/api/moov-admin/audit-log"), c),
+            c -> withCookie(get("/api/moov-admin/overview"), c),
+            c -> withCookie(post("/api/moov-admin/content/courses/" + SOME_ID + "/remove").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"reason\":\"test\"}"), c),
+            c -> withCookie(post("/api/moov-admin/content/media/" + SOME_ID + "/remove").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"reason\":\"test\"}"), c));
 
     @BeforeEach
     void setUp() {

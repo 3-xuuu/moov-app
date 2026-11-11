@@ -75,7 +75,8 @@ class ActivationService {
      * @param acceptTerms học sinh tick đồng ý Điều khoản và Chính sách bảo mật. Bắt buộc ở lần đầu vào trung tâm này, và khi
      *                    phiên bản Điều khoản đổi
      * @throws ApiException 429 {@code ACTIVATION_LOCKED}, 404 {@code CODE_INVALID}, 409 {@code CODE_ALREADY_USED},
-     *                      {@code CODE_CANCELLED}, {@code CODE_EXPIRED}, {@code CENTER_NOT_ACTIVE}, 400 {@code TERMS_REQUIRED}
+     *                      {@code CODE_CANCELLED}, {@code CODE_EXPIRED}, {@code CENTER_NOT_ACTIVE},
+     *                      {@code COURSE_NOT_AVAILABLE}, 400 {@code TERMS_REQUIRED}
      */
     Activated activate(UUID studentId, String slug, String rawCode, boolean acceptTerms, String clientIp) {
         // Các bộ đếm chạy NGOÀI transaction: thất bại rollback transaction kích hoạt nhưng lượt sai vẫn được tính.
@@ -136,6 +137,13 @@ class ActivationService {
                         rs.getInt("duration_months"), rs.getString("validity_from"), instant(rs.getObject("expires_at", OffsetDateTime.class))))
                 .optional()
                 .orElseThrow(() -> whyNotUsable(center.id(), code));
+
+        // Khoá đã bị Moov admin gỡ vì khiếu nại (B10): không cấp quyền học cho một khoá không còn phát được. Câu UPDATE
+        // vừa chiếm mã nằm trong transaction này, nên lỗi làm mã trở lại AVAILABLE.
+        if (catalog.findUsable(center.id(), consumed.courseId()).isEmpty()) {
+            throw new ApiException(HttpStatus.CONFLICT, "COURSE_NOT_AVAILABLE",
+                    "Khoá học này đã tạm ngừng phát hành. Hãy liên hệ trung tâm.");
+        }
 
         if (needsConsent) {
             profiles.recordConsent(studentId, center.id());

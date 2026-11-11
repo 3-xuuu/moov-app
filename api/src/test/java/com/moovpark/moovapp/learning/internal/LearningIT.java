@@ -459,6 +459,17 @@ class LearningIT {
     }
 
     @Test
+    void aClosedCenterStillLetsItsStudentsLearnUntilTheCodesExpire() throws Exception {
+        jdbc.update("UPDATE centers SET status = 'CLOSED' WHERE id = ?", centerA);
+
+        mvc.perform(getS("/api/student/home", anna, "a")).andExpect(status().isOk());
+        mvc.perform(getS("/api/student/courses", anna, "a")).andExpect(status().isOk());
+        mvc.perform(getS("/api/student/courses/" + courseA, anna, "a")).andExpect(status().isOk());
+        mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lessonA, anna, "a")).andExpect(status().isOk());
+        submit(anna, "a", courseA, activity.get("CONTENT").toString(), UUID.randomUUID(), "{}").andExpect(status().isOk());
+    }
+
+    @Test
     void theCourseListShowsPublishedCoursesWithProgressAndSkipsUnpublishedOnes() throws Exception {
         UUID draft = createCourse("a", ownerA, "Chưa xuất bản");
         enroll(anna, draft, "now() + interval '30 days'");

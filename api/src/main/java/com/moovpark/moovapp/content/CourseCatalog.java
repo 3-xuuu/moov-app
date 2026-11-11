@@ -42,7 +42,7 @@ public class CourseCatalog {
         return jdbc.sql("""
                         SELECT c.id, c.title, CASE WHEN c.center_id = :center THEN 'OWN' ELSE 'LIBRARY' END AS source
                           FROM courses c
-                         WHERE c.id = :id
+                         WHERE c.id = :id AND c.removed_at IS NULL
                            AND (c.center_id = :center
                                 OR EXISTS (SELECT 1 FROM center_courses cc
                                             WHERE cc.center_id = :center AND cc.course_id = c.id AND cc.removed_at IS NULL))""")

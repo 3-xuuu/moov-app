@@ -36,16 +36,17 @@ class CourseService {
     @Transactional(readOnly = true)
     PageResponse<CourseView> list(UUID centerId, boolean includeLibrary, Paging paging) {
         long total = jdbc.sql("""
-                        SELECT (SELECT count(*) FROM courses WHERE center_id = :center)
+                        SELECT (SELECT count(*) FROM courses WHERE center_id = :center AND removed_at IS NULL)
                              + (SELECT CASE WHEN :library THEN count(*) ELSE 0 END
-                                  FROM center_courses WHERE center_id = :center AND removed_at IS NULL)""")
+                                  FROM center_courses cc JOIN courses c ON c.id = cc.course_id
+                                 WHERE cc.center_id = :center AND cc.removed_at IS NULL AND c.removed_at IS NULL)""")
                 .param("center", centerId).param("library", includeLibrary).query(Long.class).single();
         List<CourseView> items = jdbc.sql("""
-                        SELECT id, title, 'OWN' AS source, created_at FROM courses WHERE center_id = :center
+                        SELECT id, title, 'OWN' AS source, created_at FROM courses WHERE center_id = :center AND removed_at IS NULL
                         UNION ALL
                         SELECT c.id, c.title, 'LIBRARY', cc.added_at
                           FROM center_courses cc JOIN courses c ON c.id = cc.course_id
-                         WHERE :library AND cc.center_id = :center AND cc.removed_at IS NULL
+                         WHERE :library AND cc.center_id = :center AND cc.removed_at IS NULL AND c.removed_at IS NULL
                          ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset""")
                 .param("center", centerId).param("library", includeLibrary).param("limit", paging.size()).param("offset", paging.offset())
                 .query((rs, i) -> new CourseView(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("source"),

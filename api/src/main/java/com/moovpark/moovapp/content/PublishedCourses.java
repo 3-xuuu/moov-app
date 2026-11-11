@@ -125,7 +125,8 @@ public class PublishedCourses {
             return outlines;
         }
         jdbc.sql("""
-                        SELECT DISTINCT ON (v.course_id) v.course_id, v.id FROM course_versions v
+                        SELECT DISTINCT ON (v.course_id) v.course_id, v.id
+                          FROM course_versions v JOIN courses c ON c.id = v.course_id AND c.removed_at IS NULL
                          WHERE v.course_id IN (:courses)
                            AND (v.center_id = :center
                                 OR EXISTS (SELECT 1 FROM center_courses cc WHERE cc.center_id = :center AND cc.course_id = v.course_id))
@@ -277,7 +278,7 @@ public class PublishedCourses {
 
     private Optional<Snapshot> latest(UUID centerId, UUID courseId) {
         Optional<UUID> versionId = jdbc.sql("""
-                        SELECT v.id FROM course_versions v
+                        SELECT v.id FROM course_versions v JOIN courses c ON c.id = v.course_id AND c.removed_at IS NULL
                          WHERE v.course_id = :course
                            AND (v.center_id = :center
                                 OR EXISTS (SELECT 1 FROM center_courses cc WHERE cc.center_id = :center AND cc.course_id = :course))
