@@ -51,6 +51,15 @@ class ProductionConfigGuard {
         if (value("moovapp.vnpay.hash-secret").contains(DEV_MARKER)) {
             problems.add("VNPAY_HASH_SECRET đang là khoá dev: ai có repo cũng ký được IPN \"đã thanh toán\" giả");
         }
+        if (!value("moovapp.vnpay.tmn-code").isEmpty() || !value("moovapp.vnpay.hash-secret").isEmpty()) {
+            // Nạp tiền đã bật: lớp chặn IP của IPN phải thật. Tắt nó hay để trống danh sách là mở cửa cho IPN từ mọi nơi
+            // (chỉ còn chữ ký), hoặc chặn hết IPN thật.
+            if (!env.getProperty("moovapp.vnpay.ipn-ip-enforce", Boolean.class, true)) {
+                problems.add("VNPAY_IPN_IP_ENFORCE=false tắt lớp chặn IP của IPN VNPAY");
+            } else if (value("moovapp.vnpay.ipn-allowed-ips").isEmpty()) {
+                problems.add("VNPAY_IPN_ALLOWED_IPS đang trống nên mọi IPN VNPAY sẽ bị chặn");
+            }
+        }
         if (decodedBase64(value("moovapp.pii.key")).contains(DEV_MARKER)) {
             problems.add("MOOV_PII_KEY đang là khoá dev công khai trong git");
         }

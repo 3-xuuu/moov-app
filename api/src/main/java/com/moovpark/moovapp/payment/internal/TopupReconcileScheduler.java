@@ -10,13 +10,20 @@ import org.springframework.stereotype.Component;
 class TopupReconcileScheduler {
 
     private final TopupReconciler reconciler;
+    private final IpnLogPurger purger;
 
-    TopupReconcileScheduler(TopupReconciler reconciler) {
+    TopupReconcileScheduler(TopupReconciler reconciler, IpnLogPurger purger) {
         this.reconciler = reconciler;
+        this.purger = purger;
     }
 
     @Scheduled(fixedDelayString = "PT5M", initialDelayString = "PT2M")
     void run() {
         reconciler.runOnce();
+    }
+
+    @Scheduled(fixedDelayString = "PT6H", initialDelayString = "PT10M")
+    void purgeIpnLog() {
+        purger.runOnce();
     }
 }

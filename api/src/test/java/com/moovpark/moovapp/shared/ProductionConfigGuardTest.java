@@ -41,6 +41,24 @@ class ProductionConfigGuardTest {
     }
 
     @Test
+    void vnpayNeedsARealSecretAndAnIpAllowlistOnceEnabled() {
+        // Chưa bật VNPAY (không có tmn-code, hash-secret): không xét gì.
+        assertThat(new ProductionConfigGuard(prod()).problems()).isEmpty();
+
+        MockEnvironment on = prod().withProperty("moovapp.vnpay.tmn-code", "ABC12345")
+                .withProperty("moovapp.vnpay.hash-secret", "mot-khoa-that-cua-vnpay").withProperty("moovapp.vnpay.ipn-allowed-ips", "113.52.45.78");
+        assertThat(new ProductionConfigGuard(on).problems()).isEmpty();
+
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.vnpay.tmn-code", "ABC12345")
+                .withProperty("moovapp.vnpay.hash-secret", "dev-only-vnpay")
+                .withProperty("moovapp.vnpay.ipn-allowed-ips", "1.2.3.4")).problems()).anyMatch(p -> p.contains("VNPAY_HASH_SECRET"));
+        assertThat(new ProductionConfigGuard(on.withProperty("moovapp.vnpay.ipn-ip-enforce", "false")).problems())
+                .anyMatch(p -> p.contains("VNPAY_IPN_IP_ENFORCE"));
+        MockEnvironment noIps = prod().withProperty("moovapp.vnpay.tmn-code", "ABC12345").withProperty("moovapp.vnpay.hash-secret", "mot-khoa-that");
+        assertThat(new ProductionConfigGuard(noIps).problems()).anyMatch(p -> p.contains("VNPAY_IPN_ALLOWED_IPS"));
+    }
+
+    @Test
     void devProfileKeepsItsDefaults() {
         MockEnvironment env = prod().withProperty("moovapp.otp.sender", "log").withProperty("moovapp.pii.key", DEV_PII);
         env.setActiveProfiles("dev");

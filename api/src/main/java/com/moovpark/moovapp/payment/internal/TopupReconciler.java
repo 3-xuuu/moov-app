@@ -49,9 +49,9 @@ class TopupReconciler {
         if (!gateway.configured()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp credit chưa được bật.");
         }
-        TopupService.Pending pending = topups.pendingInfo(orderId)
+        TopupService.OrderView order = topups.find(orderId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "TOPUP_NOT_FOUND", "Không tìm thấy đơn nạp."));
-        return reconcile(pending);
+        return reconcile(new TopupService.Pending(order.id(), order.createdAt()));
     }
 
     private TopupService.Outcome reconcile(TopupService.Pending pending) {

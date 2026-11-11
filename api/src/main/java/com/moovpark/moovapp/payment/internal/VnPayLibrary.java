@@ -55,8 +55,12 @@ final class VnPayLibrary {
         if (received == null || received.isBlank()) {
             return false;
         }
-        String expected = hmacSha512(secret, canonical(params));
-        return MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII),
+        return matches(hmacSha512(secret, canonical(params)), received);
+    }
+
+    /** So chữ ký hex (không phân biệt hoa thường) bằng so sánh thời gian không đổi. Chỗ duy nhất so chữ ký của VNPAY. */
+    static boolean matches(String expectedHex, String received) {
+        return received != null && MessageDigest.isEqual(expectedHex.getBytes(StandardCharsets.US_ASCII),
                 received.trim().toLowerCase(java.util.Locale.ROOT).getBytes(StandardCharsets.UTF_8));
     }
 

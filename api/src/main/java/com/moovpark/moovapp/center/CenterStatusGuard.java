@@ -37,7 +37,7 @@ public class CenterStatusGuard {
                 .param("id", centerId).query(String.class).optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không tìm thấy trung tâm."));
         if (!"ACTIVE".equals(status)) {
-            throw new ApiException(HttpStatus.CONFLICT, "CENTER_NOT_ACTIVE", "Trung tâm đang tạm khoá hoặc đã ngừng nên không tạo được mã.");
+            throw new ApiException(HttpStatus.CONFLICT, "CENTER_NOT_ACTIVE", "Trung tâm đang tạm khoá hoặc đã ngừng nên không thực hiện được thao tác này.");
         }
     }
 

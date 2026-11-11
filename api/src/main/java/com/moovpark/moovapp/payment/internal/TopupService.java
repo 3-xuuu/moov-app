@@ -86,10 +86,13 @@ class TopupService {
     }
 
     private record Row(UUID id, UUID centerId, int credits, long amountVnd, String status, Instant createdAt, Instant expiresAt,
-                       Instant paidAt) {
+                       Instant paidAt, String failureCode) {
     }
 
-    private static final String COLUMNS = "id, center_id, credits, amount_vnd, status, created_at, expires_at, paid_at";
+    /** {@code failure_code} của đơn mà cổng báo thành công nhưng số tiền lệch (không phải mã của cổng). */
+    private static final String AMOUNT_MISMATCH_CODE = "AMOUNT";
+
+    private static final String COLUMNS = "id, center_id, credits, amount_vnd, status, created_at, expires_at, paid_at, failure_code";
 
     private final JdbcClient jdbc;
     private final PaymentGateway gateway;
@@ -119,7 +122,7 @@ class TopupService {
     // ── Tạo đơn ───────────────────────────────────────────────────────────────
 
     /**
-     * Một transaction ngắn: khoá dòng {@code centers} (đòi ACTIVE), chèn đơn PENDING. Dựng link là phép tính cục bộ, không
+     * Một transaction ngắn: khoá dòng {@code centers} (đòi ACTIVE), tra {@code requestId}, chèn đơn PENDING. Dựng link là phép tính cục bộ, không
      * gọi mạng. {@code requestId} do giao diện sinh mỗi lần mở form: gửi lặp thì trả đơn cũ, không tạo đơn thứ hai.
      */
     @Transactional
@@ -127,6 +130,9 @@ class TopupService {
         if (!gateway.configured()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp credit chưa được bật.");
         }
+        // Khoá dòng centers TRƯỚC khi tra requestId: hai request song song cùng requestId (bấm đúp, mạng lỗi gửi lại) đi lần
+        // lượt, bên sau thấy đơn của bên trước và trả đơn đó, thay vì cùng vượt qua bước tra rồi một bên nổ UNIQUE (500).
+        centerStatus.lockActive(context.centerId());
         Optional<Row> existing = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE center_id = :center AND request_id = :request")
                 .param("center", context.centerId()).param("request", requestId).query(TopupService::mapRow).optional();
         if (existing.isPresent()) {
@@ -140,7 +146,6 @@ class TopupService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_AMOUNT", "Số tiền ngoài khoảng cổng thanh toán nhận.");
         }
         limiter.check("topup-create:" + context.centerId(), settings.getInt("topup.orders_per_hour"), Duration.ofHours(1));
-        centerStatus.lockActive(context.centerId());
 
         UUID id = UUID.randomUUID();
         Instant expiresAt = Instant.now().plus(PAYMENT_WINDOW);
@@ -250,14 +255,22 @@ class TopupService {
     private Outcome confirm(Row order, PaymentGateway.Result result, String source) {
         long expectedMinor = order.amountVnd() * 100L;
         if (result.amountMinor() == null || result.amountMinor() != expectedMinor) {
-            // Chữ ký đúng mà số tiền lệch: không cộng gì, ghi lại để người vận hành xem.
-            Map<String, Object> payload = new LinkedHashMap<>();
-            payload.put("source", source);
-            payload.put("expectedMinor", expectedMinor);
-            payload.put("gatewayMinor", result.amountMinor());
-            audit.record(AuditLog.ACTOR_SYSTEM, null, order.centerId(), "payment.amount_mismatch", "topup_order",
-                    order.id().toString(), payload);
-            log.warn("Đơn nạp {} báo thành công nhưng lệch số tiền", order.id());
+            // Chữ ký đúng mà số tiền lệch: không cộng gì. Đánh dấu đơn FAILED/AMOUNT (không để PENDING: job đối soát sẽ hỏi lại
+            // mãi cùng một kết quả lệch) và ghi nhật ký MỘT lần để người vận hành xem; mỗi IPN vẫn có trong payment_ipn_log.
+            // Thanh toán đúng số tiền về sau vẫn được cộng (xem confirm: nhận từ mọi trạng thái trừ PAID).
+            if (!"PAID".equals(order.status()) && !AMOUNT_MISMATCH_CODE.equals(order.failureCode())) {
+                Map<String, Object> payload = new LinkedHashMap<>();
+                payload.put("source", source);
+                payload.put("expectedMinor", expectedMinor);
+                payload.put("gatewayMinor", result.amountMinor());
+                audit.record(AuditLog.ACTOR_SYSTEM, null, order.centerId(), "payment.amount_mismatch", "topup_order",
+                        order.id().toString(), payload);
+                log.warn("Đơn nạp {} báo thành công nhưng lệch số tiền", order.id());
+            }
+            if (!"PAID".equals(order.status())) {
+                jdbc.sql("UPDATE topup_orders SET status = 'FAILED', failure_code = :code WHERE id = :id AND status <> 'PAID'")
+                        .param("code", AMOUNT_MISMATCH_CODE).param("id", order.id()).update();
+            }
             return Outcome.AMOUNT_MISMATCH;
         }
         if ("PAID".equals(order.status())) {
@@ -286,7 +299,7 @@ class TopupService {
 
     // ── Đối soát: chọn đơn ───────────────────────────────────────────────────
 
-    /** Đơn chờ đủ lâu mà chưa có IPN, đã nhận (đánh dấu {@code last_checked_at}) để hai instance không hỏi trùng. */
+    /** Đơn cần đối soát, đã nhận (đánh dấu {@code last_checked_at}) để hai instance không hỏi trùng. */
     record Pending(UUID id, Instant createdAt) {
     }
 
@@ -295,22 +308,19 @@ class TopupService {
         return jdbc.sql("""
                         UPDATE topup_orders SET last_checked_at = now()
                          WHERE id IN (SELECT id FROM topup_orders
-                                       WHERE status = 'PENDING' AND created_at < now() - interval '5 minutes'
-                                         AND (last_checked_at IS NULL OR last_checked_at < now() - interval '10 minutes')
+                                       WHERE (status = 'PENDING' AND created_at < now() - interval '5 minutes'
+                                              AND (last_checked_at IS NULL OR last_checked_at < now() - interval '10 minutes'))
+                                          -- Đơn FAILED hay CANCELLED: khách còn trả lại được trên cùng link tới hết hạn thanh toán,
+                                          -- và IPN thành công có thể bị lỡ. Hỏi lại ĐÚNG MỘT LẦN sau hạn (không hỏi mãi).
+                                          OR (status IN ('FAILED', 'CANCELLED') AND expires_at < now() - interval '5 minutes'
+                                              AND created_at > now() - interval '2 days'
+                                              AND (last_checked_at IS NULL OR last_checked_at < expires_at))
                                        ORDER BY created_at LIMIT :limit
                                        FOR UPDATE SKIP LOCKED)
                         RETURNING id, created_at""")
                 .param("limit", limit)
                 .query((rs, i) -> new Pending(rs.getObject("id", UUID.class), rs.getObject("created_at", OffsetDateTime.class).toInstant()))
                 .list();
-    }
-
-    /** Một đơn cho đối soát tay (Moov admin): id và giờ tạo; rỗng nếu không có đơn. */
-    @Transactional(readOnly = true)
-    Optional<Pending> pendingInfo(UUID orderId) {
-        return jdbc.sql("SELECT id, created_at FROM topup_orders WHERE id = :id").param("id", orderId)
-                .query((rs, i) -> new Pending(rs.getObject("id", UUID.class), rs.getObject("created_at", OffsetDateTime.class).toInstant()))
-                .optional();
     }
 
     @Transactional(readOnly = true)
@@ -356,6 +366,7 @@ class TopupService {
         OffsetDateTime paid = rs.getObject("paid_at", OffsetDateTime.class);
         return new Row(rs.getObject("id", UUID.class), rs.getObject("center_id", UUID.class), rs.getInt("credits"), rs.getLong("amount_vnd"),
                 rs.getString("status"), rs.getObject("created_at", OffsetDateTime.class).toInstant(),
-                rs.getObject("expires_at", OffsetDateTime.class).toInstant(), paid == null ? null : paid.toInstant());
+                rs.getObject("expires_at", OffsetDateTime.class).toInstant(), paid == null ? null : paid.toInstant(),
+                rs.getString("failure_code"));
     }
 }

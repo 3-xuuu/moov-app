@@ -139,6 +139,17 @@ class VnPayGatewayTest {
     }
 
     @Test
+    void querydrSignedWithThePromotionFieldsIsAcceptedToo() {
+        expectOnce().andRespond(withSuccess(queryResponse(order, "00", "00", 5_000_000, true, true), MediaType.APPLICATION_JSON));
+
+        assertThat(gateway.query(VnPayTestSupport.ref(order), Instant.now()).kind()).isEqualTo(Kind.SUCCESS);
+        // Ký kiểu nào cũng phải bằng HashSecret: đổi một trường sau khi ký thì hỏng.
+        String tampered = queryResponse(order, "00", "00", 5_000_000, true, true).replace("\"vnp_Amount\":\"5000000\"", "\"vnp_Amount\":\"100\"");
+        expectOnce().andRespond(withSuccess(tampered, MediaType.APPLICATION_JSON));
+        assertThat(gateway.query(VnPayTestSupport.ref(order), Instant.now()).kind()).isEqualTo(Kind.INCONCLUSIVE);
+    }
+
+    @Test
     void querydrWithABadSignatureOrForAnotherOrderIsInconclusive() {
         expectOnce().andRespond(withSuccess(queryResponse(order, "00", "00", 5_000_000, false), MediaType.APPLICATION_JSON));
         assertThat(gateway.query(VnPayTestSupport.ref(order), Instant.now()).kind()).isEqualTo(Kind.INCONCLUSIVE);
@@ -183,6 +194,11 @@ class VnPayGatewayTest {
 
     /** Phản hồi querydr ký theo thứ tự trường của spec 2.1.0. */
     private static String queryResponse(UUID orderId, String responseCode, String status, long amountMinor, boolean validSignature) {
+        return queryResponse(orderId, responseCode, status, amountMinor, validSignature, false);
+    }
+
+    private static String queryResponse(UUID orderId, String responseCode, String status, long amountMinor, boolean validSignature,
+                                        boolean signPromotion) {
         Map<String, String> f = new java.util.LinkedHashMap<>();
         f.put("vnp_ResponseId", "r1");
         f.put("vnp_Command", "querydr");
@@ -197,7 +213,8 @@ class VnPayGatewayTest {
         f.put("vnp_TransactionType", "01");
         f.put("vnp_TransactionStatus", status);
         f.put("vnp_OrderInfo", "Nap credit");
-        String hash = VnPayLibrary.hmacSha512(VnPayTestSupport.SECRET, String.join("|", f.values()));
+        String signed = String.join("|", f.values()) + (signPromotion ? "||" : "");
+        String hash = VnPayLibrary.hmacSha512(VnPayTestSupport.SECRET, signed);
         f.put("vnp_SecureHash", validSignature ? hash : hash.replace(hash.charAt(0), hash.charAt(0) == 'a' ? 'b' : 'a'));
         StringBuilder json = new StringBuilder("{");
         f.forEach((k, v) -> json.append('"').append(k).append("\":\"").append(v).append("\","));

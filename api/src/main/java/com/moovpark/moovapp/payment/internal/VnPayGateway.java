@@ -55,6 +55,8 @@ class VnPayGateway implements PaymentGateway {
         this.apiClient = apiClient;
         if (!props.configured()) {
             log.warn("VNPAY chưa cấu hình (moovapp.vnpay.tmn-code, hash-secret): nạp credit tắt.");
+        } else if (props.baseUrl().contains("sandbox")) {
+            log.warn("VNPAY đang trỏ sandbox ({}): khách không trả tiền thật. Prod phải đặt VNPAY_BASE_URL và VNPAY_API_URL.", props.baseUrl());
         }
     }
 
@@ -197,13 +199,15 @@ class VnPayGateway implements PaymentGateway {
         if (received == null || received.isBlank()) {
             return false;
         }
-        String hashData = String.join("|", nz(res, "vnp_ResponseId"), nz(res, "vnp_Command"), nz(res, "vnp_ResponseCode"),
+        String base = String.join("|", nz(res, "vnp_ResponseId"), nz(res, "vnp_Command"), nz(res, "vnp_ResponseCode"),
                 nz(res, "vnp_Message"), nz(res, "vnp_TmnCode"), nz(res, "vnp_TxnRef"), nz(res, "vnp_Amount"),
                 nz(res, "vnp_BankCode"), nz(res, "vnp_PayDate"), nz(res, "vnp_TransactionNo"), nz(res, "vnp_TransactionType"),
                 nz(res, "vnp_TransactionStatus"), nz(res, "vnp_OrderInfo"));
-        String expected = VnPayLibrary.hmacSha512(props.hashSecret(), hashData);
-        return java.security.MessageDigest.isEqual(expected.getBytes(java.nio.charset.StandardCharsets.US_ASCII),
-                received.trim().toLowerCase(java.util.Locale.ROOT).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        // Các tài liệu VNPAY không thống nhất việc hai trường khuyến mãi cuối có nằm trong chuỗi ký không. Nhận cả hai dạng:
+        // mỗi dạng đều là chuỗi mà chỉ người có HashSecret ký được, nên nhận cả hai không làm yếu kiểm tra.
+        String withPromotion = base + "|" + nz(res, "vnp_PromotionCode") + "|" + nz(res, "vnp_PromotionAmount");
+        return VnPayLibrary.matches(VnPayLibrary.hmacSha512(props.hashSecret(), base), received)
+                || VnPayLibrary.matches(VnPayLibrary.hmacSha512(props.hashSecret(), withPromotion), received);
     }
 
     private static String vn(Instant instant) {

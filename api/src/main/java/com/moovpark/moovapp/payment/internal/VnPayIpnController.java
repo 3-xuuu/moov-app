@@ -2,8 +2,11 @@ package com.moovpark.moovapp.payment.internal;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.web.ClientIp;
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -12,6 +15,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -33,9 +37,17 @@ import java.util.UUID;
 @RequestMapping("/api/public/payments")
 class VnPayIpnController {
 
+    private static final Logger log = LoggerFactory.getLogger(VnPayIpnController.class);
+
     /** Trần số tham số và độ dài để một request rác không phình bảng nhật ký. */
     private static final int MAX_PARAMS = 40;
     private static final int MAX_VALUE = 255;
+    /**
+     * Endpoint này công khai nên ai cũng gọi được, kể cả IP không được phép. Chỉ ghi nhật ký tối đa chừng này lượt BỊ CHẶN mỗi
+     * giờ (toàn hệ thống) và không kèm tham số: nếu không, một vòng lặp gọi bậy làm đầy đĩa của VM và bảng phải giữ 2 tháng.
+     * Lượt từ IP của VNPAY thì luôn được ghi. Chặn bằng 403 vẫn trả đủ, chỉ phần ghi nhật ký bị giới hạn.
+     */
+    static final int BLOCKED_LOG_PER_HOUR = 50;
 
     private final PaymentGateway gateway;
     private final TopupService topups;
@@ -43,15 +55,17 @@ class VnPayIpnController {
     private final ClientIp clientIp;
     private final JdbcClient jdbc;
     private final ObjectMapper json;
+    private final RateLimiter limiter;
 
     VnPayIpnController(PaymentGateway gateway, TopupService topups, VnPayProperties props, ClientIp clientIp, JdbcClient jdbc,
-                       ObjectMapper json) {
+                       ObjectMapper json, RateLimiter limiter) {
         this.gateway = gateway;
         this.topups = topups;
         this.props = props;
         this.clientIp = clientIp;
         this.jdbc = jdbc;
         this.json = json;
+        this.limiter = limiter;
     }
 
     /**
@@ -66,9 +80,10 @@ class VnPayIpnController {
         Map<String, String> params = vnpParams(request);
 
         if (!allowed && props.ipnIpEnforce()) {
-            ResponseEntity<Map<String, String>> response = ResponseEntity.status(HttpStatus.FORBIDDEN).body(reply("99", "IP not allowed"));
-            log(ip, false, params, "99", "IP not allowed");
-            return response;
+            if (limiter.tryAcquire("ipn-blocked-log", BLOCKED_LOG_PER_HOUR, Duration.ofHours(1))) {
+                record(ip, false, Map.of(), params.get("vnp_TxnRef"), "99", "IP not allowed");
+            }
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(reply("99", "IP not allowed"));
         }
 
         PaymentGateway.Result result = gateway.verifyIpn(params);
@@ -81,19 +96,15 @@ class VnPayIpnController {
             case INVALID -> reply("97", "Invalid signature");
             case UNCHANGED -> reply("99", "Unknown error");
         };
-        log(ip, allowed, params, body.get("RspCode"), body.get("Message"));
+        record(ip, allowed, params, params.get("vnp_TxnRef"), body.get("RspCode"), body.get("Message"));
         return ResponseEntity.ok(body);
-    }
-
-    record ReturnInfo(String centerSlug, String status) {
     }
 
     /** Trang kết quả ở trang Moov hỏi: đơn này của trung tâm nào, đã thanh toán chưa. 404 nếu không có đơn. */
     @GetMapping("/topups/{orderId}")
-    ResponseEntity<ReturnInfo> returnInfo(@PathVariable UUID orderId) {
+    ResponseEntity<TopupService.ReturnInfo> returnInfo(@PathVariable UUID orderId) {
         Optional<TopupService.ReturnInfo> info = topups.returnInfo(orderId);
-        return info.map(i -> ResponseEntity.ok(new ReturnInfo(i.centerSlug(), i.status())))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return info.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     /** Chỉ các tham số {@code vnp_*}, giá trị đầu tiên, có trần số lượng và độ dài. */
@@ -116,8 +127,19 @@ class VnPayIpnController {
         return body;
     }
 
-    /** Nhật ký IPN (V19, yêu cầu go-live VNPAY). Không ghi chữ ký. */
-    private void log(String ip, boolean allowed, Map<String, String> params, String rspCode, String message) {
+    /**
+     * Nhật ký IPN (V19, yêu cầu go-live VNPAY). Không ghi chữ ký. Ghi sau khi đơn đã chốt (commit) nên lỗi ghi nhật ký KHÔNG
+     * được làm IPN trả 500: tiền đã cộng, VNPAY gọi lại chỉ nhận 02 và coi như IPN lỗi. Lỗi được ghi log và bỏ qua dòng này.
+     */
+    private void record(String ip, boolean allowed, Map<String, String> params, String ref, String rspCode, String message) {
+        try {
+            insertLog(ip, allowed, params, ref, rspCode, message);
+        } catch (RuntimeException e) {
+            log.error("Không ghi được payment_ipn_log (rsp {}): {}", rspCode, e.getClass().getSimpleName());
+        }
+    }
+
+    private void insertLog(String ip, boolean allowed, Map<String, String> params, String ref, String rspCode, String message) {
         Map<String, String> safe = new TreeMap<>(params);
         safe.remove("vnp_SecureHash");
         safe.remove("vnp_SecureHashType");
@@ -127,7 +149,6 @@ class VnPayIpnController {
         } catch (JsonProcessingException e) {
             payload = "{}";
         }
-        String ref = params.get("vnp_TxnRef");
         jdbc.sql("""
                         INSERT INTO payment_ipn_log (source_ip, ip_allowed, txn_ref, params, rsp_code, message)
                         VALUES (:ip, :allowed, :ref, CAST(:params AS jsonb), :rsp, :message)""")

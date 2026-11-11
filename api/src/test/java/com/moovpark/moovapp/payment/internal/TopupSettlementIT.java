@@ -62,6 +62,8 @@ class TopupSettlementIT {
     PasswordEncoder encoder;
     @Autowired
     TopupReconciler reconciler;
+    @Autowired
+    IpnLogPurger purger;
     @MockitoSpyBean
     VnPayGateway gateway;
     final ObjectMapper json = new ObjectMapper();
@@ -172,12 +174,16 @@ class TopupSettlementIT {
         ipn(VnPayTestSupport.signed(order, 10_000_050, "00", "00")).andExpect(jsonPath("$.RspCode").value("04"));
         ipn(VnPayTestSupport.signed(order, 10_000_099, "00", "00")).andExpect(jsonPath("$.RspCode").value("04"));
 
-        assertThat(orderStatus(order)).isEqualTo("PENDING");
+        // Đơn không còn PENDING (job đối soát sẽ không hỏi lại mãi), nhật ký chỉ ghi một lần dù ba IPN lệch.
+        assertThat(orderStatus(order)).isEqualTo("FAILED");
+        assertThat(jdbc.queryForObject("SELECT failure_code FROM topup_orders WHERE id = ?", String.class, order)).isEqualTo("AMOUNT");
         assertThat(balance(centerA)).isZero();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'payment.amount_mismatch'", Long.class)).isEqualTo(3);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'payment.amount_mismatch'", Long.class)).isEqualTo(1);
+        assertThat(count("payment_ipn_log")).isEqualTo(3);
         // Thanh toán đúng số tiền sau đó vẫn cộng bình thường.
         ipn(VnPayTestSupport.success(order, 100_000)).andExpect(jsonPath("$.RspCode").value("00"));
         assertThat(balance(centerA)).isEqualTo(100);
+        assertThat(orderStatus(order)).isEqualTo("PAID");
     }
 
     @Test
@@ -351,9 +357,71 @@ class TopupSettlementIT {
 
         assertThat(reconciler.runOnce()).isZero();
 
-        assertThat(orderStatus(order)).isEqualTo("PENDING");
+        assertThat(orderStatus(order)).isEqualTo("FAILED");
         assertThat(balance(centerA)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'payment.amount_mismatch'", Long.class)).isEqualTo(1);
+        // Không vào hàng đợi đối soát nữa: lượt sau không hỏi lại, không thêm nhật ký.
+        reconciler.runOnce();
+        verify(gateway, times(1)).query(eq(VnPayTestSupport.ref(order)), any());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'payment.amount_mismatch'", Long.class)).isEqualTo(1);
+    }
+
+    @Test
+    void aFailedOrderIsAskedAgainOnceAfterThePaymentWindowBecauseTheCustomerMayHavePaidOnRetry() throws Exception {
+        UUID retried = order(centerA, 100, "FAILED", 30);
+        UUID insideWindow = order(centerA, 100, "FAILED", 5);
+        UUID alreadyChecked = order(centerA, 100, "CANCELLED", 30);
+        jdbc.update("UPDATE topup_orders SET last_checked_at = now() - interval '1 minute' WHERE id = ?", alreadyChecked);
+        UUID old = order(centerA, 100, "FAILED", 60 * 24 * 3);
+        answer(retried, Kind.SUCCESS, 10_000_000L);
+        answer(insideWindow, Kind.SUCCESS, 10_000_000L);
+        answer(alreadyChecked, Kind.SUCCESS, 10_000_000L);
+        answer(old, Kind.SUCCESS, 10_000_000L);
+
+        assertThat(reconciler.runOnce()).isEqualTo(1);
+
+        // IPN thành công bị lỡ sau lần lỗi đầu: đối soát cộng credit.
+        assertThat(orderStatus(retried)).isEqualTo("PAID");
+        assertThat(balance(centerA)).isEqualTo(100);
+        // Còn trong hạn thanh toán, đã hỏi sau hạn, hay quá 2 ngày: không hỏi.
+        assertThat(orderStatus(insideWindow)).isEqualTo("FAILED");
+        assertThat(orderStatus(alreadyChecked)).isEqualTo("CANCELLED");
+        assertThat(orderStatus(old)).isEqualTo("FAILED");
+        // Và chỉ một lần: lượt sau không hỏi lại.
+        assertThat(reconciler.runOnce()).isZero();
+        verify(gateway, times(1)).query(eq(VnPayTestSupport.ref(retried)), any());
+        assertLedgerConsistent(centerA);
+    }
+
+    // ── Nhật ký IPN ──────────────────────────────────────────────────────────
+
+    @Test
+    void blockedIpnsAreLoggedOnlyUpToACapAndWithoutParameters() throws Exception {
+        UUID order = order(centerA, 100, "PENDING", 3);
+        Map<String, String> params = VnPayTestSupport.success(order, 100_000);
+
+        for (int i = 0; i < VnPayIpnController.BLOCKED_LOG_PER_HOUR + 15; i++) {
+            ipnFrom("198.51.100." + (i % 200), params).andExpect(status().isForbidden());
+        }
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM payment_ipn_log WHERE NOT ip_allowed", Long.class))
+                .isEqualTo((long) VnPayIpnController.BLOCKED_LOG_PER_HOUR);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM payment_ipn_log WHERE params <> '{}'::jsonb", Long.class)).isZero();
+        // IPN từ IP của VNPAY thì luôn được ghi, kể cả khi hạn mức ghi lượt bị chặn đã hết.
+        ipn(params).andExpect(jsonPath("$.RspCode").value("00"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM payment_ipn_log WHERE ip_allowed", Long.class)).isEqualTo(1);
+    }
+
+    @Test
+    void oldIpnLogRowsArePurged() {
+        jdbc.update("INSERT INTO payment_ipn_log (received_at, ip_allowed, txn_ref, params, rsp_code) VALUES (now() - interval '200 days', true, 'old', '{}', '00')");
+        jdbc.update("INSERT INTO payment_ipn_log (received_at, ip_allowed, txn_ref, params, rsp_code) VALUES (now() - interval '30 days', true, 'keep', '{}', '00')");
+        jdbc.update("INSERT INTO payment_ipn_log (received_at, ip_allowed, txn_ref, params, rsp_code) VALUES (now() - interval '10 days', false, 'junk', '{}', '99')");
+        jdbc.update("INSERT INTO payment_ipn_log (received_at, ip_allowed, txn_ref, params, rsp_code) VALUES (now() - interval '2 days', false, 'recent-junk', '{}', '99')");
+
+        assertThat(purger.runOnce()).isEqualTo(2);
+
+        assertThat(jdbc.queryForList("SELECT txn_ref FROM payment_ipn_log ORDER BY txn_ref", String.class)).containsExactly("keep", "recent-junk");
     }
 
     @Test

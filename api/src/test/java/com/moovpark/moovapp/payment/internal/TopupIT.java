@@ -140,6 +140,17 @@ class TopupIT {
     }
 
     @Test
+    void parallelRequestsWithTheSameRequestIdCreateOneOrder() throws Exception {
+        UUID requestId = UUID.randomUUID();
+
+        java.util.List<Integer> statuses = inParallel(6, () -> create("a", ownerA, 100, requestId).andReturn().getResponse().getStatus());
+
+        assertThat(statuses).filteredOn(s -> s == 201).hasSize(1);
+        assertThat(statuses).filteredOn(s -> s == 200).hasSize(5);
+        assertThat(count("topup_orders")).isEqualTo(1);
+    }
+
+    @Test
     void onlyOwnersCanTopUp() throws Exception {
         create("a", teacherA, 100, UUID.randomUUID()).andExpect(status().isForbidden());
         getAs("a", teacherA, "/api/admin/topups").andExpect(status().isForbidden());
@@ -186,7 +197,9 @@ class TopupIT {
     void aCenterThatIsNotActiveCannotCreateAnOrder() throws Exception {
         jdbc.update("UPDATE centers SET status = 'SUSPENDED' WHERE id = ?", centerA);
 
-        create("a", ownerA, 100, UUID.randomUUID()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CENTER_NOT_ACTIVE"));
+        create("a", ownerA, 100, UUID.randomUUID()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CENTER_NOT_ACTIVE"))
+                // Thông báo chung cho mọi thao tác cần trung tâm ACTIVE, không nhắc "mã".
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("mã"))));
         assertThat(count("topup_orders")).isZero();
     }
 
@@ -217,6 +230,32 @@ class TopupIT {
         UUID id = staff.createStaff(email, "NONE");
         staff.addMember(centerId, id, role, "ACTIVE");
         return staff.login(email);
+    }
+
+    private interface Task<T> {
+        T call() throws Exception;
+    }
+
+    private <T> java.util.List<T> inParallel(int threads, Task<T> task) throws Exception {
+        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
+        try {
+            java.util.List<java.util.concurrent.Future<T>> futures = new java.util.ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                futures.add(pool.submit(() -> {
+                    start.await();
+                    return task.call();
+                }));
+            }
+            start.countDown();
+            java.util.List<T> results = new java.util.ArrayList<>();
+            for (java.util.concurrent.Future<T> f : futures) {
+                results.add(f.get());
+            }
+            return results;
+        } finally {
+            pool.shutdown();
+        }
     }
 
     private long count(String table) {
