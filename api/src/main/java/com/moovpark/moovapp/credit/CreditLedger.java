@@ -31,4 +31,15 @@ public interface CreditLedger {
      * @return số dư sau khi hoàn
      */
     int refundCodeCancel(UUID centerId, UUID codeId, int credits, UUID actorStaffId);
+
+    /**
+     * Cộng credit cho một đơn nạp đã thanh toán (dòng sổ {@code TOPUP}, khoá {@code topup:<orderId>}, không có nhân sự).
+     * Khoá theo id đơn nên IPN gọi lặp hay đối soát chạy chồng cũng chỉ cộng một lần: lần thứ hai gặp UNIQUE và cả
+     * transaction của người gọi rollback (người gọi phải đã khoá dòng đơn và chuyển sang PAID bằng câu UPDATE có điều kiện
+     * trong cùng transaction, nên không bao giờ tới được lần thứ hai).
+     *
+     * @param credits &gt; 0
+     * @return số dư sau khi cộng
+     */
+    int creditTopup(UUID centerId, UUID orderId, int credits);
 }

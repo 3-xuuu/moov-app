@@ -1,0 +1,361 @@
+package com.moovpark.moovapp.payment.internal;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.center.CenterAccess;
+import com.moovpark.moovapp.center.CenterStatusGuard;
+import com.moovpark.moovapp.credit.CreditLedger;
+import com.moovpark.moovapp.payment.internal.PaymentGateway.Kind;
+import com.moovpark.moovapp.platform.AuditLog;
+import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.shared.AppUrls;
+import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.web.PageResponse;
+import com.moovpark.moovapp.shared.web.Paging;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Nạp credit qua VNPAY (B8, plan mục 4.10 "Nạp credit"): tạo đơn, và CHỐT kết quả thanh toán ({@link #settle}) cho cả IPN
+ * lẫn đối soát.
+ *
+ * <p>Quy tắc về tiền (AGENTS.md, quy tắc 4):</p>
+ * <ul>
+ *   <li>Credit chỉ được cộng ở MỘT chỗ: {@link #settle}, trong cùng transaction với việc khoá dòng đơn và đổi sang PAID.
+ *       Dòng sổ {@code TOPUP} khoá {@code topup:<orderId>} (UNIQUE) là lớp chặn thứ hai nếu có lỗi lập trình.</li>
+ *   <li>Số tiền cổng báo phải BẰNG {@code amount_vnd * 100}. Lệch thì không cộng gì.</li>
+ *   <li>Giá, gói nạp đọc từ {@code platform_settings} và chụp vào đơn lúc tạo.</li>
+ *   <li>Thanh toán thành công được nhận từ mọi trạng thái trừ PAID (xem V19): tiền đã thu thì phải cộng credit.</li>
+ * </ul>
+ */
+@Service
+class TopupService {
+
+    private static final Logger log = LoggerFactory.getLogger(TopupService.class);
+
+    /** Link thanh toán sống 15 phút (VNPAY). */
+    static final Duration PAYMENT_WINDOW = Duration.ofMinutes(15);
+    /** Đơn không ai trả: sau hạn thanh toán cộng chừng này, nếu VNPAY nói không có giao dịch thì đóng (EXPIRED). */
+    private static final Duration EXPIRE_GRACE = Duration.ofMinutes(30);
+    /** Hỏi mãi mà VNPAY không trả lời rõ thì sau chừng này bỏ đơn (EXPIRED); IPN thành công đến trễ vẫn cộng được. */
+    private static final Duration GIVE_UP_AFTER = Duration.ofDays(2);
+    /** Khoảng số tiền VNPAY nhận mỗi giao dịch (VND). */
+    static final long MIN_AMOUNT_VND = 5_000L;
+    static final long MAX_AMOUNT_VND = 500_000_000L;
+
+    enum Outcome {
+        /** Vừa cộng credit. */
+        CONFIRMED,
+        /** Đơn đã PAID từ trước (IPN gọi lặp). */
+        ALREADY_PAID,
+        NOT_FOUND,
+        /** Cổng báo thành công nhưng số tiền lệch với đơn: không cộng. */
+        AMOUNT_MISMATCH,
+        /** Cổng báo thất bại hay khách huỷ: đã ghi nhận. */
+        RECORDED,
+        /** Dữ liệu không tin được. */
+        INVALID,
+        /** Chưa có gì để đổi (hỏi chưa ra kết quả). */
+        UNCHANGED
+    }
+
+    record OrderView(UUID id, int credits, long amountVnd, String status, Instant createdAt, Instant expiresAt, Instant paidAt) {
+    }
+
+    /** @param paymentUrl null nếu đơn không còn chờ thanh toán (lần gửi lặp sau khi đã trả hay hết hạn) */
+    record Created(OrderView order, String paymentUrl, boolean created) {
+    }
+
+    record Options(List<Integer> packages, int vndPerCredit, boolean available) {
+    }
+
+    private record Row(UUID id, UUID centerId, int credits, long amountVnd, String status, Instant createdAt, Instant expiresAt,
+                       Instant paidAt) {
+    }
+
+    private static final String COLUMNS = "id, center_id, credits, amount_vnd, status, created_at, expires_at, paid_at";
+
+    private final JdbcClient jdbc;
+    private final PaymentGateway gateway;
+    private final CenterStatusGuard centerStatus;
+    private final CreditLedger ledger;
+    private final PlatformSettings settings;
+    private final RateLimiter limiter;
+    private final AuditLog audit;
+    private final AppUrls urls;
+
+    TopupService(JdbcClient jdbc, PaymentGateway gateway, CenterStatusGuard centerStatus, CreditLedger ledger,
+                 PlatformSettings settings, RateLimiter limiter, AuditLog audit, AppUrls urls) {
+        this.jdbc = jdbc;
+        this.gateway = gateway;
+        this.centerStatus = centerStatus;
+        this.ledger = ledger;
+        this.settings = settings;
+        this.limiter = limiter;
+        this.audit = audit;
+        this.urls = urls;
+    }
+
+    Options options() {
+        return new Options(packages(), settings.getInt("topup.vnd_per_credit"), gateway.configured());
+    }
+
+    // ── Tạo đơn ───────────────────────────────────────────────────────────────
+
+    /**
+     * Một transaction ngắn: khoá dòng {@code centers} (đòi ACTIVE), chèn đơn PENDING. Dựng link là phép tính cục bộ, không
+     * gọi mạng. {@code requestId} do giao diện sinh mỗi lần mở form: gửi lặp thì trả đơn cũ, không tạo đơn thứ hai.
+     */
+    @Transactional
+    Created create(CenterAccess.Context context, int credits, UUID requestId, String clientIp) {
+        if (!gateway.configured()) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp credit chưa được bật.");
+        }
+        Optional<Row> existing = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE center_id = :center AND request_id = :request")
+                .param("center", context.centerId()).param("request", requestId).query(TopupService::mapRow).optional();
+        if (existing.isPresent()) {
+            return replay(context, existing.get(), credits, clientIp);
+        }
+        if (!packages().contains(credits)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PACKAGE", "Mức nạp này không có trong danh sách.");
+        }
+        long amountVnd = (long) credits * settings.getInt("topup.vnd_per_credit");
+        if (amountVnd < MIN_AMOUNT_VND || amountVnd > MAX_AMOUNT_VND) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_AMOUNT", "Số tiền ngoài khoảng cổng thanh toán nhận.");
+        }
+        limiter.check("topup-create:" + context.centerId(), settings.getInt("topup.orders_per_hour"), Duration.ofHours(1));
+        centerStatus.lockActive(context.centerId());
+
+        UUID id = UUID.randomUUID();
+        Instant expiresAt = Instant.now().plus(PAYMENT_WINDOW);
+        Row row = jdbc.sql("""
+                        INSERT INTO topup_orders (id, center_id, request_id, credits, amount_vnd, created_by, expires_at)
+                        VALUES (:id, :center, :request, :credits, :amount, :staff, :expires)
+                        RETURNING """ + " " + COLUMNS)
+                .param("id", id).param("center", context.centerId()).param("request", requestId).param("credits", credits)
+                .param("amount", amountVnd).param("staff", context.staffId()).param("expires", expiresAt.atOffset(java.time.ZoneOffset.UTC))
+                .query(TopupService::mapRow).single();
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("credits", credits);
+        payload.put("amountVnd", amountVnd);
+        audit.record(AuditLog.ACTOR_STAFF, context.staffId(), context.centerId(), "credit.topup_create", "topup_order", id.toString(), payload);
+        return new Created(view(row), checkoutUrl(context, row, clientIp), true);
+    }
+
+    private Created replay(CenterAccess.Context context, Row existing, int credits, String clientIp) {
+        if (existing.credits() != credits) {
+            throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "requestId này đã được dùng cho một yêu cầu khác.");
+        }
+        boolean payable = "PENDING".equals(existing.status()) && existing.expiresAt().isAfter(Instant.now());
+        return new Created(view(existing), payable ? checkoutUrl(context, existing, clientIp) : null, false);
+    }
+
+    private String checkoutUrl(CenterAccess.Context context, Row row, String clientIp) {
+        return gateway.checkoutUrl(new PaymentGateway.Checkout(row.id().toString().replace("-", ""), row.amountVnd(),
+                "Nap " + row.credits() + " credit Moov App", clientIp, context.locale(),
+                // Trang kết quả ở trang Moov (một tên miền cố định cho cấu hình merchant), rồi web chuyển khách về trung tâm.
+                urls.platform("/payments/topup/" + row.id()), row.createdAt(), row.expiresAt()));
+    }
+
+    // ── Đọc ───────────────────────────────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    PageResponse<OrderView> list(UUID centerId, Paging paging) {
+        long total = jdbc.sql("SELECT count(*) FROM topup_orders WHERE center_id = :center").param("center", centerId).query(Long.class).single();
+        List<OrderView> items = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE center_id = :center ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset")
+                .param("center", centerId).param("limit", paging.size()).param("offset", paging.offset())
+                .query(TopupService::mapRow).list().stream().map(TopupService::view).toList();
+        return new PageResponse<>(items, paging.page(), paging.size(), total);
+    }
+
+    /** Đơn của trung tâm khác trả 404 như không tồn tại. */
+    @Transactional(readOnly = true)
+    OrderView get(UUID centerId, UUID orderId) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE id = :id AND center_id = :center")
+                .param("id", orderId).param("center", centerId).query(TopupService::mapRow).optional().map(TopupService::view)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "TOPUP_NOT_FOUND", "Không tìm thấy đơn nạp."));
+    }
+
+    /** Cho trang kết quả ở trang Moov: slug trung tâm và trạng thái. Id đơn là uuid ngẫu nhiên nên không đoán được. */
+    @Transactional(readOnly = true)
+    Optional<ReturnInfo> returnInfo(UUID orderId) {
+        return jdbc.sql("SELECT c.slug, o.status FROM topup_orders o JOIN centers c ON c.id = o.center_id WHERE o.id = :id")
+                .param("id", orderId).query((rs, i) -> new ReturnInfo(rs.getString("slug"), rs.getString("status"))).optional();
+    }
+
+    record ReturnInfo(String centerSlug, String status) {
+    }
+
+    // ── Chốt kết quả ──────────────────────────────────────────────────────────
+
+    /**
+     * Chốt kết quả cổng báo (IPN hoặc đối soát) cho đơn {@code orderRef} (mã gửi cổng, uuid có hoặc không gạch), trong MỘT
+     * transaction. Khoá dòng đơn trước (FOR UPDATE): hai
+     * IPN trùng hay IPN chạy chồng đối soát đi lần lượt, bên sau thấy đơn đã PAID. Không có lời gọi mạng trong đây.
+     */
+    @Transactional
+    Outcome settle(String orderRef, PaymentGateway.Result result, String source) {
+        if (result.kind() == Kind.INVALID) {
+            return Outcome.INVALID;
+        }
+        Optional<UUID> id = parseRef(orderRef);
+        Optional<Row> locked = id.flatMap(i -> jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE id = :id FOR UPDATE")
+                .param("id", i).query(TopupService::mapRow).optional());
+        if (locked.isEmpty()) {
+            return Outcome.NOT_FOUND;
+        }
+        Row order = locked.get();
+        return switch (result.kind()) {
+            case SUCCESS -> confirm(order, result, source);
+            case FAILED, CANCELLED -> {
+                if ("PENDING".equals(order.status())) {
+                    markUnpaid(order.id(), result.kind() == Kind.CANCELLED ? "CANCELLED" : "FAILED", result.code());
+                }
+                yield Outcome.RECORDED;
+            }
+            case NOT_FOUND -> {
+                // VNPAY không biết giao dịch này: khách chưa từng trả. Quá hạn thanh toán một lúc thì đóng đơn.
+                if ("PENDING".equals(order.status()) && order.expiresAt().plus(EXPIRE_GRACE).isBefore(Instant.now())) {
+                    markUnpaid(order.id(), "EXPIRED", null);
+                    yield Outcome.RECORDED;
+                }
+                yield Outcome.UNCHANGED;
+            }
+            default -> {
+                if ("PENDING".equals(order.status()) && order.createdAt().plus(GIVE_UP_AFTER).isBefore(Instant.now())) {
+                    markUnpaid(order.id(), "EXPIRED", null);
+                }
+                yield Outcome.UNCHANGED;
+            }
+        };
+    }
+
+    private Outcome confirm(Row order, PaymentGateway.Result result, String source) {
+        long expectedMinor = order.amountVnd() * 100L;
+        if (result.amountMinor() == null || result.amountMinor() != expectedMinor) {
+            // Chữ ký đúng mà số tiền lệch: không cộng gì, ghi lại để người vận hành xem.
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("source", source);
+            payload.put("expectedMinor", expectedMinor);
+            payload.put("gatewayMinor", result.amountMinor());
+            audit.record(AuditLog.ACTOR_SYSTEM, null, order.centerId(), "payment.amount_mismatch", "topup_order",
+                    order.id().toString(), payload);
+            log.warn("Đơn nạp {} báo thành công nhưng lệch số tiền", order.id());
+            return Outcome.AMOUNT_MISMATCH;
+        }
+        if ("PAID".equals(order.status())) {
+            return Outcome.ALREADY_PAID;
+        }
+        jdbc.sql("""
+                        UPDATE topup_orders SET status = 'PAID', paid_at = now(), transaction_no = :txn, failure_code = NULL
+                         WHERE id = :id AND status <> 'PAID'""")
+                .param("txn", truncate(result.transactionNo(), 40)).param("id", order.id()).update();
+        int balanceAfter = ledger.creditTopup(order.centerId(), order.id(), order.credits());
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("source", source);
+        payload.put("credits", order.credits());
+        payload.put("amountVnd", order.amountVnd());
+        payload.put("balanceAfter", balanceAfter);
+        payload.put("wasStatus", order.status());
+        audit.record(AuditLog.ACTOR_SYSTEM, null, order.centerId(), "credit.topup", "topup_order", order.id().toString(), payload);
+        return Outcome.CONFIRMED;
+    }
+
+    private void markUnpaid(UUID id, String status, String code) {
+        jdbc.sql("UPDATE topup_orders SET status = :status, failure_code = :code WHERE id = :id AND status = 'PENDING'")
+                .param("status", status).param("code", truncate(code, 8)).param("id", id).update();
+    }
+
+    // ── Đối soát: chọn đơn ───────────────────────────────────────────────────
+
+    /** Đơn chờ đủ lâu mà chưa có IPN, đã nhận (đánh dấu {@code last_checked_at}) để hai instance không hỏi trùng. */
+    record Pending(UUID id, Instant createdAt) {
+    }
+
+    @Transactional
+    List<Pending> claimForReconcile(int limit) {
+        return jdbc.sql("""
+                        UPDATE topup_orders SET last_checked_at = now()
+                         WHERE id IN (SELECT id FROM topup_orders
+                                       WHERE status = 'PENDING' AND created_at < now() - interval '5 minutes'
+                                         AND (last_checked_at IS NULL OR last_checked_at < now() - interval '10 minutes')
+                                       ORDER BY created_at LIMIT :limit
+                                       FOR UPDATE SKIP LOCKED)
+                        RETURNING id, created_at""")
+                .param("limit", limit)
+                .query((rs, i) -> new Pending(rs.getObject("id", UUID.class), rs.getObject("created_at", OffsetDateTime.class).toInstant()))
+                .list();
+    }
+
+    /** Một đơn cho đối soát tay (Moov admin): id và giờ tạo; rỗng nếu không có đơn. */
+    @Transactional(readOnly = true)
+    Optional<Pending> pendingInfo(UUID orderId) {
+        return jdbc.sql("SELECT id, created_at FROM topup_orders WHERE id = :id").param("id", orderId)
+                .query((rs, i) -> new Pending(rs.getObject("id", UUID.class), rs.getObject("created_at", OffsetDateTime.class).toInstant()))
+                .optional();
+    }
+
+    @Transactional(readOnly = true)
+    Optional<OrderView> find(UUID orderId) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE id = :id").param("id", orderId)
+                .query(TopupService::mapRow).optional().map(TopupService::view);
+    }
+
+    // ── Hỗ trợ ───────────────────────────────────────────────────────────────
+
+    /** Mã đơn gửi cổng là uuid không gạch (32 ký tự); nhận cả dạng có gạch. */
+    private static Optional<UUID> parseRef(String ref) {
+        if (ref == null) {
+            return Optional.empty();
+        }
+        try {
+            String s = ref.trim();
+            if (s.length() == 32) {
+                s = s.substring(0, 8) + "-" + s.substring(8, 12) + "-" + s.substring(12, 16) + "-" + s.substring(16, 20) + "-" + s.substring(20);
+            }
+            return Optional.of(UUID.fromString(s));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    private List<Integer> packages() {
+        List<Integer> result = new ArrayList<>();
+        JsonNode node = settings.get("topup.packages");
+        node.forEach(item -> result.add(item.intValue()));
+        return result;
+    }
+
+    private static String truncate(String value, int max) {
+        return value == null ? null : value.length() > max ? value.substring(0, max) : value;
+    }
+
+    private static OrderView view(Row row) {
+        return new OrderView(row.id(), row.credits(), row.amountVnd(), row.status(), row.createdAt(), row.expiresAt(), row.paidAt());
+    }
+
+    private static Row mapRow(ResultSet rs, int i) throws SQLException {
+        OffsetDateTime paid = rs.getObject("paid_at", OffsetDateTime.class);
+        return new Row(rs.getObject("id", UUID.class), rs.getObject("center_id", UUID.class), rs.getInt("credits"), rs.getLong("amount_vnd"),
+                rs.getString("status"), rs.getObject("created_at", OffsetDateTime.class).toInstant(),
+                rs.getObject("expires_at", OffsetDateTime.class).toInstant(), paid == null ? null : paid.toInstant());
+    }
+}

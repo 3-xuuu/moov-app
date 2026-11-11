@@ -1,0 +1,66 @@
+package com.moovpark.moovapp.payment.internal;
+
+import com.moovpark.moovapp.shared.error.ApiException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Đối soát chủ động với VNPAY khi IPN không tới (máy chủ ta tắt đúng lúc, IP bị chặn nhầm...): hỏi {@code querydr} kết cục
+ * thật của đơn rồi chốt bằng ĐÚNG đường {@link TopupService#settle} như IPN, nên cộng credit một lần dù IPN và đối soát
+ * chạy chồng. Lời gọi mạng nằm NGOÀI transaction; mỗi bước chốt là một transaction riêng.
+ */
+@Component
+class TopupReconciler {
+
+    private static final Logger log = LoggerFactory.getLogger(TopupReconciler.class);
+
+    /** Số đơn hỏi mỗi lượt: mỗi lời gọi tới 10 giây khi VNPAY chậm, và lịch chỉ một luồng. */
+    static final int BATCH = 20;
+
+    private final TopupService topups;
+    private final PaymentGateway gateway;
+
+    TopupReconciler(TopupService topups, PaymentGateway gateway) {
+        this.topups = topups;
+        this.gateway = gateway;
+    }
+
+    /** @return số đơn vừa được cộng credit trong lượt này */
+    int runOnce() {
+        if (!gateway.configured()) {
+            return 0;
+        }
+        int confirmed = 0;
+        for (TopupService.Pending pending : topups.claimForReconcile(BATCH)) {
+            if (reconcile(pending) == TopupService.Outcome.CONFIRMED) {
+                confirmed++;
+            }
+        }
+        return confirmed;
+    }
+
+    /** Đối soát tay một đơn (Moov admin): cùng đường với job. 404 nếu không có đơn. */
+    TopupService.Outcome reconcileOne(UUID orderId) {
+        if (!gateway.configured()) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp credit chưa được bật.");
+        }
+        TopupService.Pending pending = topups.pendingInfo(orderId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "TOPUP_NOT_FOUND", "Không tìm thấy đơn nạp."));
+        return reconcile(pending);
+    }
+
+    private TopupService.Outcome reconcile(TopupService.Pending pending) {
+        String ref = pending.id().toString().replace("-", "");
+        PaymentGateway.Result result = gateway.query(ref, pending.createdAt());
+        TopupService.Outcome outcome = topups.settle(ref, result, "RECONCILE");
+        if (outcome == TopupService.Outcome.CONFIRMED) {
+            log.info("Đối soát cộng credit cho đơn {}", pending.id());
+        }
+        return outcome;
+    }
+}

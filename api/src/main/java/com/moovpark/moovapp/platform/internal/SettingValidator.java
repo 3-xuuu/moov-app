@@ -49,9 +49,26 @@ final class SettingValidator {
             case "content.default_activity_points" -> integer(key, value, 0, 1_000);
             case "content.max_modules_per_course" -> integer(key, value, 1, 500);
             case "content.max_lessons_per_module" -> integer(key, value, 1, 1_000);
+            case "topup.vnd_per_credit" -> integer(key, value, 1, 10_000_000);
+            case "topup.orders_per_hour" -> integer(key, value, 1, 1_000);
+            case "topup.packages" -> topupPackages(value);
             case "min_topup" -> minTopup(value);
             case "code.credit_cost" -> creditCost(value);
             default -> throw invalid(key + " chưa có quy tắc kiểm tra nên chưa sửa được.");
+        }
+    }
+
+    /** Danh sách các mức credit được nạp: 1 đến 50 số nguyên dương không trùng. */
+    private static void topupPackages(JsonNode value) {
+        if (!value.isArray() || value.isEmpty() || value.size() > 50) {
+            throw invalid("topup.packages phải là danh sách 1 đến 50 số credit.");
+        }
+        Set<Integer> seen = new java.util.HashSet<>();
+        for (JsonNode item : value) {
+            integer("topup.packages[]", item, 1, 10_000_000);
+            if (!seen.add(item.intValue())) {
+                throw invalid("topup.packages không được trùng mức nạp.");
+            }
         }
     }
 

@@ -110,6 +110,13 @@ class LedgerService implements CreditLedger {
                 .balanceAfter();
     }
 
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int creditTopup(UUID centerId, UUID orderId, int credits) {
+        requirePositive(credits);
+        return post(centerId, "TOPUP", credits, "topup:" + orderId, "topup_order", orderId.toString(), null, null).balanceAfter();
+    }
+
     /** Lỗi lập trình của module gọi, không phải lỗi người dùng: dòng sổ 0 credit vi phạm ck_credit_ledger_sign. */
     private static void requirePositive(int credits) {
         if (credits <= 0) {

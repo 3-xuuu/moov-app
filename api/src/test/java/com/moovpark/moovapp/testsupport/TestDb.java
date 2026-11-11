@@ -45,6 +45,8 @@ public final class TestDb {
         jdbc.update("DELETE FROM center_courses");
         jdbc.update("DELETE FROM courses");
         jdbc.update("DELETE FROM export_jobs");
+        jdbc.update("DELETE FROM payment_ipn_log");
+        jdbc.update("DELETE FROM topup_orders");
         jdbc.update("DELETE FROM audit_log");
         jdbc.update("DELETE FROM credit_ledger");
         jdbc.update("DELETE FROM email_outbox");

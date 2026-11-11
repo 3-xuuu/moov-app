@@ -48,6 +48,9 @@ class ProductionConfigGuard {
         if (value("moovapp.auth.jwt-secret").contains(DEV_MARKER)) {
             problems.add("MOOV_JWT_SECRET đang là khoá dev công khai trong git");
         }
+        if (value("moovapp.vnpay.hash-secret").contains(DEV_MARKER)) {
+            problems.add("VNPAY_HASH_SECRET đang là khoá dev: ai có repo cũng ký được IPN \"đã thanh toán\" giả");
+        }
         if (decodedBase64(value("moovapp.pii.key")).contains(DEV_MARKER)) {
             problems.add("MOOV_PII_KEY đang là khoá dev công khai trong git");
         }

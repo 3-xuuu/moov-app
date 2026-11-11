@@ -56,6 +56,12 @@ services:
       MOOV_JWT_SECRET: ${MOOV_JWT_SECRET}
       # Khoá mã hoá SĐT và email học sinh. Thiếu hoặc ngắn hơn 32 byte thì api không khởi động.
       MOOV_PII_KEY: ${MOOV_PII_KEY}
+      # VNPAY nạp credit (tuỳ chọn: thiếu thì nạp credit tắt). Chi tiết ở infra/.env.example.
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
+      VNPAY_BASE_URL: ${VNPAY_BASE_URL:-https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+      VNPAY_API_URL: ${VNPAY_API_URL:-https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}
+      VNPAY_IPN_ALLOWED_IPS: ${VNPAY_IPN_ALLOWED_IPS:-}
       # Email Moov admin đầu tiên (tuỳ chọn). Có rồi thì gỡ được.
       MOOV_BOOTSTRAP_ADMIN_EMAIL: ${MOOV_BOOTSTRAP_ADMIN_EMAIL:-}
       # SMTP có sẵn của MoovPark (cùng tên biến với moovpark-backend). Thiếu SPRING_MAIL_HOST thì api không khởi động.

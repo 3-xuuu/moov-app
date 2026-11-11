@@ -85,6 +85,15 @@ moovapp:
   pii:
     # Khoá mã hoá SĐT và email học sinh, bắt buộc ở prod (base64 của ít nhất 32 byte). Sinh bằng: openssl rand -base64 32
     key: ${MOOV_PII_KEY:}
+  vnpay:
+    # Nạp credit (B8). Thiếu tmn-code hay hash-secret thì tính năng tắt (503 PAYMENT_NOT_CONFIGURED), api vẫn khởi động.
+    tmn-code: ${VNPAY_TMN_CODE:}
+    hash-secret: ${VNPAY_HASH_SECRET:}
+    base-url: ${VNPAY_BASE_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+    api-url: ${VNPAY_API_URL:https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}
+    # IP máy chủ VNPAY được gọi IPN (cách nhau dấu phẩy). Rỗng + enforce thì mọi IPN bị chặn.
+    ipn-allowed-ips: ${VNPAY_IPN_ALLOWED_IPS:}
+    ipn-ip-enforce: ${VNPAY_IPN_IP_ENFORCE:true}
   student-auth:
     # Cùng khoá ký với nhân sự (một biến MOOV_JWT_SECRET): hai loại token khác nhau ở claim typ, mỗi bên từ chối typ của bên kia.
     jwt-secret: ${moovapp.auth.jwt-secret}

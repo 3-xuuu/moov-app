@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class SettingsAndAuditIT {
 
-    /** Giá trị seed của V1, V7 đến V11, V18: khôi phục sau mỗi test vì cả context dùng chung một DB. */
+    /** Giá trị seed của V1, V7 đến V11, V18, V19: khôi phục sau mỗi test vì cả context dùng chung một DB. */
     private static final Map<String, String> SEED = Map.ofEntries(
             Map.entry("code.credit_cost", "{\"OWN\": {\"3\": 1, \"6\": 1, \"12\": 1}, \"LIBRARY\": {\"3\": 1, \"6\": 1, \"12\": 1}}"),
             Map.entry("code.max_per_batch", "1000"),
@@ -48,6 +48,9 @@ class SettingsAndAuditIT {
             Map.entry("code.sends_per_hour", "300"),
             Map.entry("code.sends_per_recipient_per_day", "5"),
             Map.entry("code.send_cooldown_seconds", "60"),
+            Map.entry("topup.vnd_per_credit", "1000"),
+            Map.entry("topup.packages", "[50, 100, 200, 500, 1000]"),
+            Map.entry("topup.orders_per_hour", "10"),
             Map.entry("device.max_active", "2"),
             Map.entry("device.self_remove_per_year", "3"));
 
@@ -93,7 +96,7 @@ class SettingsAndAuditIT {
     void listReturnsEverySeededSettingSortedByKey() throws Exception {
         mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(27))
+                .andExpect(jsonPath("$.length()").value(30))
                 .andExpect(jsonPath("$[0].key").value("code.credit_cost"))
                 .andExpect(jsonPath("$[0].value.OWN['12']").value(1))
                 .andExpect(jsonPath("$[1].key").value("code.max_per_batch"))
@@ -141,7 +144,7 @@ class SettingsAndAuditIT {
     void unknownSettingsAreNotFoundAndCannotBeCreated() throws Exception {
         put("made.up_key", "1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SETTING_NOT_FOUND"));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(27);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(30);
     }
 
     @Test
