@@ -85,6 +85,19 @@ class EmailTemplates {
                     : otp("Mã đăng nhập Moov App: " + e(p, "code"),
                     "Mã đăng nhập của bạn là:", p,
                     "Mã hết hạn sau " + e(p, "minutes") + " phút. Không chia sẻ mã này cho ai. Nếu bạn không yêu cầu, hãy bỏ qua email này.");
+            // Mã kích hoạt trung tâm gửi cho phụ huynh (B7). Tiêu đề không chèn tên trung tâm (người dùng nhập, và là header
+            // thư): trung tâm có thể đặt tên để lừa phụ huynh. Mã dạng XXXX-XXXX-XXXX-XXXX, link ghép từ activateUrl + mã.
+            case "activation-code" -> en
+                    ? activationCode("Your learning code on Moov App",
+                    "Hello,",
+                    "<b>" + e(p, "centerName") + "</b> sent you a code to start the course. Open the link below, or enter the code in the app:",
+                    p, "Start learning",
+                    "The code works once. Do not share it. If you were not expecting this email, ignore it.")
+                    : activationCode("Mã học của bạn trên Moov App",
+                    "Xin chào,",
+                    "<b>" + e(p, "centerName") + "</b> gửi bạn mã để bắt đầu khoá học. Hãy mở link bên dưới, hoặc nhập mã trong app:",
+                    p, "Bắt đầu học",
+                    "Mã chỉ dùng được một lần. Không chia sẻ mã này. Nếu bạn không mong đợi email này, hãy bỏ qua.");
             default -> throw new IllegalArgumentException("Không có mẫu email: " + email.template());
         };
     }
@@ -109,6 +122,22 @@ class EmailTemplates {
                   <p style="font-size:32px;font-weight:bold;letter-spacing:6px;margin:12px 0">%s</p>
                   <p style="font-size:13px;color:#6b7280">%s</p>
                 </div>""".formatted(intro, e(params, "code"), footer);
+        return new Rendered(subject, html);
+    }
+
+    /** Mã hiển thị ({@code code}) và link {@code activateUrl?code=<mã không gạch>}; cả hai đã qua {@link #e}. */
+    private static Rendered activationCode(String subject, String greeting, String intro, Map<String, Object> params,
+                                           String buttonText, String footer) {
+        String display = e(params, "code");
+        String link = e(params, "activateUrl") + "?code=" + display.replace("-", "");
+        String html = """
+                <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#1f2937">
+                  <p>%s</p>
+                  <p>%s</p>
+                  <p style="font-size:24px;font-weight:bold;letter-spacing:3px;margin:12px 0">%s</p>
+                  <p><a href="%s" style="display:inline-block;background:#2563eb;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">%s</a></p>
+                  <p style="font-size:13px;color:#6b7280">%s</p>
+                </div>""".formatted(greeting, intro, display, link, buttonText, footer);
         return new Rendered(subject, html);
     }
 

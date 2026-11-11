@@ -39,6 +39,10 @@ final class SettingValidator {
             case "exam.grace_seconds" -> integer(key, value, 0, 600);
             case "exam.saves_per_hour" -> integer(key, value, 1, 100_000);
             case "learning.attempts_per_hour" -> integer(key, value, 1, 100_000);
+            case "code.send_max_per_request" -> integer(key, value, 1, 1_000);
+            case "code.sends_per_hour" -> integer(key, value, 1, 100_000);
+            case "code.sends_per_recipient_per_day" -> integer(key, value, 1, 1_000);
+            case "code.send_cooldown_seconds" -> integer(key, value, 0, 86_400);
             case "content.max_activities_per_lesson" -> integer(key, value, 1, 500);
             case "content.max_activities_per_course" -> integer(key, value, 1, 5_000);
             case "content.max_activity_bytes" -> integer(key, value, 1_000, 200_000);

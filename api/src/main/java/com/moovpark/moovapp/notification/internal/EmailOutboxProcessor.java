@@ -113,9 +113,9 @@ class EmailOutboxProcessor {
                 .update();
     }
 
-    /** Giải mã OTP ngay trước khi gửi; chỉ nằm trong bộ nhớ, không ghi lại DB. */
+    /** Giải mã mã (OTP, mã kích hoạt) ngay trước khi gửi; chỉ nằm trong bộ nhớ, không ghi lại DB. */
     private Map<String, Object> reveal(String template, Map<String, Object> params) {
-        if (EmailOutbox.OTP_TEMPLATE.equals(template)
+        if (EmailOutbox.protectsCode(template)
                 && params.get("code") instanceof String code && code.startsWith(EmailOutbox.ENCRYPTED_PREFIX)) {
             Map<String, Object> copy = new HashMap<>(params);
             byte[] data = Base64.getDecoder().decode(code.substring(EmailOutbox.ENCRYPTED_PREFIX.length()));

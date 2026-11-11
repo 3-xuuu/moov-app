@@ -34,6 +34,10 @@ class EmailOutboxIT {
     JdbcTemplate jdbc;
     @Autowired
     TransactionTemplate tx;
+    @Autowired
+    EmailTemplates templates;
+    @Autowired
+    EmailOutboxPurger purger;
 
     @BeforeEach
     void clean() {
@@ -139,6 +143,51 @@ class EmailOutboxIT {
         assertThat(sender.sent()).hasSize(total);
         assertThat(sender.sent().stream().map(OutgoingEmail::id).distinct()).hasSize(total);
         assertThat(count("status = 'SENT'")).isEqualTo(total);
+    }
+
+    @Test
+    void activationCodeIsEncryptedAtRestRevealedForSendingAndRenderedEscaped() {
+        Map<String, Object> params = Map.of("centerName", "Lớp <b>Vui</b> & Bạn", "code", "ABCD-EFGH-JKLM-NPQR",
+                "activateUrl", "https://center-a.app.moovpark.com/activate");
+        tx.executeWithoutResult(s -> outbox.enqueue("parent@example.com", EmailOutbox.CODE_TEMPLATE, "vi", params));
+
+        String stored = jdbc.queryForObject("SELECT payload::text FROM email_outbox", String.class);
+        assertThat(stored).contains("enc:").doesNotContain("ABCD").doesNotContain("EFGH");
+
+        assertThat(processor.runOnce()).isEqualTo(1);
+        OutgoingEmail email = sender.sent().getFirst();
+        assertThat(email.params()).containsEntry("code", "ABCD-EFGH-JKLM-NPQR");
+        // Giải mã chỉ trong bộ nhớ: dòng trong DB vẫn là bản mã.
+        assertThat(jdbc.queryForObject("SELECT payload::text FROM email_outbox", String.class)).doesNotContain("ABCD");
+
+        for (String locale : List.of("vi", "en")) {
+            EmailTemplates.Rendered rendered = templates.render(new OutgoingEmail(email.id(), email.to(), email.template(), locale, email.params()));
+            // Tiêu đề không chứa tên trung tâm (người dùng nhập, và là header thư).
+            assertThat(rendered.subject()).doesNotContain("Vui").doesNotContain("ABCD");
+            assertThat(rendered.html()).contains("ABCD-EFGH-JKLM-NPQR")
+                    .contains("href=\"https://center-a.app.moovpark.com/activate?code=ABCDEFGHJKLMNPQR\"")
+                    .contains("Lớp &lt;b&gt;Vui&lt;/b&gt; &amp; Bạn").doesNotContain("<b>Vui</b>");
+        }
+    }
+
+    @Test
+    void sentActivationCodeEmailsAreDeletedAfterAnHourAndStaleUnsentOnesAfterADay() {
+        Map<String, Object> params = Map.of("centerName", "A", "code", "ABCD-EFGH-JKLM-NPQR", "activateUrl", "https://a.app.moovpark.com/activate");
+        tx.executeWithoutResult(s -> {
+            outbox.enqueue("sent-old@example.com", EmailOutbox.CODE_TEMPLATE, "vi", params);
+            outbox.enqueue("sent-new@example.com", EmailOutbox.CODE_TEMPLATE, "vi", params);
+            outbox.enqueue("stuck@example.com", EmailOutbox.CODE_TEMPLATE, "vi", params);
+            outbox.enqueue("fresh@example.com", EmailOutbox.CODE_TEMPLATE, "vi", params);
+            outbox.enqueue("other@example.com", "welcome", "vi", Map.of());
+        });
+        jdbc.update("UPDATE email_outbox SET status = 'SENT', sent_at = now() - interval '2 hours' WHERE to_email = 'sent-old@example.com'");
+        jdbc.update("UPDATE email_outbox SET status = 'SENT', sent_at = now() - interval '5 minutes' WHERE to_email = 'sent-new@example.com'");
+        jdbc.update("UPDATE email_outbox SET status = 'FAILED', created_at = now() - interval '2 days' WHERE to_email = 'stuck@example.com'");
+
+        purger.purge();
+
+        assertThat(jdbc.queryForList("SELECT to_email FROM email_outbox ORDER BY to_email", String.class))
+                .containsExactly("fresh@example.com", "other@example.com", "sent-new@example.com");
     }
 
     private void enqueue(String to, Map<String, Object> params) {

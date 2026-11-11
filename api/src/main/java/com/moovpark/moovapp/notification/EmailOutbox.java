@@ -23,9 +23,19 @@ public class EmailOutbox {
 
     /** Mẫu mà {@code code} trong payload là mã OTP còn hiệu lực: lưu bản mã hoá, không lưu bản rõ. */
     public static final String OTP_TEMPLATE = "student-otp";
-    /** AAD của bản mã OTP; {@code EmailOutboxProcessor} giải mã bằng cùng giá trị. */
+    /**
+     * Mẫu gửi mã kích hoạt cho phụ huynh (B7). {@code code} là bí mật (ai có mã là dùng được), nên cũng lưu bản mã hoá.
+     * Link kích hoạt KHÔNG nằm trong payload: mẫu ghép từ {@code activateUrl} (không có mã) và {@code code} lúc dựng thư.
+     */
+    public static final String CODE_TEMPLATE = "activation-code";
+    /** AAD của bản mã {@code code}; {@code EmailOutboxProcessor} giải mã bằng cùng giá trị. */
     public static final String OTP_CONTEXT = "email_outbox.payload.code";
     public static final String ENCRYPTED_PREFIX = "enc:";
+
+    /** Mẫu có trường {@code code} phải mã hoá khi lưu. */
+    public static boolean protectsCode(String template) {
+        return OTP_TEMPLATE.equals(template) || CODE_TEMPLATE.equals(template);
+    }
 
     EmailOutbox(JdbcClient jdbc, ObjectMapper objectMapper, PiiCipher cipher) {
         this.jdbc = jdbc;
@@ -49,9 +59,9 @@ public class EmailOutbox {
                 .update();
     }
 
-    /** OTP đang sống 5 phút: DB, bản sao lưu hay replica đọc được payload cũng không lấy được mã. */
+    /** Mã đang còn dùng được: DB, bản sao lưu hay replica đọc được payload cũng không lấy được mã. */
     private Map<String, Object> protect(String template, Map<String, Object> params) {
-        if (!OTP_TEMPLATE.equals(template) || !(params.get("code") instanceof String code)) {
+        if (!protectsCode(template) || !(params.get("code") instanceof String code)) {
             return params;
         }
         Map<String, Object> copy = new HashMap<>(params);

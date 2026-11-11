@@ -16,12 +16,11 @@ Mọi con số liên quan tiền (giá credit, gói nạp, mức nạp tối thi
 
 Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần ở mục 6. Cập nhật mục này mỗi khi xong một phần.
 
-**Đang ở:** 7/11, đã vẽ xong bộ UX/UI v3 trên Figma. B1 (Kho Moov), B2 (trang chủ, menu trung tâm), B3 (DIALOGUE) B4 (đề thi), B5 (gamification) và B6 (báo cáo giáo viên, xuất Excel nền) xong ở api; tiếp theo là B7 (gửi mã qua email cho phụ huynh). Tình trạng cuối ngày 6/11: nhanh hơn lịch (theo lịch là tuần 0 đến 1). Tuần 1 đến 4 xong ở bản local, kể cả e2e. Tuần 4 đạt tiêu chí "xong khi": giáo viên soạn bài tập trên giao diện (7 loại, có Markdown, KaTeX, đồ thị), học sinh làm đủ 7 loại, điểm chấm phía server và lưu đúng. CSP đã có. Hai lượt review riêng cho tuần 4 (api, rồi web) đã sửa hết các điểm có căn cứ. Tất cả đã lên `main` (`f22d0f6`, CI Web xanh). Hạ tầng (VM, DNS, deploy) hoãn, không chặn việc code. Chưa thử OTP qua SĐT thật, quét QR từ thẻ in, kéo bằng ngón tay và audio trên điện thoại thật (xem Rủi ro).
+**Đang ở:** 7/11, đã vẽ xong bộ UX/UI v3 trên Figma. B1 (Kho Moov), B2 (trang chủ, menu trung tâm), B3 (DIALOGUE) B4 (đề thi), B5 (gamification) và B6 (báo cáo giáo viên, xuất Excel nền) và B7 (gửi mã qua email cho phụ huynh, 11/11) xong ở api; tiếp theo là B8 (nạp VNPAY). Tình trạng cuối ngày 6/11: nhanh hơn lịch (theo lịch là tuần 0 đến 1). Tuần 1 đến 4 xong ở bản local, kể cả e2e. Tuần 4 đạt tiêu chí "xong khi": giáo viên soạn bài tập trên giao diện (7 loại, có Markdown, KaTeX, đồ thị), học sinh làm đủ 7 loại, điểm chấm phía server và lưu đúng. CSP đã có. Hai lượt review riêng cho tuần 4 (api, rồi web) đã sửa hết các điểm có căn cứ. Tất cả đã lên `main` (`f22d0f6`, CI Web xanh). Hạ tầng (VM, DNS, deploy) hoãn, không chặn việc code. Chưa thử OTP qua SĐT thật, quét QR từ thẻ in, kéo bằng ngón tay và audio trên điện thoại thật (xem Rủi ro).
 
-**Làm tiếp (từ 7/11): backend trước, UI sau.** Bộ UX/UI v3 đã vẽ xong trên Figma (mục "Quy trình UI: Figma trước"). Chủ dự án chọn làm hết phần api của giai đoạn 1 trước, rồi mới code UI theo Figma. Mỗi lát api có test (kể cả test "trung tâm A không đụng được B") và cập nhật bảng dưới khi xong. **Trạng thái cuối 7/11: B1 đến B6 xong và đã lên `main`** (mỗi lát đã qua `/code-review` và sửa; 549 test api xanh, 17 migration). **Phiên sau bắt đầu từ B7.** Việc nhớ khi làm tiếp:
+**Làm tiếp (từ 7/11): backend trước, UI sau.** Bộ UX/UI v3 đã vẽ xong trên Figma (mục "Quy trình UI: Figma trước"). Chủ dự án chọn làm hết phần api của giai đoạn 1 trước, rồi mới code UI theo Figma. Mỗi lát api có test (kể cả test "trung tâm A không đụng được B") và cập nhật bảng dưới khi xong. **Trạng thái: B1 đến B6 xong và đã lên `main`** (mỗi lát đã qua `/code-review` và sửa; 549 test api xanh, 17 migration). **B7 xong ngày 11/11 ở bản local, chưa commit, chưa qua `/code-review`** (566 test api xanh, 18 migration). **Phiên sau bắt đầu từ B8.** Việc nhớ khi làm tiếp:
 - Chưa có giao diện web cho B1–B6 (kho Moov, trang chủ học sinh, DIALOGUE, đề thi, gamification, báo cáo, xuất Excel). `npm run gen:api` chưa chạy vì Docker daemon tắt: bật Docker, chạy api dev rồi gen lại `schema.d.ts` trước khi code UI.
-- Mã đã kích hoạt chưa hiện EXPIRED theo `enrollments.access_end` (AGENTS "Lưu ý đang mở"): làm cùng B7 hoặc màn báo cáo.
-- Câu hỏi mở cho sếp: DIALOGUE nộp cả bài và không phản hồi từng lượt; thi lại được nhưng XP và huy hiệu chỉ tính lần đầu; `section` là nhãn giáo viên đặt; bảng xếp hạng cần biệt danh; TEACHER xuất được Excel; học sinh không có tên thật (liên hệ che, biệt danh, nhãn lô).
+- Câu hỏi mở cho sếp: TEACHER gửi được mã qua email cho phụ huynh (mặc định B7: giáo viên vốn đã xem được mã); DIALOGUE nộp cả bài và không phản hồi từng lượt; thi lại được nhưng XP và huy hiệu chỉ tính lần đầu; `section` là nhãn giáo viên đặt; bảng xếp hạng cần biệt danh; TEACHER xuất được Excel; học sinh không có tên thật (liên hệ che, biệt danh, nhãn lô).
 - Nợ kỹ thuật: `weekly_xp` chưa có job dọn; `finalizeAttempt` có thể kẹt nếu dữ liệu bài thi hỏng; `GcsFileStorage.signedUrl` phải phát `.xlsx` với Content-Type Excel và `attachment`.
 - Quy trình mỗi lát: làm xong, test xanh, cập nhật bảng và AGENTS, commit; chủ dự án chạy `/code-review`, phân loại để sửa, rồi mới sang lát kế.
 
@@ -32,7 +31,7 @@ Thứ tự:
 4. **B4. EXAM và WRITING** (tuần 5): `lessons.kind = EXAM`, phần theo kỹ năng, giờ đếm ngược tính ở server, `exam_attempts`, điểm theo kỹ năng; WRITING lưu bài, không chấm.
 5. **B5. Gamification** (tuần 6): XP (lần nộp đầu), streak theo múi giờ trung tâm, huy hiệu, `weekly_xp` và bảng xếp hạng tuần (biệt danh, trung tâm tắt được).
 6. **B6. Báo cáo giáo viên** (tuần 6): danh sách học sinh, tiến độ và điểm từng bài, điểm đề thi theo kỹ năng; xuất Excel bằng job nền (`export_jobs`).
-7. **B7. Gửi mã qua email cho phụ huynh** (tuần 6).
+7. **B7. Gửi mã qua email cho phụ huynh** (tuần 6, xong 11/11): `POST /api/admin/codes/{id}/send` (một mã) và `POST /api/admin/code-batches/{id}/send` (dán danh sách `[{seq, email}]`, trả kết quả từng dòng); TEACHER gửi được. Chỉ gửi mã AVAILABLE của lô chưa quá hạn. Không lưu email phụ huynh ngoài `email_outbox` (mã hoá phần mã, xoá sau 1 giờ khi đã gửi, 1 ngày nếu chưa gửi được); `activation_codes` chỉ nhớ `sent_at`, `sent_count` (V18). Hạn mức ở `platform_settings`: `code.send_max_per_request` (100), `code.sends_per_hour` (300/trung tâm), `code.sends_per_recipient_per_day` (5/địa chỉ), `code.send_cooldown_seconds` (60/mã). Cùng lát: mã đã kích hoạt hiện EXPIRED khi `enrollments.access_end` đã qua.
 8. **B8. Nạp VNPAY và đối soát** (tuần 7), **B9. job mức nạp tối thiểu**, **B10.** CLOSED phía học sinh, Moov admin gỡ nội dung, reset thiết bị, endpoint tổng quan cho Moov admin.
 9. Chặn prod, làm khi bắt đầu hạ tầng: `GcsFileStorage`, job dọn file mồ côi, gửi OTP qua Zalo ZNS/SMS (cần bucket, tài khoản dịch vụ, Zalo OA nên không kiểm tra thật được ở máy dev).
 
@@ -483,6 +482,7 @@ Chi tiết đã làm (B1, migration V12):
 **Gửi mã cho phụ huynh:**
 - Khi tạo lô, trung tâm dán danh sách email phụ huynh (1 email cho 1 mã). Hoặc bấm gửi từng mã.
 - Email đi qua bảng `email_outbox` và một job gửi, lỗi thì thử lại.
+- Đã làm (B7): dán danh sách sau khi lô đã tạo (không nằm trong `POST /code-batches`: lỗi email không được làm hỏng việc trừ credit), mỗi dòng gửi mã số `seq` tới một địa chỉ. Gửi lại được sau thời gian chờ. Địa chỉ phụ huynh không lưu lâu (dữ liệu của gia đình học sinh), nên giao diện hiện "đã gửi lúc nào, mấy lần" chứ không hiện lại địa chỉ.
 
 **PWA:**
 - Route `manifest.webmanifest` sinh theo trung tâm (tên, icon, màu).
