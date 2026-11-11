@@ -205,7 +205,9 @@ class MinTopupService {
      */
     private Evaluation evaluate(CenterRow center, Config config, Instant now, long toppedUp) {
         ZoneId zone = ZoneId.of(center.timezone());
-        ZonedDateTime created = center.createdAt().atZone(zone);
+        // Kỳ tính từ 00:00 ngày tạo theo múi giờ trung tâm, không theo giờ tạo: deadline luôn rơi vào nửa đêm và job
+        // chạy buổi sáng thấy đúng ngày, không bị lệch một ngày vì giờ tạo trong ngày.
+        ZonedDateTime created = center.createdAt().atZone(zone).toLocalDate().atStartOfDay(zone);
         ZonedDateTime nowZ = now.atZone(zone);
         int completed = (int) Math.max(0, periodsBetween(created, nowZ, config.period()));
         int due = completed;
