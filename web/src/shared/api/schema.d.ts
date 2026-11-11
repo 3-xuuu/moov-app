@@ -372,6 +372,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/moov-admin/content/media/{mediaId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["removeMedia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moov-admin/content/courses/{courseId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["removeCourse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/moov-admin/centers/{centerId}/credit-adjustments": {
         parameters: {
             query?: never;
@@ -494,6 +526,22 @@ export interface paths {
         get: operations["list"];
         put?: never;
         post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/students/{studentId}/devices/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reset"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1068,6 +1116,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list_7"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moov-admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["overview"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1720,6 +1784,9 @@ export interface components {
             order?: components["schemas"]["OrderView"];
             outcome?: string;
         };
+        RemovalRequest: {
+            reason: string;
+        };
         AdjustRequest: {
             /** Format: int32 */
             delta?: number;
@@ -1774,6 +1841,10 @@ export interface components {
             order?: components["schemas"]["OrderView"];
             paymentUrl?: string;
             created?: boolean;
+        };
+        ResetResult: {
+            /** Format: int32 */
+            removedDevices?: number;
         };
         ExportRequest: {
             /** Format: uuid */
@@ -2157,6 +2228,18 @@ export interface components {
             locale?: string;
             logoUrl?: string;
             icons?: components["schemas"]["IconUrls"];
+        };
+        Overview: {
+            /** Format: int64 */
+            centers?: number;
+            /** Format: int64 */
+            codeBatches?: number;
+            /** Format: int64 */
+            codesCreated?: number;
+            /** Format: int64 */
+            codesActivated?: number;
+            /** Format: int64 */
+            students?: number;
         };
         PageResponseSummary: {
             items?: components["schemas"]["Summary"][];
@@ -3139,6 +3222,54 @@ export interface operations {
             };
         };
     };
+    removeMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemovalRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemovalRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     adjust: {
         parameters: {
             query?: never;
@@ -3336,6 +3467,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Created"];
+                };
+            };
+        };
+    };
+    reset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                studentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResetResult"];
                 };
             };
         };
@@ -4344,6 +4497,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Setting"][];
+                };
+            };
+        };
+    };
+    overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Overview"];
                 };
             };
         };
