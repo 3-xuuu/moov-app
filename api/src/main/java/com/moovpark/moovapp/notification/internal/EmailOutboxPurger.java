@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.notification.internal;
 
+import com.moovpark.moovapp.notification.EmailOutbox;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -20,12 +21,16 @@ class EmailOutboxPurger {
 
     @Scheduled(fixedDelayString = "PT2M", initialDelayString = "PT3M")
     void purge() {
-        jdbc.sql("DELETE FROM email_outbox WHERE template = 'student-otp' AND created_at < now() - interval '10 minutes'").update();
+        jdbc.sql("DELETE FROM email_outbox WHERE template = :otp AND created_at < now() - interval '10 minutes'")
+                .param("otp", EmailOutbox.OTP_TEMPLATE).update();
         // Email mã kích hoạt gửi cho phụ huynh (B7): địa chỉ nhận là của gia đình học sinh. Gửi xong thì giữ 1 giờ cho dễ điều
-        // tra rồi xoá; chưa gửi được sau 1 ngày (SMTP hỏng lâu, quá 6 lần thử) thì bỏ, trung tâm gửi lại từ giao diện.
+        // tra rồi xoá. Chưa gửi được sau 1 ngày (SMTP hỏng lâu; quá 6 lần thử là FAILED sau chừng một giờ) thì bỏ để địa chỉ
+        // không nằm lại mãi: `activation_codes.sent_at` nghĩa là "đã xếp hàng gửi", không phải "đã tới hộp thư"; trung tâm
+        // gửi lại từ giao diện sau thời gian chờ.
         jdbc.sql("""
                 DELETE FROM email_outbox
-                 WHERE template = 'activation-code'
-                   AND ((status = 'SENT' AND sent_at < now() - interval '1 hour') OR created_at < now() - interval '1 day')""").update();
+                 WHERE template = :template
+                   AND ((status = 'SENT' AND sent_at < now() - interval '1 hour') OR created_at < now() - interval '1 day')""")
+                .param("template", EmailOutbox.CODE_TEMPLATE).update();
     }
 }

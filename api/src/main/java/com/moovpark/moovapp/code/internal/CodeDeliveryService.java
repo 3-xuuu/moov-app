@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -94,12 +95,9 @@ class CodeDeliveryService {
         if (items.isEmpty() || items.size() > max) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "TOO_MANY_RECIPIENTS", "Mỗi lần gửi tối đa " + max + " email.");
         }
+        // Một mã xuất hiện hai lần (gửi cho cả mẹ và bố) không làm hỏng cả danh sách: dòng đầu gửi, dòng sau gặp COOLDOWN.
         Set<Integer> seen = new HashSet<>();
-        for (Item item : items) {
-            if (!seen.add(item.seq())) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "DUPLICATE_CODE", "Một mã xuất hiện hai lần trong danh sách.");
-            }
-        }
+        items.forEach(item -> seen.add(item.seq()));
         // Lọc theo center_id: lô của trung tâm khác không tồn tại với người gọi.
         boolean exists = jdbc.sql("SELECT EXISTS (SELECT 1 FROM code_batches WHERE id = :id AND center_id = :center)")
                 .param("id", batchId).param("center", context.centerId()).query(Boolean.class).single();
@@ -149,14 +147,53 @@ class CodeDeliveryService {
         int cooldown = settings.getInt("code.send_cooldown_seconds");
         String activateUrl = urls.center(context.slug(), "/activate");
 
-        List<Result> results = new ArrayList<>(items.size());
+        // RateLimiter chạy trong transaction này nên mỗi khoá người nhận bị khoá dòng tới lúc commit. Hai trung tâm dán cùng
+        // hai địa chỉ theo thứ tự ngược nhau sẽ khoá chéo (deadlock) vì dòng `centers` của họ khác nhau. Xử lý theo thứ tự khoá
+        // người nhận để mọi transaction xin khoá cùng một thứ tự; kết quả vẫn trả theo thứ tự người dùng gửi.
+        String[] emails = new String[items.size()];
+        Integer[] order = new Integer[items.size()];
+        for (int i = 0; i < items.size(); i++) {
+            emails[i] = normalize(items.get(i).email());
+            order[i] = i;
+        }
+        java.util.Arrays.sort(order, java.util.Comparator.comparing(i -> emails[i] == null ? "" : recipientBucket(emails[i])));
+
+        Outcome[] outcomes = new Outcome[items.size()];
+        // Một mã xuất hiện nhiều lần: dòng ĐẦU (theo thứ tự người dùng gửi) được xử lý, các dòng sau là COOLDOWN, không phụ
+        // thuộc thứ tự khoá ở trên.
+        Set<UUID> firstSeen = new HashSet<>();
+        for (int i = 0; i < items.size(); i++) {
+            UUID codeId = items.get(i).codeId();
+            if (codeId != null && !firstSeen.add(codeId)) {
+                outcomes[i] = Outcome.COOLDOWN;
+            }
+        }
+        boolean centerExhausted = false;
         int sent = 0;
-        for (Resolved item : items) {
-            Outcome outcome = deliverOne(context, item, perHour, perDay, cooldown, activateUrl);
+        for (int i : order) {
+            Resolved item = items.get(i);
+            Outcome outcome;
+            if (outcomes[i] != null) {
+                continue;
+            } else if (item.codeId() == null) {
+                outcome = Outcome.NOT_FOUND;
+            } else if (emails[i] == null) {
+                outcome = Outcome.INVALID_EMAIL;
+            } else if (centerExhausted) {
+                // Hết hạn mức giờ của trung tâm thì các dòng còn lại không cần chạm DB nữa (giữ khoá dòng centers lâu vô ích).
+                outcome = Outcome.RATE_LIMITED;
+            } else {
+                outcome = deliverOne(context, item, emails[i], perHour, perDay, cooldown, activateUrl);
+                centerExhausted = outcome == Outcome.RATE_LIMITED && centerCapReached(context.centerId(), perHour);
+            }
+            outcomes[i] = outcome;
             if (outcome == Outcome.SENT) {
                 sent++;
             }
-            results.add(new Result(item.seq(), outcome));
+        }
+        List<Result> results = new ArrayList<>(items.size());
+        for (int i = 0; i < items.size(); i++) {
+            results.add(new Result(items.get(i).seq(), outcomes[i]));
         }
 
         // Không đưa email vào nhật ký: chỉ số lượng.
@@ -167,18 +204,19 @@ class CodeDeliveryService {
         return results;
     }
 
-    private Outcome deliverOne(CenterAccess.Context context, Resolved item, int perHour, int perDay, int cooldown, String activateUrl) {
-        if (item.codeId() == null) {
-            return Outcome.NOT_FOUND;
-        }
-        String email = normalize(item.email());
-        if (email == null) {
-            return Outcome.INVALID_EMAIL;
-        }
+    private boolean centerCapReached(UUID centerId, int perHour) {
+        return limiter.isExceeded(centerKey(centerId), perHour, HOUR);
+    }
 
+    private static String centerKey(UUID centerId) {
+        return "code-send:center:" + centerId;
+    }
+
+    private Outcome deliverOne(CenterAccess.Context context, Resolved item, String email, int perHour, int perDay, int cooldown,
+                               String activateUrl) {
         // Giữ chỗ hạn mức TRƯỚC, trả lại nếu hoá ra không gửi (một lượt không gửi không đáng tính).
-        String centerKey = "code-send:center:" + context.centerId();
-        String recipientKey = RateLimiter.key("code-send:rcpt", email);
+        String centerKey = centerKey(context.centerId());
+        String recipientKey = RateLimiter.key("code-send:rcpt", recipientBucket(email));
         if (!limiter.tryAcquire(centerKey, perHour, HOUR)) {
             limiter.release(centerKey);
             return Outcome.RATE_LIMITED;
@@ -221,9 +259,10 @@ class CodeDeliveryService {
                         SELECT c.status, b.expires_at FROM activation_codes c JOIN code_batches b ON b.id = c.batch_id
                          WHERE c.id = :id AND c.center_id = :center""")
                 .param("id", codeId).param("center", centerId)
-                .query((rs, i) -> new State(rs.getString("status"),
-                        rs.getObject("expires_at", java.time.OffsetDateTime.class) == null ? null
-                                : rs.getObject("expires_at", java.time.OffsetDateTime.class).toInstant()))
+                .query((rs, i) -> {
+                    OffsetDateTime expiresAt = rs.getObject("expires_at", OffsetDateTime.class);
+                    return new State(rs.getString("status"), expiresAt == null ? null : expiresAt.toInstant());
+                })
                 .optional();
         if (state.isEmpty()) {
             return Outcome.NOT_FOUND;
@@ -231,6 +270,26 @@ class CodeDeliveryService {
         boolean usable = CodeBatchService.STATUS_AVAILABLE.equals(state.get().status())
                 && (state.get().expiresAt() == null || state.get().expiresAt().isAfter(Instant.now()));
         return usable ? Outcome.COOLDOWN : Outcome.NOT_AVAILABLE;
+    }
+
+    /**
+     * Khoá đếm hạn mức theo người nhận: bỏ phần {@code +nhãn} và (với Gmail) dấu chấm, vì {@code victim+1@gmail.com},
+     * {@code v.ictim@gmail.com} đều về cùng một hộp thư. Không bỏ thì một trung tâm xấu lách hạn mức mỗi địa chỉ mỗi ngày bằng
+     * cách đổi nhãn. Chỉ dùng làm khoá đếm: thư vẫn gửi tới địa chỉ nguyên bản.
+     */
+    static String recipientBucket(String normalizedEmail) {
+        int at = normalizedEmail.lastIndexOf('@');
+        String local = normalizedEmail.substring(0, at);
+        String domain = normalizedEmail.substring(at + 1);
+        int plus = local.indexOf('+');
+        if (plus > 0) {
+            local = local.substring(0, plus);
+        }
+        if (domain.equals("gmail.com") || domain.equals("googlemail.com")) {
+            local = local.replace(".", "");
+            domain = "gmail.com";
+        }
+        return local + "@" + domain;
     }
 
     /** Chữ thường, cắt khoảng trắng hai đầu; null nếu không đúng dạng. */

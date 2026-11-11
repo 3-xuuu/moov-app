@@ -281,18 +281,62 @@ class CodeDeliveryIT {
     }
 
     @Test
-    void listSizeIsCappedBySettingAndSequenceNumbersMustBeUnique() throws Exception {
-        jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'code.send_max_per_request'");
+    void listSizeIsCappedBySettingAndBadRowsOnlyFailThemselves() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '5' WHERE key = 'code.send_max_per_request'");
 
         sendBatch("a", ownerA, batchA, List.of(Map.of("seq", 1, "email", "a@example.com"), Map.of("seq", 2, "email", "b@example.com"),
-                Map.of("seq", 3, "email", "c@example.com")))
+                Map.of("seq", 3, "email", "c@example.com"), Map.of("seq", 4, "email", "d@example.com"), Map.of("seq", 5, "email", "e@example.com"),
+                Map.of("seq", 1, "email", "f@example.com")))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("TOO_MANY_RECIPIENTS"));
-        sendBatch("a", ownerA, batchA, List.of(Map.of("seq", 1, "email", "a@example.com"), Map.of("seq", 1, "email", "b@example.com")))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("DUPLICATE_CODE"));
         sendBatch("a", ownerA, batchA, List.of()).andExpect(status().isBadRequest());
-        sendBatch("a", ownerA, batchA, List.of(Map.of("seq", 0, "email", "a@example.com"))).andExpect(status().isBadRequest());
-
         assertThat(count("email_outbox")).isZero();
+
+        // Dòng rỗng, quá dài, số mã không có (0): chỉ hỏng dòng đó, không làm 400 cả danh sách. Mã xuất hiện hai lần (gửi cho
+        // cả mẹ và bố): dòng đầu đi, dòng sau gặp COOLDOWN.
+        JsonNode result = body(sendBatch("a", ownerA, batchA, List.of(
+                Map.of("seq", 1, "email", ""),
+                Map.of("seq", 2, "email", "x".repeat(300) + "@example.com"),
+                Map.of("seq", 0, "email", "zero@example.com"),
+                Map.of("seq", 3, "email", "mother@example.com"),
+                Map.of("seq", 3, "email", "father@example.com"))).andExpect(status().isOk()));
+        assertThat(statuses(result)).containsExactly("INVALID_EMAIL", "INVALID_EMAIL", "NOT_FOUND", "SENT", "COOLDOWN");
+        assertThat(jdbc.queryForList("SELECT to_email FROM email_outbox", String.class)).containsExactly("mother@example.com");
+    }
+
+    @Test
+    void plusTagsAndGmailDotsOfOneMailboxShareOneDailyBucket() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'code.sends_per_recipient_per_day'");
+
+        // Cùng một hộp thư Gmail: đổi nhãn +n hay thêm dấu chấm không lách được hạn mức theo người nhận.
+        JsonNode result = body(sendBatch("a", ownerA, batchA, List.of(
+                Map.of("seq", 1, "email", "victim+1@gmail.com"), Map.of("seq", 2, "email", "vic.tim+2@gmail.com"),
+                Map.of("seq", 3, "email", "v.ictim@gmail.com"), Map.of("seq", 4, "email", "victim@googlemail.com"))).andExpect(status().isOk()));
+        assertThat(statuses(result)).containsExactly("SENT", "SENT", "RATE_LIMITED", "RATE_LIMITED");
+
+        // Miền khác không gộp dấu chấm, nhưng nhãn + thì gộp ở mọi miền; thư vẫn gửi tới địa chỉ nguyên bản.
+        assertThat(jdbc.queryForList("SELECT to_email FROM email_outbox ORDER BY to_email", String.class))
+                .containsExactlyInAnyOrder("vic.tim+2@gmail.com", "victim+1@gmail.com");
+        JsonNode other = body(sendBatch("a", ownerA, batchA, List.of(Map.of("seq", 5, "email", "a.b@example.com"))).andExpect(status().isOk()));
+        assertThat(statuses(other)).containsExactly("SENT");
+        assertThat(CodeDeliveryService.recipientBucket("a.b+x@example.com")).isEqualTo("a.b@example.com");
+    }
+
+    @Test
+    void twoCentersPastingTheSameAddressesInOppositeOrderNeverDeadlock() throws Exception {
+        // Khoá đếm người nhận được giữ tới lúc commit; xử lý theo thứ tự khoá nên không khoá chéo giữa hai trung tâm.
+        jdbc.update("UPDATE platform_settings SET value = '0' WHERE key = 'code.send_cooldown_seconds'");
+        jdbc.update("UPDATE platform_settings SET value = '100000' WHERE key IN ('code.sends_per_hour', 'code.sends_per_recipient_per_day')");
+
+        for (int round = 0; round < 15; round++) {
+            List<Integer> statuses = inParallel(2, i -> {
+                List<Map<String, Object>> items = i == 0
+                        ? List.of(Map.of("seq", 1, "email", "x@example.com"), Map.of("seq", 2, "email", "y@example.com"))
+                        : List.of(Map.of("seq", 1, "email", "y@example.com"), Map.of("seq", 2, "email", "x@example.com"));
+                return (i == 0 ? sendBatch("a", ownerA, batchA, items) : sendBatch("b", ownerB, batchB, items))
+                        .andReturn().getResponse().getStatus();
+            });
+            assertThat(statuses).containsOnly(200);
+        }
     }
 
     @Test

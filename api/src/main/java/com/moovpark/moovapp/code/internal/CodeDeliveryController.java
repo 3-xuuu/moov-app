@@ -3,7 +3,6 @@ package com.moovpark.moovapp.code.internal;
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.staff.CenterRole;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
@@ -34,8 +33,11 @@ class CodeDeliveryController {
         this.delivery = delivery;
     }
 
-    /** @param email địa chỉ ASCII; sai dạng thì kết quả của dòng đó là {@code INVALID_EMAIL} */
-    record SendItem(@Min(1) int seq, @NotBlank @Size(max = 254) String email) {
+    /**
+     * Không đặt ràng buộc cho từng dòng: dòng sai (email rỗng, quá dài, sai dạng, số mã không có) chỉ hỏng kết quả của chính nó
+     * ({@code INVALID_EMAIL}, {@code NOT_FOUND}), 99 dòng còn lại vẫn đi. Độ dài tối đa của cả body do Caddy và Spring chặn.
+     */
+    record SendItem(int seq, String email) {
     }
 
     /** @param items trần số dòng là setting {@code code.send_max_per_request}; 1.000 ở đây chỉ chặn giá trị vô lý */

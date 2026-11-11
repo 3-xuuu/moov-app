@@ -83,7 +83,8 @@ class CodeBatchService {
     /**
      * Mã ACTIVATED mà quyền học (enrollments) của học sinh đó ở khoá của lô đã hết hạn (AGENTS.md, quy tắc 9: EXPIRED tính lúc
      * đọc). Gia hạn bằng mã mới cùng khoá kéo dài chung một dòng enrollments, nên mã cũ của học sinh ấy hết "EXPIRED" theo.
-     * Dùng trong câu SELECT trên {@code activation_codes} không bí danh. Một câu con theo UNIQUE (student, center, course).
+     * Dùng trong câu SELECT một trang mã trên {@code activation_codes} không bí danh (câu con theo UNIQUE (student, center,
+     * course), nên chỉ tốn khi mã ACTIVATED). Số đếm của cả lô ({@link #views}) KHÔNG dùng câu con này: nó JOIN một lần.
      */
     private static final String ACCESS_EXPIRED = """
             (activation_codes.status = 'ACTIVATED' AND EXISTS (
@@ -276,12 +277,13 @@ class CodeBatchService {
         List<UUID> ids = rows.stream().map(BatchRow::id).toList();
         Map<UUID, Map<String, Integer>> counts = new HashMap<>();
         jdbc.sql("""
-                        SELECT batch_id,
-                               CASE WHEN """ + ACCESS_EXPIRED + """
-                                    THEN 'EXPIRED' ELSE status END AS state,
+                        SELECT ac.batch_id,
+                               CASE WHEN ac.status = 'ACTIVATED' AND e.access_end < now() THEN 'EXPIRED' ELSE ac.status END AS state,
                                count(*) AS n
-                          FROM activation_codes
-                         WHERE center_id = :center AND batch_id IN (:ids) GROUP BY batch_id, state""")
+                          FROM activation_codes ac
+                          JOIN code_batches cb ON cb.id = ac.batch_id
+                          LEFT JOIN enrollments e ON e.student_id = ac.activated_by AND e.center_id = ac.center_id AND e.course_id = cb.course_id
+                         WHERE ac.center_id = :center AND ac.batch_id IN (:ids) GROUP BY ac.batch_id, state""")
                 .param("center", centerId).param("ids", ids)
                 .query((rs, i) -> counts.computeIfAbsent(rs.getObject("batch_id", UUID.class), k -> new HashMap<>())
                         .put(rs.getString("state"), rs.getInt("n")))
