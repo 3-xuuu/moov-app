@@ -51,6 +51,16 @@ public class CourseCatalog {
                 .optional();
     }
 
+    /**
+     * Khoá còn sống (chưa bị Moov admin gỡ vì khiếu nại), KHÔNG xét việc trung tâm đã gỡ khoá khỏi app. Dùng cho mã đã
+     * phát: trung tâm gỡ khoá khỏi app thì không tạo lô mới, nhưng mã đã bán vẫn kích hoạt được (plan mục 4.8, B1).
+     */
+    @Transactional(readOnly = true)
+    public boolean isLive(UUID courseId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM courses WHERE id = :id AND removed_at IS NULL)")
+                .param("id", courseId).query(Boolean.class).single();
+    }
+
     /** Tên khoá, một câu SELECT cho cả danh sách. Id không tồn tại thì vắng trong kết quả. */
     @Transactional(readOnly = true)
     public Map<UUID, String> titles(Collection<UUID> courseIds) {

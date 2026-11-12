@@ -139,8 +139,9 @@ class ActivationService {
                 .orElseThrow(() -> whyNotUsable(center.id(), code));
 
         // Khoá đã bị Moov admin gỡ vì khiếu nại (B10): không cấp quyền học cho một khoá không còn phát được. Câu UPDATE
-        // vừa chiếm mã nằm trong transaction này, nên lỗi làm mã trở lại AVAILABLE.
-        if (catalog.findUsable(center.id(), consumed.courseId()).isEmpty()) {
+        // vừa chiếm mã nằm trong transaction này, nên lỗi làm mã trở lại AVAILABLE. Dùng isLive, không dùng findUsable:
+        // trung tâm tự gỡ khoá khỏi app thì mã đã bán vẫn phải kích hoạt được.
+        if (!catalog.isLive(consumed.courseId())) {
             throw new ApiException(HttpStatus.CONFLICT, "COURSE_NOT_AVAILABLE",
                     "Khoá học này đã tạm ngừng phát hành. Hãy liên hệ trung tâm.");
         }

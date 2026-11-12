@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -99,6 +100,61 @@ class ContentModerationIT {
 
     @Test
     void removingAMediaDeletesItFromDraftAndPublishedReferencesAndReturnsQuota() throws Exception {
+        attachMediaToDraft();
+
+        removeMedia().andExpect(status().isNoContent());
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM media_assets WHERE id = ?", Long.class, media)).isZero();
+        assertThat(jdbc.queryForObject("SELECT used_bytes FROM media_usage WHERE center_id = ?", Long.class, ownerCenter)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM activity_media WHERE media_id = ?", Long.class, media)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM course_version_media WHERE media_id = ?", Long.class, media)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'content.media_removal'", Long.class)).isEqualTo(1);
+    }
+
+    @Test
+    void aRemovedCourseCannotSendItsAvailableCodesToParents() throws Exception {
+        UUID batch = UUID.randomUUID();
+        jdbc.update("""
+                        INSERT INTO code_batches (id, center_id, course_id, request_id, quantity, duration_months, validity_from,
+                                                  course_source, credit_per_code, created_by)
+                        VALUES (?, ?, ?, ?, 1, 12, 'ACTIVATION', 'OWN', 1, ?)""",
+                batch, ownerCenter, course, UUID.randomUUID(), ownerStaff);
+        UUID codeId = jdbc.queryForObject("""
+                        INSERT INTO activation_codes (id, center_id, batch_id, seq, code, status)
+                        VALUES (gen_random_uuid(), ?, ?, 1, '23456789ABCDEFGH', 'AVAILABLE') RETURNING id""",
+                UUID.class, ownerCenter, batch);
+        removeCourse().andExpect(status().isNoContent());
+
+        Cookie owner = fixtures.login("owner-content@example.com");
+        mvc.perform(post("/api/admin/codes/" + codeId + "/send")
+                        .header("X-Forwarded-Host", "content-owner.app.moovpark.com")
+                        .header("Origin", StaffFixtures.ORIGIN)
+                        .cookie(owner)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"parent@example.com\"}"))
+                .andExpect(status().isConflict());
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM email_outbox", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT sent_at FROM activation_codes WHERE id = ?", Object.class, codeId)).isNull();
+    }
+
+    @Test
+    void mediaUsedOnlyByARemovedCourseCanBeDeletedByItsCenter() throws Exception {
+        attachMediaToDraft();
+        removeCourse().andExpect(status().isNoContent());
+
+        Cookie owner = fixtures.login("owner-content@example.com");
+        mvc.perform(delete("/api/admin/media/" + media)
+                        .header("X-Forwarded-Host", "content-owner.app.moovpark.com")
+                        .header("Origin", StaffFixtures.ORIGIN)
+                        .cookie(owner))
+                .andExpect(status().isNoContent());
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM media_assets WHERE id = ?", Long.class, media)).isZero();
+        assertThat(jdbc.queryForObject("SELECT used_bytes FROM media_usage WHERE center_id = ?", Long.class, ownerCenter)).isZero();
+    }
+
+    private void attachMediaToDraft() {
         UUID module = jdbc.queryForObject("""
                         INSERT INTO course_modules (center_id, course_id, title, position) VALUES (?, ?, 'Unit', 1) RETURNING id""",
                 UUID.class, ownerCenter, course);
@@ -111,14 +167,6 @@ class ContentModerationIT {
                 UUID.class, ownerCenter, course, lesson);
         jdbc.update("INSERT INTO activity_media (activity_id, media_id) VALUES (?, ?)", activity, media);
         jdbc.update("INSERT INTO course_version_media (version_id, media_id) VALUES (?, ?)", version, media);
-
-        removeMedia().andExpect(status().isNoContent());
-
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM media_assets WHERE id = ?", Long.class, media)).isZero();
-        assertThat(jdbc.queryForObject("SELECT used_bytes FROM media_usage WHERE center_id = ?", Long.class, ownerCenter)).isZero();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM activity_media WHERE media_id = ?", Long.class, media)).isZero();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM course_version_media WHERE media_id = ?", Long.class, media)).isZero();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'content.media_removal'", Long.class)).isEqualTo(1);
     }
 
     private org.springframework.test.web.servlet.ResultActions removeCourse() throws Exception {

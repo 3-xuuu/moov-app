@@ -122,17 +122,27 @@ class MediaStore {
                 .param("id", assetId).param("center", centerId).query(UUID.class).optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "MEDIA_NOT_FOUND", "Không tìm thấy file."));
         // Đang dùng: có trong bản nháp của một bài, hoặc trong bản xuất bản MỚI NHẤT của một khoá (học sinh đang đọc bản đó).
-        // Chỉ xét media của trung tâm này, nên id của trung tâm khác vẫn là 404 bên dưới, không lộ gì.
+        // Khoá đã bị Moov admin gỡ vì khiếu nại không tính: nếu tính, media của khoá bị gỡ sẽ không bao giờ xoá được và
+        // không lấy lại được quota. Chỉ xét media của trung tâm này, nên id của trung tâm khác vẫn là 404 bên dưới, không lộ gì.
         boolean inUse = jdbc.sql("""
-                        SELECT EXISTS (SELECT 1 FROM media_assets m JOIN activity_media am ON am.media_id = m.id WHERE m.id = :id AND m.center_id = :center)
-                            OR EXISTS (SELECT 1 FROM media_assets m JOIN course_version_media vm ON vm.media_id = m.id
+                        SELECT EXISTS (SELECT 1 FROM media_assets m
+                                         JOIN activity_media am ON am.media_id = m.id
+                                         JOIN activities a ON a.id = am.activity_id
+                                         JOIN courses c ON c.id = a.course_id AND c.removed_at IS NULL
+                                        WHERE m.id = :id AND m.center_id = :center)
+                            OR EXISTS (SELECT 1 FROM media_assets m
+                                         JOIN course_version_media vm ON vm.media_id = m.id
                                          JOIN course_versions v ON v.id = vm.version_id
+                                         JOIN courses c ON c.id = v.course_id AND c.removed_at IS NULL
                                         WHERE m.id = :id AND m.center_id = :center
                                           AND v.version = (SELECT max(version) FROM course_versions WHERE course_id = v.course_id))""")
                 .param("id", assetId).param("center", centerId).query(Boolean.class).single();
         if (inUse) {
             throw new ApiException(HttpStatus.CONFLICT, "MEDIA_IN_USE", "File đang được dùng trong bài học. Gỡ khỏi bài trước khi xoá.");
         }
+        // Còn tham chiếu chỉ từ khoá đã bị gỡ: xoá trước, nếu không khoá ngoại activity_media chặn xoá dòng media.
+        jdbc.sql("DELETE FROM activity_media WHERE media_id = :id").param("id", assetId).update();
+        jdbc.sql("DELETE FROM course_version_media WHERE media_id = :id").param("id", assetId).update();
         Asset asset = jdbc.sql("""
                         DELETE FROM media_assets WHERE id = :id AND center_id = :center
                         RETURNING id, kind, content_type, size_bytes, original_name, storage_key, created_at""")

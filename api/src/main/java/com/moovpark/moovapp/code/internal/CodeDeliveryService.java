@@ -2,6 +2,7 @@ package com.moovpark.moovapp.code.internal;
 
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.center.CenterStatusGuard;
+import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.PlatformSettings;
@@ -76,9 +77,10 @@ class CodeDeliveryService {
     private final PlatformSettings settings;
     private final AuditLog audit;
     private final AppUrls urls;
+    private final CourseCatalog catalog;
 
     CodeDeliveryService(JdbcClient jdbc, CenterStatusGuard centerStatus, EmailOutbox outbox, RateLimiter limiter,
-                        PlatformSettings settings, AuditLog audit, AppUrls urls) {
+                        PlatformSettings settings, AuditLog audit, AppUrls urls, CourseCatalog catalog) {
         this.jdbc = jdbc;
         this.centerStatus = centerStatus;
         this.outbox = outbox;
@@ -86,6 +88,7 @@ class CodeDeliveryService {
         this.settings = settings;
         this.audit = audit;
         this.urls = urls;
+        this.catalog = catalog;
     }
 
     /** Gửi mã {@code seq} của lô tới từng địa chỉ. Lô của trung tâm khác trả 404 như không tồn tại. */
@@ -214,6 +217,21 @@ class CodeDeliveryService {
 
     private Outcome deliverOne(CenterAccess.Context context, Resolved item, String email, int perHour, int perDay, int cooldown,
                                String activateUrl) {
+        // Khoá đã bị Moov admin gỡ vì khiếu nại: không gửi mã cho phụ huynh vì kích hoạt sẽ thất bại. Hỏi qua API công khai
+        // của module content, không đọc bảng courses ở đây.
+        Optional<UUID> courseId = jdbc.sql("""
+                        SELECT b.course_id FROM activation_codes c JOIN code_batches b ON b.id = c.batch_id
+                         WHERE c.id = :id AND c.center_id = :center""")
+                .param("id", item.codeId()).param("center", context.centerId())
+                .query(UUID.class).optional();
+        if (courseId.isEmpty()) {
+            return Outcome.NOT_FOUND;
+        }
+        // Chỉ chặn khi Moov admin gỡ khoá; trung tâm tự gỡ khỏi app thì mã đã tạo vẫn gửi được (mã đã bán).
+        if (!catalog.isLive(courseId.get())) {
+            return Outcome.NOT_AVAILABLE;
+        }
+
         // Giữ chỗ hạn mức TRƯỚC, trả lại nếu hoá ra không gửi (một lượt không gửi không đáng tính).
         String centerKey = centerKey(context.centerId());
         String recipientKey = RateLimiter.key("code-send:rcpt", recipientBucket(email));
