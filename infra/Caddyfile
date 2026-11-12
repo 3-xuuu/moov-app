@@ -47,9 +47,12 @@
 		import api_proxy
 	}
 
+	# web cũng nhận X-Client-IP: trang công khai render ở server (danh bạ /parents) gọi api hộ người dùng và gửi lại
+	# header này, để giới hạn tần suất của /api/public/directory tính theo người dùng, không theo container web.
 	handle {
 		reverse_proxy web:3000 {
 			lb_try_duration 30s
+			header_up X-Client-IP {remote_host}
 		}
 	}
 }

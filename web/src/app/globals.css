@@ -76,6 +76,35 @@
   --radius-control: 6px;
 }
 
+/*
+ * Trang công khai của Moov (app.moovpark.com: giới thiệu cho trung tâm, danh bạ cho phụ huynh). Màu lấy từ logo Moov App
+ * như bộ thiết kế v3/v5 (docs/design): navy làm nền đậm và chữ, cyan nhạt cho khu phụ huynh, cam cho nút chuyển đổi.
+ * Chữ trên nút cam là navy đậm (chữ trắng trên cam chỉ đạt 2,5:1). Chỉ dùng trong web/src/features/public-site.
+ */
+:root {
+  --site-navy: #074694;
+  --site-navy-deep: #052c5f;
+  --site-ink: #0b2551;
+  --site-cyan: #50cddf;
+  --site-cyan-soft: #e6f8fb;
+  --site-orange: #f58440;
+  --site-orange-edge: #c8571a;
+  --site-paper: #f2f6fb;
+  --site-sky-text: #cfe3f5;
+}
+
+@theme inline {
+  --color-site-navy: var(--site-navy);
+  --color-site-navy-deep: var(--site-navy-deep);
+  --color-site-ink: var(--site-ink);
+  --color-site-cyan: var(--site-cyan);
+  --color-site-cyan-soft: var(--site-cyan-soft);
+  --color-site-orange: var(--site-orange);
+  --color-site-orange-edge: var(--site-orange-edge);
+  --color-site-paper: var(--site-paper);
+  --color-site-sky-text: var(--site-sky-text);
+}
+
 body {
   @apply bg-ground text-ink antialiased;
   font-size: 14px;
@@ -102,5 +131,38 @@ label {
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+}
+
+/* Trang công khai: robot Moov trôi nhẹ (chuyển động duy nhất của màn đầu). Tắt theo prefers-reduced-motion ở trên. */
+@keyframes site-float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-10px);
+  }
+}
+
+.site-float {
+  animation: site-float 3.2s ease-in-out infinite alternate;
+}
+
+/* Các hành tinh khoá học nhấc nhẹ khi rê chuột vào thẻ. */
+.site-world {
+  transition: transform 0.25s ease-out;
+}
+
+li:hover > .site-world {
+  transform: translateY(-6px) scale(1.04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-float {
+    animation: none;
+  }
+
+  li:hover > .site-world {
+    transform: none;
   }
 }

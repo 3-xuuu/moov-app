@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { useOrigin } from '@/shared/urls';
+import { useOrigin } from '@/shared/useOrigin';
 import { useAdminSession } from './AdminContext';
 
 type Branding = components['schemas']['BrandingResponse'];

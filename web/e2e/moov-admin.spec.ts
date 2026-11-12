@@ -105,3 +105,37 @@ test('chủ trung tâm không vào được Moov admin', async ({ page }) => {
 
   await expect(page.getByRole('heading', { name: 'Không vào được Moov admin' })).toBeVisible();
 });
+
+test('Moov admin gỡ một trung tâm khỏi danh bạ công khai, rồi cho hiện lại', async ({ page, browser }) => {
+  const ownerPage = await (await browser.newContext({ locale: 'vi-VN' })).newPage();
+  const center = await ownerOfNewCenter(ownerPage);
+  await ownerPage.goto(`http://${center.slug}.app.localhost:3000/admin/directory`);
+  await ownerPage.getByLabel('Hiện trung tâm trên danh bạ').check();
+  await ownerPage.getByLabel('Giới thiệu ngắn').fill('Toán tư duy cho học sinh tiểu học.');
+  await ownerPage.getByLabel('Khu vực').fill(`Khu ${center.slug}`);
+  await ownerPage.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(ownerPage.getByText('Đã lưu.')).toBeVisible();
+
+  await signInAsMoovAdmin(page);
+  await page.getByLabel('Tìm theo tên hoặc địa chỉ').fill(center.slug);
+  await page.getByLabel('Tìm theo tên hoặc địa chỉ').press('Enter');
+  await page.getByRole('link', { name: center.name }).filter({ visible: true }).first().click();
+  const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Danh bạ công khai' }) });
+  await expect(panel.getByText('Trung tâm đang hiện trên danh bạ cho phụ huynh.')).toBeVisible();
+  await panel.getByLabel('Ghi chú danh bạ').fill('Nội dung quảng cáo sai');
+  await panel.getByRole('button', { name: 'Gỡ khỏi danh bạ' }).click();
+  await expect(panel.getByText('Đã gỡ khỏi danh bạ.', { exact: false })).toBeVisible();
+
+  await page.goto(`/parents?q=${center.slug}`);
+  await expect(page.getByText('Không có trung tâm nào khớp bộ lọc này.')).toBeVisible();
+  // Chủ trung tâm thấy lý do thẻ không hiện.
+  await ownerPage.reload();
+  await expect(ownerPage.getByText('Moov đã gỡ trung tâm khỏi danh bạ.', { exact: false })).toBeVisible();
+
+  await page.goBack();
+  await panel.getByLabel('Ghi chú danh bạ').fill('Đã sửa nội dung');
+  await panel.getByRole('button', { name: 'Cho hiện lại' }).click();
+  await expect(panel.getByText('Trung tâm đang hiện trên danh bạ cho phụ huynh.')).toBeVisible();
+  await page.goto(`/parents?q=${center.slug}`);
+  await expect(page.getByRole('heading', { name: '1 trung tâm' })).toBeVisible();
+});

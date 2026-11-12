@@ -1,19 +1,8 @@
-import { useSyncExternalStore } from 'react';
-
 /**
  * Link giữa trang Moov (`app.moovpark.com`) và trang của trung tâm (`<slug>.app.moovpark.com`), dựng từ origin đang mở
- * nên giữ đúng giao thức và cổng (dev: http, :3000).
+ * nên giữ đúng giao thức và cổng (dev: http, :3000). Hàm thuần, dùng được ở cả Server Component; origin ở trình duyệt
+ * lấy bằng `useOrigin` (`shared/useOrigin.ts`), ở server bằng `requestOrigin` (`shared/api/server.ts`).
  */
-
-const noSubscribe = () => () => {};
-
-/**
- * Origin của trang, null khi render ở server. Dùng `useSyncExternalStore` thay vì đọc `window` lúc render: server và lần
- * hydrate đầu cùng ra null, rồi React render lại với giá trị thật, không lệch hydration.
- */
-export function useOrigin(): string | null {
-  return useSyncExternalStore(noSubscribe, () => window.location.origin, () => null);
-}
 
 /** @param platformOrigin origin của trang Moov */
 export function centerUrl(platformOrigin: string, slug: string, path: string): string {

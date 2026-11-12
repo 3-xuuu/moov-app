@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>v5 · Web công khai: chọn vai trò và danh bạ trung tâm</title>
+<!--FONTS:lexend,inter-->
+<!--CSS:v3/kit.css-->
+<style>
+/*
+ * v5 · 30 — Web công khai app.moovpark.com: (1) đầu trang chủ có khối chọn vai trò, (2) danh bạ trung tâm cho phụ huynh
+ * (/phu-huynh), (3) bản mobile, (4) ô cấu hình danh bạ ở quản trị trung tâm. Tên trung tâm, khu vực, môn học trong ảnh
+ * là DỮ LIỆU MẪU. Trung tâm không có logo thì hiện chữ cái đầu trên màu của trung tâm (đúng với API: logoUrl có thể null).
+ * Giữ token v3/kit.css (navy #074694, cyan, cam). Không bắt chước app khác.
+ */
+.w { width: 1440px; font-family: Inter, sans-serif; background: #fff; color: var(--ink); }
+.top { height: 76px; display: flex; align-items: center; gap: 28px; padding: 0 64px; background: #fff; }
+.top .logo { height: 40px; }
+.seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--paper-3); margin-left: 12px; }
+.seg span { height: 40px; padding: 0 18px; display: grid; place-items: center; border-radius: 9px; font: 700 15px/1 Lexend; color: var(--ink-2); }
+.seg span.on { background: #0b1f44; color: #fff; }
+.top .grow { flex: 1; }
+.top .link { font: 600 15px/1 Inter; color: var(--ink-2); }
+.lang { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 10px; background: var(--paper-2); }
+.lang span { height: 30px; min-width: 36px; padding: 0 8px; display: grid; place-items: center; border-radius: 7px; font: 700 12px/1 Lexend; color: var(--ink-2); }
+.lang span.on { background: #0b1f44; color: #fff; }
+.btn-or { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 10px; background: var(--orange); color: #fff; font: 800 14px/1 Lexend; box-shadow: 0 4px 0 var(--orange-edge); white-space: nowrap; }
+.btn-nv { display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 24px; border-radius: 12px; background: var(--brand-navy); color: #fff; font: 800 16px/1 Lexend; box-shadow: 0 4px 0 var(--sky-900); white-space: nowrap; }
+.btn-lg { height: 56px; font-size: 17px; }
+
+/* V5-01 chọn vai trò */
+.pick { display: grid; grid-template-columns: 1fr 1fr; height: 824px; }
+.pick > div { position: relative; padding: 112px 72px 72px 80px; display: flex; flex-direction: column; overflow: hidden; }
+.pick .biz { background: var(--sky-900); color: #fff; }
+.pick .fam { background: var(--cyan-50); color: var(--ink-navy); }
+.pick h1 { font: 800 54px/1.08 Lexend; letter-spacing: -.015em; max-width: 560px; }
+.pick h2 { font: 800 54px/1.08 Lexend; letter-spacing: -.015em; max-width: 560px; }
+.pick p { font: 400 19px/1.6 Inter; margin-top: 20px; max-width: 520px; }
+.pick .biz p { color: #cfe3f5; }
+.pick .fam p { color: var(--ink-2); }
+.pick .who { font: 700 18px/1.3 Lexend; margin-bottom: 18px; }
+.pick .biz .who { color: #ffb37a; }
+.pick .fam .who { color: var(--brand-navy); }
+.pick .acts { margin-top: 36px; display: flex; gap: 14px; align-items: center; }
+.pick .acts .t { font: 600 15px/1 Inter; text-decoration: underline; text-underline-offset: 4px; }
+.pick img.art { position: absolute; right: 28px; bottom: 24px; width: 290px; height: 290px; object-fit: contain; }
+.pick .stat { display: flex; gap: 40px; margin-top: 56px; max-width: 240px; }
+.pick .stat b { font: 800 40px/1 Lexend; display: block; }
+.pick .stat small { font: 500 15px/1.4 Inter; display: block; margin-top: 6px; }
+.pick .biz .stat small { color: #cfe3f5; }
+.pick .fam .stat small { color: var(--ink-2); }
+.pick .note { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 3; background: #fff; color: var(--ink-2); padding: 8px 14px; border-radius: 99px; font: 600 13px/1 Inter; white-space: nowrap; box-shadow: 0 2px 8px rgba(15,23,42,.12); }
+
+/* V5-02 danh bạ */
+.dhero { background: var(--cyan-50); padding: 64px 80px 56px; display: flex; gap: 48px; align-items: flex-end; }
+.dhero h1 { font: 800 50px/1.1 Lexend; letter-spacing: -.015em; color: var(--ink-navy); max-width: 700px; }
+.dhero p { font: 400 19px/1.6 Inter; color: var(--ink-2); margin-top: 16px; max-width: 620px; }
+.dhero .mascot { margin-left: auto; width: 240px; height: 240px; object-fit: contain; margin-bottom: -56px; }
+.sbar { margin: -28px 80px 0; position: relative; z-index: 2; background: #fff; border-radius: 18px; padding: 14px; display: flex; gap: 12px; box-shadow: 0 8px 28px rgba(5,44,95,.14); }
+.sbar .f { flex: 1; height: 56px; border-radius: 12px; background: var(--paper-2); display: flex; align-items: center; gap: 12px; padding: 0 18px; font: 500 16px/1 Inter; color: var(--muted); }
+.sbar .f.sel { flex: none; width: 230px; justify-content: space-between; color: var(--ink); font-weight: 600; }
+.sbar .go { height: 56px; padding: 0 28px; border-radius: 12px; background: var(--brand-navy); color: #fff; font: 800 16px/1 Lexend; display: grid; place-items: center; }
+.chips { display: flex; gap: 10px; margin: 28px 80px 0; flex-wrap: wrap; align-items: center; }
+.chips .l { font: 600 15px/1 Inter; color: var(--muted); margin-right: 6px; }
+.chip { height: 40px; padding: 0 16px; border-radius: 99px; background: var(--paper-3); display: inline-flex; align-items: center; font: 600 15px/1 Inter; color: var(--ink-2); }
+.chip.on { background: var(--brand-navy); color: #fff; }
+.count { margin: 36px 80px 20px; font: 800 24px/1.2 Lexend; color: var(--ink-navy); }
+.count small { font: 500 16px/1 Inter; color: var(--muted); margin-left: 10px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 0 80px; }
+.cc { border-radius: 20px; background: var(--paper-2); padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.cc .hd { display: flex; align-items: center; gap: 16px; }
+.lg { width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center; font: 800 26px/1 Lexend; color: #fff; flex: none; overflow: hidden; }
+.lg img { width: 100%; height: 100%; object-fit: cover; }
+.cc h3 { font: 800 20px/1.25 Lexend; color: var(--ink-navy); }
+.cc .loc { font: 500 15px/1.3 Inter; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.cc p { font: 400 16px/1.55 Inter; color: var(--ink-2); }
+.cc .tags { display: flex; gap: 8px; flex-wrap: wrap; }
+.cc .tags span { height: 30px; padding: 0 12px; border-radius: 99px; background: #fff; font: 600 13px/30px Inter; color: var(--ink-2); }
+.cc .open { margin-top: auto; height: 48px; border-radius: 12px; background: #fff; color: var(--brand-navy); display: flex; align-items: center; justify-content: center; gap: 8px; font: 800 15px/1 Lexend; box-shadow: inset 0 0 0 2px var(--brand-navy); }
+.cc .open.first { background: var(--orange); color: #fff; box-shadow: 0 4px 0 var(--orange-edge); }
+.how { margin: 72px 80px 0; border-radius: 24px; background: var(--sky-900); color: #fff; padding: 48px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; }
+.how h2 { font: 800 36px/1.15 Lexend; }
+.how p { font: 400 17px/1.6 Inter; color: #cfe3f5; margin-top: 14px; }
+.how ol { list-style: none; display: flex; flex-direction: column; gap: 16px; }
+.how li { display: flex; gap: 16px; align-items: flex-start; font: 400 17px/1.5 Inter; color: #e6f1fb; }
+.how li b { display: block; font: 800 18px/1.3 Lexend; color: #fff; }
+.how li i { flex: none; width: 36px; height: 36px; border-radius: 99px; background: var(--brand-cyan); color: var(--ink-navy); display: grid; place-items: center; font: 800 16px/1 Lexend; font-style: normal; }
+.foot { margin-top: 72px; padding: 40px 80px; background: var(--paper-2); display: flex; align-items: center; gap: 32px; }
+.foot .logo { height: 36px; }
+.foot nav { display: flex; gap: 22px; font: 500 14px/1 Inter; color: var(--ink-2); }
+.foot small { margin-left: auto; font: 400 13px/1 Inter; color: var(--muted); }
+
+/* V5-03 mobile */
+.m { width: 390px; font-family: Inter, sans-serif; background: #fff; color: var(--ink); }
+.m .mtop { height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
+.m .mtop .logo { height: 32px; }
+.m .mtop .menu { width: 44px; height: 44px; border-radius: 12px; background: var(--paper-3); display: grid; place-items: center; }
+.m .mseg { margin: 0 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: var(--paper-3); }
+.m .mseg span { height: 44px; display: grid; place-items: center; border-radius: 9px; font: 700 14px/1 Lexend; color: var(--ink-2); }
+.m .mseg span.on { background: #0b1f44; color: #fff; }
+.m .mh { background: var(--cyan-50); margin-top: 16px; padding: 28px 16px 52px; position: relative; }
+.m .mh h1 { font: 800 30px/1.12 Lexend; letter-spacing: -.01em; color: var(--ink-navy); }
+.m .mh p { font: 400 16px/1.55 Inter; color: var(--ink-2); margin-top: 12px; }
+.m .msb { margin: -28px 16px 0; background: #fff; border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 8px 24px rgba(5,44,95,.14); position: relative; }
+.m .msb .f { height: 52px; border-radius: 12px; background: var(--paper-2); display: flex; align-items: center; gap: 10px; padding: 0 14px; font: 500 16px/1 Inter; color: var(--muted); }
+.m .mchips { display: flex; gap: 8px; padding: 16px; overflow: hidden; }
+.m .mchips .chip { flex: none; }
+.m .mcount { margin: 8px 16px 12px; font: 800 20px/1.2 Lexend; color: var(--ink-navy); }
+.m .mlist { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 28px; }
+.m .cc { padding: 18px; }
+.m .cc .lg { width: 56px; height: 56px; font-size: 22px; }
+.m .cc h3 { font-size: 18px; }
+
+/* V5-04 admin */
+.adm { width: 1440px; min-height: 900px; font-family: Inter, sans-serif; background: var(--paper-2); display: flex; }
+.adm .side { width: 248px; background: #fff; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; flex: none; }
+.adm .side .brand { font: 800 18px/1 Lexend; color: var(--ink-navy); padding: 6px 12px 18px; }
+.adm .side a { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border-radius: 8px; font: 600 15px/1 Inter; color: var(--ink-2); }
+.adm .side a.on { background: var(--info-bg); color: var(--info-ink); }
+.adm .main { flex: 1; padding: 40px 56px; }
+.adm h1 { font: 700 28px/1.2 Inter; color: var(--ink); }
+.adm .sub { font: 400 15px/1.5 Inter; color: var(--muted); margin-top: 6px; }
+.adm .cols { display: grid; grid-template-columns: 1fr 440px; gap: 32px; margin-top: 28px; align-items: start; }
+.panel { background: #fff; border-radius: 8px; padding: 28px; display: flex; flex-direction: column; gap: 22px; }
+.panel .sw { display: flex; align-items: center; gap: 16px; padding: 18px; border-radius: 8px; background: var(--ok-bg); color: var(--ok-ink); }
+.panel .sw b { font: 700 16px/1.3 Inter; display: block; }
+.panel .sw small { font: 400 14px/1.4 Inter; }
+.tg { width: 52px; height: 30px; border-radius: 99px; background: var(--ok); position: relative; flex: none; margin-left: auto; }
+.tg::after { content: ''; position: absolute; right: 4px; top: 4px; width: 22px; height: 22px; border-radius: 99px; background: #fff; }
+.fld label { font: 600 14px/1 Inter; color: var(--ink); display: block; margin-bottom: 8px; }
+.fld .in { min-height: 48px; border-radius: 8px; background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--line-2); padding: 14px; font: 400 15px/1.5 Inter; color: var(--ink); }
+.fld small { font: 400 13px/1.4 Inter; color: var(--muted); display: block; margin-top: 6px; }
+.fld .tagrow { display: flex; gap: 8px; flex-wrap: wrap; padding: 8px; }
+.fld .tagrow span { height: 32px; padding: 0 12px; border-radius: 99px; background: var(--info-bg); color: var(--info-ink); font: 600 13px/32px Inter; }
+.panel .save { align-self: flex-start; height: 44px; padding: 0 20px; border-radius: 8px; background: var(--brand-navy); color: #fff; font: 600 15px/44px Inter; }
+.prev h2 { font: 700 15px/1 Inter; color: var(--ink-2); margin-bottom: 12px; }
+.prev .cc { background: #fff; }
+.prev small { font: 400 13px/1.5 Inter; color: var(--muted); display: block; margin-top: 12px; }
+</style></head><body>
+
+<!-- V5-01 -->
+<section class="frame w" id="V5-01-chon-vai-tro" data-name="V5-01 Trang chủ: chọn vai trò 1440">
+  <header class="top">
+    <img class="logo" src="{{LOGO}}" alt="Moov App">
+    <div class="seg"><span class="on">Dành cho trung tâm</span><span>Dành cho phụ huynh</span></div>
+    <div class="grow"></div>
+    <span class="link">Bảng giá</span><span class="link">Câu hỏi</span>
+    <div class="lang"><span class="on">VI</span><span>EN</span></div>
+    <span class="link">Đăng nhập</span>
+    <span class="btn-or">Đăng ký trung tâm</span>
+  </header>
+  <div class="pick">
+    <div class="biz">
+      <div class="who">Tôi là trung tâm, nhà giáo dục</div>
+      <h1>App học mang tên trung tâm bạn, trong 24 giờ.</h1>
+      <p>Soạn bài không cần lập trình, phát mã cho phụ huynh, theo dõi từng học sinh. Trả theo số mã, không phí tháng.</p>
+      <div class="acts"><span class="btn-or btn-lg">Đăng ký trung tâm</span><span class="t">Xem bảng giá</span></div>
+      <div class="stat"><div><b>24 giờ</b><small>từ đăng ký đến học sinh đầu tiên</small></div></div>
+      <img class="art" src="{{img:mascot-sent.png@460}}" alt="">
+    </div>
+    <div class="fam">
+      <div class="who">Tôi là phụ huynh, học sinh</div>
+      <h2>Tìm trung tâm đang học bằng Moov App.</h2>
+      <p>Xem trung tâm gần nhà, môn học và cách vào học. Đã có mã thẻ thì vào thẳng app của trung tâm.</p>
+      <div class="acts"><span class="btn-nv btn-lg">Xem các trung tâm</span><span class="t">Tôi đã có mã thẻ</span></div>
+      <div class="stat"><div><b>Miễn phí</b><small>cho phụ huynh xem danh bạ</small></div></div>
+      <img class="art" src="{{img:mascot-wave.png@460}}" alt="">
+    </div>
+    <span class="note">Nhớ lựa chọn của bạn cho lần sau</span>
+  </div>
+</section>
+
+<!-- V5-02 -->
+<section class="frame w" id="V5-02-danh-ba" data-name="V5-02 Danh bạ trung tâm /phu-huynh 1440">
+  <header class="top">
+    <img class="logo" src="{{LOGO}}" alt="Moov App">
+    <div class="seg"><span>Dành cho trung tâm</span><span class="on">Dành cho phụ huynh</span></div>
+    <div class="grow"></div>
+    <span class="link">Tôi đã có mã thẻ</span>
+    <div class="lang"><span class="on">VI</span><span>EN</span></div>
+  </header>
+  <div class="dhero">
+    <div>
+      <h1>Trung tâm đang học bằng Moov App</h1>
+      <p>Chọn trung tâm gần nhà, xem môn học, rồi vào app của trung tâm để kích hoạt mã thẻ hoặc đăng nhập.</p>
+    </div>
+    <img class="mascot" src="{{img:mascot-wave.png@300}}" alt="">
+  </div>
+  <div class="sbar">
+    <div class="f">{{i:search:20:2}} Tìm theo tên trung tâm</div>
+    <div class="f sel"><span>Khu vực: Tất cả</span>{{i:chev-down:18:2}}</div>
+    <div class="go">Tìm</div>
+  </div>
+  <div class="chips"><span class="l">Môn học</span><span class="chip on">Tất cả</span><span class="chip">Tiếng Anh</span><span class="chip">Toán</span><span class="chip">Lập trình</span><span class="chip">Luyện thi Cambridge</span><span class="chip">Kỹ năng sống</span></div>
+  <div class="count">12 trung tâm<small>dữ liệu mẫu</small></div>
+  <div class="grid3">
+    <div class="cc"><div class="hd"><div class="lg" style="background:#074694">SB</div><div><h3>Sao Biển English</h3><div class="loc">{{i:map:16:2}} Quận 7, TP.HCM</div></div></div><p>Tiếng Anh cho bé từ 5 đến 12 tuổi, lớp nhỏ, luyện Cambridge Starters tới Flyers.</p><div class="tags"><span>Tiếng Anh</span><span>Cambridge</span></div><div class="open first">Vào trung tâm {{i:external:18:2.4}}</div></div>
+    <div class="cc"><div class="hd"><div class="lg" style="background:#b45309">TM</div><div><h3>Trung tâm Toán Mầm</h3><div class="loc">{{i:map:16:2}} Thủ Đức, TP.HCM</div></div></div><p>Toán tư duy và Toán tiếng Anh cho học sinh tiểu học, bài tập mỗi ngày trên điện thoại.</p><div class="tags"><span>Toán</span><span>Tư duy</span></div><div class="open">Vào trung tâm {{i:external:18:2.4}}</div></div>
+    <div class="cc"><div class="hd"><div class="lg" style="background:#0e7490">CK</div><div><h3>Code Kids Hà Nội</h3><div class="loc">{{i:map:16:2}} Cầu Giấy, Hà Nội</div></div></div><p>Lập trình Scratch và Python cho học sinh 8 đến 15 tuổi, học theo dự án.</p><div class="tags"><span>Lập trình</span><span>Scratch</span><span>Python</span></div><div class="open">Vào trung tâm {{i:external:18:2.4}}</div></div>
+    <div class="cc"><div class="hd"><div class="lg" style="background:#15803d">ƯM</div><div><h3>Ươm Mầm Academy</h3><div class="loc">{{i:map:16:2}} Hải Châu, Đà Nẵng</div></div></div><p>Tiếng Anh giao tiếp và kỹ năng sống cho trẻ mầm non và tiểu học.</p><div class="tags"><span>Tiếng Anh</span><span>Kỹ năng sống</span></div><div class="open">Vào trung tâm {{i:external:18:2.4}}</div></div>
+    <div class="cc"><div class="hd"><div class="lg" style="background:#7c2d12">LT</div><div><h3>Luyện thi Cambridge Lê Thị</h3><div class="loc">{{i:map:16:2}} Bình Thạnh, TP.HCM</div></div></div><p>Luyện thi Cambridge và IELTS Junior, có phòng thi thử tính giờ trên app.</p><div class="tags"><span>Cambridge</span><span>IELTS Junior</span></div><div class="open">Vào trung tâm {{i:external:18:2.4}}</div></div>
+    <div class="cc"><div class="hd"><div class="lg" style="background:#5b21b6">KH</div><div><h3>Khám Phá STEM</h3><div class="loc">{{i:map:16:2}} Ninh Kiều, Cần Thơ</div></div></div><p>Khoa học, Toán và lập trình cho học sinh THCS, học thông qua thí nghiệm.</p><div class="tags"><span>STEM</span><span>Toán</span></div><div class="open">Vào trung tâm {{i:external:18:2.4}}</div></div>
+  </div>
+  <div class="how">
+    <div><h2>Đã chọn được trung tâm?</h2><p>Mỗi trung tâm có app riêng, nằm ở địa chỉ riêng của trung tâm. Phụ huynh không cần tạo tài khoản trên trang này.</p></div>
+    <ol>
+      <li><i>1</i><span><b>Bấm “Vào trung tâm”</b>Mở app học của trung tâm trong một thẻ mới.</span></li>
+      <li><i>2</i><span><b>Nhập mã thẻ hoặc quét QR</b>Mã do trung tâm gửi qua email hoặc in trên thẻ.</span></li>
+      <li><i>3</i><span><b>Em vào học ngay</b>Cài app ra màn hình chính để học như app trên điện thoại.</span></li>
+    </ol>
+  </div>
+  <div class="foot"><img class="logo" src="{{LOGO}}" alt="Moov App"><nav><span>Dành cho trung tâm</span><span>Điều khoản</span><span>Quyền riêng tư</span></nav><small>© Moov App</small></div>
+</section>
+
+<!-- V5-03 -->
+<section class="frame m" id="V5-03-danh-ba-mobile" data-name="V5-03 Danh bạ mobile 390">
+  <div class="mtop"><img class="logo" src="{{LOGO}}" alt="Moov App"><div class="menu">{{i:list:22:2}}</div></div>
+  <div class="mseg"><span>Trung tâm</span><span class="on">Phụ huynh</span></div>
+  <div class="mh"><h1>Trung tâm đang học bằng Moov App</h1><p>Chọn trung tâm gần nhà, rồi vào app của trung tâm để kích hoạt mã thẻ.</p></div>
+  <div class="msb"><div class="f">{{i:search:20:2}} Tìm theo tên trung tâm</div><div class="f">{{i:map:20:2}} Khu vực: Tất cả</div></div>
+  <div class="mchips"><span class="chip on">Tất cả</span><span class="chip">Tiếng Anh</span><span class="chip">Toán</span><span class="chip">Lập trình</span></div>
+  <div class="mcount">12 trung tâm</div>
+  <div class="mlist">
+    <div class="cc"><div class="hd"><div class="lg" style="background:#074694">SB</div><div><h3>Sao Biển English</h3><div class="loc">{{i:map:16:2}} Quận 7, TP.HCM</div></div></div><p>Tiếng Anh cho bé 5 đến 12 tuổi, luyện Cambridge Starters tới Flyers.</p><div class="tags"><span>Tiếng Anh</span><span>Cambridge</span></div><div class="open first">Vào trung tâm {{i:external:18:2.4}}</div></div>
+    <div class="cc"><div class="hd"><div class="lg" style="background:#b45309">TM</div><div><h3>Trung tâm Toán Mầm</h3><div class="loc">{{i:map:16:2}} Thủ Đức, TP.HCM</div></div></div><p>Toán tư duy và Toán tiếng Anh cho học sinh tiểu học.</p><div class="tags"><span>Toán</span><span>Tư duy</span></div><div class="open">Vào trung tâm {{i:external:18:2.4}}</div></div>
+    <div class="cc"><div class="hd"><div class="lg" style="background:#0e7490">CK</div><div><h3>Code Kids Hà Nội</h3><div class="loc">{{i:map:16:2}} Cầu Giấy, Hà Nội</div></div></div><p>Lập trình Scratch và Python cho học sinh 8 đến 15 tuổi.</p><div class="tags"><span>Lập trình</span></div><div class="open">Vào trung tâm {{i:external:18:2.4}}</div></div>
+  </div>
+</section>
+
+<!-- V5-04 -->
+<section class="frame adm" id="V5-04-admin-danh-ba" data-name="V5-04 Quản trị: cấu hình danh bạ 1440">
+  <aside class="side"><div class="brand">Sao Biển English</div><a>{{i:home:20:2}} Tổng quan</a><a>{{i:book:20:2}} Khoá học</a><a>{{i:ticket:20:2}} Mã kích hoạt</a><a>{{i:users:20:2}} Giáo viên</a><a>{{i:image:20:2}} Thư viện media</a><a>{{i:settings:20:2}} Thương hiệu</a><a class="on">{{i:eye:20:2}} Danh bạ</a></aside>
+  <div class="main">
+    <h1>Danh bạ trung tâm</h1>
+    <div class="sub">Cho phụ huynh tìm thấy trung tâm của bạn trên app.moovpark.com. Chỉ chủ trung tâm chỉnh được. Tắt bất cứ lúc nào.</div>
+    <div class="cols">
+      <div class="panel">
+        <div class="sw"><span><b>Đang hiển thị công khai</b><small>Ai cũng xem được mục này, không cần đăng nhập.</small></span><div class="tg"></div></div>
+        <div class="fld"><label>Giới thiệu ngắn</label><div class="in">Tiếng Anh cho bé từ 5 đến 12 tuổi, lớp nhỏ, luyện Cambridge Starters tới Flyers.</div><small>Tối đa 500 ký tự. Không dùng HTML. Còn 421 ký tự.</small></div>
+        <div class="fld"><label>Khu vực</label><div class="in">Quận 7, TP.HCM</div></div>
+        <div class="fld"><label>Môn học</label><div class="in tagrow"><span>Tiếng Anh</span><span>Cambridge</span></div></div>
+        <span class="save">Lưu thay đổi</span>
+      </div>
+      <div class="prev">
+        <h2>Phụ huynh sẽ thấy thẻ này</h2>
+        <div class="cc"><div class="hd"><div class="lg" style="background:#074694">SB</div><div><h3>Sao Biển English</h3><div class="loc">{{i:map:16:2}} Quận 7, TP.HCM</div></div></div><p>Tiếng Anh cho bé từ 5 đến 12 tuổi, lớp nhỏ, luyện Cambridge Starters tới Flyers.</p><div class="tags"><span>Tiếng Anh</span><span>Cambridge</span></div><div class="open first">Vào trung tâm {{i:external:18:2.4}}</div></div>
+        <small>Logo và màu lấy từ mục Thương hiệu. Chưa có logo thì hiện chữ cái đầu. Không hiển thị số dư, học sinh hay giáo viên.</small>
+      </div>
+    </div>
+  </div>
+</section>
+</body></html>

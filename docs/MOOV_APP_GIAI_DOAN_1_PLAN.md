@@ -64,7 +64,7 @@ Chạy lại ở máy mới: `docker compose -f infra/docker-compose.dev.yml up 
 | Web: đăng ký trung tâm, đăng nhập, quên/đặt mật khẩu, nhận lời mời, chọn trung tâm | Xong | E2E Playwright ở 1366×768 và 390×844, chạy trên stack dev thật (`npm run e2e`), chưa vào CI |
 | Web: quản trị trung tâm (khung, tổng quan, giáo viên, thương hiệu) | Xong | Màu chính của trung tâm tô giao diện quản trị. Tổng quan có các bước thiết lập app; thêm số liệu khi có mã và học sinh |
 | Web: Moov admin (trung tâm, credit tay, sổ, trạng thái, cài đặt, nhật ký) | Xong | `GET /api/moov-admin/centers/{id}` thêm cho màn chi tiết |
-| Web: trang giới thiệu | Chưa làm | Chờ nội dung từ bên kinh doanh; tạm có lối vào đăng ký và đăng nhập |
+| Web: trang công khai (giới thiệu và danh bạ) | Xong bản đầu (12/11), chưa review | Nhánh `feat/public-directory`, chưa commit. `app.moovpark.com/` chia đôi cho trung tâm và phụ huynh; `/parents` là danh bạ trung tâm; chủ trung tâm bật ở `/admin/directory` (V22, mặc định tắt). Trang chủ theo frame V0-07 của Figma v3, chưa có mức giá, chờ bên kinh doanh. Chi tiết ở mục "Web công khai" |
 | Code Engine (api): khoá tối thiểu, tạo lô, danh sách lô và mã, huỷ mã hoàn credit | Xong | Migration V5. Quyền: TEACHER xem, OWNER tạo lô và huỷ. Trung tâm SUSPENDED/CLOSED hoặc bị khoá do mức nạp tối thiểu không tạo được lô. Có test song song (cùng `requestId`, nhiều lô tranh số dư, huỷ cùng lúc) và test trung tâm A không đụng được B |
 | Code Engine: xuất Excel, PDF thẻ QR | Xong | Ghi thẳng ra response, không job nền (xem AGENTS.md). Test giải mã từng QR trong PDF và đối chiếu link. Cỡ thẻ A4, 10 thẻ mỗi trang, in bằng máy in thường |
 | Code Engine: giao diện web (khoá học, lô mã, tạo lô, tải file, huỷ mã) | Xong | E2E ở 1366×768 và 390×844. Giáo viên xem và tải, chỉ chủ trung tâm tạo lô và huỷ |
@@ -127,13 +127,45 @@ Các tuần sau (chưa bắt đầu, chi tiết ở mục 6):
 Chặn prod, không thuộc tuần nào:
 - [ ] Gửi OTP qua Zalo ZNS và SMS dự phòng (cần Zalo OA, mẫu ZNS được duyệt).
 - [ ] VM GCP, DNS Cloudflare, TLS wildcard, deploy (`infra/README.md`).
-- [ ] Trang giới thiệu (chờ nội dung của bên kinh doanh).
+- [x] Trang giới thiệu và danh bạ trung tâm cho phụ huynh (12/11, bản đầu; nội dung chữ chờ bên kinh doanh).
 - [ ] Điều khoản thật (luật sư duyệt) thay `draft-1`.
 - [ ] Thử gửi email thật qua SMTP của MoovPark (OTP, đặt mật khẩu, mời giáo viên).
 - [ ] Thử trên iPhone (Safari và app đã cài) và Android tầm trung: quét QR từ thẻ in, cookie tách riêng của iOS, audio khi im lặng.
 - [ ] Sinh `MOOV_PII_KEY` ở prod và sao lưu riêng.
 - [ ] Việc bên kinh doanh ở mục 3 (VNPAY merchant, PayPal, SPF/DKIM, danh sách 5 trung tâm pilot): ZNS và VNPAY cần thời gian duyệt, chậm sẽ ảnh hưởng tuần 7.
 - [ ] Nhỏ, để sau: ngưỡng IP khi kích hoạt mã (sếp quyết); endpoint tổng quan cho Moov admin; CI kiểm tra `schema.d.ts` lệch api; đưa e2e vào CI.
+
+## Web công khai (12/11)
+
+Chủ dự án chọn làm trang công khai trước app học sinh. Trang phục vụ hai nhóm: trung tâm, nhà giáo dục (khách thuê app) và phụ huynh, học sinh (tìm trung tâm đang dùng Moov App).
+
+**Phân biệt hai nhóm:** trang không đoán và không theo dõi người xem. Người xem tự chọn: thanh trên của mọi trang công khai có công tắc "Dành cho trung tâm / Dành cho phụ huynh"; màn đầu trang chủ chia đôi cho hai nhóm. Link quảng cáo cho phụ huynh dùng `/?for=parent` (điện thoại: nửa phụ huynh lên trước). Phụ huynh không có tài khoản ở `app.moovpark.com`: thẻ trung tâm dẫn sang `<slug>.app.moovpark.com`, nơi kích hoạt mã và đăng nhập. Đăng ký, đăng nhập nhân sự chỉ nằm ở khu trung tâm.
+
+**Đã làm:**
+- Api (module `center`, V22): cột `centers.directory_listed` (mặc định tắt), `directory_description`, `directory_region`, `directory_subjects` (jsonb). `GET /api/public/directory` (không theo host; `q`, `region`, `subject`, `page`, `size` tối đa 48; 120 lượt/phút mỗi IP) chỉ trả trung tâm `kind = CENTER`, `status = ACTIVE`, đã bật. `GET`/`PUT /api/admin/directory` chỉ OWNER; bật cần giới thiệu và khu vực (400 `DIRECTORY_INCOMPLETE`); trung tâm MOOV không bật được (400 `DIRECTORY_NOT_AVAILABLE`); không nhận `<`, `>`. Test `DirectoryIT`.
+- Web: `web/src/app/platform/(site)/` (trang chủ, `/parents`), `web/src/features/public-site/ui/`, màn `/admin/directory` (`DirectoryScreen`), `robots.ts`, `sitemap.ts`, đổi ngôn ngữ vi/en bằng cookie `NEXT_LOCALE`. Danh bạ render ở server, bộ lọc nằm trên URL. E2E `public-site.spec.ts`.
+- Caddy gửi `X-Client-IP` cho cả web: server của web gửi lại header này khi gọi danh bạ, để hạn mức tính theo người dùng.
+- Mockup: `docs/design/v5/30-web-cong-khai.html` (4 màn). Chưa đẩy lên Figma (phiên đó không có `html_to_figma`).
+
+**Trang chủ theo Figma (12/11, chiều):** trang chủ dựng lại theo frame "V0-07 Landing" và "V0-08 Landing mobile" của bộ v3 (nguồn `docs/design/v3/00-nen-tang.html`; không đọc được qua Figma MCP vì hết hạn mức gói Starter). Thứ tự: màn đầu cho học sinh và phụ huynh, dải 4 điểm chính, khối navy cho trung tâm (`#trung-tam`), thế giới học, học như chơi game, ba bước, bảng giá, câu hỏi thường gặp. Bỏ so với frame: ô Pass Code toàn hệ thống (GĐ2, thay bằng nút "Xem các trung tâm"), Đấu trường (GĐ3), AI Credit, PayPal, Stripe, 3 ngôn ngữ FR/JA/KO, và mọi con số giá (1 USD/mã, 20–50 USD, 50 USD/tháng: chưa chốt). Công tắc "Dành cho trung tâm" ở thanh trên dẫn tới `/#trung-tam`.
+
+**Sau `/code-review` (12/11):** tìm và xếp theo tên phụ huynh thấy trên thẻ (tên app); chữ người dùng gõ được bỏ ký tự điều khiển và đưa về NFC trước khi lưu và so khớp; hạ chữ thường làm ở Postgres cho cả hai vế; bộ lọc khu vực, môn giới hạn 40 giá trị dùng nhiều nhất; web giới hạn `page` và chuyển về trang cuối khi vượt; `useOrigin` tách sang `shared/useOrigin.ts`.
+
+**Đợt 2 sau review (12/11, V23):**
+- Moov admin gỡ một trung tâm khỏi danh bạ: cột `centers.directory_blocked`, `GET`/`PUT /api/moov-admin/centers/{id}/directory` (`{blocked, reason}`, ghi `audit_log` `center.directory_block`). Tách khỏi `directory_listed`: lựa chọn và nội dung của trung tâm giữ nguyên, bỏ gỡ là hiện lại. Chủ trung tâm thấy thông báo ở `/admin/directory`. Web: khối "Danh bạ công khai" ở trang chi tiết trung tâm của Moov admin.
+- Hai con số chuyển sang `platform_settings`: `directory.searches_per_minute` (120), `directory.max_subjects` (6). Vượt số môn: 400 `DIRECTORY_TOO_MANY_SUBJECTS`. Api trả `maxSubjects` kèm cấu hình cho form.
+- Bộ lọc khu vực, môn cache trong bộ nhớ 60 giây, xoá khi chủ trung tâm lưu danh bạ hoặc Moov admin gỡ. Đổi trạng thái trung tâm thì bộ lọc trễ tối đa 60 giây (danh sách thì đúng ngay). Cache nằm trong một tiến trình api: chạy nhiều bản api thì mỗi bản một cache.
+- Hạn mức theo IP: server của web gửi `X-Client-IP`, không có thì `X-Real-IP`, rồi địa chỉ cuối của `X-Forwarded-For`. Sau Caddy của dự án header đầu luôn có. Web chạy sau proxy khác vẫn tính theo người dùng nếu proxy đó ghi một trong hai header sau; không có header nào thì mọi lượt xem chung hạn mức của IP web.
+
+**Khác với thiết kế:** dùng font Be Vietnam Pro của web (thiết kế vẽ bằng Lexend/Inter); chữ trên nút cam là navy đậm (chữ trắng không đủ tương phản); thẻ trung tâm là một link, mở cùng thẻ trình duyệt; không nhớ lựa chọn vai trò bằng `localStorage`. Đường dẫn danh bạ là `/parents`.
+
+**Còn lại:**
+- Nội dung chữ, giá, hình thật từ bên kinh doanh. Câu "Trả theo số mã, không phí tháng" lấy từ mockup v3, cần đối chiếu với mức nạp tối thiểu (B9).
+- Sếp xác nhận: chỉ trung tâm tự bật mới lên danh bạ; TEACHER không sửa được.
+- SEO (12/11, tối): `metadataBase` ở layout `(site)` (từ `APP_DOMAIN`), canonical và Open Graph/Twitter qua `features/public-site/seo.tsx` (`pageMetadata`; canonical của `/parents` bỏ bộ lọc), ảnh `web/public/site/og.jpg` (1200x630, cắt từ `hero-worlds.webp`, chưa có chữ), JSON-LD: trang chủ `Organization` + `WebSite`, `/parents` `CollectionPage` + `ItemList`. Kiểm tay trang chủ ở dev: đủ thẻ. `/parents` và e2e mới (`public-site.spec.ts`, "canonical, Open Graph và JSON-LD") chưa chạy vì api và DB dev không chạy.
+- Chưa có: trang riêng từng trung tâm (`/parents/<slug>`, cần thêm endpoint api và đưa vào sitemap), Lighthouse, trang điều khoản và quyền riêng tư (văn bản pháp lý chờ luật sư, plan mục 3).
+- Khu vực và môn học là chữ tự do: hai trung tâm gõ khác nhau ("Q7", "Quận 7") thành hai mục lọc. Nếu danh bạ lớn thì đổi sang danh mục cố định.
+
 
 ## Quy trình UI: Figma trước
 

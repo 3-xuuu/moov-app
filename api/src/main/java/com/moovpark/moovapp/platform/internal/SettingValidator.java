@@ -49,6 +49,8 @@ final class SettingValidator {
             case "content.default_activity_points" -> integer(key, value, 0, 1_000);
             case "content.max_modules_per_course" -> integer(key, value, 1, 500);
             case "content.max_lessons_per_module" -> integer(key, value, 1, 1_000);
+            case "directory.searches_per_minute" -> integer(key, value, 1, 100_000);
+            case "directory.max_subjects" -> integer(key, value, 1, 20);
             case "topup.vnd_per_credit" -> integer(key, value, 1, 10_000_000);
             case "topup.orders_per_hour" -> integer(key, value, 1, 1_000);
             case "topup.packages" -> topupPackages(value);

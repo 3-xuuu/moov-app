@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { cache } from 'react';
 import type { components } from './schema';
 
@@ -31,4 +32,55 @@ export const getPublicCenter = cache(async (slug: string): Promise<PublicCenter 
 /** Màu chính đưa vào CSS variable: chỉ nhận đúng dạng #rrggbb, dù api đã kiểm tra (giá trị đi thẳng vào thuộc tính style). */
 export function safeColor(color: string | undefined): string | undefined {
   return color && HEX_COLOR.test(color) ? color : undefined;
+}
+
+/** Một thẻ trung tâm trên danh bạ, đã điền mặc định cho trường api khai là tuỳ chọn (schema sinh ra không đánh dấu bắt buộc). */
+export type DirectoryEntry = { slug: string; name: string; logoUrl?: string; primaryColor?: string; description: string; region: string; subjects: string[] };
+export type DirectoryPage = { items: DirectoryEntry[]; total: number; size: number; regions: string[]; subjects: string[] };
+
+export type DirectoryQuery = { q?: string; region?: string; subject?: string; page?: number };
+
+/**
+ * IP của người đang xem trang, để api giới hạn tần suất theo người dùng chứ không theo server của web. Sau Caddy của dự án
+ * là `X-Client-IP` (Caddy ghi đè, không giả mạo được). Web chạy sau proxy khác (ví dụ Vercel) thì lấy `X-Real-IP`, rồi địa
+ * chỉ cuối của `X-Forwarded-For` (địa chỉ do proxy gần nhất ghi). Không có header nào thì null: api tính theo IP của web.
+ */
+function clientIpOf(h: Headers): string | null {
+  const forwarded = h.get('x-forwarded-for')?.split(',').pop()?.trim();
+  const ip = h.get('x-client-ip') ?? h.get('x-real-ip') ?? forwarded ?? null;
+  return ip && /^[0-9a-fA-F:.]{3,45}$/.test(ip) ? ip : null;
+}
+
+/**
+ * Danh bạ trung tâm công khai (trang /parents). Gửi lại `X-Client-IP` Caddy đặt cho web (infra/Caddyfile): api giới hạn
+ * tần suất theo IP, mà mọi lượt gọi ở đây đều xuất phát từ server của web.
+ */
+export async function getDirectory(query: DirectoryQuery): Promise<DirectoryPage> {
+  const params = new URLSearchParams();
+  if (query.q) params.set('q', query.q);
+  if (query.region) params.set('region', query.region);
+  if (query.subject) params.set('subject', query.subject);
+  if (query.page) params.set('page', String(query.page));
+  const clientIp = clientIpOf(await headers());
+  const res = await fetch(`${API_INTERNAL_URL}/api/public/directory?${params}`, {
+    headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (!res.ok) throw new Error(`/api/public/directory trả ${res.status}`);
+  const body = (await res.json()) as components['schemas']['DirectoryPage'];
+  const items = (body.items ?? []).flatMap((item) =>
+    item.slug && item.name
+      ? [{ slug: item.slug, name: item.name, logoUrl: item.logoUrl, primaryColor: item.primaryColor, description: item.description ?? '', region: item.region ?? '', subjects: item.subjects ?? [] }]
+      : [],
+  );
+  return { items, total: body.total ?? items.length, size: body.size || 24, regions: body.regions ?? [], subjects: body.subjects ?? [] };
+}
+
+/** Origin của request đang render (giao thức và host người dùng mở), để dựng link sang subdomain trung tâm bằng `centerUrl`. */
+export async function requestOrigin(): Promise<string> {
+  const h = await headers();
+  const host = h.get('x-forwarded-host') ?? h.get('host') ?? APP_DOMAIN;
+  const proto = h.get('x-forwarded-proto') ?? (host.includes('localhost') ? 'http' : 'https');
+  return `${proto}://${host}`;
 }

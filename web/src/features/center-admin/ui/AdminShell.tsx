@@ -8,11 +8,11 @@ import { signOutTo } from '@/features/auth/ui/signOut';
 import { platformUrl } from '@/shared/urls';
 import { AppShell } from '@/shared/ui/AppShell';
 import { CenterAvatar } from '@/shared/ui/CenterAvatar';
-import { BookIcon, BrushIcon, HomeIcon, ImageIcon, TicketIcon, UsersIcon } from '@/shared/ui/icons';
+import { BookIcon, BrushIcon, HomeIcon, ImageIcon, ListIcon, TicketIcon, UsersIcon } from '@/shared/ui/icons';
 import { useAdminSession, type CenterRole } from './AdminContext';
 
 /** Mỗi mục là một màn hình riêng. `minRole`: vai trò thấp nhất thấy mục này (api vẫn kiểm tra lại). */
-type NavItem = { href: string; label: 'overview' | 'courses' | 'media' | 'codes' | 'teachers' | 'branding'; icon: () => ReactNode; minRole: CenterRole };
+type NavItem = { href: string; label: 'overview' | 'courses' | 'media' | 'codes' | 'teachers' | 'branding' | 'directory'; icon: () => ReactNode; minRole: CenterRole };
 
 const NAV: NavItem[] = [
   { href: '/admin', label: 'overview', icon: HomeIcon, minRole: 'TEACHER' },
@@ -21,6 +21,7 @@ const NAV: NavItem[] = [
   { href: '/admin/codes', label: 'codes', icon: TicketIcon, minRole: 'TEACHER' },
   { href: '/admin/teachers', label: 'teachers', icon: UsersIcon, minRole: 'OWNER' },
   { href: '/admin/branding', label: 'branding', icon: BrushIcon, minRole: 'OWNER' },
+  { href: '/admin/directory', label: 'directory', icon: ListIcon, minRole: 'OWNER' },
 ];
 
 const RANK: Record<CenterRole, number> = { TEACHER: 0, OWNER: 1 };
