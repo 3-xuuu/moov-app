@@ -50,6 +50,11 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
   // Trang vượt quá cuối (link cũ, danh bạ đã ngắn lại): về trang cuối thay vì báo "chưa có trung tâm".
   if (page >= pages && page > 0) redirect(link(filters, pages - 1));
   const filtered = Boolean(filters.q || filters.region || filters.subject);
+  // Khu vực đang lọc có thể không nằm trong danh sách gợi ý (hiếm, hoặc gõ khác hoa thường trên link chia sẻ): vẫn phải
+  // hiện đúng ở ô chọn, nếu không gửi lại form sẽ lặng lẽ bỏ bộ lọc.
+  const knownRegion = directory.regions.find((region) => region.toLowerCase() === filters.region.toLowerCase());
+  const regionValue = knownRegion ?? filters.region;
+  const regionOptions = filters.region && !knownRegion ? [...directory.regions, filters.region] : directory.regions;
 
   return (
     <>
@@ -96,9 +101,9 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
             </label>
             <label className="flex flex-col gap-2 text-[15px] font-semibold text-site-ink">
               {t('regionLabel')}
-              <select name="region" defaultValue={filters.region} className="h-14 rounded-xl border-2 border-transparent bg-white px-3 text-base font-normal text-ink outline-none focus:border-site-navy">
+              <select name="region" defaultValue={regionValue} className="h-14 rounded-xl border-2 border-transparent bg-white px-3 text-base font-normal text-ink outline-none focus:border-site-navy">
                 <option value="">{t('regionAll')}</option>
-                {directory.regions.map((region) => (
+                {regionOptions.map((region) => (
                   <option key={region} value={region}>
                     {region}
                   </option>

@@ -965,9 +965,8 @@
       "how3Body": "Install the app to the home screen to learn like a phone app.",
       "ownerTitle": "Do you run a center?",
       "ownerBody": "Turn on Directory in your admin page to appear here.",
-      "ownerCta": "See what centers get",
-      "errorTitle": "The directory could not be loaded",
-      "loading": "Loading the directory…"
-    }
+      "ownerCta": "See what centers get"
+    },
+    "errorTitle": "This page could not be loaded"
   }
 }

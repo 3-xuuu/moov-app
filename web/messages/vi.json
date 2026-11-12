@@ -965,9 +965,8 @@
       "how3Body": "Cài app ra màn hình chính để học như một app trên điện thoại.",
       "ownerTitle": "Bạn là chủ trung tâm?",
       "ownerBody": "Bật mục Danh bạ trong trang quản trị để trung tâm xuất hiện ở đây.",
-      "ownerCta": "Xem dành cho trung tâm",
-      "errorTitle": "Chưa tải được danh bạ",
-      "loading": "Đang tải danh bạ…"
-    }
+      "ownerCta": "Xem dành cho trung tâm"
+    },
+    "errorTitle": "Trang chưa tải được"
   }
 }

@@ -64,7 +64,10 @@ class DirectoryController {
             @Size(max = 20) List<@NotNull @Size(max = 40) @Pattern(regexp = PLAIN_TEXT, message = "Không dùng HTML.") String> subjects) {
     }
 
-    /** Tham số ngoài khoảng thì kéo về khoảng hợp lệ thay vì báo lỗi: đây là trang công khai, link cũ vẫn phải mở được. */
+    /**
+     * Số ngoài khoảng thì kéo về khoảng hợp lệ thay vì báo lỗi: đây là trang công khai, link cũ vẫn phải mở được. Giá trị
+     * không phải số nguyên thì Spring trả 400; trang web đã đọc và giới hạn `page` trước khi gọi (parents/page.tsx).
+     */
     @GetMapping("/api/public/directory")
     DirectoryService.DirectoryPage search(@RequestParam(required = false) String q,
                                  @RequestParam(required = false) String region,

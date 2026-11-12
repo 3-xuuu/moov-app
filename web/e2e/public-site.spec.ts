@@ -43,6 +43,11 @@ test('trang chủ và danh bạ có canonical, Open Graph và JSON-LD', async ({
   expect(await page.locator('script[type="application/ld+json"]').innerText()).toContain('"@type":"ItemList"');
 });
 
+test('khu vực đang lọc không có trong gợi ý vẫn hiện ở ô chọn, không bị bỏ khi gửi lại form', async ({ page }) => {
+  await page.goto(`/parents?region=${encodeURIComponent('Vũng Tàu')}`);
+  await expect(page.getByLabel('Khu vực')).toHaveValue('Vũng Tàu');
+});
+
 test('chủ trung tâm bật danh bạ thì phụ huynh tìm thấy và vào được app trung tâm; tắt thì ẩn', async ({ page, isMobile }) => {
   const center = await ownerOfNewCenter(page);
 

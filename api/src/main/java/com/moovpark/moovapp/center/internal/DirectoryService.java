@@ -11,6 +11,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -24,6 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -75,6 +78,8 @@ class DirectoryService {
     private final PlatformSettings settings;
     /** Cache trong bộ nhớ của MỘT tiến trình api (plan mục 4.2: một VM). Xoá khi có thay đổi làm đổi bộ lọc. */
     private final AtomicReference<Facets> facets = new AtomicReference<>();
+    /** Tăng mỗi lần bỏ cache: lần đọc đã bắt đầu trước đó không được cất kết quả cũ lại vào cache. */
+    private final AtomicLong facetsEpoch = new AtomicLong();
 
     DirectoryService(JdbcClient jdbc, AuditLog audit, ObjectMapper json, PlatformSettings settings) {
         this.jdbc = jdbc;
@@ -119,7 +124,7 @@ class DirectoryService {
         payload.put("to", blocked);
         payload.put("reason", reason);
         audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "center.directory_block", "center", centerId.toString(), payload);
-        facets.set(null);
+        evictFacetsAfterCommit();
         return moderation(centerId);
     }
 
@@ -153,7 +158,7 @@ class DirectoryService {
         payload.put("listedTo", next.listed());
         audit.record(AuditLog.ACTOR_STAFF, center.staffId(), center.centerId(), "center.directory_update", "center",
                 center.centerId().toString(), payload);
-        facets.set(null);
+        evictFacetsAfterCommit();
         return next;
     }
 
@@ -199,6 +204,7 @@ class DirectoryService {
         if (cached != null && cached.loadedAt().plus(FACETS_TTL).isAfter(Instant.now())) {
             return cached;
         }
+        long epoch = facetsEpoch.get();
         List<String> regions = jdbc.sql("SELECT min(directory_region) FROM centers WHERE " + VISIBLE
                         + " GROUP BY lower(directory_region) ORDER BY count(*) DESC, lower(directory_region) LIMIT " + MAX_FACETS)
                 .query(String.class).list();
@@ -206,13 +212,34 @@ class DirectoryService {
                         + " GROUP BY lower(s) ORDER BY count(*) DESC, lower(s) LIMIT " + MAX_FACETS)
                 .query(String.class).list();
         Facets fresh = new Facets(regions, subjects, Instant.now());
-        facets.set(fresh);
+        // Có lần bỏ cache xen giữa lúc đọc thì kết quả này có thể đã cũ: trả cho người gọi nhưng không cất lại.
+        if (facetsEpoch.get() == epoch) {
+            facets.set(fresh);
+        }
         return fresh;
     }
 
     /** Cho test và cho thay đổi không đi qua service này (đổi trạng thái trung tâm): bỏ cache, lần đọc sau tính lại. */
     void evictFacets() {
+        facetsEpoch.incrementAndGet();
         facets.set(null);
+    }
+
+    /**
+     * Bỏ cache SAU khi transaction commit: bỏ trước thì một lượt đọc xen vào sẽ tính lại từ dữ liệu chưa commit và giữ
+     * kết quả cũ thêm 60 giây (nhãn của trung tâm vừa bị gỡ vẫn hiện ở bộ lọc).
+     */
+    private void evictFacetsAfterCommit() {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    evictFacets();
+                }
+            });
+        } else {
+            evictFacets();
+        }
     }
 
     private List<String> subjects(ResultSet rs) throws SQLException {

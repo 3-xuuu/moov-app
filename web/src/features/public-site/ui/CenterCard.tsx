@@ -13,7 +13,9 @@ function inkOn(hex: string): string {
 
 function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
-  return (words.length > 1 ? words[0][0] + words[1][0] : name.trim().slice(0, 2)).toUpperCase();
+  // Array.from đếm theo ký tự, không theo đơn vị UTF-16: tên có emoji hay chữ Hán hiếm không bị cắt đôi.
+  const first = (word: string) => Array.from(word)[0] ?? '';
+  return (words.length > 1 ? first(words[0]) + first(words[1]) : Array.from(name.trim()).slice(0, 2).join('')).toUpperCase();
 }
 
 /**
