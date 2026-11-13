@@ -64,7 +64,7 @@ function LessonNode({ item, current, selected, onSelect }: { item: MapLesson; cu
   const exam = isExam(lesson);
   const status = done ? t('nodeDone') : current ? t('nodeCurrent') : t('nodeProgress', { done: lesson.activitiesDone ?? 0, total: lesson.activitiesTotal ?? 0 });
   // Độ lệch ngang: 70px ở điện thoại, 120px ở máy tính (CSS variable để một class dùng cho cả hai cỡ).
-  const style = { '--dx': zigzag(number - 1) } as CSSProperties;
+  const style: CSSProperties & { '--dx': number } = { '--dx': zigzag(number - 1) };
 
   const face = current
     ? 'size-[96px] border-[6px] bg-site-orange text-site-night lg:size-[104px]'

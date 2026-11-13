@@ -7,15 +7,17 @@ export type Verdict = 'right' | 'wrong' | 'missed' | null;
 const VERDICT_STYLE: Record<Exclude<Verdict, null>, string> = {
   right: 'border-positive bg-pill-positive-bg text-pill-positive-ink',
   wrong: 'border-negative bg-pill-negative-bg text-pill-negative-ink',
-  missed: 'border-positive bg-surface text-ink',
+  missed: 'border-dashed border-positive bg-surface text-pill-positive-ink',
 };
 
 type Props = {
   children: ReactNode;
   selected?: boolean;
   verdict?: Verdict;
-  /** Chữ cho trình đọc màn hình khi có `verdict` (ví dụ "Đúng"). */
+  /** Chữ nói kết quả khi có `verdict` (ví dụ "Đáp án đúng", "Em chọn"): hiện ở góc phải, không chỉ để trình đọc màn hình. */
   verdictLabel?: string;
+  /** Nhãn chữ cái đầu ô (A, B, C... của MCQ, V1-06). */
+  badge?: string;
   disabled?: boolean;
   onClick?: () => void;
 } & (
@@ -26,35 +28,44 @@ type Props = {
 );
 
 /**
- * Một lựa chọn cỡ ngón tay (cao tối thiểu 48px): thẻ lớn, chọn rồi thì tô nền nhạt của màu trung tâm. `radio` và `checkbox`
- * là `<input>` thật phủ kín thẻ (trong suốt): đúng ngữ nghĩa, phím mũi tên và Space theo chuẩn trình duyệt, vẫn là một vùng bấm
- * lớn. `button` (có `aria-pressed`) dùng cho MATCH, nơi mỗi lần chạm là một bước nối chứ không phải chọn một đáp án.
+ * Một lựa chọn cỡ ngón tay (cao tối thiểu 56px), dáng "ấn được" của kit Figma v3: viền 2px, gờ dưới 5px lún khi ấn; chọn rồi
+ * thì viền cyan nền cyan nhạt. `radio` và `checkbox` là `<input>` thật phủ kín thẻ (trong suốt): đúng ngữ nghĩa, phím mũi tên
+ * và Space theo chuẩn trình duyệt, vẫn là một vùng bấm lớn. `button` (có `aria-pressed`) dùng cho MATCH, nơi mỗi lần chạm là
+ * một bước nối chứ không phải chọn một đáp án.
  */
 export function Choice(props: Props) {
-  const { children, selected = false, verdict = null, verdictLabel, disabled, onClick } = props;
-  const state = verdict ? VERDICT_STYLE[verdict] : selected ? 'border-accent bg-accent-soft text-accent-ink' : 'border-control bg-surface text-ink hover:bg-raised';
-  const box = `relative flex min-h-12 w-full items-center justify-between gap-3 rounded-[var(--radius-card)] border-2 px-4 py-2.5 text-left text-base transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${state}`;
-  const marks = (
-    <>
-      {verdict === 'right' || verdict === 'missed' ? <span className="shrink-0 text-positive"><CheckIcon /></span> : null}
-      {verdict === 'wrong' ? <span className="shrink-0 text-negative"><CloseIcon /></span> : null}
-      {verdict && verdictLabel ? <span className="sr-only">{verdictLabel}</span> : null}
-    </>
-  );
+  const { children, selected = false, verdict = null, verdictLabel, badge, disabled, onClick } = props;
+  const state = verdict
+    ? VERDICT_STYLE[verdict]
+    : selected
+      ? 'border-accent bg-accent-soft text-ink'
+      : `border-border bg-surface text-ink ${disabled ? '' : 'hover:border-control'}`;
+  const box = `relative flex min-h-14 w-full touch-manipulation items-center gap-3 rounded-2xl border-2 border-b-[5px] px-4 py-3 text-left font-display text-lg font-semibold transition-[transform,border-color,background-color] duration-[120ms] has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-site-navy motion-reduce:transition-none ${disabled ? '' : 'active:translate-y-0.5 active:border-b-[3px]'} ${state}`;
+  const badgeTone = verdict === 'right' || verdict === 'missed' ? 'bg-positive text-white' : verdict === 'wrong' ? 'bg-negative text-white' : selected ? 'bg-accent text-white' : 'border-2 border-border text-muted';
+  const lead = verdict === 'right' || verdict === 'missed' ? <CheckIcon /> : verdict === 'wrong' ? <CloseIcon /> : badge;
+  // Ô đầu: chữ cái (chỉ để nhìn, tên truy cập là nội dung đáp án) hoặc dấu đúng/sai sau khi nộp. Kết quả nói bằng chữ ở `tail`.
+  const marks = lead ? (
+    <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center rounded-lg text-sm font-bold ${badgeTone}`}>
+      {lead}
+    </span>
+  ) : null;
+  const tail = verdict && verdictLabel ? <span className="ml-auto shrink-0 pl-2 text-sm font-bold">{verdictLabel}</span> : null;
 
   if (props.kind === 'radio' || props.kind === 'checkbox') {
     return (
       <label className={`${box} ${disabled ? 'cursor-default' : 'cursor-pointer'}`}>
         <input type={props.kind} name={props.name} checked={selected} disabled={disabled} onChange={onClick} className="absolute inset-0 size-full cursor-[inherit] opacity-0" />
-        <span className="min-w-0">{children}</span>
         {marks}
+        <span className="min-w-0">{children}</span>
+        {tail}
       </label>
     );
   }
   return (
     <button type="button" aria-pressed={selected} disabled={disabled} onClick={onClick} className={`${box} disabled:cursor-default`}>
-      <span className="min-w-0">{children}</span>
       {marks}
+      <span className="min-w-0">{children}</span>
+      {tail}
     </button>
   );
 }

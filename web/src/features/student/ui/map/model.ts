@@ -20,9 +20,12 @@ export function lessonDone(lesson: LessonState): boolean {
   return total > 0 && (lesson.activitiesDone ?? 0) >= total;
 }
 
-/** Bài đang học: bài đầu tiên còn bài tập chưa làm (cùng luật với `resume` của api). Học hết thì null. */
+/**
+ * Bài đang học: bài đầu tiên còn bài tập chưa làm. Bỏ qua đề thi: web chưa có phòng thi (lát U5), nếu chọn đề thi làm bài
+ * đang học thì nút lớn trên bản đồ dẫn vào ngõ cụt và các bài sau không bao giờ thành "đang học". Học hết thì null.
+ */
 export function currentLesson(lessons: MapLesson[]): MapLesson | null {
-  return lessons.find((item) => (item.lesson.activitiesTotal ?? 0) > 0 && !lessonDone(item.lesson)) ?? null;
+  return lessons.find((item) => !isExam(item.lesson) && (item.lesson.activitiesTotal ?? 0) > 0 && !lessonDone(item.lesson)) ?? null;
 }
 
 /**

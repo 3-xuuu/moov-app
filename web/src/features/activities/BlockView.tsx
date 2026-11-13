@@ -26,7 +26,7 @@ export function BlockView({ blocks }: { blocks: Block[] }) {
             return NEEDS_RICH.test(block.markdown) ? (
               <RichText key={index} markdown={block.markdown} />
             ) : (
-              <p key={index} className="whitespace-pre-line text-base leading-relaxed">
+              <p key={index} className="whitespace-pre-line text-[length:var(--content-text)] leading-relaxed">
                 {block.markdown}
               </p>
             );

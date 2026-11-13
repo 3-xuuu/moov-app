@@ -26,7 +26,7 @@ export function FillBlankPlayer({ activity, feedback, onChange }: PlayerProps<'F
   return (
     <div className="flex flex-col gap-4">
       {/* key theo vị trí: câu được tách ra từ một chuỗi, không có id riêng và không bao giờ đổi thứ tự khi đang hiện. */}
-      <p className="text-lg leading-[2.6]">
+      <p className="text-[length:var(--content-text)] leading-[2.6]">
         {parts.map((part, i) => {
           // split với group capture: phần tử lẻ là số chỗ trống, phần tử chẵn là chữ.
           if (i % 2 === 0) return <Fragment key={`t${i}`}>{part}</Fragment>;
@@ -45,7 +45,7 @@ export function FillBlankPlayer({ activity, feedback, onChange }: PlayerProps<'F
               autoCapitalize="off"
               spellCheck={false}
               aria-label={t('blank', { n: index + 1 })}
-              className={`mx-1 inline-block h-11 w-36 rounded-[var(--radius-control)] border-2 bg-surface px-3 text-base outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent-track disabled:cursor-default ${
+              className={`mx-1 inline-block h-12 w-40 rounded-[var(--radius-control)] border-2 bg-surface px-3 text-lg font-semibold outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent-track disabled:cursor-default ${
                 done ? (ok ? 'border-positive bg-pill-positive-bg' : 'border-negative bg-pill-negative-bg') : 'border-control'
               }`}
             />

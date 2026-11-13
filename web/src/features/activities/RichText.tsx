@@ -19,13 +19,13 @@ import remarkMath from 'remark-math';
  */
 const COMPONENTS: ComponentProps<typeof ReactMarkdown>['components'] = {
   // pre-line: markdown gộp một dấu xuống dòng thành khoảng trắng, còn đường chữ thường (BlockView) giữ xuống dòng. Hai đường phải giống nhau.
-  p: ({ children }) => <p className="whitespace-pre-line text-base leading-relaxed">{children}</p>,
-  ul: ({ children }) => <ul className="list-disc pl-6 text-base leading-relaxed">{children}</ul>,
-  ol: ({ children }) => <ol className="list-decimal pl-6 text-base leading-relaxed">{children}</ol>,
+  p: ({ children }) => <p className="whitespace-pre-line text-[length:var(--content-text)] leading-relaxed">{children}</p>,
+  ul: ({ children }) => <ul className="list-disc pl-6 text-[length:var(--content-text)] leading-relaxed">{children}</ul>,
+  ol: ({ children }) => <ol className="list-decimal pl-6 text-[length:var(--content-text)] leading-relaxed">{children}</ol>,
   h1: ({ children }) => <p className="text-xl font-semibold">{children}</p>,
   h2: ({ children }) => <p className="text-lg font-semibold">{children}</p>,
-  h3: ({ children }) => <p className="text-base font-semibold">{children}</p>,
-  blockquote: ({ children }) => <blockquote className="border-l-4 border-accent-track pl-4 text-base text-muted">{children}</blockquote>,
+  h3: ({ children }) => <p className="text-[length:var(--content-text)] font-semibold">{children}</p>,
+  blockquote: ({ children }) => <blockquote className="border-l-4 border-accent-track pl-4 text-[length:var(--content-text)] text-muted">{children}</blockquote>,
   code: ({ children }) => <code className="rounded bg-raised px-1 py-0.5 text-[0.9em]">{children}</code>,
   // Link bị `urlTransform` bỏ href (giao thức không cho phép, như javascript:) chỉ còn là chữ, không phải thẻ <a> không đi đâu.
   a: ({ href, children }) =>

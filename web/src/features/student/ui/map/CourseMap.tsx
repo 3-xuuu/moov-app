@@ -4,6 +4,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { ProgressBar } from '../ProgressBar';
 import { useState } from 'react';
 import { api } from '@/shared/api/http';
 import { planetImage, worldMapImg, worldOfCourse, type WorldInfo } from '@/shared/worlds';
@@ -65,7 +66,13 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
       <img {...worldMapImg(world)} alt="" className="fixed inset-0 -z-10 h-full w-full object-cover" />
       <MapTopBar course={course} world={world} current={current} />
       <div className="mx-auto w-full max-w-[1440px] px-4 pb-44 sm:px-7 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8 lg:pb-12">
-        <LessonPath lessons={lessons} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} />
+        <div>
+          <LessonPath lessons={lessons} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} />
+          {/* Điện thoại: chặng, mô tả và hạn học nằm dưới con đường (máy tính có ở cột phải). */}
+          <div className="lg:hidden">
+            <CoursePanel course={course} lessons={lessons} currentModule={current?.moduleIndex ?? -1} compact />
+          </div>
+        </div>
         <aside className="hidden lg:block">
           <div className="sticky top-28 flex flex-col gap-5 py-10">
             {selected ? <LessonPreview courseId={courseId} item={selected} /> : null}
@@ -116,9 +123,7 @@ function MapTopBar({ course, world, current }: { course: CourseState; world: Wor
         </Link>
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-display text-base font-bold text-site-ink">{course.title}</h1>
-          <div role="progressbar" aria-label={t('courseProgress')} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-site-lift">
-            <div className="h-full rounded-full bg-site-cyan-edge" style={{ width: `${total > 0 ? Math.round((done / total) * 100) : 0}%` }} />
-          </div>
+          <ProgressBar done={done} total={total} label={t('courseProgress')} trackClass="mt-1.5 h-2.5 bg-site-lift" fillClass="bg-site-cyan-edge" />
         </div>
         <span className="num font-display text-[15px] font-bold text-site-ink">
           {done}/{total}

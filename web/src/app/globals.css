@@ -10,6 +10,7 @@
  */
 :root {
   --brand: #074694;
+  --content-text: 1rem;
 
   --ground: #f9fafb;
   --surface: #ffffff;
@@ -43,6 +44,33 @@
   --accent-soft: color-mix(in oklab, var(--accent) 7%, white);
   --accent-track: color-mix(in oklab, var(--accent) 18%, white);
   --accent-ink: color-mix(in oklab, var(--accent) 55%, black);
+}
+
+/*
+ * App học sinh (bộ Figma v3): các thành phần dùng chung với giao diện quản trị (player bài tập, Button, Notice, form) đọc
+ * token chung (surface, control, accent...). `.kid-scope` gắn ở layout học sinh đổi chúng sang màu logo Moov và bo góc
+ * "Kids", không phải sửa từng component (cùng cách với `.site-auth`). Màu đúng/sai cố định theo nghĩa (plan mục "Quy trình
+ * UI": đúng #1F9D55, sai #D93A3F). Phải đứng SAU khối `:root, [data-brand]` để thắng thang accent tính từ --brand.
+ */
+.kid-scope {
+  --surface: #ffffff;
+  --raised: var(--site-paper-2);
+  --border: var(--site-lift);
+  --rule: var(--site-lift);
+  --control: var(--site-line-2);
+  --text: var(--site-ink);
+  --muted: var(--site-muted);
+  --primary: var(--site-navy);
+  --accent: var(--site-cyan-edge);
+  --accent-soft: var(--site-cyan-soft);
+  --accent-track: var(--site-lift);
+  --accent-ink: var(--site-cyan-ink);
+  --positive: #1f9d55;
+  --negative: #d93a3f;
+  --radius-card: 16px;
+  --radius-control: 14px;
+  /* Cỡ chữ nội dung bài (RichText, BlockView): trẻ em đọc chữ lớn hơn giao diện quản trị (plan: nội dung 18–20px). */
+  --content-text: 1.25rem;
 }
 
 @theme inline {
@@ -112,6 +140,11 @@
   --site-edge-ink: rgb(11 37 81 / 0.28);
   --site-drop: 0 12px 32px rgb(11 37 81 / 0.16);
   --site-orange-soft: #fff0e6;
+  /* Chữ trên nền cam nhạt (dải "gần đúng"): cam của logo chỉ ~3:1 trên nền đó. */
+  --site-orange-ink: #8a3d0c;
+  /* Phần thưởng (XP, chuỗi ngày) theo plan mục "Quy trình UI". */
+  --site-reward: #f59e0b;
+  --site-reward-soft: #fef3c7;
 }
 
 @theme inline {
@@ -138,6 +171,9 @@
   --color-site-red-ink: var(--site-red-ink);
   --color-site-red-soft: var(--site-red-soft);
   --color-site-orange-soft: var(--site-orange-soft);
+  --color-site-orange-ink: var(--site-orange-ink);
+  --color-site-reward: var(--site-reward);
+  --color-site-reward-soft: var(--site-reward-soft);
   /* Font của bộ thiết kế: Lexend cho tiêu đề, nút; Inter cho chữ thường. Nạp ở app/platform/(site)/layout.tsx. */
   --font-display: var(--font-lexend), var(--font-be-vietnam), system-ui, sans-serif;
   --font-body: var(--font-inter), var(--font-be-vietnam), system-ui, sans-serif;

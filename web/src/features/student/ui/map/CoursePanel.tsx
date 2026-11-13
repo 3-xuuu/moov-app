@@ -1,6 +1,7 @@
 'use client';
 
 import { useFormatter, useTranslations } from 'next-intl';
+import { ProgressBar } from '../ProgressBar';
 import { CheckIcon } from '../hub/icons';
 import { CARD, FOCUS } from '../hub/styles';
 import { lessonDone, type CourseState, type MapLesson } from './model';
@@ -9,7 +10,7 @@ import { lessonDone, type CourseState, type MapLesson } from './model';
  * "Khoá học của em" (V1-03, góc phải): tiến độ cả khoá theo số bài và danh sách chặng. Bấm một chặng là cuộn tới nhãn
  * chặng đó trên con đường. Cây lớn dần của Figma chưa có trong api: không làm.
  */
-export function CoursePanel({ course, lessons, currentModule }: { course: CourseState; lessons: MapLesson[]; currentModule: number }) {
+export function CoursePanel({ course, lessons, currentModule, compact = false }: { course: CourseState; lessons: MapLesson[]; currentModule: number; compact?: boolean }) {
   const t = useTranslations('student.map');
   const format = useFormatter();
   const done = course.lessonsDone ?? 0;
@@ -21,10 +22,10 @@ export function CoursePanel({ course, lessons, currentModule }: { course: Course
       <h2 id="panel-title" className="mt-0.5 font-display text-2xl leading-tight font-bold text-site-ink">
         {course.title}
       </h2>
-      <div className="mt-3 flex items-center gap-3">
-        <div role="progressbar" aria-label={t('courseProgress')} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} className="h-3 flex-1 overflow-hidden rounded-full bg-site-lift">
-          <div className="h-full rounded-full bg-site-cyan-edge" style={{ width: `${total > 0 ? Math.round((done / total) * 100) : 0}%` }} />
-        </div>
+      {course.description ? <p className="mt-1.5 text-[15px] text-site-text-2">{course.description}</p> : null}
+      {/* Điện thoại (compact): thanh tiến độ đã ở thẻ trên của bản đồ, không lặp lại. */}
+      <div className={`mt-3 items-center gap-3 ${compact ? 'hidden' : 'flex'}`}>
+        <ProgressBar done={done} total={total} label={t('courseProgress')} trackClass="h-3 flex-1 bg-site-lift" fillClass="bg-site-cyan-edge" />
         <span className="num font-display text-[15px] font-bold text-site-ink">
           {done}/{total}
         </span>

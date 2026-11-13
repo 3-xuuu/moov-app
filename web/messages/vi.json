@@ -243,27 +243,26 @@
     },
     "learn": {
       "signIn": "Đăng nhập để làm bài",
-      "backToCourse": "Về khoá học",
       "step": "Bài tập {n}/{total}",
       "lessonProgress": "Tiến độ bài học",
-      "submit": "Nộp bài",
+      "submit": "Kiểm tra đáp án",
       "done": "Đã xong, tiếp tục",
       "next": "Tiếp tục",
       "finish": "Hoàn thành bài học",
       "retry": "Làm lại",
-      "lessonDoneTitle": "Bạn đã xong bài học",
-      "lessonDoneBody": "Tiến độ đã được lưu. Chọn bài tiếp theo trong khoá học.",
       "unsupported": "Bài tập này chưa hiển thị được trên bản app này. Hãy tải lại trang.",
       "audio": "Nghe audio",
       "video": "Video bài học",
       "graph": "Đồ thị hàm số: {expressions}",
       "result": {
-        "right": "Chính xác",
-        "partial": "Đúng một phần",
-        "wrong": "Chưa đúng",
+        "right": "Chính xác!",
+        "partial": "Gần đúng rồi!",
+        "wrong": "Chưa đúng rồi",
         "points": "Bạn được {earned}/{total} điểm",
         "notCounted": "Lần làm lại không tính thêm điểm",
-        "explanation": "Giải thích:"
+        "explanation": "Giải thích:",
+        "done": "Đã xong!",
+        "xp": "+{xp} XP"
       },
       "flashcard": {
         "position": "Thẻ {n}/{total}",
@@ -314,7 +313,35 @@
         "renew": "Nhập mã gia hạn"
       },
       "emptyLesson": "Bài học này chưa có bài tập nào.",
-      "graphFailed": "Không vẽ được đồ thị này."
+      "graphFailed": "Không vẽ được đồ thị này.",
+      "toMap": "Bản đồ",
+      "lessonKicker": "Bài {n}: {title}",
+      "question": "Câu {n}/{total}",
+      "sessionXp": "XP trong buổi học này",
+      "types": {
+        "CONTENT": "Lý thuyết",
+        "FLASHCARD": "Thẻ từ",
+        "MCQ": "Trắc nghiệm",
+        "FILL_BLANK": "Điền từ",
+        "MATCH": "Nối cặp",
+        "ORDER": "Sắp xếp",
+        "NUMERIC": "Điền đáp số",
+        "DIALOGUE": "Hội thoại",
+        "WRITING": "Bài viết"
+      },
+      "complete": {
+        "title": "Hoàn thành bài học!",
+        "lesson": "Bài {n} · {title}",
+        "sentence": "Em làm đúng {correct}/{total} câu. Giỏi lắm!",
+        "sentenceNoGrade": "Em đã học xong bài này. Giỏi lắm!",
+        "xp": "XP nhận được",
+        "accuracy": "Độ chính xác",
+        "time": "Thời gian",
+        "streak": "Chuỗi ngày học",
+        "days": "{count} ngày",
+        "toMap": "Về bản đồ",
+        "next": "Bài tiếp theo"
+      }
     },
     "worlds": {
       "sky": "Vườn Trên Mây",
@@ -398,7 +425,8 @@
       "codeSubmit": "Mở khoá",
       "preparingPill": "Sắp mở",
       "preparingText": "Thầy cô đang soạn bài. Khoá sẽ mở khi có bài.",
-      "noMap": "Em chưa có khoá học nào để mở bản đồ."
+      "noMap": "Em chưa có khoá học nào để mở bản đồ.",
+      "retry": "Thử lại"
     },
     "me": {
       "title": "Em",

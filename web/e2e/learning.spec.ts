@@ -163,28 +163,28 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
   await student.getByRole('button', { name: 'Đã xong, tiếp tục' }).click();
 
   // Thoát giữa chừng rồi vào lại: tiếp tục ở bài tập chưa làm (cờ đã làm trong cache bài học được cập nhật sau mỗi lần nộp).
-  await student.getByRole('link', { name: 'Về khoá học' }).click();
+  await student.getByRole('link', { name: 'Bản đồ', exact: true }).click();
   await expect(student.getByText(/2\/7 bài tập/).locator('visible=true').first()).toBeVisible();
   await student.getByRole('link', { name: 'Học tiếp' }).click();
-  await expect(student.getByText('Bài tập 3/7')).toBeVisible();
+  await expect(student.getByText('Câu 3/7').locator('visible=true').first()).toBeVisible();
 
   // 3. MCQ: chọn sai trước, thấy đáp án đúng và lời giải; làm lại chọn đúng, không tính thêm điểm.
   await expect(student.getByText('Con mèo tiếng Anh là gì?')).toBeVisible();
-  await expect(student.getByRole('button', { name: 'Nộp bài' })).toBeDisabled();
+  await expect(student.getByRole('button', { name: 'Kiểm tra đáp án' })).toBeDisabled();
   await student.getByRole('radio', { name: 'dog' }).click();
-  await student.getByRole('button', { name: 'Nộp bài' }).click();
+  await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
   await expect(student.getByText('Chưa đúng')).toBeVisible();
   await expect(student.getByText(SECRET)).toBeVisible();
   await student.getByRole('button', { name: 'Làm lại' }).click();
   await student.getByRole('radio', { name: 'cat' }).click();
-  await student.getByRole('button', { name: 'Nộp bài' }).click();
+  await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
   await expect(student.getByText('Chính xác')).toBeVisible();
   await expect(student.getByText('Lần làm lại không tính thêm điểm')).toBeVisible();
   await student.getByRole('button', { name: 'Tiếp tục' }).click();
 
   // 4. FILL_BLANK
   await student.getByLabel('Chỗ trống 1').fill('am');
-  await student.getByRole('button', { name: 'Nộp bài' }).click();
+  await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
   await expect(student.getByText('Chính xác')).toBeVisible();
   await student.getByRole('button', { name: 'Tiếp tục' }).click();
 
@@ -193,28 +193,28 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
   const rights = student.getByRole('group', { name: 'Cột bên phải' });
   await lefts.getByRole('button', { name: /^dog/ }).click();
   await rights.getByRole('button', { name: 'chó' }).click();
-  await expect(student.getByRole('button', { name: 'Nộp bài' })).toBeDisabled();
+  await expect(student.getByRole('button', { name: 'Kiểm tra đáp án' })).toBeDisabled();
   await lefts.getByRole('button', { name: /^cat/ }).click();
   await rights.getByRole('button', { name: 'mèo' }).click();
-  await student.getByRole('button', { name: 'Nộp bài' }).click();
+  await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
   await expect(student.getByText('Chính xác')).toBeVisible();
   await student.getByRole('button', { name: 'Tiếp tục' }).click();
 
   // 6. ORDER: thứ tự phát ra là ngẫu nhiên, nên chỉ kiểm tra nút đổi chỗ hoạt động và nộp được.
   await student.getByRole('button', { name: /^Đưa xuống: / }).first().click();
-  await student.getByRole('button', { name: 'Nộp bài' }).click();
-  await expect(student.getByText(/Chính xác|Đúng một phần|Chưa đúng/)).toBeVisible();
+  await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
+  await expect(student.getByText(/Chính xác|Gần đúng rồi|Chưa đúng/)).toBeVisible();
   await student.getByRole('button', { name: 'Tiếp tục' }).click();
 
   // 7. NUMERIC
   await student.getByLabel('Đáp số').fill('5');
-  await student.getByRole('button', { name: 'Nộp bài' }).click();
+  await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
   await expect(student.getByText('Chính xác')).toBeVisible();
   await student.getByRole('button', { name: 'Hoàn thành bài học' }).click();
 
   // ── Kết quả ──
-  await expect(student.getByRole('heading', { name: 'Bạn đã xong bài học' })).toBeVisible();
-  await student.getByRole('link', { name: 'Về khoá học' }).last().click();
+  await expect(student.getByRole('heading', { name: 'Hoàn thành bài học!' })).toBeVisible();
+  await student.getByRole('link', { name: 'Về bản đồ' }).click();
   await expect(student.getByText(/7\/7 bài tập/).locator('visible=true').first()).toBeVisible();
   // Bản đồ khoá: bài duy nhất đã xong, tiến độ khoá 1/1 bài (thanh ở bảng bên phải hoặc thẻ trên của điện thoại).
   await expect(student.getByRole('progressbar', { name: 'Tiến độ khoá học' })).toHaveAttribute('aria-valuenow', '1');

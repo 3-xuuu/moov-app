@@ -33,7 +33,7 @@ export function McqPlayer({ activity, feedback, onChange }: PlayerProps<'MCQ'>) 
       <BlockView blocks={activity.prompt} />
       <div role={activity.multiple ? 'group' : 'radiogroup'} aria-label={t('options')} className="flex flex-col gap-2">
         {activity.multiple ? <p className="text-sm text-muted">{t('multipleHint')}</p> : null}
-        {activity.options.map((option) => {
+        {activity.options.map((option, index) => {
           const verdict = verdictOf(option.id);
           return (
             <Choice
@@ -43,6 +43,7 @@ export function McqPlayer({ activity, feedback, onChange }: PlayerProps<'MCQ'>) 
               selected={chosen.includes(option.id)}
               verdict={verdict}
               verdictLabel={labelOf(verdict)}
+              badge={String.fromCharCode(65 + index)}
               disabled={feedback !== null}
               onClick={() => toggle(option.id)}
             >

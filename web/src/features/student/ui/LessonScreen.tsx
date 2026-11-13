@@ -3,12 +3,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useState } from 'react';
-import { ActivityRunner } from '@/features/activities/ActivityRunner';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityRunner, type AttemptSummary } from '@/features/activities/ActivityRunner';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { LinkButton } from '@/shared/ui/LinkButton';
-import { Notice } from '@/shared/ui/Notice';
+import { worldOfCourse } from '@/shared/worlds';
+import { MapIcon } from './hub/icons';
+import { CARD, FOCUS } from './hub/styles';
+import { LessonComplete, type SessionStats } from './lesson/LessonComplete';
+import { flattenLessons, type CourseState } from './map/model';
 import { ProgressBar } from './ProgressBar';
 import { StudentError } from './StudentError';
 import { useStudentMe } from './useStudentMe';
@@ -19,8 +22,9 @@ type LessonView = components['schemas']['LessonView'];
 export const lessonKey = (courseId: string, lessonId: string) => ['student', 'lesson', courseId, lessonId] as const;
 
 /**
- * Làm một bài học: từng bài tập một, nộp rồi mới sang bài kế. Bài học tải MỘT lần (không tự tải lại khi quay lại tab): tải lại
- * sẽ xáo lại ORDER và MATCH giữa chừng. URL ký của ảnh, audio sống 1 giờ nên cũng không cần tải lại trong một buổi làm bài.
+ * Làm một bài học (Figma V1-05 tới V1-13, V3-09 tới V3-12): từng bài tập một, nộp rồi mới sang bài kế. Bài học tải MỘT lần
+ * (không tự tải lại khi quay lại tab): tải lại sẽ xáo lại ORDER và MATCH giữa chừng. URL ký của ảnh, audio sống 1 giờ nên cũng
+ * không cần tải lại trong một buổi làm bài.
  */
 export function LessonScreen({ courseId, lessonId }: { courseId: string; lessonId: string }) {
   const t = useTranslations('student.learn');
@@ -33,55 +37,143 @@ export function LessonScreen({ courseId, lessonId }: { courseId: string; lessonI
     refetchOnWindowFocus: false,
   });
 
-  if (me.isPending) return <p className="text-sm text-muted">…</p>;
-  if (!me.data) return <Link href="/" className="text-sm font-medium text-accent-ink underline">{t('signIn')}</Link>;
-  if (lesson.isError) return <StudentError error={lesson.error} onResolved={() => void lesson.refetch()} />;
-  if (!lesson.data) return <p className="text-sm text-muted">…</p>;
+  if (me.isPending || (me.data && lesson.isPending)) return <p className="px-4 pt-[max(env(safe-area-inset-top),1.5rem)] text-site-muted">…</p>;
+  if (!me.data) {
+    return (
+      <div className="mx-auto max-w-md px-4 pt-[max(env(safe-area-inset-top),1.5rem)]">
+        <Link href="/" className={`font-display font-bold text-site-navy underline ${FOCUS}`}>
+          {t('signIn')}
+        </Link>
+      </div>
+    );
+  }
+  if (lesson.isError) {
+    return (
+      <div className={`mx-4 mt-[max(env(safe-area-inset-top),1.5rem)] max-w-xl p-5 sm:mx-auto ${CARD}`}>
+        <StudentError error={lesson.error} onResolved={() => void lesson.refetch()} />
+      </div>
+    );
+  }
+  if (!lesson.data) return null;
   return <LessonPlayer courseId={courseId} lessonId={lessonId} lesson={lesson.data} />;
 }
 
 /**
  * Tách khỏi `LessonScreen` để bài tập bắt đầu được chọn MỘT lần lúc mount (bài đầu tiên chưa làm). Nếu tính lúc render từ
- * cờ `done` thì sau khi nộp, cờ đổi và màn hình nhảy sang bài kế ngay, mất phần kết quả.
+ * cờ `done` thì sau khi nộp, cờ đổi và màn hình nhảy sang bài kế ngay, mất phần kết quả. Cũng gom số liệu của buổi làm bài
+ * (XP, số câu đúng, thời gian) cho màn hoàn thành.
  */
 function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lessonId: string; lesson: LessonView }) {
   const t = useTranslations('student.learn');
   const activities = lesson.activities ?? [];
   const [index, setIndex] = useState(() => Math.max(0, activities.findIndex((activity) => !activity.done)));
+  const [stats, setStats] = useState<SessionStats>({ xp: 0, graded: 0, correct: 0, streak: null, seconds: null });
+  // Giờ bắt đầu đọc trong effect, không lúc render (AGENTS.md, mục Hydration).
+  const startedAt = useRef<number | null>(null);
+  useEffect(() => {
+    startedAt.current = Date.now();
+  }, []);
+  // Sườn khoá (đã có trong cache nếu em đi từ bản đồ): tên khoá, thế giới, số thứ tự bài, bài tiếp theo.
+  const course = useQuery({ queryKey: ['student', 'course', courseId], queryFn: () => api.get<CourseState>(`/api/student/courses/${courseId}`) });
+
   const current = activities[index];
+  const total = activities.length;
+
+  const record = (summary: AttemptSummary) =>
+    setStats((old) => ({
+      xp: old.xp + summary.xpGained,
+      graded: old.graded + (summary.graded ? 1 : 0),
+      correct: old.correct + (summary.graded && summary.correct ? 1 : 0),
+      streak: summary.streak ?? old.streak,
+      seconds: old.seconds,
+    }));
+  const next = () => {
+    if (index + 1 >= total && startedAt.current !== null) {
+      const seconds = Math.round((Date.now() - startedAt.current) / 1000);
+      setStats((old) => ({ ...old, seconds }));
+    }
+    setIndex(index + 1);
+  };
+
+  const lessons = course.data ? flattenLessons(course.data) : [];
+  const position = lessons.findIndex((item) => item.lesson.id === lessonId);
+  const world = course.data ? worldOfCourse(course.data.courseId ?? courseId, course.data.world) : null;
+  const tw = useTranslations('student.worlds');
+  const kicker = [world ? tw(world.slug) : null, course.data?.title, position >= 0 ? t('lessonKicker', { n: position + 1, title: lesson.title ?? '' }) : lesson.title]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <Link href={`/courses/${courseId}`} className="inline-flex min-h-11 items-center text-sm text-muted hover:text-ink">← {t('backToCourse')}</Link>
-        <h1 className="mt-1 text-xl font-semibold tracking-[-0.01em]">{lesson.title}</h1>
-      </div>
-
-      {activities.length === 0 ? (
-        <Notice tone="info">{t('emptyLesson')}</Notice>
-      ) : (
-        <div className="flex flex-col gap-1.5">
-          <p className="num text-sm text-muted">{t('step', { n: Math.min(index + 1, activities.length), total: activities.length })}</p>
-          <ProgressBar done={Math.min(index, activities.length)} total={activities.length} label={t('lessonProgress')} />
+    <div className="flex min-h-dvh flex-col">
+      <header className="sticky top-0 z-20 border-b-2 border-site-lift bg-white pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex w-full max-w-[1440px] items-center gap-3 px-3 py-2.5 sm:px-7 lg:gap-6 lg:py-3">
+          <Link
+            href={`/courses/${courseId}`}
+            aria-label={t('toMap')}
+            className={`flex h-12 shrink-0 items-center gap-2 rounded-2xl border-2 border-site-lift bg-white px-3 font-display font-bold text-site-navy shadow-[0_3px_0_var(--site-lift)] lg:px-4 ${FOCUS}`}
+          >
+            <MapIcon size={20} />
+            <span aria-hidden="true" className="hidden lg:inline">
+              {t('toMap')}
+            </span>
+          </Link>
+          <div className="min-w-0 flex-1">
+            <p className="hidden truncate text-sm text-site-muted lg:block">{kicker}</p>
+            <h1 className="sr-only">{lesson.title}</h1>
+            {total > 0 ? (
+              <ProgressBar
+                done={Math.min(index, total)}
+                total={total}
+                label={t('lessonProgress')}
+                trackClass="h-3.5 bg-site-lift lg:mt-1.5"
+                fillClass="bg-site-cyan"
+              />
+            ) : null}
+            {current ? (
+              <p className="num mt-1 hidden font-display text-[13px] font-bold text-site-ink lg:block">
+                {t('step', { n: index + 1, total })} · {t(`types.${current.type ?? 'CONTENT'}`)}
+              </p>
+            ) : null}
+          </div>
+          <span className="flex shrink-0 items-center gap-1 font-display text-base font-bold text-site-orange-edge" title={t('sessionXp')}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh trong public/site */}
+            <img src="/site/icon-energy.webp" alt="" width={36} height={36} className="size-9" />
+            <span className="num">{stats.xp}</span>
+            <span className="sr-only">{t('sessionXp')}</span>
+          </span>
         </div>
-      )}
+      </header>
 
-      {activities.length > 0 && !current ? (
-        <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-border bg-surface p-5">
-          <h2 className="text-xl font-semibold">{t('lessonDoneTitle')}</h2>
-          <p className="text-base text-muted">{t('lessonDoneBody')}</p>
-          <LinkButton href={`/courses/${courseId}`} className="self-start">
-            {t('backToCourse')}
-          </LinkButton>
-        </div>
-      ) : null}
-
-      {current ? (
-        <section aria-labelledby="activity-title" className="flex flex-col gap-4">
-          <h2 id="activity-title" className="text-lg font-semibold">{current.title}</h2>
-          <ActivityRunner key={current.id} courseId={courseId} lessonId={lessonId} activity={current} isLast={index === activities.length - 1} onNext={() => setIndex(index + 1)} />
-        </section>
-      ) : null}
+      <main className="mx-auto w-full max-w-[920px] flex-1 px-4 pt-5 pb-56 lg:pt-8">
+        {total === 0 ? <p className={`p-5 ${CARD}`}>{t('emptyLesson')}</p> : null}
+        {total > 0 && !current ? (
+          <LessonComplete
+            courseId={courseId}
+            lessonTitle={lesson.title ?? ''}
+            number={position >= 0 ? position + 1 : null}
+            stats={stats}
+            next={lessons.slice(position + 1).find((item) => item.lesson.kind !== 'EXAM') ?? null}
+          />
+        ) : null}
+        {current ? (
+          <section aria-labelledby="activity-title" className={`px-5 pt-5 pb-6 lg:px-10 lg:pt-8 lg:pb-10 ${CARD}`}>
+            <div className="mb-5 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-display text-[13px] font-semibold text-site-muted lg:hidden">
+                  {t(`types.${current.type ?? 'CONTENT'}`)} · {t('question', { n: index + 1, total })}
+                </p>
+                <h2 id="activity-title" className="font-display text-[22px] leading-tight font-bold text-site-ink lg:text-[28px]">
+                  {current.title}
+                </h2>
+              </div>
+              <span className="num hidden shrink-0 rounded-xl bg-site-paper-2 px-3 py-1.5 font-display text-sm font-bold text-site-text-2 lg:block">
+                {t('question', { n: index + 1, total })}
+              </span>
+            </div>
+            <ActivityRunner key={current.id} courseId={courseId} lessonId={lessonId} activity={current} isLast={index === total - 1} onNext={next} onResult={record} />
+          </section>
+        ) : null}
+      </main>
     </div>
   );
 }

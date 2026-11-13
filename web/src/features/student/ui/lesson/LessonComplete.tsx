@@ -1,0 +1,91 @@
+'use client';
+
+/* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
+import { useFormatter, useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { ArrowRightIcon, MapIcon, Slashes } from '../hub/icons';
+import { BTN_ORANGE, CARD, FOCUS } from '../hub/styles';
+import type { MapLesson } from '../map/model';
+
+/** Số liệu của buổi làm bài vừa xong (chỉ các lần nộp trong lần mở bài này, không phải cả lịch sử). */
+export type SessionStats = { xp: number; graded: number; correct: number; streak: number | null; seconds: number | null };
+
+/**
+ * Màn "Hoàn thành bài học!" (V1-13): robot ăn mừng, XP vừa nhận, độ chính xác, thời gian, chuỗi ngày; về bản đồ hoặc sang bài
+ * tiếp theo. Cây lớn dần của Figma chưa có trong api: không làm. Số liệu chỉ tính trong buổi này: em vào lại bài đã làm dở
+ * thì câu đã làm trước đó không nằm trong "đúng X/Y".
+ */
+export function LessonComplete({
+  courseId,
+  lessonTitle,
+  number,
+  stats,
+  next,
+}: {
+  courseId: string;
+  lessonTitle: string;
+  number: number | null;
+  stats: SessionStats;
+  next: MapLesson | null;
+}) {
+  const t = useTranslations('student.learn.complete');
+  const format = useFormatter();
+  const accuracy = stats.graded > 0 ? Math.round((stats.correct / stats.graded) * 100) : null;
+  const time = stats.seconds === null ? null : `${Math.floor(stats.seconds / 60)}:${String(stats.seconds % 60).padStart(2, '0')}`;
+
+  const tiles: { key: string; label: string; value: string; icon: string; tone: string }[] = [
+    { key: 'xp', label: t('xp'), value: `+${format.number(stats.xp)}`, icon: '/site/icon-energy.webp', tone: 'border-site-reward bg-site-reward-soft' },
+  ];
+  if (accuracy !== null) tiles.push({ key: 'acc', label: t('accuracy'), value: `${accuracy}%`, icon: '/site/icon-coin.webp', tone: 'border-site-cyan bg-site-cyan-soft' });
+  if (time) tiles.push({ key: 'time', label: t('time'), value: time, icon: '/site/icon-vocab.webp', tone: 'border-positive bg-pill-positive-bg' });
+  if (stats.streak !== null) tiles.push({ key: 'streak', label: t('streak'), value: t('days', { count: stats.streak }), icon: '/site/badge-streak.webp', tone: 'border-site-orange bg-site-orange-soft' });
+
+  return (
+    <section aria-labelledby="complete-title" className="relative mx-auto mt-10 max-w-[1000px]">
+      <h2
+        id="complete-title"
+        className="absolute -top-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-2xl bg-site-green px-6 py-2.5 font-display text-xl font-bold whitespace-nowrap text-white shadow-[0_4px_0_var(--site-edge-ink)] lg:text-2xl"
+      >
+        <Slashes className="text-site-cyan" />
+        {t('title')}
+      </h2>
+      <div className={`grid gap-6 px-5 pt-12 pb-7 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:px-12 lg:pt-14 lg:pb-10 ${CARD}`}>
+        <img src="/site/mascot-celebrate.webp" alt="" width={318} height={360} className="mx-auto hidden w-full max-w-[300px] self-end lg:block" />
+        <div className="min-w-0">
+          <h3 className="font-display text-[26px] leading-tight font-bold text-site-ink lg:text-[32px]">
+            {number !== null ? t('lesson', { n: number, title: lessonTitle }) : lessonTitle}
+          </h3>
+          <p className="mt-1 text-base text-site-text-2">
+            {stats.graded > 0 ? t('sentence', { correct: stats.correct, total: stats.graded }) : t('sentenceNoGrade')}
+          </p>
+          <ul className="mt-5 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+            {tiles.map((tile) => (
+              <li key={tile.key} className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-3 ${tile.tone}`}>
+                <img src={tile.icon} alt="" width={48} height={48} className="size-12 shrink-0" />
+                <div>
+                  <p className="font-display text-[13px] font-semibold text-site-text-2">{tile.label}</p>
+                  <p className="num font-display text-2xl font-bold text-site-ink">{tile.value}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link
+              href={`/courses/${courseId}`}
+              className={`inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-site-lift bg-white px-5 font-display text-lg font-bold text-site-ink shadow-[0_4px_0_var(--site-lift)] sm:flex-none ${FOCUS}`}
+            >
+              <MapIcon size={20} />
+              {t('toMap')}
+            </Link>
+            {next ? (
+              <Link href={`/courses/${courseId}/lessons/${next.lesson.id}`} className={`${BTN_ORANGE} flex-[2]`}>
+                {t('next')}
+                <ArrowRightIcon size={20} stroke={2.5} />
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

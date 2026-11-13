@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { ProgressBar } from '../ProgressBar';
 import type { ReactNode } from 'react';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
 import { ArrowRightIcon, MapIcon, Slashes } from './icons';
@@ -67,16 +68,7 @@ export function ResumeHero({ home, enrollments }: { home: StudentHomeData; enrol
       </p>
       </div>
       <div className="mt-6 flex max-w-[22rem] items-center gap-3.5">
-        <div
-          role="progressbar"
-          aria-label={t('courseProgress')}
-          aria-valuemin={0}
-          aria-valuemax={total}
-          aria-valuenow={done}
-          className="h-3 flex-1 overflow-hidden rounded-full bg-white/20"
-        >
-          <div className="h-full rounded-full bg-site-cyan" style={{ width: `${total > 0 ? Math.round((done / total) * 100) : 0}%` }} />
-        </div>
+        <ProgressBar done={done} total={total} label={t('courseProgress')} trackClass="h-3 flex-1 bg-white/20" fillClass="bg-site-cyan" />
         <span className="num font-display text-[15px] font-bold whitespace-nowrap">{t('lessonsCount', { done, total })}</span>
       </div>
       <div className="mt-7 flex flex-wrap gap-4">

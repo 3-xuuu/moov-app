@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { ProgressBar } from '../ProgressBar';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
 import { daysLeft, preparingCourses, useNow, type Enrollment, type StudentHomeData } from './queries';
 import { CARD, FOCUS, H2 } from './styles';
@@ -91,16 +92,7 @@ function WorldCard({ course, current }: { course: Course; current: boolean }) {
         <h3 className="line-clamp-2 font-display text-base font-bold text-site-ink lg:text-lg">{course.title}</h3>
         <p className="mt-0.5 text-sm text-site-muted">{t('worldName', { world: tw(world.slug) })}</p>
         <div className="mt-auto pt-3">
-          <div
-            role="progressbar"
-            aria-label={t('courseProgressOf', { course: course.title ?? '' })}
-            aria-valuemin={0}
-            aria-valuemax={total}
-            aria-valuenow={done}
-            className="h-2.5 overflow-hidden rounded-full bg-site-lift"
-          >
-            <div className="h-full rounded-full bg-site-cyan-edge" style={{ width: `${total > 0 ? Math.round((done / total) * 100) : 0}%` }} />
-          </div>
+          <ProgressBar done={done} total={total} label={t('courseProgressOf', { course: course.title ?? '' })} trackClass="h-2.5 bg-site-lift" fillClass="bg-site-cyan-edge" />
           <p className="mt-2 flex justify-between gap-2 font-display text-[13px] font-semibold text-site-text-2">
             <span className="num">{t('lessonsCount', { done, total })}</span>
             <span>{status}</span>

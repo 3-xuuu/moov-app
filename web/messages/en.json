@@ -243,27 +243,26 @@
     },
     "learn": {
       "signIn": "Sign in to start",
-      "backToCourse": "Back to course",
       "step": "Activity {n}/{total}",
       "lessonProgress": "Lesson progress",
-      "submit": "Submit",
+      "submit": "Check answer",
       "done": "Done, continue",
       "next": "Continue",
       "finish": "Finish lesson",
       "retry": "Try again",
-      "lessonDoneTitle": "Lesson complete",
-      "lessonDoneBody": "Your progress is saved. Pick the next lesson in the course.",
       "unsupported": "This activity can't be shown in this version of the app. Reload the page.",
       "audio": "Play audio",
       "video": "Lesson video",
       "graph": "Graph of: {expressions}",
       "result": {
-        "right": "Correct",
-        "partial": "Partly correct",
+        "right": "Correct!",
+        "partial": "Almost there!",
         "wrong": "Not quite",
         "points": "You earned {earned}/{total} points",
         "notCounted": "Retries don't earn more points",
-        "explanation": "Explanation:"
+        "explanation": "Explanation:",
+        "done": "Done!",
+        "xp": "+{xp} XP"
       },
       "flashcard": {
         "position": "Card {n}/{total}",
@@ -314,7 +313,35 @@
         "renew": "Enter a renewal code"
       },
       "emptyLesson": "This lesson doesn't have any activities yet.",
-      "graphFailed": "Couldn't draw this graph."
+      "graphFailed": "Couldn't draw this graph.",
+      "toMap": "Map",
+      "lessonKicker": "Lesson {n}: {title}",
+      "question": "Question {n}/{total}",
+      "sessionXp": "XP this session",
+      "types": {
+        "CONTENT": "Lesson",
+        "FLASHCARD": "Flashcards",
+        "MCQ": "Multiple choice",
+        "FILL_BLANK": "Fill in",
+        "MATCH": "Matching",
+        "ORDER": "Ordering",
+        "NUMERIC": "Number answer",
+        "DIALOGUE": "Dialogue",
+        "WRITING": "Writing"
+      },
+      "complete": {
+        "title": "Lesson complete!",
+        "lesson": "Lesson {n} · {title}",
+        "sentence": "You got {correct}/{total} right. Great job!",
+        "sentenceNoGrade": "You finished this lesson. Great job!",
+        "xp": "XP earned",
+        "accuracy": "Accuracy",
+        "time": "Time",
+        "streak": "Learning streak",
+        "days": "{count, plural, one {# day} other {# days}}",
+        "toMap": "Back to map",
+        "next": "Next lesson"
+      }
     },
     "worlds": {
       "sky": "Sky Garden",
@@ -398,7 +425,8 @@
       "codeSubmit": "Unlock",
       "preparingPill": "Coming soon",
       "preparingText": "Your teacher is preparing lessons. The course opens when they are ready.",
-      "noMap": "You have no course to show on the map yet."
+      "noMap": "You have no course to show on the map yet.",
+      "retry": "Try again"
     },
     "me": {
       "title": "Me",
