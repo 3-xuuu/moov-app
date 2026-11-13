@@ -84,7 +84,7 @@
     "MEDIA_IN_USE": "File đang được dùng trong bài học nên chưa xoá được. Gỡ khỏi bài trước.",
     "ENROLLMENT_EXPIRED": "Khoá học đã hết hạn. Nhập mã gia hạn để học tiếp, tiến độ của bạn vẫn được giữ.",
     "OTHER_DEVICE_ACTIVE": "Tài khoản của bạn đang học trên một máy khác.",
-    "DEVICE_NOT_REGISTERED": "Máy này chưa được đăng ký. Hãy đăng ký máy ở trang khoá học.",
+    "DEVICE_NOT_REGISTERED": "Máy này chưa được đăng ký. Đăng ký máy ở mục Thiết bị trong menu Em.",
     "ANSWER_INVALID": "Câu trả lời chưa hợp lệ. Hãy kiểm tra lại.",
     "ATTEMPT_ID_REUSED": "Lần nộp này bị trùng. Hãy tải lại trang rồi thử lại.",
     "UNAUTHENTICATED": "Phiên đăng nhập đã hết. Hãy đăng nhập lại.",
@@ -240,17 +240,6 @@
       "remove": "Xoá",
       "removeLeft": "Còn {n} lần tự xoá trong năm (máy chưa học bài nào không tính).",
       "lastSeen": "Dùng lần cuối {date}"
-    },
-    "course": {
-      "back": "Khoá học của bạn",
-      "signIn": "Đăng nhập để xem khoá học",
-      "progress": "Tiến độ khoá học",
-      "activities": "{done}/{total} bài tập",
-      "until": "Học được đến {date}",
-      "start": "Bắt đầu học",
-      "continue": "Học tiếp",
-      "lessonDone": "Đã xong",
-      "lessonProgress": "{done}/{total} bài tập"
     },
     "learn": {
       "signIn": "Đăng nhập để làm bài",
@@ -408,7 +397,8 @@
       "codeLabel": "Mã khoá học mới",
       "codeSubmit": "Mở khoá",
       "preparingPill": "Sắp mở",
-      "preparingText": "Thầy cô đang soạn bài. Khoá sẽ mở khi có bài."
+      "preparingText": "Thầy cô đang soạn bài. Khoá sẽ mở khi có bài.",
+      "noMap": "Em chưa có khoá học nào để mở bản đồ."
     },
     "me": {
       "title": "Em",
@@ -421,6 +411,33 @@
       "settings": "Cài đặt",
       "language": "Ngôn ngữ",
       "signOut": "Đăng xuất"
+    },
+    "map": {
+      "path": "Đường học",
+      "module": "Chặng {n} · {title}",
+      "lessonNumber": "Bài {n}",
+      "lessonTag": "Bài {n} · {title}",
+      "exam": "Đề thi",
+      "nodeDone": "đã xong",
+      "nodeCurrent": "đang học",
+      "nodeProgress": "{done}/{total} bài tập",
+      "previewKicker": "Chặng {module} · Bài {n}",
+      "examMinutes": "Đề thi {minutes} phút",
+      "activitiesProgress": "{done}/{total} bài tập",
+      "activityDone": "đã làm",
+      "points": "{n} điểm",
+      "start": "Bắt đầu học",
+      "continue": "Học tiếp",
+      "review": "Ôn lại",
+      "examSoon": "Phòng thi sẽ mở ở bản sau.",
+      "yourCourse": "Khoá học của em",
+      "courseProgress": "Tiến độ khoá học",
+      "until": "Học được đến {date}",
+      "worlds": "Thế giới",
+      "back": "Về trang chủ",
+      "signIn": "Đăng nhập để xem khoá học",
+      "selectedLesson": "Bài đang chọn",
+      "learningNow": "Đang học"
     }
   },
   "moovAdmin": {

@@ -87,3 +87,62 @@ export function Slashes({ className }: { className?: string }) {
     </svg>
   );
 }
+export const ArrowLeftIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="m12 19-7-7 7-7" />
+    <path d="M19 12H5" />
+  </Svg>
+);
+export const PlayIcon = (p: IconProps) => (
+  <svg width={p.size ?? 20} height={p.size ?? 20} viewBox="0 0 24 24" aria-hidden="true" className={p.className}>
+    <path d="M7 4.5v15a1 1 0 0 0 1.53.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5z" fill="currentColor" />
+  </svg>
+);
+export const FlagIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" />
+  </Svg>
+);
+
+/** Icon theo loại bài tập (bảng bài trong màn xem trước, V1-04). Loại lạ dùng icon của CONTENT. */
+export function ActivityTypeIcon({ type, size = 18 }: { type: string; size?: number }) {
+  const paths: Record<string, ReactNode> = {
+    CONTENT: <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />,
+    FLASHCARD: (
+      <>
+        <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
+        <path d="m2 12 9.17 4.17a2 2 0 0 0 1.66 0L22 12" />
+        <path d="m2 17 9.17 4.17a2 2 0 0 0 1.66 0L22 17" />
+      </>
+    ),
+    MCQ: (
+      <>
+        <path d="M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13" />
+      </>
+    ),
+    FILL_BLANK: (
+      <>
+        <path d="M4 7V4h16v3M9 20h6M12 4v16" />
+      </>
+    ),
+    MATCH: (
+      <>
+        <path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 1 1 0 10h-2M8 12h8" />
+      </>
+    ),
+    ORDER: (
+      <>
+        <path d="m3 16 4 4 4-4M7 20V4M21 8l-4-4-4 4M17 4v16" />
+      </>
+    ),
+    NUMERIC: <path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18" />,
+    DIALOGUE: <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />,
+    WRITING: (
+      <>
+        <path d="M12 20h9" />
+        <path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z" />
+      </>
+    ),
+  };
+  return <Svg size={size}>{paths[type] ?? paths.CONTENT}</Svg>;
+}

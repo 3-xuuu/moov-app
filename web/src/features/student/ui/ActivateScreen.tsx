@@ -67,7 +67,12 @@ function ActivateForm({ initialCode, centerName, contact }: { initialCode: strin
 
   const signOut = useMutation({
     mutationFn: () => api.post<void>('/api/student/auth/logout'),
-    onSuccess: () => queryClient.setQueryData(STUDENT_ME_KEY, null),
+    onSuccess: () => {
+      // Như MeScreen: xoá mọi cache của học sinh (trang chủ, tiến độ, trung tâm...), máy dùng chung trong nhà thì em sau
+      // đăng nhập không thấy dữ liệu của em trước. Key của các query này không chứa id học sinh.
+      queryClient.removeQueries({ queryKey: ['student'] });
+      queryClient.setQueryData(STUDENT_ME_KEY, null);
+    },
   });
 
   function submit(event: FormEvent) {

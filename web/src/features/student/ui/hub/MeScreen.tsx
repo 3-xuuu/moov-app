@@ -6,11 +6,10 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { locales, rememberLocale, type Locale } from '@/i18n/config';
 import { api } from '@/shared/api/http';
-import { centerUrl, platformUrl } from '@/shared/urls';
-import { useOrigin } from '@/shared/useOrigin';
 import { CenterAvatar } from '@/shared/ui/CenterAvatar';
 import { DevicesPanel } from '../DevicesPanel';
 import { STUDENT_ME_KEY, useStudentMe } from '../useStudentMe';
+import { centerName, useCenterHome } from './centerLinks';
 import { CheckIcon, ExternalIcon, GlobeIcon, LogOutIcon } from './icons';
 import { useStudentCenters, useStudentProgress, type StudentCenter } from './queries';
 import { CARD, FOCUS } from './styles';
@@ -93,9 +92,9 @@ function CentersSection() {
 
 function CenterItem({ center }: { center: StudentCenter }) {
   const t = useTranslations('student.me');
-  const origin = useOrigin();
-  const name = center.appName ?? center.name ?? center.slug ?? '';
-  const host = origin && center.slug ? new URL(centerUrl(platformUrl(origin, ''), center.slug, '/')).host : '';
+  const href = useCenterHome(center.slug);
+  const name = centerName(center);
+  const host = href ? new URL(href).host : '';
   const body = (
     <>
       <CenterAvatar name={name} logoUrl={center.logoUrl} size={40} />
@@ -117,9 +116,9 @@ function CenterItem({ center }: { center: StudentCenter }) {
       </div>
     );
   }
-  if (!origin || !center.slug) return <div className={row}>{body}</div>;
+  if (!href) return <div className={row}>{body}</div>;
   return (
-    <a href={centerUrl(platformUrl(origin, ''), center.slug, '/')} className={`${row} hover:bg-site-paper-2 ${FOCUS}`}>
+    <a href={href} className={`${row} hover:bg-site-paper-2 ${FOCUS}`}>
       {body}
       <ExternalIcon size={18} className="text-site-muted" />
     </a>
@@ -156,7 +155,7 @@ function SettingsSection() {
               aria-label={LANGUAGE_NAMES[locale]}
               aria-pressed={locale === current}
               onClick={() => choose(locale)}
-              className={`h-10 min-w-12 rounded-lg px-3 font-display text-sm font-bold uppercase ${FOCUS} ${
+              className={`h-11 min-w-12 touch-manipulation rounded-lg px-3 font-display text-sm font-bold uppercase ${FOCUS} ${
                 locale === current ? 'bg-white text-site-ink shadow-[0_2px_0_var(--site-lift)]' : 'text-site-text-2'
               }`}
             >
@@ -187,7 +186,7 @@ function SignOutButton() {
       type="button"
       disabled={signOut.isPending}
       onClick={() => signOut.mutate()}
-      className={`flex min-h-[60px] items-center gap-3 px-4 font-display text-base font-bold text-site-red-ink disabled:opacity-60 ${CARD} ${FOCUS}`}
+      className={`flex min-h-[60px] touch-manipulation items-center gap-3 px-4 font-display text-base font-bold text-site-red-ink disabled:opacity-60 ${CARD} ${FOCUS}`}
     >
       <span className="grid size-10 place-items-center rounded-xl bg-site-red-soft">
         <LogOutIcon size={20} />

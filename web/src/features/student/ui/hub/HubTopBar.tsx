@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 import { useStudentMe } from '../useStudentMe';
 import { CenterSwitcher } from './CenterSwitcher';
 import { HomeIcon, MapIcon } from './icons';
-import { mapCourseId, useStudentHome, useStudentProgress } from './queries';
+import { useStudentProgress } from './queries';
 import { FOCUS } from './styles';
 import { StudentAvatar } from './StudentAvatar';
 
@@ -42,8 +42,6 @@ export function HubTopBar({ slug, name, logoUrl }: { slug: string; name: string;
 function HubNavLinks() {
   const t = useTranslations('student.hub');
   const pathname = usePathname();
-  const home = useStudentHome();
-  const mapId = mapCourseId(home.data);
   const item = (active: boolean) =>
     `flex h-11 items-center gap-2 rounded-xl border-b-[3px] px-3.5 font-display text-[15px] font-semibold transition-colors duration-150 ${FOCUS} ${
       active ? 'border-site-cyan bg-site-cyan-soft text-site-ink' : 'border-transparent text-site-text-2 hover:bg-site-paper'
@@ -54,18 +52,16 @@ function HubNavLinks() {
         <HomeIcon size={18} />
         {t('home')}
       </Link>
-      {mapId ? (
-        <Link href={`/courses/${mapId}`} className={item(false)}>
-          <MapIcon size={18} />
-          {t('map')}
-        </Link>
-      ) : null}
+      <Link href="/map" className={item(false)}>
+        <MapIcon size={18} />
+        {t('map')}
+      </Link>
     </>
   );
 }
 
 /** Chuỗi ngày và tổng XP (`GET /api/student/progress`). Chưa tải xong thì không hiện số (không hiện 0 giả). */
-function StatChips() {
+export function StatChips() {
   const t = useTranslations('student.hub');
   const format = useFormatter();
   const progress = useStudentProgress();

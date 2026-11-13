@@ -84,7 +84,7 @@
     "MEDIA_IN_USE": "The file is used in a lesson, so it cannot be deleted yet. Remove it from the lesson first.",
     "ENROLLMENT_EXPIRED": "This course has expired. Enter a renewal code to keep learning; your progress is kept.",
     "OTHER_DEVICE_ACTIVE": "Your account is learning on another device.",
-    "DEVICE_NOT_REGISTERED": "This device isn't registered. Register it from the courses page.",
+    "DEVICE_NOT_REGISTERED": "This device isn't registered. Register it under Devices in the Me menu.",
     "ANSWER_INVALID": "That answer isn't valid. Please check it.",
     "ATTEMPT_ID_REUSED": "This submission is a duplicate. Reload the page and try again.",
     "UNAUTHENTICATED": "Your session has ended. Please sign in again.",
@@ -240,17 +240,6 @@
       "remove": "Remove",
       "removeLeft": "{n} self-removals left this year (a device that never studied does not count).",
       "lastSeen": "Last used {date}"
-    },
-    "course": {
-      "back": "Your courses",
-      "signIn": "Sign in to see this course",
-      "progress": "Course progress",
-      "activities": "{done}/{total} activities",
-      "until": "Access until {date}",
-      "start": "Start learning",
-      "continue": "Continue",
-      "lessonDone": "Done",
-      "lessonProgress": "{done}/{total} activities"
     },
     "learn": {
       "signIn": "Sign in to start",
@@ -408,7 +397,8 @@
       "codeLabel": "New course code",
       "codeSubmit": "Unlock",
       "preparingPill": "Coming soon",
-      "preparingText": "Your teacher is preparing lessons. The course opens when they are ready."
+      "preparingText": "Your teacher is preparing lessons. The course opens when they are ready.",
+      "noMap": "You have no course to show on the map yet."
     },
     "me": {
       "title": "Me",
@@ -421,6 +411,33 @@
       "settings": "Settings",
       "language": "Language",
       "signOut": "Sign out"
+    },
+    "map": {
+      "path": "Learning path",
+      "module": "Stage {n} · {title}",
+      "lessonNumber": "Lesson {n}",
+      "lessonTag": "Lesson {n} · {title}",
+      "exam": "Exam",
+      "nodeDone": "done",
+      "nodeCurrent": "learning now",
+      "nodeProgress": "{done}/{total} activities",
+      "previewKicker": "Stage {module} · Lesson {n}",
+      "examMinutes": "{minutes}-minute exam",
+      "activitiesProgress": "{done}/{total} activities",
+      "activityDone": "done",
+      "points": "{n, plural, one {# point} other {# points}}",
+      "start": "Start lesson",
+      "continue": "Continue",
+      "review": "Review",
+      "examSoon": "The exam room opens in a later version.",
+      "yourCourse": "Your course",
+      "courseProgress": "Course progress",
+      "until": "Available until {date}",
+      "worlds": "Worlds",
+      "back": "Back to home",
+      "signIn": "Sign in to see your course",
+      "selectedLesson": "Selected lesson",
+      "learningNow": "Learning now"
     }
   },
   "moovAdmin": {

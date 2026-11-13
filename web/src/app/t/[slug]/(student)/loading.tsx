@@ -1,6 +1,5 @@
-import { getTranslations } from 'next-intl/server';
+import { RouteLoading } from '@/features/student/ui/RouteLoading';
 
-export default async function Loading() {
-  const t = await getTranslations('common');
-  return <p className="px-4 text-sm text-muted">{t('loading')}</p>;
+export default function Loading() {
+  return <RouteLoading />;
 }

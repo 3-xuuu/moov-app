@@ -25,7 +25,13 @@ export async function GET() {
         { src: center.icons.icon512, sizes: '512x512', type: 'image/png' },
         { src: center.icons.maskable512, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
       ].filter((icon) => icon.src)
-    : [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }];
+    : [
+        // Chrome trên Android chỉ cho cài app khi manifest có icon 512px. icon-512.png là dấu Moov cỡ gốc trên nền trắng,
+        // nằm trong vùng an toàn nên dùng được cả làm icon maskable.
+        { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+        { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      ];
 
   const manifest = {
     name,

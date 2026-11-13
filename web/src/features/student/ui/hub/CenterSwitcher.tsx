@@ -2,9 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
-import { centerUrl, platformUrl } from '@/shared/urls';
-import { useOrigin } from '@/shared/useOrigin';
 import { CenterAvatar } from '@/shared/ui/CenterAvatar';
+import { centerName, useCenterHome } from './centerLinks';
 import { CheckIcon, ChevronDownIcon, ExternalIcon } from './icons';
 import { useStudentCenters, type StudentCenter } from './queries';
 import { FOCUS } from './styles';
@@ -54,13 +53,13 @@ export function CenterSwitcher({ slug, name, logoUrl, signedIn }: { slug: string
         aria-controls={menuId}
         aria-label={t('switchCenter', { center: name })}
         onClick={() => setOpen((value) => !value)}
-        className={`flex h-12 max-w-[11rem] items-center gap-2 rounded-2xl border-2 border-site-lift bg-white pr-2 pl-1.5 sm:max-w-[16rem] lg:h-14 lg:max-w-[17.5rem] lg:pr-3 ${FOCUS}`}
+        className={`flex h-12 max-w-[11rem] touch-manipulation items-center gap-2 rounded-2xl border-2 border-site-lift bg-white pr-2 pl-1.5 sm:max-w-[16rem] lg:h-14 lg:max-w-[17.5rem] lg:pr-3 ${FOCUS}`}
       >
         {brand}
         <ChevronDownIcon size={18} className={`shrink-0 text-site-muted transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />
       </button>
       {open ? (
-        <div id={menuId} className="absolute top-full left-0 z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border-2 border-site-lift bg-white p-2 shadow-[0_12px_32px_rgb(11_37_81/0.16)]">
+        <div id={menuId} className="absolute top-full left-0 z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border-2 border-site-lift bg-white p-2 shadow-[var(--site-drop)]">
           <p className="px-2.5 pt-1 pb-2 font-display text-sm font-semibold text-site-muted">{t('yourCenters')}</p>
           {centers.isPending ? <p className="px-2.5 py-2 text-sm text-site-muted">…</p> : null}
           {centers.isError ? <p className="px-2.5 py-2 text-sm text-site-muted">{t('centersError')}</p> : null}
@@ -79,8 +78,8 @@ export function CenterSwitcher({ slug, name, logoUrl, signedIn }: { slug: string
 
 function CenterRow({ center, current }: { center: StudentCenter; current: boolean }) {
   const t = useTranslations('student.hub');
-  const origin = useOrigin();
-  const name = center.appName ?? center.name ?? center.slug ?? '';
+  const href = useCenterHome(center.slug);
+  const name = centerName(center);
   const body = (
     <>
       <CenterAvatar name={name} logoUrl={center.logoUrl} size={36} />
@@ -100,9 +99,9 @@ function CenterRow({ center, current }: { center: StudentCenter; current: boolea
       </div>
     );
   }
-  if (!origin || !center.slug) return <div className={row}>{body}</div>;
+  if (!href) return <div className={row}>{body}</div>;
   return (
-    <a href={centerUrl(platformUrl(origin, ''), center.slug, '/')} className={`${row} hover:bg-site-paper ${FOCUS}`}>
+    <a href={href} className={`${row} hover:bg-site-paper ${FOCUS}`}>
       {body}
       <ExternalIcon size={16} className="text-site-muted" />
     </a>

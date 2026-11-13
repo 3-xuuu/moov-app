@@ -16,7 +16,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     // apple-touch-icon riêng và appleWebApp (AGENTS.md, mục PWA).
     manifest: '/manifest.webmanifest',
     appleWebApp: { capable: true, title: name, statusBarStyle: 'default' },
-    icons: center?.icons?.appleTouch180 ? { apple: center.icons.appleTouch180 } : undefined,
+    // Metadata của Next gộp theo khoá cấp một: đặt `icons` ở đây là thay cả bộ icon của layout gốc, nên khai đủ cả favicon
+    // (icon 192 cắt từ logo) lẫn apple-touch. Trung tâm chưa có logo thì để trống, dùng icon Moov của layout gốc.
+    icons: center?.icons?.icon192
+      ? {
+          icon: [{ url: center.icons.icon192, sizes: '192x192', type: 'image/png' }],
+          apple: center.icons.appleTouch180 ? { url: center.icons.appleTouch180, sizes: '180x180' } : undefined,
+        }
+      : undefined,
   };
 }
 

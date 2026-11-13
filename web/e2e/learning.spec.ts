@@ -121,7 +121,7 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
   const csp = (await student.request.get(student.url())).headers()['content-security-policy'];
   expect(csp).toContain("frame-ancestors 'none'");
   expect(csp).not.toContain("script-src 'self' 'unsafe-inline'");
-  await expect(student.getByText('0/7 bài tập').first()).toBeVisible();
+  await expect(student.getByText(/0\/7 bài tập/).locator('visible=true').first()).toBeVisible();
 
   // JSON bài học gửi cho học sinh không chứa đáp án hay lời giải.
   const lessonResponse = student.waitForResponse((res) => /\/lessons\/[0-9a-f-]+$/.test(res.url()) && res.request().method() === 'GET');
@@ -164,7 +164,7 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
 
   // Thoát giữa chừng rồi vào lại: tiếp tục ở bài tập chưa làm (cờ đã làm trong cache bài học được cập nhật sau mỗi lần nộp).
   await student.getByRole('link', { name: 'Về khoá học' }).click();
-  await expect(student.getByText('2/7 bài tập').first()).toBeVisible();
+  await expect(student.getByText(/2\/7 bài tập/).locator('visible=true').first()).toBeVisible();
   await student.getByRole('link', { name: 'Học tiếp' }).click();
   await expect(student.getByText('Bài tập 3/7')).toBeVisible();
 
@@ -215,8 +215,10 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
   // ── Kết quả ──
   await expect(student.getByRole('heading', { name: 'Bạn đã xong bài học' })).toBeVisible();
   await student.getByRole('link', { name: 'Về khoá học' }).last().click();
-  await expect(student.getByText('7/7 bài tập').first()).toBeVisible();
-  await expect(student.getByText('100%')).toBeVisible();
+  await expect(student.getByText(/7\/7 bài tập/).locator('visible=true').first()).toBeVisible();
+  // Bản đồ khoá: bài duy nhất đã xong, tiến độ khoá 1/1 bài (thanh ở bảng bên phải hoặc thẻ trên của điện thoại).
+  await expect(student.getByRole('progressbar', { name: 'Tiến độ khoá học' })).toHaveAttribute('aria-valuenow', '1');
+  await expect(student.getByRole('button', { name: /Bài 1: .*đã xong/ })).toBeVisible();
   expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(violations).toEqual([]);
   await context.close();

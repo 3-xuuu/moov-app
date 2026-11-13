@@ -40,7 +40,7 @@ export function StudentError({ error, onResolved }: { error: unknown; onResolved
     return (
       <div className="flex flex-col gap-3">
         <Notice tone="info">{errorText(error)}</Notice>
-        <LinkButton href="/" className="self-start">
+        <LinkButton href="/me" className="self-start">
           {t('toDevices')}
         </LinkButton>
       </div>

@@ -1,25 +1,10 @@
-import { findWorld, WORLDS, type WorldInfo } from '@/shared/worlds';
+import { findWorld, WORLDS, worldMap, worldMapImg, type WorldInfo } from '@/shared/worlds';
 
 /**
  * Dữ liệu thế giới riêng của trang công khai (bản đồ, hành tinh trang trí thẻ trung tâm). Danh sách tám thế giới nằm ở
  * `shared/worlds.ts`, dùng chung với app học sinh. `slug` cũng là khoá ở `site.worlds` (giới thiệu, khoá mẫu) và đường dẫn.
  */
-export { findWorld, WORLDS, type WorldInfo };
-
-/** Ảnh bản đồ 16:9 của thế giới (`public/site/world-map-<slug>.webp`, 1280x720, chuyển từ `docs/design/assets/map-*.jpg`). */
-export function worldMap(world: WorldInfo): string {
-  return `/site/world-map-${world.slug}.webp`;
-}
-
-/**
- * Thuộc tính `<img>` của bản đồ: bản 960px (`-sm`) cho màn hẹp, bản đầy đủ cho màn rộng. Ảnh đầy đủ nặng 300–500KB, trên
- * điện thoại tải nó làm LCP của trang thế giới hơn 5 giây. Mọi chỗ dùng bản đồ của một thế giới dùng CÙNG bộ thuộc tính
- * này để trình duyệt chọn một file và tải một lần.
- */
-export function worldMapImg(world: WorldInfo): { src: string; srcSet: string; sizes: string } {
-  const full = worldMap(world);
-  return { src: full, srcSet: `${full.replace('.webp', '-sm.webp')} 960w, ${full} 1536w`, sizes: '(min-width: 1024px) 1280px, 100vw' };
-}
+export { findWorld, WORLDS, worldMap, worldMapImg, type WorldInfo };
 
 /** Bỏ dấu tiếng Việt và hạ chữ thường để so từ khoá môn học ("Toán tư duy" khớp "toan"). */
 function fold(text: string): string {

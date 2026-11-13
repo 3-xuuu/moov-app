@@ -1,0 +1,66 @@
+'use client';
+
+import { useFormatter, useTranslations } from 'next-intl';
+import { CheckIcon } from '../hub/icons';
+import { CARD, FOCUS } from '../hub/styles';
+import { lessonDone, type CourseState, type MapLesson } from './model';
+
+/**
+ * "Khoá học của em" (V1-03, góc phải): tiến độ cả khoá theo số bài và danh sách chặng. Bấm một chặng là cuộn tới nhãn
+ * chặng đó trên con đường. Cây lớn dần của Figma chưa có trong api: không làm.
+ */
+export function CoursePanel({ course, lessons, currentModule }: { course: CourseState; lessons: MapLesson[]; currentModule: number }) {
+  const t = useTranslations('student.map');
+  const format = useFormatter();
+  const done = course.lessonsDone ?? 0;
+  const total = course.lessonsTotal ?? 0;
+
+  return (
+    <section aria-labelledby="panel-title" className={`px-5 py-5 ${CARD}`}>
+      <p className="font-display text-[13px] font-semibold text-site-muted">{t('yourCourse')}</p>
+      <h2 id="panel-title" className="mt-0.5 font-display text-2xl leading-tight font-bold text-site-ink">
+        {course.title}
+      </h2>
+      <div className="mt-3 flex items-center gap-3">
+        <div role="progressbar" aria-label={t('courseProgress')} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} className="h-3 flex-1 overflow-hidden rounded-full bg-site-lift">
+          <div className="h-full rounded-full bg-site-cyan-edge" style={{ width: `${total > 0 ? Math.round((done / total) * 100) : 0}%` }} />
+        </div>
+        <span className="num font-display text-[15px] font-bold text-site-ink">
+          {done}/{total}
+        </span>
+      </div>
+      <ul className="mt-4 flex flex-col gap-2">
+        {(course.modules ?? []).map((module, index) => {
+          const items = lessons.filter((item) => item.moduleIndex === index);
+          const finished = items.filter((item) => lessonDone(item.lesson)).length;
+          const complete = items.length > 0 && finished === items.length;
+          const current = index === currentModule;
+          return (
+            <li key={module.id}>
+              <a
+                href={`#module-${module.id}`}
+                aria-current={current ? 'step' : undefined}
+                className={`flex min-h-12 items-center gap-3 rounded-xl border-2 px-3 py-2 ${current ? 'border-site-orange bg-site-orange-soft' : 'border-transparent bg-site-paper-2'} ${FOCUS}`}
+              >
+                <span
+                  className={`grid size-7 shrink-0 place-items-center rounded-lg font-display text-sm font-bold ${
+                    complete ? 'bg-site-green text-white' : current ? 'bg-site-orange text-site-night' : 'bg-site-lift text-site-text-2'
+                  }`}
+                >
+                  {complete ? <CheckIcon size={14} /> : index + 1}
+                </span>
+                <span className="min-w-0 flex-1 truncate font-display text-[15px] font-semibold text-site-ink">{t('module', { n: index + 1, title: module.title ?? '' })}</span>
+                <span className="num font-display text-[13px] font-bold text-site-text-2">
+                  {finished}/{items.length}
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      {course.accessEnd ? (
+        <p className="num mt-4 text-sm text-site-muted">{t('until', { date: format.dateTime(new Date(course.accessEnd), { day: '2-digit', month: '2-digit', year: 'numeric' }) })}</p>
+      ) : null}
+    </section>
+  );
+}

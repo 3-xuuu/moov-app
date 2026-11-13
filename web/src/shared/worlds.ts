@@ -26,6 +26,21 @@ export function planetImage(world: WorldInfo): string {
   return `/site/${world.planet}.webp`;
 }
 
+/** Ảnh bản đồ 16:9 của thế giới (`public/site/world-map-<slug>.webp`, 1280x720, chuyển từ `docs/design/assets/map-*.jpg`). */
+export function worldMap(world: WorldInfo): string {
+  return `/site/world-map-${world.slug}.webp`;
+}
+
+/**
+ * Thuộc tính `<img>` của bản đồ: bản 960px (`-sm`) cho màn hẹp, bản đầy đủ cho màn rộng. Ảnh đầy đủ nặng 300–500KB, trên
+ * điện thoại tải nó làm LCP của trang thế giới hơn 5 giây. Mọi chỗ dùng bản đồ của một thế giới dùng CÙNG bộ thuộc tính
+ * này để trình duyệt chọn một file và tải một lần.
+ */
+export function worldMapImg(world: WorldInfo): { src: string; srcSet: string; sizes: string } {
+  const full = worldMap(world);
+  return { src: full, srcSet: `${full.replace('.webp', '-sm.webp')} 960w, ${full} 1536w`, sizes: '(min-width: 1024px) 1280px, 100vw' };
+}
+
 /**
  * Thế giới của một khoá học trong app học sinh: thế giới trung tâm chọn ở Studio (`courses.world`, đọc từ bản đã xuất bản),
  * hoặc khi chưa chọn thì một thế giới cố định băm từ id khoá. Băm chứ không ngẫu nhiên: cùng khoá luôn ra cùng hành tinh ở

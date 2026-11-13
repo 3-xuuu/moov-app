@@ -6,7 +6,6 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useStudentMe } from '../useStudentMe';
 import { HomeIcon, MapIcon } from './icons';
-import { mapCourseId, useStudentHome } from './queries';
 import { StudentAvatar } from './StudentAvatar';
 
 /** Thanh dưới trên điện thoại và tablet (V3-07): Trang chủ, Bản đồ, Em. Máy tính dùng thanh trên. Chỉ hiện khi đã đăng nhập. */
@@ -14,15 +13,13 @@ export function HubTabBar() {
   const t = useTranslations('student.hub');
   const me = useStudentMe();
   const pathname = usePathname();
-  const home = useStudentHome();
   if (!me.data) return null;
-  const mapId = mapCourseId(home.data);
 
   return (
     <nav aria-label={t('nav')} className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-site-lift bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="mx-auto flex h-[72px] max-w-xl items-stretch justify-around px-2">
         <Tab href="/" active={pathname === '/'} label={t('home')} icon={<HomeIcon size={24} />} />
-        {mapId ? <Tab href={`/courses/${mapId}`} active={false} label={t('map')} icon={<MapIcon size={24} />} /> : null}
+        <Tab href="/map" active={false} label={t('map')} icon={<MapIcon size={24} />} />
         <Tab href="/me" active={pathname === '/me'} label={t('me')} icon={<StudentAvatar size={28} />} />
       </ul>
     </nav>

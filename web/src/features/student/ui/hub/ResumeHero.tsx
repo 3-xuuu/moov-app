@@ -6,7 +6,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
 import { ArrowRightIcon, MapIcon, Slashes } from './icons';
-import type { Enrollment, StudentHomeData } from './queries';
+import { preparingCourses, type Enrollment, type StudentHomeData } from './queries';
 import { BTN_ORANGE, BTN_OUTLINE_LIGHT } from './styles';
 
 /**
@@ -20,8 +20,11 @@ export function ResumeHero({ home, enrollments }: { home: StudentHomeData; enrol
   const courses = home.courses ?? [];
 
   if (!resume?.courseId || !resume.lessonId) {
+    // Khoá đã kích hoạt còn hạn mà chưa có bài thì "sắp mở" đứng trước "hết hạn": không bảo em mua mã mới khi vẫn còn khoá.
+    const preparingActive = preparingCourses(home, enrollments).some((item) => !item.expired);
+    const allExpired = courses.every((c) => c.course?.expired);
     const state =
-      enrollments.length === 0 ? 'none' : courses.length === 0 ? 'preparing' : courses.every((c) => c.course?.expired) ? 'expired' : 'done';
+      enrollments.length === 0 ? 'none' : courses.length === 0 || (allExpired && preparingActive) ? 'preparing' : allExpired ? 'expired' : 'done';
     return (
       <HeroFrame planet={enrollments.length === 0 ? '/site/planet-sky.webp' : undefined}>
         <div className="pr-[30%] lg:pr-[42%]">

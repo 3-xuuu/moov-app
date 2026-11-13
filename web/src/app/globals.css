@@ -108,6 +108,10 @@
   /* Nút nguy hiểm của app học sinh (đăng xuất): chữ 6,1:1 trên nền đỏ nhạt. */
   --site-red-ink: #b42318;
   --site-red-soft: #fde8e7;
+  /* Bóng của app học sinh: gờ dưới của điểm bài, nhãn chặng (màu ink trong suốt) và menu nổi. */
+  --site-edge-ink: rgb(11 37 81 / 0.28);
+  --site-drop: 0 12px 32px rgb(11 37 81 / 0.16);
+  --site-orange-soft: #fff0e6;
 }
 
 @theme inline {
@@ -133,6 +137,7 @@
   --color-site-green: var(--site-green);
   --color-site-red-ink: var(--site-red-ink);
   --color-site-red-soft: var(--site-red-soft);
+  --color-site-orange-soft: var(--site-orange-soft);
   /* Font của bộ thiết kế: Lexend cho tiêu đề, nút; Inter cho chữ thường. Nạp ở app/platform/(site)/layout.tsx. */
   --font-display: var(--font-lexend), var(--font-be-vietnam), system-ui, sans-serif;
   --font-body: var(--font-inter), var(--font-be-vietnam), system-ui, sans-serif;
