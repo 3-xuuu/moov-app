@@ -832,7 +832,6 @@
       "educators": "Educators",
       "worlds": "Learning worlds",
       "pricing": "Pricing",
-      "faq": "FAQ",
       "studio": "Studio Builder",
       "register": "Register a center",
       "openMenu": "Open menu",
@@ -843,12 +842,14 @@
       "findCenter": "Find a center",
       "register": "Register a center",
       "signIn": "Studio sign in",
-      "owner": "Moov Park Holdings"
+      "owner": "Moov Park Holdings",
+      "educators": "Educators",
+      "worlds": "Learning worlds",
+      "pricing": "Pricing"
     },
     "home": {
       "metaTitle": "Moov App: one card code opens a whole world of learning",
       "metaDescription": "A learning app of each center's own. Students enter the card code to start; centers build their app, send codes to parents, no coding needed.",
-      "heroChip": "For Students & Parents",
       "heroTitle1": "One card code.",
       "heroTitle2": "Open a whole",
       "heroTitleEm": "world of learning.",
@@ -878,7 +879,6 @@
       "strip3Body": "Install to the home screen like an app",
       "strip4Title": "Children's data is encrypted",
       "strip4Body": "Phone numbers and emails stay private",
-      "b2bLabel": "For Educators",
       "b2bTitle": "Take your center digital in 24 hours",
       "b2bLead": "A learning app with your center's name, logo and colors. Build lessons without code, send codes to parents, follow every student.",
       "b2bSignIn": "Studio Builder sign in",
@@ -902,7 +902,6 @@
       "card3Tags": "Multiple choice, Fill the gap, Matching, Ordering, Flashcards, Dialogue, Cambridge tests",
       "card3Soon": "AI-made exercises · coming soon",
       "card3ShortBody": "Drag, pick a world, publish.",
-      "worldsLabel": "Lesson worlds",
       "worldsTitle": "Every course is a world",
       "worldsLead": "Languages, Math and Science, Coding, Life skills. Teachers pick a world for each course; students move through it stage by stage like a game.",
       "worldsSwipe": "Swipe to see all 8 worlds.",
@@ -925,7 +924,6 @@
       "world7Sub": "Languages · KET",
       "world8": "Fairy-tale Castle",
       "world8Sub": "Languages · PET",
-      "gameLabel": "Learn like a game",
       "gameTitle": "Finish a lesson, the world grows a little",
       "gameLead": "Every exercise type is a mini-game. Clear a stage to open a chest, keep your daily streak, compete with your class.",
       "soon": "Coming soon",
@@ -941,7 +939,6 @@
       "game4Title": "Badges and chests",
       "game4Body": "Daily streaks, badges, the class's weekly leaderboard.",
       "game4Alt": "Streak badge, treasure chest and book badge",
-      "stepsLabel": "How it works",
       "stepsTitle": "Three steps, from credit to students learning",
       "stepsTitleShort": "Three steps to learn",
       "step1Title": "Top up credit",
@@ -987,8 +984,7 @@
       "rowMinValue": "50 USD / month",
       "rowAi": "AI Credit (coming soon)",
       "rowAiValue": "80 / 20",
-      "faqLabel": "Frequently asked questions",
-      "faqTitle": "Before you start",
+      "faqTitle": "Frequently asked questions",
       "faq1Q": "How long does an activation code last?",
       "faq1A": "3, 6 or 12 months (12 by default), counted from activation or from the issue date, as the center chooses when creating the batch. Unused codes of an “from activation” batch don't expire. When it ends, enter a new code for the same course and progress stays.",
       "faq2Q": "How many devices can one account use?",
@@ -999,10 +995,8 @@
       "faq4A": "Yes. Codes not yet activated can be cancelled in the admin pages, and the credit goes back to your center's wallet in full.",
       "faq5Q": "How is children's data protected?",
       "faq5A": "Phone numbers and emails are encrypted. Answers are never sent to the student's device. Students appear on leaderboards by nickname.",
-      "heroChipShort": "Students & Parents",
       "heroTitleEmShort": "world of learning.",
       "heroLeadShort": "Enter the 16-character code or scan the QR on your center's card.",
-      "b2bLabelShort": "Educators",
       "b2bLeadShort": "A learning app in your center's brand, lessons without code.",
       "b2bRegisterShort": "Register a center"
     },
@@ -1037,9 +1031,39 @@
       "how3Body": "Install the app to the home screen to learn like a phone app.",
       "ownerTitle": "Do you run a center?",
       "ownerBody": "Turn on Directory in your admin page to appear here.",
-      "ownerCta": "See what centers get",
-      "eyebrow": "For Students & Parents"
+      "ownerCta": "See what centers get"
     },
-    "errorTitle": "This page could not be loaded"
+    "errorTitle": "This page could not be loaded",
+    "pages": {
+      "educators": {
+        "metaTitle": "For educators: a learning app of your own for your center | Moov App",
+        "metaDescription": "Centers build a learning app with their own name, logo and colors: lessons without code, QR cards from codes, and a view of every student.",
+        "stepsTitle": "From credit to students learning",
+        "ctaTitle": "Open a learning app for your center",
+        "ctaLead": "Register for free and spend credit only when you create codes. Students learn right away on phone and laptop.",
+        "ctaSecondary": "See pricing"
+      },
+      "worlds": {
+        "metaTitle": "Moov App learning worlds: every course is a world",
+        "metaDescription": "Eight learning worlds for languages, math thinking, science and coding. Teachers pick a world per course; students move through it like a game.",
+        "gridTitle": "8 worlds, one for each course",
+        "ctaTitle": "See centers learning with Moov App",
+        "ctaLead": "Pick a center, then open its app to activate your card code.",
+        "ctaPrimary": "See centers",
+        "ctaSecondary": "I'm a center"
+      },
+      "pricing": {
+        "metaTitle": "Moov App pricing: pay per code, no monthly fee",
+        "metaDescription": "Centers spend credit only when they create codes, set their own price for parents and keep all code sales. Unused codes can be cancelled for a full credit refund.",
+        "ctaTitle": "Start for free",
+        "ctaLead": "Registering costs nothing; you spend credit only when you create codes.",
+        "ctaSecondary": "See what's for educators"
+      },
+      "more": {
+        "educators": "More for educators",
+        "worlds": "See all 8 worlds",
+        "pricing": "Pricing details"
+      }
+    }
   }
 }

@@ -6,6 +6,12 @@ test.use({ locale: 'vi-VN' });
 
 test.beforeEach(() => resetRateLimits());
 
+/** Mục ở thanh trên của trang công khai; điện thoại mở menu trước. */
+async function openHeaderLink(page: Page, isMobile: boolean, name: string) {
+  if (isMobile) await page.getByRole('button', { name: 'Mở menu' }).click();
+  await page.getByRole('banner').getByRole('link', { name, exact: true }).click();
+}
+
 async function openNav(page: Page, isMobile: boolean, name: string) {
   if (isMobile) await page.getByRole('button', { name: 'Mở menu' }).click();
   await page.getByRole('navigation').getByRole('link', { name }).click();
@@ -25,9 +31,38 @@ test('trang chủ có hai lối vào: phụ huynh sang danh bạ, trung tâm xu�
   await expect(page).toHaveURL(/\/parents$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Trung tâm đang học bằng Moov App' })).toBeVisible();
 
-  await openNav(page, isMobile, 'Nhà giáo dục');
-  await expect(page).toHaveURL(/app\.localhost:3000\/#trung-tam$/);
-  await expect(page.getByRole('heading', { name: 'Chuyển đổi số trung tâm trong 24 giờ' })).toBeInViewport();
+  await openHeaderLink(page, isMobile, 'Nhà giáo dục');
+  await expect(page).toHaveURL(/app\.localhost:3000\/educators$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Chuyển đổi số trung tâm trong 24 giờ' })).toBeVisible();
+});
+
+const SITE_PAGES = [
+  { link: 'Nhà giáo dục', path: '/educators', h1: 'Chuyển đổi số trung tâm trong 24 giờ', register: true },
+  { link: 'Thế giới học', path: '/worlds', h1: 'Mỗi khoá học là một thế giới', register: false },
+  { link: 'Bảng giá', path: '/pricing', h1: 'Trả theo số mã, không phí tháng', register: true },
+] as const;
+
+for (const item of SITE_PAGES) {
+  test(`${item.path} là trang riêng: có tiêu đề, canonical, mục menu đang chọn`, async ({ page, isMobile }) => {
+    await page.goto('/');
+    await openHeaderLink(page, isMobile, item.link);
+    await expect(page).toHaveURL(new RegExp(`${item.path}$`));
+    await expect(page.getByRole('heading', { level: 1, name: item.h1 })).toBeVisible();
+    if (isMobile) await page.getByRole('button', { name: 'Mở menu' }).click();
+    await expect(page.getByRole('banner').getByRole('link', { name: item.link })).toHaveAttribute('aria-current', 'page');
+    if (item.register) await expect(page.getByRole('main').getByRole('link', { name: /^Đăng ký (miễn phí|trung tâm)$/ }).first()).toHaveAttribute('href', '/register');
+    // Canonical kiểm tra ở lần tải mới (HTML do server trả, thứ công cụ tìm kiếm đọc).
+    await page.goto(item.path);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`${item.path}$`));
+  });
+}
+
+test('trang chủ có dữ liệu FAQPage và dẫn sang từng trang riêng', async ({ page }) => {
+  await page.goto('/');
+  expect(await page.locator('script[type="application/ld+json"]').allInnerTexts()).toEqual(expect.arrayContaining([expect.stringContaining('"@type":"FAQPage"')]));
+  for (const href of ['/educators', '/worlds', '/pricing']) {
+    await expect(page.getByRole('main').locator(`a[href="${href}"]`).first()).toBeAttached();
+  }
 });
 
 test('ô Pass Code ở trang chủ tìm trung tâm của mã rồi mở trang kích hoạt của trung tâm đó, mã điền sẵn', async ({ page }) => {
@@ -87,7 +122,7 @@ test('trang chủ và danh bạ có canonical, Open Graph và JSON-LD', async ({
   await page.goto('/');
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /^https:\/\/[^/]+\/?$/);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/site\/og\.jpg$/);
-  expect(await page.locator('script[type="application/ld+json"]').innerText()).toContain('"@type":"Organization"');
+  expect((await page.locator('script[type="application/ld+json"]').allInnerTexts()).join(' ')).toContain('"@type":"Organization"');
 
   // Bộ lọc không đổi canonical: mọi biến thể của danh bạ cùng một trang với /parents.
   await page.goto('/parents?q=abc&page=2');

@@ -81,7 +81,7 @@
  * như bộ thiết kế v3/v5 (docs/design): navy làm nền đậm và chữ, cyan nhạt cho khu phụ huynh, cam cho nút chuyển đổi.
  * Chữ trên nút cam là navy đậm (chữ trắng trên cam chỉ đạt 2,5:1). Chỉ dùng trong web/src/features/public-site.
  * Nhóm thứ hai (night, text, text-2, muted, line, paper-2, lift, green) lấy nguyên từ kit.css của frame V0-07/V0-08
- * (docs/design/v3). Riêng `--site-eyebrow` đậm hơn cam #d9601c của thiết kế để nhãn chữ nhỏ đạt 4,5:1 trên nền sáng.
+ * (docs/design/v3).
  */
 :root {
   --site-navy: #074694;
@@ -102,7 +102,6 @@
   --site-paper-2: #f6f8fc;
   --site-lift: #e1ebf5;
   --site-green: #22a55b;
-  --site-eyebrow: #b4500f;
 }
 
 @theme inline {
@@ -124,7 +123,6 @@
   --color-site-paper-2: var(--site-paper-2);
   --color-site-lift: var(--site-lift);
   --color-site-green: var(--site-green);
-  --color-site-eyebrow: var(--site-eyebrow);
   /* Font của bộ thiết kế: Lexend cho tiêu đề, nút; Inter cho chữ thường. Nạp ở app/platform/(site)/layout.tsx. */
   --font-display: var(--font-lexend), var(--font-be-vietnam), system-ui, sans-serif;
   --font-body: var(--font-inter), var(--font-be-vietnam), system-ui, sans-serif;

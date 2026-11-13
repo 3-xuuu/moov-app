@@ -6,8 +6,7 @@ import { CenterCard } from '@/features/public-site/ui/CenterCard';
 import { JsonLd, pageMetadata, SITE_ORIGIN } from '@/features/public-site/seo';
 import { SiteFooter } from '@/features/public-site/ui/SiteFooter';
 import { SiteHeader } from '@/features/public-site/ui/SiteHeader';
-import { SparkleIcon } from '@/features/public-site/ui/icons';
-import { BTN_ORANGE, BTN_OUTLINE, EYEBROW, FOCUS, H2, LEAD } from '@/features/public-site/ui/styles';
+import { BTN_ORANGE, BTN_OUTLINE, FOCUS, H2, LEAD } from '@/features/public-site/ui/styles';
 import { getDirectory, requestOrigin } from '@/shared/api/server';
 import { centerUrl } from '@/shared/urls';
 
@@ -78,15 +77,11 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
           },
         }}
       />
-      <SiteHeader audience="parent" />
+      <SiteHeader current="students" />
       <main>
         <section className="border-b border-site-line bg-site-paper-2">
           <div className="mx-auto grid max-w-[1440px] gap-8 px-4 pt-10 pb-8 sm:px-8 lg:grid-cols-[1fr_auto] lg:items-end lg:px-20 lg:pt-16">
             <div>
-              <p className={EYEBROW}>
-                <SparkleIcon size={14} />
-                {t('eyebrow')}
-              </p>
               <h1 className="max-w-[760px] font-display text-[34px] leading-[1.1] font-extrabold tracking-[-0.01em] md:text-5xl lg:text-[50px] lg:leading-[1.08]">{t('title')}</h1>
               <p className="mt-3 max-w-[620px] text-[15px] leading-[1.55] text-site-muted md:mt-4 md:text-lg md:leading-[1.6]">{t('lead')}</p>
             </div>
@@ -207,10 +202,9 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
             <h2 className="font-display text-2xl leading-8 font-extrabold">{t('ownerTitle')}</h2>
             <p className="mt-2 max-w-[560px] text-base leading-6 text-site-muted">{t('ownerBody')}</p>
           </div>
-          {/* Thẻ a thường: Link của Next không cuộn ổn định tới hash ở trang khác (như SiteHeader). */}
-          <a href="/#trung-tam" className={`${BTN_OUTLINE} h-12 px-5 text-[15px] ${FOCUS}`}>
+          <Link href="/educators" className={`${BTN_OUTLINE} h-12 px-5 text-[15px] ${FOCUS}`}>
             {t('ownerCta')}
-          </a>
+          </Link>
         </section>
       </main>
       <SiteFooter />

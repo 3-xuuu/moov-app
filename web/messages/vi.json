@@ -832,7 +832,6 @@
       "educators": "Nhà giáo dục",
       "worlds": "Thế giới học",
       "pricing": "Bảng giá",
-      "faq": "Câu hỏi",
       "studio": "Studio Builder",
       "register": "Đăng ký trung tâm",
       "openMenu": "Mở menu",
@@ -843,12 +842,14 @@
       "findCenter": "Tìm trung tâm",
       "register": "Đăng ký trung tâm",
       "signIn": "Đăng nhập Studio",
-      "owner": "Moov Park Holdings"
+      "owner": "Moov Park Holdings",
+      "educators": "Nhà giáo dục",
+      "worlds": "Thế giới học",
+      "pricing": "Bảng giá"
     },
     "home": {
       "metaTitle": "Moov App: một mã thẻ, mở cả thế giới học tập",
       "metaDescription": "App học riêng của từng trung tâm. Học sinh nhập mã thẻ để vào học; trung tâm tự tạo app học, phát mã cho phụ huynh, không cần lập trình.",
-      "heroChip": "Dành cho Học sinh & Phụ huynh",
       "heroTitle1": "Một mã thẻ.",
       "heroTitle2": "Mở cả",
       "heroTitleEm": "thế giới học tập.",
@@ -878,7 +879,6 @@
       "strip3Body": "Cài ra màn hình chính như app",
       "strip4Title": "Dữ liệu trẻ em được mã hoá",
       "strip4Body": "SĐT, email không lộ ra ngoài",
-      "b2bLabel": "Dành cho Nhà giáo dục",
       "b2bTitle": "Chuyển đổi số trung tâm trong 24 giờ",
       "b2bLead": "App học mang tên, logo và màu của trung tâm bạn. Soạn bài không cần lập trình, phát mã cho phụ huynh, theo dõi từng học sinh.",
       "b2bSignIn": "Đăng nhập Studio Builder",
@@ -902,7 +902,6 @@
       "card3Tags": "Trắc nghiệm, Điền từ, Nối cặp, Sắp xếp, Flashcard, Hội thoại, Đề Cambridge",
       "card3Soon": "AI sinh bài · sắp có",
       "card3ShortBody": "Kéo thả, chọn thế giới, xuất bản.",
-      "worldsLabel": "Phân hệ bài học",
       "worldsTitle": "Mỗi khoá học là một thế giới",
       "worldsLead": "Ngoại ngữ, Toán và Khoa học, Lập trình, Kỹ năng sống. Giáo viên chọn thế giới cho khoá, học sinh đi qua từng chặng như chơi game.",
       "worldsSwipe": "Vuốt để xem 8 thế giới.",
@@ -925,7 +924,6 @@
       "world7Sub": "Ngoại ngữ · KET",
       "world8": "Lâu Đài Cổ Tích",
       "world8Sub": "Ngoại ngữ · PET",
-      "gameLabel": "Học như chơi game",
       "gameTitle": "Học xong một bài, thế giới lớn thêm một chút",
       "gameLead": "Mỗi dạng bài là một mini-game. Xong chặng mở rương, giữ chuỗi ngày học, thi đua trong lớp.",
       "soon": "Sắp ra mắt",
@@ -941,7 +939,6 @@
       "game4Title": "Huy hiệu và rương",
       "game4Body": "Chuỗi ngày học, huy hiệu, bảng xếp hạng tuần của lớp.",
       "game4Alt": "Huy hiệu chuỗi ngày, rương thưởng và huy hiệu sách",
-      "stepsLabel": "Cách hoạt động",
       "stepsTitle": "Ba bước, từ credit tới học sinh đang học",
       "stepsTitleShort": "Ba bước để học",
       "step1Title": "Nạp credit",
@@ -987,8 +984,7 @@
       "rowMinValue": "50 USD / tháng",
       "rowAi": "AI Credit (sắp có)",
       "rowAiValue": "80 / 20",
-      "faqLabel": "Câu hỏi thường gặp",
-      "faqTitle": "Trước khi bắt đầu",
+      "faqTitle": "Câu hỏi thường gặp",
       "faq1Q": "Mã kích hoạt dùng được bao lâu?",
       "faq1A": "3, 6 hoặc 12 tháng (mặc định 12), tính từ lúc học sinh kích hoạt hoặc từ ngày cấp, tuỳ trung tâm chọn khi tạo lô. Mã chưa dùng của lô “tính từ lúc kích hoạt” không hết hạn. Hết hạn thì nhập mã mới cùng khoá, tiến độ giữ nguyên.",
       "faq2Q": "Một tài khoản học được trên mấy máy?",
@@ -999,10 +995,8 @@
       "faq4A": "Có. Mã chưa kích hoạt huỷ được trong trang quản trị, credit hoàn đủ vào ví của trung tâm.",
       "faq5Q": "Dữ liệu của trẻ được bảo vệ thế nào?",
       "faq5A": "Số điện thoại và email được mã hoá. Đáp án không gửi xuống máy học sinh. Học sinh hiện trên bảng xếp hạng bằng biệt danh.",
-      "heroChipShort": "Học sinh & Phụ huynh",
       "heroTitleEmShort": "thế giới học.",
       "heroLeadShort": "Nhập mã 16 ký tự hoặc quét QR trên thẻ của trung tâm.",
-      "b2bLabelShort": "Nhà giáo dục",
       "b2bLeadShort": "App học mang thương hiệu trung tâm, soạn bài không cần lập trình.",
       "b2bRegisterShort": "Đăng ký trung tâm"
     },
@@ -1037,9 +1031,39 @@
       "how3Body": "Cài app ra màn hình chính để học như một app trên điện thoại.",
       "ownerTitle": "Bạn là chủ trung tâm?",
       "ownerBody": "Bật mục Danh bạ trong trang quản trị để trung tâm xuất hiện ở đây.",
-      "ownerCta": "Xem dành cho trung tâm",
-      "eyebrow": "Dành cho Học sinh & Phụ huynh"
+      "ownerCta": "Xem dành cho trung tâm"
     },
-    "errorTitle": "Trang chưa tải được"
+    "errorTitle": "Trang chưa tải được",
+    "pages": {
+      "educators": {
+        "metaTitle": "Dành cho nhà giáo dục: mở app học riêng cho trung tâm | Moov App",
+        "metaDescription": "Trung tâm tự tạo app học mang tên, logo và màu của mình: soạn bài không cần lập trình, tạo mã in thẻ QR, theo dõi từng học sinh.",
+        "stepsTitle": "Từ credit tới học sinh đang học",
+        "ctaTitle": "Mở app học cho trung tâm của bạn",
+        "ctaLead": "Đăng ký miễn phí, chỉ tiêu credit khi tạo mã. Học sinh vào học ngay trên điện thoại và laptop.",
+        "ctaSecondary": "Xem bảng giá"
+      },
+      "worlds": {
+        "metaTitle": "Thế giới học của Moov App: mỗi khoá học một thế giới",
+        "metaDescription": "Tám thế giới học cho ngoại ngữ, Toán tư duy, Khoa học và Lập trình. Giáo viên chọn thế giới cho khoá, học sinh đi qua từng chặng như chơi game.",
+        "gridTitle": "8 thế giới, mỗi khoá một thế giới riêng",
+        "ctaTitle": "Xem trung tâm đang học bằng Moov App",
+        "ctaLead": "Chọn trung tâm rồi vào app của trung tâm để kích hoạt mã thẻ.",
+        "ctaPrimary": "Xem các trung tâm",
+        "ctaSecondary": "Tôi là trung tâm"
+      },
+      "pricing": {
+        "metaTitle": "Bảng giá Moov App: trả theo số mã, không phí tháng",
+        "metaDescription": "Trung tâm chỉ tiêu credit khi tạo mã, tự định giá bán cho phụ huynh và giữ toàn bộ tiền bán mã. Mã dư huỷ được, hoàn đủ credit.",
+        "ctaTitle": "Bắt đầu miễn phí",
+        "ctaLead": "Đăng ký không mất phí, chỉ tiêu credit khi tạo mã.",
+        "ctaSecondary": "Xem dành cho nhà giáo dục"
+      },
+      "more": {
+        "educators": "Xem chi tiết cho nhà giáo dục",
+        "worlds": "Xem cả 8 thế giới",
+        "pricing": "Xem chi tiết bảng giá"
+      }
+    }
   }
 }

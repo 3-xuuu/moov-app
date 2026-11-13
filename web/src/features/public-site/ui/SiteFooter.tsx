@@ -22,6 +22,9 @@ export async function SiteFooter() {
         </Link>
         <nav aria-label={t('label')} className="flex flex-wrap gap-x-4 gap-y-2 text-sm leading-[1.6] font-medium text-site-text-2 lg:gap-[22px]">
           <Link href="/parents" className={LINK}>{t('findCenter')}</Link>
+          <Link href="/educators" className={LINK}>{t('educators')}</Link>
+          <Link href="/worlds" className={LINK}>{t('worlds')}</Link>
+          <Link href="/pricing" className={LINK}>{t('pricing')}</Link>
           <Link href="/register" className={LINK}>{t('register')}</Link>
           <Link href="/login" className={LINK}>{t('signIn')}</Link>
         </nav>
