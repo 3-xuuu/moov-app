@@ -373,7 +373,7 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 - `params` của page là Promise, phải `await params`.
 - Import dùng alias `@/` (trỏ vào `web/src/`).
 - Bố cục: `web/src/features/<domain>/ui` cho từng mảng nghiệp vụ. `web/src/shared/` cho http client, query client, type API, component UI dùng chung. Mỗi loại activity nằm trong `web/src/features/activities/<type>/` (editor, player).
-- Trang học sinh nằm trong route group `web/src/app/t/[slug]/(student)/`, trang quản trị ở `web/src/app/t/[slug]/admin/`. Mỗi bên có layout riêng, để vỏ PWA của học sinh không bọc trang quản trị. Trong `(student)`: `(hub)` là các màn chính có thanh điều hướng (`/`, `/me`, `/map`; khung `features/student/ui/hub/StudentChrome.tsx`), `(focus)` là các màn tràn màn hình có thanh riêng: bản đồ khoá `/courses/<id>` (`features/student/ui/map/`) và làm bài `/courses/<id>/lessons/<id>` (`LessonScreen`, `lesson/LessonComplete`), `(plain)` là kích hoạt (thanh gọn tới khi làm lại theo Figma). Mỗi nhóm có `loading.tsx`, `error.tsx` dùng `RouteLoading`, `RouteError` (safe-area, lối về trang chủ). "Bản đồ" ở thanh điều hướng trỏ `/map` (`MapRedirect` đọc `/api/student/home` rồi chuyển tới khoá đang học), không gọi api đó ở mọi màn.
+- Trang học sinh nằm trong route group `web/src/app/t/[slug]/(student)/`, trang quản trị ở `web/src/app/t/[slug]/admin/`. Mỗi bên có layout riêng, để vỏ PWA của học sinh không bọc trang quản trị. Trong `(student)`: `(hub)` là các màn chính có thanh điều hướng (`/`, `/me`, `/map`; khung `features/student/ui/hub/StudentChrome.tsx`), `(focus)` là các màn tràn màn hình có thanh riêng: bản đồ khoá `/courses/<id>` (`features/student/ui/map/`), làm bài `/courses/<id>/lessons/<id>` (`LessonScreen`, `lesson/LessonComplete`) và kích hoạt `/activate` (`ActivateScreen`). Màn cửa vào (đăng nhập, kích hoạt) dùng `auth/NightShell` (nền navy, thẻ trắng, phủ cả thanh điều hướng). Ô mã chia ô dùng `auth/SegmentedCode` (một `<input>` thật trong suốt dưới các ô hiển thị: giữ dán, tự điền OTP, `fill` của e2e). Mỗi nhóm có `loading.tsx`, `error.tsx` dùng `RouteLoading`, `RouteError` (safe-area, lối về trang chủ). "Bản đồ" ở thanh điều hướng trỏ `/map` (`MapRedirect` đọc `/api/student/home` rồi chuyển tới khoá đang học), không gọi api đó ở mọi màn.
 - Trang Moov: các form đăng ký, đăng nhập, đặt mật khẩu, nhận lời mời, chọn trung tâm nằm trong `web/src/app/platform/(site)/(auth)/` (font Lexend/Inter của trang công khai, chỉ thanh logo, không header/footer đầy đủ).
 - `next dev` chặn file `/_next/*` khi trang mở từ host khác localhost; `allowedDevOrigins` trong `next.config.mjs` mở cho `*.<APP_DOMAIN>`. Thiếu nó thì trang trung tâm ở dev không hydrate (kẹt ở "Đang tải…").
 
@@ -451,7 +451,7 @@ App học sinh là PWA, cài ra màn hình chính trên Android và iOS (plan m�
 
 - `manifest.webmanifest` theo trung tâm (`web/src/app/manifest.webmanifest/route.ts`: đường dẫn có dấu chấm nên `proxy.ts` không viết lại, route tự đọc host; trang Moov 404) có `short_name` tối đa 12 ký tự, `display: "standalone"`, `start_url: "/"`, `scope: "/"`, icon 192 và 512 kèm bản `maskable`. Server cắt icon từ logo trung tâm.
 - iOS không lấy icon từ manifest. Thêm `apple-touch-icon` 180×180 và `appleWebApp` trong metadata của Next.
-- Gợi ý cài app chỉ hiện sau khi kích hoạt mã thành công. Android dùng `beforeinstallprompt`. iOS không có prompt, nên hiện hướng dẫn "Chia sẻ → Thêm vào MH chính".
+- Gợi ý cài app chỉ hiện sau khi kích hoạt mã thành công (`auth/InstallGuide`). Android dùng `beforeinstallprompt` (bắt sớm ở `pwa/PwaRuntime`, giữ ở module `pwa/pwa.ts` vì sự kiện tới trước khi màn cần nó mount). iOS không có prompt, nên hiện hướng dẫn "Chia sẻ → Thêm vào MH chính".
 - Trên iOS, app đã cài và Safari có cookie riêng. Không giả định học sinh đã đăng nhập trong app chỉ vì đã đăng nhập ở Safari (plan mục 2, điểm 11 và 12).
 
 **Bố cục**
@@ -471,7 +471,7 @@ App học sinh là PWA, cài ra màn hình chính trên Android và iOS (plan m�
 
 **Service worker và mạng**
 
-- `sw.js` chỉ cache vỏ app và file tĩnh. Không cache `/api/*`, không cache trang có dữ liệu học sinh: máy dùng chung trong nhà sẽ lộ dữ liệu của em khác.
+- `sw.js` (`web/src/app/sw.js/route.ts`, dựng tĩnh lúc build; đăng ký ở `pwa/PwaRuntime`, chỉ bản production) chỉ cache file tĩnh (`/_next/static`, `/site`, icon). CSP phải có `worker-src 'self'`. Không cache `/api/*`, không cache trang có dữ liệu học sinh: máy dùng chung trong nhà sẽ lộ dữ liệu của em khác.
 - Tên cache gắn với bản build. Có bản mới thì hiện "Có bản mới, tải lại", không để học sinh kẹt ở JS cũ gọi API mới.
 - Nộp bài gửi kèm `client_attempt_id` (uuid). Mạng lỗi thì giữ đáp án trên máy và gửi lại với cùng id (plan mục 4.9).
 - Mất mạng thì hiện banner, không để nút bấm không phản hồi.

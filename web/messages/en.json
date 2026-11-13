@@ -205,15 +205,17 @@
     "login": {
       "title": "Sign in",
       "identifier": "Phone number or email",
-      "identifierHint": "We send a 6-digit code here. No password needed.",
+      "identifierHint": "We send a 6-digit code by Zalo or text message (phone), or to the inbox (email).",
       "send": "Send code",
       "codeTitle": "Enter the 6-digit code",
       "codeSent": "We sent a code to {to}.",
       "code": "6-digit code",
       "verify": "Sign in",
       "resend": "Send again",
-      "resendIn": "Send again in {seconds}s",
-      "change": "Use a different phone or email"
+      "resendIn": "Resend code in {time}",
+      "change": "Use a different phone or email",
+      "lead": "Use a parent's phone number or email.",
+      "footnote": "Your account is created when you enter the right code. The number is only for signing in; the center never sees it in full."
     },
     "activate": {
       "title": "Activate a course",
@@ -222,14 +224,34 @@
       "codeHint": "16 characters. Lowercase and missing dashes are fine.",
       "terms": "I accept the Terms of Use and Privacy Policy of {center} (version {version}).",
       "submit": "Activate",
-      "doneTitle": "Activated",
+      "doneTitle": "Course unlocked!",
       "doneRenewed": "Renewed \"{course}\" at {center}. Your progress is kept.",
       "done": "You now have \"{course}\" at {center}.",
-      "until": "Access until the end of {date}.",
+      "until": "until {date}",
       "toHome": "Go to my courses",
       "another": "Enter another code",
       "signedInAs": "Signed in as {contact}",
-      "signOut": "Switch account"
+      "signOut": "Switch account",
+      "runsOnMoov": "Runs on Moov App",
+      "bubbleCode": "Hi! This card opens a new course.",
+      "bubbleHello": "Hi! Sign in to get started.",
+      "codeReady": "The code from your card is filled in",
+      "back": "Back to home",
+      "toWorld": "Go to the world",
+      "bubble": {
+        "CODE_INVALID": "That code doesn't look right. Check each letter.",
+        "CODE_ALREADY_USED": "Oh, someone has already used this code.",
+        "CODE_CANCELLED": "This code has been cancelled.",
+        "CODE_EXPIRED": "This code has expired.",
+        "ACTIVATION_LOCKED": "Too many tries. Take a short break."
+      },
+      "errorTitle": {
+        "CODE_INVALID": "Wrong code",
+        "CODE_ALREADY_USED": "Code already used",
+        "CODE_CANCELLED": "Code cancelled",
+        "CODE_EXPIRED": "Code expired",
+        "ACTIVATION_LOCKED": "Code entry paused"
+      }
     },
     "devices": {
       "title": "Devices",
@@ -239,7 +261,13 @@
       "register": "Register this device",
       "remove": "Remove",
       "removeLeft": "{n} self-removals left this year (a device that never studied does not count).",
-      "lastSeen": "Last used {date}"
+      "lastSeen": "Last used {date}",
+      "used": "{used}/{max} devices used",
+      "removeNamed": "Remove {name}",
+      "confirmTitle": "Remove \"{name}\"?",
+      "confirmText": "That device will be signed out. Progress is kept. You have {n} self-removals left this year.",
+      "cancel": "Cancel",
+      "confirmRemove": "Remove device"
     },
     "learn": {
       "signIn": "Sign in to start",
@@ -307,10 +335,20 @@
         "correctIs": "Correct answer: {value} {unit}"
       },
       "error": {
-        "otherDevice": "Your account is learning on another device. Learn on this one?",
+        "otherDevice": "You can learn on one device at a time. Learn on this one?",
         "claim": "Learn on this device",
         "toDevices": "Manage devices",
-        "renew": "Enter a renewal code"
+        "renew": "Renew",
+        "otherDeviceTitle": "You are learning on another device",
+        "otherDeviceNote": "The other device will stop. Finished work is saved.",
+        "later": "Not now",
+        "notRegisteredTitle": "This device isn't registered",
+        "expiredTitle": "This course has expired",
+        "expiredText": "Enter a new code for this course to keep learning.",
+        "progressKept": "Your progress is still here.",
+        "renewLabel": "Renewal code",
+        "renewHint": "A code for another course opens that course; it does not renew this one.",
+        "notRegisteredText": "Register it under Devices in the Me menu."
       },
       "emptyLesson": "This lesson doesn't have any activities yet.",
       "graphFailed": "Couldn't draw this graph.",
@@ -341,7 +379,8 @@
         "days": "{count, plural, one {# day} other {# days}}",
         "toMap": "Back to map",
         "next": "Next lesson"
-      }
+      },
+      "waitingNetwork": "Waiting for connection…"
     },
     "worlds": {
       "sky": "Sky Garden",
@@ -426,7 +465,8 @@
       "preparingPill": "Coming soon",
       "preparingText": "Your teacher is preparing lessons. The course opens when they are ready.",
       "noMap": "You have no course to show on the map yet.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "signInBubble": "Hi! Sign in to keep learning."
     },
     "me": {
       "title": "Me",
@@ -466,6 +506,22 @@
       "signIn": "Sign in to see your course",
       "selectedLesson": "Selected lesson",
       "learningNow": "Learning now"
+    },
+    "install": {
+      "title": "Add the app to your home screen",
+      "lead": "Open lessons as fast as a real app.",
+      "step": "Step {n}",
+      "iosShare": "Tap Share in the Safari bar",
+      "iosAdd": "Choose \"Add to Home Screen\"",
+      "iosNote": "On iPhone, sign in once more the first time you open the installed app.",
+      "android": "Install app"
+    },
+    "pwa": {
+      "offlineTitle": "No connection",
+      "offlineText": "Your answer stays on this device. Submit again when you are back online.",
+      "updateTitle": "A new version is ready",
+      "updateText": "Reload after this question.",
+      "reload": "Reload"
     }
   },
   "moovAdmin": {

@@ -4,47 +4,79 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
-import { api } from '@/shared/api/http';
-import { CODE_LENGTH, cleanCode, groupCode } from '@/shared/passCode';
+import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { Button } from '@/shared/ui/Button';
+import { CODE_LENGTH, cleanCode, groupCode } from '@/shared/passCode';
 import { Notice } from '@/shared/ui/Notice';
-import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { planetImage, worldOfCourse } from '@/shared/worlds';
+import { InstallGuide } from './auth/InstallGuide';
+import { NightShell } from './auth/NightShell';
+import { SegmentedCode } from './auth/SegmentedCode';
+import { useStudentHome } from './hub/queries';
+import { ArrowRightIcon } from './hub/icons';
+import { BTN_ORANGE, FOCUS } from './hub/styles';
 import { StudentLogin } from './StudentLogin';
 import { STUDENT_ME_KEY, useStudentMe } from './useStudentMe';
 
 type Activated = components['schemas']['Activated'];
 type ActivationContext = components['schemas']['Context'];
+type Center = { name: string; logoUrl: string | null };
 
 /** Chữ hoa, bỏ gạch và khoảng trắng, tối đa 16 ký tự; hiện lại dạng XXXX-XXXX-XXXX-XXXX cho dễ đối chiếu với thẻ. */
 const formatCode = (raw: string): string => groupCode(cleanCode(raw));
 
+/** Lỗi đoán mã của api: có tiêu đề riêng trong khung đỏ (V3-05). Lỗi khác chỉ hiện câu của api. */
+const CODE_ERRORS = ['CODE_INVALID', 'CODE_ALREADY_USED', 'CODE_CANCELLED', 'CODE_EXPIRED', 'ACTIVATION_LOCKED'] as const;
+
 /**
- * Trang đích của link trong QR trên thẻ (`/activate?code=...`): mã đã điền sẵn. Học sinh chưa đăng nhập thì đăng nhập
- * trước ngay tại đây rồi vào thẳng bước kích hoạt, không bị đưa đi trang khác.
+ * Trang đích của link trong QR trên thẻ (`/activate?code=...`; Figma V3-01 tới V3-06): mã đã điền sẵn. Học sinh chưa đăng
+ * nhập thì đăng nhập trước ngay tại đây rồi vào thẳng bước kích hoạt, không bị đưa đi trang khác.
  */
-export function ActivateScreen({ initialCode, centerName }: { initialCode: string; centerName: string }) {
+export function ActivateScreen({ initialCode, center }: { initialCode: string; center: Center }) {
   const t = useTranslations('student.activate');
   const me = useStudentMe();
   const queryClient = useQueryClient();
+  const shell = { name: center.name, logoUrl: center.logoUrl, subtitle: t('runsOnMoov') };
+  const code = cleanCode(initialCode);
 
-  if (me.isPending) return <LoadingLine />;
-  if (me.isError) return <RetryNotice onRetry={() => me.refetch()} error={me.error} />;
-  if (!me.data) {
+  if (me.isPending) {
     return (
-      <div className="flex flex-col gap-5">
-        <Intro title={t('title')} text={t('intro')} />
-        <StudentLogin onLoggedIn={(session) => queryClient.setQueryData(STUDENT_ME_KEY, session)} />
-      </div>
+      <NightShell center={shell} art={{ src: '/site/mascot-wave.webp', width: 327, height: 480, className: 'h-[170px] w-auto' }}>
+        <p className="text-site-muted">…</p>
+      </NightShell>
     );
   }
-  return <ActivateForm initialCode={initialCode} centerName={centerName} contact={me.data.student?.contact ?? ''} />;
+  if (!me.data) {
+    return (
+      <NightShell
+        center={shell}
+        art={{ src: '/site/mascot-wave.webp', width: 327, height: 480, className: 'h-[170px] w-auto' }}
+        bubble={code ? t('bubbleCode') : t('bubbleHello')}
+      >
+        {code.length === CODE_LENGTH ? (
+          <div className="mb-5">
+            <p className="font-display text-[15px] font-semibold text-site-text-2">{t('codeReady')}</p>
+            <p aria-hidden="true" className="num mt-2 flex gap-2">
+              {groupCode(code)
+                .split('-')
+                .map((part, index) => (
+                  <span key={index} className="grid h-11 flex-1 place-items-center rounded-xl border-2 border-site-lift bg-site-paper-2 font-display text-lg font-bold tracking-[0.08em]">
+                    {part}
+                  </span>
+                ))}
+            </p>
+          </div>
+        ) : null}
+        <StudentLogin onLoggedIn={(session) => queryClient.setQueryData(STUDENT_ME_KEY, session)} />
+      </NightShell>
+    );
+  }
+  return <ActivateForm initialCode={initialCode} center={center} contact={me.data.student?.contact ?? ''} />;
 }
 
-function ActivateForm({ initialCode, centerName, contact }: { initialCode: string; centerName: string; contact: string }) {
+function ActivateForm({ initialCode, center, contact }: { initialCode: string; center: Center; contact: string }) {
   const t = useTranslations('student.activate');
-  const format = useFormatter();
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const [code, setCode] = useState(() => formatCode(initialCode));
@@ -75,92 +107,139 @@ function ActivateForm({ initialCode, centerName, contact }: { initialCode: strin
     },
   });
 
+  if (done) {
+    return (
+      <Success
+        result={done}
+        center={center}
+        onAnother={() => {
+          setDone(null);
+          setCode('');
+          activate.reset();
+        }}
+      />
+    );
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault();
     activate.mutate();
   }
 
-  if (done) {
-    const until = done.accessEnd ? format.dateTime(new Date(done.accessEnd), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
-    return (
+  const codeError = CODE_ERRORS.find((name) => isApiError(activate.error, name));
+  const shell = { name: center.name, logoUrl: center.logoUrl, subtitle: t('runsOnMoov') };
+  return (
+    <NightShell
+      center={shell}
+      title={t('title')}
+      backHref="/"
+      backLabel={t('back')}
+      art={codeError ? { src: '/site/mascot-sad.webp', width: 320, height: 420, className: 'h-[170px] w-auto' } : { src: '/site/mascot-hint.webp', width: 320, height: 420, className: 'h-[170px] w-auto' }}
+      bubble={codeError ? t(`bubble.${codeError}`) : undefined}
+    >
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <h1 className="sr-only">{t('title')}</h1>
+        <SegmentedCode
+          label={t('code')}
+          hint={t('codeHint')}
+          groups={[4, 4, 4, 4]}
+          display={cleanCode(code)}
+          tone={codeError ? 'error' : 'normal'}
+          name="code"
+          value={code}
+          onChange={(e) => {
+            setCode(formatCode(e.target.value));
+            if (activate.isError) activate.reset();
+          }}
+          autoComplete="off"
+          autoCapitalize="characters"
+          autoCorrect="off"
+          spellCheck={false}
+          required
+          minLength={CODE_LENGTH + 3}
+          maxLength={CODE_LENGTH + 6}
+        />
+        {codeError ? (
+          <div role="alert" className="rounded-2xl border-2 border-negative bg-pill-negative-bg px-4 py-3 text-pill-negative-ink">
+            <p className="font-display text-lg font-bold">{t(`errorTitle.${codeError}`)}</p>
+            <p className="mt-0.5 text-[15px]">{errorText(activate.error)}</p>
+          </div>
+        ) : activate.isError ? (
+          <Notice tone="error">{errorText(activate.error)}</Notice>
+        ) : null}
+        {context.isError ? <Notice tone="error">{errorText(context.error)}</Notice> : null}
+        {needsTerms ? (
+          // Vùng bấm cả dòng, tối thiểu 44px (AGENTS.md, mục Giao diện).
+          <label className="flex min-h-11 items-start gap-3 text-[15px] text-site-text">
+            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 size-6 shrink-0 accent-site-green" />
+            <span>{t('terms', { center: center.name, version: context.data?.termsVersion ?? '' })}</span>
+          </label>
+        ) : null}
+        <button
+          type="submit"
+          disabled={!context.data || (needsTerms && !agreed) || activate.isPending}
+          aria-busy={activate.isPending}
+          className={`${BTN_ORANGE} w-full disabled:opacity-60`}
+        >
+          {t('submit')}
+        </button>
+        <p className="flex flex-wrap items-center justify-center gap-x-3 text-sm text-site-muted">
+          <span className="num">{t('signedInAs', { contact })}</span>
+          <button type="button" disabled={signOut.isPending} onClick={() => signOut.mutate()} className={`min-h-11 touch-manipulation font-display font-semibold text-site-navy underline underline-offset-4 ${FOCUS}`}>
+            {t('signOut')}
+          </button>
+        </p>
+      </form>
+    </NightShell>
+  );
+}
+
+/** "Mở khoá thành công!" (V3-06): hành tinh của khoá, hạn học, gợi ý cài app, vào thế giới. */
+function Success({ result, center, onAnother }: { result: Activated; center: Center; onAnother: () => void }) {
+  const t = useTranslations('student.activate');
+  const format = useFormatter();
+  // Thế giới của khoá chỉ có trong `/api/student/home` (trang chủ vừa được làm mới sau khi kích hoạt).
+  const home = useStudentHome();
+  const course = home.data?.courses?.find((item) => item.course?.courseId === result.courseId)?.course;
+  const world = worldOfCourse(result.courseId ?? '', course?.world);
+  const until = result.accessEnd ? format.dateTime(new Date(result.accessEnd), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+  // Khoá chưa có bản xuất bản thì chưa có bản đồ: về trang chủ (thẻ "Sắp mở"). Trang chủ đang tải lại sau khi kích hoạt:
+  // chờ xong mới biết khoá có bản đồ chưa, không dẫn nhầm.
+  const href = home.isFetching || !home.isSuccess ? null : course ? `/courses/${result.courseId}` : '/';
+
+  return (
+    <NightShell
+      center={{ name: center.name, logoUrl: center.logoUrl, subtitle: t('runsOnMoov') }}
+      art={{ src: planetImage(world), width: 320, height: 320, className: 'h-[200px] w-auto' }}
+      hero={
+        <>
+          <h1 className="font-display text-[30px] leading-tight font-bold">{t('doneTitle')}</h1>
+          <p className="num mt-1 font-display text-[15px] font-semibold text-site-sky-text">
+            {result.courseTitle}
+            {until ? ` · ${t('until', { date: until })}` : ''}
+          </p>
+        </>
+      }
+    >
       <div className="flex flex-col gap-4">
-        <Notice tone="success">
-          <p className="font-semibold">{t('doneTitle')}</p>
-          <p className="mt-1">{t(done.renewed ? 'doneRenewed' : 'done', { course: done.courseTitle ?? '', center: done.centerName ?? centerName })}</p>
-          <p className="num mt-1">{t('until', { date: until })}</p>
-        </Notice>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/" className="inline-flex h-11 items-center rounded-[var(--radius-control)] bg-primary px-4 text-sm font-medium text-white">
-            {t('toHome')}
+        <p role="status" className="text-base text-site-text-2">
+          {t(result.renewed ? 'doneRenewed' : 'done', { course: result.courseTitle ?? '', center: result.centerName ?? center.name })}
+        </p>
+        <InstallGuide center={center} />
+        {href ? (
+          <Link href={href} className={`${BTN_ORANGE} w-full`}>
+            {t('toWorld')}
+            <ArrowRightIcon size={20} stroke={2.5} />
           </Link>
-          <Button className="h-11" onClick={() => { setDone(null); setCode(''); activate.reset(); }}>
-            {t('another')}
-          </Button>
-        </div>
+        ) : (
+          <span aria-hidden="true" className={`${BTN_ORANGE} w-full opacity-60`}>
+            …
+          </span>
+        )}
+        <button type="button" onClick={onAnother} className={`mx-auto min-h-11 touch-manipulation font-display font-semibold text-site-navy underline underline-offset-4 ${FOCUS}`}>
+          {t('another')}
+        </button>
       </div>
-    );
-  }
-
-  return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <Intro title={t('title')} text={t('intro')} />
-      <p className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
-        <span>{t('signedInAs', { contact })}</span>
-        <Button variant="ghost" className="h-9 px-2" pending={signOut.isPending} onClick={() => signOut.mutate()}>
-          {t('signOut')}
-        </Button>
-      </p>
-      {activate.isError ? <Notice tone="error">{errorText(activate.error)}</Notice> : null}
-      {context.isError ? <Notice tone="error">{errorText(context.error)}</Notice> : null}
-      <TextField
-        label={t('code')}
-        name="code"
-        value={code}
-        onChange={(e) => setCode(formatCode(e.target.value))}
-        autoComplete="off"
-        autoCapitalize="characters"
-        autoCorrect="off"
-        spellCheck={false}
-        required
-        minLength={CODE_LENGTH + 3}
-        hint={t('codeHint')}
-        className="[&_input]:font-mono [&_input]:tracking-wider"
-      />
-      {needsTerms ? (
-        // Vùng bấm cả dòng, tối thiểu 44px (AGENTS.md, mục Giao diện).
-        <label className="flex min-h-11 items-start gap-3 text-sm">
-          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-accent" />
-          <span>{t('terms', { center: centerName, version: context.data?.termsVersion ?? '' })}</span>
-        </label>
-      ) : null}
-      <Button type="submit" variant="primary" className="h-11" pending={activate.isPending} disabled={!context.data || (needsTerms && !agreed)}>
-        {t('submit')}
-      </Button>
-    </form>
-  );
-}
-
-function Intro({ title, text }: { title: string; text: string }) {
-  return (
-    <div>
-      <h1 className="text-2xl font-semibold tracking-[-0.01em]">{title}</h1>
-      <p className="mt-1 text-sm text-muted">{text}</p>
-    </div>
-  );
-}
-
-function LoadingLine() {
-  const t = useTranslations('common');
-  return <p className="text-sm text-muted">{t('loading')}</p>;
-}
-
-function RetryNotice({ error, onRetry }: { error: unknown; onRetry: () => void }) {
-  const t = useTranslations('common');
-  const errorText = useErrorMessage();
-  return (
-    <div className="flex flex-col items-start gap-3">
-      <Notice tone="error">{errorText(error)}</Notice>
-      <Button onClick={onRetry}>{t('retry')}</Button>
-    </div>
+    </NightShell>
   );
 }

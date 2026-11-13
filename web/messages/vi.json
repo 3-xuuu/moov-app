@@ -205,15 +205,17 @@
     "login": {
       "title": "Đăng nhập",
       "identifier": "Số điện thoại hoặc email",
-      "identifierHint": "Chúng tôi gửi mã 6 số tới đây. Không cần mật khẩu.",
-      "send": "Gửi mã",
+      "identifierHint": "Mã 6 số gửi qua Zalo hoặc tin nhắn (với số điện thoại), hoặc vào hộp thư (với email).",
+      "send": "Gửi mã OTP",
       "codeTitle": "Nhập mã 6 số",
       "codeSent": "Đã gửi mã tới {to}.",
       "code": "Mã 6 số",
       "verify": "Đăng nhập",
       "resend": "Gửi lại mã",
-      "resendIn": "Gửi lại sau {seconds} giây",
-      "change": "Đổi số điện thoại hoặc email"
+      "resendIn": "Gửi lại mã sau {time}",
+      "change": "Đổi số điện thoại hoặc email",
+      "lead": "Dùng số điện thoại hoặc email của phụ huynh.",
+      "footnote": "Tài khoản tự tạo khi nhập đúng mã. Số này chỉ dùng để đăng nhập, trung tâm không thấy số đầy đủ."
     },
     "activate": {
       "title": "Kích hoạt khoá học",
@@ -222,14 +224,34 @@
       "codeHint": "16 ký tự, có thể gõ chữ thường hoặc bỏ dấu gạch.",
       "terms": "Tôi đồng ý Điều khoản sử dụng và Chính sách bảo mật của {center} (phiên bản {version}).",
       "submit": "Kích hoạt",
-      "doneTitle": "Kích hoạt thành công",
+      "doneTitle": "Mở khoá thành công!",
       "doneRenewed": "Đã gia hạn khoá \"{course}\" tại {center}. Tiến độ cũ được giữ nguyên.",
       "done": "Bạn đã có khoá \"{course}\" tại {center}.",
-      "until": "Học được đến hết ngày {date}.",
+      "until": "học đến {date}",
       "toHome": "Về trang khoá học",
       "another": "Nhập mã khác",
       "signedInAs": "Đang đăng nhập: {contact}",
-      "signOut": "Đổi tài khoản"
+      "signOut": "Đổi tài khoản",
+      "runsOnMoov": "Chạy trên Moov App",
+      "bubbleCode": "Chào em! Thẻ này mở một khoá học mới.",
+      "bubbleHello": "Chào em! Đăng nhập để bắt đầu nhé.",
+      "codeReady": "Mã trên thẻ đã điền sẵn",
+      "back": "Về trang chủ",
+      "toWorld": "Vào thế giới",
+      "bubble": {
+        "CODE_INVALID": "Hình như mã chưa đúng, em xem lại từng chữ nhé.",
+        "CODE_ALREADY_USED": "Ôi, mã này đã có bạn khác dùng rồi.",
+        "CODE_CANCELLED": "Mã này đã bị huỷ rồi.",
+        "CODE_EXPIRED": "Mã này đã hết hạn rồi.",
+        "ACTIVATION_LOCKED": "Em thử nhiều lần quá, nghỉ một lát nhé."
+      },
+      "errorTitle": {
+        "CODE_INVALID": "Mã không đúng",
+        "CODE_ALREADY_USED": "Mã đã được dùng",
+        "CODE_CANCELLED": "Mã đã bị huỷ",
+        "CODE_EXPIRED": "Mã đã hết hạn",
+        "ACTIVATION_LOCKED": "Tạm khoá nhập mã"
+      }
     },
     "devices": {
       "title": "Thiết bị",
@@ -239,7 +261,13 @@
       "register": "Đăng ký máy này",
       "remove": "Xoá",
       "removeLeft": "Còn {n} lần tự xoá trong năm (máy chưa học bài nào không tính).",
-      "lastSeen": "Dùng lần cuối {date}"
+      "lastSeen": "Dùng lần cuối {date}",
+      "used": "Đã dùng {used}/{max} máy",
+      "removeNamed": "Xoá {name}",
+      "confirmTitle": "Xoá \"{name}\"?",
+      "confirmText": "Máy đó sẽ đăng xuất. Tiến độ học không mất. Em còn {n} lượt tự xoá trong năm.",
+      "cancel": "Huỷ",
+      "confirmRemove": "Xoá máy"
     },
     "learn": {
       "signIn": "Đăng nhập để làm bài",
@@ -307,10 +335,20 @@
         "correctIs": "Đáp số đúng: {value} {unit}"
       },
       "error": {
-        "otherDevice": "Tài khoản của bạn đang học trên một máy khác. Học trên máy này?",
+        "otherDevice": "Mỗi lúc chỉ học được trên một máy. Học trên máy này?",
         "claim": "Học trên máy này",
         "toDevices": "Quản lý thiết bị",
-        "renew": "Nhập mã gia hạn"
+        "renew": "Gia hạn",
+        "otherDeviceTitle": "Em đang học trên máy khác",
+        "otherDeviceNote": "Máy kia sẽ dừng lại. Bài đã làm xong vẫn được lưu.",
+        "later": "Để sau",
+        "notRegisteredTitle": "Máy này chưa được đăng ký",
+        "expiredTitle": "Khoá học đã hết hạn",
+        "expiredText": "Nhập mã mới của khoá này để học tiếp.",
+        "progressKept": "Tiến độ của em vẫn còn nguyên.",
+        "renewLabel": "Mã gia hạn",
+        "renewHint": "Mã của khoá khác sẽ mở khoá đó, không gia hạn khoá này.",
+        "notRegisteredText": "Đăng ký máy ở mục Thiết bị trong menu Em."
       },
       "emptyLesson": "Bài học này chưa có bài tập nào.",
       "graphFailed": "Không vẽ được đồ thị này.",
@@ -341,7 +379,8 @@
         "days": "{count} ngày",
         "toMap": "Về bản đồ",
         "next": "Bài tiếp theo"
-      }
+      },
+      "waitingNetwork": "Đang chờ mạng…"
     },
     "worlds": {
       "sky": "Vườn Trên Mây",
@@ -426,7 +465,8 @@
       "preparingPill": "Sắp mở",
       "preparingText": "Thầy cô đang soạn bài. Khoá sẽ mở khi có bài.",
       "noMap": "Em chưa có khoá học nào để mở bản đồ.",
-      "retry": "Thử lại"
+      "retry": "Thử lại",
+      "signInBubble": "Chào em! Đăng nhập để học tiếp nhé."
     },
     "me": {
       "title": "Em",
@@ -466,6 +506,22 @@
       "signIn": "Đăng nhập để xem khoá học",
       "selectedLesson": "Bài đang chọn",
       "learningNow": "Đang học"
+    },
+    "install": {
+      "title": "Thêm app vào màn hình chính",
+      "lead": "Mở học nhanh như app thật.",
+      "step": "Bước {n}",
+      "iosShare": "Bấm nút Chia sẻ ở thanh dưới Safari",
+      "iosAdd": "Chọn \"Thêm vào MH chính\"",
+      "iosNote": "Trên iPhone, lần đầu mở app vừa cài cần đăng nhập lại một lần.",
+      "android": "Cài app"
+    },
+    "pwa": {
+      "offlineTitle": "Mất mạng",
+      "offlineText": "Đáp án vẫn giữ trên máy. Có mạng thì em bấm nộp lại.",
+      "updateTitle": "Có bản mới của app",
+      "updateText": "Tải lại sau khi xong câu này.",
+      "reload": "Tải lại"
     }
   },
   "moovAdmin": {

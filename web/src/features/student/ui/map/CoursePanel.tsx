@@ -1,6 +1,7 @@
 'use client';
 
 import { useFormatter, useTranslations } from 'next-intl';
+import { useId } from 'react';
 import { ProgressBar } from '../ProgressBar';
 import { CheckIcon } from '../hub/icons';
 import { CARD, FOCUS } from '../hub/styles';
@@ -13,13 +14,15 @@ import { lessonDone, type CourseState, type MapLesson } from './model';
 export function CoursePanel({ course, lessons, currentModule, compact = false }: { course: CourseState; lessons: MapLesson[]; currentModule: number; compact?: boolean }) {
   const t = useTranslations('student.map');
   const format = useFormatter();
+  // Bảng này có hai bản cùng lúc (điện thoại dưới con đường, máy tính ở cột phải): id phải khác nhau.
+  const titleId = useId();
   const done = course.lessonsDone ?? 0;
   const total = course.lessonsTotal ?? 0;
 
   return (
-    <section aria-labelledby="panel-title" className={`px-5 py-5 ${CARD}`}>
+    <section aria-labelledby={titleId} className={`px-5 py-5 ${CARD}`}>
       <p className="font-display text-[13px] font-semibold text-site-muted">{t('yourCourse')}</p>
-      <h2 id="panel-title" className="mt-0.5 font-display text-2xl leading-tight font-bold text-site-ink">
+      <h2 id={titleId} className="mt-0.5 font-display text-2xl leading-tight font-bold text-site-ink">
         {course.title}
       </h2>
       {course.description ? <p className="mt-1.5 text-[15px] text-site-text-2">{course.description}</p> : null}

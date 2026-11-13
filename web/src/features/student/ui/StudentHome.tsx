@@ -8,8 +8,8 @@ import { CodeCard } from './hub/CodeCard';
 import { useStudentEnrollments, useStudentHome } from './hub/queries';
 import { ResumeHero } from './hub/ResumeHero';
 import { StreakCard } from './hub/StreakCard';
-import { CARD } from './hub/styles';
 import { WorldCards } from './hub/WorldCards';
+import { NightShell } from './auth/NightShell';
 import { StudentLogin } from './StudentLogin';
 import { STUDENT_ME_KEY, useStudentMe } from './useStudentMe';
 
@@ -18,18 +18,22 @@ import { STUDENT_ME_KEY, useStudentMe } from './useStudentMe';
  * "Học tiếp" lớn nhất. Máy tính hai cột: cột chính là học tiếp và các thế giới, cột phải là chuỗi ngày và ô nhập mã.
  * Nhiệm vụ hằng ngày, Phòng thi, Kiểm tra trình độ, Cửa hàng của Figma chưa làm (GĐ2 hoặc chưa có trong api).
  */
-export function StudentHome({ centerName }: { centerName: string }) {
+export function StudentHome({ centerName, logoUrl }: { centerName: string; logoUrl: string | null }) {
   const t = useTranslations('student.hub');
   const queryClient = useQueryClient();
   const me = useStudentMe();
 
   if (me.isPending) return <HomeSkeleton />;
   if (!me.data) {
+    // Chưa đăng nhập (V3-01, V3-02): màn cửa vào nền navy phủ cả thanh điều hướng.
     return (
-      <div className={`mx-auto mt-4 flex max-w-md flex-col gap-5 p-6 ${CARD}`}>
-        <h1 className="font-display text-2xl font-bold text-site-ink">{t('signIn')}</h1>
+      <NightShell
+        center={{ name: centerName, logoUrl, subtitle: t('runsOnMoov') }}
+        art={{ src: '/site/mascot-wave.webp', width: 327, height: 480, className: 'h-[170px] w-auto' }}
+        bubble={t('signInBubble')}
+      >
         <StudentLogin onLoggedIn={(session) => queryClient.setQueryData(STUDENT_ME_KEY, session)} />
-      </div>
+      </NightShell>
     );
   }
   return <SignedInHome centerName={centerName} />;

@@ -1,12 +1,13 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { lessonKey } from '@/features/student/ui/LessonScreen';
 import { BTN_ORANGE, FOCUS } from '@/features/student/ui/hub/styles';
+import { useOnline } from '@/features/student/ui/pwa/pwa';
 import { StudentError } from '@/features/student/ui/StudentError';
 import { CheckIcon, CloseIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
@@ -25,7 +26,7 @@ type AttemptResult = components['schemas']['AttemptResult'];
 type LessonView = components['schemas']['LessonView'];
 
 /** Tóm tắt một lần nộp cho màn hoàn thành bài học (XP, đúng sai, chuỗi ngày). */
-export type AttemptSummary = { graded: boolean; correct: boolean; xpGained: number; streak: number | null };
+export type AttemptSummary = { graded: boolean; counted: boolean; correct: boolean; xpGained: number; streak: number | null };
 
 /**
  * Một bài tập: hiện player, nộp, hiện kết quả. Điểm do server chấm; đáp án đúng và lời giải chỉ có trong phản hồi sau khi
@@ -94,6 +95,7 @@ function Attempt({
   const [result, setResult] = useState<AttemptResult | null>(null);
   const attemptId = useRef<string | null>(null);
   const graded = activity.type !== 'CONTENT' && activity.type !== 'FLASHCARD';
+  const online = useOnline();
 
   const submit = useMutation({
     mutationFn: (body: Answer) => {
@@ -103,9 +105,12 @@ function Attempt({
     onSuccess: (data) => {
       attemptId.current = null;
       setResult(data);
-      // Gửi lại (replay) trả kết quả đã lưu: không cộng XP lần hai vào màn hoàn thành.
-      if (!data.replay) onResult?.({ graded, correct: data.correct ?? false, xpGained: data.xpGained ?? 0, streak: data.streak ?? null });
-      void queryClient.invalidateQueries({ queryKey: ['student', 'course', courseId] });
+      // Kể cả `replay`: gửi lại cùng id chỉ xảy ra khi phản hồi lần trước không tới máy (sau khi tới, id đã bỏ), nên lần nộp
+      // đó chưa được tính ở màn hoàn thành.
+      onResult?.({ graded, counted: data.counted ?? false, correct: data.correct ?? false, xpGained: data.xpGained ?? 0, streak: data.streak ?? null });
+      // Sườn khoá: chỉ đánh dấu cũ, không tải lại ngay. Màn làm bài đang theo dõi key này (tên khoá, bài tiếp theo), tải lại sau
+      // mỗi câu là một lượt qua cổng máy đang học vô ích; bản đồ tự tải khi mở lại.
+      void queryClient.invalidateQueries({ queryKey: ['student', 'course', courseId], refetchType: 'none' });
       // Trang chủ (học tiếp, tiến độ) và chuỗi ngày, XP ở thanh trên đổi sau mỗi lần nộp.
       void queryClient.invalidateQueries({ queryKey: ['student', 'home'] });
       void queryClient.invalidateQueries({ queryKey: ['student', 'progress'] });
@@ -138,6 +143,12 @@ function Attempt({
 
       {submit.isError ? <StudentError error={submit.error} onResolved={() => submit.reset()} /> : null}
 
+      {/* Vùng đọc kết quả luôn có trong trang từ lúc mở bài, chỉ đổi chữ: trình đọc màn hình hay bỏ qua vùng live chèn vào kèm
+          sẵn nội dung (dải phản hồi xuất hiện cùng lúc với chữ của nó). */}
+      <p role="status" className="sr-only">
+        {result ? resultTitle(result, graded, t) : ''}
+      </p>
+
       {result ? (
         <FeedbackBar
           result={result}
@@ -150,14 +161,16 @@ function Attempt({
         />
       ) : (
         <ActionBar>
+          {/* Mất mạng (V3-16): nút chờ mạng thay vì bấm rồi báo lỗi. Câu trả lời vẫn nằm trên màn hình, có mạng thì nộp với cùng
+              `clientAttemptId` nếu lần trước đã gửi đi. */}
           <button
             type="button"
-            disabled={current === null || submit.isPending}
+            disabled={current === null || submit.isPending || !online}
             aria-busy={submit.isPending}
             onClick={() => (current ? submit.mutate(current) : undefined)}
             className={`${BTN_ORANGE} w-full disabled:opacity-50 sm:w-auto sm:min-w-64`}
           >
-            {graded ? t('submit') : t('done')}
+            {online ? (graded ? t('submit') : t('done')) : t('waitingNetwork')}
           </button>
         </ActionBar>
       )}
@@ -165,12 +178,30 @@ function Attempt({
   );
 }
 
-/** Thanh nút ghim đáy màn hình (V1-06): trên điện thoại ngón cái với tới, chừa safe-area. */
+/**
+ * Thanh nút ghim đáy màn hình (V1-06): trên điện thoại ngón cái với tới, chừa safe-area. Cao tối đa 60% màn hình, nội dung
+ * dài (lời giải) thì cuộn trong thanh. Chiều cao đo bằng ResizeObserver và đặt vào biến CSS `--action-bar` của trang;
+ * `LessonScreen` chừa đúng khoảng đó dưới bài, để đáp án cuối và nhãn "Đáp án đúng" không bao giờ nằm dưới thanh.
+ */
 function ActionBar({ children, tone = 'bg-white border-site-lift' }: { children: ReactNode; tone?: string }) {
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = bar.current;
+    if (!node) return;
+    const root = document.documentElement.style;
+    const observer = new ResizeObserver(() => root.setProperty('--action-bar', `${node.offsetHeight}px`));
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      root.removeProperty('--action-bar');
+    };
+  }, []);
   return (
-    <div className={`fixed inset-x-0 bottom-0 z-20 border-t-2 pb-[max(env(safe-area-inset-bottom),1rem)] ${tone}`}>
-      <div className="mx-auto flex w-full max-w-[1180px] flex-wrap items-center justify-end gap-3 px-4 pt-4 sm:px-7">{children}</div>
-    </div>
+    <>
+      <div ref={bar} className={`fixed inset-x-0 bottom-0 z-20 max-h-[60dvh] overflow-y-auto overscroll-contain border-t-2 pb-[max(env(safe-area-inset-bottom),1rem)] ${tone}`}>
+        <div className="mx-auto flex w-full max-w-[1180px] flex-wrap items-center justify-end gap-3 px-4 pt-4 sm:px-7">{children}</div>
+      </div>
+    </>
   );
 }
 
@@ -179,6 +210,15 @@ const TONES = {
   partial: { bar: 'bg-site-orange-soft border-site-orange', title: 'text-site-orange-ink', button: 'bg-site-orange text-site-night shadow-[0_5px_0_var(--site-orange-edge)]', mascot: '/site/mascot-hint.webp' },
   wrong: { bar: 'bg-pill-negative-bg border-negative', title: 'text-pill-negative-ink', button: 'bg-negative text-white shadow-[0_5px_0_var(--site-edge-ink)]', mascot: '/site/mascot-sad.webp' },
 } as const;
+
+function resultKind(result: AttemptResult, graded: boolean): 'right' | 'partial' | 'wrong' {
+  if (!graded || result.correct) return 'right';
+  return (result.fraction ?? 0) > 0 ? 'partial' : 'wrong';
+}
+
+function resultTitle(result: AttemptResult, graded: boolean, t: (key: string) => string): string {
+  return graded ? t(`result.${resultKind(result, graded)}`) : t('result.done');
+}
 
 /**
  * Dải phản hồi sau khi nộp (V1-08, V3-10): đúng, gần đúng hay sai bằng chữ và icon (không chỉ màu), điểm, lời giải, robot
@@ -202,13 +242,12 @@ function FeedbackBar({
   onRetry: (() => void) | null;
 }) {
   const t = useTranslations('student.learn');
-  const fraction = result.fraction ?? 0;
-  const kind = !graded || result.correct ? 'right' : fraction > 0 ? 'partial' : 'wrong';
+  const kind = resultKind(result, graded);
   const tone = TONES[kind];
-  const title = !graded ? t('result.done') : t(`result.${kind}`);
+  const title = resultTitle(result, graded, t);
   return (
     <ActionBar tone={tone.bar}>
-      <div role="status" className="flex min-w-0 flex-1 basis-[22rem] items-start gap-3 lg:gap-5">
+      <div className="flex min-w-0 flex-1 basis-[22rem] items-start gap-3 lg:gap-5">
         {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh trong public/site */}
         <img src={tone.mascot} alt="" width={96} height={110} className="hidden h-[110px] w-auto shrink-0 -translate-y-6 sm:block" />
         <div className="min-w-0">

@@ -13,5 +13,10 @@ export default async function ActivatePage({ params, searchParams }: Props) {
   const { code } = await searchParams;
   const center = await getPublicCenter(slug);
   if (!center) notFound();
-  return <ActivateScreen initialCode={typeof code === 'string' ? code.slice(0, 40) : ''} centerName={center.appName ?? center.name ?? slug} />;
+  return (
+    <ActivateScreen
+      initialCode={typeof code === 'string' ? code.slice(0, 40) : ''}
+      center={{ name: center.appName ?? center.name ?? slug, logoUrl: center.logoUrl ?? null }}
+    />
+  );
 }

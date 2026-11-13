@@ -57,7 +57,7 @@ export function MatchPlayer({ activity, feedback, onChange }: PlayerProps<'MATCH
             const correctRight = correctPairs[left.id];
             return (
               <div key={left.id} className="flex flex-col gap-1">
-                <Choice selected={selected === left.id || (paired !== undefined && !done)} verdict={verdict} verdictLabel={verdict === 'right' ? t('right') : t('wrong')} disabled={done} onClick={() => tapLeft(left.id)}>
+                <Choice compact selected={selected === left.id || (paired !== undefined && !done)} verdict={verdict} verdictLabel={verdict === 'right' ? t('right') : t('wrong')} disabled={done} onClick={() => tapLeft(left.id)}>
                   {left.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element -- URL ký đổi mỗi giờ (AGENTS.md, mục Giao diện)
                     <img src={left.imageUrl} alt="" width={96} height={96} className="mb-1 h-auto max-h-16 w-auto rounded-[var(--radius-control)]" />
@@ -72,7 +72,7 @@ export function MatchPlayer({ activity, feedback, onChange }: PlayerProps<'MATCH
         </div>
         <div className="flex flex-col gap-2" role="group" aria-label={t('rights')}>
           {activity.rights.map((right) => (
-            <Choice key={right.id} selected={usedRights.has(right.id)} disabled={done} onClick={() => tapRight(right.id)}>
+            <Choice compact key={right.id} selected={usedRights.has(right.id)} disabled={done} onClick={() => tapRight(right.id)}>
               {right.text}
             </Choice>
           ))}

@@ -74,7 +74,8 @@ test('tạo khoá và lô mã, tải Excel và PDF thẻ in, huỷ một mã; h�
   const email = `${unique('hs')}@example.com`;
   const phone = await (await browser.newContext({ locale: 'vi-VN', viewport: { width: 390, height: 844 } })).newPage();
   await phone.goto(studentUrl(center.slug, `/activate?code=${display(code)}`));
-  await expect(phone.getByRole('heading', { name: 'Kích hoạt khoá học' })).toBeVisible();
+  await expect(phone.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
+  await expect(phone.getByText('Mã trên thẻ đã điền sẵn')).toBeVisible();
   await studentLogin(phone, email);
 
   // Mã đã điền sẵn từ link; lần đầu vào trung tâm phải tick đồng ý Điều khoản.
@@ -83,13 +84,13 @@ test('tạo khoá và lô mã, tải Excel và PDF thẻ in, huỷ một mã; h�
   await expect(submit).toBeDisabled();
   await phone.getByLabel(/Tôi đồng ý/).check();
   await submit.click();
-  await expect(phone.getByText('Kích hoạt thành công')).toBeVisible();
+  await expect(phone.getByRole('heading', { name: 'Mở khoá thành công!' })).toBeVisible();
   await expect(phone.getByText(/Bạn đã có khoá "Cambridge Starters"/)).toBeVisible();
   // Không có thanh cuộn ngang trên điện thoại.
   expect(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   // Trang chủ có khoá vừa kích hoạt. Khoá tối thiểu của Code Engine chưa xuất bản bài nên là thẻ "Sắp mở".
-  await phone.getByRole('link', { name: 'Về trang khoá học' }).click();
+  await phone.getByRole('link', { name: 'Vào thế giới' }).click();
   await expect(phone.getByRole('heading', { name: 'Cambridge Starters' })).toBeVisible();
   await expect(phone.getByText('Sắp mở', { exact: true })).toBeVisible();
   await expect(phone.getByRole('heading', { name: 'Khoá học sắp mở' })).toBeVisible();
@@ -127,7 +128,7 @@ test('mã sai báo lỗi, sai 5 lần thì khoá kích hoạt', async ({ page, b
   for (let i = 0; i < 4; i++) {
     await student.getByLabel('Mã kích hoạt').fill(`ABCD-2345-EFGH-67${80 + i}`);
     await student.getByRole('button', { name: 'Kích hoạt', exact: true }).click();
-    await expect(student.getByText(/Mã không đúng|Bạn nhập sai quá nhiều lần/)).toBeVisible();
+    await expect(student.getByRole('alert').filter({ hasText: /Mã không đúng|Bạn nhập sai quá nhiều lần/ })).toBeVisible();
   }
   await student.getByLabel('Mã kích hoạt').fill('ABCD-2345-EFGH-6799');
   await student.getByRole('button', { name: 'Kích hoạt', exact: true }).click();

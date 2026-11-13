@@ -21,6 +21,10 @@ export function buildCsp(nonce: string, dev: boolean): string {
     'media-src': ["'self'", 'blob:', MEDIA_ORIGIN],
     'font-src': ["'self'"],
     'connect-src': ["'self'", ...(dev ? ['ws:', 'wss:'] : [])],
+    // Service worker của app học sinh (`/sw.js`). Phải khai riêng: không có dòng này thì trình duyệt lấy theo `script-src`,
+    // mà `strict-dynamic` bỏ qua 'self', nên đăng ký service worker bị chặn.
+    'worker-src': ["'self'"],
+    'manifest-src': ["'self'"],
     'frame-src': ['https://www.youtube-nocookie.com', 'https://player.vimeo.com'],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],

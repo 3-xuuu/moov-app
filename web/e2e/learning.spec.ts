@@ -112,11 +112,10 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
   await student.getByRole('button', { name: 'Đăng nhập' }).click();
   await student.getByLabel(/Tôi đồng ý/).check();
   await student.getByRole('button', { name: 'Kích hoạt', exact: true }).click();
-  await expect(student.getByText('Kích hoạt thành công')).toBeVisible();
+  await expect(student.getByRole('heading', { name: 'Mở khoá thành công!' })).toBeVisible();
 
-  // ── Sườn khoá ──
-  await student.getByRole('link', { name: 'Về trang khoá học' }).click();
-  await student.getByRole('link', { name: /Cambridge Starters/ }).click();
+  // ── Sườn khoá: "Vào thế giới" mở thẳng bản đồ khoá vừa kích hoạt ──
+  await student.getByRole('link', { name: 'Vào thế giới' }).click();
   await expect(student.getByRole('heading', { name: 'Cambridge Starters', level: 1 })).toBeVisible();
   const csp = (await student.request.get(student.url())).headers()['content-security-policy'];
   expect(csp).toContain("frame-ancestors 'none'");
@@ -173,19 +172,19 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
   await expect(student.getByRole('button', { name: 'Kiểm tra đáp án' })).toBeDisabled();
   await student.getByRole('radio', { name: 'dog' }).click();
   await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
-  await expect(student.getByText('Chưa đúng')).toBeVisible();
+  await expect(student.getByRole('status').filter({ hasText: 'Chưa đúng' })).toBeVisible();
   await expect(student.getByText(SECRET)).toBeVisible();
   await student.getByRole('button', { name: 'Làm lại' }).click();
   await student.getByRole('radio', { name: 'cat' }).click();
   await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
-  await expect(student.getByText('Chính xác')).toBeVisible();
+  await expect(student.getByRole('status').filter({ hasText: 'Chính xác' })).toBeVisible();
   await expect(student.getByText('Lần làm lại không tính thêm điểm')).toBeVisible();
   await student.getByRole('button', { name: 'Tiếp tục' }).click();
 
   // 4. FILL_BLANK
   await student.getByLabel('Chỗ trống 1').fill('am');
   await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
-  await expect(student.getByText('Chính xác')).toBeVisible();
+  await expect(student.getByRole('status').filter({ hasText: 'Chính xác' })).toBeVisible();
   await student.getByRole('button', { name: 'Tiếp tục' }).click();
 
   // 5. MATCH: nối bằng chạm, không kéo.
@@ -197,19 +196,19 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
   await lefts.getByRole('button', { name: /^cat/ }).click();
   await rights.getByRole('button', { name: 'mèo' }).click();
   await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
-  await expect(student.getByText('Chính xác')).toBeVisible();
+  await expect(student.getByRole('status').filter({ hasText: 'Chính xác' })).toBeVisible();
   await student.getByRole('button', { name: 'Tiếp tục' }).click();
 
   // 6. ORDER: thứ tự phát ra là ngẫu nhiên, nên chỉ kiểm tra nút đổi chỗ hoạt động và nộp được.
   await student.getByRole('button', { name: /^Đưa xuống: / }).first().click();
   await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
-  await expect(student.getByText(/Chính xác|Gần đúng rồi|Chưa đúng/)).toBeVisible();
+  await expect(student.getByRole('status').filter({ hasText: /Chính xác|Gần đúng rồi|Chưa đúng/ })).toBeVisible();
   await student.getByRole('button', { name: 'Tiếp tục' }).click();
 
   // 7. NUMERIC
   await student.getByLabel('Đáp số').fill('5');
   await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
-  await expect(student.getByText('Chính xác')).toBeVisible();
+  await expect(student.getByRole('status').filter({ hasText: 'Chính xác' })).toBeVisible();
   await student.getByRole('button', { name: 'Hoàn thành bài học' }).click();
 
   // ── Kết quả ──

@@ -11,7 +11,7 @@ import { worldOfCourse } from '@/shared/worlds';
 import { MapIcon } from './hub/icons';
 import { CARD, FOCUS } from './hub/styles';
 import { LessonComplete, type SessionStats } from './lesson/LessonComplete';
-import { flattenLessons, type CourseState } from './map/model';
+import { flattenLessons, isExam, type CourseState } from './map/model';
 import { ProgressBar } from './ProgressBar';
 import { StudentError } from './StudentError';
 import { useStudentMe } from './useStudentMe';
@@ -82,8 +82,9 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
   const record = (summary: AttemptSummary) =>
     setStats((old) => ({
       xp: old.xp + summary.xpGained,
-      graded: old.graded + (summary.graded ? 1 : 0),
-      correct: old.correct + (summary.graded && summary.correct ? 1 : 0),
+      // Độ chính xác chỉ tính lần làm ĐẦU của mỗi bài (`counted`, như điểm): làm lại sau khi sai không thêm câu vào "đúng X/Y".
+      graded: old.graded + (summary.graded && summary.counted ? 1 : 0),
+      correct: old.correct + (summary.graded && summary.counted && summary.correct ? 1 : 0),
       streak: summary.streak ?? old.streak,
       seconds: old.seconds,
     }));
@@ -144,7 +145,7 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[920px] flex-1 px-4 pt-5 pb-56 lg:pt-8">
+      <main className="mx-auto w-full max-w-[920px] flex-1 px-4 pt-5 pb-[calc(var(--action-bar,0px)+2rem)] lg:pt-8">
         {total === 0 ? <p className={`p-5 ${CARD}`}>{t('emptyLesson')}</p> : null}
         {total > 0 && !current ? (
           <LessonComplete
@@ -152,7 +153,7 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
             lessonTitle={lesson.title ?? ''}
             number={position >= 0 ? position + 1 : null}
             stats={stats}
-            next={lessons.slice(position + 1).find((item) => item.lesson.kind !== 'EXAM') ?? null}
+            next={position >= 0 ? (lessons.slice(position + 1).find((item) => !isExam(item.lesson) && (item.lesson.activitiesTotal ?? 0) > 0) ?? null) : null}
           />
         ) : null}
         {current ? (

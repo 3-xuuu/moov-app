@@ -19,8 +19,9 @@ export function MapRedirect() {
   const router = useRouter();
   const me = useStudentMe();
   const home = useStudentHome();
-  const enrollments = useStudentEnrollments();
   const target = mapCourseId(home.data);
+  // Danh sách khoá đã kích hoạt chỉ cần cho câu báo khi không có bản đồ để mở.
+  const enrollments = useStudentEnrollments(home.isSuccess && !target);
 
   useEffect(() => {
     if (target) router.replace(`/courses/${target}`);
@@ -46,7 +47,7 @@ export function MapRedirect() {
       </Card>
     );
   }
-  if (home.isPending || enrollments.isPending || target) return <p className="text-base text-site-muted">…</p>;
+  if (home.isPending || target || enrollments.isPending) return <p className="text-base text-site-muted">…</p>;
   const preparing = preparingCourses(home.data, enrollments.data).some((item) => !item.expired);
   return (
     <Card>

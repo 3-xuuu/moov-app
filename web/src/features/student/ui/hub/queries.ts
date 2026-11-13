@@ -25,9 +25,9 @@ export function useStudentHome() {
  * Mọi khoá đã kích hoạt ở trung tâm này, kể cả khoá chưa xuất bản bản nào. `/api/student/home` bỏ qua khoá chưa xuất bản
  * (không có sườn để tính tiến độ), nên trang chủ cần danh sách này để em vừa nhập mã vẫn thấy khoá của mình.
  */
-export function useStudentEnrollments() {
+export function useStudentEnrollments(enabled = true) {
   const me = useStudentMe();
-  return useQuery({ queryKey: ['student', 'enrollments'], queryFn: () => api.get<Enrollment[]>('/api/student/enrollments'), enabled: !!me.data });
+  return useQuery({ queryKey: ['student', 'enrollments'], queryFn: () => api.get<Enrollment[]>('/api/student/enrollments'), enabled: enabled && !!me.data });
 }
 
 /** Khoá đã kích hoạt nhưng chưa có bản xuất bản: không nằm trong `home.courses`. */
