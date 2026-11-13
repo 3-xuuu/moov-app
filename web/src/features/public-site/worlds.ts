@@ -1,25 +1,10 @@
+import { findWorld, WORLDS, type WorldInfo } from '@/shared/worlds';
+
 /**
- * Tám thế giới học của trang công khai (thư viện thế giới V0-05 của Figma v3). Một mảng duy nhất cho dải cuộn ở trang chủ,
- * lưới ở /worlds và trang riêng /worlds/<slug>. `key` là khoá chữ ở `site.home` (tên, môn), `slug` là khoá ở `site.worlds`
- * (giới thiệu, khoá mẫu) và là đường dẫn. Api chưa gắn thế giới vào khoá học (plan mục "Web công khai", phần còn lại):
- * đây là nội dung giới thiệu, không phải dữ liệu thật của khoá.
+ * Dữ liệu thế giới riêng của trang công khai (bản đồ, hành tinh trang trí thẻ trung tâm). Danh sách tám thế giới nằm ở
+ * `shared/worlds.ts`, dùng chung với app học sinh. `slug` cũng là khoá ở `site.worlds` (giới thiệu, khoá mẫu) và đường dẫn.
  */
-export const WORLDS = [
-  { key: 'world1', slug: 'sky', planet: 'planet-sky' },
-  { key: 'world2', slug: 'jungle', planet: 'planet-jungle' },
-  { key: 'world3', slug: 'ocean', planet: 'planet-ocean' },
-  { key: 'world4', slug: 'pyramid', planet: 'planet-desert' },
-  { key: 'world5', slug: 'space', planet: 'planet-space' },
-  { key: 'world6', slug: 'robot', planet: 'planet-robot' },
-  { key: 'world7', slug: 'ice', planet: 'planet-ice' },
-  { key: 'world8', slug: 'castle', planet: 'planet-castle' },
-] as const;
-
-export type WorldInfo = (typeof WORLDS)[number];
-
-export function findWorld(slug: string): WorldInfo | undefined {
-  return WORLDS.find((world) => world.slug === slug);
-}
+export { findWorld, WORLDS, type WorldInfo };
 
 /** Ảnh bản đồ 16:9 của thế giới (`public/site/world-map-<slug>.webp`, 1280x720, chuyển từ `docs/design/assets/map-*.jpg`). */
 export function worldMap(world: WorldInfo): string {

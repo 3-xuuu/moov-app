@@ -29,7 +29,8 @@ import java.util.UUID;
 @Service
 class LearningService {
 
-    record CourseSummary(UUID courseId, String title, String description, Instant accessEnd, boolean expired,
+    /** @param world thế giới của khoá (null: web tự chọn theo id khoá) */
+    record CourseSummary(UUID courseId, String title, String description, String world, Instant accessEnd, boolean expired,
                          int lessonsTotal, int lessonsDone, int activitiesTotal, int activitiesDone) {
     }
 
@@ -43,7 +44,7 @@ class LearningService {
     record ModuleState(UUID id, String title, List<LessonState> lessons) {
     }
 
-    record CourseState(UUID courseId, String title, String description, Instant accessEnd, int version,
+    record CourseState(UUID courseId, String title, String description, String world, Instant accessEnd, int version,
                        int lessonsTotal, int lessonsDone, int activitiesTotal, int activitiesDone, List<ModuleState> modules) {
     }
 
@@ -105,7 +106,7 @@ class LearningService {
                     return new LessonState(lesson.id(), lesson.title(), lesson.kind(), lesson.timeLimitMinutes(), states.size(), (int) states.stream().filter(ActivityState::done).count(), states);
                 }).toList())).toList();
         CourseSummary totals = summary(outline, entitlement, done, Instant.now());
-        return new CourseState(courseId, outline.title(), outline.description(), entitlement.accessEnd(), outline.version(),
+        return new CourseState(courseId, outline.title(), outline.description(), outline.world(), entitlement.accessEnd(), outline.version(),
                 totals.lessonsTotal(), totals.lessonsDone(), totals.activitiesTotal(), totals.activitiesDone(), modules);
     }
 
@@ -185,7 +186,7 @@ class LearningService {
                 }
             }
         }
-        return new CourseSummary(outline.courseId(), outline.title(), outline.description(), entitlement.accessEnd(), !entitlement.activeAt(now),
+        return new CourseSummary(outline.courseId(), outline.title(), outline.description(), outline.world(), entitlement.accessEnd(), !entitlement.activeAt(now),
                 lessons, lessonsDone, activities, activitiesDone);
     }
 

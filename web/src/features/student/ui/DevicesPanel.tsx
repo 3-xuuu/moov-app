@@ -35,8 +35,8 @@ export function DevicesPanel() {
   const error = remove.error ?? register.error;
 
   return (
-    <section aria-labelledby="devices-title" className="rounded-[var(--radius-card)] border border-border bg-surface p-4">
-      <h2 id="devices-title" className="text-base font-semibold">{t('title')}</h2>
+    <section aria-labelledby="devices-title" className="rounded-[20px] border-2 border-site-lift bg-white p-5 shadow-[0_4px_0_var(--site-lift)]">
+      <h2 id="devices-title" className="font-display text-lg font-bold text-site-ink">{t('title')}</h2>
       <p className="mt-1 text-sm text-muted">{t('hint', { max: list.maxDevices ?? 0 })}</p>
       {list.currentRegistered ? null : (
         <div className="mt-3"><Notice tone="info">{t('notRegistered')}</Notice></div>

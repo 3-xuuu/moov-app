@@ -1,0 +1,198 @@
+'use client';
+
+/* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useLocale, useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
+import { locales, rememberLocale, type Locale } from '@/i18n/config';
+import { api } from '@/shared/api/http';
+import { centerUrl, platformUrl } from '@/shared/urls';
+import { useOrigin } from '@/shared/useOrigin';
+import { CenterAvatar } from '@/shared/ui/CenterAvatar';
+import { DevicesPanel } from '../DevicesPanel';
+import { STUDENT_ME_KEY, useStudentMe } from '../useStudentMe';
+import { CheckIcon, ExternalIcon, GlobeIcon, LogOutIcon } from './icons';
+import { useStudentCenters, useStudentProgress, type StudentCenter } from './queries';
+import { CARD, FOCUS } from './styles';
+import { StudentAvatar } from './StudentAvatar';
+
+/** Tên mỗi ngôn ngữ viết bằng chính ngôn ngữ đó. */
+const LANGUAGE_NAMES: Record<Locale, string> = { vi: 'Tiếng Việt', en: 'English' };
+
+/**
+ * Menu "Em" (V3-17): hồ sơ (biệt danh, chuỗi ngày), trung tâm của em, ngôn ngữ, thiết bị, đăng xuất. Âm thanh hiệu ứng
+ * (chưa có âm thanh) và Chế độ phụ huynh (GĐ2) của Figma chưa làm. Thiết bị hiện ngay trên màn này thay vì màn riêng V3-14.
+ */
+export function MeScreen() {
+  const t = useTranslations('student.me');
+  const me = useStudentMe();
+  if (me.isPending) return null;
+  if (!me.data) return <SignedOut />;
+
+  return (
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
+      <h1 className="sr-only">{t('title')}</h1>
+      <ProfileCard contact={me.data.student?.contact ?? ''} />
+      <CentersSection />
+      <SettingsSection />
+      <DevicesPanel />
+      <SignOutButton />
+    </div>
+  );
+}
+
+function SignedOut() {
+  const t = useTranslations('student.me');
+  return (
+    <div className={`mx-auto max-w-md p-6 ${CARD}`}>
+      <p className="text-base text-site-text-2">{t('signedOut')}</p>
+    </div>
+  );
+}
+
+function ProfileCard({ contact }: { contact: string }) {
+  const t = useTranslations('student.me');
+  const progress = useStudentProgress();
+  const nickname = progress.data?.nickname;
+  return (
+    <section className="flex items-center gap-4 rounded-[24px] bg-site-navy px-5 py-5 text-white shadow-[0_5px_0_var(--site-navy-deep)]">
+      <StudentAvatar size={64} />
+      <div className="min-w-0">
+        <p className="truncate font-display text-xl font-bold">{nickname ?? t('noNickname')}</p>
+        <p className="num truncate text-sm text-site-sky-text">{contact}</p>
+        {progress.data ? (
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/12 py-1 pr-3 pl-1 font-display text-sm font-semibold">
+            <img src="/site/badge-streak.webp" alt="" width={22} height={22} className="size-[22px]" />
+            {t('streak', { count: progress.data.streak ?? 0 })}
+          </p>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function CentersSection() {
+  const t = useTranslations('student.me');
+  const centers = useStudentCenters();
+  return (
+    <section aria-labelledby="me-centers">
+      <h2 id="me-centers" className="mb-2 px-1 font-display text-base font-semibold text-site-muted">
+        {t('centers')}
+      </h2>
+      <ul className={`overflow-hidden ${CARD}`}>
+        {centers.isPending ? <li className="px-4 py-4 text-sm text-site-muted">…</li> : null}
+        {(centers.data ?? []).map((center) => (
+          <li key={center.slug} className="border-t-2 border-site-paper first:border-t-0">
+            <CenterItem center={center} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function CenterItem({ center }: { center: StudentCenter }) {
+  const t = useTranslations('student.me');
+  const origin = useOrigin();
+  const name = center.appName ?? center.name ?? center.slug ?? '';
+  const host = origin && center.slug ? new URL(centerUrl(platformUrl(origin, ''), center.slug, '/')).host : '';
+  const body = (
+    <>
+      <CenterAvatar name={name} logoUrl={center.logoUrl} size={40} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate font-display text-base font-bold text-site-ink">{name}</span>
+        <span className="truncate text-sm text-site-muted">{center.current ? host : t('openCenter')}</span>
+      </span>
+    </>
+  );
+  const row = 'flex min-h-[68px] items-center gap-3 px-4 py-3';
+  if (center.current) {
+    return (
+      <div className={row} aria-current="true">
+        {body}
+        <span className="grid size-8 place-items-center rounded-lg bg-site-cyan-soft text-site-green">
+          <CheckIcon size={16} />
+        </span>
+        <span className="sr-only">{t('current')}</span>
+      </div>
+    );
+  }
+  if (!origin || !center.slug) return <div className={row}>{body}</div>;
+  return (
+    <a href={centerUrl(platformUrl(origin, ''), center.slug, '/')} className={`${row} hover:bg-site-paper-2 ${FOCUS}`}>
+      {body}
+      <ExternalIcon size={18} className="text-site-muted" />
+    </a>
+  );
+}
+
+/** Ngôn ngữ: ghi cookie mà `i18n/request.ts` đọc rồi tải lại dữ liệu trang từ server (như `LocaleSwitch` của trang công khai). */
+function SettingsSection() {
+  const t = useTranslations('student.me');
+  const current = useLocale() as Locale;
+  const router = useRouter();
+  const choose = (locale: Locale) => {
+    rememberLocale(locale);
+    router.refresh();
+  };
+  return (
+    <section aria-labelledby="me-settings">
+      <h2 id="me-settings" className="mb-2 px-1 font-display text-base font-semibold text-site-muted">
+        {t('settings')}
+      </h2>
+      <div className={`flex min-h-[68px] items-center gap-3 px-4 py-3 ${CARD}`}>
+        <span className="grid size-10 place-items-center rounded-xl bg-site-cyan-soft text-site-cyan-ink">
+          <GlobeIcon size={20} />
+        </span>
+        <span id="me-language" className="flex-1 font-display text-base font-bold text-site-ink">
+          {t('language')}
+        </span>
+        <div role="group" aria-labelledby="me-language" className="flex gap-1 rounded-xl bg-site-paper-2 p-1">
+          {locales.map((locale) => (
+            <button
+              key={locale}
+              type="button"
+              lang={locale}
+              aria-label={LANGUAGE_NAMES[locale]}
+              aria-pressed={locale === current}
+              onClick={() => choose(locale)}
+              className={`h-10 min-w-12 rounded-lg px-3 font-display text-sm font-bold uppercase ${FOCUS} ${
+                locale === current ? 'bg-white text-site-ink shadow-[0_2px_0_var(--site-lift)]' : 'text-site-text-2'
+              }`}
+            >
+              {locale}
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function SignOutButton() {
+  const t = useTranslations('student.me');
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const signOut = useMutation({
+    mutationFn: () => api.post<void>('/api/student/auth/logout'),
+    onSuccess: () => {
+      // Xoá cả cache học bài: máy dùng chung trong nhà, em sau đăng nhập không được thấy dữ liệu của em trước.
+      queryClient.removeQueries({ queryKey: ['student'] });
+      queryClient.setQueryData(STUDENT_ME_KEY, null);
+      router.push('/');
+    },
+  });
+  return (
+    <button
+      type="button"
+      disabled={signOut.isPending}
+      onClick={() => signOut.mutate()}
+      className={`flex min-h-[60px] items-center gap-3 px-4 font-display text-base font-bold text-site-red-ink disabled:opacity-60 ${CARD} ${FOCUS}`}
+    >
+      <span className="grid size-10 place-items-center rounded-xl bg-site-red-soft">
+        <LogOutIcon size={20} />
+      </span>
+      {t('signOut')}
+    </button>
+  );
+}

@@ -11,6 +11,7 @@ import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { WORLDS } from '@/shared/worlds';
 import { InlineForm } from './InlineForm';
 import { ModuleCard } from './ModuleCard';
 import { SortableItem, SortableList } from './SortableList';
@@ -28,6 +29,7 @@ const DESCRIPTION_MAX = 2000;
 export function CourseStudioScreen({ courseId }: { courseId: string }) {
   const t = useTranslations('centerAdmin.studio');
   const tCommon = useTranslations('common');
+  const tWorld = useTranslations('student.worlds');
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const key = ['admin', 'course', courseId] as const;
@@ -119,7 +121,9 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
   function saveCourse(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    run(() => api.patch<CourseTree>(`/api/admin/courses/${courseId}`, { title: String(form.get('title')).trim(), description: String(form.get('description')) }));
+    // world để trống = giữ nguyên (api không có cách bỏ chọn): chỉ gửi khi đã chọn một thế giới.
+    const world = String(form.get('world') ?? '') || undefined;
+    run(() => api.patch<CourseTree>(`/api/admin/courses/${courseId}`, { title: String(form.get('title')).trim(), description: String(form.get('description')), world }));
   }
 
   return (
@@ -143,7 +147,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
         {notice ? <Notice tone="success">{notice}</Notice> : null}
         {error ? <Notice tone="error">{errorText(error)}</Notice> : null}
 
-        <form key={`${tree.title}|${tree.description}`} onSubmit={saveCourse} className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
+        <form key={`${tree.title}|${tree.description}|${tree.world}`} onSubmit={saveCourse} className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
           <TextField label={t('courseTitle')} name="title" defaultValue={tree.title} maxLength={TITLE_MAX} required autoComplete="off" />
           <div className="mt-4">
             <label htmlFor="course-description" className="mb-2 block text-sm font-medium">
@@ -157,6 +161,28 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
               rows={3}
               className="block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent-track"
             />
+          </div>
+          <div className="mt-4">
+            <label htmlFor="course-world" className="mb-2 block text-sm font-medium">
+              {t('courseWorld')}
+            </label>
+            <select
+              id="course-world"
+              name="world"
+              defaultValue={tree.world ?? ''}
+              aria-describedby="course-world-hint"
+              className="h-11 w-full max-w-xs rounded-[var(--radius-control)] border border-control bg-surface px-2 text-base"
+            >
+              {tree.world ? null : <option value="">{t('courseWorldAuto')}</option>}
+              {WORLDS.map((world) => (
+                <option key={world.slug} value={world.slug}>
+                  {tWorld(world.slug)}
+                </option>
+              ))}
+            </select>
+            <p id="course-world-hint" className="mt-1.5 text-sm text-muted">
+              {t('courseWorldHint')}
+            </p>
           </div>
           <div className="mt-4 flex justify-end">
             <Button type="submit" pending={edit.isPending}>

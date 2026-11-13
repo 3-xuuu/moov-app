@@ -26,6 +26,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -142,6 +143,30 @@ class HomeIT {
         mvc.perform(getS("/api/student/home", anna, "a")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.courses.length()").value(2))
                 .andExpect(jsonPath("$.resume").doesNotExist());
+    }
+
+    @Test
+    void theCourseWorldComesFromThePublishedVersionAndTheResumeNamesTheModule() throws Exception {
+        // Chưa chọn thế giới: null (web tự chọn theo id khoá). Học tiếp kèm tên chặng.
+        mvc.perform(getS("/api/student/home", anna, "a")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.courses[0].course.world").doesNotExist())
+                .andExpect(jsonPath("$.resume.world").doesNotExist())
+                .andExpect(jsonPath("$.resume.moduleTitle").value("Unit 1"));
+
+        // Studio chọn thế giới: cây nháp có ngay, học sinh chỉ thấy sau khi xuất bản lại (như tên khoá).
+        send(patch("/api/admin/courses/" + courseA2), "a", ownerA, Map.of("title", "Movers", "world", "ocean")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.world").value("ocean")).andExpect(jsonPath("$.hasUnpublishedChanges").value(true));
+        mvc.perform(getS("/api/student/home", anna, "a")).andExpect(jsonPath("$.courses[0].course.world").doesNotExist());
+        send(post("/api/admin/courses/" + courseA2 + "/publish"), "a", ownerA, Map.of()).andExpect(status().isOk());
+        mvc.perform(getS("/api/student/home", anna, "a"))
+                .andExpect(jsonPath("$.courses[0].course.world").value("ocean"))
+                .andExpect(jsonPath("$.resume.world").value("ocean"));
+
+        // Đổi tên không gửi world: giữ nguyên. Thế giới lạ: 400, không đổi gì.
+        send(patch("/api/admin/courses/" + courseA2), "a", ownerA, Map.of("title", "Movers 2")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.world").value("ocean"));
+        send(patch("/api/admin/courses/" + courseA2), "a", ownerA, Map.of("title", "Movers", "world", "mars")).andExpect(status().isBadRequest());
+        assertThat(jdbc.queryForObject("SELECT world FROM courses WHERE id = ?", String.class, courseA2)).isEqualTo("ocean");
     }
 
     @Test

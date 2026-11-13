@@ -49,8 +49,12 @@ public class PublishedCourses {
     public record ModuleOutline(UUID id, String title, List<LessonOutline> lessons) {
     }
 
-    /** Sườn khoá: không có nội dung bài tập nên không có đáp án. */
-    public record Outline(UUID courseId, int version, String title, String description, List<ModuleOutline> modules) {
+    /**
+     * Sườn khoá: không có nội dung bài tập nên không có đáp án.
+     *
+     * @param world thế giới hiển thị (snapshot schema 4); null với bản cũ hoặc khi trung tâm chưa chọn
+     */
+    public record Outline(UUID courseId, int version, String title, String description, String world, List<ModuleOutline> modules) {
     }
 
     /** @param content đã bỏ đáp án, đã xáo (ORDER, MATCH), ảnh và audio đã có URL ký */
@@ -347,7 +351,8 @@ public class PublishedCourses {
             modules.add(new ModuleOutline(UUID.fromString(module.path("id").asText()), module.path("title").asText(), List.copyOf(lessons)));
         }
         Outline outline = new Outline(courseId, row.version(), root.path("title").asText(),
-                root.path("description").isNull() ? null : root.path("description").asText(null), List.copyOf(modules));
+                root.path("description").isNull() ? null : root.path("description").asText(null),
+                root.path("world").isTextual() ? root.path("world").asText() : null, List.copyOf(modules));
         return new Snapshot(versionId, row.centerId(), row.version(), outline, Map.copyOf(activities));
     }
 }

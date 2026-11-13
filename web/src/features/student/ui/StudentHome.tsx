@@ -1,91 +1,82 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useFormatter, useTranslations } from 'next-intl';
-import Link from 'next/link';
-import { api } from '@/shared/api/http';
-import type { components } from '@/shared/api/schema';
-import { Button } from '@/shared/ui/Button';
-import { LinkButton } from '@/shared/ui/LinkButton';
+import { useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { Notice } from '@/shared/ui/Notice';
-import { StatusPill } from '@/shared/ui/StatusPill';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { DevicesPanel } from './DevicesPanel';
+import { CodeCard } from './hub/CodeCard';
+import { useStudentEnrollments, useStudentHome } from './hub/queries';
+import { ResumeHero } from './hub/ResumeHero';
+import { StreakCard } from './hub/StreakCard';
+import { CARD } from './hub/styles';
+import { WorldCards } from './hub/WorldCards';
 import { StudentLogin } from './StudentLogin';
 import { STUDENT_ME_KEY, useStudentMe } from './useStudentMe';
 
-type Enrollment = components['schemas']['Enrollment'];
-
-/** Trang chính của app học sinh. Tuần 2 chỉ có danh sách khoá đã kích hoạt, nhập mã và thiết bị; màn hình học làm ở tuần 4–5. */
+/**
+ * Trang chủ app học sinh (Figma v3: V1-01 máy tính, V3-07 điện thoại). Câu hỏi của màn: "Hôm nay học tiếp gì?", nên thẻ
+ * "Học tiếp" lớn nhất. Máy tính hai cột: cột chính là học tiếp và các thế giới, cột phải là chuỗi ngày và ô nhập mã.
+ * Nhiệm vụ hằng ngày, Phòng thi, Kiểm tra trình độ, Cửa hàng của Figma chưa làm (GĐ2 hoặc chưa có trong api).
+ */
 export function StudentHome({ centerName }: { centerName: string }) {
-  const t = useTranslations('student.home');
+  const t = useTranslations('student.hub');
   const queryClient = useQueryClient();
   const me = useStudentMe();
-  const signOut = useMutation({
-    mutationFn: () => api.post<void>('/api/student/auth/logout'),
-    onSuccess: () => {
-      // Xoá cả cache học bài: máy dùng chung trong nhà, em sau đăng nhập không được thấy dữ liệu của em trước.
-      queryClient.removeQueries({ queryKey: ['student'] });
-      queryClient.setQueryData(STUDENT_ME_KEY, null);
-    },
-  });
 
-  if (me.isPending) return <p className="text-sm text-muted">…</p>;
+  if (me.isPending) return <HomeSkeleton />;
   if (!me.data) {
     return (
-      <div className="flex flex-col gap-5">
-        <h1 className="text-2xl font-semibold tracking-[-0.01em]">{t('signIn')}</h1>
+      <div className={`mx-auto mt-4 flex max-w-md flex-col gap-5 p-6 ${CARD}`}>
+        <h1 className="font-display text-2xl font-bold text-site-ink">{t('signIn')}</h1>
         <StudentLogin onLoggedIn={(session) => queryClient.setQueryData(STUDENT_ME_KEY, session)} />
       </div>
     );
   }
+  return <SignedInHome centerName={centerName} />;
+}
+
+function SignedInHome({ centerName }: { centerName: string }) {
+  const t = useTranslations('student.hub');
+  const errorText = useErrorMessage();
+  const home = useStudentHome();
+  const enrollments = useStudentEnrollments();
+  // Không gọi /api/student/courses ở đây: mọi API học bài đi qua StudentDevices.requireActive, hàm đó giành chỗ "máy đang
+  // học" và đánh dấu máy đã học (tính vào hạn mức tự xoá máy). Trang chủ chỉ dùng /api/student/home (không qua cổng đó).
+  if (home.isPending || enrollments.isPending) return <HomeSkeleton />;
+  if (home.isError || enrollments.isError) return <Notice tone="error">{errorText(home.error ?? enrollments.error)}</Notice>;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-[-0.01em]">{t('hello')}</h1>
-        <Button variant="ghost" className="h-11" pending={signOut.isPending} onClick={() => signOut.mutate()}>
-          {t('signOut')}
-        </Button>
+    <>
+      <h1 className="sr-only">{t('title', { center: centerName })}</h1>
+      {/* Một bản mỗi khối (ô nhập mã không bị lặp): điện thoại xếp theo thứ tự, máy tính đưa chuỗi ngày và ô nhập mã sang
+          cột phải bằng vị trí lưới. */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)] lg:items-start lg:gap-x-6 lg:gap-y-5">
+        <div className="min-w-0 lg:row-span-3">
+          <ResumeHero home={home.data} enrollments={enrollments.data} />
+          <WorldCards home={home.data} enrollments={enrollments.data} centerName={centerName} />
+        </div>
+        <div className="lg:col-start-2 lg:row-start-1">
+          <StreakCard />
+        </div>
+        <div className="lg:col-start-2 lg:row-start-2">
+          <CodeCard />
+        </div>
       </div>
-      <Enrollments centerName={centerName} />
-      <LinkButton href="/activate" className="self-start">
-        {t('enter')}
-      </LinkButton>
-      <DevicesPanel />
-    </div>
+    </>
   );
 }
 
-function Enrollments({ centerName }: { centerName: string }) {
-  const t = useTranslations('student.home');
-  const format = useFormatter();
-  const errorText = useErrorMessage();
-  const enrollments = useQuery({ queryKey: ['student', 'enrollments'], queryFn: () => api.get<Enrollment[]>('/api/student/enrollments') });
-  // Không gọi /api/student/courses ở đây: mọi API học bài đi qua StudentDevices.requireActive, hàm đó giành chỗ "máy đang học"
-  // và đánh dấu máy đã học (tính vào hạn mức tự xoá máy). Mở trang chủ không được làm việc đó; tiến độ hiện ở trang khoá học.
-  if (enrollments.isPending) return null;
-  if (enrollments.isError) return <Notice tone="error">{errorText(enrollments.error)}</Notice>;
-  if (enrollments.data.length === 0) return <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{t('empty', { center: centerName })}</p>;
-
+function HomeSkeleton() {
   return (
-    <ul className="flex flex-col gap-3">
-      {enrollments.data.map((item) => (
-          <li key={item.courseId}>
-            <Link
-              href={`/courses/${item.courseId}`}
-              className="block rounded-[var(--radius-card)] border border-border bg-surface p-4 transition-colors duration-150 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <span className="text-base font-semibold">{item.courseTitle}</span>
-                <StatusPill tone={item.expired ? 'neutral' : 'positive'}>{item.expired ? t('expiredPill') : t('activePill')}</StatusPill>
-              </div>
-              <p className="num mt-1 text-sm text-muted">
-                {t('until', { date: item.accessEnd ? format.dateTime(new Date(item.accessEnd), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—' })}
-              </p>
-            </Link>
-          </li>
-      ))}
-    </ul>
+    <div aria-hidden="true" className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)]">
+      <div>
+        <div className="h-[300px] animate-pulse rounded-[28px] bg-site-lift motion-reduce:animate-none lg:h-[340px]" />
+        <div className="mt-9 grid grid-cols-2 gap-5 lg:grid-cols-3">
+          <div className="h-56 animate-pulse rounded-[20px] bg-site-lift motion-reduce:animate-none" />
+          <div className="h-56 animate-pulse rounded-[20px] bg-site-lift motion-reduce:animate-none" />
+        </div>
+      </div>
+      <div className="hidden h-40 animate-pulse rounded-[20px] bg-site-lift motion-reduce:animate-none lg:block" />
+    </div>
   );
 }

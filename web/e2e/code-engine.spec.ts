@@ -88,15 +88,22 @@ test('tạo khoá và lô mã, tải Excel và PDF thẻ in, huỷ một mã; h�
   // Không có thanh cuộn ngang trên điện thoại.
   expect(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-  // Trang chính liệt kê khoá, kèm thiết bị của máy này.
+  // Trang chủ có khoá vừa kích hoạt. Khoá tối thiểu của Code Engine chưa xuất bản bài nên là thẻ "Sắp mở".
   await phone.getByRole('link', { name: 'Về trang khoá học' }).click();
-  await expect(phone.getByText('Cambridge Starters')).toBeVisible();
-  await expect(phone.getByText('Đang học')).toBeVisible();
+  await expect(phone.getByRole('heading', { name: 'Cambridge Starters' })).toBeVisible();
+  await expect(phone.getByText('Sắp mở', { exact: true })).toBeVisible();
+  await expect(phone.getByRole('heading', { name: 'Khoá học sắp mở' })).toBeVisible();
+  expect(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  // Thiết bị của máy này nằm ở menu "Em".
+  await phone.getByRole('navigation', { name: 'Điều hướng' }).getByRole('link', { name: 'Em' }).click();
   await expect(phone.getByText('Máy này')).toBeVisible();
+  expect(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-  // Dùng lại mã đó: báo đã dùng.
-  await phone.getByRole('link', { name: 'Nhập mã kích hoạt' }).click();
-  await phone.getByLabel('Mã kích hoạt').fill(code);
+  // Dùng lại mã đó từ ô "Có mã khoá học mới?" của trang chủ: chuyển sang màn kích hoạt với mã điền sẵn, báo đã dùng.
+  await phone.getByRole('navigation', { name: 'Điều hướng' }).getByRole('link', { name: 'Trang chủ' }).click();
+  await phone.getByRole('textbox', { name: 'Mã khoá học mới' }).fill(code);
+  await phone.getByRole('button', { name: 'Mở khoá' }).click();
+  await expect(phone.getByLabel('Mã kích hoạt')).toHaveValue(display(code));
   await phone.getByRole('button', { name: 'Kích hoạt', exact: true }).click();
   await expect(phone.getByText('Mã này đã được dùng.')).toBeVisible();
 

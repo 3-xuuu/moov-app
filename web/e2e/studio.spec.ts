@@ -116,4 +116,13 @@ test('soạn khoá: thêm module và bài, đổi thứ tự, xuất bản, sử
   await expect(page.getByRole('heading', { name: 'Unit 2 mới' })).toBeVisible();
   await expect(page.getByText('Có thay đổi chưa xuất bản')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Xuất bản' })).toBeEnabled();
+
+  // Chọn thế giới của khoá cho app học sinh: lưu được và giữ sau khi tải lại.
+  const world = page.getByLabel('Thế giới trong app học sinh');
+  await expect(world).toHaveValue('');
+  await world.selectOption({ label: 'Đại Dương Xanh' });
+  await page.locator('form').filter({ has: world }).getByRole('button', { name: 'Lưu' }).click();
+  await expect(world).toHaveValue('ocean');
+  await page.reload();
+  await expect(page.getByLabel('Thế giới trong app học sinh')).toHaveValue('ocean');
 });

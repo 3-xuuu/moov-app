@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { pageMetadata } from '@/features/public-site/seo';
 import { ActivityTypes } from '@/features/public-site/ui/ActivityTypes';
 import { JourneySteps } from '@/features/public-site/ui/FamilySections';
-import { CtaBand, GameCards, PageHero, Soon, WorldsGrid } from '@/features/public-site/ui/Sections';
+import { CtaBand, GameCards, PageHero, WorldsGrid } from '@/features/public-site/ui/Sections';
 import { SiteFooter } from '@/features/public-site/ui/SiteFooter';
 import { PASS_CODE_HREF, SiteHeader } from '@/features/public-site/ui/SiteHeader';
 import { H2, LEAD, WRAP } from '@/features/public-site/ui/styles';
@@ -37,10 +37,8 @@ export default async function WorldsPage() {
           <div className={`site-reveal ${WRAP} py-12 md:py-[88px]`}>
             <h2 className={H2}>{tp('gridTitle')}</h2>
             <p className={LEAD}>{tw('gridLead')}</p>
-            <p className="mt-3 flex flex-wrap items-center gap-2 text-[15px] font-semibold text-site-text-2">
-              {tw('chooseNote')}
-              <Soon>{t('soon')}</Soon>
-            </p>
+            {/* Studio có ô chọn thế giới của khoá từ V27 (13/11), nên câu này không còn nhãn "Sắp ra mắt". */}
+            <p className="mt-3 text-[15px] font-semibold text-site-text-2">{tw('chooseNote')}</p>
             <div className="mt-8 md:mt-10">
               <WorldsGrid />
             </div>

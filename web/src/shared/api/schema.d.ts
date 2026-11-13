@@ -1156,6 +1156,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/directory/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["one"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/centers/current": {
         parameters: {
             query?: never;
@@ -1671,6 +1687,7 @@ export interface components {
             id?: string;
             title?: string;
             description?: string;
+            world?: string;
             /** Format: int32 */
             publishedVersion?: number;
             /** Format: date-time */
@@ -2135,6 +2152,7 @@ export interface components {
         UpdateCourseRequest: {
             title: string;
             description?: string;
+            world?: string;
         };
         BadgeView: {
             badge?: string;
@@ -2178,6 +2196,7 @@ export interface components {
             courseId?: string;
             title?: string;
             description?: string;
+            world?: string;
             /** Format: date-time */
             accessEnd?: string;
             expired?: boolean;
@@ -2203,6 +2222,8 @@ export interface components {
             /** Format: uuid */
             courseId?: string;
             courseTitle?: string;
+            world?: string;
+            moduleTitle?: string;
             /** Format: uuid */
             lessonId?: string;
             lessonTitle?: string;
@@ -2242,6 +2263,7 @@ export interface components {
             courseId?: string;
             title?: string;
             description?: string;
+            world?: string;
             /** Format: date-time */
             accessEnd?: string;
             /** Format: int32 */
@@ -2628,6 +2650,7 @@ export interface components {
             version?: number;
             title?: string;
             description?: string;
+            world?: string;
             modules?: components["schemas"]["ModuleOutline"][];
         };
         DeliveredActivity: {
@@ -4712,6 +4735,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DirectoryPage"];
+                };
+            };
+        };
+    };
+    one: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DirectoryEntry"];
                 };
             };
         };

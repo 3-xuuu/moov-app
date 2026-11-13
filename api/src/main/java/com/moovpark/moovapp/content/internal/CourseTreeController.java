@@ -51,7 +51,9 @@ class CourseTreeController {
         this.activities = activities;
     }
 
-    record UpdateCourseRequest(@NotBlank @Size(max = 200) String title, @Size(max = 2000) String description) {
+    /** @param world một trong các thế giới của V27 ({@code ck_courses_world}); null = giữ nguyên */
+    record UpdateCourseRequest(@NotBlank @Size(max = 200) String title, @Size(max = 2000) String description,
+                               @Pattern(regexp = "sky|jungle|ocean|pyramid|space|robot|ice|castle", message = "Thế giới không hợp lệ.") String world) {
 
         UpdateCourseRequest {
             title = title == null ? null : title.trim();
@@ -98,7 +100,7 @@ class CourseTreeController {
     @PatchMapping
     CourseTreeService.CourseTree update(@PathVariable UUID courseId, @Valid @RequestBody UpdateCourseRequest request) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        return tree.updateCourse(context.centerId(), courseId, request.title(), request.description());
+        return tree.updateCourse(context.centerId(), courseId, request.title(), request.description(), request.world());
     }
 
     @PostMapping("/modules")

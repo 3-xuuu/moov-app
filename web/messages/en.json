@@ -202,17 +202,6 @@
   "student": {
     "title": "Activate a course",
     "comingSoon": "The student app is being built.",
-    "home": {
-      "hello": "Your courses",
-      "empty": "You have no courses at {center} yet. Enter the code on your card to start.",
-      "enter": "Enter an activation code",
-      "until": "Access until {date}",
-      "expiredPill": "Expired",
-      "activePill": "Active",
-      "signIn": "Sign in to see your courses",
-      "signOut": "Sign out",
-      "learnSoon": "The learning screen comes in a later release."
-    },
     "login": {
       "title": "Sign in",
       "identifier": "Phone number or email",
@@ -337,6 +326,101 @@
       },
       "emptyLesson": "This lesson doesn't have any activities yet.",
       "graphFailed": "Couldn't draw this graph."
+    },
+    "worlds": {
+      "sky": "Sky Garden",
+      "jungle": "Adventure Jungle",
+      "ocean": "Blue Ocean",
+      "pyramid": "Number Pyramid",
+      "space": "Space Station",
+      "robot": "Robot City",
+      "ice": "Ice Kingdom",
+      "castle": "Fairy-tale Castle"
+    },
+    "hub": {
+      "title": "{center} home",
+      "nav": "Navigation",
+      "home": "Home",
+      "map": "Map",
+      "me": "Me",
+      "runsOnMoov": "Runs on Moov App",
+      "switchCenter": "{center}, switch center",
+      "yourCenters": "Your centers",
+      "centersError": "Could not load your centers.",
+      "currentCenter": "Open now",
+      "activeCourses": "{count, plural, =0 {No active courses} one {# active course} other {# active courses}}",
+      "streakTitle": "Learning streak",
+      "streakLabel": "days in a row",
+      "xpTitle": "Experience points",
+      "xpLabel": "experience points",
+      "signIn": "Sign in to keep learning",
+      "aside": "Streak and new code",
+      "continue": "Continue",
+      "openExam": "Go to exam room",
+      "viewMap": "View map",
+      "enterCode": "Enter activation code",
+      "activities": "{count, plural, one {# activity} other {# activities}}",
+      "examMinutes": "{minutes}-minute exam",
+      "courseProgress": "Course progress",
+      "courseProgressOf": "{course} progress",
+      "lessonsCount": "{done}/{total} lessons",
+      "empty": {
+        "none": {
+          "title": "No courses yet",
+          "text": "Enter the 16-character code on the card from your center to open your first world."
+        },
+        "done": {
+          "title": "You finished every lesson!",
+          "text": "Wait for your teacher to add more, or enter a code to open another course."
+        },
+        "expired": {
+          "title": "Your course has expired",
+          "text": "Your progress is kept. Enter a new code to keep learning."
+        },
+        "preparing": {
+          "title": "Your course opens soon",
+          "text": "Your code is active. Your teacher is preparing the lessons, and the course opens as soon as the first one is ready."
+        }
+      },
+      "worldsTitle": "Your worlds",
+      "worldsCount": "{count, plural, one {# course} other {# courses}} at {center}",
+      "newCode": "New code",
+      "worldName": "{world} world",
+      "learningPill": "Learning",
+      "expiredPill": "Expired",
+      "expired": "Expired",
+      "expiredOn": "Expired {date}",
+      "notStarted": "Not started",
+      "daysLeft": "{count, plural, =0 {Ends today} one {# day left} other {# days left}}",
+      "streakDays": "{count, plural, one {# day} other {# days}}",
+      "streakBest": "Learning streak · best {count, plural, one {# day} other {# days}}",
+      "streakKept": "You learned today. Great job!",
+      "streakKeep": "Do 1 lesson today to keep your streak",
+      "weekdays": "Mo,Tu,We,Th,Fr,Sa,Su",
+      "day": {
+        "learned": "learned",
+        "today": "today, not learned yet",
+        "idle": "not in the streak",
+        "future": "not yet"
+      },
+      "codeTitle": "Got a new course code?",
+      "codeHint": "The 16-character code on the card from your center. Each code opens one course.",
+      "codeLabel": "New course code",
+      "codeSubmit": "Unlock",
+      "preparingPill": "Coming soon",
+      "preparingText": "Your teacher is preparing lessons. The course opens when they are ready."
+    },
+    "me": {
+      "title": "Me",
+      "signedOut": "You are not signed in. Go to the home page to sign in.",
+      "noNickname": "No nickname yet",
+      "streak": "{count, plural, one {# day} other {# days}} in a row",
+      "centers": "Your centers",
+      "openCenter": "Open this center",
+      "current": "Open now",
+      "settings": "Settings",
+      "language": "Language",
+      "signOut": "Sign out"
     }
   },
   "moovAdmin": {
@@ -704,7 +788,10 @@
       "confirmDeleteActivity": "Delete activity?",
       "deleteActivity": "Delete activity {title}",
       "activityType": "Activity type",
-      "addActivity": "Add activity"
+      "addActivity": "Add activity",
+      "courseWorld": "World in the student app",
+      "courseWorldAuto": "Not chosen (the app picks one)",
+      "courseWorldHint": "The planet and map students see. Publish again after changing it."
     },
     "media": {
       "title": "Media library",

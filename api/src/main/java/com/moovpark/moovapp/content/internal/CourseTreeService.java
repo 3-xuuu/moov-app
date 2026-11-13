@@ -49,7 +49,8 @@ class CourseTreeService {
      * @param hasUnpublishedChanges cây nháp khác bản đã xuất bản (hoặc chưa xuất bản lần nào)
      * @param library khoá đang nằm trong kho Moov (chỉ khoá của trung tâm MOOV, plan mục 4.8)
      */
-    record CourseTree(UUID id, String title, String description, Integer publishedVersion, Instant publishedAt,
+    /** @param world thế giới hiển thị trong app học sinh (V27); null: app tự chọn theo id khoá */
+    record CourseTree(UUID id, String title, String description, String world, Integer publishedVersion, Instant publishedAt,
                       boolean hasUnpublishedChanges, boolean library, List<ModuleNode> modules) {
     }
 
@@ -75,17 +76,17 @@ class CourseTreeService {
 
     /** Dùng chung với việc xuất bản, nên không đóng gói thêm transaction. */
     CourseTree load(UUID centerId, UUID courseId) {
-        record Head(String title, String description, Instant publishedAt, boolean changed, Integer version, boolean library) {
+        record Head(String title, String description, String world, Instant publishedAt, boolean changed, Integer version, boolean library) {
         }
         Head head = jdbc.sql("""
-                        SELECT c.title, c.description, c.published_at, c.is_library,
+                        SELECT c.title, c.description, c.world, c.published_at, c.is_library,
                                (c.published_at IS NULL OR c.updated_at > c.published_at) AS changed,
                                (SELECT max(v.version) FROM course_versions v WHERE v.course_id = c.id) AS version
                           FROM courses c WHERE c.id = :id AND c.center_id = :center AND c.removed_at IS NULL""")
                 .param("id", courseId).param("center", centerId)
                 .query((rs, i) -> {
                     OffsetDateTime publishedAt = rs.getObject("published_at", OffsetDateTime.class);
-                    return new Head(rs.getString("title"), rs.getString("description"),
+                    return new Head(rs.getString("title"), rs.getString("description"), rs.getString("world"),
                             publishedAt == null ? null : publishedAt.toInstant(), rs.getBoolean("changed"),
                             (Integer) rs.getObject("version"), rs.getBoolean("is_library"));
                 })
@@ -114,17 +115,18 @@ class CourseTreeService {
                 .list()
                 .forEach(e -> lessons.get(e.getKey()).activities().add(e.getValue()));
 
-        return new CourseTree(courseId, head.title(), head.description(), head.version(), head.publishedAt(), head.changed(), head.library(),
+        return new CourseTree(courseId, head.title(), head.description(), head.world(), head.version(), head.publishedAt(), head.changed(), head.library(),
                 List.copyOf(modules.values()));
     }
 
     // ── Khoá học ──────────────────────────────────────────────────────────────
 
     @Transactional
-    CourseTree updateCourse(UUID centerId, UUID courseId, String title, String description) {
+    CourseTree updateCourse(UUID centerId, UUID courseId, String title, String description, String world) {
         lockCourse(centerId, courseId);
-        jdbc.sql("UPDATE courses SET title = :title, description = :description WHERE id = :id")
-                .param("title", title).param("description", description).param("id", courseId).update();
+        // world null = giữ nguyên (giao diện cũ không gửi trường này); không có cách bỏ chọn vì app luôn cần một thế giới.
+        jdbc.sql("UPDATE courses SET title = :title, description = :description, world = COALESCE(:world, world) WHERE id = :id")
+                .param("title", title).param("description", description).param("world", world).param("id", courseId).update();
         touch(courseId);
         return load(centerId, courseId);
     }

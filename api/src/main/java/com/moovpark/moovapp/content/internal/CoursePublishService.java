@@ -25,7 +25,8 @@ class CoursePublishService {
 
     /** Phiên bản của chính định dạng snapshot, để player sau này đọc được cả bản cũ khi định dạng đổi. */
     // 2: mỗi bài học có danh sách `activities` kèm nội dung đầy đủ (có đáp án). Bản 1 chưa có bài tập.
-    private static final int SNAPSHOT_SCHEMA = 3;
+    /** 4: thêm {@code world} (V27). 3: giờ làm bài và phần của đề thi. */
+    private static final int SNAPSHOT_SCHEMA = 4;
 
     record PublishResult(int version, Instant publishedAt) {
     }
@@ -132,6 +133,7 @@ class CoursePublishService {
         snapshot.put("courseId", draft.id());
         snapshot.put("title", draft.title());
         snapshot.put("description", draft.description());
+        snapshot.put("world", draft.world());
         snapshot.put("modules", draft.modules().stream().map(m -> module(m, activities)).toList());
         try {
             return json.writeValueAsString(snapshot);

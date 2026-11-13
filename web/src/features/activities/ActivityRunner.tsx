@@ -71,6 +71,9 @@ function Attempt({
       attemptId.current = null;
       setResult(data);
       void queryClient.invalidateQueries({ queryKey: ['student', 'course', courseId] });
+      // Trang chủ (học tiếp, tiến độ) và chuỗi ngày, XP ở thanh trên đổi sau mỗi lần nộp.
+      void queryClient.invalidateQueries({ queryKey: ['student', 'home'] });
+      void queryClient.invalidateQueries({ queryKey: ['student', 'progress'] });
       // Đánh dấu đã làm ngay trong cache của bài học (không tải lại: tải lại sẽ xáo ORDER/MATCH). Có dòng tiến độ nghĩa là đã
       // làm, đúng hay sai. Không có bước này thì vào lại bài trong 30 phút sẽ bắt đầu lại từ bài đầu.
       queryClient.setQueryData<LessonView>(lessonKey(courseId, lessonId), (old) =>

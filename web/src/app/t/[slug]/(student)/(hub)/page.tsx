@@ -4,7 +4,7 @@ import { getPublicCenter } from '@/shared/api/server';
 
 type Props = { params: Promise<{ slug: string }> };
 
-/** <slug>.app.moovpark.com — app học sinh (PWA). Tuần 2: khoá đã kích hoạt, nhập mã, thiết bị. */
+/** <slug>.app.moovpark.com — trang chủ app học sinh (PWA): học tiếp, thế giới của em, chuỗi ngày, nhập mã (Figma V1-01, V3-07). */
 export default async function StudentHomePage({ params }: Props) {
   const { slug } = await params;
   const center = await getPublicCenter(slug);

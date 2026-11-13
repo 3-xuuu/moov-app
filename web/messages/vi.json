@@ -202,17 +202,6 @@
   "student": {
     "title": "Kích hoạt khoá học",
     "comingSoon": "App học sinh đang được xây dựng.",
-    "home": {
-      "hello": "Khoá học của bạn",
-      "empty": "Bạn chưa có khoá học nào ở {center}. Nhập mã trên thẻ để bắt đầu.",
-      "enter": "Nhập mã kích hoạt",
-      "until": "Học được đến {date}",
-      "expiredPill": "Đã hết hạn",
-      "activePill": "Đang học",
-      "signIn": "Đăng nhập để xem khoá học",
-      "signOut": "Đăng xuất",
-      "learnSoon": "Màn hình học sẽ có ở bản sau."
-    },
     "login": {
       "title": "Đăng nhập",
       "identifier": "Số điện thoại hoặc email",
@@ -337,6 +326,101 @@
       },
       "emptyLesson": "Bài học này chưa có bài tập nào.",
       "graphFailed": "Không vẽ được đồ thị này."
+    },
+    "worlds": {
+      "sky": "Vườn Trên Mây",
+      "jungle": "Rừng Phiêu Lưu",
+      "ocean": "Đại Dương Xanh",
+      "pyramid": "Kim Tự Tháp Số",
+      "space": "Trạm Vũ Trụ",
+      "robot": "Thành Phố Robot",
+      "ice": "Vương Quốc Băng",
+      "castle": "Lâu Đài Cổ Tích"
+    },
+    "hub": {
+      "title": "Trang chủ {center}",
+      "nav": "Điều hướng",
+      "home": "Trang chủ",
+      "map": "Bản đồ",
+      "me": "Em",
+      "runsOnMoov": "Chạy trên Moov App",
+      "switchCenter": "{center}, đổi trung tâm",
+      "yourCenters": "Trung tâm của em",
+      "centersError": "Chưa tải được danh sách trung tâm.",
+      "currentCenter": "Đang mở",
+      "activeCourses": "{count, plural, =0 {Hết khoá còn hạn} other {# khoá đang học}}",
+      "streakTitle": "Chuỗi ngày học",
+      "streakLabel": "ngày học liên tiếp",
+      "xpTitle": "Điểm kinh nghiệm",
+      "xpLabel": "điểm kinh nghiệm",
+      "signIn": "Đăng nhập để học tiếp",
+      "aside": "Chuỗi ngày và mã mới",
+      "continue": "Học tiếp",
+      "openExam": "Vào phòng thi",
+      "viewMap": "Xem bản đồ",
+      "enterCode": "Nhập mã kích hoạt",
+      "activities": "{count} bài tập",
+      "examMinutes": "Đề thi {minutes} phút",
+      "courseProgress": "Tiến độ khoá học",
+      "courseProgressOf": "Tiến độ {course}",
+      "lessonsCount": "{done}/{total} bài",
+      "empty": {
+        "none": {
+          "title": "Chưa có khoá học nào",
+          "text": "Nhập mã 16 ký tự trên thẻ trung tâm phát để mở thế giới đầu tiên."
+        },
+        "done": {
+          "title": "Em đã học hết các bài!",
+          "text": "Chờ thầy cô thêm bài mới, hoặc nhập mã để mở khoá học khác."
+        },
+        "expired": {
+          "title": "Khoá học đã hết hạn",
+          "text": "Tiến độ của em vẫn được giữ. Nhập mã mới để học tiếp."
+        },
+        "preparing": {
+          "title": "Khoá học sắp mở",
+          "text": "Em đã kích hoạt mã. Thầy cô đang soạn bài, khoá sẽ mở ngay khi có bài đầu tiên."
+        }
+      },
+      "worldsTitle": "Thế giới của em",
+      "worldsCount": "{count} khoá ở {center}",
+      "newCode": "Nhập mã mới",
+      "worldName": "Thế giới {world}",
+      "learningPill": "Đang học",
+      "expiredPill": "Hết hạn",
+      "expired": "Hết hạn",
+      "expiredOn": "Hết hạn {date}",
+      "notStarted": "Chưa học",
+      "daysLeft": "{count, plural, =0 {Hết hạn hôm nay} other {còn # ngày}}",
+      "streakDays": "{count} ngày",
+      "streakBest": "Chuỗi học liên tiếp · kỷ lục {count} ngày",
+      "streakKept": "Hôm nay em đã học. Giỏi lắm!",
+      "streakKeep": "Học 1 bài hôm nay để giữ chuỗi",
+      "weekdays": "T2,T3,T4,T5,T6,T7,CN",
+      "day": {
+        "learned": "đã học",
+        "today": "hôm nay, chưa học",
+        "idle": "không có trong chuỗi",
+        "future": "chưa tới"
+      },
+      "codeTitle": "Có mã khoá học mới?",
+      "codeHint": "Mã 16 ký tự trên thẻ trung tâm phát. Mỗi mã mở một khoá.",
+      "codeLabel": "Mã khoá học mới",
+      "codeSubmit": "Mở khoá",
+      "preparingPill": "Sắp mở",
+      "preparingText": "Thầy cô đang soạn bài. Khoá sẽ mở khi có bài."
+    },
+    "me": {
+      "title": "Em",
+      "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập.",
+      "noNickname": "Em chưa có biệt danh",
+      "streak": "{count} ngày liên tiếp",
+      "centers": "Trung tâm của em",
+      "openCenter": "Mở trang của trung tâm này",
+      "current": "Đang mở",
+      "settings": "Cài đặt",
+      "language": "Ngôn ngữ",
+      "signOut": "Đăng xuất"
     }
   },
   "moovAdmin": {
@@ -704,7 +788,10 @@
       "confirmDeleteActivity": "Xoá bài tập?",
       "deleteActivity": "Xoá bài tập {title}",
       "activityType": "Loại bài tập",
-      "addActivity": "Thêm bài tập"
+      "addActivity": "Thêm bài tập",
+      "courseWorld": "Thế giới trong app học sinh",
+      "courseWorldAuto": "Chưa chọn (app tự chọn)",
+      "courseWorldHint": "Hành tinh và bản đồ học sinh thấy. Đổi xong cần xuất bản lại."
     },
     "media": {
       "title": "Thư viện media",

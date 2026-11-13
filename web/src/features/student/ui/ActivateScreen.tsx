@@ -60,6 +60,8 @@ function ActivateForm({ initialCode, centerName, contact }: { initialCode: strin
       setDone(result);
       void queryClient.invalidateQueries({ queryKey: ['student', 'activation'] });
       void queryClient.invalidateQueries({ queryKey: ['student', 'enrollments'] });
+      void queryClient.invalidateQueries({ queryKey: ['student', 'home'] });
+      void queryClient.invalidateQueries({ queryKey: ['student', 'centers'] });
     },
   });
 

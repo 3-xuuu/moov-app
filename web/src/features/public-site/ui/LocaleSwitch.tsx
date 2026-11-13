@@ -2,15 +2,11 @@
 
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { LOCALE_COOKIE, locales, type Locale } from '@/i18n/config';
+import { locales, rememberLocale, type Locale } from '@/i18n/config';
 import { GlobeIcon } from './icons';
 
 /** Tên mỗi ngôn ngữ viết bằng chính ngôn ngữ đó: người không đọc được ngôn ngữ hiện tại vẫn nhận ra. */
 const NAMES: Record<Locale, string> = { vi: 'Tiếng Việt', en: 'English' };
-
-function rememberLocale(locale: Locale) {
-  document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`;
-}
 
 /**
  * Đổi ngôn ngữ: ghi cookie mà `i18n/request.ts` đọc, rồi tải lại dữ liệu trang từ server (URL không đổi).

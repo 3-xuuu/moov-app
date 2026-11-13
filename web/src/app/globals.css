@@ -89,6 +89,9 @@
   --site-ink: #0b2551;
   --site-cyan: #50cddf;
   --site-cyan-soft: #e6f8fb;
+  /* Thanh tiến độ trên nền trắng và chữ trên nền cyan nhạt (app học sinh): cyan của logo không đủ tương phản. */
+  --site-cyan-edge: #1b9fb4;
+  --site-cyan-ink: #0e6f7f;
   --site-orange: #f58440;
   --site-orange-edge: #c8571a;
   --site-paper: #f2f6fb;
@@ -102,6 +105,9 @@
   --site-paper-2: #f6f8fc;
   --site-lift: #e1ebf5;
   --site-green: #22a55b;
+  /* Nút nguy hiểm của app học sinh (đăng xuất): chữ 6,1:1 trên nền đỏ nhạt. */
+  --site-red-ink: #b42318;
+  --site-red-soft: #fde8e7;
 }
 
 @theme inline {
@@ -110,6 +116,8 @@
   --color-site-ink: var(--site-ink);
   --color-site-cyan: var(--site-cyan);
   --color-site-cyan-soft: var(--site-cyan-soft);
+  --color-site-cyan-edge: var(--site-cyan-edge);
+  --color-site-cyan-ink: var(--site-cyan-ink);
   --color-site-orange: var(--site-orange);
   --color-site-orange-edge: var(--site-orange-edge);
   --color-site-paper: var(--site-paper);
@@ -123,6 +131,8 @@
   --color-site-paper-2: var(--site-paper-2);
   --color-site-lift: var(--site-lift);
   --color-site-green: var(--site-green);
+  --color-site-red-ink: var(--site-red-ink);
+  --color-site-red-soft: var(--site-red-soft);
   /* Font của bộ thiết kế: Lexend cho tiêu đề, nút; Inter cho chữ thường. Nạp ở app/platform/(site)/layout.tsx. */
   --font-display: var(--font-lexend), var(--font-be-vietnam), system-ui, sans-serif;
   --font-body: var(--font-inter), var(--font-be-vietnam), system-ui, sans-serif;
