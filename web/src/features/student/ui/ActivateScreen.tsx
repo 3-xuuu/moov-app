@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { api } from '@/shared/api/http';
+import { CODE_LENGTH, cleanCode, groupCode } from '@/shared/passCode';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
@@ -16,13 +17,8 @@ import { STUDENT_ME_KEY, useStudentMe } from './useStudentMe';
 type Activated = components['schemas']['Activated'];
 type ActivationContext = components['schemas']['Context'];
 
-const CODE_LENGTH = 16;
-
 /** Chữ hoa, bỏ gạch và khoảng trắng, tối đa 16 ký tự; hiện lại dạng XXXX-XXXX-XXXX-XXXX cho dễ đối chiếu với thẻ. */
-function formatCode(raw: string): string {
-  const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LENGTH);
-  return clean.replace(/(.{4})(?=.)/g, '$1-');
-}
+const formatCode = (raw: string): string => groupCode(cleanCode(raw));
 
 /**
  * Trang đích của link trong QR trên thẻ (`/activate?code=...`): mã đã điền sẵn. Học sinh chưa đăng nhập thì đăng nhập

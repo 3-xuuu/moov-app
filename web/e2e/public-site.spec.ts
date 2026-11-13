@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { resetRateLimits } from './devDb';
+import { availableCodes, grantCredits, resetRateLimits } from './devDb';
 import { adminUrl, ownerOfNewCenter } from './helpers';
 
 test.use({ locale: 'vi-VN' });
@@ -11,24 +11,76 @@ async function openNav(page: Page, isMobile: boolean, name: string) {
   await page.getByRole('navigation').getByRole('link', { name }).click();
 }
 
-test('trang chủ có hai lối vào: phụ huynh sang danh bạ, trung tâm xuống khối đăng ký', async ({ page }) => {
+test('trang chủ có hai lối vào: phụ huynh sang danh bạ, trung tâm xuống khối đăng ký', async ({ page, isMobile }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Một mã thẻ. Mở cả thế giới học tập.' })).toBeVisible();
-  await expect(page.getByRole('main').getByRole('link', { name: 'Tôi là trung tâm' })).toHaveAttribute('href', '#trung-tam');
-  await expect(page.getByRole('main').getByRole('link', { name: 'Đăng ký trung tâm' }).first()).toHaveAttribute('href', '/register');
+  // Điện thoại dùng tiêu đề ngắn của frame V0-08 ("thế giới học.").
+  await expect(page.getByRole('heading', { level: 1, name: /^Một mã thẻ\. Mở cả thế giới học/ })).toBeVisible();
+  await expect(page.getByLabel(/^Pass Code/)).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: /^Đăng ký (miễn phí|trung tâm)$/ })).toHaveAttribute('href', '/register');
   // Câu hỏi thường gặp mở được bằng thẻ details, không cần JavaScript.
   await page.getByText('Một tài khoản học được trên mấy máy?').click();
   await expect(page.getByText('Tối đa 2 thiết bị, mỗi lúc một máy học.')).toBeVisible();
 
-  await page.getByRole('main').getByRole('link', { name: 'Xem các trung tâm' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Xem các trung tâm dùng Moov App' }).click();
   await expect(page).toHaveURL(/\/parents$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Trung tâm đang học bằng Moov App' })).toBeVisible();
-  // Khu phụ huynh không mời đăng ký hay đăng nhập nhân sự ở thanh trên.
-  await expect(page.getByRole('banner').getByRole('link', { name: 'Đăng nhập' })).toHaveCount(0);
 
-  await page.getByRole('banner').getByRole('link', { name: 'Dành cho trung tâm' }).click();
+  await openNav(page, isMobile, 'Nhà giáo dục');
   await expect(page).toHaveURL(/app\.localhost:3000\/#trung-tam$/);
   await expect(page.getByRole('heading', { name: 'Chuyển đổi số trung tâm trong 24 giờ' })).toBeInViewport();
+});
+
+test('ô Pass Code ở trang chủ tìm trung tâm của mã rồi mở trang kích hoạt của trung tâm đó, mã điền sẵn', async ({ page }) => {
+  const center = await ownerOfNewCenter(page);
+  grantCredits(center.slug, 5);
+  const origin = new URL(page.url()).origin;
+  const course = await page.request.post(`${origin}/api/admin/courses`, { headers: { Origin: origin }, data: { title: 'Starters' } });
+  expect(course.ok()).toBeTruthy();
+  const batch = await page.request.post(`${origin}/api/admin/code-batches`, {
+    headers: { Origin: origin },
+    data: { courseId: (await course.json()).id, quantity: 1, durationMonths: 3, validityFrom: 'ACTIVATION', requestId: crypto.randomUUID() },
+  });
+  expect(batch.ok()).toBeTruthy();
+  const [code] = availableCodes(center.slug);
+  const grouped = code.match(/.{4}/g)!.join('-');
+
+  await page.goto('/');
+  const input = page.getByLabel(/^Pass Code/);
+  await input.fill('ABCD');
+  await page.getByRole('button', { name: 'Vào học ngay' }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText('Mã có 16 ký tự, em kiểm tra lại nhé.');
+
+  await input.fill('2222 2222 2222 2222');
+  await expect(input).toHaveValue('2222-2222-2222-2222');
+  await page.getByRole('button', { name: 'Vào học ngay' }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText('Không tìm thấy mã này. Em kiểm tra lại các ký tự trên thẻ nhé.');
+
+  // Gõ chữ thường, không gạch: ô tự viết hoa và chia nhóm như trên thẻ.
+  await input.fill(code.toLowerCase());
+  await expect(input).toHaveValue(grouped);
+  await page.getByRole('button', { name: 'Vào học ngay' }).click();
+  await expect(page).toHaveURL(`http://${center.slug}.app.localhost:3000/activate?code=${grouped}`);
+});
+
+test('ô Pass Code: Backspace qua dấu gạch xoá được ký tự, dán mã có khoảng trắng không bị cắt', async ({ page }) => {
+  await page.goto('/');
+  const input = page.getByLabel(/^Pass Code/);
+  await input.click();
+  await input.pressSequentially('abcde');
+  await expect(input).toHaveValue('ABCD-E');
+  await input.press('Backspace');
+  await expect(input).toHaveValue('ABCD');
+  await input.press('Backspace');
+  await expect(input).toHaveValue('ABC');
+  // Sửa giữa chuỗi: con trỏ ở lại chỗ sửa, không nhảy về cuối.
+  await input.fill('ABCD-EXGH');
+  await input.evaluate((el: HTMLInputElement) => el.setSelectionRange(7, 7));
+  await input.press('Backspace');
+  await input.pressSequentially('F');
+  await expect(input).toHaveValue('ABCD-EFGH');
+  // Dán 25 ký tự (có gạch và khoảng trắng): không cắt cụt trước khi lọc.
+  await input.fill('ABCD - EFGH - JKLM - NPQR');
+  await expect(input).toHaveValue('ABCD-EFGH-JKLM-NPQR');
 });
 
 test('trang chủ và danh bạ có canonical, Open Graph và JSON-LD', async ({ page }) => {

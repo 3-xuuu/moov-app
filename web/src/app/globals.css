@@ -80,6 +80,8 @@
  * Trang công khai của Moov (app.moovpark.com: giới thiệu cho trung tâm, danh bạ cho phụ huynh). Màu lấy từ logo Moov App
  * như bộ thiết kế v3/v5 (docs/design): navy làm nền đậm và chữ, cyan nhạt cho khu phụ huynh, cam cho nút chuyển đổi.
  * Chữ trên nút cam là navy đậm (chữ trắng trên cam chỉ đạt 2,5:1). Chỉ dùng trong web/src/features/public-site.
+ * Nhóm thứ hai (night, text, text-2, muted, line, paper-2, lift, green) lấy nguyên từ kit.css của frame V0-07/V0-08
+ * (docs/design/v3). Riêng `--site-eyebrow` đậm hơn cam #d9601c của thiết kế để nhãn chữ nhỏ đạt 4,5:1 trên nền sáng.
  */
 :root {
   --site-navy: #074694;
@@ -91,6 +93,16 @@
   --site-orange-edge: #c8571a;
   --site-paper: #f2f6fb;
   --site-sky-text: #cfe3f5;
+  --site-night: #0b1f44;
+  --site-text: #0f172a;
+  --site-text-2: #334155;
+  --site-muted: #5b6478;
+  --site-line: #e2e8f0;
+  --site-line-2: #cbd5e1;
+  --site-paper-2: #f6f8fc;
+  --site-lift: #e1ebf5;
+  --site-green: #22a55b;
+  --site-eyebrow: #b4500f;
 }
 
 @theme inline {
@@ -103,6 +115,19 @@
   --color-site-orange-edge: var(--site-orange-edge);
   --color-site-paper: var(--site-paper);
   --color-site-sky-text: var(--site-sky-text);
+  --color-site-night: var(--site-night);
+  --color-site-text: var(--site-text);
+  --color-site-text-2: var(--site-text-2);
+  --color-site-muted: var(--site-muted);
+  --color-site-line: var(--site-line);
+  --color-site-line-2: var(--site-line-2);
+  --color-site-paper-2: var(--site-paper-2);
+  --color-site-lift: var(--site-lift);
+  --color-site-green: var(--site-green);
+  --color-site-eyebrow: var(--site-eyebrow);
+  /* Font của bộ thiết kế: Lexend cho tiêu đề, nút; Inter cho chữ thường. Nạp ở app/platform/(site)/layout.tsx. */
+  --font-display: var(--font-lexend), var(--font-be-vietnam), system-ui, sans-serif;
+  --font-body: var(--font-inter), var(--font-be-vietnam), system-ui, sans-serif;
 }
 
 body {

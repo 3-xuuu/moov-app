@@ -389,6 +389,42 @@ class ActivationIT {
         assertThat(codeStatus(code)).isEqualTo("AVAILABLE");
     }
 
+    // ── Tra Pass Code ở trang chủ app.moovpark.com ───────────────────────────
+
+    @Test
+    void lookupFromThePlatformHomeFindsTheCodesCenterWithoutTellingItsStatus() throws Exception {
+        String codeA = batch("a", ownerA, courseA, 1, 12, "ACTIVATION").getFirst();
+        String codeB = batch("b", ownerB, courseB, 1, 12, "ACTIVATION").getFirst();
+
+        // Gõ như ô kích hoạt: chữ thường, có gạch, có khoảng trắng.
+        lookup(" " + display(codeA).toLowerCase() + " ", null).andExpect(status().isOk()).andExpect(jsonPath("$.slug").value("center-a"));
+        lookup(codeB, null).andExpect(status().isOk()).andExpect(jsonPath("$.slug").value("center-b"));
+
+        // Mã đã huỷ vẫn dẫn về trung tâm của nó: lý do không dùng được do app của trung tâm báo, trang chủ không nói trạng thái.
+        cancel("a", ownerA, codeA).andExpect(status().isOk());
+        lookup(codeA, null).andExpect(status().isOk()).andExpect(jsonPath("$.slug").value("center-a")).andExpect(jsonPath("$.status").doesNotExist());
+
+        lookup("ABCD-2345", null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CODE_INVALID"));
+        lookup("2222-2222-2222-2222", null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CODE_INVALID"));
+        assertThat(codeStatus(codeB)).as("tra mã không chiếm mã").isEqualTo("AVAILABLE");
+    }
+
+    @Test
+    void lookupIsLimitedPerIp() throws Exception {
+        String code = batch("a", ownerA, courseA, 1, 12, "ACTIVATION").getFirst();
+        jdbc.update("UPDATE platform_settings SET value = '3' WHERE key = 'code.lookups_per_minute'");
+        jdbc.update("DELETE FROM rate_limits");
+        try {
+            for (int i = 0; i < 3; i++) {
+                lookup(code, "203.0.113.7").andExpect(status().isOk());
+            }
+            lookup(code, "203.0.113.7").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+            lookup(code, "203.0.113.8").andExpect(status().isOk());
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '10' WHERE key = 'code.lookups_per_minute'");
+        }
+    }
+
     // ── Tiện ích ──────────────────────────────────────────────────────────────
 
     private static String host(String suffix) {
@@ -439,6 +475,16 @@ class ActivationIT {
     private ResultActions activate(String suffix, StudentFixtures.Browser by, String code, boolean acceptTerms, String ip) throws Exception {
         var request = post("/api/student/activate").header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by.cookies())
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("code", code, "acceptTerms", acceptTerms)));
+        if (ip != null) {
+            request.header("X-Client-IP", ip);
+        }
+        return mvc.perform(request);
+    }
+
+    /** Gọi từ trang Moov (không phải host trung tâm), không đăng nhập. */
+    private ResultActions lookup(String code, String ip) throws Exception {
+        var request = post("/api/public/codes/lookup").header("X-Forwarded-Host", "app.moovpark.com").header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("code", code)));
         if (ip != null) {
             request.header("X-Client-IP", ip);
         }

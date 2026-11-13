@@ -165,13 +165,14 @@ class DirectoryService {
     /**
      * @param q,region,subject null hoặc rỗng = không lọc. So khớp không phân biệt hoa thường, và việc hạ chữ thường làm ở
      *     Postgres cho cả hai vế (Java và Postgres hạ chữ có dấu khác nhau tuỳ locale của DB). {@code q} tìm trong tên
-     *     phụ huynh nhìn thấy trên thẻ (tên app, chưa đặt thì tên trung tâm); danh sách cũng xếp theo tên đó.
+     *     phụ huynh nhìn thấy trên thẻ (tên app, chưa đặt thì tên trung tâm) và không cần gõ dấu ({@code vn_fold}, V25:
+     *     "ha noi" ra "Hà Nội"); danh sách cũng xếp theo tên đó.
      */
     @Transactional(readOnly = true)
     DirectoryPage search(String q, String region, String subject, int page, int size) {
         String name = clean(q);
         String where = VISIBLE + " " + """
-                AND (CAST(:q AS text) IS NULL OR lower(COALESCE(app_name, name)) LIKE lower(:q) ESCAPE '\\')
+                AND (CAST(:q AS text) IS NULL OR vn_fold(COALESCE(app_name, name)) LIKE vn_fold(:q) ESCAPE '\\')
                 AND (CAST(:region AS text) IS NULL OR lower(directory_region) = lower(:region))
                 AND (CAST(:subject AS text) IS NULL
                      OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(directory_subjects) s WHERE lower(s) = lower(:subject)))""";

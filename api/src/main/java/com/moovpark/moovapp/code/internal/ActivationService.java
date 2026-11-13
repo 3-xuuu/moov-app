@@ -199,6 +199,22 @@ class ActivationService {
         return rows.stream().map(r -> new Enrollment(r.courseId(), titles.get(r.courseId()), r.start(), r.end(), !r.end().isAfter(now))).toList();
     }
 
+    /**
+     * Pass Code ở trang chủ app.moovpark.com: mã thuộc trung tâm nào, để web đưa học sinh sang app của trung tâm đó (đăng
+     * nhập và kích hoạt ở đó). Chỉ trả slug, không nói trạng thái mã. Lộ trung tâm của mã là có chủ đích: người cầm thẻ vốn
+     * thấy tên trung tâm, còn người không có thẻ không đoán được mã (16 ký tự trên 32 chữ cái). Mã sai định dạng hay không có
+     * đều là {@code CODE_INVALID}.
+     */
+    String centerSlugOf(String rawCode) {
+        String code = normalize(rawCode).orElseThrow(this::invalid);
+        return jdbc.sql("SELECT center_id FROM activation_codes WHERE code = :code")
+                .param("code", code)
+                .query(UUID.class).optional()
+                .flatMap(centers::findById)
+                .map(CenterLookup.CenterRef::slug)
+                .orElseThrow(this::invalid);
+    }
+
     /** Mã không dùng được: nói rõ lý do cho người cầm đúng mã (cancelled, used, expired), còn mã lạ thì chỉ "không hợp lệ". */
     private ApiException whyNotUsable(UUID centerId, String code) {
         record Found(String status, Instant batchExpiresAt) {

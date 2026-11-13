@@ -168,6 +168,16 @@ class DirectoryIT {
         jdbc.update("UPDATE centers SET app_name = 'Zebra English' WHERE id = ?", centerA);
 
         search("?q=zebra").andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].name").value("Zebra English"));
+        // Không cần gõ dấu, và gõ dấu hay hoa thường đều ra cùng kết quả (vn_fold, V25).
+        jdbc.update("UPDATE centers SET app_name = 'Anh Ngữ Đông Hà' WHERE id = ?", centerB);
+        search("?q=anh ngu dong ha").andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].slug").value("center-b"));
+        search("?q=ĐÔNG HÀ").andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].slug").value("center-b"));
+        search("?q=đông").andExpect(jsonPath("$.total").value(1));
+        // Tên lưu dạng tổ hợp (NFD, như gõ Unikey "Unicode tổ hợp" hay dán từ macOS) vẫn tìm được không dấu (V26).
+        jdbc.update("UPDATE centers SET app_name = ? WHERE id = ?", java.text.Normalizer.normalize("Anh Ngữ Đông Hà", java.text.Normalizer.Form.NFD), centerB);
+        search("?q=anh ngu dong ha").andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].slug").value("center-b"));
+        search("?q=Anh Ngữ").andExpect(jsonPath("$.total").value(1));
+        jdbc.update("UPDATE centers SET app_name = NULL WHERE id = ?", centerB);
         search("?q=center-a").andExpect(jsonPath("$.total").value(0));
         search("").andExpect(jsonPath("$.items[0].slug").value("center-b")).andExpect(jsonPath("$.items[1].slug").value("center-a"));
     }

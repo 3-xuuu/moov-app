@@ -29,33 +29,33 @@ export function CenterCard({ center, href, openLabel }: { center: DirectoryEntry
     <li className="flex">
       <a
         href={href}
-        className="group flex w-full flex-col gap-4 rounded-[20px] bg-site-paper p-6 transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy active:translate-y-0"
+        className="group flex w-full flex-col gap-4 rounded-3xl border border-site-line bg-white p-6 shadow-[0_6px_0_var(--site-lift)] transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy active:translate-y-0"
       >
         <div className="flex items-center gap-4">
           {center.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- ảnh từ bucket công khai, không qua image optimizer (AGENTS.md)
             <img src={center.logoUrl} alt="" width={64} height={64} className="size-16 shrink-0 rounded-2xl bg-white object-contain" />
           ) : (
-            <span aria-hidden="true" className="flex size-16 shrink-0 items-center justify-center rounded-2xl text-2xl font-bold" style={{ background: color, color: inkOn(color) }}>
+            <span aria-hidden="true" className="flex size-16 shrink-0 items-center justify-center rounded-2xl font-display text-2xl font-extrabold" style={{ background: color, color: inkOn(color) }}>
               {initials(center.name)}
             </span>
           )}
           <div className="min-w-0">
-            <h3 className="text-xl leading-7 font-bold break-words text-site-ink">{center.name}</h3>
-            <p className="mt-0.5 text-[15px] leading-5 text-muted">{center.region}</p>
+            <h3 className="font-display text-lg leading-[1.3] font-extrabold break-words text-site-text">{center.name}</h3>
+            <p className="mt-1 text-[13px] leading-[1.4] font-medium text-site-muted">{center.region}</p>
           </div>
         </div>
-        <p className="text-base leading-6 text-ink">{center.description}</p>
+        <p className="text-[15px] leading-[1.55] text-site-text-2">{center.description}</p>
         {center.subjects.length > 0 ? (
           <ul className="flex flex-wrap gap-2">
             {center.subjects.map((subject) => (
-              <li key={subject} className="rounded-full bg-white px-3 py-1 text-sm font-medium text-site-ink">
+              <li key={subject} className="grid h-[26px] place-items-center rounded-full border border-site-line bg-site-paper-2 px-2.5 text-xs font-semibold text-site-text-2">
                 {subject}
               </li>
             ))}
           </ul>
         ) : null}
-        <span className="mt-auto flex h-12 items-center justify-center gap-2 rounded-xl bg-site-navy text-[15px] font-bold text-white transition-colors duration-150 group-hover:bg-site-orange group-hover:text-site-ink">
+        <span className="mt-auto flex h-12 items-center justify-center gap-2 rounded-[10px] bg-site-night font-display text-[15px] font-extrabold text-white transition-colors duration-150 group-hover:bg-site-orange group-hover:text-site-night">
           {openLabel}
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1">
             <path d="M5 12h14" />

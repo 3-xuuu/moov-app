@@ -48,6 +48,7 @@ class SettingsAndAuditIT {
             Map.entry("code.sends_per_hour", "300"),
             Map.entry("code.sends_per_recipient_per_day", "5"),
             Map.entry("code.send_cooldown_seconds", "60"),
+            Map.entry("code.lookups_per_minute", "10"),
             Map.entry("topup.vnd_per_credit", "1000"),
             Map.entry("topup.packages", "[50, 100, 200, 500, 1000]"),
             Map.entry("topup.orders_per_hour", "10"),
@@ -96,11 +97,13 @@ class SettingsAndAuditIT {
     void listReturnsEverySeededSettingSortedByKey() throws Exception {
         mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(32))
+                .andExpect(jsonPath("$.length()").value(33))
                 .andExpect(jsonPath("$[0].key").value("code.credit_cost"))
                 .andExpect(jsonPath("$[0].value.OWN['12']").value(1))
-                .andExpect(jsonPath("$[1].key").value("code.max_per_batch"))
-                .andExpect(jsonPath("$[1].value").value(1000));
+                .andExpect(jsonPath("$[1].key").value("code.lookups_per_minute"))
+                .andExpect(jsonPath("$[1].value").value(10))
+                .andExpect(jsonPath("$[2].key").value("code.max_per_batch"))
+                .andExpect(jsonPath("$[2].value").value(1000));
     }
 
     @Test
@@ -144,7 +147,7 @@ class SettingsAndAuditIT {
     void unknownSettingsAreNotFoundAndCannotBeCreated() throws Exception {
         put("made.up_key", "1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SETTING_NOT_FOUND"));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(32);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(33);
     }
 
     @Test

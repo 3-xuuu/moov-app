@@ -40,6 +40,15 @@ public class CenterLookup {
                 .optional();
     }
 
+    /** Như {@link #findBySlug}, theo id (tra Pass Code ở trang chủ ra trung tâm của mã). */
+    @Transactional(readOnly = true)
+    public Optional<CenterRef> findById(UUID id) {
+        return jdbc.sql("SELECT id, slug, name, status FROM centers WHERE id = :id AND kind = 'CENTER'")
+                .param("id", id)
+                .query((rs, i) -> new CenterRef(rs.getObject("id", UUID.class), rs.getString("slug"), rs.getString("name"), rs.getString("status")))
+                .optional();
+    }
+
     /**
      * Thông tin hiển thị của trung tâm cho menu chuyển trung tâm của học sinh: không số dư, thành viên hay email.
      *
