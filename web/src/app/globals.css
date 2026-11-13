@@ -216,3 +216,71 @@ a:hover > .site-world {
     }
   }
 }
+
+/*
+ * Trang tài khoản (features/auth/ui/AuthShell.tsx): ô nhập và nút là component dùng chung với trang quản trị (TextField,
+ * Button), nên đổi dáng ở đây theo vùng thay vì thêm biến thể vào component. Theo khung đăng nhập, đăng ký của Figma v3: ô
+ * nhập cao 48px, bo 10px, viền xanh navy khi focus; nút chính navy (cam ở trang đăng ký: `.site-auth-orange`, chữ navy
+ * đậm vì chữ trắng trên cam chỉ đạt 2,5:1).
+ */
+.site-auth {
+  font-family: var(--font-body);
+  --radius-control: 10px;
+  --control: var(--site-line-2);
+  --accent: var(--site-navy);
+}
+
+.site-auth label,
+.site-auth legend {
+  font-weight: 600;
+  color: var(--site-text-2);
+}
+
+.site-auth input:not([type='checkbox']) {
+  height: 3rem;
+  font-family: var(--font-body);
+}
+
+.site-auth input:not([type='checkbox']):focus {
+  border-color: var(--site-navy);
+  box-shadow: 0 0 0 4px rgba(47, 111, 224, 0.14);
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+.site-auth button.bg-primary {
+  height: 3rem;
+  border-radius: 10px;
+  background: var(--site-night);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.site-auth button.bg-primary:hover:not(:disabled) {
+  background: #000;
+}
+
+.site-auth-orange button.bg-primary {
+  background: var(--site-orange);
+  color: var(--site-night);
+  box-shadow: 0 4px 0 var(--site-orange-edge);
+}
+
+.site-auth-orange button.bg-primary:hover:not(:disabled) {
+  background: var(--site-orange);
+  transform: translateY(-1px);
+}
+
+.site-auth-orange button.bg-primary:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 2px 0 var(--site-orange-edge);
+}
+
+.site-auth button.border-control {
+  height: 3rem;
+  border-width: 2px;
+  border-color: var(--site-line-2);
+  font-family: var(--font-display);
+  font-weight: 800;
+}

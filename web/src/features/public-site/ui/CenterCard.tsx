@@ -8,7 +8,7 @@ import { ArrowRightIcon, GlobeLinkIcon, MapPinIcon } from './icons';
 const DEFAULT_COLOR = '#074694';
 
 /** Chữ trắng hay navy trên màu của trung tâm: chọn theo độ sáng tương đối (WCAG), để chữ cái đầu luôn đọc được. */
-function inkOn(hex: string): string {
+export function inkOn(hex: string): string {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const c = parseInt(hex.slice(i, i + 2), 16) / 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -16,7 +16,7 @@ function inkOn(hex: string): string {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#0b2551' : '#ffffff';
 }
 
-function initials(name: string): string {
+export function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   // Array.from đếm theo ký tự, không theo đơn vị UTF-16: tên có emoji hay chữ Hán hiếm không bị cắt đôi.
   const first = (word: string) => Array.from(word)[0] ?? '';
@@ -24,15 +24,15 @@ function initials(name: string): string {
 }
 
 /**
- * Một trung tâm trên danh bạ. Cả thẻ là một link sang app của trung tâm (`href` dựng ở server từ origin của request).
+ * Một trung tâm trên danh bạ. Cả thẻ là một link sang trang riêng của trung tâm (`/parents/<slug>`); địa chỉ app chỉ hiện
+ * làm chữ (`appHost`), nút vào app nằm ở trang riêng.
  * Đầu thẻ là dải màu chính của trung tâm với một hành tinh gợi môn học (`worldForCenter`, chỉ để trang trí), logo nổi lên
  * trên dải; chưa có logo thì hiện hai chữ cái đầu trên màu chính. Màu của trung tâm đi qua biến CSS `--center`, không ghép
  * class Tailwind động (AGENTS.md, mục Giao diện); chip môn học là tông nhạt của màu đó, chữ vẫn màu chữ của trang.
  */
-export function CenterCard({ center, href, labels }: { center: DirectoryEntry; href: string; labels: { open: string; subjects: string; appAddress: string } }) {
+export function CenterCard({ center, href, appHost, labels }: { center: DirectoryEntry; href: string; appHost: string; labels: { open: string; subjects: string; appAddress: string } }) {
   const color = safeColor(center.primaryColor) ?? DEFAULT_COLOR;
   const world = worldForCenter(center.subjects, center.slug);
-  const host = new URL(href).host;
   const vars: CSSProperties & { '--center': string } = { '--center': color };
 
   return (
@@ -80,7 +80,7 @@ export function CenterCard({ center, href, labels }: { center: DirectoryEntry; h
           <p className="mt-auto flex min-w-0 items-center gap-1.5 pt-1 text-[13px] text-site-muted">
             <GlobeLinkIcon size={15} className="shrink-0" />
             <span className="sr-only">{labels.appAddress}: </span>
-            <span className="truncate">{host}</span>
+            <span className="truncate">{appHost}</span>
           </p>
           <span className="flex h-12 items-center justify-center gap-2 rounded-[10px] bg-site-night font-display text-[15px] font-extrabold text-white transition-colors duration-150 group-hover:bg-site-orange group-hover:text-site-night">
             {labels.open}

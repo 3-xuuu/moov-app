@@ -101,37 +101,57 @@
   "auth": {
     "shell": {
       "haveAccount": "Already have an account?",
-      "noAccount": "No center yet?"
+      "noAccount": "No center yet?",
+      "loginTitle": "Welcome back to Studio",
+      "loginP1": "Build lessons, publish courses",
+      "loginP2": "Create codes, print cards, follow students",
+      "registerTitle": "Open your center's own learning app in 24 hours",
+      "registerP1": "Your own address: name.app.moovpark.com",
+      "registerP2": "Your center's name, logo and color on the student app",
+      "registerP3": "Free to sign up; credits are only spent when you create codes"
     },
     "login": {
-      "title": "Sign in",
+      "title": "Sign in to Studio & Admin",
       "subtitle": "For center owners, teachers and Moov staff.",
       "email": "Email",
       "password": "Password",
       "submit": "Sign in",
       "forgot": "Forgot your password?",
-      "redirecting": "Signed in. Opening the admin area…"
+      "redirecting": "Signed in. Opening the admin area…",
+      "registerFree": "Sign up for free",
+      "studentNoteBold": "Students do not sign in here.",
+      "studentNote": "Open your center's app from the link or the QR on the card, then sign in with a one-time code."
     },
     "register": {
       "title": "Register a center",
-      "subtitle": "Create your center's own learning app. Moov emails you a link to set your password.",
+      "subtitle": "Takes about 2 minutes. We email you a link to set your password.",
       "centerName": "Center name",
-      "slug": "App address",
+      "slug": "Your center's app address",
       "slugHint": "Students open the app at {address}. Lowercase letters, digits and hyphens; 3 to 40 characters.",
       "slugRules": "Lowercase letters, digits and hyphens; 3 to 40 characters. Students open the app at this address.",
-      "preview": {
-        "label": "Preview of the center's app",
-        "placeholderName": "Center",
-        "caption": "Your center's app lives at its own address. Students open it on a phone or a computer, and can add it to the home screen. The logo and colour can be changed after you create it."
-      },
-      "ownerName": "Owner's full name",
-      "ownerEmail": "Owner's email",
+      "ownerName": "Full name of the person in charge",
+      "ownerEmail": "Sign-in email",
       "ownerEmailHint": "The link to set your password goes to this email.",
-      "terms": "I agree to the Moov App Terms of Use and Privacy Policy.",
       "submit": "Create center",
-      "doneTitle": "Check your email",
-      "doneBody": "Moov has just sent an email to {email}. Open it to set your password and finish creating {name}. The link works once, for 24 hours. If you do not see it, check your spam folder.",
-      "doneAddress": "After you set your password, manage your center at: {url}"
+      "locale": "Student app language",
+      "locale_vi": "Tiếng Việt",
+      "locale_en": "English",
+      "termsBefore": "I agree to the",
+      "termsLink": "Terms of Use",
+      "termsAnd": "and",
+      "privacyLink": "Privacy Policy",
+      "termsAfter": "of Moov App.",
+      "signIn": "Sign in",
+      "done": {
+        "title": "Check your email",
+        "lead": "We just sent a link to set your password to",
+        "rowExpiry": "The link works once and expires after 24 hours.",
+        "rowSpam": "Can't find it? Check Spam or Promotions.",
+        "rowReady": "After setting your password, you manage your center at {url}",
+        "openMail": "Open mail",
+        "wrongEmail": "Wrong email?",
+        "registerAgain": "Sign up again"
+      }
     },
     "forgot": {
       "title": "Forgot password",
@@ -152,21 +172,31 @@
       "missingToken": "The link has no code. Open the link from the email again, or ask for a new one."
     },
     "acceptInvite": {
-      "title": "Accept invitation",
+      "title": "You're invited as a teacher",
       "subtitleNew": "Set a password for your account to join the center.",
       "subtitleExisting": "You already have a Moov App account. Accept to add this center to it.",
-      "submit": "Accept invitation",
+      "submit": "Accept invite and open Studio",
       "done": "You have joined the center. Sign in to start."
     },
     "centers": {
-      "title": "Choose a center",
-      "subtitle": "Your account belongs to these centers.",
+      "title": "Choose where to work",
+      "subtitle": "{count, plural, one {Your account belongs to # center.} other {Your account belongs to # centers.}}",
       "empty": "This account does not belong to any center yet. If you are a teacher, open the invitation link in your email.",
       "library": "Moov course library",
       "moovAdmin": "Moov admin",
       "moovAdminHint": "Centers, credits, settings and audit log",
       "owner": "Owner",
-      "teacher": "Teacher"
+      "teacher": "Teacher",
+      "subtitleAdmin": "{count, plural, one {Your account belongs to # center and has Moov admin access.} other {Your account belongs to # centers and has Moov admin access.}}",
+      "enterAdmin": "Open admin",
+      "enterStudio": "Open Studio",
+      "enterMoovAdmin": "Open Moov admin",
+      "platformAdmin": "Platform admin"
+    },
+    "password": {
+      "show": "Show password",
+      "hide": "Hide password",
+      "rule": "{min} to {max} characters"
     }
   },
   "student": {
@@ -967,21 +997,35 @@
       "emptyFiltered": "No center matches these filters.",
       "emptyAll": "The directory is still filling up. If your center gave you a card code, use the app address printed on the card.",
       "clear": "Clear filters",
-      "open": "Open center",
+      "open": "View center",
       "paginationLabel": "Result pages",
       "prev": "Previous page",
       "next": "Next page",
       "pageOf": "Page {page} of {pages}",
       "howTitle": "Found your center?",
       "howLead": "Each center has its own app at its own address. Parents do not need an account on this page.",
-      "how1Title": "Press “Open center”",
-      "how1Body": "The center's learning app opens.",
+      "how1Title": "Pick a center",
+      "how1Body": "Open the center's page, then press “Open the center's app”.",
       "how2Title": "Enter the card code or scan the QR",
       "how2Body": "The center sends the code by email or prints it on a card.",
       "how3Title": "Start learning",
       "how3Body": "Install the app to the home screen to learn like a phone app.",
       "appAddress": "App address",
-      "subjects": "Subjects"
+      "subjects": "Subjects",
+      "profile": {
+        "metaTitle": "{name} · Center on Moov App",
+        "metaDescription": "{name} ({region}) teaches with Moov App. {description}",
+        "back": "All centers",
+        "region": "Area",
+        "subjectsTitle": "Subjects",
+        "about": "About",
+        "ctaTitle": "Start learning at {name}",
+        "ctaBody": "Each center has its own app. If you have a card code, activate it inside the app; you do not need an account on this page.",
+        "openApp": "Open the center's app",
+        "activate": "Enter card code",
+        "address": "App address",
+        "howTitle": "How to start"
+      }
     },
     "errorTitle": "This page could not be loaded",
     "pages": {

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { AuthPanel } from '@/features/auth/ui/AuthShell';
+import { AuthCentered, AuthPanel } from '@/features/auth/ui/AuthShell';
 import { SetPasswordForm } from '@/features/auth/ui/SetPasswordForm';
 
 type Props = { searchParams: Promise<{ token?: string }> };
@@ -15,8 +15,10 @@ export default async function SetPasswordPage({ searchParams }: Props) {
   const { token } = await searchParams;
   const t = await getTranslations('auth.setPassword');
   return (
+    <AuthCentered>
     <AuthPanel title={t('title')} subtitle={t('subtitle')}>
       <SetPasswordForm token={token} />
     </AuthPanel>
+    </AuthCentered>
   );
 }

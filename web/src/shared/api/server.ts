@@ -77,6 +77,24 @@ export async function getDirectory(query: DirectoryQuery): Promise<DirectoryPage
   return { items, total: body.total ?? items.length, size: body.size || 24, regions: body.regions ?? [], subjects: body.subjects ?? [] };
 }
 
+/**
+ * Một trung tâm trên danh bạ (trang `/parents/<slug>`), null khi api trả 404: slug lạ, trung tâm chưa bật danh bạ, bị
+ * gỡ hay không hoạt động đều như nhau. `cache` của React: metadata và page trong cùng request chỉ gọi api một lần.
+ */
+export const getDirectoryEntry = cache(async (slug: string): Promise<DirectoryEntry | null> => {
+  const clientIp = clientIpOf(await headers());
+  const res = await fetch(`${API_INTERNAL_URL}/api/public/directory/${encodeURIComponent(slug)}`, {
+    headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`/api/public/directory/<slug> trả ${res.status}`);
+  const body = (await res.json()) as Partial<DirectoryEntry>;
+  if (!body.slug || !body.name) return null;
+  return { slug: body.slug, name: body.name, logoUrl: body.logoUrl, primaryColor: body.primaryColor, description: body.description ?? '', region: body.region ?? '', subjects: body.subjects ?? [] };
+});
+
 /** Origin của request đang render (giao thức và host người dùng mở), để dựng link sang subdomain trung tâm bằng `centerUrl`. */
 export async function requestOrigin(): Promise<string> {
   const h = await headers();

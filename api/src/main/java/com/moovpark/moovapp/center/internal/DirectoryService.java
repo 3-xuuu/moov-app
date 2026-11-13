@@ -25,6 +25,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -194,6 +195,22 @@ class DirectoryService {
                 .list();
         Facets current = facets();
         return new DirectoryPage(items, total, page, size, current.regions(), current.subjects());
+    }
+
+    /**
+     * Một trung tâm theo slug, cùng điều kiện {@link #VISIBLE} với danh sách: chưa bật, bị gỡ, MOOV, SUSPENDED, CLOSED hay
+     * không có slug này đều trả rỗng (cùng một kết quả, không cho dò trung tâm nào tồn tại nhưng đang ẩn).
+     */
+    @Transactional(readOnly = true)
+    Optional<DirectoryEntry> find(String slug) {
+        return jdbc.sql("""
+                        SELECT slug, COALESCE(app_name, name) AS display_name, logo_url, primary_color, directory_description,
+                               directory_region, directory_subjects
+                          FROM centers WHERE\s""" + VISIBLE + " AND slug = :slug")
+                .param("slug", slug)
+                .query((rs, i) -> new DirectoryEntry(rs.getString("slug"), rs.getString("display_name"), rs.getString("logo_url"),
+                        rs.getString("primary_color"), rs.getString("directory_description"), rs.getString("directory_region"), subjects(rs)))
+                .optional();
     }
 
     /**

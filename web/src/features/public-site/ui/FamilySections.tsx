@@ -114,7 +114,7 @@ export async function SafetyBlock() {
 }
 
 const JOURNEY = [
-  { key: 'j1', img: '/site/world-map-sky.webp', width: 1280, height: 720, wide: true },
+  { key: 'j1', img: '/site/world-map-sky-sm.webp', width: 960, height: 540, wide: true },
   { key: 'j2', img: '/site/mascot-celebrate.webp', width: 318, height: 360, wide: false },
   { key: 'j3', img: '/site/badge-streak.webp', width: 200, height: 200, wide: false },
   { key: 'j4', img: '/site/badge-trophy.webp', width: 141, height: 160, wide: false },

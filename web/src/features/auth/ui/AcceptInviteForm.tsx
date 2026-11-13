@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { api, isApiError } from '@/shared/api/http';
+import { ArrowRightIcon } from '@/features/public-site/ui/icons';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
@@ -31,7 +32,7 @@ export function AcceptInviteForm({ token, needsPassword }: { token: string | und
     return (
       <div className="flex flex-col gap-4">
         <Notice tone="success">{t('done')}</Notice>
-        <Link href="/login" className="text-sm font-medium text-accent-ink hover:underline">
+        <Link href="/login" className="text-sm font-semibold text-site-navy hover:underline">
           {tCommon('signIn')}
         </Link>
       </div>
@@ -56,6 +57,7 @@ export function AcceptInviteForm({ token, needsPassword }: { token: string | und
       {askPassword ? <NewPasswordFields mismatch={mismatch} /> : null}
       <Button type="submit" variant="primary" pending={accept.isPending} className="mt-2 w-full">
         {t('submit')}
+        <ArrowRightIcon size={18} stroke={2.4} />
       </Button>
     </form>
   );

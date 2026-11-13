@@ -143,6 +143,44 @@ class DirectoryIT {
         search("").andExpect(jsonPath("$.total").value(0));
     }
 
+    // ── Trang riêng một trung tâm ─────────────────────────────────────────────
+
+    @Test
+    void oneCenterPageShowsTheSameCardAndHidesWhatTheListHides() throws Exception {
+        update(ownerA, HOST_A, LISTED_A).andExpect(status().isOk());
+        jdbc.update("UPDATE centers SET credit_balance = 77 WHERE id = ?", centerA);
+
+        JsonNode entry = body(one("center-a").andExpect(status().isOk()));
+        assertThat(entry.fieldNames()).toIterable()
+                .containsExactlyInAnyOrder("slug", "name", "logoUrl", "primaryColor", "description", "region", "subjects");
+        assertThat(entry.get("slug").asText()).isEqualTo("center-a");
+        assertThat(texts(entry.get("subjects"))).containsExactly("Tiếng Anh", "Cambridge");
+        assertThat(entry.toString()).doesNotContain("77");
+
+        // Chưa bật, bị Moov gỡ, không hoạt động, MOOV, slug sai dạng và slug lạ: cùng một 404.
+        one("center-b").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CENTER_NOT_FOUND"));
+        jdbc.update("UPDATE centers SET directory_blocked = true WHERE id = ?", centerA);
+        one("center-a").andExpect(status().isNotFound());
+        jdbc.update("UPDATE centers SET directory_blocked = false, status = 'SUSPENDED' WHERE id = ?", centerA);
+        one("center-a").andExpect(status().isNotFound());
+        jdbc.update("UPDATE centers SET status = 'ACTIVE' WHERE id = ?", centerA);
+        one("center-a").andExpect(status().isOk());
+        jdbc.update("UPDATE centers SET directory_listed = true, directory_description = 'x', directory_region = 'y' WHERE kind = 'MOOV'");
+        one("moov").andExpect(status().isNotFound());
+        one("Center-A").andExpect(status().isNotFound());
+        one("a").andExpect(status().isNotFound());
+        one("khong-co-trung-tam-nay").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void oneCenterPageIsRateLimitedLikeTheList() throws Exception {
+        update(ownerA, HOST_A, LISTED_A).andExpect(status().isOk());
+        jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'directory.searches_per_minute'");
+        one("center-a").andExpect(status().isOk());
+        one("center-a").andExpect(status().isOk());
+        one("center-a").andExpect(status().isTooManyRequests());
+    }
+
     // ── Tìm và lọc ────────────────────────────────────────────────────────────
 
     @Test
@@ -359,6 +397,10 @@ class DirectoryIT {
         UUID id = fixtures.createStaff(email, "NONE");
         fixtures.addMember(centerId, id, role, "ACTIVE");
         return fixtures.login(email);
+    }
+
+    private ResultActions one(String slug) throws Exception {
+        return mvc.perform(get("/api/public/directory/" + slug).header("X-Forwarded-Host", PLATFORM));
     }
 
     private ResultActions search(String query) throws Exception {

@@ -258,7 +258,7 @@ test('chủ trung tâm bật danh bạ thì phụ huynh tìm thấy và vào đ�
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await expect(page.getByText('Đã lưu.')).toBeVisible();
 
-  // Phụ huynh: tìm theo tên, lọc khu vực và môn, bấm thẻ sang app của trung tâm.
+  // Phụ huynh: tìm theo tên, lọc khu vực và môn, bấm thẻ sang trang riêng, rồi vào app của trung tâm.
   await page.goto('/parents');
   await page.getByLabel('Tìm theo tên trung tâm').fill(center.slug);
   await page.getByLabel('Khu vực').selectOption(`Khu ${center.slug}`);
@@ -267,8 +267,15 @@ test('chủ trung tâm bật danh bạ thì phụ huynh tìm thấy và vào đ�
   await page.getByRole('navigation', { name: 'Lọc theo môn học' }).getByRole('link', { name: 'Cambridge', exact: true }).click();
   const card = page.getByRole('link', { name: new RegExp(center.name) });
   await expect(card).toContainText('Tiếng Anh cho bé từ 5 đến 12 tuổi.');
-  await expect(card).toHaveAttribute('href', `http://${center.slug}.app.localhost:3000/`);
+  await expect(card).toHaveAttribute('href', `/parents/${center.slug}`);
   await card.click();
+  await expect(page).toHaveURL(new RegExp(`/parents/${center.slug}$`));
+  await expect(page.getByRole('heading', { level: 1, name: center.name })).toBeVisible();
+  await expect(page.getByText('Tiếng Anh cho bé từ 5 đến 12 tuổi.')).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`/parents/${center.slug}$`));
+  const openApp = page.getByRole('link', { name: 'Vào app của trung tâm' });
+  await expect(openApp).toHaveAttribute('href', `http://${center.slug}.app.localhost:3000/`);
+  await openApp.click();
   await expect(page).toHaveURL(`http://${center.slug}.app.localhost:3000/`);
 
   // Tắt: nội dung còn giữ, thẻ biến mất khỏi danh bạ.
@@ -278,4 +285,7 @@ test('chủ trung tâm bật danh bạ thì phụ huynh tìm thấy và vào đ�
   await expect(page.getByText('Đã lưu.')).toBeVisible();
   await page.goto(`/parents?q=${center.slug}`);
   await expect(page.getByText('Không có trung tâm nào khớp bộ lọc này.')).toBeVisible();
+  // Trang riêng cũng biến mất: cùng trang không tìm thấy (200 kèm noindex, như /worlds/abc) với slug không có.
+  await page.goto(`/parents/${center.slug}`);
+  await expect(page.getByText('This page could not be found')).toBeVisible();
 });

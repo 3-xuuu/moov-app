@@ -178,3 +178,26 @@ export const ZaloIcon = (p: IconProps) => (
     <path d="M9 9h6l-6 6h6" />
   </Svg>
 );
+
+export const ClockIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 6v6l4 2" />
+  </Svg>
+);
+
+export const EyeIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" />
+    <circle cx="12" cy="12" r="3" />
+  </Svg>
+);
+
+export const EyeOffIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c4.49 0 8.27 2.95 9.94 7a10.75 10.75 0 0 1-1.77 2.92" />
+    <path d="M6.61 6.61A10.75 10.75 0 0 0 2.06 12c1.67 4.05 5.45 7 9.94 7a10.43 10.43 0 0 0 5.39-1.61" />
+    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+    <path d="m2 2 20 20" />
+  </Svg>
+);

@@ -26,6 +26,16 @@ export function worldMap(world: WorldInfo): string {
   return `/site/world-map-${world.slug}.webp`;
 }
 
+/**
+ * Thuộc tính `<img>` của bản đồ: bản 960px (`-sm`) cho màn hẹp, bản đầy đủ cho màn rộng. Ảnh đầy đủ nặng 300–500KB, trên
+ * điện thoại tải nó làm LCP của trang thế giới hơn 5 giây. Mọi chỗ dùng bản đồ của một thế giới dùng CÙNG bộ thuộc tính
+ * này để trình duyệt chọn một file và tải một lần.
+ */
+export function worldMapImg(world: WorldInfo): { src: string; srcSet: string; sizes: string } {
+  const full = worldMap(world);
+  return { src: full, srcSet: `${full.replace('.webp', '-sm.webp')} 960w, ${full} 1536w`, sizes: '(min-width: 1024px) 1280px, 100vw' };
+}
+
 /** Bỏ dấu tiếng Việt và hạ chữ thường để so từ khoá môn học ("Toán tư duy" khớp "toan"). */
 function fold(text: string): string {
   return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();

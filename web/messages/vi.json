@@ -101,37 +101,57 @@
   "auth": {
     "shell": {
       "haveAccount": "Đã có tài khoản?",
-      "noAccount": "Chưa có trung tâm?"
+      "noAccount": "Chưa có trung tâm?",
+      "loginTitle": "Chào mừng trở lại Studio",
+      "loginP1": "Soạn bài, xuất bản khoá học",
+      "loginP2": "Tạo mã, in thẻ, theo dõi học sinh",
+      "registerTitle": "Mở app học riêng cho trung tâm trong 24 giờ",
+      "registerP1": "Địa chỉ riêng: ten.app.moovpark.com",
+      "registerP2": "Tên, logo, màu của trung tâm trên app học sinh",
+      "registerP3": "Đăng ký miễn phí, chỉ tiêu credit khi tạo mã"
     },
     "login": {
-      "title": "Đăng nhập",
+      "title": "Đăng nhập Studio & Quản trị",
       "subtitle": "Dành cho chủ trung tâm, giáo viên và nhân viên Moov.",
       "email": "Email",
       "password": "Mật khẩu",
       "submit": "Đăng nhập",
       "forgot": "Quên mật khẩu?",
-      "redirecting": "Đã đăng nhập. Đang mở trang quản trị…"
+      "redirecting": "Đã đăng nhập. Đang mở trang quản trị…",
+      "registerFree": "Đăng ký miễn phí",
+      "studentNoteBold": "Học sinh không đăng nhập ở đây.",
+      "studentNote": "Mở app của trung tâm bằng link hoặc QR trên thẻ, rồi đăng nhập bằng mã OTP."
     },
     "register": {
       "title": "Đăng ký trung tâm",
-      "subtitle": "Tạo app học riêng cho trung tâm của bạn. Moov gửi link đặt mật khẩu qua email.",
+      "subtitle": "Mất khoảng 2 phút. Chúng tôi gửi link đặt mật khẩu qua email.",
       "centerName": "Tên trung tâm",
-      "slug": "Địa chỉ app",
+      "slug": "Địa chỉ app của trung tâm",
       "slugHint": "Học sinh mở app ở {address}. Chữ thường không dấu, số, gạch ngang; 3 đến 40 ký tự.",
       "slugRules": "Chữ thường không dấu, số, gạch ngang; 3 đến 40 ký tự. Đây là địa chỉ học sinh mở app.",
-      "preview": {
-        "label": "Xem trước app của trung tâm",
-        "placeholderName": "Trung tâm",
-        "caption": "App của trung tâm ở địa chỉ riêng. Học sinh mở trên điện thoại hay máy tính, và cài được ra màn hình chính. Logo và màu đổi được sau khi tạo."
-      },
-      "ownerName": "Họ tên chủ trung tâm",
-      "ownerEmail": "Email chủ trung tâm",
+      "ownerName": "Họ tên người phụ trách",
+      "ownerEmail": "Email đăng nhập",
       "ownerEmailHint": "Link đặt mật khẩu gửi về email này.",
-      "terms": "Tôi đồng ý với Điều khoản sử dụng và Chính sách bảo mật của Moov App.",
       "submit": "Tạo trung tâm",
-      "doneTitle": "Kiểm tra email của bạn",
-      "doneBody": "Moov vừa gửi thư tới {email}. Mở thư để đặt mật khẩu và hoàn tất việc tạo trung tâm {name}. Link dùng được một lần, trong 24 giờ. Chưa thấy thư thì kiểm tra mục thư rác.",
-      "doneAddress": "Sau khi đặt mật khẩu, bạn quản trị trung tâm tại: {url}"
+      "locale": "Ngôn ngữ app học sinh",
+      "locale_vi": "Tiếng Việt",
+      "locale_en": "English",
+      "termsBefore": "Tôi đồng ý với",
+      "termsLink": "Điều khoản sử dụng",
+      "termsAnd": "và",
+      "privacyLink": "Chính sách bảo mật",
+      "termsAfter": "của Moov App.",
+      "signIn": "Đăng nhập",
+      "done": {
+        "title": "Kiểm tra email của bạn",
+        "lead": "Chúng tôi vừa gửi link đặt mật khẩu tới",
+        "rowExpiry": "Link dùng một lần, hết hạn sau 24 giờ.",
+        "rowSpam": "Không thấy thư? Xem mục Spam hoặc Quảng cáo.",
+        "rowReady": "Đặt mật khẩu xong, bạn quản trị trung tâm tại {url}",
+        "openMail": "Mở hộp thư",
+        "wrongEmail": "Nhập sai email?",
+        "registerAgain": "Đăng ký lại"
+      }
     },
     "forgot": {
       "title": "Quên mật khẩu",
@@ -152,21 +172,31 @@
       "missingToken": "Link thiếu mã. Hãy mở lại link trong email, hoặc yêu cầu link mới."
     },
     "acceptInvite": {
-      "title": "Nhận lời mời",
+      "title": "Bạn được mời làm giáo viên",
       "subtitleNew": "Đặt mật khẩu cho tài khoản của bạn để vào trung tâm.",
       "subtitleExisting": "Bạn đã có tài khoản Moov App. Nhận lời mời để thêm trung tâm này vào tài khoản.",
-      "submit": "Nhận lời mời",
+      "submit": "Nhận lời mời và vào Studio",
       "done": "Bạn đã vào trung tâm. Đăng nhập để bắt đầu."
     },
     "centers": {
-      "title": "Chọn trung tâm",
-      "subtitle": "Tài khoản của bạn thuộc các trung tâm dưới đây.",
+      "title": "Chọn nơi làm việc",
+      "subtitle": "{count, plural, other {Tài khoản của bạn thuộc # trung tâm.}}",
       "empty": "Tài khoản này chưa thuộc trung tâm nào. Nếu bạn là giáo viên, hãy mở link mời trong email.",
       "library": "Kho giáo trình Moov",
       "moovAdmin": "Moov admin",
       "moovAdminHint": "Trung tâm, credit, cài đặt và nhật ký",
       "owner": "Chủ trung tâm",
-      "teacher": "Giáo viên"
+      "teacher": "Giáo viên",
+      "subtitleAdmin": "{count, plural, other {Tài khoản của bạn thuộc # trung tâm và có quyền Moov admin.}}",
+      "enterAdmin": "Vào quản trị",
+      "enterStudio": "Vào Studio",
+      "enterMoovAdmin": "Vào Moov admin",
+      "platformAdmin": "Quản trị nền tảng"
+    },
+    "password": {
+      "show": "Hiện mật khẩu",
+      "hide": "Ẩn mật khẩu",
+      "rule": "Từ {min} đến {max} ký tự"
     }
   },
   "student": {
@@ -967,21 +997,35 @@
       "emptyFiltered": "Không có trung tâm nào khớp bộ lọc này.",
       "emptyAll": "Danh bạ đang được bổ sung. Trung tâm của bạn có mã thẻ thì hãy dùng địa chỉ app in trên thẻ.",
       "clear": "Xoá bộ lọc",
-      "open": "Vào trung tâm",
+      "open": "Xem trung tâm",
       "paginationLabel": "Trang kết quả",
       "prev": "Trang trước",
       "next": "Trang sau",
       "pageOf": "Trang {page} / {pages}",
       "howTitle": "Đã chọn được trung tâm?",
       "howLead": "Mỗi trung tâm có app riêng ở địa chỉ riêng. Phụ huynh không cần tạo tài khoản trên trang này.",
-      "how1Title": "Bấm “Vào trung tâm”",
-      "how1Body": "Mở app học của trung tâm.",
+      "how1Title": "Chọn trung tâm",
+      "how1Body": "Mở trang trung tâm, rồi bấm “Vào app của trung tâm”.",
       "how2Title": "Nhập mã thẻ hoặc quét QR",
       "how2Body": "Mã do trung tâm gửi qua email hoặc in trên thẻ.",
       "how3Title": "Em vào học ngay",
       "how3Body": "Cài app ra màn hình chính để học như một app trên điện thoại.",
       "appAddress": "Địa chỉ app",
-      "subjects": "Môn học"
+      "subjects": "Môn học",
+      "profile": {
+        "metaTitle": "{name} · Trung tâm trên Moov App",
+        "metaDescription": "{name} ({region}) học bằng Moov App. {description}",
+        "back": "Tất cả trung tâm",
+        "region": "Khu vực",
+        "subjectsTitle": "Môn học",
+        "about": "Giới thiệu",
+        "ctaTitle": "Vào học ở {name}",
+        "ctaBody": "Mỗi trung tâm có app riêng. Em có mã thẻ thì kích hoạt ngay trong app, không cần tạo tài khoản ở trang này.",
+        "openApp": "Vào app của trung tâm",
+        "activate": "Nhập mã thẻ",
+        "address": "Địa chỉ app",
+        "howTitle": "Bắt đầu thế nào?"
+      }
     },
     "errorTitle": "Trang chưa tải được",
     "pages": {

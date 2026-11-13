@@ -13,6 +13,9 @@ const font = Be_Vietnam_Pro({
   weight: ['400', '500', '600', '700'],
   variable: '--font-be-vietnam',
   display: 'swap',
+  // Không preload: trang công khai dùng Lexend và Inter, nên 8 file Be Vietnam Pro preload ở mọi trang chỉ giành băng thông
+  // của ảnh hero (LCP trang chủ). Trang quản trị và app học sinh tải font lúc cần, hiện chữ dự phòng tới khi font về (swap).
+  preload: false,
 });
 
 export const metadata: Metadata = {

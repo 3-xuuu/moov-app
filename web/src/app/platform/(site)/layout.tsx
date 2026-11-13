@@ -8,8 +8,10 @@ export const metadata: Metadata = { metadataBase: new URL(SITE_ORIGIN) };
 
 // Font của frame V0-07/V0-08 (Figma v3): Lexend cho tiêu đề và nút, Inter cho chữ thường. Cả hai có bộ chữ tiếng Việt.
 // Chỉ nạp ở trang công khai; trang quản trị và app học sinh giữ Be Vietnam Pro.
-const lexend = Lexend({ subsets: ['vietnamese', 'latin'], weight: ['500', '600', '700', '800'], variable: '--font-lexend', display: 'swap' });
-const inter = Inter({ subsets: ['vietnamese', 'latin'], weight: ['400', '500', '600', '700'], variable: '--font-inter', display: 'swap' });
+// Bản biến thiên (không khai `weight`): một file mỗi bộ chữ thay vì một file mỗi độ đậm. Trước đây 12 file font preload
+// cùng lúc giành băng thông của ảnh hero và đẩy LCP trang chủ lên hơn 5 giây trên mạng chậm.
+const lexend = Lexend({ subsets: ['vietnamese', 'latin'], variable: '--font-lexend', display: 'swap' });
+const inter = Inter({ subsets: ['vietnamese', 'latin'], variable: '--font-inter', display: 'swap' });
 
 /** Trang công khai của Moov (giới thiệu cho trung tâm, danh bạ cho phụ huynh). Mỗi trang tự đặt SiteHeader theo khu của nó. */
 export default function SiteLayout({ children }: { children: ReactNode }) {

@@ -146,7 +146,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
           {directory.items.length > 0 ? (
             <ul className="site-reveal mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {directory.items.map((center) => (
-                <CenterCard key={center.slug} center={center} href={centerUrl(origin, center.slug, '/')} labels={{ open: t('open'), subjects: t('subjects'), appAddress: t('appAddress') }} />
+                <CenterCard key={center.slug} center={center} href={`/parents/${center.slug}`} appHost={new URL(centerUrl(origin, center.slug, '/')).host} labels={{ open: t('open'), subjects: t('subjects'), appAddress: t('appAddress') }} />
               ))}
             </ul>
           ) : (

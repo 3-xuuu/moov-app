@@ -8,7 +8,7 @@ import { CtaBand } from '@/features/public-site/ui/Sections';
 import { SiteFooter } from '@/features/public-site/ui/SiteFooter';
 import { PASS_CODE_HREF, SiteHeader } from '@/features/public-site/ui/SiteHeader';
 import { BTN_ORANGE, BTN_OUTLINE_LIGHT, FOCUS, FOCUS_LIGHT, H2, LEAD, WRAP } from '@/features/public-site/ui/styles';
-import { findWorld, WORLDS, worldMap } from '@/features/public-site/worlds';
+import { findWorld, WORLDS, worldMapImg } from '@/features/public-site/worlds';
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 
@@ -66,7 +66,7 @@ export default async function WorldPage({ params }: Params) {
                 </div>
               </div>
             </div>
-            <img src={worldMap(world)} alt={tw('mapAlt', { name })} width={1280} height={720} fetchPriority="high" className="mt-8 aspect-video w-full rounded-3xl object-cover md:mt-10" />
+            <img {...worldMapImg(world)} alt={tw('mapAlt', { name })} width={1280} height={720} fetchPriority="high" className="mt-8 aspect-video w-full rounded-3xl object-cover md:mt-10" />
           </div>
         </section>
 
@@ -77,7 +77,7 @@ export default async function WorldPage({ params }: Params) {
             {STAGES.map((stage, stageIndex) => (
               <li key={stage} className="grid gap-5 rounded-3xl bg-site-paper-2 p-4 md:grid-cols-[220px_1fr] md:items-center md:gap-8 md:p-5">
                 {/* Ảnh chặng là một phần của chính bản đồ thế giới (trái, giữa, phải): cùng file với đầu trang nên không tải thêm. */}
-                <img src={worldMap(world)} alt="" width={1280} height={720} loading="lazy" className={`aspect-[16/6] w-full rounded-2xl object-cover md:aspect-[4/3] ${STAGE_CROP[stageIndex]}`} />
+                <img {...worldMapImg(world)} alt="" width={1280} height={720} loading="lazy" className={`aspect-[16/6] w-full rounded-2xl object-cover md:aspect-[4/3] ${STAGE_CROP[stageIndex]}`} />
                 <div>
                   <h3 className="font-display text-xl leading-[1.25] font-extrabold md:text-2xl">{tw('stage', { n: stageIndex + 1, name: tw(`${world.slug}.${stage}`) })}</h3>
                   <ol className="relative mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2 sm:gap-y-3">

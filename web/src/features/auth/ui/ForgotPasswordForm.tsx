@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import type { FormEvent } from 'react';
 import { api } from '@/shared/api/http';
+import { ArrowRightIcon } from '@/features/public-site/ui/icons';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
@@ -28,6 +29,7 @@ export function ForgotPasswordForm() {
       <TextField label={t('email')} name="email" type="email" autoComplete="email" inputMode="email" required autoFocus />
       <Button type="submit" variant="primary" pending={forgot.isPending} className="mt-2 w-full">
         {t('submit')}
+        <ArrowRightIcon size={18} stroke={2.4} />
       </Button>
     </form>
   );

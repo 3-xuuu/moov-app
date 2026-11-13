@@ -79,7 +79,7 @@ export function FullHero({ title, lead, actions, image }: { title: string; lead:
         width={image.width}
         height={image.height}
         fetchPriority="high"
-        className="absolute top-0 left-1/2 -z-20 h-[394px] w-auto max-w-none -translate-x-1/2 sm:left-0 sm:h-[484px] sm:w-full sm:translate-x-0 sm:object-cover lg:inset-0 lg:h-full"
+        className="absolute inset-x-0 top-0 -z-20 h-[394px] w-full max-w-none object-cover object-right sm:h-[484px] sm:object-center lg:inset-0 lg:h-full"
       />
       <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[394px] bg-[linear-gradient(180deg,rgba(8,16,48,0.2)_0%,rgba(8,16,48,0.35)_60%,#052c5f_100%)] sm:h-[484px] lg:hidden" />
       <div aria-hidden="true" className="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,rgba(8,16,48,0.94)_0%,rgba(8,16,48,0.78)_34%,rgba(8,16,48,0.15)_58%,rgba(8,16,48,0)_70%)] lg:block" />

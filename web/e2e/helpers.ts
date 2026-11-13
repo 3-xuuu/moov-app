@@ -22,8 +22,8 @@ export async function registerCenter(page: Page): Promise<Center> {
   await page.goto('/register');
   await page.getByLabel('Tên trung tâm').fill(name);
   await page.getByLabel('Địa chỉ app').fill(slug);
-  await page.getByLabel('Họ tên chủ trung tâm').fill('Nguyễn Văn E2E');
-  await page.getByLabel('Email chủ trung tâm').fill(email);
+  await page.getByLabel('Họ tên người phụ trách').fill('Nguyễn Văn E2E');
+  await page.getByLabel('Email đăng nhập').fill(email);
   await page.getByLabel(/Tôi đồng ý/).check();
   await page.getByRole('button', { name: 'Tạo trung tâm' }).click();
   await expect(page.getByRole('heading', { name: 'Kiểm tra email của bạn' })).toBeVisible();

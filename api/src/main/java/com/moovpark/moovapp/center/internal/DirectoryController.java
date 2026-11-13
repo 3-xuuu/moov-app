@@ -3,6 +3,7 @@ package com.moovpark.moovapp.center.internal;
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.security.CurrentStaff;
 import com.moovpark.moovapp.shared.web.ClientIp;
 import com.moovpark.moovapp.staff.CenterRole;
@@ -12,6 +13,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -35,6 +37,8 @@ class DirectoryController {
     private static final int MAX_FILTER_LENGTH = 80;
     // Endpoint công khai chạy vài truy vấn mỗi lượt: chặn vét dữ liệu và quá tải VM nhỏ (plan mục 4.12).
     private static final String SETTING_SEARCHES_PER_MINUTE = "directory.searches_per_minute";
+    /** Cùng dạng với `ck_centers_slug` (V1): sai dạng thì khỏi hỏi DB. */
+    private static final java.util.regex.Pattern SLUG = java.util.regex.Pattern.compile("[a-z0-9][a-z0-9-]{1,38}[a-z0-9]");
     /** Văn bản thuần: không nhận dấu ngoặc nhọn để không ai nhét HTML vào trang công khai. */
     private static final String PLAIN_TEXT = "[^<>]*";
 
@@ -77,6 +81,23 @@ class DirectoryController {
                                  HttpServletRequest request) {
         limiter.check(RateLimiter.key("directory:ip", clientIp.of(request)), settings.getInt(SETTING_SEARCHES_PER_MINUTE), Duration.ofMinutes(1));
         return directory.search(cut(q), cut(region), cut(subject), Math.clamp(page, 0, MAX_PAGE), Math.clamp(size, 1, MAX_PAGE_SIZE));
+    }
+
+    /**
+     * Trang riêng của một trung tâm (`/parents/<slug>`). Slug sai dạng và trung tâm không hiện trên danh bạ đều là 404
+     * `CENTER_NOT_FOUND`, cùng hạn mức tìm kiếm với danh sách (endpoint công khai, ai cũng gọi được).
+     */
+    @GetMapping("/api/public/directory/{slug}")
+    DirectoryService.DirectoryEntry one(@PathVariable String slug, HttpServletRequest request) {
+        limiter.check(RateLimiter.key("directory:ip", clientIp.of(request)), settings.getInt(SETTING_SEARCHES_PER_MINUTE), Duration.ofMinutes(1));
+        if (!SLUG.matcher(slug).matches()) {
+            throw notFound();
+        }
+        return directory.find(slug).orElseThrow(DirectoryController::notFound);
+    }
+
+    private static ApiException notFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không tìm thấy trung tâm.");
     }
 
     private static String cut(String value) {
