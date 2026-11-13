@@ -176,7 +176,8 @@ label {
   transition: transform 0.25s ease-out;
 }
 
-li:hover > .site-world {
+li:hover > .site-world,
+a:hover > .site-world {
   transform: translateY(-6px) scale(1.04);
 }
 
@@ -185,7 +186,33 @@ li:hover > .site-world {
     animation: none;
   }
 
-  li:hover > .site-world {
+  li:hover > .site-world,
+  a:hover > .site-world {
     transform: none;
+  }
+}
+
+/*
+ * Trang công khai: con trực tiếp của `.site-reveal` trượt lên khi cuộn tới (tiêu đề, chữ, rồi hình: mỗi phần vào khung nhìn
+ * ở một lúc nên tự so le). Chỉ CSS (scroll-driven animation), không JavaScript. Chỉ dịch chuyển, không làm mờ: phần chưa
+ * cuộn tới vẫn hiện (in trang, chụp cả trang, nhảy tới #faq). Trình duyệt chưa hỗ trợ `animation-timeline` hoặc người dùng
+ * tắt chuyển động thì không có hiệu ứng.
+ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes site-rise {
+      from {
+        transform: translateY(32px);
+      }
+      to {
+        transform: none;
+      }
+    }
+
+    .site-reveal > * {
+      animation: site-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
   }
 }

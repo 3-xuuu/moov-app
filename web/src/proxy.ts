@@ -28,11 +28,31 @@ function rewriteWithCsp(req: NextRequest, url: URL): NextResponse {
   return res;
 }
 
+/**
+ * Origin người dùng thấy, dựng từ Host của request (như `requestOrigin` ở shared/api/server.ts), không từ `nextUrl`: `nextUrl`
+ * có thể mang địa chỉ nội bộ của server thay vì tên miền.
+ */
+function publicOrigin(req: NextRequest): string {
+  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? APP_DOMAIN;
+  const proto = req.headers.get('x-forwarded-proto') ?? (host.includes('localhost') ? 'http' : 'https');
+  return `${proto}://${host}`;
+}
+
 export function proxy(req: NextRequest) {
   const host = (req.headers.get('host') ?? '').split(':')[0].toLowerCase();
   const url = req.nextUrl.clone();
 
   if (host === APP_DOMAIN) {
+    // Bảng giá chuyển sang khu trung tâm khi tách hai khu (plan mục "Web công khai"). Chuyển ở đây để trả 308 thật:
+    // `permanentRedirect` trong page chỉ ra thẻ meta refresh vì `(site)/loading.tsx` đã bắt đầu stream.
+    // Chế độ chưa có backend (`SITE_WITHOUT_API`, xem features/public-site/apiMode.ts): các trang cần api chuyển sang /contact
+    // của khu trung tâm thay vì hiện lỗi. Tạm thời (không cache lâu) vì sẽ mở lại khi có api.
+    if (process.env.SITE_WITHOUT_API === 'true' && /^\/(register|login|forgot-password|set-password|accept-invite|centers|moov-admin)(\/|$)/.test(url.pathname)) {
+      return NextResponse.redirect(`${publicOrigin(req)}/contact?from=educators`, 307);
+    }
+    if (url.pathname === '/pricing') {
+      return NextResponse.redirect(`${publicOrigin(req)}/educators/pricing${url.search}`, 308);
+    }
     url.pathname = `/platform${url.pathname}`;
     return rewriteWithCsp(req, url);
   }

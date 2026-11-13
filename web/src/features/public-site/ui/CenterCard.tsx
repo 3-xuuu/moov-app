@@ -1,4 +1,9 @@
+import type { CSSProperties } from 'react';
 import { safeColor, type DirectoryEntry } from '@/shared/api/server';
+import { worldForCenter } from '../worlds';
+import { ArrowRightIcon, GlobeLinkIcon, MapPinIcon } from './icons';
+
+/* eslint-disable @next/next/no-img-element -- ảnh tĩnh và logo từ bucket công khai, không qua image optimizer (AGENTS.md) */
 
 const DEFAULT_COLOR = '#074694';
 
@@ -20,48 +25,68 @@ function initials(name: string): string {
 
 /**
  * Một trung tâm trên danh bạ. Cả thẻ là một link sang app của trung tâm (`href` dựng ở server từ origin của request).
- * Chưa có logo thì hiện hai chữ cái đầu trên màu chính của trung tâm.
+ * Đầu thẻ là dải màu chính của trung tâm với một hành tinh gợi môn học (`worldForCenter`, chỉ để trang trí), logo nổi lên
+ * trên dải; chưa có logo thì hiện hai chữ cái đầu trên màu chính. Màu của trung tâm đi qua biến CSS `--center`, không ghép
+ * class Tailwind động (AGENTS.md, mục Giao diện); chip môn học là tông nhạt của màu đó, chữ vẫn màu chữ của trang.
  */
-export function CenterCard({ center, href, openLabel }: { center: DirectoryEntry; href: string; openLabel: string }) {
+export function CenterCard({ center, href, labels }: { center: DirectoryEntry; href: string; labels: { open: string; subjects: string; appAddress: string } }) {
   const color = safeColor(center.primaryColor) ?? DEFAULT_COLOR;
+  const world = worldForCenter(center.subjects, center.slug);
+  const host = new URL(href).host;
+  const vars: CSSProperties & { '--center': string } = { '--center': color };
 
   return (
     <li className="flex">
       <a
         href={href}
-        className="group flex w-full flex-col gap-4 rounded-3xl border border-site-line bg-white p-6 shadow-[0_6px_0_var(--site-lift)] transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy active:translate-y-0"
+        style={vars}
+        className="group flex w-full flex-col overflow-hidden rounded-3xl border border-site-line bg-white shadow-[0_6px_0_var(--site-lift)] transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy active:translate-y-0"
       >
-        <div className="flex items-center gap-4">
+        <div aria-hidden="true" className="relative h-24 shrink-0 bg-(--center)">
+          <img
+            src={`/site/${world.planet}.webp`}
+            alt=""
+            width={190}
+            height={190}
+            loading="lazy"
+            className="absolute -top-3 right-4 size-[120px] object-contain drop-shadow-[0_8px_12px_rgba(0,0,0,0.25)] transition-transform duration-300 ease-out group-hover:-translate-y-1.5 group-hover:rotate-6 motion-reduce:transition-none motion-reduce:group-hover:transform-none"
+          />
+        </div>
+        <div className="flex flex-1 flex-col gap-4 px-6 pb-6">
           {center.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- ảnh từ bucket công khai, không qua image optimizer (AGENTS.md)
-            <img src={center.logoUrl} alt="" width={64} height={64} className="size-16 shrink-0 rounded-2xl bg-white object-contain" />
+            <img src={center.logoUrl} alt="" width={80} height={80} className="relative -mt-10 size-20 rounded-2xl bg-white object-contain p-1.5 ring-4 ring-white" />
           ) : (
-            <span aria-hidden="true" className="flex size-16 shrink-0 items-center justify-center rounded-2xl font-display text-2xl font-extrabold" style={{ background: color, color: inkOn(color) }}>
+            <span aria-hidden="true" className="relative -mt-10 flex size-20 items-center justify-center rounded-2xl font-display text-[28px] font-extrabold ring-4 ring-white" style={{ background: color, color: inkOn(color) }}>
               {initials(center.name)}
             </span>
           )}
           <div className="min-w-0">
-            <h3 className="font-display text-lg leading-[1.3] font-extrabold break-words text-site-text">{center.name}</h3>
-            <p className="mt-1 text-[13px] leading-[1.4] font-medium text-site-muted">{center.region}</p>
+            <h3 className="font-display text-xl leading-[1.25] font-extrabold break-words text-site-text group-hover:text-site-navy">{center.name}</h3>
+            <p className="mt-1.5 flex items-center gap-1.5 text-sm leading-[1.4] font-semibold text-site-text-2">
+              <MapPinIcon size={16} className="shrink-0 text-site-orange" />
+              {center.region}
+            </p>
           </div>
+          <p className="line-clamp-3 text-[15px] leading-[1.55] text-site-text-2">{center.description}</p>
+          {center.subjects.length > 0 ? (
+            <ul aria-label={labels.subjects} className="flex flex-wrap gap-2">
+              {center.subjects.map((subject) => (
+                <li key={subject} className="grid h-7 place-items-center rounded-full bg-[color-mix(in_srgb,var(--center)_14%,white)] px-3 text-[13px] font-bold text-site-text">
+                  {subject}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="mt-auto flex min-w-0 items-center gap-1.5 pt-1 text-[13px] text-site-muted">
+            <GlobeLinkIcon size={15} className="shrink-0" />
+            <span className="sr-only">{labels.appAddress}: </span>
+            <span className="truncate">{host}</span>
+          </p>
+          <span className="flex h-12 items-center justify-center gap-2 rounded-[10px] bg-site-night font-display text-[15px] font-extrabold text-white transition-colors duration-150 group-hover:bg-site-orange group-hover:text-site-night">
+            {labels.open}
+            <ArrowRightIcon size={18} stroke={2.4} className="transition-transform duration-200 group-hover:translate-x-1" />
+          </span>
         </div>
-        <p className="text-[15px] leading-[1.55] text-site-text-2">{center.description}</p>
-        {center.subjects.length > 0 ? (
-          <ul className="flex flex-wrap gap-2">
-            {center.subjects.map((subject) => (
-              <li key={subject} className="grid h-[26px] place-items-center rounded-full border border-site-line bg-site-paper-2 px-2.5 text-xs font-semibold text-site-text-2">
-                {subject}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <span className="mt-auto flex h-12 items-center justify-center gap-2 rounded-[10px] bg-site-night font-display text-[15px] font-extrabold text-white transition-colors duration-150 group-hover:bg-site-orange group-hover:text-site-night">
-          {openLabel}
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1">
-            <path d="M5 12h14" />
-            <path d="m12 5 7 7-7 7" />
-          </svg>
-        </span>
       </a>
     </li>
   );

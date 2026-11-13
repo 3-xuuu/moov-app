@@ -1,12 +1,15 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
+import { registerCta, siteWithoutApi } from '@/features/public-site/apiMode';
+import { CONTACT } from '@/features/public-site/contact';
 import { pageMetadata } from '@/features/public-site/seo';
+import { B2bCards, Steps } from '@/features/public-site/ui/EduSections';
 import { ArrowRightIcon } from '@/features/public-site/ui/icons';
-import { B2bCards, CtaBand, PageHero, Steps } from '@/features/public-site/ui/Sections';
+import { CtaBand, FaqSection, FullHero, MoreLink } from '@/features/public-site/ui/Sections';
 import { SiteFooter } from '@/features/public-site/ui/SiteFooter';
 import { SiteHeader } from '@/features/public-site/ui/SiteHeader';
-import { BTN_ORANGE, BTN_OUTLINE, FOCUS, H2, WRAP } from '@/features/public-site/ui/styles';
+import { BTN_ORANGE, BTN_OUTLINE_LIGHT, FOCUS_LIGHT, H2, LEAD, WRAP } from '@/features/public-site/ui/styles';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('site.pages.educators');
@@ -14,52 +17,70 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * app.moovpark.com/educators: trang cho trung tâm và nhà giáo dục (mục "Nhà giáo dục" ở thanh trên). Nội dung là khối navy
- * và ba bước của trang chủ, ở bản đầy đủ cho mọi cỡ màn hình, kèm lối đăng ký.
+ * app.moovpark.com/educators: trang đầu của khu trung tâm (header, footer riêng; plan mục "Web công khai", tách hai khu).
+ * Khối navy ba thẻ, ba bước credit tới học sinh, giá tóm tắt, cách lên danh bạ phụ huynh và câu hỏi của trung tâm.
  */
 export default async function EducatorsPage() {
-  const t = await getTranslations('site.home');
-  const tp = await getTranslations('site.pages.educators');
+  const [t, tp, tm, tf, th, tc] = await Promise.all([getTranslations('site.edu'), getTranslations('site.pages.educators'), getTranslations('site.pages.more'), getTranslations('site.pages.features'), getTranslations('site.home'), getTranslations('site.contact')]);
+  // Chưa có backend (apiMode.ts): đăng ký thành nhắn Zalo, ẩn đăng nhập Studio.
+  const offline = siteWithoutApi();
+  const register = await registerCta(t('b2bRegister'));
 
   return (
     <>
-      <SiteHeader current="educators" />
+      <SiteHeader area="educators" current="overview" overlay />
       <main>
-        <PageHero
+        <FullHero
           title={t('b2bTitle')}
           lead={t('b2bLead')}
-          image={{ src: '/site/mascot-sent.webp', width: 552, height: 560, className: 'w-[200px]' }}
+          image={{ src: '/site/hero-worlds.webp', width: 1536, height: 864, alt: th('heroAlt') }}
           actions={
             <>
-              <Link href="/register" className={`${BTN_ORANGE} h-[52px] px-[22px] text-[15px] ${FOCUS}`}>
-                {t('b2bRegister')}
+              <Link href={register.href} className={`${BTN_ORANGE} h-[52px] px-[22px] text-[15px] ${FOCUS_LIGHT}`}>
+                {register.label}
               </Link>
-              <Link href="/login" className={`${BTN_OUTLINE} h-[52px] px-[22px] text-[15px] uppercase ${FOCUS}`}>
-                {t('b2bSignIn')}
-                <ArrowRightIcon size={18} />
-              </Link>
+              {offline ? null : (
+                <Link href="/login" className={`${BTN_OUTLINE_LIGHT} h-[52px] px-[22px] text-[15px] uppercase ${FOCUS_LIGHT}`}>
+                  {t('b2bSignIn')}
+                  <ArrowRightIcon size={18} />
+                </Link>
+              )}
             </>
           }
         />
         <section className="bg-site-night bg-[radial-gradient(90%_120%_at_85%_0%,#1b3a8a_0%,#0b1f44_60%)] text-white">
-          <div className={`${WRAP} py-10 md:py-[72px]`}>
-            <B2bCards full />
+          <div className={`site-reveal ${WRAP} py-10 md:py-[72px]`}>
+            <h2 className={`${H2} mb-8 max-w-[760px] md:mb-12`}>{tf('title')}</h2>
+            <B2bCards />
+            <MoreLink href="/educators/features" light>
+              {tm('features')}
+            </MoreLink>
           </div>
         </section>
-        <section className={`${WRAP} py-10 md:py-[88px]`}>
-          <h2 className={H2}>{tp('stepsTitle')}</h2>
+        <section className={`site-reveal ${WRAP} py-10 md:py-[88px]`}>
+          <h2 className={H2}>{t('stepsTitle')}</h2>
           <div className="mt-8 md:mt-12">
-            <Steps full />
+            <Steps />
           </div>
         </section>
-        <CtaBand
-          title={tp('ctaTitle')}
-          lead={tp('ctaLead')}
-          primary={{ href: '/register', label: t('b2bRegister') }}
-          secondary={{ href: '/pricing', label: tp('ctaSecondary') }}
-        />
+        <section className="bg-site-paper-2">
+          <div className={`site-reveal ${WRAP} grid gap-14 py-10 md:py-[72px] lg:grid-cols-2 lg:gap-16`}>
+            <div>
+              <h2 className={H2}>{t('pricingTitle')}</h2>
+              <p className={LEAD}>{t('pricingLead')}</p>
+              <MoreLink href="/educators/pricing">{tm('pricing')}</MoreLink>
+            </div>
+            <div>
+              <h2 className={H2}>{t('directoryTitle')}</h2>
+              <p className={LEAD}>{t('directoryBody')}</p>
+              <MoreLink href={offline ? CONTACT.zalo : '/login'}>{offline ? tc('consult') : t('directoryCta')}</MoreLink>
+            </div>
+          </div>
+        </section>
+        <FaqSection set="educators" title={t('faqTitle')} />
+        <CtaBand title={tp('ctaTitle')} lead={tp('ctaLead')} primary={{ href: register.href, label: register.label }} secondary={{ href: '/educators/pricing', label: tp('ctaSecondary') }} />
       </main>
-      <SiteFooter />
+      <SiteFooter area="educators" />
     </>
   );
 }

@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { siteWithoutApi } from '@/features/public-site/apiMode';
+import { ContactButtons } from '@/features/public-site/ui/ContactLinks';
 import { CenterCard } from '@/features/public-site/ui/CenterCard';
 import { JsonLd, pageMetadata, SITE_ORIGIN } from '@/features/public-site/seo';
 import { SiteFooter } from '@/features/public-site/ui/SiteFooter';
@@ -9,6 +11,7 @@ import { SiteHeader } from '@/features/public-site/ui/SiteHeader';
 import { BTN_ORANGE, BTN_OUTLINE, FOCUS, H2, LEAD } from '@/features/public-site/ui/styles';
 import { getDirectory, requestOrigin } from '@/shared/api/server';
 import { centerUrl } from '@/shared/urls';
+import { worldForCenter } from '@/features/public-site/worlds';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('site.directory');
@@ -42,6 +45,7 @@ const MAX_PAGE = 1000;
  * mỗi thẻ dẫn sang app của trung tâm (`<slug>.app.moovpark.com`), nơi kích hoạt mã và đăng nhập.
  */
 export default async function DirectoryPage({ searchParams }: { searchParams: Promise<Search> }) {
+  if (siteWithoutApi()) return <OfflineDirectory />;
   const raw = await searchParams;
   const filters = { q: one(raw.q), region: one(raw.region), subject: one(raw.subject) };
   // Giới hạn như api (DirectoryController.MAX_PAGE): số quá lớn trên URL không được làm api trả 400.
@@ -77,7 +81,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
           },
         }}
       />
-      <SiteHeader current="students" />
+      <SiteHeader area="family" current="parents" />
       <main>
         <section className="border-b border-site-line bg-site-paper-2">
           <div className="mx-auto grid max-w-[1440px] gap-8 px-4 pt-10 pb-8 sm:px-8 lg:grid-cols-[1fr_auto] lg:items-end lg:px-20 lg:pt-16">
@@ -118,7 +122,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
           </form>
         </section>
 
-        <section className="mx-auto max-w-[1440px] px-4 py-10 sm:px-8 lg:px-20 lg:py-14">
+        <section className="site-reveal mx-auto max-w-[1440px] px-4 py-10 sm:px-8 lg:px-20 lg:py-14">
           {directory.subjects.length > 0 ? (
             <nav aria-label={t('subjectsLabel')} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
               <Link href={link({ ...filters, subject: '' })} aria-current={filters.subject ? undefined : 'true'} className={`${CHIP} ${filters.subject ? 'border-site-line-2 bg-white text-site-text-2 hover:border-site-navy' : 'border-site-night bg-site-night text-white'}`}>
@@ -127,7 +131,9 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
               {directory.subjects.map((subject) => {
                 const active = subject.toLowerCase() === filters.subject.toLowerCase();
                 return (
-                  <Link key={subject} href={link({ ...filters, subject })} aria-current={active ? 'true' : undefined} className={`${CHIP} ${active ? 'border-site-night bg-site-night text-white' : 'border-site-line-2 bg-white text-site-text-2 hover:border-site-navy'}`}>
+                  <Link key={subject} href={link({ ...filters, subject })} aria-current={active ? 'true' : undefined} className={`${CHIP} gap-2 pl-2 ${active ? 'border-site-night bg-site-night text-white' : 'border-site-line-2 bg-white text-site-text-2 hover:border-site-navy'}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh nhỏ (AGENTS.md, mục Giao diện) */}
+                    <img src={`/site/${worldForCenter([subject], subject).planet}.webp`} alt="" width={190} height={190} className="size-7 object-contain" />
                     {subject}
                   </Link>
                 );
@@ -138,19 +144,23 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
           <h2 className="mt-8 font-display text-2xl leading-8 font-extrabold sm:text-[28px]">{t('count', { count: directory.total })}</h2>
 
           {directory.items.length > 0 ? (
-            <ul className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="site-reveal mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {directory.items.map((center) => (
-                <CenterCard key={center.slug} center={center} href={centerUrl(origin, center.slug, '/')} openLabel={t('open')} />
+                <CenterCard key={center.slug} center={center} href={centerUrl(origin, center.slug, '/')} labels={{ open: t('open'), subjects: t('subjects'), appAddress: t('appAddress') }} />
               ))}
             </ul>
           ) : (
-            <div className="mt-6 flex flex-col items-start gap-5 rounded-3xl border border-site-line bg-site-paper-2 p-8">
-              <p className="max-w-[560px] text-lg leading-7 text-site-text-2">{filtered ? t('emptyFiltered') : t('emptyAll')}</p>
-              {filtered ? (
-                <Link href="/parents" className={`${BTN_OUTLINE} h-12 px-5 text-[15px] ${FOCUS}`}>
-                  {t('clear')}
-                </Link>
-              ) : null}
+            <div className="mt-6 flex flex-col items-start gap-6 rounded-3xl bg-site-paper-2 p-8 sm:flex-row sm:items-center">
+              {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh (AGENTS.md, mục Giao diện) */}
+              <img src="/site/mascot-wave.webp" alt="" width={436} height={640} className="site-float w-[88px] shrink-0" />
+              <div className="flex flex-col items-start gap-5">
+                <p className="max-w-[560px] text-lg leading-7 text-site-text-2">{filtered ? t('emptyFiltered') : t('emptyAll')}</p>
+                {filtered ? (
+                  <Link href="/parents" className={`${BTN_OUTLINE} h-12 px-5 text-[15px] ${FOCUS}`}>
+                    {t('clear')}
+                  </Link>
+                ) : null}
+              </div>
             </div>
           )}
 
@@ -176,7 +186,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
         </section>
 
         <section className="bg-site-night bg-[radial-gradient(90%_120%_at_85%_0%,#1b3a8a_0%,#0b1f44_60%)] text-white">
-          <div className="mx-auto grid max-w-[1440px] gap-10 px-4 py-10 sm:px-8 md:py-[88px] lg:grid-cols-[5fr_7fr] lg:gap-16 lg:px-20">
+          <div className="site-reveal mx-auto grid max-w-[1440px] gap-10 px-4 py-10 sm:px-8 md:py-[88px] lg:grid-cols-[5fr_7fr] lg:gap-16 lg:px-20">
             <div>
               <h2 className={`${H2} max-w-[440px]`}>{t('howTitle')}</h2>
               <p className={`${LEAD} max-w-[440px] text-site-sky-text`}>{t('howLead')}</p>
@@ -197,17 +207,65 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
           </div>
         </section>
 
-        <section className="mx-auto flex max-w-[1440px] flex-col items-start gap-4 px-4 py-10 sm:px-8 md:flex-row md:items-center md:justify-between md:py-16 lg:px-20">
-          <div>
-            <h2 className="font-display text-2xl leading-8 font-extrabold">{t('ownerTitle')}</h2>
-            <p className="mt-2 max-w-[560px] text-base leading-6 text-site-muted">{t('ownerBody')}</p>
+      </main>
+      <SiteFooter area="family" />
+    </>
+  );
+}
+
+/**
+ * /parents khi chưa có backend (apiMode.ts): danh bạ đọc từ api nên chưa hiện được. Giữ tiêu đề và cách vào học, thay lưới
+ * trung tâm bằng lời báo sắp mở và kênh liên hệ của Moov; không gọi api, không có JSON-LD danh sách.
+ */
+async function OfflineDirectory() {
+  const [t, to] = await Promise.all([getTranslations('site.directory'), getTranslations('site.offline')]);
+
+  return (
+    <>
+      <SiteHeader area="family" current="parents" />
+      <main>
+        <section className="border-b border-site-line bg-site-paper-2">
+          <div className="mx-auto grid max-w-[1440px] gap-8 px-4 pt-10 pb-10 sm:px-8 lg:grid-cols-[1fr_auto] lg:items-end lg:px-20 lg:pt-16 lg:pb-14">
+            <div>
+              <h1 className="max-w-[760px] font-display text-[34px] leading-[1.1] font-extrabold tracking-[-0.01em] md:text-5xl lg:text-[50px] lg:leading-[1.08]">{t('title')}</h1>
+              <p className="mt-3 max-w-[620px] text-[15px] leading-[1.55] text-site-muted md:mt-4 md:text-lg md:leading-[1.6]">{t('lead')}</p>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh, không qua image optimizer (AGENTS.md, mục Giao diện) */}
+            <img src="/site/mascot-wave.webp" alt="" width={327} height={480} className="site-float hidden w-[150px] lg:block" />
           </div>
-          <Link href="/educators" className={`${BTN_OUTLINE} h-12 px-5 text-[15px] ${FOCUS}`}>
-            {t('ownerCta')}
-          </Link>
+        </section>
+        <section className="mx-auto max-w-[1440px] px-4 py-10 sm:px-8 lg:px-20 lg:py-14">
+          <div className="flex flex-col gap-6 rounded-3xl bg-site-night p-6 text-white md:p-10 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h2 className="font-display text-2xl leading-[1.2] font-extrabold md:text-3xl">{to('directoryTitle')}</h2>
+              <p className="mt-3 max-w-[620px] text-base leading-[1.6] text-site-sky-text">{to('directoryBody')}</p>
+            </div>
+            <ContactButtons />
+          </div>
+        </section>
+        <section className="bg-site-night bg-[radial-gradient(90%_120%_at_85%_0%,#1b3a8a_0%,#0b1f44_60%)] text-white">
+          <div className="site-reveal mx-auto grid max-w-[1440px] gap-10 px-4 py-10 sm:px-8 md:py-[88px] lg:grid-cols-[5fr_7fr] lg:gap-16 lg:px-20">
+            <div>
+              <h2 className={`${H2} max-w-[440px]`}>{t('howTitle')}</h2>
+              <p className={`${LEAD} max-w-[440px] text-site-sky-text`}>{t('howLead')}</p>
+            </div>
+            <ol className="flex flex-col gap-3.5">
+              {HOW.map((step, index) => (
+                <li key={step} className="flex items-start gap-4 rounded-[10px] border border-white/15 bg-white/[0.06] p-4 md:p-5">
+                  <span aria-hidden="true" className="grid size-[30px] shrink-0 place-items-center rounded-full bg-site-orange font-display text-sm font-extrabold text-site-night shadow-[0_3px_0_var(--site-orange-edge)]">
+                    {index + 1}
+                  </span>
+                  <div>
+                    <h3 className="font-display text-lg leading-[1.3] font-bold">{t(`${step}Title`)}</h3>
+                    <p className="mt-1 text-[15px] leading-[1.55] text-site-sky-text">{t(`${step}Body`)}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
       </main>
-      <SiteFooter />
+      <SiteFooter area="family" />
     </>
   );
 }

@@ -17,52 +17,103 @@ async function openNav(page: Page, isMobile: boolean, name: string) {
   await page.getByRole('navigation').getByRole('link', { name }).click();
 }
 
-test('trang chủ có hai lối vào: phụ huynh sang danh bạ, trung tâm xuống khối đăng ký', async ({ page, isMobile }) => {
+test('trang chủ chỉ dành cho phụ huynh và học sinh; trung tâm vào bằng link ở chân trang', async ({ page, isMobile }) => {
   await page.goto('/');
   // Điện thoại dùng tiêu đề ngắn của frame V0-08 ("thế giới học.").
   await expect(page.getByRole('heading', { level: 1, name: /^Một mã thẻ\. Mở cả thế giới học/ })).toBeVisible();
   await expect(page.getByLabel(/^Pass Code/)).toBeVisible();
-  await expect(page.getByRole('main').getByRole('link', { name: /^Đăng ký (miễn phí|trung tâm)$/ })).toHaveAttribute('href', '/register');
+  // Tách hai khu (plan mục "Web công khai"): khu gia đình không có Studio, đăng ký trung tâm, credit hay bảng giá.
+  for (const href of ['/login', '/register', '/educators/pricing']) {
+    await expect(page.locator(`header a[href="${href}"], main a[href="${href}"]`)).toHaveCount(0);
+  }
+  await expect(page.getByRole('main')).not.toContainText(/credit/i);
   // Câu hỏi thường gặp mở được bằng thẻ details, không cần JavaScript.
   await page.getByText('Một tài khoản học được trên mấy máy?').click();
-  await expect(page.getByText('Tối đa 2 thiết bị, mỗi lúc một máy học.')).toBeVisible();
+  await expect(page.getByText(/^Tối đa 2 thiết bị, mỗi lúc một máy học\./)).toBeVisible();
 
   await page.getByRole('main').getByRole('link', { name: 'Xem các trung tâm dùng Moov App' }).click();
   await expect(page).toHaveURL(/\/parents$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Trung tâm đang học bằng Moov App' })).toBeVisible();
 
-  await openHeaderLink(page, isMobile, 'Nhà giáo dục');
+  // Kênh liên hệ của Moov ở chân trang (site/contact.ts).
+  const footer = page.getByRole('contentinfo');
+  await expect(footer.getByRole('link', { name: 'contact@moovpark.com' })).toHaveAttribute('href', 'mailto:contact@moovpark.com');
+  await expect(footer.getByRole('link', { name: 'Moov trên Zalo' })).toHaveAttribute('href', 'https://zalo.me/2379765010781665224');
+  await footer.getByRole('link', { name: 'Dành cho trung tâm' }).click();
   await expect(page).toHaveURL(/app\.localhost:3000\/educators$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Chuyển đổi số trung tâm trong 24 giờ' })).toBeVisible();
+  if (isMobile) await page.getByRole('button', { name: 'Mở menu' }).click();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Đăng ký trung tâm' })).toHaveAttribute('href', '/register');
 });
 
 const SITE_PAGES = [
-  { link: 'Nhà giáo dục', path: '/educators', h1: 'Chuyển đổi số trung tâm trong 24 giờ', register: true },
-  { link: 'Thế giới học', path: '/worlds', h1: 'Mỗi khoá học là một thế giới', register: false },
-  { link: 'Bảng giá', path: '/pricing', h1: 'Trả theo số mã, không phí tháng', register: true },
+  { from: '/', link: 'Tìm trung tâm', path: '/parents', h1: 'Trung tâm đang học bằng Moov App' },
+  { from: '/', link: 'Thế giới học', path: '/worlds', h1: 'Mỗi khoá học là một thế giới' },
+  { from: '/', link: 'Bắt đầu học', path: '/start', h1: 'Bắt đầu học trong 3 bước' },
+  { from: '/educators', link: 'Tính năng', path: '/educators/features', h1: 'Mọi thứ để mở app học' },
+  { from: '/educators', link: 'Bảng giá', path: '/educators/pricing', h1: 'Trả theo số mã, không phí tháng' },
 ] as const;
 
 for (const item of SITE_PAGES) {
   test(`${item.path} là trang riêng: có tiêu đề, canonical, mục menu đang chọn`, async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto(item.from);
     await openHeaderLink(page, isMobile, item.link);
     await expect(page).toHaveURL(new RegExp(`${item.path}$`));
     await expect(page.getByRole('heading', { level: 1, name: item.h1 })).toBeVisible();
     if (isMobile) await page.getByRole('button', { name: 'Mở menu' }).click();
     await expect(page.getByRole('banner').getByRole('link', { name: item.link })).toHaveAttribute('aria-current', 'page');
-    if (item.register) await expect(page.getByRole('main').getByRole('link', { name: /^Đăng ký (miễn phí|trung tâm)$/ }).first()).toHaveAttribute('href', '/register');
     // Canonical kiểm tra ở lần tải mới (HTML do server trả, thứ công cụ tìm kiếm đọc).
     await page.goto(item.path);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`${item.path}$`));
   });
 }
 
-test('trang chủ có dữ liệu FAQPage và dẫn sang từng trang riêng', async ({ page }) => {
+test('đường dẫn cũ /pricing chuyển hẳn (308) sang /educators/pricing', async ({ page }) => {
+  const response = await page.request.get('/pricing', { maxRedirects: 0 });
+  expect(response.status()).toBe(308);
+  expect(response.headers()['location']).toMatch(/^http:\/\/app\.localhost:3000\/educators\/pricing$/);
+});
+
+test('trang chủ và /educators có dữ liệu FAQPage riêng của từng khu', async ({ page }) => {
   await page.goto('/');
-  expect(await page.locator('script[type="application/ld+json"]').allInnerTexts()).toEqual(expect.arrayContaining([expect.stringContaining('"@type":"FAQPage"')]));
-  for (const href of ['/educators', '/worlds', '/pricing']) {
-    await expect(page.getByRole('main').locator(`a[href="${href}"]`).first()).toBeAttached();
-  }
+  const home = (await page.locator('script[type="application/ld+json"]').allInnerTexts()).join(' ');
+  expect(home).toContain('"@type":"FAQPage"');
+  expect(home).toContain('Mua mã thẻ ở đâu');
+  await page.goto('/educators');
+  const educators = (await page.locator('script[type="application/ld+json"]').allInnerTexts()).join(' ');
+  expect(educators).toContain('Tạo dư mã thì có lấy lại credit không?');
+});
+
+test('thế giới học: chọn một thế giới xem bản đồ và ba chặng; thế giới không có là 404', async ({ page }) => {
+  await page.goto('/worlds');
+  await page.getByRole('main').getByRole('link', { name: /Vườn Trên Mây/ }).first().click();
+  await expect(page).toHaveURL(/\/worlds\/sky$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Vườn Trên Mây' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Bản đồ Vườn Trên Mây với các chặng học' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 3, name: /^Chặng \d: / })).toHaveCount(3);
+  await page.getByRole('link', { name: /Thế giới sau Rừng Phiêu Lưu/ }).click();
+  await expect(page).toHaveURL(/\/worlds\/jungle$/);
+
+  await page.goto('/worlds/abc');
+  await expect(page.getByText('This page could not be found')).toBeVisible();
+  // Trang trả 200 kèm noindex (loading.tsx đã bắt đầu stream nên không đổi được mã trạng thái); công cụ tìm kiếm vẫn bỏ qua.
+  await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
+});
+
+test('dạng bài ở /worlds: chọn bằng chạm hoặc mũi tên, hình minh hoạ đổi theo', async ({ page }) => {
+  await page.goto('/worlds');
+  const tabs = page.getByRole('tablist', { name: 'Dạng bài' });
+  await expect(tabs.getByRole('tab', { name: 'Trắc nghiệm' })).toHaveAttribute('aria-selected', 'true');
+  // Bài trắc nghiệm mẫu chọn được: sai thì mời thử lại, đúng thì "Chính xác!".
+  await page.getByRole('button', { name: /Crystal lab/ }).click();
+  await expect(page.getByText('Chưa đúng, em thử lại nhé')).toBeVisible();
+  await page.getByRole('button', { name: /Market street/ }).click();
+  await expect(page.getByText('Chính xác!')).toBeVisible();
+  await tabs.getByRole('tab', { name: 'Nối cặp' }).click();
+  await expect(page.getByRole('tabpanel').getByRole('heading', { name: 'Nối cặp' })).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(tabs.getByRole('tab', { name: 'Sắp xếp' })).toBeFocused();
+  await expect(page.getByRole('tabpanel').getByRole('heading', { name: 'Sắp xếp' })).toBeVisible();
 });
 
 test('ô Pass Code ở trang chủ tìm trung tâm của mã rồi mở trang kích hoạt của trung tâm đó, mã điền sẵn', async ({ page }) => {
@@ -116,6 +167,60 @@ test('ô Pass Code: Backspace qua dấu gạch xoá được ký tự, dán mã 
   // Dán 25 ký tự (có gạch và khoảng trắng): không cắt cụt trước khi lọc.
   await input.fill('ABCD - EFGH - JKLM - NPQR');
   await expect(input).toHaveValue('ABCD-EFGH-JKLM-NPQR');
+});
+
+test('ô Pass Code: gõ bằng bộ gõ có soạn chữ (Telex, bàn phím điện thoại) không bị nuốt hay lặp ký tự', async ({ page }) => {
+  await page.goto('/');
+  const input = page.getByLabel(/^Pass Code/);
+  await input.click();
+  // Bộ gõ giữ chữ ở trạng thái "đang soạn" (gạch chân) rồi chốt cả cụm. Trước khi sửa, ô viết hoa và chèn gạch giữa chừng
+  // nên bộ gõ mất trạng thái: soạn "abcdefgh" ra "AABA-BCAB-CDAB-CDEA".
+  const cdp = await page.context().newCDPSession(page);
+  for (const word of ['abcdefgh', 'jkmn']) {
+    let text = '';
+    for (const char of word) {
+      text += char;
+      await cdp.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length });
+    }
+    await cdp.send('Input.insertText', { text });
+  }
+  await expect(input).toHaveValue('ABCD-EFGH-JKMN');
+  await input.pressSequentially('pqrstu');
+  await expect(input).toHaveValue('ABCD-EFGH-JKMN-PQRS');
+});
+
+test('chân trang có Điều khoản, Chính sách bảo mật, Liên hệ; trang dùng chung giữ khu của người đi vào', async ({ page, isMobile }) => {
+  await page.goto('/educators');
+  const footer = page.getByRole('contentinfo');
+  // Khu trung tâm: ba link pháp lý thay Tổng quan, Tính năng, Bảng giá, Đăng ký trung tâm (đã có ở thanh trên).
+  for (const name of ['Tổng quan', 'Tính năng', 'Bảng giá', 'Đăng ký trung tâm']) await expect(footer.getByRole('link', { name, exact: true })).toHaveCount(0);
+  await footer.getByRole('link', { name: 'Điều khoản' }).click();
+  await expect(page).toHaveURL(/\/terms\?from=educators$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Điều khoản sử dụng' })).toBeVisible();
+  await expect(page.getByText('Bản nháp, đang chờ rà soát pháp lý')).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/terms$/);
+  // Vào từ khu trung tâm thì thanh trên vẫn là của khu trung tâm.
+  if (isMobile) await page.getByRole('button', { name: 'Mở menu' }).click();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Đăng ký trung tâm' })).toBeVisible();
+
+  await page.goto('/');
+  const family = page.getByRole('contentinfo');
+  await family.getByRole('link', { name: 'Chính sách bảo mật' }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Chính sách bảo mật' })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Đăng ký trung tâm' })).toHaveCount(0);
+
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Liên hệ' }).click();
+  await expect(page).toHaveURL(/\/contact$/);
+  await expect(page.getByRole('main').getByRole('link', { name: /Zalo/ })).toHaveAttribute('href', 'https://zalo.me/2379765010781665224');
+  await expect(page.getByRole('main').getByRole('link', { name: 'contact@moovpark.com' })).toHaveAttribute('href', 'mailto:contact@moovpark.com');
+});
+
+test('favicon của Moov có ở mọi trang công khai và tải được', async ({ page, request }) => {
+  await page.goto('/');
+  await expect(page.locator('link[rel="icon"][href="/favicon.ico"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/apple-touch-icon.png');
+  for (const path of ['/favicon.ico', '/icon-32.png', '/apple-touch-icon.png']) expect((await request.get(path)).ok()).toBeTruthy();
 });
 
 test('trang chủ và danh bạ có canonical, Open Graph và JSON-LD', async ({ page }) => {

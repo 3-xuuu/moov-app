@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type CompositionEvent, type FormEvent } from 'react';
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { CODE_LENGTH, cleanCode, groupCode } from '@/shared/passCode';
@@ -30,6 +30,11 @@ export function PassCodeCard() {
   // Vị trí con trỏ tính theo số ký tự mã đứng trước nó (gạch không tính): gạch do ô tự chèn nên chỉ số trong chuỗi hiển thị đổi theo.
   const caret = useRef<number | null>(null);
   const [tick, setTick] = useState(0);
+  // Bộ gõ đang soạn chữ (Telex/VNI trên máy tính, bàn phím điện thoại như Gboard, Laban Key): chữ còn gạch chân chưa chốt.
+  // Lúc đó ô hiện nguyên chữ đang gõ (`draft`); viết hoa và chèn gạch giữa chừng làm bộ gõ mất trạng thái và nuốt phím.
+  // Chỉ chuẩn hoá khi bộ gõ chốt chữ (compositionend).
+  const composing = useRef(false);
+  const [draft, setDraft] = useState<string | null>(null);
 
   // Quay lại bằng nút Back: trình duyệt khôi phục trang từ bộ nhớ đệm với `pending` còn true, nút Vào học ngay sẽ kẹt.
   useEffect(() => {
@@ -54,20 +59,38 @@ export function PassCodeCard() {
     caret.current = null;
   }, [code, tick]);
 
-  function change(event: ChangeEvent<HTMLInputElement>) {
-    const typed = event.target.value;
-    const position = event.target.selectionStart ?? typed.length;
+  /** Chuẩn hoá chữ trong ô thành mã (bỏ ký tự lạ, viết hoa, tối đa 16 ký tự) và giữ con trỏ ở đúng chỗ. */
+  function apply(typed: string, position: number, deleteBackward: boolean) {
     let next = cleanCode(typed);
     let before = cleanCode(typed.slice(0, position)).length;
     // Backspace ngay sau một dấu gạch chỉ xoá gạch: ô sẽ chèn lại gạch nên phím như "chết". Xoá luôn ký tự đứng trước gạch.
-    if (next === code && before > 0 && (event.nativeEvent as InputEvent).inputType === 'deleteContentBackward') {
+    if (next === code && before > 0 && deleteBackward) {
       next = code.slice(0, before - 1) + code.slice(before);
       before -= 1;
     }
     caret.current = before;
+    setDraft(null);
     setCode(next);
     setTick((value) => value + 1);
     if (error) setError(null);
+  }
+
+  function change(event: ChangeEvent<HTMLInputElement>) {
+    const typed = event.target.value;
+    const native = event.nativeEvent;
+    if (composing.current || (native instanceof InputEvent && native.isComposing)) {
+      setDraft(typed);
+      return;
+    }
+    apply(typed, event.target.selectionStart ?? typed.length, native instanceof InputEvent && native.inputType === 'deleteContentBackward');
+  }
+
+  // Chrome bắn compositionend sau lần input cuối, Safari bắn trước: chuẩn hoá ở đây cho cả hai; lần input đến sau (nếu
+  // có) chạy lại `apply` trên cùng chữ nên kết quả không đổi.
+  function compositionEnd(event: CompositionEvent<HTMLInputElement>) {
+    composing.current = false;
+    const typed = event.currentTarget.value;
+    apply(typed, event.currentTarget.selectionStart ?? typed.length, false);
   }
 
   async function submit(event: FormEvent) {
@@ -91,7 +114,7 @@ export function PassCodeCard() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-5 w-full max-w-[600px] rounded-[22px] bg-white p-4 text-site-text shadow-[0_8px_0_rgba(0,0,0,0.25)] md:mt-[26px] md:rounded-[26px] md:p-5 md:shadow-[0_12px_0_rgba(0,0,0,0.25)]">
+    <form id="pass-code" onSubmit={submit} noValidate className="mt-5 w-full scroll-mt-28 max-w-[600px] rounded-[22px] bg-white p-4 text-site-text shadow-[0_8px_0_rgba(0,0,0,0.25)] md:mt-[26px] md:rounded-[26px] md:p-5 md:shadow-[0_12px_0_rgba(0,0,0,0.25)]">
       <div className="mb-2.5 flex justify-between gap-3 font-display text-xs leading-none font-bold text-site-text-2 md:text-[13px]">
         <label htmlFor={inputId}>
           <span className="md:hidden">{t('pcLabelShort')}</span>
@@ -107,8 +130,12 @@ export function PassCodeCard() {
           id={inputId}
           name="code"
           ref={input}
-          value={groupCode(code)}
+          value={draft ?? groupCode(code)}
           onChange={change}
+          onCompositionStart={() => {
+            composing.current = true;
+          }}
+          onCompositionEnd={compositionEnd}
           placeholder="XXXX-XXXX-XXXX-XXXX"
           autoComplete="off"
           autoCapitalize="characters"

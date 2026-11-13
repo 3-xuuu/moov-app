@@ -17,6 +17,16 @@ const font = Be_Vietnam_Pro({
 
 export const metadata: Metadata = {
   title: 'Moov App',
+  // Biểu tượng mặc định của Moov (dấu M và ngôi sao cam), chép từ docs/design/assets/moov-mark.png. App của từng trung tâm
+  // sẽ đặt icon riêng từ logo trung tâm ở layout của trung tâm (AGENTS.md, mục PWA) và ghi đè các dòng này.
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/icon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: { url: '/apple-touch-icon.png', sizes: '180x180' },
+  },
 };
 
 export const viewport: Viewport = {

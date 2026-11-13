@@ -1,35 +1,31 @@
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ArrowRightIcon, CardIcon, CheckIcon, CoinsIcon, PuzzleIcon, ShieldIcon } from './icons';
+import { JsonLd } from '../seo';
+import { WORLDS } from '../worlds';
+import { ArrowRightIcon, CheckIcon } from './icons';
 import { BTN_ORANGE, BTN_OUTLINE_LIGHT, FOCUS, FOCUS_LIGHT, H2, LEAD, WRAP } from './styles';
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 
 /**
- * Các khối nội dung của trang công khai, dùng chung giữa trang chủ (bản Figma V0-07/V0-08) và các trang riêng
- * (/educators, /worlds, /pricing). Trang chủ dùng bản gọn cho điện thoại; trang riêng truyền `full` để hiện bản đầy
- * đủ ở mọi cỡ màn hình.
+ * Khối nội dung dùng chung của trang công khai, cả hai khu. Khối riêng của khu trung tâm ở `EduSections.tsx`, của khu gia
+ * đình ở `FamilySections.tsx`.
  */
 
-export const WORLD_KEYS = ['world1', 'world2', 'world3', 'world4', 'world5', 'world6', 'world7', 'world8'] as const;
-const WORLD_IMAGES = ['planet-sky', 'planet-jungle', 'planet-ocean', 'planet-desert', 'planet-space', 'planet-robot', 'planet-ice', 'planet-castle'] as const;
-
-export const WORLDS = WORLD_KEYS.map((key, i) => ({ key, img: WORLD_IMAGES[i] }));
-
-const STEPS = [
-  { key: 'step1', img: 'icon-coin' },
-  { key: 'step2', img: 'icon-gift' },
-  { key: 'step3', img: 'icon-school' },
-] as const;
-const FAQ = ['faq1', 'faq2', 'faq3', 'faq4', 'faq5'] as const;
+/** Hai bộ câu hỏi thường gặp: phụ huynh (trang chủ) và trung tâm (/educators). */
+const FAQ_SETS = {
+  family: { ns: 'site.home', items: ['faq1', 'faq2', 'faq3', 'faq4', 'faq5', 'faq6', 'faq7', 'faq8'] },
+  educators: { ns: 'site.edu', items: ['faq1', 'faq2', 'faq3', 'faq4', 'faq5', 'faq6'] },
+} as const;
+export type FaqSet = keyof typeof FAQ_SETS;
 
 /** Nhãn "Sắp ra mắt" thay cho nhãn GĐ2/GĐ3 của thiết kế: người xem trang không biết giai đoạn dự án là gì. */
 export function Soon({ children }: { children: ReactNode }) {
-  return <span className="inline-flex h-[22px] shrink-0 items-center rounded-full bg-site-navy px-2 font-body text-[11px] leading-none font-bold whitespace-nowrap text-white">{children}</span>;
+  return <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-site-navy px-2.5 font-body text-[13px] leading-none font-bold whitespace-nowrap text-white">{children}</span>;
 }
 
-function Check({ className = 'text-site-green' }: { className?: string }) {
+export function Check({ className = 'text-site-green' }: { className?: string }) {
   return <CheckIcon className={`mt-[3px] shrink-0 ${className}`} />;
 }
 
@@ -43,17 +39,56 @@ export function MoreLink({ href, children, light = false }: { href: string; chil
   );
 }
 
-/** Đầu trang của một trang riêng (cùng kiểu với đầu /parents): tiêu đề lớn, mô tả, nút, ảnh robot bên phải. */
-export function PageHero({ title, lead, actions, image }: { title: string; lead: string; actions?: ReactNode; image?: { src: string; width: number; height: number; className: string } }) {
+/**
+ * Đầu trang của một trang riêng (cùng kiểu với đầu /parents): tiêu đề lớn, mô tả, nút. Bên phải là `image` (robot nhỏ
+ * trôi nhẹ) hoặc `art` (một ảnh lớn chiếm nửa khung, làm điểm nhìn chính của màn đầu).
+ */
+export function PageHero({ title, lead, actions, image, art }: {
+  title: string;
+  lead: string;
+  actions?: ReactNode;
+  image?: { src: string; width: number; height: number; className: string };
+  art?: { src: string; width: number; height: number; alt: string };
+}) {
   return (
     <section className="border-b border-site-line bg-site-paper-2">
-      <div className={`${WRAP} grid gap-8 py-10 md:py-14 lg:grid-cols-[1fr_auto] lg:items-end lg:pt-16 lg:pb-14`}>
+      <div className={`site-reveal ${WRAP} grid gap-8 py-10 md:py-14 lg:items-center lg:pt-16 lg:pb-14 ${art ? 'lg:grid-cols-[5fr_7fr] lg:gap-12' : 'lg:grid-cols-[1fr_auto] lg:items-end'}`}>
         <div>
           <h1 className="max-w-[760px] font-display text-[34px] leading-[1.1] font-extrabold tracking-[-0.01em] md:text-5xl lg:text-[50px] lg:leading-[1.08]">{title}</h1>
-          <p className="mt-3 max-w-[620px] text-[15px] leading-[1.55] text-site-muted md:mt-4 md:text-lg md:leading-[1.6]">{lead}</p>
+          <p className="mt-3 max-w-[620px] text-base leading-[1.55] text-site-text-2 md:mt-4 md:text-lg md:leading-[1.6]">{lead}</p>
           {actions ? <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:gap-3.5">{actions}</div> : null}
         </div>
-        {image ? <img src={image.src} alt="" width={image.width} height={image.height} className={`site-float hidden lg:block ${image.className}`} /> : null}
+        {art ? <img src={art.src} alt={art.alt} width={art.width} height={art.height} fetchPriority="high" className="aspect-video w-full rounded-3xl object-cover lg:aspect-square" /> : null}
+        {image && !art ? <img src={image.src} alt="" width={image.width} height={image.height} className={`site-float hidden lg:block ${image.className}`} /> : null}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Màn đầu tràn màn hình, cùng cấu trúc với hero trang chủ (V0-07/V0-08): ảnh phủ cả khung, thanh trên trong suốt đè lên
+ * (trang dùng `SiteHeader overlay`), lớp tối bên trái để chữ trắng đọc được. Điện thoại: ảnh ở trên, chữ nằm trên phần
+ * chuyển dần sang navy. Từ xl khung theo tỉ lệ 16:9 của ảnh nên ảnh hiện đủ; nội dung ngắn hơn trang chủ nên căn giữa dọc.
+ */
+export function FullHero({ title, lead, actions, image }: { title: string; lead: string; actions: ReactNode; image: { src: string; width: number; height: number; alt: string } }) {
+  return (
+    <section className="relative isolate overflow-hidden bg-site-navy-deep pt-16 text-white lg:flex lg:min-h-[720px] lg:items-center xl:aspect-video xl:min-h-0 xl:pt-[76px]">
+      <img
+        src={image.src}
+        alt={image.alt}
+        width={image.width}
+        height={image.height}
+        fetchPriority="high"
+        className="absolute top-0 left-1/2 -z-20 h-[394px] w-auto max-w-none -translate-x-1/2 sm:left-0 sm:h-[484px] sm:w-full sm:translate-x-0 sm:object-cover lg:inset-0 lg:h-full"
+      />
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[394px] bg-[linear-gradient(180deg,rgba(8,16,48,0.2)_0%,rgba(8,16,48,0.35)_60%,#052c5f_100%)] sm:h-[484px] lg:hidden" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,rgba(8,16,48,0.94)_0%,rgba(8,16,48,0.78)_34%,rgba(8,16,48,0.15)_58%,rgba(8,16,48,0)_70%)] lg:block" />
+      <div className={`${WRAP} pt-7 pb-10 lg:py-16`}>
+        <div className="max-w-[640px]">
+          <h1 className="mt-[226px] font-display text-[30px] leading-[1.1] font-extrabold sm:mt-[314px] sm:text-[34px] md:text-5xl lg:mt-0 lg:text-[54px] lg:leading-[1.06] lg:tracking-[-0.01em]">{title}</h1>
+          <p className="mt-3 max-w-[540px] text-base leading-[1.55] text-[#dce9f6] md:mt-4 md:text-lg md:leading-[1.6]">{lead}</p>
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:gap-3.5">{actions}</div>
+        </div>
       </div>
     </section>
   );
@@ -63,7 +98,7 @@ export function PageHero({ title, lead, actions, image }: { title: string; lead:
 export function CtaBand({ title, lead, primary, secondary }: { title: string; lead: string; primary: { href: string; label: string }; secondary?: { href: string; label: string } }) {
   return (
     <section className="bg-site-night bg-[radial-gradient(90%_120%_at_85%_0%,#1b3a8a_0%,#0b1f44_60%)] text-white">
-      <div className={`${WRAP} flex flex-col gap-6 py-12 md:py-16 lg:flex-row lg:items-center lg:justify-between`}>
+      <div className={`site-reveal ${WRAP} flex flex-col gap-6 py-12 md:py-16 lg:flex-row lg:items-center lg:justify-between`}>
         <div>
           <h2 className={`${H2} max-w-[640px]`}>{title}</h2>
           <p className={`${LEAD} text-site-sky-text`}>{lead}</p>
@@ -83,94 +118,22 @@ export function CtaBand({ title, lead, primary, secondary }: { title: string; le
   );
 }
 
-/** Ba thẻ của khối nhà giáo dục (.b2b-card). Điện thoại ở trang chủ: ba dòng gọn (.mini) rồi `mobileFooter`. */
-export async function B2bCards({ full = false, mobileFooter }: { full?: boolean; mobileFooter?: ReactNode }) {
-  const t = await getTranslations('site.home');
-
-  return (
-    <>
-      {full ? null : (
-        <>
-          <ul className="mt-4 flex flex-col gap-3.5 md:hidden">
-            {([
-              ['card1Short', 'card1ShortBody', CoinsIcon, 'from-[#ff924e] to-[#e06d2c]'],
-              ['card2Title', 'card2ShortBody', ShieldIcon, 'from-[#50cddf] to-[#1b9fb4]'],
-              ['card3Title', 'card3ShortBody', PuzzleIcon, 'from-[#2f7fd0] to-[#074694]'],
-            ] as const).map(([title, body, Icon, tone]) => (
-              <li key={title} className="flex items-start gap-3 rounded-[10px] border border-white/15 bg-white/[0.06] p-3.5">
-                <span className={`grid size-10 shrink-0 place-items-center rounded-[10px] bg-linear-135 ${tone}`}>
-                  <Icon size={20} />
-                </span>
-                <span>
-                  <strong className="block font-display text-[15px] leading-[1.3] font-bold">{t(title)}</strong>
-                  <span className="text-[13px] leading-[1.45] text-site-sky-text">{t(body)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          {mobileFooter}
-        </>
-      )}
-      <div className={full ? 'grid gap-5 lg:grid-cols-3' : 'mt-12 hidden gap-5 md:grid lg:grid-cols-3'}>
-        <article className="rounded-lg border border-white/15 bg-white/[0.06] p-[26px]">
-          <span className="grid size-[52px] place-items-center rounded-xl bg-linear-135 from-[#ff924e] to-[#e06d2c]">
-            <CoinsIcon size={26} />
-          </span>
-          <h3 className="mt-[18px] font-display text-[21px] leading-[1.25] font-bold">{t('card1Title')}</h3>
-          <p className="mt-2.5 text-[15px] leading-[1.6] text-site-sky-text">{t('card1Body')}</p>
-          <p className="mt-[18px] flex flex-wrap items-center gap-2 font-display text-[13px] leading-none font-bold">
-            <span className="grid h-8 place-items-center rounded-lg border border-white/20 bg-white/10 px-3">{t('eqCredit')}</span>
-            <span aria-hidden="true" className="text-sm text-[#8fa3d9]">=</span>
-            <span className="grid h-8 place-items-center rounded-lg border border-white/20 bg-white/10 px-3">{t('eqCode')}</span>
-            <span aria-hidden="true" className="text-sm text-[#8fa3d9]">=</span>
-            <span className="grid h-8 place-items-center rounded-lg border border-site-orange bg-site-orange px-3 text-site-night">{t('eqPrice')}</span>
-          </p>
-        </article>
-        <article className="rounded-lg border border-white/15 bg-white/[0.06] p-[26px]">
-          <span className="grid size-[52px] place-items-center rounded-xl bg-linear-135 from-[#50cddf] to-[#1b9fb4]">
-            <ShieldIcon size={26} />
-          </span>
-          <h3 className="mt-[18px] font-display text-[21px] leading-[1.25] font-bold">{t('card2Title')}</h3>
-          <p className="mt-2.5 text-[15px] leading-[1.6] text-site-sky-text">{t('card2Body')}</p>
-          <ul className="mt-4 flex flex-col gap-2 text-sm leading-[1.45] text-[#dce9f6]">
-            {(['card2a', 'card2b', 'card2c'] as const).map((item) => (
-              <li key={item} className="flex gap-2">
-                <Check className="text-[#5fe08f]" />
-                {t(item)}
-              </li>
-            ))}
-          </ul>
-        </article>
-        <article className="rounded-lg border border-white/15 bg-white/[0.06] p-[26px]">
-          <span className="grid size-[52px] place-items-center rounded-xl bg-linear-135 from-[#2f7fd0] to-[#074694]">
-            <PuzzleIcon size={26} />
-          </span>
-          <h3 className="mt-[18px] font-display text-[21px] leading-[1.25] font-bold">{t('card3Title')}</h3>
-          <p className="mt-2.5 text-[15px] leading-[1.6] text-site-sky-text">{t('card3Body')}</p>
-          <ul className="mt-4 flex flex-wrap gap-1.5">
-            {[...t('card3Tags').split(',').map((tag) => tag.trim()), t('card3Soon')].map((tag) => (
-              <li key={tag} className="grid h-[26px] place-items-center rounded-full border border-white/15 bg-white/10 px-2.5 text-xs leading-none font-semibold text-[#e0e8ff]">
-                {tag}
-              </li>
-            ))}
-          </ul>
-        </article>
-      </div>
-    </>
-  );
-}
-
-/** Lưới 8 thế giới (trang /worlds). Trang chủ dùng dải cuộn `WorldsCarousel`. */
+/** Lưới 8 thế giới (trang /worlds), mỗi thẻ dẫn sang trang riêng của thế giới. Trang chủ dùng dải cuộn `WorldsCarousel`. */
 export async function WorldsGrid() {
   const t = await getTranslations('site.home');
 
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+    <ul className="site-reveal grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
       {WORLDS.map((world) => (
-        <li key={world.key} className="rounded-[18px] border border-site-line bg-white px-2.5 pt-3 pb-3.5 text-center shadow-[0_6px_0_var(--site-lift)] md:rounded-3xl md:px-4 md:pt-4 md:pb-5">
-          <img src={`/site/${world.img}.webp`} alt="" width={190} height={190} loading="lazy" className="site-world mx-auto size-[120px] object-contain md:size-[190px]" />
-          <h3 className="mt-2.5 font-display text-[15px] leading-[1.2] font-extrabold md:text-lg">{t(world.key)}</h3>
-          <p className="mt-1 text-[13px] leading-[1.4] font-medium text-site-muted">{t(`${world.key}Sub`)}</p>
+        <li key={world.key}>
+          <Link
+            href={`/worlds/${world.slug}`}
+            className={`group block h-full rounded-[18px] border border-site-line bg-white px-2.5 pt-3 pb-3.5 text-center shadow-[0_6px_0_var(--site-lift)] transition-transform duration-150 hover:-translate-y-1 md:rounded-3xl md:px-4 md:pt-4 md:pb-5 ${FOCUS}`}
+          >
+            <img src={`/site/${world.planet}.webp`} alt="" width={190} height={190} loading="lazy" className="site-world mx-auto size-[120px] object-contain md:size-[190px]" />
+            <h3 className="mt-2.5 font-display text-[15px] leading-[1.2] font-extrabold group-hover:text-site-navy md:text-lg">{t(world.key)}</h3>
+            <p className="mt-1 text-[13px] leading-[1.4] font-medium text-site-muted">{t(`${world.key}Sub`)}</p>
+          </Link>
         </li>
       ))}
     </ul>
@@ -240,141 +203,14 @@ export async function GameCards() {
   );
 }
 
-/** Ba bước (.steps3 ở máy tính, .m-steps ở điện thoại). `full`: bản máy tính ở mọi cỡ, xếp dọc khi hẹp. */
-export async function Steps({ full = false }: { full?: boolean }) {
-  const t = await getTranslations('site.home');
-
-  return (
-    <>
-      {full ? null : (
-        <ol className="mt-[18px] flex flex-col gap-3 md:hidden">
-          {STEPS.map((step, index) => (
-            <li key={step.key} className="flex items-center gap-3.5 rounded-2xl border border-site-line bg-white p-3.5">
-              <img src={`/site/${step.img}.webp`} alt="" width={52} height={52} loading="lazy" className="size-[52px] shrink-0 object-contain" />
-              <span>
-                <strong className="block font-display text-[15px] leading-[1.3] font-bold">
-                  {index + 1}. {t(`${step.key}Short`)}
-                </strong>
-                <span className="text-[13px] leading-[1.45] text-site-muted">{t(`${step.key}ShortBody`)}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
-      <ol className={full ? 'relative grid gap-10 md:grid-cols-3 md:gap-7' : 'relative mt-12 hidden grid-cols-3 gap-7 md:grid'}>
-        <li aria-hidden="true" className="absolute top-[46px] right-[16%] left-[16%] hidden border-t-[3px] border-dashed border-[#c9d3e4] md:block" />
-        {STEPS.map((step, index) => (
-          <li key={step.key} className="relative text-center">
-            <span className="relative mx-auto grid size-[92px] place-items-center rounded-[28px] border-2 border-site-line bg-white shadow-[0_6px_0_var(--site-lift)]">
-              <img src={`/site/${step.img}.webp`} alt="" width={64} height={64} loading="lazy" className="size-16 object-contain" />
-              <i aria-hidden="true" className="absolute -top-2.5 -right-2.5 size-[30px] rounded-full bg-site-orange font-display text-sm leading-[30px] font-extrabold text-site-night not-italic shadow-[0_3px_0_var(--site-orange-edge)]">
-                {index + 1}
-              </i>
-            </span>
-            <h3 className="mt-[18px] font-display text-xl leading-[1.25] font-extrabold">{t(`${step.key}Title`)}</h3>
-            <p className="mx-auto mt-2 max-w-[360px] px-6 text-[15px] leading-[1.55] text-site-muted">{t(`${step.key}Body`)}</p>
-          </li>
-        ))}
-      </ol>
-    </>
-  );
-}
-
-/** Bảng giá: ba thẻ (.price-grid), điện thoại ở trang chủ là bảng gọn (.m-price). Kèm dòng phương thức thanh toán. */
-export async function Pricing({ full = false }: { full?: boolean }) {
-  const t = await getTranslations('site.home');
-  const list = 'mt-[18px] flex flex-col gap-2.5 text-[14.5px] leading-[1.5] text-site-text-2';
-  const amount = 'mt-3.5 font-display text-[44px] leading-[1.05] font-extrabold';
-  const unit = 'font-body text-base font-semibold text-site-muted';
-  const method = 'inline-flex h-9 items-center gap-2 rounded-lg border border-site-line-2 bg-white px-3.5 text-[13px] font-bold text-site-text-2';
-
-  return (
-    <>
-      {full ? null : (
-        <dl className="mt-[18px] rounded-[10px] border-2 border-site-night px-[18px] py-2 md:hidden">
-          {([
-            ['rowCredit', 'rowCreditValue'],
-            ['rowParent', 'rowParentValue'],
-            ['rowMin', 'rowMinValue'],
-            ['rowAi', 'rowAiValue'],
-          ] as const).map(([term, value]) => (
-            <div key={term} className="flex items-baseline justify-between gap-2.5 border-b border-site-line py-2.5 text-sm leading-[1.4] font-medium text-site-text-2 last:border-b-0">
-              <dt>{t(term)}</dt>
-              <dd className="font-display text-[17px] leading-none font-extrabold whitespace-nowrap text-site-text">{t(value)}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      <div className={full ? 'grid gap-6 pt-3 lg:grid-cols-3 lg:gap-5' : 'mt-11 hidden gap-5 md:grid lg:grid-cols-3'}>
-        <article className="relative flex flex-col rounded-lg border-2 border-site-night bg-white p-7 shadow-[0_10px_30px_rgba(11,31,68,0.12)]">
-          <span className="absolute -top-[13px] left-7 h-[26px] rounded-full bg-site-orange px-3 font-display text-xs leading-[26px] font-bold text-site-night">{t('price1Tag')}</span>
-          <h3 className="font-display text-lg leading-[1.3] font-bold text-site-text-2">{t('price1Title')}</h3>
-          <p className={amount}>
-            {t('price1Amount')} <small className={unit}>{t('price1Unit')}</small>
-          </p>
-          <ul className={list}>
-            {(['price1a', 'price1b', 'price1c'] as const).map((item) => (
-              <li key={item} className="flex gap-2.5">
-                <Check />
-                {t(item)}
-              </li>
-            ))}
-          </ul>
-        </article>
-        <article className="flex flex-col rounded-lg border border-site-line bg-white p-7">
-          <h3 className="font-display text-lg leading-[1.3] font-bold text-site-text-2">{t('price2Title')}</h3>
-          <p className={amount}>
-            {t('price2Amount')} <small className={unit}>{t('price2Unit')}</small>
-          </p>
-          <ul className={list}>
-            {(['price2a', 'price2b', 'price2c'] as const).map((item) => (
-              <li key={item} className="flex gap-2.5">
-                <Check />
-                {t(item)}
-              </li>
-            ))}
-          </ul>
-        </article>
-        <article className="flex flex-col rounded-lg border border-site-line bg-white p-7">
-          <h3 className="flex flex-wrap items-center gap-2 font-display text-lg leading-[1.3] font-bold text-site-text-2">
-            {t('price3Title')}
-            <Soon>{t('soon')}</Soon>
-          </h3>
-          <p className={amount}>{t('price3Amount')}</p>
-          <ul className={list}>
-            {(['price3a', 'price3b', 'price3c'] as const).map((item) => (
-              <li key={item} className="flex gap-2.5">
-                <Check />
-                {t(item)}
-              </li>
-            ))}
-          </ul>
-        </article>
-      </div>
-      <p className="mt-5 flex flex-wrap items-center gap-2.5 md:mt-7">
-        <span className="mr-1.5 text-sm leading-none font-semibold text-site-muted">{t('payLabel')}</span>
-        <span className={method}>
-          <CardIcon />
-          VNPAY
-        </span>
-        {['VietQR', 'PayPal', 'Stripe'].map((name) => (
-          <span key={name} className={method}>
-            {name}
-            <Soon>{t('paySoon')}</Soon>
-          </span>
-        ))}
-      </p>
-    </>
-  );
-}
-
 /** Danh sách câu hỏi (.faq): thẻ details, mở được không cần JavaScript. */
-export async function FaqList() {
-  const t = await getTranslations('site.home');
+export async function FaqList({ set }: { set: FaqSet }) {
+  const { ns, items } = FAQ_SETS[set];
+  const t = await getTranslations(ns);
 
   return (
     <div className="flex max-w-[900px] flex-col gap-3">
-      {FAQ.map((item, index) => (
+      {items.map((item, index) => (
         <details key={item} open={index === 0} className="group rounded-lg border border-site-line bg-white open:border-[#c9d6f2] open:shadow-[0_6px_18px_rgba(11,31,68,0.06)]">
           <summary className={`flex cursor-pointer list-none items-center justify-between gap-5 rounded-lg px-[22px] py-[18px] font-display text-[17px] leading-[1.35] font-bold [&::-webkit-details-marker]:hidden ${FOCUS}`}>
             {t(`${item}Q`)}
@@ -383,7 +219,7 @@ export async function FaqList() {
               <path d="M12 5v14" className="group-open:hidden" />
             </svg>
           </summary>
-          <p className="-mt-2 px-[22px] pb-[18px] text-[15px] leading-[1.6] text-site-muted">{t(`${item}A`)}</p>
+          <p className="-mt-2 max-w-[68ch] px-[22px] pb-[18px] text-base leading-[1.6] text-site-text-2">{t(`${item}A`)}</p>
         </details>
       ))}
     </div>
@@ -391,7 +227,37 @@ export async function FaqList() {
 }
 
 /** Câu hỏi và câu trả lời dạng chữ thuần, cho dữ liệu có cấu trúc FAQPage. */
-export async function faqEntries(): Promise<{ question: string; answer: string }[]> {
-  const t = await getTranslations('site.home');
-  return FAQ.map((item) => ({ question: t(`${item}Q`), answer: t(`${item}A`) }));
+export async function faqEntries(set: FaqSet): Promise<{ question: string; answer: string }[]> {
+  const { ns, items } = FAQ_SETS[set];
+  const t = await getTranslations(ns);
+  return items.map((item) => ({ question: t(`${item}Q`), answer: t(`${item}A`) }));
+}
+
+/** Khối câu hỏi thường gặp kèm JSON-LD FAQPage: một trang chỉ có một khối này. */
+export async function FaqSection({ set, title, className = '' }: { set: FaqSet; title: string; className?: string }) {
+  const faq = await faqEntries(set);
+  return (
+    <section id="faq" className={`scroll-mt-20 ${className}`}>
+      <JsonLdFaq entries={faq} />
+      <div className={`site-reveal ${WRAP} grid gap-6 py-10 md:gap-9 md:pt-[72px] md:pb-[88px] lg:grid-cols-[4fr_8fr] lg:gap-16`}>
+        <div>
+          <h2 className={`${H2} max-w-[420px]`}>{title}</h2>
+          <img src="/site/mascot-celebrate.webp" alt="" width={318} height={360} loading="lazy" className="site-float mt-8 hidden w-[160px] lg:block" />
+        </div>
+        <FaqList set={set} />
+      </div>
+    </section>
+  );
+}
+
+function JsonLdFaq({ entries }: { entries: { question: string; answer: string }[] }) {
+  return (
+    <JsonLd
+      data={{
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: entries.map((entry) => ({ '@type': 'Question', name: entry.question, acceptedAnswer: { '@type': 'Answer', text: entry.answer } })),
+      }}
+    />
+  );
 }

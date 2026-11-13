@@ -85,6 +85,8 @@ services:
       API_INTERNAL_URL: http://api:8080
       # Nguồn ảnh/audio được CSP cho phép (URL ký của bucket media). Mặc định là GCS; chỉ đặt khi bucket ở host khác.
       MEDIA_ORIGIN: ${MEDIA_ORIGIN:-https://storage.googleapis.com}
+      # `true` chỉ khi web chạy không có api (bản tạm trên Vercel). Trên VM có api nên luôn để trống.
+      SITE_WITHOUT_API: ${SITE_WITHOUT_API:-}
       # Heap Node nhỏ hơn mem_limit, để GC chạy trước khi container bị kill vì hết RAM.
       NODE_OPTIONS: --max-old-space-size=256
     mem_limit: 384m

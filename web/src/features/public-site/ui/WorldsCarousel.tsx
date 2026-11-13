@@ -1,12 +1,13 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronIcon } from './icons';
 
-export type World = { key: string; img: string; name: string; sub: string };
+export type World = { key: string; img: string; name: string; sub: string; href: string };
 
 /**
- * Dải thẻ thế giới (`.ws-row`, `.ws-arrows`, `.ws-dots` của V0-07; `.m-worlds` của V0-08). Kéo hoặc vuốt ngang như mọi
+ * Dải thẻ thế giới (`.ws-row`, `.ws-arrows`, `.ws-dots` của V0-07; `.m-worlds` của V0-08). Mỗi thẻ dẫn sang trang của thế giới (/worlds/<slug>). Kéo hoặc vuốt ngang như mọi
  * danh sách cuộn; hai nút mũi tên (máy tính) cuộn một khung nhìn. Chấm bên dưới chỉ báo vị trí, không phải nút.
  */
 export function WorldsCarousel({ head, worlds, prevLabel, nextLabel, label }: { head: ReactNode; worlds: World[]; prevLabel: string; nextLabel: string; label: string }) {
@@ -69,17 +70,19 @@ export function WorldsCarousel({ head, worlds, prevLabel, nextLabel, label }: { 
       <ul
         ref={track}
         aria-label={label}
-        className="mt-[18px] -mr-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pr-4 pb-3 [scrollbar-width:none] sm:-mr-8 sm:pr-8 md:mt-10 md:gap-5 lg:-mr-20 lg:pr-20 [&::-webkit-scrollbar]:hidden"
+        className="mt-[18px] -mr-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pr-4 pb-3 [scrollbar-width:none] sm:-mr-8 sm:pr-8 md:mt-10 md:gap-5 lg:mr-0 lg:pr-0 [&::-webkit-scrollbar]:hidden"
       >
         {worlds.map((world) => (
-          <li
-            key={world.key}
-            className="w-[150px] shrink-0 snap-start rounded-[18px] border border-site-line bg-white px-2.5 pt-3 pb-3.5 text-center shadow-[0_6px_0_var(--site-lift)] md:w-[236px] md:rounded-3xl md:px-4 md:pt-4 md:pb-5"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh trong public/site (AGENTS.md, mục Giao diện) */}
-            <img src={`/site/${world.img}.webp`} alt="" width={190} height={190} loading="lazy" className="site-world mx-auto size-[120px] object-contain md:size-[190px]" />
-            <h3 className="mt-2.5 font-display text-[15px] leading-[1.2] font-extrabold md:text-lg">{world.name}</h3>
-            <p className="mt-1 text-[13px] leading-[1.4] font-medium text-site-muted">{world.sub}</p>
+          <li key={world.key} className="w-[150px] shrink-0 snap-start md:w-[236px]">
+            <Link
+              href={world.href}
+              className="group block h-full rounded-[18px] border border-site-line bg-white px-2.5 pt-3 pb-3.5 text-center shadow-[0_6px_0_var(--site-lift)] transition-transform duration-150 hover:-translate-y-1 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-site-navy md:rounded-3xl md:px-4 md:pt-4 md:pb-5"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh trong public/site (AGENTS.md, mục Giao diện) */}
+              <img src={`/site/${world.img}.webp`} alt="" width={190} height={190} loading="lazy" className="site-world mx-auto size-[120px] object-contain md:size-[190px]" />
+              <h3 className="mt-2.5 font-display text-[15px] leading-[1.2] font-extrabold group-hover:text-site-navy md:text-lg">{world.name}</h3>
+              <p className="mt-1 text-[13px] leading-[1.4] font-medium text-site-muted">{world.sub}</p>
+            </Link>
           </li>
         ))}
       </ul>
