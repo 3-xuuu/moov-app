@@ -1,34 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { latestEmailLink, resetRateLimits } from './devDb';
-import { login, ownerOfNewCenter, PASSWORD, registerCenter } from './helpers';
-
-/** Moov admin đầu tiên của dev (MoovBootstrap, application-dev.yml). */
-const ADMIN = 'admin@moov.localhost';
+import { resetRateLimits } from './devDb';
+import { ownerOfNewCenter, registerCenter, signInAsMoovAdmin } from './helpers';
 
 test.use({ locale: 'vi-VN' });
 
 test.beforeEach(() => resetRateLimits());
-
-/** Đặt lại mật khẩu Moov admin qua luồng quên mật khẩu thật, rồi đăng nhập và mở Moov admin. */
-async function signInAsMoovAdmin(page: Page) {
-  await page.goto('/forgot-password');
-  await page.getByLabel('Email').fill(ADMIN);
-  await page.getByRole('button', { name: 'Gửi link' }).click();
-  await expect(page.getByText(`Nếu ${ADMIN} có tài khoản`, { exact: false })).toBeVisible();
-  await page.goto(latestEmailLink(ADMIN, 'resetUrl'));
-  await page.getByLabel('Mật khẩu mới').fill(PASSWORD);
-  await page.getByLabel('Nhập lại mật khẩu').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Lưu mật khẩu' }).click();
-  await expect(page.getByText('Đã lưu mật khẩu')).toBeVisible();
-
-  await page.goto('/login');
-  await login(page, ADMIN);
-  await page.waitForURL('http://app.localhost:3000/centers');
-  await page.getByRole('link', { name: /Moov admin/ }).click();
-  await page.waitForURL('http://app.localhost:3000/moov-admin');
-  // exact: "Chọn trung tâm" của trang trước cũng chứa chữ "trung tâm".
-  await expect(page.getByRole('heading', { level: 1, name: 'Trung tâm', exact: true })).toBeVisible();
-}
 
 /** Mở một mục menu: trên điện thoại phải mở menu trước. */
 async function openNav(page: Page, isMobile: boolean, name: string) {

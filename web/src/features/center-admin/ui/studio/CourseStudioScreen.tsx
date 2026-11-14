@@ -12,6 +12,7 @@ import { StatusPill } from '@/shared/ui/StatusPill';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { WORLDS } from '@/shared/worlds';
+import { useAdminSession } from '../AdminContext';
 import { InlineForm } from './InlineForm';
 import { ModuleCard } from './ModuleCard';
 import { SortableItem, SortableList } from './SortableList';
@@ -27,6 +28,7 @@ const DESCRIPTION_MAX = 2000;
  * cây mới và thay thế cache một lần, nên màn hình luôn khớp với server dù có người khác cùng sửa.
  */
 export function CourseStudioScreen({ courseId }: { courseId: string }) {
+  const session = useAdminSession();
   const t = useTranslations('centerAdmin.studio');
   const tCommon = useTranslations('common');
   const tWorld = useTranslations('student.worlds');
@@ -146,6 +148,25 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
       <div className="mt-4 flex flex-col gap-4">
         {notice ? <Notice tone="success">{notice}</Notice> : null}
         {error ? <Notice tone="error">{errorText(error)}</Notice> : null}
+
+        {/* Chỉ chủ trung tâm MOOV đưa khoá vào kho, và chỉ khoá đã xuất bản (api: LIBRARY_MOOV_ONLY, COURSE_NOT_PUBLISHED). */}
+        {session.isMoov && session.role === 'OWNER' && tree.publishedVersion != null ? (
+          <section aria-labelledby="library-title" className="flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-5">
+            <div className="min-w-0 flex-1">
+              <h2 id="library-title" className="font-semibold">
+                {t('library.title')}
+              </h2>
+              <p className="mt-0.5 text-sm text-muted">{tree.library ? t('library.listed') : t('library.notListed')}</p>
+            </div>
+            <Button
+              variant={tree.library ? 'secondary' : 'primary'}
+              disabled={busy}
+              onClick={() => run(() => api.put<CourseTree>(`/api/admin/courses/${courseId}/library`, { listed: !tree.library }))}
+            >
+              {tree.library ? t('library.unlist') : t('library.list')}
+            </Button>
+          </section>
+        ) : null}
 
         <form key={`${tree.title}|${tree.description}|${tree.world}`} onSubmit={saveCourse} className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
           <TextField label={t('courseTitle')} name="title" defaultValue={tree.title} maxLength={TITLE_MAX} required autoComplete="off" />

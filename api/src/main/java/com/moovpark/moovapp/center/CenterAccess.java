@@ -24,8 +24,12 @@ import java.util.UUID;
 @Service
 public class CenterAccess {
 
-    /** Trung tâm đang thao tác và người thao tác. {@code role} là vai trò thật của họ, có thể cao hơn mức đòi hỏi. */
-    public record Context(UUID centerId, String slug, String name, ZoneId timezone, UUID staffId, CenterRole role, String locale) {
+    /**
+     * Trung tâm đang thao tác và người thao tác. {@code role} là vai trò thật của họ, có thể cao hơn mức đòi hỏi.
+     *
+     * @param kind {@code CENTER} hoặc {@code MOOV} (trung tâm kho giáo trình: không có app học sinh, không thêm khoá kho)
+     */
+    public record Context(UUID centerId, String slug, String name, ZoneId timezone, UUID staffId, CenterRole role, String locale, String kind) {
     }
 
     private final CurrentTenant tenant;
@@ -48,12 +52,12 @@ public class CenterAccess {
      */
     public Context require(CenterRole minimum) {
         String slug = tenant.requireCenterSlug();
-        record Found(UUID id, String name, String timezone, String locale) {
+        record Found(UUID id, String name, String timezone, String locale, String kind) {
         }
-        Found center = jdbc.sql("SELECT id, name, timezone, locale FROM centers WHERE slug = :slug")
+        Found center = jdbc.sql("SELECT id, name, timezone, locale, kind FROM centers WHERE slug = :slug")
                 .param("slug", slug)
                 .query((rs, i) -> new Found(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("timezone"),
-                        rs.getString("locale")))
+                        rs.getString("locale"), rs.getString("kind")))
                 .optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm."));
         UUID staffId = currentStaff.requireId();
@@ -62,6 +66,6 @@ public class CenterAccess {
         if (!role.atLeast(minimum)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Không đủ quyền.");
         }
-        return new Context(center.id(), slug, center.name(), ZoneId.of(center.timezone()), staffId, role, center.locale());
+        return new Context(center.id(), slug, center.name(), ZoneId.of(center.timezone()), staffId, role, center.locale(), center.kind());
     }
 }

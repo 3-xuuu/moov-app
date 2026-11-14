@@ -11,6 +11,8 @@ export type AdminSession = {
   name: string;
   logoUrl?: string;
   role: CenterRole;
+  /** Trung tâm MOOV soạn kho giáo trình: không có app học sinh, không thêm khoá kho, có nút "Đưa vào kho". */
+  isMoov: boolean;
 };
 
 export const AdminContext = createContext<AdminSession | null>(null);

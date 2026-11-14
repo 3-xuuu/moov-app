@@ -2022,6 +2022,12 @@ export interface components {
             /** Format: date-time */
             publishedAt?: string;
             added?: boolean;
+            listed?: boolean;
+            world?: string;
+            /** Format: int32 */
+            lessons?: number;
+            /** Format: int32 */
+            exams?: number;
         };
         CreateCourseRequest: {
             title: string;
@@ -2606,6 +2612,7 @@ export interface components {
             centerName?: string;
             /** @enum {string} */
             role?: "TEACHER" | "OWNER";
+            centerKind?: string;
         };
         PageResponseLibraryCourse: {
             items?: components["schemas"]["LibraryCourse"][];

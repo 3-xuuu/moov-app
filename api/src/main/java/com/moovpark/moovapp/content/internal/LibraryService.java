@@ -39,8 +39,12 @@ class LibraryService {
      *
      * @param version bản xuất bản mới nhất
      * @param added trung tâm này đã thêm vào app và chưa gỡ
+     * @param listed khoá đang trong kho; false khi Moov đã rút (trung tâm từng thêm vẫn xem được, nhưng không thêm lại được)
+     * @param world thế giới của bản xuất bản mới nhất (null: bản cũ hoặc chưa chọn; web tự chọn theo id như app học sinh)
+     * @param lessons số bài học thường của bản đó (KHÔNG gồm đề thi); {@code exams} là số đề thi
      */
-    record LibraryCourse(UUID id, String title, String description, int version, Instant publishedAt, boolean added) {
+    record LibraryCourse(UUID id, String title, String description, int version, Instant publishedAt, boolean added, boolean listed,
+                         String world, int lessons, int exams) {
     }
 
     record LibraryCourseDetail(LibraryCourse course, PublishedCourses.Outline outline) {
@@ -103,7 +107,7 @@ class LibraryService {
         List<LibraryCourse> items = jdbc.sql(SELECT_LIBRARY_COURSE + " WHERE " + LISTED
                         + " ORDER BY v.published_at DESC, c.id LIMIT :limit OFFSET :offset")
                 .param("center", centerId).param("limit", paging.size()).param("offset", paging.offset())
-                .query(LibraryService::map)
+                .query((rs, i) -> visible(rs, i).course())
                 .list();
         return new PageResponse<>(items, paging.page(), paging.size(), total);
     }
@@ -162,7 +166,7 @@ class LibraryService {
         if (changed > 0) {
             audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "content.library_add", "course", courseId.toString(), Map.of());
         }
-        return find(centerId, courseId).orElseThrow(CourseTreeService::courseNotFound);
+        return find(centerId, courseId).map(Visible::course).orElseThrow(CourseTreeService::courseNotFound);
     }
 
     /**
@@ -219,14 +223,25 @@ class LibraryService {
 
     // ── Hỗ trợ ────────────────────────────────────────────────────────────────
 
-    /** Bản xuất bản mới nhất của khoá {@code c}, nối bằng {@code LEFT JOIN LATERAL ... v ON true}. */
-    private static final String LATEST_VERSION = "(SELECT version, published_at FROM course_versions WHERE course_id = c.id ORDER BY version DESC LIMIT 1) v";
+    /**
+     * Bản xuất bản mới nhất của khoá {@code c}, nối bằng {@code LEFT JOIN LATERAL ... v ON true}, kèm thế giới, tổng số bài và
+     * số đề thi đọc thẳng từ JSON của snapshot trong CÙNG câu (cùng một bản với {@code version}). Không parse snapshot ở Java:
+     * cache snapshot của {@code PublishedCourses} (LRU 32) phục vụ học sinh, xem kho mà nạp cả khoá vào đó thì đẩy bài của
+     * học sinh ra. Bài của snapshot cũ không có {@code kind} là bài thường. Câu đếm chỉ dùng {@code v.version}: planner bỏ
+     * các cột không dùng của subquery.
+     */
+    private static final String LATEST_VERSION = """
+            (SELECT version, published_at, snapshot->>'world' AS world,
+                    jsonb_array_length(jsonb_path_query_array(snapshot, '$.modules[*].lessons[*]')) AS lessons_total,
+                    jsonb_array_length(jsonb_path_query_array(snapshot, '$.modules[*].lessons[*] ? (@.kind == "EXAM")')) AS exams
+               FROM course_versions WHERE course_id = c.id ORDER BY version DESC LIMIT 1) v""";
 
     /** Khoá đang trong kho: bật cờ, chưa bị gỡ vì khiếu nại và đã có bản xuất bản. MỘT chỗ cho cả đếm và lấy trang. */
     private static final String LISTED = "c.is_library AND c.removed_at IS NULL AND v.version IS NOT NULL";
 
     private static final String SELECT_LIBRARY_COURSE = """
-            SELECT c.id, c.center_id AS owner_center_id, c.title, c.description, v.version, v.published_at,
+            SELECT c.id, c.center_id AS owner_center_id, c.title, c.description, c.is_library AS listed, v.version, v.published_at,
+                   v.world, v.lessons_total, v.exams,
                    EXISTS (SELECT 1 FROM center_courses cc
                             WHERE cc.center_id = :center AND cc.course_id = c.id AND cc.removed_at IS NULL) AS added
               FROM courses c
@@ -240,20 +255,24 @@ class LibraryService {
                          WHERE c.id = :course AND c.removed_at IS NULL AND v.version IS NOT NULL
                            AND (c.is_library OR EXISTS (SELECT 1 FROM center_courses cc2 WHERE cc2.center_id = :center AND cc2.course_id = c.id))""")
                 .param("center", centerId).param("course", courseId)
-                .query((rs, i) -> new Visible(map(rs, i), rs.getObject("owner_center_id", UUID.class)))
+                .query(LibraryService::visible)
                 .optional()
                 .orElseThrow(CourseTreeService::courseNotFound);
     }
 
-    private Optional<LibraryCourse> find(UUID centerId, UUID courseId) {
+    private Optional<Visible> find(UUID centerId, UUID courseId) {
         return jdbc.sql(SELECT_LIBRARY_COURSE + " WHERE c.id = :course AND c.removed_at IS NULL AND v.version IS NOT NULL")
                 .param("center", centerId).param("course", courseId)
-                .query(LibraryService::map)
+                .query(LibraryService::visible)
                 .optional();
     }
 
-    private static LibraryCourse map(ResultSet rs, int row) throws SQLException {
-        return new LibraryCourse(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("description"),
-                rs.getInt("version"), rs.getObject("published_at", OffsetDateTime.class).toInstant(), rs.getBoolean("added"));
+    private static Visible visible(ResultSet rs, int row) throws SQLException {
+        int total = rs.getInt("lessons_total");
+        int exams = rs.getInt("exams");
+        LibraryCourse course = new LibraryCourse(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("description"),
+                rs.getInt("version"), rs.getObject("published_at", OffsetDateTime.class).toInstant(), rs.getBoolean("added"),
+                rs.getBoolean("listed"), rs.getString("world"), total - exams, exams);
+        return new Visible(course, rs.getObject("owner_center_id", UUID.class));
     }
 }

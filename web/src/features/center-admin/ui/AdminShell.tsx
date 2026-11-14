@@ -10,16 +10,24 @@ import { platformUrl } from '@/shared/urls';
 import { useOrigin } from '@/shared/useOrigin';
 import { AppShell } from '@/shared/ui/AppShell';
 import { CenterAvatar } from '@/shared/ui/CenterAvatar';
-import { BookIcon, BrushIcon, ChevronDownIcon, HomeIcon, ImageIcon, ListIcon, TicketIcon, UsersIcon, WalletIcon } from '@/shared/ui/icons';
+import { BookIcon, BrushIcon, ChevronDownIcon, HomeIcon, ImageIcon, LibraryIcon, ListIcon, TicketIcon, UsersIcon, WalletIcon } from '@/shared/ui/icons';
 import { useAdminSession, type CenterRole } from './AdminContext';
 import { useIssueOptions } from './issueOptions';
 
 /** Mỗi mục là một màn hình riêng. `minRole`: vai trò thấp nhất thấy mục này (api vẫn kiểm tra lại). */
-type NavItem = { href: string; label: 'overview' | 'courses' | 'media' | 'codes' | 'teachers' | 'branding' | 'directory'; icon: () => ReactNode; minRole: CenterRole };
+/** `centersOnly`: không hiện ở trung tâm MOOV (kho giáo trình: nó soạn khoá kho, không thêm khoá kho vào app). */
+type NavItem = {
+  href: string;
+  label: 'overview' | 'courses' | 'library' | 'media' | 'codes' | 'teachers' | 'branding' | 'directory';
+  icon: () => ReactNode;
+  minRole: CenterRole;
+  centersOnly?: boolean;
+};
 
 const NAV: NavItem[] = [
   { href: '/admin', label: 'overview', icon: HomeIcon, minRole: 'TEACHER' },
   { href: '/admin/courses', label: 'courses', icon: BookIcon, minRole: 'TEACHER' },
+  { href: '/admin/library', label: 'library', icon: LibraryIcon, minRole: 'TEACHER', centersOnly: true },
   { href: '/admin/codes', label: 'codes', icon: TicketIcon, minRole: 'TEACHER' },
   { href: '/admin/teachers', label: 'teachers', icon: UsersIcon, minRole: 'OWNER' },
   { href: '/admin/media', label: 'media', icon: ImageIcon, minRole: 'TEACHER' },
@@ -37,7 +45,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations('centerAdmin');
   const session = useAdminSession();
   const pathname = usePathname();
-  const items = NAV.filter((item) => RANK[session.role] >= RANK[item.minRole]).map((item) => ({
+  const items = NAV.filter((item) => RANK[session.role] >= RANK[item.minRole] && !(item.centersOnly && session.isMoov)).map((item) => ({
     href: item.href,
     label: t(`nav.${item.label}`),
     icon: item.icon,

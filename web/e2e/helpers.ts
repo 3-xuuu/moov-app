@@ -75,3 +75,27 @@ export function solidPng(width: number, height: number, rgb: [number, number, nu
     chunk('IEND', Buffer.alloc(0)),
   ]);
 }
+
+/** Moov admin đầu tiên của dev (MoovBootstrap, application-dev.yml). */
+export const MOOV_ADMIN = 'admin@moov.localhost';
+
+/** Đặt lại mật khẩu Moov admin qua luồng quên mật khẩu thật, rồi đăng nhập và mở Moov admin. */
+export async function signInAsMoovAdmin(page: Page) {
+  await page.goto('/forgot-password');
+  await page.getByLabel('Email').fill(MOOV_ADMIN);
+  await page.getByRole('button', { name: 'Gửi link' }).click();
+  await expect(page.getByText(`Nếu ${MOOV_ADMIN} có tài khoản`, { exact: false })).toBeVisible();
+  await page.goto(latestEmailLink(MOOV_ADMIN, 'resetUrl'));
+  await page.getByLabel('Mật khẩu mới').fill(PASSWORD);
+  await page.getByLabel('Nhập lại mật khẩu').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Lưu mật khẩu' }).click();
+  await expect(page.getByText('Đã lưu mật khẩu')).toBeVisible();
+
+  await page.goto('/login');
+  await login(page, MOOV_ADMIN);
+  await page.waitForURL('http://app.localhost:3000/centers');
+  await page.getByRole('link', { name: /Moov admin/ }).click();
+  await page.waitForURL('http://app.localhost:3000/moov-admin');
+  // exact: "Chọn trung tâm" của trang trước cũng chứa chữ "trung tâm".
+  await expect(page.getByRole('heading', { level: 1, name: 'Trung tâm', exact: true })).toBeVisible();
+}

@@ -835,7 +835,8 @@
       "courses": "Courses",
       "codes": "Activation codes",
       "media": "Media library",
-      "directory": "Directory"
+      "directory": "Directory",
+      "library": "Moov library"
     },
     "role": {
       "OWNER": "Owner",
@@ -846,7 +847,8 @@
       "notMemberTitle": "You cannot open this center",
       "notMemberBody": "The account you are signed in with does not belong to {name}. If you were just invited, open the link in your email first.",
       "switchAccount": "Sign in with another account",
-      "loadFailed": "Could not load the center."
+      "loadFailed": "Could not load the center.",
+      "notFound": "There is no center at this address."
     },
     "overview": {
       "subtitle": "You manage this center's app as {role}.",
@@ -973,7 +975,8 @@
         "notEnough": "Not enough credits: need {total}, you have {balance}.",
         "submit": "Create {quantity} codes",
         "cancel": "Close",
-        "created": "Created a batch of {quantity} codes."
+        "created": "Created a batch of {quantity} codes.",
+        "libraryCourse": "{title} (Moov library)"
       },
       "detail": {
         "back": "All batches",
@@ -1047,7 +1050,14 @@
       "addActivity": "Add activity",
       "courseWorld": "World in the student app",
       "courseWorldAuto": "Not chosen (the app picks one)",
-      "courseWorldHint": "The planet and map students see. Publish again after changing it."
+      "courseWorldHint": "The planet and map students see. Publish again after changing it.",
+      "library": {
+        "title": "Moov course library",
+        "listed": "This course is in the library: other centers can add it to their app and teach the latest published version.",
+        "notListed": "This course is not in the library. Add it so centers can use it.",
+        "list": "Add to library",
+        "unlist": "Remove from library"
+      }
     },
     "media": {
       "title": "Media library",
@@ -1084,7 +1094,9 @@
       "FILL_BLANK": "Fill in the blanks",
       "MATCH": "Matching",
       "ORDER": "Ordering",
-      "NUMERIC": "Numeric answer"
+      "NUMERIC": "Numeric answer",
+      "DIALOGUE": "Dialogue",
+      "WRITING": "Writing"
     },
     "activityEditor": {
       "back": "← Back to course",
@@ -1198,7 +1210,34 @@
     },
     "area": "Center admin",
     "credit": "Credit",
-    "switchCenter": "{name}, switch center"
+    "switchCenter": "{name}, switch center",
+    "library": {
+      "title": "Moov course library",
+      "subtitle": "Courses made by Moov. Add one to your app and students can learn it as soon as they activate a code.",
+      "liveUpdates": "Library courses update themselves: when Moov republishes, your students see the new lessons at once. Centers cannot edit the original. Adding is free; codes for library courses cost the library price.",
+      "empty": "The library has no courses yet.",
+      "counts": "{lessons, plural, one {# lesson} other {# lessons}} · {exams, plural, one {# exam} other {# exams}}",
+      "added": "In your app",
+      "notAdded": "Not in your app",
+      "add": "Add to app",
+      "preview": "Preview",
+      "previewNamed": "Preview {title}",
+      "back": "← Moov library",
+      "backToCourse": "← Back to course",
+      "outline": "Course content",
+      "lessonMeta": "{count, plural, one {# activity} other {# activities}}",
+      "examMeta": "{minutes}-minute exam · {count, plural, one {# activity} other {# activities}}",
+      "remove": "Remove from app",
+      "removeTitle": "Remove {title} from your app?",
+      "removeText": "You can no longer issue new codes for this course. Students who activated keep learning until their access ends. You can add it again any time.",
+      "removeConfirm": "Remove from app",
+      "removeCancel": "Keep it",
+      "previewHint": "Preview as students see it: no answers, no scoring.",
+      "unsupported": "This activity cannot be shown.",
+      "unlisted": "Moov has taken this course out of the library: it can no longer be added.",
+      "moovCenter": "This is the library as centers see it. The MOOV center adds or removes courses in each course’s Studio.",
+      "showing": "Showing the {shown} newest courses of {total}."
+    }
   },
   "site": {
     "header": {

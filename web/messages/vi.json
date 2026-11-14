@@ -835,7 +835,8 @@
       "courses": "Khoá học",
       "codes": "Mã kích hoạt",
       "media": "Thư viện media",
-      "directory": "Danh bạ"
+      "directory": "Danh bạ",
+      "library": "Kho Moov"
     },
     "role": {
       "OWNER": "Chủ trung tâm",
@@ -846,7 +847,8 @@
       "notMemberTitle": "Không vào được trung tâm này",
       "notMemberBody": "Tài khoản đang đăng nhập không thuộc {name}. Nếu bạn vừa được mời, hãy mở link trong email trước.",
       "switchAccount": "Đăng nhập tài khoản khác",
-      "loadFailed": "Không tải được thông tin trung tâm."
+      "loadFailed": "Không tải được thông tin trung tâm.",
+      "notFound": "Không có trung tâm ở địa chỉ này."
     },
     "overview": {
       "subtitle": "Bạn đang quản trị app của trung tâm với vai trò {role}.",
@@ -973,7 +975,8 @@
         "notEnough": "Số dư không đủ: cần {total} credit, đang có {balance}.",
         "submit": "Tạo {quantity} mã",
         "cancel": "Đóng",
-        "created": "Đã tạo lô {quantity} mã."
+        "created": "Đã tạo lô {quantity} mã.",
+        "libraryCourse": "{title} (Kho Moov)"
       },
       "detail": {
         "back": "Tất cả lô mã",
@@ -1047,7 +1050,14 @@
       "addActivity": "Thêm bài tập",
       "courseWorld": "Thế giới trong app học sinh",
       "courseWorldAuto": "Chưa chọn (app tự chọn)",
-      "courseWorldHint": "Hành tinh và bản đồ học sinh thấy. Đổi xong cần xuất bản lại."
+      "courseWorldHint": "Hành tinh và bản đồ học sinh thấy. Đổi xong cần xuất bản lại.",
+      "library": {
+        "title": "Kho giáo trình Moov",
+        "listed": "Khoá đang ở kho: trung tâm khác thêm được vào app và học bản xuất bản mới nhất.",
+        "notListed": "Khoá chưa ở kho. Đưa vào kho để các trung tâm thêm vào app.",
+        "list": "Đưa vào kho",
+        "unlist": "Rút khỏi kho"
+      }
     },
     "media": {
       "title": "Thư viện media",
@@ -1084,7 +1094,9 @@
       "FILL_BLANK": "Điền từ",
       "MATCH": "Nối cặp",
       "ORDER": "Sắp xếp thứ tự",
-      "NUMERIC": "Điền đáp số"
+      "NUMERIC": "Điền đáp số",
+      "DIALOGUE": "Hội thoại",
+      "WRITING": "Bài viết"
     },
     "activityEditor": {
       "back": "← Về khoá học",
@@ -1198,7 +1210,34 @@
     },
     "area": "Quản trị trung tâm",
     "credit": "Credit",
-    "switchCenter": "{name}, đổi trung tâm"
+    "switchCenter": "{name}, đổi trung tâm",
+    "library": {
+      "title": "Kho giáo trình Moov",
+      "subtitle": "Khoá do Moov soạn sẵn. Thêm vào app là học sinh của trung tâm học được ngay sau khi kích hoạt mã.",
+      "liveUpdates": "Khoá kho tự cập nhật: Moov xuất bản lại thì học sinh của trung tâm thấy bài mới ngay. Trung tâm không sửa được bài gốc. Thêm vào app không tốn credit; mã của khoá kho trừ credit theo giá khoá kho.",
+      "empty": "Kho chưa có khoá nào.",
+      "counts": "{lessons} bài · {exams} đề thi",
+      "added": "Đã thêm vào app",
+      "notAdded": "Chưa thêm vào app",
+      "add": "Thêm vào app",
+      "preview": "Xem trước",
+      "previewNamed": "Xem trước {title}",
+      "back": "← Kho Moov",
+      "backToCourse": "← Về khoá học",
+      "outline": "Nội dung khoá",
+      "lessonMeta": "{count} bài tập",
+      "examMeta": "Đề thi {minutes} phút · {count} bài tập",
+      "remove": "Gỡ khỏi app",
+      "removeTitle": "Gỡ {title} khỏi app?",
+      "removeText": "Trung tâm không phát được mã mới cho khoá này. Học sinh đã kích hoạt vẫn học tới hết hạn. Thêm lại được bất cứ lúc nào.",
+      "removeConfirm": "Gỡ khỏi app",
+      "removeCancel": "Giữ lại",
+      "previewHint": "Bản xem trước như học sinh thấy: không có đáp án, không chấm điểm.",
+      "unsupported": "Không hiện được bài tập này.",
+      "unlisted": "Moov đã rút khoá này khỏi kho: không thêm vào app được nữa.",
+      "moovCenter": "Đây là kho như các trung tâm thấy. Trung tâm MOOV đưa khoá vào kho hay rút ra ở Studio của từng khoá.",
+      "showing": "Đang hiện {shown} khoá mới nhất trên tổng {total} khoá."
+    }
   },
   "site": {
     "header": {

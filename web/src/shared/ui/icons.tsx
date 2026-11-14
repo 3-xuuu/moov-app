@@ -114,3 +114,10 @@ export const ChevronDownIcon = () => (
     <path d="m4 6 4 4 4-4" />
   </Icon>
 );
+
+export const LibraryIcon = () => (
+  <Icon>
+    <path d="M3 2.5v11M6 2.5v11" />
+    <path d="m9 3 3.5 10" />
+  </Icon>
+);

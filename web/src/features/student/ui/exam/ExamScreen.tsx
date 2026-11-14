@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { ActivityPlayer } from '@/features/activities/ActivityPlayer';
 import { parseActivity, parseAnswer, type Answer } from '@/features/activities/types';
 import { api, isApiError } from '@/shared/api/http';
 import { Notice } from '@/shared/ui/Notice';
@@ -19,7 +20,6 @@ import { useOnline } from '../pwa/pwa';
 import { RetryNotice } from '../RetryNotice';
 import { StudentError } from '../StudentError';
 import { useStudentMe } from '../useStudentMe';
-import { ExamItem } from './ExamItem';
 import { isMaterial, parseResult, type ExamActivity, type ExamResult, type ExamState } from './model';
 
 /**
@@ -457,7 +457,7 @@ function Question({
           </p>
         </div>
       </div>
-      {parsed ? <ExamItem activity={parsed} initial={parseAnswer(initial.answers?.[id])} onChange={(answer) => onChange(id, answer)} /> : <Notice tone="error">{t('unsupported')}</Notice>}
+      {parsed ? <ActivityPlayer activity={parsed} initial={parseAnswer(initial.answers?.[id])} onChange={(answer) => onChange(id, answer)} /> : <Notice tone="error">{t('unsupported')}</Notice>}
     </article>
   );
 }
@@ -484,7 +484,7 @@ function MaterialItem({ activity, active, seen, onSeen }: { activity: ExamActivi
   return (
     <div>
       <h2 className="mb-3 font-display text-xl font-bold text-site-ink">{activity.title}</h2>
-      {parsed ? <ExamItem activity={parsed} initial={null} onChange={(answer) => (answer ? markSeen() : undefined)} /> : null}
+      {parsed ? <ActivityPlayer activity={parsed} initial={null} onChange={(answer) => (answer ? markSeen() : undefined)} /> : null}
     </div>
   );
 }

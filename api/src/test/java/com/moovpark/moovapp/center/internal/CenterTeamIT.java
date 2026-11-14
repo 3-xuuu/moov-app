@@ -124,7 +124,8 @@ class CenterTeamIT {
 
         Cookie cookie = loginWith("teacher@example.com", "a-good-password-1");
         mvc.perform(get("/api/admin/me").header("X-Forwarded-Host", host("a")).cookie(cookie))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("TEACHER")).andExpect(jsonPath("$.centerSlug").value("center-a"));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("TEACHER")).andExpect(jsonPath("$.centerSlug").value("center-a"))
+                .andExpect(jsonPath("$.centerKind").value("CENTER"));
     }
 
     @Test

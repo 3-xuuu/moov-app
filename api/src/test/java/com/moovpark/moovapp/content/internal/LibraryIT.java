@@ -31,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -141,8 +142,13 @@ class LibraryIT {
                 .andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.items[0].id").value(course.toString()))
                 .andExpect(jsonPath("$.items[0].version").value(1))
-                .andExpect(jsonPath("$.items[0].added").value(false));
+                .andExpect(jsonPath("$.items[0].added").value(false))
+                // Số bài và đề thi lấy từ bản xuất bản (thẻ kho hiện "n bài · m đề thi"); khoá chưa chọn thế giới thì null.
+                .andExpect(jsonPath("$.items[0].lessons").value(1))
+                .andExpect(jsonPath("$.items[0].exams").value(0))
+                .andExpect(jsonPath("$.items[0].world").doesNotExist());
         send(get("/api/admin/library/" + course), "a", teacherA).andExpect(status().isOk())
+                .andExpect(jsonPath("$.course.lessons").value(1))
                 .andExpect(jsonPath("$.outline.modules[0].lessons[0].activities[0].type").value("MCQ"));
 
         String preview = send(get("/api/admin/library/" + course + "/lessons/" + lesson), "a", teacherA).andExpect(status().isOk())
@@ -177,7 +183,8 @@ class LibraryIT {
 
             // Giáo viên xem được nhưng không thêm.
             send(post("/api/admin/library/" + course + "/add"), "a", teacherA).andExpect(status().isForbidden());
-            send(post("/api/admin/library/" + course + "/add"), "a", ownerA).andExpect(status().isOk()).andExpect(jsonPath("$.added").value(true));
+            send(post("/api/admin/library/" + course + "/add"), "a", ownerA).andExpect(status().isOk()).andExpect(jsonPath("$.added").value(true))
+                    .andExpect(jsonPath("$.lessons").value(1));
             send(post("/api/admin/library/" + course + "/add"), "a", ownerA).andExpect(status().isOk()).andExpect(jsonPath("$.added").value(true));
             assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'content.library_add'", Long.class)).isEqualTo(1);
 
@@ -283,9 +290,31 @@ class LibraryIT {
         send(get("/api/admin/library/" + course), "b", ownerB).andExpect(status().isNotFound());
         send(post("/api/admin/library/" + course + "/add"), "b", ownerB).andExpect(status().isNotFound());
         // A đã thêm: vẫn xem và phát mã được.
-        send(get("/api/admin/library/" + course), "a", ownerA).andExpect(status().isOk()).andExpect(jsonPath("$.course.added").value(true));
+        send(get("/api/admin/library/" + course), "a", ownerA).andExpect(status().isOk()).andExpect(jsonPath("$.course.added").value(true))
+                // Không còn trong kho: giao diện không mời thêm lại (gỡ khỏi app rồi thêm lại sẽ 404).
+                .andExpect(jsonPath("$.course.listed").value(false));
         fund(centerA, 10);
         createBatch("a", ownerA).andExpect(status().isCreated());
+    }
+
+    @Test
+    void lessonCountsLeaveExamsOutAndComeFromTheLatestPublishedVersion() throws Exception {
+        UUID module = UUID.fromString(body(send(get("/api/admin/courses/" + course), "moov", moovOwner)).at("/modules/0/id").asText());
+        JsonNode tree = body(send(post("/api/admin/courses/" + course + "/modules/" + module + "/lessons"), "moov", moovOwner,
+                Map.of("title", "Mock test", "kind", "EXAM", "timeLimitMinutes", 20)).andExpect(status().isCreated()));
+        UUID exam = UUID.fromString(tree.at("/modules/0/lessons/1/id").asText());
+        send(post("/api/admin/courses/" + course + "/lessons/" + exam + "/activities"), "moov", moovOwner,
+                Map.of("type", "MCQ", "title", "Câu 1", "content", json.readTree("{\"prompt\":[" + TEXT
+                        + "],\"options\":[{\"id\":\"a\",\"text\":\"Một\",\"correct\":true},{\"id\":\"b\",\"text\":\"Hai\"}]}")))
+                .andExpect(status().isCreated());
+        send(patch("/api/admin/courses/" + course), "moov", moovOwner, Map.of("title", "Kho: Starters", "world", "ocean")).andExpect(status().isOk());
+        publish();
+        list();
+        send(get("/api/admin/library"), "a", teacherA).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].lessons").value(1))
+                .andExpect(jsonPath("$.items[0].exams").value(1))
+                .andExpect(jsonPath("$.items[0].world").value("ocean"))
+                .andExpect(jsonPath("$.items[0].listed").value(true));
     }
 
     // ── Hỗ trợ ────────────────────────────────────────────────────────────────

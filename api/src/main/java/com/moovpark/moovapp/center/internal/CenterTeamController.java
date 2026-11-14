@@ -49,7 +49,8 @@ class CenterTeamController {
         this.limiter = limiter;
     }
 
-    record AdminMe(String centerSlug, String centerName, CenterRole role) {
+    /** @param centerKind {@code CENTER} hoặc {@code MOOV}: giao diện ẩn "Kho Moov" và hiện "Đưa vào kho" cho trung tâm MOOV */
+    record AdminMe(String centerSlug, String centerName, CenterRole role, String centerKind) {
     }
 
     record InviteTeacherRequest(
@@ -66,7 +67,7 @@ class CenterTeamController {
     @GetMapping("/me")
     AdminMe me() {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        return new AdminMe(context.slug(), context.name(), context.role());
+        return new AdminMe(context.slug(), context.name(), context.role(), context.kind());
     }
 
     @GetMapping("/members")

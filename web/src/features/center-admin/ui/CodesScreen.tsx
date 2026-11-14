@@ -155,10 +155,17 @@ function IssueForm({ options, onClose, onCreated }: { options: IssueOptions; onC
   const [months, setMonths] = useState<number>(12);
 
   // Khác khoá với danh sách phân trang của CoursesScreen: cùng khoá mà khác hình dạng dữ liệu (infinite và thường) là hỏng cache.
-  const courses = useQuery({ queryKey: [...COURSES_KEY, 'select'], queryFn: () => api.get<CoursePage>('/api/admin/courses', { size: 100 }) });
+  // Gồm cả khoá kho đã thêm vào app (`includeLibrary`): mã của chúng phát ở đây như khoá của trung tâm.
+  const courses = useQuery({
+    queryKey: [...COURSES_KEY, 'select'],
+    queryFn: () => api.get<CoursePage>('/api/admin/courses', { size: 100, includeLibrary: true }),
+  });
   const courseList = courses.data?.items ?? [];
+  const [courseId, setCourseId] = useState<string | null>(null);
+  const selected = courseList.find((course) => course.id === courseId) ?? courseList[0];
 
-  const perCode = options.creditCost?.OWN?.[String(months)] ?? 0;
+  // Giá mỗi mã theo nguồn của khoá (khoá riêng OWN, khoá kho LIBRARY) và số tháng, đúng như api tính (`code.credit_cost`).
+  const perCode = options.creditCost?.[selected?.source ?? 'OWN']?.[String(months)] ?? 0;
   const cost = perCode * (Number.isFinite(quantity) ? quantity : 0);
   const balance = options.creditBalance ?? 0;
   const notEnough = cost > balance;
@@ -207,9 +214,19 @@ function IssueForm({ options, onClose, onCreated }: { options: IssueOptions; onC
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="issue-course" className="mb-2 block text-sm font-medium">{t('form.course')}</label>
-          <select id="issue-course" name="courseId" required disabled={courses.isPending} className={SELECT_CLASS}>
+          <select
+            id="issue-course"
+            name="courseId"
+            required
+            disabled={courses.isPending}
+            value={selected?.id ?? ''}
+            onChange={(event) => setCourseId(event.target.value)}
+            className={SELECT_CLASS}
+          >
             {courseList.map((course) => (
-              <option key={course.id} value={course.id}>{course.title}</option>
+              <option key={course.id} value={course.id}>
+                {course.source === 'LIBRARY' ? t('form.libraryCourse', { title: course.title ?? '' }) : course.title}
+              </option>
             ))}
           </select>
         </div>

@@ -19,7 +19,8 @@ type AdminMe = components['schemas']['AdminMe'];
  * (CenterAccess); ở đây chỉ để chọn màn hình đúng: chưa đăng nhập thì về trang đăng nhập rồi quay lại, không thuộc
  * trung tâm thì nói rõ, thay vì để từng khối báo lỗi 403.
  */
-export function AdminGate({ center, children }: { center: { slug: string; name: string; logoUrl?: string }; children: ReactNode }) {
+/** `center.name` vắng khi endpoint công khai không có trung tâm (trung tâm MOOV): lấy tên từ `/api/admin/me`. */
+export function AdminGate({ center, children }: { center: { slug: string; name?: string; logoUrl?: string }; children: ReactNode }) {
   const t = useTranslations('centerAdmin.gate');
   const tCommon = useTranslations('common');
   const me = useQuery({ queryKey: ['admin', 'me'], queryFn: () => api.get<AdminMe>('/api/admin/me') });
@@ -34,7 +35,9 @@ export function AdminGate({ center, children }: { center: { slug: string; name: 
 
   if (me.isSuccess && me.data.role) {
     return (
-      <AdminContext value={{ ...center, role: me.data.role }}>
+      <AdminContext
+        value={{ ...center, name: center.name ?? me.data.centerName ?? center.slug, role: me.data.role, isMoov: me.data.centerKind === 'MOOV' }}
+      >
         <AdminShell>{children}</AdminShell>
       </AdminContext>
     );
@@ -47,7 +50,7 @@ export function AdminGate({ center, children }: { center: { slug: string; name: 
       ) : isApiError(me.error, 'NOT_A_MEMBER') ? (
         <>
           <h1 className="text-2xl leading-8 font-semibold">{t('notMemberTitle')}</h1>
-          <p>{t('notMemberBody', { name: center.name })}</p>
+          <p>{t('notMemberBody', { name: center.name ?? center.slug })}</p>
           <Button
             variant="primary"
             className="self-start"
@@ -56,9 +59,11 @@ export function AdminGate({ center, children }: { center: { slug: string; name: 
             {t('switchAccount')}
           </Button>
         </>
+      ) : isApiError(me.error, 'CENTER_NOT_FOUND') ? (
+        <h1 className="text-2xl leading-8 font-semibold">{t('notFound')}</h1>
       ) : (
         <>
-          <h1 className="text-2xl leading-8 font-semibold">{center.name}</h1>
+          <h1 className="text-2xl leading-8 font-semibold">{center.name ?? center.slug}</h1>
           <Notice tone="error">{t('loadFailed')}</Notice>
           <Button className="self-start" onClick={() => me.refetch()}>
             {tCommon('retry')}
