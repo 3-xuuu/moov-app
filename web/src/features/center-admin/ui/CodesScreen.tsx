@@ -12,15 +12,14 @@ import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useAdminSession } from './AdminContext';
 import { COURSES_KEY } from './CoursesScreen';
+import { useIssueOptions, type IssueOptions } from './issueOptions';
 
 type Batch = components['schemas']['BatchView'];
 type BatchPage = components['schemas']['PageResponseBatchView'];
 type CoursePage = components['schemas']['PageResponseCourseView'];
-type IssueOptions = components['schemas']['IssueOptions'];
 
 const PAGE_SIZE = 50;
 const BATCHES_KEY = ['admin', 'code-batches'] as const;
-const OPTIONS_KEY = ['admin', 'code-batches', 'options'] as const;
 const DURATIONS = [3, 6, 12] as const;
 
 /**
@@ -43,7 +42,7 @@ export function CodesScreen() {
     getNextPageParam: (last) => ((last.page ?? 0) + 1) * PAGE_SIZE < (last.total ?? 0) ? (last.page ?? 0) + 1 : undefined,
   });
   // Chỉ chủ trung tâm đọc được số dư và giá (api từ chối giáo viên).
-  const options = useQuery({ queryKey: OPTIONS_KEY, queryFn: () => api.get<IssueOptions>('/api/admin/code-batches/options'), enabled: isOwner });
+  const options = useIssueOptions(isOwner);
 
   const rows: Batch[] = batches.data?.pages.flatMap((page) => page.items ?? []) ?? [];
   const total = batches.data?.pages[0]?.total ?? 0;

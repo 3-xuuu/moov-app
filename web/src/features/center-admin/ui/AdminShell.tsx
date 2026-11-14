@@ -1,15 +1,18 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { AccountRow } from '@/features/auth/ui/AccountRow';
 import { signOutTo } from '@/features/auth/ui/signOut';
 import { platformUrl } from '@/shared/urls';
+import { useOrigin } from '@/shared/useOrigin';
 import { AppShell } from '@/shared/ui/AppShell';
 import { CenterAvatar } from '@/shared/ui/CenterAvatar';
-import { BookIcon, BrushIcon, HomeIcon, ImageIcon, ListIcon, TicketIcon, UsersIcon } from '@/shared/ui/icons';
+import { BookIcon, BrushIcon, ChevronDownIcon, HomeIcon, ImageIcon, ListIcon, TicketIcon, UsersIcon, WalletIcon } from '@/shared/ui/icons';
 import { useAdminSession, type CenterRole } from './AdminContext';
+import { useIssueOptions } from './issueOptions';
 
 /** Mỗi mục là một màn hình riêng. `minRole`: vai trò thấp nhất thấy mục này (api vẫn kiểm tra lại). */
 type NavItem = { href: string; label: 'overview' | 'courses' | 'media' | 'codes' | 'teachers' | 'branding' | 'directory'; icon: () => ReactNode; minRole: CenterRole };
@@ -17,16 +20,19 @@ type NavItem = { href: string; label: 'overview' | 'courses' | 'media' | 'codes'
 const NAV: NavItem[] = [
   { href: '/admin', label: 'overview', icon: HomeIcon, minRole: 'TEACHER' },
   { href: '/admin/courses', label: 'courses', icon: BookIcon, minRole: 'TEACHER' },
-  { href: '/admin/media', label: 'media', icon: ImageIcon, minRole: 'TEACHER' },
   { href: '/admin/codes', label: 'codes', icon: TicketIcon, minRole: 'TEACHER' },
   { href: '/admin/teachers', label: 'teachers', icon: UsersIcon, minRole: 'OWNER' },
+  { href: '/admin/media', label: 'media', icon: ImageIcon, minRole: 'TEACHER' },
   { href: '/admin/branding', label: 'branding', icon: BrushIcon, minRole: 'OWNER' },
   { href: '/admin/directory', label: 'directory', icon: ListIcon, minRole: 'OWNER' },
 ];
 
 const RANK: Record<CenterRole, number> = { TEACHER: 0, OWNER: 1 };
 
-/** Khung khu quản trị trung tâm: đầu sidebar là logo và tên app của trung tâm, cùng vai trò của người đang đăng nhập. */
+/**
+ * Khung khu quản trị trung tâm (V5-01): sidebar navy với dấu Moov App, thanh trên có số credit (chỉ OWNER: api chỉ cho
+ * OWNER xem số dư), trung tâm đang mở và vai trò. Thứ tự mục theo Figma.
+ */
 export function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations('centerAdmin');
   const session = useAdminSession();
@@ -41,27 +47,59 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <AppShell
-      scope={
-        <span className="flex items-center gap-2.5">
-          <CenterAvatar name={session.name} logoUrl={session.logoUrl} />
-          <span className="min-w-0">
-            <span className="block truncate font-semibold">{session.name}</span>
-            <span className="block truncate text-xs text-muted">{t(`role.${session.role}`)}</span>
-          </span>
-        </span>
-      }
-      mobileTitle={
-        <>
-          <CenterAvatar name={session.name} logoUrl={session.logoUrl} size={28} />
-          <span className="truncate">{session.name}</span>
-        </>
-      }
+      product={{ name: 'Moov App', area: t('area') }}
       navLabel={t('nav.label')}
       menuLabels={{ open: t('nav.menu'), close: t('nav.close') }}
       items={items}
-      footer={<AccountRow onSignOut={() => signOutTo(platformUrl(window.location.origin, '/login'))} />}
+      topRight={
+        <>
+          {session.role === 'OWNER' ? <CreditChip /> : null}
+          <CenterChip name={session.name} logoUrl={session.logoUrl} />
+          <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-ink">{t(`role.${session.role}`)}</span>
+        </>
+      }
+      footer={<AccountRow subtitle={t(`role.${session.role}`)} onSignOut={() => signOutTo(platformUrl(window.location.origin, '/login'))} />}
     >
       {children}
     </AppShell>
+  );
+}
+
+/** Số credit còn lại (`useIssueOptions`, chung với form tạo lô mã). */
+function CreditChip() {
+  const t = useTranslations('centerAdmin');
+  const format = useFormatter();
+  const options = useIssueOptions();
+  if (!options.data) return null;
+  return (
+    <Link
+      href="/admin/codes"
+      className="flex h-[38px] items-center gap-2 rounded-lg border border-site-orange-line bg-site-orange-soft px-3 text-[13px] text-site-orange-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
+      <WalletIcon />
+      {t('credit')}
+      <b className="num text-[15px]">{format.number(options.data.creditBalance ?? 0)}</b>
+    </Link>
+  );
+}
+
+/** Trung tâm đang mở; bấm để sang trang chọn trung tâm của tài khoản (trang Moov). */
+function CenterChip({ name, logoUrl }: { name: string; logoUrl?: string | null }) {
+  const t = useTranslations('centerAdmin');
+  const origin = useOrigin();
+  const href = origin ? platformUrl(origin, '/centers') : null;
+  const body = (
+    <>
+      <CenterAvatar name={name} logoUrl={logoUrl} size={26} />
+      <span className="max-w-48 truncate">{name}</span>
+      <ChevronDownIcon />
+    </>
+  );
+  const cls = 'flex h-[38px] items-center gap-2 rounded-lg border border-border bg-surface pr-2.5 pl-1.5 text-[13px] font-semibold text-ink';
+  if (!href) return <span className={cls}>{body}</span>;
+  return (
+    <a href={href} aria-label={t('switchCenter', { name })} className={`${cls} hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary`}>
+      {body}
+    </a>
   );
 }

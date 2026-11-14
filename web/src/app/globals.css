@@ -73,6 +73,30 @@
   --content-text: 1.25rem;
 }
 
+/*
+ * Khu quản trị (trung tâm và Moov admin) theo Figma v3, "giọng công việc" (docs/design/v3/kit.css, khối .ad-*): Inter, bo 8,
+ * navy làm màu chính, nút chính navy đêm, cam chỉ cho hành động tiêu credit. Màu Moov cho cả khu như Figma, không tính từ
+ * màu trung tâm (layout quản trị không đặt `--brand`; khung xem trước ở màn Thương hiệu tự đặt). Khung (sidebar navy,
+ * chữ đầu cam) dùng màu `site-*` của logo Moov như app học sinh.
+ */
+.admin-scope {
+  --ground: #f6f8fc;
+  --surface: #ffffff;
+  --raised: #eef2fa;
+  --border: #e2e8f0;
+  --rule: #edf1f6;
+  --control: #cbd5e1;
+  --text: #0f172a;
+  --muted: #5b6478;
+  --primary: var(--site-night);
+  --accent: var(--site-navy);
+  --accent-soft: #eef4ff;
+  --accent-track: #dbe6f7;
+  --accent-ink: #123a7a;
+  --radius-card: 8px;
+  --radius-control: 8px;
+}
+
 @theme inline {
   --font-sans: var(--font-be-vietnam), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
@@ -154,6 +178,13 @@
   --site-bronze-edge: #a5501b;
   /* Chữ XP trên nền navy (bục, dòng của em): vàng nhạt của Figma. */
   --site-reward-light: #ffe08a;
+  /* Sidebar navy của khu quản trị (kit.css .ad-side): nền là --site-night, dòng đang chọn sáng hơn một bậc, chữ xanh nhạt
+     (#c9d6f2 đạt 11:1, #8fa3cc 6,6:1 trên nền). */
+  --site-night-raised: #17336e;
+  --site-night-text: #c9d6f2;
+  --site-night-muted: #8fa3cc;
+  /* Viền chip credit trên thanh trên quản trị (kit.css .tcredit). */
+  --site-orange-line: #ffd9bf;
 }
 
 @theme inline {
@@ -190,6 +221,10 @@
   --color-site-bronze: var(--site-bronze);
   --color-site-bronze-edge: var(--site-bronze-edge);
   --color-site-reward-light: var(--site-reward-light);
+  --color-site-night-raised: var(--site-night-raised);
+  --color-site-night-text: var(--site-night-text);
+  --color-site-night-muted: var(--site-night-muted);
+  --color-site-orange-line: var(--site-orange-line);
   /* Font của bộ thiết kế: Lexend cho tiêu đề, nút; Inter cho chữ thường. Nạp ở app/platform/(site)/layout.tsx. */
   --font-display: var(--font-lexend), var(--font-be-vietnam), system-ui, sans-serif;
   --font-body: var(--font-inter), var(--font-be-vietnam), system-ui, sans-serif;

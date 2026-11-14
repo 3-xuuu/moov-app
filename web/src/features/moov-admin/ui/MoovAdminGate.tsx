@@ -11,7 +11,6 @@ import type { components } from '@/shared/api/schema';
 import { AppShell } from '@/shared/ui/AppShell';
 import { Button } from '@/shared/ui/Button';
 import { HomeIcon, ListIcon, SettingsIcon } from '@/shared/ui/icons';
-import { MoovMark } from '@/shared/ui/MoovMark';
 import { Notice } from '@/shared/ui/Notice';
 
 type StaffProfile = components['schemas']['StaffProfile'];
@@ -47,21 +46,11 @@ export function MoovAdminGate({ children }: { children: ReactNode }) {
     }));
     return (
       <AppShell
-        scope={
-          <span className="flex items-center gap-2.5 font-semibold">
-            <MoovMark />
-            {t('product')}
-          </span>
-        }
-        mobileTitle={
-          <>
-            <MoovMark />
-            {t('product')}
-          </>
-        }
+        product={{ name: 'Moov App', area: t('area') }}
         navLabel={t('nav.label')}
         menuLabels={{ open: t('nav.menu'), close: t('nav.close') }}
         items={items}
+        topRight={<span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-ink">{t('product')}</span>}
         footer={<AccountRow onSignOut={() => signOutTo('/login')} />}
       >
         {children}

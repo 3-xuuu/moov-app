@@ -100,3 +100,17 @@ export const ArrowDownIcon = () => (
     <path d="M8 3v10M3.5 8.5 8 13l4.5-4.5" />
   </Icon>
 );
+
+export const WalletIcon = () => (
+  <Icon>
+    <path d="M12.5 5V3.5a1 1 0 0 0-1-1H3.5a1.5 1.5 0 0 0 0 3h9a1 1 0 0 1 1 1V9" />
+    <path d="M2 4v8a1.5 1.5 0 0 0 1.5 1.5h9a1 1 0 0 0 1-1V11" />
+    <path d="M14 9v2h-2.5a1 1 0 0 1 0-2H14Z" />
+  </Icon>
+);
+
+export const ChevronDownIcon = () => (
+  <Icon>
+    <path d="m4 6 4 4 4-4" />
+  </Icon>
+);

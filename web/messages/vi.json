@@ -821,7 +821,8 @@
         "center_branding_update": "Đổi tên app, màu",
         "center_logo_update": "Đổi logo"
       }
-    }
+    },
+    "area": "Quản trị nền tảng"
   },
   "centerAdmin": {
     "nav": {
@@ -1194,7 +1195,10 @@
       "open": "Vào trung tâm",
       "viewPublic": "Mở trang danh bạ",
       "blocked": "Moov đã gỡ trung tâm khỏi danh bạ. Thẻ không hiện cho tới khi Moov cho hiện lại; hãy liên hệ Moov."
-    }
+    },
+    "area": "Quản trị trung tâm",
+    "credit": "Credit",
+    "switchCenter": "{name}, đổi trung tâm"
   },
   "site": {
     "header": {

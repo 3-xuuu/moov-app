@@ -821,7 +821,8 @@
         "center_branding_update": "App name, colour changed",
         "center_logo_update": "Logo changed"
       }
-    }
+    },
+    "area": "Platform admin"
   },
   "centerAdmin": {
     "nav": {
@@ -1194,7 +1195,10 @@
       "open": "Open center",
       "viewPublic": "Open the directory page",
       "blocked": "Moov removed this center from the directory. The card stays hidden until Moov allows it again; please contact Moov."
-    }
+    },
+    "area": "Center admin",
+    "credit": "Credit",
+    "switchCenter": "{name}, switch center"
   },
   "site": {
     "header": {

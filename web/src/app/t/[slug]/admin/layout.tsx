@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { AdminGate } from '@/features/center-admin/ui/AdminGate';
-import { getPublicCenter, safeColor } from '@/shared/api/server';
+import { getPublicCenter } from '@/shared/api/server';
+import { ADMIN_FONTS } from '@/shared/fontInter';
 
 type Props = { children: ReactNode; params: Promise<{ slug: string }> };
 
@@ -15,19 +16,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * Khu quản trị của trung tâm. Màu chính của trung tâm đặt bằng CSS variable --brand (AGENTS.md, mục Giao diện); cả
- * thang màu của giao diện tính lại từ nó ở phần tử có data-brand (globals.css).
+ * Khu quản trị của trung tâm. Dùng màu Moov như Figma v3 (`admin-scope`), không dùng màu chính của trung tâm: màu đó chỉ
+ * hiện ở logo và ở khung xem trước của màn Thương hiệu (tự đặt `--brand` của nó).
  */
 export default async function CenterAdminLayout({ children, params }: Props) {
   const { slug } = await params;
   const center = await getPublicCenter(slug);
   if (!center) notFound();
 
-  const brand = safeColor(center.primaryColor);
-  const style: CSSProperties & { '--brand'?: string } = brand ? { '--brand': brand } : {};
-
   return (
-    <div data-brand="" style={style}>
+    // `.admin-scope` (globals.css) đổi token sang bộ Figma v3 của quản trị; font Inter của bộ đó (ADMIN_FONTS).
+    <div className={`${ADMIN_FONTS} admin-scope font-body`}>
       <AdminGate center={{ slug, name: center.appName ?? center.name ?? slug, logoUrl: center.logoUrl }}>{children}</AdminGate>
     </div>
   );
