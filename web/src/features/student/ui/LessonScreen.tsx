@@ -11,7 +11,7 @@ import { worldOfCourse } from '@/shared/worlds';
 import { MapIcon } from './hub/icons';
 import { CARD, FOCUS } from './hub/styles';
 import { LessonComplete, type SessionStats } from './lesson/LessonComplete';
-import { flattenLessons, isExam, type CourseState } from './map/model';
+import { flattenLessons, type CourseState } from './map/model';
 import { ProgressBar } from './ProgressBar';
 import { StudentError } from './StudentError';
 import { useStudentMe } from './useStudentMe';
@@ -153,7 +153,7 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
             lessonTitle={lesson.title ?? ''}
             number={position >= 0 ? position + 1 : null}
             stats={stats}
-            next={position >= 0 ? (lessons.slice(position + 1).find((item) => !isExam(item.lesson) && (item.lesson.activitiesTotal ?? 0) > 0) ?? null) : null}
+            next={position >= 0 ? (lessons.slice(position + 1).find((item) => (item.lesson.activitiesTotal ?? 0) > 0) ?? null) : null}
           />
         ) : null}
         {current ? (

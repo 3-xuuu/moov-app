@@ -115,10 +115,20 @@ class ExamService {
         requireOpen(attempt);
         published.checkExamAnswer(attempt.versionId(), attempt.courseId(), attempt.lessonId(), activityId, answer);
         if (!store.saveAnswer(attemptId, studentId, centerId, activityId, answer)) {
-            // Thua một cuộc đua: vừa nộp, hoặc vừa quá giờ giữa hai câu lệnh.
-            requireOpen(store.find(attemptId, studentId, centerId).orElseThrow(ExamStore::notFound));
-            store.finalizeAttempt(attemptId, studentId, centerId, false);
-            throw timeUp();
+            lostRace(attemptId, studentId, centerId);
+        }
+    }
+
+    /**
+     * Xoá câu trả lời nháp: học sinh bỏ hết lựa chọn hay xoá trắng bài viết thì câu đó phải thành bỏ trống, không phải nộp câu cũ.
+     * Lưu nháp chỉ nhận câu trả lời đủ định dạng nên "chưa trả lời" phải có lệnh riêng. Chung hạn mức với lưu nháp.
+     */
+    void clearAnswer(UUID studentId, UUID centerId, UUID attemptId, UUID activityId) {
+        limiter.check(RateLimiter.key("exam-save:student", studentId.toString()), settings.getInt("exam.saves_per_hour"), WINDOW);
+        ExamStore.Attempt attempt = store.find(attemptId, studentId, centerId).orElseThrow(ExamStore::notFound);
+        requireOpen(attempt);
+        if (!store.clearAnswer(attemptId, studentId, centerId, activityId)) {
+            lostRace(attemptId, studentId, centerId);
         }
     }
 
@@ -137,6 +147,13 @@ class ExamService {
             store.finalizeAttempt(attempt.id(), attempt.studentId(), attempt.centerId(), false);
             throw timeUp();
         }
+    }
+
+    /** Câu UPDATE có điều kiện không ghi được: vừa nộp, hoặc vừa quá giờ giữa hai câu lệnh. */
+    private void lostRace(UUID attemptId, UUID studentId, UUID centerId) {
+        requireOpen(store.find(attemptId, studentId, centerId).orElseThrow(ExamStore::notFound));
+        store.finalizeAttempt(attemptId, studentId, centerId, false);
+        throw timeUp();
     }
 
     private static ApiException timeUp() {

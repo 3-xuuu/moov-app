@@ -1,0 +1,660 @@
+'use client';
+
+/* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useFormatter, useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { parseActivity, parseAnswer, type Answer } from '@/features/activities/types';
+import { api, isApiError } from '@/shared/api/http';
+import { Notice } from '@/shared/ui/Notice';
+import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { planetImage, worldOfCourse } from '@/shared/worlds';
+import { ArrowLeftIcon, CheckIcon, HomeIcon, Slashes } from '../hub/icons';
+import { BTN_ORANGE, CARD, FOCUS } from '../hub/styles';
+import { flattenLessons, type CourseState } from '../map/model';
+import { ProgressBar } from '../ProgressBar';
+import { useOnline } from '../pwa/pwa';
+import { RetryNotice } from '../RetryNotice';
+import { StudentError } from '../StudentError';
+import { useStudentMe } from '../useStudentMe';
+import { ExamItem } from './ExamItem';
+import { isMaterial, parseResult, type ExamActivity, type ExamResult, type ExamState } from './model';
+
+/**
+ * Phòng thi (Figma V1-15 tới V1-17; plan mục 4.8, api B4b). Ba bước trên cùng một đường dẫn: sảnh (thông tin đề, nút bắt
+ * đầu: bắt đầu là lúc giờ chạy nên KHÔNG tự gọi khi mở trang), làm đề, kết quả. `exam/start` vừa bắt đầu vừa mở lại lần đang
+ * làm (cùng `deadlineAt`, câu đã lưu còn nguyên), nên tải lại trang giữa lúc thi chỉ cần bấm "Làm tiếp".
+ * Sảnh của Figma liệt kê đề của mọi khoá; ở đây là sảnh của một đề (api không có danh sách đề không qua cổng máy đang học).
+ */
+export function ExamScreen({ courseId, lessonId }: { courseId: string; lessonId: string }) {
+  const t = useTranslations('student.exam');
+  const me = useStudentMe();
+  const [state, setState] = useState<ExamState | null>(null);
+  // Tên từng câu chỉ có trong đề đang làm; kết quả lúc nộp không kèm, nên giữ lại để danh sách "Từng câu" có tên.
+  const [titles, setTitles] = useState<Record<string, string>>({});
+  const receive = (next: ExamState) => {
+    if (next.status === 'IN_PROGRESS') {
+      setTitles(Object.fromEntries((next.sections ?? []).flatMap((section) => section.activities ?? []).map((activity) => [activity.id ?? '', activity.title ?? ''])));
+    }
+    setState(next);
+  };
+  const course = useQuery({
+    queryKey: ['student', 'course', courseId],
+    queryFn: () => api.get<CourseState>(`/api/student/courses/${courseId}`),
+    enabled: me.data != null,
+  });
+  const start = useMutation({
+    mutationFn: () => api.post<ExamState>(`/api/student/courses/${courseId}/lessons/${lessonId}/exam/start`),
+    onSuccess: receive,
+  });
+
+  if (me.isPending || (me.data && course.isPending)) return <Frame courseId={courseId}><p className="text-site-muted">…</p></Frame>;
+  // Lỗi khác "chưa đăng nhập" (mất mạng, api lỗi): cho thử lại, không bảo em đã đăng nhập đi đăng nhập.
+  if (me.isError && !me.data) {
+    return (
+      <Frame courseId={courseId}>
+        <RetryNotice error={me.error} onRetry={() => void me.refetch()} />
+      </Frame>
+    );
+  }
+  if (!me.data) {
+    return (
+      <Frame courseId={courseId}>
+        <Link href="/" className={`font-display font-bold text-site-navy underline ${FOCUS}`}>
+          {t('signIn')}
+        </Link>
+      </Frame>
+    );
+  }
+  if (course.isError) {
+    return (
+      <Frame courseId={courseId}>
+        <StudentError error={course.error} onResolved={() => void course.refetch()} />
+      </Frame>
+    );
+  }
+  if (state?.status === 'IN_PROGRESS') return <ExamTake courseId={courseId} initial={state} onDone={receive} />;
+  const lessons = course.data ? flattenLessons(course.data) : [];
+  const item = lessons.find((entry) => entry.lesson.id === lessonId);
+  // Kết quả lúc nộp không kèm tên đề: lấy từ sườn khoá.
+  if (state) {
+    return (
+      <ExamResultView
+        courseId={courseId}
+        state={state}
+        title={state.lessonTitle ?? item?.lesson.title ?? ''}
+        titles={titles}
+        onRetake={() => start.mutate()}
+        retaking={start.isPending}
+        retakeError={start.isError ? <StudentError error={start.error} onResolved={() => start.reset()} /> : null}
+      />
+    );
+  }
+  const world = worldOfCourse(course.data?.courseId ?? courseId, course.data?.world);
+  const questions = (item?.lesson.activities ?? []).filter((activity) => !isMaterial(activity.type)).length;
+  return (
+    <Frame courseId={courseId}>
+      <div className="flex flex-col items-center gap-4 text-center">
+        <img src={planetImage(world)} alt="" width={200} height={200} className="w-40" />
+        <div>
+          <p className="font-display text-[15px] font-semibold text-site-muted">{course.data?.title}</p>
+          <h1 className="font-display text-[28px] leading-tight font-bold text-site-ink">{item?.lesson.title ?? t('title')}</h1>
+        </div>
+        <ul className="flex flex-wrap justify-center gap-2 font-display text-[15px] font-semibold text-site-text-2">
+          <li className="rounded-xl bg-site-paper-2 px-3 py-1.5">{t('minutes', { n: item?.lesson.timeLimitMinutes ?? 0 })}</li>
+          <li className="rounded-xl bg-site-paper-2 px-3 py-1.5">{t('questions', { n: questions })}</li>
+        </ul>
+        <ul className="w-full list-disc rounded-2xl bg-site-orange-soft py-3 pr-4 pl-8 text-left text-[15px] text-site-orange-ink">
+          <li>{t('rule1')}</li>
+          <li>{t('rule2')}</li>
+          <li>{t('rule3')}</li>
+        </ul>
+        {start.isError ? <StudentError error={start.error} onResolved={() => start.reset()} /> : null}
+        <button type="button" disabled={start.isPending} aria-busy={start.isPending} onClick={() => start.mutate()} className={`${BTN_ORANGE} w-full disabled:opacity-60`}>
+          {t('start')}
+        </button>
+      </div>
+    </Frame>
+  );
+}
+
+/** Khung sảnh và các trạng thái chờ, lỗi: nút về bản đồ, thẻ trắng giữa màn hình. */
+function Frame({ courseId, children }: { courseId: string; children: React.ReactNode }) {
+  const t = useTranslations('student.exam');
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-5 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-10">
+      <Link href={`/courses/${courseId}`} className={`inline-flex min-h-11 items-center gap-2 self-start font-display font-bold text-site-ink ${FOCUS}`}>
+        <ArrowLeftIcon size={20} />
+        {t('toMap')}
+      </Link>
+      <div className={`p-6 ${CARD}`}>{children}</div>
+    </div>
+  );
+}
+
+const SAVE_DELAY = 700;
+
+/**
+ * Làm đề (V1-16): thanh trên navy (tên đề, các phần, đồng hồ), máy tính 2 cột (tài liệu của phần bên trái, câu hỏi bên phải),
+ * thanh dưới có ô số từng câu và nút nộp. Mỗi câu trả lời đủ định dạng được lưu nháp sau 0,7 giây không gõ (api chỉ nhận câu
+ * trả lời đủ; không chấm, không trả gì). Đồng hồ căn theo `serverNow` của api, hết giờ thì tự nộp (api cũng tự nộp lười khi
+ * quá hạn, nên máy tắt giữa chừng vẫn có kết quả).
+ */
+function ExamTake({ courseId, initial, onDone }: { courseId: string; initial: ExamState; onDone: (state: ExamState) => void }) {
+  const t = useTranslations('student.exam');
+  const errorText = useErrorMessage();
+  const queryClient = useQueryClient();
+  const online = useOnline();
+  const attemptId = initial.attemptId ?? '';
+  const sections = initial.sections ?? [];
+  const [sectionIndex, setSectionIndex] = useState(0);
+  const [answered, setAnswered] = useState<Set<string>>(() => new Set(Object.keys(initial.answers ?? {})));
+  const [confirming, setConfirming] = useState(false);
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  // Câu chờ gửi theo bài: câu trả lời để lưu nháp, null để xoá nháp (em bỏ hết lựa chọn, xoá trắng bài viết).
+  const pending = useRef(new Map<string, Answer | null>());
+  // Lượt gửi đang bay: nộp bài chờ chúng xong, nếu không lệnh nộp có thể tới api trước câu cuối.
+  const inflight = useRef(new Set<Promise<unknown>>());
+  // Bài có thể đang có nháp ở api (đã lưu, hoặc lượt lưu đang bay): chỉ những bài này mới cần lệnh xoá.
+  const stored = useRef(new Set(Object.keys(initial.answers ?? {})));
+  // Đã có kết quả (nộp xong, hoặc hết giờ api nộp thay): không gửi gì thêm.
+  const finished = useRef(false);
+  // Đang nộp: câu đổi lúc này chỉ nằm chờ, vòng gửi của lệnh nộp gửi nốt (không bắn lưu nháp sau khi đã nộp).
+  const submitting = useRef(false);
+  // `onDone` của cha đổi mỗi lần render; giữ bản mới nhất để `save` ổn định (hàm dọn lúc unmount dùng nó).
+  const onDoneRef = useRef(onDone);
+  useEffect(() => {
+    onDoneRef.current = onDone;
+  });
+  const [saveError, setSaveError] = useState<unknown>(null);
+
+  const finish = useCallback((state: ExamState) => {
+    finished.current = true;
+    timers.current.forEach((timer) => clearTimeout(timer));
+    timers.current.clear();
+    onDoneRef.current(state);
+  }, []);
+
+  /** Gửi câu đang chờ của một bài. Trả lỗi (câu nằm chờ lại để lần sau gửi tiếp) hoặc null. Không bao giờ ném. */
+  const save = useCallback(
+    (activityId: string): Promise<unknown> => {
+      timers.current.delete(activityId);
+      if (finished.current || !pending.current.has(activityId)) return Promise.resolve(null);
+      const answer = pending.current.get(activityId) ?? null;
+      pending.current.delete(activityId);
+      const path = `/api/student/exams/${attemptId}/answers/${activityId}`;
+      const run = async (): Promise<unknown> => {
+        try {
+          if (answer) {
+            stored.current.add(activityId);
+            // Body là `{ answer }` (`ExamController.AnswerRequest`), như lần nộp bài thường bọc câu trả lời trong `answer`.
+            await api.put<void>(path, { answer });
+          } else {
+            await api.del<void>(path);
+            stored.current.delete(activityId);
+          }
+          setAnswered((old) => {
+            const next = new Set(old);
+            if (answer) next.add(activityId);
+            else next.delete(activityId);
+            return next;
+          });
+          setSaveError(null);
+          return null;
+        } catch (error) {
+          // Hết giờ hay đã nộp (tab khác): api đã chấm, đọc kết quả.
+          if (isApiError(error, 'EXAM_TIME_UP') || isApiError(error, 'EXAM_SUBMITTED')) {
+            try {
+              finish(await api.get<ExamState>(`/api/student/exams/${attemptId}`));
+              return null;
+            } catch (readError) {
+              setSaveError(readError);
+              return readError;
+            }
+          }
+          // Lỗi mạng: câu nằm chờ lại (trừ khi em đã đổi câu khác) để lần đổi sau hay lúc nộp gửi tiếp.
+          if (!pending.current.has(activityId)) pending.current.set(activityId, answer);
+          setSaveError(error);
+          return error;
+        }
+      };
+      const promise = run();
+      inflight.current.add(promise);
+      void promise.finally(() => inflight.current.delete(promise));
+      return promise;
+    },
+    [attemptId, finish],
+  );
+
+  const schedule = (activityId: string) => {
+    const old = timers.current.get(activityId);
+    if (old) clearTimeout(old);
+    timers.current.set(activityId, setTimeout(() => void save(activityId), SAVE_DELAY));
+  };
+
+  const change = (activityId: string, answer: Answer | null) => {
+    if (finished.current) return;
+    const old = timers.current.get(activityId);
+    if (old) clearTimeout(old);
+    timers.current.delete(activityId);
+    // Chưa đủ định dạng mà api chưa có nháp nào của bài này: không có gì để xoá.
+    if (!answer && !stored.current.has(activityId)) {
+      pending.current.delete(activityId);
+      return;
+    }
+    pending.current.set(activityId, answer);
+    if (!submitting.current) schedule(activityId);
+  };
+
+  // Rời trang giữa lúc thi (nút Back, chuyển trang): dừng hẹn giờ và gửi ngay các câu đang chờ, không để mất.
+  useEffect(() => {
+    const timerMap = timers.current;
+    const waiting = pending.current;
+    return () => {
+      timerMap.forEach((timer) => clearTimeout(timer));
+      timerMap.clear();
+      if (!finished.current) waiting.forEach((_, id) => void save(id));
+    };
+  }, [save]);
+
+  const submit = useMutation({
+    mutationFn: async (): Promise<ExamState | null> => {
+      submitting.current = true;
+      timers.current.forEach((timer) => clearTimeout(timer));
+      timers.current.clear();
+      // Nộp chấm theo câu đã lưu: chờ lượt đang bay và gửi nốt câu đang chờ (kể cả câu em vừa đổi trong lúc chờ). Còn câu nào
+      // không gửi được thì KHÔNG nộp: báo lỗi để em thử lại khi có mạng, không mất câu cuối mà không ai biết.
+      while (pending.current.size > 0 || inflight.current.size > 0) {
+        const results = await Promise.all([...inflight.current, ...[...pending.current.keys()].map((id) => save(id))]);
+        if (finished.current) return null;
+        const failed = results.find((result) => result != null);
+        if (failed) throw failed;
+      }
+      if (finished.current) return null;
+      return api.post<ExamState>(`/api/student/exams/${attemptId}/submit`);
+    },
+    onSuccess: (state) => {
+      void queryClient.invalidateQueries({ queryKey: ['student', 'course', courseId], refetchType: 'none' });
+      void queryClient.invalidateQueries({ queryKey: ['student', 'home'] });
+      void queryClient.invalidateQueries({ queryKey: ['student', 'progress'] });
+      if (state) finish(state);
+    },
+    onError: () => {
+      // Nộp lỗi: câu đổi trong lúc chờ quay lại lưu nháp như thường.
+      pending.current.forEach((_, id) => schedule(id));
+    },
+    onSettled: () => {
+      submitting.current = false;
+    },
+  });
+
+  const left = useCountdown(initial.deadlineAt, initial.serverNow);
+  const autoSubmitted = useRef(false);
+  useEffect(() => {
+    if (left === 0 && !autoSubmitted.current) {
+      autoSubmitted.current = true;
+      submit.mutate();
+    }
+  }, [left, submit]);
+
+  const questions = sections.flatMap((section, index) => (section.activities ?? []).filter((activity) => !isMaterial(activity.type)).map((activity) => ({ activity, section: index })));
+  const unanswered = questions.filter((question) => !answered.has(question.activity.id ?? '')).length;
+  const sectionName = (index: number) => sections[index]?.name || t('sectionDefault', { n: index + 1 });
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="sticky top-0 z-20 bg-site-navy pt-[env(safe-area-inset-top)] text-white">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-3 px-4 py-3 sm:px-7">
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate font-display text-lg font-bold lg:text-xl">{initial.lessonTitle}</h1>
+            <p className="truncate text-sm text-site-sky-text">{sectionName(sectionIndex)}</p>
+          </div>
+          <Timer seconds={left} />
+          {sections.length > 1 ? (
+            <nav aria-label={t('sections')} className="-mx-1 flex w-full gap-2 overflow-x-auto px-1 pb-1 lg:order-none lg:w-auto">
+              {sections.map((entry, index) => (
+                <button
+                  key={entry.name ?? index}
+                  type="button"
+                  aria-current={index === sectionIndex ? 'step' : undefined}
+                  onClick={() => setSectionIndex(index)}
+                  className={`h-11 shrink-0 touch-manipulation rounded-xl border-2 px-4 font-display text-[15px] font-bold ${FOCUS} ${
+                    index === sectionIndex ? 'border-white bg-white text-site-navy' : 'border-white/30 text-white'
+                  }`}
+                >
+                  {sectionName(index)}
+                </button>
+              ))}
+            </nav>
+          ) : null}
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-5 pb-[calc(var(--action-bar,0px)+2rem)] sm:px-7">
+        {/* Mọi phần đều mount, phần không chọn chỉ bị ẩn: player giữ state nhập của nó, nên tháo ra rồi mount lại sẽ hiện câu
+            trả lời cũ của lúc mở đề (và tài liệu gửi lại "đã xem") thay vì câu em vừa làm. */}
+        {sections.map((entry, index) => {
+          const materials = (entry.activities ?? []).filter((activity) => isMaterial(activity.type));
+          const items = (entry.activities ?? []).filter((activity) => !isMaterial(activity.type));
+          const active = index === sectionIndex;
+          return (
+            // Hai cột trên màn rộng (plan mục 4.10): tài liệu của phần (đoạn đọc, thẻ từ) bên trái, câu hỏi bên phải.
+            <div key={`section-${index}`} hidden={!active} className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              {materials.length > 0 ? (
+                <section aria-label={t('material')} className={`flex flex-col gap-5 self-start p-5 lg:sticky lg:top-28 lg:max-h-[calc(100dvh-9rem)] lg:overflow-y-auto lg:p-7 ${CARD}`}>
+                  {materials.map((activity) => (
+                    <MaterialItem key={activity.id} activity={activity} active={active} seen={answered.has(activity.id ?? '')} onSeen={(id) => change(id, {})} />
+                  ))}
+                </section>
+              ) : null}
+              <section aria-label={t('questionsLabel')} className={`flex flex-col gap-4 ${materials.length > 0 ? '' : 'lg:col-span-2 lg:mx-auto lg:w-full lg:max-w-[880px]'}`}>
+                {items.map((activity) => {
+                  const number = questions.findIndex((question) => question.activity.id === activity.id) + 1;
+                  return <Question key={activity.id} number={number} activity={activity} initial={initial} answered={answered.has(activity.id ?? '')} onChange={change} />;
+                })}
+                {items.length === 0 ? <p className={`p-5 text-site-muted ${CARD}`}>{t('noQuestions')}</p> : null}
+              </section>
+            </div>
+          );
+        })}
+      </main>
+
+      <ExamBar>
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="hidden font-display text-sm font-semibold text-site-sky-text sm:inline">{t('questionsShort')}</span>
+          <ol className="flex min-w-0 gap-1.5 overflow-x-auto py-1">
+            {questions.map((question, index) => {
+              const id = question.activity.id ?? '';
+              const done = answered.has(id);
+              return (
+                <li key={id}>
+                  <a
+                    href={`#q-${id}`}
+                    // Hiện phần của câu NGAY (flushSync) để trình duyệt cuộn tới `#q-…` khi xử lý link: phần đang ẩn thì không cuộn được.
+                    onClick={() => flushSync(() => setSectionIndex(question.section))}
+                    aria-label={t('jump', { n: index + 1, state: done ? t('saved') : t('notAnswered') })}
+                    className={`num grid size-10 shrink-0 place-items-center rounded-lg border-2 font-display text-sm font-bold ${FOCUS} ${
+                      done ? 'border-site-cyan bg-site-cyan text-site-night' : 'border-white/30 text-white'
+                    }`}
+                  >
+                    {index + 1}
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+        <button
+          type="button"
+          disabled={submit.isPending || !online}
+          onClick={() => (unanswered > 0 ? setConfirming(true) : submit.mutate())}
+          className={`${BTN_ORANGE} h-12 px-6 text-base disabled:opacity-60`}
+        >
+          {online ? t('submit') : t('waitingNetwork')}
+        </button>
+        {saveError || submit.isError ? (
+          <div className="w-full">
+            <Notice tone="error">{errorText(submit.error ?? saveError)}</Notice>
+          </div>
+        ) : null}
+        {confirming ? (
+          <div role="alertdialog" aria-labelledby="confirm-title" className="w-full rounded-2xl bg-white p-4 text-site-ink">
+            <p id="confirm-title" className="font-display text-lg font-bold">
+              {t('confirmTitle', { n: unanswered })}
+            </p>
+            <p className="mt-1 text-[15px] text-site-text-2">{t('confirmText')}</p>
+            <div className="mt-3 flex gap-3">
+              <button type="button" autoFocus onClick={() => setConfirming(false)} className={`h-12 flex-1 touch-manipulation rounded-2xl border-2 border-site-lift font-display font-bold ${FOCUS}`}>
+                {t('keepGoing')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirming(false);
+                  submit.mutate();
+                }}
+                className={`h-12 flex-1 touch-manipulation rounded-2xl bg-site-orange font-display font-bold text-site-night ${FOCUS}`}
+              >
+                {t('submitAnyway')}
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </ExamBar>
+    </div>
+  );
+}
+
+function Question({
+  number,
+  activity,
+  initial,
+  answered,
+  onChange,
+}: {
+  number: number;
+  activity: ExamActivity;
+  initial: ExamState;
+  answered: boolean;
+  onChange: (id: string, answer: Answer | null) => void;
+}) {
+  const t = useTranslations('student.exam');
+  const parsed = parseActivity(activity.type, activity.content);
+  const id = activity.id ?? '';
+  return (
+    <article id={`q-${id}`} aria-labelledby={`q-${id}-title`} className={`scroll-mt-28 p-5 lg:p-6 ${CARD}`}>
+      <div className="mb-4 flex items-start gap-3">
+        <span className={`num grid size-9 shrink-0 place-items-center rounded-lg font-display text-sm font-bold ${answered ? 'bg-site-cyan text-site-night' : 'bg-site-paper-2 text-site-text-2'}`}>{number}</span>
+        <div className="min-w-0 flex-1">
+          <h2 id={`q-${id}-title`} className="font-display text-lg leading-snug font-bold text-site-ink">
+            {activity.title}
+          </h2>
+          <p className="text-sm text-site-muted">
+            {t('points', { n: activity.points ?? 0 })}
+            {answered ? ` · ${t('saved')}` : ''}
+          </p>
+        </div>
+      </div>
+      {parsed ? <ExamItem activity={parsed} initial={parseAnswer(initial.answers?.[id])} onChange={(answer) => onChange(id, answer)} /> : <Notice tone="error">{t('unsupported')}</Notice>}
+    </article>
+  );
+}
+
+/** Tài liệu (đoạn đọc, thẻ từ): lưu `{}` khi đã hiện, để bài học thi tính là xong khi mọi bài đã trả lời (AGENTS.md mục "Làm bài thi"). */
+function MaterialItem({ activity, active, seen, onSeen }: { activity: ExamActivity; active: boolean; seen: boolean; onSeen: (id: string) => void }) {
+  const parsed = parseActivity(activity.type, activity.content);
+  const id = activity.id ?? '';
+  const isContent = activity.type === 'CONTENT';
+  // Gửi "đã xem" đúng một lần cho mỗi tài liệu: component không bị tháo khi đổi phần, nên ref này sống suốt lần thi.
+  const sent = useRef(seen);
+  const markSeen = () => {
+    if (sent.current) return;
+    sent.current = true;
+    onSeen(id);
+  };
+  // Đoạn đọc tính là đã xem khi phần của nó hiện (không phải lúc mount: mọi phần mount ngay khi mở đề).
+  useEffect(() => {
+    if (active && isContent && !sent.current) {
+      sent.current = true;
+      onSeen(id);
+    }
+  }, [active, isContent, id, onSeen]);
+  return (
+    <div>
+      <h2 className="mb-3 font-display text-xl font-bold text-site-ink">{activity.title}</h2>
+      {parsed ? <ExamItem activity={parsed} initial={null} onChange={(answer) => (answer ? markSeen() : undefined)} /> : null}
+    </div>
+  );
+}
+
+/** Thanh dưới navy (V1-16), ghim đáy, đặt `--action-bar` như thanh nộp của màn làm bài. */
+function ExamBar({ children }: { children: React.ReactNode }) {
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = bar.current;
+    if (!node) return;
+    const root = document.documentElement.style;
+    const observer = new ResizeObserver(() => root.setProperty('--action-bar', `${node.offsetHeight}px`));
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      root.removeProperty('--action-bar');
+    };
+  }, []);
+  return (
+    <div ref={bar} className="fixed inset-x-0 bottom-0 z-20 max-h-[60dvh] overflow-y-auto bg-site-night px-3 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] sm:px-7">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-3">{children}</div>
+    </div>
+  );
+}
+
+/** Số giây còn lại tới `deadlineAt`, căn theo đồng hồ server (`serverNow` lúc api trả). null lúc render ở server. */
+function useCountdown(deadlineAt: string | undefined, serverNow: string | undefined): number | null {
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    if (!deadlineAt) return;
+    // Độ lệch giữa đồng hồ máy và server, đo một lần lúc mở đề.
+    const skew = serverNow ? new Date(serverNow).getTime() - Date.now() : 0;
+    const deadline = new Date(deadlineAt).getTime();
+    const tick = () => setLeft(Math.max(0, Math.ceil((deadline - (Date.now() + skew)) / 1000)));
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [deadlineAt, serverNow]);
+  return left;
+}
+
+function Timer({ seconds }: { seconds: number | null }) {
+  const t = useTranslations('student.exam');
+  if (seconds === null) return null;
+  const low = seconds <= 300;
+  const text = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  return (
+    <div role="timer" aria-label={t('timeLeft', { time: text })} className={`flex items-center gap-2 rounded-2xl px-4 py-2 ${low ? 'bg-site-orange text-site-night' : 'bg-white text-site-ink'}`}>
+      <span className="text-sm font-semibold">{t('left')}</span>
+      <span aria-hidden="true" className="num font-display text-2xl font-bold">
+        {text}
+      </span>
+    </div>
+  );
+}
+
+/** Kết quả đề (V1-17): điểm cả đề, điểm từng phần (bài viết chờ giáo viên chấm), từng câu đúng sai và lời giải; thi lại. */
+function ExamResultView({
+  courseId,
+  state,
+  title,
+  titles,
+  onRetake,
+  retaking,
+  retakeError,
+}: {
+  courseId: string;
+  state: ExamState;
+  title: string;
+  titles: Record<string, string>;
+  onRetake: () => void;
+  retaking: boolean;
+  /** Lỗi khi thi lại (hết lượt, máy khác đang học, khoá hết hạn): phải hiện, nếu không nút chỉ sáng lại mà không nói gì. */
+  retakeError: React.ReactNode;
+}) {
+  const t = useTranslations('student.exam');
+  const format = useFormatter();
+  const result: ExamResult | null = parseResult(state.result);
+  if (!result) return <Frame courseId={courseId}><p>{t('noResult')}</p></Frame>;
+  const percent = result.pointsPossible > 0 ? Math.round((result.pointsEarned / result.pointsPossible) * 100) : null;
+  const sectionName = (name: string, index: number) => name || t('sectionDefault', { n: index + 1 });
+  // Bài viết chờ chấm theo phần: chỉ đếm WRITING đã làm. `ungradedAnswers` của api còn tính cả tài liệu đã xem (CONTENT `{}`).
+  const writingPending = (name: string) => result.items.filter((item) => item.type === 'WRITING' && item.answered && (item.section ?? '') === name).length;
+
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-[1200px] flex-col gap-5 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-10 sm:px-7">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href={`/courses/${courseId}`} className={`flex h-12 items-center gap-2 rounded-2xl border-2 border-site-lift bg-white px-4 font-display font-bold text-site-ink shadow-[0_3px_0_var(--site-lift)] ${FOCUS}`}>
+          <HomeIcon size={20} />
+          {t('toMap')}
+        </Link>
+        <button type="button" disabled={retaking} onClick={onRetake} className={`${BTN_ORANGE} h-12 px-5 text-base disabled:opacity-60`}>
+          {t('retake')}
+        </button>
+      </div>
+      {retakeError}
+      <div className="flex items-center gap-3 rounded-[20px] bg-site-navy px-6 py-4 text-white shadow-[0_5px_0_var(--site-navy-deep)]">
+        <Slashes className="shrink-0 text-site-cyan" />
+        <div className="min-w-0">
+          <h1 className="font-display text-2xl leading-tight font-bold">{t('resultTitle', { title })}</h1>
+          {state.autoSubmitted ? <p className="text-sm text-site-sky-text">{t('autoSubmitted')}</p> : null}
+        </div>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+        <section aria-labelledby="score-title" className={`p-6 ${CARD}`}>
+          <h2 id="score-title" className="sr-only">
+            {t('score')}
+          </h2>
+          <div className="mx-auto grid size-40 place-items-center rounded-[32px] border-[6px] border-site-reward bg-site-navy text-white">
+            <p className="text-center">
+              <span className="num block font-display text-5xl font-bold">{result.pointsEarned}</span>
+              <span className="num block text-sm text-site-sky-text">{t('ofPoints', { total: result.pointsPossible })}</span>
+            </p>
+          </div>
+          {percent !== null ? <p className="mt-3 text-center font-display text-lg font-bold text-site-ink">{t('percent', { n: percent })}</p> : null}
+          <ul className="mt-5 flex flex-col gap-3">
+            {result.sections.map((entry, index) => (
+              <li key={entry.name || index} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+                <span className="font-display font-bold text-site-ink">{sectionName(entry.name, index)}</span>
+                <span className="num font-display text-[15px] font-bold text-site-text-2">
+                  {entry.pointsPossible > 0 ? `${entry.pointsEarned}/${entry.pointsPossible}` : writingPending(entry.name) > 0 ? t('waitingTeacher') : '—'}
+                </span>
+                {entry.pointsPossible > 0 ? (
+                  <div className="col-span-2">
+                    <ProgressBar done={entry.pointsEarned} total={entry.pointsPossible} label={sectionName(entry.name, index)} trackClass="h-3 bg-site-lift" fillClass="bg-site-green" />
+                  </div>
+                ) : null}
+                {writingPending(entry.name) > 0 && entry.pointsPossible > 0 ? <p className="col-span-2 text-sm text-site-muted">{t('writingPending', { n: writingPending(entry.name) })}</p> : null}
+              </li>
+            ))}
+          </ul>
+          {result.xpGained > 0 || result.streak !== null ? (
+            <p className="num mt-5 rounded-xl bg-site-reward-soft px-4 py-3 text-[15px] font-semibold text-site-orange-ink">
+              {[result.xpGained > 0 ? t('xp', { n: format.number(result.xpGained) }) : null, result.streak !== null ? t('streak', { n: result.streak }) : null].filter(Boolean).join(' · ')}
+            </p>
+          ) : null}
+        </section>
+        <section aria-labelledby="review-title" className={`p-6 ${CARD}`}>
+          <h2 id="review-title" className="font-display text-xl font-bold text-site-ink">
+            {t('review')}
+          </h2>
+          <ol className="mt-4 flex flex-col gap-2">
+            {result.items
+              .filter((item) => !isMaterial(item.type))
+              .map((item, index) => {
+                const status = !item.graded ? (item.answered ? 'waiting' : 'blank') : !item.answered ? 'blank' : item.correct ? 'right' : item.fraction > 0 ? 'partial' : 'wrong';
+                const tone =
+                  status === 'right' ? 'bg-pill-positive-bg text-pill-positive-ink' : status === 'wrong' || status === 'blank' ? 'bg-pill-negative-bg text-pill-negative-ink' : status === 'partial' ? 'bg-site-orange-soft text-site-orange-ink' : 'bg-site-reward-soft text-site-orange-ink';
+                return (
+                  <li key={item.id} className="rounded-xl border-2 border-site-lift px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <span className="num grid size-8 shrink-0 place-items-center rounded-lg bg-site-paper-2 font-display text-sm font-bold">{index + 1}</span>
+                      <span className="min-w-0 flex-1 truncate font-display text-[15px] font-semibold text-site-ink">{titles[item.id] ?? ''}</span>
+                      <span className={`shrink-0 rounded-lg px-2.5 py-1 font-display text-[13px] font-bold ${tone}`}>
+                        {status === 'right' ? <CheckIcon size={12} className="mr-1 inline" /> : null}
+                        {t(`status.${status}`)}
+                      </span>
+                      {item.graded ? (
+                        <span className="num shrink-0 font-display text-sm font-bold text-site-text-2">
+                          {item.pointsEarned}/{item.pointsPossible}
+                        </span>
+                      ) : null}
+                    </div>
+                    {item.explanation && item.answered ? <p className="mt-2 text-[15px] text-site-text">{item.explanation}</p> : null}
+                  </li>
+                );
+              })}
+          </ol>
+        </section>
+      </div>
+    </div>
+  );
+}

@@ -37,7 +37,7 @@ self.addEventListener('fetch', (event) => {
     const hit = await cache.match(request);
     if (hit) return hit;
     const response = await fetch(request);
-    if (response.ok && response.type === 'basic') cache.put(request, response.clone());
+    if (response.ok && response.type === 'basic') event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
     return response;
   })());
 });

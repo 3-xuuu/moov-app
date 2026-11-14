@@ -11,6 +11,9 @@ type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{
 
 let installEvent: InstallEvent | null = null;
 let waitingWorker: ServiceWorker | null = null;
+/** Chính tab này đã bấm "Tải lại": chỉ khi đó `controllerchange` mới tải lại trang (`PwaRuntime`). */
+let updateRequested = false;
+export const isUpdateRequested = () => updateRequested;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
 const subscribe = (listener: () => void) => {
@@ -48,7 +51,12 @@ export function setWaitingWorker(worker: ServiceWorker | null) {
 /** Có bản mới đang chờ: bấm "Tải lại" thì bản mới nhận quyền rồi trang tải lại (`controllerchange` ở `PwaRuntime`). */
 export function useUpdateReady(): (() => void) | null {
   const worker = useSyncExternalStore(subscribe, () => waitingWorker, () => null);
-  return worker ? () => worker.postMessage('SKIP_WAITING') : null;
+  return worker
+    ? () => {
+        updateRequested = true;
+        worker.postMessage('SKIP_WAITING');
+      }
+    : null;
 }
 
 /** Android, Chrome: có thể mở hộp cài app. null nếu trình duyệt không hỗ trợ hoặc app đã cài. */

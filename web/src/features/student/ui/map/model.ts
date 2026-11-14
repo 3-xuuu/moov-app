@@ -20,12 +20,9 @@ export function lessonDone(lesson: LessonState): boolean {
   return total > 0 && (lesson.activitiesDone ?? 0) >= total;
 }
 
-/**
- * Bài đang học: bài đầu tiên còn bài tập chưa làm. Bỏ qua đề thi: web chưa có phòng thi (lát U5), nếu chọn đề thi làm bài
- * đang học thì nút lớn trên bản đồ dẫn vào ngõ cụt và các bài sau không bao giờ thành "đang học". Học hết thì null.
- */
+/** Bài đang học: bài đầu tiên còn bài tập chưa làm, kể cả đề thi (phòng thi ở `exam/ExamScreen`). Học hết thì null. */
 export function currentLesson(lessons: MapLesson[]): MapLesson | null {
-  return lessons.find((item) => !isExam(item.lesson) && (item.lesson.activitiesTotal ?? 0) > 0 && !lessonDone(item.lesson)) ?? null;
+  return lessons.find((item) => (item.lesson.activitiesTotal ?? 0) > 0 && !lessonDone(item.lesson)) ?? null;
 }
 
 /**
@@ -36,7 +33,12 @@ export function zigzag(index: number): number {
   return Math.round(Math.sin(index * 0.85) * 100) / 100;
 }
 
-/** Bài đề thi chưa mở được ở web (phòng thi làm ở lát U5): bản đồ hiện nhưng không có nút vào. */
+/** Bài học là đề thi: vào phòng thi thay vì màn làm bài. */
 export function isExam(lesson: LessonState): boolean {
   return lesson.kind === 'EXAM';
+}
+
+/** Đường vào một bài học: đề thi vào phòng thi, bài thường vào màn làm bài. Dùng chung cho bản đồ và thẻ "Học tiếp". */
+export function lessonPath(courseId: string, lessonId: string, exam: boolean): string {
+  return exam ? `/courses/${courseId}/exams/${lessonId}` : `/courses/${courseId}/lessons/${lessonId}`;
 }

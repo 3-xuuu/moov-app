@@ -11,9 +11,14 @@ import { boolList, stringList } from '../types';
  * bằng ngón tay thêm sau khi thử trên máy thật. Thứ tự đang hiện là thứ tự api đã xáo, nên nộp luôn hợp lệ
  * (`defaultAnswer`): học sinh không chạm gì vẫn nộp được, như khi đoán đúng thứ tự phát.
  */
-export function OrderPlayer({ activity, feedback, onChange }: PlayerProps<'ORDER'>) {
+export function OrderPlayer({ activity, feedback, onChange, initial }: PlayerProps<'ORDER'>) {
   const t = useTranslations('student.learn.order');
-  const [order, setOrder] = useState<string[]>(() => activity.items.map((item) => item.id));
+  // Đề thi mở lại: dùng thứ tự đã lưu nếu nó đúng là một hoán vị của các mục đang hiện, nếu không thì thứ tự api phát.
+  const [order, setOrder] = useState<string[]>(() => {
+    const shown = activity.items.map((item) => item.id);
+    const saved = initial && 'itemIds' in initial ? initial.itemIds : null;
+    return saved && saved.length === shown.length && new Set(saved).size === saved.length && saved.every((id) => shown.includes(id)) ? saved : shown;
+  });
   const done = feedback !== null;
   const results = boolList(feedback?.results);
   const textOf = (id: string) => activity.items.find((item) => item.id === id)?.text ?? '';

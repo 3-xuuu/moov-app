@@ -18,7 +18,14 @@ export type Activity =
   | { type: 'FILL_BLANK'; text: string; blankCount: number }
   | { type: 'MATCH'; lefts: { id: string; text: string; imageUrl: string | null }[]; rights: { id: string; text: string }[] }
   | { type: 'ORDER'; items: { id: string; text: string }[] }
-  | { type: 'NUMERIC'; prompt: Block[]; unit: string | null };
+  | { type: 'NUMERIC'; prompt: Block[]; unit: string | null }
+  | { type: 'DIALOGUE'; partnerName: string; turns: DialogueTurn[] }
+  | { type: 'WRITING'; prompt: Block[]; maxWords: number | null };
+
+/** Lượt hội thoại đã bỏ đáp án: lời nhân vật công khai; lượt của học sinh chỉ có các câu chọn (không có cờ đúng). */
+export type DialogueTurn =
+  | { id: string; speaker: 'PARTNER'; text: string; audioUrl: string | null }
+  | { id: string; speaker: 'STUDENT'; options: { id: string; text: string }[] };
 
 /** Câu trả lời gửi lên, đúng hình dạng `ActivityScorer` đọc. */
 export type Answer =
@@ -27,7 +34,9 @@ export type Answer =
   | { answers: string[] }
   | { pairs: Record<string, string> }
   | { itemIds: string[] }
-  | { value: number };
+  | { value: number }
+  | { choices: Record<string, string> }
+  | { text: string };
 
 /** Phản hồi sau khi nộp: đáp án đúng và lời giải chỉ có ở đây. `results` là đúng sai từng chỗ (FILL_BLANK, MATCH, ORDER). */
 export type Feedback = {
@@ -129,9 +138,39 @@ export function parseActivity(type: string | undefined, content: unknown): Activ
       const prompt = list(content.prompt, parseBlock);
       return prompt ? { type, prompt, unit: str(content.unit) } : null;
     }
+    case 'DIALOGUE': {
+      const partnerName = str(content.partnerName);
+      const turns = list(content.turns, parseTurn);
+      return partnerName !== null && turns ? { type, partnerName, turns } : null;
+    }
+    case 'WRITING': {
+      const prompt = list(content.prompt, parseBlock);
+      return prompt ? { type, prompt, maxWords: typeof content.maxWords === 'number' ? content.maxWords : null } : null;
+    }
     default:
       return null;
   }
+}
+
+function parseTurn(value: unknown): DialogueTurn | null {
+  if (!isRecord(value)) return null;
+  const id = str(value.id);
+  if (id === null) return null;
+  if (value.speaker === 'PARTNER') {
+    const text = str(value.text);
+    return text === null ? null : { id, speaker: 'PARTNER', text, audioUrl: str(value.audioUrl) };
+  }
+  if (value.speaker === 'STUDENT') {
+    const options = list(value.options, idText);
+    return options ? { id, speaker: 'STUDENT', options } : null;
+  }
+  return null;
+}
+
+/** Bản đồ id sang chuỗi (đáp án đúng của DIALOGUE: id lượt sang id câu). */
+export function stringMap(value: unknown): Record<string, string> {
+  if (!isRecord(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
 }
 
 export function parseFeedback(value: unknown): Feedback {
@@ -152,4 +191,17 @@ export function boolMap(value: unknown): Record<string, boolean> {
 
 export function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
+}
+
+/** Câu trả lời đã lưu (đề thi lưu nháp) đọc lại từ api: chỉ nhận đúng hình dạng `Answer`, lạ thì null. */
+export function parseAnswer(value: unknown): Answer | null {
+  if (!isRecord(value)) return null;
+  if (Array.isArray(value.optionIds)) return { optionIds: stringList(value.optionIds) };
+  if (Array.isArray(value.answers)) return { answers: stringList(value.answers) };
+  if (Array.isArray(value.itemIds)) return { itemIds: stringList(value.itemIds) };
+  if (typeof value.value === 'number') return { value: value.value };
+  if (typeof value.text === 'string') return { text: value.text };
+  if (isRecord(value.choices)) return { choices: stringMap(value.choices) };
+  if (isRecord(value.pairs)) return { pairs: stringMap(value.pairs) };
+  return Object.keys(value).length === 0 ? {} : null;
 }

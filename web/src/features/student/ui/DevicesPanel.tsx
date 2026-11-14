@@ -43,8 +43,8 @@ export function DevicesPanel() {
       <h2 id="devices-title" className="font-display text-lg font-bold text-site-ink">{t('title')}</h2>
       <div className="mt-3 flex items-center gap-3 rounded-xl bg-site-paper-2 px-4 py-3">
         <span aria-hidden="true" className="flex gap-1">
-          {Array.from({ length: max }, (_, index) => (
-            <span key={index} className={`h-3 w-7 rounded-full ${index < used ? 'bg-site-green' : 'bg-site-lift'}`} />
+          {Array.from({ length: max }, (_, slot) => `slot-${slot + 1}`).map((slot, position) => (
+            <span key={slot} className={`h-3 w-7 rounded-full ${position < used ? 'bg-site-green' : 'bg-site-lift'}`} />
           ))}
         </span>
         <span>

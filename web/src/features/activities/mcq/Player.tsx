@@ -8,10 +8,10 @@ import type { PlayerProps } from '../player';
 import { stringList } from '../types';
 
 /** MCQ: một đáp án (radio) hoặc nhiều đáp án (checkbox, đúng và đủ mới được điểm). Đáp án đúng chỉ hiện sau khi nộp. */
-export function McqPlayer({ activity, feedback, onChange }: PlayerProps<'MCQ'>) {
+export function McqPlayer({ activity, feedback, onChange, initial }: PlayerProps<'MCQ'>) {
   const t = useTranslations('student.learn.mcq');
   const name = useId();
-  const [chosen, setChosen] = useState<string[]>([]);
+  const [chosen, setChosen] = useState<string[]>(() => (initial && 'optionIds' in initial ? initial.optionIds : []));
   const correct = stringList(feedback?.correct?.optionIds);
 
   const toggle = (id: string) => {

@@ -232,7 +232,6 @@
       "another": "Enter another code",
       "signedInAs": "Signed in as {contact}",
       "signOut": "Switch account",
-      "runsOnMoov": "Runs on Moov App",
       "bubbleCode": "Hi! This card opens a new course.",
       "bubbleHello": "Hi! Sign in to get started.",
       "codeReady": "The code from your card is filled in",
@@ -380,7 +379,23 @@
         "toMap": "Back to map",
         "next": "Next lesson"
       },
-      "waitingNetwork": "Waiting for connection…"
+      "waitingNetwork": "Waiting for connection…",
+      "dialogue": {
+        "script": "Dialogue with {name}",
+        "options": "Choose a reply",
+        "restart": "Start over",
+        "listen": "Listen",
+        "you": "You",
+        "choose": "Choose a reply below…",
+        "right": "correct",
+        "wrong": "wrong",
+        "correctIs": "Correct reply: {text}"
+      },
+      "writing": {
+        "label": "Your writing",
+        "count": "{n, plural, one {# word} other {# words}}",
+        "countMax": "{n}/{max} words"
+      }
     },
     "worlds": {
       "sky": "Sky Garden",
@@ -497,7 +512,6 @@
       "start": "Start lesson",
       "continue": "Continue",
       "review": "Review",
-      "examSoon": "The exam room opens in a later version.",
       "yourCourse": "Your course",
       "courseProgress": "Course progress",
       "until": "Available until {date}",
@@ -505,7 +519,9 @@
       "back": "Back to home",
       "signIn": "Sign in to see your course",
       "selectedLesson": "Selected lesson",
-      "learningNow": "Learning now"
+      "learningNow": "Learning now",
+      "examStart": "Enter exam room",
+      "examRetake": "Retake exam"
     },
     "install": {
       "title": "Add the app to your home screen",
@@ -522,6 +538,55 @@
       "updateTitle": "A new version is ready",
       "updateText": "Reload after this question.",
       "reload": "Reload"
+    },
+    "exam": {
+      "title": "Exam",
+      "toMap": "Map",
+      "signIn": "Sign in to enter the exam room",
+      "minutes": "{n} minutes",
+      "questions": "{n, plural, one {# question} other {# questions}}",
+      "rule1": "The clock starts when you tap \"Start exam\". It keeps running if you close the page.",
+      "rule2": "Answers save automatically. When time is up, the saved answers are submitted.",
+      "rule3": "Answers show after you submit. You can retake; the first attempt counts.",
+      "start": "Start exam",
+      "sections": "Exam parts",
+      "sectionDefault": "Part {n}",
+      "material": "Part material",
+      "questionsLabel": "Questions",
+      "noQuestions": "This part has no questions.",
+      "questionsShort": "Questions",
+      "jump": "Question {n}, {state}",
+      "saved": "saved",
+      "notAnswered": "not answered",
+      "submit": "Submit",
+      "waitingNetwork": "Waiting for connection…",
+      "confirmTitle": "{n, plural, one {# question} other {# questions}} not answered",
+      "confirmText": "Unanswered questions get 0 points. You cannot change answers after submitting.",
+      "keepGoing": "Keep going",
+      "submitAnyway": "Submit anyway",
+      "points": "{n, plural, one {# point} other {# points}}",
+      "unsupported": "This question cannot be shown in this version of the app.",
+      "left": "Time left",
+      "timeLeft": "{time} left",
+      "noResult": "Could not read the result. Open the exam again.",
+      "retake": "Retake",
+      "resultTitle": "{title} result",
+      "autoSubmitted": "Time was up: your saved answers were submitted.",
+      "score": "Score",
+      "ofPoints": "/ {total} points",
+      "percent": "{n}% correct",
+      "waitingTeacher": "teacher to mark",
+      "writingPending": "{n, plural, one {# writing task} other {# writing tasks}} waiting for the teacher",
+      "xp": "+{n} XP",
+      "streak": "{n}-day streak",
+      "review": "Question by question",
+      "status": {
+        "right": "Correct",
+        "partial": "Partly correct",
+        "wrong": "Wrong",
+        "blank": "Blank",
+        "waiting": "Waiting for marking"
+      }
     }
   },
   "moovAdmin": {

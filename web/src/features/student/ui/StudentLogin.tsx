@@ -8,14 +8,10 @@ import type { components } from '@/shared/api/schema';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { SegmentedCode } from './auth/SegmentedCode';
-import { BTN_ORANGE, FOCUS } from './hub/styles';
+import { BTN_ORANGE, FOCUS, KID_INPUT } from './hub/styles';
 
 type OtpSent = components['schemas']['OtpSent'];
 type Session = components['schemas']['Session'];
-
-/** Ô nhập lớn của các màn cửa vào (V3-02): cao 56px, chữ 18px (iOS không tự zoom khi chữ ≥ 16px). */
-export const KID_INPUT =
-  'h-14 w-full rounded-2xl border-2 border-site-lift bg-site-paper-2 px-4 text-lg text-site-ink placeholder:text-site-muted focus:border-site-cyan focus:bg-white focus:outline-none';
 
 /**
  * Đăng nhập bằng SĐT hoặc email và mã 6 số (plan mục 4.5; Figma V3-02, V3-03), không mật khẩu. Hai bước trên cùng một

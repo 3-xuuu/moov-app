@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { FOCUS } from '../hub/styles';
-import { capturePwaEvents, setWaitingWorker, useOnline, useUpdateReady } from './pwa';
+import { capturePwaEvents, isUpdateRequested, setWaitingWorker, useOnline, useUpdateReady } from './pwa';
 
 /**
  * Gắn một lần ở layout học sinh: bắt sự kiện cài app, đăng ký service worker (chỉ bản production: `next dev` đổi file liên
@@ -19,13 +19,15 @@ export function PwaRuntime() {
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
     let reloading = false;
+    // Chỉ tải lại khi chính tab này bấm "Tải lại". `controllerchange` còn bắn ở lần cài đầu (`clients.claim`) và ở mọi tab
+    // khác khi một tab cập nhật: tải lại lúc đó làm mất số điện thoại, OTP đang gõ hay câu trả lời chưa nộp.
     const onControllerChange = () => {
-      if (reloading) return;
+      if (reloading || !isUpdateRequested()) return;
       reloading = true;
       window.location.reload();
     };
     navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
-    void navigator.serviceWorker.register('/sw.js').then((registration) => {
+    navigator.serviceWorker.register('/sw.js').then((registration) => {
       // Bản mới chỉ đáng báo khi trang đang được một bản cũ điều khiển (lần cài đầu thì không có gì để tải lại).
       const watch = (worker: ServiceWorker | null) => {
         if (!worker) return;
@@ -36,6 +38,8 @@ export function PwaRuntime() {
       if (registration.waiting && navigator.serviceWorker.controller) setWaitingWorker(registration.waiting);
       watch(registration.installing);
       registration.addEventListener('updatefound', () => watch(registration.installing));
+    }).catch(() => {
+      // Không đăng ký được (origin không an toàn, CSP, file lỗi): app vẫn chạy như trang thường, không cache file tĩnh.
     });
     return () => navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
   }, []);

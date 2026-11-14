@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -63,6 +64,14 @@ class ExamController {
     void saveAnswer(HttpServletRequest request, @PathVariable UUID attemptId, @PathVariable UUID activityId, @Valid @RequestBody AnswerRequest body) {
         UUID studentId = devices.requireActive(request);
         exams.saveAnswer(studentId, centerId(), attemptId, activityId, body.answer());
+    }
+
+    /** Xoá câu trả lời nháp (học sinh bỏ hết lựa chọn): câu đó thành bỏ trống lúc nộp. */
+    @DeleteMapping("/exams/{attemptId}/answers/{activityId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void clearAnswer(HttpServletRequest request, @PathVariable UUID attemptId, @PathVariable UUID activityId) {
+        UUID studentId = devices.requireActive(request);
+        exams.clearAnswer(studentId, centerId(), attemptId, activityId);
     }
 
     /** Nộp cả đề và nhận kết quả (điểm theo phần, đáp án đúng). */

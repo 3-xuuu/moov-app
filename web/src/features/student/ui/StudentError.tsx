@@ -10,8 +10,7 @@ import { cleanCode } from '@/shared/passCode';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { ArrowRightIcon } from './hub/icons';
-import { BTN_ORANGE, FOCUS } from './hub/styles';
-import { KID_INPUT } from './StudentLogin';
+import { BTN_ORANGE, FOCUS, KID_INPUT } from './hub/styles';
 
 /**
  * Lỗi của API học bài, một chỗ chung (AGENTS.md, mục Giao diện), đặt trong thẻ trắng của màn gọi nó:

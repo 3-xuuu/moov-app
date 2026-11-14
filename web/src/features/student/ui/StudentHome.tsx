@@ -27,11 +27,7 @@ export function StudentHome({ centerName, logoUrl }: { centerName: string; logoU
   if (!me.data) {
     // Chưa đăng nhập (V3-01, V3-02): màn cửa vào nền navy phủ cả thanh điều hướng.
     return (
-      <NightShell
-        center={{ name: centerName, logoUrl, subtitle: t('runsOnMoov') }}
-        art={{ src: '/site/mascot-wave.webp', width: 327, height: 480, className: 'h-[170px] w-auto' }}
-        bubble={t('signInBubble')}
-      >
+      <NightShell center={{ name: centerName, logoUrl }} bubble={t('signInBubble')}>
         <StudentLogin onLoggedIn={(session) => queryClient.setQueryData(STUDENT_ME_KEY, session)} />
       </NightShell>
     );

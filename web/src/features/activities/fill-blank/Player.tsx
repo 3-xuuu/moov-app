@@ -9,9 +9,11 @@ import { boolList, stringList } from '../types';
 const BLANK = /\{\{(\d+)\}\}/g;
 
 /** FILL_BLANK: ô nhập nằm ngay trong câu. Ô nhập 16px trở lên để iOS không tự phóng to. */
-export function FillBlankPlayer({ activity, feedback, onChange }: PlayerProps<'FILL_BLANK'>) {
+export function FillBlankPlayer({ activity, feedback, onChange, initial }: PlayerProps<'FILL_BLANK'>) {
   const t = useTranslations('student.learn.fill');
-  const [values, setValues] = useState<string[]>(() => Array.from({ length: activity.blankCount }, () => ''));
+  const [values, setValues] = useState<string[]>(() =>
+    Array.from({ length: activity.blankCount }, (_, index) => (initial && 'answers' in initial ? (initial.answers[index] ?? '') : '')),
+  );
   const results = boolList(feedback?.results);
   const correct = stringList(feedback?.correct?.answers);
 

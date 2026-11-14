@@ -116,6 +116,22 @@ class ExamStore {
     }
 
     /**
+     * Xoá câu trả lời nháp của một bài (học sinh bỏ hết lựa chọn, xoá trắng bài viết): cùng điều kiện như {@link #saveAnswer}.
+     * Không có thì không đổi gì, vẫn coi là xong.
+     *
+     * @return true nếu lần thi còn mở; false nếu đã nộp hoặc đã quá giờ (người gọi tra lý do)
+     */
+    @Transactional
+    boolean clearAnswer(UUID attemptId, UUID studentId, UUID centerId, UUID activityId) {
+        return jdbc.sql("""
+                        UPDATE exam_attempts SET answers = answers - CAST(:activity AS text)
+                         WHERE id = :id AND student_id = :student AND center_id = :center AND status = 'IN_PROGRESS'
+                           AND clock_timestamp() <= deadline_at + make_interval(secs => CAST(:grace AS double precision))""")
+                .param("activity", activityId.toString()).param("grace", grace())
+                .param("id", attemptId).param("student", studentId).param("center", centerId).update() == 1;
+    }
+
+    /**
      * Nộp: chấm cả đề theo bản đề lúc bắt đầu thi, ghi từng bài vào {@code activity_attempts} và {@code activity_progress}
      * (lần thi đầu của học sinh là lần tính điểm, như mọi bài tập), rồi đóng lần thi. Nộp lần hai (hay song song) trả đúng kết quả
      * đã lưu: dòng bị khoá nên chỉ một bên chấm.

@@ -8,6 +8,8 @@ export type PlayerProps<K extends Activity['type']> = {
   activity: Extract<Activity, { type: K }>;
   feedback: Feedback | null;
   onChange: (answer: Answer | null) => void;
+  /** Câu trả lời đã lưu (đề thi mở lại sau khi tải trang): player bắt đầu từ đó. Player có câu trả lời dùng nó (CONTENT, FLASHCARD không có gì để khôi phục). */
+  initial?: Answer | null;
 };
 
 /**

@@ -148,17 +148,13 @@ function MobileLessonBar({ courseId, item, world, current }: { courseId: string;
           </p>
           <p className="line-clamp-2 font-display text-base leading-snug font-bold text-site-ink">{item.lesson.title}</p>
         </div>
-        {href ? (
-          <Link
-            href={href}
-            className={`inline-flex h-12 shrink-0 touch-manipulation items-center gap-1.5 rounded-2xl bg-site-orange px-3.5 font-display text-[15px] font-bold text-site-night shadow-[0_4px_0_var(--site-orange-edge)] active:translate-y-0.5 active:shadow-[0_2px_0_var(--site-orange-edge)] ${FOCUS}`}
+        <Link
+          href={href}
+          className={`inline-flex h-12 shrink-0 touch-manipulation items-center gap-1.5 rounded-2xl bg-site-orange px-3.5 font-display text-[15px] font-bold text-site-night shadow-[0_4px_0_var(--site-orange-edge)] active:translate-y-0.5 active:shadow-[0_2px_0_var(--site-orange-edge)] ${FOCUS}`}
           >
-            {startLabel(item, t)}
-            <PlayIcon size={14} />
-          </Link>
-        ) : (
-          <span className="max-w-[7rem] text-right text-[13px] text-site-muted">{t('examSoon')}</span>
-        )}
+          {startLabel(item, t)}
+          <PlayIcon size={14} />
+        </Link>
       </section>
     </div>
   );

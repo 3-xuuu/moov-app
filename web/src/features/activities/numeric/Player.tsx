@@ -18,9 +18,9 @@ function parseNumber(raw: string): number | null {
 }
 
 /** NUMERIC: một đáp số. `inputMode="decimal"` bật bàn phím số trên điện thoại. */
-export function NumericPlayer({ activity, feedback, onChange }: PlayerProps<'NUMERIC'>) {
+export function NumericPlayer({ activity, feedback, onChange, initial }: PlayerProps<'NUMERIC'>) {
   const t = useTranslations('student.learn.numeric');
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => (initial && 'value' in initial ? String(initial.value) : ''));
   const value = parseNumber(text);
   const done = feedback !== null;
   const correctValue = feedback?.correct?.value;

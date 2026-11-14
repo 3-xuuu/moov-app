@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { ActivityTypeIcon, CheckIcon, PlayIcon } from '../hub/icons';
 import { BTN_ORANGE } from '../hub/styles';
-import { isExam, lessonDone, type MapLesson } from './model';
+import { isExam, lessonDone, lessonPath, type MapLesson } from './model';
 
 /** Màu ô icon theo loại bài (V1-04): chỉ để phân biệt nhanh, chữ bên cạnh đã nói loại gì. */
 const TYPE_TONE: Record<string, string> = {
@@ -19,13 +19,13 @@ const TYPE_TONE: Record<string, string> = {
   WRITING: 'bg-site-navy text-white',
 };
 
-/** Đường vào một bài học (đề thi chưa có phòng thi ở web: null). */
-export function lessonHref(courseId: string, item: MapLesson): string | null {
-  return isExam(item.lesson) ? null : `/courses/${courseId}/lessons/${item.lesson.id}`;
+export function lessonHref(courseId: string, item: MapLesson): string {
+  return lessonPath(courseId, item.lesson.id ?? '', isExam(item.lesson));
 }
 
 /** Nhãn nút vào bài: chưa làm bài tập nào là "Bắt đầu học", làm dở là "Học tiếp", xong rồi là "Ôn lại". */
 export function startLabel(item: MapLesson, t: (key: string) => string): string {
+  if (isExam(item.lesson)) return lessonDone(item.lesson) ? t('examRetake') : t('examStart');
   if (lessonDone(item.lesson)) return t('review');
   return (item.lesson.activitiesDone ?? 0) > 0 ? t('continue') : t('start');
 }
@@ -74,14 +74,10 @@ export function LessonPreview({ courseId, item }: { courseId: string; item: MapL
         ))}
       </ul>
       <div className="px-4 pb-5">
-        {href ? (
-          <Link href={href} className={`${BTN_ORANGE} w-full`}>
-            {startLabel(item, t)}
-            <PlayIcon size={16} />
-          </Link>
-        ) : (
-          <p className="rounded-xl bg-site-paper-2 px-4 py-3 text-[15px] text-site-text-2">{t('examSoon')}</p>
-        )}
+        <Link href={href} className={`${BTN_ORANGE} w-full`}>
+          {startLabel(item, t)}
+          <PlayIcon size={16} />
+        </Link>
       </div>
     </section>
   );

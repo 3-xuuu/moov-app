@@ -1,11 +1,15 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { CenterAvatar } from '@/shared/ui/CenterAvatar';
 import { ArrowLeftIcon } from '../hub/icons';
 import { FOCUS_LIGHT } from '../hub/styles';
+
+/** Robot Moov vẫy tay: hình mặc định của màn cửa vào. */
+export const WAVE_ART = { src: '/site/mascot-wave.webp', width: 327, height: 480, className: 'h-[170px] w-auto' };
 
 /**
  * Khung các màn "cửa vào" của app học sinh (Figma V3-01 tới V3-06, V3-15): nền navy phẳng có hai vạch xiên của logo, trên là
@@ -18,21 +22,23 @@ export function NightShell({
   title,
   backHref,
   backLabel,
-  art,
+  art = WAVE_ART,
   bubble,
   hero,
   children,
 }: {
-  center: { name: string; logoUrl: string | null; subtitle: string };
+  center: { name: string; logoUrl: string | null };
   title?: string;
   backHref?: string;
   backLabel?: string;
-  art: { src: string; width: number; height: number; className?: string };
+  /** Hình giữa màn; mặc định robot vẫy tay. */
+  art?: { src: string; width: number; height: number; className?: string };
   bubble?: ReactNode;
   /** Chữ lớn trên nền navy dưới hình (V3-06 "Mở khoá thành công!"). */
   hero?: ReactNode;
   children: ReactNode;
 }) {
+  const t = useTranslations('student.hub');
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-site-navy text-white">
       <div aria-hidden="true" className="pointer-events-none fixed inset-y-0 right-[8%] w-24 -skew-x-[22deg] bg-white/5" />
@@ -51,7 +57,7 @@ export function NightShell({
               <CenterAvatar name={center.name} logoUrl={center.logoUrl} size={48} />
               <div className="min-w-0">
                 <p className="truncate font-display text-lg font-bold">{center.name}</p>
-                <p className="text-sm text-site-sky-text">{center.subtitle}</p>
+                <p className="text-sm text-site-sky-text">{t('runsOnMoov')}</p>
               </div>
             </div>
           )}

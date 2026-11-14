@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { ArrowRightIcon, MapIcon, Slashes } from '../hub/icons';
 import { BTN_ORANGE, CARD, FOCUS } from '../hub/styles';
+import { lessonHref } from '../map/LessonPreview';
 import type { MapLesson } from '../map/model';
 
 /** Số liệu của buổi làm bài vừa xong (chỉ các lần nộp trong lần mở bài này, không phải cả lịch sử). */
@@ -78,7 +79,7 @@ export function LessonComplete({
               {t('toMap')}
             </Link>
             {next ? (
-              <Link href={`/courses/${courseId}/lessons/${next.lesson.id}`} className={`${BTN_ORANGE} flex-[2]`}>
+              <Link href={lessonHref(courseId, next)} className={`${BTN_ORANGE} flex-[2]`}>
                 {t('next')}
                 <ArrowRightIcon size={20} stroke={2.5} />
               </Link>

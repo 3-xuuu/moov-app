@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { lessonPath } from '../map/model';
 import { ProgressBar } from '../ProgressBar';
 import type { ReactNode } from 'react';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
@@ -46,7 +47,7 @@ export function ResumeHero({ home, enrollments }: { home: StudentHomeData; enrol
   const exam = resume.lessonKind === 'EXAM';
   const done = resume.courseLessonsDone ?? 0;
   const total = resume.courseLessonsTotal ?? 0;
-  const lessonHref = exam ? `/courses/${resume.courseId}` : `/courses/${resume.courseId}/lessons/${resume.lessonId}`;
+  const lessonHref = lessonPath(resume.courseId ?? '', resume.lessonId ?? '', exam);
 
   return (
     <HeroFrame planet={planetImage(world)}>

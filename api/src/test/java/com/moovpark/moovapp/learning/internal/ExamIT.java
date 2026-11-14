@@ -34,6 +34,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -190,6 +191,36 @@ class ExamIT {
         assertThat(count("activity_attempts")).isEqualTo(4);
         get(anna, "a", attempt).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUBMITTED")).andExpect(jsonPath("$.result.pointsEarned").value(20));
         save(anna, "a", attempt, listening, "{\"optionIds\":[\"b\"]}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXAM_SUBMITTED"));
+    }
+
+    @Test
+    void clearingADraftMakesTheActivityUnansweredAndIsRefusedOnceTheExamIsOver() throws Exception {
+        UUID attempt = attemptId(start(anna, "a"));
+        save(anna, "a", attempt, listening, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
+        save(anna, "a", attempt, reading, "{\"optionIds\":[\"b\"]}").andExpect(status().isNoContent());
+        // Bỏ hết lựa chọn: câu thành bỏ trống, không nộp câu cũ. Xoá câu chưa từng lưu cũng không lỗi.
+        clear(anna, "a", attempt, listening).andExpect(status().isNoContent());
+        clear(anna, "a", attempt, fill).andExpect(status().isNoContent());
+        JsonNode reopened = body(start(anna, "a").andExpect(status().isOk()));
+        assertThat(reopened.at("/answers/" + listening).isMissingNode()).isTrue();
+        assertThat(reopened.at("/answers/" + reading + "/optionIds/0").asText()).isEqualTo("b");
+        // Người khác hay trang trung tâm khác không xoá được.
+        StudentFixtures.Browser bob = students.loginWithPhone("+84987654321", null);
+        enroll(bob, centerA, "now() + interval '30 days'");
+        clear(bob, "a", attempt, reading).andExpect(status().isNotFound());
+        clear(anna, "b", attempt, reading).andExpect(status().isNotFound());
+
+        submit(anna, "a", attempt).andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.activities[1].answered").value(false))
+                .andExpect(jsonPath("$.result.activities[2].answered").value(true));
+        clear(anna, "a", attempt, reading).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXAM_SUBMITTED"));
+
+        // Quá giờ: không xoá được, lần thi nộp với đúng những gì đã lưu.
+        UUID late = attemptId(start(anna, "a"));
+        save(anna, "a", late, reading, "{\"optionIds\":[\"b\"]}").andExpect(status().isNoContent());
+        setDeadlineSecondsAgo(late, 31);
+        clear(anna, "a", late, reading).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXAM_TIME_UP"));
+        get(anna, "a", late).andExpect(jsonPath("$.status").value("SUBMITTED")).andExpect(jsonPath("$.result.activities[2].answered").value(true));
     }
 
     @Test
@@ -455,6 +486,11 @@ class ExamIT {
         return mvc.perform(put("/api/student/exams/" + attempt + "/answers/" + activityId)
                 .header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by.cookies()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"answer\":" + answerJson + "}"));
+    }
+
+    private ResultActions clear(StudentFixtures.Browser by, String suffix, UUID attempt, UUID activityId) throws Exception {
+        return mvc.perform(delete("/api/student/exams/" + attempt + "/answers/" + activityId)
+                .header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by.cookies()));
     }
 
     private ResultActions submit(StudentFixtures.Browser by, String suffix, UUID attempt) throws Exception {

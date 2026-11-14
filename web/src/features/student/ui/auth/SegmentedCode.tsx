@@ -33,7 +33,7 @@ export function SegmentedCode({
     const start = starts[index];
     // Ô đang gõ; đã điền đủ mà vẫn focus thì tô ô cuối.
     const active = focused && (display.length >= total ? index === groups.length - 1 : display.length >= start && display.length < start + size);
-    return { text: display.slice(start, start + size), size, active };
+    return { start, text: display.slice(start, start + size), size, active };
   });
   const border = tone === 'error' ? 'border-negative bg-pill-negative-bg text-pill-negative-ink' : 'border-site-lift bg-site-paper-2 text-site-ink';
 
@@ -44,9 +44,9 @@ export function SegmentedCode({
       </label>
       <div className="relative">
         <div aria-hidden="true" className="flex gap-2">
-          {cells.map((cell, index) => (
+          {cells.map((cell) => (
             <span
-              key={index}
+              key={cell.start}
               className={`grid h-14 flex-1 place-items-center rounded-xl border-2 border-b-4 font-display text-2xl font-bold tracking-[0.08em] uppercase ${
                 cell.active ? 'border-site-cyan bg-white' : border
               }`}

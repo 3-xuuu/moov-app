@@ -232,7 +232,6 @@
       "another": "Nhập mã khác",
       "signedInAs": "Đang đăng nhập: {contact}",
       "signOut": "Đổi tài khoản",
-      "runsOnMoov": "Chạy trên Moov App",
       "bubbleCode": "Chào em! Thẻ này mở một khoá học mới.",
       "bubbleHello": "Chào em! Đăng nhập để bắt đầu nhé.",
       "codeReady": "Mã trên thẻ đã điền sẵn",
@@ -380,7 +379,23 @@
         "toMap": "Về bản đồ",
         "next": "Bài tiếp theo"
       },
-      "waitingNetwork": "Đang chờ mạng…"
+      "waitingNetwork": "Đang chờ mạng…",
+      "dialogue": {
+        "script": "Hội thoại với {name}",
+        "options": "Chọn câu trả lời",
+        "restart": "Chọn lại từ đầu",
+        "listen": "Nghe",
+        "you": "Em",
+        "choose": "Chọn câu trả lời bên dưới…",
+        "right": "đúng",
+        "wrong": "sai",
+        "correctIs": "Câu đúng: {text}"
+      },
+      "writing": {
+        "label": "Bài viết của em",
+        "count": "{n} từ",
+        "countMax": "{n}/{max} từ"
+      }
     },
     "worlds": {
       "sky": "Vườn Trên Mây",
@@ -497,7 +512,6 @@
       "start": "Bắt đầu học",
       "continue": "Học tiếp",
       "review": "Ôn lại",
-      "examSoon": "Phòng thi sẽ mở ở bản sau.",
       "yourCourse": "Khoá học của em",
       "courseProgress": "Tiến độ khoá học",
       "until": "Học được đến {date}",
@@ -505,7 +519,9 @@
       "back": "Về trang chủ",
       "signIn": "Đăng nhập để xem khoá học",
       "selectedLesson": "Bài đang chọn",
-      "learningNow": "Đang học"
+      "learningNow": "Đang học",
+      "examStart": "Vào phòng thi",
+      "examRetake": "Thi lại"
     },
     "install": {
       "title": "Thêm app vào màn hình chính",
@@ -522,6 +538,55 @@
       "updateTitle": "Có bản mới của app",
       "updateText": "Tải lại sau khi xong câu này.",
       "reload": "Tải lại"
+    },
+    "exam": {
+      "title": "Đề thi",
+      "toMap": "Bản đồ",
+      "signIn": "Đăng nhập để vào phòng thi",
+      "minutes": "{n} phút",
+      "questions": "{n} câu",
+      "rule1": "Giờ bắt đầu chạy khi em bấm \"Bắt đầu thi\". Đóng trang giờ vẫn chạy.",
+      "rule2": "Câu trả lời tự lưu. Hết giờ, bài được nộp với các câu đã lưu.",
+      "rule3": "Đáp án hiện sau khi nộp. Thi lại được, điểm tính lần đầu.",
+      "start": "Bắt đầu thi",
+      "sections": "Các phần của đề",
+      "sectionDefault": "Phần {n}",
+      "material": "Tài liệu của phần",
+      "questionsLabel": "Câu hỏi",
+      "noQuestions": "Phần này không có câu hỏi.",
+      "questionsShort": "Câu hỏi",
+      "jump": "Câu {n}, {state}",
+      "saved": "đã lưu",
+      "notAnswered": "chưa làm",
+      "submit": "Nộp bài",
+      "waitingNetwork": "Đang chờ mạng…",
+      "confirmTitle": "Còn {n} câu chưa làm",
+      "confirmText": "Câu chưa làm được 0 điểm. Nộp rồi thì không sửa được.",
+      "keepGoing": "Làm tiếp",
+      "submitAnyway": "Vẫn nộp bài",
+      "points": "{n} điểm",
+      "unsupported": "Câu này chưa hiển thị được trên bản app này.",
+      "left": "Còn lại",
+      "timeLeft": "Còn lại {time}",
+      "noResult": "Chưa đọc được kết quả. Hãy mở lại đề.",
+      "retake": "Thi lại",
+      "resultTitle": "Kết quả {title}",
+      "autoSubmitted": "Hết giờ: bài đã được nộp với các câu đã lưu.",
+      "score": "Điểm",
+      "ofPoints": "/ {total} điểm",
+      "percent": "Đúng {n}%",
+      "waitingTeacher": "chờ giáo viên",
+      "writingPending": "{n} bài viết chờ giáo viên chấm",
+      "xp": "+{n} XP",
+      "streak": "Chuỗi {n} ngày",
+      "review": "Từng câu",
+      "status": {
+        "right": "Đúng",
+        "partial": "Đúng một phần",
+        "wrong": "Sai",
+        "blank": "Bỏ trống",
+        "waiting": "Chờ chấm"
+      }
     }
   },
   "moovAdmin": {

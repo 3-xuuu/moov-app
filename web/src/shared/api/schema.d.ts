@@ -30,7 +30,7 @@ export interface paths {
         get?: never;
         put: operations["saveAnswer"];
         post?: never;
-        delete?: never;
+        delete: operations["clearAnswer"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2771,6 +2771,27 @@ export interface operations {
                 "application/json": components["schemas"]["AnswerRequest"];
             };
         };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    clearAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description No Content */
             204: {

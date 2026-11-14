@@ -10,9 +10,16 @@ import { boolMap, isRecord } from '../types';
  * MATCH: nối cặp bằng CHẠM, không cần kéo (AGENTS.md, mục PWA: kéo thả luôn có cách thay thế bằng chạm). Chạm một mục
  * bên trái, rồi chạm mục bên phải để nối; chạm lại mục đã nối để gỡ. Id là token mờ của api, không phải id giáo viên đặt.
  */
-export function MatchPlayer({ activity, feedback, onChange }: PlayerProps<'MATCH'>) {
+export function MatchPlayer({ activity, feedback, onChange, initial }: PlayerProps<'MATCH'>) {
   const t = useTranslations('student.learn.match');
-  const [pairs, setPairs] = useState<Record<string, string>>({});
+  // Đề thi mở lại: token của api tính lại giống hệt cho cùng bản đề, nên cặp đã lưu khớp với mục đang hiện. Bỏ cặp lạ cho chắc.
+  const [pairs, setPairs] = useState<Record<string, string>>(() =>
+    initial && 'pairs' in initial
+      ? Object.fromEntries(
+          Object.entries(initial.pairs).filter(([left, right]) => activity.lefts.some((item) => item.id === left) && activity.rights.some((item) => item.id === right)),
+        )
+      : {},
+  );
   const [selected, setSelected] = useState<string | null>(null);
   const done = feedback !== null;
   const results = boolMap(feedback?.results);

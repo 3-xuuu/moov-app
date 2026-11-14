@@ -20,3 +20,7 @@ export const BTN_NAVY = `${BTN} h-12 bg-site-navy px-5 text-base text-white shad
 export const CARD = 'rounded-[20px] border-2 border-site-lift bg-white shadow-[0_4px_0_var(--site-lift)]';
 
 export const H2 = 'font-display text-xl font-bold tracking-[-0.01em] text-site-ink lg:text-[26px]';
+
+/** Ô nhập lớn của các màn cửa vào (V3-02): cao 56px, chữ 18px (iOS không tự zoom khi chữ ≥ 16px). */
+export const KID_INPUT =
+  'h-14 w-full rounded-2xl border-2 border-site-lift bg-site-paper-2 px-4 text-lg text-site-ink placeholder:text-site-muted focus:border-site-cyan focus:bg-white focus:outline-none';

@@ -16,6 +16,7 @@ import { SegmentedCode } from './auth/SegmentedCode';
 import { useStudentHome } from './hub/queries';
 import { ArrowRightIcon } from './hub/icons';
 import { BTN_ORANGE, FOCUS } from './hub/styles';
+import { RetryNotice } from './RetryNotice';
 import { StudentLogin } from './StudentLogin';
 import { STUDENT_ME_KEY, useStudentMe } from './useStudentMe';
 
@@ -37,23 +38,27 @@ export function ActivateScreen({ initialCode, center }: { initialCode: string; c
   const t = useTranslations('student.activate');
   const me = useStudentMe();
   const queryClient = useQueryClient();
-  const shell = { name: center.name, logoUrl: center.logoUrl, subtitle: t('runsOnMoov') };
   const code = cleanCode(initialCode);
 
   if (me.isPending) {
     return (
-      <NightShell center={shell} art={{ src: '/site/mascot-wave.webp', width: 327, height: 480, className: 'h-[170px] w-auto' }}>
+      <NightShell center={center}>
         <p className="text-site-muted">…</p>
+      </NightShell>
+    );
+  }
+  // Lỗi khác "chưa đăng nhập" (mất mạng, api lỗi): báo và cho thử lại, không hiện form đăng nhập cho em đã đăng nhập. Chỉ khi
+  // chưa có dữ liệu: lần tải lại nền lỗi vẫn giữ `data` cũ, thay cả màn lúc đó làm mất mã đang gõ hay màn mở khoá thành công.
+  if (me.isError && !me.data) {
+    return (
+      <NightShell center={center}>
+        <RetryNotice error={me.error} onRetry={() => void me.refetch()} />
       </NightShell>
     );
   }
   if (!me.data) {
     return (
-      <NightShell
-        center={shell}
-        art={{ src: '/site/mascot-wave.webp', width: 327, height: 480, className: 'h-[170px] w-auto' }}
-        bubble={code ? t('bubbleCode') : t('bubbleHello')}
-      >
+      <NightShell center={center} bubble={code ? t('bubbleCode') : t('bubbleHello')}>
         {code.length === CODE_LENGTH ? (
           <div className="mb-5">
             <p className="font-display text-[15px] font-semibold text-site-text-2">{t('codeReady')}</p>
@@ -61,7 +66,7 @@ export function ActivateScreen({ initialCode, center }: { initialCode: string; c
               {groupCode(code)
                 .split('-')
                 .map((part, index) => (
-                  <span key={index} className="grid h-11 flex-1 place-items-center rounded-xl border-2 border-site-lift bg-site-paper-2 font-display text-lg font-bold tracking-[0.08em]">
+                  <span key={`group-${index * 4}`} className="grid h-11 flex-1 place-items-center rounded-xl border-2 border-site-lift bg-site-paper-2 font-display text-lg font-bold tracking-[0.08em]">
                     {part}
                   </span>
                 ))}
@@ -127,10 +132,9 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
   }
 
   const codeError = CODE_ERRORS.find((name) => isApiError(activate.error, name));
-  const shell = { name: center.name, logoUrl: center.logoUrl, subtitle: t('runsOnMoov') };
   return (
     <NightShell
-      center={shell}
+      center={center}
       title={t('title')}
       backHref="/"
       backLabel={t('back')}
@@ -156,8 +160,8 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
           autoCorrect="off"
           spellCheck={false}
           required
+          // Không đặt maxLength: mã dán từ tin nhắn có thể kèm khoảng trắng và gạch, `formatCode` tự bỏ và cắt 16 ký tự.
           minLength={CODE_LENGTH + 3}
-          maxLength={CODE_LENGTH + 6}
         />
         {codeError ? (
           <div role="alert" className="rounded-2xl border-2 border-negative bg-pill-negative-bg px-4 py-3 text-pill-negative-ink">
@@ -205,11 +209,12 @@ function Success({ result, center, onAnother }: { result: Activated; center: Cen
   const until = result.accessEnd ? format.dateTime(new Date(result.accessEnd), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
   // Khoá chưa có bản xuất bản thì chưa có bản đồ: về trang chủ (thẻ "Sắp mở"). Trang chủ đang tải lại sau khi kích hoạt:
   // chờ xong mới biết khoá có bản đồ chưa, không dẫn nhầm.
-  const href = home.isFetching || !home.isSuccess ? null : course ? `/courses/${result.courseId}` : '/';
+  // Trang chủ lỗi: về trang chủ (nơi báo lỗi và thử lại), không để nút kẹt ở "…".
+  const href = home.isError ? '/' : home.isFetching || !home.isSuccess ? null : course ? `/courses/${result.courseId}` : '/';
 
   return (
     <NightShell
-      center={{ name: center.name, logoUrl: center.logoUrl, subtitle: t('runsOnMoov') }}
+      center={center}
       art={{ src: planetImage(world), width: 320, height: 320, className: 'h-[200px] w-auto' }}
       hero={
         <>
