@@ -145,6 +145,15 @@
   /* Phần thưởng (XP, chuỗi ngày) theo plan mục "Quy trình UI". */
   --site-reward: #f59e0b;
   --site-reward-soft: #fef3c7;
+  /* Bục xếp hạng (V2-02): vàng, bạc, đồng; mỗi màu một gờ dưới đậm hơn. Chữ trên bục bạc dùng ink (trắng không đủ tương phản). */
+  --site-gold: #ffb800;
+  --site-gold-edge: #b77d00;
+  --site-silver: #c3cfe4;
+  --site-silver-edge: #7b8aa8;
+  --site-bronze: #e7782b;
+  --site-bronze-edge: #a5501b;
+  /* Chữ XP trên nền navy (bục, dòng của em): vàng nhạt của Figma. */
+  --site-reward-light: #ffe08a;
 }
 
 @theme inline {
@@ -174,6 +183,13 @@
   --color-site-orange-ink: var(--site-orange-ink);
   --color-site-reward: var(--site-reward);
   --color-site-reward-soft: var(--site-reward-soft);
+  --color-site-gold: var(--site-gold);
+  --color-site-gold-edge: var(--site-gold-edge);
+  --color-site-silver: var(--site-silver);
+  --color-site-silver-edge: var(--site-silver-edge);
+  --color-site-bronze: var(--site-bronze);
+  --color-site-bronze-edge: var(--site-bronze-edge);
+  --color-site-reward-light: var(--site-reward-light);
   /* Font của bộ thiết kế: Lexend cho tiêu đề, nút; Inter cho chữ thường. Nạp ở app/platform/(site)/layout.tsx. */
   --font-display: var(--font-lexend), var(--font-be-vietnam), system-ui, sans-serif;
   --font-body: var(--font-inter), var(--font-be-vietnam), system-ui, sans-serif;

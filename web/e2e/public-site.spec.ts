@@ -259,9 +259,11 @@ test('chủ trung tâm bật danh bạ thì phụ huynh tìm thấy và vào đ�
   await expect(page.getByText('Đã lưu.')).toBeVisible();
 
   // Phụ huynh: tìm theo tên, lọc khu vực và môn, bấm thẻ sang trang riêng, rồi vào app của trung tâm.
-  await page.goto('/parents');
+  // Lọc khu vực qua link: ô chọn chỉ gợi ý 40 khu nhiều trung tâm nhất (`DirectoryService.MAX_FACETS`), DB dev sau nhiều lần
+  // chạy e2e có hơn 40 khu nên khu của trung tâm mới không có trong gợi ý. Khu đang lọc thì trang luôn thêm vào ô chọn.
+  await page.goto(`/parents?region=${encodeURIComponent(`Khu ${center.slug}`)}`);
+  await expect(page.getByLabel('Khu vực')).toHaveValue(`Khu ${center.slug}`);
   await page.getByLabel('Tìm theo tên trung tâm').fill(center.slug);
-  await page.getByLabel('Khu vực').selectOption(`Khu ${center.slug}`);
   await page.getByRole('button', { name: 'Tìm' }).click();
   await expect(page.getByRole('heading', { name: '1 trung tâm' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Lọc theo môn học' }).getByRole('link', { name: 'Cambridge', exact: true }).click();

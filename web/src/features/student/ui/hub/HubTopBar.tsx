@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useStudentMe } from '../useStudentMe';
 import { CenterSwitcher } from './CenterSwitcher';
-import { HomeIcon, MapIcon } from './icons';
+import { HomeIcon, MapIcon, TrophyIcon } from './icons';
 import { useStudentProgress } from './queries';
 import { FOCUS } from './styles';
 import { StudentAvatar } from './StudentAvatar';
@@ -42,6 +42,9 @@ export function HubTopBar({ slug, name, logoUrl }: { slug: string; name: string;
 function HubNavLinks() {
   const t = useTranslations('student.hub');
   const pathname = usePathname();
+  // Chỉ hiện khi đã biết trung tâm bật bảng xếp hạng (đang tải hay lỗi thì chưa): không hiện rồi rút đi ở trung tâm tắt.
+  // Mở thẳng đường dẫn ở trung tâm tắt thì api trả `enabled: false` và màn báo đã tắt.
+  const showLeaderboard = useStudentProgress().data?.leaderboardEnabled === true;
   const item = (active: boolean) =>
     `flex h-11 items-center gap-2 rounded-xl border-b-[3px] px-3.5 font-display text-[15px] font-semibold transition-colors duration-150 ${FOCUS} ${
       active ? 'border-site-cyan bg-site-cyan-soft text-site-ink' : 'border-transparent text-site-text-2 hover:bg-site-paper'
@@ -56,6 +59,12 @@ function HubNavLinks() {
         <MapIcon size={18} />
         {t('map')}
       </Link>
+      {showLeaderboard ? (
+        <Link href="/leaderboard" aria-current={pathname === '/leaderboard' ? 'page' : undefined} className={item(pathname === '/leaderboard')}>
+          <TrophyIcon size={18} />
+          {t('leaderboard')}
+        </Link>
+      ) : null}
     </>
   );
 }

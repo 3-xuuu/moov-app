@@ -90,7 +90,10 @@
     "UNAUTHENTICATED": "Phiên đăng nhập đã hết. Hãy đăng nhập lại.",
     "DIRECTORY_INCOMPLETE": "Cần giới thiệu và khu vực trước khi hiển thị công khai.",
     "DIRECTORY_NOT_AVAILABLE": "Trung tâm này không lên danh bạ được.",
-    "DIRECTORY_TOO_MANY_SUBJECTS": "Quá số môn học cho phép."
+    "DIRECTORY_TOO_MANY_SUBJECTS": "Quá số môn học cho phép.",
+    "NICKNAME_INVALID": "Biệt danh dài 2 đến 20 ký tự, chỉ gồm chữ, số, khoảng trắng, gạch dưới, gạch nối, có ít nhất một chữ cái và không quá 4 chữ số.",
+    "NICKNAME_TAKEN": "Biệt danh này đã có bạn dùng. Em chọn tên khác nhé.",
+    "PROFILE_NOT_FOUND": "Em chưa có khoá học nào ở trung tâm này."
   },
   "platform": {
     "title": "Moov App",
@@ -481,7 +484,8 @@
       "preparingText": "Thầy cô đang soạn bài. Khoá sẽ mở khi có bài.",
       "noMap": "Em chưa có khoá học nào để mở bản đồ.",
       "retry": "Thử lại",
-      "signInBubble": "Chào em! Đăng nhập để học tiếp nhé."
+      "signInBubble": "Chào em! Đăng nhập để học tiếp nhé.",
+      "leaderboard": "Xếp hạng"
     },
     "me": {
       "title": "Em",
@@ -493,7 +497,8 @@
       "current": "Đang mở",
       "settings": "Cài đặt",
       "language": "Ngôn ngữ",
-      "signOut": "Đăng xuất"
+      "signOut": "Đăng xuất",
+      "profile": "Hồ sơ"
     },
     "map": {
       "path": "Đường học",
@@ -586,6 +591,90 @@
         "wrong": "Sai",
         "blank": "Bỏ trống",
         "waiting": "Chờ chấm"
+      }
+    },
+    "nickname": {
+      "label": "Biệt danh",
+      "hint": "Các bạn khác chỉ thấy biệt danh này. Đừng dùng tên thật hay số điện thoại.",
+      "save": "Lưu biệt danh",
+      "change": "Đổi biệt danh"
+    },
+    "leaderboard": {
+      "title": "Xếp hạng tuần",
+      "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập.",
+      "disabled": "Trung tâm của em đang tắt bảng xếp hạng.",
+      "scope": "Xếp hạng theo",
+      "wholeCenter": "Cả trung tâm",
+      "podium": "Ba bạn dẫn đầu",
+      "weekUntil": "Tuần này tính đến hết {date}",
+      "top": "Top 20 · {scope}",
+      "nicknamesOnly": "Chỉ hiện biệt danh",
+      "empty": "Tuần này chưa có ai trên bảng. Làm bài để lên bảng nhé!",
+      "onlyPodium": "Chưa có thêm bạn nào trên bảng tuần này.",
+      "rank": "Hạng {rank}",
+      "you": "(em)",
+      "xp": "{xp} XP",
+      "toTopTen": "Thêm {xp} XP nữa để vào top 10 tuần này",
+      "joinTitle": "Em chưa có trên bảng",
+      "joinText": "Đặt biệt danh để vào bảng xếp hạng. XP em đã có trong tuần vẫn được tính.",
+      "noXpYet": "Em chưa có XP tuần này. Làm bài để lên bảng nhé!"
+    },
+    "profile": {
+      "title": "Hồ sơ của em",
+      "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập.",
+      "noNickname": "Em chưa có biệt danh",
+      "nicknameWhy": "Đặt biệt danh để vào bảng xếp hạng tuần.",
+      "editNickname": "Đổi biệt danh",
+      "cancel": "Thôi, không đổi",
+      "leaveBoard": "Rút khỏi bảng xếp hạng",
+      "stat": {
+        "streak": "ngày liên tiếp",
+        "streakBest": "chuỗi dài nhất",
+        "xp": "tổng XP",
+        "done": "bài đã làm"
+      },
+      "badges": "Huy hiệu · {opened}/{total}",
+      "badgeOpened": "Đã mở",
+      "worlds": "Thế giới đang học",
+      "lessons": "{done}/{total} bài",
+      "courseProgress": "Tiến độ {course}",
+      "leaveTitle": "Rút khỏi bảng xếp hạng?",
+      "leaveText": "Biệt danh của em sẽ bị xoá và bạn khác có thể lấy tên này. XP và huy hiệu vẫn giữ nguyên.",
+      "leaveCancel": "Ở lại bảng",
+      "leaveConfirm": "Rút khỏi bảng"
+    },
+    "badges": {
+      "FIRST_ACTIVITY": {
+        "name": "Bài đầu tiên",
+        "how": "Làm xong bài tập đầu tiên"
+      },
+      "STREAK_3": {
+        "name": "Chuỗi 3 ngày",
+        "how": "Học 3 ngày liền"
+      },
+      "STREAK_7": {
+        "name": "Chuỗi 7 ngày",
+        "how": "Học 7 ngày liền"
+      },
+      "STREAK_30": {
+        "name": "Chuỗi 30 ngày",
+        "how": "Học 30 ngày liền"
+      },
+      "COURSE_25": {
+        "name": "Xong 25% khoá",
+        "how": "Làm một phần tư bài tập của một khoá"
+      },
+      "COURSE_50": {
+        "name": "Xong 50% khoá",
+        "how": "Làm một nửa bài tập của một khoá"
+      },
+      "COURSE_100": {
+        "name": "Xong cả khoá",
+        "how": "Làm hết bài tập của một khoá"
+      },
+      "EXAM_PERFECT": {
+        "name": "Đề thi tuyệt đối",
+        "how": "Đạt điểm tối đa ở lần thi đầu của một đề"
       }
     }
   },

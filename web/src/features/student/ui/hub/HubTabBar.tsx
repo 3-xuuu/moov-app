@@ -5,22 +5,32 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useStudentMe } from '../useStudentMe';
-import { HomeIcon, MapIcon } from './icons';
+import { HomeIcon, MapIcon, TrophyIcon } from './icons';
+import { useStudentProgress } from './queries';
 import { StudentAvatar } from './StudentAvatar';
 
-/** Thanh dưới trên điện thoại và tablet (V3-07): Trang chủ, Bản đồ, Em. Máy tính dùng thanh trên. Chỉ hiện khi đã đăng nhập. */
+/** Thanh dưới trên điện thoại và tablet (V3-07): Trang chủ, Bản đồ, Xếp hạng (chỉ khi trung tâm bật), Em. Máy tính dùng thanh trên. Chỉ hiện khi đã đăng nhập. */
 export function HubTabBar() {
   const t = useTranslations('student.hub');
   const me = useStudentMe();
   const pathname = usePathname();
+  const progress = useStudentProgress();
   if (!me.data) return null;
 
   return (
     <nav aria-label={t('nav')} className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-site-lift bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="mx-auto flex h-[72px] max-w-xl items-stretch justify-around px-2">
-        <Tab href="/" active={pathname === '/'} label={t('home')} icon={<HomeIcon size={24} />} />
-        <Tab href="/map" active={false} label={t('map')} icon={<MapIcon size={24} />} />
-        <Tab href="/me" active={pathname === '/me'} label={t('me')} icon={<StudentAvatar size={28} />} />
+        {/* Chờ biết trung tâm có bật bảng xếp hạng rồi mới vẽ các mục: vẽ 4 mục rồi rút còn 3 làm các mục nhảy chỗ dưới ngón tay. */}
+        {progress.isPending ? null : (
+          <>
+            <Tab href="/" active={pathname === '/'} label={t('home')} icon={<HomeIcon size={24} />} />
+            <Tab href="/map" active={false} label={t('map')} icon={<MapIcon size={24} />} />
+            {progress.data?.leaderboardEnabled === true ? (
+              <Tab href="/leaderboard" active={pathname === '/leaderboard'} label={t('leaderboard')} icon={<TrophyIcon size={24} />} />
+            ) : null}
+            <Tab href="/me" active={pathname === '/me' || pathname === '/profile'} label={t('me')} icon={<StudentAvatar size={28} />} />
+          </>
+        )}
       </ul>
     </nav>
   );

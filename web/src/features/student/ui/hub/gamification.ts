@@ -1,0 +1,51 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/shared/api/http';
+import type { components } from '@/shared/api/schema';
+import { useStudentMe } from '../useStudentMe';
+
+export type Leaderboard = components['schemas']['Leaderboard'];
+export type LeaderboardEntry = components['schemas']['LeaderboardEntry'];
+
+/** Bảng xếp hạng tuần (`GET /api/student/leaderboard`): của một khoá, hoặc cả trung tâm khi `courseId` null. Không qua cổng máy đang học. */
+export function useLeaderboard(courseId: string | null) {
+  const me = useStudentMe();
+  return useQuery({
+    queryKey: ['student', 'leaderboard', courseId ?? 'center'],
+    queryFn: () => api.get<Leaderboard>('/api/student/leaderboard', courseId ? { courseId } : undefined),
+    enabled: !!me.data,
+  });
+}
+
+/** Đặt hoặc bỏ biệt danh (bỏ = rút khỏi bảng xếp hạng). Xong thì tải lại tiến độ (biệt danh, chữ đầu ở avatar) và bảng xếp hạng. */
+export function useNickname() {
+  const queryClient = useQueryClient();
+  const done = () => {
+    void queryClient.invalidateQueries({ queryKey: ['student', 'progress'] });
+    void queryClient.invalidateQueries({ queryKey: ['student', 'leaderboard'] });
+  };
+  const save = useMutation({ mutationFn: (nickname: string) => api.put<void>('/api/student/nickname', { nickname }), onSuccess: done });
+  const clear = useMutation({ mutationFn: () => api.del<void>('/api/student/nickname'), onSuccess: done });
+  return { save, clear };
+}
+
+/** Huy hiệu của api (`Gamification.Badge`) theo thứ tự hiện, kèm hình. Thêm huy hiệu ở api thì thêm vào đây và i18n `student.badges`. */
+export const BADGES = [
+  { id: 'FIRST_ACTIVITY', image: '/site/badge-book.webp' },
+  { id: 'STREAK_3', image: '/site/badge-streak.webp' },
+  { id: 'STREAK_7', image: '/site/badge-streak.webp' },
+  { id: 'STREAK_30', image: '/site/badge-streak.webp' },
+  { id: 'COURSE_25', image: '/site/badge-book.webp' },
+  { id: 'COURSE_50', image: '/site/badge-book.webp' },
+  { id: 'COURSE_100', image: '/site/badge-trophy.webp' },
+  { id: 'EXAM_PERFECT', image: '/site/badge-energy.webp' },
+] as const;
+
+export type BadgeId = (typeof BADGES)[number]['id'];
+
+/** Ngày cuối của tuần xếp hạng: tuần bắt đầu thứ Hai (`weekStart`, theo múi giờ trung tâm), hết Chủ nhật. Tính trên lịch, không giờ. */
+export function weekEnd(weekStart: string): Date {
+  const start = new Date(`${weekStart}T00:00:00Z`);
+  return new Date(start.getTime() + 6 * 86_400_000);
+}

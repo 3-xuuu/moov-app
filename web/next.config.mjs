@@ -10,6 +10,9 @@ const nextConfig = {
   // Chỉ dev: `next dev` chặn file /_next/* (JS, HMR) khi trang mở từ host khác localhost, nên trang trung tâm
   // abc.app.localhost không hydrate được. Prod không đọc giá trị này.
   allowedDevOrigins: [`*.${process.env.APP_DOMAIN ?? 'app.localhost'}`],
+  // Chỉ dev: nút chỉ báo của Next nằm góc dưới trái, đè lên thanh điều hướng và thanh nộp bài ghim đáy của app học sinh
+  // trên điện thoại (e2e bấm trúng nó). Lỗi build và runtime vẫn hiện bằng lớp phủ lỗi.
+  devIndicators: false,
   // Chỉ cho dev: ở prod, Caddy chuyển /api/* sang container api trước khi tới Next.
   async rewrites() {
     if (process.env.NODE_ENV === 'production') return [];

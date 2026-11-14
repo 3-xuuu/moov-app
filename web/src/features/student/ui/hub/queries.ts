@@ -51,6 +51,16 @@ export function useStudentCenters(enabled = true) {
   });
 }
 
+export type HomeCourseSummary = NonNullable<NonNullable<StudentHomeData['courses']>[number]['course']> & { courseId: string };
+
+/** Khoá đang học ở trang chủ (đã xuất bản, có id), theo thứ tự api trả. Một chỗ cho bảng xếp hạng và hồ sơ để hai bên không lệch. */
+export function studentCourses(home: StudentHomeData | undefined): HomeCourseSummary[] {
+  return (home?.courses ?? []).flatMap((item) => {
+    const courseId = item.course?.courseId;
+    return item.course && courseId ? [{ ...item.course, courseId }] : [];
+  });
+}
+
 /** Khoá để mở "Bản đồ": khoá đang học tiếp, không có thì khoá đầu danh sách (api đã xếp khoá học gần nhất lên đầu). */
 export function mapCourseId(home: StudentHomeData | undefined): string | undefined {
   return home?.resume?.courseId ?? home?.courses?.[0]?.course?.courseId;

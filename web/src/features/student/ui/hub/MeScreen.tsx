@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { locales, rememberLocale, type Locale } from '@/i18n/config';
 import { api } from '@/shared/api/http';
@@ -10,7 +11,7 @@ import { CenterAvatar } from '@/shared/ui/CenterAvatar';
 import { DevicesPanel } from '../DevicesPanel';
 import { STUDENT_ME_KEY, useStudentMe } from '../useStudentMe';
 import { centerName, useCenterHome } from './centerLinks';
-import { CheckIcon, ExternalIcon, GlobeIcon, LogOutIcon } from './icons';
+import { CheckIcon, ChevronRightIcon, ExternalIcon, GlobeIcon, LogOutIcon } from './icons';
 import { useStudentCenters, useStudentProgress, type StudentCenter } from './queries';
 import { CARD, FOCUS } from './styles';
 import { StudentAvatar } from './StudentAvatar';
@@ -53,20 +54,28 @@ function ProfileCard({ contact }: { contact: string }) {
   const t = useTranslations('student.me');
   const progress = useStudentProgress();
   const nickname = progress.data?.nickname;
+  // Cả thẻ là link sang Hồ sơ (V2-03: biệt danh, huy hiệu).
   return (
-    <section className="flex items-center gap-4 rounded-[24px] bg-site-navy px-5 py-5 text-white shadow-[0_5px_0_var(--site-navy-deep)]">
+    <Link
+      href="/profile"
+      className={`flex items-center gap-4 rounded-[24px] bg-site-navy px-5 py-5 text-white shadow-[0_5px_0_var(--site-navy-deep)] ${FOCUS}`}
+    >
       <StudentAvatar size={64} />
-      <div className="min-w-0">
-        <p className="truncate font-display text-xl font-bold">{nickname ?? t('noNickname')}</p>
-        <p className="num truncate text-sm text-site-sky-text">{contact}</p>
+      <span className="flex min-w-0 flex-1 flex-col items-start">
+        <span className="max-w-full truncate font-display text-xl font-bold">{nickname ?? t('noNickname')}</span>
+        <span className="num max-w-full truncate text-sm text-site-sky-text">{contact}</span>
         {progress.data ? (
-          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/12 py-1 pr-3 pl-1 font-display text-sm font-semibold">
+          <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/12 py-1 pr-3 pl-1 font-display text-sm font-semibold">
             <img src="/site/badge-streak.webp" alt="" width={22} height={22} className="size-[22px]" />
             {t('streak', { count: progress.data.streak ?? 0 })}
-          </p>
+          </span>
         ) : null}
-      </div>
-    </section>
+      </span>
+      <span className="flex shrink-0 items-center gap-1 font-display text-sm font-semibold text-site-sky-text">
+        {t('profile')}
+        <ChevronRightIcon size={18} />
+      </span>
+    </Link>
   );
 }
 

@@ -90,7 +90,10 @@
     "UNAUTHENTICATED": "Your session has ended. Please sign in again.",
     "DIRECTORY_INCOMPLETE": "A description and an area are needed before the listing can be public.",
     "DIRECTORY_NOT_AVAILABLE": "This center cannot be listed in the directory.",
-    "DIRECTORY_TOO_MANY_SUBJECTS": "Too many subjects."
+    "DIRECTORY_TOO_MANY_SUBJECTS": "Too many subjects.",
+    "NICKNAME_INVALID": "A nickname has 2 to 20 characters: letters, numbers, spaces, underscores or hyphens, at least one letter and at most 4 digits.",
+    "NICKNAME_TAKEN": "Someone already uses this nickname. Pick another one.",
+    "PROFILE_NOT_FOUND": "You have no course at this center yet."
   },
   "platform": {
     "title": "Moov App",
@@ -481,7 +484,8 @@
       "preparingText": "Your teacher is preparing lessons. The course opens when they are ready.",
       "noMap": "You have no course to show on the map yet.",
       "retry": "Try again",
-      "signInBubble": "Hi! Sign in to keep learning."
+      "signInBubble": "Hi! Sign in to keep learning.",
+      "leaderboard": "Leaderboard"
     },
     "me": {
       "title": "Me",
@@ -493,7 +497,8 @@
       "current": "Open now",
       "settings": "Settings",
       "language": "Language",
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "profile": "Profile"
     },
     "map": {
       "path": "Learning path",
@@ -586,6 +591,90 @@
         "wrong": "Wrong",
         "blank": "Blank",
         "waiting": "Waiting for marking"
+      }
+    },
+    "nickname": {
+      "label": "Nickname",
+      "hint": "Other students only see this nickname. Do not use your real name or phone number.",
+      "save": "Save nickname",
+      "change": "Change nickname"
+    },
+    "leaderboard": {
+      "title": "Weekly leaderboard",
+      "signedOut": "You are not signed in. Go to the home page to sign in.",
+      "disabled": "Your center has turned the leaderboard off.",
+      "scope": "Rank by",
+      "wholeCenter": "Whole center",
+      "podium": "Top three",
+      "weekUntil": "This week counts until the end of {date}",
+      "top": "Top 20 · {scope}",
+      "nicknamesOnly": "Nicknames only",
+      "empty": "Nobody is on the board this week yet. Do an activity to join!",
+      "onlyPodium": "Nobody else is on the board this week yet.",
+      "rank": "Rank {rank}",
+      "you": "(you)",
+      "xp": "{xp} XP",
+      "toTopTen": "{xp} more XP to reach the top 10 this week",
+      "joinTitle": "You are not on the board",
+      "joinText": "Set a nickname to join the leaderboard. XP you earned this week still counts.",
+      "noXpYet": "You have no XP this week yet. Do an activity to join!"
+    },
+    "profile": {
+      "title": "My profile",
+      "signedOut": "You are not signed in. Go to the home page to sign in.",
+      "noNickname": "No nickname yet",
+      "nicknameWhy": "Set a nickname to join the weekly leaderboard.",
+      "editNickname": "Change nickname",
+      "cancel": "Keep my nickname",
+      "leaveBoard": "Leave the leaderboard",
+      "stat": {
+        "streak": "days in a row",
+        "streakBest": "longest streak",
+        "xp": "total XP",
+        "done": "activities done"
+      },
+      "badges": "Badges · {opened}/{total}",
+      "badgeOpened": "Unlocked",
+      "worlds": "My worlds",
+      "lessons": "{done}/{total} lessons",
+      "courseProgress": "{course} progress",
+      "leaveTitle": "Leave the leaderboard?",
+      "leaveText": "Your nickname will be removed and another student can take it. Your XP and badges stay.",
+      "leaveCancel": "Stay on the board",
+      "leaveConfirm": "Leave the board"
+    },
+    "badges": {
+      "FIRST_ACTIVITY": {
+        "name": "First activity",
+        "how": "Finish your first activity"
+      },
+      "STREAK_3": {
+        "name": "3-day streak",
+        "how": "Learn 3 days in a row"
+      },
+      "STREAK_7": {
+        "name": "7-day streak",
+        "how": "Learn 7 days in a row"
+      },
+      "STREAK_30": {
+        "name": "30-day streak",
+        "how": "Learn 30 days in a row"
+      },
+      "COURSE_25": {
+        "name": "25% of a course",
+        "how": "Do a quarter of the activities in a course"
+      },
+      "COURSE_50": {
+        "name": "50% of a course",
+        "how": "Do half of the activities in a course"
+      },
+      "COURSE_100": {
+        "name": "Whole course",
+        "how": "Do every activity in a course"
+      },
+      "EXAM_PERFECT": {
+        "name": "Perfect exam",
+        "how": "Get full marks on the first try of an exam"
       }
     }
   },

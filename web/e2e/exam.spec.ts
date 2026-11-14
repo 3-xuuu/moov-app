@@ -136,7 +136,7 @@ test('hội thoại và phòng thi: chọn từng lượt, thi có giờ, lưu n
   await expect(student.getByRole('link', { name: 'Câu 2, chưa làm' })).toBeVisible();
   await student.getByLabel('Bài viết của em').fill(essay);
   await expect(student.getByRole('link', { name: 'Câu 2, đã lưu' })).toBeVisible();
-  // Ô số ở thanh dưới mở đúng phần của câu. Bấm bằng bàn phím: ở dev, nút chỉ báo của Next đè lên ô đầu trên điện thoại.
+  // Ô số ở thanh dưới mở đúng phần của câu, kể cả khi dùng bàn phím.
   await student.getByRole('link', { name: 'Câu 1, đã lưu' }).press('Enter');
   await expect(student.getByRole('radio', { name: 'the market' })).toBeVisible();
   await student.getByRole('button', { name: 'Nộp bài' }).click();
