@@ -177,6 +177,8 @@ class ReportIT {
         JsonNode first = detail.at("/lessons/0");
         assertThat(first.get("title").asText()).isEqualTo("Bài 1");
         assertThat(first.get("moduleTitle").asText()).isEqualTo("Unit 1");
+        // Chặng có id: giao diện gom bài theo id, hai chặng trùng tên không bị gộp.
+        assertThat(first.get("moduleId").asText()).isEqualTo(detail.at("/lessons/1/moduleId").asText()).isNotBlank();
         assertThat(first.get("activitiesDone").asInt()).isEqualTo(2);
         assertThat(first.get("activitiesTotal").asInt()).isEqualTo(3);
         // Bài 1: làm đúng ở lần đầu rồi sai ở lần hai (lần đầu tính điểm, lần tốt nhất vẫn là đúng); bài 2 sai lần đầu; bài 3 chưa làm.

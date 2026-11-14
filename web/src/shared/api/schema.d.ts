@@ -2541,6 +2541,8 @@ export interface components {
         LessonRow: {
             /** Format: uuid */
             id?: string;
+            /** Format: uuid */
+            moduleId?: string;
             moduleTitle?: string;
             title?: string;
             kind?: string;

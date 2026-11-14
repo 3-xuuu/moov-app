@@ -121,3 +121,18 @@ export const LibraryIcon = () => (
     <path d="m9 3 3.5 10" />
   </Icon>
 );
+
+export const StudentIcon = () => (
+  <Icon>
+    <path d="M1.5 6 8 3l6.5 3L8 9 1.5 6Z" />
+    <path d="M4 7.3V10c0 1 1.8 2 4 2s4-1 4-2V7.3" />
+    <path d="M14.5 6v3.5" />
+  </Icon>
+);
+
+export const UserIcon = () => (
+  <Icon>
+    <circle cx="8" cy="5.5" r="2.75" />
+    <path d="M2.75 14c.6-2.6 2.6-4 5.25-4s4.65 1.4 5.25 4" />
+  </Icon>
+);

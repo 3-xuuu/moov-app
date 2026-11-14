@@ -15,7 +15,7 @@ import { planetImage, worldOfCourse } from '@/shared/worlds';
 import { ArrowLeftIcon, CheckIcon, HomeIcon, Slashes } from '../hub/icons';
 import { BTN_ORANGE, CARD, FOCUS } from '../hub/styles';
 import { flattenLessons, type CourseState } from '../map/model';
-import { ProgressBar } from '../ProgressBar';
+import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { useOnline } from '../pwa/pwa';
 import { RetryNotice } from '../RetryNotice';
 import { StudentError } from '../StudentError';

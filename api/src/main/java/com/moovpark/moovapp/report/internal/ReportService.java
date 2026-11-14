@@ -48,8 +48,11 @@ public class ReportService {
                               Integer attempts, Instant completedAt) {
     }
 
-    /** @param examAttempts các lần thi của bài học EXAM, mới nhất trước; rỗng với bài học thường */
-    public record LessonRow(UUID id, String moduleTitle, String title, String kind, Integer timeLimitMinutes, int activitiesDone, int activitiesTotal,
+    /**
+     * @param moduleId chặng chứa bài (giao diện gom bài theo chặng bằng id, không theo tên: hai chặng có thể trùng tên)
+     * @param examAttempts các lần thi của bài học EXAM, mới nhất trước; rỗng với bài học thường
+     */
+    public record LessonRow(UUID id, UUID moduleId, String moduleTitle, String title, String kind, Integer timeLimitMinutes, int activitiesDone, int activitiesTotal,
                             List<ActivityRow> activities, List<StudentReports.ExamAttempt> examAttempts) {
     }
 
@@ -135,7 +138,7 @@ public class ReportService {
                                 score == null ? null : score.firstPoints(), score == null ? null : score.bestFraction(), score == null ? null : score.attempts(),
                                 score == null ? null : score.completedAt()));
                     }
-                    lessons.add(new LessonRow(lesson.id(), module.title(), lesson.title(), lesson.kind(), lesson.timeLimitMinutes(), done, activities.size(),
+                    lessons.add(new LessonRow(lesson.id(), module.id(), module.title(), lesson.title(), lesson.kind(), lesson.timeLimitMinutes(), done, activities.size(),
                             activities, examsByLesson.getOrDefault(lesson.id(), List.of())));
                 }
             }

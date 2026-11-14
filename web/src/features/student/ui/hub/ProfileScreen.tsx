@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
-import { ProgressBar } from '../ProgressBar';
+import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { useStudentMe } from '../useStudentMe';
 import { BADGES, useNickname } from './gamification';
 import { PencilIcon } from './icons';

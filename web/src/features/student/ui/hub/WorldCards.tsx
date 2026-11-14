@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { ProgressBar } from '../ProgressBar';
+import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
 import { daysLeft, preparingCourses, useNow, type Enrollment, type StudentHomeData } from './queries';
 import { CARD, FOCUS, H2 } from './styles';

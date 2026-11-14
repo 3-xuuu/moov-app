@@ -2,7 +2,7 @@
 
 import { useFormatter, useTranslations } from 'next-intl';
 import { useId } from 'react';
-import { ProgressBar } from '../ProgressBar';
+import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { CheckIcon } from '../hub/icons';
 import { CARD, FOCUS } from '../hub/styles';
 import { lessonDone, type CourseState, type MapLesson } from './model';

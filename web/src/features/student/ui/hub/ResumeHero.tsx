@@ -4,7 +4,7 @@
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { lessonPath } from '../map/model';
-import { ProgressBar } from '../ProgressBar';
+import { ProgressBar } from '@/shared/ui/ProgressBar';
 import type { ReactNode } from 'react';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
 import { ArrowRightIcon, MapIcon, Slashes } from './icons';

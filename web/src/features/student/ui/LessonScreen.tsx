@@ -12,7 +12,7 @@ import { MapIcon } from './hub/icons';
 import { CARD, FOCUS } from './hub/styles';
 import { LessonComplete, type SessionStats } from './lesson/LessonComplete';
 import { flattenLessons, type CourseState } from './map/model';
-import { ProgressBar } from './ProgressBar';
+import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { StudentError } from './StudentError';
 import { useStudentMe } from './useStudentMe';
 

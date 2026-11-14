@@ -4,7 +4,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { ProgressBar } from '../ProgressBar';
+import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { useState } from 'react';
 import { api } from '@/shared/api/http';
 import { planetImage, worldMapImg, worldOfCourse, type WorldInfo } from '@/shared/worlds';
