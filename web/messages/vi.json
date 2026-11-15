@@ -1241,7 +1241,11 @@
         "notListed": "Khoá chưa ở kho. Đưa vào kho để các trung tâm thêm vào app.",
         "list": "Đưa vào kho",
         "unlist": "Rút khỏi kho"
-      }
+      },
+      "examEmpty": "Đề chưa có câu nào. Cần ít nhất một câu mới xuất bản được.",
+      "examSummary": "{minutes} phút · {questions} câu · {sections} phần",
+      "openExam": "Soạn đề thi",
+      "openExamLabel": "Soạn đề thi {title}"
     },
     "media": {
       "title": "Thư viện media",
@@ -1363,7 +1367,49 @@
       "graphExpressions": "Biểu thức theo x",
       "graphExpressionsHint": "Mỗi dòng một đồ thị, ví dụ x^2 hoặc sin(pi*x). Hàm: sin, cos, tan, asin, acos, atan, sqrt, abs, log (= ln, logarit tự nhiên), exp, floor, ceil; hằng số pi, e.",
       "addGraph": "Thêm đồ thị",
-      "graphInvalid": "Đồ thị cần ít nhất một biểu thức và bốn giá trị x min, x max, y min, y max là số."
+      "graphInvalid": "Đồ thị cần ít nhất một biểu thức và bốn giá trị x min, x max, y min, y max là số.",
+      "backToExam": "← Về đề thi",
+      "lessonNotFound": "Không tìm thấy bài học này. Có thể nó vừa bị xoá.",
+      "writingExamOnly": "Bài viết chỉ dùng trong đề thi.",
+      "section": "Phần (kỹ năng)",
+      "sectionHint": "Ví dụ Listening, Reading. Mỗi phần là một thẻ trong phòng thi; để trống thì câu vào phần không tên, học sinh thấy \"Phần 1\", \"Phần 2\"…",
+      "dialogue": {
+        "linearHint": "Hội thoại đi theo một đường: lời nhân vật không đổi theo câu học sinh chọn, nên học sinh đọc được mọi lời của nhân vật. Đừng để nhân vật nhắc lại câu đúng của lượt trước.",
+        "partnerName": "Tên nhân vật",
+        "partnerNameHint": "Người học sinh trò chuyện cùng, ví dụ Cô Lily.",
+        "partnerFallback": "Nhân vật",
+        "turns": "Các lượt",
+        "partnerTurn": "Lượt {n} · {name}",
+        "studentTurn": "Lượt {n} · Học sinh chọn",
+        "partnerText": "Lời nhân vật",
+        "partnerAudio": "Audio đọc lời (không bắt buộc)",
+        "optionsLegend": "Câu để chọn ở lượt {n}",
+        "optionsHint": "Đánh dấu đúng một câu đúng. App xáo thứ tự các câu mỗi lần học sinh làm.",
+        "option": "Câu {n}",
+        "correct": "Câu đúng",
+        "removeOption": "Bỏ câu {n}",
+        "addOption": "Thêm câu chọn",
+        "addPartnerTurn": "Thêm lời của {name}",
+        "addStudentTurn": "Thêm lượt học sinh",
+        "studentAfterPartner": "Sau lượt học sinh cần một lời nhân vật.",
+        "maxTurns": "Tối đa {n} lượt.",
+        "problem": {
+          "partnerName": "Nhập tên nhân vật.",
+          "noStudentTurn": "Hội thoại cần ít nhất một lượt học sinh.",
+          "partnerText": "Lượt {n}: nhân vật chưa có lời.",
+          "optionEmpty": "Lượt {n}: còn câu chọn để trống.",
+          "optionDuplicate": "Lượt {n}: có hai câu chọn giống nhau.",
+          "optionCount": "Lượt {n}: cần từ 2 đến 4 câu chọn.",
+          "twoStudentTurns": "Lượt {n}: hai lượt học sinh liền nhau, thêm một lời nhân vật ở giữa."
+        },
+        "markCorrect": "Câu {n} là câu đúng"
+      },
+      "writing": {
+        "notGraded": "Bài viết không chấm tự động và không có điểm. Bài của học sinh được lưu để giáo viên đọc ở màn Học sinh.",
+        "maxWords": "Số từ tối đa",
+        "maxWordsHint": "Chỉ để nhắc học sinh, không chặn. Để trống nếu không giới hạn.",
+        "maxWordsInvalid": "Số từ tối đa phải là số nguyên từ 1 đến 2.000."
+      }
     },
     "directory": {
       "title": "Danh bạ trung tâm",
@@ -1607,6 +1653,49 @@
         "notFound": "Không tìm thấy đơn nạp này.",
         "retry": "Thử lại"
       }
+    },
+    "exam": {
+      "back": "Về khoá học",
+      "notExam": "Bài học này không phải đề thi. Đổi loại bài ở Studio.",
+      "notFound": "Không tìm thấy đề thi này. Có thể nó vừa bị xoá.",
+      "subtitle": "{course} · {module}",
+      "publish": "Xuất bản khoá",
+      "stat": {
+        "time": "Thời gian làm bài",
+        "timeDetail": "Đếm ngược cho cả đề",
+        "points": "Thang điểm",
+        "pointsDetail": "{n} câu chấm tự động",
+        "questions": "Số câu",
+        "questionsDetail": "{sections} phần · {materials} tài liệu",
+        "answers": "Hiện đáp án",
+        "answersValue": "Sau khi nộp",
+        "answersDetail": "Thi lại được, chỉ lần đầu tính điểm"
+      },
+      "minutes": "{n} phút",
+      "minutesUnit": "phút",
+      "minutesHint": "Từ {min} đến {max} phút.",
+      "changeTime": "Đổi",
+      "saveTime": "Lưu",
+      "cancel": "Huỷ",
+      "pointsValue": "{n} điểm",
+      "questionsValue": "{n} câu",
+      "sections": "Các phần của đề",
+      "unnamed": "Phần {n}",
+      "sectionEmptyShort": "Chưa có câu",
+      "sectionMeta": "{questions} câu · {points} điểm",
+      "addSection": "Thêm phần",
+      "sectionName": "Tên phần",
+      "addSectionSubmit": "Thêm phần",
+      "sectionNameHint": "Ví dụ Listening, Reading & Writing. Phần được lưu khi có câu đầu tiên.",
+      "writingNote": "Bài viết (WRITING) không chấm tự động: bài của học sinh được lưu để giáo viên đọc ở màn Học sinh.",
+      "sectionTitle": "{name} · {n} câu",
+      "moveSectionUp": "Đưa phần {name} lên",
+      "moveSectionDown": "Đưa phần {name} xuống",
+      "sectionEmpty": "Phần này chưa có câu. Chọn loại câu rồi bấm Thêm câu.",
+      "addQuestion": "Thêm câu",
+      "renameHint": "Đổi tên phần hay chuyển câu sang phần khác: mở câu và sửa ô Phần.",
+      "material": "Tài liệu",
+      "notGraded": "Không chấm"
     }
   },
   "site": {

@@ -4,9 +4,6 @@ import type { components } from '@/shared/api/schema';
 export type ExamState = components['schemas']['ExamState'];
 export type ExamActivity = components['schemas']['ExamActivity'];
 
-/** Bài làm tài liệu (đoạn đọc, thẻ từ): không có câu hỏi, hiện ở cột trái của đề 2 cột (V1-16). */
-export const isMaterial = (type: string | undefined) => type === 'CONTENT' || type === 'FLASHCARD';
-
 export type ItemResult = {
   id: string;
   type: string;

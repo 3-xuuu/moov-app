@@ -19,6 +19,10 @@ type ListProps = {
   ids: string[];
   /** Gọi với danh sách id theo thứ tự mới, chỉ khi thứ tự thật sự đổi. */
   onReorder: (ids: string[]) => void;
+  /**
+   * Khoá kéo thả khi đang lưu: hai lệnh đổi thứ tự chồng nhau thì kết quả về sau có thể là của lệnh cũ, màn hình lệch với server.
+   */
+  disabled?: boolean;
   children: ReactNode;
 };
 
@@ -26,7 +30,7 @@ type ListProps = {
  * Danh sách kéo thả dọc. Có bàn phím (Space nhấc, mũi tên di chuyển) và chạm trên điện thoại, vì chỉ kéo được từ nút
  * tay cầm (`SortableItem`): vùng còn lại của dòng vẫn cuộn trang bình thường (AGENTS.md, mục PWA: luôn có cách thay thế).
  */
-export function SortableList({ ids, onReorder, children }: ListProps) {
+export function SortableList({ ids, onReorder, disabled = false, children }: ListProps) {
   const t = useTranslations('centerAdmin.studio');
   const sensors = useSensors(
     // Phải kéo quá 4px mới tính là kéo, để chạm vào tay cầm không vô tình đổi thứ tự.
@@ -35,7 +39,7 @@ export function SortableList({ ids, onReorder, children }: ListProps) {
   );
 
   function onDragEnd({ active, over }: DragEndEvent) {
-    if (!over || active.id === over.id) return;
+    if (disabled || !over || active.id === over.id) return;
     const from = ids.indexOf(String(active.id));
     const to = ids.indexOf(String(over.id));
     if (from < 0 || to < 0) return;
@@ -49,7 +53,7 @@ export function SortableList({ ids, onReorder, children }: ListProps) {
       onDragEnd={onDragEnd}
       accessibility={{ screenReaderInstructions: { draggable: t('dragInstructions') } }}
     >
-      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+      <SortableContext items={ids} strategy={verticalListSortingStrategy} disabled={disabled}>
         {children}
       </SortableContext>
     </DndContext>

@@ -1,11 +1,10 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { api } from '@/shared/api/http';
-import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
@@ -14,11 +13,9 @@ import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { WORLDS } from '@/shared/worlds';
 import { useAdminSession } from '../AdminContext';
 import { InlineForm } from './InlineForm';
+import { courseStatus, useCourseEdit, useCourseTree, type CourseTree } from './courseTree';
 import { ModuleCard } from './ModuleCard';
 import { SortableItem, SortableList } from './SortableList';
-
-type CourseTree = components['schemas']['CourseTree'];
-type PublishResult = components['schemas']['PublishResult'];
 
 const TITLE_MAX = 200;
 const DESCRIPTION_MAX = 2000;
@@ -34,33 +31,11 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
   const tWorld = useTranslations('student.worlds');
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
-  const key = ['admin', 'course', courseId] as const;
-  const [notice, setNotice] = useState<string | null>(null);
   const [addingModule, setAddingModule] = useState(false);
 
-  const course = useQuery({ queryKey: key, queryFn: () => api.get<CourseTree>(`/api/admin/courses/${courseId}`) });
-
-  // Một mutation chung cho mọi lần sửa: mỗi lần gọi truyền vào lời gọi api trả về cây mới.
-  const edit = useMutation({
-    mutationFn: (call: () => Promise<CourseTree>) => call(),
-    onSuccess: (tree) => queryClient.setQueryData(key, tree),
-    // Thứ tự vừa kéo là lạc quan (đã hiện trên màn hình): lỗi bất kỳ thì tải lại để màn hình khớp server.
-    onError: () => void queryClient.invalidateQueries({ queryKey: key }),
-  });
-
-  const publish = useMutation({
-    mutationFn: () => api.post<PublishResult>(`/api/admin/courses/${courseId}/publish`),
-    onSuccess: (result) => {
-      setNotice(t('published', { version: result.version ?? 0 }));
-      void queryClient.invalidateQueries({ queryKey: key });
-    },
-  });
-
-  function run(call: () => Promise<CourseTree>) {
-    setNotice(null);
-    publish.reset();
-    edit.mutate(call);
-  }
+  const course = useCourseTree(courseId);
+  // Một mutation chung cho mọi lần sửa: mỗi lần gọi truyền vào lời gọi api trả về cây mới (`useCourseEdit`).
+  const { key, run, startPublish, publishedVersion, editing, publishing, busy, error } = useCourseEdit(courseId);
 
   async function reorder(kind: 'modules' | 'lessons' | 'activities', ids: string[], parentId?: string) {
     // Huỷ lần tải lại đang chạy: nó về sau thứ tự vừa kéo sẽ đè bản cũ lên màn hình.
@@ -101,7 +76,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
         : kind === 'lessons'
           ? `/api/admin/courses/${courseId}/modules/${parentId}/lessons/order`
           : `/api/admin/courses/${courseId}/lessons/${parentId}/activities/order`;
-    run(() => api.put<CourseTree>(path, { ids }));
+    void run(() => api.put<CourseTree>(path, { ids }));
   }
 
   if (course.isPending) return <p className="text-sm text-muted">{tCommon('loading')}</p>;
@@ -116,16 +91,14 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
 
   const tree = course.data;
   const modules = tree.modules ?? [];
-  const busy = edit.isPending || publish.isPending;
-  const status = tree.publishedVersion == null ? 'draft' : tree.hasUnpublishedChanges ? 'changed' : 'published';
-  const error = edit.isError ? edit.error : publish.isError ? publish.error : null;
+  const status = courseStatus(tree);
 
   function saveCourse(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     // world để trống = giữ nguyên (api không có cách bỏ chọn): chỉ gửi khi đã chọn một thế giới.
     const world = String(form.get('world') ?? '') || undefined;
-    run(() => api.patch<CourseTree>(`/api/admin/courses/${courseId}`, { title: String(form.get('title')).trim(), description: String(form.get('description')), world }));
+    void run(() => api.patch<CourseTree>(`/api/admin/courses/${courseId}`, { title: String(form.get('title')).trim(), description: String(form.get('description')), world }));
   }
 
   return (
@@ -139,14 +112,14 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
         <StatusPill tone={status === 'published' ? 'positive' : status === 'changed' ? 'warning' : 'neutral'}>
           {t(`status.${status}`, { version: tree.publishedVersion ?? 0 })}
         </StatusPill>
-        <Button variant="primary" pending={publish.isPending} disabled={busy || status === 'published'} onClick={() => { setNotice(null); edit.reset(); publish.mutate(); }}>
+        <Button variant="primary" pending={publishing} disabled={busy || status === 'published'} onClick={startPublish}>
           {t('publish')}
         </Button>
       </div>
       <p className="mt-1 text-sm text-muted">{t('publishHint')}</p>
 
       <div className="mt-4 flex flex-col gap-4">
-        {notice ? <Notice tone="success">{notice}</Notice> : null}
+        {publishedVersion != null ? <Notice tone="success">{t('published', { version: publishedVersion })}</Notice> : null}
         {error ? <Notice tone="error">{errorText(error)}</Notice> : null}
 
         {/* Chỉ chủ trung tâm MOOV đưa khoá vào kho, và chỉ khoá đã xuất bản (api: LIBRARY_MOOV_ONLY, COURSE_NOT_PUBLISHED). */}
@@ -206,7 +179,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
             </p>
           </div>
           <div className="mt-4 flex justify-end">
-            <Button type="submit" pending={edit.isPending}>
+            <Button type="submit" pending={editing}>
               {t('saveCourse')}
             </Button>
           </div>
@@ -216,7 +189,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
         {modules.length === 0 ? (
           <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{t('modulesEmpty')}</p>
         ) : null}
-        <SortableList ids={modules.map((module) => module.id ?? '')} onReorder={(ids) => reorder('modules', ids)}>
+        <SortableList ids={modules.map((module) => module.id ?? '')} onReorder={(ids) => reorder('modules', ids)} disabled={busy}>
           <ul className="flex flex-col gap-3">
             {modules.map((module) => {
               const id = module.id ?? '';
@@ -252,7 +225,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
             pending={busy}
             autoFocus
             onSubmit={(title) => {
-              run(() => api.post<CourseTree>(`/api/admin/courses/${courseId}/modules`, { title }));
+              void run(() => api.post<CourseTree>(`/api/admin/courses/${courseId}/modules`, { title }));
               setAddingModule(false);
             }}
             onCancel={() => setAddingModule(false)}

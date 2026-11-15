@@ -1,16 +1,14 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useState } from 'react';
-import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { ActivityList } from './ActivityList';
+import { examSections, questionCount, type LessonNode, type ModuleNode } from './courseTree';
 import { InlineForm } from './InlineForm';
 import { SortableItem, SortableList } from './SortableList';
-
-export type ModuleNode = components['schemas']['ModuleNode'];
-export type LessonNode = components['schemas']['LessonNode'];
 
 export const LESSON_KINDS = ['STANDARD', 'EXAM'] as const;
 const TITLE_MAX = 200;
@@ -96,7 +94,7 @@ export function ModuleCard({ courseId, module, handle, pending, onRename, onDele
 
       <div className="px-2 py-2">
         {lessons.length === 0 ? <p className="px-2 py-2 text-sm text-muted">{t('lessonsEmpty')}</p> : null}
-        <SortableList ids={lessons.map((lesson) => lesson.id ?? '')} onReorder={onReorderLessons}>
+        <SortableList ids={lessons.map((lesson) => lesson.id ?? '')} onReorder={onReorderLessons} disabled={pending}>
           <ul className="flex flex-col">
             {lessons.map((lesson) => {
               const id = lesson.id ?? '';
@@ -143,14 +141,18 @@ export function ModuleCard({ courseId, module, handle, pending, onRename, onDele
                         </>
                       )}
                     </div>
-                    <ActivityList
-                      courseId={courseId}
-                      lessonId={id}
-                      activities={lesson.activities ?? []}
-                      pending={pending}
-                      onDelete={onDeleteActivity}
-                      onReorder={(ids) => onReorderActivities(id, ids)}
-                    />
+                    {lesson.kind === 'EXAM' ? (
+                      <ExamSummary courseId={courseId} lesson={lesson} />
+                    ) : (
+                      <ActivityList
+                        courseId={courseId}
+                        lessonId={id}
+                        activities={lesson.activities ?? []}
+                        pending={pending}
+                        onDelete={onDeleteActivity}
+                        onReorder={(ids) => onReorderActivities(id, ids)}
+                      />
+                    )}
                     </>
                   )}
                 </SortableItem>
@@ -198,5 +200,27 @@ function KindSelect({ value, onChange }: { value: string; onChange: (kind: strin
         </option>
       ))}
     </select>
+  );
+}
+
+/** Đề thi soạn ở màn riêng (giờ làm bài, các phần): trong cây chỉ tóm tắt và lối vào. */
+function ExamSummary({ courseId, lesson }: { courseId: string; lesson: LessonNode }) {
+  const t = useTranslations('centerAdmin.studio');
+  const activities = lesson.activities ?? [];
+  return (
+    <div className="ml-9 mt-1 mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-l-2 border-accent-track py-1 pl-3 text-sm">
+      <span className="text-muted">
+        {activities.length === 0
+          ? t('examEmpty')
+          : t('examSummary', { minutes: lesson.timeLimitMinutes ?? 0, questions: questionCount(activities), sections: examSections(activities).length })}
+      </span>
+      <Link
+        href={`/admin/courses/${courseId}/exams/${lesson.id ?? ''}`}
+        aria-label={t('openExamLabel', { title: lesson.title ?? '' })}
+        className="inline-flex min-h-11 items-center font-medium text-accent-ink underline-offset-2 hover:underline"
+      >
+        {t('openExam')}
+      </Link>
+    </div>
   );
 }

@@ -8,16 +8,21 @@ import { isRecord } from '../types';
  * gửi lên (`serialize` bỏ đi): api từ chối trường lạ. Số (đáp số, sai số) giữ dạng chuỗi lúc sửa để gõ dở "1," hay "-" không mất.
  */
 
-export const ACTIVITY_TYPES = ['CONTENT', 'FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC'] as const;
+export const ACTIVITY_TYPES = ['CONTENT', 'FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC', 'DIALOGUE', 'WRITING'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
+
+/** Loại thêm được vào bài học: bài viết (WRITING, không chấm) chỉ có trong đề thi (api `ActivityService.checkExamRules`). */
+export function typesFor(exam: boolean): ActivityType[] {
+  return exam ? [...ACTIVITY_TYPES] : ACTIVITY_TYPES.filter((type) => type !== 'WRITING');
+}
 
 export function isActivityType(value: unknown): value is ActivityType {
   return typeof value === 'string' && ACTIVITY_TYPES.some((type) => type === value);
 }
 
-/** Loại có chấm điểm: chỉ loại này có ô điểm. */
+/** Loại có chấm điểm: chỉ loại này có ô điểm (khớp `ActivityType.scored()` ở api: bài viết lưu cho giáo viên đọc, 0 điểm). */
 export function isGraded(type: ActivityType): boolean {
-  return type !== 'CONTENT' && type !== 'FLASHCARD';
+  return type !== 'CONTENT' && type !== 'FLASHCARD' && type !== 'WRITING';
 }
 
 type Keyed = { _k: string };
@@ -39,13 +44,37 @@ export type EContent =
   | { type: 'FILL_BLANK'; text: string; blanks: (Keyed & { answers: string[]; caseSensitive: boolean })[]; explanation: string }
   | { type: 'MATCH'; pairs: (Keyed & { id: string; left: string; right: string; leftImageMediaId: string })[]; explanation: string }
   | { type: 'ORDER'; items: (Keyed & { id: string; text: string })[]; explanation: string }
-  | { type: 'NUMERIC'; prompt: EBlock[]; answer: string; tolerance: string; unit: string; explanation: string };
+  | { type: 'NUMERIC'; prompt: EBlock[]; answer: string; tolerance: string; unit: string; explanation: string }
+  | { type: 'DIALOGUE'; partnerName: string; turns: ETurn[]; explanation: string }
+  // Số từ tối đa chỉ là gợi ý cho học sinh (api không chặn theo số từ); giữ chuỗi lúc gõ, trống là không giới hạn.
+  | { type: 'WRITING'; prompt: EBlock[]; maxWords: string };
+
+/**
+ * Một lượt của hội thoại (api `ActivityContent.Dialogue.Turn`). Lời nhân vật có `text` và audio tuỳ chọn; lượt học sinh chỉ có các
+ * câu để chọn (2 tới 4, đúng một câu đúng). Editor giữ cả hai nhóm trường cho mọi lượt, `serialize` chỉ gửi nhóm của người nói.
+ */
+export type ETurnOption = Keyed & { id: string; text: string; correct: boolean };
+export type ETurn = Keyed & { id: string; speaker: 'PARTNER' | 'STUDENT'; text: string; audioMediaId: string; options: ETurnOption[] };
+
+export const DIALOGUE_MAX_TURNS = 20;
+export const DIALOGUE_MAX_OPTIONS = 4;
+export const WRITING_MAX_WORDS = 2000;
 
 /** Khoá cục bộ và id ngắn cho mục mới. Id mục của api là `[a-z0-9]{1,12}`: 8 ký tự hex đầu của uuid. */
 export const newKey = (): string => crypto.randomUUID();
 export const newId = (): string => crypto.randomUUID().replaceAll('-', '').slice(0, 8);
 
 export const newTextBlock = (): EBlock => ({ _k: newKey(), type: 'TEXT', markdown: '' });
+
+export const newOption = (correct: boolean): ETurnOption => ({ _k: newKey(), id: newId(), text: '', correct });
+export const newTurn = (speaker: ETurn['speaker']): ETurn => ({
+  _k: newKey(),
+  id: newId(),
+  speaker,
+  text: '',
+  audioMediaId: '',
+  options: speaker === 'STUDENT' ? [newOption(true), newOption(false)] : [],
+});
 
 /** Nội dung trống của loại bài mới, đủ số mục tối thiểu để form không trống trơn. */
 export function blankContent(type: ActivityType): EContent {
@@ -87,6 +116,10 @@ export function blankContent(type: ActivityType): EContent {
       };
     case 'NUMERIC':
       return { type, prompt: [newTextBlock()], answer: '', tolerance: '0', unit: '', explanation: '' };
+    case 'DIALOGUE':
+      return { type, partnerName: '', turns: [newTurn('PARTNER'), newTurn('STUDENT')], explanation: '' };
+    case 'WRITING':
+      return { type, prompt: [newTextBlock()], maxWords: '' };
   }
 }
 
@@ -168,7 +201,22 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
       const prompt = items(raw.prompt, parseBlock);
       return prompt ? { type, prompt, answer: num(raw.answer), tolerance: num(raw.tolerance), unit: str(raw.unit), explanation } : null;
     }
+    case 'DIALOGUE': {
+      const turns = items(raw.turns, parseTurn);
+      return turns ? { type, partnerName: str(raw.partnerName), turns, explanation } : null;
+    }
+    case 'WRITING': {
+      const prompt = items(raw.prompt, parseBlock);
+      return prompt ? { type, prompt, maxWords: num(raw.maxWords) } : null;
+    }
   }
+}
+
+function parseTurn(entry: Record<string, unknown>): ETurn | null {
+  const speaker = entry.speaker;
+  if (speaker !== 'PARTNER' && speaker !== 'STUDENT') return null;
+  const options = entry.options === undefined || entry.options === null ? [] : items(entry.options, (o) => ({ _k: newKey(), id: str(o.id), text: str(o.text), correct: o.correct === true }));
+  return options ? { _k: newKey(), id: str(entry.id), speaker, text: str(entry.text), audioMediaId: str(entry.audioMediaId), options } : null;
 }
 
 // ── Gửi lên api ───────────────────────────────────────────────────────────────
@@ -241,6 +289,18 @@ export function serialize(content: EContent): Record<string, unknown> {
         unit: orUndefined(content.unit),
         explanation: orUndefined(content.explanation),
       };
+    case 'DIALOGUE':
+      return {
+        partnerName: content.partnerName,
+        turns: content.turns.map((turn) =>
+          turn.speaker === 'PARTNER'
+            ? { id: turn.id, speaker: turn.speaker, text: turn.text, audioMediaId: orUndefined(turn.audioMediaId) }
+            : { id: turn.id, speaker: turn.speaker, options: turn.options.map((o) => ({ id: o.id, text: o.text, correct: o.correct })) },
+        ),
+        explanation: orUndefined(content.explanation),
+      };
+    case 'WRITING':
+      return { prompt: wireBlocks(content.prompt), maxWords: content.maxWords.trim() === '' ? undefined : Number(content.maxWords.trim()) };
   }
 }
 
@@ -257,6 +317,7 @@ export function blocksOf(content: EContent): EBlock[] {
       return content.blocks;
     case 'MCQ':
     case 'NUMERIC':
+    case 'WRITING':
       return content.prompt;
     default:
       return [];
@@ -270,4 +331,43 @@ export function hasInvalidGraph(content: EContent): boolean {
       block.type === 'GRAPH' &&
       (block.expressions.trim() === '' || [block.xMin, block.xMax, block.yMin, block.yMax].some((value) => parseDecimal(value) === null)),
   );
+}
+
+/**
+ * Lỗi của hội thoại, nói theo SỐ THỨ TỰ lượt (lỗi của api nói theo id lượt, là chuỗi ngẫu nhiên giáo viên không thấy). Cùng luật
+ * với `ActivityCodec.checkDialogue`; api vẫn kiểm tra lại.
+ */
+export type DialogueProblem =
+  | { code: 'partnerName' }
+  | { code: 'noStudentTurn' }
+  | { code: 'partnerText' | 'optionEmpty' | 'optionDuplicate' | 'optionCount' | 'twoStudentTurns'; turn: number };
+
+export function dialogueProblem(content: Extract<EContent, { type: 'DIALOGUE' }>): DialogueProblem | null {
+  if (content.partnerName.trim() === '') return { code: 'partnerName' };
+  let previousStudent = false;
+  for (const [index, turn] of content.turns.entries()) {
+    const n = index + 1;
+    if (turn.speaker === 'PARTNER') {
+      if (turn.text.trim() === '') return { code: 'partnerText', turn: n };
+      previousStudent = false;
+      continue;
+    }
+    if (previousStudent) return { code: 'twoStudentTurns', turn: n };
+    previousStudent = true;
+    if (turn.options.length < 2 || turn.options.length > DIALOGUE_MAX_OPTIONS) return { code: 'optionCount', turn: n };
+    if (turn.options.some((option) => option.text.trim() === '')) return { code: 'optionEmpty', turn: n };
+    // Api so trùng theo NFKC, bỏ hoa thường và khoảng trắng thừa.
+    const keys = turn.options.map((option) => option.text.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase());
+    if (new Set(keys).size !== keys.length) return { code: 'optionDuplicate', turn: n };
+  }
+  return content.turns.some((turn) => turn.speaker === 'STUDENT') ? null : { code: 'noStudentTurn' };
+}
+
+/** Số từ tối đa của bài viết: trống (không giới hạn) hoặc số nguyên 1–2000 như api. */
+export function maxWordsValid(raw: string): boolean {
+  const text = raw.trim();
+  if (text === '') return true;
+  if (!/^\d+$/.test(text)) return false;
+  const value = Number(text);
+  return value >= 1 && value <= WRITING_MAX_WORDS;
 }

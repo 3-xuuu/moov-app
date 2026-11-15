@@ -20,7 +20,8 @@ import { useOnline } from '../pwa/pwa';
 import { RetryNotice } from '../RetryNotice';
 import { StudentError } from '../StudentError';
 import { useStudentMe } from '../useStudentMe';
-import { isMaterial, parseResult, type ExamActivity, type ExamResult, type ExamState } from './model';
+import { isMaterial } from '@/features/activities/types';
+import { parseResult, type ExamActivity, type ExamResult, type ExamState } from './model';
 
 /**
  * Phòng thi (Figma V1-15 tới V1-17; plan mục 4.8, api B4b). Ba bước trên cùng một đường dẫn: sảnh (thông tin đề, nút bắt

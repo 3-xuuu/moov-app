@@ -18,8 +18,8 @@ const CONTROL = 'block w-full rounded-[var(--radius-control)] border border-cont
  * Ô nhập một dòng: dùng lại `TextField` dùng chung (nhãn thấy được, gợi ý nối với ô bằng aria-describedby) nhưng nhận `value` và
  * `onChange(value)` kiểu chuỗi cho gọn ở các editor.
  */
-export function TextInput({ label, value, onChange, maxLength, hint, inputMode }: { label: string; value: string; onChange: (value: string) => void; maxLength?: number; hint?: ReactNode; inputMode?: 'decimal' | 'text' }) {
-  return <TextField label={label} hint={hint} value={value} maxLength={maxLength} inputMode={inputMode} onChange={(event) => onChange(event.target.value)} />;
+export function TextInput({ label, value, onChange, maxLength, hint, inputMode, list }: { label: string; value: string; onChange: (value: string) => void; maxLength?: number; hint?: ReactNode; inputMode?: 'decimal' | 'numeric' | 'text'; list?: string }) {
+  return <TextField label={label} hint={hint} value={value} maxLength={maxLength} inputMode={inputMode} list={list} autoComplete={list ? 'off' : undefined} onChange={(event) => onChange(event.target.value)} />;
 }
 
 export function TextArea({ label, value, onChange, maxLength, rows = 3, hint }: { label: string; value: string; onChange: (value: string) => void; maxLength?: number; rows?: number; hint?: ReactNode }) {

@@ -10,7 +10,8 @@ const SECRET = 'LOI-GIAI-BI-MAT';
 
 /**
  * Khoá 1 module: bài 1 là hội thoại (DIALOGUE), bài 2 là đề thi 10 phút có hai phần: "Reading" (một đoạn đọc làm tài liệu
- * và một câu trắc nghiệm) và "Writing" (một bài viết). Soạn qua API vì Studio chưa có giao diện soạn hai loại bài này.
+ * và một câu trắc nghiệm) và "Writing" (một bài viết). Soạn qua API cho nhanh: giao diện soạn hai loại bài này và đề thi có
+ * e2e riêng ở `exam-studio.spec.ts`.
  */
 async function publishCourse(page: Page): Promise<string> {
   const origin = new URL(page.url()).origin;

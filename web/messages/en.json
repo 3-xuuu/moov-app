@@ -1241,7 +1241,11 @@
         "notListed": "This course is not in the library. Add it so centers can use it.",
         "list": "Add to library",
         "unlist": "Remove from library"
-      }
+      },
+      "examEmpty": "This exam has no questions yet. It needs at least one before publishing.",
+      "examSummary": "{minutes} min · {questions, plural, one {# question} other {# questions}} · {sections, plural, one {# section} other {# sections}}",
+      "openExam": "Edit exam",
+      "openExamLabel": "Edit exam {title}"
     },
     "media": {
       "title": "Media library",
@@ -1363,7 +1367,49 @@
       "graphExpressions": "Expressions in x",
       "graphExpressionsHint": "One graph per line, e.g. x^2 or sin(pi*x). Functions: sin, cos, tan, asin, acos, atan, sqrt, abs, log (= ln, natural logarithm), exp, floor, ceil; constants pi, e.",
       "addGraph": "Add graph",
-      "graphInvalid": "A graph needs at least one expression and numeric x min, x max, y min, y max."
+      "graphInvalid": "A graph needs at least one expression and numeric x min, x max, y min, y max.",
+      "backToExam": "← Back to exam",
+      "lessonNotFound": "This lesson was not found. It may have just been deleted.",
+      "writingExamOnly": "Writing tasks are only available in exams.",
+      "section": "Section (skill)",
+      "sectionHint": "For example Listening, Reading. Each section is a tab in the exam room; leave empty to put the question in an unnamed section, which students see as \"Part 1\", \"Part 2\"…",
+      "dialogue": {
+        "linearHint": "The dialogue follows one path: the character's lines do not change with the student's choice, so students can read every line. Do not let the character repeat the right answer of the previous turn.",
+        "partnerName": "Character name",
+        "partnerNameHint": "Who the student talks to, for example Ms Lily.",
+        "partnerFallback": "Character",
+        "turns": "Turns",
+        "partnerTurn": "Turn {n} · {name}",
+        "studentTurn": "Turn {n} · Student chooses",
+        "partnerText": "Character line",
+        "partnerAudio": "Audio of the line (optional)",
+        "optionsLegend": "Choices for turn {n}",
+        "optionsHint": "Mark exactly one right answer. The app shuffles the choices every time.",
+        "option": "Choice {n}",
+        "correct": "Right answer",
+        "removeOption": "Remove choice {n}",
+        "addOption": "Add a choice",
+        "addPartnerTurn": "Add a line for {name}",
+        "addStudentTurn": "Add a student turn",
+        "studentAfterPartner": "A student turn must follow a character line.",
+        "maxTurns": "At most {n} turns.",
+        "problem": {
+          "partnerName": "Enter the character name.",
+          "noStudentTurn": "The dialogue needs at least one student turn.",
+          "partnerText": "Turn {n}: the character has no line.",
+          "optionEmpty": "Turn {n}: a choice is empty.",
+          "optionDuplicate": "Turn {n}: two choices are the same.",
+          "optionCount": "Turn {n}: needs 2 to 4 choices.",
+          "twoStudentTurns": "Turn {n}: two student turns in a row, add a character line between them."
+        },
+        "markCorrect": "Choice {n} is the right answer"
+      },
+      "writing": {
+        "notGraded": "Writing is not marked automatically and scores no points. Student answers are saved for teachers to read on the Students screen.",
+        "maxWords": "Maximum words",
+        "maxWordsHint": "Only a reminder for students, not enforced. Leave empty for no limit.",
+        "maxWordsInvalid": "Maximum words must be a whole number from 1 to 2,000."
+      }
     },
     "directory": {
       "title": "Center directory",
@@ -1607,6 +1653,49 @@
         "notFound": "We could not find this top-up order.",
         "retry": "Try again"
       }
+    },
+    "exam": {
+      "back": "Back to course",
+      "notExam": "This lesson is not an exam. Change the lesson type in Studio.",
+      "notFound": "This exam was not found. It may have just been deleted.",
+      "subtitle": "{course} · {module}",
+      "publish": "Publish course",
+      "stat": {
+        "time": "Time limit",
+        "timeDetail": "Countdown for the whole exam",
+        "points": "Total points",
+        "pointsDetail": "{n, plural, one {# auto-marked question} other {# auto-marked questions}}",
+        "questions": "Questions",
+        "questionsDetail": "{sections, plural, one {# section} other {# sections}} · {materials, plural, one {# material} other {# materials}}",
+        "answers": "Answers shown",
+        "answersValue": "After submitting",
+        "answersDetail": "Retakes allowed, only the first attempt counts"
+      },
+      "minutes": "{n} min",
+      "minutesUnit": "minutes",
+      "minutesHint": "From {min} to {max} minutes.",
+      "changeTime": "Change",
+      "saveTime": "Save",
+      "cancel": "Cancel",
+      "pointsValue": "{n, plural, one {# point} other {# points}}",
+      "questionsValue": "{n, plural, one {# question} other {# questions}}",
+      "sections": "Exam sections",
+      "unnamed": "Part {n}",
+      "sectionEmptyShort": "No questions yet",
+      "sectionMeta": "{questions, plural, one {# question} other {# questions}} · {points, plural, one {# point} other {# points}}",
+      "addSection": "Add section",
+      "sectionName": "Section name",
+      "addSectionSubmit": "Add section",
+      "sectionNameHint": "For example Listening, Reading & Writing. The section is saved with its first question.",
+      "writingNote": "Writing tasks are not marked automatically: student answers are saved for teachers to read on the Students screen.",
+      "sectionTitle": "{name} · {n, plural, one {# question} other {# questions}}",
+      "moveSectionUp": "Move section {name} up",
+      "moveSectionDown": "Move section {name} down",
+      "sectionEmpty": "This section has no questions yet. Pick a question type, then Add question.",
+      "addQuestion": "Add question",
+      "renameHint": "To rename a section or move a question to another section, open the question and edit Section.",
+      "material": "Material",
+      "notGraded": "Not marked"
     }
   },
   "site": {

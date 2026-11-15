@@ -49,6 +49,12 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/**
+ * Bài làm tài liệu của đề thi (đoạn đọc, thẻ từ): không có câu hỏi, không tính vào số câu. Phòng thi hiện ở cột trái của đề 2 cột
+ * (V1-16); màn soạn đề và Studio đếm câu theo cùng luật này.
+ */
+export const isMaterial = (type: string | undefined) => type === 'CONTENT' || type === 'FLASHCARD';
+
 function str(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
 }
