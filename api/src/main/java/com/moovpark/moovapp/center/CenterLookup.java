@@ -91,10 +91,22 @@ public class CenterLookup {
                 .optional();
     }
 
-    /** Số trung tâm khách hàng (không tính trung tâm MOOV), cho tổng quan Moov admin. */
+    /** Số trung tâm khách hàng (không tính trung tâm MOOV) theo trạng thái, cho tổng quan Moov admin. */
+    public record CenterCounts(long total, long active, long suspended, long closed) {
+    }
+
+    /** Một câu SELECT, không tải trung tâm nào về. */
     @Transactional(readOnly = true)
-    public long countCenters() {
-        return jdbc.sql("SELECT count(*) FROM centers WHERE kind = 'CENTER'").query(Long.class).single();
+    public CenterCounts countCenters() {
+        return jdbc.sql("""
+                        SELECT count(*) AS total,
+                               count(*) FILTER (WHERE status = 'ACTIVE') AS active,
+                               count(*) FILTER (WHERE status = 'SUSPENDED') AS suspended,
+                               count(*) FILTER (WHERE status = 'CLOSED') AS closed
+                          FROM centers WHERE kind = 'CENTER'""")
+                .query((rs, i) -> new CenterCounts(rs.getLong("total"), rs.getLong("active"), rs.getLong("suspended"),
+                        rs.getLong("closed")))
+                .single();
     }
 
     /** Trung tâm MOOV (kho giáo trình, plan mục 4.8): chỉ nó được đưa khoá vào kho, và nó không thêm khoá kho vào app. */

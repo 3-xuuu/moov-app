@@ -155,3 +155,30 @@ export const ArrowLeftIcon = () => (
     <path d="M13 8H3M7 4 3 8l4 4" />
   </Icon>
 );
+
+export const ChartIcon = () => (
+  <Icon>
+    <path d="M2.5 2.5v11h11" />
+    <path d="M5.5 10.5V8M8.5 10.5V5.5M11.5 10.5V7" />
+  </Icon>
+);
+
+export const ReceiptIcon = () => (
+  <Icon>
+    <path d="M3.5 1.5h9v13l-1.5-1-1.5 1-1.5-1-1.5 1-1.5-1-1.5 1v-13Z" />
+    <path d="M6 5h4M6 8h4M6 11h2" />
+  </Icon>
+);
+
+export const RefreshIcon = () => (
+  <Icon>
+    <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9" />
+    <path d="M13.5 2.5v3h-3" />
+  </Icon>
+);
+
+export const ChevronRightIcon = () => (
+  <Icon>
+    <path d="m6 3.5 4.5 4.5L6 12.5" />
+  </Icon>
+);

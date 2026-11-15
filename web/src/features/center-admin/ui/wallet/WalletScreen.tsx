@@ -2,12 +2,15 @@
 
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Button, BUTTON_BASE, CREDIT_BUTTON } from '@/shared/ui/Button';
 import { PlusIcon, WalletIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { formatLocalDate, minTopupState } from '@/shared/minTopup';
+import { topupRef } from '@/shared/topupRef';
+import { useReplaceQuery } from '@/shared/useReplaceQuery';
 import { LEDGER_PAGE_SIZE, LEDGER_TYPES, useLedger, useWallet, type LedgerRow, type LedgerType, type Wallet } from './queries';
 import { TopupStatus } from './TopupStatus';
 
@@ -21,16 +24,9 @@ export function WalletScreen() {
   const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
   const params = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
+  const replaceQuery = useReplaceQuery();
   const wallet = useWallet();
   const orderId = params.get('order');
-
-  const replaceQuery = (edit: (query: URLSearchParams) => void) => {
-    const query = new URLSearchParams(params);
-    edit(query);
-    router.replace(query.size > 0 ? `${pathname}?${query}` : pathname, { scroll: false });
-  };
 
   return (
     <div className="flex max-w-[1180px] flex-col gap-5">
@@ -129,23 +125,20 @@ function MinTopupCard({ wallet }: { wallet: Wallet }) {
   const format = useFormatter();
   const min = wallet.minTopup;
   if (!min) return null;
-  // `deadline` là ngày theo lịch trung tâm (LocalDate): đọc và in theo UTC để múi giờ của trình duyệt không làm lệch một ngày.
-  const deadline = min.deadline
-    ? format.dateTime(new Date(`${min.deadline}T00:00:00Z`), { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })
-    : '';
+  const deadline = formatLocalDate(format, min.deadline);
   const shortfall = format.number(min.shortfall ?? 0);
+  const state = minTopupState(wallet);
 
   let pill = <StatusPill tone="positive">{t('ok')}</StatusPill>;
   let line = t('okLine', { deadline });
-  if (min.exempt) {
+  if (state === 'exempt') {
     pill = <StatusPill tone="neutral">{t('exempt')}</StatusPill>;
     line = t('exemptLine');
-  } else if (min.overdue) {
+  } else if (state === 'overdueBlocked' || state === 'overdueNotBlocked') {
     pill = <StatusPill tone="warning">{t('overdue')}</StatusPill>;
-    // `overdue` tính lúc đọc; cờ khoá do job bật lúc 02:15 (và job bỏ qua trung tâm không ACTIVE): chưa khoá thì không nói
-    // "mở lại".
-    line = wallet.codeIssuingBlocked ? t('overdueLine', { shortfall }) : t('overdueNotBlocked', { shortfall });
-  } else if ((min.shortfall ?? 0) > 0) {
+    // Chưa bị khoá vì nạp thiếu thì không nói "mở lại" (xem `minTopupState`).
+    line = state === 'overdueBlocked' ? t('overdueLine', { shortfall }) : t('overdueNotBlocked', { shortfall });
+  } else if (state === 'short') {
     pill = <StatusPill tone="warning">{t('short')}</StatusPill>;
     line = t('shortLine', { shortfall, deadline });
   }
@@ -347,7 +340,7 @@ function Detail({ row }: { row: LedgerRow }) {
       );
     case 'TOPUP':
       // Mã gửi VNPAY là id đơn bỏ gạch: 8 ký tự đầu đủ để đối chiếu với sao kê của cổng.
-      return <span className="num">{row.orderId ? t('order', { ref: row.orderId.replaceAll('-', '').slice(0, 8).toUpperCase() }) : '—'}</span>;
+      return <span className="num">{row.orderId ? t('order', { ref: topupRef(row.orderId) }) : '—'}</span>;
     default:
       return <>{row.note ?? '—'}</>;
   }

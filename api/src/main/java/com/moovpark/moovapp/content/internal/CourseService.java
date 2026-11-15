@@ -55,6 +55,40 @@ class CourseService {
         return new PageResponse<>(items, paging.page(), paging.size(), total);
     }
 
+    /**
+     * Khoá của một trung tâm cho Moov admin gỡ nội dung (A5), kể cả khoá đã gỡ (để biết đã gỡ). Khoá đang có trước, mới
+     * trước. {@code centersUsing}: số trung tâm đang dạy khoá kho này, tức số trung tâm bị ảnh hưởng nếu gỡ. Hai câu SELECT.
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<ModeratedCourse> moderationList(UUID centerId, Paging paging) {
+        long total = jdbc.sql("SELECT count(*) FROM courses WHERE center_id = :center")
+                .param("center", centerId).query(Long.class).single();
+        List<ModeratedCourse> items = jdbc.sql("""
+                        SELECT c.id, c.title, c.created_at, c.published_at, c.is_library, c.removed_at,
+                               (SELECT count(*) FROM center_courses cc
+                                 WHERE cc.course_id = c.id AND cc.removed_at IS NULL) AS centers_using
+                          FROM courses c
+                         WHERE c.center_id = :center
+                         ORDER BY c.removed_at IS NOT NULL, c.created_at DESC, c.id
+                         LIMIT :limit OFFSET :offset""")
+                .param("center", centerId).param("limit", paging.size()).param("offset", paging.offset())
+                .query((rs, i) -> new ModeratedCourse(rs.getObject("id", UUID.class), rs.getString("title"),
+                        instant(rs.getObject("created_at", OffsetDateTime.class)),
+                        instant(rs.getObject("published_at", OffsetDateTime.class)), rs.getBoolean("is_library"),
+                        rs.getLong("centers_using"), instant(rs.getObject("removed_at", OffsetDateTime.class))))
+                .list();
+        return new PageResponse<>(items, paging.page(), paging.size(), total);
+    }
+
+    /** @param library đang nằm trong kho giáo trình Moov (chỉ khoá của trung tâm MOOV) */
+    record ModeratedCourse(UUID id, String title, Instant createdAt, Instant publishedAt, boolean library, long centersUsing,
+                           Instant removedAt) {
+    }
+
+    private static Instant instant(OffsetDateTime value) {
+        return value == null ? null : value.toInstant();
+    }
+
     @Transactional
     CourseView create(UUID centerId, String title, UUID actorStaffId) {
         centerStatus.lockEditable(centerId);

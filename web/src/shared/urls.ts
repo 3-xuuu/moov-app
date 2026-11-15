@@ -10,6 +10,12 @@ export function centerUrl(platformOrigin: string, slug: string, path: string): s
   return `${url.protocol}//${slug}.${url.host}${path}`;
 }
 
+/** Tên miền của một trung tâm ("abc.app.moovpark.com") để hiển thị. Chưa có origin (lượt render ở server) thì chỉ slug. */
+export function centerHost(platformOrigin: string | null, slug: string | undefined): string {
+  if (!slug) return '';
+  return platformOrigin ? new URL(centerUrl(platformOrigin, slug, '/')).host : slug;
+}
+
 /** @param centerOrigin origin của trang một trung tâm */
 export function platformUrl(centerOrigin: string, path: string): string {
   const url = new URL(centerOrigin);

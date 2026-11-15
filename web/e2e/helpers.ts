@@ -96,6 +96,17 @@ export async function signInAsMoovAdmin(page: Page) {
   await page.waitForURL('http://app.localhost:3000/centers');
   await page.getByRole('link', { name: /Moov admin/ }).click();
   await page.waitForURL('http://app.localhost:3000/moov-admin');
+  await expect(page.getByRole('heading', { level: 1, name: 'Tổng quan nền tảng' })).toBeVisible();
+}
+
+/** Từ khu Moov admin: tìm trung tâm theo slug rồi mở trang chi tiết của nó. */
+export async function openCenterAsMoovAdmin(page: Page, center: Center) {
+  await page.goto('/moov-admin/centers');
   // exact: "Chọn trung tâm" của trang trước cũng chứa chữ "trung tâm".
   await expect(page.getByRole('heading', { level: 1, name: 'Trung tâm', exact: true })).toBeVisible();
+  await page.getByLabel('Tìm theo tên hoặc địa chỉ').fill(center.slug);
+  await page.getByLabel('Tìm theo tên hoặc địa chỉ').press('Enter');
+  await expect(page.getByText('1–1 / 1 trung tâm')).toBeVisible();
+  await page.getByRole('link', { name: center.name }).filter({ visible: true }).first().click();
+  await expect(page.getByRole('heading', { level: 1, name: center.name })).toBeVisible();
 }

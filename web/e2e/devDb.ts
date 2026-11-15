@@ -51,12 +51,19 @@ function decryptOtp(stored: string): string {
   return Buffer.concat([decipher.update(data.subarray(12, data.length - 16)), decipher.final()]).toString('utf8');
 }
 
-/** OTP mới nhất gửi tới email của học sinh (dev: email không gửi đi, mã nằm mã hoá trong hàng đợi). */
+/**
+ * OTP mới nhất gửi tới email của học sinh (dev: email không gửi đi, mã nằm mã hoá trong hàng đợi). Test gọi ngay sau khi
+ * bấm "Gửi mã", lúc request có thể chưa ghi xong hàng đợi: thử lại tới 10 giây thay vì đọc một lần (lỗi chập chờn trước đây).
+ */
 export function latestOtp(email: string): string {
   if (!/^[a-z0-9@.+-]+$/.test(email)) throw new Error('email lạ');
-  const code = sql(`SELECT payload->>'code' FROM email_outbox WHERE to_email = '${email}' AND template = 'student-otp' ORDER BY created_at DESC LIMIT 1`);
-  if (!code) throw new Error(`Không có OTP cho ${email}`);
-  return decryptOtp(code);
+  const deadline = Date.now() + 10_000;
+  for (;;) {
+    const code = sql(`SELECT payload->>'code' FROM email_outbox WHERE to_email = '${email}' AND template = 'student-otp' ORDER BY created_at DESC LIMIT 1`);
+    if (code) return decryptOtp(code);
+    if (Date.now() > deadline) throw new Error(`Không có OTP cho ${email}`);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
+  }
 }
 
 /** Mã còn dùng được của trung tâm, theo thứ tự in, dạng liền 16 ký tự. */
@@ -82,11 +89,36 @@ export function setSetting(key: string, json: string): void {
 }
 
 /**
- * Đưa trung tâm vào cảnh job mức nạp tối thiểu đã khoá tạo mã (job chỉ chạy 02:15): tạo từ 70 ngày trước, chưa nạp gì,
- * cờ MIN_TOPUP. Với mức 50 credit/tháng và 30 ngày chờ, kỳ đầu đã quá hạn và còn thiếu 50.
+ * Đưa trung tâm vào cảnh job mức nạp tối thiểu đã khoá tạo mã (job chỉ chạy 02:15): tạo từ `daysAgo` ngày trước, chưa
+ * nạp gì, cờ MIN_TOPUP. Mặc định 70 ngày: với mức 50 credit/tháng và 30 ngày chờ, kỳ đầu đã quá hạn và còn thiếu 50.
  */
-export function blockForMinTopup(slug: string): void {
-  if (!/^[a-z0-9-]+$/.test(slug)) throw new Error('slug lạ');
-  sql(`UPDATE centers SET created_at = now() - interval '70 days', code_issuing_blocked = true,
+export function blockForMinTopup(slug: string, daysAgo = 70): void {
+  if (!/^[a-z0-9-]+$/.test(slug) || !Number.isInteger(daysAgo) || daysAgo <= 0) throw new Error('slug hoặc số ngày lạ');
+  sql(`UPDATE centers SET created_at = now() - make_interval(days => ${daysAgo}), code_issuing_blocked = true,
               code_issuing_blocked_reason = 'MIN_TOPUP' WHERE slug = '${slug}'`);
+}
+
+/** Miễn mức nạp tối thiểu (dọn sau test): trung tâm e2e cũ không chen vào danh sách "sắp quá hạn" của lượt sau. */
+export function exemptFromMinTopup(slug: string): void {
+  if (!/^[a-z0-9-]+$/.test(slug)) throw new Error('slug lạ');
+  sql(`UPDATE centers SET min_topup_exempt = true WHERE slug = '${slug}'`);
+}
+
+/** Một đơn nạp đang chờ thanh toán của trung tâm (người tạo là chủ trung tâm), như khách bỏ dở trên trang VNPAY. */
+export function pendingTopup(slug: string, credits: number): void {
+  if (!/^[a-z0-9-]+$/.test(slug) || !Number.isInteger(credits) || credits <= 0) throw new Error('slug hoặc credits lạ');
+  sql(`INSERT INTO topup_orders (id, center_id, request_id, credits, amount_vnd, status, created_by, expires_at)
+       SELECT gen_random_uuid(), c.id, gen_random_uuid(), ${credits}, ${credits * 1000}, 'PENDING', m.staff_user_id,
+              now() + interval '15 minutes'
+         FROM centers c JOIN center_members m ON m.center_id = c.id AND m.role = 'OWNER'
+        WHERE c.slug = '${slug}'`);
+}
+
+/** Một khoá nháp của trung tâm (người tạo là chủ trung tâm), cho kịch bản Moov admin gỡ nội dung. */
+export function draftCourse(slug: string, title: string): void {
+  if (!/^[a-z0-9-]+$/.test(slug) || !/^[\p{L}\d .-]+$/u.test(title)) throw new Error('slug hoặc tên lạ');
+  sql(`INSERT INTO courses (center_id, title, created_by)
+       SELECT c.id, '${title}', m.staff_user_id
+         FROM centers c JOIN center_members m ON m.center_id = c.id AND m.role = 'OWNER'
+        WHERE c.slug = '${slug}'`);
 }

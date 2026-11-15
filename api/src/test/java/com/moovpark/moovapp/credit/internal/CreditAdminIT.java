@@ -2,6 +2,7 @@ package com.moovpark.moovapp.credit.internal;
 
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
+import com.moovpark.moovapp.testsupport.QueryCounter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -199,6 +200,55 @@ class CreditAdminIT {
         mvc.perform(get("/api/moov-admin/centers/" + centerId + "/credit-ledger?size=2&page=2").cookie(admin.cookie()))
                 .andExpect(jsonPath("$.entries.items.length()").value(1))
                 .andExpect(jsonPath("$.entries.items[0].delta").value(1));
+    }
+
+    @Test
+    void theMoovAdminSeesWhoDidEachEntryIncludingMoovStaff() throws Exception {
+        adjust(centerId, 7, "Tặng pilot", UUID.randomUUID())
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.actorName").value("Fixture"));
+
+        mvc.perform(get("/api/moov-admin/centers/" + centerId + "/credit-ledger").cookie(admin.cookie()))
+                .andExpect(jsonPath("$.entries.items[0].actorStaffId").value(admin.id().toString()))
+                .andExpect(jsonPath("$.entries.items[0].actorName").value("Fixture"))
+                .andExpect(jsonPath("$.entries.items[0].note").value("Tặng pilot"));
+    }
+
+    @Test
+    void theLedgerRunsTheSameNumberOfQueriesHowEverManyActors() throws Exception {
+        adjust(centerId, 1, "lần đầu", UUID.randomUUID()).andExpect(status().isCreated());
+        String path = "/api/moov-admin/centers/" + centerId + "/credit-ledger";
+        int few = QueryCounter.count(() -> mvc.perform(get(path).cookie(admin.cookie())).andExpect(status().isOk()));
+
+        StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
+        for (int i = 0; i < 4; i++) {
+            StaffFixtures.Admin other = fixtures.newAdmin();
+            mvc.perform(post("/api/moov-admin/centers/" + centerId + "/credit-adjustments").cookie(other.cookie())
+                            .header("Origin", StaffFixtures.ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"delta\":1,\"note\":\"người %d\",\"requestId\":\"%s\"}".formatted(i, UUID.randomUUID())))
+                    .andExpect(status().isCreated());
+        }
+        int many = QueryCounter.count(() -> mvc.perform(get(path).cookie(admin.cookie()))
+                .andExpect(jsonPath("$.entries.items.length()").value(5)));
+
+        assertThat(few).as("bộ đếm câu SQL có chạy").isPositive();
+        assertThat(many).isEqualTo(few);
+    }
+
+    @Test
+    void theWalletShowsBalanceBlockFlagAndMinimumTopUpState() throws Exception {
+        adjust(centerId, 12, "Tặng pilot", UUID.randomUUID()).andExpect(status().isCreated());
+        jdbc.update("UPDATE centers SET min_topup_exempt = true WHERE id = ?", centerId);
+
+        mvc.perform(get("/api/moov-admin/centers/" + centerId + "/wallet").cookie(admin.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(12))
+                .andExpect(jsonPath("$.codeIssuingBlocked").value(false))
+                .andExpect(jsonPath("$.minTopup.exempt").value(true));
+        UUID moov = jdbc.queryForObject("SELECT id FROM centers WHERE kind = 'MOOV'", UUID.class);
+        mvc.perform(get("/api/moov-admin/centers/" + moov + "/wallet").cookie(admin.cookie()))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CENTER_NOT_FOUND"));
+        mvc.perform(get("/api/moov-admin/centers/" + UUID.randomUUID() + "/wallet").cookie(admin.cookie()))
+                .andExpect(status().isNotFound());
     }
 
     @Test

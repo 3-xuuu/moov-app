@@ -61,6 +61,12 @@ public interface StaffMembers {
      */
     Map<UUID, String> names(UUID centerId, Collection<UUID> staffUserIds);
 
+    /**
+     * Tên của nhân sự bất kỳ (cả nhân sự Moov), một câu SELECT. CHỈ cho khu Moov admin (cột người thao tác ở sổ credit của
+     * một trung tâm); màn của trung tâm dùng {@link #names}, không bao giờ lộ tên nhân sự Moov.
+     */
+    Map<UUID, String> namesForMoovAdmin(Collection<UUID> staffUserIds);
+
     /** Chủ trung tâm đứng đầu, rồi theo thứ tự được mời. Có cả người đã bị gỡ (để mời lại). */
     PageResponse<Member> list(UUID centerId, Paging paging);
 

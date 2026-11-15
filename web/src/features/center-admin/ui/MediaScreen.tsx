@@ -8,6 +8,7 @@ import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { formatBytes } from '@/shared/formatBytes';
 
 type MediaPage = components['schemas']['PageResponseMediaView'];
 type Media = components['schemas']['MediaView'];
@@ -63,12 +64,7 @@ export function MediaScreen() {
     onError: (error) => setProblem(errorText(error)),
   });
 
-  function size(bytes: number | undefined): string {
-    const value = bytes ?? 0;
-    if (value >= 1024 ** 3) return format.number(value / 1024 ** 3, { style: 'unit', unit: 'gigabyte', maximumFractionDigits: 1 });
-    if (value >= 1024 ** 2) return format.number(value / 1024 ** 2, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 });
-    return format.number(value / 1024, { style: 'unit', unit: 'kilobyte', maximumFractionDigits: 0 });
-  }
+  const size = (bytes: number | undefined) => formatBytes(format, bytes);
 
   /** Báo sớm file chắc chắn bị từ chối, để không tải 20MB lên rồi mới biết. Server vẫn kiểm tra lại tất cả. */
   function precheck(file: File): string | null {

@@ -137,6 +137,20 @@ class StaffMembersService implements StaffMembers {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, String> namesForMoovAdmin(Collection<UUID> staffUserIds) {
+        Map<UUID, String> names = new HashMap<>();
+        if (staffUserIds.isEmpty()) {
+            return names;
+        }
+        jdbc.sql("SELECT id, full_name FROM staff_users WHERE id IN (:ids)")
+                .param("ids", staffUserIds)
+                .query((rs, i) -> names.put(rs.getObject("id", UUID.class), rs.getString("full_name")))
+                .list();
+        return names;
+    }
+
+    @Override
     @Transactional
     public Member invite(UUID centerId, String centerSlug, String centerName, UUID inviterId, Invitation invitation) {
         String email = invitation.email().trim().toLowerCase(Locale.ROOT);

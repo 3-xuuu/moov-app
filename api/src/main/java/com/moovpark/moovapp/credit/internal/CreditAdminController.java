@@ -1,9 +1,11 @@
 package com.moovpark.moovapp.credit.internal;
 
+import com.moovpark.moovapp.credit.CreditQuery;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.security.CurrentStaff;
 import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
+import com.moovpark.moovapp.staff.StaffMembers;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -21,6 +23,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /** Moov admin xem sổ và cộng trừ credit bằng tay. Quyền MOOV_ADMIN do SecurityConfig quy định. */
@@ -30,11 +35,16 @@ class CreditAdminController {
 
     private final LedgerService ledger;
     private final MinTopupService minTopup;
+    private final CreditQuery credits;
+    private final StaffMembers staff;
     private final CurrentStaff currentStaff;
 
-    CreditAdminController(LedgerService ledger, MinTopupService minTopup, CurrentStaff currentStaff) {
+    CreditAdminController(LedgerService ledger, MinTopupService minTopup, CreditQuery credits, StaffMembers staff,
+                          CurrentStaff currentStaff) {
         this.ledger = ledger;
         this.minTopup = minTopup;
+        this.credits = credits;
+        this.staff = staff;
         this.currentStaff = currentStaff;
     }
 
@@ -53,13 +63,26 @@ class CreditAdminController {
         }
     }
 
-    record EntryView(long id, String type, int delta, int balanceAfter, String note, UUID actorStaffId, java.time.Instant createdAt) {
-        static EntryView of(LedgerService.Entry e) {
-            return new EntryView(e.id(), e.type(), e.delta(), e.balanceAfter(), e.note(), e.actorStaffId(), e.createdAt());
+    /** @param actorName tên nhân sự đã thao tác (nhân sự Moov hay của trung tâm); null nếu không có người (nạp VNPAY) */
+    record EntryView(long id, String type, int delta, int balanceAfter, String note, UUID actorStaffId, String actorName,
+                     java.time.Instant createdAt) {
+        static EntryView of(LedgerService.Entry e, Map<UUID, String> names) {
+            return new EntryView(e.id(), e.type(), e.delta(), e.balanceAfter(), e.note(), e.actorStaffId(),
+                    e.actorStaffId() == null ? null : names.get(e.actorStaffId()), e.createdAt());
         }
     }
 
     record LedgerPage(int balance, PageResponse<EntryView> entries) {
+    }
+
+    /**
+     * Ví của trung tâm như chủ trung tâm thấy (A5, khối mức nạp tối thiểu ở chi tiết trung tâm): số dư, cờ khoá tạo mã,
+     * tình trạng mức nạp tối thiểu.
+     */
+    @GetMapping("/wallet")
+    CreditQuery.Wallet wallet(@PathVariable UUID centerId) {
+        return credits.wallet(centerId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không tìm thấy trung tâm."));
     }
 
     /** @param reason lý do miễn/bỏ miễn, bắt buộc và vào nhật ký thao tác */
@@ -81,7 +104,9 @@ class CreditAdminController {
     @PostMapping("/credit-adjustments")
     ResponseEntity<EntryView> adjust(@PathVariable UUID centerId, @Valid @RequestBody AdjustRequest request) {
         LedgerService.Posted posted = ledger.adjustManually(centerId, request.delta(), request.note(), request.requestId(), currentStaff.requireId());
-        return ResponseEntity.status(posted.created() ? HttpStatus.CREATED : HttpStatus.OK).body(EntryView.of(posted.entry()));
+        Map<UUID, String> names = posted.entry().actorStaffId() == null ? Map.of()
+                : staff.namesForMoovAdmin(List.of(posted.entry().actorStaffId()));
+        return ResponseEntity.status(posted.created() ? HttpStatus.CREATED : HttpStatus.OK).body(EntryView.of(posted.entry(), names));
     }
 
     @GetMapping("/credit-ledger")
@@ -89,7 +114,11 @@ class CreditAdminController {
         int balance = ledger.balanceOf(centerId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không tìm thấy trung tâm."));
         Paging paging = Paging.of(page, size);
-        var items = ledger.history(centerId, paging.size(), paging.offset()).stream().map(EntryView::of).toList();
+        var entries = ledger.history(centerId, paging.size(), paging.offset());
+        // Moov admin thấy cả tên nhân sự Moov (trung tâm thì không, xem WalletService). Một câu SELECT cho cả trang.
+        Map<UUID, String> names = staff.namesForMoovAdmin(
+                entries.stream().map(LedgerService.Entry::actorStaffId).filter(Objects::nonNull).distinct().toList());
+        var items = entries.stream().map(e -> EntryView.of(e, names)).toList();
         return new LedgerPage(balance, new PageResponse<>(items, paging.page(), paging.size(), ledger.count(centerId)));
     }
 }

@@ -26,7 +26,9 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -61,6 +63,10 @@ class MinTopupService {
     /** Lý do khoá do job này đặt. Cờ do lý do khác không bị job gỡ. */
     static final String BLOCK_REASON = "MIN_TOPUP";
     static final String TEMPLATE = "min-topup-reminder";
+    /** Cột của {@link CenterRow}, một chỗ cho mọi câu SELECT dùng {@link #centerRow}. */
+    private static final String CENTER_COLUMNS = """
+            id, slug, name, timezone, min_topup_exempt, code_issuing_blocked, code_issuing_blocked_reason, created_at,
+            credit_balance""";
 
     record RunResult(int checked, int blocked, int unblocked, int reminded) {
     }
@@ -90,10 +96,11 @@ class MinTopupService {
      * @param dueDeadline  hạn của kỳ gần nhất đã quá hạn (hoặc hạn sắp tới khi due = 0)
      * @param remindDeadline hạn của kỳ vừa kết thúc, dùng cho email nhắc
      * @param nextDeadline hạn của kỳ kế tiếp sẽ tới hạn (kỳ thứ due + 1), cho màn Ví
+     * @param overdueSince hạn của kỳ ĐẦU TIÊN còn thiếu (trễ lâu nhất), cho màn Ví và Moov admin khi đã quá hạn
      */
     private record Evaluation(int completed, int due, int periodCredits, long toppedUp, long required,
                               LocalDate reminderPeriodStart, LocalDate dueDeadline, LocalDate remindDeadline,
-                              LocalDate nextDeadline) {
+                              LocalDate nextDeadline, LocalDate overdueSince) {
 
         boolean blockedNow() {
             return due > 0 && toppedUp < required;
@@ -145,9 +152,7 @@ class MinTopupService {
 
     private RunResult runLocked(Instant now) {
         Config config = config();
-        List<CenterRow> centers = jdbc.sql("""
-                        SELECT id, slug, name, timezone, min_topup_exempt, code_issuing_blocked,
-                               code_issuing_blocked_reason, created_at, credit_balance
+        List<CenterRow> centers = jdbc.sql("SELECT " + CENTER_COLUMNS + """
                           FROM centers
                          WHERE kind = 'CENTER' AND status = 'ACTIVE'
                          ORDER BY created_at, id""")
@@ -155,9 +160,7 @@ class MinTopupService {
                 .list();
         List<UUID> centerIds = centers.stream().map(CenterRow::id).toList();
         Map<UUID, OwnerContact> owners = staff.ownerContacts(centerIds);
-        // Một câu SELECT cho cả danh sách. TOPUP không thể có trước khi trung tâm tồn tại (FK), nên tổng từ đầu
-        // chính là tổng từ ngày tạo.
-        Map<UUID, Long> toppedUpByCenter = topups(centerIds);
+        Map<UUID, Long> toppedUpByCenter = topupsOfActiveCenters();
 
         int checked = 0;
         int blocked = 0;
@@ -241,8 +244,12 @@ class MinTopupService {
         LocalDate remindDeadline = periodEnd(created, Math.max(completed, 1), config.period())
                 .plusDays(config.graceDays()).toLocalDate();
         LocalDate nextDeadline = periodEnd(created, due + 1, config.period()).plusDays(config.graceDays()).toLocalDate();
+        // Credit nạp cộng dồn trả lần lượt từng kỳ, nên kỳ thứ floor(toppedUp / credits) + 1 là kỳ đầu tiên còn thiếu.
+        int paidPeriods = config.credits() > 0 ? (int) Math.min(due, toppedUp / config.credits()) : due;
+        LocalDate overdueSince = periodEnd(created, Math.min(Math.max(due, 1), paidPeriods + 1), config.period())
+                .plusDays(config.graceDays()).toLocalDate();
         return new Evaluation(completed, due, config.credits(), toppedUp, required, reminderStart, dueDeadline, remindDeadline,
-                nextDeadline);
+                nextDeadline, overdueSince);
     }
 
     private static long periodsBetween(ZonedDateTime created, ZonedDateTime now, String period) {
@@ -254,6 +261,23 @@ class MinTopupService {
 
     private static ZonedDateTime periodEnd(ZonedDateTime created, int periods, String kind) {
         return "YEAR".equals(kind) ? created.plusYears(periods) : created.plusMonths(periods);
+    }
+
+    /**
+     * Tổng TOPUP của mọi trung tâm ACTIVE, một câu SELECT không có danh sách id (danh sách {@code IN} dài vượt giới hạn tham
+     * số của Postgres khi có hàng chục nghìn trung tâm). TOPUP không thể có trước khi trung tâm tồn tại (FK), nên tổng từ
+     * đầu chính là tổng từ ngày tạo.
+     */
+    private Map<UUID, Long> topupsOfActiveCenters() {
+        Map<UUID, Long> totals = new HashMap<>();
+        jdbc.sql("""
+                        SELECT l.center_id, SUM(l.delta) AS total
+                          FROM credit_ledger l JOIN centers c ON c.id = l.center_id
+                         WHERE l.entry_type = 'TOPUP' AND c.kind = 'CENTER' AND c.status = 'ACTIVE'
+                         GROUP BY l.center_id""")
+                .query((rs, i) -> totals.put(rs.getObject("center_id", UUID.class), rs.getLong("total")))
+                .list();
+        return totals;
     }
 
     private Map<UUID, Long> topups(Collection<UUID> centerIds) {
@@ -362,10 +386,7 @@ class MinTopupService {
 
     /** Rỗng nếu không có trung tâm loại CENTER này. Màn Ví đọc dòng này một lần rồi đưa vào {@link #status(CenterRow)}. */
     Optional<CenterRow> loadCenter(UUID centerId) {
-        return jdbc.sql("""
-                        SELECT id, slug, name, timezone, min_topup_exempt, code_issuing_blocked,
-                               code_issuing_blocked_reason, created_at, credit_balance
-                          FROM centers WHERE id = :id AND kind = 'CENTER'""")
+        return jdbc.sql("SELECT " + CENTER_COLUMNS + " FROM centers WHERE id = :id AND kind = 'CENTER'")
                 .param("id", centerId).query(MinTopupService::centerRow).optional();
     }
 
@@ -396,22 +417,60 @@ class MinTopupService {
      */
     CreditQuery.MinTopup status(CenterRow center) {
         Config config = config();
+        long toppedUp = config.disabled() ? 0 : topups(List.of(center.id())).getOrDefault(center.id(), 0L);
+        return status(center, config, Instant.now(), toppedUp);
+    }
+
+    private CreditQuery.MinTopup status(CenterRow center, Config config, Instant now, long toppedUp) {
         if (config.disabled()) {
             return new CreditQuery.MinTopup(0, config.period(), center.exempt(), 0, 0, null, false);
         }
-        long toppedUp = topups(List.of(center.id())).getOrDefault(center.id(), 0L);
         if (center.exempt()) {
             return new CreditQuery.MinTopup(config.credits(), config.period(), true, toppedUp, 0, null, false);
         }
-        Evaluation evaluation = evaluate(center, config, Instant.now(), toppedUp);
+        Evaluation evaluation = evaluate(center, config, now, toppedUp);
         if (evaluation.blockedNow()) {
             return new CreditQuery.MinTopup(config.credits(), config.period(), false, toppedUp,
-                    evaluation.required() - toppedUp, evaluation.dueDeadline(), true);
+                    evaluation.required() - toppedUp, evaluation.overdueSince(), true);
         }
         // Chưa quá hạn: số còn thiếu cho kỳ kế tiếp sẽ tới hạn (credit nạp trước được cộng dồn).
         long nextRequired = (long) config.credits() * (evaluation.due() + 1);
         return new CreditQuery.MinTopup(config.credits(), config.period(), false, toppedUp,
                 Math.max(0, nextRequired - toppedUp), evaluation.nextDeadline(), false);
+    }
+
+    /**
+     * Trung tâm ACTIVE còn thiếu mức nạp tối thiểu và đã quá hạn hoặc tới hạn trong {@code withinDays} ngày, cho tổng quan
+     * Moov admin (Figma V6-08). Hạn gần trước (quá hạn lâu nhất đứng đầu: hạn của kỳ đầu tiên còn thiếu). Chỉ đọc, cùng
+     * luật với {@link #status}. Hai câu SELECT cho mọi trung tâm (như job), không một câu mỗi trung tâm; chi phí tăng theo
+     * số trung tâm ACTIVE, chấp nhận được vì chỉ Moov admin mở (màn tổng quan giữ dữ liệu 1 phút).
+     */
+    CreditQuery.MinTopupWatch watch(int withinDays, int limit) {
+        Config config = config();
+        List<CenterRow> centers = jdbc.sql("SELECT " + CENTER_COLUMNS + " FROM centers WHERE kind = 'CENTER' AND status = 'ACTIVE'")
+                .query(MinTopupService::centerRow)
+                .list();
+        long exempt = centers.stream().filter(CenterRow::exempt).count();
+        if (config.disabled()) {
+            return new CreditQuery.MinTopupWatch(List.of(), 0, exempt, config.graceDays());
+        }
+        List<CenterRow> bound = centers.stream().filter(center -> !center.exempt()).toList();
+        Map<UUID, Long> toppedUp = topupsOfActiveCenters();
+        Instant now = Instant.now();
+        List<CreditQuery.MinTopupWatchItem> items = new ArrayList<>();
+        for (CenterRow center : bound) {
+            CreditQuery.MinTopup state = status(center, config, now, toppedUp.getOrDefault(center.id(), 0L));
+            LocalDate today = LocalDate.ofInstant(now, ZoneId.of(center.timezone()));
+            if (state.shortfall() <= 0 || (!state.overdue() && state.deadline().isAfter(today.plusDays(withinDays)))) {
+                continue;
+            }
+            items.add(new CreditQuery.MinTopupWatchItem(center.id(), center.slug(), center.name(), state.shortfall(),
+                    state.deadline(), ChronoUnit.DAYS.between(today, state.deadline()), state.overdue(), center.blocked()));
+        }
+        items.sort(Comparator.comparing(CreditQuery.MinTopupWatchItem::deadline)
+                .thenComparing(CreditQuery.MinTopupWatchItem::name, String.CASE_INSENSITIVE_ORDER));
+        return new CreditQuery.MinTopupWatch(List.copyOf(items.subList(0, Math.min(limit, items.size()))), items.size(),
+                exempt, config.graceDays());
     }
 
     // ── Moov admin miễn trung tâm ─────────────────────────────────────────────

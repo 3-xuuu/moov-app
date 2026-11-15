@@ -1,5 +1,5 @@
-import { CentersScreen } from '@/features/moov-admin/ui/CentersScreen';
+import { OverviewScreen } from '@/features/moov-admin/ui/OverviewScreen';
 
-export default function MoovAdminCentersPage() {
-  return <CentersScreen />;
+export default function MoovAdminOverviewPage() {
+  return <OverviewScreen />;
 }

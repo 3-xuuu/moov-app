@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 
-type Tone = 'positive' | 'warning' | 'neutral' | 'accent';
+type Tone = 'positive' | 'warning' | 'negative' | 'neutral' | 'accent';
 
 const TONES: Record<Tone, string> = {
   positive: 'bg-pill-positive-bg text-pill-positive-ink',
   warning: 'bg-pill-warning-bg text-pill-warning-ink',
+  negative: 'bg-pill-negative-bg text-pill-negative-ink',
   neutral: 'bg-pill-neutral-bg text-pill-neutral-ink',
   accent: 'bg-accent-soft text-accent-ink',
 };

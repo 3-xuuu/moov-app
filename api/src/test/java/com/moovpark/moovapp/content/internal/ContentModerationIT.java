@@ -4,6 +4,7 @@ import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.content.PublishedCourses;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
+import com.moovpark.moovapp.testsupport.QueryCounter;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,7 +21,9 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -96,6 +99,58 @@ class ContentModerationIT {
         // Bản xuất bản và dòng khoá vẫn còn: báo cáo cũ, mã đã phát và lần thi đang dở không mất dữ liệu.
         assertThat(jdbc.queryForObject("SELECT count(*) FROM course_versions WHERE id = ?", Long.class, version)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM courses WHERE id = ?", Long.class, course)).isEqualTo(1);
+    }
+
+    @Test
+    void theMoovAdminListsACentersCoursesAndMediaIncludingRemovedCourses() throws Exception {
+        UUID second = jdbc.queryForObject("""
+                        INSERT INTO courses (center_id, title, created_by, is_library) VALUES (?, 'Khoá thứ hai', ?, true)
+                        RETURNING id""", UUID.class, ownerCenter, ownerStaff);
+        removeCourse().andExpect(status().isNoContent());
+        StaffFixtures.Admin admin = fixtures.newAdmin();
+
+        // Khoá đang có trước, khoá đã gỡ sau; centersUsing = số trung tâm còn dạy (bị ảnh hưởng nếu gỡ).
+        mvc.perform(get("/api/moov-admin/content/courses").param("center", ownerCenter.toString()).cookie(admin.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.items[0].id").value(second.toString()))
+                .andExpect(jsonPath("$.items[0].library").value(true))
+                .andExpect(jsonPath("$.items[0].removedAt").doesNotExist())
+                .andExpect(jsonPath("$.items[1].id").value(course.toString()))
+                .andExpect(jsonPath("$.items[1].removedAt").isNotEmpty())
+                .andExpect(jsonPath("$.items[1].centersUsing").value(0));
+        mvc.perform(get("/api/moov-admin/content/courses").param("center", customerCenter.toString()).cookie(admin.cookie()))
+                .andExpect(jsonPath("$.total").value(0));
+
+        mvc.perform(get("/api/moov-admin/content/media").param("center", ownerCenter.toString()).cookie(admin.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(media.toString()))
+                .andExpect(jsonPath("$.items[0].url").isNotEmpty());
+        mvc.perform(get("/api/moov-admin/content/media").cookie(admin.cookie())).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void theContentListsRunTheSameNumberOfQueriesHowEverManyItems() throws Exception {
+        StaffFixtures.Admin admin = fixtures.newAdmin();
+        String center = ownerCenter.toString();
+        int fewCourses = QueryCounter.count(() -> mvc.perform(get("/api/moov-admin/content/courses").param("center", center)
+                .cookie(admin.cookie())).andExpect(status().isOk()));
+        int fewMedia = QueryCounter.count(() -> mvc.perform(get("/api/moov-admin/content/media").param("center", center)
+                .cookie(admin.cookie())).andExpect(status().isOk()));
+
+        for (int i = 0; i < 3; i++) {
+            jdbc.update("INSERT INTO courses (center_id, title, created_by) VALUES (?, ?, ?)", ownerCenter, "Khoá " + i, ownerStaff);
+            insertMedia();
+        }
+        int manyCourses = QueryCounter.count(() -> mvc.perform(get("/api/moov-admin/content/courses").param("center", center)
+                .cookie(admin.cookie())).andExpect(jsonPath("$.items.length()").value(4)));
+        int manyMedia = QueryCounter.count(() -> mvc.perform(get("/api/moov-admin/content/media").param("center", center)
+                .cookie(admin.cookie())).andExpect(jsonPath("$.items.length()").value(4)));
+
+        assertThat(fewCourses).as("bộ đếm câu SQL có chạy").isPositive();
+        assertThat(manyCourses).isEqualTo(fewCourses);
+        assertThat(manyMedia).isEqualTo(fewMedia);
     }
 
     @Test

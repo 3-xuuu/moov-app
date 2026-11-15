@@ -99,4 +99,10 @@ class CreditQueryService implements CreditQuery {
                 .list();
         return new LedgerPage(items, total);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public MinTopupWatch minTopupWatch(int withinDays, int limit) {
+        return minTopup.watch(withinDays, limit);
+    }
 }

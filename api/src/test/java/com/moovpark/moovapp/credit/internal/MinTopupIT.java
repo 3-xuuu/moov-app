@@ -172,6 +172,21 @@ class MinTopupIT {
     }
 
     @Test
+    void overdueForSeveralPeriodsCountsFromTheFirstUnpaidPeriod() {
+        // Tạo 130 ngày trước, mức 50/tháng, chờ 30 ngày: ba kỳ đã quá hạn (hạn khoảng ngày 60, 91, 121). Nạp 50 trả kỳ 1,
+        // nên trễ từ hạn của kỳ 2 (tạo + 2 tháng + 30 ngày), không phải hạn của kỳ 3 vừa qua.
+        centerCreatedDaysAgo(130);
+        topUp(50);
+
+        java.time.LocalDate created = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).minusDays(130);
+        assertThat(service.status(service.loadCenter(centerId).orElseThrow())).satisfies(status -> {
+            assertThat(status.overdue()).isTrue();
+            assertThat(status.shortfall()).isEqualTo(100);
+            assertThat(status.deadline()).isEqualTo(created.plusMonths(2).plusDays(30));
+        });
+    }
+
+    @Test
     void toppingUpAheadKeepsTheCenterOpenAcrossPeriods() {
         centerCreatedDaysAgo(70);
 

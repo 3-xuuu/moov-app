@@ -10,13 +10,15 @@ import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { AppShell } from '@/shared/ui/AppShell';
 import { Button } from '@/shared/ui/Button';
-import { HomeIcon, ListIcon, SettingsIcon } from '@/shared/ui/icons';
+import { ChartIcon, HomeIcon, ListIcon, ReceiptIcon, SettingsIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 
 type StaffProfile = components['schemas']['StaffProfile'];
 
 const NAV = [
-  { href: '/moov-admin', label: 'centers', icon: HomeIcon },
+  { href: '/moov-admin', label: 'overview', icon: ChartIcon },
+  { href: '/moov-admin/centers', label: 'centers', icon: HomeIcon },
+  { href: '/moov-admin/topups', label: 'topups', icon: ReceiptIcon },
   { href: '/moov-admin/settings', label: 'settings', icon: SettingsIcon },
   { href: '/moov-admin/audit-log', label: 'auditLog', icon: ListIcon },
 ] as const;
@@ -41,8 +43,8 @@ export function MoovAdminGate({ children }: { children: ReactNode }) {
       href: item.href,
       label: t(`nav.${item.label}`),
       icon: item.icon,
-      // Danh sách trung tâm cũng sáng khi đang xem một trung tâm.
-      active: item.href === '/moov-admin' ? pathname === '/moov-admin' || pathname.startsWith('/moov-admin/centers') : pathname.startsWith(item.href),
+      // Tổng quan chỉ sáng ở đúng trang của nó; mục khác sáng cả ở trang con (Trung tâm khi xem một trung tâm).
+      active: item.href === '/moov-admin' ? pathname === '/moov-admin' : pathname.startsWith(item.href),
     }));
     return (
       <AppShell

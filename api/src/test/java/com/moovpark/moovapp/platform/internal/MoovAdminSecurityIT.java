@@ -57,6 +57,10 @@ class MoovAdminSecurityIT {
                     .content("{\"value\":3}"), c),
             c -> withCookie(get("/api/moov-admin/audit-log"), c),
             c -> withCookie(get("/api/moov-admin/overview"), c),
+            c -> withCookie(get("/api/moov-admin/topups"), c),
+            c -> withCookie(get("/api/moov-admin/centers/" + SOME_ID + "/wallet"), c),
+            c -> withCookie(get("/api/moov-admin/content/courses").param("center", SOME_ID.toString()), c),
+            c -> withCookie(get("/api/moov-admin/content/media").param("center", SOME_ID.toString()), c),
             c -> withCookie(post("/api/moov-admin/content/courses/" + SOME_ID + "/remove").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"reason\":\"test\"}"), c),
             c -> withCookie(post("/api/moov-admin/content/media/" + SOME_ID + "/remove").contentType(MediaType.APPLICATION_JSON)

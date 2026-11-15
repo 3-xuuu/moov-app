@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
@@ -11,6 +11,7 @@ import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { useReplaceQuery } from '@/shared/useReplaceQuery';
 import { COURSES_KEY } from '../CoursesScreen';
 import { StudentAvatarMark } from './StudentAvatarMark';
 import { PAGE_SIZE, useExportJob, useRequestExport, useStudentRows, type StatusFilter, type StudentRow } from './queries';
@@ -29,23 +30,21 @@ export function StudentsScreen() {
   const errorText = useErrorMessage();
   // Bộ lọc và trang nằm trên URL (?course=&status=&page=): mở một học sinh rồi quay lại thì danh sách giữ nguyên chỗ cũ.
   const params = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
+  const replaceQuery = useReplaceQuery();
   const courseId = params.get('course');
   const statusParam = params.get('status');
   const status: StatusFilter = FILTERS.find((filter) => filter === statusParam) ?? 'ALL';
   const page = Math.max(0, Math.floor(Number(params.get('page') ?? 0)) || 0);
-  const update = (next: { course?: string | null; status?: StatusFilter; page: number }) => {
-    const query = new URLSearchParams(params);
-    if (next.course !== undefined) {
-      if (next.course) query.set('course', next.course);
-      else query.delete('course');
-    }
-    if (next.status) query.set('status', next.status);
-    if (next.page > 0) query.set('page', String(next.page));
-    else query.delete('page');
-    router.replace(query.size > 0 ? `${pathname}?${query}` : pathname, { scroll: false });
-  };
+  const update = (next: { course?: string | null; status?: StatusFilter; page: number }) =>
+    replaceQuery((query) => {
+      if (next.course !== undefined) {
+        if (next.course) query.set('course', next.course);
+        else query.delete('course');
+      }
+      if (next.status) query.set('status', next.status);
+      if (next.page > 0) query.set('page', String(next.page));
+      else query.delete('page');
+    });
   const rows = useStudentRows(courseId, status, page);
   // Cùng key và hình dạng với form tạo lô mã: khoá riêng và khoá kho đã thêm.
   const courses = useQuery({

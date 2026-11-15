@@ -1188,7 +1188,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/moov-admin/settings": {
+    "/api/moov-admin/topups": {
         parameters: {
             query?: never;
             header?: never;
@@ -1196,6 +1196,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list_7"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moov-admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1212,6 +1228,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moov-admin/content/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["media"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moov-admin/content/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["courses_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1252,6 +1300,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/moov-admin/centers/{centerId}/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["wallet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/moov-admin/centers/{centerId}/credit-ledger": {
         parameters: {
             query?: never;
@@ -1275,7 +1339,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_8"];
+        get: operations["list_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1483,7 +1547,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1950,6 +2014,7 @@ export interface components {
             note?: string;
             /** Format: uuid */
             actorStaffId?: string;
+            actorName?: string;
             /** Format: date-time */
             createdAt?: string;
         };
@@ -2405,17 +2470,143 @@ export interface components {
             logoUrl?: string;
             icons?: components["schemas"]["IconUrls"];
         };
+        PageResponseTopupOrderRow: {
+            items?: components["schemas"]["TopupOrderRow"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        TopupOrderRow: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            centerId?: string;
+            centerSlug?: string;
+            centerName?: string;
+            /** Format: int32 */
+            credits?: number;
+            /** Format: int64 */
+            amountVnd?: number;
+            status?: string;
+            failureCode?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: date-time */
+            paidAt?: string;
+            /** Format: date-time */
+            lastCheckedAt?: string;
+        };
+        MinTopupWatch: {
+            items?: components["schemas"]["MinTopupWatchItem"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int64 */
+            exempt?: number;
+            /** Format: int32 */
+            graceDays?: number;
+        };
+        MinTopupWatchItem: {
+            /** Format: uuid */
+            centerId?: string;
+            slug?: string;
+            name?: string;
+            /** Format: int64 */
+            shortfall?: number;
+            /** Format: date */
+            deadline?: string;
+            /** Format: int64 */
+            daysLeft?: number;
+            overdue?: boolean;
+            blocked?: boolean;
+        };
         Overview: {
+            month?: string;
+            centers?: components["schemas"]["OverviewCenters"];
+            codes?: components["schemas"]["OverviewCodes"];
+            students?: components["schemas"]["OverviewStudents"];
+            topups?: components["schemas"]["TopupSummary"];
+            minTopup?: components["schemas"]["MinTopupWatch"];
+        };
+        OverviewCenters: {
             /** Format: int64 */
-            centers?: number;
+            total?: number;
             /** Format: int64 */
-            codeBatches?: number;
+            active?: number;
             /** Format: int64 */
-            codesCreated?: number;
+            suspended?: number;
             /** Format: int64 */
-            codesActivated?: number;
+            closed?: number;
             /** Format: int64 */
-            students?: number;
+            exempt?: number;
+        };
+        OverviewCodes: {
+            /** Format: int64 */
+            batches?: number;
+            /** Format: int64 */
+            created?: number;
+            /** Format: int64 */
+            createdThisMonth?: number;
+            /** Format: int64 */
+            activated?: number;
+        };
+        OverviewStudents: {
+            /** Format: int64 */
+            total?: number;
+            /** Format: int64 */
+            learning?: number;
+            /** Format: int64 */
+            newLast7Days?: number;
+        };
+        TopupMonth: {
+            month?: string;
+            /** Format: int64 */
+            credits?: number;
+            /** Format: int64 */
+            amountVnd?: number;
+            /** Format: int64 */
+            orders?: number;
+        };
+        TopupSummary: {
+            months?: components["schemas"]["TopupMonth"][];
+            /** Format: int64 */
+            pending?: number;
+        };
+        PageResponseMediaView: {
+            items?: components["schemas"]["MediaView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        ModeratedCourse: {
+            /** Format: uuid */
+            id?: string;
+            title?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            publishedAt?: string;
+            library?: boolean;
+            /** Format: int64 */
+            centersUsing?: number;
+            /** Format: date-time */
+            removedAt?: string;
+        };
+        PageResponseModeratedCourse: {
+            items?: components["schemas"]["ModeratedCourse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
         };
         PageResponseSummary: {
             items?: components["schemas"]["Summary"][];
@@ -2436,6 +2627,30 @@ export interface components {
             createdAt?: string;
             /** Format: int32 */
             creditBalance?: number;
+        };
+        MinTopup: {
+            /** Format: int32 */
+            periodCredits?: number;
+            period?: string;
+            exempt?: boolean;
+            /** Format: int64 */
+            toppedUp?: number;
+            /** Format: int64 */
+            shortfall?: number;
+            /** Format: date */
+            deadline?: string;
+            overdue?: boolean;
+        };
+        Wallet: {
+            /** Format: int32 */
+            balance?: number;
+            codeIssuingBlocked?: boolean;
+            blockedReason?: string;
+            /** Format: int64 */
+            toppedUpThisMonth?: number;
+            /** Format: int64 */
+            spentThisMonth?: number;
+            minTopup?: components["schemas"]["MinTopup"];
         };
         LedgerPage: {
             /** Format: int32 */
@@ -2483,30 +2698,6 @@ export interface components {
             /** @enum {string} */
             role?: "TEACHER" | "OWNER";
             logoUrl?: string;
-        };
-        MinTopup: {
-            /** Format: int32 */
-            periodCredits?: number;
-            period?: string;
-            exempt?: boolean;
-            /** Format: int64 */
-            toppedUp?: number;
-            /** Format: int64 */
-            shortfall?: number;
-            /** Format: date */
-            deadline?: string;
-            overdue?: boolean;
-        };
-        Wallet: {
-            /** Format: int32 */
-            balance?: number;
-            codeIssuingBlocked?: boolean;
-            blockedReason?: string;
-            /** Format: int64 */
-            toppedUpThisMonth?: number;
-            /** Format: int64 */
-            spentThisMonth?: number;
-            minTopup?: components["schemas"]["MinTopup"];
         };
         LedgerRow: {
             /** Format: int64 */
@@ -2676,15 +2867,6 @@ export interface components {
         };
         PageResponseMember: {
             items?: components["schemas"]["Member"][];
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-            /** Format: int64 */
-            total?: number;
-        };
-        PageResponseMediaView: {
-            items?: components["schemas"]["MediaView"][];
             /** Format: int32 */
             page?: number;
             /** Format: int32 */
@@ -4908,6 +5090,31 @@ export interface operations {
     };
     list_7: {
         parameters: {
+            query?: {
+                status?: string;
+                center?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseTopupOrderRow"];
+                };
+            };
+        };
+    };
+    list_8: {
+        parameters: {
             query?: never;
             header?: never;
             path?: never;
@@ -4942,6 +5149,55 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Overview"];
+                };
+            };
+        };
+    };
+    media: {
+        parameters: {
+            query: {
+                center: string;
+                kind?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseMediaView"];
+                };
+            };
+        };
+    };
+    courses_1: {
+        parameters: {
+            query: {
+                center: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseModeratedCourse"];
                 };
             };
         };
@@ -4993,6 +5249,28 @@ export interface operations {
             };
         };
     };
+    wallet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                centerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Wallet"];
+                };
+            };
+        };
+    };
     history: {
         parameters: {
             query?: {
@@ -5018,7 +5296,7 @@ export interface operations {
             };
         };
     };
-    list_8: {
+    list_9: {
         parameters: {
             query?: {
                 centerId?: string;
@@ -5301,7 +5579,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: {
                 page?: number;

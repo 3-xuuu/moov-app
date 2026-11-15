@@ -38,7 +38,8 @@ public interface CreditQuery {
      * @param period        {@code MONTH} hoặc {@code YEAR}
      * @param toppedUp      tổng credit đã nạp qua cổng từ ngày tạo trung tâm (credit Moov cộng tay không tính)
      * @param shortfall     số credit còn thiếu: tới hạn {@code deadline} nếu chưa quá hạn, hoặc để hết khoá nếu đã quá hạn
-     * @param deadline      hạn của kỳ gần nhất phải đủ; null khi được miễn hoặc quy định tắt
+     * @param deadline      chưa quá hạn: hạn sắp tới phải đủ; đã quá hạn: hạn của kỳ đầu tiên còn thiếu (trễ từ ngày này).
+     *                      Null khi được miễn hoặc quy định tắt
      * @param overdue       đã quá hạn mà chưa nạp đủ (job khoá tạo mã, hoặc sẽ khoá ở lần chạy tới)
      */
     record MinTopup(int periodCredits, String period, boolean exempt, long toppedUp, long shortfall, LocalDate deadline,
@@ -67,4 +68,27 @@ public interface CreditQuery {
 
     /** Một trang sổ của trung tâm, mới nhất trước. {@code type} null là mọi loại. Hai câu SELECT dù trang dài bao nhiêu. */
     LedgerPage ledger(UUID centerId, EntryType type, int limit, long offset);
+
+    /**
+     * Một trung tâm còn thiếu mức nạp tối thiểu (tổng quan Moov admin, Figma V6-08).
+     *
+     * @param deadline hạn của kỳ đầu tiên còn thiếu ({@code overdue}) hoặc hạn sắp tới
+     * @param daysLeft số ngày từ hôm nay (lịch của trung tâm) tới hạn: âm là đã quá chừng ấy ngày
+     * @param blocked  đang bị khoá tạo mã (vì bất kỳ lý do gì)
+     */
+    record MinTopupWatchItem(UUID centerId, String slug, String name, long shortfall, LocalDate deadline, long daysLeft,
+                             boolean overdue, boolean blocked) {
+    }
+
+    /**
+     * @param items     tối đa {@code limit} trung tâm, hạn gần trước
+     * @param total     số trung tâm khớp điều kiện (có thể nhiều hơn {@code items})
+     * @param exempt    số trung tâm ACTIVE đang được miễn (pilot)
+     * @param graceDays số ngày cho nạp bù sau khi hết kỳ, trước khi bị khoá
+     */
+    record MinTopupWatch(List<MinTopupWatchItem> items, long total, long exempt, int graceDays) {
+    }
+
+    /** Trung tâm ACTIVE đã quá hạn hoặc tới hạn mức nạp tối thiểu trong {@code withinDays} ngày tới. */
+    MinTopupWatch minTopupWatch(int withinDays, int limit);
 }

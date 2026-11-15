@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
+import com.moovpark.moovapp.testsupport.QueryCounter;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -182,6 +183,33 @@ class WalletIT {
         getAs("a", ownerA, "/api/admin/wallet/ledger?size=2&page=1").andExpect(jsonPath("$.total").value(4))
                 .andExpect(jsonPath("$.items.length()").value(2)).andExpect(jsonPath("$.items[0].type").value("CODE_ISSUE"));
         getAs("a", ownerA, "/api/admin/wallet/ledger?type=REFUND").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void theLedgerPageRunsTheSameNumberOfQueriesHowEverManyRowsItHas() throws Exception {
+        StaffFixtures.Admin moov = fixtures.newAdmin();
+        // Mỗi loại dòng một lần, để lần đếm đầu đã chạy đủ mọi câu ghép (lô, mã, đơn nạp, tên).
+        everyKindOfEntry("Lớp 3A", moov.id());
+        int few = QueryCounter.count(() -> getAs("a", ownerA, "/api/admin/wallet/ledger").andExpect(status().isOk()));
+
+        everyKindOfEntry("Lớp 4B", moov.id());
+        everyKindOfEntry("Lớp 5C", moov.id());
+        int many = QueryCounter.count(() -> getAs("a", ownerA, "/api/admin/wallet/ledger")
+                .andExpect(jsonPath("$.items.length()").value(12)));
+
+        assertThat(few).as("bộ đếm câu SQL có chạy").isPositive();
+        assertThat(many).isEqualTo(few);
+    }
+
+    /** Một dòng mỗi loại: nạp, tạo lô, hoàn huỷ mã, Moov cộng tay. */
+    private void everyKindOfEntry(String label, UUID moovStaff) throws Exception {
+        topUp(centerA, 100, ownerAId);
+        UUID course = createCourse("a", ownerA, "Khoá " + label);
+        JsonNode batch = body(createBatch("a", ownerA, course, 2, label).andExpect(status().isCreated()));
+        UUID code = jdbc.queryForObject("SELECT id FROM activation_codes WHERE batch_id = ? AND seq = 1", UUID.class,
+                UUID.fromString(batch.get("id").asText()));
+        postAs("a", ownerA, "/api/admin/codes/" + code + "/cancel").andExpect(status().isOk());
+        manualAdjust(centerA, 5, moovStaff, "Tặng " + label);
     }
 
     @Test

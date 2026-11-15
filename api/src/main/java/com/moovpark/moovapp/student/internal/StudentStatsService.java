@@ -5,6 +5,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.time.ZoneOffset;
+
 @Service
 class StudentStatsService implements StudentStats {
 
@@ -16,7 +19,10 @@ class StudentStatsService implements StudentStats {
 
     @Override
     @Transactional(readOnly = true)
-    public long countStudents() {
-        return jdbc.sql("SELECT count(*) FROM students").query(Long.class).single();
+    public Counts countStudents(Instant since) {
+        return jdbc.sql("SELECT count(*) AS total, count(*) FILTER (WHERE created_at >= :since) AS since FROM students")
+                .param("since", since.atOffset(ZoneOffset.UTC))
+                .query((rs, i) -> new Counts(rs.getLong("total"), rs.getLong("since")))
+                .single();
     }
 }

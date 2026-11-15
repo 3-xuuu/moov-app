@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.payment.internal.PaymentGateway.Kind;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
+import com.moovpark.moovapp.testsupport.QueryCounter;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -490,6 +491,51 @@ class TopupSettlementIT {
 
         assertThat(orderStatus(order)).isEqualTo("PENDING");
         assertThat(balance(centerA)).isZero();
+    }
+
+    @Test
+    void theMoovAdminListsOrdersOfEveryCenterNewestFirstWithFilters() throws Exception {
+        UUID oldA = order(centerA, 100, "PAID", 60);
+        UUID pendingA = order(centerA, 200, "PENDING", 30);
+        UUID pendingB = order(centerB, 500, "PENDING", 10);
+        jdbc.update("UPDATE topup_orders SET last_checked_at = now(), failure_code = NULL WHERE id = ?", pendingA);
+        StaffFixtures.Admin admin = staff.newAdmin();
+
+        mvc.perform(get("/api/moov-admin/topups").cookie(admin.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(3))
+                .andExpect(jsonPath("$.items[0].id").value(pendingB.toString()))
+                .andExpect(jsonPath("$.items[0].centerSlug").value("center-b"))
+                .andExpect(jsonPath("$.items[0].amountVnd").value(500_000))
+                .andExpect(jsonPath("$.items[1].lastCheckedAt").isNotEmpty())
+                .andExpect(jsonPath("$.items[2].id").value(oldA.toString()))
+                .andExpect(jsonPath("$.items[2].paidAt").isNotEmpty());
+        mvc.perform(get("/api/moov-admin/topups").param("status", "PENDING").param("center", centerA.toString()).cookie(admin.cookie()))
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(pendingA.toString()))
+                .andExpect(jsonPath("$.items[0].centerName").isNotEmpty());
+        mvc.perform(get("/api/moov-admin/topups").param("status", "PAID").param("size", "1").cookie(admin.cookie()))
+                .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items.length()").value(1));
+        mvc.perform(get("/api/moov-admin/topups").param("status", "paid").cookie(admin.cookie()))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_STATUS"));
+        // Chủ trung tâm không xem được đơn của mọi trung tâm.
+        mvc.perform(get("/api/moov-admin/topups").cookie(ownerA)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void theOrderListRunsTheSameNumberOfQueriesHowEverManyOrders() throws Exception {
+        order(centerA, 100, "PENDING", 10);
+        StaffFixtures.Admin admin = staff.newAdmin();
+        int few = QueryCounter.count(() -> mvc.perform(get("/api/moov-admin/topups").cookie(admin.cookie())).andExpect(status().isOk()));
+
+        order(centerB, 200, "PAID", 20);
+        order(centerA, 300, "FAILED", 30);
+        order(centerB, 400, "PENDING", 40);
+        int many = QueryCounter.count(() -> mvc.perform(get("/api/moov-admin/topups").cookie(admin.cookie()))
+                .andExpect(jsonPath("$.items.length()").value(4)));
+
+        assertThat(few).as("bộ đếm câu SQL có chạy").isPositive();
+        assertThat(many).isEqualTo(few);
     }
 
     // ── Hỗ trợ ───────────────────────────────────────────────────────────────
