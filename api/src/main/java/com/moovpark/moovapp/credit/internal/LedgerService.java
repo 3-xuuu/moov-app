@@ -3,14 +3,21 @@ package com.moovpark.moovapp.credit.internal;
 import com.moovpark.moovapp.credit.CreditLedger;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.shared.error.ApiException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Savepoint;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
@@ -36,14 +43,20 @@ class LedgerService implements CreditLedger {
     record Posted(Entry entry, boolean created) {
     }
 
+    private static final Logger log = LoggerFactory.getLogger(LedgerService.class);
+
     private final JdbcClient jdbc;
     private final AuditLog audit;
     private final TransactionTemplate tx;
+    private final MinTopupService minTopup;
+    private final DataSource dataSource;
 
-    LedgerService(JdbcClient jdbc, AuditLog audit, TransactionTemplate tx) {
+    LedgerService(JdbcClient jdbc, AuditLog audit, TransactionTemplate tx, MinTopupService minTopup, DataSource dataSource) {
         this.jdbc = jdbc;
         this.audit = audit;
         this.tx = tx;
+        this.minTopup = minTopup;
+        this.dataSource = dataSource;
     }
 
     /**
@@ -114,7 +127,40 @@ class LedgerService implements CreditLedger {
     @Transactional(propagation = Propagation.MANDATORY)
     public int creditTopup(UUID centerId, UUID orderId, int credits) {
         requirePositive(credits);
-        return post(centerId, "TOPUP", credits, "topup:" + orderId, "topup_order", orderId.toString(), null, null).balanceAfter();
+        int balance = post(centerId, "TOPUP", credits, "topup:" + orderId, "topup_order", orderId.toString(), null, null).balanceAfter();
+        // Cùng transaction (dòng centers đang bị khoá): nạp đủ mức tối thiểu thì mở lại tạo mã ngay. Gỡ khoá là việc phụ,
+        // cộng tiền đã thu là việc chính: chạy trong savepoint, lỗi thì chỉ phần gỡ khoá rollback (kể cả lỗi SQL, vốn làm
+        // hỏng cả transaction nếu không có savepoint) và job hằng ngày gỡ sau.
+        try {
+            inSavepoint(() -> minTopup.afterTopup(centerId));
+        } catch (RuntimeException e) {
+            log.error("Không gỡ được khoá tạo mã sau khi nạp cho trung tâm {}, job hằng ngày sẽ gỡ: {}", centerId,
+                    e.getClass().getSimpleName());
+        }
+        return balance;
+    }
+
+    /**
+     * Chạy {@code work} trong một savepoint JDBC của transaction hiện tại: lỗi thì chỉ rollback về savepoint rồi ném lại.
+     * Savepoint làm tay (không {@code PROPAGATION_NESTED}) vì JpaTransactionManager của app không hỗ trợ NESTED; connection
+     * lấy bằng {@link DataSourceUtils} là connection của transaction, cũng là connection mà {@link JdbcClient} dùng.
+     */
+    private void inSavepoint(Runnable work) {
+        Connection connection = DataSourceUtils.getConnection(dataSource);
+        try {
+            Savepoint savepoint = connection.setSavepoint();
+            try {
+                work.run();
+            } catch (RuntimeException e) {
+                connection.rollback(savepoint);
+                throw e;
+            }
+            connection.releaseSavepoint(savepoint);
+        } catch (SQLException e) {
+            throw new IllegalStateException("Savepoint lỗi", e);
+        } finally {
+            DataSourceUtils.releaseConnection(connection, dataSource);
+        }
     }
 
     /** Lỗi lập trình của module gọi, không phải lỗi người dùng: dòng sổ 0 credit vi phạm ck_credit_ledger_sign. */

@@ -1316,7 +1316,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/topups/{orderId}": {
+    "/api/admin/wallet": {
         parameters: {
             query?: never;
             header?: never;
@@ -1324,6 +1324,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_8"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/wallet/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ledger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/topups/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1387,7 +1419,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_9"];
+        get: operations["get_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1499,7 +1531,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_10"];
+        get: operations["get_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1650,8 +1682,11 @@ export interface components {
             listed?: boolean;
             blocked?: boolean;
         };
-        UpdateRequest: {
+        LeaderboardUpdate: {
             enabled: boolean;
+        };
+        LeaderboardSetting: {
+            enabled?: boolean;
         };
         UpdateDirectoryRequest: {
             listed: boolean;
@@ -2449,6 +2484,64 @@ export interface components {
             role?: "TEACHER" | "OWNER";
             logoUrl?: string;
         };
+        MinTopup: {
+            /** Format: int32 */
+            periodCredits?: number;
+            period?: string;
+            exempt?: boolean;
+            /** Format: int64 */
+            toppedUp?: number;
+            /** Format: int64 */
+            shortfall?: number;
+            /** Format: date */
+            deadline?: string;
+            overdue?: boolean;
+        };
+        Wallet: {
+            /** Format: int32 */
+            balance?: number;
+            codeIssuingBlocked?: boolean;
+            blockedReason?: string;
+            /** Format: int64 */
+            toppedUpThisMonth?: number;
+            /** Format: int64 */
+            spentThisMonth?: number;
+            minTopup?: components["schemas"]["MinTopup"];
+        };
+        LedgerRow: {
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            type?: "TOPUP" | "MANUAL_ADJUST" | "CODE_ISSUE" | "CODE_CANCEL_REFUND";
+            /** Format: int32 */
+            delta?: number;
+            /** Format: int32 */
+            balanceAfter?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            batchId?: string;
+            batchLabel?: string;
+            courseTitle?: string;
+            /** Format: int32 */
+            quantity?: number;
+            /** Format: int32 */
+            codeSeq?: number;
+            /** Format: uuid */
+            orderId?: string;
+            note?: string;
+            byMoov?: boolean;
+            actorName?: string;
+        };
+        PageResponseLedgerRow: {
+            items?: components["schemas"]["LedgerRow"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
         PageResponseOrderView: {
             items?: components["schemas"]["OrderView"][];
             /** Format: int32 */
@@ -2715,6 +2808,8 @@ export interface components {
                     [key: string]: number;
                 };
             };
+            codeIssuingBlocked?: boolean;
+            blockedReason?: string;
         };
     };
     responses: never;
@@ -2900,7 +2995,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Setting"];
+                    "*/*": components["schemas"]["LeaderboardSetting"];
                 };
             };
         };
@@ -2914,7 +3009,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateRequest"];
+                "application/json": components["schemas"]["LeaderboardUpdate"];
             };
         };
         responses: {
@@ -2924,7 +3019,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Setting"];
+                    "*/*": components["schemas"]["LeaderboardSetting"];
                 };
             };
         };
@@ -4992,6 +5087,50 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Wallet"];
+                };
+            };
+        };
+    };
+    ledger: {
+        parameters: {
+            query?: {
+                type?: "TOPUP" | "MANUAL_ADJUST" | "CODE_ISSUE" | "CODE_CANCEL_REFUND";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseLedgerRow"];
+                };
+            };
+        };
+    };
+    get_9: {
+        parameters: {
+            query?: never;
+            header?: never;
             path: {
                 orderId: string;
             };
@@ -5078,7 +5217,7 @@ export interface operations {
             };
         };
     };
-    get_9: {
+    get_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -5250,7 +5389,7 @@ export interface operations {
             };
         };
     };
-    get_10: {
+    get_11: {
         parameters: {
             query?: never;
             header?: never;

@@ -23,10 +23,10 @@ import java.util.Map;
 @RequestMapping("/api/admin/leaderboard")
 class LeaderboardSettingController {
 
-    record Setting(boolean enabled) {
+    record LeaderboardSetting(boolean enabled) {
     }
 
-    record UpdateRequest(@NotNull Boolean enabled) {
+    record LeaderboardUpdate(@NotNull Boolean enabled) {
     }
 
     private final CenterAccess access;
@@ -41,14 +41,14 @@ class LeaderboardSettingController {
 
     @GetMapping
     @Transactional(readOnly = true)
-    Setting get() {
+    LeaderboardSetting get() {
         CenterAccess.Context center = access.require(CenterRole.OWNER);
-        return new Setting(jdbc.sql("SELECT leaderboard_enabled FROM centers WHERE id = :id").param("id", center.centerId()).query(Boolean.class).single());
+        return new LeaderboardSetting(jdbc.sql("SELECT leaderboard_enabled FROM centers WHERE id = :id").param("id", center.centerId()).query(Boolean.class).single());
     }
 
     @PutMapping
     @Transactional
-    Setting update(@Valid @RequestBody UpdateRequest request) {
+    LeaderboardSetting update(@Valid @RequestBody LeaderboardUpdate request) {
         CenterAccess.Context center = access.require(CenterRole.OWNER);
         int changed = jdbc.sql("UPDATE centers SET leaderboard_enabled = :enabled, updated_at = now() WHERE id = :id AND leaderboard_enabled <> :enabled")
                 .param("enabled", request.enabled()).param("id", center.centerId()).update();
@@ -56,6 +56,6 @@ class LeaderboardSettingController {
             audit.record(AuditLog.ACTOR_STAFF, center.staffId(), center.centerId(), "center.leaderboard_update", "center", center.centerId().toString(),
                     Map.of("enabled", request.enabled()));
         }
-        return new Setting(request.enabled());
+        return new LeaderboardSetting(request.enabled());
     }
 }

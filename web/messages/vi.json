@@ -93,7 +93,12 @@
     "DIRECTORY_TOO_MANY_SUBJECTS": "Quá số môn học cho phép.",
     "NICKNAME_INVALID": "Biệt danh dài 2 đến 20 ký tự, chỉ gồm chữ, số, khoảng trắng, gạch dưới, gạch nối, có ít nhất một chữ cái và không quá 4 chữ số.",
     "NICKNAME_TAKEN": "Biệt danh này đã có bạn dùng. Em chọn tên khác nhé.",
-    "PROFILE_NOT_FOUND": "Em chưa có khoá học nào ở trung tâm này."
+    "PROFILE_NOT_FOUND": "Em chưa có khoá học nào ở trung tâm này.",
+    "WALLET_NOT_FOUND": "Trung tâm này không có ví credit.",
+    "PAYMENT_NOT_CONFIGURED": "Nạp credit trực tuyến chưa được bật. Liên hệ Moov để nạp.",
+    "INVALID_PACKAGE": "Gói nạp này không còn. Tải lại trang rồi chọn gói khác.",
+    "INVALID_AMOUNT": "Số tiền của gói này nằm ngoài mức cổng thanh toán nhận. Chọn gói khác.",
+    "TOPUP_NOT_FOUND": "Không tìm thấy đơn nạp này."
   },
   "platform": {
     "title": "Moov App",
@@ -837,7 +842,8 @@
       "media": "Thư viện media",
       "directory": "Danh bạ",
       "library": "Kho Moov",
-      "students": "Học sinh"
+      "students": "Học sinh",
+      "wallet": "Ví & Thanh toán"
     },
     "role": {
       "OWNER": "Chủ trung tâm",
@@ -925,7 +931,14 @@
       "noLogo": "Chưa có logo: app đang dùng chữ cái đầu của tên.",
       "preview": "Trên màn hình chính",
       "android": "Android",
-      "iphone": "iPhone"
+      "iphone": "iPhone",
+      "leaderboard": {
+        "section": "Bảng xếp hạng",
+        "sectionHint": "Học sinh có biệt danh thấy hạng theo XP trong tuần. Tắt thì mục Xếp hạng biến khỏi app; XP và huy hiệu vẫn tính.",
+        "label": "Hiện bảng xếp hạng tuần trong app học sinh",
+        "on": "Đang bật: học sinh có biệt danh thấy bảng xếp hạng.",
+        "off": "Đang tắt: app học sinh không có mục Xếp hạng."
+      }
     },
     "metaTitle": "{name} · Quản trị",
     "courses": {
@@ -1301,6 +1314,129 @@
       "retakes": "thi lại {count} lần",
       "retry": "Thử lại",
       "exportExpired": "File đã hết hạn. Xuất lại để có file mới."
+    },
+    "wallet": {
+      "title": "Ví & Thanh toán",
+      "subtitle": "Credit dùng để tạo mã kích hoạt. Trung tâm tự định giá bán mã cho phụ huynh và giữ toàn bộ tiền bán.",
+      "balanceTitle": "Ví credit (tạo mã)",
+      "credit": "credit",
+      "toppedUpThisMonth": "Đã nạp tháng này:",
+      "spentThisMonth": "Đã dùng tạo mã tháng này:",
+      "topUp": "Nạp thêm credit",
+      "blockedMinTopup": "Tạo mã mới đang tạm khoá vì trung tâm chưa nạp đủ mức tối thiểu. Nạp đủ là mở lại ngay.",
+      "blockedOther": "Moov đang tạm khoá tạo mã mới của trung tâm. Liên hệ Moov để biết lý do.",
+      "minTopup": {
+        "title": "Mức nạp tối thiểu",
+        "perPeriod": "{credits} credit mỗi {period, select, YEAR {năm} other {tháng}}",
+        "ok": "Đã đủ",
+        "okLine": "Đã nạp đủ tới hạn {deadline}.",
+        "short": "Còn thiếu",
+        "shortLine": "Nạp thêm {shortfall} credit trước {deadline} để giữ quyền tạo mã.",
+        "overdue": "Quá hạn",
+        "overdueLine": "Đã quá hạn. Nạp thêm {shortfall} credit để mở lại nút Tạo mã.",
+        "overdueNotBlocked": "Đã quá hạn. Nạp thêm {shortfall} credit trước lần kiểm tra hằng ngày để không bị khoá tạo mã.",
+        "exempt": "Được miễn",
+        "exemptLine": "Moov đã miễn mức nạp tối thiểu cho trung tâm.",
+        "toppedUp": "Đã nạp qua cổng thanh toán từ ngày mở trung tâm: {credits} credit",
+        "rule": "Chỉ credit nạp qua cổng thanh toán được tính. Nạp dư được cộng cho kỳ sau. Khi bị khoá, học sinh vẫn học bình thường."
+      },
+      "ledger": {
+        "title": "Sổ credit",
+        "filter": "Lọc theo loại",
+        "type": {
+          "ALL": "Tất cả",
+          "TOPUP": "Nạp",
+          "CODE_ISSUE": "Tạo lô",
+          "CODE_CANCEL_REFUND": "Hoàn huỷ",
+          "MANUAL_ADJUST": "Moov điều chỉnh"
+        },
+        "kind": {
+          "TOPUP": "Nạp VNPAY",
+          "CODE_ISSUE": "Tạo lô mã",
+          "CODE_CANCEL_REFUND": "Hoàn huỷ mã",
+          "MANUAL_ADJUST": "Moov điều chỉnh"
+        },
+        "appendOnly": "Sổ chỉ ghi thêm, không sửa, không xoá. Mỗi dòng ghi số dư sau giao dịch.",
+        "col": {
+          "time": "Thời gian",
+          "type": "Loại",
+          "detail": "Chi tiết",
+          "delta": "Thay đổi",
+          "balanceAfter": "Số dư sau",
+          "actor": "Người thao tác"
+        },
+        "unlabeled": "Lô không tên",
+        "codes": "{count} mã",
+        "codeSeq": "Mã số {seq}",
+        "order": "Đơn {ref}",
+        "moov": "Moov",
+        "empty": "Chưa có giao dịch nào. Nạp credit để bắt đầu tạo mã.",
+        "emptyType": "Không có giao dịch loại này.",
+        "retry": "Thử lại",
+        "paging": "Trang của sổ credit",
+        "prev": "Trang trước",
+        "next": "Trang sau",
+        "page": "Trang {page}/{pages}",
+        "after": "Số dư sau: {balance}"
+      },
+      "order": {
+        "checking": "Đang kiểm tra đơn nạp…",
+        "pending": "Đang chờ VNPAY xác nhận đơn {credits} credit ({amount} ₫). Trang tự cập nhật.",
+        "pendingLong": "VNPAY chưa xác nhận đơn {credits} credit. Nếu bạn đã thanh toán, credit sẽ tự được cộng khi hệ thống đối soát xong (mỗi 5 phút).",
+        "check": "Kiểm tra lại",
+        "paid": "Đã cộng {credits} credit vào ví.",
+        "failed": "Đơn {credits} credit chưa thanh toán thành công hoặc đã huỷ. Chưa có credit nào được cộng.",
+        "expired": "Đơn {credits} credit đã hết hạn thanh toán.",
+        "again": "Nạp lại",
+        "retry": "Thử lại",
+        "dismiss": "Đóng"
+      },
+      "topup": {
+        "back": "Ví & Thanh toán",
+        "title": "Nạp credit",
+        "subtitle": "Credit được cộng tự động ngay khi cổng thanh toán xác nhận.",
+        "unavailable": "Nạp credit trực tuyến chưa được bật. Liên hệ Moov để nạp.",
+        "step1": "1. Chọn số credit",
+        "step2": "2. Cổng thanh toán",
+        "credit": "credit",
+        "minMonth": "Tối thiểu tháng",
+        "minYear": "Tối thiểu năm",
+        "vnd": "{amount} ₫",
+        "rate": "Đơn giá: 1 credit = {vnd} ₫. Nạp theo các gói trên.",
+        "vnpayHint": "Thẻ ATM, Internet Banking, ví VNPAY, quét QR",
+        "summary": "Tóm tắt",
+        "package": "Gói",
+        "credits": "{credits} credit",
+        "unitPrice": "Đơn giá",
+        "perCredit": "{vnd} ₫ / credit",
+        "balanceAfter": "Số dư sau khi nạp",
+        "total": "Thanh toán",
+        "pay": "Thanh toán {amount} ₫",
+        "redirectHint": "Bạn sẽ được chuyển sang trang VNPAY. Link thanh toán có hạn 15 phút.",
+        "once": "Mỗi đơn chỉ được cộng credit một lần, kể cả khi cổng thanh toán gửi xác nhận nhiều lần.",
+        "noLink": "Đơn này đã hết hạn thanh toán. Bấm lại để tạo đơn mới."
+      },
+      "blocked": {
+        "badge": "Tạm khoá tạo mã mới",
+        "titleMin": "Nạp tối thiểu để mở lại nút Tạo mã",
+        "titleOther": "Moov đang tạm khoá tạo mã của trung tâm",
+        "bodyMin": "Mỗi trung tâm nạp ít nhất {credits} credit mỗi {period, select, YEAR {năm} other {tháng}} để giữ quyền tạo mã. Còn thiếu {shortfall} credit. Nạp đủ là nút Tạo mã mở lại ngay.",
+        "bodyMinShort": "Trung tâm chưa nạp đủ mức tối thiểu. Nạp đủ là nút Tạo mã mở lại ngay.",
+        "bodyOther": "Liên hệ Moov để biết lý do và mở lại.",
+        "studentsKeepLearning": "Học sinh hiện tại vẫn học tới hết hạn mã.",
+        "batchesStillWork": "Xem, tải Excel, in thẻ và huỷ mã chưa dùng vẫn làm được.",
+        "noNewBatches": "Chưa tạo được lô mã mới.",
+        "topUpN": "Nạp {credits} credit",
+        "topUp": "Nạp credit",
+        "contact": "Liên hệ Moov"
+      },
+      "return": {
+        "title": "Kết quả nạp credit",
+        "redirecting": "Đang chuyển về Ví của trung tâm…",
+        "openWallet": "Mở Ví & Thanh toán",
+        "notFound": "Không tìm thấy đơn nạp này.",
+        "retry": "Thử lại"
+      }
     }
   },
   "site": {

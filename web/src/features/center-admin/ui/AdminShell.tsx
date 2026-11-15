@@ -18,7 +18,7 @@ import { useIssueOptions } from './issueOptions';
 /** `centersOnly`: không hiện ở trung tâm MOOV (kho giáo trình: nó soạn khoá kho, không thêm khoá kho vào app). */
 type NavItem = {
   href: string;
-  label: 'overview' | 'courses' | 'library' | 'media' | 'codes' | 'students' | 'teachers' | 'branding' | 'directory';
+  label: 'overview' | 'courses' | 'library' | 'media' | 'codes' | 'students' | 'teachers' | 'wallet' | 'branding' | 'directory';
   icon: () => ReactNode;
   minRole: CenterRole;
   centersOnly?: boolean;
@@ -31,6 +31,8 @@ const NAV: NavItem[] = [
   { href: '/admin/codes', label: 'codes', icon: TicketIcon, minRole: 'TEACHER' },
   { href: '/admin/students', label: 'students', icon: StudentIcon, minRole: 'TEACHER', centersOnly: true },
   { href: '/admin/teachers', label: 'teachers', icon: UsersIcon, minRole: 'OWNER' },
+  // Trung tâm MOOV không dùng credit (api 404 WALLET_NOT_FOUND).
+  { href: '/admin/wallet', label: 'wallet', icon: WalletIcon, minRole: 'OWNER', centersOnly: true },
   { href: '/admin/media', label: 'media', icon: ImageIcon, minRole: 'TEACHER' },
   { href: '/admin/branding', label: 'branding', icon: BrushIcon, minRole: 'OWNER' },
   { href: '/admin/directory', label: 'directory', icon: ListIcon, minRole: 'OWNER' },
@@ -62,7 +64,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       items={items}
       topRight={
         <>
-          {session.role === 'OWNER' ? <CreditChip /> : null}
+          {session.role === 'OWNER' ? <CreditChip href={session.isMoov ? '/admin/codes' : '/admin/wallet'} /> : null}
           <CenterChip name={session.name} logoUrl={session.logoUrl} />
           <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-ink">{t(`role.${session.role}`)}</span>
         </>
@@ -74,15 +76,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** Số credit còn lại (`useIssueOptions`, chung với form tạo lô mã). */
-function CreditChip() {
+/** Số credit còn lại (`useIssueOptions`, chung với form tạo lô mã); bấm để mở Ví. */
+function CreditChip({ href }: { href: string }) {
   const t = useTranslations('centerAdmin');
   const format = useFormatter();
   const options = useIssueOptions();
   if (!options.data) return null;
   return (
     <Link
-      href="/admin/codes"
+      href={href}
       className="flex h-[38px] items-center gap-2 rounded-lg border border-site-orange-line bg-site-orange-soft px-3 text-[13px] text-site-orange-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       <WalletIcon />

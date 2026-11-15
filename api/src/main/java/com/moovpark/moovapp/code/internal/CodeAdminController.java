@@ -24,7 +24,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -70,16 +69,19 @@ class CodeAdminController {
 
     /**
      * Dữ liệu cho form tạo lô. {@code creditCost} theo nguồn khoá (OWN, LIBRARY) rồi số tháng, như setting
-     * {@code code.credit_cost}.
+     * {@code code.credit_cost}. {@code codeIssuingBlocked}: tạo lô sẽ bị 409 {@code CODE_ISSUING_BLOCKED}, giao diện khoá nút
+     * Tạo lô và nói lý do ({@code blockedReason}: {@code MIN_TOPUP} là chưa nạp đủ mức tối thiểu, Figma V5-16).
      */
-    record IssueOptions(int creditBalance, int maxPerBatch, Map<String, Map<String, Integer>> creditCost) {
+    record IssueOptions(int creditBalance, int maxPerBatch, Map<String, Map<String, Integer>> creditCost,
+                        boolean codeIssuingBlocked, String blockedReason) {
     }
 
     @GetMapping("/code-batches/options")
     IssueOptions options() {
         CenterAccess.Context context = access.require(CenterRole.OWNER);
-        int balance = credits.balances(List.of(context.centerId())).getOrDefault(context.centerId(), 0);
-        return new IssueOptions(balance, settings.getInt("code.max_per_batch"), creditCost(settings.get("code.credit_cost")));
+        CreditQuery.Issuing issuing = credits.issuing(context.centerId()).orElse(new CreditQuery.Issuing(0, false, null));
+        return new IssueOptions(issuing.balance(), settings.getInt("code.max_per_batch"),
+                creditCost(settings.get("code.credit_cost")), issuing.blocked(), issuing.blockedReason());
     }
 
     @GetMapping("/code-batches")

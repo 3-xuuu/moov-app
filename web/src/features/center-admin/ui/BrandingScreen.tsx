@@ -9,6 +9,7 @@ import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { SettingsRow } from '@/shared/ui/SettingsRow';
+import { LeaderboardSetting } from './LeaderboardSetting';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useAdminSession } from './AdminContext';
@@ -67,6 +68,15 @@ function BrandingEditor({ saved }: { saved: Branding }) {
       <SettingsRow title={t('logoSection')} hint={t('logoSectionHint')}>
         <LogoPanel saved={saved} previewName={previewName} previewColor={previewColor} />
       </SettingsRow>
+      {/* Trung tâm MOOV (kho giáo trình) không có app học sinh. */}
+      {session.isMoov ? null : (
+        <>
+          <div className="border-t border-border" />
+          <SettingsRow title={t('leaderboard.section')} hint={t('leaderboard.sectionHint')}>
+            <LeaderboardSetting />
+          </SettingsRow>
+        </>
+      )}
     </div>
   );
 }

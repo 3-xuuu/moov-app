@@ -93,7 +93,12 @@
     "DIRECTORY_TOO_MANY_SUBJECTS": "Too many subjects.",
     "NICKNAME_INVALID": "A nickname has 2 to 20 characters: letters, numbers, spaces, underscores or hyphens, at least one letter and at most 4 digits.",
     "NICKNAME_TAKEN": "Someone already uses this nickname. Pick another one.",
-    "PROFILE_NOT_FOUND": "You have no course at this center yet."
+    "PROFILE_NOT_FOUND": "You have no course at this center yet.",
+    "WALLET_NOT_FOUND": "This center has no credit wallet.",
+    "PAYMENT_NOT_CONFIGURED": "Online top-up is not available yet. Contact Moov to top up.",
+    "INVALID_PACKAGE": "This package is no longer offered. Reload the page and choose another.",
+    "INVALID_AMOUNT": "This package's amount is outside what the payment gateway accepts. Choose another package.",
+    "TOPUP_NOT_FOUND": "We could not find this top-up order."
   },
   "platform": {
     "title": "Moov App",
@@ -837,7 +842,8 @@
       "media": "Media library",
       "directory": "Directory",
       "library": "Moov library",
-      "students": "Students"
+      "students": "Students",
+      "wallet": "Wallet & billing"
     },
     "role": {
       "OWNER": "Owner",
@@ -925,7 +931,14 @@
       "noLogo": "No logo yet: the app shows the first letter of its name.",
       "preview": "On the home screen",
       "android": "Android",
-      "iphone": "iPhone"
+      "iphone": "iPhone",
+      "leaderboard": {
+        "section": "Leaderboard",
+        "sectionHint": "Students with a nickname see their weekly XP rank. Turn it off to hide the Leaderboard tab; XP and badges still count.",
+        "label": "Show the weekly leaderboard in the student app",
+        "on": "On: students with a nickname see the leaderboard.",
+        "off": "Off: the student app has no Leaderboard tab."
+      }
     },
     "metaTitle": "{name} · Admin",
     "courses": {
@@ -1301,6 +1314,129 @@
       "retakes": "{count, plural, one {# retake} other {# retakes}}",
       "retry": "Try again",
       "exportExpired": "This file has expired. Export again for a new one."
+    },
+    "wallet": {
+      "title": "Wallet & billing",
+      "subtitle": "Credits are used to create activation codes. Your center sets its own price for parents and keeps all of the sales.",
+      "balanceTitle": "Credit wallet (for codes)",
+      "credit": "credits",
+      "toppedUpThisMonth": "Topped up this month:",
+      "spentThisMonth": "Spent on codes this month:",
+      "topUp": "Top up credits",
+      "blockedMinTopup": "Creating new codes is paused because the minimum top-up has not been met. It reopens as soon as you top up enough.",
+      "blockedOther": "Moov has paused new code creation for your center. Contact Moov to find out why.",
+      "minTopup": {
+        "title": "Minimum top-up",
+        "perPeriod": "{credits} credits per {period, select, YEAR {year} other {month}}",
+        "ok": "On track",
+        "okLine": "Covered until {deadline}.",
+        "short": "Short",
+        "shortLine": "Top up {shortfall} more credits before {deadline} to keep creating codes.",
+        "overdue": "Overdue",
+        "overdueLine": "Overdue. Top up {shortfall} more credits to reopen code creation.",
+        "overdueNotBlocked": "Overdue. Top up {shortfall} more credits before the daily check to avoid pausing code creation.",
+        "exempt": "Exempt",
+        "exemptLine": "Moov has waived the minimum top-up for your center.",
+        "toppedUp": "Topped up through the payment gateway since the center opened: {credits} credits",
+        "rule": "Only credits paid through the gateway count. Extra credits carry over to later periods. While paused, students keep learning."
+      },
+      "ledger": {
+        "title": "Credit ledger",
+        "filter": "Filter by type",
+        "type": {
+          "ALL": "All",
+          "TOPUP": "Top-ups",
+          "CODE_ISSUE": "Batches",
+          "CODE_CANCEL_REFUND": "Refunds",
+          "MANUAL_ADJUST": "Moov adjustments"
+        },
+        "kind": {
+          "TOPUP": "VNPAY top-up",
+          "CODE_ISSUE": "Code batch",
+          "CODE_CANCEL_REFUND": "Cancelled code refund",
+          "MANUAL_ADJUST": "Moov adjustment"
+        },
+        "appendOnly": "The ledger is append-only: nothing is edited or deleted. Each row shows the balance after it.",
+        "col": {
+          "time": "Time",
+          "type": "Type",
+          "detail": "Details",
+          "delta": "Change",
+          "balanceAfter": "Balance after",
+          "actor": "By"
+        },
+        "unlabeled": "Untitled batch",
+        "codes": "{count, plural, one {# code} other {# codes}}",
+        "codeSeq": "Code #{seq}",
+        "order": "Order {ref}",
+        "moov": "Moov",
+        "empty": "No transactions yet. Top up credits to start creating codes.",
+        "emptyType": "No transactions of this type.",
+        "retry": "Try again",
+        "paging": "Ledger pages",
+        "prev": "Previous",
+        "next": "Next",
+        "page": "Page {page}/{pages}",
+        "after": "Balance after: {balance}"
+      },
+      "order": {
+        "checking": "Checking your top-up…",
+        "pending": "Waiting for VNPAY to confirm the {credits}-credit order ({amount} ₫). This page updates on its own.",
+        "pendingLong": "VNPAY has not confirmed the {credits}-credit order yet. If you paid, the credits are added automatically once the payment is reconciled (every 5 minutes).",
+        "check": "Check again",
+        "paid": "{credits} credits were added to your wallet.",
+        "failed": "The {credits}-credit order was not paid or was cancelled. No credits were added.",
+        "expired": "The {credits}-credit order expired before payment.",
+        "again": "Top up again",
+        "retry": "Try again",
+        "dismiss": "Close"
+      },
+      "topup": {
+        "back": "Wallet & billing",
+        "title": "Top up credits",
+        "subtitle": "Credits are added automatically as soon as the payment gateway confirms.",
+        "unavailable": "Online top-up is not available yet. Contact Moov to top up.",
+        "step1": "1. Choose credits",
+        "step2": "2. Payment gateway",
+        "credit": "credits",
+        "minMonth": "Monthly minimum",
+        "minYear": "Yearly minimum",
+        "vnd": "{amount} ₫",
+        "rate": "Price: 1 credit = {vnd} ₫. Choose one of the packages above.",
+        "vnpayHint": "ATM card, internet banking, VNPAY wallet, QR",
+        "summary": "Summary",
+        "package": "Package",
+        "credits": "{credits} credits",
+        "unitPrice": "Unit price",
+        "perCredit": "{vnd} ₫ / credit",
+        "balanceAfter": "Balance after top-up",
+        "total": "Total",
+        "pay": "Pay {amount} ₫",
+        "redirectHint": "You will be sent to VNPAY. The payment link is valid for 15 minutes.",
+        "once": "Each order is credited only once, even if the gateway confirms it several times.",
+        "noLink": "This order has expired. Press pay again to create a new one."
+      },
+      "blocked": {
+        "badge": "New codes paused",
+        "titleMin": "Top up the minimum to reopen code creation",
+        "titleOther": "Moov has paused code creation for your center",
+        "bodyMin": "Each center tops up at least {credits} credits per {period, select, YEAR {year} other {month}} to keep creating codes. You are {shortfall} credits short. Code creation reopens as soon as you top up enough.",
+        "bodyMinShort": "Your center has not met the minimum top-up. Code creation reopens as soon as you top up enough.",
+        "bodyOther": "Contact Moov to find out why and to reopen it.",
+        "studentsKeepLearning": "Current students keep learning until their codes expire.",
+        "batchesStillWork": "You can still view batches, download Excel, print cards and cancel unused codes.",
+        "noNewBatches": "New batches cannot be created.",
+        "topUpN": "Top up {credits} credits",
+        "topUp": "Top up credits",
+        "contact": "Contact Moov"
+      },
+      "return": {
+        "title": "Top-up result",
+        "redirecting": "Taking you back to your center's wallet…",
+        "openWallet": "Open Wallet & billing",
+        "notFound": "We could not find this top-up order.",
+        "retry": "Try again"
+      }
     }
   },
   "site": {

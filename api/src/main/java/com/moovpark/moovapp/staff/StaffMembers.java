@@ -55,6 +55,12 @@ public interface StaffMembers {
 
     int MAX_MEMBERSHIPS = 100;
 
+    /**
+     * Tên của nhân sự từng nhận lời làm việc ở trung tâm này (kể cả người đã bị gỡ), một câu SELECT, cho cột "người thao
+     * tác" (sổ credit). Người chưa nhận lời mời hoặc không thuộc trung tâm thì vắng: không lộ tên người ngoài trung tâm.
+     */
+    Map<UUID, String> names(UUID centerId, Collection<UUID> staffUserIds);
+
     /** Chủ trung tâm đứng đầu, rồi theo thứ tự được mời. Có cả người đã bị gỡ (để mời lại). */
     PageResponse<Member> list(UUID centerId, Paging paging);
 

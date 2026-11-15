@@ -69,3 +69,24 @@ export function availableCodes(slug: string): string[] {
     .split('\n')
     .filter(Boolean);
 }
+
+/** Giá trị JSON hiện tại của một platform setting (để test đổi rồi trả lại). */
+export function settingValue(key: string): string {
+  if (!/^[a-z0-9_.]+$/.test(key)) throw new Error('key lạ');
+  return sql(`SELECT value::text FROM platform_settings WHERE key = '${key}'`);
+}
+
+export function setSetting(key: string, json: string): void {
+  if (!/^[a-z0-9_.]+$/.test(key) || !/^[\w\s{}[\]":,.-]+$/.test(json)) throw new Error('key hoặc giá trị lạ');
+  sql(`UPDATE platform_settings SET value = '${json}'::jsonb, updated_at = now() WHERE key = '${key}'`);
+}
+
+/**
+ * Đưa trung tâm vào cảnh job mức nạp tối thiểu đã khoá tạo mã (job chỉ chạy 02:15): tạo từ 70 ngày trước, chưa nạp gì,
+ * cờ MIN_TOPUP. Với mức 50 credit/tháng và 30 ngày chờ, kỳ đầu đã quá hạn và còn thiếu 50.
+ */
+export function blockForMinTopup(slug: string): void {
+  if (!/^[a-z0-9-]+$/.test(slug)) throw new Error('slug lạ');
+  sql(`UPDATE centers SET created_at = now() - interval '70 days', code_issuing_blocked = true,
+              code_issuing_blocked_reason = 'MIN_TOPUP' WHERE slug = '${slug}'`);
+}

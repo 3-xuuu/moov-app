@@ -36,7 +36,8 @@ public interface CreditLedger {
      * Cộng credit cho một đơn nạp đã thanh toán (dòng sổ {@code TOPUP}, khoá {@code topup:<orderId>}, không có nhân sự).
      * Khoá theo id đơn nên IPN gọi lặp hay đối soát chạy chồng cũng chỉ cộng một lần: lần thứ hai gặp UNIQUE và cả
      * transaction của người gọi rollback (người gọi phải đã khoá dòng đơn và chuyển sang PAID bằng câu UPDATE có điều kiện
-     * trong cùng transaction, nên không bao giờ tới được lần thứ hai).
+     * trong cùng transaction, nên không bao giờ tới được lần thứ hai). Nạp đủ mức tối thiểu thì gỡ khoá tạo mã
+     * {@code MIN_TOPUP} ngay trong transaction này, không chờ job.
      *
      * @param credits &gt; 0
      * @return số dư sau khi cộng

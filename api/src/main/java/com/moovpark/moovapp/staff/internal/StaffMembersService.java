@@ -120,6 +120,23 @@ class StaffMembersService implements StaffMembers {
     }
 
     @Override
+    public Map<UUID, String> names(UUID centerId, Collection<UUID> staffUserIds) {
+        Map<UUID, String> names = new HashMap<>();
+        if (staffUserIds.isEmpty()) {
+            return names;
+        }
+        // joined_at: như danh sách giáo viên, tên chỉ lộ sau khi người đó nhận lời mời.
+        jdbc.sql("""
+                        SELECT u.id, u.full_name
+                          FROM center_members m JOIN staff_users u ON u.id = m.staff_user_id
+                         WHERE m.center_id = :center AND m.joined_at IS NOT NULL AND u.id IN (:ids)""")
+                .param("center", centerId).param("ids", staffUserIds)
+                .query((rs, i) -> names.put(rs.getObject("id", UUID.class), rs.getString("full_name")))
+                .list();
+        return names;
+    }
+
+    @Override
     @Transactional
     public Member invite(UUID centerId, String centerSlug, String centerName, UUID inviterId, Invitation invitation) {
         String email = invitation.email().trim().toLowerCase(Locale.ROOT);

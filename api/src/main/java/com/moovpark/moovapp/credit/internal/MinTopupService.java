@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.credit.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.credit.CreditQuery;
 import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.PlatformSettings;
@@ -16,6 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -29,6 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -64,8 +68,13 @@ class MinTopupService {
     record ExemptResult(boolean exempt, boolean codeIssuingBlocked) {
     }
 
-    private record CenterRow(UUID id, String slug, String name, String timezone, boolean exempt, boolean blocked,
-                             String blockReason, Instant createdAt) {
+    /** Một dòng {@code centers} với các cột job và màn Ví cần. {@code balance}: số dư credit (chỉ màn Ví dùng). */
+    record CenterRow(UUID id, String slug, String name, String timezone, boolean exempt, boolean blocked,
+                     String blockReason, Instant createdAt, int balance) {
+    }
+
+    /** Cờ khoá và tổng TOPUP đọc lại sau khi khoá dòng {@code centers}. */
+    private record Fresh(boolean blocked, long toppedUp) {
     }
 
     private record Config(String period, int credits, int graceDays) {
@@ -80,9 +89,11 @@ class MinTopupService {
      * @param required     credits * due, số credit phải có để không bị khoá
      * @param dueDeadline  hạn của kỳ gần nhất đã quá hạn (hoặc hạn sắp tới khi due = 0)
      * @param remindDeadline hạn của kỳ vừa kết thúc, dùng cho email nhắc
+     * @param nextDeadline hạn của kỳ kế tiếp sẽ tới hạn (kỳ thứ due + 1), cho màn Ví
      */
     private record Evaluation(int completed, int due, int periodCredits, long toppedUp, long required,
-                              LocalDate reminderPeriodStart, LocalDate dueDeadline, LocalDate remindDeadline) {
+                              LocalDate reminderPeriodStart, LocalDate dueDeadline, LocalDate remindDeadline,
+                              LocalDate nextDeadline) {
 
         boolean blockedNow() {
             return due > 0 && toppedUp < required;
@@ -136,14 +147,11 @@ class MinTopupService {
         Config config = config();
         List<CenterRow> centers = jdbc.sql("""
                         SELECT id, slug, name, timezone, min_topup_exempt, code_issuing_blocked,
-                               code_issuing_blocked_reason, created_at
+                               code_issuing_blocked_reason, created_at, credit_balance
                           FROM centers
                          WHERE kind = 'CENTER' AND status = 'ACTIVE'
                          ORDER BY created_at, id""")
-                .query((rs, i) -> new CenterRow(rs.getObject("id", UUID.class), rs.getString("slug"), rs.getString("name"),
-                        rs.getString("timezone"), rs.getBoolean("min_topup_exempt"), rs.getBoolean("code_issuing_blocked"),
-                        rs.getString("code_issuing_blocked_reason"),
-                        rs.getObject("created_at", OffsetDateTime.class).toInstant()))
+                .query(MinTopupService::centerRow)
                 .list();
         List<UUID> centerIds = centers.stream().map(CenterRow::id).toList();
         Map<UUID, OwnerContact> owners = staff.ownerContacts(centerIds);
@@ -158,7 +166,7 @@ class MinTopupService {
         for (CenterRow center : centers) {
             checked++;
             if (config.disabled() || center.exempt()) {
-                if (unblock(center)) {
+                if (unblock(center, "job")) {
                     unblocked++;
                 }
                 continue;
@@ -166,17 +174,27 @@ class MinTopupService {
 
             Evaluation evaluation = evaluate(center, config, now, toppedUpByCenter.getOrDefault(center.id(), 0L));
             if (evaluation.blockedNow()) {
+                // Cờ và tổng đọc ở đầu job có thể đã cũ: IPN có thể vừa cộng đủ (và đã gỡ cờ) trong lúc job chạy. Khoá
+                // dòng rồi đọc lại; IPN giữ khoá dòng này tới commit nên đọc sau khi khoá thấy được khoản vừa nạp.
+                Fresh fresh = lockAndRead(center.id());
+                if (fresh.toppedUp() >= evaluation.required()) {
+                    // Đã đủ: không khoá, không gửi thư "đã khoá". Còn cờ cũ (gỡ ở lần nạp bị lỗi) thì gỡ ở đây.
+                    if (fresh.blocked() && unblock(center, "job")) {
+                        unblocked++;
+                    }
+                    continue;
+                }
                 if (block(center, evaluation)) {
                     blocked++;
                 }
-                if (!center.blocked()) {
+                if (!fresh.blocked()) {
                     // Kỳ vừa hết hạn: nhắc kèm thông báo đã khoá, một lần cho kỳ này.
                     if (remind(center, owners.get(center.id()), config, evaluation, true)) {
                         reminded++;
                     }
                 }
             } else {
-                if (unblock(center)) {
+                if (unblock(center, "job")) {
                     unblocked++;
                 }
                 // Chỉ nhắc khi chưa bị khoá vì bất kỳ lý do gì: trung tâm đã biết tình trạng của mình.
@@ -222,7 +240,9 @@ class MinTopupService {
                 .plusDays(config.graceDays()).toLocalDate();
         LocalDate remindDeadline = periodEnd(created, Math.max(completed, 1), config.period())
                 .plusDays(config.graceDays()).toLocalDate();
-        return new Evaluation(completed, due, config.credits(), toppedUp, required, reminderStart, dueDeadline, remindDeadline);
+        LocalDate nextDeadline = periodEnd(created, due + 1, config.period()).plusDays(config.graceDays()).toLocalDate();
+        return new Evaluation(completed, due, config.credits(), toppedUp, required, reminderStart, dueDeadline, remindDeadline,
+                nextDeadline);
     }
 
     private static long periodsBetween(ZonedDateTime created, ZonedDateTime now, String period) {
@@ -268,8 +288,15 @@ class MinTopupService {
         return true;
     }
 
+    /** Khoá dòng {@code centers} rồi đọc lại cờ khoá và tổng TOPUP. Chỉ gọi cho trung tâm job sắp khoá (hoặc đang khoá). */
+    private Fresh lockAndRead(UUID centerId) {
+        boolean blocked = Boolean.TRUE.equals(jdbc.sql("SELECT code_issuing_blocked FROM centers WHERE id = :id FOR UPDATE")
+                .param("id", centerId).query(Boolean.class).single());
+        return new Fresh(blocked, topups(List.of(centerId)).getOrDefault(centerId, 0L));
+    }
+
     /** Chỉ gỡ cờ do job này đặt; cờ lý do khác (người vận hành) không bị đụng. */
-    private boolean unblock(CenterRow center) {
+    private boolean unblock(CenterRow center, String trigger) {
         int changed = jdbc.sql("""
                         UPDATE centers
                            SET code_issuing_blocked = false, code_issuing_blocked_reason = NULL, updated_at = now()
@@ -279,7 +306,7 @@ class MinTopupService {
             return false;
         }
         audit.record(AuditLog.ACTOR_SYSTEM, null, center.id(), "credit.min_topup_unblock", "center", center.id().toString(),
-                Map.of("reason", BLOCK_REASON));
+                Map.of("reason", BLOCK_REASON, "trigger", trigger));
         return true;
     }
 
@@ -324,6 +351,67 @@ class MinTopupService {
         payload.put("requiredCredits", evaluation.required());
         payload.put("deadline", evaluation.dueDeadline().toString());
         return payload;
+    }
+
+    private static CenterRow centerRow(ResultSet rs, int rowNum) throws SQLException {
+        return new CenterRow(rs.getObject("id", UUID.class), rs.getString("slug"), rs.getString("name"),
+                rs.getString("timezone"), rs.getBoolean("min_topup_exempt"), rs.getBoolean("code_issuing_blocked"),
+                rs.getString("code_issuing_blocked_reason"), rs.getObject("created_at", OffsetDateTime.class).toInstant(),
+                rs.getInt("credit_balance"));
+    }
+
+    /** Rỗng nếu không có trung tâm loại CENTER này. Màn Ví đọc dòng này một lần rồi đưa vào {@link #status(CenterRow)}. */
+    Optional<CenterRow> loadCenter(UUID centerId) {
+        return jdbc.sql("""
+                        SELECT id, slug, name, timezone, min_topup_exempt, code_issuing_blocked,
+                               code_issuing_blocked_reason, created_at, credit_balance
+                          FROM centers WHERE id = :id AND kind = 'CENTER'""")
+                .param("id", centerId).query(MinTopupService::centerRow).optional();
+    }
+
+    // ── Trung tâm nạp tiền và màn Ví ─────────────────────────────────────────
+
+    /**
+     * Gọi trong transaction cộng {@code TOPUP}, sau câu UPDATE số dư (dòng {@code centers} đã bị khoá tới commit): nạp đủ
+     * thì gỡ khoá {@code MIN_TOPUP} ngay, không chờ job 02:15 (Figma V5-16 "nạp xong, nút Tạo mã mở lại ngay"; chủ dự án
+     * chốt 15/11). Cùng luật với job. Cờ do lý do khác không bị đụng.
+     */
+    void afterTopup(UUID centerId) {
+        Optional<CenterRow> found = loadCenter(centerId);
+        if (found.isEmpty() || !found.get().blocked() || !BLOCK_REASON.equals(found.get().blockReason())) {
+            return;
+        }
+        CenterRow center = found.get();
+        Config config = config();
+        boolean satisfied = config.disabled() || center.exempt()
+                || !evaluate(center, config, Instant.now(), topups(List.of(centerId)).getOrDefault(centerId, 0L)).blockedNow();
+        if (satisfied) {
+            unblock(center, "topup");
+        }
+    }
+
+    /**
+     * Tình trạng mức nạp tối thiểu cho màn Ví. Chỉ đọc, không đổi cờ (việc đó của job và {@link #afterTopup}): `overdue`
+     * tính tại lúc đọc, có thể đúng trước khi job (02:15) bật cờ, và job bỏ qua trung tâm không ACTIVE.
+     */
+    CreditQuery.MinTopup status(CenterRow center) {
+        Config config = config();
+        if (config.disabled()) {
+            return new CreditQuery.MinTopup(0, config.period(), center.exempt(), 0, 0, null, false);
+        }
+        long toppedUp = topups(List.of(center.id())).getOrDefault(center.id(), 0L);
+        if (center.exempt()) {
+            return new CreditQuery.MinTopup(config.credits(), config.period(), true, toppedUp, 0, null, false);
+        }
+        Evaluation evaluation = evaluate(center, config, Instant.now(), toppedUp);
+        if (evaluation.blockedNow()) {
+            return new CreditQuery.MinTopup(config.credits(), config.period(), false, toppedUp,
+                    evaluation.required() - toppedUp, evaluation.dueDeadline(), true);
+        }
+        // Chưa quá hạn: số còn thiếu cho kỳ kế tiếp sẽ tới hạn (credit nạp trước được cộng dồn).
+        long nextRequired = (long) config.credits() * (evaluation.due() + 1);
+        return new CreditQuery.MinTopup(config.credits(), config.period(), false, toppedUp,
+                Math.max(0, nextRequired - toppedUp), evaluation.nextDeadline(), false);
     }
 
     // ── Moov admin miễn trung tâm ─────────────────────────────────────────────

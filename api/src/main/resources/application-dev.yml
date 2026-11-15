@@ -31,3 +31,10 @@ moovapp:
     # Khoá dev, không dùng ở prod. http://app.localhost không có https nên cookie không đặt Secure.
     jwt-secret: ${MOOV_JWT_SECRET:dev-only-jwt-secret-dev-only-jwt-secret}
     cookie-secure: false
+  vnpay:
+    # Merchant giả, khoá dev: bật form nạp ở máy dev và để e2e tự ký IPN (web/e2e/wallet.spec.ts). Link sang sandbox VNPAY
+    # sẽ báo sai merchant; thử sandbox thật thì đặt VNPAY_TMN_CODE, VNPAY_HASH_SECRET của tài khoản sandbox.
+    tmn-code: ${VNPAY_TMN_CODE:DEVONLY1}
+    hash-secret: ${VNPAY_HASH_SECRET:dev-only-vnpay-hash-secret}
+    # Dev không qua Caddy: IPN gọi thẳng api ở localhost.
+    ipn-allowed-ips: ${VNPAY_IPN_ALLOWED_IPS:127.0.0.1,0:0:0:0:0:0:0:1}

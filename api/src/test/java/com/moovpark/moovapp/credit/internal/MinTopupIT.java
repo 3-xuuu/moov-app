@@ -103,15 +103,72 @@ class MinTopupIT {
 
         topUp(50);
 
-        MinTopupService.RunResult unblockedRun = service.runOnce();
-
-        assertThat(unblockedRun.unblocked()).isEqualTo(1);
+        // Nạp đủ thì mở lại ngay trong transaction cộng credit (Figma V5-16), không chờ job hôm sau.
         assertThat(blocked()).isFalse();
         assertThat(blockReason()).isNull();
         assertThat(auditCount("credit.min_topup_unblock")).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT payload->>'trigger' FROM audit_log WHERE action = 'credit.min_topup_unblock'", String.class))
+                .isEqualTo("topup");
+
+        MinTopupService.RunResult laterRun = service.runOnce();
+
+        assertThat(laterRun.unblocked()).isZero();
+        assertThat(laterRun.blocked()).isZero();
+        assertThat(blocked()).isFalse();
         // Kỳ vừa kết thúc vẫn còn thiếu nhưng chưa tới hạn: không khoá lại, không nhắc trùng.
         assertThat(count("email_outbox")).isEqualTo(1);
         assertThat(count("min_topup_reminders")).isEqualTo(1);
+    }
+
+    @Test
+    void aTopUpThatIsNotEnoughKeepsTheBlock() {
+        centerCreatedDaysAgo(70);
+        service.runOnce();
+
+        topUp(20);
+
+        assertThat(blocked()).isTrue();
+        assertThat(auditCount("credit.min_topup_unblock")).isZero();
+        topUp(30);
+        assertThat(blocked()).isFalse();
+    }
+
+    @Test
+    void aTopUpNeverClearsABlockSetForAnotherReason() {
+        jdbc.update("UPDATE centers SET code_issuing_blocked = true, code_issuing_blocked_reason = 'MANUAL' WHERE id = ?", centerId);
+
+        topUp(500);
+
+        assertThat(blocked()).isTrue();
+        assertThat(blockReason()).isEqualTo("MANUAL");
+    }
+
+    @Test
+    void theStatusShowsTheShortfallBeforeAndAfterTheDeadline() {
+        centerCreatedDaysAgo(40);
+        topUp(10);
+
+        // Kỳ đầu đã kết thúc nhưng còn trong 30 ngày chờ: chưa quá hạn, còn thiếu 40 cho hạn sắp tới.
+        assertThat(service.status(service.loadCenter(centerId).orElseThrow())).satisfies(status -> {
+            assertThat(status.overdue()).isFalse();
+            assertThat(status.shortfall()).isEqualTo(40);
+            assertThat(status.toppedUp()).isEqualTo(10);
+            assertThat(status.deadline()).isAfter(java.time.LocalDate.now());
+        });
+
+        centerCreatedDaysAgo(70);
+        assertThat(service.status(service.loadCenter(centerId).orElseThrow())).satisfies(status -> {
+            assertThat(status.overdue()).isTrue();
+            assertThat(status.shortfall()).isEqualTo(40);
+            assertThat(status.deadline()).isBefore(java.time.LocalDate.now());
+        });
+
+        topUp(40);
+        // Đủ kỳ đã quá hạn: tính tiếp cho kỳ kế tiếp (đã kết thúc ngày 61, hạn ngày 91).
+        assertThat(service.status(service.loadCenter(centerId).orElseThrow())).satisfies(status -> {
+            assertThat(status.overdue()).isFalse();
+            assertThat(status.shortfall()).isEqualTo(50);
+        });
     }
 
     @Test

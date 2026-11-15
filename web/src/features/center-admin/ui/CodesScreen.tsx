@@ -4,15 +4,17 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
-import { api } from '@/shared/api/http';
+import { api, ApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { LockIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useAdminSession } from './AdminContext';
 import { COURSES_KEY } from './CoursesScreen';
-import { useIssueOptions, type IssueOptions } from './issueOptions';
+import { ISSUE_OPTIONS_KEY, useIssueOptions, type IssueOptions } from './issueOptions';
+import { IssuingBlocked } from './wallet/IssuingBlocked';
 
 type Batch = components['schemas']['BatchView'];
 type BatchPage = components['schemas']['PageResponseBatchView'];
@@ -46,6 +48,8 @@ export function CodesScreen() {
 
   const rows: Batch[] = batches.data?.pages.flatMap((page) => page.items ?? []) ?? [];
   const total = batches.data?.pages[0]?.total ?? 0;
+  // Khoá tạo mã (Figma V5-16): nút Tạo lô khoá lại, khối giải thích thay cho form. Xem, tải, huỷ mã vẫn làm được.
+  const blocked = options.data?.codeIssuingBlocked === true;
 
   return (
     <div className="max-w-[1120px]">
@@ -56,7 +60,12 @@ export function CodesScreen() {
             <p className="num mt-1 text-sm text-muted">{t('summary', { balance: format.number(options.data.creditBalance ?? 0) })}</p>
           ) : null}
         </div>
-        {isOwner && !issuing ? (
+        {isOwner && blocked ? (
+          <Button disabled aria-describedby="issuing-blocked">
+            <LockIcon />
+            {t('issue')}
+          </Button>
+        ) : isOwner && !issuing ? (
           <Button variant="primary" onClick={() => { setNotice(null); setIssuing(true); }}>
             {t('issue')}
           </Button>
@@ -65,7 +74,8 @@ export function CodesScreen() {
 
       <div className="mt-6 flex flex-col gap-4">
         {notice ? <Notice tone="success">{notice}</Notice> : null}
-        {issuing && options.data ? (
+        {blocked ? <IssuingBlocked reason={options.data?.blockedReason} /> : null}
+        {issuing && options.data && !blocked ? (
           <IssueForm
             options={options.data}
             onClose={() => setIssuing(false)}
@@ -170,9 +180,14 @@ function IssueForm({ options, onClose, onCreated }: { options: IssueOptions; onC
   const balance = options.creditBalance ?? 0;
   const notEnough = cost > balance;
 
+  const queryClient = useQueryClient();
   const create = useMutation({
     mutationFn: (body: Record<string, unknown>) => api.post<Batch>('/api/admin/code-batches', body),
     onSuccess: (_batch, body) => onCreated(Number(body.quantity)),
+    // Bị khoá tạo mã sau khi form đã mở (job mức nạp tối thiểu): đọc lại để màn hiện khối giải thích thay cho form.
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'CODE_ISSUING_BLOCKED') void queryClient.invalidateQueries({ queryKey: ISSUE_OPTIONS_KEY });
+    },
   });
 
   function submit(event: FormEvent<HTMLFormElement>) {
