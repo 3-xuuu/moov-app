@@ -1604,6 +1604,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/code-batches/{batchId}/send-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sendPlan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/code-batches/{batchId}/export.xlsx": {
         parameters: {
             query?: never;
@@ -2162,7 +2178,7 @@ export interface components {
             /** Format: int32 */
             seq?: number;
             /** @enum {string} */
-            result?: "SENT" | "INVALID_EMAIL" | "NOT_FOUND" | "NOT_AVAILABLE" | "COOLDOWN" | "RATE_LIMITED";
+            result?: "SENT" | "INVALID_EMAIL" | "NOT_FOUND" | "NOT_AVAILABLE" | "COOLDOWN" | "RATE_LIMITED" | "ALREADY_SENT";
         };
         Cancelled: {
             code?: components["schemas"]["CodeView"];
@@ -2218,6 +2234,8 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
             counts?: components["schemas"]["Counts"];
+            /** Format: date-time */
+            exportedAt?: string;
         };
         Counts: {
             /** Format: int32 */
@@ -2228,6 +2246,8 @@ export interface components {
             cancelled?: number;
             /** Format: int32 */
             expired?: number;
+            /** Format: int32 */
+            unsent?: number;
         };
         SendBatchRequest: {
             items: components["schemas"]["SendItem"][];
@@ -2970,6 +2990,20 @@ export interface components {
             size?: number;
             /** Format: int64 */
             total?: number;
+        };
+        PlanCode: {
+            /** Format: int32 */
+            seq?: number;
+            code?: string;
+        };
+        SendPlan: {
+            /** Format: int32 */
+            limit?: number;
+            /** Format: int64 */
+            remaining?: number;
+            codes?: components["schemas"]["PlanCode"][];
+            /** Format: date-time */
+            exportedAt?: string;
         };
         PageResponseCodeView: {
             items?: components["schemas"]["CodeView"][];
@@ -5685,6 +5719,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BatchView"];
+                };
+            };
+        };
+    };
+    sendPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SendPlan"];
                 };
             };
         };

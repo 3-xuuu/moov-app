@@ -2,6 +2,7 @@ package com.moovpark.moovapp.code.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.testsupport.QueryCounter;
 import com.moovpark.moovapp.testsupport.RecordingOtpSender;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
@@ -29,6 +30,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -292,14 +294,14 @@ class CodeDeliveryIT {
         assertThat(count("email_outbox")).isZero();
 
         // Dòng rỗng, quá dài, số mã không có (0): chỉ hỏng dòng đó, không làm 400 cả danh sách. Mã xuất hiện hai lần (gửi cho
-        // cả mẹ và bố): dòng đầu đi, dòng sau gặp COOLDOWN.
+        // cả mẹ và bố): dòng đầu đi, dòng sau ALREADY_SENT (danh sách chỉ phát mã chưa gửi).
         JsonNode result = body(sendBatch("a", ownerA, batchA, List.of(
                 Map.of("seq", 1, "email", ""),
                 Map.of("seq", 2, "email", "x".repeat(300) + "@example.com"),
                 Map.of("seq", 0, "email", "zero@example.com"),
                 Map.of("seq", 3, "email", "mother@example.com"),
                 Map.of("seq", 3, "email", "father@example.com"))).andExpect(status().isOk()));
-        assertThat(statuses(result)).containsExactly("INVALID_EMAIL", "INVALID_EMAIL", "NOT_FOUND", "SENT", "COOLDOWN");
+        assertThat(statuses(result)).containsExactly("INVALID_EMAIL", "INVALID_EMAIL", "NOT_FOUND", "SENT", "ALREADY_SENT");
         assertThat(jdbc.queryForList("SELECT to_email FROM email_outbox", String.class)).containsExactly("mother@example.com");
     }
 
@@ -359,6 +361,77 @@ class CodeDeliveryIT {
                 .andExpect(jsonPath("$.items[1].sentCount").value(0)).andExpect(jsonPath("$.items[1].sentAt").isEmpty())
                 .andReturn().getResponse().getContentAsString();
         assertThat(list).doesNotContain("example.com");
+    }
+
+    // ── Gửi theo danh sách: chỉ mã chưa gửi (A3) ──────────────────────────────
+
+    @Test
+    void theSendPlanOffersOnlyLiveCodesNoParentHasReceivedYet() throws Exception {
+        // Màn gửi mã chỉ gán mã chưa gửi lần nào: mã đã gửi cho nhà này mà gửi tiếp cho nhà khác thì hai nhà cầm một mã.
+        sendOne("a", ownerA, codeId(batchA, 1), "parent@example.com").andExpect(status().isOk());
+        postAs("a", ownerA, "/api/admin/codes/" + codeId(batchA, 2) + "/cancel", "{}").andExpect(status().isOk());
+        StudentFixtures.Browser mai = students.loginWithPhone("+84912345678", null);
+        activate("a", mai, codeId(batchA, 3), true).andExpect(status().isOk());
+
+        String code4 = jdbc.queryForObject("SELECT code FROM activation_codes WHERE id = ?", String.class, codeId(batchA, 4));
+        getAs("a", teacherA, "/api/admin/code-batches/" + batchA + "/send-plan").andExpect(status().isOk())
+                .andExpect(jsonPath("$.limit").value(100)).andExpect(jsonPath("$.remaining").value(2))
+                .andExpect(jsonPath("$.codes[*].seq", contains(4, 5)))
+                .andExpect(jsonPath("$.codes[0].code").value(CodeFormat.display(code4)))
+                .andExpect(jsonPath("$.exportedAt").isEmpty());
+        // Số mã chưa gửi cũng có ở lô (link "Gửi mã cho phụ huynh" chỉ hiện khi còn).
+        getAs("a", teacherA, "/api/admin/code-batches/" + batchA).andExpect(jsonPath("$.counts.unsent").value(2))
+                .andExpect(jsonPath("$.counts.available").value(3));
+
+        // Trần mỗi lần gửi là setting.
+        jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'code.send_max_per_request'");
+        getAs("a", teacherA, "/api/admin/code-batches/" + batchA + "/send-plan")
+                .andExpect(jsonPath("$.limit").value(1)).andExpect(jsonPath("$.remaining").value(2)).andExpect(jsonPath("$.codes[*].seq", contains(4)));
+
+        // Đã tải Excel: mã có thể đã phát tay, màn gửi cảnh báo.
+        getAs("a", ownerA, "/api/admin/code-batches/" + batchA + "/export.xlsx").andExpect(status().isOk());
+        getAs("a", teacherA, "/api/admin/code-batches/" + batchA + "/send-plan").andExpect(jsonPath("$.exportedAt").isNotEmpty());
+        getAs("a", teacherA, "/api/admin/code-batches/" + batchA).andExpect(jsonPath("$.exportedAt").isNotEmpty());
+
+        // Khoá bị Moov admin gỡ: kích hoạt sẽ thất bại, nên không còn mã nào để gửi.
+        jdbc.update("UPDATE courses SET removed_at = now() WHERE id = ?", courseA);
+        getAs("a", teacherA, "/api/admin/code-batches/" + batchA + "/send-plan").andExpect(jsonPath("$.remaining").value(0))
+                .andExpect(jsonPath("$.codes").isEmpty());
+        jdbc.update("UPDATE courses SET removed_at = NULL WHERE id = ?", courseA);
+
+        // Lô tính từ ngày cấp đã quá hạn: cũng không còn mã.
+        jdbc.update("UPDATE code_batches SET validity_from = 'ISSUE', expires_at = now() - interval '1 day' WHERE id = ?", batchA);
+        getAs("a", teacherA, "/api/admin/code-batches/" + batchA + "/send-plan").andExpect(jsonPath("$.remaining").value(0));
+        getAs("a", teacherA, "/api/admin/code-batches/" + batchA).andExpect(jsonPath("$.counts.unsent").value(0));
+
+        // Lô của trung tâm khác: 404 như không có.
+        getAs("a", teacherA, "/api/admin/code-batches/" + batchB + "/send-plan").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aListOnlySendsCodesNoParentHasReceivedSoARepeatNeverSendsASecondCode() throws Exception {
+        // Mất phản hồi rồi gửi lại đúng danh sách: mã đã đi không gửi lần hai, kể cả hết thời gian chờ.
+        jdbc.update("UPDATE platform_settings SET value = '0' WHERE key = 'code.send_cooldown_seconds'");
+        List<Map<String, Object>> items = List.of(Map.of("seq", 1, "email", "p1@example.com"), Map.of("seq", 2, "email", "p2@example.com"));
+        assertThat(statuses(body(sendBatch("a", teacherA, batchA, items).andExpect(status().isOk())))).containsExactly("SENT", "SENT");
+        assertThat(statuses(body(sendBatch("a", teacherA, batchA, items).andExpect(status().isOk())))).containsExactly("ALREADY_SENT", "ALREADY_SENT");
+        // Mã đã gửi cho nhà khác (người khác vừa gửi) cũng vậy.
+        assertThat(statuses(body(sendBatch("a", teacherA, batchA, List.of(Map.of("seq", 1, "email", "other@example.com"))).andExpect(status().isOk()))))
+                .containsExactly("ALREADY_SENT");
+        assertThat(count("email_outbox")).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT sent_count FROM activation_codes WHERE id = ?", Integer.class, codeId(batchA, 1))).isEqualTo(1);
+        // Gửi lại cho đúng người là lệnh gửi một mã.
+        sendOne("a", teacherA, codeId(batchA, 1), "p1@example.com").andExpect(status().isOk());
+        assertThat(count("email_outbox")).isEqualTo(3);
+    }
+
+    @Test
+    void theSendPlanRunsAFixedNumberOfQueries() throws Exception {
+        int few = QueryCounter.count(() -> getAs("a", teacherA, "/api/admin/code-batches/" + batchA + "/send-plan").andExpect(status().isOk()));
+        UUID big = createBatch("a", ownerA, courseA, 40, "ACTIVATION");
+        int many = QueryCounter.count(() -> getAs("a", teacherA, "/api/admin/code-batches/" + big + "/send-plan").andExpect(status().isOk()));
+        assertThat(few).isPositive();
+        assertThat(many).isEqualTo(few);
     }
 
     @Test

@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -59,6 +60,13 @@ class CodeDeliveryController {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
         List<CodeDeliveryService.Item> items = request.items().stream().map(i -> new CodeDeliveryService.Item(i.seq(), i.email())).toList();
         return new SendBatchResponse(delivery.sendBatch(context, batchId, items));
+    }
+
+    /** Mã chưa gửi lần nào để gán cho danh sách phụ huynh, kèm trần mỗi lần gửi (màn gửi mã, A3). */
+    @GetMapping("/code-batches/{batchId}/send-plan")
+    CodeDeliveryService.SendPlan sendPlan(@PathVariable UUID batchId) {
+        CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        return delivery.plan(context, batchId);
     }
 
     /** Gửi (hoặc gửi lại) một mã. Mã đã kích hoạt, đã huỷ hay hết hạn: 409 {@code CODE_NOT_SENDABLE}. */
