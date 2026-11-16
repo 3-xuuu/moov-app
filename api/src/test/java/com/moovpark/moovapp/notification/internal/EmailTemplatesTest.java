@@ -56,6 +56,9 @@ class EmailTemplatesTest {
                 .contains("token=abc&amp;needsPassword=1");
         // Tên trung tâm và tên người mời do người dùng nhập: không đưa vào tiêu đề thư.
         assertThat(vi.subject() + en.subject()).doesNotContain("Bee");
+        // Và thư nói rõ Moov không xác minh tên đó (rà soát bảo mật 16/11).
+        assertThat(vi.html()).contains("Tên trung tâm và tên người trong email này do người dùng tự đặt, Moov không xác minh.");
+        assertThat(en.html()).contains("The center name and the people's names in this email are entered by users; Moov does not verify them.");
     }
 
     @Test

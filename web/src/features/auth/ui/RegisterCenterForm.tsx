@@ -70,7 +70,7 @@ export function RegisterCenterForm({ appDomain }: { appDomain: string }) {
       <AuthPanel title={t('title')} subtitle={t('subtitle')} cta="orange" wide>
         <form onSubmit={submit} className="flex flex-col gap-4">
           {formError ? <Notice tone="error">{formError}</Notice> : null}
-          <TextField label={t('centerName')} name="centerName" value={name} onChange={(e) => setName(e.target.value)} maxLength={200} required autoFocus />
+          <TextField label={t('centerName')} name="centerName" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={80} required autoFocus />
           <div>
             <label htmlFor="register-slug" className="mb-2 block text-sm font-medium">
               {t('slug')}
@@ -101,7 +101,7 @@ export function RegisterCenterForm({ appDomain }: { appDomain: string }) {
               {slugError ?? (address ? t('slugHint', { address }) : t('slugRules'))}
             </p>
           </div>
-          <TextField label={t('ownerName')} name="ownerFullName" autoComplete="name" maxLength={120} required />
+          <TextField label={t('ownerName')} name="ownerFullName" autoComplete="name" minLength={2} maxLength={120} required />
           <TextField label={t('ownerEmail')} name="ownerEmail" type="email" autoComplete="email" inputMode="email" maxLength={254} required hint={t('ownerEmailHint')} />
           <fieldset>
             <legend className="mb-2 text-sm font-medium">{t('locale')}</legend>

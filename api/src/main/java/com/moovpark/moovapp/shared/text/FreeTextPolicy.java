@@ -1,0 +1,50 @@
+package com.moovpark.moovapp.shared.text;
+
+import java.text.Normalizer;
+import java.util.regex.Pattern;
+
+/**
+ * Kiểm tra văn bản tự do của người dùng sẽ hiện trong email gửi từ địa chỉ của Moov (tên trung tâm, tên người phụ trách, tên người
+ * được mời; rà soát bảo mật 16/11). Email escape HTML nên không chèn được mã, nhưng một cái tên vẫn viết được câu lừa đảo
+ * ("Moov: tài khoản bị khoá, gọi 0901...") mượn uy tín của người gửi. Ở đây chỉ nâng chi phí của việc đó: không đường dẫn, email,
+ * tên miền, dãy số giống số điện thoại, hay ký tự ẩn. Không thể chặn hết mọi cách viết, nên email còn có dòng chú thích rằng tên
+ * không được Moov xác minh.
+ *
+ * <p>Kiểm tra trên bản NFKC (chữ số và dấu chấm toàn chiều rộng "０９０１" thành ASCII), nhưng giữ nguyên chữ người dùng gõ.</p>
+ */
+public final class FreeTextPolicy {
+
+    // Ký tự điều khiển (kể cả U+0085), ký tự định dạng như U+202E (đảo chiều chữ), và dấu ngắt dòng, ngắt đoạn Unicode.
+    private static final Pattern HIDDEN = Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]");
+    // Đường dẫn, email, "/" và "\" (bit.ly/x), và tên miền đuôi thông dụng. Không bắt mọi dấu chấm: "Mr.Smith" là tên hợp lệ.
+    private static final Pattern LINK_LIKE = Pattern.compile("(?i)(https?:|www\\.|@|[/\\\\]|"
+            + "\\b[\\p{L}\\p{N}-]+\\.(com|net|org|vn|info|biz|xyz|me|io|app|edu|gov|co|tv|cc|ly|link|shop|store|online|site|top|club|vip|pro|dev|page|live|tech|click|ink|one)\\b)");
+    // Giữa các chữ số có dấu cách, chấm, phẩy, gạch, ngoặc...: "0901 234 567", "0901,234,567", "(090)1234567" vẫn là một số điện thoại.
+    private static final Pattern DIGIT_SEPARATORS = Pattern.compile("(?<=\\p{Nd})[\\s.,;:'\\-–—_/\\\\()\\[\\]·•]+(?=\\p{Nd})");
+    private static final Pattern PHONE_LIKE = Pattern.compile("\\p{Nd}{9,}");
+    private static final Pattern EDGE_SPACE = Pattern.compile("^[\\p{Z}\\s]+|[\\p{Z}\\s]+$");
+    private static final Pattern LETTER_OR_DIGIT = Pattern.compile("[\\p{L}\\p{N}]");
+
+    private FreeTextPolicy() {
+    }
+
+    /** @return chữ đã cắt khoảng trắng đầu cuối (kể cả NBSP U+00A0 và U+3000), hoặc {@code null} nếu không đạt */
+    public static String accept(String raw, int minLength, int maxLength) {
+        if (raw == null) {
+            return null;
+        }
+        // Cắt khoảng trắng đầu cuối kể cả NBSP (U+00A0) mà String.strip() giữ lại: \p{Z} là mọi ký tự phân cách Unicode.
+        String text = EDGE_SPACE.matcher(raw).replaceAll("");
+        int length = text.codePointCount(0, text.length());
+        if (length < minLength || length > maxLength || !LETTER_OR_DIGIT.matcher(text).find()) {
+            return null;
+        }
+        // U+3002 (dấu chấm CJK) không có dạng tương thích ASCII trong NFKC.
+        String checked = Normalizer.normalize(text, Normalizer.Form.NFKC).replace('。', '.');
+        if (HIDDEN.matcher(checked).find() || LINK_LIKE.matcher(checked).find()
+                || PHONE_LIKE.matcher(DIGIT_SEPARATORS.matcher(checked).replaceAll("")).find()) {
+            return null;
+        }
+        return text;
+    }
+}

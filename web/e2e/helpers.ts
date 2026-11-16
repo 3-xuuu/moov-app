@@ -18,7 +18,8 @@ export type Center = { slug: string; email: string; name: string };
 export async function registerCenter(page: Page): Promise<Center> {
   const slug = unique('e2e');
   const email = `${slug}@example.com`;
-  const name = `Trung tâm ${slug}`;
+  // Chỉ chữ: tên trung tâm có dãy số dài (từ dấu thời gian trong slug) bị từ chối vì giống số điện thoại (CenterNamePolicy).
+  const name = `Trung tâm ${slug.replace(/[0-9]/g, '')}`;
   await page.goto('/register');
   await page.getByLabel('Tên trung tâm').fill(name);
   await page.getByLabel('Địa chỉ app').fill(slug);

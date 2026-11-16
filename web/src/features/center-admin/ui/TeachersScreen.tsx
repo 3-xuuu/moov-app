@@ -148,7 +148,7 @@ function InviteForm({ onCancel, onSent }: { onCancel: () => void; onSent: (email
       ) : null}
       <div className="mt-4 grid gap-4">
         <TextField label={t('email')} name="email" type="email" inputMode="email" autoComplete="off" maxLength={254} required />
-        <TextField label={t('fullName')} name="fullName" autoComplete="off" maxLength={120} required hint={t('fullNameHint')} />
+        <TextField label={t('fullName')} name="fullName" autoComplete="off" minLength={2} maxLength={120} required hint={t('fullNameHint')} />
       </div>
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="ghost" className="lg:hidden" onClick={onCancel}>
@@ -201,9 +201,10 @@ function MemberRow({ member, onChanged }: { member: Member; onChanged: (message:
       onChanged(t('removed', { who }));
     },
   });
-  // Mời lại cần họ tên vì api bắt buộc trường này; tài khoản đã có từ lần mời trước nên api giữ nguyên tên thật của họ.
+  // Mời lại cần họ tên vì api bắt buộc trường này; tài khoản đã có từ lần mời trước nên api giữ nguyên tên thật của họ. Chưa có tên
+  // thì gửi một tên chung: api từ chối tên chứa email hay số (tên hiện trong email gửi từ địa chỉ của Moov).
   const resend = useMutation({
-    mutationFn: () => api.post<Member>('/api/admin/members', { email, fullName: member.fullName ?? email }),
+    mutationFn: () => api.post<Member>('/api/admin/members', { email, fullName: member.fullName ?? t('resendName') }),
     onSuccess: () => onChanged(t('resent', { email })),
   });
 

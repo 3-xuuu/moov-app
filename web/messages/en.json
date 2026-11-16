@@ -48,7 +48,7 @@
     "CODE_EXPIRED": "This code has expired. Contact your center.",
     "ACTIVATION_LOCKED": "Too many wrong codes. Try again in 15 minutes.",
     "TERMS_REQUIRED": "Tick the box to accept the Terms of Use and Privacy Policy.",
-    "CENTER_NOT_ACTIVE": "This center is not activating new codes right now. Contact your center.",
+    "CENTER_NOT_ACTIVE": "This center is suspended or closed, so this action is not available right now. Contact your center or Moov.",
     "DEVICE_LIMIT_REACHED": "Your account already has the maximum number of devices. Remove one.",
     "DEVICE_REMOVAL_LIMIT": "You have used all your device removals this year. Contact your center to reset.",
     "DEVICE_NOT_FOUND": "Device not found.",
@@ -116,7 +116,12 @@
     "LESSON_NOT_EMPTY": "This lesson already has activities, so its type cannot change. Remove them first.",
     "LIBRARY_MOOV_ONLY": "Only Moov can add courses to the library.",
     "LIBRARY_OWN_CENTER": "Moov owns the library and does not add library courses to an app.",
-    "STUDENT_NOT_FOUND": "Student not found at this center."
+    "STUDENT_NOT_FOUND": "Student not found at this center.",
+    "DEVICE_RESET_TOO_SOON": "This student's devices were just reset. Try again later (by default a student can be reset once every 24 hours).",
+    "MEDIA_DIMENSIONS_TOO_LARGE": "The image has too many pixels. Resize it and upload it again.",
+    "CENTER_NAME_INVALID": "The center name must be 2 to 80 characters and cannot contain links, emails or phone numbers.",
+    "MEDIA_DIMENSIONS_UNREADABLE": "The image size could not be read. Export the image again as a regular PNG, JPEG or WebP and upload it again.",
+    "PERSON_NAME_INVALID": "The full name must be 2 to 120 characters and cannot contain links, emails or phone numbers."
   },
   "platform": {
     "title": "Moov App",
@@ -1095,7 +1100,8 @@
       "removed": "{who} removed.",
       "loadMore": "Show more",
       "shown": "{shown} of {total} people",
-      "empty": "No teachers invited yet. Enter a teacher's email to send the first invitation."
+      "empty": "No teachers invited yet. Enter a teacher's email to send the first invitation.",
+      "resendName": "Teacher"
     },
     "branding": {
       "title": "Branding",

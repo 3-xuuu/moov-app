@@ -48,7 +48,7 @@
     "CODE_EXPIRED": "Mã này đã hết hạn. Hãy liên hệ trung tâm.",
     "ACTIVATION_LOCKED": "Bạn nhập sai quá nhiều lần. Hãy thử lại sau 15 phút.",
     "TERMS_REQUIRED": "Hãy tick đồng ý Điều khoản sử dụng và Chính sách bảo mật.",
-    "CENTER_NOT_ACTIVE": "Trung tâm hiện không kích hoạt thêm mã. Hãy liên hệ trung tâm.",
+    "CENTER_NOT_ACTIVE": "Trung tâm đang tạm khoá hoặc đã ngừng nên chưa thực hiện được thao tác này. Hãy liên hệ trung tâm hoặc Moov.",
     "DEVICE_LIMIT_REACHED": "Tài khoản đã đủ số thiết bị. Hãy xoá một thiết bị.",
     "DEVICE_REMOVAL_LIMIT": "Bạn đã dùng hết số lần tự xoá thiết bị trong năm. Hãy liên hệ trung tâm để được reset.",
     "DEVICE_NOT_FOUND": "Không tìm thấy thiết bị.",
@@ -116,7 +116,12 @@
     "LESSON_NOT_EMPTY": "Bài học đã có bài tập nên không đổi loại được. Xoá bài tập trước.",
     "LIBRARY_MOOV_ONLY": "Chỉ trung tâm Moov được đưa khoá vào kho.",
     "LIBRARY_OWN_CENTER": "Trung tâm Moov là chủ kho, không thêm khoá kho vào app.",
-    "STUDENT_NOT_FOUND": "Không tìm thấy học sinh ở trung tâm này."
+    "STUDENT_NOT_FOUND": "Không tìm thấy học sinh ở trung tâm này.",
+    "DEVICE_RESET_TOO_SOON": "Thiết bị của học sinh này vừa được reset. Hãy thử lại sau (mặc định mỗi học sinh reset một lần mỗi 24 giờ).",
+    "MEDIA_DIMENSIONS_TOO_LARGE": "Ảnh có quá nhiều điểm ảnh. Hãy thu nhỏ ảnh rồi tải lại.",
+    "CENTER_NAME_INVALID": "Tên trung tâm dài 2 đến 80 ký tự, không chứa đường dẫn, email hay số điện thoại.",
+    "MEDIA_DIMENSIONS_UNREADABLE": "Không đọc được kích thước ảnh. Hãy xuất lại ảnh thành PNG, JPEG hoặc WebP thông thường rồi tải lại.",
+    "PERSON_NAME_INVALID": "Họ tên dài 2 đến 120 ký tự, không chứa đường dẫn, email hay số điện thoại."
   },
   "platform": {
     "title": "Moov App",
@@ -1095,7 +1100,8 @@
       "removed": "Đã gỡ {who}.",
       "loadMore": "Xem thêm",
       "shown": "{shown} / {total} người",
-      "empty": "Chưa mời giáo viên nào. Nhập email của giáo viên để gửi lời mời đầu tiên."
+      "empty": "Chưa mời giáo viên nào. Nhập email của giáo viên để gửi lời mời đầu tiên.",
+      "resendName": "Giáo viên"
     },
     "branding": {
       "title": "Thương hiệu",

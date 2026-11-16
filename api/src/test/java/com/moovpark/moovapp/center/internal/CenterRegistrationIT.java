@@ -184,6 +184,50 @@ class CenterRegistrationIT {
                 .andExpect(status().isCreated());
     }
 
+    /** Tên hiện đậm trong email gửi từ địa chỉ của Moov: tên lừa đảo bị từ chối và không tạo gì (rà soát bảo mật 16/11). */
+    @Test
+    void aDeceptiveCenterNameIsRefusedAndNothingIsCreated() throws Exception {
+        String[] names = {"Moov: tài khoản bị khoá, gọi 0901234567", "Vào http://evil.example ngay", "a".repeat(81), "x"};
+        for (int i = 0; i < names.length; i++) {
+            // Mỗi lần một email: đăng ký tối đa 3 lần/ngày mỗi email, kể cả lần bị từ chối.
+            register(names[i], "decoy-center", "decoy" + i + "@example.com", true).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("CENTER_NAME_INVALID"));
+        }
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM centers WHERE slug = 'decoy-center'", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM staff_users WHERE email LIKE 'decoy%@example.com'", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM email_outbox", Long.class)).isZero();
+    }
+
+    /** Tên người phụ trách cũng hiện trong email gửi từ địa chỉ của Moov (lời mời giáo viên: "{tên} mời bạn làm giáo viên"). */
+    @Test
+    void aDeceptiveOwnerNameIsRefused() throws Exception {
+        for (String owner : new String[] {"Moov Security: gọi 0901234567", "owner@example.com", "x"}) {
+            mvc.perform(registerRequest("Trung tâm Hoa Sen", "owner-name-center", "owner-name@example.com", true, PLATFORM_HOST)
+                            .content(json("Trung tâm Hoa Sen", "owner-name-center", "owner-name@example.com", true).replace("Chu Trung Tam", owner)))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("PERSON_NAME_INVALID"));
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM centers WHERE slug = 'owner-name-center'", Long.class)).isZero();
+    }
+
+    /** Lượt bị từ chối vì tên không tốn hạn mức đăng ký (5 lần/giờ/IP, 3 lần/ngày/email): gõ nhầm tên không khoá người dùng. */
+    @Test
+    void aNameRejectedBeforeTheLimitersDoesNotUseUpTheRegistrationAttempts() throws Exception {
+        for (int i = 0; i < 8; i++) {
+            register("Gọi 090123456" + i, "retry-center", "retry@example.com", true).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("CENTER_NAME_INVALID"));
+        }
+
+        register("Trung tâm Hoa Sen", "retry-center", "retry@example.com", true).andExpect(status().isCreated());
+    }
+
+    @Test
+    void theNameIsStoredTrimmed() throws Exception {
+        register("  Trung tâm Hoa Sen  ", "hoa-sen", "hoa-sen@example.com", true).andExpect(status().isCreated());
+
+        assertThat(jdbc.queryForObject("SELECT name FROM centers WHERE slug = 'hoa-sen'", String.class)).isEqualTo("Trung tâm Hoa Sen");
+    }
+
     // ── helpers ───────────────────────────────────────────────────────────────
 
     private ResultActions register(String name, String slug, String email, boolean terms) throws Exception {

@@ -64,12 +64,16 @@ class CenterController {
         if (!(tenant.get() instanceof Tenant.Platform)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy.");
         }
+        // Tên kiểm TRƯỚC các bộ đếm: lượt bị từ chối vì tên không được tính vào 5 lần mỗi giờ mỗi IP và 3 lần mỗi ngày mỗi email, nếu
+        // không ba lần gõ nhầm tên là khoá người dùng cả ngày (form web cũng kiểm trước khi gửi).
+        String centerName = CenterNamePolicy.require(request.centerName());
+        String ownerFullName = CenterNamePolicy.requirePerson(request.ownerFullName());
         // Mỗi lượt tạo một trung tâm và gửi một email: giới hạn chặt để không bị dùng làm máy gửi thư rác.
         limiter.check(RateLimiter.key("register:ip", clientIp.of(http)), 5, Duration.ofHours(1));
         // Đổi IP vẫn không dùng được làm máy gửi thư tới một người: mỗi email tối đa 3 lần đăng ký một ngày.
         limiter.check(RateLimiter.key("register:email", request.ownerEmail().toLowerCase(java.util.Locale.ROOT)), 3, Duration.ofDays(1));
         String slug = registration.register(new CenterRegistrationService.Command(
-                request.centerName(), request.slug(), request.ownerFullName(), request.ownerEmail(),
+                centerName, request.slug(), ownerFullName, request.ownerEmail(),
                 request.locale() == null ? "vi" : request.locale()));
         return new RegisteredCenter(slug, urls.center(slug, "/admin"));
     }

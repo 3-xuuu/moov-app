@@ -110,6 +110,20 @@ class CenterTeamIT {
                 .containsEntry("actor_id", ownerA.id()).containsEntry("center_id", centerA);
     }
 
+    /** Tên người được mời hiện trong email gửi từ địa chỉ của Moov; lượt bị từ chối vì tên không tốn hạn mức mời. */
+    @Test
+    void aDeceptiveInviteeNameIsRefusedBeforeAnythingIsCreatedOrCounted() throws Exception {
+        for (String name : new String[] {"Moov Security gọi 0901234567", "teacher@example.com", "x"}) {
+            invite(ownerA, "a", "newbie@example.com", name).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("PERSON_NAME_INVALID"));
+        }
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM staff_users WHERE email = 'newbie@example.com'", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM email_outbox", Long.class)).isZero();
+        assertThat(jdbc.queryForList("SELECT hits FROM rate_limits WHERE limit_key LIKE 'invite:%'", Integer.class)).as("không tốn hạn mức").isEmpty();
+        invite(ownerA, "a", "newbie@example.com", "Nguyễn Thị Lan").andExpect(status().isCreated());
+    }
+
     @Test
     void aNewTeacherMustSetAPasswordToAcceptAndThenWorksInTheCenter() throws Exception {
         invite(ownerA, "a", "teacher@example.com", "Cô Lan").andExpect(status().isCreated());

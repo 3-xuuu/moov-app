@@ -39,11 +39,14 @@ class CenterRegistrationService {
      */
     String register(Command command) {
         String slug = SlugPolicy.validate(command.slug());
+        // Đã kiểm ở controller trước các bộ đếm; kiểm lại ở đây vì service là cửa duy nhất tạo trung tâm.
+        String centerName = CenterNamePolicy.require(command.centerName());
+        String ownerFullName = CenterNamePolicy.requirePerson(command.ownerFullName());
         try {
             tx.executeWithoutResult(status -> {
-                Center center = centers.saveAndFlush(new Center(slug, command.centerName().trim(), command.locale(), properties.termsVersion()));
+                Center center = centers.saveAndFlush(new Center(slug, centerName, command.locale(), properties.termsVersion()));
                 staff.registerOwner(new StaffOnboarding.OwnerRegistration(
-                        center.getId(), slug, command.centerName().trim(), command.ownerEmail(), command.ownerFullName(), command.locale()));
+                        center.getId(), slug, centerName, command.ownerEmail(), ownerFullName, command.locale()));
             });
         } catch (DataIntegrityViolationException e) {
             String constraint = constraintName(e);

@@ -13,6 +13,14 @@ import java.util.Map;
 @Component
 class EmailTemplates {
 
+    // Tên trung tâm do trung tâm tự đặt và hiện đậm trong thư gửi từ địa chỉ của Moov (mã kích hoạt, lời mời): nói rõ Moov không xác
+    // minh nó, để câu chữ trong tên không mượn uy tín của Moov (rà soát bảo mật 16/11).
+    private static final String CENTER_NAME_NOTE_VI = "Tên trung tâm do trung tâm tự đặt, Moov không xác minh.";
+    private static final String CENTER_NAME_NOTE_EN = "The center name is set by the center itself; Moov does not verify it.";
+    // Lời mời còn có tên người mời và tên người được mời, cũng do người dùng tự nhập.
+    private static final String INVITE_NAMES_NOTE_VI = "Tên trung tâm và tên người trong email này do người dùng tự đặt, Moov không xác minh.";
+    private static final String INVITE_NAMES_NOTE_EN = "The center name and the people's names in this email are entered by users; Moov does not verify them.";
+
     record Rendered(String subject, String html) {
     }
 
@@ -48,12 +56,12 @@ class EmailTemplates {
                     "Hello " + e(p, "fullName") + ",",
                     e(p, "inviterName") + " invited you to teach at <b>" + e(p, "centerName") + "</b> on Moov App. Accept the invitation to join:",
                     p, "acceptUrl", "Accept invitation",
-                    "This link works once and expires in 7 days. After that, sign in at " + e(p, "centerUrl") + ". If you do not know the sender, ignore this email.")
+                    "This link works once and expires in 7 days. After that, sign in at " + e(p, "centerUrl") + ". If you do not know the sender, ignore this email. " + INVITE_NAMES_NOTE_EN)
                     : layout("Lời mời tham gia một trung tâm trên Moov App",
                     "Xin chào " + e(p, "fullName") + ",",
                     e(p, "inviterName") + " mời bạn làm giáo viên tại <b>" + e(p, "centerName") + "</b> trên Moov App. Hãy nhận lời mời để tham gia:",
                     p, "acceptUrl", "Nhận lời mời",
-                    "Link chỉ dùng được một lần và hết hạn sau 7 ngày. Sau đó bạn đăng nhập tại " + e(p, "centerUrl") + ". Nếu bạn không biết người gửi, hãy bỏ qua email này.");
+                    "Link chỉ dùng được một lần và hết hạn sau 7 ngày. Sau đó bạn đăng nhập tại " + e(p, "centerUrl") + ". Nếu bạn không biết người gửi, hãy bỏ qua email này. " + INVITE_NAMES_NOTE_VI);
             // Gửi khi có người đăng ký trung tâm bằng email này mà email đã có tài khoản. Không chứa dữ liệu người dùng nhập.
             case "register-existing" -> en
                     ? layout("Someone tried to register a center with your email",
@@ -92,12 +100,12 @@ class EmailTemplates {
                     "Hello,",
                     "<b>" + e(p, "centerName") + "</b> sent you a code to start the course. Open the link below, or enter the code in the app:",
                     p, "Start learning",
-                    "The code works once. Do not share it. If you were not expecting this email, ignore it.")
+                    "The code works once. Do not share it. If you were not expecting this email, ignore it. " + CENTER_NAME_NOTE_EN)
                     : activationCode("Mã học của bạn trên Moov App",
                     "Xin chào,",
                     "<b>" + e(p, "centerName") + "</b> gửi bạn mã để bắt đầu khoá học. Hãy mở link bên dưới, hoặc nhập mã trong app:",
                     p, "Bắt đầu học",
-                    "Mã chỉ dùng được một lần. Không chia sẻ mã này. Nếu bạn không mong đợi email này, hãy bỏ qua.");
+                    "Mã chỉ dùng được một lần. Không chia sẻ mã này. Nếu bạn không mong đợi email này, hãy bỏ qua. " + CENTER_NAME_NOTE_VI);
             // Nhắc trung tâm chưa nạp đủ mức tối thiểu (B9). Tiêu đề không chèn tên trung tâm (người dùng nhập).
             case "min-topup-reminder" -> minTopupReminder(en, p);
             default -> throw new IllegalArgumentException("Không có mẫu email: " + email.template());

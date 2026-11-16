@@ -166,7 +166,9 @@ class EmailOutboxIT {
             assertThat(rendered.subject()).doesNotContain("Vui").doesNotContain("ABCD");
             assertThat(rendered.html()).contains("ABCD-EFGH-JKLM-NPQR")
                     .contains("href=\"https://center-a.app.moovpark.com/activate?code=ABCDEFGHJKLMNPQR\"")
-                    .contains("Lớp &lt;b&gt;Vui&lt;/b&gt; &amp; Bạn").doesNotContain("<b>Vui</b>");
+                    .contains("Lớp &lt;b&gt;Vui&lt;/b&gt; &amp; Bạn").doesNotContain("<b>Vui</b>")
+                    .contains("vi".equals(locale) ? "Tên trung tâm do trung tâm tự đặt, Moov không xác minh."
+                            : "The center name is set by the center itself; Moov does not verify it.");
         }
     }
 

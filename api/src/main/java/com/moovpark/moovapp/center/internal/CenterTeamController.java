@@ -80,10 +80,12 @@ class CenterTeamController {
     @ResponseStatus(HttpStatus.CREATED)
     StaffMembers.Member invite(@Valid @RequestBody InviteTeacherRequest request) {
         CenterAccess.Context context = access.require(CenterRole.OWNER);
+        // Tên người được mời hiện trong email gửi từ địa chỉ của Moov: kiểm trước các bộ đếm (lượt bị từ chối vì tên không tốn hạn mức).
+        String fullName = CenterNamePolicy.requirePerson(request.fullName());
         limiter.check(RateLimiter.key("invite:center", context.centerId().toString()), INVITES_PER_CENTER_PER_HOUR, Duration.ofHours(1));
         limiter.check(RateLimiter.key("invite:email", request.email().toLowerCase(Locale.ROOT)), INVITES_PER_RECIPIENT_PER_DAY, Duration.ofDays(1));
         return members.invite(context.centerId(), context.slug(), context.name(), context.staffId(),
-                new StaffMembers.Invitation(request.email(), request.fullName(), request.locale() == null ? "vi" : request.locale()));
+                new StaffMembers.Invitation(request.email(), fullName, request.locale() == null ? "vi" : request.locale()));
     }
 
     @DeleteMapping("/members/{staffUserId}")
