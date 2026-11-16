@@ -11,7 +11,8 @@ import java.time.Duration;
  *
  * @param jwtSecret      cùng khoá với nhân sự (MOOV_JWT_SECRET); thiếu hoặc ngắn thì api không khởi động
  * @param cookieSecure   cookie chỉ gửi qua https; chỉ tắt ở dev
- * @param accessTtl      hạn access token
+ * @param accessTtl      hạn access token: 5 phút (nhân sự 15 phút). Token học sinh không gắn với phiên nên không chết ngay khi đăng xuất hay
+ *                       bị khoá; hạn ngắn thu hẹp cửa sổ đó (rà soát bảo mật 16/11). Web tự làm mới khi gặp 401
  * @param refreshTtl     hạn phiên. Dài hơn nhân sự: gửi OTP qua Zalo tốn tiền, và trẻ em không nên bị bắt nhập lại mỗi tháng
  * @param termsVersion   phiên bản Điều khoản và Chính sách bảo mật học sinh đồng ý khi kích hoạt mã (plan mục 3: luật sư duyệt)
  * @param otpTtl         OTP hết hạn sau 5 phút
@@ -26,7 +27,7 @@ import java.time.Duration;
 public record StudentProperties(
         String jwtSecret,
         @DefaultValue("true") boolean cookieSecure,
-        @DefaultValue("15m") Duration accessTtl,
+        @DefaultValue("5m") Duration accessTtl,
         @DefaultValue("90d") Duration refreshTtl,
         @DefaultValue("draft-1") String termsVersion,
         @DefaultValue("5m") Duration otpTtl,

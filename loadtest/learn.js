@@ -64,8 +64,9 @@ const between = (min, max) => min + Math.random() * (max - min);
  * cha, jar sẽ giữ thêm một bản "host-only" cùng tên với bản cũ và gửi cả hai, api đọc bản đầu tiên (stale).
  */
 class Session {
-  constructor(center, refreshCookie, extra = {}, refreshPath) {
+  constructor(center, refreshCookie, extra = {}, refreshPath, refreshEveryMs) {
     this.center = center;
+    this.refreshEveryMs = refreshEveryMs;
     this.refreshName = refreshCookie.name;
     this.refreshPath = refreshPath;
     this.cookies = { [refreshCookie.name]: refreshCookie.value };
@@ -104,9 +105,12 @@ class Session {
     return res;
   }
 
-  /** Access token sống 15 phút: làm mới trước khi hết hạn, và một lần nữa nếu api trả 401. */
+  /**
+   * Làm mới trước khi access token hết hạn (học sinh 5 phút nên mỗi 4 phút, nhân sự 15 phút nên mỗi 12 phút), và một lần nữa nếu
+   * api trả 401.
+   */
   call(method, path, body, name, tags, cookieNames, discard = false) {
-    if (Date.now() - this.refreshedAt > 12 * 60 * 1000) this.refresh(tags);
+    if (Date.now() - this.refreshedAt > this.refreshEveryMs) this.refresh(tags);
     const send = () =>
       http.request(method, this.url(path), body === null ? null : JSON.stringify(body), {
         headers: this.headers(cookieNames),
@@ -131,7 +135,7 @@ export function student() {
   const me = students[(__VU - 1) % students.length];
   const tags = { kind: 'student' };
   if (!studentSession) {
-    studentSession = new Session(main, me.refresh, { device: me.device }, '/api/student/auth/refresh');
+    studentSession = new Session(main, me.refresh, { device: me.device }, '/api/student/auth/refresh', 4 * 60 * 1000);
     studentSession.refresh(tags);
   }
   const names = ['moov_st', 'moov_dv'];
@@ -165,7 +169,7 @@ export function student() {
 let exporterSession = null;
 
 function ownerSession(center, refreshCookie) {
-  const session = new Session(center, refreshCookie, {}, '/api/auth/refresh');
+  const session = new Session(center, refreshCookie, {}, '/api/auth/refresh', 12 * 60 * 1000);
   session.refresh({ kind: 'export' });
   return session;
 }

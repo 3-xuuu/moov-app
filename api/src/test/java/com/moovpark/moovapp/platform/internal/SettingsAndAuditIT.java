@@ -37,6 +37,8 @@ class SettingsAndAuditIT {
             Map.entry("media.max_image_bytes", "5242880"),
             Map.entry("media.max_audio_bytes", "20971520"),
             Map.entry("media.uploads_per_hour", "60"),
+            Map.entry("media.max_image_pixels", "16000000"),
+            Map.entry("device.center_reset_hours", "24"),
             Map.entry("learning.attempts_per_hour", "600"),
             Map.entry("content.max_activities_per_course", "500"),
             Map.entry("content.max_activity_bytes", "32000"),
@@ -97,7 +99,7 @@ class SettingsAndAuditIT {
     void listReturnsEverySeededSettingSortedByKey() throws Exception {
         mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(33))
+                .andExpect(jsonPath("$.length()").value(35))
                 .andExpect(jsonPath("$[0].key").value("code.credit_cost"))
                 .andExpect(jsonPath("$[0].value.OWN['12']").value(1))
                 .andExpect(jsonPath("$[1].key").value("code.lookups_per_minute"))
@@ -137,7 +139,13 @@ class SettingsAndAuditIT {
         put("device.max_active", "\"3\"").andExpect(status().isBadRequest());
         put("min_topup", "{\"period\":\"WEEK\",\"credits\":0,\"grace_days\":30}").andExpect(status().isBadRequest());
         put("code.max_per_batch", "null").andExpect(status().isBadRequest());
+        // Trần số điểm ảnh của ảnh upload: dưới 1 triệu thì ảnh minh hoạ thường cũng bị từ chối, trên 100 triệu thì vô nghĩa.
+        put("media.max_image_pixels", "999999").andExpect(status().isBadRequest());
+        put("media.max_image_pixels", "40000001").andExpect(status().isBadRequest());
+        put("device.center_reset_hours", "0").andExpect(status().isBadRequest());
+        put("device.center_reset_hours", "721").andExpect(status().isBadRequest());
 
+        assertThat(settings.getInt("media.max_image_pixels")).isEqualTo(16_000_000);
         assertThat(settings.getInt("device.max_active")).isEqualTo(2);
         assertThat(settings.getInt("code.max_per_batch")).isEqualTo(1000);
         assertThat(count("audit_log")).isZero();
@@ -147,7 +155,7 @@ class SettingsAndAuditIT {
     void unknownSettingsAreNotFoundAndCannotBeCreated() throws Exception {
         put("made.up_key", "1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SETTING_NOT_FOUND"));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(33);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(35);
     }
 
     @Test

@@ -18,6 +18,7 @@ final class SettingValidator {
     private static final Set<String> CREDIT_MONTHS = Set.of("3", "6", "12");
     private static final long MAX_QUOTA_BYTES = 1L << 40; // 1 TiB
     private static final long MAX_UPLOAD_BYTES = 20L * 1024 * 1024; // = spring.servlet.multipart.max-file-size
+    private static final long MAX_IMAGE_PIXELS = 40_000_000L;
 
     private SettingValidator() {
     }
@@ -27,10 +28,14 @@ final class SettingValidator {
             case "code.max_per_batch" -> integer(key, value, 1, 10_000);
             case "device.max_active" -> integer(key, value, 1, 10);
             case "device.self_remove_per_year" -> integer(key, value, 0, 100);
+            case "device.center_reset_hours" -> integer(key, value, 1, 720);
             case "storage.quota_bytes" -> integer(key, value, 0, MAX_QUOTA_BYTES);
             // Trần của api: spring.servlet.multipart.max-file-size. Đặt cao hơn thì file vẫn bị Spring chặn trước.
             case "media.max_image_bytes", "media.max_audio_bytes" -> integer(key, value, 1, MAX_UPLOAD_BYTES);
             case "media.uploads_per_hour" -> integer(key, value, 1, 10_000);
+            // Từ 1 triệu: thấp hơn thì cả ảnh minh hoạ thường cũng bị từ chối. Trần trên 40 triệu (khoảng 6300×6300, giải mã ra
+            // chừng 160MB RGBA): cao hơn thì ảnh làm hết RAM điện thoại tầm trung.
+            case "media.max_image_pixels" -> integer(key, value, 1_000_000, MAX_IMAGE_PIXELS);
             case "exam.default_minutes" -> integer(key, value, 1, 300);
             case "report.exports_per_hour" -> integer(key, value, 1, 1_000);
             case "report.max_export_rows" -> integer(key, value, 1, 1_000_000);

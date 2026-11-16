@@ -53,6 +53,11 @@ class StudentAuthService {
     }
 
     /** Rỗng nếu refresh token sai, hết hạn, đã dùng, hoặc tài khoản đã bị khoá. */
+    /** @see StudentSessions#justRotated */
+    boolean justRotated(String rawRefreshToken) {
+        return sessions.justRotated(rawRefreshToken);
+    }
+
     Optional<Refreshed> refresh(String rawRefreshToken) {
         return sessions.rotate(rawRefreshToken).flatMap(rotated -> {
             if (accounts.require(rotated.studentId()).disabled()) {

@@ -82,8 +82,14 @@ class StudentAuthController {
     @PostMapping("/refresh")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void refresh(HttpServletRequest http, HttpServletResponse response) {
-        Optional<StudentAuthService.Refreshed> refreshed = cookies.read(http, StudentCookies.REFRESH).flatMap(auth::refresh);
+        Optional<String> raw = cookies.read(http, StudentCookies.REFRESH);
+        Optional<StudentAuthService.Refreshed> refreshed = raw.flatMap(auth::refresh);
         if (refreshed.isEmpty()) {
+            if (raw.isPresent() && auth.justRotated(raw.get())) {
+                // Yêu cầu làm mới song song vừa đổi token này và đã đặt cặp mới: không đặt, không xoá cookie nào (204). Client thử
+                // lại yêu cầu gốc bằng cookie hiện có. Không lộ gì: không có Set-Cookie, kẻ chép token cũ chẳng nhận được token mới.
+                return;
+            }
             cookies.clearSession(response);
             throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Cần đăng nhập.");
         }

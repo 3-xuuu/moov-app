@@ -58,7 +58,7 @@ k6 run -e SEED_FILE=students.json -e VUS=50 -e DURATION=5m loadtest/learn.js   #
 
 | Kịch bản | Việc |
 |---|---|
-| `students` | Mỗi học sinh: mở bài, nộp 5 bài tập, xem tiến độ; một request mỗi 15 đến 20 giây (`THINK_MIN`, `THINK_MAX`) |
+| `students` | Mỗi học sinh: mở bài, nộp 5 bài tập, xem tiến độ; một request mỗi 15 đến 20 giây (`THINK_MIN`, `THINK_MAX`). Access token học sinh sống 5 phút nên mỗi học sinh làm mới phiên mỗi 4 phút (300 học sinh khoảng 1 request làm mới mỗi giây, nằm trong số đo) |
 | `exports` | Từ phút 2: các trung tâm cùng tải PDF thẻ và Excel của lô thành từng ĐỢT mỗi 8 phút (`EXPORT_PERIOD_MIN`); lô lớn chỉ Excel. Api cho 30 lượt tải mỗi giờ mỗi trung tâm nên không tải liên tục. Đếm 503 `EXPORT_BUSY` và 429 |
 | `issue` | Phút 3, một lần: tạo lô 1.000 mã rồi xuất PDF thẻ (đo thời gian dựng ngay trong request) |
 

@@ -90,6 +90,58 @@ class StudentAdminDeviceIT {
         assertThat(fresh.session().get("deviceRegistered").asBoolean()).isTrue();
     }
 
+    /** Thiết bị gắn với tài khoản dùng chung mọi trung tâm: lặp lại việc reset sẽ đá học sinh khỏi máy ở trung tâm khác. */
+    @Test
+    void aStudentCanBeResetOnlyOncePerDay() throws Exception {
+        reset(HOST_A, teacherA, student.studentId()).andExpect(status().isOk()).andExpect(jsonPath("$.removedDevices").value(2));
+
+        // Học sinh đăng nhập lại bằng một máy mới. Helper đăng nhập của test xoá cả bảng rate_limits, nên dựng lại dòng đếm của lần
+        // reset vừa rồi (đang trong 24 giờ).
+        StudentFixtures.Browser again = students.loginWithPhone(PHONE, null);
+        jdbc.update("INSERT INTO rate_limits (limit_key, hits, window_start) VALUES (?, 1, now())", "device-reset:student:" + student.studentId());
+
+        reset(HOST_A, teacherA, student.studentId()).andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("DEVICE_RESET_TOO_SOON"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM devices WHERE student_id = ? AND removed_at IS NULL", Long.class, student.studentId()))
+                .as("lần thứ hai không xoá máy mới của học sinh").isEqualTo(1);
+        assertThat(again.session().get("deviceRegistered").asBoolean()).isTrue();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'device.center_reset'", Long.class)).isEqualTo(1);
+
+        // Qua 24 giờ thì reset được lại.
+        jdbc.update("DELETE FROM rate_limits WHERE limit_key = ?", "device-reset:student:" + student.studentId());
+        reset(HOST_A, teacherA, student.studentId()).andExpect(status().isOk()).andExpect(jsonPath("$.removedDevices").value(1));
+    }
+
+    /** Reset lúc học sinh chưa có máy nào không đổi gì nên không được khoá việc reset thật của mọi trung tâm trong 24 giờ. */
+    @Test
+    void aResetThatRemovedNothingDoesNotUseUpTheAllowance() throws Exception {
+        jdbc.update("UPDATE devices SET removed_at = now(), removed_by = 'STUDENT' WHERE student_id = ?", student.studentId());
+
+        reset(HOST_A, teacherA, student.studentId()).andExpect(status().isOk()).andExpect(jsonPath("$.removedDevices").value(0));
+
+        assertThat(jdbc.queryForList("SELECT hits FROM rate_limits WHERE limit_key = ?", Integer.class, "device-reset:student:" + student.studentId())).isEmpty();
+    }
+
+    @Test
+    void theWindowComesFromTheSetting() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'device.center_reset_hours'");
+        try {
+            reset(HOST_A, teacherA, student.studentId()).andExpect(status().isOk());
+            jdbc.update("UPDATE rate_limits SET window_start = now() - interval '61 minutes' WHERE limit_key = ?", "device-reset:student:" + student.studentId());
+
+            reset(HOST_A, teacherA, student.studentId()).andExpect(status().isOk());
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '24' WHERE key = 'device.center_reset_hours'");
+        }
+    }
+
+    @Test
+    void aTeacherOfAnotherCenterCannotBurnTheStudentsResetAllowance() throws Exception {
+        reset(HOST_B, teacherB, student.studentId()).andExpect(status().isNotFound());
+
+        reset(HOST_A, teacherA, student.studentId()).andExpect(status().isOk());
+    }
+
     @Test
     void anotherCenterCannotResetAStudentItHasNeverHad() throws Exception {
         reset(HOST_B, teacherB, student.studentId()).andExpect(status().isNotFound())

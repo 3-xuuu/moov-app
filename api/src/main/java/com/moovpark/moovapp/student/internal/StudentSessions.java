@@ -72,6 +72,21 @@ class StudentSessions {
         return Optional.empty();
     }
 
+    /**
+     * Token vừa được đổi cách đây chưa tới thời gian ân hạn (còn chưa thu hồi): một yêu cầu làm mới SONG SONG (tab khác, PWA cùng
+     * Safari) đã đổi nó và đã nhận cặp token mới trong cookie dùng chung. Yêu cầu thua không được xoá cookie, nếu không nó xoá luôn
+     * cặp mới của bên thắng và đá học sinh ra, phải nhập lại OTP (tốn tiền Zalo).
+     */
+    @Transactional(readOnly = true)
+    boolean justRotated(String rawToken) {
+        return jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM student_refresh_tokens
+                                        WHERE token_hash = :hash AND used_at IS NOT NULL AND revoked_at IS NULL
+                                          AND used_at >= now() - make_interval(secs => CAST(:grace AS double precision)))""")
+                .param("hash", TokenCodec.hash(rawToken)).param("grace", REUSE_GRACE.toSeconds())
+                .query(Boolean.class).single();
+    }
+
     /** Đăng xuất: thu hồi cả family của token này. Token lạ thì bỏ qua. */
     @Transactional
     void revokeFamilyOf(String rawToken) {

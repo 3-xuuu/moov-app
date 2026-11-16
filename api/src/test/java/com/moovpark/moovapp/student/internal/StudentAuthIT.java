@@ -96,6 +96,8 @@ class StudentAuthIT {
             assertThat(cookie.getDomain()).as(name + " Domain").isNotBlank();
         }
         assertThat(result.getResponse().getCookie("moov_sr").getPath()).isEqualTo("/api/student/auth");
+        // Access token học sinh sống 5 phút (nhân sự 15): không gắn với phiên nên không chết ngay khi đăng xuất hay bị khoá.
+        assertThat(result.getResponse().getCookie("moov_st").getMaxAge()).isEqualTo(300);
         // Token không nằm trong body.
         assertThat(result.getResponse().getContentAsString()).doesNotContain(result.getResponse().getCookie("moov_st").getValue());
     }
@@ -291,9 +293,24 @@ class StudentAuthIT {
         assertThat(newRefresh.getValue()).isNotEqualTo(browser.refresh().getValue());
         mvc.perform(get("/api/student/auth/me").cookie(newAccess)).andExpect(status().isOk());
 
-        // Tab thứ hai refresh bằng token cũ ngay sau đó: 401 nhưng chưa bị coi là trộm.
-        refresh(browser.refresh()).andExpect(status().isUnauthorized());
+        // Tab thứ hai refresh bằng token cũ ngay sau đó (trong thời gian ân hạn): không bị coi là trộm, và KHÔNG được xoá cookie: tab thứ
+        // nhất đã nhận cặp mới trong cookie dùng chung, xoá là đá học sinh ra (phải nhập lại OTP, tốn tiền Zalo). 204, không Set-Cookie.
+        MvcResult second = refresh(browser.refresh()).andExpect(status().isNoContent()).andReturn();
+        assertThat(second.getResponse().getHeaders("Set-Cookie")).as("không đặt và không xoá cookie nào").isEmpty();
         refresh(newRefresh).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void aRefreshThatLostTheRaceDoesNotHandOutANewTokenToACopiedOne() throws Exception {
+        StudentFixtures.Browser browser = students.loginWithPhone(PHONE, null);
+        refresh(browser.refresh()).andExpect(status().isNoContent());
+
+        MvcResult copy = refresh(browser.refresh()).andExpect(status().isNoContent()).andReturn();
+
+        // Kẻ chép token cũ trong thời gian ân hạn chẳng nhận được gì: không access token, không refresh token mới.
+        assertThat(copy.getResponse().getCookie("moov_st")).isNull();
+        assertThat(copy.getResponse().getCookie("moov_sr")).isNull();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM student_refresh_tokens WHERE revoked_at IS NOT NULL", Long.class)).isZero();
     }
 
     @Test
