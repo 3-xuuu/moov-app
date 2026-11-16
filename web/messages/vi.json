@@ -103,7 +103,20 @@
     "INVALID_EMAIL": "Địa chỉ email không hợp lệ.",
     "CODE_NOT_SENDABLE": "Mã này không gửi được: đã kích hoạt, đã huỷ hoặc lô đã hết hạn.",
     "SEND_COOLDOWN": "Mã này vừa được gửi. Đợi một phút rồi gửi lại.",
-    "TOO_MANY_RECIPIENTS": "Danh sách dài hơn số email gửi được mỗi lần. Hãy chia nhỏ danh sách."
+    "TOO_MANY_RECIPIENTS": "Danh sách dài hơn số email gửi được mỗi lần. Hãy chia nhỏ danh sách.",
+    "COURSE_NOT_AVAILABLE": "Khoá học của mã này đã tạm ngừng phát hành. Hãy liên hệ trung tâm.",
+    "COURSE_NOT_PUBLISHED": "Xuất bản khoá trước khi đưa vào kho.",
+    "EXAM_NOT_FOUND": "Không tìm thấy đề thi.",
+    "EXAM_ONLY": "Đây là đề thi: bắt đầu bài thi để làm, không mở từng bài.",
+    "EXAM_SUBMITTED": "Bài thi đã nộp.",
+    "EXAM_TIME_UP": "Hết giờ làm bài. Phần đã lưu được nộp tự động.",
+    "EXPORT_IN_PROGRESS": "Đang có một báo cáo được dựng. Đợi nó xong rồi xuất tiếp.",
+    "EXPORT_NOT_FOUND": "Không tìm thấy báo cáo.",
+    "LESSON_INVALID": "Bài học chưa hợp lệ: chỉ đề thi mới có giờ làm bài, bài viết và phần.",
+    "LESSON_NOT_EMPTY": "Bài học đã có bài tập nên không đổi loại được. Xoá bài tập trước.",
+    "LIBRARY_MOOV_ONLY": "Chỉ trung tâm Moov được đưa khoá vào kho.",
+    "LIBRARY_OWN_CENTER": "Trung tâm Moov là chủ kho, không thêm khoá kho vào app.",
+    "STUDENT_NOT_FOUND": "Không tìm thấy học sinh ở trung tâm này."
   },
   "platform": {
     "title": "Moov App",

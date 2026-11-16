@@ -103,7 +103,20 @@
     "INVALID_EMAIL": "The email address is not valid.",
     "CODE_NOT_SENDABLE": "This code cannot be sent: it was activated, cancelled, or the batch has expired.",
     "SEND_COOLDOWN": "This code was just sent. Wait a minute before sending it again.",
-    "TOO_MANY_RECIPIENTS": "The list is longer than one send allows. Split it into smaller lists."
+    "TOO_MANY_RECIPIENTS": "The list is longer than one send allows. Split it into smaller lists.",
+    "COURSE_NOT_AVAILABLE": "The course for this code is no longer available. Please contact your center.",
+    "COURSE_NOT_PUBLISHED": "Publish the course before adding it to the library.",
+    "EXAM_NOT_FOUND": "Exam not found.",
+    "EXAM_ONLY": "This is an exam: start the exam to take it.",
+    "EXAM_SUBMITTED": "This exam has already been submitted.",
+    "EXAM_TIME_UP": "Time is up. Your saved answers were submitted.",
+    "EXPORT_IN_PROGRESS": "A report is already being prepared. Wait for it to finish, then export again.",
+    "EXPORT_NOT_FOUND": "Report not found.",
+    "LESSON_INVALID": "This lesson is not valid: only exams have a time limit, writing tasks and sections.",
+    "LESSON_NOT_EMPTY": "This lesson already has activities, so its type cannot change. Remove them first.",
+    "LIBRARY_MOOV_ONLY": "Only Moov can add courses to the library.",
+    "LIBRARY_OWN_CENTER": "Moov owns the library and does not add library courses to an app.",
+    "STUDENT_NOT_FOUND": "Student not found at this center."
   },
   "platform": {
     "title": "Moov App",
