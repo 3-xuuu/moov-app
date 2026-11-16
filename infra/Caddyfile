@@ -8,6 +8,10 @@
 	reverse_proxy api:8080 {
 		lb_try_duration 30s
 		header_up X-Client-IP {remote_host}
+		# Header Forwarded (RFC 7239) do client gửi: Spring ưu tiên nó hơn X-Forwarded-Host mà Caddy không ghi đè, nên một script
+		# ở subdomain trung tâm đổi được host mà api thấy (vượt chặn Moov admin theo host). Xoá ở đây; api cũng bỏ qua nó
+		# (shared/web/XForwardedOnlyFilter).
+		header_up -Forwarded
 	}
 }
 
@@ -53,6 +57,7 @@
 		reverse_proxy web:3000 {
 			lb_try_duration 30s
 			header_up X-Client-IP {remote_host}
+			header_up -Forwarded
 		}
 	}
 }

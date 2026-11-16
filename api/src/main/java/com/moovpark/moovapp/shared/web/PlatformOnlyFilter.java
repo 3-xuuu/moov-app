@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 import java.io.IOException;
 
@@ -21,6 +22,8 @@ import java.io.IOException;
 public class PlatformOnlyFilter extends OncePerRequestFilter {
 
     private static final String PREFIX = "/api/moov-admin/";
+    // Giải mã giống servlet container (và Spring MVC, Spring Security): mọi chỗ khác khớp đường dẫn ĐÃ giải mã.
+    private static final UrlPathHelper PATHS = new UrlPathHelper();
 
     private final TenantResolver resolver;
     private final ProblemResponseWriter problems;
@@ -30,10 +33,18 @@ public class PlatformOnlyFilter extends OncePerRequestFilter {
         this.problems = problems;
     }
 
+    /**
+     * Xét CẢ đường dẫn thô lẫn đường dẫn đã giải mã. Chỉ so chuỗi thô thì "/api/moov%2Dadmin/..." lọt qua (Tomcat giải mã
+     * "%2D" thành "-" rồi đưa tới controller của Moov admin); xét cả hai thì không còn dạng viết nào tới được controller
+     * mà không bị chặn theo host.
+     */
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI();
-        return !(path.startsWith(PREFIX) || path.equals("/api/moov-admin"));
+        return !(isMoovAdmin(request.getRequestURI()) || isMoovAdmin(PATHS.getPathWithinApplication(request)));
+    }
+
+    private static boolean isMoovAdmin(String path) {
+        return path.startsWith(PREFIX) || path.equals("/api/moov-admin");
     }
 
     @Override

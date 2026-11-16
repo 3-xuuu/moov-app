@@ -25,6 +25,39 @@ class PlatformOnlyFilterTest {
         }
     }
 
+    /**
+     * Servlet container giải mã đường dẫn cho định tuyến và cho luật phân quyền, còn getRequestURI() giữ nguyên bản mã hoá:
+     * "/api/moov%2Dadmin/..." tới đúng controller của Moov admin mà bộ chặn so chuỗi thô sẽ bỏ qua. Đã tái hiện trên Tomcat thật.
+     */
+    @Test
+    void aPercentEncodedPathDoesNotSlipPastTheHostCheck() throws Exception {
+        for (String path : new String[] {"/api/moov%2Dadmin/centers", "/api/moov%2dadmin/centers", "/api/%6Doov-admin/centers", "/api/moov%2Dadmin"}) {
+            Result r = run("GET", path, "evil.app.moovpark.com");
+
+            assertThat(r.chain.getRequest()).as(path).isNull();
+            assertThat(r.response.getStatus()).as(path).isEqualTo(404);
+        }
+    }
+
+    /** X-Forwarded-Prefix đổi getRequestURI() và getContextPath() (Spring ForwardedHeaderFilter), và ";" là tham số đường dẫn. */
+    @Test
+    void aForwardedPrefixOrPathParametersDoNotSlipPastTheHostCheck() throws Exception {
+        MockHttpServletRequest prefixed = new MockHttpServletRequest("GET", "/foo/api/moov-admin/centers");
+        prefixed.setContextPath("/foo");
+        prefixed.setServerName("evil.app.moovpark.com");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = new MockFilterChain();
+        filter.doFilter(prefixed, response, chain);
+        assertThat(chain.getRequest()).as("tiền tố chuyển tiếp").isNull();
+        assertThat(response.getStatus()).isEqualTo(404);
+
+        for (String path : new String[] {"/api/moov-admin;a=b/centers", "/api/moov-admin/;x/centers", "/api/moov-admin;"}) {
+            Result r = run("GET", path, "evil.app.moovpark.com");
+            assertThat(r.chain.getRequest()).as(path).isNull();
+            assertThat(r.response.getStatus()).as(path).isEqualTo(404);
+        }
+    }
+
     @Test
     void moovAdminWorksOnThePlatformHost() throws Exception {
         assertThat(run("GET", "/api/moov-admin/centers", "app.moovpark.com").chain.getRequest()).isNotNull();
