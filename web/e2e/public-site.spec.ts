@@ -244,7 +244,7 @@ test('chủ trung tâm bật danh bạ thì phụ huynh tìm thấy và vào đ�
   const center = await ownerOfNewCenter(page);
 
   // Mặc định ẩn.
-  await page.goto(`/parents?q=${center.slug}`);
+  await page.goto(`/parents?q=${encodeURIComponent(center.name)}`);
   await expect(page.getByText('Không có trung tâm nào khớp bộ lọc này.')).toBeVisible();
 
   await page.goto(adminUrl(center.slug));
@@ -263,7 +263,7 @@ test('chủ trung tâm bật danh bạ thì phụ huynh tìm thấy và vào đ�
   // chạy e2e có hơn 40 khu nên khu của trung tâm mới không có trong gợi ý. Khu đang lọc thì trang luôn thêm vào ô chọn.
   await page.goto(`/parents?region=${encodeURIComponent(`Khu ${center.slug}`)}`);
   await expect(page.getByLabel('Khu vực')).toHaveValue(`Khu ${center.slug}`);
-  await page.getByLabel('Tìm theo tên trung tâm').fill(center.slug);
+  await page.getByLabel('Tìm theo tên trung tâm').fill(center.name);
   await page.getByRole('button', { name: 'Tìm' }).click();
   await expect(page.getByRole('heading', { name: '1 trung tâm' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Lọc theo môn học' }).getByRole('link', { name: 'Cambridge', exact: true }).click();
@@ -285,7 +285,7 @@ test('chủ trung tâm bật danh bạ thì phụ huynh tìm thấy và vào đ�
   await page.getByLabel('Hiện trung tâm trên danh bạ').uncheck();
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await expect(page.getByText('Đã lưu.')).toBeVisible();
-  await page.goto(`/parents?q=${center.slug}`);
+  await page.goto(`/parents?q=${encodeURIComponent(center.name)}`);
   await expect(page.getByText('Không có trung tâm nào khớp bộ lọc này.')).toBeVisible();
   // Trang riêng cũng biến mất: cùng trang không tìm thấy (200 kèm noindex, như /worlds/abc) với slug không có.
   await page.goto(`/parents/${center.slug}`);

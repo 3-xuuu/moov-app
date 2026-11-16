@@ -19,7 +19,8 @@ export async function registerCenter(page: Page): Promise<Center> {
   const slug = unique('e2e');
   const email = `${slug}@example.com`;
   // Chỉ chữ: tên trung tâm có dãy số dài (từ dấu thời gian trong slug) bị từ chối vì giống số điện thoại (CenterNamePolicy).
-  const name = `Trung tâm ${slug.replace(/[0-9]/g, '')}`;
+  // Đổi từng chữ số thành một chữ cái khác nhau (không bỏ đi) nên tên vẫn duy nhất theo slug: danh bạ tìm theo tên.
+  const name = `Trung tâm ${slug.replace(/[0-9]/g, (digit) => 'ghijklmnop'[Number(digit)])}`;
   await page.goto('/register');
   await page.getByLabel('Tên trung tâm').fill(name);
   await page.getByLabel('Địa chỉ app').fill(slug);
