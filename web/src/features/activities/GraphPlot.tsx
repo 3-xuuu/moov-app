@@ -3,18 +3,18 @@
 import functionPlot from 'function-plot';
 import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
+import { compileExpression, sampleSegments } from './mathExpression';
 
 type Props = { expressions: string[]; xMin: number; xMax: number; yMin: number; yMax: number };
 
-// Api nhận pi, e, ln (ActivityCodec), nhưng bộ tính của function-plot (built-in-math-eval) chỉ có PI, E và `log` là logarit tự nhiên:
-// "pi", "e", "ln" ném lỗi "symbol is undefined" và học sinh chỉ thấy báo lỗi. Đổi tên trước khi vẽ; \b để `exp`, `asin`... không bị đụng.
-const RENAMES: Record<string, string> = { pi: 'PI', e: 'E', ln: 'log' };
-const toPlotSyntax = (expression: string) => expression.replace(/\b(pi|e|ln)\b/g, (word) => RENAMES[word] ?? word);
+// Màu mỗi biểu thức (d3 category10, như mặc định của function-plot). Đặt tường minh vì mỗi đoạn liền nét là một mục dữ liệu riêng.
+const COLORS = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b'];
 
 /**
- * Đồ thị hàm số. Biểu thức do giáo viên nhập đi vào bộ tính của function-plot, nên api chỉ nhận ký tự toán học, hàm trong danh
- * sách cho phép và khoảng hữu hạn (`ActivityCodec`); ở đây vẫn bọc try/catch để biểu thức lạ không làm vỡ cả bài. Nạp bằng
- * `next/dynamic` (AGENTS.md, mục Bundle). Tắt zoom và kéo: đồ thị là hình minh hoạ, không làm vướng cuộn trang trên điện thoại.
+ * Đồ thị hàm số. Biểu thức do giáo viên nhập được TÍNH Ở ĐÂY (`mathExpression.ts`, không `eval`) rồi đưa cho function-plot dạng
+ * điểm: bộ tính của chính function-plot dùng `new Function`, bị CSP của prod chặn (không có `unsafe-eval`). Api chỉ nhận ký tự
+ * toán học, hàm trong danh sách cho phép và khoảng hữu hạn (`ActivityCodec`); ở đây vẫn bọc try/catch để biểu thức lạ không làm
+ * vỡ cả bài. Nạp bằng `next/dynamic` (AGENTS.md, mục Bundle). Tắt zoom và kéo: đồ thị là hình minh hoạ, không làm vướng cuộn trang trên điện thoại.
  * Vẽ lại khi chiều rộng khung đổi (xoay màn hình, đổi cỡ cửa sổ): SVG có chiều rộng cố định, không co theo khung.
  */
 export default function GraphPlot({ expressions, xMin, xMax, yMin, yMax }: Props) {
@@ -35,6 +35,14 @@ export default function GraphPlot({ expressions, xMin, xMax, yMin, yMax }: Props
       const width = Math.min(element.clientWidth || 320, 640);
       drawnWidth = width;
       try {
+        const data = key.split('|').flatMap((expression, index) =>
+          sampleSegments(compileExpression(expression), xMin, xMax, yMin, yMax, Math.max(200, width)).map((points) => ({
+            fnType: 'points' as const,
+            graphType: 'polyline' as const,
+            points,
+            color: COLORS[index % COLORS.length],
+          })),
+        );
         functionPlot({
           target: element,
           width,
@@ -43,7 +51,7 @@ export default function GraphPlot({ expressions, xMin, xMax, yMin, yMax }: Props
           disableZoom: true,
           xAxis: { domain: [xMin, xMax] },
           yAxis: { domain: [yMin, yMax] },
-          data: key.split('|').map((fn) => ({ fn: toPlotSyntax(fn), graphType: 'polyline' as const })),
+          data,
         });
       } catch {
         // Ghi thẳng vào phần tử đồ thị (nó do thư viện quản lý, React không vẽ gì trong đó): tránh setState trong effect.
