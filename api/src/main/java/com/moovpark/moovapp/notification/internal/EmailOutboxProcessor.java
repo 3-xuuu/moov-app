@@ -5,14 +5,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.notification.EmailSender;
 import com.moovpark.moovapp.notification.OutgoingEmail;
-import com.moovpark.moovapp.shared.crypto.PiiCipher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-import java.util.Base64;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -38,22 +35,37 @@ class EmailOutboxProcessor {
     private final JdbcClient jdbc;
     private final EmailSender sender;
     private final ObjectMapper objectMapper;
-    private final PiiCipher cipher;
+    private final EmailOutbox outbox;
 
-    EmailOutboxProcessor(JdbcClient jdbc, EmailSender sender, ObjectMapper objectMapper, PiiCipher cipher) {
+    EmailOutboxProcessor(JdbcClient jdbc, EmailSender sender, ObjectMapper objectMapper, EmailOutbox outbox) {
         this.jdbc = jdbc;
         this.sender = sender;
         this.objectMapper = objectMapper;
-        this.cipher = cipher;
+        this.outbox = outbox;
     }
 
     private record Claimed(OutgoingEmail email, int attempts) {
     }
 
+    /** Dòng vừa nhận từ DB, payload còn nguyên (có thể là bản mã). */
+    private record Raw(UUID id, String to, String template, String locale, String payload, int attempts) {
+    }
+
     /** @return số email gửi thành công trong lượt này */
     int runOnce() {
         int sent = 0;
-        for (Claimed claimed : claim()) {
+        for (Raw raw : claim()) {
+            Claimed claimed;
+            try {
+                // Giải mã TỪNG DÒNG, ngoài câu UPDATE ... RETURNING: một dòng không giải mã được (sai MOOV_PII_KEY sau khi khôi phục
+                // DB, dữ liệu bị sửa) mà làm lỗi cả lượt thì nó nằm đầu hàng đợi mãi và chặn mọi email của mọi người.
+                claimed = new Claimed(new OutgoingEmail(raw.id(), raw.to(), raw.template(), raw.locale(),
+                        outbox.reveal(raw.template(), parse(raw.payload()))), raw.attempts());
+            } catch (RuntimeException e) {
+                log.error("Email {} có payload không đọc được ({}): bỏ, không thử lại", raw.id(), e.getClass().getSimpleName());
+                markFailed(raw.id(), raw.attempts(), e, true);
+                continue;
+            }
             try {
                 sender.send(claimed.email());
                 markSent(claimed.email().id());
@@ -61,13 +73,13 @@ class EmailOutboxProcessor {
             } catch (Exception e) {
                 // Không ghi địa chỉ nhận vào log, chỉ id.
                 log.warn("Gửi email {} lỗi (lần {}): {}", claimed.email().id(), claimed.attempts(), e.getClass().getSimpleName());
-                markFailed(claimed, e);
+                markFailed(claimed.email().id(), claimed.attempts(), e, false);
             }
         }
         return sent;
     }
 
-    private List<Claimed> claim() {
+    private List<Raw> claim() {
         return jdbc.sql("""
                         UPDATE email_outbox
                            SET status = 'SENDING', attempts = attempts + 1, locked_until = now() + interval '5 minutes'
@@ -79,13 +91,12 @@ class EmailOutboxProcessor {
                                        FOR UPDATE SKIP LOCKED)
                         RETURNING id, to_email, template, locale, payload::text AS payload, attempts""")
                 .param("limit", BATCH_SIZE)
-                .query((rs, row) -> new Claimed(
-                        new OutgoingEmail(
-                                rs.getObject("id", UUID.class),
-                                rs.getString("to_email"),
-                                rs.getString("template"),
-                                rs.getString("locale"),
-                                reveal(rs.getString("template"), parse(rs.getString("payload")))),
+                .query((rs, row) -> new Raw(
+                        rs.getObject("id", UUID.class),
+                        rs.getString("to_email"),
+                        rs.getString("template"),
+                        rs.getString("locale"),
+                        rs.getString("payload"),
                         rs.getInt("attempts")))
                 .list();
     }
@@ -96,10 +107,13 @@ class EmailOutboxProcessor {
                 .update();
     }
 
-    /** Lần thứ n lỗi thì chờ 2^n phút rồi thử lại; quá {@link #MAX_ATTEMPTS} lần thì bỏ (FAILED). */
-    private void markFailed(Claimed claimed, Exception error) {
-        boolean giveUp = claimed.attempts() >= MAX_ATTEMPTS;
-        long waitMinutes = 1L << claimed.attempts();
+    /**
+     * Lần thứ n lỗi thì chờ 2^n phút rồi thử lại; quá {@link #MAX_ATTEMPTS} lần thì bỏ (FAILED). {@code permanent}: lỗi thử lại
+     * cũng vô ích (payload không giải mã được) thì bỏ ngay.
+     */
+    private void markFailed(UUID id, int attempts, Exception error, boolean permanent) {
+        boolean giveUp = permanent || attempts >= MAX_ATTEMPTS;
+        long waitMinutes = 1L << attempts;
         String message = error.getClass().getSimpleName() + ": " + error.getMessage();
         jdbc.sql("""
                         UPDATE email_outbox
@@ -109,20 +123,8 @@ class EmailOutboxProcessor {
                 .param("status", giveUp ? "FAILED" : "PENDING")
                 .param("error", message.length() > 500 ? message.substring(0, 500) : message)
                 .param("wait", (int) waitMinutes)
-                .param("id", claimed.email().id())
+                .param("id", id)
                 .update();
-    }
-
-    /** Giải mã mã (OTP, mã kích hoạt) ngay trước khi gửi; chỉ nằm trong bộ nhớ, không ghi lại DB. */
-    private Map<String, Object> reveal(String template, Map<String, Object> params) {
-        if (EmailOutbox.protectsCode(template)
-                && params.get("code") instanceof String code && code.startsWith(EmailOutbox.ENCRYPTED_PREFIX)) {
-            Map<String, Object> copy = new HashMap<>(params);
-            byte[] data = Base64.getDecoder().decode(code.substring(EmailOutbox.ENCRYPTED_PREFIX.length()));
-            copy.put("code", cipher.decrypt(EmailOutbox.OTP_CONTEXT, data));
-            return copy;
-        }
-        return params;
     }
 
     private Map<String, Object> parse(String json) {

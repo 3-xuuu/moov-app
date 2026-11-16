@@ -190,6 +190,72 @@ class EmailOutboxIT {
                 .containsExactly("fresh@example.com", "other@example.com", "sent-new@example.com");
     }
 
+    /**
+     * Token trong link đặt mật khẩu, quên mật khẩu và mời giáo viên sống 24 giờ (7 ngày với lời mời), mà staff_tokens chỉ lưu
+     * hash: nếu payload giữ link rõ thì ai đọc được DB, bản sao lưu hay replica chiếm được tài khoản (kể cả Moov admin).
+     */
+    @Test
+    void staffTokenLinksAreEncryptedAtRestAndStillSentIntact() {
+        String link = "https://app.moovpark.com/set-password?token=SECRETTOKEN123";
+        tx.executeWithoutResult(s -> {
+            outbox.enqueue("a@example.com", "password-reset", "vi", Map.of("fullName", "A", "resetUrl", link));
+            outbox.enqueue("b@example.com", "owner-welcome", "vi", Map.of("fullName", "B", "centerName", "C", "centerUrl", "https://c.app.moovpark.com/admin", "setPasswordUrl", link));
+            outbox.enqueue("c@example.com", "admin-welcome", "vi", Map.of("fullName", "C", "setPasswordUrl", link));
+            outbox.enqueue("d@example.com", "teacher-invite", "vi", Map.of("inviterName", "D", "centerName", "C", "centerUrl", "https://c.app.moovpark.com/admin", "acceptUrl", link));
+        });
+
+        assertThat(jdbc.queryForList("SELECT payload::text FROM email_outbox", String.class))
+                .hasSize(4).allSatisfy(stored -> assertThat(stored).contains("enc:").doesNotContain("SECRETTOKEN").doesNotContain("set-password"));
+
+        while (processor.runOnce() > 0) {
+            // gửi hết
+        }
+        assertThat(sender.sent()).hasSize(4).allSatisfy(email -> {
+            String url = String.valueOf(email.params().getOrDefault("resetUrl", email.params().getOrDefault("setPasswordUrl", email.params().get("acceptUrl"))));
+            assertThat(url).isEqualTo(link);
+        });
+        // Bản trong DB vẫn là bản mã sau khi gửi.
+        assertThat(jdbc.queryForList("SELECT payload::text FROM email_outbox", String.class)).allSatisfy(stored -> assertThat(stored).doesNotContain("SECRETTOKEN"));
+        // Giá trị không mã hoá (dòng cũ trước thay đổi này) vẫn đọc được.
+        assertThat(outbox.revealValue("resetUrl", "https://x/y?token=old")).isEqualTo("https://x/y?token=old");
+    }
+
+    /** Dòng có bản mã không giải mã được (sai khoá sau khi khôi phục DB) không được chặn thư của người khác. */
+    @Test
+    void aRowThatCannotBeDecryptedFailsAloneAndDoesNotBlockTheQueue() {
+        tx.executeWithoutResult(s -> outbox.enqueue("bad@example.com", "password-reset", "vi", Map.of("fullName", "Bad", "resetUrl", "https://app.moovpark.com/set-password?token=x")));
+        jdbc.update("UPDATE email_outbox SET payload = jsonb_set(payload, '{resetUrl}', '\"enc:AAAAAAAAAAAAAAAAAAAAAAAA\"') WHERE to_email = 'bad@example.com'");
+        tx.executeWithoutResult(s -> outbox.enqueue("good@example.com", "password-reset", "vi", Map.of("fullName", "Good", "resetUrl", "https://app.moovpark.com/set-password?token=y")));
+
+        assertThat(processor.runOnce()).isEqualTo(1);
+
+        assertThat(sender.sent()).extracting(OutgoingEmail::to).containsExactly("good@example.com");
+        assertThat(jdbc.queryForObject("SELECT status FROM email_outbox WHERE to_email = 'bad@example.com'", String.class)).isEqualTo("FAILED");
+        assertThat(jdbc.queryForObject("SELECT status FROM email_outbox WHERE to_email = 'good@example.com'", String.class)).isEqualTo("SENT");
+        assertThat(processor.runOnce()).as("dòng hỏng không được nhận lại").isZero();
+    }
+
+    @Test
+    void sentStaffTokenEmailsAreDeletedAfterAnHourAndStaleUnsentOnesAfterADay() {
+        tx.executeWithoutResult(s -> {
+            for (String template : EmailOutbox.STAFF_TOKEN_TEMPLATES) {
+                outbox.enqueue("old-" + template + "@example.com", template, "vi", Map.of());
+                outbox.enqueue("new-" + template + "@example.com", template, "vi", Map.of());
+                outbox.enqueue("stuck-" + template + "@example.com", template, "vi", Map.of());
+            }
+            outbox.enqueue("register-existing@example.com", "register-existing", "vi", Map.of());
+        });
+        jdbc.update("UPDATE email_outbox SET status = 'SENT', sent_at = now() - interval '2 hours' WHERE to_email LIKE 'old-%'");
+        jdbc.update("UPDATE email_outbox SET status = 'SENT', sent_at = now() - interval '5 minutes' WHERE to_email LIKE 'new-%'");
+        jdbc.update("UPDATE email_outbox SET status = 'FAILED', created_at = now() - interval '2 days' WHERE to_email LIKE 'stuck-%'");
+
+        purger.purge();
+
+        assertThat(jdbc.queryForList("SELECT to_email FROM email_outbox ORDER BY to_email", String.class))
+                .allSatisfy(email -> assertThat(email).matches("new-.*|register-existing@example.com"))
+                .hasSize(EmailOutbox.STAFF_TOKEN_TEMPLATES.size() + 1);
+    }
+
     private void enqueue(String to, Map<String, Object> params) {
         tx.executeWithoutResult(s -> outbox.enqueue(to, "welcome", "vi", params));
     }

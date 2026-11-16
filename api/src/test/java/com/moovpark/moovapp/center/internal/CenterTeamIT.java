@@ -52,6 +52,8 @@ class CenterTeamIT {
     @Autowired
     JdbcTemplate jdbc;
     @Autowired
+    com.moovpark.moovapp.notification.EmailOutbox outbox;
+    @Autowired
     PasswordEncoder encoder;
     final ObjectMapper json = new ObjectMapper();
 
@@ -102,7 +104,7 @@ class CenterTeamIT {
                 .containsEntry("center_id", centerA)
                 .satisfies(row -> assertThat(((Number) row.get("ttl")).doubleValue()).isBetween(6.9 * 86400, 7.1 * 86400));
 
-        String url = jdbc.queryForObject("SELECT payload->>'acceptUrl' FROM email_outbox WHERE template = 'teacher-invite'", String.class);
+        String url = outbox.revealValue("acceptUrl", jdbc.queryForObject("SELECT payload->>'acceptUrl' FROM email_outbox WHERE template = 'teacher-invite'", String.class));
         assertThat(url).startsWith("https://app.moovpark.com/accept-invite?token=").contains("needsPassword=1");
         assertThat(jdbc.queryForMap("SELECT actor_id, center_id, action FROM audit_log WHERE action = 'member.invite'"))
                 .containsEntry("actor_id", ownerA.id()).containsEntry("center_id", centerA);
@@ -132,7 +134,7 @@ class CenterTeamIT {
     void anExistingAccountKeepsItsPasswordWhenItAccepts() throws Exception {
         Person teacher = member(centerB, "shared@example.com", "TEACHER", "ACTIVE");
         invite(ownerA, "a", "shared@example.com", "Tên khác").andExpect(status().isCreated());
-        String url = jdbc.queryForObject("SELECT payload->>'acceptUrl' FROM email_outbox WHERE template = 'teacher-invite'", String.class);
+        String url = outbox.revealValue("acceptUrl", jdbc.queryForObject("SELECT payload->>'acceptUrl' FROM email_outbox WHERE template = 'teacher-invite'", String.class));
         assertThat(url).doesNotContain("needsPassword");
 
         accept(tokenIn(url), "another-password-9").andExpect(status().isNoContent());
@@ -473,12 +475,12 @@ class CenterTeamIT {
     }
 
     private String latestResetToken() {
-        return tokenIn(jdbc.queryForObject("SELECT payload->>'resetUrl' FROM email_outbox WHERE template = 'password-reset' ORDER BY created_at DESC LIMIT 1", String.class));
+        return tokenIn(outbox.revealValue("resetUrl", jdbc.queryForObject("SELECT payload->>'resetUrl' FROM email_outbox WHERE template = 'password-reset' ORDER BY created_at DESC LIMIT 1", String.class)));
     }
 
     private String latestToken(String email) {
-        return tokenIn(jdbc.queryForObject("SELECT payload->>'acceptUrl' FROM email_outbox WHERE template = 'teacher-invite' AND to_email = ? ORDER BY created_at DESC LIMIT 1",
-                String.class, email));
+        return tokenIn(outbox.revealValue("acceptUrl", jdbc.queryForObject("SELECT payload->>'acceptUrl' FROM email_outbox WHERE template = 'teacher-invite' AND to_email = ? ORDER BY created_at DESC LIMIT 1",
+                String.class, email)));
     }
 
     private static String tokenIn(String url) {

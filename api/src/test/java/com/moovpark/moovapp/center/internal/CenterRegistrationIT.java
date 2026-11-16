@@ -36,6 +36,8 @@ class CenterRegistrationIT {
     MockMvc mvc;
     @Autowired
     JdbcTemplate jdbc;
+    @Autowired
+    com.moovpark.moovapp.notification.EmailOutbox outbox;
 
     @BeforeEach
     void clean() {
@@ -210,7 +212,7 @@ class CenterRegistrationIT {
     }
 
     private String tokenFromOutbox(String urlKey) {
-        String url = jdbc.queryForObject("SELECT payload->>'" + urlKey + "' FROM email_outbox ORDER BY created_at DESC LIMIT 1", String.class);
+        String url = outbox.revealValue(urlKey, jdbc.queryForObject("SELECT payload->>'" + urlKey + "' FROM email_outbox ORDER BY created_at DESC LIMIT 1", String.class));
         assertThat(url).startsWith("https://app.moovpark.com/set-password?token=");
         return url.substring(url.indexOf("token=") + 6);
     }

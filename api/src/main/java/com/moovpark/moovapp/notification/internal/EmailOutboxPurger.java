@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 /**
  * Xoá email OTP của học sinh khỏi hàng đợi sau 10 phút (OTP sống 5 phút, gửi lại sau hạn là vô ích). Học sinh là trẻ em: email
  * của các em không được nằm bản rõ trong {@code email_outbox} lâu hơn lúc cần gửi (AGENTS.md, quy tắc 7). Mã OTP trong payload
- * đã được mã hoá ({@code EmailOutbox}).
+ * đã được mã hoá ({@code EmailOutbox}). Cũng xoá thư có token của nhân sự sau khi gửi.
  */
 @Component
 class EmailOutboxPurger {
@@ -32,5 +32,13 @@ class EmailOutboxPurger {
                  WHERE template = :template
                    AND ((status = 'SENT' AND sent_at < now() - interval '1 hour') OR created_at < now() - interval '1 day')""")
                 .param("template", EmailOutbox.CODE_TEMPLATE).update();
+        // Link đặt mật khẩu, quên mật khẩu, mời giáo viên: token sống 24 giờ (7 ngày với lời mời), và dù payload đã mã hoá thì
+        // không có lý do giữ chúng sau khi thư đã đi. Gửi xong giữ 1 giờ cho dễ điều tra; chưa gửi được sau 1 ngày thì bỏ
+        // (người dùng xin link mới, giáo viên được mời lại).
+        jdbc.sql("""
+                DELETE FROM email_outbox
+                 WHERE template IN (:templates)
+                   AND ((status = 'SENT' AND sent_at < now() - interval '1 hour') OR created_at < now() - interval '1 day')""")
+                .param("templates", EmailOutbox.STAFF_TOKEN_TEMPLATES).update();
     }
 }

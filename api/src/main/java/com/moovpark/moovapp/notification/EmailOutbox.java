@@ -12,6 +12,8 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** API công khai của module {@code notification}: đặt email vào hàng đợi. */
 @Service
@@ -28,13 +30,63 @@ public class EmailOutbox {
      * Link kích hoạt KHÔNG nằm trong payload: mẫu ghép từ {@code activateUrl} (không có mã) và {@code code} lúc dựng thư.
      */
     public static final String CODE_TEMPLATE = "activation-code";
-    /** AAD của bản mã {@code code}; {@code EmailOutboxProcessor} giải mã bằng cùng giá trị. */
-    public static final String OTP_CONTEXT = "email_outbox.payload.code";
     public static final String ENCRYPTED_PREFIX = "enc:";
 
-    /** Mẫu có trường {@code code} phải mã hoá khi lưu. */
-    public static boolean protectsCode(String template) {
-        return OTP_TEMPLATE.equals(template) || CODE_TEMPLATE.equals(template);
+    /**
+     * Trường của payload là BÍ MẬT theo từng mẫu thư, lưu bản mã hoá: DB, bản sao lưu hay replica đọc được payload cũng không
+     * lấy được. Mã OTP và mã kích hoạt (dùng là vào được), và link đặt mật khẩu, quên mật khẩu, nhận lời mời của nhân sự: token
+     * trong link dùng được tới 24 giờ (7 ngày với lời mời) mà {@code staff_tokens} chỉ lưu hash (AGENTS.md, quy tắc 7), nên
+     * bản rõ ở đây sẽ làm hash vô nghĩa. Thêm mẫu thư có token thì thêm vào đây VÀ vào {@code EmailOutboxPurger}.
+     */
+    private static final Map<String, Set<String>> SECRET_PARAMS = Map.of(
+            OTP_TEMPLATE, Set.of("code"),
+            CODE_TEMPLATE, Set.of("code"),
+            "owner-welcome", Set.of("setPasswordUrl"),
+            "admin-welcome", Set.of("setPasswordUrl"),
+            "password-reset", Set.of("resetUrl"),
+            "teacher-invite", Set.of("acceptUrl"));
+
+    /**
+     * Mẫu có token của nhân sự (mọi mẫu có bí mật trừ OTP và mã kích hoạt): {@code EmailOutboxPurger} xoá sau khi gửi xong.
+     * Suy ra từ {@code SECRET_PARAMS} nên thêm mẫu mới ở một chỗ.
+     */
+    public static final Set<String> STAFF_TOKEN_TEMPLATES = SECRET_PARAMS.keySet().stream()
+            .filter(template -> !OTP_TEMPLATE.equals(template) && !CODE_TEMPLATE.equals(template))
+            .collect(Collectors.toUnmodifiableSet());
+
+    /** AAD của bản mã một trường: chép bản mã của trường này sang trường khác thì không giải mã được. */
+    private static String context(String param) {
+        return "email_outbox.payload." + param;
+    }
+
+    /**
+     * Giải mã các trường bí mật của một payload đọc từ DB, ngay trước khi gửi (chỉ nằm trong bộ nhớ, không ghi lại DB).
+     *
+     * @throws IllegalStateException nếu một trường không giải mã được (sai khoá sau khi khôi phục DB, dữ liệu bị sửa)
+     */
+    public Map<String, Object> reveal(String template, Map<String, Object> params) {
+        Set<String> secrets = SECRET_PARAMS.getOrDefault(template, Set.of());
+        if (secrets.isEmpty()) {
+            return params;
+        }
+        Map<String, Object> copy = new HashMap<>(params);
+        for (String param : secrets) {
+            if (params.get(param) instanceof String stored) {
+                copy.put(param, revealValue(param, stored));
+            }
+        }
+        return copy;
+    }
+
+    /**
+     * Giải mã một giá trị đọc từ payload ({@code enc:...}); giá trị không mã hoá thì trả nguyên. Dùng ngay trước khi gửi
+     * (chỉ nằm trong bộ nhớ) và trong test.
+     */
+    public String revealValue(String param, String stored) {
+        if (stored == null || !stored.startsWith(ENCRYPTED_PREFIX)) {
+            return stored;
+        }
+        return cipher.decrypt(context(param), Base64.getDecoder().decode(stored.substring(ENCRYPTED_PREFIX.length())));
     }
 
     EmailOutbox(JdbcClient jdbc, ObjectMapper objectMapper, PiiCipher cipher) {
@@ -59,13 +111,18 @@ public class EmailOutbox {
                 .update();
     }
 
-    /** Mã đang còn dùng được: DB, bản sao lưu hay replica đọc được payload cũng không lấy được mã. */
+    /** Mã hoá các trường bí mật của mẫu (xem {@code SECRET_PARAMS}); trường không phải chuỗi hoặc vắng thì bỏ qua. */
     private Map<String, Object> protect(String template, Map<String, Object> params) {
-        if (!protectsCode(template) || !(params.get("code") instanceof String code)) {
+        Set<String> secrets = SECRET_PARAMS.getOrDefault(template, Set.of());
+        if (secrets.isEmpty()) {
             return params;
         }
         Map<String, Object> copy = new HashMap<>(params);
-        copy.put("code", ENCRYPTED_PREFIX + Base64.getEncoder().encodeToString(cipher.encrypt(OTP_CONTEXT, code)));
+        for (String param : secrets) {
+            if (params.get(param) instanceof String value) {
+                copy.put(param, ENCRYPTED_PREFIX + Base64.getEncoder().encodeToString(cipher.encrypt(context(param), value)));
+            }
+        }
         return copy;
     }
 

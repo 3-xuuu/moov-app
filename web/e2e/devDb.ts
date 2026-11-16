@@ -13,6 +13,20 @@ function sql(query: string): string {
   }).trim();
 }
 
+// Khoá dev của api (application-dev.yml). Api mã hoá các trường bí mật của email trong hàng đợi (OTP, mã kích hoạt, link có
+// token) bằng AES-GCM với khoá con HMAC(master, "moov-pii-aes"); AAD là `email_outbox.payload.<tên trường>`.
+const DEV_PII_KEY = process.env.E2E_PII_KEY ?? 'ZGV2LW9ubHktcGlpLWtleS1kZXYtb25seS1waWkta2V5LTAx';
+
+function decryptParam(stored: string, param: string): string {
+  if (!stored.startsWith('enc:')) throw new Error(`${param} trong hàng đợi không được mã hoá`);
+  const data = Buffer.from(stored.slice(4), 'base64');
+  const key = createHmac('sha256', Buffer.from(DEV_PII_KEY, 'base64')).update('moov-pii-aes').digest();
+  const decipher = createDecipheriv('aes-256-gcm', key, data.subarray(0, 12));
+  decipher.setAAD(Buffer.from(`email_outbox.payload.${param}`));
+  decipher.setAuthTag(data.subarray(data.length - 16));
+  return Buffer.concat([decipher.update(data.subarray(12, data.length - 16)), decipher.final()]).toString('utf8');
+}
+
 /** Link mới nhất trong email gửi tới `email` (khoá trong payload, ví dụ setPasswordUrl, acceptUrl). */
 export function latestEmailLink(email: string, key: string): string {
   // Giá trị ghép vào câu SQL: chỉ nhận ký tự của email và tên khoá do chính test đặt.
@@ -21,7 +35,9 @@ export function latestEmailLink(email: string, key: string): string {
     `SELECT payload->>'${key}' FROM email_outbox WHERE to_email = '${email}' AND payload ? '${key}' ORDER BY created_at DESC LIMIT 1`,
   );
   if (!link) throw new Error(`Không có email ${key} cho ${email}`);
-  return link;
+  // Link có token của nhân sự nằm mã hoá trong hàng đợi (EmailOutboxIT bảo đảm điều đó). Api dev chạy bản build cũ hơn vẫn lưu
+  // link rõ: nhận cả hai để e2e không phụ thuộc việc vừa khởi động lại api.
+  return link.startsWith('enc:') ? decryptParam(link, key) : link;
 }
 
 /** Dọn bộ đếm giới hạn tần suất: mỗi lượt e2e đăng ký, đăng nhập nhiều lần từ cùng một IP. */
@@ -37,20 +53,6 @@ export function grantCredits(slug: string, credits: number): void {
        SELECT id, 'TOPUP', ${credits}, credit_balance, 'e2e:' || gen_random_uuid() FROM c`);
 }
 
-// Khoá dev của api (application-dev.yml). Api mã hoá OTP trong hàng đợi bằng AES-GCM với khoá con HMAC(master, "moov-pii-aes").
-const DEV_PII_KEY = process.env.E2E_PII_KEY ?? 'ZGV2LW9ubHktcGlpLWtleS1kZXYtb25seS1waWkta2V5LTAx';
-const OTP_AAD = 'email_outbox.payload.code';
-
-function decryptOtp(stored: string): string {
-  if (!stored.startsWith('enc:')) throw new Error('OTP trong hàng đợi không được mã hoá');
-  const data = Buffer.from(stored.slice(4), 'base64');
-  const key = createHmac('sha256', Buffer.from(DEV_PII_KEY, 'base64')).update('moov-pii-aes').digest();
-  const decipher = createDecipheriv('aes-256-gcm', key, data.subarray(0, 12));
-  decipher.setAAD(Buffer.from(OTP_AAD));
-  decipher.setAuthTag(data.subarray(data.length - 16));
-  return Buffer.concat([decipher.update(data.subarray(12, data.length - 16)), decipher.final()]).toString('utf8');
-}
-
 /**
  * OTP mới nhất gửi tới email của học sinh (dev: email không gửi đi, mã nằm mã hoá trong hàng đợi). Test gọi ngay sau khi
  * bấm "Gửi mã", lúc request có thể chưa ghi xong hàng đợi: thử lại tới 10 giây thay vì đọc một lần (lỗi chập chờn trước đây).
@@ -60,7 +62,7 @@ export function latestOtp(email: string): string {
   const deadline = Date.now() + 10_000;
   for (;;) {
     const code = sql(`SELECT payload->>'code' FROM email_outbox WHERE to_email = '${email}' AND template = 'student-otp' ORDER BY created_at DESC LIMIT 1`);
-    if (code) return decryptOtp(code);
+    if (code) return decryptParam(code, 'code');
     if (Date.now() > deadline) throw new Error(`Không có OTP cho ${email}`);
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
   }

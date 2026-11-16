@@ -35,6 +35,8 @@ class MoovBootstrapIT {
     @Autowired
     JdbcTemplate jdbc;
     @Autowired
+    com.moovpark.moovapp.notification.EmailOutbox outbox;
+    @Autowired
     MockMvc mvc;
 
     /** Đưa DB về trạng thái chưa bootstrap, rồi từng test tự gọi bootstrap(). */
@@ -106,7 +108,7 @@ class MoovBootstrapIT {
     @Test
     void theEmailedLinkLetsTheAdminSetAPasswordAndSignIn() throws Exception {
         bootstrap.bootstrap();
-        String url = jdbc.queryForObject("SELECT payload->>'setPasswordUrl' FROM email_outbox", String.class);
+        String url = outbox.revealValue("setPasswordUrl", jdbc.queryForObject("SELECT payload->>'setPasswordUrl' FROM email_outbox", String.class));
         assertThat(url).startsWith("https://app.moovpark.com/set-password?token=");
         String token = url.substring(url.indexOf("token=") + 6);
 

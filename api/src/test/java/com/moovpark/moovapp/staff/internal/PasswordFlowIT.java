@@ -39,6 +39,8 @@ class PasswordFlowIT {
     @Autowired
     JdbcTemplate jdbc;
     @Autowired
+    com.moovpark.moovapp.notification.EmailOutbox outbox;
+    @Autowired
     PasswordEncoder encoder;
     @Autowired
     StaffTokenService tokens;
@@ -210,7 +212,7 @@ class PasswordFlowIT {
     }
 
     private String tokenFromOutbox(String urlKey) {
-        String url = jdbc.queryForObject("SELECT payload->>'" + urlKey + "' FROM email_outbox ORDER BY created_at DESC LIMIT 1", String.class);
+        String url = outbox.revealValue(urlKey, jdbc.queryForObject("SELECT payload->>'" + urlKey + "' FROM email_outbox ORDER BY created_at DESC LIMIT 1", String.class));
         return url.substring(url.indexOf("token=") + 6);
     }
 
