@@ -81,12 +81,18 @@ fi
 failed=0
 for dump in $(ls -1tr "$BACKUP_DIR"/moovapp-*.dump); do
   [[ -f "$dump.uploaded" ]] && continue
-  if gcloud storage cp --quiet "$dump" "gs://$BUCKET/db/$(basename "$dump")"; then
+  name="$(basename "$dump")"
+  if gcloud storage cp --quiet "$dump" "gs://$BUCKET/db/$name"; then
     touch "$dump.uploaded"
-    log "Đã tải lên gs://$BUCKET/db/$(basename "$dump")"
+    log "Đã tải lên gs://$BUCKET/db/$name"
+  elif gcloud storage ls "gs://$BUCKET/db/$name" > /dev/null 2>&1; then
+    # Server đã nhận nhưng client báo lỗi (hết hạn chờ): đã có trên bucket. Thử tải lại cùng tên sẽ bị từ chối mãi (VM chỉ tạo
+    # được object, không ghi đè được) và các dòng LỖI lặp lại che mất lỗi thật về sau.
+    touch "$dump.uploaded"
+    log "Báo lỗi nhưng $name đã có trên bucket: coi như đã tải lên"
   else
     failed=1
-    log "LỖI: không tải lên được $(basename "$dump"), lần sau thử lại"
+    log "LỖI: không tải lên được $name, lần sau thử lại"
   fi
 done
 

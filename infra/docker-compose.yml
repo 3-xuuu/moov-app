@@ -57,7 +57,8 @@ services:
       # Khoá mã hoá SĐT và email học sinh. Thiếu hoặc ngắn hơn 32 byte thì api không khởi động.
       MOOV_PII_KEY: ${MOOV_PII_KEY}
       # File ở GCS (infra/README.md bước 4). Thiếu GCS_CREDENTIALS_JSON hay khoá không phải service account thì api không khởi động.
-      MOOVAPP_STORAGE_TYPE: gcs
+      # VM load test (loadtest/README.md): MOOVAPP_STORAGE_TYPE=local (không cần bucket). Prod giữ gcs.
+      MOOVAPP_STORAGE_TYPE: ${MOOVAPP_STORAGE_TYPE:-gcs}
       GCS_PUBLIC_BUCKET: ${GCS_PUBLIC_BUCKET:-moov-app-public}
       GCS_MEDIA_BUCKET: ${GCS_MEDIA_BUCKET:-moov-app-media}
       GCS_CREDENTIALS_JSON: ${GCS_CREDENTIALS_JSON}
@@ -65,6 +66,11 @@ services:
       # Zalo OA thì api không khởi động. VM load test (plan mục 7.4) đặt MOOVAPP_OTP_SENDER=log và MOOVAPP_ALLOW_LOG_SENDERS=true.
       MOOVAPP_OTP_SENDER: ${MOOVAPP_OTP_SENDER:-zns}
       MOOVAPP_ALLOW_LOG_SENDERS: ${MOOVAPP_ALLOW_LOG_SENDERS:-false}
+      # Chỉ VM load test: email in ra log (link đặt mật khẩu cho seed) và hạn mức OTP theo IP nâng lên (một máy dựng 300 học sinh).
+      # ProductionConfigGuard từ chối khởi động nếu nâng hạn mức hay bật sender log mà thiếu MOOVAPP_ALLOW_LOG_SENDERS=true.
+      MOOVAPP_EMAIL_SENDER: ${MOOVAPP_EMAIL_SENDER:-smtp}
+      MOOVAPP_STUDENT_AUTH_OTP_PER_IP_PER_DAY: ${MOOVAPP_STUDENT_AUTH_OTP_PER_IP_PER_DAY:-30}
+      MOOVAPP_STUDENT_AUTH_OTP_VERIFY_PER_IP_PER_QUARTER_HOUR: ${MOOVAPP_STUDENT_AUTH_OTP_VERIFY_PER_IP_PER_QUARTER_HOUR:-30}
       ZALO_APP_ID: ${ZALO_APP_ID:-}
       ZALO_APP_SECRET: ${ZALO_APP_SECRET:-}
       ZNS_OTP_TEMPLATE_ID: ${ZNS_OTP_TEMPLATE_ID:-}
