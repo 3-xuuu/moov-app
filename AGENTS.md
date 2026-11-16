@@ -509,7 +509,8 @@ VM prod là e2-medium shared-core: api, web và Postgres dùng chung khoảng 1 
 - Deploy làm api ngừng vài chục giây. Chỉ deploy ngoài 17h–22h và không deploy khi trung tâm có lịch thi.
 - Deploy không tạo lại container `db`. Đổi cấu hình `db` phải áp dụng tay trên VM (xem `infra/README.md`).
 - Không mở thêm endpoint actuator: Caddy chuyển mọi `/api/*` ra internet.
-- Không commit `.env`. Thêm biến môi trường mới thì thêm vào `infra/.env.example` và `infra/docker-compose.yml`.
+- Không commit `.env`. Thêm biến môi trường mới thì thêm vào `infra/.env.example` và `infra/docker-compose.yml` (trừ biến chỉ script trên VM đọc, như `BACKUP_BUCKET` của `infra/backup-db.sh`).
+- Backup DB: `infra/backup-db.sh` chạy bằng cron trên VM, cách bật và khôi phục ở `infra/README.md` mục "Backup DB". Thêm bảng giữ bí mật xoay vòng (như `zalo_oa_tokens`) thì xem lại bước khôi phục: bản backup cũ chứa bí mật đã chết.
 - Postgres dev dùng cổng 5434, để không đụng `moovpark-backend` (5432) và `moovpark-ai-service` (5433).
 
 ## Lưu ý đang mở

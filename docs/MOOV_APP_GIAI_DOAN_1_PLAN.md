@@ -16,10 +16,10 @@ Mọi con số liên quan tiền (giá credit, gói nạp, mức nạp tối thi
 
 Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần ở mục 6. Cập nhật mục này mỗi khi xong một phần.
 
-**Đang ở:** 16/11 (theo lịch là tuần 3), nhanh hơn lịch khoảng 3–4 tuần. Code của giai đoạn 1 đã xong, đã qua review và đã đẩy lên origin (`dcfd86c`): api B1–B10 (7–11/11), trang công khai (12–13/11), UI app học sinh theo Figma v3 U1–U6 (13–14/11), UI quản trị theo Figma v3 A0–A6 (14–15/11). Lần chạy cuối (16/11): 705 test api xanh, 32 migration (V1–V32); e2e 110/110. 16/11: nâng `next` 16.2.2 lên 16.4.6 (lỗi DoS, XSS khi dùng CSP nonce, cache poisoning của proxy; `npm audit --omit=dev` còn 0 lỗi); `agentRules: false` để `next dev` không tự ghi `web/AGENTS.md`; ba cổng của khu nhân sự (quản trị trung tâm, chọn nơi làm việc, Moov admin) dùng chung `useLoginRedirect` (hết phiên thì tải lại cả trang sang đăng nhập, kèm `next`, thay chỗ trong lịch sử). 16/11 (lát 2): `GcsFileStorage` cho prod và dọn file mồ côi theo dấu ghi trước (V31, không duyệt bucket). 16/11 (lát 3): gửi OTP qua Zalo ZNS (V32). Hạ tầng (VM, DNS, deploy) vẫn hoãn, đang chạy localhost. Chưa thử OTP qua SĐT thật, quét QR từ thẻ in, kéo bằng ngón tay và audio trên điện thoại thật (xem Rủi ro).
+**Đang ở:** 16/11 (theo lịch là tuần 3), nhanh hơn lịch khoảng 3–4 tuần. Code của giai đoạn 1 đã xong, đã qua review và đã đẩy lên origin (`dcfd86c`): api B1–B10 (7–11/11), trang công khai (12–13/11), UI app học sinh theo Figma v3 U1–U6 (13–14/11), UI quản trị theo Figma v3 A0–A6 (14–15/11). Lần chạy cuối (16/11): 705 test api xanh, 32 migration (V1–V32); e2e 110/110. 16/11: nâng `next` 16.2.2 lên 16.4.6 (lỗi DoS, XSS khi dùng CSP nonce, cache poisoning của proxy; `npm audit --omit=dev` còn 0 lỗi); `agentRules: false` để `next dev` không tự ghi `web/AGENTS.md`; ba cổng của khu nhân sự (quản trị trung tâm, chọn nơi làm việc, Moov admin) dùng chung `useLoginRedirect` (hết phiên thì tải lại cả trang sang đăng nhập, kèm `next`, thay chỗ trong lịch sử). 16/11 (lát 2): `GcsFileStorage` cho prod và dọn file mồ côi theo dấu ghi trước (V31, không duyệt bucket). 16/11 (lát 3): gửi OTP qua Zalo ZNS (V32). 16/11 (lát 4): script backup DB lên GCS và cách khôi phục (`infra/backup-db.sh`, `infra/README.md`). Hạ tầng (VM, DNS, deploy) vẫn hoãn, đang chạy localhost. Chưa thử OTP qua SĐT thật, quét QR từ thẻ in, kéo bằng ngón tay và audio trên điện thoại thật (xem Rủi ro).
 
 **Làm tiếp (từ 16/11):** không còn lát tính năng nào của giai đoạn 1. Còn:
-1. Tuần 7: rà tiếng Việt và tiếng Anh, rà bảo mật, backup DB, load test k6 (mục 4.12, 7.4).
+1. Tuần 7: rà tiếng Việt và tiếng Anh, rà bảo mật, load test k6 (mục 4.12, 7.4). Backup DB: script xong 16/11, còn bật cron trên VM.
 2. Chặn prod: tạo Zalo OA, mẫu ZNS và chạy thử `ZnsOtpSender` với Zalo thật, dựng bucket GCS và chạy thử `GcsFileStorage` với bucket thật, VM/DNS/TLS/deploy, sinh và sao lưu `MOOV_PII_KEY`, thử SMTP thật, Điều khoản thật. Chi tiết ở "Còn thiếu của Giai đoạn 1" bên dưới.
 3. Thử trên iPhone và Android thật (mục 7.3).
 4. Tuần 6: bên nội dung nhập 2 khoá kho. Tuần 8: 5 trung tâm pilot, UAT.
@@ -143,7 +143,7 @@ Các tuần sau (chưa bắt đầu, chi tiết ở mục 6):
 - [x] Thiết kế UX/UI trên Figma, bộ v3 (7/11).
 - [x] Tuần 5: api (B1–B4) và giao diện xong: app học sinh (trang chủ, danh sách khoá, bản đồ bài học, menu chuyển trung tâm, manifest PWA, giao diện trẻ em, DIALOGUE, phòng thi; U1–U5, 13–14/11), Kho Moov (A1, 14/11), Studio soạn DIALOGUE, đề thi, WRITING (A6, 15/11).
 - [ ] Tuần 6: api (B5–B7) và giao diện xong: bảng xếp hạng, hồ sơ, huy hiệu (U6, 14/11), báo cáo và xuất Excel (A2, 14/11), gửi mã cho phụ huynh (A3, 15/11). Còn bên nội dung nhập 2 khoá kho.
-- [ ] Tuần 7: api nạp VNPAY, job mức nạp tối thiểu, CLOSED phía học sinh, gỡ nội dung, reset thiết bị và tổng quan Moov admin đã xong (B8–B10); giao diện Ví và nạp credit (A4) và Moov admin (A5) xong 15/11; còn rà tiếng Việt và Anh, rà bảo mật, backup DB, load test k6.
+- [ ] Tuần 7: api nạp VNPAY, job mức nạp tối thiểu, CLOSED phía học sinh, gỡ nội dung, reset thiết bị và tổng quan Moov admin đã xong (B8–B10); giao diện Ví và nạp credit (A4) và Moov admin (A5) xong 15/11; còn rà tiếng Việt và Anh, rà bảo mật, load test k6. Backup DB: `infra/backup-db.sh` (dump, đọc lại cả bản dump bằng `pg_restore -f /dev/null`, tải lên bucket VM không xoá hay ghi đè được, tải bù bản lỗi, giữ 30 ngày), đã thử dump và khôi phục với DB dev (16/11); còn bật cron trên VM.
 - [ ] Tuần 8: 5 trung tâm pilot, UAT.
 
 Chặn prod, không thuộc tuần nào:
@@ -385,14 +385,14 @@ Repo mới `3-xuuu/moov-app`, clone tại `/home/dat-tran/projects/source/moovpa
 moov-app/
   api/     Spring Boot 3.4, Java 21, Gradle, Flyway, JPA, Postgres 16, Spring Modulith (ranh giới module), springdoc-openapi
   web/     Next.js 16 App Router, React 19, Tailwind 4, TanStack Query 5, zustand, next-intl (vi, en), openapi-typescript (sinh type từ API)
-  infra/   docker-compose.yml, Caddyfile, Dockerfile.caddy, backup.sh
+  infra/   docker-compose.yml, Caddyfile, Dockerfile.caddy, backup-db.sh
   .github/workflows/  api.yml, web.yml (lọc theo path), deploy có bước duyệt
 ```
 
 ### 4.2. Hạ tầng
 
 - 1 VM GCP mới chạy Docker Compose gồm 4 container: `caddy`, `web` (Next standalone), `api`, `db` (postgres:16-alpine).
-- File lưu ở 2 bucket GCS riêng: `moov-app-media` (riêng tư, ảnh và audio bài học) và `moov-app-public` (công khai, logo và icon app).
+- File lưu ở 2 bucket GCS riêng: `moov-app-media` (riêng tư, ảnh và audio bài học) và `moov-app-public` (công khai, logo và icon app). Backup DB ở bucket thứ ba `moov-app-backups` (VM chỉ tạo và đọc được, không xoá hay ghi đè; giữ 30 ngày).
 - Email gửi qua SMTP hiện có của MoovPark.
 - Backup DB hằng ngày bằng `pg_dump` lên GCS.
 

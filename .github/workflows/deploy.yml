@@ -60,13 +60,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Copy docker-compose.yml + Caddyfile to server
+      - name: Copy docker-compose.yml, Caddyfile and backup script to server
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
-          source: "infra/docker-compose.yml,infra/Caddyfile"
+          source: "infra/docker-compose.yml,infra/Caddyfile,infra/backup-db.sh"
           target: "/home/moovpark/moov-app/"
           strip_components: 1
 

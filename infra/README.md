@@ -16,6 +16,8 @@ Làm đúng thứ tự. Bước 7 cần VM đã chạy, nếu không Caddy khôn
 1. **Tạo VM** trên GCP Console:
    - Máy `e2-medium` (4GB), Ubuntu 24.04 LTS, đĩa 30GB, cùng region với VM hiện tại. Đây là máy shared-core: chạy bền 1 vCPU, chỉ lên 2 vCPU trong thời gian ngắn. Sức chịu tải ở plan mục 4.12.
    - Đặt IP ngoài là static.
+   - Service account: tạo riêng `moov-app-vm` (không dùng service account mặc định của Compute), access scopes "Allow full
+     access to all Cloud APIs": quyền thật do IAM quyết định, và nó chỉ có quyền tạo object ở bucket backup (bước 4).
    - Firewall: mở `tcp:80`, `tcp:443`, `udp:443`.
 2. **Cài Docker** (SSH vào VM):
    ```bash
@@ -47,6 +49,15 @@ Làm đúng thứ tự. Bước 7 cần VM đã chạy, nếu không Caddy khôn
    gcloud iam service-accounts keys create key.json --iam-account=$SA
    jq -c . key.json   # một dòng: dán vào GCS_CREDENTIALS_JSON ở bước 6, trong dấu nháy đơn
    shred -u key.json
+   # Backup DB (mục "Backup DB" dưới). VM tạo và đọc được object nhưng KHÔNG xoá hay ghi đè được: VM bị chiếm cũng không
+   # phá được bản cũ (đọc thì VM vốn đã đọc được DB). Bản quá 30 ngày tự xoá.
+   gcloud storage buckets create gs://moov-app-backups --location=<region> --uniform-bucket-level-access --public-access-prevention
+   echo '{"rule":[{"action":{"type":"Delete"},"condition":{"age":30}}]}' > lifecycle.json
+   gcloud storage buckets update gs://moov-app-backups --lifecycle-file=lifecycle.json && rm lifecycle.json
+   gcloud storage buckets add-iam-policy-binding gs://moov-app-backups \
+     --member=serviceAccount:moov-app-vm@<project>.iam.gserviceaccount.com --role=roles/storage.objectCreator
+   gcloud storage buckets add-iam-policy-binding gs://moov-app-backups \
+     --member=serviceAccount:moov-app-vm@<project>.iam.gserviceaccount.com --role=roles/storage.objectViewer
    ```
    Api ký URL bằng khoá này ngay trên máy (không gọi IAM qua mạng), nên phải là khoá JSON của service account; credentials của
    máy GCE không dùng được. Ảnh và audio tải thẳng từ `storage.googleapis.com`, không qua VM. GCS không gắn được header
@@ -92,7 +103,58 @@ IMAGE_TAG=<commit sha cũ> docker compose up -d --no-deps api web caddy
 - Deploy không tạo lại container `db` (`--no-recreate`), để DB không khởi động lại khi chưa backup. Đổi cấu hình `db` trong `docker-compose.yml` (image, `command`, `mem_limit`...) phải áp dụng tay trên VM. Làm ngoài giờ học, vì DB khởi động lại thì api lỗi trong lúc đó:
   ```bash
   cd /home/moovpark/moov-app
-  docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > ~/moovapp-$(date +%F-%H%M).dump
+  bash backup-db.sh          # dump, kiểm tra, tải lên bucket (mục "Backup DB")
   docker compose up -d db
   ```
-- Backup DB hằng ngày lên GCS làm ở tuần 7 (`docs/MOOV_APP_GIAI_DOAN_1_PLAN.md`).
+- Backup DB: mục "Backup DB" dưới.
+
+## Backup DB
+
+Mỗi ngày một bản `pg_dump` lên `gs://moov-app-backups/db/` (plan mục 4.2, 4.12: hỏng VM thì mất tối đa 24 giờ dữ liệu).
+Deploy chép `backup-db.sh` cạnh `docker-compose.yml`. Bật cron một lần trên VM (`crontab -e` của user `moovpark`; giờ của
+VM là UTC, 20:00 UTC là 03:00 giờ Việt Nam, ngoài giờ học). Script tự ghi log vào `~/backups/backup.log`:
+
+```cron
+0 20 * * * bash /home/moovpark/moov-app/backup-db.sh > /dev/null 2>&1
+```
+
+Script dump trong container `db`, đọc lại cả bản dump (`pg_restore -f /dev/null`, bắt được file cụt), tải lên bucket với tên
+có đuôi ngẫu nhiên, tải bù bản nào lần trước chưa tải được, và giữ 3 bản gần nhất ở `~/backups`. Bật xong thì chạy thử
+`bash backup-db.sh` rồi `gcloud storage ls gs://moov-app-backups/db/`. Lần đầu cũng là lần kiểm quyền IAM thật (bước 4).
+Cron không báo khi lỗi: xem `~/backups/backup.log` định kỳ (dòng `LỖI`).
+
+Bản dump có SĐT và email học sinh ĐÃ MÃ HOÁ bằng `MOOV_PII_KEY`. Khôi phục mà mất khoá đó là mất các cột này: lưu khoá ở
+nơi riêng (trình quản lý mật khẩu của chủ dự án), không chung với backup.
+
+**Khôi phục** (ngoài giờ học; api ngừng trong lúc khôi phục). Thử vào database tạm trước: một bản trong bucket có thể không
+phải do script tạo (ai có quyền của VM cũng tạo được object).
+
+```bash
+cd /home/moovpark/moov-app
+gcloud storage ls -l gs://moov-app-backups/db/                    # chọn bản cần khôi phục
+gcloud storage cp gs://moov-app-backups/db/<tên bản>.dump ~/restore.dump
+docker compose stop api
+# 1. Thử vào database tạm, xem có đủ dữ liệu không:
+docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" moovapp_check'
+docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d moovapp_check --no-owner --exit-on-error' < ~/restore.dump
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d moovapp_check -c "SELECT count(*) FROM centers"'
+docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" moovapp_check'
+# 2. Giữ token Zalo OA đang sống (refresh token của Zalo dùng một lần: token trong bản cũ đã chết). Bỏ qua nếu DB cũ mất.
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --data-only -t zalo_oa_tokens' > ~/zalo-tokens.sql
+# 3. Tạo lại database rồi khôi phục trong MỘT transaction: lỗi giữa chừng thì không còn DB nửa cũ nửa mới, và bảng do
+#    migration sau thời điểm backup tạo ra cũng mất theo (Flyway chạy lại chúng khi api lên).
+docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
+docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --single-transaction --exit-on-error' < ~/restore.dump
+# 4. Trả lại token Zalo OA (bước 2):
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM zalo_oa_tokens"'
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' < ~/zalo-tokens.sql
+docker compose start api
+rm ~/restore.dump ~/zalo-tokens.sql
+```
+
+DB cũ mất hẳn (VM hỏng) thì không có bước 2 và 4: token Zalo trong bản backup gần như chắc đã dùng, nên lấy refresh token
+mới và đặt `ZALO_OA_REFRESH_TOKEN` mới (bước 5) trước khi `docker compose start api`.
+
+Khôi phục DB không đụng tới file ở GCS: media đã xoá sau thời điểm backup thì dòng có mà file không còn (ảnh, audio đó
+không hiện). Dữ liệu sau thời điểm backup (nộp bài, mã kích hoạt, nạp credit) mất, kể cả `payment_ipn_log`: tiền trung tâm
+đã nạp trong khoảng đó phải đối soát với trang merchant của VNPAY rồi cộng tay (Moov admin, ghi lý do).
