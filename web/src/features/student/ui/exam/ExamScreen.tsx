@@ -151,6 +151,14 @@ function ExamTake({ courseId, initial, onDone }: { courseId: string; initial: Ex
   const attemptId = initial.attemptId ?? '';
   const sections = initial.sections ?? [];
   const [sectionIndex, setSectionIndex] = useState(0);
+  // Đánh dấu câu để xem lại (Figma V1-16): chỉ của riêng em trên màn này, không lưu và không ảnh hưởng điểm.
+  const [flagged, setFlagged] = useState<ReadonlySet<string>>(new Set());
+  const toggleFlag = (id: string) =>
+    setFlagged((old) => {
+      const next = new Set(old);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   const [answered, setAnswered] = useState<Set<string>>(() => new Set(Object.keys(initial.answers ?? {})));
   const [confirming, setConfirming] = useState(false);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -344,7 +352,7 @@ function ExamTake({ courseId, initial, onDone }: { courseId: string; initial: Ex
             // Hai cột trên màn rộng (plan mục 4.10): tài liệu của phần (đoạn đọc, thẻ từ) bên trái, câu hỏi bên phải.
             <div key={`section-${index}`} hidden={!active} className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               {materials.length > 0 ? (
-                <section aria-label={t('material')} className={`flex flex-col gap-5 self-start p-5 lg:sticky lg:top-28 lg:max-h-[calc(100dvh-9rem)] lg:overflow-y-auto lg:p-7 ${CARD}`}>
+                <section aria-label={t('material')} className={`flex flex-col gap-5 self-start p-5 lg:sticky lg:top-28 lg:min-h-[calc(100dvh-9rem)] lg:max-h-[calc(100dvh-9rem)] lg:overflow-y-auto lg:p-7 ${CARD}`}>
                   {materials.map((activity) => (
                     <MaterialItem key={activity.id} activity={activity} active={active} seen={answered.has(activity.id ?? '')} onSeen={(id) => change(id, {})} />
                   ))}
@@ -353,7 +361,7 @@ function ExamTake({ courseId, initial, onDone }: { courseId: string; initial: Ex
               <section aria-label={t('questionsLabel')} className={`flex flex-col gap-4 ${materials.length > 0 ? '' : 'lg:col-span-2 lg:mx-auto lg:w-full lg:max-w-[880px]'}`}>
                 {items.map((activity) => {
                   const number = questions.findIndex((question) => question.activity.id === activity.id) + 1;
-                  return <Question key={activity.id} number={number} activity={activity} initial={initial} answered={answered.has(activity.id ?? '')} onChange={change} />;
+                  return <Question key={activity.id} number={number} activity={activity} initial={initial} answered={answered.has(activity.id ?? '')} flagged={flagged.has(activity.id ?? '')} onFlag={toggleFlag} onChange={change} />;
                 })}
                 {items.length === 0 ? <p className={`p-5 text-site-muted ${CARD}`}>{t('noQuestions')}</p> : null}
               </section>
@@ -375,12 +383,13 @@ function ExamTake({ courseId, initial, onDone }: { courseId: string; initial: Ex
                     href={`#q-${id}`}
                     // Hiện phần của câu NGAY (flushSync) để trình duyệt cuộn tới `#q-…` khi xử lý link: phần đang ẩn thì không cuộn được.
                     onClick={() => flushSync(() => setSectionIndex(question.section))}
-                    aria-label={t('jump', { n: index + 1, state: done ? t('saved') : t('notAnswered') })}
-                    className={`num grid size-10 shrink-0 place-items-center rounded-lg border-2 font-display text-sm font-bold ${FOCUS} ${
+                    aria-label={t('jump', { n: index + 1, state: `${done ? t('saved') : t('notAnswered')}${flagged.has(id) ? `, ${t('flagged')}` : ''}` })}
+                    className={`num relative grid size-10 shrink-0 place-items-center rounded-lg border-2 font-display text-sm font-bold ${FOCUS} ${
                       done ? 'border-site-cyan bg-site-cyan text-site-night' : 'border-white/30 text-white'
                     }`}
                   >
                     {index + 1}
+                    {flagged.has(id) ? <span aria-hidden="true" className="absolute -top-1 -right-1 size-3 rounded-full border-2 border-site-navy bg-site-orange" /> : null}
                   </a>
                 </li>
               );
@@ -433,12 +442,16 @@ function Question({
   activity,
   initial,
   answered,
+  flagged,
+  onFlag,
   onChange,
 }: {
   number: number;
   activity: ExamActivity;
   initial: ExamState;
   answered: boolean;
+  flagged: boolean;
+  onFlag: (id: string) => void;
   onChange: (id: string, answer: Answer | null) => void;
 }) {
   const t = useTranslations('student.exam');
@@ -457,6 +470,16 @@ function Question({
             {answered ? ` · ${t('saved')}` : ''}
           </p>
         </div>
+        <button
+          type="button"
+          aria-pressed={flagged}
+          aria-label={t('flag')}
+          title={t('flag')}
+          onClick={() => onFlag(id)}
+          className={`grid size-11 shrink-0 touch-manipulation place-items-center rounded-xl border-2 ${FOCUS} ${flagged ? 'border-site-orange bg-site-orange-soft text-site-orange-ink' : 'border-site-lift bg-white text-site-muted'}`}
+        >
+          <FlagIcon filled={flagged} />
+        </button>
       </div>
       {parsed ? <ActivityPlayer activity={parsed} initial={parseAnswer(initial.answers?.[id])} onChange={(answer) => onChange(id, answer)} /> : <Notice tone="error">{t('unsupported')}</Notice>}
     </article>
@@ -568,6 +591,7 @@ function ExamResultView({
   const percent = result.pointsPossible > 0 ? Math.round((result.pointsEarned / result.pointsPossible) * 100) : null;
   const sectionName = (name: string, index: number) => name || t('sectionDefault', { n: index + 1 });
   // Bài viết chờ chấm theo phần: chỉ đếm WRITING đã làm. `ungradedAnswers` của api còn tính cả tài liệu đã xem (CONTENT `{}`).
+  const hasPendingWriting = result.items.some((item) => item.type === 'WRITING' && item.answered);
   const writingPending = (name: string) => result.items.filter((item) => item.type === 'WRITING' && item.answered && (item.section ?? '') === name).length;
 
   return (
@@ -601,6 +625,10 @@ function ExamResultView({
             </p>
           </div>
           {percent !== null ? <p className="mt-3 text-center font-display text-lg font-bold text-site-ink">{t('percent', { n: percent })}</p> : null}
+          {/* Lời khen chỉ khi không còn bài viết chờ chấm: điểm chưa tính bài đó, khen hay nhắc cố gắng lúc này có thể sai. */}
+          {percent !== null && !hasPendingWriting ? (
+            <p className="text-center font-display text-base font-bold text-site-text-2">{t(percent >= 80 ? 'praise.great' : percent >= 50 ? 'praise.good' : 'praise.keep')}</p>
+          ) : null}
           <ul className="mt-5 flex flex-col gap-3">
             {result.sections.map((entry, index) => (
               <li key={entry.name || index} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
@@ -657,5 +685,13 @@ function ExamResultView({
         </section>
       </div>
     </div>
+  );
+}
+
+function FlagIcon({ filled }: { filled: boolean }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 22V4M4 4h12l-2 4 2 4H4" />
+    </svg>
   );
 }

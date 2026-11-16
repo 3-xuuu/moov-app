@@ -112,11 +112,20 @@ test('hội thoại và phòng thi: chọn từng lượt, thi có giờ, lưu n
   await expect(student.getByText('Vicky went to the market with her grandpa.')).toBeVisible();
   await student.getByRole('radio', { name: 'the market' }).check();
   await expect(student.getByRole('link', { name: 'Câu 1, đã lưu' })).toBeVisible();
+  // Đánh dấu xem lại: chỉ trên màn hình, bật rồi tắt được.
+  const flag = student.getByRole('button', { name: 'Đánh dấu để xem lại' });
+  await flag.click();
+  await expect(flag).toHaveAttribute('aria-pressed', 'true');
+  await flag.click();
+  await expect(flag).toHaveAttribute('aria-pressed', 'false');
+  await flag.click();
 
   // Mở lại giữa chừng: cùng lần thi, câu đã lưu còn nguyên.
   await student.reload();
   await student.getByRole('button', { name: 'Bắt đầu thi' }).click();
   await expect(student.getByRole('radio', { name: 'the market' })).toBeChecked();
+  // Cờ đánh dấu chỉ nằm trên màn hình (không lưu): tải lại thì mất, câu trả lời thì còn.
+  await expect(student.getByRole('button', { name: 'Đánh dấu để xem lại' })).toHaveAttribute('aria-pressed', 'false');
 
   // Phần Writing; nộp khi còn câu chưa làm thì hỏi lại.
   await student.getByRole('navigation', { name: 'Các phần của đề' }).getByRole('button', { name: 'Writing' }).click();

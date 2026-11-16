@@ -36,6 +36,7 @@ final class SettingValidator {
             // Từ 1 triệu: thấp hơn thì cả ảnh minh hoạ thường cũng bị từ chối. Trần trên 40 triệu (khoảng 6300×6300, giải mã ra
             // chừng 160MB RGBA): cao hơn thì ảnh làm hết RAM điện thoại tầm trung.
             case "media.max_image_pixels" -> integer(key, value, 1_000_000, MAX_IMAGE_PIXELS);
+            case "leaderboard.keep_weeks" -> integer(key, value, 2, 520);
             case "exam.default_minutes" -> integer(key, value, 1, 300);
             case "report.exports_per_hour" -> integer(key, value, 1, 1_000);
             case "report.max_export_rows" -> integer(key, value, 1, 1_000_000);

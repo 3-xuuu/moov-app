@@ -52,7 +52,12 @@ export function DialoguePlayer({ activity, feedback, onChange, initial }: Player
         ))}
       </ol>
       {pending && pending.speaker === 'STUDENT' ? (
-        <div role="radiogroup" aria-label={t('options')} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div
+          role="radiogroup"
+          aria-label={t('options')}
+          // Các ô chia đều chiều ngang (Figma V1-11): tối đa 3 cột, ít ô hơn thì mỗi ô rộng hơn.
+          className={`grid gap-2 ${optionColumns(pending.options.length)}`}
+        >
           {pending.options.map((option, index) => (
             <Choice key={option.id} badge={String.fromCharCode(65 + index)} onClick={() => choose(pending.id, option.id)}>
               {option.text}
@@ -74,7 +79,7 @@ function PartnerLine({ name, turn }: { name: string; turn: Extract<DialogueTurn,
   const audio = useRef<HTMLAudioElement>(null);
   return (
     <div className="flex items-end gap-3">
-      <img src="/site/avatar-2.webp" alt="" width={48} height={48} className="size-12 shrink-0 rounded-full border-2 border-white shadow-[0_3px_0_var(--site-lift)]" />
+      <img src="/site/avatar-1.webp" alt="" width={48} height={48} className="size-12 shrink-0 rounded-full border-2 border-white shadow-[0_3px_0_var(--site-lift)]" />
       <div className="min-w-0">
         <p className="mb-1 font-display text-[13px] font-semibold text-muted">{name}</p>
         <div className="flex items-center gap-3 rounded-2xl rounded-bl-md bg-accent-soft px-4 py-3">
@@ -118,17 +123,20 @@ function StudentLine({
   const text = turn.options.find((option) => option.id === chosen)?.text;
   const tone = verdict === 'right' ? 'bg-pill-positive-bg text-pill-positive-ink border-positive' : verdict === 'wrong' ? 'bg-pill-negative-bg text-pill-negative-ink border-negative' : 'bg-site-orange-soft border-transparent';
   return (
-    <div className="flex flex-col items-end gap-1">
-      <p className="font-display text-[13px] font-semibold text-muted">{t('you')}</p>
-      {text ? (
-        <p className={`max-w-[85%] rounded-2xl rounded-br-md border-2 px-4 py-3 font-display text-[length:var(--content-text)] font-semibold ${tone}`}>
-          {text}
-          {verdict ? <span className="sr-only"> ({verdict === 'right' ? t('right') : t('wrong')})</span> : null}
-        </p>
-      ) : (
-        <p className="rounded-2xl border-2 border-dashed border-control px-4 py-3 font-display text-[length:var(--content-text)] text-muted">{t('choose')}</p>
-      )}
-      {correctText ? <p className="max-w-[85%] text-[15px] font-semibold text-pill-positive-ink">{t('correctIs', { text: correctText })}</p> : null}
+    <div className="flex items-end justify-end gap-3">
+      <div className="flex max-w-[85%] min-w-0 flex-col items-end gap-1">
+        <p className="font-display text-[13px] font-semibold text-muted">{t('you')}</p>
+        {text ? (
+          <p className={`rounded-2xl rounded-br-md border-2 px-4 py-3 font-display text-[length:var(--content-text)] font-semibold ${tone}`}>
+            {text}
+            {verdict ? <span className="sr-only"> ({verdict === 'right' ? t('right') : t('wrong')})</span> : null}
+          </p>
+        ) : (
+          <p className="rounded-2xl border-2 border-dashed border-control px-4 py-3 font-display text-[length:var(--content-text)] text-muted">{t('choose')}</p>
+        )}
+        {correctText ? <p className="text-[15px] font-semibold text-pill-positive-ink">{t('correctIs', { text: correctText })}</p> : null}
+      </div>
+      <img src="/site/avatar-2.webp" alt="" width={48} height={48} className="size-12 shrink-0 rounded-full border-2 border-white shadow-[0_3px_0_var(--site-lift)]" />
     </div>
   );
 }
@@ -140,4 +148,10 @@ function SpeakerIcon() {
       <path d="M16 9a5 5 0 0 1 0 6M19.364 18.364a9 9 0 0 0 0-12.728" />
     </svg>
   );
+}
+
+/** Ô chia đều chiều ngang (Figma V1-11), không để một ô mồ côi ở hàng dưới: 2 và 4 ô chia hai cột, từ 3 ô (trừ 4) chia ba. */
+function optionColumns(count: number): string {
+  if (count === 2 || count === 4) return 'sm:grid-cols-2';
+  return count >= 3 ? 'sm:grid-cols-3' : '';
 }

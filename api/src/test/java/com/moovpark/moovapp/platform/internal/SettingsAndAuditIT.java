@@ -99,7 +99,7 @@ class SettingsAndAuditIT {
     void listReturnsEverySeededSettingSortedByKey() throws Exception {
         mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(35))
+                .andExpect(jsonPath("$.length()").value(36))
                 .andExpect(jsonPath("$[0].key").value("code.credit_cost"))
                 .andExpect(jsonPath("$[0].value.OWN['12']").value(1))
                 .andExpect(jsonPath("$[1].key").value("code.lookups_per_minute"))
@@ -155,7 +155,7 @@ class SettingsAndAuditIT {
     void unknownSettingsAreNotFoundAndCannotBeCreated() throws Exception {
         put("made.up_key", "1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SETTING_NOT_FOUND"));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(35);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(36);
     }
 
     @Test
