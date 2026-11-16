@@ -23,6 +23,16 @@ export function platformUrl(centerOrigin: string, path: string): string {
 }
 
 /**
+ * Trang đăng nhập của Moov, kèm `next` để quay lại đúng trang đang mở sau khi đăng nhập.
+ * @param current URL đầy đủ của trang đang mở
+ * @param onCenter trang đang mở là trang của một trung tâm: đăng nhập nằm ở trang Moov (`platformUrl`)
+ */
+export function loginUrl(current: string, onCenter: boolean): string {
+  const path = `/login?next=${encodeURIComponent(current)}`;
+  return onCenter ? platformUrl(new URL(current).origin, path) : path;
+}
+
+/**
  * Link `next` sau đăng nhập chỉ được trỏ về trang Moov hoặc một trung tâm của nó: không để kẻ xấu gửi link đăng nhập
  * chuyển người dùng sang trang lạ (open redirect).
  */

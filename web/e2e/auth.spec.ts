@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { resetRateLimits } from './devDb';
-import { adminUrl, login, ownerOfNewCenter, registerCenter } from './helpers';
+import { MOOV_ADMIN, adminUrl, login, ownerOfNewCenter, registerCenter, signInAsMoovAdmin } from './helpers';
 
 test.use({ locale: 'vi-VN' });
 
@@ -23,6 +23,28 @@ test('mở trang quản trị khi chưa đăng nhập thì về trang đăng nh�
 
   await page.waitForURL(adminUrl(center.slug));
   await expect(page.getByRole('heading', { level: 1, name: center.name })).toBeVisible();
+});
+
+test('hết phiên ở Moov admin và ở trang chọn nơi làm việc thì về đăng nhập, đăng nhập xong quay lại đúng trang', async ({ page, context }) => {
+  await signInAsMoovAdmin(page);
+
+  await context.clearCookies();
+  const before = await page.evaluate(() => history.length);
+  await page.goto('/moov-admin/topups');
+  await page.waitForURL(/\/login\?next=.*moov-admin%2Ftopups/);
+  // Trang đăng nhập THAY chỗ trang vừa bị đẩy ra (một mục lịch sử cho cả hai): Back không quay về trang kẹt "Đang tải".
+  expect(await page.evaluate(() => history.length)).toBe(before + 1);
+  await login(page, MOOV_ADMIN);
+  await page.waitForURL('http://app.localhost:3000/moov-admin/topups');
+  await expect(page.getByRole('heading', { level: 1, name: 'Đơn nạp' })).toBeVisible();
+
+  await context.clearCookies();
+  await page.goto('/centers');
+  await page.waitForURL(/\/login\?next=.*%2Fcenters$/);
+  await login(page, MOOV_ADMIN);
+  await page.waitForURL('http://app.localhost:3000/centers');
+  await expect(page.getByRole('heading', { level: 1, name: 'Chọn nơi làm việc' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Moov admin/ })).toBeVisible();
 });
 
 test('chủ trung tâm khác không vào được trang quản trị của trung tâm này', async ({ page }) => {

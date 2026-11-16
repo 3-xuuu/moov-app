@@ -2,14 +2,15 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { platformUrl } from '@/shared/urls';
+import { loginUrl } from '@/shared/urls';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { AdminContext } from './AdminContext';
 import { signOutTo } from '@/features/auth/ui/signOut';
+import { useLoginRedirect } from '@/features/auth/ui/useLoginRedirect';
 import { AdminShell } from './AdminShell';
 
 type AdminMe = components['schemas']['AdminMe'];
@@ -26,12 +27,7 @@ export function AdminGate({ center, children }: { center: { slug: string; name?:
   const me = useQuery({ queryKey: ['admin', 'me'], queryFn: () => api.get<AdminMe>('/api/admin/me') });
   const signedOut = isApiError(me.error, 'UNAUTHENTICATED');
 
-  useEffect(() => {
-    if (signedOut) {
-      const next = encodeURIComponent(window.location.href);
-      window.location.assign(platformUrl(window.location.origin, `/login?next=${next}`));
-    }
-  }, [signedOut]);
+  useLoginRedirect(signedOut, true);
 
   if (me.isSuccess && me.data.role) {
     return (
@@ -54,7 +50,7 @@ export function AdminGate({ center, children }: { center: { slug: string; name?:
           <Button
             variant="primary"
             className="self-start"
-            onClick={() => signOutTo(platformUrl(window.location.origin, `/login?next=${encodeURIComponent(window.location.href)}`))}
+            onClick={() => signOutTo(loginUrl(window.location.href, true))}
           >
             {t('switchAccount')}
           </Button>

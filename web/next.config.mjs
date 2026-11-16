@@ -13,6 +13,8 @@ const nextConfig = {
   // Chỉ dev: nút chỉ báo của Next nằm góc dưới trái, đè lên thanh điều hướng và thanh nộp bài ghim đáy của app học sinh
   // trên điện thoại (e2e bấm trúng nó). Lỗi build và runtime vẫn hiện bằng lớp phủ lỗi.
   devIndicators: false,
+  // Từ 16.4, `next dev` tự ghi `web/AGENTS.md` cho AI agent. Repo chỉ giữ một bản hướng dẫn ở `AGENTS.md` gốc.
+  agentRules: false,
   // Chỉ cho dev: ở prod, Caddy chuyển /api/* sang container api trước khi tới Next.
   async rewrites() {
     if (process.env.NODE_ENV === 'production') return [];

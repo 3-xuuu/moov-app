@@ -3,11 +3,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { AccountRow } from '@/features/auth/ui/AccountRow';
 import { signOutTo } from '@/features/auth/ui/signOut';
+import { useLoginRedirect } from '@/features/auth/ui/useLoginRedirect';
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
+import { loginUrl } from '@/shared/urls';
 import { AppShell } from '@/shared/ui/AppShell';
 import { Button } from '@/shared/ui/Button';
 import { ChartIcon, HomeIcon, ListIcon, ReceiptIcon, SettingsIcon } from '@/shared/ui/icons';
@@ -34,9 +36,7 @@ export function MoovAdminGate({ children }: { children: ReactNode }) {
   const me = useQuery({ queryKey: ['auth', 'me'], queryFn: () => api.get<StaffProfile>('/api/auth/me') });
   const signedOut = isApiError(me.error, 'UNAUTHENTICATED');
 
-  useEffect(() => {
-    if (signedOut) window.location.assign(`/login?next=${encodeURIComponent(window.location.href)}`);
-  }, [signedOut]);
+  useLoginRedirect(signedOut, false);
 
   if (me.isSuccess && me.data.platformRole === 'MOOV_ADMIN') {
     const items = NAV.map((item) => ({
@@ -68,7 +68,7 @@ export function MoovAdminGate({ children }: { children: ReactNode }) {
         <>
           <h1 className="text-2xl leading-8 font-semibold">{t('gate.forbiddenTitle')}</h1>
           <p>{t('gate.forbiddenBody')}</p>
-          <Button variant="primary" className="self-start" onClick={() => signOutTo(`/login?next=${encodeURIComponent(window.location.href)}`)}>
+          <Button variant="primary" className="self-start" onClick={() => signOutTo(loginUrl(window.location.href, false))}>
             {t('gate.switchAccount')}
           </Button>
         </>

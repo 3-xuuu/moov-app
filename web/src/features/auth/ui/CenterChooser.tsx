@@ -2,8 +2,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useEffect } from 'react';
 import { ArrowRightIcon } from '@/features/public-site/ui/icons';
+import { useLoginRedirect } from './useLoginRedirect';
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { centerUrl } from '@/shared/urls';
@@ -58,19 +58,25 @@ export function CenterChooser() {
   const centers = useQuery({ queryKey: ['me', 'centers'], queryFn: () => api.get<MyCenter[]>('/api/me/centers') });
   const me = useQuery({ queryKey: ['auth', 'me'], queryFn: () => api.get<StaffProfile>('/api/auth/me') });
   const isMoovAdmin = me.data?.platformRole === 'MOOV_ADMIN';
-  const signedOut = isApiError(centers.error, 'UNAUTHENTICATED');
+  const signedOut = isApiError(centers.error, 'UNAUTHENTICATED') || isApiError(me.error, 'UNAUTHENTICATED');
 
   // Hết phiên thì về trang đăng nhập, quay lại đây sau khi đăng nhập.
-  useEffect(() => {
-    if (signedOut) window.location.assign('/login');
-  }, [signedOut]);
+  useLoginRedirect(signedOut, false);
 
-  if (centers.isPending || signedOut) return <p className="text-sm text-site-muted">{tCommon('loading')}</p>;
-  if (centers.isError) {
+  // Chờ cả hai: thẻ Moov admin (và câu "chưa có trung tâm") phụ thuộc `me`.
+  if (centers.isPending || me.isPending || signedOut) return <p className="text-sm text-site-muted">{tCommon('loading')}</p>;
+  if (centers.isError || me.isError) {
     return (
       <div className="flex w-full max-w-[480px] flex-col gap-3">
-        <Notice tone="error">{errorText(centers.error)}</Notice>
-        <Button onClick={() => centers.refetch()}>{tCommon('retry')}</Button>
+        <Notice tone="error">{errorText(centers.error ?? me.error)}</Notice>
+        <Button
+          onClick={() => {
+            if (centers.isError) void centers.refetch();
+            if (me.isError) void me.refetch();
+          }}
+        >
+          {tCommon('retry')}
+        </Button>
       </div>
     );
   }
