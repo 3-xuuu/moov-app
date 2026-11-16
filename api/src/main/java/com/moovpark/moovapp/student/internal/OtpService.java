@@ -89,8 +89,13 @@ class OtpService {
             try {
                 sender.sendToPhone(identifier.value(), code, locale);
             } catch (Exception e) {
-                // Không ghi SĐT hay OTP vào log (AGENTS.md, quy tắc 7).
-                log.error("Gửi OTP tới số điện thoại thất bại: {}", e.getClass().getSimpleName());
+                // Không ghi SĐT hay OTP vào log (AGENTS.md, quy tắc 7): chỉ DeliveryException có thông báo an toàn để ghi.
+                log.error("Gửi OTP tới số điện thoại thất bại: {}",
+                        e instanceof OtpSender.DeliveryException ? e.getMessage() : e.getClass().getSimpleName());
+                // Lỗi ở phía Moov hay nhà cung cấp, không phải lượt của học sinh: trả lại lượt chờ gửi lại và hạn mức ngày của
+                // số này, để khi ZNS chạy lại em không bị khoá tới hết ngày. Bộ đếm theo IP vẫn tính (chống gọi dồn).
+                limiter.release("student-otp:resend:" + idx);
+                limiter.release("student-otp:target:" + idx);
                 throw new ApiException(HttpStatus.BAD_GATEWAY, "OTP_DELIVERY_FAILED", "Không gửi được mã, hãy thử lại sau.");
             }
         }

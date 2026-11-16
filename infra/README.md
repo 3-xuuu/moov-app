@@ -11,7 +11,7 @@ Moov App chạy trên 1 VM GCP riêng, tách khỏi VM của moovpark-backend. V
 
 ## Dựng VM lần đầu
 
-Làm đúng thứ tự. Bước 6 cần VM đã chạy, nếu không Caddy không lấy được cert.
+Làm đúng thứ tự. Bước 7 cần VM đã chạy, nếu không Caddy không lấy được cert.
 
 1. **Tạo VM** trên GCP Console:
    - Máy `e2-medium` (4GB), Ubuntu 24.04 LTS, đĩa 30GB, cùng region với VM hiện tại. Đây là máy shared-core: chạy bền 1 vCPU, chỉ lên 2 vCPU trong thời gian ngắn. Sức chịu tải ở plan mục 4.12.
@@ -45,24 +45,32 @@ Làm đúng thứ tự. Bước 6 cần VM đã chạy, nếu không Caddy khôn
      gcloud storage buckets add-iam-policy-binding gs://$b --member=serviceAccount:$SA --role=roles/storage.objectAdmin
    done
    gcloud iam service-accounts keys create key.json --iam-account=$SA
-   jq -c . key.json   # một dòng: dán vào GCS_CREDENTIALS_JSON ở bước 5, trong dấu nháy đơn
+   jq -c . key.json   # một dòng: dán vào GCS_CREDENTIALS_JSON ở bước 6, trong dấu nháy đơn
    shred -u key.json
    ```
    Api ký URL bằng khoá này ngay trên máy (không gọi IAM qua mạng), nên phải là khoá JSON của service account; credentials của
    máy GCE không dùng được. Ảnh và audio tải thẳng từ `storage.googleapis.com`, không qua VM. GCS không gắn được header
    `nosniff` và `Content-Security-Policy` như bản dev; lý do chấp nhận ở `GcsFileStorage`.
-5. **File `.env`** trên VM:
+5. **Zalo ZNS** (OTP tới SĐT, plan mục 4.5). Cần Zalo OA đã xác thực và một ứng dụng trên Zalo for Developers liên kết
+   với OA. Đăng ký mẫu ZNS gửi OTP (một tham số chứa mã, ví dụ `otp`), chờ Zalo duyệt. Lấy `ZALO_APP_ID`, `ZALO_APP_SECRET`,
+   `ZNS_OTP_TEMPLATE_ID`, và một refresh token OA (cấp quyền cho ứng dụng theo OAuth v4 của OA, hoặc công cụ API Explorer)
+   làm `ZALO_OA_REFRESH_TOKEN`. Refresh token của Zalo dùng MỘT lần: api đổi nó lấy cặp mới ở lần gửi đầu và từ đó giữ cặp
+   token ở bảng `zalo_oa_tokens`. Nếu log báo "Zalo từ chối refresh token OA" (chuỗi token gãy; api thôi gọi Zalo, mọi OTP
+   tới SĐT báo lỗi), lấy refresh token mới, đặt vào `ZALO_OA_REFRESH_TOKEN` trong `.env` rồi `docker compose up -d api`:
+   lúc khởi động api thấy token khác token đã khởi tạo chuỗi cũ và bắt đầu chuỗi mới. Không sửa DB bằng tay.
+   Chưa có SMS dự phòng: số không phải Việt Nam hay ZNS lỗi thì học sinh đăng nhập bằng email.
+6. **File `.env`** trên VM:
    ```bash
    mkdir -p /home/moovpark/moov-app
    ```
    Chép `infra/.env.example` thành `/home/moovpark/moov-app/.env`, rồi điền giá trị thật. Sinh mật khẩu DB bằng `openssl rand -base64 32`.
-6. **Cloudflare** (zone `moovpark.com`):
+7. **Cloudflare** (zone `moovpark.com`):
    - Tạo API token có quyền `Zone.DNS:Edit`, chỉ cho zone `moovpark.com`. Dán vào `CLOUDFLARE_API_TOKEN` trong `.env`.
    - Sửa 2 record `app` và `*.app`. Hiện cả hai đang là CNAME về Vercel, và `app.moovpark.com` đang trả 404. Đổi thành A record trỏ IP VM mới, tắt proxy (DNS only).
-7. **GitHub repo `3-xuuu/moov-app`** → Settings:
+8. **GitHub repo `3-xuuu/moov-app`** → Settings:
    - Secrets and variables → Actions, thêm `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `SERVER_HOST` (IP VM mới), `SERVER_USER` (`moovpark`), `SERVER_SSH_KEY` (nội dung `~/.ssh/moov_app_ci`).
    - Environments: tạo `production`. Nếu gói GitHub cho phép, bật Required reviewers.
-8. **Deploy:** Actions → Deploy → Run workflow.
+9. **Deploy:** Actions → Deploy → Run workflow.
 
 ## Kiểm tra sau deploy
 

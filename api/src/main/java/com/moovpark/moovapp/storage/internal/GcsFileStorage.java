@@ -10,6 +10,7 @@ import com.google.cloud.storage.BlobInfo;
 import com.google.cloud.storage.Storage;
 import com.google.cloud.storage.StorageOptions;
 import com.google.cloud.storage.StorageRetryStrategy;
+import com.moovpark.moovapp.shared.web.OutboundHttp;
 import com.moovpark.moovapp.storage.FileStorage;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -46,9 +47,6 @@ class GcsFileStorage implements FileStorage {
     // Tải lên từng khúc 2 MiB (GCS đòi bội số 256 KiB). Mặc định của thư viện là 16 MiB trong heap cho mỗi lượt tải lên,
     // quá nhiều với heap khoảng 700MB khi vài giáo viên cùng tải audio 20MB.
     private static final int CHUNK_BYTES = 2 * 1024 * 1024;
-    // Mọi lời gọi ra ngoài có timeout (AGENTS.md mục Hiệu năng). Read timeout tính cho từng khúc, không cho cả file.
-    private static final int CONNECT_TIMEOUT_MS = 3_000;
-    private static final int READ_TIMEOUT_MS = 10_000;
 
     private final Storage storage;
     private final ServiceAccountSigner signer;
@@ -65,8 +63,9 @@ class GcsFileStorage implements FileStorage {
                 .setCredentials(credentials)
                 .setProjectId(credentials.getProjectId())
                 .setTransportOptions(HttpTransportOptions.newBuilder()
-                        .setConnectTimeout(CONNECT_TIMEOUT_MS)
-                        .setReadTimeout(READ_TIMEOUT_MS)
+                        // Timeout chung (OutboundHttp). Read timeout tính cho từng khúc tải lên, không cho cả file.
+                        .setConnectTimeout((int) OutboundHttp.CONNECT_TIMEOUT.toMillis())
+                        .setReadTimeout((int) OutboundHttp.READ_TIMEOUT.toMillis())
                         .build())
                 // Mặc định thư viện chỉ thử lại thao tác nó coi là idempotent (có điều kiện generation), nên create và delete
                 // gặp 429/503 là hỏng luôn. Ở đây cả hai đều an toàn khi lặp: key media là uuid mới, key công khai chứa hash

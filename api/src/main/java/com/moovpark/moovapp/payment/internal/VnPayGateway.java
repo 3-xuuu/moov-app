@@ -1,16 +1,15 @@
 package com.moovpark.moovapp.payment.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.shared.web.OutboundHttp;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import java.text.Normalizer;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -38,9 +37,6 @@ class VnPayGateway implements PaymentGateway {
     /** VNPAY đòi giờ Việt Nam cho vnp_CreateDate, vnp_ExpireDate, vnp_TransactionDate, bất kể máy chạy múi giờ nào. */
     private static final ZoneId VN = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
-    /** Timeout mặc định cho lời gọi ra dịch vụ ngoài (AGENTS.md, mục Hiệu năng). */
-    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
-    private static final Duration READ_TIMEOUT = Duration.ofSeconds(10);
 
     private final VnPayProperties props;
     private final RestClient apiClient;
@@ -61,10 +57,7 @@ class VnPayGateway implements PaymentGateway {
     }
 
     private static RestClient defaultClient() {
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(CONNECT_TIMEOUT);
-        factory.setReadTimeout(READ_TIMEOUT);
-        return RestClient.builder().requestFactory(factory).build();
+        return RestClient.builder().requestFactory(OutboundHttp.requestFactory()).build();
     }
 
     @Override

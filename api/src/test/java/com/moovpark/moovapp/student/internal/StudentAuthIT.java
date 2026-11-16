@@ -248,6 +248,11 @@ class StudentAuthIT {
 
         requestOtp(PHONE).andExpect(status().isBadGateway()).andExpect(jsonPath("$.code").value("OTP_DELIVERY_FAILED"))
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("secret"))));
+
+        // Lỗi ở phía nhà cung cấp không tốn lượt của học sinh: ZNS chạy lại thì xin mã được ngay, không phải chờ hay mất hạn mức ngày.
+        otpSender.reset();
+        requestOtp(PHONE).andExpect(status().isAccepted());
+        assertThat(otpSender.sent()).hasSize(1);
     }
 
     @Test

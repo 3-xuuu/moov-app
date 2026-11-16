@@ -105,9 +105,19 @@ moovapp:
     # Cùng khoá ký với nhân sự (một biến MOOV_JWT_SECRET): hai loại token khác nhau ở claim typ, mỗi bên từ chối typ của bên kia.
     jwt-secret: ${moovapp.auth.jwt-secret}
   otp:
-    # log (dev, test: in OTP SĐT ra log) | để trống = api không khởi động. Bản gửi thật qua Zalo ZNS và SMS chưa làm:
-    # OTP email đi qua email_outbox nên chạy được ở mọi môi trường.
+    # zns (prod: Zalo ZNS, student/internal/ZnsOtpSender) | log (dev, test: in OTP SĐT ra log) | để trống = api không khởi
+    # động. SMS dự phòng chưa làm. OTP email đi qua email_outbox nên chạy được ở mọi môi trường.
     sender:
+    zns:
+      app-id: ${ZALO_APP_ID:}
+      app-secret: ${ZALO_APP_SECRET:}
+      otp-template-id: ${ZNS_OTP_TEMPLATE_ID:}
+      # Tên tham số chứa mã trong mẫu ZNS đã duyệt.
+      otp-param: ${ZNS_OTP_PARAM:otp}
+      # Refresh token OA đầu tiên. Chỉ dùng khi bảng zalo_oa_tokens chưa có dòng; sau đó token xoay vòng nằm ở DB.
+      bootstrap-refresh-token: ${ZALO_OA_REFRESH_TOKEN:}
+      # Mẫu ở chế độ phát triển: chỉ gửi tới SĐT đã thêm làm người thử.
+      development-mode: ${ZNS_DEVELOPMENT_MODE:false}
 
 server:
   port: 8080
