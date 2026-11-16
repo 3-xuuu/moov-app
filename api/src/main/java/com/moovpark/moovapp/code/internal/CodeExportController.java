@@ -31,7 +31,8 @@ import java.util.concurrent.Semaphore;
 @RequestMapping("/api/admin/code-batches/{batchId}")
 class CodeExportController {
 
-    private static final int EXPORTS_PER_CENTER_PER_HOUR = 30;
+    /** Cũng là hạn mức xem danh sách mã bản rõ (CodeAdminController): mã là bí mật, xem hay tải đều tính một lượt. */
+    static final int EXPORTS_PER_CENTER_PER_HOUR = 30;
     // Dựng PDF tốn CPU và RAM trên VM 1 vCPU (AGENTS.md, mục Hiệu năng). Giới hạn trong từng instance api là đủ: nó
     // chỉ bảo vệ chính instance đó khỏi hết RAM, không phải một bộ đếm nghiệp vụ nên không cần nằm trong DB.
     private static final Semaphore PDF_SLOTS = new Semaphore(1);

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.credit.CreditQuery;
 import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
 import com.moovpark.moovapp.staff.CenterRole;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -40,12 +42,14 @@ class CodeAdminController {
     private final CodeBatchService batches;
     private final CreditQuery credits;
     private final PlatformSettings settings;
+    private final RateLimiter limiter;
 
-    CodeAdminController(CenterAccess access, CodeBatchService batches, CreditQuery credits, PlatformSettings settings) {
+    CodeAdminController(CenterAccess access, CodeBatchService batches, CreditQuery credits, PlatformSettings settings, RateLimiter limiter) {
         this.access = access;
         this.batches = batches;
         this.credits = credits;
         this.settings = settings;
+        this.limiter = limiter;
     }
 
     /**
@@ -106,10 +110,27 @@ class CodeAdminController {
         return batches.get(context.centerId(), batchId);
     }
 
+    /**
+     * Danh sách mã BẢN RÕ cho giáo viên (để phát cho phụ huynh). Mã là bí mật như khi tải file, nên lần xem đầu của một giáo viên
+     * với một lô trong một giờ tính như MỘT lượt xuất: có {@code audit_log} ({@code code.list}) và tính vào hạn mức
+     * {@link CodeExportController#EXPORTS_PER_CENTER_PER_HOUR} mỗi giờ mỗi trung tâm. Các trang sau của cùng lô trong giờ đó không
+     * tính nữa, nếu không lô 1.000 mã (nhiều trang) tự đụng hạn mức.
+     */
     @GetMapping("/code-batches/{batchId}/codes")
     PageResponse<CodeBatchService.CodeView> codes(@PathVariable UUID batchId, @RequestParam(required = false) Integer page,
                                                   @RequestParam(required = false) Integer size) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        String view = "code-view:" + batchId + ":" + context.staffId();
+        // Chưa có "lease" của giờ này: đây là lần xem đầu. Hỏi bằng đọc (không tăng bộ đếm): lease chỉ được GIỮ sau khi đã ghi nhật ký,
+        // nên lượt bị từ chối hay lỗi không để lại trạng thái nào và hai yêu cầu song song không đẩy nhau thành "đã xem" mà chưa ghi.
+        // Hai lần xem đầu song song cùng ghi và cùng tính hạn mức (ghi dư, không bao giờ thiếu).
+        if (!limiter.isExceeded(view, 1, Duration.ofHours(1))) {
+            // Thứ tự: lô có thật (404 không tốn hạn mức), hạn mức (429 không để lại dòng "đã xem"), nhật ký, rồi mới giữ lease.
+            batches.requireBatchExists(context.centerId(), batchId);
+            limiter.check("code-export:" + context.centerId(), CodeExportController.EXPORTS_PER_CENTER_PER_HOUR, Duration.ofHours(1));
+            batches.recordCodeView(context.centerId(), batchId, context.staffId());
+            limiter.tryAcquire(view, 1, Duration.ofHours(1));
+        }
         return batches.codes(context.centerId(), batchId, Paging.of(page, size));
     }
 

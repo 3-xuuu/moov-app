@@ -309,7 +309,111 @@ class CodeEngineIT {
         assertThat(jdbc.queryForObject("SELECT status FROM activation_codes WHERE id = ?", String.class, code)).isEqualTo("ACTIVATED");
     }
 
+    /** Trung tâm tạm ngưng hay đóng thì sổ credit và trạng thái mã đứng yên (rà soát bảo mật 16/11). */
+    @Test
+    void cancellingIsRefusedWhileTheCenterIsNotActive() throws Exception {
+        fund(centerA, 10);
+        UUID code = firstCode(body(createBatch("a", ownerA, courseA, 2, 12, "ACTIVATION", null, UUID.randomUUID())));
+
+        for (String status : new String[] {"SUSPENDED", "CLOSED"}) {
+            jdbc.update("UPDATE centers SET status = ? WHERE id = ?", status, centerA);
+            cancel("a", ownerA, code).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CENTER_NOT_ACTIVE"));
+        }
+
+        assertThat(jdbc.queryForObject("SELECT status FROM activation_codes WHERE id = ?", String.class, code)).isEqualTo("AVAILABLE");
+        assertThat(balance(centerA)).isEqualTo(8);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'code.cancel'", Long.class)).isZero();
+
+        jdbc.update("UPDATE centers SET status = 'ACTIVE' WHERE id = ?", centerA);
+        cancel("a", ownerA, code).andExpect(status().isOk()).andExpect(jsonPath("$.refundedCredits").value(1));
+        assertThat(balance(centerA)).isEqualTo(9);
+    }
+
     // ── Xem ───────────────────────────────────────────────────────────────────
+
+    /**
+     * Danh sách mã bản rõ là bí mật như file xuất (rà soát bảo mật 16/11): lần xem đầu của một giáo viên với một lô trong giờ có
+     * audit_log và tính một lượt vào hạn mức xuất 30/giờ của trung tâm; các trang sau của cùng lô không tính nữa.
+     */
+    @Test
+    void listingCodesIsAuditedOncePerTeacherAndBatchPerHourAndCountsTowardTheExportCap() throws Exception {
+        fund(centerA, 20);
+        UUID first = UUID.fromString(body(createBatch("a", ownerA, courseA, 3, 12, "ACTIVATION", null, UUID.randomUUID())).get("id").asText());
+        UUID second = UUID.fromString(body(createBatch("a", ownerA, courseA, 2, 12, "ACTIVATION", null, UUID.randomUUID())).get("id").asText());
+
+        getAs("a", teacherA, "/api/admin/code-batches/" + first + "/codes?size=2").andExpect(status().isOk());
+        getAs("a", teacherA, "/api/admin/code-batches/" + first + "/codes?page=1&size=2").andExpect(status().isOk());
+        assertThat(count("audit_log WHERE action = 'code.list'")).as("hai trang của một lô là một lần xem").isEqualTo(1);
+        assertThat(jdbc.queryForMap("SELECT target_id, payload->>'codes' AS codes FROM audit_log WHERE action = 'code.list'"))
+                .containsEntry("target_id", first.toString()).containsEntry("codes", "3");
+
+        getAs("a", teacherA, "/api/admin/code-batches/" + second + "/codes").andExpect(status().isOk());
+        getAs("a", ownerA, "/api/admin/code-batches/" + first + "/codes").andExpect(status().isOk());
+        assertThat(count("audit_log WHERE action = 'code.list'")).as("lô khác và người xem khác tính riêng").isEqualTo(3);
+        assertThat(jdbc.queryForObject("SELECT hits FROM rate_limits WHERE limit_key = ?", Integer.class, "code-export:" + centerA)).isEqualTo(3);
+    }
+
+    @Test
+    void listingCodesIsRefusedOnceTheCenterUsedItsHourlyViewsAndLeavesNoAuditRow() throws Exception {
+        fund(centerA, 10);
+        UUID batch = UUID.fromString(body(createBatch("a", ownerA, courseA, 2, 12, "ACTIVATION", null, UUID.randomUUID())).get("id").asText());
+        jdbc.update("INSERT INTO rate_limits (limit_key, hits, window_start) VALUES (?, 30, now())", "code-export:" + centerA);
+
+        getAs("a", teacherA, "/api/admin/code-batches/" + batch + "/codes").andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+        assertThat(count("audit_log WHERE action = 'code.list'")).as("lượt bị từ chối không để lại dòng đã xem").isZero();
+
+        // Lượt bị từ chối trả lại chỗ của mình: hết hạn mức thì xem được ngay, không bị coi là "đã xem trong giờ".
+        jdbc.update("DELETE FROM rate_limits WHERE limit_key = ?", "code-export:" + centerA);
+        getAs("a", teacherA, "/api/admin/code-batches/" + batch + "/codes").andExpect(status().isOk());
+        assertThat(count("audit_log WHERE action = 'code.list'")).isEqualTo(1);
+    }
+
+    /**
+     * Hai yêu cầu song song không được đẩy nhau thành "đã xem" mà chưa ghi nhật ký hay chưa tính hạn mức (lỗ hổng của lease dựa trên
+     * bộ đếm cộng cả khi từ chối): hết hạn mức thì MỌI yêu cầu đều bị từ chối, không ai nhận được mã bản rõ.
+     */
+    @Test
+    void parallelListingsWhenTheQuotaIsUsedUpAreAllRefusedAndNoneLeaksCodes() throws Exception {
+        fund(centerA, 10);
+        UUID batch = UUID.fromString(body(createBatch("a", ownerA, courseA, 2, 12, "ACTIVATION", null, UUID.randomUUID())).get("id").asText());
+        jdbc.update("INSERT INTO rate_limits (limit_key, hits, window_start) VALUES (?, 30, now())", "code-export:" + centerA);
+
+        List<Integer> statuses = inParallel(8, () -> getAs("a", teacherA, "/api/admin/code-batches/" + batch + "/codes").andReturn().getResponse().getStatus());
+
+        assertThat(statuses).containsOnly(429);
+        assertThat(count("audit_log WHERE action = 'code.list'")).isZero();
+        // Không để lại trạng thái "đã xem": hết lượt mới là xem được, và lúc đó có nhật ký.
+        jdbc.update("DELETE FROM rate_limits WHERE limit_key = ?", "code-export:" + centerA);
+        getAs("a", teacherA, "/api/admin/code-batches/" + batch + "/codes").andExpect(status().isOk());
+        assertThat(count("audit_log WHERE action = 'code.list'")).isEqualTo(1);
+    }
+
+    @Test
+    void parallelFirstListingsAreAllServedAndAuditedAtLeastOnce() throws Exception {
+        fund(centerA, 10);
+        UUID batch = UUID.fromString(body(createBatch("a", ownerA, courseA, 2, 12, "ACTIVATION", null, UUID.randomUUID())).get("id").asText());
+
+        List<Integer> statuses = inParallel(8, () -> getAs("a", teacherA, "/api/admin/code-batches/" + batch + "/codes").andReturn().getResponse().getStatus());
+
+        assertThat(statuses).containsOnly(200);
+        long audited = count("audit_log WHERE action = 'code.list'");
+        assertThat(audited).as("ghi dư khi song song là chấp nhận được, ghi thiếu thì không").isBetween(1L, 8L);
+        // Từ đây lease đã giữ: xem tiếp không ghi thêm.
+        getAs("a", teacherA, "/api/admin/code-batches/" + batch + "/codes").andExpect(status().isOk());
+        assertThat(count("audit_log WHERE action = 'code.list'")).isEqualTo(audited);
+    }
+
+    @Test
+    void listingTheCodesOfAnUnknownBatchIs404AndCostsNoQuota() throws Exception {
+        getAs("a", teacherA, "/api/admin/code-batches/" + UUID.randomUUID() + "/codes").andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("CODE_BATCH_NOT_FOUND"));
+
+        assertThat(jdbc.queryForList("SELECT hits FROM rate_limits WHERE limit_key = ?", Integer.class, "code-export:" + centerA)).isEmpty();
+        assertThat(jdbc.queryForList("SELECT limit_key FROM rate_limits WHERE limit_key LIKE 'code-view:%'", String.class))
+                .as("id lô bậy không tạo dòng đếm nào (đọc, không ghi)").isEmpty();
+        assertThat(count("audit_log WHERE action = 'code.list'")).isZero();
+    }
 
     @Test
     void codesArePagedInPrintOrderAndShownGroupedByFour() throws Exception {

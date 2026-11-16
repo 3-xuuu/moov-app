@@ -250,6 +250,25 @@ class CodeBatchService {
         return views(centerId, List.of(requireBatch(centerId, batchId))).getFirst();
     }
 
+    /** @throws ApiException 404 {@code CODE_BATCH_NOT_FOUND}: kiểm tra nhẹ (một dòng), không đếm mã như {@link #get} */
+    @Transactional(readOnly = true)
+    void requireBatchExists(UUID centerId, UUID batchId) {
+        requireBatch(centerId, batchId);
+    }
+
+    /**
+     * Ghi nhật ký một lần giáo viên xem danh sách mã bản rõ (rà soát bảo mật 16/11): mã là bí mật như khi tải file, nên cũng có
+     * {@code audit_log}. Gọi một lần cho mỗi (giáo viên, lô) trong một giờ ({@code CodeAdminController}), không phải mỗi trang.
+     *
+     * @throws ApiException 404 {@code CODE_BATCH_NOT_FOUND}
+     */
+    @Transactional
+    void recordCodeView(UUID centerId, UUID batchId, UUID actorStaffId) {
+        BatchRow batch = requireBatch(centerId, batchId);
+        audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "code.list", "code_batch", batchId.toString(),
+                Map.of("codes", batch.quantity()));
+    }
+
     @Transactional(readOnly = true)
     PageResponse<CodeView> codes(UUID centerId, UUID batchId, Paging paging) {
         BatchRow batch = requireBatch(centerId, batchId);
@@ -367,18 +386,29 @@ class CodeBatchService {
      */
     @Transactional
     Cancelled cancel(UUID centerId, UUID codeId, UUID actorStaffId) {
+        // Trung tâm tạm ngưng hay đóng thì sổ credit và trạng thái mã đứng yên (dễ điều tra khi có khiếu nại; rà soát bảo mật 16/11).
+        // Trạng thái kiểm ngay trong câu UPDATE (JOIN centers), KHÔNG khoá dòng centers trước: kích hoạt mã khoá dòng mã rồi mới lấy
+        // KEY SHARE dòng centers qua khoá ngoại của enrollments, nên huỷ mà khoá centers (FOR UPDATE) trước thì hai bên chờ nhau
+        // (deadlock). Còn lại một deadlock hiếm cũ giữa huỷ và gửi cùng một mã (gửi khoá centers rồi mới tới dòng mã).
         record Changed(UUID batchId, int creditPerCode) {
         }
         Optional<Changed> changed = jdbc.sql("""
                         UPDATE activation_codes c SET status = 'CANCELLED', cancelled_at = now(), cancelled_by = :actor
-                          FROM code_batches b
+                          FROM code_batches b, centers ce
                          WHERE c.id = :id AND c.center_id = :center AND c.status = 'AVAILABLE' AND b.id = c.batch_id
+                           AND ce.id = c.center_id AND ce.status = 'ACTIVE'
                         RETURNING c.batch_id, b.credit_per_code""")
                 .param("actor", actorStaffId).param("id", codeId).param("center", centerId)
                 .query((rs, i) -> new Changed(rs.getObject("batch_id", UUID.class), rs.getInt("credit_per_code")))
                 .optional();
 
         if (changed.isEmpty()) {
+            String centerStatusNow = jdbc.sql("SELECT status FROM centers WHERE id = :id").param("id", centerId)
+                    .query(String.class).optional().orElse("");
+            if (!"ACTIVE".equals(centerStatusNow)) {
+                throw new ApiException(HttpStatus.CONFLICT, "CENTER_NOT_ACTIVE",
+                        "Trung tâm đang tạm khoá hoặc đã ngừng nên không thực hiện được thao tác này.");
+            }
             CodeView current = findCode(centerId, codeId)
                     .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CODE_NOT_FOUND", "Không tìm thấy mã."));
             if (STATUS_CANCELLED.equals(current.status())) {
