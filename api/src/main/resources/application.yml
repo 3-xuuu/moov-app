@@ -73,9 +73,16 @@ moovapp:
     # Email Moov admin đầu tiên. Chỉ dùng khi chưa có Moov admin nào; tạo xong thì gỡ biến này được.
     admin-email: ${MOOV_BOOTSTRAP_ADMIN_EMAIL:}
   storage:
-    # local (dev, test: thư mục trên máy). Bản GCS cho prod chưa làm, nên mặc định để trống: api không khởi động nếu thiếu.
-    type:
+    # gcs (prod) hoặc local (dev, test: thư mục trên máy). Mặc định để trống: thiếu thì api không khởi động, để prod không
+    # lặng lẽ ghi file vào ổ đĩa VM.
+    type: ${MOOVAPP_STORAGE_TYPE:}
     local-dir: ./var/files
+    gcs:
+      # Bucket công khai (logo, icon app; allUsers được đọc) và riêng tư (ảnh, audio, báo cáo; chỉ URL ký). Plan mục 4.2.
+      public-bucket: ${GCS_PUBLIC_BUCKET:moov-app-public}
+      media-bucket: ${GCS_MEDIA_BUCKET:moov-app-media}
+      # Khoá JSON của service account (một dòng). Bắt buộc khi type=gcs; ký URL ngay trên máy (storage/internal/GcsFileStorage).
+      credentials-json: ${GCS_CREDENTIALS_JSON:}
   center:
     # Phiên bản Điều khoản + Chính sách bảo mật lưu khi chủ trung tâm tick đồng ý (plan mục 4.10).
     terms-version: draft-1

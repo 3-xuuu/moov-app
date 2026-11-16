@@ -100,7 +100,7 @@ class ExportProcessor {
         }
         Claimed job = claimed.get();
         Path temp = null;
-        String key = "reports/" + job.centerId() + "/" + job.id() + ".xlsx";
+        String key = fileKey(job.centerId(), job.id());
         boolean stored = false;
         try {
             temp = Files.createTempFile("moov-report-", ".xlsx");
@@ -249,11 +249,22 @@ class ExportProcessor {
      * nhận lại mãi: một báo cáo làm sập api mỗi 10 phút, và nó còn giữ chỗ {@code ux_export_jobs_active} nên trung tâm không yêu cầu được nữa.
      */
     private void failPoisonJobs() {
-        jdbc.sql("""
+        record Poisoned(UUID id, UUID centerId) {
+        }
+        List<Poisoned> poisoned = jdbc.sql("""
                         UPDATE export_jobs
                            SET status = 'FAILED', error_code = 'FAILED', last_error = 'WorkerStopped', locked_until = NULL, finished_at = now()
-                         WHERE status = 'RUNNING' AND locked_until < now() AND attempts >= :max""")
-                .param("max", MAX_ATTEMPTS).update();
+                         WHERE status = 'RUNNING' AND locked_until < now() AND attempts >= :max
+                        RETURNING id, center_id""")
+                .param("max", MAX_ATTEMPTS).query((rs, i) -> new Poisoned(rs.getObject("id", UUID.class), rs.getObject("center_id", UUID.class))).list();
+        // Worker chết có thể đã tải file lên trước khi ghi DONE. Key suy ra từ id job nên xoá được mà không phải duyệt bucket;
+        // các đường lỗi khác tự xoá file (runOnce), lần thử lại thì ghi đè cùng key.
+        poisoned.forEach(job -> deleteQuietly(fileKey(job.centerId(), job.id())));
+    }
+
+    /** Key duy nhất của file báo cáo một job: mọi lần thử ghi đè cùng chỗ, và xoá được chỉ từ id job. */
+    static String fileKey(UUID centerId, UUID jobId) {
+        return "reports/" + centerId + "/" + jobId + ".xlsx";
     }
 
     private Optional<Claimed> claim() {

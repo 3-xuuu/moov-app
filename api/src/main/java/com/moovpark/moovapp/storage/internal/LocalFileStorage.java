@@ -21,7 +21,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 /**
  * Chỉ dev và test ({@code moovapp.storage.type=local}): ghi vào thư mục trên máy.
@@ -37,9 +36,6 @@ class LocalFileStorage implements FileStorage {
 
     static final String URL_PREFIX = "/api/public/files/";
     static final String MEDIA_URL_PREFIX = "/api/public/media/";
-
-    // Chặn đường dẫn thoát khỏi thư mục gốc: không bắt đầu bằng '/', không có "..", không có "//".
-    private static final Pattern KEY = Pattern.compile("[a-z0-9][a-z0-9_.-]*(/[a-z0-9][a-z0-9_.-]*)*");
 
     private final Path root;
     private final Path privateRoot;
@@ -152,7 +148,8 @@ class LocalFileStorage implements FileStorage {
     }
 
     private static Optional<Path> resolve(Path base, String key) {
-        if (key == null || key.length() > 300 || !KEY.matcher(key).matches() || key.contains("..")) {
+        // Chặn đường dẫn thoát khỏi thư mục gốc (StorageKeys), rồi kiểm tra lại sau khi chuẩn hoá.
+        if (!StorageKeys.valid(key)) {
             return Optional.empty();
         }
         Path path = base.resolve(key).normalize();

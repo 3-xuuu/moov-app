@@ -54,10 +54,10 @@ class LocalMediaController {
                 .<ResponseEntity<Resource>>map((Path file) -> ResponseEntity.ok()
                         .contentType(type)
                         // nosniff: trình duyệt không được đoán lại loại. Ảnh và audio phát inline (hiện, nghe ngay); báo cáo Excel của giáo viên là
-                        // attachment (tải về). Bản GCS phải đặt cùng Content-Type và Content-Disposition cho từng loại (response-header override).
+                        // attachment (tải về). Bản GCS đặt cùng Content-Type và Content-Disposition ở metadata của object (GcsFileStorage.disposition).
                         .header("X-Content-Type-Options", "nosniff")
                         // Dữ liệu người dùng phát cùng origin: sandbox + chặn mọi tài nguyên, phòng khi loại file bị nhận nhầm.
-                        // Bản GCS phải đặt cùng các header này (response-header override của URL ký, hoặc metadata của object).
+                        // Bản GCS không gắn được hai header này nhưng phát từ origin khác (storage.googleapis.com): xem GcsFileStorage.
                         .header("Content-Security-Policy", "sandbox; default-src 'none'")
                         .header(HttpHeaders.CONTENT_DISPOSITION, extension.equals("xlsx") ? "attachment; filename=\"bao-cao-hoc-sinh.xlsx\"" : "inline")
                         // Không cache ở chỗ dùng chung: URL đổi mỗi giờ và ai giữ URL cũng tải được tới lúc hết hạn.

@@ -62,6 +62,8 @@ class ExportIT {
     @Autowired
     ExportPurger purger;
     @Autowired
+    com.moovpark.moovapp.storage.FileStorage storage;
+    @Autowired
     com.moovpark.moovapp.shared.crypto.PiiCipher pii;
     final ObjectMapper json = new ObjectMapper();
 
@@ -283,9 +285,12 @@ class ExportIT {
     @Test
     void aJobWhoseWorkerDiedTooManyTimesFailsInsteadOfBeingReclaimedForever() throws Exception {
         UUID job = UUID.fromString(body(staff(post("/api/admin/reports/exports"), ownerA, "a", Map.of()).andExpect(status().isAccepted())).get("id").asText());
-        // Worker chết giữa chừng ở lần thứ ba: khoá hết hạn, job vẫn RUNNING, không ai kịp ghi lỗi.
+        // Worker chết giữa chừng ở lần thứ ba, SAU khi đã tải file lên: khoá hết hạn, job vẫn RUNNING, không ai kịp ghi lỗi.
         jdbc.update("UPDATE export_jobs SET status = 'RUNNING', attempts = 3, locked_until = now() - interval '1 minute' WHERE id = ?", job);
+        storage.putPrivate(ExportProcessor.fileKey(centerA, job), new java.io.ByteArrayInputStream(new byte[]{1}), 1, "application/octet-stream");
+        assertThat(privateFile(job)).exists();
         assertThat(processor.runOnce()).as("không nhận lại").isFalse();
+        assertThat(privateFile(job)).as("file dở của job bị bỏ được xoá theo key suy ra từ id job").doesNotExist();
         staff(get("/api/admin/reports/exports/" + job), ownerA, "a", null).andExpect(jsonPath("$.status").value("FAILED")).andExpect(jsonPath("$.errorCode").value("FAILED"));
         assertThat(jdbc.queryForObject("SELECT attempts FROM export_jobs WHERE id = ?", Integer.class, job)).isEqualTo(3);
         // Nó không còn giữ chỗ: trung tâm yêu cầu được lại. Còn dưới ngưỡng thì nhận lại và dựng xong bình thường.

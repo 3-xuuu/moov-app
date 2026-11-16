@@ -32,6 +32,9 @@ class MediaService {
 
     /** Plan mục 4.8: học sinh nhận URL ký hạn 1 giờ. */
     static final Duration URL_TTL = Duration.ofHours(1);
+    // Lần tải lên chưa có dòng media sau ngần này thì coi là bỏ dở. Dài hơn hẳn mọi lần tải lên còn đang chạy (20MB), để job
+    // dọn không bao giờ xoá file của một lần tải lên chậm sắp đăng ký xong.
+    static final Duration UPLOAD_CHECK_AFTER = Duration.ofDays(1);
 
     private static final int NAME_MAX = 200;
 
@@ -84,25 +87,28 @@ class MediaService {
 
         UUID assetId = UUID.randomUUID();
         String key = "centers/" + centerId + "/media/" + assetId + "." + type.extension();
+        // Dấu "file có thể mồ côi" ghi TRƯỚC khi có file: máy sập ở bất kỳ bước nào sau đây thì MediaFileJanitor vẫn biết key.
+        store.expectUpload(key, UPLOAD_CHECK_AFTER);
         storage.putPrivate(key, in, size, type.contentType());
         try {
             MediaStore.Asset asset = store.register(centerId, staffId, assetId, type, size, cleanName(originalName), key);
             return view(asset);
         } catch (ApiException e) {
             // Bị từ chối rõ ràng (hết chỗ, trung tâm bị khoá): transaction đã rollback, không có dòng nào, xoá file đi.
-            deleteQuietly(key);
+            deleteFile(key);
             throw e;
         }
         // Lỗi khác (đứt kết nối lúc commit...) KHÔNG xoá file: không biết dòng đã commit chưa. Nếu đã commit mà xoá file thì
-        // còn lại một dòng trỏ vào file không có (hỏng thật), còn nếu chưa commit mà giữ file thì chỉ là một file mồ côi
-        // không tốn quota (rác). Chọn rác.
+        // còn lại một dòng trỏ vào file không có (hỏng thật). Dấu vẫn còn: một ngày sau MediaFileJanitor xem key có dòng
+        // media không rồi mới xoá.
     }
 
     /** @throws ApiException 404 {@code MEDIA_NOT_FOUND} */
     void delete(UUID centerId, UUID staffId, UUID assetId) {
         MediaStore.Asset asset = store.remove(centerId, staffId, assetId);
-        // Sau khi commit. Xoá file hỏng chỉ để lại rác (đã không còn dòng, không tốn quota), nên không làm hỏng yêu cầu.
-        deleteQuietly(asset.storageKey());
+        // Sau khi commit. Xoá file hỏng không làm hỏng yêu cầu (đã không còn dòng, không tốn quota): dấu ghi trong transaction
+        // xoá dòng còn đó, MediaFileJanitor thử lại.
+        deleteFile(asset.storageKey());
     }
 
     /**
@@ -113,7 +119,7 @@ class MediaService {
      */
     void removeForModeration(UUID assetId, String reason, UUID actorStaffId) {
         MediaStore.RemovedMedia removed = store.removeForModeration(assetId, reason, actorStaffId);
-        deleteQuietly(removed.asset().storageKey());
+        deleteFile(removed.asset().storageKey());
     }
 
     private MediaSniffer.Detected sniff(BufferedInputStream in) {
@@ -135,12 +141,14 @@ class MediaService {
                 storage.signedUrl(asset.storageKey(), URL_TTL));
     }
 
-    private void deleteQuietly(String key) {
+    /** Xoá file rồi bỏ dấu. Lỗi chỉ ghi log: dấu còn đó, MediaFileJanitor thử lại. */
+    void deleteFile(String key) {
         try {
             storage.deletePrivate(key);
+            store.settled(key);
         } catch (RuntimeException e) {
-            // Chỉ ghi key, không có dữ liệu người dùng. File mồ côi cần dọn tay.
-            log.warn("Không xoá được file media mồ côi {}", key, e);
+            // Chỉ ghi key, không có dữ liệu người dùng.
+            log.warn("Chưa xoá được file media {}, job dọn sẽ thử lại: {}", key, e.getClass().getSimpleName());
         }
     }
 

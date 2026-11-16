@@ -17,7 +17,7 @@ class LocalFileStorageTest {
     Path root;
 
     private LocalFileStorage storage() {
-        return new LocalFileStorage(new StorageProperties("local", root.resolve("files").toString()));
+        return new LocalFileStorage(new StorageProperties("local", root.resolve("files").toString(), null));
     }
 
     @Test
@@ -66,7 +66,7 @@ class LocalFileStorageTest {
     private static final java.time.Instant NOW = java.time.Instant.parse("2026-11-05T10:00:00Z");
 
     private LocalFileStorage storageAt(java.time.Instant now) {
-        return new LocalFileStorage(new StorageProperties("local", root.resolve("files").toString()), java.time.Clock.fixed(now, java.time.ZoneOffset.UTC));
+        return new LocalFileStorage(new StorageProperties("local", root.resolve("files").toString(), null), java.time.Clock.fixed(now, java.time.ZoneOffset.UTC));
     }
 
     private static long param(String url, String name) {
@@ -91,7 +91,7 @@ class LocalFileStorageTest {
         assertThat(storage.openPrivate("centers/c1/media/b.mp3", param(url, "exp"), sig(url))).isEmpty();
         assertThat(storage.openPrivate("centers/c1/media/a.mp3", param(url, "exp") + 1, sig(url))).isEmpty();
         // Hết hạn: cùng chữ ký, nhưng đồng hồ đã qua hạn.
-        LocalFileStorage later = new LocalFileStorage(new StorageProperties("local", root.resolve("files").toString()),
+        LocalFileStorage later = new LocalFileStorage(new StorageProperties("local", root.resolve("files").toString(), null),
                 java.time.Clock.fixed(NOW.plus(java.time.Duration.ofHours(1)).plusSeconds(1), java.time.ZoneOffset.UTC));
         assertThat(later.openPrivate("centers/c1/media/a.mp3", param(url, "exp"), sig(url))).isEmpty();
     }

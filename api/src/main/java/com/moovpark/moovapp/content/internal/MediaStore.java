@@ -13,12 +13,16 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -98,6 +102,8 @@ class MediaStore {
                 .param("id", assetId).param("center", centerId).param("kind", type.kind()).param("type", type.contentType())
                 .param("size", sizeBytes).param("name", originalName).param("key", storageKey).param("actor", staffId)
                 .query(MediaStore::map).single();
+        // File đã có chủ: bỏ dấu "file có thể mồ côi" trong CÙNG transaction với dòng media (V31).
+        jdbc.sql("DELETE FROM media_file_intents WHERE storage_key = :key").param("key", storageKey).update();
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("kind", type.kind());
         payload.put("sizeBytes", sizeBytes);
@@ -151,6 +157,7 @@ class MediaStore {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "MEDIA_NOT_FOUND", "Không tìm thấy file."));
         jdbc.sql("UPDATE media_usage SET used_bytes = used_bytes - :size WHERE center_id = :center")
                 .param("size", asset.sizeBytes()).param("center", centerId).update();
+        expectDeletion(asset.storageKey());
         audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "media.delete", "media_asset", assetId.toString(),
                 Map.of("kind", asset.kind(), "sizeBytes", asset.sizeBytes()));
         return asset;
@@ -179,6 +186,7 @@ class MediaStore {
                 .param("id", assetId).query(MediaStore::map).single();
         jdbc.sql("UPDATE media_usage SET used_bytes = used_bytes - :size WHERE center_id = :center")
                 .param("size", asset.sizeBytes()).param("center", row.centerId()).update();
+        expectDeletion(asset.storageKey());
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("kind", asset.kind());
         payload.put("sizeBytes", asset.sizeBytes());
@@ -186,6 +194,58 @@ class MediaStore {
         audit.record(AuditLog.ACTOR_STAFF, actorStaffId, row.centerId(), "content.media_removal", "media_asset",
                 assetId.toString(), payload);
         return new RemovedMedia(row.centerId(), asset);
+    }
+
+    // ── File có thể mồ côi (V31, MediaFileJanitor) ──────────────────────────────────────────────
+
+    /**
+     * Ghi dấu TRƯỚC khi tải file lên (transaction riêng, commit ngay): nếu sau đó không dòng media nào nhận file, job dọn xoá
+     * nó sau {@code checkAfter}. {@link #register} bỏ dấu trong cùng transaction thêm dòng.
+     */
+    @Transactional
+    void expectUpload(String storageKey, Duration checkAfter) {
+        jdbc.sql("""
+                        INSERT INTO media_file_intents (storage_key, next_check_at) VALUES (:key, now() + make_interval(secs => :secs))
+                        ON CONFLICT (storage_key) DO UPDATE SET next_check_at = EXCLUDED.next_check_at""")
+                .param("key", storageKey).param("secs", checkAfter.toSeconds()).update();
+    }
+
+    /** Trong transaction xoá dòng media: file xoá sau commit; xoá lỗi thì job thử lại sau một giờ. */
+    private void expectDeletion(String storageKey) {
+        jdbc.sql("""
+                        INSERT INTO media_file_intents (storage_key, next_check_at) VALUES (:key, now() + interval '1 hour')
+                        ON CONFLICT (storage_key) DO UPDATE SET next_check_at = EXCLUDED.next_check_at""")
+                .param("key", storageKey).update();
+    }
+
+    /** File đã xoá xong (hoặc đã có chủ): bỏ dấu. */
+    @Transactional
+    void settled(String storageKey) {
+        jdbc.sql("DELETE FROM media_file_intents WHERE storage_key = :key").param("key", storageKey).update();
+    }
+
+    /**
+     * Nhận tối đa {@code limit} dấu đã quá hạn bằng cách lùi mốc thêm một giờ: instance khác bỏ qua (SKIP LOCKED), lượt này
+     * không nhận lại chúng, và dấu nào xử lý lỗi thì một giờ sau được thử lại. Việc xoá file làm sau, ngoài transaction.
+     */
+    @Transactional
+    List<String> claimDueIntents(int limit) {
+        return jdbc.sql("""
+                        UPDATE media_file_intents SET next_check_at = now() + interval '1 hour'
+                         WHERE storage_key IN (SELECT storage_key FROM media_file_intents
+                                                WHERE next_check_at <= now()
+                                                ORDER BY next_check_at
+                                                LIMIT :limit
+                                                FOR UPDATE SKIP LOCKED)
+                        RETURNING storage_key""")
+                .param("limit", limit).query(String.class).list();
+    }
+
+    /** Key nào trong {@code keys} đang có dòng media: file có chủ, không được xoá. */
+    @Transactional(readOnly = true)
+    Set<String> ownedKeys(Collection<String> keys) {
+        return new HashSet<>(jdbc.sql("SELECT storage_key FROM media_assets WHERE storage_key IN (:keys)")
+                .param("keys", keys).query(String.class).list());
     }
 
     /** @param kind null là cả hai loại */

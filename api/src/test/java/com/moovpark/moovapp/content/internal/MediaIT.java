@@ -67,6 +67,8 @@ class MediaIT {
     FileStorage storage;
     @MockitoSpyBean
     MediaStore store;
+    @Autowired
+    MediaFileJanitor janitor;
     final ObjectMapper json = new ObjectMapper();
 
     UUID centerA;
@@ -146,6 +148,7 @@ class MediaIT {
         assertThat(count("media_assets")).isZero();
         assertThat(usedBytes(centerA)).isZero();
         assertThat(storedFiles(centerA)).isEmpty();
+        assertThat(count("media_file_intents")).as("file đã xoá thì bỏ dấu").isZero();
     }
 
     @Test
@@ -251,6 +254,7 @@ class MediaIT {
         assertThat(count("media_assets")).isZero();
         assertThat(usedBytes(centerA)).isZero();
         assertThat(storedFiles(centerA)).isEmpty();
+        assertThat(count("media_file_intents")).as("file đã xoá thì bỏ dấu").isZero();
     }
 
     @Test
@@ -280,6 +284,51 @@ class MediaIT {
 
         assertThat(storedFiles(centerA)).hasSize(1);
         assertThat(count("media_assets")).isZero();
+        // Dấu ghi trước khi tải lên còn đó: job dọn chưa đụng khi chưa quá một ngày (lần tải lên có thể vẫn đang chạy).
+        assertThat(count("media_file_intents")).isEqualTo(1);
+        assertThat(janitor.runOnce()).isZero();
+        assertThat(storedFiles(centerA)).hasSize(1);
+
+        makeIntentsDue();
+        assertThat(janitor.runOnce()).isEqualTo(1);
+        assertThat(storedFiles(centerA)).isEmpty();
+        assertThat(count("media_file_intents")).isZero();
+    }
+
+    @Test
+    void aFileDeleteThatFailsAfterCommitIsRetriedByTheJanitor() throws Exception {
+        JsonNode image = body(upload("a", ownerA, "cat.png", "image/png", file(PNG_HEAD, 100)).andExpect(status().isCreated()));
+        assertThat(count("media_file_intents")).as("đăng ký xong thì bỏ dấu, cùng transaction với dòng media").isZero();
+        org.mockito.Mockito.doThrow(new IllegalStateException("GCS 503")).doCallRealMethod().when(storage).deletePrivate(org.mockito.ArgumentMatchers.anyString());
+
+        mvc.perform(delete("/api/admin/media/" + image.get("id").asText()).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA))
+                .andExpect(status().isNoContent());
+
+        assertThat(count("media_assets")).isZero();
+        assertThat(storedFiles(centerA)).as("xoá file lỗi, yêu cầu vẫn thành công").hasSize(1);
+        assertThat(count("media_file_intents")).isEqualTo(1);
+        makeIntentsDue();
+        assertThat(janitor.runOnce()).isEqualTo(1);
+        assertThat(storedFiles(centerA)).isEmpty();
+        assertThat(count("media_file_intents")).isZero();
+    }
+
+    @Test
+    void theJanitorNeverDeletesAFileThatStillHasAMediaRow() throws Exception {
+        JsonNode image = body(upload("a", ownerA, "cat.png", "image/png", file(PNG_HEAD, 100)).andExpect(status().isCreated()));
+        String key = jdbc.queryForObject("SELECT storage_key FROM media_assets WHERE id = ?", String.class, UUID.fromString(image.get("id").asText()));
+        // Dấu lạc (không nên có) cho một file có chủ: job chỉ bỏ dấu.
+        jdbc.update("INSERT INTO media_file_intents (storage_key, next_check_at) VALUES (?, now() - interval '1 minute')", key);
+
+        assertThat(janitor.runOnce()).isZero();
+
+        assertThat(storedFiles(centerA)).hasSize(1);
+        assertThat(count("media_file_intents")).isZero();
+        mvc.perform(get(image.get("url").asText())).andExpect(status().isOk());
+    }
+
+    private void makeIntentsDue() {
+        jdbc.update("UPDATE media_file_intents SET next_check_at = now() - interval '1 minute'");
     }
 
     @Test

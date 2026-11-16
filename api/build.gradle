@@ -18,6 +18,11 @@ repositories {
     mavenCentral()
 }
 
+// google-cloud-storage cần OpenTelemetry API và gson mới hơn bản Spring Boot 3.4 quản lý (1.43, 2.11): plugin
+// dependency-management hạ bản của thư viện đi kèm về bản của Boot. App không dùng hai thư viện này cho việc khác.
+ext['opentelemetry.version'] = '1.62.0'
+ext['gson.version'] = '2.14.0'
+
 dependencyManagement {
     imports {
         // Dòng 1.3 của Spring Modulith đi với Boot 3.4 (1.4 trở lên cần Boot 3.5).
@@ -45,6 +50,8 @@ dependencies {
     implementation 'org.dhatim:fastexcel:0.18.4'
     implementation 'org.apache.pdfbox:pdfbox:3.0.4'
     implementation 'com.google.zxing:core:3.5.3'
+    // Lưu file ở GCS (prod): logo, icon ở bucket công khai; ảnh, audio, báo cáo ở bucket riêng tư (storage/internal/GcsFileStorage).
+    implementation 'com.google.cloud:google-cloud-storage:2.76.0'
     runtimeOnly 'org.postgresql:postgresql'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
@@ -54,6 +61,8 @@ dependencies {
     testImplementation 'io.zonky.test:embedded-postgres:2.2.2'
     // Kiểm tra ranh giới module: src/test/java/.../ModularityTests.
     testImplementation 'org.springframework.modulith:spring-modulith-starter-test'
+    // GCS giả trong RAM (LocalStorageHelper) để test GcsFileStorage không cần bucket thật. Cùng đợt phát hành với google-cloud-storage.
+    testImplementation 'com.google.cloud:google-cloud-nio:0.140.0'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 

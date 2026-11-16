@@ -40,6 +40,7 @@ public final class TestDb {
         jdbc.update("DELETE FROM course_versions");
         jdbc.update("DELETE FROM media_assets");
         jdbc.update("DELETE FROM media_usage");
+        jdbc.update("DELETE FROM media_file_intents");
         jdbc.update("DELETE FROM lessons");
         jdbc.update("DELETE FROM course_modules");
         jdbc.update("DELETE FROM center_courses");
