@@ -19,12 +19,15 @@ import java.util.List;
  * Khoá dev đều chứa chuỗi {@code dev-only}.</p>
  *
  * <p>Lối thoát duy nhất: {@code moovapp.allow-log-senders=true} (biến {@code MOOVAPP_ALLOW_LOG_SENDERS}) cho VM load test
- * tạm, nơi không có người dùng thật (plan mục 7.4). Không bật ở prod.</p>
+ * tạm, nơi không có người dùng thật (plan mục 7.4): cho sender {@code log}, hạn mức OTP theo IP đã nâng và storage
+ * {@code local}. Không bật ở prod.</p>
  */
 @Component
 class ProductionConfigGuard {
 
     private static final String DEV_MARKER = "dev-only";
+    /** Trần hạn mức OTP theo IP ở prod (mặc định là 30): chỉ để bắt giá trị cỡ load test, không phải giá trị khuyến nghị. */
+    private static final int MAX_OTP_PER_IP_IN_PROD = 100;
 
     private final Environment env;
 
@@ -64,11 +67,26 @@ class ProductionConfigGuard {
             problems.add("MOOV_PII_KEY đang là khoá dev công khai trong git");
         }
         if (!env.getProperty("moovapp.allow-log-senders", Boolean.class, false)) {
-            if ("log".equals(value("moovapp.otp.sender"))) {
+            // equalsIgnoreCase: Spring Boot chọn bean bằng @ConditionalOnProperty không phân biệt hoa thường, nên "LOG" vẫn
+            // bật bản in ra log.
+            if ("log".equalsIgnoreCase(value("moovapp.otp.sender"))) {
                 problems.add("moovapp.otp.sender=log sẽ in OTP và SĐT học sinh ra log");
             }
-            if ("log".equals(value("moovapp.email.sender"))) {
+            if ("log".equalsIgnoreCase(value("moovapp.email.sender"))) {
                 problems.add("moovapp.email.sender=log sẽ in link đặt mật khẩu và token ra log");
+            }
+            // Hạn mức OTP theo IP chỉ được nâng ở VM load test (một máy dựng hàng trăm học sinh), cùng cờ với sender log. So với
+            // một TRẦN cho prod, không so với mặc định của StudentProperties: đổi mặc định không làm hở guard.
+            if (env.getProperty("moovapp.student-auth.otp-per-ip-per-day", Integer.class, 0) > MAX_OTP_PER_IP_IN_PROD) {
+                problems.add("moovapp.student-auth.otp-per-ip-per-day quá " + MAX_OTP_PER_IP_IN_PROD + ": chỉ cho VM load test");
+            }
+            if (env.getProperty("moovapp.student-auth.otp-verify-per-ip-per-quarter-hour", Integer.class, 0) > MAX_OTP_PER_IP_IN_PROD) {
+                problems.add("moovapp.student-auth.otp-verify-per-ip-per-quarter-hour quá " + MAX_OTP_PER_IP_IN_PROD + ": chỉ cho VM load test");
+            }
+            // File vào ổ đĩa của container: mất ở lần deploy kế (deploy tạo lại container api), URL ảnh và audio chết mà không
+            // có lỗi nào. Chỉ VM load test (không có media thật) được dùng.
+            if ("local".equalsIgnoreCase(value("moovapp.storage.type"))) {
+                problems.add("moovapp.storage.type=local ghi file vào ổ đĩa container, mất ở lần deploy kế");
             }
         }
         return problems;

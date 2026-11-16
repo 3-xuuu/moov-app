@@ -32,9 +32,6 @@ class OtpService {
     private static final Logger log = LoggerFactory.getLogger(OtpService.class);
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    /** Mỗi IP thử OTP tối đa bao nhiêu lần trong 15 phút, ngoài giới hạn 5 lần của từng OTP. */
-    private static final int VERIFY_PER_IP_PER_QUARTER_HOUR = 30;
-
     record Sent(int resendAfterSeconds, int expiresInSeconds) {
     }
 
@@ -109,7 +106,8 @@ class OtpService {
      * @throws ApiException 400 {@code OTP_EXPIRED} (không có mã còn hiệu lực), 400 {@code OTP_INVALID}, 429 {@code OTP_TOO_MANY_ATTEMPTS}
      */
     void verify(Identifier identifier, String code, String clientIp) {
-        limiter.check(RateLimiter.key("student-otp-verify:ip", clientIp), VERIFY_PER_IP_PER_QUARTER_HOUR, Duration.ofMinutes(15));
+        // Mỗi IP thử OTP tối đa N lần trong 15 phút (mặc định 30), ngoài giới hạn 5 lần của từng OTP.
+        limiter.check(RateLimiter.key("student-otp-verify:ip", clientIp), properties.otpVerifyPerIpPerQuarterHour(), Duration.ofMinutes(15));
         String idx = accounts.index(identifier);
 
         Outcome outcome = tx.execute(status -> check(idx, code));

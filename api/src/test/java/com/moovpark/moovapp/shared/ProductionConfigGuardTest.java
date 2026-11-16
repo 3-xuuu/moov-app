@@ -40,6 +40,38 @@ class ProductionConfigGuardTest {
         assertThat(new ProductionConfigGuard(env.withProperty("moovapp.allow-log-senders", "true")).problems()).isEmpty();
     }
 
+    /** Spring Boot chọn bean bằng @ConditionalOnProperty không phân biệt hoa thường: "LOG" vẫn bật bản in OTP ra log. */
+    @Test
+    void logSendersAreRefusedInAnyLetterCase() {
+        for (String value : new String[] {"LOG", "Log", "lOg"}) {
+            MockEnvironment env = prod().withProperty("moovapp.otp.sender", value).withProperty("moovapp.email.sender", value);
+            assertThat(new ProductionConfigGuard(env).problems()).as(value).hasSize(2);
+        }
+    }
+
+    /** Hạn mức OTP theo IP nâng lên cho VM load test: cùng cờ với sender log, không lọt vào prod. */
+    @Test
+    void raisedOtpIpLimitsAreRefusedUnlessTheLoadTestFlagIsSet() {
+        MockEnvironment env = prod().withProperty("moovapp.student-auth.otp-per-ip-per-day", "100000")
+                .withProperty("moovapp.student-auth.otp-verify-per-ip-per-quarter-hour", "100000");
+
+        assertThat(new ProductionConfigGuard(env).problems()).hasSize(2);
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.student-auth.otp-per-ip-per-day", "30")).problems()).isEmpty();
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.student-auth.otp-per-ip-per-day", "50")).problems()).as("trong trần cho prod").isEmpty();
+        assertThat(new ProductionConfigGuard(env.withProperty("moovapp.allow-log-senders", "true")).problems()).isEmpty();
+    }
+
+    /** Deploy tạo lại container api: file ở ổ đĩa container mất, URL ảnh và audio chết mà không có lỗi nào. */
+    @Test
+    void localStorageIsRefusedUnlessTheLoadTestFlagIsSet() {
+        MockEnvironment env = prod().withProperty("moovapp.storage.type", "local");
+
+        assertThat(new ProductionConfigGuard(env).problems()).hasSize(1);
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.storage.type", "LOCAL")).problems()).hasSize(1);
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.storage.type", "gcs")).problems()).isEmpty();
+        assertThat(new ProductionConfigGuard(env.withProperty("moovapp.allow-log-senders", "true")).problems()).isEmpty();
+    }
+
     @Test
     void vnpayNeedsARealSecretAndAnIpAllowlistOnceEnabled() {
         // Chưa bật VNPAY (không có tmn-code, hash-secret): không xét gì.

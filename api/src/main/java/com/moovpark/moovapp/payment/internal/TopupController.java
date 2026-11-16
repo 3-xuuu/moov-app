@@ -54,7 +54,7 @@ class TopupController {
     @PostMapping
     ResponseEntity<TopupService.Created> create(@Valid @RequestBody CreateRequest request, HttpServletRequest http) {
         CenterAccess.Context context = access.require(CenterRole.OWNER);
-        TopupService.Created created = topups.create(context, request.credits(), request.requestId(), clientIp.of(http));
+        TopupService.Created created = topups.create(context, request.credits(), request.requestId(), clientIp.exact(http));
         return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).body(created);
     }
 

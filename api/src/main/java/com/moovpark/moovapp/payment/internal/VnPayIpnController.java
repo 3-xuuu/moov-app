@@ -75,7 +75,7 @@ class VnPayIpnController {
      */
     @GetMapping("/vnpay/ipn")
     ResponseEntity<Map<String, String>> ipn(HttpServletRequest request) {
-        String ip = clientIp.of(request);
+        String ip = clientIp.exact(request);
         boolean allowed = props.ipnAllowedIps().contains(ip);
         Map<String, String> params = vnpParams(request);
 

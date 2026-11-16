@@ -65,7 +65,7 @@ public class AuditLog {
     private String currentIp() {
         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes) {
             HttpServletRequest request = attributes.getRequest();
-            String ip = clientIp.of(request);
+            String ip = clientIp.exact(request);
             return ip != null && ip.length() > 45 ? ip.substring(0, 45) : ip;
         }
         return null;

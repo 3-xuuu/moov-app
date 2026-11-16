@@ -19,6 +19,8 @@ import java.time.Duration;
  * @param otpResend      gửi lại OTP sau 60 giây
  * @param otpPerTargetPerDay số OTP gửi tới một SĐT hoặc email mỗi ngày
  * @param otpPerIpPerDay     số OTP gửi từ một IP mỗi ngày
+ * @param otpVerifyPerIpPerQuarterHour số lần thử OTP từ một IP trong 15 phút, ngoài giới hạn 5 lần của từng OTP. Chỉ nâng ở VM
+ *                           load test (một máy dựng hàng trăm học sinh); prod giữ mặc định
  */
 @ConfigurationProperties(prefix = "moovapp.student-auth")
 public record StudentProperties(
@@ -31,7 +33,8 @@ public record StudentProperties(
         @DefaultValue("5") int otpMaxAttempts,
         @DefaultValue("60s") Duration otpResend,
         @DefaultValue("5") int otpPerTargetPerDay,
-        @DefaultValue("30") int otpPerIpPerDay) {
+        @DefaultValue("30") int otpPerIpPerDay,
+        @DefaultValue("30") int otpVerifyPerIpPerQuarterHour) {
 
     public StudentProperties {
         if (jwtSecret == null || jwtSecret.getBytes(StandardCharsets.UTF_8).length < 32) {
