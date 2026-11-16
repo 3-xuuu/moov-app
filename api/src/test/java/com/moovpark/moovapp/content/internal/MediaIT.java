@@ -3,6 +3,7 @@ package com.moovpark.moovapp.content.internal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
+import com.moovpark.moovapp.testsupport.TestImages;
 import com.moovpark.moovapp.testsupport.TestDb;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
@@ -51,7 +52,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class MediaIT {
 
     private static final String ORIGIN = StaffFixtures.ORIGIN;
-    private static final byte[] PNG_HEAD = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+    // PNG hợp lệ tối thiểu (có khối kích thước 8×8): api đọc kích thước ảnh từ phần đầu file khi upload.
+    private static final byte[] PNG_HEAD = com.moovpark.moovapp.testsupport.TestImages.png(8, 8);
     private static final byte[] MP3_HEAD = {'I', 'D', '3', 4, 0, 0, 0, 0, 0, 0};
     // Cùng nơi LocalFileStorage ghi file riêng tư trong test: <local-dir>-private (application.properties của test).
     private static final Path PRIVATE_ROOT = Path.of(System.getProperty("java.io.tmpdir"), "moovapp-test-files-private");
@@ -95,6 +97,49 @@ class MediaIT {
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
         resetSettings();
+    }
+
+    // ── Kích thước ảnh ────────────────────────────────────────────────────────
+
+    /** Ảnh khai kích thước khổng lồ nhưng nén nhỏ làm trình duyệt của học sinh hết RAM khi hiện bài (rà soát bảo mật 16/11). */
+    @Test
+    void anImageWithTooManyPixelsIsRefusedBeforeAnythingIsStored() throws Exception {
+        for (byte[] head : new byte[][] {TestImages.png(60_000, 60_000), TestImages.jpeg(30_000, 30_000), TestImages.webpLossless(16_000, 16_000), TestImages.webpExtended(40_000, 40_000)}) {
+            upload("a", teacherA, "bomb.img", "image/png", file(head, 400)).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("MEDIA_DIMENSIONS_TOO_LARGE"));
+        }
+
+        assertThat(count("media_assets")).isZero();
+        assertThat(usedBytes(centerA)).isZero();
+        assertThat(storedFiles(centerA)).isEmpty();
+    }
+
+    @Test
+    void theLimitIsTheSettingAndExactlyAtItIsAllowed() throws Exception {
+        upload("a", teacherA, "edge.png", "image/png", file(TestImages.png(4000, 4000), 400)).andExpect(status().isCreated());
+        upload("a", teacherA, "over.png", "image/png", file(TestImages.png(4001, 4000), 400)).andExpect(status().isBadRequest());
+
+        jdbc.update("UPDATE platform_settings SET value = '1000000' WHERE key = 'media.max_image_pixels'");
+        upload("a", teacherA, "small.png", "image/png", file(TestImages.png(1000, 1000), 400)).andExpect(status().isCreated());
+        upload("a", teacherA, "bigger.png", "image/png", file(TestImages.png(1001, 1000), 400)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void anImageWhoseSizeCannotBeReadIsRefused() throws Exception {
+        upload("a", teacherA, "no-size.png", "image/png", file(new byte[] {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A}, 200))
+                .andExpect(status().isUnsupportedMediaType()).andExpect(jsonPath("$.code").value("MEDIA_DIMENSIONS_UNREADABLE"));
+        upload("a", teacherA, "no-sof.jpg", "image/jpeg", file(new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xDA, 0, 2}, 200))
+                .andExpect(status().isUnsupportedMediaType());
+
+        assertThat(count("media_assets")).isZero();
+    }
+
+    @Test
+    void jpegAndWebpAreAcceptedWithTheirRealSize() throws Exception {
+        upload("a", teacherA, "p.jpg", "image/jpeg", file(TestImages.jpeg(1920, 1080), 400)).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.contentType").value("image/jpeg"));
+        upload("a", teacherA, "p.webp", "image/webp", file(TestImages.webpLossy(1024, 768), 400)).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.contentType").value("image/webp"));
     }
 
     // ── Upload và phát lại ────────────────────────────────────────────────────
@@ -485,6 +530,7 @@ class MediaIT {
         jdbc.update("UPDATE platform_settings SET value = '5242880' WHERE key = 'media.max_image_bytes'");
         jdbc.update("UPDATE platform_settings SET value = '20971520' WHERE key = 'media.max_audio_bytes'");
         jdbc.update("UPDATE platform_settings SET value = '60' WHERE key = 'media.uploads_per_hour'");
+        jdbc.update("UPDATE platform_settings SET value = '16000000' WHERE key = 'media.max_image_pixels'");
     }
 
     private <T> List<T> inParallel(int threads, java.util.concurrent.Callable<T> task) throws Exception {

@@ -61,6 +61,11 @@ class MediaStore {
         return settings.get(MediaSniffer.IMAGE.equals(kind) ? "media.max_image_bytes" : "media.max_audio_bytes").asLong();
     }
 
+    /** Trần số điểm ảnh của một ảnh ({@code media.max_image_pixels}). */
+    long maxImagePixels() {
+        return settings.get("media.max_image_pixels").asLong();
+    }
+
     @Transactional(readOnly = true)
     long usedBytes(UUID centerId) {
         return jdbc.sql("SELECT used_bytes FROM media_usage WHERE center_id = :c").param("c", centerId)

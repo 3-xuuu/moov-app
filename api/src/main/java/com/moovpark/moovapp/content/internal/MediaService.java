@@ -9,12 +9,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.SequenceInputStream;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.UUID;
 
 /**
@@ -73,13 +76,21 @@ class MediaService {
         }
         store.requireEditable(centerId);
 
-        BufferedInputStream in = new BufferedInputStream(stream, MediaSniffer.HEAD_BYTES * 2);
-        MediaSniffer.Detected type = sniff(in);
+        // Đọc phần đầu MỘT lần: 16 byte để nhận diện, ảnh thì đọc thêm tới 256KB để thấy kích thước. Rồi nối lại với phần còn lại của
+        // luồng khi ghi file (không đọc hai lần, không giữ buffer 256KB cho audio).
+        byte[] head = readHead(stream, MediaSniffer.HEAD_BYTES);
+        MediaSniffer.Detected type = MediaSniffer.detect(head, head.length).orElseThrow(() -> new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                "MEDIA_UNSUPPORTED", "Chỉ nhận ảnh PNG, JPEG, WebP và audio MP3, M4A, WAV."));
         long max = store.maxBytes(type.kind());
         if (size > max) {
             throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "MEDIA_TOO_LARGE",
                     (MediaSniffer.IMAGE.equals(type.kind()) ? "Ảnh" : "Audio") + " tối đa " + max / (1024 * 1024) + " MB.");
         }
+        if (MediaSniffer.IMAGE.equals(type.kind())) {
+            head = readMore(stream, head, ImageDimensions.HEAD_BYTES);
+            checkImageSize(head, type, store.maxImagePixels());
+        }
+        InputStream content = new SequenceInputStream(new ByteArrayInputStream(head), stream);
         // Từ chối sớm khi chắc chắn hết chỗ, để không ghi 20MB rồi mới báo. Câu giữ chỗ ở register mới là bản quyết định.
         if (store.usedBytes(centerId) + size > store.quotaBytes()) {
             throw quotaExceeded();
@@ -89,7 +100,7 @@ class MediaService {
         String key = "centers/" + centerId + "/media/" + assetId + "." + type.extension();
         // Dấu "file có thể mồ côi" ghi TRƯỚC khi có file: máy sập ở bất kỳ bước nào sau đây thì MediaFileJanitor vẫn biết key.
         store.expectUpload(key, UPLOAD_CHECK_AFTER);
-        storage.putPrivate(key, in, size, type.contentType());
+        storage.putPrivate(key, content, size, type.contentType());
         try {
             MediaStore.Asset asset = store.register(centerId, staffId, assetId, type, size, cleanName(originalName), key);
             return view(asset);
@@ -122,18 +133,46 @@ class MediaService {
         deleteFile(removed.asset().storageKey());
     }
 
-    private MediaSniffer.Detected sniff(BufferedInputStream in) {
-        byte[] head = new byte[MediaSniffer.HEAD_BYTES];
-        int read;
+
+    private static byte[] readHead(InputStream stream, int limit) {
         try {
-            in.mark(MediaSniffer.HEAD_BYTES);
-            read = in.readNBytes(head, 0, head.length);
-            in.reset();
+            return stream.readNBytes(limit);
         } catch (IOException e) {
             throw new UncheckedIOException("Không đọc được file tải lên", e);
         }
-        return MediaSniffer.detect(head, read).orElseThrow(() -> new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "MEDIA_UNSUPPORTED",
-                "Chỉ nhận ảnh PNG, JPEG, WebP và audio MP3, M4A, WAV."));
+    }
+
+    /** Đọc thêm cho tới tổng {@code limit} byte (file ngắn hơn thì ít hơn). */
+    private static byte[] readMore(InputStream stream, byte[] head, int limit) {
+        if (head.length >= limit) {
+            return head;
+        }
+        try {
+            byte[] more = stream.readNBytes(limit - head.length);
+            byte[] all = Arrays.copyOf(head, head.length + more.length);
+            System.arraycopy(more, 0, all, head.length, more.length);
+            return all;
+        } catch (IOException e) {
+            throw new UncheckedIOException("Không đọc được file tải lên", e);
+        }
+    }
+
+    /**
+     * Từ chối ảnh quá nhiều điểm ảnh hoặc không đọc được kích thước, TRƯỚC khi ghi file. Đọc từ phần đầu file, không giải mã:
+     * ảnh khai 60.000×60.000 điểm nhưng nén còn vài MB làm trình duyệt của học sinh hết RAM khi hiện bài.
+     *
+     * @throws ApiException 400 {@code MEDIA_DIMENSIONS_TOO_LARGE}, 415 {@code MEDIA_DIMENSIONS_UNREADABLE} (mã riêng: web không được
+     *                      nói "chỉ nhận PNG, JPEG, WebP" với một ảnh JPEG thật có metadata quá lớn ở đầu file)
+     */
+    private static void checkImageSize(byte[] head, MediaSniffer.Detected type, long maxPixels) {
+        ImageDimensions.Size size = ImageDimensions.read(head, head.length, type.contentType()).orElseThrow(() ->
+                new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "MEDIA_DIMENSIONS_UNREADABLE",
+                        "Không đọc được kích thước ảnh. Hãy xuất lại ảnh thành PNG, JPEG hoặc WebP thông thường."));
+        if (size.pixels() > maxPixels) {
+            String limit = BigDecimal.valueOf(maxPixels).movePointLeft(6).stripTrailingZeros().toPlainString();
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MEDIA_DIMENSIONS_TOO_LARGE",
+                    "Ảnh quá lớn (" + size.width() + "×" + size.height() + " điểm ảnh). Hãy thu nhỏ xuống tối đa " + limit + " triệu điểm ảnh.");
+        }
     }
 
     private MediaView view(MediaStore.Asset asset) {
