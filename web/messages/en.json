@@ -1393,10 +1393,14 @@
         "props": "Properties"
       },
       "discardChanges": "This activity has changes that could not be saved. Leaving will lose them. Leave anyway?",
+      "backToExam": "← Back to the exam",
       "selectHint": "Select an activity on the left, or click a block to add a new one."
     },
     "studio": {
       "back": "All courses",
+      "renameLesson": "Rename lesson",
+      "deleteLesson": "Delete lesson",
+      "confirmDeleteLesson": "Delete lesson \"{title}\" and its {count} activities",
       "lessonEditShort": "Edit lesson",
       "lessonEdit": "Edit lesson {title}",
       "collapseModule": "Collapse stage {title}",

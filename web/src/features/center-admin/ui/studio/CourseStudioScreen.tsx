@@ -154,8 +154,6 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
                         onRename={(title) => run(() => api.patch<CourseTree>(`/api/admin/courses/${courseId}/modules/${id}`, { title }))}
                         onDelete={() => run(() => api.del<CourseTree>(`/api/admin/courses/${courseId}/modules/${id}`))}
                         onAddLesson={(title, kind) => run(() => api.post<CourseTree>(`/api/admin/courses/${courseId}/modules/${id}/lessons`, { title, kind }))}
-                        onUpdateLesson={(lessonId, title, kind) => run(() => api.patch<CourseTree>(`/api/admin/courses/${courseId}/lessons/${lessonId}`, { title, kind }))}
-                        onDeleteLesson={(lessonId) => run(() => api.del<CourseTree>(`/api/admin/courses/${courseId}/lessons/${lessonId}`))}
                         onReorderLessons={(ids) => reorder('lessons', ids, id)}
                       />
                     )}

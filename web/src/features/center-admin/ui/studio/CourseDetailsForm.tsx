@@ -78,7 +78,7 @@ export function CourseDetailsForm({ tree, pending, onSave }: { tree: CourseTree;
             <label
               key={code}
               className={`inline-flex h-10 cursor-pointer items-center rounded-[7px] px-4 text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${
-                language === code ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(15,23,42,0.12)]' : 'text-muted hover:text-ink'
+                language === code ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'
               }`}
             >
               <input type="radio" name="teachingLanguage" value={code} checked={language === code} onChange={() => setLanguage(code)} className="sr-only" />

@@ -1393,10 +1393,14 @@
         "props": "Thuộc tính"
       },
       "discardChanges": "Bài đang soạn còn thay đổi chưa lưu được. Chuyển đi sẽ mất các thay đổi đó. Vẫn chuyển?",
+      "backToExam": "← Về đề thi",
       "selectHint": "Chọn một bài tập ở danh sách bên trái, hoặc bấm một khối để thêm bài mới."
     },
     "studio": {
       "back": "Tất cả khoá học",
+      "renameLesson": "Sửa tên bài học",
+      "deleteLesson": "Xoá bài học",
+      "confirmDeleteLesson": "Xoá bài học \"{title}\" và {count} bài tập",
       "lessonEditShort": "Soạn bài",
       "lessonEdit": "Soạn bài {title}",
       "collapseModule": "Thu gọn chặng {title}",

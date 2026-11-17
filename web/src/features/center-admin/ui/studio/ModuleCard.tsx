@@ -29,8 +29,6 @@ type Props = {
   onRename: (title: string) => void;
   onDelete: () => void;
   onAddLesson: (title: string, kind: string) => void;
-  onUpdateLesson: (lessonId: string, title: string, kind: string) => void;
-  onDeleteLesson: (lessonId: string) => void;
   onReorderLessons: (ids: string[]) => void;
 };
 
@@ -44,8 +42,6 @@ export function ModuleCard({
   onRename,
   onDelete,
   onAddLesson,
-  onUpdateLesson,
-  onDeleteLesson,
   onReorderLessons,
 }: Props) {
   const t = useTranslations("centerAdmin.studio");
@@ -54,10 +50,8 @@ export function ModuleCard({
   const [open, setOpen] = useState(true);
   const [renaming, setRenaming] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [editingLesson, setEditingLesson] = useState<string | null>(null);
   const [addingLesson, setAddingLesson] = useState(false);
   const [newKind, setNewKind] = useState<string>("STANDARD");
-  const [editKind, setEditKind] = useState<string>("STANDARD");
 
   return (
     <section className="rounded-[var(--radius-card)] border border-border bg-surface">
@@ -170,83 +164,39 @@ export function ModuleCard({
                     <>
                       <div className="flex items-center gap-1 rounded-[var(--radius-control)] bg-surface">
                         {lessonHandle}
-                        {editingLesson === id ? (
-                          <div className="min-w-0 flex-1 py-1">
-                            <InlineForm
-                              label={t("lessonTitle")}
-                              initial={lesson.title}
-                              maxLength={TITLE_MAX}
-                              submitLabel={t("save")}
-                              pending={pending}
-                              autoFocus
-                              extra={
-                                <KindSelect
-                                  value={editKind}
-                                  onChange={setEditKind}
-                                />
-                              }
-                              onSubmit={(title) => {
-                                onUpdateLesson(id, title, editKind);
-                                setEditingLesson(null);
-                              }}
-                              onCancel={() => setEditingLesson(null)}
-                            />
-                          </div>
+                        <span
+                          aria-hidden="true"
+                          className="num grid size-[22px] flex-none place-items-center rounded-[6px] bg-raised text-[11px] font-bold text-muted"
+                        >
+                          {lessonIndex + 1}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-sm">
+                          {lesson.title}
+                        </span>
+                        {lesson.kind === "EXAM" ? (
+                          <StatusPill tone="accent">{t("kind.EXAM")}</StatusPill>
+                        ) : null}
+                        {(lesson.activities ?? []).length === 0 ? (
+                          <StatusPill tone="warning">{t("noActivities")}</StatusPill>
                         ) : (
-                          <>
-                            <span
-                              aria-hidden="true"
-                              className="num grid size-[22px] flex-none place-items-center rounded-[6px] bg-raised text-[11px] font-bold text-muted"
-                            >
-                              {lessonIndex + 1}
-                            </span>
-                            <span className="min-w-0 flex-1 truncate text-sm">
-                              {lesson.title}
-                            </span>
-                            {lesson.kind === "EXAM" ? (
-                              <StatusPill tone="accent">
-                                {t("kind.EXAM")}
-                              </StatusPill>
-                            ) : null}
-                            {(lesson.activities ?? []).length === 0 ? (
-                              <StatusPill tone="warning">
-                                {t("noActivities")}
-                              </StatusPill>
-                            ) : (
-                              <span className="num hidden text-[13px] text-muted sm:inline">
-                                {t("activitiesCount", {
-                                  count: (lesson.activities ?? []).length,
-                                })}
-                              </span>
-                            )}
-                            {lesson.kind === "EXAM" ? null : (
-                              <Link
-                                href={`/admin/courses/${courseId}/lessons/${id}`}
-                                aria-label={t("lessonEdit", { title: lesson.title ?? "" })}
-                                className="inline-flex h-11 items-center rounded-[var(--radius-control)] px-3 text-sm font-semibold text-accent-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
-                              >
-                                {t("lessonEditShort")}
-                              </Link>
-                            )}
-                            <Button
-                              variant="ghost"
-                              className="h-11"
-                              onClick={() => {
-                                setEditKind(lesson.kind ?? "STANDARD");
-                                setEditingLesson(id);
-                              }}
-                            >
-                              {t("rename")}
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              className="h-11 text-negative"
-                              onClick={() => onDeleteLesson(id)}
-                            >
-                              {t("delete")}
-                            </Button>
-                          </>
+                          <span className="num hidden text-[13px] text-muted sm:inline">
+                            {t("activitiesCount", {
+                              count: (lesson.activities ?? []).length,
+                            })}
+                          </span>
                         )}
+                        {/* Dòng bài học chỉ còn lối vào soạn: đổi tên và xoá nằm ở trang chi tiết của bài (LessonActions). */}
+                        <Link
+                          href={
+                            lesson.kind === "EXAM"
+                              ? `/admin/courses/${courseId}/exams/${id}`
+                              : `/admin/courses/${courseId}/lessons/${id}`
+                          }
+                          aria-label={t("lessonEdit", { title: lesson.title ?? "" })}
+                          className="inline-flex h-11 items-center rounded-[var(--radius-control)] px-3 text-sm font-semibold text-accent-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+                        >
+                          {t("lessonEditShort")}
+                        </Link>
                       </div>
                       {lesson.kind === "EXAM" ? (
                         <ExamSummary courseId={courseId} lesson={lesson} />

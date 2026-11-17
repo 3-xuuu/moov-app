@@ -11,6 +11,7 @@ import type { ActivityNode } from './courseTree';
 
 type RowProps = {
   courseId: string;
+  lessonId: string;
   activity: ActivityNode;
   handle: ReactNode;
   pending: boolean;
@@ -20,8 +21,8 @@ type RowProps = {
   className?: string;
 };
 
-/** Một bài tập trong danh sách (màn soạn đề): loại, tên mở trang sửa, điểm, xoá hai bước. */
-export function ActivityRow({ courseId, activity, handle, pending, onDelete, exam = false, className = 'bg-surface' }: RowProps) {
+/** Một bài tập trong danh sách (màn soạn đề): loại, tên mở trình soạn bài học ở đúng bài đó, điểm, xoá hai bước. */
+export function ActivityRow({ courseId, lessonId, activity, handle, pending, onDelete, exam = false, className = 'bg-surface' }: RowProps) {
   const t = useTranslations('centerAdmin.studio');
   const tExam = useTranslations('centerAdmin.exam');
   const tType = useTranslations('centerAdmin.activityType');
@@ -36,7 +37,7 @@ export function ActivityRow({ courseId, activity, handle, pending, onDelete, exa
       {/* Điện thoại: loại bài trên, tên dưới (tên dài không bị cắt còn vài chữ); màn rộng: cùng một dòng. */}
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1 py-1 sm:flex-row sm:items-center sm:gap-2">
         <StatusPill tone="neutral">{tType(activity.type ?? 'CONTENT')}</StatusPill>
-        <Link href={`/admin/courses/${courseId}/activities/${id}`} className="max-w-full text-sm break-words underline-offset-2 hover:underline sm:min-w-0 sm:flex-1 sm:truncate">
+        <Link href={`/admin/courses/${courseId}/lessons/${lessonId}?${new URLSearchParams({ activity: id }).toString()}`} className="max-w-full text-sm break-words underline-offset-2 hover:underline sm:min-w-0 sm:flex-1 sm:truncate">
           {activity.title}
         </Link>
       </div>

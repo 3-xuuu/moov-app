@@ -48,7 +48,7 @@ export function LessonCanvas({ courseId, activityId, index, total }: { courseId:
               aria-pressed={device === value}
               onClick={() => setDevice(value)}
               className={`h-9 rounded-[7px] px-3 text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-accent ${
-                device === value ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(15,23,42,0.12)]' : 'text-muted hover:text-ink'
+                device === value ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'
               }`}
             >
               {t(`devices.${value}`)}

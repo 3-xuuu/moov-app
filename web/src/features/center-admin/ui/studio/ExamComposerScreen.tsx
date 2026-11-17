@@ -10,9 +10,11 @@ import { api } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
+import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon } from '@/shared/ui/icons';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { ActivityRow } from './ActivityRow';
+import { LessonActions } from './LessonActions';
 import { InlineForm } from './InlineForm';
 import { SortableItem, SortableList } from './SortableList';
 import {
@@ -58,7 +60,10 @@ export function ExamComposerScreen({ courseId, lessonId, initialSection }: Props
   const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const course = useCourseTree(courseId);
+  // Thanh trên: "Khoá học & Studio / <tên đề>".
+  useShellCrumb(findLesson(course.data, lessonId)?.lesson.title);
   const { key, run, startPublish, publishedVersion, editing, publishing, busy, error } = useCourseEdit(courseId);
   const [selected, setSelected] = useState<string | null>(initialSection);
   // Phần mới chưa có câu chỉ sống ở đây. Quay về từ màn soạn câu mà không lưu thì `?section=` giữ lại phần đó.
@@ -167,6 +172,17 @@ export function ExamComposerScreen({ courseId, lessonId, initialSection }: Props
             </StatusPill>
           </div>
           <p className="mt-1 text-sm text-muted">{t('subtitle', { course: tree.title ?? '', module: parent.title ?? '' })}</p>
+          <LessonActions
+            courseId={courseId}
+            lessonId={lessonId}
+            title={lesson.title ?? ''}
+            kind="EXAM"
+            timeLimitMinutes={lesson.timeLimitMinutes ?? undefined}
+            activityCount={(lesson.activities ?? []).length}
+            busy={busy}
+            run={run}
+            onDeleted={() => router.push(`/admin/courses/${courseId}`)}
+          />
         </div>
         <Button variant="primary" pending={publishing} disabled={busy || status === 'published'} onClick={startPublish}>
           {t('publish')}
@@ -180,11 +196,7 @@ export function ExamComposerScreen({ courseId, lessonId, initialSection }: Props
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <TimeCard key={lesson.timeLimitMinutes ?? 0} minutes={lesson.timeLimitMinutes ?? null} pending={editing} disabled={busy} onSave={saveMinutes} />
           <StatCard label={t('stat.points')} value={t('pointsValue', { n: pointsOf(activities) })} detail={t('stat.pointsDetail', { n: graded.length })} />
-          <StatCard
-            label={t('stat.questions')}
-            value={t('questionsValue', { n: questionCount(activities) })}
-            detail={t('stat.questionsDetail', { sections: saved.length, materials: activities.length - questionCount(activities) })}
-          />
+          <StatCard label={t('stat.attempts')} value={t('stat.attemptsValue')} detail={t('stat.attemptsDetail')} />
           <StatCard label={t('stat.answers')} value={t('stat.answersValue')} detail={t('stat.answersDetail')} />
         </div>
 
@@ -390,8 +402,8 @@ function SectionPanel({ courseId, lessonId, section, label, savedIndex, savedCou
 
   function add() {
     // Luôn gửi `section` (rỗng là phần không tên): màn soạn câu quay về đúng phần này.
-    const query = new URLSearchParams({ type: newType, section: section.name ?? '' });
-    router.push(`/admin/courses/${courseId}/lessons/${lessonId}/activities/new?${query.toString()}`);
+    const query = new URLSearchParams({ add: newType, section: section.name ?? '' });
+    router.push(`/admin/courses/${courseId}/lessons/${lessonId}?${query.toString()}`);
   }
 
   return (
@@ -424,7 +436,7 @@ function SectionPanel({ courseId, lessonId, section, label, savedIndex, savedCou
           <ul className="mt-3 flex flex-col gap-2">
             {section.activities.map((activity) => (
               <SortableItem key={activity.id} id={activity.id ?? ''} title={activity.title ?? ''}>
-                {(handle) => <ActivityRow courseId={courseId} activity={activity} handle={handle} pending={pending} onDelete={onDelete} exam className="bg-raised/50" />}
+                {(handle) => <ActivityRow courseId={courseId} lessonId={lessonId} activity={activity} handle={handle} pending={pending} onDelete={onDelete} exam className="bg-raised/50" />}
               </SortableItem>
             ))}
           </ul>

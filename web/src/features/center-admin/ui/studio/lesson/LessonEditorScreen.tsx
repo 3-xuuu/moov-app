@@ -4,15 +4,16 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
-import type { ActivityType } from '@/features/activities/editor/model';
+import { useRef, useState } from 'react';
+import { isActivityType, type ActivityType } from '@/features/activities/editor/model';
 import { api } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { courseStatus, examHref, findLesson, useCourseEdit, useCourseTree, type CourseTree } from '../courseTree';
+import { courseStatus, examHref, findLesson, sectionNames, useCourseEdit, useCourseTree, type CourseTree } from '../courseTree';
+import { LessonActions } from '../LessonActions';
 import { ActivityListPanel } from './ActivityListPanel';
 import { ActivityProperties, type SaveState } from './ActivityProperties';
 import { BlockPalette } from './BlockPalette';
@@ -38,8 +39,18 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
   const params = useSearchParams();
   const tree = useCourseTree(courseId);
   const { key, run, startPublish, publishedVersion, publishing, busy, error } = useCourseEdit(courseId);
-  const [adding, setAdding] = useState<ActivityType | null>(null);
-  const [panel, setPanel] = useState<Panel>('canvas');
+  // Mở thẳng một bài mới khi đi từ "Thêm câu" của màn soạn đề (`?add=MCQ&section=Listening`).
+  const [adding, setAdding] = useState<ActivityType | null>(() => {
+    const type = params.get('add');
+    return isActivityType(type) ? type : null;
+  });
+  const [newSection] = useState(() => params.get('section') ?? '');
+  // Bài vừa tạo xong: chọn nó ngay, không đợi URL đổi (nếu không màn nháy sang bài đầu tiên rồi mới tới bài mới).
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  // Đang xoá cả bài học: form đang mở không được lưu nốt lúc đóng (sẽ ghi lên bài học không còn).
+  const leaving = useRef(false);
+  // Vào từ "Thêm câu" của màn soạn đề thì mở sẵn cột thuộc tính (điện thoại): đó là chỗ điền câu mới.
+  const [panel, setPanel] = useState<Panel>(() => (isActivityType(params.get('add')) ? 'props' : 'canvas'));
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'idle' });
   useShellCrumb(tree.data?.title);
 
@@ -66,22 +77,18 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
     );
   }
   const { module, lesson } = found;
-  // Đề thi có màn soạn riêng (giờ làm bài, các phần): đưa sang đó thay vì mở trình soạn bài thường.
-  if (lesson.kind === 'EXAM') {
-    return (
-      <div className="flex flex-col items-start gap-3">
-        <Notice tone="info">{t('examElsewhere')}</Notice>
-        <Link href={examHref(courseId, lessonId, '')} className="text-sm font-medium text-accent-ink underline-offset-2 hover:underline">
-          {tStudio('openExam')}
-        </Link>
-      </div>
-    );
-  }
-
+  // Đề thi cũng soạn ở đây (có ô Phần và loại Bài viết); màn soạn đề lo giờ làm bài, các phần và thứ tự.
+  const exam = lesson.kind === 'EXAM';
   const activities = lesson.activities ?? [];
   const requested = params.get('activity');
   // Bài đang chọn: theo URL nếu còn tồn tại; chưa chọn thì bài đầu (trừ khi đang soạn một bài mới).
-  const selectedId = adding ? null : requested && activities.some((activity) => activity.id === requested) ? requested : (activities[0]?.id ?? null);
+  const selectedId = adding
+    ? null
+    : createdId && activities.some((activity) => activity.id === createdId)
+      ? createdId
+      : requested && activities.some((activity) => activity.id === requested)
+        ? requested
+        : (activities[0]?.id ?? null);
   const selectedIndex = selectedId ? activities.findIndex((activity) => activity.id === selectedId) : -1;
   const lessonNumber = (module.lessons ?? []).findIndex((entry) => entry.id === lessonId) + 1;
   const status = courseStatus(course);
@@ -94,6 +101,7 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
   function select(id: string) {
     if (id !== selectedId && !canLeave()) return;
     setSaveState({ kind: 'idle' });
+    setCreatedId(null);
     setAdding(null);
     router.replace(`${pathname}?${new URLSearchParams({ activity: id }).toString()}`, { scroll: false });
     setPanel('props');
@@ -159,6 +167,14 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
           <span aria-hidden="true">›</span>
           <b className="font-semibold text-ink">{t('lessonLabel', { n: lessonNumber, title: lesson.title ?? '' })}</b>
         </nav>
+        {exam ? (
+          <Link
+            href={examHref(courseId, lessonId, selectedIndex >= 0 ? (activities[selectedIndex]?.section ?? '') : newSection)}
+            className="text-sm font-medium text-accent-ink underline-offset-2 hover:underline"
+          >
+            {t('backToExam')}
+          </Link>
+        ) : null}
         <StatusPill tone={status === 'published' ? 'positive' : status === 'changed' ? 'warning' : 'neutral'}>{tStudio(`status.${status}`, { version: course.publishedVersion ?? 0 })}</StatusPill>
         <span
           role="status"
@@ -170,6 +186,22 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
         <Button variant="primary" pending={publishing} disabled={busy || status === 'published'} onClick={startPublish}>
           {tStudio('publish')}
         </Button>
+      </div>
+      <div className="mt-1">
+        <LessonActions
+          courseId={courseId}
+          lessonId={lessonId}
+          title={lesson.title ?? ''}
+          kind={lesson.kind ?? 'STANDARD'}
+          timeLimitMinutes={lesson.timeLimitMinutes ?? undefined}
+          activityCount={activities.length}
+          busy={busy}
+          run={run}
+          onDeletingChange={(deleting) => {
+            leaving.current = deleting;
+          }}
+          onDeleted={() => router.push(back)}
+        />
       </div>
       <div className="mt-3 flex flex-col gap-3 empty:hidden">
         {publishedVersion != null ? <Notice tone="success">{tStudio('published', { version: publishedVersion })}</Notice> : null}
@@ -184,7 +216,7 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
             role="tab"
             aria-selected={panel === value}
             onClick={() => setPanel(value)}
-            className={`h-10 rounded-[7px] text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-accent ${panel === value ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(15,23,42,0.12)]' : 'text-muted'}`}
+            className={`h-10 rounded-[7px] text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-accent ${panel === value ? 'bg-surface text-ink shadow-sm' : 'text-muted'}`}
           >
             {t(`tabs.${value}`)}
           </button>
@@ -193,7 +225,7 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
 
       <div className="mt-4 grid items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)_380px] xl:grid-cols-[260px_minmax(0,1fr)_440px]">
         <div className={`flex min-w-0 flex-col gap-6 ${panel === 'list' ? '' : 'hidden'} lg:flex`}>
-          <BlockPalette activeType={adding} disabled={busy} onAdd={startAdd} />
+          <BlockPalette exam={exam} activeType={adding} disabled={busy} onAdd={startAdd} />
           <ActivityListPanel activities={activities} selectedId={selectedId} disabled={busy} onSelect={select} onReorder={(ids) => void reorder(ids)} />
         </div>
         <div className={`min-w-0 ${panel === 'canvas' ? '' : 'hidden'} lg:block`}>
@@ -204,10 +236,15 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
             <ActivityProperties
               courseId={courseId}
               lessonId={lessonId}
+              exam={exam}
+              sections={sectionNames(activities)}
+              initialSection={newSection}
               mode={adding ? { kind: 'new', type: adding } : { kind: 'edit', id: selectedId ?? '' }}
               busy={busy}
               onSaveState={setSaveState}
+              skipFlush={() => leaving.current}
               onCreated={(id) => {
+                setCreatedId(id);
                 setAdding(null);
                 router.replace(`${pathname}?${new URLSearchParams({ activity: id }).toString()}`, { scroll: false });
               }}

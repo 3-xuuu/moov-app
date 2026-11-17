@@ -39,7 +39,7 @@ export function ActivityListPanel({
             return (
               <SortableItem key={id} id={id} title={activity.title ?? ''}>
                 {(handle) => (
-                  <div className={`flex items-center rounded-[var(--radius-control)] ${selected ? 'bg-[#eaf1ff] shadow-[inset_3px_0_0_var(--primary)]' : ''}`}>
+                  <div className={`flex items-center rounded-[var(--radius-control)] ${selected ? 'bg-accent-soft shadow-[inset_3px_0_0_var(--primary)]' : ''}`}>
                     {handle}
                     <button
                       type="button"
@@ -50,7 +50,7 @@ export function ActivityListPanel({
                       {isActivityType(activity.type) ? <BlockIcon type={activity.type} /> : null}
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-semibold">{tType(activity.type ?? 'CONTENT')}</span>
-                        <span className="block truncate text-xs text-muted">{activity.title}</span>
+                        <span className="block truncate text-xs text-muted">{activity.section ? `${activity.section} · ${activity.title}` : activity.title}</span>
                       </span>
                     </button>
                   </div>

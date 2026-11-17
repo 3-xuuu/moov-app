@@ -102,11 +102,14 @@ test('giáo viên soạn đề thi: giờ làm bài, thêm phần, câu theo ph�
   await expect(page.getByRole('heading', { name: 'Phần 1 · 0 câu' })).toBeVisible();
   await page.getByLabel('Loại bài tập').selectOption('NUMERIC');
   await page.getByRole('button', { name: 'Thêm câu' }).click();
+  await expect(page.getByRole('heading', { name: 'Thuộc tính · Điền đáp số' })).toBeVisible();
   await expect(page.getByLabel('Phần (kỹ năng)')).toHaveValue('');
   await page.getByLabel('Tên bài tập').fill('How many apples?');
   await page.getByLabel('Nội dung chữ').fill('2 + 3 = ?');
-  await page.getByLabel('Đáp số').fill('5');
-  await page.getByRole('button', { name: 'Lưu bài tập' }).click();
+  const numeric = nextSave(page, 'POST');
+  await page.getByLabel('Đáp số', { exact: true }).fill('5');
+  await numeric;
+  await page.getByRole('link', { name: 'Về đề thi' }).click();
   await expect(page.getByRole('heading', { name: 'Phần 1 · 1 câu' })).toBeVisible();
 
   // Phần Reading: thêm câu trắc nghiệm, ô Phần điền sẵn.
@@ -120,8 +123,10 @@ test('giáo viên soạn đề thi: giờ làm bài, thêm phần, câu theo ph�
   await page.getByLabel('Tên bài tập').fill('Where did Vicky go?');
   await page.getByLabel('Nội dung chữ').fill('Where did Vicky go?');
   await page.getByLabel('Nội dung đáp án').nth(0).fill('the market');
+  const mcq = nextSave(page, 'POST');
   await page.getByLabel('Nội dung đáp án').nth(1).fill('the park');
-  await page.getByRole('button', { name: 'Lưu bài tập' }).click();
+  await mcq;
+  await page.getByRole('link', { name: 'Về đề thi' }).click();
   await expect(page.getByRole('heading', { name: 'Reading · 1 câu' })).toBeVisible();
 
   // Phần Writing: bài viết (không chấm, không có ô điểm). Phần chưa có câu không có chỗ trong thứ tự: không đổi chỗ được với nó.
@@ -134,15 +139,16 @@ test('giáo viên soạn đề thi: giờ làm bài, thêm phần, câu theo ph�
   await page.getByRole('navigation', { name: 'Các phần của đề' }).getByRole('button', { name: /Writing/ }).click();
   await page.getByLabel('Loại bài tập').selectOption('WRITING');
   await page.getByRole('button', { name: 'Thêm câu' }).click();
-  await expect(page.getByRole('heading', { name: 'Thêm bài tập: Bài viết' })).toBeVisible();
-  await expect(page.getByLabel('Điểm')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Thuộc tính · Bài viết' })).toBeVisible();
+  await expect(page.getByLabel('Điểm', { exact: true })).toHaveCount(0);
   await page.getByLabel('Tên bài tập').fill('Write about your weekend');
   await page.getByLabel('Nội dung chữ').fill('Write 3 sentences about your weekend.');
   await page.getByLabel('Số từ tối đa').fill('5000');
-  await page.getByRole('button', { name: 'Lưu bài tập' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Số từ tối đa phải là số nguyên từ 1 đến 2.000.' })).toBeVisible();
+  await expect(page.getByText('Chưa lưu: Số từ tối đa phải là số nguyên từ 1 đến 2.000.')).toBeVisible();
+  const writing = nextSave(page, 'POST');
   await page.getByLabel('Số từ tối đa').fill('50');
-  await page.getByRole('button', { name: 'Lưu bài tập' }).click();
+  await writing;
+  await page.getByRole('link', { name: 'Về đề thi' }).click();
   await expect(page.getByRole('heading', { name: 'Writing · 1 câu' })).toBeVisible();
   await expect(page.getByText('Không chấm', { exact: true })).toBeVisible();
 

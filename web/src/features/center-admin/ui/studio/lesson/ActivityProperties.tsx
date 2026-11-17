@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ContentEditor } from '@/features/activities/content/Editor';
 import { DialogueEditor } from '@/features/activities/dialogue/Editor';
 import { buildSaveBody, parseLoaded } from '@/features/activities/editor/draft';
@@ -19,7 +19,7 @@ import { api, isApiError } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { courseKey, type CourseTree } from '../courseTree';
+import { SECTION_MAX, courseKey, type CourseTree } from '../courseTree';
 import { previewKey } from './LessonCanvas';
 
 /** Trạng thái tự lưu, hiện ở thanh trên của trình soạn. */
@@ -38,6 +38,12 @@ export type PropertiesMode = { kind: 'edit'; id: string } | { kind: 'new'; type:
 type Props = {
   courseId: string;
   lessonId: string;
+  /** Bài học là đề thi: bài tập có ô Phần (tên phần, kỹ năng) và có loại Bài viết. */
+  exam: boolean;
+  /** Tên các phần đã có của đề, gợi ý cho ô Phần. */
+  sections: string[];
+  /** Phần điền sẵn cho bài mới (phần đang mở ở màn soạn đề). */
+  initialSection: string;
   mode: PropertiesMode;
   busy: boolean;
   onSaveState: (state: SaveState) => void;
@@ -46,6 +52,8 @@ type Props = {
   onDelete: () => void;
   /** Bỏ bài mới chưa lưu. */
   onDiscard: () => void;
+  /** Màn cha đặt true khi cả bài học sắp bị xoá: lúc đóng form không lưu nốt. */
+  skipFlush: () => boolean;
 };
 
 /**
@@ -71,14 +79,14 @@ export function ActivityProperties(props: Props) {
     if (loaded.isPending) return <p className="text-sm text-muted">…</p>;
     if (loaded.isError) return <Notice tone="error">{errorText(loaded.error)}</Notice>;
     if (!loaded.data) return <Notice tone="error">{t('unreadable')}</Notice>;
-    return <PropertiesForm key={props.mode.id} {...props} type={loaded.data.type} initial={{ title: loaded.data.title, points: loaded.data.points == null ? '' : String(loaded.data.points), content: loaded.data.content }} />;
+    return <PropertiesForm key={props.mode.id} {...props} type={loaded.data.type} initial={{ title: loaded.data.title, points: loaded.data.points == null ? '' : String(loaded.data.points), section: loaded.data.section, content: loaded.data.content }} />;
   }
   return <PropertiesForm key={`new-${props.mode.type}`} {...props} type={props.mode.type} initial={null} />;
 }
 
-type Initial = { title: string; points: string; content: EContent };
+type Initial = { title: string; points: string; section: string; content: EContent };
 
-function PropertiesForm({ courseId, lessonId, mode, busy, onSaveState, onCreated, onDelete, onDiscard, type, initial }: Props & { type: ActivityType; initial: Initial | null }) {
+function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, mode, busy, onSaveState, onCreated, onDelete, onDiscard, skipFlush, type, initial }: Props & { type: ActivityType; initial: Initial | null }) {
   const t = useTranslations('centerAdmin.lessonEditor');
   const tEditor = useTranslations('centerAdmin.activityEditor');
   const tType = useTranslations('centerAdmin.activityType');
@@ -86,6 +94,8 @@ function PropertiesForm({ courseId, lessonId, mode, busy, onSaveState, onCreated
   const queryClient = useQueryClient();
   const [title, setTitle] = useState(initial?.title ?? tType(type));
   const [points, setPoints] = useState(initial?.points ?? '');
+  const [section, setSection] = useState(initial?.section ?? initialSection);
+  const sectionsId = useId();
   // Nội dung trống dựng trong useState lười (blankContent sinh uuid: không đọc giá trị ngẫu nhiên lúc render, AGENTS.md).
   const [content, setContent] = useState<EContent>(() => initial?.content ?? blankContent(type));
   const [version, setVersion] = useState(0);
@@ -96,71 +106,51 @@ function PropertiesForm({ courseId, lessonId, mode, busy, onSaveState, onCreated
   const activityId = mode.kind === 'edit' ? mode.id : '';
 
   // Mọi giá trị đổi theo từng lần render nằm trong một ref, để `persist` đứng yên và bộ đếm lùi không bị đặt lại mỗi lần render.
-  const ctx = useRef({ title, points, content, version, tEditor, errorText, onSaveState, onCreated });
+  const ctx = useRef({ title, points, section, content, version, tEditor, errorText, onSaveState, onCreated, skipFlush });
   useEffect(() => {
-    ctx.current = { title, points, content, version, tEditor, errorText, onSaveState, onCreated };
+    ctx.current = { title, points, section, content, version, tEditor, errorText, onSaveState, onCreated, skipFlush };
   });
   const savedVersion = useRef(0);
   const inflight = useRef(false);
-  // Bài mới đã tạo xong (hay đang tạo): không bao giờ tạo lần hai, kể cả khi dọn dẹp lúc đóng.
-  const createdOnce = useRef(false);
+  // Id của bài mới sau khi tạo xong. Có id rồi thì các lần lưu sau là sửa bài đó (PUT), không bao giờ tạo lần hai; màn chỉ chuyển sang
+  // sửa bài khi không còn thay đổi nào chưa lưu (`persist`), nên phần gõ thêm lúc chờ tạo không bị mất.
+  const createdId = useRef<string | null>(null);
   const mounted = useRef(true);
   // Bài bị xoá hay bỏ chủ ý thì lúc đóng form không lưu nốt (không tạo lại bài vừa bỏ, không ghi lên bài đã xoá).
   const abandoned = useRef(false);
   // Lần lưu gần nhất không hợp lệ hoặc lỗi: còn thay đổi chưa lưu được, dù không có lần lưu nào đang chờ.
   const unsavedProblem = useRef(false);
 
-  /** Ghi nội dung mới nhất lên bài đã có (dùng ngay sau khi tạo bài, khi người dùng gõ thêm lúc chờ). */
-  const saveEdits = useCallback(
-    async (id: string) => {
-      const current = ctx.current;
-      const built = buildSaveBody({ type, title: current.title, points: current.points, content: current.content, section: '', exam: false, t: current.tEditor });
-      if ('error' in built) {
-        unsavedProblem.current = true;
-        current.onSaveState({ kind: 'invalid', message: built.error });
-        return;
-      }
-      savedVersion.current = current.version;
-      const tree = await api.put<CourseTree>(`/api/admin/courses/${courseId}/activities/${id}`, built.body);
-      queryClient.setQueryData(courseKey(courseId), tree);
-    },
-    [courseId, queryClient, type],
-  );
-
   const persist = useCallback(async () => {
     const current = ctx.current;
     const before = knownActivityIds(queryClient.getQueryData<CourseTree>(courseKey(courseId)), lessonId);
-    const built = buildSaveBody({ type, title: current.title, points: current.points, content: current.content, section: '', exam: false, t: current.tEditor });
+    const built = buildSaveBody({ type, title: current.title, points: current.points, content: current.content, section: current.section, exam, t: current.tEditor });
     if ('error' in built) {
       unsavedProblem.current = true;
       current.onSaveState({ kind: 'invalid', message: built.error });
       return;
     }
-    if (isNew && createdOnce.current) return;
+    const creating = isNew && createdId.current === null;
+    const targetId = isNew ? createdId.current : activityId;
     const startedVersion = current.version;
     savedVersion.current = startedVersion;
     inflight.current = true;
     if (mounted.current) setSaving(true);
     current.onSaveState({ kind: 'saving' });
     try {
-      const tree =
-        isNew
-          ? await api.post<CourseTree>(`/api/admin/courses/${courseId}/lessons/${lessonId}/activities`, built.body)
-          : await api.put<CourseTree>(`/api/admin/courses/${courseId}/activities/${activityId}`, built.body);
+      const tree = creating
+        ? await api.post<CourseTree>(`/api/admin/courses/${courseId}/lessons/${lessonId}/activities`, built.body)
+        : await api.put<CourseTree>(`/api/admin/courses/${courseId}/activities/${targetId}`, built.body);
       queryClient.setQueryData(courseKey(courseId), tree);
       unsavedProblem.current = false;
-      if (!isNew) void queryClient.invalidateQueries({ queryKey: previewKey(courseId, activityId) });
+      if (!creating) void queryClient.invalidateQueries({ queryKey: previewKey(courseId, targetId ?? '') });
       ctx.current.onSaveState({ kind: 'saved', at: new Date() });
-      if (isNew) {
-        createdOnce.current = true;
-        // Bài vừa tạo là id có trong cây mới mà chưa có trong cây trước đó (không giả định nó nằm cuối: người khác có thể thêm bài cùng lúc).
-        const created = newestActivity(tree, lessonId, before);
-        if (created) {
-          // Gõ thêm trong lúc chờ tạo thì ghi nốt vào bài vừa tạo trước khi màn chuyển sang sửa nó (không thì phần gõ thêm mất).
-          if (ctx.current.version > startedVersion) await saveEdits(created);
-          if (mounted.current) ctx.current.onCreated(created);
-        }
+      if (creating) {
+        // Bài vừa tạo là id có trong cây mới mà chưa có trước đó (không giả định nó nằm cuối: người khác có thể thêm bài cùng lúc).
+        createdId.current = newestActivity(tree, lessonId, before) ?? null;
       }
+      // Chuyển sang sửa bài vừa tạo khi không còn gõ thêm (có gõ thêm thì lần lưu kế tiếp ghi nốt rồi mới chuyển).
+      if (isNew && createdId.current && mounted.current && ctx.current.version === startedVersion) ctx.current.onCreated(createdId.current);
     } catch (error) {
       // Lần lưu hỏng thì KHÔNG tự thử lại (sẽ lặp mãi khi lỗi không đổi): lần gõ kế tiếp mới lưu lại.
       unsavedProblem.current = true;
@@ -169,7 +159,7 @@ function PropertiesForm({ courseId, lessonId, mode, busy, onSaveState, onCreated
       inflight.current = false;
       if (mounted.current) setSaving(false);
     }
-  }, [activityId, courseId, isNew, lessonId, queryClient, saveEdits, type]);
+  }, [activityId, courseId, exam, isNew, lessonId, queryClient, type]);
 
   // Ngừng gõ một lúc thì tự lưu. Đang lưu thì chờ xong rồi xét lại (có gõ thêm trong lúc lưu thì lưu tiếp).
   useEffect(() => {
@@ -183,10 +173,11 @@ function PropertiesForm({ courseId, lessonId, mode, busy, onSaveState, onCreated
     mounted.current = true;
     return () => {
       mounted.current = false;
-      if (abandoned.current || createdOnce.current || ctx.current.version <= savedVersion.current) return;
+      // Đang tạo bài mới (POST chưa xong, chưa có id) thì không lưu nốt: sẽ tạo lần hai. Lần lưu đang chạy vẫn ghi phần đã gõ.
+      if (abandoned.current || ctx.current.skipFlush() || ctx.current.version <= savedVersion.current || (isNew && createdId.current === null && inflight.current)) return;
       void persist();
     };
-  }, [persist]);
+  }, [persist, isNew]);
 
   // Đóng tab khi còn thay đổi chưa lưu thì hỏi lại.
   useEffect(() => {
@@ -214,6 +205,17 @@ function PropertiesForm({ courseId, lessonId, mode, busy, onSaveState, onCreated
         <TextInput label={tEditor('title')} value={title} maxLength={200} onChange={(value) => { setTitle(value); touch(); }} />
         {isGraded(type) ? <TextInput label={tEditor('points')} hint={tEditor('pointsHint')} inputMode="numeric" value={points} maxLength={4} onChange={(value) => { setPoints(value); touch(); }} /> : null}
       </div>
+
+      {exam ? (
+        <div className="max-w-sm">
+          <TextInput label={tEditor('section')} hint={tEditor('sectionHint')} value={section} maxLength={SECTION_MAX} list={sectionsId} onChange={(value) => { setSection(value); touch(); }} />
+          <datalist id={sectionsId}>
+            {sections.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+        </div>
+      ) : null}
 
       {content.type === 'CONTENT' ? <ContentEditor content={content} onChange={changeContent} /> : null}
       {content.type === 'FLASHCARD' ? <FlashcardEditor content={content} onChange={changeContent} /> : null}

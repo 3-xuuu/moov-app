@@ -9,7 +9,7 @@ import { BlockIcon } from './blockIcons';
  * Khác Figma: bấm chứ không kéo thả vào canvas (chạm trên điện thoại cũng dùng được), và chỉ có loại bài tập (chữ, ảnh, audio,
  * video là khối nằm TRONG bài tập "Trang nội dung", soạn ở cột phải).
  */
-export function BlockPalette({ activeType, disabled, onAdd }: { activeType: ActivityType | null; disabled: boolean; onAdd: (type: ActivityType) => void }) {
+export function BlockPalette({ exam, activeType, disabled, onAdd }: { exam: boolean; activeType: ActivityType | null; disabled: boolean; onAdd: (type: ActivityType) => void }) {
   const t = useTranslations('centerAdmin.lessonEditor');
   const tType = useTranslations('centerAdmin.activityType');
   return (
@@ -18,7 +18,7 @@ export function BlockPalette({ activeType, disabled, onAdd }: { activeType: Acti
         {t('blocks')}
       </h2>
       <ul className="mt-2 grid grid-cols-2 gap-2">
-        {typesFor(false).map((type) => (
+        {typesFor(exam).map((type) => (
           <li key={type}>
             <button
               type="button"
