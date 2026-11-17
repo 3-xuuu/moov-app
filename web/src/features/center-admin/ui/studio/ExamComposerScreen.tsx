@@ -12,7 +12,7 @@ import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon } from '@/shared/ui/icons';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { ActivityRow } from './ActivityList';
+import { ActivityRow } from './ActivityRow';
 import { InlineForm } from './InlineForm';
 import { SortableItem, SortableList } from './SortableList';
 import {

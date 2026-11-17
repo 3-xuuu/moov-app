@@ -1352,12 +1352,55 @@
         "alreadyNotice": "{n, plural, one {# line has a code} other {# lines have codes}} sent before (an earlier press, or someone else just sent it): no extra code was sent. Check with the parents if needed, and resend single codes from the batch."
       }
     },
+    "lessonEditor": {
+      "blocks": "Blocks",
+      "blocksHint": "Click a block to add a new activity at the end of the lesson.",
+      "activitiesIn": "Activities in this lesson ({count})",
+      "noActivities": "No activities yet. Click a block above to add one.",
+      "canvas": "Activity preview",
+      "device": "Preview device",
+      "devices": {
+        "laptop": "Laptop",
+        "phone": "Phone"
+      },
+      "canvasHint": "Exactly what students see · draft",
+      "canvasEmpty": "Select an activity, or add a new one, to preview it.",
+      "skip": "Skip",
+      "check": "Check answer",
+      "previewUnreadable": "This activity can't be previewed.",
+      "unreadable": "This activity can't be read.",
+      "properties": "Properties · {type}",
+      "newHint": "A new activity is saved once its content is valid.",
+      "discard": "Discard this activity",
+      "delete": "Delete activity",
+      "confirmDelete": "Delete this activity for good",
+      "cancel": "Keep it",
+      "loadFailed": "Couldn't load the course.",
+      "lessonNotFound": "This lesson was not found.",
+      "backToCourse": "Back to the course",
+      "examElsewhere": "This lesson is an exam, edited in the exam composer.",
+      "breadcrumb": "Position in the course",
+      "chapterLabel": "Stage {module}",
+      "lessonLabel": "Lesson {n} · {title}",
+      "saving": "Saving…",
+      "saved": "Draft saved {time}",
+      "notSaved": "Not saved: {message}",
+      "saveFailed": "Save failed: {message}",
+      "panels": "Editor panels",
+      "tabs": {
+        "list": "Activities",
+        "canvas": "Preview",
+        "props": "Properties"
+      },
+      "discardChanges": "This activity has changes that could not be saved. Leaving will lose them. Leave anyway?",
+      "selectHint": "Select an activity on the left, or click a block to add a new one."
+    },
     "studio": {
       "back": "All courses",
+      "lessonEditShort": "Edit lesson",
+      "lessonEdit": "Edit lesson {title}",
       "collapseModule": "Collapse stage {title}",
       "expandModule": "Expand stage {title}",
-      "collapseLesson": "Hide activities of lesson {title}",
-      "expandLesson": "Show activities of lesson {title}",
       "language": "Teaching language",
       "languages": {
         "en": "English",

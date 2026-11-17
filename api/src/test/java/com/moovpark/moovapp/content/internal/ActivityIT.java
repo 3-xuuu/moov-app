@@ -138,6 +138,21 @@ class ActivityIT {
     }
 
     @Test
+    void thePreviewShowsADraftActivityLikeAStudentWouldSeeIt() throws Exception {
+        create("a", ownerA, courseA, lessonA, "MCQ", "Câu hỏi", null, "{\"prompt\":[" + TEXT + "],\"options\":[{\"id\":\"a\",\"text\":\"1\",\"correct\":true},{\"id\":\"b\",\"text\":\"2\"}],\"explanation\":\"BI-MAT-LOI-GIAI\"}").andExpect(status().isCreated());
+        JsonNode activities = body(mvc.perform(withA(get(base(courseA)), teacherA)).andExpect(status().isOk())).at("/modules/0/lessons/0/activities");
+        String mcqId = findId(activities, "MCQ");
+        String preview = mvc.perform(withA(get(base(courseA) + "/activities/" + mcqId + "/preview"), teacherA)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.type").value("MCQ")).andExpect(jsonPath("$.content.options.length()").value(2))
+                // Không lộ đáp án và lời giải: xem trước đi cùng đường phát của học sinh.
+                .andExpect(jsonPath("$.content.options[0].correct").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(preview).doesNotContain("BI-MAT");
+        // Trung tâm khác không xem được bài của trung tâm này.
+        mvc.perform(withB(get(base(courseA) + "/activities/" + mcqId + "/preview"), ownerB)).andExpect(status().isNotFound());
+    }
+
+    @Test
     void pointsDefaultByTypeAreSettableForScoredTypesAndForcedToZeroOtherwise() throws Exception {
         create("a", ownerA, courseA, lessonA, "NUMERIC", "N", 25, "{\"prompt\":[" + TEXT + "],\"answer\":1,\"tolerance\":0}").andExpect(status().isCreated());
         create("a", ownerA, courseA, lessonA, "CONTENT", "C", 99, "{\"blocks\":[" + TEXT + "]}").andExpect(status().isCreated());

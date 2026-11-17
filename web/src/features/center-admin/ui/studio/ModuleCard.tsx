@@ -6,7 +6,6 @@ import { useState } from "react";
 import { Button } from "@/shared/ui/Button";
 import { ChevronDownIcon } from "@/shared/ui/icons";
 import { StatusPill } from "@/shared/ui/StatusPill";
-import { ActivityList } from "./ActivityList";
 import {
   examSections,
   questionCount,
@@ -33,8 +32,6 @@ type Props = {
   onUpdateLesson: (lessonId: string, title: string, kind: string) => void;
   onDeleteLesson: (lessonId: string) => void;
   onReorderLessons: (ids: string[]) => void;
-  onDeleteActivity: (activityId: string) => void;
-  onReorderActivities: (lessonId: string, ids: string[]) => void;
 };
 
 /** Một module: tên, các bài học kéo thả được, thêm bài. Xoá hai bước để bấm nhầm không mất cả module. */
@@ -50,16 +47,11 @@ export function ModuleCard({
   onUpdateLesson,
   onDeleteLesson,
   onReorderLessons,
-  onDeleteActivity,
-  onReorderActivities,
 }: Props) {
   const t = useTranslations("centerAdmin.studio");
   const lessons = module.lessons ?? [];
   // Thu gọn chặng hay một bài học cho gọn khi khoá dài; mặc định mở hết.
   const [open, setOpen] = useState(true);
-  const [collapsedLessons, setCollapsedLessons] = useState<ReadonlySet<string>>(
-    new Set(),
-  );
   const [renaming, setRenaming] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editingLesson, setEditingLesson] = useState<string | null>(null);
@@ -178,29 +170,6 @@ export function ModuleCard({
                     <>
                       <div className="flex items-center gap-1 rounded-[var(--radius-control)] bg-surface">
                         {lessonHandle}
-                        {lesson.kind === "EXAM" ? null : (
-                          <button
-                            type="button"
-                            aria-expanded={!collapsedLessons.has(id)}
-                            aria-label={t(
-                              collapsedLessons.has(id)
-                                ? "expandLesson"
-                                : "collapseLesson",
-                              { title: lesson.title ?? "" },
-                            )}
-                            onClick={() =>
-                              setCollapsedLessons(toggled(collapsedLessons, id))
-                            }
-                            className="grid size-11 flex-none place-items-center rounded-[var(--radius-control)] text-muted hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-accent lg:size-8"
-                          >
-                            <span
-                              aria-hidden="true"
-                              className={`transition-transform duration-150 ${collapsedLessons.has(id) ? "-rotate-90" : ""}`}
-                            >
-                              <ChevronDownIcon />
-                            </span>
-                          </button>
-                        )}
                         {editingLesson === id ? (
                           <div className="min-w-0 flex-1 py-1">
                             <InlineForm
@@ -250,6 +219,15 @@ export function ModuleCard({
                                 })}
                               </span>
                             )}
+                            {lesson.kind === "EXAM" ? null : (
+                              <Link
+                                href={`/admin/courses/${courseId}/lessons/${id}`}
+                                aria-label={t("lessonEdit", { title: lesson.title ?? "" })}
+                                className="inline-flex h-11 items-center rounded-[var(--radius-control)] px-3 text-sm font-semibold text-accent-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+                              >
+                                {t("lessonEditShort")}
+                              </Link>
+                            )}
                             <Button
                               variant="ghost"
                               className="h-11"
@@ -272,16 +250,7 @@ export function ModuleCard({
                       </div>
                       {lesson.kind === "EXAM" ? (
                         <ExamSummary courseId={courseId} lesson={lesson} />
-                      ) : collapsedLessons.has(id) ? null : (
-                        <ActivityList
-                          courseId={courseId}
-                          lessonId={id}
-                          activities={lesson.activities ?? []}
-                          pending={pending}
-                          onDelete={onDeleteActivity}
-                          onReorder={(ids) => onReorderActivities(id, ids)}
-                        />
-                      )}
+                      ) : null}
                     </>
                   )}
                 </SortableItem>
@@ -314,13 +283,6 @@ export function ModuleCard({
       </div>
     </section>
   );
-}
-
-/** Bản sao của tập với một phần tử bật hoặc tắt. */
-function toggled(set: ReadonlySet<string>, id: string): ReadonlySet<string> {
-  const next = new Set(set);
-  if (!next.delete(id)) next.add(id);
-  return next;
 }
 
 function KindSelect({

@@ -19,36 +19,19 @@ import { MatchEditor } from '../match/Editor';
 import { McqEditor } from '../mcq/Editor';
 import { NumericEditor } from '../numeric/Editor';
 import { OrderEditor } from '../order/Editor';
-import { isRecord } from '../types';
 import { WritingEditor } from '../writing/Editor';
+import { buildSaveBody, parseLoaded, type Loaded, type SaveBody } from './draft';
 import { TextInput } from './fields';
 import {
   blankContent,
-  dialogueProblem,
-  hasInvalidGraph,
   isActivityType,
   isGraded,
-  maxWordsValid,
-  parseContent,
-  parseDecimal,
-  serialize,
   typesFor,
   type ActivityType,
   type EContent,
 } from './model';
 
 type CourseTree = components['schemas']['CourseTree'];
-
-/** Bài tập đang sửa, đọc từ `GET /api/admin/courses/{id}/activities/{id}` (bản CÓ ĐÁP ÁN, chỉ Studio). */
-type Loaded = { type: ActivityType; lessonId: string; title: string; points: number | null; section: string; content: EContent };
-
-function parseLoaded(raw: unknown): Loaded | null {
-  if (!isRecord(raw) || !isActivityType(raw.type) || typeof raw.title !== 'string' || typeof raw.lessonId !== 'string') return null;
-  const content = parseContent(raw.type, raw.content);
-  return content
-    ? { type: raw.type, lessonId: raw.lessonId, title: raw.title, points: typeof raw.points === 'number' ? raw.points : null, section: typeof raw.section === 'string' ? raw.section : '', content }
-    : null;
-}
 
 type Props = { courseId: string } & ({ mode: 'edit'; activityId: string } | { mode: 'new'; lessonId: string; type: string; section: string });
 
@@ -132,7 +115,7 @@ function EditorForm({ courseId, target, lesson, type, initial, initialSection }:
   const sectionsId = useId();
 
   const save = useMutation({
-    mutationFn: (body: { type: ActivityType; title: string; points: number | undefined; section: string | undefined; content: Record<string, unknown> }) =>
+    mutationFn: (body: SaveBody) =>
       target.mode === 'new'
         ? api.post<CourseTree>(`/api/admin/courses/${courseId}/lessons/${target.lessonId}/activities`, body)
         : api.put<CourseTree>(`/api/admin/courses/${courseId}/activities/${target.activityId}`, body),
@@ -147,20 +130,9 @@ function EditorForm({ courseId, target, lesson, type, initial, initialSection }:
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLocalError(null);
-    const trimmed = title.trim();
-    if (!trimmed) return setLocalError(t('titleRequired'));
-    const pointsValue = points.trim() === '' ? undefined : Number(points);
-    if (pointsValue !== undefined && (!Number.isInteger(pointsValue) || pointsValue < 0 || pointsValue > 1000)) return setLocalError(t('pointsInvalid'));
-    if (content.type === 'NUMERIC' && (parseDecimal(content.answer) === null || (parseDecimal(content.tolerance) ?? -1) < 0)) return setLocalError(t('numericInvalid'));
-    if (hasInvalidGraph(content)) return setLocalError(t('graphInvalid'));
-    if (content.type === 'DIALOGUE') {
-      const problem = dialogueProblem(content);
-      if (problem) return setLocalError(t(`dialogue.problem.${problem.code}`, { n: 'turn' in problem ? problem.turn : 0 }));
-    }
-    if (content.type === 'WRITING' && !maxWordsValid(content.maxWords)) return setLocalError(t('writing.maxWordsInvalid'));
-    // Phần chỉ có trong đề thi; trống là phần chung không tên.
-    const sectionValue = lesson.exam ? section.trim() || undefined : undefined;
-    save.mutate({ type, title: trimmed, points: isGraded(type) ? pointsValue : undefined, section: sectionValue, content: serialize(content) });
+    const built = buildSaveBody({ type, title, points, content, section, exam: lesson.exam, t });
+    if ('error' in built) return setLocalError(built.error);
+    save.mutate(built.body);
   }
 
   const error = localError ?? (save.isError ? (isApiError(save.error, 'ACTIVITY_INVALID') ? save.error.message : errorText(save.error)) : null);

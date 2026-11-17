@@ -183,6 +183,13 @@ class CourseTreeController {
         return activities.get(context.centerId(), courseId, activityId);
     }
 
+    /** Bài tập đã lưu, dựng đúng như học sinh thấy (không đáp án): khung xem trước của trình soạn bài. */
+    @GetMapping("/activities/{activityId}/preview")
+    ActivityDelivery.Delivered previewActivity(@PathVariable UUID courseId, @PathVariable UUID activityId) {
+        CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        return activities.preview(context.centerId(), courseId, activityId);
+    }
+
     @PostMapping("/lessons/{lessonId}/activities")
     @ResponseStatus(HttpStatus.CREATED)
     CourseTreeService.CourseTree addActivity(@PathVariable UUID courseId, @PathVariable UUID lessonId, @Valid @RequestBody ActivityRequest request) {

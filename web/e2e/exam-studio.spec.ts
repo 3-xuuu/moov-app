@@ -19,17 +19,28 @@ async function courseWithLesson(page: Page, kind: 'STANDARD' | 'EXAM', title: st
   return course.id;
 }
 
-test('giáo viên soạn hội thoại trên giao diện: lượt nhân vật, lượt chọn, lỗi theo số lượt, mở lại đúng nội dung', async ({ page }) => {
+/** Chờ lần tự lưu kế tiếp (tạo bài mới = POST, sửa bài = PUT) của trình soạn bài học. */
+function nextSave(page: Page, method: 'POST' | 'PUT') {
+  return page.waitForResponse((res) => res.request().method() === method && /\/api\/admin\/courses\/[^/]+\/(lessons\/[^/]+\/activities|activities\/[0-9a-f-]{36})$/.test(res.url()) && res.ok());
+}
+
+test('giáo viên soạn hội thoại trên giao diện: lượt nhân vật, lượt chọn, lỗi theo số lượt, mở lại đúng nội dung', async ({ page, isMobile }) => {
   const center = await ownerOfNewCenter(page);
   const courseId = await courseWithLesson(page, 'STANDARD', 'At the bakery');
-  await page.goto(adminUrl(center.slug, `/courses/${courseId}`));
+  const origin = new URL(page.url()).origin;
+  const tree = await (await page.request.get(`${origin}/api/admin/courses/${courseId}`)).json();
+  await page.goto(adminUrl(center.slug, `/courses/${courseId}/lessons/${tree.modules[0].lessons[0].id}`));
+  // Điện thoại: ba cột thành ba tab.
+  const show = async (tab: 'Bài tập' | 'Thuộc tính') => {
+    if (isMobile) await page.getByRole('tab', { name: tab }).click();
+  };
 
-  // Bài viết chỉ có trong đề thi: bài học thường không có lựa chọn này.
-  const types = page.getByLabel('Loại bài tập');
-  await expect(types.locator('option', { hasText: 'Bài viết' })).toHaveCount(0);
-  await types.selectOption('DIALOGUE');
-  await page.getByRole('button', { name: 'Thêm bài tập' }).click();
-  await expect(page.getByRole('heading', { name: 'Thêm bài tập: Hội thoại' })).toBeVisible();
+  // Bài viết chỉ có trong đề thi: bảng Khối của bài học thường không có khối đó.
+  await show('Bài tập');
+  await expect(page.getByRole('button', { name: 'Bài viết', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Hội thoại', exact: true }).click();
+  await show('Thuộc tính');
+  await expect(page.getByRole('heading', { name: 'Thuộc tính · Hội thoại' })).toBeVisible();
 
   await page.getByLabel('Tên bài tập').fill('Ở tiệm bánh');
   await page.getByLabel('Tên nhân vật').fill('Cô Lily');
@@ -38,11 +49,14 @@ test('giáo viên soạn hội thoại trên giao diện: lượt nhân vật, l
   await turns.nth(0).getByLabel('Lời nhân vật').fill('Good morning! What would you like?');
   await turns.nth(1).getByLabel('Câu 1', { exact: true }).fill('Two cupcakes, please.');
 
-  // Câu chọn còn trống: báo theo số lượt (id lượt của api là chuỗi ngẫu nhiên giáo viên không thấy).
-  await page.getByRole('button', { name: 'Lưu bài tập' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Lượt 2: còn câu chọn để trống.' })).toBeVisible();
+  // Câu chọn còn trống: báo theo số lượt (id lượt của api là chuỗi ngẫu nhiên giáo viên không thấy), ở thanh trên, và chưa lưu.
+  await expect(page.getByText('Chưa lưu: Lượt 2: còn câu chọn để trống.')).toBeVisible();
 
+  // Câu chọn đủ thì bài tự được tạo; chờ xong và màn chuyển sang sửa bài vừa tạo (nội dung nạp từ server).
+  const created = nextSave(page, 'POST');
   await turns.nth(1).getByLabel('Câu 2', { exact: true }).fill('It is two o clock.');
+  await created;
+  await expect(page.getByLabel('Tên nhân vật')).toHaveValue('Cô Lily');
   // Sau lượt học sinh phải có lời nhân vật: nút thêm lượt học sinh khoá cho tới khi có.
   await expect(page.getByRole('button', { name: 'Thêm lượt học sinh' })).toBeDisabled();
   await page.getByRole('button', { name: 'Thêm lời của Cô Lily' }).click();
@@ -51,12 +65,13 @@ test('giáo viên soạn hội thoại trên giao diện: lượt nhân vật, l
   await turns.nth(3).getByLabel('Câu 1', { exact: true }).fill('Yes, I am.');
   await turns.nth(3).getByLabel('Câu 2', { exact: true }).fill('Strawberry, please.');
   await turns.nth(3).getByLabel('Câu 2 là câu đúng').check();
+  const saved = nextSave(page, 'PUT');
   await page.getByLabel('Lời giải').fill('Trả lời đúng câu cô hỏi.');
-  await page.getByRole('button', { name: 'Lưu bài tập' }).click();
+  await saved;
 
-  // Về Studio; mở lại thấy đúng nội dung đã lưu, câu đúng của lượt 4 là câu 2.
-  await page.getByRole('link', { name: 'Ở tiệm bánh' }).click();
-  await expect(page.getByRole('heading', { name: 'Sửa bài tập: Hội thoại' })).toBeVisible();
+  // Tải lại trang: bài đang chọn nằm trên URL; mở lại thấy đúng nội dung đã lưu, câu đúng của lượt 4 là câu 2.
+  await page.reload();
+  await show('Thuộc tính');
   await expect(page.getByLabel('Tên nhân vật')).toHaveValue('Cô Lily');
   await expect(turns).toHaveCount(4);
   await expect(turns.nth(2).getByLabel('Lời nhân vật')).toHaveValue('Chocolate or strawberry?');

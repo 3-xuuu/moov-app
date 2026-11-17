@@ -1620,6 +1620,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/courses/{courseId}/activities/{activityId}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["previewActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/code-batches/{batchId}": {
         parameters: {
             query?: never;
@@ -3077,6 +3093,15 @@ export interface components {
             size?: number;
             /** Format: int64 */
             total?: number;
+        };
+        Delivered: {
+            /** Format: uuid */
+            id?: string;
+            type?: string;
+            title?: string;
+            /** Format: int32 */
+            points?: number;
+            content?: components["schemas"]["JsonNode"];
         };
         PageResponseBatchView: {
             items?: components["schemas"]["BatchView"][];
@@ -5834,6 +5859,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DeliveredLesson"];
+                };
+            };
+        };
+    };
+    previewActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Delivered"];
                 };
             };
         };

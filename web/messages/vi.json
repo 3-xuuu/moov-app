@@ -1352,12 +1352,55 @@
         "alreadyNotice": "{n} dòng có mã đã gửi trước đó (lần bấm trước, hoặc người khác vừa gửi): không gửi thêm mã. Kiểm tra với phụ huynh nếu cần, gửi lại từng mã ở chi tiết lô."
       }
     },
+    "lessonEditor": {
+      "blocks": "Khối",
+      "blocksHint": "Bấm một khối để thêm bài tập mới vào cuối bài học.",
+      "activitiesIn": "Bài tập trong bài ({count})",
+      "noActivities": "Chưa có bài tập. Bấm một khối ở trên để thêm.",
+      "canvas": "Xem trước bài tập",
+      "device": "Thiết bị xem trước",
+      "devices": {
+        "laptop": "Laptop",
+        "phone": "Điện thoại"
+      },
+      "canvasHint": "Xem đúng như học sinh thấy · bản nháp",
+      "canvasEmpty": "Chọn một bài tập, hoặc thêm bài mới, để xem trước.",
+      "skip": "Bỏ qua",
+      "check": "Kiểm tra đáp án",
+      "previewUnreadable": "Không dựng được bản xem trước của bài này.",
+      "unreadable": "Không đọc được bài tập này.",
+      "properties": "Thuộc tính · {type}",
+      "newHint": "Bài mới sẽ được lưu khi nội dung đủ hợp lệ.",
+      "discard": "Bỏ bài này",
+      "delete": "Xoá bài tập",
+      "confirmDelete": "Xoá hẳn bài tập này",
+      "cancel": "Giữ lại",
+      "loadFailed": "Không tải được khoá học.",
+      "lessonNotFound": "Không tìm thấy bài học này.",
+      "backToCourse": "Về khoá học",
+      "examElsewhere": "Bài học này là đề thi, soạn ở màn soạn đề.",
+      "breadcrumb": "Vị trí trong khoá",
+      "chapterLabel": "Chặng {module}",
+      "lessonLabel": "Bài {n} · {title}",
+      "saving": "Đang lưu…",
+      "saved": "Đã lưu nháp {time}",
+      "notSaved": "Chưa lưu: {message}",
+      "saveFailed": "Lưu lỗi: {message}",
+      "panels": "Các phần của trình soạn",
+      "tabs": {
+        "list": "Bài tập",
+        "canvas": "Xem trước",
+        "props": "Thuộc tính"
+      },
+      "discardChanges": "Bài đang soạn còn thay đổi chưa lưu được. Chuyển đi sẽ mất các thay đổi đó. Vẫn chuyển?",
+      "selectHint": "Chọn một bài tập ở danh sách bên trái, hoặc bấm một khối để thêm bài mới."
+    },
     "studio": {
       "back": "Tất cả khoá học",
+      "lessonEditShort": "Soạn bài",
+      "lessonEdit": "Soạn bài {title}",
       "collapseModule": "Thu gọn chặng {title}",
       "expandModule": "Mở chặng {title}",
-      "collapseLesson": "Ẩn bài tập của bài {title}",
-      "expandLesson": "Hiện bài tập của bài {title}",
       "language": "Ngôn ngữ dạy",
       "languages": {
         "en": "Tiếng Anh",

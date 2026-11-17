@@ -39,14 +39,17 @@ class ActivityService {
     private final PlatformSettings settings;
     private final AuditLog audit;
     private final ObjectMapper json;
+    private final ActivityDelivery delivery;
 
-    ActivityService(JdbcClient jdbc, CourseTreeService tree, ActivityCodec codec, PlatformSettings settings, AuditLog audit, ObjectMapper json) {
+    ActivityService(JdbcClient jdbc, CourseTreeService tree, ActivityCodec codec, PlatformSettings settings, AuditLog audit, ObjectMapper json,
+                    ActivityDelivery delivery) {
         this.jdbc = jdbc;
         this.tree = tree;
         this.codec = codec;
         this.settings = settings;
         this.audit = audit;
         this.json = json;
+        this.delivery = delivery;
     }
 
     @Transactional(readOnly = true)
@@ -59,6 +62,18 @@ class ActivityService {
                         rs.getString("title"), rs.getInt("points"), rs.getString("section"), rs.getInt("position"), readJson(rs.getString("content"))))
                 .optional()
                 .orElseThrow(ActivityService::notFound);
+    }
+
+    /**
+     * Bài tập ĐÃ LƯU của bản nháp, dựng đúng như học sinh sẽ thấy (bỏ đáp án, xáo ORDER và MATCH, URL ký cho ảnh và audio): khung xem
+     * trước ở trình soạn bài. Cố ý KHÔNG {@code @Transactional}: ký URL của bản GCS có thể là lời gọi mạng (AGENTS.md, mục Transaction).
+     * Token của MATCH và ORDER gắn với id nil thay vì bản xuất bản, vì bản nháp chưa có bản nào và xem trước không nộp bài.
+     */
+    ActivityDelivery.Delivered preview(UUID centerId, UUID courseId, UUID activityId) {
+        ActivityView view = get(centerId, courseId, activityId);
+        ActivityCodec.Parsed parsed = codec.parse(parseType(view.type()), view.content());
+        return delivery.deliver(centerId, List.of(new ActivityDelivery.Source(new UUID(0, 0), view.id(), view.type(), view.title(), view.points(), parsed.content())))
+                .getFirst();
     }
 
     /**
