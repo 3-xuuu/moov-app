@@ -52,7 +52,7 @@ export function CodesScreen() {
   const blocked = options.data?.codeIssuingBlocked === true;
 
   return (
-    <div className="max-w-[1120px]">
+    <div>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">{t('title')}</h1>

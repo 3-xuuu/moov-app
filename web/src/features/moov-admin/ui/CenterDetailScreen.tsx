@@ -54,7 +54,7 @@ export function CenterDetailScreen({ centerId }: { centerId: string }) {
   return (
     <>
       <BackLink />
-      <div className="mt-3 flex max-w-[1120px] flex-wrap items-start justify-between gap-x-6 gap-y-3">
+      <div className="mt-3 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 items-start gap-4">
           <CenterAvatar name={name} size={48} />
           <div className="min-w-0">
@@ -76,7 +76,7 @@ export function CenterDetailScreen({ centerId }: { centerId: string }) {
         ) : null}
       </div>
 
-      <div className="mt-6 flex max-w-[1120px] flex-col gap-6">
+      <div className="mt-6 flex flex-col gap-6">
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <CreditPanel centerId={centerId} balance={data.creditBalance ?? 0} />
           <StatePanel centerId={centerId} current={isCenterStatus(data.status) ? data.status : undefined} wallet={wallet} />

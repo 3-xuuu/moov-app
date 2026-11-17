@@ -41,7 +41,7 @@ export function OverviewScreen() {
       <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">{t('title')}</h1>
       <p className="mt-1 text-sm text-muted">{month ? t('subtitle', { month: month.month, year: month.year }) : t('subtitleShort')}</p>
 
-      <div className="mt-6 max-w-[1120px]">
+      <div className="mt-6">
         {overview.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : overview.isError ? (

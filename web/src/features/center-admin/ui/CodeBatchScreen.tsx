@@ -67,7 +67,7 @@ export function CodeBatchScreen({ batchId }: { batchId: string }) {
   const date = b.expiresAt ? format.dateTime(new Date(b.expiresAt), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
 
   return (
-    <div className="max-w-[1120px]">
+    <div>
       <Link href="/admin/codes" className="text-sm text-muted underline-offset-2 hover:underline">
         ← {tDetail('back')}
       </Link>

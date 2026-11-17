@@ -34,7 +34,7 @@ export function AuditLogScreen() {
     <>
       <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">{t('title')}</h1>
       <p className="mt-1 text-sm text-muted">{t('subtitle')}</p>
-      <div className="mt-6 max-w-[1120px]">
+      <div className="mt-6">
         {log.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : log.isError ? (

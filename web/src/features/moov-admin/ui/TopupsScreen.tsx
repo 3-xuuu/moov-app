@@ -86,7 +86,7 @@ export function TopupsScreen() {
       <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">{t('title')}</h1>
       <p className="mt-1 max-w-[720px] text-sm text-muted">{t('subtitle')}</p>
 
-      <div className="mt-5 flex max-w-[1120px] flex-col gap-4">
+      <div className="mt-5 flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <div role="group" aria-label={t('filterLabel')} className="-mx-1 flex gap-1 overflow-x-auto px-1">
             {[null, ...STATUSES].map((value) => (

@@ -29,7 +29,7 @@ export function WalletScreen() {
   const orderId = params.get('order');
 
   return (
-    <div className="flex max-w-[1180px] flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl leading-8 font-bold">{t('title')}</h1>

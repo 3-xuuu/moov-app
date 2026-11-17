@@ -113,7 +113,7 @@ export function MediaScreen() {
   const quota = usage.data?.quotaBytes ?? 0;
 
   return (
-    <div className="max-w-[1120px]">
+    <div>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 ref={heading} tabIndex={-1} className="text-2xl leading-8 font-semibold tracking-[-0.01em] outline-none">{t('title')}</h1>

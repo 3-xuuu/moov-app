@@ -155,7 +155,7 @@ export function ExamComposerScreen({ courseId, lessonId, initialSection }: Props
   }
 
   return (
-    <div className="max-w-[1120px]">
+    <div>
       {back}
       <div className="mt-2 flex flex-wrap items-start gap-x-6 gap-y-3">
         <div className="min-w-0 flex-1">

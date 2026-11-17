@@ -48,7 +48,7 @@ export function CentersScreen() {
     <>
       <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">{t('centers.title')}</h1>
 
-      <div className="mt-5 flex max-w-[1120px] flex-col gap-4">
+      <div className="mt-5 flex flex-col gap-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div role="group" aria-label={t('centers.filterLabel')} className="-mx-1 flex gap-1 overflow-x-auto px-1">
             {FILTERS.map((value) => (

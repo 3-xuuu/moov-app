@@ -144,7 +144,7 @@ export function SendCodesScreen({ batchId }: { batchId: string }) {
   }
 
   return (
-    <div className="max-w-[1120px]">
+    <div>
       {back}
       <h1 className="mt-2 text-2xl leading-8 font-semibold tracking-[-0.01em]">{t('title')}</h1>
       <p className="mt-1 text-sm text-muted">{t('subtitle')}</p>

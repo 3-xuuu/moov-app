@@ -53,7 +53,7 @@ export function CoursesScreen() {
   }
 
   return (
-    <div className="max-w-[1120px]">
+    <div>
       <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">{t('title')}</h1>
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">

@@ -23,7 +23,7 @@ export function TopupScreen() {
   const wallet = useWallet();
 
   return (
-    <div className="flex max-w-[1180px] flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <div>
         <Link href="/admin/wallet" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-accent hover:underline">
           <ArrowLeftIcon />
