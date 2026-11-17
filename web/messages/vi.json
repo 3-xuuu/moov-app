@@ -1354,6 +1354,10 @@
     },
     "studio": {
       "back": "Tất cả khoá học",
+      "collapseModule": "Thu gọn chặng {title}",
+      "expandModule": "Mở chặng {title}",
+      "collapseLesson": "Ẩn bài tập của bài {title}",
+      "expandLesson": "Hiện bài tập của bài {title}",
       "language": "Ngôn ngữ dạy",
       "languages": {
         "en": "Tiếng Anh",

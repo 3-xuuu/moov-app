@@ -144,7 +144,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
         {error ? <Notice tone="error">{errorText(error)}</Notice> : null}
       </div>
 
-      <div className="mt-4 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,620px)]">
+      <div className="mt-4 grid items-start gap-6 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 className="text-base font-semibold">{t('structure')}</h2>
@@ -226,8 +226,11 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
             </section>
           ) : null}
 
-          <fieldset className="min-w-0 rounded-[var(--radius-card)] border border-border bg-surface p-5">
-            <legend className="px-0 text-base font-semibold">{t('courseWorld')}</legend>
+          {/* div + radiogroup, không phải fieldset: legend của fieldset nằm đè lên viền thẻ, không như Figma. */}
+          <div role="radiogroup" aria-labelledby="course-world-title" className="min-w-0 rounded-[var(--radius-card)] border border-border bg-surface p-5">
+            <h2 id="course-world-title" className="text-base font-semibold">
+              {t('courseWorld')}
+            </h2>
             <p id="course-world-hint" className="mt-0.5 text-[13px] text-muted">
               {tree.world ? t('courseWorldHint') : `${t('courseWorldAuto')} ${t('courseWorldHint')}`}
             </p>
@@ -261,9 +264,9 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
                 );
               })}
             </div>
-          </fieldset>
+          </div>
 
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+          <div className="grid gap-4 md:grid-cols-2">
             <CourseDetailsForm key={`${tree.title}|${tree.description}|${tree.teachingLanguage}|${(tree.levels ?? []).join('|')}`} tree={tree} pending={editing} onSave={saveCourse} />
             <StudentPreview world={worldOfCourse(courseId, tree.world)} title={tree.title ?? ''} />
           </div>

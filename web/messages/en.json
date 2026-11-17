@@ -1354,6 +1354,10 @@
     },
     "studio": {
       "back": "All courses",
+      "collapseModule": "Collapse stage {title}",
+      "expandModule": "Expand stage {title}",
+      "collapseLesson": "Hide activities of lesson {title}",
+      "expandLesson": "Show activities of lesson {title}",
       "language": "Teaching language",
       "languages": {
         "en": "English",
