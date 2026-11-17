@@ -1,7 +1,5 @@
 'use client';
 
-/* eslint-disable @next/next/no-img-element -- hành tinh tĩnh trong public, không qua image optimizer (AGENTS.md, mục Giao diện) */
-
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -11,10 +9,11 @@ import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { PlusIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
+import { PlanetArt } from '@/shared/ui/PlanetArt';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { planetImage, worldOfCourse } from '@/shared/worlds';
+import { worldOfCourse } from '@/shared/worlds';
 
 type CoursePage = components['schemas']['PageResponseCourseView'];
 type Course = components['schemas']['CourseView'];
@@ -22,18 +21,6 @@ type CourseSize = components['schemas']['CourseSize'];
 
 const PAGE_SIZE = 100;
 export const COURSES_KEY = ['admin', 'courses'] as const;
-
-/** Nền ảnh của thẻ theo thế giới (Figma v3 `.lib-*`). Thế giới nào cũng có nền để hành tinh không nổi trên nền trắng. */
-const WORLD_BACKDROP: Record<string, string> = {
-  sky: 'from-[#bfe3ff] to-[#fbe7f3]',
-  jungle: 'from-[#c9f2c6] to-[#f3f9d2]',
-  ocean: 'from-[#a7ecf5] to-[#d8f0ff]',
-  pyramid: 'from-[#ffe7b0] to-[#fff3dc]',
-  space: 'from-[#1f2a6e] to-[#3b2a8c]',
-  robot: 'from-[#1c3f8a] to-[#0b1f44]',
-  ice: 'from-[#d6ecff] to-[#f2f8ff]',
-  castle: 'from-[#f6d9f2] to-[#efe3ff]',
-};
 
 type Status = 'library' | 'draft' | 'changed' | 'published';
 type Filter = 'all' | 'own' | 'library' | 'changed';
@@ -231,12 +218,11 @@ function CourseCard({ course, students }: { course: Course; students: number | n
 
   return (
     <li className="relative flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface">
-      <div className={`relative grid h-[150px] place-items-center bg-gradient-to-b ${WORLD_BACKDROP[world.slug] ?? 'from-accent-soft to-surface'}`}>
-        <img src={planetImage(world)} alt="" width={120} height={120} loading="lazy" className="size-[120px] object-contain" />
+      <PlanetArt world={world} size={120} className="h-[150px]">
         <span className="absolute bottom-2.5 left-3 rounded-[5px] bg-[rgba(11,22,52,0.6)] px-2 py-1 text-[11px] leading-none font-bold text-white">
           {tWorld(world.slug)}
         </span>
-      </div>
+      </PlanetArt>
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-semibold tracking-[0.05em] text-muted uppercase">{t(status === 'library' ? 'sourceLibrary' : 'sourceOwn')}</span>

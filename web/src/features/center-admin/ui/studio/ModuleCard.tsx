@@ -16,6 +16,8 @@ const TITLE_MAX = 200;
 type Props = {
   courseId: string;
   module: ModuleNode;
+  /** Số thứ tự của chặng (từ 0) trong khoá, để hiện "Chặng N". */
+  index: number;
   /** Tay cầm kéo module, do danh sách module đưa xuống. */
   handle: React.ReactNode;
   pending: boolean;
@@ -30,7 +32,7 @@ type Props = {
 };
 
 /** Một module: tên, các bài học kéo thả được, thêm bài. Xoá hai bước để bấm nhầm không mất cả module. */
-export function ModuleCard({ courseId, module, handle, pending, onRename, onDelete, onAddLesson, onUpdateLesson, onDeleteLesson, onReorderLessons, onDeleteActivity, onReorderActivities }: Props) {
+export function ModuleCard({ courseId, module, index, handle, pending, onRename, onDelete, onAddLesson, onUpdateLesson, onDeleteLesson, onReorderLessons, onDeleteActivity, onReorderActivities }: Props) {
   const t = useTranslations('centerAdmin.studio');
   const lessons = module.lessons ?? [];
   const [renaming, setRenaming] = useState(false);
@@ -62,7 +64,11 @@ export function ModuleCard({ courseId, module, handle, pending, onRename, onDele
           </div>
         ) : (
           <>
-            <h3 className="min-w-0 flex-1 truncate text-base font-semibold">{module.title}</h3>
+            <h3 className="min-w-0 flex-1 truncate text-base font-semibold">
+              <span className="font-medium text-muted">{t('chapter', { n: index + 1 })} · </span>
+              <span>{module.title}</span>
+            </h3>
+            <span className="num hidden text-[13px] text-muted sm:inline">{t('lessonsCount', { count: lessons.length })}</span>
             <Button variant="ghost" className="h-11" onClick={() => setRenaming(true)}>
               {t('rename')}
             </Button>
@@ -96,7 +102,7 @@ export function ModuleCard({ courseId, module, handle, pending, onRename, onDele
         {lessons.length === 0 ? <p className="px-2 py-2 text-sm text-muted">{t('lessonsEmpty')}</p> : null}
         <SortableList ids={lessons.map((lesson) => lesson.id ?? '')} onReorder={onReorderLessons} disabled={pending}>
           <ul className="flex flex-col">
-            {lessons.map((lesson) => {
+            {lessons.map((lesson, lessonIndex) => {
               const id = lesson.id ?? '';
               return (
                 <SortableItem key={id} id={id} title={lesson.title ?? ''}>
@@ -123,8 +129,16 @@ export function ModuleCard({ courseId, module, handle, pending, onRename, onDele
                         </div>
                       ) : (
                         <>
+                          <span aria-hidden="true" className="num grid size-[22px] flex-none place-items-center rounded-[6px] bg-raised text-[11px] font-bold text-muted">
+                            {lessonIndex + 1}
+                          </span>
                           <span className="min-w-0 flex-1 truncate text-sm">{lesson.title}</span>
                           {lesson.kind === 'EXAM' ? <StatusPill tone="accent">{t('kind.EXAM')}</StatusPill> : null}
+                          {(lesson.activities ?? []).length === 0 ? (
+                            <StatusPill tone="warning">{t('noActivities')}</StatusPill>
+                          ) : (
+                            <span className="num hidden text-[13px] text-muted sm:inline">{t('activitiesCount', { count: (lesson.activities ?? []).length })}</span>
+                          )}
                           <Button
                             variant="ghost"
                             className="h-11"

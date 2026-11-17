@@ -1354,6 +1354,15 @@
     },
     "studio": {
       "back": "All courses",
+      "chapter": "Stage {n}",
+      "lessonsCount": "{count, plural, one {# lesson} other {# lessons}}",
+      "activitiesCount": "{count, plural, one {# activity} other {# activities}}",
+      "noActivities": "No activities",
+      "structure": "Course structure",
+      "structureHint": "Drag the handle to reorder",
+      "summary": "{modules} stages · {lessons} lessons · never published",
+      "summaryPublished": "{modules} stages · {lessons} lessons · last published {date}",
+      "emptyLessonsBanner": "{others, plural, =0 {Lesson \"{title}\" has no activities.} other {Lesson \"{title}\" and {others} more have no activities.}} Publishing needs at least one activity in every lesson.",
       "untitled": "Untitled",
       "status": {
         "draft": "Not published",
@@ -1394,9 +1403,9 @@
       "deleteActivity": "Delete activity {title}",
       "activityType": "Activity type",
       "addActivity": "Add activity",
-      "courseWorld": "World in the student app",
-      "courseWorldAuto": "Not chosen (the app picks one)",
-      "courseWorldHint": "The planet and map students see. Publish again after changing it.",
+      "courseWorld": "World of the course",
+      "courseWorldAuto": "Not chosen: the app picks a world.",
+      "courseWorldHint": "Students see this course as a planet on the world screen. Publish again after changing it.",
       "library": {
         "title": "Moov course library",
         "listed": "This course is in the library: other centers can add it to their app and teach the latest published version.",

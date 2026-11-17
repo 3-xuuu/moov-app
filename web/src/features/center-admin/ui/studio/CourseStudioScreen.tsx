@@ -1,12 +1,13 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { api } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
+import { PlanetArt } from '@/shared/ui/PlanetArt';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
@@ -29,6 +30,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
   const t = useTranslations('centerAdmin.studio');
   const tCommon = useTranslations('common');
   const tWorld = useTranslations('student.worlds');
+  const format = useFormatter();
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const [addingModule, setAddingModule] = useState(false);
@@ -92,17 +94,35 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
   const tree = course.data;
   const modules = tree.modules ?? [];
   const status = courseStatus(tree);
+  const lessonCount = modules.reduce((sum, module) => sum + (module.lessons ?? []).length, 0);
+  // Xuất bản đòi mỗi bài học có ít nhất một bài tập (api: LESSON_EMPTY): nói trước, đừng để chủ trung tâm bấm rồi mới biết.
+  const emptyLessons = modules.flatMap((module) => module.lessons ?? []).filter((lesson) => (lesson.activities ?? []).length === 0);
+  const publishedOn = tree.publishedAt ? format.dateTime(new Date(tree.publishedAt), { day: '2-digit', month: '2-digit', year: 'numeric' }) : null;
 
   function saveCourse(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    // world để trống = giữ nguyên (api không có cách bỏ chọn): chỉ gửi khi đã chọn một thế giới.
-    const world = String(form.get('world') ?? '') || undefined;
-    void run(() => api.patch<CourseTree>(`/api/admin/courses/${courseId}`, { title: String(form.get('title')).trim(), description: String(form.get('description')), world }));
+    void run(() =>
+      api.patch<CourseTree>(`/api/admin/courses/${courseId}`, {
+        title: String(form.get('title')).trim(),
+        description: String(form.get('description')),
+        // Không gửi world: api giữ nguyên thế giới đã chọn (chọn thế giới là thao tác riêng, `pickWorld`).
+      }),
+    );
+  }
+
+  /**
+   * Chọn thế giới lưu ngay (một cú bấm, như Figma). Api đòi kèm tên nên gửi tên và mô tả đang có trên màn hình (cùng nguồn với mọi
+   * lần sửa khác trong Studio: người khác vừa đổi tên thì lần lưu nào cũng ghi đè, kể cả lần này). Đang lưu lệnh khác thì bỏ qua
+   * cú chọn, KHÔNG khoá ô chọn (khoá làm mất focus của người dùng bàn phím giữa các mũi tên).
+   */
+  function pickWorld(world: string) {
+    if (busy) return;
+    void run(() => api.patch<CourseTree>(`/api/admin/courses/${courseId}`, { title: tree.title, description: tree.description ?? '', world }));
   }
 
   return (
-    <div className="max-w-[880px]">
+    <div>
       <Link href="/admin/courses" className="text-sm text-muted underline-offset-2 hover:underline">
         {t('back')}
       </Link>
@@ -116,125 +136,159 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
           {t('publish')}
         </Button>
       </div>
-      <p className="mt-1 text-sm text-muted">{t('publishHint')}</p>
+      <p className="mt-1 text-sm text-muted">
+        {publishedOn
+          ? t('summaryPublished', { modules: modules.length, lessons: lessonCount, date: publishedOn })
+          : t('summary', { modules: modules.length, lessons: lessonCount })}
+      </p>
+      <p className="mt-0.5 text-sm text-muted">{t('publishHint')}</p>
 
       <div className="mt-4 flex flex-col gap-4">
         {publishedVersion != null ? <Notice tone="success">{t('published', { version: publishedVersion })}</Notice> : null}
         {error ? <Notice tone="error">{errorText(error)}</Notice> : null}
+      </div>
 
-        {/* Chỉ chủ trung tâm MOOV đưa khoá vào kho, và chỉ khoá đã xuất bản (api: LIBRARY_MOOV_ONLY, COURSE_NOT_PUBLISHED). */}
-        {session.isMoov && session.role === 'OWNER' && tree.publishedVersion != null ? (
-          <section aria-labelledby="library-title" className="flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-5">
-            <div className="min-w-0 flex-1">
-              <h2 id="library-title" className="font-semibold">
-                {t('library.title')}
-              </h2>
-              <p className="mt-0.5 text-sm text-muted">{tree.library ? t('library.listed') : t('library.notListed')}</p>
-            </div>
-            <Button
-              variant={tree.library ? 'secondary' : 'primary'}
-              disabled={busy}
-              onClick={() => run(() => api.put<CourseTree>(`/api/admin/courses/${courseId}/library`, { listed: !tree.library }))}
-            >
-              {tree.library ? t('library.unlist') : t('library.list')}
-            </Button>
-          </section>
-        ) : null}
+      <div className="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 className="text-base font-semibold">{t('structure')}</h2>
+            <p className="text-[13px] text-muted">{t('structureHint')}</p>
+          </div>
+          {emptyLessons.length > 0 ? (
+            <Notice tone="warning">{t('emptyLessonsBanner', { title: emptyLessons[0].title || t('untitled'), others: emptyLessons.length - 1 })}</Notice>
+          ) : null}
+          {modules.length === 0 ? (
+            <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{t('modulesEmpty')}</p>
+          ) : null}
+          <SortableList ids={modules.map((module) => module.id ?? '')} onReorder={(ids) => reorder('modules', ids)} disabled={busy}>
+            <ul className="flex flex-col gap-3">
+              {modules.map((module, index) => {
+                const id = module.id ?? '';
+                return (
+                  <SortableItem key={id} id={id} title={module.title ?? ''}>
+                    {(handle) => (
+                      <ModuleCard
+                        courseId={courseId}
+                        module={module}
+                        index={index}
+                        handle={handle}
+                        pending={busy}
+                        onRename={(title) => run(() => api.patch<CourseTree>(`/api/admin/courses/${courseId}/modules/${id}`, { title }))}
+                        onDelete={() => run(() => api.del<CourseTree>(`/api/admin/courses/${courseId}/modules/${id}`))}
+                        onAddLesson={(title, kind) => run(() => api.post<CourseTree>(`/api/admin/courses/${courseId}/modules/${id}/lessons`, { title, kind }))}
+                        onUpdateLesson={(lessonId, title, kind) => run(() => api.patch<CourseTree>(`/api/admin/courses/${courseId}/lessons/${lessonId}`, { title, kind }))}
+                        onDeleteLesson={(lessonId) => run(() => api.del<CourseTree>(`/api/admin/courses/${courseId}/lessons/${lessonId}`))}
+                        onReorderLessons={(ids) => reorder('lessons', ids, id)}
+                        onDeleteActivity={(activityId) => run(() => api.del<CourseTree>(`/api/admin/courses/${courseId}/activities/${activityId}`))}
+                        onReorderActivities={(lessonId, ids) => reorder('activities', ids, lessonId)}
+                      />
+                    )}
+                  </SortableItem>
+                );
+              })}
+            </ul>
+          </SortableList>
 
-        <form key={`${tree.title}|${tree.description}|${tree.world}`} onSubmit={saveCourse} className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
-          <TextField label={t('courseTitle')} name="title" defaultValue={tree.title} maxLength={TITLE_MAX} required autoComplete="off" />
-          <div className="mt-4">
-            <label htmlFor="course-description" className="mb-2 block text-sm font-medium">
-              {t('courseDescription')}
-            </label>
-            <textarea
-              id="course-description"
-              name="description"
-              defaultValue={tree.description ?? ''}
-              maxLength={DESCRIPTION_MAX}
-              rows={3}
-              className="block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent-track"
+          {addingModule ? (
+            <InlineForm
+              label={t('moduleTitle')}
+              maxLength={TITLE_MAX}
+              submitLabel={t('addModule')}
+              pending={busy}
+              autoFocus
+              onSubmit={(title) => {
+                void run(() => api.post<CourseTree>(`/api/admin/courses/${courseId}/modules`, { title }));
+                setAddingModule(false);
+              }}
+              onCancel={() => setAddingModule(false)}
             />
-          </div>
-          <div className="mt-4">
-            <label htmlFor="course-world" className="mb-2 block text-sm font-medium">
-              {t('courseWorld')}
-            </label>
-            <select
-              id="course-world"
-              name="world"
-              defaultValue={tree.world ?? ''}
-              aria-describedby="course-world-hint"
-              className="h-11 w-full max-w-xs rounded-[var(--radius-control)] border border-control bg-surface px-2 text-base"
-            >
-              {tree.world ? null : <option value="">{t('courseWorldAuto')}</option>}
-              {WORLDS.map((world) => (
-                <option key={world.slug} value={world.slug}>
-                  {tWorld(world.slug)}
-                </option>
-              ))}
-            </select>
-            <p id="course-world-hint" className="mt-1.5 text-sm text-muted">
-              {t('courseWorldHint')}
+          ) : (
+            <div>
+              <Button onClick={() => setAddingModule(true)}>{t('addModule')}</Button>
+            </div>
+          )}
+
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-4">
+          {/* Chỉ chủ trung tâm MOOV đưa khoá vào kho, và chỉ khoá đã xuất bản (api: LIBRARY_MOOV_ONLY, COURSE_NOT_PUBLISHED). */}
+          {session.isMoov && session.role === 'OWNER' && tree.publishedVersion != null ? (
+            <section aria-labelledby="library-title" className="flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-5">
+              <div className="min-w-0 flex-1">
+                <h2 id="library-title" className="font-semibold">
+                  {t('library.title')}
+                </h2>
+                <p className="mt-0.5 text-sm text-muted">{tree.library ? t('library.listed') : t('library.notListed')}</p>
+              </div>
+              <Button
+                variant={tree.library ? 'secondary' : 'primary'}
+                disabled={busy}
+                onClick={() => run(() => api.put<CourseTree>(`/api/admin/courses/${courseId}/library`, { listed: !tree.library }))}
+              >
+                {tree.library ? t('library.unlist') : t('library.list')}
+              </Button>
+            </section>
+          ) : null}
+
+          <fieldset className="min-w-0 rounded-[var(--radius-card)] border border-border bg-surface p-5">
+            <legend className="px-0 text-base font-semibold">{t('courseWorld')}</legend>
+            <p id="course-world-hint" className="mt-0.5 text-[13px] text-muted">
+              {tree.world ? t('courseWorldHint') : `${t('courseWorldAuto')} ${t('courseWorldHint')}`}
             </p>
-          </div>
-          <div className="mt-4 flex justify-end">
-            <Button type="submit" pending={editing}>
-              {t('saveCourse')}
-            </Button>
-          </div>
-        </form>
-
-        <h2 className="text-base font-semibold">{t('modules')}</h2>
-        {modules.length === 0 ? (
-          <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{t('modulesEmpty')}</p>
-        ) : null}
-        <SortableList ids={modules.map((module) => module.id ?? '')} onReorder={(ids) => reorder('modules', ids)} disabled={busy}>
-          <ul className="flex flex-col gap-3">
-            {modules.map((module) => {
-              const id = module.id ?? '';
-              return (
-                <SortableItem key={id} id={id} title={module.title ?? ''}>
-                  {(handle) => (
-                    <ModuleCard
-                      courseId={courseId}
-                      module={module}
-                      handle={handle}
-                      pending={busy}
-                      onRename={(title) => run(() => api.patch<CourseTree>(`/api/admin/courses/${courseId}/modules/${id}`, { title }))}
-                      onDelete={() => run(() => api.del<CourseTree>(`/api/admin/courses/${courseId}/modules/${id}`))}
-                      onAddLesson={(title, kind) => run(() => api.post<CourseTree>(`/api/admin/courses/${courseId}/modules/${id}/lessons`, { title, kind }))}
-                      onUpdateLesson={(lessonId, title, kind) => run(() => api.patch<CourseTree>(`/api/admin/courses/${courseId}/lessons/${lessonId}`, { title, kind }))}
-                      onDeleteLesson={(lessonId) => run(() => api.del<CourseTree>(`/api/admin/courses/${courseId}/lessons/${lessonId}`))}
-                      onReorderLessons={(ids) => reorder('lessons', ids, id)}
-                      onDeleteActivity={(activityId) => run(() => api.del<CourseTree>(`/api/admin/courses/${courseId}/activities/${activityId}`))}
-                      onReorderActivities={(lessonId, ids) => reorder('activities', ids, lessonId)}
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+              {WORLDS.map((world) => {
+                const selected = tree.world === world.slug;
+                return (
+                  <label
+                    key={world.slug}
+                    className={`relative flex cursor-pointer flex-col overflow-hidden rounded-[10px] border-2 bg-surface has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${
+                      selected ? 'border-primary' : 'border-transparent hover:border-control'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="world"
+                      value={world.slug}
+                      checked={selected}
+                      aria-describedby="course-world-hint"
+                      onChange={() => pickWorld(world.slug)}
+                      className="sr-only"
                     />
-                  )}
-                </SortableItem>
-              );
-            })}
-          </ul>
-        </SortableList>
+                    <PlanetArt world={world} size={56} className="h-[76px]" />
+                    <span className="px-1.5 py-1.5 text-center text-[11px] leading-tight font-semibold">{tWorld(world.slug)}</span>
+                    {selected ? (
+                      <span aria-hidden="true" className="absolute top-1.5 right-1.5 grid size-5 place-items-center rounded-full bg-primary text-[11px] font-bold text-white">
+                        ✓
+                      </span>
+                    ) : null}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
 
-        {addingModule ? (
-          <InlineForm
-            label={t('moduleTitle')}
-            maxLength={TITLE_MAX}
-            submitLabel={t('addModule')}
-            pending={busy}
-            autoFocus
-            onSubmit={(title) => {
-              void run(() => api.post<CourseTree>(`/api/admin/courses/${courseId}/modules`, { title }));
-              setAddingModule(false);
-            }}
-            onCancel={() => setAddingModule(false)}
-          />
-        ) : (
-          <div>
-            <Button onClick={() => setAddingModule(true)}>{t('addModule')}</Button>
-          </div>
-        )}
+          <form key={`${tree.title}|${tree.description}`} onSubmit={saveCourse} className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
+            <TextField label={t('courseTitle')} name="title" defaultValue={tree.title} maxLength={TITLE_MAX} required autoComplete="off" />
+            <div className="mt-4">
+              <label htmlFor="course-description" className="mb-2 block text-sm font-medium">
+                {t('courseDescription')}
+              </label>
+              <textarea
+                id="course-description"
+                name="description"
+                defaultValue={tree.description ?? ''}
+                maxLength={DESCRIPTION_MAX}
+                rows={3}
+                className="block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent-track"
+              />
+            </div>
+            <div className="mt-4 flex justify-end">
+              <Button type="submit" pending={editing}>
+                {t('saveCourse')}
+              </Button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   );

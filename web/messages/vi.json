@@ -1354,6 +1354,15 @@
     },
     "studio": {
       "back": "Tất cả khoá học",
+      "chapter": "Chặng {n}",
+      "lessonsCount": "{count} bài",
+      "activitiesCount": "{count} bài tập",
+      "noActivities": "Chưa có bài tập",
+      "structure": "Cấu trúc khoá",
+      "structureHint": "Kéo tay cầm để đổi thứ tự",
+      "summary": "{modules} chặng · {lessons} bài · chưa xuất bản lần nào",
+      "summaryPublished": "{modules} chặng · {lessons} bài · bản xuất bản gần nhất {date}",
+      "emptyLessonsBanner": "{others, plural, =0 {Bài \"{title}\" chưa có bài tập.} other {Bài \"{title}\" và {others} bài khác chưa có bài tập.}} Xuất bản cần mỗi bài ít nhất một bài tập.",
       "untitled": "Chưa đặt tên",
       "status": {
         "draft": "Chưa xuất bản",
@@ -1394,9 +1403,9 @@
       "deleteActivity": "Xoá bài tập {title}",
       "activityType": "Loại bài tập",
       "addActivity": "Thêm bài tập",
-      "courseWorld": "Thế giới trong app học sinh",
-      "courseWorldAuto": "Chưa chọn (app tự chọn)",
-      "courseWorldHint": "Hành tinh và bản đồ học sinh thấy. Đổi xong cần xuất bản lại.",
+      "courseWorld": "Thế giới của khoá",
+      "courseWorldAuto": "Chưa chọn: app tự chọn một thế giới.",
+      "courseWorldHint": "Học sinh thấy khoá này là một hành tinh trên màn chọn thế giới. Đổi xong cần xuất bản lại.",
       "library": {
         "title": "Kho giáo trình Moov",
         "listed": "Khoá đang ở kho: trung tâm khác thêm được vào app và học bản xuất bản mới nhất.",

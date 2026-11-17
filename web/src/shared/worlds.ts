@@ -52,3 +52,15 @@ export function worldOfCourse(courseId: string, world: string | null | undefined
   const hash = Array.from(courseId).reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7);
   return WORLDS[hash % WORLDS.length];
 }
+
+/** Nền gradient của thẻ thế giới trong quản trị (Figma v3 `.lib-*`), để hành tinh không nổi trên nền trắng. Tailwind cần thấy nguyên chuỗi class. */
+export const WORLD_BACKDROP: Record<WorldSlug, string> = {
+  sky: 'from-[#bfe3ff] to-[#fbe7f3]',
+  jungle: 'from-[#c9f2c6] to-[#f3f9d2]',
+  ocean: 'from-[#a7ecf5] to-[#d8f0ff]',
+  pyramid: 'from-[#ffe7b0] to-[#fff3dc]',
+  space: 'from-[#1f2a6e] to-[#3b2a8c]',
+  robot: 'from-[#1c3f8a] to-[#0b1f44]',
+  ice: 'from-[#d6ecff] to-[#f2f8ff]',
+  castle: 'from-[#f6d9f2] to-[#efe3ff]',
+};
