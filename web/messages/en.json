@@ -1518,6 +1518,19 @@
       "WRITING": "Writing"
     },
     "activityEditor": {
+      "problem": {
+        "blockText": "A text block is empty.",
+        "mcqOptionEmpty": "Answer {n} is empty.",
+        "mcqNoCorrect": "Mark at least one answer as correct.",
+        "mcqOneCorrect": "A single-answer question must have exactly one correct answer.",
+        "mcqDuplicate": "Two answers can't be the same.",
+        "fillText": "The blanks marked in the sentence don't match the number of answer boxes.",
+        "fillAnswer": "Blank {n} has no answer.",
+        "matchEmpty": "Pair {n} is missing a side.",
+        "matchDuplicate": "Two right-hand sides can't be the same.",
+        "orderEmpty": "Item {n} is empty.",
+        "flashcardEmpty": "Card {n} is missing its front or back."
+      },
       "back": "← Back to course",
       "unknownType": "Unknown activity type.",
       "unreadable": "Couldn't read this activity. Reload the page.",

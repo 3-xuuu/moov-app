@@ -371,3 +371,54 @@ export function maxWordsValid(raw: string): boolean {
   const value = Number(text);
   return value >= 1 && value <= WRITING_MAX_WORDS;
 }
+
+/**
+ * Bài chưa điền đủ: báo ngay ở trình duyệt bằng câu dễ hiểu, thay vì để api từ chối bằng lỗi kỹ thuật ("blanks[0].answers must not be
+ * empty"). Cùng luật với `ActivityCodec` và Bean Validation ở api (api vẫn kiểm tra lại); đổi luật ở đó thì sửa cả hàm này.
+ * Trả mã lỗi và số thứ tự (từ 1) của mục sai, nếu có.
+ */
+export type IncompleteProblem = { code: 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty'; n?: number };
+
+const blank = (text: string): boolean => text.trim() === '';
+/** Khoá so trùng như api: NFKC, bỏ hoa thường và khoảng trắng thừa. */
+const sameKey = (text: string): string => text.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+
+export function incompleteProblem(content: EContent): IncompleteProblem | null {
+  if (blocksOf(content).some((block) => block.type === 'TEXT' && blank(block.markdown))) return { code: 'blockText' };
+  switch (content.type) {
+    case 'MCQ': {
+      const empty = content.options.findIndex((option) => blank(option.text));
+      if (empty >= 0) return { code: 'mcqOptionEmpty', n: empty + 1 };
+      const keys = content.options.map((option) => sameKey(option.text));
+      if (new Set(keys).size !== keys.length) return { code: 'mcqDuplicate' };
+      const correct = content.options.filter((option) => option.correct).length;
+      if (correct === 0) return { code: 'mcqNoCorrect' };
+      if (!content.multiple && correct !== 1) return { code: 'mcqOneCorrect' };
+      return null;
+    }
+    case 'FILL_BLANK': {
+      // Chỗ trống trong câu phải là {{1}} đến {{n}}, mỗi số đúng một lần, khớp số ô đáp án.
+      const found = [...content.text.matchAll(/\{\{(\d+)\}\}/g)].map((match) => Number(match[1]));
+      const expected = content.blanks.map((_, index) => index + 1);
+      if (found.length !== expected.length || !expected.every((n) => found.includes(n))) return { code: 'fillText' };
+      const missing = content.blanks.findIndex((entry) => entry.answers.every((answer) => blank(answer)));
+      return missing >= 0 ? { code: 'fillAnswer', n: missing + 1 } : null;
+    }
+    case 'MATCH': {
+      const empty = content.pairs.findIndex((pair) => blank(pair.left) || blank(pair.right));
+      if (empty >= 0) return { code: 'matchEmpty', n: empty + 1 };
+      const rights = content.pairs.map((pair) => sameKey(pair.right));
+      return new Set(rights).size === rights.length ? null : { code: 'matchDuplicate' };
+    }
+    case 'ORDER': {
+      const empty = content.items.findIndex((item) => blank(item.text));
+      return empty >= 0 ? { code: 'orderEmpty', n: empty + 1 } : null;
+    }
+    case 'FLASHCARD': {
+      const empty = content.cards.findIndex((card) => blank(card.front) || blank(card.back));
+      return empty >= 0 ? { code: 'flashcardEmpty', n: empty + 1 } : null;
+    }
+    default:
+      return null;
+  }
+}

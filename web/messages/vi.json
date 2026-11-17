@@ -1518,6 +1518,19 @@
       "WRITING": "Bài viết"
     },
     "activityEditor": {
+      "problem": {
+        "blockText": "Một khối chữ đang để trống.",
+        "mcqOptionEmpty": "Đáp án {n} còn trống.",
+        "mcqNoCorrect": "Cần chọn ít nhất một đáp án đúng.",
+        "mcqOneCorrect": "Câu chọn một đáp án chỉ được có đúng một đáp án đúng.",
+        "mcqDuplicate": "Hai đáp án không được giống nhau.",
+        "fillText": "Số chỗ trống đánh dấu trong câu chưa khớp số ô đáp án.",
+        "fillAnswer": "Chỗ trống {n} chưa có đáp án.",
+        "matchEmpty": "Cặp {n} còn thiếu một vế.",
+        "matchDuplicate": "Hai vế phải không được giống nhau.",
+        "orderEmpty": "Mục {n} còn trống.",
+        "flashcardEmpty": "Thẻ {n} còn thiếu mặt trước hoặc mặt sau."
+      },
       "back": "← Về khoá học",
       "unknownType": "Loại bài tập không hợp lệ.",
       "unreadable": "Không đọc được nội dung bài tập này. Hãy tải lại trang.",
