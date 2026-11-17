@@ -1053,6 +1053,59 @@
       "notFound": "There is no center at this address."
     },
     "overview": {
+      "greeting": "Hello, {name}",
+      "dateLine": "{date} · Figures for {center}",
+      "exportReport": "Export report",
+      "createBatch": "Create code batch",
+      "topup": {
+        "action": "Top up credit",
+        "short": "{days} days left to reach the minimum top-up ({credits} credit short). After that, the Create codes button is paused. Students keep learning as usual.",
+        "overdueNotBlocked": "The minimum top-up is overdue ({credits} credit short). The Create codes button will be locked at the next check. Students keep learning as usual.",
+        "overdueBlocked": "The Create codes button is locked because the minimum top-up was not reached ({credits} credit short). Students keep learning as usual."
+      },
+      "kpi": {
+        "credit": "Credit left",
+        "creditSub": "Open wallet and credit ledger",
+        "issued": "Codes issued in month {month}",
+        "issuedChange": "{change}% vs month {month}",
+        "issuedNoPrevious": "No codes in month {month}",
+        "activated": "Codes activated in month {month}",
+        "activatedSub": "{percent}% of codes issued this month",
+        "activatedNone": "No codes issued this month",
+        "activatedMixed": "Includes codes from earlier months",
+        "students": "Students learning",
+        "studentsSub": "+{count} in 7 days"
+      },
+      "chart": {
+        "title": "Codes issued and activated per week",
+        "issued": "Issued",
+        "activated": "Activated",
+        "empty": "No codes in the last {weeks} weeks.",
+        "week": "Week",
+        "weekShort": "W{week}"
+      },
+      "quick": {
+        "title": "Quick actions",
+        "createBatch": "Create code batch",
+        "createBatchHint": "Create codes for a course, paid with the center's credit",
+        "sendCodes": "Send codes to parents",
+        "sendCodesHint": "{count} codes not sent yet",
+        "sendCodesNone": "All codes were sent, or there are no codes yet",
+        "studio": "Open Studio",
+        "studioHint": "{count} courses with unpublished changes",
+        "studioNone": "Write and publish courses",
+        "teachers": "Invite teachers",
+        "teachersHint": "{count} active teachers"
+      },
+      "courses": {
+        "title": "Courses with the most students",
+        "viewAll": "View all",
+        "course": "Course",
+        "students": "Students",
+        "progress": "Average progress",
+        "noLessons": "No activities yet",
+        "empty": "No student has an active course yet."
+      },
       "subtitle": "You manage this center's app as {role}.",
       "address": "Students open the app at",
       "addressHint": "Works on phones and computers; on a phone it can be added to the home screen.",

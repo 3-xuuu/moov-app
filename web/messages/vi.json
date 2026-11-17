@@ -1053,6 +1053,59 @@
       "notFound": "Không có trung tâm ở địa chỉ này."
     },
     "overview": {
+      "greeting": "Chào {name}",
+      "dateLine": "{date} · Số liệu của {center}",
+      "exportReport": "Xuất báo cáo",
+      "createBatch": "Tạo lô mã",
+      "topup": {
+        "action": "Nạp credit",
+        "short": "Còn {days} ngày để nạp đủ mức tối thiểu (còn thiếu {credits} credit). Quá hạn, nút Tạo mã sẽ tạm khoá. Học sinh vẫn học bình thường.",
+        "overdueNotBlocked": "Đã quá hạn nạp mức tối thiểu (còn thiếu {credits} credit). Nút Tạo mã sẽ bị khoá ở lần kiểm tra tới. Học sinh vẫn học bình thường.",
+        "overdueBlocked": "Nút Tạo mã đang bị khoá vì chưa nạp đủ mức tối thiểu (còn thiếu {credits} credit). Học sinh vẫn học bình thường."
+      },
+      "kpi": {
+        "credit": "Credit còn lại",
+        "creditSub": "Xem ví và sổ credit",
+        "issued": "Mã đã phát tháng {month}",
+        "issuedChange": "{change}% so với tháng {month}",
+        "issuedNoPrevious": "Tháng {month} chưa có mã",
+        "activated": "Mã đã kích hoạt tháng {month}",
+        "activatedSub": "{percent}% số mã đã phát trong tháng",
+        "activatedNone": "Tháng này chưa phát mã nào",
+        "activatedMixed": "Gồm cả mã của các tháng trước",
+        "students": "Học sinh đang học",
+        "studentsSub": "+{count} trong 7 ngày"
+      },
+      "chart": {
+        "title": "Mã phát và kích hoạt theo tuần",
+        "issued": "Đã phát",
+        "activated": "Đã kích hoạt",
+        "empty": "Chưa có mã nào trong {weeks} tuần qua.",
+        "week": "Tuần",
+        "weekShort": "T{week}"
+      },
+      "quick": {
+        "title": "Việc nhanh",
+        "createBatch": "Tạo lô mã",
+        "createBatchHint": "Tạo mã cho một khoá, trừ credit của trung tâm",
+        "sendCodes": "Gửi mã cho phụ huynh",
+        "sendCodesHint": "{count} mã chưa gửi",
+        "sendCodesNone": "Mọi mã đã được gửi hoặc chưa có mã",
+        "studio": "Mở Studio",
+        "studioHint": "{count} khoá có thay đổi chưa xuất bản",
+        "studioNone": "Soạn và xuất bản khoá học",
+        "teachers": "Mời giáo viên",
+        "teachersHint": "{count} giáo viên đang hoạt động"
+      },
+      "courses": {
+        "title": "Khoá học nhiều học sinh nhất",
+        "viewAll": "Xem tất cả",
+        "course": "Khoá học",
+        "students": "Học sinh",
+        "progress": "Tiến độ trung bình",
+        "noLessons": "Chưa có bài tập",
+        "empty": "Chưa có học sinh nào còn hạn học."
+      },
       "subtitle": "Bạn đang quản trị app của trung tâm với vai trò {role}.",
       "address": "Học sinh mở app ở",
       "addressHint": "Mở được trên điện thoại và máy tính; trên điện thoại cài được ra màn hình chính.",

@@ -1236,6 +1236,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["centerOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/moov-admin/content/media": {
         parameters: {
             query?: never;
@@ -2543,6 +2559,50 @@ export interface components {
             daysLeft?: number;
             overdue?: boolean;
             blocked?: boolean;
+        };
+        CenterOverview: {
+            /** Format: date */
+            today?: string;
+            codes?: components["schemas"]["CenterOverviewCodes"];
+            students?: components["schemas"]["CenterOverviewStudents"];
+            weeks?: components["schemas"]["CenterOverviewWeek"][];
+            topCourses?: components["schemas"]["CenterOverviewCourse"][];
+            /** Format: int64 */
+            unpublishedCourses?: number;
+        };
+        CenterOverviewCodes: {
+            /** Format: int64 */
+            issuedThisMonth?: number;
+            /** Format: int64 */
+            issuedLastMonth?: number;
+            /** Format: int64 */
+            activatedThisMonth?: number;
+            /** Format: int64 */
+            unsent?: number;
+        };
+        CenterOverviewCourse: {
+            /** Format: uuid */
+            courseId?: string;
+            title?: string;
+            world?: string;
+            /** Format: int64 */
+            students?: number;
+            /** Format: double */
+            averageProgress?: number;
+        };
+        CenterOverviewStudents: {
+            /** Format: int64 */
+            learning?: number;
+            /** Format: int64 */
+            newLast7Days?: number;
+        };
+        CenterOverviewWeek: {
+            /** Format: date */
+            weekStart?: string;
+            /** Format: int64 */
+            issued?: number;
+            /** Format: int64 */
+            activated?: number;
         };
         Overview: {
             month?: string;
@@ -5183,6 +5243,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Overview"];
+                };
+            };
+        };
+    };
+    centerOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CenterOverview"];
                 };
             };
         };

@@ -7,6 +7,7 @@ import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { useOrigin } from '@/shared/useOrigin';
 import { useAdminSession } from './AdminContext';
+import { OverviewStats } from './OverviewStats';
 
 type Branding = components['schemas']['BrandingResponse'];
 type MemberPage = components['schemas']['PageResponseMember'];
@@ -16,19 +17,27 @@ type MemberPage = components['schemas']['PageResponseMember'];
  * khoá học và học sinh thêm vào đây khi có (tuần 2 trở đi).
  */
 export function AdminOverview() {
-  const t = useTranslations('centerAdmin');
+  const t = useTranslations('centerAdmin.overview');
+  const tRole = useTranslations('centerAdmin.role');
   const session = useAdminSession();
   // App học sinh nằm ở gốc của chính host này.
   const origin = useOrigin();
 
   return (
     <div className="max-w-[1120px]">
-      <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">{session.name}</h1>
-      <p className="mt-1 text-sm text-muted">{t('overview.subtitle', { role: t(`role.${session.role}`) })}</p>
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      {/* Trung tâm MOOV (kho giáo trình) không có mã, học sinh hay credit: chỉ giữ tiêu đề và thiết lập. */}
+      {session.isMoov ? (
+        <>
+          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">{session.name}</h1>
+          <p className="mt-1 text-sm text-muted">{t('subtitle', { role: tRole(session.role) })}</p>
+        </>
+      ) : (
+        <OverviewStats />
+      )}
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         {session.role === 'OWNER' ? <SetupChecklist /> : null}
         <section className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
-          <h2 className="text-sm text-muted">{t('overview.address')}</h2>
+          <h2 className="text-sm text-muted">{t('address')}</h2>
           {origin ? (
             <a href={origin} target="_blank" rel="noopener" className="mt-1 block text-lg font-semibold text-accent-ink hover:underline">
               {/* Địa chỉ dài thì xuống dòng sau dấu chấm, không cắt giữa chữ. */}
@@ -43,7 +52,7 @@ export function AdminOverview() {
           ) : (
             <p className="mt-1 text-lg font-semibold">{session.slug}</p>
           )}
-          <p className="mt-2 text-sm text-muted">{t('overview.addressHint')}</p>
+          <p className="mt-2 text-sm text-muted">{t('addressHint')}</p>
         </section>
       </div>
     </div>
@@ -81,6 +90,8 @@ function SetupChecklist() {
   ];
   const loaded = branding.isSuccess && members.isSuccess;
   const doneCount = steps.filter((s) => s.done).length;
+  // Đã xong hết thì thẻ này hết việc, nhường chỗ cho số liệu (Figma V5-01 không có nó).
+  if (loaded && doneCount === steps.length) return null;
 
   return (
     <section className="rounded-[var(--radius-card)] border border-border bg-surface p-5">

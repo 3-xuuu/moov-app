@@ -110,6 +110,50 @@ public class StudentEnrollments {
         return new ReportPage(items, total);
     }
 
+    /** @param students số học sinh còn hạn của khoá ở trung tâm này */
+    public record CourseSize(UUID courseId, long students) {
+    }
+
+    /** @param learning học sinh còn ít nhất một khoá trong hạn; @param newcomers học sinh lần đầu có khoá ở trung tâm này từ mốc {@code since} */
+    public record LearnerCounts(long learning, long newcomers) {
+    }
+
+    /** Học sinh đang học và học sinh mới của một trung tâm (Tổng quan quản trị). Một câu SELECT, lọc theo {@code ix_enrollments_center}. */
+    @Transactional(readOnly = true)
+    public LearnerCounts learnerCounts(UUID centerId, Instant now, Instant since) {
+        return jdbc.sql("""
+                        SELECT count(DISTINCT student_id) FILTER (WHERE access_end > :now) AS learning,
+                               (SELECT count(*) FROM (SELECT student_id FROM enrollments WHERE center_id = :center
+                                                       GROUP BY student_id HAVING min(created_at) >= :since) n) AS newcomers
+                          FROM enrollments WHERE center_id = :center""")
+                .param("center", centerId).param("now", utc(now)).param("since", utc(since))
+                .query((rs, i) -> new LearnerCounts(rs.getLong("learning"), rs.getLong("newcomers")))
+                .single();
+    }
+
+    /** Các khoá nhiều học sinh còn hạn nhất của trung tâm, nhiều trước (hoà thì theo id khoá cho ổn định). */
+    @Transactional(readOnly = true)
+    public List<CourseSize> topCourses(UUID centerId, Instant now, int limit) {
+        return jdbc.sql("""
+                        SELECT course_id, count(DISTINCT student_id) AS students FROM enrollments
+                         WHERE center_id = :center AND access_end > :now
+                         GROUP BY course_id ORDER BY students DESC, course_id LIMIT :limit""")
+                .param("center", centerId).param("now", utc(now)).param("limit", limit)
+                .query((rs, i) -> new CourseSize(rs.getObject("course_id", UUID.class), rs.getLong("students")))
+                .list();
+    }
+
+    /** Học sinh còn hạn của một khoá ở trung tâm này, tối đa {@code limit} (tính tiến độ trung bình). */
+    @Transactional(readOnly = true)
+    public List<UUID> activeStudents(UUID centerId, UUID courseId, Instant now, int limit) {
+        return jdbc.sql("""
+                        SELECT DISTINCT student_id FROM enrollments
+                         WHERE center_id = :center AND course_id = :course AND access_end > :now LIMIT :limit""")
+                .param("center", centerId).param("course", courseId).param("now", utc(now)).param("limit", limit)
+                .query((rs, i) -> rs.getObject("student_id", UUID.class))
+                .list();
+    }
+
     /**
      * Số quyền học khớp bộ lọc tại thời điểm {@code asOf} (xuất báo cáo dùng MỘT {@code asOf} cho cả file, để bộ lọc ACTIVE và EXPIRED không
      * trôi giữa các trang). Tách khỏi {@link #scan} để file lớn chỉ đếm một lần.

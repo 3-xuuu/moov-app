@@ -74,4 +74,34 @@ public class CourseCatalog {
                 .list();
         return titles;
     }
+
+    /** @param world thế giới trung tâm chọn ở Studio; null nếu chưa chọn (app tự chọn theo id khoá) */
+    public record Summary(String title, String world) {
+    }
+
+    /** Tên và thế giới của các khoá CÒN SỐNG (chưa bị Moov admin gỡ), một câu SELECT. Id không tồn tại hay đã gỡ thì vắng trong kết quả. */
+    @Transactional(readOnly = true)
+    public Map<UUID, Summary> summaries(Collection<UUID> courseIds) {
+        Map<UUID, Summary> summaries = new HashMap<>();
+        if (courseIds.isEmpty()) {
+            return summaries;
+        }
+        jdbc.sql("SELECT id, title, world FROM courses WHERE id IN (:ids) AND removed_at IS NULL")
+                .param("ids", courseIds)
+                .query((rs, i) -> summaries.put(rs.getObject("id", UUID.class), new Summary(rs.getString("title"), rs.getString("world"))))
+                .list();
+        return summaries;
+    }
+
+    /**
+     * Số khoá của chính trung tâm có thay đổi chưa xuất bản (chưa từng xuất bản, hoặc sửa sau lần xuất bản gần nhất).
+     * Khoá đã bị gỡ không tính.
+     */
+    @Transactional(readOnly = true)
+    public long countUnpublished(UUID centerId) {
+        return jdbc.sql("""
+                        SELECT count(*) FROM courses
+                         WHERE center_id = :center AND removed_at IS NULL AND (published_at IS NULL OR updated_at > published_at)""")
+                .param("center", centerId).query(Long.class).single();
+    }
 }
