@@ -1354,6 +1354,19 @@
     },
     "studio": {
       "back": "All courses",
+      "language": "Teaching language",
+      "languages": {
+        "en": "English",
+        "vi": "Vietnamese"
+      },
+      "levels": "Display levels",
+      "levelInput": "New level (for example A1)",
+      "levelAdd": "Add",
+      "levelRemove": "Remove level {level}",
+      "levelsMax": "Up to {max} levels.",
+      "levelDuplicate": "The level \"{level}\" is already there.",
+      "previewLabel": "How students see this course",
+      "previewTag": "Students see",
       "chapter": "Stage {n}",
       "lessonsCount": "{count, plural, one {# lesson} other {# lessons}}",
       "activitiesCount": "{count, plural, one {# activity} other {# activities}}",

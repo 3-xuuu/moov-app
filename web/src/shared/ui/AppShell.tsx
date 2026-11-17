@@ -4,6 +4,7 @@
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { CloseIcon, MenuIcon } from './icons';
+import { ShellCrumbContext } from './shellCrumb';
 
 export type ShellNavItem = {
   href: string;
@@ -32,8 +33,22 @@ type Props = {
  */
 export function AppShell({ product, navLabel, menuLabels, items, footer, topRight, children }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
+  // Tên mục đang mở do màn con đặt (`useShellCrumb`), hiện sau tên màn.
+  const [crumb, setCrumb] = useState<string | null>(null);
   // Tên màn: mục đang chọn; trang không khớp mục nào thì tên sản phẩm (cùng chữ ở desktop và điện thoại).
   const current = items.find((item) => item.active)?.label ?? product.name;
+
+  const title = crumb ? (
+    <>
+      <span className="font-medium text-muted">{current}</span>
+      <span aria-hidden="true" className="mx-2 font-normal text-muted">
+        /
+      </span>
+      <span>{crumb}</span>
+    </>
+  ) : (
+    current
+  );
 
   const nav = (
     <nav aria-label={navLabel} className="flex flex-1 flex-col">
@@ -82,7 +97,7 @@ export function AppShell({ product, navLabel, menuLabels, items, footer, topRigh
       <header className="sticky top-0 z-20 border-b border-border bg-surface pt-[env(safe-area-inset-top)] lg:hidden">
         <div className="flex h-14 items-center gap-3 px-4">
           <img src="/icon-192.png" alt="" width={28} height={28} className="size-7 shrink-0" />
-          <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{current}</span>
+          <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{title}</span>
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
@@ -124,10 +139,12 @@ export function AppShell({ product, navLabel, menuLabels, items, footer, topRigh
 
       <div className="flex min-w-0 flex-col">
         <div className="sticky top-0 z-10 hidden h-16 items-center gap-4 border-b border-border bg-surface px-7 lg:flex">
-          <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{current}</p>
+          <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{title}</p>
           {topRight ? <div className="flex shrink-0 items-center gap-2.5">{topRight}</div> : null}
         </div>
-        <main className="min-w-0 flex-1 px-4 pt-6 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-7 lg:pt-7">{children}</main>
+        <main className="min-w-0 flex-1 px-4 pt-6 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-7 lg:pt-7">
+          <ShellCrumbContext value={setCrumb}>{children}</ShellCrumbContext>
+        </main>
       </div>
     </div>
   );

@@ -1354,6 +1354,19 @@
     },
     "studio": {
       "back": "Tất cả khoá học",
+      "language": "Ngôn ngữ dạy",
+      "languages": {
+        "en": "Tiếng Anh",
+        "vi": "Tiếng Việt"
+      },
+      "levels": "Cấp độ hiển thị",
+      "levelInput": "Cấp độ mới (ví dụ A1)",
+      "levelAdd": "Thêm",
+      "levelRemove": "Bỏ cấp độ {level}",
+      "levelsMax": "Tối đa {max} cấp độ.",
+      "levelDuplicate": "Cấp độ \"{level}\" đã có.",
+      "previewLabel": "Học sinh thấy khoá này thế nào",
+      "previewTag": "Học sinh thấy",
       "chapter": "Chặng {n}",
       "lessonsCount": "{count} bài",
       "activitiesCount": "{count} bài tập",

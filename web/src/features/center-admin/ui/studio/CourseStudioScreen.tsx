@@ -3,23 +3,24 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { api } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { PlanetArt } from '@/shared/ui/PlanetArt';
+import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { StatusPill } from '@/shared/ui/StatusPill';
-import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { WORLDS } from '@/shared/worlds';
+import { WORLDS, worldOfCourse } from '@/shared/worlds';
 import { useAdminSession } from '../AdminContext';
+import { CourseDetailsForm, type CourseDetails } from './CourseDetailsForm';
 import { InlineForm } from './InlineForm';
 import { courseStatus, useCourseEdit, useCourseTree, type CourseTree } from './courseTree';
 import { ModuleCard } from './ModuleCard';
 import { SortableItem, SortableList } from './SortableList';
+import { StudentPreview } from './StudentPreview';
 
 const TITLE_MAX = 200;
-const DESCRIPTION_MAX = 2000;
 
 /**
  * Studio (plan mục 4.8, tuần 3): soạn cây Module > Bài học, kéo thả đổi thứ tự, xuất bản. Mọi thao tác ghi trả về cả
@@ -36,6 +37,8 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
   const [addingModule, setAddingModule] = useState(false);
 
   const course = useCourseTree(courseId);
+  // Thanh trên: "Khoá học & Studio / <tên khoá>" (Figma V6-02).
+  useShellCrumb(course.data?.title);
   // Một mutation chung cho mọi lần sửa: mỗi lần gọi truyền vào lời gọi api trả về cây mới (`useCourseEdit`).
   const { key, run, startPublish, publishedVersion, editing, publishing, busy, error } = useCourseEdit(courseId);
 
@@ -99,16 +102,9 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
   const emptyLessons = modules.flatMap((module) => module.lessons ?? []).filter((lesson) => (lesson.activities ?? []).length === 0);
   const publishedOn = tree.publishedAt ? format.dateTime(new Date(tree.publishedAt), { day: '2-digit', month: '2-digit', year: 'numeric' }) : null;
 
-  function saveCourse(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    void run(() =>
-      api.patch<CourseTree>(`/api/admin/courses/${courseId}`, {
-        title: String(form.get('title')).trim(),
-        description: String(form.get('description')),
-        // Không gửi world: api giữ nguyên thế giới đã chọn (chọn thế giới là thao tác riêng, `pickWorld`).
-      }),
-    );
+  function saveCourse(details: CourseDetails) {
+    // Không gửi world: api giữ nguyên thế giới đã chọn (chọn thế giới là thao tác riêng, `pickWorld`).
+    void run(() => api.patch<CourseTree>(`/api/admin/courses/${courseId}`, details));
   }
 
   /**
@@ -148,7 +144,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
         {error ? <Notice tone="error">{errorText(error)}</Notice> : null}
       </div>
 
-      <div className="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
+      <div className="mt-4 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,620px)]">
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 className="text-base font-semibold">{t('structure')}</h2>
@@ -235,7 +231,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
             <p id="course-world-hint" className="mt-0.5 text-[13px] text-muted">
               {tree.world ? t('courseWorldHint') : `${t('courseWorldAuto')} ${t('courseWorldHint')}`}
             </p>
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
               {WORLDS.map((world) => {
                 const selected = tree.world === world.slug;
                 return (
@@ -254,8 +250,8 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
                       onChange={() => pickWorld(world.slug)}
                       className="sr-only"
                     />
-                    <PlanetArt world={world} size={56} className="h-[76px]" />
-                    <span className="px-1.5 py-1.5 text-center text-[11px] leading-tight font-semibold">{tWorld(world.slug)}</span>
+                    <PlanetArt world={world} size={84} className="h-[124px]" />
+                    <span className="px-1.5 py-2 text-center text-[13px] leading-tight font-semibold">{tWorld(world.slug)}</span>
                     {selected ? (
                       <span aria-hidden="true" className="absolute top-1.5 right-1.5 grid size-5 place-items-center rounded-full bg-primary text-[11px] font-bold text-white">
                         ✓
@@ -267,27 +263,10 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
             </div>
           </fieldset>
 
-          <form key={`${tree.title}|${tree.description}`} onSubmit={saveCourse} className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
-            <TextField label={t('courseTitle')} name="title" defaultValue={tree.title} maxLength={TITLE_MAX} required autoComplete="off" />
-            <div className="mt-4">
-              <label htmlFor="course-description" className="mb-2 block text-sm font-medium">
-                {t('courseDescription')}
-              </label>
-              <textarea
-                id="course-description"
-                name="description"
-                defaultValue={tree.description ?? ''}
-                maxLength={DESCRIPTION_MAX}
-                rows={3}
-                className="block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent-track"
-              />
-            </div>
-            <div className="mt-4 flex justify-end">
-              <Button type="submit" pending={editing}>
-                {t('saveCourse')}
-              </Button>
-            </div>
-          </form>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+            <CourseDetailsForm key={`${tree.title}|${tree.description}|${tree.teachingLanguage}|${(tree.levels ?? []).join('|')}`} tree={tree} pending={editing} onSave={saveCourse} />
+            <StudentPreview world={worldOfCourse(courseId, tree.world)} title={tree.title ?? ''} />
+          </div>
         </div>
       </div>
     </div>

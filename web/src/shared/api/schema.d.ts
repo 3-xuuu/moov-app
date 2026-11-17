@@ -1835,6 +1835,8 @@ export interface components {
             title?: string;
             description?: string;
             world?: string;
+            teachingLanguage?: string;
+            levels?: string[];
             /** Format: int32 */
             publishedVersion?: number;
             /** Format: date-time */
@@ -2321,6 +2323,8 @@ export interface components {
             title: string;
             description?: string;
             world?: string;
+            teachingLanguage?: string;
+            levels?: string[];
         };
         BadgeView: {
             badge?: string;

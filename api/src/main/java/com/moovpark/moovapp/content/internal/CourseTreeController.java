@@ -51,13 +51,30 @@ class CourseTreeController {
         this.activities = activities;
     }
 
-    /** @param world một trong các thế giới của V27 ({@code ck_courses_world}); null = giữ nguyên */
+    /** Nhãn cấp độ: tối đa 6 nhãn (khớp {@code ck_courses_levels}, V35: DB chỉ kiểm số nhãn), mỗi nhãn tối đa 20 ký tự (chỉ kiểm ở đây). */
+    static final int MAX_LEVELS = 6;
+    static final int MAX_LEVEL_LENGTH = 20;
+
+    /**
+     * @param world            một trong các thế giới của V27 ({@code ck_courses_world}); null = giữ nguyên
+     * @param teachingLanguage {@code en} hoặc {@code vi}; null = giữ nguyên
+     * @param levels           nhãn cấp độ theo thứ tự; null = giữ nguyên, danh sách rỗng = bỏ hết
+     */
     record UpdateCourseRequest(@NotBlank @Size(max = 200) String title, @Size(max = 2000) String description,
-                               @Pattern(regexp = "sky|jungle|ocean|pyramid|space|robot|ice|castle", message = "Thế giới không hợp lệ.") String world) {
+                               @Pattern(regexp = "sky|jungle|ocean|pyramid|space|robot|ice|castle", message = "Thế giới không hợp lệ.") String world,
+                               @Pattern(regexp = "en|vi", message = "Ngôn ngữ dạy không hợp lệ.") String teachingLanguage,
+                               @Size(max = MAX_LEVELS, message = "Tối đa 6 cấp độ.")
+                               List<@NotBlank(message = "Cấp độ không được để trống.") @Size(max = MAX_LEVEL_LENGTH, message = "Mỗi cấp độ tối đa 20 ký tự.") String> levels) {
 
         UpdateCourseRequest {
             title = title == null ? null : title.trim();
             description = description == null || description.isBlank() ? null : description.trim();
+            // Cắt khoảng trắng và bỏ nhãn trùng (không phân biệt hoa thường), giữ thứ tự nhập. Phần tử null giữ nguyên để @NotBlank từ chối.
+            if (levels != null) {
+                java.util.Set<String> seen = new java.util.HashSet<>();
+                levels = levels.stream().map(level -> level == null ? null : level.trim())
+                        .filter(level -> level == null || seen.add(level.toLowerCase(java.util.Locale.ROOT))).toList();
+            }
         }
     }
 
@@ -100,7 +117,7 @@ class CourseTreeController {
     @PatchMapping
     CourseTreeService.CourseTree update(@PathVariable UUID courseId, @Valid @RequestBody UpdateCourseRequest request) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        return tree.updateCourse(context.centerId(), courseId, request.title(), request.description(), request.world());
+        return tree.updateCourse(context.centerId(), courseId, request.title(), request.description(), request.world(), request.teachingLanguage(), request.levels());
     }
 
     @PostMapping("/modules")

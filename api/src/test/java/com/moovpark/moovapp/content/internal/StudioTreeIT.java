@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -126,6 +127,36 @@ class StudioTreeIT {
         assertThat(count("lessons")).isZero();
         assertThat(jdbc.queryForMap("SELECT payload->>'lessonsDeleted' AS n FROM audit_log WHERE action = 'content.module_delete'"))
                 .containsEntry("n", "1");
+    }
+
+    @Test
+    void teachingLanguageAndLevelsAreStoredKeptAndValidated() throws Exception {
+        // Mặc định: tiếng Anh, chưa có cấp độ.
+        send(get(base(courseA)), "a", ownerA, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.teachingLanguage").value("en")).andExpect(jsonPath("$.levels.length()").value(0));
+        // Cắt khoảng trắng, bỏ nhãn trùng không phân biệt hoa thường, giữ thứ tự nhập.
+        send(patch(base(courseA)), "a", ownerA, Map.of("title", "K", "teachingLanguage", "vi", "levels", List.of(" A1 ", "Movers", "a1")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.teachingLanguage").value("vi"))
+                .andExpect(jsonPath("$.levels[0]").value("A1")).andExpect(jsonPath("$.levels[1]").value("Movers")).andExpect(jsonPath("$.levels.length()").value(2));
+        // Không gửi hai trường này (đổi tên, chọn thế giới) thì giữ nguyên.
+        send(patch(base(courseA)), "a", ownerA, Map.of("title", "K2", "world", "ocean")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.teachingLanguage").value("vi")).andExpect(jsonPath("$.levels.length()").value(2));
+        // Danh sách rỗng là bỏ hết.
+        send(patch(base(courseA)), "a", ownerA, Map.of("title", "K2", "levels", List.of())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.levels.length()").value(0));
+        send(patch(base(courseA)), "a", ownerA, Map.of("title", "K2", "teachingLanguage", "fr")).andExpect(status().isBadRequest());
+        send(patch(base(courseA)), "a", ownerA, Map.of("title", "K2", "levels", List.of("a", "b", "c", "d", "e", "f", "g"))).andExpect(status().isBadRequest());
+        send(patch(base(courseA)), "a", ownerA, Map.of("title", "K2", "levels", List.of("x".repeat(21)))).andExpect(status().isBadRequest());
+        send(patch(base(courseA)), "a", ownerA, Map.of("title", "K2", "levels", List.of("   "))).andExpect(status().isBadRequest());
+        send(patch(base(courseA)), "a", ownerA, Map.of("title", "K2", "levels", Arrays.asList("A1", null))).andExpect(status().isBadRequest());
+        // Chỉ đổi ngôn ngữ dạy hay cấp độ (chưa vào bản xuất bản) thì khoá không bị coi là "có thay đổi chưa xuất bản"; đổi tên thì có.
+        jdbc.update("UPDATE courses SET published_at = clock_timestamp() WHERE id = ?", courseA);
+        send(patch(base(courseA)), "a", ownerA, Map.of("title", "K2", "teachingLanguage", "en", "levels", List.of("B1"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.hasUnpublishedChanges").value(false));
+        send(patch(base(courseA)), "a", ownerA, Map.of("title", "K3")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.hasUnpublishedChanges").value(true));
+        // Thông tin mô tả của khoá riêng: trung tâm khác không đọc, không sửa được.
+        send(patch(base(courseA)), "b", ownerB, Map.of("title", "x", "levels", List.of("X"))).andExpect(status().isNotFound());
     }
 
     @Test

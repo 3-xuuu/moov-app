@@ -49,9 +49,13 @@ class CourseTreeService {
      * @param hasUnpublishedChanges cây nháp khác bản đã xuất bản (hoặc chưa xuất bản lần nào)
      * @param library khoá đang nằm trong kho Moov (chỉ khoá của trung tâm MOOV, plan mục 4.8)
      */
-    /** @param world thế giới hiển thị trong app học sinh (V27); null: app tự chọn theo id khoá */
-    record CourseTree(UUID id, String title, String description, String world, Integer publishedVersion, Instant publishedAt,
-                      boolean hasUnpublishedChanges, boolean library, List<ModuleNode> modules) {
+    /**
+     * @param world            thế giới hiển thị trong app học sinh (V27); null: app tự chọn theo id khoá
+     * @param teachingLanguage {@code en} hoặc {@code vi} (V35, thông tin mô tả, chưa vào bản xuất bản)
+     * @param levels           nhãn cấp độ hiển thị, tối đa 6 (V35, như trên)
+     */
+    record CourseTree(UUID id, String title, String description, String world, String teachingLanguage, List<String> levels,
+                      Integer publishedVersion, Instant publishedAt, boolean hasUnpublishedChanges, boolean library, List<ModuleNode> modules) {
     }
 
     private final JdbcClient jdbc;
@@ -76,18 +80,19 @@ class CourseTreeService {
 
     /** Dùng chung với việc xuất bản, nên không đóng gói thêm transaction. */
     CourseTree load(UUID centerId, UUID courseId) {
-        record Head(String title, String description, String world, Instant publishedAt, boolean changed, Integer version, boolean library) {
+        record Head(String title, String description, String world, String teachingLanguage, List<String> levels, Instant publishedAt, boolean changed,
+                    Integer version, boolean library) {
         }
         Head head = jdbc.sql("""
-                        SELECT c.title, c.description, c.world, c.published_at, c.is_library,
+                        SELECT c.title, c.description, c.world, c.teaching_language, c.levels, c.published_at, c.is_library,
                                (c.published_at IS NULL OR c.updated_at > c.published_at) AS changed,
                                (SELECT max(v.version) FROM course_versions v WHERE v.course_id = c.id) AS version
                           FROM courses c WHERE c.id = :id AND c.center_id = :center AND c.removed_at IS NULL""")
                 .param("id", courseId).param("center", centerId)
                 .query((rs, i) -> {
                     OffsetDateTime publishedAt = rs.getObject("published_at", OffsetDateTime.class);
-                    return new Head(rs.getString("title"), rs.getString("description"), rs.getString("world"),
-                            publishedAt == null ? null : publishedAt.toInstant(), rs.getBoolean("changed"),
+                    return new Head(rs.getString("title"), rs.getString("description"), rs.getString("world"), rs.getString("teaching_language"),
+                            levelsOf(rs), publishedAt == null ? null : publishedAt.toInstant(), rs.getBoolean("changed"),
                             (Integer) rs.getObject("version"), rs.getBoolean("is_library"));
                 })
                 .optional()
@@ -115,19 +120,47 @@ class CourseTreeService {
                 .list()
                 .forEach(e -> lessons.get(e.getKey()).activities().add(e.getValue()));
 
-        return new CourseTree(courseId, head.title(), head.description(), head.world(), head.version(), head.publishedAt(), head.changed(), head.library(),
-                List.copyOf(modules.values()));
+        return new CourseTree(courseId, head.title(), head.description(), head.world(), head.teachingLanguage(), head.levels(), head.version(),
+                head.publishedAt(), head.changed(), head.library(), List.copyOf(modules.values()));
+    }
+
+    /** Cột `levels` là `text[]` NOT NULL; trả `java.sql.Array` về cho driver sau khi đọc. */
+    private static List<String> levelsOf(java.sql.ResultSet rs) throws java.sql.SQLException {
+        java.sql.Array array = rs.getArray("levels");
+        try {
+            return List.of((String[]) array.getArray());
+        } finally {
+            array.free();
+        }
     }
 
     // ── Khoá học ──────────────────────────────────────────────────────────────
 
     @Transactional
-    CourseTree updateCourse(UUID centerId, UUID courseId, String title, String description, String world) {
+    CourseTree updateCourse(UUID centerId, UUID courseId, String title, String description, String world, String teachingLanguage,
+                            List<String> levels) {
         lockCourse(centerId, courseId);
-        // world null = giữ nguyên (giao diện cũ không gửi trường này); không có cách bỏ chọn vì app luôn cần một thế giới.
-        jdbc.sql("UPDATE courses SET title = :title, description = :description, world = COALESCE(:world, world) WHERE id = :id")
-                .param("title", title).param("description", description).param("world", world).param("id", courseId).update();
-        touch(courseId);
+        // Chỉ tên, mô tả và thế giới nằm trong bản xuất bản; ngôn ngữ dạy và cấp độ thì chưa (V35). Đổi riêng hai thứ sau, hay lưu lại đúng
+        // giá trị cũ, không được đánh dấu "có thay đổi chưa xuất bản": xuất bản lại sẽ ra đúng bản cũ.
+        boolean publishedFieldsChanged = jdbc.sql("""
+                        SELECT title IS DISTINCT FROM :title OR description IS DISTINCT FROM :description
+                               OR (CAST(:world AS varchar) IS NOT NULL AND world IS DISTINCT FROM :world)
+                          FROM courses WHERE id = :id""")
+                .param("title", title).param("description", description).param("world", world).param("id", courseId)
+                .query(Boolean.class).single();
+        // world, teachingLanguage, levels null = giữ nguyên (giao diện không gửi trường đó). Không có cách bỏ chọn thế giới vì app luôn
+        // cần một thế giới; bỏ hết cấp độ thì gửi danh sách rỗng.
+        jdbc.sql("""
+                        UPDATE courses SET title = :title, description = :description, world = COALESCE(:world, world),
+                               teaching_language = COALESCE(:language, teaching_language),
+                               levels = CASE WHEN :setLevels THEN CAST(:levels AS text[]) ELSE levels END
+                         WHERE id = :id""")
+                .param("title", title).param("description", description).param("world", world).param("language", teachingLanguage)
+                .param("setLevels", levels != null).param("levels", levels == null ? new String[0] : levels.toArray(String[]::new))
+                .param("id", courseId).update();
+        if (publishedFieldsChanged) {
+            touch(courseId);
+        }
         return load(centerId, courseId);
     }
 
