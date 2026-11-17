@@ -1913,11 +1913,12 @@
         "timeDetail": "Countdown for the whole exam",
         "points": "Total points",
         "pointsDetail": "{n, plural, one {# auto-marked question} other {# auto-marked questions}}",
-        "questions": "Questions",
-        "questionsDetail": "{sections, plural, one {# section} other {# sections}} · {materials, plural, one {# material} other {# materials}}",
+        "attempts": "Attempts",
+        "attemptsValue": "Unlimited",
+        "attemptsDetail": "Only the first attempt counts for points, XP and badges",
         "answers": "Answers shown",
         "answersValue": "After submitting",
-        "answersDetail": "Retakes allowed, only the first attempt counts"
+        "answersDetail": "Students see answers and explanations after submitting"
       },
       "minutes": "{n} min",
       "minutesUnit": "minutes",

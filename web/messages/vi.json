@@ -1913,11 +1913,12 @@
         "timeDetail": "Đếm ngược cho cả đề",
         "points": "Thang điểm",
         "pointsDetail": "{n} câu chấm tự động",
-        "questions": "Số câu",
-        "questionsDetail": "{sections} phần · {materials} tài liệu",
+        "attempts": "Số lần làm",
+        "attemptsValue": "Không giới hạn",
+        "attemptsDetail": "Chỉ lần làm đầu tính điểm, XP và huy hiệu",
         "answers": "Hiện đáp án",
         "answersValue": "Sau khi nộp",
-        "answersDetail": "Thi lại được, chỉ lần đầu tính điểm"
+        "answersDetail": "Học sinh thấy đáp án và lời giải sau khi nộp"
       },
       "minutes": "{n} phút",
       "minutesUnit": "phút",
