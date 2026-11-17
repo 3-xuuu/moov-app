@@ -2260,6 +2260,9 @@ export interface components {
             sentAt?: string;
             /** Format: int32 */
             sentCount?: number;
+            student?: string;
+            /** Format: date-time */
+            accessEnd?: string;
         };
         CreateBatchRequest: {
             /** Format: uuid */
@@ -2276,6 +2279,9 @@ export interface components {
         BatchView: {
             /** Format: uuid */
             id?: string;
+            /** Format: int32 */
+            number?: number;
+            createdByName?: string;
             /** Format: uuid */
             courseId?: string;
             courseTitle?: string;
@@ -4568,6 +4574,7 @@ export interface operations {
             query?: {
                 page?: number;
                 size?: number;
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -5955,6 +5962,8 @@ export interface operations {
             query?: {
                 page?: number;
                 size?: number;
+                status?: string;
+                q?: string;
             };
             header?: never;
             path: {

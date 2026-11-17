@@ -9,6 +9,8 @@ import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
+import com.moovpark.moovapp.staff.StaffMembers;
+import com.moovpark.moovapp.student.StudentContacts;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -51,7 +53,8 @@ class CodeBatchService {
     record Counts(int available, int activated, int cancelled, int expired, int unsent) {
     }
 
-    record BatchView(UUID id, UUID courseId, String courseTitle, String label, int quantity, int durationMonths,
+    /** @param number số thứ tự của lô trong trung tâm (#0145); @param createdByName tên người tạo (người đã nhận lời ở trung tâm này), null nếu không biết */
+    record BatchView(UUID id, int number, String createdByName, UUID courseId, String courseTitle, String label, int quantity, int durationMonths,
                      String validityFrom, Instant expiresAt, int creditPerCode, int creditTotal, Instant createdAt, Counts counts,
                      Instant exportedAt) {
     }
@@ -64,15 +67,18 @@ class CodeBatchService {
      * @param status    AVAILABLE, ACTIVATED, CANCELLED hoặc EXPIRED (tính lúc đọc, xem {@link #ACCESS_EXPIRED})
      * @param sentAt    lần gửi email gần nhất cho phụ huynh (B7); null nếu chưa gửi lần nào
      * @param sentCount số lần đã gửi email
+     * @param student   học sinh đã kích hoạt, DẠNG CHE (SĐT hay email, như báo cáo); null nếu chưa kích hoạt. Không bao giờ bản rõ
+     * @param accessEnd hạn học của học sinh đó ở khoá của lô; null nếu chưa kích hoạt
      */
-    record CodeView(UUID id, int seq, String code, String status, Instant activatedAt, Instant cancelledAt, Instant sentAt, int sentCount) {
+    record CodeView(UUID id, int seq, String code, String status, Instant activatedAt, Instant cancelledAt, Instant sentAt, int sentCount,
+                    String student, Instant accessEnd) {
     }
 
     /** @param refundedCredits 0 nếu mã đã huỷ từ trước (bấm huỷ lần hai) */
     record Cancelled(CodeView code, int refundedCredits) {
     }
 
-    private record BatchRow(UUID id, UUID courseId, UUID requestId, String label, int quantity, int durationMonths,
+    private record BatchRow(UUID id, int number, UUID createdBy, UUID courseId, UUID requestId, String label, int quantity, int durationMonths,
                             String validityFrom, Instant expiresAt, int creditPerCode, Instant createdAt, Instant exportedAt) {
 
         boolean expired(Instant now) {
@@ -81,18 +87,22 @@ class CodeBatchService {
     }
 
     private static final String BATCH_COLUMNS =
-            "id, course_id, request_id, label, quantity, duration_months, validity_from, expires_at, credit_per_code, created_at, exported_at";
+            "id, number, created_by, course_id, request_id, label, quantity, duration_months, validity_from, expires_at, credit_per_code, created_at, exported_at";
     /**
      * Mã ACTIVATED mà quyền học (enrollments) của học sinh đó ở khoá của lô đã hết hạn (AGENTS.md, quy tắc 9: EXPIRED tính lúc
      * đọc). Gia hạn bằng mã mới cùng khoá kéo dài chung một dòng enrollments, nên mã cũ của học sinh ấy hết "EXPIRED" theo.
      * Dùng trong câu SELECT một trang mã trên {@code activation_codes} không bí danh (câu con theo UNIQUE (student, center,
      * course), nên chỉ tốn khi mã ACTIVATED). Số đếm của cả lô ({@link #views}) KHÔNG dùng câu con này: nó JOIN một lần.
      */
-    private static final String ACCESS_EXPIRED = """
-            (activation_codes.status = 'ACTIVATED' AND EXISTS (
-                SELECT 1 FROM enrollments e JOIN code_batches cb ON cb.id = activation_codes.batch_id
-                 WHERE e.student_id = activation_codes.activated_by AND e.center_id = activation_codes.center_id
-                   AND e.course_id = cb.course_id AND e.access_end < now()))""";
+    private static final String ACCESS_EXPIRED = accessExpired("activation_codes");
+
+    /** Như {@link #ACCESS_EXPIRED} cho bảng mã đặt bí danh {@code alias} (danh sách mã của lô lọc và phân trang rồi mới tính). */
+    private static String accessExpired(String alias) {
+        return "(" + alias + ".status = 'ACTIVATED' AND EXISTS (SELECT 1 FROM enrollments e JOIN code_batches cb ON cb.id = " + alias + ".batch_id"
+                + " WHERE e.student_id = " + alias + ".activated_by AND e.center_id = " + alias + ".center_id"
+                + " AND e.course_id = cb.course_id AND e.access_end < now()))";
+    }
+
     private static final String CODE_COLUMNS =
             "id, seq, code, status, activated_at, cancelled_at, sent_at, sent_count, " + ACCESS_EXPIRED + " AS access_expired";
 
@@ -104,9 +114,12 @@ class CodeBatchService {
     private final CreditLedger ledger;
     private final PlatformSettings settings;
     private final AuditLog audit;
+    private final StaffMembers staff;
+    private final StudentContacts contacts;
 
     CodeBatchService(JdbcClient jdbc, JdbcTemplate jdbcTemplate, TransactionTemplate tx, CenterStatusGuard centerStatus,
-                     CourseCatalog catalog, CreditLedger ledger, PlatformSettings settings, AuditLog audit) {
+                     CourseCatalog catalog, CreditLedger ledger, PlatformSettings settings, AuditLog audit, StaffMembers staff,
+                     StudentContacts contacts) {
         this.jdbc = jdbc;
         this.jdbcTemplate = jdbcTemplate;
         this.tx = tx;
@@ -115,6 +128,8 @@ class CodeBatchService {
         this.ledger = ledger;
         this.settings = settings;
         this.audit = audit;
+        this.staff = staff;
+        this.contacts = contacts;
     }
 
     // ── Tạo lô ────────────────────────────────────────────────────────────────
@@ -189,7 +204,8 @@ class CodeBatchService {
         payload.put("balanceAfter", balanceAfter);
         audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "code.batch_create", "code_batch", batchId.toString(), payload);
 
-        return view(batch, course.title(), new Counts(request.quantity(), 0, 0, 0, request.quantity()));
+        return view(batch, course.title(), staff.names(centerId, List.of(actorStaffId)).get(actorStaffId),
+                new Counts(request.quantity(), 0, 0, 0, request.quantity()));
     }
 
     private int creditPerCode(String source, int durationMonths) {
@@ -234,12 +250,22 @@ class CodeBatchService {
 
     /** Bốn câu SELECT cố định cho mỗi trang, không tăng theo số lô. */
     @Transactional(readOnly = true)
-    PageResponse<BatchView> list(UUID centerId, Paging paging) {
-        long total = jdbc.sql("SELECT count(*) FROM code_batches WHERE center_id = :center")
-                .param("center", centerId).query(Long.class).single();
+    PageResponse<BatchView> list(UUID centerId, String query, Paging paging) {
+        // Tìm theo ghi chú lô, số lô (#0145 hay 145), hoặc đúng một mã (16 ký tự, có hay không gạch): phụ huynh đưa mã thì tìm ra lô của nó.
+        String text = query == null ? "" : query.trim();
+        String code = text.replaceAll("[-\\s]", "").toUpperCase(java.util.Locale.ROOT);
+        String digits = text.replaceFirst("^#", "");
+        Integer number = digits.matches("\\d{1,9}") ? Integer.valueOf(digits) : null;
+        String where = " WHERE b.center_id = :center AND (:q = '' OR b.label ILIKE '%' || :likeQ || '%' OR b.number = :number"
+                + " OR EXISTS (SELECT 1 FROM activation_codes c WHERE c.batch_id = b.id AND c.code = :code))";
+        String likeQ = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        long total = jdbc.sql("SELECT count(*) FROM code_batches b" + where)
+                .param("center", centerId).param("q", text).param("likeQ", likeQ).param("number", number, java.sql.Types.INTEGER).param("code", code)
+                .query(Long.class).single();
         List<BatchRow> rows = jdbc.sql("SELECT " + BATCH_COLUMNS
-                        + " FROM code_batches WHERE center_id = :center ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset")
-                .param("center", centerId).param("limit", paging.size()).param("offset", paging.offset())
+                        + " FROM code_batches b" + where + " ORDER BY b.created_at DESC, b.id LIMIT :limit OFFSET :offset")
+                .param("center", centerId).param("q", text).param("likeQ", likeQ).param("number", number, java.sql.Types.INTEGER).param("code", code)
+                .param("limit", paging.size()).param("offset", paging.offset())
                 .query(CodeBatchService::mapBatch)
                 .list();
         return new PageResponse<>(views(centerId, rows), paging.page(), paging.size(), total);
@@ -270,15 +296,61 @@ class CodeBatchService {
     }
 
     @Transactional(readOnly = true)
-    PageResponse<CodeView> codes(UUID centerId, UUID batchId, Paging paging) {
+    PageResponse<CodeView> codes(UUID centerId, UUID batchId, String status, String query, Paging paging) {
         BatchRow batch = requireBatch(centerId, batchId);
-        Instant now = Instant.now();
-        List<CodeView> items = jdbc.sql("SELECT " + CODE_COLUMNS
-                        + " FROM activation_codes WHERE center_id = :center AND batch_id = :batch ORDER BY seq LIMIT :limit OFFSET :offset")
-                .param("center", centerId).param("batch", batchId).param("limit", paging.size()).param("offset", paging.offset())
-                .query((rs, i) -> mapCode(rs, batch.expired(now)))
-                .list();
-        return new PageResponse<>(items, paging.page(), paging.size(), batch.quantity());
+        boolean batchExpired = batch.expired(Instant.now());
+        String code = query == null ? "" : query.replaceAll("[-\\s]", "").toUpperCase(java.util.Locale.ROOT);
+        String statusFilter = status == null ? "" : status;
+        // Điều kiện rẻ (lô, mã) áp trước; cột tính (hạn học, hết hạn) chỉ tính cho các dòng của trang khi không lọc theo trạng thái.
+        String cheap = " FROM activation_codes WHERE center_id = :center AND batch_id = :batch AND (:code = '' OR code = :code)";
+        String derived = "ac.id, ac.seq, ac.code, ac.status, ac.activated_at, ac.cancelled_at, ac.sent_at, ac.sent_count, ac.activated_by, "
+                + accessExpired("ac") + " AS access_expired, "
+                + "(SELECT max(e.access_end) FROM enrollments e JOIN code_batches cb ON cb.id = ac.batch_id"
+                + " WHERE e.student_id = ac.activated_by AND e.center_id = ac.center_id AND e.course_id = cb.course_id) AS access_end";
+        long total;
+        List<CodeRow> rows;
+        if (statusFilter.isEmpty()) {
+            total = jdbc.sql("SELECT count(*)" + cheap)
+                    .param("center", centerId).param("batch", batchId).param("code", code).query(Long.class).single();
+            rows = jdbc.sql("SELECT " + derived + " FROM (SELECT *" + cheap + " ORDER BY seq LIMIT :limit OFFSET :offset) ac ORDER BY ac.seq")
+                    .param("center", centerId).param("batch", batchId).param("code", code).param("limit", paging.size()).param("offset", paging.offset())
+                    .query((rs, i) -> codeRow(rs, batchExpired))
+                    .list();
+        } else {
+            // Trạng thái hiển thị tính lúc đọc (EXPIRED): muốn lọc theo đúng giá trị đó thì phải tính cho mọi mã của lô trước.
+            String inner = "SELECT " + derived + ", CASE WHEN " + accessExpired("ac") + " THEN 'EXPIRED' WHEN :batchExpired AND ac.status = 'AVAILABLE' THEN 'EXPIRED' ELSE ac.status END AS state"
+                    + " FROM (SELECT *" + cheap + ") ac";
+            total = jdbc.sql("SELECT count(*) FROM (" + inner + ") c WHERE state = :status")
+                    .param("center", centerId).param("batch", batchId).param("code", code).param("batchExpired", batchExpired).param("status", statusFilter)
+                    .query(Long.class).single();
+            rows = jdbc.sql("SELECT * FROM (" + inner + ") c WHERE state = :status ORDER BY seq LIMIT :limit OFFSET :offset")
+                    .param("center", centerId).param("batch", batchId).param("code", code).param("batchExpired", batchExpired).param("status", statusFilter)
+                    .param("limit", paging.size()).param("offset", paging.offset())
+                    .query((rs, i) -> codeRow(rs, batchExpired))
+                    .list();
+        }
+        Map<UUID, String> masked = contacts.masked(rows.stream().map(CodeRow::activatedBy).filter(Objects::nonNull).distinct().toList());
+        List<CodeView> items = rows.stream().map(row -> row.view(row.activatedBy() == null ? null : masked.get(row.activatedBy()))).toList();
+        return new PageResponse<>(items, paging.page(), paging.size(), total);
+    }
+
+    /** Một dòng của danh sách mã của lô: mã chưa kèm học sinh (tra dạng che một lần cho cả trang). */
+    private record CodeRow(UUID id, int seq, String code, String status, Instant activatedAt, Instant cancelledAt, Instant sentAt, int sentCount,
+                           UUID activatedBy, Instant accessEnd) {
+
+        CodeView view(String student) {
+            return new CodeView(id, seq, code, status, activatedAt, cancelledAt, sentAt, sentCount, student, accessEnd);
+        }
+    }
+
+    private static CodeRow codeRow(ResultSet rs, boolean batchExpired) throws SQLException {
+        String status = rs.getString("status");
+        if ((batchExpired && STATUS_AVAILABLE.equals(status)) || rs.getBoolean("access_expired")) {
+            status = STATUS_EXPIRED;
+        }
+        return new CodeRow(rs.getObject("id", UUID.class), rs.getInt("seq"), CodeFormat.display(rs.getString("code")), status,
+                instant(rs, "activated_at"), instant(rs, "cancelled_at"), instant(rs, "sent_at"), rs.getInt("sent_count"),
+                rs.getObject("activated_by", UUID.class), instant(rs, "access_end"));
     }
 
     private BatchRow requireBatch(UUID centerId, UUID batchId) {
@@ -315,6 +387,7 @@ class CodeBatchService {
                 })
                 .list();
         Map<UUID, String> titles = catalog.titles(rows.stream().map(BatchRow::courseId).distinct().toList());
+        Map<UUID, String> creators = staff.names(centerId, rows.stream().map(BatchRow::createdBy).distinct().toList());
 
         Instant now = Instant.now();
         return rows.stream().map(row -> {
@@ -327,12 +400,12 @@ class CodeBatchService {
                     byStatus.getOrDefault(STATUS_CANCELLED, 0),
                     (expired ? available : 0) + byStatus.getOrDefault(STATUS_EXPIRED, 0),
                     expired ? 0 : unsent.getOrDefault(row.id(), 0));
-            return view(row, titles.get(row.courseId()), c);
+            return view(row, titles.get(row.courseId()), creators.get(row.createdBy()), c);
         }).toList();
     }
 
-    private static BatchView view(BatchRow row, String courseTitle, Counts counts) {
-        return new BatchView(row.id(), row.courseId(), courseTitle, row.label(), row.quantity(), row.durationMonths(),
+    private static BatchView view(BatchRow row, String courseTitle, String createdByName, Counts counts) {
+        return new BatchView(row.id(), row.number(), createdByName, row.courseId(), courseTitle, row.label(), row.quantity(), row.durationMonths(),
                 row.validityFrom(), row.expiresAt(), row.creditPerCode(), row.creditPerCode() * row.quantity(), row.createdAt(), counts,
                 row.exportedAt());
     }
@@ -441,7 +514,7 @@ class CodeBatchService {
     private static BatchRow mapBatch(ResultSet rs, int row) throws SQLException {
         OffsetDateTime expiresAt = rs.getObject("expires_at", OffsetDateTime.class);
         OffsetDateTime exportedAt = rs.getObject("exported_at", OffsetDateTime.class);
-        return new BatchRow(rs.getObject("id", UUID.class), rs.getObject("course_id", UUID.class), rs.getObject("request_id", UUID.class),
+        return new BatchRow(rs.getObject("id", UUID.class), rs.getInt("number"), rs.getObject("created_by", UUID.class), rs.getObject("course_id", UUID.class), rs.getObject("request_id", UUID.class),
                 rs.getString("label"), rs.getInt("quantity"), rs.getInt("duration_months"), rs.getString("validity_from"),
                 expiresAt == null ? null : expiresAt.toInstant(), rs.getInt("credit_per_code"),
                 rs.getObject("created_at", OffsetDateTime.class).toInstant(), exportedAt == null ? null : exportedAt.toInstant());
@@ -454,7 +527,7 @@ class CodeBatchService {
             status = STATUS_EXPIRED;
         }
         return new CodeView(rs.getObject("id", UUID.class), rs.getInt("seq"), CodeFormat.display(rs.getString("code")), status,
-                instant(rs, "activated_at"), instant(rs, "cancelled_at"), instant(rs, "sent_at"), rs.getInt("sent_count"));
+                instant(rs, "activated_at"), instant(rs, "cancelled_at"), instant(rs, "sent_at"), rs.getInt("sent_count"), null, null);
     }
 
     private static Instant instant(ResultSet rs, String column) throws SQLException {

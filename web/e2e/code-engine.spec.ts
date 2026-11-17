@@ -42,15 +42,25 @@ test('tạo khoá và lô mã, tải Excel và PDF thẻ in, huỷ một mã; h�
   await openNav(page, isMobile, 'Mã kích hoạt');
   await expect(page.getByText('Số dư 20 credit')).toBeVisible();
   await page.getByRole('button', { name: 'Tạo lô mã' }).click();
+  // Bước 1: khoá học (mặc định chọn khoá đầu). Bước 2: số lượng. Bước 3: thời hạn và ghi chú. Bước 4: xem lại chi phí rồi tạo.
+  await page.getByRole('button', { name: 'Tiếp tục' }).click();
   await page.getByLabel('Số mã', { exact: true }).fill('3');
-  await expect(page.getByText(/Lô này tốn 3 credit .* Số dư 20, còn lại 17/)).toBeVisible();
-  await page.getByLabel('Tên lô (không bắt buộc)').fill('Lớp 3A');
+  await page.getByRole('button', { name: 'Tiếp tục' }).click();
+  await page.getByLabel('Ghi chú lô', { exact: true }).fill('Lớp 3A');
+  await page.getByRole('button', { name: 'Tiếp tục' }).click();
+  await expect(page.getByText('−3 credit')).toBeVisible();
+  await expect(page.getByText('17', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Tạo 3 mã' }).click();
-  await expect(page.getByText('Đã tạo lô 3 mã.')).toBeVisible();
+
+  // Màn "Đã tạo lô": đã trừ credit và ba cách giao mã.
+  await expect(page.getByText('Đã tạo lô #0001 · 3 mã')).toBeVisible();
+  await expect(page.getByText('Đã trừ 3 credit.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Gửi email' })).toBeVisible();
+  await page.getByRole('button', { name: 'Xong' }).click();
   await expect(page.getByText('Số dư 17 credit')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Lớp 3A' }).click();
-  await expect(page.getByRole('heading', { name: 'Lớp 3A' })).toBeVisible();
+  await page.getByRole('link', { name: 'Mở chi tiết lô #0001' }).click();
+  await expect(page.getByRole('heading', { name: 'Lô #0001 · Cambridge Starters' })).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: 'Còn dùng' })).toHaveCount(3);
 
   // Tải file: có tên và đuôi đúng; lỗi sẽ hiện thành câu báo lỗi chứ không phải trang JSON.
@@ -63,8 +73,9 @@ test('tạo khoá và lô mã, tải Excel và PDF thẻ in, huỷ một mã; h�
 
   // Huỷ một mã chưa dùng: xác nhận, hoàn đúng 1 credit.
   await page.getByRole('button', { name: 'Huỷ mã' }).first().click();
-  await expect(page.getByText('Huỷ mã này và hoàn 1 credit?')).toBeVisible();
-  await page.getByRole('button', { name: 'Xác nhận huỷ' }).click();
+  await expect(page.getByRole('dialog', { name: 'Huỷ mã này?' })).toBeVisible();
+  await expect(page.getByText('Hoàn 1 credit vào ví (17 thành 18).')).toBeVisible();
+  await page.getByRole('button', { name: 'Huỷ mã · hoàn 1 credit' }).click();
   await expect(page.getByText('Đã huỷ mã, hoàn 1 credit.')).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: 'Còn dùng' })).toHaveCount(2);
   await expect(page.getByRole('row').filter({ hasText: 'Đã huỷ' })).toHaveCount(1);

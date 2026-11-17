@@ -5,6 +5,7 @@ import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.credit.CreditQuery;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
 import com.moovpark.moovapp.staff.CenterRole;
@@ -27,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -89,9 +91,11 @@ class CodeAdminController {
     }
 
     @GetMapping("/code-batches")
-    PageResponse<CodeBatchService.BatchView> list(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
+    PageResponse<CodeBatchService.BatchView> list(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size,
+                                                  @RequestParam(required = false) String q) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        return batches.list(context.centerId(), Paging.of(page, size));
+        requireShortQuery(q);
+        return batches.list(context.centerId(), q, Paging.of(page, size));
     }
 
     /** 201 nếu vừa tạo; 200 nếu là lần gửi lặp cùng requestId (lô cũ, không trừ credit lần nữa). */
@@ -118,8 +122,12 @@ class CodeAdminController {
      */
     @GetMapping("/code-batches/{batchId}/codes")
     PageResponse<CodeBatchService.CodeView> codes(@PathVariable UUID batchId, @RequestParam(required = false) Integer page,
-                                                  @RequestParam(required = false) Integer size) {
+                                                  @RequestParam(required = false) Integer size, @RequestParam(required = false) String status, @RequestParam(required = false) String q) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        requireShortQuery(q);
+        if (status != null && !status.isEmpty() && !Set.of("AVAILABLE", "ACTIVATED", "EXPIRED", "CANCELLED").contains(status)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_STATUS", "status phải là AVAILABLE, ACTIVATED, EXPIRED hoặc CANCELLED.");
+        }
         String view = "code-view:" + batchId + ":" + context.staffId();
         // Chưa có "lease" của giờ này: đây là lần xem đầu. Hỏi bằng đọc (không tăng bộ đếm): lease chỉ được GIỮ sau khi đã ghi nhật ký,
         // nên lượt bị từ chối hay lỗi không để lại trạng thái nào và hai yêu cầu song song không đẩy nhau thành "đã xem" mà chưa ghi.
@@ -131,7 +139,14 @@ class CodeAdminController {
             batches.recordCodeView(context.centerId(), batchId, context.staffId());
             limiter.tryAcquire(view, 1, Duration.ofHours(1));
         }
-        return batches.codes(context.centerId(), batchId, Paging.of(page, size));
+        return batches.codes(context.centerId(), batchId, status, q, Paging.of(page, size));
+    }
+
+    /** Ô tìm quét ILIKE trên mọi lô: giới hạn độ dài (bằng ghi chú lô dài nhất) để một lời gọi không tốn công vô hạn. */
+    private static void requireShortQuery(String q) {
+        if (q != null && q.length() > 100) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_QUERY", "Từ khoá tìm tối đa 100 ký tự.");
+        }
     }
 
     /** Huỷ lần hai trả 200 với {@code refundedCredits = 0}: credit chỉ hoàn một lần. */

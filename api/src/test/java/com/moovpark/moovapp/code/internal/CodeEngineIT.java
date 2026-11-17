@@ -331,6 +331,51 @@ class CodeEngineIT {
 
     // ── Xem ───────────────────────────────────────────────────────────────────
 
+    @Test
+    void batchesCarryTheirNumberAndCreatorAndCanBeFoundByLabelNumberOrCode() throws Exception {
+        fund(centerA, 20);
+        JsonNode first = body(createBatch("a", ownerA, courseA, 2, 12, "ACTIVATION", "Lớp Movers K12", UUID.randomUUID()));
+        JsonNode second = body(createBatch("a", ownerA, courseA, 3, 6, "ACTIVATION", null, UUID.randomUUID()));
+        // Số thứ tự theo trung tâm, bắt đầu từ 1; người tạo là người đã nhận lời ở trung tâm này.
+        assertThat(first.get("number").asInt()).isEqualTo(1);
+        assertThat(second.get("number").asInt()).isEqualTo(2);
+        getAs("a", teacherA, "/api/admin/code-batches").andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].number").value(2)).andExpect(jsonPath("$.items[1].number").value(1))
+                .andExpect(jsonPath("$.items[1].createdByName").isNotEmpty());
+        // Tìm theo ghi chú (không phân biệt hoa thường), số lô (có hay không số 0 đứng đầu), hoặc đúng một mã (có hay không gạch).
+        getAs("a", teacherA, "/api/admin/code-batches?q=movers").andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].number").value(1));
+        getAs("a", teacherA, "/api/admin/code-batches?q=0002").andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].number").value(2));
+        // "2" khớp cả số lô 2 lẫn ghi chú "K12" của lô 1.
+        getAs("a", teacherA, "/api/admin/code-batches?q=2").andExpect(jsonPath("$.total").value(2));
+        String code = jdbc.queryForObject("SELECT code FROM activation_codes WHERE batch_id = ? ORDER BY seq LIMIT 1", String.class, UUID.fromString(second.get("id").asText()));
+        getAs("a", teacherA, "/api/admin/code-batches?q=" + code.substring(0, 4) + "-" + code.substring(4, 8) + "-" + code.substring(8, 12) + "-" + code.substring(12))
+                .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].number").value(2));
+        getAs("a", teacherA, "/api/admin/code-batches?q=khong-co-lo-nay").andExpect(jsonPath("$.total").value(0));
+        // Dấu % và _ trong ô tìm là chữ thường, không phải ký tự đại diện.
+        getAs("a", teacherA, "/api/admin/code-batches?q=%25").andExpect(jsonPath("$.total").value(0));
+    }
+
+    @Test
+    void theCodesOfABatchCanBeFilteredByStatusAndSearchedByCode() throws Exception {
+        fund(centerA, 20);
+        JsonNode batch = body(createBatch("a", ownerA, courseA, 3, 12, "ACTIVATION", null, UUID.randomUUID()));
+        String id = batch.get("id").asText();
+        cancel("a", ownerA, firstCode(batch)).andExpect(status().isOk());
+        String path = "/api/admin/code-batches/" + id + "/codes";
+        // `total` là số mã khớp bộ lọc (phân trang đúng), không phải số mã của lô.
+        getAs("a", teacherA, path).andExpect(jsonPath("$.total").value(3)).andExpect(jsonPath("$.items[0].student").doesNotExist());
+        getAs("a", teacherA, path + "?status=CANCELLED").andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].status").value("CANCELLED"));
+        getAs("a", teacherA, path + "?status=AVAILABLE").andExpect(jsonPath("$.total").value(2));
+        getAs("a", teacherA, path + "?status=ACTIVATED").andExpect(jsonPath("$.total").value(0));
+        getAs("a", teacherA, path + "?status=EXPIRED").andExpect(jsonPath("$.total").value(0));
+        getAs("a", teacherA, path + "?status=NONSENSE").andExpect(status().isBadRequest());
+        String code = jdbc.queryForObject("SELECT code FROM activation_codes WHERE batch_id = ? ORDER BY seq DESC LIMIT 1", String.class, UUID.fromString(id));
+        getAs("a", teacherA, path + "?q=" + code.substring(0, 8) + "-" + code.substring(8)).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].seq").value(3));
+        // Lô đã hết hạn (tính từ ngày cấp): mã chưa dùng hiển thị EXPIRED và lọc được theo đó.
+        jdbc.update("UPDATE code_batches SET validity_from = 'ISSUE', expires_at = now() - interval '1 day' WHERE id = ?", UUID.fromString(id));
+        getAs("a", teacherA, path + "?status=EXPIRED").andExpect(jsonPath("$.total").value(2));
+    }
+
     /**
      * Danh sách mã bản rõ là bí mật như file xuất (rà soát bảo mật 16/11): lần xem đầu của một giáo viên với một lô trong giờ có
      * audit_log và tính một lượt vào hạn mức xuất 30/giờ của trung tâm; các trang sau của cùng lô không tính nữa.
