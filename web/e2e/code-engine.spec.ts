@@ -53,8 +53,9 @@ test('tạo khoá và lô mã, tải Excel và PDF thẻ in, huỷ một mã; h�
   await page.getByRole('button', { name: 'Tạo 3 mã' }).click();
 
   // Màn "Đã tạo lô": đã trừ credit và ba cách giao mã.
-  await expect(page.getByText('Đã tạo lô #0001 · 3 mã')).toBeVisible();
-  await expect(page.getByText('Đã trừ 3 credit.')).toBeVisible();
+  await expect(page.getByText('Đã tạo lô #0001')).toBeVisible();
+  await expect(page.getByText('3 mã Cambridge Starters đã sẵn sàng')).toBeVisible();
+  await expect(page.getByText('Đã trừ 3 credit,')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Gửi email' })).toBeVisible();
   await page.getByRole('button', { name: 'Xong' }).click();
   await expect(page.getByText('Số dư 17 credit')).toBeVisible();

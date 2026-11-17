@@ -2285,6 +2285,7 @@ export interface components {
             /** Format: uuid */
             courseId?: string;
             courseTitle?: string;
+            courseWorld?: string;
             label?: string;
             /** Format: int32 */
             quantity?: number;

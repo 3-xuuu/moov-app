@@ -156,6 +156,48 @@ export const ArrowLeftIcon = () => (
   </Icon>
 );
 
+export const ArrowRightIcon = () => (
+  <Icon>
+    <path d="M3 8h10M9 4l4 4-4 4" />
+  </Icon>
+);
+
+export const PrinterIcon = () => (
+  <Icon>
+    <path d="M4 6V2h8v4M4 12H2.5V7h11v5H12M4 9h8v5H4z" />
+  </Icon>
+);
+
+export const MailIcon = () => (
+  <Icon>
+    <path d="M2 4h12v8H2zM2 4l6 5 6-5" />
+  </Icon>
+);
+
+export const DownloadIcon = () => (
+  <Icon>
+    <path d="M8 2v8M5 7l3 3 3-3M3 13h10" />
+  </Icon>
+);
+
+export const ShieldIcon = () => (
+  <Icon>
+    <path d="M8 2l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6V4z" />
+  </Icon>
+);
+
+export const AlertIcon = () => (
+  <Icon>
+    <path d="M8 2l6.5 11h-13zM8 6.5v3M8 11.5v.01" />
+  </Icon>
+);
+
+export const CopyIcon = () => (
+  <Icon>
+    <path d="M5.5 5.5h7v8h-7zM3.5 10.5v-8h7" />
+  </Icon>
+);
+
 export const ChartIcon = () => (
   <Icon>
     <path d="M2.5 2.5v11h11" />

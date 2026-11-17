@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { apiDownload } from '@/shared/api/http';
 import { Button } from './Button';
 import { Notice } from './Notice';
@@ -10,7 +11,19 @@ import { useErrorMessage } from './useErrorMessage';
  * Nút tải file từ api. Lỗi (hết hạn mức, lô không có mã để in) hiện ngay dưới nút bằng câu báo lỗi của app, không dẫn
  * người dùng sang một trang JSON.
  */
-export function DownloadButton({ path, label, pendingLabel }: { path: string; label: string; pendingLabel: string }) {
+export function DownloadButton({
+  path,
+  label,
+  pendingLabel,
+  variant,
+  icon,
+}: {
+  path: string;
+  label: string;
+  pendingLabel: string;
+  variant?: 'secondary' | 'credit';
+  icon?: ReactNode;
+}) {
   const errorText = useErrorMessage();
   const download = useMutation({
     mutationFn: () => apiDownload(path),
@@ -26,7 +39,8 @@ export function DownloadButton({ path, label, pendingLabel }: { path: string; la
   });
   return (
     <div className="flex flex-col gap-2">
-      <Button onClick={() => download.mutate()} pending={download.isPending}>
+      <Button variant={variant} onClick={() => download.mutate()} pending={download.isPending}>
+        {icon}
         {download.isPending ? pendingLabel : label}
       </Button>
       {download.isError ? <Notice tone="error">{errorText(download.error)}</Notice> : null}

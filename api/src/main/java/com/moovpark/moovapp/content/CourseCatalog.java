@@ -75,6 +75,23 @@ public class CourseCatalog {
         return titles;
     }
 
+    /**
+     * Thế giới của các khoá, KỂ CẢ khoá đã bị gỡ (danh sách lô mã vẫn phải hiện ảnh khoá của lô cũ). Khoá chưa chọn thế giới hay không
+     * có thì vắng trong kết quả.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> worlds(Collection<UUID> courseIds) {
+        Map<UUID, String> worlds = new HashMap<>();
+        if (courseIds.isEmpty()) {
+            return worlds;
+        }
+        jdbc.sql("SELECT id, world FROM courses WHERE id IN (:ids) AND world IS NOT NULL")
+                .param("ids", courseIds)
+                .query((rs, i) -> worlds.put(rs.getObject("id", UUID.class), rs.getString("world")))
+                .list();
+        return worlds;
+    }
+
     /** @param world thế giới trung tâm chọn ở Studio; null nếu chưa chọn (app tự chọn theo id khoá) */
     public record Summary(String title, String world) {
     }

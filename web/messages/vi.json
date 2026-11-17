@@ -1225,9 +1225,16 @@
       "created": "Đã tạo khoá \"{title}\"."
     },
     "codes": {
+      "existingBatches": "Lô hiện có (vẫn xem, tải và huỷ mã được)",
+      "filterButton": "Lọc",
+      "legend": "Chú giải màu",
+      "legendItem": {"activated": "Kích hoạt", "available": "Chưa dùng", "expired": "Hết hạn", "cancelled": "Đã huỷ"},
       "wizard": {
+        "cancel": "Huỷ",
+        "change": "Đổi",
+        "crumb": "Tạo lô mới",
         "title": "Tạo lô mã kích hoạt",
-        "hint": "Mỗi mã mở đúng một khoá học cho một học sinh. Credit bị trừ ngay khi tạo lô; huỷ mã chưa kích hoạt sẽ được hoàn lại.",
+        "hint": "Mỗi mã mở đúng một khoá học cho một học sinh.",
         "steps": "Các bước tạo lô",
         "step": {
           "course": "Khoá học",
@@ -1251,7 +1258,7 @@
         "codesCount": "{n} mã",
         "cost": "Chi phí",
         "pricePerCode": "Giá mỗi mã ({n} tháng)",
-        "quantityTimes": "Số mã × {n}",
+        "quantityTimes": "Số mã",
         "credit": "{n} credit",
         "deduct": "Trừ khỏi ví",
         "balanceNow": "Số dư hiện tại",
@@ -1262,15 +1269,16 @@
         "next": "Tiếp tục"
       },
       "success": {
-        "created": "Đã tạo lô {number} · {quantity} mã",
-        "ready": "Mã {course} đã sẵn sàng",
-        "charged": "Đã trừ {credit} credit.",
-        "balance": "Số dư còn {balance}.",
+        "created": "Đã tạo lô {number}",
+        "ready": "{quantity} mã {course} đã sẵn sàng",
+        "charged": "Đã trừ {credit} credit,",
+        "balance": "số dư còn {balance}.",
         "done": "Xong",
         "choose": "Chọn cách giao mã cho phụ huynh:",
         "print": {
           "title": "In thẻ có QR",
-          "text": "PDF A4, 10 thẻ mỗi trang. Phụ huynh quét QR là mở app với mã điền sẵn."
+          "text": "PDF A4, 10 thẻ mỗi trang. Phụ huynh quét QR là mở app với mã điền sẵn.",
+          "action": "Tải PDF thẻ in"
         },
         "excel": {
           "title": "Danh sách Excel",
@@ -1283,7 +1291,8 @@
         },
         "quick": "Xem nhanh {shown}/{total} mã",
         "openBatch": "Mở chi tiết lô",
-        "secret": "Mã là bí mật. Mỗi lần tải PDF hoặc Excel đều được ghi vào nhật ký."
+        "secret": "Mã là bí mật. Mỗi lần tải PDF hoặc Excel đều được ghi vào nhật ký.",
+        "crumb": "Lô {number}"
       },
       "overview": "{batches} lô · {codes} mã · {activated} đang học · {available} chưa dùng",
       "sendEmail": "Gửi mã qua email",
@@ -1350,6 +1359,9 @@
         "libraryCourse": "{title} (Kho Moov)"
       },
       "detail": {
+        "cancelUndo": "Không hoàn tác được.",
+        "sendEmailShort": "Gửi email",
+        "crumb": "Lô {number}",
         "title": "Lô {number} · {course}",
         "meta": "Tạo {date} bởi {name} · {quantity} mã · {term} · {per} credit/mã",
         "metaNoName": "Tạo {date} · {quantity} mã · {term} · {per} credit/mã",
@@ -1375,10 +1387,10 @@
         "activatedOn": "Kích hoạt",
         "expiresOn": "Hết hạn",
         "cancelTitle": "Huỷ mã này?",
-        "cancelBody": "sẽ không kích hoạt được nữa.",
+        "cancelBody": "Mã sẽ không kích hoạt được nữa.",
         "cancelRefund": "Hoàn {credit} credit vào ví.",
         "cancelRefundBalance": "Hoàn {credit} credit vào ví ({from} thành {to}).",
-        "cancelHint": "Không hoàn tác được. Dùng khi tạo dư mã hoặc nghi mã bị lộ trước khi giao. Mã đã có học sinh nhập thì không huỷ được.",
+        "cancelHint": "Dùng khi tạo dư mã hoặc nghi mã bị lộ trước khi giao. Mã đã có học sinh nhập thì không huỷ được.",
         "cancelConfirm": "Huỷ mã · hoàn {credit} credit",
         "keepCode": "Giữ mã",
         "cancelLabel": "Huỷ mã số {seq}",
@@ -1417,6 +1429,14 @@
         "EXPIRED": "Hết hạn"
       },
       "send": {
+        "crumb": "Gửi mã",
+        "channel": "Kênh gửi",
+        "channelEmail": "Email",
+        "channelZalo": "Zalo ZNS",
+        "channelManual": "Sao chép thủ công",
+        "phase2": "GĐ2",
+        "skipped": "Bỏ qua",
+        "oneCode": "1 mã",
         "back": "Về lô mã",
         "title": "Gửi mã cho phụ huynh",
         "subtitle": "Mỗi phụ huynh nhận một mã chưa dùng qua email, kèm link mở app của trung tâm.",
@@ -1450,6 +1470,8 @@
         "retry": "Gửi lại {n} dòng chưa gửi được",
         "newList": "Gửi danh sách khác",
         "preview": {
+          "from": "Gửi từ: {name} ({email})",
+          "codeLabel": "Mã kích hoạt",
           "rows": "Mã dự kiến cho từng dòng",
           "title": "Xem trước email",
           "subjectLabel": "Tiêu đề",
@@ -1997,6 +2019,9 @@
         "noLink": "Đơn này đã hết hạn thanh toán. Bấm lại để tạo đơn mới."
       },
       "blocked": {
+        "bannerTitle": "Tạm khoá tạo mã mới.",
+        "bannerDays": "Đã {days} ngày trung tâm chưa nạp mức tối thiểu {credits} credit. Học sinh đang có mã còn hạn vẫn học bình thường.",
+        "bannerOther": "Trung tâm đang bị khoá tạo mã. Học sinh đang có mã còn hạn vẫn học bình thường.",
         "badge": "Tạm khoá tạo mã mới",
         "titleMin": "Nạp tối thiểu để mở lại nút Tạo mã",
         "titleOther": "Moov đang tạm khoá tạo mã của trung tâm",

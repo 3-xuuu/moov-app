@@ -53,8 +53,8 @@ class CodeBatchService {
     record Counts(int available, int activated, int cancelled, int expired, int unsent) {
     }
 
-    /** @param number số thứ tự của lô trong trung tâm (#0145); @param createdByName tên người tạo (người đã nhận lời ở trung tâm này), null nếu không biết */
-    record BatchView(UUID id, int number, String createdByName, UUID courseId, String courseTitle, String label, int quantity, int durationMonths,
+    /** @param courseWorld thế giới của khoá (ảnh hành tinh trong danh sách lô), null nếu khoá chưa chọn; @param number số thứ tự của lô trong trung tâm (#0145); @param createdByName tên người tạo (người đã nhận lời ở trung tâm này), null nếu không biết */
+    record BatchView(UUID id, int number, String createdByName, UUID courseId, String courseTitle, String courseWorld, String label, int quantity, int durationMonths,
                      String validityFrom, Instant expiresAt, int creditPerCode, int creditTotal, Instant createdAt, Counts counts,
                      Instant exportedAt) {
     }
@@ -204,7 +204,7 @@ class CodeBatchService {
         payload.put("balanceAfter", balanceAfter);
         audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "code.batch_create", "code_batch", batchId.toString(), payload);
 
-        return view(batch, course.title(), staff.names(centerId, List.of(actorStaffId)).get(actorStaffId),
+        return view(batch, course.title(), catalog.worlds(List.of(course.id())).get(course.id()), staff.names(centerId, List.of(actorStaffId)).get(actorStaffId),
                 new Counts(request.quantity(), 0, 0, 0, request.quantity()));
     }
 
@@ -387,6 +387,7 @@ class CodeBatchService {
                 })
                 .list();
         Map<UUID, String> titles = catalog.titles(rows.stream().map(BatchRow::courseId).distinct().toList());
+        Map<UUID, String> worlds = catalog.worlds(rows.stream().map(BatchRow::courseId).distinct().toList());
         Map<UUID, String> creators = staff.names(centerId, rows.stream().map(BatchRow::createdBy).distinct().toList());
 
         Instant now = Instant.now();
@@ -400,12 +401,12 @@ class CodeBatchService {
                     byStatus.getOrDefault(STATUS_CANCELLED, 0),
                     (expired ? available : 0) + byStatus.getOrDefault(STATUS_EXPIRED, 0),
                     expired ? 0 : unsent.getOrDefault(row.id(), 0));
-            return view(row, titles.get(row.courseId()), creators.get(row.createdBy()), c);
+            return view(row, titles.get(row.courseId()), worlds.get(row.courseId()), creators.get(row.createdBy()), c);
         }).toList();
     }
 
-    private static BatchView view(BatchRow row, String courseTitle, String createdByName, Counts counts) {
-        return new BatchView(row.id(), row.number(), createdByName, row.courseId(), courseTitle, row.label(), row.quantity(), row.durationMonths(),
+    private static BatchView view(BatchRow row, String courseTitle, String courseWorld, String createdByName, Counts counts) {
+        return new BatchView(row.id(), row.number(), createdByName, row.courseId(), courseTitle, courseWorld, row.label(), row.quantity(), row.durationMonths(),
                 row.validityFrom(), row.expiresAt(), row.creditPerCode(), row.creditPerCode() * row.quantity(), row.createdAt(), counts,
                 row.exportedAt());
     }

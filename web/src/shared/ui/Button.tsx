@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
  * primary: nút chính duy nhất của màn hình (gần đen). secondary: viền. ghost: chữ. danger: thao tác xoá, gỡ. credit: chỉ cho
  * thao tác về credit (nạp, Figma v3 `.ad-btn.accent`: cam có gờ, chữ navy đêm).
  */
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'credit';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'solidDanger' | 'credit';
 
 /** Cùng kiểu với variant `credit`, cho `Link` trông như nút (dẫn sang trang nạp). */
 export const CREDIT_BUTTON =
@@ -18,6 +18,8 @@ const VARIANTS: Record<Variant, string> = {
   secondary: SECONDARY_BUTTON,
   ghost: 'text-ink hover:bg-raised',
   danger: 'border border-control bg-surface text-negative hover:bg-pill-negative-bg',
+  /** Xác nhận thao tác phá huỷ (hộp thoại): nền đỏ đặc. */
+  solidDanger: 'bg-negative text-white hover:brightness-95',
   credit: CREDIT_BUTTON,
 };
 

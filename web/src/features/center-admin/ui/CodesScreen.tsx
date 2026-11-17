@@ -7,9 +7,11 @@ import { useEffect, useId, useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { BUTTON_BASE, Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
-import { LockIcon, PlusIcon } from '@/shared/ui/icons';
+import { ChevronRightIcon, ListIcon, LockIcon, PlusIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
+import { PlanetArt } from '@/shared/ui/PlanetArt';
 import { useDebounced } from '@/shared/useDebounced';
+import { worldOfCourse } from '@/shared/worlds';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useAdminSession } from './AdminContext';
 import { COURSES_KEY } from './CoursesScreen';
@@ -67,6 +69,7 @@ export function CodesScreen() {
   const [search, setSearch] = useState('');
   const [courseFilter, setCourseFilter] = useState('');
   const [status, setStatus] = useState<Status>('all');
+  const [showStatus, setShowStatus] = useState(false);
   const searchId = useId();
   const q = useDebounced(search.trim(), 300);
 
@@ -109,6 +112,22 @@ export function CodesScreen() {
   const sendable = allRows.find((batch) => (batch.counts?.unsent ?? 0) > 0);
   const filtering = q !== '' || courseFilter !== '' || status !== 'all';
 
+  // Tạo lô và màn "Đã tạo lô" là cả trang riêng (Figma V5-04, V5-05), không nằm trên danh sách.
+  if (created) return <IssueSuccess batch={created} onDone={() => setCreated(null)} />;
+  if (issuing && options.data && !blocked) {
+    return (
+      <IssueWizard
+        options={options.data}
+        onClose={() => setIssuing(false)}
+        onCreated={(batch) => {
+          setIssuing(false);
+          setCreated(batch);
+          void queryClient.invalidateQueries({ queryKey: BATCHES_KEY });
+        }}
+      />
+    );
+  }
+
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
@@ -137,7 +156,7 @@ export function CodesScreen() {
               <LockIcon />
               {t('issue')}
             </Button>
-          ) : isOwner && !issuing && !created ? (
+          ) : isOwner ? (
             <Button
               variant="credit"
               onClick={() => {
@@ -155,21 +174,8 @@ export function CodesScreen() {
       <div className="mt-6 flex flex-col gap-4">
         {notice ? <Notice tone="success">{notice}</Notice> : null}
         {blocked ? <IssuingBlocked reason={options.data?.blockedReason} /> : null}
-        {issuing && options.data && !blocked && !created ? (
-          <IssueWizard
-            options={options.data}
-            onClose={() => setIssuing(false)}
-            onCreated={(batch) => {
-              setIssuing(false);
-              setCreated(batch);
-              void queryClient.invalidateQueries({ queryKey: BATCHES_KEY });
-            }}
-          />
-        ) : null}
-        {created ? <IssueSuccess batch={created} onDone={() => setCreated(null)} /> : null}
-
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="min-w-[220px] flex-1 basis-64">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
+          <div className="min-w-[220px] flex-1 basis-64 lg:max-w-[320px]">
             <label htmlFor={searchId} className="sr-only">
               {t('search')}
             </label>
@@ -179,39 +185,43 @@ export function CodesScreen() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder={t('search')}
-              className="h-10 w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:text-sm"
+              className="h-10 w-full rounded-[10px] border border-control bg-surface px-3 text-base placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:text-sm"
             />
           </div>
-          <select
-            aria-label={t('filterCourse')}
-            value={courseFilter}
-            onChange={(event) => setCourseFilter(event.target.value)}
-            className="h-10 min-w-0 max-w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base sm:w-56 sm:text-sm"
-          >
-            <option value="">{t('allCourses')}</option>
-            {(courses.data?.items ?? []).map((course) => (
-              <option key={course.id} value={course.id}>
+          <div role="group" aria-label={t('filterCourse')} className="flex min-w-0 flex-wrap gap-2">
+            <Chip active={courseFilter === ''} onClick={() => setCourseFilter('')}>
+              {t('allCourses')}
+            </Chip>
+            {(courses.data?.items ?? []).slice(0, 6).map((course) => (
+              <Chip key={course.id} active={courseFilter === course.id} onClick={() => setCourseFilter(course.id ?? '')}>
                 {course.title}
-              </option>
+              </Chip>
             ))}
-          </select>
-          <div role="group" aria-label={t('filterStatus')} className="flex flex-wrap gap-1.5">
+            <Chip active={status !== 'all'} expanded={showStatus} onClick={() => setShowStatus((open) => !open)} icon={<ListIcon />}>
+              {t('filterButton')}
+            </Chip>
+          </div>
+          {/* Chú giải màu của thanh tình trạng (Figma V5-06). */}
+          <ul className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted" aria-label={t('legend')}>
+            {LEGEND.map((item) => (
+              <li key={item.key} className="flex items-center gap-1.5">
+                <i aria-hidden="true" className={`size-2.5 rounded-[3px] ${item.color}`} />
+                {t(`legendItem.${item.key}`)}
+              </li>
+            ))}
+          </ul>
+        </div>
+        {showStatus ? (
+          <div role="group" aria-label={t('filterStatus')} className="flex flex-wrap gap-2">
             {STATUSES.map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={status === value}
-                onClick={() => setStatus(value)}
-                className={`h-9 rounded-full border px-3.5 text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                  status === value ? 'border-primary bg-primary text-white' : 'border-control bg-surface text-ink hover:bg-raised'
-                }`}
-              >
+              <Chip key={value} active={status === value} onClick={() => setStatus(value)}>
                 {t(`filter.${value}`)}
-              </button>
+              </Chip>
             ))}
           </div>
-        </div>
+        ) : null}
 
+        {blocked ? <h2 className="text-base font-semibold">{t('existingBatches')}</h2> : null}
         {batches.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : batches.isError ? (
@@ -231,6 +241,31 @@ export function CodesScreen() {
   );
 }
 
+const LEGEND = [
+  { key: 'activated', color: 'bg-positive' },
+  { key: 'available', color: 'bg-accent' },
+  { key: 'expired', color: 'bg-negative' },
+  { key: 'cancelled', color: 'bg-control' },
+] as const;
+
+/** Viên thuốc lọc (Figma V5-06): tên khoá hay nút "Lọc". */
+function Chip({ active, expanded, icon, onClick, children }: { active: boolean; expanded?: boolean; icon?: React.ReactNode; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={expanded === undefined ? active : undefined}
+      aria-expanded={expanded}
+      onClick={onClick}
+      className={`inline-flex h-9 max-w-[220px] items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+        active && !icon ? 'border-primary bg-primary text-white' : 'border-control bg-surface text-ink hover:bg-raised'
+      }`}
+    >
+      {icon}
+      <span className="truncate">{children}</span>
+    </button>
+  );
+}
+
 /** Thanh tỉ lệ trạng thái mã của một lô (Figma `.seg-*`): kích hoạt xanh lá, chưa dùng xanh dương, huỷ xám, hết hạn đỏ. */
 function StatusBar({ batch }: { batch: Batch }) {
   const counts = batch.counts;
@@ -238,15 +273,17 @@ function StatusBar({ batch }: { batch: Batch }) {
   const parts = [
     { key: 'activated', n: counts?.activated ?? 0, color: 'bg-positive' },
     { key: 'available', n: counts?.available ?? 0, color: 'bg-accent' },
-    { key: 'cancelled', n: counts?.cancelled ?? 0, color: 'bg-control' },
     { key: 'expired', n: counts?.expired ?? 0, color: 'bg-negative' },
+    { key: 'cancelled', n: counts?.cancelled ?? 0, color: 'bg-control' },
   ];
   return (
-    <span aria-hidden="true" className="flex h-1.5 w-full max-w-[220px] overflow-hidden rounded-full bg-raised">
+    <span aria-hidden="true" className="flex h-2 w-full overflow-hidden rounded-full bg-raised">
       {parts.map((part) => (part.n > 0 ? <i key={part.key} className={`block h-full ${part.color}`} style={{ width: `${(part.n / total) * 100}%` }} /> : null))}
     </span>
   );
 }
+
+const TH = 'px-3 text-[11px] font-bold tracking-[0.06em] text-muted uppercase';
 
 function BatchTable({ rows }: { rows: Batch[] }) {
   const t = useTranslations('centerAdmin.codes');
@@ -258,49 +295,53 @@ function BatchTable({ rows }: { rows: Batch[] }) {
       : `${t('months', { n: batch.durationMonths ?? 0 })} · ${t('fromActivation')}`;
   return (
     <div className="overflow-x-auto rounded-[var(--radius-card)] border border-border bg-surface">
-      <table className="w-full min-w-[820px] border-collapse text-left text-sm">
+      <table className="w-full min-w-[900px] border-collapse text-left text-sm">
         <thead>
-          <tr className="h-10 border-b border-rule text-[13px] text-muted">
-            <th scope="col" className="px-4 font-medium">{t('batch')}</th>
-            <th scope="col" className="px-3 font-medium">{t('courseAndTerm')}</th>
-            <th scope="col" className="px-3 font-medium">{t('createdAt')}</th>
-            <th scope="col" className="px-3 text-right font-medium">{t('quantity')}</th>
-            <th scope="col" className="px-3 font-medium">{t('state')}</th>
-            <th scope="col" className="px-3 font-medium">{t('createdBy')}</th>
-            <th scope="col" className="px-4"><span className="sr-only">{t('open')}</span></th>
+          <tr className="h-11 border-b border-rule">
+            <th scope="col" className={`${TH} pl-5`}>{t('batch')}</th>
+            <th scope="col" className={TH}>{t('courseAndTerm')}</th>
+            <th scope="col" className={TH}>{t('createdAt')}</th>
+            <th scope="col" className={`${TH} text-right`}>{t('quantity')}</th>
+            <th scope="col" className={`${TH} w-[300px]`}>{t('state')}</th>
+            <th scope="col" className={TH}>{t('createdBy')}</th>
+            <th scope="col" className="pr-5"><span className="sr-only">{t('open')}</span></th>
           </tr>
         </thead>
         <tbody>
           {rows.map((batch) => (
-            <tr key={batch.id} className="border-b border-rule last:border-b-0 align-middle">
-              <td className="num px-4 py-3 font-semibold">{batchNumber(batch.number)}</td>
-              <td className="min-w-0 px-3 py-3">
-                <span className="block truncate font-medium">{batch.courseTitle}</span>
-                <span className="block truncate text-[13px] text-muted">{batch.label ? `${batch.label} · ${validity(batch)}` : validity(batch)}</span>
+            <tr key={batch.id} className="h-[65px] border-b border-rule align-middle last:border-b-0">
+              <td className="num pl-5 font-bold">{batchNumber(batch.number)}</td>
+              <td className="min-w-0 px-3 py-2">
+                <span className="flex items-center gap-3">
+                  <PlanetArt world={worldOfCourse(batch.courseId ?? '', batch.courseWorld)} size={30} className="size-10 flex-none overflow-hidden rounded-[10px]" />
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{batch.courseTitle}</span>
+                    <span className="block truncate text-xs text-muted">{batch.label ? `${batch.label} · ${validity(batch)}` : validity(batch)}</span>
+                  </span>
+                </span>
               </td>
-              <td className="num px-3 py-3 whitespace-nowrap text-muted">{date(batch.createdAt)}</td>
-              <td className="num px-3 py-3 text-right">{batch.quantity}</td>
-              <td className="px-3 py-3">
-                <span className="num block text-[13px]">
+              <td className="num px-3 whitespace-nowrap">{date(batch.createdAt)}</td>
+              <td className="num px-3 text-right font-bold">{batch.quantity}</td>
+              <td className="px-3 py-2">
+                <StatusBar batch={batch} />
+                <span className="num mt-1.5 block text-[13px] text-muted">
                   {[
                     t('count.activated', { n: batch.counts?.activated ?? 0 }),
                     t('count.available', { n: batch.counts?.available ?? 0 }),
-                    ...((batch.counts?.cancelled ?? 0) > 0 ? [t('count.cancelled', { n: batch.counts?.cancelled ?? 0 })] : []),
                     ...((batch.counts?.expired ?? 0) > 0 ? [t('count.expired', { n: batch.counts?.expired ?? 0 })] : []),
+                    ...((batch.counts?.cancelled ?? 0) > 0 ? [t('count.cancelled', { n: batch.counts?.cancelled ?? 0 })] : []),
                   ].join(' · ')}
                 </span>
-                <span className="mt-1.5 block">
-                  <StatusBar batch={batch} />
-                </span>
               </td>
-              <td className="px-3 py-3 whitespace-nowrap text-muted">{batch.createdByName ?? '—'}</td>
-              <td className="px-4 py-3 text-right">
+              <td className="px-3 whitespace-nowrap">{batch.createdByName ?? '—'}</td>
+              <td className="pr-5 text-right">
                 <Link
                   href={`/admin/codes/${batch.id}`}
                   aria-label={t('openBatch', { number: batchNumber(batch.number) })}
-                  className="inline-flex min-h-10 items-center text-sm font-semibold text-accent-ink hover:underline"
+                  className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-accent-ink hover:underline"
                 >
                   {t('open')}
+                  <ChevronRightIcon />
                 </Link>
               </td>
             </tr>

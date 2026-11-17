@@ -1225,9 +1225,16 @@
       "created": "Created course \"{title}\"."
     },
     "codes": {
+      "existingBatches": "Existing batches (you can still view, download and cancel codes)",
+      "filterButton": "Filter",
+      "legend": "Colour legend",
+      "legendItem": {"activated": "Activated", "available": "Unused", "expired": "Expired", "cancelled": "Cancelled"},
       "wizard": {
+        "cancel": "Cancel",
+        "change": "Change",
+        "crumb": "New batch",
         "title": "Create an activation code batch",
-        "hint": "Each code opens exactly one course for one student. Credit is charged when the batch is created; cancelling an unused code refunds it.",
+        "hint": "Each code opens exactly one course for one student.",
         "steps": "Batch creation steps",
         "step": {
           "course": "Course",
@@ -1251,7 +1258,7 @@
         "codesCount": "{n} codes",
         "cost": "Cost",
         "pricePerCode": "Price per code ({n} months)",
-        "quantityTimes": "Codes × {n}",
+        "quantityTimes": "Codes",
         "credit": "{n} credit",
         "deduct": "Deducted from the wallet",
         "balanceNow": "Current balance",
@@ -1262,15 +1269,16 @@
         "next": "Continue"
       },
       "success": {
-        "created": "Created batch {number} · {quantity} codes",
-        "ready": "The {course} codes are ready",
-        "charged": "{credit} credit charged.",
-        "balance": "Balance left: {balance}.",
+        "created": "Created batch {number}",
+        "ready": "{quantity} {course} codes are ready",
+        "charged": "{credit} credit charged,",
+        "balance": "balance left: {balance}.",
         "done": "Done",
         "choose": "Choose how to give the codes to parents:",
         "print": {
           "title": "Print cards with QR",
-          "text": "A4 PDF, 10 cards per page. Scanning the QR opens the app with the code filled in."
+          "text": "A4 PDF, 10 cards per page. Scanning the QR opens the app with the code filled in.",
+          "action": "Download printable PDF"
         },
         "excel": {
           "title": "Excel list",
@@ -1283,7 +1291,8 @@
         },
         "quick": "Quick look at {shown}/{total} codes",
         "openBatch": "Open batch details",
-        "secret": "Codes are secret. Every PDF or Excel download is written to the log."
+        "secret": "Codes are secret. Every PDF or Excel download is written to the log.",
+        "crumb": "Batch {number}"
       },
       "overview": "{batches} batches · {codes} codes · {activated} learning · {available} unused",
       "sendEmail": "Send codes by email",
@@ -1350,6 +1359,9 @@
         "libraryCourse": "{title} (Moov library)"
       },
       "detail": {
+        "cancelUndo": "This can't be undone.",
+        "sendEmailShort": "Send email",
+        "crumb": "Batch {number}",
         "title": "Batch {number} · {course}",
         "meta": "Created {date} by {name} · {quantity} codes · {term} · {per} credit per code",
         "metaNoName": "Created {date} · {quantity} codes · {term} · {per} credit per code",
@@ -1375,10 +1387,10 @@
         "activatedOn": "Activated",
         "expiresOn": "Expires",
         "cancelTitle": "Cancel this code?",
-        "cancelBody": "will no longer be activatable.",
+        "cancelBody": "This code will no longer be activatable.",
         "cancelRefund": "{credit} credit goes back to the wallet.",
         "cancelRefundBalance": "{credit} credit goes back to the wallet ({from} to {to}).",
-        "cancelHint": "This can't be undone. Use it when you made too many codes or a code may have leaked before handing it out. A code a student already entered can't be cancelled.",
+        "cancelHint": "Use it when you made too many codes or a code may have leaked before handing it out. A code a student already entered can't be cancelled.",
         "cancelConfirm": "Cancel code · refund {credit} credit",
         "keepCode": "Keep code",
         "cancelLabel": "Cancel code number {seq}",
@@ -1417,6 +1429,14 @@
         "EXPIRED": "Expired"
       },
       "send": {
+        "crumb": "Send codes",
+        "channel": "Channel",
+        "channelEmail": "Email",
+        "channelZalo": "Zalo ZNS",
+        "channelManual": "Copy manually",
+        "phase2": "Phase 2",
+        "skipped": "Skipped",
+        "oneCode": "1 code",
         "back": "Back to batch",
         "title": "Send codes to parents",
         "subtitle": "Each parent gets one unused code by email, with a link to open the center's app.",
@@ -1450,6 +1470,8 @@
         "retry": "Resend {n, plural, one {# line} other {# lines}} not sent",
         "newList": "Send another list",
         "preview": {
+          "from": "From: {name} ({email})",
+          "codeLabel": "Activation code",
           "rows": "Planned code for each line",
           "title": "Email preview",
           "subjectLabel": "Subject",
@@ -1997,6 +2019,9 @@
         "noLink": "This order has expired. Press pay again to create a new one."
       },
       "blocked": {
+        "bannerTitle": "New code creation is paused.",
+        "bannerDays": "The center has not topped up the minimum of {credits} credit for {days} days. Students with valid codes keep learning as usual.",
+        "bannerOther": "The center is locked from creating codes. Students with valid codes keep learning as usual.",
         "badge": "New codes paused",
         "titleMin": "Top up the minimum to reopen code creation",
         "titleOther": "Moov has paused code creation for your center",
