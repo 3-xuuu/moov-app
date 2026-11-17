@@ -24,7 +24,7 @@ export function AdminOverview() {
   const origin = useOrigin();
 
   return (
-    <div className="max-w-[1120px]">
+    <div>
       {/* Trung tâm MOOV (kho giáo trình) không có mã, học sinh hay credit: chỉ giữ tiêu đề và thiết lập. */}
       {session.isMoov ? (
         <>
