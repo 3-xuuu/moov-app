@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -27,10 +29,22 @@ class ReportController {
 
     private final CenterAccess access;
     private final ReportService reports;
+    private final StudentEnrollments enrollments;
 
-    ReportController(CenterAccess access, ReportService reports) {
+    ReportController(CenterAccess access, ReportService reports, StudentEnrollments enrollments) {
         this.access = access;
         this.reports = reports;
+        this.enrollments = enrollments;
+    }
+
+    /** Số khoá có học sinh còn hạn quá chừng này thì danh sách bị cắt (khoá ít học sinh nhất rơi ra). Một trung tâm pilot chỉ có vài chục khoá. */
+    static final int MAX_COURSE_SIZES = 500;
+
+    /** Số học sinh còn hạn của từng khoá của trung tâm (thẻ khoá ở màn Khoá học). Khoá không có học sinh vắng trong danh sách. */
+    @GetMapping("/courses")
+    List<StudentEnrollments.CourseSize> courseSizes() {
+        CenterAccess.Context center = access.require(CenterRole.TEACHER);
+        return enrollments.topCourses(center.centerId(), Instant.now(), MAX_COURSE_SIZES);
     }
 
     /** Học sinh của trung tâm, hạn xa nhất trước. {@code status}: ALL (mặc định), ACTIVE (còn hạn), EXPIRED (hết hạn). */

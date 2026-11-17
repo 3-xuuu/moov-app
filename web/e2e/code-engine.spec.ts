@@ -35,9 +35,9 @@ test('tạo khoá và lô mã, tải Excel và PDF thẻ in, huỷ một mã; h�
   // ── Chủ trung tâm: khoá học, lô mã ──
   await openNav(page, isMobile, 'Khoá học');
   await page.getByLabel('Tên khoá học').fill('Cambridge Starters');
-  await page.getByRole('button', { name: 'Tạo khoá' }).click();
+  await page.getByRole('button', { name: 'Tạo', exact: true }).click();
   await expect(page.getByText('Đã tạo khoá "Cambridge Starters".')).toBeVisible();
-  await expect(page.getByRole('row').filter({ hasText: 'Cambridge Starters' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Cambridge Starters' })).toBeVisible();
 
   await openNav(page, isMobile, 'Mã kích hoạt');
   await expect(page.getByText('Số dư 20 credit')).toBeVisible();

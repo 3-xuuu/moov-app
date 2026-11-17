@@ -162,6 +162,31 @@ class CenterOverviewIT {
     }
 
     @Test
+    void theCourseListCanCarryDraftCountsAndPublishState() throws Exception {
+        createCourse("Chưa xuất bản");
+        staff(get("/api/admin/courses?details=true"), teacherA, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(2))
+                // Mới tạo: nháp (chưa xuất bản), 0 chặng.
+                .andExpect(jsonPath("$.items[0].title").value("Chưa xuất bản")).andExpect(jsonPath("$.items[0].publishedAt").doesNotExist())
+                .andExpect(jsonPath("$.items[0].hasUnpublishedChanges").value(true)).andExpect(jsonPath("$.items[0].modules").value(0))
+                // Movers: đã xuất bản, không sửa gì sau đó.
+                .andExpect(jsonPath("$.items[1].title").value("Movers")).andExpect(jsonPath("$.items[1].publishedAt").exists())
+                .andExpect(jsonPath("$.items[1].hasUnpublishedChanges").value(false)).andExpect(jsonPath("$.items[1].modules").value(1))
+                .andExpect(jsonPath("$.items[1].lessons").value(1)).andExpect(jsonPath("$.items[1].activities").value(2));
+        staff(get("/api/admin/courses"), teacherA, null).andExpect(status().isOk()).andExpect(jsonPath("$.items[1].activities").doesNotExist());
+    }
+
+    @Test
+    void courseSizesCountOnlyActiveStudentsOfThisCenter() throws Exception {
+        enroll(anna, "now() + interval '30 days'");
+        enroll(bob, "now() - interval '2 days'");
+        staff(get("/api/admin/reports/courses"), teacherA, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].courseId").value(course.toString()))
+                .andExpect(jsonPath("$[0].students").value(1));
+        staff(get("/api/admin/reports/courses"), ownerB, null).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
     void numbersNeverCrossCenters() throws Exception {
         batch(10, "now()");
         enroll(anna, "now() + interval '30 days'");

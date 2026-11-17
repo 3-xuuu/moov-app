@@ -1,40 +1,113 @@
 'use client';
 
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+/* eslint-disable @next/next/no-img-element -- hành tinh tĩnh trong public, không qua image optimizer (AGENTS.md, mục Giao diện) */
+
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { PlusIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
+import { StatusPill } from '@/shared/ui/StatusPill';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { planetImage, worldOfCourse } from '@/shared/worlds';
 
 type CoursePage = components['schemas']['PageResponseCourseView'];
 type Course = components['schemas']['CourseView'];
+type CourseSize = components['schemas']['CourseSize'];
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 100;
 export const COURSES_KEY = ['admin', 'courses'] as const;
 
-/** Khoá học tối thiểu (chỉ có tên) để gắn mã kích hoạt. Soạn bài trong Studio là việc của bản sau. */
+/** Nền ảnh của thẻ theo thế giới (Figma v3 `.lib-*`). Thế giới nào cũng có nền để hành tinh không nổi trên nền trắng. */
+const WORLD_BACKDROP: Record<string, string> = {
+  sky: 'from-[#bfe3ff] to-[#fbe7f3]',
+  jungle: 'from-[#c9f2c6] to-[#f3f9d2]',
+  ocean: 'from-[#a7ecf5] to-[#d8f0ff]',
+  pyramid: 'from-[#ffe7b0] to-[#fff3dc]',
+  space: 'from-[#1f2a6e] to-[#3b2a8c]',
+  robot: 'from-[#1c3f8a] to-[#0b1f44]',
+  ice: 'from-[#d6ecff] to-[#f2f8ff]',
+  castle: 'from-[#f6d9f2] to-[#efe3ff]',
+};
+
+type Status = 'library' | 'draft' | 'changed' | 'published';
+type Filter = 'all' | 'own' | 'library' | 'changed';
+const FILTERS: Filter[] = ['all', 'own', 'library', 'changed'];
+
+/** Trạng thái của thẻ: khoá kho chỉ xem; khoá riêng chưa xuất bản lần nào là nháp; có sửa sau lần xuất bản là "có thay đổi". */
+function statusOf(course: Course): Status {
+  if (course.source === 'LIBRARY') return 'library';
+  if (!course.publishedAt) return 'draft';
+  return course.hasUnpublishedChanges ? 'changed' : 'published';
+}
+
+function matches(filter: Filter, course: Course): boolean {
+  switch (filter) {
+    case 'all':
+      return true;
+    case 'own':
+      return course.source !== 'LIBRARY';
+    case 'library':
+      return course.source === 'LIBRARY';
+    case 'changed':
+      return statusOf(course) === 'changed';
+  }
+}
+
+/** So tên không phân biệt hoa thường và dấu tiếng Việt ("đại dương" khớp "Dai Duong"). */
+function fold(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+}
+
+/**
+ * Khoá học và Studio (Figma V6-01): lưới thẻ khoá (riêng và từ Kho Moov) với thế giới, trạng thái xuất bản, số chặng, bài, bài tập
+ * và số học sinh; lọc theo tab và tìm theo tên. Khác Figma: chưa có "Tạo bằng AI" (GĐ2) và dòng "ai sửa lúc nào" (api chưa ghi
+ * người sửa). Tab và ô tìm lọc ngay trên danh sách đã tải (tối đa 100 khoá mỗi lần, "Xem thêm" cho phần còn lại).
+ */
 export function CoursesScreen() {
   const t = useTranslations('centerAdmin.courses');
   const tCommon = useTranslations('common');
-  const format = useFormatter();
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<string | null>(null);
   const [created, setCreated] = useState(0);
+  // null: tự theo dữ liệu (chưa có khoá nào thì mở form); true/false: người dùng đã bấm nút.
+  const [creating, setCreating] = useState<boolean | null>(null);
+  const [filter, setFilter] = useState<Filter>('all');
+  const [search, setSearch] = useState('');
+  const searchId = useId();
 
   const courses = useInfiniteQuery({
-    queryKey: COURSES_KEY,
-    queryFn: ({ pageParam }) => api.get<CoursePage>('/api/admin/courses', { page: pageParam, size: PAGE_SIZE }),
+    // Khoá con của COURSES_KEY: tạo khoá, thêm khoá từ kho làm mới cả hai bản (form chọn khoá dùng khoá con `select`).
+    queryKey: [...COURSES_KEY, 'studio'],
+    queryFn: ({ pageParam }) =>
+      api.get<CoursePage>('/api/admin/courses', { page: pageParam, size: PAGE_SIZE, includeLibrary: true, details: true }),
     initialPageParam: 0,
-    getNextPageParam: (last) => ((last.page ?? 0) + 1) * PAGE_SIZE < (last.total ?? 0) ? (last.page ?? 0) + 1 : undefined,
+    getNextPageParam: (last) => (((last.page ?? 0) + 1) * PAGE_SIZE < (last.total ?? 0) ? (last.page ?? 0) + 1 : undefined),
   });
+  // Tab, số đếm và ô tìm lọc trên danh sách đã tải: tải nốt mọi trang (100 khoá mỗi trang) để chúng không đếm hay báo "không khớp" sai.
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = courses;
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  const sizes = useQuery({
+    queryKey: ['admin', 'reports', 'courses'],
+    queryFn: () => api.get<CourseSize[]>('/api/admin/reports/courses'),
+  });
+  // Chưa có số (đang tải hoặc lỗi) thì thẻ không nói gì về học sinh, thay vì nói sai "chưa có học sinh".
+  const students = sizes.data ? new Map(sizes.data.map((size) => [size.courseId, size.students ?? 0])) : null;
+
   const rows: Course[] = courses.data?.pages.flatMap((page) => page.items ?? []) ?? [];
   const total = courses.data?.pages[0]?.total ?? 0;
+  const counts = Object.fromEntries(FILTERS.map((f) => [f, rows.filter((course) => matches(f, course)).length])) as Record<Filter, number>;
+  const needle = fold(search.trim());
+  const shown = rows.filter((course) => matches(filter, course) && (needle === '' || fold(course.title ?? '').includes(needle)));
+  const showForm = creating ?? (courses.isSuccess && total === 0);
 
   const create = useMutation({
     mutationFn: (title: string) => api.post<Course>('/api/admin/courses', { title }),
@@ -42,6 +115,7 @@ export function CoursesScreen() {
       setNotice(t('created', { title: course.title ?? '' }));
       // Dựng lại form để xoá ô đã nhập.
       setCreated((n) => n + 1);
+      setCreating(false);
       void queryClient.invalidateQueries({ queryKey: COURSES_KEY });
     },
   });
@@ -54,10 +128,19 @@ export function CoursesScreen() {
 
   return (
     <div>
-      <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">{t('title')}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">{t('title')}</h1>
+          <p className="mt-1 text-sm text-muted">{t('subtitle')}</p>
+        </div>
+        <Button variant="primary" aria-expanded={showForm} onClick={() => setCreating(!showForm)}>
+          <PlusIcon />
+          {t('create')}
+        </Button>
+      </div>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <form key={created} onSubmit={submit} className="rounded-[var(--radius-card)] border border-border bg-surface p-5 lg:order-2">
+      {showForm ? (
+        <form key={created} onSubmit={submit} className="mt-5 max-w-[560px] rounded-[var(--radius-card)] border border-border bg-surface p-5">
           <h2 className="text-base font-semibold">{t('formTitle')}</h2>
           <p className="mt-1 text-sm text-muted">{t('formHint')}</p>
           {create.isError ? (
@@ -72,52 +155,123 @@ export function CoursesScreen() {
             </Button>
           </div>
         </form>
+      ) : null}
 
-        <div className="flex min-w-0 flex-col gap-4">
-          {notice ? <Notice tone="success">{notice}</Notice> : null}
-          {courses.isPending ? (
-            <p className="text-sm text-muted">{tCommon('loading')}</p>
-          ) : courses.isError ? (
-            <div className="flex flex-col items-start gap-3">
-              <Notice tone="error">{errorText(courses.error)}</Notice>
-              <Button onClick={() => courses.refetch()}>{tCommon('retry')}</Button>
-            </div>
-          ) : rows.length === 0 ? (
-            <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{t('empty')}</p>
-          ) : (
-            <table className="w-full table-fixed border-collapse text-sm">
-              <thead>
-                <tr className="h-9 text-left text-xs text-muted">
-                  <th scope="col" className="font-normal">{t('name')}</th>
-                  <th scope="col" className="w-[120px] text-right font-normal">{t('createdAt')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((course) => (
-                  <tr key={course.id} className="border-t border-rule">
-                    <td className="truncate py-3 pr-3 font-medium">
-                      <Link href={`/admin/courses/${course.id}`} className="underline-offset-2 hover:underline">
-                        {course.title}
-                      </Link>
-                    </td>
-                    <td className="num py-3 text-right text-muted">
-                      {course.createdAt ? format.dateTime(new Date(course.createdAt), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          {courses.hasNextPage ? (
-            <div className="flex items-center justify-between">
-              <span className="num text-sm text-muted">{t('shown', { shown: rows.length, total })}</span>
-              <Button onClick={() => courses.fetchNextPage()} pending={courses.isFetchingNextPage}>
-                {t('loadMore')}
-              </Button>
-            </div>
-          ) : null}
+      {notice ? (
+        <div className="mt-5">
+          <Notice tone="success">{notice}</Notice>
+        </div>
+      ) : null}
+
+      <div className="mt-6 flex flex-wrap items-end gap-x-6 gap-y-3 border-b border-rule">
+        <div role="group" aria-label={t('filters.label')} className="flex min-w-0 flex-1 gap-5 overflow-x-auto">
+          {FILTERS.map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={filter === f}
+              onClick={() => setFilter(f)}
+              className={`-mb-px inline-flex h-11 items-center gap-1.5 border-b-2 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                filter === f ? 'border-primary text-ink' : 'border-transparent text-muted hover:text-ink'
+              }`}
+            >
+              {t(`filters.${f}`)}
+              <span className="num text-[13px] font-semibold text-muted">{courses.isSuccess ? counts[f] : ''}</span>
+            </button>
+          ))}
+        </div>
+        <div className="mb-2 w-full sm:w-[260px]">
+          <label htmlFor={searchId} className="sr-only">
+            {t('search')}
+          </label>
+          <input
+            id={searchId}
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={t('search')}
+            className="h-10 w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:text-sm"
+          />
         </div>
       </div>
+
+      <div className="mt-5">
+        {courses.isPending ? (
+          <p className="text-sm text-muted">{tCommon('loading')}</p>
+        ) : courses.isError ? (
+          <div className="flex flex-col items-start gap-3">
+            <Notice tone="error">{errorText(courses.error)}</Notice>
+            <Button onClick={() => courses.refetch()}>{tCommon('retry')}</Button>
+          </div>
+        ) : rows.length === 0 ? (
+          <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{t('empty')}</p>
+        ) : shown.length === 0 ? (
+          <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{t('noMatch')}</p>
+        ) : (
+          <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {shown.map((course) => (
+              <CourseCard key={`${course.source}:${course.id}`} course={course} students={students ? (students.get(course.id) ?? 0) : null} />
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
+  );
+}
+
+function CourseCard({ course, students }: { course: Course; students: number | null }) {
+  const t = useTranslations('centerAdmin.courses');
+  const tWorld = useTranslations('student.worlds');
+  const format = useFormatter();
+  const status = statusOf(course);
+  const world = worldOfCourse(course.id ?? '', course.world);
+  const date = (iso: string | undefined) => (iso ? format.dateTime(new Date(iso), { day: '2-digit', month: '2-digit' }) : '');
+  // Khoá riêng mở ở Studio; khoá kho không mở được cây nháp, chỉ xem trước ở Kho Moov.
+  const href = course.source === 'LIBRARY' ? `/admin/library/${course.id}` : `/admin/courses/${course.id}`;
+
+  return (
+    <li className="relative flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface">
+      <div className={`relative grid h-[150px] place-items-center bg-gradient-to-b ${WORLD_BACKDROP[world.slug] ?? 'from-accent-soft to-surface'}`}>
+        <img src={planetImage(world)} alt="" width={120} height={120} loading="lazy" className="size-[120px] object-contain" />
+        <span className="absolute bottom-2.5 left-3 rounded-[5px] bg-[rgba(11,22,52,0.6)] px-2 py-1 text-[11px] leading-none font-bold text-white">
+          {tWorld(world.slug)}
+        </span>
+      </div>
+      <div className="flex flex-1 flex-col p-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold tracking-[0.05em] text-muted uppercase">{t(status === 'library' ? 'sourceLibrary' : 'sourceOwn')}</span>
+          {status === 'library' ? (
+            <StatusPill tone="accent">{t('status.library')}</StatusPill>
+          ) : status === 'draft' ? (
+            <StatusPill tone="neutral">{t('status.draft')}</StatusPill>
+          ) : status === 'changed' ? (
+            <StatusPill tone="warning">{t('status.changed')}</StatusPill>
+          ) : (
+            <StatusPill tone="positive">{t('status.published')}</StatusPill>
+          )}
+        </div>
+        <h2 className="mt-2 text-[17px] leading-snug font-bold">
+          {/* Cả thẻ bấm được: liên kết kéo giãn phủ kín thẻ (bấm đâu cũng mở), tên khoá là chữ của liên kết. */}
+          <Link href={href} className="after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            {course.title}
+          </Link>
+        </h2>
+        <p className="num mt-0.5 text-[13px] text-muted">
+          {t('counts', { modules: course.modules ?? 0, lessons: course.lessons ?? 0, activities: course.activities ?? 0 })}
+        </p>
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-rule pt-3 text-xs font-medium text-muted">
+          <span className="num">{students === null ? '' : students > 0 ? t('students', { count: students }) : t('noStudents')}</span>
+          <span className="num">
+            {status === 'library'
+              ? course.publishedAt
+                ? t('moovUpdated', { date: date(course.publishedAt) })
+                : ''
+              : course.publishedAt
+                ? t('publishedOn', { date: date(course.publishedAt) })
+                : t('createdOn', { date: date(course.createdAt) })}
+          </span>
+        </div>
+      </div>
+    </li>
   );
 }

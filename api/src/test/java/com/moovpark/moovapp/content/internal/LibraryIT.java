@@ -194,7 +194,12 @@ class LibraryIT {
             send(get("/api/admin/courses?includeLibrary=true"), "a", teacherA).andExpect(status().isOk())
                     .andExpect(jsonPath("$.total").value(1))
                     .andExpect(jsonPath("$.items[0].id").value(course.toString()))
-                    .andExpect(jsonPath("$.items[0].source").value("LIBRARY"));
+                    .andExpect(jsonPath("$.items[0].source").value("LIBRARY"))
+                    // Không xin `details` thì không tốn công đếm; xin thì đếm từ bản xuất bản của khoá kho (màn Khoá học).
+                    .andExpect(jsonPath("$.items[0].lessons").doesNotExist());
+            send(get("/api/admin/courses?includeLibrary=true&details=true"), "a", teacherA).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items[0].modules").value(1)).andExpect(jsonPath("$.items[0].lessons").value(1))
+                    .andExpect(jsonPath("$.items[0].hasUnpublishedChanges").value(false)).andExpect(jsonPath("$.items[0].publishedAt").exists());
 
             // Phát mã: giá nguồn LIBRARY (2 credit mỗi mã), nguồn chụp vào lô.
             createBatch("a", ownerA).andExpect(status().isCreated());

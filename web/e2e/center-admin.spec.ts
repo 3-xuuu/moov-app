@@ -38,7 +38,9 @@ test('chủ trung tâm mời giáo viên; giáo viên đặt mật khẩu, vào 
   await teacher.getByRole('link', { name: 'Đăng nhập' }).click();
   await login(teacher, teacherEmail);
   await teacher.waitForURL(adminUrl(center.slug));
-  await expect(teacher.getByText('vai trò Giáo viên')).toBeVisible();
+  // Vai trò hiện ở cuối sidebar (trang Tổng quan không còn dòng "với vai trò"); điện thoại phải mở menu mới thấy.
+  if (isMobile) await teacher.getByRole('button', { name: 'Mở menu' }).click();
+  await expect(teacher.getByText('Giáo viên', { exact: true }).filter({ visible: true }).first()).toBeVisible();
   // Giáo viên không thấy mục của chủ trung tâm, và gõ thẳng địa chỉ cũng bị từ chối.
   await expect(teacher.getByRole('link', { name: 'Thương hiệu' })).toHaveCount(0);
   await teacher.goto(adminUrl(center.slug, '/teachers'));

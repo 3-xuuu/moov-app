@@ -47,7 +47,7 @@ test('soạn khoá: thêm module và bài, đổi thứ tự, xuất bản, sử
   await ownerOfNewCenter(page);
   await openNav(page, isMobile, 'Khoá học');
   await page.getByLabel('Tên khoá học').fill('Cambridge Starters');
-  await page.getByRole('button', { name: 'Tạo khoá' }).click();
+  await page.getByRole('button', { name: 'Tạo', exact: true }).click();
   await page.getByRole('link', { name: 'Cambridge Starters' }).click();
 
   await expect(page.getByRole('heading', { name: 'Cambridge Starters', level: 1 })).toBeVisible();

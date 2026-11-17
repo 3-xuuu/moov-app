@@ -1236,22 +1236,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/overview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["centerOverview"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/moov-admin/content/media": {
         parameters: {
             query?: never;
@@ -1516,6 +1500,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["examAttempt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["courseSizes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["centerOverview"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2171,6 +2187,16 @@ export interface components {
             source?: string;
             /** Format: date-time */
             createdAt?: string;
+            world?: string;
+            /** Format: date-time */
+            publishedAt?: string;
+            hasUnpublishedChanges?: boolean;
+            /** Format: int64 */
+            modules?: number;
+            /** Format: int64 */
+            lessons?: number;
+            /** Format: int64 */
+            activities?: number;
         };
         PublishResult: {
             /** Format: int32 */
@@ -2560,50 +2586,6 @@ export interface components {
             overdue?: boolean;
             blocked?: boolean;
         };
-        CenterOverview: {
-            /** Format: date */
-            today?: string;
-            codes?: components["schemas"]["CenterOverviewCodes"];
-            students?: components["schemas"]["CenterOverviewStudents"];
-            weeks?: components["schemas"]["CenterOverviewWeek"][];
-            topCourses?: components["schemas"]["CenterOverviewCourse"][];
-            /** Format: int64 */
-            unpublishedCourses?: number;
-        };
-        CenterOverviewCodes: {
-            /** Format: int64 */
-            issuedThisMonth?: number;
-            /** Format: int64 */
-            issuedLastMonth?: number;
-            /** Format: int64 */
-            activatedThisMonth?: number;
-            /** Format: int64 */
-            unsent?: number;
-        };
-        CenterOverviewCourse: {
-            /** Format: uuid */
-            courseId?: string;
-            title?: string;
-            world?: string;
-            /** Format: int64 */
-            students?: number;
-            /** Format: double */
-            averageProgress?: number;
-        };
-        CenterOverviewStudents: {
-            /** Format: int64 */
-            learning?: number;
-            /** Format: int64 */
-            newLast7Days?: number;
-        };
-        CenterOverviewWeek: {
-            /** Format: date */
-            weekStart?: string;
-            /** Format: int64 */
-            issued?: number;
-            /** Format: int64 */
-            activated?: number;
-        };
         Overview: {
             month?: string;
             centers?: components["schemas"]["OverviewCenters"];
@@ -2944,6 +2926,56 @@ export interface components {
             writing?: {
                 [key: string]: string;
             };
+        };
+        CourseSize: {
+            /** Format: uuid */
+            courseId?: string;
+            /** Format: int64 */
+            students?: number;
+        };
+        CenterOverview: {
+            /** Format: date */
+            today?: string;
+            codes?: components["schemas"]["CenterOverviewCodes"];
+            students?: components["schemas"]["CenterOverviewStudents"];
+            weeks?: components["schemas"]["CenterOverviewWeek"][];
+            topCourses?: components["schemas"]["CenterOverviewCourse"][];
+            /** Format: int64 */
+            unpublishedCourses?: number;
+        };
+        CenterOverviewCodes: {
+            /** Format: int64 */
+            issuedThisMonth?: number;
+            /** Format: int64 */
+            issuedLastMonth?: number;
+            /** Format: int64 */
+            activatedThisMonth?: number;
+            /** Format: int64 */
+            unsent?: number;
+        };
+        CenterOverviewCourse: {
+            /** Format: uuid */
+            courseId?: string;
+            title?: string;
+            world?: string;
+            /** Format: int64 */
+            students?: number;
+            /** Format: double */
+            averageProgress?: number;
+        };
+        CenterOverviewStudents: {
+            /** Format: int64 */
+            learning?: number;
+            /** Format: int64 */
+            newLast7Days?: number;
+        };
+        CenterOverviewWeek: {
+            /** Format: date */
+            weekStart?: string;
+            /** Format: int64 */
+            issued?: number;
+            /** Format: int64 */
+            activated?: number;
         };
         PageResponseMember: {
             items?: components["schemas"]["Member"][];
@@ -4309,6 +4341,7 @@ export interface operations {
                 page?: number;
                 size?: number;
                 includeLibrary?: boolean;
+                details?: boolean;
             };
             header?: never;
             path?: never;
@@ -5247,26 +5280,6 @@ export interface operations {
             };
         };
     };
-    centerOverview: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["CenterOverview"];
-                };
-            };
-        };
-    };
     media: {
         parameters: {
             query: {
@@ -5649,6 +5662,46 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ExamAttemptDetail"];
+                };
+            };
+        };
+    };
+    courseSizes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CourseSize"][];
+                };
+            };
+        };
+    };
+    centerOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CenterOverview"];
                 };
             };
         };
