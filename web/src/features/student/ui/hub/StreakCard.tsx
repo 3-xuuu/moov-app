@@ -3,7 +3,8 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useTranslations } from 'next-intl';
 import { CheckIcon, FlameIcon } from './icons';
-import { useNow, useStudentProgress } from './queries';
+import { useNow } from '@/shared/useNow';
+import { useStudentProgress } from './queries';
 import { CARD } from './styles';
 
 type DayState = 'learned' | 'today' | 'idle' | 'future';

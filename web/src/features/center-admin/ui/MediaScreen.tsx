@@ -222,7 +222,11 @@ export function MediaScreen() {
         ) : rows.length === 0 ? (
           <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{search ? t('emptySearch', { q: search }) : t('empty')}</p>
         ) : (
-          <ul className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(200px,1fr))]">
+          // Đang chờ kết quả của bộ lọc hay ô tìm mới: lưới cũ còn trên màn nhưng mờ đi và không bấm được (xoá nhầm file không thuộc kết quả mới).
+          <ul
+            aria-busy={list.isPlaceholderData || undefined}
+            className={`grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(200px,1fr))] ${list.isPlaceholderData ? 'pointer-events-none opacity-60' : ''}`}
+          >
             {rows.map((item) => (
               <MediaCard key={item.id} item={item} size={size(item.sizeBytes)} pending={remove.isPending} onDelete={() => remove.mutate(item.id ?? '')} />
             ))}

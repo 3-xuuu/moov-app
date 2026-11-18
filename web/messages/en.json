@@ -4,8 +4,7 @@
     "loading": "Loading…",
     "retry": "Try again",
     "signOut": "Sign out",
-    "signIn": "Sign in",
-    "registerCenter": "Register a center"
+    "signIn": "Sign in"
   },
   "errors": {
     "generic": "Something went wrong. Please try again in a few minutes.",
@@ -20,7 +19,7 @@
     "SLUG_RESERVED": "This address is reserved. Choose another one.",
     "EMAIL_TAKEN": "This email already has an account. Sign in, or use another email.",
     "TOKEN_INVALID": "This link was already used or has expired. Ask for a new one.",
-    "INVITE_INVALID": "This invitation was used, cancelled or has expired. Ask the center owner to invite you again.",
+    "INVITE_INVALID": "This invitation was used, canceled or has expired. Ask the center owner to invite you again.",
     "PASSWORD_REQUIRED": "Set a password to accept the invitation.",
     "NOT_A_MEMBER": "This account does not belong to this center.",
     "FORBIDDEN": "You are not allowed to do this.",
@@ -44,7 +43,7 @@
     "INVALID_IDENTIFIER": "That phone number or email is not valid.",
     "CODE_INVALID": "That code is not right. Check every character.",
     "CODE_ALREADY_USED": "This code has already been used.",
-    "CODE_CANCELLED": "This code was cancelled. Contact your center.",
+    "CODE_CANCELLED": "This code was canceled. Contact your center.",
     "CODE_EXPIRED": "This code has expired. Contact your center.",
     "ACTIVATION_LOCKED": "Too many wrong codes. Try again in 15 minutes.",
     "TERMS_REQUIRED": "Tick the box to accept the Terms of Use and Privacy Policy.",
@@ -52,7 +51,7 @@
     "DEVICE_LIMIT_REACHED": "Your account already has the maximum number of devices. Remove one.",
     "DEVICE_REMOVAL_LIMIT": "You have used all your device removals this year. Contact your center to reset.",
     "DEVICE_NOT_FOUND": "Device not found.",
-    "CODE_ALREADY_ACTIVATED": "This code is already activated, so it cannot be cancelled.",
+    "CODE_ALREADY_ACTIVATED": "This code is already activated, so it cannot be canceled.",
     "CODE_NOT_FOUND": "Code not found.",
     "CODE_BATCH_NOT_FOUND": "Code batch not found.",
     "COURSE_NOT_FOUND": "Course not found.",
@@ -87,6 +86,8 @@
     "DEVICE_NOT_REGISTERED": "This device isn't registered. Register it under Devices in the Me menu.",
     "ANSWER_INVALID": "That answer isn't valid. Please check it.",
     "ATTEMPT_ID_REUSED": "This submission is a duplicate. Reload the page and try again.",
+    "INVALID_QUERY": "The search term can be at most 100 characters.",
+    "NOT_FOUND": "Not found.",
     "UNAUTHENTICATED": "Your session has ended. Please sign in again.",
     "DIRECTORY_INCOMPLETE": "A description and an area are needed before the listing can be public.",
     "DIRECTORY_NOT_AVAILABLE": "This center cannot be listed in the directory.",
@@ -101,7 +102,7 @@
     "TOPUP_NOT_FOUND": "We could not find this top-up order.",
     "INVALID_STATUS": "Invalid order status.",
     "INVALID_EMAIL": "The email address is not valid.",
-    "CODE_NOT_SENDABLE": "This code cannot be sent: it was activated, cancelled, or the batch has expired.",
+    "CODE_NOT_SENDABLE": "This code cannot be sent: it was activated, canceled, or the batch has expired.",
     "SEND_COOLDOWN": "This code was just sent. Wait a minute before sending it again.",
     "TOO_MANY_RECIPIENTS": "The list is longer than one send allows. Split it into smaller lists.",
     "COURSE_NOT_AVAILABLE": "The course for this code is no longer available. Please contact your center.",
@@ -125,9 +126,7 @@
   },
   "platform": {
     "title": "Moov App",
-    "tagline": "Centers build learning apps for their students, no coding needed.",
-    "registerCta": "Register a center",
-    "signInCta": "Sign in"
+    "registerCta": "Register a center"
   },
   "auth": {
     "shell": {
@@ -196,7 +195,6 @@
       "subtitle": "The new password replaces the old one, and every device signed in will have to sign in again.",
       "password": "New password",
       "confirm": "Repeat the password",
-      "passwordHint": "8 to 64 characters.",
       "mismatch": "The two passwords do not match.",
       "submit": "Save password",
       "done": "Password saved. You can sign in now.",
@@ -215,7 +213,6 @@
       "empty": "This account does not belong to any center yet. If you are a teacher, open the invitation link in your email.",
       "library": "Moov course library",
       "moovAdmin": "Moov admin",
-      "moovAdminHint": "Centers, credits, settings and audit log",
       "owner": "Owner",
       "teacher": "Teacher",
       "subtitleAdmin": "{count, plural, one {Your account belongs to # center and has Moov admin access.} other {Your account belongs to # centers and has Moov admin access.}}",
@@ -232,7 +229,6 @@
   },
   "student": {
     "title": "Activate a course",
-    "comingSoon": "The student app is being built.",
     "login": {
       "title": "Sign in",
       "identifier": "Phone number or email",
@@ -259,7 +255,6 @@
       "doneRenewed": "Renewed \"{course}\" at {center}. Your progress is kept.",
       "done": "You now have \"{course}\" at {center}.",
       "until": "until {date}",
-      "toHome": "Go to my courses",
       "another": "Enter another code",
       "signedInAs": "Signed in as {contact}",
       "signOut": "Switch account",
@@ -271,14 +266,14 @@
       "bubble": {
         "CODE_INVALID": "That code doesn't look right. Check each letter.",
         "CODE_ALREADY_USED": "Oh, someone has already used this code.",
-        "CODE_CANCELLED": "This code has been cancelled.",
+        "CODE_CANCELLED": "This code has been canceled.",
         "CODE_EXPIRED": "This code has expired.",
         "ACTIVATION_LOCKED": "Too many tries. Take a short break."
       },
       "errorTitle": {
         "CODE_INVALID": "Wrong code",
         "CODE_ALREADY_USED": "Code already used",
-        "CODE_CANCELLED": "Code cancelled",
+        "CODE_CANCELLED": "Code canceled",
         "CODE_EXPIRED": "Code expired",
         "ACTIVATION_LOCKED": "Code entry paused"
       }
@@ -786,7 +781,7 @@
         "PENDING": "Pending",
         "PAID": "Paid",
         "FAILED": "Failed",
-        "CANCELLED": "Cancelled",
+        "CANCELLED": "Canceled",
         "EXPIRED": "Expired"
       },
       "centerFilter": "Center: {name}",
@@ -814,7 +809,7 @@
         "ALREADY_PAID": "Already credited earlier, nothing added.",
         "NOT_FOUND": "Order not found.",
         "AMOUNT_MISMATCH": "VNPAY reports a different amount: no credits added.",
-        "RECORDED": "VNPAY reports a failed or cancelled payment. Recorded.",
+        "RECORDED": "VNPAY reports a failed or canceled payment. Recorded.",
         "INVALID": "VNPAY returned an invalid response. Nothing changed.",
         "UNCHANGED": "VNPAY has no result for this order yet. Try again later.",
         "other": "VNPAY answered {outcome}."
@@ -879,7 +874,7 @@
           "TOPUP": "VNPAY top-up",
           "MANUAL_ADJUST": "Moov adjustment",
           "CODE_ISSUE": "Code batch",
-          "CODE_CANCEL_REFUND": "Cancelled code refund"
+          "CODE_CANCEL_REFUND": "Canceled code refund"
         },
         "shown": "{shown} / {total} transactions",
         "more": "Load more"
@@ -1009,7 +1004,7 @@
         "member_invite": "Teacher invited",
         "member_accept": "Invitation accepted",
         "member_remove": "Teacher removed",
-        "center_branding_update": "App name, colour changed",
+        "center_branding_update": "App name, color changed",
         "center_logo_update": "Logo changed",
         "credit_topup": "VNPAY credit top-up",
         "credit_min_topup_exempt": "Waive or unwaive the minimum top-up",
@@ -1045,7 +1040,6 @@
       "TEACHER": "Teacher"
     },
     "gate": {
-      "signInTitle": "Sign in required",
       "notMemberTitle": "You cannot open this center",
       "notMemberBody": "The account you are signed in with does not belong to {name}. If you were just invited, open the link in your email first.",
       "switchAccount": "Sign in with another account",
@@ -1113,7 +1107,7 @@
       "setupProgress": "{done} of {total} steps",
       "steps": {
         "branding": {
-          "title": "Set the name, colour and logo",
+          "title": "Set the name, color and logo",
           "done": "Logo and app icons are in place.",
           "todo": "No logo yet: the app shows the first letter of its name.",
           "action": "Open Branding"
@@ -1172,10 +1166,10 @@
       "subtitle": "Students see your center's name, color and logo in the learning app and on the home screen icon.",
       "appName": "App name",
       "appNameHint": "Up to 12 characters show under the icon. Leave empty to use the center name.",
-      "color": "Main colour",
+      "color": "Main color",
       "colorCode": "Color code",
-      "colorHint": "As #rrggbb. Leave empty for the default colour.",
-      "colorPicker": "Pick the main colour",
+      "colorHint": "As #rrggbb. Leave empty for the default color.",
+      "colorPicker": "Pick the main color",
       "save": "Save changes",
       "saved": "Changes saved.",
       "logoSection": "Logo",
@@ -1251,8 +1245,8 @@
     "codes": {
       "existingBatches": "Existing batches (you can still view, download and cancel codes)",
       "filterButton": "Filter",
-      "legend": "Colour legend",
-      "legendItem": {"activated": "Activated", "available": "Unused", "expired": "Expired", "cancelled": "Cancelled"},
+      "legend": "Color legend",
+      "legendItem": {"activated": "Activated", "available": "Unused", "expired": "Expired", "cancelled": "Canceled"},
       "wizard": {
         "cancel": "Cancel",
         "change": "Change",
@@ -1287,7 +1281,7 @@
         "deduct": "Deducted from the wallet",
         "balanceNow": "Current balance",
         "balanceAfter": "After creating",
-        "priceNote": "The price is saved on the batch: if Moov changes prices later, cancelling a code still refunds exactly {per} credit.",
+        "priceNote": "The price is saved on the batch: if Moov changes prices later, canceling a code still refunds exactly {per} credit.",
         "idempotency": "Clicking twice or a flaky network still creates only one batch: every time the form opens it gets its own request id.",
         "back": "Back",
         "next": "Continue"
@@ -1337,12 +1331,12 @@
         "activated": "Activated",
         "available": "Unused",
         "expired": "Expired",
-        "cancelled": "Cancelled"
+        "cancelled": "Canceled"
       },
       "count": {
         "activated": "{n} activated",
         "available": "{n} unused",
-        "cancelled": "{n} cancelled",
+        "cancelled": "{n} canceled",
         "expired": "{n} expired"
       },
       "title": "Activation codes",
@@ -1356,7 +1350,7 @@
       "quantity": "Codes",
       "available": "Unused",
       "activated": "Activated",
-      "cancelled": "Cancelled",
+      "cancelled": "Canceled",
       "expired": "Expired",
       "createdAt": "Created",
       "unlabeled": "Unnamed batch",
@@ -1365,7 +1359,7 @@
       "loadMore": "Show more",
       "form": {
         "title": "Create a batch",
-        "hint": "Each code opens one course for one student. Credits are charged when the batch is created; cancelling an unused code refunds them.",
+        "hint": "Each code opens one course for one student. Credits are charged when the batch is created; canceling an unused code refunds them.",
         "course": "Course",
         "quantity": "Number of codes",
         "quantityHint": "Up to {max} codes per batch.",
@@ -1379,8 +1373,7 @@
         "notEnough": "Not enough credits: need {total}, you have {balance}.",
         "submit": "Create {quantity} codes",
         "cancel": "Close",
-        "created": "Created a batch of {quantity} codes.",
-        "libraryCourse": "{title} (Moov library)"
+        "created": "Created a batch of {quantity} codes."
       },
       "printPage": {
         "back": "Back to batch {number}",
@@ -1405,7 +1398,7 @@
             "validUntil": "Dùng được đến hết ngày {date}.",
             "instruction": "Quét QR · đăng nhập · bấm Kích hoạt",
             "link": "Quét mã QR hoặc nhập mã tại",
-            "footer": "Trang {page}/{pages} · Lô #{number} · in {date} · moovpark.com"
+            "footer": "Trang {page}/{pages} · Lô {number} · in {date} · moovpark.com"
           },
           "en": {
             "code": "Activation code",
@@ -1430,7 +1423,7 @@
           "learning": "Learning",
           "unused": "Unused",
           "expired": "Learned, expired",
-          "cancelled": "Cancelled ({credit} credit refunded)"
+          "cancelled": "Canceled ({credit} credit refunded)"
         },
         "filterStatus": "Filter codes by status",
         "tab": {
@@ -1438,7 +1431,7 @@
           "AVAILABLE": "Unused",
           "ACTIVATED": "Learning",
           "EXPIRED": "Expired",
-          "CANCELLED": "Cancelled"
+          "CANCELLED": "Canceled"
         },
         "searchCode": "Search code",
         "noCodes": "No code matches.",
@@ -1449,13 +1442,13 @@
         "cancelBody": "This code will no longer be activatable.",
         "cancelRefund": "{credit} credit goes back to the wallet.",
         "cancelRefundBalance": "{credit} credit goes back to the wallet ({from} to {to}).",
-        "cancelHint": "Use it when you made too many codes or a code may have leaked before handing it out. A code a student already entered can't be cancelled.",
+        "cancelHint": "Use it when you made too many codes or a code may have leaked before handing it out. A code a student already entered can't be canceled.",
         "cancelConfirm": "Cancel code · refund {credit} credit",
         "keepCode": "Keep code",
         "cancelLabel": "Cancel code number {seq}",
         "cancelRefundShort": "Cancel · refund {credit} credit",
         "refunded": "{credit} credit refunded",
-        "cannotCancel": "Can't be cancelled",
+        "cannotCancel": "Can't be canceled",
         "back": "All batches",
         "excel": "Download Excel",
         "pdf": "Print cards PDF ({count} usable codes)",
@@ -1465,11 +1458,10 @@
         "code": "Code",
         "status": "Status",
         "keep": "Keep it",
-        "cancelledNotice": "Code cancelled, {credit} credits refunded.",
+        "cancelledNotice": "Code canceled, {credit} credits refunded.",
         "shown": "Showing {shown} of {total} codes",
         "loadMore": "Show more",
         "secretNote": "Anyone with a code can use it. Only send it to the right parent.",
-        "sendToParents": "Send codes to parents",
         "sentNotice": "Code {seq} sent. The email is queued and usually arrives within minutes.",
         "sentAt": "Sent {date}{n, plural, =1 {} other { · # times}}",
         "send": "Send",
@@ -1484,7 +1476,7 @@
       "status": {
         "AVAILABLE": "Unused",
         "ACTIVATED": "Activated",
-        "CANCELLED": "Cancelled",
+        "CANCELLED": "Canceled",
         "EXPIRED": "Expired"
       },
       "send": {
@@ -1575,7 +1567,6 @@
       "loadFailed": "Couldn't load the course.",
       "lessonNotFound": "This lesson was not found.",
       "backToCourse": "Back to the course",
-      "examElsewhere": "This lesson is an exam, edited in the exam composer.",
       "breadcrumb": "Position in the course",
       "chapterLabel": "Stage {module}",
       "lessonLabel": "Lesson {n} · {title}",
@@ -1598,7 +1589,7 @@
       "renameLesson": "Rename lesson",
       "deleteLesson": "Delete lesson",
       "confirmDeleteLesson": "Delete lesson \"{title}\" and its {count} activities",
-      "lessonMove": "Move lesson {title} to another chapter",
+      "lessonMove": "Move lesson {title} to another stage",
       "lessonEditShort": "Edit lesson",
       "lessonEdit": "Edit lesson {title}",
       "collapseModule": "Collapse stage {title}",
@@ -1659,12 +1650,10 @@
       "dragHandle": "Drag to reorder: {title}",
       "dragInstructions": "Press Space to pick this item up, use the arrow keys to move it, press Space again to drop it, Esc to cancel.",
       "loadFailed": "Could not load the course.",
-      "activitiesEmpty": "This lesson has no activities. It needs at least one before you can publish.",
       "points": "{n} pts",
       "confirmDeleteActivity": "Delete activity?",
       "deleteActivity": "Delete activity {title}",
       "activityType": "Activity type",
-      "addActivity": "Add activity",
       "courseWorld": "World of the course",
       "courseWorldAuto": "Not chosen: the app picks a world.",
       "courseWorldHint": "Students see this course as a planet on the world screen. Publish again after changing it.",
@@ -1741,10 +1730,7 @@
         "flashcardEmpty": "Card {n} is missing its front or back."
       },
       "back": "← Back to course",
-      "unknownType": "Unknown activity type.",
       "unreadable": "Couldn't read this activity. Reload the page.",
-      "newTitle": "New activity: {type}",
-      "editTitle": "Edit activity: {type}",
       "title": "Activity title",
       "points": "Points",
       "pointsHint": "Empty = default points.",
@@ -1823,7 +1809,6 @@
       "graphInvalid": "A graph needs at least one expression and numeric x min, x max, y min, y max.",
       "backToExam": "← Back to exam",
       "lessonNotFound": "This lesson was not found. It may have just been deleted.",
-      "writingExamOnly": "Writing tasks are only available in exams.",
       "section": "Section (skill)",
       "sectionHint": "For example Listening, Reading. Each section is a tab in the exam room; leave empty to put the question in an unnamed section, which students see as \"Part 1\", \"Part 2\"…",
       "dialogue": {
@@ -2022,7 +2007,7 @@
         "kind": {
           "TOPUP": "VNPAY top-up",
           "CODE_ISSUE": "Code batch",
-          "CODE_CANCEL_REFUND": "Cancelled code refund",
+          "CODE_CANCEL_REFUND": "Canceled code refund",
           "MANUAL_ADJUST": "Moov adjustment"
         },
         "appendOnly": "The ledger is append-only: nothing is edited or deleted. Each row shows the balance after it.",
@@ -2054,7 +2039,7 @@
         "pendingLong": "VNPAY has not confirmed the {credits}-credit order yet. If you paid, the credits are added automatically once the payment is reconciled (every 5 minutes).",
         "check": "Check again",
         "paid": "{credits} credits were added to your wallet.",
-        "failed": "The {credits}-credit order was not paid or was cancelled. No credits were added.",
+        "failed": "The {credits}-credit order was not paid or was canceled. No credits were added.",
         "expired": "The {credits}-credit order expired before payment.",
         "again": "Top up again",
         "retry": "Try again",
@@ -2135,7 +2120,6 @@
       "saveTime": "Save",
       "cancel": "Cancel",
       "pointsValue": "{n, plural, one {# point} other {# points}}",
-      "questionsValue": "{n, plural, one {# question} other {# questions}}",
       "sections": "Exam sections",
       "unnamed": "Part {n}",
       "sectionEmptyShort": "No questions yet",
@@ -2346,7 +2330,7 @@
       },
       "pricing": {
         "metaTitle": "Moov App pricing: pay per code, no monthly fee",
-        "metaDescription": "Centers spend credit only when they create codes, set their own price for parents and keep all code sales. Unused codes can be cancelled for a full credit refund.",
+        "metaDescription": "Centers spend credit only when they create codes, set their own price for parents and keep all code sales. Unused codes can be canceled for a full credit refund.",
         "ctaTitle": "Start for free",
         "ctaLead": "Registering costs nothing; you spend credit only when you create codes.",
         "ctaSecondary": "See features"
@@ -2401,7 +2385,7 @@
       "step3Title": "Students scan and learn",
       "step3Body": "Scan the QR, sign in with a one-time code, go straight into the course's world. Progress stays on renewal.",
       "pricingTitle": "Pay per code, no monthly fee",
-      "pricingLead": "Your center spends credit only when it creates codes. Unused codes can be cancelled for a full credit refund.",
+      "pricingLead": "Your center spends credit only when it creates codes. Unused codes can be canceled for a full credit refund.",
       "price1Tag": "Centers",
       "price1Title": "Code credit",
       "price1Amount": "1 USD",
@@ -2433,7 +2417,7 @@
       "faq2Q": "How soon do students get an app?",
       "faq2A": "Register and set your password from the email, and your app is live at yourcenter.app.moovpark.com. Set its name, logo and color in the admin pages.",
       "faq3Q": "Do we get credit back for unused codes?",
-      "faq3A": "Yes. Codes not yet activated can be cancelled in the admin pages, and the credit goes back to your wallet in full.",
+      "faq3A": "Yes. Codes not yet activated can be canceled in the admin pages, and the credit goes back to your wallet in full.",
       "faq4Q": "What devices do students use?",
       "faq4A": "Any phone, tablet or laptop with a browser. They install it to the home screen like an app, no App Store needed.",
       "faq5Q": "Who can see student data?",
@@ -2458,7 +2442,7 @@
       "featEmailTitle": "Email codes",
       "featEmailBody": "Paste a list of parent emails; each gets one code.",
       "featCancelTitle": "Cancel and refund",
-      "featCancelBody": "Unactivated codes can be cancelled; the credit returns to your wallet.",
+      "featCancelBody": "Unactivated codes can be canceled; the credit returns to your wallet.",
       "featBrandTitle": "Your own brand",
       "featBrandBody": "App name, logo, main color. The icon on students’ home screens is your logo.",
       "featTeamTitle": "Teachers",
@@ -2696,7 +2680,7 @@
         "s5Title": "5. Children",
         "s5Body": "Children use Moov App with the consent and supervision of a parent or guardian. The first time a student enters a center, the student (or parent) agrees to these terms and the privacy policy.",
         "s6Title": "6. For centers",
-        "s6Body": "Centers spend credit to create codes, top up credit through VNPAY and set their own price for parents. A code that has not been activated can be cancelled and the credit charged for it is refunded in full. The credit price for a batch is the price at the time the batch was created.\n\nCenters are responsible for the lessons they write and must not publish content that is unlawful or unsuitable for children.",
+        "s6Body": "Centers spend credit to create codes, top up credit through VNPAY and set their own price for parents. A code that has not been activated can be canceled and the credit charged for it is refunded in full. The credit price for a batch is the price at the time the batch was created.\n\nCenters are responsible for the lessons they write and must not publish content that is unlawful or unsuitable for children.",
         "s7Title": "7. Suspension and removal of content",
         "s7Body": "When there is a complaint or a violation, Moov may suspend a center or remove the offending content. Removed content stops at once for every center; students who already activated a code from a suspended center can keep learning until the code ends.",
         "s8Title": "8. Changes and contact",
@@ -2716,7 +2700,7 @@
         "s3Title": "3. What we use it for",
         "s3Body": "Data is only used to provide the learning service: signing in, opening courses, scoring, streaks and rankings, progress reports for the student’s center, and preventing account sharing.",
         "s4Title": "4. Cookies and tracking",
-        "s4Body": "Moov App only uses necessary cookies: to keep you signed in, remember your language and identify your device. The public pages use no advertising cookies and no behavioural tracking tools.",
+        "s4Body": "Moov App only uses necessary cookies: to keep you signed in, remember your language and identify your device. The public pages use no advertising cookies and no behavioral tracking tools.",
         "s5Title": "5. Who receives data",
         "s5Body": "The center where a student learns can see that student’s progress and scores. Moov uses a few service providers to operate (sending one-time codes and email, VNPAY payments, storage); they only process data on Moov’s instructions to deliver the service. Moov does not sell students’ data.",
         "s6Title": "6. Rights of parents and students",
@@ -2806,7 +2790,7 @@
       "safe5Title": "Expiring media links",
       "safe5Body": "Images and audio play through links that expire after 1 hour, so bulk downloading is hard.",
       "safe6Title": "Activity log",
-      "safe6Body": "Creating batches, cancelling codes, branding changes and device resets are all logged.",
+      "safe6Body": "Creating batches, canceling codes, branding changes and device resets are all logged.",
       "opsTitle": "Light day-to-day running",
       "opsLead": "The daily work of a center owner, in one admin area.",
       "ops1Title": "Invite teachers",

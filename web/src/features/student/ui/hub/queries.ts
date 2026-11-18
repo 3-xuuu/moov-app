@@ -65,8 +65,6 @@ export function mapCourseId(home: StudentHomeData | undefined): string | undefin
   return home?.resume?.courseId ?? home?.courses?.[0]?.course?.courseId;
 }
 
-export { useNow } from '@/shared/useNow';
-
 const DAY = 86_400_000;
 
 /** Số ngày còn học được (làm tròn lên), null nếu chưa biết giờ hoặc không có hạn. */

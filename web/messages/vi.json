@@ -4,8 +4,7 @@
     "loading": "Đang tải…",
     "retry": "Thử lại",
     "signOut": "Đăng xuất",
-    "signIn": "Đăng nhập",
-    "registerCenter": "Đăng ký trung tâm"
+    "signIn": "Đăng nhập"
   },
   "errors": {
     "generic": "Có lỗi xảy ra. Hãy thử lại sau ít phút.",
@@ -87,6 +86,8 @@
     "DEVICE_NOT_REGISTERED": "Máy này chưa được đăng ký. Đăng ký máy ở mục Thiết bị trong menu Em.",
     "ANSWER_INVALID": "Câu trả lời chưa hợp lệ. Hãy kiểm tra lại.",
     "ATTEMPT_ID_REUSED": "Lần nộp này bị trùng. Hãy tải lại trang rồi thử lại.",
+    "INVALID_QUERY": "Từ khoá tìm tối đa 100 ký tự.",
+    "NOT_FOUND": "Không tìm thấy.",
     "UNAUTHENTICATED": "Phiên đăng nhập đã hết. Hãy đăng nhập lại.",
     "DIRECTORY_INCOMPLETE": "Cần giới thiệu và khu vực trước khi hiển thị công khai.",
     "DIRECTORY_NOT_AVAILABLE": "Trung tâm này không lên danh bạ được.",
@@ -125,9 +126,7 @@
   },
   "platform": {
     "title": "Moov App",
-    "tagline": "Trung tâm tự tạo app học cho học sinh, không cần lập trình.",
-    "registerCta": "Đăng ký trung tâm",
-    "signInCta": "Đăng nhập"
+    "registerCta": "Đăng ký trung tâm"
   },
   "auth": {
     "shell": {
@@ -196,7 +195,6 @@
       "subtitle": "Mật khẩu mới thay mật khẩu cũ, và mọi thiết bị đang đăng nhập sẽ phải đăng nhập lại.",
       "password": "Mật khẩu mới",
       "confirm": "Nhập lại mật khẩu",
-      "passwordHint": "Từ 8 đến 64 ký tự.",
       "mismatch": "Hai mật khẩu chưa giống nhau.",
       "submit": "Lưu mật khẩu",
       "done": "Đã lưu mật khẩu. Bạn có thể đăng nhập.",
@@ -215,7 +213,6 @@
       "empty": "Tài khoản này chưa thuộc trung tâm nào. Nếu bạn là giáo viên, hãy mở link mời trong email.",
       "library": "Kho giáo trình Moov",
       "moovAdmin": "Moov admin",
-      "moovAdminHint": "Trung tâm, credit, cài đặt và nhật ký",
       "owner": "Chủ trung tâm",
       "teacher": "Giáo viên",
       "subtitleAdmin": "{count, plural, other {Tài khoản của bạn thuộc # trung tâm và có quyền Moov admin.}}",
@@ -232,7 +229,6 @@
   },
   "student": {
     "title": "Kích hoạt khoá học",
-    "comingSoon": "App học sinh đang được xây dựng.",
     "login": {
       "title": "Đăng nhập",
       "identifier": "Số điện thoại hoặc email",
@@ -259,7 +255,6 @@
       "doneRenewed": "Đã gia hạn khoá \"{course}\" tại {center}. Tiến độ cũ được giữ nguyên.",
       "done": "Bạn đã có khoá \"{course}\" tại {center}.",
       "until": "học đến {date}",
-      "toHome": "Về trang khoá học",
       "another": "Nhập mã khác",
       "signedInAs": "Đang đăng nhập: {contact}",
       "signOut": "Đổi tài khoản",
@@ -1045,7 +1040,6 @@
       "TEACHER": "Giáo viên"
     },
     "gate": {
-      "signInTitle": "Cần đăng nhập",
       "notMemberTitle": "Không vào được trung tâm này",
       "notMemberBody": "Tài khoản đang đăng nhập không thuộc {name}. Nếu bạn vừa được mời, hãy mở link trong email trước.",
       "switchAccount": "Đăng nhập tài khoản khác",
@@ -1379,8 +1373,7 @@
         "notEnough": "Số dư không đủ: cần {total} credit, đang có {balance}.",
         "submit": "Tạo {quantity} mã",
         "cancel": "Đóng",
-        "created": "Đã tạo lô {quantity} mã.",
-        "libraryCourse": "{title} (Kho Moov)"
+        "created": "Đã tạo lô {quantity} mã."
       },
       "printPage": {
         "back": "Về lô {number}",
@@ -1413,7 +1406,7 @@
             "validUntil": "Valid until the end of {date}.",
             "instruction": "Scan QR · sign in · tap Activate",
             "link": "Scan the QR code or enter the code at",
-            "footer": "Page {page}/{pages} · Batch #{number} · printed {date} · moovpark.com"
+            "footer": "Page {page}/{pages} · Batch {number} · printed {date} · moovpark.com"
           }
         }
       },
@@ -1469,7 +1462,6 @@
         "shown": "Đang hiện {shown} trên {total} mã",
         "loadMore": "Xem thêm",
         "secretNote": "Ai có mã là dùng được. Chỉ gửi cho đúng phụ huynh.",
-        "sendToParents": "Gửi mã cho phụ huynh",
         "sentNotice": "Đã gửi mã số {seq}. Thư vào hàng đợi, thường tới trong vài phút.",
         "sentAt": "Đã gửi {date}{n, plural, =1 {} other { · # lần}}",
         "send": "Gửi",
@@ -1575,7 +1567,6 @@
       "loadFailed": "Không tải được khoá học.",
       "lessonNotFound": "Không tìm thấy bài học này.",
       "backToCourse": "Về khoá học",
-      "examElsewhere": "Bài học này là đề thi, soạn ở màn soạn đề.",
       "breadcrumb": "Vị trí trong khoá",
       "chapterLabel": "Chặng {module}",
       "lessonLabel": "Bài {n} · {title}",
@@ -1659,12 +1650,10 @@
       "dragHandle": "Kéo để đổi thứ tự: {title}",
       "dragInstructions": "Nhấn Space để nhấc mục này, dùng phím mũi tên để di chuyển, nhấn Space lần nữa để thả, Esc để huỷ.",
       "loadFailed": "Không tải được khoá học.",
-      "activitiesEmpty": "Bài học này chưa có bài tập. Cần ít nhất một bài tập mới xuất bản được.",
       "points": "{n} điểm",
       "confirmDeleteActivity": "Xoá bài tập?",
       "deleteActivity": "Xoá bài tập {title}",
       "activityType": "Loại bài tập",
-      "addActivity": "Thêm bài tập",
       "courseWorld": "Thế giới của khoá",
       "courseWorldAuto": "Chưa chọn: app tự chọn một thế giới.",
       "courseWorldHint": "Học sinh thấy khoá này là một hành tinh trên màn chọn thế giới. Đổi xong cần xuất bản lại.",
@@ -1741,10 +1730,7 @@
         "flashcardEmpty": "Thẻ {n} còn thiếu mặt trước hoặc mặt sau."
       },
       "back": "← Về khoá học",
-      "unknownType": "Loại bài tập không hợp lệ.",
       "unreadable": "Không đọc được nội dung bài tập này. Hãy tải lại trang.",
-      "newTitle": "Thêm bài tập: {type}",
-      "editTitle": "Sửa bài tập: {type}",
       "title": "Tên bài tập",
       "points": "Điểm",
       "pointsHint": "Để trống = điểm mặc định.",
@@ -1823,7 +1809,6 @@
       "graphInvalid": "Đồ thị cần ít nhất một biểu thức và bốn giá trị x min, x max, y min, y max là số.",
       "backToExam": "← Về đề thi",
       "lessonNotFound": "Không tìm thấy bài học này. Có thể nó vừa bị xoá.",
-      "writingExamOnly": "Bài viết chỉ dùng trong đề thi.",
       "section": "Phần (kỹ năng)",
       "sectionHint": "Ví dụ Listening, Reading. Mỗi phần là một thẻ trong phòng thi; để trống thì câu vào phần không tên, học sinh thấy \"Phần 1\", \"Phần 2\"…",
       "dialogue": {
@@ -2135,7 +2120,6 @@
       "saveTime": "Lưu",
       "cancel": "Huỷ",
       "pointsValue": "{n} điểm",
-      "questionsValue": "{n} câu",
       "sections": "Các phần của đề",
       "unnamed": "Phần {n}",
       "sectionEmptyShort": "Chưa có câu",

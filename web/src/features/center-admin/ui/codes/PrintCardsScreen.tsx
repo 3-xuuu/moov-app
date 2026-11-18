@@ -75,7 +75,7 @@ function PrintEditor({ batch }: { batch: Batch }) {
   const defaultInstruction = t(`card.${lang}.instruction`);
   // Ô trống hoặc chỉ khoảng trắng là "dùng câu mặc định" (api cũng làm vậy): xem trước phải in đúng câu sẽ ra PDF.
   const typed = custom ?? defaultInstruction;
-  const instruction = typed.trim() === '' ? defaultInstruction : typed;
+  const instruction = typed.trim() === '' ? defaultInstruction : typed.trim();
 
   const query = new URLSearchParams({ world: String(showWorld && world !== undefined), cutLines: String(cutLines), lang });
   if (custom !== null && custom.trim() !== '') query.set('instruction', custom.trim());

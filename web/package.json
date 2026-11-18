@@ -9,6 +9,7 @@
     "start": "next start -p 3000",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "i18n": "node scripts/check-i18n.mjs",
     "e2e": "playwright test",
     "gen:api": "openapi-typescript http://localhost:8080/v3/api-docs -o src/shared/api/schema.d.ts"
   },

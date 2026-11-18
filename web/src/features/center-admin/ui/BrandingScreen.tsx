@@ -37,13 +37,23 @@ export function BrandingScreen() {
   const errorText = useErrorMessage();
   const branding = useQuery({ queryKey: BRANDING_KEY, queryFn: () => api.get<Branding>('/api/admin/branding') });
 
-  if (branding.isPending) return <p className="text-sm text-muted">{tCommon('loading')}</p>;
-  if (branding.isError) {
+  // Đang tải hay lỗi vẫn có tiêu đề trang: người đọc màn hình và bố cục không thấy trang "mất" rồi "hiện".
+  if (branding.isPending || branding.isError) {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{errorText(branding.error)}</Notice>
-        <Button onClick={() => branding.refetch()}>{tCommon('retry')}</Button>
-      </div>
+      <>
+        <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">{t('title')}</h1>
+        <p className="mt-1 max-w-[640px] text-sm text-muted">{t('subtitle')}</p>
+        <div className="mt-6">
+          {branding.isPending ? (
+            <p className="text-sm text-muted">{tCommon('loading')}</p>
+          ) : (
+            <div className="flex flex-col items-start gap-3">
+              <Notice tone="error">{errorText(branding.error)}</Notice>
+              <Button onClick={() => branding.refetch()}>{tCommon('retry')}</Button>
+            </div>
+          )}
+        </div>
+      </>
     );
   }
   return <BrandingEditor saved={branding.data} title={t('title')} subtitle={t('subtitle')} />;
@@ -184,7 +194,6 @@ function NameColorFields(props: { appName: string; color: string; colorValid: bo
               props.onColor(typed === '' || typed.startsWith('#') ? typed : `#${typed}`);
             }}
             placeholder={DEFAULT_COLOR}
-            maxLength={7}
             spellCheck={false}
             autoCapitalize="none"
             aria-invalid={props.colorValid ? undefined : true}
@@ -226,7 +235,9 @@ function LogoPanel({ saved }: { saved: Branding }) {
       form.append('file', file);
       return api.putForm<Branding>('/api/admin/branding/logo', form);
     },
-    onSuccess: (data) => {
+    onSuccess: (data, file) => {
+      // Tên file chỉ hiện khi file đó đã thành logo: tải lỗi thì không ghép tên file bị từ chối với logo cũ.
+      setFileName(file.name);
       queryClient.setQueryData(BRANDING_KEY, data);
       router.refresh();
     },
@@ -237,10 +248,7 @@ function LogoPanel({ saved }: { saved: Branding }) {
     event.target.value = '';
     if (!file) return;
     setTooLarge(file.size > MAX_LOGO_BYTES);
-    if (file.size <= MAX_LOGO_BYTES) {
-      setFileName(file.name);
-      upload.mutate(file);
-    }
+    if (file.size <= MAX_LOGO_BYTES) upload.mutate(file);
   }
 
   const logoUrl = saved.logoUrl;

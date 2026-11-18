@@ -5,7 +5,8 @@ import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
-import { daysLeft, preparingCourses, useNow, type Enrollment, type StudentHomeData } from './queries';
+import { useNow } from '@/shared/useNow';
+import { daysLeft, preparingCourses, type Enrollment, type StudentHomeData } from './queries';
 import { CARD, FOCUS, H2 } from './styles';
 
 /**
