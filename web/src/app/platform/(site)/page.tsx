@@ -68,10 +68,10 @@ export default async function PlatformHomePage() {
         {/* Máy tính: khung hero theo đúng tỉ lệ 16:9 của ảnh nên ảnh hiện đủ, không bị cắt trên dưới ở màn rộng (từ xl; dưới đó dùng min-h, vì min-h kết hợp tỉ lệ sẽ kéo rộng khung quá màn hình). */}
         <section className="relative isolate overflow-hidden bg-site-navy-deep pt-16 text-white lg:min-h-[800px] xl:aspect-video xl:min-h-0 xl:pt-[76px]">
           <img
-            src="/site/hero-worlds.webp"
+            src="/site/hero-worlds-hd.webp"
             alt={t('heroAlt')}
-            width={1536}
-            height={864}
+            width={1672}
+            height={941}
             fetchPriority="high"
             className="absolute inset-x-0 top-0 -z-20 h-[394px] w-full max-w-none object-cover object-right sm:h-[484px] sm:object-center lg:inset-0 lg:h-full"
           />

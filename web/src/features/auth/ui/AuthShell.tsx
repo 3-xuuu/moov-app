@@ -23,9 +23,9 @@ export function AuthLogo({ className = 'h-9' }: { className?: string }) {
 /** Cột ảnh + cột form. Dưới 1024px bỏ cột ảnh, chỉ còn thanh logo trên form. */
 export function AuthSplit({ image, title, points, children }: { image: string; title: string; points: string[]; children: ReactNode }) {
   return (
-    <div className="grid flex-1 bg-site-paper-2 lg:grid-cols-[minmax(380px,38%)_1fr]">
+    <div className="grid flex-1 grid-cols-1 bg-site-paper-2 lg:grid-cols-[minmax(380px,38%)_minmax(0,1fr)]">
       <aside className="relative hidden overflow-hidden bg-site-night text-white lg:block">
-        <img src={image} alt="" width={540} height={864} fetchPriority="high" className="absolute inset-0 size-full object-cover" />
+        <img src={image} alt="" width={1024} height={1536} fetchPriority="high" className="absolute inset-0 size-full object-cover object-center" />
         <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,16,48,0)_40%,rgba(8,16,48,0.88)_100%)]" />
         <div className="relative flex h-full min-h-dvh flex-col justify-between p-8 xl:p-10">
           <span className="w-fit rounded-2xl bg-white px-4 py-2.5 shadow-[0_8px_24px_rgba(8,16,48,0.25)]">

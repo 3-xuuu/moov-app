@@ -33,7 +33,7 @@ export default async function EducatorsPage() {
         <FullHero
           title={t('b2bTitle')}
           lead={t('b2bLead')}
-          image={{ src: '/site/hero-worlds.webp', width: 1536, height: 864, alt: th('heroAlt') }}
+          image={{ src: '/site/hero-worlds-hd.webp', width: 1672, height: 941, alt: th('heroAlt') }}
           actions={
             <>
               <Link href={register.href} className={`${BTN_ORANGE} h-[52px] px-[22px] text-[15px] ${FOCUS_LIGHT}`}>

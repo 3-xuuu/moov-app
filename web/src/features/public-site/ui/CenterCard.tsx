@@ -30,20 +30,20 @@ export function CenterCard({ center, href, appHost, labels }: { center: Director
   const vars: CSSProperties & { '--center': string } = { '--center': color };
 
   return (
-    <li className="flex">
+    <li className="flex min-w-0">
       <a
         href={href}
         style={vars}
         className="group flex w-full flex-col overflow-hidden rounded-3xl border border-site-line bg-white shadow-[0_6px_0_var(--site-lift)] transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy active:translate-y-0"
       >
-        <div aria-hidden="true" className="relative h-24 shrink-0 bg-(--center)">
+        <div aria-hidden="true" className="flex h-40 shrink-0 items-center justify-end bg-(--center) px-4">
           <img
             src={`/site/${world.planet}.webp`}
             alt=""
             width={190}
             height={190}
             loading="lazy"
-            className="absolute -top-3 right-4 size-[120px] object-contain drop-shadow-[0_8px_12px_rgba(0,0,0,0.25)] transition-transform duration-300 ease-out group-hover:-translate-y-1.5 group-hover:rotate-6 motion-reduce:transition-none motion-reduce:group-hover:transform-none"
+            className="size-[120px] object-contain drop-shadow-[0_8px_12px_rgba(0,0,0,0.25)] transition-transform duration-300 ease-out group-hover:-translate-y-1.5 group-hover:rotate-6 motion-reduce:transition-none motion-reduce:group-hover:transform-none"
           />
         </div>
         <div className="flex flex-1 flex-col gap-4 px-6 pb-6">

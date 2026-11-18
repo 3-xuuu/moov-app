@@ -18,7 +18,7 @@ export default async function LoginPage({ searchParams }: Props) {
   const t = await getTranslations('auth');
 
   return (
-    <AuthSplit image="/site/auth-login.webp" title={t('shell.loginTitle')} points={[t('shell.loginP1'), t('shell.loginP2')]}>
+    <AuthSplit image="/site/auth-login-hd.webp" title={t('shell.loginTitle')} points={[t('shell.loginP1'), t('shell.loginP2')]}>
       <AuthPanel title={t('login.title')} subtitle={t('login.subtitle')}>
         <LoginForm next={next} />
         <p className="mt-5 text-center text-sm text-site-muted">

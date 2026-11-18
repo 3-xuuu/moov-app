@@ -73,23 +73,23 @@ export default async function CenterProfilePage({ params }: { params: Promise<Pa
       />
       <SiteHeader area="family" current="parents" />
       <main style={vars}>
-        <section className="relative overflow-hidden bg-(--center)">
-          <img src={`/site/${world.planet}.webp`} alt="" width={190} height={190} className="site-float pointer-events-none absolute -top-6 -right-6 size-[180px] object-contain opacity-90 drop-shadow-[0_12px_18px_rgba(0,0,0,0.25)] md:right-16 md:size-[260px] lg:right-32 lg:size-[320px]" />
-          <div className="mx-auto max-w-[1440px] px-4 pt-6 pb-24 sm:px-8 lg:px-20 lg:pt-8 lg:pb-28">
+        <section className="bg-(--center) pb-20">
+          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-6 sm:px-8 lg:px-20 lg:py-8">
             <Link href="/parents" className={`inline-flex h-11 items-center gap-2 rounded-full bg-white/90 px-4 font-display text-sm font-bold text-site-night transition-colors hover:bg-white ${FOCUS}`}>
               <ArrowRightIcon size={16} stroke={2.4} className="rotate-180" />
               {p('back')}
             </Link>
+            <img src={`/site/${world.planet}.webp`} alt="" width={190} height={190} className="site-float pointer-events-none size-20 shrink-0 object-contain drop-shadow-[0_12px_18px_rgba(0,0,0,0.25)] sm:size-36 lg:size-44" />
           </div>
         </section>
 
-        <section className="mx-auto -mt-16 max-w-[1440px] px-4 sm:px-8 lg:-mt-20 lg:px-20">
+        <section className="relative z-10 mx-auto -mt-20 max-w-[1440px] px-4 sm:px-8 lg:px-20">
           <div className="rounded-3xl border border-site-line bg-white p-6 shadow-[0_6px_0_var(--site-lift)] md:p-10">
             <div className="flex flex-col gap-6 md:flex-row md:items-center md:gap-8">
               {center.logoUrl ? (
-                <img src={center.logoUrl} alt="" width={112} height={112} className="-mt-16 size-28 shrink-0 rounded-3xl bg-white object-contain p-2 ring-4 ring-white md:mt-0 md:ring-0" />
+                <img src={center.logoUrl} alt="" width={112} height={112} className="size-28 shrink-0 rounded-3xl bg-white object-contain p-2" />
               ) : (
-                <span aria-hidden="true" className="-mt-16 flex size-28 shrink-0 items-center justify-center rounded-3xl font-display text-[40px] font-extrabold ring-4 ring-white md:mt-0 md:ring-0" style={{ background: color, color: inkOn(color) }}>
+                <span aria-hidden="true" className="flex size-28 shrink-0 items-center justify-center rounded-3xl font-display text-[40px] font-extrabold" style={{ background: color, color: inkOn(color) }}>
                   {initials(center.name)}
                 </span>
               )}
@@ -103,7 +103,7 @@ export default async function CenterProfilePage({ params }: { params: Promise<Pa
               </div>
             </div>
 
-            <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_380px] lg:gap-12">
+            <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12">
               <div>
                 <h2 className="font-display text-xl font-extrabold">{p('about')}</h2>
                 <p className="mt-3 max-w-[680px] text-base leading-[1.7] break-words whitespace-pre-line text-site-text-2 md:text-lg">{center.description}</p>
@@ -126,8 +126,8 @@ export default async function CenterProfilePage({ params }: { params: Promise<Pa
                 <h2 className="font-display text-2xl leading-[1.2] font-extrabold">{p('ctaTitle', { name: center.name })}</h2>
                 <p className="text-[15px] leading-[1.6] text-site-sky-text">{p('ctaBody')}</p>
                 <a href={appUrl} className={`${BTN_ORANGE} h-[52px] px-[22px] text-[15px] ${FOCUS_LIGHT}`}>
-                  {p('openApp')}
-                  <ArrowRightIcon size={18} stroke={2.4} />
+                  <span className="min-w-0 text-center whitespace-normal">{p('openApp')}</span>
+                  <ArrowRightIcon size={18} stroke={2.4} className="shrink-0" />
                 </a>
                 <a href={centerUrl(origin, center.slug, '/activate')} className={`${BTN_OUTLINE_LIGHT} h-[52px] px-[22px] text-[15px] ${FOCUS_LIGHT}`}>
                   {p('activate')}

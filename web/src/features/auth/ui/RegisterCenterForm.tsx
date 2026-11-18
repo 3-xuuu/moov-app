@@ -66,7 +66,7 @@ export function RegisterCenterForm({ appDomain }: { appDomain: string }) {
   const formError = register.isError && !slugError ? errorText(register.error) : undefined;
 
   return (
-    <AuthSplit image="/site/auth-register.webp" title={tShell('registerTitle')} points={[tShell('registerP1'), tShell('registerP2'), tShell('registerP3')]}>
+    <AuthSplit image="/site/auth-register-hd.webp" title={tShell('registerTitle')} points={[tShell('registerP1'), tShell('registerP2'), tShell('registerP3')]}>
       <AuthPanel title={t('title')} subtitle={t('subtitle')} cta="orange" wide>
         <form onSubmit={submit} className="flex flex-col gap-4">
           {formError ? <Notice tone="error">{formError}</Notice> : null}

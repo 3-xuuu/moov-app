@@ -35,7 +35,7 @@ export default async function StartPage() {
         <FullHero
           title={t('title')}
           lead={t('lead')}
-          image={{ src: '/site/hero-worlds.webp', width: 1536, height: 864, alt: th('heroAlt') }}
+          image={{ src: '/site/hero-worlds-hd.webp', width: 1672, height: 941, alt: th('heroAlt') }}
           actions={
             <>
               <Link href={PASS_CODE_HREF} className={`${BTN_ORANGE} h-[52px] px-[22px] text-[15px] ${FOCUS_LIGHT}`}>
