@@ -1,9 +1,9 @@
-FROM node:22-alpine AS deps
+FROM node:26-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
@@ -13,7 +13,7 @@ RUN npm run build
 # Chỉ chép output standalone (server.js + node_modules tối thiểu), không chép mã nguồn.
 # HOSTNAME phải là 0.0.0.0: với 127.0.0.1, Next 16 coi URL rewrite của src/proxy.ts là host
 # ngoài (localhost ≠ 127.0.0.1) và proxy lại chính nó, mọi trang ra 404.
-FROM node:22-alpine
+FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
