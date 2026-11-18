@@ -2198,6 +2198,9 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
             url?: string;
+            /** Format: int32 */
+            usedInLessons?: number;
+            inUse?: boolean;
         };
         LibraryCourse: {
             /** Format: uuid */
@@ -4357,6 +4360,7 @@ export interface operations {
         parameters: {
             query?: {
                 kind?: string;
+                q?: string;
                 page?: number;
                 size?: number;
             };

@@ -224,3 +224,24 @@ export const ChevronRightIcon = () => (
     <path d="m6 3.5 4.5 4.5L6 12.5" />
   </Icon>
 );
+
+export const UploadIcon = () => (
+  <Icon>
+    <path d="M8 10V2M5 5l3-3 3 3M3 13h10" />
+  </Icon>
+);
+
+export const SearchIcon = () => (
+  <Icon>
+    <circle cx="7" cy="7" r="4.5" />
+    <path d="m10.5 10.5 3 3" />
+  </Icon>
+);
+
+export const MusicIcon = ({ size = 16 }: { size?: number }) => (
+  <Icon width={size} height={size}>
+    <path d="M6 12.5V3.5l7-1.5v9" />
+    <circle cx="4.5" cy="12.5" r="1.75" />
+    <circle cx="11.5" cy="11" r="1.75" />
+  </Icon>
+);

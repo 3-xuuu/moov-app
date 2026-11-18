@@ -36,6 +36,33 @@ class MediaStore {
     record Asset(UUID id, String kind, String contentType, long sizeBytes, String originalName, String storageKey, Instant createdAt) {
     }
 
+    /**
+     * Một dòng của danh sách: file kèm tình trạng dùng. Tách khỏi {@link Asset} để các câu SELECT một file (đăng ký, xoá) không
+     * mang một số "đang dùng" mà chúng không tính.
+     *
+     * @param usedInLessons số bài học đang dùng file ở bản nháp
+     * @param inUse         đang dùng ở bản nháp HOẶC bản xuất bản mới nhất: đúng điều kiện chặn xoá ({@link #IN_USE})
+     */
+    record Listed(Asset asset, int usedInLessons, boolean inUse) {
+    }
+
+    /**
+     * Điều kiện "đang dùng" của media {@code m}, MỘT chỗ cho cả lệnh xoá và danh sách (nhãn "Chưa dùng" không được nói an toàn để
+     * xoá khi lệnh xoá sẽ từ chối). Đang dùng: có trong bản nháp của một bài, hoặc trong bản xuất bản MỚI NHẤT của một khoá (học
+     * sinh đang đọc bản đó). Khoá đã bị Moov admin gỡ vì khiếu nại không tính: nếu tính, media của khoá bị gỡ sẽ không bao giờ xoá
+     * được và không lấy lại được quota.
+     */
+    private static final String IN_USE = """
+            (EXISTS (SELECT 1 FROM activity_media am
+                       JOIN activities a ON a.id = am.activity_id
+                       JOIN courses c ON c.id = a.course_id AND c.removed_at IS NULL
+                      WHERE am.media_id = m.id)
+             OR EXISTS (SELECT 1 FROM course_version_media vm
+                          JOIN course_versions v ON v.id = vm.version_id
+                          JOIN courses c ON c.id = v.course_id AND c.removed_at IS NULL
+                         WHERE vm.media_id = m.id
+                           AND v.version = (SELECT max(version) FROM course_versions WHERE course_id = v.course_id)))""";
+
     /** @param centerId trung tâm sở hữu file, để trả quota và ghi nhật ký khi Moov admin gỡ */
     record RemovedMedia(UUID centerId, Asset asset) {
     }
@@ -132,21 +159,8 @@ class MediaStore {
         jdbc.sql("SELECT id FROM media_assets WHERE id = :id AND center_id = :center FOR UPDATE")
                 .param("id", assetId).param("center", centerId).query(UUID.class).optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "MEDIA_NOT_FOUND", "Không tìm thấy file."));
-        // Đang dùng: có trong bản nháp của một bài, hoặc trong bản xuất bản MỚI NHẤT của một khoá (học sinh đang đọc bản đó).
-        // Khoá đã bị Moov admin gỡ vì khiếu nại không tính: nếu tính, media của khoá bị gỡ sẽ không bao giờ xoá được và
-        // không lấy lại được quota. Chỉ xét media của trung tâm này, nên id của trung tâm khác vẫn là 404 bên dưới, không lộ gì.
-        boolean inUse = jdbc.sql("""
-                        SELECT EXISTS (SELECT 1 FROM media_assets m
-                                         JOIN activity_media am ON am.media_id = m.id
-                                         JOIN activities a ON a.id = am.activity_id
-                                         JOIN courses c ON c.id = a.course_id AND c.removed_at IS NULL
-                                        WHERE m.id = :id AND m.center_id = :center)
-                            OR EXISTS (SELECT 1 FROM media_assets m
-                                         JOIN course_version_media vm ON vm.media_id = m.id
-                                         JOIN course_versions v ON v.id = vm.version_id
-                                         JOIN courses c ON c.id = v.course_id AND c.removed_at IS NULL
-                                        WHERE m.id = :id AND m.center_id = :center
-                                          AND v.version = (SELECT max(version) FROM course_versions WHERE course_id = v.course_id))""")
+        // Đang dùng: xem IN_USE. Chỉ xét media của trung tâm này, nên id của trung tâm khác vẫn là 404 ở trên, không lộ gì.
+        boolean inUse = jdbc.sql("SELECT " + IN_USE + " FROM media_assets m WHERE m.id = :id AND m.center_id = :center")
                 .param("id", assetId).param("center", centerId).query(Boolean.class).single();
         if (inUse) {
             throw new ApiException(HttpStatus.CONFLICT, "MEDIA_IN_USE", "File đang được dùng trong bài học. Gỡ khỏi bài trước khi xoá.");
@@ -253,17 +267,35 @@ class MediaStore {
                 .param("keys", keys).query(String.class).list());
     }
 
-    /** @param kind null là cả hai loại */
+    /** Bộ lọc của danh sách (MỘT chỗ cho cả đếm và lấy trang, để tổng luôn khớp với các dòng trả về). */
+    private static final String LIST_FILTER = """
+            m.center_id = :c AND (CAST(:kind AS varchar) IS NULL OR m.kind = :kind)
+            AND (CAST(:q AS varchar) IS NULL OR position(vn_fold(CAST(:q AS varchar)) IN vn_fold(m.original_name)) > 0)""";
+
+    /**
+     * @param kind null là cả hai loại
+     * @param query tìm theo tên file, không phân biệt hoa thường và dấu (như danh bạ, {@code vn_fold}); null hoặc rỗng là không lọc.
+     *              Dùng {@code position} chứ không {@code LIKE} để % và _ trong tên không thành ký tự đại diện.
+     */
     @Transactional(readOnly = true)
-    PageResponse<Asset> list(UUID centerId, String kind, Paging paging) {
-        long total = jdbc.sql("SELECT count(*) FROM media_assets WHERE center_id = :c AND (CAST(:kind AS varchar) IS NULL OR kind = :kind)")
-                .param("c", centerId).param("kind", kind).query(Long.class).single();
-        List<Asset> items = jdbc.sql("""
-                        SELECT id, kind, content_type, size_bytes, original_name, storage_key, created_at
-                          FROM media_assets WHERE center_id = :c AND (CAST(:kind AS varchar) IS NULL OR kind = :kind)
-                         ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset""")
-                .param("c", centerId).param("kind", kind).param("limit", paging.size()).param("offset", paging.offset())
-                .query(MediaStore::map).list();
+    PageResponse<Listed> list(UUID centerId, String kind, String query, Paging paging) {
+        String q = query == null || query.isBlank() ? null : query.trim();
+        long total = jdbc.sql("SELECT count(*) FROM media_assets m WHERE " + LIST_FILTER)
+                .param("c", centerId).param("kind", kind).param("q", q).query(Long.class).single();
+        // Hai câu con tính cho cả trang (không N+1), dùng index ix_activity_media_media.
+        List<Listed> items = jdbc.sql("""
+                        SELECT m.id, m.kind, m.content_type, m.size_bytes, m.original_name, m.storage_key, m.created_at,
+                               (SELECT count(DISTINCT a.lesson_id) FROM activity_media am
+                                  JOIN activities a ON a.id = am.activity_id
+                                  JOIN courses c ON c.id = a.course_id AND c.removed_at IS NULL
+                                 WHERE am.media_id = m.id) AS used_in_lessons,
+                               """ + IN_USE + """
+                                AS in_use
+                          FROM media_assets m""" + " WHERE " + LIST_FILTER + """
+
+                         ORDER BY m.created_at DESC, m.id LIMIT :limit OFFSET :offset""")
+                .param("c", centerId).param("kind", kind).param("q", q).param("limit", paging.size()).param("offset", paging.offset())
+                .query((rs, row) -> new Listed(map(rs, row), rs.getInt("used_in_lessons"), rs.getBoolean("in_use"))).list();
         return new PageResponse<>(items, paging.page(), paging.size(), total);
     }
 

@@ -44,6 +44,17 @@ test('thư viện media: tải ảnh và audio, báo lỗi dễ hiểu cho file 
   await page.getByRole('button', { name: 'Tất cả' }).click();
   await expect(page.getByText('meo.png')).toBeVisible();
 
+  // File chưa gắn vào bài nào ghi "Chưa dùng"; tìm theo tên không phân biệt hoa thường.
+  await expect(page.locator('li').filter({ hasText: 'meo.png' }).getByText('Chưa dùng')).toBeVisible();
+  const search = page.getByRole('searchbox', { name: 'Tìm theo tên file' });
+  await search.fill('XIN');
+  await expect(page.getByText('meo.png')).toHaveCount(0);
+  await expect(page.getByText('xin-chao.mp3')).toBeVisible();
+  await search.fill('khong-co-file-nay');
+  await expect(page.getByText('Không có file nào có tên chứa "khong-co-file-nay".')).toBeVisible();
+  await search.fill('');
+  await expect(page.getByText('meo.png')).toBeVisible();
+
   // Không phải ảnh hay audio: chặn ngay ở trình duyệt, không tải lên.
   await picker.setInputFiles({ name: 'bai.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7') });
   await expect(page.getByText('"bai.pdf" không phải ảnh hay audio được hỗ trợ.')).toBeVisible();

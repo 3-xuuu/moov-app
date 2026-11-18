@@ -51,15 +51,20 @@ class MediaController {
         return media.usage(context.centerId());
     }
 
-    /** @param kind {@code IMAGE} hoặc {@code AUDIO}; bỏ trống là cả hai */
+    /** @param kind {@code IMAGE} hoặc {@code AUDIO}; bỏ trống là cả hai. @param q tìm theo tên file (không phân biệt hoa thường và dấu) */
     @GetMapping
-    PageResponse<MediaService.MediaView> list(@RequestParam(required = false) String kind, @RequestParam(required = false) Integer page,
+    PageResponse<MediaService.MediaView> list(@RequestParam(required = false) String kind, @RequestParam(required = false) String q, @RequestParam(required = false) Integer page,
                                               @RequestParam(required = false) Integer size) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
         if (kind != null && !MediaSniffer.IMAGE.equals(kind) && !MediaSniffer.AUDIO.equals(kind)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "kind phải là IMAGE hoặc AUDIO.");
         }
-        return media.list(context.centerId(), kind, Paging.of(page, size));
+        // Cắt khoảng trắng TRƯỚC khi đo (store cũng cắt), đếm theo code point: chữ Việt dạng tổ hợp không tốn hai ký tự.
+        String term = q == null ? null : q.trim();
+        if (term != null && term.codePointCount(0, term.length()) > 100) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "q tối đa 100 ký tự.");
+        }
+        return media.list(context.centerId(), kind, term, Paging.of(page, size));
     }
 
     /**

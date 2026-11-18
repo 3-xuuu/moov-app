@@ -407,6 +407,25 @@ class MediaIT {
         mvc.perform(get("/api/admin/media").param("kind", "VIDEO").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isBadRequest());
     }
 
+    @Test
+    void searchByNameIgnoresCaseAndAccentsAndPercentIsNotAWildcard() throws Exception {
+        upload("a", ownerA, "Đảo-Ngôn-Ngữ.png", "image/png", file(PNG_HEAD, 50)).andExpect(status().isCreated());
+        upload("a", ownerA, "cup.png", "image/png", file(PNG_HEAD, 51)).andExpect(status().isCreated());
+        upload("a", ownerA, "100%.png", "image/png", file(PNG_HEAD, 52)).andExpect(status().isCreated());
+
+        mvc.perform(get("/api/admin/media").param("q", "dao ngon").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get("/api/admin/media").param("q", "DAO-NGON").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].originalName").value("Đảo-Ngôn-Ngữ.png"))
+                .andExpect(jsonPath("$.items[0].usedInLessons").value(0)).andExpect(jsonPath("$.items[0].inUse").value(false));
+        mvc.perform(get("/api/admin/media").param("q", "%").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].originalName").value("100%.png"));
+        mvc.perform(get("/api/admin/media").param("q", "x".repeat(101)).header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isBadRequest());
+        // Khoảng trắng hai đầu không tính vào độ dài: 100 chữ giữa 50 khoảng trắng vẫn hợp lệ.
+        mvc.perform(get("/api/admin/media").param("q", " ".repeat(50) + "x".repeat(100) + " ".repeat(50)).header("X-Forwarded-Host", host("a")).cookie(teacherA))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+    }
+
     // ── Quyền và tách trung tâm ───────────────────────────────────────────────
 
     @Test

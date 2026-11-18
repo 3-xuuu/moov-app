@@ -65,7 +65,7 @@ class MoovContentController {
     PageResponse<MediaService.MediaView> media(@RequestParam UUID center, @RequestParam(required = false) String kind,
                                                @RequestParam(required = false) Integer page,
                                                @RequestParam(required = false) Integer size) {
-        return media.list(center, kind, Paging.of(page, size));
+        return media.list(center, kind, null, Paging.of(page, size));
     }
 
     /** Gỡ hẳn một khoá khỏi kho, khỏi mọi app và chặn học sinh mở khoá. Gọi lặp vẫn 204, không ghi nhật ký lần hai. */

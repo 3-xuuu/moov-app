@@ -1,12 +1,14 @@
 'use client';
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { ApiError, api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { LockIcon, MusicIcon, SearchIcon, UploadIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
+import { StatusPill } from '@/shared/ui/StatusPill';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { formatBytes } from '@/shared/formatBytes';
 
@@ -16,6 +18,8 @@ type Usage = components['schemas']['Usage'];
 type Filter = 'ALL' | 'IMAGE' | 'AUDIO';
 
 const PAGE_SIZE = 24;
+const SEARCH_DELAY_MS = 300;
+const SEARCH_MAX = 100;
 const URL_REFRESH_MS = 50 * 60 * 1000;
 const FILTERS: Filter[] = ['ALL', 'IMAGE', 'AUDIO'];
 // Chỉ để hộp chọn file lọc sẵn; server mới là nơi quyết định loại file (đọc nội dung, không tin đuôi hay MIME).
@@ -33,6 +37,16 @@ export function MediaScreen() {
   const input = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [filter, setFilter] = useState<Filter>('ALL');
+  // Ô tìm: `typed` là chữ đang gõ, `search` là chữ đã chốt để hỏi api (chờ ngừng gõ, không hỏi từng phím).
+  const [typed, setTyped] = useState('');
+  const [search, setSearch] = useState('');
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (searchTimer.current) clearTimeout(searchTimer.current);
+    },
+    [],
+  );
   const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
@@ -40,9 +54,11 @@ export function MediaScreen() {
   const usage = useQuery({ queryKey: USAGE_KEY, queryFn: () => api.get<Usage>('/api/admin/media/usage') });
   const list = useInfiniteQuery({
     // Khoá riêng theo bộ lọc: mỗi bộ lọc là một danh sách khác.
-    queryKey: [...MEDIA_KEY, 'list', filter],
-    queryFn: ({ pageParam }) => api.get<MediaPage>('/api/admin/media', { page: pageParam, size: PAGE_SIZE, kind: filter === 'ALL' ? undefined : filter }),
+    queryKey: [...MEDIA_KEY, 'list', filter, search],
+    queryFn: ({ pageParam }) => api.get<MediaPage>('/api/admin/media', { page: pageParam, size: PAGE_SIZE, kind: filter === 'ALL' ? undefined : filter, q: search || undefined }),
     initialPageParam: 0,
+    // Giữ lưới cũ trong lúc tìm hoặc đổi bộ lọc: không thì mỗi lần gõ lưới biến mất rồi hiện lại, mất cả chỗ cuộn.
+    placeholderData: keepPreviousData,
     getNextPageParam: (last) => ((last.page ?? 0) + 1) * PAGE_SIZE < (last.total ?? 0) ? (last.page ?? 0) + 1 : undefined,
     // URL ký của ảnh và audio chỉ sống 1 giờ (plan mục 4.8): tab mở lâu hơn sẽ gặp 404 khi cuộn tới ảnh hoặc bấm nghe.
     // Tải lại danh sách (có URL mới) khi quay lại tab, và định kỳ 50 phút khi tab đang mở.
@@ -111,53 +127,89 @@ export function MediaScreen() {
 
   const used = usage.data?.usedBytes ?? 0;
   const quota = usage.data?.quotaBytes ?? 0;
+  const percent = quota > 0 ? Math.min(100, Math.round((used / quota) * 100)) : 0;
+
+  function onSearch(value: string) {
+    setTyped(value);
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    // Xoá trắng ô là bỏ lọc ngay, không chờ: chờ thì danh sách vẫn kết quả của chữ cũ thêm một nhịp.
+    if (value.trim() === '') {
+      setSearch('');
+      return;
+    }
+    searchTimer.current = setTimeout(() => setSearch(value.trim()), SEARCH_DELAY_MS);
+  }
 
   return (
     <div>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 ref={heading} tabIndex={-1} className="text-2xl leading-8 font-semibold tracking-[-0.01em] outline-none">{t('title')}</h1>
-          <p className="mt-1 text-sm text-muted">{t('subtitle')}</p>
+          <p className="mt-1 max-w-[720px] text-sm text-muted">
+            {usage.data ? t('subtitle', { image: size(usage.data.maxImageBytes), audio: size(usage.data.maxAudioBytes) }) : t('subtitleShort')}
+          </p>
         </div>
         <div>
           <input ref={input} type="file" multiple accept={ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={onPick} />
           <Button variant="primary" pending={uploading !== null} onClick={() => input.current?.click()}>
+            <UploadIcon />
             {t('upload')}
           </Button>
         </div>
       </div>
-
-      {usage.data ? (
-        <div className="mt-5 max-w-[480px]">
-          <div className="flex items-baseline justify-between text-sm">
-            <span id="media-usage-label" className="font-medium">{t('usageLabel')}</span>
-            <span className="num text-muted">{t('usage', { used: size(used), quota: size(quota) })}</span>
-          </div>
-          <div
-            role="meter"
-            aria-labelledby="media-usage-label"
-            aria-valuemin={0}
-            aria-valuemax={quota}
-            aria-valuenow={Math.min(used, quota)}
-            className="mt-2 h-2 overflow-hidden rounded-full bg-accent-track"
-          >
-            <div className="h-full bg-accent" style={{ width: `${quota > 0 ? Math.min(100, (used / quota) * 100) : 0}%` }} />
-          </div>
-          <p className="mt-2 text-xs text-muted">{t('accepted', { image: size(usage.data.maxImageBytes), audio: size(usage.data.maxAudioBytes) })}</p>
-        </div>
-      ) : null}
 
       <div className="mt-6 flex flex-col gap-4">
         {uploading ? <Notice>{t('uploading', { name: uploading })}</Notice> : null}
         {notice ? <Notice tone="success">{notice}</Notice> : null}
         {problem ? <Notice tone="error">{problem}</Notice> : null}
 
-        <div role="group" aria-label={t('filterLabel')} className="flex gap-2">
-          {FILTERS.map((value) => (
-            <Button key={value} variant={filter === value ? 'primary' : 'secondary'} aria-pressed={filter === value} onClick={() => setFilter(value)}>
-              {t(`filter${value === 'ALL' ? 'All' : value === 'IMAGE' ? 'Image' : 'Audio'}`)}
-            </Button>
-          ))}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <div role="group" aria-label={t('filterLabel')} className="inline-flex rounded-[var(--radius-control)] bg-raised p-1">
+            {FILTERS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+                className={`h-9 rounded-[6px] px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent ${filter === value ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+              >
+                {t(`filter${value === 'ALL' ? 'All' : value === 'IMAGE' ? 'Image' : 'Audio'}`)}
+              </button>
+            ))}
+          </div>
+          <label className="relative block w-full sm:w-[280px]">
+            <span className="sr-only">{t('searchLabel')}</span>
+            <span aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted">
+              <SearchIcon />
+            </span>
+            <input
+              type="search"
+              value={typed}
+              maxLength={SEARCH_MAX}
+              placeholder={t('searchPlaceholder')}
+              onChange={(event) => onSearch(event.target.value)}
+              className="block h-10 w-full rounded-[var(--radius-control)] border border-control bg-surface pr-3 pl-9 text-base outline-none transition-colors placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent-track"
+            />
+          </label>
+          {usage.data ? (
+            <div className="w-full sm:ml-auto sm:w-[260px]">
+              <div className="num flex items-baseline justify-between text-sm">
+                <span id="media-usage-label" className="sr-only">{t('usageLabel')}</span>
+                <span className="font-medium">{t('usage', { used: size(used), quota: size(quota) })}</span>
+                <span className="text-muted">{percent}%</span>
+              </div>
+              <div
+                role="meter"
+                aria-labelledby="media-usage-label"
+                aria-valuemin={0}
+                aria-valuemax={quota}
+                aria-valuenow={Math.min(used, quota)}
+                className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-accent-track"
+              >
+                <div className="h-full bg-accent" style={{ width: `${percent}%` }} />
+              </div>
+            </div>
+          ) : null}
         </div>
 
         {list.isPending ? (
@@ -168,7 +220,7 @@ export function MediaScreen() {
             <Button onClick={() => list.refetch()}>{tCommon('retry')}</Button>
           </div>
         ) : rows.length === 0 ? (
-          <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{t('empty')}</p>
+          <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{search ? t('emptySearch', { q: search }) : t('empty')}</p>
         ) : (
           <ul className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(200px,1fr))]">
             {rows.map((item) => (
@@ -185,6 +237,15 @@ export function MediaScreen() {
             </Button>
           </div>
         ) : null}
+
+        {rows.some((item) => item.inUse) ? (
+          <p className="flex items-center gap-3 rounded-[var(--radius-card)] bg-pill-warning-bg px-4 py-3 text-sm text-pill-warning-ink">
+            <span className="flex-none">
+              <LockIcon />
+            </span>
+            {t('lockedNote')}
+          </p>
+        ) : null}
       </div>
     </div>
   );
@@ -195,23 +256,26 @@ function MediaCard({ item, size, pending, onDelete }: { item: Media; size: strin
   const [confirming, setConfirming] = useState(false);
   const deleteButton = useRef<HTMLButtonElement>(null);
   const name = item.originalName ?? '';
+  const usedIn = item.usedInLessons ?? 0;
 
   return (
     <li className="flex min-w-0 flex-col overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface">
       {item.kind === 'IMAGE' ? (
         // Ảnh từ URL ký đổi mỗi giờ: <img> thường, không qua image optimizer của Next (AGENTS.md, mục Giao diện).
+        // object-contain: ảnh minh hoạ nhiều khung hình (đảo, rương) hiện đủ, không bị cắt như object-cover.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={item.url} alt={t('imageAlt', { name })} width={200} height={140} loading="lazy" className="h-[140px] w-full bg-raised object-cover" />
+        <img src={item.url} alt={t('imageAlt', { name })} width={200} height={130} loading="lazy" className="h-[130px] w-full bg-raised object-contain p-2" />
       ) : (
-        <div className="flex h-[140px] items-center bg-raised px-3">
+        <div className="flex h-[130px] flex-col items-center justify-center gap-2 bg-accent-soft px-3 text-accent-ink">
+          <MusicIcon size={24} />
           {/* Không autoplay; preload=metadata để mở trang không tải cả file (AGENTS.md, mục Audio). */}
-          <audio controls preload="metadata" src={item.url} aria-label={name} className="w-full" />
+          <audio controls preload="metadata" src={item.url} aria-label={name} className="h-9 w-full" />
         </div>
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-2 p-3">
-        <p className="truncate text-sm font-medium" title={name}>{name}</p>
+      <div className="flex min-w-0 flex-1 flex-col gap-1 p-3">
+        <p className="truncate text-sm font-semibold" title={name}>{name}</p>
         <p className="num text-xs text-muted">{size}</p>
-        <div className="mt-auto flex flex-wrap items-center gap-2">
+        <div className="mt-1 flex min-h-11 flex-wrap items-center justify-between gap-2">
           {confirming ? (
             <>
               <Button
@@ -241,10 +305,20 @@ function MediaCard({ item, size, pending, onDelete }: { item: Media; size: strin
               </Button>
             </>
           ) : (
-            // Có tên file: 24 nút "Xoá" giống hệt nhau thì người dùng trình đọc màn hình không biết nút nào của file nào.
-            <Button ref={deleteButton} variant="ghost" className="h-11 text-negative" aria-label={t('deleteNamed', { name })} onClick={() => setConfirming(true)}>
-              {t('delete')}
-            </Button>
+            <>
+              {usedIn > 0 ? (
+                <StatusPill tone="accent">{t('usedIn', { count: usedIn })}</StatusPill>
+              ) : item.inUse ? (
+                // Bản nháp đã gỡ nhưng bản xuất bản mới nhất còn dùng: vẫn không xoá được, nên không được ghi "Chưa dùng".
+                <StatusPill tone="warning">{t('usedPublished')}</StatusPill>
+              ) : (
+                <StatusPill tone="neutral">{t('unused')}</StatusPill>
+              )}
+              {/* Có tên file: 24 nút "Xoá" giống hệt nhau thì người dùng trình đọc màn hình không biết nút nào của file nào. */}
+              <Button ref={deleteButton} variant="ghost" className="h-11 text-negative" aria-label={t('deleteNamed', { name })} onClick={() => setConfirming(true)}>
+                {t('delete')}
+              </Button>
+            </>
           )}
         </div>
       </div>

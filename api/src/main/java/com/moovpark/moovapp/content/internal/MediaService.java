@@ -41,7 +41,12 @@ class MediaService {
 
     private static final int NAME_MAX = 200;
 
-    record MediaView(UUID id, String kind, String contentType, long sizeBytes, String originalName, Instant createdAt, String url) {
+    /**
+     * @param usedInLessons số bài học đang dùng file trong bản nháp (0 là bản nháp không dùng)
+     * @param inUse         đang dùng ở bản nháp hoặc bản xuất bản mới nhất: không xoá được (409 {@code MEDIA_IN_USE})
+     */
+    record MediaView(UUID id, String kind, String contentType, long sizeBytes, String originalName, Instant createdAt, String url,
+                     int usedInLessons, boolean inUse) {
     }
 
     /** @param quotaBytes trần của trung tâm (setting {@code storage.quota_bytes}); các trần còn lại là theo từng file */
@@ -60,9 +65,10 @@ class MediaService {
         return new Usage(store.usedBytes(centerId), store.quotaBytes(), store.maxBytes(MediaSniffer.IMAGE), store.maxBytes(MediaSniffer.AUDIO));
     }
 
-    PageResponse<MediaView> list(UUID centerId, String kind, Paging paging) {
-        PageResponse<MediaStore.Asset> page = store.list(centerId, kind, paging);
-        return new PageResponse<>(page.items().stream().map(this::view).toList(), page.page(), page.size(), page.total());
+    PageResponse<MediaView> list(UUID centerId, String kind, String query, Paging paging) {
+        PageResponse<MediaStore.Listed> page = store.list(centerId, kind, query, paging);
+        return new PageResponse<>(page.items().stream().map(row -> view(row.asset(), row.usedInLessons(), row.inUse())).toList(),
+                page.page(), page.size(), page.total());
     }
 
     /**
@@ -175,9 +181,14 @@ class MediaService {
         }
     }
 
+    /** File vừa tải lên chưa nằm trong bài nào. */
     private MediaView view(MediaStore.Asset asset) {
+        return view(asset, 0, false);
+    }
+
+    private MediaView view(MediaStore.Asset asset, int usedInLessons, boolean inUse) {
         return new MediaView(asset.id(), asset.kind(), asset.contentType(), asset.sizeBytes(), asset.originalName(), asset.createdAt(),
-                storage.signedUrl(asset.storageKey(), URL_TTL));
+                storage.signedUrl(asset.storageKey(), URL_TTL), usedInLessons, inUse);
     }
 
     /** Xoá file rồi bỏ dấu. Lỗi chỉ ghi log: dấu còn đó, MediaFileJanitor thử lại. */

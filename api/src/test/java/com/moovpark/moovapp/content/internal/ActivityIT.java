@@ -326,10 +326,16 @@ class ActivityIT {
 
         // 1. Đang nằm trong bản nháp.
         deleteMedia("a", ownerA, image).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("MEDIA_IN_USE"));
+        // Danh sách media cho biết ảnh đang dùng ở 1 bài học (bản nháp).
+        mvc.perform(get("/api/admin/media").header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].usedInLessons").value(1)).andExpect(jsonPath("$.items[0].inUse").value(true));
         // 2. Xuất bản v1 rồi gỡ ảnh khỏi bản nháp: học sinh vẫn đọc v1 nên vẫn đang dùng.
         send(post(base(courseA) + "/publish"), "a", ownerA, Map.of()).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1));
         update("a", ownerA, courseA, activity, "CONTENT", "Có ảnh", null, "{\"blocks\":[" + TEXT + "]}").andExpect(status().isOk());
         assertThat(count("activity_media")).isZero();
+        // Bản nháp không còn dùng nhưng bản xuất bản v1 còn: danh sách nói "không dùng ở bài nào" mà vẫn "đang dùng" (không xoá được).
+        mvc.perform(get("/api/admin/media").header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].usedInLessons").value(0)).andExpect(jsonPath("$.items[0].inUse").value(true));
         deleteMedia("a", ownerA, image).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("MEDIA_IN_USE"));
         // 3. Xuất bản v2 (không còn ảnh): chỉ bản mới nhất tính là đang dùng, nên xoá được.
         send(post(base(courseA) + "/publish"), "a", ownerA, Map.of()).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(2));
