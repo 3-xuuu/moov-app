@@ -8,9 +8,16 @@ dưới 1%**, container `api` không khởi động lại, RAM các container kh
 | `seed.py` | Dựng dữ liệu qua API: trung tâm, khoá học, mã, 300 học sinh đã kích hoạt. Ghi `students.json` (có token phiên, đã `.gitignore`) |
 | `learn.js` | Kịch bản k6: học sinh học, xuất PDF/Excel, tạo lô 1.000 mã |
 
-**Trạng thái:** `seed.py` đã chạy thật với api dev (4 và 5 học sinh, 2 trung tâm). Số điện thoại giả của học sinh chọn NGẪU NHIÊN mỗi lần seed (dùng lại một dải thì mỗi tài khoản tích thêm thiết bị và tới lần thứ ba không đăng ký được máy); seed từ chối tên miền `moovpark.com`. `learn.js` mới được chạy THỬ từng kịch bản
-bằng một lớp mô phỏng API k6 trên Node với api dev (đúng đường dẫn, nội dung request, làm mới phiên, kết quả 200/201/204);
-**chưa chạy với k6 thật** và chưa đo gì. Lần chạy thật đầu tiên có thể phải chỉnh cú pháp k6.
+**Trạng thái:** đã chạy k6 thật (18/11) trên máy dev, chưa chạy trên VM e2-medium. Kịch bản chạy đúng cú pháp, cả ba kịch bản (`students`, `exports`, `issue`) cho kết quả. Số đo ở máy dev KHÔNG thay cho VM thật: api chạy từ jar ghim 1 nhân CPU, `-Xmx768m`, Postgres riêng (512 MB, 1 nhân), k6 chạy trong Docker (`docker run --rm --user $(id -u):$(id -g) --network host -v <loadtest>:/script -v <thư mục seed>:/data grafana/k6 run -e SEED_FILE=/data/students.json -e BASE_URL=http://localhost:8081 -e DIRECT=1 /script/learn.js`; thêm `--out json=/data/k6.json` để xem từng request). Phải tắt hạn mức đăng ký (`TRUNCATE rate_limits` ở DB thử) mỗi lần seed lại.
+
+| Lần chạy | Kết quả |
+|---|---|
+| 5 học sinh, 4 phút | đạt; tạo lô 1.000 mã 123 ms; PDF 1.000 thẻ trung bình 1,0 s, tối đa 3,75 s |
+| 300 học sinh, 6 phút | **đạt hết**: p95 219 ms, lỗi 0%, kiểm tra 100% |
+| 300 học sinh, 8 phút | p95 179 ms nhưng lỗi 1,44% (vượt ngưỡng 1%), kiểm tra 99,0% |
+| 300 học sinh, 10 phút | p95 44 ms nhưng lỗi khoảng 2,9%, kiểm tra 98,1% |
+
+Tài nguyên (lần 8 phút): RSS của api 436 MB lên 520 MB rồi đứng yên, Postgres 96 đến 105 MB, CPU Postgres dưới 10%, không `OutOfMemory`, không lỗi 5xx trong log api, PDF 1.000 thẻ p95 1,5 s dưới tải. **Còn tồn:** hai lần chạy dài có 1 đến 2 học sinh (0,3 đến 0,7%) nhận 401 ở lần làm mới phiên đầu tiên (api ghi "refresh token đã dùng bị đưa lại, thu hồi family": token bị dùng hai lần cách nhau hơn 10 giây ngay sau khi 300 em cùng làm mới lúc khởi động), rồi kịch bản cứ thử lại và nhân lỗi lên 1,4 đến 2,9%. Chưa phân biệt được lỗi ở api hay ở kịch bản (không có lỗi máy chủ nào, hai lần chạy khác không gặp). Việc kế: bật log đối chiếu từng lần làm mới (băm token) rồi chạy lại trên VM thật; nên làm cho kịch bản ngừng thử lại sau lần làm mới 401 để một học sinh hỏng không bị đếm nhiều lần.
 
 ## 1. Dựng VM tạm
 
