@@ -47,11 +47,11 @@ dependencies {
     // Chỉ lấy annotation (@ApplicationModule) để khai báo module; kiểm tra ranh giới nằm ở ModularityTests.
     implementation 'org.springframework.modulith:spring-modulith-api'
     // Xuất Excel và PDF thẻ QR của một lô mã, ghi thẳng ra response (module code, plan mục 4.10).
-    implementation 'org.dhatim:fastexcel:0.18.4'
-    implementation 'org.apache.pdfbox:pdfbox:3.0.4'
-    implementation 'com.google.zxing:core:3.5.3'
+    implementation 'org.dhatim:fastexcel:0.20.2'
+    implementation 'org.apache.pdfbox:pdfbox:3.0.8'
+    implementation 'com.google.zxing:core:3.5.4'
     // Lưu file ở GCS (prod): logo, icon ở bucket công khai; ảnh, audio, báo cáo ở bucket riêng tư (storage/internal/GcsFileStorage).
-    implementation 'com.google.cloud:google-cloud-storage:2.76.0'
+    implementation 'com.google.cloud:google-cloud-storage:2.78.0'
     runtimeOnly 'org.postgresql:postgresql'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
@@ -62,7 +62,7 @@ dependencies {
     // Kiểm tra ranh giới module: src/test/java/.../ModularityTests.
     testImplementation 'org.springframework.modulith:spring-modulith-starter-test'
     // GCS giả trong RAM (LocalStorageHelper) để test GcsFileStorage không cần bucket thật. Cùng đợt phát hành với google-cloud-storage.
-    testImplementation 'com.google.cloud:google-cloud-nio:0.140.0'
+    testImplementation 'com.google.cloud:google-cloud-nio:0.142.0'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
