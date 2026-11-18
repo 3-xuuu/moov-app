@@ -302,6 +302,8 @@ Chủ dự án duyệt sau đợt 0 (hướng thiết kế) và sau mỗi đợt
 
 **Đã làm (6/11):** tạo file Figma trống (link ở trên). Lượt đọc Figma đã dùng tháng 11: 0 (chỉ gọi `whoami`, `create_new_file` và đọc tài liệu skill). **15/11 (A4):** dùng 1 lượt (`get_metadata` node `136:2`): node này chỉ là section của V5-01, mỗi frame quản trị là một section riêng, chưa có node id của V5-02 trở đi. Muốn đọc frame nào trên Figma thì xin link "Copy link to selection" của frame đó, đừng dò node id. Frame chưa ai sửa trên Figma thì chụp từ nguồn HTML (`docs/design/tools/build.py` rồi `shot.mjs`), không tốn lượt.
 
+**Bản đồ node Figma quản trị (18/11, tài khoản Figma mới):** file `47v7ZQFYYuFbmNDXzrleRZ`, page `0:1` "Moov App v3", section `170:9` "v3 · 5 Quản trị trung tâm" gồm 16 frame 1440 px liền nhau, V5-NN có node id `(135+NN):2` (V5-01 = `136:2` … V5-16 = `151:2`). Ví dụ: V5-09 Thẻ in = `144:2`, V5-12 Giáo viên + modal mời = `147:2`, V5-14 Thương hiệu app = `149:2`, V5-15 Thư viện media = `150:2`. Đừng gọi `get_metadata` trên page `0:1` (2 MB): chỉ cần `get_screenshot` theo node id ở trên. Lượt đọc của tài khoản mới đã dùng 18/11: 5 (1 `get_metadata` page, 4 `get_screenshot`).
+
 **Đã làm (6/11, tối):** 2 bộ mockup chờ duyệt, mỗi bộ 2 bản (v1, v2), mỗi bản một page Figma:
 - Bộ A theo file "Đặc tả Giao diện & Cấu hình Moov App" của sếp: `docs/design/a-theo-spec/`.
 - Bộ B đề xuất, chỉ tính năng giai đoạn 1: `docs/design/b-de-xuat/`.
