@@ -252,3 +252,10 @@ export const SaveIcon = () => (
     <path d="M5.5 2.5v3.5h4V2.5M5.5 13.5V9.5h5v4" />
   </Icon>
 );
+
+export const UserPlusIcon = () => (
+  <Icon>
+    <circle cx="6" cy="5.5" r="2.5" />
+    <path d="M1.5 13.5c.5-2.3 2.3-3.5 4.5-3.5s4 1.2 4.5 3.5M12.5 5v4M10.5 7h4" />
+  </Icon>
+);

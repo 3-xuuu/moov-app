@@ -2186,6 +2186,8 @@ export interface components {
             invitedAt?: string;
             /** Format: date-time */
             joinedAt?: string;
+            /** Format: date-time */
+            inviteExpiresAt?: string;
         };
         MediaView: {
             /** Format: uuid */

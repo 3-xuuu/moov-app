@@ -22,8 +22,11 @@ public interface StaffMembers {
      * @param fullName trong danh sách: null khi người này chưa từng nhận lời mời, vì tên thật của một tài khoản có sẵn
      *                 không lộ cho người mời. Kết quả của {@link #invite} trả lại đúng tên người mời đã gõ.
      * @param status   INVITED (chưa nhận lời mời) | ACTIVE | DISABLED (đã bị gỡ)
+     * @param inviteExpiresAt hạn của link mời còn dùng được (chỉ trong danh sách, khi INVITED); null nếu không có link nào còn
+     *                 hiệu lực (đã hết hạn thì lấy từ lần mời cuối, để màn hình nói "hết hạn ngày...")
      */
-    record Member(UUID staffUserId, String email, String fullName, CenterRole role, String status, Instant invitedAt, Instant joinedAt) {
+    record Member(UUID staffUserId, String email, String fullName, CenterRole role, String status, Instant invitedAt, Instant joinedAt,
+                  Instant inviteExpiresAt) {
     }
 
     /** @param locale ngôn ngữ email mời, và ngôn ngữ của tài khoản nếu đây là tài khoản mới */

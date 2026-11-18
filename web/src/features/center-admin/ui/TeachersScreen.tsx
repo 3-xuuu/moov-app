@@ -1,15 +1,20 @@
 'use client';
 
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useFormatter, useTranslations } from 'next-intl';
-import { useState, type FormEvent } from 'react';
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { FormDialog } from '@/shared/ui/FormDialog';
+import { AlertIcon, MailIcon, UserPlusIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
+import { initials } from '@/shared/initials';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { useNow } from '@/shared/useNow';
 
 type Member = components['schemas']['Member'];
 type MemberPage = components['schemas']['PageResponseMember'];
@@ -17,9 +22,18 @@ type MemberPage = components['schemas']['PageResponseMember'];
 const PAGE_SIZE = 50;
 const MEMBERS_KEY = ['admin', 'members'] as const;
 
+/** Màu nền avatar theo người, bằng token dùng chung của khu quản trị (không dùng màu `site-*` của trang công khai): cùng một người luôn cùng màu. */
+const AVATAR_TONES = ['bg-accent', 'bg-positive', 'bg-pill-warning-ink'] as const;
+
+function avatarTone(id: string): string {
+  let sum = 0;
+  for (const char of id) sum += char.charCodeAt(0);
+  return AVATAR_TONES[sum % AVATAR_TONES.length];
+}
+
 /**
- * Giáo viên của trung tâm (chỉ chủ trung tâm). Câu hỏi của màn hình: ai đang dạy, ai chưa nhận lời mời. Việc hay làm
- * nhất (mời giáo viên) là nút chính ở hàng tiêu đề.
+ * Giáo viên của trung tâm (chỉ chủ trung tâm, Figma V5-12). Câu hỏi của màn hình: ai đang dạy, ai chưa nhận lời mời. Việc hay làm
+ * nhất (mời giáo viên) là nút chính ở hàng tiêu đề, mở hộp thoại.
  */
 export function TeachersScreen() {
   const t = useTranslations('centerAdmin.teachers');
@@ -27,8 +41,8 @@ export function TeachersScreen() {
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const [inviting, setInviting] = useState(false);
-  const [sentCount, setSentCount] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
 
   const members = useInfiniteQuery({
     queryKey: MEMBERS_KEY,
@@ -42,49 +56,35 @@ export function TeachersScreen() {
 
   const rows = members.data?.pages.flatMap((page) => page.items ?? []) ?? [];
   const total = members.data?.pages[0]?.total ?? 0;
-  const allLoaded = rows.length === total;
   const done = () => queryClient.invalidateQueries({ queryKey: MEMBERS_KEY });
 
   return (
     <div>
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">{t('title')}</h1>
-          {/* Số đếm tính từ chính các dòng đang hiện, nên chỉ hiện khi đã tải hết. */}
-          {members.isSuccess && allLoaded ? (
-            <p className="mt-1 text-sm text-muted">
-              {t('summary', {
-                active: rows.filter((m) => m.role === 'TEACHER' && m.status === 'ACTIVE').length,
-                invited: rows.filter((m) => m.status === 'INVITED').length,
-              })}
-            </p>
-          ) : null}
+          <p className="mt-1 max-w-[640px] text-sm text-muted">{t('subtitle')}</p>
         </div>
-        {/* Màn hình rộng: form mời luôn hiện ở cột phải, không cần nút mở. */}
-        {inviting ? null : (
-          <Button variant="primary" className="lg:hidden" onClick={() => setInviting(true)}>
-            {t('invite')}
-          </Button>
-        )}
+        <Button variant="primary" onClick={() => setInviting(true)}>
+          <UserPlusIcon />
+          {t('invite')}
+        </Button>
       </div>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className={`lg:order-2 ${inviting ? 'block' : 'hidden lg:block'}`}>
-          <InviteForm
-            // Gửi xong thì dựng lại form để xoá các ô đã nhập.
-            key={sentCount}
-            onCancel={() => setInviting(false)}
-            onSent={(email) => {
-              setInviting(false);
-              setSentCount((n) => n + 1);
-              setNotice(t('sent', { email }));
-              void done();
-            }}
-          />
-        </div>
+      {inviting ? (
+        <InviteDialog
+          onCancel={() => setInviting(false)}
+          onSent={(email) => {
+            setInviting(false);
+            setNotice(t('sent', { email }));
+            void done();
+          }}
+        />
+      ) : null}
 
-        <div className="flex min-w-0 flex-col gap-4">
+      <div className="mt-6 flex min-w-0 flex-col gap-4">
         {notice ? <Notice tone="success">{notice}</Notice> : null}
+        {problem ? <Notice tone="error">{problem}</Notice> : null}
 
         {members.isPending ? (
           <MembersSkeleton />
@@ -99,7 +99,12 @@ export function TeachersScreen() {
               rows={rows}
               onChanged={(message) => {
                 setNotice(message);
+                setProblem(null);
                 void done();
+              }}
+              onFailed={(message) => {
+                setNotice(null);
+                setProblem(message);
               }}
             />
             {/* Mới chỉ có chủ trung tâm: khung bảng giữ nguyên, thêm một câu chỉ việc tiếp theo. */}
@@ -117,13 +122,13 @@ export function TeachersScreen() {
             </Button>
           </div>
         ) : null}
-        </div>
       </div>
     </div>
   );
 }
 
-function InviteForm({ onCancel, onSent }: { onCancel: () => void; onSent: (email: string) => void }) {
+/** Hộp thoại mời. Gửi xong thì cha bỏ hộp khỏi cây (mở lần sau là form trống); lỗi hiện trong hộp. */
+function InviteDialog({ onCancel, onSent }: { onCancel: () => void; onSent: (email: string) => void }) {
   const t = useTranslations('centerAdmin.teachers');
   const errorText = useErrorMessage();
   const invite = useMutation({
@@ -131,68 +136,55 @@ function InviteForm({ onCancel, onSent }: { onCancel: () => void; onSent: (email
     onSuccess: (_member, body) => onSent(body.email),
   });
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    invite.mutate({ email: String(form.get('email')).trim(), fullName: String(form.get('fullName')).trim() });
-  }
-
   return (
-    <form onSubmit={submit} className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
-      <h2 className="text-base font-semibold">{t('invite')}</h2>
-      <p className="mt-1 text-sm text-muted">{t('inviteHint')}</p>
-      {invite.isError ? (
-        <div className="mt-4">
-          <Notice tone="error">{errorText(invite.error)}</Notice>
-        </div>
-      ) : null}
-      <div className="mt-4 grid gap-4">
-        <TextField label={t('email')} name="email" type="email" inputMode="email" autoComplete="off" maxLength={254} required />
-        <TextField label={t('fullName')} name="fullName" autoComplete="off" minLength={2} maxLength={120} required hint={t('fullNameHint')} />
-      </div>
-      <div className="mt-4 flex justify-end gap-2">
-        <Button variant="ghost" className="lg:hidden" onClick={onCancel}>
-          {t('cancel')}
-        </Button>
-        <Button type="submit" variant="primary" pending={invite.isPending}>
-          {t('send')}
-        </Button>
-      </div>
-    </form>
+    <FormDialog
+      title={t('invite')}
+      icon={<UserPlusIcon />}
+      description={t('inviteDescription')}
+      hint={t('inviteLimit')}
+      submitIcon={<MailIcon />}
+      submitLabel={t('send')}
+      cancelLabel={t('cancel')}
+      pending={invite.isPending}
+      error={invite.isError ? errorText(invite.error) : null}
+      onSubmit={(form) => invite.mutate({ email: String(form.get('email')).trim(), fullName: String(form.get('fullName')).trim() })}
+      onCancel={onCancel}
+    >
+      <TextField label={t('fullName')} name="fullName" autoComplete="off" minLength={2} maxLength={120} required autoFocus hint={t('fullNameHint')} />
+      <TextField label={t('email')} name="email" type="email" inputMode="email" autoComplete="off" maxLength={254} required />
+    </FormDialog>
   );
 }
 
-function MembersTable({ rows, onChanged }: { rows: Member[]; onChanged: (message: string) => void }) {
+function MembersTable({ rows, onChanged, onFailed }: { rows: Member[]; onChanged: (message: string) => void; onFailed: (message: string) => void }) {
   const t = useTranslations('centerAdmin.teachers');
   return (
-    <table className="w-full table-fixed border-collapse text-sm">
-      <thead>
-        <tr className="h-9 text-left text-xs text-muted">
-          <th scope="col" className="font-normal">{t('person')}</th>
-          <th scope="col" className="hidden w-[160px] font-normal sm:table-cell">{t('state')}</th>
-          <th scope="col" className="hidden w-[112px] pr-3 text-right font-normal md:table-cell">{t('since')}</th>
-          <th scope="col" className="w-[132px] sm:w-[220px]">
-            <span className="sr-only">{t('remove')}</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((member) => (
-          <MemberRow key={member.staffUserId} member={member} onChanged={onChanged} />
-        ))}
-      </tbody>
-    </table>
+    <div className="overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface">
+      <table className="w-full table-fixed border-collapse text-sm">
+        <thead>
+          <tr className="h-10 border-b border-border bg-raised text-left text-xs font-semibold tracking-wide text-muted uppercase">
+            <th scope="col" className="px-4 font-semibold">{t('person')}</th>
+            <th scope="col" className="hidden w-[150px] font-semibold md:table-cell">{t('role')}</th>
+            <th scope="col" className="hidden w-[190px] font-semibold sm:table-cell">{t('state')}</th>
+            <th scope="col" className="w-[132px] pr-4 text-right font-semibold sm:w-[250px]">{t('actions')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((member) => (
+            <MemberRow key={member.staffUserId} member={member} onChanged={onChanged} onFailed={onFailed} />
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
-function MemberRow({ member, onChanged }: { member: Member; onChanged: (message: string) => void }) {
+function MemberRow({ member, onChanged, onFailed }: { member: Member; onChanged: (message: string) => void; onFailed: (message: string) => void }) {
   const t = useTranslations('centerAdmin.teachers');
-  const format = useFormatter();
   const errorText = useErrorMessage();
   const [confirming, setConfirming] = useState(false);
   const email = member.email ?? '';
   const who = member.fullName ?? email;
-  const since = member.joinedAt ?? member.invitedAt;
 
   const remove = useMutation({
     mutationFn: () => api.del<void>(`/api/admin/members/${member.staffUserId}`),
@@ -206,46 +198,80 @@ function MemberRow({ member, onChanged }: { member: Member; onChanged: (message:
   const resend = useMutation({
     mutationFn: () => api.post<Member>('/api/admin/members', { email, fullName: member.fullName ?? t('resendName') }),
     onSuccess: () => onChanged(t('resent', { email })),
+    onError: (error) => onFailed(errorText(error)),
   });
 
   const isOwner = member.role === 'OWNER';
-  const pill = isOwner ? (
-    <StatusPill tone="accent">{t('owner')}</StatusPill>
-  ) : member.status === 'ACTIVE' ? (
-    <StatusPill tone="positive">{t('status.ACTIVE')}</StatusPill>
-  ) : member.status === 'INVITED' ? (
-    <StatusPill tone="warning">{t('status.INVITED')}</StatusPill>
-  ) : (
-    <StatusPill tone="neutral">{t('status.DISABLED')}</StatusPill>
-  );
-  const sinceText = since ? format.dateTime(new Date(since), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
-  const error = remove.error ?? resend.error;
+  const pill =
+    member.status === 'ACTIVE' ? (
+      <StatusPill tone="positive">{t('status.ACTIVE')}</StatusPill>
+    ) : member.status === 'INVITED' ? (
+      <InvitePill expiresAt={member.inviteExpiresAt} />
+    ) : (
+      <StatusPill tone="neutral">{t('status.DISABLED')}</StatusPill>
+    );
+  const initial = member.fullName ? initials(member.fullName, 'last') : '?';
 
   return (
     <>
-      <tr className="border-t border-rule align-middle">
-        <td className="py-3 pr-3">
-          <span className={`block truncate ${member.fullName ? 'font-medium' : 'text-muted'}`}>{member.fullName ?? t('nameHidden')}</span>
-          <span className="block truncate text-[13px] text-muted">{email}</span>
-          {/* Điện thoại: trạng thái và ngày xuống dòng hai, không bị bỏ. */}
-          <span className="mt-1.5 flex items-center gap-2 sm:hidden">
-            {pill}
-            <span className="num text-[13px] text-muted">{sinceText}</span>
+      <tr className="border-t border-rule align-middle first:border-t-0">
+        <td className="px-4 py-3">
+          <span className="flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className={`grid size-9 flex-none place-items-center rounded-full text-xs font-bold ${member.fullName ? `${avatarTone(member.staffUserId ?? email)} text-white` : 'bg-raised text-muted'}`}
+            >
+              {initial}
+            </span>
+            <span className="min-w-0">
+              <span className={`block truncate ${member.fullName ? 'font-semibold' : 'text-muted'}`}>{member.fullName ?? t('nameHidden')}</span>
+              <span className="block truncate text-[13px] text-muted">{email}</span>
+              {/* Điện thoại: vai trò và trạng thái xuống dòng hai, không bị bỏ. */}
+              <span className="mt-1.5 flex flex-wrap items-center gap-2 sm:hidden">
+                {pill}
+                <span className="text-[13px] text-muted">{isOwner ? t('owner') : t('roleTeacher')}</span>
+              </span>
+            </span>
           </span>
         </td>
+        <td className="hidden py-3 pr-3 md:table-cell">{isOwner ? t('owner') : t('roleTeacher')}</td>
         <td className="hidden py-3 pr-3 sm:table-cell">{pill}</td>
-        <td className="num hidden py-3 pr-3 text-right text-muted md:table-cell">{sinceText}</td>
-        <td className="py-3 text-right">
-          {isOwner ? null : (
-            <span className="inline-flex flex-wrap justify-end gap-1">
+        <td className="py-3 pr-4 text-right">
+          {/* Hộp xác nhận nằm trong ô cho đúng HTML (<dialog> không đứng trực tiếp trong <tbody>); nó hiện ở lớp trên cùng. */}
+          {confirming ? (
+            <ConfirmDialog
+              title={t('removeTitle', { who })}
+              icon={<AlertIcon />}
+              confirmLabel={t('removeYes')}
+              cancelLabel={t('cancel')}
+              pending={remove.isPending}
+              error={remove.isError ? errorText(remove.error) : null}
+              onConfirm={() => remove.mutate()}
+              onCancel={() => setConfirming(false)}
+            >
+              <p>{t('removeBody')}</p>
+            </ConfirmDialog>
+          ) : null}
+          {isOwner ? (
+            <span className="text-[13px] text-muted">{t('cannotRemove')}</span>
+          ) : (
+            <span className="inline-flex flex-wrap justify-end gap-2">
               {member.status !== 'ACTIVE' ? (
-                <Button variant="ghost" className="h-9 px-2.5" pending={resend.isPending} onClick={() => resend.mutate()}>
-                  {member.status === 'INVITED' ? t('resend') : t('reinvite')}
+                <Button className="h-9 px-3 whitespace-nowrap" pending={resend.isPending} aria-label={member.status === 'INVITED' ? t('resend') : t('reinvite')} onClick={() => resend.mutate()}>
+                  {member.status === 'INVITED' ? (
+                    <>
+                      <MailIcon />
+                      {/* Điện thoại: cột thao tác hẹp, chữ ngắn để nút không xuống hai dòng; tên truy cập vẫn đầy đủ (aria-label). */}
+                      <span className="sm:hidden">{t('resendShort')}</span>
+                      <span className="hidden sm:inline">{t('resend')}</span>
+                    </>
+                  ) : (
+                    t('reinvite')
+                  )}
                 </Button>
               ) : null}
-              {/* Nút Gỡ chữ thường, không đỏ: đỏ dành cho bước xác nhận, không lặp ở mọi dòng. */}
               {member.status !== 'DISABLED' ? (
-                <Button variant="ghost" className="h-9 px-2.5" onClick={() => setConfirming(true)} aria-expanded={confirming}>
+                <Button variant="danger" className="h-9 px-3" onClick={() => setConfirming(true)} aria-expanded={confirming}>
                   {t('remove')}
                 </Button>
               ) : null}
@@ -253,37 +279,42 @@ function MemberRow({ member, onChanged }: { member: Member; onChanged: (message:
           )}
         </td>
       </tr>
-      {confirming || error ? (
-        <tr>
-          <td colSpan={4} className="pb-3">
-            <div className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-pill-negative-bg p-4 text-pill-negative-ink sm:flex-row sm:items-center">
-              <p className="flex-1 text-sm" role={error ? 'alert' : undefined}>
-                {error ? errorText(error) : t('removeConfirm', { who })}
-              </p>
-              {confirming ? (
-                <span className="flex gap-2">
-                  <Button variant="ghost" onClick={() => setConfirming(false)}>
-                    {t('cancel')}
-                  </Button>
-                  <Button variant="danger" pending={remove.isPending} onClick={() => remove.mutate()}>
-                    {t('removeYes')}
-                  </Button>
-                </span>
-              ) : null}
-            </div>
-          </td>
-        </tr>
-      ) : null}
     </>
+  );
+}
+
+/**
+ * dd/mm như Figma (Intl của tiếng Việt ra "25-11"), theo lịch của trình duyệt như các ngày khác trong app. Có năm khi khác năm
+ * hiện tại: một link hết hạn từ năm ngoái không được trông như vừa hết hạn.
+ */
+function shortDate(iso: string, now: number): string {
+  const date = new Date(iso);
+  const dayMonth = `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`;
+  return date.getFullYear() === new Date(now).getFullYear() ? dayMonth : `${dayMonth}/${date.getFullYear()}`;
+}
+
+/**
+ * Trạng thái của người đang chờ nhận lời mời. Chỉ dòng này cần giờ hiện tại, nên chỉ nó đăng ký `useNow`. Giờ còn null (render ở
+ * server, lần hydrate đầu): hiện nhãn trung tính không kèm ngày, đừng đoán còn hạn hay đã hết rồi đổi màu sau.
+ */
+function InvitePill({ expiresAt }: { expiresAt?: string }) {
+  const t = useTranslations('centerAdmin.teachers');
+  const now = useNow();
+  if (!expiresAt || now === null) return <StatusPill tone="neutral">{t('status.INVITED')}</StatusPill>;
+  return new Date(expiresAt).getTime() <= now ? (
+    <StatusPill tone="negative">{t('pendingExpired', { date: shortDate(expiresAt, now) })}</StatusPill>
+  ) : (
+    <StatusPill tone="warning">{t('pending', { date: shortDate(expiresAt, now) })}</StatusPill>
   );
 }
 
 /** Đang tải: đúng khung của bảng, mỗi giá trị là một vạch xám đúng cỡ, không nhấp nháy. */
 function MembersSkeleton() {
   return (
-    <div aria-hidden="true" className="flex flex-col">
+    <div aria-hidden="true" className="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-border">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="flex h-[61px] items-center gap-4 border-t border-rule">
+        <div key={i} className="flex h-[61px] items-center gap-4 border-t border-rule px-4 first:border-t-0">
+          <span className="size-9 rounded-full bg-raised" />
           <span className="h-4 w-40 rounded bg-raised" />
           <span className="ml-auto h-4 w-20 rounded bg-raised" />
         </div>

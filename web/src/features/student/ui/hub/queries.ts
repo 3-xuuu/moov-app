@@ -1,7 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useSyncExternalStore } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { useStudentMe } from '../useStudentMe';
@@ -66,17 +65,7 @@ export function mapCourseId(home: StudentHomeData | undefined): string | undefin
   return home?.resume?.courseId ?? home?.courses?.[0]?.course?.courseId;
 }
 
-const noop = () => () => {};
-// Làm tròn theo phút để mỗi lần đọc trong cùng phút ra cùng một số (useSyncExternalStore đòi snapshot ổn định).
-const minuteNow = () => Math.floor(Date.now() / 60_000) * 60_000;
-
-/**
- * Giờ hiện tại cho các số "còn N ngày", null lúc render ở server và lần hydrate đầu: không đọc Date.now() khi render
- * (AGENTS.md, mục Hydration). Dữ liệu học sinh chỉ có ở trình duyệt nên không có gì hiện sai.
- */
-export function useNow(): number | null {
-  return useSyncExternalStore(noop, minuteNow, () => null);
-}
+export { useNow } from '@/shared/useNow';
 
 const DAY = 86_400_000;
 

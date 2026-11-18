@@ -17,15 +17,25 @@ test('chủ trung tâm mời giáo viên; giáo viên đặt mật khẩu, vào 
   const teacherEmail = `${unique('gv')}@example.com`;
 
   await openNav(page, isMobile, 'Giáo viên');
-  // Màn hình rộng: form mời luôn hiện ở cột phải; điện thoại phải bấm mở.
-  if (isMobile) await page.getByRole('button', { name: 'Mời giáo viên' }).click();
-  await page.getByLabel('Email giáo viên').fill(teacherEmail);
-  await page.getByLabel('Họ tên').fill('Cô Lan');
-  await page.getByRole('button', { name: 'Gửi lời mời' }).click();
+  // Mời giáo viên mở hộp thoại; hộp đóng khi gửi xong.
+  await page.getByRole('button', { name: 'Mời giáo viên' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Mời giáo viên' });
+  await expect(dialog.getByText('Tối đa 20 lời mời mỗi giờ.')).toBeVisible();
+  await dialog.getByLabel('Họ tên').fill('Cô Lan');
+  // Kéo chọn chữ trong ô nhập rồi nhả chuột ngoài hộp không được đóng hộp (mất chữ đã gõ).
+  await dialog.getByLabel('Họ tên').hover();
+  await page.mouse.down();
+  await page.mouse.move(4, 4);
+  await page.mouse.up();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel('Họ tên')).toHaveValue('Cô Lan');
+  await dialog.getByLabel('Email giáo viên').fill(teacherEmail);
+  await dialog.getByRole('button', { name: 'Gửi lời mời' }).click();
   await expect(page.getByText(`Đã gửi lời mời tới ${teacherEmail}`)).toBeVisible();
-  // Nhãn trạng thái có một bản cho điện thoại và một bản cho màn hình rộng: lấy bản đang hiện.
+  await expect(dialog).toHaveCount(0);
+  // Nhãn trạng thái có một bản cho điện thoại và một bản cho màn hình rộng: lấy bản đang hiện. Kèm hạn của link mời.
   const row = page.getByRole('row').filter({ hasText: teacherEmail });
-  await expect(row.getByText('Chờ nhận lời mời').filter({ visible: true })).toBeVisible();
+  await expect(row.getByText(/Chờ nhận · hạn \d{2}\/\d{2}/).filter({ visible: true })).toBeVisible();
 
   // Giáo viên mở link trong email ở một trình duyệt khác.
   const teacher = await (await browser.newContext({ locale: 'vi-VN' })).newPage();
@@ -57,10 +67,10 @@ test('gỡ giáo viên phải xác nhận, gỡ xong giáo viên mất quyền n
   const teacherEmail = `${unique('gv')}@example.com`;
   await openNav(page, isMobile, 'Giáo viên');
   // Màn hình rộng: form mời luôn hiện ở cột phải; điện thoại phải bấm mở.
-  if (isMobile) await page.getByRole('button', { name: 'Mời giáo viên' }).click();
-  await page.getByLabel('Email giáo viên').fill(teacherEmail);
+  await page.getByRole('button', { name: 'Mời giáo viên' }).click();
   await page.getByLabel('Họ tên').fill('Thầy Minh');
-  await page.getByRole('button', { name: 'Gửi lời mời' }).click();
+  await page.getByLabel('Email giáo viên').fill(teacherEmail);
+  await page.getByRole('dialog', { name: 'Mời giáo viên' }).getByRole('button', { name: 'Gửi lời mời' }).click();
   await expect(page.getByText(`Đã gửi lời mời tới ${teacherEmail}`)).toBeVisible();
 
   const teacher = await (await browser.newContext({ locale: 'vi-VN' })).newPage();

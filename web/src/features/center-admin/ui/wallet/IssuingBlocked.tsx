@@ -10,7 +10,7 @@ import {
   SECONDARY_BUTTON,
 } from "@/shared/ui/Button";
 import { CheckIcon, CloseIcon, LockIcon, PlusIcon } from "@/shared/ui/icons";
-import { useNow } from "@/features/student/ui/hub/queries";
+import { useNow } from "@/shared/useNow";
 import { packageFor, useTopupOptions, useWallet } from "./queries";
 
 /**

@@ -185,6 +185,32 @@ class CenterTeamIT {
     }
 
     @Test
+    void theListShowsWhenThePendingInviteLinkExpiresAndKeepsTheDateAfterItLapses() throws Exception {
+        invite(ownerA, "a", "teacher@example.com", "Cô Lan").andExpect(status().isCreated());
+        var expectedFirst = jdbc.queryForObject("SELECT to_char(max(expires_at) AT TIME ZONE 'UTC', 'YYYY-MM-DD') FROM staff_tokens WHERE purpose = 'INVITE'", String.class);
+
+        // Chủ trung tâm không có link mời; người đang chờ có hạn của link mới nhất.
+        mvc.perform(get("/api/admin/members").header("X-Forwarded-Host", host("a")).cookie(ownerA.cookie())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].role").value("OWNER")).andExpect(jsonPath("$.items[0].inviteExpiresAt").doesNotExist())
+                .andExpect(jsonPath("$.items[1].status").value("INVITED"))
+                .andExpect(jsonPath("$.items[1].inviteExpiresAt").value(org.hamcrest.Matchers.startsWith(expectedFirst)));
+
+        // Link hết hạn: vẫn hiện hạn cũ (màn hình nói "hết hạn ngày..."), không rơi về trống.
+        jdbc.update("UPDATE staff_tokens SET expires_at = now() - interval '2 days' WHERE purpose = 'INVITE'");
+        mvc.perform(get("/api/admin/members").header("X-Forwarded-Host", host("a")).cookie(ownerA.cookie())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[1].inviteExpiresAt").exists());
+
+        // Mời lại: hạn của link mới (7 ngày) thay cho hạn cũ.
+        invite(ownerA, "a", "teacher@example.com", "Cô Lan").andExpect(status().isCreated());
+        String body = mvc.perform(get("/api/admin/members").header("X-Forwarded-Host", host("a")).cookie(ownerA.cookie())).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        java.time.Instant renewed = java.time.Instant.parse(new com.fasterxml.jackson.databind.ObjectMapper().readTree(body).at("/items/1/inviteExpiresAt").asText());
+        // Hạn mới ~7 ngày tới (hạn cũ đã lùi về 2 ngày trước): không thể là hạn của link cũ.
+        assertThat(renewed).isAfter(java.time.Instant.now().plus(java.time.Duration.ofDays(6)))
+                .isBefore(java.time.Instant.now().plus(java.time.Duration.ofDays(8)));
+    }
+
+    @Test
     void anExpiredInviteIsRefused() throws Exception {
         invite(ownerA, "a", "teacher@example.com", "Cô Lan").andExpect(status().isCreated());
         String token = latestToken("teacher@example.com");

@@ -106,7 +106,12 @@ class StaffMembersService implements StaffMembers {
         // không được lộ cho người chỉ mới gõ email vào ô mời.
         List<Member> items = jdbc.sql("""
                         SELECT m.staff_user_id, u.email, CASE WHEN m.joined_at IS NOT NULL THEN u.full_name END AS full_name,
-                               m.role, m.status, m.invited_at, m.joined_at
+                               m.role, m.status, m.invited_at, m.joined_at,
+                               -- Hạn của link mời MỚI NHẤT (còn dùng được hoặc đã hết hạn): mời lại thì link cũ bị thu hồi (used_at).
+                               CASE WHEN m.status = 'INVITED' THEN
+                                   (SELECT t.expires_at FROM staff_tokens t
+                                     WHERE t.staff_user_id = m.staff_user_id AND t.center_id = m.center_id AND t.purpose = 'INVITE'
+                                     ORDER BY t.created_at DESC LIMIT 1) END AS invite_expires_at
                           FROM center_members m JOIN staff_users u ON u.id = m.staff_user_id
                          WHERE m.center_id = :center
                          ORDER BY (m.role = 'OWNER') DESC, m.invited_at, m.staff_user_id
@@ -201,7 +206,7 @@ class StaffMembersService implements StaffMembers {
         audit.record(AuditLog.ACTOR_STAFF, inviterId, centerId, "member.invite", "staff_user", account.id().toString(),
                 Map.of("role", CenterRole.TEACHER.name()));
         // Trả lại đúng tên người mời đã gõ, không phải tên của tài khoản: hai trường hợp tài khoản mới và đã có phải giống nhau.
-        return new Member(account.id(), email, invitation.fullName().trim(), CenterRole.TEACHER, "INVITED", invitedAt, null);
+        return new Member(account.id(), email, invitation.fullName().trim(), CenterRole.TEACHER, "INVITED", invitedAt, null, null);
     }
 
     @Override
@@ -231,8 +236,10 @@ class StaffMembersService implements StaffMembers {
 
     private static Member member(ResultSet rs) throws SQLException {
         OffsetDateTime joined = rs.getObject("joined_at", OffsetDateTime.class);
+        OffsetDateTime expires = rs.getObject("invite_expires_at", OffsetDateTime.class);
         return new Member(rs.getObject("staff_user_id", UUID.class), rs.getString("email"), rs.getString("full_name"),
                 CenterRole.valueOf(rs.getString("role")), rs.getString("status"),
-                rs.getObject("invited_at", OffsetDateTime.class).toInstant(), joined == null ? null : joined.toInstant());
+                rs.getObject("invited_at", OffsetDateTime.class).toInstant(), joined == null ? null : joined.toInstant(),
+                expires == null ? null : expires.toInstant());
     }
 }
