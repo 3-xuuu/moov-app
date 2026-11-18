@@ -30,3 +30,16 @@ infra/.env
 # mockup thiết kế: font nhúng tải tự động
 docs/design/.cache/
 loadtest/students.json
+
+# Python và file biên dịch lẻ
+__pycache__/
+*.pyc
+a.out
+
+# Khoá và thông tin đăng nhập không bao giờ vào repo
+*.pem
+*.p12
+*.jks
+*credentials*.json
+api/.env*
+web/.env

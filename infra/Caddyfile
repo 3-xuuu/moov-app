@@ -12,6 +12,10 @@
 		# ở subdomain trung tâm đổi được host mà api thấy (vượt chặn Moov admin theo host). Xoá ở đây; api cũng bỏ qua nó
 		# (shared/web/XForwardedOnlyFilter).
 		header_up -Forwarded
+		# X-Forwarded-Prefix và -Port do client gửi: Spring (forward-headers-strategy: framework) đọc cả hai để dựng URL tuyệt đối.
+		# Prefix không bao giờ có ở đây nên xoá; Port ghi đè bằng cổng thật của request.
+		header_up -X-Forwarded-Prefix
+		header_up X-Forwarded-Port {http.request.port}
 	}
 }
 
@@ -23,6 +27,10 @@
 	}
 
 	encode zstd gzip
+
+	# HSTS: trình duyệt chỉ dùng https cho tên miền này và mọi subdomain trung tâm (đều có cert wildcard). Một năm; chưa `preload`
+	# (đã vào danh sách preload thì gỡ rất lâu).
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 
 	# Cùng origin cho web và API: không cần CORS, cookie học sinh đặt được trên .{$APP_DOMAIN}.
 	# Caddy giữ nguyên Host và gửi X-Forwarded-Host/Proto, API đọc ra subdomain trung tâm.
@@ -58,6 +66,8 @@
 			lb_try_duration 30s
 			header_up X-Client-IP {remote_host}
 			header_up -Forwarded
+			header_up -X-Forwarded-Prefix
+			header_up X-Forwarded-Port {http.request.port}
 		}
 	}
 }

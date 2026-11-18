@@ -9,6 +9,10 @@ concurrency:
   group: deploy
   cancel-in-progress: false
 
+# Token mặc định chỉ đọc: các job (kể cả action của bên thứ ba) không ghi được vào repo. Deploy dùng secret riêng cho Docker Hub và SSH.
+permissions:
+  contents: read
+
 jobs:
   api:
     uses: ./.github/workflows/api.yml

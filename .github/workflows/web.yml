@@ -9,6 +9,10 @@ on:
   # deploy.yml gọi lại: lint/typecheck/build đỏ thì không build image.
   workflow_call:
 
+# Token mặc định chỉ đọc: các job (kể cả action của bên thứ ba) không ghi được vào repo. Deploy dùng secret riêng cho Docker Hub và SSH.
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
