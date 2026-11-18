@@ -89,12 +89,31 @@ test('chủ trung tâm đổi tên app, màu và logo; trang công khai và menu
   const center = await ownerOfNewCenter(page);
 
   await openNav(page, isMobile, 'Thương hiệu');
+  // Địa chỉ app chỉ đọc, hiện đúng một lần slug (không lặp) kèm nhãn "Không đổi được".
+  const address = page.locator('section').filter({ hasText: 'Địa chỉ app' });
+  await expect(address).toContainText(`${center.slug}.app.localhost`);
+  await expect(address).not.toContainText(`${center.slug}${center.slug}`);
+  await expect(address).toContainText('Không đổi được');
   await page.getByLabel('Tên app').fill('Bee English');
-  await page.getByLabel('Màu chính', { exact: true }).fill('#C2185B');
-  // Bản xem trước đổi ngay khi gõ, trước khi lưu: tên hiện dưới cả icon Android lẫn iPhone.
+  await page.getByLabel('Mã màu', { exact: true }).fill('#C2185B');
+  // Bản xem trước đổi ngay khi gõ, trước khi lưu: tên hiện ở khung điện thoại, rồi dưới cả icon Android lẫn iPhone.
+  await expect(page.getByRole('figure').getByText('Bee English')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Icon', exact: true }).click();
   await expect(page.getByRole('figure').getByText('Bee English')).toHaveCount(2);
-  await page.getByRole('button', { name: 'Lưu tên và màu' }).click();
-  await expect(page.getByText('Đã lưu tên và màu.')).toBeVisible();
+  // Màu chọn nhanh từ bảng màu gợi ý điền vào ô mã màu.
+  await page.getByRole('button', { name: '#F5A524' }).click();
+  await expect(page.getByLabel('Mã màu', { exact: true })).toHaveValue('#F5A524');
+  // Mã dán không có '#' vẫn nhận (công cụ thiết kế hay chép thiếu).
+  await page.getByLabel('Mã màu', { exact: true }).fill('C2185B');
+  await expect(page.getByLabel('Mã màu', { exact: true })).toHaveValue('#C2185B');
+  await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(page.getByText('Đã lưu thay đổi.')).toBeVisible();
+  // Sửa tiếp thì dòng "Đã lưu" biến đi: bản nháp mới chưa lưu.
+  await page.getByLabel('Tên app').fill('Bee English 2');
+  await expect(page.getByText('Đã lưu thay đổi.')).toHaveCount(0);
+  await page.getByLabel('Tên app').fill('Bee English');
+  await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(page.getByText('Đã lưu thay đổi.')).toBeVisible();
 
   await page.getByLabel('Tải logo lên').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: solidPng(300, 300, [194, 24, 91]) });
   await expect(page.getByText('Đã cập nhật logo và bộ icon app.')).toBeVisible();

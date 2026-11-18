@@ -245,3 +245,10 @@ export const MusicIcon = ({ size = 16 }: { size?: number }) => (
     <circle cx="11.5" cy="11" r="1.75" />
   </Icon>
 );
+
+export const SaveIcon = () => (
+  <Icon>
+    <path d="M3 2.5h8l2 2v9H3v-11Z" />
+    <path d="M5.5 2.5v3.5h4V2.5M5.5 13.5V9.5h5v4" />
+  </Icon>
+);
