@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useEffect, useId, useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { BUTTON_BASE, Button } from '@/shared/ui/Button';
+import { BUTTON_BASE, Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { DownloadButton } from '@/shared/ui/DownloadButton';
 import { AlertIcon, CloseIcon, DownloadIcon, MailIcon, PrinterIcon } from '@/shared/ui/icons';
@@ -133,7 +133,11 @@ export function CodeBatchScreen({ batchId }: { batchId: string }) {
         </div>
         <div className="flex flex-wrap items-start gap-2">
           <DownloadButton path={`/api/admin/code-batches/${batchId}/export.xlsx`} label={tDetail('excel')} pendingLabel={tDetail('downloading')} icon={<DownloadIcon />} />
-          <DownloadButton path={`/api/admin/code-batches/${batchId}/cards.pdf`} label={tDetail('pdf', { count: counts?.available ?? 0 })} pendingLabel={tDetail('downloading')} icon={<PrinterIcon />} />
+          {/* Mở trang Thẻ in (xem trước và tuỳ chọn, Figma V5-09); tải PDF làm ở đó. */}
+          <Link href={`/admin/codes/${batchId}/print`} className={`${BUTTON_BASE} ${SECONDARY_BUTTON}`}>
+            <PrinterIcon />
+            {tDetail('pdf', { count: counts?.available ?? 0 })}
+          </Link>
           {/* Còn mã chưa gửi lần nào (lô chưa quá hạn) mới có gì để gửi cho phụ huynh mới. */}
           {(counts?.unsent ?? 0) > 0 ? (
             <Link href={`/admin/codes/${batchId}/send`} className={`${BUTTON_BASE} bg-primary text-white hover:bg-black`}>

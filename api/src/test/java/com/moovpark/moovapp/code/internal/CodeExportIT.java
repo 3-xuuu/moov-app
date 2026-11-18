@@ -131,6 +131,95 @@ class CodeExportIT {
 
     // ── PDF ───────────────────────────────────────────────────────────────────
 
+    // ── Tuỳ chọn thẻ in (Figma V5-09) ─────────────────────────────────────────
+
+    /** PDF với tuỳ chọn (tham số query); tham số đi bằng `param` để dấu cách và tiếng Việt không phải tự mã hoá. */
+    private byte[] pdf(Cookie by, UUID batch, String... keyValues) throws Exception {
+        var request = get("/api/admin/code-batches/" + batch + "/cards.pdf").header("X-Forwarded-Host", host("a")).cookie(by);
+        for (int i = 0; i < keyValues.length; i += 2) {
+            request = request.param(keyValues[i], keyValues[i + 1]);
+        }
+        return mvc.perform(request).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+    }
+
+    @Test
+    void thePrintOptionsChangeTheLanguageTheInstructionAndTheFooter() throws Exception {
+        UUID batch = createBatch(12, 12, "ACTIVATION", null);
+
+        try (PDDocument pdf = Loader.loadPDF(pdf(ownerA, batch))) {
+            String text = new PDFTextStripper().getText(pdf).replace("\n", " ");
+            assertThat(text).contains("Mã kích hoạt").contains("Quét QR · đăng nhập · bấm Kích hoạt").contains("Trang 1/2").contains("Trang 2/2").contains("moovpark.com");
+        }
+        try (PDDocument pdf = Loader.loadPDF(pdf(ownerA, batch, "lang", "en", "instruction", "Scan, then tap Activate"))) {
+            String text = new PDFTextStripper().getText(pdf).replace("\n", " ");
+            assertThat(text).contains("Activation code").contains("Valid for 12 months from activation").contains("Scan, then tap Activate")
+                    .contains("Page 1/2").contains("Batch #").doesNotContain("Mã kích hoạt").doesNotContain("Quét QR · đăng nhập");
+        }
+        // Dòng hướng dẫn chỉ toàn khoảng trắng coi như trống: in câu mặc định.
+        try (PDDocument pdf = Loader.loadPDF(pdf(ownerA, batch, "instruction", "   "))) {
+            assertThat(new PDFTextStripper().getText(pdf)).contains("Quét QR · đăng nhập · bấm Kích hoạt");
+        }
+        // Dòng hướng dẫn dài hơn mức cho phép, hay ngôn ngữ lạ: từ chối, không in.
+        mvc.perform(get("/api/admin/code-batches/" + batch + "/cards.pdf").param("instruction", "x".repeat(81)).header("X-Forwarded-Host", host("a")).cookie(ownerA))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        mvc.perform(get("/api/admin/code-batches/" + batch + "/cards.pdf").param("lang", "fr").header("X-Forwarded-Host", host("a")).cookie(ownerA))
+                .andExpect(status().isBadRequest());
+        // Lượt bị từ chối vì tham số không tốn hạn mức xuất của trung tâm.
+        for (int i = 0; i < 40; i++) {
+            mvc.perform(get("/api/admin/code-batches/" + batch + "/cards.pdf").param("lang", "fr").header("X-Forwarded-Host", host("a")).cookie(ownerA))
+                    .andExpect(status().isBadRequest());
+        }
+        pdf(ownerA, batch);
+    }
+
+    @Test
+    void theWorldPictureAndTheCutLinesAreOptional() throws Exception {
+        UUID batch = createBatch(3, 12, "ACTIVATION", null);
+        jdbc.update("UPDATE courses SET world = 'sky' WHERE id = ?", courseA);
+
+        // Mặc định: bản cũ (có đường cắt, không ảnh).
+        try (PDDocument pdf = Loader.loadPDF(pdf(ownerA, batch))) {
+            assertThat(images(pdf)).isZero();
+            assertThat(contentOf(pdf)).contains("] 0 d");
+        }
+        try (PDDocument pdf = Loader.loadPDF(pdf(ownerA, batch, "world", "true", "cutLines", "false"))) {
+            assertThat(images(pdf)).isEqualTo(1);
+            assertThat(contentOf(pdf)).doesNotContain("] 0 d");
+            // Ảnh thêm vào góc thẻ không làm mất QR: cả 3 mã vẫn quét được.
+            assertThat(decodeQrCodes(pdf, 0, 3)).hasSize(3);
+        }
+        // Tên khoá dài vừa một thẻ nhưng không vừa chỗ chừa cho ảnh: cắt "..." để không chạy đè lên ảnh.
+        jdbc.update("UPDATE courses SET title = 'Cambridge Movers Advanced Course (Preparation)' WHERE id = ?", courseA);
+        try (PDDocument pdf = Loader.loadPDF(pdf(ownerA, batch, "world", "true"))) {
+            assertThat(new PDFTextStripper().getText(pdf)).contains("...").doesNotContain("Preparation)");
+        }
+        try (PDDocument pdf = Loader.loadPDF(pdf(ownerA, batch))) {
+            assertThat(new PDFTextStripper().getText(pdf)).contains("Preparation)");
+        }
+        // Khoá chưa chọn thế giới: bật ảnh cũng không lỗi, chỉ không có ảnh để in.
+        jdbc.update("UPDATE courses SET world = NULL WHERE id = ?", courseA);
+        try (PDDocument pdf = Loader.loadPDF(pdf(ownerA, batch, "world", "true"))) {
+            assertThat(images(pdf)).isZero();
+        }
+    }
+
+    /** Số ảnh (XObject) trên trang đầu: một ảnh thế giới dùng chung cho mọi thẻ, nên là 1 dù có nhiều thẻ. */
+    private static int images(PDDocument pdf) {
+        int count = 0;
+        for (var name : pdf.getPage(0).getResources().getXObjectNames()) {
+            count++;
+        }
+        return count;
+    }
+
+    private static String contentOf(PDDocument pdf) throws Exception {
+        try (var in = pdf.getPage(0).getContents()) {
+            return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.ISO_8859_1);
+        }
+    }
+
+    // ── PDF ───────────────────────────────────────────────────────────────────
+
     @Test
     void pdfHasTenCardsPerPageAndEveryQrDecodesToTheActivationLink() throws Exception {
         UUID batch = createBatch(12, 12, "ACTIVATION", null);

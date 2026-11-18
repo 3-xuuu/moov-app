@@ -62,15 +62,30 @@ test('tạo khoá và lô mã, tải Excel và PDF thẻ in, huỷ một mã; h�
 
   await page.getByRole('link', { name: 'Mở chi tiết lô #0001' }).click();
   await expect(page.getByRole('heading', { name: 'Lô #0001 · Cambridge Starters' })).toBeVisible();
-  await expect(page.getByRole('row').filter({ hasText: 'Còn dùng' })).toHaveCount(3);
+  await expect(page.getByRole('row').filter({ hasText: 'Chưa dùng' })).toHaveCount(3);
 
   // Tải file: có tên và đuôi đúng; lỗi sẽ hiện thành câu báo lỗi chứ không phải trang JSON.
   const excel = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Tải Excel' }).click();
   expect((await excel).suggestedFilename()).toMatch(/^ma-kich-hoat-e2e.*\.xlsx$/);
+  // Thẻ in: mở trang xem trước và tuỳ chọn (Figma V5-09), rồi tải PDF ở đó.
+  await page.getByRole('link', { name: /Thẻ in PDF/ }).click();
+  await expect(page.getByRole('heading', { name: /^Thẻ in · Lô/ })).toBeVisible();
+  // Khoá mới chưa chọn thế giới: công tắc ảnh khoá và nói lý do. Đổi ngôn ngữ thì xem trước đổi theo, tuỳ chọn đi theo yêu cầu tải.
+  await expect(page.getByRole('switch', { name: 'Ảnh thế giới trên thẻ' })).toBeDisabled();
+  await expect(page.getByText('Khoá này chưa chọn thế giới', { exact: false })).toBeVisible();
+  await page.getByRole('switch', { name: 'Đường cắt' }).click();
+  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  await expect(page.getByText('Activation code').first()).toBeVisible();
+  await expect(page.getByLabel('Dòng hướng dẫn')).toHaveValue('Scan QR · sign in · tap Activate');
+  const pdfRequest = page.waitForRequest((request) => request.url().includes('/cards.pdf'));
   const pdf = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Tải PDF thẻ in' }).click();
+  await page.getByRole('button', { name: /^Tải PDF \(\d+ thẻ\)$/ }).click();
+  const requested = (await pdfRequest).url();
+  expect(requested).toContain('cutLines=false');
+  expect(requested).toContain('lang=en');
   expect((await pdf).suggestedFilename()).toMatch(/\.pdf$/);
+  await page.getByRole('link', { name: /Về lô/ }).click();
 
   // Huỷ một mã chưa dùng: xác nhận, hoàn đúng 1 credit.
   await page.getByRole('button', { name: 'Huỷ mã' }).first().click();
@@ -78,7 +93,7 @@ test('tạo khoá và lô mã, tải Excel và PDF thẻ in, huỷ một mã; h�
   await expect(page.getByText('Hoàn 1 credit vào ví (17 thành 18).')).toBeVisible();
   await page.getByRole('button', { name: 'Huỷ mã · hoàn 1 credit' }).click();
   await expect(page.getByText('Đã huỷ mã, hoàn 1 credit.')).toBeVisible();
-  await expect(page.getByRole('row').filter({ hasText: 'Còn dùng' })).toHaveCount(2);
+  await expect(page.getByRole('row').filter({ hasText: 'Chưa dùng' })).toHaveCount(2);
   await expect(page.getByRole('row').filter({ hasText: 'Đã huỷ' })).toHaveCount(1);
 
   // ── Học sinh: mở link trong QR ──
@@ -122,7 +137,7 @@ test('tạo khoá và lô mã, tải Excel và PDF thẻ in, huỷ một mã; h�
 
   // Chủ trung tâm thấy mã đã kích hoạt.
   await page.reload();
-  await expect(page.getByRole('row').filter({ hasText: 'Đã kích hoạt' })).toHaveCount(1);
+  await expect(page.getByRole('row').filter({ hasText: 'Đang học' })).toHaveCount(1);
   await phone.context().close();
 });
 

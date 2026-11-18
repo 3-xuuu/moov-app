@@ -10,6 +10,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -69,10 +70,30 @@ class CodeExportController {
         send(response, file, XLSX, context, batchId, "xlsx");
     }
 
+    /** Số ký tự tối đa của dòng hướng dẫn trên thẻ (vừa một dòng 7pt trên thẻ rộng ~95mm). */
+    static final int INSTRUCTION_MAX = 80;
+
+    /**
+     * @param world       in hành tinh của thế giới khoá ở góc thẻ (mặc định không)
+     * @param cutLines    viền nét đứt để cắt (mặc định có)
+     * @param lang        {@code vi} (mặc định) hoặc {@code en}: ngôn ngữ chữ cố định trên thẻ
+     * @param instruction dòng hướng dẫn dưới mã, tối đa {@value #INSTRUCTION_MAX} ký tự; trống là câu mặc định của ngôn ngữ
+     */
     @GetMapping("/cards.pdf")
-    void cards(@PathVariable UUID batchId, HttpServletResponse response) throws IOException {
+    void cards(@PathVariable UUID batchId, @RequestParam(defaultValue = "false") boolean world,
+               @RequestParam(defaultValue = "true") boolean cutLines, @RequestParam(defaultValue = "vi") String lang,
+               @RequestParam(required = false) String instruction, HttpServletResponse response) throws IOException {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        // Tham số sai bị từ chối TRƯỚC khi tính hạn mức: lượt không dựng file nào không được tốn lượt xuất của trung tâm.
+        if (!"vi".equals(lang) && !"en".equals(lang)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "lang phải là vi hoặc en.");
+        }
+        String line = instruction == null ? null : instruction.trim();
+        if (line != null && line.codePointCount(0, line.length()) > INSTRUCTION_MAX) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Dòng hướng dẫn tối đa " + INSTRUCTION_MAX + " ký tự.");
+        }
         limiter.check("code-export:" + context.centerId(), EXPORTS_PER_CENTER_PER_HOUR, Duration.ofHours(1));
+        CodeExportWriter.PrintOptions options = new CodeExportWriter.PrintOptions(world, cutLines, "en".equals(lang), line);
         byte[] file = build(PDF_SLOTS, "Hệ thống đang dựng một file PDF khác, hãy thử lại sau ít phút.", () -> {
             CodeBatchService.ExportData data = batches.exportData(context.centerId(), batchId, "pdf", context.staffId());
             int printable = CodeExportWriter.printable(data).size();
@@ -83,7 +104,7 @@ class CodeExportController {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "EXPORT_TOO_LARGE", "Lô quá lớn để in một file PDF, hãy tải Excel.");
             }
             ByteArrayOutputStream out = new ByteArrayOutputStream();
-            writer.writePdf(data, center(context), out);
+            writer.writePdf(data, center(context), options, out);
             return out.toByteArray();
         });
         send(response, file, PDF, context, batchId, "pdf");

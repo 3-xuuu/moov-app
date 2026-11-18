@@ -1382,6 +1382,41 @@
         "created": "Đã tạo lô {quantity} mã.",
         "libraryCourse": "{title} (Kho Moov)"
       },
+      "printPage": {
+        "back": "Về lô {number}",
+        "crumb": "Lô {number} / Thẻ in",
+        "title": "Thẻ in · Lô {number}",
+        "subtitle": "Chỉ in mã dùng được: {count} thẻ, {pages} trang A4, {perPage} thẻ mỗi trang.",
+        "empty": "Lô này không còn mã nào dùng được để in.",
+        "noWorld": "Khoá này chưa chọn thế giới nên không có ảnh để in.",
+        "world": "Ảnh thế giới trên thẻ",
+        "cutLines": "Đường cắt",
+        "language": "Ngôn ngữ thẻ",
+        "instruction": "Dòng hướng dẫn",
+        "limitNote": "Một lần tải tối đa {max} thẻ. Lô lớn hơn thì dùng Excel.",
+        "tooMany": "Lô có {count} mã còn dùng, vượt {max} thẻ của một file PDF. Hãy tải Excel.",
+        "secretNote": "Mã là bí mật. Lần tải này được ghi vào nhật ký.",
+        "download": "Tải PDF ({count} thẻ)",
+        "sampleNote": "Bản xem trước dùng mã mẫu và mã QR giả. File PDF mang mã thật và QR thật của lô.",
+        "card": {
+          "vi": {
+            "code": "Mã kích hoạt",
+            "validMonths": "Hạn dùng {n} tháng kể từ khi kích hoạt.",
+            "validUntil": "Dùng được đến hết ngày {date}.",
+            "instruction": "Quét QR · đăng nhập · bấm Kích hoạt",
+            "link": "Quét mã QR hoặc nhập mã tại",
+            "footer": "Trang {page}/{pages} · Lô {number} · in {date} · moovpark.com"
+          },
+          "en": {
+            "code": "Activation code",
+            "validMonths": "Valid for {n} months from activation.",
+            "validUntil": "Valid until the end of {date}.",
+            "instruction": "Scan QR · sign in · tap Activate",
+            "link": "Scan the QR code or enter the code at",
+            "footer": "Page {page}/{pages} · Batch #{number} · printed {date} · moovpark.com"
+          }
+        }
+      },
       "detail": {
         "cancelUndo": "Không hoàn tác được.",
         "sendEmailShort": "Gửi email",
@@ -1423,7 +1458,7 @@
         "cannotCancel": "Không huỷ được",
         "back": "Tất cả lô mã",
         "excel": "Tải Excel",
-        "pdf": "Tải PDF thẻ in ({count} mã còn dùng)",
+        "pdf": "Thẻ in PDF ({count} mã còn dùng)",
         "downloading": "Đang chuẩn bị file…",
         "codes": "Mã trong lô",
         "number": "STT",

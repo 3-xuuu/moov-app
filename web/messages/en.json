@@ -1382,6 +1382,41 @@
         "created": "Created a batch of {quantity} codes.",
         "libraryCourse": "{title} (Moov library)"
       },
+      "printPage": {
+        "back": "Back to batch {number}",
+        "crumb": "Batch {number} / Print cards",
+        "title": "Print cards · Batch {number}",
+        "subtitle": "Only usable codes are printed: {count} cards, {pages} A4 pages, {perPage} cards per page.",
+        "empty": "This batch has no usable code left to print.",
+        "noWorld": "This course has no world selected, so there is no picture to print.",
+        "world": "World picture on cards",
+        "cutLines": "Cut lines",
+        "language": "Card language",
+        "instruction": "Instruction line",
+        "limitNote": "Up to {max} cards per download. For a larger batch use Excel.",
+        "tooMany": "This batch has {count} usable codes, over the {max} cards one PDF can hold. Download Excel instead.",
+        "secretNote": "Codes are secret. This download is written to the log.",
+        "download": "Download PDF ({count} cards)",
+        "sampleNote": "The preview uses sample codes and a fake QR code. The PDF carries the batch's real codes and QR codes.",
+        "card": {
+          "vi": {
+            "code": "Mã kích hoạt",
+            "validMonths": "Hạn dùng {n} tháng kể từ khi kích hoạt.",
+            "validUntil": "Dùng được đến hết ngày {date}.",
+            "instruction": "Quét QR · đăng nhập · bấm Kích hoạt",
+            "link": "Quét mã QR hoặc nhập mã tại",
+            "footer": "Trang {page}/{pages} · Lô #{number} · in {date} · moovpark.com"
+          },
+          "en": {
+            "code": "Activation code",
+            "validMonths": "Valid for {n} months from activation.",
+            "validUntil": "Valid until the end of {date}.",
+            "instruction": "Scan QR · sign in · tap Activate",
+            "link": "Scan the QR code or enter the code at",
+            "footer": "Page {page}/{pages} · Batch {number} · printed {date} · moovpark.com"
+          }
+        }
+      },
       "detail": {
         "cancelUndo": "This can't be undone.",
         "sendEmailShort": "Send email",
@@ -1423,7 +1458,7 @@
         "cannotCancel": "Can't be cancelled",
         "back": "All batches",
         "excel": "Download Excel",
-        "pdf": "Download printable cards PDF ({count} unused codes)",
+        "pdf": "Print cards PDF ({count} usable codes)",
         "downloading": "Preparing the file…",
         "codes": "Codes in this batch",
         "number": "No.",

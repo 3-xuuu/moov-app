@@ -17,12 +17,15 @@ export function DownloadButton({
   pendingLabel,
   variant,
   icon,
+  className,
 }: {
   path: string;
   label: string;
   pendingLabel: string;
-  variant?: 'secondary' | 'credit';
+  variant?: 'secondary' | 'primary' | 'credit';
   icon?: ReactNode;
+  /** Cho nút (ví dụ `w-full`). */
+  className?: string;
 }) {
   const errorText = useErrorMessage();
   const download = useMutation({
@@ -39,7 +42,7 @@ export function DownloadButton({
   });
   return (
     <div className="flex flex-col gap-2">
-      <Button variant={variant} onClick={() => download.mutate()} pending={download.isPending}>
+      <Button variant={variant} className={className} onClick={() => download.mutate()} pending={download.isPending}>
         {icon}
         {download.isPending ? pendingLabel : label}
       </Button>
