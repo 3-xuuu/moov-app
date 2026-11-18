@@ -28,7 +28,9 @@ final class SettingValidator {
             case "code.max_per_batch" -> integer(key, value, 1, 10_000);
             case "device.max_active" -> integer(key, value, 1, 10);
             case "device.self_remove_per_year" -> integer(key, value, 0, 100);
-            case "device.center_reset_hours" -> integer(key, value, 1, 720);
+            // Tối đa 24 giờ: bộ đếm nằm ở `rate_limits`, mà `RateLimitPurger` xoá dòng cũ hơn 1 ngày. Đặt dài hơn thì hạn mức tự hết sau khoảng một ngày
+            // và trung tâm lại reset được thiết bị của học sinh (kéo em khỏi máy đang học ở trung tâm khác).
+            case "device.center_reset_hours" -> integer(key, value, 1, 24);
             case "storage.quota_bytes" -> integer(key, value, 0, MAX_QUOTA_BYTES);
             // Trần của api: spring.servlet.multipart.max-file-size. Đặt cao hơn thì file vẫn bị Spring chặn trước.
             case "media.max_image_bytes", "media.max_audio_bytes" -> integer(key, value, 1, MAX_UPLOAD_BYTES);

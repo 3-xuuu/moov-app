@@ -38,9 +38,22 @@ function publicOrigin(req: NextRequest): string {
   return `${proto}://${host}`;
 }
 
+/** Có đuôi file ở đoạn cuối ("/site/hero.webp", "/sw.js", "/manifest.webmanifest"): file tĩnh hoặc route tự đọc host. */
+const FILE_LIKE = /\.[^/]+$/;
+
 export function proxy(req: NextRequest) {
   const host = (req.headers.get('host') ?? '').split(':')[0].toLowerCase();
   const url = req.nextUrl.clone();
+
+  // Đường dẫn nội bộ không mở trực tiếp, kể cả khi đoạn cuối có dấu chấm ("/t/abc/courses/a.b" khớp `[courseId]`): trước đây
+  // matcher bỏ qua mọi đường dẫn có dấu chấm nên các trang này ra thẳng, không CSP có nonce và không bị chặn theo host.
+  if (/^\/(t|platform)(\/|$)/.test(url.pathname)) {
+    return new NextResponse(null, { status: 404 });
+  }
+  // File tĩnh trong public và các route tự đọc host (manifest, sw.js) đi thẳng, như trước.
+  if (FILE_LIKE.test(url.pathname)) {
+    return NextResponse.next();
+  }
 
   if (host === APP_DOMAIN) {
     // Bảng giá chuyển sang khu trung tâm khi tách hai khu (plan mục "Web công khai"). Chuyển ở đây để trả 308 thật:
@@ -68,6 +81,6 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  // /api/* do Caddy chuyển sang container api, không vào Next.
-  matcher: ['/((?!api|_next|.*\\..*).*)'],
+  // /api/* do Caddy chuyển sang container api, không vào Next. Đường dẫn có dấu chấm vẫn vào proxy để chặn /t và /platform.
+  matcher: ['/((?!api|_next).*)'],
 };

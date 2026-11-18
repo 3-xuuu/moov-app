@@ -143,7 +143,7 @@ class SettingsAndAuditIT {
         put("media.max_image_pixels", "999999").andExpect(status().isBadRequest());
         put("media.max_image_pixels", "40000001").andExpect(status().isBadRequest());
         put("device.center_reset_hours", "0").andExpect(status().isBadRequest());
-        put("device.center_reset_hours", "721").andExpect(status().isBadRequest());
+        put("device.center_reset_hours", "25").andExpect(status().isBadRequest());
 
         assertThat(settings.getInt("media.max_image_pixels")).isEqualTo(16_000_000);
         assertThat(settings.getInt("device.max_active")).isEqualTo(2);
