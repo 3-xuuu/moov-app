@@ -31,9 +31,11 @@ test('gửi mã cho phụ huynh: dán danh sách, mỗi dòng một mã chưa g�
   grantCredits(center.slug, 100);
   const batchId = await batchOf(page, 3);
   await page.goto(adminUrl(center.slug, `/codes/${batchId}`));
-  await page.getByRole('link', { name: 'Gửi mã cho phụ huynh' }).click();
+  await page.getByRole('link', { name: 'Gửi email' }).click();
   await expect(page.getByRole('heading', { name: 'Gửi mã cho phụ huynh', level: 1 })).toBeVisible();
-  await expect(page.getByText('Còn 3 mã chưa gửi lần nào')).toBeVisible();
+  // Điện thoại: không cuộn ngang (lưới một cột co theo nội dung dài từng làm trang rộng hơn màn hình và nút gửi bị che).
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect(page.getByRole('combobox', { name: 'Lấy mã từ lô' })).toContainText('Còn 3 mã chưa gửi lần nào');
 
   // Dòng sai định dạng bị bỏ qua; dòng thứ tư hợp lệ không còn mã (lô chỉ có 3).
   const [a, b, c, d] = ['pa', 'pb', 'pc', 'pd'].map((p) => `${unique(p)}@example.com`);
@@ -61,7 +63,7 @@ test('gửi mã cho phụ huynh: dán danh sách, mỗi dòng một mã chưa g�
   // Gửi lại các dòng chưa gửi được (cả dòng sai để sửa): lô đã hết mã chưa gửi, nút gửi khoá.
   await page.getByRole('button', { name: 'Gửi lại 2 dòng chưa gửi được' }).click();
   await expect(page.getByLabel('Email phụ huynh')).toHaveValue(`${d}\nhoangyen@gmail`);
-  await expect(page.getByText('Còn 0 mã chưa gửi lần nào')).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Lấy mã từ lô' })).toContainText('Còn 0 mã chưa gửi lần nào');
   await expect(page.getByRole('button', { name: 'Chưa có email để gửi' })).toBeDisabled();
 
   // Chi tiết lô: mã đã gửi có ngày gửi (không có địa chỉ); gửi lại ngay thì bị chặn chờ một phút.
@@ -105,7 +107,7 @@ test('lô đã tải Excel phải xác nhận; mất phản hồi khi gửi thì
   await page.getByRole('button', { name: 'Tải Excel' }).click();
   await download;
 
-  await page.getByRole('link', { name: 'Gửi mã cho phụ huynh' }).click();
+  await page.getByRole('link', { name: 'Gửi email' }).click();
   await expect(page.getByText('Lô này đã tải Excel hoặc PDF thẻ in', { exact: false })).toBeVisible();
   const [a, b] = ['pf', 'pg'].map((p) => `${unique(p)}@example.com`);
   await page.getByLabel('Email phụ huynh').fill(`${a}\n${b}`);
@@ -127,5 +129,5 @@ test('lô đã tải Excel phải xác nhận; mất phản hồi khi gửi thì
   await expect(page.getByText('2 dòng có mã đã gửi trước đó', { exact: false })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Kết quả gửi' }).getByRole('listitem').filter({ hasText: 'Đã gửi trước đó' })).toHaveCount(2);
   await expect(page.getByRole('button', { name: /^Gửi lại \d+ dòng/ })).toHaveCount(0);
-  await expect(page.getByText('Còn 2 mã chưa gửi lần nào')).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Lấy mã từ lô' })).toContainText('Còn 2 mã chưa gửi lần nào');
 });

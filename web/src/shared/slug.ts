@@ -4,6 +4,12 @@
  */
 export const SLUG = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 
+/**
+ * Cùng biểu thức, dùng cho thuộc tính `pattern` của `<input>`. Trình duyệt biên dịch `pattern` với cờ `v`, trong đó dấu `-` đứng cuối
+ * lớp ký tự phải viết `\-`; viết trần thì biểu thức hỏng và trình duyệt bỏ qua kiểm tra (chỉ báo ở console).
+ */
+export const SLUG_PATTERN = SLUG.source.replace('a-z0-9-]', 'a-z0-9\\-]');
+
 /** Gợi ý slug từ tên trung tâm: bỏ dấu tiếng Việt, chữ thường, khoảng trắng và ký tự lạ thành "-". */
 export function suggestSlug(name: string): string {
   return name

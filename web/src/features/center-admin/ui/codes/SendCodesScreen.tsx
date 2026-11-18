@@ -260,7 +260,8 @@ export function SendCodesScreen({ batchId }: { batchId: string }) {
       </h1>
       <p className="mt-1 text-sm text-muted">{t("subtitle")}</p>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+      {/* grid-cols-[minmax(0,1fr)] cả ở điện thoại: cột `auto` co theo nội dung dài nhất (mã, dòng "Gửi từ") và làm cả trang tràn ngang. */}
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
         <div className="flex flex-col gap-4">
           <section
             aria-labelledby="send-channel"

@@ -7,7 +7,7 @@ import { useState, type FormEvent } from 'react';
 import { ArrowRightIcon, ClockIcon, MailIcon, ShieldIcon } from '@/features/public-site/ui/icons';
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { SLUG, suggestSlug } from '@/shared/slug';
+import { SLUG_PATTERN, suggestSlug } from '@/shared/slug';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
@@ -84,7 +84,7 @@ export function RegisterCenterForm({ appDomain }: { appDomain: string }) {
                   setSlugTouched(true);
                   setSlug(e.target.value.toLowerCase());
                 }}
-                pattern={SLUG.source}
+                pattern={SLUG_PATTERN}
                 maxLength={40}
                 minLength={3}
                 required

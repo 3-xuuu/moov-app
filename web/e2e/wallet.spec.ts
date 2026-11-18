@@ -79,7 +79,7 @@ test('trung tâm bị khoá vì chưa nạp mức tối thiểu thấy lý do v�
     await expect(page.getByRole('button', { name: 'Tạo lô mã' })).toBeDisabled();
     await expect(page.getByText('Còn thiếu 50 credit', { exact: false })).toBeVisible();
 
-    await page.getByRole('link', { name: 'Nạp 50 credit' }).click();
+    await page.getByRole('region').getByRole('link', { name: 'Nạp 50 credit' }).click();
     await expect(page).toHaveURL(/\/admin\/wallet\/topup\?credits=50/);
     await expect(page.getByRole('radio', { name: /^50 credit/ })).toBeChecked();
     await expect(page.getByText('Tối thiểu tháng', { exact: true })).toBeVisible();
