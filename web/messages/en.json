@@ -1539,6 +1539,7 @@
       "renameLesson": "Rename lesson",
       "deleteLesson": "Delete lesson",
       "confirmDeleteLesson": "Delete lesson \"{title}\" and its {count} activities",
+      "lessonMove": "Move lesson {title} to another chapter",
       "lessonEditShort": "Edit lesson",
       "lessonEdit": "Edit lesson {title}",
       "collapseModule": "Collapse stage {title}",

@@ -30,6 +30,10 @@ type Props = {
   onDelete: () => void;
   onAddLesson: (title: string, kind: string) => void;
   onReorderLessons: (ids: string[]) => void;
+  /** Mọi chặng của khoá theo thứ tự, để chọn chặng đích khi chuyển bài. */
+  chapters: { id: string; title: string }[];
+  /** Chuyển bài tới cuối chặng đích. */
+  onMoveLesson: (lessonId: string, targetModuleId: string) => void;
 };
 
 /** Một module: tên, các bài học kéo thả được, thêm bài. Xoá hai bước để bấm nhầm không mất cả module. */
@@ -43,6 +47,8 @@ export function ModuleCard({
   onDelete,
   onAddLesson,
   onReorderLessons,
+  chapters,
+  onMoveLesson,
 }: Props) {
   const t = useTranslations("centerAdmin.studio");
   const lessons = module.lessons ?? [];
@@ -198,6 +204,26 @@ export function ModuleCard({
                           {t("lessonEditShort")}
                         </Link>
                       </div>
+                      {/* Chuyển bài sang chặng khác: ô chọn (thay cho kéo thả giữa hai danh sách) nằm dòng riêng để tên bài không bị ép mất trên điện thoại. */}
+                      {chapters.length > 1 ? (
+                        <div className="pb-1 pl-11">
+                          <select
+                            aria-label={t("lessonMove", { title: lesson.title ?? "" })}
+                            value={module.id ?? ""}
+                            disabled={pending}
+                            onChange={(event) => {
+                              if (event.target.value !== module.id) onMoveLesson(id, event.target.value);
+                            }}
+                            className="h-9 max-w-full rounded-[var(--radius-control)] border border-control bg-surface px-2 text-[13px] text-muted"
+                          >
+                            {chapters.map((chapter, chapterIndex) => (
+                              <option key={chapter.id} value={chapter.id}>
+                                {t("chapter", { n: chapterIndex + 1 })} · {chapter.title}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      ) : null}
                       {lesson.kind === "EXAM" ? (
                         <ExamSummary courseId={courseId} lesson={lesson} />
                       ) : null}

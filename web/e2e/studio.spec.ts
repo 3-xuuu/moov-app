@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetRateLimits } from './devDb';
-import { ownerOfNewCenter } from './helpers';
+import { adminUrl, ownerOfNewCenter } from './helpers';
 
 test.use({ locale: 'vi-VN' });
 
@@ -125,4 +125,31 @@ test('soạn khoá: thêm module và bài, đổi thứ tự, xuất bản, sử
   await expect(ocean).toBeChecked();
   await page.reload();
   await expect(page.getByRole('radio', { name: 'Đại Dương Xanh' })).toBeChecked();
+});
+
+test('chuyển bài sang chặng khác bằng ô chọn: bài đổi chỗ, chặng nguồn đánh số lại', async ({ page }) => {
+  const center = await ownerOfNewCenter(page);
+  const origin = new URL(page.url()).origin;
+  const post = async (path: string, data: unknown) => {
+    const res = await page.request.post(`${origin}/api/admin${path}`, { headers: { Origin: origin }, data });
+    expect(res.ok(), `${path}: ${res.status()}`).toBeTruthy();
+    return res.json();
+  };
+  const course = await post('/courses', { title: 'Khoá chuyển bài' });
+  const unit1 = (await post(`/courses/${course.id}/modules`, { title: 'Unit 1' })).modules[0].id;
+  const unit2 = (await post(`/courses/${course.id}/modules`, { title: 'Unit 2' })).modules[1].id;
+  await post(`/courses/${course.id}/modules/${unit1}/lessons`, { title: 'Bài A', kind: 'STANDARD' });
+  await post(`/courses/${course.id}/modules/${unit1}/lessons`, { title: 'Bài B', kind: 'STANDARD' });
+  await post(`/courses/${course.id}/modules/${unit2}/lessons`, { title: 'Bài C', kind: 'STANDARD' });
+
+  await page.goto(adminUrl(center.slug, `/courses/${course.id}`));
+  const moved = page.waitForResponse((res) => res.request().method() === 'PUT' && res.url().endsWith('/move') && res.ok());
+  await page.getByLabel('Chuyển bài Bài A sang chặng khác').selectOption({ label: 'Chặng 2 · Unit 2' });
+  await moved;
+
+  // Bài A nằm cuối Unit 2 (sau Bài C), Unit 1 chỉ còn Bài B.
+  const tree = await (await page.request.get(`${origin}/api/admin/courses/${course.id}`)).json();
+  expect(tree.modules[0].lessons.map((l: { title: string }) => l.title)).toEqual(['Bài B']);
+  expect(tree.modules[1].lessons.map((l: { title: string }) => l.title)).toEqual(['Bài C', 'Bài A']);
+  expect(tree.modules[0].lessons[0].position).toBe(1);
 });

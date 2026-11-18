@@ -155,7 +155,7 @@ Tuần 3 (Studio) còn lại:
 - [x] `GcsFileStorage` (16/11): `putPublic`, `putPrivate` (resumable từng khúc 2 MiB), `deletePrivate`, `signedUrl` (V4 ký trên máy, hạn 1 giờ). Không gắn được `nosniff` và CSP sandbox (chủ dự án chấp nhận: khác origin). Còn: dựng bucket và chạy thử với bucket thật (`infra/README.md` bước 4).
 - [x] Dọn file mồ côi trong storage riêng tư (16/11): media ghi dấu TRƯỚC khi tải lên và trong transaction xoá dòng (V31 `media_file_intents`), `MediaFileJanitor` mỗi giờ chỉ xử lý dấu quá hạn, không bao giờ duyệt cả bucket (review: DB không khớp bucket sẽ xoá hàng loạt). Báo cáo: `failPoisonJobs` xoá file theo key suy ra từ id job.
 - [x] CSP cho web (6/11): `web/src/shared/csp.ts`, gắn nonce theo từng request ở `proxy.ts`. Chưa thử với bucket GCS thật.
-- [ ] Chuyển bài sang module khác (mới đổi thứ tự trong cùng module).
+- [x] Chuyển bài sang module khác (18/11): `PUT /api/admin/courses/{id}/lessons/{lessonId}/move` nhận `targetModuleId` và thứ tự mới của module đích (đã gồm bài này, lệch danh sách thì 409 `ORDER_STALE`, đầy thì 409 `LESSON_LIMIT`), module nguồn đánh số lại; Studio có ô chọn chặng ở mỗi bài (không kéo thả giữa hai danh sách, để dùng được bằng bàn phím và trên điện thoại). Test: `StudioTreeIT`, e2e `studio.spec.ts`.
 - [ ] Thử kéo bằng ngón tay và nghe audio trên điện thoại thật.
 - [ ] Sếp xác nhận: TEACHER được xuất bản và xoá media (mặc định hiện tại).
 

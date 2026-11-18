@@ -66,6 +66,30 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
     void run(() => api.put<CourseTree>(path, { ids }));
   }
 
+  /**
+   * Đưa bài tới cuối chặng đích. Hiện kết quả ngay (như đổi thứ tự) rồi gửi thứ tự mới của chặng đích, đã gồm bài này;
+   * api từ chối 409 nếu danh sách đã cũ. Ô chọn khoá khi đang lưu (`pending={busy}`) nên không có lệnh chồng nhau.
+   */
+  async function moveLesson(lessonId: string, targetModuleId: string) {
+    const target = (course.data?.modules ?? []).find((module) => module.id === targetModuleId);
+    if (!target || busy) return;
+    const ids = [...(target.lessons ?? []).map((lesson) => lesson.id ?? ''), lessonId];
+    await queryClient.cancelQueries({ queryKey: key });
+    queryClient.setQueryData<CourseTree>(key, (current) => {
+      if (!current) return current;
+      const moving = (current.modules ?? []).flatMap((module) => module.lessons ?? []).find((lesson) => lesson.id === lessonId);
+      if (!moving) return current;
+      return {
+        ...current,
+        modules: (current.modules ?? []).map((module) => {
+          const rest = (module.lessons ?? []).filter((lesson) => lesson.id !== lessonId);
+          return { ...module, lessons: module.id === targetModuleId ? [...rest, moving] : rest };
+        }),
+      };
+    });
+    void run(() => api.put<CourseTree>(`/api/admin/courses/${courseId}/lessons/${lessonId}/move`, { targetModuleId, ids }));
+  }
+
   if (course.isPending) return <p className="text-sm text-muted">{tCommon('loading')}</p>;
   if (course.isError || !course.data) {
     return (
@@ -155,6 +179,8 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
                         onDelete={() => run(() => api.del<CourseTree>(`/api/admin/courses/${courseId}/modules/${id}`))}
                         onAddLesson={(title, kind) => run(() => api.post<CourseTree>(`/api/admin/courses/${courseId}/modules/${id}/lessons`, { title, kind }))}
                         onReorderLessons={(ids) => reorder('lessons', ids, id)}
+                        chapters={modules.map((chapter) => ({ id: chapter.id ?? '', title: chapter.title ?? '' }))}
+                        onMoveLesson={(lessonId, targetId) => moveLesson(lessonId, targetId)}
                       />
                     )}
                   </SortableItem>

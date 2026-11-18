@@ -148,6 +148,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/courses/{courseId}/lessons/{lessonId}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["moveLesson"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/courses/{courseId}/lessons/{lessonId}/activities/order": {
         parameters: {
             query?: never;
@@ -1883,6 +1899,11 @@ export interface components {
         ListedRequest: {
             listed: boolean;
         };
+        MoveLessonRequest: {
+            /** Format: uuid */
+            targetModuleId: string;
+            ids: string[];
+        };
         ActivityRequest: {
             type: string;
             title: string;
@@ -3477,6 +3498,33 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ListedRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CourseTree"];
+                };
+            };
+        };
+    };
+    moveLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                lessonId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveLessonRequest"];
             };
         };
         responses: {

@@ -95,6 +95,9 @@ class CourseTreeController {
     }
 
     /** Danh sách id theo thứ tự mới. Trần 1.000 vì setting trần module, bài đều nhỏ hơn. */
+    record MoveLessonRequest(@NotNull UUID targetModuleId, @NotEmpty @Size(max = 1000) List<@NotNull UUID> ids) {
+    }
+
     record OrderRequest(@NotEmpty @Size(max = 1000) List<@NotNull UUID> ids) {
     }
 
@@ -159,6 +162,14 @@ class CourseTreeController {
                                                 @Valid @RequestBody OrderRequest request) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
         return tree.reorderLessons(context.centerId(), courseId, moduleId, request.ids());
+    }
+
+    /** Chuyển bài sang module khác; {@code ids} là thứ tự mới của module đích, đã gồm bài này. */
+    @PutMapping("/lessons/{lessonId}/move")
+    CourseTreeService.CourseTree moveLesson(@PathVariable UUID courseId, @PathVariable UUID lessonId,
+                                            @Valid @RequestBody MoveLessonRequest request) {
+        CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        return tree.moveLesson(context.centerId(), courseId, lessonId, request.targetModuleId(), request.ids());
     }
 
     @PatchMapping("/lessons/{lessonId}")

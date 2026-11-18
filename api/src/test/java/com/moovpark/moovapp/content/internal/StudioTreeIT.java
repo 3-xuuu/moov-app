@@ -185,6 +185,44 @@ class StudioTreeIT {
     // ── Đổi thứ tự ────────────────────────────────────────────────────────────
 
     @Test
+    void movingALessonToAnotherModuleRenumbersBothModules() throws Exception {
+        UUID m1 = addModule("a", ownerA, courseA, "Unit 1");
+        UUID m2 = addModule("a", ownerA, courseA, "Unit 2");
+        UUID l1 = addLesson("a", ownerA, courseA, m1, "L1", "STANDARD");
+        UUID l2 = addLesson("a", ownerA, courseA, m1, "L2", "STANDARD");
+        UUID l3 = addLesson("a", ownerA, courseA, m1, "L3", "STANDARD");
+        UUID l4 = addLesson("a", ownerA, courseA, m2, "L4", "STANDARD");
+
+        // L1 sang đầu Unit 2: Unit 1 còn L2, L3 đánh số lại từ 1.
+        send(put(base(courseA) + "/lessons/" + l1 + "/move"), "a", ownerA, Map.of("targetModuleId", m2, "ids", List.of(l1, l4))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules[0].lessons.length()").value(2))
+                .andExpect(jsonPath("$.modules[0].lessons[0].id").value(l2.toString()))
+                .andExpect(jsonPath("$.modules[0].lessons[0].position").value(1))
+                .andExpect(jsonPath("$.modules[0].lessons[1].id").value(l3.toString()))
+                .andExpect(jsonPath("$.modules[0].lessons[1].position").value(2))
+                .andExpect(jsonPath("$.modules[1].lessons[0].id").value(l1.toString()))
+                .andExpect(jsonPath("$.modules[1].lessons[0].position").value(1))
+                .andExpect(jsonPath("$.modules[1].lessons[1].id").value(l4.toString()));
+
+        // Danh sách đích cũ (thiếu bài vừa chuyển) bị từ chối, không làm mất bài.
+        send(put(base(courseA) + "/lessons/" + l2 + "/move"), "a", ownerA, Map.of("targetModuleId", m2, "ids", List.of(l2, l4))).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ORDER_STALE"));
+        // Chuyển hết bài khỏi module nguồn được phép: module rỗng.
+        send(put(base(courseA) + "/lessons/" + l2 + "/move"), "a", ownerA, Map.of("targetModuleId", m2, "ids", List.of(l1, l2, l4))).andExpect(status().isOk());
+        send(put(base(courseA) + "/lessons/" + l3 + "/move"), "a", ownerA, Map.of("targetModuleId", m2, "ids", List.of(l1, l2, l3, l4))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules[0].lessons.length()").value(0));
+    }
+
+    @Test
+    void movingALessonAcrossCoursesIsRejected() throws Exception {
+        UUID m1 = addModule("a", ownerA, courseA, "Unit 1");
+        UUID l1 = addLesson("a", ownerA, courseA, m1, "L1", "STANDARD");
+        UUID mB = addModule("b", ownerB, courseB, "Unit B");
+        send(put(base(courseB) + "/lessons/" + l1 + "/move"), "b", ownerB, Map.of("targetModuleId", mB, "ids", List.of(l1))).andExpect(status().isNotFound());
+        send(put(base(courseA) + "/lessons/" + l1 + "/move"), "a", ownerA, Map.of("targetModuleId", mB, "ids", List.of(l1))).andExpect(status().isNotFound());
+    }
+
+    @Test
     void reorderingModulesAndLessonsRenumbersFromOne() throws Exception {
         UUID m1 = addModule("a", ownerA, courseA, "Unit 1");
         UUID m2 = addModule("a", ownerA, courseA, "Unit 2");

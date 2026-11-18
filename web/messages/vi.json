@@ -1539,6 +1539,7 @@
       "renameLesson": "Sửa tên bài học",
       "deleteLesson": "Xoá bài học",
       "confirmDeleteLesson": "Xoá bài học \"{title}\" và {count} bài tập",
+      "lessonMove": "Chuyển bài {title} sang chặng khác",
       "lessonEditShort": "Soạn bài",
       "lessonEdit": "Soạn bài {title}",
       "collapseModule": "Thu gọn chặng {title}",

@@ -295,7 +295,7 @@ class CourseTreeService {
         return load(centerId, courseId);
     }
 
-    /** Đổi thứ tự bài trong MỘT module. Chuyển bài sang module khác chưa hỗ trợ. */
+    /** Đổi thứ tự bài trong MỘT module. Chuyển sang module khác: {@link #moveLesson}. */
     @Transactional
     CourseTree reorderLessons(UUID centerId, UUID courseId, UUID moduleId, List<UUID> orderedIds) {
         lockCourse(centerId, courseId);
@@ -304,6 +304,46 @@ class CourseTreeService {
                 .param("module", moduleId).query((rs, i) -> rs.getObject("id", UUID.class)).set();
         requireSameSet("bài học", current, orderedIds);
         renumber("lessons", orderedIds);
+        touch(courseId);
+        return load(centerId, courseId);
+    }
+
+    /**
+     * Chuyển bài sang module khác (hoặc đổi chỗ trong cùng module). {@code orderedIds} là thứ tự MỚI của module đích,
+     * đã gồm cả bài được chuyển: phải đúng bằng các bài đang có ở đích cộng bài này (cùng quy tắc với đổi thứ tự, để
+     * client giữ danh sách cũ bị từ chối thay vì làm mất bài). Module nguồn được đánh số lại liền mạch.
+     *
+     * @throws ApiException 404 module hoặc bài học không thuộc khoá, 409 {@code ORDER_STALE}, 409 {@code LESSON_LIMIT}
+     */
+    @Transactional
+    CourseTree moveLesson(UUID centerId, UUID courseId, UUID lessonId, UUID targetModuleId, List<UUID> orderedIds) {
+        lockCourse(centerId, courseId);
+        requireLesson(courseId, lessonId);
+        requireModule(courseId, targetModuleId);
+        UUID sourceModuleId = jdbc.sql("SELECT module_id FROM lessons WHERE id = :id")
+                .param("id", lessonId).query(UUID.class).single();
+        Set<UUID> expected = jdbc.sql("SELECT id FROM lessons WHERE module_id = :module")
+                .param("module", targetModuleId).query((rs, i) -> rs.getObject("id", UUID.class)).set();
+        boolean sameModule = sourceModuleId.equals(targetModuleId);
+        if (!sameModule) {
+            int max = settings.getInt("content.max_lessons_per_module");
+            if (expected.size() >= max) {
+                throw new ApiException(HttpStatus.CONFLICT, "LESSON_LIMIT", "Mỗi module tối đa " + max + " bài học.");
+            }
+            expected.add(lessonId);
+        }
+        requireSameSet("bài học", expected, orderedIds);
+        if (!sameModule) {
+            // UNIQUE (module, position) hoãn tới cuối transaction nên bài vừa chuyển trùng position tạm thời cũng không sao; renumber xếp lại ngay sau.
+            jdbc.sql("UPDATE lessons SET module_id = :module, updated_at = clock_timestamp() WHERE id = :id")
+                    .param("module", targetModuleId).param("id", lessonId).update();
+        }
+        renumber("lessons", orderedIds);
+        if (!sameModule) {
+            List<UUID> remaining = jdbc.sql("SELECT id FROM lessons WHERE module_id = :module ORDER BY position")
+                    .param("module", sourceModuleId).query((rs, i) -> rs.getObject("id", UUID.class)).list();
+            renumber("lessons", remaining);
+        }
         touch(courseId);
         return load(centerId, courseId);
     }
