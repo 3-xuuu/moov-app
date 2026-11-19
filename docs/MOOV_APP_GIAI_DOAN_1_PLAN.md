@@ -170,12 +170,12 @@ Các tuần sau (chưa bắt đầu, chi tiết ở mục 6):
 Chặn prod, không thuộc tuần nào:
 - [x] Gửi OTP qua Zalo ZNS (16/11, `ZnsOtpSender`, token OA xoay vòng ở `zalo_oa_tokens` V32). Còn: chạy với Zalo thật (cần Zalo OA, mẫu ZNS được duyệt).
 - [ ] SMS dự phòng (plan cho lùi sang 1/2027).
-- [ ] VM GCP, DNS Cloudflare, TLS wildcard, deploy (`infra/README.md`).
+- [x] VM GCP, DNS Cloudflare, TLS wildcard, deploy (19/11): VM `moov-app` e2-small (2GB, thêm swap 2GB; chưa có người dùng, nâng khi cần), IP tĩnh 136.110.63.42, `app` và `*.app` là A record DNS only, cert wildcard Let's Encrypt qua Caddy DNS-01, workflow Deploy xanh. Chạy với `MOOVAPP_OTP_SENDER=off` (chưa có Zalo, học sinh đăng nhập bằng email) và VNPAY sandbox (chỉ để tự thử; tắt trước khi có trung tâm thật). Còn: gỡ bản tạm trên Vercel, cron backup DB, k6 trên VM này.
 - [x] Trang giới thiệu và danh bạ trung tâm cho phụ huynh (12/11, bản đầu; nội dung chữ chờ bên kinh doanh).
 - [ ] Điều khoản thật (luật sư duyệt) thay `draft-1`.
-- [ ] Thử gửi email thật qua SMTP của MoovPark (OTP, đặt mật khẩu, mời giáo viên).
+- [ ] Thử gửi email thật qua SMTP của MoovPark (OTP, đặt mật khẩu, mời giáo viên). 19/11: email đặt mật khẩu Moov admin đầu tiên đã gửi (`SENT`).
 - [ ] Thử trên iPhone (Safari và app đã cài) và Android tầm trung: quét QR từ thẻ in, cookie tách riêng của iOS, audio khi im lặng.
-- [ ] Sinh `MOOV_PII_KEY` ở prod và sao lưu riêng.
+- [ ] Sinh `MOOV_PII_KEY` ở prod và sao lưu riêng. 19/11: đã sinh trên VM; CHƯA sao lưu ra ngoài VM (chủ dự án hoãn), phải làm trước pilot.
 - [ ] Việc bên kinh doanh ở mục 3 (VNPAY merchant, PayPal, SPF/DKIM, danh sách 5 trung tâm pilot): ZNS và VNPAY cần thời gian duyệt, chậm sẽ ảnh hưởng tuần 7.
 - [ ] Nhỏ, để sau: ngưỡng IP khi kích hoạt mã (sếp quyết); CI kiểm tra `schema.d.ts` lệch api; đưa e2e vào CI.
 
