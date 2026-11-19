@@ -258,6 +258,22 @@ class StudentAuthIT {
     }
 
     @Test
+    void whenPhoneOtpIsOffPhoneIsRejectedAndEmailStillWorks() throws Exception {
+        otpSender.disablePhone();
+        String countPhone = "SELECT count(*) FROM otp_challenges WHERE channel = 'PHONE'";
+        Integer before = jdbc.queryForObject(countPhone, Integer.class);
+        try {
+            requestOtp(PHONE).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("PHONE_LOGIN_DISABLED"));
+            assertThat(otpSender.sent()).isEmpty();
+            assertThat(jdbc.queryForObject(countPhone, Integer.class)).isEqualTo(before);
+
+            requestOtp("kid-off@example.com").andExpect(status().isAccepted());
+        } finally {
+            otpSender.reset();
+        }
+    }
+
+    @Test
     void aDisabledAccountCannotLogIn() throws Exception {
         students.loginWithPhone(PHONE, null);
         jdbc.update("UPDATE students SET disabled_at = now()");

@@ -105,7 +105,8 @@ moovapp:
     # Cùng khoá ký với nhân sự (một biến MOOV_JWT_SECRET): hai loại token khác nhau ở claim typ, mỗi bên từ chối typ của bên kia.
     jwt-secret: ${moovapp.auth.jwt-secret}
   otp:
-    # zns (prod: Zalo ZNS, student/internal/ZnsOtpSender) | log (dev, test: in OTP SĐT ra log) | để trống = api không khởi
+    # zns (prod: Zalo ZNS, student/internal/ZnsOtpSender) | off (prod chưa có Zalo: SĐT bị từ chối PHONE_LOGIN_DISABLED, chỉ
+    # đăng nhập bằng email) | log (dev, test: in OTP SĐT ra log) | để trống = api không khởi
     # động. SMS dự phòng chưa làm. OTP email đi qua email_outbox nên chạy được ở mọi môi trường.
     sender:
     zns:

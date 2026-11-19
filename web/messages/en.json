@@ -39,6 +39,7 @@
     "OTP_INVALID": "That code is not right. Check it and try again.",
     "OTP_TOO_MANY_ATTEMPTS": "Too many wrong attempts. Request a new code.",
     "OTP_RESEND_TOO_SOON": "Wait a moment before requesting another code.",
+    "PHONE_LOGIN_DISABLED": "Phone sign-in is not available yet. Use your email instead.",
     "OTP_DELIVERY_FAILED": "We could not send the code. Try again later.",
     "INVALID_IDENTIFIER": "That phone number or email is not valid.",
     "CODE_INVALID": "That code is not right. Check every character.",

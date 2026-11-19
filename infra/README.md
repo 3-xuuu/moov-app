@@ -70,6 +70,8 @@ Làm đúng thứ tự. Bước 7 cần VM đã chạy, nếu không Caddy khôn
    tới SĐT báo lỗi), lấy refresh token mới, đặt vào `ZALO_OA_REFRESH_TOKEN` trong `.env` rồi `docker compose up -d api`:
    lúc khởi động api thấy token khác token đã khởi tạo chuỗi cũ và bắt đầu chuỗi mới. Không sửa DB bằng tay.
    Chưa có SMS dự phòng: số không phải Việt Nam hay ZNS lỗi thì học sinh đăng nhập bằng email.
+   Chưa có Zalo (OA chưa xác thực, mẫu chưa duyệt): đặt `MOOVAPP_OTP_SENDER=off` trong `.env`, để trống các biến Zalo; nhập SĐT
+   báo `PHONE_LOGIN_DISABLED`, học sinh dùng email. Có Zalo thì xoá dòng đó và `docker compose up -d api`.
 6. **File `.env`** trên VM:
    ```bash
    mkdir -p /home/moovpark/moov-app

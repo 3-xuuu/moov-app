@@ -18,6 +18,17 @@ public class RecordingOtpSender implements OtpSender {
 
     private final List<Sent> sent = new CopyOnWriteArrayList<>();
     private final AtomicReference<Exception> failure = new AtomicReference<>();
+    private volatile boolean phoneEnabled = true;
+
+    @Override
+    public boolean phoneEnabled() {
+        return phoneEnabled;
+    }
+
+    /** Giả lập {@code moovapp.otp.sender=off}. */
+    public void disablePhone() {
+        phoneEnabled = false;
+    }
 
     @Override
     public void sendToPhone(String phone, String code, String locale) throws Exception {
@@ -44,5 +55,6 @@ public class RecordingOtpSender implements OtpSender {
     public void reset() {
         sent.clear();
         failure.set(null);
+        phoneEnabled = true;
     }
 }

@@ -58,6 +58,10 @@ class OtpService {
 
     /** @param locale ngôn ngữ của email hoặc tin nhắn: vi hoặc en */
     Sent request(Identifier identifier, String locale, String clientIp) {
+        if (identifier.channel() == Identifier.Channel.PHONE && !sender.phoneEnabled()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "PHONE_LOGIN_DISABLED",
+                    "Tạm thời chưa đăng nhập được bằng số điện thoại, hãy dùng email.");
+        }
         String idx = accounts.index(identifier);
         // Các bộ đếm chạy NGOÀI transaction (RateLimiter): lượt bị từ chối vẫn được tính, nên không né được bằng cách lặp.
         limiter.check(RateLimiter.key("student-otp:ip", clientIp), properties.otpPerIpPerDay(), Duration.ofDays(1));

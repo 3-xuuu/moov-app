@@ -63,7 +63,7 @@ services:
       GCS_MEDIA_BUCKET: ${GCS_MEDIA_BUCKET:-moov-app-media}
       GCS_CREDENTIALS_JSON: ${GCS_CREDENTIALS_JSON}
       # OTP tới SĐT qua Zalo ZNS (infra/README.md bước 5). Thiếu ZALO_APP_ID, ZALO_APP_SECRET, ZNS_OTP_TEMPLATE_ID hay token
-      # Zalo OA thì api không khởi động. VM load test (plan mục 7.4) đặt MOOVAPP_OTP_SENDER=log và MOOVAPP_ALLOW_LOG_SENDERS=true.
+      # Zalo OA thì api không khởi động. Chưa có Zalo: MOOVAPP_OTP_SENDER=off (học sinh chỉ đăng nhập bằng email). VM load test (plan mục 7.4) đặt MOOVAPP_OTP_SENDER=log và MOOVAPP_ALLOW_LOG_SENDERS=true.
       MOOVAPP_OTP_SENDER: ${MOOVAPP_OTP_SENDER:-zns}
       MOOVAPP_ALLOW_LOG_SENDERS: ${MOOVAPP_ALLOW_LOG_SENDERS:-false}
       # Chỉ VM load test: email in ra log (link đặt mật khẩu cho seed) và hạn mức OTP theo IP nâng lên (một máy dựng 300 học sinh).

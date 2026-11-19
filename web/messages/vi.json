@@ -39,6 +39,7 @@
     "OTP_INVALID": "Mã không đúng. Hãy kiểm tra lại.",
     "OTP_TOO_MANY_ATTEMPTS": "Bạn nhập sai quá nhiều lần. Hãy lấy mã mới.",
     "OTP_RESEND_TOO_SOON": "Hãy đợi một lát rồi gửi lại mã.",
+    "PHONE_LOGIN_DISABLED": "Tạm thời chưa đăng nhập được bằng số điện thoại. Hãy dùng email.",
     "OTP_DELIVERY_FAILED": "Không gửi được mã. Hãy thử lại sau.",
     "INVALID_IDENTIFIER": "Số điện thoại hoặc email chưa đúng.",
     "CODE_INVALID": "Mã không đúng. Hãy kiểm tra lại từng ký tự.",
