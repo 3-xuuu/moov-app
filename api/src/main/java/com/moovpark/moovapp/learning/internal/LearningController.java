@@ -39,8 +39,11 @@ class LearningController {
         this.learning = learning;
     }
 
-    /** @param clientAttemptId uuid do app sinh cho mỗi lần nộp; gửi lại cùng id thì trả kết quả cũ, không tính thêm lần nào */
-    record AttemptRequest(@NotNull UUID clientAttemptId, @NotNull JsonNode answer) {
+    /**
+     * @param clientAttemptId uuid do app sinh cho mỗi lần nộp; gửi lại cùng id thì trả kết quả cũ, không tính thêm lần nào
+     * @param activeMs tuỳ chọn: mili giây app đo lúc em đang mở bài tập (dừng khi rời tab); server chặn trong khoảng cho phép
+     */
+    record AttemptRequest(@NotNull UUID clientAttemptId, @NotNull JsonNode answer, Integer activeMs) {
     }
 
     @GetMapping
@@ -66,7 +69,7 @@ class LearningController {
     LearningService.AttemptResult submit(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId,
                                          @Valid @RequestBody AttemptRequest body) {
         UUID studentId = devices.requireActive(request);
-        return learning.submit(studentId, centerId(), courseId, activityId, body.clientAttemptId(), body.answer());
+        return learning.submit(studentId, centerId(), courseId, activityId, body.clientAttemptId(), body.answer(), body.activeMs());
     }
 
     private UUID centerId() {

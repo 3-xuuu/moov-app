@@ -122,10 +122,13 @@ class LearningService {
     /**
      * Không {@code @Transactional}: chấm điểm xong rồi mới mở transaction ngắn của {@link AttemptStore}.
      *
+     * @param activeMs thời gian app đo lúc em mở bài tập (B11); null là không đo. Server chặn trong [0, {@code learning.max_active_ms}]
+     *                 vì số này do client đo, không tin được; chỉ lần nộp mới ghi, gửi lại không cộng
+     *
      * @throws ApiException 404 {@code COURSE_NOT_FOUND}, 403 {@code ENROLLMENT_EXPIRED}, 404 {@code ACTIVITY_NOT_FOUND},
      *                      400 {@code ANSWER_INVALID}, 409 {@code ATTEMPT_ID_REUSED}, 429 {@code RATE_LIMITED}
      */
-    AttemptResult submit(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID clientAttemptId, JsonNode answer) {
+    AttemptResult submit(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID clientAttemptId, JsonNode answer, Integer activeMs) {
         requireAccess(studentId, centerId, courseId);
         // Lần gửi lại một lần nộp đã lưu trả đúng kết quả cũ, kể cả khi bài vừa bị xoá hoặc sửa trong lúc chờ: tìm TRƯỚC khi chấm.
         Optional<AttemptStore.Outcome> stored = attempts.findReplay(studentId, activityId, clientAttemptId);
@@ -139,7 +142,8 @@ class LearningService {
         }
         PublishedCourses.Scored scored = published.score(centerId, courseId, activityId, answer)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."));
-        return result(attempts.record(studentId, centerId, courseId, activityId, clientAttemptId, answer, scored));
+        int capped = activeMs == null ? 0 : Math.max(0, Math.min(activeMs, settings.getInt("learning.max_active_ms")));
+        return result(attempts.record(studentId, centerId, courseId, activityId, clientAttemptId, answer, scored, capped));
     }
 
     private static AttemptResult result(AttemptStore.Outcome outcome) {

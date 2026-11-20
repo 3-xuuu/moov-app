@@ -3,6 +3,7 @@ package com.moovpark.moovapp.learning.internal;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.dao.DuplicateKeyException;
@@ -66,9 +67,16 @@ class Gamification {
      * @param activeToday hôm nay đã học: app hiện "giữ chuỗi" nếu chưa
      * @param weekXp XP tuần này (theo múi giờ trung tâm)
      * @param nickname null nếu học sinh chưa đặt: chưa vào bảng xếp hạng
+     * @param level cấp hiện tại (từ 1), hàm của {@code xp} (B11)
+     * @param levelXp XP đã có trong cấp này; @param nextLevelXp XP cần để lên cấp kế (cả đoạn của cấp này, không phải phần còn thiếu)
+     * @param weekDays những ngày đã học trong tuần này (thứ Hai tới Chủ nhật theo múi giờ trung tâm), tăng dần
      */
     record Progress(int xp, int activitiesCompleted, int streak, int streakBest, boolean activeToday, int weekXp, String nickname,
-                    boolean leaderboardEnabled, List<BadgeView> badges) {
+                    boolean leaderboardEnabled, int level, int levelXp, int nextLevelXp, List<LocalDate> weekDays, List<BadgeView> badges) {
+    }
+
+    /** Cấp của một mức XP. */
+    record Level(int level, int into, int span) {
     }
 
     record LeaderboardEntry(int rank, String nickname, long xp, boolean me) {
@@ -96,13 +104,18 @@ class Gamification {
     private final PublishedCourses published;
     private final StudentEnrollments enrollments;
     private final RateLimiter limiter;
+    private final StudyDays studyDays;
+    private final PlatformSettings platform;
 
-    Gamification(JdbcClient jdbc, CenterLookup centers, PublishedCourses published, StudentEnrollments enrollments, RateLimiter limiter) {
+    Gamification(JdbcClient jdbc, CenterLookup centers, PublishedCourses published, StudentEnrollments enrollments, RateLimiter limiter,
+                 StudyDays studyDays, PlatformSettings platform) {
         this.jdbc = jdbc;
         this.centers = centers;
         this.published = published;
         this.enrollments = enrollments;
         this.limiter = limiter;
+        this.studyDays = studyDays;
+        this.platform = platform;
     }
 
     // ── Ghi: gọi trong transaction của AttemptStore.record ────────────────────
@@ -111,10 +124,13 @@ class Gamification {
      * Cộng dồn sau một lần nộp MỚI (không phải gửi lại). Streak tính cho mọi lần nộp (học lại cũng là một ngày học); XP, số bài đã
      * làm và huy hiệu theo bài chỉ ở lần làm đầu.
      *
+     * <p>Cũng cộng vào {@code study_days} (B11) với đúng ngày vừa tính cho streak.</p>
+     *
      * @param earned điểm của lần nộp (chỉ cộng vào XP khi {@code first})
+     * @param activeMs thời gian app đo cho lần nộp này, đã chặn trong khoảng cho phép
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    Gain onAttempt(UUID studentId, UUID centerId, UUID courseId, UUID activityId, int earned, boolean first) {
+    Gain onAttempt(UUID studentId, UUID centerId, UUID courseId, UUID lessonId, UUID activityId, int earned, int possible, boolean correct, int activeMs, boolean first) {
         // Không đoán múi giờ khi không tìm thấy trung tâm (ngày và tuần ghi ở đây phải là ngày và tuần mà đường đọc tính): báo lỗi như đường đọc.
         ZoneId zone = settings(centerId).zone();
         LocalDate today = LocalDate.now(zone);
@@ -142,6 +158,8 @@ class Gamification {
                         RETURNING streak_current, activities_completed""".formatted(nextStreak, nextStreak))
                 .param("student", studentId).param("center", centerId).param("xp", xp).param("completed", first ? 1 : 0).param("today", today)
                 .query((rs, i) -> new Stats(rs.getInt("streak_current"), rs.getInt("activities_completed"))).single();
+
+        studyDays.record(new StudyDays.Entry(studentId, centerId, courseId, lessonId, today, first, earned, possible, correct, xp, activeMs));
 
         if (xp > 0) {
             LocalDate weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
@@ -175,6 +193,12 @@ class Gamification {
         List<String> out = new ArrayList<>();
         award(studentId, centerId, Badge.EXAM_PERFECT, lessonId.toString(), out);
         return out.stream().findFirst();
+    }
+
+    /** Cộng thời gian làm đề thi vào ngày học hôm nay (múi giờ trung tâm), một lần lúc chấm. Gọi trong transaction nộp bài thi. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void examTime(UUID studentId, UUID centerId, UUID courseId, UUID lessonId, int activeMs) {
+        studyDays.addExamTime(studentId, centerId, courseId, lessonId, LocalDate.now(settings(centerId).zone()), activeMs);
     }
 
     /**
@@ -236,8 +260,37 @@ class Gamification {
         List<BadgeView> badges = jdbc.sql("SELECT badge, scope, earned_at FROM student_badges WHERE student_id = :student AND center_id = :center ORDER BY earned_at, badge")
                 .param("student", studentId).param("center", centerId)
                 .query((rs, i) -> new BadgeView(rs.getString("badge"), rs.getString("scope"), rs.getObject("earned_at", OffsetDateTime.class).toInstant())).list();
+        LocalDate monday = weekStart(today);
+        List<LocalDate> weekDays = studyDays.daysBetween(studentId, centerId, monday, monday.plusDays(6));
+        Level level = levelOf(stats.xp(), platform.getInt("gamification.level_base_xp"), platform.getInt("gamification.level_step_xp"));
         return new Progress(stats.xp(), stats.completed(), alive ? stats.streak() : 0, stats.best(), activeToday, weekXp, stats.nickname(),
-                settings.leaderboardEnabled(), badges);
+                settings.leaderboardEnabled(), level.level(), level.into(), level.span(), weekDays, badges);
+    }
+
+    /**
+     * Cấp của một mức XP. Lên từ cấp n sang n+1 cần {@code base + step * (n - 1)} XP, nên cấp L bắt đầu ở
+     * {@code start(k) = base * k + step * k * (k - 1) / 2} XP với {@code k = L - 1}. {@code into} là XP đã có trong cấp, {@code span} là
+     * độ dài của cấp. Giải thẳng phương trình bậc hai (không lặp theo cấp: base nhỏ và step 0 cho phép tới hàng triệu cấp, mà hàm chạy
+     * ở mỗi lần mở {@code /progress}), rồi chỉnh vài bước cho khớp số học nguyên.
+     */
+    static Level levelOf(long xp, int base, int step) {
+        // Cấp lớn nhất k có start(k) <= xp. step = 0 là tuyến tính; ngược lại nghiệm dương của (step/2) k^2 + (base - step/2) k - xp = 0.
+        long k = step == 0 ? xp / base : (long) Math.floor((-(base - step / 2.0) + Math.sqrt(Math.pow(base - step / 2.0, 2) + 2.0 * step * xp)) / step);
+        k = Math.max(0, k);
+        while (k > 0 && levelStart(k, base, step) > xp) {
+            k--;
+        }
+        while (levelStart(k + 1, base, step) <= xp) {
+            k++;
+        }
+        long start = levelStart(k, base, step);
+        // xp_total là integer nên cấp tối đa cũng vừa int (base 1, step 0 cho đúng xp + 1 cấp): chặn để không tràn.
+        return new Level((int) Math.min(k + 1, Integer.MAX_VALUE), (int) (xp - start), (int) Math.min(base + (long) step * k, Integer.MAX_VALUE));
+    }
+
+    /** XP tại đó cấp k + 1 bắt đầu (cấp 1 bắt đầu ở 0). */
+    private static long levelStart(long k, int base, int step) {
+        return base * k + (long) step * k * (k - 1) / 2;
     }
 
     /**

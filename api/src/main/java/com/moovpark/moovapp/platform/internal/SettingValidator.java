@@ -47,6 +47,12 @@ final class SettingValidator {
             case "exam.grace_seconds" -> integer(key, value, 0, 600);
             case "exam.saves_per_hour" -> integer(key, value, 1, 100_000);
             case "learning.attempts_per_hour" -> integer(key, value, 1, 100_000);
+            // Trần thời gian của một lần nộp: tối thiểu 1 giây, tối đa 1 giờ (client đo nên không tin được).
+            case "learning.max_active_ms" -> integer(key, value, 1_000, 3_600_000);
+            case "learning.max_active_ms_per_day" -> integer(key, value, 60_000, 86_400_000);
+            case "learning.history_max_days" -> integer(key, value, 1, 366);
+            case "gamification.level_base_xp" -> integer(key, value, 1, 100_000);
+            case "gamification.level_step_xp" -> integer(key, value, 0, 100_000);
             case "code.send_max_per_request" -> integer(key, value, 1, 1_000);
             case "code.sends_per_hour" -> integer(key, value, 1, 100_000);
             case "code.sends_per_recipient_per_day" -> integer(key, value, 1, 1_000);

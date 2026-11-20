@@ -948,6 +948,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["studyHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/exams/{attemptId}": {
         parameters: {
             query?: never;
@@ -1985,6 +2001,8 @@ export interface components {
             /** Format: uuid */
             clientAttemptId: string;
             answer: components["schemas"]["JsonNode"];
+            /** Format: int32 */
+            activeMs?: number;
         };
         AttemptResult: {
             /** Format: double */
@@ -2395,6 +2413,13 @@ export interface components {
             weekXp?: number;
             nickname?: string;
             leaderboardEnabled?: boolean;
+            /** Format: int32 */
+            level?: number;
+            /** Format: int32 */
+            levelXp?: number;
+            /** Format: int32 */
+            nextLevelXp?: number;
+            weekDays?: string[];
             badges?: components["schemas"]["BadgeView"][];
         };
         Leaderboard: {
@@ -2459,6 +2484,38 @@ export interface components {
             courseLessonsTotal?: number;
             /** Format: int32 */
             courseLessonsDone?: number;
+        };
+        HistoryEntry: {
+            /** Format: date */
+            day?: string;
+            /** Format: uuid */
+            courseId?: string;
+            courseTitle?: string;
+            /** Format: uuid */
+            lessonId?: string;
+            lessonTitle?: string;
+            /** Format: int32 */
+            activities?: number;
+            /** Format: int32 */
+            scored?: number;
+            /** Format: int32 */
+            seconds?: number;
+            /** Format: int32 */
+            points?: number;
+            /** Format: int32 */
+            pointsPossible?: number;
+            /** Format: int32 */
+            correct?: number;
+            /** Format: int32 */
+            xp?: number;
+        };
+        HistoryPage: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            truncated?: boolean;
+            entries?: components["schemas"]["HistoryEntry"][];
         };
         Enrollment: {
             /** Format: uuid */
@@ -4960,6 +5017,29 @@ export interface operations {
             };
         };
     };
+    studyHistory: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HistoryPage"];
+                };
+            };
+        };
+    };
     get_4: {
         parameters: {
             query?: never;
@@ -6041,7 +6121,12 @@ export interface operations {
     };
     cards: {
         parameters: {
-            query?: never;
+            query?: {
+                world?: boolean;
+                cutLines?: boolean;
+                lang?: string;
+                instruction?: string;
+            };
             header?: never;
             path: {
                 batchId: string;

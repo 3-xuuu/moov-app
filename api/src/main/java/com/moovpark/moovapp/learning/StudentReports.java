@@ -64,6 +64,17 @@ public class StudentReports {
     public record ExamAttemptDetail(ExamAttempt attempt, JsonNode result, Map<UUID, String> writing) {
     }
 
+    /** Số liệu một ngày học (mọi bài học cộng lại), cho dashboard phụ huynh (B16). {@code activities}: bài làm lần đầu; {@code seconds}: thời gian app đo. */
+    public record DayStat(LocalDate day, int activities, int seconds, int xp) {
+    }
+
+    /**
+     * Độ đúng của một bài học, cộng cả các ngày: {@code scored} là số bài CÓ chấm điểm đã làm lần đầu (mẫu số), {@code correct} là số bài
+     * đúng hoàn toàn ngay lần đầu. Thẻ từ và bài đọc không có điểm nên không vào mẫu số.
+     */
+    public record LessonAccuracy(UUID lessonId, int scored, int correct, int points, int pointsPossible) {
+    }
+
     private final JdbcClient jdbc;
     private final PublishedCourses published;
     private final CenterLookup centers;
@@ -193,6 +204,32 @@ public class StudentReports {
                 rs.getObject("lesson_id", UUID.class), rs.getString("status"), rs.getObject("started_at", OffsetDateTime.class).toInstant(),
                 submitted == null ? null : submitted.toInstant(), rs.getBoolean("auto_submitted"), (Integer) rs.getObject("points_earned"),
                 (Integer) rs.getObject("points_possible"), sections == null ? null : read(sections));
+    }
+
+    /** Số liệu theo ngày trong [from, to] (ngày theo múi giờ trung tâm), tăng dần; ngày không học không có dòng. Một câu SELECT. */
+    @Transactional(readOnly = true)
+    public List<DayStat> dailyStats(UUID studentId, UUID centerId, LocalDate from, LocalDate to) {
+        return jdbc.sql("""
+                        SELECT day, sum(activities_done) AS activities, sum(active_ms) AS ms, sum(xp) AS xp
+                          FROM study_days
+                         WHERE student_id = :student AND center_id = :center AND day BETWEEN :from AND :to
+                         GROUP BY day ORDER BY day""")
+                .param("student", studentId).param("center", centerId).param("from", from).param("to", to)
+                .query((rs, i) -> new DayStat(rs.getObject("day", LocalDate.class), rs.getInt("activities"), (int) Math.round(rs.getLong("ms") / 1000.0), rs.getInt("xp")))
+                .list();
+    }
+
+    /** Độ đúng theo bài học của một khoá, một câu SELECT. Bài học chưa làm gì không có dòng. */
+    @Transactional(readOnly = true)
+    public List<LessonAccuracy> lessonAccuracy(UUID studentId, UUID centerId, UUID courseId) {
+        return jdbc.sql("""
+                        SELECT lesson_id, sum(scored_done) AS scored, sum(first_correct) AS correct, sum(first_points) AS points, sum(max_points) AS possible
+                          FROM study_days
+                         WHERE student_id = :student AND center_id = :center AND course_id = :course
+                         GROUP BY lesson_id HAVING sum(activities_done) > 0 ORDER BY lesson_id""")
+                .param("student", studentId).param("center", centerId).param("course", courseId)
+                .query((rs, i) -> new LessonAccuracy(rs.getObject("lesson_id", UUID.class), rs.getInt("scored"), rs.getInt("correct"), rs.getInt("points"), rs.getInt("possible")))
+                .list();
     }
 
     private JsonNode read(String text) {

@@ -179,6 +179,10 @@ class ExamIT {
         assertThat(count("activity_attempts")).isEqualTo(4);
         assertThat(count("activity_progress")).isEqualTo(4);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM activity_attempts WHERE counted", Long.class)).isEqualTo(4);
+        // Ngày học (B11): một dòng cho cả đề, 4 bài làm lần đầu, điểm 20/30 (bài viết không có điểm tối đa), thời gian đề cộng một lần.
+        assertThat(jdbc.queryForMap("SELECT activities_done, first_points, max_points, first_correct FROM study_days WHERE student_id = ?", anna.studentId()))
+                .containsEntry("activities_done", 4).containsEntry("first_points", 20).containsEntry("max_points", 30).containsEntry("first_correct", 2);
+        assertThat(count("study_days")).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT answer->>'text' FROM activity_attempts WHERE activity_id = ?", String.class, writing)).isEqualTo("My name is An.");
         mvc.perform(getS("/api/student/courses/" + course, anna, "a")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.modules[0].lessons[0].activitiesDone").value(4));
@@ -222,6 +226,19 @@ class ExamIT {
     }
 
     @Test
+    void aManualSubmitAddsTheExamTimeOnceCappedAtTheTimeLimit() throws Exception {
+        UUID attempt = attemptId(start(anna, "a"));
+        save(anna, "a", attempt, listening, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
+        // Bắt đầu cách đây 10 phút (deadline vẫn còn): thời gian đề là khoảng 10 phút.
+        jdbc.update("UPDATE exam_attempts SET started_at = now() - interval '10 minutes' WHERE id = ?", attempt);
+        submit(anna, "a", attempt).andExpect(status().isOk()).andExpect(jsonPath("$.autoSubmitted").value(false));
+        assertThat(jdbc.queryForObject("SELECT active_ms FROM study_days WHERE student_id = ?", Integer.class, anna.studentId())).isBetween(600_000, 640_000);
+        // Nộp lại không cộng thêm.
+        submit(anna, "a", attempt).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT active_ms FROM study_days WHERE student_id = ?", Integer.class, anna.studentId())).isBetween(600_000, 640_000);
+    }
+
+    @Test
     void anEmptySubmissionScoresZeroMarksEveryActivityUnansweredAndRecordsNothing() throws Exception {
         UUID attempt = attemptId(start(anna, "a"));
         submit(anna, "a", attempt).andExpect(status().isOk())
@@ -234,6 +251,7 @@ class ExamIT {
         assertThat(count("activity_progress")).isZero();
         assertThat(count("student_stats")).isZero();
         assertThat(count("student_badges")).isZero();
+        assertThat(count("study_days")).as("nộp trắng không thành một ngày học").isZero();
         // Bài bỏ trống không lộ đáp án đúng.
         assertThat(jdbc.queryForObject("SELECT result::text FROM exam_attempts WHERE id = ?", String.class, attempt)).doesNotContain("secret");
     }
@@ -270,6 +288,8 @@ class ExamIT {
                 .andExpect(jsonPath("$.result.activities[3].answered").value(false));
         submit(anna, "a", attempt).andExpect(status().isOk()).andExpect(jsonPath("$.autoSubmitted").value(true));
         assertThat(count("activity_progress")).as("chỉ 2 bài đã lưu").isEqualTo(2);
+        // Server nộp thay (em không ở đó) thì không cộng thời gian đề: đồng hồ thật không phải thời gian đang mở.
+        assertThat(jdbc.queryForObject("SELECT active_ms FROM study_days WHERE student_id = ?", Integer.class, anna.studentId())).isZero();
     }
 
     @Test

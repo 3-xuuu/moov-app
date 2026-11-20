@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -170,7 +171,7 @@ class ExamStore {
             if (score.answered()) {
                 // Id lần nộp suy ra từ (lần thi, bài tập): chạy lại cũng ra đúng id đó, nên không bao giờ tính hai lần.
                 UUID clientId = UUID.nameUUIDFromBytes(("exam:" + attemptId + ":" + score.activityId()).getBytes(StandardCharsets.UTF_8));
-                outcome = attempts.record(studentId, centerId, locked.courseId(), score.activityId(), clientId, locked.answers().get(score.activityId()), score.scored());
+                outcome = attempts.record(studentId, centerId, locked.courseId(), score.activityId(), clientId, locked.answers().get(score.activityId()), score.scored(), 0);
             }
             double fraction = outcome != null ? outcome.fraction() : 0;
             int pointsPossible = outcome != null ? outcome.pointsPossible() : score.scored().pointsPossible();
@@ -208,6 +209,15 @@ class ExamStore {
             } else if (score.answered()) {
                 totals[2]++;
             }
+        }
+        // Thời gian làm đề cộng MỘT lần vào ngày học (B11): từ lúc bắt đầu tới lúc nộp, trần là giờ làm bài. Giờ lấy từ đồng hồ DB
+        // (serverNow), như deadline. Chỉ khi học sinh tự nộp: đây là đồng hồ thật chứ không phải thời gian đang mở, nên khi server nộp
+        // thay (em bỏ máy, hết giờ lúc không ai mở) thì không biết em có ở đó không, và số 180 phút sẽ rơi vào ngày nộp chứ không phải
+        // ngày làm. Nộp trắng không tạo dòng ngày học (như không ghi lần nộp ở trên).
+        if (!auto && scores.stream().anyMatch(PublishedCourses.ExamScore::answered)) {
+            Instant end = locked.serverNow().isBefore(locked.deadlineAt()) ? locked.serverNow() : locked.deadlineAt();
+            long elapsedMs = Math.max(0, Duration.between(locked.startedAt(), end).toMillis());
+            gamification.examTime(studentId, centerId, locked.courseId(), locked.lessonId(), (int) Math.min(elapsedMs, Integer.MAX_VALUE));
         }
         ArrayNode sectionNodes = result.putArray("sections");
         sections.forEach((name, totals) -> {

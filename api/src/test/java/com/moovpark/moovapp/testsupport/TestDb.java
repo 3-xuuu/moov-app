@@ -18,6 +18,7 @@ public final class TestDb {
         // Học sinh trước nhân sự và trung tâm: enrollments, mã đã kích hoạt, hồ sơ trung tâm đều trỏ tới students.
         // Tiến độ và lần nộp của học sinh trước học sinh (khoá ngoại tới students).
         jdbc.update("DELETE FROM weekly_xp");
+        jdbc.update("DELETE FROM study_days");
         jdbc.update("DELETE FROM student_badges");
         jdbc.update("DELETE FROM student_stats");
         jdbc.update("DELETE FROM exam_attempts");

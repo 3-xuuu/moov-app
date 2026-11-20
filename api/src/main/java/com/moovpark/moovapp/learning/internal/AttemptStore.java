@@ -41,22 +41,22 @@ class AttemptStore {
     }
 
     @Transactional
-    Outcome record(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID clientAttemptId, JsonNode answer, PublishedCourses.Scored scored) {
+    Outcome record(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID clientAttemptId, JsonNode answer, PublishedCourses.Scored scored, int activeMs) {
         BigDecimal fraction = BigDecimal.valueOf(scored.fraction()).setScale(4, RoundingMode.HALF_UP);
         // Điểm làm tròn theo tỉ lệ đã làm tròn 4 chữ số, để số lưu và số trả về luôn khớp nhau.
         int earned = Math.min(scored.pointsPossible(), fraction.multiply(BigDecimal.valueOf(scored.pointsPossible())).setScale(0, RoundingMode.HALF_UP).intValueExact());
 
         Optional<UUID> inserted = jdbc.sql("""
                         INSERT INTO activity_attempts (client_attempt_id, student_id, center_id, course_id, course_version, lesson_id, activity_id,
-                                                       activity_type, answer, result, fraction, points_possible, points_earned, counted)
+                                                       activity_type, answer, result, fraction, points_possible, points_earned, counted, active_ms)
                         VALUES (:client, :student, :center, :course, :version, :lesson, :activity, :type,
-                                CAST(:answer AS jsonb), CAST(:result AS jsonb), :fraction, :possible, :earned, false)
+                                CAST(:answer AS jsonb), CAST(:result AS jsonb), :fraction, :possible, :earned, false, :activeMs)
                         ON CONFLICT (client_attempt_id) DO NOTHING
                         RETURNING id""")
                 .param("client", clientAttemptId).param("student", studentId).param("center", centerId).param("course", courseId)
                 .param("version", scored.version()).param("lesson", scored.lessonId()).param("activity", activityId).param("type", scored.type())
                 .param("answer", text(answer)).param("result", text(scored.feedback())).param("fraction", fraction)
-                .param("possible", scored.pointsPossible()).param("earned", earned)
+                .param("possible", scored.pointsPossible()).param("earned", earned).param("activeMs", activeMs)
                 .query(UUID.class).optional();
         if (inserted.isEmpty()) {
             return replay(studentId, activityId, clientAttemptId);
@@ -80,7 +80,7 @@ class AttemptStore {
             jdbc.sql("UPDATE activity_attempts SET counted = true WHERE id = :id").param("id", inserted.get()).update();
         }
         // XP, streak, huy hiệu: cùng transaction, từ kết quả `first` vừa quyết định ở trên.
-        Gamification.Gain gain = gamification.onAttempt(studentId, centerId, courseId, activityId, earned, first);
+        Gamification.Gain gain = gamification.onAttempt(studentId, centerId, courseId, scored.lessonId(), activityId, earned, scored.pointsPossible(), scored.pointsPossible() > 0 && fraction.compareTo(BigDecimal.ONE) >= 0, activeMs, first);
         return new Outcome(fraction.doubleValue(), scored.pointsPossible(), earned, first, scored.feedback(), false, gain);
     }
 
