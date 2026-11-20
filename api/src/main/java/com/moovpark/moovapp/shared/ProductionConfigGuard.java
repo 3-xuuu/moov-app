@@ -12,8 +12,8 @@ import java.util.List;
 
 /**
  * Chặn api khởi động với cấu hình dev ngoài profile {@code dev}. Khoá dev nằm trong git (application-dev.yml): ai có repo
- * đều giả mạo được token Moov admin và giải mã được SĐT, email học sinh nếu prod lỡ dùng chúng. Hai bản gửi {@code log} in
- * OTP, SĐT, link đặt mật khẩu và token ra log.
+ * đều giả mạo được token Moov admin và giải mã được SĐT, email học sinh nếu prod lỡ dùng chúng. Bản gửi email {@code log} in
+ * OTP, link đặt mật khẩu và token ra log.
  *
  * <p>Kiểm tra theo giá trị chứ không theo profile {@code test}: test không đặt profile và dùng khoá riêng ("test-only").
  * Khoá dev đều chứa chuỗi {@code dev-only}.</p>
@@ -69,9 +69,6 @@ class ProductionConfigGuard {
         if (!env.getProperty("moovapp.allow-log-senders", Boolean.class, false)) {
             // equalsIgnoreCase: Spring Boot chọn bean bằng @ConditionalOnProperty không phân biệt hoa thường, nên "LOG" vẫn
             // bật bản in ra log.
-            if ("log".equalsIgnoreCase(value("moovapp.otp.sender"))) {
-                problems.add("moovapp.otp.sender=log sẽ in OTP và SĐT học sinh ra log");
-            }
             if ("log".equalsIgnoreCase(value("moovapp.email.sender"))) {
                 problems.add("moovapp.email.sender=log sẽ in link đặt mật khẩu và token ra log");
             }

@@ -2,7 +2,7 @@ package com.moovpark.moovapp.report.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.moovpark.moovapp.testsupport.RecordingOtpSender;
+import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -56,7 +56,7 @@ class ExportIT {
     @Autowired
     PasswordEncoder encoder;
     @Autowired
-    RecordingOtpSender otpSender;
+    EmailOutbox outbox;
     @Autowired
     ExportProcessor processor;
     @Autowired
@@ -83,16 +83,15 @@ class ExportIT {
     void setUp() throws Exception {
         TestDb.resetStaffAndCenters(jdbc);
         resetSettings();
-        otpSender.reset();
         StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
         centerA = fixtures.createCenter("center-a");
         centerB = fixtures.createCenter("center-b");
         ownerA = member(fixtures, centerA, "owner-a@example.com", "OWNER");
         teacherA = member(fixtures, centerA, "teacher-a@example.com", "TEACHER");
         ownerB = member(fixtures, centerB, "owner-b@example.com", "OWNER");
-        students = new StudentFixtures(mvc, jdbc, otpSender);
-        anna = students.loginWithPhone("+84912345678", null);
-        bob = students.loginWithPhone("+84987654321", null);
+        students = new StudentFixtures(mvc, jdbc, outbox);
+        anna = students.login("student1@example.com", null);
+        bob = students.login("student2@example.com", null);
 
         course = UUID.fromString(body(staff(post("/api/admin/courses"), ownerA, "a", Map.of("title", COURSE_TITLE)).andExpect(status().isCreated())).get("id").asText());
         UUID module = UUID.fromString(body(staff(post(base() + "/modules"), ownerA, "a", Map.of("title", "Unit 1")).andExpect(status().isCreated())).at("/modules/0/id").asText());
@@ -114,7 +113,6 @@ class ExportIT {
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
         resetSettings();
-        otpSender.reset();
     }
 
     @Test
@@ -138,9 +136,9 @@ class ExportIT {
         String xlsx = unzipText(download.getContentAsByteArray());
         // Hai sheet, tiêu đề, liên hệ dạng che, tên khoá, điểm theo phần của lần thi.
         assertThat(xlsx).contains("Học sinh").contains("Đề thi theo phần").contains("Liên hệ").contains("Listening").contains("Mock test")
-                .contains("Còn hạn").contains("Hết hạn").contains("•").contains("678");
+                .contains("Còn hạn").contains("Hết hạn").contains("•").contains("@example.com");
         // Không có bản rõ của SĐT, và không ô nào là công thức (tên khoá bắt đầu bằng '=').
-        assertThat(xlsx).doesNotContain("0912345678").doesNotContain("912345678").doesNotContain("987654321").contains(COURSE_TITLE).doesNotContain("<f>").doesNotContain("<f ");
+        assertThat(xlsx).doesNotContain("student1@").doesNotContain("student2@").contains(COURSE_TITLE).doesNotContain("<f>").doesNotContain("<f ");
         // Job hiện trong danh sách; URL tải mới mỗi lần đọc.
         staff(get("/api/admin/reports/exports"), teacherA, "a", null).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].id").value(job.toString()));
     }

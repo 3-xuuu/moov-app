@@ -56,7 +56,7 @@ test('học sinh và báo cáo: danh sách có lọc, chi tiết tiến độ v�
   const email = `${unique('hs')}@example.com`;
   const student = await (await browser.newContext({ locale: 'vi-VN', viewport: page.viewportSize() ?? undefined })).newPage();
   await student.goto(`http://${center.slug}.app.localhost:3000/activate?code=${code}`);
-  await student.getByLabel('Số điện thoại hoặc email').fill(email);
+  await student.getByLabel('Email', { exact: true }).fill(email);
   await student.getByRole('button', { name: 'Gửi mã' }).click();
   await student.getByLabel('Mã 6 số').fill(latestOtp(email));
   await student.getByRole('button', { name: 'Đăng nhập' }).click();

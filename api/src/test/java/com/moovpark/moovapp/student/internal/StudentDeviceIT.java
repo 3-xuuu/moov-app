@@ -2,7 +2,7 @@ package com.moovpark.moovapp.student.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.moovpark.moovapp.testsupport.RecordingOtpSender;
+import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
 import jakarta.servlet.http.Cookie;
@@ -41,7 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class StudentDeviceIT {
 
-    private static final String PHONE = "+84912345678";
+    private static final String EMAIL = "student1@example.com";
     private static final String ORIGIN = StudentFixtures.ORIGIN;
 
     @Autowired
@@ -49,7 +49,7 @@ class StudentDeviceIT {
     @Autowired
     JdbcTemplate jdbc;
     @Autowired
-    RecordingOtpSender otpSender;
+    EmailOutbox outbox;
     final ObjectMapper json = new ObjectMapper();
 
     StudentFixtures students;
@@ -58,24 +58,22 @@ class StudentDeviceIT {
     void setUp() {
         TestDb.resetStaffAndCenters(jdbc);
         resetSettings();
-        otpSender.reset();
-        students = new StudentFixtures(mvc, jdbc, otpSender);
+        students = new StudentFixtures(mvc, jdbc, outbox);
     }
 
     @AfterEach
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
         resetSettings();
-        otpSender.reset();
     }
 
     // ── Đăng ký và giới hạn số máy ────────────────────────────────────────────
 
     @Test
     void theFirstTwoBrowsersAreRegisteredAndTheThirdIsNot() throws Exception {
-        StudentFixtures.Browser phone = students.loginWithPhone(PHONE, null);
-        StudentFixtures.Browser laptop = students.loginWithPhone(PHONE, null);
-        StudentFixtures.Browser tablet = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser phone = students.login(EMAIL, null);
+        StudentFixtures.Browser laptop = students.login(EMAIL, null);
+        StudentFixtures.Browser tablet = students.login(EMAIL, null);
 
         assertThat(phone.session().get("deviceRegistered").asBoolean()).isTrue();
         assertThat(laptop.session().get("deviceRegistered").asBoolean()).isTrue();
@@ -93,9 +91,9 @@ class StudentDeviceIT {
     @Test
     void loggingInAgainFromTheSameBrowserDoesNotUseUpASecondSlot() throws Exception {
         UUID uid = UUID.randomUUID();
-        students.loginWithPhone(PHONE, uid);
-        students.loginWithPhone(PHONE, uid);
-        students.loginWithPhone(PHONE, uid);
+        students.login(EMAIL, uid);
+        students.login(EMAIL, uid);
+        students.login(EMAIL, uid);
 
         assertThat(count("devices")).isEqualTo(1);
     }
@@ -104,8 +102,8 @@ class StudentDeviceIT {
     void theLimitComesFromTheSettingNotFromCode() throws Exception {
         jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'device.max_active'");
 
-        students.loginWithPhone(PHONE, null);
-        StudentFixtures.Browser second = students.loginWithPhone(PHONE, null);
+        students.login(EMAIL, null);
+        StudentFixtures.Browser second = students.login(EMAIL, null);
 
         assertThat(second.session().get("deviceRegistered").asBoolean()).isFalse();
 
@@ -116,14 +114,13 @@ class StudentDeviceIT {
 
     @Test
     void theDeviceListNamesTheBrowserAndNeverStoresTheWholeUserAgent() throws Exception {
-        students.loginWithPhone(PHONE, null);
+        students.login(EMAIL, null);
         String ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
         jdbc.update("DELETE FROM rate_limits");
-        otpSender.reset();
-        mvc.perform(post("/api/student/auth/otp").header("Origin", ORIGIN).contentType("application/json").content("{\"identifier\":\"" + PHONE + "\"}"))
+        mvc.perform(post("/api/student/auth/otp").header("Origin", ORIGIN).contentType("application/json").content("{\"identifier\":\"" + EMAIL + "\"}"))
                 .andExpect(status().isAccepted());
         mvc.perform(post("/api/student/auth/otp/verify").header("Origin", ORIGIN).header("User-Agent", ua).contentType("application/json")
-                .content("{\"identifier\":\"" + PHONE + "\",\"code\":\"" + otpSender.lastCodeFor(PHONE) + "\"}")).andExpect(status().isOk());
+                .content("{\"identifier\":\"" + EMAIL + "\",\"code\":\"" + students.lastOtp(EMAIL) + "\"}")).andExpect(status().isOk());
 
         assertThat(jdbc.queryForList("SELECT label FROM devices ORDER BY created_at", String.class)).contains("iPhone · Safari").noneMatch(l -> l.contains("Mozilla"));
     }
@@ -132,9 +129,9 @@ class StudentDeviceIT {
 
     @Test
     void removingADeviceFreesASlotAndIsAudited() throws Exception {
-        StudentFixtures.Browser phone = students.loginWithPhone(PHONE, null);
-        students.loginWithPhone(PHONE, null);
-        StudentFixtures.Browser tablet = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser phone = students.login(EMAIL, null);
+        students.login(EMAIL, null);
+        StudentFixtures.Browser tablet = students.login(EMAIL, null);
         UUID phoneDevice = deviceIdOf(phone);
 
         removeAs(phone, phoneDevice).andExpect(status().isNoContent());
@@ -150,9 +147,9 @@ class StudentDeviceIT {
 
     @Test
     void aDeviceThatNeverLearnedCanBeRemovedAnyNumberOfTimes() throws Exception {
-        StudentFixtures.Browser first = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser first = students.login(EMAIL, null);
         for (int i = 0; i < 6; i++) {
-            StudentFixtures.Browser extra = students.loginWithPhone(PHONE, null);
+            StudentFixtures.Browser extra = students.login(EMAIL, null);
             removeAs(first, deviceIdOf(extra)).andExpect(status().isNoContent());
         }
 
@@ -162,14 +159,14 @@ class StudentDeviceIT {
 
     @Test
     void theFourthSelfRemovalOfADeviceThatLearnedWithinTwelveMonthsIsRefused() throws Exception {
-        StudentFixtures.Browser keeper = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser keeper = students.login(EMAIL, null);
         for (int i = 1; i <= 3; i++) {
-            StudentFixtures.Browser other = students.loginWithPhone(PHONE, null);
+            StudentFixtures.Browser other = students.login(EMAIL, null);
             markLearned(deviceIdOf(other));
             removeAs(keeper, deviceIdOf(other)).andExpect(status().isNoContent());
             getAs("/api/student/devices", keeper).andExpect(jsonPath("$.selfRemovalsLeft").value(3 - i));
         }
-        StudentFixtures.Browser fourth = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser fourth = students.login(EMAIL, null);
         markLearned(deviceIdOf(fourth));
 
         removeAs(keeper, deviceIdOf(fourth)).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("DEVICE_REMOVAL_LIMIT"));
@@ -177,7 +174,7 @@ class StudentDeviceIT {
 
         // Máy chưa học bài nào vẫn xoá được dù hết lượt (nâng giới hạn số máy để có chỗ cho máy thứ ba).
         jdbc.update("UPDATE platform_settings SET value = '3' WHERE key = 'device.max_active'");
-        StudentFixtures.Browser unused = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser unused = students.login(EMAIL, null);
         removeAs(keeper, deviceIdOf(unused)).andExpect(status().isNoContent());
         // Lượt cũ hơn 12 tháng không còn tính.
         jdbc.update("UPDATE devices SET removed_at = now() - interval '13 months' WHERE removed_by = 'STUDENT' AND first_learned_at IS NOT NULL");
@@ -186,8 +183,8 @@ class StudentDeviceIT {
 
     @Test
     void parallelRemovalsCannotSneakPastTheLimit() throws Exception {
-        StudentFixtures.Browser keeper = students.loginWithPhone(PHONE, null);
-        StudentFixtures.Browser a = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser keeper = students.login(EMAIL, null);
+        StudentFixtures.Browser a = students.login(EMAIL, null);
         UUID student = keeper.studentId();
         markLearned(deviceIdOf(a));
         // Hai lượt đã dùng trong năm: còn đúng một lượt.
@@ -198,7 +195,7 @@ class StudentDeviceIT {
         }
         // Chỗ trống cho máy thứ ba cùng học: nâng giới hạn số máy để có hai máy đã học cần xoá song song.
         jdbc.update("UPDATE platform_settings SET value = '3' WHERE key = 'device.max_active'");
-        StudentFixtures.Browser b = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser b = students.login(EMAIL, null);
         markLearned(deviceIdOf(b));
         UUID deviceA = deviceIdOf(a);
         UUID deviceB = deviceIdOf(b);
@@ -222,8 +219,8 @@ class StudentDeviceIT {
 
     @Test
     void aStudentCannotRemoveAnotherStudentsDevice() throws Exception {
-        StudentFixtures.Browser mine = students.loginWithPhone(PHONE, null);
-        StudentFixtures.Browser theirs = students.loginWithPhone("+84987654321", null);
+        StudentFixtures.Browser mine = students.login(EMAIL, null);
+        StudentFixtures.Browser theirs = students.login("student2@example.com", null);
 
         removeAs(mine, deviceIdOf(theirs)).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("DEVICE_NOT_FOUND"));
         removeAs(mine, UUID.randomUUID()).andExpect(status().isNotFound());
@@ -236,8 +233,8 @@ class StudentDeviceIT {
 
     @Test
     void whenASecondDeviceStartsLearningTheFirstGets409UntilItClaimsTheSessionBack() throws Exception {
-        StudentFixtures.Browser phone = students.loginWithPhone(PHONE, null);
-        StudentFixtures.Browser laptop = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser phone = students.login(EMAIL, null);
+        StudentFixtures.Browser laptop = students.login(EMAIL, null);
 
         learn(phone).andExpect(status().isOk()).andExpect(jsonPath("$.studentId").value(phone.studentId().toString()));
         assertThat(activeDevice(phone)).isEqualTo(deviceIdOf(phone));
@@ -256,8 +253,8 @@ class StudentDeviceIT {
 
     @Test
     void twoDevicesStartingAtTheSameTimeLeaveExactlyOneActive() throws Exception {
-        StudentFixtures.Browser phone = students.loginWithPhone(PHONE, null);
-        StudentFixtures.Browser laptop = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser phone = students.login(EMAIL, null);
+        StudentFixtures.Browser laptop = students.login(EMAIL, null);
         List<StudentFixtures.Browser> both = List.of(phone, laptop);
 
         List<Integer> statuses = inParallel(2, new Callable<>() {
@@ -278,8 +275,8 @@ class StudentDeviceIT {
 
     @Test
     void removingTheActiveDeviceHandsTheSeatOver() throws Exception {
-        StudentFixtures.Browser phone = students.loginWithPhone(PHONE, null);
-        StudentFixtures.Browser laptop = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser phone = students.login(EMAIL, null);
+        StudentFixtures.Browser laptop = students.login(EMAIL, null);
         learn(phone).andExpect(status().isOk());
 
         removeAs(laptop, deviceIdOf(phone)).andExpect(status().isNoContent());
@@ -290,7 +287,7 @@ class StudentDeviceIT {
 
     @Test
     void aBrowserWithoutADeviceCookieOrWithAJunkOneCannotLearn() throws Exception {
-        StudentFixtures.Browser phone = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser phone = students.login(EMAIL, null);
 
         mvc.perform(get("/api/student/probe/learn").cookie(phone.access())).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DEVICE_NOT_REGISTERED"));
         mvc.perform(get("/api/student/probe/learn").cookie(phone.access(), new Cookie("moov_dv", "not-a-uuid")))
@@ -298,7 +295,7 @@ class StudentDeviceIT {
         mvc.perform(get("/api/student/probe/learn").cookie(phone.access(), new Cookie("moov_dv", UUID.randomUUID().toString())))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DEVICE_NOT_REGISTERED"));
         // Máy của học sinh khác: cùng uid nhưng không đăng ký cho học sinh này.
-        StudentFixtures.Browser other = students.loginWithPhone("+84987654321", null);
+        StudentFixtures.Browser other = students.login("student2@example.com", null);
         mvc.perform(get("/api/student/probe/learn").cookie(phone.access(), other.device())).andExpect(status().isConflict());
     }
 

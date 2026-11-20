@@ -75,7 +75,7 @@ class StudentSessions {
     /**
      * Token vừa được đổi cách đây chưa tới thời gian ân hạn (còn chưa thu hồi): một yêu cầu làm mới SONG SONG (tab khác, PWA cùng
      * Safari) đã đổi nó và đã nhận cặp token mới trong cookie dùng chung. Yêu cầu thua không được xoá cookie, nếu không nó xoá luôn
-     * cặp mới của bên thắng và đá học sinh ra, phải nhập lại OTP (tốn tiền Zalo).
+     * cặp mới của bên thắng và đá học sinh ra, phải nhập lại OTP.
      */
     @Transactional(readOnly = true)
     boolean justRotated(String rawToken) {

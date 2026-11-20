@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Dựng dữ liệu cho load test (plan mục 7.4): trung tâm, khoá học, mã, học sinh đã kích hoạt, rồi ghi `students.json` cho k6.
 
-Chỉ dùng thư viện chuẩn của Python 3. Chạy trên VM load test (hoặc máy dev) khi api chạy với `moovapp.otp.sender=log` và
-`moovapp.email.sender=log`: OTP và link đặt mật khẩu được đọc từ LOG của api, không đọc DB. Không bao giờ chạy với prod.
+Chỉ dùng thư viện chuẩn của Python 3. Chạy trên VM load test (hoặc máy dev) khi api chạy với `moovapp.email.sender=log`:
+OTP (học sinh chỉ đăng nhập bằng email) và link đặt mật khẩu được đọc từ LOG của api, không đọc DB. Không bao giờ chạy với prod.
 
 Api phải khởi động với hạn mức theo IP đã nâng (một máy dựng hàng trăm học sinh), xem loadtest/README.md:
   MOOVAPP_STUDENT_AUTH_OTP_PER_IP_PER_DAY, MOOVAPP_STUDENT_AUTH_OTP_VERIFY_PER_IP_PER_QUARTER_HOUR
@@ -133,18 +133,19 @@ class Log:
 
         return self.wait(find, f"email {template} cho {email}")
 
-    def otps(self, phones):
-        patterns = {phone: re.compile(rf"\[DEV\] OTP gửi tới {re.escape(phone)}: (\d{{6}})") for phone in phones}
+    def otps(self, emails):
+        # Email OTP đi qua hàng đợi: worker gửi sau vài giây, bản gửi log in "[DEV EMAIL] to=... template=student-otp ... code=...".
+        patterns = {email: re.compile(rf"to={re.escape(email)} template=student-otp .*?code=(\d{{6}})") for email in emails}
         found = {}
 
         def find(text):
-            for phone, pattern in patterns.items():
+            for email, pattern in patterns.items():
                 matches = pattern.findall(text)
                 if matches:
-                    found[phone] = matches[-1]
-            return found if len(found) == len(phones) else None
+                    found[email] = matches[-1]
+            return found if len(found) == len(emails) else None
 
-        return self.wait(find, f"OTP của {len(phones)} số", seconds=120)
+        return self.wait(find, f"OTP của {len(emails)} email", seconds=120)
 
 
 def staff_login(api, log, platform_host, email, how, template):
@@ -238,24 +239,24 @@ def batch_codes(center, batch_id):
 
 
 def seed_students(args, log, center, codes, count):
-    phones = [f"+849{index:08d}" for index in range(args.phone_start, args.phone_start + count)]
+    emails = [f"hs{index:08d}@loadtest.example.com" for index in range(args.student_start, args.student_start + count)]
     students = []
     for start in range(0, count, args.chunk):
-        chunk = phones[start:start + args.chunk]
+        chunk = emails[start:start + args.chunk]
         apis = {}
-        for phone in chunk:
-            apis[phone] = Api(args)
-            apis[phone].call("POST", "/api/student/auth/otp", center["host"], {"identifier": phone, "locale": "vi"}, ok=(200, 202))
+        for email in chunk:
+            apis[email] = Api(args)
+            apis[email].call("POST", "/api/student/auth/otp", center["host"], {"identifier": email, "locale": "vi"}, ok=(200, 202))
         say(f"Đã xin OTP cho {len(chunk)} học sinh, đọc log…")
         otps = log.otps(chunk)
-        for position, phone in enumerate(chunk):
-            api = apis[phone]
-            _, session = api.call("POST", "/api/student/auth/otp/verify", center["host"], {"identifier": phone, "code": otps[phone], "locale": "vi"})
+        for position, email in enumerate(chunk):
+            api = apis[email]
+            _, session = api.call("POST", "/api/student/auth/otp/verify", center["host"], {"identifier": email, "code": otps[email], "locale": "vi"})
             if not session.get("deviceRegistered", True):
                 # Tài khoản đã đủ máy (device.max_active): cookie thiết bị không đăng ký được, mọi request học bài sau đó trả 409.
-                raise RuntimeError(f"{phone} đã đủ thiết bị: dùng dải số điện thoại khác (--phone-start) hoặc DB mới")
+                raise RuntimeError(f"{email} đã đủ thiết bị: dùng dải số khác (--student-start) hoặc DB mới")
             api.call("POST", "/api/student/activate", center["host"], {"code": codes[start + position], "acceptTerms": True})
-            students.append({"phone": phone, "refresh": api.cookie("moov_sr"), "device": api.cookie("moov_dv")})
+            students.append({"email": email, "refresh": api.cookie("moov_sr"), "device": api.cookie("moov_dv")})
         say(f"Đã kích hoạt {len(students)}/{count} học sinh")
     return students
 
@@ -274,16 +275,16 @@ def main():
     parser.add_argument("--big-batch", type=int, default=10000, help="lô chỉ xuất Excel ở trung tâm cuối (0 là bỏ); nâng code.max_per_batch")
     parser.add_argument("--moov-admin-email", default="admin@moov.localhost")
     parser.add_argument("--prefix", default="lt")
-    parser.add_argument("--phone-start", type=int, default=None,
-                        help="số đầu của dải SĐT giả (+849xxxxxxxx); mặc định NGẪU NHIÊN mỗi lần: dùng lại dải cũ thì mỗi tài khoản "
-                             "tích thêm thiết bị và tới lần thứ ba không đăng ký được máy")
+    parser.add_argument("--student-start", type=int, default=None,
+                        help="số đầu của dải email giả (hsNNNNNNNN@loadtest.example.com); mặc định NGẪU NHIÊN mỗi lần: dùng lại dải "
+                             "cũ thì mỗi tài khoản tích thêm thiết bị và tới lần thứ ba không đăng ký được máy")
     parser.add_argument("--chunk", type=int, default=100, help="số học sinh mỗi đợt xin OTP (OTP hết hạn sau 5 phút)")
     parser.add_argument("--out", default="loadtest/students.json")
     args = parser.parse_args()
     if args.domain == "moovpark.com" or args.domain.endswith(".moovpark.com"):
         parser.error("không chạy seed với tên miền của prod (nó sửa setting nền tảng, cộng credit và tạo trung tâm giả)")
-    if args.phone_start is None:
-        args.phone_start = random.randint(10_000_000, 90_000_000 - args.students)
+    if args.student_start is None:
+        args.student_start = random.randint(10_000_000, 90_000_000 - args.students)
     if bool(args.log_file) == bool(args.log_cmd):
         parser.error("đặt đúng một trong --log-file và --log-cmd")
     if not 1 <= args.centers <= 5 and not args.direct_url:

@@ -21,7 +21,7 @@ public class ClientIp {
     /**
      * Khoá để GIỚI HẠN TẦN SUẤT theo người dùng: IPv4 giữ nguyên, IPv6 gộp về tiền tố /64. Một người (hay một hộ gia đình) có
      * cả /64 địa chỉ và đổi địa chỉ mỗi request được, nên giới hạn theo từng địa chỉ IPv6 không chặn được ai (dò mật khẩu,
-     * gửi OTP hàng loạt tới số lạ tốn tiền ZNS). Dùng cho mọi khoá {@code RateLimiter}; chỗ cần địa chỉ thật dùng
+     * gửi OTP hàng loạt tới địa chỉ lạ). Dùng cho mọi khoá {@code RateLimiter}; chỗ cần địa chỉ thật dùng
      * {@link #exact}.
      */
     public String of(HttpServletRequest request) {

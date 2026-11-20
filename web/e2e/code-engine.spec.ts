@@ -18,7 +18,7 @@ async function openNav(page: Page, isMobile: boolean, name: string) {
 
 /** Đăng nhập học sinh bằng email và OTP trong hàng đợi email. */
 async function studentLogin(page: Page, email: string) {
-  await page.getByLabel('Số điện thoại hoặc email').fill(email);
+  await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByRole('button', { name: 'Gửi mã' }).click();
   await page.getByLabel('Mã 6 số').fill(latestOtp(email));
   await page.getByRole('button', { name: 'Đăng nhập' }).click();

@@ -2,7 +2,7 @@ package com.moovpark.moovapp.report.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.moovpark.moovapp.testsupport.RecordingOtpSender;
+import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -50,7 +50,7 @@ class ReportIT {
     @Autowired
     PasswordEncoder encoder;
     @Autowired
-    RecordingOtpSender otpSender;
+    EmailOutbox outbox;
     final ObjectMapper json = new ObjectMapper();
 
     UUID centerA;
@@ -72,7 +72,6 @@ class ReportIT {
     @BeforeEach
     void setUp() throws Exception {
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
         StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
         centerA = fixtures.createCenter("center-a");
         centerB = fixtures.createCenter("center-b");
@@ -85,9 +84,9 @@ class ReportIT {
         UUID ownerBId = fixtures.createStaff("owner-b@example.com", "NONE");
         fixtures.addMember(centerB, ownerBId, "OWNER", "ACTIVE");
         ownerB = fixtures.login("owner-b@example.com");
-        students = new StudentFixtures(mvc, jdbc, otpSender);
-        anna = students.loginWithPhone("+84912345678", null);
-        bob = students.loginWithPhone("+84987654321", null);
+        students = new StudentFixtures(mvc, jdbc, outbox);
+        anna = students.login("student1@example.com", null);
+        bob = students.login("student2@example.com", null);
 
         course = UUID.fromString(body(staff(post("/api/admin/courses"), ownerA, "a", Map.of("title", "Movers")).andExpect(status().isCreated())).get("id").asText());
         UUID module = UUID.fromString(body(staff(post(base() + "/modules"), ownerA, "a", Map.of("title", "Unit 1")).andExpect(status().isCreated())).at("/modules/0/id").asText());
@@ -113,7 +112,6 @@ class ReportIT {
     @AfterEach
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
     }
 
     @Test
@@ -145,8 +143,8 @@ class ReportIT {
                 .andReturn().getResponse().getContentAsString();
         // Liên hệ chỉ ở dạng che: không có bản rõ của SĐT.
         JsonNode items = json.readTree(list).get("items");
-        assertThat(items.get(0).get("contact").asText()).contains("•").endsWith("678");
-        assertThat(list).doesNotContain("0912345678").doesNotContain("912345678").doesNotContain("987654321").doesNotContain("ABCD2345EFGH6789");
+        assertThat(items.get(0).get("contact").asText()).contains("•").isEqualTo("s•••@example.com");
+        assertThat(list).doesNotContain("student1@").doesNotContain("student2@").doesNotContain("ABCD2345EFGH6789");
     }
 
     @Test
@@ -228,7 +226,7 @@ class ReportIT {
         staff(get("/api/admin/reports/exam-attempts/" + attempt), ownerB, "b", null).andExpect(status().isNotFound());
         staff(get("/api/admin/reports/students?courseId=" + course), ownerB, "b", null).andExpect(jsonPath("$.total").value(0));
         // Học sinh không có khoá này ở trung tâm: 404.
-        StudentFixtures.Browser carol = students.loginWithPhone("+84900000001", null);
+        StudentFixtures.Browser carol = students.login("student3@example.com", null);
         staff(get(detailUrl(carol)), ownerA, "a", null).andExpect(status().isNotFound());
         // Chưa đăng nhập, hoặc không phải thành viên.
         mvc.perform(get("/api/admin/reports/students").header("X-Forwarded-Host", host("a"))).andExpect(status().isUnauthorized());

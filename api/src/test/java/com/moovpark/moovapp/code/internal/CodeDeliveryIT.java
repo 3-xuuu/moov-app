@@ -2,8 +2,8 @@ package com.moovpark.moovapp.code.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.testsupport.QueryCounter;
-import com.moovpark.moovapp.testsupport.RecordingOtpSender;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -54,7 +54,7 @@ class CodeDeliveryIT {
     @Autowired
     PasswordEncoder encoder;
     @Autowired
-    RecordingOtpSender otpSender;
+    EmailOutbox outbox;
     final ObjectMapper json = new ObjectMapper();
 
     StaffFixtures staff;
@@ -72,7 +72,7 @@ class CodeDeliveryIT {
     void setUp() throws Exception {
         clean();
         staff = new StaffFixtures(mvc, jdbc, encoder);
-        students = new StudentFixtures(mvc, jdbc, otpSender);
+        students = new StudentFixtures(mvc, jdbc, outbox);
         centerA = staff.createCenter("center-a");
         centerB = staff.createCenter("center-b");
         ownerA = member(centerA, "owner-a@example.com", "OWNER");
@@ -92,7 +92,6 @@ class CodeDeliveryIT {
 
     private void clean() {
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
         jdbc.update("DELETE FROM email_outbox");
         jdbc.update("DELETE FROM rate_limits");
         jdbc.update("UPDATE platform_settings SET value = '100' WHERE key = 'code.send_max_per_request'");
@@ -176,7 +175,7 @@ class CodeDeliveryIT {
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CODE_NOT_SENDABLE"));
 
         UUID used = codeId(batchA, 2);
-        activate("a", students.loginWithPhone("+84912345678", null), used, true).andExpect(status().isOk());
+        activate("a", students.login("student1@example.com", null), used, true).andExpect(status().isOk());
         sendOne("a", ownerA, used, "parent@example.com")
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CODE_NOT_SENDABLE"));
 
@@ -370,7 +369,7 @@ class CodeDeliveryIT {
         // Màn gửi mã chỉ gán mã chưa gửi lần nào: mã đã gửi cho nhà này mà gửi tiếp cho nhà khác thì hai nhà cầm một mã.
         sendOne("a", ownerA, codeId(batchA, 1), "parent@example.com").andExpect(status().isOk());
         postAs("a", ownerA, "/api/admin/codes/" + codeId(batchA, 2) + "/cancel", "{}").andExpect(status().isOk());
-        StudentFixtures.Browser mai = students.loginWithPhone("+84912345678", null);
+        StudentFixtures.Browser mai = students.login("student1@example.com", null);
         activate("a", mai, codeId(batchA, 3), true).andExpect(status().isOk());
 
         String code4 = jdbc.queryForObject("SELECT code FROM activation_codes WHERE id = ?", String.class, codeId(batchA, 4));
@@ -436,7 +435,7 @@ class CodeDeliveryIT {
 
     @Test
     void anActivatedCodeShowsExpiredOnceTheStudentsAccessHasEnded() throws Exception {
-        StudentFixtures.Browser mai = students.loginWithPhone("+84912345678", null);
+        StudentFixtures.Browser mai = students.login("student1@example.com", null);
         activate("a", mai, codeId(batchA, 1), true).andExpect(status().isOk());
         activate("a", mai, codeId(batchA, 2), false).andExpect(status().isOk());
 

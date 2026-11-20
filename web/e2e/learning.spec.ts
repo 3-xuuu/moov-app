@@ -106,7 +106,7 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
     if (message.text().includes('Content Security Policy')) violations.push(message.text());
   });
   await student.goto(`http://${center.slug}.app.localhost:3000/activate?code=${code}`);
-  await student.getByLabel('Số điện thoại hoặc email').fill(email);
+  await student.getByLabel('Email', { exact: true }).fill(email);
   await student.getByRole('button', { name: 'Gửi mã' }).click();
   await student.getByLabel('Mã 6 số').fill(latestOtp(email));
   await student.getByRole('button', { name: 'Đăng nhập' }).click();

@@ -1,6 +1,6 @@
 package com.moovpark.moovapp.report.internal;
 
-import com.moovpark.moovapp.testsupport.RecordingOtpSender;
+import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -37,7 +37,7 @@ class MoovOverviewIT {
     @Autowired
     PasswordEncoder encoder;
     @Autowired
-    RecordingOtpSender otpSender;
+    EmailOutbox outbox;
 
     StaffFixtures staff;
     StudentFixtures students;
@@ -47,9 +47,8 @@ class MoovOverviewIT {
     @BeforeEach
     void setUp() {
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
         staff = new StaffFixtures(mvc, jdbc, encoder);
-        students = new StudentFixtures(mvc, jdbc, otpSender);
+        students = new StudentFixtures(mvc, jdbc, outbox);
         originalMinTopup = jdbc.queryForObject("SELECT value::text FROM platform_settings WHERE key = 'min_topup'", String.class);
         jdbc.update("UPDATE platform_settings SET value = '{\"period\": \"MONTH\", \"credits\": 50, \"grace_days\": 30}' WHERE key = 'min_topup'");
     }
@@ -58,7 +57,6 @@ class MoovOverviewIT {
     void cleanUp() {
         jdbc.update("UPDATE platform_settings SET value = CAST(? AS jsonb) WHERE key = 'min_topup'", originalMinTopup);
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
     }
 
     @Test
@@ -72,8 +70,8 @@ class MoovOverviewIT {
         jdbc.update("UPDATE centers SET created_at = now() - interval '70 days' WHERE id = ?", late);
         UUID owner = staff.createStaff("owner-overview@example.com", "NONE");
         staff.addMember(centerA, owner, "OWNER", "ACTIVE");
-        students.loginWithPhone("+84912345678", null);
-        students.loginWithPhone("+84987654321", null);
+        students.login("student1@example.com", null);
+        students.login("student2@example.com", null);
 
         UUID course = jdbc.queryForObject("""
                         INSERT INTO courses (center_id, title, created_by) VALUES (?, 'Khoá', ?) RETURNING id""",

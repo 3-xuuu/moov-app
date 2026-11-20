@@ -4,9 +4,6 @@ import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.crypto.PiiCipher;
 import com.moovpark.moovapp.shared.error.ApiException;
-import com.moovpark.moovapp.student.OtpSender;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -22,14 +19,15 @@ import java.util.UUID;
 
 /**
  * OTP đăng nhập của học sinh (plan mục 4.5): 6 số, lưu hash, hết hạn sau 5 phút, sai tối đa 5 lần, gửi lại sau 60 giây, giới
- * hạn số lần gửi theo SĐT/email và theo IP mỗi ngày.
+ * hạn số lần gửi theo email và theo IP mỗi ngày. Chỉ gửi qua email (email_outbox): từ 19/11 không còn đăng nhập bằng SĐT
+ * (plan GĐ2, Lát 0).
  *
- * <p>Ai gõ SĐT nào cũng được gửi OTP (tài khoản tạo khi OTP đúng), nên không có chỗ nào phân biệt "số này đã có tài khoản".</p>
+ * <p>Ai gõ email nào cũng được gửi OTP (tài khoản tạo khi OTP đúng), nên không có chỗ nào phân biệt "email này đã có tài
+ * khoản".</p>
  */
 @Service
 class OtpService {
 
-    private static final Logger log = LoggerFactory.getLogger(OtpService.class);
     private static final SecureRandom RANDOM = new SecureRandom();
 
     record Sent(int resendAfterSeconds, int expiresInSeconds) {
@@ -40,28 +38,22 @@ class OtpService {
     private final RateLimiter limiter;
     private final PiiCipher pii;
     private final StudentAccounts accounts;
-    private final OtpSender sender;
     private final EmailOutbox emailOutbox;
     private final StudentProperties properties;
 
     OtpService(JdbcClient jdbc, TransactionTemplate tx, RateLimiter limiter, PiiCipher pii, StudentAccounts accounts,
-               OtpSender sender, EmailOutbox emailOutbox, StudentProperties properties) {
+               EmailOutbox emailOutbox, StudentProperties properties) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.limiter = limiter;
         this.pii = pii;
         this.accounts = accounts;
-        this.sender = sender;
         this.emailOutbox = emailOutbox;
         this.properties = properties;
     }
 
-    /** @param locale ngôn ngữ của email hoặc tin nhắn: vi hoặc en */
+    /** @param locale ngôn ngữ của email: vi hoặc en */
     Sent request(Identifier identifier, String locale, String clientIp) {
-        if (identifier.channel() == Identifier.Channel.PHONE && !sender.phoneEnabled()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "PHONE_LOGIN_DISABLED",
-                    "Tạm thời chưa đăng nhập được bằng số điện thoại, hãy dùng email.");
-        }
         String idx = accounts.index(identifier);
         // Các bộ đếm chạy NGOÀI transaction (RateLimiter): lượt bị từ chối vẫn được tính, nên không né được bằng cách lặp.
         limiter.check(RateLimiter.key("student-otp:ip", clientIp), properties.otpPerIpPerDay(), Duration.ofDays(1));
@@ -82,24 +74,9 @@ class OtpService {
                     .param("hash", pii.otpHash(challengeId.toString(), code))
                     .param("ttl", properties.otpTtl().toSeconds())
                     .update();
-            if (identifier.channel() == Identifier.Channel.EMAIL) {
-                emailOutbox.enqueue(identifier.value(), "student-otp", locale, Map.of("code", code, "minutes", properties.otpTtl().toMinutes()));
-            }
+            // Email đi qua hàng đợi trong cùng transaction: worker gửi sau commit, lỗi SMTP thì thử lại (module notification).
+            emailOutbox.enqueue(identifier.value(), "student-otp", locale, Map.of("code", code, "minutes", properties.otpTtl().toMinutes()));
         });
-        if (identifier.channel() == Identifier.Channel.PHONE) {
-            try {
-                sender.sendToPhone(identifier.value(), code, locale);
-            } catch (Exception e) {
-                // Không ghi SĐT hay OTP vào log (AGENTS.md, quy tắc 7): chỉ DeliveryException có thông báo an toàn để ghi.
-                log.error("Gửi OTP tới số điện thoại thất bại: {}",
-                        e instanceof OtpSender.DeliveryException ? e.getMessage() : e.getClass().getSimpleName());
-                // Lỗi ở phía Moov hay nhà cung cấp, không phải lượt của học sinh: trả lại lượt chờ gửi lại và hạn mức ngày của
-                // số này, để khi ZNS chạy lại em không bị khoá tới hết ngày. Bộ đếm theo IP vẫn tính (chống gọi dồn).
-                limiter.release("student-otp:resend:" + idx);
-                limiter.release("student-otp:target:" + idx);
-                throw new ApiException(HttpStatus.BAD_GATEWAY, "OTP_DELIVERY_FAILED", "Không gửi được mã, hãy thử lại sau.");
-            }
-        }
         return new Sent((int) properties.otpResend().toSeconds(), (int) properties.otpTtl().toSeconds());
     }
 

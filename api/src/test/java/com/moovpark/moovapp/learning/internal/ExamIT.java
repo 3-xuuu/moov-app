@@ -2,7 +2,7 @@ package com.moovpark.moovapp.learning.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.moovpark.moovapp.testsupport.RecordingOtpSender;
+import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -58,7 +58,7 @@ class ExamIT {
     @Autowired
     PasswordEncoder encoder;
     @Autowired
-    RecordingOtpSender otpSender;
+    EmailOutbox outbox;
     final ObjectMapper json = new ObjectMapper();
 
     UUID centerA;
@@ -80,15 +80,14 @@ class ExamIT {
     void setUp() throws Exception {
         TestDb.resetStaffAndCenters(jdbc);
         resetSettings();
-        otpSender.reset();
         StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
         centerA = fixtures.createCenter("center-a");
         centerB = fixtures.createCenter("center-b");
         UUID owner = fixtures.createStaff("owner-a@example.com", "NONE");
         fixtures.addMember(centerA, owner, "OWNER", "ACTIVE");
         ownerA = fixtures.login("owner-a@example.com");
-        students = new StudentFixtures(mvc, jdbc, otpSender);
-        anna = students.loginWithPhone("+84912345678", null);
+        students = new StudentFixtures(mvc, jdbc, outbox);
+        anna = students.login("student1@example.com", null);
 
         course = UUID.fromString(body(staff(post(base("")), Map.of("title", "Movers")).andExpect(status().isCreated())).get("id").asText());
         UUID module = UUID.fromString(body(staff(post(base("/modules")), Map.of("title", "Unit 1")).andExpect(status().isCreated())).at("/modules/0/id").asText());
@@ -108,7 +107,6 @@ class ExamIT {
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
         resetSettings();
-        otpSender.reset();
     }
 
     // ── Bắt đầu, mở lại ───────────────────────────────────────────────────────
@@ -205,7 +203,7 @@ class ExamIT {
         assertThat(reopened.at("/answers/" + listening).isMissingNode()).isTrue();
         assertThat(reopened.at("/answers/" + reading + "/optionIds/0").asText()).isEqualTo("b");
         // Người khác hay trang trung tâm khác không xoá được.
-        StudentFixtures.Browser bob = students.loginWithPhone("+84987654321", null);
+        StudentFixtures.Browser bob = students.login("student2@example.com", null);
         enroll(bob, centerA, "now() + interval '30 days'");
         clear(bob, "a", attempt, reading).andExpect(status().isNotFound());
         clear(anna, "b", attempt, reading).andExpect(status().isNotFound());
@@ -347,7 +345,7 @@ class ExamIT {
         assertThat(jdbc.queryForObject("SELECT xp_total FROM student_stats WHERE student_id = ?", Integer.class, anna.studentId())).isEqualTo(20);
 
         // Một học sinh khác thi đúng hết ngay lần đầu: XP đủ và huy hiệu của đề này.
-        StudentFixtures.Browser carol = students.loginWithPhone("+84900000001", null);
+        StudentFixtures.Browser carol = students.login("student3@example.com", null);
         enroll(carol, centerA, "now() + interval '30 days'");
         UUID perfect = attemptId(start(carol, "a"));
         answerAll(carol, perfect, "a", "b");
@@ -355,7 +353,7 @@ class ExamIT {
                 .andExpect(jsonPath("$.result.xpGained").value(30)).andExpect(jsonPath("$.result.newBadges[?(@=='EXAM_PERFECT')]").exists());
         assertThat(jdbc.queryForObject("SELECT scope FROM student_badges WHERE badge = 'EXAM_PERFECT'", String.class)).isEqualTo(examLesson.toString());
         // Nộp trắng không bao giờ là điểm tuyệt đối.
-        StudentFixtures.Browser bob = students.loginWithPhone("+84987654321", null);
+        StudentFixtures.Browser bob = students.login("student2@example.com", null);
         enroll(bob, centerA, "now() + interval '30 days'");
         submit(bob, "a", attemptId(start(bob, "a"))).andExpect(jsonPath("$.result.newBadges.length()").value(0));
     }
@@ -401,7 +399,7 @@ class ExamIT {
     @Test
     void anAttemptBelongsToItsStudentAndCenterOnly() throws Exception {
         UUID attempt = attemptId(start(anna, "a"));
-        StudentFixtures.Browser bob = students.loginWithPhone("+84987654321", null);
+        StudentFixtures.Browser bob = students.login("student2@example.com", null);
         enroll(bob, centerA, "now() + interval '30 days'");
 
         get(bob, "a", attempt).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("EXAM_NOT_FOUND"));
@@ -427,7 +425,7 @@ class ExamIT {
         mvc.perform(post("/api/student/courses/" + course + "/lessons/" + UUID.randomUUID() + "/exam/start").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies()))
                 .andExpect(status().isNotFound());
         // Chưa kích hoạt khoá, hoặc đã hết hạn.
-        StudentFixtures.Browser bob = students.loginWithPhone("+84987654321", null);
+        StudentFixtures.Browser bob = students.login("student2@example.com", null);
         start(bob, "a").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("COURSE_NOT_FOUND"));
         jdbc.update("UPDATE enrollments SET access_end = now() - interval '1 day' WHERE student_id = ?", anna.studentId());
         start(anna, "a").andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ENROLLMENT_EXPIRED"));

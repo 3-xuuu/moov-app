@@ -2,7 +2,7 @@ package com.moovpark.moovapp.content.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.moovpark.moovapp.testsupport.RecordingOtpSender;
+import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -51,7 +51,7 @@ class ExamStudioIT {
     @Autowired
     PasswordEncoder encoder;
     @Autowired
-    RecordingOtpSender otpSender;
+    EmailOutbox outbox;
     final ObjectMapper json = new ObjectMapper();
 
     UUID centerA;
@@ -64,7 +64,6 @@ class ExamStudioIT {
     @BeforeEach
     void setUp() throws Exception {
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
         StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
         centerA = fixtures.createCenter("center-a");
         centerB = fixtures.createCenter("center-b");
@@ -78,7 +77,6 @@ class ExamStudioIT {
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
         jdbc.update("UPDATE platform_settings SET value = '30' WHERE key = 'exam.default_minutes'");
-        otpSender.reset();
     }
 
     @Test
@@ -178,7 +176,7 @@ class ExamStudioIT {
         addActivity(exam, "MCQ", MCQ, "Reading").andExpect(status().isCreated());
         UUID activity = UUID.fromString(body(send(get(base()), "a", ownerA)).at("/modules/0/lessons/0/activities/0/id").asText());
         send(post(base() + "/publish"), "a", ownerA, Map.of()).andExpect(status().isOk());
-        StudentFixtures.Browser anna = new StudentFixtures(mvc, jdbc, otpSender).loginWithPhone("+84912345678", null);
+        StudentFixtures.Browser anna = new StudentFixtures(mvc, jdbc, outbox).login("student1@example.com", null);
         jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', now() + interval '30 days')",
                 anna.studentId(), centerA, course);
 

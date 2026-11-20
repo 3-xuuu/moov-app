@@ -62,21 +62,14 @@ services:
       GCS_PUBLIC_BUCKET: ${GCS_PUBLIC_BUCKET:-moov-app-public}
       GCS_MEDIA_BUCKET: ${GCS_MEDIA_BUCKET:-moov-app-media}
       GCS_CREDENTIALS_JSON: ${GCS_CREDENTIALS_JSON}
-      # OTP tới SĐT qua Zalo ZNS (infra/README.md bước 5). Thiếu ZALO_APP_ID, ZALO_APP_SECRET, ZNS_OTP_TEMPLATE_ID hay token
-      # Zalo OA thì api không khởi động. Chưa có Zalo: MOOVAPP_OTP_SENDER=off (học sinh chỉ đăng nhập bằng email). VM load test (plan mục 7.4) đặt MOOVAPP_OTP_SENDER=log và MOOVAPP_ALLOW_LOG_SENDERS=true.
-      MOOVAPP_OTP_SENDER: ${MOOVAPP_OTP_SENDER:-zns}
+      # Học sinh chỉ đăng nhập bằng email (OTP qua email_outbox, plan GĐ2 Lát 0): không còn biến Zalo/ZNS. VM load test (plan mục
+      # 7.4) đặt MOOVAPP_EMAIL_SENDER=log và MOOVAPP_ALLOW_LOG_SENDERS=true.
       MOOVAPP_ALLOW_LOG_SENDERS: ${MOOVAPP_ALLOW_LOG_SENDERS:-false}
       # Chỉ VM load test: email in ra log (link đặt mật khẩu cho seed) và hạn mức OTP theo IP nâng lên (một máy dựng 300 học sinh).
       # ProductionConfigGuard từ chối khởi động nếu nâng hạn mức hay bật sender log mà thiếu MOOVAPP_ALLOW_LOG_SENDERS=true.
       MOOVAPP_EMAIL_SENDER: ${MOOVAPP_EMAIL_SENDER:-smtp}
       MOOVAPP_STUDENT_AUTH_OTP_PER_IP_PER_DAY: ${MOOVAPP_STUDENT_AUTH_OTP_PER_IP_PER_DAY:-30}
       MOOVAPP_STUDENT_AUTH_OTP_VERIFY_PER_IP_PER_QUARTER_HOUR: ${MOOVAPP_STUDENT_AUTH_OTP_VERIFY_PER_IP_PER_QUARTER_HOUR:-30}
-      ZALO_APP_ID: ${ZALO_APP_ID:-}
-      ZALO_APP_SECRET: ${ZALO_APP_SECRET:-}
-      ZNS_OTP_TEMPLATE_ID: ${ZNS_OTP_TEMPLATE_ID:-}
-      ZNS_OTP_PARAM: ${ZNS_OTP_PARAM:-otp}
-      ZALO_OA_REFRESH_TOKEN: ${ZALO_OA_REFRESH_TOKEN:-}
-      ZNS_DEVELOPMENT_MODE: ${ZNS_DEVELOPMENT_MODE:-false}
       # VNPAY nạp credit (tuỳ chọn: thiếu thì nạp credit tắt). Chi tiết ở infra/.env.example.
       VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
       VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}

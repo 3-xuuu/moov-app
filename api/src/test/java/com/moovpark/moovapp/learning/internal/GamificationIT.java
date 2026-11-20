@@ -2,7 +2,7 @@ package com.moovpark.moovapp.learning.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.moovpark.moovapp.testsupport.RecordingOtpSender;
+import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -60,7 +60,7 @@ class GamificationIT {
     @Autowired
     PasswordEncoder encoder;
     @Autowired
-    RecordingOtpSender otpSender;
+    EmailOutbox outbox;
     final ObjectMapper json = new ObjectMapper();
 
     UUID centerA;
@@ -77,16 +77,15 @@ class GamificationIT {
     @BeforeEach
     void setUp() throws Exception {
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
         StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
         centerA = fixtures.createCenter("center-a");
         centerB = fixtures.createCenter("center-b");
         ownerA = member(fixtures, centerA, "owner-a@example.com", "OWNER");
         teacherA = member(fixtures, centerA, "teacher-a@example.com", "TEACHER");
         ownerB = member(fixtures, centerB, "owner-b@example.com", "OWNER");
-        students = new StudentFixtures(mvc, jdbc, otpSender);
-        anna = students.loginWithPhone("+84912345678", null);
-        bob = students.loginWithPhone("+84987654321", null);
+        students = new StudentFixtures(mvc, jdbc, outbox);
+        anna = students.login("student1@example.com", null);
+        bob = students.login("student2@example.com", null);
 
         // Một khoá, một bài học, bốn bài trắc nghiệm (đáp án đúng "a", 10 điểm mỗi bài): đủ để thấy các mốc 25%, 50%, 100%.
         course = UUID.fromString(body(staff(post("/api/admin/courses"), ownerA, "a", Map.of("title", "Starters")).andExpect(status().isCreated())).get("id").asText());
@@ -105,7 +104,6 @@ class GamificationIT {
     @AfterEach
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
     }
 
     // ── XP ────────────────────────────────────────────────────────────────────
@@ -220,7 +218,7 @@ class GamificationIT {
         // Trung tâm khác dùng lại tên được; học sinh chưa có khoá ở đó thì chưa đặt được.
         enrollIn(bob, centerB);
         nicknameAt(bob, "b", "Gấu Bông 2").andExpect(status().isNoContent());
-        StudentFixtures.Browser carol = students.loginWithPhone("+84900000001", null);
+        StudentFixtures.Browser carol = students.login("student3@example.com", null);
         nickname(carol, "Cá Heo").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
         // Xoá biệt danh: rút khỏi bảng xếp hạng.
         mvc.perform(delete("/api/student/nickname").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())).andExpect(status().isNoContent());
@@ -255,7 +253,7 @@ class GamificationIT {
                 .andExpect(jsonPath("$.me.rank").value(1))
                 .andReturn().getResponse().getContentAsString();
         // Không lộ gì ngoài biệt danh, hạng và XP.
-        assertThat(body).doesNotContain(anna.studentId().toString()).doesNotContain("+84").doesNotContain("Dave");
+        assertThat(body).doesNotContain(anna.studentId().toString()).doesNotContain("example.com").doesNotContain("Dave");
         // Bob thấy mình hạng 2; học sinh chưa có biệt danh không có dòng của mình.
         leaderboard(bob, "a", null).andExpect(jsonPath("$.me.rank").value(2)).andExpect(jsonPath("$.me.xp").value(10));
         nickname(anna, "Anna Xanh").andExpect(status().isNoContent());
@@ -284,7 +282,7 @@ class GamificationIT {
         // Bảng của khoá: học sinh phải có khoá đó. Carol không có khoá nên 404; khoá lạ cũng 404.
         leaderboard(anna, "a", course).andExpect(status().isOk()).andExpect(jsonPath("$.entries.length()").value(20));
         leaderboard(anna, "a", UUID.randomUUID()).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("COURSE_NOT_FOUND"));
-        StudentFixtures.Browser carol = students.loginWithPhone("+84900000001", null);
+        StudentFixtures.Browser carol = students.login("student3@example.com", null);
         leaderboard(carol, "a", course).andExpect(status().isNotFound());
         // Không có khoá nào ở trung tâm này thì cũng không xem được bảng của cả trung tâm (biệt danh của trẻ em), kể cả có khoá ở nơi khác.
         leaderboard(carol, "a", null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));

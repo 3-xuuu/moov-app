@@ -35,21 +35,19 @@ class StudentAccounts {
     }
 
     /**
-     * Trả tài khoản có sẵn, hoặc tạo mới. Hai request cùng lúc cho một SĐT mới: {@code ON CONFLICT DO NOTHING} rồi đọc lại,
-     * nên chỉ một tài khoản ra đời.
+     * Trả tài khoản có sẵn, hoặc tạo mới. Hai request cùng lúc cho một email mới: {@code ON CONFLICT DO NOTHING} rồi đọc lại,
+     * nên chỉ một tài khoản ra đời. Tài khoản mới chỉ tạo bằng email (plan GĐ2, Lát 0).
      */
     @Transactional(propagation = Propagation.MANDATORY)
     Account findOrCreate(Identifier identifier, String locale) {
-        String idx = index(identifier);
-        byte[] enc = pii.encrypt(context(identifier.channel()), identifier.value());
-        if (identifier.channel() == Identifier.Channel.PHONE) {
-            jdbc.sql("INSERT INTO students (phone_enc, phone_idx, locale) VALUES (:enc, :idx, :locale) ON CONFLICT (phone_idx) DO NOTHING")
-                    .param("enc", enc).param("idx", idx).param("locale", locale).update();
-        } else {
-            jdbc.sql("INSERT INTO students (email_enc, email_idx, locale) VALUES (:enc, :idx, :locale) ON CONFLICT (email_idx) DO NOTHING")
-                    .param("enc", enc).param("idx", idx).param("locale", locale).update();
+        if (identifier.channel() != Identifier.Channel.EMAIL) {
+            throw new IllegalArgumentException("Chỉ tạo tài khoản học sinh bằng email");
         }
-        return findByIndex(identifier.channel(), idx).orElseThrow();
+        String idx = index(identifier);
+        byte[] enc = pii.encrypt(EMAIL_CONTEXT, identifier.value());
+        jdbc.sql("INSERT INTO students (email_enc, email_idx, locale) VALUES (:enc, :idx, :locale) ON CONFLICT (email_idx) DO NOTHING")
+                .param("enc", enc).param("idx", idx).param("locale", locale).update();
+        return findByIndex(Identifier.Channel.EMAIL, idx).orElseThrow();
     }
 
     @Transactional(readOnly = true)

@@ -2,8 +2,8 @@ package com.moovpark.moovapp.student.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.shared.crypto.PiiCipher;
-import com.moovpark.moovapp.testsupport.RecordingOtpSender;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -44,7 +44,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class StudentAuthIT {
 
     private static final String ORIGIN = StaffFixtures.ORIGIN;
-    private static final String PHONE = "+84912345678";
+    private static final String EMAIL = "student1@example.com";
 
     @Autowired
     private PiiCipher cipher;
@@ -56,7 +56,7 @@ class StudentAuthIT {
     @Autowired
     PasswordEncoder encoder;
     @Autowired
-    RecordingOtpSender otpSender;
+    EmailOutbox outbox;
     final ObjectMapper json = new ObjectMapper();
 
     StudentFixtures students;
@@ -64,29 +64,27 @@ class StudentAuthIT {
     @BeforeEach
     void setUp() {
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
-        students = new StudentFixtures(mvc, jdbc, otpSender);
+        students = new StudentFixtures(mvc, jdbc, outbox);
     }
 
     @AfterEach
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
     }
 
     // ── Gửi và nhập OTP ───────────────────────────────────────────────────────
 
     @Test
-    void phoneLoginSetsHttpOnlyCookiesAndReturnsOnlyAMaskedContact() throws Exception {
-        requestOtp("0912 345 678").andExpect(status().isAccepted())
+    void emailLoginSetsHttpOnlyCookiesAndReturnsOnlyAMaskedContact() throws Exception {
+        requestOtp("  Student1@Example.com ").andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.resendAfterSeconds").value(60)).andExpect(jsonPath("$.expiresInSeconds").value(300));
-        assertThat(otpSender.sent()).hasSize(1);
-        assertThat(otpSender.sent().getFirst().phone()).as("SĐT nội địa được chuẩn hoá về E.164").isEqualTo(PHONE);
-        String code = otpSender.sent().getFirst().code();
+        assertThat(jdbc.queryForObject("SELECT to_email FROM email_outbox WHERE template = 'student-otp'", String.class))
+                .as("email được chuẩn hoá về chữ thường, bỏ khoảng trắng").isEqualTo(EMAIL);
+        String code = students.lastOtp(EMAIL);
         assertThat(code).matches("[0-9]{6}");
 
-        MvcResult result = verify("+84 912 345 678", code, null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.student.contact").value("+84•••••678"))
+        MvcResult result = verify("STUDENT1@example.com", code, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.student.contact").value("s•••@example.com"))
                 .andExpect(jsonPath("$.deviceRegistered").value(true)).andReturn();
 
         for (String name : List.of("moov_st", "moov_sr", "moov_dv")) {
@@ -103,31 +101,25 @@ class StudentAuthIT {
     }
 
     @Test
-    void phoneAndEmailAreStoredOnlyEncryptedWithABlindIndex() throws Exception {
-        students.loginWithPhone(PHONE, null);
+    void theEmailIsStoredOnlyEncryptedWithABlindIndex() throws Exception {
         requestOtp("Kid@Example.com").andExpect(status().isAccepted());
         verify("kid@example.com", emailOtp("kid@example.com"), null).andExpect(status().isOk());
 
-        List<Map<String, Object>> rows = jdbc.queryForList("SELECT phone_enc, phone_idx, email_enc, email_idx FROM students ORDER BY created_at");
-        assertThat(rows).hasSize(2);
-        Map<String, Object> phoneRow = rows.get(0);
-        assertThat((byte[]) phoneRow.get("phone_enc")).isNotEmpty().satisfies(b -> assertThat(new String(b, java.nio.charset.StandardCharsets.ISO_8859_1)).doesNotContain("84912345678"));
-        assertThat((String) phoneRow.get("phone_idx")).matches("[0-9a-f]{64}");
-        assertThat(phoneRow.get("email_enc")).isNull();
-        Map<String, Object> emailRow = rows.get(1);
-        assertThat((String) emailRow.get("email_idx")).matches("[0-9a-f]{64}");
-        assertThat(new String((byte[]) emailRow.get("email_enc"), java.nio.charset.StandardCharsets.ISO_8859_1)).doesNotContain("kid@example.com");
-        // Không cột nào của bảng nào giữ SĐT bản rõ.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM otp_challenges WHERE target_idx LIKE '%912345678%'", Long.class)).isZero();
+        Map<String, Object> row = jdbc.queryForMap("SELECT phone_enc, phone_idx, email_enc, email_idx FROM students");
+        assertThat((String) row.get("email_idx")).matches("[0-9a-f]{64}");
+        assertThat(new String((byte[]) row.get("email_enc"), java.nio.charset.StandardCharsets.ISO_8859_1)).doesNotContain("kid@example.com");
+        assertThat(row.get("phone_enc")).as("tài khoản mới chỉ có email (plan GĐ2, Lát 0)").isNull();
+        assertThat(row.get("phone_idx")).isNull();
+        // Không cột nào của otp_challenges giữ email bản rõ.
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM otp_challenges WHERE target_idx LIKE '%kid%'", Long.class)).isZero();
     }
 
     @Test
-    void theSamePersonEnteringAPhoneInDifferentFormatsGetsOneAccount() throws Exception {
-        StudentFixtures.Browser first = students.loginWithPhone("+84912345678", null);
-        otpSender.reset();
+    void theSamePersonTypingTheEmailInDifferentCaseGetsOneAccount() throws Exception {
+        StudentFixtures.Browser first = students.login(EMAIL, null);
         jdbc.update("DELETE FROM rate_limits");
-        requestOtp("0912345678").andExpect(status().isAccepted());
-        MvcResult second = verify("84912345678", otpSender.lastCodeFor(PHONE), null).andExpect(status().isOk()).andReturn();
+        requestOtp("Student1@EXAMPLE.com").andExpect(status().isAccepted());
+        MvcResult second = verify(" student1@example.COM ", students.lastOtp(EMAIL), null).andExpect(status().isOk()).andReturn();
 
         assertThat(json.readTree(second.getResponse().getContentAsString()).get("student").get("id").asText()).isEqualTo(first.studentId().toString());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM students", Long.class)).isEqualTo(1);
@@ -135,10 +127,15 @@ class StudentAuthIT {
 
     @Test
     void invalidIdentifiersAreRejectedBeforeAnythingIsSent() throws Exception {
-        for (String bad : List.of("abc", "12345", "0123456789", "+840912345678", "+0123456789", "a@b", "   ", "+84 12 345 678")) {
+        for (String bad : List.of("a@b", "@example.com", "kid@", "kid @example.com", "   ")) {
             requestOtp(bad).andExpect(status().isBadRequest());
         }
-        assertThat(otpSender.sent()).isEmpty();
+        // Gõ SĐT (hay chữ không có @): mã riêng để giao diện nhắc đăng nhập bằng email (plan GĐ2, Lát 0).
+        for (String phone : List.of("0912345678", "+84912345678", "abc")) {
+            requestOtp(phone).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EMAIL_REQUIRED"));
+        }
+        verify("0912345678", "123456", null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EMAIL_REQUIRED"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM email_outbox", Long.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM otp_challenges", Long.class)).isZero();
     }
 
@@ -146,7 +143,6 @@ class StudentAuthIT {
     void emailOtpGoesThroughTheOutboxAndTheOutboxCopyIsPurgeable() throws Exception {
         requestOtp("kid@example.com").andExpect(status().isAccepted());
 
-        assertThat(otpSender.sent()).as("OTP email không đi qua OtpSender của SĐT").isEmpty();
         Map<String, Object> row = jdbc.queryForMap("SELECT to_email, template, locale, payload->>'code' AS code FROM email_outbox");
         assertThat(row).containsEntry("to_email", "kid@example.com").containsEntry("template", "student-otp").containsEntry("locale", "vi");
         assertThat((String) row.get("code")).as("OTP trong hàng đợi phải là bản mã hoá, không phải 6 số").startsWith("enc:").doesNotMatch("[0-9]{6}");
@@ -157,56 +153,56 @@ class StudentAuthIT {
 
     @Test
     void theOtpIsStoredAsAHashAndWorksOnce() throws Exception {
-        requestOtp(PHONE).andExpect(status().isAccepted());
-        String code = otpSender.lastCodeFor(PHONE);
+        requestOtp(EMAIL).andExpect(status().isAccepted());
+        String code = students.lastOtp(EMAIL);
 
         assertThat(jdbc.queryForObject("SELECT code_hash FROM otp_challenges", String.class)).matches("[0-9a-f]{64}").isNotEqualTo(code);
-        verify(PHONE, code, null).andExpect(status().isOk());
-        verify(PHONE, code, null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OTP_EXPIRED"));
+        verify(EMAIL, code, null).andExpect(status().isOk());
+        verify(EMAIL, code, null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OTP_EXPIRED"));
         assertThat(jdbc.queryForObject("SELECT consumed_at IS NOT NULL FROM otp_challenges", Boolean.class)).isTrue();
     }
 
     @Test
     void aWrongCodeFiveTimesLocksTheOtpEvenForTheRightCode() throws Exception {
-        requestOtp(PHONE).andExpect(status().isAccepted());
-        String code = otpSender.lastCodeFor(PHONE);
+        requestOtp(EMAIL).andExpect(status().isAccepted());
+        String code = students.lastOtp(EMAIL);
         String wrong = code.equals("000000") ? "111111" : "000000";
 
         for (int i = 0; i < 5; i++) {
             jdbc.update("DELETE FROM rate_limits");
-            verify(PHONE, wrong, null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OTP_INVALID"));
+            verify(EMAIL, wrong, null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OTP_INVALID"));
         }
         jdbc.update("DELETE FROM rate_limits");
-        verify(PHONE, code, null).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("OTP_TOO_MANY_ATTEMPTS"));
+        verify(EMAIL, code, null).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("OTP_TOO_MANY_ATTEMPTS"));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM students", Long.class)).isZero();
 
         // Lấy mã mới thì dùng được.
         jdbc.update("DELETE FROM rate_limits");
-        requestOtp(PHONE).andExpect(status().isAccepted());
-        verify(PHONE, otpSender.lastCodeFor(PHONE), null).andExpect(status().isOk());
+        requestOtp(EMAIL).andExpect(status().isAccepted());
+        verify(EMAIL, students.lastOtp(EMAIL), null).andExpect(status().isOk());
     }
 
     @Test
     void anExpiredOtpIsRejected() throws Exception {
-        requestOtp(PHONE).andExpect(status().isAccepted());
-        String code = otpSender.lastCodeFor(PHONE);
+        requestOtp(EMAIL).andExpect(status().isAccepted());
+        String code = students.lastOtp(EMAIL);
         jdbc.update("UPDATE otp_challenges SET expires_at = now() - interval '1 second'");
 
-        verify(PHONE, code, null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OTP_EXPIRED"));
+        verify(EMAIL, code, null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OTP_EXPIRED"));
     }
 
     @Test
-    void aCodeForANumberNobodyRequestedIsRejected() throws Exception {
-        verify("+84987654321", "123456", null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OTP_EXPIRED"));
-        verify(PHONE, "12345", null).andExpect(status().isBadRequest());
+    void aCodeForAnEmailNobodyRequestedIsRejected() throws Exception {
+        verify("student2@example.com", "123456", null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OTP_EXPIRED"));
+        verify(EMAIL, "12345", null).andExpect(status().isBadRequest());
     }
 
     @Test
     void parallelVerifiesWithTheSameCodeCreateOneSession() throws Exception {
-        requestOtp(PHONE).andExpect(status().isAccepted());
-        String code = otpSender.lastCodeFor(PHONE);
+        requestOtp(EMAIL).andExpect(status().isAccepted());
+        String code = students.lastOtp(EMAIL);
 
-        List<Integer> statuses = inParallel(4, () -> verify(PHONE, code, null).andReturn().getResponse().getStatus());
+        List<Integer> statuses = inParallel(4, () -> verify(EMAIL, code, null).andReturn().getResponse().getStatus());
 
         assertThat(statuses).filteredOn(s -> s == 200).hasSize(1);
         assertThat(statuses).filteredOn(s -> s == 400).hasSize(3);
@@ -218,70 +214,40 @@ class StudentAuthIT {
 
     @Test
     void resendingBeforeSixtySecondsIsRefused() throws Exception {
-        requestOtp(PHONE).andExpect(status().isAccepted());
-        requestOtp(PHONE).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("OTP_RESEND_TOO_SOON"));
-        // Cùng số viết khác đi vẫn là cùng số.
-        requestOtp("0912345678").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("OTP_RESEND_TOO_SOON"));
+        requestOtp(EMAIL).andExpect(status().isAccepted());
+        requestOtp(EMAIL).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("OTP_RESEND_TOO_SOON"));
+        // Cùng email viết hoa khác đi vẫn là cùng email.
+        requestOtp("Student1@Example.com").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("OTP_RESEND_TOO_SOON"));
 
-        assertThat(otpSender.sent()).hasSize(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM email_outbox WHERE template = 'student-otp'", Long.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM otp_challenges", Long.class)).isEqualTo(1);
     }
 
     @Test
-    void aNumberGetsAtMostFiveOtpsPerDayAndAnIpAtMostThirty() throws Exception {
+    void anEmailGetsAtMostFiveOtpsPerDayAndAnIpAtMostThirty() throws Exception {
         for (int i = 0; i < 5; i++) {
             jdbc.update("DELETE FROM rate_limits WHERE limit_key LIKE 'student-otp:resend:%'");
-            requestOtp(PHONE).andExpect(status().isAccepted());
+            requestOtp(EMAIL).andExpect(status().isAccepted());
         }
         jdbc.update("DELETE FROM rate_limits WHERE limit_key LIKE 'student-otp:resend:%'");
-        requestOtp(PHONE).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("RATE_LIMITED"));
-        assertThat(otpSender.sent()).hasSize(5);
+        requestOtp(EMAIL).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM email_outbox WHERE template = 'student-otp'", Long.class)).isEqualTo(5);
 
         jdbc.update("DELETE FROM rate_limits");
         for (int i = 0; i < 30; i++) {
-            requestOtp("+8498" + "%07d".formatted(1_000_000 + i)).andExpect(status().isAccepted());
+            requestOtp("ip" + i + "@example.com").andExpect(status().isAccepted());
         }
-        requestOtp("+84981999999").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("RATE_LIMITED"));
-    }
-
-    @Test
-    void whenTheSenderFailsTheClientGetsAGenericError() throws Exception {
-        otpSender.failWith(new java.io.IOException("ZNS down, token=secret"));
-
-        requestOtp(PHONE).andExpect(status().isBadGateway()).andExpect(jsonPath("$.code").value("OTP_DELIVERY_FAILED"))
-                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("secret"))));
-
-        // Lỗi ở phía nhà cung cấp không tốn lượt của học sinh: ZNS chạy lại thì xin mã được ngay, không phải chờ hay mất hạn mức ngày.
-        otpSender.reset();
-        requestOtp(PHONE).andExpect(status().isAccepted());
-        assertThat(otpSender.sent()).hasSize(1);
-    }
-
-    @Test
-    void whenPhoneOtpIsOffPhoneIsRejectedAndEmailStillWorks() throws Exception {
-        otpSender.disablePhone();
-        String countPhone = "SELECT count(*) FROM otp_challenges WHERE channel = 'PHONE'";
-        Integer before = jdbc.queryForObject(countPhone, Integer.class);
-        try {
-            requestOtp(PHONE).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("PHONE_LOGIN_DISABLED"));
-            assertThat(otpSender.sent()).isEmpty();
-            assertThat(jdbc.queryForObject(countPhone, Integer.class)).isEqualTo(before);
-
-            requestOtp("kid-off@example.com").andExpect(status().isAccepted());
-        } finally {
-            otpSender.reset();
-        }
+        requestOtp("ip-over@example.com").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("RATE_LIMITED"));
     }
 
     @Test
     void aDisabledAccountCannotLogIn() throws Exception {
-        students.loginWithPhone(PHONE, null);
+        students.login(EMAIL, null);
         jdbc.update("UPDATE students SET disabled_at = now()");
-        otpSender.reset();
         jdbc.update("DELETE FROM rate_limits");
 
-        requestOtp(PHONE).andExpect(status().isAccepted());
-        verify(PHONE, otpSender.lastCodeFor(PHONE), null).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCOUNT_DISABLED"));
+        requestOtp(EMAIL).andExpect(status().isAccepted());
+        verify(EMAIL, students.lastOtp(EMAIL), null).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCOUNT_DISABLED"));
     }
 
     // ── Phiên ─────────────────────────────────────────────────────────────────
@@ -290,10 +256,10 @@ class StudentAuthIT {
     void meNeedsALoginAndShowsTheMaskedContact() throws Exception {
         mvc.perform(get("/api/student/auth/me")).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
 
-        StudentFixtures.Browser browser = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser browser = students.login(EMAIL, null);
 
         mvc.perform(get("/api/student/auth/me").cookie(browser.cookies()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.student.contact").value("+84•••••678"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.student.contact").value("s•••@example.com"))
                 .andExpect(jsonPath("$.student.id").value(browser.studentId().toString())).andExpect(jsonPath("$.deviceRegistered").value(true));
         // Cookie lạ hoặc bị sửa thì không vào được.
         mvc.perform(get("/api/student/auth/me").cookie(new Cookie("moov_st", browser.access().getValue() + "x"))).andExpect(status().isUnauthorized());
@@ -301,7 +267,7 @@ class StudentAuthIT {
 
     @Test
     void refreshRotatesTheTokenAndTheOldOneStopsWorking() throws Exception {
-        StudentFixtures.Browser browser = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser browser = students.login(EMAIL, null);
 
         MvcResult refreshed = refresh(browser.refresh()).andExpect(status().isNoContent()).andReturn();
         Cookie newAccess = refreshed.getResponse().getCookie("moov_st");
@@ -318,7 +284,7 @@ class StudentAuthIT {
 
     @Test
     void aRefreshThatLostTheRaceDoesNotHandOutANewTokenToACopiedOne() throws Exception {
-        StudentFixtures.Browser browser = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser browser = students.login(EMAIL, null);
         refresh(browser.refresh()).andExpect(status().isNoContent());
 
         MvcResult copy = refresh(browser.refresh()).andExpect(status().isNoContent()).andReturn();
@@ -331,7 +297,7 @@ class StudentAuthIT {
 
     @Test
     void aStolenRefreshTokenUsedAfterTheGracePeriodRevokesTheWholeFamily() throws Exception {
-        StudentFixtures.Browser browser = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser browser = students.login(EMAIL, null);
         Cookie newRefresh = refresh(browser.refresh()).andExpect(status().isNoContent()).andReturn().getResponse().getCookie("moov_sr");
         jdbc.update("UPDATE student_refresh_tokens SET used_at = now() - interval '1 minute' WHERE used_at IS NOT NULL");
 
@@ -343,7 +309,7 @@ class StudentAuthIT {
 
     @Test
     void logoutRevokesTheSessionAndClearsTheCookies() throws Exception {
-        StudentFixtures.Browser browser = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser browser = students.login(EMAIL, null);
 
         MvcResult result = mvc.perform(post("/api/student/auth/logout").header("Origin", ORIGIN).cookie(browser.refresh()))
                 .andExpect(status().isNoContent()).andReturn();
@@ -369,7 +335,7 @@ class StudentAuthIT {
         UUID owner = staffFixtures.createStaff("owner@example.com", "NONE");
         staffFixtures.addMember(center, owner, "OWNER", "ACTIVE");
         Cookie staffCookie = staffFixtures.login("owner@example.com");
-        StudentFixtures.Browser student = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser student = students.login(EMAIL, null);
 
         // Cùng giá trị token, đặt vào cookie của bên kia.
         mvc.perform(get("/api/student/auth/me").cookie(new Cookie("moov_st", staffCookie.getValue()))).andExpect(status().isUnauthorized());
@@ -384,7 +350,7 @@ class StudentAuthIT {
     @Test
     void postsFromAnotherOriginAreRejectedAndEveryStudentPathNeedsALogin() throws Exception {
         mvc.perform(post("/api/student/auth/otp").header("Origin", "https://evil.example").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"identifier\":\"" + PHONE + "\"}")).andExpect(status().isForbidden());
+                .content("{\"identifier\":\"" + EMAIL + "\"}")).andExpect(status().isForbidden());
         for (String path : List.of("/api/student/devices", "/api/student/probe/learn", "/api/student/auth/me")) {
             mvc.perform(get(path)).andExpect(status().isUnauthorized());
         }

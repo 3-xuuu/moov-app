@@ -41,7 +41,7 @@ test('xếp hạng tuần và hồ sơ: đặt biệt danh, lên bục, huy hi�
   const student = await (await browser.newContext({ locale: 'vi-VN', viewport: page.viewportSize() ?? { width: 390, height: 844 } })).newPage();
   const home = `http://${center.slug}.app.localhost:3000`;
   await student.goto(`${home}/activate?code=${code}`);
-  await student.getByLabel('Số điện thoại hoặc email').fill(email);
+  await student.getByLabel('Email', { exact: true }).fill(email);
   await student.getByRole('button', { name: 'Gửi mã' }).click();
   await student.getByLabel('Mã 6 số').fill(latestOtp(email));
   await student.getByRole('button', { name: 'Đăng nhập' }).click();

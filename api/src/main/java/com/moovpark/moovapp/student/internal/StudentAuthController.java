@@ -114,8 +114,12 @@ class StudentAuthController {
         return new StudentView(account.id(), account.contact(), account.locale());
     }
 
+    /** Chỉ nhận email (plan GĐ2, Lát 0). Không có "@" thì coi là em gõ SĐT: báo riêng để giao diện nhắc dùng email. */
     private static Identifier parse(String raw) {
-        return Identifier.parse(raw).orElseThrow(() ->
-                new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IDENTIFIER", "Số điện thoại hoặc email không hợp lệ."));
+        if (!raw.contains("@")) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "EMAIL_REQUIRED", "Hãy đăng nhập bằng email.");
+        }
+        return Identifier.parseEmail(raw).orElseThrow(() ->
+                new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IDENTIFIER", "Email không hợp lệ."));
     }
 }

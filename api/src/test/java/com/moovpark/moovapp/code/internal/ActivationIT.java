@@ -2,7 +2,7 @@ package com.moovpark.moovapp.code.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.moovpark.moovapp.testsupport.RecordingOtpSender;
+import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -55,7 +55,7 @@ class ActivationIT {
     @Autowired
     PasswordEncoder encoder;
     @Autowired
-    RecordingOtpSender otpSender;
+    EmailOutbox outbox;
     final ObjectMapper json = new ObjectMapper();
 
     StaffFixtures staff;
@@ -71,9 +71,8 @@ class ActivationIT {
     @BeforeEach
     void setUp() throws Exception {
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
         staff = new StaffFixtures(mvc, jdbc, encoder);
-        students = new StudentFixtures(mvc, jdbc, otpSender);
+        students = new StudentFixtures(mvc, jdbc, outbox);
         centerA = staff.createCenter("center-a");
         centerB = staff.createCenter("center-b");
         ownerA = owner(centerA, "owner-a@example.com");
@@ -81,13 +80,12 @@ class ActivationIT {
         jdbc.update("UPDATE centers SET credit_balance = 1000 WHERE id IN (?, ?)", centerA, centerB);
         courseA = createCourse("a", ownerA, "Cambridge Starters");
         courseB = createCourse("b", ownerB, "STEAM 1");
-        mai = students.loginWithPhone("+84912345678", null);
+        mai = students.login("student1@example.com", null);
     }
 
     @AfterEach
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
     }
 
     // ── Kích hoạt ─────────────────────────────────────────────────────────────
@@ -178,7 +176,7 @@ class ActivationIT {
     void usedCancelledAndExpiredCodesAreRefusedWithAReason() throws Exception {
         List<String> codes = batch("a", ownerA, courseA, 2, 12, "ACTIVATION");
         activate("a", mai, codes.get(0), true).andExpect(status().isOk());
-        StudentFixtures.Browser other = students.loginWithPhone("+84987654321", null);
+        StudentFixtures.Browser other = students.login("student2@example.com", null);
 
         activate("a", other, codes.get(0), true).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CODE_ALREADY_USED"));
 
@@ -271,7 +269,7 @@ class ActivationIT {
         String code = batch("a", ownerA, courseA, 1, 12, "ACTIVATION").getFirst();
         List<StudentFixtures.Browser> kids = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
-            kids.add(students.loginWithPhone("+8498765432" + i, null));
+            kids.add(students.login("kid" + i + "@example.com", null));
         }
         List<Integer> index = new ArrayList<>(List.of(0, 1, 2, 3));
 
@@ -356,7 +354,7 @@ class ActivationIT {
     @Test
     void theFailureCountIsPerStudentAndAlsoPerIp() throws Exception {
         String code = batch("a", ownerA, courseA, 1, 12, "ACTIVATION").getFirst();
-        StudentFixtures.Browser other = students.loginWithPhone("+84987654321", null);
+        StudentFixtures.Browser other = students.login("student2@example.com", null);
         for (int i = 0; i < 5; i++) {
             activate("a", mai, "ABCD-2345-EFGH-67" + (80 + i), true).andExpect(status().isNotFound());
         }

@@ -2,7 +2,7 @@ package com.moovpark.moovapp.learning.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.moovpark.moovapp.testsupport.RecordingOtpSender;
+import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -57,8 +57,8 @@ class LearningIT {
     private static final String ORIGIN = StaffFixtures.ORIGIN;
     // PNG hợp lệ tối thiểu (có khối kích thước 8×8): api đọc kích thước ảnh từ phần đầu file khi upload.
     private static final byte[] PNG_HEAD = com.moovpark.moovapp.testsupport.TestImages.png(8, 8);
-    private static final String PHONE = "+84912345678";
-    private static final String PHONE_2 = "+84987654321";
+    private static final String EMAIL = "student1@example.com";
+    private static final String EMAIL_2 = "student2@example.com";
     private static final String TEXT = "{\"type\":\"TEXT\",\"markdown\":\"Đề bài\"}";
 
     @Autowired
@@ -68,7 +68,7 @@ class LearningIT {
     @Autowired
     PasswordEncoder encoder;
     @Autowired
-    RecordingOtpSender otpSender;
+    EmailOutbox outbox;
     final ObjectMapper json = new ObjectMapper();
 
     UUID centerA;
@@ -86,14 +86,13 @@ class LearningIT {
     void setUp() throws Exception {
         TestDb.resetStaffAndCenters(jdbc);
         resetSettings();
-        otpSender.reset();
         StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
         centerA = fixtures.createCenter("center-a");
         centerB = fixtures.createCenter("center-b");
         ownerA = member(fixtures, centerA, "owner-a@example.com");
         ownerB = member(fixtures, centerB, "owner-b@example.com");
-        students = new StudentFixtures(mvc, jdbc, otpSender);
-        anna = students.loginWithPhone(PHONE, null);
+        students = new StudentFixtures(mvc, jdbc, outbox);
+        anna = students.login(EMAIL, null);
 
         courseA = createCourse("a", ownerA, "Cambridge Starters");
         UUID module = addModule("a", ownerA, courseA, "Unit 1");
@@ -108,7 +107,6 @@ class LearningIT {
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
         resetSettings();
-        otpSender.reset();
     }
 
     private void buildActivities() throws Exception {
@@ -347,7 +345,7 @@ class LearningIT {
 
     @Test
     void anAttemptIdCannotBeBorrowedByAnotherStudentOrAnotherActivity() throws Exception {
-        StudentFixtures.Browser bob = students.loginWithPhone(PHONE_2, null);
+        StudentFixtures.Browser bob = students.login(EMAIL_2, null);
         enroll(bob, courseA, "now() + interval '30 days'");
         UUID attemptId = UUID.randomUUID();
         submit(anna, "a", courseA, activity.get("MCQ").toString(), attemptId, "{\"optionIds\":[\"a\"]}").andExpect(status().isOk());
@@ -412,7 +410,7 @@ class LearningIT {
 
     @Test
     void aStudentWhoNeverActivatedTheCourseGetsNotFoundEverywhere() throws Exception {
-        StudentFixtures.Browser stranger = students.loginWithPhone(PHONE_2, null);
+        StudentFixtures.Browser stranger = students.login(EMAIL_2, null);
 
         mvc.perform(getS("/api/student/courses", stranger, "a")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(getS("/api/student/courses/" + courseA, stranger, "a")).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("COURSE_NOT_FOUND"));
@@ -498,7 +496,7 @@ class LearningIT {
 
     @Test
     void onlyTheDeviceThatIsLearningCanLearn() throws Exception {
-        StudentFixtures.Browser laptop = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser laptop = students.login(EMAIL, null);
 
         mvc.perform(getS("/api/student/courses", anna, "a")).andExpect(status().isOk());
         mvc.perform(getS("/api/student/courses", laptop, "a")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OTHER_DEVICE_ACTIVE"));

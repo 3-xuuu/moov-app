@@ -4,7 +4,7 @@
 **Nguồn:** sếp chốt 26 câu trong "Moov App Technical & Business Specification Masterplan" (trang 3–4). Câu hỏi gốc ở `docs/MOOV_APP_GIAI_DOAN_1_CAU_HOI.md`. Spec gốc ở `docs/MoovApp_Technical_Business_Spec.docx`.
 **Người làm:** 1 dev + AI agent.
 **Mốc:** pilot 5 trung tâm Việt Nam cuối tháng 12/2026.
-**Cập nhật:** 2026-11-16 (code giai đoạn 1 xong và đã đẩy lên origin: api B1–B10, trang công khai, app học sinh U1–U6, quản trị A0–A6; còn việc chặn prod và tuần 7–8).
+**Cập nhật:** 2026-11-19 (code giai đoạn 1 xong và đã đẩy lên origin: api B1–B10, trang công khai, app học sinh U1–U6, quản trị A0–A6; prod chạy từ 19/11; còn việc chặn pilot và tuần 7–8). Giai đoạn 2 có plan riêng: `docs/MOOV_APP_GIAI_DOAN_2_PLAN.md`. 19/11 học sinh chuyển sang chỉ đăng nhập bằng email (plan GĐ2, Lát 0).
 
 Mốc của sếp là tháng 10 xong Code Engine. Tài liệu này bắt đầu ngày 27/10, nên Code Engine xong khoảng giữa tháng 11. Studio và app học sinh xong đầu tháng 12. Pilot vẫn giữ cuối tháng 12.
 
@@ -40,7 +40,7 @@ Chỉ ghi việc đã làm xong và đã kiểm tra. Chi tiết từng tuần �
 
 **Làm tiếp (từ 16/11):** không còn lát tính năng nào của giai đoạn 1. Còn:
 1. Tuần 7: rà soát tiếng Việt/Anh và bảo mật xong 16/11 (mục "Rà soát bảo mật giai đoạn 1" trong bảng dưới, kèm các câu hỏi cho chủ dự án); còn chạy load test k6 thật (`loadtest/`, chưa chạy với k6 và VM thật) và bật cron backup trên VM (script xong).
-2. Chặn prod: tạo Zalo OA, mẫu ZNS và chạy thử `ZnsOtpSender` với Zalo thật, dựng bucket GCS và chạy thử `GcsFileStorage` với bucket thật, VM/DNS/TLS/deploy, sinh và sao lưu `MOOV_PII_KEY`, thử SMTP thật, Điều khoản thật. Chi tiết ở "Còn thiếu của Giai đoạn 1" bên dưới.
+2. Chặn prod: dựng bucket GCS và chạy thử `GcsFileStorage` với bucket thật, VM/DNS/TLS/deploy, sinh và sao lưu `MOOV_PII_KEY`, thử SMTP thật, Điều khoản thật. Chi tiết ở "Còn thiếu của Giai đoạn 1" bên dưới. Zalo OA và ZNS không còn chặn prod (19/11: bỏ đăng nhập SĐT và Zalo ZNS, học sinh chỉ đăng nhập bằng email; plan GĐ2, Lát 0).
 3. Thử trên iPhone và Android thật (mục 7.3).
 4. Tuần 6: bên nội dung nhập 2 khoá kho. Tuần 8: 5 trung tâm pilot, UAT.
 5. Chờ sếp: các câu hỏi mở ở đoạn "API giai đoạn 1" ngay dưới.
@@ -111,7 +111,7 @@ Chạy lại ở máy mới: `docker compose -f infra/docker-compose.dev.yml up 
 | Code Engine (api): khoá tối thiểu, tạo lô, danh sách lô và mã, huỷ mã hoàn credit | Xong | Migration V5. Quyền: TEACHER xem, OWNER tạo lô và huỷ. Trung tâm SUSPENDED/CLOSED hoặc bị khoá do mức nạp tối thiểu không tạo được lô. Có test song song (cùng `requestId`, nhiều lô tranh số dư, huỷ cùng lúc) và test trung tâm A không đụng được B |
 | Code Engine: xuất Excel, PDF thẻ QR | Xong | Ghi thẳng ra response, không job nền (xem AGENTS.md). Test giải mã từng QR trong PDF và đối chiếu link. Cỡ thẻ A4, 10 thẻ mỗi trang, in bằng máy in thường |
 | Code Engine: giao diện web (khoá học, lô mã, tạo lô, tải file, huỷ mã) | Xong | E2E ở 1366×768 và 390×844. Giáo viên xem và tải, chỉ chủ trung tâm tạo lô và huỷ |
-| Học sinh: đăng nhập OTP (SĐT, email), phiên, thiết bị, kích hoạt mã, gia hạn, tick Điều khoản | Xong | SĐT và email mã hoá AES-GCM + blind index. OTP tới SĐT qua Zalo ZNS (`ZnsOtpSender`, 16/11), chưa chạy với Zalo thật; SMS dự phòng chưa làm. OTP email chạy thật qua SMTP |
+| Học sinh: đăng nhập OTP (email), phiên, thiết bị, kích hoạt mã, gia hạn, tick Điều khoản | Xong | Email mã hoá AES-GCM + blind index. OTP email chạy thật qua SMTP. Đường SĐT (OTP qua Zalo ZNS, `ZnsOtpSender` 16/11) đã xoá 19/11: chỉ đăng nhập bằng email, SĐT trả `EMAIL_REQUIRED` (plan GĐ2, Lát 0) |
 | Học sinh: web (link QR, đăng nhập, kích hoạt, danh sách khoá, thiết bị) | Xong | Là bản tối thiểu của tuần 2. Vỏ PWA, manifest theo trung tâm, gợi ý cài app: tuần 5 |
 | Rà soát bảo mật tuần 1–2 (5/11) | Xong | Sửa 9 mục: Điều khoản không tự ghi khi lỗi tải, chặn khởi động prod với khoá dev hoặc sender `log`, OTP email mã hoá trong `email_outbox`, link đặt/quên mật khẩu cũ hết hiệu lực, access token chết khi đăng xuất/đổi mật khẩu (`sid`), đếm sai mã kích hoạt nguyên tử, Origin chỉ nhận trang Moov hoặc chính host (Moov admin chỉ ở trang Moov), đăng ký trùng email không lộ, giới hạn kích thước body. Còn mở: ngưỡng IP khi kích hoạt mã, các mục "để sau" trong báo cáo review |
 | Rà soát bảo mật giai đoạn 1 (16/11) | Xong; có câu hỏi mở | 4 agent đọc code (tách dữ liệu trung tâm, đăng nhập và phiên, tiền và mã kích hoạt, web và upload); mỗi điểm được kiểm chứng trước khi sửa, hai điểm trung bình được tái hiện trên Tomcat thật. **Không có lỗi đọc/ghi chéo trung tâm và không có cách nhận credit không trả tiền.** **Đã sửa:** (1) `/api/moov%2Dadmin/...` lọt `PlatformOnlyFilter` (so chuỗi thô): xét cả đường dẫn đã giải mã, test Tomcat thật; (2) header `Forwarded` ghi đè host: Caddy xoá, api bỏ qua (`XForwardedOnlyFilter`); (3) link đặt mật khẩu, quên mật khẩu, mời giáo viên nằm RÕ trong `email_outbox` (token dùng được 24 giờ đến 7 ngày, ai đọc DB hay backup chiếm được tài khoản): mã hoá và xoá sau khi gửi; (4) giới hạn theo IP gộp IPv6 về /64; (5) `ProductionConfigGuard` không phân biệt hoa thường và canh hạn mức OTP đã nâng; (6) **đồ thị không vẽ được ở prod** (function-plot dùng `new Function`, CSP prod không có `unsafe-eval`; e2e chạy ở dev nên không bắt được): tự tính điểm, không `eval`; (7) header nền `X-Frame-Options`, `nosniff`, `Referrer-Policy` cho mọi phản hồi web; (8) 13 mã lỗi api rơi xuống câu chung "Có lỗi xảy ra": đã có câu vi/en. **Đã quyết và sửa tiếp (16/11, chủ dự án chọn):** token học sinh giảm còn 5 phút; reset thiết bị tối đa một lần mỗi 24 giờ mỗi học sinh; xem danh sách mã bản rõ có `audit_log` `code.list` và tính vào hạn mức 30 lượt/giờ chung với xuất file; huỷ mã bị chặn khi trung tâm không ACTIVE (kiểm trong câu UPDATE, không khoá dòng centers: khoá trước sẽ deadlock với kích hoạt); ảnh quá 16 triệu điểm ảnh bị từ chối (setting `media.max_image_pixels`, V33); tên trung tâm (2 đến 80 ký tự), tên người phụ trách và tên người được mời (2 đến 120) không chứa đường dẫn, email, số điện thoại, và email mã kích hoạt, lời mời thêm dòng "tên do người dùng tự đặt, Moov không xác minh". Sau `/code-review` thêm: làm mới phiên học sinh song song giữa hai tab không còn xoá cookie của bên thắng (token 5 phút làm lỗi đua này thường hơn ba lần); xem danh sách mã bền với yêu cầu song song; khung giờ reset thiết bị là setting `device.center_reset_hours` và chỉ tính khi thật sự xoá máy. Phiên nhân sự có cùng kiểu đua làm mới (chưa sửa). **Giữ nguyên theo quyết định của chủ dự án:** khoá đăng nhập, quên mật khẩu, OTP tính theo tài khoản (ai biết email/SĐT cũng khoá được người khác; xem lại sau pilot). **Còn mở, chưa ai quyết:** cookie đăng nhập đặt ở tên miền gốc nên script ở subdomain trung tâm gài được cookie trùng tên (cần có XSS); bộ đếm ghi nhật ký IPN chặn dùng một dòng toàn cục. |
@@ -141,12 +141,12 @@ Chạy lại ở máy mới: `docker compose -f infra/docker-compose.dev.yml up 
 **Số liệu:** api có 32 migration (V1–V32), 735 test xanh (16/11, lần chạy đầy đủ sau mọi sửa theo review). Lúc xong B10: 21 migration, 629 test (11/11). Đã chạy thật trên api dev: tải logo qua Tomcat, giới hạn 2MB trả 413, icon phát đúng. Web lint, typecheck và build xanh; e2e 110/110 (55 kịch bản × 2 kích thước, 16/11).
 
 **Rủi ro đang mở:**
-- `ZnsOtpSender` (16/11) mới thử với máy chủ Zalo giả: địa chỉ, tên trường và mã lỗi token theo tài liệu ZNS, chưa đối chiếu với Zalo thật. Cần Zalo OA, ứng dụng Zalo, mẫu ZNS gửi OTP được duyệt và refresh token OA đầu tiên (mục 3, `infra/README.md`). Chuỗi refresh token gãy (Zalo dùng một lần) thì phải lấy token mới bằng tay. Chưa có SMS dự phòng: ZNS lỗi thì học sinh đăng nhập bằng email.
+- ~~`ZnsOtpSender` chưa chạy với Zalo thật~~: hết rủi ro, code đã xoá (19/11: bỏ đăng nhập SĐT và Zalo ZNS, học sinh chỉ đăng nhập bằng email; plan GĐ2, Lát 0).
 - `MOOV_PII_KEY` (mã hoá SĐT và email học sinh) phải sinh ở prod và sao lưu riêng, ngoài backup DB: mất khoá là mất khả năng đọc dữ liệu đã lưu và học sinh không đăng nhập lại được bằng SĐT/email cũ.
 - Chưa thử trên máy thật: quét QR từ thẻ in, cookie của app cài ra màn hình chính trên iOS (mục 7.3).
 - Điều khoản chỉ là bản nháp `draft-1`, chờ luật sư (mục 3).
 - `GcsFileStorage` (16/11) mới thử trên GCS giả trong RAM (`google-cloud-nio`) và kiểm chữ ký URL bằng khoá công khai; tầng HTTP thật của thư viện chưa chạy lần nào. Dựng bucket (`infra/README.md` bước 4) rồi thử tải logo, tải ảnh/audio, phát bằng URL ký, xoá, xuất Excel trước khi mở cho trung tâm. File riêng tư phát từ `storage.googleapis.com` không có `nosniff` và CSP sandbox (GCS không gắn được; chủ dự án chấp nhận 16/11, lý do ở `GcsFileStorage`).
-- Hạ tầng và việc bên kinh doanh ở mục 3 (Zalo ZNS, VNPAY, VM) chưa bắt đầu; ZNS và VNPAY cần thời gian duyệt từ bên ngoài, chậm sẽ ảnh hưởng tuần 2 và 7.
+- Hạ tầng và việc bên kinh doanh ở mục 3 (VNPAY, VM; Zalo ZNS đã bỏ 19/11) chưa bắt đầu; VNPAY cần thời gian duyệt từ bên ngoài, chậm sẽ ảnh hưởng tuần 2 và 7.
 - Trạng thái trung tâm `SUSPENDED`/`CLOSED` đã chặn tạo lô mã và sửa bài trong Studio (`CENTER_NOT_EDITABLE`), chặn kích hoạt mã mới; học sinh vẫn học tới hết hạn mã (đã có test B10). Chưa chặn đăng nhập quản trị.
 
 **Còn thiếu của Giai đoạn 1** (ghi 2026-11-05, cập nhật 2026-11-16; việc xong thì xoá dòng ở đây và ghi vào bảng trên):
@@ -168,7 +168,7 @@ Các tuần sau (chưa bắt đầu, chi tiết ở mục 6):
 - [ ] Tuần 8: 5 trung tâm pilot, UAT.
 
 Chặn prod, không thuộc tuần nào:
-- [x] Gửi OTP qua Zalo ZNS (16/11, `ZnsOtpSender`, token OA xoay vòng ở `zalo_oa_tokens` V32). Còn: chạy với Zalo thật (cần Zalo OA, mẫu ZNS được duyệt).
+- [x] ~~Gửi OTP qua Zalo ZNS (16/11, `ZnsOtpSender`, token OA xoay vòng ở `zalo_oa_tokens` V32)~~. Bỏ 19/11: code đã xoá, bảng xoá ở V39 (19/11: bỏ đăng nhập SĐT và Zalo ZNS, học sinh chỉ đăng nhập bằng email; plan GĐ2, Lát 0).
 - [ ] SMS dự phòng (plan cho lùi sang 1/2027).
 - [x] VM GCP, DNS Cloudflare, TLS wildcard, deploy (19/11): VM `moov-app` e2-small (2GB, thêm swap 2GB; chưa có người dùng, nâng khi cần), IP tĩnh 136.110.63.42, `app` và `*.app` là A record DNS only, cert wildcard Let's Encrypt qua Caddy DNS-01, workflow Deploy xanh. Chạy với `MOOVAPP_OTP_SENDER=off` (chưa có Zalo, học sinh đăng nhập bằng email) và VNPAY sandbox (chỉ để tự thử; tắt trước khi có trung tâm thật). Còn: gỡ bản tạm trên Vercel, cron backup DB, k6 trên VM này.
 - [x] Trang giới thiệu và danh bạ trung tâm cho phụ huynh (12/11, bản đầu; nội dung chữ chờ bên kinh doanh).
@@ -176,7 +176,7 @@ Chặn prod, không thuộc tuần nào:
 - [ ] Thử gửi email thật qua SMTP của MoovPark (OTP, đặt mật khẩu, mời giáo viên). 19/11: email đặt mật khẩu Moov admin đầu tiên đã gửi (`SENT`).
 - [ ] Thử trên iPhone (Safari và app đã cài) và Android tầm trung: quét QR từ thẻ in, cookie tách riêng của iOS, audio khi im lặng.
 - [ ] Sinh `MOOV_PII_KEY` ở prod và sao lưu riêng. 19/11: đã sinh trên VM; CHƯA sao lưu ra ngoài VM (chủ dự án hoãn), phải làm trước pilot.
-- [ ] Việc bên kinh doanh ở mục 3 (VNPAY merchant, PayPal, SPF/DKIM, danh sách 5 trung tâm pilot): ZNS và VNPAY cần thời gian duyệt, chậm sẽ ảnh hưởng tuần 7.
+- [ ] Việc bên kinh doanh ở mục 3 (VNPAY merchant, PayPal, SPF/DKIM, danh sách 5 trung tâm pilot): VNPAY cần thời gian duyệt, chậm sẽ ảnh hưởng tuần 7.
 - [ ] Nhỏ, để sau: ngưỡng IP khi kích hoạt mã (sếp quyết); CI kiểm tra `schema.d.ts` lệch api; đưa e2e vào CI.
 
 ## Web công khai (12/11)
@@ -370,7 +370,7 @@ Chủ dự án duyệt sau đợt 0 (hướng thiết kế) và sau mỗi đợt
 | 13 | Nạp credit | VNPAY (Việt Nam), PayPal (quốc tế), cộng credit tự động. Moov admin cộng tay được |
 | 14 | Giao mã cho phụ huynh | Email tự động hoặc thủ công, file Excel, PDF thẻ in có QR tự điền mã |
 | 15 | Trung tâm ngừng dùng | Học sinh học tới hết hạn mã. Trung tâm không tạo mã, không sửa bài |
-| 16, 17 | Đăng nhập | SĐT + OTP qua Zalo ZNS, hoặc email + OTP email. SMS chỉ là dự phòng cuối |
+| 16, 17 | Đăng nhập | SĐT + OTP qua Zalo ZNS, hoặc email + OTP email. SMS chỉ là dự phòng cuối. **Chủ dự án đổi 19/11: chỉ email + OTP email; bỏ SĐT, Zalo ZNS và SMS (plan GĐ2, Lát 0)** |
 | 18 | Thiết bị | Tối đa 2 thiết bị. Chỉ 1 máy học tại một thời điểm. Tự xoá máy tối đa 3 lần/năm. Quá số này thì trung tâm reset |
 | 19 | Học ở 2 trung tâm | 1 tài khoản dùng chung. App có menu chuyển trung tâm. Báo cáo tách riêng từng trung tâm |
 | 20, 21 | App và quyền | 1 subdomain cho mỗi trung tâm. 2 vai trò: Chủ trung tâm, Giáo viên |
@@ -401,7 +401,7 @@ Các điểm dưới đây không chặn việc code. Dev làm theo mặc địn
 
 Các việc này cần thời gian duyệt từ bên ngoài. Nên làm từ tuần 0.
 
-- Zalo OA và đăng ký mẫu ZNS: mẫu gửi OTP, mẫu gửi mã kích hoạt.
+- ~~Zalo OA và đăng ký mẫu ZNS: mẫu gửi OTP, mẫu gửi mã kích hoạt.~~ Không cần nữa (19/11: bỏ đăng nhập SĐT và Zalo ZNS, học sinh chỉ đăng nhập bằng email; plan GĐ2, Lát 0).
 - SMS brandname (dự phòng gửi OTP).
 - VNPAY: cấu hình merchant cho `app.moovpark.com` (IPN URL, return URL).
 - PayPal Business: tạo app (client id, secret, webhook).
@@ -479,7 +479,7 @@ Email đó đã thuộc một tài khoản có sẵn thì không nâng quyền, 
 **Học sinh:**
 - Đăng nhập bằng SĐT (chuẩn hoá E.164) hoặc email.
 - OTP 6 số, lưu dạng hash, hết hạn sau 5 phút, sai tối đa 5 lần, gửi lại sau 60 giây. Giới hạn số lần gửi theo SĐT mỗi ngày và theo IP.
-- Với SĐT: gửi qua ZNS trước, lỗi thì gửi SMS. Với email: gửi qua email.
+- OTP gửi qua email. ~~Với SĐT: gửi qua ZNS trước, lỗi thì gửi SMS.~~ (19/11: bỏ đăng nhập SĐT và Zalo ZNS, học sinh chỉ đăng nhập bằng email; plan GĐ2, Lát 0).
 - Code dùng interface `OtpSender`. Môi trường dev dùng `LogOtpSender` (in OTP ra log).
 - Cookie của học sinh đặt trên `.app.moovpark.com`. Nhờ vậy trên trình duyệt, menu chuyển trung tâm không bắt đăng nhập lại. Ngoại lệ: app đã cài ra màn hình chính trên iOS có cookie riêng, tách khỏi Safari, nên mở trung tâm khác từ app đó phải đăng nhập lại (mục 2, điểm 11).
 

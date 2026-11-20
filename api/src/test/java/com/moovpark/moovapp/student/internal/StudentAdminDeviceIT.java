@@ -1,6 +1,6 @@
 package com.moovpark.moovapp.student.internal;
 
-import com.moovpark.moovapp.testsupport.RecordingOtpSender;
+import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class StudentAdminDeviceIT {
 
-    private static final String PHONE = "+84912345678";
+    private static final String EMAIL = "student1@example.com";
     private static final String HOST_A = "center-a.app.moovpark.com";
     private static final String HOST_B = "center-b.app.moovpark.com";
 
@@ -38,7 +38,7 @@ class StudentAdminDeviceIT {
     @Autowired
     PasswordEncoder encoder;
     @Autowired
-    RecordingOtpSender otpSender;
+    EmailOutbox outbox;
 
     StaffFixtures staff;
     StudentFixtures students;
@@ -51,15 +51,14 @@ class StudentAdminDeviceIT {
     @BeforeEach
     void setUp() throws Exception {
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
         staff = new StaffFixtures(mvc, jdbc, encoder);
-        students = new StudentFixtures(mvc, jdbc, otpSender);
+        students = new StudentFixtures(mvc, jdbc, outbox);
         centerA = staff.createCenter("center-a");
         centerB = staff.createCenter("center-b");
         teacherA = member(centerA, "teacher-a@example.com");
         teacherB = member(centerB, "teacher-b@example.com");
-        student = students.loginWithPhone(PHONE, null);
-        students.loginWithPhone(PHONE, null);
+        student = students.login(EMAIL, null);
+        students.login(EMAIL, null);
         profile(centerA);
         UUID firstDevice = jdbc.queryForObject("SELECT id FROM devices WHERE student_id = ? ORDER BY created_at, id LIMIT 1",
                 UUID.class, student.studentId());
@@ -69,7 +68,6 @@ class StudentAdminDeviceIT {
     @AfterEach
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
     }
 
     @Test
@@ -86,7 +84,7 @@ class StudentAdminDeviceIT {
                 .isEqualTo("2");
 
         // Học sinh đăng nhập lại được từ máy mới (máy cũ đã bị xoá mềm).
-        StudentFixtures.Browser fresh = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser fresh = students.login(EMAIL, null);
         assertThat(fresh.session().get("deviceRegistered").asBoolean()).isTrue();
     }
 
@@ -97,7 +95,7 @@ class StudentAdminDeviceIT {
 
         // Học sinh đăng nhập lại bằng một máy mới. Helper đăng nhập của test xoá cả bảng rate_limits, nên dựng lại dòng đếm của lần
         // reset vừa rồi (đang trong 24 giờ).
-        StudentFixtures.Browser again = students.loginWithPhone(PHONE, null);
+        StudentFixtures.Browser again = students.login(EMAIL, null);
         jdbc.update("INSERT INTO rate_limits (limit_key, hits, window_start) VALUES (?, 1, now())", "device-reset:student:" + student.studentId());
 
         reset(HOST_A, teacherA, student.studentId()).andExpect(status().isTooManyRequests())

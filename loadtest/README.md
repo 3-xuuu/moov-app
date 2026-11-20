@@ -22,11 +22,10 @@ Tài nguyên (lần 8 phút): RSS của api 436 MB lên 520 MB rồi đứng yê
 ## 1. Dựng VM tạm
 
 Cùng loại với prod (e2-medium), dựng bằng chính `infra/docker-compose.yml` (`infra/README.md` các bước 1, 2, 4 bước DNS,
-`.env`; bỏ qua bucket, Zalo, deploy qua CI: chép compose, Caddyfile và `.env` tay). Dùng một tên miền thử riêng, ví dụ
+`.env`; bỏ qua bucket, deploy qua CI: chép compose, Caddyfile và `.env` tay). Dùng một tên miền thử riêng, ví dụ
 `loadtest.example.com` (A record cho gốc và `*.`), không dùng `app.moovpark.com`. Thêm vào `.env` của VM:
 
 ```env
-MOOVAPP_OTP_SENDER=log
 MOOVAPP_EMAIL_SENDER=log
 MOOVAPP_STORAGE_TYPE=local
 MOOVAPP_ALLOW_LOG_SENDERS=true
@@ -35,7 +34,7 @@ MOOVAPP_STUDENT_AUTH_OTP_VERIFY_PER_IP_PER_QUARTER_HOUR=100000
 MOOV_BOOTSTRAP_ADMIN_EMAIL=admin@loadtest.example.com
 ```
 
-OTP và link đặt mật khẩu in ra log api: `seed.py` đọc chúng ở đó (không đọc DB). `ProductionConfigGuard` chỉ cho các dòng trên
+OTP (gửi qua email) và link đặt mật khẩu in ra log api: `seed.py` đọc chúng ở đó (không đọc DB). `ProductionConfigGuard` chỉ cho các dòng trên
 khi có `MOOVAPP_ALLOW_LOG_SENDERS=true`. Hạn mức theo IP nâng vì cả 300 học sinh được dựng từ một máy.
 
 ## 2. Seed (trên VM)

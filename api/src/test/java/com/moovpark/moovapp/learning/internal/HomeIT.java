@@ -2,7 +2,7 @@ package com.moovpark.moovapp.learning.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.moovpark.moovapp.testsupport.RecordingOtpSender;
+import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -47,7 +47,7 @@ class HomeIT {
     @Autowired
     PasswordEncoder encoder;
     @Autowired
-    RecordingOtpSender otpSender;
+    EmailOutbox outbox;
     final ObjectMapper json = new ObjectMapper();
 
     UUID centerA;
@@ -67,15 +67,14 @@ class HomeIT {
     @BeforeEach
     void setUp() throws Exception {
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
         StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
         centerA = fixtures.createCenter("center-a");
         centerB = fixtures.createCenter("center-b");
         jdbc.update("UPDATE centers SET app_name = 'Lớp Vui', primary_color = '#074694' WHERE id = ?", centerA);
         ownerA = member(fixtures, centerA, "owner-a@example.com");
         ownerB = member(fixtures, centerB, "owner-b@example.com");
-        students = new StudentFixtures(mvc, jdbc, otpSender);
-        anna = students.loginWithPhone("+84912345678", null);
+        students = new StudentFixtures(mvc, jdbc, outbox);
+        anna = students.login("student1@example.com", null);
 
         // Khoá 1 có hai bài (mỗi bài một MCQ), khoá 2 một bài; B có một khoá.
         courseA1 = course("a", ownerA, "Starters", 2);
@@ -93,7 +92,6 @@ class HomeIT {
     @AfterEach
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
     }
 
     @Test
@@ -205,7 +203,7 @@ class HomeIT {
 
     @Test
     void studentsOnlySeeTheirOwnDataAndMustBeLoggedIn() throws Exception {
-        StudentFixtures.Browser bob = students.loginWithPhone("+84987654321", null);
+        StudentFixtures.Browser bob = students.login("student2@example.com", null);
         submit(anna, "a", courseA1, activity1).andExpect(status().isOk());
         // Bob không có khoá nào: trống, không thấy trung tâm hay tiến độ của Anna.
         mvc.perform(getS("/api/student/home", bob, "a")).andExpect(status().isOk())

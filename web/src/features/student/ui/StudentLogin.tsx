@@ -14,9 +14,9 @@ type OtpSent = components['schemas']['OtpSent'];
 type Session = components['schemas']['Session'];
 
 /**
- * Đăng nhập bằng SĐT hoặc email và mã 6 số (plan mục 4.5; Figma V3-02, V3-03), không mật khẩu. Hai bước trên cùng một
- * chỗ: nhập SĐT/email, rồi nhập mã. Gửi lại mã chỉ bấm được sau thời gian chờ api trả về (60 giây). Một ô cho cả SĐT và
- * email (api nhận cả hai) thay cho hai thẻ chọn của Figma: bớt một bước cho phụ huynh.
+ * Đăng nhập bằng email và mã 6 số (plan mục 4.5; Figma V3-02, V3-03), không mật khẩu. Hai bước trên cùng một chỗ: nhập
+ * email, rồi nhập mã. Gửi lại mã chỉ bấm được sau thời gian chờ api trả về (60 giây). Chỉ email: chủ dự án bỏ đăng nhập
+ * bằng SĐT/Zalo ngày 19/11 (plan GĐ2, Lát 0), nên không còn hai thẻ chọn SĐT/email của Figma V3-02.
  */
 export function StudentLogin({ onLoggedIn }: { onLoggedIn: (session: Session) => void }) {
   const t = useTranslations('student.login');
@@ -72,7 +72,8 @@ export function StudentLogin({ onLoggedIn }: { onLoggedIn: (session: Session) =>
           <input
             id={fieldId}
             name="identifier"
-            autoComplete="username"
+            type="email"
+            autoComplete="email"
             inputMode="email"
             autoCapitalize="none"
             autoCorrect="off"
@@ -82,7 +83,7 @@ export function StudentLogin({ onLoggedIn }: { onLoggedIn: (session: Session) =>
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
             aria-describedby={`${fieldId}-hint`}
-            placeholder="0912 345 678"
+            placeholder={t('identifierPlaceholder')}
             className={KID_INPUT}
           />
           <p id={`${fieldId}-hint`} className="mt-2 text-sm text-site-muted">

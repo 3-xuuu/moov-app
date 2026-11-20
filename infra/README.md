@@ -47,7 +47,7 @@ Làm đúng thứ tự. Bước 7 cần VM đã chạy, nếu không Caddy khôn
      gcloud storage buckets add-iam-policy-binding gs://$b --member=serviceAccount:$SA --role=roles/storage.objectAdmin
    done
    gcloud iam service-accounts keys create key.json --iam-account=$SA
-   jq -c . key.json   # một dòng: dán vào GCS_CREDENTIALS_JSON ở bước 6, trong dấu nháy đơn
+   jq -c . key.json   # một dòng: dán vào GCS_CREDENTIALS_JSON ở bước 5, trong dấu nháy đơn
    shred -u key.json
    # Backup DB (mục "Backup DB" dưới). VM tạo và đọc được object nhưng KHÔNG xoá hay ghi đè được: VM bị chiếm cũng không
    # phá được bản cũ (đọc thì VM vốn đã đọc được DB). Bản quá 30 ngày tự xoá.
@@ -62,28 +62,18 @@ Làm đúng thứ tự. Bước 7 cần VM đã chạy, nếu không Caddy khôn
    Api ký URL bằng khoá này ngay trên máy (không gọi IAM qua mạng), nên phải là khoá JSON của service account; credentials của
    máy GCE không dùng được. Ảnh và audio tải thẳng từ `storage.googleapis.com`, không qua VM. GCS không gắn được header
    `nosniff` và `Content-Security-Policy` như bản dev; lý do chấp nhận ở `GcsFileStorage`.
-5. **Zalo ZNS** (OTP tới SĐT, plan mục 4.5). Cần Zalo OA đã xác thực và một ứng dụng trên Zalo for Developers liên kết
-   với OA. Đăng ký mẫu ZNS gửi OTP (một tham số chứa mã, ví dụ `otp`), chờ Zalo duyệt. Lấy `ZALO_APP_ID`, `ZALO_APP_SECRET`,
-   `ZNS_OTP_TEMPLATE_ID`, và một refresh token OA (cấp quyền cho ứng dụng theo OAuth v4 của OA, hoặc công cụ API Explorer)
-   làm `ZALO_OA_REFRESH_TOKEN`. Refresh token của Zalo dùng MỘT lần: api đổi nó lấy cặp mới ở lần gửi đầu và từ đó giữ cặp
-   token ở bảng `zalo_oa_tokens`. Nếu log báo "Zalo từ chối refresh token OA" (chuỗi token gãy; api thôi gọi Zalo, mọi OTP
-   tới SĐT báo lỗi), lấy refresh token mới, đặt vào `ZALO_OA_REFRESH_TOKEN` trong `.env` rồi `docker compose up -d api`:
-   lúc khởi động api thấy token khác token đã khởi tạo chuỗi cũ và bắt đầu chuỗi mới. Không sửa DB bằng tay.
-   Chưa có SMS dự phòng: số không phải Việt Nam hay ZNS lỗi thì học sinh đăng nhập bằng email.
-   Chưa có Zalo (OA chưa xác thực, mẫu chưa duyệt): đặt `MOOVAPP_OTP_SENDER=off` trong `.env`, để trống các biến Zalo; nhập SĐT
-   báo `PHONE_LOGIN_DISABLED`, học sinh dùng email. Có Zalo thì xoá dòng đó và `docker compose up -d api`.
-6. **File `.env`** trên VM:
+5. **File `.env`** trên VM:
    ```bash
    mkdir -p /home/moovpark/moov-app
    ```
    Chép `infra/.env.example` thành `/home/moovpark/moov-app/.env`, rồi điền giá trị thật. Sinh mật khẩu DB bằng `openssl rand -base64 32`.
-7. **Cloudflare** (zone `moovpark.com`):
+6. **Cloudflare** (zone `moovpark.com`):
    - Tạo API token có quyền `Zone.DNS:Edit`, chỉ cho zone `moovpark.com`. Dán vào `CLOUDFLARE_API_TOKEN` trong `.env`.
    - Sửa 2 record `app` và `*.app`. Hiện cả hai đang là CNAME về Vercel, và `app.moovpark.com` đang trả 404. Đổi thành A record trỏ IP VM mới, tắt proxy (DNS only).
-8. **GitHub repo `3-xuuu/moov-app`** → Settings:
+7. **GitHub repo `3-xuuu/moov-app`** → Settings:
    - Secrets and variables → Actions, thêm `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `SERVER_HOST` (IP VM mới), `SERVER_USER` (`moovpark`), `SERVER_SSH_KEY` (nội dung `~/.ssh/moov_app_ci`).
    - Environments: tạo `production`. Nếu gói GitHub cho phép, bật Required reviewers.
-9. **Deploy:** Actions → Deploy → Run workflow.
+8. **Deploy:** Actions → Deploy → Run workflow.
 
 ## Kiểm tra sau deploy
 
@@ -141,21 +131,13 @@ docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" moovapp_check'
 docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d moovapp_check --no-owner --exit-on-error' < ~/restore.dump
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d moovapp_check -c "SELECT count(*) FROM centers"'
 docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" moovapp_check'
-# 2. Giữ token Zalo OA đang sống (refresh token của Zalo dùng một lần: token trong bản cũ đã chết). Bỏ qua nếu DB cũ mất.
-docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --data-only -t zalo_oa_tokens' > ~/zalo-tokens.sql
-# 3. Tạo lại database rồi khôi phục trong MỘT transaction: lỗi giữa chừng thì không còn DB nửa cũ nửa mới, và bảng do
+# 2. Tạo lại database rồi khôi phục trong MỘT transaction: lỗi giữa chừng thì không còn DB nửa cũ nửa mới, và bảng do
 #    migration sau thời điểm backup tạo ra cũng mất theo (Flyway chạy lại chúng khi api lên).
 docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
 docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --single-transaction --exit-on-error' < ~/restore.dump
-# 4. Trả lại token Zalo OA (bước 2):
-docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM zalo_oa_tokens"'
-docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' < ~/zalo-tokens.sql
 docker compose start api
-rm ~/restore.dump ~/zalo-tokens.sql
+rm ~/restore.dump
 ```
-
-DB cũ mất hẳn (VM hỏng) thì không có bước 2 và 4: token Zalo trong bản backup gần như chắc đã dùng, nên lấy refresh token
-mới và đặt `ZALO_OA_REFRESH_TOKEN` mới (bước 5) trước khi `docker compose start api`.
 
 Khôi phục DB không đụng tới file ở GCS: media đã xoá sau thời điểm backup thì dòng có mà file không còn (ảnh, audio đó
 không hiện). Dữ liệu sau thời điểm backup (nộp bài, mã kích hoạt, nạp credit) mất, kể cả `payment_ipn_log`: tiền trung tâm

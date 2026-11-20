@@ -15,7 +15,6 @@ class ProductionConfigGuardTest {
         return new MockEnvironment()
                 .withProperty("moovapp.auth.jwt-secret", "a-long-random-secret-a-long-random-secret")
                 .withProperty("moovapp.pii.key", REAL_PII)
-                .withProperty("moovapp.otp.sender", "zns")
                 .withProperty("moovapp.email.sender", "smtp");
     }
 
@@ -35,8 +34,8 @@ class ProductionConfigGuardTest {
 
     @Test
     void logSendersAreRefusedUnlessExplicitlyAllowed() {
-        MockEnvironment env = prod().withProperty("moovapp.otp.sender", "log").withProperty("moovapp.email.sender", "log");
-        assertThat(new ProductionConfigGuard(env).problems()).hasSize(2);
+        MockEnvironment env = prod().withProperty("moovapp.email.sender", "log");
+        assertThat(new ProductionConfigGuard(env).problems()).hasSize(1);
         assertThat(new ProductionConfigGuard(env.withProperty("moovapp.allow-log-senders", "true")).problems()).isEmpty();
     }
 
@@ -44,8 +43,8 @@ class ProductionConfigGuardTest {
     @Test
     void logSendersAreRefusedInAnyLetterCase() {
         for (String value : new String[] {"LOG", "Log", "lOg"}) {
-            MockEnvironment env = prod().withProperty("moovapp.otp.sender", value).withProperty("moovapp.email.sender", value);
-            assertThat(new ProductionConfigGuard(env).problems()).as(value).hasSize(2);
+            MockEnvironment env = prod().withProperty("moovapp.email.sender", value);
+            assertThat(new ProductionConfigGuard(env).problems()).as(value).hasSize(1);
         }
     }
 
@@ -92,7 +91,7 @@ class ProductionConfigGuardTest {
 
     @Test
     void devProfileKeepsItsDefaults() {
-        MockEnvironment env = prod().withProperty("moovapp.otp.sender", "log").withProperty("moovapp.pii.key", DEV_PII);
+        MockEnvironment env = prod().withProperty("moovapp.email.sender", "log").withProperty("moovapp.pii.key", DEV_PII);
         env.setActiveProfiles("dev");
         assertThat(new ProductionConfigGuard(env).problems()).isEmpty();
     }

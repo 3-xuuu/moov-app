@@ -2,7 +2,7 @@ package com.moovpark.moovapp.content.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.moovpark.moovapp.testsupport.RecordingOtpSender;
+import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -58,7 +58,7 @@ class LibraryIT {
     @Autowired
     PasswordEncoder encoder;
     @Autowired
-    RecordingOtpSender otpSender;
+    EmailOutbox outbox;
     final ObjectMapper json = new ObjectMapper();
 
     UUID moov;
@@ -77,7 +77,6 @@ class LibraryIT {
     @BeforeEach
     void setUp() throws Exception {
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
         StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
         moov = jdbc.queryForObject("SELECT id FROM centers WHERE kind = 'MOOV'", UUID.class);
         centerA = fixtures.createCenter("center-a");
@@ -105,7 +104,6 @@ class LibraryIT {
     @AfterEach
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
     }
 
     // ── Trung tâm MOOV đưa khoá vào kho ───────────────────────────────────────
@@ -211,7 +209,7 @@ class LibraryIT {
         }
 
         // Học sinh đã kích hoạt ở trung tâm A học bản xuất bản của kho; tiến độ ghi theo trung tâm A.
-        StudentFixtures.Browser anna = new StudentFixtures(mvc, jdbc, otpSender).loginWithPhone("+84912345678", null);
+        StudentFixtures.Browser anna = new StudentFixtures(mvc, jdbc, outbox).login("student1@example.com", null);
         enroll(anna, centerA);
         mvc.perform(getS("/api/student/courses", anna, "a")).andExpect(status().isOk()).andExpect(jsonPath("$[0].courseId").value(course.toString()));
         mvc.perform(getS("/api/student/courses/" + course + "/lessons/" + lesson, anna, "a")).andExpect(status().isOk())
@@ -237,7 +235,7 @@ class LibraryIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM center_courses WHERE removed_at IS NULL", Long.class)).isEqualTo(1);
 
         // Học sinh có dòng enrollments ở B (dữ liệu sai, không thể có qua kích hoạt) vẫn không đọc được.
-        StudentFixtures.Browser bob = new StudentFixtures(mvc, jdbc, otpSender).loginWithPhone("+84987654321", null);
+        StudentFixtures.Browser bob = new StudentFixtures(mvc, jdbc, outbox).login("student2@example.com", null);
         enroll(bob, centerB);
         mvc.perform(getS("/api/student/courses/" + course, bob, "b")).andExpect(status().isNotFound());
         mvc.perform(getS("/api/student/courses/" + course + "/lessons/" + lesson, bob, "b")).andExpect(status().isNotFound());
@@ -268,7 +266,7 @@ class LibraryIT {
         publish();
         list();
         send(post("/api/admin/library/" + course + "/add"), "a", ownerA).andExpect(status().isOk());
-        StudentFixtures.Browser anna = new StudentFixtures(mvc, jdbc, otpSender).loginWithPhone("+84912345678", null);
+        StudentFixtures.Browser anna = new StudentFixtures(mvc, jdbc, outbox).login("student1@example.com", null);
         enroll(anna, centerA);
 
         send(delete("/api/admin/library/" + course), "a", ownerA).andExpect(status().isNoContent());

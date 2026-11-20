@@ -23,8 +23,6 @@ moovapp:
   pii:
     # Khoá dev, không dùng ở prod.
     key: ${MOOV_PII_KEY:ZGV2LW9ubHktcGlpLWtleS1kZXYtb25seS1waWkta2V5LTAx}
-  otp:
-    sender: log
   student-auth:
     cookie-secure: false
   auth:

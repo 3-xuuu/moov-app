@@ -2,7 +2,7 @@ package com.moovpark.moovapp.report.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.moovpark.moovapp.testsupport.RecordingOtpSender;
+import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -48,7 +48,7 @@ class CenterOverviewIT {
     @Autowired
     PasswordEncoder encoder;
     @Autowired
-    RecordingOtpSender otpSender;
+    EmailOutbox outbox;
     final ObjectMapper json = new ObjectMapper();
 
     UUID centerA;
@@ -64,7 +64,6 @@ class CenterOverviewIT {
     @BeforeEach
     void setUp() throws Exception {
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
         StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
         centerA = fixtures.createCenter("center-a");
         UUID centerB = fixtures.createCenter("center-b");
@@ -77,9 +76,9 @@ class CenterOverviewIT {
         UUID ownerBId = fixtures.createStaff("owner-b@example.com", "NONE");
         fixtures.addMember(centerB, ownerBId, "OWNER", "ACTIVE");
         ownerB = fixtures.login("owner-b@example.com");
-        StudentFixtures students = new StudentFixtures(mvc, jdbc, otpSender);
-        anna = students.loginWithPhone("+84912345678", null);
-        bob = students.loginWithPhone("+84987654321", null);
+        StudentFixtures students = new StudentFixtures(mvc, jdbc, outbox);
+        anna = students.login("student1@example.com", null);
+        bob = students.login("student2@example.com", null);
 
         course = createCourse("Movers");
         UUID module = UUID.fromString(body(staff(post(base(course) + "/modules"), ownerA, Map.of("title", "Unit 1")).andExpect(status().isCreated())).at("/modules/0/id").asText());
@@ -101,7 +100,6 @@ class CenterOverviewIT {
     @AfterEach
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
-        otpSender.reset();
     }
 
     @Test
