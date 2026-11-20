@@ -13,13 +13,13 @@
 
 Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi khi xong một lát.
 
-**Đang ở:** 20/11. Lát 0 và B11 xong, đã review, đã commit trên `main` (`86c8a65`, `1587316`), chưa push. Kiểm tra: toàn bộ test api (828 test xanh), web lint, typecheck, check-i18n xanh; e2e và build web chưa chạy lại sau hai lát này (máy thiếu RAM). Việc đang mở: (1) đếm trên prod học sinh có `phone_idx` mà không có email trước khi deploy Lát 0 (tài khoản chỉ có SĐT không đăng nhập được nữa, nhập email sẽ ra tài khoản mới trống); chủ dự án chưa chốt có làm đường gán email không. (2) Dashboard phụ huynh B16 sẽ dùng `StudentReports.dailyStats`, `lessonAccuracy`. Tiếp theo: B12 (năng lượng, nhiệm vụ, rương).
+**Đang ở:** 20/11. Lát 0, B11 và B12 xong, đã review, đã commit trên `main` (`86c8a65`, `1587316`, B12 xem `git log`), chưa push. Kiểm tra B12: toàn bộ test api (845 test xanh, gồm `EnergyQuestsIT`, `QuestProgressPurgerIT`), web lint và typecheck xanh, `schema.d.ts` đã sinh lại; e2e và build web chưa chạy lại sau ba lát này (máy thiếu RAM, ổ `/` đầy 100% nên không chạy được api dev, `schema.d.ts` sinh từ OpenAPI của test với Postgres nhúng; migration V41 chưa chạy trên DB dev, chạy khi có chỗ). Việc đang mở: (1) đếm trên prod học sinh có `phone_idx` mà không có email trước khi deploy Lát 0 (tài khoản chỉ có SĐT không đăng nhập được nữa, nhập email sẽ ra tài khoản mới trống); chủ dự án chưa chốt có làm đường gán email không. (2) Dashboard phụ huynh B16 sẽ dùng `StudentReports.dailyStats`, `lessonAccuracy`. (3) B14 và B18 bật nhiệm vụ ôn từ và luyện nói (đang `enabled = false`), B18 lọc luyện nói theo từng em. Tiếp theo: B13 (cửa hàng vật phẩm).
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
 | Lát 0 | Đăng nhập học sinh chỉ bằng email, xoá đường SĐT và Zalo | Xong, đã commit (`86c8a65`) |
 | B11 | Thời gian học, lịch sử học, cấp độ | Xong, đã commit (`1587316`) |
-| B12 | Năng lượng, nhiệm vụ hằng ngày, rương | Chưa làm |
+| B12 | Năng lượng, nhiệm vụ hằng ngày, rương | Xong, đã commit |
 | B13 | Cửa hàng vật phẩm | Chưa làm |
 | B14 | Sổ tay từ vựng | Chưa làm |
 | B15 | Thông báo trong app, nhắc khoá sắp hết hạn | Chưa làm |
@@ -107,8 +107,19 @@ Hệ quả cho GĐ2: tài khoản nào cũng có email (thường là email ph�
 - Tiến độ nhiệm vụ: `quest_progress` (học sinh, trung tâm, ngày, nhiệm vụ), cập nhật trong transaction nộp bài. Làm mới lúc 0 giờ theo giờ trung tâm.
 - Nhận thưởng là thao tác riêng, không cộng trong transaction nộp bài: `POST /api/student/quests/{key}/claim` (`UPDATE ... SET claimed_at WHERE claimed_at IS NULL`, khoá sổ `quest:<ngày>:<key>`).
 - Rương tuần: học đủ 7 ngày trong tuần (đếm từ `study_days`), `POST /api/student/chests/week/claim`, setting `chest.week_energy`.
-- Rương chặng: mở rộng `Gamification.courseBadges` (đã đọc sườn khoá và tiến độ ở lần làm đầu) để thấy chặng vừa xong, ghi `module_chests`. Phản hồi nộp bài báo `chest`. Nhận bằng `POST /api/student/chests/module/{moduleId}/claim`, setting `chest.module_energy`.
+- Rương chặng: mở rộng hàm đọc sườn khoá và tiến độ ở lần làm đầu của `Gamification` (đổi tên `courseBadges` thành `courseProgress`) để thấy chặng vừa xong, ghi `module_chests`. Phản hồi nộp bài báo `chest`. Nhận bằng `POST /api/student/chests/module/{moduleId}/claim`, setting `chest.module_energy`.
 - `GET /api/student/quests`: nhiệm vụ, tiến độ, phần thưởng, giờ làm mới, rương tuần, số dư năng lượng.
+- Chốt khi làm (20/11), các chỗ plan chưa nói rõ:
+  - Nhận thưởng bấm lại (nhiệm vụ, rương) trả 200 với `alreadyClaimed: true`, không cộng; chưa đủ điều kiện trả 409 (`QUEST_NOT_COMPLETE`, `CHEST_NOT_READY`), không có thì 404.
+  - Nhiệm vụ chỉ nhận trong ngày làm ra (sang 0 giờ là dòng khác). Rương tuần của tuần trước còn nhận được hết tuần này, vì ngày thứ 7 là Chủ nhật.
+  - `GET /quests` thêm `moduleChests` (rương chặng chưa nhận), nếu không rương chỉ còn đường nhận ngay lúc nộp bài.
+  - "Học xong N bài" tính theo bài học (bài học vừa có đủ bài tập đã làm). "Đúng N câu liên tiếp" chỉ tính bài có điểm ở lần làm đầu.
+  - Nhiệm vụ ôn từ hay sai và luyện nói đã seed nhưng `enabled = false` tới B14 và B18; B18 còn phải lọc luyện nói theo từng em (chỉ khi em được dùng AI).
+  - Nhận rương tuần gửi kèm tuần cần nhận: `POST /chests/week/claim?week=<thứ Hai>` (lấy từ `weekChest.weekStart`), để nhận lại tuần đã nhận trả 200 mà không lẫn với "chưa đủ ngày".
+  - `GET /quests` trả 404 `PROFILE_NOT_FOUND` khi em chưa có khoá nào ở trung tâm; nhiệm vụ bị tắt thì không trả thưởng.
+  - Bài học thi (kind EXAM) tính là xong, và chặng có đề thi tính là xong, khi mọi câu đã trả lời (như tiến độ khoá hiện nay). Đề bỏ trống một câu chưa tính; thi lại và trả lời câu đó thì tính.
+  - `chest` chỉ có ở phản hồi nộp BÀI TẬP, không có trong kết quả đề thi (kết quả đề thi được lưu và trả lại mỗi lần mở, rương sẽ hiện lại sau khi đã nhận). Làm xong chặng nhờ đề thi thì app đọc `moduleChests` của `GET /quests`.
+  - Thêm setting `chest.week_days` (7), `chest.week_energy`, `chest.module_energy`, `quest.keep_days` (35, job dọn `quest_progress`).
 
 ### B13. Cửa hàng vật phẩm
 

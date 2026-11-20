@@ -53,6 +53,11 @@ final class SettingValidator {
             case "learning.history_max_days" -> integer(key, value, 1, 366);
             case "gamification.level_base_xp" -> integer(key, value, 1, 100_000);
             case "gamification.level_step_xp" -> integer(key, value, 0, 100_000);
+            // Số ngày học trong tuần để có rương tuần: tối đa 7 (một tuần chỉ có 7 ngày, lớn hơn thì không bao giờ có rương).
+            case "chest.week_days" -> integer(key, value, 1, 7);
+            case "chest.week_energy", "chest.module_energy" -> integer(key, value, 1, 100_000);
+            // Ít nhất 2 ngày: mốc dọn tính theo giờ Việt Nam còn ngày của dòng theo múi giờ trung tâm; hạn quá ngắn có thể xoá dòng của HÔM NAY ở trung tâm lệch múi giờ.
+            case "quest.keep_days" -> integer(key, value, 2, 3_650);
             case "code.send_max_per_request" -> integer(key, value, 1, 1_000);
             case "code.sends_per_hour" -> integer(key, value, 1, 100_000);
             case "code.sends_per_recipient_per_day" -> integer(key, value, 1, 1_000);

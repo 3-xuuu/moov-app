@@ -53,10 +53,11 @@ class Gamification {
      * @param xp XP vừa được cộng (0 nếu không phải lần làm đầu, hoặc làm sai hết)
      * @param streak chuỗi ngày hiện tại sau lần nộp này; null với lần gửi lại (không tính gì)
      * @param newBadges huy hiệu vừa mở, tên theo {@link Badge}
+     * @param chest rương chặng vừa có (em vừa làm xong chặng, B12); null nếu không
      */
-    record Gain(int xp, Integer streak, List<String> newBadges) {
+    record Gain(int xp, Integer streak, List<String> newBadges, Chests.ChestEarned chest) {
 
-        static final Gain NONE = new Gain(0, null, List.of());
+        static final Gain NONE = new Gain(0, null, List.of(), null);
     }
 
     record BadgeView(String badge, String scope, Instant earnedAt) {
@@ -106,9 +107,11 @@ class Gamification {
     private final RateLimiter limiter;
     private final StudyDays studyDays;
     private final PlatformSettings platform;
+    private final Quests quests;
+    private final Chests chests;
 
     Gamification(JdbcClient jdbc, CenterLookup centers, PublishedCourses published, StudentEnrollments enrollments, RateLimiter limiter,
-                 StudyDays studyDays, PlatformSettings platform) {
+                 StudyDays studyDays, PlatformSettings platform, Quests quests, Chests chests) {
         this.jdbc = jdbc;
         this.centers = centers;
         this.published = published;
@@ -116,6 +119,8 @@ class Gamification {
         this.limiter = limiter;
         this.studyDays = studyDays;
         this.platform = platform;
+        this.quests = quests;
+        this.chests = chests;
     }
 
     // ── Ghi: gọi trong transaction của AttemptStore.record ────────────────────
@@ -124,7 +129,8 @@ class Gamification {
      * Cộng dồn sau một lần nộp MỚI (không phải gửi lại). Streak tính cho mọi lần nộp (học lại cũng là một ngày học); XP, số bài đã
      * làm và huy hiệu theo bài chỉ ở lần làm đầu.
      *
-     * <p>Cũng cộng vào {@code study_days} (B11) với đúng ngày vừa tính cho streak.</p>
+     * <p>Cũng cộng vào {@code study_days} (B11) với đúng ngày vừa tính cho streak, và vào tiến độ nhiệm vụ hằng ngày và rương chặng (B12):
+     * thêm tối đa một câu upsert cho mỗi lần làm đầu, thêm một câu nữa chỉ ở lần xong bài học, và một câu ở lần xong chặng.</p>
      *
      * @param earned điểm của lần nộp (chỉ cộng vào XP khi {@code first})
      * @param activeMs thời gian app đo cho lần nộp này, đã chặn trong khoảng cho phép
@@ -169,6 +175,11 @@ class Gamification {
                     .param("center", centerId).param("week", weekStart).param("student", studentId).param("course", courseId).param("xp", xp).update();
         }
 
+        // Chuỗi đúng liên tiếp của nhiệm vụ hằng ngày: chỉ bài có điểm, chỉ lần làm đầu (làm lại cùng một câu không cày được).
+        if (first && possible > 0) {
+            quests.onScoredFirstAttempt(studentId, centerId, today, correct);
+        }
+
         List<String> badges = new ArrayList<>();
         if (first && stats.completed() == 1) {
             award(studentId, centerId, Badge.FIRST_ACTIVITY, "", badges);
@@ -181,10 +192,8 @@ class Gamification {
             default -> {
             }
         }
-        if (first) {
-            courseBadges(studentId, centerId, courseId, activityId, badges);
-        }
-        return new Gain(xp, stats.streak(), List.copyOf(badges));
+        Chests.ChestEarned chest = first ? courseProgress(studentId, centerId, courseId, activityId, today, badges) : null;
+        return new Gain(xp, stats.streak(), List.copyOf(badges), chest);
     }
 
     /** Huy hiệu "đề thi điểm tuyệt đối" của một bài thi. Rỗng nếu đã có. Gọi trong transaction nộp bài thi. */
@@ -202,22 +211,45 @@ class Gamification {
     }
 
     /**
-     * Huy hiệu xong 25%, 50%, 100% khoá: chỉ mốc VỪA vượt qua ở lần làm đầu này (trước chưa tới, sau đã tới), nên mỗi lần làm đầu chỉ tốn
-     * một lần đọc tiến độ của khoá và không ghi gì khi không qua mốc nào. Tính trên bản xuất bản mới nhất: bài đã xoá không có trong mẫu số.
+     * Mọi thứ phụ thuộc "bài tập này nằm ở đâu trong khoá", tính ở lần làm đầu: huy hiệu xong 25%, 50%, 100% khoá (chỉ mốc VỪA vượt),
+     * nhiệm vụ "học xong bài học" (bài học vừa có đủ bài tập đã làm) và rương chặng (chặng vừa có đủ). Một lần đọc sườn khoá và một
+     * lần đọc tiến độ của khoá cho cả ba, không ghi gì khi không qua mốc nào. Tính trên bản xuất bản mới nhất: bài đã xoá không có
+     * trong mẫu số.
+     *
+     * <p>"Vừa" là chính xác theo sườn khoá đang xuất bản: bài tập này mới được ghi tiến độ ở lần làm đầu, nên trước đó chưa đủ. Giáo viên
+     * thêm bài vào một bài học hay chặng em đã xong rồi xuất bản lại thì em chưa xong nữa, và làm bài mới là xong lần nữa (nhiệm vụ đếm
+     * thêm một bài học; rương chặng đã có thì không có rương thứ hai, khoá chính). Hai lần nộp song song của một học
+     * sinh đi lần lượt (câu upsert thống kê ở {@link #onAttempt} khoá dòng tới hết transaction) nên lần sau thấy tiến độ của lần trước.</p>
+     *
+     * @return rương chặng mới có, hoặc null
      */
-    private void courseBadges(UUID studentId, UUID centerId, UUID courseId, UUID activityId, List<String> out) {
+    private Chests.ChestEarned courseProgress(UUID studentId, UUID centerId, UUID courseId, UUID activityId, LocalDate today, List<String> out) {
         Optional<PublishedCourses.Outline> outline = published.outline(centerId, courseId);
         if (outline.isEmpty()) {
-            return;
+            return null;
         }
         Set<UUID> inCourse = new HashSet<>();
-        outline.get().modules().forEach(m -> m.lessons().forEach(l -> l.activities().forEach(a -> inCourse.add(a.id()))));
-        if (inCourse.isEmpty() || !inCourse.contains(activityId)) {
-            return;
+        PublishedCourses.ModuleOutline module = null;
+        PublishedCourses.LessonOutline lesson = null;
+        for (PublishedCourses.ModuleOutline m : outline.get().modules()) {
+            for (PublishedCourses.LessonOutline l : m.lessons()) {
+                for (PublishedCourses.ActivityOutline a : l.activities()) {
+                    inCourse.add(a.id());
+                    if (a.id().equals(activityId)) {
+                        module = m;
+                        lesson = l;
+                    }
+                }
+            }
         }
-        int after = (int) jdbc.sql("SELECT activity_id FROM activity_progress WHERE student_id = :student AND center_id = :center AND course_id = :course")
+        if (inCourse.isEmpty() || module == null) {
+            return null;
+        }
+        Set<UUID> done = new HashSet<>(jdbc.sql("SELECT activity_id FROM activity_progress WHERE student_id = :student AND center_id = :center AND course_id = :course")
                 .param("student", studentId).param("center", centerId).param("course", courseId)
-                .query(UUID.class).list().stream().filter(inCourse::contains).count();
+                .query(UUID.class).list());
+        done.retainAll(inCourse);
+        int after = done.size();
         int total = inCourse.size();
         int percentBefore = (after - 1) * 100 / total;
         int percentAfter = after * 100 / total;
@@ -226,6 +258,11 @@ class Gamification {
                 award(studentId, centerId, step == 25 ? Badge.COURSE_25 : step == 50 ? Badge.COURSE_50 : Badge.COURSE_100, courseId.toString(), out);
             }
         }
+        if (lesson.activities().stream().allMatch(a -> done.contains(a.id()))) {
+            quests.onLessonDone(studentId, centerId, today);
+        }
+        boolean moduleDone = module.lessons().stream().allMatch(l -> l.activities().stream().allMatch(a -> done.contains(a.id())));
+        return moduleDone ? chests.earnModule(studentId, centerId, courseId, module.id()).orElse(null) : null;
     }
 
     private void award(UUID studentId, UUID centerId, Badge badge, String scope, List<String> out) {

@@ -228,6 +228,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/test/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["validate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/test/boom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["boomGet"];
+        put?: never;
+        post: operations["boomPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/quests/{key}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["claimQuest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/exams/{attemptId}/submit": {
         parameters: {
             query?: never;
@@ -302,6 +350,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["submit_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/chests/week/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["claimWeekChest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/chests/module/{moduleId}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["claimModuleChest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -900,6 +980,54 @@ export interface paths {
         patch: operations["updateLesson"];
         trace?: never;
     };
+    "/api/test/tenant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tenant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/test/conflict": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["conflict"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/quests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/progress": {
         parameters: {
             query?: never;
@@ -908,6 +1036,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["progress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/probe/learn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["learn"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1944,6 +2088,16 @@ export interface components {
             maskable512?: string;
             appleTouch180?: string;
         };
+        Body: {
+            name: string;
+        };
+        RewardClaim: {
+            /** Format: int32 */
+            energyGained?: number;
+            /** Format: int32 */
+            energyBalance?: number;
+            alreadyClaimed?: boolean;
+        };
         ExamActivity: {
             /** Format: uuid */
             id?: string;
@@ -2020,6 +2174,13 @@ export interface components {
             /** Format: int32 */
             streak?: number;
             newBadges?: string[];
+            chest?: components["schemas"]["ChestEarned"];
+        };
+        ChestEarned: {
+            /** Format: uuid */
+            moduleId?: string;
+            /** Format: int32 */
+            energy?: number;
         };
         OtpRequest: {
             identifier: string;
@@ -2392,6 +2553,51 @@ export interface components {
             world?: string;
             teachingLanguage?: string;
             levels?: string[];
+        };
+        ModuleChest: {
+            /** Format: uuid */
+            moduleId?: string;
+            /** Format: uuid */
+            courseId?: string;
+            /** Format: int32 */
+            energy?: number;
+        };
+        QuestBoard: {
+            /** Format: date */
+            day?: string;
+            /** Format: date-time */
+            resetsAt?: string;
+            /** Format: int32 */
+            energyBalance?: number;
+            quests?: components["schemas"]["QuestView"][];
+            weekChest?: components["schemas"]["WeekChest"];
+            moduleChests?: components["schemas"]["ModuleChest"][];
+        };
+        QuestView: {
+            key?: string;
+            kind?: string;
+            /** Format: int32 */
+            target?: number;
+            /** Format: int32 */
+            thresholdPct?: number;
+            /** Format: int32 */
+            progress?: number;
+            /** Format: int32 */
+            rewardEnergy?: number;
+            completed?: boolean;
+            claimed?: boolean;
+        };
+        WeekChest: {
+            /** Format: date */
+            weekStart?: string;
+            /** Format: int32 */
+            days?: number;
+            /** Format: int32 */
+            daysRequired?: number;
+            /** Format: int32 */
+            energy?: number;
+            claimable?: boolean;
+            claimed?: boolean;
         };
         BadgeView: {
             badge?: string;
@@ -3765,6 +3971,86 @@ export interface operations {
             };
         };
     };
+    validate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Body"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    boomGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    boomPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    claimQuest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RewardClaim"];
+                };
+            };
+        };
+    };
     submit: {
         parameters: {
             query?: never;
@@ -3871,6 +4157,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AttemptResult"];
+                };
+            };
+        };
+    };
+    claimWeekChest: {
+        parameters: {
+            query?: {
+                week?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RewardClaim"];
+                };
+            };
+        };
+    };
+    claimModuleChest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                moduleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RewardClaim"];
                 };
             };
         };
@@ -4955,6 +5285,64 @@ export interface operations {
             };
         };
     };
+    tenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    conflict: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestBoard"];
+                };
+            };
+        };
+    };
     progress: {
         parameters: {
             query?: never;
@@ -4971,6 +5359,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Progress"];
+                };
+            };
+        };
+    };
+    learn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

@@ -45,6 +45,10 @@ class SettingsAndAuditIT {
             Map.entry("learning.history_max_days", "92"),
             Map.entry("gamification.level_base_xp", "100"),
             Map.entry("gamification.level_step_xp", "50"),
+            Map.entry("chest.week_days", "7"),
+            Map.entry("chest.week_energy", "100"),
+            Map.entry("chest.module_energy", "50"),
+            Map.entry("quest.keep_days", "35"),
             Map.entry("content.max_activities_per_course", "500"),
             Map.entry("content.max_activity_bytes", "32000"),
             Map.entry("content.default_activity_points", "10"),
@@ -104,13 +108,16 @@ class SettingsAndAuditIT {
     void listReturnsEverySeededSettingSortedByKey() throws Exception {
         mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(41))
-                .andExpect(jsonPath("$[0].key").value("code.credit_cost"))
-                .andExpect(jsonPath("$[0].value.OWN['12']").value(1))
-                .andExpect(jsonPath("$[1].key").value("code.lookups_per_minute"))
-                .andExpect(jsonPath("$[1].value").value(10))
-                .andExpect(jsonPath("$[2].key").value("code.max_per_batch"))
-                .andExpect(jsonPath("$[2].value").value(1000));
+                .andExpect(jsonPath("$.length()").value(45))
+                // chest.* (B12) đứng trước code.* theo thứ tự khoá.
+                .andExpect(jsonPath("$[0].key").value("chest.module_energy"))
+                .andExpect(jsonPath("$[0].value").value(50))
+                .andExpect(jsonPath("$[3].key").value("code.credit_cost"))
+                .andExpect(jsonPath("$[3].value.OWN['12']").value(1))
+                .andExpect(jsonPath("$[4].key").value("code.lookups_per_minute"))
+                .andExpect(jsonPath("$[4].value").value(10))
+                .andExpect(jsonPath("$[5].key").value("code.max_per_batch"))
+                .andExpect(jsonPath("$[5].value").value(1000));
     }
 
     @Test
@@ -160,7 +167,7 @@ class SettingsAndAuditIT {
     void unknownSettingsAreNotFoundAndCannotBeCreated() throws Exception {
         put("made.up_key", "1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SETTING_NOT_FOUND"));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(41);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(45);
     }
 
     @Test

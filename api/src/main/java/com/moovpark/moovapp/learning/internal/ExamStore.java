@@ -244,6 +244,8 @@ class ExamStore {
         }
         ArrayNode badgeNodes = result.putArray("newBadges");
         newBadges.forEach(badgeNodes::add);
+        // Rương chặng (B12) cố ý KHÔNG vào kết quả này: kết quả được lưu và trả lại mỗi lần mở, nên "vừa có rương" sẽ hiện lại sau khi đã nhận.
+        // Làm xong chặng nhờ bài thi thì rương vẫn được ghi (AttemptStore -> Gamification), app đọc `moduleChests` của GET /api/student/quests.
 
         jdbc.sql("""
                         UPDATE exam_attempts SET status = 'SUBMITTED', submitted_at = clock_timestamp(), auto_submitted = :auto,
