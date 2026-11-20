@@ -1,0 +1,335 @@
+# Moov App — Kế hoạch triển khai Giai đoạn 2
+
+**Phạm vi:** các màn có nhãn GĐ2 trong Figma v3, cộng việc đổi đăng nhập học sinh sang chỉ email (Lát 0).
+**Nguồn:** Figma v3 "Moov App — UI" (https://www.figma.com/design/47v7ZQFYYuFbmNDXzrleRZ); nguồn HTML ở `docs/design/v3/`, sơ đồ trang V0-01, luồng V0-02. Spec gốc `../docs/MoovApp_Technical_Business_Spec.docx` (phần 2.2.B ví AI, phần 5 AI, phần 7.1 chống lạm dụng AI). Plan GĐ1 ở `docs/MOOV_APP_GIAI_DOAN_1_PLAN.md` (kiến trúc mục 4, quy tắc chung).
+**Người làm:** 1 dev + AI agent. Engine AI do bạn làm AI làm riêng, cắm vào cổng `AiGateway` (mục 6).
+**Cập nhật:** 2026-11-19 (chủ dự án duyệt plan).
+
+Đọc text các frame từ nguồn HTML trong `docs/design/v3/`, không đọc qua Figma MCP (gói Starter chỉ có khoảng 20 lượt đọc mỗi tháng).
+
+---
+
+## Tiến độ
+
+Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi khi xong một lát.
+
+**Đang ở:** 20/11. Lát 0 và B11 xong, đã review, đã commit trên `main` (`86c8a65`, `1587316`), chưa push. Kiểm tra: toàn bộ test api (828 test xanh), web lint, typecheck, check-i18n xanh; e2e và build web chưa chạy lại sau hai lát này (máy thiếu RAM). Việc đang mở: (1) đếm trên prod học sinh có `phone_idx` mà không có email trước khi deploy Lát 0 (tài khoản chỉ có SĐT không đăng nhập được nữa, nhập email sẽ ra tài khoản mới trống); chủ dự án chưa chốt có làm đường gán email không. (2) Dashboard phụ huynh B16 sẽ dùng `StudentReports.dailyStats`, `lessonAccuracy`. Tiếp theo: B12 (năng lượng, nhiệm vụ, rương).
+
+| Lát | Nội dung | Trạng thái |
+|---|---|---|
+| Lát 0 | Đăng nhập học sinh chỉ bằng email, xoá đường SĐT và Zalo | Xong, đã commit (`86c8a65`) |
+| B11 | Thời gian học, lịch sử học, cấp độ | Xong, đã commit (`1587316`) |
+| B12 | Năng lượng, nhiệm vụ hằng ngày, rương | Chưa làm |
+| B13 | Cửa hàng vật phẩm | Chưa làm |
+| B14 | Sổ tay từ vựng | Chưa làm |
+| B15 | Thông báo trong app, nhắc khoá sắp hết hạn | Chưa làm |
+| B16 | Chế độ phụ huynh | Chưa làm |
+| B17 | Ví AI Credit, phụ huynh nạp, chia 80/20 | Chưa làm |
+| B18 | Cổng AI, chống lạm dụng, AI cho học sinh | Chưa làm |
+| B19 | AI cho Studio (sinh bài, dịch bài) | Chưa làm |
+| B20 | Thư viện thế giới | Chưa làm |
+| B21 | PayPal, Stripe, VietQR cho nạp credit | Chưa làm |
+| U7–U12 | UI app học sinh và phụ huynh | Chưa làm |
+| A7–A9 | UI quản trị trung tâm, Studio, Moov admin | Chưa làm |
+
+---
+
+## 1. Phạm vi và quyết định đã chốt (19/11)
+
+Trong GĐ2:
+- **Học sinh:** năng lượng (tiền ảo), cấp độ, nhiệm vụ hằng ngày, rương tuần, rương chặng (V2-01, V1-14); cửa hàng vật phẩm (V2-04, phần trang phục ở V2-03); sổ tay từ vựng (V2-05); thông báo và lịch sử học (V2-06).
+- **Phụ huynh:** chế độ phụ huynh mở bằng PIN (V4-01a, V4-01b, V4-02, V4-03, V4-04, V4-05).
+- **AI:** ví AI Credit, phụ huynh nạp, chia 80/20, chấm phát âm (V2-07), AI gợi ý (V2-08, V3-09), hết credit (V2-09), phần Nói trong đề thi (V1-16, V1-17, V6-06, V5-11), AI sinh bài (V6-01, V6-04), Auto-Hint (V6-03), dịch bài giảng (V6-05), doanh thu và cài đặt AI ở Moov admin (V6-08, V6-11), ví AI 20% của trung tâm (V5-02).
+- **Thanh toán:** PayPal, Stripe, VietQR cho trung tâm nạp credit (V5-03).
+- **Moov admin:** thư viện thế giới (có trong V0-01, chưa có frame).
+
+Chủ dự án chốt:
+1. **AI:** moov-app làm nền AI và một cổng `AiGateway` có bản giả. Bạn làm AI cắm engine thật vào cổng đó sau (mục 6).
+2. **Phụ huynh:** chế độ phụ huynh nằm trong tài khoản của con, mở bằng PIN 4 số. Mỗi tài khoản một con. Bỏ nút đổi con ở V4-02.
+3. **Thanh toán:** PayPal, Stripe, VietQR. Không làm gửi mã qua Zalo ZNS (V5-08).
+4. **Hoãn sang GĐ3:** học offline đầy đủ (V3-16), 5 ngôn ngữ giao diện (FR, JA, KO).
+5. **Đăng nhập học sinh chỉ bằng email.** Xoá hẳn đường SĐT và Zalo. Thay Câu 16–17 của GĐ1 ("SĐT + OTP qua Zalo ZNS, hoặc email + OTP email").
+
+Ngoài GĐ2 (để GĐ3): Đấu trường, thách đấu, lập trình khối lệnh, App Inventor, đề IELTS/TOEIC, giao diện người lớn, web push, rương mua bằng năng lượng (tab "Rương" của V2-04: hộp quà ngẫu nhiên cho trẻ em, không làm).
+
+## 2. Cách làm
+
+- Thứ tự: Lát 0, rồi api B11–B21, rồi UI U7–U12 và A7–A9. Như GĐ1: xong hết api rồi mới code UI.
+- Mỗi lát:
+  - Code, test xanh, kể cả test "trung tâm A không đụng được B" và test đếm câu SQL cho mọi danh sách mới.
+  - Cập nhật bảng Tiến độ ở trên và bảng module trong `AGENTS.md`.
+  - Đổi DTO thì chạy `npm run gen:api` và commit `schema.d.ts` cùng commit đó.
+  - Chủ dự án chạy `/code-review`, sửa các điểm đúng, rồi commit thẳng `main` (không tạo branch). Hỏi trước khi push.
+- Giữ mọi quy tắc bất biến của `AGENTS.md`:
+  - Credit, năng lượng, ví AI và doanh thu AI đều là sổ chỉ ghi thêm, có `balance_after` và `idempotency_key`.
+  - Đổi trạng thái có tranh chấp bằng `UPDATE ... WHERE ...` rồi đếm số dòng.
+  - Không lộ đáp án ra học sinh (kể cả qua gợi ý AI).
+  - Mọi con số nghiệp vụ là setting, seed bằng migration.
+  - Không gọi mạng trong transaction. Job giữ advisory lock.
+- Đường nóng (nộp bài): mỗi lần nộp chỉ thêm tối đa 3–4 câu SQL. Đề thi gộp ghi theo đề, không theo từng câu. Thêm cache ngắn trong `PlatformSettings` cho setting đọc ở đường nóng.
+
+## 3. Lát 0 — Đăng nhập học sinh chỉ bằng email
+
+Lý do: chủ dự án chốt 19/11. Prod đã chạy với `MOOVAPP_OTP_SENDER=off` (chưa có Zalo OA), nhưng web vẫn ghi "SĐT hoặc email" và code Zalo vẫn còn.
+
+Api (module `student`):
+- `POST /api/student/auth/otp` chỉ nhận email. SĐT trả 400 `EMAIL_REQUIRED`.
+- Xoá `OtpSender` và các bản `ZnsOtpSender`, `ZaloTokens`, `ZnsProperties`, `LogOtpSender`, `DisabledOtpSender`.
+- Xoá nhánh SĐT trong `OtpService`, mã lỗi `PHONE_LOGIN_DISABLED`, cấu hình `moovapp.otp.*` và Zalo trong `application.yml`, phần kiểm tra OTP sender ở `ProductionConfigGuard` (giữ kiểm tra email sender). Cờ `MOOVAPP_ALLOW_LOG_SENDERS` chỉ còn gắn với email sender `log`.
+- Migration mới xoá bảng `zalo_oa_tokens` (prod chạy `MOOVAPP_OTP_SENDER=off` từ đầu nên bảng trống). Giữ cột `students.phone_*`: không xoá dữ liệu.
+- Test: `StudentFixtures.loginWithPhone` đổi thành đăng nhập email, đọc OTP từ outbox (`EmailOutbox.revealValue`). Xoá `ZnsOtpSenderIT`, `RecordingOtpSender`. Thêm test SĐT trả `EMAIL_REQUIRED`.
+- `infra/.env.example`, `infra/docker-compose.yml`, `infra/README.md`: bỏ `ZALO_*`, `ZNS_*`, `MOOVAPP_OTP_SENDER` và các bước dựng Zalo OA.
+
+Web:
+- `features/student/ui/StudentLogin.tsx`: một ô email; bước OTP ghi "đã gửi tới email".
+- Chữ vi/en, trang `/start`, câu hỏi thường gặp của phụ huynh: chỗ nào ghi đăng nhập bằng SĐT/Zalo đổi sang email. Link "Nhắn Zalo" để liên hệ trung tâm giữ nguyên.
+- e2e đăng nhập học sinh bằng email.
+
+Tài liệu: plan GĐ1 (dòng Câu 16–17, mục "Chặn prod", rủi ro) và `AGENTS.md` (mục "Đăng nhập học sinh", quy tắc 7, bảng module, ghi chú backup). Frame V3-02 ghi "SĐT hoặc email": code khác frame theo chốt mới.
+
+Hệ quả cho GĐ2: tài khoản nào cũng có email (thường là email phụ huynh). OTP đặt lại PIN, báo cáo tuần và link nạp AI đều gửi tới email đó, không cần thu thêm liên hệ.
+
+## 4. Backend B11–B21
+
+### B11. Thời gian học, lịch sử học, cấp độ
+
+- `AttemptRequest` thêm `activeMs` tuỳ chọn: thời gian app đo lúc em đang mở bài tập, dừng khi rời tab. Lưu ở cột `activity_attempts.active_ms`; server chặn trong khoảng [0, setting `learning.max_active_ms`]. Chỉ tính ở nhánh insert (lần gửi lại không cộng).
+- Bảng `study_days` (học sinh, trung tâm, ngày, bài học): số bài tập đã làm, điểm lần đầu, điểm tối đa, XP, giây học, số câu đúng lần đầu. Upsert trong `Gamification.onAttempt`, dùng lại `today` theo múi giờ trung tâm (ngày lưu thẳng, không suy lại từ `created_at`).
+- Đề thi: cộng thời gian một lần lúc chấm (`submitted_at − started_at`, trần là giờ làm bài).
+- `GET /api/student/history?from=&to=`: theo ngày, mỗi dòng là một bài học (tên khoá, bài, số bài tập, phút, điểm, XP). Số câu SQL cố định.
+- `GET /api/student/progress` thêm `level`, `levelXp`, `nextLevelXp` (hàm của `xp_total`, setting `gamification.level_base_xp`, `gamification.level_step_xp`) và `weekDays` (ngày đã học trong tuần).
+- `StudentReports` thêm số liệu theo ngày và độ đúng theo bài học, cho dashboard phụ huynh (B16).
+
+### B12. Năng lượng, nhiệm vụ, rương
+
+- Ví năng lượng theo (học sinh, trung tâm), như XP: cột `student_stats.energy_balance` và sổ `energy_ledger` (chỉ ghi thêm, `balance_after`, `idempotency_key`). Đổi số dư bằng một câu `UPDATE ... WHERE energy_balance + :delta >= 0 RETURNING`.
+- Nhiệm vụ: bảng `daily_quests` seed bằng migration. Loại: học xong N bài, đúng N câu liên tiếp, ôn N từ hay sai, luyện nói N câu đạt từ X% (chỉ khi em được dùng AI). Mục tiêu và phần thưởng nằm ở bảng.
+- Tiến độ nhiệm vụ: `quest_progress` (học sinh, trung tâm, ngày, nhiệm vụ), cập nhật trong transaction nộp bài. Làm mới lúc 0 giờ theo giờ trung tâm.
+- Nhận thưởng là thao tác riêng, không cộng trong transaction nộp bài: `POST /api/student/quests/{key}/claim` (`UPDATE ... SET claimed_at WHERE claimed_at IS NULL`, khoá sổ `quest:<ngày>:<key>`).
+- Rương tuần: học đủ 7 ngày trong tuần (đếm từ `study_days`), `POST /api/student/chests/week/claim`, setting `chest.week_energy`.
+- Rương chặng: mở rộng `Gamification.courseBadges` (đã đọc sườn khoá và tiến độ ở lần làm đầu) để thấy chặng vừa xong, ghi `module_chests`. Phản hồi nộp bài báo `chest`. Nhận bằng `POST /api/student/chests/module/{moduleId}/claim`, setting `chest.module_energy`.
+- `GET /api/student/quests`: nhiệm vụ, tiến độ, phần thưởng, giờ làm mới, rương tuần, số dư năng lượng.
+
+### B13. Cửa hàng vật phẩm
+
+- `shop_items` seed theo V2-04: trang phục Robot, khung avatar, theme phòng học; giá năng lượng; điều kiện huy hiệu tuỳ chọn.
+- `student_items` (học sinh, trung tâm, vật phẩm, đang dùng). Mỗi loại chỉ một món đang dùng (unique index một phần).
+- `GET /api/student/shop`, `POST /api/student/shop/items/{key}/buy` (khoá dòng `student_stats`, trừ năng lượng với khoá `shop:<key>`; lỗi `ITEM_OWNED`, `ENERGY_INSUFFICIENT`, `ITEM_LOCKED`), `PUT /api/student/shop/items/{key}/equip`.
+- Huy hiệu mới `WEEK_TOP3` (migration sửa CHECK của `student_badges`): job cuối tuần theo giờ từng trung tâm trao cho top 3 của tuần vừa xong. Huy hiệu này mở "Khung Rồng Lửa".
+- `progress` và bảng xếp hạng trả thêm trang phục và khung đang dùng.
+
+### B14. Sổ tay từ vựng
+
+- Thẻ FLASHCARD thêm `id` ổn định (codec tự gán khi lưu) và `phonetic`, `example` tuỳ chọn. Snapshot `schema: 5`. Bản xuất bản cũ không có id thì id suy từ băm của mặt trước. `ActivityDelivery` gửi thêm các trường mới.
+- Câu trả lời FLASHCARD nhận `{}` hoặc `{again: [cardId]}` (thẻ em bấm "Ôn lại"). Vẫn không chấm điểm.
+- `vocab_entries` (học sinh, trung tâm, khoá, từ đã chuẩn hoá): nghĩa, phiên âm, ví dụ, media id, số lần gặp, số lần sai, chuỗi nhớ, `mastered_at`. Upsert trong transaction nộp FLASHCARD.
+- `GET /api/student/vocab?courseId=&filter=ALL|WRONG|MASTERED&q=&page=` (kèm tóm tắt theo khoá) và `POST /api/student/vocab/review {courseId, termKey, result}`. Nhớ đúng `vocab.mastery_streak` lần liên tiếp thì thành đã thuộc. Ôn từ hay sai tính vào nhiệm vụ (B12).
+
+### B15. Thông báo trong app, nhắc khoá sắp hết hạn
+
+- Module `notification` sở hữu `student_notifications` và API `InAppNotifications` (đẩy có khoá chống trùng, đọc trang, đếm chưa đọc, đánh dấu đã đọc). Endpoint đọc đặt ở `learning` (`notification` không được phụ thuộc `student`): `GET /api/student/notifications`, `POST /api/student/notifications/read`. Dọn sau setting `notification.keep_days`.
+- Nguồn thông báo:
+  1. **Nội dung mới:** job ở `learning` đọc các bản xuất bản mới qua API công khai mới của `content`. Chỉ báo khi có chặng hoặc bài mới. Đẩy cho học sinh đang học khoá đó (theo `StudentEnrollments`, quét keyset).
+  2. **Lên hạng:** job hằng ngày chụp hạng tuần (`weekly_rank_snapshots`), báo khi tăng từ `leaderboard.rank_up_min` bậc.
+  3. **Khoá sắp hết hạn:** job ở `code` chạy trước `enrollment.expiry_reminder_days` ngày, vừa thông báo trong app vừa gửi email `course-expiring` tới email tài khoản. Chống trùng bằng bảng `(enrollment, access_end, mốc ngày)`, nên gia hạn xong thì nhắc lại theo hạn mới.
+- Rương tuần sẵn sàng tính lúc đọc, không lưu.
+- Thông báo không ghi tên giáo viên, chỉ tên trung tâm và khoá (khác chữ mẫu "Cô Lan" ở V2-06).
+
+### B16. Chế độ phụ huynh
+
+- **OTP có mục đích:** cột `otp_challenges.purpose` (`LOGIN`, `PARENT_PIN`). `OtpService.check` lọc theo mục đích. Hạn mức riêng từng mục đích, để đặt lại PIN không ăn hạn mức đăng nhập của con. Mẫu email `parent-pin-otp`.
+- **PIN 4 số** (module `student`): bảng `student_parent_pins` lưu HMAC có khoá của server. Không dùng bcrypt trơn: PIN chỉ có 10^4 giá trị, lộ DB là dò ra ngay.
+  - Từ chối PIN yếu: 0000, 1234, 4 số giống nhau, dãy liền.
+  - Sai 5 lần thì khoá 15 phút. Sai quá `parent.pin_max_failures` lần trong ngày thì phải đặt lại bằng OTP.
+  - Đặt và đặt lại: `POST /api/student/parent/pin/otp` (gửi OTP tới email tài khoản), rồi `POST /api/student/parent/pin {code, pin}`.
+- **Mở khoá:** `POST /api/student/parent/unlock {pin}` tạo dòng `parent_mode_sessions` và cookie `moov_pm` (HttpOnly, path `/api/student/parent`, sống 15 phút, gắn với máy qua `moov_dv`). `POST /api/student/parent/lock` khoá lại. Cổng `ParentMode.requireUnlocked(request)` đứng đầu mọi endpoint phụ huynh. Đổi PIN thì thu hồi mọi phiên phụ huynh.
+  - Lý do để phiên ở DB: JWT học sinh không có id phiên nên không thu hồi được; cookie ký sẵn cũng vậy.
+- **Cài đặt** (theo học sinh, áp cho mọi trung tâm): `student_parent_settings` gồm giới hạn phút mỗi ngày, giờ ngừng học, cho dùng AI, báo cáo tuần qua email. Riêng "ẩn khỏi bảng xếp hạng" là cờ `student_stats.leaderboard_hidden` theo trung tâm; bảng xếp hạng vẫn hiện cho chính em.
+- **Chặn học:** cổng mở bài học và bắt đầu thi trả 409 `STUDY_LIMIT_REACHED` khi đủ phút trong ngày, 409 `STUDY_CURFEW` sau giờ ngừng học (theo giờ trung tâm). Nộp bài vẫn được nhận, để không mất câu trả lời.
+- **Module mới `family`** (phụ thuộc `student`, `learning`, `code`, `content`, `center`, `notification`, `aicredit`, `ai`; không module nào phụ thuộc nó):
+  - `GET /api/student/parent/overview?days=1|7|30`: phút học từng ngày, streak, bài xong, tỉ lệ đúng lần đầu so với kỳ trước, khoá và hạn, huy hiệu, mức "khu vườn", điểm theo kỹ năng (từ các phần của đề thi), điểm mạnh và cần luyện (theo bài học).
+  - `GET/PUT /api/student/parent/settings`.
+  - Gia hạn và thiết bị dùng lại endpoint có sẵn (`/api/student/activate`, `/api/student/devices`).
+- **Báo cáo tuần:** job tối Chủ nhật theo giờ trung tâm gửi email `parent-weekly-report` cho học sinh đã bật báo cáo, chống trùng theo tuần. Mẫu email mới nào cũng phải có luật dọn trong `EmailOutboxPurger` (địa chỉ email là dữ liệu của gia đình).
+
+### B17. Ví AI Credit, phụ huynh nạp, chia 80/20
+
+- **Module mới `aicredit`:**
+  - `student_ai_wallets` (học sinh, trung tâm) và `ai_credit_ledger` (PURCHASE, USE, REFUND, ADJUST).
+  - `center_ai_revenue` và `center_ai_revenue_ledger`: tiền VND, không phải credit (SHARE, PAYOUT, CONVERT, ADJUST).
+  - `ai_payout_requests`.
+  - Mọi sổ theo mẫu `LedgerService`: một câu UPDATE số dư có điều kiện không âm, một dòng sổ có `balance_after`, khoá chống lặp gắn với sự kiện gốc.
+- **Đơn nạp:** `topup_orders` thêm `kind` (`CENTER_CREDIT`, `STUDENT_AI`), cho `student_id` và `created_by` nhận null có CHECK theo loại, và chụp tỉ lệ chia vào đơn.
+  - IPN và job đối soát dùng chung. Chỉ `TopupService.confirm` rẽ nhánh theo `kind`: `STUDENT_AI` gọi `aicredit` cộng ví (`ai-topup:<orderId>`) và cộng 20% làm tròn xuống cho trung tâm (`ai-share:<orderId>`; trung tâm MOOV không nhận), trong cùng transaction.
+  - Không dùng bảng đơn riêng với tiền tố mã đơn: `parseRef` sẽ trả "không có đơn" cho VNPAY sau khi đã thu tiền.
+  - Thống kê nạp, danh sách đơn của Moov admin và Ví trung tâm lọc theo `kind`.
+- **Hai đường nạp:**
+  1. Em chọn gói ở V2-09. Api tạo link trả tiền (`ai_pay_links`: token lưu băm, sống 24 giờ), gửi link tới email tài khoản và trả về để app hiện QR. Trang công khai `app.moovpark.com/pay/ai/<token>`: `GET /api/public/ai-pay/{token}` và `POST /api/public/ai-pay/{token}/checkout` (mỗi lần bấm tạo đơn VNPAY mới vì link VNPAY chỉ sống 15 phút; có hạn mức theo IP; không lộ dữ liệu của em).
+  2. Phụ huynh mua ngay trong chế độ phụ huynh (V4-04), sau `ParentMode`.
+  - Trang kết quả công khai `app.moovpark.com/payments/ai/<orderId>`, cùng tên miền với trang kết quả nạp credit (merchant VNPAY cấu hình theo một tên miền).
+  - Tạo đơn khoá dòng ví của em, không khoá dòng `centers` (khoá `centers` sẽ bắt mọi học sinh của trung tâm xếp hàng).
+- **Trung tâm (OWNER):** `GET /api/admin/ai-revenue`, sổ doanh thu, `POST /api/admin/ai-revenue/convert` (đổi sang credit theo `topup.vnd_per_credit`; loại sổ credit mới `AI_REVENUE` qua `LedgerService.post`, migration nới CHECK của `credit_ledger`), `POST /api/admin/ai-revenue/payouts` (trừ ngay, chờ Moov chuyển khoản; thông tin ngân hàng mã hoá bằng `PiiCipher`).
+- **Moov admin:** `GET /api/moov-admin/ai-revenue` (tổng, phần Moov 80%, phần trung tâm 20% theo tháng; ghép vào tổng quan), danh sách yêu cầu chi trả, đánh dấu đã trả hoặc từ chối (từ chối thì hoàn lại sổ).
+- **Settings:** `ai.packs`, `ai.center_share_percent`, `ai.pay_link_hours`, `ai.payout_min_vnd`. `GET /api/student/ai-credit` trả số dư cho thanh trên.
+
+### B18. Cổng AI, chống lạm dụng, AI cho học sinh
+
+- **Module mới `ai`:** cổng `AiGateway` (chấm phát âm, gợi ý, sinh bài tập, dịch). `FakeAiGateway` cho dev và test. `HttpAiGateway` gọi dịch vụ của bạn làm AI (cấu hình `moovapp.ai.*`, timeout qua `OutboundHttp`). `ProductionConfigGuard` chặn bản giả ở prod. Prod để `off` (ẩn mọi nút AI) cho tới khi có engine thật. Không gửi dữ liệu cá nhân cho AI.
+- `ai_requests`: nhật ký mọi lượt (tính năng, tóm tắt "con hỏi gì", trạng thái, lý do bị chặn, credit). Nhật ký AI của phụ huynh đọc bảng này qua API công khai của `ai`.
+- **Trình tự mỗi lượt** (spec 7.1):
+  1. `ai.enabled` (công tắc toàn hệ thống).
+  2. Phụ huynh cho dùng AI.
+  3. Chặn IP bất thường (tự khoá một thời gian).
+  4. Chờ `ai.cooldown_seconds` giữa hai lượt.
+  5. Trần `ai.daily_cap` lượt mỗi ngày.
+  6. Transaction trừ credit (`ai-use:<requestId>`) và ghi lượt PENDING.
+  7. Gọi AI ngoài transaction.
+  8. Ghi DONE; hoặc FAILED, hoàn credit (`ai-refund:<requestId>`) và trả lượt hạn mức (`RateLimiter.release`).
+  - Lượt bị chặn ở bước 1–5 vẫn ghi nhật ký với 0 credit (V4-04 có dòng "Bị chặn").
+- **Gợi ý:** cột `activities.hint_enabled` (Auto-Hint, giáo viên bật ở V6-03), snapshot `schema: 6`, học sinh thấy `hintAvailable`. `POST /api/student/courses/{c}/activities/{a}/hints {requestId, step}` chỉ khi lần nộp gần nhất của em sai. Đáp án đúng chỉ gửi cho AI ở server; server chặn gợi ý chứa nguyên đáp án.
+- **Chấm phát âm:** `POST /api/student/ai/pronunciation` (audio ≤ 1MB, ≤ 15 giây, nhận diện loại file từ nội dung). Audio không lưu. "Nghe AI đọc" dùng giọng đọc của trình duyệt.
+- **Loại bài mới `SPEAKING`** (đủ các bước "thêm loại mới" của `AGENTS.md`): danh sách câu cần đọc. Mỗi câu chấm qua AI, điểm lưu ở bảng của `learning`. Nộp bài đọc điểm đã lưu, không tin client.
+  - Đề thi có phần Nói: chấm từng câu trong lúc thi; lúc nộp chỉ đọc điểm đã lưu, nên chấm đề vẫn không gọi mạng.
+  - AI tắt hoặc hết credit: chỉ luyện, 0 điểm.
+- Nhiệm vụ "luyện nói" (B12) chỉ hiện khi em được dùng AI.
+
+### B19. AI cho Studio
+
+- Job nền `ai_studio_jobs` theo mẫu `export_jobs`: nhận việc bằng `FOR UPDATE SKIP LOCKED`, gia hạn khoá, thử lại, đánh dấu job hỏng. Chi phí do Moov trả: hạn mức `ai.studio_jobs_per_day` mỗi trung tâm, mỗi lượt ghi `ai_requests`.
+- **Sinh bài** (V6-04): `POST /api/admin/ai/generate`.
+  - Nguồn là PDF ≤ 10MB (đọc chữ bằng PDFBox ngay trong request, chỉ lưu chữ vào job) hoặc link https.
+  - Link có chặn SSRF: phân giải DNS rồi chặn IP nội bộ, loopback, link-local, metadata; không theo redirect sang địa chỉ bị chặn; trần 2MB; có timeout.
+  - Mọi bản nháp đi qua `ActivityCodec` (API công khai mới của `content`).
+  - Giáo viên chọn rồi lưu bằng `POST /api/admin/courses/{c}/lessons/{l}/activities/batch`: cùng đường với tạo bài thường (luật đề thi, giới hạn, kiểm tra media), một transaction.
+- **Dịch bài** (V6-05): `POST /api/admin/courses/{id}/translations {targetLang}`.
+  - Gom mục cần dịch; giữ nguyên công thức, số, đáp án số.
+  - AI dịch vào `course_translation_items` với trạng thái: AI dịch, cần xem lại, đã sửa tay, giữ nguyên. Giáo viên sửa.
+  - Tạo khoá nháp mới: sao chép cây trong cùng trung tâm, dùng lại media, mọi bài qua `ActivityCodec`.
+  - GĐ2 chỉ dịch vi ↔ en (`courses.teaching_language`). Khoá kho Moov chỉ trung tâm MOOV dịch được (media thuộc trung tâm MOOV).
+
+### B20. Thư viện thế giới
+
+- Bảng `worlds` seed 8 thế giới hiện có. Thay `ck_courses_world` bằng khoá ngoại. Bỏ `@Pattern` ở `CourseTreeController`.
+- Moov admin `/api/moov-admin/worlds`: thêm, sửa, ẩn (không xoá: snapshot giữ slug). Tải ảnh hành tinh, nền bản đồ, ảnh thẻ in qua `FileStorage.putPublic`, kiểm tra ảnh như logo.
+- `GET /api/public/worlds` (cache 60 giây) cho trang công khai và app.
+- PDF thẻ in đọc ảnh thế giới từ storage; thiếu thì dùng ảnh trong jar.
+- Khoá chưa chọn thế giới vẫn băm theo đúng 8 thế giới cũ, để thêm thế giới không làm khoá cũ đổi hành tinh.
+
+### B21. PayPal, Stripe, VietQR cho nạp credit
+
+- `topup_orders` thêm `provider`, `currency`, `amount_minor`, `provider_ref`. Mỗi cổng một bản `PaymentGateway`, chọn theo `provider` của đơn. Giao diện chỉ hiện cổng đã cấu hình.
+- PayPal: Orders v2, capture khi khách quay về, webhook kiểm chữ ký bằng API của PayPal.
+- Stripe: Checkout Session, webhook ký `Stripe-Signature` trên body thô.
+- VietQR: qua nhà cung cấp có webhook (đề xuất PayOS, chờ chốt).
+- Mọi webhook gọi cùng `settle`, được thêm vào `EXEMPT_PREFIXES` của `OriginCheckFilter` và tự kiểm chữ ký. Mỗi cổng có job đối soát.
+- Giá USD: setting `topup.usd_cents_per_credit`.
+
+## 5. Module mới và chỗ đặt
+
+| Module | Sở hữu thêm | Phụ thuộc thêm |
+|---|---|---|
+| `learning` | `study_days`, `energy_ledger`, `daily_quests`, `quest_progress`, `module_chests`, `shop_items`, `student_items`, `vocab_entries`, `weekly_rank_snapshots`, điểm từng câu SPEAKING | `notification` |
+| `student` | `student_parent_pins`, `parent_mode_sessions`, `student_parent_settings`, cột `otp_challenges.purpose` | không |
+| `notification` | `student_notifications` | không (chỉ `shared`) |
+| `code` | bảng chống trùng nhắc hết hạn | không |
+| `aicredit` (mới) | ví AI, sổ AI, doanh thu AI 20%, chi trả | `credit`, `center`, `student`, `platform` |
+| `ai` (mới) | `ai_requests`, `ai_studio_jobs`, `course_translation_items`, cổng `AiGateway` | `aicredit`, `content`, `learning`, `student`, `center`, `platform` |
+| `family` (mới) | nhật ký báo cáo tuần | `student`, `learning`, `code`, `content`, `center`, `notification`, `aicredit`, `ai` |
+| `payment` | `kind`, `provider` của đơn, `ai_pay_links` | `aicredit`, `student` |
+| `content` | `worlds`, `activities.hint_enabled`, API công khai sinh bài và sao chép khoá | không |
+
+`ModularityTests` phải xanh sau mỗi lát. Ngoài `payment` → `aicredit` và `report` (thống kê), không module cũ nào được phụ thuộc `aicredit`, `ai`, `family`.
+
+## 6. Hợp đồng cổng AI (gửi bạn làm AI)
+
+Moov App gọi dịch vụ AI riêng qua HTTPS, như gọi VNPAY. Nếu bạn làm AI dùng lại `moovpark-ai-service` thì đó là ngoại lệ của quy tắc bất biến 1 (`AGENTS.md`): chủ dự án phải đồng ý và ghi vào `AGENTS.md` trước.
+
+**Chung**
+- JSON UTF-8; riêng chấm phát âm dùng multipart.
+- Header `X-Api-Key` (khoá do Moov cấp) và `X-Request-Id` (uuid mờ, không gắn với học sinh).
+- Không có dữ liệu cá nhân: không tên, email, id học sinh hay trung tâm.
+- Moov đặt timeout: kết nối 3 giây; đọc 10 giây cho phát âm và gợi ý; 60 giây cho sinh bài và dịch (gọi từ job nền).
+- Lỗi trả HTTP 4xx/5xx với `{"code": "...", "message": "..."}`. Moov coi mọi lỗi và timeout là thất bại: hoàn credit cho học sinh, job Studio thử lại.
+
+**1. `POST /v1/pronunciation`** (multipart)
+- Vào: `text` (câu mẫu, ≤ 200 ký tự), `language` (`en`), `audio` (≤ 1MB, ≤ 15 giây; webm/opus, m4a hoặc wav).
+- Ra: `{"score": 0–100, "words": [{"text", "score", "phonemes": [{"ipa", "score"}]}], "tips": [{"word", "ipa", "text"}]}`.
+
+**2. `POST /v1/hint`**
+- Vào: `{"language": "vi", "activityType": "NUMERIC", "question": "đề đã bỏ định dạng", "correctAnswer": "...", "studentAnswer": "...", "previousHints": ["..."], "step": 2}`.
+- Ra: `{"hint": "..."}`. Gợi ý không được chứa đáp án; Moov chặn thêm một lần ở server.
+
+**3. `POST /v1/generate`**
+- Vào: `{"language": "en", "sourceText": "≤ 30.000 ký tự", "types": ["MCQ", "FLASHCARD", "FILL_BLANK", "MATCH", "ORDER", "DIALOGUE"], "count": 8}`.
+- Ra: `{"keywords": ["..."], "activities": [{"type", "title", "content": {...}}]}`. `content` đúng định dạng `ActivityContent` của loại đó (Moov gửi kèm JSON Schema của từng loại). Bài sai định dạng bị Moov bỏ và báo cho giáo viên.
+
+**4. `POST /v1/translate`**
+- Vào: `{"sourceLanguage": "vi", "targetLanguage": "en", "items": [{"key", "text", "kind": "TITLE|INSTRUCTION|QUESTION|OPTION|EXPLANATION|FLASHCARD"}]}`, tối đa 200 mục mỗi lần.
+- Ra: `{"items": [{"key", "text", "needsReview": true|false}]}`. Công thức trong `$...$` giữ nguyên.
+
+`FakeAiGateway` trả đúng các hình dạng trên, để dev và e2e chạy không cần AI thật.
+
+## 7. UI sau khi xong api
+
+| Lát | Nội dung | Frame |
+|---|---|---|
+| U7 | Thanh trên (năng lượng, cấp, AI Credit, thông báo), nhiệm vụ, rương tuần, rương chặng, thẻ nhiệm vụ ở trang chủ | V2-01, V1-14, V1-01, V3-07 |
+| U8 | Cửa hàng, đổi trang phục ở hồ sơ | V2-04, V2-03 |
+| U9 | Sổ tay, ôn nhanh, nút "Ôn lại/Đã thuộc" ghi vào sổ | V2-05, V1-05 |
+| U10 | Thông báo, lịch sử học | V2-06 |
+| U11 | Chế độ phụ huynh: PIN, dashboard, cài đặt, menu Em | V4-01a, V4-01b, V4-02, V4-03, V4-05, V3-17 |
+| U12 | Nút Moov AI, gợi ý, luyện nói, hết credit và gửi bố mẹ, trang trả tiền công khai, nhật ký AI và nạp, phần Nói ở phòng thi | V2-07, V2-08, V2-09, V3-09, V4-04, V1-16, V1-17 |
+| A7 | Ví AI 20% (rút, đổi sang credit), nạp PayPal/Stripe/VietQR | V5-02, V5-03 |
+| A8 | Tạo bằng AI, Auto-Hint, dịch bài, soạn SPEAKING, điểm Nói ở báo cáo | V6-01, V6-03, V6-04, V6-05, V6-06, V5-11 |
+| A9 | Moov admin: doanh thu AI, cài đặt AI, chi trả, thư viện thế giới | V6-08, V6-11 |
+
+**Chưa có frame:** trang trả tiền công khai của phụ huynh; chi trả và thư viện thế giới ở Moov admin; "Báo cáo chi tiết" của phụ huynh; bản điện thoại của V2-01, V2-04, V2-05, V2-06; soạn bài SPEAKING; sổ doanh thu AI của trung tâm. Làm như "Quy trình UI: Figma trước" của plan GĐ1: dựng mockup HTML, đẩy lên Figma bằng `html_to_figma`, chủ dự án duyệt trước lát UI cần màn đó. Api không phải chờ.
+
+Mỗi lát UI như GĐ1: code theo frame, chụp 1440 và 390 so với frame (`docs/design/tools/build.py`, `shot.mjs`), lint, typecheck, build, toàn bộ e2e, `/code-review`.
+
+## 8. Cần sếp xác nhận
+
+Các điểm dưới đây không chặn việc code. Dev làm theo mặc định đã ghi, sếp đổi được sau.
+
+1. Năng lượng là tiền ảo theo Figma GĐ2 (kiếm từ nhiệm vụ, rương; tiêu ở cửa hàng). GĐ1 từng chốt "thanh năng lượng là thanh tiến độ bài học" (plan GĐ1 mục 2, điểm 3).
+2. Năng lượng, cấp, nhiệm vụ và vật phẩm tính theo từng trung tâm, như XP.
+3. Ví AI theo (học sinh, trung tâm): credit mua ở app trung tâm nào chỉ dùng ở đó, và trung tâm đó nhận 20%.
+4. Giá gói AI là setting. Figma lệch nhau: gói 300 credit là 219.000đ ở V2-09 và 229.000đ ở V4-04.
+5. Phần 20% là tiền VND. Rút tiền: Moov chuyển khoản tay. Đổi sang credit theo `topup.vnd_per_credit`. Credit đổi từ doanh thu AI không tính vào mức nạp tối thiểu (chỉ tiền nạp qua cổng mới tính).
+6. Audio giọng nói của trẻ không lưu.
+7. Học sinh chỉ dùng được AI khi phụ huynh đã nạp credit và bật "Cho con dùng trợ lý AI" (mặc định bật).
+8. SPEAKING khi AI tắt hoặc hết credit: chỉ luyện, 0 điểm.
+9. Dịch bài giảng GĐ2 chỉ vi ↔ en.
+10. Thời gian học là thời gian app đo khi em đang mở bài tập. Giới hạn giờ học và giờ ngừng học theo giờ trung tâm. Nộp bài không bị chặn.
+11. Thông báo không hiện tên giáo viên.
+12. Không làm rương mua bằng năng lượng (tab "Rương" của V2-04).
+
+## 9. Việc bên kinh doanh cần bắt đầu ngay
+
+1. Thống nhất với bạn làm AI theo mục 6: thời gian giao engine, chi phí mỗi lượt.
+2. Mở tài khoản PayPal Business, Stripe và chọn nhà cung cấp VietQR.
+3. Chốt giá AI Credit, tỉ lệ chia, cách chi trả 20% cho trung tâm (hợp đồng, hoá đơn, thuế).
+4. Điều khoản và Chính sách bảo mật: AI xử lý giọng nói của trẻ, phụ huynh trả tiền, chế độ phụ huynh (luật sư duyệt).
+5. Ảnh vật phẩm cửa hàng và ảnh thế giới mới.
+
+## 10. Kiểm tra
+
+**Mỗi lát api:**
+- `cd api && bash ./gradlew test` (toàn bộ), gồm `ModularityTests`.
+- Test "trung tâm A không đọc, không sửa được dữ liệu của B" cho mọi endpoint `/admin` mới.
+- `QueryCounter` cho mọi danh sách mới.
+- Test song song bằng thread thật cho mọi sổ (năng lượng, ví AI, doanh thu AI).
+- `npm run gen:api` khi đổi DTO.
+
+**Ca bắt buộc:**
+- Lát 0: SĐT trả `EMAIL_REQUIRED`; đăng nhập bằng email chạy; api khởi động không cần biến Zalo.
+- B12: bấm nhận thưởng hai lần chỉ cộng một lần.
+- B14, B18: `LearningIT` gài chuỗi "secret": thẻ, gợi ý, SPEAKING không lộ đáp án.
+- B16: PIN sai 5 lần bị khoá; OTP đăng nhập không dùng được để đặt PIN và ngược lại; cookie `moov_pm` từ máy khác bị từ chối; quá giờ trả `STUDY_LIMIT_REACHED`.
+- B17: IPN `STUDENT_AI` cộng ví và 20% đúng một lần; IPN `CENTER_CREDIT` giữ nguyên hành vi; IPN gửi lặp; đơn sai số tiền.
+- B18: AI lỗi thì hoàn credit và trả lượt hạn mức; chờ 30 giây giữa hai lượt; trần lượt mỗi ngày; công tắc tắt AI.
+- B21: webhook sai chữ ký bị từ chối.
+
+**Mỗi lát UI:** `cd web && npm run lint && npm run typecheck && npm run build`, `npm run e2e` (stack dev), chụp so với Figma.
+
+**Cuối GĐ2,** chạy tay trên dev: em hết credit → phụ huynh mở link → VNPAY sandbox → IPN → em dùng gợi ý → nhật ký AI của phụ huynh có lượt đó → trung tâm thấy 20% → đổi sang credit.
