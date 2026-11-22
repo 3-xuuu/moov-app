@@ -33,6 +33,22 @@ class OtpService {
     record Sent(int resendAfterSeconds, int expiresInSeconds) {
     }
 
+    /**
+     * Mục đích của OTP (B16). Mỗi mục đích có hạn mức riêng (khoá {@code keyPrefix}) và chỉ dùng được cho đúng mục đích: OTP đăng nhập
+     * không đặt được PIN và ngược lại. {@code LOGIN} giữ nguyên tiền tố cũ nên hạn mức đăng nhập không đổi.
+     */
+    enum Purpose {
+        LOGIN("student-otp", "student-otp"), PARENT_PIN("parent-pin-otp", "parent-pin-otp");
+
+        final String template;
+        final String keyPrefix;
+
+        Purpose(String template, String keyPrefix) {
+            this.template = template;
+            this.keyPrefix = keyPrefix;
+        }
+    }
+
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
     private final RateLimiter limiter;
@@ -54,28 +70,32 @@ class OtpService {
 
     /** @param locale ngôn ngữ của email: vi hoặc en */
     Sent request(Identifier identifier, String locale, String clientIp) {
+        return request(Purpose.LOGIN, identifier, locale, clientIp);
+    }
+
+    Sent request(Purpose purpose, Identifier identifier, String locale, String clientIp) {
         String idx = accounts.index(identifier);
         // Các bộ đếm chạy NGOÀI transaction (RateLimiter): lượt bị từ chối vẫn được tính, nên không né được bằng cách lặp.
-        limiter.check(RateLimiter.key("student-otp:ip", clientIp), properties.otpPerIpPerDay(), Duration.ofDays(1));
-        if (!limiter.tryAcquire("student-otp:resend:" + idx, 1, properties.otpResend())) {
+        limiter.check(RateLimiter.key(purpose.keyPrefix + ":ip", clientIp), properties.otpPerIpPerDay(), Duration.ofDays(1));
+        if (!limiter.tryAcquire(purpose.keyPrefix + ":resend:" + idx, 1, properties.otpResend())) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "OTP_RESEND_TOO_SOON", "Hãy đợi một lát rồi gửi lại mã.");
         }
-        limiter.check("student-otp:target:" + idx, properties.otpPerTargetPerDay(), Duration.ofDays(1));
+        limiter.check(purpose.keyPrefix + ":target:" + idx, properties.otpPerTargetPerDay(), Duration.ofDays(1));
 
         String code = "%06d".formatted(RANDOM.nextInt(1_000_000));
         UUID challengeId = UUID.randomUUID();
         tx.executeWithoutResult(status -> {
             jdbc.sql("""
-                            INSERT INTO otp_challenges (id, channel, target_idx, code_hash, expires_at)
-                            VALUES (:id, :channel, :idx, :hash, now() + make_interval(secs => CAST(:ttl AS double precision)))""")
-                    .param("id", challengeId)
+                            INSERT INTO otp_challenges (id, channel, target_idx, code_hash, expires_at, purpose)
+                            VALUES (:id, :channel, :idx, :hash, now() + make_interval(secs => CAST(:ttl AS double precision)), :purpose)""")
+                    .param("id", challengeId).param("purpose", purpose.name())
                     .param("channel", identifier.channel().name())
                     .param("idx", idx)
                     .param("hash", pii.otpHash(challengeId.toString(), code))
                     .param("ttl", properties.otpTtl().toSeconds())
                     .update();
             // Email đi qua hàng đợi trong cùng transaction: worker gửi sau commit, lỗi SMTP thì thử lại (module notification).
-            emailOutbox.enqueue(identifier.value(), "student-otp", locale, Map.of("code", code, "minutes", properties.otpTtl().toMinutes()));
+            emailOutbox.enqueue(identifier.value(), purpose.template, locale, Map.of("code", code, "minutes", properties.otpTtl().toMinutes()));
         });
         return new Sent((int) properties.otpResend().toSeconds(), (int) properties.otpTtl().toSeconds());
     }
@@ -87,11 +107,15 @@ class OtpService {
      * @throws ApiException 400 {@code OTP_EXPIRED} (không có mã còn hiệu lực), 400 {@code OTP_INVALID}, 429 {@code OTP_TOO_MANY_ATTEMPTS}
      */
     void verify(Identifier identifier, String code, String clientIp) {
+        verify(Purpose.LOGIN, identifier, code, clientIp);
+    }
+
+    void verify(Purpose purpose, Identifier identifier, String code, String clientIp) {
         // Mỗi IP thử OTP tối đa N lần trong 15 phút (mặc định 30), ngoài giới hạn 5 lần của từng OTP.
-        limiter.check(RateLimiter.key("student-otp-verify:ip", clientIp), properties.otpVerifyPerIpPerQuarterHour(), Duration.ofMinutes(15));
+        limiter.check(RateLimiter.key(purpose.keyPrefix + "-verify:ip", clientIp), properties.otpVerifyPerIpPerQuarterHour(), Duration.ofMinutes(15));
         String idx = accounts.index(identifier);
 
-        Outcome outcome = tx.execute(status -> check(idx, code));
+        Outcome outcome = tx.execute(status -> check(purpose, idx, code));
         switch (outcome) {
             case OK -> {
             }
@@ -103,14 +127,14 @@ class OtpService {
 
     private enum Outcome {OK, NONE, LOCKED, WRONG}
 
-    private Outcome check(String idx, String submitted) {
+    private Outcome check(Purpose purpose, String idx, String submitted) {
         record Challenge(UUID id, String hash) {
         }
         Optional<UUID> latest = jdbc.sql("""
                         SELECT id FROM otp_challenges
-                         WHERE target_idx = :idx AND consumed_at IS NULL AND expires_at > now()
+                         WHERE target_idx = :idx AND purpose = :purpose AND consumed_at IS NULL AND expires_at > now()
                          ORDER BY created_at DESC LIMIT 1""")
-                .param("idx", idx).query(UUID.class).optional();
+                .param("idx", idx).param("purpose", purpose.name()).query(UUID.class).optional();
         if (latest.isEmpty()) {
             return Outcome.NONE;
         }

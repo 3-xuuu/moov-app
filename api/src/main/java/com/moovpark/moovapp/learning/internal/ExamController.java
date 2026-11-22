@@ -34,12 +34,14 @@ class ExamController {
     private final CurrentTenant tenant;
     private final CenterLookup centers;
     private final ExamService exams;
+    private final StudyGate gate;
 
-    ExamController(StudentDevices devices, CurrentTenant tenant, CenterLookup centers, ExamService exams) {
+    ExamController(StudentDevices devices, CurrentTenant tenant, CenterLookup centers, ExamService exams, StudyGate gate) {
         this.devices = devices;
         this.tenant = tenant;
         this.centers = centers;
         this.exams = exams;
+        this.gate = gate;
     }
 
     record AnswerRequest(@NotNull JsonNode answer) {
@@ -49,6 +51,8 @@ class ExamController {
     @PostMapping("/courses/{courseId}/lessons/{lessonId}/exam/start")
     ExamService.ExamState start(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID lessonId) {
         UUID studentId = devices.requireActive(request);
+        // Giới hạn của phụ huynh (B16): chặn BẮT ĐẦU (hay mở lại) thi; lưu nháp và nộp bài vẫn được, để không mất câu trả lời.
+        gate.require(studentId, centerId());
         return exams.start(studentId, centerId(), courseId, lessonId);
     }
 

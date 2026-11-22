@@ -58,6 +58,32 @@ class EmailTemplatesTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void parentWeeklyReportIsRenderedInBothLanguagesWithTheCenterNameEscapedAndOutOfTheSubject() {
+        Map<String, Object> params = Map.of("centerName", "Bee <b>English</b>", "weekLabel", "09/11 – 15/11/2026", "minutes", 90, "minutesDelta", "+30", "lessonsDone", 4,
+                "accuracy", "80%", "streak", 3, "appUrl", "https://bee.app.moovpark.com/");
+        EmailTemplates.Rendered vi = templates.render(email("parent-weekly-report", "vi", params));
+        EmailTemplates.Rendered en = templates.render(email("parent-weekly-report", "en", params));
+
+        assertThat(vi.subject()).contains("Báo cáo học tập tuần").doesNotContain("Bee");
+        assertThat(en.subject()).contains("weekly learning report").doesNotContain("Bee");
+        assertThat(vi.html()).contains("90 phút").contains("(+30 phút so với tuần trước)").contains("Bài học đã xong: <b>4</b>").contains("80%").contains("3 ngày")
+                .contains("https://bee.app.moovpark.com/").contains("không xác minh").contains("Bee &lt;b&gt;English&lt;/b&gt;");
+        assertThat(en.html()).contains("90 min").contains("Lessons completed").contains("does not verify");
+        assertThat(vi.html()).doesNotContain("<b>English</b>");
+    }
+
+    @Test
+    void parentPinOtpIsRenderedInBothLanguagesAndSaysWhatTheCodeIsFor() {
+        Map<String, Object> params = Map.of("code", "123456", "minutes", 5);
+        EmailTemplates.Rendered vi = templates.render(email("parent-pin-otp", "vi", params));
+        EmailTemplates.Rendered en = templates.render(email("parent-pin-otp", "en", params));
+        assertThat(vi.subject()).contains("PIN phụ huynh").contains("123456");
+        assertThat(en.subject()).contains("parent PIN").contains("123456");
+        assertThat(vi.html()).contains("PIN phụ huynh").contains("kể cả con");
+        assertThat(en.html()).contains("parent PIN").contains("including your child");
+    }
+
     private static final Map<String, Object> INVITE = Map.of(
             "fullName", "Nguyễn Thị Lan", "inviterName", "Chủ <i>Bee</i>", "centerName", "Bee <b>English</b>",
             "centerUrl", "https://bee.app.moovpark.com/admin", "acceptUrl", "https://app.moovpark.com/accept-invite?token=abc&needsPassword=1");

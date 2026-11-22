@@ -122,6 +122,8 @@ class RankUpNotifier {
                 .param("center", centerId).param("week", week)
                 .query((rs, i) -> new Row(rs.getObject("student_id", UUID.class), rs.getInt("rnk"), (Integer) rs.getObject("previous"))).list();
         if (rows.isEmpty()) {
+            // Không còn ai trong bảng (hết biệt danh hay bị ẩn): xoá cả lần chụp cũ, nếu không em quay lại sẽ được so với hạng của nhiều ngày trước.
+            jdbc.sql("DELETE FROM weekly_rank_snapshots WHERE center_id = :center AND week_start = :week").param("center", centerId).param("week", week).update();
             return 0;
         }
         List<Map<String, Object>> snapshot = new ArrayList<>();
@@ -158,5 +160,10 @@ class RankUpNotifier {
                         SELECT :center, :week, t.student_id, t.rank, :today FROM jsonb_to_recordset(CAST(:rows AS jsonb)) AS t(student_id uuid, rank integer)
                         ON CONFLICT (center_id, week_start, student_id) DO UPDATE SET rank = EXCLUDED.rank, snapshot_on = EXCLUDED.snapshot_on""")
                 .param("center", centerId).param("week", week).param("today", today).param("rows", json).update();
+        // Em rơi khỏi bảng (ẩn, xoá biệt danh) thì bỏ lần chụp của em: quay lại trong tuần là em mới lọt vào, không so với hạng cũ.
+        jdbc.sql("""
+                        DELETE FROM weekly_rank_snapshots WHERE center_id = :center AND week_start = :week
+                           AND student_id NOT IN (SELECT t.student_id FROM jsonb_to_recordset(CAST(:rows AS jsonb)) AS t(student_id uuid))""")
+                .param("center", centerId).param("week", week).param("rows", json).update();
     }
 }

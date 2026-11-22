@@ -249,8 +249,17 @@ class Vocab {
             List<Row> first = rows(studentId, centerId, courseId, filter, trimmed, like, 1, 0);
             total = first.isEmpty() ? 0 : first.get(0).total();
         }
+        // Chỉ ký cho khoá còn được dạy (có bản xuất bản) và em còn hạn: hết hạn hay bị gỡ thì sổ vẫn hiện chữ, không còn hình và tiếng của khoá trả phí.
+        // Chỉ id media của các dòng thuộc khoá được ký mới đi vào câu ký: ký theo trung tâm soạn nên id của khoá hết hạn cùng trung tâm cũng ra URL.
+        Instant now = Instant.now();
+        Set<UUID> active = enrollments.list(studentId, centerId).stream().filter(e -> e.activeAt(now)).map(StudentEnrollments.Entitlement::courseId)
+                .filter(outlines::containsKey).collect(java.util.stream.Collectors.toSet());
+        Set<UUID> signable = rows.stream().map(r -> r.item().courseId()).filter(active::contains).collect(java.util.stream.Collectors.toSet());
         Set<UUID> mediaIds = new HashSet<>();
         for (Row row : rows) {
+            if (!signable.contains(row.item().courseId())) {
+                continue;
+            }
             if (row.imageId() != null) {
                 mediaIds.add(row.imageId());
             }
@@ -258,16 +267,12 @@ class Vocab {
                 mediaIds.add(row.audioId());
             }
         }
-        // Chỉ ký cho khoá còn được dạy (có bản xuất bản) và em còn hạn: hết hạn hay bị gỡ thì sổ vẫn hiện chữ, không còn hình và tiếng của khoá trả phí.
-        Instant now = Instant.now();
-        Set<UUID> active = enrollments.list(studentId, centerId).stream().filter(e -> e.activeAt(now)).map(StudentEnrollments.Entitlement::courseId)
-                .filter(outlines::containsKey).collect(java.util.stream.Collectors.toSet());
-        Set<UUID> signable = rows.stream().map(r -> r.item().courseId()).filter(active::contains).collect(java.util.stream.Collectors.toSet());
         Map<UUID, String> urls = published.mediaUrls(signable, mediaIds);
         List<VocabItem> items = rows.stream().map(r -> {
             VocabItem i = r.item();
-            return new VocabItem(i.termKey(), i.courseId(), i.term(), i.meaning(), i.phonetic(), i.example(), r.imageId() == null ? null : urls.get(r.imageId()),
-                    r.audioId() == null ? null : urls.get(r.audioId()), i.seenCount(), i.wrongCount(), i.streak(), i.mastered());
+            boolean sign = signable.contains(i.courseId());
+            return new VocabItem(i.termKey(), i.courseId(), i.term(), i.meaning(), i.phonetic(), i.example(), sign && r.imageId() != null ? urls.get(r.imageId()) : null,
+                    sign && r.audioId() != null ? urls.get(r.audioId()) : null, i.seenCount(), i.wrongCount(), i.streak(), i.mastered());
         }).toList();
         return new VocabBook(courses, new PageResponse<>(items, paging.page(), paging.size(), total));
     }

@@ -240,8 +240,13 @@ public class ActivityCodec {
     private ActivityContent.Flashcards checkFlashcards(ActivityContent.Flashcards flashcards) {
         for (ActivityContent.Flashcards.Card card : flashcards.cards()) {
             // NFKC có thể nở một ký tự thành nhiều (U+FDFA ra 18): khoá của sổ tay có trần (ck_vocab_entries_key).
-            if (termKey(card.front()).length() > MAX_TERM_KEY) {
+            String key = termKey(card.front());
+            if (key.length() > MAX_TERM_KEY) {
                 throw invalid("từ quá dài sau khi chuẩn hoá: " + card.front().strip());
+            }
+            // NBSP, U+2007, U+202F qua được @NotBlank nhưng NFKC đổi thành khoảng trắng nên khoá rỗng: sổ tay không có khoá nào để ghi.
+            if (key.isEmpty()) {
+                throw invalid("mặt trước của thẻ không có chữ nào");
             }
         }
         requireDistinct("id thẻ", flashcards.cards().stream().map(ActivityContent.Flashcards.Card::id).toList());

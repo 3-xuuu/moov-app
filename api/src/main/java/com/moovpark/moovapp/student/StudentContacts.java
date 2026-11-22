@@ -13,4 +13,7 @@ public interface StudentContacts {
 
     /** Dạng che của từng học sinh, một câu SELECT cho cả danh sách. Id không có thì vắng trong kết quả. */
     Map<UUID, String> masked(Collection<UUID> studentIds);
+
+    /** Chỉ EMAIL dạng che ({@code a•••@gmail.com}): tài khoản cũ chỉ có SĐT vắng trong kết quả. Cho chỗ nói "thư sẽ gửi tới đâu" (báo cáo tuần). */
+    Map<UUID, String> maskedEmails(Collection<UUID> studentIds);
 }

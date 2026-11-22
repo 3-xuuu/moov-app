@@ -41,6 +41,12 @@ final class SettingValidator {
             case "leaderboard.keep_weeks" -> integer(key, value, 2, 520);
             case "leaderboard.week_top_count" -> integer(key, value, 1, 20);
             case "vocab.mastery_streak" -> integer(key, value, 1, 20);
+            case "parent.pin_lock_failures" -> integer(key, value, 1, 20);
+            case "parent.pin_lock_minutes" -> integer(key, value, 1, 1_440);
+            case "parent.pin_max_failures" -> integer(key, value, 1, 200);
+            case "parent.session_minutes" -> integer(key, value, 1, 240);
+            case "parent.curfew_until_hour" -> integer(key, value, 0, 12);
+            case "parent.weekly_report_hour" -> integer(key, value, 0, 23);
             case "notification.keep_days" -> integer(key, value, 7, 3_650);
             case "notification.new_content_days" -> integer(key, value, 1, 30);
             case "leaderboard.rank_up_min" -> integer(key, value, 1, 100);

@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/parent/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["parentSettings"];
+        put: operations["updateParentSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/nickname": {
         parameters: {
             query?: never;
@@ -318,6 +334,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["claimQuest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/parent/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["unlockParentMode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/parent/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["setParentPin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/parent/pin/otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requestParentPinOtp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/parent/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["lockParentMode"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1148,6 +1228,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["learn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/parent/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["parentStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/parent/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["parentOverview"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2072,6 +2184,23 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        UpdateRequest: {
+            /** Format: int32 */
+            dailyLimitMinutes?: number;
+            curfewFrom?: string;
+            leaderboardHidden: boolean;
+            aiEnabled: boolean;
+            weeklyReport: boolean;
+        };
+        FamilySettings: {
+            /** Format: int32 */
+            dailyLimitMinutes?: number;
+            curfewFrom?: string;
+            leaderboardHidden?: boolean;
+            aiEnabled?: boolean;
+            weeklyReport?: boolean;
+            emailHint?: string;
+        };
         NicknameRequest: {
             nickname: string;
         };
@@ -2231,6 +2360,26 @@ export interface components {
             /** Format: int32 */
             energyBalance?: number;
             alreadyClaimed?: boolean;
+        };
+        UnlockRequest: {
+            pin: string;
+        };
+        UnlockResult: {
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        SetPinRequest: {
+            code: string;
+            pin: string;
+        };
+        ParentPinOtpRequest: {
+            locale?: string;
+        };
+        ParentPinOtpSent: {
+            /** Format: int32 */
+            resendAfterSeconds?: number;
+            /** Format: int32 */
+            expiresInSeconds?: number;
         };
         ReadRequest: {
             ids?: number[];
@@ -2831,6 +2980,118 @@ export interface components {
             frame?: string;
             theme?: string;
             badges?: components["schemas"]["BadgeView"][];
+        };
+        ParentPinStatus: {
+            hasPin?: boolean;
+            unlocked?: boolean;
+            /** Format: date-time */
+            lockedUntil?: string;
+            resetRequired?: boolean;
+            emailHint?: string;
+        };
+        BadgeSummary: {
+            /** Format: int32 */
+            opened?: number;
+            /** Format: int32 */
+            total?: number;
+            earned?: string[];
+        };
+        DayMinutes: {
+            /** Format: date */
+            day?: string;
+            /** Format: int32 */
+            minutes?: number;
+        };
+        FirstTryAccuracy: {
+            /** Format: int32 */
+            percent?: number;
+            /** Format: int32 */
+            previousPercent?: number;
+            /** Format: int32 */
+            scored?: number;
+        };
+        Garden: {
+            /** Format: int32 */
+            percent?: number;
+            /** Format: int32 */
+            stage?: number;
+        };
+        LessonInsight: {
+            /** Format: uuid */
+            courseId?: string;
+            /** Format: uuid */
+            lessonId?: string;
+            lessonTitle?: string;
+            courseTitle?: string;
+            /** Format: int32 */
+            scored?: number;
+            /** Format: int32 */
+            correct?: number;
+            /** Format: int32 */
+            percent?: number;
+        };
+        OverviewRange: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            /** Format: int32 */
+            days?: number;
+        };
+        ParentCourse: {
+            /** Format: uuid */
+            courseId?: string;
+            title?: string;
+            world?: string;
+            /** Format: int32 */
+            lessonsDone?: number;
+            /** Format: int32 */
+            lessonsTotal?: number;
+            /** Format: int32 */
+            percent?: number;
+            /** Format: date-time */
+            accessEnd?: string;
+            /** Format: int32 */
+            daysLeft?: number;
+            expired?: boolean;
+        };
+        ParentOverview: {
+            range?: components["schemas"]["OverviewRange"];
+            minutes?: components["schemas"]["DayMinutes"][];
+            /** Format: int32 */
+            totalMinutes?: number;
+            /** Format: int32 */
+            previousMinutes?: number;
+            streak?: components["schemas"]["Streak"];
+            /** Format: int32 */
+            lessonsDone?: number;
+            /** Format: int32 */
+            previousLessonsDone?: number;
+            /** Format: int32 */
+            lessonsDoneAll?: number;
+            /** Format: int32 */
+            lessonsTotal?: number;
+            accuracy?: components["schemas"]["FirstTryAccuracy"];
+            courses?: components["schemas"]["ParentCourse"][];
+            badges?: components["schemas"]["BadgeSummary"];
+            garden?: components["schemas"]["Garden"];
+            skills?: components["schemas"]["SkillScore"][];
+            strengths?: components["schemas"]["LessonInsight"][];
+            needsWork?: components["schemas"]["LessonInsight"][];
+        };
+        SkillScore: {
+            name?: string;
+            /** Format: int32 */
+            percent?: number;
+            /** Format: int32 */
+            exams?: number;
+        };
+        Streak: {
+            /** Format: int32 */
+            current?: number;
+            /** Format: int32 */
+            best?: number;
+            activeToday?: boolean;
         };
         NotificationFeed: {
             items?: components["schemas"]["NotificationItem"][];
@@ -3720,6 +3981,50 @@ export interface operations {
             };
         };
     };
+    parentSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FamilySettings"];
+                };
+            };
+        };
+    };
+    updateParentSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FamilySettings"];
+                };
+            };
+        };
+    };
     setNickname: {
         parameters: {
             query?: never;
@@ -4361,6 +4666,94 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["RewardClaim"];
                 };
+            };
+        };
+    };
+    unlockParentMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnlockRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UnlockResult"];
+                };
+            };
+        };
+    };
+    setParentPin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPinRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    requestParentPinOtp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ParentPinOtpRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ParentPinOtpSent"];
+                };
+            };
+        };
+    };
+    lockParentMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -5764,6 +6157,48 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    parentStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ParentPinStatus"];
+                };
+            };
+        };
+    };
+    parentOverview: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ParentOverview"];
                 };
             };
         };

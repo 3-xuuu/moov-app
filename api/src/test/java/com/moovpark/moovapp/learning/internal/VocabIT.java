@@ -261,6 +261,35 @@ class VocabIT {
     }
 
     @Test
+    void anExpiredCourseKeepsItsWordsButLosesItsMediaEvenWhenAnotherCourseOfTheSameCenterIsActive() throws Exception {
+        UUID image = uploadImage();
+        UUID activityC = addCards("Thẻ C", "{\"cards\":[{\"front\":\"fish\",\"back\":\"con cá\",\"imageMediaId\":\"" + image + "\"}]}");
+        staff(post(base() + "/publish"), Map.of()).andExpect(status().isOk());
+        submit(anna, activityC, "{}").andExpect(status().isOk());
+        // Khoá thứ hai của cùng trung tâm, còn hạn, có từ riêng (cùng một người dùng, media của trung tâm này nằm chung).
+        UUID course1 = course;
+        UUID second = UUID.fromString(body(staff(post("/api/admin/courses"), Map.of("title", "Movers")).andExpect(status().isCreated())).get("id").asText());
+        course = second;
+        JsonNode tree = body(staff(post(base() + "/modules"), Map.of("title", "Unit 1")).andExpect(status().isCreated()));
+        UUID module2 = UUID.fromString(tree.get("modules").get(0).get("id").asText());
+        staff(post(base() + "/modules/" + module2 + "/lessons"), Map.of("title", "Bài", "kind", "STANDARD")).andExpect(status().isCreated());
+        UUID lesson2 = jdbc.queryForObject("SELECT id FROM lessons WHERE module_id = ?", UUID.class, module2);
+        JsonNode created = body(staff(post(base() + "/lessons/" + lesson2 + "/activities"), Map.of("type", "FLASHCARD", "title", "Thẻ", "content",
+                json.readTree("{\"cards\":[{\"front\":\"owl\",\"back\":\"cú\",\"imageMediaId\":\"" + image + "\"}]}"))).andExpect(status().isCreated()));
+        UUID activity2 = UUID.fromString(created.get("modules").get(0).get("lessons").get(0).get("activities").get(0).get("id").asText());
+        staff(post(base() + "/publish"), Map.of()).andExpect(status().isOk());
+        enroll(anna, centerA);
+        submit(anna, activity2, "{}").andExpect(status().isOk());
+        jdbc.update("UPDATE enrollments SET access_start = now() - interval '10 days', access_end = now() - interval '1 day' WHERE student_id = ? AND course_id = ?", anna.studentId(), course1);
+        mvc.perform(getS("/api/student/vocab?courseId=" + second, anna, "a")).andExpect(jsonPath("$.entries.items[0].imageUrl").isString()); // khoá còn hạn: có hình
+        mvc.perform(getS("/api/student/vocab?q=fish", anna, "a")).andExpect(jsonPath("$.entries.items[0].term").value("fish")).andExpect(jsonPath("$.entries.items[0].imageUrl").doesNotExist());
+        // Cả hai khoá cùng một trang: hình của khoá hết hạn vẫn không lộ dù cùng id media với khoá còn hạn.
+        mvc.perform(getS("/api/student/vocab", anna, "a")).andExpect(jsonPath("$.entries.items[?(@.term == 'fish')].imageUrl").value(org.hamcrest.Matchers.contains((Object) null)))
+                .andExpect(jsonPath("$.entries.items[?(@.term == 'owl')].imageUrl").isNotEmpty());
+        course = course1;
+    }
+
+    @Test
     void anotherStudentOrAnotherCenterSeesNoneOfIt() throws Exception {
         submit(anna, activityA, "{}").andExpect(status().isOk());
         mvc.perform(getS("/api/student/vocab", bob, "a")).andExpect(jsonPath("$.courses.length()").value(0)).andExpect(jsonPath("$.entries.total").value(0));

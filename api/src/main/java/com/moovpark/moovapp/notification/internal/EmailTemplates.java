@@ -93,6 +93,14 @@ class EmailTemplates {
                     : otp("Mã đăng nhập Moov App: " + e(p, "code"),
                     "Mã đăng nhập của bạn là:", p,
                     "Mã hết hạn sau " + e(p, "minutes") + " phút. Không chia sẻ mã này cho ai. Nếu bạn không yêu cầu, hãy bỏ qua email này.");
+            // OTP đặt hoặc đặt lại PIN phụ huynh (B16): nói rõ mã dùng để làm gì, để người nhận (thường là phụ huynh) không nhầm với mã đăng nhập.
+            case "parent-pin-otp" -> en
+                    ? otp("Your Moov App parent PIN code: " + e(p, "code"),
+                    "Your code to set or reset the parent PIN is:", p,
+                    "The code expires in " + e(p, "minutes") + " minutes. Never share it with anyone, including your child. If you did not ask for it, ignore this email.")
+                    : otp("Mã đặt PIN phụ huynh Moov App: " + e(p, "code"),
+                    "Mã để đặt hoặc đặt lại PIN phụ huynh của bạn là:", p,
+                    "Mã hết hạn sau " + e(p, "minutes") + " phút. Không chia sẻ mã này cho ai, kể cả con. Nếu bạn không yêu cầu, hãy bỏ qua email này.");
             // Mã kích hoạt trung tâm gửi cho phụ huynh (B7). Tiêu đề không chèn tên trung tâm (người dùng nhập, và là header
             // thư): trung tâm có thể đặt tên để lừa phụ huynh. Mã dạng XXXX-XXXX-XXXX-XXXX, link ghép từ activateUrl + mã.
             case "activation-code" -> en
@@ -121,10 +129,45 @@ class EmailTemplates {
                             + "Tiến độ học vẫn được giữ. Để học tiếp, hãy nhập mã gia hạn của trung tâm:",
                     p, "activateUrl", "Nhập mã gia hạn",
                     "Nếu không muốn gia hạn, hãy bỏ qua email này. " + CENTER_NAME_NOTE_VI);
+            // Báo PIN phụ huynh vừa đổi (B16): không có link hay mã, chỉ thông báo.
+            case "parent-pin-changed" -> en
+                    ? simple("The parent PIN on Moov App was changed", "Hello,",
+                    "The parent PIN of your Moov App account was just set or changed. If this was you, no action is needed. If it was not, ask your center for help and check who can read this mailbox.")
+                    : simple("PIN phụ huynh trên Moov App vừa được đổi", "Xin chào,",
+                    "PIN phụ huynh của tài khoản Moov App vừa được đặt hoặc đổi. Nếu là bạn thì không cần làm gì. Nếu không phải, hãy báo trung tâm và kiểm tra ai đọc được hộp thư này.");
+            // Báo cáo tuần cho phụ huynh (B16). Tiêu đề không chèn tên trung tâm (người dùng nhập, và là header thư). Số liệu do hệ thống tính.
+            case "parent-weekly-report" -> en
+                    ? layout("Your child's weekly learning report on Moov App",
+                    "Hello,",
+                    "Here is how your child learned at <b>" + e(p, "centerName") + "</b> during " + e(p, "weekLabel") + ":<ul>"
+                            + "<li>Learning time: <b>" + e(p, "minutes") + " min</b> (" + e(p, "minutesDelta") + " min vs last week)</li>"
+                            + "<li>Lessons completed: <b>" + e(p, "lessonsDone") + "</b></li>"
+                            + "<li>First-try accuracy: <b>" + e(p, "accuracy") + "</b></li>"
+                            + "<li>Current streak: <b>" + e(p, "streak") + " day(s)</b></li></ul>",
+                    p, "appUrl", "Open the app",
+                    "Turn this email off in the parent settings. " + CENTER_NAME_NOTE_EN)
+                    : layout("Báo cáo học tập tuần của con trên Moov App",
+                    "Xin chào,",
+                    "Tuần " + e(p, "weekLabel") + ", con học tại <b>" + e(p, "centerName") + "</b> như sau:<ul>"
+                            + "<li>Thời gian học: <b>" + e(p, "minutes") + " phút</b> (" + e(p, "minutesDelta") + " phút so với tuần trước)</li>"
+                            + "<li>Bài học đã xong: <b>" + e(p, "lessonsDone") + "</b></li>"
+                            + "<li>Tỉ lệ đúng lần đầu: <b>" + e(p, "accuracy") + "</b></li>"
+                            + "<li>Chuỗi ngày học: <b>" + e(p, "streak") + " ngày</b></li></ul>",
+                    p, "appUrl", "Mở app",
+                    "Tắt email này ở cài đặt chế độ phụ huynh. " + CENTER_NAME_NOTE_VI);
             // Nhắc trung tâm chưa nạp đủ mức tối thiểu (B9). Tiêu đề không chèn tên trung tâm (người dùng nhập).
             case "min-topup-reminder" -> minTopupReminder(en, p);
             default -> throw new IllegalArgumentException("Không có mẫu email: " + email.template());
         };
+    }
+
+    private static Rendered simple(String subject, String greeting, String body) {
+        String html = """
+                <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#1f2937">
+                  <p>%s</p>
+                  <p>%s</p>
+                </div>""".formatted(greeting, body);
+        return new Rendered(subject, html);
     }
 
     private static Rendered layout(String subject, String greeting, String intro, Map<String, Object> params,

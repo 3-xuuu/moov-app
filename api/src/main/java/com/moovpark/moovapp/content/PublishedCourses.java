@@ -215,8 +215,8 @@ public class PublishedCourses {
         Map<String, VocabTerm> byKey = new LinkedHashMap<>();
         for (ActivityContent.Flashcards.Card card : cards.cards()) {
             String key = ActivityCodec.termKey(card.front());
-            if (key.length() > ActivityCodec.MAX_TERM_KEY) {
-                continue; // bài lưu trước B14 có thể có từ dài bất thường: không ghi vào sổ thay vì làm hỏng lần nộp
+            if (key.isEmpty() || key.length() > ActivityCodec.MAX_TERM_KEY) {
+                continue; // bài lưu trước B14 có thể có từ rỗng hay dài bất thường: không ghi vào sổ thay vì làm hỏng lần nộp
             }
             boolean wrong = again.contains(card.id()) || byKey.containsKey(key) && byKey.get(key).again();
             byKey.put(key, new VocabTerm(key, card.front(), card.back(), card.phonetic(), card.example(), card.imageMediaId(), card.audioMediaId(), wrong));

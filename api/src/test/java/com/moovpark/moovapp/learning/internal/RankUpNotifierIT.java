@@ -125,6 +125,21 @@ class RankUpNotifierIT {
     }
 
     @Test
+    void aStudentWhoDropsOutOfTheBoardAndComesBackIsNotComparedWithAStaleRank() {
+        notifier.runOnce(); // S5 hạng 5
+        jdbc.update("UPDATE student_stats SET leaderboard_hidden = true WHERE student_id = ?", students.get(4));
+        notifier.runOnce();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM weekly_rank_snapshots WHERE student_id = ?", Long.class, students.get(4))).isZero();
+        jdbc.update("UPDATE student_stats SET leaderboard_hidden = false WHERE student_id = ?", students.get(4));
+        xp(4, 900, THIS_WEEK); // quay lại ở hạng 1
+        assertThat(notifier.runOnce()).isZero(); // không báo "từ hạng 5 lên hạng 1" dựa trên lần chụp cũ
+        // Cả bảng rỗng thì dọn hết lần chụp của tuần.
+        jdbc.update("UPDATE student_stats SET nickname = NULL WHERE center_id = ?", center);
+        notifier.runOnce();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM weekly_rank_snapshots", Long.class)).isZero();
+    }
+
+    @Test
     void aStudentWhoJoinsTheBoardLaterIsNotAnnouncedFromNowhere() {
         jdbc.update("UPDATE student_stats SET nickname = NULL WHERE student_id = ?", students.get(4));
         notifier.runOnce();

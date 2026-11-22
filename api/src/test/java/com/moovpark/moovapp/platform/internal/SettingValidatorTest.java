@@ -8,6 +8,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -28,6 +30,20 @@ class SettingValidatorTest {
         assertThatThrownBy(() -> SettingValidator.validate(key, json(value)))
                 .as("%s = %s", key, value)
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("SETTING_INVALID"));
+    }
+
+    @Test
+    void parentModeSettingsHaveSensibleBounds() {
+        for (String key : List.of("parent.pin_lock_failures", "parent.pin_lock_minutes", "parent.pin_max_failures", "parent.session_minutes", "parent.curfew_until_hour", "parent.weekly_report_hour")) {
+            assertThatCode(() -> SettingValidator.validate(key, json("5"))).doesNotThrowAnyException();
+            assertRejected(key, "-1");
+            assertRejected(key, "\"5\"");
+        }
+        assertRejected("parent.pin_lock_failures", "0");
+        assertRejected("parent.session_minutes", "241");
+        assertRejected("parent.curfew_until_hour", "13");
+        assertRejected("parent.weekly_report_hour", "24");
+        assertThatCode(() -> SettingValidator.validate("parent.weekly_report_hour", json("0"))).doesNotThrowAnyException();
     }
 
     @Test

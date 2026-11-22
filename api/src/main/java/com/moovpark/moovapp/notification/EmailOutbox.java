@@ -25,6 +25,9 @@ public class EmailOutbox {
 
     /** Mẫu mà {@code code} trong payload là mã OTP còn hiệu lực: lưu bản mã hoá, không lưu bản rõ. */
     public static final String OTP_TEMPLATE = "student-otp";
+    /** OTP đặt hoặc đặt lại PIN phụ huynh (B16), gửi tới email tài khoản học sinh: cũng là mã còn hiệu lực nên cũng mã hoá và dọn nhanh. */
+    public static final String PARENT_PIN_OTP_TEMPLATE = "parent-pin-otp";
+    public static final Set<String> OTP_TEMPLATES = Set.of(OTP_TEMPLATE, PARENT_PIN_OTP_TEMPLATE);
     /**
      * Mẫu gửi mã kích hoạt cho phụ huynh (B7). {@code code} là bí mật (ai có mã là dùng được), nên cũng lưu bản mã hoá.
      * Link kích hoạt KHÔNG nằm trong payload: mẫu ghép từ {@code activateUrl} (không có mã) và {@code code} lúc dựng thư.
@@ -32,8 +35,12 @@ public class EmailOutbox {
     public static final String CODE_TEMPLATE = "activation-code";
     /** Nhắc khoá sắp hết hạn gửi tới email của tài khoản học sinh (B15). Không có bí mật trong payload, nhưng địa chỉ nhận là của gia đình. */
     public static final String EXPIRY_TEMPLATE = "course-expiring";
+    /** Báo cáo học tập tuần gửi tới email tài khoản học sinh (B16): có số liệu học của trẻ, nên cũng dọn nhanh sau khi gửi. */
+    public static final String WEEKLY_REPORT_TEMPLATE = "parent-weekly-report";
+    /** Báo PIN phụ huynh vừa được đặt hay đổi (B16): không có bí mật, chỉ để chủ email biết. */
+    public static final String PARENT_PIN_CHANGED_TEMPLATE = "parent-pin-changed";
     /** Mẫu gửi tới địa chỉ của gia đình học sinh: {@code EmailOutboxPurger} không giữ lâu sau khi gửi. */
-    public static final Set<String> FAMILY_ADDRESS_TEMPLATES = Set.of(CODE_TEMPLATE, EXPIRY_TEMPLATE);
+    public static final Set<String> FAMILY_ADDRESS_TEMPLATES = Set.of(CODE_TEMPLATE, EXPIRY_TEMPLATE, WEEKLY_REPORT_TEMPLATE, PARENT_PIN_CHANGED_TEMPLATE);
     public static final String ENCRYPTED_PREFIX = "enc:";
 
     /**
@@ -44,6 +51,7 @@ public class EmailOutbox {
      */
     private static final Map<String, Set<String>> SECRET_PARAMS = Map.of(
             OTP_TEMPLATE, Set.of("code"),
+            PARENT_PIN_OTP_TEMPLATE, Set.of("code"),
             CODE_TEMPLATE, Set.of("code"),
             "owner-welcome", Set.of("setPasswordUrl"),
             "admin-welcome", Set.of("setPasswordUrl"),
@@ -55,7 +63,7 @@ public class EmailOutbox {
      * Suy ra từ {@code SECRET_PARAMS} nên thêm mẫu mới ở một chỗ.
      */
     public static final Set<String> STAFF_TOKEN_TEMPLATES = SECRET_PARAMS.keySet().stream()
-            .filter(template -> !OTP_TEMPLATE.equals(template) && !CODE_TEMPLATE.equals(template))
+            .filter(template -> !OTP_TEMPLATES.contains(template) && !CODE_TEMPLATE.equals(template))
             .collect(Collectors.toUnmodifiableSet());
 
     /** AAD của bản mã một trường: chép bản mã của trường này sang trường khác thì không giải mã được. */

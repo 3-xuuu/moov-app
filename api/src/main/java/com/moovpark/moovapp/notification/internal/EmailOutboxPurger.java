@@ -21,8 +21,8 @@ class EmailOutboxPurger {
 
     @Scheduled(fixedDelayString = "PT2M", initialDelayString = "PT3M")
     void purge() {
-        jdbc.sql("DELETE FROM email_outbox WHERE template = :otp AND created_at < now() - interval '10 minutes'")
-                .param("otp", EmailOutbox.OTP_TEMPLATE).update();
+        jdbc.sql("DELETE FROM email_outbox WHERE template IN (:otp) AND created_at < now() - interval '10 minutes'")
+                .param("otp", EmailOutbox.OTP_TEMPLATES).update();
         // Email mã kích hoạt gửi cho phụ huynh (B7) và nhắc khoá sắp hết hạn (B15): địa chỉ nhận là của gia đình học sinh. Gửi xong thì giữ 1 giờ cho dễ điều
         // tra rồi xoá. Chưa gửi được sau 1 ngày (SMTP hỏng lâu; quá 6 lần thử là FAILED sau chừng một giờ) thì bỏ để địa chỉ
         // không nằm lại mãi: `activation_codes.sent_at` nghĩa là "đã xếp hàng gửi", không phải "đã tới hộp thư"; trung tâm

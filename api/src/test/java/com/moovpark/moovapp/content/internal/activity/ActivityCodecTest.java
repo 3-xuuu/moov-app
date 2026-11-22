@@ -88,6 +88,11 @@ class ActivityCodecTest {
     }
 
     @Test
+    void aFrontThatNormalisesToNothingIsRefusedSoTheNotebookAlwaysHasAKey() throws Exception {
+        assertInvalid(ActivityType.FLASHCARD, "{\"cards\":[{\"front\":\"\u00A0\u2007\u202F\",\"back\":\"x\"}]}", "không có chữ nào");
+    }
+
+    @Test
     void flashcardsRejectATermThatIsTooLongOnceNormalisedAndMalformedIds() throws Exception {
         assertInvalid(ActivityType.FLASHCARD, "{\"cards\":[{\"front\":\"" + "\uFDFA".repeat(20) + "\",\"back\":\"x\"}]}", "quá dài");
         assertInvalid(ActivityType.FLASHCARD, "{\"cards\":[{\"id\":\"a\",\"front\":\"cat\",\"back\":\"mèo\"},{\"id\":\"a\",\"front\":\"dog\",\"back\":\"chó\"}]}", "id thẻ bị trùng");

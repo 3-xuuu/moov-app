@@ -6,7 +6,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -65,6 +67,21 @@ public class StudentEnrollments {
                 .param("student", studentId).param("center", centerId)
                 .query((rs, i) -> entitlement(rs))
                 .list();
+    }
+
+    /**
+     * Các trung tâm mà từng em trong danh sách có quyền học (kể cả hết hạn), một câu SELECT cho cả danh sách: job báo cáo tuần (B16) duyệt từng
+     * trang học sinh mà không hỏi từng em một. Em chưa kích hoạt khoá nào vắng trong kết quả.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, List<UUID>> centerIdsOf(Collection<UUID> studentIds) {
+        Map<UUID, List<UUID>> out = new java.util.LinkedHashMap<>();
+        if (studentIds.isEmpty()) {
+            return out;
+        }
+        jdbc.sql("SELECT DISTINCT student_id, center_id FROM enrollments WHERE student_id IN (:ids) ORDER BY student_id, center_id").param("ids", studentIds)
+                .query((rs, i) -> out.computeIfAbsent(rs.getObject("student_id", UUID.class), k -> new java.util.ArrayList<>()).add(rs.getObject("center_id", UUID.class))).list();
+        return out;
     }
 
     /** Một em đang học một khoá ở một trung tâm. {@code id} là id dòng quyền học: con trỏ quét keyset của {@link #activeLearners}. */

@@ -25,6 +25,9 @@ class StudentCookies {
     static final String ACCESS = "moov_st";
     static final String REFRESH = "moov_sr";
     static final String DEVICE = "moov_dv";
+    /** Phiên chế độ phụ huynh (B16): chỉ đi kèm request tới /api/student/parent, sống theo setting {@code parent.session_minutes}. */
+    static final String PARENT = "moov_pm";
+    static final String PARENT_PATH = "/api/student/parent";
 
     /** Refresh cookie chỉ đi kèm request tới /api/student/auth. */
     static final String REFRESH_PATH = "/api/student/auth";
@@ -50,6 +53,14 @@ class StudentCookies {
 
     void writeDevice(HttpServletResponse response, UUID deviceUid) {
         add(response, build(DEVICE, deviceUid.toString(), "/", DEVICE_TTL));
+    }
+
+    void writeParent(HttpServletResponse response, String token, Duration ttl) {
+        add(response, build(PARENT, token, PARENT_PATH, ttl));
+    }
+
+    void clearParent(HttpServletResponse response) {
+        add(response, build(PARENT, "", PARENT_PATH, Duration.ZERO));
     }
 
     Optional<String> read(HttpServletRequest request, String name) {

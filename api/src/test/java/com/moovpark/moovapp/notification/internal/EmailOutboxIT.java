@@ -193,6 +193,20 @@ class EmailOutboxIT {
     }
 
     @Test
+    void parentPinOtpAndWeeklyReportEmailsAreCleanedLikeTheOtherFamilyMail() {
+        tx.executeWithoutResult(s -> {
+            outbox.enqueue("a@example.com", EmailOutbox.PARENT_PIN_OTP_TEMPLATE, "vi", Map.of("code", "123456", "minutes", 5));
+            outbox.enqueue("b@example.com", EmailOutbox.WEEKLY_REPORT_TEMPLATE, "vi", Map.of("centerName", "B", "minutes", 1));
+            outbox.enqueue("c@example.com", EmailOutbox.PARENT_PIN_OTP_TEMPLATE, "vi", Map.of("code", "654321", "minutes", 5));
+        });
+        assertThat(jdbc.queryForObject("SELECT payload->>'code' FROM email_outbox WHERE to_email = 'a@example.com'", String.class)).startsWith("enc:"); // mã đặt PIN được mã hoá
+        jdbc.update("UPDATE email_outbox SET created_at = now() - interval '11 minutes' WHERE to_email = 'a@example.com'"); // quá 10 phút: xoá như OTP đăng nhập
+        jdbc.update("UPDATE email_outbox SET status = 'SENT', sent_at = now() - interval '2 hours' WHERE to_email = 'b@example.com'"); // báo cáo đã gửi từ 2 giờ trước
+        purger.purge();
+        assertThat(jdbc.queryForList("SELECT to_email FROM email_outbox", String.class)).containsExactly("c@example.com");
+    }
+
+    @Test
     void sentCourseExpiringEmailsAreDeletedAfterAnHourToo() {
         Map<String, Object> params = Map.of("courseTitle", "A", "centerName", "B", "daysLeft", 3, "accessEnd", "01/12/2026", "activateUrl", "https://a.app.moovpark.com/activate");
         tx.executeWithoutResult(s -> {

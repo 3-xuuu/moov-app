@@ -368,6 +368,7 @@ class Gamification {
                                   FROM weekly_xp w
                                   JOIN student_stats s ON s.student_id = w.student_id AND s.center_id = w.center_id
                                  WHERE w.center_id = :center AND w.week_start = :week AND s.nickname IS NOT NULL
+                                   AND (NOT s.leaderboard_hidden OR w.student_id = :me)
                                    AND (CAST(:course AS uuid) IS NULL OR w.course_id = :course)
                                  GROUP BY w.student_id, s.nickname
                                 HAVING sum(w.xp) > 0) ranked

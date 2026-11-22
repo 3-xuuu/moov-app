@@ -25,6 +25,19 @@ class StudentContactDirectory implements StudentContacts {
 
     @Override
     @Transactional(readOnly = true)
+    public Map<UUID, String> maskedEmails(Collection<UUID> studentIds) {
+        Map<UUID, String> masked = new HashMap<>();
+        if (studentIds.isEmpty()) {
+            return masked;
+        }
+        jdbc.sql("SELECT id, email_enc FROM students WHERE id IN (:ids) AND email_enc IS NOT NULL").param("ids", studentIds)
+                .query((rs, i) -> masked.put(rs.getObject("id", UUID.class), new Identifier(Identifier.Channel.EMAIL, pii.decrypt(StudentAccounts.EMAIL_CONTEXT, rs.getBytes("email_enc"))).masked()))
+                .list();
+        return masked;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Map<UUID, String> masked(Collection<UUID> studentIds) {
         Map<UUID, String> masked = new HashMap<>();
         if (studentIds.isEmpty()) {

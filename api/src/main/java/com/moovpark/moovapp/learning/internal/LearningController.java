@@ -31,12 +31,14 @@ class LearningController {
     private final CurrentTenant tenant;
     private final CenterLookup centers;
     private final LearningService learning;
+    private final StudyGate gate;
 
-    LearningController(StudentDevices devices, CurrentTenant tenant, CenterLookup centers, LearningService learning) {
+    LearningController(StudentDevices devices, CurrentTenant tenant, CenterLookup centers, LearningService learning, StudyGate gate) {
         this.devices = devices;
         this.tenant = tenant;
         this.centers = centers;
         this.learning = learning;
+        this.gate = gate;
     }
 
     /**
@@ -61,6 +63,8 @@ class LearningController {
     @GetMapping("/{courseId}/lessons/{lessonId}")
     LearningService.LessonView lesson(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID lessonId) {
         UUID studentId = devices.requireActive(request);
+        // Giới hạn của phụ huynh (B16): chặn MỞ bài, không chặn nộp bài (submit) để không mất câu trả lời đang làm.
+        gate.require(studentId, centerId());
         return learning.lesson(studentId, centerId(), courseId, lessonId);
     }
 
