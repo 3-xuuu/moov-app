@@ -13,14 +13,14 @@
 
 Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi khi xong một lát.
 
-**Đang ở:** 22/11. Lát 0, B11, B12 xong, đã review, đã commit trên `main` (`86c8a65`, `1587316`, `806c11b`), chưa push. B13 (cửa hàng vật phẩm) vừa code xong, đang chờ review. Kiểm tra B12: toàn bộ test api (845 test xanh, gồm `EnergyQuestsIT`, `QuestProgressPurgerIT`), web lint và typecheck xanh, `schema.d.ts` đã sinh lại; e2e và build web chưa chạy lại sau ba lát này (máy thiếu RAM, ổ `/` đầy 100% nên không chạy được api dev, `schema.d.ts` sinh từ OpenAPI của test với Postgres nhúng; migration V41 chưa chạy trên DB dev, chạy khi có chỗ). Việc đang mở: (1) đếm trên prod học sinh có `phone_idx` mà không có email trước khi deploy Lát 0 (tài khoản chỉ có SĐT không đăng nhập được nữa, nhập email sẽ ra tài khoản mới trống); chủ dự án chưa chốt có làm đường gán email không. (2) Dashboard phụ huynh B16 sẽ dùng `StudentReports.dailyStats`, `lessonAccuracy`. (3) B14 và B18 bật nhiệm vụ ôn từ và luyện nói (đang `enabled = false`), B18 lọc luyện nói theo từng em. Tiếp theo: B14 (sổ tay từ vựng).
+**Đang ở:** 22/11. Lát 0, B11, B12 xong, đã review, đã commit trên `main` (`86c8a65`, `1587316`, `806c11b`), chưa push. B13 (cửa hàng vật phẩm) xong, đã review, đã commit (`14115e7`); kiểm tra: 867 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy. Kiểm tra B12: toàn bộ test api (845 test xanh, gồm `EnergyQuestsIT`, `QuestProgressPurgerIT`), web lint và typecheck xanh, `schema.d.ts` đã sinh lại; e2e và build web chưa chạy lại sau ba lát này (máy thiếu RAM, ổ `/` đầy 100% nên không chạy được api dev, `schema.d.ts` sinh từ OpenAPI của test với Postgres nhúng; migration V41 chưa chạy trên DB dev, chạy khi có chỗ). Việc đang mở: (1) đếm trên prod học sinh có `phone_idx` mà không có email trước khi deploy Lát 0 (tài khoản chỉ có SĐT không đăng nhập được nữa, nhập email sẽ ra tài khoản mới trống); chủ dự án chưa chốt có làm đường gán email không. (2) Dashboard phụ huynh B16 sẽ dùng `StudentReports.dailyStats`, `lessonAccuracy`. (3) B14 và B18 bật nhiệm vụ ôn từ và luyện nói (đang `enabled = false`), B18 lọc luyện nói theo từng em. Tiếp theo: B14 (sổ tay từ vựng).
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
 | Lát 0 | Đăng nhập học sinh chỉ bằng email, xoá đường SĐT và Zalo | Xong, đã commit (`86c8a65`) |
 | B11 | Thời gian học, lịch sử học, cấp độ | Xong, đã commit (`1587316`) |
 | B12 | Năng lượng, nhiệm vụ hằng ngày, rương | Xong, đã commit |
-| B13 | Cửa hàng vật phẩm | Xong, chưa commit |
+| B13 | Cửa hàng vật phẩm | Xong, đã commit (`14115e7`) |
 | B14 | Sổ tay từ vựng | Chưa làm |
 | B15 | Thông báo trong app, nhắc khoá sắp hết hạn | Chưa làm |
 | B16 | Chế độ phụ huynh | Chưa làm |
