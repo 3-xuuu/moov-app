@@ -23,6 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -69,7 +70,18 @@ public class PublishedCourses {
      *
      * @param fraction từ 0 đến 1
      */
-    public record Scored(UUID lessonId, int version, String type, int pointsPossible, double fraction, JsonNode feedback) {
+    public record Scored(UUID lessonId, int version, String type, int pointsPossible, double fraction, JsonNode feedback, List<VocabTerm> vocab) {
+
+        public Scored(UUID lessonId, int version, String type, int pointsPossible, double fraction, JsonNode feedback) {
+            this(lessonId, version, type, pointsPossible, fraction, feedback, List.of());
+        }
+    }
+
+    /**
+     * Một từ của bài thẻ vừa nộp (B14), cho sổ tay từ vựng của học sinh. {@code key} là từ đã chuẩn hoá (cùng từ ở nhiều bài của một khoá
+     * thì gộp một mục); {@code again}: em bấm "Ôn lại" thẻ này. Chỉ có ở {@link #score} (nộp từng bài), không có ở đề thi.
+     */
+    public record VocabTerm(String key, String term, String meaning, String phonetic, String example, UUID imageMediaId, UUID audioMediaId, boolean again) {
     }
 
     private record PublishedActivity(UUID id, UUID lessonId, String lessonKind, ActivityType type, String title, int points, String section, ActivityContent content) {
@@ -177,7 +189,39 @@ public class PublishedCourses {
         requireNotExam(activity.lessonKind());
         UUID versionId = snapshot.get().versionId();
         ActivityScorer.Result result = scorer.score(activity.content(), answer, (purpose, itemId) -> tokens.token(purpose, versionId, activityId, itemId));
-        return Optional.of(new Scored(activity.lessonId(), snapshot.get().version(), activity.type().name(), activity.points(), result.fraction(), result.feedback()));
+        List<VocabTerm> vocab = activity.content() instanceof ActivityContent.Flashcards cards ? vocab(cards, scorer.flashcardAgain(cards, answer)) : List.of();
+        return Optional.of(new Scored(activity.lessonId(), snapshot.get().version(), activity.type().name(), activity.points(), result.fraction(), result.feedback(), vocab));
+    }
+
+    /**
+     * URL ký (sống {@code MediaService.URL_TTL}) của media trong sổ tay từ vựng (B14). Media của khoá kho thuộc trung tâm MOOV, không phải
+     * trung tâm của host, nên ký theo trung tâm soạn của từng khoá (tối đa vài trung tâm, không theo số mục). Id không có hay đã bị gỡ vắng
+     * trong kết quả.
+     */
+    public Map<UUID, String> mediaUrls(Collection<UUID> courseIds, Collection<UUID> mediaIds) {
+        if (courseIds.isEmpty() || mediaIds.isEmpty()) {
+            return Map.of();
+        }
+        List<UUID> owners = jdbc.sql("SELECT DISTINCT center_id FROM courses WHERE id IN (:ids)").param("ids", courseIds).query(UUID.class).list();
+        Map<UUID, String> urls = new HashMap<>();
+        for (UUID owner : owners) {
+            urls.putAll(delivery.signedUrls(owner, mediaIds));
+        }
+        return urls;
+    }
+
+    /** Mỗi từ một mục: hai thẻ cùng từ (bài cũ trước B14 chưa bị chặn trùng) gộp lại, "Ôn lại" nếu thẻ nào cũng vậy. */
+    private static List<VocabTerm> vocab(ActivityContent.Flashcards cards, Set<String> again) {
+        Map<String, VocabTerm> byKey = new LinkedHashMap<>();
+        for (ActivityContent.Flashcards.Card card : cards.cards()) {
+            String key = ActivityCodec.termKey(card.front());
+            if (key.length() > ActivityCodec.MAX_TERM_KEY) {
+                continue; // bài lưu trước B14 có thể có từ dài bất thường: không ghi vào sổ thay vì làm hỏng lần nộp
+            }
+            boolean wrong = again.contains(card.id()) || byKey.containsKey(key) && byKey.get(key).again();
+            byKey.put(key, new VocabTerm(key, card.front(), card.back(), card.phonetic(), card.example(), card.imageMediaId(), card.audioMediaId(), wrong));
+        }
+        return List.copyOf(byKey.values());
     }
 
     // ── Đề thi (plan mục 4.9, B4b) ────────────────────────────────────────────

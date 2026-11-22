@@ -54,6 +54,11 @@ public class ActivityDelivery {
                 deliver(source.content(), urls::get, (purpose, itemId) -> tokens.token(purpose, source.versionId(), source.id(), itemId)))).toList();
     }
 
+    /** URL ký của các media thuộc {@code centerId}; id không có thì vắng (sổ tay từ vựng, B14). */
+    public java.util.Map<UUID, String> signedUrls(UUID centerId, java.util.Collection<UUID> mediaIds) {
+        return mediaUrls.signed(centerId, mediaIds);
+    }
+
     /** @param urlOf URL ký theo id media; id không có thì {@code null} (media đã bị gỡ khỏi trung tâm) */
     JsonNode deliver(ActivityContent content, Function<UUID, String> urlOf, BiFunction<String, String, String> tokenOf) {
         ObjectNode out = mapper.createObjectNode();
@@ -63,8 +68,15 @@ public class ActivityDelivery {
                 ArrayNode cards = out.putArray("cards");
                 for (ActivityContent.Flashcards.Card card : flashcards.cards()) {
                     ObjectNode node = cards.addObject();
+                    node.put("id", card.id());
                     node.put("front", card.front());
                     node.put("back", card.back());
+                    if (card.phonetic() != null) {
+                        node.put("phonetic", card.phonetic());
+                    }
+                    if (card.example() != null) {
+                        node.put("example", card.example());
+                    }
                     putUrl(node, "imageUrl", card.imageMediaId(), urlOf);
                     putUrl(node, "audioUrl", card.audioMediaId(), urlOf);
                 }

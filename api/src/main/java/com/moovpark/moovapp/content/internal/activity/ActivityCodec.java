@@ -54,7 +54,7 @@ public class ActivityCodec {
     public Parsed parse(ActivityType type, JsonNode raw) {
         ActivityContent content;
         try {
-            content = strict.treeToValue(raw, type.contentClass());
+            content = strict.treeToValue(type == ActivityType.FLASHCARD ? withCardIds(raw) : raw, type.contentClass());
         } catch (JsonProcessingException | IllegalArgumentException e) {
             throw invalid("không đúng định dạng của loại " + type + " (" + where(e) + ")");
         }
@@ -76,7 +76,7 @@ public class ActivityCodec {
             case ActivityContent.Order order -> checkOrder(order);
             case ActivityContent.Dialogue dialogue -> checkDialogue(dialogue);
             case ActivityContent.Writing writing -> new ActivityContent.Writing(canonicalBlocks(writing.prompt()), writing.maxWords());
-            case ActivityContent.Flashcards flashcards -> flashcards;
+            case ActivityContent.Flashcards flashcards -> checkFlashcards(flashcards);
         };
         return new Parsed(content, strict.valueToTree(content));
     }
@@ -233,6 +233,66 @@ public class ActivityCodec {
         return depth == 0 && !expression.isBlank() && !expression.replaceAll("\\s+", "").contains("()");
     }
 
+    /**
+     * Thẻ từ vựng (B14): chuẩn hoá phần tuỳ chọn, kiểm tra id không trùng và từ không dài quá khi chuẩn hoá. Hai thẻ cùng từ được phép (bài
+     * lưu trước B14 có thể đã có; sổ tay của học sinh gộp chúng một mục, thẻ sau thắng).
+     */
+    private ActivityContent.Flashcards checkFlashcards(ActivityContent.Flashcards flashcards) {
+        for (ActivityContent.Flashcards.Card card : flashcards.cards()) {
+            // NFKC có thể nở một ký tự thành nhiều (U+FDFA ra 18): khoá của sổ tay có trần (ck_vocab_entries_key).
+            if (termKey(card.front()).length() > MAX_TERM_KEY) {
+                throw invalid("từ quá dài sau khi chuẩn hoá: " + card.front().strip());
+            }
+        }
+        requireDistinct("id thẻ", flashcards.cards().stream().map(ActivityContent.Flashcards.Card::id).toList());
+        return new ActivityContent.Flashcards(flashcards.cards().stream().map(c -> new ActivityContent.Flashcards.Card(
+                c.id(), c.front().strip(), c.back().strip(), blankToNull(c.phonetic()), blankToNull(c.example()), c.imageMediaId(), c.audioMediaId())).toList());
+    }
+
+    /** Trần độ dài khoá từ đã chuẩn hoá; trùng với {@code ck_vocab_entries_key} (V43). */
+    public static final int MAX_TERM_KEY = 300;
+
+    /**
+     * Gán id cho thẻ chưa có (thẻ mới): suy từ mặt trước, nhưng nếu id đó đã có chủ (thẻ cũ đổi tên mặt trước vẫn giữ id cũ, rồi thêm thẻ mới
+     * trùng chữ với tên cũ) thì thêm hậu tố cho tới khi còn trống. Thẻ đã có id giữ nguyên: id ổn định. Không đổi {@code raw}.
+     */
+    private static JsonNode withCardIds(JsonNode raw) {
+        JsonNode cards = raw == null ? null : raw.get("cards");
+        if (!(raw instanceof com.fasterxml.jackson.databind.node.ObjectNode) || cards == null || !cards.isArray()) {
+            return raw;
+        }
+        com.fasterxml.jackson.databind.node.ObjectNode copy = raw.deepCopy();
+        Set<String> taken = new HashSet<>();
+        for (JsonNode card : copy.get("cards")) {
+            if (card.hasNonNull("id") && card.get("id").isTextual() && !card.get("id").asText().isBlank()) {
+                taken.add(card.get("id").asText());
+            }
+        }
+        for (JsonNode card : copy.get("cards")) {
+            boolean hasId = card.hasNonNull("id") && !(card.get("id").isTextual() && card.get("id").asText().isBlank());
+            if (!hasId && card instanceof com.fasterxml.jackson.databind.node.ObjectNode object && card.hasNonNull("front") && card.get("front").isTextual()
+                    && !card.get("front").asText().isBlank()) {
+                String front = card.get("front").asText();
+                String id = cardId(front);
+                for (int n = 1; !taken.add(id); n++) {
+                    id = cardId(front + "#" + n);
+                }
+                object.put("id", id);
+            }
+        }
+        return copy;
+    }
+
+    /** Id thẻ suy từ mặt trước: 10 ký tự đầu của SHA-256 trên khoá chuẩn hoá của từ. Ổn định giữa các lần đọc và các bản xuất bản. */
+    public static String cardId(String front) {
+        try {
+            byte[] hash = java.security.MessageDigest.getInstance("SHA-256").digest(termKey(front).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(hash, 0, 5);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 luôn có trong JVM", e);
+        }
+    }
+
     private static void requireDistinct(String what, List<String> values) {
         Set<String> seen = new HashSet<>();
         for (String value : values) {
@@ -248,6 +308,11 @@ public class ActivityCodec {
      */
     private static String key(String text) {
         return java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKC).strip().replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Khoá chuẩn hoá của một từ (cùng luật {@link #key}): sổ tay từ vựng gộp theo khoá này. */
+    public static String termKey(String text) {
+        return key(text);
     }
 
     private static String blankToNull(String value) {

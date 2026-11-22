@@ -41,6 +41,10 @@ public class ActivityScorer {
     record McqAnswer(List<String> optionIds) {
     }
 
+    /** Thẻ em bấm "Ôn lại" (B14). Vắng hoặc rỗng là em nhớ hết. */
+    record FlashcardAnswer(List<String> again) {
+    }
+
     record FillAnswer(List<String> answers) {
     }
 
@@ -82,7 +86,10 @@ public class ActivityScorer {
     public Result score(ActivityContent content, JsonNode answer, BiFunction<String, String, String> tokenOf) {
         return switch (content) {
             case ActivityContent.Page page -> done(requireEmpty(answer));
-            case ActivityContent.Flashcards cards -> done(requireEmpty(answer));
+            case ActivityContent.Flashcards cards -> {
+                flashcardAgain(cards, answer);
+                yield done(null);
+            }
             case ActivityContent.Mcq mcq -> scoreMcq(mcq, read(answer, McqAnswer.class));
             case ActivityContent.FillBlank fill -> scoreFill(fill, read(answer, FillAnswer.class));
             case ActivityContent.Match match -> scoreMatch(match, read(answer, MatchAnswer.class), tokenOf);
@@ -318,6 +325,35 @@ public class ActivityScorer {
 
     private static String normalize(String text) {
         return SPACES.matcher(Normalizer.normalize(text, Normalizer.Form.NFC)).replaceAll(" ").strip();
+    }
+
+    /**
+     * Id các thẻ em bấm "Ôn lại" trong câu trả lời của bài thẻ: {@code {}} (nhớ hết) hoặc {@code {"again":[id...]}}. Id không còn trong bản
+     * xuất bản mới nhất (giáo viên vừa xoá thẻ rồi xuất bản lại, hoặc lần nộp xếp hàng lúc offline) bị BỎ QUA, không phải lỗi: một lần nộp
+     * bị từ chối vĩnh viễn thì tiến độ, XP và streak của buổi học mất theo. Sai định dạng (không phải chuỗi, không phải danh sách) vẫn là 400.
+     * Vẫn không chấm điểm.
+     *
+     * @throws ApiException 400 {@code ANSWER_INVALID}
+     */
+    public java.util.Set<String> flashcardAgain(ActivityContent.Flashcards cards, JsonNode answer) {
+        if (answer != null && answer.isObject() && answer.isEmpty()) {
+            return java.util.Set.of();
+        }
+        List<String> ids = read(answer, FlashcardAnswer.class).again();
+        if (ids == null) {
+            throw invalid("thiếu danh sách thẻ cần ôn lại");
+        }
+        java.util.Set<String> valid = cards.cards().stream().map(ActivityContent.Flashcards.Card::id).collect(java.util.stream.Collectors.toSet());
+        java.util.Set<String> again = new java.util.LinkedHashSet<>();
+        for (String id : ids) {
+            if (id == null) {
+                throw invalid("id thẻ rỗng");
+            }
+            if (valid.contains(id)) {
+                again.add(id);
+            }
+        }
+        return again;
     }
 
     /** Bài không chấm điểm (CONTENT, FLASHCARD) không có câu trả lời: nhận đúng {@code {}}, không cho lưu JSON tuỳ ý. */

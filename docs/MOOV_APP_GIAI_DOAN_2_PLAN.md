@@ -13,7 +13,7 @@
 
 Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi khi xong một lát.
 
-**Đang ở:** 22/11. Lát 0, B11, B12 xong, đã review, đã commit trên `main` (`86c8a65`, `1587316`, `806c11b`), chưa push. B13 (cửa hàng vật phẩm) xong, đã review, đã commit (`14115e7`); kiểm tra: 867 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy. Kiểm tra B12: toàn bộ test api (845 test xanh, gồm `EnergyQuestsIT`, `QuestProgressPurgerIT`), web lint và typecheck xanh, `schema.d.ts` đã sinh lại; e2e và build web chưa chạy lại sau ba lát này (máy thiếu RAM, ổ `/` đầy 100% nên không chạy được api dev, `schema.d.ts` sinh từ OpenAPI của test với Postgres nhúng; migration V41 chưa chạy trên DB dev, chạy khi có chỗ). Việc đang mở: (1) đếm trên prod học sinh có `phone_idx` mà không có email trước khi deploy Lát 0 (tài khoản chỉ có SĐT không đăng nhập được nữa, nhập email sẽ ra tài khoản mới trống); chủ dự án chưa chốt có làm đường gán email không. (2) Dashboard phụ huynh B16 sẽ dùng `StudentReports.dailyStats`, `lessonAccuracy`. (3) B14 và B18 bật nhiệm vụ ôn từ và luyện nói (đang `enabled = false`), B18 lọc luyện nói theo từng em. Tiếp theo: B14 (sổ tay từ vựng).
+**Đang ở:** 22/11. Lát 0, B11, B12 xong, đã review, đã commit trên `main` (`86c8a65`, `1587316`, `806c11b`), chưa push. B14 (sổ tay từ vựng) vừa code xong, đang chờ review. B13 (cửa hàng vật phẩm) xong, đã review, đã commit (`14115e7`); kiểm tra: 867 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy. Kiểm tra B12: toàn bộ test api (845 test xanh, gồm `EnergyQuestsIT`, `QuestProgressPurgerIT`), web lint và typecheck xanh, `schema.d.ts` đã sinh lại; e2e và build web chưa chạy lại sau ba lát này (máy thiếu RAM, ổ `/` đầy 100% nên không chạy được api dev, `schema.d.ts` sinh từ OpenAPI của test với Postgres nhúng; migration V41 chưa chạy trên DB dev, chạy khi có chỗ). Việc đang mở: (1) đếm trên prod học sinh có `phone_idx` mà không có email trước khi deploy Lát 0 (tài khoản chỉ có SĐT không đăng nhập được nữa, nhập email sẽ ra tài khoản mới trống); chủ dự án chưa chốt có làm đường gán email không. (2) Dashboard phụ huynh B16 sẽ dùng `StudentReports.dailyStats`, `lessonAccuracy`. (3) B14 và B18 bật nhiệm vụ ôn từ và luyện nói (đang `enabled = false`), B18 lọc luyện nói theo từng em. Tiếp theo: B15 (thông báo trong app).
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
@@ -21,7 +21,7 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
 | B11 | Thời gian học, lịch sử học, cấp độ | Xong, đã commit (`1587316`) |
 | B12 | Năng lượng, nhiệm vụ hằng ngày, rương | Xong, đã commit |
 | B13 | Cửa hàng vật phẩm | Xong, đã commit (`14115e7`) |
-| B14 | Sổ tay từ vựng | Chưa làm |
+| B14 | Sổ tay từ vựng | Xong, chưa commit |
 | B15 | Thông báo trong app, nhắc khoá sắp hết hạn | Chưa làm |
 | B16 | Chế độ phụ huynh | Chưa làm |
 | B17 | Ví AI Credit, phụ huynh nạp, chia 80/20 | Chưa làm |
@@ -142,6 +142,14 @@ Hệ quả cho GĐ2: tài khoản nào cũng có email (thường là email ph�
 - Câu trả lời FLASHCARD nhận `{}` hoặc `{again: [cardId]}` (thẻ em bấm "Ôn lại"). Vẫn không chấm điểm.
 - `vocab_entries` (học sinh, trung tâm, khoá, từ đã chuẩn hoá): nghĩa, phiên âm, ví dụ, media id, số lần gặp, số lần sai, chuỗi nhớ, `mastered_at`. Upsert trong transaction nộp FLASHCARD.
 - `GET /api/student/vocab?courseId=&filter=ALL|WRONG|MASTERED&q=&page=` (kèm tóm tắt theo khoá) và `POST /api/student/vocab/review {courseId, termKey, result}`. Nhớ đúng `vocab.mastery_streak` lần liên tiếp thì thành đã thuộc. Ôn từ hay sai tính vào nhiệm vụ (B12).
+- Chốt khi làm (22/11), các chỗ plan chưa nói rõ:
+  - Id thẻ: bỏ trống thì api suy từ băm 10 ký tự của từ đã chuẩn hoá (`ActivityCodec.cardId`), gán ngay trong constructor của `Card`: bài lưu trước B14 đọc ra cùng id ở mọi lần đọc, không cần migration. Web giữ id khi sửa thẻ. Thẻ mới mà id suy ra đã có chủ (thẻ cũ đổi tên nhưng giữ id) thì codec thêm hậu tố cho tới khi còn trống, không bắt giáo viên sửa. Hai thẻ cùng từ trong một bài vẫn lưu được (bài cũ có thể đã có); sổ tay gộp chúng một mục, thẻ sau thắng. Từ dài quá 300 ký tự sau chuẩn hoá bị từ chối lúc soạn (`ActivityCodec.MAX_TERM_KEY`). Id lạ trong `again` (thẻ vừa bị xoá, lần nộp xếp hàng lúc offline) bị bỏ qua, không phải lỗi: từ chối cả lần nộp thì mất tiến độ; chỉ sai định dạng mới là 400 `ANSWER_INVALID`.
+  - `termKey` là từ đã chuẩn hoá của mặt trước (NFKC, bỏ khoảng trắng thừa, hạ chữ thường). Sổ gộp theo (học sinh, trung tâm, khoá, từ): cùng từ ở hai bài của một khoá là một dòng (nghĩa, phiên âm, ví dụ, media theo lần nộp gần nhất); khoá khác là dòng khác.
+  - Mỗi lần nộp bài thẻ MỚI (không phải gửi lại) là một lượt gặp cho mọi từ của bài, kể cả khi không phải lần làm đầu: em ôn lại cả bài thì streak tăng. "Hay sai" = đã bấm "Ôn lại" ít nhất một lần và chưa thuộc; bấm "Ôn lại" mất trạng thái đã thuộc.
+  - Chỉ có từ khi nộp bài thẻ từng bài (`PublishedCourses.score`); thẻ nằm trong đề thi không ghi sổ (đề thi không có nút "Ôn lại").
+  - Nhiệm vụ "ôn từ hay sai" (`review-5`, bật ở V43) chỉ tính ở `POST /vocab/review`, cho từ đang hay sai trước lần ôn đó, mỗi từ một lần mỗi ngày theo giờ trung tâm (`vocab_entries.last_quest_day`), để không cày bằng cách ôn lặp một từ. Bấm "Ôn lại" hay "Đã nhớ" đều tính.
+  - `GET /vocab` trả `courses` (tóm tắt cả sổ, không theo bộ lọc, kèm tên khoá và thế giới) và `entries` (một trang). Tìm `q` theo từ và nghĩa, không phân biệt dấu và hoa thường (`vn_fold`). Hình và audio trả URL ký (theo trung tâm soạn của khoá, nên khoá kho vẫn có hình; chỉ cho khoá còn được dạy và em còn hạn, hết hạn thì sổ chỉ còn chữ). Trang quá cuối vẫn trả đúng `total`. `WRONG` xếp từ sai nhiều nhất trước.
+  - Setting `vocab.mastery_streak` (3). Snapshot `schema: 5` chỉ đánh dấu bản có thẻ kèm id, phiên âm, ví dụ.
 
 ### B15. Thông báo trong app, nhắc khoá sắp hết hạn
 

@@ -276,6 +276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/vocab/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/shop/items/{key}/buy": {
         parameters: {
             query?: never;
@@ -1036,6 +1052,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["conflict"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/vocab": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["book"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2139,6 +2171,21 @@ export interface components {
         Body: {
             name: string;
         };
+        ReviewRequest: {
+            /** Format: uuid */
+            courseId: string;
+            termKey: string;
+            /** @enum {string} */
+            result: "REMEMBERED" | "AGAIN";
+        };
+        VocabReview: {
+            termKey?: string;
+            /** Format: int32 */
+            streak?: number;
+            mastered?: boolean;
+            /** Format: int32 */
+            wrongCount?: number;
+        };
         ShopPurchase: {
             key?: string;
             /** Format: int32 */
@@ -2608,6 +2655,49 @@ export interface components {
             world?: string;
             teachingLanguage?: string;
             levels?: string[];
+        };
+        PageResponseVocabItem: {
+            items?: components["schemas"]["VocabItem"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        VocabBook: {
+            courses?: components["schemas"]["VocabCourse"][];
+            entries?: components["schemas"]["PageResponseVocabItem"];
+        };
+        VocabCourse: {
+            /** Format: uuid */
+            courseId?: string;
+            title?: string;
+            world?: string;
+            /** Format: int32 */
+            total?: number;
+            /** Format: int32 */
+            wrong?: number;
+            /** Format: int32 */
+            mastered?: number;
+        };
+        VocabItem: {
+            termKey?: string;
+            /** Format: uuid */
+            courseId?: string;
+            term?: string;
+            meaning?: string;
+            phonetic?: string;
+            example?: string;
+            imageUrl?: string;
+            audioUrl?: string;
+            /** Format: int32 */
+            seenCount?: number;
+            /** Format: int32 */
+            wrongCount?: number;
+            /** Format: int32 */
+            streak?: number;
+            mastered?: boolean;
         };
         ShopCatalog: {
             /** Format: int32 */
@@ -4144,6 +4234,30 @@ export interface operations {
             };
         };
     };
+    review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VocabReview"];
+                };
+            };
+        };
+    };
     buy: {
         parameters: {
             query?: never;
@@ -5457,6 +5571,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    book: {
+        parameters: {
+            query?: {
+                courseId?: string;
+                filter?: "ALL" | "WRONG" | "MASTERED";
+                q?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VocabBook"];
+                };
             };
         };
     };

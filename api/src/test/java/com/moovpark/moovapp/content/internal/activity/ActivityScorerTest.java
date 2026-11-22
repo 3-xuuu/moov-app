@@ -176,6 +176,25 @@ class ActivityScorerTest {
     }
 
     @Test
+    void flashcardsAcceptAgainWithRealCardIdsOnlyAndStillScoreFull() throws Exception {
+        ActivityContent cards = content(ActivityType.FLASHCARD, "{\"cards\":[{\"id\":\"c1\",\"front\":\"a\",\"back\":\"b\"},{\"id\":\"c2\",\"front\":\"x\",\"back\":\"y\"}]}");
+        ActivityContent.Flashcards flash = (ActivityContent.Flashcards) cards;
+
+        assertThat(scorer.score(cards, mapper.readTree("{\"again\":[\"c2\"]}"), ActivityScorerTest::token).fraction()).isEqualTo(1);
+        assertThat(scorer.flashcardAgain(flash, mapper.readTree("{}"))).isEmpty();
+        assertThat(scorer.flashcardAgain(flash, mapper.readTree("{\"again\":[]}"))).isEmpty();
+        assertThat(scorer.flashcardAgain(flash, mapper.readTree("{\"again\":[\"c2\",\"c2\",\"c1\"]}"))).containsExactlyInAnyOrder("c1", "c2");
+        // Id không còn trong bản xuất bản (thẻ vừa bị xoá): bỏ qua, không làm hỏng cả lần nộp.
+        assertThat(scorer.flashcardAgain(flash, mapper.readTree("{\"again\":[\"nope\",\"c1\"]}"))).containsExactly("c1");
+        assertThat(scorer.score(cards, mapper.readTree("{\"again\":[\"nope\"]}"), ActivityScorerTest::token).fraction()).isEqualTo(1);
+        assertInvalid(cards, "{\"again\":[null]}");
+        assertInvalid(cards, "{\"again\":\"c1\"}");
+        assertInvalid(cards, "{\"junk\":1}");
+        assertInvalid(cards, "[]");
+        assertInvalid(cards, "null");
+    }
+
+    @Test
     void nonScoredTypesAcceptOnlyAnEmptyObjectSoNoJunkIsStored() throws Exception {
         ActivityContent page = content(ActivityType.CONTENT, "{\"blocks\":[" + TEXT + "]}");
 

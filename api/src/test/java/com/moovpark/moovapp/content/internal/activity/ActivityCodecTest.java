@@ -48,6 +48,53 @@ class ActivityCodecTest {
         parse(ActivityType.NUMERIC, "{\"prompt\":[" + TEXT + "],\"answer\":3.14,\"tolerance\":0.01,\"unit\":\"cm\"}");
     }
 
+    // ── Thẻ từ vựng (B14) ─────────────────────────────────────────────────────
+
+    @Test
+    void flashcardsGetAStableIdFromTheFrontAndKeepAnIdTheTeacherAlreadyHas() throws Exception {
+        ActivityCodec.Parsed parsed = parse(ActivityType.FLASHCARD, "{\"cards\":[{\"front\":\"  Giraffe \",\"back\":\"hươu cao cổ\",\"phonetic\":\" /dʒəˈrɑːf/ \",\"example\":\"  \"},"
+                + "{\"id\":\"keepme\",\"front\":\"whale\",\"back\":\"cá voi\"}]}");
+        JsonNode cards = parsed.json().get("cards");
+        assertThat(cards.get(0).get("id").asText()).isEqualTo(ActivityCodec.cardId("giraffe")).hasSize(10);
+        assertThat(cards.get(0).get("front").asText()).isEqualTo("Giraffe");
+        assertThat(cards.get(0).get("phonetic").asText()).isEqualTo("/dʒəˈrɑːf/");
+        assertThat(cards.get(0).get("example").isNull()).isTrue(); // chỉ khoảng trắng: coi như không có
+        assertThat(cards.get(1).get("id").asText()).isEqualTo("keepme");
+        // Lưu lại bản đã chuẩn hoá cho đúng id cũ, kể cả khi mặt trước đổi: id ổn định, không suy lại.
+        ActivityCodec.Parsed edited = codec.parse(ActivityType.FLASHCARD, json("{\"cards\":[{\"id\":\"keepme\",\"front\":\"whales\",\"back\":\"cá voi\"}]}"));
+        assertThat(edited.json().at("/cards/0/id").asText()).isEqualTo("keepme");
+    }
+
+    @Test
+    void aFlashcardSavedBeforeB14WithoutAnIdStillReadsWithTheSameDerivedId() throws Exception {
+        JsonNode stored = json("{\"cards\":[{\"front\":\"Cat\",\"back\":\"mèo\"}]}");
+        ActivityContent.Flashcards a = (ActivityContent.Flashcards) codec.read(ActivityType.FLASHCARD, stored);
+        ActivityContent.Flashcards b = (ActivityContent.Flashcards) codec.read(ActivityType.FLASHCARD, stored);
+        assertThat(a.cards().get(0).id()).isEqualTo(b.cards().get(0).id()).isEqualTo(ActivityCodec.cardId("cat"));
+    }
+
+    @Test
+    void aNewCardWhoseDerivedIdIsTakenGetsAFreeIdInsteadOfFailingTheWholeSave() throws Exception {
+        // Thẻ A đổi tên "cat" thành "dog" nhưng giữ id cũ; thêm thẻ mới "cat" (id trống) không được nổ vì id suy ra trùng id cũ.
+        String old = ActivityCodec.cardId("cat");
+        ActivityCodec.Parsed parsed = parse(ActivityType.FLASHCARD, "{\"cards\":[{\"id\":\"" + old + "\",\"front\":\"dog\",\"back\":\"chó\"},{\"front\":\"cat\",\"back\":\"mèo\"}]}");
+        assertThat(parsed.json().at("/cards/0/id").asText()).isEqualTo(old);
+        assertThat(parsed.json().at("/cards/1/id").asText()).isNotEqualTo(old).matches("[a-z0-9]{1,12}");
+        // Cùng từ hai lần (bài cũ trước B14, hay giáo viên cố tình): vẫn lưu được, hai id khác nhau.
+        ActivityCodec.Parsed twice = parse(ActivityType.FLASHCARD, "{\"cards\":[{\"front\":\"run\",\"back\":\"chạy\"},{\"front\":\" RUN \",\"back\":\"điều hành\"}]}");
+        assertThat(twice.json().at("/cards/0/id").asText()).isNotEqualTo(twice.json().at("/cards/1/id").asText());
+        // Lưu lại bản đã có id thì id giữ nguyên (ổn định).
+        assertThat(codec.parse(ActivityType.FLASHCARD, twice.json()).json()).isEqualTo(twice.json());
+    }
+
+    @Test
+    void flashcardsRejectATermThatIsTooLongOnceNormalisedAndMalformedIds() throws Exception {
+        assertInvalid(ActivityType.FLASHCARD, "{\"cards\":[{\"front\":\"" + "\uFDFA".repeat(20) + "\",\"back\":\"x\"}]}", "quá dài");
+        assertInvalid(ActivityType.FLASHCARD, "{\"cards\":[{\"id\":\"a\",\"front\":\"cat\",\"back\":\"mèo\"},{\"id\":\"a\",\"front\":\"dog\",\"back\":\"chó\"}]}", "id thẻ bị trùng");
+        assertInvalid(ActivityType.FLASHCARD, "{\"cards\":[{\"id\":\"Bad Id!\",\"front\":\"cat\",\"back\":\"mèo\"}]}", "id");
+        assertInvalid(ActivityType.FLASHCARD, "{\"cards\":[{\"front\":\"cat\",\"back\":\"mèo\",\"phonetic\":\"" + "x".repeat(101) + "\"}]}", "phonetic");
+    }
+
     @Test
     void theNormalisedJsonCanBeReadBackToTheSameContent() throws Exception {
         ActivityCodec.Parsed parsed = parse(ActivityType.MCQ, "{\"prompt\":[" + TEXT + "],\"options\":[{\"id\":\"a\",\"text\":\"1\",\"correct\":true},"

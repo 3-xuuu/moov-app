@@ -3,11 +3,11 @@
 import { useTranslations } from 'next-intl';
 import { Button } from '@/shared/ui/Button';
 import { ItemCard, MediaPicker, RowControls, TextInput, moved } from '../editor/fields';
-import { newKey, type EditorProps } from '../editor/model';
+import { newCard, type EditorProps } from '../editor/model';
 
 const MAX_CARDS = 60;
 
-/** FLASHCARD: các thẻ lật được. Mặt trước và mặt sau là chữ; ảnh và audio là tuỳ chọn. */
+/** FLASHCARD: các thẻ lật được. Mặt trước và mặt sau là chữ; phiên âm, ví dụ, ảnh và audio là tuỳ chọn. Mỗi từ một thẻ (sổ tay từ vựng gộp theo từ). */
 export function FlashcardEditor({ content, onChange }: EditorProps<'FLASHCARD'>) {
   const t = useTranslations('centerAdmin.activityEditor');
   const { cards } = content;
@@ -24,13 +24,15 @@ export function FlashcardEditor({ content, onChange }: EditorProps<'FLASHCARD'>)
           >
             <TextInput label={t('cardFront')} value={card.front} maxLength={300} onChange={(front) => patch(card._k, { front })} />
             <TextInput label={t('cardBack')} value={card.back} maxLength={300} onChange={(back) => patch(card._k, { back })} />
+            <TextInput label={t('cardPhonetic')} value={card.phonetic} maxLength={100} onChange={(phonetic) => patch(card._k, { phonetic })} />
+            <TextInput label={t('cardExample')} value={card.example} maxLength={500} onChange={(example) => patch(card._k, { example })} />
             <MediaPicker kind="IMAGE" label={t('cardImage')} value={card.imageMediaId} onChange={(imageMediaId) => patch(card._k, { imageMediaId })} />
             <MediaPicker kind="AUDIO" label={t('cardAudio')} value={card.audioMediaId} onChange={(audioMediaId) => patch(card._k, { audioMediaId })} />
           </ItemCard>
         ))}
       </ul>
       <div>
-        <Button disabled={cards.length >= MAX_CARDS} onClick={() => onChange({ ...content, cards: [...cards, { _k: newKey(), front: '', back: '', imageMediaId: '', audioMediaId: '' }] })}>
+        <Button disabled={cards.length >= MAX_CARDS} onClick={() => onChange({ ...content, cards: [...cards, newCard()] })}>
           {t('addCard')}
         </Button>
       </div>

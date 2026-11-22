@@ -51,7 +51,19 @@ public sealed interface ActivityContent {
 
     /** Lật thẻ từ vựng, không chấm điểm: xong khi học sinh đã lật hết thẻ. */
     record Flashcards(@NotEmpty @Size(max = 60) List<@NotNull @Valid Card> cards) implements ActivityContent {
-        public record Card(@NotBlank @Size(max = 300) String front, @NotBlank @Size(max = 300) String back, UUID imageMediaId, UUID audioMediaId) {
+        /**
+         * @param id id ổn định của thẻ (B14): học sinh gửi nó trong {@code again} khi bấm "Ôn lại". Soạn bài có thể bỏ trống: thiếu thì
+         *           suy từ băm của mặt trước ({@link ActivityCodec#cardId}), nên bài đã lưu trước B14 (không có id) vẫn có id, và hai
+         *           lần đọc cho cùng id. Web giữ nguyên id khi sửa thẻ.
+         * @param phonetic phiên âm, tuỳ chọn; @param example câu ví dụ, tuỳ chọn
+         */
+        public record Card(@Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 300) String front, @NotBlank @Size(max = 300) String back,
+                           @Size(max = 100) String phonetic, @Size(max = 500) String example, UUID imageMediaId, UUID audioMediaId) {
+            public Card {
+                if ((id == null || id.isBlank()) && front != null && !front.isBlank()) {
+                    id = ActivityCodec.cardId(front);
+                }
+            }
         }
 
         @Override

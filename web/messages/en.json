@@ -1775,6 +1775,8 @@
       "card": "Card {n}",
       "cardFront": "Front",
       "cardBack": "Back",
+      "cardPhonetic": "Phonetics (optional)",
+      "cardExample": "Example (optional)",
       "cardImage": "Image (optional)",
       "cardAudio": "Pronunciation audio (optional)",
       "addCard": "Add card",

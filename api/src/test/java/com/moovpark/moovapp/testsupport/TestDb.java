@@ -17,6 +17,7 @@ public final class TestDb {
         jdbc.update("UPDATE platform_settings SET updated_by = NULL");
         // Học sinh trước nhân sự và trung tâm: enrollments, mã đã kích hoạt, hồ sơ trung tâm đều trỏ tới students.
         // Tiến độ và lần nộp của học sinh trước học sinh (khoá ngoại tới students).
+        jdbc.update("DELETE FROM vocab_entries");
         jdbc.update("DELETE FROM student_items");
         jdbc.update("DELETE FROM week_top_awards");
         jdbc.update("DELETE FROM energy_ledger");

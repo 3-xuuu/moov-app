@@ -39,7 +39,7 @@ export type EBlock = Keyed &
 
 export type EContent =
   | { type: 'CONTENT'; blocks: EBlock[] }
-  | { type: 'FLASHCARD'; cards: (Keyed & { front: string; back: string; imageMediaId: string; audioMediaId: string })[] }
+  | { type: 'FLASHCARD'; cards: (Keyed & { id: string; front: string; back: string; phonetic: string; example: string; imageMediaId: string; audioMediaId: string })[] }
   | { type: 'MCQ'; prompt: EBlock[]; options: (Keyed & { id: string; text: string; correct: boolean })[]; multiple: boolean; explanation: string }
   | { type: 'FILL_BLANK'; text: string; blanks: (Keyed & { answers: string[]; caseSensitive: boolean })[]; explanation: string }
   | { type: 'MATCH'; pairs: (Keyed & { id: string; left: string; right: string; leftImageMediaId: string })[]; explanation: string }
@@ -62,6 +62,9 @@ export const WRITING_MAX_WORDS = 2000;
 
 /** Khoá cục bộ và id ngắn cho mục mới. Id mục của api là `[a-z0-9]{1,12}`: 8 ký tự hex đầu của uuid. */
 export const newKey = (): string => crypto.randomUUID();
+
+/** Thẻ từ vựng trống (id để api suy từ mặt trước lúc lưu). */
+export const newCard = () => ({ _k: newKey(), id: '', front: '', back: '', phonetic: '', example: '', imageMediaId: '', audioMediaId: '' });
 export const newId = (): string => crypto.randomUUID().replaceAll('-', '').slice(0, 8);
 
 export const newTextBlock = (): EBlock => ({ _k: newKey(), type: 'TEXT', markdown: '' });
@@ -82,7 +85,7 @@ export function blankContent(type: ActivityType): EContent {
     case 'CONTENT':
       return { type, blocks: [newTextBlock()] };
     case 'FLASHCARD':
-      return { type, cards: [{ _k: newKey(), front: '', back: '', imageMediaId: '', audioMediaId: '' }] };
+      return { type, cards: [newCard()] };
     case 'MCQ':
       return {
         type,
@@ -173,7 +176,7 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
       return blocks ? { type, blocks } : null;
     }
     case 'FLASHCARD': {
-      const cards = items(raw.cards, (c) => ({ _k: newKey(), front: str(c.front), back: str(c.back), imageMediaId: str(c.imageMediaId), audioMediaId: str(c.audioMediaId) }));
+      const cards = items(raw.cards, (c) => ({ _k: newKey(), id: str(c.id), front: str(c.front), back: str(c.back), phonetic: str(c.phonetic), example: str(c.example), imageMediaId: str(c.imageMediaId), audioMediaId: str(c.audioMediaId) }));
       return cards ? { type, cards } : null;
     }
     case 'MCQ': {
@@ -263,7 +266,8 @@ export function serialize(content: EContent): Record<string, unknown> {
     case 'CONTENT':
       return { blocks: wireBlocks(content.blocks) };
     case 'FLASHCARD':
-      return { cards: content.cards.map((c) => ({ front: c.front, back: c.back, imageMediaId: orUndefined(c.imageMediaId), audioMediaId: orUndefined(c.audioMediaId) })) };
+      // id giữ nguyên khi sửa thẻ (api suy id từ mặt trước nếu để trống): học sinh gửi id này khi bấm "Ôn lại".
+      return { cards: content.cards.map((c) => ({ id: orUndefined(c.id), front: c.front, back: c.back, phonetic: orUndefined(c.phonetic), example: orUndefined(c.example), imageMediaId: orUndefined(c.imageMediaId), audioMediaId: orUndefined(c.audioMediaId) })) };
     case 'MCQ':
       return {
         prompt: wireBlocks(content.prompt),

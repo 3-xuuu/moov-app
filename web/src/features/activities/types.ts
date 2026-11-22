@@ -13,7 +13,7 @@ export type Block =
 
 export type Activity =
   | { type: 'CONTENT'; blocks: Block[] }
-  | { type: 'FLASHCARD'; cards: { front: string; back: string; imageUrl: string | null; audioUrl: string | null }[] }
+  | { type: 'FLASHCARD'; cards: { id: string; front: string; back: string; phonetic: string | null; example: string | null; imageUrl: string | null; audioUrl: string | null }[] }
   | { type: 'MCQ'; prompt: Block[]; multiple: boolean; options: { id: string; text: string }[] }
   | { type: 'FILL_BLANK'; text: string; blankCount: number }
   | { type: 'MATCH'; lefts: { id: string; text: string; imageUrl: string | null }[]; rights: { id: string; text: string }[] }
@@ -113,9 +113,10 @@ export function parseActivity(type: string | undefined, content: unknown): Activ
     case 'FLASHCARD': {
       const cards = list(content.cards, (card) => {
         if (!isRecord(card)) return null;
+        const id = str(card.id);
         const front = str(card.front);
         const back = str(card.back);
-        return front === null || back === null ? null : { front, back, imageUrl: str(card.imageUrl), audioUrl: str(card.audioUrl) };
+        return id === null || front === null || back === null ? null : { id, front, back, phonetic: str(card.phonetic), example: str(card.example), imageUrl: str(card.imageUrl), audioUrl: str(card.audioUrl) };
       });
       return cards ? { type, cards } : null;
     }

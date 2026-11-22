@@ -50,6 +50,7 @@ class SettingsAndAuditIT {
             Map.entry("chest.module_energy", "50"),
             Map.entry("quest.keep_days", "35"),
             Map.entry("leaderboard.week_top_count", "3"),
+            Map.entry("vocab.mastery_streak", "3"),
             Map.entry("content.max_activities_per_course", "500"),
             Map.entry("content.max_activity_bytes", "32000"),
             Map.entry("content.default_activity_points", "10"),
@@ -109,7 +110,7 @@ class SettingsAndAuditIT {
     void listReturnsEverySeededSettingSortedByKey() throws Exception {
         mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(46))
+                .andExpect(jsonPath("$.length()").value(47))
                 // chest.* (B12) đứng trước code.* theo thứ tự khoá.
                 .andExpect(jsonPath("$[0].key").value("chest.module_energy"))
                 .andExpect(jsonPath("$[0].value").value(50))
@@ -168,7 +169,7 @@ class SettingsAndAuditIT {
     void unknownSettingsAreNotFoundAndCannotBeCreated() throws Exception {
         put("made.up_key", "1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SETTING_NOT_FOUND"));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(46);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(47);
     }
 
     @Test
