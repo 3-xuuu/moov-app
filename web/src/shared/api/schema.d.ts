@@ -500,6 +500,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/courses/{courseId}/activities/{activityId}/hints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["hint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/courses/{courseId}/activities/{activityId}/attempts": {
         parameters: {
             query?: never;
@@ -606,6 +622,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/ai/pronunciation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pronunciation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1380,6 +1412,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/parent/ai-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["parentAiLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/parent/ai-credit/ledger": {
         parameters: {
             query?: never;
@@ -1580,6 +1628,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/ai/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2485,6 +2549,7 @@ export interface components {
             section?: string;
             /** Format: int32 */
             position?: number;
+            hintEnabled?: boolean;
         };
         CourseTree: {
             /** Format: uuid */
@@ -2536,6 +2601,7 @@ export interface components {
             points?: number;
             section?: string;
             content: components["schemas"]["JsonNode"];
+            hintEnabled?: boolean;
         };
         UpdateBrandingRequest: {
             appName?: string;
@@ -2694,6 +2760,23 @@ export interface components {
             current?: boolean;
             active?: boolean;
         };
+        AiHintBody: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: int32 */
+            step?: number;
+        };
+        AiHintView: {
+            /** Format: uuid */
+            requestId?: string;
+            /** Format: int32 */
+            step?: number;
+            hint?: string;
+            /** Format: int32 */
+            stepsLeft?: number;
+            /** Format: int32 */
+            balance?: number;
+        };
         AttemptRequest: {
             /** Format: uuid */
             clientAttemptId: string;
@@ -2749,6 +2832,36 @@ export interface components {
             id?: string;
             contact?: string;
             locale?: string;
+        };
+        AiPronunciationView: {
+            /** Format: uuid */
+            requestId?: string;
+            /** Format: int32 */
+            score?: number;
+            /** Format: int32 */
+            best?: number;
+            /** Format: int32 */
+            attempts?: number;
+            words?: components["schemas"]["WordScore"][];
+            tips?: components["schemas"]["PronunciationTip"][];
+            /** Format: int32 */
+            balance?: number;
+        };
+        PhonemeScore: {
+            ipa?: string;
+            /** Format: int32 */
+            score?: number;
+        };
+        PronunciationTip: {
+            word?: string;
+            ipa?: string;
+            text?: string;
+        };
+        WordScore: {
+            text?: string;
+            /** Format: int32 */
+            score?: number;
+            phonemes?: components["schemas"]["PhonemeScore"][];
         };
         AiPayLinkRequest: {
             /** Format: int32 */
@@ -3410,6 +3523,28 @@ export interface components {
             best?: number;
             activeToday?: boolean;
         };
+        AiLogEntry: {
+            /** Format: uuid */
+            id?: string;
+            feature?: string;
+            summary?: string;
+            status?: string;
+            blockReason?: string;
+            /** Format: int32 */
+            credits?: number;
+            refunded?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        PageResponseAiLogEntry: {
+            items?: components["schemas"]["AiLogEntry"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
         PageResponseAiOrder: {
             items?: components["schemas"]["AiOrder"][];
             /** Format: int32 */
@@ -3626,6 +3761,7 @@ export interface components {
             points?: number;
             content?: components["schemas"]["JsonNode"];
             done?: boolean;
+            hintAvailable?: boolean;
         };
         LessonView: {
             /** Format: uuid */
@@ -3646,6 +3782,18 @@ export interface components {
             activeCourses?: number;
             /** Format: date-time */
             accessEnd?: string;
+        };
+        AiStatusView: {
+            enabled?: boolean;
+            parentAllowed?: boolean;
+            /** Format: int32 */
+            balance?: number;
+            /** Format: int32 */
+            hintCost?: number;
+            /** Format: int32 */
+            pronunciationCost?: number;
+            /** Format: int32 */
+            hintMaxSteps?: number;
         };
         AiCreditView: {
             /** Format: int32 */
@@ -4272,6 +4420,7 @@ export interface components {
             /** Format: int32 */
             points?: number;
             content?: components["schemas"]["JsonNode"];
+            hintAvailable?: boolean;
         };
         DeliveredLesson: {
             /** Format: uuid */
@@ -5367,6 +5516,33 @@ export interface operations {
             };
         };
     };
+    hint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiHintBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiHintView"];
+                };
+            };
+        };
+    };
     submit_1: {
         parameters: {
             query?: never;
@@ -5519,6 +5695,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    pronunciation: {
+        parameters: {
+            query: {
+                /** @description Mã do app sinh mỗi lần bấm (uuid) */
+                requestId: string;
+                courseId: string;
+                /** @description Bài luyện nói */
+                activityId: string;
+                /** @description Id câu trong bài luyện nói */
+                itemId: string;
+                /** @description Lần thi đang mở, nếu đây là câu Nói của đề thi */
+                examAttemptId?: string;
+                /** @description Độ dài giọng nói app đo */
+                durationMs?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiPronunciationView"];
+                };
             };
         };
     };
@@ -6879,6 +7087,29 @@ export interface operations {
             };
         };
     };
+    parentAiLog: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseAiLogEntry"];
+                };
+            };
+        };
+    };
     parentAiLedger: {
         parameters: {
             query?: {
@@ -7153,6 +7384,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Session"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiStatusView"];
                 };
             };
         };

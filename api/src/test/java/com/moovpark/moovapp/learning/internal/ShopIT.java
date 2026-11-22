@@ -366,7 +366,9 @@ class ShopIT {
         jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'leaderboard.keep_weeks'");
         try {
             jdbc.update("UPDATE student_stats SET nickname = 'Anna' WHERE student_id = ?", anna.studentId());
-            weeklyXp(anna, centerA, "(" + THIS_WEEK + " - 14)", 100); // 2 tuần trước: ngoài tầm với keep_weeks = 2
+            // keep_weeks = 2: tuần xét xa nhất là THIS_WEEK - 14 (tuần đó purger xoá hay giữ tuỳ thứ trong tuần: thứ Hai nó còn, nên không đặt dữ liệu ở đó). Tuần
+            // THIS_WEEK - 21 luôn nằm ngoài tầm với vào mọi ngày.
+            weeklyXp(anna, centerA, "(" + THIS_WEEK + " - 21)", 100);
             assertThat(awarder.runOnce()).isZero();
             weeklyXp(anna, centerA, "(" + THIS_WEEK + " - 7)", 100);
             assertThat(awarder.runOnce()).isEqualTo(1);

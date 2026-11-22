@@ -1,0 +1,197 @@
+package com.moovpark.moovapp.ai.internal;
+
+import com.moovpark.moovapp.ai.AiRequestLog;
+import com.moovpark.moovapp.aicredit.AiWallets;
+import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.tenant.CurrentTenant;
+import com.moovpark.moovapp.shared.web.ClientIp;
+import com.moovpark.moovapp.shared.web.PageResponse;
+import com.moovpark.moovapp.shared.web.Paging;
+import com.moovpark.moovapp.student.CurrentStudent;
+import com.moovpark.moovapp.student.ParentMode;
+import com.moovpark.moovapp.student.ParentSettings;
+import com.moovpark.moovapp.student.StudentDevices;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.util.UriUtils;
+
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+/**
+ * AI cho học sinh (plan GĐ2 B18). Học sinh từ phiên đăng nhập, trung tâm từ host: không có id học sinh hay trung tâm nào trong URL hay body. Gợi ý và chấm phát âm
+ * qua {@link StudentDevices#requireActive} như nộp bài ("máy đang học"); trạng thái AI chỉ cần đăng nhập; nhật ký AI (V4-04) cần phụ huynh mở khoá bằng PIN.
+ */
+@RestController
+@RequestMapping("/api/student")
+class AiStudentController {
+
+    /** @param enabled hệ thống đang bật AI (công tắc và cổng); app ẨN mọi nút AI khi false. @param parentAllowed phụ huynh cho phép; @param balance AI Credit của em ở trung tâm này */
+    record AiStatusView(boolean enabled, boolean parentAllowed, int balance, int hintCost, int pronunciationCost, int hintMaxSteps) {
+    }
+
+    /** @param requestId mã do app sinh mỗi lần bấm (gửi lại khi mạng lỗi thì không trừ credit lần hai); @param step bước gợi ý em xin (1 là bước đầu, kế tiếp là số bước đã nhận cộng 1) */
+    record AiHintBody(@NotNull UUID requestId, @Min(1) @Max(10) int step) {
+    }
+
+    /** @param stepsLeft số bước gợi ý còn lại của bài; @param balance AI Credit còn lại */
+    record AiHintView(UUID requestId, int step, String hint, int stepsLeft, int balance) {
+    }
+
+    /**
+     * @param score điểm câu vừa đọc (0 đến 100); @param best điểm tốt nhất của câu (điểm này được tính khi nộp bài); @param attempts số lần đã chấm câu này
+     */
+    record AiPronunciationView(UUID requestId, int score, int best, int attempts, List<AiGateway.WordScore> words, List<AiGateway.PronunciationTip> tips, int balance) {
+    }
+
+    /** Trùng {@code ActivityContent.Speaking.Sentence.id}. */
+    private static final Pattern ITEM_ID = Pattern.compile("[a-z0-9]{1,12}");
+
+    private final StudentDevices devices;
+    private final CurrentStudent currentStudent;
+    private final CurrentTenant tenant;
+    private final CenterLookup centers;
+    private final AiPipeline pipeline;
+    private final HintService hints;
+    private final PronunciationService pronunciation;
+    private final AiRequestLog log;
+    private final ParentMode parentMode;
+    private final ParentSettings parentSettings;
+    private final PlatformSettings settings;
+    private final AiWallets wallets;
+    private final ClientIp clientIp;
+
+    AiStudentController(StudentDevices devices, CurrentStudent currentStudent, CurrentTenant tenant, CenterLookup centers, AiPipeline pipeline, HintService hints,
+                        PronunciationService pronunciation, AiRequestLog log, ParentMode parentMode, ParentSettings parentSettings, PlatformSettings settings,
+                        AiWallets wallets, ClientIp clientIp) {
+        this.devices = devices;
+        this.currentStudent = currentStudent;
+        this.tenant = tenant;
+        this.centers = centers;
+        this.pipeline = pipeline;
+        this.hints = hints;
+        this.pronunciation = pronunciation;
+        this.log = log;
+        this.parentMode = parentMode;
+        this.parentSettings = parentSettings;
+        this.settings = settings;
+        this.wallets = wallets;
+        this.clientIp = clientIp;
+    }
+
+    /** Nút AI hiện hay ẩn, giá mỗi lượt, số dư. Không gọi AI. */
+    @GetMapping("/ai/status")
+    AiStatusView status() {
+        UUID studentId = currentStudent.requireId();
+        return new AiStatusView(pipeline.enabled(), parentSettings.rules(studentId).aiEnabled(), wallets.balance(studentId, centerId()), settings.getInt("ai.cost_hint"),
+                settings.getInt("ai.cost_pronunciation"), settings.getInt("ai.hint_max_steps"));
+    }
+
+    /** Xin gợi ý cho một bài tập em vừa làm sai. */
+    @PostMapping("/courses/{courseId}/activities/{activityId}/hints")
+    AiHintView hint(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId, @Valid @RequestBody AiHintBody body) {
+        UUID studentId = devices.requireActive(request);
+        return hints.hint(studentId, centerId(), courseId, activityId, body.requestId(), body.step(), clientIp.of(request));
+    }
+
+    /**
+     * Chấm phát âm một câu. Thân là multipart chỉ có phần {@code audio} (webm, m4a hoặc wav, tối đa theo {@code ai.audio_max_bytes}). Các tham số nằm ở QUERY và
+     * được đọc tay từ query string, KHÔNG khai {@code @RequestParam}: với multipart lazy, Spring phân tích (và ghi ra đĩa tạm) cả thân request ngay khi một tham số
+     * được giải quyết, tức trước các cổng quyền và hạn mức (AGENTS.md, mục multipart). File chỉ được lấy trong {@code PronunciationService} sau các cổng.
+     */
+    @PostMapping("/ai/pronunciation")
+    @Operation(parameters = {
+            @Parameter(name = "requestId", in = ParameterIn.QUERY, required = true, description = "Mã do app sinh mỗi lần bấm (uuid)", schema = @Schema(type = "string", format = "uuid")),
+            @Parameter(name = "courseId", in = ParameterIn.QUERY, required = true, schema = @Schema(type = "string", format = "uuid")),
+            @Parameter(name = "activityId", in = ParameterIn.QUERY, required = true, description = "Bài luyện nói", schema = @Schema(type = "string", format = "uuid")),
+            @Parameter(name = "itemId", in = ParameterIn.QUERY, required = true, description = "Id câu trong bài luyện nói"),
+            @Parameter(name = "examAttemptId", in = ParameterIn.QUERY, description = "Lần thi đang mở, nếu đây là câu Nói của đề thi", schema = @Schema(type = "string", format = "uuid")),
+            @Parameter(name = "durationMs", in = ParameterIn.QUERY, description = "Độ dài giọng nói app đo", schema = @Schema(type = "integer", format = "int32"))})
+    AiPronunciationView pronunciation(HttpServletRequest request) {
+        UUID studentId = devices.requireActive(request);
+        Map<String, String> query = query(request);
+        UUID requestId = uuid(query, "requestId", true);
+        UUID courseId = uuid(query, "courseId", true);
+        UUID activityId = uuid(query, "activityId", true);
+        String itemId = query.get("itemId");
+        if (itemId == null || !ITEM_ID.matcher(itemId).matches()) {
+            throw badParam("itemId");
+        }
+        UUID examAttemptId = uuid(query, "examAttemptId", false);
+        Integer durationMs = null;
+        if (query.containsKey("durationMs")) {
+            try {
+                durationMs = Integer.valueOf(query.get("durationMs"));
+            } catch (NumberFormatException e) {
+                throw badParam("durationMs");
+            }
+        }
+        return pronunciation.pronounce(request, studentId, centerId(), requestId, courseId, activityId, itemId, examAttemptId, durationMs, clientIp.of(request));
+    }
+
+    /** Nhật ký dùng AI của con (mới nhất trước, có cả lượt bị chặn), sau khi phụ huynh mở khoá bằng PIN. */
+    @GetMapping("/parent/ai-log")
+    PageResponse<AiRequestLog.AiLogEntry> parentAiLog(HttpServletRequest request, @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
+        UUID studentId = parentMode.requireUnlocked(request);
+        return log.history(studentId, centerId(), Paging.of(page, size));
+    }
+
+    /** Query string thành map (giá trị đầu tiên của mỗi khoá), không đụng tới {@code getParameter} (sẽ kích hoạt việc phân tích multipart). */
+    private static Map<String, String> query(HttpServletRequest request) {
+        Map<String, String> out = new HashMap<>();
+        UriComponentsBuilder.newInstance().query(request.getQueryString()).build().getQueryParams().forEach((key, values) -> {
+            String value = values.isEmpty() ? null : values.getFirst();
+            if (value != null) {
+                out.putIfAbsent(UriUtils.decode(key, StandardCharsets.UTF_8), UriUtils.decode(value, StandardCharsets.UTF_8));
+            }
+        });
+        return out;
+    }
+
+    private static UUID uuid(Map<String, String> query, String name, boolean required) {
+        String value = query.get(name);
+        if (value == null) {
+            if (required) {
+                throw badParam(name);
+            }
+            return null;
+        }
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException e) {
+            throw badParam(name);
+        }
+    }
+
+    private static ApiException badParam(String name) {
+        return new ApiException(HttpStatus.BAD_REQUEST, "HTTP_400", "Thiếu hoặc sai tham số " + name + ".");
+    }
+
+    private UUID centerId() {
+        return centers.findBySlug(tenant.requireCenterSlug())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm."))
+                .id();
+    }
+}

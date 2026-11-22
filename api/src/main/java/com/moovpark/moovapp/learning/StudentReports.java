@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -158,6 +159,29 @@ public class StudentReports {
                 .query((rs, i) -> examAttempt(rs)).list();
     }
 
+    /**
+     * Như {@link #examAttempts} cho NHIỀU khoá trong MỘT câu SELECT (tối đa 100 lần thi mới nhất mỗi khoá), gộp theo khoá. Khoá không có lần thi nào không có khoá trong map.
+     * Số câu SQL không tăng theo số khoá.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, List<ExamAttempt>> examAttemptsByCourse(UUID centerId, UUID studentId, Collection<UUID> courseIds) {
+        Map<UUID, List<ExamAttempt>> byCourse = new HashMap<>();
+        if (courseIds.isEmpty()) {
+            return byCourse;
+        }
+        jdbc.sql("""
+                        SELECT id, student_id, course_id, lesson_id, status, started_at, submitted_at, auto_submitted, points_earned, points_possible, sections FROM (
+                            SELECT id, student_id, course_id, lesson_id, status, started_at, submitted_at, auto_submitted, points_earned, points_possible,
+                                   result->'sections' AS sections,
+                                   row_number() OVER (PARTITION BY course_id ORDER BY started_at DESC) AS rn
+                              FROM exam_attempts WHERE center_id = :center AND student_id = :student AND course_id IN (:courses)) t
+                         WHERE rn <= 100 ORDER BY started_at DESC""")
+                .param("center", centerId).param("student", studentId).param("courses", courseIds)
+                .query((rs, i) -> examAttempt(rs)).list()
+                .forEach(attempt -> byCourse.computeIfAbsent(attempt.courseId(), k -> new ArrayList<>()).add(attempt));
+        return byCourse;
+    }
+
     /** Các lần thi ĐÃ NỘP của mọi học sinh trong một nhóm, cho bảng điểm theo phần (xuất Excel). */
     @Transactional(readOnly = true)
     public List<ExamAttempt> submittedExams(UUID centerId, Collection<UUID> studentIds, UUID courseId) {
@@ -230,6 +254,26 @@ public class StudentReports {
                 .param("student", studentId).param("center", centerId).param("course", courseId)
                 .query((rs, i) -> new LessonAccuracy(rs.getObject("lesson_id", UUID.class), rs.getInt("scored"), rs.getInt("correct"), rs.getInt("points"), rs.getInt("possible")))
                 .list();
+    }
+
+    /** Như {@link #lessonAccuracy} cho NHIỀU khoá trong MỘT câu SELECT, gộp theo khoá. Số câu SQL không tăng theo số khoá. */
+    @Transactional(readOnly = true)
+    public Map<UUID, List<LessonAccuracy>> lessonAccuracyByCourse(UUID studentId, UUID centerId, Collection<UUID> courseIds) {
+        Map<UUID, List<LessonAccuracy>> byCourse = new HashMap<>();
+        if (courseIds.isEmpty()) {
+            return byCourse;
+        }
+        jdbc.sql("""
+                        SELECT course_id, lesson_id, sum(scored_done) AS scored, sum(first_correct) AS correct, sum(first_points) AS points, sum(max_points) AS possible
+                          FROM study_days
+                         WHERE student_id = :student AND center_id = :center AND course_id IN (:courses)
+                         GROUP BY course_id, lesson_id HAVING sum(activities_done) > 0 ORDER BY course_id, lesson_id""")
+                .param("student", studentId).param("center", centerId).param("courses", courseIds)
+                .query((rs, i) -> Map.entry(rs.getObject("course_id", UUID.class), new LessonAccuracy(rs.getObject("lesson_id", UUID.class), rs.getInt("scored"), rs.getInt("correct"),
+                        rs.getInt("points"), rs.getInt("possible"))))
+                .list()
+                .forEach(entry -> byCourse.computeIfAbsent(entry.getKey(), k -> new ArrayList<>()).add(entry.getValue()));
+        return byCourse;
     }
 
     private JsonNode read(String text) {

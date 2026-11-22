@@ -1,0 +1,129 @@
+package com.moovpark.moovapp.ai.internal;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.moovpark.moovapp.aicredit.AiWallets;
+import com.moovpark.moovapp.code.StudentEnrollments;
+import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.learning.StudentAttempts;
+import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.shared.error.ApiException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Gợi ý Auto-Hint (B18). Chỉ cho bài tập giáo viên đã bật gợi ý, ngoài đề thi, và chỉ KHI lần nộp gần nhất của em sai. Gợi ý đi theo bước ({@code ai.hint_max_steps}),
+ * mỗi bước lộ nhiều hơn bước trước; mỗi bước là một lượt (trừ credit). Đáp án đúng chỉ gửi cho AI ở server, và gợi ý nào chứa nguyên đáp án bị chặn (lượt FAILED, hoàn
+ * credit): quy tắc 6 của AGENTS.md, không lộ đáp án.
+ */
+@Service
+class HintService {
+
+    private final AiPipeline pipeline;
+    private final AiGateway gateway;
+    private final AiRequestStore store;
+    private final StudentEnrollments enrollments;
+    private final PublishedCourses published;
+    private final StudentAttempts attempts;
+    private final PlatformSettings settings;
+    private final AiWallets wallets;
+    private final ObjectMapper json;
+
+    HintService(AiPipeline pipeline, AiGateway gateway, AiRequestStore store, StudentEnrollments enrollments, PublishedCourses published, StudentAttempts attempts,
+                PlatformSettings settings, AiWallets wallets, ObjectMapper json) {
+        this.pipeline = pipeline;
+        this.gateway = gateway;
+        this.store = store;
+        this.enrollments = enrollments;
+        this.published = published;
+        this.attempts = attempts;
+        this.settings = settings;
+        this.wallets = wallets;
+        this.json = json;
+    }
+
+    /** @param prepared đầu vào đã kiểm tra của một lượt gợi ý */
+    private record Prepared(PublishedCourses.HintContext context, List<String> previous) {
+    }
+
+    /**
+     * @throws ApiException 404 {@code COURSE_NOT_FOUND}, 403 {@code ENROLLMENT_EXPIRED}, 404 {@code ACTIVITY_NOT_FOUND}, 409 {@code HINT_NOT_AVAILABLE} (bài không bật gợi ý hoặc
+     *                      thuộc đề thi), 409 {@code HINT_NEEDS_WRONG_ATTEMPT}, 409 {@code HINT_LIMIT} (hết bước), 409 {@code HINT_STEP_INVALID}; và các lỗi của
+     *                      {@link AiPipeline}
+     */
+    AiStudentController.AiHintView hint(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID requestId, int step, String clientIp) {
+        int cost = settings.getInt("ai.cost_hint");
+        AiPipeline.Ask probe = new AiPipeline.Ask(studentId, centerId, requestId, "HINT", activityId, null, cost, clientIp);
+        JsonNode stored = pipeline.replay(probe).orElse(null);
+        if (stored == null) {
+            stored = pipeline.run(withSummary(probe, validate(studentId, centerId, courseId, activityId, step)), job(studentId, centerId, activityId, requestId, step, courseId));
+        }
+        int max = settings.getInt("ai.hint_max_steps");
+        int given = stored.path("step").asInt();
+        return new AiStudentController.AiHintView(requestId, given, stored.path("hint").asText(), Math.max(0, max - given), wallets.balance(studentId, centerId));
+    }
+
+    /** Kiểm tra bài tập và điều kiện xin gợi ý. @return tên bài (làm tóm tắt cho phụ huynh) */
+    private String validate(UUID studentId, UUID centerId, UUID courseId, UUID activityId, int step) {
+        StudentEnrollments.Entitlement entitlement = enrollments.find(studentId, centerId, courseId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học."));
+        if (!entitlement.activeAt(Instant.now())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "ENROLLMENT_EXPIRED", "Khoá học đã hết hạn. Nhập mã mới để học tiếp.");
+        }
+        StudentAttempts.LastAttempt last = attempts.last(studentId, centerId, activityId).orElse(null);
+        PublishedCourses.HintContext context = published.hintContext(centerId, courseId, activityId, last == null ? null : last.answer())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."));
+        if (!context.hintAvailable()) {
+            throw new ApiException(HttpStatus.CONFLICT, "HINT_NOT_AVAILABLE", "Bài này không có gợi ý.");
+        }
+        if (last == null || last.fraction() >= 1.0) {
+            throw new ApiException(HttpStatus.CONFLICT, "HINT_NEEDS_WRONG_ATTEMPT", "Em hãy thử làm bài trước. Gợi ý chỉ có khi em làm chưa đúng.");
+        }
+        int done = store.doneHints(studentId, centerId, activityId);
+        if (done >= settings.getInt("ai.hint_max_steps")) {
+            throw new ApiException(HttpStatus.CONFLICT, "HINT_LIMIT", "Em đã dùng hết các gợi ý của bài này.");
+        }
+        if (step != done + 1) {
+            throw new ApiException(HttpStatus.CONFLICT, "HINT_STEP_INVALID", "Gợi ý kế tiếp là bước " + (done + 1) + ".");
+        }
+        return "Gợi ý: " + context.title();
+    }
+
+    private static AiPipeline.Ask withSummary(AiPipeline.Ask ask, String summary) {
+        return new AiPipeline.Ask(ask.studentId(), ask.centerId(), ask.requestId(), ask.feature(), ask.activityId(), summary, ask.cost(), ask.clientIp());
+    }
+
+    private AiPipeline.Job<Prepared> job(UUID studentId, UUID centerId, UUID activityId, UUID requestId, int step, UUID courseId) {
+        return new AiPipeline.Job<>() {
+            @Override
+            public Prepared prepare() {
+                // Đọc lại sau các cổng: ngữ cảnh (kèm đáp án đúng, câu trả lời của em) chỉ đi từ đây tới AI, không ra khỏi server.
+                StudentAttempts.LastAttempt last = attempts.last(studentId, centerId, activityId).orElse(null);
+                PublishedCourses.HintContext context = published.hintContext(centerId, courseId, activityId, last == null ? null : last.answer())
+                        .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."));
+                return new Prepared(context, store.previousHints(studentId, centerId, activityId));
+            }
+
+            @Override
+            public JsonNode call(Prepared prepared) {
+                PublishedCourses.HintContext c = prepared.context();
+                String hint = gateway.hint(requestId, new AiGateway.HintInput("vi", c.type(), c.question(), c.correctAnswer(), c.studentAnswer(), prepared.previous(), step)).strip();
+                if (hint.isEmpty()) {
+                    throw new AiGatewayException("EMPTY_HINT", "AI trả gợi ý rỗng");
+                }
+                if (c.leaks(hint)) {
+                    throw new AiGatewayException("HINT_LEAK", "Gợi ý chứa đáp án");
+                }
+                ObjectNode result = json.createObjectNode();
+                result.put("hint", hint);
+                result.put("step", step);
+                return result;
+            }
+        };
+    }
+}

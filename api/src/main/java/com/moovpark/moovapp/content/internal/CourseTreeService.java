@@ -34,7 +34,7 @@ import java.util.stream.Collectors;
 class CourseTreeService {
 
     /** Tóm tắt một bài tập cho sườn khoá; nội dung đầy đủ (có đáp án) lấy riêng ở {@code GET /activities/{id}}. */
-    record ActivityNode(UUID id, String type, String title, int points, String section, int position) {
+    record ActivityNode(UUID id, String type, String title, int points, String section, int position, boolean hintEnabled) {
     }
 
     /** @param timeLimitMinutes giờ làm bài của đề thi (EXAM); null với bài học thường */
@@ -113,10 +113,10 @@ class CourseTreeService {
                     modules.get(e.getKey()).lessons().add(e.getValue());
                     lessons.put(e.getValue().id(), e.getValue());
                 });
-        jdbc.sql("SELECT id, lesson_id, type, title, points, section, position FROM activities WHERE course_id = :course AND center_id = :center ORDER BY position")
+        jdbc.sql("SELECT id, lesson_id, type, title, points, section, position, hint_enabled FROM activities WHERE course_id = :course AND center_id = :center ORDER BY position")
                 .param("course", courseId).param("center", centerId)
                 .query((rs, i) -> Map.entry(rs.getObject("lesson_id", UUID.class),
-                        new ActivityNode(rs.getObject("id", UUID.class), rs.getString("type"), rs.getString("title"), rs.getInt("points"), rs.getString("section"), rs.getInt("position"))))
+                        new ActivityNode(rs.getObject("id", UUID.class), rs.getString("type"), rs.getString("title"), rs.getInt("points"), rs.getString("section"), rs.getInt("position"), rs.getBoolean("hint_enabled"))))
                 .list()
                 .forEach(e -> lessons.get(e.getKey()).activities().add(e.getValue()));
 

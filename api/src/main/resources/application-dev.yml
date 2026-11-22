@@ -23,6 +23,9 @@ moovapp:
   pii:
     # Khoá dev, không dùng ở prod.
     key: ${MOOV_PII_KEY:ZGV2LW9ubHktcGlpLWtleS1kZXYtb25seS1waWkta2V5LTAx}
+  ai:
+    # AI giả: nút AI chạy được ở máy dev mà không cần engine (vẫn cần bật platform_settings ai.enabled).
+    mode: ${MOOVAPP_AI_MODE:fake}
   student-auth:
     cookie-secure: false
   auth:

@@ -97,6 +97,11 @@ public class ActivityScorer {
             case ActivityContent.Numeric numeric -> scoreNumeric(numeric, read(answer, NumericAnswer.class));
             case ActivityContent.Dialogue dialogue -> scoreDialogue(dialogue, read(answer, DialogueAnswer.class));
             case ActivityContent.Writing writing -> acceptWriting(read(answer, WritingAnswer.class));
+            // Luyện nói (B18): điểm do AI chấm TỪNG CÂU và lưu ở speaking_scores; nộp bài chỉ gửi {}. Điểm thật do learning đọc từ bảng đó (không tin client).
+            case ActivityContent.Speaking speaking -> {
+                requireEmpty(answer);
+                yield new Result(0.0, mapper.createObjectNode());
+            }
         };
     }
 

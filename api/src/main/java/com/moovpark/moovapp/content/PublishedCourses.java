@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.content.internal.ActivityDelivery;
 import com.moovpark.moovapp.content.internal.activity.ActivityCodec;
 import com.moovpark.moovapp.content.internal.activity.ActivityContent;
+import com.moovpark.moovapp.content.internal.activity.HintContexts;
 import com.moovpark.moovapp.content.internal.activity.ActivityScorer;
 import com.moovpark.moovapp.content.internal.activity.ActivityTokens;
 import com.moovpark.moovapp.content.internal.activity.ActivityType;
@@ -59,7 +60,7 @@ public class PublishedCourses {
     }
 
     /** @param content đã bỏ đáp án, đã xáo (ORDER, MATCH), ảnh và audio đã có URL ký */
-    public record DeliveredActivity(UUID id, String type, String title, int points, JsonNode content) {
+    public record DeliveredActivity(UUID id, String type, String title, int points, JsonNode content, boolean hintAvailable) {
     }
 
     public record DeliveredLesson(UUID id, String title, String kind, List<DeliveredActivity> activities) {
@@ -70,10 +71,20 @@ public class PublishedCourses {
      *
      * @param fraction từ 0 đến 1
      */
-    public record Scored(UUID lessonId, int version, String type, int pointsPossible, double fraction, JsonNode feedback, List<VocabTerm> vocab) {
+    public record Scored(UUID lessonId, int version, String type, int pointsPossible, double fraction, JsonNode feedback, List<VocabTerm> vocab,
+                         List<String> speakingItems) {
 
         public Scored(UUID lessonId, int version, String type, int pointsPossible, double fraction, JsonNode feedback) {
-            this(lessonId, version, type, pointsPossible, fraction, feedback, List.of());
+            this(lessonId, version, type, pointsPossible, fraction, feedback, List.of(), List.of());
+        }
+
+        public Scored(UUID lessonId, int version, String type, int pointsPossible, double fraction, JsonNode feedback, List<VocabTerm> vocab) {
+            this(lessonId, version, type, pointsPossible, fraction, feedback, vocab, List.of());
+        }
+
+        /** Bản có điểm khác (luyện nói: điểm đọc từ {@code speaking_scores}, không phải từ bộ chấm). */
+        public Scored withResult(double newFraction, JsonNode newFeedback) {
+            return new Scored(lessonId, version, type, pointsPossible, newFraction, newFeedback, vocab, speakingItems);
         }
     }
 
@@ -84,7 +95,8 @@ public class PublishedCourses {
     public record VocabTerm(String key, String term, String meaning, String phonetic, String example, UUID imageMediaId, UUID audioMediaId, boolean again) {
     }
 
-    private record PublishedActivity(UUID id, UUID lessonId, String lessonKind, ActivityType type, String title, int points, String section, ActivityContent content) {
+    private record PublishedActivity(UUID id, UUID lessonId, String lessonKind, ActivityType type, String title, int points, String section, ActivityContent content,
+                                     boolean hintEnabled) {
     }
 
     /** @param ownerCenterId trung tâm soạn khoá (với khoá kho là trung tâm MOOV): media của bài thuộc trung tâm này */
@@ -166,7 +178,8 @@ public class PublishedCourses {
                     List<ActivityDelivery.Source> sources = lesson.activities().stream().map(a -> snapshot.get().activities().get(a.id()))
                             .map(a -> new ActivityDelivery.Source(snapshot.get().versionId(), a.id(), a.type().name(), a.title(), a.points(), a.content())).toList();
                     List<DeliveredActivity> delivered = delivery.deliver(snapshot.get().ownerCenterId(), sources).stream()
-                            .map(d -> new DeliveredActivity(d.id(), d.type(), d.title(), d.points(), d.content())).toList();
+                            .map(d -> new DeliveredActivity(d.id(), d.type(), d.title(), d.points(), d.content(),
+                                    snapshot.get().activities().get(d.id()).hintEnabled() && snapshot.get().activities().get(d.id()).type().hintable())).toList();
                     return Optional.of(new DeliveredLesson(lesson.id(), lesson.title(), lesson.kind(), delivered));
                 }
             }
@@ -190,7 +203,8 @@ public class PublishedCourses {
         UUID versionId = snapshot.get().versionId();
         ActivityScorer.Result result = scorer.score(activity.content(), answer, (purpose, itemId) -> tokens.token(purpose, versionId, activityId, itemId));
         List<VocabTerm> vocab = activity.content() instanceof ActivityContent.Flashcards cards ? vocab(cards, scorer.flashcardAgain(cards, answer)) : List.of();
-        return Optional.of(new Scored(activity.lessonId(), snapshot.get().version(), activity.type().name(), activity.points(), result.fraction(), result.feedback(), vocab));
+        return Optional.of(new Scored(activity.lessonId(), snapshot.get().version(), activity.type().name(), activity.points(), result.fraction(), result.feedback(), vocab,
+                speakingIds(activity.content())));
     }
 
     /**
@@ -208,6 +222,67 @@ public class PublishedCourses {
             urls.putAll(delivery.signedUrls(owner, mediaIds));
         }
         return urls;
+    }
+
+    private static List<String> speakingIds(ActivityContent content) {
+        return content instanceof ActivityContent.Speaking speaking ? speaking.sentences().stream().map(ActivityContent.Speaking.Sentence::id).toList() : List.of();
+    }
+
+    // ── Ngữ cảnh cho module ai (B18) ──────────────────────────────────────────
+
+    /**
+     * Ngữ cảnh gợi ý AI của một bài tập (bản xuất bản mới nhất): đề bài chữ thuần, đáp án đúng, các chuỗi gợi ý không được chứa và câu trả lời sai của em dạng
+     * chữ. CHỈ cho server gửi tới dịch vụ AI: học sinh không bao giờ nhận đáp án từ đây (quy tắc 6).
+     *
+     * @param hintAvailable giáo viên đã bật Auto-Hint, loại bài có gợi ý và không phải bài học thi
+     * @param leakTerms chuỗi mà gợi ý không được chứa; {@code numeric}: so như đáp số
+     */
+    public record HintContext(UUID lessonId, String lessonKind, String type, String title, boolean hintAvailable, String question, String correctAnswer,
+                              List<String> leakTerms, boolean numeric, String studentAnswer) {
+
+        /** Gợi ý có chứa đáp án không (quy tắc 6: không lộ đáp án, kể cả qua AI). So theo từ nguyên vẹn; đáp án dưới 3 ký tự không so được. */
+        public boolean leaks(String hint) {
+            return HintContexts.leaks(numeric, hint, leakTerms);
+        }
+    }
+
+    /** @return rỗng nếu bài tập không có trong bản xuất bản mới nhất của khoá */
+    public Optional<HintContext> hintContext(UUID centerId, UUID courseId, UUID activityId, JsonNode studentAnswer) {
+        Optional<Snapshot> snapshot = latest(centerId, courseId);
+        PublishedActivity activity = snapshot.map(s -> s.activities().get(activityId)).orElse(null);
+        if (activity == null) {
+            return Optional.empty();
+        }
+        HintContexts.Built built = HintContexts.build(activity.content(), studentAnswer);
+        boolean available = activity.hintEnabled() && activity.type().hintable() && !"EXAM".equals(activity.lessonKind());
+        return Optional.of(new HintContext(activity.lessonId(), activity.lessonKind(), activity.type().name(), activity.title(), available, built.question(), built.correctAnswer(),
+                built.leakTerms(), activity.type() == ActivityType.NUMERIC, built.studentAnswer()));
+    }
+
+    /** Một câu luyện nói: {@code text} là câu em phải đọc (công khai với em, không phải đáp án). */
+    public record SpeakingItem(String id, String text) {
+    }
+
+    public record SpeakingContext(UUID lessonId, String lessonKind, String title, List<SpeakingItem> items) {
+    }
+
+    /** Các câu của bài luyện nói theo bản xuất bản MỚI NHẤT (bài học thường). Rỗng nếu không có bài, hoặc không phải bài SPEAKING. */
+    public Optional<SpeakingContext> speakingContext(UUID centerId, UUID courseId, UUID activityId) {
+        return latest(centerId, courseId).flatMap(s -> speaking(s, activityId));
+    }
+
+    /** Như {@link #speakingContext} theo một bản đã biết (lần thi giữ {@code version_id}: câu hỏi của đề không đổi giữa lúc thi). */
+    public Optional<SpeakingContext> speakingContextAt(UUID versionId, UUID courseId, UUID activityId) {
+        return speaking(snapshot(versionId, courseId), activityId);
+    }
+
+    private static Optional<SpeakingContext> speaking(Snapshot snapshot, UUID activityId) {
+        PublishedActivity activity = snapshot.activities().get(activityId);
+        if (activity == null || !(activity.content() instanceof ActivityContent.Speaking speaking)) {
+            return Optional.empty();
+        }
+        return Optional.of(new SpeakingContext(activity.lessonId(), activity.lessonKind(), activity.title(),
+                speaking.sentences().stream().map(s -> new SpeakingItem(s.id(), s.text())).toList()));
     }
 
     /** Mỗi từ một mục: hai thẻ cùng từ (bài cũ trước B14 chưa bị chặn trùng) gộp lại, "Ôn lại" nếu thẻ nào cũng vậy. */
@@ -302,7 +377,7 @@ public class PublishedCourses {
                 result = scorer.unanswered(activity.type());
             }
             scores.add(new ExamScore(activity.id(), activity.section(), answered, activity.type().scored(),
-                    new Scored(lessonId, snapshot.version(), activity.type().name(), activity.points(), result.fraction(), result.feedback())));
+                    new Scored(lessonId, snapshot.version(), activity.type().name(), activity.points(), result.fraction(), result.feedback(), List.of(), speakingIds(activity.content()))));
         }
         return scores;
     }
@@ -379,7 +454,8 @@ public class PublishedCourses {
                     String title = node.path("title").asText();
                     // Nội dung đã qua ActivityCodec lúc lưu; đọc lỗi ở đây là dữ liệu hỏng, không phải lỗi người dùng.
                     activities.put(id, new PublishedActivity(id, lessonId, lessonKind, type, title, points,
-                            node.path("section").isTextual() ? node.path("section").asText() : null, codec.read(type, node.path("content"))));
+                            node.path("section").isTextual() ? node.path("section").asText() : null, codec.read(type, node.path("content")),
+                            node.path("hintEnabled").asBoolean(false)));
                     outlines.add(new ActivityOutline(id, type.name(), title, points));
                 }
                 // Bản xuất bản trước V14 (schema 1 và 2) chưa có giờ làm bài: bài EXAM của nó lấy giờ mặc định thay vì bị khoá.

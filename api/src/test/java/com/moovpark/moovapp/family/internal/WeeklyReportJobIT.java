@@ -206,6 +206,19 @@ class WeeklyReportJobIT {
     }
 
     @Test
+    void aRepeatRunTheSameEveningOpensNoTransactionPerAlreadyClaimedPair() throws Exception {
+        int extra = WeeklyReportJob.PAGE - 20;
+        jdbc.update("INSERT INTO students (phone_enc, phone_idx, locale) SELECT decode('00', 'hex'), 'bulk-' || g, 'vi' FROM generate_series(1, ?) g", extra);
+        jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) SELECT id, ?, ?, now() - interval '1 day', now() + interval '30 days' FROM students WHERE phone_idx LIKE 'bulk-%'", center, course);
+        jdbc.update("INSERT INTO student_parent_settings (student_id, weekly_report) SELECT id, true FROM students WHERE phone_idx LIKE 'bulk-%'");
+        job.runOnce(SUNDAY_EVENING);
+        assertThat(count("parent_weekly_reports")).isEqualTo(extra + 1);
+        // Job chạy mỗi giờ suốt tối Chủ nhật: lượt sau thấy mọi cặp đã chiếm bằng MỘT câu SELECT, không mở một transaction riêng cho từng cặp.
+        int repeat = com.moovpark.moovapp.testsupport.QueryCounter.count(() -> assertThat(job.runOnce(SUNDAY_EVENING.plusSeconds(3600))).isZero());
+        assertThat(repeat).isLessThan(30);
+    }
+
+    @Test
     void anotherInstanceHoldingTheLockMakesTheRunSkip() throws Exception {
         try (var connection = jdbc.getDataSource().getConnection()) {
             connection.setAutoCommit(false);

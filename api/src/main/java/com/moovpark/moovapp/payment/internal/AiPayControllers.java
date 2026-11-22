@@ -148,7 +148,8 @@ class AiPayControllers {
         ResponseEntity<AiOrderService.AiOrderCreated> aiPayCheckout(@PathVariable String token, @Valid @RequestBody(required = false) AiCheckoutRequest request, HttpServletRequest http) {
             limit(http);
             AiOrderService.AiOrderCreated created = orders.checkout(requireToken(token), localeOf(request == null ? null : request.locale()), clientIp.exact(http));
-            return ResponseEntity.status(HttpStatus.CREATED).body(created);
+            // 200 khi dùng lại đơn còn sống của link (bấm hai lần), 201 khi tạo đơn mới.
+            return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).body(created);
         }
 
         /**

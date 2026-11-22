@@ -20,7 +20,7 @@ import java.util.List;
  *
  * <p>Lối thoát duy nhất: {@code moovapp.allow-log-senders=true} (biến {@code MOOVAPP_ALLOW_LOG_SENDERS}) cho VM load test
  * tạm, nơi không có người dùng thật (plan mục 7.4): cho sender {@code log}, hạn mức OTP theo IP đã nâng và storage
- * {@code local}. Không bật ở prod.</p>
+ * {@code local}, và cổng AI {@code fake} (test cũng cần: cùng một cờ). Không bật ở prod.</p>
  */
 @Component
 class ProductionConfigGuard {
@@ -66,7 +66,20 @@ class ProductionConfigGuard {
         if (decodedBase64(value("moovapp.pii.key")).contains(DEV_MARKER)) {
             problems.add("MOOV_PII_KEY đang là khoá dev công khai trong git");
         }
+        // AI thật (B18): dịch vụ AI nhận câu mẫu, giọng nói và đề bài của học sinh, nên chỉ qua HTTPS và có khoá. Prod mặc định mode=off (ẩn mọi nút AI).
+        if ("http".equalsIgnoreCase(value("moovapp.ai.mode"))) {
+            if (!value("moovapp.ai.base-url").startsWith("https://")) {
+                problems.add("moovapp.ai.base-url phải là https khi moovapp.ai.mode=http: giọng nói và đề bài của học sinh đi qua đường này");
+            }
+            if (value("moovapp.ai.api-key").isEmpty() || value("moovapp.ai.api-key").contains(DEV_MARKER)) {
+                problems.add("moovapp.ai.api-key đang trống hoặc là khoá dev");
+            }
+        }
         if (!env.getProperty("moovapp.allow-log-senders", Boolean.class, false)) {
+            // AI giả trả điểm phát âm và gợi ý bịa: học sinh thật được chấm điểm bằng nó.
+            if ("fake".equalsIgnoreCase(value("moovapp.ai.mode"))) {
+                problems.add("moovapp.ai.mode=fake trả điểm phát âm và gợi ý giả cho học sinh thật");
+            }
             // equalsIgnoreCase: Spring Boot chọn bean bằng @ConditionalOnProperty không phân biệt hoa thường, nên "LOG" vẫn
             // bật bản in ra log.
             if ("log".equalsIgnoreCase(value("moovapp.email.sender"))) {

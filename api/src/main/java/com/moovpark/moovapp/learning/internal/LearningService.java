@@ -48,7 +48,8 @@ class LearningService {
                        int lessonsTotal, int lessonsDone, int activitiesTotal, int activitiesDone, List<ModuleState> modules) {
     }
 
-    record ActivityView(UUID id, String type, String title, int points, JsonNode content, boolean done) {
+    /** @param hintAvailable giáo viên đã bật Auto-Hint cho bài này (B18); em chỉ xin được gợi ý khi lần nộp gần nhất sai và AI đang bật */
+    record ActivityView(UUID id, String type, String title, int points, JsonNode content, boolean done, boolean hintAvailable) {
     }
 
     record LessonView(UUID id, String title, String kind, List<ActivityView> activities) {
@@ -74,8 +75,11 @@ class LearningService {
     private final AttemptStore attempts;
     private final RateLimiter limiter;
     private final PlatformSettings settings;
+    private final SpeakingScoreStore speaking;
 
-    LearningService(JdbcClient jdbc, StudentEnrollments enrollments, PublishedCourses published, AttemptStore attempts, RateLimiter limiter, PlatformSettings settings) {
+    LearningService(JdbcClient jdbc, StudentEnrollments enrollments, PublishedCourses published, AttemptStore attempts, RateLimiter limiter, PlatformSettings settings,
+                    SpeakingScoreStore speaking) {
+        this.speaking = speaking;
         this.jdbc = jdbc;
         this.enrollments = enrollments;
         this.published = published;
@@ -117,7 +121,7 @@ class LearningService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "LESSON_NOT_FOUND", "Không tìm thấy bài học."));
         Set<UUID> done = doneActivities(studentId, centerId, courseId);
         return new LessonView(lesson.id(), lesson.title(), lesson.kind(), lesson.activities().stream()
-                .map(a -> new ActivityView(a.id(), a.type(), a.title(), a.points(), a.content(), done.contains(a.id()))).toList());
+                .map(a -> new ActivityView(a.id(), a.type(), a.title(), a.points(), a.content(), done.contains(a.id()), a.hintAvailable())).toList());
     }
 
     /**
@@ -143,6 +147,8 @@ class LearningService {
         }
         PublishedCourses.Scored scored = published.score(centerId, courseId, activityId, answer)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."));
+        // Bài luyện nói chấm theo điểm AI đã lưu của từng câu, không theo `answer` (client chỉ báo "em đã xong").
+        scored = speaking.applyToLesson(scored, studentId, centerId, activityId);
         int capped = activeMs == null ? 0 : Math.max(0, Math.min(activeMs, settings.getInt("learning.max_active_ms")));
         return result(attempts.record(studentId, centerId, courseId, activityId, clientAttemptId, answer, scored, capped));
     }

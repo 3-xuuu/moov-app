@@ -1,0 +1,279 @@
+package com.moovpark.moovapp.ai.internal;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.aicredit.AiWallets;
+import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.student.ParentSettings;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.Duration;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Trình tự MỖI lượt dùng AI của học sinh (plan GĐ2 B18, spec 7.1):
+ * <ol>
+ *   <li>{@code ai.enabled} (công tắc toàn hệ thống) và cổng AI có sẵn.</li>
+ *   <li>Phụ huynh cho dùng AI.</li>
+ *   <li>Chặn IP bất thường ({@link AiIpGuard}).</li>
+ *   <li>Chờ {@code ai.cooldown_seconds} giữa hai lượt của một em.</li>
+ *   <li>Trần {@code ai.daily_cap} lượt mỗi ngày (ngày theo múi giờ trung tâm).</li>
+ *   <li>Transaction: ghi lượt PENDING rồi trừ credit ({@code ai-use:<requestId>}).</li>
+ *   <li>Gọi AI NGOÀI transaction (không giữ kết nối DB lúc chờ mạng).</li>
+ *   <li>Transaction: ghi DONE; hoặc FAILED, hoàn credit ({@code ai-refund:<requestId>}) và trả lượt hạn mức ({@link RateLimiter#release}).</li>
+ * </ol>
+ * Lượt bị chặn ở bước 1 đến 5 hay hết credit (6) vẫn ghi nhật ký, 0 credit, và KHÔNG ăn hạn mức (trả lại các lượt đã giữ). Lỗi đầu vào của chính lượt ({@code prepare}
+ * ném) cũng trả hạn mức và không ghi nhật ký: đó là request sai, không phải một lượt dùng AI.
+ */
+@Service
+class AiPipeline {
+
+    private static final Logger log = LoggerFactory.getLogger(AiPipeline.class);
+
+    /** Lý do chặn (trùng {@code ck_ai_requests_block_reason}) cùng lỗi trả về cho app. */
+    enum Block {
+        AI_OFF(HttpStatus.SERVICE_UNAVAILABLE, "AI_UNAVAILABLE", "Trợ lý AI đang tạm tắt."),
+        PARENT_OFF(HttpStatus.FORBIDDEN, "AI_NOT_ALLOWED", "Phụ huynh chưa cho phép em dùng trợ lý AI."),
+        IP_BLOCKED(HttpStatus.TOO_MANY_REQUESTS, "AI_IP_BLOCKED", "Mạng này gửi quá nhiều yêu cầu AI nên tạm bị khoá. Hãy thử lại sau."),
+        COOLDOWN(HttpStatus.TOO_MANY_REQUESTS, "AI_COOLDOWN", "Em chờ một chút rồi hỏi tiếp nhé."),
+        DAILY_CAP(HttpStatus.TOO_MANY_REQUESTS, "AI_DAILY_CAP", "Hôm nay em đã dùng hết số lượt AI. Mai quay lại nhé."),
+        NO_CREDIT(HttpStatus.CONFLICT, "AI_CREDIT_INSUFFICIENT", "Em không đủ AI Credit.");
+
+        private final HttpStatus status;
+        private final String code;
+        private final String message;
+
+        Block(HttpStatus status, String code, String message) {
+            this.status = status;
+            this.code = code;
+            this.message = message;
+        }
+
+        ApiException error() {
+            return new ApiException(status, code, message);
+        }
+    }
+
+    /**
+     * @param feature HINT hoặc PRONUNCIATION; @param summary "con hỏi gì" cho phụ huynh (tên bài, câu đọc), không có câu trả lời hay giọng nói của em
+     * @param cost credit mỗi lượt (0 là miễn phí); @param clientIp IP người dùng ({@code ClientIp.of}, đã gộp IPv6 về /64)
+     */
+    record Ask(UUID studentId, UUID centerId, UUID requestId, String feature, UUID activityId, String summary, int cost, String clientIp) {
+    }
+
+    /** Một loại lượt AI. {@code prepare}: kiểm tra và đọc đầu vào sau bước 5, trước khi trừ credit. {@code finish}: trong transaction ghi DONE. */
+    interface Job<P> {
+
+        P prepare();
+
+        /** Gọi AI (mạng). Ném {@link AiGatewayException} (hay lỗi bất kỳ) khi thất bại: lượt FAILED, hoàn credit. */
+        JsonNode call(P prepared);
+
+        /** Chạy trong transaction ghi DONE: ghi thêm kết quả nghiệp vụ (điểm luyện nói). Trả kết quả cuối lưu vào nhật ký. */
+        default JsonNode finish(P prepared, JsonNode result) {
+            return result;
+        }
+    }
+
+    private final PlatformSettings settings;
+    private final ParentSettings parents;
+    private final AiGateway gateway;
+    private final AiIpGuard ipGuard;
+    private final RateLimiter limiter;
+    private final CenterLookup centers;
+    private final AiWallets wallets;
+    private final AiRequestStore store;
+    private final TransactionTemplate tx;
+
+    AiPipeline(PlatformSettings settings, ParentSettings parents, AiGateway gateway, AiIpGuard ipGuard, RateLimiter limiter, CenterLookup centers, AiWallets wallets,
+               AiRequestStore store, TransactionTemplate tx) {
+        this.settings = settings;
+        this.parents = parents;
+        this.gateway = gateway;
+        this.ipGuard = ipGuard;
+        this.limiter = limiter;
+        this.centers = centers;
+        this.wallets = wallets;
+        this.store = store;
+        this.tx = tx;
+    }
+
+    /** Có dùng được AI ở hệ thống này không (công tắc bật VÀ cổng có sẵn): nút AI hiện hay ẩn. */
+    boolean enabled() {
+        return settings.getBoolean("ai.enabled") && gateway.available();
+    }
+
+    /**
+     * Gửi lại cùng mã yêu cầu (mạng lỗi, bấm đúp): lượt DONE trả đúng kết quả cũ, không gọi AI, không trừ credit lần hai. Gọi TRƯỚC mọi kiểm tra đầu vào, vì sau lượt
+     * đầu các điều kiện đó có thể đã đổi (gợi ý bước 1 xong thì "bước kế" là bước 2).
+     *
+     * @return rỗng nếu mã này chưa có lượt nào
+     * @throws ApiException 409 {@code REQUEST_ID_REUSED} mã đã dùng cho việc khác, 409 {@code AI_REQUEST_PENDING} lượt đang chạy; lượt FAILED hay BLOCKED
+     *                      trả lại đúng lỗi lúc đó (muốn thử lại thì app sinh mã mới)
+     */
+    Optional<JsonNode> replay(Ask ask) {
+        Optional<AiRequestStore.Row> found = store.find(ask.studentId(), ask.centerId(), ask.requestId());
+        if (found.isEmpty()) {
+            return Optional.empty();
+        }
+        AiRequestStore.Row row = found.get();
+        if (!row.feature().equals(ask.feature()) || !Objects.equals(row.activityId(), ask.activityId())) {
+            throw new ApiException(HttpStatus.CONFLICT, "REQUEST_ID_REUSED", "Mã yêu cầu này đã được dùng cho một việc khác.");
+        }
+        return switch (row.status()) {
+            case "DONE" -> Optional.of(row.result());
+            case "BLOCKED" -> throw Block.valueOf(row.blockReason()).error();
+            case "FAILED" -> throw failedError();
+            default -> throw pendingError();
+        };
+    }
+
+    /** @return kết quả đã lưu (kèm {@code finish}) */
+    <P> JsonNode run(Ask ask, Job<P> job) {
+        // 1. Công tắc toàn hệ thống.
+        if (!enabled()) {
+            throw blocked(ask, Block.AI_OFF);
+        }
+        // 2. Phụ huynh.
+        if (!parents.rules(ask.studentId()).aiEnabled()) {
+            throw blocked(ask, Block.PARENT_OFF);
+        }
+        // 3. IP bất thường.
+        if (!ipGuard.allow(ask.clientIp())) {
+            throw blocked(ask, Block.IP_BLOCKED);
+        }
+        // 4. Chờ giữa hai lượt. Hạn mức cố định theo cửa sổ: lượt đầu mở cửa sổ, lượt thứ hai trong cửa sổ bị chặn.
+        List<String> held = new ArrayList<>();
+        int cooldown = settings.getInt("ai.cooldown_seconds");
+        if (cooldown > 0) {
+            String key = RateLimiter.key("ai-cd", ask.studentId() + ":" + ask.centerId());
+            if (!limiter.tryAcquire(key, 1, Duration.ofSeconds(cooldown))) {
+                throw blocked(ask, Block.COOLDOWN);
+            }
+            held.add(key);
+        }
+        // 5. Trần mỗi ngày. Khoá có ngày (múi giờ trung tâm) nên sang ngày mới là bộ đếm mới; cửa sổ 26 giờ chỉ để dòng đếm tự hết hạn.
+        String dayKey = RateLimiter.key("ai-day", ask.studentId() + ":" + ask.centerId() + ":" + LocalDate.now(centers.learningSettings(ask.centerId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm.")).zone()));
+        if (!limiter.tryAcquire(dayKey, settings.getInt("ai.daily_cap"), Duration.ofHours(26))) {
+            release(held);
+            throw blocked(ask, Block.DAILY_CAP);
+        }
+        held.add(dayKey);
+
+        P prepared;
+        try {
+            prepared = job.prepare();
+        } catch (RuntimeException e) {
+            release(held);
+            throw e;
+        }
+
+        // 6. Ghi PENDING rồi trừ credit, cùng một transaction: không có lượt nào trừ tiền mà không có dòng nhật ký (hay ngược lại).
+        UUID id;
+        try {
+            id = tx.execute(status -> {
+                UUID claimed = store.claim(ask.studentId(), ask.centerId(), ask.requestId(), ask.feature(), ask.summary(), ask.activityId(), ask.cost()).orElse(null);
+                if (claimed == null) {
+                    throw pendingError();
+                }
+                if (ask.cost() > 0) {
+                    wallets.charge(ask.studentId(), ask.centerId(), ask.cost(), "ai-use:" + ask.requestId(), "AI_REQUEST", ask.requestId().toString());
+                }
+                return claimed;
+            });
+        } catch (ApiException e) {
+            release(held);
+            if ("AI_CREDIT_INSUFFICIENT".equals(e.code())) {
+                throw blocked(ask, Block.NO_CREDIT);
+            }
+            throw e;
+        } catch (RuntimeException e) {
+            release(held);
+            throw e;
+        }
+
+        // 7. Gọi AI, ngoài transaction.
+        JsonNode result;
+        try {
+            result = job.call(prepared);
+        } catch (RuntimeException e) {
+            throw fail(ask, id, e instanceof AiGatewayException g ? g.code() : "UNEXPECTED", held, e);
+        }
+
+        // 8. Ghi DONE (và việc nghiệp vụ đi kèm) cùng một transaction.
+        try {
+            return tx.execute(status -> {
+                JsonNode finished = job.finish(prepared, result);
+                if (!store.markDone(id, finished)) {
+                    // Job dọn đã đánh dấu lượt này FAILED và hoàn credit (AI trả lời quá muộn): bỏ kết quả, rollback phần finish.
+                    throw new ApiException(HttpStatus.CONFLICT, "AI_REQUEST_EXPIRED", "Lượt AI này đã hết hạn và credit đã được hoàn. Em thử lại nhé.");
+                }
+                return finished;
+            });
+        } catch (ApiException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            // Ghi kết quả hỏng (DB lỗi giữa chừng): hoàn credit và trả hạn mức NGAY, đừng để em chờ job dọn mới được hỏi lại.
+            throw fail(ask, id, "FINISH_ERROR", held, e);
+        }
+    }
+
+    /** Lượt AI lỗi: ghi FAILED, hoàn credit đã trừ, trả lại hạn mức đã giữ. Hoàn không được thì lượt vẫn PENDING và job dọn sẽ hoàn. */
+    ApiException fail(Ask ask, UUID id, String errorCode, List<String> held, RuntimeException cause) {
+        log.warn("Lượt AI {} lỗi ({}): {}", ask.feature(), errorCode, cause.getMessage());
+        try {
+            tx.executeWithoutResult(status -> refundFailed(ask.studentId(), ask.centerId(), ask.requestId(), id, errorCode));
+        } catch (RuntimeException e) {
+            log.error("Không hoàn được credit cho lượt AI {}: để job dọn xử lý", id, e);
+        }
+        release(held);
+        return failedError();
+    }
+
+    /** Trong transaction của người gọi: FAILED + hoàn credit. Dùng chung với job dọn lượt PENDING bị bỏ dở. */
+    void refundFailed(UUID studentId, UUID centerId, UUID requestId, UUID id, String errorCode) {
+        int credits = store.markFailed(id, errorCode);
+        if (credits > 0) {
+            wallets.refund(studentId, centerId, credits, "ai-refund:" + requestId, "AI_REQUEST", requestId.toString());
+        }
+    }
+
+    private ApiException blocked(Ask ask, Block reason) {
+        try {
+            // Có trần số dòng nhật ký bị chặn mỗi giờ: máy dò gọi liên tục khi AI tắt không làm phình bảng.
+            if (limiter.tryAcquire(RateLimiter.key("ai-blocked-log", ask.studentId() + ":" + ask.centerId()), settings.getInt("ai.blocked_log_per_hour"), Duration.ofHours(1))) {
+                store.logBlocked(ask.studentId(), ask.centerId(), ask.requestId(), ask.feature(), ask.summary(), ask.activityId(), reason.name());
+            }
+        } catch (RuntimeException e) {
+            // Ghi nhật ký hỏng không được che mất lý do chặn.
+            log.warn("Không ghi được nhật ký lượt AI bị chặn ({})", reason, e);
+        }
+        return reason.error();
+    }
+
+    private void release(List<String> keys) {
+        for (String key : keys) {
+            limiter.release(key);
+        }
+    }
+
+    private static ApiException failedError() {
+        return new ApiException(HttpStatus.BAD_GATEWAY, "AI_FAILED", "Trợ lý AI đang bận, em thử lại sau nhé. Credit của em đã được hoàn lại.");
+    }
+
+    private static ApiException pendingError() {
+        return new ApiException(HttpStatus.CONFLICT, "AI_REQUEST_PENDING", "Yêu cầu AI này đang được xử lý.");
+    }
+}

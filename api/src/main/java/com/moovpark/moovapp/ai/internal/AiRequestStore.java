@@ -1,0 +1,144 @@
+package com.moovpark.moovapp.ai.internal;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.ai.AiRequestLog;
+import com.moovpark.moovapp.shared.web.PageResponse;
+import com.moovpark.moovapp.shared.web.Paging;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Bảng {@code ai_requests}: nhật ký mọi lượt dùng AI. Chỉ ghi qua đây. */
+@Service
+class AiRequestStore implements AiRequestLog {
+
+    static final int SUMMARY_MAX = 200;
+
+    /** @param result chỉ có khi DONE */
+    record Row(UUID id, String feature, UUID activityId, String status, String blockReason, int credits, JsonNode result) {
+    }
+
+    private final JdbcClient jdbc;
+    private final ObjectMapper json;
+
+    AiRequestStore(JdbcClient jdbc, ObjectMapper json) {
+        this.jdbc = jdbc;
+        this.json = json;
+    }
+
+    @Transactional(readOnly = true)
+    Optional<Row> find(UUID studentId, UUID centerId, UUID requestId) {
+        return jdbc.sql("""
+                        SELECT id, feature, activity_id, status, block_reason, credits, result::text AS result FROM ai_requests
+                         WHERE student_id = :student AND center_id = :center AND request_id = :request""")
+                .param("student", studentId).param("center", centerId).param("request", requestId)
+                .query((rs, i) -> new Row(rs.getObject("id", UUID.class), rs.getString("feature"), rs.getObject("activity_id", UUID.class), rs.getString("status"),
+                        rs.getString("block_reason"), rs.getInt("credits"), read(rs.getString("result"))))
+                .optional();
+    }
+
+    /** Ghi lượt PENDING (câu CHIẾM mã yêu cầu). @return rỗng nếu mã này đã có dòng (hai request cùng mã chạy song song: chỉ một bên đi tiếp) */
+    @Transactional(propagation = Propagation.MANDATORY)
+    Optional<UUID> claim(UUID studentId, UUID centerId, UUID requestId, String feature, String summary, UUID activityId, int credits) {
+        return jdbc.sql("""
+                        INSERT INTO ai_requests (request_id, student_id, center_id, feature, summary, status, credits, activity_id)
+                        VALUES (:request, :student, :center, :feature, :summary, 'PENDING', :credits, :activity)
+                        ON CONFLICT (student_id, center_id, request_id) DO NOTHING RETURNING id""")
+                .param("request", requestId).param("student", studentId).param("center", centerId).param("feature", feature).param("summary", summary(summary))
+                .param("credits", credits).param("activity", activityId).query(UUID.class).optional();
+    }
+
+    /** Lượt bị chặn: 0 credit. Trùng mã thì bỏ qua (lượt đó đã có dòng). */
+    @Transactional
+    void logBlocked(UUID studentId, UUID centerId, UUID requestId, String feature, String summary, UUID activityId, String reason) {
+        jdbc.sql("""
+                        INSERT INTO ai_requests (request_id, student_id, center_id, feature, summary, status, block_reason, activity_id, finished_at)
+                        VALUES (:request, :student, :center, :feature, :summary, 'BLOCKED', :reason, :activity, now())
+                        ON CONFLICT (student_id, center_id, request_id) DO NOTHING""")
+                .param("request", requestId).param("student", studentId).param("center", centerId).param("feature", feature).param("summary", summary(summary))
+                .param("reason", reason).param("activity", activityId).update();
+    }
+
+    /** PENDING sang DONE. @return false nếu dòng không còn PENDING (job dọn đã đánh dấu FAILED và hoàn credit): người gọi bỏ kết quả. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    boolean markDone(UUID id, JsonNode result) {
+        return jdbc.sql("UPDATE ai_requests SET status = 'DONE', result = CAST(:result AS jsonb), finished_at = now() WHERE id = :id AND status = 'PENDING'")
+                .param("id", id).param("result", text(result)).update() == 1;
+    }
+
+    /**
+     * PENDING sang FAILED, và đánh dấu đã hoàn nếu đã trừ credit.
+     *
+     * @return số credit phải hoàn (0 nếu lượt không trừ, hoặc dòng không còn PENDING: đã có người xử lý nó)
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    int markFailed(UUID id, String errorCode) {
+        return jdbc.sql("""
+                        UPDATE ai_requests SET status = 'FAILED', error_code = :code, refunded = (credits > 0), finished_at = now()
+                         WHERE id = :id AND status = 'PENDING' RETURNING credits""")
+                .param("id", id).param("code", errorCode).query(Integer.class).optional().orElse(0);
+    }
+
+    @Transactional(readOnly = true)
+    int doneHints(UUID studentId, UUID centerId, UUID activityId) {
+        return jdbc.sql("SELECT count(*) FROM ai_requests WHERE student_id = :student AND center_id = :center AND activity_id = :activity AND feature = 'HINT' AND status = 'DONE'")
+                .param("student", studentId).param("center", centerId).param("activity", activityId).query(Integer.class).single();
+    }
+
+    /** Các gợi ý đã trả cho bài này, theo thứ tự (gửi AI làm {@code previousHints}). */
+    @Transactional(readOnly = true)
+    List<String> previousHints(UUID studentId, UUID centerId, UUID activityId) {
+        return jdbc.sql("""
+                        SELECT result->>'hint' FROM ai_requests
+                         WHERE student_id = :student AND center_id = :center AND activity_id = :activity AND feature = 'HINT' AND status = 'DONE'
+                         ORDER BY created_at, id""")
+                .param("student", studentId).param("center", centerId).param("activity", activityId).query(String.class).list();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<AiLogEntry> history(UUID studentId, UUID centerId, Paging paging) {
+        long total = jdbc.sql("SELECT count(*) FROM ai_requests WHERE student_id = :student AND center_id = :center")
+                .param("student", studentId).param("center", centerId).query(Long.class).single();
+        List<AiLogEntry> items = jdbc.sql("""
+                        SELECT id, feature, summary, status, block_reason, credits, refunded, created_at FROM ai_requests
+                         WHERE student_id = :student AND center_id = :center ORDER BY created_at DESC, id DESC LIMIT :limit OFFSET :offset""")
+                .param("student", studentId).param("center", centerId).param("limit", paging.size()).param("offset", paging.offset())
+                .query((rs, i) -> new AiLogEntry(rs.getObject("id", UUID.class), rs.getString("feature"), rs.getString("summary"), rs.getString("status"), rs.getString("block_reason"),
+                        rs.getInt("credits"), rs.getBoolean("refunded"), rs.getObject("created_at", OffsetDateTime.class).toInstant()))
+                .list();
+        return new PageResponse<>(items, paging.page(), paging.size(), total);
+    }
+
+    private static String summary(String summary) {
+        if (summary == null) {
+            return null;
+        }
+        String clean = summary.strip();
+        return clean.length() > SUMMARY_MAX ? clean.substring(0, SUMMARY_MAX) : clean;
+    }
+
+    private JsonNode read(String value) {
+        try {
+            return value == null ? null : json.readTree(value);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Kết quả AI đã lưu không phải JSON", e);
+        }
+    }
+
+    private String text(JsonNode node) {
+        try {
+            return json.writeValueAsString(node);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Không ghi được JSON", e);
+        }
+    }
+}

@@ -285,4 +285,29 @@ class ActivityCodecTest {
         assertInvalid(ActivityType.WRITING, "{\"prompt\":[" + TEXT + "],\"maxWords\":0}", "maxWords");
         assertInvalid(ActivityType.WRITING, "{\"prompt\":[" + TEXT + "],\"maxWord\":5}", "định dạng");
     }
+
+    // ── SPEAKING (B18) ────────────────────────────────────────────────────────
+
+    @Test
+    void speakingNeedsDistinctSentencesAndKeepsThemTrimmed() throws Exception {
+        UUID voice = UUID.randomUUID();
+        ActivityCodec.Parsed parsed = parse(ActivityType.SPEAKING, "{\"prompt\":[" + TEXT + "],\"sentences\":[{\"id\":\"s1\",\"text\":\"  I like cats  \",\"audioMediaId\":\"" + voice
+                + "\"},{\"id\":\"s2\",\"text\":\"She goes to school\"}]}");
+        assertThat(parsed.json().at("/sentences/0/text").asText()).isEqualTo("I like cats");
+        assertThat(ActivityType.SPEAKING.scored()).isTrue();
+        assertThat(parsed.content().mediaRefs()).extracting(ActivityContent.MediaRef::kind).contains("AUDIO");
+        parse(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"Hello\"}]}"); // prompt tuỳ chọn
+        assertInvalid(ActivityType.SPEAKING, "{\"sentences\":[]}", "sentences");
+        assertInvalid(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"Hi\"},{\"id\":\"s1\",\"text\":\"Bye\"}]}", "id");
+        assertInvalid(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"Hi there\"},{\"id\":\"s2\",\"text\":\"hi  THERE\"}]}", "câu");
+        assertInvalid(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"   \"}]}", "text");
+        assertInvalid(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"" + "x".repeat(201) + "\"}]}", "text");
+        assertInvalid(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"S 1\",\"text\":\"Hi\"}]}", "id");
+        StringBuilder many = new StringBuilder("{\"sentences\":[");
+        for (int i = 0; i < 21; i++) {
+            many.append(i == 0 ? "" : ",").append("{\"id\":\"s").append(i).append("\",\"text\":\"Sentence ").append(i).append("\"}");
+        }
+        assertInvalid(ActivityType.SPEAKING, many.append("]}").toString(), "sentences");
+        assertInvalid(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"Hi\",\"correct\":true}]}", "định dạng");
+    }
 }

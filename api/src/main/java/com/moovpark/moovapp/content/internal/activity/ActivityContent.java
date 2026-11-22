@@ -160,6 +160,23 @@ public sealed interface ActivityContent {
         }
     }
 
+    /**
+     * Luyện nói (B18): danh sách câu em đọc thành tiếng, mỗi câu chấm qua AI (điểm lưu ở {@code speaking_scores}, nộp bài đọc điểm đã lưu, không tin client).
+     * Câu là CÔNG KHAI cho học sinh (em phải đọc nó), nên không có đáp án nào để giấu. {@code audioMediaId} là giọng mẫu tuỳ chọn của giáo viên.
+     */
+    record Speaking(@Size(max = 10) List<@NotNull @Valid Block> prompt,
+                    @NotEmpty @Size(max = 20) List<@NotNull @Valid Sentence> sentences) implements ActivityContent {
+        public record Sentence(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 200) String text, UUID audioMediaId) {
+        }
+
+        @Override
+        public List<MediaRef> mediaRefs() {
+            List<MediaRef> refs = new java.util.ArrayList<>(prompt == null ? List.of() : refsOf(prompt).toList());
+            sentences.stream().filter(s -> s.audioMediaId() != null).forEach(s -> refs.add(new MediaRef(s.audioMediaId(), "AUDIO")));
+            return refs;
+        }
+    }
+
     /** Điền đáp số, đúng khi {@code |trả lời - answer| <= tolerance}. */
     record Numeric(@NotEmpty @Size(max = 10) List<@NotNull @Valid Block> prompt,
                    @NotNull Double answer,

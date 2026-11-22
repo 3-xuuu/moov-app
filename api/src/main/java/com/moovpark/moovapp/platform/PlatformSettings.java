@@ -38,6 +38,14 @@ public class PlatformSettings {
         }
     }
 
+    public boolean getBoolean(String key) {
+        JsonNode value = get(key);
+        if (!value.isBoolean()) {
+            throw new IllegalStateException("platform_settings " + key + " không phải true/false: " + value);
+        }
+        return value.booleanValue();
+    }
+
     public int getInt(String key) {
         JsonNode value = get(key);
         if (!value.isIntegralNumber() || !value.canConvertToInt()) {

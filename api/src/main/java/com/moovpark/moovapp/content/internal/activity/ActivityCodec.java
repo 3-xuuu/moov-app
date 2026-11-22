@@ -77,6 +77,7 @@ public class ActivityCodec {
             case ActivityContent.Dialogue dialogue -> checkDialogue(dialogue);
             case ActivityContent.Writing writing -> new ActivityContent.Writing(canonicalBlocks(writing.prompt()), writing.maxWords());
             case ActivityContent.Flashcards flashcards -> checkFlashcards(flashcards);
+            case ActivityContent.Speaking speaking -> checkSpeaking(speaking);
         };
         return new Parsed(content, strict.valueToTree(content));
     }
@@ -252,6 +253,15 @@ public class ActivityCodec {
         requireDistinct("id thẻ", flashcards.cards().stream().map(ActivityContent.Flashcards.Card::id).toList());
         return new ActivityContent.Flashcards(flashcards.cards().stream().map(c -> new ActivityContent.Flashcards.Card(
                 c.id(), c.front().strip(), c.back().strip(), blankToNull(c.phonetic()), blankToNull(c.example()), c.imageMediaId(), c.audioMediaId())).toList());
+    }
+
+    /** Luyện nói (B18): id câu và nội dung câu không trùng (hai câu giống hệt nhau thì chấm hai lần cùng một thứ). */
+    private ActivityContent.Speaking checkSpeaking(ActivityContent.Speaking speaking) {
+        requireDistinct("id câu", speaking.sentences().stream().map(ActivityContent.Speaking.Sentence::id).toList());
+        requireDistinct("câu", speaking.sentences().stream().map(s -> key(s.text())).toList());
+        List<Block> prompt = speaking.prompt() == null || speaking.prompt().isEmpty() ? null : canonicalBlocks(speaking.prompt());
+        return new ActivityContent.Speaking(prompt, speaking.sentences().stream()
+                .map(s -> new ActivityContent.Speaking.Sentence(s.id(), s.text().strip(), s.audioMediaId())).toList());
     }
 
     /** Trần độ dài khoá từ đã chuẩn hoá; trùng với {@code ck_vocab_entries_key} (V43). */

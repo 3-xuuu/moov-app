@@ -101,9 +101,11 @@ class CourseTreeController {
     record OrderRequest(@NotEmpty @Size(max = 1000) List<@NotNull UUID> ids) {
     }
 
-    /** {@code section}: phần (kỹ năng) của bài tập trong đề thi, chỉ cho bài học EXAM. {@code points} null là điểm mặc định của loại bài. {@code content} có hình dạng riêng của từng loại: {@code ActivityCodec} kiểm tra. */
+    /**
+     * {@code hintEnabled}: bật Auto-Hint (B18, gợi ý AI cho em khi làm sai), chỉ cho loại có đáp án máy chấm được và ngoài đề thi. Tạo mới: vắng là tắt; sửa:
+     * vắng là GIỮ NGUYÊN (client cũ không biết trường này không được vô tình tắt nó). {@code section}: phần (kỹ năng) của bài tập trong đề thi, chỉ cho bài học EXAM. {@code points} null là điểm mặc định của loại bài. {@code content} có hình dạng riêng của từng loại: {@code ActivityCodec} kiểm tra. */
     record ActivityRequest(@NotNull @Size(max = 16) String type, @NotBlank @Size(max = 200) String title, @Min(0) @Max(1000) Integer points,
-                           @Size(max = 60) String section, @NotNull JsonNode content) {
+                           @Size(max = 60) String section, @NotNull JsonNode content, Boolean hintEnabled) {
 
         ActivityRequest {
             title = title == null ? null : title.trim();
@@ -205,7 +207,7 @@ class CourseTreeController {
     @ResponseStatus(HttpStatus.CREATED)
     CourseTreeService.CourseTree addActivity(@PathVariable UUID courseId, @PathVariable UUID lessonId, @Valid @RequestBody ActivityRequest request) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        return activities.create(context.centerId(), courseId, lessonId, request.type(), request.title(), request.points(), request.section(), request.content());
+        return activities.create(context.centerId(), courseId, lessonId, request.type(), request.title(), request.points(), request.section(), request.content(), request.hintEnabled());
     }
 
     @PutMapping("/lessons/{lessonId}/activities/order")
@@ -218,7 +220,7 @@ class CourseTreeController {
     @PutMapping("/activities/{activityId}")
     CourseTreeService.CourseTree updateActivity(@PathVariable UUID courseId, @PathVariable UUID activityId, @Valid @RequestBody ActivityRequest request) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        return activities.update(context.centerId(), courseId, activityId, request.type(), request.title(), request.points(), request.section(), request.content());
+        return activities.update(context.centerId(), courseId, activityId, request.type(), request.title(), request.points(), request.section(), request.content(), request.hintEnabled());
     }
 
     @DeleteMapping("/activities/{activityId}")

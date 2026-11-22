@@ -16,7 +16,9 @@ public enum ActivityType {
     NUMERIC(ActivityContent.Numeric.class, true),
     DIALOGUE(ActivityContent.Dialogue.class, true),
     /** Bài viết, chỉ dùng trong đề thi: lưu bài cho giáo viên xem, không chấm điểm. */
-    WRITING(ActivityContent.Writing.class, false);
+    WRITING(ActivityContent.Writing.class, false),
+    /** Luyện nói (B18): danh sách câu em đọc, mỗi câu chấm qua AI; nộp bài đọc điểm đã lưu ở {@code speaking_scores}. */
+    SPEAKING(ActivityContent.Speaking.class, true);
 
     private final Class<? extends ActivityContent> contentClass;
     private final boolean scored;
@@ -28,6 +30,14 @@ public enum ActivityType {
 
     public Class<? extends ActivityContent> contentClass() {
         return contentClass;
+    }
+
+    /**
+     * Loại có gợi ý AI (Auto-Hint, B18): đáp án đúng máy chấm được và gợi ý nói được về một câu. Không có cho bài đọc, thẻ, hội thoại, bài viết hay luyện
+     * nói (luyện nói đã có AI chấm riêng).
+     */
+    public boolean hintable() {
+        return this == MCQ || this == FILL_BLANK || this == MATCH || this == ORDER || this == NUMERIC;
     }
 
     /** Loại không chấm điểm luôn có {@code points = 0}. */

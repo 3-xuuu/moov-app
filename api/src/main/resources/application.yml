@@ -101,6 +101,12 @@ moovapp:
     # IP máy chủ VNPAY được gọi IPN (cách nhau dấu phẩy). Rỗng + enforce thì mọi IPN bị chặn.
     ipn-allowed-ips: ${VNPAY_IPN_ALLOWED_IPS:}
     ipn-ip-enforce: ${VNPAY_IPN_IP_ENFORCE:true}
+  ai:
+    # off (mặc định, prod cho tới khi có engine thật: ẩn mọi nút AI) | fake (dev, test) | http (dịch vụ AI thật: cần base-url https và api-key). Công tắc
+    # runtime là platform_settings ai.enabled (mặc định tắt). Hợp đồng ở plan GĐ2 mục 6.
+    mode: ${MOOVAPP_AI_MODE:off}
+    base-url: ${MOOVAPP_AI_BASE_URL:}
+    api-key: ${MOOVAPP_AI_API_KEY:}
   student-auth:
     # Cùng khoá ký với nhân sự (một biến MOOV_JWT_SECRET): hai loại token khác nhau ở claim typ, mỗi bên từ chối typ của bên kia.
     jwt-secret: ${moovapp.auth.jwt-secret}

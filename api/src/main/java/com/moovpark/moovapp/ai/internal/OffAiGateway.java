@@ -1,0 +1,27 @@
+package com.moovpark.moovapp.ai.internal;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+import java.util.UUID;
+
+/** Chưa có engine AI: mọi lượt bị chặn ở bước 1 ({@code AI_OFF}) nên không lượt nào tới đây. Là mặc định ở prod. */
+@Component
+@ConditionalOnProperty(name = "moovapp.ai.mode", havingValue = "off", matchIfMissing = true)
+class OffAiGateway implements AiGateway {
+
+    @Override
+    public boolean available() {
+        return false;
+    }
+
+    @Override
+    public PronunciationResult pronounce(UUID requestId, String text, String language, byte[] audio, String contentType) {
+        throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
+    }
+
+    @Override
+    public String hint(UUID requestId, HintInput input) {
+        throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
+    }
+}

@@ -136,6 +136,18 @@ public class ActivityDelivery {
                     }
                 }
             }
+            case ActivityContent.Speaking speaking -> {
+                if (speaking.prompt() != null && !speaking.prompt().isEmpty()) {
+                    out.set("prompt", blocks(speaking.prompt(), urlOf));
+                }
+                ArrayNode sentences = out.putArray("sentences");
+                for (ActivityContent.Speaking.Sentence sentence : speaking.sentences()) {
+                    ObjectNode node = sentences.addObject();
+                    node.put("id", sentence.id());
+                    node.put("text", sentence.text());
+                    putUrl(node, "audioUrl", sentence.audioMediaId(), urlOf);
+                }
+            }
             case ActivityContent.Writing writing -> {
                 out.set("prompt", blocks(writing.prompt(), urlOf));
                 if (writing.maxWords() != null) {

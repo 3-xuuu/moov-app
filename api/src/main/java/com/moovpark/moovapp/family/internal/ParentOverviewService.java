@@ -185,9 +185,11 @@ class ParentOverviewService {
     /** Điểm theo kỹ năng: gộp các phần (cùng tên) của lần thi ĐẦU đã nộp của mỗi đề, qua các khoá. Phần không tên hay không có điểm bị bỏ. */
     private List<SkillScore> skills(UUID studentId, UUID centerId, Collection<ParentCourse> courses) {
         Map<String, int[]> bySection = new LinkedHashMap<>();
+        // Một câu SELECT cho mọi khoá (không phải một câu mỗi khoá): số câu SQL không tăng theo số khoá.
+        Map<UUID, List<StudentReports.ExamAttempt>> exams = reports.examAttemptsByCourse(centerId, studentId, courses.stream().map(ParentCourse::courseId).toList());
         for (ParentCourse course : courses) {
             Map<UUID, StudentReports.ExamAttempt> firstPerLesson = new HashMap<>();
-            for (StudentReports.ExamAttempt attempt : reports.examAttempts(centerId, studentId, course.courseId())) {
+            for (StudentReports.ExamAttempt attempt : exams.getOrDefault(course.courseId(), List.of())) {
                 if (!"SUBMITTED".equals(attempt.status()) || attempt.sections() == null || !attempt.sections().isArray()) {
                     continue;
                 }
@@ -217,6 +219,7 @@ class ParentOverviewService {
 
     private List<LessonInsight> insights(UUID studentId, UUID centerId, Collection<ParentCourse> courses) {
         Map<UUID, PublishedCourses.Outline> outlines = published.outlines(centerId, courses.stream().map(ParentCourse::courseId).toList());
+        Map<UUID, List<StudentReports.LessonAccuracy>> accuracies = reports.lessonAccuracyByCourse(studentId, centerId, courses.stream().map(ParentCourse::courseId).toList());
         List<LessonInsight> out = new ArrayList<>();
         for (ParentCourse course : courses) {
             PublishedCourses.Outline outline = outlines.get(course.courseId());
@@ -225,7 +228,7 @@ class ParentOverviewService {
             }
             Map<UUID, String> titles = new HashMap<>();
             outline.modules().forEach(m -> m.lessons().forEach(l -> titles.put(l.id(), l.title())));
-            for (StudentReports.LessonAccuracy accuracy : reports.lessonAccuracy(studentId, centerId, course.courseId())) {
+            for (StudentReports.LessonAccuracy accuracy : accuracies.getOrDefault(course.courseId(), List.of())) {
                 String title = titles.get(accuracy.lessonId());
                 if (title == null || accuracy.scored() < MIN_SCORED) {
                     continue;

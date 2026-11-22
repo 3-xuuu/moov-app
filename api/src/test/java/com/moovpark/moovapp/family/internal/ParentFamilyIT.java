@@ -212,6 +212,19 @@ class ParentFamilyIT {
         assertThat(QueryCounter.count(() -> overview(anna, 30).andExpect(status().isOk()))).isEqualTo(few);
     }
 
+    @Test
+    void theOverviewRunsAFixedNumberOfStatementsWhateverTheNumberOfCourses() throws Exception {
+        submit(anna, activities.get(0), "a", 1000);
+        overview(anna, 30).andExpect(status().isOk()); // làm nóng
+        int one = QueryCounter.count(() -> overview(anna, 30).andExpect(status().isOk()));
+        for (int i = 0; i < 3; i++) {
+            enrollInAnotherPublishedCourse("Khoá thêm " + i);
+        }
+        overview(anna, 30).andExpect(status().isOk()).andExpect(jsonPath("$.courses.length()").value(4));
+        // Điểm kỹ năng (lần thi) và độ đúng theo bài học gộp một câu SELECT cho mọi khoá, không phải một câu mỗi khoá.
+        assertThat(QueryCounter.count(() -> overview(anna, 30).andExpect(status().isOk()))).isEqualTo(one);
+    }
+
     // ── Cài đặt ───────────────────────────────────────────────────────────────
 
     @Test
@@ -345,6 +358,21 @@ class ParentFamilyIT {
                 INSERT INTO exam_attempts (student_id, center_id, course_id, lesson_id, version_id, status, started_at, deadline_at, submitted_at, result, points_earned, points_possible)
                 VALUES (?, ?, ?, ?, gen_random_uuid(), 'SUBMITTED', CAST(? AS timestamptz), CAST(? AS timestamptz) + interval '1 hour', CAST(? AS timestamptz) + interval '30 minutes',
                         CAST(? AS jsonb), 10, 20)""", anna.studentId(), centerA, course, lessonId, startedAt, startedAt, startedAt, "{\"sections\":" + sections + "}");
+    }
+
+    /** Khoá thứ hai, thứ ba...: tạo, xuất bản và cho Anna quyền học (đổi tạm {@code course} vì {@code base()} và {@code addLesson} dùng nó). */
+    private void enrollInAnotherPublishedCourse(String title) throws Exception {
+        UUID main = course;
+        try {
+            course = UUID.fromString(body(staff(post("/api/admin/courses"), Map.of("title", title)).andExpect(status().isCreated())).get("id").asText());
+            UUID module = UUID.fromString(body(staff(post(base() + "/modules"), Map.of("title", "Unit 1")).andExpect(status().isCreated())).get("modules").get(0).get("id").asText());
+            addLesson(module, "Bài của " + title);
+            staff(post(base() + "/publish"), Map.of()).andExpect(status().isOk());
+            jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', now() + interval '30 days')",
+                    anna.studentId(), centerA, course);
+        } finally {
+            course = main;
+        }
     }
 
     private UUID addLesson(UUID moduleId, String title) throws Exception {

@@ -2,7 +2,9 @@ package com.moovpark.moovapp.learning.internal;
 
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.code.StudentEnrollments;
+import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.student.ParentSettings;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -53,8 +55,12 @@ class Quests {
     private final EnergyLedger energy;
     private final Chests chests;
     private final StudentEnrollments enrollments;
+    private final PlatformSettings settings;
+    private final ParentSettings parentSettings;
 
-    Quests(JdbcClient jdbc, CenterLookup centers, EnergyLedger energy, Chests chests, StudentEnrollments enrollments) {
+    Quests(JdbcClient jdbc, CenterLookup centers, EnergyLedger energy, Chests chests, StudentEnrollments enrollments, PlatformSettings settings, ParentSettings parentSettings) {
+        this.settings = settings;
+        this.parentSettings = parentSettings;
         this.jdbc = jdbc;
         this.centers = centers;
         this.energy = energy;
@@ -122,9 +128,9 @@ class Quests {
                                COALESCE(p.progress, 0) AS progress, p.claimed_at IS NOT NULL AS claimed
                           FROM daily_quests q
                           LEFT JOIN quest_progress p ON p.student_id = :student AND p.center_id = :center AND p.day = :day AND p.quest_key = q.key
-                         WHERE q.enabled
+                         WHERE q.enabled AND (q.kind <> 'SPEAKING' OR :speaking)
                          ORDER BY q.position""")
-                .param("student", studentId).param("center", centerId).param("day", today)
+                .param("student", studentId).param("center", centerId).param("day", today).param("speaking", aiAvailable(studentId))
                 .query((rs, i) -> new QuestView(rs.getString("key"), rs.getString("kind"), rs.getInt("target"), (Integer) rs.getObject("threshold_pct"),
                         rs.getInt("progress"), rs.getInt("reward"), rs.getInt("progress") >= rs.getInt("target"), rs.getBoolean("claimed")))
                 .list();
@@ -144,9 +150,9 @@ class Quests {
                         UPDATE quest_progress SET claimed_at = now()
                          WHERE student_id = :student AND center_id = :center AND day = :day AND quest_key = :key
                            AND claimed_at IS NULL AND progress >= target
-                           AND EXISTS (SELECT 1 FROM daily_quests q WHERE q.key = quest_progress.quest_key AND q.enabled)
+                           AND EXISTS (SELECT 1 FROM daily_quests q WHERE q.key = quest_progress.quest_key AND q.enabled AND (q.kind <> 'SPEAKING' OR :speaking))
                         RETURNING reward_energy""")
-                .param("student", studentId).param("center", centerId).param("day", today).param("key", key)
+                .param("student", studentId).param("center", centerId).param("day", today).param("key", key).param("speaking", aiAvailable(studentId))
                 .query(Integer.class).optional().orElse(null);
         if (reward == null) {
             // Không chiếm được: đã nhận (bấm lại, trả "đã nhận" không cộng gì), chưa đủ tiến độ, hoặc không có nhiệm vụ này (kể cả đang tắt:
@@ -156,7 +162,8 @@ class Quests {
             if (Boolean.TRUE.equals(claimed)) {
                 return new Chests.RewardClaim(0, energy.balance(studentId, centerId), true);
             }
-            boolean known = jdbc.sql("SELECT EXISTS (SELECT 1 FROM daily_quests WHERE key = :key AND enabled)").param("key", key).query(Boolean.class).single();
+            boolean known = jdbc.sql("SELECT EXISTS (SELECT 1 FROM daily_quests WHERE key = :key AND enabled AND (kind <> 'SPEAKING' OR :speaking))")
+                    .param("key", key).param("speaking", aiAvailable(studentId)).query(Boolean.class).single();
             if (!known) {
                 throw new ApiException(HttpStatus.NOT_FOUND, "QUEST_NOT_FOUND", "Không tìm thấy nhiệm vụ.");
             }
@@ -169,6 +176,19 @@ class Quests {
     /** Nhận rương tuần ({@link Chests#claimWeek}) theo ngày của múi giờ trung tâm. */
     Chests.RewardClaim claimWeekChest(UUID studentId, UUID centerId, LocalDate week) {
         return chests.claimWeek(studentId, centerId, LocalDate.now(zone(centerId)), week);
+    }
+
+    /**
+     * Em dùng được AI không: công tắc toàn hệ thống đang bật VÀ phụ huynh cho phép. Nhiệm vụ "luyện nói" chỉ hiện (và nhận thưởng) khi có. {@code learning}
+     * không phụ thuộc {@code ai} (ngược lại mới đúng), nên đây chưa tính "cổng AI có sẵn sàng không": công tắc {@code ai.enabled} do Moov bật khi engine đã chạy.
+     */
+    private boolean aiAvailable(UUID studentId) {
+        return settings.getBoolean("ai.enabled") && parentSettings.rules(studentId).aiEnabled();
+    }
+
+    /** Hôm nay theo múi giờ của trung tâm (cùng ngày với các dòng {@code quest_progress}). */
+    LocalDate today(UUID centerId) {
+        return LocalDate.now(zone(centerId));
     }
 
     private ZoneId zone(UUID centerId) {

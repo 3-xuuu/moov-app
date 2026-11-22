@@ -43,6 +43,19 @@ final class SettingValidator {
             case "vocab.mastery_streak" -> integer(key, value, 1, 20);
             case "ai.packs" -> aiPacks(value);
             case "ai.center_share_percent" -> integer(key, value, 0, 100);
+            case "ai.enabled" -> bool(key, value);
+            case "ai.cooldown_seconds" -> integer(key, value, 0, 3_600);
+            case "ai.daily_cap" -> integer(key, value, 1, 10_000);
+            case "ai.cost_hint", "ai.cost_pronunciation" -> integer(key, value, 0, 1_000);
+            case "ai.hint_max_steps" -> integer(key, value, 1, 10);
+            case "ai.blocked_log_per_hour" -> integer(key, value, 1, 1_000);
+            case "ai.ip_max_per_minute" -> integer(key, value, 1, 10_000);
+            case "ai.ip_block_minutes" -> integer(key, value, 1, 10_080);
+            // 1MB và 15 giây là trần của hợp đồng cổng AI; nâng quá thì engine từ chối, và Spring chặn multipart từ 21MB.
+            case "ai.audio_max_bytes" -> integer(key, value, 10_000, 1_048_576); // hợp đồng cổng AI: tối đa 1MB
+            case "ai.audio_max_seconds" -> integer(key, value, 1, 15); // hợp đồng cổng AI: tối đa 15 giây
+            case "ai.log_keep_days" -> integer(key, value, 7, 3_650);
+            case "ai.pending_timeout_minutes" -> integer(key, value, 1, 1_440);
             case "ai.pay_link_hours" -> integer(key, value, 1, 720);
             case "ai.payout_min_vnd" -> integer(key, value, 1_000, 1_000_000_000);
             case "ai.orders_per_hour", "ai.checkouts_per_hour", "ai.revenue_actions_per_hour", "ai.public_requests_per_hour" -> integer(key, value, 1, 1_000);
@@ -185,6 +198,12 @@ final class SettingValidator {
         if (value == null || !value.isIntegralNumber() || !value.canConvertToLong()
                 || value.longValue() < min || value.longValue() > max) {
             throw invalid(name + " phải là số nguyên từ " + min + " đến " + max + ".");
+        }
+    }
+
+    private static void bool(String name, JsonNode value) {
+        if (value == null || !value.isBoolean()) {
+            throw invalid(name + " phải là true hoặc false.");
         }
     }
 

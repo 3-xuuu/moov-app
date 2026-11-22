@@ -25,8 +25,8 @@ class CoursePublishService {
 
     /** Phiên bản của chính định dạng snapshot, để player sau này đọc được cả bản cũ khi định dạng đổi. */
     // 2: mỗi bài học có danh sách `activities` kèm nội dung đầy đủ (có đáp án). Bản 1 chưa có bài tập.
-    /** 5: thẻ từ vựng có {@code id}, {@code phonetic}, {@code example} (B14; bài lưu trước B14 chưa có id thì id suy từ mặt trước lúc đọc). 4: thêm {@code world} (V27). 3: giờ làm bài và phần của đề thi. */
-    private static final int SNAPSHOT_SCHEMA = 5;
+    /** 6: bài tập có {@code hintEnabled} (Auto-Hint, B18; bài lưu trước đó coi là tắt). 5: thẻ từ vựng có {@code id}, {@code phonetic}, {@code example} (B14; bài lưu trước B14 chưa có id thì id suy từ mặt trước lúc đọc). 4: thêm {@code world} (V27). 3: giờ làm bài và phần của đề thi. */
+    private static final int SNAPSHOT_SCHEMA = 6;
 
     record PublishResult(int version, Instant publishedAt) {
     }
@@ -107,7 +107,7 @@ class CoursePublishService {
     /** Nội dung đầy đủ (có đáp án) của mọi bài tập của khoá, theo bài học. Một câu SELECT cho cả khoá. */
     private Map<UUID, List<Map<String, Object>>> loadActivities(UUID courseId) {
         Map<UUID, List<Map<String, Object>>> byLesson = new LinkedHashMap<>();
-        jdbc.sql("SELECT id, lesson_id, type, title, points, section, content::text AS content FROM activities WHERE course_id = :course ORDER BY position")
+        jdbc.sql("SELECT id, lesson_id, type, title, points, section, hint_enabled, content::text AS content FROM activities WHERE course_id = :course ORDER BY position")
                 .param("course", courseId)
                 .query((rs, i) -> {
                     Map<String, Object> activity = new LinkedHashMap<>();
@@ -116,6 +116,7 @@ class CoursePublishService {
                     activity.put("title", rs.getString("title"));
                     activity.put("points", rs.getInt("points"));
                     activity.put("section", rs.getString("section"));
+                    activity.put("hintEnabled", rs.getBoolean("hint_enabled"));
                     try {
                         activity.put("content", json.readTree(rs.getString("content")));
                     } catch (JsonProcessingException e) {

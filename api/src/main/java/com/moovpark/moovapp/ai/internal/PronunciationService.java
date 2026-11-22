@@ -1,0 +1,85 @@
+package com.moovpark.moovapp.ai.internal;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.aicredit.AiWallets;
+import com.moovpark.moovapp.learning.SpeakingScores;
+import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.shared.web.UploadedFile;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.stereotype.Service;
+
+import java.util.UUID;
+
+/**
+ * Chấm phát âm một câu của bài luyện nói (B18). Giọng nói chỉ đi từ request tới AI, không lưu (plan GĐ2 mục 8, điểm 6). Điểm ghi vào {@code speaking_scores} (module
+ * {@code learning}) trong cùng transaction ghi DONE: nộp bài và nộp đề thi đọc điểm đã lưu, không tin client.
+ */
+@Service
+class PronunciationService {
+
+    private static final String LANGUAGE = "en";
+
+    private final AiPipeline pipeline;
+    private final AiGateway gateway;
+    private final SpeakingScores speakingScores;
+    private final PlatformSettings settings;
+    private final AiWallets wallets;
+    private final ObjectMapper json;
+
+    PronunciationService(AiPipeline pipeline, AiGateway gateway, SpeakingScores speakingScores, PlatformSettings settings, AiWallets wallets, ObjectMapper json) {
+        this.pipeline = pipeline;
+        this.gateway = gateway;
+        this.speakingScores = speakingScores;
+        this.settings = settings;
+        this.wallets = wallets;
+        this.json = json;
+    }
+
+    /** Giọng nói đã kiểm tra của một lượt. */
+    private record Prepared(AudioFiles.Audio audio) {
+    }
+
+    /**
+     * @param examAttemptId lần thi đang mở (chấm câu Nói trong lúc thi); null là bài luyện thường
+     * @param durationMs độ dài giọng nói app đo, null nếu không gửi
+     * @throws com.moovpark.moovapp.shared.error.ApiException các lỗi của {@link SpeakingScores#resolve}; 400 {@code AUDIO_INVALID}, {@code AUDIO_TOO_LONG}; 413
+     *         {@code AUDIO_TOO_LARGE}; và các lỗi của {@link AiPipeline}
+     */
+    AiStudentController.AiPronunciationView pronounce(HttpServletRequest request, UUID studentId, UUID centerId, UUID requestId, UUID courseId, UUID activityId, String itemId,
+                                                      UUID examAttemptId, Integer durationMs, String clientIp) {
+        int cost = settings.getInt("ai.cost_pronunciation");
+        AiPipeline.Ask probe = new AiPipeline.Ask(studentId, centerId, requestId, "PRONUNCIATION", activityId, null, cost, clientIp);
+        JsonNode stored = pipeline.replay(probe).orElse(null);
+        if (stored == null) {
+            SpeakingScores.Target target = speakingScores.resolve(studentId, centerId, courseId, activityId, itemId, examAttemptId);
+            AiPipeline.Ask ask = new AiPipeline.Ask(studentId, centerId, requestId, "PRONUNCIATION", activityId, target.sentence(), cost, clientIp);
+            stored = pipeline.run(ask, new AiPipeline.Job<Prepared>() {
+                @Override
+                public Prepared prepare() {
+                    // Multipart chỉ được phân tích ở đây, SAU các cổng quyền và hạn mức (UploadedFile): request bị chặn không bắt máy chủ ghi file tạm.
+                    return new Prepared(AudioFiles.read(UploadedFile.require(request, "audio"), settings.getInt("ai.audio_max_bytes"), settings.getInt("ai.audio_max_seconds"), durationMs));
+                }
+
+                @Override
+                public JsonNode call(Prepared prepared) {
+                    return json.valueToTree(gateway.pronounce(requestId, target.sentence(), LANGUAGE, prepared.audio().bytes(), prepared.audio().contentType()));
+                }
+
+                @Override
+                public JsonNode finish(Prepared prepared, JsonNode result) {
+                    SpeakingScores.Saved saved = speakingScores.record(studentId, centerId, activityId, itemId, target.context(), result.path("score").asInt());
+                    return ((com.fasterxml.jackson.databind.node.ObjectNode) result.deepCopy()).put("best", saved.best()).put("attempts", saved.attempts());
+                }
+            });
+        }
+        try {
+            AiGateway.PronunciationResult result = json.treeToValue(stored, AiGateway.PronunciationResult.class);
+            return new AiStudentController.AiPronunciationView(requestId, result.score(), stored.path("best").asInt(), stored.path("attempts").asInt(), result.words(), result.tips(),
+                    wallets.balance(studentId, centerId));
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Kết quả chấm phát âm đã lưu không đọc được", e);
+        }
+    }
+}

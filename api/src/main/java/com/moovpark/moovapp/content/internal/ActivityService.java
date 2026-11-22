@@ -30,7 +30,7 @@ import java.util.UUID;
 class ActivityService {
 
     /** Bản đầy đủ của một bài, CÓ ĐÁP ÁN: chỉ giáo viên của trung tâm (Studio) được xem. */
-    record ActivityView(UUID id, UUID lessonId, String type, String title, int points, String section, int position, JsonNode content) {
+    record ActivityView(UUID id, UUID lessonId, String type, String title, int points, String section, int position, JsonNode content, boolean hintEnabled) {
     }
 
     private final JdbcClient jdbc;
@@ -55,11 +55,12 @@ class ActivityService {
     @Transactional(readOnly = true)
     ActivityView get(UUID centerId, UUID courseId, UUID activityId) {
         return jdbc.sql("""
-                        SELECT id, lesson_id, type, title, points, section, position, content::text AS content
+                        SELECT id, lesson_id, type, title, points, section, position, content::text AS content, hint_enabled
                           FROM activities WHERE id = :id AND course_id = :course AND center_id = :center""")
                 .param("id", activityId).param("course", courseId).param("center", centerId)
                 .query((rs, i) -> new ActivityView(rs.getObject("id", UUID.class), rs.getObject("lesson_id", UUID.class), rs.getString("type"),
-                        rs.getString("title"), rs.getInt("points"), rs.getString("section"), rs.getInt("position"), readJson(rs.getString("content"))))
+                        rs.getString("title"), rs.getInt("points"), rs.getString("section"), rs.getInt("position"), readJson(rs.getString("content")),
+                        rs.getBoolean("hint_enabled")))
                 .optional()
                 .orElseThrow(ActivityService::notFound);
     }
@@ -81,11 +82,14 @@ class ActivityService {
      * @throws ApiException 400 {@code ACTIVITY_INVALID}, 404 {@code LESSON_NOT_FOUND}, 409 {@code ACTIVITY_LIMIT}
      */
     @Transactional
-    CourseTreeService.CourseTree create(UUID centerId, UUID courseId, UUID lessonId, String typeName, String title, Integer points, String section, JsonNode content) {
+    CourseTreeService.CourseTree create(UUID centerId, UUID courseId, UUID lessonId, String typeName, String title, Integer points, String section, JsonNode content,
+                                        Boolean hintEnabled) {
         ActivityType type = parseType(typeName);
         tree.lockCourse(centerId, courseId);
         tree.requireLesson(courseId, lessonId);
         checkExamRules(lessonId, type, section);
+        boolean hint = Boolean.TRUE.equals(hintEnabled);
+        checkHint(lessonId, type, hint);
         int max = settings.getInt("content.max_activities_per_lesson");
         int count = jdbc.sql("SELECT count(*) FROM activities WHERE lesson_id = :lesson").param("lesson", lessonId).query(Integer.class).single();
         if (count >= max) {
@@ -99,11 +103,11 @@ class ActivityService {
         checkSize(parsed);
         checkMedia(centerId, parsed.content());
         UUID id = jdbc.sql("""
-                        INSERT INTO activities (center_id, course_id, lesson_id, type, title, points, section, position, content)
+                        INSERT INTO activities (center_id, course_id, lesson_id, type, title, points, section, position, content, hint_enabled)
                         VALUES (:center, :course, :lesson, :type, :title, :points, :section,
-                                (SELECT COALESCE(max(position), 0) + 1 FROM activities WHERE lesson_id = :lesson), CAST(:content AS jsonb))
+                                (SELECT COALESCE(max(position), 0) + 1 FROM activities WHERE lesson_id = :lesson), CAST(:content AS jsonb), :hint)
                         RETURNING id""")
-                .param("center", centerId).param("course", courseId).param("lesson", lessonId).param("type", type.name())
+                .param("hint", hint).param("center", centerId).param("course", courseId).param("lesson", lessonId).param("type", type.name())
                 .param("title", title).param("points", pointsFor(type, points)).param("section", section).param("content", parsed.json().toString())
                 .query(UUID.class).single();
         saveMediaRefs(id, parsed.content());
@@ -113,25 +117,29 @@ class ActivityService {
 
     /** Loại bài không đổi được: nội dung của hai loại không dùng lại cho nhau. Muốn đổi loại thì xoá rồi tạo lại. */
     @Transactional
-    CourseTreeService.CourseTree update(UUID centerId, UUID courseId, UUID activityId, String typeName, String title, Integer points, String section, JsonNode content) {
+    CourseTreeService.CourseTree update(UUID centerId, UUID courseId, UUID activityId, String typeName, String title, Integer points, String section, JsonNode content,
+                                        Boolean hintEnabled) {
         tree.lockCourse(centerId, courseId);
-        record Row(String type, UUID lessonId) {
+        record Row(String type, UUID lessonId, boolean hint) {
         }
-        Row row = jdbc.sql("SELECT type, lesson_id FROM activities WHERE id = :id AND course_id = :course AND center_id = :center")
+        Row row = jdbc.sql("SELECT type, lesson_id, hint_enabled FROM activities WHERE id = :id AND course_id = :course AND center_id = :center")
                 .param("id", activityId).param("course", courseId).param("center", centerId)
-                .query((rs, i) -> new Row(rs.getString("type"), rs.getObject("lesson_id", UUID.class))).optional().orElseThrow(ActivityService::notFound);
+                .query((rs, i) -> new Row(rs.getString("type"), rs.getObject("lesson_id", UUID.class), rs.getBoolean("hint_enabled"))).optional().orElseThrow(ActivityService::notFound);
         ActivityType type = ActivityType.valueOf(row.type());
         if (type != parseType(typeName)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Loại bài không đổi được. Xoá bài rồi tạo lại bằng loại khác.");
         }
         checkExamRules(row.lessonId(), type, section);
+        boolean hint = hintEnabled == null ? row.hint() : hintEnabled;
+        checkHint(row.lessonId(), type, hint);
         ActivityCodec.Parsed parsed = codec.parse(type, content);
         checkSize(parsed);
         checkMedia(centerId, parsed.content());
         jdbc.sql("""
-                        UPDATE activities SET title = :title, points = :points, section = :section, content = CAST(:content AS jsonb), updated_at = clock_timestamp()
+                        UPDATE activities SET title = :title, points = :points, section = :section, content = CAST(:content AS jsonb), hint_enabled = :hint,
+                               updated_at = clock_timestamp()
                          WHERE id = :id""")
-                .param("title", title).param("points", pointsFor(type, points)).param("section", section).param("content", parsed.json().toString()).param("id", activityId).update();
+                .param("hint", hint).param("title", title).param("points", pointsFor(type, points)).param("section", section).param("content", parsed.json().toString()).param("id", activityId).update();
         saveMediaRefs(activityId, parsed.content());
         tree.touch(courseId);
         return tree.load(centerId, courseId);
@@ -178,6 +186,24 @@ class ActivityService {
         }
         if (!exam && section != null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Phần (kỹ năng) chỉ có trong đề thi.");
+        }
+    }
+
+    /**
+     * Auto-Hint (B18): chỉ loại có đáp án máy chấm được ({@link ActivityType#hintable}) và ngoài đề thi (thi không có gợi ý). Tắt thì luôn được: bài đã bật rồi
+     * bị đưa vào đề hay đổi loại (không đổi được) không làm kẹt việc lưu.
+     *
+     * @throws ApiException 400 {@code ACTIVITY_INVALID}
+     */
+    private void checkHint(UUID lessonId, ActivityType type, boolean hint) {
+        if (!hint) {
+            return;
+        }
+        if (!type.hintable()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Loại bài này không có gợi ý AI.");
+        }
+        if ("EXAM".equals(jdbc.sql("SELECT kind FROM lessons WHERE id = :id").param("id", lessonId).query(String.class).single())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Đề thi không có gợi ý AI.");
         }
     }
 

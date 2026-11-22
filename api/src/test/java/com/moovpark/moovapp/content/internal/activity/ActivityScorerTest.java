@@ -286,4 +286,19 @@ class ActivityScorerTest {
         assertThat(score(writing, "{\"text\":\"" + "x".repeat(6000) + "\"}").fraction()).isEqualTo(1);
         assertInvalid(writing, "{\"text\":\"a\",\"extra\":1}");
     }
+
+    // ── SPEAKING (B18) ────────────────────────────────────────────────────────
+
+    @Test
+    void speakingOnlyAcceptsAnEmptyAnswerBecauseTheRealScoreComesFromTheStoredScores() throws Exception {
+        ActivityContent speaking = content(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"Hello\"}]}");
+        ActivityScorer.Result result = score(speaking, "{}");
+        assertThat(result.fraction()).isZero();
+        assertThat(result.feedback().isEmpty()).isTrue();
+        // Client không tự gửi điểm hay lời đọc được.
+        assertInvalid(speaking, "{\"score\":100}");
+        assertInvalid(speaking, "{\"text\":\"Hello\"}");
+        assertInvalid(speaking, "[]");
+        assertThat(scorer.unanswered(ActivityType.SPEAKING).fraction()).isZero();
+    }
 }

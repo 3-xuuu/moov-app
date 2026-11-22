@@ -144,6 +144,16 @@ class AiTopupIT {
     }
 
     @Test
+    void aRequestIdAlreadyUsedByACenterCreditOrderIsA409NotA500() throws Exception {
+        // UNIQUE (center_id, request_id) là chung cho cả hai loại đơn: đơn nạp credit của trung tâm giữ requestId thì đơn AI dùng lại nó phải ra 409.
+        UUID request = UUID.randomUUID();
+        jdbc.update("INSERT INTO topup_orders (id, center_id, request_id, credits, amount_vnd, created_by, expires_at) VALUES (?, ?, ?, 10, 10000, (SELECT id FROM staff_users LIMIT 1), now() + interval '15 minutes')",
+                UUID.randomUUID(), centerA, request);
+        buy(anna, annaPm, 300, request).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
+        assertThat(count("topup_orders")).isEqualTo(1);
+    }
+
+    @Test
     void anotherStudentCannotReuseSomeoneElsesRequestIdToSeeTheirOrder() throws Exception {
         UUID request = UUID.randomUUID();
         buy(anna, annaPm, 300, request).andExpect(status().isCreated());
@@ -332,10 +342,15 @@ class AiTopupIT {
     }
 
     @Test
-    void everyClickOnPayCreatesANewOrderAndAPaidLinkCreatesNoMoreAndTheLinkPriceIsTheOneAtCreation() throws Exception {
+    void aSecondClickOnPayReusesTheLiveOrderAnExpiredOneGetsANewOrderAndAPaidLinkCreatesNoMoreAndTheLinkPriceIsTheOneAtCreation() throws Exception {
         String token = tokenOf(payLink(anna, 300).andExpect(status().isCreated()));
         jdbc.update("UPDATE platform_settings SET value = '[{\"credits\": 300, \"vnd\": 999000}]' WHERE key = 'ai.packs'"); // Moov đổi giá sau khi link đã gửi
         JsonNode first = body(checkout(token).andExpect(status().isCreated()).andExpect(jsonPath("$.order.amountVnd").value(219_000)).andExpect(jsonPath("$.paymentUrl").isNotEmpty()));
+        // Bấm lần hai (hay mở hai tab) khi đơn trước còn sống: cùng đơn, không có hai đơn cùng thanh toán được (trả hai lần cho một gói).
+        JsonNode again = body(checkout(token).andExpect(status().isOk()).andExpect(jsonPath("$.created").value(false)).andExpect(jsonPath("$.paymentUrl").isNotEmpty()));
+        assertThat(again.at("/order/id").asText()).isEqualTo(first.at("/order/id").asText());
+        assertThat(count("topup_orders")).isEqualTo(1);
+        jdbc.update("UPDATE topup_orders SET expires_at = now() - interval '1 minute'");
         JsonNode second = body(checkout(token).andExpect(status().isCreated()));
         assertThat(first.at("/order/id").asText()).isNotEqualTo(second.at("/order/id").asText());
         assertThat(jdbc.queryForList("SELECT pay_link_id FROM topup_orders WHERE kind = 'STUDENT_AI'", UUID.class)).hasSize(2).doesNotContainNull();
@@ -355,7 +370,7 @@ class AiTopupIT {
         String token = tokenOf(payLink(anna, 100).andExpect(status().isCreated()));
         jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'ai.checkouts_per_hour'");
         checkout(token).andExpect(status().isCreated());
-        checkout(token).andExpect(status().isCreated());
+        checkout(token).andExpect(status().isOk()); // đơn đầu còn sống: dùng lại, nhưng vẫn tính vào hạn mức bấm
         checkout(token).andExpect(status().isTooManyRequests());
         jdbc.update("DELETE FROM rate_limits");
         jdbc.update("UPDATE ai_pay_links SET expires_at = now() - interval '1 second'");

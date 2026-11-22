@@ -24,10 +24,13 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -135,9 +138,8 @@ class WeeklyReportJob {
             }
             after = students.get(students.size() - 1);
             Map<UUID, List<UUID>> centersOf = enrollments.centerIdsOf(students);
-            Map<UUID, StudentMailAddresses.Recipient> recipients = null;
-            for (UUID studentId : students) {
-                for (UUID centerId : centersOf.getOrDefault(studentId, List.of())) {
+            for (List<UUID> centerIds : centersOf.values()) {
+                for (UUID centerId : centerIds) {
                     if (!known.containsKey(centerId)) {
                         known.put(centerId, true);
                         centers.learningSettings(centerId).ifPresent(s -> {
@@ -147,8 +149,23 @@ class WeeklyReportJob {
                             }
                         });
                     }
+                }
+            }
+            if (dueByCenter.isEmpty()) {
+                // Chưa tới giờ báo ở trung tâm nào của trang này: không còn gì để làm (và không đọc thêm gì).
+                if (students.size() < PAGE) {
+                    return sent;
+                }
+                continue;
+            }
+            // Cặp đã được chiếm tuần này (job chạy mỗi giờ suốt tối Chủ nhật): bỏ qua ngay, không mở một transaction riêng chỉ để câu chiếm trả 0 dòng. Câu chiếm trong
+            // claimAndSend vẫn là chỗ quyết định duy nhất; đây chỉ là bước lọc rẻ, một câu SELECT cho cả trang.
+            Set<String> claimed = claimedPairs(students, dueByCenter.values().stream().map(Due::monday).distinct().toList());
+            Map<UUID, StudentMailAddresses.Recipient> recipients = null;
+            for (UUID studentId : students) {
+                for (UUID centerId : centersOf.getOrDefault(studentId, List.of())) {
                     Due due = dueByCenter.get(centerId);
-                    if (due == null) {
+                    if (due == null || claimed.contains(claimKey(studentId, centerId, due.monday()))) {
                         continue;
                     }
                     if (recipients == null) {
@@ -171,6 +188,18 @@ class WeeklyReportJob {
                 return sent;
             }
         }
+    }
+
+    private Set<String> claimedPairs(Collection<UUID> students, Collection<LocalDate> mondays) {
+        Set<String> out = new HashSet<>();
+        jdbc.sql("SELECT student_id, center_id, week_start FROM parent_weekly_reports WHERE student_id IN (:students) AND week_start IN (:weeks)")
+                .param("students", students).param("weeks", mondays)
+                .query((rs, i) -> out.add(claimKey(rs.getObject("student_id", UUID.class), rs.getObject("center_id", UUID.class), rs.getObject("week_start", LocalDate.class)))).list();
+        return out;
+    }
+
+    private static String claimKey(UUID studentId, UUID centerId, LocalDate monday) {
+        return studentId + ":" + centerId + ":" + monday;
     }
 
     private boolean claimAndSend(UUID studentId, UUID centerId, Due due, StudentMailAddresses.Recipient to) {

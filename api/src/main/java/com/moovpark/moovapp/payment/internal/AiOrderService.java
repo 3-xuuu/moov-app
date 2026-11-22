@@ -186,7 +186,7 @@ class AiOrderService {
     }
 
     /**
-     * Mỗi lần bấm "Trả tiền" tạo một đơn VNPAY MỚI cho link (link VNPAY chỉ sống 15 phút). Link đã có đơn được thanh toán thì không tạo thêm. Giá là giá CHỤP lúc
+     * Bấm "Trả tiền" tạo một đơn VNPAY cho link (link VNPAY chỉ sống 15 phút): đơn trước còn PENDING và chưa hết hạn thì DÙNG LẠI nó (không có hai đơn cùng thanh toán được), hết hạn mới tạo đơn mới. Link đã có đơn được thanh toán thì không tạo thêm. Giá là giá CHỤP lúc
      * tạo link (Moov đổi giá sau đó không đổi gói đã báo).
      *
      * @throws ApiException 404 {@code LINK_NOT_FOUND}, 410 {@code LINK_EXPIRED}, 409 {@code LINK_USED}
@@ -215,21 +215,33 @@ class AiOrderService {
         requireProfile(studentId, centerId);
         // Khoá dòng ví TRƯỚC khi tra requestId: hai request song song cùng requestId đi lần lượt, bên sau thấy đơn của bên trước (như nạp credit của trung tâm).
         wallets.lock(studentId, centerId);
-        record Existing(UUID id, UUID studentId, int credits, String status, Instant expiresAt) {
+        record Existing(UUID id, String kind, UUID studentId, int credits, String status, Instant expiresAt) {
         }
-        Optional<Existing> existing = jdbc.sql("SELECT id, student_id, credits, status, expires_at FROM topup_orders WHERE center_id = :center AND request_id = :request AND kind = 'STUDENT_AI'")
+        // KHÔNG lọc theo kind: UNIQUE (center_id, request_id) dùng chung với đơn nạp credit của trung tâm, nên requestId của đơn kia cũng phải ra 409 chứ không phải 500.
+        Optional<Existing> existing = jdbc.sql("SELECT id, kind, student_id, credits, status, expires_at FROM topup_orders WHERE center_id = :center AND request_id = :request")
                 .param("center", centerId).param("request", requestId)
-                .query((rs, i) -> new Existing(rs.getObject("id", UUID.class), rs.getObject("student_id", UUID.class), rs.getInt("credits"), rs.getString("status"),
+                .query((rs, i) -> new Existing(rs.getObject("id", UUID.class), rs.getString("kind"), rs.getObject("student_id", UUID.class), rs.getInt("credits"), rs.getString("status"),
                         rs.getObject("expires_at", OffsetDateTime.class).toInstant())).optional();
         if (existing.isPresent()) {
             // requestId của người khác hay đơn nạp credit của trung tâm cùng khoá: không trả đơn đó ra.
-            if (!studentId.equals(existing.get().studentId()) || existing.get().credits() != credits) {
+            if (!"STUDENT_AI".equals(existing.get().kind()) || !studentId.equals(existing.get().studentId()) || existing.get().credits() != credits) {
                 throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "requestId này đã được dùng cho một yêu cầu khác.");
             }
             AiOrder order = jdbc.sql("SELECT id, credits, amount_vnd, status, created_at, expires_at, paid_at FROM topup_orders WHERE id = :id").param("id", existing.get().id())
                     .query((rs, i) -> order(rs)).single();
             boolean payable = "PENDING".equals(order.status()) && order.expiresAt().isAfter(Instant.now());
             return new AiOrderCreated(order, payable ? checkoutUrl(order, locale, clientIp) : null, false);
+        }
+        if (payLinkId != null) {
+            // Bấm "Trả tiền" hai lần (hay mở hai tab) khi đơn trước còn sống: dùng lại đơn đó, không tạo đơn thứ hai cùng thanh toán được (trả hai lần cho một gói).
+            // Ví đã khoá ở trên nên hai request song song đi lần lượt.
+            Optional<AiOrder> open = jdbc.sql("""
+                            SELECT id, credits, amount_vnd, status, created_at, expires_at, paid_at FROM topup_orders
+                             WHERE pay_link_id = :link AND status = 'PENDING' AND expires_at > now() ORDER BY created_at DESC LIMIT 1""")
+                    .param("link", payLinkId).query((rs, i) -> order(rs)).optional();
+            if (open.isPresent()) {
+                return new AiOrderCreated(open.get(), checkoutUrl(open.get(), locale, clientIp), false);
+            }
         }
         limiter.check("ai-order:" + studentId, settings.getInt("ai.orders_per_hour"), Duration.ofHours(1));
         UUID id = UUID.randomUUID();

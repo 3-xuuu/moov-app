@@ -61,8 +61,11 @@ class ExamStore {
     private final PublishedCourses published;
     private final AttemptStore attempts;
     private final Gamification gamification;
+    private final SpeakingScoreStore speaking;
 
-    ExamStore(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, PublishedCourses published, AttemptStore attempts, Gamification gamification) {
+    ExamStore(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, PublishedCourses published, AttemptStore attempts, Gamification gamification,
+              SpeakingScoreStore speaking) {
+        this.speaking = speaking;
         this.jdbc = jdbc;
         this.json = json;
         this.settings = settings;
@@ -153,7 +156,9 @@ class ExamStore {
         // Học sinh bấm nộp trong dung sai thì là nộp tay, dù đã quá deadline vài giây.
         boolean auto = !manual || locked.overdue();
 
-        List<PublishedCourses.ExamScore> scores = published.scoreExam(locked.versionId(), locked.courseId(), locked.lessonId(), locked.answers());
+        // Bài Nói của đề chấm theo điểm đã lưu lúc thi (SpeakingScoreStore), không gọi mạng ở đây.
+        List<PublishedCourses.ExamScore> scores = speaking.applyToExam(published.scoreExam(locked.versionId(), locked.courseId(), locked.lessonId(), locked.answers()),
+                studentId, centerId, attemptId);
         ObjectNode result = json.createObjectNode();
         ArrayNode activities = result.putArray("activities");
         Map<String, int[]> sections = new LinkedHashMap<>();
@@ -171,7 +176,8 @@ class ExamStore {
             if (score.answered()) {
                 // Id lần nộp suy ra từ (lần thi, bài tập): chạy lại cũng ra đúng id đó, nên không bao giờ tính hai lần.
                 UUID clientId = UUID.nameUUIDFromBytes(("exam:" + attemptId + ":" + score.activityId()).getBytes(StandardCharsets.UTF_8));
-                outcome = attempts.record(studentId, centerId, locked.courseId(), score.activityId(), clientId, locked.answers().get(score.activityId()), score.scored(), 0);
+                outcome = attempts.record(studentId, centerId, locked.courseId(), score.activityId(), clientId,
+                        locked.answers().getOrDefault(score.activityId(), json.createObjectNode()), score.scored(), 0);
             }
             double fraction = outcome != null ? outcome.fraction() : 0;
             int pointsPossible = outcome != null ? outcome.pointsPossible() : score.scored().pointsPossible();

@@ -128,20 +128,21 @@ class SettingsAndAuditIT {
     void listReturnsEverySeededSettingSortedByKey() throws Exception {
         mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(65))
-                // ai.* (B17, 8 khoá) đứng đầu, rồi chest.* (B12), rồi code.*, theo thứ tự khoá.
-                .andExpect(jsonPath("$[0].key").value("ai.center_share_percent"))
-                .andExpect(jsonPath("$[0].value").value(20))
-                .andExpect(jsonPath("$[3].key").value("ai.packs"))
-                .andExpect(jsonPath("$[3].value[1].vnd").value(219000))
-                .andExpect(jsonPath("$[8].key").value("chest.module_energy"))
-                .andExpect(jsonPath("$[8].value").value(50))
-                .andExpect(jsonPath("$[11].key").value("code.credit_cost"))
-                .andExpect(jsonPath("$[11].value.OWN['12']").value(1))
-                .andExpect(jsonPath("$[12].key").value("code.lookups_per_minute"))
-                .andExpect(jsonPath("$[12].value").value(10))
-                .andExpect(jsonPath("$[13].key").value("code.max_per_batch"))
-                .andExpect(jsonPath("$[13].value").value(1000));
+                .andExpect(jsonPath("$.length()").value(78))
+                // ai.* (B17 8 khoá, B18 13 khoá) đứng đầu theo thứ tự khoá. Tìm theo khoá, không theo chỉ số: thêm khoá không làm lệch.
+                .andExpect(jsonPath("$[0].key").value("ai.audio_max_bytes"))
+                .andExpect(jsonPath("$[0].value").value(1048576));
+        com.fasterxml.jackson.databind.JsonNode all = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie())).andReturn().getResponse().getContentAsString());
+        java.util.Map<String, com.fasterxml.jackson.databind.JsonNode> byKey = new java.util.LinkedHashMap<>();
+        all.forEach(n -> byKey.put(n.get("key").asText(), n.get("value")));
+        assertThat(byKey.get("ai.center_share_percent").asInt()).isEqualTo(20);
+        assertThat(byKey.get("ai.enabled").asBoolean()).isFalse();
+        assertThat(byKey.get("ai.packs").get(1).get("vnd").asInt()).isEqualTo(219000);
+        assertThat(byKey.get("chest.module_energy").asInt()).isEqualTo(50);
+        assertThat(byKey.get("code.credit_cost").at("/OWN/12").asInt()).isEqualTo(1);
+        assertThat(byKey.get("code.lookups_per_minute").asInt()).isEqualTo(10);
+        assertThat(byKey.get("code.max_per_batch").asInt()).isEqualTo(1000);
     }
 
     @Test
@@ -191,7 +192,7 @@ class SettingsAndAuditIT {
     void unknownSettingsAreNotFoundAndCannotBeCreated() throws Exception {
         put("made.up_key", "1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SETTING_NOT_FOUND"));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(65);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(78);
     }
 
     @Test

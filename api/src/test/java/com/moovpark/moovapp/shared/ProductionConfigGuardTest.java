@@ -90,6 +90,23 @@ class ProductionConfigGuardTest {
     }
 
     @Test
+    void theAiGatewayIsOffInProdAndRealOnlyOverHttpsWithAKey() {
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.ai.mode", "off")).problems()).isEmpty();
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.ai.mode", "http").withProperty("moovapp.ai.base-url", "https://ai.moovpark.com")
+                .withProperty("moovapp.ai.api-key", "khoa-that")).problems()).isEmpty();
+        // AI giả chấm điểm học sinh thật bằng số bịa.
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.ai.mode", "FAKE")).problems()).hasSize(1).first().asString().contains("moovapp.ai.mode=fake");
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.ai.mode", "fake").withProperty("moovapp.allow-log-senders", "true")).problems()).isEmpty();
+        // Giọng nói và đề bài của học sinh đi qua đường này: phải https và có khoá.
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.ai.mode", "http").withProperty("moovapp.ai.base-url", "http://ai.moovpark.com")
+                .withProperty("moovapp.ai.api-key", "k")).problems()).hasSize(1).first().asString().contains("https");
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.ai.mode", "http").withProperty("moovapp.ai.base-url", "https://ai.moovpark.com")).problems())
+                .hasSize(1).first().asString().contains("api-key");
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.ai.mode", "http").withProperty("moovapp.ai.base-url", "https://ai.moovpark.com")
+                .withProperty("moovapp.ai.api-key", "dev-only-key")).problems()).hasSize(1);
+    }
+
+    @Test
     void devProfileKeepsItsDefaults() {
         MockEnvironment env = prod().withProperty("moovapp.email.sender", "log").withProperty("moovapp.pii.key", DEV_PII);
         env.setActiveProfiles("dev");
