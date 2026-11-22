@@ -702,6 +702,10 @@
       "EXAM_PERFECT": {
         "name": "Perfect exam",
         "how": "Get full marks on the first try of an exam"
+      },
+      "WEEK_TOP3": {
+        "name": "Weekly top 3",
+        "how": "Finish in the top 3 of the leaderboard for a week"
       }
     }
   },

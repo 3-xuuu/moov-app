@@ -39,6 +39,7 @@ final class SettingValidator {
             // chừng 160MB RGBA): cao hơn thì ảnh làm hết RAM điện thoại tầm trung.
             case "media.max_image_pixels" -> integer(key, value, 1_000_000, MAX_IMAGE_PIXELS);
             case "leaderboard.keep_weeks" -> integer(key, value, 2, 520);
+            case "leaderboard.week_top_count" -> integer(key, value, 1, 20);
             case "exam.default_minutes" -> integer(key, value, 1, 300);
             case "report.exports_per_hour" -> integer(key, value, 1, 1_000);
             case "report.max_export_rows" -> integer(key, value, 1, 1_000_000);

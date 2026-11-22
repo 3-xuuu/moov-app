@@ -13,14 +13,14 @@
 
 Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi khi xong một lát.
 
-**Đang ở:** 20/11. Lát 0, B11 và B12 xong, đã review, đã commit trên `main` (`86c8a65`, `1587316`, `806c11b`), chưa push. Kiểm tra B12: toàn bộ test api (845 test xanh, gồm `EnergyQuestsIT`, `QuestProgressPurgerIT`), web lint và typecheck xanh, `schema.d.ts` đã sinh lại; e2e và build web chưa chạy lại sau ba lát này (máy thiếu RAM, ổ `/` đầy 100% nên không chạy được api dev, `schema.d.ts` sinh từ OpenAPI của test với Postgres nhúng; migration V41 chưa chạy trên DB dev, chạy khi có chỗ). Việc đang mở: (1) đếm trên prod học sinh có `phone_idx` mà không có email trước khi deploy Lát 0 (tài khoản chỉ có SĐT không đăng nhập được nữa, nhập email sẽ ra tài khoản mới trống); chủ dự án chưa chốt có làm đường gán email không. (2) Dashboard phụ huynh B16 sẽ dùng `StudentReports.dailyStats`, `lessonAccuracy`. (3) B14 và B18 bật nhiệm vụ ôn từ và luyện nói (đang `enabled = false`), B18 lọc luyện nói theo từng em. Tiếp theo: B13 (cửa hàng vật phẩm).
+**Đang ở:** 22/11. Lát 0, B11, B12 xong, đã review, đã commit trên `main` (`86c8a65`, `1587316`, `806c11b`), chưa push. B13 (cửa hàng vật phẩm) vừa code xong, đang chờ review. Kiểm tra B12: toàn bộ test api (845 test xanh, gồm `EnergyQuestsIT`, `QuestProgressPurgerIT`), web lint và typecheck xanh, `schema.d.ts` đã sinh lại; e2e và build web chưa chạy lại sau ba lát này (máy thiếu RAM, ổ `/` đầy 100% nên không chạy được api dev, `schema.d.ts` sinh từ OpenAPI của test với Postgres nhúng; migration V41 chưa chạy trên DB dev, chạy khi có chỗ). Việc đang mở: (1) đếm trên prod học sinh có `phone_idx` mà không có email trước khi deploy Lát 0 (tài khoản chỉ có SĐT không đăng nhập được nữa, nhập email sẽ ra tài khoản mới trống); chủ dự án chưa chốt có làm đường gán email không. (2) Dashboard phụ huynh B16 sẽ dùng `StudentReports.dailyStats`, `lessonAccuracy`. (3) B14 và B18 bật nhiệm vụ ôn từ và luyện nói (đang `enabled = false`), B18 lọc luyện nói theo từng em. Tiếp theo: B14 (sổ tay từ vựng).
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
 | Lát 0 | Đăng nhập học sinh chỉ bằng email, xoá đường SĐT và Zalo | Xong, đã commit (`86c8a65`) |
 | B11 | Thời gian học, lịch sử học, cấp độ | Xong, đã commit (`1587316`) |
 | B12 | Năng lượng, nhiệm vụ hằng ngày, rương | Xong, đã commit |
-| B13 | Cửa hàng vật phẩm | Chưa làm |
+| B13 | Cửa hàng vật phẩm | Xong, chưa commit |
 | B14 | Sổ tay từ vựng | Chưa làm |
 | B15 | Thông báo trong app, nhắc khoá sắp hết hạn | Chưa làm |
 | B16 | Chế độ phụ huynh | Chưa làm |
@@ -128,6 +128,13 @@ Hệ quả cho GĐ2: tài khoản nào cũng có email (thường là email ph�
 - `GET /api/student/shop`, `POST /api/student/shop/items/{key}/buy` (khoá dòng `student_stats`, trừ năng lượng với khoá `shop:<key>`; lỗi `ITEM_OWNED`, `ENERGY_INSUFFICIENT`, `ITEM_LOCKED`), `PUT /api/student/shop/items/{key}/equip`.
 - Huy hiệu mới `WEEK_TOP3` (migration sửa CHECK của `student_badges`): job cuối tuần theo giờ từng trung tâm trao cho top 3 của tuần vừa xong. Huy hiệu này mở "Khung Rồng Lửa".
 - `progress` và bảng xếp hạng trả thêm trang phục và khung đang dùng.
+- Chốt khi làm (22/11), các chỗ plan chưa nói rõ:
+  - Mua xong không tự mặc; app gọi `PUT .../equip`. Thêm `DELETE /api/student/shop/items/{key}/equip` để bỏ món đang mặc (về mặc định), không có thì em không bao giờ về lại không mặc gì.
+  - Mua: câu chiếm là `INSERT ... ON CONFLICT DO NOTHING` vào `student_items`, rồi trừ năng lượng (kind `SHOP`, khoá `shop:<key>`), cùng transaction: thiếu năng lượng thì dòng chiếm rollback. Không khoá `student_stats` ở lệnh mua (khoá chính và câu UPDATE có điều kiện đã đủ); lệnh mặc và bỏ mặc khoá dòng đó để hai lệnh song song không làm unique index nổ.
+  - Em chưa có dòng `student_stats` ở trung tâm thì mua trả 409 `ENERGY_INSUFFICIENT`; món chưa mua mà đòi mặc là 404 `ITEM_NOT_OWNED`; món tắt (`enabled = false`) không mua được (404 `ITEM_NOT_FOUND`) nhưng em đã mua vẫn hiện và mặc được.
+  - Danh mục chỉ trả `key`, không trả tên: tên hiển thị ở web (i18n). Món "Phi hành gia" ở frame V2-04 chỉ minh hoạ trạng thái "đang dùng", không seed.
+  - `WEEK_TOP3` có `scope` là thứ Hai của tuần. Job `WeekTopAwarder` chạy mỗi giờ, xét tuần theo múi giờ từng trung tâm, bảng `week_top_awards` là câu chiếm (mỗi trung tâm mỗi tuần một lần), chỉ bù `LOOKBACK_WEEKS` (4) tuần gần nhất. Xếp hạng cùng luật bảng xếp hạng (chỉ em có biệt danh và có XP); số người được huy hiệu là setting `leaderboard.week_top_count` (3). Trung tâm tắt bảng xếp hạng thì không trao.
+  - `GET /progress` thêm `outfit`, `frame`, `theme`; mỗi dòng bảng xếp hạng thêm `outfit`, `frame`. Số câu SQL cố định (`ShopIT` đếm).
 
 ### B14. Sổ tay từ vựng
 

@@ -22,8 +22,10 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -44,7 +46,7 @@ class Gamification {
 
     /** Luật mở huy hiệu viết ở đây (plan mục 4.9). Tên là giá trị lưu trong {@code student_badges.badge}. */
     enum Badge {
-        FIRST_ACTIVITY, STREAK_3, STREAK_7, STREAK_30, COURSE_25, COURSE_50, COURSE_100, EXAM_PERFECT
+        FIRST_ACTIVITY, STREAK_3, STREAK_7, STREAK_30, COURSE_25, COURSE_50, COURSE_100, EXAM_PERFECT, WEEK_TOP3
     }
 
     /**
@@ -71,16 +73,19 @@ class Gamification {
      * @param level cấp hiện tại (từ 1), hàm của {@code xp} (B11)
      * @param levelXp XP đã có trong cấp này; @param nextLevelXp XP cần để lên cấp kế (cả đoạn của cấp này, không phải phần còn thiếu)
      * @param weekDays những ngày đã học trong tuần này (thứ Hai tới Chủ nhật theo múi giờ trung tâm), tăng dần
+     * @param outfit key trang phục đang mặc (B13), null nếu không mặc; @param frame khung avatar đang dùng; @param theme theme phòng học đang dùng
      */
     record Progress(int xp, int activitiesCompleted, int streak, int streakBest, boolean activeToday, int weekXp, String nickname,
-                    boolean leaderboardEnabled, int level, int levelXp, int nextLevelXp, List<LocalDate> weekDays, List<BadgeView> badges) {
+                    boolean leaderboardEnabled, int level, int levelXp, int nextLevelXp, List<LocalDate> weekDays, String outfit, String frame, String theme,
+                    List<BadgeView> badges) {
     }
 
     /** Cấp của một mức XP. */
     record Level(int level, int into, int span) {
     }
 
-    record LeaderboardEntry(int rank, String nickname, long xp, boolean me) {
+    /** {@code outfit}, {@code frame}: trang phục và khung đang dùng của em đó (B13), null nếu không có. */
+    record LeaderboardEntry(int rank, String nickname, long xp, boolean me, String outfit, String frame) {
     }
 
     /**
@@ -300,8 +305,12 @@ class Gamification {
         LocalDate monday = weekStart(today);
         List<LocalDate> weekDays = studyDays.daysBetween(studentId, centerId, monday, monday.plusDays(6));
         Level level = levelOf(stats.xp(), platform.getInt("gamification.level_base_xp"), platform.getInt("gamification.level_step_xp"));
+        Map<String, String> equipped = new HashMap<>();
+        jdbc.sql("SELECT category, item_key FROM student_items WHERE student_id = :student AND center_id = :center AND equipped")
+                .param("student", studentId).param("center", centerId).query((rs, i) -> equipped.put(rs.getString("category"), rs.getString("item_key"))).list();
         return new Progress(stats.xp(), stats.completed(), alive ? stats.streak() : 0, stats.best(), activeToday, weekXp, stats.nickname(),
-                settings.leaderboardEnabled(), level.level(), level.into(), level.span(), weekDays, badges);
+                settings.leaderboardEnabled(), level.level(), level.into(), level.span(), weekDays,
+                equipped.get("OUTFIT"), equipped.get("FRAME"), equipped.get("THEME"), badges);
     }
 
     /**
@@ -352,19 +361,23 @@ class Gamification {
         }
         // Hạng đánh theo XP giảm dần, cùng XP thì theo biệt danh: ổn định giữa các lần tải. Lấy top 20 và dòng của chính học sinh trong một câu.
         List<LeaderboardEntry> rows = jdbc.sql("""
-                        SELECT student_id, nickname, xp, rnk FROM (
-                            SELECT w.student_id, s.nickname, sum(w.xp) AS xp,
-                                   row_number() OVER (ORDER BY sum(w.xp) DESC, lower(s.nickname)) AS rnk
-                              FROM weekly_xp w
-                              JOIN student_stats s ON s.student_id = w.student_id AND s.center_id = w.center_id
-                             WHERE w.center_id = :center AND w.week_start = :week AND s.nickname IS NOT NULL
-                               AND (CAST(:course AS uuid) IS NULL OR w.course_id = :course)
-                             GROUP BY w.student_id, s.nickname
-                            HAVING sum(w.xp) > 0) ranked
-                         WHERE rnk <= :top OR student_id = :me
-                         ORDER BY rnk""")
+                        SELECT r.student_id, r.nickname, r.xp, r.rnk, o.item_key AS outfit, f.item_key AS frame FROM (
+                            SELECT student_id, nickname, xp, rnk FROM (
+                                SELECT w.student_id, s.nickname, sum(w.xp) AS xp,
+                                       row_number() OVER (ORDER BY sum(w.xp) DESC, lower(s.nickname)) AS rnk
+                                  FROM weekly_xp w
+                                  JOIN student_stats s ON s.student_id = w.student_id AND s.center_id = w.center_id
+                                 WHERE w.center_id = :center AND w.week_start = :week AND s.nickname IS NOT NULL
+                                   AND (CAST(:course AS uuid) IS NULL OR w.course_id = :course)
+                                 GROUP BY w.student_id, s.nickname
+                                HAVING sum(w.xp) > 0) ranked
+                             WHERE rnk <= :top OR student_id = :me) r
+                          LEFT JOIN student_items o ON o.student_id = r.student_id AND o.center_id = :center AND o.category = 'OUTFIT' AND o.equipped
+                          LEFT JOIN student_items f ON f.student_id = r.student_id AND f.center_id = :center AND f.category = 'FRAME' AND f.equipped
+                         ORDER BY r.rnk""")
                 .param("center", centerId).param("week", week).param("course", courseId).param("top", TOP).param("me", studentId)
-                .query((rs, i) -> new LeaderboardEntry(rs.getInt("rnk"), rs.getString("nickname"), rs.getLong("xp"), rs.getObject("student_id", UUID.class).equals(studentId)))
+                .query((rs, i) -> new LeaderboardEntry(rs.getInt("rnk"), rs.getString("nickname"), rs.getLong("xp"), rs.getObject("student_id", UUID.class).equals(studentId),
+                        rs.getString("outfit"), rs.getString("frame")))
                 .list();
         return new Leaderboard(true, week, rows.stream().filter(e -> e.rank() <= TOP).toList(), rows.stream().filter(LeaderboardEntry::me).findFirst().orElse(null));
     }

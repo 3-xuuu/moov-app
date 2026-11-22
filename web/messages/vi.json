@@ -702,6 +702,10 @@
       "EXAM_PERFECT": {
         "name": "Đề thi tuyệt đối",
         "how": "Đạt điểm tối đa ở lần thi đầu của một đề"
+      },
+      "WEEK_TOP3": {
+        "name": "Top 3 tuần",
+        "how": "Đứng trong top 3 bảng xếp hạng của một tuần"
       }
     }
   },

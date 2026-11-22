@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/student/shop/items/{key}/equip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["equip"];
+        post?: never;
+        delete: operations["unequip"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/nickname": {
         parameters: {
             query?: never;
@@ -254,6 +270,22 @@ export interface paths {
         get: operations["boomGet"];
         put?: never;
         post: operations["boomPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/shop/items/{key}/buy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["buy"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1004,6 +1036,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["conflict"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/shop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["catalog"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2091,6 +2139,13 @@ export interface components {
         Body: {
             name: string;
         };
+        ShopPurchase: {
+            key?: string;
+            /** Format: int32 */
+            price?: number;
+            /** Format: int32 */
+            energyBalance?: number;
+        };
         RewardClaim: {
             /** Format: int32 */
             energyGained?: number;
@@ -2554,6 +2609,21 @@ export interface components {
             teachingLanguage?: string;
             levels?: string[];
         };
+        ShopCatalog: {
+            /** Format: int32 */
+            energyBalance?: number;
+            items?: components["schemas"]["ShopEntry"][];
+        };
+        ShopEntry: {
+            key?: string;
+            category?: string;
+            /** Format: int32 */
+            price?: number;
+            requiredBadge?: string;
+            locked?: boolean;
+            owned?: boolean;
+            equipped?: boolean;
+        };
         ModuleChest: {
             /** Format: uuid */
             moduleId?: string;
@@ -2626,6 +2696,9 @@ export interface components {
             /** Format: int32 */
             nextLevelXp?: number;
             weekDays?: string[];
+            outfit?: string;
+            frame?: string;
+            theme?: string;
             badges?: components["schemas"]["BadgeView"][];
         };
         Leaderboard: {
@@ -2642,6 +2715,8 @@ export interface components {
             /** Format: int64 */
             xp?: number;
             me?: boolean;
+            outfit?: string;
+            frame?: string;
         };
         CourseSummary: {
             /** Format: uuid */
@@ -3453,6 +3528,46 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    equip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unequip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     setNickname: {
         parameters: {
             query?: never;
@@ -4026,6 +4141,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    buy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopPurchase"];
+                };
             };
         };
     };
@@ -5320,6 +5457,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    catalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopCatalog"];
+                };
             };
         };
     };

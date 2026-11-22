@@ -14,7 +14,7 @@ import java.util.UUID;
  * {@code student_stats.energy_balance}, chỉ đổi bằng MỘT câu {@code UPDATE ... WHERE energy_balance + delta >= 0 RETURNING} trong cùng
  * transaction với một dòng {@code energy_ledger} có {@code balance_after} và {@code idempotency_key}. Không đọc số dư rồi mới ghi.
  *
- * <p>Đây là chỗ DUY NHẤT được UPDATE {@code energy_balance}: thêm nguồn thu hay tiêu (cửa hàng, B13) thì gọi {@link #apply}, đừng viết
+ * <p>Đây là chỗ DUY NHẤT được UPDATE {@code energy_balance}: thêm nguồn thu hay tiêu thì gọi {@link #apply}, đừng viết
  * câu UPDATE ở nơi khác. Sổ chỉ ghi thêm: không UPDATE, không DELETE.</p>
  */
 @Service
@@ -22,7 +22,7 @@ class EnergyLedger {
 
     /** Nguồn của dòng sổ; trùng với {@code ck_energy_ledger_kind}. */
     enum Kind {
-        QUEST, WEEK_CHEST, MODULE_CHEST
+        QUEST, WEEK_CHEST, MODULE_CHEST, SHOP
     }
 
     private final JdbcClient jdbc;
