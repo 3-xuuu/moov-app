@@ -13,7 +13,7 @@
 
 Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi khi xong một lát.
 
-**Đang ở:** 22/11. Lát 0, B11, B12 xong, đã review, đã commit trên `main` (`86c8a65`, `1587316`, `806c11b`), chưa push. B15 (thông báo trong app, nhắc khoá sắp hết hạn) vừa code xong, đang chờ review. B14 (sổ tay từ vựng) xong, đã review, đã commit (`e4d4b63`); kiểm tra: 891 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy. B13 (cửa hàng vật phẩm) xong, đã review, đã commit (`14115e7`); kiểm tra: 867 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy. Kiểm tra B12: toàn bộ test api (845 test xanh, gồm `EnergyQuestsIT`, `QuestProgressPurgerIT`), web lint và typecheck xanh, `schema.d.ts` đã sinh lại; e2e và build web chưa chạy lại sau ba lát này (máy thiếu RAM, ổ `/` đầy 100% nên không chạy được api dev, `schema.d.ts` sinh từ OpenAPI của test với Postgres nhúng; migration V41 chưa chạy trên DB dev, chạy khi có chỗ). Việc đang mở: (1) đếm trên prod học sinh có `phone_idx` mà không có email trước khi deploy Lát 0 (tài khoản chỉ có SĐT không đăng nhập được nữa, nhập email sẽ ra tài khoản mới trống); chủ dự án chưa chốt có làm đường gán email không. (2) Dashboard phụ huynh B16 sẽ dùng `StudentReports.dailyStats`, `lessonAccuracy`. (3) B14 và B18 bật nhiệm vụ ôn từ và luyện nói (đang `enabled = false`), B18 lọc luyện nói theo từng em. Tiếp theo: B16 (chế độ phụ huynh).
+**Đang ở:** 22/11. Lát 0, B11, B12 xong, đã review, đã commit trên `main` (`86c8a65`, `1587316`, `806c11b`), chưa push. B15 (thông báo trong app, nhắc khoá sắp hết hạn) xong, đã review, đã commit (`59e57ab`); kiểm tra: 939 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy. B14 (sổ tay từ vựng) xong, đã review, đã commit (`e4d4b63`); kiểm tra: 891 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy. B13 (cửa hàng vật phẩm) xong, đã review, đã commit (`14115e7`); kiểm tra: 867 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy. Kiểm tra B12: toàn bộ test api (845 test xanh, gồm `EnergyQuestsIT`, `QuestProgressPurgerIT`), web lint và typecheck xanh, `schema.d.ts` đã sinh lại; e2e và build web chưa chạy lại sau ba lát này (máy thiếu RAM, ổ `/` đầy 100% nên không chạy được api dev, `schema.d.ts` sinh từ OpenAPI của test với Postgres nhúng; migration V41 chưa chạy trên DB dev, chạy khi có chỗ). Việc đang mở: (1) đếm trên prod học sinh có `phone_idx` mà không có email trước khi deploy Lát 0 (tài khoản chỉ có SĐT không đăng nhập được nữa, nhập email sẽ ra tài khoản mới trống); chủ dự án chưa chốt có làm đường gán email không. (2) Dashboard phụ huynh B16 sẽ dùng `StudentReports.dailyStats`, `lessonAccuracy`. (3) B14 và B18 bật nhiệm vụ ôn từ và luyện nói (đang `enabled = false`), B18 lọc luyện nói theo từng em. Tiếp theo: B16 (chế độ phụ huynh).
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
@@ -22,7 +22,7 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
 | B12 | Năng lượng, nhiệm vụ hằng ngày, rương | Xong, đã commit |
 | B13 | Cửa hàng vật phẩm | Xong, đã commit (`14115e7`) |
 | B14 | Sổ tay từ vựng | Xong, đã commit (`e4d4b63`) |
-| B15 | Thông báo trong app, nhắc khoá sắp hết hạn | Xong, chưa commit |
+| B15 | Thông báo trong app, nhắc khoá sắp hết hạn | Xong, đã commit (`59e57ab`) |
 | B16 | Chế độ phụ huynh | Chưa làm |
 | B17 | Ví AI Credit, phụ huynh nạp, chia 80/20 | Chưa làm |
 | B18 | Cổng AI, chống lạm dụng, AI cho học sinh | Chưa làm |
