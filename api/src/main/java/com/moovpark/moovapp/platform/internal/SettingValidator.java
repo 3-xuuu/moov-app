@@ -41,6 +41,10 @@ final class SettingValidator {
             case "leaderboard.keep_weeks" -> integer(key, value, 2, 520);
             case "leaderboard.week_top_count" -> integer(key, value, 1, 20);
             case "vocab.mastery_streak" -> integer(key, value, 1, 20);
+            case "notification.keep_days" -> integer(key, value, 7, 3_650);
+            case "notification.new_content_days" -> integer(key, value, 1, 30);
+            case "leaderboard.rank_up_min" -> integer(key, value, 1, 100);
+            case "enrollment.expiry_reminder_days" -> reminderDays(value);
             case "exam.default_minutes" -> integer(key, value, 1, 300);
             case "report.exports_per_hour" -> integer(key, value, 1, 1_000);
             case "report.max_export_rows" -> integer(key, value, 1, 1_000_000);
@@ -93,6 +97,21 @@ final class SettingValidator {
             if (!seen.add(item.intValue())) {
                 throw invalid("topup.packages không được trùng mức nạp.");
             }
+        }
+    }
+
+    /** Mốc nhắc hết hạn: 1 đến 4 số ngày (1 đến 90), nghiêm ngặt giảm dần, để job chia khoảng thời gian không chồng nhau. */
+    private static void reminderDays(JsonNode value) {
+        if (!value.isArray() || value.isEmpty() || value.size() > 4) {
+            throw invalid("enrollment.expiry_reminder_days phải là danh sách 1 đến 4 số ngày.");
+        }
+        int previous = Integer.MAX_VALUE;
+        for (JsonNode item : value) {
+            integer("enrollment.expiry_reminder_days[]", item, 1, 90);
+            if (item.intValue() >= previous) {
+                throw invalid("enrollment.expiry_reminder_days phải giảm dần, không trùng.");
+            }
+            previous = item.intValue();
         }
     }
 

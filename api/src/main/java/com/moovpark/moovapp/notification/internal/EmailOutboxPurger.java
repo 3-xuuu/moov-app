@@ -23,15 +23,15 @@ class EmailOutboxPurger {
     void purge() {
         jdbc.sql("DELETE FROM email_outbox WHERE template = :otp AND created_at < now() - interval '10 minutes'")
                 .param("otp", EmailOutbox.OTP_TEMPLATE).update();
-        // Email mã kích hoạt gửi cho phụ huynh (B7): địa chỉ nhận là của gia đình học sinh. Gửi xong thì giữ 1 giờ cho dễ điều
+        // Email mã kích hoạt gửi cho phụ huynh (B7) và nhắc khoá sắp hết hạn (B15): địa chỉ nhận là của gia đình học sinh. Gửi xong thì giữ 1 giờ cho dễ điều
         // tra rồi xoá. Chưa gửi được sau 1 ngày (SMTP hỏng lâu; quá 6 lần thử là FAILED sau chừng một giờ) thì bỏ để địa chỉ
         // không nằm lại mãi: `activation_codes.sent_at` nghĩa là "đã xếp hàng gửi", không phải "đã tới hộp thư"; trung tâm
         // gửi lại từ giao diện sau thời gian chờ.
         jdbc.sql("""
                 DELETE FROM email_outbox
-                 WHERE template = :template
+                 WHERE template IN (:templates)
                    AND ((status = 'SENT' AND sent_at < now() - interval '1 hour') OR created_at < now() - interval '1 day')""")
-                .param("template", EmailOutbox.CODE_TEMPLATE).update();
+                .param("templates", EmailOutbox.FAMILY_ADDRESS_TEMPLATES).update();
         // Link đặt mật khẩu, quên mật khẩu, mời giáo viên: token sống 24 giờ (7 ngày với lời mời), và dù payload đã mã hoá thì
         // không có lý do giữ chúng sau khi thư đã đi. Gửi xong giữ 1 giờ cho dễ điều tra; chưa gửi được sau 1 ngày thì bỏ
         // (người dùng xin link mới, giáo viên được mời lại).

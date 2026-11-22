@@ -107,13 +107,8 @@ class WeekTopAwarder {
             }
             total += jdbc.sql("""
                             INSERT INTO student_badges (student_id, center_id, badge, scope)
-                            SELECT student_id, :center, 'WEEK_TOP3', :scope FROM (
-                                SELECT w.student_id, row_number() OVER (ORDER BY sum(w.xp) DESC, lower(s.nickname)) AS rnk
-                                  FROM weekly_xp w
-                                  JOIN student_stats s ON s.student_id = w.student_id AND s.center_id = w.center_id
-                                 WHERE w.center_id = :center AND w.week_start = :week AND s.nickname IS NOT NULL
-                                 GROUP BY w.student_id, s.nickname
-                                HAVING sum(w.xp) > 0) ranked
+                            SELECT student_id, :center, 'WEEK_TOP3', :scope FROM (""" + WeekRanking.RANKED + """
+                            ) ranked
                              WHERE rnk <= :top
                             ON CONFLICT (student_id, center_id, badge, scope) DO NOTHING""")
                     .param("center", c.centerId()).param("week", c.week()).param("scope", c.week().toString()).param("top", top).update();

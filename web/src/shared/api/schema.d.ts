@@ -324,6 +324,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/exams/{attemptId}/submit": {
         parameters: {
             query?: never;
@@ -1132,6 +1148,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["learn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["feed"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2200,6 +2232,15 @@ export interface components {
             energyBalance?: number;
             alreadyClaimed?: boolean;
         };
+        ReadRequest: {
+            ids?: number[];
+        };
+        ReadResult: {
+            /** Format: int32 */
+            marked?: number;
+            /** Format: int64 */
+            unread?: number;
+        };
         ExamActivity: {
             /** Format: uuid */
             id?: string;
@@ -2790,6 +2831,27 @@ export interface components {
             frame?: string;
             theme?: string;
             badges?: components["schemas"]["BadgeView"][];
+        };
+        NotificationFeed: {
+            items?: components["schemas"]["NotificationItem"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int64 */
+            unread?: number;
+            weekChest?: components["schemas"]["WeekChest"];
+        };
+        NotificationItem: {
+            /** Format: int64 */
+            id?: number;
+            kind?: string;
+            params?: components["schemas"]["JsonNode"];
+            /** Format: date-time */
+            createdAt?: string;
+            read?: boolean;
         };
         Leaderboard: {
             enabled?: boolean;
@@ -4302,6 +4364,30 @@ export interface operations {
             };
         };
     };
+    read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReadResult"];
+                };
+            };
+        };
+    };
     submit: {
         parameters: {
             query?: never;
@@ -5678,6 +5764,29 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    feed: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NotificationFeed"];
                 };
             };
         };

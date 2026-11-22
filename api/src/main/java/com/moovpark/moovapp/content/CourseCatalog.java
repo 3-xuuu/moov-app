@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -59,6 +60,70 @@ public class CourseCatalog {
     public boolean isLive(UUID courseId) {
         return jdbc.sql("SELECT EXISTS (SELECT 1 FROM courses WHERE id = :id AND removed_at IS NULL)")
                 .param("id", courseId).query(Boolean.class).single();
+    }
+
+    /** Một bản xuất bản mới (từ bản thứ hai của khoá trở đi) cho job báo nội dung mới (B15). */
+    public record PublishedVersion(UUID versionId, UUID courseId, int version, java.time.Instant publishedAt) {
+    }
+
+    /**
+     * Các bản xuất bản từ {@code since} của khoá còn sống, từ bản thứ hai trở đi (bản đầu của khoá chưa có gì để gọi là "mới"), cũ nhất trước,
+     * quét keyset theo (thời điểm xuất bản, id): {@code after} là {@link PublishedVersion} cuối của trang trước (null là trang đầu). Không
+     * đọc snapshot: rẻ, để job lọc những bản đã xét rồi mới gọi {@link #newContent}. Quét hết khoảng thời gian chứ không cắt ở một trần cố
+     * định: bản đã xét xếp trước không được che các bản mới hơn.
+     */
+    @Transactional(readOnly = true)
+    public List<PublishedVersion> publishedSince(java.time.Instant since, PublishedVersion after, int limit) {
+        return jdbc.sql("""
+                        SELECT v.id, v.course_id, v.version, v.published_at FROM course_versions v
+                          JOIN courses c ON c.id = v.course_id AND c.removed_at IS NULL
+                         WHERE v.published_at >= :since AND v.version > 1
+                           AND (CAST(:afterId AS uuid) IS NULL OR (v.published_at, v.id) > (CAST(:afterAt AS timestamptz), CAST(:afterId AS uuid)))
+                         ORDER BY v.published_at, v.id LIMIT :limit""")
+                .param("since", java.time.OffsetDateTime.ofInstant(since, java.time.ZoneOffset.UTC)).param("limit", limit)
+                .param("afterId", after == null ? null : after.versionId())
+                .param("afterAt", after == null ? null : java.time.OffsetDateTime.ofInstant(after.publishedAt(), java.time.ZoneOffset.UTC))
+                .query((rs, i) -> new PublishedVersion(rs.getObject("id", UUID.class), rs.getObject("course_id", UUID.class), rs.getInt("version"),
+                        rs.getObject("published_at", java.time.OffsetDateTime.class).toInstant()))
+                .list();
+    }
+
+    /** Cái gì mới ở một bản xuất bản so với bản ngay trước nó: chặng và bài học có id chưa từng có ở bản trước. */
+    public record NewContent(UUID versionId, UUID courseId, String title, int newModules, int newLessons) {
+    }
+
+    /**
+     * Chặng và bài học mới của các bản xuất bản, so theo id với bản liền trước (đổi tên hay sắp xếp lại không tính là mới). Đọc snapshot
+     * bằng jsonb trong SQL, không parse ở Java; số câu SQL cố định.
+     */
+    @Transactional(readOnly = true)
+    public List<NewContent> newContent(Collection<UUID> versionIds) {
+        if (versionIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.sql("""
+                        SELECT v.id, v.course_id, v.snapshot ->> 'title' AS title,
+                               (SELECT count(*) FROM jsonb_array_elements(v.snapshot -> 'modules') m
+                                 WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements(p.snapshot -> 'modules') pm WHERE pm ->> 'id' = m ->> 'id')) AS new_modules,
+                               (SELECT count(*) FROM jsonb_array_elements(v.snapshot -> 'modules') m, jsonb_array_elements(m -> 'lessons') l
+                                 WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements(p.snapshot -> 'modules') pm, jsonb_array_elements(pm -> 'lessons') pl
+                                                    WHERE pl ->> 'id' = l ->> 'id')) AS new_lessons
+                          FROM course_versions v
+                          JOIN course_versions p ON p.course_id = v.course_id AND p.version = v.version - 1
+                         WHERE v.id IN (:ids)""")
+                .param("ids", versionIds)
+                .query((rs, i) -> new NewContent(rs.getObject("id", UUID.class), rs.getObject("course_id", UUID.class), rs.getString("title"),
+                        rs.getInt("new_modules"), rs.getInt("new_lessons")))
+                .list();
+    }
+
+    /** Trong danh sách, những khoá còn sống (chưa bị gỡ): một câu SELECT. Id không tồn tại hay đã gỡ thì vắng. */
+    @Transactional(readOnly = true)
+    public java.util.Set<UUID> live(Collection<UUID> courseIds) {
+        if (courseIds.isEmpty()) {
+            return java.util.Set.of();
+        }
+        return new java.util.HashSet<>(jdbc.sql("SELECT id FROM courses WHERE removed_at IS NULL AND id IN (:ids)").param("ids", courseIds).query(UUID.class).list());
     }
 
     /** Tên khoá, một câu SELECT cho cả danh sách. Id không tồn tại thì vắng trong kết quả. */

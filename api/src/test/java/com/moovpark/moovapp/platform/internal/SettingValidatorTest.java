@@ -30,6 +30,23 @@ class SettingValidatorTest {
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("SETTING_INVALID"));
     }
 
+    @Test
+    void expiryReminderDaysMustBeAShortStrictlyDecreasingListOfDays() {
+        assertThatCode(() -> SettingValidator.validate("enrollment.expiry_reminder_days", json("[7, 1]"))).doesNotThrowAnyException();
+        assertThatCode(() -> SettingValidator.validate("enrollment.expiry_reminder_days", json("[30]"))).doesNotThrowAnyException();
+        assertRejected("enrollment.expiry_reminder_days", "[]");
+        assertRejected("enrollment.expiry_reminder_days", "[1, 7]");
+        assertRejected("enrollment.expiry_reminder_days", "[7, 7]");
+        assertRejected("enrollment.expiry_reminder_days", "[0]");
+        assertRejected("enrollment.expiry_reminder_days", "[91]");
+        assertRejected("enrollment.expiry_reminder_days", "[30, 14, 7, 3, 1]");
+        assertRejected("enrollment.expiry_reminder_days", "7");
+        assertRejected("enrollment.expiry_reminder_days", "[\"7\"]");
+        assertRejected("notification.keep_days", "6");
+        assertRejected("notification.new_content_days", "0");
+        assertRejected("leaderboard.rank_up_min", "0");
+    }
+
     @ParameterizedTest
     @CsvSource({
             "code.max_per_batch, 1", "code.max_per_batch, 1000", "code.max_per_batch, 10000",

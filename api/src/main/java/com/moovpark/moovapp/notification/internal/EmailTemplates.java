@@ -106,6 +106,21 @@ class EmailTemplates {
                     "<b>" + e(p, "centerName") + "</b> gửi bạn mã để bắt đầu khoá học. Hãy mở link bên dưới, hoặc nhập mã trong app:",
                     p, "Bắt đầu học",
                     "Mã chỉ dùng được một lần. Không chia sẻ mã này. Nếu bạn không mong đợi email này, hãy bỏ qua. " + CENTER_NAME_NOTE_VI);
+            // Nhắc khoá sắp hết hạn (B15) gửi tới email tài khoản học sinh, liệt kê các khoá của một trung tâm. Tiêu đề không chèn tên khoá hay trung tâm (người dùng nhập, và là
+            // header thư). Gia hạn = nhập mã mới ở app trung tâm (activateUrl).
+            case "course-expiring" -> en
+                    ? layout("Your course on Moov App is about to expire",
+                    "Hello,",
+                    "Your access to the following at <b>" + e(p, "centerName") + "</b> is about to end:" + expiryList(true, p)
+                            + "Your progress is kept. To keep learning, enter a renewal code from your center:",
+                    p, "activateUrl", "Enter a code",
+                    "If you do not want to renew, ignore this email. " + CENTER_NAME_NOTE_EN)
+                    : layout("Khoá học của bạn trên Moov App sắp hết hạn",
+                    "Xin chào,",
+                    "Quyền học sau tại <b>" + e(p, "centerName") + "</b> sắp hết hạn:" + expiryList(false, p)
+                            + "Tiến độ học vẫn được giữ. Để học tiếp, hãy nhập mã gia hạn của trung tâm:",
+                    p, "activateUrl", "Nhập mã gia hạn",
+                    "Nếu không muốn gia hạn, hãy bỏ qua email này. " + CENTER_NAME_NOTE_VI);
             // Nhắc trung tâm chưa nạp đủ mức tối thiểu (B9). Tiêu đề không chèn tên trung tâm (người dùng nhập).
             case "min-topup-reminder" -> minTopupReminder(en, p);
             default -> throw new IllegalArgumentException("Không có mẫu email: " + email.template());
@@ -175,6 +190,26 @@ class EmailTemplates {
                 : "Quá hạn trên mà chưa nạp đủ, trung tâm sẽ tạm thời không tạo được mã mới. Học sinh vẫn học bình thường.");
         return layout(subject, en ? "Hello," : "Xin chào,", intro, params,
                 "centerUrl", en ? "Open admin" : "Mở trang quản trị", footer);
+    }
+
+    /** Danh sách khoá sắp hết hạn của thư {@code course-expiring} (tên khoá do giáo viên nhập, nên mọi giá trị đều escape). */
+    private static String expiryList(boolean en, Map<String, Object> params) {
+        if (!(params.get("courses") instanceof java.util.List<?> courses) || courses.isEmpty()) {
+            throw new IllegalArgumentException("Thiếu tham số email: courses");
+        }
+        StringBuilder html = new StringBuilder("<ul>");
+        for (Object course : courses) {
+            if (!(course instanceof Map<?, ?> item)) {
+                throw new IllegalArgumentException("courses phải là danh sách object");
+            }
+            @SuppressWarnings("unchecked")
+            Map<String, Object> line = (Map<String, Object>) item;
+            html.append("<li><b>").append(e(line, "courseTitle")).append("</b>: ")
+                    .append(en ? "ends " + e(line, "accessEnd") + " (" + e(line, "daysLeft") + " day(s) left)"
+                            : "hết hạn " + e(line, "accessEnd") + " (còn " + e(line, "daysLeft") + " ngày)")
+                    .append("</li>");
+        }
+        return html.append("</ul>").toString();
     }
 
     private static String e(Map<String, Object> params, String key) {

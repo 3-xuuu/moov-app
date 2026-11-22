@@ -192,6 +192,21 @@ class EmailOutboxIT {
                 .containsExactly("fresh@example.com", "other@example.com", "sent-new@example.com");
     }
 
+    @Test
+    void sentCourseExpiringEmailsAreDeletedAfterAnHourToo() {
+        Map<String, Object> params = Map.of("courseTitle", "A", "centerName", "B", "daysLeft", 3, "accessEnd", "01/12/2026", "activateUrl", "https://a.app.moovpark.com/activate");
+        tx.executeWithoutResult(s -> {
+            outbox.enqueue("parent-old@example.com", EmailOutbox.EXPIRY_TEMPLATE, "vi", params);
+            outbox.enqueue("parent-new@example.com", EmailOutbox.EXPIRY_TEMPLATE, "vi", params);
+        });
+        jdbc.update("UPDATE email_outbox SET status = 'SENT', sent_at = now() - interval '2 hours' WHERE to_email = 'parent-old@example.com'");
+        jdbc.update("UPDATE email_outbox SET status = 'SENT', sent_at = now() - interval '5 minutes' WHERE to_email = 'parent-new@example.com'");
+
+        purger.purge();
+
+        assertThat(jdbc.queryForList("SELECT to_email FROM email_outbox", String.class)).containsExactly("parent-new@example.com");
+    }
+
     /**
      * Token trong link đặt mật khẩu, quên mật khẩu và mời giáo viên sống 24 giờ (7 ngày với lời mời), mà staff_tokens chỉ lưu
      * hash: nếu payload giữ link rõ thì ai đọc được DB, bản sao lưu hay replica chiếm được tài khoản (kể cả Moov admin).

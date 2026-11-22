@@ -67,6 +67,27 @@ public class StudentEnrollments {
                 .list();
     }
 
+    /** Một em đang học một khoá ở một trung tâm. {@code id} là id dòng quyền học: con trỏ quét keyset của {@link #activeLearners}. */
+    public record Learner(UUID id, UUID studentId, UUID centerId) {
+    }
+
+    /**
+     * Những em còn hạn học khoá này ở MỌI trung tâm (khoá kho Moov được nhiều trung tâm dạy), theo id dòng quyền học tăng dần, quét keyset
+     * bằng {@code afterId} (null là trang đầu): job báo nội dung mới (B15) đọc từng trang nhỏ, không offset, không nạp cả khoá vào RAM.
+     *
+     * @param startedBefore chỉ em bắt đầu quyền học trước mốc này: em kích hoạt sau khi bản mới được xuất bản chưa từng thiếu gì
+     */
+    @Transactional(readOnly = true)
+    public List<Learner> activeLearners(UUID courseId, Instant startedBefore, UUID afterId, int limit) {
+        return jdbc.sql("""
+                        SELECT id, student_id, center_id FROM enrollments
+                         WHERE course_id = :course AND access_end > now() AND access_start < :before AND (CAST(:after AS uuid) IS NULL OR id > :after)
+                         ORDER BY id LIMIT :limit""")
+                .param("course", courseId).param("before", OffsetDateTime.ofInstant(startedBefore, java.time.ZoneOffset.UTC)).param("after", afterId).param("limit", limit)
+                .query((rs, i) -> new Learner(rs.getObject("id", UUID.class), rs.getObject("student_id", UUID.class), rs.getObject("center_id", UUID.class)))
+                .list();
+    }
+
     /**
      * Mọi trung tâm học sinh từng kích hoạt khoá, hạn xa nhất trước: cho menu chuyển trung tâm. Chỉ dòng của chính học sinh;
      * tối đa 50 trung tâm (một em học ở vài trung tâm là nhiều).

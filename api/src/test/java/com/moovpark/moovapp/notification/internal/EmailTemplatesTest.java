@@ -40,6 +40,24 @@ class EmailTemplatesTest {
         assertThat(html).contains("token=abc_-123&amp;x=1");
     }
 
+    @Test
+    void courseExpiringListsEveryCourseInBothLanguagesWithUserTextEscapedAndOutOfTheSubject() {
+        Map<String, Object> params = Map.of("centerName", "Bee <b>English</b>", "activateUrl", "https://bee.app.moovpark.com/activate",
+                "courses", java.util.List.of(Map.of("courseTitle", "Starters <i>A1</i>", "daysLeft", 7, "accessEnd", "30/11/2026"),
+                        Map.of("courseTitle", "Movers", "daysLeft", 3, "accessEnd", "26/11/2026")));
+        EmailTemplates.Rendered vi = templates.render(email("course-expiring", "vi", params));
+        EmailTemplates.Rendered en = templates.render(email("course-expiring", "en", params));
+
+        assertThat(vi.subject()).contains("sắp hết hạn").doesNotContain("Starters").doesNotContain("Bee");
+        assertThat(en.subject()).contains("about to expire").doesNotContain("Starters").doesNotContain("Bee");
+        assertThat(vi.html()).contains("hết hạn 30/11/2026 (còn 7 ngày)").contains("<b>Movers</b>: hết hạn 26/11/2026 (còn 3 ngày)")
+                .contains("Nhập mã gia hạn").contains("https://bee.app.moovpark.com/activate").contains("không xác minh");
+        assertThat(en.html()).contains("ends 30/11/2026 (7 day(s) left)").contains("Enter a code").contains("does not verify");
+        assertThat(vi.html()).doesNotContain("<b>English</b>").doesNotContain("<i>A1</i>").contains("Bee &lt;b&gt;English&lt;/b&gt;").contains("Starters &lt;i&gt;A1&lt;/i&gt;");
+        assertThatThrownBy(() -> templates.render(email("course-expiring", "vi", Map.of("centerName", "A", "activateUrl", "u", "courses", java.util.List.of()))))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     private static final Map<String, Object> INVITE = Map.of(
             "fullName", "Nguyễn Thị Lan", "inviterName", "Chủ <i>Bee</i>", "centerName", "Bee <b>English</b>",
             "centerUrl", "https://bee.app.moovpark.com/admin", "acceptUrl", "https://app.moovpark.com/accept-invite?token=abc&needsPassword=1");

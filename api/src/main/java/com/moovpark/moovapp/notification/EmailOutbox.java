@@ -30,6 +30,10 @@ public class EmailOutbox {
      * Link kích hoạt KHÔNG nằm trong payload: mẫu ghép từ {@code activateUrl} (không có mã) và {@code code} lúc dựng thư.
      */
     public static final String CODE_TEMPLATE = "activation-code";
+    /** Nhắc khoá sắp hết hạn gửi tới email của tài khoản học sinh (B15). Không có bí mật trong payload, nhưng địa chỉ nhận là của gia đình. */
+    public static final String EXPIRY_TEMPLATE = "course-expiring";
+    /** Mẫu gửi tới địa chỉ của gia đình học sinh: {@code EmailOutboxPurger} không giữ lâu sau khi gửi. */
+    public static final Set<String> FAMILY_ADDRESS_TEMPLATES = Set.of(CODE_TEMPLATE, EXPIRY_TEMPLATE);
     public static final String ENCRYPTED_PREFIX = "enc:";
 
     /**
