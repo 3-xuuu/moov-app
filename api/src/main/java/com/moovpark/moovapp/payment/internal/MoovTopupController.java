@@ -49,13 +49,15 @@ class MoovTopupController {
      *
      * @param status PENDING, PAID, FAILED, CANCELLED hoặc EXPIRED; bỏ trống là tất cả
      * @param center id trung tâm; bỏ trống là mọi trung tâm
+     * @param kind CENTER_CREDIT (mặc định: trung tâm nạp credit), STUDENT_AI (phụ huynh nạp AI Credit) hoặc ALL
      */
     @GetMapping
     PageResponse<TopupAdminQuery.TopupOrderRow> list(@RequestParam(required = false) String status,
                                                      @RequestParam(required = false) UUID center,
+                                                     @RequestParam(required = false) String kind,
                                                      @RequestParam(required = false) Integer page,
                                                      @RequestParam(required = false) Integer size) {
-        return orders.list(status, center, Paging.of(page, size));
+        return orders.list(status, center, kind, Paging.of(page, size));
     }
 
     /**

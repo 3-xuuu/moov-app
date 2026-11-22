@@ -140,6 +140,13 @@ class LedgerService implements CreditLedger {
         return balance;
     }
 
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int creditAiRevenue(UUID centerId, UUID requestId, int credits) {
+        requirePositive(credits);
+        return post(centerId, "AI_REVENUE", credits, "ai-convert:" + requestId, "ai_convert", requestId.toString(), null, null).balanceAfter();
+    }
+
     /**
      * Chạy {@code work} trong một savepoint JDBC của transaction hiện tại: lỗi thì chỉ rollback về savepoint rồi ném lại.
      * Savepoint làm tay (không {@code PROPAGATION_NESTED}) vì JpaTransactionManager của app không hỗ trợ NESTED; connection

@@ -879,7 +879,8 @@
           "TOPUP": "Nạp VNPAY",
           "MANUAL_ADJUST": "Moov điều chỉnh tay",
           "CODE_ISSUE": "Tạo lô mã",
-          "CODE_CANCEL_REFUND": "Hoàn huỷ mã"
+          "CODE_CANCEL_REFUND": "Hoàn huỷ mã",
+          "AI_REVENUE": "Đổi từ doanh thu AI"
         },
         "shown": "{shown} / {total} giao dịch",
         "more": "Xem thêm"
@@ -2009,13 +2010,15 @@
           "TOPUP": "Nạp",
           "CODE_ISSUE": "Tạo lô",
           "CODE_CANCEL_REFUND": "Hoàn huỷ",
-          "MANUAL_ADJUST": "Moov điều chỉnh"
+          "MANUAL_ADJUST": "Moov điều chỉnh",
+          "AI_REVENUE": "Đổi từ doanh thu AI"
         },
         "kind": {
           "TOPUP": "Nạp VNPAY",
           "CODE_ISSUE": "Tạo lô mã",
           "CODE_CANCEL_REFUND": "Hoàn huỷ mã",
-          "MANUAL_ADJUST": "Moov điều chỉnh"
+          "MANUAL_ADJUST": "Moov điều chỉnh",
+          "AI_REVENUE": "Đổi từ doanh thu AI"
         },
         "appendOnly": "Sổ chỉ ghi thêm, không sửa, không xoá. Mỗi dòng ghi số dư sau giao dịch.",
         "col": {

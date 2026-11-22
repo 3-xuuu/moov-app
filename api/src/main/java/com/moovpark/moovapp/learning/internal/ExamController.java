@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.tenant.CurrentTenant;
+import com.moovpark.moovapp.student.CurrentStudent;
 import com.moovpark.moovapp.student.StudentDevices;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -35,8 +36,10 @@ class ExamController {
     private final CenterLookup centers;
     private final ExamService exams;
     private final StudyGate gate;
+    private final CurrentStudent currentStudent;
 
-    ExamController(StudentDevices devices, CurrentTenant tenant, CenterLookup centers, ExamService exams, StudyGate gate) {
+    ExamController(StudentDevices devices, CurrentTenant tenant, CenterLookup centers, ExamService exams, StudyGate gate, CurrentStudent currentStudent) {
+        this.currentStudent = currentStudent;
         this.devices = devices;
         this.tenant = tenant;
         this.centers = centers;
@@ -50,9 +53,9 @@ class ExamController {
     /** Bắt đầu thi, hoặc mở lại lần đang làm (cùng giờ hết hạn, các câu đã lưu còn nguyên). */
     @PostMapping("/courses/{courseId}/lessons/{lessonId}/exam/start")
     ExamService.ExamState start(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID lessonId) {
+        // Giới hạn của phụ huynh (B16) xét TRƯỚC requireActive (xem LearningController.lesson): chặn BẮT ĐẦU (hay mở lại) thi; lưu nháp và nộp bài vẫn được.
+        gate.require(currentStudent.requireId(), centerId());
         UUID studentId = devices.requireActive(request);
-        // Giới hạn của phụ huynh (B16): chặn BẮT ĐẦU (hay mở lại) thi; lưu nháp và nộp bài vẫn được, để không mất câu trả lời.
-        gate.require(studentId, centerId());
         return exams.start(studentId, centerId(), courseId, lessonId);
     }
 

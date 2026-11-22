@@ -15,7 +15,7 @@ import java.util.UUID;
 public interface CreditQuery {
 
     /** Loại dòng sổ, khớp {@code ck_credit_ledger_type}. */
-    enum EntryType { TOPUP, MANUAL_ADJUST, CODE_ISSUE, CODE_CANCEL_REFUND }
+    enum EntryType { TOPUP, MANUAL_ADJUST, CODE_ISSUE, CODE_CANCEL_REFUND, AI_REVENUE }
 
     /** @param blockedReason {@code MIN_TOPUP} (job mức nạp tối thiểu) hoặc lý do do người vận hành đặt, null nếu không khoá */
     record Issuing(int balance, boolean blocked, String blockedReason) {

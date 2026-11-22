@@ -43,4 +43,14 @@ public interface CreditLedger {
      * @return số dư sau khi cộng
      */
     int creditTopup(UUID centerId, UUID orderId, int credits);
+
+    /**
+     * Cộng credit đổi từ doanh thu AI của trung tâm (dòng sổ {@code AI_REVENUE}, khoá {@code ai-convert:<requestId>}, không có nhân sự). KHÔNG tính vào mức
+     * nạp tối thiểu (chỉ {@code TOPUP} qua cổng mới tính) và không gỡ khoá tạo mã {@code MIN_TOPUP}. Người gọi ({@code aicredit}) đã trừ sổ doanh thu cùng
+     * transaction.
+     *
+     * @param credits &gt; 0
+     * @return số dư sau khi cộng
+     */
+    int creditAiRevenue(UUID centerId, UUID requestId, int credits);
 }

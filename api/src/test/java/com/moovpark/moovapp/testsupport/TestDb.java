@@ -17,6 +17,14 @@ public final class TestDb {
         jdbc.update("UPDATE platform_settings SET updated_by = NULL");
         // Học sinh trước nhân sự và trung tâm: enrollments, mã đã kích hoạt, hồ sơ trung tâm đều trỏ tới students.
         // Tiến độ và lần nộp của học sinh trước học sinh (khoá ngoại tới students).
+        // Ví AI, đơn nạp AI và link trả tiền trỏ tới students; doanh thu và yêu cầu chi trả trỏ tới trung tâm và nhân sự.
+        jdbc.update("DELETE FROM ai_credit_ledger");
+        jdbc.update("DELETE FROM student_ai_wallets");
+        jdbc.update("DELETE FROM topup_orders WHERE student_id IS NOT NULL");
+        jdbc.update("DELETE FROM ai_pay_links");
+        jdbc.update("DELETE FROM ai_payout_requests");
+        jdbc.update("DELETE FROM center_ai_revenue_ledger");
+        jdbc.update("DELETE FROM center_ai_revenue");
         jdbc.update("DELETE FROM parent_weekly_reports");
         jdbc.update("DELETE FROM parent_mode_sessions");
         jdbc.update("DELETE FROM student_parent_pins");

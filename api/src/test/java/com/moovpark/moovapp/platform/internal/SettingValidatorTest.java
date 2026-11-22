@@ -33,6 +33,35 @@ class SettingValidatorTest {
     }
 
     @Test
+    void aiPacksMustBeAShortListOfDistinctPacksWithAPriceTheGatewayAccepts() {
+        assertThatCode(() -> SettingValidator.validate("ai.packs", json("[{\"credits\":100,\"vnd\":79000},{\"credits\":300,\"vnd\":219000}]"))).doesNotThrowAnyException();
+        assertRejected("ai.packs", "[]");
+        assertRejected("ai.packs", "{}");
+        assertRejected("ai.packs", "[{\"credits\":100}]");
+        assertRejected("ai.packs", "[{\"credits\":100,\"vnd\":79000,\"extra\":1}]");
+        assertRejected("ai.packs", "[{\"credits\":100,\"vnd\":4999}]"); // dưới mức cổng nhận
+        assertRejected("ai.packs", "[{\"credits\":100,\"vnd\":500000001}]");
+        assertRejected("ai.packs", "[{\"credits\":0,\"vnd\":79000}]");
+        assertRejected("ai.packs", "[{\"credits\":100,\"vnd\":79000},{\"credits\":100,\"vnd\":99000}]"); // trùng số credit
+        assertRejected("ai.packs", "[{\"credits\":\"100\",\"vnd\":79000}]");
+        String eleven = "[" + "{\"credits\":%d,\"vnd\":10000},".repeat(10).formatted(1, 2, 3, 4, 5, 6, 7, 8, 9, 10) + "{\"credits\":11,\"vnd\":10000}]";
+        assertRejected("ai.packs", eleven);
+        for (String key : List.of("ai.center_share_percent")) {
+            assertThatCode(() -> SettingValidator.validate(key, json("0"))).doesNotThrowAnyException();
+            assertThatCode(() -> SettingValidator.validate(key, json("100"))).doesNotThrowAnyException();
+            assertRejected(key, "101");
+            assertRejected(key, "-1");
+        }
+        assertRejected("ai.pay_link_hours", "0");
+        assertRejected("ai.pay_link_hours", "721");
+        assertRejected("ai.payout_min_vnd", "999");
+        for (String key : List.of("ai.orders_per_hour", "ai.checkouts_per_hour", "ai.revenue_actions_per_hour", "ai.public_requests_per_hour")) {
+            assertRejected(key, "0");
+            assertRejected(key, "1001");
+        }
+    }
+
+    @Test
     void parentModeSettingsHaveSensibleBounds() {
         for (String key : List.of("parent.pin_lock_failures", "parent.pin_lock_minutes", "parent.pin_max_failures", "parent.session_minutes", "parent.curfew_until_hour", "parent.weekly_report_hour")) {
             assertThatCode(() -> SettingValidator.validate(key, json("5"))).doesNotThrowAnyException();

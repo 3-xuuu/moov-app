@@ -12,7 +12,7 @@ export type TopupOrder = components['schemas']['OrderView'];
 type TopupCreated = components['schemas']['Created'];
 
 /** Thứ tự chip lọc của sổ (Figma V5-02). */
-export const LEDGER_TYPES = ['TOPUP', 'CODE_ISSUE', 'CODE_CANCEL_REFUND', 'MANUAL_ADJUST'] as const;
+export const LEDGER_TYPES = ['TOPUP', 'CODE_ISSUE', 'CODE_CANCEL_REFUND', 'MANUAL_ADJUST', 'AI_REVENUE'] as const;
 export type LedgerType = (typeof LEDGER_TYPES)[number];
 export const LEDGER_PAGE_SIZE = 20;
 

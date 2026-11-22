@@ -71,6 +71,10 @@ class WalletService {
                     // Người thao tác là nhân sự Moov: không tra tên.
                     continue;
                 }
+                // Đổi từ doanh thu AI (B17): không có tham chiếu hay người thao tác để tra.
+                case AI_REVENUE -> {
+                    continue;
+                }
             }
             addIfPresent(actorIds, entry.actorStaffId());
         }
@@ -117,6 +121,7 @@ class WalletService {
                 actor = ref == null ? null : orderCreators.get(ref);
             }
             case MANUAL_ADJUST -> actor = null;
+            case AI_REVENUE -> actor = null;
         }
         boolean byMoov = entry.type() == EntryType.MANUAL_ADJUST;
         return new LedgerRow(entry.id(), entry.type(), entry.delta(), entry.balanceAfter(), entry.createdAt(), batchId,

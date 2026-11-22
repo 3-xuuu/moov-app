@@ -1,6 +1,8 @@
 package com.moovpark.moovapp.payment.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.aicredit.AiRevenue;
+import com.moovpark.moovapp.aicredit.AiWallets;
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.center.CenterStatusGuard;
 import com.moovpark.moovapp.credit.CreditLedger;
@@ -85,14 +87,18 @@ class TopupService {
     record Options(List<Integer> packages, int vndPerCredit, boolean available) {
     }
 
+    /** Loại đơn (V46): trung tâm nạp credit hay phụ huynh nạp AI Credit cho một em. */
+    static final String CENTER_CREDIT = "CENTER_CREDIT";
+    static final String STUDENT_AI = "STUDENT_AI";
+
     private record Row(UUID id, UUID centerId, int credits, long amountVnd, String status, Instant createdAt, Instant expiresAt,
-                       Instant paidAt, String failureCode) {
+                       Instant paidAt, String failureCode, String kind, UUID studentId, Integer centerSharePercent, UUID payLinkId) {
     }
 
     /** {@code failure_code} của đơn mà cổng báo thành công nhưng số tiền lệch (không phải mã của cổng). */
     private static final String AMOUNT_MISMATCH_CODE = "AMOUNT";
 
-    private static final String COLUMNS = "id, center_id, credits, amount_vnd, status, created_at, expires_at, paid_at, failure_code";
+    private static final String COLUMNS = "id, center_id, credits, amount_vnd, status, created_at, expires_at, paid_at, failure_code, kind, student_id, center_share_percent, pay_link_id";
 
     private final JdbcClient jdbc;
     private final PaymentGateway gateway;
@@ -102,9 +108,13 @@ class TopupService {
     private final RateLimiter limiter;
     private final AuditLog audit;
     private final AppUrls urls;
+    private final AiWallets aiWallets;
+    private final AiRevenue aiRevenue;
 
     TopupService(JdbcClient jdbc, PaymentGateway gateway, CenterStatusGuard centerStatus, CreditLedger ledger,
-                 PlatformSettings settings, RateLimiter limiter, AuditLog audit, AppUrls urls) {
+                 PlatformSettings settings, RateLimiter limiter, AuditLog audit, AppUrls urls, AiWallets aiWallets, AiRevenue aiRevenue) {
+        this.aiWallets = aiWallets;
+        this.aiRevenue = aiRevenue;
         this.jdbc = jdbc;
         this.gateway = gateway;
         this.centerStatus = centerStatus;
@@ -135,6 +145,10 @@ class TopupService {
         centerStatus.lockActive(context.centerId());
         Optional<Row> existing = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE center_id = :center AND request_id = :request")
                 .param("center", context.centerId()).param("request", requestId).query(TopupService::mapRow).optional();
+        if (existing.isPresent() && !CENTER_CREDIT.equals(existing.get().kind())) {
+            // requestId này đã là của một đơn nạp AI (V46, cùng không gian UNIQUE theo trung tâm): không trả đơn của học sinh ra cho chủ trung tâm.
+            throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "requestId này đã được dùng cho một yêu cầu khác.");
+        }
         if (existing.isPresent()) {
             return replay(context, existing.get(), credits, clientIp);
         }
@@ -183,8 +197,9 @@ class TopupService {
 
     @Transactional(readOnly = true)
     PageResponse<OrderView> list(UUID centerId, Paging paging) {
-        long total = jdbc.sql("SELECT count(*) FROM topup_orders WHERE center_id = :center").param("center", centerId).query(Long.class).single();
-        List<OrderView> items = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE center_id = :center ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset")
+        // Chỉ đơn nạp credit của trung tâm: đơn nạp AI của học sinh (V46) không phải của màn Ví.
+        long total = jdbc.sql("SELECT count(*) FROM topup_orders WHERE center_id = :center AND kind = 'CENTER_CREDIT'").param("center", centerId).query(Long.class).single();
+        List<OrderView> items = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE center_id = :center AND kind = 'CENTER_CREDIT' ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset")
                 .param("center", centerId).param("limit", paging.size()).param("offset", paging.offset())
                 .query(TopupService::mapRow).list().stream().map(TopupService::view).toList();
         return new PageResponse<>(items, paging.page(), paging.size(), total);
@@ -193,7 +208,7 @@ class TopupService {
     /** Đơn của trung tâm khác trả 404 như không tồn tại. */
     @Transactional(readOnly = true)
     OrderView get(UUID centerId, UUID orderId) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE id = :id AND center_id = :center")
+        return jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE id = :id AND center_id = :center AND kind = 'CENTER_CREDIT'")
                 .param("id", orderId).param("center", centerId).query(TopupService::mapRow).optional().map(TopupService::view)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "TOPUP_NOT_FOUND", "Không tìm thấy đơn nạp."));
     }
@@ -201,7 +216,7 @@ class TopupService {
     /** Cho trang kết quả ở trang Moov: slug trung tâm và trạng thái. Id đơn là uuid ngẫu nhiên nên không đoán được. */
     @Transactional(readOnly = true)
     Optional<ReturnInfo> returnInfo(UUID orderId) {
-        return jdbc.sql("SELECT c.slug, o.status FROM topup_orders o JOIN centers c ON c.id = o.center_id WHERE o.id = :id")
+        return jdbc.sql("SELECT c.slug, o.status FROM topup_orders o JOIN centers c ON c.id = o.center_id WHERE o.id = :id AND o.kind = 'CENTER_CREDIT'")
                 .param("id", orderId).query((rs, i) -> new ReturnInfo(rs.getString("slug"), rs.getString("status"))).optional();
     }
 
@@ -280,6 +295,10 @@ class TopupService {
                         UPDATE topup_orders SET status = 'PAID', paid_at = now(), transaction_no = :txn, failure_code = NULL
                          WHERE id = :id AND status <> 'PAID'""")
                 .param("txn", truncate(result.transactionNo(), 40)).param("id", order.id()).update();
+        if (STUDENT_AI.equals(order.kind())) {
+            // Duy nhất chỗ rẽ nhánh theo loại đơn (V46): cộng AI credit cho em và phần chia cho trung tâm, cùng transaction với việc chuyển đơn sang PAID.
+            return confirmAi(order, source);
+        }
         int balanceAfter = ledger.creditTopup(order.centerId(), order.id(), order.credits());
 
         Map<String, Object> payload = new LinkedHashMap<>();
@@ -289,6 +308,30 @@ class TopupService {
         payload.put("balanceAfter", balanceAfter);
         payload.put("wasStatus", order.status());
         audit.record(AuditLog.ACTOR_SYSTEM, null, order.centerId(), "credit.topup", "topup_order", order.id().toString(), payload);
+        return Outcome.CONFIRMED;
+    }
+
+    /**
+     * Đơn nạp AI đã thanh toán (V46, plan GĐ2 B17): cộng AI credit vào ví của em ({@code ai-topup:<đơn>}) và phần chia {@code center_share_percent}% (làm
+     * tròn xuống, tỉ lệ CHỤP lúc tạo đơn) vào doanh thu AI của trung tâm ({@code ai-share:<đơn>}; trung tâm MOOV không nhận), rồi đóng link trả tiền nếu có.
+     * Gọi trong transaction của {@link #settle} (dòng đơn đã khoá, đã PAID), nên IPN lặp hay đối soát chạy chồng không tới được lần thứ hai; hai khoá sổ là
+     * lớp chặn thứ hai.
+     */
+    private Outcome confirmAi(Row order, String source) {
+        int balanceAfter = aiWallets.purchase(order.studentId(), order.centerId(), order.credits(), order.amountVnd(), order.id());
+        int percent = order.centerSharePercent() == null ? 0 : order.centerSharePercent();
+        long shared = aiRevenue.share(order.centerId(), order.id(), order.amountVnd() * percent / 100);
+        if (order.payLinkId() != null) {
+            jdbc.sql("UPDATE ai_pay_links SET paid_at = now() WHERE id = :id AND paid_at IS NULL").param("id", order.payLinkId()).update();
+        }
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("source", source);
+        payload.put("credits", order.credits());
+        payload.put("amountVnd", order.amountVnd());
+        payload.put("centerShareVnd", shared);
+        payload.put("balanceAfter", balanceAfter);
+        payload.put("wasStatus", order.status());
+        audit.record(AuditLog.ACTOR_SYSTEM, null, order.centerId(), "ai.topup", "topup_order", order.id().toString(), payload);
         return Outcome.CONFIRMED;
     }
 
@@ -367,6 +410,7 @@ class TopupService {
         return new Row(rs.getObject("id", UUID.class), rs.getObject("center_id", UUID.class), rs.getInt("credits"), rs.getLong("amount_vnd"),
                 rs.getString("status"), rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                 rs.getObject("expires_at", OffsetDateTime.class).toInstant(), paid == null ? null : paid.toInstant(),
-                rs.getString("failure_code"));
+                rs.getString("failure_code"), rs.getString("kind"), rs.getObject("student_id", UUID.class), (Integer) rs.getObject("center_share_percent"),
+                rs.getObject("pay_link_id", UUID.class));
     }
 }

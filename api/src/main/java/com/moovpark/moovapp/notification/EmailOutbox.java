@@ -39,8 +39,10 @@ public class EmailOutbox {
     public static final String WEEKLY_REPORT_TEMPLATE = "parent-weekly-report";
     /** Báo PIN phụ huynh vừa được đặt hay đổi (B16): không có bí mật, chỉ để chủ email biết. */
     public static final String PARENT_PIN_CHANGED_TEMPLATE = "parent-pin-changed";
+    /** Link trả tiền AI Credit gửi tới email tài khoản học sinh (B17): link mang token (ai nhận được link là trả được và thấy gói), nên mã hoá {@code payUrl}. */
+    public static final String AI_PAY_LINK_TEMPLATE = "ai-pay-link";
     /** Mẫu gửi tới địa chỉ của gia đình học sinh: {@code EmailOutboxPurger} không giữ lâu sau khi gửi. */
-    public static final Set<String> FAMILY_ADDRESS_TEMPLATES = Set.of(CODE_TEMPLATE, EXPIRY_TEMPLATE, WEEKLY_REPORT_TEMPLATE, PARENT_PIN_CHANGED_TEMPLATE);
+    public static final Set<String> FAMILY_ADDRESS_TEMPLATES = Set.of(CODE_TEMPLATE, EXPIRY_TEMPLATE, WEEKLY_REPORT_TEMPLATE, PARENT_PIN_CHANGED_TEMPLATE, AI_PAY_LINK_TEMPLATE);
     public static final String ENCRYPTED_PREFIX = "enc:";
 
     /**
@@ -52,6 +54,7 @@ public class EmailOutbox {
     private static final Map<String, Set<String>> SECRET_PARAMS = Map.of(
             OTP_TEMPLATE, Set.of("code"),
             PARENT_PIN_OTP_TEMPLATE, Set.of("code"),
+            AI_PAY_LINK_TEMPLATE, Set.of("payUrl"),
             CODE_TEMPLATE, Set.of("code"),
             "owner-welcome", Set.of("setPasswordUrl"),
             "admin-welcome", Set.of("setPasswordUrl"),
@@ -63,7 +66,7 @@ public class EmailOutbox {
      * Suy ra từ {@code SECRET_PARAMS} nên thêm mẫu mới ở một chỗ.
      */
     public static final Set<String> STAFF_TOKEN_TEMPLATES = SECRET_PARAMS.keySet().stream()
-            .filter(template -> !OTP_TEMPLATES.contains(template) && !CODE_TEMPLATE.equals(template))
+            .filter(template -> !OTP_TEMPLATES.contains(template) && !FAMILY_ADDRESS_TEMPLATES.contains(template))
             .collect(Collectors.toUnmodifiableSet());
 
     /** AAD của bản mã một trường: chép bản mã của trường này sang trường khác thì không giải mã được. */

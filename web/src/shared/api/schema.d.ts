@@ -404,6 +404,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/parent/ai-credit/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listParentAiOrders"];
+        put?: never;
+        post: operations["buyAiCredit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/notifications/read": {
         parameters: {
             query?: never;
@@ -596,6 +612,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/ai-credit/pay-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createAiPayLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/activate": {
         parameters: {
             query?: never;
@@ -638,6 +670,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/ai-pay/{token}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["aiPayCheckout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -702,6 +750,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["adjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moov-admin/ai-payouts/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["rejectAiPayout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moov-admin/ai-payouts/{id}/paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["markAiPayoutPaid"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1044,6 +1124,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/ai-revenue/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["aiPayoutsOfCenter"];
+        put?: never;
+        post: operations["requestAiPayout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/ai-revenue/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["convertAiRevenue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/moov-admin/centers/{centerId}/status": {
         parameters: {
             query?: never;
@@ -1268,6 +1380,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/parent/ai-credit/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["parentAiLedger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/notifications": {
         parameters: {
             query?: never;
@@ -1460,6 +1588,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/ai-credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["aiCredit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/activation": {
         parameters: {
             query?: never;
@@ -1500,6 +1644,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["returnInfo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/payments/ai/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["aiPaymentResult"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1580,6 +1740,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["current"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/ai-pay/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["aiPayLinkInfo"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1740,6 +1916,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list_9"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moov-admin/ai-revenue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["moovAiRevenueSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moov-admin/ai-payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["moovAiPayouts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2132,6 +2340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/ai-revenue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["aiRevenueSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/devices/{deviceId}": {
         parameters: {
             query?: never;
@@ -2381,6 +2605,33 @@ export interface components {
             /** Format: int32 */
             expiresInSeconds?: number;
         };
+        AiBuyRequest: {
+            /** Format: int32 */
+            credits?: number;
+            /** Format: uuid */
+            requestId: string;
+            locale?: string;
+        };
+        AiOrder: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            credits?: number;
+            /** Format: int64 */
+            amountVnd?: number;
+            status?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: date-time */
+            paidAt?: string;
+        };
+        AiOrderCreated: {
+            order?: components["schemas"]["AiOrder"];
+            paymentUrl?: string;
+            created?: boolean;
+        };
         ReadRequest: {
             ids?: number[];
         };
@@ -2499,6 +2750,21 @@ export interface components {
             contact?: string;
             locale?: string;
         };
+        AiPayLinkRequest: {
+            /** Format: int32 */
+            credits?: number;
+            locale?: string;
+        };
+        PayLinkCreated: {
+            url?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: int32 */
+            credits?: number;
+            /** Format: int64 */
+            amountVnd?: number;
+            emailed?: boolean;
+        };
         ActivateRequest: {
             code: string;
             acceptTerms?: boolean;
@@ -2531,6 +2797,9 @@ export interface components {
         RegisteredCenter: {
             slug?: string;
             adminUrl?: string;
+        };
+        AiCheckoutRequest: {
+            locale?: string;
         };
         OrderView: {
             /** Format: uuid */
@@ -2575,6 +2844,32 @@ export interface components {
             actorName?: string;
             /** Format: date-time */
             createdAt?: string;
+        };
+        AiPayoutRejection: {
+            reason: string;
+        };
+        BankInfo: {
+            bankName?: string;
+            accountNumber?: string;
+            accountName?: string;
+        };
+        PayoutView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            centerId?: string;
+            /** Format: int64 */
+            amountVnd?: number;
+            status?: string;
+            bank?: components["schemas"]["BankInfo"];
+            /** Format: date-time */
+            requestedAt?: string;
+            /** Format: date-time */
+            resolvedAt?: string;
+            note?: string;
+        };
+        AiPayoutNote: {
+            note?: string;
         };
         SetPasswordRequest: {
             token: string;
@@ -2823,6 +3118,28 @@ export interface components {
         };
         SendBatchResponse: {
             results?: components["schemas"]["Result"][];
+        };
+        AiPayoutRequest: {
+            /** Format: int64 */
+            amountVnd?: number;
+            bankName: string;
+            accountNumber: string;
+            accountName: string;
+            /** Format: uuid */
+            requestId: string;
+        };
+        AiConvertRequest: {
+            /** Format: int32 */
+            credits?: number;
+            /** Format: uuid */
+            requestId: string;
+        };
+        AiConverted: {
+            /** Format: int64 */
+            spentVnd?: number;
+            /** Format: int32 */
+            credits?: number;
+            created?: boolean;
         };
         ChangeStatusRequest: {
             status: string;
@@ -3093,6 +3410,37 @@ export interface components {
             best?: number;
             activeToday?: boolean;
         };
+        PageResponseAiOrder: {
+            items?: components["schemas"]["AiOrder"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        AiLedgerEntry: {
+            /** Format: int64 */
+            id?: number;
+            type?: string;
+            /** Format: int32 */
+            delta?: number;
+            /** Format: int32 */
+            balanceAfter?: number;
+            /** Format: int64 */
+            amountVnd?: number;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        PageResponseAiLedgerEntry: {
+            items?: components["schemas"]["AiLedgerEntry"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
         NotificationFeed: {
             items?: components["schemas"]["NotificationItem"][];
             /** Format: int32 */
@@ -3299,6 +3647,17 @@ export interface components {
             /** Format: date-time */
             accessEnd?: string;
         };
+        AiCreditView: {
+            /** Format: int32 */
+            balance?: number;
+            packs?: components["schemas"]["Pack"][];
+        };
+        Pack: {
+            /** Format: int32 */
+            credits?: number;
+            /** Format: int64 */
+            vnd?: number;
+        };
         Context: {
             termsVersion?: string;
             termsAccepted?: boolean;
@@ -3306,6 +3665,12 @@ export interface components {
         ReturnInfo: {
             centerSlug?: string;
             status?: string;
+        };
+        AiReturnInfo: {
+            status?: string;
+            /** Format: int32 */
+            credits?: number;
+            centerSlug?: string;
         };
         DirectoryEntry: {
             slug?: string;
@@ -3335,6 +3700,15 @@ export interface components {
             locale?: string;
             logoUrl?: string;
             icons?: components["schemas"]["IconUrls"];
+        };
+        PayLinkInfo: {
+            /** Format: int32 */
+            credits?: number;
+            /** Format: int64 */
+            amountVnd?: number;
+            centerName?: string;
+            /** Format: date-time */
+            expiresAt?: string;
         };
         PageResponseTopupOrderRow: {
             items?: components["schemas"]["TopupOrderRow"][];
@@ -3366,6 +3740,7 @@ export interface components {
             paidAt?: string;
             /** Format: date-time */
             lastCheckedAt?: string;
+            kind?: string;
         };
         MinTopupWatch: {
             items?: components["schemas"]["MinTopupWatchItem"][];
@@ -3557,6 +3932,42 @@ export interface components {
             /** Format: int64 */
             total?: number;
         };
+        AiMonthRevenue: {
+            month?: string;
+            /** Format: int64 */
+            creditsSold?: number;
+            /** Format: int64 */
+            grossVnd?: number;
+            /** Format: int64 */
+            centerShareVnd?: number;
+            /** Format: int64 */
+            moovVnd?: number;
+            /** Format: int64 */
+            orders?: number;
+        };
+        MoovAiSummary: {
+            months?: components["schemas"]["AiMonthRevenue"][];
+            /** Format: int64 */
+            centersBalanceVnd?: number;
+            /** Format: int64 */
+            pendingPayoutVnd?: number;
+            /** Format: int64 */
+            pendingPayouts?: number;
+        };
+        AiPayoutRow: {
+            payout?: components["schemas"]["PayoutView"];
+            centerSlug?: string;
+            centerName?: string;
+        };
+        PageResponseAiPayoutRow: {
+            items?: components["schemas"]["AiPayoutRow"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
         MyCenter: {
             slug?: string;
             name?: string;
@@ -3569,7 +3980,7 @@ export interface components {
             /** Format: int64 */
             id?: number;
             /** @enum {string} */
-            type?: "TOPUP" | "MANUAL_ADJUST" | "CODE_ISSUE" | "CODE_CANCEL_REFUND";
+            type?: "TOPUP" | "MANUAL_ADJUST" | "CODE_ISSUE" | "CODE_CANCEL_REFUND" | "AI_REVENUE";
             /** Format: int32 */
             delta?: number;
             /** Format: int32 */
@@ -3931,6 +4342,51 @@ export interface components {
             };
             codeIssuingBlocked?: boolean;
             blockedReason?: string;
+        };
+        AiRevenueLedgerRow: {
+            /** Format: int64 */
+            id?: number;
+            type?: string;
+            /** Format: int64 */
+            deltaVnd?: number;
+            /** Format: int64 */
+            balanceAfter?: number;
+            note?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        AiRevenueSummary: {
+            /** Format: int64 */
+            balanceVnd?: number;
+            /** Format: int64 */
+            earnedVnd?: number;
+            /** Format: int64 */
+            pendingPayoutVnd?: number;
+            /** Format: int64 */
+            minPayoutVnd?: number;
+            /** Format: int64 */
+            vndPerCredit?: number;
+            /** Format: int32 */
+            sharePercent?: number;
+            ledger?: components["schemas"]["PageResponseAiRevenueLedgerRow"];
+        };
+        PageResponseAiRevenueLedgerRow: {
+            items?: components["schemas"]["AiRevenueLedgerRow"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        PageResponsePayoutView: {
+            items?: components["schemas"]["PayoutView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
         };
     };
     responses: never;
@@ -4757,6 +5213,53 @@ export interface operations {
             };
         };
     };
+    listParentAiOrders: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseAiOrder"];
+                };
+            };
+        };
+    };
+    buyAiCredit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiBuyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiOrderCreated"];
+                };
+            };
+        };
+    };
     read: {
         parameters: {
             query?: never;
@@ -5019,6 +5522,30 @@ export interface operations {
             };
         };
     };
+    createAiPayLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiPayLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayLinkCreated"];
+                };
+            };
+        };
+    };
     activate: {
         parameters: {
             query?: never;
@@ -5087,6 +5614,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RegisteredCenter"];
+                };
+            };
+        };
+    };
+    aiPayCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AiCheckoutRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiOrderCreated"];
                 };
             };
         };
@@ -5183,6 +5736,58 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["EntryView"];
+                };
+            };
+        };
+    };
+    rejectAiPayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiPayoutRejection"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoutView"];
+                };
+            };
+        };
+    };
+    markAiPayoutPaid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AiPayoutNote"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoutView"];
                 };
             };
         };
@@ -5815,6 +6420,77 @@ export interface operations {
             };
         };
     };
+    aiPayoutsOfCenter: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponsePayoutView"];
+                };
+            };
+        };
+    };
+    requestAiPayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiPayoutRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoutView"];
+                };
+            };
+        };
+    };
+    convertAiRevenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiConvertRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiConverted"];
+                };
+            };
+        };
+    };
     changeStatus: {
         parameters: {
             query?: never;
@@ -6203,6 +6879,29 @@ export interface operations {
             };
         };
     };
+    parentAiLedger: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseAiLedgerEntry"];
+                };
+            };
+        };
+    };
     feed: {
         parameters: {
             query?: {
@@ -6458,6 +7157,26 @@ export interface operations {
             };
         };
     };
+    aiCredit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiCreditView"];
+                };
+            };
+        };
+    };
     context: {
         parameters: {
             query?: never;
@@ -6518,6 +7237,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ReturnInfo"];
+                };
+            };
+        };
+    };
+    aiPaymentResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiReturnInfo"];
                 };
             };
         };
@@ -6637,11 +7378,34 @@ export interface operations {
             };
         };
     };
+    aiPayLinkInfo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayLinkInfo"];
+                };
+            };
+        };
+    };
     list_7: {
         parameters: {
             query?: {
                 status?: string;
                 center?: string;
+                kind?: string;
                 page?: number;
                 size?: number;
             };
@@ -6870,6 +7634,52 @@ export interface operations {
             };
         };
     };
+    moovAiRevenueSummary: {
+        parameters: {
+            query?: {
+                months?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MoovAiSummary"];
+                };
+            };
+        };
+    };
+    moovAiPayouts: {
+        parameters: {
+            query?: {
+                status?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseAiPayoutRow"];
+                };
+            };
+        };
+    };
     myCenters: {
         parameters: {
             query?: never;
@@ -6933,7 +7743,7 @@ export interface operations {
     ledger: {
         parameters: {
             query?: {
-                type?: "TOPUP" | "MANUAL_ADJUST" | "CODE_ISSUE" | "CODE_CANCEL_REFUND";
+                type?: "TOPUP" | "MANUAL_ADJUST" | "CODE_ISSUE" | "CODE_CANCEL_REFUND" | "AI_REVENUE";
                 page?: number;
                 size?: number;
             };
@@ -7411,6 +8221,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["IssueOptions"];
+                };
+            };
+        };
+    };
+    aiRevenueSummary: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiRevenueSummary"];
                 };
             };
         };

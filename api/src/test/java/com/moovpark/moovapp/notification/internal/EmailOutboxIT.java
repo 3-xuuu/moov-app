@@ -207,6 +207,21 @@ class EmailOutboxIT {
     }
 
     @Test
+    void theAiPayLinkIsEncryptedAtRestAndCleanedAfterAnHourLikeOtherFamilyMail() {
+        tx.executeWithoutResult(s -> {
+            outbox.enqueue("a@example.com", EmailOutbox.AI_PAY_LINK_TEMPLATE, "vi", Map.of("payUrl", "https://app.moovpark.com/pay/ai/SECRETTOKEN", "credits", 300, "amountVnd", 219000, "centerName", "B", "hours", 24));
+            outbox.enqueue("b@example.com", EmailOutbox.AI_PAY_LINK_TEMPLATE, "vi", Map.of("payUrl", "https://app.moovpark.com/pay/ai/OTHERTOKEN", "credits", 100, "amountVnd", 79000, "centerName", "B", "hours", 24));
+        });
+        String stored = jdbc.queryForObject("SELECT payload->>'payUrl' FROM email_outbox WHERE to_email = 'a@example.com'", String.class);
+        assertThat(stored).startsWith("enc:").doesNotContain("SECRETTOKEN");
+        assertThat(outbox.revealValue("payUrl", stored)).isEqualTo("https://app.moovpark.com/pay/ai/SECRETTOKEN");
+        assertThat(EmailOutbox.STAFF_TOKEN_TEMPLATES).doesNotContain(EmailOutbox.AI_PAY_LINK_TEMPLATE); // dọn theo luật thư gia đình, không theo luật token nhân sự
+        jdbc.update("UPDATE email_outbox SET status = 'SENT', sent_at = now() - interval '2 hours' WHERE to_email = 'a@example.com'");
+        purger.purge();
+        assertThat(jdbc.queryForList("SELECT to_email FROM email_outbox", String.class)).containsExactly("b@example.com");
+    }
+
+    @Test
     void sentCourseExpiringEmailsAreDeletedAfterAnHourToo() {
         Map<String, Object> params = Map.of("courseTitle", "A", "centerName", "B", "daysLeft", 3, "accessEnd", "01/12/2026", "activateUrl", "https://a.app.moovpark.com/activate");
         tx.executeWithoutResult(s -> {

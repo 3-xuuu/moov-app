@@ -281,6 +281,19 @@ class ParentFamilyIT {
     }
 
     @Test
+    void aLessonBlockedByTheParentLimitDoesNotClaimTheActiveDeviceSlotNorMarkTheDeviceAsUsed() throws Exception {
+        saveSettings(anna, "host-a", settingsBody(10, null, false, true, false)).andExpect(status().isOk());
+        jdbc.update("INSERT INTO study_days (student_id, center_id, day, lesson_id, course_id, active_ms) VALUES (?, ?, " + TODAY + ", ?, ?, 600000)", anna.studentId(), centerA, UUID.randomUUID(), course);
+        lesson(anna).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STUDY_LIMIT_REACHED"));
+        assertThat(jdbc.queryForObject("SELECT active_device_id IS NULL FROM students WHERE id = ?", Boolean.class, anna.studentId())).isTrue();
+        assertThat(jdbc.queryForObject("SELECT first_learned_at IS NULL FROM devices WHERE student_id = ?", Boolean.class, anna.studentId())).isTrue();
+        // Bỏ giới hạn thì mở được, và lúc đó mới giành chỗ.
+        saveSettings(anna, "host-a", settingsBody(null, null, false, true, false)).andExpect(status().isOk());
+        lesson(anna).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT active_device_id IS NOT NULL FROM students WHERE id = ?", Boolean.class, anna.studentId())).isTrue();
+    }
+
+    @Test
     void theCurfewBlocksOpeningALessonDuringTheQuietHours() throws Exception {
         // Hết giờ ngừng học lúc 00:00 (setting): từ "một phút trước" luôn nằm trong khoảng qua nửa đêm, không dính biên 05:00 của giá trị mặc định.
         jdbc.update("UPDATE platform_settings SET value = '0' WHERE key = 'parent.curfew_until_hour'");

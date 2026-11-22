@@ -41,6 +41,11 @@ final class SettingValidator {
             case "leaderboard.keep_weeks" -> integer(key, value, 2, 520);
             case "leaderboard.week_top_count" -> integer(key, value, 1, 20);
             case "vocab.mastery_streak" -> integer(key, value, 1, 20);
+            case "ai.packs" -> aiPacks(value);
+            case "ai.center_share_percent" -> integer(key, value, 0, 100);
+            case "ai.pay_link_hours" -> integer(key, value, 1, 720);
+            case "ai.payout_min_vnd" -> integer(key, value, 1_000, 1_000_000_000);
+            case "ai.orders_per_hour", "ai.checkouts_per_hour", "ai.revenue_actions_per_hour", "ai.public_requests_per_hour" -> integer(key, value, 1, 1_000);
             case "parent.pin_lock_failures" -> integer(key, value, 1, 20);
             case "parent.pin_lock_minutes" -> integer(key, value, 1, 1_440);
             case "parent.pin_max_failures" -> integer(key, value, 1, 200);
@@ -102,6 +107,25 @@ final class SettingValidator {
             integer("topup.packages[]", item, 1, 10_000_000);
             if (!seen.add(item.intValue())) {
                 throw invalid("topup.packages không được trùng mức nạp.");
+            }
+        }
+    }
+
+    /**
+     * Gói AI Credit: 1 đến 10 gói {@code {credits, vnd}}, credits không trùng, vnd trong khoảng cổng thanh toán nhận (5.000 đến 500.000.000, như đơn nạp
+     * credit của trung tâm). Giá chụp vào đơn lúc tạo nên đổi giá không đổi đơn cũ.
+     */
+    private static void aiPacks(JsonNode value) {
+        if (!value.isArray() || value.isEmpty() || value.size() > 10) {
+            throw invalid("ai.packs phải là danh sách 1 đến 10 gói.");
+        }
+        Set<Integer> seen = new HashSet<>();
+        for (JsonNode pack : value) {
+            object("ai.packs[]", pack, Set.of("credits", "vnd"));
+            integer("ai.packs[].credits", pack.get("credits"), 1, 1_000_000);
+            integer("ai.packs[].vnd", pack.get("vnd"), 5_000, 500_000_000);
+            if (!seen.add(pack.get("credits").intValue())) {
+                throw invalid("ai.packs không được trùng số credit.");
             }
         }
     }

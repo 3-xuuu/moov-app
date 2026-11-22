@@ -879,7 +879,8 @@
           "TOPUP": "VNPAY top-up",
           "MANUAL_ADJUST": "Moov adjustment",
           "CODE_ISSUE": "Code batch",
-          "CODE_CANCEL_REFUND": "Canceled code refund"
+          "CODE_CANCEL_REFUND": "Canceled code refund",
+          "AI_REVENUE": "Converted from AI revenue"
         },
         "shown": "{shown} / {total} transactions",
         "more": "Load more"
@@ -2009,13 +2010,15 @@
           "TOPUP": "Top-ups",
           "CODE_ISSUE": "Batches",
           "CODE_CANCEL_REFUND": "Refunds",
-          "MANUAL_ADJUST": "Moov adjustments"
+          "MANUAL_ADJUST": "Moov adjustments",
+          "AI_REVENUE": "Converted from AI revenue"
         },
         "kind": {
           "TOPUP": "VNPAY top-up",
           "CODE_ISSUE": "Code batch",
           "CODE_CANCEL_REFUND": "Canceled code refund",
-          "MANUAL_ADJUST": "Moov adjustment"
+          "MANUAL_ADJUST": "Moov adjustment",
+          "AI_REVENUE": "Converted from AI revenue"
         },
         "appendOnly": "The ledger is append-only: nothing is edited or deleted. Each row shows the balance after it.",
         "col": {

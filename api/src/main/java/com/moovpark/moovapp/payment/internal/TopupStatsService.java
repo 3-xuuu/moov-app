@@ -33,7 +33,7 @@ class TopupStatsService implements TopupStats {
                         SELECT to_char(paid_at AT TIME ZONE :zone, 'YYYY-MM') AS month,
                                SUM(credits) AS credits, SUM(amount_vnd) AS amount, count(*) AS orders
                           FROM topup_orders
-                         WHERE status = 'PAID' AND paid_at >= :from
+                         WHERE status = 'PAID' AND kind = 'CENTER_CREDIT' AND paid_at >= :from
                          GROUP BY 1""")
                 .param("zone", zone.getId())
                 .param("from", first.atDay(1).atStartOfDay(zone).toOffsetDateTime())
@@ -45,7 +45,7 @@ class TopupStatsService implements TopupStats {
             String key = m.toString();
             months.add(found.getOrDefault(key, new TopupMonth(key, 0, 0, 0)));
         }
-        long pending = jdbc.sql("SELECT count(*) FROM topup_orders WHERE status = 'PENDING'").query(Long.class).single();
+        long pending = jdbc.sql("SELECT count(*) FROM topup_orders WHERE status = 'PENDING' AND kind = 'CENTER_CREDIT'").query(Long.class).single();
         return new TopupSummary(months, pending);
     }
 }

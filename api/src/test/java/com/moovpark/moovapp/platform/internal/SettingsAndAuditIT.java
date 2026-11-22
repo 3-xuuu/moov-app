@@ -51,6 +51,14 @@ class SettingsAndAuditIT {
             Map.entry("quest.keep_days", "35"),
             Map.entry("leaderboard.week_top_count", "3"),
             Map.entry("vocab.mastery_streak", "3"),
+            Map.entry("ai.packs", "[{\"credits\": 100, \"vnd\": 79000}, {\"credits\": 300, \"vnd\": 219000}, {\"credits\": 1000, \"vnd\": 649000}]"),
+            Map.entry("ai.center_share_percent", "20"),
+            Map.entry("ai.pay_link_hours", "24"),
+            Map.entry("ai.payout_min_vnd", "500000"),
+            Map.entry("ai.orders_per_hour", "10"),
+            Map.entry("ai.checkouts_per_hour", "20"),
+            Map.entry("ai.revenue_actions_per_hour", "20"),
+            Map.entry("ai.public_requests_per_hour", "100"),
             Map.entry("parent.pin_lock_failures", "5"),
             Map.entry("parent.pin_lock_minutes", "15"),
             Map.entry("parent.pin_max_failures", "15"),
@@ -120,16 +128,20 @@ class SettingsAndAuditIT {
     void listReturnsEverySeededSettingSortedByKey() throws Exception {
         mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(57))
-                // chest.* (B12) đứng trước code.* theo thứ tự khoá.
-                .andExpect(jsonPath("$[0].key").value("chest.module_energy"))
-                .andExpect(jsonPath("$[0].value").value(50))
-                .andExpect(jsonPath("$[3].key").value("code.credit_cost"))
-                .andExpect(jsonPath("$[3].value.OWN['12']").value(1))
-                .andExpect(jsonPath("$[4].key").value("code.lookups_per_minute"))
-                .andExpect(jsonPath("$[4].value").value(10))
-                .andExpect(jsonPath("$[5].key").value("code.max_per_batch"))
-                .andExpect(jsonPath("$[5].value").value(1000));
+                .andExpect(jsonPath("$.length()").value(65))
+                // ai.* (B17, 8 khoá) đứng đầu, rồi chest.* (B12), rồi code.*, theo thứ tự khoá.
+                .andExpect(jsonPath("$[0].key").value("ai.center_share_percent"))
+                .andExpect(jsonPath("$[0].value").value(20))
+                .andExpect(jsonPath("$[3].key").value("ai.packs"))
+                .andExpect(jsonPath("$[3].value[1].vnd").value(219000))
+                .andExpect(jsonPath("$[8].key").value("chest.module_energy"))
+                .andExpect(jsonPath("$[8].value").value(50))
+                .andExpect(jsonPath("$[11].key").value("code.credit_cost"))
+                .andExpect(jsonPath("$[11].value.OWN['12']").value(1))
+                .andExpect(jsonPath("$[12].key").value("code.lookups_per_minute"))
+                .andExpect(jsonPath("$[12].value").value(10))
+                .andExpect(jsonPath("$[13].key").value("code.max_per_batch"))
+                .andExpect(jsonPath("$[13].value").value(1000));
     }
 
     @Test
@@ -179,7 +191,7 @@ class SettingsAndAuditIT {
     void unknownSettingsAreNotFoundAndCannotBeCreated() throws Exception {
         put("made.up_key", "1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SETTING_NOT_FOUND"));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(57);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(65);
     }
 
     @Test

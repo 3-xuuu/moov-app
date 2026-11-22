@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.tenant.CurrentTenant;
+import com.moovpark.moovapp.student.CurrentStudent;
 import com.moovpark.moovapp.student.StudentDevices;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -32,8 +33,10 @@ class LearningController {
     private final CenterLookup centers;
     private final LearningService learning;
     private final StudyGate gate;
+    private final CurrentStudent currentStudent;
 
-    LearningController(StudentDevices devices, CurrentTenant tenant, CenterLookup centers, LearningService learning, StudyGate gate) {
+    LearningController(StudentDevices devices, CurrentTenant tenant, CenterLookup centers, LearningService learning, StudyGate gate, CurrentStudent currentStudent) {
+        this.currentStudent = currentStudent;
         this.devices = devices;
         this.tenant = tenant;
         this.centers = centers;
@@ -62,9 +65,10 @@ class LearningController {
 
     @GetMapping("/{courseId}/lessons/{lessonId}")
     LearningService.LessonView lesson(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID lessonId) {
+        // Giới hạn của phụ huynh (B16) xét TRƯỚC requireActive: requireActive giành chỗ "máy đang học" và đánh dấu máy đã học (tính vào hạn mức tự xoá máy), mà
+        // lần mở bị chặn thì chưa học gì. Chặn MỞ bài, không chặn nộp bài (submit) để không mất câu trả lời đang làm.
+        gate.require(currentStudent.requireId(), centerId());
         UUID studentId = devices.requireActive(request);
-        // Giới hạn của phụ huynh (B16): chặn MỞ bài, không chặn nộp bài (submit) để không mất câu trả lời đang làm.
-        gate.require(studentId, centerId());
         return learning.lesson(studentId, centerId(), courseId, lessonId);
     }
 
