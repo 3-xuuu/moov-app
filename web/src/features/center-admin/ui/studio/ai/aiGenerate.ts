@@ -24,7 +24,15 @@ export type AiJob = {
 export const AI_TYPES = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD'] as const;
 export type AiType = (typeof AI_TYPES)[number];
 
-export const PDF_MAX_BYTES = 10 * 1024 * 1024;
+/** Loại file nhận (api đọc theo nội dung, đuôi chỉ để lọc ở ô chọn file): PDF, Word, PowerPoint, Excel (đời mới), văn bản. */
+export const FILE_EXTENSIONS = ['.pdf', '.docx', '.pptx', '.xlsx', '.txt', '.md', '.csv', '.html', '.htm'] as const;
+export const FILE_ACCEPT = FILE_EXTENSIONS.join(',');
+export const FILE_MAX_BYTES = 10 * 1024 * 1024;
+
+export function isSupportedFile(file: File): boolean {
+  const name = file.name.toLowerCase();
+  return file.size <= FILE_MAX_BYTES && FILE_EXTENSIONS.some((ext) => name.endsWith(ext));
+}
 
 export type GenerateInput = {
   courseId: string;
@@ -36,7 +44,7 @@ export type GenerateInput = {
   sourceText: string;
   sourceUrl: string;
   section: string;
-  pdf: File | null;
+  file: File | null;
 };
 
 const statusKey = ['admin', 'ai', 'status'] as const;
@@ -69,11 +77,11 @@ export function useStartGenerate() {
         sourceUrl: input.sourceUrl.trim() || undefined,
         section: input.section.trim() || undefined,
       };
-      if (!input.pdf) return api.post<AiJob>('/api/admin/ai/generate', body);
-      // Có PDF: multipart, phần `request` là JSON (đúng Content-Type để api đọc được) và phần `pdf`.
+      if (!input.file) return api.post<AiJob>('/api/admin/ai/generate', body);
+      // Có file: multipart, phần `request` là JSON (đúng Content-Type để api đọc được) và phần `file`.
       const form = new FormData();
       form.append('request', new Blob([JSON.stringify(body)], { type: 'application/json' }));
-      form.append('pdf', input.pdf);
+      form.append('file', input.file);
       return api.postForm<AiJob>('/api/admin/ai/generate', form);
     },
   });

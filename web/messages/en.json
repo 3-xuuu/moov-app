@@ -126,12 +126,13 @@
     "AI_OFF": "AI is turned off.",
     "STUDIO_JOB_IN_PROGRESS": "An AI request is already running. Wait for it to finish.",
     "ACTIVITY_TYPE_NOT_SUPPORTED": "The AI does not support this activity type yet.",
-    "PDF_INVALID": "The PDF could not be read (password-protected, over 10MB, or not a PDF).",
     "SOURCE_URL_INVALID": "The link must be a public https address to a web page or text.",
     "SOURCE_EMPTY": "No text found in the source. Scanned image PDFs cannot be read.",
     "SOURCE_FETCH_FAILED": "Could not load that page. Check the link or paste the text instead.",
     "JOB_NOT_FOUND": "This AI job was not found.",
-    "INVALID_REQUEST": "Provide a topic, instructions or a source (text, link, PDF) and choose at least one activity."
+    "INVALID_REQUEST": "Provide a topic, instructions or a source (text, link, file) and choose at least one activity.",
+    "FILE_INVALID": "The file could not be read (damaged, password-protected or over 10MB).",
+    "FILE_TYPE_UNSUPPORTED": "This file type cannot be read. Use PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML. For images and old Word or PowerPoint, save again as PDF or DOCX."
   },
   "platform": {
     "title": "Moov App",
@@ -2172,23 +2173,23 @@
       "breadcrumb": "Breadcrumb",
       "crumb": "Create with AI",
       "title": "Create a lesson with AI",
-      "subtitle": "Upload a PDF or paste a reading link. AI drafts activities in about 30 seconds and you review them before saving.",
+      "subtitle": "Upload a lesson file (PDF, Word, PowerPoint…) or paste a reading link. AI drafts activities in about 30 seconds and you review them before saving.",
       "lessonNotFound": "Lesson not found. Someone may have just deleted it: reload the page.",
       "backToCourse": "Back to course",
       "backToLesson": "Back to lesson",
       "unavailable": "Creating activities with AI is turned off. Contact Moov if you need it.",
       "source": {
         "title": "1. Source",
-        "pdf": "Upload a PDF file",
-        "pdfHint": "A PDF of your lesson plan or reading, up to 10MB, with real text (scanned images cannot be read).",
-        "choose": "Choose PDF",
+        "choose": "Choose file",
         "change": "Change file",
         "remove": "Remove file",
         "size": "{mb} MB",
-        "pdfInvalid": "Choose a PDF file no larger than 10MB.",
         "url": "Or paste a reading link",
         "urlHint": "Public https links only.",
-        "text": "Or paste the reading text"
+        "text": "Or paste the reading text",
+        "file": "Upload a file",
+        "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV or HTML, up to 10MB, with real text (images and scanned pages cannot be read).",
+        "fileInvalid": "Choose a PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML file up to 10MB."
       },
       "request": {
         "title": "2. Request",

@@ -126,12 +126,13 @@
     "AI_OFF": "Tính năng AI đang tắt.",
     "STUDIO_JOB_IN_PROGRESS": "Đang có một yêu cầu AI chạy. Đợi nó xong rồi tạo tiếp.",
     "ACTIVITY_TYPE_NOT_SUPPORTED": "Loại bài này chưa được AI hỗ trợ.",
-    "PDF_INVALID": "Không đọc được file PDF (có mật khẩu, quá 10MB hay không phải PDF).",
     "SOURCE_URL_INVALID": "Link phải là địa chỉ https công khai, là trang web hoặc văn bản.",
     "SOURCE_EMPTY": "Không tìm thấy chữ trong nguồn. PDF scan thành ảnh thì không đọc được.",
     "SOURCE_FETCH_FAILED": "Không tải được trang từ link này. Hãy kiểm tra link hoặc dán nội dung vào.",
     "JOB_NOT_FOUND": "Không tìm thấy công việc AI này.",
-    "INVALID_REQUEST": "Cần chủ đề, hướng dẫn hoặc nguồn (chữ, link, PDF), và chọn ít nhất một bài."
+    "INVALID_REQUEST": "Cần chủ đề, hướng dẫn hoặc nguồn (chữ, link, file), và chọn ít nhất một bài.",
+    "FILE_INVALID": "Không đọc được file (hỏng, có mật khẩu hoặc quá 10MB).",
+    "FILE_TYPE_UNSUPPORTED": "Chưa đọc được loại file này. Dùng PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML. Ảnh, Word và PowerPoint cũ thì lưu lại thành PDF hay DOCX."
   },
   "platform": {
     "title": "Moov App",
@@ -2172,23 +2173,23 @@
       "breadcrumb": "Đường dẫn",
       "crumb": "Tạo bằng AI",
       "title": "Tạo bài học bằng AI",
-      "subtitle": "Tải giáo án PDF hoặc dán link bài đọc. AI soạn bài tập trong khoảng 30 giây, bạn duyệt trước khi lưu.",
+      "subtitle": "Tải giáo án (PDF, Word, PowerPoint…) hoặc dán link bài đọc. AI soạn bài tập trong khoảng 30 giây, bạn duyệt trước khi lưu.",
       "lessonNotFound": "Không tìm thấy bài học. Có thể người khác vừa xoá, hãy tải lại trang.",
       "backToCourse": "Về khoá học",
       "backToLesson": "Về bài học",
       "unavailable": "Tính năng tạo bài bằng AI đang tắt. Liên hệ Moov nếu bạn cần dùng.",
       "source": {
         "title": "1. Nguồn",
-        "pdf": "Tải file PDF lên",
-        "pdfHint": "PDF giáo án hoặc bài đọc, tối đa 10MB, có chữ (bản scan thành ảnh không đọc được).",
-        "choose": "Chọn file PDF",
+        "choose": "Chọn file",
         "change": "Đổi file",
         "remove": "Bỏ file",
         "size": "{mb} MB",
-        "pdfInvalid": "Chọn một file PDF không quá 10MB.",
         "url": "Hoặc dán link bài đọc",
         "urlHint": "Chỉ nhận link https công khai.",
-        "text": "Hoặc dán nội dung bài đọc"
+        "text": "Hoặc dán nội dung bài đọc",
+        "file": "Tải file lên",
+        "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV hoặc HTML, tối đa 10MB, có chữ (ảnh và bản scan thành ảnh không đọc được).",
+        "fileInvalid": "Chọn file PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML không quá 10MB."
       },
       "request": {
         "title": "2. Yêu cầu",

@@ -242,18 +242,18 @@ class StudioIT {
     }
 
     @Test
-    void aPdfIsReadInsideTheRequestAndOnlyItsTextIsKept() throws Exception {
+    void aFileIsReadInsideTheRequestAndOnlyItsTextIsKept() throws Exception {
         byte[] pdf = pdf("Dolphins are mammals that live in the sea.");
         MockMultipartFile request = new MockMultipartFile("request", "", MediaType.APPLICATION_JSON_VALUE, json.writeValueAsBytes(request(List.of("FLASHCARD"), null)));
-        MockMultipartFile file = new MockMultipartFile("pdf", "bai.pdf", "application/pdf", pdf);
+        MockMultipartFile file = new MockMultipartFile("file", "bai.pdf", "application/pdf", pdf);
         mvc.perform(multipart("/api/admin/ai/generate").file(request).file(file).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA))
                 .andExpect(status().isAccepted());
         assertThat(jdbc.queryForObject("SELECT source_text FROM ai_studio_jobs", String.class)).contains("Dolphins are mammals");
         jdbc.update("DELETE FROM ai_studio_jobs");
-        // File không phải PDF.
-        MockMultipartFile fake = new MockMultipartFile("pdf", "bai.pdf", "application/pdf", "<html>hi</html>".getBytes());
+        // Ảnh (không có chữ để đọc): báo loại file chưa hỗ trợ.
+        MockMultipartFile fake = new MockMultipartFile("file", "anh.png", "image/png", new byte[]{(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10});
         mvc.perform(multipart("/api/admin/ai/generate").file(request).file(fake).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("PDF_INVALID"));
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("FILE_TYPE_UNSUPPORTED"));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isZero();
     }
 

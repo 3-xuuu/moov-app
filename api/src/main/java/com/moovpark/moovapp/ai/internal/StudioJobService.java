@@ -38,13 +38,13 @@ class StudioJobService {
     private static final Duration DAY = Duration.ofDays(1);
 
     /**
-     * Yêu cầu sinh bài. Cần ít nhất một trong {@code topic}, {@code instructions}, {@code sourceText}, {@code sourceUrl}, {@code pdf}. Nếu có nhiều nguồn chữ
-     * thì ghép theo thứ tự PDF, link, chữ dán.
+     * Yêu cầu sinh bài. Cần ít nhất một trong {@code topic}, {@code instructions}, {@code sourceText}, {@code sourceUrl}, {@code file}. Nếu có nhiều nguồn chữ
+     * thì ghép theo thứ tự file, link, chữ dán.
      *
      * @param types mỗi phần tử là MỘT bài (lặp loại để lấy nhiều bài cùng loại); @param section chỉ cho bài học EXAM
      */
     record Command(UUID courseId, UUID lessonId, List<String> types, String topic, String objective, String instructions, String sourceText, String sourceUrl,
-                   byte[] pdf, String subject, Integer learnerAge, String instructionLanguage, Integer points, String section) {
+                   byte[] file, String subject, Integer learnerAge, String instructionLanguage, Integer points, String section) {
     }
 
     /** Một bản nháp giáo viên có thể lưu bằng {@code activities/batch}: đã qua {@code ActivityCodec}, CHƯA lưu. */
@@ -84,7 +84,7 @@ class StudioJobService {
     }
 
     /**
-     * @throws ApiException 503 {@code AI_OFF}; 404 {@code LESSON_NOT_FOUND}; 400 {@code ACTIVITY_TYPE_NOT_SUPPORTED}, {@code INVALID_REQUEST}, {@code PDF_INVALID},
+     * @throws ApiException 503 {@code AI_OFF}; 404 {@code LESSON_NOT_FOUND}; 400 {@code ACTIVITY_TYPE_NOT_SUPPORTED}, {@code INVALID_REQUEST}, {@code FILE_INVALID}, {@code FILE_TYPE_UNSUPPORTED},
      *                      {@code SOURCE_URL_INVALID}, {@code SOURCE_EMPTY}; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code RATE_LIMITED}; 502 {@code SOURCE_FETCH_FAILED}
      */
     Job request(UUID centerId, UUID staffId, Command command) {
@@ -97,8 +97,8 @@ class StudioJobService {
         if (command.section() != null && !"EXAM".equals(lesson.kind())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Phần (section) chỉ dùng cho bài học là đề thi.");
         }
-        if (isBlank(command.topic()) && isBlank(command.instructions()) && isBlank(command.sourceText()) && isBlank(command.sourceUrl()) && command.pdf() == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Cần chủ đề, hướng dẫn hoặc nguồn (chữ, link, PDF).");
+        if (isBlank(command.topic()) && isBlank(command.instructions()) && isBlank(command.sourceText()) && isBlank(command.sourceUrl()) && command.file() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Cần chủ đề, hướng dẫn hoặc nguồn (chữ, link, file).");
         }
         // Có job đang chạy thì báo ngay, TRƯỚC hạn mức (như xuất báo cáo): bấm đúp không ăn hạn mức; chỉ mục duy nhất là chốt cuối khi hai yêu cầu đến cùng lúc.
         if (active(centerId)) {
@@ -128,7 +128,7 @@ class StudioJobService {
         }
         UUID id;
         try {
-            // Giao dịch ngắn chỉ cho INSERT và nhật ký: đọc PDF hay tải link ở trên là việc chậm, không giữ kết nối DB (AGENTS.md, mục Transaction).
+            // Giao dịch ngắn chỉ cho INSERT và nhật ký: đọc file hay tải link ở trên là việc chậm, không giữ kết nối DB (AGENTS.md, mục Transaction).
             id = tx.execute(status -> {
                 UUID created = jdbc.sql("""
                                 INSERT INTO ai_studio_jobs (center_id, requested_by, course_id, lesson_id, params, source_text, result)
@@ -216,11 +216,11 @@ class StudioJobService {
         return List.copyOf(requested);
     }
 
-    /** Ghép nguồn chữ theo thứ tự PDF, link, chữ dán rồi cắt theo trần. Null nếu không có nguồn nào (chỉ chủ đề hay hướng dẫn). */
+    /** Ghép nguồn chữ theo thứ tự file, link, chữ dán rồi cắt theo trần. Null nếu không có nguồn nào (chỉ chủ đề hay hướng dẫn). */
     private String joinSources(Command command, int maxChars) {
         List<String> parts = new ArrayList<>();
-        if (command.pdf() != null) {
-            parts.add(sources.fromPdf(command.pdf(), maxChars));
+        if (command.file() != null) {
+            parts.add(sources.fromFile(command.file(), maxChars));
         }
         if (!isBlank(command.sourceUrl())) {
             parts.add(sources.fromUrl(command.sourceUrl(), maxChars));

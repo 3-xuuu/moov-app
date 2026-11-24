@@ -39,11 +39,11 @@
 	# X-Client-IP: IP thật của người dùng, cho giới hạn tần suất ở api. Ghi đè header client gửi lên, nên không giả mạo
 	# được. api không mở cổng ra ngoài, chỉ Caddy tới được (api/.../shared/web/ClientIp.java).
 	# Body tối đa 3MB: body lớn hơn bị từ chối ở Caddy, không vào heap của api.
-	# Ngoại lệ DUY NHẤT: POST /api/admin/media (upload ảnh, audio, plan mục 4.8) nhận tới 22MB (Caddy tính MB = 10^6 byte,
+	# Ngoại lệ: POST /api/admin/media (upload ảnh, audio, plan mục 4.8) và POST /api/admin/ai/generate (file giáo án cho AI sinh bài, tới 10MB, B19) nhận tới 22MB (Caddy tính MB = 10^6 byte,
 	# nên 22MB vẫn nhỏ hơn spring.servlet.multipart.max-request-size = 21MiB; file audio 20MiB cộng phần đầu multipart lọt). Không mở rộng cho đường dẫn khác.
 	@media_upload {
 		method POST
-		path /api/admin/media
+		path /api/admin/media /api/admin/ai/generate
 	}
 	handle @media_upload {
 		request_body {

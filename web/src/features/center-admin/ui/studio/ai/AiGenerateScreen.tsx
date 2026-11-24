@@ -10,7 +10,7 @@ import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { findLesson, useCourseTree } from '../courseTree';
-import { AI_TYPES, PDF_MAX_BYTES, summarize, useAiJob, useAiStatus, useOwnCourses, useSaveDrafts, useStartGenerate, type AiDraft, type AiType } from './aiGenerate';
+import { AI_TYPES, FILE_ACCEPT, isSupportedFile, summarize, useAiJob, useAiStatus, useOwnCourses, useSaveDrafts, useStartGenerate, type AiDraft, type AiType } from './aiGenerate';
 
 // Mã khoá, bài học đọc từ URL đi thẳng vào đường dẫn api: chỉ nhận dạng uuid, để `?course=../x` không đổi được đích của lệnh gọi.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -23,7 +23,7 @@ const TEXTAREA =
   'block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none transition-colors placeholder:text-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent';
 
 /**
- * Tạo bài học bằng AI (Figma V6-04): 1. Nguồn (PDF, link hay chữ dán), 2. Yêu cầu (chủ đề, hướng dẫn, loại và số bài), 3. Duyệt đề xuất
+ * Tạo bài học bằng AI (Figma V6-04): 1. Nguồn (file, link hay chữ dán), 2. Yêu cầu (chủ đề, hướng dẫn, loại và số bài), 3. Duyệt đề xuất
  * (chọn bản nháp rồi lưu một lần vào bài học). AI chạy ở nền (job); mã job nằm trên URL (`?job=`) nên tải lại trang không mất. Bản nháp chưa lưu
  * thì chưa vào bài học: giáo viên sửa sau khi lưu, ở trình soạn bài thường.
  */
@@ -48,8 +48,8 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   const job = useAiJob(jobId);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const [pdf, setPdf] = useState<File | null>(null);
-  const [pdfError, setPdfError] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState(false);
   const [url, setUrl] = useState('');
   const [text, setText] = useState('');
   const [topic, setTopic] = useState('');
@@ -70,7 +70,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   const lesson = tree.data ? findLesson(tree.data, lessonId)?.lesson : undefined;
   const exam = lesson?.kind === 'EXAM';
   const back = `/admin/courses/${courseId}/lessons/${lessonId}`;
-  const hasInput = pdf != null || url.trim() !== '' || text.trim() !== '' || topic.trim() !== '' || instructions.trim() !== '';
+  const hasInput = file != null || url.trim() !== '' || text.trim() !== '' || topic.trim() !== '' || instructions.trim() !== '';
   // `job.isPending` (có mã job, chưa có dữ liệu) cũng là đang chạy: nếu không, nút Tạo bài sáng lại trong lúc job mới chưa tải xong và bấm đúp ra 409.
   const running = start.isPending || (jobId != null && job.isPending) || job.data?.status === 'PENDING' || job.data?.status === 'RUNNING';
   // Chỉ nhận bản nháp của job thuộc bài học này: `?job=` của bài khác thì không cho lưu vào đây.
@@ -108,16 +108,16 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
     router.replace(next.size > 0 ? `${pathname}?${next.toString()}` : pathname, { scroll: false });
   }
 
-  function pickPdf(file: File | null) {
-    setPdfError(false);
+  function pickFile(file: File | null) {
+    setFileError(false);
     // Xoá giá trị ô file: không thì chọn lại đúng file vừa bỏ sẽ không phát sự kiện change.
     if (fileInput.current) fileInput.current.value = '';
-    if (file && (file.size > PDF_MAX_BYTES || (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')))) {
-      setPdfError(true);
-      setPdf(null);
+    if (file && !isSupportedFile(file)) {
+      setFileError(true);
+      setFile(null);
       return;
     }
-    setPdf(file);
+    setFile(file);
   }
 
   function setCount(type: AiType, delta: number) {
@@ -141,7 +141,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
     save.reset();
     setTitles({});
     setEditing(null);
-    const created = await start.mutateAsync({ courseId, lessonId, types, topic, instructions, sourceText: text, sourceUrl: url, section: exam ? section : '', pdf });
+    const created = await start.mutateAsync({ courseId, lessonId, types, topic, instructions, sourceText: text, sourceUrl: url, section: exam ? section : '', file });
     const next = new URLSearchParams({ job: created.id });
     if (picking) {
       next.set('course', courseId);
@@ -193,29 +193,29 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
               <input
                 ref={fileInput}
                 type="file"
-                accept="application/pdf,.pdf"
+                accept={FILE_ACCEPT}
                 className="sr-only"
-                aria-label={t('source.pdf')}
-                onChange={(event) => pickPdf(event.target.files?.[0] ?? null)}
+                aria-label={t('source.file')}
+                onChange={(event) => pickFile(event.target.files?.[0] ?? null)}
               />
-              {pdf ? (
+              {file ? (
                 <p className="text-sm">
-                  <b className="font-semibold">{pdf.name}</b> <span className="text-muted">· {t('source.size', { mb: (pdf.size / 1024 / 1024).toFixed(1) })}</span>
+                  <b className="font-semibold">{file.name}</b> <span className="text-muted">· {t('source.size', { mb: (file.size / 1024 / 1024).toFixed(1) })}</span>
                 </p>
               ) : (
-                <p className="text-sm text-muted">{t('source.pdfHint')}</p>
+                <p className="text-sm text-muted">{t('source.fileHint')}</p>
               )}
               <div className="mt-3 flex gap-2">
                 <Button onClick={() => fileInput.current?.click()} disabled={running}>
-                  {pdf ? t('source.change') : t('source.choose')}
+                  {file ? t('source.change') : t('source.choose')}
                 </Button>
-                {pdf ? (
-                  <Button variant="ghost" onClick={() => pickPdf(null)} disabled={running}>
+                {file ? (
+                  <Button variant="ghost" onClick={() => pickFile(null)} disabled={running}>
                     {t('source.remove')}
                   </Button>
                 ) : null}
               </div>
-              {pdfError ? <p className="mt-2 text-xs text-negative">{t('source.pdfInvalid')}</p> : null}
+              {fileError ? <p className="mt-2 text-xs text-negative">{t('source.fileInvalid')}</p> : null}
             </div>
             <TextField className="mt-4" label={t('source.url')} hint={t('source.urlHint')} type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} disabled={running} />
             <label htmlFor="ai-text" className="mb-2 mt-4 block text-sm font-medium">
@@ -316,7 +316,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
                 <Notice tone="error">{errorText(start.error)}</Notice>
               </div>
             ) : null}
-            <Button className="mt-4" variant="primary" pending={running} disabled={total === 0 || !hasInput || pdfError || !lesson} onClick={() => void generate().catch(() => undefined)}>
+            <Button className="mt-4" variant="primary" pending={running} disabled={total === 0 || !hasInput || fileError || !lesson} onClick={() => void generate().catch(() => undefined)}>
               {running ? t('generating') : t('generate')}
             </Button>
           </section>

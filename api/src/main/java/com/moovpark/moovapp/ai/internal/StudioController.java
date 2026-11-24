@@ -30,7 +30,7 @@ import java.util.UUID;
 
 /**
  * AI sinh bài cho Studio (V6-04, B19). Giáo viên của trung tâm (host): tạo job (202), hỏi lại trạng thái, rồi lưu các bản nháp chọn bằng
- * {@code POST /api/admin/courses/{c}/lessons/{l}/activities/batch} (module content). Nguồn là chữ dán, link https hoặc PDF (≤ 10MB; multipart).
+ * {@code POST /api/admin/courses/{c}/lessons/{l}/activities/batch} (module content). Nguồn là chữ dán, link https hoặc file (PDF, DOCX, PPTX, XLSX, TXT, MD, CSV, HTML; ≤ 10MB; multipart).
  */
 @RestController
 @RequestMapping("/api/admin/ai")
@@ -62,7 +62,7 @@ class StudioController {
     }
 
     /**
-     * Có file PDF: phần {@code request} là JSON như trên, phần {@code pdf} là file. Cả hai phần chỉ được đọc SAU {@code access.require} ({@code resolve-lazily}:
+     * Có file (PDF, DOCX, PPTX, XLSX, TXT, MD, CSV, HTML): phần {@code request} là JSON như trên, phần {@code file} là file. Cả hai phần chỉ được đọc SAU {@code access.require} ({@code resolve-lazily}:
      * khai {@code @RequestPart} thì Spring ghi tới 21MB ra đĩa tạm trước các cổng quyền, AGENTS.md mục multipart), và file được kiểm dung lượng trước khi {@code getBytes()}.
      */
     @PostMapping(value = "/generate", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -70,9 +70,9 @@ class StudioController {
     StudioJobService.Job generateWithPdf(HttpServletRequest http) {
         CenterAccess.Context center = access.require(CenterRole.TEACHER);
         MultipartFile part = UploadedFile.require(http, "request");
-        MultipartFile pdf = UploadedFile.require(http, "pdf");
-        if (pdf.getSize() > StudioSources.MAX_PDF_BYTES) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "PDF_INVALID", "File PDF phải có dung lượng từ 1 byte tới 10MB.");
+        MultipartFile file = UploadedFile.require(http, "file");
+        if (file.getSize() > StudioSources.MAX_FILE_BYTES) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "File phải có dung lượng từ 1 byte tới 10MB.");
         }
         GenerateRequest request;
         try {
@@ -84,9 +84,9 @@ class StudioController {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Phần request không hợp lệ.");
         }
         try {
-            return start(center, request, pdf.getBytes());
+            return start(center, request, file.getBytes());
         } catch (IOException e) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "PDF_INVALID", "Không đọc được file PDF.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "Không đọc được file.");
         }
     }
 
@@ -106,8 +106,8 @@ class StudioController {
         return jobs.get(access.require(CenterRole.TEACHER).centerId(), jobId);
     }
 
-    private StudioJobService.Job start(CenterAccess.Context center, GenerateRequest r, byte[] pdf) {
+    private StudioJobService.Job start(CenterAccess.Context center, GenerateRequest r, byte[] file) {
         return jobs.request(center.centerId(), center.staffId(), new StudioJobService.Command(r.courseId(), r.lessonId(), r.types(), r.topic(), r.objective(),
-                r.instructions(), r.sourceText(), r.sourceUrl(), pdf, r.subject(), r.learnerAge(), r.instructionLanguage(), r.points(), r.section()));
+                r.instructions(), r.sourceText(), r.sourceUrl(), file, r.subject(), r.learnerAge(), r.instructionLanguage(), r.points(), r.section()));
     }
 }
