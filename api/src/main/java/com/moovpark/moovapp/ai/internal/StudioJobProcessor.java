@@ -10,6 +10,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -89,7 +91,7 @@ class StudioJobProcessor {
             String error = null;
             try {
                 // Sau mỗi bài đã ghi kết quả + gia hạn khoá; lời gọi AI không giữ transaction.
-                activity = gateway.generateActivity(UUID.randomUUID(), input(params, item.path("type").asText(), job.source()));
+                activity = gateway.generateActivity(UUID.randomUUID(), input(params, item.path("type").asText(), job.source(), item.path("index").asInt(), result.path("items")));
             } catch (AiGatewayException e) {
                 error = e.code();
             } catch (RuntimeException e) {
@@ -136,10 +138,80 @@ class StudioJobProcessor {
         }
     }
 
-    private AiGateway.ActivityDraftInput input(JsonNode p, String type, String source) {
+    /** Chữ nguồn ngắn hơn chừng này mỗi bài thì không chia (đoạn quá ngắn không đủ chất liệu cho một bài). */
+    static final int MIN_SEGMENT_CHARS = 1500;
+    /** Trần của {@code instructions} bên ai-service (2.000 ký tự): ghép thêm ghi chú thì phải cắt phần của giáo viên, không để lượt bị 400. */
+    static final int MAX_INSTRUCTIONS = 2000;
+
+    /**
+     * Mỗi bài là MỘT lần gọi độc lập: nếu cùng gửi cả nguồn, mọi bài đều chọn đúng phần nổi bật nhất của tài liệu. Nên bài thứ i của n nhận ĐOẠN thứ i của nguồn (chia theo
+     * ranh giới dòng), và {@code instructions} thêm tiêu đề các bài đã có để AI chọn chủ đề khác.
+     */
+    private AiGateway.ActivityDraftInput input(JsonNode p, String type, String source, int index, JsonNode items) {
+        int total = items.size();
+        String part = segment(source, index, total);
+        List<String> used = new ArrayList<>();
+        for (JsonNode other : items) {
+            if ("DONE".equals(other.path("status").asText()) && other.path("activity").path("title").isTextual()) {
+                used.add(other.path("activity").path("title").asText());
+            }
+        }
+        String instructions = instructions(text(p, "instructions"), part != null && !part.equals(source) ? index + 1 : 0, total, used);
         return new AiGateway.ActivityDraftInput(type, p.path("lessonKind").asText("STANDARD"), text(p, "subject"), text(p, "level"),
                 p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), p.path("contentLanguage").asText("en"),
-                text(p, "topic"), text(p, "objective"), source, text(p, "instructions"), p.path("points").isInt() ? p.path("points").asInt() : null, text(p, "section"));
+                text(p, "topic"), text(p, "objective"), part, instructions, p.path("points").isInt() ? p.path("points").asInt() : null, text(p, "section"));
+    }
+
+    /**
+     * Đoạn thứ {@code index} (từ 0) trong {@code total} đoạn gần bằng nhau của {@code text}, ranh giới dời tới đầu dòng kế (không cắt giữa câu khi có xuống dòng). Nguồn quá
+     * ngắn ({@link #MIN_SEGMENT_CHARS} mỗi đoạn) hoặc chỉ một bài thì giữ nguyên cả nguồn.
+     */
+    static String segment(String text, int index, int total) {
+        if (text == null || total <= 1 || text.length() < (long) MIN_SEGMENT_CHARS * total) {
+            return text;
+        }
+        int start = boundary(text, (int) ((long) text.length() * index / total));
+        int end = index == total - 1 ? text.length() : boundary(text, (int) ((long) text.length() * (index + 1) / total));
+        return text.substring(start, Math.max(start, end)).strip();
+    }
+
+    /** Dời vị trí {@code at} tới ký tự ngay sau dòng xuống kế tiếp trong 400 ký tự; không có thì tới sau khoảng trắng kế tiếp trong 200 ký tự (không cắt giữa từ); không có nữa thì giữ nguyên. Vị trí 0 giữ 0. */
+    private static int boundary(String text, int at) {
+        if (at <= 0) {
+            return 0;
+        }
+        int newline = text.indexOf('\n', at);
+        if (newline >= 0 && newline - at <= 400) {
+            return newline + 1;
+        }
+        int limit = Math.min(text.length(), at + 200);
+        for (int i = at; i < limit; i++) {
+            if (Character.isWhitespace(text.charAt(i))) {
+                return i + 1;
+            }
+        }
+        return at;
+    }
+
+    /** {@code instructions} của giáo viên cộng ghi chú về đoạn nguồn và các bài đã có, cắt phần của giáo viên khi vượt {@link #MAX_INSTRUCTIONS}. */
+    static String instructions(String teacher, int part, int total, List<String> usedTitles) {
+        StringBuilder note = new StringBuilder();
+        if (part > 0) {
+            note.append("The source is one excerpt (part ").append(part).append(" of ").append(total).append(") of a longer document: write the activity about THIS excerpt only. ");
+        }
+        if (!usedTitles.isEmpty()) {
+            String joined = String.join("; ", usedTitles);
+            note.append("These activities already exist in this set, so pick a DIFFERENT topic and a different title: ").append(joined.length() > 600 ? joined.substring(0, 600) : joined).append('.');
+        }
+        String base = teacher == null ? "" : teacher.strip();
+        if (note.isEmpty()) {
+            return base.isEmpty() ? null : base;
+        }
+        int room = MAX_INSTRUCTIONS - note.length() - 1;
+        if (base.length() > room) {
+            base = base.substring(0, Math.max(0, room));
+        }
+        return (base.isEmpty() ? "" : base + " ") + note.toString().strip();
     }
 
     private static String text(JsonNode node, String field) {

@@ -44,7 +44,7 @@ class StudioJobService {
      * @param types mỗi phần tử là MỘT bài (lặp loại để lấy nhiều bài cùng loại); @param section chỉ cho bài học EXAM
      */
     record Command(UUID courseId, UUID lessonId, List<String> types, String topic, String objective, String instructions, String sourceText, String sourceUrl,
-                   byte[] file, String subject, Integer learnerAge, String instructionLanguage, Integer points, String section) {
+                   byte[] file, String subject, Integer learnerAge, String instructionLanguage, String contentLanguage, Integer points, String section) {
     }
 
     /** Một bản nháp giáo viên có thể lưu bằng {@code activities/batch}: đã qua {@code ActivityCodec}, CHƯA lưu. */
@@ -114,9 +114,11 @@ class StudioJobService {
         params.put("subject", trimToNull(command.subject(), 60));
         params.put("level", lesson.level());
         params.put("learnerAge", command.learnerAge());
-        String teaching = lesson.teachingLanguage();
-        params.put("contentLanguage", teaching);
-        params.put("instructionLanguage", isBlank(command.instructionLanguage()) ? teaching : command.instructionLanguage());
+        // Ngôn ngữ bài: giáo viên chọn en hoặc vi; mặc định (auto) theo chữ nguồn, không có chữ thì theo ngôn ngữ giảng dạy của khoá. Nguồn tiếng Việt trong khoá "en" không còn ra bài nửa Anh nửa Việt.
+        String content = "en".equals(command.contentLanguage()) || "vi".equals(command.contentLanguage()) ? command.contentLanguage()
+                : detectLanguage(source == null ? "" : source, lesson.teachingLanguage());
+        params.put("contentLanguage", content);
+        params.put("instructionLanguage", isBlank(command.instructionLanguage()) ? content : command.instructionLanguage());
         params.put("topic", trimToNull(command.topic(), 300));
         params.put("objective", trimToNull(command.objective(), 1000));
         params.put("instructions", trimToNull(command.instructions(), 2000));
@@ -233,6 +235,31 @@ class StudioJobService {
         }
         String joined = String.join("\n\n", parts);
         return joined.length() > maxChars ? joined.substring(0, maxChars) : joined;
+    }
+
+    private static final String VI_LETTERS = "ăâđêôơưáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ";
+
+    /**
+     * Tiếng Việt khi chữ có từ 10% ký tự chữ cái là chữ Việt có dấu (tiếng Việt thường trên 25%, tiếng Anh gần 0, vài từ mượn như "café" chỉ vài %); ngược lại là en. Không có chữ cái nào để xét thì dùng
+     * {@code fallback}. Chỉ xét 5.000 ký tự đầu: đủ để phân biệt và rẻ.
+     */
+    static String detectLanguage(String text, String fallback) {
+        // NFC trước: chữ Việt tách dấu (NFD, hay gặp ở file từ macOS, một số PDF) có dấu là ký tự kết hợp, không phải chữ cái, nên không bao giờ khớp VI_LETTERS.
+        String sample = java.text.Normalizer.normalize(text.length() > 5000 ? text.substring(0, 5000) : text, java.text.Normalizer.Form.NFC);
+        int letters = 0;
+        int vietnamese = 0;
+        for (char c : sample.toLowerCase(java.util.Locale.ROOT).toCharArray()) {
+            if (Character.isLetter(c)) {
+                letters++;
+                if (VI_LETTERS.indexOf(c) >= 0) {
+                    vietnamese++;
+                }
+            }
+        }
+        if (letters < 20) {
+            return fallback;
+        }
+        return vietnamese * 10 >= letters ? "vi" : "en";
     }
 
     private static boolean isBlank(String value) {

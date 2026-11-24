@@ -10,7 +10,7 @@ import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { findLesson, useCourseTree } from '../courseTree';
-import { AI_TYPES, FILE_ACCEPT, isSupportedFile, summarize, useAiJob, useAiStatus, useOwnCourses, useSaveDrafts, useStartGenerate, type AiDraft, type AiType } from './aiGenerate';
+import { AI_TYPES, FILE_ACCEPT, type ContentLanguage, isSupportedFile, summarize, useAiJob, useAiStatus, useOwnCourses, useSaveDrafts, useStartGenerate, type AiDraft, type AiType } from './aiGenerate';
 
 // Mã khoá, bài học đọc từ URL đi thẳng vào đường dẫn api: chỉ nhận dạng uuid, để `?course=../x` không đổi được đích của lệnh gọi.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -55,6 +55,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   const [topic, setTopic] = useState('');
   const [instructions, setInstructions] = useState('');
   const [section, setSection] = useState('');
+  const [language, setLanguage] = useState<ContentLanguage>('auto');
   const [counts, setCounts] = useState<Record<AiType, number>>({ MCQ: 2, FILL_BLANK: 1, MATCH: 0, ORDER: 0, FLASHCARD: 0 });
   // Bản nháp bị bỏ chọn (mặc định chọn hết); lưu theo chỉ số nên không mất khi job hỏi lại.
   const [unchecked, setUnchecked] = useState<Set<string>>(new Set());
@@ -141,7 +142,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
     save.reset();
     setTitles({});
     setEditing(null);
-    const created = await start.mutateAsync({ courseId, lessonId, types, topic, instructions, sourceText: text, sourceUrl: url, section: exam ? section : '', file });
+    const created = await start.mutateAsync({ courseId, lessonId, types, topic, instructions, sourceText: text, sourceUrl: url, section: exam ? section : '', language, file });
     const next = new URLSearchParams({ job: created.id });
     if (picking) {
       next.set('course', courseId);
@@ -277,6 +278,17 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
               {t('request.instructions')}
             </label>
             <textarea id="ai-instructions" rows={3} className={TEXTAREA} maxLength={2000} value={instructions} onChange={(e) => setInstructions(e.target.value)} disabled={running} />
+            <div className="mt-4">
+              <label htmlFor="ai-language" className="mb-2 block text-sm font-medium">
+                {t('request.language')}
+              </label>
+              <select id="ai-language" className={SELECT} value={language} disabled={running} onChange={(e) => setLanguage(e.target.value as ContentLanguage)}>
+                <option value="auto">{t('request.languages.auto')}</option>
+                <option value="en">{t('request.languages.en')}</option>
+                <option value="vi">{t('request.languages.vi')}</option>
+              </select>
+              <p className="mt-1.5 text-xs text-muted">{t('request.languageHint')}</p>
+            </div>
             {exam ? <TextField className="mt-4" label={t('request.section')} maxLength={60} value={section} onChange={(e) => setSection(e.target.value)} disabled={running} /> : null}
             <fieldset className="mt-4">
               <legend className="mb-2 text-sm font-medium">{t('request.types', { count: total, max: maxItems })}</legend>

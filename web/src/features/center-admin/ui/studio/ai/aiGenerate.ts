@@ -34,6 +34,9 @@ export function isSupportedFile(file: File): boolean {
   return file.size <= FILE_MAX_BYTES && FILE_EXTENSIONS.some((ext) => name.endsWith(ext));
 }
 
+/** Ngôn ngữ bài tập: `auto` theo chữ nguồn (api nhận dạng), không có chữ thì theo khoá. */
+export type ContentLanguage = 'auto' | 'en' | 'vi';
+
 export type GenerateInput = {
   courseId: string;
   lessonId: string;
@@ -44,6 +47,7 @@ export type GenerateInput = {
   sourceText: string;
   sourceUrl: string;
   section: string;
+  language: ContentLanguage;
   file: File | null;
 };
 
@@ -76,6 +80,7 @@ export function useStartGenerate() {
         sourceText: input.sourceText.trim() || undefined,
         sourceUrl: input.sourceUrl.trim() || undefined,
         section: input.section.trim() || undefined,
+        contentLanguage: input.language,
       };
       if (!input.file) return api.post<AiJob>('/api/admin/ai/generate', body);
       // Có file: multipart, phần `request` là JSON (đúng Content-Type để api đọc được) và phần `file`.

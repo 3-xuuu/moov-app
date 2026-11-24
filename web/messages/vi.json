@@ -2205,7 +2205,14 @@
         "lesson": "Thêm vào bài học",
         "pickLesson": "Chọn bài học",
         "noCourses": "Chưa có khoá riêng nào. Tạo khoá trước, rồi quay lại.",
-        "noLessons": "Khoá này chưa có bài học. Thêm chặng và bài học ở Studio trước."
+        "noLessons": "Khoá này chưa có bài học. Thêm chặng và bài học ở Studio trước.",
+        "language": "Ngôn ngữ bài tập",
+        "languages": {
+          "auto": "Tự động theo nguồn",
+          "en": "Tiếng Anh",
+          "vi": "Tiếng Việt"
+        },
+        "languageHint": "Tự động: theo chữ của file hay link bạn đưa vào. Không có nguồn thì theo ngôn ngữ giảng dạy của khoá."
       },
       "generate": "Tạo bài",
       "generating": "AI đang soạn…",

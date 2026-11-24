@@ -36,11 +36,11 @@ import java.util.UUID;
 @RequestMapping("/api/admin/ai")
 class StudioController {
 
-    /** @param types mỗi phần tử là MỘT bài: MCQ, FILL_BLANK, MATCH, ORDER hay FLASHCARD; @param instructionLanguage en hoặc vi, mặc định theo khoá; @param section chỉ bài học EXAM */
+    /** @param types mỗi phần tử là MỘT bài: MCQ, FILL_BLANK, MATCH, ORDER hay FLASHCARD; @param instructionLanguage en hoặc vi, mặc định theo ngôn ngữ bài; @param contentLanguage auto (mặc định: theo chữ nguồn, không thì theo khoá), en hoặc vi; @param section chỉ bài học EXAM */
     record GenerateRequest(@NotNull UUID courseId, @NotNull UUID lessonId, @NotNull @Size(min = 1, max = 20) List<@NotNull @Size(max = 16) String> types,
                            @Size(max = 300) String topic, @Size(max = 1000) String objective, @Size(max = 2000) String instructions, @Size(max = 100_000) String sourceText,
                            @Size(max = 2000) String sourceUrl, @Size(max = 60) String subject, @Min(2) @Max(99) Integer learnerAge,
-                           @Pattern(regexp = "en|vi") String instructionLanguage, @Min(0) @Max(1000) Integer points, @Size(max = 60) String section) {
+                           @Pattern(regexp = "en|vi") String instructionLanguage, @Pattern(regexp = "auto|en|vi") String contentLanguage, @Min(0) @Max(1000) Integer points, @Size(max = 60) String section) {
     }
 
     private final CenterAccess access;
@@ -108,6 +108,6 @@ class StudioController {
 
     private StudioJobService.Job start(CenterAccess.Context center, GenerateRequest r, byte[] file) {
         return jobs.request(center.centerId(), center.staffId(), new StudioJobService.Command(r.courseId(), r.lessonId(), r.types(), r.topic(), r.objective(),
-                r.instructions(), r.sourceText(), r.sourceUrl(), file, r.subject(), r.learnerAge(), r.instructionLanguage(), r.points(), r.section()));
+                r.instructions(), r.sourceText(), r.sourceUrl(), file, r.subject(), r.learnerAge(), r.instructionLanguage(), r.contentLanguage(), r.points(), r.section()));
     }
 }

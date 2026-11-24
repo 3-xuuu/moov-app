@@ -2205,7 +2205,14 @@
         "lesson": "Add to lesson",
         "pickLesson": "Choose a lesson",
         "noCourses": "No own courses yet. Create a course first, then come back.",
-        "noLessons": "This course has no lessons yet. Add a module and a lesson in Studio first."
+        "noLessons": "This course has no lessons yet. Add a module and a lesson in Studio first.",
+        "language": "Activity language",
+        "languages": {
+          "auto": "Automatic, from the source",
+          "en": "English",
+          "vi": "Vietnamese"
+        },
+        "languageHint": "Automatic follows the text of your file or link. With no source it follows the course teaching language."
       },
       "generate": "Create activities",
       "generating": "AI is drafting…",

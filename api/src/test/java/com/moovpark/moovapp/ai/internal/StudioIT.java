@@ -209,6 +209,38 @@ class StudioIT {
     }
 
     @Test
+    void everyActivityGetsItsOwnPartOfTheSourceAndTheTitlesAlreadyMadeAndTheSourceLanguage() throws Exception {
+        // Nguồn tiếng Việt dài trong khoá en: bài nào cũng nhận đoạn riêng, bài sau biết tiêu đề bài trước, và ngôn ngữ theo nguồn (không theo khoá).
+        StringBuilder source = new StringBuilder();
+        for (int i = 0; i < 90; i++) {
+            source.append("Đoạn ").append(i).append(" của tài liệu nói về một khu vực khác nhau của phần mềm lập trình.\n");
+        }
+        generate(ownerA, "a", request(List.of("MCQ", "MCQ", "FILL_BLANK"), source.toString())).andExpect(status().isAccepted());
+        processor.runOnce();
+        org.mockito.ArgumentCaptor<AiGateway.ActivityDraftInput> captor = org.mockito.ArgumentCaptor.forClass(AiGateway.ActivityDraftInput.class);
+        verify(gateway, times(3)).generateActivity(any(), captor.capture());
+        List<AiGateway.ActivityDraftInput> sent = captor.getAllValues();
+        assertThat(sent).extracting(AiGateway.ActivityDraftInput::sourceText).doesNotHaveDuplicates();
+        assertThat(sent.get(0).sourceText()).startsWith("Đoạn 0 ");
+        assertThat(sent).extracting(AiGateway.ActivityDraftInput::contentLanguage).containsOnly("vi");
+        assertThat(sent.get(0).instructions()).contains("part 1 of 3").doesNotContain("DIFFERENT");
+        // Bài thứ hai thấy tiêu đề của bài thứ nhất (do FakeAiGateway đặt theo đầu đoạn nguồn của bài đó).
+        assertThat(sent.get(1).instructions()).contains("DIFFERENT").contains("Đoạn 0 ");
+    }
+
+    @Test
+    void theTeacherCanForceTheLanguageAndAShortEnglishSourceStaysWhole() throws Exception {
+        Map<String, Object> forced = new java.util.HashMap<>(request(List.of("MCQ"), "Cats like milk and dogs like bones. Birds can fly high in the sky."));
+        forced.put("contentLanguage", "vi");
+        generate(ownerA, "a", forced).andExpect(status().isAccepted());
+        assertThat(jdbc.queryForObject("SELECT params->>'contentLanguage' FROM ai_studio_jobs", String.class)).isEqualTo("vi");
+        jdbc.update("DELETE FROM ai_studio_jobs");
+        generate(ownerA, "a", request(List.of("MCQ"), "Cats like milk and dogs like bones. Birds can fly high in the sky.")).andExpect(status().isAccepted());
+        assertThat(jdbc.queryForObject("SELECT params->>'contentLanguage' FROM ai_studio_jobs", String.class)).as("auto: theo chữ nguồn").isEqualTo("en");
+        generate(ownerA, "a", Map.of("courseId", course, "lessonId", lesson, "types", List.of("MCQ"), "contentLanguage", "fr")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void ifEveryActivityFailsTheJobRetriesThenFailsAndKeepsNoSource() throws Exception {
         UUID job = UUID.fromString(body(generate(ownerA, "a", request(List.of("MCQ"), "fail")).andExpect(status().isAccepted())).get("id").asText());
         for (int attempt = 1; attempt <= StudioJobProcessor.MAX_ATTEMPTS; attempt++) {
