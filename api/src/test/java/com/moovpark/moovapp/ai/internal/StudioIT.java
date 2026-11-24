@@ -169,6 +169,12 @@ class StudioIT {
     }
 
     @Test
+    void theShippedDefaultsAreTight() {
+        // Moov trả tiền AI: mặc định 5 bài/job (V54; setUp đã đặt lại số job/ngày cho test khác). Giữ cho ai nới ra phải nới có chủ đích.
+        assertThat(jdbc.queryForObject("SELECT value FROM platform_settings WHERE key = 'ai.studio_max_items'", String.class)).isEqualTo("5");
+    }
+
+    @Test
     void onlyOneActiveJobPerCenterAndTheDailyQuotaIsEnforced() throws Exception {
         generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isAccepted());
         generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STUDIO_JOB_IN_PROGRESS"));
