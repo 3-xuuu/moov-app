@@ -18,8 +18,8 @@ export const courseKey = (courseId: string) => ['admin', 'course', courseId] as 
 
 export const fetchCourseTree = (courseId: string) => api.get<CourseTree>(`/api/admin/courses/${courseId}`);
 
-export function useCourseTree(courseId: string) {
-  return useQuery({ queryKey: courseKey(courseId), queryFn: () => fetchCourseTree(courseId) });
+export function useCourseTree(courseId: string, enabled = true) {
+  return useQuery({ queryKey: courseKey(courseId), queryFn: () => fetchCourseTree(courseId), enabled });
 }
 
 /** Trạng thái xuất bản của khoá: chưa xuất bản, đã xuất bản, có thay đổi chưa xuất bản. */

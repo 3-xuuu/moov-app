@@ -1259,7 +1259,8 @@
       "formHint": "Tạo khoá rồi mở khoá để soạn module và bài học.",
       "titleLabel": "Tên khoá học",
       "add": "Tạo",
-      "created": "Đã tạo khoá \"{title}\"."
+      "created": "Đã tạo khoá \"{title}\".",
+      "createWithAi": "Tạo bằng AI"
     },
     "codes": {
       "existingBatches": "Lô hiện có (vẫn xem, tải và huỷ mã được)",
@@ -2197,7 +2198,13 @@
         "section": "Phần của đề thi (tuỳ chọn)",
         "types": "Loại bài tập ({count}/{max} bài)",
         "less": "Giảm {type}",
-        "more": "Tăng {type}"
+        "more": "Tăng {type}",
+        "course": "Thêm vào khoá",
+        "pickCourse": "Chọn khoá học",
+        "lesson": "Thêm vào bài học",
+        "pickLesson": "Chọn bài học",
+        "noCourses": "Chưa có khoá riêng nào. Tạo khoá trước, rồi quay lại.",
+        "noLessons": "Khoá này chưa có bài học. Thêm chặng và bài học ở Studio trước."
       },
       "generate": "Tạo bài",
       "generating": "AI đang soạn…",
@@ -2210,7 +2217,12 @@
         "clearAll": "Bỏ chọn tất cả",
         "someFailed": "{n} bài AI không soạn được. Bạn có thể tạo lại các bài đó sau.",
         "save": "Lưu {n} bài vào bài học",
-        "saveHint": "Sửa nội dung sau khi lưu, ở trình soạn bài."
+        "saveHint": "Sửa nội dung sau khi lưu, ở trình soạn bài.",
+        "edit": "Sửa tiêu đề",
+        "editDone": "Xong",
+        "titleLabel": "Tiêu đề bài tập",
+        "regenerate": "Tạo lại",
+        "confirmRegenerate": "Tạo lại sẽ bỏ các tiêu đề bạn đã sửa, các lựa chọn và tốn thêm một lượt trong hạn mức ngày. Tiếp tục?"
       },
       "jobError": {
         "FAILED": "AI không tạo được bài. Hãy thử lại sau, hoặc bổ sung nội dung nguồn.",
@@ -2221,7 +2233,9 @@
         "ACTIVITY_GENERATION_INVALID": "AI không tạo được bài hợp lệ. Hãy bổ sung nội dung nguồn hoặc thử lại.",
         "ACTIVITY_TYPE_NOT_SUPPORTED": "Loại bài này chưa được AI hỗ trợ.",
         "AI_OFF": "Tính năng AI đang tắt."
-      }
+      },
+      "coursesCrumb": "Khoá học & Studio",
+      "backToCourses": "Về danh sách khoá học"
     }
   },
   "site": {

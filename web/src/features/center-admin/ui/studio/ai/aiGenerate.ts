@@ -47,6 +47,15 @@ export function useAiStatus() {
   return useQuery({ queryKey: statusKey, queryFn: () => api.get<AiStatus>('/api/admin/ai/status'), staleTime: 60_000, retry: false });
 }
 
+/** Khoá của chính trung tâm (khoá kho Moov không sửa được) cho ô "Thêm vào" khi vào từ trang Khoá học. */
+export function useOwnCourses(enabled: boolean) {
+  return useQuery({
+    queryKey: ['admin', 'ai', 'own-courses'],
+    queryFn: () => api.get<{ items?: { id?: string; title?: string }[] }>('/api/admin/courses', { page: 0, size: 100, includeLibrary: false }),
+    enabled,
+  });
+}
+
 export function useStartGenerate() {
   return useMutation({
     mutationFn: (input: GenerateInput) => {

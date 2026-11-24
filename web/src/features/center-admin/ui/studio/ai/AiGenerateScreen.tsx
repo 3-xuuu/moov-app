@@ -10,7 +10,14 @@ import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { findLesson, useCourseTree } from '../courseTree';
-import { AI_TYPES, PDF_MAX_BYTES, summarize, useAiJob, useAiStatus, useSaveDrafts, useStartGenerate, type AiDraft, type AiType } from './aiGenerate';
+import { AI_TYPES, PDF_MAX_BYTES, summarize, useAiJob, useAiStatus, useOwnCourses, useSaveDrafts, useStartGenerate, type AiDraft, type AiType } from './aiGenerate';
+
+// Mã khoá, bài học đọc từ URL đi thẳng vào đường dẫn api: chỉ nhận dạng uuid, để `?course=../x` không đổi được đích của lệnh gọi.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const safeId = (value: string | null) => (value != null && UUID.test(value) ? value : '');
+
+const SELECT =
+  'block h-10 w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none transition-colors focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60';
 
 const TEXTAREA =
   'block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none transition-colors placeholder:text-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent';
@@ -20,7 +27,7 @@ const TEXTAREA =
  * (chọn bản nháp rồi lưu một lần vào bài học). AI chạy ở nền (job); mã job nằm trên URL (`?job=`) nên tải lại trang không mất. Bản nháp chưa lưu
  * thì chưa vào bài học: giáo viên sửa sau khi lưu, ở trình soạn bài thường.
  */
-export function AiGenerateScreen({ courseId, lessonId }: { courseId: string; lessonId: string }) {
+export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson }: { courseId?: string; lessonId?: string }) {
   const t = useTranslations('centerAdmin.aiGenerate');
   const tType = useTranslations('centerAdmin.activityType');
   const tCommon = useTranslations('common');
@@ -28,7 +35,12 @@ export function AiGenerateScreen({ courseId, lessonId }: { courseId: string; les
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const tree = useCourseTree(courseId);
+  // Đích (khoá, bài học): cố định khi vào từ trình soạn bài; vào từ trang Khoá học thì chọn ở ô "Thêm vào" và nằm trên URL (`?course=&lesson=`).
+  const picking = fixedCourse == null || fixedLesson == null;
+  const courseId = fixedCourse ?? safeId(params.get('course'));
+  const lessonId = fixedLesson ?? safeId(params.get('lesson'));
+  const tree = useCourseTree(courseId, courseId !== '');
+  const courses = useOwnCourses(picking);
   const status = useAiStatus();
   const start = useStartGenerate();
   const save = useSaveDrafts(courseId, lessonId);
@@ -45,9 +57,14 @@ export function AiGenerateScreen({ courseId, lessonId }: { courseId: string; les
   const [section, setSection] = useState('');
   const [counts, setCounts] = useState<Record<AiType, number>>({ MCQ: 2, FILL_BLANK: 1, MATCH: 0, ORDER: 0, FLASHCARD: 0 });
   // Bản nháp bị bỏ chọn (mặc định chọn hết); lưu theo chỉ số nên không mất khi job hỏi lại.
-  const [unchecked, setUnchecked] = useState<Set<number>>(new Set());
+  const [unchecked, setUnchecked] = useState<Set<string>>(new Set());
+  // Tiêu đề giáo viên sửa tại chỗ (theo chỉ số bản nháp) và bản nháp đang mở ô sửa. Nội dung bài sửa ở trình soạn bài sau khi lưu.
+  const [titles, setTitles] = useState<Record<string, string>>({});
+  const [editing, setEditing] = useState<number | null>(null);
   useShellCrumb(tree.data?.title);
 
+  // Khoá theo cả mã job: bấm Back về job cũ thì không dính tiêu đề đã sửa của job mới.
+  const titleKey = (index: number) => `${jobId ?? ''}:${index}`;
   const maxItems = status.data?.maxItems ?? 5;
   const total = AI_TYPES.reduce((sum, type) => sum + counts[type], 0);
   const lesson = tree.data ? findLesson(tree.data, lessonId)?.lesson : undefined;
@@ -58,10 +75,10 @@ export function AiGenerateScreen({ courseId, lessonId }: { courseId: string; les
   const running = start.isPending || (jobId != null && job.isPending) || job.data?.status === 'PENDING' || job.data?.status === 'RUNNING';
   // Chỉ nhận bản nháp của job thuộc bài học này: `?job=` của bài khác thì không cho lưu vào đây.
   const drafts = useMemo(() => (job.data?.status === 'DONE' && job.data.lessonId === lessonId ? job.data.drafts : []), [job.data, lessonId]);
-  const chosen = drafts.filter((d) => !unchecked.has(d.index));
+  const chosen = drafts.filter((d) => !unchecked.has(titleKey(d.index))).map((d) => ({ ...d, title: (titles[titleKey(d.index)] ?? d.title).trim() || d.title }));
 
-  if (tree.isPending || status.isPending) return <p className="text-sm text-muted">{tCommon('loading')}</p>;
-  if (tree.isError || !tree.data || !lesson) {
+  if (status.isPending || (!picking && tree.isPending) || (picking && courses.isPending)) return <p className="text-sm text-muted">{tCommon('loading')}</p>;
+  if (!picking && (tree.isError || !tree.data || !lesson)) {
     return (
       <div className="flex flex-col items-start gap-3">
         <Notice tone="error">{tree.isError ? errorText(tree.error) : t('lessonNotFound')}</Notice>
@@ -75,11 +92,20 @@ export function AiGenerateScreen({ courseId, lessonId }: { courseId: string; les
     return (
       <div className="flex flex-col items-start gap-3">
         <Notice tone="info">{t('unavailable')}</Notice>
-        <Link href={back} className="text-sm font-medium text-accent-ink underline-offset-2 hover:underline">
-          {t('backToLesson')}
+        <Link href={picking ? '/admin/courses' : back} className="text-sm font-medium text-accent-ink underline-offset-2 hover:underline">
+          {picking ? t('backToCourses') : t('backToLesson')}
         </Link>
       </div>
     );
+  }
+
+  function chooseTarget(course: string, lessonValue: string) {
+    const next = new URLSearchParams();
+    if (course) next.set('course', course);
+    if (lessonValue) next.set('lesson', lessonValue);
+    setUnchecked(new Set());
+    save.reset();
+    router.replace(next.size > 0 ? `${pathname}?${next.toString()}` : pathname, { scroll: false });
   }
 
   function pickPdf(file: File | null) {
@@ -113,8 +139,15 @@ export function AiGenerateScreen({ courseId, lessonId }: { courseId: string; les
     if (types.length === 0) return;
     setUnchecked(new Set());
     save.reset();
+    setTitles({});
+    setEditing(null);
     const created = await start.mutateAsync({ courseId, lessonId, types, topic, instructions, sourceText: text, sourceUrl: url, section: exam ? section : '', pdf });
-    router.replace(`${pathname}?${new URLSearchParams({ job: created.id }).toString()}`, { scroll: false });
+    const next = new URLSearchParams({ job: created.id });
+    if (picking) {
+      next.set('course', courseId);
+      next.set('lesson', lessonId);
+    }
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
   }
 
   async function saveChosen(picked: AiDraft[]) {
@@ -129,13 +162,21 @@ export function AiGenerateScreen({ courseId, lessonId }: { courseId: string; les
   return (
     <div>
       <nav aria-label={t('breadcrumb')} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-        <Link href={`/admin/courses/${courseId}`} className="underline-offset-2 hover:underline">
-          {tree.data.title}
-        </Link>
-        <span aria-hidden="true">›</span>
-        <Link href={back} className="underline-offset-2 hover:underline">
-          {lesson.title}
-        </Link>
+        {picking ? (
+          <Link href="/admin/courses" className="underline-offset-2 hover:underline">
+            {t('coursesCrumb')}
+          </Link>
+        ) : (
+          <>
+            <Link href={`/admin/courses/${courseId}`} className="underline-offset-2 hover:underline">
+              {tree.data?.title}
+            </Link>
+            <span aria-hidden="true">›</span>
+            <Link href={back} className="underline-offset-2 hover:underline">
+              {lesson?.title}
+            </Link>
+          </>
+        )}
         <span aria-hidden="true">›</span>
         <b className="font-semibold text-ink">{t('crumb')}</b>
       </nav>
@@ -187,7 +228,50 @@ export function AiGenerateScreen({ courseId, lessonId }: { courseId: string; les
             <h2 id="ai-request" className="text-base font-semibold">
               {t('request.title')}
             </h2>
-            <p className="mt-1 text-sm text-muted">{t('request.addTo', { lesson: lesson.title ?? '' })}</p>
+            {picking ? (
+              <div className="mt-3 flex flex-col gap-3">
+                <div>
+                  <label htmlFor="ai-course" className="mb-2 block text-sm font-medium">
+                    {t('request.course')}
+                  </label>
+                  <select id="ai-course" className={SELECT} value={courseId} disabled={running} onChange={(e) => chooseTarget(e.target.value, '')}>
+                    <option value="">{t('request.pickCourse')}</option>
+                    {(courses.data?.items ?? []).map((course) => (
+                      <option key={course.id} value={course.id}>
+                        {course.title}
+                      </option>
+                    ))}
+                  </select>
+                  {courses.isError ? <Notice tone="error">{errorText(courses.error)}</Notice> : null}
+                  {courses.isSuccess && (courses.data?.items ?? []).length === 0 ? <p className="mt-1.5 text-xs text-muted">{t('request.noCourses')}</p> : null}
+                </div>
+                {courseId !== '' ? (
+                  <div>
+                    <label htmlFor="ai-lesson" className="mb-2 block text-sm font-medium">
+                      {t('request.lesson')}
+                    </label>
+                    {tree.isError ? (
+                      <Notice tone="error">{errorText(tree.error)}</Notice>
+                    ) : (
+                      <select id="ai-lesson" className={SELECT} value={lessonId} disabled={running || !tree.data} onChange={(e) => chooseTarget(courseId, e.target.value)}>
+                        <option value="">{t('request.pickLesson')}</option>
+                        {(tree.data?.modules ?? []).flatMap((module) =>
+                          (module.lessons ?? []).map((entry) => (
+                            <option key={entry.id} value={entry.id}>
+                              {module.title} · {entry.title}
+                            </option>
+                          )),
+                        )}
+                      </select>
+                    )}
+                    {tree.data && (tree.data.modules ?? []).every((m) => (m.lessons ?? []).length === 0) ? <p className="mt-1.5 text-xs text-muted">{t('request.noLessons')}</p> : null}
+                    {tree.data && lessonId !== '' && !lesson ? <p className="mt-1.5 text-xs text-negative">{t('lessonNotFound')}</p> : null}
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <p className="mt-1 text-sm text-muted">{t('request.addTo', { lesson: lesson?.title ?? '' })}</p>
+            )}
             <TextField className="mt-3" label={t('request.topic')} maxLength={300} value={topic} onChange={(e) => setTopic(e.target.value)} disabled={running} />
             <label htmlFor="ai-instructions" className="mb-2 mt-4 block text-sm font-medium">
               {t('request.instructions')}
@@ -232,7 +316,7 @@ export function AiGenerateScreen({ courseId, lessonId }: { courseId: string; les
                 <Notice tone="error">{errorText(start.error)}</Notice>
               </div>
             ) : null}
-            <Button className="mt-4" variant="primary" pending={running} disabled={total === 0 || !hasInput || pdfError} onClick={() => void generate().catch(() => undefined)}>
+            <Button className="mt-4" variant="primary" pending={running} disabled={total === 0 || !hasInput || pdfError || !lesson} onClick={() => void generate().catch(() => undefined)}>
               {running ? t('generating') : t('generate')}
             </Button>
           </section>
@@ -249,7 +333,7 @@ export function AiGenerateScreen({ courseId, lessonId }: { courseId: string; les
                 <button
                   type="button"
                   className="font-medium text-accent-ink underline-offset-2 hover:underline"
-                  onClick={() => setUnchecked(chosen.length === drafts.length ? new Set(drafts.map((d) => d.index)) : new Set())}
+                  onClick={() => setUnchecked(chosen.length === drafts.length ? new Set(drafts.map((d) => titleKey(d.index))) : new Set())}
                 >
                   {chosen.length === drafts.length ? t('review.clearAll') : t('review.selectAll')}
                 </button>
@@ -288,22 +372,44 @@ export function AiGenerateScreen({ courseId, lessonId }: { courseId: string; les
                           id={id}
                           type="checkbox"
                           className="mt-1 size-5 shrink-0 accent-[var(--color-accent)]"
-                          checked={!unchecked.has(draft.index)}
+                          checked={!unchecked.has(titleKey(draft.index))}
                           onChange={(event) =>
                             setUnchecked((current) => {
                               const next = new Set(current);
-                              if (event.target.checked) next.delete(draft.index);
-                              else next.add(draft.index);
+                              if (event.target.checked) next.delete(titleKey(draft.index));
+                              else next.add(titleKey(draft.index));
                               return next;
                             })
                           }
                         />
-                        <span className="min-w-0">
+                        <span className="min-w-0 flex-1">
                           <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted">{tType(draft.type)}</span>
-                          <span className="block text-sm font-medium">{draft.title}</span>
+                          {editing === draft.index ? null : <span className="block text-sm font-medium">{titles[titleKey(draft.index)] ?? draft.title}</span>}
                           {detail ? <span className="mt-0.5 block line-clamp-2 text-[13px] text-muted">{detail}</span> : null}
                         </span>
                       </label>
+                      <div className="flex items-center gap-2 px-4 pb-3 pl-[3.25rem]">
+                        {editing === draft.index ? (
+                          <>
+                            <input
+                              aria-label={t('review.titleLabel')}
+                              autoFocus
+                              maxLength={200}
+                              value={titles[titleKey(draft.index)] ?? draft.title}
+                              onChange={(e) => setTitles((current) => ({ ...current, [titleKey(draft.index)]: e.target.value }))}
+                              onKeyDown={(e) => e.key === 'Enter' && setEditing(null)}
+                              className="h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border border-control bg-surface px-3 text-sm outline-none focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent"
+                            />
+                            <button type="button" className="text-sm font-medium text-accent-ink underline-offset-2 hover:underline" onClick={() => setEditing(null)}>
+                              {t('review.editDone')}
+                            </button>
+                          </>
+                        ) : (
+                          <button type="button" className="text-sm font-medium text-accent-ink underline-offset-2 hover:underline" onClick={() => setEditing(draft.index)}>
+                            {t('review.edit')}
+                          </button>
+                        )}
+                      </div>
                     </li>
                   );
                 })}
@@ -316,6 +422,16 @@ export function AiGenerateScreen({ courseId, lessonId }: { courseId: string; les
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <Button variant="primary" pending={save.isPending} disabled={chosen.length === 0} onClick={() => void saveChosen(chosen).catch(() => undefined)}>
                   {t('review.save', { n: chosen.length })}
+                </Button>
+                <Button
+                  disabled={running || total === 0 || !hasInput || !lesson}
+                  onClick={() => {
+                    // Tạo lại bỏ các tiêu đề đã sửa, lựa chọn và tốn thêm một lượt trong hạn mức ngày: hỏi trước khi mất công sửa.
+                    if ((Object.keys(titles).length > 0 || unchecked.size > 0) && !window.confirm(t('review.confirmRegenerate'))) return;
+                    void generate().catch(() => undefined);
+                  }}
+                >
+                  {t('review.regenerate')}
                 </Button>
                 <span className="text-xs text-muted">{t('review.saveHint')}</span>
               </div>

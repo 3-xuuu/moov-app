@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { Button } from '@/shared/ui/Button';
+import { Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
+import { useAiStatus } from './studio/ai/aiGenerate';
 import { PlusIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { PlanetArt } from '@/shared/ui/PlanetArt';
@@ -68,6 +69,7 @@ export function CoursesScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
   const searchId = useId();
+  const ai = useAiStatus();
 
   const courses = useInfiniteQuery({
     // Khoá con của COURSES_KEY: tạo khoá, thêm khoá từ kho làm mới cả hai bản (form chọn khoá dùng khoá con `select`).
@@ -120,10 +122,17 @@ export function CoursesScreen() {
           <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">{t('title')}</h1>
           <p className="mt-1 text-sm text-muted">{t('subtitle')}</p>
         </div>
-        <Button variant="primary" aria-expanded={showForm} onClick={() => setCreating(!showForm)}>
-          <PlusIcon />
-          {t('create')}
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          {ai.data?.available ? (
+            <Link href="/admin/ai" className={`inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent ${SECONDARY_BUTTON}`}>
+              {t('createWithAi')}
+            </Link>
+          ) : null}
+          <Button variant="primary" aria-expanded={showForm} onClick={() => setCreating(!showForm)}>
+            <PlusIcon />
+            {t('create')}
+          </Button>
+        </div>
       </div>
 
       {showForm ? (

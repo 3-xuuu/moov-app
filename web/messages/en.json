@@ -1259,7 +1259,8 @@
       "formHint": "Create the course, then open it to write modules and lessons.",
       "titleLabel": "Course name",
       "add": "Create",
-      "created": "Created course \"{title}\"."
+      "created": "Created course \"{title}\".",
+      "createWithAi": "Create with AI"
     },
     "codes": {
       "existingBatches": "Existing batches (you can still view, download and cancel codes)",
@@ -2197,7 +2198,13 @@
         "section": "Exam section (optional)",
         "types": "Activity types ({count}/{max})",
         "less": "Fewer {type}",
-        "more": "More {type}"
+        "more": "More {type}",
+        "course": "Add to course",
+        "pickCourse": "Choose a course",
+        "lesson": "Add to lesson",
+        "pickLesson": "Choose a lesson",
+        "noCourses": "No own courses yet. Create a course first, then come back.",
+        "noLessons": "This course has no lessons yet. Add a module and a lesson in Studio first."
       },
       "generate": "Create activities",
       "generating": "AI is drafting…",
@@ -2210,7 +2217,12 @@
         "clearAll": "Clear selection",
         "someFailed": "{n} activities could not be drafted. You can create them again later.",
         "save": "Save {n} to lesson",
-        "saveHint": "Edit the content after saving, in the lesson editor."
+        "saveHint": "Edit the content after saving, in the lesson editor.",
+        "edit": "Edit title",
+        "editDone": "Done",
+        "titleLabel": "Activity title",
+        "regenerate": "Regenerate",
+        "confirmRegenerate": "Regenerating discards your edited titles and selection and uses another of today's AI runs. Continue?"
       },
       "jobError": {
         "FAILED": "AI could not create the activities. Try again later, or add more source text.",
@@ -2221,7 +2233,9 @@
         "ACTIVITY_GENERATION_INVALID": "The AI could not produce a valid activity. Add more source text or try again.",
         "ACTIVITY_TYPE_NOT_SUPPORTED": "The AI does not support this type yet.",
         "AI_OFF": "AI is turned off."
-      }
+      },
+      "coursesCrumb": "Courses & Studio",
+      "backToCourses": "Back to courses"
     }
   },
   "site": {
