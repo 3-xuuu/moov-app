@@ -90,6 +90,12 @@ class StudioController {
         }
     }
 
+    @GetMapping("/status")
+    StudioJobService.Status status() {
+        access.require(CenterRole.TEACHER);
+        return jobs.status();
+    }
+
     @GetMapping("/jobs")
     List<StudioJobService.Job> list() {
         return jobs.list(access.require(CenterRole.TEACHER).centerId());

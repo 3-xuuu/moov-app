@@ -169,6 +169,15 @@ class StudioIT {
     }
 
     @Test
+    void theStatusTellsTheUiWhetherToShowTheButtonAndTheLimits() throws Exception {
+        staff(get("/api/admin/ai/status"), ownerA, "a", null).andExpect(status().isOk()).andExpect(jsonPath("$.available").value(true))
+                .andExpect(jsonPath("$.maxItems").value(5)).andExpect(jsonPath("$.sourceMaxChars").value(100000));
+        jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key = 'ai.enabled'");
+        staff(get("/api/admin/ai/status"), ownerA, "a", null).andExpect(jsonPath("$.available").value(false));
+        mvc.perform(get("/api/admin/ai/status").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN)).andExpect(status().is4xxClientError());
+    }
+
+    @Test
     void theShippedDefaultsAreTight() {
         // Moov trả tiền AI: mặc định 5 bài/job (V54; setUp đã đặt lại số job/ngày cho test khác). Giữ cho ai nới ra phải nới có chủ đích.
         assertThat(jdbc.queryForObject("SELECT value FROM platform_settings WHERE key = 'ai.studio_max_items'", String.class)).isEqualTo("5");

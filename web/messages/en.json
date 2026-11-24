@@ -122,7 +122,16 @@
     "MEDIA_DIMENSIONS_TOO_LARGE": "The image has too many pixels. Resize it and upload it again.",
     "CENTER_NAME_INVALID": "The center name must be 2 to 80 characters and cannot contain links, emails or phone numbers.",
     "MEDIA_DIMENSIONS_UNREADABLE": "The image size could not be read. Export the image again as a regular PNG, JPEG or WebP and upload it again.",
-    "PERSON_NAME_INVALID": "The full name must be 2 to 120 characters and cannot contain links, emails or phone numbers."
+    "PERSON_NAME_INVALID": "The full name must be 2 to 120 characters and cannot contain links, emails or phone numbers.",
+    "AI_OFF": "AI is turned off.",
+    "STUDIO_JOB_IN_PROGRESS": "An AI request is already running. Wait for it to finish.",
+    "ACTIVITY_TYPE_NOT_SUPPORTED": "The AI does not support this activity type yet.",
+    "PDF_INVALID": "The PDF could not be read (password-protected, over 10MB, or not a PDF).",
+    "SOURCE_URL_INVALID": "The link must be a public https address to a web page or text.",
+    "SOURCE_EMPTY": "No text found in the source. Scanned image PDFs cannot be read.",
+    "SOURCE_FETCH_FAILED": "Could not load that page. Check the link or paste the text instead.",
+    "JOB_NOT_FOUND": "This AI job was not found.",
+    "INVALID_REQUEST": "Provide a topic, instructions or a source (text, link, PDF) and choose at least one activity."
   },
   "platform": {
     "title": "Moov App",
@@ -606,7 +615,11 @@
       "percent": "{n}% correct",
       "flag": "Mark to review",
       "flagged": "Marked",
-      "praise": { "great": "Great job!", "good": "Good work!", "keep": "Keep going!" },
+      "praise": {
+        "great": "Great job!",
+        "good": "Good work!",
+        "keep": "Keep going!"
+      },
       "waitingTeacher": "teacher to mark",
       "writingPending": "{n, plural, one {# writing task} other {# writing tasks}} waiting for the teacher",
       "xp": "+{n} XP",
@@ -1252,7 +1265,12 @@
       "existingBatches": "Existing batches (you can still view, download and cancel codes)",
       "filterButton": "Filter",
       "legend": "Color legend",
-      "legendItem": {"activated": "Activated", "available": "Unused", "expired": "Expired", "cancelled": "Canceled"},
+      "legendItem": {
+        "activated": "Activated",
+        "available": "Unused",
+        "expired": "Expired",
+        "cancelled": "Canceled"
+      },
       "wizard": {
         "cancel": "Cancel",
         "change": "Change",
@@ -1588,7 +1606,8 @@
       },
       "discardChanges": "This activity has changes that could not be saved. Leaving will lose them. Leave anyway?",
       "backToExam": "← Back to the exam",
-      "selectHint": "Select an activity on the left, or click a block to add a new one."
+      "selectHint": "Select an activity on the left, or click a block to add a new one.",
+      "createWithAi": "Create with AI"
     },
     "studio": {
       "back": "All courses",
@@ -2147,6 +2166,62 @@
       "renameHint": "To rename a section or move a question to another section, open the question and edit Section.",
       "material": "Material",
       "notGraded": "Not marked"
+    },
+    "aiGenerate": {
+      "breadcrumb": "Breadcrumb",
+      "crumb": "Create with AI",
+      "title": "Create a lesson with AI",
+      "subtitle": "Upload a PDF or paste a reading link. AI drafts activities in about 30 seconds and you review them before saving.",
+      "lessonNotFound": "Lesson not found. Someone may have just deleted it: reload the page.",
+      "backToCourse": "Back to course",
+      "backToLesson": "Back to lesson",
+      "unavailable": "Creating activities with AI is turned off. Contact Moov if you need it.",
+      "source": {
+        "title": "1. Source",
+        "pdf": "Upload a PDF file",
+        "pdfHint": "A PDF of your lesson plan or reading, up to 10MB, with real text (scanned images cannot be read).",
+        "choose": "Choose PDF",
+        "change": "Change file",
+        "remove": "Remove file",
+        "size": "{mb} MB",
+        "pdfInvalid": "Choose a PDF file no larger than 10MB.",
+        "url": "Or paste a reading link",
+        "urlHint": "Public https links only.",
+        "text": "Or paste the reading text"
+      },
+      "request": {
+        "title": "2. Request",
+        "addTo": "Adding to lesson: {lesson}",
+        "topic": "Topic (optional)",
+        "instructions": "Extra instructions for the AI (optional)",
+        "section": "Exam section (optional)",
+        "types": "Activity types ({count}/{max})",
+        "less": "Fewer {type}",
+        "more": "More {type}"
+      },
+      "generate": "Create activities",
+      "generating": "AI is drafting…",
+      "review": {
+        "title": "3. Review suggestions",
+        "empty": "Activities drafted by AI appear here for you to pick. Nothing is added to the lesson until you press Save.",
+        "running": "AI is drafting, usually 30 seconds to a few minutes. You can stay on this page.",
+        "chosen": "{n}/{total} selected",
+        "selectAll": "Select all",
+        "clearAll": "Clear selection",
+        "someFailed": "{n} activities could not be drafted. You can create them again later.",
+        "save": "Save {n} to lesson",
+        "saveHint": "Edit the content after saving, in the lesson editor."
+      },
+      "jobError": {
+        "FAILED": "AI could not create the activities. Try again later, or add more source text.",
+        "UPSTREAM_ERROR": "The AI service is having trouble. Try again in a few minutes.",
+        "NO_CREDIT": "The AI system is out of capacity for now. Contact Moov.",
+        "NOT_CONFIGURED": "AI is not configured yet. Contact Moov.",
+        "INVALID_OUTPUT": "The AI returned an invalid activity. Try again or add more source text.",
+        "ACTIVITY_GENERATION_INVALID": "The AI could not produce a valid activity. Add more source text or try again.",
+        "ACTIVITY_TYPE_NOT_SUPPORTED": "The AI does not support this type yet.",
+        "AI_OFF": "AI is turned off."
+      }
     }
   },
   "site": {

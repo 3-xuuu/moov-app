@@ -147,6 +147,17 @@ class StudioJobService {
         return get(centerId, id);
     }
 
+    /**
+     * Cho giao diện: có hiện nút "Tạo bằng AI" không, và các trần để form không cho nhập quá. Cùng điều kiện với {@link #request} nên nút hiện thì
+     * yêu cầu không bị 503 {@code AI_OFF}.
+     */
+    record Status(boolean available, int maxItems, int sourceMaxChars) {
+    }
+
+    Status status() {
+        return new Status(settings.getBoolean("ai.enabled") && gateway.canGenerate(), settings.getInt("ai.studio_max_items"), settings.getInt("ai.studio_source_max_chars"));
+    }
+
     @Transactional(readOnly = true)
     Job get(UUID centerId, UUID jobId) {
         return jdbc.sql(SELECT + " WHERE id = :id AND center_id = :center").param("id", jobId).param("center", centerId).query(this::map).optional()

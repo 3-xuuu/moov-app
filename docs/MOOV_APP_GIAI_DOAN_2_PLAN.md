@@ -278,7 +278,8 @@ Dịch bài (V6-05) tách ra **B19b**: ai-service chưa có endpoint dịch. Mô
 - **Lưu**: giáo viên chọn bản nháp rồi `POST /api/admin/courses/{c}/lessons/{l}/activities/batch` (`{activities: [...]}`, tối đa 50, cùng luật với tạo từng bài, một transaction; bài sai thì 400 `ACTIVITY_INVALID` kèm "Bài thứ N" và không bài nào được lưu).
 - **Cấu hình**: `moovapp.ai.root-id`, `moovapp.ai.partner-id` (tài khoản của Moov ở ai-service; thiếu thì lượt sinh bài lỗi `NOT_CONFIGURED`), `moovapp.ai.api-key` là khoá `x-ai-service-key` (gửi kèm `X-Api-Key`). Timeout đọc 60 giây chỉ cho sinh bài (job nền). `moovapp.ai.studio-worker-enabled=false` tắt worker (test).
 - **Setting mới (V53)**: `ai.studio_jobs_per_day` (5), `ai.studio_max_items` (5): V53 seed 20 và 10, V54 siết lại 24/11 vì Moov trả tiền Alibaba Qwen, nới sau khi đo chi phí thật ở `usage_daily` của ai-service, `ai.studio_source_max_chars` (100000), `ai.studio_job_keep_days` (7; `AiMaintenance` dọn, bản nháp chưa lưu mất theo).
-- Chưa làm: màn UI (A8), ai-service chưa sinh CONTENT, NUMERIC, DIALOGUE, WRITING, SPEAKING; chưa sinh lại ảnh (`mediaId` luôn null).
+- **UI A8a (24/11)**: nút "Tạo bằng AI" ở trình soạn bài (ẩn khi `GET /api/admin/ai/status` báo `available: false`) mở `/admin/courses/{c}/lessons/{l}/ai` (`AiGenerateScreen`, bố cục V6-04: 1 Nguồn, 2 Yêu cầu, 3 Duyệt đề xuất). Mã job trên URL (`?job=`), hỏi lại mỗi 3 giây. Chọn bản nháp rồi "Lưu N bài" gọi `activities/batch`. Chưa có "Sửa" từng bản nháp trước khi lưu (sửa sau khi lưu, ở trình soạn bài). `schema.d.ts` chưa sinh lại: kiểu viết tay ở `studio/ai/aiGenerate.ts`. Đã chụp 1440 và 390 với api giả; lint, typecheck, build xanh; chưa chạy e2e.
+- Chưa làm: ai-service chưa sinh CONTENT, NUMERIC, DIALOGUE, WRITING, SPEAKING; chưa sinh lại ảnh (`mediaId` luôn null).
 
 **B19b. Dịch bài (V6-05)** (chờ ai-service có endpoint dịch):
 
@@ -365,6 +366,7 @@ Moov App gọi dịch vụ AI riêng qua HTTPS, như gọi VNPAY. Nếu bạn l�
 | U12 | Nút Moov AI, gợi ý, luyện nói, hết credit và gửi bố mẹ, trang trả tiền công khai, nhật ký AI và nạp, phần Nói ở phòng thi | V2-07, V2-08, V2-09, V3-09, V4-04, V1-16, V1-17 |
 | A7 | Ví AI 20% (rút, đổi sang credit), nạp PayPal/Stripe/VietQR | V5-02, V5-03 |
 | A8 | Tạo bằng AI, Auto-Hint, dịch bài, soạn SPEAKING, điểm Nói ở báo cáo | V6-01, V6-03, V6-04, V6-05, V6-06, V5-11 |
+| A8a | Tạo bằng AI (V6-04): màn `/admin/courses/{c}/lessons/{l}/ai` | Xong 24/11, đã review (sửa: dừng hỏi job khi 4xx, khoá nút khi job đang tải, chỉ hiện bản nháp của đúng bài học, cắt số bài theo trần, bỏ `?job=` sau khi lưu), đã commit; phần còn lại của A8 chưa làm |
 | A9 | Moov admin: doanh thu AI, cài đặt AI, chi trả, thư viện thế giới | V6-08, V6-11 |
 
 **Chưa có frame:** trang trả tiền công khai của phụ huynh; chi trả và thư viện thế giới ở Moov admin; "Báo cáo chi tiết" của phụ huynh; bản điện thoại của V2-01, V2-04, V2-05, V2-06; soạn bài SPEAKING; sổ doanh thu AI của trung tâm. Làm như "Quy trình UI: Figma trước" của plan GĐ1: dựng mockup HTML, đẩy lên Figma bằng `html_to_figma`, chủ dự án duyệt trước lát UI cần màn đó. Api không phải chờ.

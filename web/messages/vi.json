@@ -122,7 +122,16 @@
     "MEDIA_DIMENSIONS_TOO_LARGE": "Ảnh có quá nhiều điểm ảnh. Hãy thu nhỏ ảnh rồi tải lại.",
     "CENTER_NAME_INVALID": "Tên trung tâm dài 2 đến 80 ký tự, không chứa đường dẫn, email hay số điện thoại.",
     "MEDIA_DIMENSIONS_UNREADABLE": "Không đọc được kích thước ảnh. Hãy xuất lại ảnh thành PNG, JPEG hoặc WebP thông thường rồi tải lại.",
-    "PERSON_NAME_INVALID": "Họ tên dài 2 đến 120 ký tự, không chứa đường dẫn, email hay số điện thoại."
+    "PERSON_NAME_INVALID": "Họ tên dài 2 đến 120 ký tự, không chứa đường dẫn, email hay số điện thoại.",
+    "AI_OFF": "Tính năng AI đang tắt.",
+    "STUDIO_JOB_IN_PROGRESS": "Đang có một yêu cầu AI chạy. Đợi nó xong rồi tạo tiếp.",
+    "ACTIVITY_TYPE_NOT_SUPPORTED": "Loại bài này chưa được AI hỗ trợ.",
+    "PDF_INVALID": "Không đọc được file PDF (có mật khẩu, quá 10MB hay không phải PDF).",
+    "SOURCE_URL_INVALID": "Link phải là địa chỉ https công khai, là trang web hoặc văn bản.",
+    "SOURCE_EMPTY": "Không tìm thấy chữ trong nguồn. PDF scan thành ảnh thì không đọc được.",
+    "SOURCE_FETCH_FAILED": "Không tải được trang từ link này. Hãy kiểm tra link hoặc dán nội dung vào.",
+    "JOB_NOT_FOUND": "Không tìm thấy công việc AI này.",
+    "INVALID_REQUEST": "Cần chủ đề, hướng dẫn hoặc nguồn (chữ, link, PDF), và chọn ít nhất một bài."
   },
   "platform": {
     "title": "Moov App",
@@ -606,7 +615,11 @@
       "percent": "Đúng {n}%",
       "flag": "Đánh dấu để xem lại",
       "flagged": "Đã đánh dấu",
-      "praise": { "great": "Rất tốt!", "good": "Khá tốt!", "keep": "Cố gắng thêm nhé!" },
+      "praise": {
+        "great": "Rất tốt!",
+        "good": "Khá tốt!",
+        "keep": "Cố gắng thêm nhé!"
+      },
       "waitingTeacher": "chờ giáo viên",
       "writingPending": "{n} bài viết chờ giáo viên chấm",
       "xp": "+{n} XP",
@@ -1252,7 +1265,12 @@
       "existingBatches": "Lô hiện có (vẫn xem, tải và huỷ mã được)",
       "filterButton": "Lọc",
       "legend": "Chú giải màu",
-      "legendItem": {"activated": "Kích hoạt", "available": "Chưa dùng", "expired": "Hết hạn", "cancelled": "Đã huỷ"},
+      "legendItem": {
+        "activated": "Kích hoạt",
+        "available": "Chưa dùng",
+        "expired": "Hết hạn",
+        "cancelled": "Đã huỷ"
+      },
       "wizard": {
         "cancel": "Huỷ",
         "change": "Đổi",
@@ -1588,7 +1606,8 @@
       },
       "discardChanges": "Bài đang soạn còn thay đổi chưa lưu được. Chuyển đi sẽ mất các thay đổi đó. Vẫn chuyển?",
       "backToExam": "← Về đề thi",
-      "selectHint": "Chọn một bài tập ở danh sách bên trái, hoặc bấm một khối để thêm bài mới."
+      "selectHint": "Chọn một bài tập ở danh sách bên trái, hoặc bấm một khối để thêm bài mới.",
+      "createWithAi": "Tạo bằng AI"
     },
     "studio": {
       "back": "Tất cả khoá học",
@@ -2147,6 +2166,62 @@
       "renameHint": "Đổi tên phần hay chuyển câu sang phần khác: mở câu và sửa ô Phần.",
       "material": "Tài liệu",
       "notGraded": "Không chấm"
+    },
+    "aiGenerate": {
+      "breadcrumb": "Đường dẫn",
+      "crumb": "Tạo bằng AI",
+      "title": "Tạo bài học bằng AI",
+      "subtitle": "Tải giáo án PDF hoặc dán link bài đọc. AI soạn bài tập trong khoảng 30 giây, bạn duyệt trước khi lưu.",
+      "lessonNotFound": "Không tìm thấy bài học. Có thể người khác vừa xoá, hãy tải lại trang.",
+      "backToCourse": "Về khoá học",
+      "backToLesson": "Về bài học",
+      "unavailable": "Tính năng tạo bài bằng AI đang tắt. Liên hệ Moov nếu bạn cần dùng.",
+      "source": {
+        "title": "1. Nguồn",
+        "pdf": "Tải file PDF lên",
+        "pdfHint": "PDF giáo án hoặc bài đọc, tối đa 10MB, có chữ (bản scan thành ảnh không đọc được).",
+        "choose": "Chọn file PDF",
+        "change": "Đổi file",
+        "remove": "Bỏ file",
+        "size": "{mb} MB",
+        "pdfInvalid": "Chọn một file PDF không quá 10MB.",
+        "url": "Hoặc dán link bài đọc",
+        "urlHint": "Chỉ nhận link https công khai.",
+        "text": "Hoặc dán nội dung bài đọc"
+      },
+      "request": {
+        "title": "2. Yêu cầu",
+        "addTo": "Thêm vào bài học: {lesson}",
+        "topic": "Chủ đề (tuỳ chọn)",
+        "instructions": "Hướng dẫn thêm cho AI (tuỳ chọn)",
+        "section": "Phần của đề thi (tuỳ chọn)",
+        "types": "Loại bài tập ({count}/{max} bài)",
+        "less": "Giảm {type}",
+        "more": "Tăng {type}"
+      },
+      "generate": "Tạo bài",
+      "generating": "AI đang soạn…",
+      "review": {
+        "title": "3. Duyệt đề xuất",
+        "empty": "Bài AI soạn sẽ hiện ở đây để bạn chọn. Chưa có bài nào được thêm vào bài học cho tới khi bạn bấm Lưu.",
+        "running": "AI đang soạn bài, thường mất 30 giây tới vài phút. Bạn có thể ở lại trang này.",
+        "chosen": "{n}/{total} đã chọn",
+        "selectAll": "Chọn tất cả",
+        "clearAll": "Bỏ chọn tất cả",
+        "someFailed": "{n} bài AI không soạn được. Bạn có thể tạo lại các bài đó sau.",
+        "save": "Lưu {n} bài vào bài học",
+        "saveHint": "Sửa nội dung sau khi lưu, ở trình soạn bài."
+      },
+      "jobError": {
+        "FAILED": "AI không tạo được bài. Hãy thử lại sau, hoặc bổ sung nội dung nguồn.",
+        "UPSTREAM_ERROR": "Dịch vụ AI đang gặp sự cố. Hãy thử lại sau ít phút.",
+        "NO_CREDIT": "Hệ thống AI tạm hết lượt. Hãy liên hệ Moov.",
+        "NOT_CONFIGURED": "Tính năng AI chưa được cấu hình. Hãy liên hệ Moov.",
+        "INVALID_OUTPUT": "AI trả về bài chưa hợp lệ. Hãy thử lại hoặc bổ sung nội dung nguồn.",
+        "ACTIVITY_GENERATION_INVALID": "AI không tạo được bài hợp lệ. Hãy bổ sung nội dung nguồn hoặc thử lại.",
+        "ACTIVITY_TYPE_NOT_SUPPORTED": "Loại bài này chưa được AI hỗ trợ.",
+        "AI_OFF": "Tính năng AI đang tắt."
+      }
     }
   },
   "site": {

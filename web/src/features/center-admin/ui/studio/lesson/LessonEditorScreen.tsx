@@ -14,6 +14,7 @@ import { StatusPill } from '@/shared/ui/StatusPill';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { courseStatus, examHref, findLesson, sectionNames, useCourseEdit, useCourseTree, type CourseTree } from '../courseTree';
 import { LessonActions } from '../LessonActions';
+import { useAiStatus } from '../ai/aiGenerate';
 import { ActivityListPanel } from './ActivityListPanel';
 import { ActivityProperties, type SaveState } from './ActivityProperties';
 import { BlockPalette } from './BlockPalette';
@@ -38,6 +39,7 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
   const pathname = usePathname();
   const params = useSearchParams();
   const tree = useCourseTree(courseId);
+  const ai = useAiStatus();
   const { key, run, startPublish, publishedVersion, publishing, busy, error } = useCourseEdit(courseId);
   // Mở thẳng một bài mới khi đi từ "Thêm câu" của màn soạn đề (`?add=MCQ&section=Listening`).
   const [adding, setAdding] = useState<ActivityType | null>(() => {
@@ -173,6 +175,11 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
             className="text-sm font-medium text-accent-ink underline-offset-2 hover:underline"
           >
             {t('backToExam')}
+          </Link>
+        ) : null}
+        {ai.data?.available ? (
+          <Link href={`${pathname}/ai`} className="inline-flex h-10 items-center rounded-[var(--radius-control)] border border-control bg-surface px-4 text-sm font-medium text-ink hover:bg-raised">
+            {t('createWithAi')}
           </Link>
         ) : null}
         <StatusPill tone={status === 'published' ? 'positive' : status === 'changed' ? 'warning' : 'neutral'}>{tStudio(`status.${status}`, { version: course.publishedVersion ?? 0 })}</StatusPill>

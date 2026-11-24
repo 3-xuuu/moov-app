@@ -1,0 +1,328 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useMemo, useRef, useState } from 'react';
+import { Button } from '@/shared/ui/Button';
+import { Notice } from '@/shared/ui/Notice';
+import { TextField } from '@/shared/ui/TextField';
+import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { useShellCrumb } from '@/shared/ui/shellCrumb';
+import { findLesson, useCourseTree } from '../courseTree';
+import { AI_TYPES, PDF_MAX_BYTES, summarize, useAiJob, useAiStatus, useSaveDrafts, useStartGenerate, type AiDraft, type AiType } from './aiGenerate';
+
+const TEXTAREA =
+  'block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none transition-colors placeholder:text-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent';
+
+/**
+ * Tạo bài học bằng AI (Figma V6-04): 1. Nguồn (PDF, link hay chữ dán), 2. Yêu cầu (chủ đề, hướng dẫn, loại và số bài), 3. Duyệt đề xuất
+ * (chọn bản nháp rồi lưu một lần vào bài học). AI chạy ở nền (job); mã job nằm trên URL (`?job=`) nên tải lại trang không mất. Bản nháp chưa lưu
+ * thì chưa vào bài học: giáo viên sửa sau khi lưu, ở trình soạn bài thường.
+ */
+export function AiGenerateScreen({ courseId, lessonId }: { courseId: string; lessonId: string }) {
+  const t = useTranslations('centerAdmin.aiGenerate');
+  const tType = useTranslations('centerAdmin.activityType');
+  const tCommon = useTranslations('common');
+  const errorText = useErrorMessage();
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const tree = useCourseTree(courseId);
+  const status = useAiStatus();
+  const start = useStartGenerate();
+  const save = useSaveDrafts(courseId, lessonId);
+  const jobId = params.get('job');
+  const job = useAiJob(jobId);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const [pdf, setPdf] = useState<File | null>(null);
+  const [pdfError, setPdfError] = useState(false);
+  const [url, setUrl] = useState('');
+  const [text, setText] = useState('');
+  const [topic, setTopic] = useState('');
+  const [instructions, setInstructions] = useState('');
+  const [section, setSection] = useState('');
+  const [counts, setCounts] = useState<Record<AiType, number>>({ MCQ: 2, FILL_BLANK: 1, MATCH: 0, ORDER: 0, FLASHCARD: 0 });
+  // Bản nháp bị bỏ chọn (mặc định chọn hết); lưu theo chỉ số nên không mất khi job hỏi lại.
+  const [unchecked, setUnchecked] = useState<Set<number>>(new Set());
+  useShellCrumb(tree.data?.title);
+
+  const maxItems = status.data?.maxItems ?? 5;
+  const total = AI_TYPES.reduce((sum, type) => sum + counts[type], 0);
+  const lesson = tree.data ? findLesson(tree.data, lessonId)?.lesson : undefined;
+  const exam = lesson?.kind === 'EXAM';
+  const back = `/admin/courses/${courseId}/lessons/${lessonId}`;
+  const hasInput = pdf != null || url.trim() !== '' || text.trim() !== '' || topic.trim() !== '' || instructions.trim() !== '';
+  // `job.isPending` (có mã job, chưa có dữ liệu) cũng là đang chạy: nếu không, nút Tạo bài sáng lại trong lúc job mới chưa tải xong và bấm đúp ra 409.
+  const running = start.isPending || (jobId != null && job.isPending) || job.data?.status === 'PENDING' || job.data?.status === 'RUNNING';
+  // Chỉ nhận bản nháp của job thuộc bài học này: `?job=` của bài khác thì không cho lưu vào đây.
+  const drafts = useMemo(() => (job.data?.status === 'DONE' && job.data.lessonId === lessonId ? job.data.drafts : []), [job.data, lessonId]);
+  const chosen = drafts.filter((d) => !unchecked.has(d.index));
+
+  if (tree.isPending || status.isPending) return <p className="text-sm text-muted">{tCommon('loading')}</p>;
+  if (tree.isError || !tree.data || !lesson) {
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <Notice tone="error">{tree.isError ? errorText(tree.error) : t('lessonNotFound')}</Notice>
+        <Link href={`/admin/courses/${courseId}`} className="text-sm font-medium text-accent-ink underline-offset-2 hover:underline">
+          {t('backToCourse')}
+        </Link>
+      </div>
+    );
+  }
+  if (!status.data?.available) {
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <Notice tone="info">{t('unavailable')}</Notice>
+        <Link href={back} className="text-sm font-medium text-accent-ink underline-offset-2 hover:underline">
+          {t('backToLesson')}
+        </Link>
+      </div>
+    );
+  }
+
+  function pickPdf(file: File | null) {
+    setPdfError(false);
+    // Xoá giá trị ô file: không thì chọn lại đúng file vừa bỏ sẽ không phát sự kiện change.
+    if (fileInput.current) fileInput.current.value = '';
+    if (file && (file.size > PDF_MAX_BYTES || (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')))) {
+      setPdfError(true);
+      setPdf(null);
+      return;
+    }
+    setPdf(file);
+  }
+
+  function setCount(type: AiType, delta: number) {
+    setCounts((current) => {
+      const next = Math.max(0, current[type] + delta);
+      const others = AI_TYPES.reduce((sum, key) => sum + (key === type ? 0 : current[key]), 0);
+      return next + others > maxItems ? current : { ...current, [type]: next };
+    });
+  }
+
+  async function generate() {
+    // Trần có thể thấp hơn mặc định 3 bài của form (setting ai.studio_max_items hạ xuống): cắt bớt thay vì gửi lên để nhận 400.
+    let room = maxItems;
+    const types = AI_TYPES.flatMap((type) => {
+      const n = Math.min(counts[type], room);
+      room -= n;
+      return Array<AiType>(n).fill(type);
+    });
+    if (types.length === 0) return;
+    setUnchecked(new Set());
+    save.reset();
+    const created = await start.mutateAsync({ courseId, lessonId, types, topic, instructions, sourceText: text, sourceUrl: url, section: exam ? section : '', pdf });
+    router.replace(`${pathname}?${new URLSearchParams({ job: created.id }).toString()}`, { scroll: false });
+  }
+
+  async function saveChosen(picked: AiDraft[]) {
+    await save.mutateAsync(picked);
+    // Bỏ `?job=` khỏi lịch sử trước khi đi: bấm Back mà còn job thì bản nháp đã lưu hiện lại và lưu lần nữa sẽ nhân đôi bài.
+    router.replace(pathname, { scroll: false });
+    router.push(back);
+  }
+
+  const failure = job.data?.status === 'FAILED' ? (job.data.errorCode ?? 'FAILED') : null;
+
+  return (
+    <div>
+      <nav aria-label={t('breadcrumb')} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+        <Link href={`/admin/courses/${courseId}`} className="underline-offset-2 hover:underline">
+          {tree.data.title}
+        </Link>
+        <span aria-hidden="true">›</span>
+        <Link href={back} className="underline-offset-2 hover:underline">
+          {lesson.title}
+        </Link>
+        <span aria-hidden="true">›</span>
+        <b className="font-semibold text-ink">{t('crumb')}</b>
+      </nav>
+      <h1 className="mt-3 text-2xl font-semibold">{t('title')}</h1>
+      <p className="mt-1 max-w-[62ch] text-sm text-muted">{t('subtitle')}</p>
+
+      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="flex flex-col gap-8">
+          <section aria-labelledby="ai-source">
+            <h2 id="ai-source" className="text-base font-semibold">
+              {t('source.title')}
+            </h2>
+            <div className="mt-3 rounded-[var(--radius-card)] border border-dashed border-control bg-surface p-4">
+              <input
+                ref={fileInput}
+                type="file"
+                accept="application/pdf,.pdf"
+                className="sr-only"
+                aria-label={t('source.pdf')}
+                onChange={(event) => pickPdf(event.target.files?.[0] ?? null)}
+              />
+              {pdf ? (
+                <p className="text-sm">
+                  <b className="font-semibold">{pdf.name}</b> <span className="text-muted">· {t('source.size', { mb: (pdf.size / 1024 / 1024).toFixed(1) })}</span>
+                </p>
+              ) : (
+                <p className="text-sm text-muted">{t('source.pdfHint')}</p>
+              )}
+              <div className="mt-3 flex gap-2">
+                <Button onClick={() => fileInput.current?.click()} disabled={running}>
+                  {pdf ? t('source.change') : t('source.choose')}
+                </Button>
+                {pdf ? (
+                  <Button variant="ghost" onClick={() => pickPdf(null)} disabled={running}>
+                    {t('source.remove')}
+                  </Button>
+                ) : null}
+              </div>
+              {pdfError ? <p className="mt-2 text-xs text-negative">{t('source.pdfInvalid')}</p> : null}
+            </div>
+            <TextField className="mt-4" label={t('source.url')} hint={t('source.urlHint')} type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} disabled={running} />
+            <label htmlFor="ai-text" className="mb-2 mt-4 block text-sm font-medium">
+              {t('source.text')}
+            </label>
+            <textarea id="ai-text" rows={4} className={TEXTAREA} value={text} maxLength={status.data.sourceMaxChars} onChange={(e) => setText(e.target.value)} disabled={running} />
+          </section>
+
+          <section aria-labelledby="ai-request">
+            <h2 id="ai-request" className="text-base font-semibold">
+              {t('request.title')}
+            </h2>
+            <p className="mt-1 text-sm text-muted">{t('request.addTo', { lesson: lesson.title ?? '' })}</p>
+            <TextField className="mt-3" label={t('request.topic')} maxLength={300} value={topic} onChange={(e) => setTopic(e.target.value)} disabled={running} />
+            <label htmlFor="ai-instructions" className="mb-2 mt-4 block text-sm font-medium">
+              {t('request.instructions')}
+            </label>
+            <textarea id="ai-instructions" rows={3} className={TEXTAREA} maxLength={2000} value={instructions} onChange={(e) => setInstructions(e.target.value)} disabled={running} />
+            {exam ? <TextField className="mt-4" label={t('request.section')} maxLength={60} value={section} onChange={(e) => setSection(e.target.value)} disabled={running} /> : null}
+            <fieldset className="mt-4">
+              <legend className="mb-2 text-sm font-medium">{t('request.types', { count: total, max: maxItems })}</legend>
+              <ul className="flex flex-col gap-2">
+                {AI_TYPES.map((type) => (
+                  <li key={type} className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2">
+                    <span className="text-sm">{tType(type)}</span>
+                    <span className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label={t('request.less', { type: tType(type) })}
+                        disabled={running || counts[type] === 0}
+                        onClick={() => setCount(type, -1)}
+                        className="size-9 rounded-[var(--radius-control)] border border-control text-lg leading-none hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent"
+                      >
+                        −
+                      </button>
+                      <output aria-live="polite" className="w-5 text-center text-sm font-semibold tabular-nums">
+                        {counts[type]}
+                      </output>
+                      <button
+                        type="button"
+                        aria-label={t('request.more', { type: tType(type) })}
+                        disabled={running || total >= maxItems}
+                        onClick={() => setCount(type, 1)}
+                        className="size-9 rounded-[var(--radius-control)] border border-control text-lg leading-none hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent"
+                      >
+                        +
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
+            {start.isError ? (
+              <div className="mt-3">
+                <Notice tone="error">{errorText(start.error)}</Notice>
+              </div>
+            ) : null}
+            <Button className="mt-4" variant="primary" pending={running} disabled={total === 0 || !hasInput || pdfError} onClick={() => void generate().catch(() => undefined)}>
+              {running ? t('generating') : t('generate')}
+            </Button>
+          </section>
+        </div>
+
+        <section aria-labelledby="ai-review" aria-live="polite">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="ai-review" className="text-base font-semibold">
+              {t('review.title')}
+            </h2>
+            {drafts.length > 0 ? (
+              <div className="flex items-center gap-3 text-sm">
+                <span className="text-muted">{t('review.chosen', { n: chosen.length, total: drafts.length })}</span>
+                <button
+                  type="button"
+                  className="font-medium text-accent-ink underline-offset-2 hover:underline"
+                  onClick={() => setUnchecked(chosen.length === drafts.length ? new Set(drafts.map((d) => d.index)) : new Set())}
+                >
+                  {chosen.length === drafts.length ? t('review.clearAll') : t('review.selectAll')}
+                </button>
+              </div>
+            ) : null}
+          </div>
+
+          {!jobId && !start.isPending ? <p className="mt-3 rounded-[var(--radius-card)] border border-dashed border-control p-6 text-sm text-muted">{t('review.empty')}</p> : null}
+          {running ? <Notice tone="info">{t('review.running')}</Notice> : null}
+          {job.isError && !job.data ? (
+            <div className="mt-3">
+              <Notice tone="error">{errorText(job.error)}</Notice>
+            </div>
+          ) : null}
+          {failure ? (
+            <div className="mt-3">
+              <Notice tone="error">{t.has(`jobError.${failure}`) ? t(`jobError.${failure}`) : t('jobError.FAILED')}</Notice>
+            </div>
+          ) : null}
+
+          {drafts.length > 0 ? (
+            <>
+              {job.data && job.data.failed.length > 0 ? (
+                <div className="mt-3">
+                  <Notice tone="warning">{t('review.someFailed', { n: job.data.failed.length })}</Notice>
+                </div>
+              ) : null}
+              <ul className="mt-3 flex flex-col divide-y divide-control rounded-[var(--radius-card)] border border-control bg-surface">
+                {drafts.map((draft) => {
+                  const detail = summarize(draft.type, draft.content);
+                  const id = `ai-draft-${draft.index}`;
+                  return (
+                    <li key={draft.index}>
+                      <label htmlFor={id} className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-raised">
+                        <input
+                          id={id}
+                          type="checkbox"
+                          className="mt-1 size-5 shrink-0 accent-[var(--color-accent)]"
+                          checked={!unchecked.has(draft.index)}
+                          onChange={(event) =>
+                            setUnchecked((current) => {
+                              const next = new Set(current);
+                              if (event.target.checked) next.delete(draft.index);
+                              else next.add(draft.index);
+                              return next;
+                            })
+                          }
+                        />
+                        <span className="min-w-0">
+                          <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted">{tType(draft.type)}</span>
+                          <span className="block text-sm font-medium">{draft.title}</span>
+                          {detail ? <span className="mt-0.5 block line-clamp-2 text-[13px] text-muted">{detail}</span> : null}
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+              {save.isError ? (
+                <div className="mt-3">
+                  <Notice tone="error">{errorText(save.error)}</Notice>
+                </div>
+              ) : null}
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <Button variant="primary" pending={save.isPending} disabled={chosen.length === 0} onClick={() => void saveChosen(chosen).catch(() => undefined)}>
+                  {t('review.save', { n: chosen.length })}
+                </Button>
+                <span className="text-xs text-muted">{t('review.saveHint')}</span>
+              </div>
+            </>
+          ) : null}
+        </section>
+      </div>
+    </div>
+  );
+}
