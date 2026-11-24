@@ -147,7 +147,7 @@ class StudioSourcesTest {
             assertThatThrownBy(() -> sources.fromFile(file, 1000)).isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("FILE_TYPE_UNSUPPORTED"));
         }
         assertThatThrownBy(() -> sources.fromFile("   \n ".getBytes(), 1000)).isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("SOURCE_EMPTY"));
-        assertThatThrownBy(() -> sources.fromFile(new byte[11 * 1024 * 1024], 1000)).isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("FILE_INVALID"));
+        assertThatThrownBy(() -> sources.fromFile(new byte[21 * 1024 * 1024], 1000)).isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("FILE_INVALID"));
     }
 
     @Test

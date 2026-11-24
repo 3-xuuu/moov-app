@@ -30,7 +30,7 @@ import java.util.UUID;
 
 /**
  * AI sinh bài cho Studio (V6-04, B19). Giáo viên của trung tâm (host): tạo job (202), hỏi lại trạng thái, rồi lưu các bản nháp chọn bằng
- * {@code POST /api/admin/courses/{c}/lessons/{l}/activities/batch} (module content). Nguồn là chữ dán, link https hoặc file (PDF, DOCX, PPTX, XLSX, TXT, MD, CSV, HTML; ≤ 10MB; multipart).
+ * {@code POST /api/admin/courses/{c}/lessons/{l}/activities/batch} (module content). Nguồn là chữ dán, link https hoặc file (PDF, DOCX, PPTX, XLSX, TXT, MD, CSV, HTML; ≤ 20MB; multipart).
  */
 @RestController
 @RequestMapping("/api/admin/ai")
@@ -72,7 +72,7 @@ class StudioController {
         MultipartFile part = UploadedFile.require(http, "request");
         MultipartFile file = UploadedFile.require(http, "file");
         if (file.getSize() > StudioSources.MAX_FILE_BYTES) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "File phải có dung lượng từ 1 byte tới 10MB.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "File phải có dung lượng từ 1 byte tới 20MB.");
         }
         GenerateRequest request;
         try {

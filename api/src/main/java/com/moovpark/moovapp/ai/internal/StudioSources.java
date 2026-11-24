@@ -47,7 +47,7 @@ import java.util.regex.Pattern;
 @Component
 class StudioSources {
 
-    static final long MAX_FILE_BYTES = 10L * 1024 * 1024;
+    static final long MAX_FILE_BYTES = 20L * 1024 * 1024;
     /** Chống zip bomb ở DOCX, PPTX, XLSX: mỗi phần tối đa 20MB, cả file tối đa 40MB sau giải nén, tối đa 3000 phần. */
     static final int MAX_ZIP_ENTRY_BYTES = 20 * 1024 * 1024;
     static final int MAX_ZIP_TOTAL_BYTES = 40 * 1024 * 1024;
@@ -56,7 +56,7 @@ class StudioSources {
     static final int MAX_FETCH_BYTES = 2 * 1024 * 1024;
     static final int MAX_REDIRECTS = 3;
 
-    // Các regex HTML phải chạy tuyến tính: file HTML tải lên tới 10MB, mà `<[^>]*>` hay `.*?</script>` không có điểm dừng sẽ quét tới hết chuỗi ở MỖI dấu `<`
+    // Các regex HTML phải chạy tuyến tính: file HTML tải lên tới 20MB, mà `<[^>]*>` hay `.*?</script>` không có điểm dừng sẽ quét tới hết chuỗi ở MỖI dấu `<`
     // (bình phương). `[^<>]` dừng ngay ở dấu `<` kế tiếp; thẻ script, style không đóng thì ăn tới hết tài liệu (như trình duyệt) nên chỉ khớp một lần.
     private static final Pattern SCRIPTS = Pattern.compile("(?is)<(script|style|noscript|svg)[^<>]*>.*?(?:</\\1\\s*>|\\z)");
     private static final Pattern TAGS = Pattern.compile("(?s)<[^<>]*>");
@@ -92,7 +92,7 @@ class StudioSources {
      */
     String fromFile(byte[] file, int maxChars) {
         if (file.length == 0 || file.length > MAX_FILE_BYTES) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "File phải có dung lượng từ 1 byte tới 10MB.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "File phải có dung lượng từ 1 byte tới 20MB.");
         }
         if (startsWith(file, "%PDF-")) {
             return requireText(clean(pdfText(file)), maxChars);
@@ -110,9 +110,9 @@ class StudioSources {
             throw unsupported();
         }
         String head = text.stripLeading();
-        // Chỉ xét phần đầu cho việc nhận dạng HTML (khớp trên cả file 10MB không cần thiết).
+        // Chỉ xét phần đầu cho việc nhận dạng HTML (khớp trên cả file 20MB không cần thiết).
         boolean html = HTML_START.matcher(head.substring(0, Math.min(head.length(), 200))).matches();
-        // HTML cắt ở trần như link (2MB): chữ nguồn vốn đã bị cắt theo trần ký tự, không cần dựng hết 10MB thẻ.
+        // HTML cắt ở trần như link (2MB): chữ nguồn vốn đã bị cắt theo trần ký tự, không cần dựng hết 20MB thẻ.
         return requireText(clean(html ? htmlToText(text.length() > MAX_FETCH_BYTES ? text.substring(0, MAX_FETCH_BYTES) : text) : text), maxChars);
     }
 

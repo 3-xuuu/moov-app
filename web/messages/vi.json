@@ -131,7 +131,7 @@
     "SOURCE_FETCH_FAILED": "Không tải được trang từ link này. Hãy kiểm tra link hoặc dán nội dung vào.",
     "JOB_NOT_FOUND": "Không tìm thấy công việc AI này.",
     "INVALID_REQUEST": "Cần chủ đề, hướng dẫn hoặc nguồn (chữ, link, file), và chọn ít nhất một bài.",
-    "FILE_INVALID": "Không đọc được file (hỏng, có mật khẩu hoặc quá 10MB).",
+    "FILE_INVALID": "Không đọc được file (hỏng, có mật khẩu hoặc quá 20MB).",
     "FILE_TYPE_UNSUPPORTED": "Chưa đọc được loại file này. Dùng PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML. Ảnh, Word và PowerPoint cũ thì lưu lại thành PDF hay DOCX."
   },
   "platform": {
@@ -2188,8 +2188,8 @@
         "urlHint": "Chỉ nhận link https công khai.",
         "text": "Hoặc dán nội dung bài đọc",
         "file": "Tải file lên",
-        "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV hoặc HTML, tối đa 10MB, có chữ (ảnh và bản scan thành ảnh không đọc được).",
-        "fileInvalid": "Chọn file PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML không quá 10MB."
+        "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV hoặc HTML, tối đa 20MB, có chữ (ảnh và bản scan thành ảnh không đọc được).",
+        "fileInvalid": "Chọn file PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML không quá 20MB."
       },
       "request": {
         "title": "2. Yêu cầu",

@@ -131,7 +131,7 @@
     "SOURCE_FETCH_FAILED": "Could not load that page. Check the link or paste the text instead.",
     "JOB_NOT_FOUND": "This AI job was not found.",
     "INVALID_REQUEST": "Provide a topic, instructions or a source (text, link, file) and choose at least one activity.",
-    "FILE_INVALID": "The file could not be read (damaged, password-protected or over 10MB).",
+    "FILE_INVALID": "The file could not be read (damaged, password-protected or over 20MB).",
     "FILE_TYPE_UNSUPPORTED": "This file type cannot be read. Use PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML. For images and old Word or PowerPoint, save again as PDF or DOCX."
   },
   "platform": {
@@ -2188,8 +2188,8 @@
         "urlHint": "Public https links only.",
         "text": "Or paste the reading text",
         "file": "Upload a file",
-        "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV or HTML, up to 10MB, with real text (images and scanned pages cannot be read).",
-        "fileInvalid": "Choose a PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML file up to 10MB."
+        "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV or HTML, up to 20MB, with real text (images and scanned pages cannot be read).",
+        "fileInvalid": "Choose a PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML file up to 20MB."
       },
       "request": {
         "title": "2. Request",

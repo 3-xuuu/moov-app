@@ -27,7 +27,7 @@ export type AiType = (typeof AI_TYPES)[number];
 /** Loại file nhận (api đọc theo nội dung, đuôi chỉ để lọc ở ô chọn file): PDF, Word, PowerPoint, Excel (đời mới), văn bản. */
 export const FILE_EXTENSIONS = ['.pdf', '.docx', '.pptx', '.xlsx', '.txt', '.md', '.csv', '.html', '.htm'] as const;
 export const FILE_ACCEPT = FILE_EXTENSIONS.join(',');
-export const FILE_MAX_BYTES = 10 * 1024 * 1024;
+export const FILE_MAX_BYTES = 20 * 1024 * 1024;
 
 export function isSupportedFile(file: File): boolean {
   const name = file.name.toLowerCase();
