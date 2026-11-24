@@ -2,6 +2,7 @@ package com.moovpark.moovapp.storage;
 
 import java.io.InputStream;
 import java.time.Duration;
+import java.util.Optional;
 
 /**
  * API công khai của module {@code storage}: cổng ra nơi lưu file (plan mục 4.8). Prod là GCS, dev và test là thư mục trên máy
@@ -21,6 +22,9 @@ public interface FileStorage {
      * @return URL dùng được ngay trên trình duyệt và không hết hạn: điện thoại lưu icon lúc cài app (plan mục 4.8)
      */
     String putPublic(String key, byte[] content, String contentType);
+
+    /** Đọc file công khai nội bộ (PDF thẻ in). Không trả URL cho người dùng và không gọi qua internet. */
+    Optional<byte[]> readPublic(String key);
 
     /**
      * Lưu một file vào bucket riêng tư, ghi đè nếu đã có. Đọc từ luồng, không giữ cả file trong RAM (file tới 20MB, heap

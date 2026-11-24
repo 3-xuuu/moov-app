@@ -71,6 +71,17 @@ class LocalFileStorage implements FileStorage {
     }
 
     @Override
+    public Optional<byte[]> readPublic(String key) {
+        return resolve(root, key).flatMap(path -> {
+            try {
+                return Files.exists(path) ? Optional.of(Files.readAllBytes(path)) : Optional.empty();
+            } catch (IOException e) {
+                throw new UncheckedIOException("Không đọc được file " + key, e);
+            }
+        });
+    }
+
+    @Override
     public void putPrivate(String key, InputStream content, long length, String contentType) {
         Path target = resolve(privateRoot, key).orElseThrow(() -> new IllegalArgumentException("Key không hợp lệ: " + key));
         Path temp = null;

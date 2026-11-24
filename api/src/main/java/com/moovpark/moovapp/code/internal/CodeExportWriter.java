@@ -7,6 +7,7 @@ import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import com.moovpark.moovapp.shared.AppUrls;
+import com.moovpark.moovapp.content.WorldPrintImages;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -81,9 +82,11 @@ class CodeExportWriter {
     private static final String FONT_BOLD = "fonts/BeVietnamPro-Bold.ttf";
 
     private final AppUrls urls;
+    private final WorldPrintImages worlds;
 
-    CodeExportWriter(AppUrls urls) {
+    CodeExportWriter(AppUrls urls, WorldPrintImages worlds) {
         this.urls = urls;
+        this.worlds = worlds;
     }
 
     // ── Excel ─────────────────────────────────────────────────────────────────
@@ -170,9 +173,13 @@ class CodeExportWriter {
     }
 
     /** Ảnh hành tinh của thế giới; null nếu khoá chưa chọn thế giới hoặc không có file (thế giới mới chưa thêm ảnh): thẻ vẫn in được. */
-    private static PDImageXObject worldImage(PDDocument document, String world) throws IOException {
-        if (world == null || !world.matches("[a-z]+")) {
+    private PDImageXObject worldImage(PDDocument document, String world) throws IOException {
+        if (world == null || !world.matches("[a-z][a-z0-9-]{1,19}")) {
             return null;
+        }
+        var uploaded = worlds.printImage(world);
+        if (uploaded.isPresent()) {
+            return PDImageXObject.createFromByteArray(document, uploaded.get(), world);
         }
         ClassPathResource resource = new ClassPathResource("pdf/worlds/" + world + ".png");
         if (!resource.exists()) {

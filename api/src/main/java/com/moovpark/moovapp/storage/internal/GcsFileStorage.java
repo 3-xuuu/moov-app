@@ -6,6 +6,7 @@ import com.google.auth.oauth2.ServiceAccountCredentials;
 import com.google.cloud.WriteChannel;
 import com.google.cloud.http.HttpTransportOptions;
 import com.google.cloud.storage.BlobId;
+import com.google.cloud.storage.Blob;
 import com.google.cloud.storage.BlobInfo;
 import com.google.cloud.storage.Storage;
 import com.google.cloud.storage.StorageOptions;
@@ -23,6 +24,7 @@ import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -92,6 +94,12 @@ class GcsFileStorage implements FileStorage {
         storage.create(info, content);
         // Cùng origin với URL ký (MEDIA_ORIGIN trong CSP của web). URL đầy đủ được lưu ở centers.logo_url.
         return "https://storage.googleapis.com/" + publicBucket + "/" + key;
+    }
+
+    @Override
+    public Optional<byte[]> readPublic(String key) {
+        Blob blob = storage.get(BlobId.of(publicBucket, StorageKeys.require(key)));
+        return blob == null ? Optional.empty() : Optional.of(blob.getContent());
     }
 
     @Override

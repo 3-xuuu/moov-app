@@ -56,12 +56,12 @@ class CourseTreeController {
     static final int MAX_LEVEL_LENGTH = 20;
 
     /**
-     * @param world            một trong các thế giới của V27 ({@code ck_courses_world}); null = giữ nguyên
+     * @param world            slug một thế giới đang hiện; null = giữ nguyên
      * @param teachingLanguage {@code en} hoặc {@code vi}; null = giữ nguyên
      * @param levels           nhãn cấp độ theo thứ tự; null = giữ nguyên, danh sách rỗng = bỏ hết
      */
     record UpdateCourseRequest(@NotBlank @Size(max = 200) String title, @Size(max = 2000) String description,
-                               @Pattern(regexp = "sky|jungle|ocean|pyramid|space|robot|ice|castle", message = "Thế giới không hợp lệ.") String world,
+                               @Pattern(regexp = "[a-z][a-z0-9-]{1,19}", message = "Thế giới không hợp lệ.") String world,
                                @Pattern(regexp = "en|vi", message = "Ngôn ngữ dạy không hợp lệ.") String teachingLanguage,
                                @Size(max = MAX_LEVELS, message = "Tối đa 6 cấp độ.")
                                List<@NotBlank(message = "Cấp độ không được để trống.") @Size(max = MAX_LEVEL_LENGTH, message = "Mỗi cấp độ tối đa 20 ký tự.") String> levels) {

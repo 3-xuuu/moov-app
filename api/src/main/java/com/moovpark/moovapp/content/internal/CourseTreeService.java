@@ -62,12 +62,14 @@ class CourseTreeService {
     private final CenterStatusGuard centerStatus;
     private final PlatformSettings settings;
     private final AuditLog audit;
+    private final WorldService worlds;
 
-    CourseTreeService(JdbcClient jdbc, CenterStatusGuard centerStatus, PlatformSettings settings, AuditLog audit) {
+    CourseTreeService(JdbcClient jdbc, CenterStatusGuard centerStatus, PlatformSettings settings, AuditLog audit, WorldService worlds) {
         this.jdbc = jdbc;
         this.centerStatus = centerStatus;
         this.settings = settings;
         this.audit = audit;
+        this.worlds = worlds;
     }
 
     // ── Đọc ───────────────────────────────────────────────────────────────────
@@ -140,6 +142,9 @@ class CourseTreeService {
     CourseTree updateCourse(UUID centerId, UUID courseId, String title, String description, String world, String teachingLanguage,
                             List<String> levels) {
         lockCourse(centerId, courseId);
+        if (world != null && !worlds.isActive(world)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "WORLD_UNAVAILABLE", "Thế giới không tồn tại hoặc đang ẩn.");
+        }
         // Chỉ tên, mô tả và thế giới nằm trong bản xuất bản; ngôn ngữ dạy và cấp độ thì chưa (V35). Đổi riêng hai thứ sau, hay lưu lại đúng
         // giá trị cũ, không được đánh dấu "có thay đổi chưa xuất bản": xuất bản lại sẽ ra đúng bản cũ.
         boolean publishedFieldsChanged = jdbc.sql("""
