@@ -56,6 +56,11 @@ final class SettingValidator {
             case "ai.audio_max_seconds" -> integer(key, value, 1, 15); // hợp đồng cổng AI: tối đa 15 giây
             case "ai.log_keep_days" -> integer(key, value, 7, 3_650);
             case "ai.pending_timeout_minutes" -> integer(key, value, 1, 1_440);
+            // B19: sinh bài ở Studio (Moov trả tiền AI). 100.000 ký tự là trần của ai-service; mỗi bài một lần gọi AI nên trần số bài giữ job trong 60 giây x số bài.
+            case "ai.studio_jobs_per_day" -> integer(key, value, 1, 1_000);
+            case "ai.studio_max_items" -> integer(key, value, 1, 20);
+            case "ai.studio_source_max_chars" -> integer(key, value, 1_000, 100_000);
+            case "ai.studio_job_keep_days" -> integer(key, value, 1, 90);
             case "ai.pay_link_hours" -> integer(key, value, 1, 720);
             case "ai.payout_min_vnd" -> integer(key, value, 1_000, 1_000_000_000);
             case "ai.orders_per_hour", "ai.checkouts_per_hour", "ai.revenue_actions_per_hour", "ai.public_requests_per_hour" -> integer(key, value, 1, 1_000);

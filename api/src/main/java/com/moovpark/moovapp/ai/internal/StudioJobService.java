@@ -1,0 +1,254 @@
+package com.moovpark.moovapp.ai.internal;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.moovpark.moovapp.content.StudioDrafts;
+import com.moovpark.moovapp.platform.AuditLog;
+import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.shared.error.ApiException;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * AI sinh bài cho Studio (B19, V6-04): nhận yêu cầu của giáo viên, ghi một job rồi trả 202; {@link StudioJobProcessor} gọi AI ở nền. Chi phí do Moov trả (không
+ * trừ credit trung tâm hay học sinh) nên có hạn mức theo ngày cho mỗi trung tâm và mỗi trung tâm một job chạy một lúc. Trung tâm lấy từ HOST: job của trung tâm khác là 404.
+ */
+@Service
+class StudioJobService {
+
+    /** Loại bài ai-service đợt 1 sinh được (CONTENT, NUMERIC, DIALOGUE, WRITING, SPEAKING chưa có): từ chối sớm để khỏi tạo job vô ích. */
+    static final Set<String> TYPES = Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "FLASHCARD");
+
+    private static final Duration DAY = Duration.ofDays(1);
+
+    /**
+     * Yêu cầu sinh bài. Cần ít nhất một trong {@code topic}, {@code instructions}, {@code sourceText}, {@code sourceUrl}, {@code pdf}. Nếu có nhiều nguồn chữ
+     * thì ghép theo thứ tự PDF, link, chữ dán.
+     *
+     * @param types mỗi phần tử là MỘT bài (lặp loại để lấy nhiều bài cùng loại); @param section chỉ cho bài học EXAM
+     */
+    record Command(UUID courseId, UUID lessonId, List<String> types, String topic, String objective, String instructions, String sourceText, String sourceUrl,
+                   byte[] pdf, String subject, Integer learnerAge, String instructionLanguage, Integer points, String section) {
+    }
+
+    /** Một bản nháp giáo viên có thể lưu bằng {@code activities/batch}: đã qua {@code ActivityCodec}, CHƯA lưu. */
+    record Draft(int index, String type, String title, Integer points, String section, JsonNode content) {
+    }
+
+    /** @param failed các bài không tạo được (không có trong {@code drafts}), mã lỗi chung */
+    record Failure(int index, String type, String errorCode) {
+    }
+
+    /** @param status PENDING, RUNNING, DONE hay FAILED; @param errorCode chỉ khi FAILED (mọi bài đều hỏng); @param drafts chỉ có khi đã có bài xong */
+    record Job(UUID id, UUID courseId, UUID lessonId, String status, int total, List<Draft> drafts, List<Failure> failed, String errorCode, Instant createdAt,
+               Instant finishedAt) {
+    }
+
+    private final JdbcClient jdbc;
+    private final ObjectMapper json;
+    private final PlatformSettings settings;
+    private final RateLimiter limiter;
+    private final AuditLog audit;
+    private final AiGateway gateway;
+    private final StudioDrafts drafts;
+    private final StudioSources sources;
+    private final TransactionTemplate tx;
+
+    StudioJobService(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, RateLimiter limiter, AuditLog audit, AiGateway gateway, StudioDrafts drafts,
+                     StudioSources sources, TransactionTemplate tx) {
+        this.jdbc = jdbc;
+        this.json = json;
+        this.settings = settings;
+        this.limiter = limiter;
+        this.audit = audit;
+        this.gateway = gateway;
+        this.drafts = drafts;
+        this.sources = sources;
+        this.tx = tx;
+    }
+
+    /**
+     * @throws ApiException 503 {@code AI_OFF}; 404 {@code LESSON_NOT_FOUND}; 400 {@code ACTIVITY_TYPE_NOT_SUPPORTED}, {@code INVALID_REQUEST}, {@code PDF_INVALID},
+     *                      {@code SOURCE_URL_INVALID}, {@code SOURCE_EMPTY}; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code RATE_LIMITED}; 502 {@code SOURCE_FETCH_FAILED}
+     */
+    Job request(UUID centerId, UUID staffId, Command command) {
+        if (!settings.getBoolean("ai.enabled") || !gateway.canGenerate()) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "AI_OFF", "Tính năng AI đang tắt.");
+        }
+        StudioDrafts.LessonInfo lesson = drafts.lesson(centerId, command.courseId(), command.lessonId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "LESSON_NOT_FOUND", "Không tìm thấy bài học."));
+        List<String> types = validTypes(command.types());
+        if (command.section() != null && !"EXAM".equals(lesson.kind())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Phần (section) chỉ dùng cho bài học là đề thi.");
+        }
+        if (isBlank(command.topic()) && isBlank(command.instructions()) && isBlank(command.sourceText()) && isBlank(command.sourceUrl()) && command.pdf() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Cần chủ đề, hướng dẫn hoặc nguồn (chữ, link, PDF).");
+        }
+        // Có job đang chạy thì báo ngay, TRƯỚC hạn mức (như xuất báo cáo): bấm đúp không ăn hạn mức; chỉ mục duy nhất là chốt cuối khi hai yêu cầu đến cùng lúc.
+        if (active(centerId)) {
+            throw inProgress();
+        }
+        limiter.check(RateLimiter.key("ai-studio:center", centerId.toString()), settings.getInt("ai.studio_jobs_per_day"), DAY);
+        int maxChars = settings.getInt("ai.studio_source_max_chars");
+        String source = joinSources(command, maxChars);
+
+        Map<String, Object> params = new LinkedHashMap<>();
+        params.put("types", types);
+        params.put("lessonKind", lesson.kind());
+        params.put("subject", trimToNull(command.subject(), 60));
+        params.put("level", lesson.level());
+        params.put("learnerAge", command.learnerAge());
+        String teaching = lesson.teachingLanguage();
+        params.put("contentLanguage", teaching);
+        params.put("instructionLanguage", isBlank(command.instructionLanguage()) ? teaching : command.instructionLanguage());
+        params.put("topic", trimToNull(command.topic(), 300));
+        params.put("objective", trimToNull(command.objective(), 1000));
+        params.put("instructions", trimToNull(command.instructions(), 2000));
+        params.put("points", command.points());
+        params.put("section", trimToNull(command.section(), 60));
+        ArrayNode items = json.createArrayNode();
+        for (int i = 0; i < types.size(); i++) {
+            items.add(json.createObjectNode().put("index", i).put("type", types.get(i)).put("status", "PENDING"));
+        }
+        UUID id;
+        try {
+            // Giao dịch ngắn chỉ cho INSERT và nhật ký: đọc PDF hay tải link ở trên là việc chậm, không giữ kết nối DB (AGENTS.md, mục Transaction).
+            id = tx.execute(status -> {
+                UUID created = jdbc.sql("""
+                                INSERT INTO ai_studio_jobs (center_id, requested_by, course_id, lesson_id, params, source_text, result)
+                                VALUES (:center, :staff, :course, :lesson, CAST(:params AS jsonb), :source, CAST(:result AS jsonb)) RETURNING id""")
+                        .param("center", centerId).param("staff", staffId).param("course", command.courseId()).param("lesson", command.lessonId())
+                        .param("params", text(params)).param("source", source).param("result", text(json.createObjectNode().set("items", items)))
+                        .query(UUID.class).single();
+                // Nhật ký chỉ ghi số liệu, không ghi nội dung nguồn.
+                audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "ai.studio_generate", "ai_studio_job", created.toString(),
+                        Map.of("lessonId", command.lessonId().toString(), "types", types, "sourceChars", source == null ? 0 : source.length()));
+                return created;
+            });
+        } catch (DuplicateKeyException e) {
+            throw inProgress();
+        }
+        return get(centerId, id);
+    }
+
+    @Transactional(readOnly = true)
+    Job get(UUID centerId, UUID jobId) {
+        return jdbc.sql(SELECT + " WHERE id = :id AND center_id = :center").param("id", jobId).param("center", centerId).query(this::map).optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "JOB_NOT_FOUND", "Không tìm thấy công việc AI."));
+    }
+
+    /** Các job gần đây của trung tâm, mới nhất trước (tối đa 20). */
+    @Transactional(readOnly = true)
+    List<Job> list(UUID centerId) {
+        return jdbc.sql(SELECT + " WHERE center_id = :center ORDER BY created_at DESC LIMIT 20").param("center", centerId).query(this::map).list();
+    }
+
+    private static final String SELECT = "SELECT id, course_id, lesson_id, status, error_code, result::text AS result, created_at, finished_at FROM ai_studio_jobs";
+
+    private Job map(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
+        JsonNode items = read(rs.getString("result")).path("items");
+        List<Draft> done = new ArrayList<>();
+        List<Failure> failed = new ArrayList<>();
+        for (JsonNode item : items) {
+            int index = item.path("index").asInt();
+            String status = item.path("status").asText();
+            if ("DONE".equals(status)) {
+                JsonNode a = item.path("activity");
+                done.add(new Draft(index, a.path("type").asText(), a.path("title").asText(), a.path("points").isInt() ? a.path("points").asInt() : null,
+                        a.path("section").isTextual() ? a.path("section").asText() : null, a.path("content")));
+            } else if ("FAILED".equals(status)) {
+                failed.add(new Failure(index, item.path("type").asText(), item.path("errorCode").asText("FAILED")));
+            }
+        }
+        java.sql.Timestamp finished = rs.getTimestamp("finished_at");
+        // Bài chưa xong của job còn chạy không phải lỗi: chỉ hiện lỗi khi job đã kết thúc.
+        boolean over = finished != null;
+        return new Job(rs.getObject("id", UUID.class), rs.getObject("course_id", UUID.class), rs.getObject("lesson_id", UUID.class), rs.getString("status"),
+                items.size(), done, over ? failed : List.of(), rs.getString("error_code"), rs.getTimestamp("created_at").toInstant(), over ? finished.toInstant() : null);
+    }
+
+    private boolean active(UUID centerId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM ai_studio_jobs WHERE center_id = :center AND status IN ('PENDING', 'RUNNING'))").param("center", centerId)
+                .query(Boolean.class).single();
+    }
+
+    private static ApiException inProgress() {
+        return new ApiException(HttpStatus.CONFLICT, "STUDIO_JOB_IN_PROGRESS", "Đang có một yêu cầu AI chạy. Đợi nó xong rồi yêu cầu tiếp.");
+    }
+
+    private List<String> validTypes(List<String> requested) {
+        int max = settings.getInt("ai.studio_max_items");
+        if (requested == null || requested.isEmpty() || requested.size() > max) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Chọn từ 1 đến " + max + " bài.");
+        }
+        for (String type : requested) {
+            if (!TYPES.contains(type)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_TYPE_NOT_SUPPORTED", "Chưa hỗ trợ sinh loại " + type + ". Hiện có: " + String.join(", ", TYPES.stream().sorted().toList()) + ".");
+            }
+        }
+        return List.copyOf(requested);
+    }
+
+    /** Ghép nguồn chữ theo thứ tự PDF, link, chữ dán rồi cắt theo trần. Null nếu không có nguồn nào (chỉ chủ đề hay hướng dẫn). */
+    private String joinSources(Command command, int maxChars) {
+        List<String> parts = new ArrayList<>();
+        if (command.pdf() != null) {
+            parts.add(sources.fromPdf(command.pdf(), maxChars));
+        }
+        if (!isBlank(command.sourceUrl())) {
+            parts.add(sources.fromUrl(command.sourceUrl(), maxChars));
+        }
+        if (!isBlank(command.sourceText())) {
+            parts.add(command.sourceText().strip());
+        }
+        if (parts.isEmpty()) {
+            return null;
+        }
+        String joined = String.join("\n\n", parts);
+        return joined.length() > maxChars ? joined.substring(0, maxChars) : joined;
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    private static String trimToNull(String value, int max) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String t = value.strip();
+        return t.length() > max ? t.substring(0, max) : t;
+    }
+
+    private JsonNode read(String text) {
+        try {
+            return json.readTree(text);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("result của job AI không phải JSON", e);
+        }
+    }
+
+    private String text(Object value) {
+        try {
+            return json.writeValueAsString(value);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

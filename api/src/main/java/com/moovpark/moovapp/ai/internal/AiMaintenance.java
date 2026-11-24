@@ -76,6 +76,9 @@ class AiMaintenance {
                             DELETE FROM ai_requests WHERE id IN (
                                 SELECT id FROM ai_requests WHERE created_at < now() - make_interval(days => :days) AND status <> 'PENDING' LIMIT :batch)""")
                     .param("days", settings.getInt("ai.log_keep_days")).param("batch", BATCH * 25).update();
+            // Job sinh bài đã xong (hay hỏng) quá hạn: bản nháp chưa lưu mất theo (B19).
+            deleted += jdbc.sql("DELETE FROM ai_studio_jobs WHERE status IN ('DONE', 'FAILED') AND finished_at < now() - make_interval(days => :days)")
+                    .param("days", settings.getInt("ai.studio_job_keep_days")).update();
             return new int[]{stale.size(), deleted};
         });
         return result == null ? new int[]{0, 0} : result;

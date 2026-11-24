@@ -1,0 +1,333 @@
+package com.moovpark.moovapp.ai.internal;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.testsupport.StaffFixtures;
+import com.moovpark.moovapp.testsupport.TestDb;
+import jakarta.servlet.http.Cookie;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import java.io.ByteArrayOutputStream;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * AI sinh bài cho Studio (B19): job nền, bản nháp qua {@code ActivityCodec}, lưu hàng loạt một transaction, thử lại không gọi AI lại bài đã xong, hạn mức, nguồn PDF,
+ * và tách theo trung tâm. Cổng AI là {@code FakeAiGateway} bọc spy để ép lỗi.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+class StudioIT {
+
+    private static final String ORIGIN = StaffFixtures.ORIGIN;
+
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    JdbcTemplate jdbc;
+    @Autowired
+    PasswordEncoder encoder;
+    @Autowired
+    StudioJobProcessor processor;
+    @MockitoSpyBean
+    AiGateway gateway;
+    final ObjectMapper json = new ObjectMapper();
+
+    UUID centerA;
+    Cookie ownerA;
+    Cookie ownerB;
+    UUID course;
+    UUID lesson;
+    UUID examLesson;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        TestDb.resetStaffAndCenters(jdbc);
+        resetSettings();
+        StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
+        centerA = fixtures.createCenter("center-a");
+        UUID centerB = fixtures.createCenter("center-b");
+        ownerA = member(fixtures, centerA, "owner-a@example.com");
+        ownerB = member(fixtures, centerB, "owner-b@example.com");
+        course = UUID.fromString(body(staff(post("/api/admin/courses"), ownerA, "a", Map.of("title", "English A1")).andExpect(status().isCreated())).get("id").asText());
+        UUID module = UUID.fromString(body(staff(post(base() + "/modules"), ownerA, "a", Map.of("title", "Unit 1")).andExpect(status().isCreated())).at("/modules/0/id").asText());
+        JsonNode tree = body(staff(post(base() + "/modules/" + module + "/lessons"), ownerA, "a", Map.of("title", "Animals", "kind", "STANDARD")).andExpect(status().isCreated()));
+        lesson = UUID.fromString(tree.at("/modules/0/lessons/0/id").asText());
+        examLesson = UUID.fromString(body(staff(post(base() + "/modules/" + module + "/lessons"), ownerA, "a", Map.of("title", "Mock", "kind", "EXAM")).andExpect(status().isCreated()))
+                .at("/modules/0/lessons/1/id").asText());
+    }
+
+    @AfterEach
+    void cleanUp() {
+        TestDb.resetStaffAndCenters(jdbc);
+        resetSettings();
+    }
+
+    @Test
+    void aJobGeneratesDraftsInTheBackgroundAndTheTeacherSavesTheChosenOnesInOneBatch() throws Exception {
+        UUID job = UUID.fromString(body(generate(ownerA, "a", request(List.of("MCQ", "FILL_BLANK", "FLASHCARD"), "Cats like milk.")).andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.status").value("PENDING")).andExpect(jsonPath("$.total").value(3)).andExpect(jsonPath("$.drafts.length()").value(0))).get("id").asText());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'ai.studio_generate'", Long.class)).isEqualTo(1);
+        // Nội dung nguồn không vào nhật ký.
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE payload::text LIKE '%Cats like milk%'", Long.class)).isZero();
+
+        assertThat(processor.runOnce()).isTrue();
+        assertThat(processor.runOnce()).as("hết việc").isFalse();
+        JsonNode done = body(staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DONE"))
+                .andExpect(jsonPath("$.drafts.length()").value(3)).andExpect(jsonPath("$.failed.length()").value(0)));
+        assertThat(done.at("/drafts/0/type").asText()).isEqualTo("MCQ");
+        assertThat(done.at("/drafts/2/points").asInt()).as("FLASHCARD không chấm điểm").isZero();
+        // Nguồn bị xoá ngay khi job xong, và chưa có bài nào được lưu vào bài học.
+        assertThat(jdbc.queryForObject("SELECT source_text FROM ai_studio_jobs", String.class)).isNull();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM activities", Long.class)).isZero();
+
+        // Giáo viên chọn hai bài và lưu một lần.
+        List<Map<String, Object>> picked = List.of(draftOf(done, 0), draftOf(done, 1));
+        staff(post(base() + "/lessons/" + lesson + "/activities/batch"), ownerA, "a", Map.of("activities", picked)).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.modules[0].lessons[0].activities.length()").value(2));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM activities WHERE lesson_id = ?", Long.class, lesson)).isEqualTo(2);
+    }
+
+    @Test
+    void aBatchWithOneBadActivitySavesNothingAndNamesTheBadOne() throws Exception {
+        Map<String, Object> good = Map.of("type", "FLASHCARD", "title", "Từ vựng", "content", json.readTree("{\"cards\":[{\"front\":\"cat\",\"back\":\"mèo\"}]}"));
+        Map<String, Object> bad = Map.of("type", "MCQ", "title", "Hỏng", "content", json.readTree("{\"prompt\":[],\"options\":[]}"));
+        staff(post(base() + "/lessons/" + lesson + "/activities/batch"), ownerA, "a", Map.of("activities", List.of(good, bad))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("ACTIVITY_INVALID")).andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.startsWith("Bài thứ 2")));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM activities", Long.class)).as("cùng một transaction: bài đầu cũng không được lưu").isZero();
+        staff(post(base() + "/lessons/" + lesson + "/activities/batch"), ownerA, "a", Map.of("activities", List.of())).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void bystandersAndOtherCentersCannotUseOrSeeTheJobs() throws Exception {
+        // Trung tâm B không dùng được bài học của A, và không thấy job của A.
+        generate(ownerB, "b", request(List.of("MCQ"), "x")).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("LESSON_NOT_FOUND"));
+        UUID job = UUID.fromString(body(generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isAccepted())).get("id").asText());
+        staff(get("/api/admin/ai/jobs/" + job), ownerB, "b", null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("JOB_NOT_FOUND"));
+        staff(get("/api/admin/ai/jobs"), ownerB, "b", null).andExpect(jsonPath("$.length()").value(0));
+        staff(get("/api/admin/ai/jobs"), ownerA, "a", null).andExpect(jsonPath("$.length()").value(1));
+        // Chưa đăng nhập.
+        mvc.perform(post("/api/admin/ai/generate").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(request(List.of("MCQ"), "x")))).andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void requestsAreRefusedWhenAiIsOffOrTheInputIsUnusable() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key = 'ai.enabled'");
+        generate(ownerA, "a", request(List.of("MCQ"), "x")).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("AI_OFF"));
+        jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.enabled'");
+
+        generate(ownerA, "a", request(List.of("NUMERIC"), "x")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+        generate(ownerA, "a", request(List.of(), "x")).andExpect(status().isBadRequest());
+        Map<String, Object> noSource = request(List.of("MCQ"), null);
+        generate(ownerA, "a", noSource).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        Map<String, Object> withSection = new java.util.HashMap<>(request(List.of("MCQ"), "x"));
+        withSection.put("section", "Reading");
+        generate(ownerA, "a", withSection).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        // Bài học EXAM thì có phần.
+        withSection.put("lessonId", examLesson);
+        generate(ownerA, "a", withSection).andExpect(status().isAccepted());
+        // Link không phải https công khai bị từ chối trước khi tạo job (bài học khác để không vướng "đang chạy").
+        jdbc.update("UPDATE ai_studio_jobs SET status = 'DONE', finished_at = now()");
+        Map<String, Object> link = new java.util.HashMap<>(request(List.of("MCQ"), null));
+        link.put("sourceUrl", "http://169.254.169.254/latest/meta-data");
+        generate(ownerA, "a", link).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SOURCE_URL_INVALID"));
+        link.put("sourceUrl", "https://localhost/admin");
+        generate(ownerA, "a", link).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SOURCE_URL_INVALID"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs WHERE status = 'PENDING'", Long.class)).isZero();
+    }
+
+    @Test
+    void onlyOneActiveJobPerCenterAndTheDailyQuotaIsEnforced() throws Exception {
+        generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isAccepted());
+        generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STUDIO_JOB_IN_PROGRESS"));
+        processor.runOnce();
+        jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'ai.studio_jobs_per_day'");
+        jdbc.update("DELETE FROM rate_limits");
+        generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isAccepted());
+        processor.runOnce();
+        generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isAccepted());
+        processor.runOnce();
+        generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void aRetryOnlyCallsTheAiAgainForTheActivitiesThatAreNotDoneYet() throws Exception {
+        // Bài thứ hai hỏng ở lần đầu: job vẫn DONE với một bản nháp và một bài báo lỗi; AI chỉ bị gọi đúng hai lần.
+        doCallRealMethod().doThrow(new AiGatewayException("UPSTREAM_ERROR", "hỏng")).when(gateway).generateActivity(any(), any());
+        UUID job = UUID.fromString(body(generate(ownerA, "a", request(List.of("MCQ", "MATCH"), "Cats")).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.drafts.length()").value(1))
+                .andExpect(jsonPath("$.failed.length()").value(1)).andExpect(jsonPath("$.failed[0].type").value("MATCH")).andExpect(jsonPath("$.failed[0].errorCode").value("UPSTREAM_ERROR"));
+        verify(gateway, times(2)).generateActivity(any(), any());
+    }
+
+    @Test
+    void ifEveryActivityFailsTheJobRetriesThenFailsAndKeepsNoSource() throws Exception {
+        UUID job = UUID.fromString(body(generate(ownerA, "a", request(List.of("MCQ"), "fail")).andExpect(status().isAccepted())).get("id").asText());
+        for (int attempt = 1; attempt <= StudioJobProcessor.MAX_ATTEMPTS; attempt++) {
+            assertThat(processor.runOnce()).as("lần " + attempt).isTrue();
+            if (attempt < StudioJobProcessor.MAX_ATTEMPTS) {
+                // Chờ chưa tới hạn thì chưa nhận lại; kéo hạn về hiện tại để thử tiếp.
+                assertThat(processor.runOnce()).isFalse();
+                assertThat(jdbc.queryForObject("SELECT status FROM ai_studio_jobs", String.class)).isEqualTo("PENDING");
+                assertThat(jdbc.queryForObject("SELECT source_text FROM ai_studio_jobs", String.class)).as("còn thử lại thì còn giữ nguồn").isNotNull();
+                jdbc.update("UPDATE ai_studio_jobs SET next_attempt_at = now()");
+            }
+        }
+        staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(jsonPath("$.status").value("FAILED")).andExpect(jsonPath("$.errorCode").value("UPSTREAM_ERROR"))
+                .andExpect(jsonPath("$.drafts.length()").value(0)).andExpect(jsonPath("$.failed[0].errorCode").value("UPSTREAM_ERROR"));
+        assertThat(jdbc.queryForObject("SELECT source_text FROM ai_studio_jobs", String.class)).isNull();
+        // Job hỏng giải phóng chỗ: trung tâm yêu cầu tiếp được.
+        generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isAccepted());
+    }
+
+    @Test
+    void anAiAnswerThatBreaksTheContentFormatIsDroppedNotSaved() throws Exception {
+        doThrow(new AssertionError("không dùng")).when(gateway).available();
+        org.mockito.Mockito.reset(gateway);
+        org.mockito.Mockito.doReturn(true).when(gateway).available();
+        org.mockito.Mockito.doReturn(new AiGateway.GeneratedActivity("MCQ", "Sai", null, null, json.readTree("{\"prompt\":[],\"options\":[]}"))).when(gateway).generateActivity(any(), any());
+        UUID job = UUID.fromString(body(generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        assertThat(jdbc.queryForObject("SELECT status FROM ai_studio_jobs WHERE id = ?", String.class, job)).as("lần đầu: không bài nào dùng được thì thử lại").isEqualTo("PENDING");
+        assertThat(jdbc.queryForObject("SELECT result::text FROM ai_studio_jobs WHERE id = ?", String.class, job)).contains("INVALID_OUTPUT");
+        org.mockito.Mockito.reset(gateway);
+    }
+
+    @Test
+    void aPdfIsReadInsideTheRequestAndOnlyItsTextIsKept() throws Exception {
+        byte[] pdf = pdf("Dolphins are mammals that live in the sea.");
+        MockMultipartFile request = new MockMultipartFile("request", "", MediaType.APPLICATION_JSON_VALUE, json.writeValueAsBytes(request(List.of("FLASHCARD"), null)));
+        MockMultipartFile file = new MockMultipartFile("pdf", "bai.pdf", "application/pdf", pdf);
+        mvc.perform(multipart("/api/admin/ai/generate").file(request).file(file).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA))
+                .andExpect(status().isAccepted());
+        assertThat(jdbc.queryForObject("SELECT source_text FROM ai_studio_jobs", String.class)).contains("Dolphins are mammals");
+        jdbc.update("DELETE FROM ai_studio_jobs");
+        // File không phải PDF.
+        MockMultipartFile fake = new MockMultipartFile("pdf", "bai.pdf", "application/pdf", "<html>hi</html>".getBytes());
+        mvc.perform(multipart("/api/admin/ai/generate").file(request).file(fake).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("PDF_INVALID"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isZero();
+    }
+
+    @Test
+    void oldFinishedJobsAreCleanedUp() {
+        UUID staff = jdbc.queryForObject("SELECT id FROM staff_users LIMIT 1", UUID.class);
+        jdbc.update("""
+                INSERT INTO ai_studio_jobs (center_id, requested_by, course_id, lesson_id, status, finished_at, created_at)
+                VALUES (?, ?, ?, ?, 'DONE', now() - interval '8 days', now() - interval '8 days'), (?, ?, ?, ?, 'DONE', now() - interval '1 day', now() - interval '1 day')""",
+                centerA, staff, course, lesson, centerA, staff, course, lesson);
+        // Dùng cùng đường dọn của AiMaintenance.
+        // (bean package-private: lấy qua ApplicationContext)
+        maintenance.runOnce();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isEqualTo(1);
+    }
+
+    @Autowired
+    AiMaintenance maintenance;
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    private Map<String, Object> request(List<String> types, String source) {
+        Map<String, Object> body = new java.util.HashMap<>();
+        body.put("courseId", course);
+        body.put("lessonId", lesson);
+        body.put("types", types);
+        if (source != null) {
+            body.put("sourceText", source);
+        }
+        return body;
+    }
+
+    private Map<String, Object> draftOf(JsonNode job, int index) throws Exception {
+        JsonNode draft = job.at("/drafts/" + index);
+        Map<String, Object> out = new java.util.HashMap<>();
+        out.put("type", draft.get("type").asText());
+        out.put("title", draft.get("title").asText());
+        out.put("points", draft.get("points").isNull() ? null : draft.get("points").asInt());
+        out.put("content", draft.get("content"));
+        return out;
+    }
+
+    private ResultActions generate(Cookie by, String suffix, Object body) throws Exception {
+        return staff(post("/api/admin/ai/generate"), by, suffix, body);
+    }
+
+    private String base() {
+        return "/api/admin/courses" + (course == null ? "" : "/" + course);
+    }
+
+    private static String host(String suffix) {
+        return "center-" + suffix + ".app.moovpark.com";
+    }
+
+    private ResultActions staff(MockHttpServletRequestBuilder request, Cookie by, String suffix, Object body) throws Exception {
+        MockHttpServletRequestBuilder withHeaders = request.header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by);
+        return mvc.perform(body == null ? withHeaders : withHeaders.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)));
+    }
+
+    private Cookie member(StaffFixtures fixtures, UUID centerId, String email) throws Exception {
+        UUID id = fixtures.createStaff(email, "NONE");
+        fixtures.addMember(centerId, id, "OWNER", "ACTIVE");
+        return fixtures.login(email);
+    }
+
+    private JsonNode body(ResultActions result) throws Exception {
+        return json.readTree(result.andReturn().getResponse().getContentAsString());
+    }
+
+    private static byte[] pdf(String text) throws Exception {
+        try (PDDocument document = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            PDPage page = new PDPage();
+            document.addPage(page);
+            try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
+                stream.beginText();
+                stream.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 12);
+                stream.newLineAtOffset(50, 700);
+                stream.showText(text);
+                stream.endText();
+            }
+            document.save(out);
+            return out.toByteArray();
+        }
+    }
+
+    private void resetSettings() {
+        jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.enabled'");
+        jdbc.update("UPDATE platform_settings SET value = '20' WHERE key = 'ai.studio_jobs_per_day'");
+        jdbc.update("DELETE FROM ai_studio_jobs");
+        jdbc.update("DELETE FROM rate_limits");
+    }
+}

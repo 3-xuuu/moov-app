@@ -33,15 +33,28 @@ class HttpAiGateway implements AiGateway {
     private static final int MAX_TEXT = 200;
     private static final int MAX_HINT = 1_000;
 
+    /** Sinh một bài: đọc 60 giây (hợp đồng plan GĐ2 mục 6), chỉ gọi từ job nền. */
+    private static final java.time.Duration GENERATE_READ_TIMEOUT = java.time.Duration.ofSeconds(60);
+    private static final String GENERATE_PATH = "/api/moov-app/activities/generate";
+
     private final RestClient client;
+    private final RestClient slowClient;
+    private final int rootId;
+    private final int partnerId;
 
     HttpAiGateway(AiProperties properties, RestClient.Builder builder) {
         // Dev chạy engine cục bộ được qua http://localhost; ngoài ra bắt buộc https. Prod còn bị ProductionConfigGuard chặn từ trước.
         if (!secure(properties.baseUrl()) || properties.apiKey().isEmpty()) {
             throw new IllegalStateException("moovapp.ai.mode=http cần moovapp.ai.base-url (https) và moovapp.ai.api-key");
         }
+        // Cùng một khoá cho cả hai tên header: X-Api-Key (hợp đồng plan) và x-ai-service-key (cổng của moovpark-ai-service).
+        RestClient.Builder slow = builder.clone();
         this.client = builder.requestFactory(OutboundHttp.requestFactory()).baseUrl(properties.baseUrl())
-                .defaultHeader("X-Api-Key", properties.apiKey()).build();
+                .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
+        this.slowClient = slow.requestFactory(OutboundHttp.requestFactory(GENERATE_READ_TIMEOUT)).baseUrl(properties.baseUrl())
+                .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
+        this.rootId = properties.rootId();
+        this.partnerId = properties.partnerId();
     }
 
     /** https, hoặc http tới chính máy này (so TÊN MÁY đã phân tích: "http://localhost.evil.com" không phải localhost). */
@@ -115,6 +128,63 @@ class HttpAiGateway implements AiGateway {
         }
         String value = hint.asText().strip();
         return value.length() > MAX_HINT ? value.substring(0, MAX_HINT) : value;
+    }
+
+    @Override
+    public boolean canGenerate() {
+        return rootId >= 1 && partnerId >= 1;
+    }
+
+    @Override
+    public GeneratedActivity generateActivity(UUID requestId, ActivityDraftInput input) {
+        if (rootId < 1 || partnerId < 1) {
+            throw new AiGatewayException("NOT_CONFIGURED", "Thiếu moovapp.ai.root-id và moovapp.ai.partner-id để sinh bài");
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("root_id", rootId);
+        body.put("partner_id", partnerId);
+        body.put("requested_type", input.requestedType());
+        body.put("lesson_kind", input.lessonKind());
+        body.put("subject", input.subject());
+        body.put("level", input.level());
+        body.put("learner_age", input.learnerAge());
+        body.put("instruction_language", input.instructionLanguage());
+        body.put("content_language", input.contentLanguage());
+        body.put("topic", input.topic());
+        body.put("objective", input.objective());
+        body.put("source", input.sourceText() == null || input.sourceText().isBlank() ? null : Map.of("kind", "TEXT", "text", input.sourceText()));
+        body.put("instructions", input.instructions());
+        body.put("points", input.points());
+        body.put("section", input.section());
+        JsonNode response = call(() -> {
+            try {
+                return slowClient.post().uri(GENERATE_PATH).header("X-Request-Id", requestId.toString()).contentType(MediaType.APPLICATION_JSON).body(body)
+                        .retrieve().body(JsonNode.class);
+            } catch (org.springframework.web.client.RestClientResponseException e) {
+                // Chỉ lấy MÃ lỗi của ai-service ({"error": {"code"}}), không lấy thông điệp hay thân: có thể chứa nội dung gửi đi.
+                int http = e.getStatusCode().value();
+                // 402 (hết credit của Moov) và 401/403 (sai khoá) thử lại không đổi được gì: mã riêng để job không giữ chỗ của trung tâm vô ích.
+                String code = http == 402 ? "NO_CREDIT" : http == 401 || http == 403 ? "NOT_CONFIGURED" : errorCode(e.getResponseBodyAsString());
+                throw new AiGatewayException(code, "AI trả lỗi HTTP " + http);
+            }
+        });
+        JsonNode activity = response.path("activity");
+        JsonNode type = activity.path("type");
+        JsonNode title = activity.path("title");
+        if (!activity.isObject() || !type.isTextual() || !title.isTextual() || !activity.path("content").isObject()) {
+            throw new AiGatewayException("BAD_RESPONSE", "Phản hồi sinh bài thiếu activity");
+        }
+        return new GeneratedActivity(type.asText(), title.asText(), activity.path("points").isInt() ? activity.path("points").asInt() : null,
+                activity.path("section").isTextual() ? activity.path("section").asText() : null, activity.path("content"));
+    }
+
+    private static String errorCode(String responseBody) {
+        try {
+            String code = new com.fasterxml.jackson.databind.ObjectMapper().readTree(responseBody).path("error").path("code").asText("");
+            return code.matches("[A-Z_]{1,40}") ? code : "UPSTREAM_ERROR";
+        } catch (java.io.IOException | RuntimeException e) {
+            return "UPSTREAM_ERROR";
+        }
     }
 
     private static JsonNode call(java.util.function.Supplier<JsonNode> request) {

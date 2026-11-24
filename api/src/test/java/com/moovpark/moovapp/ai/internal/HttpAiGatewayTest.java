@@ -25,6 +25,7 @@ class HttpAiGatewayTest {
     private HttpServer server;
     private final AtomicReference<com.sun.net.httpserver.Headers> seenHeaders = new AtomicReference<>();
     private final AtomicReference<byte[]> seenBody = new AtomicReference<>();
+    private final AtomicReference<String> seenPath = new AtomicReference<>();
     private final AtomicReference<String> reply = new AtomicReference<>("{}");
     private final AtomicReference<Integer> replyStatus = new AtomicReference<>(200);
     private final ObjectMapper json = new ObjectMapper();
@@ -34,6 +35,7 @@ class HttpAiGatewayTest {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.createContext("/", exchange -> {
             seenHeaders.set(exchange.getRequestHeaders());
+            seenPath.set(exchange.getRequestURI().getPath());
             seenBody.set(exchange.getRequestBody().readAllBytes());
             byte[] out = reply.get().getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
@@ -120,5 +122,66 @@ class HttpAiGatewayTest {
         assertThatThrownBy(() -> new HttpAiGateway(new AiProperties("http", "http://ai.example.com", "k"), RestClient.builder())).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> new HttpAiGateway(new AiProperties("http", "https://ai.example.com", ""), RestClient.builder())).isInstanceOf(IllegalStateException.class);
         assertThat(new HttpAiGateway(new AiProperties("http", "https://ai.example.com", "k"), RestClient.builder()).available()).isTrue();
+    }
+
+    private HttpAiGateway generator() {
+        return new HttpAiGateway(new AiProperties("http", "http://localhost:" + server.getAddress().getPort(), "secret-key", 7, 9), RestClient.builder());
+    }
+
+    private static AiGateway.ActivityDraftInput draft() {
+        return new AiGateway.ActivityDraftInput("MCQ", "STANDARD", null, "A1", 9, "vi", "en", "Animals", null, "Cats like milk.", null, null, null);
+    }
+
+    @Test
+    void generatingSendsTheAiServiceContractWithTheServiceKeyAndReadsTheActivity() throws Exception {
+        reply.set("{\"activity\":{\"type\":\"MCQ\",\"title\":\"Cats\",\"points\":10,\"section\":null,\"content\":{\"options\":[]}},\"meta\":{\"model\":\"m\"}}");
+        UUID request = UUID.randomUUID();
+        AiGateway.GeneratedActivity activity = generator().generateActivity(request, draft());
+        assertThat(seenPath.get()).isEqualTo("/api/moov-app/activities/generate");
+        assertThat(seenHeaders.get().getFirst("x-ai-service-key")).isEqualTo("secret-key");
+        assertThat(seenHeaders.get().getFirst("X-Request-Id")).isEqualTo(request.toString());
+        JsonNode sent = json.readTree(new String(seenBody.get(), StandardCharsets.UTF_8));
+        assertThat(sent.get("root_id").asInt()).isEqualTo(7);
+        assertThat(sent.get("partner_id").asInt()).isEqualTo(9);
+        assertThat(sent.get("requested_type").asText()).isEqualTo("MCQ");
+        assertThat(sent.get("lesson_kind").asText()).isEqualTo("STANDARD");
+        assertThat(sent.get("content_language").asText()).isEqualTo("en");
+        assertThat(sent.get("instruction_language").asText()).isEqualTo("vi");
+        assertThat(sent.at("/source/kind").asText()).isEqualTo("TEXT");
+        assertThat(sent.at("/source/text").asText()).isEqualTo("Cats like milk.");
+        // Không định danh học sinh hay trung tâm của Moov App: chỉ tài khoản của Moov ở ai-service.
+        assertThat(sent.fieldNames()).toIterable().doesNotContain("center_id", "student_id", "name", "email");
+        assertThat(activity.type()).isEqualTo("MCQ");
+        assertThat(activity.title()).isEqualTo("Cats");
+        assertThat(activity.points()).isEqualTo(10);
+        assertThat(activity.section()).isNull();
+        assertThat(activity.content().has("options")).isTrue();
+    }
+
+    @Test
+    void generatingNeedsTheMoovAccountAndOnlyTheErrorCodeOfAFailureSurvives() {
+        assertThatThrownBy(() -> gateway().generateActivity(UUID.randomUUID(), draft()))
+                .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("NOT_CONFIGURED"));
+        replyStatus.set(422);
+        reply.set("{\"error\":{\"code\":\"ACTIVITY_GENERATION_INVALID\",\"message\":\"secret source text\"}}");
+        assertThatThrownBy(() -> generator().generateActivity(UUID.randomUUID(), draft())).isInstanceOfSatisfying(AiGatewayException.class, e -> {
+            assertThat(e.code()).isEqualTo("ACTIVITY_GENERATION_INVALID");
+            assertThat(e.getMessage()).doesNotContain("secret");
+        });
+        assertThat(gateway().canGenerate()).isFalse();
+        assertThat(generator().canGenerate()).isTrue();
+        // Hết credit hay sai khoá: mã riêng (job không thử lại vô ích).
+        replyStatus.set(402);
+        reply.set("{\"error\":\"Insufficient credits\"}");
+        assertThatThrownBy(() -> generator().generateActivity(UUID.randomUUID(), draft()))
+                .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("NO_CREDIT"));
+        replyStatus.set(500);
+        reply.set("<html>boom</html>");
+        assertThatThrownBy(() -> generator().generateActivity(UUID.randomUUID(), draft()))
+                .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("UPSTREAM_ERROR"));
+        replyStatus.set(200);
+        reply.set("{\"activity\":{\"type\":\"MCQ\"}}");
+        assertThatThrownBy(() -> generator().generateActivity(UUID.randomUUID(), draft()))
+                .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
     }
 }

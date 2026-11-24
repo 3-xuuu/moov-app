@@ -1,5 +1,7 @@
 package com.moovpark.moovapp.ai.internal;
 
+import com.fasterxml.jackson.databind.JsonNode;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -8,7 +10,8 @@ import java.util.UUID;
  * {@code http} (dịch vụ AI thật). Không bản nào được gửi dữ liệu cá nhân: chỉ câu mẫu, giọng nói của lượt chấm, đề bài đã bỏ định dạng và đáp án. Mọi lỗi và timeout
  * là {@link AiGatewayException}: người gọi hoàn credit.
  *
- * <p>Sinh bài ({@code /v1/generate}) và dịch ({@code /v1/translate}) của hợp đồng thuộc B19 (Studio): thêm vào đây cùng nơi dùng chúng.</p>
+ * <p>Sinh bài (B19, Studio) đi tới {@code POST /api/moov-app/activities/generate} của {@code moovpark-ai-service}: MỘT lần gọi cho MỘT bài. Dịch bài
+ * ({@code /v1/translate}) chưa có ở ai-service nên chưa có ở đây.</p>
  */
 interface AiGateway {
 
@@ -29,6 +32,20 @@ interface AiGateway {
     record HintInput(String language, String activityType, String question, String correctAnswer, String studentAnswer, List<String> previousHints, int step) {
     }
 
+    /**
+     * Đầu vào sinh một bài (đã bỏ định danh: không tên, email hay id trung tâm). {@code sourceText}, {@code topic}, {@code instructions}: ít nhất một cái có chữ.
+     *
+     * @param requestedType loại bài (ai-service hiện làm MCQ, FILL_BLANK, MATCH, ORDER, FLASHCARD); @param lessonKind STANDARD hoặc EXAM; @param section chỉ khi EXAM
+     * @param points null là điểm mặc định của loại bài
+     */
+    record ActivityDraftInput(String requestedType, String lessonKind, String subject, String level, Integer learnerAge, String instructionLanguage,
+                              String contentLanguage, String topic, String objective, String sourceText, String instructions, Integer points, String section) {
+    }
+
+    /** Một bài AI viết, CHƯA qua {@code ActivityCodec} (việc của người gọi). {@code content} đúng hình dạng {@code ActivityContent} của loại. */
+    record GeneratedActivity(String type, String title, Integer points, String section, JsonNode content) {
+    }
+
     /** Bản này có gọi được AI không ({@code off} là không): cùng công tắc {@code ai.enabled} quyết định nút AI có hiện hay không. */
     boolean available();
 
@@ -40,4 +57,15 @@ interface AiGateway {
 
     /** @return lời gợi ý (chưa qua kiểm tra lộ đáp án: việc của người gọi) */
     String hint(UUID requestId, HintInput input);
+
+    /** Sinh bài được không: {@link #available()} và (bản http) đã cấu hình tài khoản của Moov ở ai-service. Thiếu thì từ chối ngay, khỏi tạo job rồi mới lỗi. */
+    default boolean canGenerate() {
+        return available();
+    }
+
+    /**
+     * @param requestId mã mờ của lượt
+     * @throws AiGatewayException AI lỗi, quá giờ, loại chưa hỗ trợ hay trả sai định dạng
+     */
+    GeneratedActivity generateActivity(UUID requestId, ActivityDraftInput input);
 }

@@ -15,9 +15,14 @@ public final class OutboundHttp {
 
     /** Request factory cho {@code RestClient} với hai timeout trên. */
     public static SimpleClientHttpRequestFactory requestFactory() {
+        return requestFactory(READ_TIMEOUT);
+    }
+
+    /** Như {@link #requestFactory()} nhưng đọc lâu hơn: chỉ cho lời gọi chạy ở job nền (sinh bài AI: 60 giây), không bao giờ trong request của người dùng. */
+    public static SimpleClientHttpRequestFactory requestFactory(Duration readTimeout) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(CONNECT_TIMEOUT);
-        factory.setReadTimeout(READ_TIMEOUT);
+        factory.setReadTimeout(readTimeout);
         return factory;
     }
 }

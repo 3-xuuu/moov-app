@@ -84,8 +84,44 @@ class ActivityService {
     @Transactional
     CourseTreeService.CourseTree create(UUID centerId, UUID courseId, UUID lessonId, String typeName, String title, Integer points, String section, JsonNode content,
                                         Boolean hintEnabled) {
-        ActivityType type = parseType(typeName);
         tree.lockCourse(centerId, courseId);
+        insert(centerId, courseId, lessonId, typeName, title, points, section, content, hintEnabled);
+        tree.touch(courseId);
+        return tree.load(centerId, courseId);
+    }
+
+    /** Một mục của {@link #createBatch}: cùng các trường với {@link #create}. */
+    record NewActivity(String type, String title, Integer points, String section, JsonNode content, Boolean hintEnabled) {
+    }
+
+    /**
+     * Lưu nhiều bài một lần (B19: giáo viên chọn bản nháp AI). Cùng đường với {@link #create} (luật đề thi, hạn mức, kiểm tra media, Auto-Hint) và CÙNG MỘT
+     * transaction: một bài sai thì không bài nào được lưu.
+     *
+     * @throws ApiException 400 {@code ACTIVITY_INVALID} (thông báo kèm số thứ tự bài), 404 {@code LESSON_NOT_FOUND}, 409 {@code ACTIVITY_LIMIT}
+     */
+    @Transactional
+    CourseTreeService.CourseTree createBatch(UUID centerId, UUID courseId, UUID lessonId, List<NewActivity> items) {
+        tree.lockCourse(centerId, courseId);
+        for (int i = 0; i < items.size(); i++) {
+            NewActivity item = items.get(i);
+            try {
+                insert(centerId, courseId, lessonId, item.type(), item.title(), item.points(), item.section(), item.content(), item.hintEnabled());
+            } catch (ApiException e) {
+                if ("ACTIVITY_INVALID".equals(e.code())) {
+                    throw new ApiException(e.status(), e.code(), "Bài thứ " + (i + 1) + ": " + e.getMessage());
+                }
+                throw e;
+            }
+        }
+        tree.touch(courseId);
+        return tree.load(centerId, courseId);
+    }
+
+    /** Thân của {@link #create} sau khi đã khoá khoá học: kiểm tra rồi INSERT, trả id bài mới. */
+    private UUID insert(UUID centerId, UUID courseId, UUID lessonId, String typeName, String title, Integer points, String section, JsonNode content,
+                        Boolean hintEnabled) {
+        ActivityType type = parseType(typeName);
         tree.requireLesson(courseId, lessonId);
         checkExamRules(lessonId, type, section);
         boolean hint = Boolean.TRUE.equals(hintEnabled);
@@ -111,8 +147,7 @@ class ActivityService {
                 .param("title", title).param("points", pointsFor(type, points)).param("section", section).param("content", parsed.json().toString())
                 .query(UUID.class).single();
         saveMediaRefs(id, parsed.content());
-        tree.touch(courseId);
-        return tree.load(centerId, courseId);
+        return id;
     }
 
     /** Loại bài không đổi được: nội dung của hai loại không dùng lại cho nhau. Muốn đổi loại thì xoá rồi tạo lại. */

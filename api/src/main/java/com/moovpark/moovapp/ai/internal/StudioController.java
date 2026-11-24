@@ -1,0 +1,107 @@
+package com.moovpark.moovapp.ai.internal;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.center.CenterAccess;
+import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.web.UploadedFile;
+import com.moovpark.moovapp.staff.CenterRole;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.Validator;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * AI sinh bài cho Studio (V6-04, B19). Giáo viên của trung tâm (host): tạo job (202), hỏi lại trạng thái, rồi lưu các bản nháp chọn bằng
+ * {@code POST /api/admin/courses/{c}/lessons/{l}/activities/batch} (module content). Nguồn là chữ dán, link https hoặc PDF (≤ 10MB; multipart).
+ */
+@RestController
+@RequestMapping("/api/admin/ai")
+class StudioController {
+
+    /** @param types mỗi phần tử là MỘT bài: MCQ, FILL_BLANK, MATCH, ORDER hay FLASHCARD; @param instructionLanguage en hoặc vi, mặc định theo khoá; @param section chỉ bài học EXAM */
+    record GenerateRequest(@NotNull UUID courseId, @NotNull UUID lessonId, @NotNull @Size(min = 1, max = 20) List<@NotNull @Size(max = 16) String> types,
+                           @Size(max = 300) String topic, @Size(max = 1000) String objective, @Size(max = 2000) String instructions, @Size(max = 100_000) String sourceText,
+                           @Size(max = 2000) String sourceUrl, @Size(max = 60) String subject, @Min(2) @Max(99) Integer learnerAge,
+                           @Pattern(regexp = "en|vi") String instructionLanguage, @Min(0) @Max(1000) Integer points, @Size(max = 60) String section) {
+    }
+
+    private final CenterAccess access;
+    private final StudioJobService jobs;
+    private final ObjectMapper json;
+    private final Validator validator;
+
+    StudioController(CenterAccess access, StudioJobService jobs, ObjectMapper json, Validator validator) {
+        this.access = access;
+        this.jobs = jobs;
+        this.json = json;
+        this.validator = validator;
+    }
+
+    @PostMapping(value = "/generate", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    StudioJobService.Job generate(@Valid @RequestBody GenerateRequest request) {
+        return start(access.require(CenterRole.TEACHER), request, null);
+    }
+
+    /**
+     * Có file PDF: phần {@code request} là JSON như trên, phần {@code pdf} là file. Cả hai phần chỉ được đọc SAU {@code access.require} ({@code resolve-lazily}:
+     * khai {@code @RequestPart} thì Spring ghi tới 21MB ra đĩa tạm trước các cổng quyền, AGENTS.md mục multipart), và file được kiểm dung lượng trước khi {@code getBytes()}.
+     */
+    @PostMapping(value = "/generate", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    StudioJobService.Job generateWithPdf(HttpServletRequest http) {
+        CenterAccess.Context center = access.require(CenterRole.TEACHER);
+        MultipartFile part = UploadedFile.require(http, "request");
+        MultipartFile pdf = UploadedFile.require(http, "pdf");
+        if (pdf.getSize() > StudioSources.MAX_PDF_BYTES) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "PDF_INVALID", "File PDF phải có dung lượng từ 1 byte tới 10MB.");
+        }
+        GenerateRequest request;
+        try {
+            request = json.readValue(part.getBytes(), GenerateRequest.class);
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Phần request không phải JSON hợp lệ.");
+        }
+        if (request == null || !validator.validate(request).isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Phần request không hợp lệ.");
+        }
+        try {
+            return start(center, request, pdf.getBytes());
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "PDF_INVALID", "Không đọc được file PDF.");
+        }
+    }
+
+    @GetMapping("/jobs")
+    List<StudioJobService.Job> list() {
+        return jobs.list(access.require(CenterRole.TEACHER).centerId());
+    }
+
+    @GetMapping("/jobs/{jobId}")
+    StudioJobService.Job get(@PathVariable UUID jobId) {
+        return jobs.get(access.require(CenterRole.TEACHER).centerId(), jobId);
+    }
+
+    private StudioJobService.Job start(CenterAccess.Context center, GenerateRequest r, byte[] pdf) {
+        return jobs.request(center.centerId(), center.staffId(), new StudioJobService.Command(r.courseId(), r.lessonId(), r.types(), r.topic(), r.objective(),
+                r.instructions(), r.sourceText(), r.sourceUrl(), pdf, r.subject(), r.learnerAge(), r.instructionLanguage(), r.points(), r.section()));
+    }
+}

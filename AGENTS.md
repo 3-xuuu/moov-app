@@ -58,7 +58,7 @@ cd web && npm run e2e        # cần DB dev, api bootRun và APP_DOMAIN=app.loca
 
 Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 
-1. **Độc lập.** Không import, không gọi HTTP, không đọc DB của `moovpark-backend` hay repo khác. Muốn dùng lại code thì copy theo bảng ở plan mục 5. Ghi nguồn trong Javadoc, ví dụ "copy từ moovpark-backend".
+1. **Độc lập.** Không import, không gọi HTTP, không đọc DB của `moovpark-backend` hay repo khác. **Ngoại lệ duy nhất (chủ dự án chốt 24/11, B19):** module `ai` gọi HTTPS tới `moovpark-ai-service` (`POST /api/moov-app/activities/generate`) qua `AiGateway`; không đọc DB của nó, không gửi dữ liệu trung tâm hay học sinh (chỉ `root_id`, `partner_id` của tài khoản Moov). Muốn dùng lại code thì copy theo bảng ở plan mục 5. Ghi nguồn trong Javadoc, ví dụ "copy từ moovpark-backend".
 2. **Không copy 3 chỗ lỗi** ở plan mục 5.1: `JwtService.generatePasswordResetToken` (mật khẩu trong JWT), OTP lưu plain text (`TalentOtpCode`), revoke token không làm gì (`TokenController`).
 3. **Tách dữ liệu trung tâm.** API xác định trung tâm bằng `CurrentTenant` (đọc `X-Forwarded-Host`, đã bỏ cổng). Code lấy slug bằng `requireCenterSlug()`, không tự đọc header. Tên miền gốc là `moovapp.app-domain` (biến `APP_DOMAIN`). Endpoint của trung tâm (`/admin`) không lấy center id từ body hay query để phân quyền. Mỗi endpoint `/admin` có test "trung tâm A không đọc, không sửa được dữ liệu của trung tâm B".
 4. **Credit.**
@@ -204,6 +204,13 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 - Loại bài `SPEAKING`: danh sách câu em đọc (câu là CÔNG KHAI, không có đáp án). Điểm AI chấm từng câu ghi vào `speaking_scores` (`SpeakingScores.record`, giữ điểm TỐT NHẤT và số lần) trong cùng transaction ghi DONE. Nộp bài (`LearningService.submit`) và nộp đề thi (`ExamStore.finalizeAttempt`) ĐỌC điểm đã lưu (`SpeakingScoreStore`): `fraction` = tổng điểm tốt nhất / (100 x số câu), câu chưa đọc là 0, không bao giờ theo câu trả lời client (client chỉ gửi `{}`), nên chấm đề không gọi mạng. Ngữ cảnh điểm: `SpeakingScores.PRACTICE` (UUID toàn số không) cho bài thường, id lần thi cho bài Nói trong đề (chấm từng câu trong lúc thi; `resolve` đòi lần thi còn mở). AI tắt hay hết credit thì chỉ luyện, 0 điểm. Lần nộp ĐẦU mới tính điểm như mọi bài: em bấm nộp khi chưa đọc câu nào là mất lần đó.
 - Nhiệm vụ "luyện nói" (B12, `speaking-3`): `Quests.board` và `claim` chỉ coi nó tồn tại khi `ai.enabled` VÀ phụ huynh cho dùng AI (`learning` không phụ thuộc `ai` nên chưa tính "cổng có sẵn sàng"). Mỗi câu đạt `threshold_pct` tính một lần mỗi ngày (`speaking_scores.last_quest_day`, câu UPDATE có điều kiện là câu chiếm), chỉ bài thường, không tính câu của đề thi.
 - Test: `AiIT` (trình tự, hoàn credit, chặn, IP, chấm phát âm, điểm vào nộp bài và đề thi, nhiệm vụ, nhật ký, job dọn), `HintContextsTest`, `AudioFilesTest`, `HttpAiGatewayTest`, `ProductionConfigGuardTest`.
+
+**AI sinh bài cho Studio (module `ai`, B19, V53)**
+
+- `StudioController` ở `/api/admin/ai` (TEACHER, trung tâm lấy từ host): `POST /generate` (JSON, hoặc multipart `request` + `pdf`) trả 202, `GET /jobs`, `GET /jobs/{id}`. Việc nặng ở `StudioJobProcessor` (mẫu `ExportProcessor`; `StudioJobScheduler`, tắt bằng `moovapp.ai.studio-worker-enabled=false`). Mỗi bài một lần gọi `AiGateway.generateActivity`; kết quả ghi vào `ai_studio_jobs.result` ngay từng bài nên thử lại không gọi AI lại bài đã xong. Lời gọi AI KHÔNG nằm trong transaction.
+- Bản nháp phải qua `StudioDrafts.normalize` (API công khai của `content`, dùng `ActivityCodec`); module `ai` không dùng codec trực tiếp. Lưu bằng `POST /api/admin/courses/{c}/lessons/{l}/activities/batch` (`ActivityService.createBatch`, một transaction, chung `insert` với tạo từng bài).
+- `StudioSources`: PDF (PDFBox) và link https có chặn SSRF (xem plan B19). `source_text` xoá khi job xong. Chữ nguồn không vào log hay `audit_log`.
+- `moovapp.ai.root-id`, `moovapp.ai.partner-id` bắt buộc cho sinh bài ở mode `http`. Dịch bài chưa có (B19b).
 
 **Sổ credit (module `credit`, `LedgerService`)**
 

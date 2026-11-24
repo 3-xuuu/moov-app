@@ -13,7 +13,7 @@
 
 Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi khi xong một lát.
 
-**Đang ở:** 24/11. B20 (thư viện thế giới) xong, đã review, chưa commit; kiểm tra: `WorldControllerIT` và `StudioTreeIT` xanh. B19 (AI cho Studio) chờ hợp đồng `/v1/generate` và `/v1/translate` từ `moovpark-ai-service`. 23/11. B18 (cổng AI, chống lạm dụng, gợi ý và chấm phát âm, bài luyện nói) xong, đã review, đã commit (`cf7c3cc`); kiểm tra: 1111 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy. 22/11. Lát 0, B11, B12 xong, đã review, đã commit trên `main` (`86c8a65`, `1587316`, `806c11b`), chưa push. B17 (ví AI Credit, phụ huynh nạp, chia 80/20) xong, đã review, đã commit (`01600ec`); kiểm tra: 1067 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy. B16 (chế độ phụ huynh) xong, đã review, đã commit (`1637f7b`); kiểm tra: 999 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy (không có phần AI: `aicredit`, `ai` chưa tồn tại, cờ `ai_enabled` đã lưu sẵn cho B18). B15 (thông báo trong app, nhắc khoá sắp hết hạn) xong, đã review, đã commit (`59e57ab`); kiểm tra: 939 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy. B14 (sổ tay từ vựng) xong, đã review, đã commit (`e4d4b63`); kiểm tra: 891 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy. B13 (cửa hàng vật phẩm) xong, đã review, đã commit (`14115e7`); kiểm tra: 867 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy. Kiểm tra B12: toàn bộ test api (845 test xanh, gồm `EnergyQuestsIT`, `QuestProgressPurgerIT`), web lint và typecheck xanh, `schema.d.ts` đã sinh lại; e2e và build web chưa chạy lại sau ba lát này (máy thiếu RAM, ổ `/` đầy 100% nên không chạy được api dev, `schema.d.ts` sinh từ OpenAPI của test với Postgres nhúng; migration V41 chưa chạy trên DB dev, chạy khi có chỗ). Việc đang mở: (1) đếm trên prod học sinh có `phone_idx` mà không có email trước khi deploy Lát 0 (tài khoản chỉ có SĐT không đăng nhập được nữa, nhập email sẽ ra tài khoản mới trống); chủ dự án chưa chốt có làm đường gán email không. (2) Dashboard phụ huynh B16 sẽ dùng `StudentReports.dailyStats`, `lessonAccuracy`. (3) B14 và B18 bật nhiệm vụ ôn từ và luyện nói (đang `enabled = false`), B18 lọc luyện nói theo từng em. Tiếp theo: B21 (PayPal, Stripe, VietQR cho nạp credit).
+**Đang ở:** 24/11. B20 (thư viện thế giới) xong, đã review, chưa commit; kiểm tra: `WorldControllerIT` và `StudioTreeIT` xanh. B19 (AI sinh bài cho Studio, phần api; dịch bài tách thành B19b) xong 24/11, đã review (sửa: multipart qua `UploadedFile`, cắt title/points/section của bản nháp, lỗi bất ngờ ở một bài không làm mất bài đã xong, chặn sớm khi thiếu `root-id`/`partner-id`, 402 và 401 không thử lại), đã commit; kiểm tra: toàn bộ 1131 test api xanh (có `StudioIT`, `StudioSourcesTest`, `HttpAiGatewayTest`), web chưa đụng (`schema.d.ts` chưa sinh lại, làm cùng lát UI A8). B19 theo endpoint THẬT của `moovpark-ai-service`, không theo `/v1/generate` ở mục 6 cũ. 23/11. B18 (cổng AI, chống lạm dụng, gợi ý và chấm phát âm, bài luyện nói) xong, đã review, đã commit (`cf7c3cc`); kiểm tra: 1111 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy. 22/11. Lát 0, B11, B12 xong, đã review, đã commit trên `main` (`86c8a65`, `1587316`, `806c11b`), chưa push. B17 (ví AI Credit, phụ huynh nạp, chia 80/20) xong, đã review, đã commit (`01600ec`); kiểm tra: 1067 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy. B16 (chế độ phụ huynh) xong, đã review, đã commit (`1637f7b`); kiểm tra: 999 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy (không có phần AI: `aicredit`, `ai` chưa tồn tại, cờ `ai_enabled` đã lưu sẵn cho B18). B15 (thông báo trong app, nhắc khoá sắp hết hạn) xong, đã review, đã commit (`59e57ab`); kiểm tra: 939 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy. B14 (sổ tay từ vựng) xong, đã review, đã commit (`e4d4b63`); kiểm tra: 891 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy. B13 (cửa hàng vật phẩm) xong, đã review, đã commit (`14115e7`); kiểm tra: 867 test api xanh, web lint, typecheck, build xanh, e2e chưa chạy. Kiểm tra B12: toàn bộ test api (845 test xanh, gồm `EnergyQuestsIT`, `QuestProgressPurgerIT`), web lint và typecheck xanh, `schema.d.ts` đã sinh lại; e2e và build web chưa chạy lại sau ba lát này (máy thiếu RAM, ổ `/` đầy 100% nên không chạy được api dev, `schema.d.ts` sinh từ OpenAPI của test với Postgres nhúng; migration V41 chưa chạy trên DB dev, chạy khi có chỗ). Việc đang mở: (1) đếm trên prod học sinh có `phone_idx` mà không có email trước khi deploy Lát 0 (tài khoản chỉ có SĐT không đăng nhập được nữa, nhập email sẽ ra tài khoản mới trống); chủ dự án chưa chốt có làm đường gán email không. (2) Dashboard phụ huynh B16 sẽ dùng `StudentReports.dailyStats`, `lessonAccuracy`. (3) B14 và B18 bật nhiệm vụ ôn từ và luyện nói (đang `enabled = false`), B18 lọc luyện nói theo từng em. Tiếp theo: B21 (PayPal, Stripe, VietQR cho nạp credit).
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
@@ -26,7 +26,8 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
 | B16 | Chế độ phụ huynh | Xong, đã commit (`1637f7b`) |
 | B17 | Ví AI Credit, phụ huynh nạp, chia 80/20 | Xong, đã commit (`01600ec`) |
 | B18 | Cổng AI, chống lạm dụng, AI cho học sinh | Xong, đã commit (`cf7c3cc`) |
-| B19 | AI cho Studio (sinh bài, dịch bài) | Chưa làm |
+| B19 | AI sinh bài cho Studio (api) | Xong, đã review, đã commit |
+| B19b | Dịch bài (V6-05) | Chưa làm: chờ `/v1/translate` của ai-service |
 | B20 | Thư viện thế giới | Xong, chưa commit |
 | B21 | PayPal, Stripe, VietQR cho nạp credit | Chưa làm |
 | U7–U12 | UI app học sinh và phụ huynh | Chưa làm |
@@ -264,19 +265,29 @@ Hệ quả cho GĐ2: tài khoản nào cũng có email (thường là email ph�
   - Chưa làm: màn UI (U12, A8: nút Moov AI, gợi ý, luyện nói, nhật ký), engine AI thật, tắt/bật từng tính năng AI riêng lẻ.
   - Sửa theo review (23/11): multipart của chấm phát âm không khai `@RequestParam` (tham số ở query đọc tay) để file chỉ được phân tích sau các cổng; khoá IP là HMAC của server, không phải SHA-256 trần; setting `ai.audio_max_bytes` và `ai.audio_max_seconds` có trần 1MB và 15 giây của hợp đồng; gợi ý TRÍCH đáp án ngắn trong dấu nháy hay ngoặc cũng bị chặn; lỗi ghi kết quả ở bước 8 hoàn credit ngay. Kèm các lỗi cũ review gặp: link trả tiền dùng lại đơn còn sống (B17, tránh trả hai lần), `requestId` trùng đơn nạp credit của trung tâm ra 409 thay vì 500 (B17), báo cáo tuần bỏ qua cặp đã chiếm bằng một câu SELECT (B16), tổng quan phụ huynh gộp truy vấn theo khoá (B16: `StudentReports.examAttemptsByCourse`, `lessonAccuracyByCourse`), `ShopIT` không phụ thuộc thứ trong tuần (B13).
 
-### B19. AI cho Studio
+### B19. AI sinh bài cho Studio (V6-04)
 
-- Job nền `ai_studio_jobs` theo mẫu `export_jobs`: nhận việc bằng `FOR UPDATE SKIP LOCKED`, gia hạn khoá, thử lại, đánh dấu job hỏng. Chi phí do Moov trả: hạn mức `ai.studio_jobs_per_day` mỗi trung tâm, mỗi lượt ghi `ai_requests`.
-- **Sinh bài** (V6-04): `POST /api/admin/ai/generate`.
-  - Nguồn là PDF ≤ 10MB (đọc chữ bằng PDFBox ngay trong request, chỉ lưu chữ vào job) hoặc link https.
-  - Link có chặn SSRF: phân giải DNS rồi chặn IP nội bộ, loopback, link-local, metadata; không theo redirect sang địa chỉ bị chặn; trần 2MB; có timeout.
-  - Mọi bản nháp đi qua `ActivityCodec` (API công khai mới của `content`).
-  - Giáo viên chọn rồi lưu bằng `POST /api/admin/courses/{c}/lessons/{l}/activities/batch`: cùng đường với tạo bài thường (luật đề thi, giới hạn, kiểm tra media), một transaction.
-- **Dịch bài** (V6-05): `POST /api/admin/courses/{id}/translations {targetLang}`.
+Dịch bài (V6-05) tách ra **B19b**: ai-service chưa có endpoint dịch. Mô tả cũ của B19b ở cuối mục này.
+
+- Chốt 24/11 với chủ dự án: moov-app gọi `moovpark-ai-service` THẬT (`POST /api/moov-app/activities/generate`), MỘT lần gọi cho MỘT bài. Đây là ngoại lệ của quy tắc bất biến 1 (đã ghi vào `AGENTS.md`).
+- Job nền `ai_studio_jobs` (V53) theo mẫu `export_jobs`: nhận việc bằng `FOR UPDATE SKIP LOCKED`, gia hạn khoá sau từng bài, thử lại 3 lần (chờ 2, 4 phút), job chết thì `FAILED`. Mỗi trung tâm một job chạy một lúc (`ux_ai_studio_jobs_active`), hạn mức `ai.studio_jobs_per_day` (20). Chi phí do Moov trả (trừ credit ở tài khoản của Moov bên ai-service), không trừ credit trung tâm hay học sinh.
+- **Nhật ký**: bảng job là nhật ký các lượt (không dùng `ai_requests` vì bảng đó gắn với học sinh); `audit_log` ghi số liệu, không ghi nội dung nguồn.
+- **Api** (module `ai`, giáo viên): `POST /api/admin/ai/generate` (JSON, hoặc multipart với phần `request` là JSON và phần `pdf`) trả 202; `GET /api/admin/ai/jobs/{id}`; `GET /api/admin/ai/jobs` (20 job gần nhất). Yêu cầu: `courseId`, `lessonId`, `types` (mỗi phần tử là MỘT bài, 1 đến `ai.studio_max_items`=10; hiện có MCQ, FILL_BLANK, MATCH, ORDER, FLASHCARD, loại khác 400 `ACTIVITY_TYPE_NOT_SUPPORTED`), `topic`, `objective`, `instructions`, `sourceText`, `sourceUrl`, PDF, `subject`, `learnerAge`, `instructionLanguage`, `points`, `section` (chỉ bài học EXAM). Ngôn ngữ nội dung lấy từ `courses.teaching_language`, cấp độ từ `levels[1]`.
+- **Nguồn**: PDF ≤ 10MB, ≤ 300 trang, không mật khẩu (PDFBox, đọc ngay trong request, chỉ lưu chữ). Link: chỉ https cổng 443, không tài khoản trong link; phân giải DNS rồi chặn IP nội bộ, loopback, link-local (metadata), CGNAT, multicast, IPv6 không phải unicast toàn cầu; không theo chuyển hướng sang địa chỉ bị chặn (kiểm từng bước, tối đa 3); trần 2MB; timeout 3 và 10 giây. Giới hạn đã biết: kiểm DNS và kết nối là hai lần phân giải (DNS rebinding), nêu trong Javadoc `StudioSources`; chặn hẳn cần egress proxy. Trần chữ `ai.studio_source_max_chars` (100.000). `source_text` xoá ngay khi job kết thúc.
+- **Lỗi từng bài**: mỗi bản nháp qua `ActivityCodec` (`StudioDrafts.normalize`, API công khai mới của `content`); sai định dạng thì bỏ và báo `INVALID_OUTPUT`. Còn ít nhất một bài thì job `DONE` kèm `failed[]`; mọi bài hỏng thì thử lại (trừ lỗi không đổi được khi thử lại). Lần thử lại chỉ gọi AI cho bài chưa xong nên không trả tiền AI hai lần.
+- **Lưu**: giáo viên chọn bản nháp rồi `POST /api/admin/courses/{c}/lessons/{l}/activities/batch` (`{activities: [...]}`, tối đa 50, cùng luật với tạo từng bài, một transaction; bài sai thì 400 `ACTIVITY_INVALID` kèm "Bài thứ N" và không bài nào được lưu).
+- **Cấu hình**: `moovapp.ai.root-id`, `moovapp.ai.partner-id` (tài khoản của Moov ở ai-service; thiếu thì lượt sinh bài lỗi `NOT_CONFIGURED`), `moovapp.ai.api-key` là khoá `x-ai-service-key` (gửi kèm `X-Api-Key`). Timeout đọc 60 giây chỉ cho sinh bài (job nền). `moovapp.ai.studio-worker-enabled=false` tắt worker (test).
+- **Setting mới (V53)**: `ai.studio_jobs_per_day` (20), `ai.studio_max_items` (10), `ai.studio_source_max_chars` (100000), `ai.studio_job_keep_days` (7; `AiMaintenance` dọn, bản nháp chưa lưu mất theo).
+- Chưa làm: màn UI (A8), ai-service chưa sinh CONTENT, NUMERIC, DIALOGUE, WRITING, SPEAKING; chưa sinh lại ảnh (`mediaId` luôn null).
+
+**B19b. Dịch bài (V6-05)** (chờ ai-service có endpoint dịch):
+
+- `POST /api/admin/courses/{id}/translations {targetLang}`.
   - Gom mục cần dịch; giữ nguyên công thức, số, đáp án số.
   - AI dịch vào `course_translation_items` với trạng thái: AI dịch, cần xem lại, đã sửa tay, giữ nguyên. Giáo viên sửa.
   - Tạo khoá nháp mới: sao chép cây trong cùng trung tâm, dùng lại media, mọi bài qua `ActivityCodec`.
   - GĐ2 chỉ dịch vi ↔ en (`courses.teaching_language`). Khoá kho Moov chỉ trung tâm MOOV dịch được (media thuộc trung tâm MOOV).
+- Hợp đồng dự kiến: `POST /v1/translate` ở mục 6 (cần ai-service thêm, hoặc đổi theo endpoint họ chọn).
 
 ### B20. Thư viện thế giới
 
@@ -315,6 +326,8 @@ Hệ quả cho GĐ2: tài khoản nào cũng có email (thường là email ph�
 
 Moov App gọi dịch vụ AI riêng qua HTTPS, như gọi VNPAY. Nếu bạn làm AI dùng lại `moovpark-ai-service` thì đó là ngoại lệ của quy tắc bất biến 1 (`AGENTS.md`): chủ dự án phải đồng ý và ghi vào `AGENTS.md` trước.
 
+**Cập nhật 24/11:** sinh bài (mục 3 dưới đây) đã chốt theo endpoint thật của `moovpark-ai-service`: `POST /api/moov-app/activities/generate`, header `x-ai-service-key`, một lần một bài, có `root_id` và `partner_id` (tài khoản Moov ở ai-service, không phải dữ liệu của trung tâm hay học sinh). Mục 3 giữ lại làm lịch sử; chấm phát âm, gợi ý và dịch vẫn theo hợp đồng dưới đây.
+
 **Chung**
 - JSON UTF-8; riêng chấm phát âm dùng multipart.
 - Header `X-Api-Key` (khoá do Moov cấp) và `X-Request-Id` (uuid mờ, không gắn với học sinh).
@@ -330,7 +343,7 @@ Moov App gọi dịch vụ AI riêng qua HTTPS, như gọi VNPAY. Nếu bạn l�
 - Vào: `{"language": "vi", "activityType": "NUMERIC", "question": "đề đã bỏ định dạng", "correctAnswer": "...", "studentAnswer": "...", "previousHints": ["..."], "step": 2}`.
 - Ra: `{"hint": "..."}`. Gợi ý không được chứa đáp án; Moov chặn thêm một lần ở server.
 
-**3. `POST /v1/generate`**
+**3. `POST /v1/generate`** (KHÔNG dùng, thay bằng endpoint ai-service nói ở trên)
 - Vào: `{"language": "en", "sourceText": "≤ 30.000 ký tự", "types": ["MCQ", "FLASHCARD", "FILL_BLANK", "MATCH", "ORDER", "DIALOGUE"], "count": 8}`.
 - Ra: `{"keywords": ["..."], "activities": [{"type", "title", "content": {...}}]}`. `content` đúng định dạng `ActivityContent` của loại đó (Moov gửi kèm JSON Schema của từng loại). Bài sai định dạng bị Moov bỏ và báo cho giáo viên.
 

@@ -80,6 +80,9 @@ services:
       MOOVAPP_AI_MODE: ${MOOVAPP_AI_MODE:-off}
       MOOVAPP_AI_BASE_URL: ${MOOVAPP_AI_BASE_URL:-}
       MOOVAPP_AI_API_KEY: ${MOOVAPP_AI_API_KEY:-}
+      # Sinh bài ở Studio (B19): khoá x-ai-service-key và tài khoản của Moov ở moovpark-ai-service (root_id, partner_id, số nguyên >= 1).
+      MOOVAPP_AI_ROOT_ID: ${MOOVAPP_AI_ROOT_ID:-0}
+      MOOVAPP_AI_PARTNER_ID: ${MOOVAPP_AI_PARTNER_ID:-0}
       # Email Moov admin đầu tiên (tuỳ chọn). Có rồi thì gỡ được.
       MOOV_BOOTSTRAP_ADMIN_EMAIL: ${MOOV_BOOTSTRAP_ADMIN_EMAIL:-}
       # SMTP có sẵn của MoovPark (cùng tên biến với moovpark-backend). Thiếu SPRING_MAIL_HOST thì api không khởi động.

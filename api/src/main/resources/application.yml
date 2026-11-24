@@ -107,6 +107,9 @@ moovapp:
     mode: ${MOOVAPP_AI_MODE:off}
     base-url: ${MOOVAPP_AI_BASE_URL:}
     api-key: ${MOOVAPP_AI_API_KEY:}
+    # Tài khoản của Moov ở moovpark-ai-service, nơi trừ credit mọi lượt sinh bài ở Studio (B19). Số nguyên >= 1; 0 là chưa cấu hình (sinh bài lỗi NOT_CONFIGURED).
+    root-id: ${MOOVAPP_AI_ROOT_ID:0}
+    partner-id: ${MOOVAPP_AI_PARTNER_ID:0}
   student-auth:
     # Cùng khoá ký với nhân sự (một biến MOOV_JWT_SECRET): hai loại token khác nhau ở claim typ, mỗi bên từ chối typ của bên kia.
     jwt-secret: ${moovapp.auth.jwt-secret}

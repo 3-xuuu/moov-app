@@ -24,4 +24,9 @@ class OffAiGateway implements AiGateway {
     public String hint(UUID requestId, HintInput input) {
         throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
     }
+
+    @Override
+    public GeneratedActivity generateActivity(UUID requestId, ActivityDraftInput input) {
+        throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
+    }
 }

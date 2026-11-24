@@ -210,6 +210,18 @@ class CourseTreeController {
         return activities.create(context.centerId(), courseId, lessonId, request.type(), request.title(), request.points(), request.section(), request.content(), request.hintEnabled());
     }
 
+    /** Lưu nhiều bài một lần (B19: bản nháp AI giáo viên đã chọn). Cùng luật với tạo từng bài, một transaction: một bài sai thì không bài nào được lưu. */
+    record BatchRequest(@NotNull @Size(min = 1, max = 50) List<@Valid ActivityRequest> activities) {
+    }
+
+    @PostMapping("/lessons/{lessonId}/activities/batch")
+    @ResponseStatus(HttpStatus.CREATED)
+    CourseTreeService.CourseTree addActivities(@PathVariable UUID courseId, @PathVariable UUID lessonId, @Valid @RequestBody BatchRequest request) {
+        CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        return activities.createBatch(context.centerId(), courseId, lessonId, request.activities().stream()
+                .map(a -> new ActivityService.NewActivity(a.type(), a.title(), a.points(), a.section(), a.content(), a.hintEnabled())).toList());
+    }
+
     @PutMapping("/lessons/{lessonId}/activities/order")
     CourseTreeService.CourseTree reorderActivities(@PathVariable UUID courseId, @PathVariable UUID lessonId, @Valid @RequestBody OrderRequest request) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
