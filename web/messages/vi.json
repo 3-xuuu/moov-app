@@ -1005,6 +1005,15 @@
         "YEAR": "Năm",
         "credits": "Số credit mỗi kỳ",
         "graceDays": "Số ngày ân hạn"
+      },
+      "aiStudio": {
+        "title": "AI sinh bài cho Studio",
+        "hint": "Moov trả phí AI nên có hạn mức cho mỗi trung tâm. Công tắc Bật AI áp dụng cho cả gợi ý và chấm phát âm của học sinh.",
+        "enabled": "Tính năng AI",
+        "on": "Bật",
+        "off": "Tắt",
+        "maxItems": "Số bài tối đa mỗi lượt (1 đến 20)",
+        "jobsPerDay": "Số lượt mỗi ngày của một trung tâm (1 đến 1.000)"
       }
     },
     "audit": {

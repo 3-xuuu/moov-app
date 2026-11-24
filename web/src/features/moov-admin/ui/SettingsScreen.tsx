@@ -143,6 +143,23 @@ export function SettingsScreen() {
               </SettingForm>
             </SettingsRow>
 
+            <SettingsRow title={t('aiStudio.title')} hint={t('aiStudio.hint')}>
+              <SettingForm
+                updatedAt={updatedAt('ai.enabled', 'ai.studio_max_items', 'ai.studio_jobs_per_day')}
+                save={(form) => [
+                  ['ai.enabled', form.get('aiEnabled') === 'true'],
+                  ['ai.studio_max_items', int(form, 'maxItems')],
+                  ['ai.studio_jobs_per_day', int(form, 'jobsPerDay')],
+                ]}
+              >
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <AiEnabledSelect defaultValue={value('ai.enabled') === true} />
+                  <TextField label={t('aiStudio.maxItems')} name="maxItems" type="number" inputMode="numeric" min={1} max={20} step={1} required defaultValue={asInt(value('ai.studio_max_items'))} className="num" />
+                  <TextField label={t('aiStudio.jobsPerDay')} name="jobsPerDay" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('ai.studio_jobs_per_day'))} className="num" />
+                </div>
+              </SettingForm>
+            </SettingsRow>
+
             <SettingsRow title={t('minTopup.title')} hint={t('minTopup.hint')}>
               <SettingForm
                 updatedAt={updatedAt('min_topup')}
@@ -161,6 +178,23 @@ export function SettingsScreen() {
         )}
       </div>
     </>
+  );
+}
+
+/** Công tắc chung của mọi tính năng AI (sinh bài, gợi ý, chấm phát âm). Tắt là ẩn mọi nút AI, kể cả khi api vẫn cấu hình. */
+function AiEnabledSelect({ defaultValue }: { defaultValue: boolean }) {
+  const t = useTranslations('moovAdmin.settings.aiStudio');
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="mb-2 block text-sm font-medium">
+        {t('enabled')}
+      </label>
+      <select id={id} name="aiEnabled" defaultValue={defaultValue ? 'true' : 'false'} className="h-10 w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base sm:text-sm">
+        <option value="true">{t('on')}</option>
+        <option value="false">{t('off')}</option>
+      </select>
+    </div>
   );
 }
 

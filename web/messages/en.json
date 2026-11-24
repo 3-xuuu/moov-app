@@ -1005,6 +1005,15 @@
         "YEAR": "Year",
         "credits": "Credits per period",
         "graceDays": "Grace days"
+      },
+      "aiStudio": {
+        "title": "AI activity generation for Studio",
+        "hint": "Moov pays for AI, so each center has a quota. The AI switch also controls students' hints and pronunciation scoring.",
+        "enabled": "AI features",
+        "on": "On",
+        "off": "Off",
+        "maxItems": "Max activities per run (1 to 20)",
+        "jobsPerDay": "Runs per day for one center (1 to 1,000)"
       }
     },
     "audit": {
