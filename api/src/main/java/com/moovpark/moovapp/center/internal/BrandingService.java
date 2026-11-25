@@ -23,7 +23,7 @@ class BrandingService {
     static final String LOGO_FILE = "logo.png";
 
     /** Giá trị riêng của trung tâm; null = chưa đặt (app dùng tên trung tâm, màu mặc định, không có logo). */
-    record Branding(String appName, String primaryColor, String logoUrl) {
+    record Branding(String appName, String primaryColor, String logoUrl, String billingCountry) {
     }
 
     private final JdbcClient jdbc;
@@ -39,29 +39,33 @@ class BrandingService {
     }
 
     Branding get(UUID centerId) {
-        return jdbc.sql("SELECT app_name, primary_color, logo_url FROM centers WHERE id = :id")
+        return jdbc.sql("SELECT app_name, primary_color, logo_url, billing_country FROM centers WHERE id = :id")
                 .param("id", centerId)
-                .query((rs, i) -> new Branding(rs.getString("app_name"), rs.getString("primary_color"), rs.getString("logo_url")))
+                .query((rs, i) -> new Branding(rs.getString("app_name"), rs.getString("primary_color"), rs.getString("logo_url"),
+                        rs.getString("billing_country")))
                 .single();
     }
 
     /** @param appName null hoặc rỗng = dùng tên trung tâm. @param primaryColor null = màu mặc định, dạng {@code #rrggbb} */
-    Branding update(CenterAccess.Context center, String appName, String primaryColor) {
+    Branding update(CenterAccess.Context center, String appName, String primaryColor, String billingCountry) {
         String name = appName == null || appName.isBlank() ? null : appName.trim();
         String color = primaryColor == null ? null : primaryColor.toLowerCase(Locale.ROOT);
         return tx.execute(status -> {
             Branding before = get(center.centerId());
-            jdbc.sql("UPDATE centers SET app_name = :name, primary_color = :color, updated_at = now() WHERE id = :id")
+            String country = billingCountry == null ? before.billingCountry() : billingCountry;
+            jdbc.sql("UPDATE centers SET app_name = :name, primary_color = :color, billing_country = :country, updated_at = now() WHERE id = :id")
                     .param("name", name)
                     .param("color", color)
+                    .param("country", country)
                     .param("id", center.centerId())
                     .update();
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("appName", change(before.appName(), name));
             payload.put("primaryColor", change(before.primaryColor(), color));
+            payload.put("billingCountry", change(before.billingCountry(), country));
             audit.record(AuditLog.ACTOR_STAFF, center.staffId(), center.centerId(), "center.branding_update", "center",
                     center.centerId().toString(), payload);
-            return new Branding(name, color, before.logoUrl());
+            return new Branding(name, color, before.logoUrl(), country);
         });
     }
 

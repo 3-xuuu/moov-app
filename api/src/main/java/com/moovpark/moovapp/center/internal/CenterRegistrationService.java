@@ -18,7 +18,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 class CenterRegistrationService {
 
-    record Command(String centerName, String slug, String ownerFullName, String ownerEmail, String locale) {
+    record Command(String centerName, String slug, String ownerFullName, String ownerEmail, String locale, String billingCountry) {
     }
 
     private final CenterRepository centers;
@@ -44,7 +44,7 @@ class CenterRegistrationService {
         String ownerFullName = CenterNamePolicy.requirePerson(command.ownerFullName());
         try {
             tx.executeWithoutResult(status -> {
-                Center center = centers.saveAndFlush(new Center(slug, centerName, command.locale(), properties.termsVersion()));
+                Center center = centers.saveAndFlush(new Center(slug, centerName, command.locale(), command.billingCountry(), properties.termsVersion()));
                 staff.registerOwner(new StaffOnboarding.OwnerRegistration(
                         center.getId(), slug, centerName, command.ownerEmail(), ownerFullName, command.locale()));
             });

@@ -159,6 +159,17 @@ class BrandingIT {
         assertThat(jdbc.queryForObject("SELECT app_name IS NULL AND primary_color IS NULL FROM centers WHERE id = ?", Boolean.class, centerA)).isTrue();
     }
 
+    @Test
+    void theOwnerCanChangeOnlyTheirBillingCountryUsingAnUppercaseIsoCode() throws Exception {
+        update(ownerA, HOST_A, "{\"billingCountry\":\"US\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.billingCountry").value("US"));
+
+        assertThat(jdbc.queryForObject("SELECT billing_country FROM centers WHERE id = ?", String.class, centerA)).isEqualTo("US");
+        update(ownerA, HOST_A, "{\"billingCountry\":\"us\"}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        assertThat(jdbc.queryForObject("SELECT billing_country FROM centers WHERE id = ?", String.class, centerA)).isEqualTo("US");
+    }
+
     // ── Logo và icon ──────────────────────────────────────────────────────────
 
     @Test

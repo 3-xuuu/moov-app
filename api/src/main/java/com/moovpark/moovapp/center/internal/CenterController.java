@@ -47,6 +47,7 @@ class CenterController {
             @NotBlank @Size(max = 120) String ownerFullName,
             @NotBlank @Email @Size(max = 254) String ownerEmail,
             @Pattern(regexp = "vi|en") String locale,
+            @Pattern(regexp = "[A-Z]{2}", message = "Quốc gia dùng mã ISO 3166-1 alpha-2 viết hoa.") String billingCountry,
             @AssertTrue(message = "Cần đồng ý Điều khoản và Chính sách bảo mật.") boolean acceptTerms) {
 
         /** Bàn phím điện thoại hay thêm dấu cách cuối email; bỏ đi trước khi kiểm tra định dạng. */
@@ -74,7 +75,7 @@ class CenterController {
         limiter.check(RateLimiter.key("register:email", request.ownerEmail().toLowerCase(java.util.Locale.ROOT)), 3, Duration.ofDays(1));
         String slug = registration.register(new CenterRegistrationService.Command(
                 centerName, request.slug(), ownerFullName, request.ownerEmail(),
-                request.locale() == null ? "vi" : request.locale()));
+                request.locale() == null ? "vi" : request.locale(), request.billingCountry() == null ? "VN" : request.billingCountry()));
         return new RegisteredCenter(slug, urls.center(slug, "/admin"));
     }
 }

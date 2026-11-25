@@ -40,17 +40,18 @@ class BrandingController {
     }
 
     /** @param appName null = chưa đặt, app dùng tên trung tâm. @param icons null nếu chưa có logo */
-    record BrandingResponse(String appName, String primaryColor, String logoUrl, IconUrls icons) {
+    record BrandingResponse(String appName, String primaryColor, String logoUrl, IconUrls icons, String billingCountry) {
 
         static BrandingResponse of(BrandingService.Branding b) {
-            return new BrandingResponse(b.appName(), b.primaryColor(), b.logoUrl(), IconUrls.of(b.logoUrl()));
+            return new BrandingResponse(b.appName(), b.primaryColor(), b.logoUrl(), IconUrls.of(b.logoUrl()), b.billingCountry());
         }
     }
 
     /** Gửi cả hai trường mỗi lần; trường để trống nghĩa là về mặc định. */
     record UpdateBrandingRequest(
             @Size(max = 100) String appName,
-            @Pattern(regexp = "#[0-9a-fA-F]{6}", message = "Màu dạng #rrggbb.") String primaryColor) {
+            @Pattern(regexp = "#[0-9a-fA-F]{6}", message = "Màu dạng #rrggbb.") String primaryColor,
+            @Pattern(regexp = "[A-Z]{2}", message = "Quốc gia dùng mã ISO 3166-1 alpha-2 viết hoa.") String billingCountry) {
     }
 
     @GetMapping
@@ -62,7 +63,7 @@ class BrandingController {
     @PutMapping
     BrandingResponse update(@Valid @RequestBody UpdateBrandingRequest request) {
         CenterAccess.Context center = access.require(CenterRole.OWNER);
-        return BrandingResponse.of(branding.update(center, request.appName(), request.primaryColor()));
+        return BrandingResponse.of(branding.update(center, request.appName(), request.primaryColor(), request.billingCountry()));
     }
 
     /** File lớn hơn 2MB bị chặn ở đây (413 {@code IMAGE_TOO_LARGE}); {@link LogoProcessor} kiểm tra lại cùng giới hạn đó. */

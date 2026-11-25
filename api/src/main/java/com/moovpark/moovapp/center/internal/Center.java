@@ -37,6 +37,9 @@ class Center {
     @Column(nullable = false)
     private String locale;
 
+    @Column(name = "billing_country", nullable = false, length = 2)
+    private String billingCountry;
+
     @Column(nullable = false)
     private String status;
 
@@ -49,11 +52,12 @@ class Center {
     protected Center() {
     }
 
-    Center(String slug, String name, String locale, String termsVersion) {
+    Center(String slug, String name, String locale, String billingCountry, String termsVersion) {
         this.kind = KIND_CENTER;
         this.slug = slug;
         this.name = name;
         this.locale = locale;
+        this.billingCountry = billingCountry;
         this.status = "ACTIVE";
         this.termsVersion = termsVersion;
         this.termsAcceptedAt = Instant.now();
@@ -61,7 +65,7 @@ class Center {
 
     /** Bản ghi của chính Moov, dùng Studio soạn kho giáo trình (plan mục 4.8). Chỉ có một (ux_centers_single_moov). */
     static Center moov() {
-        Center moov = new Center("moov", "Moov", "vi", null);
+        Center moov = new Center("moov", "Moov", "vi", "VN", null);
         moov.kind = KIND_MOOV;
         moov.termsAcceptedAt = null;
         return moov;
