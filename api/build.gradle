@@ -43,7 +43,7 @@ dependencies {
     implementation 'org.flywaydb:flyway-database-postgresql'
     // OpenAPI để web sinh type TS (npm run gen:api). Chỉ bật ở profile dev (application-dev.yml).
     // 2.8.8 là bản cuối build trên Boot 3.4, từ 2.8.9 cần Boot 3.5.
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:2.8.8'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1'
     // Chỉ lấy annotation (@ApplicationModule) để khai báo module; kiểm tra ranh giới nằm ở ModularityTests.
     implementation 'org.springframework.modulith:spring-modulith-api'
     // Xuất Excel và PDF thẻ QR của một lô mã, ghi thẳng ra response (module code, plan mục 4.10).
