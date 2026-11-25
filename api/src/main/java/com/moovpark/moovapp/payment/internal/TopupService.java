@@ -91,14 +91,15 @@ class TopupService {
     static final String CENTER_CREDIT = "CENTER_CREDIT";
     static final String STUDENT_AI = "STUDENT_AI";
 
-    private record Row(UUID id, UUID centerId, int credits, long amountVnd, String status, Instant createdAt, Instant expiresAt,
+    private record Row(UUID id, UUID centerId, int credits, long amountVnd, String provider, String currency, long amountMinor,
+                       String providerRef, String status, Instant createdAt, Instant expiresAt,
                        Instant paidAt, String failureCode, String kind, UUID studentId, Integer centerSharePercent, UUID payLinkId) {
     }
 
     /** {@code failure_code} của đơn mà cổng báo thành công nhưng số tiền lệch (không phải mã của cổng). */
     private static final String AMOUNT_MISMATCH_CODE = "AMOUNT";
 
-    private static final String COLUMNS = "id, center_id, credits, amount_vnd, status, created_at, expires_at, paid_at, failure_code, kind, student_id, center_share_percent, pay_link_id";
+    private static final String COLUMNS = "id, center_id, credits, amount_vnd, provider, currency, amount_minor, provider_ref, status, created_at, expires_at, paid_at, failure_code, kind, student_id, center_share_percent, pay_link_id";
 
     private final JdbcClient jdbc;
     private final PaymentGateway gateway;
@@ -137,6 +138,10 @@ class TopupService {
      */
     @Transactional
     Created create(CenterAccess.Context context, int credits, UUID requestId, String clientIp) {
+        if (!"VN".equals(context.billingCountry())) {
+            // PayPal được thêm ở T3; không tạo đơn VNPAY sai thị trường trong lúc cổng quốc tế chưa cấu hình.
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp credit chưa được bật.");
+        }
         if (!gateway.configured()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp credit chưa được bật.");
         }
@@ -164,11 +169,12 @@ class TopupService {
         UUID id = UUID.randomUUID();
         Instant expiresAt = Instant.now().plus(PAYMENT_WINDOW);
         Row row = jdbc.sql("""
-                        INSERT INTO topup_orders (id, center_id, request_id, credits, amount_vnd, created_by, expires_at)
-                        VALUES (:id, :center, :request, :credits, :amount, :staff, :expires)
+                        INSERT INTO topup_orders (id, center_id, request_id, credits, amount_vnd, provider, currency, amount_minor, provider_ref, created_by, expires_at)
+                        VALUES (:id, :center, :request, :credits, :amount, 'VNPAY', 'VND', :minor, :providerRef, :staff, :expires)
                         RETURNING """ + " " + COLUMNS)
                 .param("id", id).param("center", context.centerId()).param("request", requestId).param("credits", credits)
-                .param("amount", amountVnd).param("staff", context.staffId()).param("expires", expiresAt.atOffset(java.time.ZoneOffset.UTC))
+                .param("amount", amountVnd).param("minor", amountVnd * 100L).param("providerRef", id.toString().replace("-", ""))
+                .param("staff", context.staffId()).param("expires", expiresAt.atOffset(java.time.ZoneOffset.UTC))
                 .query(TopupService::mapRow).single();
 
         Map<String, Object> payload = new LinkedHashMap<>();
@@ -268,7 +274,7 @@ class TopupService {
     }
 
     private Outcome confirm(Row order, PaymentGateway.Result result, String source) {
-        long expectedMinor = order.amountVnd() * 100L;
+        long expectedMinor = order.amountMinor();
         if (result.amountMinor() == null || result.amountMinor() != expectedMinor) {
             // Chữ ký đúng mà số tiền lệch: không cộng gì. Đánh dấu đơn FAILED/AMOUNT (không để PENDING: job đối soát sẽ hỏi lại
             // mãi cùng một kết quả lệch) và ghi nhật ký MỘT lần để người vận hành xem; mỗi IPN vẫn có trong payment_ipn_log.
@@ -408,6 +414,7 @@ class TopupService {
     private static Row mapRow(ResultSet rs, int i) throws SQLException {
         OffsetDateTime paid = rs.getObject("paid_at", OffsetDateTime.class);
         return new Row(rs.getObject("id", UUID.class), rs.getObject("center_id", UUID.class), rs.getInt("credits"), rs.getLong("amount_vnd"),
+                rs.getString("provider"), rs.getString("currency"), rs.getLong("amount_minor"), rs.getString("provider_ref"),
                 rs.getString("status"), rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                 rs.getObject("expires_at", OffsetDateTime.class).toInstant(), paid == null ? null : paid.toInstant(),
                 rs.getString("failure_code"), rs.getString("kind"), rs.getObject("student_id", UUID.class), (Integer) rs.getObject("center_share_percent"),

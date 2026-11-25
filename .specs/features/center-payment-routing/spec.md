@@ -91,7 +91,7 @@ Centers in Vietnam use VNPAY, while centers outside Vietnam need PayPal. The sys
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
 | PAY-01 | Country-routed center top-up | Verified | Complete |
-| PAY-02 | Country-routed center top-up | Tasks | Pending |
+| PAY-02 | Country-routed center top-up | Implementing | Pending |
 | PAY-03 | Verified PayPal settlement | Tasks | Pending |
 | PAY-04 | Verified PayPal settlement | Tasks | Pending |
 | PAY-05 | Provider reconciliation | Tasks | Pending |

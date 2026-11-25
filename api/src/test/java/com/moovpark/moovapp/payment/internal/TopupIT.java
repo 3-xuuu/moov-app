@@ -87,8 +87,10 @@ class TopupIT {
                 .andExpect(jsonPath("$.order.credits").value(100)).andExpect(jsonPath("$.order.amountVnd").value(100_000)));
         UUID orderId = UUID.fromString(created.at("/order/id").asText());
 
-        assertThat(jdbc.queryForMap("SELECT center_id, credits, amount_vnd, status, request_id, paid_at FROM topup_orders WHERE id = ?", orderId))
+        assertThat(jdbc.queryForMap("SELECT center_id, credits, amount_vnd, provider, currency, amount_minor, provider_ref, status, request_id, paid_at FROM topup_orders WHERE id = ?", orderId))
                 .containsEntry("center_id", centerA).containsEntry("credits", 100).containsEntry("amount_vnd", 100_000L)
+                .containsEntry("provider", "VNPAY").containsEntry("currency", "VND").containsEntry("amount_minor", 10_000_000L)
+                .containsEntry("provider_ref", VnPayTestSupport.ref(orderId))
                 .containsEntry("status", "PENDING").containsEntry("request_id", requestId).containsEntry("paid_at", null);
         Map<String, String> query = query(created.get("paymentUrl").asText());
         assertThat(query).containsEntry("vnp_Amount", "10000000").containsEntry("vnp_TxnRef", VnPayTestSupport.ref(orderId))

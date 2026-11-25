@@ -57,17 +57,19 @@ T3 -> T4
 
 **Status:** Complete. `CenterRegistrationIT` asserts default `VN`; `BrandingIT` asserts OWNER-only ISO-country update and lowercase rejection.
 
-## T2: Generalize provider gateways and payment order flow
+## T2: Persist provider and money snapshots
 
 **Depends on:** T1
 
 **Where:** `api/src/main/java/com/moovpark/moovapp/payment/internal/PaymentGateway.java`
 
-**Tests:** Stored provider selects the matching adapter; incorrect provider results never settle.
+**Tests:** A VNPAY order stores provider, VND currency, VND×100 minor amount, and its provider reference.
 
 **Gate:** Build
 
-**Done when:** PAY-03 preconditions and duplicate route handling are covered.
+**Done when:** Existing VNPAY settlement compares the stored minor amount instead of recalculating it.
+
+**Status:** Complete. `TopupIT` asserts every VNPAY snapshot field; `TopupService` settles against `amount_minor`.
 
 ## T3: Add PayPal Orders v2 adapter and callbacks
 
@@ -75,7 +77,7 @@ T3 -> T4
 
 **Where:** `api/src/main/java/com/moovpark/moovapp/payment/internal/PaypalGateway.java`
 
-**Tests:** Create approval URL, capture after return, verified webhook, invalid webhook, amount mismatch, duplicate settlement.
+**Tests:** Route a non-VN center to USD/PayPal; create approval URL, capture after return, verified webhook, invalid webhook, amount mismatch, duplicate settlement.
 
 **Gate:** Build
 
