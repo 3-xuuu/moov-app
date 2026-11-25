@@ -2,7 +2,9 @@ package com.moovpark.moovapp.center.internal;
 
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.platform.AuditLog;
+import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.storage.FileStorage;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -10,6 +12,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -18,6 +21,9 @@ import java.util.UUID;
  */
 @Service
 class BrandingService {
+
+    /** Mã quốc gia ISO 3166 alpha-2 hợp lệ (JDK): chặn mã bịa như "ZZ" để chọn cổng thanh toán. */
+    private static final Set<String> ISO_COUNTRIES = Set.of(Locale.getISOCountries());
 
     /** Tên file trong thư mục của một lần tải logo. Các icon suy ra từ URL của logo: xem {@link IconUrls#of}. */
     static final String LOGO_FILE = "logo.png";
@@ -53,6 +59,18 @@ class BrandingService {
         return tx.execute(status -> {
             Branding before = get(center.centerId());
             String country = billingCountry == null ? before.billingCountry() : billingCountry;
+            if (!country.equals(before.billingCountry())) {
+                // Nước thanh toán quyết định cổng (VN = VNPAY, còn lại = PayPal): chỉ nhận mã ISO 3166 thật, và không đổi giữa lúc còn đơn nạp
+                // chờ thanh toán (đơn cũ giữ cổng cũ, đơn mới sang cổng khác làm sai đối soát).
+                if (!ISO_COUNTRIES.contains(country)) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_COUNTRY", "Mã quốc gia không hợp lệ.");
+                }
+                Integer pending = jdbc.sql("SELECT count(*) FROM topup_orders WHERE center_id = :id AND status = 'PENDING'")
+                        .param("id", center.centerId()).query(Integer.class).single();
+                if (pending != null && pending > 0) {
+                    throw new ApiException(HttpStatus.CONFLICT, "BILLING_COUNTRY_LOCKED", "Còn đơn nạp chờ thanh toán: chờ chúng hoàn tất rồi đổi quốc gia.");
+                }
+            }
             jdbc.sql("UPDATE centers SET app_name = :name, primary_color = :color, billing_country = :country, updated_at = now() WHERE id = :id")
                     .param("name", name)
                     .param("color", color)

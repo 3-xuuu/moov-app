@@ -1,0 +1,81 @@
+package com.moovpark.moovapp.payment.internal;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.shared.AppUrls;
+import com.moovpark.moovapp.shared.error.ApiException;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.net.URI;
+import java.util.Enumeration;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/** Return URL và webhook PayPal. Return URL chỉ kích hoạt capture API; không chứa kết quả tiền do trình duyệt cung cấp. */
+@RestController
+@RequestMapping("/api/public/payments/paypal")
+class PaypalController {
+
+    private final PaypalGateway paypal;
+    private final TopupService topups;
+    private final AppUrls urls;
+
+    PaypalController(PaypalGateway paypal, TopupService topups, AppUrls urls) {
+        this.paypal = paypal;
+        this.topups = topups;
+        this.urls = urls;
+    }
+
+    @GetMapping("/return/{orderId}")
+    ResponseEntity<Void> capture(@PathVariable UUID orderId, @RequestParam(name = "token", required = false) String paypalOrderId) {
+        if (paypalOrderId != null) {
+            try {
+                topups.capturePaypal(orderId, paypalOrderId);
+            } catch (ApiException e) {
+                // Mã đơn lạ: vẫn về trang kết quả (trang tự báo không tìm thấy) thay vì trả JSON lỗi thô vào trình duyệt.
+            }
+        }
+        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(urls.platform("/payments/topup/" + orderId))).build();
+    }
+
+    /** Khách bấm Cancel trên PayPal: không capture. Đơn vẫn PENDING, đối soát về sau mới kết luận (khách còn trả lại được tới hết hạn). */
+    @GetMapping("/cancel/{orderId}")
+    ResponseEntity<Void> cancel(@PathVariable UUID orderId) {
+        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(urls.platform("/payments/topup/" + orderId))).build();
+    }
+
+    @PostMapping("/webhook")
+    ResponseEntity<Void> webhook(HttpServletRequest request, @RequestBody JsonNode event) {
+        if (!paypal.verifyWebhook(headers(request), event)) {
+            return ResponseEntity.badRequest().build();
+        }
+        JsonNode order = event.path("resource").path("supplementary_data").path("related_ids").path("order_id");
+        if (!order.isTextual() && "CHECKOUT.ORDER.APPROVED".equals(event.path("event_type").asText())) {
+            // Sự kiện duyệt đơn mang mã đơn ở resource.id (không có related_ids): đây là đường duy nhất capture đơn khách đã duyệt rồi đóng tab.
+            order = event.path("resource").path("id");
+        }
+        if (order.isTextual()) {
+            topups.settlePaypalWebhook(order.asText());
+        }
+        return ResponseEntity.ok().build();
+    }
+
+    private static Map<String, String> headers(HttpServletRequest request) {
+        Map<String, String> result = new HashMap<>();
+        Enumeration<String> names = request.getHeaderNames();
+        while (names.hasMoreElements()) {
+            String name = names.nextElement();
+            result.put(name.toLowerCase(java.util.Locale.ROOT), request.getHeader(name));
+        }
+        return result;
+    }
+}

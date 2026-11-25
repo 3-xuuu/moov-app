@@ -170,6 +170,30 @@ class BrandingIT {
         assertThat(jdbc.queryForObject("SELECT billing_country FROM centers WHERE id = ?", String.class, centerA)).isEqualTo("US");
     }
 
+    @Test
+    void anUnknownCountryCodeIsRefusedBecauseItPicksThePaymentGateway() throws Exception {
+        update(ownerA, HOST_A, "{\"billingCountry\":\"ZZ\"}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_COUNTRY"));
+
+        assertThat(jdbc.queryForObject("SELECT billing_country FROM centers WHERE id = ?", String.class, centerA)).isEqualTo("VN");
+    }
+
+    @Test
+    void theCountryCannotChangeWhileATopUpOrderIsWaitingForPayment() throws Exception {
+        UUID owner = jdbc.queryForObject("SELECT staff_user_id FROM center_members WHERE center_id = ? LIMIT 1", UUID.class, centerA);
+        jdbc.update("""
+                INSERT INTO topup_orders (id, center_id, request_id, credits, amount_vnd, status, created_by, expires_at)
+                VALUES (?, ?, ?, 100, 100000, 'PENDING', ?, now() + interval '15 minutes')""",
+                UUID.randomUUID(), centerA, UUID.randomUUID(), owner);
+
+        update(ownerA, HOST_A, "{\"billingCountry\":\"US\"}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("BILLING_COUNTRY_LOCKED"));
+        assertThat(jdbc.queryForObject("SELECT billing_country FROM centers WHERE id = ?", String.class, centerA)).isEqualTo("VN");
+
+        jdbc.update("UPDATE topup_orders SET status = 'PAID', paid_at = now() WHERE center_id = ?", centerA);
+        update(ownerA, HOST_A, "{\"billingCountry\":\"US\"}").andExpect(status().isOk());
+    }
+
     // ── Logo và icon ──────────────────────────────────────────────────────────
 
     @Test

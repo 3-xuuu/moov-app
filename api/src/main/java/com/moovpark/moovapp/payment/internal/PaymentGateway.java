@@ -37,11 +37,16 @@ interface PaymentGateway {
     }
 
     /**
-     * @param amountVnd   số VND nguyên (cổng tự nhân đơn vị nhỏ nhất)
+     * @param amountMinor số tiền theo đơn vị nhỏ nhất đã chụp vào đơn
      * @param description chỉ để hiện ở trang của cổng; cổng tự lọc về ký tự an toàn
      */
-    record Checkout(String orderRef, long amountVnd, String description, String clientIp, String locale, String returnUrl,
-                    Instant createdAt, Instant expiresAt) {
+    record Checkout(String orderRef, String currency, long amountMinor, String description, String clientIp, String locale,
+                    String returnUrl, Instant createdAt, Instant expiresAt) {
+        /** Hợp đồng B8 cũ của VNPAY: số VND nguyên, gateway tự nhân 100. */
+        Checkout(String orderRef, long amountVnd, String description, String clientIp, String locale, String returnUrl,
+                 Instant createdAt, Instant expiresAt) {
+            this(orderRef, "VND", amountVnd * 100L, description, clientIp, locale, returnUrl, createdAt, expiresAt);
+        }
     }
 
     /** Đã đủ cấu hình để tạo đơn chưa. */

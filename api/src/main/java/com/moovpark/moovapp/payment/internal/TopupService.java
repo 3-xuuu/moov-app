@@ -18,6 +18,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -93,16 +95,18 @@ class TopupService {
 
     private record Row(UUID id, UUID centerId, int credits, long amountVnd, String provider, String currency, long amountMinor,
                        String providerRef, String status, Instant createdAt, Instant expiresAt,
-                       Instant paidAt, String failureCode, String kind, UUID studentId, Integer centerSharePercent, UUID payLinkId) {
+                       Instant paidAt, String failureCode, String kind, UUID studentId, Integer centerSharePercent, UUID payLinkId,
+                       String checkoutUrl) {
     }
 
     /** {@code failure_code} của đơn mà cổng báo thành công nhưng số tiền lệch (không phải mã của cổng). */
     private static final String AMOUNT_MISMATCH_CODE = "AMOUNT";
 
-    private static final String COLUMNS = "id, center_id, credits, amount_vnd, provider, currency, amount_minor, provider_ref, status, created_at, expires_at, paid_at, failure_code, kind, student_id, center_share_percent, pay_link_id";
+    private static final String COLUMNS = "id, center_id, credits, amount_vnd, provider, currency, amount_minor, provider_ref, status, created_at, expires_at, paid_at, failure_code, kind, student_id, center_share_percent, pay_link_id, checkout_url";
 
     private final JdbcClient jdbc;
     private final PaymentGateway gateway;
+    private final PaypalGateway paypal;
     private final CenterStatusGuard centerStatus;
     private final CreditLedger ledger;
     private final PlatformSettings settings;
@@ -112,8 +116,9 @@ class TopupService {
     private final AiWallets aiWallets;
     private final AiRevenue aiRevenue;
 
-    TopupService(JdbcClient jdbc, PaymentGateway gateway, CenterStatusGuard centerStatus, CreditLedger ledger,
+    TopupService(JdbcClient jdbc, PaymentGateway gateway, PaypalGateway paypal, CenterStatusGuard centerStatus, CreditLedger ledger,
                  PlatformSettings settings, RateLimiter limiter, AuditLog audit, AppUrls urls, AiWallets aiWallets, AiRevenue aiRevenue) {
+        this.paypal = paypal;
         this.aiWallets = aiWallets;
         this.aiRevenue = aiRevenue;
         this.jdbc = jdbc;
@@ -126,8 +131,13 @@ class TopupService {
         this.urls = urls;
     }
 
-    Options options() {
-        return new Options(packages(), settings.getInt("topup.vnd_per_credit"), gateway.configured());
+    /** Chính bean này qua proxy: để các luồng PayPal gọi {@link #settle} có transaction (xem capturePaypal). */
+    @Autowired
+    @Lazy
+    private TopupService self;
+
+    Options options(CenterAccess.Context context) {
+        return new Options(packages(), settings.getInt("topup.vnd_per_credit"), configured(providerOf(context)));
     }
 
     // ── Tạo đơn ───────────────────────────────────────────────────────────────
@@ -138,11 +148,8 @@ class TopupService {
      */
     @Transactional
     Created create(CenterAccess.Context context, int credits, UUID requestId, String clientIp) {
-        if (!"VN".equals(context.billingCountry())) {
-            // PayPal được thêm ở T3; không tạo đơn VNPAY sai thị trường trong lúc cổng quốc tế chưa cấu hình.
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp credit chưa được bật.");
-        }
-        if (!gateway.configured()) {
+        String provider = providerOf(context);
+        if (!configured(provider)) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp credit chưa được bật.");
         }
         // Khoá dòng centers TRƯỚC khi tra requestId: hai request song song cùng requestId (bấm đúp, mạng lỗi gửi lại) đi lần
@@ -160,8 +167,9 @@ class TopupService {
         if (!packages().contains(credits)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PACKAGE", "Mức nạp này không có trong danh sách.");
         }
-        long amountVnd = (long) credits * settings.getInt("topup.vnd_per_credit");
-        if (amountVnd < MIN_AMOUNT_VND || amountVnd > MAX_AMOUNT_VND) {
+        long amountVnd = "VNPAY".equals(provider) ? (long) credits * settings.getInt("topup.vnd_per_credit") : 0L;
+        long amountMinor = "VNPAY".equals(provider) ? amountVnd * 100L : (long) credits * settings.getInt("topup.usd_cents_per_credit");
+        if (("VNPAY".equals(provider) && (amountVnd < MIN_AMOUNT_VND || amountVnd > MAX_AMOUNT_VND)) || amountMinor <= 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_AMOUNT", "Số tiền ngoài khoảng cổng thanh toán nhận.");
         }
         limiter.check("topup-create:" + context.centerId(), settings.getInt("topup.orders_per_hour"), Duration.ofHours(1));
@@ -170,10 +178,11 @@ class TopupService {
         Instant expiresAt = Instant.now().plus(PAYMENT_WINDOW);
         Row row = jdbc.sql("""
                         INSERT INTO topup_orders (id, center_id, request_id, credits, amount_vnd, provider, currency, amount_minor, provider_ref, created_by, expires_at)
-                        VALUES (:id, :center, :request, :credits, :amount, 'VNPAY', 'VND', :minor, :providerRef, :staff, :expires)
+                        VALUES (:id, :center, :request, :credits, :amount, :provider, :currency, :minor, :providerRef, :staff, :expires)
                         RETURNING """ + " " + COLUMNS)
                 .param("id", id).param("center", context.centerId()).param("request", requestId).param("credits", credits)
-                .param("amount", amountVnd).param("minor", amountVnd * 100L).param("providerRef", id.toString().replace("-", ""))
+                .param("amount", amountVnd).param("provider", provider).param("currency", "VNPAY".equals(provider) ? "VND" : "USD")
+                .param("minor", amountMinor).param("providerRef", id.toString().replace("-", ""))
                 .param("staff", context.staffId()).param("expires", expiresAt.atOffset(java.time.ZoneOffset.UTC))
                 .query(TopupService::mapRow).single();
 
@@ -181,22 +190,38 @@ class TopupService {
         payload.put("credits", credits);
         payload.put("amountVnd", amountVnd);
         audit.record(AuditLog.ACTOR_STAFF, context.staffId(), context.centerId(), "credit.topup_create", "topup_order", id.toString(), payload);
-        return new Created(view(row), checkoutUrl(context, row, clientIp), true);
+        return new Created(view(row), null, true);
     }
 
     private Created replay(CenterAccess.Context context, Row existing, int credits, String clientIp) {
         if (existing.credits() != credits) {
             throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "requestId này đã được dùng cho một yêu cầu khác.");
         }
-        boolean payable = "PENDING".equals(existing.status()) && existing.expiresAt().isAfter(Instant.now());
-        return new Created(view(existing), payable ? checkoutUrl(context, existing, clientIp) : null, false);
+        return new Created(view(existing), null, false);
     }
 
-    private String checkoutUrl(CenterAccess.Context context, Row row, String clientIp) {
-        return gateway.checkoutUrl(new PaymentGateway.Checkout(row.id().toString().replace("-", ""), row.amountVnd(),
-                "Nap " + row.credits() + " credit Moov App", clientIp, context.locale(),
-                // Trang kết quả ở trang Moov (một tên miền cố định cho cấu hình merchant), rồi web chuyển khách về trung tâm.
-                urls.platform("/payments/topup/" + row.id()), row.createdAt(), row.expiresAt()));
+    /** Gọi SAU transaction tạo đơn: PayPal là HTTP ra ngoài, không được giữ khoá DB trong lúc chờ. */
+    String paymentUrl(CenterAccess.Context context, UUID orderId, String clientIp) {
+        Row row = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE id = :id")
+                .param("id", orderId).query(TopupService::mapRow).optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "TOPUP_NOT_FOUND", "Không tìm thấy đơn nạp."));
+        if (!"PENDING".equals(row.status()) || !row.expiresAt().isAfter(Instant.now())) {
+            return null;
+        }
+        PaymentGateway.Checkout checkout = new PaymentGateway.Checkout(row.id().toString().replace("-", ""), row.currency(), row.amountMinor(),
+                "Moov App credit " + row.credits(), clientIp, context.locale(),
+                "PAYPAL".equals(row.provider()) ? urls.platform("/api/public/payments/paypal/return/" + row.id()) : urls.platform("/payments/topup/" + row.id()),
+                row.createdAt(), row.expiresAt());
+        if ("VNPAY".equals(row.provider())) {
+            return gateway.checkoutUrl(checkout);
+        }
+        if (row.checkoutUrl() != null) {
+            return row.checkoutUrl();
+        }
+        PaypalGateway.Checkout paypalCheckout = paypal.create(checkout);
+        jdbc.sql("UPDATE topup_orders SET provider_ref = :ref, checkout_url = :url WHERE id = :id AND provider = 'PAYPAL' AND checkout_url IS NULL")
+                .param("ref", paypalCheckout.providerRef()).param("url", paypalCheckout.approvalUrl()).param("id", row.id()).update();
+        return jdbc.sql("SELECT checkout_url FROM topup_orders WHERE id = :id").param("id", row.id()).query(String.class).single();
     }
 
     // ── Đọc ───────────────────────────────────────────────────────────────────
@@ -349,7 +374,11 @@ class TopupService {
     // ── Đối soát: chọn đơn ───────────────────────────────────────────────────
 
     /** Đơn cần đối soát, đã nhận (đánh dấu {@code last_checked_at}) để hai instance không hỏi trùng. */
-    record Pending(UUID id, Instant createdAt) {
+    record Pending(UUID id, Instant createdAt, String provider, String providerRef) {
+        /** Test và code B8 cũ: VNPAY dùng UUID không gạch làm mã cổng. */
+        Pending(UUID id, Instant createdAt) {
+            this(id, createdAt, "VNPAY", id.toString().replace("-", ""));
+        }
     }
 
     @Transactional
@@ -366,9 +395,10 @@ class TopupService {
                                               AND (last_checked_at IS NULL OR last_checked_at < expires_at))
                                        ORDER BY created_at LIMIT :limit
                                        FOR UPDATE SKIP LOCKED)
-                        RETURNING id, created_at""")
+                        RETURNING id, created_at, provider, provider_ref""")
                 .param("limit", limit)
-                .query((rs, i) -> new Pending(rs.getObject("id", UUID.class), rs.getObject("created_at", OffsetDateTime.class).toInstant()))
+                .query((rs, i) -> new Pending(rs.getObject("id", UUID.class), rs.getObject("created_at", OffsetDateTime.class).toInstant(),
+                        rs.getString("provider"), rs.getString("provider_ref")))
                 .list();
     }
 
@@ -376,6 +406,77 @@ class TopupService {
     Optional<OrderView> find(UUID orderId) {
         return jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE id = :id").param("id", orderId)
                 .query(TopupService::mapRow).optional().map(TopupService::view);
+    }
+
+    /**
+     * Khách quay lại từ PayPal. Lời gọi capture là HTTP ra ngoài nên chạy NGOÀI transaction; chốt kết quả qua {@code self.settle} để
+     * proxy {@code @Transactional} áp dụng (gọi {@code settle} thẳng từ đây là self-invocation: không có transaction, không có khoá dòng
+     * FOR UPDATE, nên webhook và lần quay lại chạy chồng có thể cộng credit hai lần).
+     */
+    Outcome capturePaypal(UUID orderId, String paypalOrderId) {
+        Row order = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE id = :id AND provider = 'PAYPAL'")
+                .param("id", orderId).query(TopupService::mapRow).optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "TOPUP_NOT_FOUND", "Không tìm thấy đơn nạp."));
+        if (!paypalOrderId.equals(order.providerRef())) {
+            return Outcome.INVALID;
+        }
+        PaymentGateway.Result result = paypal.capture(paypalOrderId);
+        if (result.kind() == Kind.INCONCLUSIVE) {
+            // Capture lặp (làm mới trang, nút Back) bị PayPal từ chối 422 ORDER_ALREADY_CAPTURED: hỏi lại trạng thái thật thay vì chốt
+            // một kết quả "chưa rõ" (nhánh mặc định của settle có thể đóng đơn cũ thành EXPIRED dù PayPal đã thu tiền).
+            result = paypalState(paypalOrderId);
+        }
+        return self.settle(order.id().toString().replace("-", ""), result, "PAYPAL_RETURN");
+    }
+
+    Outcome settlePaypalWebhook(String paypalOrderId) {
+        PaymentGateway.Result result = paypalState(paypalOrderId);
+        return self.settle(result.orderRef(), result, "PAYPAL_WEBHOOK");
+    }
+
+    /**
+     * Trạng thái thật của đơn PayPal. Đơn đã được khách duyệt (APPROVED) nhưng chưa capture (khách đóng tab trước khi quay lại) thì
+     * capture luôn: webhook và đối soát chỉ hỏi trạng thái, nên không có chỗ nào khác capture đơn này và nó sẽ hết hạn không thu được tiền.
+     * Capture lặp an toàn: PayPal từ chối lần hai, ta hỏi lại và thấy COMPLETED, {@code settle} thấy đơn đã PAID.
+     */
+    PaymentGateway.Result paypalState(String paypalOrderId) {
+        PaymentGateway.Result state = paypal.query(paypalOrderId);
+        if (state.kind() == Kind.INCONCLUSIVE && "APPROVED".equals(state.code())) {
+            PaymentGateway.Result captured = paypal.capture(paypalOrderId);
+            return captured.kind() != Kind.INCONCLUSIVE ? captured : paypal.query(paypalOrderId);
+        }
+        return state;
+    }
+
+    /** Cổng của loại thanh toán này đã cấu hình chưa. Job đối soát bỏ qua đơn của cổng chưa cấu hình (xem TopupReconciler). */
+    boolean providerConfigured(String provider) {
+        return configured(provider);
+    }
+
+    PaymentGateway.Result reconcile(Pending pending) {
+        return "PAYPAL".equals(pending.provider()) ? paypalState(pending.providerRef()) : gateway.query(pending.providerRef(), pending.createdAt());
+    }
+
+    PaymentGateway.Result reconcile(UUID orderId) {
+        Row order = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE id = :id")
+                .param("id", orderId).query(TopupService::mapRow).optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "TOPUP_NOT_FOUND", "Không tìm thấy đơn nạp."));
+        if (!configured(order.provider())) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp credit chưa được bật.");
+        }
+        return "PAYPAL".equals(order.provider()) ? paypalState(order.providerRef()) : gateway.query(order.providerRef(), order.createdAt());
+    }
+
+    boolean paypalConfigured() {
+        return paypal.configured();
+    }
+
+    private String providerOf(CenterAccess.Context context) {
+        return "VN".equals(context.billingCountry()) ? "VNPAY" : "PAYPAL";
+    }
+
+    private boolean configured(String provider) {
+        return "VNPAY".equals(provider) ? gateway.configured() : paypal.configured();
     }
 
     // ── Hỗ trợ ───────────────────────────────────────────────────────────────
@@ -418,6 +519,6 @@ class TopupService {
                 rs.getString("status"), rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                 rs.getObject("expires_at", OffsetDateTime.class).toInstant(), paid == null ? null : paid.toInstant(),
                 rs.getString("failure_code"), rs.getString("kind"), rs.getObject("student_id", UUID.class), (Integer) rs.getObject("center_share_percent"),
-                rs.getObject("pay_link_id", UUID.class));
+                rs.getObject("pay_link_id", UUID.class), rs.getString("checkout_url"));
     }
 }

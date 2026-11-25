@@ -32,7 +32,7 @@ public class OriginCheckFilter extends OncePerRequestFilter {
     private static final Set<String> UNSAFE_METHODS = Set.of("POST", "PUT", "PATCH", "DELETE");
 
     // Rỗng. Mỗi dòng thêm vào là một chỗ hở CSRF: chỉ thêm cho endpoint có chữ ký riêng.
-    private static final Set<String> EXEMPT_PREFIXES = Set.of();
+    private static final Set<String> EXEMPT_PREFIXES = Set.of("/api/public/payments/paypal/webhook");
 
     private final String appDomain;
     private final ProblemResponseWriter problems;

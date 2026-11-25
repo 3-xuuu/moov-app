@@ -32,9 +32,6 @@ class TopupReconciler {
 
     /** @return số đơn vừa được cộng credit trong lượt này */
     int runOnce() {
-        if (!gateway.configured()) {
-            return 0;
-        }
         int confirmed = 0;
         for (TopupService.Pending pending : topups.claimForReconcile(BATCH)) {
             if (reconcile(pending) == TopupService.Outcome.CONFIRMED) {
@@ -46,18 +43,19 @@ class TopupReconciler {
 
     /** Đối soát tay một đơn (Moov admin): cùng đường với job. 404 nếu không có đơn. */
     TopupService.Outcome reconcileOne(UUID orderId) {
-        if (!gateway.configured()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp credit chưa được bật.");
-        }
-        TopupService.OrderView order = topups.find(orderId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "TOPUP_NOT_FOUND", "Không tìm thấy đơn nạp."));
-        return reconcile(new TopupService.Pending(order.id(), order.createdAt()));
+        PaymentGateway.Result result = topups.reconcile(orderId);
+        return topups.settle(result.orderRef(), result, "RECONCILE");
     }
 
     private TopupService.Outcome reconcile(TopupService.Pending pending) {
-        String ref = pending.id().toString().replace("-", "");
-        PaymentGateway.Result result = gateway.query(ref, pending.createdAt());
-        TopupService.Outcome outcome = topups.settle(ref, result, "RECONCILE");
+        // Cổng chưa cấu hình (thiếu hoặc đang xoay key): KHÔNG hỏi và KHÔNG chốt. VnPayGateway.query trả "chưa rõ" khi chưa cấu hình, và
+        // nhánh mặc định của settle đóng đơn PENDING quá 2 ngày thành EXPIRED, nên khách đã trả tiền sẽ mất credit. Đơn chờ tới khi cổng chạy lại.
+        if (!topups.providerConfigured(pending.provider())) {
+            log.warn("Bỏ qua đối soát đơn {}: cổng {} chưa cấu hình", pending.id(), pending.provider());
+            return TopupService.Outcome.UNCHANGED;
+        }
+        PaymentGateway.Result result = topups.reconcile(pending);
+        TopupService.Outcome outcome = topups.settle(result.orderRef(), result, "RECONCILE");
         if (outcome == TopupService.Outcome.CONFIRMED) {
             log.info("Đối soát cộng credit cho đơn {}", pending.id());
         }

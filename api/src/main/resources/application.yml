@@ -101,6 +101,12 @@ moovapp:
     # IP máy chủ VNPAY được gọi IPN (cách nhau dấu phẩy). Rỗng + enforce thì mọi IPN bị chặn.
     ipn-allowed-ips: ${VNPAY_IPN_ALLOWED_IPS:}
     ipn-ip-enforce: ${VNPAY_IPN_IP_ENFORCE:true}
+  paypal:
+    # Orders v2. Giá trị thật chỉ đặt qua secret môi trường của deploy.
+    client-id: ${PAYPAL_CLIENT_ID:}
+    client-secret: ${PAYPAL_CLIENT_SECRET:}
+    webhook-id: ${PAYPAL_WEBHOOK_ID:}
+    base-url: ${PAYPAL_BASE_URL:https://api-m.sandbox.paypal.com}
   ai:
     # off (mặc định, prod cho tới khi có engine thật: ẩn mọi nút AI) | fake (dev, test) | http (dịch vụ AI thật: cần base-url https và api-key). Công tắc
     # runtime là platform_settings ai.enabled (mặc định tắt). Hợp đồng ở plan GĐ2 mục 6.

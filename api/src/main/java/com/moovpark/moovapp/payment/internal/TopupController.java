@@ -46,8 +46,7 @@ class TopupController {
     /** Các mức nạp, giá quy đổi và cổng thanh toán đã bật chưa (cho form nạp). */
     @GetMapping("/options")
     TopupService.Options options() {
-        access.require(CenterRole.OWNER);
-        return topups.options();
+        return topups.options(access.require(CenterRole.OWNER));
     }
 
     /** 201 nếu vừa tạo, 200 nếu là lần gửi lặp cùng requestId. {@code paymentUrl} là link để chuyển khách sang VNPAY. */
@@ -55,7 +54,9 @@ class TopupController {
     ResponseEntity<TopupService.Created> create(@Valid @RequestBody CreateRequest request, HttpServletRequest http) {
         CenterAccess.Context context = access.require(CenterRole.OWNER);
         TopupService.Created created = topups.create(context, request.credits(), request.requestId(), clientIp.exact(http));
-        return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).body(created);
+        String paymentUrl = topups.paymentUrl(context, created.order().id(), clientIp.exact(http));
+        return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK)
+                .body(new TopupService.Created(created.order(), paymentUrl, created.created()));
     }
 
     @GetMapping

@@ -67,12 +67,15 @@ class VnPayGateway implements PaymentGateway {
 
     @Override
     public String checkoutUrl(Checkout c) {
+        if (!"VND".equals(c.currency()) || c.amountMinor() % 100L != 0) {
+            throw new IllegalArgumentException("VNPAY chỉ nhận VND nguyên");
+        }
         Map<String, String> params = new HashMap<>();
         params.put("vnp_Version", "2.1.0");
         params.put("vnp_Command", "pay");
         params.put("vnp_TmnCode", props.tmnCode());
         // VNPAY nhận số tiền nhân 100.
-        params.put("vnp_Amount", String.valueOf(c.amountVnd() * 100L));
+        params.put("vnp_Amount", String.valueOf(c.amountMinor()));
         params.put("vnp_CurrCode", "VND");
         params.put("vnp_TxnRef", c.orderRef());
         params.put("vnp_OrderInfo", safeDescription(c.description(), c.orderRef()));
