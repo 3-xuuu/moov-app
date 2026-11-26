@@ -153,23 +153,24 @@ class StudioJobService {
      * Cho giao diện: có hiện nút "Tạo bằng AI" không, và các trần để form không cho nhập quá. Cùng điều kiện với {@link #request} nên nút hiện thì
      * yêu cầu không bị 503 {@code AI_OFF}.
      */
-    record Status(boolean available, int maxItems, int sourceMaxChars) {
+    record Status(boolean available, int maxItems, int sourceMaxChars, int courseMaxActivities) {
     }
 
     Status status() {
-        return new Status(settings.getBoolean("ai.enabled") && gateway.canGenerate(), settings.getInt("ai.studio_max_items"), settings.getInt("ai.studio_source_max_chars"));
+        return new Status(settings.getBoolean("ai.enabled") && gateway.canGenerate(), settings.getInt("ai.studio_max_items"), settings.getInt("ai.studio_source_max_chars"),
+                settings.getInt("ai.studio_course_max_activities"));
     }
 
     @Transactional(readOnly = true)
     Job get(UUID centerId, UUID jobId) {
-        return jdbc.sql(SELECT + " WHERE id = :id AND center_id = :center").param("id", jobId).param("center", centerId).query(this::map).optional()
+        return jdbc.sql(SELECT + " WHERE id = :id AND center_id = :center AND kind = 'GENERATE'").param("id", jobId).param("center", centerId).query(this::map).optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "JOB_NOT_FOUND", "Không tìm thấy công việc AI."));
     }
 
     /** Các job gần đây của trung tâm, mới nhất trước (tối đa 20). */
     @Transactional(readOnly = true)
     List<Job> list(UUID centerId) {
-        return jdbc.sql(SELECT + " WHERE center_id = :center ORDER BY created_at DESC LIMIT 20").param("center", centerId).query(this::map).list();
+        return jdbc.sql(SELECT + " WHERE center_id = :center AND kind = 'GENERATE' ORDER BY created_at DESC LIMIT 20").param("center", centerId).query(this::map).list();
     }
 
     private static final String SELECT = "SELECT id, course_id, lesson_id, status, error_code, result::text AS result, created_at, finished_at FROM ai_studio_jobs";
@@ -196,12 +197,13 @@ class StudioJobService {
                 items.size(), done, over ? failed : List.of(), rs.getString("error_code"), rs.getTimestamp("created_at").toInstant(), over ? finished.toInstant() : null);
     }
 
-    private boolean active(UUID centerId) {
+    /** Trung tâm có job AI nào (mọi loại) đang chờ hay chạy không: mỗi trung tâm một job một lúc. */
+    boolean active(UUID centerId) {
         return jdbc.sql("SELECT EXISTS (SELECT 1 FROM ai_studio_jobs WHERE center_id = :center AND status IN ('PENDING', 'RUNNING'))").param("center", centerId)
                 .query(Boolean.class).single();
     }
 
-    private static ApiException inProgress() {
+    static ApiException inProgress() {
         return new ApiException(HttpStatus.CONFLICT, "STUDIO_JOB_IN_PROGRESS", "Đang có một yêu cầu AI chạy. Đợi nó xong rồi yêu cầu tiếp.");
     }
 
@@ -220,15 +222,19 @@ class StudioJobService {
 
     /** Ghép nguồn chữ theo thứ tự file, link, chữ dán rồi cắt theo trần. Null nếu không có nguồn nào (chỉ chủ đề hay hướng dẫn). */
     private String joinSources(Command command, int maxChars) {
+        return joinSources(command.file(), command.sourceUrl(), command.sourceText(), maxChars);
+    }
+
+    String joinSources(byte[] file, String url, String text, int maxChars) {
         List<String> parts = new ArrayList<>();
-        if (command.file() != null) {
-            parts.add(sources.fromFile(command.file(), maxChars));
+        if (file != null) {
+            parts.add(sources.fromFile(file, maxChars));
         }
-        if (!isBlank(command.sourceUrl())) {
-            parts.add(sources.fromUrl(command.sourceUrl(), maxChars));
+        if (!isBlank(url)) {
+            parts.add(sources.fromUrl(url, maxChars));
         }
-        if (!isBlank(command.sourceText())) {
-            parts.add(command.sourceText().strip());
+        if (!isBlank(text)) {
+            parts.add(text.strip());
         }
         if (parts.isEmpty()) {
             return null;
@@ -262,11 +268,11 @@ class StudioJobService {
         return vietnamese * 10 >= letters ? "vi" : "en";
     }
 
-    private static boolean isBlank(String value) {
+    static boolean isBlank(String value) {
         return value == null || value.isBlank();
     }
 
-    private static String trimToNull(String value, int max) {
+    static String trimToNull(String value, int max) {
         if (value == null || value.isBlank()) {
             return null;
         }

@@ -7,13 +7,11 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.moovpark.moovapp.content.StudioDrafts;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -29,27 +27,17 @@ class StudioJobProcessor {
 
     private static final Logger log = LoggerFactory.getLogger(StudioJobProcessor.class);
 
-    static final int MAX_ATTEMPTS = 3;
-    /** Lỗi thử lại không đổi được gì. */
-    private static final Set<String> PERMANENT = Set.of("ACTIVITY_TYPE_NOT_SUPPORTED", "INVALID_REQUEST", "NOT_CONFIGURED", "AI_OFF", "NO_CREDIT");
+    static final int MAX_ATTEMPTS = StudioJobStore.MAX_ATTEMPTS;
 
-    private record Claimed(UUID id, String params, String source, String result, int attempts) {
-    }
-
-    /** Khoá của job đã hết hạn và lần nhận khác đã tiếp quản. */
-    private static final class LostClaim extends RuntimeException {
-        LostClaim() {
-            super("lost claim", null, false, false);
-        }
-    }
-
-    private final JdbcClient jdbc;
+    private final StudioJobStore store;
+    private final CourseJobRunner courseJobs;
     private final ObjectMapper json;
     private final AiGateway gateway;
     private final StudioDrafts drafts;
 
-    StudioJobProcessor(JdbcClient jdbc, ObjectMapper json, AiGateway gateway, StudioDrafts drafts) {
-        this.jdbc = jdbc;
+    StudioJobProcessor(StudioJobStore store, CourseJobRunner courseJobs, ObjectMapper json, AiGateway gateway, StudioDrafts drafts) {
+        this.store = store;
+        this.courseJobs = courseJobs;
         this.json = json;
         this.gateway = gateway;
         this.drafts = drafts;
@@ -57,27 +45,31 @@ class StudioJobProcessor {
 
     /** @return true nếu đã nhận và xử lý một job (thành công hay không) */
     boolean runOnce() {
-        failPoisonJobs();
-        Optional<Claimed> claimed = claim();
+        store.failPoisonJobs();
+        Optional<StudioJobStore.Claimed> claimed = store.claim();
         if (claimed.isEmpty()) {
             return false;
         }
-        Claimed job = claimed.get();
+        StudioJobStore.Claimed job = claimed.get();
         try {
-            run(job);
-        } catch (LostClaim e) {
+            if ("GENERATE".equals(job.kind())) {
+                run(job);
+            } else {
+                courseJobs.run(job);
+            }
+        } catch (StudioJobStore.LostClaim e) {
             log.warn("Job AI {} đã bị nhận lại ở lần khác, bỏ lần {}", job.id(), job.attempts());
         } catch (RuntimeException e) {
             // Chỉ id job và LOẠI lỗi: thông báo lỗi có thể trích nội dung nguồn của trung tâm.
             log.warn("Job AI {} lỗi (lần {}): {}", job.id(), job.attempts(), e.getClass().getSimpleName());
-            retryOrFail(job, "FAILED", e.getClass().getSimpleName(), false);
+            store.retryOrFail(job, "FAILED", e.getClass().getSimpleName(), false);
         }
         return true;
     }
 
-    private void run(Claimed job) {
-        JsonNode params = parse(job.params());
-        ObjectNode result = (ObjectNode) parse(job.result());
+    private void run(StudioJobStore.Claimed job) {
+        JsonNode params = store.parse(job.params());
+        ObjectNode result = (ObjectNode) store.parse(job.result());
         int done = 0;
         boolean permanent = true;
         String lastCode = "FAILED";
@@ -104,21 +96,7 @@ class StudioJobProcessor {
                 if (content.isEmpty() || !activity.type().equals(item.path("type").asText())) {
                     error = "INVALID_OUTPUT";
                 } else {
-                    // Bản nháp phải lưu được bằng activities/batch (title 1-200 ký tự, points 0-1000, section tối đa 60): một bài vượt trần làm hỏng cả lô.
-                    String title = activity.title().strip();
-                    title = title.isEmpty() ? "Bài " + activity.type() : title.length() > 200 ? title.substring(0, 200).strip() : title;
-                    ObjectNode saved = json.createObjectNode().put("type", activity.type()).put("title", title);
-                    if (activity.points() == null || activity.points() < 0 || activity.points() > 1000) {
-                        saved.putNull("points");
-                    } else {
-                        saved.put("points", activity.points());
-                    }
-                    if (activity.section() == null || activity.section().isBlank() || activity.section().length() > 60) {
-                        saved.putNull("section");
-                    } else {
-                        saved.put("section", activity.section());
-                    }
-                    saved.set("content", content.get());
+                    ObjectNode saved = savedDraft(json, activity, content.get());
                     item.put("status", "DONE").remove("errorCode");
                     item.set("activity", saved);
                     done++;
@@ -127,15 +105,37 @@ class StudioJobProcessor {
             if (error != null) {
                 item.put("status", "FAILED").put("errorCode", error);
                 lastCode = error;
-                permanent &= PERMANENT.contains(error);
+                permanent &= StudioJobStore.PERMANENT.contains(error);
             }
-            save(job, result);
+            store.save(job, result);
         }
         if (done > 0) {
-            finish(job, result, "DONE", null);
+            store.finish(job, result, "DONE", null, false);
         } else {
-            retryOrFail(job, lastCode, lastCode, permanent);
+            store.retryOrFail(job, lastCode, lastCode, permanent);
         }
+    }
+
+    /**
+     * Bản nháp để ghi vào {@code result}: phải lưu được bằng {@code activities/batch} (tên bài 1 đến 200 ký tự, điểm 0 đến 1000, phần tối đa 60): một bài vượt trần làm hỏng cả lô.
+     * Dùng chung với {@link CourseJobRunner}.
+     */
+    static ObjectNode savedDraft(ObjectMapper json, AiGateway.GeneratedActivity activity, JsonNode content) {
+        String title = activity.title().strip();
+        title = title.isEmpty() ? "Bài " + activity.type() : title.length() > 200 ? title.substring(0, 200).strip() : title;
+        ObjectNode saved = json.createObjectNode().put("type", activity.type()).put("title", title);
+        if (activity.points() == null || activity.points() < 0 || activity.points() > 1000) {
+            saved.putNull("points");
+        } else {
+            saved.put("points", activity.points());
+        }
+        if (activity.section() == null || activity.section().isBlank() || activity.section().length() > 60) {
+            saved.putNull("section");
+        } else {
+            saved.put("section", activity.section());
+        }
+        saved.set("content", content);
+        return saved;
     }
 
     /** Chữ nguồn ngắn hơn chừng này mỗi bài thì không chia (đoạn quá ngắn không đủ chất liệu cho một bài). */
@@ -216,71 +216,5 @@ class StudioJobProcessor {
 
     private static String text(JsonNode node, String field) {
         return node.path(field).isTextual() ? node.path(field).asText() : null;
-    }
-
-    /** Ghi tiến độ và gia hạn khoá 10 phút; 0 dòng nghĩa là lần nhận này không còn là của mình: dừng ngay, đừng gọi AI (tốn tiền) tiếp. */
-    private void save(Claimed job, ObjectNode result) {
-        int updated = jdbc.sql("""
-                        UPDATE ai_studio_jobs SET result = CAST(:result AS jsonb), locked_until = now() + interval '10 minutes'
-                         WHERE id = :id AND status = 'RUNNING' AND attempts = :attempts""")
-                .param("result", result.toString()).param("id", job.id()).param("attempts", job.attempts()).update();
-        if (updated == 0) {
-            throw new LostClaim();
-        }
-    }
-
-    private void finish(Claimed job, ObjectNode result, String status, String errorCode) {
-        int updated = jdbc.sql("""
-                        UPDATE ai_studio_jobs
-                           SET status = :status, result = CAST(:result AS jsonb), error_code = :code, last_error = NULL, source_text = NULL, locked_until = NULL, finished_at = now()
-                         WHERE id = :id AND status = 'RUNNING' AND attempts = :attempts""")
-                .param("status", status).param("result", result.toString()).param("code", errorCode).param("id", job.id()).param("attempts", job.attempts()).update();
-        if (updated == 0) {
-            throw new LostClaim();
-        }
-    }
-
-    /** Lần thứ n lỗi thì chờ 2^n phút rồi thử lại; quá {@link #MAX_ATTEMPTS} lần (hoặc lỗi không thử lại được) thì FAILED. Giữ nguyên tiến độ từng bài. */
-    private void retryOrFail(Claimed job, String errorCode, String detail, boolean permanent) {
-        boolean giveUp = permanent || job.attempts() >= MAX_ATTEMPTS;
-        jdbc.sql("""
-                        UPDATE ai_studio_jobs
-                           SET status = :status, locked_until = NULL, last_error = :detail, error_code = :code, next_attempt_at = now() + make_interval(mins => :wait),
-                               source_text = CASE WHEN :giveUp THEN NULL ELSE source_text END, finished_at = CASE WHEN :giveUp THEN now() END
-                         WHERE id = :id AND status = 'RUNNING' AND attempts = :attempts""")
-                .param("status", giveUp ? "FAILED" : "PENDING").param("detail", detail.length() > 500 ? detail.substring(0, 500) : detail).param("code", giveUp ? errorCode : null)
-                .param("wait", 1 << job.attempts()).param("giveUp", giveUp).param("id", job.id()).param("attempts", job.attempts()).update();
-    }
-
-    /** Job RUNNING mà khoá hết hạn và đã đủ số lần: worker chết giữa chừng. FAILED thay vì nhận lại mãi (nó còn giữ chỗ của trung tâm ở {@code ux_ai_studio_jobs_active}). */
-    private void failPoisonJobs() {
-        jdbc.sql("""
-                        UPDATE ai_studio_jobs
-                           SET status = 'FAILED', error_code = 'FAILED', last_error = 'WorkerStopped', source_text = NULL, locked_until = NULL, finished_at = now()
-                         WHERE status = 'RUNNING' AND locked_until < now() AND attempts >= :max""")
-                .param("max", MAX_ATTEMPTS).update();
-    }
-
-    private Optional<Claimed> claim() {
-        return jdbc.sql("""
-                        UPDATE ai_studio_jobs
-                           SET status = 'RUNNING', attempts = attempts + 1, locked_until = now() + interval '10 minutes'
-                         WHERE id = (SELECT id FROM ai_studio_jobs
-                                      WHERE (status = 'PENDING' AND next_attempt_at <= now())
-                                         OR (status = 'RUNNING' AND locked_until < now())
-                                      ORDER BY created_at
-                                      LIMIT 1
-                                      FOR UPDATE SKIP LOCKED)
-                        RETURNING id, params::text AS params, source_text, result::text AS result, attempts""")
-                .query((rs, i) -> new Claimed(rs.getObject("id", UUID.class), rs.getString("params"), rs.getString("source_text"), rs.getString("result"), rs.getInt("attempts")))
-                .optional();
-    }
-
-    private JsonNode parse(String text) {
-        try {
-            return json.readTree(text);
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException("JSON của job AI hỏng", e);
-        }
     }
 }

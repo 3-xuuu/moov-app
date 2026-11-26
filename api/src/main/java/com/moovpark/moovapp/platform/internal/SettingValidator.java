@@ -60,6 +60,8 @@ final class SettingValidator {
             case "ai.studio_jobs_per_day" -> integer(key, value, 1, 1_000);
             case "ai.studio_max_items" -> integer(key, value, 1, 20);
             case "ai.studio_source_max_chars" -> integer(key, value, 1_000, 100_000);
+            case "ai.studio_course_jobs_per_day" -> integer(key, value, 1, 100);
+            case "ai.studio_course_max_activities" -> integer(key, value, 1, 200); // ai-service tối đa 200 bài tập mỗi dàn bài
             case "ai.studio_job_keep_days" -> integer(key, value, 1, 90);
             case "ai.pay_link_hours" -> integer(key, value, 1, 720);
             case "ai.payout_min_vnd" -> integer(key, value, 1_000, 1_000_000_000);

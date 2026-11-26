@@ -79,6 +79,43 @@ class FakeAiGateway implements AiGateway {
         }
     }
 
+    /**
+     * Dàn bài giả đủ số chương, bài học và bài tập yêu cầu, dạng bài lần lượt theo {@code activityTypes}; chủ đề {@code "fail"} giả lỗi AI. Chủ đề từng bài chứa số thứ tự để
+     * test phân biệt được từng mục.
+     */
+    @Override
+    public GeneratedOutline generateOutline(UUID requestId, OutlineInput input) {
+        String seed = (input.topic() != null && !input.topic().isBlank() ? input.topic() : "Khoá học").strip();
+        if (seed.equalsIgnoreCase("fail")) {
+            throw new AiGatewayException("UPSTREAM_ERROR", "Giả lập AI lỗi");
+        }
+        List<String> types = input.activityTypes() == null || input.activityTypes().isEmpty() ? List.of("MCQ") : input.activityTypes();
+        int next = 0;
+        List<OutlineModule> modules = new ArrayList<>();
+        for (int m = 1; m <= input.modules(); m++) {
+            List<OutlineLesson> lessons = new ArrayList<>();
+            for (int l = 1; l <= input.lessonsPerModule(); l++) {
+                List<OutlinePlanEntry> plan = new ArrayList<>();
+                for (int a = 1; a <= input.activitiesPerLesson(); a++) {
+                    plan.add(new OutlinePlanEntry(types.get(next++ % types.size()), esc(seed) + " " + m + "." + l + "." + a));
+                }
+                lessons.add(new OutlineLesson("Bài " + m + "." + l, "Mục tiêu bài " + m + "." + l, plan));
+            }
+            modules.add(new OutlineModule("Chương " + m, lessons));
+        }
+        return new GeneratedOutline(seed.length() > 150 ? seed.substring(0, 150) : seed, "Khoá học giả về " + esc(seed) + ".", modules);
+    }
+
+    /** Dịch giả: thêm tiền tố ngôn ngữ vào tên bài, nội dung giữ nguyên (nên luôn qua được {@code ActivityCodec}); tên bài chứa {@code "fail"} giả lỗi AI. */
+    @Override
+    public GeneratedActivity translateActivity(UUID requestId, String targetLanguage, String type, String title, JsonNode content) {
+        if (title.toLowerCase().contains("fail")) {
+            throw new AiGatewayException("UPSTREAM_ERROR", "Giả lập AI lỗi");
+        }
+        String translated = "[" + targetLanguage + "] " + title;
+        return new GeneratedActivity(type, translated.length() > 200 ? translated.substring(0, 200) : translated, null, null, content);
+    }
+
     private static String esc(String text) {
         return text.replace("\\", "").replace("\"", "'").replaceAll("[\\p{Cntrl}{}]", " ");
     }

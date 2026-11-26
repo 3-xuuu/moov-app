@@ -1,5 +1,7 @@
 # AI tạo cả khóa — cấu trúc hiện có & hướng mở rộng
 
+> **Cập nhật 26/11:** mục 4 dưới đây đã làm (V58, `StudioCourseService`, `CourseJobRunner`, `CourseBuilder`). Khác đề xuất: dùng HAI job (`OUTLINE` rồi `COURSE`, không một job cha hai phase), endpoint là `/api/admin/ai/course/outline`, `/course/{id}/generate`, `/course-jobs/{id}`, `/course-jobs/{id}/apply` và `/api/admin/ai/translate`; `apply` dựng khoá qua `StudioDrafts.createCourse`. Mô tả hiện hành ở `AGENTS.md`, mục "AI tạo cả khoá và dịch khoá". Phần còn lại của file giữ làm lịch sử.
+
 Mục đích: giao cho dev/AI làm chức năng "AI tạo cả khóa" (module → lesson → activity). Hiện tại AI chỉ sinh **activity (bài tập) trong 1 lesson có sẵn**.
 
 ## 1. Cấu trúc dữ liệu khóa học

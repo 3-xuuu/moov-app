@@ -52,6 +52,29 @@ interface AiGateway {
     record GeneratedActivity(String type, String title, Integer points, String section, JsonNode content) {
     }
 
+    /** Một mục kế hoạch bài tập của dàn bài: MỘT bài, {@code topic} là chủ đề riêng của bài đó. */
+    record OutlinePlanEntry(String type, String topic) {
+    }
+
+    record OutlineLesson(String title, String objective, List<OutlinePlanEntry> plan) {
+    }
+
+    record OutlineModule(String title, List<OutlineLesson> lessons) {
+    }
+
+    /** Dàn bài cả khoá do AI lập (chưa tạo gì): chương, bài học (chỉ STANDARD), kế hoạch bài tập. Chưa qua kiểm tra của người gọi. */
+    record GeneratedOutline(String title, String description, List<OutlineModule> modules) {
+    }
+
+    /**
+     * Đầu vào lập dàn bài (đã bỏ định danh). Cần ít nhất một trong {@code topic}, {@code instructions}, {@code sourceText}.
+     *
+     * @param activityTypes dạng bài cho phép; @param modules, lessonsPerModule, activitiesPerLesson số chương, số bài học mỗi chương, số bài tập mỗi bài học
+     */
+    record OutlineInput(String subject, String level, Integer learnerAge, String instructionLanguage, String contentLanguage, String topic, String objective,
+                        String sourceText, String instructions, int modules, int lessonsPerModule, int activitiesPerLesson, List<String> activityTypes) {
+    }
+
     /** Bản này có gọi được AI không ({@code off} là không): cùng công tắc {@code ai.enabled} quyết định nút AI có hiện hay không. */
     boolean available();
 
@@ -74,4 +97,19 @@ interface AiGateway {
      * @throws AiGatewayException AI lỗi, quá giờ, loại chưa hỗ trợ hay trả sai định dạng
      */
     GeneratedActivity generateActivity(UUID requestId, ActivityDraftInput input);
+
+    /**
+     * Lập dàn bài cả khoá ({@code POST /api/moov-app/courses/outline}). Một lượt gọi lâu (ai-service cho tới 90 giây): chỉ gọi từ job nền.
+     *
+     * @throws AiGatewayException AI lỗi, quá giờ, dàn bài quá lớn hay trả sai định dạng
+     */
+    GeneratedOutline generateOutline(UUID requestId, OutlineInput input);
+
+    /**
+     * Dịch MỘT bài sang {@code targetLanguage} ({@code vi} hay {@code en}; {@code POST /api/moov-app/activities/translate}). Chỉ chữ được dịch: ai-service giữ
+     * id, đáp án đúng, điểm và mọi trường khác. Chỉ gọi từ job nền. Trả bài đã dịch (chưa qua {@code ActivityCodec}; {@code points}, {@code section} luôn null: người gọi giữ của bài gốc).
+     *
+     * @throws AiGatewayException AI lỗi, quá giờ, loại bài chưa hỗ trợ hay trả sai định dạng
+     */
+    GeneratedActivity translateActivity(UUID requestId, String targetLanguage, String type, String title, JsonNode content);
 }

@@ -1,0 +1,357 @@
+package com.moovpark.moovapp.ai.internal;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.moovpark.moovapp.testsupport.StaffFixtures;
+import com.moovpark.moovapp.testsupport.TestDb;
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * AI tạo cả khoá và dịch khoá (B19b): dàn bài → sửa → sinh bài tập → tạo khoá nháp; dịch từng bài rồi tạo khoá mới đã dịch. Job nền chạy bằng {@code runOnce()} tay. Cổng AI là
+ * {@code FakeAiGateway} bọc spy.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+class StudioCourseIT {
+
+    private static final String ORIGIN = StaffFixtures.ORIGIN;
+
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    JdbcTemplate jdbc;
+    @Autowired
+    PasswordEncoder encoder;
+    @Autowired
+    StudioJobProcessor processor;
+    @MockitoSpyBean
+    AiGateway gateway;
+    final ObjectMapper json = new ObjectMapper();
+
+    UUID centerA;
+    Cookie ownerA;
+    Cookie ownerB;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        TestDb.resetStaffAndCenters(jdbc);
+        resetSettings();
+        StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
+        centerA = fixtures.createCenter("center-a");
+        UUID centerB = fixtures.createCenter("center-b");
+        ownerA = member(fixtures, centerA, "owner-a@example.com");
+        ownerB = member(fixtures, centerB, "owner-b@example.com");
+    }
+
+    @AfterEach
+    void cleanUp() {
+        TestDb.resetStaffAndCenters(jdbc);
+        resetSettings();
+    }
+
+    // ── Tạo cả khoá ───────────────────────────────────────────────────────────
+
+    @Test
+    void anOutlineIsEditedThenGeneratedThenAppliedIntoADraftCourse() throws Exception {
+        Map<String, Object> request = outlineRequest("Animals", 2, 2, 2);
+        request.put("activityTypes", List.of("MCQ", "FLASHCARD"));
+        request.put("sourceText", "Cats like milk. Dogs like bones.");
+        JsonNode queued = body(postAs(ownerA, "a", "/api/admin/ai/course/outline", request).andExpect(status().isAccepted()).andExpect(jsonPath("$.kind").value("OUTLINE"))
+                .andExpect(jsonPath("$.status").value("PENDING")));
+        UUID outlineJob = UUID.fromString(queued.get("id").asText());
+        assertThat(processor.runOnce()).isTrue();
+        JsonNode outline = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + outlineJob).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.outline.modules.length()").value(2)));
+        assertThat(outline.at("/outline/modules/0/lessons/0/plan").size()).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT source_text FROM ai_studio_jobs WHERE id = ?", String.class, outlineJob)).as("nguồn giữ lại cho bước sinh bài").contains("Cats like milk");
+        // Nội dung nguồn không vào nhật ký.
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE payload::text LIKE '%Cats like milk%'", Long.class)).isZero();
+
+        // Giáo viên sửa: đổi tên bài học đầu, bỏ một bài tập của bài học cuối.
+        ObjectNode edited = (ObjectNode) outline.get("outline").deepCopy();
+        ((ObjectNode) edited.at("/modules/0/lessons/0")).put("title", "Bài đã đổi tên");
+        ((com.fasterxml.jackson.databind.node.ArrayNode) edited.at("/modules/1/lessons/1/plan")).remove(1);
+        JsonNode generating = body(postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", edited)).andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.kind").value("COURSE")).andExpect(jsonPath("$.total").value(7)));
+        UUID courseJob = UUID.fromString(generating.get("id").asText());
+        assertThat(jdbc.queryForObject("SELECT source_text FROM ai_studio_jobs WHERE id = ?", String.class, outlineJob)).as("chữ nguồn chuyển sang job mới").isNull();
+        postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", edited)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OUTLINE_USED"));
+
+        assertThat(processor.runOnce()).isTrue();
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + courseJob).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.done").value(7)).andExpect(jsonPath("$.failed").value(0))
+                .andExpect(jsonPath("$.items.length()").value(7)).andExpect(jsonPath("$.structure.modules[0].lessons[0].title").value("Bài đã đổi tên"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM courses", Long.class)).as("chưa tạo khoá nào").isZero();
+
+        JsonNode applied = body(postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + courseJob + "/apply", null).andExpect(status().isCreated()).andExpect(jsonPath("$.activities").value(7))
+                .andExpect(jsonPath("$.skipped").value(0)));
+        UUID course = UUID.fromString(applied.get("courseId").asText());
+        getAs(ownerA, "a", "/api/admin/courses/" + course).andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Animals")).andExpect(jsonPath("$.publishedVersion").doesNotExist())
+                .andExpect(jsonPath("$.modules.length()").value(2)).andExpect(jsonPath("$.modules[0].title").value("Chương 1")).andExpect(jsonPath("$.modules[0].lessons[0].title").value("Bài đã đổi tên"))
+                .andExpect(jsonPath("$.modules[0].lessons[0].activities.length()").value(2)).andExpect(jsonPath("$.modules[1].lessons[1].activities.length()").value(1));
+        assertThat(jdbc.queryForObject("SELECT teaching_language FROM courses WHERE id = ?", String.class, course)).isEqualTo("en");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM activities WHERE course_id = ?", Long.class, course)).isEqualTo(7);
+
+        // Bấm lại: đúng khoá cũ, không tạo khoá thứ hai.
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + courseJob + "/apply", null).andExpect(status().isCreated()).andExpect(jsonPath("$.courseId").value(course.toString()));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM courses", Long.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'ai.studio_course_apply'", Long.class)).isEqualTo(1);
+    }
+
+    @Test
+    void aBadOutlineRequestIsRefusedBeforeAnyJobExists() throws Exception {
+        postAs(ownerA, "a", "/api/admin/ai/course/outline", outlineRequest("x", 10, 10, 10)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OUTLINE_TOO_LARGE"));
+        Map<String, Object> badType = outlineRequest("x", 1, 1, 1);
+        badType.put("activityTypes", List.of("SPEAKING"));
+        postAs(ownerA, "a", "/api/admin/ai/course/outline", badType).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+        Map<String, Object> nothing = outlineRequest("x", 1, 1, 1);
+        nothing.remove("topic");
+        postAs(ownerA, "a", "/api/admin/ai/course/outline", nothing).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isZero();
+        verify(gateway, never()).generateOutline(any(), any());
+    }
+
+    @Test
+    void aTeacherEditCannotSmuggleInWhatTheOutlineDoesNotAllow() throws Exception {
+        UUID outlineJob = outlineDone(ownerA, "a", "Animals");
+        JsonNode outline = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + outlineJob)).get("outline");
+        // Loại bài không có trong yêu cầu ban đầu.
+        ObjectNode withSpeaking = outline.deepCopy();
+        ((ObjectNode) withSpeaking.at("/modules/0/lessons/0/plan/0")).put("type", "SPEAKING");
+        postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", withSpeaking)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+        // Thêm bài tập vượt trần.
+        ObjectNode tooMany = outline.deepCopy();
+        ((ObjectNode) tooMany.at("/modules/0/lessons/0")).putArray("plan");
+        for (int i = 0; i < 30; i++) {
+            ((com.fasterxml.jackson.databind.node.ArrayNode) tooMany.at("/modules/0/lessons/0/plan")).addObject().put("type", "MCQ").put("topic", "t" + i);
+        }
+        ((ObjectNode) tooMany.at("/modules/0/lessons/1")).putArray("plan");
+        for (int i = 0; i < 30; i++) {
+            ((com.fasterxml.jackson.databind.node.ArrayNode) tooMany.at("/modules/0/lessons/1/plan")).addObject().put("type", "MCQ").put("topic", "u" + i);
+        }
+        jdbc.update("UPDATE platform_settings SET value = '50' WHERE key = 'ai.studio_course_max_activities'");
+        postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", tooMany)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OUTLINE_TOO_LARGE"));
+        // Bài tập không có chủ đề; dàn bài không có chương.
+        ObjectNode noTopic = outline.deepCopy();
+        ((ObjectNode) noTopic.at("/modules/0/lessons/0/plan/0")).put("topic", " ");
+        postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", noTopic)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OUTLINE_INVALID"));
+        ObjectNode noModules = outline.deepCopy();
+        noModules.putArray("modules");
+        postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", noModules)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OUTLINE_INVALID"));
+        // Không có lần sinh nào được tạo: dàn bài vẫn dùng được.
+        postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", outline)).andExpect(status().isAccepted());
+    }
+
+    @Test
+    void anOutlineThatIsNotDoneCannotBeGeneratedFrom() throws Exception {
+        UUID outlineJob = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/outline", outlineRequest("Animals", 1, 1, 1)).andExpect(status().isAccepted())).get("id").asText());
+        postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", Map.of("title", "x", "modules", List.of()))).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("JOB_NOT_READY"));
+        // Job đang chạy cũng chặn yêu cầu AI thứ hai của trung tâm.
+        postAs(ownerA, "a", "/api/admin/ai/course/outline", outlineRequest("More", 1, 1, 1)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STUDIO_JOB_IN_PROGRESS"));
+    }
+
+    @Test
+    void someFailedActivitiesAreSkippedAndReportedButTheRestBecomeACourse() throws Exception {
+        UUID outlineJob = outlineDone(ownerA, "a", "Animals");
+        JsonNode outline = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + outlineJob)).get("outline").deepCopy();
+        // Fake báo lỗi cho chủ đề "fail".
+        ((ObjectNode) outline.at("/modules/0/lessons/0/plan/0")).put("topic", "fail");
+        UUID courseJob = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", outline)).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        JsonNode job = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + courseJob).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.failed").value(1)));
+        assertThat(job.at("/items/0/status").asText()).isEqualTo("FAILED");
+        assertThat(job.at("/items/0/errorCode").asText()).isEqualTo("UPSTREAM_ERROR");
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + courseJob + "/apply", null).andExpect(status().isCreated()).andExpect(jsonPath("$.skipped").value(1))
+                .andExpect(jsonPath("$.activities").value(job.get("total").asInt() - 1));
+    }
+
+    // ── Dịch khoá ─────────────────────────────────────────────────────────────
+
+    @Test
+    void aCourseIsTranslatedActivityByActivityIntoANewDraftCourseAndUntranslatableOnesKeepTheirOriginal() throws Exception {
+        UUID course = courseWithActivities(ownerA, "a", "English A1", List.of(
+                activity("MCQ", "Animals quiz", "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Which is a cat?\"}],\"options\":[{\"id\":\"a\",\"text\":\"Cat\",\"correct\":true},{\"id\":\"b\",\"text\":\"Dog\",\"correct\":false}],\"multiple\":false}", true),
+                activity("FLASHCARD", "Words", "{\"cards\":[{\"front\":\"cat\",\"back\":\"mèo\"}]}", false),
+                activity("NUMERIC", "Sum", "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"1 + 1\"}],\"answer\":2,\"tolerance\":0}", false)));
+        JsonNode queued = body(postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "vi")).andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.kind").value("TRANSLATE")).andExpect(jsonPath("$.total").value(3)).andExpect(jsonPath("$.sourceCourseId").value(course.toString()))
+                .andExpect(jsonPath("$.targetLanguage").value("vi")));
+        UUID job = UUID.fromString(queued.get("id").asText());
+        processor.runOnce();
+        JsonNode done = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.done").value(3)).andExpect(jsonPath("$.failed").value(0)));
+        assertThat(done.at("/items/0/status").asText()).isEqualTo("DONE");
+        assertThat(done.at("/items/2/status").asText()).as("NUMERIC chưa dịch được: giữ nguyên").isEqualTo("KEPT");
+        // Chỉ chữ được gửi sang AI một lần cho mỗi bài dịch được.
+        verify(gateway, org.mockito.Mockito.times(2)).translateActivity(any(), org.mockito.ArgumentMatchers.eq("vi"), any(), any(), any());
+
+        JsonNode applied = body(postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated()).andExpect(jsonPath("$.activities").value(3))
+                .andExpect(jsonPath("$.skipped").value(1)));
+        UUID translated = UUID.fromString(applied.get("courseId").asText());
+        assertThat(translated).isNotEqualTo(course);
+        getAs(ownerA, "a", "/api/admin/courses/" + translated).andExpect(jsonPath("$.title").value("English A1 (VI)")).andExpect(jsonPath("$.teachingLanguage").value("vi"))
+                .andExpect(jsonPath("$.modules[0].title").value("Unit 1")).andExpect(jsonPath("$.modules[0].lessons[0].activities.length()").value(3));
+        assertThat(jdbc.queryForList("SELECT title FROM activities WHERE course_id = ? ORDER BY position", String.class, translated)).containsExactly("[vi] Animals quiz", "[vi] Words", "Sum");
+        assertThat(jdbc.queryForList("SELECT hint_enabled FROM activities WHERE course_id = ? ORDER BY position", Boolean.class, translated)).as("Auto-Hint giữ của bài gốc").containsExactly(true, false, false);
+        // Khoá nguồn không đổi.
+        assertThat(jdbc.queryForList("SELECT title FROM activities WHERE course_id = ? ORDER BY position", String.class, course)).containsExactly("Animals quiz", "Words", "Sum");
+        assertThat(jdbc.queryForObject("SELECT teaching_language FROM courses WHERE id = ?", String.class, course)).isEqualTo("en");
+    }
+
+    @Test
+    void anActivityThatFailsToTranslateKeepsItsOriginalInTheNewCourse() throws Exception {
+        UUID course = courseWithActivities(ownerA, "a", "English A1", List.of(
+                activity("FLASHCARD", "Words", "{\"cards\":[{\"front\":\"cat\",\"back\":\"mèo\"}]}", false),
+                activity("FLASHCARD", "Will fail", "{\"cards\":[{\"front\":\"dog\",\"back\":\"chó\"}]}", false)));
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "vi")).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        JsonNode done = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.failed").value(1)));
+        assertThat(done.at("/items/1/errorCode").asText()).isEqualTo("UPSTREAM_ERROR");
+        UUID translated = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated()).andExpect(jsonPath("$.skipped").value(1)))
+                .get("courseId").asText());
+        assertThat(jdbc.queryForList("SELECT title FROM activities WHERE course_id = ? ORDER BY position", String.class, translated)).containsExactly("[vi] Words", "Will fail");
+    }
+
+    @Test
+    void translationRefusesTheSameLanguageAnEmptyCourseAndOtherCentersCourses() throws Exception {
+        UUID course = courseWithActivities(ownerA, "a", "English A1", List.of(activity("FLASHCARD", "Words", "{\"cards\":[{\"front\":\"cat\",\"back\":\"mèo\"}]}", false)));
+        postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "en")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SAME_LANGUAGE"));
+        postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "fr")).andExpect(status().isBadRequest());
+        UUID empty = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/courses", Map.of("title", "Empty")).andExpect(status().isCreated())).get("id").asText());
+        postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", empty, "targetLanguage", "vi")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("COURSE_EMPTY"));
+        postAs(ownerB, "b", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "vi")).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("COURSE_NOT_FOUND"));
+        jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'ai.studio_course_max_activities'");
+        UUID two = courseWithActivities(ownerA, "a", "Two", List.of(activity("FLASHCARD", "A", "{\"cards\":[{\"front\":\"a\",\"back\":\"b\"}]}", false),
+                activity("FLASHCARD", "B", "{\"cards\":[{\"front\":\"c\",\"back\":\"d\"}]}", false)));
+        postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", two, "targetLanguage", "vi")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("COURSE_TOO_LARGE"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isZero();
+    }
+
+    @Test
+    void courseJobsAreSeparateFromTheCentersAndCountedAgainstTheirOwnDailyLimit() throws Exception {
+        UUID course = courseWithActivities(ownerA, "a", "English A1", List.of(activity("FLASHCARD", "Words", "{\"cards\":[{\"front\":\"cat\",\"back\":\"mèo\"}]}", false)));
+        jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'ai.studio_course_jobs_per_day'");
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "vi")).andExpect(status().isAccepted())).get("id").asText());
+        // Đang có job: lượt thứ hai là 409; sau khi xong, hạn mức ngày là 429.
+        postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "vi")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STUDIO_JOB_IN_PROGRESS"));
+        processor.runOnce();
+        postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "vi")).andExpect(status().isTooManyRequests());
+        // Trung tâm khác không thấy, không tạo khoá từ job này.
+        getAs(ownerB, "b", "/api/admin/ai/course-jobs/" + job).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("JOB_NOT_FOUND"));
+        postAs(ownerB, "b", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isNotFound());
+        // Danh sách job sinh bài không lẫn job cả khoá.
+        getAs(ownerA, "a", "/api/admin/ai/jobs").andExpect(jsonPath("$.length()").value(0));
+        getAs(ownerA, "a", "/api/admin/ai/jobs/" + job).andExpect(status().isNotFound());
+        // Chưa xong thì chưa tạo được khoá.
+        jdbc.update("UPDATE platform_settings SET value = '5' WHERE key = 'ai.studio_course_jobs_per_day'");
+        jdbc.update("DELETE FROM rate_limits");
+        UUID pending = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "vi")).andExpect(status().isAccepted())).get("id").asText());
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + pending + "/apply", null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("JOB_NOT_READY"));
+    }
+
+    @Test
+    void theAiBeingOffRefusesEveryCourseRequest() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key = 'ai.enabled'");
+        postAs(ownerA, "a", "/api/admin/ai/course/outline", outlineRequest("Animals", 1, 1, 1)).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("AI_OFF"));
+        postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", UUID.randomUUID(), "targetLanguage", "vi")).andExpect(status().isServiceUnavailable());
+    }
+
+    // ── Dùng chung ────────────────────────────────────────────────────────────
+
+    private Map<String, Object> outlineRequest(String topic, int modules, int lessons, int activities) {
+        Map<String, Object> request = new LinkedHashMap<>();
+        request.put("topic", topic);
+        request.put("modules", modules);
+        request.put("lessonsPerModule", lessons);
+        request.put("activitiesPerLesson", activities);
+        return request;
+    }
+
+    private UUID outlineDone(Cookie by, String suffix, String topic) throws Exception {
+        UUID id = UUID.fromString(body(postAs(by, suffix, "/api/admin/ai/course/outline", outlineRequest(topic, 1, 2, 2)).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        return id;
+    }
+
+    private Map<String, Object> activity(String type, String title, String content, boolean hint) throws Exception {
+        Map<String, Object> activity = new LinkedHashMap<>();
+        activity.put("type", type);
+        activity.put("title", title);
+        activity.put("content", json.readTree(content));
+        activity.put("hintEnabled", hint);
+        return activity;
+    }
+
+    /** Khoá có một chương "Unit 1" và một bài học "Lesson 1" chứa các bài đã cho. */
+    private UUID courseWithActivities(Cookie by, String suffix, String title, List<Map<String, Object>> activities) throws Exception {
+        UUID course = UUID.fromString(body(postAs(by, suffix, "/api/admin/courses", Map.of("title", title)).andExpect(status().isCreated())).get("id").asText());
+        String base = "/api/admin/courses/" + course;
+        UUID module = UUID.fromString(body(postAs(by, suffix, base + "/modules", Map.of("title", "Unit 1")).andExpect(status().isCreated())).at("/modules/0/id").asText());
+        UUID lesson = UUID.fromString(body(postAs(by, suffix, base + "/modules/" + module + "/lessons", Map.of("title", "Lesson 1", "kind", "STANDARD")).andExpect(status().isCreated()))
+                .at("/modules/0/lessons/0/id").asText());
+        if (!activities.isEmpty()) {
+            postAs(by, suffix, base + "/lessons/" + lesson + "/activities/batch", Map.of("activities", new ArrayList<>(activities))).andExpect(status().isCreated());
+        }
+        return course;
+    }
+
+    private ResultActions postAs(Cookie by, String suffix, String path, Object body) throws Exception {
+        return send(post(path), by, suffix, body);
+    }
+
+    private ResultActions getAs(Cookie by, String suffix, String path) throws Exception {
+        return send(get(path), by, suffix, null);
+    }
+
+    private ResultActions send(MockHttpServletRequestBuilder request, Cookie by, String suffix, Object body) throws Exception {
+        MockHttpServletRequestBuilder withHeaders = request.header("X-Forwarded-Host", "center-" + suffix + ".app.moovpark.com").header("Origin", ORIGIN).cookie(by);
+        return mvc.perform(body == null ? withHeaders : withHeaders.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)));
+    }
+
+    private Cookie member(StaffFixtures fixtures, UUID centerId, String email) throws Exception {
+        UUID id = fixtures.createStaff(email, "NONE");
+        fixtures.addMember(centerId, id, "OWNER", "ACTIVE");
+        return fixtures.login(email);
+    }
+
+    private JsonNode body(ResultActions result) throws Exception {
+        return json.readTree(result.andReturn().getResponse().getContentAsString());
+    }
+
+    private void resetSettings() {
+        jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.enabled'");
+        jdbc.update("UPDATE platform_settings SET value = '20' WHERE key = 'ai.studio_jobs_per_day'");
+        jdbc.update("UPDATE platform_settings SET value = '3' WHERE key = 'ai.studio_course_jobs_per_day'");
+        jdbc.update("UPDATE platform_settings SET value = '100' WHERE key = 'ai.studio_course_max_activities'");
+        jdbc.update("DELETE FROM ai_studio_jobs");
+        jdbc.update("DELETE FROM rate_limits");
+    }
+}

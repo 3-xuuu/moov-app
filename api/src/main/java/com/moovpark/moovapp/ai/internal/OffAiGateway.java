@@ -3,6 +3,8 @@ package com.moovpark.moovapp.ai.internal;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
+import com.fasterxml.jackson.databind.JsonNode;
+
 import java.util.UUID;
 
 /** Chưa có engine AI: mọi lượt bị chặn ở bước 1 ({@code AI_OFF}) nên không lượt nào tới đây. Là mặc định ở prod. */
@@ -27,6 +29,16 @@ class OffAiGateway implements AiGateway {
 
     @Override
     public GeneratedActivity generateActivity(UUID requestId, ActivityDraftInput input) {
+        throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
+    }
+
+    @Override
+    public GeneratedOutline generateOutline(UUID requestId, OutlineInput input) {
+        throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
+    }
+
+    @Override
+    public GeneratedActivity translateActivity(UUID requestId, String targetLanguage, String type, String title, JsonNode content) {
         throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
     }
 }

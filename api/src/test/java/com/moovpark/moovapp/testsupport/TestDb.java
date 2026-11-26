@@ -19,6 +19,7 @@ public final class TestDb {
         // Tiến độ và lần nộp của học sinh trước học sinh (khoá ngoại tới students).
         // Ví AI, đơn nạp AI và link trả tiền trỏ tới students; doanh thu và yêu cầu chi trả trỏ tới trung tâm và nhân sự.
         jdbc.update("DELETE FROM ai_requests");
+        jdbc.update("DELETE FROM ai_studio_jobs");
         jdbc.update("DELETE FROM ai_ip_blocks");
         jdbc.update("DELETE FROM speaking_scores");
         jdbc.update("DELETE FROM ai_credit_ledger");

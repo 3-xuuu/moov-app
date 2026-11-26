@@ -1,0 +1,216 @@
+package com.moovpark.moovapp.ai.internal;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.moovpark.moovapp.content.StudioDrafts;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Worker của ba loại job cả khoá (B19b), chạy trong {@link StudioJobProcessor} sau khi {@link StudioJobStore} đã nhận job. Cùng nguyên tắc với sinh bài: lời gọi AI nằm NGOÀI transaction, kết quả ghi
+ * ngay từng bài nên lần thử lại chỉ gọi tiếp các bài chưa xong (không trả tiền AI hai lần), lỗi bất ngờ ở một bài không làm mất các bài đã xong.
+ * <ul>
+ *   <li>{@code OUTLINE}: MỘT lần gọi lập dàn bài; chữ nguồn được giữ lại cho bước sinh bài.</li>
+ *   <li>{@code COURSE}: sinh từng bài tập theo kế hoạch của dàn bài đã sửa; mỗi bài học nhận ĐOẠN nguồn của riêng nó ({@link StudioJobProcessor#segment}).</li>
+ *   <li>{@code TRANSLATE}: dịch từng bài của khoá nguồn; bài chưa dịch được (loại chưa hỗ trợ, AI lỗi) vẫn nằm trong {@code result} để khoá mới giữ bản gốc.</li>
+ * </ul>
+ */
+@Component
+class CourseJobRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(CourseJobRunner.class);
+
+    private final StudioJobStore store;
+    private final ObjectMapper json;
+    private final AiGateway gateway;
+    private final StudioDrafts drafts;
+
+    CourseJobRunner(StudioJobStore store, ObjectMapper json, AiGateway gateway, StudioDrafts drafts) {
+        this.store = store;
+        this.json = json;
+        this.gateway = gateway;
+        this.drafts = drafts;
+    }
+
+    void run(StudioJobStore.Claimed job) {
+        switch (job.kind()) {
+            case "OUTLINE" -> outline(job);
+            case "COURSE" -> content(job);
+            case "TRANSLATE" -> translate(job);
+            default -> throw new IllegalStateException("Loại job AI lạ: " + job.kind());
+        }
+    }
+
+    // ── Dàn bài ───────────────────────────────────────────────────────────────
+
+    private void outline(StudioJobStore.Claimed job) {
+        JsonNode p = store.parse(job.params());
+        ObjectNode result = (ObjectNode) store.parse(job.result());
+        List<String> types = new ArrayList<>();
+        p.path("activityTypes").forEach(t -> types.add(t.asText()));
+        AiGateway.OutlineInput input = new AiGateway.OutlineInput(text(p, "subject"), text(p, "level"), p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null,
+                p.path("instructionLanguage").asText("en"), p.path("contentLanguage").asText("en"), text(p, "topic"), text(p, "objective"), job.source(), text(p, "instructions"),
+                p.path("modules").asInt(), p.path("lessonsPerModule").asInt(), p.path("activitiesPerLesson").asInt(), types);
+        AiGateway.GeneratedOutline generated;
+        try {
+            generated = gateway.generateOutline(UUID.randomUUID(), input);
+        } catch (AiGatewayException e) {
+            store.retryOrFail(job, e.code(), e.code(), StudioJobStore.PERMANENT.contains(e.code()));
+            return;
+        }
+        ObjectNode outline;
+        try {
+            // Trần của MỘT lượt soạn là số bài tập đã yêu cầu (đã qua hạn mức lúc nhận), không phải trần nền tảng.
+            outline = CourseOutlines.normalize(json, json.valueToTree(generated), Set.copyOf(types), input.modules() * input.lessonsPerModule() * input.activitiesPerLesson());
+        } catch (CourseOutlines.Invalid e) {
+            // Dàn bài AI sai luật (thiếu bài, loại lạ): thử lại có thể ra bản khác, không phải lỗi vĩnh viễn.
+            store.retryOrFail(job, "INVALID_OUTPUT", "INVALID_OUTPUT", false);
+            return;
+        }
+        result.set("outline", outline);
+        store.finish(job, result, "DONE", null, true);
+    }
+
+    // ── Sinh từng bài của cả khoá ─────────────────────────────────────────────
+
+    private void content(StudioJobStore.Claimed job) {
+        JsonNode p = store.parse(job.params());
+        ObjectNode result = (ObjectNode) store.parse(job.result());
+        JsonNode lessonsInfo = p.path("lessons");
+        int totalLessons = lessonsInfo.size();
+        int done = 0;
+        boolean permanent = true;
+        String lastCode = "FAILED";
+        ArrayNode items = (ArrayNode) result.path("items");
+        for (JsonNode node : items) {
+            ObjectNode item = (ObjectNode) node;
+            if ("DONE".equals(item.path("status").asText())) {
+                done++;
+                continue;
+            }
+            int lessonIndex = item.path("lesson").asInt();
+            JsonNode lesson = lessonsInfo.path(lessonIndex);
+            String part = StudioJobProcessor.segment(job.source(), lessonIndex, totalLessons);
+            List<String> used = new ArrayList<>();
+            for (JsonNode other : items) {
+                if (other.path("lesson").asInt() == lessonIndex && "DONE".equals(other.path("status").asText())) {
+                    used.add(other.path("activity").path("title").asText());
+                }
+            }
+            String instructions = StudioJobProcessor.instructions(text(p, "instructions"), part != null && !part.equals(job.source()) ? lessonIndex + 1 : 0, totalLessons, used);
+            AiGateway.ActivityDraftInput input = new AiGateway.ActivityDraftInput(item.path("type").asText(), "STANDARD", text(p, "subject"), text(p, "level"),
+                    p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), p.path("contentLanguage").asText("en"),
+                    item.path("topic").asText(), text(lesson, "objective"), part, instructions, null, null);
+            String error = null;
+            AiGateway.GeneratedActivity activity = null;
+            try {
+                activity = gateway.generateActivity(UUID.randomUUID(), input);
+            } catch (AiGatewayException e) {
+                error = e.code();
+            } catch (RuntimeException e) {
+                log.warn("Job tạo khoá {} bài {} lỗi: {}", job.id(), item.path("index").asInt(), e.getClass().getSimpleName());
+                error = "FAILED";
+            }
+            if (activity != null) {
+                Optional<JsonNode> normalized = drafts.normalize(activity.type(), activity.content());
+                if (normalized.isEmpty() || !activity.type().equals(item.path("type").asText())) {
+                    error = "INVALID_OUTPUT";
+                } else {
+                    item.put("status", "DONE").remove("errorCode");
+                    item.set("activity", StudioJobProcessor.savedDraft(json, activity, normalized.get()));
+                    done++;
+                }
+            }
+            if (error != null) {
+                item.put("status", "FAILED").put("errorCode", error);
+                lastCode = error;
+                permanent &= StudioJobStore.PERMANENT.contains(error);
+            }
+            store.save(job, result);
+        }
+        if (done > 0) {
+            store.finish(job, result, "DONE", null, false);
+        } else {
+            store.retryOrFail(job, lastCode, lastCode, permanent);
+        }
+    }
+
+    // ── Dịch khoá ─────────────────────────────────────────────────────────────
+
+    private void translate(StudioJobStore.Claimed job) {
+        JsonNode p = store.parse(job.params());
+        ObjectNode result = (ObjectNode) store.parse(job.result());
+        String target = p.path("targetLanguage").asText();
+        int done = 0;
+        boolean permanent = true;
+        String lastCode = "FAILED";
+        for (JsonNode node : result.path("items")) {
+            ObjectNode item = (ObjectNode) node;
+            String status = item.path("status").asText();
+            if ("DONE".equals(status) || "KEPT".equals(status)) {
+                done++;
+                continue;
+            }
+            ObjectNode source = (ObjectNode) item.path("source");
+            String type = source.path("type").asText();
+            if (!StudioJobService.TYPES.contains(type)) {
+                // Loại ai-service chưa dịch được (bài đọc, đáp số, hội thoại, bài viết, luyện nói): giữ bản gốc trong khoá mới, báo "giữ nguyên".
+                item.put("status", "KEPT").remove("errorCode");
+                item.set("activity", item.remove("source"));
+                done++;
+                store.save(job, result);
+                continue;
+            }
+            AiGateway.GeneratedActivity translated = null;
+            String error = null;
+            try {
+                translated = gateway.translateActivity(UUID.randomUUID(), target, type, source.path("title").asText(), source.path("content"));
+            } catch (AiGatewayException e) {
+                error = e.code();
+            } catch (RuntimeException e) {
+                log.warn("Job dịch khoá {} bài {} lỗi: {}", job.id(), item.path("index").asInt(), e.getClass().getSimpleName());
+                error = "FAILED";
+            }
+            if (translated != null) {
+                Optional<JsonNode> content = drafts.normalize(type, translated.content());
+                if (content.isEmpty() || !type.equals(translated.type())) {
+                    error = "INVALID_OUTPUT";
+                } else {
+                    // Điểm, phần, Auto-Hint giữ của bài gốc: AI chỉ dịch chữ.
+                    AiGateway.GeneratedActivity merged = new AiGateway.GeneratedActivity(type, translated.title(),
+                            source.path("points").isInt() ? source.path("points").asInt() : null, source.path("section").isTextual() ? source.path("section").asText() : null, content.get());
+                    ObjectNode saved = StudioJobProcessor.savedDraft(json, merged, content.get());
+                    saved.put("hintEnabled", source.path("hintEnabled").asBoolean(false));
+                    item.put("status", "DONE").remove("errorCode");
+                    item.remove("source");
+                    item.set("activity", saved);
+                    done++;
+                }
+            }
+            if (error != null) {
+                item.put("status", "FAILED").put("errorCode", error);
+                lastCode = error;
+                permanent &= StudioJobStore.PERMANENT.contains(error);
+            }
+            store.save(job, result);
+        }
+        if (done > 0) {
+            store.finish(job, result, "DONE", null, false);
+        } else {
+            store.retryOrFail(job, lastCode, lastCode, permanent);
+        }
+    }
+
+    private static String text(JsonNode node, String field) {
+        return node.path(field).isTextual() ? node.path(field).asText() : null;
+    }
+}

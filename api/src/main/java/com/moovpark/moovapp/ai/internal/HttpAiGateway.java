@@ -39,9 +39,15 @@ class HttpAiGateway implements AiGateway {
     /** Gợi ý: ai-service tự cắt ở {@code HINT_DEADLINE_MS} 15 giây (kể cả một lần thử lại khi gợi ý lộ đáp án), nên chờ lâu hơn chút để nhận được mã lỗi của nó. */
     private static final java.time.Duration HINT_READ_TIMEOUT = java.time.Duration.ofSeconds(20);
     private static final String HINT_PATH = "/api/moov-app/activities/hint";
+    /** Dàn bài cả khoá: ai-service cắt ở {@code COURSE_OUTLINE_DEADLINE_MS} 90 giây (BE phải chờ lâu hơn). */
+    private static final java.time.Duration OUTLINE_READ_TIMEOUT = java.time.Duration.ofSeconds(110);
+    private static final String OUTLINE_PATH = "/api/moov-app/courses/outline";
+    private static final String TRANSLATE_PATH = "/api/moov-app/activities/translate";
+    private static final int MAX_OUTLINE_TEXT = 1_000;
 
     private final RestClient client;
     private final RestClient hintClient;
+    private final RestClient outlineClient;
     private final RestClient slowClient;
     private final int rootId;
     private final int partnerId;
@@ -54,6 +60,9 @@ class HttpAiGateway implements AiGateway {
         // Cùng một khoá cho cả hai tên header: X-Api-Key (hợp đồng plan) và x-ai-service-key (cổng của moovpark-ai-service).
         RestClient.Builder slow = builder.clone();
         RestClient.Builder hints = builder.clone();
+        RestClient.Builder outlines = builder.clone();
+        this.outlineClient = outlines.requestFactory(OutboundHttp.requestFactory(OUTLINE_READ_TIMEOUT)).baseUrl(properties.baseUrl())
+                .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.hintClient = hints.requestFactory(OutboundHttp.requestFactory(HINT_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.client = builder.requestFactory(OutboundHttp.requestFactory()).baseUrl(properties.baseUrl())
@@ -178,6 +187,63 @@ class HttpAiGateway implements AiGateway {
         }
         return new GeneratedActivity(type.asText(), title.asText(), activity.path("points").isInt() ? activity.path("points").asInt() : null,
                 activity.path("section").isTextual() ? activity.path("section").asText() : null, activity.path("content"));
+    }
+
+    @Override
+    public GeneratedOutline generateOutline(UUID requestId, OutlineInput input) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("subject", input.subject());
+        body.put("level", input.level());
+        body.put("learner_age", input.learnerAge());
+        body.put("instruction_language", input.instructionLanguage());
+        body.put("content_language", input.contentLanguage());
+        body.put("topic", input.topic());
+        body.put("objective", input.objective());
+        body.put("source", input.sourceText() == null || input.sourceText().isBlank() ? null : Map.of("kind", "TEXT", "text", input.sourceText()));
+        body.put("instructions", input.instructions());
+        body.put("modules", input.modules());
+        body.put("lessons_per_module", input.lessonsPerModule());
+        body.put("activities_per_lesson", input.activitiesPerLesson());
+        body.put("activity_types", input.activityTypes());
+        JsonNode outline = post(outlineClient, OUTLINE_PATH, requestId, body).path("outline");
+        if (!outline.isObject() || !outline.path("modules").isArray()) {
+            throw new AiGatewayException("BAD_RESPONSE", "Phản hồi dàn bài thiếu outline");
+        }
+        List<OutlineModule> modules = new ArrayList<>();
+        for (JsonNode module : outline.path("modules")) {
+            List<OutlineLesson> lessons = new ArrayList<>();
+            for (JsonNode lesson : module.path("lessons")) {
+                List<OutlinePlanEntry> plan = new ArrayList<>();
+                for (JsonNode entry : lesson.path("plan")) {
+                    plan.add(new OutlinePlanEntry(entry.path("type").asText(""), clip(entry.path("topic"), 300)));
+                }
+                lessons.add(new OutlineLesson(clip(lesson.path("title"), 200), clip(lesson.path("objective"), MAX_OUTLINE_TEXT), plan));
+            }
+            modules.add(new OutlineModule(clip(module.path("title"), 200), lessons));
+        }
+        return new GeneratedOutline(clip(outline.path("title"), 200), clip(outline.path("description"), 2_000), modules);
+    }
+
+    /** Ai-service nhận thêm trường lạ của bài (id, điểm...) và trả nguyên, nhưng bên này chỉ gửi {@code type}, {@code title}, {@code content}: phần còn lại người gọi giữ của bài gốc. */
+    @Override
+    public GeneratedActivity translateActivity(UUID requestId, String targetLanguage, String type, String title, JsonNode content) {
+        Map<String, Object> activity = new LinkedHashMap<>();
+        activity.put("type", type);
+        activity.put("title", title);
+        activity.put("content", content);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("activity", activity);
+        body.put("target_language", targetLanguage);
+        JsonNode translated = post(slowClient, TRANSLATE_PATH, requestId, body).path("activity");
+        if (!translated.isObject() || !translated.path("title").isTextual() || !translated.path("content").isObject()) {
+            throw new AiGatewayException("BAD_RESPONSE", "Phản hồi dịch bài thiếu activity");
+        }
+        return new GeneratedActivity(type, translated.path("title").asText(), null, null, translated.path("content"));
+    }
+
+    private static String clip(JsonNode value, int max) {
+        String text = value.isTextual() ? value.asText().strip() : "";
+        return text.length() > max ? text.substring(0, max) : text;
     }
 
     /** POST JSON tới một endpoint của ai-service; lỗi HTTP thành {@link AiGatewayException} mang MÃ lỗi của ai-service. */

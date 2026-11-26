@@ -79,6 +79,8 @@ class AiMaintenance {
             // Job sinh bài đã xong (hay hỏng) quá hạn: bản nháp chưa lưu mất theo (B19).
             deleted += jdbc.sql("DELETE FROM ai_studio_jobs WHERE status IN ('DONE', 'FAILED') AND finished_at < now() - make_interval(days => :days)")
                     .param("days", settings.getInt("ai.studio_job_keep_days")).update();
+            // Chữ nguồn của dàn bài chỉ giữ cho bước sinh bài (B19b): giáo viên không sinh bài trong một ngày thì xoá, không để tài liệu của trung tâm nằm lại tới khi job hết hạn.
+            jdbc.sql("UPDATE ai_studio_jobs SET source_text = NULL WHERE kind = 'OUTLINE' AND source_text IS NOT NULL AND finished_at < now() - interval '1 day'").update();
             return new int[]{stale.size(), deleted};
         });
         return result == null ? new int[]{0, 0} : result;
