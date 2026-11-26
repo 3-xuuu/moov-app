@@ -157,12 +157,12 @@ class AiIT {
                 .andExpect(jsonPath("$.balance").value(49)).andReturn().getResponse().getContentAsString();
         assertThat(first).doesNotContain("go-secret");
 
-        // Đáp án đúng và câu trả lời của em đi tới AI ở server, đề đã bỏ định dạng; không có dữ liệu cá nhân.
+        // Cả bài (có đáp án) và câu trả lời sai của em đi tới AI ở server; không có dữ liệu cá nhân.
         org.mockito.ArgumentCaptor<AiGateway.HintInput> sent = org.mockito.ArgumentCaptor.forClass(AiGateway.HintInput.class);
         verify(gateway).hint(any(), sent.capture());
-        assertThat(sent.getValue().correctAnswer()).isEqualTo("go-secret");
-        assertThat(sent.getValue().studentAnswer()).isEqualTo("went");
-        assertThat(sent.getValue().question()).isEqualTo("I ___ to school.");
+        assertThat(sent.getValue().activityType()).isEqualTo("FILL_BLANK");
+        assertThat(sent.getValue().content().path("blanks").get(0).path("answers").get(0).asText()).isEqualTo("go-secret");
+        assertThat(sent.getValue().studentAnswer().path("answers").get(0).asText()).isEqualTo("went");
         assertThat(sent.getValue().step()).isEqualTo(1);
 
         // Gửi lại cùng mã: đúng kết quả cũ, không gọi AI, không trừ credit lần hai.

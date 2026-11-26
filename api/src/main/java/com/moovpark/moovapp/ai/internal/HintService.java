@@ -47,8 +47,8 @@ class HintService {
         this.json = json;
     }
 
-    /** @param prepared đầu vào đã kiểm tra của một lượt gợi ý */
-    private record Prepared(PublishedCourses.HintContext context, List<String> previous) {
+    /** @param answer câu trả lời sai gần nhất của em (dạng nộp bài) */
+    private record Prepared(PublishedCourses.HintContext context, JsonNode answer, List<String> previous) {
     }
 
     /**
@@ -106,13 +106,17 @@ class HintService {
                 StudentAttempts.LastAttempt last = attempts.last(studentId, centerId, activityId).orElse(null);
                 PublishedCourses.HintContext context = published.hintContext(centerId, courseId, activityId, last == null ? null : last.answer())
                         .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."));
-                return new Prepared(context, store.previousHints(studentId, centerId, activityId));
+                if (last == null) {
+                    throw new ApiException(HttpStatus.CONFLICT, "HINT_NEEDS_WRONG_ATTEMPT", "Em hãy thử làm bài trước. Gợi ý chỉ có khi em làm chưa đúng.");
+                }
+                return new Prepared(context, last.answer(), store.previousHints(studentId, centerId, activityId));
             }
 
             @Override
             public JsonNode call(Prepared prepared) {
                 PublishedCourses.HintContext c = prepared.context();
-                String hint = gateway.hint(requestId, new AiGateway.HintInput("vi", c.type(), c.question(), c.correctAnswer(), c.studentAnswer(), prepared.previous(), step)).strip();
+                AiGateway.HintInput input = new AiGateway.HintInput("vi", c.type(), c.title(), c.content(), prepared.answer(), prepared.previous(), step);
+                String hint = gateway.hint(requestId, input).strip();
                 if (hint.isEmpty()) {
                     throw new AiGatewayException("EMPTY_HINT", "AI trả gợi ý rỗng");
                 }

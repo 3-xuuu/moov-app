@@ -34,10 +34,10 @@ public enum ActivityType {
 
     /**
      * Loại có gợi ý AI (Auto-Hint, B18): đáp án đúng máy chấm được và gợi ý nói được về một câu. Không có cho bài đọc, thẻ, hội thoại, bài viết hay luyện
-     * nói (luyện nói đã có AI chấm riêng).
+     * nói (luyện nói đã có AI chấm riêng). Nối cặp và sắp xếp chưa có: {@code moovpark-ai-service} chỉ gợi ý MCQ, FILL_BLANK, NUMERIC (26/11).
      */
     public boolean hintable() {
-        return this == MCQ || this == FILL_BLANK || this == MATCH || this == ORDER || this == NUMERIC;
+        return this == MCQ || this == FILL_BLANK || this == NUMERIC;
     }
 
     /** Loại không chấm điểm luôn có {@code points = 0}. */

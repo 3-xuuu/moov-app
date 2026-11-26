@@ -236,9 +236,10 @@ public class PublishedCourses {
      *
      * @param hintAvailable giáo viên đã bật Auto-Hint, loại bài có gợi ý và không phải bài học thi
      * @param leakTerms chuỗi mà gợi ý không được chứa; {@code numeric}: so như đáp số
+     * @param content nội dung đầy đủ của bài (có đáp án) dạng JSON {@code ActivityContent}: ai-service tự chấm câu trả lời của em từ đây
      */
     public record HintContext(UUID lessonId, String lessonKind, String type, String title, boolean hintAvailable, String question, String correctAnswer,
-                              List<String> leakTerms, boolean numeric, String studentAnswer) {
+                              List<String> leakTerms, boolean numeric, String studentAnswer, JsonNode content) {
 
         /** Gợi ý có chứa đáp án không (quy tắc 6: không lộ đáp án, kể cả qua AI). So theo từ nguyên vẹn; đáp án dưới 3 ký tự không so được. */
         public boolean leaks(String hint) {
@@ -256,7 +257,7 @@ public class PublishedCourses {
         HintContexts.Built built = HintContexts.build(activity.content(), studentAnswer);
         boolean available = activity.hintEnabled() && activity.type().hintable() && !"EXAM".equals(activity.lessonKind());
         return Optional.of(new HintContext(activity.lessonId(), activity.lessonKind(), activity.type().name(), activity.title(), available, built.question(), built.correctAnswer(),
-                built.leakTerms(), activity.type() == ActivityType.NUMERIC, built.studentAnswer()));
+                built.leakTerms(), activity.type() == ActivityType.NUMERIC, built.studentAnswer(), json.valueToTree(activity.content())));
     }
 
     /** Một câu luyện nói: {@code text} là câu em phải đọc (công khai với em, không phải đáp án). */

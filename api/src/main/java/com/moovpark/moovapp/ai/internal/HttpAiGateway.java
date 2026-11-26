@@ -36,8 +36,12 @@ class HttpAiGateway implements AiGateway {
     /** Sinh một bài: đọc 60 giây (hợp đồng plan GĐ2 mục 6), chỉ gọi từ job nền. */
     private static final java.time.Duration GENERATE_READ_TIMEOUT = java.time.Duration.ofSeconds(60);
     private static final String GENERATE_PATH = "/api/moov-app/activities/generate";
+    /** Gợi ý: ai-service tự cắt ở {@code HINT_DEADLINE_MS} 15 giây (kể cả một lần thử lại khi gợi ý lộ đáp án), nên chờ lâu hơn chút để nhận được mã lỗi của nó. */
+    private static final java.time.Duration HINT_READ_TIMEOUT = java.time.Duration.ofSeconds(20);
+    private static final String HINT_PATH = "/api/moov-app/activities/hint";
 
     private final RestClient client;
+    private final RestClient hintClient;
     private final RestClient slowClient;
     private final int rootId;
     private final int partnerId;
@@ -49,6 +53,9 @@ class HttpAiGateway implements AiGateway {
         }
         // Cùng một khoá cho cả hai tên header: X-Api-Key (hợp đồng plan) và x-ai-service-key (cổng của moovpark-ai-service).
         RestClient.Builder slow = builder.clone();
+        RestClient.Builder hints = builder.clone();
+        this.hintClient = hints.requestFactory(OutboundHttp.requestFactory(HINT_READ_TIMEOUT)).baseUrl(properties.baseUrl())
+                .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.client = builder.requestFactory(OutboundHttp.requestFactory()).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.slowClient = slow.requestFactory(OutboundHttp.requestFactory(GENERATE_READ_TIMEOUT)).baseUrl(properties.baseUrl())
@@ -110,18 +117,24 @@ class HttpAiGateway implements AiGateway {
         return new PronunciationResult(clamp(score), words, tips);
     }
 
+    /**
+     * {@code POST /api/moov-app/activities/hint}: gửi cả bài (có đáp án) và câu trả lời sai; ai-service tự chấm lại, chỉ gợi ý MCQ, FILL_BLANK, NUMERIC, bậc 1 đến 3,
+     * tối đa 2 gợi ý trước. Đổi tên trường câu trả lời từ dạng nộp bài của moov-app sang hợp đồng của ai-service.
+     */
     @Override
     public String hint(UUID requestId, HintInput input) {
+        Map<String, Object> activity = new LinkedHashMap<>();
+        activity.put("type", input.activityType());
+        activity.put("title", input.title());
+        activity.put("content", input.content());
+        List<String> previous = input.previousHints();
         Map<String, Object> body = new LinkedHashMap<>();
+        body.put("activity", activity);
+        body.put("student_answer", studentAnswer(input.activityType(), input.studentAnswer()));
+        body.put("hint_level", input.step());
+        body.put("previous_hints", previous.subList(Math.max(0, previous.size() - 2), previous.size()));
         body.put("language", input.language());
-        body.put("activityType", input.activityType());
-        body.put("question", input.question());
-        body.put("correctAnswer", input.correctAnswer());
-        body.put("studentAnswer", input.studentAnswer());
-        body.put("previousHints", input.previousHints());
-        body.put("step", input.step());
-        JsonNode response = call(() -> client.post().uri("/v1/hint").header("X-Request-Id", requestId.toString())
-                .contentType(MediaType.APPLICATION_JSON).body(body).retrieve().body(JsonNode.class));
+        JsonNode response = post(hintClient, HINT_PATH, requestId, body);
         JsonNode hint = response.path("hint");
         if (!hint.isTextual() || hint.asText().isBlank()) {
             throw new AiGatewayException("BAD_RESPONSE", "Phản hồi gợi ý thiếu hint");
@@ -156,9 +169,22 @@ class HttpAiGateway implements AiGateway {
         body.put("instructions", input.instructions());
         body.put("points", input.points());
         body.put("section", input.section());
-        JsonNode response = call(() -> {
+        JsonNode response = post(slowClient, GENERATE_PATH, requestId, body);
+        JsonNode activity = response.path("activity");
+        JsonNode type = activity.path("type");
+        JsonNode title = activity.path("title");
+        if (!activity.isObject() || !type.isTextual() || !title.isTextual() || !activity.path("content").isObject()) {
+            throw new AiGatewayException("BAD_RESPONSE", "Phản hồi sinh bài thiếu activity");
+        }
+        return new GeneratedActivity(type.asText(), title.asText(), activity.path("points").isInt() ? activity.path("points").asInt() : null,
+                activity.path("section").isTextual() ? activity.path("section").asText() : null, activity.path("content"));
+    }
+
+    /** POST JSON tới một endpoint của ai-service; lỗi HTTP thành {@link AiGatewayException} mang MÃ lỗi của ai-service. */
+    private static JsonNode post(RestClient target, String path, UUID requestId, Map<String, Object> body) {
+        return call(() -> {
             try {
-                return slowClient.post().uri(GENERATE_PATH).header("X-Request-Id", requestId.toString()).contentType(MediaType.APPLICATION_JSON).body(body)
+                return target.post().uri(path).header("X-Request-Id", requestId.toString()).contentType(MediaType.APPLICATION_JSON).body(body)
                         .retrieve().body(JsonNode.class);
             } catch (org.springframework.web.client.RestClientResponseException e) {
                 // Chỉ lấy MÃ lỗi của ai-service ({"error": {"code"}}), không lấy thông điệp hay thân: có thể chứa nội dung gửi đi.
@@ -168,14 +194,16 @@ class HttpAiGateway implements AiGateway {
                 throw new AiGatewayException(code, "AI trả lỗi HTTP " + http);
             }
         });
-        JsonNode activity = response.path("activity");
-        JsonNode type = activity.path("type");
-        JsonNode title = activity.path("title");
-        if (!activity.isObject() || !type.isTextual() || !title.isTextual() || !activity.path("content").isObject()) {
-            throw new AiGatewayException("BAD_RESPONSE", "Phản hồi sinh bài thiếu activity");
-        }
-        return new GeneratedActivity(type.asText(), title.asText(), activity.path("points").isInt() ? activity.path("points").asInt() : null,
-                activity.path("section").isTextual() ? activity.path("section").asText() : null, activity.path("content"));
+    }
+
+    /** Câu trả lời dạng nộp bài của moov-app sang dạng của ai-service: MCQ {@code optionIds} thành {@code selected}, FILL_BLANK {@code answers} thành {@code blanks}. */
+    static Map<String, Object> studentAnswer(String type, JsonNode answer) {
+        JsonNode value = answer == null ? com.fasterxml.jackson.databind.node.MissingNode.getInstance() : answer;
+        return switch (type) {
+            case "MCQ" -> Map.of("selected", value.path("optionIds"));
+            case "FILL_BLANK" -> Map.of("blanks", value.path("answers"));
+            default -> Map.of("value", value.path("value"));
+        };
     }
 
     private static String errorCode(String responseBody) {

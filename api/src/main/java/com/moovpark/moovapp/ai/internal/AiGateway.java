@@ -10,8 +10,8 @@ import java.util.UUID;
  * {@code http} (dịch vụ AI thật). Không bản nào được gửi dữ liệu cá nhân: chỉ câu mẫu, giọng nói của lượt chấm, đề bài đã bỏ định dạng và đáp án. Mọi lỗi và timeout
  * là {@link AiGatewayException}: người gọi hoàn credit.
  *
- * <p>Sinh bài (B19, Studio) đi tới {@code POST /api/moov-app/activities/generate} của {@code moovpark-ai-service}: MỘT lần gọi cho MỘT bài. Dịch bài
- * ({@code /v1/translate}) chưa có ở ai-service nên chưa có ở đây.</p>
+ * <p>Sinh bài (B19, Studio) đi tới {@code POST /api/moov-app/activities/generate} của {@code moovpark-ai-service}: MỘT lần gọi cho MỘT bài. Gợi ý đi tới
+ * {@code POST /api/moov-app/activities/hint} (26/11). Chấm phát âm vẫn theo hợp đồng {@code /v1/pronunciation} (ai-service chưa có).</p>
  */
 interface AiGateway {
 
@@ -28,8 +28,14 @@ interface AiGateway {
     record PronunciationResult(int score, List<WordScore> words, List<PronunciationTip> tips) {
     }
 
-    /** @param correctAnswer chỉ gửi cho AI ở server, học sinh không bao giờ nhận; @param previousHints các gợi ý trước của bài này, theo thứ tự */
-    record HintInput(String language, String activityType, String question, String correctAnswer, String studentAnswer, List<String> previousHints, int step) {
+    /**
+     * Đầu vào một bước gợi ý ({@code POST /api/moov-app/activities/hint} của ai-service: nó tự chấm lại câu trả lời và kiểm gợi ý không lộ đáp án).
+     *
+     * @param content nội dung đầy đủ CÓ đáp án ({@code ActivityContent}): chỉ gửi cho AI ở server, học sinh không bao giờ nhận
+     * @param studentAnswer câu trả lời sai gần nhất của em, đúng dạng nộp bài của moov-app ({@code optionIds}, {@code answers}, {@code value})
+     * @param previousHints các gợi ý trước của bài này, theo thứ tự; @param step bước 1 đến 3
+     */
+    record HintInput(String language, String activityType, String title, JsonNode content, JsonNode studentAnswer, List<String> previousHints, int step) {
     }
 
     /**

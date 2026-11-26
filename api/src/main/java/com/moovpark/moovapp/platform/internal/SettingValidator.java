@@ -47,7 +47,7 @@ final class SettingValidator {
             case "ai.cooldown_seconds" -> integer(key, value, 0, 3_600);
             case "ai.daily_cap" -> integer(key, value, 1, 10_000);
             case "ai.cost_hint", "ai.cost_pronunciation" -> integer(key, value, 0, 1_000);
-            case "ai.hint_max_steps" -> integer(key, value, 1, 10);
+            case "ai.hint_max_steps" -> integer(key, value, 1, 3); // ai-service chỉ có bậc 1 đến 3 (hint_level)
             case "ai.blocked_log_per_hour" -> integer(key, value, 1, 1_000);
             case "ai.ip_max_per_minute" -> integer(key, value, 1, 10_000);
             case "ai.ip_block_minutes" -> integer(key, value, 1, 10_080);

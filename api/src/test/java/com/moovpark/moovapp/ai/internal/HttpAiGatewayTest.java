@@ -55,23 +55,53 @@ class HttpAiGatewayTest {
         return new HttpAiGateway(new AiProperties("http", "http://localhost:" + server.getAddress().getPort(), "secret-key"), RestClient.builder());
     }
 
+    private AiGateway.HintInput fillHint(List<String> previous, int step) throws Exception {
+        JsonNode content = json.readTree("{\"text\":\"I {{1}} to school.\",\"blanks\":[{\"answers\":[\"go\"],\"caseSensitive\":false}],\"explanation\":null}");
+        return new AiGateway.HintInput("vi", "FILL_BLANK", "Chia động từ", content, json.readTree("{\"answers\":[\"went\"]}"), previous, step);
+    }
+
     @Test
-    void aHintSendsTheContractBodyWithTheKeyAndAnOpaqueRequestId() throws Exception {
-        reply.set("{\"hint\":\"  Nhớ chia động từ nhé.  \"}");
+    void aHintGoesToTheAiServiceEndpointWithTheWholeActivityAndTheAnswerInItsShape() throws Exception {
+        reply.set("{\"hint\":\"  Nhớ chia động từ nhé.  \",\"hint_level\":2,\"cached\":false}");
         UUID request = UUID.randomUUID();
-        String hint = gateway().hint(request, new AiGateway.HintInput("vi", "FILL_BLANK", "I ___ to school.", "go", "went", List.of("Gợi ý một"), 2));
+        String hint = gateway().hint(request, fillHint(List.of("Gợi ý một"), 2));
         assertThat(hint).isEqualTo("Nhớ chia động từ nhé.");
+        assertThat(seenPath.get()).isEqualTo("/api/moov-app/activities/hint");
         assertThat(seenHeaders.get().getFirst("X-Api-Key")).isEqualTo("secret-key");
+        assertThat(seenHeaders.get().getFirst("x-ai-service-key")).isEqualTo("secret-key");
         assertThat(seenHeaders.get().getFirst("X-Request-Id")).isEqualTo(request.toString());
         JsonNode sent = json.readTree(new String(seenBody.get(), StandardCharsets.UTF_8));
-        assertThat(sent.get("language").asText()).isEqualTo("vi");
-        assertThat(sent.get("activityType").asText()).isEqualTo("FILL_BLANK");
-        assertThat(sent.get("correctAnswer").asText()).isEqualTo("go");
-        assertThat(sent.get("studentAnswer").asText()).isEqualTo("went");
-        assertThat(sent.get("previousHints").get(0).asText()).isEqualTo("Gợi ý một");
-        assertThat(sent.get("step").asInt()).isEqualTo(2);
-        // Không có trường nào có thể là dữ liệu cá nhân.
-        assertThat(sent.fieldNames()).toIterable().containsExactlyInAnyOrder("language", "activityType", "question", "correctAnswer", "studentAnswer", "previousHints", "step");
+        assertThat(sent.path("activity").path("type").asText()).isEqualTo("FILL_BLANK");
+        assertThat(sent.path("activity").path("title").asText()).isEqualTo("Chia động từ");
+        assertThat(sent.path("activity").path("content").path("blanks").get(0).path("answers").get(0).asText()).isEqualTo("go");
+        assertThat(sent.path("student_answer").path("blanks").get(0).asText()).isEqualTo("went");
+        assertThat(sent.path("hint_level").asInt()).isEqualTo(2);
+        assertThat(sent.path("previous_hints").get(0).asText()).isEqualTo("Gợi ý một");
+        assertThat(sent.path("language").asText()).isEqualTo("vi");
+        // Đúng các trường của hợp đồng (ai-service từ chối trường lạ); không trường nào là dữ liệu cá nhân.
+        assertThat(sent.fieldNames()).toIterable().containsExactlyInAnyOrder("activity", "student_answer", "hint_level", "previous_hints", "language");
+    }
+
+    @Test
+    void theStudentAnswerIsRenamedPerTypeAndOnlyTheLastTwoHintsAreSent() throws Exception {
+        assertThat(json.valueToTree(HttpAiGateway.studentAnswer("MCQ", json.readTree("{\"optionIds\":[\"b\"]}"))).toString()).isEqualTo("{\"selected\":[\"b\"]}");
+        assertThat(json.valueToTree(HttpAiGateway.studentAnswer("NUMERIC", json.readTree("{\"value\":12.5}"))).toString()).isEqualTo("{\"value\":12.5}");
+        reply.set("{\"hint\":\"Gợi ý ba\"}");
+        gateway().hint(UUID.randomUUID(), fillHint(List.of("một", "hai", "ba"), 3));
+        JsonNode sent = json.readTree(new String(seenBody.get(), StandardCharsets.UTF_8));
+        assertThat(sent.path("previous_hints")).hasSize(2);
+        assertThat(sent.path("previous_hints").get(1).asText()).isEqualTo("ba");
+    }
+
+    @Test
+    void anAiServiceHintErrorKeepsOnlyItsCode() {
+        replyStatus.set(400);
+        reply.set("{\"error\":{\"code\":\"ANSWER_IS_CORRECT\",\"message\":\"went secret\"}}");
+        assertThatThrownBy(() -> gateway().hint(UUID.randomUUID(), fillHint(List.of(), 1)))
+                .isInstanceOfSatisfying(AiGatewayException.class, e -> {
+                    assertThat(e.code()).isEqualTo("ANSWER_IS_CORRECT");
+                    assertThat(e.getMessage()).doesNotContain("secret");
+                });
     }
 
     @Test
@@ -90,20 +120,20 @@ class HttpAiGatewayTest {
     }
 
     @Test
-    void anUnusableReplyIsAGatewayFailure() {
+    void anUnusableReplyIsAGatewayFailure() throws Exception {
         replyStatus.set(500);
         reply.set("{\"code\":\"BOOM\",\"message\":\"secret detail\"}");
-        assertThatThrownBy(() -> gateway().hint(UUID.randomUUID(), new AiGateway.HintInput("vi", "MCQ", "q", "a", "b", List.of(), 1)))
+        assertThatThrownBy(() -> gateway().hint(UUID.randomUUID(), fillHint(List.of(), 1)))
                 .isInstanceOfSatisfying(AiGatewayException.class, e -> {
                     assertThat(e.code()).isEqualTo("UPSTREAM_ERROR");
                     assertThat(e.getMessage()).doesNotContain("secret detail"); // không đưa thân phản hồi vào thông báo
                 });
         replyStatus.set(200);
         reply.set("{\"hint\":\"\"}");
-        assertThatThrownBy(() -> gateway().hint(UUID.randomUUID(), new AiGateway.HintInput("vi", "MCQ", "q", "a", "b", List.of(), 1)))
+        assertThatThrownBy(() -> gateway().hint(UUID.randomUUID(), fillHint(List.of(), 1)))
                 .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
         reply.set("[1,2]");
-        assertThatThrownBy(() -> gateway().hint(UUID.randomUUID(), new AiGateway.HintInput("vi", "MCQ", "q", "a", "b", List.of(), 1)))
+        assertThatThrownBy(() -> gateway().hint(UUID.randomUUID(), fillHint(List.of(), 1)))
                 .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
         reply.set("{\"words\":[]}");
         assertThatThrownBy(() -> gateway().pronounce(UUID.randomUUID(), "x", "en", new byte[]{1}, "audio/wav"))
@@ -111,9 +141,9 @@ class HttpAiGatewayTest {
     }
 
     @Test
-    void aSlowOrDeadServerIsAGatewayFailureNotAnUncheckedCrash() {
+    void aSlowOrDeadServerIsAGatewayFailureNotAnUncheckedCrash() throws Exception {
         server.stop(0);
-        assertThatThrownBy(() -> gateway().hint(UUID.randomUUID(), new AiGateway.HintInput("vi", "MCQ", "q", "a", "b", List.of(), 1)))
+        assertThatThrownBy(() -> gateway().hint(UUID.randomUUID(), fillHint(List.of(), 1)))
                 .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("UPSTREAM_ERROR"));
     }
 

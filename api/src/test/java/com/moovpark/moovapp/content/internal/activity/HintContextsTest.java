@@ -102,7 +102,9 @@ class HintContextsTest {
         assertThat(ActivityType.CONTENT.hintable()).isFalse();
         assertThat(ActivityType.SPEAKING.hintable()).isFalse();
         assertThat(ActivityType.WRITING.hintable()).isFalse();
-        assertThat(List.of(ActivityType.MCQ, ActivityType.FILL_BLANK, ActivityType.MATCH, ActivityType.ORDER, ActivityType.NUMERIC)).allMatch(ActivityType::hintable);
+        assertThat(List.of(ActivityType.MCQ, ActivityType.FILL_BLANK, ActivityType.NUMERIC)).allMatch(ActivityType::hintable);
+        // ai-service chưa gợi ý được nối cặp và sắp xếp (26/11).
+        assertThat(List.of(ActivityType.MATCH, ActivityType.ORDER)).noneMatch(ActivityType::hintable);
     }
 
 }
