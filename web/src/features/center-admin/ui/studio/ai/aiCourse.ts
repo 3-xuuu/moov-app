@@ -1,0 +1,220 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiError, api } from '@/shared/api/http';
+import { COURSES_KEY } from '../../CoursesScreen';
+import { AI_TYPES, type AiType, type ContentLanguage } from './aiGenerate';
+
+/**
+ * AI tạo cả khoá và dịch khoá (B19b, api `StudioCourseController`). Kiểu viết tay như `aiGenerate.ts`: schema.d.ts chưa sinh lại; khi sinh thì thay
+ * các kiểu này bằng `components['schemas']`.
+ */
+export type JobStatus = 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED';
+
+/** Một mục kế hoạch của dàn bài: MỘT bài tập, `topic` là chủ đề riêng của bài đó. */
+export type PlanEntry = { type: string; topic: string };
+export type OutlineLesson = { title: string; objective: string | null; plan: PlanEntry[] };
+export type OutlineModule = { title: string; lessons: OutlineLesson[] };
+export type Outline = { title: string; description: string | null; modules: OutlineModule[] };
+
+/** Cây tên để nhóm các bài của job COURSE (`outline`) hay TRANSLATE (`tree`): chỉ dùng tên, phần còn lại của cây bỏ qua. */
+export type JobStructure = { title?: string; modules: { title: string; lessons: { title: string }[] }[] };
+
+/** `module`, `lesson` là số thứ tự (từ 0) trong `structure`; `title` là tên bài (chủ đề nếu chưa soạn xong). */
+export type JobItem = { index: number; module: number; lesson: number; type: string; title: string; status: 'PENDING' | 'DONE' | 'KEPT' | 'FAILED'; errorCode: string | null };
+
+export type CourseJob = {
+  id: string;
+  kind: 'OUTLINE' | 'COURSE' | 'TRANSLATE';
+  status: JobStatus;
+  outline: Outline | null;
+  structure: JobStructure | null;
+  total: number;
+  done: number;
+  failed: number;
+  items: JobItem[];
+  sourceCourseId: string | null;
+  targetLanguage: string | null;
+  /** Khoá nháp đã tạo bằng `apply`; null nếu chưa. */
+  courseId: string | null;
+  errorCode: string | null;
+};
+export type AppliedCourse = { courseId: string; activities: number; skipped: number };
+
+/** Trần của api (`CourseOutlines`): số chương, bài học mỗi chương, bài tập mỗi bài học, và bài học cho cả một lượt soạn. */
+export const MAX_PER_LEVEL = 30;
+export const MAX_LESSONS = 60;
+export const DEFAULT_COURSE_MAX_ACTIVITIES = 100;
+export const TITLE_MAX = 200;
+export const TOPIC_MAX = 300;
+export const OBJECTIVE_MAX = 1000;
+
+export const isTerminal = (job: CourseJob | undefined) => job?.status === 'DONE' || job?.status === 'FAILED';
+
+const jobKey = (id: string | null) => ['admin', 'ai', 'course-job', id] as const;
+
+/** Theo dõi một job cả khoá: hỏi lại mỗi 3 giây tới khi xong hay hỏng; 4xx (job đã bị dọn, `?job=` sai) thì dừng ngay. */
+export function useCourseJob(id: string | null) {
+  return useQuery({
+    queryKey: jobKey(id),
+    queryFn: () => api.get<CourseJob>(`/api/admin/ai/course-jobs/${id}`),
+    enabled: id != null,
+    retry: (count, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 3,
+    refetchInterval: (query) => {
+      if (isTerminal(query.state.data)) return false;
+      const error = query.state.error;
+      if (error instanceof ApiError && error.status >= 400 && error.status < 500) return false;
+      return 3000;
+    },
+  });
+}
+
+export type OutlineInput = {
+  topic: string;
+  objective: string;
+  instructions: string;
+  subject: string;
+  level: string;
+  learnerAge: number | null;
+  language: ContentLanguage;
+  sourceText: string;
+  sourceUrl: string;
+  file: File | null;
+  modules: number;
+  lessonsPerModule: number;
+  activitiesPerLesson: number;
+  types: AiType[];
+};
+
+export function useStartOutline() {
+  return useMutation({
+    mutationFn: (input: OutlineInput) => {
+      const body = {
+        topic: input.topic.trim() || undefined,
+        objective: input.objective.trim() || undefined,
+        instructions: input.instructions.trim() || undefined,
+        subject: input.subject.trim() || undefined,
+        level: input.level.trim() || undefined,
+        learnerAge: input.learnerAge ?? undefined,
+        contentLanguage: input.language,
+        sourceText: input.sourceText.trim() || undefined,
+        sourceUrl: input.sourceUrl.trim() || undefined,
+        modules: input.modules,
+        lessonsPerModule: input.lessonsPerModule,
+        activitiesPerLesson: input.activitiesPerLesson,
+        // Đủ cả năm dạng thì bỏ trống: api hiểu là "mọi dạng AI sinh được".
+        activityTypes: input.types.length === AI_TYPES.length ? undefined : input.types,
+      };
+      if (!input.file) return api.post<CourseJob>('/api/admin/ai/course/outline', body);
+      // Có file: multipart, phần `request` là JSON và phần `file` (như sinh bài).
+      const form = new FormData();
+      form.append('request', new Blob([JSON.stringify(body)], { type: 'application/json' }));
+      form.append('file', input.file);
+      return api.postForm<CourseJob>('/api/admin/ai/course/outline', form);
+    },
+  });
+}
+
+/** Sinh bài tập cho dàn bài đã sửa. Mỗi dàn bài chỉ dùng được MỘT lần (409 OUTLINE_USED). */
+export function useStartContent(outlineJobId: string) {
+  return useMutation({ mutationFn: (outline: Outline) => api.post<CourseJob>(`/api/admin/ai/course/${outlineJobId}/generate`, { outline }) });
+}
+
+export function useStartTranslate(courseId: string) {
+  return useMutation({ mutationFn: (targetLanguage: 'vi' | 'en') => api.post<CourseJob>('/api/admin/ai/translate', { courseId, targetLanguage }) });
+}
+
+/** Tạo khoá nháp từ job đã xong. Gọi lại trả đúng khoá cũ nên bấm đúp không tạo hai khoá. Danh sách khoá phải tải lại để thấy khoá mới. */
+export function useApplyCourse(jobId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<AppliedCourse>(`/api/admin/ai/course-jobs/${jobId}/apply`),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: COURSES_KEY });
+      void queryClient.invalidateQueries({ queryKey: jobKey(jobId) });
+    },
+  });
+}
+
+// ── Dàn bài đang sửa ──────────────────────────────────────────────────────────
+
+/** Dàn bài trên màn hình: mỗi mục có `k` (khoá React ổn định khi xoá hay thêm); `k` bỏ đi trước khi gửi (api từ chối trường lạ không, nhưng không cần). */
+export type DraftPlan = PlanEntry & { k: string };
+export type DraftLesson = { k: string; title: string; objective: string; plan: DraftPlan[] };
+export type DraftModule = { k: string; title: string; lessons: DraftLesson[] };
+export type DraftOutline = { title: string; description: string; modules: DraftModule[] };
+
+let seq = 0;
+export const nextKey = () => `d${++seq}`;
+
+export function toDraft(outline: Outline): DraftOutline {
+  return {
+    title: outline.title,
+    description: outline.description ?? '',
+    modules: outline.modules.map((module) => ({
+      k: nextKey(),
+      title: module.title,
+      lessons: module.lessons.map((lesson) => ({
+        k: nextKey(),
+        title: lesson.title,
+        objective: lesson.objective ?? '',
+        plan: lesson.plan.map((entry) => ({ k: nextKey(), type: entry.type, topic: entry.topic })),
+      })),
+    })),
+  };
+}
+
+export function fromDraft(draft: DraftOutline): Outline {
+  return {
+    title: draft.title.trim(),
+    description: draft.description.trim() || null,
+    modules: draft.modules.map((module) => ({
+      title: module.title.trim(),
+      lessons: module.lessons.map((lesson) => ({
+        title: lesson.title.trim(),
+        objective: lesson.objective.trim() || null,
+        plan: lesson.plan.map((entry) => ({ type: entry.type, topic: entry.topic.trim() })),
+      })),
+    })),
+  };
+}
+
+export type OutlineTotals = { modules: number; lessons: number; activities: number };
+
+export const outlineTotals = (draft: DraftOutline): OutlineTotals => {
+  const lessons = draft.modules.flatMap((module) => module.lessons);
+  return { modules: draft.modules.length, lessons: lessons.length, activities: lessons.reduce((sum, lesson) => sum + lesson.plan.length, 0) };
+};
+
+export type OutlineProblem = 'emptyTitle' | 'emptyTopic' | 'noActivities' | 'tooManyLessons' | 'tooManyActivities';
+
+/** Cùng luật với api (`CourseOutlines.normalize`): chặn nút "Tạo bài tập" thay vì để api trả 400. */
+export function outlineProblem(draft: DraftOutline, maxActivities: number): OutlineProblem | null {
+  const totals = outlineTotals(draft);
+  const modules = draft.modules;
+  if (draft.title.trim() === '' || modules.some((m) => m.title.trim() === '' || m.lessons.some((l) => l.title.trim() === ''))) return 'emptyTitle';
+  if (modules.some((m) => m.lessons.some((l) => l.plan.some((entry) => entry.topic.trim() === '')))) return 'emptyTopic';
+  if (totals.lessons > MAX_LESSONS) return 'tooManyLessons';
+  if (totals.activities > maxActivities) return 'tooManyActivities';
+  if (totals.activities === 0) return 'noActivities';
+  return null;
+}
+
+/** Các loại bài có trong dàn bài AI lập (đã qua luật của lượt yêu cầu đầu): giáo viên chỉ đổi giữa các loại này, nên api không từ chối loại nào. */
+export function typesOf(outline: Outline): AiType[] {
+  const present = new Set(outline.modules.flatMap((m) => m.lessons.flatMap((l) => l.plan.map((p) => p.type))));
+  return AI_TYPES.filter((type) => present.has(type));
+}
+
+export const setOutlineTitle = (d: DraftOutline, title: string): DraftOutline => ({ ...d, title });
+
+const mapModule = (d: DraftOutline, mk: string, fn: (m: DraftModule) => DraftModule): DraftOutline => ({ ...d, modules: d.modules.map((m) => (m.k === mk ? fn(m) : m)) });
+const mapLesson = (d: DraftOutline, mk: string, lk: string, fn: (l: DraftLesson) => DraftLesson): DraftOutline =>
+  mapModule(d, mk, (m) => ({ ...m, lessons: m.lessons.map((l) => (l.k === lk ? fn(l) : l)) }));
+
+export const setModuleTitle = (d: DraftOutline, mk: string, title: string) => mapModule(d, mk, (m) => ({ ...m, title }));
+export const removeModule = (d: DraftOutline, mk: string): DraftOutline => ({ ...d, modules: d.modules.filter((m) => m.k !== mk) });
+export const setLesson = (d: DraftOutline, mk: string, lk: string, patch: Partial<Pick<DraftLesson, 'title' | 'objective'>>) => mapLesson(d, mk, lk, (l) => ({ ...l, ...patch }));
+export const removeLesson = (d: DraftOutline, mk: string, lk: string) => mapModule(d, mk, (m) => ({ ...m, lessons: m.lessons.filter((l) => l.k !== lk) }));
+export const addPlan = (d: DraftOutline, mk: string, lk: string, type: string) => mapLesson(d, mk, lk, (l) => ({ ...l, plan: [...l.plan, { k: nextKey(), type, topic: '' }] }));
+export const setPlan = (d: DraftOutline, mk: string, lk: string, pk: string, patch: Partial<PlanEntry>) =>
+  mapLesson(d, mk, lk, (l) => ({ ...l, plan: l.plan.map((p) => (p.k === pk ? { ...p, ...patch } : p)) }));
+export const removePlan = (d: DraftOutline, mk: string, lk: string, pk: string) => mapLesson(d, mk, lk, (l) => ({ ...l, plan: l.plan.filter((p) => p.k !== pk) }));

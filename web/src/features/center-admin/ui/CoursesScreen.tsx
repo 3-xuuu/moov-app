@@ -128,6 +128,11 @@ export function CoursesScreen() {
               {t('createWithAi')}
             </Link>
           ) : null}
+          {ai.data?.available ? (
+            <Link href="/admin/courses/new/ai" className={`inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent ${SECONDARY_BUTTON}`}>
+              {t('createCourseWithAi')}
+            </Link>
+          ) : null}
           <Button variant="primary" aria-expanded={showForm} onClick={() => setCreating(!showForm)}>
             <PlusIcon />
             {t('create')}

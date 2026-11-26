@@ -5,7 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
 import { api } from '@/shared/api/http';
-import { Button } from '@/shared/ui/Button';
+import { Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { PlanetArt } from '@/shared/ui/PlanetArt';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
@@ -14,6 +14,7 @@ import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { WORLDS, worldOfCourse } from '@/shared/worlds';
 import { useAdminSession } from '../AdminContext';
 import { CourseDetailsForm, type CourseDetails } from './CourseDetailsForm';
+import { useAiStatus } from './ai/aiGenerate';
 import { InlineForm } from './InlineForm';
 import { courseStatus, useCourseEdit, useCourseTree, type CourseTree } from './courseTree';
 import { ModuleCard } from './ModuleCard';
@@ -37,6 +38,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
   const [addingModule, setAddingModule] = useState(false);
 
   const course = useCourseTree(courseId);
+  const ai = useAiStatus();
   // Thanh trên: "Khoá học & Studio / <tên khoá>" (Figma V6-02).
   useShellCrumb(course.data?.title);
   // Một mutation chung cho mọi lần sửa: mỗi lần gọi truyền vào lời gọi api trả về cây mới (`useCourseEdit`).
@@ -104,6 +106,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
   const modules = tree.modules ?? [];
   const status = courseStatus(tree);
   const lessonCount = modules.reduce((sum, module) => sum + (module.lessons ?? []).length, 0);
+  const activityCount = modules.reduce((sum, module) => sum + (module.lessons ?? []).reduce((inner, lesson) => inner + (lesson.activities ?? []).length, 0), 0);
   // Xuất bản đòi mỗi bài học có ít nhất một bài tập (api: LESSON_EMPTY): nói trước, đừng để chủ trung tâm bấm rồi mới biết.
   const emptyLessons = modules.flatMap((module) => module.lessons ?? []).filter((lesson) => (lesson.activities ?? []).length === 0);
   const publishedOn = tree.publishedAt ? format.dateTime(new Date(tree.publishedAt), { day: '2-digit', month: '2-digit', year: 'numeric' }) : null;
@@ -134,6 +137,11 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
         <StatusPill tone={status === 'published' ? 'positive' : status === 'changed' ? 'warning' : 'neutral'}>
           {t(`status.${status}`, { version: tree.publishedVersion ?? 0 })}
         </StatusPill>
+        {ai.data?.available && activityCount > 0 ? (
+          <Link href={`/admin/courses/${courseId}/translate`} className={`inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent ${SECONDARY_BUTTON}`}>
+            {t('translateWithAi')}
+          </Link>
+        ) : null}
         <Button variant="primary" pending={publishing} disabled={busy || status === 'published'} onClick={startPublish}>
           {t('publish')}
         </Button>

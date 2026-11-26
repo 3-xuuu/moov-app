@@ -132,7 +132,13 @@
     "JOB_NOT_FOUND": "Không tìm thấy công việc AI này.",
     "INVALID_REQUEST": "Cần chủ đề, hướng dẫn hoặc nguồn (chữ, link, file), và chọn ít nhất một bài.",
     "FILE_INVALID": "Không đọc được file (hỏng, có mật khẩu hoặc quá 20MB).",
-    "FILE_TYPE_UNSUPPORTED": "Chưa đọc được loại file này. Dùng PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML. Ảnh, Word và PowerPoint cũ thì lưu lại thành PDF hay DOCX."
+    "FILE_TYPE_UNSUPPORTED": "Chưa đọc được loại file này. Dùng PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML. Ảnh, Word và PowerPoint cũ thì lưu lại thành PDF hay DOCX.",
+    "OUTLINE_TOO_LARGE": "Dàn bài quá lớn. Một lần tạo khoá tối đa 60 bài học và số bài tập theo giới hạn hiện hành. Hãy giảm bớt rồi thử lại.",
+    "OUTLINE_INVALID": "Dàn bài chưa hợp lệ: mỗi chương cần ít nhất một bài học, mọi tên và chủ đề không được để trống, và cần ít nhất một bài tập.",
+    "OUTLINE_USED": "Dàn bài này đã dùng để tạo bài tập. Hãy lập dàn bài mới.",
+    "JOB_NOT_READY": "Công việc AI chưa xong. Đợi một chút rồi thử lại.",
+    "SAME_LANGUAGE": "Khoá này đã dạy bằng ngôn ngữ đó. Chọn ngôn ngữ khác để dịch.",
+    "COURSE_TOO_LARGE": "Khoá có quá nhiều bài tập để dịch một lần."
   },
   "platform": {
     "title": "Moov App",
@@ -1270,7 +1276,8 @@
       "titleLabel": "Tên khoá học",
       "add": "Tạo",
       "created": "Đã tạo khoá \"{title}\".",
-      "createWithAi": "Tạo bằng AI"
+      "createWithAi": "Tạo bằng AI",
+      "createCourseWithAi": "Tạo cả khoá bằng AI"
     },
     "codes": {
       "existingBatches": "Lô hiện có (vẫn xem, tải và huỷ mã được)",
@@ -1703,7 +1710,8 @@
       "examEmpty": "Đề chưa có câu nào. Cần ít nhất một câu mới xuất bản được.",
       "examSummary": "{minutes} phút · {questions} câu · {sections} phần",
       "openExam": "Soạn đề thi",
-      "openExamLabel": "Soạn đề thi {title}"
+      "openExamLabel": "Soạn đề thi {title}",
+      "translateWithAi": "Dịch khoá bằng AI"
     },
     "media": {
       "title": "Thư viện media",
@@ -2249,10 +2257,161 @@
         "INVALID_OUTPUT": "AI trả về bài chưa hợp lệ. Hãy thử lại hoặc bổ sung nội dung nguồn.",
         "ACTIVITY_GENERATION_INVALID": "AI không tạo được bài hợp lệ. Hãy bổ sung nội dung nguồn hoặc thử lại.",
         "ACTIVITY_TYPE_NOT_SUPPORTED": "Loại bài này chưa được AI hỗ trợ.",
-        "AI_OFF": "Tính năng AI đang tắt."
+        "AI_OFF": "Tính năng AI đang tắt.",
+        "COURSE_OUTLINE_TOO_LARGE": "Dàn bài yêu cầu quá lớn. Hãy giảm số chương, bài học hay bài tập rồi thử lại."
       },
       "coursesCrumb": "Khoá học & Studio",
       "backToCourses": "Về danh sách khoá học"
+    },
+    "aiCourse": {
+      "breadcrumb": "Đường dẫn",
+      "coursesCrumb": "Khoá học & Studio",
+      "crumb": "Tạo cả khoá bằng AI",
+      "title": "Tạo cả khoá bằng AI",
+      "subtitle": "Đưa tài liệu hay chủ đề, AI lập dàn bài (chương, bài học, bài tập). Bạn sửa dàn bài, rồi AI soạn từng bài tập. Kết quả là một khoá nháp mới, bạn chỉnh và xuất bản ở Studio.",
+      "unavailable": "Tính năng tạo khoá bằng AI đang tắt. Liên hệ Moov nếu bạn cần dùng.",
+      "backToCourses": "Về danh sách khoá học",
+      "steps": {
+        "source": "1. Nguồn và yêu cầu",
+        "outline": "2. Sửa dàn bài",
+        "generate": "3. Soạn bài tập và tạo khoá"
+      },
+      "wrongJob": "Công việc này không phải của màn tạo khoá. Bạn có thể lập dàn bài mới bên dưới.",
+      "outlining": "AI đang lập dàn bài, thường mất vài chục giây. Bạn có thể ở lại trang này.",
+      "newOutline": "Lập dàn bài mới",
+      "source": {
+        "title": "Nguồn",
+        "hint": "Tuỳ chọn nếu bạn đã nhập chủ đề. Có nguồn thì AI bám sát tài liệu và chia đều các phần cho các bài học."
+      },
+      "request": {
+        "title": "Yêu cầu",
+        "topic": "Chủ đề của khoá",
+        "topicHint": "Cần ít nhất một trong: chủ đề, hướng dẫn hay nguồn.",
+        "objective": "Mục tiêu của khoá (tuỳ chọn)",
+        "subject": "Môn học",
+        "level": "Cấp độ",
+        "age": "Tuổi học sinh",
+        "ageInvalid": "Nhập tuổi từ 2 đến 99.",
+        "instructions": "Hướng dẫn thêm cho AI (tuỳ chọn)",
+        "language": "Ngôn ngữ bài tập",
+        "languages": {
+          "auto": "Tự động theo nguồn",
+          "en": "Tiếng Anh",
+          "vi": "Tiếng Việt"
+        },
+        "languageHint": "Tự động: theo chữ của nguồn hay chủ đề bạn nhập.",
+        "size": "Quy mô khoá",
+        "modules": "Số chương",
+        "lessonsPer": "Bài học mỗi chương",
+        "activitiesPer": "Bài tập mỗi bài học",
+        "range": "Nhập số từ 1 đến {max}.",
+        "total": "Dự kiến {modules} chương, {lessons} bài học, {activities} bài tập (tối đa {maxLessons} bài học và {maxActivities} bài tập mỗi lần).",
+        "tooLarge": "Quá lớn: {lessons} bài học, {activities} bài tập. Tối đa {maxLessons} bài học và {maxActivities} bài tập mỗi lần.",
+        "types": "Dạng bài AI được dùng",
+        "typesNone": "Chọn ít nhất một dạng bài.",
+        "create": "Lập dàn bài",
+        "creating": "AI đang lập dàn bài…",
+        "needInput": "Nhập chủ đề, hướng dẫn hoặc thêm nguồn để tiếp tục."
+      },
+      "editor": {
+        "title": "Dàn bài AI đề xuất",
+        "hint": "Đổi tên, xoá mục không cần, thêm bài tập, đổi dạng hay chủ đề từng bài. AI chỉ soạn bài tập sau khi bạn bấm \"Tạo bài tập\". Thứ tự sắp xếp lại ở Studio sau khi tạo khoá.",
+        "courseTitle": "Tên khoá",
+        "totals": "{modules} chương · {lessons} bài học · {activities} bài tập",
+        "moduleTitle": "Tên chương {n}",
+        "lessonTitle": "Tên bài học {n}",
+        "objective": "Mục tiêu bài học {n}",
+        "objectivePlaceholder": "Mục tiêu bài học (tuỳ chọn)",
+        "topicPlaceholder": "Chủ đề của bài tập",
+        "planType": "Dạng bài tập {i} của bài học {n}",
+        "planTopic": "Chủ đề bài tập {i} của bài học {n}",
+        "remove": "Xoá",
+        "removeModule": "Xoá chương {n}",
+        "removeLesson": "Xoá bài học {n}",
+        "removePlan": "Xoá bài tập {i} của bài học {n}",
+        "lastLesson": "Mỗi chương cần ít nhất một bài học. Xoá cả chương nếu không cần.",
+        "addPlan": "Thêm bài tập",
+        "addPlanLabel": "Thêm bài tập vào bài học {n}",
+        "actionTitle": "Tạo bài tập",
+        "modules": "Chương",
+        "lessons": "Bài học",
+        "activities": "Bài tập",
+        "problem": {
+          "emptyTitle": "Còn tên khoá, chương hay bài học bị để trống.",
+          "emptyTopic": "Còn bài tập chưa có chủ đề.",
+          "noActivities": "Dàn bài cần ít nhất một bài tập.",
+          "tooManyLessons": "Tối đa {maxLessons} bài học mỗi lần.",
+          "tooManyActivities": "Tối đa {maxActivities} bài tập mỗi lần."
+        },
+        "generate": "Tạo bài tập",
+        "generating": "Đang gửi…",
+        "once": "Mỗi dàn bài chỉ tạo bài tập được một lần. Muốn làm lại thì lập dàn bài mới. Khoá chưa được tạo cho tới khi bạn bấm \"Tạo khoá\" ở bước sau."
+      },
+      "job": {
+        "progress": "Tiến độ của AI",
+        "stay": "Thường mất vài phút. Bạn có thể ở lại trang này hoặc quay lại sau bằng đường dẫn của trang.",
+        "running": {
+          "COURSE": "AI đang soạn bài tập: {done}/{total}",
+          "TRANSLATE": "AI đang dịch: {done}/{total} bài"
+        },
+        "done": {
+          "COURSE": "AI đã soạn {done}/{total} bài tập. Khoá chưa được tạo cho tới khi bạn bấm \"Tạo khoá\".",
+          "TRANSLATE": "AI đã xử lý {done}/{total} bài. Khoá mới chưa được tạo cho tới khi bạn bấm \"Tạo khoá đã dịch\"."
+        },
+        "someFailed": {
+          "COURSE": "{n} bài AI không soạn được. Khoá vẫn được tạo, nhưng không có các bài đó; bạn thêm lại ở Studio.",
+          "TRANSLATE": "{n} bài AI không dịch được. Khoá mới giữ nguyên bản gốc của các bài đó để bạn dịch tay."
+        },
+        "kept": "{n} bài thuộc loại AI chưa dịch được (bài đọc, đáp số, hội thoại, bài viết, luyện nói) nên giữ nguyên bản gốc.",
+        "applied": "Khoá nháp đã được tạo.",
+        "item": {
+          "PENDING": "Đang chờ",
+          "DONE": {
+            "COURSE": "Đã soạn",
+            "TRANSLATE": "Đã dịch"
+          },
+          "KEPT": "Giữ nguyên",
+          "FAILED": "Lỗi"
+        },
+        "apply": {
+          "COURSE": "Tạo khoá",
+          "TRANSLATE": "Tạo khoá đã dịch"
+        },
+        "applying": "Đang tạo khoá…",
+        "open": "Mở khoá đã tạo",
+        "applyHint": {
+          "COURSE": "Khoá mới là bản nháp: bạn sửa và xuất bản ở Studio.",
+          "TRANSLATE": "Khoá mới là bản nháp, khoá gốc không đổi."
+        }
+      }
+    },
+    "aiTranslate": {
+      "breadcrumb": "Đường dẫn",
+      "coursesCrumb": "Khoá học & Studio",
+      "crumb": "Dịch khoá bằng AI",
+      "title": "Dịch khoá bằng AI",
+      "subtitle": "AI dịch từng bài tập của khoá từ {from} sang {to} và tạo một khoá nháp mới.",
+      "unavailable": "Tính năng dịch khoá bằng AI đang tắt. Liên hệ Moov nếu bạn cần dùng.",
+      "backToCourses": "Về danh sách khoá học",
+      "backToCourse": "Về khoá học",
+      "wrongJob": "Công việc này không phải của khoá này. Bạn có thể bắt đầu dịch mới bên dưới.",
+      "plan": {
+        "title": "Dịch từ {from} sang {to}",
+        "newCourse": "Tạo một khoá NHÁP mới, tên khoá thêm \"({suffix})\". Khoá hiện tại không đổi.",
+        "sourceUnchanged": "Bạn xem lại và xuất bản khoá mới ở Studio như khoá thường.",
+        "counts": "Khoá có {total} bài tập: {translatable} bài AI dịch được, {kept} bài giữ nguyên bản gốc.",
+        "kept": "Bài đọc, đáp số, hội thoại, bài viết và luyện nói chưa dịch được: giữ nguyên bản gốc. Bài AI dịch lỗi cũng giữ nguyên bản gốc.",
+        "titles": "Tên chương và bài học chưa được dịch: bạn đổi tên ở Studio.",
+        "limit": "Mỗi lần dịch tối đa {max} bài tập."
+      },
+      "problem": {
+        "empty": "Khoá chưa có bài tập nào để dịch.",
+        "tooLarge": "Khoá có {total} bài tập, nhiều hơn mức tối đa {max} bài mỗi lần dịch."
+      },
+      "start": "Dịch sang {to}",
+      "starting": "Đang gửi…",
+      "retry": "Thử dịch lại",
+      "restart": "Dịch lại"
     }
   },
   "site": {

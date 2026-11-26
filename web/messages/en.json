@@ -132,7 +132,13 @@
     "JOB_NOT_FOUND": "This AI job was not found.",
     "INVALID_REQUEST": "Provide a topic, instructions or a source (text, link, file) and choose at least one activity.",
     "FILE_INVALID": "The file could not be read (damaged, password-protected or over 20MB).",
-    "FILE_TYPE_UNSUPPORTED": "This file type cannot be read. Use PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML. For images and old Word or PowerPoint, save again as PDF or DOCX."
+    "FILE_TYPE_UNSUPPORTED": "This file type cannot be read. Use PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML. For images and old Word or PowerPoint, save again as PDF or DOCX.",
+    "OUTLINE_TOO_LARGE": "The outline is too large. One run covers at most 60 lessons and the current activity limit. Reduce it and try again.",
+    "OUTLINE_INVALID": "The outline is not valid: each chapter needs at least one lesson, no title or topic can be empty, and it needs at least one activity.",
+    "OUTLINE_USED": "This outline was already used to create activities. Create a new outline.",
+    "JOB_NOT_READY": "The AI job is not finished yet. Wait a moment and try again.",
+    "SAME_LANGUAGE": "This course is already taught in that language. Choose another language to translate into.",
+    "COURSE_TOO_LARGE": "This course has too many activities to translate in one run."
   },
   "platform": {
     "title": "Moov App",
@@ -1270,7 +1276,8 @@
       "titleLabel": "Course name",
       "add": "Create",
       "created": "Created course \"{title}\".",
-      "createWithAi": "Create with AI"
+      "createWithAi": "Create with AI",
+      "createCourseWithAi": "Create a whole course with AI"
     },
     "codes": {
       "existingBatches": "Existing batches (you can still view, download and cancel codes)",
@@ -1703,7 +1710,8 @@
       "examEmpty": "This exam has no questions yet. It needs at least one before publishing.",
       "examSummary": "{minutes} min · {questions, plural, one {# question} other {# questions}} · {sections, plural, one {# section} other {# sections}}",
       "openExam": "Edit exam",
-      "openExamLabel": "Edit exam {title}"
+      "openExamLabel": "Edit exam {title}",
+      "translateWithAi": "Translate course with AI"
     },
     "media": {
       "title": "Media library",
@@ -2249,10 +2257,161 @@
         "INVALID_OUTPUT": "The AI returned an invalid activity. Try again or add more source text.",
         "ACTIVITY_GENERATION_INVALID": "The AI could not produce a valid activity. Add more source text or try again.",
         "ACTIVITY_TYPE_NOT_SUPPORTED": "The AI does not support this type yet.",
-        "AI_OFF": "AI is turned off."
+        "AI_OFF": "AI is turned off.",
+        "COURSE_OUTLINE_TOO_LARGE": "The requested outline is too large. Reduce the chapters, lessons or activities and try again."
       },
       "coursesCrumb": "Courses & Studio",
       "backToCourses": "Back to courses"
+    },
+    "aiCourse": {
+      "breadcrumb": "Breadcrumb",
+      "coursesCrumb": "Courses & Studio",
+      "crumb": "Create a whole course with AI",
+      "title": "Create a whole course with AI",
+      "subtitle": "Give a document or a topic and the AI drafts an outline (chapters, lessons, activities). You edit the outline, then the AI writes each activity. The result is a new draft course you adjust and publish in Studio.",
+      "unavailable": "Creating courses with AI is turned off. Contact Moov if you need it.",
+      "backToCourses": "Back to courses",
+      "steps": {
+        "source": "1. Source and request",
+        "outline": "2. Edit the outline",
+        "generate": "3. Write activities and create the course"
+      },
+      "wrongJob": "This job does not belong to this screen. You can create a new outline below.",
+      "outlining": "The AI is drafting the outline, usually a few dozen seconds. You can stay on this page.",
+      "newOutline": "Create a new outline",
+      "source": {
+        "title": "Source",
+        "hint": "Optional if you entered a topic. With a source the AI follows your material and gives each lesson its own part of it."
+      },
+      "request": {
+        "title": "Request",
+        "topic": "Course topic",
+        "topicHint": "You need at least one of: a topic, instructions or a source.",
+        "objective": "Course goal (optional)",
+        "subject": "Subject",
+        "level": "Level",
+        "age": "Student age",
+        "ageInvalid": "Enter an age from 2 to 99.",
+        "instructions": "Extra instructions for the AI (optional)",
+        "language": "Activity language",
+        "languages": {
+          "auto": "Automatic, from the source",
+          "en": "English",
+          "vi": "Vietnamese"
+        },
+        "languageHint": "Automatic follows the text of your source or topic.",
+        "size": "Course size",
+        "modules": "Chapters",
+        "lessonsPer": "Lessons per chapter",
+        "activitiesPer": "Activities per lesson",
+        "range": "Enter a number from 1 to {max}.",
+        "total": "About {modules} chapters, {lessons} lessons, {activities} activities (at most {maxLessons} lessons and {maxActivities} activities per run).",
+        "tooLarge": "Too large: {lessons} lessons, {activities} activities. At most {maxLessons} lessons and {maxActivities} activities per run.",
+        "types": "Activity types the AI may use",
+        "typesNone": "Choose at least one activity type.",
+        "create": "Create outline",
+        "creating": "The AI is drafting the outline…",
+        "needInput": "Enter a topic or instructions, or add a source, to continue."
+      },
+      "editor": {
+        "title": "Outline suggested by the AI",
+        "hint": "Rename, delete what you do not need, add activities, change the type or topic of each one. The AI writes the activities only after you press \"Create activities\". Reorder in Studio after the course is created.",
+        "courseTitle": "Course title",
+        "totals": "{modules} chapters · {lessons} lessons · {activities} activities",
+        "moduleTitle": "Chapter {n} title",
+        "lessonTitle": "Lesson {n} title",
+        "objective": "Lesson {n} goal",
+        "objectivePlaceholder": "Lesson goal (optional)",
+        "topicPlaceholder": "Activity topic",
+        "planType": "Type of activity {i} in lesson {n}",
+        "planTopic": "Topic of activity {i} in lesson {n}",
+        "remove": "Delete",
+        "removeModule": "Delete chapter {n}",
+        "removeLesson": "Delete lesson {n}",
+        "removePlan": "Delete activity {i} of lesson {n}",
+        "lastLesson": "Each chapter needs at least one lesson. Delete the whole chapter instead.",
+        "addPlan": "Add activity",
+        "addPlanLabel": "Add an activity to lesson {n}",
+        "actionTitle": "Create activities",
+        "modules": "Chapters",
+        "lessons": "Lessons",
+        "activities": "Activities",
+        "problem": {
+          "emptyTitle": "A course, chapter or lesson title is empty.",
+          "emptyTopic": "An activity has no topic.",
+          "noActivities": "The outline needs at least one activity.",
+          "tooManyLessons": "At most {maxLessons} lessons per run.",
+          "tooManyActivities": "At most {maxActivities} activities per run."
+        },
+        "generate": "Create activities",
+        "generating": "Sending…",
+        "once": "An outline can create activities only once. To redo, create a new outline. The course is not created until you press \"Create course\" in the next step."
+      },
+      "job": {
+        "progress": "AI progress",
+        "stay": "This usually takes a few minutes. You can stay on this page or come back later with the page link.",
+        "running": {
+          "COURSE": "The AI is writing activities: {done}/{total}",
+          "TRANSLATE": "The AI is translating: {done}/{total} activities"
+        },
+        "done": {
+          "COURSE": "The AI wrote {done}/{total} activities. The course is not created until you press \"Create course\".",
+          "TRANSLATE": "The AI handled {done}/{total} activities. The new course is not created until you press \"Create translated course\"."
+        },
+        "someFailed": {
+          "COURSE": "The AI could not write {n} activities. The course is still created, without them; add them again in Studio.",
+          "TRANSLATE": "The AI could not translate {n} activities. The new course keeps their original so you can translate them by hand."
+        },
+        "kept": "{n} activities are of a type the AI cannot translate yet (reading, number answer, dialogue, writing, speaking), so they keep their original.",
+        "applied": "The draft course has been created.",
+        "item": {
+          "PENDING": "Waiting",
+          "DONE": {
+            "COURSE": "Written",
+            "TRANSLATE": "Translated"
+          },
+          "KEPT": "Kept as is",
+          "FAILED": "Failed"
+        },
+        "apply": {
+          "COURSE": "Create course",
+          "TRANSLATE": "Create translated course"
+        },
+        "applying": "Creating the course…",
+        "open": "Open the created course",
+        "applyHint": {
+          "COURSE": "The new course is a draft: edit and publish it in Studio.",
+          "TRANSLATE": "The new course is a draft, the original is unchanged."
+        }
+      }
+    },
+    "aiTranslate": {
+      "breadcrumb": "Breadcrumb",
+      "coursesCrumb": "Courses & Studio",
+      "crumb": "Translate course with AI",
+      "title": "Translate course with AI",
+      "subtitle": "The AI translates each activity of the course from {from} to {to} and creates a new draft course.",
+      "unavailable": "Translating courses with AI is turned off. Contact Moov if you need it.",
+      "backToCourses": "Back to courses",
+      "backToCourse": "Back to the course",
+      "wrongJob": "This job does not belong to this course. You can start a new translation below.",
+      "plan": {
+        "title": "Translate from {from} to {to}",
+        "newCourse": "Creates a NEW draft course; its title gets \"({suffix})\" added. The current course is unchanged.",
+        "sourceUnchanged": "You review and publish the new course in Studio like any other course.",
+        "counts": "The course has {total} activities: {translatable} the AI can translate, {kept} kept as the original.",
+        "kept": "Reading pages, number answers, dialogues, writing and speaking cannot be translated yet: they keep their original. Activities the AI fails to translate also keep their original.",
+        "titles": "Chapter and lesson titles are not translated: rename them in Studio.",
+        "limit": "One run translates at most {max} activities."
+      },
+      "problem": {
+        "empty": "The course has no activities to translate.",
+        "tooLarge": "The course has {total} activities, more than the {max} allowed per run."
+      },
+      "start": "Translate to {to}",
+      "starting": "Sending…",
+      "retry": "Try translating again",
+      "restart": "Translate again"
     }
   },
   "site": {

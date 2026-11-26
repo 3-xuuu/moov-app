@@ -6,7 +6,7 @@ import { courseKey, type CourseTree } from '../courseTree';
  * AI sinh bài cho Studio (V6-04, api B19). Kiểu viết tay theo `StudioJobService`: schema.d.ts sinh lại cùng lúc api chạy (`npm run gen:api`),
  * khi đó thay các kiểu này bằng `components['schemas']`.
  */
-export type AiStatus = { available: boolean; maxItems: number; sourceMaxChars: number };
+export type AiStatus = { available: boolean; maxItems: number; sourceMaxChars: number; courseMaxActivities?: number };
 export type AiDraft = { index: number; type: string; title: string; points: number | null; section: string | null; content: unknown };
 export type AiFailure = { index: number; type: string; errorCode: string };
 export type AiJob = {
