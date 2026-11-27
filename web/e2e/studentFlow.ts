@@ -6,7 +6,7 @@ import { ownerOfNewCenter, unique } from './helpers';
  * Trung tâm mới, một khoá 1 chặng 1 bài `questions` câu trắc nghiệm (đáp án đúng luôn là "Blue"), một học sinh đã kích hoạt mã và
  * đăng nhập. Dùng chung cho các e2e của app học sinh cần "một em đã có khoá".
  */
-export async function studentWithCourse(page: Page, browser: Browser, questions = 5) {
+export async function studentWithCourse(page: Page, browser: Browser, questions = 5, withFlashcards = false) {
   const center = await ownerOfNewCenter(page);
   grantCredits(center.slug, 10);
   const origin = new URL(page.url()).origin;
@@ -18,6 +18,13 @@ export async function studentWithCourse(page: Page, browser: Browser, questions 
   const course = await post('/courses', { title: 'Cambridge Movers' });
   let tree = await post(`/courses/${course.id}/modules`, { title: 'Unit 1' });
   tree = await post(`/courses/${course.id}/modules/${tree.modules[0].id}/lessons`, { title: 'Colours', kind: 'STANDARD' });
+  if (withFlashcards) {
+    await post(`/courses/${course.id}/lessons/${tree.modules[0].lessons[0].id}/activities`, {
+      type: 'FLASHCARD',
+      title: 'Animals',
+      content: { cards: [{ front: 'giraffe', back: 'hươu cao cổ' }, { front: 'zebra', back: 'ngựa vằn' }] },
+    });
+  }
   for (let i = 1; i <= questions; i++) {
     await post(`/courses/${course.id}/lessons/${tree.modules[0].lessons[0].id}/activities`, {
       type: 'MCQ',

@@ -349,7 +349,9 @@
         "showFront": "Bấm để xem mặt trước",
         "audio": "Nghe phát âm",
         "previous": "Thẻ trước",
-        "next": "Thẻ sau"
+        "next": "Thẻ sau",
+        "again": "Ôn lại",
+        "known": "Đã thuộc"
       },
       "mcq": {
         "options": "Các đáp án",
@@ -552,7 +554,9 @@
       "signOut": "Đăng xuất",
       "profile": "Hồ sơ",
       "shop": "Cửa hàng",
-      "shopHint": "Dùng năng lượng đổi trang phục, khung và theme"
+      "shopHint": "Dùng năng lượng đổi trang phục, khung và theme",
+      "vocab": "Sổ tay từ vựng",
+      "vocabHint": "Ôn lại các từ em đã gặp"
     },
     "map": {
       "path": "Đường học",
@@ -832,6 +836,56 @@
           "text": "Phòng học giữa các vì sao"
         }
       }
+    },
+    "vocab": {
+      "title": "Sổ tay từ vựng",
+      "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập.",
+      "signIn": "Đăng nhập",
+      "byCourse": "Theo khoá",
+      "allCourses": "Mọi khoá",
+      "courseCounts": "{total} từ · {wrong} hay sai",
+      "masteredTitle": "Đã thuộc",
+      "words": "Danh sách từ",
+      "filters": "Lọc từ",
+      "filter": {
+        "ALL": "Tất cả",
+        "WRONG": "Hay sai",
+        "MASTERED": "Đã thuộc"
+      },
+      "none": {
+        "ALL": "Chưa có từ nào.",
+        "WRONG": "Không có từ hay sai. Giỏi lắm!",
+        "MASTERED": "Chưa có từ nào em thuộc."
+      },
+      "search": "Tìm từ",
+      "searchPlaceholder": "Tìm từ hoặc nghĩa",
+      "noMatch": "Không có từ nào khớp.",
+      "listen": "Nghe phát âm từ {term}",
+      "mastered": "Đã thuộc",
+      "wrongCount": "Sai {count} lần",
+      "pages": "Chuyển trang",
+      "previous": "Trang trước",
+      "next": "Trang sau",
+      "pageOf": "Trang {page}/{pages}",
+      "quick": "Ôn nhanh",
+      "quickHint": "Lật {count} từ chưa thuộc ở trang này và tự đánh giá.",
+      "quickNone": "Không còn từ nào để ôn ở trang này.",
+      "quickStart": "Bắt đầu ôn",
+      "quickPosition": "{n}/{total}",
+      "quickStop": "Dừng ôn",
+      "quickDone": "Ôn xong rồi!",
+      "quickResult": "Em nhớ {remembered}/{total} từ.",
+      "quickClose": "Xong",
+      "showBack": "Bấm để xem nghĩa",
+      "showFront": "Bấm để xem từ",
+      "again": "Ôn lại",
+      "remembered": "Đã nhớ",
+      "empty": {
+        "title": "Sổ tay còn trống",
+        "text": "Từ trong các thẻ từ em học sẽ được ghi vào đây để ôn lại.",
+        "action": "Đi học"
+      },
+      "removedCourse": "Khoá đã gỡ"
     }
   },
   "moovAdmin": {

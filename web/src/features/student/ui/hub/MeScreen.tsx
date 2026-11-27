@@ -34,6 +34,7 @@ export function MeScreen() {
       <h1 className="sr-only">{t('title')}</h1>
       <ProfileCard contact={me.data.student?.contact ?? ''} />
       <ShopLink />
+      <VocabLink />
       <CentersSection />
       <SettingsSection />
       <DevicesPanel />
@@ -51,6 +52,20 @@ function ShopLink() {
       <span className="min-w-0 flex-1">
         <span className="block font-display text-base font-bold text-site-ink">{t('shop')}</span>
         <span className="block text-sm text-site-muted">{t('shopHint')}</span>
+      </span>
+      <ChevronRightIcon size={20} />
+    </Link>
+  );
+}
+
+function VocabLink() {
+  const t = useTranslations('student.me');
+  return (
+    <Link href="/vocab" className={`flex items-center gap-3 p-4 ${CARD} ${FOCUS}`}>
+      <img src="/site/icon-vocab.webp" alt="" width={44} height={44} className="size-11 shrink-0" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-base font-bold text-site-ink">{t('vocab')}</span>
+        <span className="block text-sm text-site-muted">{t('vocabHint')}</span>
       </span>
       <ChevronRightIcon size={20} />
     </Link>

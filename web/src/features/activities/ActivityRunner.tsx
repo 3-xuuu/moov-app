@@ -126,6 +126,8 @@ function Attempt({
       void queryClient.invalidateQueries({ queryKey: ['student', 'progress'] });
       // Nhiệm vụ, rương tuần và rương chặng đổi theo lần nộp.
       void queryClient.invalidateQueries({ queryKey: ['student', 'quests'] });
+      // Thẻ từ ghi từ vào Sổ tay (và "Ôn lại" đánh dấu từ hay sai).
+      if (activity.type === 'FLASHCARD') void queryClient.invalidateQueries({ queryKey: ['student', 'vocab'] });
       // Đánh dấu đã làm ngay trong cache của bài học (không tải lại: tải lại sẽ xáo ORDER/MATCH). Có dòng tiến độ nghĩa là đã
       // làm, đúng hay sai. Không có bước này thì vào lại bài trong 30 phút sẽ bắt đầu lại từ bài đầu.
       queryClient.setQueryData<LessonView>(lessonKey(courseId, lessonId), (old) =>
@@ -146,7 +148,7 @@ function Attempt({
   return (
     <div className="flex flex-col gap-5">
       {activity.type === 'CONTENT' ? <ContentPlayer {...props} activity={activity} /> : null}
-      {activity.type === 'FLASHCARD' ? <FlashcardPlayer {...props} activity={activity} /> : null}
+      {activity.type === 'FLASHCARD' ? <FlashcardPlayer {...props} activity={activity} rating /> : null}
       {activity.type === 'MCQ' ? <McqPlayer {...props} activity={activity} /> : null}
       {activity.type === 'FILL_BLANK' ? <FillBlankPlayer {...props} activity={activity} /> : null}
       {activity.type === 'MATCH' ? <MatchPlayer {...props} activity={activity} /> : null}

@@ -8,14 +8,43 @@ import type { PlayerProps } from '../player';
 /**
  * FLASHCARD: lật từng thẻ; chỉ nộp được sau khi đã tới thẻ cuối (xem hết mới tính xong, `defaultAnswer`). Nút lật là `<button>` (không phải div bấm được), `aria-live` đọc mặt sau
  * khi lật. Âm thanh chỉ phát khi học sinh bấm (iOS không cho autoplay).
+ *
+ * Sau khi lật, em tự đánh giá: "Ôn lại" (đưa từ vào Sổ tay là từ hay sai) hoặc "Đã thuộc". Câu trả lời nộp đi là `{ again: [id thẻ] }`
+ * (V1-05): api ghi vào sổ tay từ vựng; không đánh giá gì thì `{ again: [] }` và các từ vẫn vào sổ như đã gặp. Thẻ không có chấm điểm.
+ * `rating` chỉ bật ở bài học của học sinh (`ActivityRunner`): trong phòng thi (tài liệu) và bản xem trước của giáo viên không có sổ để ghi.
  */
-export function FlashcardPlayer({ activity, onChange }: PlayerProps<'FLASHCARD'>) {
+export function FlashcardPlayer({ activity, onChange, rating = false }: PlayerProps<'FLASHCARD'> & { rating?: boolean }) {
   const t = useTranslations('student.learn.flashcard');
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const [again, setAgain] = useState<string[]>([]);
+  // Các thẻ em đã bấm "Đã thuộc" (để báo đúng trạng thái cho trình đọc màn hình: thẻ chưa đánh giá không phải "đã thuộc").
+  const [known, setKnown] = useState<string[]>([]);
+  // Đã tới thẻ cuối chưa: từ lúc đó câu trả lời được gửi lên (và cập nhật mỗi lần em đổi ý về một thẻ).
+  const [reachedLast, setReachedLast] = useState(false);
   const card = activity.cards[index];
   if (!card) return null;
   const last = index === activity.cards.length - 1;
+
+  const move = (next: number, nextAgain: string[]) => {
+    setIndex(next);
+    setFlipped(false);
+    if (next === activity.cards.length - 1 || reachedLast) {
+      setReachedLast(true);
+      onChange({ again: nextAgain });
+    }
+  };
+  const rate = (isAgain: boolean) => {
+    const nextAgain = isAgain ? [...again.filter((id) => id !== card.id), card.id] : again.filter((id) => id !== card.id);
+    setAgain(nextAgain);
+    setKnown(isAgain ? known.filter((id) => id !== card.id) : [...known.filter((id) => id !== card.id), card.id]);
+    if (last) {
+      setReachedLast(true);
+      onChange({ again: nextAgain });
+    } else {
+      move(index + 1, nextAgain);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-3">
@@ -36,25 +65,28 @@ export function FlashcardPlayer({ activity, onChange }: PlayerProps<'FLASHCARD'>
         <span className={`text-[15px] ${flipped ? 'text-site-sky-text' : 'text-muted'}`}>{flipped ? t('showFront') : t('showBack')}</span>
       </button>
       {card.audioUrl ? <audio controls preload="metadata" src={card.audioUrl} className="w-full" aria-label={t('audio')} /> : null}
+      {rating && flipped ? (
+        <div className="flex gap-2">
+          <Button className="h-14 flex-1 rounded-2xl border-2 border-b-4 font-display text-base font-bold" aria-pressed={again.includes(card.id)} onClick={() => rate(true)}>
+            {t('again')}
+          </Button>
+          <Button className="h-14 flex-1 rounded-2xl border-2 border-b-4 font-display text-base font-bold" aria-pressed={known.includes(card.id)} onClick={() => rate(false)}>
+            {t('known')}
+          </Button>
+        </div>
+      ) : null}
       <div className="flex gap-2">
         <Button
           className="h-14 flex-1 rounded-2xl border-2 border-b-4 font-display text-base font-bold"
           disabled={index === 0}
-          onClick={() => {
-            setIndex(index - 1);
-            setFlipped(false);
-          }}
+          onClick={() => move(index - 1, again)}
         >
           {t('previous')}
         </Button>
         <Button
           className="h-14 flex-1 rounded-2xl border-2 border-b-4 font-display text-base font-bold"
           disabled={last}
-          onClick={() => {
-            setIndex(index + 1);
-            setFlipped(false);
-            if (index + 1 === activity.cards.length - 1) onChange({});
-          }}
+          onClick={() => move(index + 1, again)}
         >
           {t('next')}
         </Button>

@@ -30,6 +30,7 @@ export type DialogueTurn =
 /** Câu trả lời gửi lên, đúng hình dạng `ActivityScorer` đọc. */
 export type Answer =
   | Record<string, never>
+  | { again: string[] }
   | { optionIds: string[] }
   | { answers: string[] }
   | { pairs: Record<string, string> }

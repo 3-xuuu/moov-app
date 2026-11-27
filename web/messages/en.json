@@ -349,7 +349,9 @@
         "showFront": "Tap to see the front",
         "audio": "Play pronunciation",
         "previous": "Previous card",
-        "next": "Next card"
+        "next": "Next card",
+        "again": "Review again",
+        "known": "Got it"
       },
       "mcq": {
         "options": "Answers",
@@ -552,7 +554,9 @@
       "signOut": "Sign out",
       "profile": "Profile",
       "shop": "Shop",
-      "shopHint": "Spend energy on outfits, frames and themes"
+      "shopHint": "Spend energy on outfits, frames and themes",
+      "vocab": "Vocabulary notebook",
+      "vocabHint": "Review the words you have met"
     },
     "map": {
       "path": "Learning path",
@@ -832,6 +836,56 @@
           "text": "A classroom among the stars"
         }
       }
+    },
+    "vocab": {
+      "title": "Vocabulary notebook",
+      "signedOut": "You are not signed in. Go to the home page to sign in.",
+      "signIn": "Sign in",
+      "byCourse": "By course",
+      "allCourses": "All courses",
+      "courseCounts": "{total} words · {wrong} tricky",
+      "masteredTitle": "Mastered",
+      "words": "Word list",
+      "filters": "Filter words",
+      "filter": {
+        "ALL": "All",
+        "WRONG": "Tricky",
+        "MASTERED": "Mastered"
+      },
+      "none": {
+        "ALL": "No words yet.",
+        "WRONG": "No tricky words. Well done!",
+        "MASTERED": "No mastered words yet."
+      },
+      "search": "Search words",
+      "searchPlaceholder": "Search a word or meaning",
+      "noMatch": "No word matches.",
+      "listen": "Listen to the word {term}",
+      "mastered": "Mastered",
+      "wrongCount": "Missed {count}×",
+      "pages": "Change page",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}",
+      "quick": "Quick review",
+      "quickHint": "Flip {count} words you have not mastered on this page and rate yourself.",
+      "quickNone": "No words left to review on this page.",
+      "quickStart": "Start reviewing",
+      "quickPosition": "{n}/{total}",
+      "quickStop": "Stop reviewing",
+      "quickDone": "Review done!",
+      "quickResult": "You remembered {remembered} of {total} words.",
+      "quickClose": "Done",
+      "showBack": "Tap to see the meaning",
+      "showFront": "Tap to see the word",
+      "again": "Review again",
+      "remembered": "Got it",
+      "empty": {
+        "title": "Your notebook is empty",
+        "text": "Words from the flashcards you study are saved here for review.",
+        "action": "Start learning"
+      },
+      "removedCourse": "Removed course"
     }
   },
   "moovAdmin": {
