@@ -4,3 +4,4 @@ export const SHOP_KEY = ['student', 'shop'] as const;
 export const VOCAB_KEY = ['student', 'vocab'] as const;
 export const NOTIFICATIONS_KEY = ['student', 'notifications'] as const;
 export const HISTORY_KEY = ['student', 'history'] as const;
+export const PARENT_KEY = ['student', 'parent'] as const;

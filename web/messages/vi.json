@@ -147,7 +147,17 @@
     "ITEM_OWNED": "Em đã có vật phẩm này.",
     "ITEM_LOCKED": "Em chưa mở được vật phẩm này.",
     "ITEM_NOT_OWNED": "Em chưa có vật phẩm này.",
-    "ITEM_NOT_FOUND": "Không tìm thấy vật phẩm này."
+    "ITEM_NOT_FOUND": "Không tìm thấy vật phẩm này.",
+    "PIN_INVALID": "PIN không đúng.",
+    "PIN_LOCKED": "Nhập sai nhiều lần. Hãy thử lại sau ít phút.",
+    "PIN_RESET_REQUIRED": "Nhập sai quá nhiều lần hôm nay. Hãy đặt lại PIN bằng mã xác minh.",
+    "PIN_WEAK": "PIN quá dễ đoán. Hãy chọn số khác.",
+    "PIN_INVALID_FORMAT": "PIN gồm đúng 4 chữ số.",
+    "PIN_NOT_SET": "Chưa đặt PIN phụ huynh.",
+    "PARENT_LOCKED": "Hãy nhập PIN phụ huynh để tiếp tục.",
+    "NO_EMAIL": "Tài khoản chưa có email để gửi mã xác minh.",
+    "STUDY_LIMIT_REACHED": "Hôm nay đã hết giờ học.",
+    "STUDY_CURFEW": "Đã đến giờ nghỉ, mai học tiếp nhé."
   },
   "platform": {
     "title": "Moov App",
@@ -556,7 +566,9 @@
       "shop": "Cửa hàng",
       "shopHint": "Dùng năng lượng đổi trang phục, khung và theme",
       "vocab": "Sổ tay từ vựng",
-      "vocabHint": "Ôn lại các từ em đã gặp"
+      "vocabHint": "Ôn lại các từ em đã gặp",
+      "parent": "Chế độ phụ huynh",
+      "parentHint": "Dành cho bố mẹ: xem con học thế nào, đổi cài đặt"
     },
     "map": {
       "path": "Đường học",
@@ -934,6 +946,102 @@
       "xp": "+{count} XP",
       "pageTitle": "Thông báo và lịch sử học",
       "justNow": "Vừa xong"
+    },
+    "parent": {
+      "title": "Chế độ phụ huynh",
+      "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập.",
+      "signIn": "Đăng nhập",
+      "pin": "Mã PIN phụ huynh",
+      "range": "Khoảng thời gian",
+      "rangeOption": {
+        "1": "Hôm nay",
+        "7": "7 ngày",
+        "30": "30 ngày"
+      },
+      "lock": "Về app của con",
+      "enter": {
+        "title": "Nhập mã PIN phụ huynh",
+        "text": "Khu này dành cho bố mẹ: xem con học thế nào và đổi cài đặt.",
+        "submit": "Mở khu phụ huynh",
+        "forgot": "Quên PIN?",
+        "locked": "Nhập sai nhiều lần. Thử lại sau {time}."
+      },
+      "setup": {
+        "title": "Đặt mã PIN phụ huynh",
+        "resetTitle": "Đặt lại mã PIN",
+        "text": "PIN 4 số giữ khu phụ huynh riêng với con. Chúng tôi gửi mã xác minh tới {email}.",
+        "sentText": "Đã gửi mã 6 số tới {email}. Nhập mã và chọn PIN mới.",
+        "sendCode": "Gửi mã xác minh",
+        "back": "Quay lại",
+        "code": "Mã xác minh 6 số",
+        "newPin": "PIN mới (4 số)",
+        "againPin": "Nhập lại PIN",
+        "mismatch": "Hai lần nhập PIN chưa giống nhau.",
+        "submit": "Lưu PIN",
+        "resend": "Gửi lại mã",
+        "resendWait": "Gửi lại mã sau ít phút"
+      },
+      "dashboard": {
+        "title": "Con học thế nào?",
+        "sub": "Số liệu của con ở trung tâm này. Email phụ huynh: {email}",
+        "subNoEmail": "Số liệu của con ở trung tâm này."
+      },
+      "overview": {
+        "kpis": "Số liệu chính",
+        "time": "Thời gian học thật",
+        "streak": "Chuỗi ngày học",
+        "lessons": "Bài học xong",
+        "accuracy": "Đúng ngay lần đầu",
+        "minuteUnit": "phút",
+        "minutes": "{count} phút",
+        "hours": "{count} giờ",
+        "hoursMinutes": "{hours} giờ {minutes} phút",
+        "days": "{count} ngày",
+        "streakBest": "Kỷ lục {count} ngày",
+        "lessonsValue": "{count} bài",
+        "lessonsAll": "{done}/{total} bài của các khoá",
+        "accuracyNone": "Chưa có bài chấm điểm",
+        "sameAsBefore": "Bằng kỳ trước",
+        "deltaBefore": "{change} so với kỳ trước",
+        "chart": "Thời gian học mỗi ngày (phút)",
+        "chartHint": "Chỉ tính lúc con đang làm bài.",
+        "skills": "Kỹ năng",
+        "skillsHint": "Điểm trung bình các đề thi, 0 đến 100.",
+        "skillsNone": "Con chưa làm đề thi nào có phần kỹ năng.",
+        "insights": "Điểm mạnh và cần luyện",
+        "strengths": "Điểm mạnh",
+        "needsWork": "Cần luyện thêm",
+        "insightsNone": "Chưa đủ dữ liệu.",
+        "courses": "Khoá học và hạn dùng",
+        "coursesNone": "Con chưa có khoá học nào.",
+        "removedCourse": "Khoá đã gỡ",
+        "lessonsCount": "{done}/{total} bài",
+        "expired": "Đã hết hạn",
+        "daysLeft": "Còn {count} ngày",
+        "renewHint": "Hết hạn thì nhập mã mới để học tiếp, tiến độ của con được giữ nguyên.",
+        "renewAction": "Nhập mã mới",
+        "badges": "Con đã mở {opened}/{total} huy hiệu.",
+        "accuracyNoPrevious": "Kỳ trước chưa có bài chấm điểm"
+      },
+      "settings": {
+        "title": "Cài đặt cho con",
+        "limit": "Giới hạn thời gian học mỗi ngày",
+        "limitNone": "Không giới hạn",
+        "limitOption": "{count} phút",
+        "limitHint": "Hết giờ, con chưa mở được bài mới trong ngày. Bài đang làm vẫn nộp được.",
+        "curfew": "Giờ ngừng học buổi tối",
+        "curfewNone": "Không đặt",
+        "curfewOption": "Từ {time}",
+        "curfewHint": "Từ giờ này tới sáng hôm sau, con chưa mở được bài mới.",
+        "ai": "Cho con dùng trợ lý AI",
+        "aiHint": "Gợi ý và luyện nói cùng Moov AI dùng AI Credit do bố mẹ nạp.",
+        "hidden": "Ẩn con khỏi bảng xếp hạng",
+        "hiddenHint": "Bạn khác không thấy biệt danh của con trên bảng xếp hạng.",
+        "report": "Gửi báo cáo tuần qua email",
+        "reportHint": "Mỗi tối Chủ nhật gửi tới {email}.",
+        "save": "Lưu cài đặt",
+        "saved": "Đã lưu"
+      }
     }
   },
   "moovAdmin": {

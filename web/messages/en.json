@@ -147,7 +147,17 @@
     "ITEM_OWNED": "You already have this item.",
     "ITEM_LOCKED": "You cannot unlock this item yet.",
     "ITEM_NOT_OWNED": "You do not have this item.",
-    "ITEM_NOT_FOUND": "Item not found."
+    "ITEM_NOT_FOUND": "Item not found.",
+    "PIN_INVALID": "Wrong PIN.",
+    "PIN_LOCKED": "Too many wrong tries. Try again in a few minutes.",
+    "PIN_RESET_REQUIRED": "Too many wrong tries today. Reset the PIN with a verification code.",
+    "PIN_WEAK": "That PIN is too easy to guess. Pick another.",
+    "PIN_INVALID_FORMAT": "The PIN is exactly 4 digits.",
+    "PIN_NOT_SET": "No parent PIN set yet.",
+    "PARENT_LOCKED": "Enter the parent PIN to continue.",
+    "NO_EMAIL": "This account has no email to send a verification code to.",
+    "STUDY_LIMIT_REACHED": "Today’s learning time is used up.",
+    "STUDY_CURFEW": "It is rest time. Learn again tomorrow!"
   },
   "platform": {
     "title": "Moov App",
@@ -556,7 +566,9 @@
       "shop": "Shop",
       "shopHint": "Spend energy on outfits, frames and themes",
       "vocab": "Vocabulary notebook",
-      "vocabHint": "Review the words you have met"
+      "vocabHint": "Review the words you have met",
+      "parent": "Parent mode",
+      "parentHint": "For parents: see how your child learns, change settings"
     },
     "map": {
       "path": "Learning path",
@@ -934,6 +946,102 @@
       "xp": "+{count} XP",
       "pageTitle": "Notifications and learning history",
       "justNow": "Just now"
+    },
+    "parent": {
+      "title": "Parent mode",
+      "signedOut": "You are not signed in. Go to the home page to sign in.",
+      "signIn": "Sign in",
+      "pin": "Parent PIN",
+      "range": "Time range",
+      "rangeOption": {
+        "1": "Today",
+        "7": "7 days",
+        "30": "30 days"
+      },
+      "lock": "Back to the child app",
+      "enter": {
+        "title": "Enter the parent PIN",
+        "text": "This area is for parents: see how your child is learning and change settings.",
+        "submit": "Open parent area",
+        "forgot": "Forgot the PIN?",
+        "locked": "Too many wrong tries. Try again after {time}."
+      },
+      "setup": {
+        "title": "Set a parent PIN",
+        "resetTitle": "Reset the PIN",
+        "text": "A 4-digit PIN keeps the parent area separate from your child. We email a verification code to {email}.",
+        "sentText": "We sent a 6-digit code to {email}. Enter it and choose a new PIN.",
+        "sendCode": "Send verification code",
+        "back": "Back",
+        "code": "6-digit verification code",
+        "newPin": "New PIN (4 digits)",
+        "againPin": "Repeat the PIN",
+        "mismatch": "The two PINs do not match.",
+        "submit": "Save PIN",
+        "resend": "Send the code again",
+        "resendWait": "Send again in a minute"
+      },
+      "dashboard": {
+        "title": "How is your child learning?",
+        "sub": "Your child’s numbers at this center. Parent email: {email}",
+        "subNoEmail": "Your child’s numbers at this center."
+      },
+      "overview": {
+        "kpis": "Key numbers",
+        "time": "Real learning time",
+        "streak": "Learning streak",
+        "lessons": "Lessons done",
+        "accuracy": "Right on the first try",
+        "minuteUnit": "min",
+        "minutes": "{count} min",
+        "hours": "{count} h",
+        "hoursMinutes": "{hours} h {minutes} min",
+        "days": "{count, plural, one {# day} other {# days}}",
+        "streakBest": "Best: {count} days",
+        "lessonsValue": "{count, plural, one {# lesson} other {# lessons}}",
+        "lessonsAll": "{done}/{total} lessons across courses",
+        "accuracyNone": "No graded activities yet",
+        "sameAsBefore": "Same as the previous period",
+        "deltaBefore": "{change} vs the previous period",
+        "chart": "Learning time per day (minutes)",
+        "chartHint": "Counted only while your child is working on an activity.",
+        "skills": "Skills",
+        "skillsHint": "Average exam scores, 0 to 100.",
+        "skillsNone": "Your child has not taken an exam with skill sections yet.",
+        "insights": "Strengths and what to practise",
+        "strengths": "Strengths",
+        "needsWork": "To practise more",
+        "insightsNone": "Not enough data yet.",
+        "courses": "Courses and access",
+        "coursesNone": "Your child has no courses yet.",
+        "removedCourse": "Removed course",
+        "lessonsCount": "{done}/{total} lessons",
+        "expired": "Expired",
+        "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+        "renewHint": "When access ends, enter a new code to keep learning. Your child’s progress is kept.",
+        "renewAction": "Enter a new code",
+        "badges": "Your child has opened {opened} of {total} badges.",
+        "accuracyNoPrevious": "No graded activities the previous period"
+      },
+      "settings": {
+        "title": "Settings for your child",
+        "limit": "Daily learning time limit",
+        "limitNone": "No limit",
+        "limitOption": "{count} minutes",
+        "limitHint": "When time is up, your child cannot open new lessons that day. A lesson in progress can still be submitted.",
+        "curfew": "Evening stop time",
+        "curfewNone": "Not set",
+        "curfewOption": "From {time}",
+        "curfewHint": "From this time until the next morning, your child cannot open new lessons.",
+        "ai": "Let my child use the AI helper",
+        "aiHint": "Hints and speaking practice with Moov AI use AI Credit that you top up.",
+        "hidden": "Hide my child from the leaderboard",
+        "hiddenHint": "Other learners cannot see your child’s nickname on the leaderboard.",
+        "report": "Email a weekly report",
+        "reportHint": "Every Sunday evening to {email}.",
+        "save": "Save settings",
+        "saved": "Saved"
+      }
     }
   },
   "moovAdmin": {

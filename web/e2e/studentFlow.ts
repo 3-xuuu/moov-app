@@ -50,7 +50,7 @@ export async function studentWithCourse(page: Page, browser: Browser, questions 
   await student.getByRole('button', { name: 'Đăng nhập' }).click();
   await student.getByLabel(/Tôi đồng ý/).check();
   await student.getByRole('button', { name: 'Kích hoạt', exact: true }).click();
-  return { center, student, home };
+  return { center, student, home, email };
 }
 
 /** Làm đúng hết các câu của bài đầu (khoá của `studentWithCourse`) tới màn hoàn thành. */

@@ -57,11 +57,11 @@ export function grantCredits(slug: string, credits: number): void {
  * OTP mới nhất gửi tới email của học sinh (dev: email không gửi đi, mã nằm mã hoá trong hàng đợi). Test gọi ngay sau khi
  * bấm "Gửi mã", lúc request có thể chưa ghi xong hàng đợi: thử lại tới 10 giây thay vì đọc một lần (lỗi chập chờn trước đây).
  */
-export function latestOtp(email: string): string {
+export function latestOtp(email: string, template: 'student-otp' | 'parent-pin-otp' = 'student-otp'): string {
   if (!/^[a-z0-9@.+-]+$/.test(email)) throw new Error('email lạ');
   const deadline = Date.now() + 10_000;
   for (;;) {
-    const code = sql(`SELECT payload->>'code' FROM email_outbox WHERE to_email = '${email}' AND template = 'student-otp' ORDER BY created_at DESC LIMIT 1`);
+    const code = sql(`SELECT payload->>'code' FROM email_outbox WHERE to_email = '${email}' AND template = '${template}' ORDER BY created_at DESC LIMIT 1`);
     if (code) return decryptParam(code, 'code');
     if (Date.now() > deadline) throw new Error(`Không có OTP cho ${email}`);
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);

@@ -231,7 +231,8 @@ function QuickReview({ items }: { items: VocabItem[] }) {
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [remembered, setRemembered] = useState(0);
-  const candidates = items.filter((item) => !item.mastered);
+  // Thẻ thiếu mã khoá hay mã từ không đánh giá được (nút sẽ không làm gì): bỏ khỏi hàng đợi.
+  const candidates = items.filter((item) => !item.mastered && item.courseId && item.termKey);
 
   if (!queue) {
     return (

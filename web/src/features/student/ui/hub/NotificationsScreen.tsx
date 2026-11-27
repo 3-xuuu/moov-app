@@ -171,7 +171,10 @@ function NotificationRow({ item, now, onOpen }: { item: NotificationItem; now: n
     </>
   );
   const box = `flex items-start gap-3 rounded-2xl p-3 ${item.read ? 'bg-white' : 'bg-site-cyan-soft'} ${FOCUS}`;
-  return <li>{href ? <Link href={href} onClick={onOpen} className={box}>{inner}</Link> : <div className={box}>{inner}</div>}</li>;
+  if (href) return <li><Link href={href} onClick={onOpen} className={box}>{inner}</Link></li>;
+  // Loại chưa có đích: chưa đọc thì bấm để đánh dấu đã đọc (không có thì chuông chỉ xoá được bằng "Đánh dấu đã đọc" cả hộp).
+  if (!item.read) return <li><button type="button" onClick={onOpen} className={`${box} w-full touch-manipulation text-left`}>{inner}</button></li>;
+  return <li><div className={box}>{inner}</div></li>;
 }
 
 /** Tiêu đề và nội dung theo loại; loại lạ (api thêm loại mới mà web chưa có) vẫn hiện được một dòng chung. */
