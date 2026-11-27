@@ -76,12 +76,17 @@ test('kho Moov: MOOV đưa khoá vào kho, trung tâm xem trước, thêm vào a
   await expect(owner.getByText('Đã thêm vào app')).toBeVisible();
   await owner.goto(adminUrl(center.slug, '/codes'));
   await owner.getByRole('button', { name: 'Tạo lô mã' }).click();
-  await owner.getByLabel('Khoá học').selectOption({ label: `${title} (Kho Moov)` });
+  // Wizard: bước 1 chọn khoá (thẻ có nhãn "Kho Moov"), bước 2 số lượng, bước 3 thời hạn, bước 4 xem lại chi phí rồi tạo.
+  await owner.getByRole('radio', { name: new RegExp(title) }).check();
+  await owner.getByRole('button', { name: 'Tiếp tục' }).click();
   await owner.getByLabel('Số mã', { exact: true }).fill('2');
+  await owner.getByRole('button', { name: 'Tiếp tục' }).click();
+  await owner.getByRole('button', { name: 'Tiếp tục' }).click();
   // Giá theo nguồn LIBRARY của `code.credit_cost` (dev: 1 credit mỗi mã).
-  await expect(owner.getByText(/Lô này tốn 2 credit .* Số dư 10, còn lại 8/)).toBeVisible();
+  await expect(owner.getByText('−2 credit')).toBeVisible();
+  await expect(owner.getByText('8', { exact: true })).toBeVisible();
   await owner.getByRole('button', { name: 'Tạo 2 mã' }).click();
-  await expect(owner.getByText('Đã tạo lô 2 mã.')).toBeVisible();
+  await expect(owner.getByText(/Đã tạo lô #\d+/)).toBeVisible();
 
   // Gỡ khỏi app phải hỏi lại; gỡ xong thì thêm lại được.
   await owner.goto(adminUrl(center.slug, `/library/${courseId}`));
