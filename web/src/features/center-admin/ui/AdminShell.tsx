@@ -10,6 +10,7 @@ import { platformUrl } from '@/shared/urls';
 import { useOrigin } from '@/shared/useOrigin';
 import { AppShell } from '@/shared/ui/AppShell';
 import { CenterAvatar } from '@/shared/ui/CenterAvatar';
+import { LocaleSelect } from '@/shared/ui/LocaleSelect';
 import { BookIcon, BrushIcon, ChevronDownIcon, HomeIcon, ImageIcon, LibraryIcon, ListIcon, StudentIcon, TicketIcon, UsersIcon, WalletIcon } from '@/shared/ui/icons';
 import { useAdminSession, type CenterRole } from './AdminContext';
 import { useIssueOptions } from './issueOptions';
@@ -64,6 +65,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       items={items}
       topRight={
         <>
+          <LocaleSelect />
           {session.role === 'OWNER' ? <CreditChip href={session.isMoov ? '/admin/codes' : '/admin/wallet'} /> : null}
           <CenterChip name={session.name} logoUrl={session.logoUrl} />
           <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-ink">{t(`role.${session.role}`)}</span>

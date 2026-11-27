@@ -12,6 +12,7 @@ import type { components } from '@/shared/api/schema';
 import { loginUrl } from '@/shared/urls';
 import { AppShell } from '@/shared/ui/AppShell';
 import { Button } from '@/shared/ui/Button';
+import { LocaleSelect } from '@/shared/ui/LocaleSelect';
 import { ChartIcon, HomeIcon, ListIcon, ReceiptIcon, SettingsIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 
@@ -52,7 +53,12 @@ export function MoovAdminGate({ children }: { children: ReactNode }) {
         navLabel={t('nav.label')}
         menuLabels={{ open: t('nav.menu'), close: t('nav.close') }}
         items={items}
-        topRight={<span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-ink">{t('product')}</span>}
+        topRight={
+          <>
+            <LocaleSelect />
+            <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-ink">{t('product')}</span>
+          </>
+        }
         footer={<AccountRow onSignOut={() => signOutTo('/login')} />}
       >
         {children}

@@ -4,7 +4,8 @@
     "loading": "Đang tải…",
     "retry": "Thử lại",
     "signOut": "Đăng xuất",
-    "signIn": "Đăng nhập"
+    "signIn": "Đăng nhập",
+    "language": "Ngôn ngữ"
   },
   "errors": {
     "generic": "Có lỗi xảy ra. Hãy thử lại sau ít phút.",

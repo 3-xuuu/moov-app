@@ -4,7 +4,8 @@
     "loading": "Loading…",
     "retry": "Try again",
     "signOut": "Sign out",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "language": "Language"
   },
   "errors": {
     "generic": "Something went wrong. Please try again in a few minutes.",
