@@ -11,10 +11,11 @@ public interface TopupStats {
      *
      * @param month     dạng {@code 2026-11}
      * @param credits   tổng credit đã cộng
-     * @param amountVnd tổng tiền đã thu (số chụp vào đơn lúc tạo)
+     * @param amountVnd tổng tiền VND đã thu (đơn VNPAY; đơn PayPal không tính vào đây)
+     * @param amountUsdCents tổng tiền USD đã thu, tính bằng cent (đơn PayPal)
      * @param orders    số đơn
      */
-    record TopupMonth(String month, long credits, long amountVnd, long orders) {
+    record TopupMonth(String month, long credits, long amountVnd, long amountUsdCents, long orders) {
     }
 
     /**

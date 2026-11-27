@@ -116,12 +116,26 @@ class PaypalGateway {
         if (body.values().stream().anyMatch(value -> value == null || (value instanceof String s && s.isBlank()))) {
             return false;
         }
+        if (!paypalCertUrl(headers.get("paypal-cert-url"))) {
+            // Chặn sớm giả mạo thô: không tốn lời gọi sang PayPal. PayPal vẫn là bên kiểm chữ ký thật.
+            return false;
+        }
         try {
             JsonNode response = client.post().uri(props.baseUrl() + "/v1/notifications/verify-webhook-signature").header(HttpHeaders.AUTHORIZATION, bearer())
                     .contentType(MediaType.APPLICATION_JSON).body(body).retrieve().body(JsonNode.class);
             return "SUCCESS".equals(text(response, "verification_status"));
         } catch (RuntimeException e) {
             log.warn("PayPal webhook verify lỗi: {}", e.getClass().getSimpleName());
+            return false;
+        }
+    }
+
+    private static boolean paypalCertUrl(String url) {
+        try {
+            java.net.URI uri = java.net.URI.create(url);
+            String host = uri.getHost();
+            return "https".equals(uri.getScheme()) && host != null && (host.equals("paypal.com") || host.endsWith(".paypal.com"));
+        } catch (IllegalArgumentException e) {
             return false;
         }
     }
@@ -170,7 +184,7 @@ class PaypalGateway {
             return PaymentGateway.Result.of(PaymentGateway.Kind.INVALID);
         }
         JsonNode capture = response.path("purchase_units").path(0).path("payments").path("captures").path(0);
-        String status = capture.path("status").asText(response.path("status").asText(null));
+        String status = capture.path("status").asText(response.path("status").asText(""));
         Long amount = cents(capture.path("amount"));
         String transaction = capture.path("id").asText(paypalOrderId);
         PaymentGateway.Kind kind = switch (status) {

@@ -32,11 +32,11 @@ class TopupAdminQuery {
      *                      mốc này (nó chỉ có trong nhật ký {@code payment.reconcile}): mốc này điều khiển lịch hỏi lại của job
      */
     record TopupOrderRow(UUID id, UUID centerId, String centerSlug, String centerName, int credits, long amountVnd,
-                         String status, String failureCode, Instant createdAt, Instant expiresAt, Instant paidAt,
+                         String currency, long amountMinor, String status, String failureCode, Instant createdAt, Instant expiresAt, Instant paidAt,
                          Instant lastCheckedAt, String kind) {
     }
 
-    private record Row(UUID id, UUID centerId, int credits, long amountVnd, String status, String failureCode,
+    private record Row(UUID id, UUID centerId, int credits, long amountVnd, String currency, long amountMinor, String status, String failureCode,
                        Instant createdAt, Instant expiresAt, Instant paidAt, Instant lastCheckedAt, String kind) {
     }
 
@@ -72,13 +72,13 @@ class TopupAdminQuery {
         long total = jdbc.sql("SELECT count(*) FROM topup_orders" + where)
                 .param("status", status).param("center", centerId).param("kind", effectiveKind).query(Long.class).single();
         List<Row> rows = jdbc.sql("""
-                        SELECT id, center_id, credits, amount_vnd, status, failure_code, created_at, expires_at, paid_at,
+                        SELECT id, center_id, credits, amount_vnd, currency, amount_minor, status, failure_code, created_at, expires_at, paid_at,
                                last_checked_at, kind
                           FROM topup_orders""" + where + " ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset")
                 .param("status", status).param("center", centerId).param("kind", effectiveKind)
                 .param("limit", paging.size()).param("offset", paging.offset())
                 .query((rs, i) -> new Row(rs.getObject("id", UUID.class), rs.getObject("center_id", UUID.class),
-                        rs.getInt("credits"), rs.getLong("amount_vnd"), rs.getString("status"), rs.getString("failure_code"),
+                        rs.getInt("credits"), rs.getLong("amount_vnd"), rs.getString("currency"), rs.getLong("amount_minor"), rs.getString("status"), rs.getString("failure_code"),
                         instant(rs.getObject("created_at", OffsetDateTime.class)),
                         instant(rs.getObject("expires_at", OffsetDateTime.class)),
                         instant(rs.getObject("paid_at", OffsetDateTime.class)),
@@ -88,7 +88,7 @@ class TopupAdminQuery {
         List<TopupOrderRow> items = rows.stream().map(row -> {
             CenterLookup.Brand brand = brands.get(row.centerId());
             return new TopupOrderRow(row.id(), row.centerId(), brand == null ? null : brand.slug(),
-                    brand == null ? null : brand.name(), row.credits(), row.amountVnd(), row.status(), row.failureCode(),
+                    brand == null ? null : brand.name(), row.credits(), row.amountVnd(), row.currency(), row.amountMinor(), row.status(), row.failureCode(),
                     row.createdAt(), row.expiresAt(), row.paidAt(), row.lastCheckedAt(), row.kind());
         }).toList();
         return new PageResponse<>(items, paging.page(), paging.size(), total);

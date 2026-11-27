@@ -23,11 +23,9 @@ class TopupReconciler {
     static final int BATCH = 20;
 
     private final TopupService topups;
-    private final PaymentGateway gateway;
 
-    TopupReconciler(TopupService topups, PaymentGateway gateway) {
+    TopupReconciler(TopupService topups) {
         this.topups = topups;
-        this.gateway = gateway;
     }
 
     /** @return số đơn vừa được cộng credit trong lượt này */
@@ -44,7 +42,8 @@ class TopupReconciler {
     /** Đối soát tay một đơn (Moov admin): cùng đường với job. 404 nếu không có đơn. */
     TopupService.Outcome reconcileOne(UUID orderId) {
         PaymentGateway.Result result = topups.reconcile(orderId);
-        return topups.settle(result.orderRef(), result, "RECONCILE");
+        // Ref của ĐƠN, không phải của kết quả cổng: NOT_FOUND và INCONCLUSIVE không mang orderRef, nên settle sẽ không tìm ra đơn để đóng.
+        return topups.settle(orderId.toString(), result, "RECONCILE");
     }
 
     private TopupService.Outcome reconcile(TopupService.Pending pending) {
@@ -55,7 +54,7 @@ class TopupReconciler {
             return TopupService.Outcome.UNCHANGED;
         }
         PaymentGateway.Result result = topups.reconcile(pending);
-        TopupService.Outcome outcome = topups.settle(result.orderRef(), result, "RECONCILE");
+        TopupService.Outcome outcome = topups.settle(pending.id().toString(), result, "RECONCILE");
         if (outcome == TopupService.Outcome.CONFIRMED) {
             log.info("Đối soát cộng credit cho đơn {}", pending.id());
         }

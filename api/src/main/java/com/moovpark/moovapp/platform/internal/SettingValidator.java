@@ -109,6 +109,7 @@ final class SettingValidator {
             case "directory.searches_per_minute" -> integer(key, value, 1, 100_000);
             case "directory.max_subjects" -> integer(key, value, 1, 20);
             case "topup.vnd_per_credit" -> integer(key, value, 1, 10_000_000);
+            case "topup.usd_cents_per_credit" -> integer(key, value, 1, 1_000_000);
             case "topup.orders_per_hour" -> integer(key, value, 1, 1_000);
             case "topup.packages" -> topupPackages(value);
             case "min_topup" -> minTopup(value);

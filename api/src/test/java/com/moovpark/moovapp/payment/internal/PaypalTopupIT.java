@@ -209,4 +209,43 @@ class PaypalTopupIT {
         assertThat(orderStatus(old)).isEqualTo("PENDING"); // before the guard it was flipped to EXPIRED after 2 days: a paying customer lost the credit
         verify(vnpay, never()).query(anyString(), any());
     }
+
+    @Test
+    void anAbandonedVnpayOrderIsExpiredWhenTheGatewayDoesNotKnowIt() {
+        // Regression (review 27/11): the reconciler settled with result.orderRef(), which is null for NOT_FOUND, so the order stayed PENDING forever.
+        UUID abandoned = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO topup_orders (id, center_id, request_id, credits, amount_vnd, status, created_by, created_at, expires_at)
+                VALUES (?, ?, ?, 100, 100000, 'PENDING', ?, now() - interval '3 hours', now() - interval '3 hours' + interval '15 minutes')""",
+                abandoned, center, UUID.randomUUID(), ownerId);
+        doReturn(true).when(vnpay).configured();
+        doReturn(PaymentGateway.Result.of(Kind.NOT_FOUND)).when(vnpay).query(anyString(), any());
+
+        reconciler.runOnce();
+
+        assertThat(orderStatus(abandoned)).isEqualTo("EXPIRED");
+        assertThat(balance()).isZero();
+    }
+
+    @Test
+    void manualReconcileOfAnAbandonedOrderUsesTheOrderRefToo() {
+        UUID abandoned = paypalOrder(100, 5000, 180);
+        doReturn(PaymentGateway.Result.of(Kind.INCONCLUSIVE)).when(paypal).query(PAYPAL_ORDER);
+
+        TopupService.Outcome outcome = reconciler.reconcileOne(abandoned);
+
+        assertThat(outcome).isNotEqualTo(TopupService.Outcome.NOT_FOUND);
+    }
+
+    @Test
+    void anUnconfiguredGatewayDoesNotUseUpTheOnlyRecheckOfAFailedOrder() {
+        UUID failed = paypalOrder(100, 5000, 60);
+        jdbc.update("UPDATE topup_orders SET status = 'FAILED' WHERE id = ?", failed);
+        doReturn(false).when(paypal).configured();
+
+        reconciler.runOnce();
+
+        Object checked = jdbc.queryForObject("SELECT last_checked_at FROM topup_orders WHERE id = ?", Object.class, failed);
+        assertThat(checked).isNull(); // otherwise the recheck after the credentials come back is already spent
+    }
 }

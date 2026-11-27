@@ -1,8 +1,10 @@
 package com.moovpark.moovapp.payment.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.AppUrls;
 import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.web.ClientIp;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.time.Duration;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.Map;
@@ -28,8 +31,15 @@ class PaypalController {
     private final PaypalGateway paypal;
     private final TopupService topups;
     private final AppUrls urls;
+    private final RateLimiter limiter;
+    private final ClientIp clientIp;
 
-    PaypalController(PaypalGateway paypal, TopupService topups, AppUrls urls) {
+    /** Webhook thật của PayPal đến từ ít địa chỉ và thưa; mỗi lượt giả mạo tốn hai lời gọi sang PayPal (token, kiểm chữ ký) nên chặn theo IP. */
+    private static final int WEBHOOKS_PER_MINUTE = 120;
+
+    PaypalController(PaypalGateway paypal, TopupService topups, AppUrls urls, RateLimiter limiter, ClientIp clientIp) {
+        this.limiter = limiter;
+        this.clientIp = clientIp;
         this.paypal = paypal;
         this.topups = topups;
         this.urls = urls;
@@ -55,6 +65,7 @@ class PaypalController {
 
     @PostMapping("/webhook")
     ResponseEntity<Void> webhook(HttpServletRequest request, @RequestBody JsonNode event) {
+        limiter.check(RateLimiter.key("paypal-webhook:ip", clientIp.of(request)), WEBHOOKS_PER_MINUTE, Duration.ofMinutes(1));
         if (!paypal.verifyWebhook(headers(request), event)) {
             return ResponseEntity.badRequest().build();
         }

@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Nạp credit qua VNPAY (B8, plan mục 4.10 "Nạp credit"): tạo đơn, và CHỐT kết quả thanh toán ({@link #settle}) cho cả IPN
@@ -79,14 +80,20 @@ class TopupService {
         UNCHANGED
     }
 
-    record OrderView(UUID id, int credits, long amountVnd, String status, Instant createdAt, Instant expiresAt, Instant paidAt) {
+    /** @param amountMinor số tiền theo đơn vị nhỏ nhất của {@code currency} (VND x 100, hoặc cent USD); {@code amountVnd} là 0 với đơn không phải VND */
+    record OrderView(UUID id, int credits, long amountVnd, String currency, long amountMinor, String status, Instant createdAt, Instant expiresAt, Instant paidAt) {
     }
 
     /** @param paymentUrl null nếu đơn không còn chờ thanh toán (lần gửi lặp sau khi đã trả hay hết hạn) */
     record Created(OrderView order, String paymentUrl, boolean created) {
     }
 
-    record Options(List<Integer> packages, int vndPerCredit, boolean available) {
+    /**
+     * @param provider  cổng của trung tâm này (VNPAY hoặc PAYPAL), theo nước thanh toán
+     * @param currency  tiền của cổng đó (VND hoặc USD)
+     * @param unitPrice giá một credit: đồng (VND) hoặc cent (USD). Form hiện giá theo đây, không theo {@code vndPerCredit}
+     */
+    record Options(List<Integer> packages, int vndPerCredit, boolean available, String provider, String currency, int unitPrice) {
     }
 
     /** Loại đơn (V46): trung tâm nạp credit hay phụ huynh nạp AI Credit cho một em. */
@@ -137,7 +144,10 @@ class TopupService {
     private TopupService self;
 
     Options options(CenterAccess.Context context) {
-        return new Options(packages(), settings.getInt("topup.vnd_per_credit"), configured(providerOf(context)));
+        String provider = providerOf(context);
+        boolean vnpay = "VNPAY".equals(provider);
+        return new Options(packages(), settings.getInt("topup.vnd_per_credit"), configured(provider), provider, vnpay ? "VND" : "USD",
+                settings.getInt(vnpay ? "topup.vnd_per_credit" : "topup.usd_cents_per_credit"));
     }
 
     // ── Tạo đơn ───────────────────────────────────────────────────────────────
@@ -189,6 +199,9 @@ class TopupService {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("credits", credits);
         payload.put("amountVnd", amountVnd);
+        payload.put("provider", provider);
+        payload.put("currency", row.currency());
+        payload.put("amountMinor", amountMinor);
         audit.record(AuditLog.ACTOR_STAFF, context.staffId(), context.centerId(), "credit.topup_create", "topup_order", id.toString(), payload);
         return new Created(view(row), null, true);
     }
@@ -336,6 +349,9 @@ class TopupService {
         payload.put("source", source);
         payload.put("credits", order.credits());
         payload.put("amountVnd", order.amountVnd());
+        payload.put("provider", order.provider());
+        payload.put("currency", order.currency());
+        payload.put("amountMinor", order.amountMinor());
         payload.put("balanceAfter", balanceAfter);
         payload.put("wasStatus", order.status());
         audit.record(AuditLog.ACTOR_SYSTEM, null, order.centerId(), "credit.topup", "topup_order", order.id().toString(), payload);
@@ -383,20 +399,26 @@ class TopupService {
 
     @Transactional
     List<Pending> claimForReconcile(int limit) {
+        // Chỉ nhận đơn của cổng đang chạy: nhận rồi bỏ qua vẫn đóng dấu last_checked_at, mà đơn FAILED hay CANCELLED chỉ được hỏi lại một lần.
+        List<String> providers = Stream.of("VNPAY", "PAYPAL").filter(this::providerConfigured).toList();
+        if (providers.isEmpty()) {
+            return List.of();
+        }
         return jdbc.sql("""
                         UPDATE topup_orders SET last_checked_at = now()
                          WHERE id IN (SELECT id FROM topup_orders
-                                       WHERE (status = 'PENDING' AND created_at < now() - interval '5 minutes'
+                                       WHERE provider IN (:providers)
+                                         AND ((status = 'PENDING' AND created_at < now() - interval '5 minutes'
                                               AND (last_checked_at IS NULL OR last_checked_at < now() - interval '10 minutes'))
                                           -- Đơn FAILED hay CANCELLED: khách còn trả lại được trên cùng link tới hết hạn thanh toán,
                                           -- và IPN thành công có thể bị lỡ. Hỏi lại ĐÚNG MỘT LẦN sau hạn (không hỏi mãi).
                                           OR (status IN ('FAILED', 'CANCELLED') AND expires_at < now() - interval '5 minutes'
                                               AND created_at > now() - interval '2 days'
-                                              AND (last_checked_at IS NULL OR last_checked_at < expires_at))
+                                              AND (last_checked_at IS NULL OR last_checked_at < expires_at)))
                                        ORDER BY created_at LIMIT :limit
                                        FOR UPDATE SKIP LOCKED)
                         RETURNING id, created_at, provider, provider_ref""")
-                .param("limit", limit)
+                .param("limit", limit).param("providers", providers)
                 .query((rs, i) -> new Pending(rs.getObject("id", UUID.class), rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                         rs.getString("provider"), rs.getString("provider_ref")))
                 .list();
@@ -509,7 +531,7 @@ class TopupService {
     }
 
     private static OrderView view(Row row) {
-        return new OrderView(row.id(), row.credits(), row.amountVnd(), row.status(), row.createdAt(), row.expiresAt(), row.paidAt());
+        return new OrderView(row.id(), row.credits(), row.amountVnd(), row.currency(), row.amountMinor(), row.status(), row.createdAt(), row.expiresAt(), row.paidAt());
     }
 
     private static Row mapRow(ResultSet rs, int i) throws SQLException {
