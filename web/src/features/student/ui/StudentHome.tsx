@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { CodeCard } from './hub/CodeCard';
+import { QuestCard } from './hub/QuestCard';
 import { useStudentEnrollments, useStudentHome } from './hub/queries';
 import { ResumeHero } from './hub/ResumeHero';
 import { StreakCard } from './hub/StreakCard';
@@ -16,7 +17,7 @@ import { STUDENT_ME_KEY, useStudentMe } from './useStudentMe';
 /**
  * Trang chủ app học sinh (Figma v3: V1-01 máy tính, V3-07 điện thoại). Câu hỏi của màn: "Hôm nay học tiếp gì?", nên thẻ
  * "Học tiếp" lớn nhất. Máy tính hai cột: cột chính là học tiếp và các thế giới, cột phải là chuỗi ngày và ô nhập mã.
- * Nhiệm vụ hằng ngày, Phòng thi, Kiểm tra trình độ, Cửa hàng của Figma chưa làm (GĐ2 hoặc chưa có trong api).
+ * Thẻ nhiệm vụ hằng ngày (U7) nằm giữa chuỗi ngày và ô nhập mã. Phòng thi, Kiểm tra trình độ, Cửa hàng của Figma chưa làm (GĐ2 hoặc chưa có trong api).
  */
 export function StudentHome({ centerName, logoUrl }: { centerName: string; logoUrl: string | null }) {
   const t = useTranslations('student.hub');
@@ -51,7 +52,7 @@ function SignedInHome({ centerName }: { centerName: string }) {
       {/* Một bản mỗi khối (ô nhập mã không bị lặp): điện thoại xếp theo thứ tự, máy tính đưa chuỗi ngày và ô nhập mã sang
           cột phải bằng vị trí lưới. */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)] lg:items-start lg:gap-x-6 lg:gap-y-5">
-        <div className="min-w-0 lg:row-span-3">
+        <div className="min-w-0 lg:row-span-4">
           <ResumeHero home={home.data} enrollments={enrollments.data} />
           <WorldCards home={home.data} enrollments={enrollments.data} centerName={centerName} />
         </div>
@@ -59,6 +60,9 @@ function SignedInHome({ centerName }: { centerName: string }) {
           <StreakCard />
         </div>
         <div className="lg:col-start-2 lg:row-start-2">
+          <QuestCard />
+        </div>
+        <div className="lg:col-start-2 lg:row-start-3">
           <CodeCard />
         </div>
       </div>

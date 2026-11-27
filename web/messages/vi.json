@@ -465,8 +465,6 @@
       "activeCourses": "{count, plural, =0 {Hết khoá còn hạn} other {# khoá đang học}}",
       "streakTitle": "Chuỗi ngày học",
       "streakLabel": "ngày học liên tiếp",
-      "xpTitle": "Điểm kinh nghiệm",
-      "xpLabel": "điểm kinh nghiệm",
       "signIn": "Đăng nhập để học tiếp",
       "aside": "Chuỗi ngày và mã mới",
       "continue": "Học tiếp",
@@ -526,7 +524,12 @@
       "noMap": "Em chưa có khoá học nào để mở bản đồ.",
       "retry": "Thử lại",
       "signInBubble": "Chào em! Đăng nhập để học tiếp nhé.",
-      "leaderboard": "Xếp hạng"
+      "leaderboard": "Xếp hạng",
+      "quests": "Nhiệm vụ",
+      "levelTitle": "Cấp độ ({xp} điểm kinh nghiệm)",
+      "levelLabel": "cấp độ, {xp} điểm kinh nghiệm",
+      "energyTitle": "Năng lượng",
+      "energyLabel": "năng lượng"
     },
     "me": {
       "title": "Em",
@@ -728,6 +731,42 @@
         "name": "Top 3 tuần",
         "how": "Đứng trong top 3 bảng xếp hạng của một tuần"
       }
+    },
+    "quests": {
+      "title": "Nhiệm vụ hôm nay",
+      "energy": "năng lượng",
+      "summary": "Em đã xong {done}/{total} nhiệm vụ",
+      "none": "Hôm nay chưa có nhiệm vụ nào.",
+      "resets": "làm mới lúc {time}",
+      "kind": {
+        "LESSONS_DONE": "Học xong {count} bài học",
+        "CORRECT_STREAK": "Trả lời đúng {count} câu liên tiếp",
+        "REVIEW_WRONG_WORDS": "Ôn {count} từ hay sai trong Sổ tay",
+        "SPEAKING": "Luyện nói {count} câu đạt từ {pct}%"
+      },
+      "claim": "Nhận",
+      "claimed": "Đã nhận",
+      "go": "Đi làm",
+      "waiting": "{count, plural, other {# phần thưởng chờ nhận}}",
+      "viewAll": "Xem tất cả nhiệm vụ",
+      "chests": "Rương",
+      "weekChest": "Rương tuần",
+      "weekChestGoal": "Học đủ {count} ngày để mở rương",
+      "weekChestDays": "{days}/{required} ngày",
+      "weekChestLocked": "Còn {count} ngày nữa là mở được rương",
+      "weekChestClaimed": "Rương tuần: đã nhận",
+      "openChest": "Mở rương",
+      "moduleChests": "Rương chặng đang chờ",
+      "moduleChest": "Rương chặng {n}",
+      "chapterDone": "Xong chặng! Em có một rương",
+      "gained": "+{count} năng lượng",
+      "empty": {
+        "title": "Chưa có nhiệm vụ",
+        "text": "Nhập mã kích hoạt của trung tâm để mở khoá học và nhận nhiệm vụ mỗi ngày.",
+        "action": "Nhập mã kích hoạt"
+      },
+      "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập.",
+      "signIn": "Đăng nhập"
     }
   },
   "moovAdmin": {
@@ -774,7 +813,8 @@
         "month": "Tháng",
         "amount": "Số tiền",
         "credits": "Credit",
-        "orders": "Số đơn"
+        "orders": "Số đơn",
+        "amountUsd": "Tiền nạp bằng USD (PayPal)"
       },
       "monthShort": "T{month}",
       "monthLong": "Tháng {month}/{year}",
@@ -2084,7 +2124,7 @@
       },
       "order": {
         "checking": "Đang kiểm tra đơn nạp…",
-        "pending": "Đang chờ VNPAY xác nhận đơn {credits} credit ({amount} ₫). Trang tự cập nhật.",
+        "pending": "Đang chờ {provider} xác nhận đơn {credits} credit ({amount}). Trang tự cập nhật.",
         "pendingLong": "VNPAY chưa xác nhận đơn {credits} credit. Nếu bạn đã thanh toán, credit sẽ tự được cộng khi hệ thống đối soát xong (mỗi 5 phút).",
         "check": "Kiểm tra lại",
         "paid": "Đã cộng {credits} credit vào ví.",
@@ -2104,17 +2144,17 @@
         "credit": "credit",
         "minMonth": "Tối thiểu tháng",
         "minYear": "Tối thiểu năm",
-        "vnd": "{amount} ₫",
-        "rate": "Đơn giá: 1 credit = {vnd} ₫. Nạp theo các gói trên.",
+        "vnd": "{amount}",
+        "rate": "Đơn giá: 1 credit = {price}. Nạp theo các gói trên.",
         "vnpayHint": "Thẻ ATM, Internet Banking, ví VNPAY, quét QR",
         "summary": "Tóm tắt",
         "package": "Gói",
         "credits": "{credits} credit",
         "unitPrice": "Đơn giá",
-        "perCredit": "{vnd} ₫ / credit",
+        "perCredit": "{price} / credit",
         "balanceAfter": "Số dư sau khi nạp",
         "total": "Thanh toán",
-        "pay": "Thanh toán {amount} ₫",
+        "pay": "Thanh toán {amount}",
         "redirectHint": "Bạn sẽ được chuyển sang trang VNPAY. Link thanh toán có hạn 15 phút.",
         "once": "Mỗi đơn chỉ được cộng credit một lần, kể cả khi cổng thanh toán gửi xác nhận nhiều lần.",
         "noLink": "Đơn này đã hết hạn thanh toán. Bấm lại để tạo đơn mới."

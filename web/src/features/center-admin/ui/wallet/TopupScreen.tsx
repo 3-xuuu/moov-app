@@ -76,13 +76,16 @@ function TopupForm({ options, wallet }: { options: TopupOptions; wallet: Wallet 
   }, []);
 
   const packages = [...(options.packages ?? [])].sort((a, b) => a - b);
-  const vnd = options.vndPerCredit ?? 0;
+  // Giá và tiền tệ theo cổng của trung tâm (VNPAY: đồng; PayPal: cent USD), không luôn là VND: trung tâm ngoài Việt Nam trả USD.
+  const currency = options.currency ?? 'VND';
+  const unit = currency === 'VND' ? (options.unitPrice ?? options.vndPerCredit ?? 0) : (options.unitPrice ?? 0) / 100;
+  const money = (value: number) => format.number(value, { style: 'currency', currency });
   const min = wallet.minTopup;
   // Chọn sẵn: gói trên link (?credits= từ banner khoá tạo mã), rồi gói nhỏ nhất đủ bù phần còn thiếu, rồi gói nhỏ nhất.
   const wanted = Number(params.get('credits'));
   const initial = packages.includes(wanted) ? wanted : (packageFor(packages, min?.exempt ? 0 : (min?.shortfall ?? 0)) ?? packages[0]);
   const [credits, setCredits] = useState(initial);
-  const amount = credits * vnd;
+  const amount = credits * unit;
   const balanceAfter = (wallet.balance ?? 0) + credits;
 
   // requestId gắn với gói: bấm lại (mạng lỗi, bấm đúp) thì cùng đơn; đổi gói thì đơn mới (api từ chối cùng requestId mà
@@ -142,12 +145,12 @@ function TopupForm({ options, wallet }: { options: TopupOptions; wallet: Wallet 
                       {t(min.period === 'YEAR' ? 'minYear' : 'minMonth')}
                     </span>
                   ) : null}
-                  <span className="num mt-auto text-[13px] font-semibold">{t('vnd', { amount: format.number(option * vnd) })}</span>
+                  <span className="num mt-auto text-[13px] font-semibold">{t('vnd', { amount: money(option * unit) })}</span>
                 </label>
               );
             })}
           </div>
-          <p className="num mt-4 text-[13px] text-muted">{t('rate', { vnd: format.number(vnd) })}</p>
+          <p className="num mt-4 text-[13px] text-muted">{t('rate', { price: money(unit) })}</p>
         </fieldset>
 
         <fieldset className={CARD}>
@@ -176,7 +179,7 @@ function TopupForm({ options, wallet }: { options: TopupOptions; wallet: Wallet 
           </div>
           <div className="flex items-baseline justify-between py-2">
             <dt className="text-muted">{t('unitPrice')}</dt>
-            <dd className="num font-semibold">{t('perCredit', { vnd: format.number(vnd) })}</dd>
+            <dd className="num font-semibold">{t('perCredit', { price: money(unit) })}</dd>
           </div>
           <div className="flex items-baseline justify-between py-2">
             <dt className="text-muted">{t('balanceAfter')}</dt>
@@ -184,7 +187,7 @@ function TopupForm({ options, wallet }: { options: TopupOptions; wallet: Wallet 
           </div>
           <div className="mt-1.5 flex items-baseline justify-between border-t border-dashed border-control pt-3.5">
             <dt className="font-semibold">{t('total')}</dt>
-            <dd className="num text-[26px] font-bold">{t('vnd', { amount: format.number(amount) })}</dd>
+            <dd className="num text-[26px] font-bold">{t('vnd', { amount: money(amount) })}</dd>
           </div>
         </dl>
 
@@ -200,7 +203,7 @@ function TopupForm({ options, wallet }: { options: TopupOptions; wallet: Wallet 
         ) : null}
 
         <Button type="submit" variant="credit" pending={create.isPending || leaving} className="mt-5 h-12 w-full text-[15px]">
-          {t('pay', { amount: format.number(amount) })}
+          {t('pay', { amount: money(amount) })}
         </Button>
         <p className="mt-3 text-[13px] text-muted">{t('redirectHint')}</p>
         <p className="mt-2 text-[13px] text-muted">{t('once')}</p>

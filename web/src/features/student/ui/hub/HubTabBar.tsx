@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useStudentMe } from '../useStudentMe';
-import { HomeIcon, MapIcon, TrophyIcon } from './icons';
+import { QuestBadge } from './HubTopBar';
+import { HomeIcon, MapIcon, QuestIcon, TrophyIcon } from './icons';
 import { useStudentProgress } from './queries';
 import { StudentAvatar } from './StudentAvatar';
 
@@ -25,6 +26,7 @@ export function HubTabBar() {
           <>
             <Tab href="/" active={pathname === '/'} label={t('home')} icon={<HomeIcon size={24} />} />
             <Tab href="/map" active={false} label={t('map')} icon={<MapIcon size={24} />} />
+            <Tab href="/quests" active={pathname === '/quests'} label={t('quests')} icon={<QuestIcon size={24} />} badge={<QuestBadge />} />
             {progress.data?.leaderboardEnabled === true ? (
               <Tab href="/leaderboard" active={pathname === '/leaderboard'} label={t('leaderboard')} icon={<TrophyIcon size={24} />} />
             ) : null}
@@ -36,7 +38,7 @@ export function HubTabBar() {
   );
 }
 
-function Tab({ href, active, label, icon }: { href: string; active: boolean; label: string; icon: ReactNode }) {
+function Tab({ href, active, label, icon, badge }: { href: string; active: boolean; label: string; icon: ReactNode; badge?: ReactNode }) {
   return (
     <li className="flex flex-1">
       <Link
@@ -46,7 +48,10 @@ function Tab({ href, active, label, icon }: { href: string; active: boolean; lab
           active ? 'bg-site-cyan-soft text-site-ink' : 'text-site-text-2'
         }`}
       >
-        {icon}
+        <span className="relative">
+          {icon}
+          {badge ? <span className="absolute -top-1.5 -right-2.5">{badge}</span> : null}
+        </span>
         {label}
       </Link>
     </li>

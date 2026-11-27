@@ -172,3 +172,13 @@ export function ActivityTypeIcon({ type, size = 18 }: { type: string; size?: num
   };
   return <Svg size={size}>{paths[type] ?? paths.CONTENT}</Svg>;
 }
+
+export const QuestIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="m3 17 2 2 4-4" />
+    <path d="m3 7 2 2 4-4" />
+    <path d="M13 6h8" />
+    <path d="M13 12h8" />
+    <path d="M13 18h8" />
+  </Svg>
+);

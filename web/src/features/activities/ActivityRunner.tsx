@@ -27,7 +27,15 @@ type AttemptResult = components['schemas']['AttemptResult'];
 type LessonView = components['schemas']['LessonView'];
 
 /** Tóm tắt một lần nộp cho màn hoàn thành bài học (XP, đúng sai, chuỗi ngày). */
-export type AttemptSummary = { graded: boolean; counted: boolean; correct: boolean; xpGained: number; streak: number | null };
+export type AttemptSummary = {
+  graded: boolean;
+  counted: boolean;
+  correct: boolean;
+  xpGained: number;
+  streak: number | null;
+  /** Rương chặng vừa mở ở lần nộp này (bài tập cuối của chặng, lần làm đầu); chưa nhận, nhận ở màn hoàn thành hay `/quests`. */
+  chest: { moduleId: string; energy: number } | null;
+};
 
 /**
  * Một bài tập: hiện player, nộp, hiện kết quả. Điểm do server chấm; đáp án đúng và lời giải chỉ có trong phản hồi sau khi
@@ -108,13 +116,16 @@ function Attempt({
       setResult(data);
       // Kể cả `replay`: gửi lại cùng id chỉ xảy ra khi phản hồi lần trước không tới máy (sau khi tới, id đã bỏ), nên lần nộp
       // đó chưa được tính ở màn hoàn thành.
-      onResult?.({ graded, counted: data.counted ?? false, correct: data.correct ?? false, xpGained: data.xpGained ?? 0, streak: data.streak ?? null });
+      onResult?.({ graded, counted: data.counted ?? false, correct: data.correct ?? false, xpGained: data.xpGained ?? 0, streak: data.streak ?? null,
+        chest: data.chest?.moduleId ? { moduleId: data.chest.moduleId, energy: data.chest.energy ?? 0 } : null });
       // Sườn khoá: chỉ đánh dấu cũ, không tải lại ngay. Màn làm bài đang theo dõi key này (tên khoá, bài tiếp theo), tải lại sau
       // mỗi câu là một lượt qua cổng máy đang học vô ích; bản đồ tự tải khi mở lại.
       void queryClient.invalidateQueries({ queryKey: ['student', 'course', courseId], refetchType: 'none' });
       // Trang chủ (học tiếp, tiến độ) và chuỗi ngày, XP ở thanh trên đổi sau mỗi lần nộp.
       void queryClient.invalidateQueries({ queryKey: ['student', 'home'] });
       void queryClient.invalidateQueries({ queryKey: ['student', 'progress'] });
+      // Nhiệm vụ, rương tuần và rương chặng đổi theo lần nộp.
+      void queryClient.invalidateQueries({ queryKey: ['student', 'quests'] });
       // Đánh dấu đã làm ngay trong cache của bài học (không tải lại: tải lại sẽ xáo ORDER/MATCH). Có dòng tiến độ nghĩa là đã
       // làm, đúng hay sai. Không có bước này thì vào lại bài trong 30 phút sẽ bắt đầu lại từ bài đầu.
       queryClient.setQueryData<LessonView>(lessonKey(courseId, lessonId), (old) =>

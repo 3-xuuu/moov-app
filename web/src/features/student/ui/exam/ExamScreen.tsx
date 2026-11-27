@@ -288,6 +288,7 @@ function ExamTake({ courseId, initial, onDone }: { courseId: string; initial: Ex
       void queryClient.invalidateQueries({ queryKey: ['student', 'course', courseId], refetchType: 'none' });
       void queryClient.invalidateQueries({ queryKey: ['student', 'home'] });
       void queryClient.invalidateQueries({ queryKey: ['student', 'progress'] });
+      void queryClient.invalidateQueries({ queryKey: ['student', 'quests'] });
       if (state) finish(state);
     },
     onError: () => {

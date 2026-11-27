@@ -465,8 +465,6 @@
       "activeCourses": "{count, plural, =0 {No active courses} one {# active course} other {# active courses}}",
       "streakTitle": "Learning streak",
       "streakLabel": "days in a row",
-      "xpTitle": "Experience points",
-      "xpLabel": "experience points",
       "signIn": "Sign in to keep learning",
       "aside": "Streak and new code",
       "continue": "Continue",
@@ -526,7 +524,12 @@
       "noMap": "You have no course to show on the map yet.",
       "retry": "Try again",
       "signInBubble": "Hi! Sign in to keep learning.",
-      "leaderboard": "Leaderboard"
+      "leaderboard": "Leaderboard",
+      "quests": "Quests",
+      "levelTitle": "Level ({xp} experience points)",
+      "levelLabel": "level, {xp} experience points",
+      "energyTitle": "Energy",
+      "energyLabel": "energy"
     },
     "me": {
       "title": "Me",
@@ -728,6 +731,42 @@
         "name": "Weekly top 3",
         "how": "Finish in the top 3 of the leaderboard for a week"
       }
+    },
+    "quests": {
+      "title": "Today's quests",
+      "energy": "energy",
+      "summary": "You finished {done} of {total} quests",
+      "none": "No quests today.",
+      "resets": "resets at {time}",
+      "kind": {
+        "LESSONS_DONE": "Finish {count} lessons",
+        "CORRECT_STREAK": "Answer {count} questions correctly in a row",
+        "REVIEW_WRONG_WORDS": "Review {count} tricky words in your Notebook",
+        "SPEAKING": "Practise speaking: {count} sentences scoring {pct}% or more"
+      },
+      "claim": "Claim",
+      "claimed": "Claimed",
+      "go": "Go",
+      "waiting": "{count, plural, one {# reward to claim} other {# rewards to claim}}",
+      "viewAll": "See all quests",
+      "chests": "Chests",
+      "weekChest": "Weekly chest",
+      "weekChestGoal": "Learn {count} days to open the chest",
+      "weekChestDays": "{days}/{required} days",
+      "weekChestLocked": "{count} more days to open the chest",
+      "weekChestClaimed": "Weekly chest: claimed",
+      "openChest": "Open chest",
+      "moduleChests": "Chapter chests waiting",
+      "moduleChest": "Chapter chest {n}",
+      "chapterDone": "Chapter done! You earned a chest",
+      "gained": "+{count} energy",
+      "empty": {
+        "title": "No quests yet",
+        "text": "Enter your center's activation code to open a course and get daily quests.",
+        "action": "Enter activation code"
+      },
+      "signedOut": "You are signed out. Go to the home page to sign in.",
+      "signIn": "Sign in"
     }
   },
   "moovAdmin": {
@@ -774,7 +813,8 @@
         "month": "Month",
         "amount": "Amount",
         "credits": "Credits",
-        "orders": "Orders"
+        "orders": "Orders",
+        "amountUsd": "Top-ups in USD (PayPal)"
       },
       "monthShort": "{month, select, 1 {Jan} 2 {Feb} 3 {Mar} 4 {Apr} 5 {May} 6 {Jun} 7 {Jul} 8 {Aug} 9 {Sep} 10 {Oct} 11 {Nov} 12 {Dec} other {#}}",
       "monthLong": "{month}/{year}",
@@ -2084,7 +2124,7 @@
       },
       "order": {
         "checking": "Checking your top-up…",
-        "pending": "Waiting for VNPAY to confirm the {credits}-credit order ({amount} ₫). This page updates on its own.",
+        "pending": "Waiting for {provider} to confirm the {credits}-credit order ({amount}). This page updates on its own.",
         "pendingLong": "VNPAY has not confirmed the {credits}-credit order yet. If you paid, the credits are added automatically once the payment is reconciled (every 5 minutes).",
         "check": "Check again",
         "paid": "{credits} credits were added to your wallet.",
@@ -2104,17 +2144,17 @@
         "credit": "credits",
         "minMonth": "Monthly minimum",
         "minYear": "Yearly minimum",
-        "vnd": "{amount} ₫",
-        "rate": "Price: 1 credit = {vnd} ₫. Choose one of the packages above.",
+        "vnd": "{amount}",
+        "rate": "Price: 1 credit = {price}. Choose one of the packages above.",
         "vnpayHint": "ATM card, internet banking, VNPAY wallet, QR",
         "summary": "Summary",
         "package": "Package",
         "credits": "{credits} credits",
         "unitPrice": "Unit price",
-        "perCredit": "{vnd} ₫ / credit",
+        "perCredit": "{price} / credit",
         "balanceAfter": "Balance after top-up",
         "total": "Total",
-        "pay": "Pay {amount} ₫",
+        "pay": "Pay {amount}",
         "redirectHint": "You will be sent to VNPAY. The payment link is valid for 15 minutes.",
         "once": "Each order is credited only once, even if the gateway confirms it several times.",
         "noLink": "This order has expired. Press pay again to create a new one."

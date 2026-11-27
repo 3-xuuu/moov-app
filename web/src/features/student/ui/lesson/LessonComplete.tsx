@@ -3,13 +3,21 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { ChestOpenCard } from '../hub/ChestOpenCard';
 import { ArrowRightIcon, MapIcon, Slashes } from '../hub/icons';
 import { BTN_ORANGE, CARD, FOCUS } from '../hub/styles';
 import { lessonHref } from '../map/LessonPreview';
 import type { MapLesson } from '../map/model';
 
 /** Số liệu của buổi làm bài vừa xong (chỉ các lần nộp trong lần mở bài này, không phải cả lịch sử). */
-export type SessionStats = { xp: number; graded: number; correct: number; streak: number | null; seconds: number | null };
+export type SessionStats = {
+  xp: number;
+  graded: number;
+  correct: number;
+  streak: number | null;
+  seconds: number | null;
+  chests: { moduleId: string; energy: number }[];
+};
 
 /**
  * Màn "Hoàn thành bài học!" (V1-13): robot ăn mừng, XP vừa nhận, độ chính xác, thời gian, chuỗi ngày; về bản đồ hoặc sang bài
@@ -70,6 +78,9 @@ export function LessonComplete({
               </li>
             ))}
           </ul>
+          {stats.chests.map((chest) => (
+            <ChestOpenCard key={chest.moduleId} moduleId={chest.moduleId} energy={chest.energy} />
+          ))}
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
               href={`/courses/${courseId}`}

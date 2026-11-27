@@ -183,7 +183,7 @@ export function TopupsScreen() {
                         <CenterLink order={order} />
                       </td>
                       <td className="num py-3 text-right font-medium">{format.number(order.credits ?? 0)}</td>
-                      <td className="num py-3 text-right">{format.number(order.amountVnd ?? 0, { style: 'currency', currency: 'VND' })}</td>
+                      <td className="num py-3 text-right">{format.number((order.amountMinor ?? 0) / 100, { style: 'currency', currency: order.currency ?? 'VND' })}</td>
                       <td className="py-3 pl-6">
                         <OrderStatusPill order={order} />
                       </td>
@@ -214,7 +214,7 @@ export function TopupsScreen() {
                   </div>
                   <p className="num mt-3 text-sm">
                     <span className="font-semibold">{t('creditsValue', { credits: format.number(order.credits ?? 0) })}</span>
-                    <span className="text-muted"> · {format.number(order.amountVnd ?? 0, { style: 'currency', currency: 'VND' })}</span>
+                    <span className="text-muted"> · {format.number((order.amountMinor ?? 0) / 100, { style: 'currency', currency: order.currency ?? 'VND' })}</span>
                   </p>
                   <p className="num mt-1 text-[13px] text-muted">
                     {t('col.checked')}: <Checked order={order} />

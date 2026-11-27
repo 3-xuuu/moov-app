@@ -86,7 +86,13 @@ function OverviewBody({ data }: { data: Overview }) {
         <Kpi
           icon={<WalletIcon />}
           label={t('kpi.topups', { month: currentMonth?.month ?? 0 })}
-          value={format.number(current?.amountVnd ?? 0, { style: 'currency', currency: 'VND' })}
+          value={[
+            format.number(current?.amountVnd ?? 0, { style: 'currency', currency: 'VND' }),
+            // Đơn PayPal tính bằng USD (cent): không cộng lẫn với VND, hiện thêm khi có.
+            (current?.amountUsdCents ?? 0) > 0 ? format.number((current?.amountUsdCents ?? 0) / 100, { style: 'currency', currency: 'USD' }) : null,
+          ]
+            .filter(Boolean)
+            .join(' + ')}
         >
           <TopupChange current={current?.amountVnd ?? 0} previous={previous?.amountVnd ?? 0} previousMonth={previousMonth?.month ?? 0} />
         </Kpi>
@@ -177,6 +183,7 @@ function TopupChart({ months }: { months: TopupMonth[] }) {
           <tr>
             <th scope="col">{t('chart.month')}</th>
             <th scope="col">{t('chart.amount')}</th>
+            <th scope="col">{t('chart.amountUsd')}</th>
             <th scope="col">{t('chart.credits')}</th>
             <th scope="col">{t('chart.orders')}</th>
           </tr>
@@ -188,6 +195,7 @@ function TopupChart({ months }: { months: TopupMonth[] }) {
               <tr key={m.month}>
                 <th scope="row">{parsed ? t('monthLong', { month: parsed.month, year: parsed.year }) : m.month}</th>
                 <td>{format.number(m.amountVnd ?? 0, { style: 'currency', currency: 'VND' })}</td>
+                <td>{format.number((m.amountUsdCents ?? 0) / 100, { style: 'currency', currency: 'USD' })}</td>
                 <td>{format.number(m.credits ?? 0)}</td>
                 <td>{format.number(m.orders ?? 0)}</td>
               </tr>

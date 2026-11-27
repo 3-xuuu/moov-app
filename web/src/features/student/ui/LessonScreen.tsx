@@ -67,7 +67,7 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
   const t = useTranslations('student.learn');
   const activities = lesson.activities ?? [];
   const [index, setIndex] = useState(() => Math.max(0, activities.findIndex((activity) => !activity.done)));
-  const [stats, setStats] = useState<SessionStats>({ xp: 0, graded: 0, correct: 0, streak: null, seconds: null });
+  const [stats, setStats] = useState<SessionStats>({ xp: 0, graded: 0, correct: 0, streak: null, seconds: null, chests: [] });
   // Giờ bắt đầu đọc trong effect, không lúc render (AGENTS.md, mục Hydration).
   const startedAt = useRef<number | null>(null);
   useEffect(() => {
@@ -87,6 +87,8 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
       correct: old.correct + (summary.graded && summary.counted && summary.correct ? 1 : 0),
       streak: summary.streak ?? old.streak,
       seconds: old.seconds,
+      // Mỗi rương chặng chỉ một lần (mỗi chặng một rương); nhận ở màn hoàn thành, hoặc sau ở `/quests`.
+      chests: summary.chest && !old.chests.some((chest) => chest.moduleId === summary.chest?.moduleId) ? [...old.chests, summary.chest] : old.chests,
     }));
   const next = () => {
     if (index + 1 >= total && startedAt.current !== null) {

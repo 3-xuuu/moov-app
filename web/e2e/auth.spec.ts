@@ -10,7 +10,10 @@ test('chủ trung tâm đăng ký, đặt mật khẩu, đăng nhập rồi vào
   const center = await ownerOfNewCenter(page);
 
   await expect(page.getByRole('heading', { level: 1, name: center.name })).toBeVisible();
-  await expect(page.getByText('vai trò Chủ trung tâm')).toBeVisible();
+  // Vai trò hiện ở chip thanh trên (máy tính) và ở dòng tài khoản của menu (điện thoại: menu đóng, nên chỉ kiểm có trong trang).
+  const role = page.getByText('Chủ trung tâm', { exact: true });
+  if (test.info().project.name === 'desktop') await expect(role.filter({ visible: true }).first()).toBeVisible();
+  else await expect(role.first()).toBeAttached();
 });
 
 test('mở trang quản trị khi chưa đăng nhập thì về trang đăng nhập, đăng nhập xong quay lại đúng trang', async ({ page, context }) => {

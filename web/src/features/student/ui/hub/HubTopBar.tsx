@@ -6,8 +6,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useStudentMe } from '../useStudentMe';
 import { CenterSwitcher } from './CenterSwitcher';
-import { HomeIcon, MapIcon, TrophyIcon } from './icons';
+import { HomeIcon, MapIcon, QuestIcon, TrophyIcon } from './icons';
 import { useStudentProgress } from './queries';
+import { claimableCount, useStudentQuests } from './quests';
 import { FOCUS } from './styles';
 import { StudentAvatar } from './StudentAvatar';
 
@@ -59,6 +60,11 @@ function HubNavLinks() {
         <MapIcon size={18} />
         {t('map')}
       </Link>
+      <Link href="/quests" aria-current={pathname === '/quests' ? 'page' : undefined} className={item(pathname === '/quests')}>
+        <QuestIcon size={18} />
+        {t('quests')}
+        <QuestBadge />
+      </Link>
       {showLeaderboard ? (
         <Link href="/leaderboard" aria-current={pathname === '/leaderboard' ? 'page' : undefined} className={item(pathname === '/leaderboard')}>
           <TrophyIcon size={18} />
@@ -69,25 +75,51 @@ function HubNavLinks() {
   );
 }
 
-/** Chuỗi ngày và tổng XP (`GET /api/student/progress`). Chưa tải xong thì không hiện số (không hiện 0 giả). */
+/** Số phần thưởng đang chờ nhận (nhiệm vụ đã đủ, rương): chấm cam cạnh mục Nhiệm vụ. Không có gì chờ thì không hiện. */
+export function QuestBadge() {
+  const t = useTranslations('student.quests');
+  const count = claimableCount(useStudentQuests().data);
+  if (count === 0) return null;
+  return (
+    <span className="num grid size-5 place-items-center rounded-full bg-site-orange font-display text-xs font-bold text-site-night" title={t('waiting', { count })}>
+      {count}
+      <span className="sr-only">{t('waiting', { count })}</span>
+    </span>
+  );
+}
+
+/**
+ * Chuỗi ngày, cấp và năng lượng (V2-01 thanh trên: năng lượng là tiền ảo, kiếm ở nhiệm vụ và rương). Điểm kinh nghiệm (XP)
+ * quyết định cấp và nằm ở tên chip cấp. Chưa tải xong thì không hiện số (không hiện 0 giả); em chưa có khoá nào thì api không có
+ * số dư năng lượng nên chip đó ẩn. Điện thoại ẩn chuỗi ngày (đã có thẻ chuỗi ở trang chủ) để thanh trên không chật.
+ */
 export function StatChips() {
   const t = useTranslations('student.hub');
   const format = useFormatter();
   const progress = useStudentProgress();
+  const quests = useStudentQuests();
   if (!progress.data) return null;
   const chip = 'flex h-11 items-center gap-1.5 rounded-xl border-2 border-site-lift bg-site-paper-2 pr-3 pl-1.5 font-display text-[15px] font-bold text-site-ink';
+  const energy = quests.data?.energyBalance;
   return (
     <>
-      <span className={chip} title={t('streakTitle')}>
+      <Link href="/profile" className={`${chip} max-sm:hidden ${FOCUS}`} title={t('streakTitle')}>
         <img src="/site/badge-streak.webp" alt="" width={30} height={30} className="size-[30px]" />
         <span className="num">{format.number(progress.data.streak ?? 0)}</span>
         <span className="sr-only">{t('streakLabel')}</span>
-      </span>
-      <span className={chip} title={t('xpTitle')}>
-        <img src="/site/icon-energy.webp" alt="" width={30} height={30} className="size-[30px]" />
-        <span className="num">{format.number(progress.data.xp ?? 0)}</span>
-        <span className="sr-only">{t('xpLabel')}</span>
-      </span>
+      </Link>
+      <Link href="/profile" className={`${chip} ${FOCUS}`} title={t('levelTitle', { xp: format.number(progress.data.xp ?? 0) })}>
+        <img src="/site/icon-star.webp" alt="" width={30} height={30} className="size-[30px]" />
+        <span className="num">{format.number(progress.data.level ?? 1)}</span>
+        <span className="sr-only">{t('levelLabel', { xp: format.number(progress.data.xp ?? 0) })}</span>
+      </Link>
+      {energy !== undefined ? (
+        <Link href="/quests" className={`${chip} ${FOCUS}`} title={t('energyTitle')}>
+          <img src="/site/icon-energy.webp" alt="" width={30} height={30} className="size-[30px]" />
+          <span className="num">{format.number(energy)}</span>
+          <span className="sr-only">{t('energyLabel')}</span>
+        </Link>
+      ) : null}
     </>
   );
 }

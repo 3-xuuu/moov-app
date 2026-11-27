@@ -34,7 +34,11 @@ export function TopupStatus({ orderId, onDismiss }: { orderId: string; onDismiss
   }, [status, queryClient]);
 
   const credits = format.number(order.data?.credits ?? 0);
-  const amount = format.number(order.data?.amountVnd ?? 0);
+  // Tiền theo tiền tệ của đơn (số nhỏ nhất: VND x 100, hoặc cent USD): đơn PayPal có `amountVnd` = 0.
+  const currency = order.data?.currency ?? 'VND';
+  const amount = format.number((order.data?.amountMinor ?? 0) / 100, { style: 'currency', currency });
+  // Cổng suy ra từ tiền tệ (VND là VNPAY, USD là PayPal): đơn không mang tên cổng.
+  const provider = currency === 'VND' ? 'VNPAY' : 'PayPal';
   const close = (
     <Button variant="ghost" onClick={onDismiss}>
       {t('dismiss')}
@@ -75,7 +79,7 @@ export function TopupStatus({ orderId, onDismiss }: { orderId: string; onDismiss
       return (
         <Notice>
           <span className="flex flex-wrap items-center justify-between gap-2">
-            {gaveUp ? t('pendingLong', { credits }) : t('pending', { credits, amount })}
+            {gaveUp ? t('pendingLong', { credits }) : t('pending', { credits, amount, provider })}
             {gaveUp ? (
               <Button pending={order.isFetching} onClick={() => order.refetch()}>
                 {t('check')}
