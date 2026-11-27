@@ -194,6 +194,24 @@ class BrandingIT {
         update(ownerA, HOST_A, "{\"billingCountry\":\"US\"}").andExpect(status().isOk());
     }
 
+    @Test
+    void aCancelledOrderStillPayableOnItsLinkAlsoLocksTheCountryButAnExpiredOneDoesNot() throws Exception {
+        UUID owner = jdbc.queryForObject("SELECT staff_user_id FROM center_members WHERE center_id = ? LIMIT 1", UUID.class, centerA);
+        UUID order = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO topup_orders (id, center_id, request_id, credits, amount_vnd, status, created_by, expires_at)
+                VALUES (?, ?, ?, 100, 100000, 'CANCELLED', ?, now() + interval '10 minutes')""",
+                order, centerA, UUID.randomUUID(), owner);
+
+        // Khách bấm huỷ nhưng còn trả lại được trên cùng link: đổi cổng lúc này làm lệch đối soát.
+        update(ownerA, HOST_A, "{\"billingCountry\":\"US\"}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("BILLING_COUNTRY_LOCKED"));
+
+        // Quá hạn thanh toán hơn một giờ (kể cả đơn kẹt PENDING vì cổng chưa cấu hình): không chặn mãi.
+        jdbc.update("UPDATE topup_orders SET status = 'PENDING', expires_at = now() - interval '2 hours' WHERE id = ?", order);
+        update(ownerA, HOST_A, "{\"billingCountry\":\"US\"}").andExpect(status().isOk());
+    }
+
     // ── Logo và icon ──────────────────────────────────────────────────────────
 
     @Test

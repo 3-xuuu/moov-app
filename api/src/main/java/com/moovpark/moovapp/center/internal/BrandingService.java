@@ -5,13 +5,13 @@ import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.storage.FileStorage;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -34,9 +34,9 @@ class BrandingService {
     private final FileStorage storage;
     private final AuditLog audit;
     private final TransactionTemplate tx;
-    private final List<BillingCountryGuard> countryGuards;
+    private final ObjectProvider<BillingCountryGuard> countryGuards;
 
-    BrandingService(JdbcClient jdbc, FileStorage storage, AuditLog audit, TransactionTemplate tx, List<BillingCountryGuard> countryGuards) {
+    BrandingService(JdbcClient jdbc, FileStorage storage, AuditLog audit, TransactionTemplate tx, ObjectProvider<BillingCountryGuard> countryGuards) {
         this.countryGuards = countryGuards;
         this.jdbc = jdbc;
         this.storage = storage;
@@ -57,6 +57,9 @@ class BrandingService {
         String name = appName == null || appName.isBlank() ? null : appName.trim();
         String color = primaryColor == null ? null : primaryColor.toLowerCase(Locale.ROOT);
         return tx.execute(status -> {
+            // Khoá dòng centers TRƯỚC khi đọc nước hiện tại, như TopupService.create: đơn đang được tạo thì chờ, đơn vừa chèn thì thấy ở bước đếm,
+            // và `before` là nước đã commit chứ không phải nước của lúc request tới.
+            jdbc.sql("SELECT id FROM centers WHERE id = :id FOR UPDATE").param("id", center.centerId()).query(UUID.class).single();
             Branding before = get(center.centerId());
             String country = billingCountry == null ? before.billingCountry() : billingCountry;
             if (!country.equals(before.billingCountry())) {
@@ -65,9 +68,7 @@ class BrandingService {
                 if (!BillingCountries.valid(country)) {
                     throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_COUNTRY", "Mã quốc gia không hợp lệ.");
                 }
-                // Khoá dòng centers như TopupService.create: đơn đang được tạo thì chờ, đơn vừa chèn thì thấy ở bước đếm.
-                jdbc.sql("SELECT id FROM centers WHERE id = :id FOR UPDATE").param("id", center.centerId()).query(UUID.class).single();
-                if (countryGuards.stream().anyMatch(g -> g.hasPendingPayments(center.centerId()))) {
+                if (countryGuards.orderedStream().anyMatch(g -> g.hasPendingPayments(center.centerId()))) {
                     throw new ApiException(HttpStatus.CONFLICT, "BILLING_COUNTRY_LOCKED", "Còn đơn nạp chờ thanh toán: chờ chúng hoàn tất rồi đổi quốc gia.");
                 }
             }

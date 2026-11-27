@@ -158,13 +158,16 @@ class TopupService {
      */
     @Transactional
     Created create(CenterAccess.Context context, int credits, UUID requestId, String clientIp) {
-        String provider = providerOf(context);
-        if (!configured(provider)) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp credit chưa được bật.");
-        }
         // Khoá dòng centers TRƯỚC khi tra requestId: hai request song song cùng requestId (bấm đúp, mạng lỗi gửi lại) đi lần
         // lượt, bên sau thấy đơn của bên trước và trả đơn đó, thay vì cùng vượt qua bước tra rồi một bên nổ UNIQUE (500).
         centerStatus.lockActive(context.centerId());
+        // Nước thanh toán đọc LẠI sau khi có khoá: `context` đã nạp trước lúc chờ khoá, mà đổi nước (BrandingService) cũng giữ khoá này.
+        // Dùng giá trị cũ thì đơn VNPAY/VND có thể được chèn cho trung tâm vừa đổi sang PayPal.
+        String country = jdbc.sql("SELECT billing_country FROM centers WHERE id = :id").param("id", context.centerId()).query(String.class).single();
+        String provider = providerOf(country);
+        if (!configured(provider)) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp credit chưa được bật.");
+        }
         Optional<Row> existing = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE center_id = :center AND request_id = :request")
                 .param("center", context.centerId()).param("request", requestId).query(TopupService::mapRow).optional();
         if (existing.isPresent() && !CENTER_CREDIT.equals(existing.get().kind())) {
@@ -494,7 +497,11 @@ class TopupService {
     }
 
     private String providerOf(CenterAccess.Context context) {
-        return "VN".equals(context.billingCountry()) ? "VNPAY" : "PAYPAL";
+        return providerOf(context.billingCountry());
+    }
+
+    private static String providerOf(String billingCountry) {
+        return "VN".equals(billingCountry) ? "VNPAY" : "PAYPAL";
     }
 
     private boolean configured(String provider) {
