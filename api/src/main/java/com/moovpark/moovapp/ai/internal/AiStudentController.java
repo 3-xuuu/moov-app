@@ -56,6 +56,10 @@ class AiStudentController {
     record AiHintBody(@NotNull UUID requestId, @Min(1) @Max(10) int step) {
     }
 
+    /** @param hints các gợi ý em đã nhận cho bài, theo thứ tự (bước 1 trước); @param stepsLeft số bước còn lại */
+    record AiHintsGivenView(List<String> hints, int stepsLeft) {
+    }
+
     /** @param stepsLeft số bước gợi ý còn lại của bài; @param balance AI Credit còn lại */
     record AiHintView(UUID requestId, int step, String hint, int stepsLeft, int balance) {
     }
@@ -107,6 +111,13 @@ class AiStudentController {
         UUID studentId = currentStudent.requireId();
         return new AiStatusView(pipeline.enabled(), parentSettings.rules(studentId).aiEnabled(), wallets.balance(studentId, centerId()), settings.getInt("ai.cost_hint"),
                 settings.getInt("ai.cost_pronunciation"), settings.getInt("ai.hint_max_steps"));
+    }
+
+    /** Gợi ý em đã nhận cho bài tập này, để màn học hiện lại sau khi làm lại bài. */
+    @GetMapping("/courses/{courseId}/activities/{activityId}/hints")
+    AiHintsGivenView hintsGiven(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId) {
+        UUID studentId = devices.requireActive(request);
+        return hints.given(studentId, centerId(), activityId);
     }
 
     /** Xin gợi ý cho một bài tập em vừa làm sai. */

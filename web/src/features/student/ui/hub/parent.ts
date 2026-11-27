@@ -86,8 +86,8 @@ export function useLock() {
       // Đổi màn về ô nhập PIN TRƯỚC, rồi mới bỏ dữ liệu phụ huynh khỏi bộ nhớ (máy dùng chung trong nhà, em không được thấy lại).
       // Bỏ trước thì các truy vấn đang hiện bị dựng lại bằng cookie đã xoá và báo 403 một nhịp.
       await queryClient.invalidateQueries({ queryKey: PARENT_STATUS_KEY });
-      queryClient.removeQueries({ queryKey: [...PARENT_KEY, 'overview'] });
-      queryClient.removeQueries({ queryKey: [...PARENT_KEY, 'settings'] });
+      // Mọi dữ liệu phụ huynh (tổng quan, cài đặt, nhật ký và sổ AI Credit...) trừ trạng thái khoá.
+      queryClient.removeQueries({ queryKey: PARENT_KEY, predicate: (query) => query.queryKey[PARENT_KEY.length] !== PARENT_STATUS_KEY[PARENT_KEY.length] });
     },
   });
 }

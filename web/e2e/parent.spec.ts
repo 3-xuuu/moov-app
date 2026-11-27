@@ -30,6 +30,10 @@ test('chế độ phụ huynh: đặt PIN bằng OTP, xem tổng quan, đổi c�
   await expect(student.getByText('Bài học xong')).toBeVisible();
   await expect(student.getByText('Cambridge Movers').first()).toBeVisible();
 
+  // AI Credit và nhật ký AI của con (chưa dùng AI nên trống).
+  await expect(student.getByRole('heading', { name: 'AI Credit', exact: true })).toBeVisible();
+  await expect(student.getByText('Con chưa dùng AI lần nào.')).toBeVisible();
+
   // Cài đặt: giới hạn 30 phút, bật báo cáo tuần; lưu xong hiện "Đã lưu" và giữ nguyên khi tải lại.
   await student.getByLabel('Giới hạn thời gian học mỗi ngày').selectOption('30');
   await student.getByLabel('Gửi báo cáo tuần qua email').check();

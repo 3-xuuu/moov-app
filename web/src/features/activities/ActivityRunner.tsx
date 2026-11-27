@@ -1,5 +1,6 @@
 'use client';
 
+import { HintPanel } from '@/features/student/ui/ai/HintPanel';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
@@ -69,6 +70,7 @@ export function ActivityRunner({
       activityId={activity.id}
       activity={parsed}
       points={activity.points ?? 0}
+      hintAvailable={activity.hintAvailable ?? false}
       isLast={isLast}
       onNext={onNext}
       onRetry={() => setRound(round + 1)}
@@ -83,6 +85,7 @@ function Attempt({
   activityId,
   activity,
   points,
+  hintAvailable,
   isLast,
   onNext,
   onRetry,
@@ -93,6 +96,8 @@ function Attempt({
   activityId: string;
   activity: Activity;
   points: number;
+  /** Giáo viên bật gợi ý AI cho bài này (api chỉ bật cho trắc nghiệm, điền chỗ trống, nhập số ngoài đề thi). */
+  hintAvailable: boolean;
   isLast: boolean;
   onNext: () => void;
   onRetry: () => void;
@@ -166,6 +171,9 @@ function Attempt({
       <p role="status" className="sr-only">
         {result ? resultTitle(result, graded, t) : ''}
       </p>
+
+      {/* Gợi ý AI (U12): chỉ sau khi làm SAI, ở bài giáo viên bật gợi ý. Ẩn khi AI chưa bật hay phụ huynh không cho dùng. */}
+      {result && graded && !result.correct && hintAvailable ? <HintPanel courseId={courseId} activityId={activityId} /> : null}
 
       {result ? (
         <FeedbackBar

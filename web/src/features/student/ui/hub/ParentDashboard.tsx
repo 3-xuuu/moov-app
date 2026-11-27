@@ -9,6 +9,7 @@ import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
 import { DevicesPanel } from '../DevicesPanel';
+import { ParentAi } from './ParentAi';
 import { useLock, useLockedWatcher, useParentOverview, useParentSettings, useSaveSettings, OVERVIEW_DAYS, type FamilySettings, type OverviewDays, type ParentCourse, type ParentOverview } from './parent';
 import { BTN_NAVY, BTN_ORANGE, CARD, FOCUS, H2 } from './styles';
 
@@ -58,6 +59,7 @@ export function ParentDashboard({ emailHint }: { emailHint?: string }) {
       {lock.isError ? <Notice tone="error">{errorText(lock.error)}</Notice> : null}
       {overview.isError && !locked ? <Notice tone="error">{errorText(overview.error)}</Notice> : null}
       {overview.isPending ? <OverviewSkeleton /> : overview.data ? <OverviewBody data={overview.data} days={days} /> : null}
+      <ParentAi />
       <Settings />
       <DevicesPanel />
     </div>

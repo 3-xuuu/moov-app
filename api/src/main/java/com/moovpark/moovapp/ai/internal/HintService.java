@@ -68,6 +68,12 @@ class HintService {
         return new AiStudentController.AiHintView(requestId, given, stored.path("hint").asText(), Math.max(0, max - given), wallets.balance(studentId, centerId));
     }
 
+    /** Các gợi ý em đã nhận cho bài này (app dựng lại bảng gợi ý khi làm lại bài hay mở lại bài) và số bước còn lại. Không gọi AI, không trừ credit. */
+    AiStudentController.AiHintsGivenView given(UUID studentId, UUID centerId, UUID activityId) {
+        List<String> hints = store.previousHints(studentId, centerId, activityId);
+        return new AiStudentController.AiHintsGivenView(hints, Math.max(0, settings.getInt("ai.hint_max_steps") - hints.size()));
+    }
+
     /** Kiểm tra bài tập và điều kiện xin gợi ý. @return tên bài (làm tóm tắt cho phụ huynh) */
     private String validate(UUID studentId, UUID centerId, UUID courseId, UUID activityId, int step) {
         StudentEnrollments.Entitlement entitlement = enrollments.find(studentId, centerId, courseId)

@@ -475,7 +475,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["hintsGiven"];
         put?: never;
         post: operations["hint"];
         delete?: never;
@@ -4128,6 +4128,11 @@ export interface components {
             kind?: string;
             activities?: components["schemas"]["ActivityView"][];
         };
+        AiHintsGivenView: {
+            hints?: string[];
+            /** Format: int32 */
+            stepsLeft?: number;
+        };
         StudentCenter: {
             slug?: string;
             name?: string;
@@ -5830,6 +5835,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ExamState"];
+                };
+            };
+        };
+    };
+    hintsGiven: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiHintsGivenView"];
                 };
             };
         };

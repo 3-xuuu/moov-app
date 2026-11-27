@@ -175,6 +175,10 @@ class AiIT {
         hint(anna, "a", fill, UUID.randomUUID(), 2).andExpect(status().isOk()).andExpect(jsonPath("$.stepsLeft").value(1));
         hint(anna, "a", fill, UUID.randomUUID(), 3).andExpect(status().isOk()).andExpect(jsonPath("$.stepsLeft").value(0)).andExpect(jsonPath("$.balance").value(47));
         hint(anna, "a", fill, UUID.randomUUID(), 4).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("HINT_LIMIT"));
+        // Làm lại bài thì app đọc lại các gợi ý đã nhận (không gọi AI, không trừ credit).
+        mvc.perform(get("/api/student/courses/" + course + "/activities/" + fill + "/hints").header("X-Forwarded-Host", host("a")).cookie(anna.cookies()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.hints.length()").value(3)).andExpect(jsonPath("$.stepsLeft").value(0));
+        verify(gateway, times(3)).hint(any(), any());
         // Gợi ý trước của bài đi cùng các bước sau.
         org.mockito.ArgumentCaptor<AiGateway.HintInput> third = org.mockito.ArgumentCaptor.forClass(AiGateway.HintInput.class);
         verify(gateway, times(3)).hint(any(), third.capture());

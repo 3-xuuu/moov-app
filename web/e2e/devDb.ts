@@ -136,3 +136,16 @@ export function addNotification(slug: string, kind: 'CONTENT_NEW' | 'RANK_UP' | 
        SELECT p.student_id, c.id, '${kind}', '${params}'::jsonb, 'e2e:' || gen_random_uuid()
          FROM student_center_profiles p JOIN centers c ON c.id = p.center_id WHERE c.slug = '${slug}'`);
 }
+
+/**
+ * Cấp AI Credit cho học sinh có hồ sơ ở trung tâm `slug` (e2e chỉ có một học sinh mỗi trung tâm): một dòng sổ ADJUST có `balance_after`
+ * cùng ví, như đường chỉnh tay của Moov (không đi qua cổng thanh toán).
+ */
+export function grantAiCredit(slug: string, credits: number): void {
+  if (!/^[a-z0-9-]+$/.test(slug) || !Number.isInteger(credits) || credits <= 0) throw new Error('slug hoặc credits lạ');
+  sql(`WITH p AS (SELECT p.student_id, c.id AS center_id FROM student_center_profiles p JOIN centers c ON c.id = p.center_id WHERE c.slug = '${slug}'),
+            w AS (INSERT INTO student_ai_wallets (student_id, center_id, balance) SELECT student_id, center_id, ${credits} FROM p
+                  ON CONFLICT (student_id, center_id) DO UPDATE SET balance = student_ai_wallets.balance + ${credits} RETURNING student_id, center_id, balance)
+       INSERT INTO ai_credit_ledger (student_id, center_id, entry_type, delta, balance_after, idempotency_key)
+       SELECT student_id, center_id, 'ADJUST', ${credits}, balance, 'e2e:' || gen_random_uuid() FROM w`);
+}

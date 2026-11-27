@@ -157,7 +157,21 @@
     "PARENT_LOCKED": "Enter the parent PIN to continue.",
     "NO_EMAIL": "This account has no email to send a verification code to.",
     "STUDY_LIMIT_REACHED": "Today’s learning time is used up.",
-    "STUDY_CURFEW": "It is rest time. Learn again tomorrow!"
+    "STUDY_CURFEW": "It is rest time. Learn again tomorrow!",
+    "AI_UNAVAILABLE": "The AI helper is not on yet.",
+    "AI_NOT_ALLOWED": "Your parents have not allowed the AI helper.",
+    "AI_IP_BLOCKED": "A lot of AI use today. Take a short break.",
+    "AI_COOLDOWN": "Wait a moment before asking again.",
+    "AI_DAILY_CAP": "You used all of today’s AI turns.",
+    "AI_CREDIT_INSUFFICIENT": "You are out of AI Credit.",
+    "AI_FAILED": "Moov AI is busy; your credit was refunded. Try again later.",
+    "HINT_STEP_INVALID": "That hint is not available.",
+    "HINT_LIMIT": "You used all hints for this question.",
+    "AI_REQUEST_PENDING": "Moov AI is thinking. One moment.",
+    "REQUEST_ID_REUSED": "Duplicate request. Please try again.",
+    "LINK_NOT_FOUND": "This payment link is not valid.",
+    "LINK_EXPIRED": "This link has expired. Ask your child to create a new one.",
+    "LINK_USED": "This link has already been paid."
   },
   "platform": {
     "title": "Moov App",
@@ -1041,6 +1055,55 @@
         "reportHint": "Every Sunday evening to {email}.",
         "save": "Save settings",
         "saved": "Saved"
+      },
+      "ai": {
+        "credit": "AI Credit",
+        "creditUnit": "credits",
+        "creditText": "AI Credit pays for hints and speaking practice with Moov AI. Credit never expires.",
+        "packCredits": "{count} credits",
+        "buy": "Buy this pack",
+        "payFailed": "Could not open the payment gateway. Press Buy this pack again.",
+        "creditNote": "Secure payment through the payment gateway. Part of the pack price goes to your child’s center.",
+        "pages": "Change page",
+        "previous": "Previous",
+        "next": "Next",
+        "pageOf": "Page {page} of {pages}",
+        "log": "AI usage log",
+        "logHint": "Only a summary of what your child asked. Your child’s voice is not stored.",
+        "logNone": "Your child has not used AI yet.",
+        "feature": {
+          "HINT": "Hint",
+          "PRONUNCIATION": "Speaking"
+        },
+        "blocked": "blocked",
+        "refunded": "credit refunded",
+        "ledger": "AI Credit ledger",
+        "ledgerNone": "No transactions yet.",
+        "type": {
+          "PURCHASE": "Top-up",
+          "USE": "Used by your child",
+          "REFUND": "Refund",
+          "ADJUST": "Adjustment"
+        },
+        "balanceAfter": "{count} left"
+      }
+    },
+    "ai": {
+      "hint": {
+        "title": "Hint from Moov AI",
+        "text": "Moov AI gives step-by-step hints, never the answer.",
+        "ask": "Get a hint · {cost} AI Credit",
+        "more": "A clearer hint · {cost} AI Credit",
+        "step": "Hint {n}:"
+      },
+      "noCredit": {
+        "title": "Out of AI Credit",
+        "text": "AI Credit is topped up by your parents. Ask them to add more to keep going.",
+        "ask": "Ask my parents",
+        "link": "Link for my parents",
+        "copy": "Copy link",
+        "copied": "Copied",
+        "emailed": "We emailed the link to your parents."
       }
     }
   },
@@ -3405,6 +3468,29 @@
       "directoryTitle": "The center directory is coming soon",
       "directoryBody": "Moov is inviting centers to the directory. Meanwhile, use the QR or app address printed on your center’s card, or message Moov if you need help.",
       "heroLead": "Scan the QR on your center’s card and start learning right away in your course’s world."
+    }
+  },
+  "payments": {
+    "ai": {
+      "title": "Top up AI Credit for your child",
+      "loading": "Loading…",
+      "intro": "Your child at {center} asks you to top up AI Credit for the Moov AI helper while learning.",
+      "credits": "AI Credit",
+      "amount": "Amount",
+      "expires": "This link works until {time}.",
+      "pay": "Pay",
+      "payFailed": "Could not open the payment gateway. Press Pay again.",
+      "note": "Payment goes through the payment gateway; Moov App does not store card details. AI Credit never expires.",
+      "result": {
+        "title": "Payment result",
+        "checking": "Checking the payment…",
+        "notFound": "We could not find this order.",
+        "paid": "Payment received. Your child gets {count} AI Credit.",
+        "pending": "Waiting for the payment gateway to confirm. This page updates on its own.",
+        "stale": "The payment gateway has not reported anything. If you cancelled the payment, open the link your child sent to pay. If you already paid, reload this page in a few minutes.",
+        "failed": "The payment was not completed. You can open your child’s link again to retry.",
+        "back": "Back to your child’s app"
+      }
     }
   }
 }

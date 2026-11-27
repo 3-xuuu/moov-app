@@ -1,0 +1,122 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { useEffect, useState } from 'react';
+import { api, ApiError } from '@/shared/api/http';
+import type { components } from '@/shared/api/schema';
+import { Button } from '@/shared/ui/Button';
+import { Notice } from '@/shared/ui/Notice';
+import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { centerUrl } from '@/shared/urls';
+import { useOrigin } from '@/shared/useOrigin';
+
+type PayLinkInfo = components['schemas']['PayLinkInfo'];
+type Created = components['schemas']['AiOrderCreated'];
+type ReturnInfo = components['schemas']['AiReturnInfo'];
+
+/**
+ * Trang trả tiền công khai cho phụ huynh (link con gửi, Figma V2-09): không cần đăng nhập. Hiện ai mua, bao nhiêu credit, bao nhiêu tiền,
+ * rồi sang cổng thanh toán. Link không lộ thông tin gì về em ngoài tên trung tâm. Link hết hạn hay đã dùng thì báo rõ để xin link mới.
+ */
+export function AiPayLink({ token }: { token: string }) {
+  const t = useTranslations('payments.ai');
+  const format = useFormatter();
+  const locale = useLocale();
+  const errorText = useErrorMessage();
+  const [leaving, setLeaving] = useState(false);
+  const info = useQuery({
+    queryKey: ['public', 'ai-pay', token],
+    queryFn: () => api.get<PayLinkInfo>(`/api/public/ai-pay/${encodeURIComponent(token)}`),
+    retry: (count, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 2,
+  });
+  const pay = useMutation({
+    mutationFn: () => api.post<Created>(`/api/public/ai-pay/${encodeURIComponent(token)}/checkout`, { locale }),
+    onSuccess: (created) => {
+      if (created.paymentUrl) {
+        setLeaving(true);
+        window.location.assign(created.paymentUrl);
+      }
+    },
+  });
+  // Quay lại bằng nút Back thì trình duyệt có thể khôi phục trang từ bộ nhớ đệm với `leaving` còn bật: mở khoá nút.
+  useEffect(() => {
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) setLeaving(false);
+    };
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, []);
+
+  if (info.isPending) return <p role="status" className="text-[15px] text-muted">{t('loading')}</p>;
+  if (info.isError) return <Notice tone="error">{errorText(info.error)}</Notice>;
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-[15px]">{t('intro', { center: info.data.centerName ?? '' })}</p>
+      <dl className="grid grid-cols-2 gap-3 rounded-[var(--radius-card)] bg-surface p-4">
+        <div>
+          <dt className="text-sm text-muted">{t('credits')}</dt>
+          <dd className="num text-2xl font-bold">{format.number(info.data.credits ?? 0)}</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-muted">{t('amount')}</dt>
+          <dd className="num text-2xl font-bold">{format.number(info.data.amountVnd ?? 0, { style: 'currency', currency: 'VND' })}</dd>
+        </div>
+      </dl>
+      {info.data.expiresAt ? <p className="text-sm text-muted">{t('expires', { time: format.dateTime(new Date(info.data.expiresAt), { dateStyle: 'short', timeStyle: 'short' }) })}</p> : null}
+      <Button variant="primary" pending={pay.isPending || leaving} onClick={() => pay.mutate()}>
+        {t('pay')}
+      </Button>
+      {pay.isError ? <Notice tone="error">{errorText(pay.error)}</Notice> : null}
+      {pay.isSuccess && !pay.data.paymentUrl ? <Notice tone="warning">{t('payFailed')}</Notice> : null}
+      <p className="text-xs text-muted">{t('note')}</p>
+    </div>
+  );
+}
+
+/** Số lần hỏi tối đa (3 giây một lần, khoảng 2 phút) trước khi báo "chưa thấy cổng xác nhận". */
+const POLL_LIMIT = 40;
+
+/**
+ * Cổng thanh toán trả về đây: hỏi trạng thái đơn (kết quả thật là IPN, không phải tham số trên link) cho tới khi hết chờ. Thành công thì
+ * nói đã cộng credit cho con và có lối về app của trung tâm.
+ */
+export function AiPayResult({ orderId }: { orderId: string }) {
+  const t = useTranslations('payments.ai.result');
+  const errorText = useErrorMessage();
+  const origin = useOrigin();
+  const queryClient = useQueryClient();
+  const key = ['public', 'ai-payments', orderId];
+  const info = useQuery({
+    queryKey: key,
+    queryFn: () => api.get<ReturnInfo>(`/api/public/payments/ai/${encodeURIComponent(orderId)}`),
+    // Hỏi lại mỗi 3 giây khi còn chờ cổng báo (IPN có thể tới sau vài giây), dừng ở trạng thái cuối hoặc sau ~2 phút (phụ huynh huỷ ở cổng
+    // thì đơn nằm PENDING tới khi hết hạn: không hỏi mãi một endpoint công khai).
+    refetchInterval: (query) => (query.state.data?.status === 'PENDING' && query.state.dataUpdateCount < POLL_LIMIT ? 3000 : false),
+    retry: (count, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 2,
+  });
+
+  if (info.isPending) return <p role="status" className="text-[15px] text-muted">{t('checking')}</p>;
+  if (info.isError) {
+    const missing = info.error instanceof ApiError && info.error.status === 404;
+    return <Notice tone="error">{missing ? t('notFound') : errorText(info.error)}</Notice>;
+  }
+  const home = info.data.centerSlug && origin ? centerUrl(origin, info.data.centerSlug, '/') : null;
+  const status = info.data.status;
+  return (
+    <div className="flex flex-col gap-3">
+      {status === 'PAID' ? (
+        <Notice tone="success">{t('paid', { count: info.data.credits ?? 0 })}</Notice>
+      ) : status === 'PENDING' ? (
+        <Notice>{(queryClient.getQueryState(key)?.dataUpdateCount ?? 0) >= POLL_LIMIT ? t('stale') : t('pending')}</Notice>
+      ) : (
+        <Notice tone="warning">{t('failed')}</Notice>
+      )}
+      {home ? (
+        <a href={home} className="font-semibold text-primary underline underline-offset-2">
+          {t('back')}
+        </a>
+      ) : null}
+    </div>
+  );
+}
