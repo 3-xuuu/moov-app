@@ -139,7 +139,15 @@
     "OUTLINE_USED": "Dàn bài này đã dùng để tạo bài tập. Hãy lập dàn bài mới.",
     "JOB_NOT_READY": "Công việc AI chưa xong. Đợi một chút rồi thử lại.",
     "SAME_LANGUAGE": "Khoá này đã dạy bằng ngôn ngữ đó. Chọn ngôn ngữ khác để dịch.",
-    "COURSE_TOO_LARGE": "Khoá có quá nhiều bài tập để dịch một lần."
+    "COURSE_TOO_LARGE": "Khoá có quá nhiều bài tập để dịch một lần.",
+    "QUEST_NOT_COMPLETE": "Em chưa làm xong nhiệm vụ này.",
+    "QUEST_NOT_FOUND": "Không tìm thấy nhiệm vụ này.",
+    "CHEST_NOT_READY": "Rương này chưa mở được.",
+    "ENERGY_INSUFFICIENT": "Em chưa đủ năng lượng.",
+    "ITEM_OWNED": "Em đã có vật phẩm này.",
+    "ITEM_LOCKED": "Em chưa mở được vật phẩm này.",
+    "ITEM_NOT_OWNED": "Em chưa có vật phẩm này.",
+    "ITEM_NOT_FOUND": "Không tìm thấy vật phẩm này."
   },
   "platform": {
     "title": "Moov App",
@@ -542,7 +550,9 @@
       "settings": "Cài đặt",
       "language": "Ngôn ngữ",
       "signOut": "Đăng xuất",
-      "profile": "Hồ sơ"
+      "profile": "Hồ sơ",
+      "shop": "Cửa hàng",
+      "shopHint": "Dùng năng lượng đổi trang phục, khung và theme"
     },
     "map": {
       "path": "Đường học",
@@ -766,7 +776,62 @@
         "action": "Nhập mã kích hoạt"
       },
       "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập.",
-      "signIn": "Đăng nhập"
+      "signIn": "Đăng nhập",
+      "shop": "Cửa hàng"
+    },
+    "shop": {
+      "title": "Cửa hàng",
+      "energy": "năng lượng",
+      "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập.",
+      "signIn": "Đăng nhập",
+      "catalog": "Vật phẩm",
+      "categories": "Loại vật phẩm",
+      "category": {
+        "OUTFIT": "Trang phục Robot",
+        "FRAME": "Khung avatar",
+        "THEME": "Theme phòng học"
+      },
+      "equipped": "Đang dùng",
+      "owned": "Đã có",
+      "locked": "Chưa mở",
+      "preview": "Xem trước",
+      "buy": "Mua",
+      "equip": "Mặc",
+      "unequip": "Bỏ ra",
+      "needsBadge": "Mở khi em có huy hiệu “{badge}”",
+      "missing": "Còn thiếu {count} năng lượng",
+      "balance": "Em có {count} năng lượng",
+      "empty": "Chưa có vật phẩm nào ở mục này.",
+      "items": {
+        "outfit-knight": {
+          "name": "Hiệp sĩ Moov",
+          "text": "Áo giáp bạc, áo choàng xanh, khiên sao"
+        },
+        "outfit-explorer": {
+          "name": "Nhà thám hiểm",
+          "text": "Mũ rộng vành, ba lô và la bàn"
+        },
+        "outfit-dj": {
+          "name": "Tai nghe DJ",
+          "text": "Tai nghe lớn để Robot nghe nhạc khi học"
+        },
+        "frame-neon": {
+          "name": "Khung Neon",
+          "text": "Viền neon sáng quanh hình đại diện"
+        },
+        "frame-fire-dragon": {
+          "name": "Khung Rồng Lửa",
+          "text": "Dành cho các bạn vào top 3 của tuần"
+        },
+        "theme-ocean": {
+          "name": "Theme Đáy biển",
+          "text": "Phòng học dưới đáy biển xanh"
+        },
+        "theme-space": {
+          "name": "Theme Vũ trụ",
+          "text": "Phòng học giữa các vì sao"
+        }
+      }
     }
   },
   "moovAdmin": {
@@ -805,7 +870,8 @@
         "studentsSub": "+{count} tài khoản mới trong 7 ngày",
         "topups": "Tiền nạp tháng {month}",
         "topupsChange": "{change}% so với tháng {month}",
-        "topupsNoPrevious": "Tháng {month} chưa có đơn nạp"
+        "topupsNoPrevious": "Tháng {month} chưa có đơn nạp",
+        "topupsVndOnly": "chỉ so phần VND"
       },
       "chart": {
         "title": "Tiền trung tâm nạp theo tháng (VND)",

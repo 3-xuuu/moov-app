@@ -139,7 +139,15 @@
     "OUTLINE_USED": "This outline was already used to create activities. Create a new outline.",
     "JOB_NOT_READY": "The AI job is not finished yet. Wait a moment and try again.",
     "SAME_LANGUAGE": "This course is already taught in that language. Choose another language to translate into.",
-    "COURSE_TOO_LARGE": "This course has too many activities to translate in one run."
+    "COURSE_TOO_LARGE": "This course has too many activities to translate in one run.",
+    "QUEST_NOT_COMPLETE": "You have not finished this quest yet.",
+    "QUEST_NOT_FOUND": "Quest not found.",
+    "CHEST_NOT_READY": "This chest cannot be opened yet.",
+    "ENERGY_INSUFFICIENT": "You do not have enough energy.",
+    "ITEM_OWNED": "You already have this item.",
+    "ITEM_LOCKED": "You cannot unlock this item yet.",
+    "ITEM_NOT_OWNED": "You do not have this item.",
+    "ITEM_NOT_FOUND": "Item not found."
   },
   "platform": {
     "title": "Moov App",
@@ -542,7 +550,9 @@
       "settings": "Settings",
       "language": "Language",
       "signOut": "Sign out",
-      "profile": "Profile"
+      "profile": "Profile",
+      "shop": "Shop",
+      "shopHint": "Spend energy on outfits, frames and themes"
     },
     "map": {
       "path": "Learning path",
@@ -766,7 +776,62 @@
         "action": "Enter activation code"
       },
       "signedOut": "You are signed out. Go to the home page to sign in.",
-      "signIn": "Sign in"
+      "signIn": "Sign in",
+      "shop": "Shop"
+    },
+    "shop": {
+      "title": "Shop",
+      "energy": "energy",
+      "signedOut": "You are not signed in. Go to the home page to sign in.",
+      "signIn": "Sign in",
+      "catalog": "Items",
+      "categories": "Item types",
+      "category": {
+        "OUTFIT": "Robot outfits",
+        "FRAME": "Avatar frames",
+        "THEME": "Classroom themes"
+      },
+      "equipped": "In use",
+      "owned": "Owned",
+      "locked": "Locked",
+      "preview": "Preview",
+      "buy": "Buy",
+      "equip": "Wear",
+      "unequip": "Take off",
+      "needsBadge": "Unlocks with the “{badge}” badge",
+      "missing": "{count} more energy needed",
+      "balance": "You have {count} energy",
+      "empty": "No items here yet.",
+      "items": {
+        "outfit-knight": {
+          "name": "Moov Knight",
+          "text": "Silver armour, blue cape and a star shield"
+        },
+        "outfit-explorer": {
+          "name": "Explorer",
+          "text": "Wide-brim hat, backpack and compass"
+        },
+        "outfit-dj": {
+          "name": "DJ headphones",
+          "text": "Big headphones so Robot can listen to music while learning"
+        },
+        "frame-neon": {
+          "name": "Neon frame",
+          "text": "A bright neon rim around your avatar"
+        },
+        "frame-fire-dragon": {
+          "name": "Fire Dragon frame",
+          "text": "For learners in the top 3 of the week"
+        },
+        "theme-ocean": {
+          "name": "Deep Sea theme",
+          "text": "A classroom at the bottom of the blue sea"
+        },
+        "theme-space": {
+          "name": "Space theme",
+          "text": "A classroom among the stars"
+        }
+      }
     }
   },
   "moovAdmin": {
@@ -805,7 +870,8 @@
         "studentsSub": "+{count} new accounts in 7 days",
         "topups": "Top-ups in month {month}",
         "topupsChange": "{change}% vs month {month}",
-        "topupsNoPrevious": "No top-ups in month {month}"
+        "topupsNoPrevious": "No top-ups in month {month}",
+        "topupsVndOnly": "VND part only"
       },
       "chart": {
         "title": "Center top-ups by month (VND)",

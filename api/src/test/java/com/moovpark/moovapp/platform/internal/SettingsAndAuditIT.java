@@ -128,7 +128,7 @@ class SettingsAndAuditIT {
     void listReturnsEverySeededSettingSortedByKey() throws Exception {
         mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(85))
+                .andExpect(jsonPath("$.length()").value(87))
                 // ai.* (B17 8 khoá, B18 13 khoá) đứng đầu theo thứ tự khoá. Tìm theo khoá, không theo chỉ số: thêm khoá không làm lệch.
                 .andExpect(jsonPath("$[0].key").value("ai.audio_max_bytes"))
                 .andExpect(jsonPath("$[0].value").value(1048576));
@@ -192,7 +192,7 @@ class SettingsAndAuditIT {
     void unknownSettingsAreNotFoundAndCannotBeCreated() throws Exception {
         put("made.up_key", "1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SETTING_NOT_FOUND"));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(85);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(87);
     }
 
     @Test

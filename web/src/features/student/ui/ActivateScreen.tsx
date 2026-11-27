@@ -99,6 +99,9 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
       void queryClient.invalidateQueries({ queryKey: ['student', 'enrollments'] });
       void queryClient.invalidateQueries({ queryKey: ['student', 'home'] });
       void queryClient.invalidateQueries({ queryKey: ['student', 'centers'] });
+      // Nhiệm vụ và cửa hàng của em chưa có khoá thì api trả 404 (đã cache `null`): có khoá rồi phải hỏi lại.
+      void queryClient.invalidateQueries({ queryKey: ['student', 'quests'] });
+      void queryClient.invalidateQueries({ queryKey: ['student', 'shop'] });
     },
   });
 

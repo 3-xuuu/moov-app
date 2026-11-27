@@ -1,0 +1,55 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/shared/api/http';
+import type { components } from '@/shared/api/schema';
+import { useStudentMe } from '../useStudentMe';
+import { QUESTS_KEY, SHOP_KEY } from './keys';
+
+export type ShopCatalog = components['schemas']['ShopCatalog'];
+export type ShopEntry = components['schemas']['ShopEntry'];
+
+export { SHOP_KEY } from './keys';
+
+/** Loại vật phẩm theo thứ tự tab: trang phục, khung avatar, theme phòng học (tab "Rương" của Figma không làm, plan GĐ2 mục 8 điểm 12). */
+export const SHOP_CATEGORIES = ['OUTFIT', 'FRAME', 'THEME'] as const;
+export type ShopCategory = (typeof SHOP_CATEGORIES)[number];
+
+/**
+ * Ảnh của mỗi vật phẩm (`public/site/shop/<key>.webp`, chuyển từ `docs/design/assets`). Api chỉ trả `key`; tên và mô tả ở i18n.
+ * Món lạ (Moov thêm vật phẩm mới mà web chưa có ảnh) vẫn hiện được, chỉ không có ảnh.
+ */
+const IMAGES = new Set(['outfit-knight', 'outfit-explorer', 'outfit-dj', 'frame-neon', 'frame-fire-dragon', 'theme-ocean', 'theme-space']);
+export function itemImage(key: string | undefined): string | null {
+  return key && IMAGES.has(key) ? `/site/shop/${key}.webp` : null;
+}
+
+/** Danh mục kèm đồ em có và số dư năng lượng (`GET /api/student/shop`). Chỉ cần đăng nhập, không qua cổng "máy đang học". */
+export function useShop() {
+  const me = useStudentMe();
+  return useQuery({ queryKey: SHOP_KEY, queryFn: () => api.get<ShopCatalog>('/api/student/shop'), enabled: !!me.data, staleTime: 30_000 });
+}
+
+/**
+ * Mua, mặc và bỏ mặc. Mua trừ năng lượng (làm mới danh mục, nhiệm vụ nơi có số dư, và tiến độ nơi có trang phục đang dùng).
+ * Api khoá dòng thống kê của em nên bấm nhanh hai lệnh vẫn không làm hai món cùng loại cùng "đang dùng".
+ */
+export function useShopAction() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (action: { kind: 'buy' | 'equip' | 'unequip'; key: string }) => {
+      const base = `/api/student/shop/items/${encodeURIComponent(action.key)}`;
+      if (action.kind === 'buy') return api.post<unknown>(`${base}/buy`);
+      if (action.kind === 'equip') return api.put<unknown>(`${base}/equip`);
+      return api.del<unknown>(`${base}/equip`);
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: SHOP_KEY }),
+        queryClient.invalidateQueries({ queryKey: QUESTS_KEY }),
+        queryClient.invalidateQueries({ queryKey: ['student', 'progress'] }),
+      ]),
+    // Lỗi như ITEM_OWNED (mua từ tab khác) hay ENERGY_INSUFFICIENT cho thấy danh mục đang cũ: đọc lại để nút và số dư đúng.
+    onError: () => queryClient.invalidateQueries({ queryKey: SHOP_KEY }),
+  });
+}

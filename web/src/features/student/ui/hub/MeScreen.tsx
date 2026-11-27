@@ -33,11 +33,27 @@ export function MeScreen() {
     <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
       <h1 className="sr-only">{t('title')}</h1>
       <ProfileCard contact={me.data.student?.contact ?? ''} />
+      <ShopLink />
       <CentersSection />
       <SettingsSection />
       <DevicesPanel />
       <SignOutButton />
     </div>
+  );
+}
+
+/** Lối vào Cửa hàng (V2-04): tiêu năng lượng kiếm được. Không hiện số dư ở đây: số dư chỉ có khi em đã có khoá (api nhiệm vụ), cửa hàng tự báo. */
+function ShopLink() {
+  const t = useTranslations('student.me');
+  return (
+    <Link href="/shop" className={`flex items-center gap-3 p-4 ${CARD} ${FOCUS}`}>
+      <img src="/site/icon-gift.webp" alt="" width={44} height={44} className="size-11 shrink-0" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-base font-bold text-site-ink">{t('shop')}</span>
+        <span className="block text-sm text-site-muted">{t('shopHint')}</span>
+      </span>
+      <ChevronRightIcon size={20} />
+    </Link>
   );
 }
 

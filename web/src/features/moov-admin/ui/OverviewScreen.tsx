@@ -95,6 +95,7 @@ function OverviewBody({ data }: { data: Overview }) {
             .join(' + ')}
         >
           <TopupChange current={current?.amountVnd ?? 0} previous={previous?.amountVnd ?? 0} previousMonth={previousMonth?.month ?? 0} />
+          {(current?.amountUsdCents ?? 0) > 0 || (previous?.amountUsdCents ?? 0) > 0 ? <> · {t('kpi.topupsVndOnly')}</> : null}
         </Kpi>
       </div>
 

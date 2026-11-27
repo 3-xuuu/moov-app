@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { useStudentMe } from '../useStudentMe';
+import { QUESTS_KEY, SHOP_KEY } from './keys';
 
 export type QuestBoard = components['schemas']['QuestBoard'];
 export type QuestView = components['schemas']['QuestView'];
@@ -11,8 +12,7 @@ export type WeekChest = components['schemas']['WeekChest'];
 export type ModuleChest = components['schemas']['ModuleChest'];
 export type RewardClaim = components['schemas']['RewardClaim'];
 
-/** Key bắt đầu bằng 'student' để đăng xuất xoá hết, như các query khác của app học sinh. */
-export const QUESTS_KEY = ['student', 'quests'] as const;
+export { QUESTS_KEY } from './keys';
 
 /**
  * Nhiệm vụ hôm nay, rương tuần, rương chặng chưa nhận và số dư năng lượng (`GET /api/student/quests`). Chỉ cần đăng nhập, không
@@ -56,7 +56,8 @@ export function useClaim() {
       if (target.kind === 'week') return api.post<RewardClaim>(`/api/student/chests/week/claim?week=${encodeURIComponent(target.weekStart)}`);
       return api.post<RewardClaim>(`/api/student/chests/module/${target.moduleId}/claim`);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: QUESTS_KEY }),
+    // Cửa hàng cũng hiện số dư năng lượng: nhận thưởng xong mà vào Cửa hàng bằng liên kết trong app (không tải lại trang) thì không được thấy số cũ.
+    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: QUESTS_KEY }), queryClient.invalidateQueries({ queryKey: SHOP_KEY })]),
   });
 }
 
