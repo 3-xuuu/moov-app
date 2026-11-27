@@ -33,6 +33,9 @@
     "HTTP_413": "The file is larger than the allowed limit.",
     "INSUFFICIENT_CREDIT": "The balance is too low to take off this many credits.",
     "IDEMPOTENCY_KEY_REUSED": "This request was already sent with different content. Reopen the form and try again.",
+    "PAYOUT_TOO_SMALL": "The amount is below the minimum withdrawal.",
+    "INSUFFICIENT_AI_REVENUE": "Not enough AI revenue for this request.",
+    "AI_REVENUE_NOT_FOUND": "This center has no AI revenue.",
     "DELTA_ZERO": "The number of credits must not be 0.",
     "SETTING_INVALID": "This value is not valid.",
     "SETTING_NOT_FOUND": "This setting does not exist.",
@@ -2414,6 +2417,63 @@
       "exportExpired": "This file has expired. Export again for a new one."
     },
     "wallet": {
+      "aiRevenue": {
+        "title": "AI revenue wallet ({percent}%)",
+        "earned": "Earned in total:",
+        "pending": "Waiting for Moov to transfer:",
+        "note": "When parents top up AI Credit for their child in the center's app, the center receives {percent}% of the amount. This money is in VND, not credits.",
+        "payout": "Withdraw",
+        "convert": "Convert to Pass Codes",
+        "rates": "Minimum withdrawal {min} · 1 credit = {rate} · up to {credits} credits can be converted",
+        "ledger": "AI revenue ledger",
+        "empty": "No revenue yet. When parents top up AI Credit for their child, the center receives {percent}%.",
+        "paging": "AI revenue ledger pages",
+        "prev": "Previous page",
+        "next": "Next page",
+        "page": "Page {page}/{pages}",
+        "after": "Balance after: {balance}",
+        "retry": "Retry",
+        "kind": {
+          "SHARE": "Share of AI Credit sales",
+          "PAYOUT": "Withdrawal",
+          "PAYOUT_REFUND": "Refund of a rejected withdrawal",
+          "CONVERT": "Converted to credits",
+          "ADJUST": "Moov adjustment"
+        },
+        "payouts": "Recent withdrawal requests",
+        "status": {
+          "PENDING": "Waiting for Moov",
+          "PAID": "Transferred",
+          "REJECTED": "Rejected"
+        },
+        "rejectedNote": "Reason: {note}. The money is back in the wallet",
+        "convertDialog": {
+          "title": "Convert revenue to credits",
+          "description": "At the top-up price: 1 credit = {rate}. Credits go to the code wallet right away.",
+          "credits": "Credits to convert",
+          "hint": "Up to {max} credits with the current balance.",
+          "invalid": "Enter a whole number from 1 to {max}.",
+          "cost": "{amount} is taken from the AI revenue",
+          "submit": "Convert to credits",
+          "cancel": "Cancel",
+          "done": "{credits} credits added to the wallet."
+        },
+        "payoutDialog": {
+          "title": "Withdraw AI revenue",
+          "description": "Moov transfers to the center's bank account. The amount leaves the wallet right away; if Moov rejects it, it is returned.",
+          "hint": "Check the account name and number: Moov transfers exactly to these details.",
+          "amount": "Amount to withdraw",
+          "amountHint": "From {min} to {max}.",
+          "amountInvalid": "Enter an amount from {min} to {max}.",
+          "bankName": "Bank",
+          "accountNumber": "Account number",
+          "accountNumberHint": "6 to 30 digits or letters, no spaces.",
+          "accountName": "Account holder name",
+          "submit": "Send withdrawal request",
+          "cancel": "Cancel",
+          "done": "Withdrawal request for {amount} sent. Moov will transfer and update the status here."
+        }
+      },
       "title": "Wallet & billing",
       "subtitle": "Credits are used to create activation codes. Your center sets its own price for parents and keeps all of the sales.",
       "balanceTitle": "Credit wallet (for codes)",

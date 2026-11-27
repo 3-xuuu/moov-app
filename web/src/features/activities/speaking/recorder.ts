@@ -11,6 +11,12 @@ export type Recording = { blob: Blob; durationMs: number };
  */
 export const recordLimitMs = (maxSeconds: number) => Math.max(1000, maxSeconds * 1000 - 1000);
 
+/**
+ * Định dạng api nhận (webm hoặc mp4, nhận ra theo nội dung file; không nhận Ogg). Chọn rõ thay vì để trình duyệt tự chọn: Firefox mặc định Ogg và bị
+ * api từ chối `AUDIO_INVALID`.
+ */
+const MIME_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+
 type Session = { recorder: MediaRecorder; stream: MediaStream; chunks: Blob[]; startedAt: number; timer: number; tick: number };
 
 /**
@@ -70,7 +76,20 @@ export function useRecorder() {
         stream.getTracks().forEach((track) => track.stop());
         return false;
       }
-      const recorder = new MediaRecorder(stream);
+      const mimeType = MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
+      if (!mimeType) {
+        stream.getTracks().forEach((track) => track.stop());
+        setStatus('unsupported');
+        return false;
+      }
+      let recorder: MediaRecorder;
+      try {
+        recorder = new MediaRecorder(stream, { mimeType });
+      } catch {
+        stream.getTracks().forEach((track) => track.stop());
+        setStatus('unsupported');
+        return false;
+      }
       const chunks: Blob[] = [];
       const startedAt = performance.now();
       recorder.ondataavailable = (event) => {
@@ -89,7 +108,15 @@ export function useRecorder() {
       }, limitMs);
       const tick = window.setInterval(() => setElapsed(Math.round(performance.now() - startedAt)), 200);
       session.current = { recorder, stream, chunks, startedAt, timer, tick };
-      recorder.start();
+      try {
+        recorder.start();
+      } catch {
+        // Đã mở micro mà không thu được: tắt micro và nhả phiên, để màn không kẹt ở "đang thu" và câu khác vẫn đọc được.
+        recorder.onstop = null;
+        release();
+        setStatus('unsupported');
+        return false;
+      }
       setStatus('recording');
       return true;
     },

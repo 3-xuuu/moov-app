@@ -33,6 +33,9 @@
     "HTTP_413": "File quá lớn so với giới hạn cho phép.",
     "INSUFFICIENT_CREDIT": "Số dư không đủ để trừ chừng này credit.",
     "IDEMPOTENCY_KEY_REUSED": "Yêu cầu này đã được gửi với nội dung khác. Mở lại form rồi thử lại.",
+    "PAYOUT_TOO_SMALL": "Số tiền rút nhỏ hơn mức tối thiểu.",
+    "INSUFFICIENT_AI_REVENUE": "Doanh thu AI không đủ cho yêu cầu này.",
+    "AI_REVENUE_NOT_FOUND": "Trung tâm này không có doanh thu AI.",
     "DELTA_ZERO": "Số credit cộng hoặc trừ phải khác 0.",
     "SETTING_INVALID": "Giá trị không hợp lệ.",
     "SETTING_NOT_FOUND": "Không có cài đặt này.",
@@ -2414,6 +2417,63 @@
       "exportExpired": "File đã hết hạn. Xuất lại để có file mới."
     },
     "wallet": {
+      "aiRevenue": {
+        "title": "Ví doanh thu AI ({percent}%)",
+        "earned": "Đã nhận tổng cộng:",
+        "pending": "Đang chờ Moov chuyển:",
+        "note": "Khi phụ huynh nạp AI Credit cho con ở app của trung tâm, trung tâm nhận {percent}% số tiền. Tiền này tính bằng đồng, không phải credit.",
+        "payout": "Rút tiền",
+        "convert": "Đổi sang Pass Code",
+        "rates": "Rút tối thiểu {min} · 1 credit = {rate} · đổi được tối đa {credits} credit",
+        "ledger": "Sổ doanh thu AI",
+        "empty": "Chưa có doanh thu. Khi phụ huynh nạp AI Credit cho con, trung tâm nhận {percent}%.",
+        "paging": "Trang của sổ doanh thu AI",
+        "prev": "Trang trước",
+        "next": "Trang sau",
+        "page": "Trang {page}/{pages}",
+        "after": "Số dư sau: {balance}",
+        "retry": "Thử lại",
+        "kind": {
+          "SHARE": "Phần chia từ AI Credit",
+          "PAYOUT": "Rút tiền",
+          "PAYOUT_REFUND": "Hoàn tiền rút bị từ chối",
+          "CONVERT": "Đổi sang credit",
+          "ADJUST": "Moov điều chỉnh"
+        },
+        "payouts": "Yêu cầu rút tiền gần đây",
+        "status": {
+          "PENDING": "Chờ Moov chuyển",
+          "PAID": "Đã chuyển",
+          "REJECTED": "Bị từ chối"
+        },
+        "rejectedNote": "Lý do: {note}. Tiền đã hoàn về ví",
+        "convertDialog": {
+          "title": "Đổi doanh thu sang credit",
+          "description": "Đổi theo giá nạp: 1 credit = {rate}. Credit vào ví tạo mã ngay.",
+          "credits": "Số credit muốn đổi",
+          "hint": "Tối đa {max} credit với số dư hiện tại.",
+          "invalid": "Nhập số nguyên từ 1 đến {max}.",
+          "cost": "Trừ {amount} khỏi doanh thu AI",
+          "submit": "Đổi sang credit",
+          "cancel": "Huỷ",
+          "done": "Đã đổi {credits} credit vào ví."
+        },
+        "payoutDialog": {
+          "title": "Rút tiền doanh thu AI",
+          "description": "Moov chuyển khoản vào tài khoản ngân hàng của trung tâm. Số tiền bị trừ khỏi ví ngay; nếu Moov từ chối thì được hoàn lại.",
+          "hint": "Kiểm tra kỹ tên và số tài khoản: Moov chuyển đúng theo thông tin này.",
+          "amount": "Số tiền muốn rút",
+          "amountHint": "Từ {min} đến {max}.",
+          "amountInvalid": "Nhập số tiền từ {min} đến {max}.",
+          "bankName": "Ngân hàng",
+          "accountNumber": "Số tài khoản",
+          "accountNumberHint": "6 đến 30 chữ số hoặc chữ cái, không dấu cách.",
+          "accountName": "Tên chủ tài khoản",
+          "submit": "Gửi yêu cầu rút",
+          "cancel": "Huỷ",
+          "done": "Đã gửi yêu cầu rút {amount}. Moov sẽ chuyển khoản và cập nhật trạng thái ở đây."
+        }
+      },
       "title": "Ví & Thanh toán",
       "subtitle": "Credit dùng để tạo mã kích hoạt. Trung tâm tự định giá bán mã cho phụ huynh và giữ toàn bộ tiền bán.",
       "balanceTitle": "Ví credit (tạo mã)",

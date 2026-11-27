@@ -12,11 +12,12 @@ import { formatLocalDate, minTopupState } from '@/shared/minTopup';
 import { topupRef } from '@/shared/topupRef';
 import { useReplaceQuery } from '@/shared/useReplaceQuery';
 import { LEDGER_PAGE_SIZE, LEDGER_TYPES, useLedger, useWallet, type LedgerRow, type LedgerType, type Wallet } from './queries';
+import { AiRevenueCard } from './AiRevenueCard';
 import { TopupStatus } from './TopupStatus';
 
 /**
  * Ví & Thanh toán (Figma V5-02; api `GET /api/admin/wallet`, `/ledger`): số dư, nạp và dùng trong tháng, mức nạp tối thiểu,
- * sổ credit lọc theo loại. Khác Figma: không có ví AI (GĐ2) mà là thẻ mức nạp tối thiểu; chưa có "Tải sao kê" (api chưa có).
+ * sổ credit lọc theo loại, và ví doanh thu AI (`AiRevenueCard`: rút tiền, đổi sang credit). Thêm so với Figma: thẻ mức nạp tối thiểu; chưa có "Tải sao kê" (api chưa có).
  * Bộ lọc, trang và đơn vừa nạp nằm trên URL (`?type=&page=&order=`): VNPAY trả về `?order=` qua trang kết quả của trang Moov.
  */
 export function WalletScreen() {
@@ -55,6 +56,7 @@ export function WalletScreen() {
             <BalanceCard wallet={wallet.data} />
             {(wallet.data.minTopup?.periodCredits ?? 0) > 0 ? <MinTopupCard wallet={wallet.data} /> : null}
           </div>
+          <AiRevenueCard />
         </>
       )}
 

@@ -149,3 +149,17 @@ export function grantAiCredit(slug: string, credits: number): void {
        INSERT INTO ai_credit_ledger (student_id, center_id, entry_type, delta, balance_after, idempotency_key)
        SELECT student_id, center_id, 'ADJUST', ${credits}, balance, 'e2e:' || gen_random_uuid() FROM w`);
 }
+
+/**
+ * Cộng doanh thu AI cho trung tâm như một phần chia (SHARE) từ tiền phụ huynh nạp AI Credit, đi thẳng vào DB dev: thật ra tiền này chỉ đến từ cổng
+ * thanh toán (không thể trả thật ở e2e).
+ */
+export function grantAiRevenue(slug: string, vnd: number): void {
+  if (!/^[a-z0-9-]+$/.test(slug) || !Number.isInteger(vnd) || vnd <= 0) throw new Error('slug hoặc số tiền lạ');
+  sql(`WITH c AS (SELECT id FROM centers WHERE slug = '${slug}'),
+            r AS (INSERT INTO center_ai_revenue (center_id, balance_vnd, earned_vnd) SELECT id, ${vnd}, ${vnd} FROM c
+                  ON CONFLICT (center_id) DO UPDATE SET balance_vnd = center_ai_revenue.balance_vnd + ${vnd}, earned_vnd = center_ai_revenue.earned_vnd + ${vnd}
+                  RETURNING center_id, balance_vnd)
+       INSERT INTO center_ai_revenue_ledger (center_id, entry_type, delta_vnd, balance_after, idempotency_key)
+       SELECT center_id, 'SHARE', ${vnd}, balance_vnd, 'e2e:' || gen_random_uuid() FROM r`);
+}
