@@ -456,7 +456,14 @@ class TopupService {
 
     Outcome settlePaypalWebhook(String paypalOrderId) {
         PaymentGateway.Result result = paypalState(paypalOrderId);
-        return self.settle(result.orderRef(), result, "PAYPAL_WEBHOOK");
+        // `orderRef` chỉ có khi PayPal trả đơn đủ thông tin (SUCCESS); kết quả chưa rõ hay không tìm thấy thì không có: tìm đơn của ta theo mã
+        // đơn PayPal, như đối soát, để đơn bỏ dở vẫn được chốt (hết hạn, huỷ) thay vì kẹt PENDING tới lượt đối soát sau.
+        String ref = result.orderRef();
+        if (ref == null || ref.isBlank()) {
+            ref = jdbc.sql("SELECT id FROM topup_orders WHERE provider = 'PAYPAL' AND provider_ref = :ref").param("ref", paypalOrderId)
+                    .query(UUID.class).optional().map(id -> id.toString().replace("-", "")).orElse(null);
+        }
+        return self.settle(ref, result, "PAYPAL_WEBHOOK");
     }
 
     /**

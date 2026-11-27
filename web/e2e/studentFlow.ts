@@ -6,7 +6,7 @@ import { ownerOfNewCenter, unique } from './helpers';
  * Trung tâm mới, một khoá 1 chặng 1 bài `questions` câu trắc nghiệm (đáp án đúng luôn là "Blue"), một học sinh đã kích hoạt mã và
  * đăng nhập. Dùng chung cho các e2e của app học sinh cần "một em đã có khoá".
  */
-export async function studentWithCourse(page: Page, browser: Browser, questions = 5, withFlashcards = false, withHints = false) {
+export async function studentWithCourse(page: Page, browser: Browser, questions = 5, withFlashcards = false, withHints = false, withSpeaking = false) {
   const center = await ownerOfNewCenter(page);
   grantCredits(center.slug, 10);
   const origin = new URL(page.url()).origin;
@@ -23,6 +23,13 @@ export async function studentWithCourse(page: Page, browser: Browser, questions 
       type: 'FLASHCARD',
       title: 'Animals',
       content: { cards: [{ front: 'giraffe', back: 'hươu cao cổ' }, { front: 'zebra', back: 'ngựa vằn' }] },
+    });
+  }
+  if (withSpeaking) {
+    await post(`/courses/${course.id}/lessons/${tree.modules[0].lessons[0].id}/activities`, {
+      type: 'SPEAKING',
+      title: 'Read aloud',
+      content: { sentences: [{ id: 's1', text: 'The giraffe is tall' }] },
     });
   }
   for (let i = 1; i <= questions; i++) {
@@ -42,7 +49,7 @@ export async function studentWithCourse(page: Page, browser: Browser, questions 
   const [code] = availableCodes(center.slug);
 
   const email = `${unique('hs')}@example.com`;
-  const student = await (await browser.newContext({ locale: 'vi-VN', viewport: page.viewportSize() ?? { width: 390, height: 844 } })).newPage();
+  const student = await (await browser.newContext({ locale: 'vi-VN', permissions: ['microphone'], viewport: page.viewportSize() ?? { width: 390, height: 844 } })).newPage();
   const home = `http://${center.slug}.app.localhost:3000`;
   await student.goto(`${home}/activate?code=${code}`);
   await student.getByLabel('Email', { exact: true }).fill(email);

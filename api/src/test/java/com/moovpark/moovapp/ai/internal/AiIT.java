@@ -179,6 +179,7 @@ class AiIT {
         mvc.perform(get("/api/student/courses/" + course + "/activities/" + fill + "/hints").header("X-Forwarded-Host", host("a")).cookie(anna.cookies()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.hints.length()").value(3)).andExpect(jsonPath("$.stepsLeft").value(0));
         verify(gateway, times(3)).hint(any(), any());
+        mvc.perform(get("/api/student/courses/" + UUID.randomUUID() + "/activities/" + fill + "/hints").header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isNotFound());
         // Gợi ý trước của bài đi cùng các bước sau.
         org.mockito.ArgumentCaptor<AiGateway.HintInput> third = org.mockito.ArgumentCaptor.forClass(AiGateway.HintInput.class);
         verify(gateway, times(3)).hint(any(), third.capture());

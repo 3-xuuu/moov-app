@@ -64,7 +64,8 @@ export function useSetPin() {
       await api.post<unknown>('/api/student/parent/pin', input);
       await api.post<{ expiresAt?: string }>('/api/student/parent/unlock', { pin: input.pin });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: PARENT_KEY }),
+    // Cả khi mở khoá lỗi: PIN đã được lưu ở lời gọi đầu, nên màn phải sang ô nhập PIN chứ không kẹt ở form đặt PIN (mã OTP đã dùng).
+    onSettled: () => queryClient.invalidateQueries({ queryKey: PARENT_KEY }),
   });
 }
 

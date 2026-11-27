@@ -4157,6 +4157,8 @@ export interface components {
             pronunciationCost?: number;
             /** Format: int32 */
             hintMaxSteps?: number;
+            /** Format: int32 */
+            audioMaxSeconds?: number;
         };
         AiCreditView: {
             /** Format: int32 */

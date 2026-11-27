@@ -364,7 +364,7 @@ function ExamTake({ courseId, initial, onDone }: { courseId: string; initial: Ex
               <section aria-label={t('questionsLabel')} className={`flex flex-col gap-4 ${materials.length > 0 ? '' : 'lg:col-span-2 lg:mx-auto lg:w-full lg:max-w-[880px]'}`}>
                 {items.map((activity) => {
                   const number = questions.findIndex((question) => question.activity.id === activity.id) + 1;
-                  return <Question key={activity.id} number={number} activity={activity} initial={initial} answered={answered.has(activity.id ?? '')} flagged={flagged.has(activity.id ?? '')} onFlag={toggleFlag} onChange={change} />;
+                  return <Question key={activity.id} number={number} courseId={courseId} activity={activity} initial={initial} answered={answered.has(activity.id ?? '')} flagged={flagged.has(activity.id ?? '')} onFlag={toggleFlag} onChange={change} />;
                 })}
                 {items.length === 0 ? <p className={`p-5 text-site-muted ${CARD}`}>{t('noQuestions')}</p> : null}
               </section>
@@ -442,6 +442,7 @@ function ExamTake({ courseId, initial, onDone }: { courseId: string; initial: Ex
 
 function Question({
   number,
+  courseId,
   activity,
   initial,
   answered,
@@ -450,6 +451,7 @@ function Question({
   onChange,
 }: {
   number: number;
+  courseId: string;
   activity: ExamActivity;
   initial: ExamState;
   answered: boolean;
@@ -484,7 +486,7 @@ function Question({
           <FlagIcon filled={flagged} />
         </button>
       </div>
-      {parsed ? <ActivityPlayer activity={parsed} initial={parseAnswer(initial.answers?.[id])} onChange={(answer) => onChange(id, answer)} /> : <Notice tone="error">{t('unsupported')}</Notice>}
+      {parsed ? <ActivityPlayer activity={parsed} initial={parseAnswer(initial.answers?.[id])} onChange={(answer) => onChange(id, answer)} speaking={{ courseId, activityId: id, examAttemptId: initial.attemptId }} /> : <Notice tone="error">{t('unsupported')}</Notice>}
     </article>
   );
 }

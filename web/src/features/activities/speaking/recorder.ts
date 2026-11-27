@@ -1,0 +1,105 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+export type RecorderStatus = 'idle' | 'recording' | 'unsupported' | 'denied';
+export type Recording = { blob: Blob; durationMs: number };
+
+/**
+ * Trần thu âm tính từ `ai.audio_max_seconds` (setting của Moov, api từ chối file dài hơn; `GET /api/student/ai/status` trả `audioMaxSeconds`): tự
+ * dừng sớm hơn một giây để độ trễ dừng của trình duyệt không làm file vượt trần.
+ */
+export const recordLimitMs = (maxSeconds: number) => Math.max(1000, maxSeconds * 1000 - 1000);
+
+type Session = { recorder: MediaRecorder; stream: MediaStream; chunks: Blob[]; startedAt: number; timer: number; tick: number };
+
+/**
+ * Thu âm bằng micro của trình duyệt (MediaRecorder: webm trên Chrome và Firefox, mp4 trên Safari; api nhận cả hai theo nội dung file).
+ * Âm thanh chỉ nằm trong bộ nhớ tới khi gửi đi chấm; api không lưu. `start` trả true khi đã bắt đầu thu (false: micro bị từ chối hay trình duyệt không hỗ trợ) và nhận hàm gọi khi thu xong
+ * (do bấm dừng hay hết giờ), kèm `null` khi không thu được gì. Rời màn hình giữa chừng thì tắt micro ngay và bỏ bản thu.
+ */
+export function useRecorder() {
+  const [status, setStatus] = useState<RecorderStatus>('idle');
+  const [elapsed, setElapsed] = useState(0);
+  const session = useRef<Session | null>(null);
+  // `getUserMedia` có thể chờ người dùng bấm cho phép: trong lúc đó chưa có phiên, nên cần cờ riêng để bấm đúp không mở hai micro và để biết màn đã đóng.
+  const starting = useRef(false);
+  const mounted = useRef(false);
+
+  const release = useCallback(() => {
+    const current = session.current;
+    if (!current) return;
+    session.current = null;
+    window.clearTimeout(current.timer);
+    window.clearInterval(current.tick);
+    current.stream.getTracks().forEach((track) => track.stop());
+  }, []);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      const current = session.current;
+      if (current) {
+        current.recorder.onstop = null;
+        if (current.recorder.state !== 'inactive') current.recorder.stop();
+      }
+      release();
+    };
+  }, [release]);
+
+  const start = useCallback(
+    async (onFinish: (recording: Recording | null) => void, limitMs: number): Promise<boolean> => {
+      if (session.current || starting.current) return false;
+      if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+        setStatus('unsupported');
+        return false;
+      }
+      let stream: MediaStream;
+      starting.current = true;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch {
+        starting.current = false;
+        setStatus('denied');
+        return false;
+      }
+      starting.current = false;
+      if (!mounted.current) {
+        // Em rời màn hình trong lúc chờ quyền micro: tắt micro, không thu và không chấm (chấm trừ AI Credit).
+        stream.getTracks().forEach((track) => track.stop());
+        return false;
+      }
+      const recorder = new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      const startedAt = performance.now();
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) chunks.push(event.data);
+      };
+      recorder.onstop = () => {
+        const durationMs = Math.round(performance.now() - startedAt);
+        const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+        release();
+        setStatus('idle');
+        setElapsed(0);
+        onFinish(blob.size > 0 ? { blob, durationMs } : null);
+      };
+      const timer = window.setTimeout(() => {
+        if (recorder.state !== 'inactive') recorder.stop();
+      }, limitMs);
+      const tick = window.setInterval(() => setElapsed(Math.round(performance.now() - startedAt)), 200);
+      session.current = { recorder, stream, chunks, startedAt, timer, tick };
+      recorder.start();
+      setStatus('recording');
+      return true;
+    },
+    [release],
+  );
+
+  const stop = useCallback(() => {
+    const recorder = session.current?.recorder;
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+  }, []);
+
+  return { status, elapsed, start, stop };
+}

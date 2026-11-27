@@ -1,3 +1,4 @@
+import type { SpeakingContext } from '@/features/student/ui/ai/ai';
 import type { Activity, Answer, Feedback } from './types';
 
 /**
@@ -10,6 +11,8 @@ export type PlayerProps<K extends Activity['type']> = {
   onChange: (answer: Answer | null) => void;
   /** Câu trả lời đã lưu (đề thi mở lại sau khi tải trang): player bắt đầu từ đó. Player có câu trả lời dùng nó (CONTENT, FLASHCARD không có gì để khôi phục). */
   initial?: Answer | null;
+  /** Chỉ SPEAKING dùng: bài này thuộc khoá nào (và lần thi nào) để chấm phát âm. Không có thì player chỉ cho nghe, không thu âm (xem trước ở Studio và Kho Moov). */
+  speaking?: SpeakingContext;
 };
 
 /**
@@ -24,6 +27,9 @@ export function defaultAnswer(activity: Activity): Answer | null {
       return activity.cards.length <= 1 ? {} : null;
     case 'ORDER':
       return { itemIds: activity.items.map((item) => item.id) };
+    // Điểm của từng câu do api giữ (chấm lúc em đọc), nộp bài luôn là `{}`; em chưa đọc câu nào thì điểm 0.
+    case 'SPEAKING':
+      return {};
     default:
       return null;
   }

@@ -69,7 +69,9 @@ class HintService {
     }
 
     /** Các gợi ý em đã nhận cho bài này (app dựng lại bảng gợi ý khi làm lại bài hay mở lại bài) và số bước còn lại. Không gọi AI, không trừ credit. */
-    AiStudentController.AiHintsGivenView given(UUID studentId, UUID centerId, UUID activityId) {
+    AiStudentController.AiHintsGivenView given(UUID studentId, UUID centerId, UUID courseId, UUID activityId) {
+        enrollments.find(studentId, centerId, courseId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học."));
+        published.hintContext(centerId, courseId, activityId, null).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."));
         List<String> hints = store.previousHints(studentId, centerId, activityId);
         return new AiStudentController.AiHintsGivenView(hints, Math.max(0, settings.getInt("ai.hint_max_steps") - hints.size()));
     }

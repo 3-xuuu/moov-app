@@ -65,8 +65,8 @@ export function useClaim() {
   });
 }
 
-/** Loại nhiệm vụ có chỗ để đi làm ngay. Luyện nói chờ Moov AI (U12): chưa có đường dẫn thì không hiện nút. */
+/** Loại nhiệm vụ có chỗ để đi làm ngay. Luyện nói: bài Nói nằm trong các bài học trên bản đồ (chưa có danh sách riêng), nên cũng về bản đồ. */
 export function questHref(kind: string | undefined): string | null {
   if (kind === 'REVIEW_WRONG_WORDS') return '/vocab?filter=WRONG';
-  return kind === 'LESSONS_DONE' || kind === 'CORRECT_STREAK' ? '/map' : null;
+  return kind === 'LESSONS_DONE' || kind === 'CORRECT_STREAK' || kind === 'SPEAKING' ? '/map' : null;
 }

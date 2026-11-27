@@ -10,6 +10,7 @@ import { useStudentMe } from '../useStudentMe';
 export type AiStatus = components['schemas']['AiStatusView'];
 export type AiHint = components['schemas']['AiHintView'];
 export type AiHintsGiven = components['schemas']['AiHintsGivenView'];
+export type AiPronunciation = components['schemas']['AiPronunciationView'];
 export type AiCredit = components['schemas']['AiCreditView'];
 export type AiPack = components['schemas']['Pack'];
 export type PayLinkCreated = components['schemas']['PayLinkCreated'];
@@ -53,6 +54,31 @@ export function useAiHint(courseId: string, activityId: string) {
     mutationFn: (input: { step: number; requestId: string }) => api.post<AiHint>(`/api/student/courses/${courseId}/activities/${activityId}/hints`, input),
     // Dùng AI trừ credit (hoặc hoàn khi lỗi): số dư ở mọi nơi đổi.
     onSettled: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),
+  });
+}
+
+/** Bài luyện nói đang chấm: khoá học, bài, và lần thi nếu câu nằm trong đề (điểm của đề lưu riêng khỏi điểm luyện). */
+export type SpeakingContext = { courseId: string; activityId: string; examAttemptId?: string };
+
+/**
+ * Chấm một câu đọc: gửi file thu âm lên (multipart, tham số ở query; api không lưu âm thanh). Mỗi lượt là mã mới: lượt chấm trừ AI Credit, hoàn
+ * khi AI lỗi. Điểm tốt nhất của câu do api giữ (`best`); nộp bài đọc điểm đó, không tin client.
+ */
+export function useAiPronunciation(context: SpeakingContext) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ itemId, recording }: { itemId: string; recording: { blob: Blob; durationMs: number } }) => {
+      const query = new URLSearchParams({ requestId: crypto.randomUUID(), courseId: context.courseId, activityId: context.activityId, itemId, durationMs: String(recording.durationMs) });
+      if (context.examAttemptId) query.set('examAttemptId', context.examAttemptId);
+      const form = new FormData();
+      form.append('audio', recording.blob, recording.blob.type.includes('mp4') ? 'speech.m4a' : 'speech.webm');
+      return api.postForm<AiPronunciation>(`/api/student/ai/pronunciation?${query.toString()}`, form);
+    },
+    // Số dư đổi (hoặc hoàn); điểm đạt ngưỡng cộng nhiệm vụ luyện nói.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['student', 'quests'] });
+      void queryClient.invalidateQueries({ queryKey: AI_KEY });
+    },
   });
 }
 

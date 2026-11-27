@@ -4,6 +4,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useAiStatus } from '../ai/ai';
 import { useStudentMe } from '../useStudentMe';
 import { CenterSwitcher } from './CenterSwitcher';
 import { BellIcon, HomeIcon, MapIcon, QuestIcon, TrophyIcon } from './icons';
@@ -116,6 +117,7 @@ export function StatChips() {
   const format = useFormatter();
   const progress = useStudentProgress();
   const quests = useStudentQuests();
+  const ai = useAiStatus();
   if (!progress.data) return null;
   const chip = 'flex h-11 items-center gap-1.5 rounded-xl border-2 border-site-lift bg-site-paper-2 pr-3 pl-1.5 font-display text-[15px] font-bold text-site-ink';
   const energy = quests.data?.energyBalance;
@@ -136,6 +138,14 @@ export function StatChips() {
           <img src="/site/icon-energy.webp" alt="" width={30} height={30} className="size-[30px]" />
           <span className="num">{format.number(energy)}</span>
           <span className="sr-only">{t('energyLabel')}</span>
+        </Link>
+      ) : null}
+      {/* AI Credit chỉ hiện khi AI bật và phụ huynh cho dùng; tiền là của bố mẹ nên chip dẫn tới chế độ phụ huynh (nạp ở đó). */}
+      {ai.data?.enabled && ai.data.parentAllowed ? (
+        <Link href="/parent" className={`${chip} ${FOCUS}`} title={t('aiCreditTitle')}>
+          <img src="/site/icon-gem.webp" alt="" width={30} height={30} className="size-[30px]" />
+          <span className="num">{format.number(ai.data.balance ?? 0)}</span>
+          <span className="sr-only">{t('aiCreditLabel')}</span>
         </Link>
       ) : null}
     </>

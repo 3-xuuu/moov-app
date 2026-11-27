@@ -471,8 +471,24 @@
       },
       "writing": {
         "label": "Your writing",
-        "count": "{n, plural, one {# word} other {# words}}",
+        "count": "{n} words",
         "countMax": "{n}/{max} words"
+      },
+      "speaking": {
+        "off": "Speaking practice has no score right now. You can still listen and read aloud to practise.",
+        "cost": "Each reading costs {cost} AI Credit. The best score of each sentence is kept.",
+        "listen": "Listen to sentence {n}",
+        "record": "Tap to speak",
+        "again": "Read again",
+        "stop": "Stop ({seconds}/{max} s)",
+        "scoring": "Scoring…",
+        "recording": "Recording",
+        "denied": "The microphone is not available. Allow the microphone in your browser and try again.",
+        "unsupported": "This browser cannot record. Try another browser.",
+        "score": "Score: {score}",
+        "best": "Best: {best}",
+        "weakWords": "Words to practise",
+        "allGood": "You said every word clearly."
       }
     },
     "worlds": {
@@ -563,7 +579,9 @@
       "levelTitle": "Level ({xp} experience points)",
       "levelLabel": "level, {xp} experience points",
       "energyTitle": "Energy",
-      "energyLabel": "energy"
+      "energyLabel": "energy",
+      "aiCreditTitle": "AI Credit",
+      "aiCreditLabel": "AI Credit"
     },
     "me": {
       "title": "Me",

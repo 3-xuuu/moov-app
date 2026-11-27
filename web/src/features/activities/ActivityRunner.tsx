@@ -20,6 +20,7 @@ import { MatchPlayer } from './match/Player';
 import { McqPlayer } from './mcq/Player';
 import { NumericPlayer } from './numeric/Player';
 import { OrderPlayer } from './order/Player';
+import { SpeakingPlayer } from './speaking/Player';
 import { defaultAnswer } from './player';
 import { parseActivity, parseFeedback, type Activity, type Answer, type Feedback } from './types';
 
@@ -163,6 +164,7 @@ function Attempt({
       {activity.type === 'ORDER' ? <OrderPlayer {...props} activity={activity} /> : null}
       {activity.type === 'NUMERIC' ? <NumericPlayer {...props} activity={activity} /> : null}
       {activity.type === 'DIALOGUE' ? <DialoguePlayer {...props} activity={activity} /> : null}
+      {activity.type === 'SPEAKING' ? <SpeakingPlayer {...props} activity={activity} speaking={{ courseId, activityId }} /> : null}
 
       {submit.isError ? <StudentError error={submit.error} onResolved={() => submit.reset()} /> : null}
 

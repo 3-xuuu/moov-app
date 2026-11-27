@@ -8,7 +8,9 @@ import { MatchPlayer } from './match/Player';
 import { McqPlayer } from './mcq/Player';
 import { NumericPlayer } from './numeric/Player';
 import { OrderPlayer } from './order/Player';
+import { SpeakingPlayer } from './speaking/Player';
 import { WritingPlayer } from './writing/Player';
+import type { SpeakingContext } from '@/features/student/ui/ai/ai';
 import type { Activity, Answer } from './types';
 
 /**
@@ -16,7 +18,18 @@ import type { Activity, Answer } from './types';
  * AGENTS.md mục "Làm bài thi") và ở xem trước bài của Kho Moov (bài đã bỏ đáp án, không nộp). Player báo câu trả lời qua
  * `onChange` (null khi chưa đủ định dạng: api chỉ nhận câu trả lời đủ).
  */
-export function ActivityPlayer({ activity, initial, onChange }: { activity: Activity; initial: Answer | null; onChange: (answer: Answer | null) => void }) {
+export function ActivityPlayer({
+  activity,
+  initial,
+  onChange,
+  speaking,
+}: {
+  activity: Activity;
+  initial: Answer | null;
+  onChange: (answer: Answer | null) => void;
+  /** Chỉ bài SPEAKING: khoá học và lần thi để chấm phát âm; không có thì chỉ nghe mẫu (xem trước). */
+  speaking?: SpeakingContext;
+}) {
   const props = { feedback: null, onChange, initial };
   switch (activity.type) {
     case 'CONTENT':
@@ -37,5 +50,7 @@ export function ActivityPlayer({ activity, initial, onChange }: { activity: Acti
       return <DialoguePlayer {...props} activity={activity} />;
     case 'WRITING':
       return <WritingPlayer {...props} activity={activity} />;
+    case 'SPEAKING':
+      return <SpeakingPlayer {...props} activity={activity} speaking={speaking} />;
   }
 }

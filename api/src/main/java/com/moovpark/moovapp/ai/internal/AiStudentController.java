@@ -48,8 +48,8 @@ import java.util.regex.Pattern;
 @RequestMapping("/api/student")
 class AiStudentController {
 
-    /** @param enabled hệ thống đang bật AI (công tắc và cổng); app ẨN mọi nút AI khi false. @param parentAllowed phụ huynh cho phép; @param balance AI Credit của em ở trung tâm này */
-    record AiStatusView(boolean enabled, boolean parentAllowed, int balance, int hintCost, int pronunciationCost, int hintMaxSteps) {
+    /** @param enabled hệ thống đang bật AI (công tắc và cổng); app ẨN mọi nút AI khi false. @param parentAllowed phụ huynh cho phép; @param balance AI Credit của em ở trung tâm này; @param audioMaxSeconds độ dài tối đa một lần đọc (setting {@code ai.audio_max_seconds}), app tự dừng thu âm trước mốc này */
+    record AiStatusView(boolean enabled, boolean parentAllowed, int balance, int hintCost, int pronunciationCost, int hintMaxSteps, int audioMaxSeconds) {
     }
 
     /** @param requestId mã do app sinh mỗi lần bấm (gửi lại khi mạng lỗi thì không trừ credit lần hai); @param step bước gợi ý em xin (1 là bước đầu, kế tiếp là số bước đã nhận cộng 1) */
@@ -110,14 +110,14 @@ class AiStudentController {
     AiStatusView status() {
         UUID studentId = currentStudent.requireId();
         return new AiStatusView(pipeline.enabled(), parentSettings.rules(studentId).aiEnabled(), wallets.balance(studentId, centerId()), settings.getInt("ai.cost_hint"),
-                settings.getInt("ai.cost_pronunciation"), settings.getInt("ai.hint_max_steps"));
+                settings.getInt("ai.cost_pronunciation"), settings.getInt("ai.hint_max_steps"), settings.getInt("ai.audio_max_seconds"));
     }
 
     /** Gợi ý em đã nhận cho bài tập này, để màn học hiện lại sau khi làm lại bài. */
     @GetMapping("/courses/{courseId}/activities/{activityId}/hints")
     AiHintsGivenView hintsGiven(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId) {
         UUID studentId = devices.requireActive(request);
-        return hints.given(studentId, centerId(), activityId);
+        return hints.given(studentId, centerId(), courseId, activityId);
     }
 
     /** Xin gợi ý cho một bài tập em vừa làm sai. */

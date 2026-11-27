@@ -473,6 +473,22 @@
         "label": "Bài viết của em",
         "count": "{n} từ",
         "countMax": "{n}/{max} từ"
+      },
+      "speaking": {
+        "off": "Luyện nói chưa có điểm lúc này. Em vẫn nghe mẫu và đọc to để luyện.",
+        "cost": "Mỗi lần đọc trừ {cost} AI Credit. Điểm cao nhất của mỗi câu được giữ lại.",
+        "listen": "Nghe mẫu câu {n}",
+        "record": "Bấm để nói",
+        "again": "Đọc lại",
+        "stop": "Dừng ({seconds}/{max} giây)",
+        "scoring": "Đang chấm…",
+        "recording": "Đang thu âm",
+        "denied": "Chưa dùng được micro. Em hãy cho phép micro trong trình duyệt rồi thử lại.",
+        "unsupported": "Trình duyệt này chưa thu âm được. Em thử trình duyệt khác nhé.",
+        "score": "Điểm: {score}",
+        "best": "Cao nhất: {best}",
+        "weakWords": "Từ cần luyện thêm",
+        "allGood": "Em đọc rất rõ từng từ."
       }
     },
     "worlds": {
@@ -563,7 +579,9 @@
       "levelTitle": "Cấp độ ({xp} điểm kinh nghiệm)",
       "levelLabel": "cấp độ, {xp} điểm kinh nghiệm",
       "energyTitle": "Năng lượng",
-      "energyLabel": "năng lượng"
+      "energyLabel": "năng lượng",
+      "aiCreditTitle": "AI Credit",
+      "aiCreditLabel": "AI Credit"
     },
     "me": {
       "title": "Em",

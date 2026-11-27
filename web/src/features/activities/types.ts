@@ -20,7 +20,8 @@ export type Activity =
   | { type: 'ORDER'; items: { id: string; text: string }[] }
   | { type: 'NUMERIC'; prompt: Block[]; unit: string | null }
   | { type: 'DIALOGUE'; partnerName: string; turns: DialogueTurn[] }
-  | { type: 'WRITING'; prompt: Block[]; maxWords: number | null };
+  | { type: 'WRITING'; prompt: Block[]; maxWords: number | null }
+  | { type: 'SPEAKING'; prompt: Block[]; sentences: { id: string; text: string; audioUrl: string | null }[] };
 
 /** Lượt hội thoại đã bỏ đáp án: lời nhân vật công khai; lượt của học sinh chỉ có các câu chọn (không có cờ đúng). */
 export type DialogueTurn =
@@ -154,6 +155,14 @@ export function parseActivity(type: string | undefined, content: unknown): Activ
     case 'WRITING': {
       const prompt = list(content.prompt, parseBlock);
       return prompt ? { type, prompt, maxWords: typeof content.maxWords === 'number' ? content.maxWords : null } : null;
+    }
+    case 'SPEAKING': {
+      const prompt = content.prompt === undefined ? [] : list(content.prompt, parseBlock);
+      const sentences = list(content.sentences, (entry) => {
+        const base = idText(entry);
+        return base && isRecord(entry) ? { id: base.id, text: base.text, audioUrl: str(entry.audioUrl) } : null;
+      });
+      return prompt && sentences ? { type, prompt, sentences } : null;
     }
     default:
       return null;
