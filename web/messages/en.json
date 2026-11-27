@@ -445,7 +445,8 @@
         "ORDER": "Ordering",
         "NUMERIC": "Number answer",
         "DIALOGUE": "Dialogue",
-        "WRITING": "Writing"
+        "WRITING": "Writing",
+        "SPEAKING": "Speaking"
       },
       "complete": {
         "title": "Lesson complete!",
@@ -1113,6 +1114,7 @@
       "hint": {
         "title": "Hint from Moov AI",
         "text": "Moov AI gives step-by-step hints, never the answer.",
+        "retry": "Retry",
         "ask": "Get a hint · {cost} AI Credit",
         "more": "A clearer hint · {cost} AI Credit",
         "step": "Hint {n}:"
@@ -2158,7 +2160,8 @@
       "ORDER": "Ordering",
       "NUMERIC": "Numeric answer",
       "DIALOGUE": "Dialogue",
-      "WRITING": "Writing"
+      "WRITING": "Writing",
+      "SPEAKING": "Speaking"
     },
     "activityEditor": {
       "problem": {
@@ -2172,7 +2175,9 @@
         "matchEmpty": "Pair {n} is missing a side.",
         "matchDuplicate": "Two right-hand sides can't be the same.",
         "orderEmpty": "Item {n} is empty.",
-        "flashcardEmpty": "Card {n} is missing its front or back."
+        "flashcardEmpty": "Card {n} is missing its front or back.",
+        "speakingEmpty": "Sentence {n} of the speaking activity is empty.",
+        "speakingCount": "A speaking activity needs 1 to 20 sentences."
       },
       "back": "← Back to course",
       "unreadable": "Couldn't read this activity. Reload the page.",
@@ -2289,6 +2294,17 @@
         },
         "markCorrect": "Choice {n} is the right answer"
       },
+      "speaking": {
+        "note": "Students read each sentence aloud and Moov AI scores the pronunciation. Students only get a score when AI is on, a parent allows it and AI Credit is left; otherwise they just practise for 0 points. The best score of each sentence counts.",
+        "prompt": "Prompt (optional)",
+        "sentence": "Sentence {n}",
+        "text": "Sentence to read",
+        "textHint": "Up to {max} characters. Students see this sentence, so there is no answer to hide.",
+        "audio": "Model voice (optional)",
+        "add": "Add sentence"
+      },
+      "autoHint": "AI hints (Auto-Hint)",
+      "autoHintHint": "When a student gets it wrong, they can ask Moov AI for step-by-step hints (using their AI Credit, never giving the answer away). Regular lessons only, not exams.",
       "writing": {
         "notGraded": "Writing is not marked automatically and scores no points. Student answers are saved for teachers to read on the Students screen.",
         "maxWords": "Maximum words",
@@ -2542,7 +2558,7 @@
       "order": {
         "checking": "Checking your top-up…",
         "pending": "Waiting for {provider} to confirm the {credits}-credit order ({amount}). This page updates on its own.",
-        "pendingLong": "VNPAY has not confirmed the {credits}-credit order yet. If you paid, the credits are added automatically once the payment is reconciled (every 5 minutes).",
+        "pendingLong": "{provider} has not confirmed the {credits}-credit order yet. If you paid, the credits are added automatically once the payment is reconciled (every 5 minutes).",
         "check": "Check again",
         "paid": "{credits} credits were added to your wallet.",
         "failed": "The {credits}-credit order was not paid or was canceled. No credits were added.",
@@ -2573,6 +2589,8 @@
         "total": "Total",
         "pay": "Pay {amount}",
         "redirectHint": "You will be sent to VNPAY. The payment link is valid for 15 minutes.",
+        "paypalHint": "PayPal account or international card",
+        "redirectHintPaypal": "You will be sent to PayPal to pay and brought back here when done.",
         "once": "Each order is credited only once, even if the gateway confirms it several times.",
         "noLink": "This order has expired. Press pay again to create a new one."
       },

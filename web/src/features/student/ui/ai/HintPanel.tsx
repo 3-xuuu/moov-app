@@ -24,6 +24,17 @@ export function HintPanel({ courseId, activityId }: { courseId: string; activity
   if (!status.data || !available) return null;
   // Chờ gợi ý đã nhận từ server: xin bước 1 khi server đã giao bước 1 sẽ bị từ chối.
   if (given.isPending) return null;
+  // Không tải được gợi ý đã nhận thì không cho xin tiếp: bước 1 mặc định sẽ bị server từ chối nếu em đã có gợi ý.
+  if (given.isError) {
+    return (
+      <section aria-label={t('hint.title')} className="rounded-2xl border-2 border-site-cyan bg-site-cyan-soft p-4">
+        <p role="alert" className="text-[15px] text-site-red-ink">{errorText(given.error)}</p>
+        <button type="button" onClick={() => void given.refetch()} className={`${BTN_NAVY} mt-3 h-11 rounded-xl text-[15px]`}>
+          {t('hint.retry')}
+        </button>
+      </section>
+    );
+  }
   const hints = given.data?.hints ?? [];
   const cost = status.data.hintCost ?? 1;
   const balance = status.data.balance ?? 0;

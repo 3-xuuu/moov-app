@@ -8,12 +8,17 @@ import { isRecord } from '../types';
  * gửi lên (`serialize` bỏ đi): api từ chối trường lạ. Số (đáp số, sai số) giữ dạng chuỗi lúc sửa để gõ dở "1," hay "-" không mất.
  */
 
-export const ACTIVITY_TYPES = ['CONTENT', 'FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC', 'DIALOGUE', 'WRITING'] as const;
+export const ACTIVITY_TYPES = ['CONTENT', 'FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC', 'DIALOGUE', 'WRITING', 'SPEAKING'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
 /** Loại thêm được vào bài học: bài viết (WRITING, không chấm) chỉ có trong đề thi (api `ActivityService.checkExamRules`). */
 export function typesFor(exam: boolean): ActivityType[] {
   return exam ? [...ACTIVITY_TYPES] : ACTIVITY_TYPES.filter((type) => type !== 'WRITING');
+}
+
+/** Loại giáo viên bật được Auto-Hint (gợi ý AI khi em làm sai): chỉ loại có đáp án máy chấm được, và chỉ ngoài đề thi (api `ActivityService.checkHint`). */
+export function isHintable(type: ActivityType, exam: boolean): boolean {
+  return !exam && (type === 'MCQ' || type === 'FILL_BLANK' || type === 'NUMERIC');
 }
 
 export function isActivityType(value: unknown): value is ActivityType {
@@ -47,7 +52,9 @@ export type EContent =
   | { type: 'NUMERIC'; prompt: EBlock[]; answer: string; tolerance: string; unit: string; explanation: string }
   | { type: 'DIALOGUE'; partnerName: string; turns: ETurn[]; explanation: string }
   // Số từ tối đa chỉ là gợi ý cho học sinh (api không chặn theo số từ); giữ chuỗi lúc gõ, trống là không giới hạn.
-  | { type: 'WRITING'; prompt: EBlock[]; maxWords: string };
+  | { type: 'WRITING'; prompt: EBlock[]; maxWords: string }
+  // Luyện nói: đề bài tuỳ chọn và các câu em đọc thành tiếng (công khai, không có đáp án); giọng mẫu của giáo viên tuỳ chọn.
+  | { type: 'SPEAKING'; prompt: EBlock[]; sentences: (Keyed & { id: string; text: string; audioMediaId: string })[] };
 
 /**
  * Một lượt của hội thoại (api `ActivityContent.Dialogue.Turn`). Lời nhân vật có `text` và audio tuỳ chọn; lượt học sinh chỉ có các
@@ -59,6 +66,9 @@ export type ETurn = Keyed & { id: string; speaker: 'PARTNER' | 'STUDENT'; text: 
 export const DIALOGUE_MAX_TURNS = 20;
 export const DIALOGUE_MAX_OPTIONS = 4;
 export const WRITING_MAX_WORDS = 2000;
+/** Khớp `ActivityContent.Speaking`: tối đa 20 câu, mỗi câu tối đa 200 ký tự. */
+export const SPEAKING_MAX_SENTENCES = 20;
+export const SPEAKING_MAX_CHARS = 200;
 
 /** Khoá cục bộ và id ngắn cho mục mới. Id mục của api là `[a-z0-9]{1,12}`: 8 ký tự hex đầu của uuid. */
 export const newKey = (): string => crypto.randomUUID();
@@ -66,6 +76,8 @@ export const newKey = (): string => crypto.randomUUID();
 /** Thẻ từ vựng trống (id để api suy từ mặt trước lúc lưu). */
 export const newCard = () => ({ _k: newKey(), id: '', front: '', back: '', phonetic: '', example: '', imageMediaId: '', audioMediaId: '' });
 export const newId = (): string => crypto.randomUUID().replaceAll('-', '').slice(0, 8);
+
+export const newSentence = () => ({ _k: newKey(), id: newId(), text: '', audioMediaId: '' });
 
 export const newTextBlock = (): EBlock => ({ _k: newKey(), type: 'TEXT', markdown: '' });
 
@@ -123,6 +135,8 @@ export function blankContent(type: ActivityType): EContent {
       return { type, partnerName: '', turns: [newTurn('PARTNER'), newTurn('STUDENT')], explanation: '' };
     case 'WRITING':
       return { type, prompt: [newTextBlock()], maxWords: '' };
+    case 'SPEAKING':
+      return { type, prompt: [], sentences: [newSentence()] };
   }
 }
 
@@ -211,6 +225,11 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
     case 'WRITING': {
       const prompt = items(raw.prompt, parseBlock);
       return prompt ? { type, prompt, maxWords: num(raw.maxWords) } : null;
+    }
+    case 'SPEAKING': {
+      const prompt = raw.prompt === undefined || raw.prompt === null ? [] : items(raw.prompt, parseBlock);
+      const sentences = items(raw.sentences, (s) => ({ _k: newKey(), id: str(s.id), text: str(s.text), audioMediaId: str(s.audioMediaId) }));
+      return prompt && sentences ? { type, prompt, sentences } : null;
     }
   }
 }
@@ -305,6 +324,11 @@ export function serialize(content: EContent): Record<string, unknown> {
       };
     case 'WRITING':
       return { prompt: wireBlocks(content.prompt), maxWords: content.maxWords.trim() === '' ? undefined : Number(content.maxWords.trim()) };
+    case 'SPEAKING':
+      return {
+        prompt: content.prompt.length > 0 ? wireBlocks(content.prompt) : undefined,
+        sentences: content.sentences.map((s) => ({ id: s.id, text: s.text.trim(), audioMediaId: orUndefined(s.audioMediaId) })),
+      };
   }
 }
 
@@ -322,6 +346,7 @@ export function blocksOf(content: EContent): EBlock[] {
     case 'MCQ':
     case 'NUMERIC':
     case 'WRITING':
+    case 'SPEAKING':
       return content.prompt;
     default:
       return [];
@@ -381,7 +406,7 @@ export function maxWordsValid(raw: string): boolean {
  * empty"). Cùng luật với `ActivityCodec` và Bean Validation ở api (api vẫn kiểm tra lại); đổi luật ở đó thì sửa cả hàm này.
  * Trả mã lỗi và số thứ tự (từ 1) của mục sai, nếu có.
  */
-export type IncompleteProblem = { code: 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty'; n?: number };
+export type IncompleteProblem = { code: 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingCount'; n?: number };
 
 const blank = (text: string): boolean => text.trim() === '';
 /** Khoá so trùng như api: NFKC, bỏ hoa thường và khoảng trắng thừa. */
@@ -421,6 +446,11 @@ export function incompleteProblem(content: EContent): IncompleteProblem | null {
     case 'FLASHCARD': {
       const empty = content.cards.findIndex((card) => blank(card.front) || blank(card.back));
       return empty >= 0 ? { code: 'flashcardEmpty', n: empty + 1 } : null;
+    }
+    case 'SPEAKING': {
+      if (content.sentences.length < 1 || content.sentences.length > SPEAKING_MAX_SENTENCES) return { code: 'speakingCount' };
+      const empty = content.sentences.findIndex((sentence) => blank(sentence.text));
+      return empty >= 0 ? { code: 'speakingEmpty', n: empty + 1 } : null;
     }
     default:
       return null;

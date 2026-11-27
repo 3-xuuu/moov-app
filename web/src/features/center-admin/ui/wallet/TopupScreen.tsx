@@ -78,6 +78,7 @@ function TopupForm({ options, wallet }: { options: TopupOptions; wallet: Wallet 
   const packages = [...(options.packages ?? [])].sort((a, b) => a - b);
   // Giá và tiền tệ theo cổng của trung tâm (VNPAY: đồng; PayPal: cent USD), không luôn là VND: trung tâm ngoài Việt Nam trả USD.
   const currency = options.currency ?? 'VND';
+  const paypal = options.provider === 'PAYPAL';
   const unit = currency === 'VND' ? (options.unitPrice ?? options.vndPerCredit ?? 0) : (options.unitPrice ?? 0) / 100;
   const money = (value: number) => format.number(value, { style: 'currency', currency });
   const min = wallet.minTopup;
@@ -155,14 +156,14 @@ function TopupForm({ options, wallet }: { options: TopupOptions; wallet: Wallet 
 
         <fieldset className={CARD}>
           <legend className="float-left mb-4 w-full text-base font-semibold">{t('step2')}</legend>
-          {/* Một cổng duy nhất ở GĐ1: hiện như lựa chọn đã chọn sẵn để người dùng biết sẽ sang trang nào. */}
+          {/* Một cổng theo nước thanh toán của trung tâm (VNPAY hoặc PayPal): hiện như lựa chọn đã chọn sẵn để người dùng biết sẽ sang trang nào. */}
           <div className="clear-left flex items-center gap-3 rounded-[10px] border-[1.5px] border-primary p-3.5 shadow-[0_0_0_3px_var(--accent-track)] sm:max-w-[420px]">
             <span aria-hidden="true" className="grid h-7 w-10 shrink-0 place-items-center rounded-md bg-raised text-xs font-extrabold text-accent">
-              VN
+              {paypal ? 'PP' : 'VN'}
             </span>
             <span>
-              <b className="block text-sm font-semibold">VNPAY</b>
-              <span className="block text-xs text-muted">{t('vnpayHint')}</span>
+              <b className="block text-sm font-semibold">{paypal ? 'PayPal' : 'VNPAY'}</b>
+              <span className="block text-xs text-muted">{paypal ? t('paypalHint') : t('vnpayHint')}</span>
             </span>
           </div>
         </fieldset>
@@ -205,7 +206,7 @@ function TopupForm({ options, wallet }: { options: TopupOptions; wallet: Wallet 
         <Button type="submit" variant="credit" pending={create.isPending || leaving} className="mt-5 h-12 w-full text-[15px]">
           {t('pay', { amount: money(amount) })}
         </Button>
-        <p className="mt-3 text-[13px] text-muted">{t('redirectHint')}</p>
+        <p className="mt-3 text-[13px] text-muted">{paypal ? t('redirectHintPaypal') : t('redirectHint')}</p>
         <p className="mt-2 text-[13px] text-muted">{t('once')}</p>
       </section>
     </form>

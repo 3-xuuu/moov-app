@@ -445,7 +445,8 @@
         "ORDER": "Sắp xếp",
         "NUMERIC": "Điền đáp số",
         "DIALOGUE": "Hội thoại",
-        "WRITING": "Bài viết"
+        "WRITING": "Bài viết",
+        "SPEAKING": "Luyện nói"
       },
       "complete": {
         "title": "Hoàn thành bài học!",
@@ -1113,6 +1114,7 @@
       "hint": {
         "title": "Gợi ý từ Moov AI",
         "text": "Moov AI gợi ý từng bước, không nói thẳng đáp án.",
+        "retry": "Thử lại",
         "ask": "Xin gợi ý · {cost} AI Credit",
         "more": "Gợi ý rõ hơn · {cost} AI Credit",
         "step": "Gợi ý {n}:"
@@ -2158,7 +2160,8 @@
       "ORDER": "Sắp xếp thứ tự",
       "NUMERIC": "Điền đáp số",
       "DIALOGUE": "Hội thoại",
-      "WRITING": "Bài viết"
+      "WRITING": "Bài viết",
+      "SPEAKING": "Luyện nói"
     },
     "activityEditor": {
       "problem": {
@@ -2172,7 +2175,9 @@
         "matchEmpty": "Cặp {n} còn thiếu một vế.",
         "matchDuplicate": "Hai vế phải không được giống nhau.",
         "orderEmpty": "Mục {n} còn trống.",
-        "flashcardEmpty": "Thẻ {n} còn thiếu mặt trước hoặc mặt sau."
+        "flashcardEmpty": "Thẻ {n} còn thiếu mặt trước hoặc mặt sau.",
+        "speakingEmpty": "Câu {n} của bài luyện nói còn trống.",
+        "speakingCount": "Bài luyện nói cần từ 1 đến 20 câu."
       },
       "back": "← Về khoá học",
       "unreadable": "Không đọc được nội dung bài tập này. Hãy tải lại trang.",
@@ -2289,6 +2294,17 @@
         },
         "markCorrect": "Câu {n} là câu đúng"
       },
+      "speaking": {
+        "note": "Học sinh đọc từng câu thành tiếng, Moov AI chấm phát âm. Học sinh chỉ có điểm khi AI bật, phụ huynh cho dùng và còn AI Credit; không thì em chỉ luyện, 0 điểm. Bài được chấm theo điểm cao nhất của từng câu.",
+        "prompt": "Đề bài (tuỳ chọn)",
+        "sentence": "Câu {n}",
+        "text": "Câu học sinh đọc",
+        "textHint": "Tối đa {max} ký tự. Học sinh thấy câu này, nên không có đáp án nào để giấu.",
+        "audio": "Giọng mẫu (tuỳ chọn)",
+        "add": "Thêm câu"
+      },
+      "autoHint": "Gợi ý AI (Auto-Hint)",
+      "autoHintHint": "Khi học sinh làm sai, em có thể xin gợi ý từng bậc từ Moov AI (trừ AI Credit của em, không bao giờ nói thẳng đáp án). Chỉ có ở bài học thường, không có trong đề thi.",
       "writing": {
         "notGraded": "Bài viết không chấm tự động và không có điểm. Bài của học sinh được lưu để giáo viên đọc ở màn Học sinh.",
         "maxWords": "Số từ tối đa",
@@ -2542,7 +2558,7 @@
       "order": {
         "checking": "Đang kiểm tra đơn nạp…",
         "pending": "Đang chờ {provider} xác nhận đơn {credits} credit ({amount}). Trang tự cập nhật.",
-        "pendingLong": "VNPAY chưa xác nhận đơn {credits} credit. Nếu bạn đã thanh toán, credit sẽ tự được cộng khi hệ thống đối soát xong (mỗi 5 phút).",
+        "pendingLong": "{provider} chưa xác nhận đơn {credits} credit. Nếu bạn đã thanh toán, credit sẽ tự được cộng khi hệ thống đối soát xong (mỗi 5 phút).",
         "check": "Kiểm tra lại",
         "paid": "Đã cộng {credits} credit vào ví.",
         "failed": "Đơn {credits} credit chưa thanh toán thành công hoặc đã huỷ. Chưa có credit nào được cộng.",
@@ -2573,6 +2589,8 @@
         "total": "Thanh toán",
         "pay": "Thanh toán {amount}",
         "redirectHint": "Bạn sẽ được chuyển sang trang VNPAY. Link thanh toán có hạn 15 phút.",
+        "paypalHint": "Tài khoản PayPal hoặc thẻ quốc tế",
+        "redirectHintPaypal": "Bạn sẽ được chuyển sang trang PayPal để thanh toán và quay lại đây sau khi xong.",
         "once": "Mỗi đơn chỉ được cộng credit một lần, kể cả khi cổng thanh toán gửi xác nhận nhiều lần.",
         "noLink": "Đơn này đã hết hạn thanh toán. Bấm lại để tạo đơn mới."
       },

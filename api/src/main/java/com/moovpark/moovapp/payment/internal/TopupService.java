@@ -165,9 +165,6 @@ class TopupService {
         // Dùng giá trị cũ thì đơn VNPAY/VND có thể được chèn cho trung tâm vừa đổi sang PayPal.
         String country = jdbc.sql("SELECT billing_country FROM centers WHERE id = :id").param("id", context.centerId()).query(String.class).single();
         String provider = providerOf(country);
-        if (!configured(provider)) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp credit chưa được bật.");
-        }
         Optional<Row> existing = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE center_id = :center AND request_id = :request")
                 .param("center", context.centerId()).param("request", requestId).query(TopupService::mapRow).optional();
         if (existing.isPresent() && !CENTER_CREDIT.equals(existing.get().kind())) {
@@ -176,6 +173,10 @@ class TopupService {
         }
         if (existing.isPresent()) {
             return replay(context, existing.get(), credits, clientIp);
+        }
+        // Chỉ đơn MỚI cần cổng của nước hiện tại đã cấu hình; gửi lặp đơn cũ (của cổng khác sau khi đổi nước) vẫn trả đơn đó.
+        if (!configured(provider)) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp credit chưa được bật.");
         }
         if (!packages().contains(credits)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PACKAGE", "Mức nạp này không có trong danh sách.");

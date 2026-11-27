@@ -79,7 +79,7 @@ export function TopupStatus({ orderId, onDismiss }: { orderId: string; onDismiss
       return (
         <Notice>
           <span className="flex flex-wrap items-center justify-between gap-2">
-            {gaveUp ? t('pendingLong', { credits }) : t('pending', { credits, amount, provider })}
+            {gaveUp ? t('pendingLong', { credits, provider }) : t('pending', { credits, amount, provider })}
             {gaveUp ? (
               <Button pending={order.isFetching} onClick={() => order.refetch()}>
                 {t('check')}

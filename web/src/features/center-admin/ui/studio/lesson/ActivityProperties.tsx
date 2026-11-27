@@ -13,11 +13,13 @@ import { MatchEditor } from '@/features/activities/match/Editor';
 import { McqEditor } from '@/features/activities/mcq/Editor';
 import { NumericEditor } from '@/features/activities/numeric/Editor';
 import { OrderEditor } from '@/features/activities/order/Editor';
+import { SpeakingEditor } from '@/features/activities/speaking/Editor';
 import { WritingEditor } from '@/features/activities/writing/Editor';
-import { blankContent, isGraded, type ActivityType, type EContent } from '@/features/activities/editor/model';
+import { blankContent, isGraded, isHintable, type ActivityType, type EContent } from '@/features/activities/editor/model';
 import { api, isApiError } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
+import { Switch } from '@/shared/ui/Switch';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { SECTION_MAX, courseKey, type CourseTree } from '../courseTree';
 import { previewKey } from './LessonCanvas';
@@ -79,12 +81,12 @@ export function ActivityProperties(props: Props) {
     if (loaded.isPending) return <p className="text-sm text-muted">…</p>;
     if (loaded.isError) return <Notice tone="error">{errorText(loaded.error)}</Notice>;
     if (!loaded.data) return <Notice tone="error">{t('unreadable')}</Notice>;
-    return <PropertiesForm key={props.mode.id} {...props} type={loaded.data.type} initial={{ title: loaded.data.title, points: loaded.data.points == null ? '' : String(loaded.data.points), section: loaded.data.section, content: loaded.data.content }} />;
+    return <PropertiesForm key={props.mode.id} {...props} type={loaded.data.type} initial={{ title: loaded.data.title, points: loaded.data.points == null ? '' : String(loaded.data.points), section: loaded.data.section, hintEnabled: loaded.data.hintEnabled, content: loaded.data.content }} />;
   }
   return <PropertiesForm key={`new-${props.mode.type}`} {...props} type={props.mode.type} initial={null} />;
 }
 
-type Initial = { title: string; points: string; section: string; content: EContent };
+type Initial = { title: string; points: string; section: string; hintEnabled: boolean; content: EContent };
 
 function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, mode, busy, onSaveState, onCreated, onDelete, onDiscard, skipFlush, type, initial }: Props & { type: ActivityType; initial: Initial | null }) {
   const t = useTranslations('centerAdmin.lessonEditor');
@@ -95,6 +97,7 @@ function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, mo
   const [title, setTitle] = useState(initial?.title ?? tType(type));
   const [points, setPoints] = useState(initial?.points ?? '');
   const [section, setSection] = useState(initial?.section ?? initialSection);
+  const [hintEnabled, setHintEnabled] = useState(initial?.hintEnabled ?? false);
   const sectionsId = useId();
   // Nội dung trống dựng trong useState lười (blankContent sinh uuid: không đọc giá trị ngẫu nhiên lúc render, AGENTS.md).
   const [content, setContent] = useState<EContent>(() => initial?.content ?? blankContent(type));
@@ -106,9 +109,9 @@ function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, mo
   const activityId = mode.kind === 'edit' ? mode.id : '';
 
   // Mọi giá trị đổi theo từng lần render nằm trong một ref, để `persist` đứng yên và bộ đếm lùi không bị đặt lại mỗi lần render.
-  const ctx = useRef({ title, points, section, content, version, tEditor, errorText, onSaveState, onCreated, skipFlush });
+  const ctx = useRef({ title, points, section, hintEnabled, content, version, tEditor, errorText, onSaveState, onCreated, skipFlush });
   useEffect(() => {
-    ctx.current = { title, points, section, content, version, tEditor, errorText, onSaveState, onCreated, skipFlush };
+    ctx.current = { title, points, section, hintEnabled, content, version, tEditor, errorText, onSaveState, onCreated, skipFlush };
   });
   const savedVersion = useRef(0);
   const inflight = useRef(false);
@@ -124,7 +127,7 @@ function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, mo
   const persist = useCallback(async () => {
     const current = ctx.current;
     const before = knownActivityIds(queryClient.getQueryData<CourseTree>(courseKey(courseId)), lessonId);
-    const built = buildSaveBody({ type, title: current.title, points: current.points, content: current.content, section: current.section, exam, t: current.tEditor });
+    const built = buildSaveBody({ type, title: current.title, points: current.points, content: current.content, section: current.section, hintEnabled: current.hintEnabled, exam, t: current.tEditor });
     if ('error' in built) {
       unsavedProblem.current = true;
       current.onSaveState({ kind: 'invalid', message: built.error });
@@ -217,6 +220,10 @@ function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, mo
         </div>
       ) : null}
 
+      {isHintable(type, exam) ? (
+        <Switch label={tEditor('autoHint')} hint={tEditor('autoHintHint')} checked={hintEnabled} onChange={(next) => { setHintEnabled(next); touch(); }} />
+      ) : null}
+
       {content.type === 'CONTENT' ? <ContentEditor content={content} onChange={changeContent} /> : null}
       {content.type === 'FLASHCARD' ? <FlashcardEditor content={content} onChange={changeContent} /> : null}
       {content.type === 'MCQ' ? <McqEditor content={content} onChange={changeContent} /> : null}
@@ -226,6 +233,7 @@ function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, mo
       {content.type === 'NUMERIC' ? <NumericEditor content={content} onChange={changeContent} /> : null}
       {content.type === 'DIALOGUE' ? <DialogueEditor content={content} onChange={changeContent} /> : null}
       {content.type === 'WRITING' ? <WritingEditor content={content} onChange={changeContent} /> : null}
+      {content.type === 'SPEAKING' ? <SpeakingEditor content={content} onChange={changeContent} /> : null}
 
       <div className="mt-2 border-t border-rule pt-4">
         {mode.kind === 'new' ? (

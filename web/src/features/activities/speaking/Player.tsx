@@ -93,6 +93,8 @@ function SentenceCard({
   const score = useAiPronunciation(speaking ?? { courseId: '', activityId: '' });
   const sample = useRef<HTMLAudioElement | null>(null);
   const recording = recorder.status === 'recording';
+  // Từ lúc bấm tới khi micro mở (có thể chờ người dùng cho phép): chặn bấm đúp mở hai lần thu và nhả khoá của câu khác.
+  const [opening, setOpening] = useState(false);
 
   function listen() {
     if (sample.current) sample.current.pause();
@@ -108,6 +110,8 @@ function SentenceCard({
   }
 
   async function record() {
+    if (opening) return;
+    setOpening(true);
     onActive(sentence.id);
     score.reset();
     const started = await recorder.start((taken) => {
@@ -124,12 +128,14 @@ function SentenceCard({
       );
     }, limitMs);
     // Không thu được (từ chối micro, trình duyệt không hỗ trợ): nhả khoá để câu khác vẫn đọc được.
+    setOpening(false);
     if (!started) onActive(null);
   }
 
   const words = result?.words ?? [];
   const weak = words.filter((word) => bandOf(word.score ?? 0) !== 'good');
   const creditLow = score.isError && isApiError(score.error, 'AI_CREDIT_INSUFFICIENT');
+  // Hết credit giữa chừng: `useAiPronunciation` làm mới số dư nên phần "hết AI Credit" ở đầu bài hiện (một bảng cho cả bài, không lặp ở từng câu).
   return (
     <li className={`flex flex-col gap-3 p-4 lg:p-5 ${CARD}`}>
       <div className="flex items-start gap-3">
@@ -157,7 +163,7 @@ function SentenceCard({
               {t('stop', { seconds: Math.ceil(recorder.elapsed / 1000), max: Math.round(limitMs / 1000) })}
             </button>
           ) : (
-            <button type="button" disabled={busy || score.isPending} onClick={() => void record()} className={`${BTN_NAVY} flex h-12 items-center gap-2 rounded-xl px-5 text-[15px] disabled:opacity-60`}>
+            <button type="button" disabled={busy || opening || score.isPending} onClick={() => void record()} className={`${BTN_NAVY} flex h-12 items-center gap-2 rounded-xl px-5 text-[15px] disabled:opacity-60`}>
               <MicIcon />
               {score.isPending ? t('scoring') : result ? t('again') : t('record')}
             </button>
@@ -175,7 +181,6 @@ function SentenceCard({
           {errorText(score.error)}
         </p>
       ) : null}
-      {creditLow ? <NoCredit /> : null}
 
       {result ? (
         <div className="flex flex-col gap-3 rounded-xl bg-site-paper-2 p-3">

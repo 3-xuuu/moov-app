@@ -1,0 +1,64 @@
+import { expect, test, type Page } from '@playwright/test';
+import { resetRateLimits } from './devDb';
+import { adminUrl, ownerOfNewCenter } from './helpers';
+
+test.use({ locale: 'vi-VN' });
+test.beforeEach(() => resetRateLimits());
+
+function nextSave(page: Page, method: 'POST' | 'PUT') {
+  return page.waitForResponse((res) => res.request().method() === method && /\/api\/admin\/courses\/[^/]+\/(lessons\/[^/]+\/activities|activities\/[0-9a-f-]{36})$/.test(res.url()) && res.ok());
+}
+
+test('giáo viên soạn bài luyện nói và bật Auto-Hint cho trắc nghiệm', async ({ page, isMobile }) => {
+  const show = async (tab: 'Bài tập' | 'Thuộc tính') => {
+    if (isMobile) await page.getByRole('tab', { name: tab }).click();
+  };
+  const center = await ownerOfNewCenter(page);
+  const origin = new URL(page.url()).origin;
+  const post = async (path: string, data: unknown) => {
+    const res = await page.request.post(`${origin}/api/admin${path}`, { headers: { Origin: origin }, data });
+    expect(res.ok(), `${path}: ${res.status()}`).toBeTruthy();
+    return res.json();
+  };
+  const course = await post('/courses', { title: 'Cambridge Starters' });
+  const withModule = await post(`/courses/${course.id}/modules`, { title: 'Unit 1' });
+  const withLesson = await post(`/courses/${course.id}/modules/${withModule.modules[0].id}/lessons`, { title: 'Bài 1', kind: 'STANDARD' });
+  const lessonId = withLesson.modules[0].lessons[0].id;
+  await page.goto(adminUrl(center.slug, `/courses/${course.id}/lessons/${lessonId}`));
+  await show('Bài tập');
+
+  // ── Luyện nói: câu trống thì chưa lưu; có câu thì tự lưu ──
+  await page.getByRole('button', { name: 'Luyện nói', exact: true }).click();
+  await show('Thuộc tính');
+  await expect(page.getByRole('heading', { name: 'Thuộc tính · Luyện nói' })).toBeVisible();
+  await page.getByLabel('Tên bài tập').fill('Đọc to');
+  await expect(page.getByText(/Câu 1 của bài luyện nói còn trống/)).toBeVisible();
+  const created = nextSave(page, 'POST');
+  await page.getByLabel('Câu học sinh đọc').fill('The giraffe is tall');
+  await created;
+  await expect(page.getByText('Đã lưu nháp', { exact: false })).toBeVisible();
+  // Luyện nói không có Auto-Hint (chỉ trắc nghiệm, điền từ, đáp số).
+  await expect(page.getByRole('switch', { name: /Gợi ý AI/ })).toHaveCount(0);
+
+  const tree = await (await page.request.get(`${origin}/api/admin/courses/${course.id}`)).json();
+  const speakingId = tree.modules[0].lessons[0].activities[0].id;
+  const speaking = await (await page.request.get(`${origin}/api/admin/courses/${course.id}/activities/${speakingId}`)).json();
+  expect(speaking.type).toBe('SPEAKING');
+  expect(speaking.content.sentences[0].text).toBe('The giraffe is tall');
+
+  // ── Trắc nghiệm: bật Auto-Hint rồi tự lưu ──
+  await show('Bài tập');
+  await page.getByRole('button', { name: 'Trắc nghiệm', exact: true }).click();
+  await show('Thuộc tính');
+  await page.getByLabel('Tên bài tập').fill('Con mèo');
+  await page.getByLabel('Nội dung chữ').fill('Con mèo tiếng Anh là gì?');
+  await page.getByLabel('Nội dung đáp án').nth(0).fill('cat');
+  await page.getByLabel('Nội dung đáp án').nth(1).fill('dog');
+  await expect(page.getByText('Đã lưu nháp', { exact: false })).toBeVisible();
+  const toggled = nextSave(page, 'PUT');
+  await page.getByRole('switch', { name: /Gợi ý AI/ }).click();
+  await toggled;
+  const after = await (await page.request.get(`${origin}/api/admin/courses/${course.id}`)).json();
+  const mcq = after.modules[0].lessons[0].activities.find((a: { type: string }) => a.type === 'MCQ');
+  expect(mcq.hintEnabled).toBe(true);
+});

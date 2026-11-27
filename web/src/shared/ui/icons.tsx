@@ -259,3 +259,10 @@ export const UserPlusIcon = () => (
     <path d="M1.5 13.5c.5-2.3 2.3-3.5 4.5-3.5s4 1.2 4.5 3.5M12.5 5v4M10.5 7h4" />
   </Icon>
 );
+
+export const MicIcon = () => (
+  <Icon>
+    <rect x="6" y="1.5" width="4" height="8" rx="2" />
+    <path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5" />
+  </Icon>
+);

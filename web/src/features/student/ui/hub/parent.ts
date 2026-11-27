@@ -62,7 +62,11 @@ export function useSetPin() {
   return useMutation({
     mutationFn: async (input: { code: string; pin: string }) => {
       await api.post<unknown>('/api/student/parent/pin', input);
-      await api.post<{ expiresAt?: string }>('/api/student/parent/unlock', { pin: input.pin });
+      try {
+        await api.post<{ expiresAt?: string }>('/api/student/parent/unlock', { pin: input.pin });
+      } catch {
+        // PIN đã lưu (OTP đã dùng, không đặt lại được): mở khoá lỗi (429, mạng) thì màn sang ô nhập PIN để phụ huynh nhập lại, không kẹt ở form đặt PIN.
+      }
     },
     // Cả khi mở khoá lỗi: PIN đã được lưu ở lời gọi đầu, nên màn phải sang ô nhập PIN chứ không kẹt ở form đặt PIN (mã OTP đã dùng).
     onSettled: () => queryClient.invalidateQueries({ queryKey: PARENT_KEY }),

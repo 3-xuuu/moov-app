@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ActivityType } from '@/features/activities/editor/model';
-import { BookIcon, ChartIcon, CheckIcon, LibraryIcon, ListIcon, ReceiptIcon, RefreshIcon, UsersIcon } from '@/shared/ui/icons';
+import { BookIcon, ChartIcon, CheckIcon, LibraryIcon, ListIcon, MicIcon, ReceiptIcon, RefreshIcon, UsersIcon } from '@/shared/ui/icons';
 
 /** Biểu tượng của từng loại bài tập, dùng ở bảng Khối và danh sách bài tập của trình soạn bài học. */
 const ICONS: Record<ActivityType, () => ReactNode> = {
@@ -13,6 +13,7 @@ const ICONS: Record<ActivityType, () => ReactNode> = {
   NUMERIC: ReceiptIcon,
   DIALOGUE: UsersIcon,
   WRITING: BookIcon,
+  SPEAKING: MicIcon,
 };
 
 export function BlockIcon({ type }: { type: ActivityType }) {
