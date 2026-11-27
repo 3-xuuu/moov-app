@@ -53,7 +53,7 @@ export function CenterSwitcher({ slug, name, logoUrl, signedIn }: { slug: string
         aria-controls={menuId}
         aria-label={t('switchCenter', { center: name })}
         onClick={() => setOpen((value) => !value)}
-        className={`flex h-12 max-w-[11rem] touch-manipulation items-center gap-2 rounded-2xl border-2 border-site-lift bg-white pr-2 pl-1.5 sm:max-w-[16rem] lg:h-14 lg:max-w-[17.5rem] lg:pr-3 ${FOCUS}`}
+        className={`flex h-12 max-w-[min(11rem,100%)] touch-manipulation items-center gap-2 rounded-2xl border-2 border-site-lift bg-white pr-2 pl-1.5 sm:max-w-[min(16rem,100%)] lg:h-14 lg:max-w-[min(17.5rem,100%)] lg:pr-3 ${FOCUS}`}
       >
         {brand}
         <ChevronDownIcon size={18} className={`shrink-0 text-site-muted transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />

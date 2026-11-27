@@ -124,3 +124,15 @@ export function draftCourse(slug: string, title: string): void {
          FROM centers c JOIN center_members m ON m.center_id = c.id AND m.role = 'OWNER'
         WHERE c.slug = '${slug}'`);
 }
+
+/**
+ * Chèn một thông báo trong app cho học sinh có email này ở trung tâm `slug` (các job tạo thông báo chạy theo lịch 15 phút đến hằng
+ * ngày, test không đợi được). `params` là JSON thật của loại đó (xem `NewContentNotifier`, `RankUpNotifier`, `EnrollmentExpiryReminder`).
+ * Email học sinh mã hoá trong DB nên tìm theo học sinh có hồ sơ ở trung tâm (e2e chỉ có một học sinh mỗi trung tâm).
+ */
+export function addNotification(slug: string, kind: 'CONTENT_NEW' | 'RANK_UP' | 'COURSE_EXPIRING', params: string): void {
+  if (!/^[a-z0-9-]+$/.test(slug) || !/^[A-Z_]+$/.test(kind) || !/^[\w\s{}[\]":,.-]+$/.test(params)) throw new Error('slug, loại hoặc params lạ');
+  sql(`INSERT INTO student_notifications (student_id, center_id, kind, params, dedupe_key)
+       SELECT p.student_id, c.id, '${kind}', '${params}'::jsonb, 'e2e:' || gen_random_uuid()
+         FROM student_center_profiles p JOIN centers c ON c.id = p.center_id WHERE c.slug = '${slug}'`);
+}

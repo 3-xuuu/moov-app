@@ -126,6 +126,9 @@ function Attempt({
       void queryClient.invalidateQueries({ queryKey: ['student', 'progress'] });
       // Nhiệm vụ, rương tuần và rương chặng đổi theo lần nộp.
       void queryClient.invalidateQueries({ queryKey: ['student', 'quests'] });
+      // Lịch sử học (một dòng mỗi bài học mỗi ngày) và hộp thư đổi theo lần nộp.
+      void queryClient.invalidateQueries({ queryKey: ['student', 'history'] });
+      void queryClient.invalidateQueries({ queryKey: ['student', 'notifications'] });
       // Thẻ từ ghi từ vào Sổ tay (và "Ôn lại" đánh dấu từ hay sai).
       if (activity.type === 'FLASHCARD') void queryClient.invalidateQueries({ queryKey: ['student', 'vocab'] });
       // Đánh dấu đã làm ngay trong cache của bài học (không tải lại: tải lại sẽ xáo ORDER/MATCH). Có dòng tiến độ nghĩa là đã

@@ -1540,6 +1540,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/notifications/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["unreadCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/leaderboard": {
         parameters: {
             query?: never;
@@ -3934,6 +3950,10 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
             read?: boolean;
+        };
+        UnreadCount: {
+            /** Format: int64 */
+            unread?: number;
         };
         Leaderboard: {
             enabled?: boolean;
@@ -7652,6 +7672,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["NotificationFeed"];
+                };
+            };
+        };
+    };
+    unreadCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UnreadCount"];
                 };
             };
         };

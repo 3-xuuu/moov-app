@@ -886,6 +886,54 @@
         "action": "Start learning"
       },
       "removedCourse": "Removed course"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "signedOut": "You are not signed in. Go to the home page to sign in.",
+      "signIn": "Sign in",
+      "bell": "Notifications",
+      "bellUnread": "Notifications, {count} unread",
+      "markAll": "Mark all as read",
+      "unread": "Unread",
+      "empty": "No notifications yet.",
+      "pages": "Change page",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}",
+      "someCourse": "a course",
+      "kind": {
+        "CONTENT_NEW": {
+          "title": "New lessons in {course}",
+          "body": "{lessons, plural, one {# new lesson} other {# new lessons}}{modules, plural, =0 {} one { · # new chapter} other { · # new chapters}}"
+        },
+        "RANK_UP": {
+          "title": "You moved up to rank {to} this week",
+          "body": "Up from rank {from}. Keep going!"
+        },
+        "COURSE_EXPIRING": {
+          "title": "{course} has {days} days left",
+          "body": "Ask your parents to enter a new code to keep learning. Your progress is kept."
+        },
+        "OTHER": "New notification"
+      },
+      "weekChestReady": "Your weekly chest is ready",
+      "weekChestReadyText": "Open Quests to open it.",
+      "history": "Learning history",
+      "range": "Time range",
+      "rangeOption": {
+        "WEEK": "This week",
+        "MONTH": "30 days"
+      },
+      "historyEmpty": "No lessons in this range yet.",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "truncated": "Only the most recent days are shown. Pick a shorter range to see older days.",
+      "removedLesson": "Removed lesson",
+      "activities": "{count, plural, one {# activity} other {# activities}}",
+      "minutes": "{count} min",
+      "xp": "+{count} XP",
+      "pageTitle": "Notifications and learning history",
+      "justNow": "Just now"
     }
   },
   "moovAdmin": {

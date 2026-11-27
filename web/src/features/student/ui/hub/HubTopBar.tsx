@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useStudentMe } from '../useStudentMe';
 import { CenterSwitcher } from './CenterSwitcher';
-import { HomeIcon, MapIcon, QuestIcon, TrophyIcon } from './icons';
+import { BellIcon, HomeIcon, MapIcon, QuestIcon, TrophyIcon } from './icons';
+import { useUnreadCount } from './notifications';
 import { useStudentProgress } from './queries';
 import { claimableCount, useStudentQuests } from './quests';
 import { FOCUS } from './styles';
@@ -28,6 +29,7 @@ export function HubTopBar({ slug, name, logoUrl }: { slug: string; name: string;
               <HubNavLinks />
             </nav>
             <div className="ml-auto flex items-center gap-2 lg:ml-0">
+              <NotificationBell />
               <StatChips />
               <Link href="/me" aria-label={t('me')} className={`rounded-full ${FOCUS}`}>
                 <StudentAvatar size={44} />
@@ -72,6 +74,22 @@ function HubNavLinks() {
         </Link>
       ) : null}
     </>
+  );
+}
+
+/** Chuông thông báo (V2-06): chấm cam kèm số chưa đọc. Chưa tải được số thì vẫn là liên kết, chỉ không có chấm (không hiện 0 giả). */
+export function NotificationBell() {
+  const t = useTranslations('student.notifications');
+  const unread = useUnreadCount().data ?? 0;
+  return (
+    <Link href="/notifications" aria-label={unread > 0 ? t('bellUnread', { count: unread }) : t('bell')} className={`relative grid size-11 shrink-0 place-items-center rounded-xl border-2 border-site-lift bg-site-paper-2 text-site-ink ${FOCUS}`}>
+      <BellIcon size={20} />
+      {unread > 0 ? (
+        <span aria-hidden="true" className="num absolute -top-1.5 -right-1.5 grid min-w-5 place-items-center rounded-full bg-site-orange px-1 font-display text-xs font-bold text-site-night">
+          {unread > 9 ? '9+' : unread}
+        </span>
+      ) : null}
+    </Link>
   );
 }
 

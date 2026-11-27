@@ -886,6 +886,54 @@
         "action": "Đi học"
       },
       "removedCourse": "Khoá đã gỡ"
+    },
+    "notifications": {
+      "title": "Thông báo",
+      "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập.",
+      "signIn": "Đăng nhập",
+      "bell": "Thông báo",
+      "bellUnread": "Thông báo, {count} chưa đọc",
+      "markAll": "Đánh dấu đã đọc",
+      "unread": "Chưa đọc",
+      "empty": "Chưa có thông báo nào.",
+      "pages": "Chuyển trang",
+      "previous": "Trang trước",
+      "next": "Trang sau",
+      "pageOf": "Trang {page}/{pages}",
+      "someCourse": "khoá học",
+      "kind": {
+        "CONTENT_NEW": {
+          "title": "Bài mới trong {course}",
+          "body": "{lessons, plural, other {# bài học mới}}{modules, plural, =0 {} other { · # chặng mới}}"
+        },
+        "RANK_UP": {
+          "title": "Em lên hạng {to} tuần này",
+          "body": "Tăng từ hạng {from}. Cố lên!"
+        },
+        "COURSE_EXPIRING": {
+          "title": "Khoá {course} còn {days} ngày",
+          "body": "Nhờ bố mẹ nhập mã mới để học tiếp. Tiến độ của em được giữ nguyên."
+        },
+        "OTHER": "Thông báo mới"
+      },
+      "weekChestReady": "Rương tuần đã sẵn sàng",
+      "weekChestReadyText": "Vào Nhiệm vụ để mở rương.",
+      "history": "Lịch sử học",
+      "range": "Khoảng thời gian",
+      "rangeOption": {
+        "WEEK": "Tuần này",
+        "MONTH": "30 ngày"
+      },
+      "historyEmpty": "Chưa có bài nào trong khoảng này.",
+      "today": "Hôm nay",
+      "yesterday": "Hôm qua",
+      "truncated": "Chỉ hiện các ngày gần nhất. Chọn khoảng ngắn hơn để xem ngày cũ.",
+      "removedLesson": "Bài học đã gỡ",
+      "activities": "{count} bài tập",
+      "minutes": "{count} phút",
+      "xp": "+{count} XP",
+      "pageTitle": "Thông báo và lịch sử học",
+      "justNow": "Vừa xong"
     }
   },
   "moovAdmin": {

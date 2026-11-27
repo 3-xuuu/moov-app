@@ -148,6 +148,20 @@ class NotificationsIT {
     }
 
     @Test
+    void theBellCountsOnlyUnreadOfThisStudentAndCenterWithoutTheFeedWork() throws Exception {
+        push(anna, centerA, "mine");
+        push(anna, centerA, "mine2");
+        push(bob, centerA, "his");
+        push(anna, centerB, "other-center");
+        mvc.perform(get("/api/student/notifications/unread-count").header("X-Forwarded-Host", host("a")).cookie(anna.cookies()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.unread").value(2));
+        read(anna, "a", "{}").andExpect(status().isOk());
+        mvc.perform(get("/api/student/notifications/unread-count").header("X-Forwarded-Host", host("a")).cookie(anna.cookies()))
+                .andExpect(jsonPath("$.unread").value(0));
+        mvc.perform(get("/api/student/notifications/unread-count").header("X-Forwarded-Host", host("a"))).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void markingReadWorksByIdOrForTheWholeBoxAndKeepsTheFirstReadTime() throws Exception {
         push(anna, centerA, "n1");
         push(anna, centerA, "n2");

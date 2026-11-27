@@ -42,6 +42,9 @@ class NotificationsController {
     record ReadResult(int marked, long unread) {
     }
 
+    record UnreadCount(long unread) {
+    }
+
     private final CurrentStudent student;
     private final CurrentTenant tenant;
     private final CenterLookup centers;
@@ -65,6 +68,15 @@ class NotificationsController {
         LocalDate today = LocalDate.now(centers.learningSettings(center.id()).orElseThrow(LEARNING_NOT_FOUND).zone());
         Chests.WeekChest week = chests.week(studentId, center.id(), today);
         return new NotificationFeed(result.items(), result.page(), result.size(), result.total(), result.unread(), week.claimable() ? week : null);
+    }
+
+    /**
+     * Chỉ số chưa đọc, cho chuông ở thanh trên: app hỏi mỗi phút ở mọi tab đang mở nên không đi qua {@link #feed}, nơi mỗi lần gọi còn
+     * đếm tổng, đọc múi giờ trung tâm và tính rương tuần (nhiều câu SELECT). Một câu đếm trên chỉ mục chưa đọc.
+     */
+    @GetMapping("/unread-count")
+    UnreadCount unreadCount() {
+        return new UnreadCount(notifications.unread(student.requireId(), center().id()));
     }
 
     /** Đánh dấu đã đọc: các id trong body, hoặc cả hộp thư nếu không gửi {@code ids}. Id của người khác bị bỏ qua. */
