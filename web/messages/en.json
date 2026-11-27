@@ -1136,11 +1136,112 @@
       "overview": "Overview",
       "centers": "Centers",
       "topups": "Top-ups",
+      "aiRevenue": "AI revenue",
+      "worlds": "Worlds",
       "settings": "Settings",
       "auditLog": "Audit log",
       "label": "Moov admin navigation",
       "menu": "Open menu",
       "close": "Close menu"
+    },
+    "aiRevenue": {
+      "title": "AI revenue",
+      "subtitle": "Money parents pay for AI Credit, split between the center and Moov. Moov transfers manually for the centers' withdrawal requests.",
+      "kpi": {
+        "moovThisMonth": "Moov share this month",
+        "grossThisMonth": "Gross: {gross}",
+        "centersShare": "Centers' share this month",
+        "thisMonth": "This month",
+        "owed": "Moov owes the centers",
+        "owedHint": "Total AI revenue balance of all centers",
+        "pending": "Waiting for transfer",
+        "pendingCount": "{count} requests"
+      },
+      "months": {
+        "title": "By month",
+        "month": "Month",
+        "orders": "Orders",
+        "credits": "Credits sold",
+        "gross": "Gross",
+        "center": "Center",
+        "moov": "Moov"
+      },
+      "payouts": "Withdrawal requests",
+      "filterLabel": "Filter by status",
+      "status": {
+        "PENDING": "To transfer",
+        "PAID": "Transferred",
+        "REJECTED": "Rejected"
+      },
+      "empty": "No requests with this status.",
+      "paging": "Withdrawal request pages",
+      "prev": "Previous page",
+      "next": "Next page",
+      "page": "Page {page}/{pages}",
+      "bank": "Bank",
+      "accountNumber": "Account number",
+      "accountName": "Account holder",
+      "requestedAt": "Requested",
+      "resolvedAt": "Resolved",
+      "note": "Note",
+      "markPaid": "Mark transferred",
+      "reject": "Reject",
+      "dialog": {
+        "cancel": "Cancel",
+        "paid": {
+          "title": "Confirm the transfer",
+          "description": "Did you transfer {amount} to {center}? The request becomes Transferred and cannot be changed back.",
+          "note": "Note (optional, transaction code)",
+          "submit": "Mark transferred",
+          "done": "Recorded a transfer of {amount} to {center}."
+        },
+        "reject": {
+          "title": "Reject the withdrawal request",
+          "description": "{amount} will be returned to the AI revenue wallet of {center}.",
+          "reason": "Reason (required)",
+          "hint": "The center sees this reason.",
+          "tooShort": "Enter at least 3 characters (leading and trailing spaces do not count).",
+          "submit": "Reject and refund",
+          "done": "Rejected and refunded {amount} to {center}."
+        }
+      }
+    },
+    "worlds": {
+      "title": "World library",
+      "subtitle": "The planets students see when they pick a course. Hiding a world removes it from the picker; courses already using it keep it.",
+      "add": "Add a world",
+      "position": "position {n}",
+      "visible": "Visible",
+      "hidden": "Hidden",
+      "showLabel": "Show to teachers",
+      "showHint": "Off hides it, nothing is deleted.",
+      "edit": "Edit {name}",
+      "kind": {
+        "planet": "Planet",
+        "map": "Map background",
+        "print": "Print card image"
+      },
+      "imageAlt": "{kind} of {name}",
+      "defaultImage": "Default image",
+      "upload": "Upload {kind}",
+      "uploading": "Uploading…",
+      "tooLarge": "Images can be at most 2 MB.",
+      "dialog": {
+        "createTitle": "Add a world",
+        "createDescription": "After adding, upload the three images on the world's card.",
+        "editTitle": "Edit {name}",
+        "slug": "World code",
+        "slugHint": "Lowercase letters, digits and dashes, starting with a letter; it cannot change later.",
+        "nameVi": "Vietnamese name",
+        "nameEn": "English name",
+        "descriptionVi": "Vietnamese description",
+        "descriptionEn": "English description",
+        "position": "Order",
+        "positionHint": "Smaller numbers come first.",
+        "create": "Add",
+        "save": "Save",
+        "cancel": "Cancel"
+      }
     },
     "gate": {
       "forbiddenTitle": "You cannot open Moov admin",
@@ -1382,6 +1483,7 @@
       "subtitle": "Numbers that apply to every center. Each save goes into the audit log.",
       "save": "Save",
       "saved": "Saved.",
+      "partialHint": "Some values of this group may already be saved: check the current values.",
       "updated": "Last changed {date}",
       "codeCost": {
         "title": "Price of one code",
@@ -1414,6 +1516,30 @@
         "YEAR": "Year",
         "credits": "Credits per period",
         "graceDays": "Grace days"
+      },
+      "aiStudent": {
+        "title": "AI for students",
+        "hint": "Price per request and limits when students ask for hints or practise pronunciation. Students pay with AI Credit topped up by their parents.",
+        "costHint": "Price of a hint (AI Credit)",
+        "costPronunciation": "Price of a pronunciation score (AI Credit)",
+        "hintMaxSteps": "Hint levels per activity",
+        "cooldown": "Gap between two requests (seconds)",
+        "cooldownHint": "A student must wait this long between two AI requests.",
+        "dailyCap": "Max AI requests per student per day",
+        "dailyCapHint": "Abuse limit; blocked requests cost no credit.",
+        "audioSeconds": "Length of one reading (seconds)",
+        "audioSecondsHint": "At most 15 seconds, the AI gateway limit."
+      },
+      "aiRevenue": {
+        "title": "AI Credit packs and revenue share",
+        "hint": "The packs parents buy, the center's share and the minimum withdrawal. Existing orders keep the price and share from when they were created.",
+        "packs": "Packs for sale",
+        "packsHint": "One pack per line: credits, then the price in VND, for example 300 219000. At most 10 packs, no duplicate credit amounts.",
+        "sharePercent": "Center's share (%)",
+        "sharePercentHint": "The rest is Moov's.",
+        "payoutMin": "Minimum withdrawal (VND)",
+        "linkHours": "Pay link valid for (hours)",
+        "linkHoursHint": "The link a child sends to a parent expires after this long."
       },
       "aiStudio": {
         "title": "AI activity generation for Studio",

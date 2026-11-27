@@ -160,6 +160,48 @@ export function SettingsScreen() {
               </SettingForm>
             </SettingsRow>
 
+            <SettingsRow title={t('aiStudent.title')} hint={t('aiStudent.hint')}>
+              <SettingForm
+                updatedAt={updatedAt('ai.cost_hint', 'ai.cost_pronunciation', 'ai.hint_max_steps', 'ai.cooldown_seconds', 'ai.daily_cap', 'ai.audio_max_seconds')}
+                save={(form) => [
+                  ['ai.cost_hint', int(form, 'costHint')],
+                  ['ai.cost_pronunciation', int(form, 'costPronunciation')],
+                  ['ai.hint_max_steps', int(form, 'hintMaxSteps')],
+                  ['ai.cooldown_seconds', int(form, 'cooldown')],
+                  ['ai.daily_cap', int(form, 'dailyCap')],
+                  ['ai.audio_max_seconds', int(form, 'audioSeconds')],
+                ]}
+              >
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <TextField label={t('aiStudent.costHint')} name="costHint" type="number" inputMode="numeric" min={0} max={1000} step={1} required defaultValue={asInt(value('ai.cost_hint'))} className="num" />
+                  <TextField label={t('aiStudent.costPronunciation')} name="costPronunciation" type="number" inputMode="numeric" min={0} max={1000} step={1} required defaultValue={asInt(value('ai.cost_pronunciation'))} className="num" />
+                  <TextField label={t('aiStudent.hintMaxSteps')} name="hintMaxSteps" type="number" inputMode="numeric" min={1} max={3} step={1} required defaultValue={asInt(value('ai.hint_max_steps'))} className="num" />
+                  <TextField label={t('aiStudent.cooldown')} hint={t('aiStudent.cooldownHint')} name="cooldown" type="number" inputMode="numeric" min={0} max={3600} step={1} required defaultValue={asInt(value('ai.cooldown_seconds'))} className="num" />
+                  <TextField label={t('aiStudent.dailyCap')} hint={t('aiStudent.dailyCapHint')} name="dailyCap" type="number" inputMode="numeric" min={1} max={10000} step={1} required defaultValue={asInt(value('ai.daily_cap'))} className="num" />
+                  <TextField label={t('aiStudent.audioSeconds')} hint={t('aiStudent.audioSecondsHint')} name="audioSeconds" type="number" inputMode="numeric" min={1} max={15} step={1} required defaultValue={asInt(value('ai.audio_max_seconds'))} className="num" />
+                </div>
+              </SettingForm>
+            </SettingsRow>
+
+            <SettingsRow title={t('aiRevenue.title')} hint={t('aiRevenue.hint')}>
+              <SettingForm
+                updatedAt={updatedAt('ai.packs', 'ai.center_share_percent', 'ai.payout_min_vnd', 'ai.pay_link_hours')}
+                save={(form) => [
+                  ['ai.packs', parsePacks(String(form.get('packs') ?? ''))],
+                  ['ai.center_share_percent', int(form, 'sharePercent')],
+                  ['ai.payout_min_vnd', int(form, 'payoutMin')],
+                  ['ai.pay_link_hours', int(form, 'linkHours')],
+                ]}
+              >
+                <PacksField defaultValue={packsText(value('ai.packs'))} />
+                <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                  <TextField label={t('aiRevenue.sharePercent')} hint={t('aiRevenue.sharePercentHint')} name="sharePercent" type="number" inputMode="numeric" min={0} max={100} step={1} required defaultValue={asInt(value('ai.center_share_percent'))} className="num" />
+                  <TextField label={t('aiRevenue.payoutMin')} name="payoutMin" type="number" inputMode="numeric" min={1000} max={1_000_000_000} step={1} required defaultValue={asInt(value('ai.payout_min_vnd'))} className="num" />
+                  <TextField label={t('aiRevenue.linkHours')} hint={t('aiRevenue.linkHoursHint')} name="linkHours" type="number" inputMode="numeric" min={1} max={720} step={1} required defaultValue={asInt(value('ai.pay_link_hours'))} className="num" />
+                </div>
+              </SettingForm>
+            </SettingsRow>
+
             <SettingsRow title={t('minTopup.title')} hint={t('minTopup.hint')}>
               <SettingForm
                 updatedAt={updatedAt('min_topup')}
@@ -178,6 +220,50 @@ export function SettingsScreen() {
         )}
       </div>
     </>
+  );
+}
+
+/** Gói AI Credit: mỗi dòng một gói, "số credit  số tiền VND" (như `300 219000`). Dòng sai hình thì thành gói 0/0 để api từ chối cả danh sách. */
+function parsePacks(text: string): { credits: number; vnd: number }[] {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '')
+    .map((line) => {
+      const match = /^(\d+)\s*[ ,;:x×]\s*(\d[\d.]*)$/.exec(line);
+      return match ? { credits: Number(match[1]), vnd: Number(match[2].replaceAll('.', '')) } : { credits: 0, vnd: 0 };
+    });
+}
+
+function packsText(value: unknown): string {
+  if (!Array.isArray(value)) return '';
+  return value
+    .map((pack) => asObject(pack))
+    .map((pack) => `${asInt(pack.credits) ?? ''} ${asInt(pack.vnd) ?? ''}`)
+    .join('\n');
+}
+
+function PacksField({ defaultValue }: { defaultValue: string }) {
+  const t = useTranslations('moovAdmin.settings.aiRevenue');
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="mb-2 block text-sm font-medium">
+        {t('packs')}
+      </label>
+      <textarea
+        id={id}
+        name="packs"
+        rows={4}
+        required
+        defaultValue={defaultValue}
+        aria-describedby={`${id}-hint`}
+        className="num block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent-track"
+      />
+      <p id={`${id}-hint`} className="mt-1.5 text-xs text-muted">
+        {t('packsHint')}
+      </p>
+    </div>
   );
 }
 
@@ -225,7 +311,8 @@ function SettingForm({ updatedAt, save, children }: { updatedAt?: string; save: 
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn: (pairs: Array<[string, unknown]>) => Promise.all(pairs.map(([key, value]) => api.put<Setting>(`/api/moov-admin/settings/${key}`, { value }))),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: SETTINGS_KEY }),
+    // Mỗi khoá là một lần gọi riêng: một khoá bị từ chối thì các khoá khác vẫn đã lưu. Luôn đọc lại để mốc cập nhật đúng.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: SETTINGS_KEY }),
   });
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -235,7 +322,7 @@ function SettingForm({ updatedAt, save, children }: { updatedAt?: string; save: 
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      {mutation.isError ? <Notice tone="error">{errorText(mutation.error)}</Notice> : null}
+      {mutation.isError ? <Notice tone="error">{errorText(mutation.error)} {t('partialHint')}</Notice> : null}
       {children}
       <div className="flex flex-wrap items-center justify-end gap-3">
         {mutation.isSuccess ? (

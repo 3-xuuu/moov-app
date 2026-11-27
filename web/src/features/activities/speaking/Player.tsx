@@ -111,6 +111,9 @@ function SentenceCard({
 
   async function record() {
     if (opening) return;
+    // Đang phát mẫu thì dừng trước khi thu: micro không được thu giọng mẫu rồi chấm như giọng của em.
+    sample.current?.pause();
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     setOpening(true);
     onActive(sentence.id);
     score.reset();
@@ -143,7 +146,7 @@ function SentenceCard({
         <p className="min-w-0 flex-1 font-display text-2xl leading-snug font-bold text-site-ink" lang="en">
           {words.length > 0
             ? words.map((word, index) => (
-                <span key={index} className={BAND_TEXT[bandOf(word.score ?? 0)]}>
+                <span key={`${word.text}-${index}`} className={BAND_TEXT[bandOf(word.score ?? 0)]}>
                   {word.text}
                   {index < words.length - 1 ? ' ' : ''}
                 </span>
@@ -191,12 +194,12 @@ function SentenceCard({
           {weak.length > 0 ? (
             <ul className="flex flex-wrap gap-2" aria-label={t('weakWords')}>
               {weak.map((word, index) => (
-                <li key={index} className={`rounded-xl border-2 px-3 py-1.5 text-sm font-semibold ${BAND_CHIP[bandOf(word.score ?? 0)]}`}>
+                <li key={`${word.text}-${index}`} className={`rounded-xl border-2 px-3 py-1.5 text-sm font-semibold ${BAND_CHIP[bandOf(word.score ?? 0)]}`}>
                   <span lang="en">{word.text}</span> <span className="num">{word.score ?? 0}</span>
                   {(word.phonemes ?? []).length > 0 ? (
                     <span className="ml-2 inline-flex gap-1.5 font-normal">
                       {(word.phonemes ?? []).map((phoneme, i) => (
-                        <span key={i} className={`num ${bandOf(phoneme.score ?? 0) === 'good' ? '' : 'font-bold'}`}>
+                        <span key={`${phoneme.ipa}-${i}`} className={`num ${bandOf(phoneme.score ?? 0) === 'good' ? '' : 'font-bold'}`}>
                           {slashed(phoneme.ipa)} {phoneme.score ?? 0}
                         </span>
                       ))}
@@ -211,7 +214,7 @@ function SentenceCard({
           {(result.tips ?? []).length > 0 ? (
             <ul className="flex flex-col gap-1.5 text-[15px] text-site-text">
               {(result.tips ?? []).map((tip, index) => (
-                <li key={index}>
+                <li key={`${tip.word}-${index}`}>
                   <span className="font-semibold" lang="en">{tip.word}</span>
                   {tip.ipa ? <span className="num text-site-text-2"> {slashed(tip.ipa)}</span> : null}: {tip.text}
                 </li>

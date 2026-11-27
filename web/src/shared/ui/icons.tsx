@@ -266,3 +266,10 @@ export const MicIcon = () => (
     <path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5" />
   </Icon>
 );
+
+export const PlanetIcon = () => (
+  <Icon>
+    <circle cx="8" cy="8" r="3.5" />
+    <path d="M2 11.5c-.6-1.2 2.5-4.4 6.8-6.6 3.4-1.7 5.7-2 6.2-.9.5 1.1-1.6 3.4-5.2 5.5" />
+  </Icon>
+);

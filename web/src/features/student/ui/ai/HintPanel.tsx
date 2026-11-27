@@ -56,7 +56,7 @@ export function HintPanel({ courseId, activityId }: { courseId: string; activity
           {hints.length > 0 ? (
             <ol className="mt-2 grid gap-2">
               {hints.map((text, index) => (
-                <li key={index} className="rounded-xl bg-white p-3 text-[15px] text-site-text">
+                <li key={`${index}-${text.slice(0, 24)}`} className="rounded-xl bg-white p-3 text-[15px] text-site-text">
                   <span className="mr-1.5 font-display font-bold text-site-cyan-ink">{t('hint.step', { n: index + 1 })}</span>
                   {text}
                 </li>

@@ -215,7 +215,7 @@ class AiRevenueService implements AiRevenue {
 
     // ── Moov admin ────────────────────────────────────────────────────────────
 
-    /** Mọi yêu cầu chi trả (lọc theo trạng thái), cũ nhất trước nếu đang chờ. Thông tin ngân hàng ĐẦY ĐỦ: Moov chuyển khoản. */
+    /** Mọi yêu cầu chi trả (lọc theo trạng thái): đang chờ thì cũ nhất trước (xử lý theo thứ tự), đã xử lý thì mới xử lý nhất trước. Thông tin ngân hàng ĐẦY ĐỦ: Moov chuyển khoản. */
     @Transactional(readOnly = true)
     PageResponse<PayoutView> payouts(String status, Paging paging) {
         if (status != null && !Set.of("PENDING", "PAID", "REJECTED").contains(status)) {
@@ -223,7 +223,7 @@ class AiRevenueService implements AiRevenue {
         }
         String where = " WHERE (CAST(:status AS varchar) IS NULL OR status = :status)";
         long total = jdbc.sql("SELECT count(*) FROM ai_payout_requests" + where).param("status", status).query(Long.class).single();
-        List<PayoutView> items = jdbc.sql(PAYOUT_SELECT + where + " ORDER BY CASE WHEN status = 'PENDING' THEN 0 ELSE 1 END, requested_at, id LIMIT :limit OFFSET :offset")
+        List<PayoutView> items = jdbc.sql(PAYOUT_SELECT + where + " ORDER BY CASE WHEN status = 'PENDING' THEN 0 ELSE 1 END, CASE WHEN status = 'PENDING' THEN requested_at END, resolved_at DESC NULLS LAST, id LIMIT :limit OFFSET :offset")
                 .param("status", status).param("limit", paging.size()).param("offset", paging.offset()).query((rs, i) -> payout(rs, true)).list();
         return new PageResponse<>(items, paging.page(), paging.size(), total);
     }

@@ -1136,11 +1136,112 @@
       "overview": "Tổng quan",
       "centers": "Trung tâm",
       "topups": "Đơn nạp",
+      "aiRevenue": "Doanh thu AI",
+      "worlds": "Thế giới",
       "settings": "Cài đặt",
       "auditLog": "Nhật ký thao tác",
       "label": "Điều hướng Moov admin",
       "menu": "Mở menu",
       "close": "Đóng menu"
+    },
+    "aiRevenue": {
+      "title": "Doanh thu AI",
+      "subtitle": "Tiền phụ huynh nạp AI Credit, chia giữa trung tâm và Moov. Moov chuyển khoản tay cho các yêu cầu rút của trung tâm.",
+      "kpi": {
+        "moovThisMonth": "Phần Moov tháng này",
+        "grossThisMonth": "Tổng thu: {gross}",
+        "centersShare": "Phần trung tâm tháng này",
+        "thisMonth": "Theo tháng hiện tại",
+        "owed": "Moov còn nợ trung tâm",
+        "owedHint": "Tổng số dư doanh thu AI của mọi trung tâm",
+        "pending": "Đang chờ chuyển khoản",
+        "pendingCount": "{count} yêu cầu"
+      },
+      "months": {
+        "title": "Theo tháng",
+        "month": "Tháng",
+        "orders": "Đơn",
+        "credits": "Credit bán",
+        "gross": "Tổng thu",
+        "center": "Trung tâm",
+        "moov": "Moov"
+      },
+      "payouts": "Yêu cầu rút tiền",
+      "filterLabel": "Lọc theo trạng thái",
+      "status": {
+        "PENDING": "Chờ chuyển",
+        "PAID": "Đã chuyển",
+        "REJECTED": "Đã từ chối"
+      },
+      "empty": "Không có yêu cầu nào ở trạng thái này.",
+      "paging": "Trang của yêu cầu rút tiền",
+      "prev": "Trang trước",
+      "next": "Trang sau",
+      "page": "Trang {page}/{pages}",
+      "bank": "Ngân hàng",
+      "accountNumber": "Số tài khoản",
+      "accountName": "Chủ tài khoản",
+      "requestedAt": "Gửi lúc",
+      "resolvedAt": "Xử lý lúc",
+      "note": "Ghi chú",
+      "markPaid": "Đã chuyển khoản",
+      "reject": "Từ chối",
+      "dialog": {
+        "cancel": "Huỷ",
+        "paid": {
+          "title": "Xác nhận đã chuyển khoản",
+          "description": "Bạn đã chuyển {amount} cho {center}? Yêu cầu sẽ chuyển sang Đã chuyển và không đổi lại được.",
+          "note": "Ghi chú (tuỳ chọn, mã giao dịch)",
+          "submit": "Đã chuyển khoản",
+          "done": "Đã ghi chuyển {amount} cho {center}."
+        },
+        "reject": {
+          "title": "Từ chối yêu cầu rút tiền",
+          "description": "{amount} sẽ hoàn về ví doanh thu AI của {center}.",
+          "reason": "Lý do (bắt buộc)",
+          "hint": "Trung tâm thấy lý do này.",
+          "tooShort": "Nhập ít nhất 3 ký tự (không tính khoảng trắng đầu cuối).",
+          "submit": "Từ chối và hoàn tiền",
+          "done": "Đã từ chối và hoàn {amount} cho {center}."
+        }
+      }
+    },
+    "worlds": {
+      "title": "Thư viện thế giới",
+      "subtitle": "Các hành tinh học sinh thấy khi chọn khoá. Ẩn một thế giới là bỏ khỏi danh sách chọn, khoá đang dùng nó vẫn giữ nguyên.",
+      "add": "Thêm thế giới",
+      "position": "vị trí {n}",
+      "visible": "Đang hiện",
+      "hidden": "Đã ẩn",
+      "showLabel": "Hiện cho giáo viên chọn",
+      "showHint": "Tắt là ẩn, không xoá.",
+      "edit": "Sửa {name}",
+      "kind": {
+        "planet": "Hành tinh",
+        "map": "Nền bản đồ",
+        "print": "Ảnh thẻ in"
+      },
+      "imageAlt": "{kind} của {name}",
+      "defaultImage": "Ảnh mặc định",
+      "upload": "Tải {kind}",
+      "uploading": "Đang tải…",
+      "tooLarge": "Ảnh tối đa 2 MB.",
+      "dialog": {
+        "createTitle": "Thêm thế giới",
+        "createDescription": "Thêm xong, tải ba ảnh ở thẻ của thế giới.",
+        "editTitle": "Sửa {name}",
+        "slug": "Mã thế giới",
+        "slugHint": "Chữ thường, số và dấu gạch, bắt đầu bằng chữ; không đổi được sau này.",
+        "nameVi": "Tên tiếng Việt",
+        "nameEn": "Tên tiếng Anh",
+        "descriptionVi": "Mô tả tiếng Việt",
+        "descriptionEn": "Mô tả tiếng Anh",
+        "position": "Thứ tự",
+        "positionHint": "Số nhỏ hiện trước.",
+        "create": "Thêm",
+        "save": "Lưu",
+        "cancel": "Huỷ"
+      }
     },
     "gate": {
       "forbiddenTitle": "Không vào được Moov admin",
@@ -1382,6 +1483,7 @@
       "subtitle": "Các con số áp dụng cho mọi trung tâm. Mỗi lần lưu được ghi vào nhật ký thao tác.",
       "save": "Lưu",
       "saved": "Đã lưu.",
+      "partialHint": "Một số mục của nhóm này có thể đã được lưu: kiểm tra lại giá trị hiện tại.",
       "updated": "Sửa lần cuối {date}",
       "codeCost": {
         "title": "Giá một mã",
@@ -1414,6 +1516,30 @@
         "YEAR": "Năm",
         "credits": "Số credit mỗi kỳ",
         "graceDays": "Số ngày ân hạn"
+      },
+      "aiStudent": {
+        "title": "AI cho học sinh",
+        "hint": "Giá mỗi lượt và giới hạn dùng khi học sinh xin gợi ý hay luyện phát âm. Học sinh trả bằng AI Credit do phụ huynh nạp.",
+        "costHint": "Giá một gợi ý (AI Credit)",
+        "costPronunciation": "Giá một lần chấm phát âm (AI Credit)",
+        "hintMaxSteps": "Số bậc gợi ý mỗi bài",
+        "cooldown": "Giãn cách giữa hai lượt (giây)",
+        "cooldownHint": "Học sinh phải đợi chừng này giữa hai lượt AI.",
+        "dailyCap": "Tối đa lượt AI mỗi em mỗi ngày",
+        "dailyCapHint": "Chặn lạm dụng; lượt bị chặn không trừ credit.",
+        "audioSeconds": "Độ dài một lần đọc (giây)",
+        "audioSecondsHint": "Tối đa 15 giây theo cổng AI."
+      },
+      "aiRevenue": {
+        "title": "Gói AI Credit và chia doanh thu",
+        "hint": "Các gói phụ huynh mua, phần trung tâm được chia, mức rút tối thiểu. Đơn đã tạo giữ giá và tỉ lệ lúc tạo.",
+        "packs": "Các gói bán",
+        "packsHint": "Mỗi dòng một gói: số credit rồi số tiền (đồng), ví dụ 300 219000. Tối đa 10 gói, không trùng số credit.",
+        "sharePercent": "Phần trung tâm được chia (%)",
+        "sharePercentHint": "Phần còn lại là của Moov.",
+        "payoutMin": "Mức rút tối thiểu (đồng)",
+        "linkHours": "Link trả tiền dùng được (giờ)",
+        "linkHoursHint": "Link con gửi cho bố mẹ hết hạn sau chừng này."
       },
       "aiStudio": {
         "title": "AI sinh bài cho Studio",
