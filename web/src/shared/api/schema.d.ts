@@ -3110,6 +3110,7 @@ export interface components {
             centerName: string;
             slug: string;
             ownerFullName: string;
+            /** Format: email */
             ownerEmail: string;
             locale?: string;
             billingCountry?: string;
@@ -3234,6 +3235,7 @@ export interface components {
             password: string;
         };
         ForgotPasswordRequest: {
+            /** Format: email */
             email: string;
         };
         AcceptInviteRequest: {
@@ -3276,6 +3278,7 @@ export interface components {
             downloadUrl?: string;
         };
         InviteTeacherRequest: {
+            /** Format: email */
             email: string;
             fullName: string;
             locale?: string;
