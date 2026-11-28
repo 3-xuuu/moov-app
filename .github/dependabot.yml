@@ -12,6 +12,15 @@ updates:
     schedule: { interval: weekly }
     groups:
       gradle-minor-patch: { update-types: [minor, patch] }
+    # Chặn bản major cần Spring Boot 4 (repo đang Boot 3.4.3) và binary Postgres test phải cùng major 16 với prod.
+    # Bỏ dòng tương ứng khi nâng Boot hoặc Postgres prod.
+    ignore:
+      - dependency-name: "org.springdoc:springdoc-openapi-starter-webmvc-api"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "org.springframework.modulith:*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "io.zonky.test.postgres:embedded-postgres-binaries-bom"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /web
     schedule: { interval: weekly }
