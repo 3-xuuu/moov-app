@@ -1,0 +1,671 @@
+# Moov App — Kế hoạch triển khai Giai đoạn 3 (giai đoạn cuối)
+
+**Phạm vi:** go-live GĐ2 và việc chặn pilot (Lát 0); các màn có nhãn GĐ3 trong Figma v3; việc GĐ2 hoãn sang GĐ3. Xong plan này là đóng project.
+**Nguồn:**
+- Figma v3 "Moov App — UI" (https://www.figma.com/design/47v7ZQFYYuFbmNDXzrleRZ), nguồn HTML ở `docs/design/v3/`:
+  - V2-10..V2-13: Đấu trường.
+  - V2-14, V2-15, V2-15b: lập trình Robot.
+  - V2-16, V2-17: Xưởng App.
+  - V2-18: thách đấu, mời bạn.
+  - V6-07: Studio soạn màn lập trình.
+  - V1-15: tab IELTS·TOEIC.
+  - V3-16: mất mạng.
+- Spec gốc `../docs/MoovApp_Technical_Business_Spec.docx`:
+  - §1.2 offline.
+  - §3.2 giao diện người lớn.
+  - §4 mục 3 Coding.
+  - §5 Retention Copilot.
+- Plan GĐ2 (dòng 59, 62: phạm vi để GĐ3). Plan GĐ1 (việc chặn pilot còn mở).
+
+**Người làm:** 1 dev + AI agent. Engine AI do bên làm AI cung cấp qua `moovpark-ai-service` (mục 7).
+**Cập nhật:** 2026-11-28 (chủ dự án duyệt plan).
+
+Đọc text các frame từ `docs/design/v3/*.html`, không đọc qua Figma MCP (gói Starter khoảng 20 lượt đọc mỗi tháng). Chỉ dùng MCP cho frame cần so hình.
+
+---
+
+## Tiến độ
+
+Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi khi xong một lát.
+
+**Đang ở:** 28/11. Plan đã duyệt, chưa bắt đầu lát nào.
+- Prod vẫn chạy `2a46ae4` (26/11). Prod chưa có B19b, B21, U7–A9 và các migration từ V55 tới V59.
+- Tiếp theo: Lát 0. Phải hỏi chủ dự án trước khi deploy (G0a).
+
+| Lát | Nội dung | Trạng thái |
+|---|---|---|
+| Lát 0 | Go-live GĐ2: deploy, bật tắt từng tính năng AI, backup và giám sát, thanh toán và email thật, máy thật, dọn | Chưa làm |
+| B22 | Nền SSE, lõi Đấu trường | Chưa làm |
+| B23 | Thách đấu bằng mã, mời bạn | Chưa làm |
+| U13, U14 | Giao diện Đấu trường, thách đấu, mời bạn | Chưa làm |
+| A10 | Moov admin: mùa, chủ đề, bộ câu Đấu trường | Chưa làm |
+| B24 | Loại bài `CODE_GRID` (lập trình Robot) | Chưa làm |
+| U15 | Player khối lệnh (Blockly) | Chưa làm |
+| A11 | Studio soạn màn chơi (V6-07) | Chưa làm |
+| B25 | `PASSAGE`, giờ theo phần, thang điểm IELTS/TOEIC, chấm Writing | Chưa làm |
+| U16 | Sảnh thi, phòng thi theo phần, kết quả band | Chưa làm |
+| A12 | Soạn đề IELTS/TOEIC, chấm Writing | Chưa làm |
+| U17 | Offline: hàng đợi bền, bài giữ trên máy | Chưa làm |
+| B26, U18 | Web push | Chưa làm |
+| B27 | `CODE_TEXT` (Python/JS), AI Code Debugger | Chưa làm |
+| U19 | Bộ chạy mã trong iframe sandbox | Chưa làm |
+| A13 | Studio soạn bài Python/JS | Chưa làm |
+| B28 | `APP_BUILDER`, dự án, chạy thử trên máy khác | Chưa làm |
+| U20 | Xưởng App: thiết kế, khối, bộ chạy | Chưa làm |
+| A14 | Studio soạn dự án mẫu và rubric | Chưa làm |
+| B29, U21 | Giao diện FR, JA, KO | Chưa làm |
+| B30, U22 | Giao diện người lớn | Chưa làm |
+| Lát cuối | Đóng project | Chưa làm |
+
+---
+
+## 1. Phạm vi và quyết định đã chốt (28/11)
+
+Chủ dự án chốt:
+1. **Go-live trước.** Lát 0 đưa GĐ2 lên prod và xử lý việc chặn pilot. Tính năng GĐ3 làm sau.
+2. **Đấu trường chạy trực tiếp qua SSE.** Server giữ câu hỏi và đồng hồ, em trả lời bằng POST.
+3. **GĐ3 gồm:**
+   - Đấu trường, thách đấu bằng mã, mời bạn.
+   - Lập trình khối lệnh Robot.
+   - Xưởng App kiểu App Inventor.
+   - Python/JS chạy trên trình duyệt, kèm AI Code Debugger.
+   - Đề IELTS/TOEIC.
+   - Offline.
+   - Web push.
+   - Giao diện FR/JA/KO.
+   - Giao diện người lớn.
+4. **Vẫn hoãn:** Stripe và VietQR. **Không làm:** rương mua bằng năng lượng (tab "Rương" của V2-04).
+5. **Mức offline:** câu trả lời chưa gửi nằm trong hàng đợi bền (IndexedDB), máy giữ bài đang mở và bài kế tiếp. Đăng xuất thì xoá hết. Ảnh và audio vẫn đi qua URL ký.
+
+**Ngoài project:** các mục sau có trong spec nhưng không giai đoạn nào nhận, nên không làm:
+- Spec §4: các nhóm Business, Skills, Gym & Sports.
+- `reward_point_wallet`.
+- Academic Auditor Copilot.
+
+## 2. Cách làm
+
+- **Mỗi lát giữ cách làm của GĐ2:**
+  - Code và test xanh, gồm test "trung tâm A không đụng được B" và `QueryCounter` cho mọi danh sách mới.
+  - Cập nhật bảng Tiến độ và bảng module trong `AGENTS.md`.
+  - Đổi DTO thì chạy `npm run gen:api`.
+  - `/code-review`, rồi commit thẳng `main`.
+  - Hỏi trước khi push.
+- **Khác GĐ2:** làm theo NHÓM TÍNH NĂNG, api xong thì làm UI ngay sau, không làm hết api rồi mới tới UI. Hai lý do:
+  - Prod đã chạy, nên xong nhóm nào là deploy được nhóm đó.
+  - Bộ chạy khối lệnh có hai bản (Java và TS) phải khớp nhau.
+- **Deploy sau mỗi nhóm, hỏi trước:**
+  - Làm tay: build trên máy, `docker save` qua ssh.
+  - Trước khi deploy: `pg_dump -Fc` và tag image `rollback-<ngày>`.
+  - Tránh khung giờ học buổi tối và lịch thi (`AGENTS.md`).
+  - CI GitHub Actions đã hết quota, nên mọi kiểm tra chạy trên máy.
+- **Figma trước cho màn chưa có frame** (quy trình "Figma trước" ở plan GĐ1): dựng mockup HTML, đẩy bằng `html_to_figma`, chủ dự án duyệt rồi mới code. Mockup của nhóm sau dựng trong lúc nhóm trước đang code. Các màn cần làm:
+  - Moov admin quản lý bộ câu Đấu trường.
+  - Chấm Writing IELTS.
+  - Màn học và màn soạn Python/JS.
+  - Studio soạn Xưởng App.
+  - Hỏi bật thông báo đẩy.
+  - Toàn bộ giao diện người lớn.
+- **UI:** load `ui-ux-pro-max` và `design-taste-frontend`, áp luật chung và chạy cổng kiểm tra của skill.
+  - Chụp 1440 và 390 để so với frame (`docs/design/tools/build.py`, `shot.mjs`).
+  - Chạy lint, typecheck, build và toàn bộ e2e.
+
+## 3. Lát 0 — Go-live GĐ2 và việc chặn pilot
+
+**G0a. Đưa `main` lên prod (dev, chủ dự án duyệt giờ deploy)**
+- Chuẩn bị:
+  - Đọc `flyway_schema_history` trên prod để biết migration sẽ chạy.
+  - So `infra/.env.example` với `.env` của VM để tìm biến mới (PayPal, `MOOVAPP_AI_*`).
+  - Chạy backup và tag rollback.
+- Deploy `api`, `web`, `caddy`: chép compose và Caddyfile trước, đặt `IMAGE_TAG=<sha>`.
+- Thử nhanh trên prod:
+  - Đăng nhập bằng OTP email.
+  - Kích hoạt mã.
+  - Làm bài, nhận thưởng nhiệm vụ.
+  - Đơn VNPAY sandbox.
+  - Gợi ý AI.
+  - Chế độ phụ huynh.
+  - Ví doanh thu AI.
+  - Moov admin.
+
+**G0b. Bật tắt từng tính năng AI (dev).** Việc này plan GĐ2 B18 ghi "chưa làm". Hiện một công tắc `ai.enabled` bật mọi tính năng, mà ai-service chưa có chấm phát âm, nên bật AI là bài luyện nói trả `AI_FAILED`.
+- Setting mới, seed bằng migration và có quy tắc ở `SettingValidator`:
+  - `ai.hint_enabled`
+  - `ai.pronunciation_enabled`
+  - `ai.code_debug_enabled`
+- `GET /api/student/ai/status` trả cờ theo từng tính năng.
+- `AiPipeline` bước 1 xét cờ của đúng tính năng đang gọi.
+- Nhiệm vụ luyện nói chỉ hiện khi `ai.pronunciation_enabled` bật.
+- Màn Cài đặt của Moov admin có ba công tắc.
+
+**G0c. Vận hành**
+- (dev) Bật cron backup hằng ngày (script đã có, `infra/README.md`).
+- (dev) Chép bản backup ra ngoài VM, vào bucket GCS riêng, giữ 30 ngày.
+- (dev) Tập khôi phục một lần vào DB nháp, ghi kết quả vào mục Tiến độ.
+- (chủ dự án) Cất `MOOV_PII_KEY` và `MOOV_JWT_SECRET` ngoài VM. Mất `MOOV_PII_KEY` là mất email của học sinh.
+- (dev) Giám sát:
+  - Uptime check `https://app.moovpark.com/api/health` và một trang trung tâm, có email cảnh báo.
+  - Cảnh báo khi đĩa đầy quá 85%.
+  - Nhịp báo của cron backup: cảnh báo khi backup không chạy.
+  - Kiểm `restart: unless-stopped` và xoay vòng log.
+- Cỡ VM: plan tải giả định e2-medium 4GB, nhưng prod là e2-small 2GB.
+  - (dev) Chạy k6 trên một VM giống prod, theo mục tiêu ở plan GĐ1 mục 4.12.
+  - (dev) Đo thêm Excel của lô 10.000 mã.
+  - (chủ dự án) Chọn cỡ VM theo kết quả đo.
+
+**G0d. Thanh toán và email thật**
+- (dev) Chạy trọn luồng VNPAY sandbox thật: IPN, danh sách IP, chữ ký querydr.
+- (kinh doanh) Cấp merchant thật.
+- (dev) Chuyển cấu hình sang merchant thật và chặn sandbox ở prod.
+- PayPal live: chỉ làm nếu có trung tâm ngoài VN.
+- (kinh doanh, dev) Đặt SPF, DKIM, DMARC cho tên miền gửi thư.
+- Gửi OTP, lời mời giáo viên và mã kích hoạt thật tới Gmail, Outlook, Yahoo. Ghi lại thư nào rơi vào Spam.
+
+**G0e. Thử trên máy thật.** Theo checklist ở plan GĐ1 mục 7.2, ghi kết quả vào mục Tiến độ:
+- iPhone, cả Safari và app đã cài:
+  - Audio khi máy để chế độ im lặng.
+  - Thu âm mp4.
+- Android tầm trung: kéo thả.
+- Quét QR từ thẻ in.
+
+**G0f. Dọn**
+- (dev) Sửa các nhãn "Sắp ra mắt" đã cũ ở trang công khai: PayPal, AI sinh bài, AI Credit, rương chặng.
+- (dev) Sửa tài liệu cũ:
+  - `AGENTS.md`: dòng "chuyển bài sang module khác chưa làm" (việc này đã làm).
+  - `infra/README.md`: còn ghi e2-medium và Vercel CNAME.
+  - Plan GĐ1 dòng 98.
+- (dev) Thêm purger cho `study_days`.
+- (dev) `WeeklyXpPurger` giữ advisory lock.
+- (chủ dự án) Gỡ site tạm trên Vercel.
+
+**Bên ngoài, chạy song song:**
+- Luật sư: Điều khoản và Chính sách bản 2. Bản 2 thêm xử lý giọng nói của trẻ, phụ huynh trả tiền, Đấu trường, thông báo đẩy.
+- Đội nội dung: nhập 2 khoá vào kho Moov.
+- Pilot 5 trung tâm và UAT.
+- ai-service: endpoint chấm phát âm (mục 7).
+
+## 4. Tính năng GĐ3
+
+### 4.1. Nhóm 1 — Đấu trường, thách đấu, mời bạn (V2-10..V2-13, V2-18)
+
+**B22. Nền SSE và lõi Đấu trường (module mới `arena`)**
+
+*Nền SSE (`shared.realtime.SseHub`)*
+- Dùng `SseEmitter` của Spring MVC. Không thêm WebSocket hay broker.
+- Gửi theo TRẠNG THÁI, không theo sự kiện: mỗi lần đổi gửi ảnh chụp trạng thái trận. Kết nối lại thì nhận ngay ảnh chụp mới nhất.
+- Nhịp giữ kết nối 15 giây.
+- Trần `arena.max_live_players` cho mỗi instance.
+- Caddyfile: đường SSE không qua `encode`, đặt `flush_interval -1`. e2e đi qua Caddy kiểm cả hai.
+
+*Trận đấu*
+- Trạng thái trận nằm trong RAM của MỘT instance api. Ghi vào `AGENTS.md`: chỉ chạy một instance.
+- Lúc api khởi động, trận còn dở được đánh dấu `ABANDONED`, không cộng hay trừ điểm hạng.
+- Deploy làm rớt trận đang đấu, nên deploy ngoài giờ cao điểm.
+
+*Bảng:* `arena_seasons`, `arena_topics`, `arena_questions`, `arena_matches`, `arena_match_players`, `arena_ratings` (theo học sinh, trung tâm, mùa).
+
+*Câu hỏi*
+- Mọi câu là trắc nghiệm 4 lựa chọn.
+- "Toán nhanh" do server sinh theo cấp độ, không cần soạn.
+- Các bộ câu khác (ví dụ "Từ vựng Movers") do Moov soạn.
+- Đáp án đúng chỉ gửi đi SAU khi câu hết giờ.
+- Câu trả lời sau hạn bị từ chối. Hạn tính theo đồng hồ của server.
+
+*Ghép trận*
+- Ghép em cùng trung tâm, cùng dải điểm hạng. Sau `arena.widen_after_seconds` thì nới dải.
+- 1v1.
+- Nhóm 4: bắt đầu khi đủ 4 em, hoặc khi hết giờ chờ mà đã có từ 2 em.
+- Không có đối thủ máy.
+
+*Endpoint (dưới `/api/student`)*
+- `POST /arena/queue`, `DELETE /arena/queue`: vào và rời hàng chờ.
+- `GET /arena/matches/{id}/events`: luồng SSE.
+- `POST /arena/matches/{id}/answers {questionNo, optionId}`: trả lời.
+- `GET /arena`: sảnh (mùa, hạng, trận gần đây, chủ đề).
+- `GET /arena/board`: bảng tuần của trung tâm.
+
+*Luật*
+- Mặc định 10 câu, mỗi câu 10 giây.
+- Hai em trả lời cùng lúc. Em đúng và nhanh hơn thì "bắn"; UI vẽ thành lượt.
+- Đúng 3 câu liền thì có combo.
+- Thắng, thua, hoà cộng hay trừ điểm hạng.
+- Bậc: Đồng, Bạc, Vàng, Kim cương, mỗi bậc chia I đến III.
+- Thưởng năng lượng qua API công khai mới của `learning` (`EnergyGrants`, gọi `EnergyLedger.apply`), khoá sổ `arena:<trận>:<em>`, trần mỗi ngày `arena.energy_daily_cap`.
+- Mọi con số là setting.
+
+*Cổng vào*
+- `CurrentStudent` và `StudentDevices.requireActive`.
+- `StudyGate`: giờ ngừng học, giới hạn phút.
+- Em phải có biệt danh. Bạn chơi chỉ thấy biệt danh, cấp, bậc, không thấy tên thật.
+- Em có `leaderboard_hidden` thì không hiện trên bảng.
+- Hạn mức xếp hàng và trả lời qua `RateLimiter`.
+
+*Test*
+- Trận chạy bằng nhiều thread thật.
+- Trả lời trễ, trả lời hai lần.
+- Đáp án không lộ trước khi câu hết giờ: gài chuỗi "secret".
+- Trung tâm A không ghép với trung tâm B.
+- Thưởng năng lượng đúng một lần.
+
+**B23. Thách đấu bằng mã và mời bạn**
+
+*Thách đấu (`arena_challenges`)*
+- Mã 6 ký tự, sống 10 phút. Chỉ bạn cùng trung tâm vào được.
+- Cả hai bấm sẵn sàng thì tạo trận qua lõi B22.
+- Chia sẻ: Sao chép, Gửi link (Web Share API), Gửi qua Zalo. Nút Zalo chỉ là link chia sẻ, không gọi API Zalo.
+
+*Mời bạn (`referrals`)*
+- Link `<slug>.app.moovpark.com/moi/<mã>` ghi mã mời vào cookie.
+- Sau khi bạn kích hoạt mã đầu tiên ở trung tâm đó, app gọi `POST /api/student/referrals {code}`.
+- Khi bạn học xong bài học đầu tiên, cả hai nhận `referral.energy` (100). Khoá sổ `referral:<id>`, cộng qua `EnergyGrants`.
+- Không tự mời mình được. Trần `referral.max_per_month`.
+- Danh sách "Bạn đã mời" chỉ hiện biệt danh và trạng thái.
+
+**U13, U14. Giao diện**
+- Màn theo frame:
+  - V2-10: sảnh.
+  - V2-11: ghép trận.
+  - V2-12: trong trận (canvas bắn pháo, đồng hồ, combo).
+  - V2-13: kết quả và bảng tuần.
+  - V2-18: thách đấu và mời bạn.
+- Thêm mục "Đấu trường" ở thanh điều hướng.
+- Thêm huy hiệu "Chiến Thần Đấu Trường".
+- Gỡ nhãn "Sắp ra mắt" của Đấu trường ở trang công khai.
+- e2e:
+  - Hai browser context đấu với nhau.
+  - Mất kết nối SSE rồi nối lại.
+
+**A10. Moov admin.** Quản lý mùa, chủ đề, bộ câu: thêm, sửa, ẩn, nhập CSV. Chưa có frame: làm Figma trước.
+
+### 4.2. Nhóm 2 — Lập trình khối lệnh Robot (V2-14, V2-15, V2-15b, V6-07)
+
+**B24. Loại bài `CODE_GRID`.** Làm đủ các bước "thêm loại mới" trong `AGENTS.md`, gồm migration `ck_activities_type` và snapshot `schema: 7`.
+
+*Nội dung bài*
+- Lưới tối đa 10×8.
+- Loại ô: cỏ, kim loại, vũng nước, thùng, cây, xu, xuất phát (kèm hướng), đích.
+- Danh sách khối được dùng, `maxBlocks` và mốc 3 sao.
+- `sampleSolution` không bao giờ gửi cho học sinh. `ActivityCodec` chạy lời giải mẫu lúc lưu; lời giải không về đích thì trả 400.
+
+*Bài làm của em*
+- Là một cây lệnh JSON, không phải mã chạy được. Lệnh có: đi tới, quay trái, quay phải, nhảy qua, lặp lại N lần, nếu có vật cản, đợi, nhặt.
+- Server chấm bằng `GridRunner` (Java): chạy tất định, trần 1.000 bước, không tin kết quả của client.
+- Bộ chạy TS (`gridRunner.ts`) chỉ để vẽ hoạt hình.
+- Hai bộ chạy dùng chung các ca mẫu JSON trong `api/src/test/resources/grid-cases/`, chạy ở cả JUnit và `node --test`.
+
+*Kết quả*
+- Về đích và nhặt đủ xu thì đủ điểm.
+- Sao chỉ để hiển thị:
+  - 3 sao: không vượt mốc số khối.
+  - 2 sao: về đích và nhặt đủ xu.
+  - 1 sao: chỉ về đích.
+- Lỗi trả `{step, blockId, x, y, reason}`. `reason` là một trong `HIT_CRATE`, `HIT_TREE`, `WATER`, `OUT_OF_GRID`, `GOAL_NOT_REACHED`, `STEP_LIMIT`.
+- Gợi ý khi lỗi viết sẵn theo `reason` (i18n), không dùng AI.
+
+*Kỷ lục*
+- Frame ghi "Kỷ lục lớp 5A", nhưng app không có khái niệm lớp, nên kỷ lục tính theo trung tâm.
+- Bảng `activity_records` (module `learning`): trung tâm, bài tập, số khối ít nhất.
+- Cập nhật bằng `UPDATE ... WHERE best > :new` trong transaction nộp bài.
+
+**U15. Giao diện học sinh**
+- Player dùng Blockly (Apache-2.0), nạp bằng `next/dynamic`.
+- Định nghĩa khối đặt ở `features/activities/blocks/`, dùng chung với Xưởng App.
+- Nút Chạy, Từng bước, Làm lại. Khối gây lỗi tô đỏ.
+- Khối to, vùng chạm tối thiểu 44px.
+- Trên điện thoại: lưới ở trên, khối ở dưới.
+- CSP: Blockly chỉ cần `style-src 'unsafe-inline'` (đã có), không cần `unsafe-eval`. e2e kiểm console không có lỗi CSP.
+
+**A11. Studio soạn màn chơi (V6-07)**
+- Đặt ô lên lưới.
+- Chọn khối được dùng, đặt số khối tối đa và mốc 3 sao.
+- Soạn lời giải mẫu bằng chính Blockly; nút "Chạy thử" chạy lời giải đó.
+- Đội nội dung soạn khoá kho "Lập trình Scratch cơ bản" (18 màn).
+
+### 4.3. Nhóm 3 — Đề IELTS/TOEIC (V1-15)
+
+**B25. Api**
+
+*Loại bài `PASSAGE`*
+- Một bài đọc hay bài nghe (khối chữ, ảnh, audio) kèm tối đa 15 câu con.
+- Câu con có ba dạng:
+  - Trắc nghiệm một hoặc nhiều đáp án.
+  - True/False/Not Given: trắc nghiệm 3 lựa chọn.
+  - Điền từ.
+- Chấm từng câu con.
+- Cần loại này vì một bài trắc nghiệm chỉ có một câu, mà TOEIC có 200 câu trong khi mỗi bài học tối đa 50 bài tập.
+
+*Giờ theo phần (`lessons.section_minutes`, tuỳ chọn)*
+- Đề làm lần lượt từng phần. Mỗi phần có `deadline` riêng theo đồng hồ DB.
+- Hết giờ phần nào thì phần đó khoá, không quay lại được, như đề thật.
+- Đề không đặt giờ theo phần thì chạy như hiện nay.
+
+*Thang điểm (`lessons.score_scale`)*
+- Ba kiểu: `IELTS_BAND`, `TOEIC_SCALED`, `NONE`.
+- Kèm bảng quy đổi điểm thô sang điểm thang cho từng phần. Đội nội dung cung cấp bảng.
+- IELTS overall là trung bình các kỹ năng, làm tròn tới 0,5.
+
+*Chấm bài viết*
+- Giáo viên chấm bài WRITING: nhập điểm và nhận xét.
+- Endpoint đặt dưới `/api/admin/reports/...`, cần vai trò TEACHER, có ghi nhật ký.
+- Kết quả IELTS hiện "chờ chấm Writing" tới khi có điểm.
+- Phần Speaking chỉ có điểm phát âm, không quy ra band.
+
+*Hiệu năng*
+- Nợ cũ: nộp đề gọi `onAttempt` một lần cho mỗi bài trong lúc khoá dòng lần thi.
+- Gộp các lần gọi theo đề, vì đề 200 câu sẽ chậm.
+
+**U16. Giao diện học sinh**
+- Sảnh thi liệt kê mọi đề của trung tâm, tab Cambridge và IELTS·TOEIC. Đây là việc còn mở từ GĐ1.
+- Phòng thi chia theo phần, có đồng hồ cho từng phần.
+- Kết quả hiện band hay điểm thang, kèm biểu đồ kỹ năng.
+
+**A12. Studio và báo cáo**
+- Màn soạn đề: giờ cho từng phần, bảng thang điểm.
+- Trình soạn bài `PASSAGE`.
+- Màn chấm Writing ở báo cáo học sinh. Chưa có frame: làm Figma trước.
+- Đội nội dung tự viết đề thi thử. Không chép đề có bản quyền của Cambridge hay ETS.
+
+### 4.4. Nhóm 4 — Offline và web push
+
+**U17. Offline (V3-16)**
+
+*Hàng đợi bền*
+- IndexedDB `pending-attempts`, khoá theo `clientAttemptId`, gắn với id học sinh và trung tâm.
+- Gửi lại khi có mạng và lúc mở app, vẫn với cùng `clientAttemptId`. Api đã trả `replay` cho lần gửi lặp.
+
+*Bài giữ trên máy*
+- Phần chữ của bài học đang mở và bài kế tiếp trong khoá.
+- Đề thi, luyện nói và Đấu trường vẫn cần mạng.
+
+*Xoá dữ liệu trên máy*
+- Khi đăng xuất.
+- Khi mở app bằng tài khoản học sinh khác.
+
+*Giao diện và test*
+- Banner mất mạng ghi rõ "đã lưu, sẽ gửi khi có mạng".
+- e2e: `context.setOffline`, tải lại trang, câu trả lời không mất.
+
+**B26, U18. Web push**
+
+*Api (module `notification`)*
+- `push_subscriptions` theo học sinh, trung tâm, `device_uid`. Endpoint và khoá được mã hoá bằng `PiiCipher`.
+- `push_outbox` có worker, theo mẫu `email_outbox`. Không gọi mạng trong transaction.
+- VAPID tự viết bằng JDK: JWT ES256 và mã hoá aes128gcm theo RFC 8291, kiểm bằng test vector của RFC.
+- Khoá ở biến `MOOVAPP_VAPID_*`, có kiểm ở `ProductionConfigGuard`.
+- Endpoint trả 404 hay 410 thì xoá đăng ký đó.
+
+*Nguồn thông báo đẩy*
+- Ba loại thông báo trong app hiện có.
+- Lời mời thách đấu.
+- Nhắc khoá sắp hết hạn (spec §5).
+
+*Nội dung*
+- Tiêu đề là tên app. Thân là một câu ngắn theo `kind`, viết theo ngôn ngữ của em.
+- Không có tên giáo viên.
+
+*Web*
+- `sw.js` thêm handler `push` và `notificationclick`.
+- Nút "Bật thông báo" ở hồ sơ và ở chế độ phụ huynh. Không bao giờ tự bật hộp xin quyền.
+- iOS chỉ nhận thông báo đẩy ở app đã cài, từ iOS 16.4.
+
+### 4.5. Nhóm 5 — Python/JS và AI Code Debugger (spec §4, chưa có frame)
+
+**B27. Api**
+
+*Loại bài `CODE_TEXT`*
+- Gồm: ngôn ngữ (`PYTHON` hoặc `JAVASCRIPT`), đề, mã khởi đầu, giới hạn thời gian.
+- Có bộ test, mỗi test có đầu vào, đầu ra mong đợi và cờ ẩn.
+- Học sinh nhận mọi đầu vào, nhưng chỉ nhận đầu ra của test không ẩn.
+
+*Chấm*
+- Mã chạy trên trình duyệt. Em gửi `{code, outputs[]}`.
+- Server so `outputs` (đã chuẩn hoá) với đầu ra mong đợi mà server giữ.
+- Muốn gian lận thì phải tự tính đúng đầu ra, tức là đã giải được bài.
+- Mã lưu tối đa 20KB. Server không chạy mã của học sinh.
+
+*AI Code Debugger*
+- Là một `Job` mới của `AiPipeline`:
+  - Trừ AI Credit theo `ai.cost_code_debug`.
+  - Cần phụ huynh cho phép.
+  - Có cờ `ai.code_debug_enabled`.
+- `POST /api/student/courses/{c}/activities/{a}/debug {requestId, code, error}`.
+- Chỉ giải thích lỗi và chỉ ra dòng lỗi, không đưa lời giải.
+- Nếu bài có lời giải mẫu ẩn: chặn câu trả lời của AI trùng với lời giải đó.
+- Cần endpoint mới của ai-service (mục 7).
+
+**U19. Bộ chạy mã**
+
+*Trang `/runner`*
+- Có header riêng `Content-Security-Policy: sandbox allow-scripts; script-src 'self' 'wasm-unsafe-eval'`.
+- Thêm `unsafe-eval` chỉ khi Pyodide cần.
+- App nhúng trang bằng `<iframe sandbox="allow-scripts">`, nên iframe có origin mờ:
+  - Không đọc được cookie.
+  - Không gọi được api của Moov.
+  - Chỉ nói chuyện với app qua `postMessage`.
+
+*Chạy mã*
+- Python chạy bằng Pyodide, JS chạy bằng QuickJS-wasm.
+- Cả hai đặt trên máy chủ của Moov dưới `/runner/`. Chỉ tải khi mở bài, rồi service worker cache lại.
+- Mã chạy trong Worker. Quá giờ thì `terminate`.
+
+*Player*
+- Ô soạn mã có tô màu.
+- Kết quả từng test.
+- Nút "Nhờ AI tìm lỗi".
+
+**A13. Studio**
+- Trình soạn `CODE_TEXT`, có nút chạy lời giải mẫu trên trình duyệt để kiểm bộ test trước khi lưu.
+- Màn học và màn soạn: làm Figma trước.
+
+### 4.6. Nhóm 6 — Xưởng App kiểu App Inventor (V2-16, V2-17)
+
+**B28. Api (module mới `workshop`)**
+
+*Loại bài `APP_BUILDER`*
+- Dự án mẫu: màn hình, thành phần, khối khởi đầu.
+- Rubric: thành phần bắt buộc, sự kiện bắt buộc, số khối tối thiểu.
+- Ảnh và âm thanh chỉ lấy từ media của bài. Em không tải file lên.
+
+*Dự án của em (`app_projects`)*
+- Khoá theo học sinh, trung tâm, bài tập. Lưu `design`, `blocks`, `version`.
+- Tự lưu. Mỗi lần ghi kiểm `version`; lệch thì 409.
+- `AppProjectCodec` kiểm chặt: tối đa 200KB, 100 thành phần, 500 khối.
+
+*Nộp bài:* server chấm rubric trên JSON của dự án, tất định.
+
+*Giáo viên:* xem dự án ở báo cáo học sinh, chỉ đọc.
+
+*Chạy thử trên điện thoại*
+- `POST .../preview-codes` cấp mã `MV-XXXX`, sống 10 phút.
+- Máy thứ hai phải đăng nhập CÙNG tài khoản rồi nhập mã.
+- Máy đó nhận bản mới qua SSE (dùng lại `SseHub`).
+- Chỉ qua `CurrentStudent`, không giành chỗ "máy đang học".
+
+**U20. Giao diện**
+
+*Thiết kế (V2-16):* bảng thành phần, cây thành phần, bảng thuộc tính, xem trước Screen1.
+
+*Khối (V2-17):* Blockly, có các nhóm Điều khiển, Logic, Toán, Văn bản, Danh sách, Biến, và khối riêng của từng thành phần.
+
+*Bộ chạy TS*
+- Thành phần:
+  - Nút, Nhãn, Ảnh, Ô nhập.
+  - Xếp ngang, Xếp dọc.
+  - Âm thanh, Hẹn giờ.
+  - Cảm biến lắc (DeviceMotion; iOS phải xin quyền).
+- Chạy cây lệnh với trần số bước cho mỗi sự kiện.
+- Không có khối gọi mạng, không dùng `eval`.
+
+*Kiểm khối:* báo số lỗi và số cảnh báo, ví dụ "0 lỗi · 1 cảnh báo".
+
+**A14. Studio.** Soạn dự án mẫu và rubric. Chưa có frame: làm Figma trước.
+
+### 4.7. Nhóm 7 — Giao diện FR, JA, KO
+
+**B29, U21**
+
+*Api*
+- Migration nới CHECK ngôn ngữ ở `centers`, `staff_users`, `students`.
+- `EmailTemplates` bỏ `boolean en`, chuyển sang file chữ cho từng ngôn ngữ.
+- PDF thẻ in nhúng font Noto CJK (chỉ phần chữ dùng tới) cho ja và ko.
+
+*Web*
+- Thêm fr, ja, ko vào `locales`.
+- `messages/fr|ja|ko.json`, mỗi file 3146 chuỗi:
+  - AI dịch nháp từ bản en, đánh dấu "bản dịch nháp".
+  - Người bản ngữ duyệt (việc của kinh doanh).
+- Font Noto Sans JP/KR chỉ nạp khi chọn ja hay ko.
+- e2e: chạy một vòng các màn chính ở mỗi ngôn ngữ và kiểm không thiếu khoá i18n.
+
+*Không làm*
+- Dịch khoá học sang fr, ja, ko: ai-service chỉ dịch vi và en.
+- Dịch tên chương và bài học: cần ai-service thêm endpoint.
+
+### 4.8. Nhóm 8 — Giao diện người lớn (spec §3.2, chưa có frame)
+
+**B30, U22**
+
+*Chọn đối tượng*
+- `courses.audience` (`KID`, `ADULT`) chọn ở Studio và đi vào snapshot.
+- App của trung tâm vào chế độ người lớn khi MỌI khoá còn hạn của em ở trung tâm đó là `ADULT`.
+
+*Chế độ người lớn*
+- Ẩn năng lượng, nhiệm vụ, cửa hàng, rương và chế độ phụ huynh.
+- Bảng xếp hạng là tuỳ chọn.
+- Trang chủ tập trung vào tiến độ. Chữ dễ đọc.
+- Giao diện sáng và tối: theo `prefers-color-scheme`, có nút đổi, lưu bằng cookie.
+- Nghe khi tắt màn hình: phát qua `<audio>` kèm Media Session API.
+  - iOS PWA có giới hạn; ghi rõ vào plan sau khi thử máy thật.
+
+*Không đổi*
+- Api giữ nguyên luật học và cách tính điểm. Chỉ giao diện khác.
+
+*Thiết kế:* mọi màn của chế độ này làm Figma trước.
+
+## 5. Lát cuối — Đóng project
+
+- Chạy toàn bộ: test api, e2e, lint, typecheck, build.
+- k6 trên VM giống prod, có cả SSE (N em đấu cùng lúc).
+- Chạy `/security-review` và rà mô hình đe doạ cho ba chỗ mới: SSE, bộ chạy mã trong iframe sandbox, web push.
+- Cập nhật `AGENTS.md` và `infra/README.md`.
+- Viết sổ tay vận hành: deploy tay, backup và khôi phục, xoay khoá, bật tắt AI.
+- Đóng bảng Tiến độ của cả ba plan.
+- Liệt kê mọi quyết định của sếp còn treo, kèm giá trị mặc định đang chạy.
+
+## 6. Module mới và chỗ đặt
+
+| Module | Sở hữu thêm | Phụ thuộc thêm |
+|---|---|---|
+| `arena` (mới) | `arena_seasons`, `arena_topics`, `arena_questions`, `arena_matches`, `arena_match_players`, `arena_ratings`, `arena_challenges` | `student`, `learning` (`EnergyGrants`, `StudyGate`, biệt danh), `center`, `platform`, `notification` |
+| `learning` | `referrals`, `activity_records`; API công khai mới `EnergyGrants` | không |
+| `workshop` (mới) | `app_projects`, mã chạy thử | `content`, `learning`, `student`, `platform` |
+| `content` | loại bài `CODE_GRID`, `CODE_TEXT`, `APP_BUILDER`, `PASSAGE`; `GridRunner`; `lessons.section_minutes`, `lessons.score_scale`, `courses.audience` | không |
+| `notification` | `push_subscriptions`, `push_outbox` | không |
+| `ai` | Job `CODE_DEBUG` | không |
+| `shared` | `realtime.SseHub` | không |
+
+`ModularityTests` phải xanh sau mỗi lát. Không module cũ nào được phụ thuộc `arena` hay `workshop`.
+
+## 7. Phụ thuộc ai-service (bên làm AI)
+
+1. **Chấm phát âm.** Hợp đồng ở plan GĐ2 mục 6.1. Thiếu endpoint này thì luyện nói ở prod không chạy. Khi bên AI chốt đường dẫn thật thì sửa `HttpAiGateway`.
+2. **Tìm lỗi mã:** `POST /api/moov-app/code/debug`.
+   - Vào: `{language, code, error, task}`.
+   - Ra: `{explanation, line}`.
+3. **Không bắt buộc:** chấm Writing IELTS; dịch fr, ja, ko; dịch tên chương và bài học.
+
+Endpoint nào chưa có thì tắt đúng tính năng đó bằng cờ ở G0b. Các tính năng khác vẫn chạy.
+
+## 8. Cần sếp xác nhận
+
+Các điểm dưới đây không chặn việc code. Dev làm theo mặc định đã ghi, sếp đổi được sau.
+
+1. **Luật trận Đấu trường:**
+   - Hai em trả lời cùng lúc, hoạt hình vẽ thành lượt.
+   - 10 câu, mỗi câu 10 giây.
+   - Đối thủ cùng trung tâm, cùng dải hạng.
+   - Không có đối thủ máy.
+   - Nhóm 4 bắt đầu khi có từ 2 em sau giờ chờ.
+2. **Chỗ Figma tự mâu thuẫn:**
+   - "bạn cùng lớp" (V0-07) hay "cùng trung tâm" (V2-10): chọn cùng trung tâm.
+   - Bậc trên Bạc II là "Vàng" (V2-10) hay "Bạc I" (V2-13): chọn mỗi bậc chia I đến III.
+   - Hạng theo mùa hay bảng theo tuần: làm cả hai.
+3. **Đấu trường và thách đấu:**
+   - Năng lượng từ Đấu trường có trần mỗi ngày.
+   - Mã thách đấu sống 10 phút.
+4. **Mời bạn:**
+   - Mỗi bên nhận +100 năng lượng khi bạn học xong bài học đầu tiên.
+   - Có trần số lượt mời mỗi tháng.
+5. **Lập trình Robot:**
+   - Màn chơi cho điểm và XP như bài thường. KHÔNG cộng "+40 năng lượng" như V2-15.
+   - Tên ô và khối theo V6-07. Số khối tối đa do giáo viên đặt (V6-07 ghi 8, V2-14 ghi 12).
+   - Kỷ lục tính theo trung tâm, không theo lớp.
+6. **Xưởng App:**
+   - Em không tải ảnh hay âm thanh lên.
+   - Chạy thử trên máy khác phải đăng nhập cùng tài khoản.
+   - Dự án là riêng tư; chỉ giáo viên xem được.
+7. **Python/JS:**
+   - Chấm theo đầu ra; mã chạy trên máy của em.
+   - AI Code Debugger trừ AI Credit.
+8. **IELTS/TOEIC:**
+   - Bảng quy đổi điểm do đội nội dung cung cấp.
+   - Writing do giáo viên chấm.
+   - Speaking chỉ có điểm phát âm, không quy ra band.
+9. **Chế độ người lớn:** chọn theo khoá học. Em có cả khoá trẻ em và khoá người lớn thì hiện giao diện trẻ em.
+10. **FR/JA/KO:** chỉ dịch giao diện. AI dịch nháp, người bản ngữ duyệt.
+11. **Offline:** bài học nằm trên máy tới khi đăng xuất.
+12. **Thông báo đẩy:** em tự chọn bật. Không có tên giáo viên trong thông báo.
+
+Còn 27 điểm mặc định chưa ai xác nhận: GĐ1 mục 2 và GĐ2 mục 8. Lát cuối liệt kê lại.
+
+## 9. Việc bên kinh doanh và bên ngoài
+
+1. **Go-live:**
+   - Merchant VNPAY thật.
+   - DNS cho SPF, DKIM, DMARC.
+   - Luật sư duyệt Điều khoản và Chính sách bản 2.
+   - Cất khoá ngoài VM.
+   - Chọn cỡ VM.
+2. **Đội nội dung:**
+   - 2 khoá kho Moov.
+   - Khoá lập trình Robot 18 màn.
+   - Các bộ câu Đấu trường.
+   - Đề IELTS/TOEIC tự viết, kèm bảng quy đổi.
+   - Khoá mẫu cho người lớn.
+3. **Bên AI:** các endpoint ở mục 7, kèm chi phí mỗi lượt gọi.
+4. **Dịch giả:** FR, JA, KO.
+5. **Thiết kế:** frame cho các màn chưa có (danh sách ở mục 2).
+6. **Pilot:** 5 trung tâm và UAT.
+
+## 10. Kiểm tra
+
+**Mỗi lát api:**
+- `cd api && bash ./gradlew test` (toàn bộ, gồm `ModularityTests`).
+- Test "trung tâm A không đọc, không sửa được dữ liệu của B".
+- `QueryCounter` cho mọi danh sách mới.
+- Test song song bằng thread thật cho mọi sổ năng lượng mới và cho trận đấu.
+- `LearningIT` gài chuỗi "secret" vào:
+  - Lời giải mẫu của `CODE_GRID`.
+  - Đầu ra ẩn của `CODE_TEXT`.
+  - Đáp án của `PASSAGE`.
+  - Đáp án Đấu trường trước khi câu hết giờ.
+
+**Mỗi lát UI:**
+- `cd web && npm run lint && npm run typecheck && npm run build`.
+- `npm run e2e`. Cần chạy sẵn DB dev, api bootRun và `APP_DOMAIN=app.localhost npm run dev`.
+  - Mỗi màn có spec mới.
+  - Đấu trường chạy hai browser context.
+- Chụp màn 1440 và 390 để so với frame.
+
+**Ca bắt buộc:**
+- Hai bộ chạy lưới (Java và TS) cho cùng kết quả trên mọi ca mẫu.
+- SSE đi qua Caddy không bị nén. Kết nối lại nhận ảnh chụp mới nhất.
+- Trang `/runner` không đọc được cookie và không gọi được `/api`.
+- Offline: tải lại trang không mất câu trả lời. Đăng xuất xoá IndexedDB.
+- Push: endpoint trả 410 thì đăng ký bị xoá.
+- IELTS: hết giờ một phần thì phần đó khoá.
+
+**Sau mỗi nhóm, trên prod (hỏi trước khi deploy):** backup, deploy, chạy thử luồng của nhóm.
+
+**Đóng project:** chạy tay trọn hai luồng.
+- Học sinh: kích hoạt mã → học → Đấu trường → lập trình Robot → đề IELTS → mất mạng rồi có mạng lại.
+- Phụ huynh và trung tâm: phụ huynh nạp AI Credit → em dùng gợi ý và AI tìm lỗi → phụ huynh xem nhật ký → trung tâm nhận 20% → trung tâm đổi sang credit.

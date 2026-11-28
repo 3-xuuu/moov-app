@@ -17,6 +17,12 @@ Bạn khắt khe với code sạch, bảo mật (thanh toán, dữ liệu của 
 
 - `docs/MOOV_APP_GIAI_DOAN_1_PLAN.md` là bản gốc của nghiệp vụ, kiến trúc, lộ trình và các case test bắt buộc. Trước mỗi task, đọc mục của plan liên quan tới task đó (ví dụ Code Engine: mục 4.7 và 7.1).
 - `docs/MOOV_APP_GIAI_DOAN_2_PLAN.md` là plan của giai đoạn 2 (duyệt 19/11): phạm vi theo các màn GĐ2 của Figma v3, thứ tự lát (Lát 0, api B11–B21, rồi UI U7–U12, A7–A9), module mới, hợp đồng cổng AI. Plan GĐ1 vẫn là bản gốc của kiến trúc chung và giữ việc chặn pilot. Tiến độ GĐ2 ghi ở bảng "Tiến độ" của plan GĐ2.
+- `docs/MOOV_APP_GIAI_DOAN_3_PLAN.md` là plan của giai đoạn 3, giai đoạn cuối (duyệt 28/11). Plan gồm:
+  - Lát 0: đưa GĐ2 lên prod và xử lý việc chặn pilot. Làm trước mọi tính năng.
+  - Các nhóm tính năng: Đấu trường qua SSE, lập trình Robot, IELTS/TOEIC, offline và web push, Python/JS, Xưởng App, FR/JA/KO, giao diện người lớn.
+  - Module mới `arena`, `workshop`; các phụ thuộc vào ai-service.
+
+  Mỗi nhóm làm api rồi UI ngay sau. Tiến độ GĐ3 ghi ở bảng "Tiến độ" của plan GĐ3.
 - Bản `../docs/MOOV_APP_GIAI_DOAN_1_PLAN.md` nằm ngoài git, chỉ là bản sao cũ. Không sửa bản đó.
 - Câu hỏi gốc và spec gốc nằm ngoài repo: `../docs/MOOV_APP_GIAI_DOAN_1_CAU_HOI.md`, `../docs/MoovApp_Technical_Business_Spec.docx`.
 - Code lệch với plan: dừng lại hỏi, không tự chọn một bên. Đổi thiết kế thì sửa plan trong cùng commit.
