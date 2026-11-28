@@ -49,8 +49,7 @@ export function HintPanel({ courseId, activityId }: { courseId: string; activity
 
   return (
     <section aria-label={t('hint.title')} className="rounded-2xl border-2 border-site-cyan bg-site-cyan-soft p-4">
-      <div className="flex items-start gap-3">
-        <img src="/site/mascot-hint.webp" alt="" width={56} height={56} className="size-14 shrink-0" />
+      <div className="flex items-end gap-3">
         <div className="min-w-0 flex-1">
           <h3 className="font-display text-base font-bold text-site-ink">{t('hint.title')}</h3>
           {hints.length > 0 ? (
@@ -66,7 +65,7 @@ export function HintPanel({ courseId, activityId }: { courseId: string; activity
             <p className="mt-1 text-[15px] text-site-text-2">{t('hint.text')}</p>
           )}
           {!done && !noCredit ? (
-            <button type="button" disabled={hint.isPending} onClick={ask} className={`${BTN_NAVY} mt-3 h-11 rounded-xl text-[15px] disabled:opacity-60`}>
+            <button type="button" disabled={hint.isPending} onClick={ask} className={`${BTN_NAVY} mt-3 h-auto min-h-11 max-w-full rounded-xl py-2 text-[15px] leading-tight whitespace-normal disabled:opacity-60`}>
               {hints.length === 0 ? t('hint.ask', { cost }) : t('hint.more', { cost })}
             </button>
           ) : null}
@@ -77,6 +76,8 @@ export function HintPanel({ courseId, activityId }: { courseId: string; activity
             </p>
           ) : null}
         </div>
+        {/* Robot ở góc phải khung (Figma V3-09). Ảnh gốc khổ dọc: đặt chiều cao, để chiều rộng theo tỉ lệ (ép vào ô vuông thì méo). */}
+        <img src="/site/mascot-hint.webp" alt="" width={64} height={115} className="-mt-8 -mb-1 h-[104px] w-auto max-w-none shrink-0 self-end object-contain sm:h-[120px]" />
       </div>
     </section>
   );

@@ -128,7 +128,7 @@ test('tạo khoá và lô mã, tải Excel và PDF thẻ in, huỷ một mã; h�
   expect(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   // Dùng lại mã đó từ ô "Có mã khoá học mới?" của trang chủ: chuyển sang màn kích hoạt với mã điền sẵn, báo đã dùng.
-  await phone.getByRole('navigation', { name: 'Điều hướng' }).getByRole('link', { name: 'Trang chủ' }).click();
+  await phone.getByRole('navigation', { name: 'Điều hướng' }).getByRole('link', { name: 'Thế giới' }).click();
   await phone.getByRole('textbox', { name: 'Mã khoá học mới' }).fill(code);
   await phone.getByRole('button', { name: 'Mở khoá' }).click();
   await expect(phone.getByLabel('Mã kích hoạt')).toHaveValue(display(code));

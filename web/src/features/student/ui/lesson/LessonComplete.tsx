@@ -3,6 +3,9 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { useEffect, useRef } from 'react';
+import { Confetti } from '../fx/Confetti';
+import { sfx } from '../fx/sfx';
 import { ChestOpenCard } from '../hub/ChestOpenCard';
 import { ArrowRightIcon, MapIcon, Slashes } from '../hub/icons';
 import { BTN_ORANGE, CARD, FOCUS } from '../hub/styles';
@@ -39,6 +42,13 @@ export function LessonComplete({
 }) {
   const t = useTranslations('student.learn.complete');
   const format = useFormatter();
+  // Nhạc hoàn thành một lần khi màn hiện ra. Ref chặn lần chạy đôi của effect ở StrictMode (dev).
+  const played = useRef(false);
+  useEffect(() => {
+    if (played.current) return;
+    played.current = true;
+    sfx.complete();
+  }, []);
   const accuracy = stats.graded > 0 ? Math.round((stats.correct / stats.graded) * 100) : null;
   const time = stats.seconds === null ? null : `${Math.floor(stats.seconds / 60)}:${String(stats.seconds % 60).padStart(2, '0')}`;
 
@@ -53,11 +63,12 @@ export function LessonComplete({
     <section aria-labelledby="complete-title" className="relative mx-auto mt-10 max-w-[1000px]">
       <h2
         id="complete-title"
-        className="absolute -top-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-2xl bg-site-green px-6 py-2.5 font-display text-xl font-bold whitespace-nowrap text-white shadow-[0_4px_0_var(--site-edge-ink)] lg:text-2xl"
+        className="absolute -top-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-2xl bg-site-green motion-safe:animate-[kid-pop_420ms_ease-out] px-6 py-2.5 font-display text-xl font-bold whitespace-nowrap text-white shadow-[0_4px_0_var(--site-edge-ink)] lg:text-2xl"
       >
         <Slashes className="text-site-cyan" />
         {t('title')}
       </h2>
+      <Confetti count={28} spread={220} className="top-0 left-1/2 z-20" />
       <div className={`grid gap-6 px-5 pt-12 pb-7 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:px-12 lg:pt-14 lg:pb-10 ${CARD}`}>
         <img src="/site/mascot-celebrate.webp" alt="" width={318} height={360} className="mx-auto hidden w-full max-w-[300px] self-end lg:block" />
         <div className="min-w-0">

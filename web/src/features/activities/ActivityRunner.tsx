@@ -23,6 +23,8 @@ import { OrderPlayer } from './order/Player';
 import { SpeakingPlayer } from './speaking/Player';
 import { defaultAnswer } from './player';
 import { parseActivity, parseFeedback, type Activity, type Answer, type Feedback } from './types';
+import { Confetti } from '@/features/student/ui/fx/Confetti';
+import { sfx } from '@/features/student/ui/fx/sfx';
 
 type ActivityView = components['schemas']['ActivityView'];
 type AttemptResult = components['schemas']['AttemptResult'];
@@ -120,6 +122,11 @@ function Attempt({
     onSuccess: (data) => {
       attemptId.current = null;
       setResult(data);
+      // Âm thanh của kết quả (tắt được ở menu Em). Phát trong callback, không trong effect: chỉ một lần mỗi lần nộp.
+      if (!graded) sfx.done();
+      else if (data.correct) sfx.correct();
+      else if ((data.fraction ?? 0) > 0) sfx.partial();
+      else sfx.wrong();
       // Kể cả `replay`: gửi lại cùng id chỉ xảy ra khi phản hồi lần trước không tới máy (sau khi tới, id đã bỏ), nên lần nộp
       // đó chưa được tính ở màn hoàn thành.
       onResult?.({ graded, counted: data.counted ?? false, correct: data.correct ?? false, xpGained: data.xpGained ?? 0, streak: data.streak ?? null,
@@ -177,6 +184,12 @@ function Attempt({
       {/* Gợi ý AI (U12): chỉ sau khi làm SAI, ở bài giáo viên bật gợi ý. Ẩn khi AI chưa bật hay phụ huynh không cho dùng. */}
       {result && graded && !result.correct && hintAvailable ? <HintPanel courseId={courseId} activityId={activityId} /> : null}
 
+      {/* Pháo giấy khi đúng: nằm ngoài dải kết quả (dải tự cuộn nên cắt mất mảnh bay lên), bung ngay trên mép dải. */}
+      {result && graded && result.correct ? (
+        <span aria-hidden="true" className="pointer-events-none fixed bottom-[var(--action-bar,140px)] left-1/2 z-30">
+          <Confetti count={24} spread={170} />
+        </span>
+      ) : null}
       {result ? (
         <FeedbackBar
           result={result}
@@ -211,7 +224,7 @@ function Attempt({
  * dài (lời giải) thì cuộn trong thanh. Chiều cao đo bằng ResizeObserver và đặt vào biến CSS `--action-bar` của trang;
  * `LessonScreen` chừa đúng khoảng đó dưới bài, để đáp án cuối và nhãn "Đáp án đúng" không bao giờ nằm dưới thanh.
  */
-function ActionBar({ children, tone = 'bg-white border-site-lift' }: { children: ReactNode; tone?: string }) {
+function ActionBar({ children, tone = 'bg-white border-site-lift', motion = '' }: { children: ReactNode; tone?: string; motion?: string }) {
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const node = bar.current;
@@ -226,7 +239,7 @@ function ActionBar({ children, tone = 'bg-white border-site-lift' }: { children:
   }, []);
   return (
     <>
-      <div ref={bar} className={`fixed inset-x-0 bottom-0 z-20 max-h-[60dvh] overflow-y-auto overscroll-contain border-t-2 pb-[max(env(safe-area-inset-bottom),1rem)] ${tone}`}>
+      <div ref={bar} className={`fixed inset-x-0 bottom-0 z-20 max-h-[60dvh] overflow-y-auto overscroll-contain border-t-2 pb-[max(env(safe-area-inset-bottom),1rem)] ${tone} ${motion}`}>
         <div className="mx-auto flex w-full max-w-[1180px] flex-wrap items-center justify-end gap-3 px-4 pt-4 sm:px-7">{children}</div>
       </div>
     </>
@@ -274,10 +287,11 @@ function FeedbackBar({
   const tone = TONES[kind];
   const title = resultTitle(result, graded, t);
   return (
-    <ActionBar tone={tone.bar}>
-      <div className="flex min-w-0 flex-1 basis-[22rem] items-start gap-3 lg:gap-5">
+    // Dải trồi lên từ đáy; sai thì lắc nhẹ, đúng thì bung pháo giấy và robot nảy (motion-safe: tắt khi giảm chuyển động).
+    <ActionBar tone={tone.bar} motion={`motion-safe:animate-[kid-rise_220ms_ease-out] ${kind === 'wrong' ? 'motion-safe:[&>div]:animate-[kid-shake_420ms_ease-in-out_220ms]' : ''}`}>
+      <div className="relative flex min-w-0 flex-1 basis-[22rem] items-start gap-3 lg:gap-5">
         {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh trong public/site */}
-        <img src={tone.mascot} alt="" width={96} height={110} className="hidden h-[110px] w-auto shrink-0 -translate-y-6 sm:block" />
+        <img src={tone.mascot} alt="" width={96} height={110} className="hidden h-[110px] w-auto shrink-0 -translate-y-6 motion-safe:animate-[kid-pop_380ms_ease-out] sm:block" />
         <div className="min-w-0">
           <p className={`flex items-center gap-2 font-display text-2xl font-bold ${tone.title}`}>
             {kind === 'wrong' ? <CloseIcon /> : <CheckIcon />}

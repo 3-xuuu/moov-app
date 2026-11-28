@@ -1,0 +1,46 @@
+/* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
+import { UserIcon } from './icons';
+import { itemImage } from './shop';
+
+/**
+ * Mặt avatar dùng chung (thanh trên, menu Em, hồ sơ, bảng xếp hạng): Moov AI mặc trang phục em đã mua trong vòng tròn, kèm khung
+ * đã mua. Học sinh không có ảnh thật hay tên thật trong hệ thống (dữ liệu trẻ em, plan mục 4.9), nên chưa mua gì thì là chữ đầu
+ * của biệt danh (hoặc hình người khi chưa đặt biệt danh). Ô nhỏ chỉ cắt lấy đầu và ngực của robot; khung chỉ hiện từ cỡ 56px
+ * (nhỏ hơn thì nét khung nhoè thành vệt).
+ */
+export function AvatarFace({
+  size,
+  initial,
+  outfit,
+  frame,
+  borderClass = 'border-site-cyan',
+}: {
+  size: number;
+  /** Chữ đầu của biệt danh; không có thì hình người. */
+  initial?: string;
+  /** Khoá vật phẩm đang mặc (`progress.outfit`), api trả `key`. */
+  outfit?: string;
+  frame?: string;
+  borderClass?: string;
+}) {
+  const outfitSrc = itemImage(outfit);
+  const frameSrc = size >= 56 ? itemImage(frame) : null;
+  const full = size >= 96;
+  return (
+    <span aria-hidden="true" style={{ width: size, height: size, fontSize: size * 0.42 }} className="relative grid shrink-0 place-items-center">
+      <span className={`relative grid size-full place-items-center overflow-hidden rounded-full border-[3px] bg-site-navy font-display font-bold text-white ${borderClass}`}>
+        {outfitSrc ? (
+          full ? (
+            <img src={outfitSrc} alt="" className="h-[96%] w-auto max-w-none object-contain" />
+          ) : (
+            // Cắt đầu và ngực: ảnh cao 190% vòng tròn, đặt sát trên.
+            <img src={outfitSrc} alt="" className="absolute top-[4%] left-1/2 h-[190%] w-auto max-w-none -translate-x-1/2 object-contain" />
+          )
+        ) : (
+          (initial ?? <UserIcon size={size * 0.48} />)
+        )}
+      </span>
+      {frameSrc ? <img src={frameSrc} alt="" className="pointer-events-none absolute -inset-[14%] size-[128%] max-w-none object-contain" /> : null}
+    </span>
+  );
+}

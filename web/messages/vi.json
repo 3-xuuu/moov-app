@@ -585,7 +585,9 @@
       "energyTitle": "Năng lượng",
       "energyLabel": "năng lượng",
       "aiCreditTitle": "AI Credit",
-      "aiCreditLabel": "AI Credit"
+      "aiCreditLabel": "AI Credit",
+      "worlds": "Thế giới",
+      "shop": "Cửa hàng"
     },
     "me": {
       "title": "Em",
@@ -607,7 +609,8 @@
       "parentHint": "Dành cho bố mẹ: xem con học thế nào, đổi cài đặt",
       "notifications": "Thông báo",
       "notificationsHint": "Bài mới, thứ hạng và khoá sắp hết hạn",
-      "notificationsUnread": "{count} thông báo chưa đọc"
+      "notificationsUnread": "{count} thông báo chưa đọc",
+      "sound": "Âm thanh hiệu ứng"
     },
     "map": {
       "path": "Đường học",
@@ -635,7 +638,31 @@
       "selectedLesson": "Bài đang chọn",
       "learningNow": "Đang học",
       "examStart": "Vào phòng thi",
-      "examRetake": "Thi lại"
+      "examRetake": "Thi lại",
+      "lessonBubble": "Bài {n} nè!",
+      "stage": "Chặng {n}",
+      "stageProgress": "{done} trên {total} bài xong",
+      "stageChest": "Rương chặng, nhận ở Nhiệm vụ",
+      "goalKicker": "Đích đến",
+      "goalTitle": "Đích đến: {goal}",
+      "goalReached": "Em đã chinh phục rồi!",
+      "goalLeft": "Còn {count} bài nữa là tới nơi",
+      "goalHeader": "Còn {count} bài tới {goal}",
+      "goalHeaderReached": "Đã tới {goal}!",
+      "goal": {
+        "sky": "Vườn Kính Trên Mây",
+        "jungle": "Đền Rừng Cổ",
+        "ocean": "Cung Điện San Hô",
+        "pyramid": "Kim Tự Tháp Vàng",
+        "space": "Trạm Vũ Trụ",
+        "robot": "Tổng Hành Dinh Robot",
+        "ice": "Cung Điện Băng",
+        "castle": "Lâu Đài Cổ Tích"
+      },
+      "nextPage": "Đi tiếp",
+      "prevPage": "Quay lại đoạn trước",
+      "stageLeft": "Học tiếp nào! Còn {count} bài là xong chặng.",
+      "stageLastOne": "Bài cuối của chặng rồi, cố lên!"
     },
     "install": {
       "title": "Thêm app vào màn hình chính",

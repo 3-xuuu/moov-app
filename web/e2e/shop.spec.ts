@@ -41,9 +41,10 @@ test('cửa hàng: thiếu năng lượng thì không mua được, đủ thì m
     await student.getByRole('button', { name: /Khung Rồng Lửa/ }).click();
     await expect(student.getByText(/Mở khi em có huy hiệu/)).toBeVisible();
 
-    // Hồ sơ hiện trang phục đang mặc.
+    // Hồ sơ hiện trang phục đang mặc, và avatar nhỏ ở thanh trên cũng mặc bộ đó (Moov AI mặc đồ đã mua).
     await student.goto(`${home}/profile`);
-    await expect(student.locator('img[src="/site/shop/outfit-knight.webp"]')).toBeVisible();
+    await expect(student.locator('img[src="/site/shop/outfit-knight.webp"]').first()).toBeVisible();
+    await expect(student.getByRole('banner').locator('img[src="/site/shop/outfit-knight.webp"]')).toBeVisible();
     expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   } finally {
     setSetting('chest.module_energy', before);

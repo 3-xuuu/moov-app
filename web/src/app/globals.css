@@ -386,3 +386,26 @@ a:hover > .site-world {
   font-family: var(--font-display);
   font-weight: 800;
 }
+
+/* App học sinh: hiệu ứng phản hồi (features/student/ui/fx). Pháo giấy bung từ một điểm, dải kết quả trồi lên, lắc khi sai,
+   nảy khi đúng. Chỉ transform và opacity; người dùng giảm chuyển động thì tắt hết (class motion-safe ở nơi dùng). */
+@keyframes kid-burst {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+  100% { transform: translate(var(--bx), var(--by)) rotate(var(--br)) scale(0.6); opacity: 0; }
+}
+@keyframes kid-rise {
+  0% { transform: translateY(100%); }
+  100% { transform: translateY(0); }
+}
+@keyframes kid-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(3px); }
+}
+@keyframes kid-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); }
+}

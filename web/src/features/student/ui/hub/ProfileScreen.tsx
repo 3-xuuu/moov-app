@@ -55,7 +55,7 @@ function IdentityCard({ contact, progress }: { contact: string; progress: Studen
 
   return (
     <section aria-labelledby="identity-title" className={`flex flex-col items-center gap-3 p-6 text-center ${CARD}`}>
-      <StudentAvatar size={112} items />
+      <StudentAvatar size={112} />
       <h2 id="identity-title" className="font-display text-2xl font-bold text-site-ink">
         {nickname ?? t('noNickname')}
       </h2>

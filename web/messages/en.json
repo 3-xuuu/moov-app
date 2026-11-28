@@ -585,7 +585,9 @@
       "energyTitle": "Energy",
       "energyLabel": "energy",
       "aiCreditTitle": "AI Credit",
-      "aiCreditLabel": "AI Credit"
+      "aiCreditLabel": "AI Credit",
+      "worlds": "Worlds",
+      "shop": "Shop"
     },
     "me": {
       "title": "Me",
@@ -607,7 +609,8 @@
       "parentHint": "For parents: see how your child learns, change settings",
       "notifications": "Notifications",
       "notificationsHint": "New lessons, rank changes and courses about to expire",
-      "notificationsUnread": "{count} unread"
+      "notificationsUnread": "{count} unread",
+      "sound": "Sound effects"
     },
     "map": {
       "path": "Learning path",
@@ -635,7 +638,31 @@
       "selectedLesson": "Selected lesson",
       "learningNow": "Learning now",
       "examStart": "Enter exam room",
-      "examRetake": "Retake exam"
+      "examRetake": "Retake exam",
+      "lessonBubble": "Lesson {n}!",
+      "stage": "Stage {n}",
+      "stageProgress": "{done} of {total} lessons done",
+      "stageChest": "Stage chest, claim it in Quests",
+      "goalKicker": "Destination",
+      "goalTitle": "Destination: {goal}",
+      "goalReached": "You made it!",
+      "goalLeft": "{count, plural, one {# lesson} other {# lessons}} to go",
+      "goalHeader": "{count, plural, one {# lesson} other {# lessons}} to {goal}",
+      "goalHeaderReached": "You reached {goal}!",
+      "goal": {
+        "sky": "Cloud Greenhouse",
+        "jungle": "Ancient Jungle Temple",
+        "ocean": "Coral Palace",
+        "pyramid": "Golden Pyramid",
+        "space": "Star Base",
+        "robot": "Robot HQ",
+        "ice": "Ice Palace",
+        "castle": "Fairy-tale Castle"
+      },
+      "nextPage": "Keep going",
+      "prevPage": "Back",
+      "stageLeft": "Let's go! {count} lessons left in this stage.",
+      "stageLastOne": "Last lesson of the stage, you got this!"
     },
     "install": {
       "title": "Add the app to your home screen",

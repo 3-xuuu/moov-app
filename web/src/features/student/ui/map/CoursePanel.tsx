@@ -11,13 +11,35 @@ import { lessonDone, type CourseState, type MapLesson } from './model';
  * "Khoá học của em" (V1-03, góc phải): tiến độ cả khoá theo số bài và danh sách chặng. Bấm một chặng là cuộn tới nhãn
  * chặng đó trên con đường. Cây lớn dần của Figma chưa có trong api: không làm.
  */
-export function CoursePanel({ course, lessons, currentModule, compact = false }: { course: CourseState; lessons: MapLesson[]; currentModule: number; compact?: boolean }) {
+export function CoursePanel({
+  course,
+  lessons,
+  currentModule,
+  compact = false,
+  onPickModule,
+}: {
+  course: CourseState;
+  lessons: MapLesson[];
+  currentModule: number;
+  compact?: boolean;
+  /** Bản đồ máy tính: bấm chặng là đổi chặng đang xem (thay cho cuộn tới nhãn chặng). */
+  onPickModule?: (index: number) => void;
+}) {
   const t = useTranslations('student.map');
   const format = useFormatter();
   // Bảng này có hai bản cùng lúc (điện thoại dưới con đường, máy tính ở cột phải): id phải khác nhau.
   const titleId = useId();
   const done = course.lessonsDone ?? 0;
   const total = course.lessonsTotal ?? 0;
+
+  // Điện thoại (Figma V3-08 không có bảng này): chỉ giữ hạn học, chặng đã có nhãn ngay trên con đường.
+  if (compact) {
+    return course.accessEnd ? (
+      <p className={`num mx-auto w-fit px-4 py-2 text-center text-sm font-semibold text-site-text-2 ${CARD}`}>
+        {t('until', { date: format.dateTime(new Date(course.accessEnd), { day: '2-digit', month: '2-digit', year: 'numeric' }) })}
+      </p>
+    ) : null;
+  }
 
   return (
     <section aria-labelledby={titleId} className={`px-5 py-5 ${CARD}`}>
@@ -26,8 +48,7 @@ export function CoursePanel({ course, lessons, currentModule, compact = false }:
         {course.title}
       </h2>
       {course.description ? <p className="mt-1.5 text-[15px] text-site-text-2">{course.description}</p> : null}
-      {/* Điện thoại (compact): thanh tiến độ đã ở thẻ trên của bản đồ, không lặp lại. */}
-      <div className={`mt-3 items-center gap-3 ${compact ? 'hidden' : 'flex'}`}>
+      <div className="mt-3 flex items-center gap-3">
         <ProgressBar done={done} total={total} label={t('courseProgress')} trackClass="h-3 flex-1 bg-site-lift" fillClass="bg-site-cyan-edge" />
         <span className="num font-display text-[15px] font-bold text-site-ink">
           {done}/{total}
@@ -39,25 +60,33 @@ export function CoursePanel({ course, lessons, currentModule, compact = false }:
           const finished = items.filter((item) => lessonDone(item.lesson)).length;
           const complete = items.length > 0 && finished === items.length;
           const current = index === currentModule;
+          const row = `flex min-h-12 w-full items-center gap-3 rounded-xl border-2 px-3 py-2 text-left ${current ? 'border-site-orange bg-site-orange-soft' : 'border-transparent bg-site-paper-2'} ${FOCUS}`;
+          const body = (
+            <>
+              <span
+                className={`grid size-7 shrink-0 place-items-center rounded-lg font-display text-sm font-bold ${
+                  complete ? 'bg-site-green text-white' : current ? 'bg-site-orange text-site-night' : 'bg-site-lift text-site-text-2'
+                }`}
+              >
+                {complete ? <CheckIcon size={14} /> : index + 1}
+              </span>
+              <span className="min-w-0 flex-1 truncate font-display text-[15px] font-semibold text-site-ink">{t('module', { n: index + 1, title: module.title ?? '' })}</span>
+              <span className="num font-display text-[13px] font-bold text-site-text-2">
+                {finished}/{items.length}
+              </span>
+            </>
+          );
           return (
             <li key={module.id}>
-              <a
-                href={`#module-${module.id}`}
-                aria-current={current ? 'step' : undefined}
-                className={`flex min-h-12 items-center gap-3 rounded-xl border-2 px-3 py-2 ${current ? 'border-site-orange bg-site-orange-soft' : 'border-transparent bg-site-paper-2'} ${FOCUS}`}
-              >
-                <span
-                  className={`grid size-7 shrink-0 place-items-center rounded-lg font-display text-sm font-bold ${
-                    complete ? 'bg-site-green text-white' : current ? 'bg-site-orange text-site-night' : 'bg-site-lift text-site-text-2'
-                  }`}
-                >
-                  {complete ? <CheckIcon size={14} /> : index + 1}
-                </span>
-                <span className="min-w-0 flex-1 truncate font-display text-[15px] font-semibold text-site-ink">{t('module', { n: index + 1, title: module.title ?? '' })}</span>
-                <span className="num font-display text-[13px] font-bold text-site-text-2">
-                  {finished}/{items.length}
-                </span>
-              </a>
+              {onPickModule ? (
+                <button type="button" onClick={() => onPickModule(index)} aria-current={current ? 'step' : undefined} className={row}>
+                  {body}
+                </button>
+              ) : (
+                <a href={`#module-${module.id}`} aria-current={current ? 'step' : undefined} className={row}>
+                  {body}
+                </a>
+              )}
             </li>
           );
         })}

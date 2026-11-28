@@ -10,9 +10,10 @@ import { api } from '@/shared/api/http';
 import { CenterAvatar } from '@/shared/ui/CenterAvatar';
 import { InstallGuide } from '../auth/InstallGuide';
 import { DevicesPanel } from '../DevicesPanel';
+import { setSfxEnabled, useSfxEnabled } from '../fx/sfx';
 import { STUDENT_ME_KEY, useStudentMe } from '../useStudentMe';
 import { centerName, useCenterHome } from './centerLinks';
-import { BellIcon, CheckIcon, ChevronRightIcon, ExternalIcon, GlobeIcon, LogOutIcon } from './icons';
+import { BellIcon, CheckIcon, ChevronRightIcon, ExternalIcon, GlobeIcon, LogOutIcon, VolumeIcon } from './icons';
 import { useUnreadCount } from './notifications';
 import { useStudentCenters, useStudentProgress, type StudentCenter } from './queries';
 import { CARD, FOCUS } from './styles';
@@ -71,11 +72,11 @@ function NotificationsLink() {
   );
 }
 
-/** Lối vào Cửa hàng (V2-04): tiêu năng lượng kiếm được. Không hiện số dư ở đây: số dư chỉ có khi em đã có khoá (api nhiệm vụ), cửa hàng tự báo. */
+/** Lối vào Cửa hàng (V2-04) trên máy tính: điện thoại và tablet có tab "Cửa hàng" ở thanh dưới (Figma V3-17). : tiêu năng lượng kiếm được. Không hiện số dư ở đây: số dư chỉ có khi em đã có khoá (api nhiệm vụ), cửa hàng tự báo. */
 function ShopLink() {
   const t = useTranslations('student.me');
   return (
-    <Link href="/shop" className={`flex items-center gap-3 p-4 ${CARD} ${FOCUS}`}>
+    <Link href="/shop" className={`flex items-center gap-3 p-4 max-lg:hidden ${CARD} ${FOCUS}`}>
       <img src="/site/icon-gift.webp" alt="" width={44} height={44} className="size-11 shrink-0" />
       <span className="min-w-0 flex-1">
         <span className="block font-display text-base font-bold text-site-ink">{t('shop')}</span>
@@ -246,7 +247,34 @@ function SettingsSection() {
           ))}
         </div>
       </div>
+      <SoundRow />
     </section>
+  );
+}
+
+/** Âm thanh hiệu ứng (Figma V3-17): bật tắt trên máy này. */
+function SoundRow() {
+  const t = useTranslations('student.me');
+  const on = useSfxEnabled();
+  return (
+    <div className={`mt-3 flex min-h-[68px] items-center gap-3 px-4 py-3 ${CARD}`}>
+      <span className="grid size-10 place-items-center rounded-xl bg-site-orange-soft text-site-orange-edge">
+        <VolumeIcon size={20} />
+      </span>
+      <span id="me-sound" className="flex-1 font-display text-base font-bold text-site-ink">
+        {t('sound')}
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-labelledby="me-sound"
+        onClick={() => setSfxEnabled(!on)}
+        className={`relative h-8 w-14 shrink-0 touch-manipulation rounded-full transition-colors duration-150 ${on ? 'bg-site-green' : 'bg-site-line-2'} ${FOCUS}`}
+      >
+        <span className={`absolute top-1 left-1 size-6 rounded-full bg-white shadow-[0_2px_0_rgba(0,0,0,0.15)] transition-transform duration-150 ${on ? 'translate-x-6' : ''}`} />
+      </button>
+    </div>
   );
 }
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { sfx } from '../fx/sfx';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { useStudentMe } from '../useStudentMe';
@@ -43,12 +44,14 @@ export function useShopAction() {
       if (action.kind === 'equip') return api.put<unknown>(`${base}/equip`);
       return api.del<unknown>(`${base}/equip`);
     },
-    onSuccess: () =>
-      Promise.all([
+    onSuccess: (_data, action) => {
+      if (action.kind === 'buy') sfx.reward();
+      return Promise.all([
         queryClient.invalidateQueries({ queryKey: SHOP_KEY }),
         queryClient.invalidateQueries({ queryKey: QUESTS_KEY }),
         queryClient.invalidateQueries({ queryKey: ['student', 'progress'] }),
-      ]),
+      ]);
+    },
     // Lỗi như ITEM_OWNED (mua từ tab khác) hay ENERGY_INSUFFICIENT cho thấy danh mục đang cũ: đọc lại để nút và số dư đúng.
     onError: () => queryClient.invalidateQueries({ queryKey: SHOP_KEY }),
   });

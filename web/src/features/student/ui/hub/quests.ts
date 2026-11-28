@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { sfx } from '../fx/sfx';
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { useStudentMe } from '../useStudentMe';
@@ -58,7 +59,9 @@ export function useClaim() {
     },
     // Cửa hàng cũng hiện số dư năng lượng: nhận thưởng xong mà vào Cửa hàng bằng liên kết trong app (không tải lại trang) thì không được thấy số cũ.
     // Không trả Promise: TanStack chờ nó xong mới hết `isPending`, nên nút nhận thưởng chỉ báo xong sau các lượt tải lại.
-    onSuccess: () => {
+    onSuccess: (claim) => {
+      // Tiếng xu khi thật sự nhận (bấm lại phần đã nhận thì im).
+      if (!claim.alreadyClaimed) sfx.reward();
       void queryClient.invalidateQueries({ queryKey: QUESTS_KEY });
       void queryClient.invalidateQueries({ queryKey: SHOP_KEY });
     },

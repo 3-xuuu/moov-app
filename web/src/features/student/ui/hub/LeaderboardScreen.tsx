@@ -7,6 +7,7 @@ import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { RetryNotice } from '../RetryNotice';
 import { useStudentMe } from '../useStudentMe';
+import { AvatarFace } from './AvatarFace';
 import { useLeaderboard, weekEnd, type LeaderboardEntry } from './gamification';
 import { ClockIcon, ShieldIcon } from './icons';
 import { NicknameForm } from './NicknameForm';
@@ -18,7 +19,7 @@ const CENTER = 'center';
 /**
  * Bảng xếp hạng tuần (V2-02): chọn khoá hoặc cả trung tâm, bục top 3, danh sách tới hạng 20, dòng của em nếu ngoài top 20.
  * Chỉ biệt danh, hạng, XP (api không trả gì khác). Khác Figma: không có tab "Lớp" (api chưa có lớp), không có mũi tên lên/xuống
- * hạng (api không giữ hạng tuần trước), không ảnh avatar hay khung (GĐ2): avatar là chữ đầu của biệt danh như `StudentAvatar`.
+ * hạng (api không giữ hạng tuần trước), avatar là Moov AI mặc trang phục và khung đã mua của chính em đó, chưa mua gì thì chữ đầu của biệt danh (`AvatarFace`).
  */
 export function LeaderboardScreen() {
   const t = useTranslations('student.leaderboard');
@@ -172,11 +173,7 @@ function Podium({ entry }: { entry: LeaderboardEntry }) {
       <span className="sr-only">{t('rank', { rank })}</span>
       <div className="relative">
         {rank === 1 ? <img src="/site/icon-leaderboard.webp" alt="" width={56} height={58} className="absolute -top-11 left-1/2 w-12 -translate-x-1/2 lg:-top-14 lg:w-16" /> : null}
-        <NickAvatar
-          nickname={entry.nickname ?? ''}
-          me={entry.me === true}
-          className={rank === 1 ? 'size-[72px] text-3xl lg:size-[104px] lg:text-[44px]' : 'size-[60px] text-2xl lg:size-[84px] lg:text-[36px]'}
-        />
+        <NickAvatar entry={entry} me={entry.me === true} size={rank === 1 ? 84 : 68} />
       </div>
       <p className="mt-2 w-full truncate font-display text-[15px] font-bold lg:text-[17px]">
         {entry.nickname}
@@ -205,7 +202,7 @@ function Row({ entry }: { entry: LeaderboardEntry }) {
         <span className="sr-only">{t('rank', { rank: entry.rank ?? 0 })}</span>
         <span aria-hidden="true">{entry.rank}</span>
       </span>
-      <NickAvatar nickname={entry.nickname ?? ''} me={me} className="size-10 text-[17px]" />
+      <NickAvatar entry={entry} me={me} size={44} />
       <span className="min-w-0 flex-1 truncate">
         {entry.nickname}
         {me ? ` ${t('you')}` : ''}
@@ -218,15 +215,8 @@ function Row({ entry }: { entry: LeaderboardEntry }) {
   );
 }
 
-/** Chữ đầu của biệt danh trong vòng tròn (không có ảnh avatar ở GĐ1). Dòng của em viền cam. */
-function NickAvatar({ nickname, me, className }: { nickname: string; me: boolean; className: string }) {
-  const initial = Array.from(nickname.trim())[0]?.toLocaleUpperCase() ?? '?';
-  return (
-    <span
-      aria-hidden="true"
-      className={`grid shrink-0 place-items-center rounded-full border-[3px] bg-site-navy font-display font-bold text-white ${me ? 'border-site-orange' : 'border-site-cyan'} ${className}`}
-    >
-      {initial}
-    </span>
-  );
+/** Avatar trên bảng xếp hạng: trang phục và khung của chính em đó (api trả `outfit`, `frame`), chưa có thì chữ đầu của biệt danh. Dòng của em viền cam. */
+function NickAvatar({ entry, me, size }: { entry: LeaderboardEntry; me: boolean; size: number }) {
+  const initial = Array.from((entry.nickname ?? '').trim())[0]?.toLocaleUpperCase() ?? '?';
+  return <AvatarFace size={size} initial={initial} outfit={entry.outfit} frame={entry.frame} borderClass={me ? 'border-site-orange' : 'border-site-cyan'} />;
 }

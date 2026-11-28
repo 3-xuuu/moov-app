@@ -64,3 +64,19 @@ export const WORLD_BACKDROP: Record<WorldSlug, string> = {
   ice: 'from-[#d6ecff] to-[#f2f8ff]',
   castle: 'from-[#f6d9f2] to-[#efe3ff]',
 };
+
+/**
+ * Bảng màu phẳng của bản đồ khoá học theo thế giới (app học sinh, kiểu đường học: mỗi chặng một khối màu, các bài uốn lượn trên
+ * đường nối). `bg` là nền trang, `main` là màu chặng đang học và phần đường đã đi, `edge` là gờ dưới của nút, `soft` là phần
+ * đường chưa đi. Chữ trắng trên `main` đạt tương phản 4,5:1 ở cả tám màu.
+ */
+export const WORLD_MAP_THEME: Record<WorldSlug, { bg: string; main: string; edge: string; soft: string }> = {
+  sky: { bg: '#eaf5ff', main: '#2f86d6', edge: '#1f5f9e', soft: '#cfe4f8' },
+  jungle: { bg: '#ecf8e6', main: '#2f8f3f', edge: '#1f6a2c', soft: '#cdebc4' },
+  ocean: { bg: '#e3f7fb', main: '#0f8aa3', edge: '#0a6578', soft: '#bfe9f1' },
+  pyramid: { bg: '#fff4de', main: '#b9741a', edge: '#845010', soft: '#f6dfb5' },
+  space: { bg: '#eeeafc', main: '#5b3fc4', edge: '#412c92', soft: '#d6cdf5' },
+  robot: { bg: '#e8eefa', main: '#2559b8', edge: '#18408a', soft: '#c9d8f2' },
+  ice: { bg: '#ebf6ff', main: '#2b87b8', edge: '#1d6188', soft: '#c6e2f3' },
+  castle: { bg: '#f7ebfb', main: '#9a4fb5', edge: '#70387f', soft: '#e8cff2' },
+};

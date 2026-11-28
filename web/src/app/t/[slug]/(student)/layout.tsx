@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import type { CSSProperties, ReactNode } from 'react';
 import { getPublicCenter, safeColor } from '@/shared/api/server';
+import { SfxRuntime } from '@/features/student/ui/fx/SfxRuntime';
 import { PwaRuntime } from '@/features/student/ui/pwa/PwaRuntime';
 import { BRAND_FONTS } from '@/shared/fonts';
 
@@ -53,6 +54,7 @@ export default async function StudentLayout({ children, params }: Props) {
       className={`${BRAND_FONTS} kid-scope min-h-dvh overscroll-y-contain bg-site-paper pb-[env(safe-area-inset-bottom)] font-body text-site-text`}
     >
       <PwaRuntime />
+      <SfxRuntime />
       {children}
     </div>
   );

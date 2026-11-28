@@ -5,22 +5,24 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { api } from '@/shared/api/http';
-import { planetImage, worldMapImg, worldOfCourse, type WorldInfo } from '@/shared/worlds';
+import { planetImage, WORLD_MAP_THEME, worldOfCourse, type WorldInfo } from '@/shared/worlds';
 import { StatChips } from '../hub/HubTopBar';
 import { ArrowLeftIcon, HomeIcon, PlayIcon, Slashes } from '../hub/icons';
 import { CARD, FOCUS } from '../hub/styles';
 import { StudentError } from '../StudentError';
 import { useStudentMe } from '../useStudentMe';
 import { CoursePanel } from './CoursePanel';
+import { WorldStage } from './WorldStage';
 import { LessonPath } from './LessonPath';
-import { lessonHref, LessonPreview, startLabel } from './LessonPreview';
+import { lessonHref, startLabel } from './LessonPreview';
 import { currentLesson, flattenLessons, type CourseState, type MapLesson } from './model';
 
 /**
- * Bản đồ khoá học (Figma V1-03, V1-04 máy tính; V3-08 điện thoại), trả lời "Mình đang ở đâu trong khoá?": ảnh bản đồ của
- * thế giới làm nền, con đường các bài với bài đang học nổi bật. Máy tính: cột phải là "Khoá học của em" và xem trước bài
+ * Bản đồ khoá học (Figma V1-03, V1-04 máy tính; V3-08 điện thoại), trả lời "Mình đang ở đâu trong khoá?". Vẽ bằng code kiểu
+ * đường học (chủ dự án chọn 28/11, thay cho ảnh bản đồ của Figma): nền phẳng theo màu thế giới, mỗi chặng một thanh màu, các
+ * bài uốn lượn trên đường nối với bài đang học nổi bật. Máy tính: cột phải là "Khoá học của em" và xem trước bài
  * đang chọn. Điện thoại: thẻ dưới đáy là bài đang chọn với nút vào bài. API này qua cổng "máy đang học" (như trước), nên
  * lỗi máy khác đang học hay khoá hết hạn đi qua `StudentError`.
  */
@@ -55,30 +57,57 @@ export function CourseMap({ courseId }: { courseId: string }) {
 }
 
 function MapView({ courseId, course }: { courseId: string; course: CourseState }) {
+  const t = useTranslations('student.map');
   const world = worldOfCourse(course.courseId ?? courseId, course.world);
+  const theme = WORLD_MAP_THEME[world.slug];
   const lessons = flattenLessons(course);
   const current = currentLesson(lessons);
   const [picked, setPicked] = useState<string | null>(null);
   const selected = lessons.find((item) => item.lesson.id === picked) ?? current ?? lessons[0] ?? null;
+  // Máy tính (bản đồ thế giới): chặng đang xem và trang của nó. Mặc định là chặng của bài đang học.
+  const [view, setView] = useState<{ module: number; page: number } | null>(null);
+  // Thẻ vào bài trên bản đồ máy tính: mặc định mở ở bài đang học (em thấy ngay nút học tiếp); bấm lại ô đó là đóng.
+  const [stagePick, setStagePick] = useState<string | null | undefined>(undefined);
+  // Học xong cả khoá thì không còn bài đang học: mở sẵn bài đầu (nút "Ôn lại").
+  const stageSelected = stagePick === undefined ? (current?.lesson.id ?? lessons[0]?.lesson.id ?? null) : stagePick;
+  const shownModule = view?.module ?? current?.moduleIndex ?? 0;
+  const shownTitle = course.modules?.[shownModule]?.title ?? '';
 
   return (
-    <div className="relative isolate min-h-dvh">
-      <img {...worldMapImg(world)} alt="" className="fixed inset-0 -z-10 h-full w-full object-cover" />
-      <MapTopBar course={course} world={world} current={current} />
-      <div className="mx-auto w-full max-w-[1440px] px-4 pb-44 sm:px-7 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8 lg:pb-12">
-        <div>
-          <LessonPath lessons={lessons} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} />
-          {/* Điện thoại: chặng, mô tả và hạn học nằm dưới con đường (máy tính có ở cột phải). */}
-          <div className="lg:hidden">
-            <CoursePanel course={course} lessons={lessons} currentModule={current?.moduleIndex ?? -1} compact />
-          </div>
-        </div>
-        <aside className="hidden lg:block">
-          <div className="sticky top-28 flex flex-col gap-5 py-10">
-            {selected ? <LessonPreview courseId={courseId} item={selected} /> : null}
-            <CoursePanel course={course} lessons={lessons} currentModule={current?.moduleIndex ?? -1} />
-          </div>
+    <div
+      className="relative isolate min-h-dvh bg-[var(--map-bg)]"
+      style={{ '--map-bg': theme.bg, '--map-main': theme.main, '--map-edge': theme.edge, '--map-soft': theme.soft } as CSSProperties}
+    >
+      <MapTopBar course={course} world={world} moduleLabel={t('module', { n: shownModule + 1, title: shownTitle })} />
+      {/* Máy tính (từ lg): bản đồ thế giới như Figma V1-03, một chặng mỗi màn, bảng khoá học ở góc phải dưới. */}
+      <div className="hidden lg:block">
+        <WorldStage
+          courseId={courseId}
+          world={world}
+          lessons={lessons}
+          shownModule={shownModule}
+          page={view?.page ?? 0}
+          onPage={(page) => setView({ module: shownModule, page })}
+          currentId={current?.lesson.id ?? null}
+          selectedId={stageSelected}
+          onSelect={(id) => setStagePick(stageSelected === id ? null : id)}
+        />
+        <aside className="fixed right-6 bottom-6 z-20 max-h-[calc(100dvh-8rem)] w-[340px] overflow-y-auto rounded-[24px]">
+          <CoursePanel
+            course={course}
+            lessons={lessons}
+            currentModule={shownModule}
+            onPickModule={(module) => {
+              setView({ module, page: 0 });
+              setStagePick(null);
+            }}
+          />
         </aside>
+      </div>
+      {/* Điện thoại, tablet dọc: đường học dọc. */}
+      <div className="mx-auto w-full max-w-[1440px] px-4 pb-44 sm:px-7 lg:hidden">
+        <LessonPath lessons={lessons} world={world} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} />
+        <CoursePanel course={course} lessons={lessons} currentModule={current?.moduleIndex ?? -1} compact />
       </div>
       {selected ? <MobileLessonBar courseId={courseId} item={selected} world={world} current={selected === current} /> : null}
     </div>
@@ -89,13 +118,13 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
  * Thanh trên của bản đồ. Máy tính (V1-03): nút "Thế giới" về trang chủ, bảng tên thế giới ở giữa, chuỗi ngày và XP bên
  * phải. Điện thoại (V3-08): thẻ trắng có nút quay lại, tên khoá và tiến độ.
  */
-function MapTopBar({ course, world, current }: { course: CourseState; world: WorldInfo; current: MapLesson | null }) {
+function MapTopBar({ course, world, moduleLabel }: { course: CourseState; world: WorldInfo; moduleLabel: string }) {
   const t = useTranslations('student.map');
   const tw = useTranslations('student.worlds');
   const done = course.lessonsDone ?? 0;
   const total = course.lessonsTotal ?? 0;
   return (
-    <header className="sticky top-0 z-20 px-3 pt-[max(env(safe-area-inset-top),0.75rem)] sm:px-7 lg:pt-4">
+    <header className="sticky top-0 z-20 px-3 lg:fixed lg:inset-x-0 pt-[max(env(safe-area-inset-top),0.75rem)] sm:px-7 lg:pt-4">
       <div className="mx-auto hidden max-w-[1440px] items-start justify-between gap-4 lg:flex">
         <Link href="/" className={`flex h-14 items-center gap-2.5 pr-5 pl-2 font-display text-base font-bold text-site-ink ${CARD} ${FOCUS}`}>
           <span className="grid size-10 place-items-center rounded-xl bg-site-navy text-white">
@@ -109,7 +138,7 @@ function MapTopBar({ course, world, current }: { course: CourseState; world: Wor
             <p className="font-display text-[26px] leading-tight font-bold">{tw(world.slug)}</p>
             <h1 className="truncate font-display text-[15px] font-semibold text-site-sky-text">
               {course.title}
-              {current ? <span className="font-normal"> · {t('module', { n: current.moduleIndex + 1, title: current.module.title ?? '' })}</span> : null}
+              <span className="font-normal"> · {moduleLabel}</span>
             </h1>
           </div>
         </div>
@@ -124,6 +153,10 @@ function MapTopBar({ course, world, current }: { course: CourseState; world: Wor
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-display text-base font-bold text-site-ink">{course.title}</h1>
           <ProgressBar done={done} total={total} label={t('courseProgress')} trackClass="mt-1.5 h-2.5 bg-site-lift" fillClass="bg-site-cyan-edge" />
+          {/* Mục tiêu của hành trình: còn bao nhiêu bài tới đích đến của thế giới (cuối bản đồ). */}
+          <p className="mt-1 truncate font-display text-[13px] font-semibold text-[var(--map-main)]">
+            {done >= total && total > 0 ? t('goalHeaderReached', { goal: t(`goal.${world.slug}`) }) : t('goalHeader', { count: total - done, goal: t(`goal.${world.slug}`) })}
+          </p>
         </div>
         <span className="num font-display text-[15px] font-bold text-site-ink">
           {done}/{total}
