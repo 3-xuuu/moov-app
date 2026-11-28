@@ -77,11 +77,15 @@ const isStandalone = () =>
   window.matchMedia('(display-mode: standalone)').matches || Reflect.get(navigator, 'standalone') === true;
 const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
+// Điện thoại hoặc máy tính bảng (con trỏ là ngón tay): chỉ nơi này mới có "Thêm vào màn hình chính".
+const isTouch = () => window.matchMedia('(pointer: coarse)').matches;
+
 /** Thiết bị và cách mở app, null lúc render ở server (không đọc `navigator` khi render, AGENTS.md mục Hydration). */
-export function useDevice(): { ios: boolean; standalone: boolean } | null {
+export function useDevice(): { ios: boolean; standalone: boolean; touch: boolean } | null {
   const ios = useSyncExternalStore(noop, isIos, () => null);
   const standalone = useSyncExternalStore(noop, isStandalone, () => null);
-  return ios === null || standalone === null ? null : { ios, standalone };
+  const touch = useSyncExternalStore(noop, isTouch, () => null);
+  return ios === null || standalone === null || touch === null ? null : { ios, standalone, touch };
 }
 
 const onlineSubscribe = (listener: () => void) => {

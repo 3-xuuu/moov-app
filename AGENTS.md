@@ -380,7 +380,7 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 - Worker gửi ngoài transaction, nhận việc bằng `FOR UPDATE SKIP LOCKED`, lỗi thì thử lại sau 2, 4, 8... phút, tối đa 6 lần.
 - Chọn bản gửi bằng `moovapp.email.sender`: `smtp` (mặc định, prod), `log` (dev, in email kèm link và token ra log), `none` (test, dùng `RecordingEmailSender`).
 - Bản SMTP dùng SMTP có sẵn của MoovPark, cấu hình bằng `SPRING_MAIL_*` và `APP_MAIL_FROM` (cùng tên biến với moovpark-backend). Thiếu `SPRING_MAIL_HOST` thì api không khởi động.
-- Thêm mẫu email mới: thêm một nhánh vào `EmailTemplates` cho cả `vi` và `en`. Mọi giá trị chèn vào HTML phải qua `e(params, key)` (escape).
+- Thêm mẫu email mới: thêm một nhánh vào `EmailTemplates` cho cả `vi` và `en`. Khung thư chung (thanh Moov App, thẻ trắng, chân thư) bọc ở `EmailTemplates.frame`, nhánh mẫu chỉ viết phần thân; màu theo bộ Moov v3, chỉ style nội tuyến, không ảnh. Mọi giá trị chèn vào HTML phải qua `e(params, key)` (escape).
 - Link trong email dựng bằng `AppUrls` (`moovapp.url.scheme`, `port`), không tự ghép chuỗi.
 - Health check không gồm SMTP (`management.health.mail.enabled=false`): SMTP chết không làm api hỏng, email nằm trong hàng đợi và được thử lại.
 
@@ -520,7 +520,7 @@ App học sinh là PWA, cài ra màn hình chính trên Android và iOS (plan m�
 
 - `manifest.webmanifest` theo trung tâm (`web/src/app/manifest.webmanifest/route.ts`: đường dẫn có dấu chấm nên `proxy.ts` không viết lại, route tự đọc host; trang Moov 404) có `short_name` tối đa 12 ký tự, `display: "standalone"`, `start_url: "/"`, `scope: "/"`, icon 192 và 512 kèm bản `maskable`. Server cắt icon từ logo trung tâm.
 - iOS không lấy icon từ manifest. Thêm `apple-touch-icon` 180×180 và `appleWebApp` trong metadata của Next.
-- Gợi ý cài app chỉ hiện sau khi kích hoạt mã thành công (`auth/InstallGuide`). Android dùng `beforeinstallprompt` (bắt sớm ở `pwa/PwaRuntime`, giữ ở module `pwa/pwa.ts` vì sự kiện tới trước khi màn cần nó mount). iOS không có prompt, nên hiện hướng dẫn "Chia sẻ → Thêm vào MH chính".
+- Gợi ý cài app chỉ hiện sau khi kích hoạt mã thành công (`auth/InstallGuide`). Ngoài ra InstallGuide còn hiện ở trang chủ (chỉ điện thoại, "Để sau" nhớ ở `localStorage` theo trung tâm) và menu "Em" (luôn hiện); chỉ máy cảm ứng, chưa cài; Android không có `beforeinstallprompt` thì hướng dẫn qua menu trình duyệt. Thanh trên điện thoại theo Figma V3-07: trung tâm, chuỗi ngày, năng lượng, avatar (chuông thành dòng "Thông báo" ở menu "Em" kèm chấm cam trên avatar; chip cấp và AI Credit từ màn `sm` trở lên). Android dùng `beforeinstallprompt` (bắt sớm ở `pwa/PwaRuntime`, giữ ở module `pwa/pwa.ts` vì sự kiện tới trước khi màn cần nó mount). iOS không có prompt, nên hiện hướng dẫn "Chia sẻ → Thêm vào MH chính".
 - Trên iOS, app đã cài và Safari có cookie riêng. Không giả định học sinh đã đăng nhập trong app chỉ vì đã đăng nhập ở Safari (plan mục 2, điểm 11 và 12).
 
 **Bố cục**

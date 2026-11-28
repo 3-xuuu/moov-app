@@ -604,7 +604,10 @@
       "vocab": "Vocabulary notebook",
       "vocabHint": "Review the words you have met",
       "parent": "Parent mode",
-      "parentHint": "For parents: see how your child learns, change settings"
+      "parentHint": "For parents: see how your child learns, change settings",
+      "notifications": "Notifications",
+      "notificationsHint": "New lessons, rank changes and courses about to expire",
+      "notificationsUnread": "{count} unread"
     },
     "map": {
       "path": "Learning path",
@@ -641,7 +644,9 @@
       "iosShare": "Tap Share in the Safari bar",
       "iosAdd": "Choose \"Add to Home Screen\"",
       "iosNote": "On iPhone, sign in once more the first time you open the installed app.",
-      "android": "Install app"
+      "android": "Install app",
+      "androidManual": "Tap the browser menu ⋮, then choose \"Add to Home screen\" or \"Install app\".",
+      "later": "Maybe later"
     },
     "pwa": {
       "offlineTitle": "No connection",

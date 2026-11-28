@@ -604,7 +604,10 @@
       "vocab": "Sổ tay từ vựng",
       "vocabHint": "Ôn lại các từ em đã gặp",
       "parent": "Chế độ phụ huynh",
-      "parentHint": "Dành cho bố mẹ: xem con học thế nào, đổi cài đặt"
+      "parentHint": "Dành cho bố mẹ: xem con học thế nào, đổi cài đặt",
+      "notifications": "Thông báo",
+      "notificationsHint": "Bài mới, thứ hạng và khoá sắp hết hạn",
+      "notificationsUnread": "{count} thông báo chưa đọc"
     },
     "map": {
       "path": "Đường học",
@@ -641,7 +644,9 @@
       "iosShare": "Bấm nút Chia sẻ ở thanh dưới Safari",
       "iosAdd": "Chọn \"Thêm vào MH chính\"",
       "iosNote": "Trên iPhone, lần đầu mở app vừa cài cần đăng nhập lại một lần.",
-      "android": "Cài app"
+      "android": "Cài app",
+      "androidManual": "Bấm menu ⋮ của trình duyệt, rồi chọn \"Thêm vào màn hình chính\" hoặc \"Cài đặt ứng dụng\".",
+      "later": "Để sau"
     },
     "pwa": {
       "offlineTitle": "Mất mạng",

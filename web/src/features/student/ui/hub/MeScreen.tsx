@@ -8,10 +8,12 @@ import { useRouter } from 'next/navigation';
 import { locales, rememberLocale, type Locale } from '@/i18n/config';
 import { api } from '@/shared/api/http';
 import { CenterAvatar } from '@/shared/ui/CenterAvatar';
+import { InstallGuide } from '../auth/InstallGuide';
 import { DevicesPanel } from '../DevicesPanel';
 import { STUDENT_ME_KEY, useStudentMe } from '../useStudentMe';
 import { centerName, useCenterHome } from './centerLinks';
-import { CheckIcon, ChevronRightIcon, ExternalIcon, GlobeIcon, LogOutIcon } from './icons';
+import { BellIcon, CheckIcon, ChevronRightIcon, ExternalIcon, GlobeIcon, LogOutIcon } from './icons';
+import { useUnreadCount } from './notifications';
 import { useStudentCenters, useStudentProgress, type StudentCenter } from './queries';
 import { CARD, FOCUS } from './styles';
 import { StudentAvatar } from './StudentAvatar';
@@ -23,7 +25,7 @@ const LANGUAGE_NAMES: Record<Locale, string> = { vi: 'Tiếng Việt', en: 'Engl
  * Menu "Em" (V3-17): hồ sơ (biệt danh, chuỗi ngày), trung tâm của em, ngôn ngữ, thiết bị, đăng xuất. Âm thanh hiệu ứng
  * (chưa có âm thanh) và Chế độ phụ huynh (GĐ2) của Figma chưa làm. Thiết bị hiện ngay trên màn này thay vì màn riêng V3-14.
  */
-export function MeScreen() {
+export function MeScreen({ center }: { center: { name: string; logoUrl: string | null } }) {
   const t = useTranslations('student.me');
   const me = useStudentMe();
   if (me.isPending) return null;
@@ -33,6 +35,8 @@ export function MeScreen() {
     <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
       <h1 className="sr-only">{t('title')}</h1>
       <ProfileCard contact={me.data.student?.contact ?? ''} />
+      <InstallGuide center={center} />
+      <NotificationsLink />
       <ShopLink />
       <VocabLink />
       <ParentLink />
@@ -41,6 +45,29 @@ export function MeScreen() {
       <DevicesPanel />
       <SignOutButton />
     </div>
+  );
+}
+
+/** Lối vào hộp thư (V2-06). Điện thoại không có chuông ở thanh trên (Figma V3-07), nên đây là lối chính; số chưa đọc hiện ở bên phải. */
+function NotificationsLink() {
+  const t = useTranslations('student.me');
+  const unread = useUnreadCount().data ?? 0;
+  return (
+    <Link href="/notifications" className={`flex items-center gap-3 p-4 ${CARD} ${FOCUS}`}>
+      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-site-cyan-soft text-site-navy">
+        <BellIcon size={24} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-base font-bold text-site-ink">{t('notifications')}</span>
+        <span className="block text-sm text-site-muted">{unread > 0 ? t('notificationsUnread', { count: unread }) : t('notificationsHint')}</span>
+      </span>
+      {unread > 0 ? (
+        <span aria-hidden="true" className="num grid min-w-6 place-items-center rounded-full bg-site-orange px-1.5 font-display text-sm font-bold text-site-night">
+          {unread > 9 ? '9+' : unread}
+        </span>
+      ) : null}
+      <ChevronRightIcon size={20} />
+    </Link>
   );
 }
 

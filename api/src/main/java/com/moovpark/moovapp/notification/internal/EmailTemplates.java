@@ -24,8 +24,14 @@ class EmailTemplates {
     record Rendered(String subject, String html) {
     }
 
+    /** Thân thư của từng mẫu được bọc trong khung chung (nền, thẻ trắng, thanh Moov App, chân thư) ở đây, một chỗ duy nhất. */
     Rendered render(OutgoingEmail email) {
         boolean en = "en".equals(email.locale());
+        Rendered body = renderBody(email, en);
+        return new Rendered(body.subject(), frame(body.html(), en));
+    }
+
+    private Rendered renderBody(OutgoingEmail email, boolean en) {
         Map<String, Object> p = email.params();
         return switch (email.template()) {
             case "owner-welcome" -> en
@@ -175,36 +181,53 @@ class EmailTemplates {
         };
     }
 
+    // Màu theo bộ Moov v3 (globals.css: site-navy, site-ink, site-orange, site-paper). Email chỉ dùng style nội tuyến và bảng
+    // màu cố định vì ứng dụng thư không đọc CSS ngoài; không dùng ảnh (nhiều ứng dụng thư chặn ảnh mặc định).
+    private static final String FONT = "font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+    private static final String BUTTON = "display:inline-block;background:#f58440;color:#0b1f44;font-weight:700;font-size:16px;"
+            + "padding:13px 26px;border-radius:12px;border-bottom:3px solid #c8571a;text-decoration:none";
+    private static final String NOTE = "font-size:13px;line-height:1.5;color:#5b6478;margin:0";
+
+    /** Khung chung của mọi thư: thanh tên Moov App, thẻ trắng, chân thư nói đây là thư tự động. */
+    private static String frame(String inner, boolean en) {
+        String footer = en ? "This is an automated email from Moov App. Please do not reply." : "Đây là email tự động từ Moov App. Vui lòng không trả lời.";
+        return "<div style=\"margin:0;padding:24px 12px;background:#f2f6fb;" + FONT + "\">"
+                + "<div style=\"max-width:520px;margin:0 auto;background:#ffffff;border:2px solid #e1ebf5;border-radius:16px;overflow:hidden\">"
+                + "<div style=\"background:#074694;padding:18px 28px;color:#ffffff;font-size:20px;font-weight:700;letter-spacing:.2px\">Moov App</div>"
+                + "<div style=\"padding:28px;color:#0f172a;font-size:16px;line-height:1.6\">" + inner + "</div>"
+                + "</div>"
+                + "<p style=\"max-width:520px;margin:14px auto 0;text-align:center;font-size:12px;color:#5b6478\">" + footer + "</p>"
+                + "</div>";
+    }
+
+    private static String paragraph(String text) {
+        return "<p style=\"margin:0 0 16px\">" + text + "</p>";
+    }
+
+    private static String button(String url, String text) {
+        return "<p style=\"margin:8px 0 20px\"><a href=\"" + url + "\" style=\"" + BUTTON + "\">" + text + "</a></p>";
+    }
+
     private static Rendered simple(String subject, String greeting, String body) {
-        String html = """
-                <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#1f2937">
-                  <p>%s</p>
-                  <p>%s</p>
-                </div>""".formatted(greeting, body);
-        return new Rendered(subject, html);
+        return new Rendered(subject, paragraph(greeting) + paragraph(body));
     }
 
     private static Rendered layout(String subject, String greeting, String intro, Map<String, Object> params,
                                    String linkKey, String buttonText, String footer) {
-        String url = e(params, linkKey);
-        String html = """
-                <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#1f2937">
-                  <p>%s</p>
-                  <p>%s</p>
-                  <p><a href="%s" style="display:inline-block;background:#2563eb;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">%s</a></p>
-                  <p style="font-size:13px;color:#6b7280">%s</p>
-                </div>""".formatted(greeting, intro, url, buttonText, footer);
+        String html = paragraph(greeting) + paragraph(intro) + button(e(params, linkKey), buttonText)
+                + "<p style=\"" + NOTE + "\">" + footer + "</p>";
         return new Rendered(subject, html);
     }
 
     private static Rendered otp(String subject, String intro, Map<String, Object> params, String footer) {
-        String html = """
-                <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#1f2937">
-                  <p>%s</p>
-                  <p style="font-size:32px;font-weight:bold;letter-spacing:6px;margin:12px 0">%s</p>
-                  <p style="font-size:13px;color:#6b7280">%s</p>
-                </div>""".formatted(intro, e(params, "code"), footer);
+        String html = paragraph(intro) + codeBox(e(params, "code"), 32, 8) + "<p style=\"" + NOTE + "\">" + footer + "</p>";
         return new Rendered(subject, html);
+    }
+
+    /** Ô mã nổi bật: mã là thứ người nhận cần nhìn và chép. */
+    private static String codeBox(String code, int fontPx, int spacingPx) {
+        return "<p style=\"margin:4px 0 20px;padding:16px;background:#e6f8fb;border-radius:12px;text-align:center;font-size:" + fontPx
+                + "px;font-weight:700;letter-spacing:" + spacingPx + "px;color:#0b2551\">" + code + "</p>";
     }
 
     /** Mã hiển thị ({@code code}) và link {@code activateUrl?code=<mã không gạch>}; cả hai đã qua {@link #e}. */
@@ -212,14 +235,8 @@ class EmailTemplates {
                                            String buttonText, String footer) {
         String display = e(params, "code");
         String link = e(params, "activateUrl") + "?code=" + display.replace("-", "");
-        String html = """
-                <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#1f2937">
-                  <p>%s</p>
-                  <p>%s</p>
-                  <p style="font-size:24px;font-weight:bold;letter-spacing:3px;margin:12px 0">%s</p>
-                  <p><a href="%s" style="display:inline-block;background:#2563eb;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">%s</a></p>
-                  <p style="font-size:13px;color:#6b7280">%s</p>
-                </div>""".formatted(greeting, intro, display, link, buttonText, footer);
+        String html = paragraph(greeting) + paragraph(intro) + codeBox(display, 24, 3) + button(link, buttonText)
+                + "<p style=\"" + NOTE + "\">" + footer + "</p>";
         return new Rendered(subject, html);
     }
 

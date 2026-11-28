@@ -33,6 +33,22 @@ class EmailTemplatesTest {
     }
 
     @Test
+    void everyTemplateIsWrappedInTheSameBrandedFrameInTheRecipientsLanguage() {
+        for (String locale : new String[]{"vi", "en"}) {
+            for (String template : new String[]{"parent-pin-changed", "student-otp", "owner-welcome"}) {
+                Map<String, Object> params = switch (template) {
+                    case "parent-pin-changed" -> Map.of();
+                    case "student-otp" -> Map.of("code", "123456", "minutes", 5);
+                    default -> WELCOME;
+                };
+                String html = templates.render(email(template, locale, params)).html();
+                assertThat(html).contains(">Moov App</div>").contains("background:#f2f6fb")
+                        .contains("vi".equals(locale) ? "Vui lòng không trả lời" : "Please do not reply");
+            }
+        }
+    }
+
+    @Test
     void valuesTypedByUsersAreEscaped() {
         String html = templates.render(email("owner-welcome", "vi", WELCOME)).html();
 

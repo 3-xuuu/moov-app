@@ -30,10 +30,14 @@ export function HubTopBar({ slug, name, logoUrl }: { slug: string; name: string;
               <HubNavLinks />
             </nav>
             <div className="ml-auto flex items-center gap-2 lg:ml-0">
-              <NotificationBell />
+              {/* Điện thoại (Figma V3-07) chỉ có chuỗi ngày, năng lượng và avatar; chuông nằm ở menu "Em", avatar mang chấm chưa đọc. */}
+              <span className="max-sm:hidden">
+                <NotificationBell />
+              </span>
               <StatChips />
-              <Link href="/me" aria-label={t('me')} className={`rounded-full ${FOCUS}`}>
+              <Link href="/me" aria-label={t('me')} className={`relative rounded-full ${FOCUS}`}>
                 <StudentAvatar size={44} />
+                <UnreadDot className="sm:hidden" />
               </Link>
             </div>
           </>
@@ -94,6 +98,13 @@ export function NotificationBell() {
   );
 }
 
+/** Chấm cam chưa đọc trên avatar (chỉ điện thoại, nơi chuông bị ẩn). Không có thông báo chưa đọc thì không hiện. */
+function UnreadDot({ className = '' }: { className?: string }) {
+  const unread = useUnreadCount().data ?? 0;
+  if (unread === 0) return null;
+  return <span aria-hidden="true" className={`absolute top-0 right-0 size-3.5 rounded-full border-2 border-white bg-site-orange ${className}`} />;
+}
+
 /** Số phần thưởng đang chờ nhận (nhiệm vụ đã đủ, rương): chấm cam cạnh mục Nhiệm vụ. Không có gì chờ thì không hiện. */
 export function QuestBadge() {
   const t = useTranslations('student.quests');
@@ -110,7 +121,8 @@ export function QuestBadge() {
 /**
  * Chuỗi ngày, cấp và năng lượng (V2-01 thanh trên: năng lượng là tiền ảo, kiếm ở nhiệm vụ và rương). Điểm kinh nghiệm (XP)
  * quyết định cấp và nằm ở tên chip cấp. Chưa tải xong thì không hiện số (không hiện 0 giả); em chưa có khoá nào thì api không có
- * số dư năng lượng nên chip đó ẩn. Điện thoại ẩn chuỗi ngày (đã có thẻ chuỗi ở trang chủ) để thanh trên không chật.
+ * số dư năng lượng nên chip đó ẩn. Điện thoại (Figma V3-07) chỉ giữ chuỗi ngày và năng lượng; cấp và AI Credit hiện từ màn rộng
+ * hơn (cấp có ở Hồ sơ, AI Credit ở chế độ phụ huynh) để thanh trên không chật.
  */
 export function StatChips() {
   const t = useTranslations('student.hub');
@@ -123,12 +135,12 @@ export function StatChips() {
   const energy = quests.data?.energyBalance;
   return (
     <>
-      <Link href="/profile" className={`${chip} max-sm:hidden ${FOCUS}`} title={t('streakTitle')}>
+      <Link href="/profile" className={`${chip} ${FOCUS}`} title={t('streakTitle')}>
         <img src="/site/badge-streak.webp" alt="" width={30} height={30} className="size-[30px]" />
         <span className="num">{format.number(progress.data.streak ?? 0)}</span>
         <span className="sr-only">{t('streakLabel')}</span>
       </Link>
-      <Link href="/profile" className={`${chip} ${FOCUS}`} title={t('levelTitle', { xp: format.number(progress.data.xp ?? 0) })}>
+      <Link href="/profile" className={`${chip} max-sm:hidden ${FOCUS}`} title={t('levelTitle', { xp: format.number(progress.data.xp ?? 0) })}>
         <img src="/site/icon-star.webp" alt="" width={30} height={30} className="size-[30px]" />
         <span className="num">{format.number(progress.data.level ?? 1)}</span>
         <span className="sr-only">{t('levelLabel', { xp: format.number(progress.data.xp ?? 0) })}</span>
@@ -142,7 +154,7 @@ export function StatChips() {
       ) : null}
       {/* AI Credit chỉ hiện khi AI bật và phụ huynh cho dùng; tiền là của bố mẹ nên chip dẫn tới chế độ phụ huynh (nạp ở đó). */}
       {ai.data?.enabled && ai.data.parentAllowed ? (
-        <Link href="/parent" className={`${chip} ${FOCUS}`} title={t('aiCreditTitle')}>
+        <Link href="/parent" className={`${chip} max-sm:hidden ${FOCUS}`} title={t('aiCreditTitle')}>
           <img src="/site/icon-gem.webp" alt="" width={30} height={30} className="size-[30px]" />
           <span className="num">{format.number(ai.data.balance ?? 0)}</span>
           <span className="sr-only">{t('aiCreditLabel')}</span>

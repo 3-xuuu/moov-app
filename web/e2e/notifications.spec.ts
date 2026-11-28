@@ -10,10 +10,17 @@ test('thông báo và lịch sử: chuông có số chưa đọc, mở thông b�
   addNotification(center.slug, 'RANK_UP', '{"from":9,"to":4}');
   addNotification(center.slug, 'COURSE_EXPIRING', '{"courseTitle":"Cambridge Movers","daysLeft":9}');
 
-  await student.goto(home);
-  await expect(student.getByRole('link', { name: 'Thông báo, 2 chưa đọc' })).toBeVisible();
-
-  await student.getByRole('link', { name: 'Thông báo, 2 chưa đọc' }).click();
+  // Điện thoại (Figma V3-07) không có chuông ở thanh trên: lối vào là dòng "Thông báo" ở menu "Em".
+  const phone = (student.viewportSize()?.width ?? 1280) < 640;
+  if (phone) {
+    await student.goto(`${home}/me`);
+    await expect(student.getByRole('link', { name: /2 thông báo chưa đọc/ })).toBeVisible();
+    await student.getByRole('link', { name: /2 thông báo chưa đọc/ }).click();
+  } else {
+    await student.goto(home);
+    await expect(student.getByRole('link', { name: 'Thông báo, 2 chưa đọc' })).toBeVisible();
+    await student.getByRole('link', { name: 'Thông báo, 2 chưa đọc' }).click();
+  }
   await expect(student.getByRole('heading', { name: 'Thông báo', exact: true })).toBeVisible();
   await expect(student.getByText('Em lên hạng 4 tuần này')).toBeVisible();
   await expect(student.getByText('Khoá Cambridge Movers còn 9 ngày')).toBeVisible();
@@ -21,7 +28,7 @@ test('thông báo và lịch sử: chuông có số chưa đọc, mở thông b�
   // Đánh dấu cả hộp thư: chuông hết số, nút biến mất.
   await student.getByRole('button', { name: 'Đánh dấu đã đọc' }).click();
   await expect(student.getByRole('button', { name: 'Đánh dấu đã đọc' })).toHaveCount(0);
-  await expect(student.getByRole('link', { name: 'Thông báo', exact: true })).toBeVisible();
+  if (!phone) await expect(student.getByRole('link', { name: 'Thông báo', exact: true })).toBeVisible();
 
   // Lịch sử: chưa học gì thì trống; học xong một bài thì có dòng hôm nay.
   await expect(student.getByText('Chưa có bài nào trong khoảng này.')).toBeVisible();

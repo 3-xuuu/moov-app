@@ -32,10 +32,12 @@ test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, AI 
     await expect(student.getByRole('status').filter({ hasText: /Chính xác|Gần đúng|Chưa đúng/ })).toBeVisible();
     expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-    // Chip AI Credit ở thanh trên: 5 trừ giá một lượt chấm.
+    // Chip AI Credit ở thanh trên: 5 trừ giá một lượt chấm. Điện thoại (Figma V3-07) không có chip này ở thanh trên.
     await student.goto(home);
     const cost = Number(settingValue('ai.cost_pronunciation'));
-    await expect(student.getByRole('link', { name: `${5 - cost} AI Credit` }).first()).toBeVisible();
+    if ((student.viewportSize()?.width ?? 1280) >= 640) {
+      await expect(student.getByRole('link', { name: `${5 - cost} AI Credit` }).first()).toBeVisible();
+    }
     expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   } finally {
     setSetting('ai.enabled', enabled);

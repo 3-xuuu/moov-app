@@ -9,5 +9,5 @@ export default async function StudentHomePage({ params }: Props) {
   const { slug } = await params;
   const center = await getPublicCenter(slug);
   if (!center) notFound();
-  return <StudentHome centerName={center.appName ?? center.name ?? slug} logoUrl={center.logoUrl ?? null} />;
+  return <StudentHome slug={slug} centerName={center.appName ?? center.name ?? slug} logoUrl={center.logoUrl ?? null} />;
 }

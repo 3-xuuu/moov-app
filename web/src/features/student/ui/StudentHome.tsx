@@ -10,6 +10,7 @@ import { useStudentEnrollments, useStudentHome } from './hub/queries';
 import { ResumeHero } from './hub/ResumeHero';
 import { StreakCard } from './hub/StreakCard';
 import { WorldCards } from './hub/WorldCards';
+import { InstallGuide } from './auth/InstallGuide';
 import { NightShell } from './auth/NightShell';
 import { StudentLogin } from './StudentLogin';
 import { STUDENT_ME_KEY, useStudentMe } from './useStudentMe';
@@ -19,7 +20,7 @@ import { STUDENT_ME_KEY, useStudentMe } from './useStudentMe';
  * "Học tiếp" lớn nhất. Máy tính hai cột: cột chính là học tiếp và các thế giới, cột phải là chuỗi ngày và ô nhập mã.
  * Thẻ nhiệm vụ hằng ngày (U7) nằm giữa chuỗi ngày và ô nhập mã. Phòng thi, Kiểm tra trình độ, Cửa hàng của Figma chưa làm (GĐ2 hoặc chưa có trong api).
  */
-export function StudentHome({ centerName, logoUrl }: { centerName: string; logoUrl: string | null }) {
+export function StudentHome({ slug, centerName, logoUrl }: { slug: string; centerName: string; logoUrl: string | null }) {
   const t = useTranslations('student.hub');
   const queryClient = useQueryClient();
   const me = useStudentMe();
@@ -33,10 +34,10 @@ export function StudentHome({ centerName, logoUrl }: { centerName: string; logoU
       </NightShell>
     );
   }
-  return <SignedInHome centerName={centerName} />;
+  return <SignedInHome slug={slug} centerName={centerName} logoUrl={logoUrl} />;
 }
 
-function SignedInHome({ centerName }: { centerName: string }) {
+function SignedInHome({ slug, centerName, logoUrl }: { slug: string; centerName: string; logoUrl: string | null }) {
   const t = useTranslations('student.hub');
   const errorText = useErrorMessage();
   const home = useStudentHome();
@@ -49,6 +50,10 @@ function SignedInHome({ centerName }: { centerName: string }) {
   return (
     <>
       <h1 className="sr-only">{t('title', { center: centerName })}</h1>
+      {/* Gợi ý cài app: chỉ điện thoại, chưa cài, và em chưa bấm "Để sau" (InstallGuide tự quyết). */}
+      <div className="mb-6 empty:hidden lg:hidden">
+        <InstallGuide center={{ name: centerName, logoUrl }} dismissSlug={slug} />
+      </div>
       {/* Một bản mỗi khối (ô nhập mã không bị lặp): điện thoại xếp theo thứ tự, máy tính đưa chuỗi ngày và ô nhập mã sang
           cột phải bằng vị trí lưới. */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)] lg:items-start lg:gap-x-6 lg:gap-y-5">
