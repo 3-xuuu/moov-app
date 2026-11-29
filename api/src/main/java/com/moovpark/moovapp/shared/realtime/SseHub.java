@@ -37,6 +37,10 @@ public class SseHub implements DisposableBean {
     /** Nhịp giữ kết nối (giây). */
     static final long HEARTBEAT_SECONDS = 15;
 
+    /** Lý do kết thúc gửi cho máy khách trong sự kiện {@code end}. */
+    public static final String END_DONE = "done";
+    public static final String END_REPLACED = "replaced";
+
     private static final class Connection {
         final String channel;
         final UUID subscriber;
@@ -44,8 +48,10 @@ public class SseHub implements DisposableBean {
         /** Ảnh chụp mới nhất chưa gửi; ghi đè ảnh cũ chưa kịp gửi. */
         final AtomicReference<Object> pending = new AtomicReference<>();
         final AtomicBoolean draining = new AtomicBoolean();
-        /** Kênh đã đóng: sau khi gửi nốt ảnh chụp chờ thì hoàn tất kết nối. */
+        /** Kênh đã đóng: sau khi gửi nốt ảnh chụp chờ thì gửi sự kiện kết thúc rồi hoàn tất kết nối. */
         volatile boolean closing;
+        /** Lý do gửi trong sự kiện {@code end}: {@code done} (kênh đóng) hay {@code replaced} (người dùng mở kết nối mới ở nơi khác). */
+        volatile String endReason = END_DONE;
         final AtomicBoolean completed = new AtomicBoolean();
 
         Connection(String channel, UUID subscriber, SseEmitter emitter) {
@@ -79,7 +85,10 @@ public class SseHub implements DisposableBean {
         emitter.onTimeout(emitter::complete);
         emitter.onError(error -> remove(connection));
         if (replaced != null) {
-            replaced.emitter.complete();
+            // Báo cho kết nối cũ biết nó bị thay (sự kiện `end`) rồi mới đóng: EventSource coi đóng từ server là đứt mạng và tự nối lại, hai tab sẽ đá nhau mãi.
+            replaced.endReason = END_REPLACED;
+            replaced.closing = true;
+            schedule(replaced);
         }
         push(connection, first);
         return emitter;
@@ -94,7 +103,7 @@ public class SseHub implements DisposableBean {
         }
     }
 
-    /** Đóng mọi kết nối của kênh (trận đã xong và đã gửi ảnh chụp cuối). Ảnh chụp đang chờ gửi vẫn được gửi trước khi đóng. */
+    /** Đóng mọi kết nối của kênh (trận đã xong và đã gửi ảnh chụp cuối). Ảnh chụp đang chờ gửi vẫn được gửi trước, rồi sự kiện {@code end} (máy khách đóng EventSource, không nối lại). */
     public void close(String channel) {
         ConcurrentHashMap<UUID, Connection> subscribers = channels.remove(channel);
         if (subscribers == null) {
@@ -166,6 +175,11 @@ public class SseHub implements DisposableBean {
                 // Có ảnh chụp mới đến giữa lúc vòng ghi kết thúc và lúc nhả cờ: ghi tiếp.
                 schedule(connection);
             } else if (connection.closing && connection.completed.compareAndSet(false, true)) {
+                try {
+                    connection.emitter.send(SseEmitter.event().name("end").data(connection.endReason));
+                } catch (IOException | IllegalStateException e) {
+                    // Máy khách đã đi rồi: chỉ còn việc hoàn tất.
+                }
                 connection.emitter.complete();
             }
         }

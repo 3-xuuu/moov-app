@@ -42,18 +42,28 @@ class ArenaController {
     record AnswerRequest(@Min(1) @Max(100) int questionNo, @Min(0) @Max(100) int optionId) {
     }
 
+    /** @param topic khoá chủ đề ({@code quick-math}) */
+    record ChallengeRequest(@NotBlank @Size(max = 30) String topic) {
+    }
+
+    /** @param code mã 6 ký tự bạn gửi (không phân biệt hoa thường, khoảng trắng hai đầu bị bỏ) */
+    record JoinChallengeRequest(@NotBlank @Size(max = 12) String code) {
+    }
+
     private final CurrentStudent student;
     private final StudentDevices devices;
     private final CurrentTenant tenant;
     private final CenterLookup centers;
     private final ArenaService service;
+    private final ArenaChallenges challenges;
 
-    ArenaController(CurrentStudent student, StudentDevices devices, CurrentTenant tenant, CenterLookup centers, ArenaService service) {
+    ArenaController(CurrentStudent student, StudentDevices devices, CurrentTenant tenant, CenterLookup centers, ArenaService service, ArenaChallenges challenges) {
         this.student = student;
         this.devices = devices;
         this.tenant = tenant;
         this.centers = centers;
         this.service = service;
+        this.challenges = challenges;
     }
 
     /** Sảnh: mùa, điểm hạng và bậc, chủ đề, trạng thái hàng chờ, trận gần đây. */
@@ -109,6 +119,36 @@ class ArenaController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void answer(HttpServletRequest request, @PathVariable UUID id, @Valid @RequestBody AnswerRequest body) {
         service.answer(devices.requireActive(request), id, body.questionNo(), body.optionId());
+    }
+
+    /** Tạo thách đấu bằng mã (B23): trả thách đấu mới (có mã để gửi bạn). Trận từ thách đấu là giao hữu: không đổi điểm hạng, không thưởng năng lượng. */
+    @PostMapping("/challenges")
+    ArenaChallenges.ArenaChallengeState createChallenge(HttpServletRequest request, @Valid @RequestBody ChallengeRequest body) {
+        return challenges.create(devices.requireActive(request), centerId(), body.topic());
+    }
+
+    /** Vào thách đấu của bạn bằng mã (chỉ bạn cùng trung tâm). */
+    @PostMapping("/challenges/join")
+    ArenaChallenges.ArenaChallengeState joinChallenge(HttpServletRequest request, @Valid @RequestBody JoinChallengeRequest body) {
+        return challenges.join(devices.requireActive(request), centerId(), body.code());
+    }
+
+    /** Thách đấu hiện tại của em ({@code challenge} null nếu không có): máy khách hỏi mỗi giây trong lúc chờ bạn và chờ sẵn sàng, rồi mở trận khi có {@code matchId}. */
+    @GetMapping("/challenges/current")
+    ArenaChallenges.ArenaChallengeState currentChallenge() {
+        return challenges.current(student.requireId(), centerId());
+    }
+
+    /** Bấm sẵn sàng. Cả hai sẵn sàng thì trận bắt đầu. */
+    @PostMapping("/challenges/current/ready")
+    ArenaChallenges.ArenaChallengeState readyChallenge(HttpServletRequest request) {
+        return challenges.ready(devices.requireActive(request), centerId());
+    }
+
+    /** Rời thách đấu: người tạo thì huỷ, bạn thì nhường chỗ. */
+    @DeleteMapping("/challenges/current")
+    ArenaChallenges.ArenaChallengeState leaveChallenge() {
+        return challenges.leave(student.requireId(), centerId());
     }
 
     private UUID centerId() {

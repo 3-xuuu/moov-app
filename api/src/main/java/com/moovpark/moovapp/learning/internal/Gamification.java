@@ -114,9 +114,10 @@ class Gamification {
     private final PlatformSettings platform;
     private final Quests quests;
     private final Chests chests;
+    private final Referrals referrals;
 
     Gamification(JdbcClient jdbc, CenterLookup centers, PublishedCourses published, StudentEnrollments enrollments, RateLimiter limiter,
-                 StudyDays studyDays, PlatformSettings platform, Quests quests, Chests chests) {
+                 StudyDays studyDays, PlatformSettings platform, Quests quests, Chests chests, Referrals referrals) {
         this.jdbc = jdbc;
         this.centers = centers;
         this.published = published;
@@ -126,6 +127,7 @@ class Gamification {
         this.platform = platform;
         this.quests = quests;
         this.chests = chests;
+        this.referrals = referrals;
     }
 
     // ── Ghi: gọi trong transaction của AttemptStore.record ────────────────────
@@ -265,6 +267,8 @@ class Gamification {
         }
         if (lesson.activities().stream().allMatch(a -> done.contains(a.id()))) {
             quests.onLessonDone(studentId, centerId, today);
+            // Bạn được mời học xong bài học đầu tiên: thưởng cho cả hai (một câu UPDATE có điều kiện; không có lượt mời nào đang chờ thì không làm gì).
+            referrals.onLessonDone(studentId, centerId);
         }
         boolean moduleDone = module.lessons().stream().allMatch(l -> l.activities().stream().allMatch(a -> done.contains(a.id())));
         return moduleDone ? chests.earnModule(studentId, centerId, courseId, module.id()).orElse(null) : null;

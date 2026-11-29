@@ -570,6 +570,8 @@ class ArenaIT {
         awaitSaved(match);
         String all = awaitContent(stream, "\"saved\":true");
         assertThat(all).contains("\"phase\":\"REVEAL\"").contains("\"phase\":\"DONE\"").contains("\"correctOptionId\"");
+        // Sự kiện cuối `end` báo máy khách đóng EventSource (đóng từ server không kèm `end` bị trình duyệt coi là đứt mạng và nối lại mãi).
+        assertThat(awaitContent(stream, "event:end")).contains("data:done");
         // Mỗi ảnh có số thứ tự tăng dần (máy khách bỏ ảnh cũ đến muộn).
         List<Long> seqs = new ArrayList<>();
         java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("\"seq\":(\\d+)").matcher(all);
@@ -581,6 +583,19 @@ class ArenaIT {
         MvcResult late = mvc.perform(MockMvcRequestBuilders.get("/api/student/arena/matches/" + match + "/events").header("X-Forwarded-Host", host("a")).cookie(bob.cookies()).accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(request().asyncStarted()).andReturn();
         assertThat(awaitContent(late, "\"phase\":\"DONE\"")).contains("\"saved\":true");
+    }
+
+    @Test
+    void openingTheStreamInASecondTabTellsTheFirstOneItWasReplacedSoTheTwoDoNotFightByReconnecting() throws Exception {
+        UUID match = startDuel();
+        MvcResult first = mvc.perform(MockMvcRequestBuilders.get("/api/student/arena/matches/" + match + "/events").header("X-Forwarded-Host", host("a")).cookie(anna.cookies())
+                .accept(MediaType.TEXT_EVENT_STREAM)).andExpect(request().asyncStarted()).andReturn();
+        awaitContent(first, "event:state");
+        MvcResult second = mvc.perform(MockMvcRequestBuilders.get("/api/student/arena/matches/" + match + "/events").header("X-Forwarded-Host", host("a")).cookie(anna.cookies())
+                .accept(MediaType.TEXT_EVENT_STREAM)).andExpect(request().asyncStarted()).andReturn();
+        assertThat(awaitContent(first, "event:end")).contains("data:replaced");
+        // Kết nối mới nhận ảnh chụp và không bị báo thay thế.
+        assertThat(awaitContent(second, "event:state")).doesNotContain("event:end");
     }
 
     // ── Hỗ trợ ───────────────────────────────────────────────────────────────

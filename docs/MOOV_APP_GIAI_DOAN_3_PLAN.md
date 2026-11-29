@@ -28,7 +28,7 @@
 
 Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi khi xong một lát.
 
-**Đang ở:** 29/11. Lát 0: G0b và phần dev của G0f xong (commit `af7bce2`). Nhóm 1: B22 xong, đã review và commit. Chưa push, chưa deploy.
+**Đang ở:** 29/11. Lát 0: G0b và phần dev của G0f xong (commit `af7bce2`). Nhóm 1: B22 và B23 xong (B22 đã commit; B23 đã review nội bộ, chờ commit). Chưa push, chưa deploy.
 - Prod vẫn chạy `2a46ae4` (26/11). Prod chưa có B19b, B21, U7–A9 và các migration từ V55 tới V62.
 - G0b xong 29/11 (V60): ba công tắc `ai.hint_enabled` (mặc định bật), `ai.pronunciation_enabled` và `ai.code_debug_enabled` (mặc định tắt). `AiPipeline` bước 1 xét công tắc của đúng tính năng; `GET /api/student/ai/status` có thêm `hintEnabled`, `pronunciationEnabled`; nhiệm vụ luyện nói ẩn khi chấm phát âm tắt; màn Cài đặt Moov admin có nhóm "Công tắc AI". Kiểm tra: `AiIT`, `SettingValidatorTest`, `SettingsAndAuditIT`, `EnergyQuestsIT`, `ModularityTests` xanh; lint, typecheck, e2e `ai`, `speaking`, `moov-admin` 28/28. `ai.code_debug_enabled` chưa có tính năng nào dùng, B27 sẽ dùng.
 - G0f xong phần dev 29/11 (V61), trừ việc của chủ dự án (gỡ site tạm trên Vercel):
@@ -46,13 +46,18 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
   - Ghi nhận, không đổi code: chữ trang công khai nói AI và PayPal dùng được trong khi prod đang tắt (đã ghi ở mục G0a: bật AI và PayPal trước hoặc cùng lúc deploy); độ đúng theo bài học chỉ tính trong 730 ngày gần nhất (đã ghi ở G0f).
   - Điểm cần sếp biết (mặc định đã chạy): 10 câu mỗi trận, 10 giây mỗi câu, +25/-15 điểm hạng cho trận 2 người (bảng `arena.rating_deltas` có cả cỡ 3 và 4 người), thưởng năng lượng 20/10/5 (thắng/hoà/thua) trần 100 mỗi ngày.
   - Chưa làm của nhóm 1: B23 (thách đấu, mời bạn), U13, U14 (giao diện), A10 (Moov admin). `GET /queue` và `GET /matches/{id}` là hai endpoint thêm so với plan (hỏi trạng thái hàng chờ khi ghép trận; ảnh chụp một lần khi SSE bị chặn).
-- Tiếp theo: B23 (thách đấu bằng mã, mời bạn). G0a cần chủ dự án duyệt giờ deploy.
+- B23 xong 29/11 (V63): thách đấu bằng mã và mời bạn. Kiểm tra: `ArenaChallengeIT` (luồng tạo, vào, sẵn sàng, rời; hết hạn; trung tâm khác; tranh chấp chỗ và hai em cùng bấm sẵn sàng bằng nhiều thread thật; hạn mức nhập mã và tạo; job dọn và advisory lock; trận giao hữu không đổi điểm hạng, năng lượng, bảng tuần), `ReferralIT` (các cổng của việc dùng mã, thưởng đúng một lần cho cả hai, trần mỗi tháng, tranh chấp trần, hạn mức, danh sách chỉ lộ biệt danh và trạng thái), `ArenaIT`, `LiveMatchTest`, `SettingValidatorTest`, `SettingsAndAuditIT`, `ModularityTests`, `EnergyQuestsIT`, `GamificationIT`, `LearningIT`, `ExamIT`, `ShopIT` xanh; thử đột biến (bỏ nhánh trận giao hữu ở `ArenaStore.finish`, bỏ lọc `ranked` ở bảng tuần) đều làm `ArenaChallengeIT` đỏ. Full suite api sau B22: 23 phút, xanh.
+  - Api: `arena_challenges`, `referral_codes`, `referrals`, cột `arena_matches.ranked`, 7 setting (`arena.challenge_*`, `referral.*`); `arena.ArenaChallenges` và `learning.Referrals` (xem `AGENTS.md`). Hook thưởng nằm trong `Gamification.courseProgress`, ngay sau `Quests.onLessonDone`.
+  - Review B23 (`/code-review` high, 7 phát hiện, đã sửa 7, kèm test hồi quy): trận 0-0 (một em trả lời sai, em kia bỏ) không còn thành HOÀ có điểm hạng (`noContest` là "không em nào ghi được điểm"); `ArenaEngine.create` nhả các em ngay cả khi `abandon` lỗi (không còn kẹt tới khi khởi động lại api); thách đấu đã xong không hiện lại sau khi em xếp hàng trận khác (bỏ cửa sổ 5 phút cứng, khớp theo trận đang ở); bấm đúp "tạo thách đấu" không còn 500 (`ON CONFLICT` có đích, bắt `DuplicateKeyException`); lỗi đọc setting không còn lặp mỗi nhịp ticker; `topicById` và `topic` một câu SELECT (poll thách đấu rẻ hơn, vẫn còn vài câu mỗi lần hỏi: giảm tiếp bằng cache nếu đo thấy chậm); SSE gửi sự kiện `end` (`done` hay `replaced`) trước khi đóng để máy khách không nối lại mãi.
+  - Khác plan: thưởng mời bạn cộng thẳng bằng `EnergyLedger.apply` (cùng module `learning`), KHÔNG qua `EnergyGrants.grantCapped`, vì `EnergyGrants` có trần mỗi ngày dành cho nguồn ngoài module còn thưởng này đã có trần riêng `referral.max_per_month`. Thêm hai mặc định ở mục 8 (#13 thách đấu là trận giao hữu, #14 luật mời bạn).
+  - Chưa làm của nhóm 1: U13, U14 (giao diện; cần `/moi/<mã>` ghi cookie ở web), A10 (Moov admin).
+- Tiếp theo: U13, U14 (giao diện Đấu trường, thách đấu, mời bạn; cần mockup trước cho màn chưa có frame Figma), rồi A10. G0a cần chủ dự án duyệt giờ deploy.
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
 | Lát 0 | Go-live GĐ2: deploy, bật tắt từng tính năng AI, backup và giám sát, thanh toán và email thật, máy thật, dọn | Đang làm: G0b xong (29/11) |
 | B22 | Nền SSE, lõi Đấu trường | Xong 29/11, đã review và sửa, chưa push |
-| B23 | Thách đấu bằng mã, mời bạn | Chưa làm |
+| B23 | Thách đấu bằng mã, mời bạn | Xong 29/11, đã review nội bộ, chờ commit |
 | U13, U14 | Giao diện Đấu trường, thách đấu, mời bạn | Chưa làm |
 | A10 | Moov admin: mùa, chủ đề, bộ câu Đấu trường | Chưa làm |
 | B24 | Loại bài `CODE_GRID` (lập trình Robot) | Chưa làm |
@@ -630,6 +635,8 @@ Các điểm dưới đây không chặn việc code. Dev làm theo mặc địn
 10. **FR/JA/KO:** chỉ dịch giao diện. AI dịch nháp, người bản ngữ duyệt.
 11. **Offline:** bài học nằm trên máy tới khi đăng xuất.
 12. **Thông báo đẩy:** em tự chọn bật. Không có tên giáo viên trong thông báo.
+13. **Thách đấu bằng mã là trận giao hữu:** không đổi điểm hạng, không thưởng năng lượng, không vào bảng tuần (hai tài khoản quen nhau sẽ cày thưởng qua lại). Trận ghép từ hàng chờ vẫn tính.
+14. **Mời bạn:** thưởng cho cả hai chỉ khi bạn học xong bài học đầu tiên; chỉ mời được bạn chưa học gì ở trung tâm đó; mỗi bạn dùng một mã; trần 10 lượt mời mỗi tháng mỗi người (`referral.max_per_month`); hai người không mời lẫn nhau. Thưởng mời bạn không tính vào trần năng lượng mỗi ngày của Đấu trường.
 
 Còn 27 điểm mặc định chưa ai xác nhận: GĐ1 mục 2 và GĐ2 mục 8. Lát cuối liệt kê lại.
 

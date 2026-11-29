@@ -22,7 +22,7 @@ class EnergyLedger {
 
     /** Nguồn của dòng sổ; trùng với {@code ck_energy_ledger_kind}. */
     enum Kind {
-        QUEST, WEEK_CHEST, MODULE_CHEST, SHOP, ARENA
+        QUEST, WEEK_CHEST, MODULE_CHEST, SHOP, ARENA, REFERRAL
     }
 
     private final JdbcClient jdbc;

@@ -32,7 +32,7 @@ class LiveMatchTest {
         for (int i = 1; i <= questions; i++) {
             list.add(new LiveMatch.Question("Câu " + i, List.of("sai-a", "ĐÚNG-BÍ-MẬT", "sai-b", "sai-c"), 1));
         }
-        return new LiveMatch(UUID.randomUUID(), LiveMatch.Mode.DUEL, list, List.of(new LiveMatch.Seat(anna, "Anna", 3, 0), new LiveMatch.Seat(bob, "Bob", 5, 250)), RULES, 0);
+        return new LiveMatch(UUID.randomUUID(), LiveMatch.Mode.DUEL, true, list, List.of(new LiveMatch.Seat(anna, "Anna", 3, 0), new LiveMatch.Seat(bob, "Bob", 5, 250)), RULES, 0);
     }
 
     @Test
@@ -241,6 +241,20 @@ class LiveMatchTest {
         assertThat(partial.noContest()).isFalse();
         assertThat(partial.standings()).extracting(LiveMatch.Standing::answered).containsExactly(2, 0);
         assertThat(partial.snapshot(anna, 0).result().noContest()).isFalse();
+    }
+
+    @Test
+    void aMatchWhereNobodyScoredIsNoContestEvenIfSomeoneAnsweredWrongSoOneWrongAnswerPlusAnIdleAccountCannotFarm() {
+        LiveMatch match = match(3);
+        long t = SECOND;
+        match.advance(t);
+        // Anna trả lời SAI một câu (lựa chọn 0; đáp án đúng của bộ câu thử là lựa chọn 1), Bob bỏ trận: 0-0 không được thành HOÀ có điểm hạng.
+        match.answer(anna, 1, 0, t);
+        match.advance(300 * SECOND);
+        assertThat(match.isDone()).isTrue();
+        assertThat(match.standings()).extracting(LiveMatch.Standing::score).containsExactly(0, 0);
+        assertThat(match.standings()).extracting(LiveMatch.Standing::answered).containsExactly(1, 0);
+        assertThat(match.noContest()).isTrue();
     }
 
     @Test

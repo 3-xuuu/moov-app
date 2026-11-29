@@ -79,8 +79,11 @@ final class LiveMatch {
     record ArenaResultRow(String nickname, int placement, String result, int score, int correctCount, Integer ratingDelta, ArenaTierView tier, Integer energy, boolean me) {
     }
 
-    /** @param noContest không em nào trả lời câu nào: trận không có tác dụng (không điểm hạng, không năng lượng) */
-    record ArenaResult(boolean saved, boolean noContest, List<ArenaResultRow> rows) {
+    /**
+     * @param noContest không em nào ghi được điểm (không ai trả lời hoặc chỉ trả lời sai): trận không có tác dụng (không điểm hạng, không năng lượng); @param ranked false là trận giao hữu (thách đấu bằng mã):
+     * không đổi điểm hạng, không thưởng năng lượng
+     */
+    record ArenaResult(boolean saved, boolean noContest, boolean ranked, List<ArenaResultRow> rows) {
     }
 
     /**
@@ -129,6 +132,7 @@ final class LiveMatch {
 
     private final UUID id;
     private final Mode mode;
+    private final boolean ranked;
     private final List<Question> questions;
     private final List<Player> players = new ArrayList<>();
     private final Rules rules;
@@ -142,9 +146,11 @@ final class LiveMatch {
     private boolean saved;
     private long finishedAt;
 
-    LiveMatch(UUID id, Mode mode, List<Question> questions, List<Seat> seats, Rules rules, long now) {
+    /** @param ranked false là trận giao hữu: kết quả được ghi nhưng không đổi điểm hạng và không thưởng năng lượng */
+    LiveMatch(UUID id, Mode mode, boolean ranked, List<Question> questions, List<Seat> seats, Rules rules, long now) {
         this.id = id;
         this.mode = mode;
+        this.ranked = ranked;
         this.questions = List.copyOf(questions);
         this.rules = rules;
         for (int i = 0; i < seats.size(); i++) {
@@ -276,7 +282,9 @@ final class LiveMatch {
     }
 
     private boolean noContestLocked() {
-        return phase == Phase.DONE && players.stream().allMatch(player -> answered(player) == 0);
+        // Không em nào ghi được điểm: không ai trả lời, hoặc chỉ trả lời sai. Nếu chỉ xét "không ai trả lời", một em trả lời sai một câu còn em kia bỏ trận sẽ thành HOÀ 0-0 và cả hai
+        // được điểm hạng (phần chia của hạng chung), nên hai tài khoản cày được.
+        return phase == Phase.DONE && players.stream().allMatch(player -> player.score == 0);
     }
 
     private int answered(Player player) {
@@ -326,7 +334,7 @@ final class LiveMatch {
             players.stream().sorted(Comparator.comparingInt((Player p) -> p.placement).thenComparingInt(p -> p.index)).forEach(player -> rows.add(new ArenaResultRow(player.seat.nickname(),
                     player.placement, player.result, player.score, player.correct, saved ? player.ratingDelta : null, tier(saved ? player.ratingAfter : player.seat.ratingBefore()),
                     saved ? player.energy : null, player.seat.studentId().equals(viewer))));
-            result = new ArenaResult(saved, noContestLocked(), rows);
+            result = new ArenaResult(saved, noContestLocked(), ranked, rows);
         }
         long endsIn = phase == Phase.DONE ? 0 : Math.max(0, (phaseEnd - now) / 1_000_000);
         return new ArenaSnapshot(seq, id.toString(), mode.name(), phase.name(), current, questions.size(), rules.questionNanos() / 1_000_000, endsIn, question, views, reveal, result);

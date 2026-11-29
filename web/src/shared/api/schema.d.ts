@@ -292,6 +292,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/referrals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["view"];
+        put?: never;
+        post: operations["claim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/quests/{key}/claim": {
         parameters: {
             query?: never;
@@ -445,7 +461,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["claim"];
+        post: operations["claim_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -622,6 +638,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/arena/challenges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createChallenge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/arena/challenges/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["joinChallenge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/arena/challenges/current/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["readyChallenge"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1812,6 +1876,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/arena/challenges/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["currentChallenge"];
+        put?: never;
+        post?: never;
+        delete: operations["leaveChallenge"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/arena/board": {
         parameters: {
             query?: never;
@@ -2947,6 +3027,13 @@ export interface components {
             /** Format: int32 */
             energyBalance?: number;
         };
+        ClaimRequest: {
+            code: string;
+        };
+        ReferralClaimView: {
+            /** Format: int32 */
+            energy?: number;
+        };
         RewardClaim: {
             /** Format: int32 */
             energyGained?: number;
@@ -3146,6 +3233,43 @@ export interface components {
             matchId?: string;
             /** Format: int64 */
             waitedSeconds?: number;
+        };
+        ChallengeRequest: {
+            topic: string;
+        };
+        ArenaChallengePlayer: {
+            nickname?: string;
+            /** Format: int32 */
+            level?: number;
+            tier?: components["schemas"]["ArenaTierView"];
+        };
+        ArenaChallengeState: {
+            challenge?: components["schemas"]["ArenaChallengeView"];
+        };
+        ArenaChallengeView: {
+            role?: string;
+            code?: string;
+            status?: string;
+            topicKey?: string;
+            topicName?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: int64 */
+            expiresInSeconds?: number;
+            me?: components["schemas"]["ArenaChallengePlayer"];
+            other?: components["schemas"]["ArenaChallengePlayer"];
+            meReady?: boolean;
+            otherReady?: boolean;
+            /** Format: uuid */
+            matchId?: string;
+        };
+        ArenaTierView: {
+            key?: string;
+            /** Format: int32 */
+            division?: number;
+        };
+        JoinChallengeRequest: {
+            code: string;
         };
         AiPronunciationView: {
             /** Format: uuid */
@@ -3798,6 +3922,22 @@ export interface components {
             owned?: boolean;
             equipped?: boolean;
         };
+        ReferralInviteView: {
+            nickname?: string;
+            status?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        ReferralView: {
+            code?: string;
+            /** Format: int32 */
+            energyPerInvite?: number;
+            /** Format: int32 */
+            maxPerMonth?: number;
+            /** Format: int32 */
+            usedThisMonth?: number;
+            invited?: components["schemas"]["ReferralInviteView"][];
+        };
         ModuleChest: {
             /** Format: uuid */
             moduleId?: string;
@@ -4289,6 +4429,7 @@ export interface components {
             topicKey?: string;
             topicName?: string;
             mode?: string;
+            ranked?: boolean;
             /** Format: int32 */
             placement?: number;
             result?: string;
@@ -4307,11 +4448,6 @@ export interface components {
             startsAt?: string;
             /** Format: date-time */
             endsAt?: string;
-        };
-        ArenaTierView: {
-            key?: string;
-            /** Format: int32 */
-            division?: number;
         };
         ArenaTopicView: {
             key?: string;
@@ -4354,6 +4490,7 @@ export interface components {
         ArenaResult: {
             saved?: boolean;
             noContest?: boolean;
+            ranked?: boolean;
             rows?: components["schemas"]["ArenaResultRow"][];
         };
         ArenaResultRow: {
@@ -5853,6 +5990,50 @@ export interface operations {
             };
         };
     };
+    view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReferralView"];
+                };
+            };
+        };
+    };
+    claim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReferralClaimView"];
+                };
+            };
+        };
+    };
     claimQuest: {
         parameters: {
             query?: never;
@@ -6076,7 +6257,7 @@ export interface operations {
             };
         };
     };
-    claim: {
+    claim_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -6407,6 +6588,74 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    createChallenge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChallengeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArenaChallengeState"];
+                };
+            };
+        };
+    };
+    joinChallenge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinChallengeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArenaChallengeState"];
+                };
+            };
+        };
+    };
+    readyChallenge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArenaChallengeState"];
+                };
             };
         };
     };
@@ -8382,6 +8631,46 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": components["schemas"]["SseEmitter"];
+                };
+            };
+        };
+    };
+    currentChallenge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArenaChallengeState"];
+                };
+            };
+        };
+    };
+    leaveChallenge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArenaChallengeState"];
                 };
             };
         };

@@ -35,7 +35,7 @@ class ArenaStore {
     record Standing(int rating, int wins, int losses, int draws) {
     }
 
-    record Recent(UUID matchId, String topicKey, String topicName, String mode, int placement, String result, int score, int ratingDelta, int energy, Instant finishedAt) {
+    record Recent(UUID matchId, String topicKey, String topicName, String mode, boolean ranked, int placement, String result, int score, int ratingDelta, int energy, Instant finishedAt) {
     }
 
     record WeekRow(UUID studentId, long gained, long wins, long played) {
@@ -71,12 +71,28 @@ class ArenaStore {
         return jdbc.sql("""
                         SELECT t.id, t.key, t.name, t.kind, (SELECT count(*) FROM arena_questions q WHERE q.topic_id = t.id AND q.enabled) AS questions
                           FROM arena_topics t WHERE t.enabled ORDER BY t.sort_order, t.key""")
-                .query((rs, i) -> new Topic(rs.getObject("id", UUID.class), rs.getString("key"), rs.getString("name"), rs.getString("kind"), rs.getInt("questions"))).list();
+                .query(ArenaStore::topicRow).list();
+    }
+
+    /** Một chủ đề đang bật theo id: MỘT câu SELECT (máy khách hỏi thách đấu mỗi giây, không đếm câu hỏi của mọi chủ đề mỗi lần). */
+    @Transactional(readOnly = true)
+    Optional<Topic> topicById(UUID id) {
+        return jdbc.sql("""
+                        SELECT t.id, t.key, t.name, t.kind, (SELECT count(*) FROM arena_questions q WHERE q.topic_id = t.id AND q.enabled) AS questions
+                          FROM arena_topics t WHERE t.enabled AND t.id = :id""")
+                .param("id", id).query(ArenaStore::topicRow).optional();
     }
 
     @Transactional(readOnly = true)
     Optional<Topic> topic(String key) {
-        return topics().stream().filter(topic -> topic.key().equals(key)).findFirst();
+        return jdbc.sql("""
+                        SELECT t.id, t.key, t.name, t.kind, (SELECT count(*) FROM arena_questions q WHERE q.topic_id = t.id AND q.enabled) AS questions
+                          FROM arena_topics t WHERE t.enabled AND t.key = :key""")
+                .param("key", key).query(ArenaStore::topicRow).optional();
+    }
+
+    private static Topic topicRow(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
+        return new Topic(rs.getObject("id", UUID.class), rs.getString("key"), rs.getString("name"), rs.getString("kind"), rs.getInt("questions"));
     }
 
     @Transactional(readOnly = true)
@@ -94,13 +110,17 @@ class ArenaStore {
                 .query((rs, i) -> new QuestionFactory.Bank(rs.getString("prompt"), read(rs.getString("options")), rs.getInt("correct_index"))).list();
     }
 
-    /** Ghi trận LIVE kèm bộ câu đã xáo (có đáp án; chỉ để đối chiếu, không bao giờ ra API). */
+    /**
+     * Ghi trận LIVE kèm bộ câu đã xáo (có đáp án; chỉ để đối chiếu, không bao giờ ra API).
+     *
+     * @param ranked false là trận giao hữu (thách đấu bằng mã): không đổi điểm hạng, không thưởng năng lượng
+     */
     @Transactional
-    void createMatch(UUID id, UUID centerId, UUID seasonId, UUID topicId, LiveMatch.Mode mode, List<LiveMatch.Question> questions) {
+    void createMatch(UUID id, UUID centerId, UUID seasonId, UUID topicId, LiveMatch.Mode mode, boolean ranked, List<LiveMatch.Question> questions) {
         jdbc.sql("""
-                        INSERT INTO arena_matches (id, center_id, season_id, topic_id, mode, question_count, questions)
-                        VALUES (:id, :center, :season, :topic, :mode, :count, CAST(:questions AS jsonb))""")
-                .param("id", id).param("center", centerId).param("season", seasonId).param("topic", topicId).param("mode", mode.name()).param("count", questions.size())
+                        INSERT INTO arena_matches (id, center_id, season_id, topic_id, mode, ranked, question_count, questions)
+                        VALUES (:id, :center, :season, :topic, :mode, :ranked, :count, CAST(:questions AS jsonb))""")
+                .param("id", id).param("center", centerId).param("season", seasonId).param("topic", topicId).param("mode", mode.name()).param("ranked", ranked).param("count", questions.size())
                 .param("questions", write(questions)).update();
     }
 
@@ -124,6 +144,8 @@ class ArenaStore {
      */
     @Transactional
     Map<UUID, LiveMatch.Saved> finish(UUID matchId, UUID centerId, UUID seasonId, List<Outcome> outcomes, int dailyCap) {
+        // Trận giao hữu: chỉ ghi kết quả, không đụng điểm hạng và năng lượng (xem V63). Cờ nằm ở dòng trận, không ở người gọi: người gọi không thể quên.
+        boolean ranked = Boolean.TRUE.equals(jdbc.sql("SELECT ranked FROM arena_matches WHERE id = :id").param("id", matchId).query(Boolean.class).optional().orElse(true));
         int claimed = jdbc.sql("UPDATE arena_matches SET status = 'DONE', finished_at = now() WHERE id = :id AND status = 'LIVE'").param("id", matchId).update();
         Map<UUID, LiveMatch.Saved> saved = new HashMap<>();
         if (claimed == 0) {
@@ -137,6 +159,15 @@ class ArenaStore {
             UUID studentId = standing.studentId();
             boolean win = "WIN".equals(standing.result());
             boolean draw = "DRAW".equals(standing.result());
+            if (!ranked) {
+                jdbc.sql("""
+                                INSERT INTO arena_match_players (match_id, student_id, seat, score, correct_count, placement, result, rating_before, rating_after, energy)
+                                VALUES (:match, :student, :seat, :score, :correct, :placement, :result, :before, :before, 0)""")
+                        .param("match", matchId).param("student", studentId).param("seat", outcome.seat()).param("score", standing.score()).param("correct", standing.correct())
+                        .param("placement", standing.placement()).param("result", standing.result()).param("before", standing.ratingBefore()).update();
+                saved.put(studentId, new LiveMatch.Saved(standing.ratingBefore(), 0));
+                continue;
+            }
             int after = jdbc.sql("""
                             INSERT INTO arena_ratings (student_id, center_id, season_id, rating, wins, losses, draws)
                             VALUES (:student, :center, :season, GREATEST(0, :delta), :wins, :losses, :draws)
@@ -161,14 +192,14 @@ class ArenaStore {
     @Transactional(readOnly = true)
     List<Recent> recent(UUID studentId, UUID centerId, int limit) {
         return jdbc.sql("""
-                        SELECT m.id, t.key AS topic_key, t.name AS topic_name, m.mode, p.placement, p.result, p.score, p.rating_after - p.rating_before AS delta, p.energy, m.finished_at
+                        SELECT m.id, t.key AS topic_key, t.name AS topic_name, m.mode, m.ranked, p.placement, p.result, p.score, p.rating_after - p.rating_before AS delta, p.energy, m.finished_at
                           FROM arena_match_players p
                           JOIN arena_matches m ON m.id = p.match_id
                           JOIN arena_topics t ON t.id = m.topic_id
                          WHERE p.student_id = :student AND m.center_id = :center AND m.status = 'DONE'
                          ORDER BY m.finished_at DESC LIMIT :limit""")
                 .param("student", studentId).param("center", centerId).param("limit", limit)
-                .query((rs, i) -> new Recent(rs.getObject("id", UUID.class), rs.getString("topic_key"), rs.getString("topic_name"), rs.getString("mode"), rs.getInt("placement"),
+                .query((rs, i) -> new Recent(rs.getObject("id", UUID.class), rs.getString("topic_key"), rs.getString("topic_name"), rs.getString("mode"), rs.getBoolean("ranked"), rs.getInt("placement"),
                         rs.getString("result"), rs.getInt("score"), rs.getInt("delta"), rs.getInt("energy"), rs.getObject("finished_at", OffsetDateTime.class).toInstant())).list();
     }
 
@@ -182,7 +213,7 @@ class ArenaStore {
                         SELECT p.student_id, sum(p.rating_after - p.rating_before) AS gained, count(*) FILTER (WHERE p.result = 'WIN') AS wins, count(*) AS played
                           FROM arena_match_players p
                           JOIN arena_matches m ON m.id = p.match_id
-                         WHERE m.center_id = :center AND m.status = 'DONE' AND m.finished_at >= :from AND m.finished_at < :to
+                         WHERE m.center_id = :center AND m.status = 'DONE' AND m.ranked AND m.finished_at >= :from AND m.finished_at < :to
                          GROUP BY p.student_id
                          ORDER BY gained DESC, wins DESC, p.student_id
                          LIMIT :cap""")

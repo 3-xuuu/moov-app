@@ -81,7 +81,8 @@ class ArenaEngine {
         }
     }
 
-    private record Pending(UUID matchId, List<Waiting> group) {
+    /** @param ranked false là trận giao hữu (thách đấu bằng mã): không đổi điểm hạng, không thưởng năng lượng */
+    private record Pending(UUID matchId, List<Waiting> group, boolean ranked) {
     }
 
     /** Trận em đang chơi (từ lúc được ghép tới lúc kết quả lưu xong) và trung tâm của trận. */
@@ -194,6 +195,32 @@ class ArenaEngine {
         }
     }
 
+    /**
+     * Bắt đầu trận GIAO HỮU của hai em đã chấp nhận thách đấu bằng mã (B23), bỏ qua hàng chờ: hai em rời hàng chờ (nếu đang chờ) và vào trận ngay. Trận giao hữu không đổi điểm hạng
+     * và không thưởng năng lượng ({@code arena_matches.ranked = false}). Việc dựng trận (ghi DB) chạy trên luồng riêng như trận ghép từ hàng chờ.
+     *
+     * @throws ApiException 409 {@code ARENA_IN_MATCH} khi một trong hai em đang trong trận khác; 503 {@code ARENA_BUSY} khi instance đã đủ người
+     */
+    void startFriendly(UUID matchId, Waiting first, Waiting second) {
+        Tuning t = tuning();
+        synchronized (queueLock) {
+            for (Waiting player : List.of(first, second)) {
+                if (playing.containsKey(player.studentId())) {
+                    throw new ApiException(HttpStatus.CONFLICT, "ARENA_IN_MATCH", "Một trong hai em đang trong một trận đấu khác.");
+                }
+            }
+            waiting.remove(first.studentId());
+            waiting.remove(second.studentId());
+            if (waiting.size() + playing.size() + 2 > t.maxLive()) {
+                throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "ARENA_BUSY", "Đấu trường đang đông. Em thử lại sau một chút nhé.");
+            }
+            playing.put(first.studentId(), new Playing(matchId, first.centerId()));
+            playing.put(second.studentId(), new Playing(matchId, second.centerId()));
+        }
+        Pending pending = new Pending(matchId, List.of(first, second), false);
+        workers.execute(() -> create(pending, t));
+    }
+
     /** Rời hàng chờ. Đã được ghép thì không rời được (trận đã bắt đầu). @return true nếu em đang xếp hàng và đã được gỡ */
     boolean leave(UUID studentId) {
         synchronized (queueLock) {
@@ -223,6 +250,17 @@ class ArenaEngine {
             return new QueueState("IDLE", null, 0);
         }
         return new QueueState("WAITING", null, Math.max(0, (now - entry.enqueuedAt()) / 1_000_000_000L));
+    }
+
+    /** Em đang trong một trận (đã được ghép, kết quả chưa lưu xong). */
+    boolean isPlaying(UUID studentId) {
+        return playing.containsKey(studentId);
+    }
+
+    /** Id trận em đang ở (kể cả trận còn đang dựng), hoặc null khi em không trong trận nào. */
+    UUID playingMatchId(UUID studentId) {
+        Playing current = playing.get(studentId);
+        return current == null ? null : current.matchId();
     }
 
     /** Số em đang chơi hoặc xếp hàng trên instance này. */
@@ -346,7 +384,7 @@ class ArenaEngine {
                         playing.put(member.studentId(), new Playing(matchId, member.centerId()));
                     }
                     pool.removeAll(group);
-                    pending.add(new Pending(matchId, group));
+                    pending.add(new Pending(matchId, group, true));
                 }
             }
         }
@@ -370,18 +408,25 @@ class ArenaEngine {
             int average = (int) ratings.stream().mapToInt(Integer::intValue).average().orElse(0);
             List<LiveMatch.Question> questions = questions(first.topic(), t, average);
             LiveMatch.Mode mode = first.mode();
-            store.createMatch(pending.matchId(), first.centerId(), season.id(), first.topic().id(), mode, questions);
+            store.createMatch(pending.matchId(), first.centerId(), season.id(), first.topic().id(), mode, pending.ranked(), questions);
             List<LiveMatch.Seat> seats = new ArrayList<>();
             for (int i = 0; i < group.size(); i++) {
                 Waiting member = group.get(i);
                 seats.add(new LiveMatch.Seat(member.studentId(), member.nickname(), member.level(), ratings.get(i)));
             }
-            matches.put(pending.matchId(), new Live(pending.matchId(), first.centerId(), season.id(), new LiveMatch(pending.matchId(), mode, questions, seats, t.rules(), clock.getAsLong()), t));
+            matches.put(pending.matchId(), new Live(pending.matchId(), first.centerId(), season.id(), new LiveMatch(pending.matchId(), mode, pending.ranked(), questions, seats, t.rules(), clock.getAsLong()), t));
         } catch (RuntimeException e) {
             log.error("Không dựng được trận Đấu trường {}", pending.matchId(), e);
             matches.remove(pending.matchId());
-            store.abandon(pending.matchId());
-            group.forEach(member -> release(member.studentId(), pending.matchId()));
+            try {
+                store.abandon(pending.matchId());
+            } catch (RuntimeException abandonFailure) {
+                // Lỗi dựng trận thường chính là DB hỏng, nên đánh dấu ABANDONED cũng có thể lỗi: các em vẫn PHẢI được nhả (nếu không họ kẹt trong `playing` tới khi khởi động lại api). Dòng
+                // trận còn LIVE được dọn lúc khởi động.
+                log.error("Không đánh dấu được trận {} là ABANDONED", pending.matchId(), abandonFailure);
+            } finally {
+                group.forEach(member -> release(member.studentId(), pending.matchId()));
+            }
         }
     }
 
@@ -480,6 +525,8 @@ class ArenaEngine {
                     load();
                 } catch (RuntimeException e) {
                     log.warn("Không làm mới được setting Đấu trường, giữ giá trị cũ", e);
+                    // Lùi một chu kỳ trước lần thử kế tiếp: không thì mỗi nhịp ticker (100ms) lại đọc DB đang hỏng và ghi một dòng log kèm stack trace.
+                    cachedTuning = new CachedTuning(cached.value(), System.nanoTime());
                 } finally {
                     refreshingTuning.set(false);
                 }

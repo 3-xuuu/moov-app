@@ -86,6 +86,15 @@ final class SettingValidator {
             case "arena.result_keep_seconds" -> integer(key, value, 10, 3_600);
             case "arena.recent_matches" -> integer(key, value, 1, 50);
             case "arena.board_size" -> integer(key, value, 1, 100);
+            // Thách đấu (B23): mã sống 1 đến 60 phút (mã 6 ký tự, sống lâu thì dễ bị dò); hạn mức tạo và nhập mã; giữ dòng đã xong tối đa 90 ngày.
+            case "arena.challenge_minutes" -> integer(key, value, 1, 60);
+            case "arena.challenge_creates_per_hour" -> integer(key, value, 1, 600);
+            case "arena.challenge_joins_per_minute" -> integer(key, value, 1, 120);
+            case "arena.challenge_keep_days" -> integer(key, value, 1, 90);
+            // Mời bạn (B23).
+            case "referral.energy" -> integer(key, value, 0, 1_000);
+            case "referral.max_per_month" -> integer(key, value, 1, 1_000);
+            case "referral.claims_per_hour" -> integer(key, value, 1, 600);
             case "parent.pin_lock_failures" -> integer(key, value, 1, 20);
             case "parent.pin_lock_minutes" -> integer(key, value, 1, 1_440);
             case "parent.pin_max_failures" -> integer(key, value, 1, 200);

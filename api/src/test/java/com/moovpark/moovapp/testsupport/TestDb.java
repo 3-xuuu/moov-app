@@ -39,6 +39,9 @@ public final class TestDb {
         jdbc.update("DELETE FROM vocab_entries");
         jdbc.update("DELETE FROM student_items");
         jdbc.update("DELETE FROM week_top_awards");
+        jdbc.update("DELETE FROM arena_challenges");
+        jdbc.update("DELETE FROM referrals");
+        jdbc.update("DELETE FROM referral_codes");
         jdbc.update("DELETE FROM arena_match_players");
         jdbc.update("DELETE FROM arena_matches");
         jdbc.update("DELETE FROM arena_ratings");
