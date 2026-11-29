@@ -43,7 +43,7 @@ final class SettingValidator {
             case "vocab.mastery_streak" -> integer(key, value, 1, 20);
             case "ai.packs" -> aiPacks(value);
             case "ai.center_share_percent" -> integer(key, value, 0, 100);
-            case "ai.enabled" -> bool(key, value);
+            case "ai.enabled", "ai.hint_enabled", "ai.pronunciation_enabled", "ai.code_debug_enabled" -> bool(key, value);
             case "ai.cooldown_seconds" -> integer(key, value, 0, 3_600);
             case "ai.daily_cap" -> integer(key, value, 1, 10_000);
             case "ai.cost_hint", "ai.cost_pronunciation" -> integer(key, value, 0, 1_000);
@@ -88,6 +88,9 @@ final class SettingValidator {
             case "learning.max_active_ms" -> integer(key, value, 1_000, 3_600_000);
             case "learning.max_active_ms_per_day" -> integer(key, value, 60_000, 86_400_000);
             case "learning.history_max_days" -> integer(key, value, 1, 366);
+            // Từ 730 (2 năm): quyền học tối đa 12 tháng cộng một lần gia hạn, mà độ đúng theo bài học (StudentReports.lessonAccuracy) cộng MỌI dòng của khoá. Thấp hơn thì
+            // StudyDaysPurger xoá dòng của học sinh còn đang học. Cũng cao hơn trần của learning.history_max_days (366) vì lịch sử học đọc cùng bảng.
+            case "learning.study_days_keep_days" -> integer(key, value, 730, 3_650);
             case "gamification.level_base_xp" -> integer(key, value, 1, 100_000);
             case "gamification.level_step_xp" -> integer(key, value, 0, 100_000);
             // Số ngày học trong tuần để có rương tuần: tối đa 7 (một tuần chỉ có 7 ngày, lớn hơn thì không bao giờ có rương).

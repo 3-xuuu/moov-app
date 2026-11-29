@@ -18,7 +18,7 @@ export function HintPanel({ courseId, activityId }: { courseId: string; activity
   const status = useAiStatus();
   const errorText = useErrorMessage();
   const hint = useAiHint(courseId, activityId);
-  const available = !!status.data?.enabled && !!status.data.parentAllowed;
+  const available = !!status.data?.hintEnabled && !!status.data.parentAllowed;
   const given = useAiHints(courseId, activityId, available);
 
   if (!status.data || !available) return null;

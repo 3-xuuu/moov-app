@@ -4151,6 +4151,8 @@ export interface components {
         };
         AiStatusView: {
             enabled?: boolean;
+            hintEnabled?: boolean;
+            pronunciationEnabled?: boolean;
             parentAllowed?: boolean;
             /** Format: int32 */
             balance?: number;

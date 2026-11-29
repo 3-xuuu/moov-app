@@ -58,7 +58,7 @@ export async function B2bCards() {
           <h3 className="mt-[18px] font-display text-[21px] leading-[1.25] font-bold">{t('card3Title')}</h3>
           <p className="mt-2.5 text-[15px] leading-[1.6] text-site-sky-text">{t('card3Body')}</p>
           <ul className="mt-4 flex flex-wrap gap-1.5">
-            {[...t('card3Tags').split(',').map((tag) => tag.trim()), t('card3Soon')].map((tag) => (
+            {t('card3Tags').split(',').map((tag) => tag.trim()).map((tag) => (
               <li key={tag} className="grid h-[26px] place-items-center rounded-full border border-white/15 bg-white/10 px-2.5 text-xs leading-none font-semibold text-[#e0e8ff]">
                 {tag}
               </li>
@@ -138,7 +138,6 @@ export async function Pricing() {
         <article className="flex flex-col rounded-lg border border-site-line bg-white p-7">
           <h3 className="flex flex-wrap items-center gap-2 font-display text-lg leading-[1.3] font-bold text-site-text-2">
             {t('price3Title')}
-            <Soon>{t('soon')}</Soon>
           </h3>
           <p className={amount}>{t('price3Amount')}</p>
           <ul className={list}>
@@ -157,7 +156,11 @@ export async function Pricing() {
           <CardIcon />
           VNPAY
         </span>
-        {['VietQR', 'PayPal', 'Stripe'].map((name) => (
+        <span className={method}>
+          <CardIcon />
+          PayPal
+        </span>
+        {['VietQR', 'Stripe'].map((name) => (
           <span key={name} className={method}>
             {name}
             <Soon>{t('paySoon')}</Soon>

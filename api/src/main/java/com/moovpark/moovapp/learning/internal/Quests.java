@@ -130,7 +130,7 @@ class Quests {
                           LEFT JOIN quest_progress p ON p.student_id = :student AND p.center_id = :center AND p.day = :day AND p.quest_key = q.key
                          WHERE q.enabled AND (q.kind <> 'SPEAKING' OR :speaking)
                          ORDER BY q.position""")
-                .param("student", studentId).param("center", centerId).param("day", today).param("speaking", aiAvailable(studentId))
+                .param("student", studentId).param("center", centerId).param("day", today).param("speaking", speakingAvailable(studentId))
                 .query((rs, i) -> new QuestView(rs.getString("key"), rs.getString("kind"), rs.getInt("target"), (Integer) rs.getObject("threshold_pct"),
                         rs.getInt("progress"), rs.getInt("reward"), rs.getInt("progress") >= rs.getInt("target"), rs.getBoolean("claimed")))
                 .list();
@@ -152,7 +152,7 @@ class Quests {
                            AND claimed_at IS NULL AND progress >= target
                            AND EXISTS (SELECT 1 FROM daily_quests q WHERE q.key = quest_progress.quest_key AND q.enabled AND (q.kind <> 'SPEAKING' OR :speaking))
                         RETURNING reward_energy""")
-                .param("student", studentId).param("center", centerId).param("day", today).param("key", key).param("speaking", aiAvailable(studentId))
+                .param("student", studentId).param("center", centerId).param("day", today).param("key", key).param("speaking", speakingAvailable(studentId))
                 .query(Integer.class).optional().orElse(null);
         if (reward == null) {
             // Không chiếm được: đã nhận (bấm lại, trả "đã nhận" không cộng gì), chưa đủ tiến độ, hoặc không có nhiệm vụ này (kể cả đang tắt:
@@ -163,7 +163,7 @@ class Quests {
                 return new Chests.RewardClaim(0, energy.balance(studentId, centerId), true);
             }
             boolean known = jdbc.sql("SELECT EXISTS (SELECT 1 FROM daily_quests WHERE key = :key AND enabled AND (kind <> 'SPEAKING' OR :speaking))")
-                    .param("key", key).param("speaking", aiAvailable(studentId)).query(Boolean.class).single();
+                    .param("key", key).param("speaking", speakingAvailable(studentId)).query(Boolean.class).single();
             if (!known) {
                 throw new ApiException(HttpStatus.NOT_FOUND, "QUEST_NOT_FOUND", "Không tìm thấy nhiệm vụ.");
             }
@@ -179,11 +179,12 @@ class Quests {
     }
 
     /**
-     * Em dùng được AI không: công tắc toàn hệ thống đang bật VÀ phụ huynh cho phép. Nhiệm vụ "luyện nói" chỉ hiện (và nhận thưởng) khi có. {@code learning}
-     * không phụ thuộc {@code ai} (ngược lại mới đúng), nên đây chưa tính "cổng AI có sẵn sàng không": công tắc {@code ai.enabled} do Moov bật khi engine đã chạy.
+     * Em luyện nói bằng AI được không: công tắc tổng VÀ công tắc chấm phát âm đang bật, và phụ huynh cho phép. Nhiệm vụ "luyện nói" chỉ hiện (và nhận thưởng)
+     * khi có. {@code learning} không phụ thuộc {@code ai} (ngược lại mới đúng), nên đây chưa tính "cổng AI có sẵn sàng không": hai công tắc do Moov bật khi
+     * engine đã chạy ({@code ai.pronunciation_enabled} mặc định tắt vì ai-service chưa có endpoint chấm phát âm).
      */
-    private boolean aiAvailable(UUID studentId) {
-        return settings.getBoolean("ai.enabled") && parentSettings.rules(studentId).aiEnabled();
+    private boolean speakingAvailable(UUID studentId) {
+        return settings.getBoolean("ai.enabled") && settings.getBoolean("ai.pronunciation_enabled") && parentSettings.rules(studentId).aiEnabled();
     }
 
     /** Hôm nay theo múi giờ của trung tâm (cùng ngày với các dòng {@code quest_progress}). */

@@ -143,17 +143,41 @@ export function SettingsScreen() {
               </SettingForm>
             </SettingsRow>
 
+            <SettingsRow title={t('aiSwitches.title')} hint={t('aiSwitches.hint')}>
+              <SettingForm
+                updatedAt={updatedAt('ai.enabled', 'ai.hint_enabled', 'ai.pronunciation_enabled', 'ai.code_debug_enabled')}
+                // Chỉ gửi công tắc admin vừa đổi (so với giá trị đang lưu): lưu một công tắc không ghi đè công tắc tổng mà admin khác vừa tắt để cắt chi phí AI, và
+                // nhật ký không có thêm dòng "đổi" giữa hai giá trị giống nhau.
+                save={(form) =>
+                  (
+                    [
+                      ['ai.enabled', form.get('enabled') === 'true'],
+                      ['ai.hint_enabled', form.get('hint') === 'true'],
+                      ['ai.pronunciation_enabled', form.get('pronunciation') === 'true'],
+                      ['ai.code_debug_enabled', form.get('codeDebug') === 'true'],
+                    ] satisfies Array<[string, boolean]>
+                  ).filter(([key, next]) => next !== (value(key) === true))
+                }
+              >
+                {/* `key` theo mốc cập nhật: giá trị mới từ máy chủ (admin khác vừa đổi) dựng lại các ô, vì `defaultValue` của ô không điều khiển bị bỏ qua sau lần dựng đầu. */}
+                <div key={updatedAt('ai.enabled', 'ai.hint_enabled', 'ai.pronunciation_enabled', 'ai.code_debug_enabled')} className="grid gap-4 sm:grid-cols-2">
+                  <AiSwitchSelect name="enabled" label={t('aiSwitches.enabled')} hint={t('aiSwitches.enabledHint')} defaultValue={value('ai.enabled') === true} />
+                  <AiSwitchSelect name="hint" label={t('aiSwitches.hintLabel')} hint={t('aiSwitches.hintHint')} defaultValue={value('ai.hint_enabled') === true} />
+                  <AiSwitchSelect name="pronunciation" label={t('aiSwitches.pronunciation')} hint={t('aiSwitches.pronunciationHint')} defaultValue={value('ai.pronunciation_enabled') === true} />
+                  <AiSwitchSelect name="codeDebug" label={t('aiSwitches.codeDebug')} hint={t('aiSwitches.codeDebugHint')} defaultValue={value('ai.code_debug_enabled') === true} />
+                </div>
+              </SettingForm>
+            </SettingsRow>
+
             <SettingsRow title={t('aiStudio.title')} hint={t('aiStudio.hint')}>
               <SettingForm
-                updatedAt={updatedAt('ai.enabled', 'ai.studio_max_items', 'ai.studio_jobs_per_day')}
+                updatedAt={updatedAt('ai.studio_max_items', 'ai.studio_jobs_per_day')}
                 save={(form) => [
-                  ['ai.enabled', form.get('aiEnabled') === 'true'],
                   ['ai.studio_max_items', int(form, 'maxItems')],
                   ['ai.studio_jobs_per_day', int(form, 'jobsPerDay')],
                 ]}
               >
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <AiEnabledSelect defaultValue={value('ai.enabled') === true} />
+                <div className="grid gap-4 sm:grid-cols-2">
                   <TextField label={t('aiStudio.maxItems')} name="maxItems" type="number" inputMode="numeric" min={1} max={20} step={1} required defaultValue={asInt(value('ai.studio_max_items'))} className="num" />
                   <TextField label={t('aiStudio.jobsPerDay')} name="jobsPerDay" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('ai.studio_jobs_per_day'))} className="num" />
                 </div>
@@ -267,19 +291,22 @@ function PacksField({ defaultValue }: { defaultValue: string }) {
   );
 }
 
-/** Công tắc chung của mọi tính năng AI (sinh bài, gợi ý, chấm phát âm). Tắt là ẩn mọi nút AI, kể cả khi api vẫn cấu hình. */
-function AiEnabledSelect({ defaultValue }: { defaultValue: boolean }) {
-  const t = useTranslations('moovAdmin.settings.aiStudio');
+/** Một công tắc AI bật hoặc tắt: công tắc tổng (`ai.enabled`) hoặc công tắc riêng của một tính năng. Tắt công tắc nào là ẩn nút của phần đó, kể cả khi api vẫn cấu hình. */
+function AiSwitchSelect({ name, label, hint, defaultValue }: { name: string; label: string; hint: string; defaultValue: boolean }) {
+  const t = useTranslations('moovAdmin.settings.aiSwitches');
   const id = useId();
   return (
     <div>
       <label htmlFor={id} className="mb-2 block text-sm font-medium">
-        {t('enabled')}
+        {label}
       </label>
-      <select id={id} name="aiEnabled" defaultValue={defaultValue ? 'true' : 'false'} className="h-10 w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base sm:text-sm">
+      <select id={id} name={name} aria-describedby={`${id}-hint`} defaultValue={defaultValue ? 'true' : 'false'} className="h-10 w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base sm:text-sm">
         <option value="true">{t('on')}</option>
         <option value="false">{t('off')}</option>
       </select>
+      <p id={`${id}-hint`} className="mt-1.5 text-xs text-muted">
+        {hint}
+      </p>
     </div>
   );
 }

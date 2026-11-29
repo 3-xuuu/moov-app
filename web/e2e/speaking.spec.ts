@@ -7,7 +7,9 @@ test.beforeEach(() => resetRateLimits());
 
 test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, AI Credit bị trừ', async ({ page, browser }) => {
   const enabled = settingValue('ai.enabled');
+  const pronunciation = settingValue('ai.pronunciation_enabled');
   setSetting('ai.enabled', 'true');
+  setSetting('ai.pronunciation_enabled', 'true');
   try {
     const { center, student, home } = await studentWithCourse(page, browser, 0, false, false, true);
     grantAiCredit(center.slug, 5);
@@ -41,6 +43,7 @@ test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, AI 
     expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   } finally {
     setSetting('ai.enabled', enabled);
+    setSetting('ai.pronunciation_enabled', pronunciation);
   }
 });
 

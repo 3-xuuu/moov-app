@@ -24,7 +24,7 @@ import java.util.UUID;
 /**
  * Trình tự MỖI lượt dùng AI của học sinh (plan GĐ2 B18, spec 7.1):
  * <ol>
- *   <li>{@code ai.enabled} (công tắc toàn hệ thống) và cổng AI có sẵn.</li>
+ *   <li>{@code ai.enabled} (công tắc toàn hệ thống), công tắc của đúng tính năng ({@link #featureSwitch}) và cổng AI có sẵn.</li>
  *   <li>Phụ huynh cho dùng AI.</li>
  *   <li>Chặn IP bất thường ({@link AiIpGuard}).</li>
  *   <li>Chờ {@code ai.cooldown_seconds} giữa hai lượt của một em.</li>
@@ -109,9 +109,31 @@ class AiPipeline {
         this.tx = tx;
     }
 
-    /** Có dùng được AI ở hệ thống này không (công tắc bật VÀ cổng có sẵn): nút AI hiện hay ẩn. */
+    /** Có dùng được AI ở hệ thống này không (công tắc tổng bật VÀ cổng có sẵn). Từng tính năng còn có công tắc riêng: {@link #enabled(String)}. */
     boolean enabled() {
         return settings.getBoolean("ai.enabled") && gateway.available();
+    }
+
+    /** Có dùng được tính năng này không (công tắc tổng, cổng có sẵn VÀ công tắc riêng của tính năng): nút của tính năng đó hiện hay ẩn. */
+    boolean enabled(String feature) {
+        return enabled() && featureOn(feature);
+    }
+
+    /** Chỉ công tắc riêng của tính năng (không xét công tắc tổng và cổng): cho nơi đã đọc công tắc tổng một lần và muốn các cờ khớp nhau. */
+    boolean featureOn(String feature) {
+        return settings.getBoolean(featureSwitch(feature));
+    }
+
+    /**
+     * Công tắc riêng của một tính năng (V60). Thêm tính năng AI mới của học sinh (B27 {@code CODE_DEBUG}) thì thêm một nhánh ở đây: tính năng không có công tắc
+     * thì ném lỗi, để không có tính năng nào chạy ngoài tầm tắt của Moov admin.
+     */
+    static String featureSwitch(String feature) {
+        return switch (feature) {
+            case "HINT" -> "ai.hint_enabled";
+            case "PRONUNCIATION" -> "ai.pronunciation_enabled";
+            default -> throw new IllegalArgumentException("Tính năng AI chưa có công tắc: " + feature);
+        };
     }
 
     /**
@@ -141,8 +163,8 @@ class AiPipeline {
 
     /** @return kết quả đã lưu (kèm {@code finish}) */
     <P> JsonNode run(Ask ask, Job<P> job) {
-        // 1. Công tắc toàn hệ thống.
-        if (!enabled()) {
+        // 1. Công tắc toàn hệ thống và công tắc của tính năng này.
+        if (!enabled(ask.feature())) {
             throw blocked(ask, Block.AI_OFF);
         }
         // 2. Phụ huynh.
@@ -223,6 +245,10 @@ class AiPipeline {
                 return finished;
             });
         } catch (ApiException e) {
+            // Không ghi được DONE vì lỗi nghiệp vụ (job dọn đã đánh dấu lượt này FAILED và hoàn credit, hoặc việc đi kèm bị từ chối): giữ nguyên lỗi cho em, nhưng hoàn
+            // credit nếu lượt còn PENDING (câu UPDATE có điều kiện: lượt job dọn đã hoàn thì không hoàn lần hai) và trả hạn mức. Không thì lượt thử lại mà lỗi mời em làm
+            // sẽ vướng ngay AI_COOLDOWN, và một lượt trong ngày mất oan.
+            settle(ask, id, e.code(), held);
             throw e;
         } catch (RuntimeException e) {
             // Ghi kết quả hỏng (DB lỗi giữa chừng): hoàn credit và trả hạn mức NGAY, đừng để em chờ job dọn mới được hỏi lại.
@@ -233,13 +259,18 @@ class AiPipeline {
     /** Lượt AI lỗi: ghi FAILED, hoàn credit đã trừ, trả lại hạn mức đã giữ. Hoàn không được thì lượt vẫn PENDING và job dọn sẽ hoàn. */
     ApiException fail(Ask ask, UUID id, String errorCode, List<String> held, RuntimeException cause) {
         log.warn("Lượt AI {} lỗi ({}): {}", ask.feature(), errorCode, cause.getMessage());
+        settle(ask, id, errorCode, held);
+        return failedError();
+    }
+
+    /** Hoàn credit của lượt còn PENDING và trả hạn mức đã giữ. Hoàn không được thì lượt vẫn PENDING và job dọn sẽ hoàn. */
+    private void settle(Ask ask, UUID id, String errorCode, List<String> held) {
         try {
             tx.executeWithoutResult(status -> refundFailed(ask.studentId(), ask.centerId(), ask.requestId(), id, errorCode));
         } catch (RuntimeException e) {
             log.error("Không hoàn được credit cho lượt AI {}: để job dọn xử lý", id, e);
         }
         release(held);
-        return failedError();
     }
 
     /** Trong transaction của người gọi: FAILED + hoàn credit. Dùng chung với job dọn lượt PENDING bị bỏ dở. */

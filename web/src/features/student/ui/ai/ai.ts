@@ -16,8 +16,10 @@ export type AiPack = components['schemas']['Pack'];
 export type PayLinkCreated = components['schemas']['PayLinkCreated'];
 
 /**
- * Trạng thái AI của em ở trung tâm này: bật chưa (cờ nền tảng và cổng sẵn sàng), phụ huynh có cho dùng không, số AI Credit, giá một lượt.
- * App ẨN mọi nút AI khi `enabled` hoặc `parentAllowed` là false (api cũng từ chối). Chỉ cần đăng nhập, không qua cổng "máy đang học".
+ * Trạng thái AI của em ở trung tâm này: công tắc tổng và cổng sẵn sàng (`enabled`), công tắc riêng từng tính năng (`hintEnabled`, `pronunciationEnabled`, đã gồm
+ * `enabled`), phụ huynh có cho dùng không, số AI Credit, giá một lượt. Mỗi nút AI dựa vào cờ của ĐÚNG tính năng của nó cùng `parentAllowed` (api cũng từ chối bằng
+ * 503 `AI_UNAVAILABLE`); `enabled` một mình chỉ dùng cho chip AI Credit. Tính năng AI mới thì thêm cờ riêng ở api, đừng dựa vào `enabled`.
+ * Chỉ cần đăng nhập, không qua cổng "máy đang học".
  */
 export function useAiStatus() {
   const me = useStudentMe();

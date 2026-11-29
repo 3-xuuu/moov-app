@@ -2,7 +2,6 @@ import { getTranslations } from 'next-intl/server';
 import { ContactButtons } from './ContactLinks';
 import Link from 'next/link';
 import { ArrowRightIcon, CheckIcon, ScanIcon } from './icons';
-import { Soon } from './Sections';
 import { BTN_ORANGE, FOCUS, H2, LEAD, WRAP } from './styles';
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
@@ -125,7 +124,7 @@ const JOURNEY = [
  * của app học sinh (Figma V1-03, V1-14). Bước đầu là ảnh bản đồ lớn; các bước sau là hình nhỏ trên nền nhạt.
  */
 export async function JourneySteps() {
-  const [t, th] = await Promise.all([getTranslations('site.worlds'), getTranslations('site.home')]);
+  const t = await getTranslations('site.worlds');
 
   return (
     <ol className="site-reveal relative mt-10 flex flex-col gap-12 md:mt-14 md:gap-16">
@@ -149,8 +148,7 @@ export async function JourneySteps() {
             <p className={`mt-3 max-w-[480px] text-base leading-[1.6] text-site-text-2 md:text-lg ${index % 2 === 1 ? 'lg:ml-auto' : ''}`}>{t(`${step.key}Body`)}</p>
             {step.key === 'j3' ? (
               <p className={`mt-3 flex items-center gap-2 text-[15px] font-semibold text-site-text-2 ${index % 2 === 1 ? 'lg:justify-end' : ''}`}>
-                {t('j3Soon')}
-                <Soon>{th('soon')}</Soon>
+                {t('j3Chest')}
               </p>
             ) : null}
           </div>

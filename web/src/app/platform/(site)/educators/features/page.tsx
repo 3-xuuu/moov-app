@@ -20,14 +20,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const SAFETY = ['safe1', 'safe2', 'safe3', 'safe4', 'safe5', 'safe6'] as const;
-/** `soon`: có api nhưng chưa có màn quản trị trên web (bảng xếp hạng bật/tắt B5, nạp VNPAY B8, Kho Moov B1). Có màn rồi thì bỏ cờ. */
+/** `soon`: có api nhưng chưa có màn quản trị trên web. Có màn rồi thì bỏ cờ (G0f, 29/11: bảng xếp hạng, nạp VNPAY và Kho Moov đều đã có màn). */
 const OPS = [
   { key: 'ops1', img: 'icon-school', soon: false },
   { key: 'ops2', img: 'icon-vocab', soon: false },
   { key: 'ops3', img: 'planet-sky', soon: false },
-  { key: 'ops4', img: 'badge-streak', soon: true },
-  { key: 'ops5', img: 'icon-coin', soon: true },
-  { key: 'ops6', img: 'badge-book', soon: true },
+  { key: 'ops4', img: 'badge-streak', soon: false },
+  { key: 'ops5', img: 'icon-coin', soon: false },
+  { key: 'ops6', img: 'badge-book', soon: false },
 ] as const;
 const TYPE_TONES = ['bg-[#e6f8fb]', 'bg-[#fff1e6]', 'bg-[#e8f8ee]', 'bg-[#f1ecff]', 'bg-[#fff6d6]', 'bg-[#fde8f1]', 'bg-[#e6f0ff]', 'bg-[#eef4fb]'] as const;
 
@@ -35,7 +35,7 @@ const TYPE_TONES = ['bg-[#e6f8fb]', 'bg-[#fff1e6]', 'bg-[#e8f8ee]', 'bg-[#f1ecff
  * app.moovpark.com/educators/features (khu trung tâm). Mỗi nhóm tính năng một bố cục: màn đầu có điện thoại mang thương hiệu
  * trung tâm, Studio, 7 dạng bài, phát mã và thẻ QR, thương hiệu riêng (nền navy), báo cáo, bảo vệ dữ liệu, vận hành. Mảnh
  * giao diện ở `ui/EduFeatures.tsx` là hình minh hoạ với dữ liệu mẫu. Tính năng có api nhưng chưa có màn quản trị ghi
- * "Sắp ra mắt" (gửi mã qua email B7, báo cáo B6, bảng xếp hạng, nạp VNPAY, Kho Moov).
+ * "Sắp ra mắt" (cờ `soon` ở `OPS`; hiện không còn mục nào: gửi mã qua email, báo cáo, bảng xếp hạng, nạp VNPAY, Kho Moov đều đã có màn).
  */
 export default async function FeaturesPage() {
   const [t, tp, te, tc, tw] = await Promise.all([
@@ -118,14 +118,7 @@ export default async function FeaturesPage() {
                 { key: 'codes1', content: t('codes1') },
                 { key: 'codes2', content: t('codes2') },
                 { key: 'codes3', content: t('codes3') },
-                {
-                  key: 'codes4',
-                  content: (
-                    <span className="inline-flex flex-wrap items-center gap-2">
-                      {t('codes4')} {soon}
-                    </span>
-                  ),
-                },
+                { key: 'codes4', content: t('codes4') },
               ]}
             />
           </div>
@@ -158,9 +151,7 @@ export default async function FeaturesPage() {
 
         {/* Báo cáo: chữ trên, bảng rộng bên dưới. */}
         <section className={`site-reveal ${WRAP} py-14 md:py-[88px]`}>
-          <h2 className={`${H2} flex flex-wrap items-center gap-3`}>
-            {t('reportsTitle')} {soon}
-          </h2>
+          <h2 className={H2}>{t('reportsTitle')}</h2>
           <p className={LEAD}>{t('reportsLead')}</p>
           <div className="mt-10">
             <ReportTable />

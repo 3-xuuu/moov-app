@@ -14,7 +14,7 @@ Moov App chạy trên 1 VM GCP riêng, tách khỏi VM của moovpark-backend. V
 Làm đúng thứ tự. Bước 7 cần VM đã chạy, nếu không Caddy không lấy được cert.
 
 1. **Tạo VM** trên GCP Console:
-   - Máy `e2-medium` (4GB), Ubuntu 24.04 LTS, đĩa 30GB, cùng region với VM hiện tại. Đây là máy shared-core: chạy bền 1 vCPU, chỉ lên 2 vCPU trong thời gian ngắn. Sức chịu tải ở plan mục 4.12.
+   - Máy shared-core, Ubuntu 24.04 LTS, đĩa 30GB, cùng region với VM hiện tại: chạy bền 1 vCPU, chỉ lên 2 vCPU trong thời gian ngắn. Plan GĐ1 mục 4.12 tính tải cho `e2-medium` (4GB), nhưng prod đang chạy `e2-small` (2GB). Cỡ chính thức chọn sau khi đo k6 (plan GĐ3, mục G0c). Sức chịu tải ở plan GĐ1 mục 4.12.
    - Đặt IP ngoài là static.
    - Service account: tạo riêng `moov-app-vm` (không dùng service account mặc định của Compute), access scopes "Allow full
      access to all Cloud APIs": quyền thật do IAM quyết định, và nó chỉ có quyền tạo object ở bucket backup (bước 4).
@@ -69,7 +69,7 @@ Làm đúng thứ tự. Bước 7 cần VM đã chạy, nếu không Caddy khôn
    Chép `infra/.env.example` thành `/home/moovpark/moov-app/.env`, rồi điền giá trị thật. Sinh mật khẩu DB bằng `openssl rand -base64 32`.
 6. **Cloudflare** (zone `moovpark.com`):
    - Tạo API token có quyền `Zone.DNS:Edit`, chỉ cho zone `moovpark.com`. Dán vào `CLOUDFLARE_API_TOKEN` trong `.env`.
-   - Sửa 2 record `app` và `*.app`. Hiện cả hai đang là CNAME về Vercel, và `app.moovpark.com` đang trả 404. Đổi thành A record trỏ IP VM mới, tắt proxy (DNS only).
+   - Hai record `app` và `*.app` là A record trỏ IP VM, tắt proxy (DNS only). Làm như vậy nếu dựng lại VM mới. (Trước 19/11 hai record này là CNAME về site tạm trên Vercel; site đó chờ chủ dự án gỡ, plan GĐ3 mục G0f.)
 7. **GitHub repo `3-xuuu/moov-app`** → Settings:
    - Secrets and variables → Actions, thêm `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `SERVER_HOST` (IP VM mới), `SERVER_USER` (`moovpark`), `SERVER_SSH_KEY` (nội dung `~/.ssh/moov_app_ci`).
    - Environments: tạo `production`. Nếu gói GitHub cho phép, bật Required reviewers.

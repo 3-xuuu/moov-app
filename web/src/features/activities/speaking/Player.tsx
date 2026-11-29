@@ -33,7 +33,7 @@ export function SpeakingPlayer({ activity, feedback, onChange, speaking }: Playe
   const status = useAiStatus();
   const [scores, setScores] = useState<Record<string, AiPronunciation>>({});
   const [active, setActive] = useState<string | null>(null);
-  const live = !!speaking && !!status.data?.enabled && !!status.data.parentAllowed;
+  const live = !!speaking && !!status.data?.pronunciationEnabled && !!status.data.parentAllowed;
   const cost = status.data?.pronunciationCost ?? 0;
   const maxSeconds = status.data?.audioMaxSeconds ?? 0;
   const noCredit = live && (status.data?.balance ?? 0) < cost;

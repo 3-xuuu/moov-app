@@ -28,13 +28,22 @@
 
 Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi khi xong một lát.
 
-**Đang ở:** 28/11. Plan đã duyệt, chưa bắt đầu lát nào.
-- Prod vẫn chạy `2a46ae4` (26/11). Prod chưa có B19b, B21, U7–A9 và các migration từ V55 tới V59.
-- Tiếp theo: Lát 0. Phải hỏi chủ dự án trước khi deploy (G0a).
+**Đang ở:** 29/11. Lát 0 đã bắt đầu: G0b và phần dev của G0f xong, đã qua `/code-review` (11 phát hiện, đã sửa), đã commit, chưa push, chưa deploy.
+- Prod vẫn chạy `2a46ae4` (26/11). Prod chưa có B19b, B21, U7–A9 và các migration từ V55 tới V61.
+- G0b xong 29/11 (V60): ba công tắc `ai.hint_enabled` (mặc định bật), `ai.pronunciation_enabled` và `ai.code_debug_enabled` (mặc định tắt). `AiPipeline` bước 1 xét công tắc của đúng tính năng; `GET /api/student/ai/status` có thêm `hintEnabled`, `pronunciationEnabled`; nhiệm vụ luyện nói ẩn khi chấm phát âm tắt; màn Cài đặt Moov admin có nhóm "Công tắc AI". Kiểm tra: `AiIT`, `SettingValidatorTest`, `SettingsAndAuditIT`, `EnergyQuestsIT`, `ModularityTests` xanh; lint, typecheck, e2e `ai`, `speaking`, `moov-admin` 28/28. `ai.code_debug_enabled` chưa có tính năng nào dùng, B27 sẽ dùng.
+- G0f xong phần dev 29/11 (V61), trừ việc của chủ dự án (gỡ site tạm trên Vercel):
+  - `StudyDaysPurger` (03:00 mỗi ngày, advisory lock), setting `learning.study_days_keep_days` = 730 (tối thiểu 730), kèm chỉ mục `ix_study_days_day`. Hệ quả: độ đúng theo bài học ở màn phụ huynh chỉ tính trong 730 ngày gần nhất.
+  - `WeeklyXpPurger` giữ advisory lock.
+  - Nhãn "Sắp ra mắt" cũ ở trang công khai đã bỏ: PayPal, AI sinh bài, AI Credit, rương chặng, và cả gửi mã qua email, báo cáo, bảng xếp hạng, nạp VNPAY, Kho Moov (đều đã có màn quản trị). VietQR và Stripe vẫn "sắp có".
+  - Tài liệu: `AGENTS.md` (chuyển bài sang module khác, hai purger), `infra/README.md` (cỡ VM, DNS không còn CNAME Vercel), plan GĐ1 dòng 98.
+  - Kiểm tra: `StudyDaysPurgerIT`, `WeeklyXpPurgerIT`, `SettingValidatorTest`, `SettingsAndAuditIT`, `ModularityTests` xanh; lint, typecheck, e2e `public-site` 36/36.
+- Lưu ý khi deploy (G0a): trang công khai giờ nói AI Credit "chấm phát âm, AI gợi ý" và PayPal như đang dùng được. Trên prod `ai.enabled` và `moovapp.ai.mode` vẫn tắt, chấm phát âm tắt theo G0b, PayPal chưa có khoá live. Bật AI và PayPal (G0d) trước hoặc cùng lúc deploy, hoặc sửa chữ.
+- Review sửa thêm: màn Cài đặt chỉ gửi công tắc AI vừa đổi (không ghi đè công tắc admin khác vừa đổi); `AiPipeline` bước 8 trả credit và hạn mức khi lỗi nghiệp vụ; `status()` đọc công tắc tổng một lần; sàn của `learning.study_days_keep_days` là 730; chữ trang giá bỏ "chấm phát âm" (đang tắt). Kiểm lại: api 1185 test trước khi sửa, sau đó 8 lớp test liên quan xanh; e2e `moov-admin`, `ai`, `speaking`, `public-site` 64/64.
+- Tiếp theo: G0a cần chủ dự án duyệt giờ deploy, nên làm B22 (nền SSE, lõi Đấu trường) trước.
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
-| Lát 0 | Go-live GĐ2: deploy, bật tắt từng tính năng AI, backup và giám sát, thanh toán và email thật, máy thật, dọn | Chưa làm |
+| Lát 0 | Go-live GĐ2: deploy, bật tắt từng tính năng AI, backup và giám sát, thanh toán và email thật, máy thật, dọn | Đang làm: G0b xong (29/11) |
 | B22 | Nền SSE, lõi Đấu trường | Chưa làm |
 | B23 | Thách đấu bằng mã, mời bạn | Chưa làm |
 | U13, U14 | Giao diện Đấu trường, thách đấu, mời bạn | Chưa làm |

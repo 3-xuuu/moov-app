@@ -161,6 +161,38 @@ test('Moov admin sửa một cài đặt, rồi trả lại giá trị cũ', asy
   await expect(page.getByText('Đã lưu.')).toBeVisible();
 });
 
+test('Moov admin đổi công tắc AI của từng tính năng: chỉ ghi công tắc vừa đổi, không ghi đè công tắc admin khác vừa đổi', async ({ page, isMobile }) => {
+  const original = settingValue('ai.pronunciation_enabled');
+  const flipped = original === 'true' ? 'false' : 'true';
+  const master = settingValue('ai.enabled');
+  const hint = settingValue('ai.hint_enabled');
+  const codeDebug = settingValue('ai.code_debug_enabled');
+  const masterByOtherAdmin = master === 'true' ? 'false' : 'true';
+  try {
+    await signInAsMoovAdmin(page);
+    await openNav(page, isMobile, 'Cài đặt');
+    const field = page.getByLabel('Chấm phát âm', { exact: true });
+    const panel = page.locator('form').filter({ has: field });
+    await field.selectOption(flipped);
+
+    // Trong lúc tab này mở (ô công tắc tổng vẫn hiện giá trị cũ), admin khác đổi công tắc tổng. Lưu ở tab này không được ghi đè nó.
+    setSetting('ai.enabled', masterByOtherAdmin);
+    await panel.getByRole('button', { name: 'Lưu' }).click();
+    await expect(panel.getByText('Đã lưu.')).toBeVisible();
+
+    expect(settingValue('ai.pronunciation_enabled')).toBe(flipped);
+    expect(settingValue('ai.enabled')).toBe(masterByOtherAdmin);
+    expect(settingValue('ai.hint_enabled')).toBe(hint);
+    expect(settingValue('ai.code_debug_enabled')).toBe(codeDebug);
+    await page.reload();
+    await expect(page.getByLabel('Chấm phát âm', { exact: true })).toHaveValue(flipped);
+    await expect(page.getByLabel('Công tắc tổng', { exact: true })).toHaveValue(masterByOtherAdmin);
+  } finally {
+    setSetting('ai.pronunciation_enabled', original);
+    setSetting('ai.enabled', master);
+  }
+});
+
 test('chủ trung tâm không vào được Moov admin', async ({ page }) => {
   await ownerOfNewCenter(page);
 

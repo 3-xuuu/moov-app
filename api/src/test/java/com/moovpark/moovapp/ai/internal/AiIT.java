@@ -40,6 +40,7 @@ import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
@@ -144,6 +145,37 @@ class AiIT {
         aiStatus(anna, "a").andExpect(jsonPath("$.parentAllowed").value(false));
     }
 
+    @Test
+    void eachFeatureHasItsOwnSwitchOnTopOfTheMasterSwitch() throws Exception {
+        byte[] audio = wavWithScore(85, 100);
+        attempt(fill, "{\"answers\":[\"went\"]}");
+
+        // Gợi ý tắt: nút gợi ý ẩn, lượt xin bị chặn và ghi nhật ký BLOCKED, 0 credit; chấm phát âm vẫn chạy.
+        setSwitch("ai.hint_enabled", false);
+        aiStatus(anna, "a").andExpect(jsonPath("$.enabled").value(true)).andExpect(jsonPath("$.hintEnabled").value(false)).andExpect(jsonPath("$.pronunciationEnabled").value(true));
+        UUID hintOff = UUID.randomUUID();
+        hint(anna, "a", fill, hintOff, 1).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
+        assertThat(jdbc.queryForMap("SELECT status, block_reason FROM ai_requests WHERE request_id = ?", hintOff)).containsEntry("status", "BLOCKED").containsEntry("block_reason", "AI_OFF");
+        aiStatus(anna, "a").andExpect(jsonPath("$.balance").value(50));
+        pronounce(anna, "a", UUID.randomUUID(), speaking, "s1", audio, null).andExpect(status().isOk());
+
+        // Chấm phát âm tắt, gợi ý bật: ngược lại.
+        setSwitch("ai.hint_enabled", true);
+        setSwitch("ai.pronunciation_enabled", false);
+        aiStatus(anna, "a").andExpect(jsonPath("$.hintEnabled").value(true)).andExpect(jsonPath("$.pronunciationEnabled").value(false));
+        UUID pronunciationOff = UUID.randomUUID();
+        pronounce(anna, "a", pronunciationOff, speaking, "s1", audio, null).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
+        assertThat(jdbc.queryForMap("SELECT status, block_reason FROM ai_requests WHERE request_id = ?", pronunciationOff)).containsEntry("status", "BLOCKED").containsEntry("block_reason", "AI_OFF");
+        hint(anna, "a", fill, UUID.randomUUID(), 1).andExpect(status().isOk());
+        // Một lượt phát âm (2) và một gợi ý (1) đã trừ; hai lượt bị chặn không trừ gì.
+        aiStatus(anna, "a").andExpect(jsonPath("$.balance").value(47));
+
+        // Công tắc tổng tắt thì cả hai cùng tắt dù công tắc riêng đang bật.
+        setSwitch("ai.pronunciation_enabled", true);
+        jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key = 'ai.enabled'");
+        aiStatus(anna, "a").andExpect(jsonPath("$.hintEnabled").value(false)).andExpect(jsonPath("$.pronunciationEnabled").value(false));
+    }
+
     // ── Gợi ý ─────────────────────────────────────────────────────────────────
 
     @Test
@@ -221,6 +253,23 @@ class AiIT {
         verify(gateway, times(1)).hint(any(), any());
         // Một gợi ý sạch thì qua.
         doReturn("Em nhớ chia động từ theo chủ ngữ nhé.").when(gateway).hint(any(), any());
+        hint(anna, "a", fill, UUID.randomUUID(), 1).andExpect(status().isOk());
+    }
+
+    @Test
+    void aRequestThatCannotBeMarkedDoneBecauseTheSweeperGotThereFirstStillGivesBackTheQuota() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '30' WHERE key = 'ai.cooldown_seconds'");
+        jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'ai.daily_cap'");
+        attempt(fill, "{\"answers\":[\"went\"]}");
+        // Job dọn đánh dấu lượt FAILED (và hoàn credit) trong lúc AI còn đang trả lời: bước ghi DONE thấy lượt không còn PENDING.
+        doAnswer(invocation -> {
+            jdbc.update("UPDATE ai_requests SET status = 'FAILED', error_code = 'TIMEOUT', refunded = true, finished_at = now() WHERE status = 'PENDING'");
+            return "Thử đọc kỹ chủ ngữ của câu.";
+        }).when(gateway).hint(any(), any());
+        hint(anna, "a", fill, UUID.randomUUID(), 1).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("AI_REQUEST_EXPIRED"));
+
+        // Em thử lại như lời nhắn: chờ 30 giây và trần 1 lượt mỗi ngày đã được trả lại, nên không vướng AI_COOLDOWN hay AI_DAILY_CAP.
+        doReturn("Thử đọc kỹ chủ ngữ của câu.").when(gateway).hint(any(), any());
         hint(anna, "a", fill, UUID.randomUUID(), 1).andExpect(status().isOk());
     }
 
@@ -541,6 +590,10 @@ class AiIT {
         assertThat(quests().findValuesAsText("key")).doesNotContain("speaking-3");
         jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.enabled'");
         assertThat(quests().findValuesAsText("key")).contains("speaking-3");
+        // Chấm phát âm tắt (ai-service chưa có endpoint): nhiệm vụ luyện nói ẩn dù công tắc tổng bật.
+        setSwitch("ai.pronunciation_enabled", false);
+        assertThat(quests().findValuesAsText("key")).doesNotContain("speaking-3");
+        setSwitch("ai.pronunciation_enabled", true);
         parentAi(false);
         assertThat(quests().findValuesAsText("key")).doesNotContain("speaking-3");
         parentAi(true);
@@ -710,6 +763,10 @@ class AiIT {
         }
     }
 
+    private void setSwitch(String key, boolean on) {
+        jdbc.update("UPDATE platform_settings SET value = CAST(? AS jsonb) WHERE key = ?", String.valueOf(on), key);
+    }
+
     private void resetSettings() {
         Map<String, String> defaults = new HashMap<>();
         defaults.put("ai.enabled", "false");
@@ -723,8 +780,10 @@ class AiIT {
         defaults.put("ai.audio_max_bytes", "1048576");
         defaults.put("ai.audio_max_seconds", "15");
         defaults.forEach((key, value) -> jdbc.update("UPDATE platform_settings SET value = CAST(? AS jsonb) WHERE key = ?", value, key));
-        // Test chạy với AI bật và không chờ giữa hai lượt, trừ khi test tự đặt.
+        // Test chạy với AI bật (cả hai công tắc tính năng: V60 seed chấm phát âm TẮT) và không chờ giữa hai lượt, trừ khi test tự đặt.
         jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.enabled'");
+        setSwitch("ai.hint_enabled", true);
+        setSwitch("ai.pronunciation_enabled", true);
         jdbc.update("UPDATE platform_settings SET value = '0' WHERE key = 'ai.cooldown_seconds'");
     }
 

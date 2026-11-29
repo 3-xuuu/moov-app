@@ -40,6 +40,20 @@ class SettingValidatorTest {
         assertRejected("ai.enabled", "1");
         assertRejected("ai.enabled", "\"true\"");
         assertRejected("ai.enabled", "null");
+        // Giữ study_days: không dưới 730 (quyền học 12 tháng cộng một lần gia hạn; độ đúng theo bài học cộng mọi dòng của khoá).
+        assertThatCode(() -> SettingValidator.validate("learning.study_days_keep_days", json("730"))).doesNotThrowAnyException();
+        assertThatCode(() -> SettingValidator.validate("learning.study_days_keep_days", json("3650"))).doesNotThrowAnyException();
+        assertRejected("learning.study_days_keep_days", "729");
+        assertRejected("learning.study_days_keep_days", "366");
+        assertRejected("learning.study_days_keep_days", "3651");
+        // Công tắc riêng của từng tính năng (V60) cùng luật với công tắc tổng: chỉ true hoặc false, không chuỗi hay số.
+        for (String key : List.of("ai.hint_enabled", "ai.pronunciation_enabled", "ai.code_debug_enabled")) {
+            assertThatCode(() -> SettingValidator.validate(key, json("true"))).doesNotThrowAnyException();
+            assertThatCode(() -> SettingValidator.validate(key, json("false"))).doesNotThrowAnyException();
+            assertRejected(key, "1");
+            assertRejected(key, "\"false\"");
+            assertRejected(key, "null");
+        }
         for (String[] rule : new String[][]{{"ai.cooldown_seconds", "0", "3600"}, {"ai.daily_cap", "1", "10000"}, {"ai.cost_hint", "0", "1000"}, {"ai.cost_pronunciation", "0", "1000"},
                 {"ai.hint_max_steps", "1", "3"}, {"ai.studio_course_jobs_per_day", "1", "100"}, {"ai.studio_course_max_activities", "1", "200"}, {"ai.blocked_log_per_hour", "1", "1000"}, {"ai.ip_max_per_minute", "1", "10000"}, {"ai.ip_block_minutes", "1", "10080"},
                 {"ai.audio_max_bytes", "10000", "1048576"}, {"ai.audio_max_seconds", "1", "15"}, {"ai.log_keep_days", "7", "3650"}, {"ai.pending_timeout_minutes", "1", "1440"}}) {

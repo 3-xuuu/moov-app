@@ -95,7 +95,7 @@ Chạy lại ở máy mới: `docker compose -f infra/docker-compose.dev.yml up 
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
 | Repo, khung api và web, CI | Xong | CI api và web xanh trên `main` |
-| Hạ tầng: VM, DNS, deploy | Chưa làm | Cố ý hoãn, đang chạy localhost. `infra/README.md` có sẵn các bước |
+| Hạ tầng: VM, DNS, deploy | Đã dựng (19/11) | VM prod chạy từ 19/11, deploy tay (CI hết quota). `infra/README.md` có các bước dựng lại. Việc còn lại của go-live ở plan GĐ3, Lát 0 |
 | Nền api: tenant, lỗi `ProblemDetail`, kiểm tra `Origin`, ranh giới module | Xong | Spring Modulith kiểm tra bằng `ModularityTests` |
 | Đăng nhập nhân sự | Xong | Cookie JWT, refresh token xoay vòng, đăng xuất, giới hạn số lần đăng nhập |
 | Đăng ký trung tâm, đặt/quên mật khẩu | Xong | Link một lần qua email, giới hạn tần suất |
