@@ -196,7 +196,22 @@
     "REFERRAL_ALREADY_USED": "Em đã dùng một mã mời ở trung tâm này rồi.",
     "REFERRAL_CYCLE": "Bạn này đã được em mời rồi, nên không mời lại em được.",
     "REFERRAL_LIMIT": "Bạn này đã mời đủ số lượt trong tháng này.",
-    "REFERRAL_TOO_LATE": "Em đã học rồi nên không dùng mã mời được nữa."
+    "REFERRAL_TOO_LATE": "Em đã học rồi nên không dùng mã mời được nữa.",
+    "SEASON_OVERLAP": "Mùa này chồng lên một mùa khác. Mỗi thời điểm chỉ có một mùa.",
+    "SEASON_RANGE_INVALID": "Ngày kết thúc phải sau ngày bắt đầu.",
+    "SEASON_STARTED": "Mùa đã bắt đầu nên không đổi được ngày bắt đầu.",
+    "SEASON_IN_USE": "Mùa đã có trận hoặc điểm hạng nên không xoá được.",
+    "ARENA_SEASON_NOT_FOUND": "Không tìm thấy mùa.",
+    "TOPIC_KEY_TAKEN": "Mã chủ đề này đã có.",
+    "TOPIC_NOT_BANK": "Chủ đề này do hệ thống tự sinh câu, không soạn câu hỏi.",
+    "TOPIC_FULL": "Chủ đề đã đủ số câu tối đa.",
+    "ARENA_QUESTION_NOT_FOUND": "Không tìm thấy câu hỏi.",
+    "QUESTION_PROMPT": "Câu hỏi để trống hoặc dài quá 300 ký tự.",
+    "QUESTION_OPTION": "Bốn đáp án phải đủ, không để trống và mỗi đáp án tối đa 100 ký tự.",
+    "QUESTION_OPTIONS_DUPLICATE": "Hai đáp án giống nhau. Mỗi đáp án phải khác nhau.",
+    "CSV_EMPTY": "File không có câu hỏi nào.",
+    "CSV_TOO_LARGE": "File quá lớn.",
+    "CSV_TOO_MANY_ROWS": "Mỗi lần nhập tối đa 500 câu."
   },
   "platform": {
     "title": "Moov App",
@@ -1362,7 +1377,8 @@
       "auditLog": "Nhật ký thao tác",
       "label": "Điều hướng Moov admin",
       "menu": "Mở menu",
-      "close": "Đóng menu"
+      "close": "Đóng menu",
+      "arena": "Đấu trường"
     },
     "aiRevenue": {
       "title": "Doanh thu AI",
@@ -1812,7 +1828,137 @@
         "center_directory_block": "Gỡ hoặc cho hiện lại trên danh bạ"
       }
     },
-    "area": "Quản trị nền tảng"
+    "area": "Quản trị nền tảng",
+    "arena": {
+      "title": "Đấu trường",
+      "subtitle": "Quản lý các mùa, chủ đề và bộ câu hỏi của Đấu trường tri thức.",
+      "tab": {
+        "seasons": "Mùa",
+        "topics": "Chủ đề",
+        "questions": "Câu hỏi"
+      },
+      "seasons": {
+        "help": "Mỗi mùa có bảng điểm hạng riêng. Các mùa không được chồng nhau. Hết mùa mà chưa có mùa mới thì sảnh báo Đấu trường đang nghỉ và học sinh chưa xếp hàng được.",
+        "add": "Thêm mùa",
+        "list": "Các mùa Đấu trường",
+        "empty": "Chưa có mùa nào. Thêm mùa để học sinh chơi được.",
+        "current": "Đang diễn ra",
+        "upcoming": "Sắp tới",
+        "ended": "Đã kết thúc",
+        "usage": "{matches} trận, {players} học sinh có điểm hạng",
+        "edit": "Sửa {name}",
+        "delete": "Xoá {name}",
+        "dialog": {
+          "createTitle": "Thêm mùa",
+          "createDescription": "Giờ theo múi giờ của máy đang dùng.",
+          "editTitle": "Sửa {name}",
+          "name": "Tên mùa",
+          "startsAt": "Bắt đầu",
+          "endsAt": "Kết thúc",
+          "startedHint": "Mùa đã bắt đầu nên không đổi được ngày bắt đầu.",
+          "rangeInvalid": "Ngày kết thúc phải sau ngày bắt đầu.",
+          "create": "Thêm mùa",
+          "save": "Lưu",
+          "cancel": "Huỷ"
+        },
+        "deleteDialog": {
+          "title": "Xoá mùa này?",
+          "text": "Chỉ xoá được mùa chưa có trận hay điểm hạng nào.",
+          "confirm": "Xoá mùa",
+          "cancel": "Giữ lại"
+        }
+      },
+      "topics": {
+        "help": "Chủ đề BANK do Moov soạn câu hỏi. Chủ đề tự sinh (Toán nhanh) do hệ thống ra câu. Chủ đề không xoá được, chỉ ẩn. Sảnh chỉ hiện chủ đề đang bật và đủ câu cho một trận.",
+        "add": "Thêm chủ đề",
+        "list": "Các chủ đề Đấu trường",
+        "bank": "Bộ câu Moov soạn",
+        "generated": "Hệ thống tự sinh câu",
+        "visible": "Đang hiện",
+        "hidden": "Đang ẩn",
+        "counts": "{enabled} câu đang bật, tổng {total} câu",
+        "generatedText": "Câu hỏi do hệ thống sinh theo cấp độ, không cần soạn.",
+        "showLabel": "Hiện ở sảnh",
+        "showHint": "Tắt thì học sinh không chọn được chủ đề này.",
+        "edit": "Sửa {name}",
+        "questions": "Câu hỏi của {name}",
+        "dialog": {
+          "createTitle": "Thêm chủ đề",
+          "createDescription": "Chủ đề mới là bộ câu Moov soạn.",
+          "editTitle": "Sửa {name}",
+          "key": "Mã chủ đề",
+          "keyHint": "Chữ thường, số và gạch ngang, tối đa 30 ký tự. Không đổi được sau khi tạo.",
+          "name": "Tên hiển thị",
+          "sortOrder": "Thứ tự",
+          "sortOrderHint": "Số nhỏ hiện trước.",
+          "create": "Thêm chủ đề",
+          "save": "Lưu",
+          "cancel": "Huỷ"
+        }
+      },
+      "questions": {
+        "noBank": "Chưa có chủ đề nào để soạn câu hỏi. Thêm một chủ đề ở tab Chủ đề trước.",
+        "topic": "Chủ đề",
+        "search": "Tìm câu hỏi",
+        "import": "Nhập CSV",
+        "add": "Thêm câu hỏi",
+        "counts": "{enabled} câu đang bật, tổng {total} câu",
+        "list": "Câu hỏi của chủ đề",
+        "empty": "Chủ đề này chưa có câu nào.",
+        "noMatch": "Không có câu nào khớp.",
+        "disabled": "Đang tắt",
+        "correct": "Đáp án đúng",
+        "edit": "Sửa",
+        "delete": "Xoá",
+        "pages": "Trang",
+        "previous": "Trang trước",
+        "next": "Trang sau",
+        "pageOf": "Trang {page} / {pages}",
+        "dialog": {
+          "createTitle": "Thêm câu hỏi",
+          "editTitle": "Sửa câu hỏi",
+          "prompt": "Câu hỏi",
+          "options": "Bốn đáp án",
+          "optionsHint": "Chọn một đáp án đúng. Học sinh chỉ thấy đáp án đúng sau khi hết giờ câu.",
+          "option": "Đáp án {letter}",
+          "isCorrect": "Đúng ({letter})",
+          "pickCorrect": "Chọn đáp án đúng.",
+          "enabled": "Đang bật (học sinh gặp câu này)",
+          "create": "Thêm",
+          "save": "Lưu",
+          "cancel": "Huỷ"
+        },
+        "deleteDialog": {
+          "title": "Xoá câu hỏi này?",
+          "text": "Các trận đã đấu không bị ảnh hưởng.",
+          "confirm": "Xoá câu hỏi",
+          "cancel": "Giữ lại"
+        },
+        "importDialog": {
+          "title": "Nhập câu hỏi từ CSV",
+          "description": "Mỗi dòng một câu: câu hỏi, bốn đáp án A đến D, rồi đáp án đúng (A đến D hoặc 1 đến 4). Có dòng sai thì không nhập câu nào.",
+          "template": "Mẫu: câu hỏi,A,B,C,D,đáp án đúng. Dòng đầu là tiêu đề thì bỏ qua. Tối đa 500 câu mỗi lần. Câu trùng nội dung với câu đã có bị báo lỗi.",
+          "file": "Chọn file CSV",
+          "paste": "Hoặc dán nội dung CSV",
+          "tooLarge": "File quá lớn (tối đa khoảng 200.000 ký tự).",
+          "submit": "Nhập",
+          "cancel": "Huỷ",
+          "close": "Đóng",
+          "imported": "Đã nhập {count} câu hỏi.",
+          "errorsTitle": "Có {count} dòng sai, chưa nhập câu nào",
+          "errorLine": "Dòng {line}: {reason}",
+          "moreErrors": "Và {count} dòng sai khác.",
+          "reason": {
+            "COLUMNS": "cần đúng 6 cột",
+            "PROMPT": "câu hỏi trống hoặc quá dài",
+            "OPTION": "đáp án trống hoặc quá dài",
+            "OPTIONS_DUPLICATE": "hai đáp án giống nhau",
+            "CORRECT": "đáp án đúng phải là A đến D hoặc 1 đến 4",
+            "DUPLICATE": "câu đã có"
+          }
+        }
+      }
+    }
   },
   "centerAdmin": {
     "nav": {

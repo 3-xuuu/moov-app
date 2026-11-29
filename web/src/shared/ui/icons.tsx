@@ -273,3 +273,9 @@ export const PlanetIcon = () => (
     <path d="M2 11.5c-.6-1.2 2.5-4.4 6.8-6.6 3.4-1.7 5.7-2 6.2-.9.5 1.1-1.6 3.4-5.2 5.5" />
   </Icon>
 );
+
+export const SwordsIcon = () => (
+  <Icon>
+    <path d="M3 3l7 7M3 3v3.5M3 3h3.5M13 3l-7 7M13 3v3.5M13 3H9.5M5 11l-2 2M6.5 12.5 5 11M11 11l2 2M9.5 12.5 11 11" />
+  </Icon>
+);

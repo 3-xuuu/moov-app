@@ -100,6 +100,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/moov-admin/arena/seasons/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateSeason"];
+        post?: never;
+        delete: operations["deleteSeason"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moov-admin/arena/questions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateQuestion"];
+        post?: never;
+        delete: operations["deleteQuestion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/leaderboard": {
         parameters: {
             query?: never;
@@ -900,6 +932,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/moov-admin/arena/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["topics"];
+        put?: never;
+        post: operations["createTopic"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moov-admin/arena/topics/{id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["questions"];
+        put?: never;
+        post: operations["createQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moov-admin/arena/topics/{id}/questions/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importQuestions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moov-admin/arena/seasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["seasons"];
+        put?: never;
+        post: operations["createSeason"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/moov-admin/ai-payouts/{id}/reject": {
         parameters: {
             query?: never;
@@ -1442,6 +1538,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["setMinTopupExempt"];
+        trace?: never;
+    };
+    "/api/moov-admin/arena/topics/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateTopic"];
         trace?: never;
     };
     "/api/admin/courses/{courseId}": {
@@ -2899,6 +3011,45 @@ export interface components {
             listed?: boolean;
             blocked?: boolean;
         };
+        SeasonRequest: {
+            name: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+        };
+        SeasonAdmin: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: date-time */
+            startsAt?: string;
+            /** Format: date-time */
+            endsAt?: string;
+            current?: boolean;
+            /** Format: int64 */
+            matches?: number;
+            /** Format: int64 */
+            players?: number;
+        };
+        QuestionUpdateRequest: {
+            prompt: string;
+            options: string[];
+            /** Format: int32 */
+            correctIndex?: number;
+            enabled?: boolean;
+        };
+        QuestionAdmin: {
+            /** Format: uuid */
+            id?: string;
+            prompt?: string;
+            options?: string[];
+            /** Format: int32 */
+            correctIndex?: number;
+            enabled?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
         LeaderboardUpdate: {
             enabled: boolean;
         };
@@ -3423,6 +3574,43 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        TopicCreateRequest: {
+            key: string;
+            name: string;
+        };
+        TopicAdmin: {
+            /** Format: uuid */
+            id?: string;
+            key?: string;
+            name?: string;
+            kind?: string;
+            enabled?: boolean;
+            /** Format: int32 */
+            sortOrder?: number;
+            /** Format: int64 */
+            questions?: number;
+            /** Format: int64 */
+            enabledQuestions?: number;
+        };
+        QuestionRequest: {
+            prompt: string;
+            options: string[];
+            /** Format: int32 */
+            correctIndex?: number;
+        };
+        ImportRequest: {
+            csv: string;
+        };
+        QuestionImportError: {
+            /** Format: int32 */
+            line?: number;
+            reason?: string;
+        };
+        QuestionImportResult: {
+            /** Format: int32 */
+            imported?: number;
+            errors?: components["schemas"]["QuestionImportError"][];
+        };
         AiPayoutRejection: {
             reason: string;
         };
@@ -3856,6 +4044,12 @@ export interface components {
         ExemptResult: {
             exempt?: boolean;
             codeIssuingBlocked?: boolean;
+        };
+        TopicUpdateRequest: {
+            name?: string;
+            enabled?: boolean;
+            /** Format: int32 */
+            sortOrder?: number;
         };
         UpdateCourseRequest: {
             title: string;
@@ -4864,6 +5058,15 @@ export interface components {
             /** Format: int64 */
             total?: number;
         };
+        PageResponseQuestionAdmin: {
+            items?: components["schemas"]["QuestionAdmin"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
         AiMonthRevenue: {
             month?: string;
             /** Format: int64 */
@@ -5584,6 +5787,98 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["DirectoryModeration"];
                 };
+            };
+        };
+    };
+    updateSeason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeasonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SeasonAdmin"];
+                };
+            };
+        };
+    };
+    deleteSeason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionAdmin"];
+                };
+            };
+        };
+    };
+    deleteQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -6999,6 +7294,172 @@ export interface operations {
             };
         };
     };
+    topics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TopicAdmin"][];
+                };
+            };
+        };
+    };
+    createTopic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopicCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TopicAdmin"];
+                };
+            };
+        };
+    };
+    questions: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseQuestionAdmin"];
+                };
+            };
+        };
+    };
+    createQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionAdmin"];
+                };
+            };
+        };
+    };
+    importQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionImportResult"];
+                };
+            };
+        };
+    };
+    seasons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SeasonAdmin"][];
+                };
+            };
+        };
+    };
+    createSeason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SeasonAdmin"];
+                };
+            };
+        };
+    };
     rejectAiPayout: {
         parameters: {
             query?: never;
@@ -7971,6 +8432,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ExemptResult"];
+                };
+            };
+        };
+    };
+    updateTopic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopicUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TopicAdmin"];
                 };
             };
         };
