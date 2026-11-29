@@ -9,6 +9,7 @@ import { MatchPlayer } from './match/Player';
 import { McqPlayer } from './mcq/Player';
 import { NumericPlayer } from './numeric/Player';
 import { OrderPlayer } from './order/Player';
+import { PassagePlayer } from './passage/Player';
 import { SpeakingPlayer } from './speaking/Player';
 import { WritingPlayer } from './writing/Player';
 import type { SpeakingContext } from '@/features/student/ui/ai/ai';
@@ -55,5 +56,7 @@ export function ActivityPlayer({
       return <SpeakingPlayer {...props} activity={activity} speaking={speaking} />;
     case 'CODE_GRID':
       return <CodeGridPlayer {...props} activity={activity} />;
+    case 'PASSAGE':
+      return <PassagePlayer {...props} activity={activity} />;
   }
 }

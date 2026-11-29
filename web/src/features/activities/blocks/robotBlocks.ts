@@ -83,12 +83,13 @@ export function toolboxFor(allowed: readonly BlockType[]) {
   return { kind: 'flyoutToolbox', contents: allowed.map((type) => ({ kind: 'block', type: BLOCKLY_TYPE[type] })) };
 }
 
-export type ProgramExport = { program: ProgramNode[]; blockIds: Record<string, string>; orphans: number };
+export type ProgramExport = { program: ProgramNode[]; blockIds: Record<string, string>; orphans: number; empty: number };
 
-/** Chương trình của workspace: chuỗi khối nối dưới khối bắt đầu. `blockIds` là id chương trình sang id Blockly; `orphans` là số khối rời không chạy. */
+/** Chương trình của workspace: chuỗi khối nối dưới khối bắt đầu. `blockIds` là id chương trình sang id Blockly; `orphans` là số khối rời không chạy; `empty` là số khối lặp / rẽ nhánh chưa có khối bên trong (api từ chối khi nộp, nên phải sửa trước khi chạy). */
 export function toProgram(workspace: Blockly.Workspace): ProgramExport {
   const blockIds: Record<string, string> = {};
   let counter = 0;
+  let empty = 0;
   const convert = (first: Blockly.Block | null): ProgramNode[] => {
     const nodes: ProgramNode[] = [];
     for (let block = first; block; block = block.getNextBlock()) {
@@ -100,8 +101,10 @@ export function toProgram(workspace: Blockly.Workspace): ProgramExport {
       if (type === 'REPEAT') {
         node.times = Number(block.getFieldValue('TIMES')) || 1;
         node.body = convert(block.getInputTargetBlock('BODY'));
+        if (node.body.length === 0) empty++;
       } else if (type === 'IF_OBSTACLE') {
         node.then = convert(block.getInputTargetBlock('THEN'));
+        if (node.then.length === 0) empty++;
         const otherwise = convert(block.getInputTargetBlock('ELSE'));
         if (otherwise.length > 0) node.else = otherwise;
       }
@@ -112,7 +115,7 @@ export function toProgram(workspace: Blockly.Workspace): ProgramExport {
   const start = workspace.getTopBlocks(true).find((block) => block.type === START_BLOCK);
   const program = convert(start?.getNextBlock() ?? null);
   const total = workspace.getAllBlocks(false).filter((block) => block.type !== START_BLOCK).length;
-  return { program, blockIds, orphans: Math.max(0, total - Object.keys(blockIds).length) };
+  return { program, blockIds, orphans: Math.max(0, total - Object.keys(blockIds).length), empty };
 }
 
 /** Dựng lại workspace từ một chương trình (soạn lời giải mẫu, khôi phục bài đang làm). Xoá mọi khối cũ, đặt khối bắt đầu ở góc trên trái. */

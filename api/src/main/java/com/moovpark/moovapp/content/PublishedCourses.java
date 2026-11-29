@@ -45,7 +45,7 @@ public class PublishedCourses {
     }
 
     /** @param timeLimitMinutes giờ làm bài của đề thi (kind EXAM); null với bài học thường */
-    public record LessonOutline(UUID id, String title, String kind, Integer timeLimitMinutes, List<ActivityOutline> activities) {
+    public record LessonOutline(UUID id, String title, String kind, Integer timeLimitMinutes, List<ActivityOutline> activities, ExamConfig examConfig) {
     }
 
     public record ModuleOutline(UUID id, String title, List<LessonOutline> lessons) {
@@ -302,15 +302,44 @@ public class PublishedCourses {
 
     // ── Đề thi (plan mục 4.9, B4b) ────────────────────────────────────────────
 
+    /** Giờ làm của một phần (theo thứ tự làm bài). */
+    public record SectionTime(String name, int minutes) {
+    }
+
+    /** Một dòng của bảng quy đổi: điểm thô từ {@code min} trở lên (tới dòng kế tiếp) nhận {@code score}. */
+    public record ScoreRow(int min, double score) {
+    }
+
+    /**
+     * Cấu hình đề thi (B25), chụp trong bản xuất bản. {@code sections} là các phần theo thứ tự làm bài kèm giờ (rỗng: đề một đồng hồ chung); {@code scoreScale} là
+     * {@code IELTS_BAND}, {@code TOEIC_SCALED} hoặc {@code NONE}; {@code scoreTable} theo tên phần (tăng dần theo {@code min}, dòng đầu {@code min = 0}).
+     */
+    public record ExamConfig(List<SectionTime> sections, String scoreScale, Map<String, List<ScoreRow>> scoreTable) {
+
+        public static final ExamConfig NONE = new ExamConfig(List.of(), "NONE", Map.of());
+
+        public boolean sectioned() {
+            return !sections.isEmpty();
+        }
+
+        public List<String> sectionNames() {
+            return sections.stream().map(SectionTime::name).toList();
+        }
+    }
+
     /** Bản đề thi mới nhất: học sinh bắt đầu thi trên bản này và giữ nó tới hết lần thi. */
-    public record ExamHead(UUID versionId, String title, int timeLimitMinutes) {
+    public record ExamHead(UUID versionId, String title, int timeLimitMinutes, ExamConfig config) {
     }
 
     /** @param section phần (kỹ năng) trong đề; null là phần chung */
     public record ExamActivity(UUID id, String type, String title, int points, String section, JsonNode content) {
     }
 
-    public record DeliveredExam(String title, int timeLimitMinutes, List<ExamActivity> activities) {
+    public record DeliveredExam(String title, int timeLimitMinutes, ExamConfig config, List<ExamActivity> activities) {
+    }
+
+    /** Đề thi của một khoá cho danh sách đề của học sinh (U16): tên, giờ, phần và thang điểm. */
+    public record ExamListing(UUID courseId, String courseTitle, UUID lessonId, String title, int timeLimitMinutes, ExamConfig config, List<String> sections) {
     }
 
     /**
@@ -323,7 +352,7 @@ public class PublishedCourses {
     /** Rỗng nếu khoá chưa xuất bản, không thuộc trung tâm này, hoặc bài học không phải đề thi. */
     public Optional<ExamHead> latestExam(UUID centerId, UUID courseId, UUID lessonId) {
         return latest(centerId, courseId).flatMap(snapshot -> examLesson(snapshot, lessonId)
-                .map(lesson -> new ExamHead(snapshot.versionId(), lesson.title(), lesson.timeLimitMinutes())));
+                .map(lesson -> new ExamHead(snapshot.versionId(), lesson.title(), lesson.timeLimitMinutes(), lesson.examConfig() == null ? ExamConfig.NONE : lesson.examConfig())));
     }
 
     /**
@@ -337,7 +366,7 @@ public class PublishedCourses {
                     .map(a -> new ActivityDelivery.Source(snapshot.versionId(), a.id(), a.type().name(), a.title(), a.points(), a.content())).toList();
             List<ExamActivity> delivered = delivery.deliver(snapshot.ownerCenterId(), sources).stream()
                     .map(d -> new ExamActivity(d.id(), d.type(), d.title(), d.points(), snapshot.activities().get(d.id()).section(), d.content())).toList();
-            return new DeliveredExam(lesson.title(), lesson.timeLimitMinutes(), delivered);
+            return new DeliveredExam(lesson.title(), lesson.timeLimitMinutes(), lesson.examConfig() == null ? ExamConfig.NONE : lesson.examConfig(), delivered);
         });
     }
 
@@ -381,6 +410,37 @@ public class PublishedCourses {
                     new Scored(lessonId, snapshot.version(), activity.type().name(), activity.points(), result.fraction(), result.feedback(), List.of(), speakingIds(activity.content()))));
         }
         return scores;
+    }
+
+    /** Đề thi (bản xuất bản mới nhất) của một khoá trung tâm này: danh sách đề của học sinh (U16). Rỗng nếu khoá chưa xuất bản hay không có đề. */
+    public List<ExamListing> examListings(UUID centerId, UUID courseId) {
+        return latest(centerId, courseId).map(snapshot -> snapshot.outline().modules().stream().flatMap(m -> m.lessons().stream())
+                .filter(l -> "EXAM".equals(l.kind()) && l.timeLimitMinutes() != null)
+                .map(l -> new ExamListing(courseId, snapshot.outline().title(), l.id(), l.title(), l.timeLimitMinutes(), l.examConfig() == null ? ExamConfig.NONE : l.examConfig(),
+                        l.activities().stream().map(a -> snapshot.activities().get(a.id()).section()).filter(java.util.Objects::nonNull).distinct().toList())).toList()).orElse(List.of());
+    }
+
+    /** Cấu hình của đúng bản {@code versionId} (đã lưu lúc bắt đầu thi): thang điểm không đổi giữa chừng khi giáo viên xuất bản lại. */
+    public ExamConfig examConfig(UUID versionId, UUID courseId, UUID lessonId) {
+        return examLesson(snapshot(versionId, courseId), lessonId).map(l -> l.examConfig() == null ? ExamConfig.NONE : l.examConfig()).orElse(ExamConfig.NONE);
+    }
+
+    /** Phần (kỹ năng) của từng bài tập trong đề của bản {@code versionId}; bài không đặt phần vắng trong kết quả. */
+    public Map<UUID, String> examSections(UUID versionId, UUID courseId, UUID lessonId) {
+        Snapshot snapshot = snapshot(versionId, courseId);
+        Map<UUID, String> sections = new LinkedHashMap<>();
+        examLesson(snapshot, lessonId).ifPresent(l -> l.activities().forEach(a -> {
+            String section = snapshot.activities().get(a.id()).section();
+            if (section != null) {
+                sections.put(a.id(), section);
+            }
+        }));
+        return sections;
+    }
+
+    /** Đề bài của một bài tập trong đề (đã bỏ đáp án), để giáo viên đọc cạnh bài viết của học sinh khi chấm (B25). */
+    public Optional<ExamActivity> examActivity(UUID versionId, UUID courseId, UUID lessonId, UUID activityId) {
+        return deliverExam(versionId, courseId, lessonId).flatMap(exam -> exam.activities().stream().filter(a -> a.id().equals(activityId)).findFirst());
     }
 
     private static Optional<LessonOutline> examLesson(Snapshot snapshot, UUID lessonId) {
@@ -467,7 +527,7 @@ public class PublishedCourses {
                 } else if ("EXAM".equals(lessonKind)) {
                     timeLimit = settings.getInt("exam.default_minutes");
                 }
-                lessons.add(new LessonOutline(lessonId, lesson.path("title").asText(), lessonKind, timeLimit, List.copyOf(outlines)));
+                lessons.add(new LessonOutline(lessonId, lesson.path("title").asText(), lessonKind, timeLimit, List.copyOf(outlines), "EXAM".equals(lessonKind) ? examConfig(lesson) : null));
             }
             modules.add(new ModuleOutline(UUID.fromString(module.path("id").asText()), module.path("title").asText(), List.copyOf(lessons)));
         }
@@ -475,5 +535,22 @@ public class PublishedCourses {
                 root.path("description").isNull() ? null : root.path("description").asText(null),
                 root.path("world").isTextual() ? root.path("world").asText() : null, List.copyOf(modules));
         return new Snapshot(versionId, row.centerId(), row.version(), outline, Map.copyOf(activities));
+    }
+
+    /** Cấu hình đề thi từ snapshot (schema 8). Bản cũ không có các trường này: đề một đồng hồ chung, không thang điểm. */
+    private static ExamConfig examConfig(JsonNode lesson) {
+        List<SectionTime> sections = new ArrayList<>();
+        lesson.path("sectionMinutes").forEach(node -> sections.add(new SectionTime(node.path("name").asText(), node.path("minutes").asInt())));
+        Map<String, List<ScoreRow>> table = new java.util.LinkedHashMap<>();
+        JsonNode scoreTable = lesson.path("scoreTable");
+        if (scoreTable.isObject()) {
+            scoreTable.fields().forEachRemaining(e -> {
+                List<ScoreRow> rows = new ArrayList<>();
+                e.getValue().forEach(row -> rows.add(new ScoreRow(row.path("min").asInt(), row.path("score").asDouble())));
+                table.put(e.getKey(), List.copyOf(rows));
+            });
+        }
+        String scale = lesson.path("scoreScale").isTextual() ? lesson.path("scoreScale").asText() : "NONE";
+        return new ExamConfig(List.copyOf(sections), scale, java.util.Collections.unmodifiableMap(table));
     }
 }

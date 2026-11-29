@@ -6,7 +6,7 @@ import { ownerOfNewCenter, unique } from './helpers';
  * Trung tâm mới, một khoá 1 chặng 1 bài `questions` câu trắc nghiệm (đáp án đúng luôn là "Blue"), một học sinh đã kích hoạt mã và
  * đăng nhập. Dùng chung cho các e2e của app học sinh cần "một em đã có khoá".
  */
-export async function studentWithCourse(page: Page, browser: Browser, questions = 5, withFlashcards = false, withHints = false, withSpeaking = false, withCodeGrid = false) {
+export async function studentWithCourse(page: Page, browser: Browser, questions = 5, withFlashcards = false, withHints = false, withSpeaking = false, withCodeGrid = false, withIelts = false) {
   const center = await ownerOfNewCenter(page);
   grantCredits(center.slug, 10);
   const origin = new URL(page.url()).origin;
@@ -56,6 +56,47 @@ export async function studentWithCourse(page: Page, browser: Browser, questions 
       content: { prompt: [{ type: 'TEXT', markdown: `Pick blue (${i})` }], options: [{ id: 'a', text: 'Blue', correct: true }, { id: 'b', text: 'Green' }] },
     });
   }
+  let examLessonId: string | null = null;
+  if (withIelts) {
+    // Đề IELTS (B25): ba phần Listening (bài đọc kèm câu con), Reading, Writing; giờ riêng từng phần và bảng quy đổi sang band.
+    const withExam = await post(`/courses/${course.id}/modules/${tree.modules[0].id}/lessons`, { title: 'IELTS mock', kind: 'EXAM' });
+    examLessonId = withExam.modules[0].lessons[withExam.modules[0].lessons.length - 1].id as string;
+    await post(`/courses/${course.id}/lessons/${examLessonId}/activities`, {
+      type: 'PASSAGE',
+      title: 'Listening 1',
+      points: 2,
+      section: 'Listening',
+      content: {
+        blocks: [{ type: 'TEXT', markdown: 'The giraffe is the tallest land animal.' }],
+        questions: [
+          { id: 'q1', kind: 'MCQ', prompt: 'Which animal is the tallest?', options: [{ id: 'a', text: 'Giraffe', correct: true }, { id: 'b', text: 'Cat' }] },
+          { id: 'q2', kind: 'TFNG', prompt: 'Giraffes live in Asia.', answer: 'FALSE' },
+        ],
+      },
+    });
+    await post(`/courses/${course.id}/lessons/${examLessonId}/activities`, {
+      type: 'MCQ',
+      title: 'Reading 1',
+      points: 1,
+      section: 'Reading',
+      content: { prompt: [{ type: 'TEXT', markdown: 'Pick blue' }], options: [{ id: 'a', text: 'Blue', correct: true }, { id: 'b', text: 'Green' }] },
+    });
+    await post(`/courses/${course.id}/lessons/${examLessonId}/activities`, {
+      type: 'WRITING',
+      title: 'Writing task',
+      section: 'Writing',
+      content: { prompt: [{ type: 'TEXT', markdown: 'Describe your city.' }], maxWords: 150 },
+    });
+    const config = await page.request.put(`${origin}/api/admin/courses/${course.id}/lessons/${examLessonId}/exam-config`, {
+      headers: { Origin: origin },
+      data: {
+        sections: [{ name: 'Listening', minutes: 10 }, { name: 'Reading', minutes: 10 }, { name: 'Writing', minutes: 10 }],
+        scoreScale: 'IELTS_BAND',
+        scoreTable: { Listening: [{ min: 0, score: 0 }, { min: 1, score: 5 }, { min: 2, score: 7 }], Reading: [{ min: 0, score: 0 }, { min: 1, score: 6 }] },
+      },
+    });
+    expect(config.ok(), await config.text()).toBeTruthy();
+  }
   await post(`/courses/${course.id}/publish`, {});
   const batch = await page.request.post(`${origin}/api/admin/code-batches`, {
     headers: { Origin: origin },
@@ -74,7 +115,7 @@ export async function studentWithCourse(page: Page, browser: Browser, questions 
   await student.getByRole('button', { name: 'Đăng nhập' }).click();
   await student.getByLabel(/Tôi đồng ý/).check();
   await student.getByRole('button', { name: 'Kích hoạt', exact: true }).click();
-  return { center, student, home, email };
+  return { center, student, home, email, courseId: course.id as string, examLessonId };
 }
 
 /** Làm đúng hết các câu của bài đầu (khoá của `studentWithCourse`) tới màn hoàn thành. */

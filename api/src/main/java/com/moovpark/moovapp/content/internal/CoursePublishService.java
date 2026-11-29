@@ -25,8 +25,8 @@ class CoursePublishService {
 
     /** Phiên bản của chính định dạng snapshot, để player sau này đọc được cả bản cũ khi định dạng đổi. */
     // 2: mỗi bài học có danh sách `activities` kèm nội dung đầy đủ (có đáp án). Bản 1 chưa có bài tập.
-    /** 7: loại bài {@code CODE_GRID} (lập trình Robot, B24: lưới, khối cho phép, lời giải mẫu). 6: bài tập có {@code hintEnabled} (Auto-Hint, B18; bài lưu trước đó coi là tắt). 5: thẻ từ vựng có {@code id}, {@code phonetic}, {@code example} (B14; bài lưu trước B14 chưa có id thì id suy từ mặt trước lúc đọc). 4: thêm {@code world} (V27). 3: giờ làm bài và phần của đề thi. */
-    private static final int SNAPSHOT_SCHEMA = 7;
+    /** 8: loại bài {@code PASSAGE} và cấu hình đề thi của bài học EXAM ({@code sectionMinutes}, {@code scoreScale}, {@code scoreTable}, B25). 7: loại bài {@code CODE_GRID} (lập trình Robot, B24: lưới, khối cho phép, lời giải mẫu). 6: bài tập có {@code hintEnabled} (Auto-Hint, B18; bài lưu trước đó coi là tắt). 5: thẻ từ vựng có {@code id}, {@code phonetic}, {@code example} (B14; bài lưu trước B14 chưa có id thì id suy từ mặt trước lúc đọc). 4: thêm {@code world} (V27). 3: giờ làm bài và phần của đề thi. */
+    private static final int SNAPSHOT_SCHEMA = 8;
 
     record PublishResult(int version, Instant publishedAt) {
     }
@@ -75,6 +75,8 @@ class CoursePublishService {
                 }
             }
         }
+        Map<UUID, ExamConfigService.Config> examConfigs = loadExamConfigs(courseId);
+        checkExamConfigs(draft, examConfigs);
         if (!draft.hasUnpublishedChanges()) {
             throw new ApiException(HttpStatus.CONFLICT, "NOTHING_TO_PUBLISH", "Không có thay đổi nào chưa xuất bản.");
         }
@@ -86,7 +88,7 @@ class CoursePublishService {
                         VALUES (:center, :course, :version, CAST(:snapshot AS jsonb), :actor)
                         RETURNING id""")
                 .param("center", centerId).param("course", courseId).param("version", version)
-                .param("snapshot", snapshotJson(draft, loadActivities(courseId))).param("actor", actorStaffId).query(UUID.class).single();
+                .param("snapshot", snapshotJson(draft, loadActivities(courseId), examConfigs)).param("actor", actorStaffId).query(UUID.class).single();
         // Media của bản này: xoá media đang nằm trong bản MỚI NHẤT bị chặn (MEDIA_IN_USE), media chỉ còn ở bản cũ thì xoá được.
         jdbc.sql("""
                         INSERT INTO course_version_media (version_id, media_id)
@@ -102,6 +104,70 @@ class CoursePublishService {
                         "lessons", draft.modules().stream().mapToInt(m -> m.lessons().size()).sum(),
                         "activities", draft.modules().stream().flatMap(m -> m.lessons().stream()).mapToInt(l -> l.activities().size()).sum()));
         return new PublishResult(version, publishedAt);
+    }
+
+    /** Cấu hình của các bài học EXAM của khoá (một câu SELECT). */
+    private Map<UUID, ExamConfigService.Config> loadExamConfigs(UUID courseId) {
+        Map<UUID, ExamConfigService.Config> out = new LinkedHashMap<>();
+        jdbc.sql("SELECT id, section_minutes::text AS minutes, score_scale, score_table::text AS tbl FROM lessons WHERE course_id = :course AND kind = 'EXAM'")
+                .param("course", courseId)
+                .query((rs, i) -> {
+                    try {
+                        List<ExamConfigService.SectionTime> minutes = rs.getString("minutes") == null ? List.of()
+                                : json.readValue(rs.getString("minutes"), new com.fasterxml.jackson.core.type.TypeReference<List<ExamConfigService.SectionTime>>() {
+                                });
+                        Map<String, List<ExamConfigService.Row>> table = rs.getString("tbl") == null ? Map.of()
+                                : json.readValue(rs.getString("tbl"), new com.fasterxml.jackson.core.type.TypeReference<LinkedHashMap<String, List<ExamConfigService.Row>>>() {
+                                });
+                        out.put(rs.getObject("id", UUID.class), new ExamConfigService.Config(minutes, rs.getString("score_scale"), table));
+                    } catch (JsonProcessingException e) {
+                        throw new IllegalStateException("Cấu hình đề thi đã lưu không đọc được", e);
+                    }
+                    return null;
+                }).list();
+        return out;
+    }
+
+    /**
+     * Đề có giờ theo phần: mọi bài tập phải thuộc một phần, và các phần phải khớp đúng với tên phần có giờ (thiếu thì có phần không có đồng hồ, thừa thì có giờ của phần
+     * không tồn tại). Bảng quy đổi chỉ cho phần có trong đề. Kiểm lúc xuất bản vì bản xuất bản sai thì không sửa được (course_versions bất biến).
+     *
+     * @throws ApiException 409 {@code EXAM_CONFIG_MISMATCH}
+     */
+    private static void checkExamConfigs(CourseTreeService.CourseTree draft, Map<UUID, ExamConfigService.Config> configs) {
+        for (CourseTreeService.ModuleNode module : draft.modules()) {
+            for (CourseTreeService.LessonNode lesson : module.lessons()) {
+                ExamConfigService.Config config = configs.get(lesson.id());
+                if (config == null) {
+                    continue;
+                }
+                java.util.Set<String> sections = new java.util.LinkedHashSet<>();
+                boolean general = false;
+                for (CourseTreeService.ActivityNode activity : lesson.activities()) {
+                    if (activity.section() == null) {
+                        general = true;
+                    } else {
+                        sections.add(activity.section());
+                    }
+                }
+                if (!config.sections().isEmpty()) {
+                    if (general) {
+                        throw mismatch(lesson.title(), "đề có giờ theo phần thì mọi bài tập phải thuộc một phần");
+                    }
+                    // Đúng cả tên lẫn THỨ TỰ: học sinh làm các phần theo thứ tự của danh sách giờ, còn bài tập hiện theo thứ tự soạn.
+                    if (!List.copyOf(sections).equals(config.sections().stream().map(ExamConfigService.SectionTime::name).toList())) {
+                        throw mismatch(lesson.title(), "các phần có giờ phải khớp đúng, theo đúng thứ tự, với các phần của bài tập (" + String.join(", ", sections) + ")");
+                    }
+                }
+                if (!sections.containsAll(config.scoreTable().keySet())) {
+                    throw mismatch(lesson.title(), "bảng quy đổi có phần không tồn tại trong đề");
+                }
+            }
+        }
+    }
+
+    private static ApiException mismatch(String lessonTitle, String detail) {
+        return new ApiException(HttpStatus.CONFLICT, "EXAM_CONFIG_MISMATCH", "Đề thi \"" + lessonTitle + "\": " + detail + ".");
     }
 
     /** Nội dung đầy đủ (có đáp án) của mọi bài tập của khoá, theo bài học. Một câu SELECT cho cả khoá. */
@@ -128,14 +194,14 @@ class CoursePublishService {
         return byLesson;
     }
 
-    private String snapshotJson(CourseTreeService.CourseTree draft, Map<UUID, List<Map<String, Object>>> activities) {
+    private String snapshotJson(CourseTreeService.CourseTree draft, Map<UUID, List<Map<String, Object>>> activities, Map<UUID, ExamConfigService.Config> examConfigs) {
         Map<String, Object> snapshot = new LinkedHashMap<>();
         snapshot.put("schema", SNAPSHOT_SCHEMA);
         snapshot.put("courseId", draft.id());
         snapshot.put("title", draft.title());
         snapshot.put("description", draft.description());
         snapshot.put("world", draft.world());
-        snapshot.put("modules", draft.modules().stream().map(m -> module(m, activities)).toList());
+        snapshot.put("modules", draft.modules().stream().map(m -> module(m, activities, examConfigs)).toList());
         try {
             return json.writeValueAsString(snapshot);
         } catch (JsonProcessingException e) {
@@ -143,7 +209,7 @@ class CoursePublishService {
         }
     }
 
-    private static Map<String, Object> module(CourseTreeService.ModuleNode module, Map<UUID, List<Map<String, Object>>> activities) {
+    private static Map<String, Object> module(CourseTreeService.ModuleNode module, Map<UUID, List<Map<String, Object>>> activities, Map<UUID, ExamConfigService.Config> examConfigs) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("id", module.id());
         out.put("title", module.title());
@@ -153,6 +219,12 @@ class CoursePublishService {
             l.put("title", lesson.title());
             l.put("kind", lesson.kind());
             l.put("timeLimitMinutes", lesson.timeLimitMinutes());
+            ExamConfigService.Config config = examConfigs.get(lesson.id());
+            if (config != null) {
+                l.put("sectionMinutes", config.sections());
+                l.put("scoreScale", config.scoreScale());
+                l.put("scoreTable", config.scoreTable());
+            }
             l.put("activities", activities.getOrDefault(lesson.id(), List.of()));
             return l;
         }).toList();

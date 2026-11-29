@@ -15,6 +15,8 @@ export const STUDENT_ME_KEY = ['student', 'me'] as const;
 export function useStudentMe() {
   return useQuery({
     queryKey: STUDENT_ME_KEY,
+    // Mất mạng (U17): chạy để lỗi NETWORK tới tay, không bị TanStack tạm dừng mãi (mở app ngoại tuyến thì dùng em đã nhớ, `useOfflineStudentId`).
+    networkMode: 'always',
     queryFn: async (): Promise<StudentSession | null> => {
       try {
         return await api.get<StudentSession>('/api/student/auth/me');

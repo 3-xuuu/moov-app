@@ -19,7 +19,7 @@ import { useIssueOptions } from './issueOptions';
 /** `centersOnly`: không hiện ở trung tâm MOOV (kho giáo trình: nó soạn khoá kho, không thêm khoá kho vào app). */
 type NavItem = {
   href: string;
-  label: 'overview' | 'courses' | 'library' | 'media' | 'codes' | 'students' | 'teachers' | 'wallet' | 'branding' | 'directory';
+  label: 'overview' | 'courses' | 'library' | 'media' | 'codes' | 'students' | 'writings' | 'teachers' | 'wallet' | 'branding' | 'directory';
   icon: () => ReactNode;
   minRole: CenterRole;
   centersOnly?: boolean;
@@ -31,6 +31,7 @@ const NAV: NavItem[] = [
   { href: '/admin/library', label: 'library', icon: LibraryIcon, minRole: 'TEACHER', centersOnly: true },
   { href: '/admin/codes', label: 'codes', icon: TicketIcon, minRole: 'TEACHER' },
   { href: '/admin/students', label: 'students', icon: StudentIcon, minRole: 'TEACHER', centersOnly: true },
+  { href: '/admin/exam-writings', label: 'writings', icon: ListIcon, minRole: 'TEACHER', centersOnly: true },
   { href: '/admin/teachers', label: 'teachers', icon: UsersIcon, minRole: 'OWNER' },
   // Trung tâm MOOV không dùng credit (api 404 WALLET_NOT_FOUND).
   { href: '/admin/wallet', label: 'wallet', icon: WalletIcon, minRole: 'OWNER', centersOnly: true },

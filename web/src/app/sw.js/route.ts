@@ -24,6 +24,35 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting();
 });
+// Thông báo đẩy (B26). Nội dung do api mã hoá (RFC 8291), trình duyệt giải mã sẵn; chỉ có chữ, không có dữ liệu nhạy cảm.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = {}; }
+  const title = typeof data.title === 'string' && data.title ? data.title : 'Moov App';
+  // Chỉ nhận đường dẫn trong chính app: không bao giờ mở URL ngoài từ nội dung thông báo.
+  const path = typeof data.url === 'string' && data.url.startsWith('/') && !data.url.startsWith('//') ? data.url : '/';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: typeof data.body === 'string' ? data.body : '',
+    tag: typeof data.tag === 'string' ? data.tag : undefined,
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    data: { url: path },
+  }));
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of all) {
+      if (new URL(client.url).origin !== self.location.origin) continue;
+      await client.focus();
+      try { await client.navigate(target); } catch (e) { /* trang cũ không điều hướng được: vẫn đã đưa app lên */ }
+      return;
+    }
+    await self.clients.openWindow(target);
+  })());
+});
 const cacheable = (url) =>
   url.origin === self.location.origin &&
   (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/site/') || /^\\/(icon-|apple-touch-icon|favicon)/.test(url.pathname));

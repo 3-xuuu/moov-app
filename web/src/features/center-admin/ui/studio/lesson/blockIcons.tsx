@@ -15,6 +15,7 @@ const ICONS: Record<ActivityType, () => ReactNode> = {
   WRITING: BookIcon,
   SPEAKING: MicIcon,
   CODE_GRID: SwordsIcon,
+  PASSAGE: BookIcon,
 };
 
 export function BlockIcon({ type }: { type: ActivityType }) {

@@ -211,7 +211,14 @@
     "QUESTION_OPTIONS_DUPLICATE": "Hai đáp án giống nhau. Mỗi đáp án phải khác nhau.",
     "CSV_EMPTY": "File không có câu hỏi nào.",
     "CSV_TOO_LARGE": "File quá lớn.",
-    "CSV_TOO_MANY_ROWS": "Mỗi lần nhập tối đa 500 câu."
+    "CSV_TOO_MANY_ROWS": "Mỗi lần nhập tối đa 500 câu.",
+    "EXAM_SECTION_LOCKED": "Phần này đã khoá hoặc chưa tới giờ làm.",
+    "EXAM_NOT_SECTIONED": "Đề này không chia phần.",
+    "EXAM_LAST_SECTION": "Đây là phần cuối. Hãy nộp bài.",
+    "EXAM_CONFIG_INVALID": "Cấu hình đề thi chưa hợp lệ. Kiểm tra giờ các phần và bảng quy đổi điểm.",
+    "EXAM_CONFIG_MISMATCH": "Các phần có giờ hoặc bảng quy đổi chưa khớp với các phần của bài tập trong đề.",
+    "WRITING_NOT_FOUND": "Không tìm thấy bài viết cần chấm.",
+    "GRADE_INVALID": "Điểm hoặc nhận xét không hợp lệ cho thang của đề."
   },
   "platform": {
     "title": "Moov App",
@@ -348,6 +355,7 @@
       "another": "Nhập mã khác",
       "signedInAs": "Đang đăng nhập: {contact}",
       "signOut": "Đổi tài khoản",
+      "signOutPending": "Còn {count} bài làm lúc mất mạng chưa gửi được. Đăng xuất sẽ xoá chúng. Vẫn đăng xuất?",
       "bubbleCode": "Chào em! Thẻ này mở một khoá học mới.",
       "bubbleHello": "Chào em! Đăng nhập để bắt đầu nhé.",
       "codeReady": "Mã trên thẻ đã điền sẵn",
@@ -484,7 +492,8 @@
         "DIALOGUE": "Hội thoại",
         "WRITING": "Bài viết",
         "SPEAKING": "Luyện nói",
-        "CODE_GRID": "Lập trình Robot"
+        "CODE_GRID": "Lập trình Robot",
+        "PASSAGE": "Bài đọc"
       },
       "complete": {
         "title": "Hoàn thành bài học!",
@@ -553,6 +562,7 @@
         "step": "Từng bước",
         "reset": "Làm lại",
         "orphans": "{count, plural, other {# khối chưa nối vào khối bắt đầu nên không chạy.}}",
+        "emptyBlocks": "{count, plural, other {# khối lặp hoặc rẽ nhánh còn trống. Kéo khối vào trong rồi mới chạy được.}}",
         "record": "Kỷ lục của trung tâm: {blocks} khối",
         "workspace": "Vùng kéo thả khối lệnh",
         "reason": {
@@ -568,7 +578,24 @@
         "coins": "Nhặt {coins}/{total} xu",
         "reached": "Robot đã về đích!",
         "missingCoins": "Còn xu chưa nhặt, thử lại để được thêm sao."
-      }
+      },
+      "passage": {
+        "multipleHint": "Chọn tất cả đáp án đúng.",
+        "right": "Em chọn đúng",
+        "wrong": "Em chọn",
+        "missed": "Đáp án đúng",
+        "tfng": {
+          "TRUE": "Đúng (True)",
+          "FALSE": "Sai (False)",
+          "NOT_GIVEN": "Không có thông tin (Not Given)"
+        },
+        "fillLabel": "Điền vào chỗ trống: {prompt}",
+        "acceptedAnswers": "Đáp án chấp nhận: {answers}",
+        "score": "Đúng {right}/{total} câu"
+      },
+      "queuedTitle": "Đã lưu trên máy",
+      "queuedText": "Có mạng sẽ tự gửi và tính điểm.",
+      "submitOffline": "Lưu bài, làm tiếp"
     },
     "worlds": {
       "sky": "Vườn Trên Mây",
@@ -663,7 +690,8 @@
       "aiCreditLabel": "AI Credit",
       "worlds": "Thế giới",
       "shop": "Cửa hàng",
-      "arena": "Đấu trường"
+      "arena": "Đấu trường",
+      "exams": "Phòng thi"
     },
     "me": {
       "title": "Em",
@@ -676,6 +704,7 @@
       "settings": "Cài đặt",
       "language": "Ngôn ngữ",
       "signOut": "Đăng xuất",
+      "signOutPending": "Còn {count} bài làm lúc mất mạng chưa gửi được. Đăng xuất sẽ xoá chúng. Vẫn đăng xuất?",
       "profile": "Hồ sơ",
       "shop": "Cửa hàng",
       "shopHint": "Dùng năng lượng đổi trang phục, khung và theme",
@@ -690,7 +719,9 @@
       "leaderboard": "Bảng xếp hạng",
       "leaderboardHint": "Xem em đứng thứ mấy tuần này",
       "refer": "Rủ bạn cùng học",
-      "referHint": "Cả hai cùng nhận năng lượng"
+      "referHint": "Cả hai cùng nhận năng lượng",
+      "exams": "Phòng thi",
+      "examsHint": "Đề thi Cambridge, IELTS, TOEIC"
     },
     "map": {
       "path": "Đường học",
@@ -757,10 +788,12 @@
     },
     "pwa": {
       "offlineTitle": "Mất mạng",
-      "offlineText": "Đáp án vẫn giữ trên máy. Có mạng thì em bấm nộp lại.",
+      "offlineText": "Em vẫn làm bài được. Đáp án đã lưu trên máy, có mạng sẽ tự gửi.",
       "updateTitle": "Có bản mới của app",
       "updateText": "Tải lại sau khi xong câu này.",
-      "reload": "Tải lại"
+      "reload": "Tải lại",
+      "pending": "{n} bài đang chờ gửi",
+      "syncingTitle": "Đang gửi bài em làm lúc mất mạng"
     },
     "exam": {
       "title": "Đề thi",
@@ -816,7 +849,27 @@
         "wrong": "Sai",
         "blank": "Bỏ trống",
         "waiting": "Chờ chấm"
-      }
+      },
+      "nextSection": "Nộp phần này, sang phần kế",
+      "nextSectionTitle": "Sang phần kế?",
+      "nextSectionText": "Phần này sẽ khoá, em không quay lại được. Còn {n} câu chưa làm.",
+      "nextSectionNoBlank": "Phần này sẽ khoá, em không quay lại được.",
+      "stay": "Ở lại phần này",
+      "goNext": "Sang phần kế",
+      "sectionEnded": "Hết giờ phần này, đang sang phần kế…",
+      "planLabel": "Các phần của đề",
+      "sectionDone": "đã xong",
+      "sectionCurrent": "đang làm",
+      "sectionUpcoming": "chưa tới",
+      "bandTitle": "Band tổng",
+      "scaledTitle": "Điểm tổng",
+      "skills": "Điểm từng kỹ năng",
+      "pendingSkill": "Chờ chấm",
+      "noScale": "Không quy điểm",
+      "teacherComment": "Nhận xét của giáo viên",
+      "teacherScore": "Điểm: {score}",
+      "writingPendingNote": "Điểm tổng sẽ có sau khi giáo viên chấm bài viết.",
+      "scalePending": "Chờ giáo viên chấm Writing"
     },
     "nickname": {
       "label": "Biệt danh",
@@ -1401,6 +1454,38 @@
         "COMPLETED": "Đã học bài đầu · cả hai đã nhận thưởng"
       },
       "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập."
+    },
+    "exams": {
+      "title": "Phòng thi",
+      "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập.",
+      "signIn": "Đăng nhập",
+      "track": {
+        "CAMBRIDGE": "Cambridge",
+        "IELTS_TOEIC": "IELTS · TOEIC"
+      },
+      "empty": "Chưa có đề nào ở nhóm này. Đề xuất hiện khi trung tâm xuất bản khoá có đề thi.",
+      "minutes": "{n} phút",
+      "minutesShort": "{n} phút",
+      "inProgress": "Em đang làm dở đề này.",
+      "lastAt": "Lần gần nhất: {date}",
+      "band": "Band {score}",
+      "scaled": "{score} điểm",
+      "pendingWriting": "Chờ giáo viên chấm Writing",
+      "points": "{earned}/{total} điểm",
+      "neverTaken": "Em chưa làm đề này.",
+      "open": "Xem đề",
+      "retake": "Thi lại",
+      "resume": "Làm tiếp"
+    },
+    "push": {
+      "title": "Thông báo trên máy",
+      "offHint": "Báo khi có bài học mới, lên hạng hay khoá sắp hết hạn. Em chỉ bật khi muốn.",
+      "onHint": "Đã bật trên trình duyệt này.",
+      "iosInstall": "Trên iPhone, cài app ra màn hình chính (Chia sẻ, rồi Thêm vào Màn hình chính) để nhận thông báo.",
+      "denied": "Thông báo đang bị chặn. Mở cài đặt của trình duyệt để cho phép lại.",
+      "failed": "Chưa bật được thông báo. Thử lại sau nhé.",
+      "enable": "Bật thông báo",
+      "disable": "Tắt"
     }
   },
   "moovAdmin": {
@@ -2012,7 +2097,8 @@
       "directory": "Danh bạ",
       "library": "Kho Moov",
       "students": "Học sinh",
-      "wallet": "Ví & Thanh toán"
+      "wallet": "Ví & Thanh toán",
+      "writings": "Chấm bài viết"
     },
     "role": {
       "OWNER": "Chủ trung tâm",
@@ -2703,7 +2789,8 @@
       "DIALOGUE": "Hội thoại",
       "WRITING": "Bài viết",
       "SPEAKING": "Luyện nói",
-      "CODE_GRID": "Lập trình Robot"
+      "CODE_GRID": "Lập trình Robot",
+      "PASSAGE": "Bài đọc kèm câu hỏi"
     },
     "activityEditor": {
       "problem": {
@@ -2727,7 +2814,14 @@
         "gridSampleEmpty": "Chưa có lời giải mẫu: kéo khối vào dưới khối bắt đầu.",
         "gridSampleBlocks": "Lời giải mẫu dùng khối không nằm trong danh sách khối được dùng.",
         "gridSampleLimit": "Lời giải mẫu dùng nhiều khối hơn số khối tối đa.",
-        "gridUnsolvable": "Lời giải mẫu chưa giải được bài: phải về đích và nhặt đủ xu. Bấm Chạy thử để xem."
+        "gridUnsolvable": "Lời giải mẫu chưa giải được bài: phải về đích và nhặt đủ xu. Bấm Chạy thử để xem.",
+        "passageCount": "Bài đọc cần từ 1 đến 15 câu hỏi.",
+        "passagePrompt": "Câu {n} chưa có nội dung.",
+        "passageOption": "Câu {n} cần từ 2 đến 6 đáp án và không để trống.",
+        "passageNoCorrect": "Câu {n} cần chọn ít nhất một đáp án đúng.",
+        "passageOneCorrect": "Câu {n} chọn một đáp án chỉ được có đúng một đáp án đúng.",
+        "passageDuplicate": "Câu {n} có hai đáp án giống nhau.",
+        "passageFill": "Câu {n} (điền từ) cần ít nhất một đáp án chấp nhận được."
       },
       "back": "← Về khoá học",
       "unreadable": "Không đọc được nội dung bài tập này. Hãy tải lại trang.",
@@ -2895,6 +2989,34 @@
         "pickBlocksFirst": "Hãy chọn ít nhất một khối được dùng để soạn lời giải.",
         "test": "Chạy thử lời giải mẫu",
         "testBoardLabel": "Kết quả chạy thử lời giải mẫu"
+      },
+      "passage": {
+        "blocks": "Bài đọc hay bài nghe",
+        "pointsHint": "Điểm của bài chia theo tỉ lệ câu đúng. Để mỗi câu 1 điểm (đề IELTS, TOEIC quy đổi theo điểm thô), hãy đặt điểm của bài bằng {n}.",
+        "questions": "Câu hỏi ({n}/{max})",
+        "question": "Câu {n}",
+        "kind": "Dạng câu hỏi",
+        "kinds": {
+          "MCQ": "Trắc nghiệm",
+          "TFNG": "True / False / Not Given",
+          "FILL": "Điền từ"
+        },
+        "prompt": "Nội dung câu hỏi",
+        "multiple": "Chọn nhiều đáp án (phải chọn đúng và đủ)",
+        "option": "Đáp án {letter}",
+        "correct": "Đúng",
+        "removeOption": "Xoá đáp án {letter}",
+        "addOption": "Thêm đáp án",
+        "tfngAnswer": "Đáp án đúng",
+        "tfng": {
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
+        },
+        "fillAnswers": "Đáp án chấp nhận được",
+        "fillAnswersHint": "Mỗi dòng một đáp án. Không phân biệt hoa thường trừ khi tick bên dưới.",
+        "caseSensitive": "Phân biệt chữ hoa, chữ thường",
+        "addQuestion": "Thêm câu hỏi"
       }
     },
     "directory": {
@@ -3245,7 +3367,32 @@
       "addQuestion": "Thêm câu",
       "renameHint": "Đổi tên phần hay chuyển câu sang phần khác: mở câu và sửa ô Phần.",
       "material": "Tài liệu",
-      "notGraded": "Không chấm"
+      "notGraded": "Không chấm",
+      "config": {
+        "title": "Giờ theo phần và thang điểm",
+        "subtitle": "Dành cho đề IELTS, TOEIC: làm lần lượt từng phần với đồng hồ riêng, và quy điểm thô của từng phần sang điểm thang.",
+        "noSections": "Đề chưa có phần nào. Thêm phần và câu hỏi trước (mỗi phần là một kỹ năng, ví dụ Listening, Reading, Writing).",
+        "loadFailed": "Không tải được cấu hình đề.",
+        "timed": "Đề chia phần: mỗi phần một đồng hồ riêng",
+        "timedHint": "Học sinh làm từng phần theo thứ tự, hết giờ phần nào là khoá phần đó, không quay lại được. Giờ cả đề là tổng giờ các phần. Thứ tự phần là thứ tự các phần ở dưới.",
+        "generalWarning": "Đề có câu chưa thuộc phần nào. Đề chia phần thì mọi câu phải thuộc một phần.",
+        "minutesUnit": "phút",
+        "minutesInvalid": "Giờ của phần \"{name}\" phải là số nguyên từ 1 đến 300.",
+        "totalTooLong": "Tổng giờ các phần không quá 300 phút.",
+        "scale": "Thang điểm",
+        "scales": {
+          "NONE": "Chỉ điểm thô",
+          "IELTS_BAND": "IELTS (band 0 đến 9)",
+          "TOEIC_SCALED": "TOEIC (điểm thang, bội của 5)"
+        },
+        "tableHintIelts": "Mỗi dòng: điểm thô, band. Dòng đầu phải bắt đầu từ 0. Điểm thô nhận band của dòng có điểm thô lớn nhất không vượt nó. Phần Writing không cần bảng: giáo viên chấm band. Phần không có bảng và không có bài viết (ví dụ Speaking) không quy điểm.",
+        "tableHintToeic": "Mỗi dòng: điểm thô, điểm thang (0 đến 495, bội của 5). Dòng đầu phải bắt đầu từ 0.",
+        "tableFor": "Bảng quy đổi của phần {name}",
+        "tablePlaceholder": "0, 0\n10, 4.5\n20, 6.0",
+        "tableLine": "Bảng của phần \"{name}\": dòng {line} không đúng dạng \"điểm thô, điểm thang\".",
+        "save": "Lưu cấu hình",
+        "saved": "Đã lưu. Xuất bản lại để học sinh thấy thay đổi."
+      }
     },
     "aiGenerate": {
       "breadcrumb": "Đường dẫn",
@@ -3473,6 +3620,40 @@
       "starting": "Đang gửi…",
       "retry": "Thử dịch lại",
       "restart": "Dịch lại"
+    },
+    "writings": {
+      "title": "Chấm bài viết",
+      "subtitle": "Bài viết học sinh đã nộp trong đề thi (IELTS, TOEIC...). Chấm điểm theo thang của đề; học sinh thấy điểm và nhận xét, điểm tổng của đề tính lại sau khi chấm.",
+      "status": {
+        "PENDING": "Chờ chấm",
+        "GRADED": "Đã chấm"
+      },
+      "emptyPending": "Không có bài viết nào chờ chấm.",
+      "emptyGraded": "Chưa chấm bài nào.",
+      "pages": "Trang",
+      "previous": "Trang trước",
+      "next": "Trang sau",
+      "pageOf": "Trang {page} / {pages}",
+      "unknownExam": "Đề thi",
+      "noNickname": "Học sinh chưa đặt biệt danh",
+      "prompt": "Đề bài",
+      "answer": "Bài làm",
+      "words": "{n} từ",
+      "score": "Điểm ({scale})",
+      "scale": {
+        "NONE": "0 đến 100",
+        "IELTS_BAND": "band IELTS",
+        "TOEIC_SCALED": "điểm TOEIC"
+      },
+      "scaleHint": {
+        "NONE": "Số nguyên từ 0 đến 100.",
+        "IELTS_BAND": "Từ 0 đến 9, bước 0,5 (ví dụ 6,5).",
+        "TOEIC_SCALED": "Từ 0 đến 495, bội của 5."
+      },
+      "scoreInvalid": "Điểm không hợp lệ cho thang này.",
+      "comment": "Nhận xét cho học sinh (tuỳ chọn)",
+      "grade": "Lưu điểm",
+      "regrade": "Lưu điểm mới"
     }
   },
   "site": {

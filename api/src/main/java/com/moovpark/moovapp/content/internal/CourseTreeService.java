@@ -281,7 +281,17 @@ class CourseTreeService {
         if (!current.kind().equals(kind) && current.activities() > 0) {
             throw new ApiException(HttpStatus.CONFLICT, "LESSON_NOT_EMPTY", "Bài học đã có bài tập nên không đổi loại được. Tạo bài học mới hoặc xoá hết bài tập trước.");
         }
-        jdbc.sql("UPDATE lessons SET title = :title, kind = :kind, time_limit_minutes = :limit, updated_at = clock_timestamp() WHERE id = :id")
+        // Cấu hình thi (V68) chỉ có ở EXAM: đổi sang loại khác (bài học rỗng) thì xoá, không thì vi phạm ck_lessons_exam_config. Đề có giờ theo phần thì tổng giờ do các phần quyết định,
+        // không do :limit, để deadline của lần thi luôn là lúc hết giờ phần cuối.
+        jdbc.sql("""
+                        UPDATE lessons SET title = :title, kind = :kind,
+                                           time_limit_minutes = CASE WHEN kind = 'EXAM' AND :kind = 'EXAM' AND section_minutes IS NOT NULL
+                                                                     THEN (SELECT sum((s ->> 'minutes')::int) FROM jsonb_array_elements(section_minutes) s) ELSE :limit END,
+                                           section_minutes = CASE WHEN :kind = 'EXAM' THEN section_minutes END,
+                                           score_table = CASE WHEN :kind = 'EXAM' THEN score_table END,
+                                           score_scale = CASE WHEN :kind = 'EXAM' THEN score_scale ELSE 'NONE' END,
+                                           updated_at = clock_timestamp()
+                         WHERE id = :id""")
                 .param("title", title).param("kind", kind)
                 .param("limit", examMinutes(kind, timeLimitMinutes, current.kind().equals(kind) ? current.timeLimit() : null)).param("id", lessonId).update();
         touch(courseId);

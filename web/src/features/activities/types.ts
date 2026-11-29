@@ -24,7 +24,17 @@ export type Activity =
   | { type: 'DIALOGUE'; partnerName: string; turns: DialogueTurn[] }
   | { type: 'WRITING'; prompt: Block[]; maxWords: number | null }
   | { type: 'SPEAKING'; prompt: Block[]; sentences: { id: string; text: string; audioUrl: string | null }[] }
-  | { type: 'CODE_GRID'; prompt: Block[]; rows: string[]; allowedBlocks: BlockType[]; maxBlocks: number; starBlocks: number };
+  | { type: 'CODE_GRID'; prompt: Block[]; rows: string[]; allowedBlocks: BlockType[]; maxBlocks: number; starBlocks: number }
+  | { type: 'PASSAGE'; blocks: Block[]; questions: PassageQuestion[] };
+
+/** Câu con của bài đọc (B25) đã bỏ đáp án: trắc nghiệm (một hay nhiều đáp án), True/False/Not Given, hoặc điền từ. */
+export type PassageQuestion =
+  | { id: string; kind: 'MCQ'; prompt: string; multiple: boolean; options: { id: string; text: string }[] }
+  | { id: string; kind: 'TFNG'; prompt: string }
+  | { id: string; kind: 'FILL'; prompt: string };
+
+/** Câu trả lời của một câu con: {@code {optionIds}} (MCQ), {@code {value}} (TFNG: TRUE, FALSE, NOT_GIVEN) hoặc {@code {text}} (FILL). */
+export type PassagePick = { optionIds: string[] } | { value: string } | { text: string };
 
 /** Lượt hội thoại đã bỏ đáp án: lời nhân vật công khai; lượt của học sinh chỉ có các câu chọn (không có cờ đúng). */
 export type DialogueTurn =
@@ -42,7 +52,8 @@ export type Answer =
   | { value: number }
   | { choices: Record<string, string> }
   | { text: string }
-  | { program: ProgramNode[] };
+  | { program: ProgramNode[] }
+  | { answers: Record<string, PassagePick> };
 
 /** Phản hồi sau khi nộp: đáp án đúng và lời giải chỉ có ở đây. `results` là đúng sai từng chỗ (FILL_BLANK, MATCH, ORDER). */
 export type Feedback = {
@@ -178,6 +189,21 @@ export function parseActivity(type: string | undefined, content: unknown): Activ
         ? { type, prompt, rows, allowedBlocks: allowed, maxBlocks: content.maxBlocks, starBlocks: content.starBlocks }
         : null;
     }
+    case 'PASSAGE': {
+      const blocks = list(content.blocks, parseBlock);
+      const questions = list(content.questions, (entry): PassageQuestion | null => {
+        if (!isRecord(entry)) return null;
+        const id = str(entry.id);
+        const prompt = str(entry.prompt);
+        if (id === null || prompt === null) return null;
+        if (entry.kind === 'MCQ') {
+          const options = list(entry.options, idText);
+          return options ? { id, kind: 'MCQ', prompt, multiple: entry.multiple === true, options } : null;
+        }
+        return entry.kind === 'TFNG' || entry.kind === 'FILL' ? { id, kind: entry.kind, prompt } : null;
+      });
+      return blocks && questions ? { type, blocks, questions } : null;
+    }
     default:
       return null;
   }
@@ -251,10 +277,23 @@ export function parseAnswer(value: unknown): Answer | null {
   if (!isRecord(value)) return null;
   if (Array.isArray(value.optionIds)) return { optionIds: stringList(value.optionIds) };
   if (Array.isArray(value.answers)) return { answers: stringList(value.answers) };
+  if (isRecord(value.answers)) return { answers: parsePicks(value.answers) };
   if (Array.isArray(value.itemIds)) return { itemIds: stringList(value.itemIds) };
   if (typeof value.value === 'number') return { value: value.value };
   if (typeof value.text === 'string') return { text: value.text };
   if (isRecord(value.choices)) return { choices: stringMap(value.choices) };
   if (isRecord(value.pairs)) return { pairs: stringMap(value.pairs) };
   return Object.keys(value).length === 0 ? {} : null;
+}
+
+/** Câu trả lời đã lưu của bài đọc: chỉ giữ câu con có đúng một trong ba hình dạng. */
+function parsePicks(value: Record<string, unknown>): Record<string, PassagePick> {
+  const out: Record<string, PassagePick> = {};
+  for (const [id, pick] of Object.entries(value)) {
+    if (!isRecord(pick)) continue;
+    if (Array.isArray(pick.optionIds)) out[id] = { optionIds: stringList(pick.optionIds) };
+    else if (typeof pick.value === 'string') out[id] = { value: pick.value };
+    else if (typeof pick.text === 'string') out[id] = { text: pick.text };
+  }
+  return out;
 }

@@ -79,6 +79,7 @@ public class ActivityCodec {
             case ActivityContent.Flashcards flashcards -> checkFlashcards(flashcards);
             case ActivityContent.Speaking speaking -> checkSpeaking(speaking);
             case ActivityContent.CodeGrid grid -> checkCodeGrid(grid);
+            case ActivityContent.Passage passage -> checkPassage(passage);
         };
         return new Parsed(content, strict.valueToTree(content));
     }
@@ -254,6 +255,52 @@ public class ActivityCodec {
         requireDistinct("id thẻ", flashcards.cards().stream().map(ActivityContent.Flashcards.Card::id).toList());
         return new ActivityContent.Flashcards(flashcards.cards().stream().map(c -> new ActivityContent.Flashcards.Card(
                 c.id(), c.front().strip(), c.back().strip(), blankToNull(c.phonetic()), blankToNull(c.example()), c.imageMediaId(), c.audioMediaId())).toList());
+    }
+
+    /** Bài đọc kèm câu con (B25): id câu con không trùng, mỗi câu con chỉ có đúng các trường của dạng của nó và đủ để chấm. */
+    private ActivityContent.Passage checkPassage(ActivityContent.Passage passage) {
+        requireDistinct("id câu con", passage.questions().stream().map(ActivityContent.Passage.Question::id).toList());
+        List<ActivityContent.Passage.Question> questions = new java.util.ArrayList<>();
+        for (ActivityContent.Passage.Question q : passage.questions()) {
+            List<ActivityContent.Passage.Option> options = q.options() == null ? List.of() : q.options();
+            List<String> answers = q.answers() == null ? List.of() : q.answers().stream().map(String::strip).toList();
+            switch (q.kind()) {
+                case MCQ -> {
+                    if (options.size() < 2) {
+                        throw invalid("câu con " + q.id() + " (trắc nghiệm) cần từ 2 đến 6 đáp án");
+                    }
+                    if (q.answer() != null || !answers.isEmpty()) {
+                        throw invalid("câu con " + q.id() + " (trắc nghiệm) không có đáp án True/False hay đáp án điền từ");
+                    }
+                    requireDistinct("id đáp án của câu con " + q.id(), options.stream().map(ActivityContent.Passage.Option::id).toList());
+                    requireDistinct("nội dung đáp án của câu con " + q.id(), options.stream().map(o -> key(o.text())).toList());
+                    long correct = options.stream().filter(ActivityContent.Passage.Option::correct).count();
+                    if (correct == 0 || (!q.multiple() && correct != 1)) {
+                        throw invalid("câu con " + q.id() + (correct == 0 ? " phải có ít nhất một đáp án đúng" : " chọn một đáp án chỉ được có đúng một đáp án đúng"));
+                    }
+                }
+                case TFNG -> {
+                    if (q.answer() == null) {
+                        throw invalid("câu con " + q.id() + " (True/False/Not Given) cần đáp án đúng");
+                    }
+                    if (!options.isEmpty() || !answers.isEmpty() || q.multiple()) {
+                        throw invalid("câu con " + q.id() + " (True/False/Not Given) không có đáp án trắc nghiệm hay đáp án điền từ");
+                    }
+                }
+                case FILL -> {
+                    if (answers.isEmpty() || answers.stream().anyMatch(String::isEmpty)) {
+                        throw invalid("câu con " + q.id() + " (điền từ) cần ít nhất một đáp án chấp nhận được, không để trống");
+                    }
+                    if (!options.isEmpty() || q.answer() != null || q.multiple()) {
+                        throw invalid("câu con " + q.id() + " (điền từ) không có đáp án trắc nghiệm hay True/False");
+                    }
+                }
+            }
+            questions.add(new ActivityContent.Passage.Question(q.id(), q.kind(), q.prompt().strip(), q.kind() == ActivityContent.Passage.Kind.MCQ ? options : null,
+                    q.kind() == ActivityContent.Passage.Kind.MCQ && q.multiple(), q.answer(), q.kind() == ActivityContent.Passage.Kind.FILL ? answers : null,
+                    q.kind() == ActivityContent.Passage.Kind.FILL && q.caseSensitive()));
+        }
+        return new ActivityContent.Passage(canonicalBlocks(passage.blocks()), List.copyOf(questions), blankToNull(passage.explanation()));
     }
 
     /**

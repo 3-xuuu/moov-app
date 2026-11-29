@@ -4,7 +4,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ActivityPlayer } from '@/features/activities/ActivityPlayer';
 import { parseActivity, parseAnswer, type Answer } from '@/features/activities/types';
@@ -21,7 +21,7 @@ import { RetryNotice } from '../RetryNotice';
 import { StudentError } from '../StudentError';
 import { useStudentMe } from '../useStudentMe';
 import { isMaterial } from '@/features/activities/types';
-import { parseResult, type ExamActivity, type ExamResult, type ExamState } from './model';
+import { parseResult, parseScale, parseWriting, type ExamActivity, type ExamResult, type ExamScale, type ExamState } from './model';
 
 /**
  * Phòng thi (Figma V1-15 tới V1-17; plan mục 4.8, api B4b). Ba bước trên cùng một đường dẫn: sảnh (thông tin đề, nút bắt
@@ -35,10 +35,15 @@ export function ExamScreen({ courseId, lessonId }: { courseId: string; lessonId:
   const [state, setState] = useState<ExamState | null>(null);
   // Tên từng câu chỉ có trong đề đang làm; kết quả lúc nộp không kèm, nên giữ lại để danh sách "Từng câu" có tên.
   const [titles, setTitles] = useState<Record<string, string>>({});
-  const receive = (next: ExamState) => {
+  // Đề chia phần chỉ gửi bài của phần hiện tại: gộp tên các phần đã đi qua để danh sách "Từng câu" của kết quả có đủ tên.
+  const rememberTitles = (next: ExamState) => {
     if (next.status === 'IN_PROGRESS') {
-      setTitles(Object.fromEntries((next.sections ?? []).flatMap((section) => section.activities ?? []).map((activity) => [activity.id ?? '', activity.title ?? ''])));
+      const fresh = Object.fromEntries((next.sections ?? []).flatMap((section) => section.activities ?? []).map((activity) => [activity.id ?? '', activity.title ?? '']));
+      setTitles((old) => ({ ...old, ...fresh }));
     }
+  };
+  const receive = (next: ExamState) => {
+    rememberTitles(next);
     setState(next);
   };
   const course = useQuery({
@@ -76,7 +81,7 @@ export function ExamScreen({ courseId, lessonId }: { courseId: string; lessonId:
       </Frame>
     );
   }
-  if (state?.status === 'IN_PROGRESS') return <ExamTake courseId={courseId} initial={state} onDone={receive} />;
+  if (state?.status === 'IN_PROGRESS') return <ExamTake courseId={courseId} initial={state} onDone={receive} onView={rememberTitles} />;
   const lessons = course.data ? flattenLessons(course.data) : [];
   const item = lessons.find((entry) => entry.lesson.id === lessonId);
   // Kết quả lúc nộp không kèm tên đề: lấy từ sườn khoá.
@@ -143,13 +148,19 @@ const SAVE_DELAY = 700;
  * trả lời đủ; không chấm, không trả gì). Đồng hồ căn theo `serverNow` của api, hết giờ thì tự nộp (api cũng tự nộp lười khi
  * quá hạn, nên máy tắt giữa chừng vẫn có kết quả).
  */
-function ExamTake({ courseId, initial, onDone }: { courseId: string; initial: ExamState; onDone: (state: ExamState) => void }) {
+function ExamTake({ courseId, initial, onDone, onView }: { courseId: string; initial: ExamState; onDone: (state: ExamState) => void; onView: (state: ExamState) => void }) {
   const t = useTranslations('student.exam');
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const online = useOnline();
-  const attemptId = initial.attemptId ?? '';
-  const sections = initial.sections ?? [];
+  // Đề chia phần (B25): `view` đổi theo từng phần (api chỉ gửi bài của phần hiện tại); đề thường thì `view` luôn là `initial`.
+  const [view, setView] = useState(initial);
+  const attemptId = view.attemptId ?? '';
+  const sections = view.sections ?? [];
+  const plan = view.plan ?? null;
+  const currentIndex = view.currentSection ?? 0;
+  const currentSlot = plan ? plan[currentIndex] : null;
+  const isLastSection = !plan || currentIndex >= plan.length - 1;
   const [sectionIndex, setSectionIndex] = useState(0);
   // Đánh dấu câu để xem lại (Figma V1-16): chỉ của riêng em trên màn này, không lưu và không ảnh hưởng điểm.
   const [flagged, setFlagged] = useState<ReadonlySet<string>>(new Set());
@@ -160,7 +171,7 @@ function ExamTake({ courseId, initial, onDone }: { courseId: string; initial: Ex
       return next;
     });
   const [answered, setAnswered] = useState<Set<string>>(() => new Set(Object.keys(initial.answers ?? {})));
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<'submit' | 'next' | null>(null);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   // Câu chờ gửi theo bài: câu trả lời để lưu nháp, null để xoá nháp (em bỏ hết lựa chọn, xoá trắng bài viết).
   const pending = useRef(new Map<string, Answer | null>());
@@ -185,6 +196,22 @@ function ExamTake({ courseId, initial, onDone }: { courseId: string; initial: Ex
     timers.current.clear();
     onDoneRef.current(state);
   }, []);
+
+  /** Trạng thái mới từ api (sang phần kế, hết giờ phần): đổi phần đang hiện, nhớ câu đã lưu; đã nộp thì ra kết quả. */
+  const adopt = useCallback(
+    (state: ExamState) => {
+      if (state.status !== 'IN_PROGRESS') {
+        finish(state);
+        return;
+      }
+      Object.keys(state.answers ?? {}).forEach((id) => stored.current.add(id));
+      setAnswered((old) => new Set([...old, ...Object.keys(state.answers ?? {})]));
+      setSectionIndex(0);
+      onView(state);
+      setView(state);
+    },
+    [finish, onView],
+  );
 
   /** Gửi câu đang chờ của một bài. Trả lỗi (câu nằm chờ lại để lần sau gửi tiếp) hoặc null. Không bao giờ ném. */
   const save = useCallback(
@@ -268,20 +295,25 @@ function ExamTake({ courseId, initial, onDone }: { courseId: string; initial: Ex
     };
   }, [save]);
 
+  /** Chờ lượt đang bay và gửi nốt câu đang chờ. Còn câu nào không gửi được thì ném lỗi (không nộp, không sang phần kế). false: đã có kết quả giữa chừng. */
+  const flush = async (): Promise<boolean> => {
+    submitting.current = true;
+    timers.current.forEach((timer) => clearTimeout(timer));
+    timers.current.clear();
+    while (pending.current.size > 0 || inflight.current.size > 0) {
+      const results = await Promise.all([...inflight.current, ...[...pending.current.keys()].map((id) => save(id))]);
+      if (finished.current) return false;
+      const failed = results.find((result) => result != null);
+      if (failed) throw failed;
+    }
+    return !finished.current;
+  };
+
   const submit = useMutation({
     mutationFn: async (): Promise<ExamState | null> => {
-      submitting.current = true;
-      timers.current.forEach((timer) => clearTimeout(timer));
-      timers.current.clear();
       // Nộp chấm theo câu đã lưu: chờ lượt đang bay và gửi nốt câu đang chờ (kể cả câu em vừa đổi trong lúc chờ). Còn câu nào
       // không gửi được thì KHÔNG nộp: báo lỗi để em thử lại khi có mạng, không mất câu cuối mà không ai biết.
-      while (pending.current.size > 0 || inflight.current.size > 0) {
-        const results = await Promise.all([...inflight.current, ...[...pending.current.keys()].map((id) => save(id))]);
-        if (finished.current) return null;
-        const failed = results.find((result) => result != null);
-        if (failed) throw failed;
-      }
-      if (finished.current) return null;
+      if (!(await flush())) return null;
       return api.post<ExamState>(`/api/student/exams/${attemptId}/submit`);
     },
     onSuccess: (state) => {
@@ -291,6 +323,7 @@ function ExamTake({ courseId, initial, onDone }: { courseId: string; initial: Ex
       void queryClient.invalidateQueries({ queryKey: ['student', 'quests'] });
       void queryClient.invalidateQueries({ queryKey: ['student', 'history'] });
       void queryClient.invalidateQueries({ queryKey: ['student', 'notifications'] });
+      void queryClient.invalidateQueries({ queryKey: ['student', 'exams'] });
       if (state) finish(state);
     },
     onError: () => {
@@ -302,14 +335,67 @@ function ExamTake({ courseId, initial, onDone }: { courseId: string; initial: Ex
     },
   });
 
-  const left = useCountdown(initial.deadlineAt, initial.serverNow);
+  // Đề chia phần: nộp phần này (lưu nốt câu đang chờ) rồi sang phần kế. Phần hết giờ thì api tự khoá, hàm này không cần gọi.
+  const nextSection = useMutation({
+    mutationFn: async (): Promise<ExamState | null> => ((await flush()) ? api.post<ExamState>(`/api/student/exams/${attemptId}/sections/next`) : null),
+    onSuccess: (state) => {
+      if (state) adopt(state);
+    },
+    onError: () => {
+      pending.current.forEach((_, id) => schedule(id));
+    },
+    onSettled: () => {
+      submitting.current = false;
+    },
+  });
+
+  // Đề chia phần: đồng hồ là của phần hiện tại; phần cuối (và đề thường) hết giờ thì tự nộp.
+  const left = useCountdown(currentSlot?.endsAt ?? view.deadlineAt, view.serverNow);
   const autoSubmitted = useRef(false);
+  const advancedFor = useRef<string | null>(null);
+  const [advancing, setAdvancing] = useState(false);
+  // Vòng đọc lại trạng thái chỉ dừng khi rời màn hình; render lại (mutation đổi object) không được ngắt nó.
+  const unmounted = useRef(false);
   useEffect(() => {
-    if (left === 0 && !autoSubmitted.current) {
-      autoSubmitted.current = true;
-      submit.mutate();
+    unmounted.current = false;
+    return () => {
+      unmounted.current = true;
+    };
+  }, []);
+  const latest = useRef({ submit: submit.mutate, adopt });
+  useLayoutEffect(() => {
+    latest.current = { submit: submit.mutate, adopt };
+  });
+  useEffect(() => {
+    if (left !== 0) return;
+    if (isLastSection) {
+      if (!autoSubmitted.current) {
+        autoSubmitted.current = true;
+        latest.current.submit();
+      }
+      return;
     }
-  }, [left, submit]);
+    // Hết giờ một phần giữa đề: api đã sang phần kế (suy từ giờ). Đọc lại trạng thái; đồng hồ máy lệch vài giây thì thử lại.
+    const key = currentSlot?.endsAt ?? '';
+    if (advancedFor.current === key) return;
+    advancedFor.current = key;
+    setAdvancing(true);
+    void (async () => {
+      for (let attempt = 0; attempt < 8 && !unmounted.current; attempt++) {
+        try {
+          const state = await api.get<ExamState>(`/api/student/exams/${attemptId}`);
+          if (state.status !== 'IN_PROGRESS' || (state.currentSection ?? 0) !== currentIndex) {
+            if (!unmounted.current) latest.current.adopt(state);
+            break;
+          }
+        } catch {
+          // mất mạng: thử lại ở vòng sau
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+      if (!unmounted.current) setAdvancing(false);
+    })();
+  }, [left, isLastSection, currentSlot, currentIndex, attemptId]);
 
   const questions = sections.flatMap((section, index) => (section.activities ?? []).filter((activity) => !isMaterial(activity.type)).map((activity) => ({ activity, section: index })));
   const unanswered = questions.filter((question) => !answered.has(question.activity.id ?? '')).length;
@@ -321,10 +407,25 @@ function ExamTake({ courseId, initial, onDone }: { courseId: string; initial: Ex
         <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-3 px-4 py-3 sm:px-7">
           <div className="min-w-0 flex-1">
             <h1 className="truncate font-display text-lg font-bold lg:text-xl">{initial.lessonTitle}</h1>
-            <p className="truncate text-sm text-site-sky-text">{sectionName(sectionIndex)}</p>
+            <p className="truncate text-sm text-site-sky-text">{advancing ? t('sectionEnded') : sectionName(sectionIndex)}</p>
           </div>
           <Timer seconds={left} />
-          {sections.length > 1 ? (
+          {plan ? (
+            <ol aria-label={t('planLabel')} className="-mx-1 flex w-full gap-2 overflow-x-auto px-1 pb-1 lg:w-auto">
+              {plan.map((slot, index) => (
+                <li
+                  key={slot.name}
+                  aria-current={index === currentIndex ? 'step' : undefined}
+                  className={`flex h-11 shrink-0 items-center rounded-xl border-2 px-4 font-display text-[15px] font-bold ${
+                    index === currentIndex ? 'border-white bg-white text-site-navy' : slot.status === 'DONE' ? 'border-white/20 text-white/60' : 'border-white/30 text-white'
+                  }`}
+                >
+                  {slot.name}
+                  <span className="sr-only">{` (${t(slot.status === 'DONE' ? 'sectionDone' : slot.status === 'CURRENT' ? 'sectionCurrent' : 'sectionUpcoming')})`}</span>
+                </li>
+              ))}
+            </ol>
+          ) : sections.length > 1 ? (
             <nav aria-label={t('sections')} className="-mx-1 flex w-full gap-2 overflow-x-auto px-1 pb-1 lg:order-none lg:w-auto">
               {sections.map((entry, index) => (
                 <button
@@ -364,7 +465,7 @@ function ExamTake({ courseId, initial, onDone }: { courseId: string; initial: Ex
               <section aria-label={t('questionsLabel')} className={`flex flex-col gap-4 ${materials.length > 0 ? '' : 'lg:col-span-2 lg:mx-auto lg:w-full lg:max-w-[880px]'}`}>
                 {items.map((activity) => {
                   const number = questions.findIndex((question) => question.activity.id === activity.id) + 1;
-                  return <Question key={activity.id} number={number} courseId={courseId} activity={activity} initial={initial} answered={answered.has(activity.id ?? '')} flagged={flagged.has(activity.id ?? '')} onFlag={toggleFlag} onChange={change} />;
+                  return <Question key={activity.id} number={number} courseId={courseId} activity={activity} initial={view} answered={answered.has(activity.id ?? '')} flagged={flagged.has(activity.id ?? '')} onFlag={toggleFlag} onChange={change} />;
                 })}
                 {items.length === 0 ? <p className={`p-5 text-site-muted ${CARD}`}>{t('noQuestions')}</p> : null}
               </section>
@@ -401,36 +502,38 @@ function ExamTake({ courseId, initial, onDone }: { courseId: string; initial: Ex
         </div>
         <button
           type="button"
-          disabled={submit.isPending || !online}
-          onClick={() => (unanswered > 0 ? setConfirming(true) : submit.mutate())}
+          disabled={submit.isPending || nextSection.isPending || advancing || !online}
+          onClick={() => (isLastSection ? (unanswered > 0 ? setConfirming('submit') : submit.mutate()) : setConfirming('next'))}
           className={`${BTN_ORANGE} h-12 px-6 text-base disabled:opacity-60`}
         >
-          {online ? t('submit') : t('waitingNetwork')}
+          {online ? t(isLastSection ? 'submit' : 'nextSection') : t('waitingNetwork')}
         </button>
-        {saveError || submit.isError ? (
+        {saveError || submit.isError || nextSection.isError ? (
           <div className="w-full">
-            <Notice tone="error">{errorText(submit.error ?? saveError)}</Notice>
+            <Notice tone="error">{errorText(submit.error ?? nextSection.error ?? saveError)}</Notice>
           </div>
         ) : null}
         {confirming ? (
           <div role="alertdialog" aria-labelledby="confirm-title" className="w-full rounded-2xl bg-white p-4 text-site-ink">
             <p id="confirm-title" className="font-display text-lg font-bold">
-              {t('confirmTitle', { n: unanswered })}
+              {confirming === 'next' ? t('nextSectionTitle') : t('confirmTitle', { n: unanswered })}
             </p>
-            <p className="mt-1 text-[15px] text-site-text-2">{t('confirmText')}</p>
+            <p className="mt-1 text-[15px] text-site-text-2">{confirming === 'next' ? (unanswered > 0 ? t('nextSectionText', { n: unanswered }) : t('nextSectionNoBlank')) : t('confirmText')}</p>
             <div className="mt-3 flex gap-3">
-              <button type="button" autoFocus onClick={() => setConfirming(false)} className={`h-12 flex-1 touch-manipulation rounded-2xl border-2 border-site-lift font-display font-bold ${FOCUS}`}>
-                {t('keepGoing')}
+              <button type="button" autoFocus onClick={() => setConfirming(null)} className={`h-12 flex-1 touch-manipulation rounded-2xl border-2 border-site-lift font-display font-bold ${FOCUS}`}>
+                {confirming === 'next' ? t('stay') : t('keepGoing')}
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  setConfirming(false);
-                  submit.mutate();
+                  const mode = confirming;
+                  setConfirming(null);
+                  if (mode === 'next') nextSection.mutate();
+                  else submit.mutate();
                 }}
                 className={`h-12 flex-1 touch-manipulation rounded-2xl bg-site-orange font-display font-bold text-site-night ${FOCUS}`}
               >
-                {t('submitAnyway')}
+                {confirming === 'next' ? t('goNext') : t('submitAnyway')}
               </button>
             </div>
           </div>
@@ -592,6 +695,8 @@ function ExamResultView({
   const t = useTranslations('student.exam');
   const format = useFormatter();
   const result: ExamResult | null = parseResult(state.result);
+  const scale: ExamScale | null = parseScale(state.scale);
+  const grades = parseWriting(state.writing);
   if (!result) return <Frame courseId={courseId}><p>{t('noResult')}</p></Frame>;
   const percent = result.pointsPossible > 0 ? Math.round((result.pointsEarned / result.pointsPossible) * 100) : null;
   const sectionName = (name: string, index: number) => name || t('sectionDefault', { n: index + 1 });
@@ -618,6 +723,7 @@ function ExamResultView({
           {state.autoSubmitted ? <p className="text-sm text-site-sky-text">{t('autoSubmitted')}</p> : null}
         </div>
       </div>
+      {scale ? <ScaleCard scale={scale} /> : null}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
         <section aria-labelledby="score-title" className={`p-6 ${CARD}`}>
           <h2 id="score-title" className="sr-only">
@@ -683,6 +789,17 @@ function ExamResultView({
                       ) : null}
                     </div>
                     {item.explanation && item.answered ? <p className="mt-2 text-[15px] text-site-text">{item.explanation}</p> : null}
+                    {grades.filter((grade) => grade.activityId === item.id).map((grade) => (
+                      <div key={grade.activityId} className="mt-2 rounded-xl bg-site-paper-2 px-3 py-2 text-[15px] text-site-text">
+                        <p className="num font-display font-bold text-site-ink">{t('teacherScore', { score: grade.score })}</p>
+                        {grade.comment ? (
+                          <>
+                            <p className="mt-1 text-sm font-semibold text-site-muted">{t('teacherComment')}</p>
+                            <p>{grade.comment}</p>
+                          </>
+                        ) : null}
+                      </div>
+                    ))}
                   </li>
                 );
               })}
@@ -690,6 +807,47 @@ function ExamResultView({
         </section>
       </div>
     </div>
+  );
+}
+
+/**
+ * Điểm thang của đề IELTS hay TOEIC (B25): band hay điểm tổng ở trên, điểm từng kỹ năng thành thanh ngang bên dưới (chữ và thanh cùng nói một con số: không chỉ bằng màu).
+ * Chưa có điểm tổng vì còn bài viết chờ giáo viên chấm thì nói rõ, không hiện số suy đoán.
+ */
+function ScaleCard({ scale }: { scale: ExamScale }) {
+  const t = useTranslations('student.exam');
+  const max = scale.kind === 'IELTS_BAND' ? 9 : 495;
+  const scored = scale.sections.filter((section) => section.score !== null || section.pending);
+  return (
+    <section aria-labelledby="scale-title" className={`grid gap-5 p-6 sm:grid-cols-[minmax(0,260px)_minmax(0,1fr)] ${CARD}`}>
+      <div className="flex flex-col items-center justify-center rounded-[24px] bg-site-navy px-6 py-5 text-center text-white">
+        <h2 id="scale-title" className="font-display text-sm font-semibold text-site-sky-text">
+          {t(scale.kind === 'IELTS_BAND' ? 'bandTitle' : 'scaledTitle')}
+        </h2>
+        {scale.overall !== null ? (
+          <p className="num font-display text-6xl leading-none font-bold">{scale.overall}</p>
+        ) : (
+          <p className="mt-2 font-display text-lg font-bold">{t('scalePending')}</p>
+        )}
+        {scale.pendingWriting ? <p className="mt-2 text-sm text-site-sky-text">{t('writingPendingNote')}</p> : null}
+      </div>
+      <div>
+        <h3 className="font-display text-base font-bold text-site-ink">{t('skills')}</h3>
+        <ul className="mt-3 flex flex-col gap-3">
+          {scored.map((section, index) => (
+            <li key={section.name || index} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+              <span className="font-display font-bold text-site-ink">{section.name || t('sectionDefault', { n: index + 1 })}</span>
+              <span className="num font-display text-[15px] font-bold text-site-text-2">{section.pending ? t('pendingSkill') : section.score}</span>
+              {!section.pending && section.score !== null ? (
+                <div className="col-span-2">
+                  <ProgressBar done={section.score} total={max} label={section.name} trackClass="h-3 bg-site-lift" fillClass="bg-site-green" />
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
 

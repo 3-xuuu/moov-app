@@ -13,11 +13,14 @@ import { DevicesPanel } from '../DevicesPanel';
 import { setSfxEnabled, useSfxEnabled } from '../fx/sfx';
 import { STUDENT_ME_KEY, useStudentMe } from '../useStudentMe';
 import { centerName, useCenterHome } from './centerLinks';
-import { BellIcon, CheckIcon, ChevronRightIcon, ExternalIcon, GlobeIcon, LogOutIcon, VolumeIcon } from './icons';
+import { BellIcon, CheckIcon, ChevronRightIcon, ClipboardIcon, ExternalIcon, GlobeIcon, LogOutIcon, VolumeIcon } from './icons';
 import { useUnreadCount } from './notifications';
 import { useStudentCenters, useStudentProgress, type StudentCenter } from './queries';
 import { CARD, FOCUS } from './styles';
 import { StudentAvatar } from './StudentAvatar';
+import { clearOffline, confirmSignOut } from '../../offline/sync';
+import { PushCard } from '../../push/PushCard';
+import { disablePush } from '../../push/pushClient';
 
 /** Tên mỗi ngôn ngữ viết bằng chính ngôn ngữ đó. */
 const LANGUAGE_NAMES: Record<Locale, string> = { vi: 'Tiếng Việt', en: 'English' };
@@ -38,8 +41,10 @@ export function MeScreen({ center }: { center: { name: string; logoUrl: string |
       <ProfileCard contact={me.data.student?.contact ?? ''} />
       <InstallGuide center={center} />
       <NotificationsLink />
+      <PushCard />
       <ShopLink />
       <LeaderboardLink />
+      <ExamsLink />
       <ReferLink />
       <VocabLink />
       <ParentLink />
@@ -100,6 +105,22 @@ function LeaderboardLink() {
       <span className="min-w-0 flex-1">
         <span className="block font-display text-base font-bold text-site-ink">{t('leaderboard')}</span>
         <span className="block text-sm text-site-muted">{t('leaderboardHint')}</span>
+      </span>
+      <ChevronRightIcon size={20} />
+    </Link>
+  );
+}
+
+function ExamsLink() {
+  const t = useTranslations('student.me');
+  return (
+    <Link href="/exams" className={`flex items-center gap-3 p-4 lg:hidden ${CARD} ${FOCUS}`}>
+      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl bg-site-cyan-soft text-site-navy">
+        <ClipboardIcon size={24} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-base font-bold text-site-ink">{t('exams')}</span>
+        <span className="block text-sm text-site-muted">{t('examsHint')}</span>
       </span>
       <ChevronRightIcon size={20} />
     </Link>
@@ -313,11 +334,21 @@ function SoundRow() {
 
 function SignOutButton() {
   const t = useTranslations('student.me');
+  const studentId = useStudentMe().data?.student?.id;
   const queryClient = useQueryClient();
   const router = useRouter();
   const signOut = useMutation({
-    mutationFn: () => api.post<void>('/api/student/auth/logout'),
-    onSuccess: () => {
+    mutationFn: async () => {
+      // Gửi nốt các bài làm lúc mất mạng (cần phiên còn hiệu lực); còn bài chưa gửi được thì hỏi em trước khi xoá.
+      if (!(await confirmSignOut(studentId, (count) => t('signOutPending', { count })))) return false;
+      // Máy dùng chung: thông báo của em này không được tới em sau. Huỷ đăng ký khi còn phiên (cần đăng nhập để api xoá).
+      await disablePush().catch(() => undefined);
+      await api.post<void>('/api/student/auth/logout');
+      return true;
+    },
+    onSuccess: (done) => {
+      if (!done) return;
+      void clearOffline();
       // Xoá cả cache học bài: máy dùng chung trong nhà, em sau đăng nhập không được thấy dữ liệu của em trước.
       queryClient.removeQueries({ queryKey: ['student'] });
       queryClient.setQueryData(STUDENT_ME_KEY, null);

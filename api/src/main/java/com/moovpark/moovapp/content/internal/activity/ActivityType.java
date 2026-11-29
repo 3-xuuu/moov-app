@@ -20,7 +20,9 @@ public enum ActivityType {
     /** Luyện nói (B18): danh sách câu em đọc, mỗi câu chấm qua AI; nộp bài đọc điểm đã lưu ở {@code speaking_scores}. */
     SPEAKING(ActivityContent.Speaking.class, true),
     /** Lập trình Robot trên lưới bằng khối lệnh (B24): server chạy chương trình của em bằng {@link GridRunner}, không tin kết quả của client. */
-    CODE_GRID(ActivityContent.CodeGrid.class, true);
+    CODE_GRID(ActivityContent.CodeGrid.class, true),
+    /** Bài đọc hay bài nghe kèm nhiều câu con (B25, IELTS/TOEIC): một bài tập, tối đa 15 câu con, chấm theo tỉ lệ câu con đúng. */
+    PASSAGE(ActivityContent.Passage.class, true);
 
     private final Class<? extends ActivityContent> contentClass;
     private final boolean scored;

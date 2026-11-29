@@ -26,6 +26,10 @@ moovapp:
   ai:
     # AI giả: nút AI chạy được ở máy dev mà không cần engine (vẫn cần bật platform_settings ai.enabled).
     mode: ${MOOVAPP_AI_MODE:fake}
+  push:
+    # Cặp khoá VAPID dev (công khai trong git, không dùng ở prod: ProductionConfigGuard chặn). Máy dev đẩy thật tới dịch vụ đẩy của trình duyệt.
+    vapid-public-key: ${MOOVAPP_VAPID_PUBLIC_KEY:BKazDLMQqIenKE0ThE0avgdPiB3NxSTDCtoSAmd_NZ9UB6ywgx6mUV-rlBKB1krh1yg80-ridm5kdiQVqVwz9T8}
+    vapid-private-key: ${MOOVAPP_VAPID_PRIVATE_KEY:i336GMng9MVQPEjUvs0C1ZUzawm8plobpWn1imvUiAg}
   student-auth:
     cookie-secure: false
   auth:

@@ -59,3 +59,27 @@ export function parseResult(value: unknown): ExamResult | null {
     streak: typeof value.streak === 'number' ? value.streak : null,
   };
 }
+
+/** Điểm thang của một phần (B25): `score` null khi phần không quy ra điểm thang (ví dụ Speaking) hoặc còn chờ chấm (`pending`). */
+export type ScaleSection = { name: string; raw: number; possible: number; score: number | null; pending: boolean };
+export type ExamScale = { kind: 'IELTS_BAND' | 'TOEIC_SCALED'; sections: ScaleSection[]; overall: number | null; pendingWriting: boolean };
+/** Điểm và nhận xét của giáo viên cho một bài viết. */
+export type WritingGrade = { activityId: string; score: number; comment: string | null };
+
+/** Khối `scale` của kết quả (`ExamScoring.scale`; schema khai `JsonNode`): sai hình dạng thì null, màn hình chỉ hiện điểm thô. */
+export function parseScale(value: unknown): ExamScale | null {
+  if (!isRecord(value) || (value.kind !== 'IELTS_BAND' && value.kind !== 'TOEIC_SCALED') || !Array.isArray(value.sections)) return null;
+  const sections: ScaleSection[] = value.sections.filter(isRecord).map((section) => ({
+    name: text(section.name) ?? '',
+    raw: num(section.raw),
+    possible: num(section.possible),
+    score: typeof section.score === 'number' ? section.score : null,
+    pending: section.pending === true,
+  }));
+  return { kind: value.kind, sections, overall: typeof value.overall === 'number' ? value.overall : null, pendingWriting: value.pendingWriting === true };
+}
+
+export function parseWriting(value: unknown): WritingGrade[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((grade) => ({ activityId: text(grade.activityId) ?? '', score: num(grade.score), comment: text(grade.comment) }));
+}

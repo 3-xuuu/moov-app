@@ -40,9 +40,10 @@ class ExamStore {
      * @param serverNow giờ của DB lúc đọc, để app căn đồng hồ đếm ngược theo server
      * @param overdue quá deadline cộng dung sai: không nhận lưu hay nộp nữa, chỉ còn tự nộp phần đã lưu
      * @param answers câu trả lời lưu nháp; {@code result} chỉ có khi đã nộp
+     * @param sectionsClosed phần học sinh đã bấm sang phần kế sớm (chỉ số phần sang giờ DB); xem {@link ExamSections}
      */
     record Attempt(UUID id, UUID studentId, UUID centerId, UUID courseId, UUID lessonId, UUID versionId, String status, Instant startedAt,
-                   Instant deadlineAt, Instant serverNow, boolean overdue, boolean autoSubmitted, Map<UUID, JsonNode> answers, JsonNode result) {
+                   Instant deadlineAt, Instant serverNow, boolean overdue, boolean autoSubmitted, Map<UUID, JsonNode> answers, JsonNode result, Map<Integer, Instant> sectionsClosed, Instant submittedAt) {
 
         boolean submitted() {
             return "SUBMITTED".equals(status);
@@ -52,7 +53,7 @@ class ExamStore {
     private static final String SELECT = """
             SELECT id, student_id, center_id, course_id, lesson_id, version_id, status, started_at, deadline_at, clock_timestamp() AS server_now,
                    (clock_timestamp() > deadline_at + make_interval(secs => CAST(:grace AS double precision))) AS overdue,
-                   auto_submitted, answers::text AS answers, result::text AS result
+                   auto_submitted, answers::text AS answers, result::text AS result, sections_closed::text AS sections_closed, submitted_at
               FROM exam_attempts\s""";
 
     private final JdbcClient jdbc;
@@ -133,6 +134,51 @@ class ExamStore {
                            AND clock_timestamp() <= deadline_at + make_interval(secs => CAST(:grace AS double precision))""")
                 .param("activity", activityId.toString()).param("grace", grace())
                 .param("id", attemptId).param("student", studentId).param("center", centerId).update() == 1;
+    }
+
+    /**
+     * Đóng phần {@code index} sớm (học sinh bấm "sang phần kế"): MỘT câu UPDATE có điều kiện (còn mở, chưa quá deadline cộng dung sai, phần này chưa được đóng), nên bấm đúp hay
+     * hai máy cùng bấm chỉ ghi một lần. Giờ ghi là giờ DB.
+     *
+     * @return true nếu đã ghi; false nếu phần đã đóng trước đó hoặc lần thi đã nộp hay quá giờ (người gọi đọc lại trạng thái)
+     */
+    @Transactional
+    boolean closeSection(UUID attemptId, UUID studentId, UUID centerId, int index) {
+        return jdbc.sql("""
+                        UPDATE exam_attempts
+                           SET sections_closed = sections_closed || jsonb_build_object(CAST(:index AS text), to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'))
+                         WHERE id = :id AND student_id = :student AND center_id = :center AND status = 'IN_PROGRESS' AND NOT jsonb_exists(sections_closed, CAST(:index AS text))
+                           AND clock_timestamp() <= deadline_at + make_interval(secs => CAST(:grace AS double precision))""")
+                .param("index", index).param("grace", grace()).param("id", attemptId).param("student", studentId).param("center", centerId).update() == 1;
+    }
+
+    /** Điểm giáo viên đã chấm cho các bài viết của một lần thi, theo id bài. */
+    @Transactional(readOnly = true)
+    Map<UUID, Grade> grades(UUID attemptId) {
+        Map<UUID, Grade> grades = new LinkedHashMap<>();
+        jdbc.sql("SELECT activity_id, score, comment, graded_at FROM exam_writing_grades WHERE attempt_id = :id ORDER BY graded_at")
+                .param("id", attemptId)
+                .query((rs, i) -> {
+                    grades.put(rs.getObject("activity_id", UUID.class), new Grade(rs.getBigDecimal("score").doubleValue(), rs.getString("comment"), rs.getObject("graded_at", OffsetDateTime.class).toInstant()));
+                    return null;
+                }).list();
+        return grades;
+    }
+
+    record Grade(double score, String comment, Instant gradedAt) {
+    }
+
+    /** Lần thi mới nhất của học sinh ở mỗi bài thi trong danh sách (đang làm hay đã nộp): danh sách đề của học sinh (U16). */
+    @Transactional(readOnly = true)
+    Map<UUID, Attempt> latestByLesson(UUID studentId, UUID centerId, java.util.Collection<UUID> lessonIds) {
+        Map<UUID, Attempt> out = new HashMap<>();
+        if (lessonIds.isEmpty()) {
+            return out;
+        }
+        jdbc.sql("SELECT * FROM (" + SELECT + "WHERE student_id = :student AND center_id = :center AND lesson_id IN (:lessons)) x ORDER BY x.started_at DESC")
+                .param("grace", grace()).param("student", studentId).param("center", centerId).param("lessons", lessonIds)
+                .query(this::map).list().forEach(attempt -> out.putIfAbsent(attempt.lessonId(), attempt));
+        return out;
     }
 
     /**
@@ -271,7 +317,14 @@ class ExamStore {
                 rs.getObject("course_id", UUID.class), rs.getObject("lesson_id", UUID.class), rs.getObject("version_id", UUID.class),
                 rs.getString("status"), rs.getObject("started_at", OffsetDateTime.class).toInstant(), deadline.toInstant(),
                 rs.getObject("server_now", OffsetDateTime.class).toInstant(), rs.getBoolean("overdue"), rs.getBoolean("auto_submitted"),
-                Map.copyOf(answers), result == null ? null : read(result));
+                Map.copyOf(answers), result == null ? null : read(result), closedMap(rs.getString("sections_closed")),
+                rs.getObject("submitted_at", OffsetDateTime.class) == null ? null : rs.getObject("submitted_at", OffsetDateTime.class).toInstant());
+    }
+
+    private Map<Integer, Instant> closedMap(String text) {
+        Map<Integer, Instant> closed = new HashMap<>();
+        read(text).fields().forEachRemaining(e -> closed.put(Integer.parseInt(e.getKey()), Instant.parse(e.getValue().asText())));
+        return Map.copyOf(closed);
     }
 
     private BigDecimal grace() {

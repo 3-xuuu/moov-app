@@ -60,6 +60,13 @@ public class ActivityScorer {
     record WritingAnswer(String text) {
     }
 
+    record TfngAnswer(String value) {
+    }
+
+    /** Bài đọc kèm câu con (B25): id câu con sang câu trả lời của câu đó ({@code {optionIds}}, {@code {value}} hay {@code {text}}); câu vắng là chưa trả lời. */
+    record PassageAnswer(Map<String, JsonNode> answers) {
+    }
+
     /** Chương trình học sinh nộp cho bài lập trình Robot (B24): cây khối, cùng hình với lời giải mẫu. */
     record CodeGridAnswer(List<GridRunner.Node> program) {
     }
@@ -102,6 +109,7 @@ public class ActivityScorer {
             case ActivityContent.Dialogue dialogue -> scoreDialogue(dialogue, read(answer, DialogueAnswer.class));
             case ActivityContent.Writing writing -> acceptWriting(read(answer, WritingAnswer.class));
             case ActivityContent.CodeGrid grid -> scoreCodeGrid(grid, read(answer, CodeGridAnswer.class));
+            case ActivityContent.Passage passage -> scorePassage(passage, read(answer, PassageAnswer.class));
             // Luyện nói (B18): điểm do AI chấm TỪNG CÂU và lưu ở speaking_scores; nộp bài chỉ gửi {}. Điểm thật do learning đọc từ bảng đó (không tin client).
             case ActivityContent.Speaking speaking -> {
                 requireEmpty(answer);
@@ -121,6 +129,70 @@ public class ActivityScorer {
     }
 
     // ── Từng loại ─────────────────────────────────────────────────────────────
+
+    /**
+     * Chấm bài đọc kèm câu con (B25): mỗi câu con đúng hoặc sai, điểm theo tỉ lệ câu con đúng. Câu vắng trong câu trả lời là chưa trả lời (tính sai): đề thi nộp
+     * từng phần là bình thường. Id câu con lạ hay câu trả lời sai định dạng của dạng câu đó là 400 {@code ANSWER_INVALID}. Phản hồi có đúng sai từng câu con và
+     * đáp án đúng, chỉ trả sau khi nộp.
+     */
+    private Result scorePassage(ActivityContent.Passage passage, PassageAnswer answer) {
+        Map<String, JsonNode> given = require(answer.answers(), "answers");
+        Set<String> ids = passage.questions().stream().map(ActivityContent.Passage.Question::id).collect(Collectors.toSet());
+        if (!ids.containsAll(given.keySet())) {
+            throw invalid("có câu con không tồn tại");
+        }
+        ObjectNode results = mapper.createObjectNode();
+        ObjectNode correct = mapper.createObjectNode();
+        int right = 0;
+        for (ActivityContent.Passage.Question q : passage.questions()) {
+            JsonNode value = given.get(q.id());
+            boolean ok = false;
+            ObjectNode expected = correct.putObject(q.id());
+            switch (q.kind()) {
+                case MCQ -> {
+                    List<String> correctIds = q.options().stream().filter(ActivityContent.Passage.Option::correct).map(ActivityContent.Passage.Option::id).toList();
+                    expected.set("optionIds", strings(correctIds));
+                    if (value != null) {
+                        List<String> chosen = require(read(value, McqAnswer.class).optionIds(), "optionIds");
+                        Set<String> chosenSet = new HashSet<>(chosen);
+                        Set<String> valid = q.options().stream().map(ActivityContent.Passage.Option::id).collect(Collectors.toSet());
+                        if (chosenSet.size() != chosen.size() || !valid.containsAll(chosenSet) || (!q.multiple() && chosen.size() > 1)) {
+                            throw invalid("đáp án chọn của câu con " + q.id() + " không hợp lệ");
+                        }
+                        ok = !chosen.isEmpty() && chosenSet.equals(new HashSet<>(correctIds));
+                    }
+                }
+                case TFNG -> {
+                    expected.put("value", q.answer().name());
+                    if (value != null) {
+                        String picked = require(read(value, TfngAnswer.class).value(), "value");
+                        if (java.util.Arrays.stream(ActivityContent.Passage.Tfng.values()).noneMatch(t -> t.name().equals(picked))) {
+                            throw invalid("đáp án của câu con " + q.id() + " phải là TRUE, FALSE hoặc NOT_GIVEN");
+                        }
+                        ok = q.answer().name().equals(picked);
+                    }
+                }
+                case FILL -> {
+                    expected.set("answers", strings(q.answers()));
+                    if (value != null) {
+                        String text = require(read(value, WritingAnswer.class).text(), "text");
+                        if (text.length() > MAX_TEXT || text.chars().anyMatch(c -> Character.isISOControl(c) && c != '\t')) {
+                            throw invalid("câu trả lời của câu con " + q.id() + " quá dài hoặc có ký tự không hợp lệ");
+                        }
+                        ok = q.answers().stream().anyMatch(accepted -> same(accepted, text, q.caseSensitive()));
+                    }
+                }
+            }
+            results.put(q.id(), ok);
+            if (ok) {
+                right++;
+            }
+        }
+        ObjectNode feedback = feedback(passage.explanation());
+        feedback.set("results", results);
+        feedback.set("correct", correct);
+        return new Result(passage.questions().isEmpty() ? 0 : (double) right / passage.questions().size(), feedback);
+    }
 
     /**
      * Chấm bài lập trình Robot (B24): chạy chương trình em nộp bằng {@link GridRunner} (tất định, trần 1.000 bước), KHÔNG tin kết quả client. Về đích và nhặt

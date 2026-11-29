@@ -81,6 +81,22 @@ class ExamController {
         exams.clearAnswer(studentId, centerId(), attemptId, activityId);
     }
 
+    /** Đề chia phần: sang phần kế ngay (phần hiện tại khoá). Phần hết giờ tự khoá, không cần gọi. */
+    @PostMapping("/exams/{attemptId}/sections/next")
+    ExamService.ExamState nextSection(HttpServletRequest request, @PathVariable UUID attemptId) {
+        UUID studentId = devices.requireActive(request);
+        return exams.nextSection(studentId, centerId(), attemptId);
+    }
+
+    /**
+     * Danh sách đề của học sinh ở trung tâm này (U16): đề của các khoá còn hạn, kèm lần thi gần nhất. Chỉ cần đăng nhập (mở danh sách chưa phải là đang học, như trang chủ), nên
+     * không qua cổng "máy đang học".
+     */
+    @GetMapping("/exams")
+    java.util.List<ExamService.ExamListItem> list() {
+        return exams.list(currentStudent.requireId(), centerId());
+    }
+
     /** Nộp cả đề và nhận kết quả (điểm theo phần, đáp án đúng). */
     @PostMapping("/exams/{attemptId}/submit")
     ExamService.ExamState submit(HttpServletRequest request, @PathVariable UUID attemptId) {

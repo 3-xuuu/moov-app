@@ -44,7 +44,7 @@ export function CodeGridPlayer({ activity, feedback, onChange }: PlayerProps<'CO
   const t = useTranslations('student.learn.codeGrid');
   const labels = useBlockLabels();
   const done = feedback !== null;
-  const [exported, setExported] = useState<ProgramExport>({ program: [], blockIds: {}, orphans: 0 });
+  const [exported, setExported] = useState<ProgramExport>({ program: [], blockIds: {}, orphans: 0, empty: 0 });
   const [run, setRun] = useState<{ result: RunResult; trace: TraceStep[]; blockIds: Record<string, string> } | null>(null);
   const [frame, setFrame] = useState(-1);
   const [playing, setPlaying] = useState(false);
@@ -68,7 +68,7 @@ export function CodeGridPlayer({ activity, feedback, onChange }: PlayerProps<'CO
     (next: ProgramExport) => {
       if (doneRef.current) return;
       setExported(next);
-      onChange(next.program.length > 0 ? { program: next.program } : null);
+      onChange(next.program.length > 0 && next.empty === 0 ? { program: next.program } : null);
       // Sửa chương trình thì kết quả chạy cũ không còn đúng: quay về đầu.
       stop();
       setRun(null);
@@ -86,7 +86,7 @@ export function CodeGridPlayer({ activity, feedback, onChange }: PlayerProps<'CO
   );
 
   function startRun(animate: boolean) {
-    if (exported.program.length === 0) return;
+    if (exported.program.length === 0 || exported.empty > 0) return;
     const current = runGrid(activity.rows, activity.starBlocks, exported.program);
     const snapshot = { ...current, blockIds: exported.blockIds };
     setRun(snapshot);
@@ -140,10 +140,10 @@ export function CodeGridPlayer({ activity, feedback, onChange }: PlayerProps<'CO
           <GridBoard rows={activity.rows} state={board} failure={failure ? { x: failure.x, y: failure.y } : null} label={t('boardLabel', { x: board.x + 1, y: board.y + 1, coins: board.taken.size })} />
           <p className="num text-sm text-muted">{t('blockCount', { used, max: activity.maxBlocks, star: activity.starBlocks })}</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={exported.program.length === 0 || playing} onClick={() => startRun(true)} className={BTN_PRIMARY}>
+            <button type="button" disabled={exported.program.length === 0 || exported.empty > 0 || playing} onClick={() => startRun(true)} className={BTN_PRIMARY}>
               {t('run')}
             </button>
-            <button type="button" disabled={exported.program.length === 0 || playing || atEnd} onClick={step} className={BTN}>
+            <button type="button" disabled={exported.program.length === 0 || exported.empty > 0 || playing || atEnd} onClick={step} className={BTN}>
               {t('step')}
             </button>
             <button type="button" disabled={run === null && frame < 0} onClick={reset} className={BTN}>
@@ -151,6 +151,7 @@ export function CodeGridPlayer({ activity, feedback, onChange }: PlayerProps<'CO
             </button>
           </div>
           <div role="status" aria-live="polite" className="min-h-6 text-[15px]">
+            {exported.empty > 0 && !done ? <p className="text-warning-ink">{t('emptyBlocks', { count: exported.empty })}</p> : null}
             {exported.orphans > 0 && !done ? <p className="text-warning-ink">{t('orphans', { count: exported.orphans })}</p> : null}
             <ResultLine result={shown} />
           </div>

@@ -50,10 +50,12 @@ public class InAppNotifications {
 
     private final JdbcClient jdbc;
     private final ObjectMapper json;
+    private final WebPush push;
 
-    InAppNotifications(JdbcClient jdbc, ObjectMapper json) {
+    InAppNotifications(JdbcClient jdbc, ObjectMapper json, WebPush push) {
         this.jdbc = jdbc;
         this.json = json;
+        this.push = push;
     }
 
     /**
@@ -74,21 +76,25 @@ public class InAppNotifications {
     @Transactional(propagation = Propagation.MANDATORY)
     public int pushAll(Collection<Target> targets, Kind kind, Map<String, Object> params, String dedupeKey) {
         String payload = text(params);
-        int inserted = 0;
+        List<Target> inserted = new ArrayList<>();
         List<Target> all = new ArrayList<>(targets);
         for (int from = 0; from < all.size(); from += CHUNK) {
             List<Map<String, String>> rows = new ArrayList<>();
             for (Target target : all.subList(from, Math.min(from + CHUNK, all.size()))) {
                 rows.add(Map.of("student_id", target.studentId().toString(), "center_id", target.centerId().toString()));
             }
-            inserted += jdbc.sql("""
+            inserted.addAll(jdbc.sql("""
                             INSERT INTO student_notifications (student_id, center_id, kind, params, dedupe_key)
                             SELECT t.student_id, t.center_id, :kind, CAST(:params AS jsonb), :key
                               FROM jsonb_to_recordset(CAST(:targets AS jsonb)) AS t(student_id uuid, center_id uuid)
-                            ON CONFLICT (student_id, center_id, dedupe_key) DO NOTHING""")
-                    .param("kind", kind.name()).param("params", payload).param("key", dedupeKey).param("targets", text(rows)).update();
+                            ON CONFLICT (student_id, center_id, dedupe_key) DO NOTHING
+                            RETURNING student_id, center_id""")
+                    .param("kind", kind.name()).param("params", payload).param("key", dedupeKey).param("targets", text(rows))
+                    .query((rs, i) -> new Target(rs.getObject("student_id", UUID.class), rs.getObject("center_id", UUID.class))).list());
         }
-        return inserted;
+        // Thông báo đẩy chỉ cho người vừa nhận thông báo MỚI (trùng khoá thì đã đẩy rồi), cùng transaction.
+        push.enqueue(inserted, kind, payload);
+        return inserted.size();
     }
 
     /**

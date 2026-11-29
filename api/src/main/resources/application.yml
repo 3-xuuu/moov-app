@@ -69,6 +69,12 @@ moovapp:
     # smtp (prod) | log (dev, in email ra log). Bản SMTP cần SPRING_MAIL_HOST.
     sender: smtp
     from: ${APP_MAIL_FROM:noreply@moovpark.com}
+  push:
+    # Khoá VAPID của nền tảng (base64url; cặp P-256). Thiếu thì web push tắt. Sinh một lần: xem AGENTS.md, mục "Web push".
+    vapid-public-key: ${MOOVAPP_VAPID_PUBLIC_KEY:}
+    vapid-private-key: ${MOOVAPP_VAPID_PRIVATE_KEY:}
+    subject: ${MOOVAPP_VAPID_SUBJECT:mailto:support@moovpark.com}
+    sender: http
   bootstrap:
     # Email Moov admin đầu tiên. Chỉ dùng khi chưa có Moov admin nào; tạo xong thì gỡ biến này được.
     admin-email: ${MOOV_BOOTSTRAP_ADMIN_EMAIL:}

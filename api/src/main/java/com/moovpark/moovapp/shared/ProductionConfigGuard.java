@@ -26,6 +26,9 @@ import java.util.List;
 class ProductionConfigGuard {
 
     private static final String DEV_MARKER = "dev-only";
+    /** Cặp khoá VAPID dev công khai (application-dev.yml). Khoá VAPID là base64url nên không mang được {@link #DEV_MARKER}: so thẳng giá trị. */
+    private static final String DEV_VAPID_PUBLIC = "BKazDLMQqIenKE0ThE0avgdPiB3NxSTDCtoSAmd_NZ9UB6ywgx6mUV-rlBKB1krh1yg80-ridm5kdiQVqVwz9T8";
+    private static final String DEV_VAPID_PRIVATE = "i336GMng9MVQPEjUvs0C1ZUzawm8plobpWn1imvUiAg";
     /** Trần hạn mức OTP theo IP ở prod (mặc định là 30): chỉ để bắt giá trị cỡ load test, không phải giá trị khuyến nghị. */
     private static final int MAX_OTP_PER_IP_IN_PROD = 100;
 
@@ -75,7 +78,20 @@ class ProductionConfigGuard {
                 problems.add("moovapp.ai.api-key đang trống hoặc là khoá dev");
             }
         }
+        // Web push (B26): khoá VAPID là cặp có sẵn trong git (application-dev.yml, test) thì ai cũng ký được thư đẩy "của Moov"; thiếu một nửa cặp thì thông báo
+        // tắt lặng lẽ. Cả hai trống là chủ ý (chưa bật web push).
+        boolean vapidPublic = !value("moovapp.push.vapid-public-key").isEmpty();
+        boolean vapidPrivate = !value("moovapp.push.vapid-private-key").isEmpty();
+        if (vapidPublic != vapidPrivate) {
+            problems.add("MOOVAPP_VAPID_PUBLIC_KEY và MOOVAPP_VAPID_PRIVATE_KEY phải đặt cùng nhau");
+        }
+        if (DEV_VAPID_PUBLIC.equals(value("moovapp.push.vapid-public-key")) || DEV_VAPID_PRIVATE.equals(value("moovapp.push.vapid-private-key"))) {
+            problems.add("MOOVAPP_VAPID_* đang là khoá VAPID dev công khai trong git");
+        }
         if (!env.getProperty("moovapp.allow-log-senders", Boolean.class, false)) {
+            if (vapidPublic && "log".equalsIgnoreCase(value("moovapp.push.sender"))) {
+                problems.add("moovapp.push.sender=log không gửi thông báo đẩy thật");
+            }
             // AI giả trả điểm phát âm và gợi ý bịa: học sinh thật được chấm điểm bằng nó.
             if ("fake".equalsIgnoreCase(value("moovapp.ai.mode"))) {
                 problems.add("moovapp.ai.mode=fake trả điểm phát âm và gợi ý giả cho học sinh thật");

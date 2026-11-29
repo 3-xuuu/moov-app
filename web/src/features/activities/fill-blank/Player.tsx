@@ -12,7 +12,7 @@ const BLANK = /\{\{(\d+)\}\}/g;
 export function FillBlankPlayer({ activity, feedback, onChange, initial }: PlayerProps<'FILL_BLANK'>) {
   const t = useTranslations('student.learn.fill');
   const [values, setValues] = useState<string[]>(() =>
-    Array.from({ length: activity.blankCount }, (_, index) => (initial && 'answers' in initial ? (initial.answers[index] ?? '') : '')),
+    Array.from({ length: activity.blankCount }, (_, index) => (initial && 'answers' in initial && Array.isArray(initial.answers) ? (initial.answers[index] ?? '') : '')),
   );
   const results = boolList(feedback?.results);
   const correct = stringList(feedback?.correct?.answers);

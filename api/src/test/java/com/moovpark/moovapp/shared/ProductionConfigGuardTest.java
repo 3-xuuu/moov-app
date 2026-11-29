@@ -18,6 +18,22 @@ class ProductionConfigGuardTest {
                 .withProperty("moovapp.email.sender", "smtp");
     }
 
+    private static final String DEV_VAPID_PUBLIC = "BKazDLMQqIenKE0ThE0avgdPiB3NxSTDCtoSAmd_NZ9UB6ywgx6mUV-rlBKB1krh1yg80-ridm5kdiQVqVwz9T8";
+    private static final String DEV_VAPID_PRIVATE = "i336GMng9MVQPEjUvs0C1ZUzawm8plobpWn1imvUiAg";
+
+    /** Web push (B26): trống cả hai là chủ ý (tắt); một nửa cặp, khoá dev công khai trong git, hay sender log đều bị chặn. */
+    @Test
+    void vapidKeysMustBeAPairAndNeverTheDevPairOutsideTheDevProfile() {
+        assertThat(new ProductionConfigGuard(prod()).problems()).isEmpty();
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.push.vapid-public-key", "real-public")).problems()).hasSize(1);
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.push.vapid-public-key", "real-public").withProperty("moovapp.push.vapid-private-key", "real-private")).problems()).isEmpty();
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.push.vapid-public-key", DEV_VAPID_PUBLIC).withProperty("moovapp.push.vapid-private-key", "real-private")).problems()).hasSize(1);
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.push.vapid-public-key", "real-public").withProperty("moovapp.push.vapid-private-key", DEV_VAPID_PRIVATE)).problems()).hasSize(1);
+        MockEnvironment log = prod().withProperty("moovapp.push.vapid-public-key", "real-public").withProperty("moovapp.push.vapid-private-key", "real-private").withProperty("moovapp.push.sender", "LOG");
+        assertThat(new ProductionConfigGuard(log).problems()).hasSize(1);
+        assertThat(new ProductionConfigGuard(log.withProperty("moovapp.allow-log-senders", "true")).problems()).isEmpty();
+    }
+
     @Test
     void realConfigPasses() {
         assertThat(new ProductionConfigGuard(prod()).problems()).isEmpty();

@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { getPublicCenter, safeColor } from '@/shared/api/server';
 import { SfxRuntime } from '@/features/student/ui/fx/SfxRuntime';
 import { PwaRuntime } from '@/features/student/ui/pwa/PwaRuntime';
+import { OfflineRuntime } from '@/features/student/offline/OfflineRuntime';
 import { ReferralClaimer } from '@/features/student/ui/ReferralClaimer';
 import { BRAND_FONTS } from '@/shared/fonts';
 
@@ -57,6 +58,7 @@ export default async function StudentLayout({ children, params }: Props) {
       <PwaRuntime />
       <SfxRuntime />
       <ReferralClaimer />
+      <OfflineRuntime />
       {children}
     </div>
   );

@@ -269,7 +269,7 @@ class StudioTreeIT {
                 .andExpect(jsonPath("$.version").value(1)).andExpect(jsonPath("$.publishedAt").isNotEmpty());
 
         JsonNode v1 = json.readTree(jdbc.queryForObject("SELECT snapshot::text FROM course_versions WHERE course_id = ? AND version = 1", String.class, courseA));
-        assertThat(v1.get("schema").asInt()).isEqualTo(6);
+        assertThat(v1.get("schema").asInt()).isEqualTo(8);
         assertThat(v1.at("/modules/0/lessons/0/activities/0/type").asText()).isEqualTo("CONTENT");
         assertThat(v1.get("title").asText()).isEqualTo("Cambridge Starters");
         assertThat(v1.at("/modules/0/id").asText()).isEqualTo(m1.toString());

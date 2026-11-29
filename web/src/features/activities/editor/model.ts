@@ -9,7 +9,7 @@ import { ALL_BLOCKS, countBlocks, countCoins, runGrid, type BlockType, type Prog
  * gửi lên (`serialize` bỏ đi): api từ chối trường lạ. Số (đáp số, sai số) giữ dạng chuỗi lúc sửa để gõ dở "1," hay "-" không mất.
  */
 
-export const ACTIVITY_TYPES = ['CONTENT', 'FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC', 'DIALOGUE', 'WRITING', 'SPEAKING', 'CODE_GRID'] as const;
+export const ACTIVITY_TYPES = ['CONTENT', 'FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC', 'DIALOGUE', 'WRITING', 'SPEAKING', 'CODE_GRID', 'PASSAGE'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
 /** Loại thêm được vào bài học: bài viết (WRITING, không chấm) chỉ có trong đề thi, bài lập trình Robot (CODE_GRID) không có trong đề thi (api `ActivityService.checkExamRules`). */
@@ -32,6 +32,19 @@ export function isGraded(type: ActivityType): boolean {
 }
 
 type Keyed = { _k: string };
+
+export type PassageKind = 'MCQ' | 'TFNG' | 'FILL';
+export type PassageTfng = 'TRUE' | 'FALSE' | 'NOT_GIVEN';
+export type EPassageQuestion = Keyed & {
+  id: string;
+  kind: PassageKind;
+  prompt: string;
+  options: (Keyed & { id: string; text: string; correct: boolean })[];
+  multiple: boolean;
+  tfng: PassageTfng;
+  fillAnswers: string;
+  caseSensitive: boolean;
+};
 
 export type EBlock = Keyed &
   (
@@ -57,6 +70,8 @@ export type EContent =
   // Luyện nói: đề bài tuỳ chọn và các câu em đọc thành tiếng (công khai, không có đáp án); giọng mẫu của giáo viên tuỳ chọn.
   | { type: 'SPEAKING'; prompt: EBlock[]; sentences: (Keyed & { id: string; text: string; audioMediaId: string })[] }
   // Lập trình Robot (B24): lưới là danh sách chuỗi (ký tự ô theo `GridRunner`), khối cho phép, hai mốc giữ dạng chuỗi lúc gõ, lời giải mẫu là cây khối (ĐÁP ÁN, chỉ Studio thấy).
+  // Bài đọc kèm câu con (B25): phần đề (khối chữ, ảnh, audio) và tối đa 15 câu con. Đáp án điền từ giữ mỗi dòng một đáp án chấp nhận được lúc gõ.
+  | { type: 'PASSAGE'; blocks: EBlock[]; questions: EPassageQuestion[]; explanation: string }
   | { type: 'CODE_GRID'; prompt: EBlock[]; rows: string[]; allowedBlocks: BlockType[]; maxBlocks: string; starBlocks: string; sampleSolution: ProgramNode[]; explanation: string };
 
 /**
@@ -76,6 +91,9 @@ export const SPEAKING_MAX_CHARS = 200;
 export const GRID_MAX_WIDTH = 10;
 export const GRID_MAX_HEIGHT = 8;
 export const GRID_MAX_BLOCKS = 50;
+/** Khớp `ActivityContent.Passage`: tối đa 15 câu con, mỗi câu tối đa 6 đáp án và 10 đáp án điền từ. */
+export const PASSAGE_MAX_QUESTIONS = 15;
+export const PASSAGE_MAX_OPTIONS = 6;
 
 /** Khoá cục bộ và id ngắn cho mục mới. Id mục của api là `[a-z0-9]{1,12}`: 8 ký tự hex đầu của uuid. */
 export const newKey = (): string => crypto.randomUUID();
@@ -96,6 +114,19 @@ export const newTurn = (speaker: ETurn['speaker']): ETurn => ({
   text: '',
   audioMediaId: '',
   options: speaker === 'STUDENT' ? [newOption(true), newOption(false)] : [],
+});
+
+/** Câu con trống của bài đọc: trắc nghiệm có sẵn hai đáp án (đáp án đầu đúng) để form không trống trơn. */
+export const newPassageQuestion = (kind: PassageKind): EPassageQuestion => ({
+  _k: newKey(),
+  id: newId(),
+  kind,
+  prompt: '',
+  options: kind === 'MCQ' ? [{ _k: newKey(), id: newId(), text: '', correct: true }, { _k: newKey(), id: newId(), text: '', correct: false }] : [],
+  multiple: false,
+  tfng: 'TRUE',
+  fillAnswers: '',
+  caseSensitive: false,
 });
 
 /** Nội dung trống của loại bài mới, đủ số mục tối thiểu để form không trống trơn. */
@@ -144,6 +175,8 @@ export function blankContent(type: ActivityType): EContent {
       return { type, prompt: [newTextBlock()], maxWords: '' };
     case 'SPEAKING':
       return { type, prompt: [], sentences: [newSentence()] };
+    case 'PASSAGE':
+      return { type, blocks: [newTextBlock()], questions: [newPassageQuestion('MCQ')], explanation: '' };
     // Lưới mẫu giải được ngay (đi thẳng 4 ô tới đích bằng một khối lặp), để bài mới hợp lệ và lưu được.
     case 'CODE_GRID':
       return {
@@ -249,6 +282,18 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
       const prompt = raw.prompt === undefined || raw.prompt === null ? [] : items(raw.prompt, parseBlock);
       const sentences = items(raw.sentences, (s) => ({ _k: newKey(), id: str(s.id), text: str(s.text), audioMediaId: str(s.audioMediaId) }));
       return prompt && sentences ? { type, prompt, sentences } : null;
+    }
+    case 'PASSAGE': {
+      const blocks = items(raw.blocks, parseBlock);
+      const questions = items(raw.questions, (q): EPassageQuestion | null => {
+        if (q.kind !== 'MCQ' && q.kind !== 'TFNG' && q.kind !== 'FILL') return null;
+        const options = q.options === undefined || q.options === null ? [] : items(q.options, (o) => ({ _k: newKey(), id: str(o.id), text: str(o.text), correct: o.correct === true }));
+        if (!options) return null;
+        const tfng: PassageTfng = q.answer === 'FALSE' || q.answer === 'NOT_GIVEN' ? q.answer : 'TRUE';
+        const fill = Array.isArray(q.answers) ? q.answers.filter((a): a is string => typeof a === 'string').join('\n') : '';
+        return { _k: newKey(), id: str(q.id), kind: q.kind, prompt: str(q.prompt), options, multiple: q.multiple === true, tfng, fillAnswers: fill, caseSensitive: q.caseSensitive === true };
+      });
+      return blocks && questions ? { type, blocks, questions, explanation } : null;
     }
     case 'CODE_GRID': {
       const prompt = items(raw.prompt, parseBlock);
@@ -377,6 +422,18 @@ export function serialize(content: EContent): Record<string, unknown> {
         prompt: content.prompt.length > 0 ? wireBlocks(content.prompt) : undefined,
         sentences: content.sentences.map((s) => ({ id: s.id, text: s.text.trim(), audioMediaId: orUndefined(s.audioMediaId) })),
       };
+    case 'PASSAGE':
+      return {
+        blocks: wireBlocks(content.blocks),
+        questions: content.questions.map((q) =>
+          q.kind === 'MCQ'
+            ? { id: q.id, kind: q.kind, prompt: q.prompt.trim(), options: q.options.map((o) => ({ id: o.id, text: o.text, correct: o.correct })), multiple: q.multiple }
+            : q.kind === 'TFNG'
+              ? { id: q.id, kind: q.kind, prompt: q.prompt.trim(), answer: q.tfng }
+              : { id: q.id, kind: q.kind, prompt: q.prompt.trim(), answers: fillList(q.fillAnswers), caseSensitive: q.caseSensitive },
+        ),
+        explanation: orUndefined(content.explanation),
+      };
     case 'CODE_GRID':
       return {
         prompt: wireBlocks(content.prompt),
@@ -400,6 +457,7 @@ export type EditorProps<K extends EContent['type']> = {
 export function blocksOf(content: EContent): EBlock[] {
   switch (content.type) {
     case 'CONTENT':
+    case 'PASSAGE':
       return content.blocks;
     case 'MCQ':
     case 'NUMERIC':
@@ -465,7 +523,7 @@ export function maxWordsValid(raw: string): boolean {
  * empty"). Cùng luật với `ActivityCodec` và Bean Validation ở api (api vẫn kiểm tra lại); đổi luật ở đó thì sửa cả hàm này.
  * Trả mã lỗi và số thứ tự (từ 1) của mục sai, nếu có.
  */
-export type IncompleteProblem = { code: 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingCount' | 'gridRows' | 'gridAllowed' | 'gridMax' | 'gridStars' | 'gridSampleEmpty' | 'gridSampleBlocks' | 'gridSampleLimit' | 'gridUnsolvable'; n?: number };
+export type IncompleteProblem = { code: 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingCount' | 'gridRows' | 'gridAllowed' | 'gridMax' | 'gridStars' | 'gridSampleEmpty' | 'gridSampleBlocks' | 'gridSampleLimit' | 'gridUnsolvable' | 'passageCount' | 'passagePrompt' | 'passageOption' | 'passageNoCorrect' | 'passageOneCorrect' | 'passageDuplicate' | 'passageFill'; n?: number };
 
 const blank = (text: string): boolean => text.trim() === '';
 /** Khoá so trùng như api: NFKC, bỏ hoa thường và khoảng trắng thừa. */
@@ -513,9 +571,32 @@ export function incompleteProblem(content: EContent): IncompleteProblem | null {
     }
     case 'CODE_GRID':
       return codeGridProblem(content);
+    case 'PASSAGE':
+      return passageProblem(content);
     default:
       return null;
   }
+}
+
+/** Mỗi dòng một đáp án chấp nhận được; bỏ dòng trống và khoảng trắng hai đầu (như `ActivityCodec.checkPassage`). */
+const fillList = (text: string): string[] => text.split('\n').map((line) => line.trim()).filter((line) => line !== '');
+
+/** Cùng luật với `ActivityCodec.checkPassage` (api vẫn kiểm tra lại): số câu con, đề của từng câu, đáp án đủ và không trùng. n là số thứ tự (từ 1) của câu con sai. */
+function passageProblem(content: Extract<EContent, { type: 'PASSAGE' }>): IncompleteProblem | null {
+  if (content.questions.length < 1 || content.questions.length > PASSAGE_MAX_QUESTIONS) return { code: 'passageCount' };
+  for (const [index, q] of content.questions.entries()) {
+    const n = index + 1;
+    if (blank(q.prompt)) return { code: 'passagePrompt', n };
+    if (q.kind === 'FILL' && fillList(q.fillAnswers).length === 0) return { code: 'passageFill', n };
+    if (q.kind !== 'MCQ') continue;
+    if (q.options.length < 2 || q.options.length > PASSAGE_MAX_OPTIONS || q.options.some((o) => blank(o.text))) return { code: 'passageOption', n };
+    const keys = q.options.map((o) => sameKey(o.text));
+    if (new Set(keys).size !== keys.length) return { code: 'passageDuplicate', n };
+    const correct = q.options.filter((o) => o.correct).length;
+    if (correct === 0) return { code: 'passageNoCorrect', n };
+    if (!q.multiple && correct !== 1) return { code: 'passageOneCorrect', n };
+  }
+  return null;
 }
 
 /** Lưới hợp lệ như `GridPrograms.checkRows`: 1 đến 8 hàng, 1 đến 10 cột, hàng đều nhau, ký tự hợp lệ, đúng một ô xuất phát và một đích. */

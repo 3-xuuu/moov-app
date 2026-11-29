@@ -195,6 +195,34 @@ public sealed interface ActivityContent {
         }
     }
 
+    /**
+     * Bài đọc hay bài nghe kèm các câu con (B25): {@code blocks} là phần đề (chữ, ảnh, audio) và {@code questions} tối đa 15 câu con. Cần loại này vì một
+     * bài trắc nghiệm chỉ có một câu, mà đề TOEIC có 200 câu trong khi mỗi bài học tối đa 50 bài tập. Ba dạng câu con: {@code MCQ} (một hay nhiều đáp án
+     * đúng), {@code TFNG} (True, False, Not Given: {@code answer} là đáp án) và {@code FILL} (điền từ: {@code answers} là các đáp án chấp nhận được).
+     * Đáp án nằm trong {@code correct}, {@code answer}, {@code answers}: chỉ giáo viên và server chấm thấy, học sinh nhận bản đã bỏ.
+     */
+    record Passage(@NotEmpty @Size(max = 30) List<@NotNull @Valid Block> blocks,
+                   @NotEmpty @Size(max = 15) List<@NotNull @Valid Question> questions,
+                   @Size(max = 1000) String explanation) implements ActivityContent {
+        public enum Kind {MCQ, TFNG, FILL}
+
+        public enum Tfng {TRUE, FALSE, NOT_GIVEN}
+
+        /** Trường dùng theo {@code kind}: MCQ có {@code options} và {@code multiple}; TFNG có {@code answer}; FILL có {@code answers} và {@code caseSensitive}. */
+        public record Question(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotNull Kind kind, @NotBlank @Size(max = 500) String prompt,
+                               @Size(max = 6) List<@NotNull @Valid Option> options, boolean multiple, Tfng answer,
+                               @Size(max = 10) List<@NotBlank @Size(max = 100) String> answers, boolean caseSensitive) {
+        }
+
+        public record Option(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 300) String text, boolean correct) {
+        }
+
+        @Override
+        public List<MediaRef> mediaRefs() {
+            return refsOf(blocks).toList();
+        }
+    }
+
     /** Điền đáp số, đúng khi {@code |trả lời - answer| <= tolerance}. */
     record Numeric(@NotEmpty @Size(max = 10) List<@NotNull @Valid Block> prompt,
                    @NotNull Double answer,

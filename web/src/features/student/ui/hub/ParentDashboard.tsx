@@ -1,6 +1,7 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
+import { PushCard } from '../../push/PushCard';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
@@ -59,6 +60,7 @@ export function ParentDashboard({ emailHint }: { emailHint?: string }) {
       {lock.isError ? <Notice tone="error">{errorText(lock.error)}</Notice> : null}
       {overview.isError && !locked ? <Notice tone="error">{errorText(overview.error)}</Notice> : null}
       {overview.isPending ? <OverviewSkeleton /> : overview.data ? <OverviewBody data={overview.data} days={days} /> : null}
+      <PushCard />
       <ParentAi />
       <Settings />
       <DevicesPanel />

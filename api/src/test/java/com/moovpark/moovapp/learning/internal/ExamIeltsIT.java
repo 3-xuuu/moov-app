@@ -1,0 +1,293 @@
+package com.moovpark.moovapp.learning.internal;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.notification.EmailOutbox;
+import com.moovpark.moovapp.testsupport.StaffFixtures;
+import com.moovpark.moovapp.testsupport.StudentFixtures;
+import com.moovpark.moovapp.testsupport.TestDb;
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Đề IELTS (B25): bài đọc kèm câu con (PASSAGE), đề làm từng phần với đồng hồ riêng, quy đổi điểm thô sang band, và giáo viên chấm bài viết.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+class ExamIeltsIT {
+
+    private static final String ORIGIN = StaffFixtures.ORIGIN;
+    private static final String TEXT = "{\"type\":\"TEXT\",\"markdown\":\"Đề\"}";
+
+    @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired PasswordEncoder encoder;
+    @Autowired EmailOutbox outbox;
+    final ObjectMapper json = new ObjectMapper();
+
+    UUID centerA;
+    UUID centerB;
+    Cookie ownerA;
+    Cookie ownerB;
+    StudentFixtures students;
+    StudentFixtures.Browser anna;
+    UUID course;
+    UUID lesson;
+    UUID passage;
+    UUID reading1;
+    UUID reading2;
+    UUID writing;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        TestDb.resetStaffAndCenters(jdbc);
+        jdbc.update("UPDATE platform_settings SET value = '3000' WHERE key = 'exam.saves_per_hour'");
+        jdbc.update("UPDATE platform_settings SET value = '50' WHERE key = 'exam.starts_per_hour'");
+        StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
+        centerA = fixtures.createCenter("center-a");
+        centerB = fixtures.createCenter("center-b");
+        ownerA = owner(fixtures, centerA, "owner-a@example.com");
+        ownerB = owner(fixtures, centerB, "owner-b@example.com");
+        students = new StudentFixtures(mvc, jdbc, outbox);
+        anna = students.login("student1@example.com", null);
+
+        course = UUID.fromString(body(staff(post(base("")), Map.of("title", "IELTS Academic")).andExpect(status().isCreated())).get("id").asText());
+        UUID module = UUID.fromString(body(staff(post(base("/modules")), Map.of("title", "Mock 1")).andExpect(status().isCreated())).at("/modules/0/id").asText());
+        lesson = UUID.fromString(body(staff(post(base("/modules/" + module + "/lessons")), Map.of("title", "IELTS mock", "kind", "EXAM")).andExpect(status().isCreated())).at("/modules/0/lessons/0/id").asText());
+        String passageContent = "{\"blocks\":[{\"type\":\"TEXT\",\"markdown\":\"PASSAGE-TEXT The giraffe is tall.\"}],\"questions\":["
+                + "{\"id\":\"q1\",\"kind\":\"MCQ\",\"prompt\":\"Tallest?\",\"options\":[{\"id\":\"a\",\"text\":\"Giraffe\",\"correct\":true},{\"id\":\"b\",\"text\":\"Cat\"}]},"
+                + "{\"id\":\"q2\",\"kind\":\"TFNG\",\"prompt\":\"Lives in Asia.\",\"answer\":\"FALSE\"},"
+                + "{\"id\":\"q3\",\"kind\":\"FILL\",\"prompt\":\"The ____ one.\",\"answers\":[\"tallest\"]},"
+                + "{\"id\":\"q4\",\"kind\":\"TFNG\",\"prompt\":\"Eats leaves.\",\"answer\":\"NOT_GIVEN\"}],\"explanation\":\"EXPL-P-secret\"}";
+        passage = activity("PASSAGE", passageContent, "Listening", 4);
+        reading1 = activity("MCQ", "{\"prompt\":[" + TEXT + "],\"options\":[{\"id\":\"a\",\"text\":\"Red\"},{\"id\":\"b\",\"text\":\"Blue\",\"correct\":true}]}", "Reading", 1);
+        reading2 = activity("MCQ", "{\"prompt\":[" + TEXT + "],\"options\":[{\"id\":\"a\",\"text\":\"One\",\"correct\":true},{\"id\":\"b\",\"text\":\"Two\"}]}", "Reading", 1);
+        writing = activity("WRITING", "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Write about your city.\"}],\"maxWords\":150}", "Writing", null);
+        enroll(anna, centerA);
+    }
+
+    @AfterEach
+    void cleanUp() {
+        TestDb.resetStaffAndCenters(jdbc);
+        jdbc.update("UPDATE platform_settings SET value = '20' WHERE key = 'exam.starts_per_hour'");
+    }
+
+    private void configure() throws Exception {
+        String config = "{\"sections\":[{\"name\":\"Listening\",\"minutes\":10},{\"name\":\"Reading\",\"minutes\":10},{\"name\":\"Writing\",\"minutes\":10}],\"scoreScale\":\"IELTS_BAND\",\"scoreTable\":{"
+                + "\"Listening\":[{\"min\":0,\"score\":0},{\"min\":2,\"score\":5.0},{\"min\":4,\"score\":7.0}],\"Reading\":[{\"min\":0,\"score\":0},{\"min\":1,\"score\":4.5},{\"min\":2,\"score\":6.0}]}}";
+        mvc.perform(put(base("/lessons/" + lesson + "/exam-config")).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA).contentType(MediaType.APPLICATION_JSON).content(config))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.scoreScale").value("IELTS_BAND"));
+        staff(post(base("/publish")), Map.of()).andExpect(status().isOk());
+    }
+
+    @Test
+    void anotherCenterCannotReadOrChangeTheExamConfig() throws Exception {
+        String path = base("/lessons/" + lesson + "/exam-config");
+        mvc.perform(MockMvcRequestBuilders.get(path).header("X-Forwarded-Host", host("b")).cookie(ownerB)).andExpect(status().isNotFound());
+        mvc.perform(put(path).header("X-Forwarded-Host", host("b")).header("Origin", ORIGIN).cookie(ownerB).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"sections\":[],\"scoreScale\":\"NONE\"}")).andExpect(status().isNotFound());
+        mvc.perform(MockMvcRequestBuilders.get(path).header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(status().isOk());
+    }
+
+    @Test
+    void theExamConfigIsValidatedAndTheSectionsMustMatchTheActivitiesAtPublishTime() throws Exception {
+        // Cấu hình sai: tổng giờ quá 300, điểm thang sai bước, bảng không bắt đầu từ 0, phần trùng tên.
+        for (String bad : List.of("{\"sections\":[{\"name\":\"A\",\"minutes\":200},{\"name\":\"B\",\"minutes\":200}],\"scoreScale\":\"NONE\"}",
+                "{\"sections\":[],\"scoreScale\":\"IELTS_BAND\",\"scoreTable\":{\"Listening\":[{\"min\":0,\"score\":6.3}]}}",
+                "{\"sections\":[],\"scoreScale\":\"IELTS_BAND\",\"scoreTable\":{\"Listening\":[{\"min\":1,\"score\":6.0}]}}",
+                "{\"sections\":[],\"scoreScale\":\"NONE\",\"scoreTable\":{\"Listening\":[{\"min\":0,\"score\":0}]}}",
+                "{\"sections\":[{\"name\":\"A\",\"minutes\":0}],\"scoreScale\":\"NONE\"}")) {
+            mvc.perform(put(base("/lessons/" + lesson + "/exam-config")).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA).contentType(MediaType.APPLICATION_JSON).content(bad))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EXAM_CONFIG_INVALID"));
+        }
+        // Giờ của phần "Speaking" không có bài tập nào: xuất bản bị từ chối.
+        mvc.perform(put(base("/lessons/" + lesson + "/exam-config")).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"sections\":[{\"name\":\"Listening\",\"minutes\":10},{\"name\":\"Reading\",\"minutes\":10},{\"name\":\"Writing\",\"minutes\":10},{\"name\":\"Speaking\",\"minutes\":10}],\"scoreScale\":\"NONE\"}")).andExpect(status().isOk());
+        staff(post(base("/publish")), Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXAM_CONFIG_MISMATCH"));
+        // Bảng quy đổi cho phần không có trong đề cũng bị từ chối.
+        mvc.perform(put(base("/lessons/" + lesson + "/exam-config")).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"sections\":[],\"scoreScale\":\"IELTS_BAND\",\"scoreTable\":{\"Speaking\":[{\"min\":0,\"score\":0}]}}")).andExpect(status().isOk());
+        staff(post(base("/publish")), Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXAM_CONFIG_MISMATCH"));
+        // Bài tập chung (không phần) thì không có giờ theo phần.
+        activity("MCQ", "{\"prompt\":[" + TEXT + "],\"options\":[{\"id\":\"a\",\"text\":\"A\",\"correct\":true},{\"id\":\"b\",\"text\":\"B\"}]}", null, 1);
+        mvc.perform(put(base("/lessons/" + lesson + "/exam-config")).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"sections\":[{\"name\":\"Listening\",\"minutes\":10},{\"name\":\"Reading\",\"minutes\":10},{\"name\":\"Writing\",\"minutes\":10}],\"scoreScale\":\"NONE\"}")).andExpect(status().isOk());
+        staff(post(base("/publish")), Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXAM_CONFIG_MISMATCH"));
+    }
+
+    @Test
+    void sectionsOpenOneAtATimeWithTheirOwnClockAndLockedSectionsAreNotRecoverable() throws Exception {
+        configure();
+        String started = start().andExpect(status().isOk()).andExpect(jsonPath("$.timeLimitMinutes").value(30)).andExpect(jsonPath("$.currentSection").value(0))
+                .andExpect(jsonPath("$.plan.length()").value(3)).andExpect(jsonPath("$.plan[0].status").value("CURRENT")).andExpect(jsonPath("$.plan[1].status").value("UPCOMING"))
+                .andExpect(jsonPath("$.sections.length()").value(1)).andExpect(jsonPath("$.sections[0].name").value("Listening")).andReturn().getResponse().getContentAsString();
+        // Chỉ phần Listening lộ ra; bài đọc của phần sau và đáp án của bài đọc kèm câu con không lộ.
+        assertThat(started).contains("PASSAGE-TEXT").doesNotContain("Blue").doesNotContain("Write about your city").doesNotContain("secret").doesNotContain("\"correct\"")
+                .doesNotContain("NOT_GIVEN").doesNotContain("tallest");
+        UUID attempt = UUID.fromString(json.readTree(started).get("attemptId").asText());
+
+        String listeningAnswer = "{\"answers\":{\"q1\":{\"optionIds\":[\"a\"]},\"q2\":{\"value\":\"FALSE\"},\"q3\":{\"text\":\"Tallest\"},\"q4\":{\"value\":\"NOT_GIVEN\"}}}";
+        save(attempt, passage, listeningAnswer).andExpect(status().isNoContent());
+        // Phần chưa tới chưa lưu được.
+        save(attempt, reading1, "{\"optionIds\":[\"b\"]}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXAM_SECTION_LOCKED"));
+
+        // Sang Reading: Listening khoá, đáp án Listening không còn trả về.
+        String reading = mvc.perform(next(attempt)).andExpect(status().isOk()).andExpect(jsonPath("$.currentSection").value(1)).andExpect(jsonPath("$.sections[0].name").value("Reading"))
+                .andExpect(jsonPath("$.plan[0].status").value("DONE")).andReturn().getResponse().getContentAsString();
+        assertThat(reading).doesNotContain("PASSAGE-TEXT").contains("Blue");
+        save(attempt, passage, listeningAnswer).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXAM_SECTION_LOCKED"));
+        save(attempt, reading1, "{\"optionIds\":[\"b\"]}").andExpect(status().isNoContent());
+        // Bấm đúp "sang phần kế" ở Reading: lần hai là sang Writing (mỗi lần một phần), không làm hỏng gì.
+        mvc.perform(next(attempt)).andExpect(status().isOk()).andExpect(jsonPath("$.currentSection").value(2));
+        save(attempt, writing, "{\"text\":\"My city is lovely.\"}").andExpect(status().isNoContent());
+        mvc.perform(next(attempt)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXAM_LAST_SECTION"));
+    }
+
+    @Test
+    void aSectionThatRunsOutOfTimeLocksByItselfWithoutAnyJob() throws Exception {
+        configure();
+        UUID attempt = UUID.fromString(body(start().andExpect(status().isOk())).get("attemptId").asText());
+        // Lùi giờ bắt đầu 11 phút: Listening (10 phút) đã hết, đang ở Reading dù không ai bấm gì.
+        jdbc.update("UPDATE exam_attempts SET started_at = started_at - interval '11 minutes', deadline_at = deadline_at - interval '11 minutes' WHERE id = ?", attempt);
+        mvc.perform(MockMvcRequestBuilders.get("/api/student/exams/" + attempt).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentSection").value(1)).andExpect(jsonPath("$.sections[0].name").value("Reading"));
+        save(attempt, passage, "{\"answers\":{}}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXAM_SECTION_LOCKED"));
+        save(attempt, reading2, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
+    }
+
+    @Test
+    void rawScoresBecomeBandsAndTheOverallBandWaitsForTheTeacherToGradeWriting() throws Exception {
+        configure();
+        UUID attempt = UUID.fromString(body(start().andExpect(status().isOk())).get("attemptId").asText());
+        save(attempt, passage, "{\"answers\":{\"q1\":{\"optionIds\":[\"a\"]},\"q2\":{\"value\":\"FALSE\"},\"q3\":{\"text\":\"Tallest\"},\"q4\":{\"value\":\"NOT_GIVEN\"}}}").andExpect(status().isNoContent());
+        mvc.perform(next(attempt)).andExpect(status().isOk());
+        save(attempt, reading1, "{\"optionIds\":[\"b\"]}").andExpect(status().isNoContent());
+        mvc.perform(next(attempt)).andExpect(status().isOk());
+        save(attempt, writing, "{\"text\":\"My city is lovely and big.\"}").andExpect(status().isNoContent());
+
+        // Nộp: Listening thô 4 -> 7.0; Reading thô 1 -> 4.5; Writing chờ chấm nên chưa có điểm tổng.
+        mvc.perform(submit(attempt)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUBMITTED"))
+                .andExpect(jsonPath("$.scale.kind").value("IELTS_BAND")).andExpect(jsonPath("$.scale.sections[0].raw").value(4)).andExpect(jsonPath("$.scale.sections[0].score").value(7.0))
+                .andExpect(jsonPath("$.scale.sections[1].score").value(4.5)).andExpect(jsonPath("$.scale.sections[2].pending").value(true))
+                .andExpect(jsonPath("$.scale.pendingWriting").value(true)).andExpect(jsonPath("$.scale.overall").doesNotExist());
+
+        // Danh sách đề của học sinh: thuộc nhóm IELTS·TOEIC, có giờ từng phần, lần thi gần nhất chờ chấm Writing.
+        mvc.perform(MockMvcRequestBuilders.get("/api/student/exams").header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].track").value("IELTS_TOEIC")).andExpect(jsonPath("$[0].scoreScale").value("IELTS_BAND"))
+                .andExpect(jsonPath("$[0].sections[0].name").value("Listening")).andExpect(jsonPath("$[0].sections[0].minutes").value(10)).andExpect(jsonPath("$[0].last.status").value("SUBMITTED"))
+                .andExpect(jsonPath("$[0].last.pendingWriting").value(true));
+
+        // Giáo viên thấy bài viết chờ chấm (biệt danh, không tên thật), đề bài và bài làm.
+        JsonNode pending = body(mvc.perform(MockMvcRequestBuilders.get("/api/admin/reports/exam-writings").header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1)));
+        assertThat(pending.at("/items/0/text").asText()).isEqualTo("My city is lovely and big.");
+        assertThat(pending.at("/items/0/status").asText()).isEqualTo("PENDING");
+        assertThat(pending.at("/items/0/scoreScale").asText()).isEqualTo("IELTS_BAND");
+        assertThat(pending.at("/items/0/prompt").toString()).contains("Write about your city");
+        // Trung tâm khác không thấy và không chấm được.
+        mvc.perform(MockMvcRequestBuilders.get("/api/admin/reports/exam-writings").header("X-Forwarded-Host", host("b")).cookie(ownerB)).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+        grade("b", ownerB, attempt, 6.5, null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("WRITING_NOT_FOUND"));
+        // Điểm sai thang (6.3 không phải bội của 0,5) bị từ chối.
+        grade("a", ownerA, attempt, 6.3, null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("GRADE_INVALID"));
+
+        grade("a", ownerA, attempt, 6.5, "Good ideas, fix the grammar.").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("GRADED")).andExpect(jsonPath("$.score").value(6.5));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'exam.writing_grade'", Long.class)).isEqualTo(1);
+        mvc.perform(MockMvcRequestBuilders.get("/api/admin/reports/exam-writings").header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(jsonPath("$.total").value(0));
+
+        // Học sinh thấy điểm: (7.0 + 4.5 + 6.5) / 3 = 6.0, kèm nhận xét của giáo viên.
+        mvc.perform(MockMvcRequestBuilders.get("/api/student/exams/" + attempt).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.scale.pendingWriting").value(false)).andExpect(jsonPath("$.scale.overall").value(6.0)).andExpect(jsonPath("$.scale.sections[2].score").value(6.5))
+                .andExpect(jsonPath("$.writing[0].comment").value("Good ideas, fix the grammar."));
+        // Chấm lại ghi đè.
+        grade("a", ownerA, attempt, 7.5, null).andExpect(status().isOk());
+        mvc.perform(MockMvcRequestBuilders.get("/api/student/exams/" + attempt).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(jsonPath("$.scale.overall").value(6.5));
+    }
+
+    // ── Hỗ trợ ────────────────────────────────────────────────────────────────
+
+    private static String host(String suffix) {
+        return "center-" + suffix + ".app.moovpark.com";
+    }
+
+    private String base(String path) {
+        return "/api/admin/courses" + (path.isEmpty() ? "" : "/" + course + path);
+    }
+
+    private Cookie owner(StaffFixtures fixtures, UUID center, String email) throws Exception {
+        UUID id = fixtures.createStaff(email, "NONE");
+        fixtures.addMember(center, id, "OWNER", "ACTIVE");
+        return fixtures.login(email);
+    }
+
+    private UUID activity(String type, String contentJson, String section, Integer points) throws Exception {
+        Map<String, Object> request = new HashMap<>();
+        request.put("type", type);
+        request.put("title", "Bài tập");
+        request.put("content", json.readTree(contentJson));
+        request.put("section", section);
+        request.put("points", points);
+        staff(post(base("/lessons/" + lesson + "/activities")), request).andExpect(status().isCreated());
+        return jdbc.queryForObject("SELECT id FROM activities WHERE lesson_id = ? ORDER BY position DESC LIMIT 1", UUID.class, lesson);
+    }
+
+    private ResultActions start() throws Exception {
+        return mvc.perform(post("/api/student/courses/" + course + "/lessons/" + lesson + "/exam/start").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies()));
+    }
+
+    private ResultActions save(UUID attempt, UUID activityId, String answerJson) throws Exception {
+        return mvc.perform(put("/api/student/exams/" + attempt + "/answers/" + activityId).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"answer\":" + answerJson + "}"));
+    }
+
+    private MockHttpServletRequestBuilder next(UUID attempt) {
+        return post("/api/student/exams/" + attempt + "/sections/next").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies());
+    }
+
+    private MockHttpServletRequestBuilder submit(UUID attempt) {
+        return post("/api/student/exams/" + attempt + "/submit").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies());
+    }
+
+    private ResultActions grade(String suffix, Cookie teacher, UUID attempt, double score, String comment) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("score", score);
+        body.put("comment", comment);
+        return mvc.perform(put("/api/admin/reports/exam-writings/" + attempt + "/" + writing).header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(teacher)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)));
+    }
+
+    private void enroll(StudentFixtures.Browser student, UUID center) {
+        jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', now() + interval '30 days')",
+                student.studentId(), center, course);
+    }
+
+    private ResultActions staff(MockHttpServletRequestBuilder request, Object body) throws Exception {
+        return mvc.perform(request.header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)));
+    }
+
+    private JsonNode body(ResultActions result) throws Exception {
+        return json.readTree(result.andReturn().getResponse().getContentAsString());
+    }
+}

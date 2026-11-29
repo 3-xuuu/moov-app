@@ -14,6 +14,7 @@ import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon } from '@/shared/ui/icons';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { ActivityRow } from './ActivityRow';
+import { ExamConfigPanel } from './ExamConfigPanel';
 import { LessonActions } from './LessonActions';
 import { InlineForm } from './InlineForm';
 import { SortableItem, SortableList } from './SortableList';
@@ -199,6 +200,14 @@ export function ExamComposerScreen({ courseId, lessonId, initialSection }: Props
           <StatCard label={t('stat.attempts')} value={t('stat.attemptsValue')} detail={t('stat.attemptsDetail')} />
           <StatCard label={t('stat.answers')} value={t('stat.answersValue')} detail={t('stat.answersDetail')} />
         </div>
+
+        <ExamConfigPanel
+          courseId={courseId}
+          lessonId={lessonId}
+          sectionNames={saved.map((s) => s.name).filter((name): name is string => name !== null)}
+          hasGeneralActivities={saved.some((s) => s.name === null)}
+          onSaved={() => void queryClient.invalidateQueries({ queryKey: key })}
+        />
 
         <div className="grid items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
           <div className="flex flex-col gap-3">

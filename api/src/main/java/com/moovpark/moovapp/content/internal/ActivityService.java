@@ -144,7 +144,7 @@ class ActivityService {
                                 (SELECT COALESCE(max(position), 0) + 1 FROM activities WHERE lesson_id = :lesson), CAST(:content AS jsonb), :hint)
                         RETURNING id""")
                 .param("hint", hint).param("center", centerId).param("course", courseId).param("lesson", lessonId).param("type", type.name())
-                .param("title", title).param("points", pointsFor(type, points)).param("section", section).param("content", parsed.json().toString())
+                .param("title", title).param("points", pointsFor(type, points, parsed.json())).param("section", section).param("content", parsed.json().toString())
                 .query(UUID.class).single();
         saveMediaRefs(id, parsed.content());
         return id;
@@ -174,7 +174,7 @@ class ActivityService {
                         UPDATE activities SET title = :title, points = :points, section = :section, content = CAST(:content AS jsonb), hint_enabled = :hint,
                                updated_at = clock_timestamp()
                          WHERE id = :id""")
-                .param("hint", hint).param("title", title).param("points", pointsFor(type, points)).param("section", section).param("content", parsed.json().toString()).param("id", activityId).update();
+                .param("hint", hint).param("title", title).param("points", pointsFor(type, points, parsed.json())).param("section", section).param("content", parsed.json().toString()).param("id", activityId).update();
         saveMediaRefs(activityId, parsed.content());
         tree.touch(courseId);
         return tree.load(centerId, courseId);
@@ -280,10 +280,14 @@ class ActivityService {
         }
     }
 
-    /** Điểm mặc định là setting {@code content.default_activity_points}, không phải hằng trong code (quy tắc 8). */
-    private int pointsFor(ActivityType type, Integer requested) {
+    /** Điểm mặc định là setting {@code content.default_activity_points}, không phải hằng trong code (quy tắc 8). Bài đọc hiểu luôn bằng số câu con. */
+    private int pointsFor(ActivityType type, Integer requested, JsonNode content) {
         if (!type.scored()) {
             return 0;
+        }
+        // Bài đọc hiểu: mỗi câu con 1 điểm, để điểm thô của đề (cộng điểm các bài, đem tra bảng quy đổi IELTS/TOEIC) không bị làm tròn sai khi giáo viên để điểm mặc định.
+        if (type == ActivityType.PASSAGE) {
+            return content.path("questions").size();
         }
         return requested == null ? settings.getInt("content.default_activity_points") : requested;
     }

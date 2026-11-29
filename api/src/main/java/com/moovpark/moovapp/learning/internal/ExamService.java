@@ -1,6 +1,9 @@
 package com.moovpark.moovapp.learning.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.PublishedCourses;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
@@ -48,7 +51,26 @@ class ExamService {
      * đáp án đúng); {@code autoSubmitted} là hết giờ mà server tự nộp.
      */
     record ExamState(UUID attemptId, String status, boolean autoSubmitted, String lessonTitle, Integer timeLimitMinutes, Instant startedAt,
-                     Instant deadlineAt, Instant serverNow, List<Section> sections, Map<UUID, JsonNode> answers, JsonNode result) {
+                     Instant deadlineAt, Instant serverNow, List<Section> sections, Map<UUID, JsonNode> answers, JsonNode result,
+                     List<SectionPlan> plan, Integer currentSection, JsonNode scale, JsonNode writing) {
+    }
+
+    /**
+     * Đề chia phần (B25): kế hoạch các phần ({@code status} DONE, CURRENT, UPCOMING; giờ bắt đầu và kết thúc, phần chưa tới là dự kiến). Lúc đang thi {@code sections} chỉ có
+     * bài của phần hiện tại: phần đã qua khoá, phần chưa tới chưa lộ (kể cả bài đọc, bài nghe).
+     */
+    record SectionPlan(String name, int minutes, String status, Instant startsAt, Instant endsAt) {
+    }
+
+    /** Một đề trong danh sách đề của học sinh (U16). {@code track}: {@code IELTS_TOEIC} nếu đề có thang điểm, còn lại {@code CAMBRIDGE}. */
+    record ExamListItem(UUID courseId, String courseTitle, UUID lessonId, String title, int timeLimitMinutes, String track, String scoreScale, List<SectionInfo> sections, LastAttempt last) {
+    }
+
+    record SectionInfo(String name, Integer minutes) {
+    }
+
+    /** @param overall điểm tổng theo thang của đề (null nếu chưa có, ví dụ còn chờ chấm Writing); @param pendingWriting còn bài viết chờ giáo viên chấm */
+    record LastAttempt(UUID attemptId, String status, Instant startedAt, Instant submittedAt, Integer pointsEarned, Integer pointsPossible, Double overall, boolean pendingWriting) {
     }
 
     private final ExamStore store;
@@ -56,8 +78,12 @@ class ExamService {
     private final LearningService learning;
     private final RateLimiter limiter;
     private final PlatformSettings settings;
+    private final StudentEnrollments enrollments;
+    private final ObjectMapper json;
 
-    ExamService(ExamStore store, PublishedCourses published, LearningService learning, RateLimiter limiter, PlatformSettings settings) {
+    ExamService(ExamStore store, PublishedCourses published, LearningService learning, RateLimiter limiter, PlatformSettings settings, StudentEnrollments enrollments, ObjectMapper json) {
+        this.enrollments = enrollments;
+        this.json = json;
         this.store = store;
         this.published = published;
         this.learning = learning;
@@ -113,6 +139,7 @@ class ExamService {
         }
         ExamStore.Attempt attempt = store.find(attemptId, studentId, centerId).orElseThrow(ExamStore::notFound);
         requireOpen(attempt);
+        requireSectionOpen(attempt, activityId);
         published.checkExamAnswer(attempt.versionId(), attempt.courseId(), attempt.lessonId(), activityId, answer);
         if (!store.saveAnswer(attemptId, studentId, centerId, activityId, answer)) {
             lostRace(attemptId, studentId, centerId);
@@ -127,6 +154,7 @@ class ExamService {
         limiter.check(RateLimiter.key("exam-save:student", studentId.toString()), settings.getInt("exam.saves_per_hour"), WINDOW);
         ExamStore.Attempt attempt = store.find(attemptId, studentId, centerId).orElseThrow(ExamStore::notFound);
         requireOpen(attempt);
+        requireSectionOpen(attempt, activityId);
         if (!store.clearAnswer(attemptId, studentId, centerId, activityId)) {
             lostRace(attemptId, studentId, centerId);
         }
@@ -135,6 +163,64 @@ class ExamService {
     /** Nộp cả đề. Nộp lần hai (hay song song) trả đúng kết quả đã có; nộp sau deadline vẫn nhận phần đã lưu, đánh dấu tự nộp. */
     ExamState submit(UUID studentId, UUID centerId, UUID attemptId) {
         return state(store.finalizeAttempt(attemptId, studentId, centerId, true));
+    }
+
+    /**
+     * Sang phần kế (đề chia phần): đóng phần hiện tại ngay bây giờ, phần kế bắt đầu đếm giờ. Phần hết giờ thì tự khoá, không cần gọi. Gọi lặp (bấm đúp) không làm gì thêm. Ở phần cuối
+     * thì phải nộp bài, không có "phần kế".
+     *
+     * @throws ApiException 404 {@code EXAM_NOT_FOUND}, 409 {@code EXAM_SUBMITTED}, {@code EXAM_TIME_UP}, {@code EXAM_NOT_SECTIONED}, {@code EXAM_LAST_SECTION}
+     */
+    ExamState nextSection(UUID studentId, UUID centerId, UUID attemptId) {
+        limiter.check(RateLimiter.key("exam-save:student", studentId.toString()), settings.getInt("exam.saves_per_hour"), WINDOW);
+        ExamStore.Attempt attempt = store.find(attemptId, studentId, centerId).orElseThrow(ExamStore::notFound);
+        requireOpen(attempt);
+        PublishedCourses.ExamConfig config = published.examConfig(attempt.versionId(), attempt.courseId(), attempt.lessonId());
+        if (!config.sectioned()) {
+            throw new ApiException(HttpStatus.CONFLICT, "EXAM_NOT_SECTIONED", "Đề này không chia phần.");
+        }
+        ExamSections.Plan plan = plan(config, attempt, attempt.serverNow());
+        if (plan.finished() || plan.current() >= plan.slots().size() - 1) {
+            throw new ApiException(HttpStatus.CONFLICT, "EXAM_LAST_SECTION", "Đây là phần cuối. Hãy nộp bài.");
+        }
+        if (!store.closeSection(attemptId, studentId, centerId, plan.current())) {
+            // Đã đóng rồi (bấm đúp) hoặc vừa hết giờ giữa hai câu lệnh: không phải lỗi, trả trạng thái hiện tại.
+            requireOpen(store.find(attemptId, studentId, centerId).orElseThrow(ExamStore::notFound));
+        }
+        return state(store.find(attemptId, studentId, centerId).orElseThrow(ExamStore::notFound));
+    }
+
+    /**
+     * Danh sách đề của học sinh ở trung tâm này (U16): đề của mọi khoá còn hạn, kèm lần thi gần nhất. Mỗi khoá một lần đọc bản xuất bản (bộ nhớ đệm), một câu SELECT cho mọi lần
+     * thi gần nhất.
+     */
+    List<ExamListItem> list(UUID studentId, UUID centerId) {
+        List<PublishedCourses.ExamListing> listings = new ArrayList<>();
+        java.time.Instant now = java.time.Instant.now();
+        for (StudentEnrollments.Entitlement entitlement : enrollments.list(studentId, centerId)) {
+            if (entitlement.activeAt(now)) {
+                listings.addAll(published.examListings(centerId, entitlement.courseId()));
+            }
+        }
+        Map<UUID, ExamStore.Attempt> latest = store.latestByLesson(studentId, centerId, listings.stream().map(PublishedCourses.ExamListing::lessonId).toList());
+        List<ExamListItem> items = new ArrayList<>();
+        for (PublishedCourses.ExamListing listing : listings) {
+            PublishedCourses.ExamConfig config = listing.config();
+            List<SectionInfo> sections = listing.sections().stream().map(name -> new SectionInfo(name, config.sections().stream().filter(s -> s.name().equals(name)).map(PublishedCourses.SectionTime::minutes).findFirst().orElse(null))).toList();
+            ExamStore.Attempt attempt = latest.get(listing.lessonId());
+            items.add(new ExamListItem(listing.courseId(), listing.courseTitle(), listing.lessonId(), listing.title(), listing.timeLimitMinutes(),
+                    "NONE".equals(config.scoreScale()) ? "CAMBRIDGE" : "IELTS_TOEIC", config.scoreScale(), sections, attempt == null ? null : lastAttempt(attempt)));
+        }
+        return items;
+    }
+
+    private LastAttempt lastAttempt(ExamStore.Attempt attempt) {
+        if (!attempt.submitted()) {
+            return new LastAttempt(attempt.id(), "IN_PROGRESS", attempt.startedAt(), null, null, null, null, false);
+        }
+        JsonNode scale = scaleOf(attempt);
+        return new LastAttempt(attempt.id(), "SUBMITTED", attempt.startedAt(), attempt.submittedAt(), attempt.result().path("pointsEarned").asInt(),
+                attempt.result().path("pointsPossible").asInt(), scale != null && scale.has("overall") ? scale.get("overall").asDouble() : null, scale != null && scale.path("pendingWriting").asBoolean());
     }
 
     // ── Hỗ trợ ────────────────────────────────────────────────────────────────
@@ -160,10 +246,55 @@ class ExamService {
         return new ApiException(HttpStatus.CONFLICT, "EXAM_TIME_UP", "Hết giờ làm bài. Phần đã lưu được nộp tự động.");
     }
 
+    private ExamSections.Plan plan(PublishedCourses.ExamConfig config, ExamStore.Attempt attempt, Instant at) {
+        List<String> names = config.sectionNames();
+        List<Integer> minutes = config.sections().stream().map(PublishedCourses.SectionTime::minutes).toList();
+        return ExamSections.plan(names, minutes, attempt.startedAt(), attempt.sectionsClosed(), at);
+    }
+
+    /**
+     * Đề chia phần: chỉ lưu nháp cho bài của phần đang mở. Phần hiện tại tính ở giờ DB, và thêm phần vừa hết giờ trong dung sai (bù độ trễ mạng của lần lưu cuối) nếu học sinh
+     * chưa bấm sang phần kế. Phần cuối đã hết giờ thật (kể cả khi các phần trước đóng sớm, nên sớm hơn {@code deadline_at}) thì chỉ còn dung sai đó. Khác thì 409 {@code EXAM_SECTION_LOCKED}.
+     */
+    private void requireSectionOpen(ExamStore.Attempt attempt, UUID activityId) {
+        PublishedCourses.ExamConfig config = published.examConfig(attempt.versionId(), attempt.courseId(), attempt.lessonId());
+        if (!config.sectioned()) {
+            return;
+        }
+        String section = published.examSections(attempt.versionId(), attempt.courseId(), attempt.lessonId()).get(activityId);
+        ExamSections.Plan now = plan(config, attempt, attempt.serverNow());
+        ExamSections.Plan slightlyBefore = plan(config, attempt, attempt.serverNow().minusSeconds(settings.getInt("exam.grace_seconds")));
+        boolean open = section != null && (section.equals(now.currentName()) && !now.finished()
+                || section.equals(slightlyBefore.currentName()) && !attempt.sectionsClosed().containsKey(slightlyBefore.current()) && !slightlyBefore.finished());
+        if (!open) {
+            throw new ApiException(HttpStatus.CONFLICT, "EXAM_SECTION_LOCKED", "Phần này đã khoá hoặc chưa tới giờ làm.");
+        }
+    }
+
+    private JsonNode scaleOf(ExamStore.Attempt attempt) {
+        PublishedCourses.ExamConfig config = published.examConfig(attempt.versionId(), attempt.courseId(), attempt.lessonId());
+        Map<UUID, Double> grades = new java.util.HashMap<>();
+        store.grades(attempt.id()).forEach((id, grade) -> grades.put(id, grade.score()));
+        return ExamScoring.scale(json, config, attempt.result(), grades);
+    }
+
+    private JsonNode writingOf(ExamStore.Attempt attempt) {
+        ArrayNode out = json.createArrayNode();
+        store.grades(attempt.id()).forEach((id, grade) -> {
+            var node = out.addObject();
+            node.put("activityId", id.toString());
+            node.put("score", grade.score());
+            if (grade.comment() != null) {
+                node.put("comment", grade.comment());
+            }
+        });
+        return out;
+    }
+
     private ExamState state(ExamStore.Attempt attempt) {
         if (attempt.submitted()) {
             return new ExamState(attempt.id(), "SUBMITTED", attempt.autoSubmitted(), null, null, attempt.startedAt(), attempt.deadlineAt(),
-                    attempt.serverNow(), null, null, attempt.result());
+                    attempt.serverNow(), null, null, attempt.result(), null, null, scaleOf(attempt), writingOf(attempt));
         }
         PublishedCourses.DeliveredExam exam = published.deliverExam(attempt.versionId(), attempt.courseId(), attempt.lessonId())
                 .orElseThrow(() -> new IllegalStateException("Bản " + attempt.versionId() + " không còn đề thi " + attempt.lessonId()));
@@ -173,7 +304,21 @@ class ExamService {
             bySection.computeIfAbsent(activity.section() == null ? "" : activity.section(), k -> new ArrayList<>()).add(activity);
         }
         List<Section> sections = bySection.entrySet().stream().map(e -> new Section(e.getKey().isEmpty() ? null : e.getKey(), e.getValue())).toList();
+        Map<UUID, JsonNode> answers = attempt.answers();
+        List<SectionPlan> plan = null;
+        Integer current = null;
+        if (exam.config().sectioned()) {
+            // Đề chia phần: chỉ phát bài của phần hiện tại (phần chưa tới không lộ, phần đã qua khoá) và chỉ trả câu trả lời của phần đó.
+            ExamSections.Plan sectionPlan = plan(exam.config(), attempt, attempt.serverNow());
+            plan = sectionPlan.slots().stream().map(slot -> new SectionPlan(slot.name(), slot.minutes(), slot.status(), slot.startsAt(), slot.endsAt())).toList();
+            current = sectionPlan.current();
+            String name = sectionPlan.currentName();
+            sections = sections.stream().filter(section -> name.equals(section.name())).toList();
+            java.util.Set<UUID> visible = new java.util.HashSet<>();
+            sections.forEach(section -> section.activities().forEach(a -> visible.add(a.id())));
+            answers = answers.entrySet().stream().filter(e -> visible.contains(e.getKey())).collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        }
         return new ExamState(attempt.id(), "IN_PROGRESS", false, exam.title(), exam.timeLimitMinutes(), attempt.startedAt(), attempt.deadlineAt(),
-                attempt.serverNow(), sections, attempt.answers(), null);
+                attempt.serverNow(), sections, answers, null, plan, current, null, null);
     }
 }

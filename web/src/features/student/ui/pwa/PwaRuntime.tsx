@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { FOCUS } from '../hub/styles';
+import { usePendingAttempts } from '../../offline/sync';
 import { capturePwaEvents, isUpdateRequested, setWaitingWorker, useOnline, useUpdateReady } from './pwa';
 
 /**
@@ -13,6 +14,7 @@ export function PwaRuntime() {
   const t = useTranslations('student.pwa');
   const online = useOnline();
   const update = useUpdateReady();
+  const pending = usePendingAttempts();
 
   useEffect(() => capturePwaEvents(), []);
 
@@ -44,7 +46,7 @@ export function PwaRuntime() {
     return () => navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
   }, []);
 
-  if (online && !update) return null;
+  if (online && !update && pending === 0) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-50 flex flex-col items-center gap-2 px-3 pt-[max(env(safe-area-inset-top),0.75rem)]">
       {online ? null : (
@@ -55,9 +57,18 @@ export function PwaRuntime() {
           <span className="min-w-0">
             <span className="block font-display font-bold">{t('offlineTitle')}</span>
             <span className="block text-sm text-site-sky-text">{t('offlineText')}</span>
+            {pending > 0 ? <span className="num block text-sm font-semibold text-site-orange">{t('pending', { n: pending })}</span> : null}
           </span>
         </div>
       )}
+      {online && pending > 0 ? (
+        <div role="status" className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl bg-site-night px-4 py-3 text-white shadow-[var(--site-drop)]">
+          <span className="min-w-0">
+            <span className="block font-display font-bold">{t('syncingTitle')}</span>
+            <span className="num block text-sm text-site-sky-text">{t('pending', { n: pending })}</span>
+          </span>
+        </div>
+      ) : null}
       {update ? (
         <div role="status" className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border-2 border-site-lift bg-white px-4 py-3 shadow-[var(--site-drop)]">
           <span className="min-w-0 flex-1">

@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 import { useAiStatus } from '../ai/ai';
 import { useStudentMe } from '../useStudentMe';
 import { CenterSwitcher } from './CenterSwitcher';
-import { BellIcon, HomeIcon, MapIcon, QuestIcon, SwordsIcon, TrophyIcon } from './icons';
+import { BellIcon, ClipboardIcon, HomeIcon, MapIcon, QuestIcon, SwordsIcon, TrophyIcon } from './icons';
 import { useUnreadCount } from './notifications';
 import { useStudentProgress } from './queries';
 import { claimableCount, useStudentQuests } from './quests';
@@ -78,6 +78,10 @@ function HubNavLinks() {
           {t('leaderboard')}
         </Link>
       ) : null}
+      <Link href="/exams" aria-current={pathname === '/exams' ? 'page' : undefined} className={item(pathname === '/exams')}>
+        <ClipboardIcon size={18} />
+        {t('exams')}
+      </Link>
       <Link href="/arena" className={item(pathname === '/arena')}>
         <SwordsIcon size={18} />
         {t('arena')}

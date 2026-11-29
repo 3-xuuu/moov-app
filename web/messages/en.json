@@ -211,7 +211,14 @@
     "QUESTION_OPTIONS_DUPLICATE": "Two answers are the same. Each answer must be different.",
     "CSV_EMPTY": "The file has no questions.",
     "CSV_TOO_LARGE": "The file is too large.",
-    "CSV_TOO_MANY_ROWS": "You can import at most 500 questions at a time."
+    "CSV_TOO_MANY_ROWS": "You can import at most 500 questions at a time.",
+    "EXAM_SECTION_LOCKED": "This section is locked or hasn't started yet.",
+    "EXAM_NOT_SECTIONED": "This exam has no sections.",
+    "EXAM_LAST_SECTION": "This is the last section. Submit the exam.",
+    "EXAM_CONFIG_INVALID": "The exam setup isn't valid. Check the section times and the score conversion table.",
+    "EXAM_CONFIG_MISMATCH": "The timed sections or conversion table don't match the sections of the exam's activities.",
+    "WRITING_NOT_FOUND": "Writing not found.",
+    "GRADE_INVALID": "The score or comment isn't valid for this exam's scale."
   },
   "platform": {
     "title": "Moov App",
@@ -348,6 +355,7 @@
       "another": "Enter another code",
       "signedInAs": "Signed in as {contact}",
       "signOut": "Switch account",
+      "signOutPending": "{count} answers saved while offline could not be sent yet. Signing out will delete them. Sign out anyway?",
       "bubbleCode": "Hi! This card opens a new course.",
       "bubbleHello": "Hi! Sign in to get started.",
       "codeReady": "The code from your card is filled in",
@@ -484,7 +492,8 @@
         "DIALOGUE": "Dialogue",
         "WRITING": "Writing",
         "SPEAKING": "Speaking",
-        "CODE_GRID": "Robot coding"
+        "CODE_GRID": "Robot coding",
+        "PASSAGE": "Reading passage"
       },
       "complete": {
         "title": "Lesson complete!",
@@ -553,6 +562,7 @@
         "step": "Step",
         "reset": "Start over",
         "orphans": "{count, plural, one {# block is not connected to the start block, so it won't run.} other {# blocks are not connected to the start block, so they won't run.}}",
+        "emptyBlocks": "{count, plural, one {# repeat or if block is empty. Drag blocks inside it before you run.} other {# repeat or if blocks are empty. Drag blocks inside them before you run.}}",
         "record": "Center record: {blocks} blocks",
         "workspace": "Block workspace",
         "reason": {
@@ -568,7 +578,24 @@
         "coins": "Picked up {coins}/{total} coins",
         "reached": "The Robot reached the goal!",
         "missingCoins": "Some coins are left. Try again for more stars."
-      }
+      },
+      "passage": {
+        "multipleHint": "Choose all the correct answers.",
+        "right": "You chose correctly",
+        "wrong": "You chose",
+        "missed": "Correct answer",
+        "tfng": {
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
+        },
+        "fillLabel": "Fill in the blank: {prompt}",
+        "acceptedAnswers": "Accepted answers: {answers}",
+        "score": "{right}/{total} correct"
+      },
+      "queuedTitle": "Saved on this device",
+      "queuedText": "It will be sent and scored when you're back online.",
+      "submitOffline": "Save and continue"
     },
     "worlds": {
       "sky": "Sky Garden",
@@ -663,7 +690,8 @@
       "aiCreditLabel": "AI Credit",
       "worlds": "Worlds",
       "shop": "Shop",
-      "arena": "Arena"
+      "arena": "Arena",
+      "exams": "Exams"
     },
     "me": {
       "title": "Me",
@@ -676,6 +704,7 @@
       "settings": "Settings",
       "language": "Language",
       "signOut": "Sign out",
+      "signOutPending": "{count} answers saved while offline could not be sent yet. Signing out will delete them. Sign out anyway?",
       "profile": "Profile",
       "shop": "Shop",
       "shopHint": "Spend energy on outfits, frames and themes",
@@ -690,7 +719,9 @@
       "leaderboard": "Leaderboard",
       "leaderboardHint": "See where you rank this week",
       "refer": "Invite a friend",
-      "referHint": "You both get energy"
+      "referHint": "You both get energy",
+      "exams": "Exams",
+      "examsHint": "Cambridge, IELTS and TOEIC tests"
     },
     "map": {
       "path": "Learning path",
@@ -757,10 +788,12 @@
     },
     "pwa": {
       "offlineTitle": "No connection",
-      "offlineText": "Your answer stays on this device. Submit again when you are back online.",
+      "offlineText": "You can keep working. Your answers are saved on this device and will be sent when you're back online.",
       "updateTitle": "A new version is ready",
       "updateText": "Reload after this question.",
-      "reload": "Reload"
+      "reload": "Reload",
+      "pending": "{n} answers waiting to be sent",
+      "syncingTitle": "Sending what you did while offline"
     },
     "exam": {
       "title": "Exam",
@@ -816,7 +849,27 @@
         "wrong": "Wrong",
         "blank": "Blank",
         "waiting": "Waiting for marking"
-      }
+      },
+      "nextSection": "Submit this section, go to the next",
+      "nextSectionTitle": "Go to the next section?",
+      "nextSectionText": "This section will lock and you can't come back. {n} questions are still unanswered.",
+      "nextSectionNoBlank": "This section will lock and you can't come back.",
+      "stay": "Stay in this section",
+      "goNext": "Next section",
+      "sectionEnded": "This section is over, moving on…",
+      "planLabel": "Sections of the exam",
+      "sectionDone": "done",
+      "sectionCurrent": "in progress",
+      "sectionUpcoming": "upcoming",
+      "bandTitle": "Overall band",
+      "scaledTitle": "Total score",
+      "skills": "Score by skill",
+      "pendingSkill": "Waiting",
+      "noScale": "Not scaled",
+      "teacherComment": "Teacher's comment",
+      "teacherScore": "Score: {score}",
+      "writingPendingNote": "The overall score appears after your teacher grades the writing.",
+      "scalePending": "Waiting for the teacher to grade Writing"
     },
     "nickname": {
       "label": "Nickname",
@@ -1401,6 +1454,38 @@
         "COMPLETED": "Finished first lesson · you both got the reward"
       },
       "signedOut": "You are not signed in. Go to the home page to sign in."
+    },
+    "exams": {
+      "title": "Exams",
+      "signedOut": "You are not signed in. Go to the home page to sign in.",
+      "signIn": "Sign in",
+      "track": {
+        "CAMBRIDGE": "Cambridge",
+        "IELTS_TOEIC": "IELTS · TOEIC"
+      },
+      "empty": "No exams in this group yet. Exams appear when your center publishes a course with an exam.",
+      "minutes": "{n} minutes",
+      "minutesShort": "{n} min",
+      "inProgress": "You are in the middle of this exam.",
+      "lastAt": "Last time: {date}",
+      "band": "Band {score}",
+      "scaled": "{score} points",
+      "pendingWriting": "Waiting for the teacher to grade Writing",
+      "points": "{earned}/{total} points",
+      "neverTaken": "You haven't taken this exam.",
+      "open": "View exam",
+      "retake": "Retake",
+      "resume": "Continue"
+    },
+    "push": {
+      "title": "Notifications on this device",
+      "offHint": "Get told about new lessons, rank-ups and courses about to expire. Only on when you choose.",
+      "onHint": "On for this browser.",
+      "iosInstall": "On iPhone, add the app to your Home Screen (Share, then Add to Home Screen) to get notifications.",
+      "denied": "Notifications are blocked. Open your browser settings to allow them again.",
+      "failed": "Could not turn notifications on. Try again later.",
+      "enable": "Turn on notifications",
+      "disable": "Turn off"
     }
   },
   "moovAdmin": {
@@ -2012,7 +2097,8 @@
       "directory": "Directory",
       "library": "Moov library",
       "students": "Students",
-      "wallet": "Wallet & billing"
+      "wallet": "Wallet & billing",
+      "writings": "Grade writing"
     },
     "role": {
       "OWNER": "Owner",
@@ -2703,7 +2789,8 @@
       "DIALOGUE": "Dialogue",
       "WRITING": "Writing",
       "SPEAKING": "Speaking",
-      "CODE_GRID": "Robot coding"
+      "CODE_GRID": "Robot coding",
+      "PASSAGE": "Passage with questions"
     },
     "activityEditor": {
       "problem": {
@@ -2727,7 +2814,14 @@
         "gridSampleEmpty": "There is no sample solution yet: drag blocks under the start block.",
         "gridSampleBlocks": "The sample solution uses a block that is not in the list of allowed blocks.",
         "gridSampleLimit": "The sample solution uses more blocks than the maximum.",
-        "gridUnsolvable": "The sample solution doesn't solve the puzzle: it must reach the goal and pick up every coin. Press Test run to see."
+        "gridUnsolvable": "The sample solution doesn't solve the puzzle: it must reach the goal and pick up every coin. Press Test run to see.",
+        "passageCount": "A passage needs 1 to 15 questions.",
+        "passagePrompt": "Question {n} has no text.",
+        "passageOption": "Question {n} needs 2 to 6 answers and none can be empty.",
+        "passageNoCorrect": "Question {n} needs at least one correct answer.",
+        "passageOneCorrect": "Question {n} (single answer) must have exactly one correct answer.",
+        "passageDuplicate": "Question {n} has two identical answers.",
+        "passageFill": "Question {n} (fill in) needs at least one accepted answer."
       },
       "back": "← Back to course",
       "unreadable": "Couldn't read this activity. Reload the page.",
@@ -2895,6 +2989,34 @@
         "pickBlocksFirst": "Pick at least one allowed block to write the solution.",
         "test": "Test the sample solution",
         "testBoardLabel": "Result of the sample solution test run"
+      },
+      "passage": {
+        "blocks": "Reading or listening passage",
+        "pointsHint": "The activity's points are split by the share of correct questions. For one point per question (IELTS and TOEIC convert raw scores), set the activity's points to {n}.",
+        "questions": "Questions ({n}/{max})",
+        "question": "Question {n}",
+        "kind": "Question type",
+        "kinds": {
+          "MCQ": "Multiple choice",
+          "TFNG": "True / False / Not Given",
+          "FILL": "Fill in"
+        },
+        "prompt": "Question text",
+        "multiple": "Several correct answers (all must be chosen)",
+        "option": "Answer {letter}",
+        "correct": "Correct",
+        "removeOption": "Remove answer {letter}",
+        "addOption": "Add answer",
+        "tfngAnswer": "Correct answer",
+        "tfng": {
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
+        },
+        "fillAnswers": "Accepted answers",
+        "fillAnswersHint": "One answer per line. Case doesn't matter unless you tick below.",
+        "caseSensitive": "Case sensitive",
+        "addQuestion": "Add question"
       }
     },
     "directory": {
@@ -3245,7 +3367,32 @@
       "addQuestion": "Add question",
       "renameHint": "To rename a section or move a question to another section, open the question and edit Section.",
       "material": "Material",
-      "notGraded": "Not marked"
+      "notGraded": "Not marked",
+      "config": {
+        "title": "Section times and score scale",
+        "subtitle": "For IELTS and TOEIC exams: students take one section at a time with its own clock, and each section's raw score converts to a scaled score.",
+        "noSections": "The exam has no sections yet. Add sections and questions first (a section is a skill, for example Listening, Reading, Writing).",
+        "loadFailed": "Couldn't load the exam setup.",
+        "timed": "Sectioned exam: each section has its own clock",
+        "timedHint": "Students take the sections in order. When a section's time is up it locks and they can't go back. The exam's total time is the sum of the sections. The order below is the order of the sections.",
+        "generalWarning": "Some questions don't belong to a section. A sectioned exam needs every question in a section.",
+        "minutesUnit": "minutes",
+        "minutesInvalid": "The time of section \"{name}\" must be a whole number from 1 to 300.",
+        "totalTooLong": "The sections can't add up to more than 300 minutes.",
+        "scale": "Score scale",
+        "scales": {
+          "NONE": "Raw score only",
+          "IELTS_BAND": "IELTS (band 0 to 9)",
+          "TOEIC_SCALED": "TOEIC (scaled score, multiples of 5)"
+        },
+        "tableHintIelts": "One line per row: raw score, band. The first row must start at 0. A raw score gets the band of the row with the highest raw score not above it. Writing needs no table: the teacher grades the band. A section with no table and no writing (for example Speaking) isn't scaled.",
+        "tableHintToeic": "One line per row: raw score, scaled score (0 to 495, multiples of 5). The first row must start at 0.",
+        "tableFor": "Conversion table for {name}",
+        "tablePlaceholder": "0, 0\n10, 4.5\n20, 6.0",
+        "tableLine": "Table of section \"{name}\": line {line} isn't in the form \"raw score, scaled score\".",
+        "save": "Save setup",
+        "saved": "Saved. Publish again so students see the change."
+      }
     },
     "aiGenerate": {
       "breadcrumb": "Breadcrumb",
@@ -3473,6 +3620,40 @@
       "starting": "Sending…",
       "retry": "Try translating again",
       "restart": "Translate again"
+    },
+    "writings": {
+      "title": "Grade writing",
+      "subtitle": "Writing that students submitted in exams (IELTS, TOEIC...). Grade on the exam's scale; students see the score and your comment, and the exam's overall score updates once you grade.",
+      "status": {
+        "PENDING": "To grade",
+        "GRADED": "Graded"
+      },
+      "emptyPending": "No writing is waiting to be graded.",
+      "emptyGraded": "Nothing graded yet.",
+      "pages": "Pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "pageOf": "Page {page} of {pages}",
+      "unknownExam": "Exam",
+      "noNickname": "Student without a nickname",
+      "prompt": "Task",
+      "answer": "Student's answer",
+      "words": "{n} words",
+      "score": "Score ({scale})",
+      "scale": {
+        "NONE": "0 to 100",
+        "IELTS_BAND": "IELTS band",
+        "TOEIC_SCALED": "TOEIC score"
+      },
+      "scaleHint": {
+        "NONE": "A whole number from 0 to 100.",
+        "IELTS_BAND": "From 0 to 9 in steps of 0.5 (for example 6.5).",
+        "TOEIC_SCALED": "From 0 to 495, multiples of 5."
+      },
+      "scoreInvalid": "This score isn't valid for the scale.",
+      "comment": "Comment for the student (optional)",
+      "grade": "Save score",
+      "regrade": "Save new score"
     }
   },
   "site": {

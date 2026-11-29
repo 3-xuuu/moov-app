@@ -5,7 +5,9 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityRunner, type AttemptSummary } from '@/features/activities/ActivityRunner';
-import { api } from '@/shared/api/http';
+import { ApiError, api } from '@/shared/api/http';
+import { getLesson, putLesson } from '../offline/store';
+import { useOfflineStudentId } from '../offline/useOfflineStudent';
 import type { components } from '@/shared/api/schema';
 import { worldOfCourse } from '@/shared/worlds';
 import { MapIcon } from './hub/icons';
@@ -29,16 +31,38 @@ export const lessonKey = (courseId: string, lessonId: string) => ['student', 'le
 export function LessonScreen({ courseId, lessonId }: { courseId: string; lessonId: string }) {
   const t = useTranslations('student.learn');
   const me = useStudentMe();
+  const studentId = useOfflineStudentId();
+  // Bản đọc từ máy (mất mạng) hết hạn ngay: có mạng lại thì tải bản mới.
+  const fromHeld = useRef(false);
+  const signedIn = me.data != null || (me.isError && studentId !== undefined);
   const lesson = useQuery({
+    networkMode: 'always',
     queryKey: lessonKey(courseId, lessonId),
-    queryFn: () => api.get<LessonView>(`/api/student/courses/${courseId}/lessons/${lessonId}`),
-    enabled: me.data != null,
-    staleTime: 30 * 60_000,
+    // Mất mạng (U17): mở lại bản chữ đã giữ trên máy (bài đang mở hoặc bài kế tiếp của lần học trước); không có thì báo lỗi như thường.
+    queryFn: async () => {
+      try {
+        const fresh = await api.get<LessonView>(`/api/student/courses/${courseId}/lessons/${lessonId}`);
+        fromHeld.current = false;
+        if (studentId) void putLesson(studentId, courseId, lessonId, fresh);
+        return fresh;
+      } catch (error) {
+        if (error instanceof ApiError && error.code === 'NETWORK' && studentId) {
+          const held = await getLesson(studentId, courseId, lessonId);
+          if (held) {
+            fromHeld.current = true;
+            return held as LessonView;
+          }
+        }
+        throw error;
+      }
+    },
+    enabled: signedIn,
+    staleTime: () => (fromHeld.current ? 0 : 30 * 60_000),
     refetchOnWindowFocus: false,
   });
 
-  if (me.isPending || (me.data && lesson.isPending)) return <p className="px-4 pt-[max(env(safe-area-inset-top),1.5rem)] text-site-muted">…</p>;
-  if (!me.data) {
+  if (me.isPending || (signedIn && lesson.isPending)) return <p className="px-4 pt-[max(env(safe-area-inset-top),1.5rem)] text-site-muted">…</p>;
+  if (!signedIn) {
     return (
       <div className="mx-auto max-w-md px-4 pt-[max(env(safe-area-inset-top),1.5rem)]">
         <Link href="/" className={`font-display font-bold text-site-navy underline ${FOCUS}`}>
@@ -75,6 +99,21 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
   }, []);
   // Sườn khoá (đã có trong cache nếu em đi từ bản đồ): tên khoá, thế giới, số thứ tự bài, bài tiếp theo.
   const course = useQuery({ queryKey: ['student', 'course', courseId], queryFn: () => api.get<CourseState>(`/api/student/courses/${courseId}`) });
+  const studentId = useOfflineStudentId();
+  // Giữ trên máy phần chữ của bài kế tiếp (U17) để mở được khi mất mạng. Chỉ bài thường (đề thi, luyện nói, Đấu trường cần mạng), mỗi bài một lần.
+  const prefetched = useRef<string | null>(null);
+  useEffect(() => {
+    if (!studentId || !course.data) return;
+    const all = flattenLessons(course.data);
+    const position = all.findIndex((item) => item.lesson.id === lessonId);
+    const after = position >= 0 ? all.slice(position + 1).find((item) => item.lesson.kind !== 'EXAM') : undefined;
+    const nextId = after?.lesson.id;
+    if (!nextId || prefetched.current === nextId || !navigator.onLine) return;
+    prefetched.current = nextId;
+    void api.get<LessonView>(`/api/student/courses/${courseId}/lessons/${nextId}`).then((next) => putLesson(studentId, courseId, nextId, next)).catch(() => {
+      prefetched.current = null;
+    });
+  }, [studentId, course.data, courseId, lessonId]);
 
   const current = activities[index];
   const total = activities.length;

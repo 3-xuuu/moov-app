@@ -28,7 +28,7 @@
 
 Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi khi xong một lát.
 
-**Đang ở:** 29/11. Lát 0: G0b và phần dev của G0f xong (commit `af7bce2`). Nhóm 1 (Đấu trường): B22, B23, U13, U14 và A10 xong. Nhóm 2 (lập trình Robot): B24, U15, A11 xong. Tất cả đã review và commit. Chưa push, chưa deploy.
+**Đang ở:** 29/11. Lát 0: G0b và phần dev của G0f xong (commit `af7bce2`). Nhóm 1 (Đấu trường): B22, B23, U13, U14 và A10 xong. Nhóm 2 (lập trình Robot): B24, U15, A11 xong. Nhóm 3 (đề IELTS/TOEIC): B25, U16, A12 xong. Nhóm 4: U17 (offline), B26 và U18 (web push) xong. Tất cả đã review và commit. Chưa push, chưa deploy.
 - Prod vẫn chạy `2a46ae4` (26/11). Prod chưa có B19b, B21, U7–A9 và các migration từ V55 tới V62.
 - G0b xong 29/11 (V60): ba công tắc `ai.hint_enabled` (mặc định bật), `ai.pronunciation_enabled` và `ai.code_debug_enabled` (mặc định tắt). `AiPipeline` bước 1 xét công tắc của đúng tính năng; `GET /api/student/ai/status` có thêm `hintEnabled`, `pronunciationEnabled`; nhiệm vụ luyện nói ẩn khi chấm phát âm tắt; màn Cài đặt Moov admin có nhóm "Công tắc AI". Kiểm tra: `AiIT`, `SettingValidatorTest`, `SettingsAndAuditIT`, `EnergyQuestsIT`, `ModularityTests` xanh; lint, typecheck, e2e `ai`, `speaking`, `moov-admin` 28/28. `ai.code_debug_enabled` chưa có tính năng nào dùng, B27 sẽ dùng.
 - G0f xong phần dev 29/11 (V61), trừ việc của chủ dự án (gỡ site tạm trên Vercel):
@@ -66,7 +66,13 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
   - Khác plan hoặc điểm cần sếp biết: (1) điểm là 1 khi về đích đủ xu, 0,5 khi về đích thiếu xu, 0 khi lỗi (plan chỉ nói "đủ điểm"); (2) `IF_OBSTACLE` coi cả vũng nước và ngoài lưới là vật cản; (3) bài `CODE_GRID` không dùng trong đề thi; (4) chưa có frame Figma cho màn soạn (V6-07 chỉ là mã frame trong plan): trình soạn dựng theo trình soạn bài học sẵn có; (5) việc "đội nội dung soạn khoá kho Lập trình Scratch cơ bản (18 màn)" là của đội nội dung, chưa làm; (6) lệnh "đợi" (`WAIT`) hiện chỉ để tính một bước (chưa có vật cản động).
   - Kiểm tra: api `GridRunnerTest` (28 ca dùng chung), `CodeGridTest`, `LearningIT` (giao bài không lộ lời giải mẫu, chấm, kỷ lục), `ActivityCodecTest`, `ActivityScorerTest`, `ModularityTests`; e2e `grid-runner` (cùng 28 ca ở bộ chạy TypeScript), `code-grid` (kéo khối bằng chuột thật, chạy thử có khối lỗi tô đỏ, nộp, kỷ lục, không lỗi CSP, vùng khối khoá sau khi nộp), `code-grid-studio`, ở cả khổ máy tính và điện thoại.
   - Review (`/code-review` high, gộp với A10): vùng khối khoá chỉ đọc sau khi nộp (trước đó `readOnly` chỉ đọc lúc dựng nên vẫn kéo được và làm lệch kết quả); `CoursePublishService` ghi chú phiên bản snapshot 7. Ghi nhận, không đổi: `package-lock.json` đổi nhiều dòng do npm 10.9.9 (mất các trường `libc` của gói native tuỳ chọn) và `blockly` kéo theo `jsdom` làm phụ thuộc; ảnh web chạy từ bản standalone của Next nên không đóng `jsdom` (chưa kiểm trên image thật).
-- Tiếp theo: nhóm 3 (B25 loại bài `PASSAGE`, giờ theo phần, thang điểm, chấm Writing; U16; A12). G0a cần chủ dự án duyệt giờ deploy.
+- B25, U16, A12 xong 29/11 (V67, V68, V69, snapshot `schema: 8`): đề IELTS/TOEIC, xem mục "Đề IELTS/TOEIC" của `AGENTS.md`. Api: loại bài `PASSAGE` (tối đa 15 câu con, ba dạng), cấu hình đề (giờ theo phần, thang điểm, bảng quy đổi; kiểm lúc lưu và lúc xuất bản), đề chia phần (đồng hồ riêng từng phần, hết giờ là khoá, không cần job nền), thang điểm tính lúc đọc (band IELTS làm tròn 0,5; tổng TOEIC), chấm Writing của giáo viên, danh sách đề của học sinh. Web: danh sách đề `/exams` (Cambridge và IELTS·TOEIC), phòng thi chia phần, kết quả có band và điểm từng kỹ năng, `PassagePlayer`, trình soạn `PassageEditor`, `ExamConfigPanel`, màn chấm `/admin/exam-writings`.
+  - Khác plan hoặc điểm cần sếp biết: (1) giờ theo phần lưu thành MẢNG có thứ tự `[{name, minutes}]` thay vì object (jsonb làm mất thứ tự khoá, lỗi bắt được lúc kiểm thử); (2) phần Writing không cần bảng quy đổi: điểm là trung bình điểm giáo viên chấm, IELTS làm tròn 0,5 (chưa có trọng số Task 2 gấp đôi Task 1 như IELTS thật); (3) bảng quy đổi chưa có nội dung thật: đội nội dung cung cấp (và đề thi thử tự viết, không chép đề Cambridge, ETS); (4) điểm thô của phần là tổng điểm bài tập chấm được, nên đặt điểm mỗi bài `PASSAGE` bằng số câu con; (5) chưa có frame Figma cho màn chấm Writing và trình soạn bài đọc (plan ghi "làm Figma trước"); (6) hết giờ một phần mà học sinh không bấm gì thì phần kế tự bắt đầu (thời gian còn lại của phần đó mất), như đề thật.
+  - Kiểm tra: api `PassageTest`, `ExamIeltsIT` (cấu hình và xuất bản, phần mở từng cái một, hết giờ phần tự khoá, band theo bảng, chấm Writing, tách trung tâm), `ExamSectionsTest`, `ExamScoringTest`, `ExamIT`, `ModularityTests`, các IT của content; e2e `ielts-exam` (danh sách, làm từng phần, band, giáo viên chấm), `ielts-studio` (bài đọc kèm câu con, giờ theo phần, bảng quy đổi), `exam`, `exam-studio`, `activity-editor` ở cả khổ máy tính và điện thoại; đã xem ảnh chụp 390 của phòng thi và kết quả.
+  - Còn nợ của B25: gộp các lần gọi `Gamification.onAttempt` theo đề (đề 200 câu vẫn gọi một lần cho mỗi bài trong lúc khoá dòng lần thi).
+- U17 xong 29/11: hàng đợi nộp bài IndexedDB gửi lại với cùng `clientAttemptId`, bài giữ trên máy, xoá khi đăng xuất hay đổi học sinh, banner "đã lưu, sẽ gửi khi có mạng" (mục PWA của `AGENTS.md`).
+- B26, U18 xong 29/11 (V70): web push, xem mục "Thông báo đẩy" trong phần PWA của `AGENTS.md`. Khác plan: (1) khoá đăng ký là HMAC của endpoint (duy nhất, mỗi trình duyệt một endpoint) thay cho `device_uid`, cùng endpoint của em khác thì chuyển đăng ký sang em mới; (2) lời mời thách đấu của Đấu trường là link mã, không có người nhận cụ thể nên không có thông báo đẩy; chỉ ba loại thông báo trong app (CONTENT_NEW, RANK_UP, COURSE_EXPIRING) có; (3) chữ thông báo mới có tiếng Việt và Anh, ngôn ngữ khác (B29) thêm ở `PushMessages`. Kiểm: `WebPushCryptoTest` (đúng test vector RFC 8291 từng byte), `PushIT`, `e2e/push.spec.ts` (service worker và PushManager giả vì service worker chỉ chạy ở bản production). Cần làm khi deploy: sinh cặp khoá VAPID thật, đặt `MOOVAPP_VAPID_*`, thử trên iPhone đã cài app và Android.
+- Tiếp theo: nhóm 5 (B27 CODE_TEXT, U19 runner, AI Code Debugger). G0a cần chủ dự án duyệt giờ deploy.
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
@@ -79,11 +85,11 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
 | B24 | Loại bài `CODE_GRID` (lập trình Robot) | Xong 29/11, đã review và sửa, đã commit, chưa push |
 | U15 | Player khối lệnh (Blockly) | Xong 29/11, đã review và sửa, đã commit, chưa push |
 | A11 | Studio soạn màn chơi (V6-07) | Xong 29/11, đã review và sửa, đã commit, chưa push |
-| B25 | `PASSAGE`, giờ theo phần, thang điểm IELTS/TOEIC, chấm Writing | Chưa làm |
-| U16 | Sảnh thi, phòng thi theo phần, kết quả band | Chưa làm |
-| A12 | Soạn đề IELTS/TOEIC, chấm Writing | Chưa làm |
-| U17 | Offline: hàng đợi bền, bài giữ trên máy | Chưa làm |
-| B26, U18 | Web push | Chưa làm |
+| B25 | `PASSAGE`, giờ theo phần, thang điểm IELTS/TOEIC, chấm Writing | Xong 29/11, đã review và sửa, đã commit, chưa push |
+| U16 | Sảnh thi, phòng thi theo phần, kết quả band | Xong 29/11, đã review và sửa, đã commit, chưa push |
+| A12 | Soạn đề IELTS/TOEIC, chấm Writing | Xong 29/11, đã review và sửa, đã commit, chưa push |
+| U17 | Offline: hàng đợi bền, bài giữ trên máy | Xong 29/11, đã review và sửa, đã commit, chưa push |
+| B26, U18 | Web push: đăng ký, hàng đợi, VAPID bằng JDK, nút Bật thông báo | Xong 29/11, đã review và sửa, đã commit, chưa push |
 | B27 | `CODE_TEXT` (Python/JS), AI Code Debugger | Chưa làm |
 | U19 | Bộ chạy mã trong iframe sandbox | Chưa làm |
 | A13 | Studio soạn bài Python/JS | Chưa làm |

@@ -4,12 +4,14 @@ import { HintPanel } from '@/features/student/ui/ai/HintPanel';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { api } from '@/shared/api/http';
+import { ApiError, api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { lessonKey } from '@/features/student/ui/LessonScreen';
 import { BTN_ORANGE, FOCUS } from '@/features/student/ui/hub/styles';
 import { useOnline } from '@/features/student/ui/pwa/pwa';
 import { StudentError } from '@/features/student/ui/StudentError';
+import { queueAttempt } from '@/features/student/offline/sync';
+import { useOfflineStudentId } from '@/features/student/offline/useOfflineStudent';
 import { CheckIcon, CloseIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { CodeGridPlayer } from './code-grid/Player';
@@ -21,6 +23,7 @@ import { MatchPlayer } from './match/Player';
 import { McqPlayer } from './mcq/Player';
 import { NumericPlayer } from './numeric/Player';
 import { OrderPlayer } from './order/Player';
+import { PassagePlayer } from './passage/Player';
 import { SpeakingPlayer } from './speaking/Player';
 import { defaultAnswer } from './player';
 import { parseActivity, parseFeedback, type Activity, type Answer, type Feedback } from './types';
@@ -111,14 +114,33 @@ function Attempt({
   const queryClient = useQueryClient();
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [result, setResult] = useState<AttemptResult | null>(null);
+  // Mất mạng lúc nộp (U17): lần nộp được GIỮ trên máy và gửi lại khi có mạng, em làm tiếp được; điểm và XP có sau khi gửi xong.
+  const [queued, setQueued] = useState(false);
+  const studentId = useOfflineStudentId();
   const attemptId = useRef<string | null>(null);
   const graded = activity.type !== 'CONTENT' && activity.type !== 'FLASHCARD';
   const online = useOnline();
 
   const submit = useMutation({
+    // Mặc định TanStack TẠM DỪNG mutation khi trình duyệt báo mất mạng (không gửi gì, không lỗi): phải cho chạy để lỗi NETWORK tới `onError` và lần nộp được giữ trên máy.
+    networkMode: 'always',
     mutationFn: (body: Answer) => {
       attemptId.current ??= crypto.randomUUID();
       return api.post<AttemptResult>(`/api/student/courses/${courseId}/activities/${activityId}/attempts`, { clientAttemptId: attemptId.current, answer: body });
+    },
+    onError: (error, body) => {
+      if (!(error instanceof ApiError) || error.code !== 'NETWORK' || !studentId || attemptId.current === null) return;
+      const clientAttemptId = attemptId.current;
+      void queueAttempt(studentId, { clientAttemptId, courseId, activityId, answer: body }).then((stored) => {
+        // Kho ngoại tuyến bị chặn (trình duyệt riêng tư, hết chỗ): giữ lỗi để em bấm lại khi có mạng, như trước.
+        if (!stored) return;
+        attemptId.current = null;
+        setQueued(true);
+        submit.reset();
+        onResult?.({ graded: false, counted: false, correct: false, xpGained: 0, streak: null, chest: null });
+        queryClient.setQueryData<LessonView>(lessonKey(courseId, lessonId), (old) =>
+          old ? { ...old, activities: old.activities?.map((item) => (item.id === activityId ? { ...item, done: true } : item)) } : old);
+      });
     },
     onSuccess: (data) => {
       attemptId.current = null;
@@ -174,8 +196,9 @@ function Attempt({
       {activity.type === 'DIALOGUE' ? <DialoguePlayer {...props} activity={activity} /> : null}
       {activity.type === 'SPEAKING' ? <SpeakingPlayer {...props} activity={activity} speaking={{ courseId, activityId }} /> : null}
       {activity.type === 'CODE_GRID' ? <CodeGridPlayer {...props} activity={activity} /> : null}
+      {activity.type === 'PASSAGE' ? <PassagePlayer {...props} activity={activity} /> : null}
 
-      {submit.isError ? <StudentError error={submit.error} onResolved={() => submit.reset()} /> : null}
+      {submit.isError && !queued ? <StudentError error={submit.error} onResolved={() => submit.reset()} /> : null}
 
       {/* Vùng đọc kết quả luôn có trong trang từ lúc mở bài, chỉ đổi chữ: trình đọc màn hình hay bỏ qua vùng live chèn vào kèm
           sẵn nội dung (dải phản hồi xuất hiện cùng lúc với chữ của nó). */}
@@ -202,18 +225,29 @@ function Attempt({
           onNext={onNext}
           onRetry={graded && !result.correct ? onRetry : null}
         />
+      ) : queued ? (
+        <ActionBar tone="bg-site-orange-soft border-site-orange">
+          <div className="mr-auto min-w-0">
+            <p role="status" className="font-display text-lg font-bold text-site-orange-ink">
+              {t('queuedTitle')}
+            </p>
+            <p className="text-[15px] text-site-orange-ink">{t('queuedText')}</p>
+          </div>
+          <button type="button" onClick={onNext} className={`${BTN_ORANGE} w-full sm:w-auto sm:min-w-64`}>
+            {isLast ? t('finish') : t('next')}
+          </button>
+        </ActionBar>
       ) : (
         <ActionBar>
-          {/* Mất mạng (V3-16): nút chờ mạng thay vì bấm rồi báo lỗi. Câu trả lời vẫn nằm trên màn hình, có mạng thì nộp với cùng
-              `clientAttemptId` nếu lần trước đã gửi đi. */}
+          {/* Mất mạng (U17): vẫn nộp được. Lần nộp được giữ trên máy và gửi lại với cùng `clientAttemptId` khi có mạng; nút không chặn nữa. */}
           <button
             type="button"
-            disabled={current === null || submit.isPending || !online}
+            disabled={current === null || submit.isPending}
             aria-busy={submit.isPending}
             onClick={() => (current ? submit.mutate(current) : undefined)}
             className={`${BTN_ORANGE} w-full disabled:opacity-50 sm:w-auto sm:min-w-64`}
           >
-            {online ? (graded ? t('submit') : t('done')) : t('waitingNetwork')}
+            {online ? (graded ? t('submit') : t('done')) : t('submitOffline')}
           </button>
         </ActionBar>
       )}

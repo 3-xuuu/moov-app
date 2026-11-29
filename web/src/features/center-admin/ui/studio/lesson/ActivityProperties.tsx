@@ -14,6 +14,7 @@ import { MatchEditor } from '@/features/activities/match/Editor';
 import { McqEditor } from '@/features/activities/mcq/Editor';
 import { NumericEditor } from '@/features/activities/numeric/Editor';
 import { OrderEditor } from '@/features/activities/order/Editor';
+import { PassageEditor } from '@/features/activities/passage/Editor';
 import { SpeakingEditor } from '@/features/activities/speaking/Editor';
 import { WritingEditor } from '@/features/activities/writing/Editor';
 import { blankContent, isGraded, isHintable, type ActivityType, type EContent } from '@/features/activities/editor/model';
@@ -236,6 +237,7 @@ function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, mo
       {content.type === 'WRITING' ? <WritingEditor content={content} onChange={changeContent} /> : null}
       {content.type === 'SPEAKING' ? <SpeakingEditor content={content} onChange={changeContent} /> : null}
       {content.type === 'CODE_GRID' ? <CodeGridEditor content={content} onChange={changeContent} /> : null}
+      {content.type === 'PASSAGE' ? <PassageEditor content={content} onChange={changeContent} /> : null}
 
       <div className="mt-2 border-t border-rule pt-4">
         {mode.kind === 'new' ? (

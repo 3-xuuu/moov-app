@@ -19,6 +19,8 @@ import { BTN_ORANGE, FOCUS } from './hub/styles';
 import { RetryNotice } from './RetryNotice';
 import { StudentLogin } from './StudentLogin';
 import { claimPendingReferral } from './referral';
+import { clearOffline, confirmSignOut } from '../offline/sync';
+import { disablePush } from '../push/pushClient';
 import { STUDENT_ME_KEY, useStudentMe } from './useStudentMe';
 
 type Activated = components['schemas']['Activated'];
@@ -85,6 +87,7 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
   const t = useTranslations('student.activate');
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
+  const studentId = useStudentMe().data?.student?.id;
   const [code, setCode] = useState(() => formatCode(initialCode));
   const [agreed, setAgreed] = useState(false);
   const [done, setDone] = useState<Activated | null>(null);
@@ -109,8 +112,15 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
   });
 
   const signOut = useMutation({
-    mutationFn: () => api.post<void>('/api/student/auth/logout'),
-    onSuccess: () => {
+    mutationFn: async () => {
+      if (!(await confirmSignOut(studentId, (count) => t('signOutPending', { count })))) return false;
+      await disablePush().catch(() => undefined);
+      await api.post<void>('/api/student/auth/logout');
+      return true;
+    },
+    onSuccess: (done) => {
+      if (!done) return;
+      void clearOffline();
       // Như MeScreen: xoá mọi cache của học sinh (trang chủ, tiến độ, trung tâm...), máy dùng chung trong nhà thì em sau
       // đăng nhập không thấy dữ liệu của em trước. Key của các query này không chứa id học sinh.
       queryClient.removeQueries({ queryKey: ['student'] });

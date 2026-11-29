@@ -64,6 +64,24 @@ public class ActivityDelivery {
         ObjectNode out = mapper.createObjectNode();
         switch (content) {
             case ActivityContent.Page page -> out.set("blocks", blocks(page.blocks(), urlOf));
+            // Bài đọc kèm câu con (B25): phần đề và câu hỏi công khai; đáp án đúng (correct, answer, answers), caseSensitive và lời giải thích KHÔNG đi.
+            case ActivityContent.Passage passage -> {
+                out.set("blocks", blocks(passage.blocks(), urlOf));
+                ArrayNode questions = out.putArray("questions");
+                for (ActivityContent.Passage.Question q : passage.questions()) {
+                    ObjectNode node = questions.addObject();
+                    node.put("id", q.id());
+                    node.put("kind", q.kind().name());
+                    node.put("prompt", q.prompt());
+                    if (q.kind() == ActivityContent.Passage.Kind.MCQ) {
+                        node.put("multiple", q.multiple());
+                        ArrayNode options = node.putArray("options");
+                        for (ActivityContent.Passage.Option option : q.options()) {
+                            options.addObject().put("id", option.id()).put("text", option.text());
+                        }
+                    }
+                }
+            }
             // Lập trình Robot (B24): lưới, khối cho phép và hai mốc là công khai; lời giải mẫu (sampleSolution) và lời giải thích KHÔNG đi.
             case ActivityContent.CodeGrid grid -> {
                 out.set("prompt", blocks(grid.prompt(), urlOf));
