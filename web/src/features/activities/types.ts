@@ -1,3 +1,4 @@
+import type { Project } from '../workshop/model';
 import { ALL_BLOCKS, type BlockType, type Failure, type ProgramNode, type RunResult } from './code-grid/gridRunner';
 
 /**
@@ -25,7 +26,22 @@ export type Activity =
   | { type: 'WRITING'; prompt: Block[]; maxWords: number | null }
   | { type: 'SPEAKING'; prompt: Block[]; sentences: { id: string; text: string; audioUrl: string | null }[] }
   | { type: 'CODE_GRID'; prompt: Block[]; rows: string[]; allowedBlocks: BlockType[]; maxBlocks: number; starBlocks: number }
-  | { type: 'PASSAGE'; blocks: Block[]; questions: PassageQuestion[] };
+  | { type: 'PASSAGE'; blocks: Block[]; questions: PassageQuestion[] }
+  | { type: 'APP_BUILDER'; prompt: Block[]; template: Project; rubric: AppRubric; assets: AppAsset[] }
+  | { type: 'CODE_TEXT'; prompt: Block[]; language: CodeLanguage; starterCode: string; timeLimitSeconds: number; tests: CodeTest[] };
+
+/** Tiêu chí chấm của Xưởng App (công khai với em) và ảnh, âm thanh của bài. */
+export type AppRubric = { requiredComponents: string[]; requiredEvents: string[]; minBlocks: number };
+export type AppAsset = { id: string; kind: 'IMAGE' | 'AUDIO'; url: string | null };
+export type AppCheck = { kind: string; name: string; ok: boolean };
+
+export type CodeLanguage = 'PYTHON' | 'JAVASCRIPT';
+
+/** Một test của bài lập trình bằng chữ (B27): mọi đầu vào đều công khai, đầu ra mong đợi chỉ có ở test không ẩn. */
+export type CodeTest = { id: string; input: string; hidden: boolean; expected: string | null };
+
+/** Kết quả một test sau khi nộp: {@code expected} chỉ có ở test không ẩn. */
+export type CodeTestResult = { id: string; passed: boolean; hidden: boolean; expected: string | null };
 
 /** Câu con của bài đọc (B25) đã bỏ đáp án: trắc nghiệm (một hay nhiều đáp án), True/False/Not Given, hoặc điền từ. */
 export type PassageQuestion =
@@ -53,7 +69,9 @@ export type Answer =
   | { choices: Record<string, string> }
   | { text: string }
   | { program: ProgramNode[] }
-  | { answers: Record<string, PassagePick> };
+  | { answers: Record<string, PassagePick> }
+  | { code: string; outputs: (string | null)[] }
+  | { design: Project['design']; blocks: Project['blocks'] };
 
 /** Phản hồi sau khi nộp: đáp án đúng và lời giải chỉ có ở đây. `results` là đúng sai từng chỗ (FILL_BLANK, MATCH, ORDER). */
 export type Feedback = {
@@ -62,6 +80,10 @@ export type Feedback = {
   results: unknown;
   /** Bài lập trình Robot (B24): kết quả chạy chương trình trên server và kỷ lục của trung tâm (số khối ít nhất, null nếu chưa ai giải trọn). */
   codeGrid: { result: RunResult; record: number | null } | null;
+  /** Bài lập trình bằng chữ (B27): kết quả từng test do server so đầu ra em gửi. */
+  codeText: CodeTestResult[] | null;
+  /** Xưởng App (B28): từng điều kiện của rubric và có đạt không. */
+  appChecks: AppCheck[] | null;
 };
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -189,6 +211,36 @@ export function parseActivity(type: string | undefined, content: unknown): Activ
         ? { type, prompt, rows, allowedBlocks: allowed, maxBlocks: content.maxBlocks, starBlocks: content.starBlocks }
         : null;
     }
+    case 'APP_BUILDER': {
+      const prompt = list(content.prompt, parseBlock);
+      const rubric = isRecord(content.rubric) ? content.rubric : null;
+      const assets = list(content.assets, (entry): AppAsset | null =>
+        isRecord(entry) && typeof entry.id === 'string' && (entry.kind === 'IMAGE' || entry.kind === 'AUDIO') ? { id: entry.id, kind: entry.kind, url: str(entry.url) } : null);
+      const design = isRecord(content.design) && Array.isArray(content.design.components) ? content.design : null;
+      // Dự án mẫu đã được api kiểm chặt và chuẩn hoá: ở đây chỉ chắc đúng hình dạng khung, không kiểm lại từng khối.
+      if (!prompt || !rubric || !assets || !design || !Array.isArray(content.blocks) || !Array.isArray(rubric.requiredComponents) || !Array.isArray(rubric.requiredEvents) || typeof rubric.minBlocks !== 'number') return null;
+      return {
+        type,
+        prompt,
+        template: { design: design as unknown as Project['design'], blocks: content.blocks as unknown as Project['blocks'] },
+        rubric: { requiredComponents: rubric.requiredComponents.filter((x): x is string => typeof x === 'string'), requiredEvents: rubric.requiredEvents.filter((x): x is string => typeof x === 'string'), minBlocks: rubric.minBlocks },
+        assets,
+      };
+    }
+    case 'CODE_TEXT': {
+      const prompt = list(content.prompt, parseBlock);
+      const tests = list(content.tests, (entry): CodeTest | null => {
+        if (!isRecord(entry)) return null;
+        const id = str(entry.id);
+        const input = str(entry.input);
+        return id !== null && input !== null ? { id, input, hidden: entry.hidden === true, expected: str(entry.expected) } : null;
+      });
+      const language = content.language === 'PYTHON' || content.language === 'JAVASCRIPT' ? content.language : null;
+      const starter = str(content.starterCode);
+      return prompt && tests && tests.length > 0 && language && starter !== null && typeof content.timeLimitSeconds === 'number'
+        ? { type, prompt, language, starterCode: starter, timeLimitSeconds: content.timeLimitSeconds, tests }
+        : null;
+    }
     case 'PASSAGE': {
       const blocks = list(content.blocks, parseBlock);
       const questions = list(content.questions, (entry): PassageQuestion | null => {
@@ -246,14 +298,26 @@ function parseRunResult(value: unknown): RunResult | null {
   return { reached: value.reached === true, coins, coinsTotal, blocks, steps, stars, error: parseFailure(value.error) };
 }
 
+function parseCodeTests(value: unknown): CodeTestResult[] | null {
+  if (!Array.isArray(value)) return null;
+  const out: CodeTestResult[] = [];
+  for (const entry of value) {
+    if (!isRecord(entry) || typeof entry.id !== 'string') return null;
+    out.push({ id: entry.id, passed: entry.passed === true, hidden: entry.hidden === true, expected: typeof entry.expected === 'string' ? entry.expected : null });
+  }
+  return out;
+}
+
 export function parseFeedback(value: unknown): Feedback {
-  if (!isRecord(value)) return { explanation: null, correct: null, results: null, codeGrid: null };
+  if (!isRecord(value)) return { explanation: null, correct: null, results: null, codeGrid: null, codeText: null, appChecks: null };
   const result = parseRunResult(value.result);
   return {
     explanation: str(value.explanation),
     correct: isRecord(value.correct) ? value.correct : null,
     results: value.results ?? null,
     codeGrid: result ? { result, record: typeof value.centerRecord === 'number' ? value.centerRecord : null } : null,
+    codeText: parseCodeTests(value.tests),
+    appChecks: Array.isArray(value.checks) ? value.checks.filter(isRecord).map((c) => ({ kind: String(c.kind), name: String(c.name), ok: c.ok === true })) : null,
   };
 }
 

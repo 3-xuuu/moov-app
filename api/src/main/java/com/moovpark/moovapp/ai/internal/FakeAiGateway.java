@@ -49,6 +49,20 @@ class FakeAiGateway implements AiGateway {
         return "Gợi ý " + input.step() + ": em đọc lại đề, gạch chân từ khoá rồi thử loại bớt cách làm chưa hợp lý.";
     }
 
+    /** Dev, test: giải thích giả chỉ ra dòng đầu tiên. {@code error} chứa {@code fake-leak:} thì giải thích là phần chữ sau đó (để test đường chặn lộ lời giải), {@code fake-fail} thì lỗi AI. */
+    @Override
+    public CodeDebugResult codeDebug(UUID requestId, CodeDebugInput input) {
+        String error = input.error() == null ? "" : input.error();
+        if (error.contains("fake-fail")) {
+            throw new AiGatewayException("UPSTREAM_ERROR", "Giả lập AI lỗi");
+        }
+        int leak = error.indexOf("fake-leak:");
+        if (leak >= 0) {
+            return new CodeDebugResult(error.substring(leak + "fake-leak:".length()), 1);
+        }
+        return new CodeDebugResult("Giả lập: em xem lại dòng 1 và so với đề bài. Lỗi: " + (error.isBlank() ? "đầu ra chưa khớp" : error.lines().findFirst().orElse("")), 1);
+    }
+
     private static final ObjectMapper JSON = new ObjectMapper();
 
     /**

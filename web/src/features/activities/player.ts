@@ -13,6 +13,8 @@ export type PlayerProps<K extends Activity['type']> = {
   initial?: Answer | null;
   /** Chỉ SPEAKING dùng: bài này thuộc khoá nào (và lần thi nào) để chấm phát âm. Không có thì player chỉ cho nghe, không thu âm (xem trước ở Studio và Kho Moov). */
   speaking?: SpeakingContext;
+  /** Khoá và bài tập đang làm (chỉ khi làm bài thật, không phải xem trước): CODE_TEXT cần để nhờ AI tìm lỗi. */
+  context?: { courseId: string; activityId: string };
 };
 
 /**

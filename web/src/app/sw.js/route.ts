@@ -55,7 +55,7 @@ self.addEventListener('notificationclick', (event) => {
 });
 const cacheable = (url) =>
   url.origin === self.location.origin &&
-  (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/site/') || /^\\/(icon-|apple-touch-icon|favicon)/.test(url.pathname));
+  (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/site/') || url.pathname.startsWith('/runner/') || /^\\/(icon-|apple-touch-icon|favicon)/.test(url.pathname));
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;

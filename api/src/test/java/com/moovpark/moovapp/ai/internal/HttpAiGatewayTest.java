@@ -83,6 +83,29 @@ class HttpAiGatewayTest {
     }
 
     @Test
+    void aCodeDebugRequestGoesToTheCodeEndpointWithoutTheSampleSolution() throws Exception {
+        reply.set("{\"explanation\":\"  Biến chưa được khai báo.  \",\"line\":3}");
+        UUID request = UUID.randomUUID();
+        AiGateway.CodeDebugResult result = gateway().codeDebug(request, new AiGateway.CodeDebugInput("PYTHON", "Cộng hai số", "print(a)", "NameError: a"));
+        assertThat(result.explanation()).isEqualTo("Biến chưa được khai báo.");
+        assertThat(result.line()).isEqualTo(3);
+        assertThat(seenPath.get()).isEqualTo("/api/moov-app/code/debug");
+        assertThat(seenHeaders.get().getFirst("X-Request-Id")).isEqualTo(request.toString());
+        JsonNode sent = json.readTree(new String(seenBody.get(), StandardCharsets.UTF_8));
+        assertThat(sent.path("language").asText()).isEqualTo("python");
+        assertThat(sent.path("code").asText()).isEqualTo("print(a)");
+        assertThat(sent.path("error").asText()).isEqualTo("NameError: a");
+        assertThat(sent.path("task").asText()).isEqualTo("Cộng hai số");
+        // Đúng các trường của hợp đồng; không có lời giải mẫu.
+        assertThat(sent.fieldNames()).toIterable().containsExactlyInAnyOrder("language", "code", "error", "task");
+        // Dòng không phải số nguyên dương thì bỏ; thiếu giải thích là lỗi.
+        reply.set("{\"explanation\":\"x\",\"line\":0}");
+        assertThat(gateway().codeDebug(UUID.randomUUID(), new AiGateway.CodeDebugInput("JAVASCRIPT", "t", "c", "")).line()).isNull();
+        reply.set("{\"line\":1}");
+        assertThatThrownBy(() -> gateway().codeDebug(UUID.randomUUID(), new AiGateway.CodeDebugInput("PYTHON", "t", "c", ""))).isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
+    }
+
+    @Test
     void theStudentAnswerIsRenamedPerTypeAndOnlyTheLastTwoHintsAreSent() throws Exception {
         assertThat(json.valueToTree(HttpAiGateway.studentAnswer("MCQ", json.readTree("{\"optionIds\":[\"b\"]}"))).toString()).isEqualTo("{\"selected\":[\"b\"]}");
         assertThat(json.valueToTree(HttpAiGateway.studentAnswer("NUMERIC", json.readTree("{\"value\":12.5}"))).toString()).isEqualTo("{\"value\":12.5}");

@@ -6,10 +6,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.content.internal.ActivityDelivery;
 import com.moovpark.moovapp.content.internal.activity.ActivityCodec;
 import com.moovpark.moovapp.content.internal.activity.ActivityContent;
+import com.moovpark.moovapp.content.internal.activity.Block;
+import com.moovpark.moovapp.content.internal.activity.CodeLeaks;
 import com.moovpark.moovapp.content.internal.activity.HintContexts;
 import com.moovpark.moovapp.content.internal.activity.ActivityScorer;
 import com.moovpark.moovapp.content.internal.activity.ActivityTokens;
 import com.moovpark.moovapp.content.internal.activity.ActivityType;
+import com.moovpark.moovapp.content.internal.activity.AppProjects;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.http.HttpStatus;
@@ -26,6 +29,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Bản ĐÃ XUẤT BẢN của khoá, cho module phục vụ học sinh (plan mục 4.8). Học sinh chỉ đọc bản mới nhất của
@@ -258,6 +262,59 @@ public class PublishedCourses {
         boolean available = activity.hintEnabled() && activity.type().hintable() && !"EXAM".equals(activity.lessonKind());
         return Optional.of(new HintContext(activity.lessonId(), activity.lessonKind(), activity.type().name(), activity.title(), available, built.question(), built.correctAnswer(),
                 built.leakTerms(), activity.type() == ActivityType.NUMERIC, built.studentAnswer(), json.valueToTree(activity.content())));
+    }
+
+    /**
+     * Ngữ cảnh cho AI Code Debugger (B27) của một bài CODE_TEXT: {@code task} là đề bài (chữ của các khối TEXT), {@code sampleSolution} là ĐÁP ÁN chỉ đi tới AI ở server và
+     * dùng để chặn câu trả lời lộ lời giải ({@link #leaks}). Học sinh không bao giờ nhận lời giải mẫu.
+     */
+    public record CodeDebugContext(UUID lessonId, String lessonKind, String title, String language, String task, String starterCode, String sampleSolution) {
+
+        public boolean leaks(String answer, String studentCode) {
+            return CodeLeaks.leaks(answer, sampleSolution, studentCode, starterCode);
+        }
+    }
+
+    /** @return rỗng nếu bài tập không có trong bản xuất bản mới nhất, hoặc không phải bài CODE_TEXT */
+    public Optional<CodeDebugContext> codeDebugContext(UUID centerId, UUID courseId, UUID activityId) {
+        PublishedActivity activity = latest(centerId, courseId).map(s -> s.activities().get(activityId)).orElse(null);
+        if (activity == null || !(activity.content() instanceof ActivityContent.CodeText code)) {
+            return Optional.empty();
+        }
+        String task = code.prompt().stream().filter(b -> b instanceof Block.Text).map(b -> ((Block.Text) b).markdown()).collect(Collectors.joining("\n\n"));
+        return Optional.of(new CodeDebugContext(activity.lessonId(), activity.lessonKind(), activity.title(), code.language().name(), task, code.starterCode(), code.sampleSolution()));
+    }
+
+    /** Dự án đã kiểm và chuẩn hoá của Xưởng App (B28). */
+    public record AppProject(JsonNode design, JsonNode blocks, int blockCount) {
+    }
+
+    /**
+     * Ngữ cảnh Xưởng App (B28) của một bài APP_BUILDER: {@code design} và {@code blocks} là dự án mẫu (điểm xuất phát của em); {@code imageIds} và {@code audioIds} là media của bài, thứ
+     * duy nhất dự án của em được tham chiếu.
+     */
+    public record AppBuilderContext(UUID lessonId, String lessonKind, String title, Set<String> imageIds, Set<String> audioIds, JsonNode design, JsonNode blocks) {
+
+        /** @throws ApiException 400 {@code PROJECT_INVALID} dự án sai luật (câu tiếng Việt chỉ đúng chỗ sai) */
+        public AppProject check(JsonNode design, JsonNode blocks) {
+            try {
+                AppProjects.Checked checked = AppProjects.check(design, blocks, imageIds, audioIds);
+                return new AppProject(checked.design(), checked.blocks(), checked.blockCount());
+            } catch (AppProjects.Invalid e) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "PROJECT_INVALID", "Dự án không hợp lệ: " + e.getMessage());
+            }
+        }
+    }
+
+    /** @return rỗng nếu bài tập không có trong bản xuất bản mới nhất, hoặc không phải bài APP_BUILDER */
+    public Optional<AppBuilderContext> appBuilderContext(UUID centerId, UUID courseId, UUID activityId) {
+        PublishedActivity activity = latest(centerId, courseId).map(s -> s.activities().get(activityId)).orElse(null);
+        if (activity == null || !(activity.content() instanceof ActivityContent.AppBuilder app)) {
+            return Optional.empty();
+        }
+        return Optional.of(new AppBuilderContext(activity.lessonId(), activity.lessonKind(), activity.title(),
+                app.imageMediaIds().stream().map(UUID::toString).collect(Collectors.toSet()), app.audioMediaIds().stream().map(UUID::toString).collect(Collectors.toSet()),
+                app.design(), app.blocks()));
     }
 
     /** Một câu luyện nói: {@code text} là câu em phải đọc (công khai với em, không phải đáp án). */

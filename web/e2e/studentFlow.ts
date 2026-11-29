@@ -6,7 +6,7 @@ import { ownerOfNewCenter, unique } from './helpers';
  * Trung tâm mới, một khoá 1 chặng 1 bài `questions` câu trắc nghiệm (đáp án đúng luôn là "Blue"), một học sinh đã kích hoạt mã và
  * đăng nhập. Dùng chung cho các e2e của app học sinh cần "một em đã có khoá".
  */
-export async function studentWithCourse(page: Page, browser: Browser, questions = 5, withFlashcards = false, withHints = false, withSpeaking = false, withCodeGrid = false, withIelts = false) {
+export async function studentWithCourse(page: Page, browser: Browser, questions = 5, withFlashcards = false, withHints = false, withSpeaking = false, withCodeGrid = false, withIelts = false, withCodeText: 'PYTHON' | 'JAVASCRIPT' | false = false, withAppBuilder = false) {
   const center = await ownerOfNewCenter(page);
   grantCredits(center.slug, 10);
   const origin = new URL(page.url()).origin;
@@ -38,6 +38,47 @@ export async function studentWithCourse(page: Page, browser: Browser, questions 
         starBlocks: 3,
         sampleSolution: [{ id: 'a', type: 'FORWARD' }, { id: 'b', type: 'PICK' }, { id: 'c', type: 'FORWARD' }],
         explanation: 'Đi tới ô có xu, nhặt, rồi đi tiếp tới đích.',
+      },
+    });
+  }
+  if (withAppBuilder) {
+    // Xưởng App (B28): dự án mẫu có nút và nhãn, bấm nút đổi chữ của nhãn; rubric đòi thêm một Hẹn giờ.
+    await post(`/courses/${course.id}/lessons/${tree.modules[0].lessons[0].id}/activities`, {
+      type: 'APP_BUILDER',
+      title: 'App đếm',
+      content: {
+        prompt: [{ type: 'TEXT', markdown: 'Làm app có nút, nhãn và một hẹn giờ.' }],
+        design: {
+          components: [
+            { id: 'Button1', type: 'Button', parent: null, props: { Text: 'Bấm vào đây' } },
+            { id: 'Label1', type: 'Label', parent: null, props: { Text: 'Chưa bấm', FontSize: 24 } },
+          ],
+        },
+        blocks: [{ type: 'event', component: 'Button1', event: 'Click', body: [{ type: 'set_prop', component: 'Label1', prop: 'Text', value: { type: 'text', value: 'Đã bấm!' } }] }],
+        rubric: { requiredComponents: ['Button', 'Label', 'Timer'], requiredEvents: ['Button.Click'], minBlocks: 3 },
+        imageMediaIds: [],
+        audioMediaIds: [],
+        explanation: 'Thêm một Hẹn giờ ở tab Thiết kế.',
+      },
+    });
+  }
+  if (withCodeText) {
+    // Bài lập trình bằng chữ (B27): cộng hai số; hai test hiện, một test ẩn.
+    await post(`/courses/${course.id}/lessons/${tree.modules[0].lessons[0].id}/activities`, {
+      type: 'CODE_TEXT',
+      title: 'Cộng hai số',
+      content: {
+        prompt: [{ type: 'TEXT', markdown: 'Đọc hai số nguyên rồi in tổng của chúng.' }],
+        language: withCodeText,
+        starterCode: '',
+        timeLimitSeconds: 2,
+        tests: [
+          { id: 't1', input: '2 3', expected: '5' },
+          { id: 't2', input: '10 20', expected: '30' },
+          { id: 't3', input: '500 500', expected: '1000', hidden: true },
+        ],
+        sampleSolution: 'print(1)',
+        explanation: 'Cộng hai số a và b rồi in a + b.',
       },
     });
   }

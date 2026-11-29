@@ -186,10 +186,11 @@ export function SettingsScreen() {
 
             <SettingsRow title={t('aiStudent.title')} hint={t('aiStudent.hint')}>
               <SettingForm
-                updatedAt={updatedAt('ai.cost_hint', 'ai.cost_pronunciation', 'ai.hint_max_steps', 'ai.cooldown_seconds', 'ai.daily_cap', 'ai.audio_max_seconds')}
+                updatedAt={updatedAt('ai.cost_hint', 'ai.cost_pronunciation', 'ai.cost_code_debug', 'ai.hint_max_steps', 'ai.cooldown_seconds', 'ai.daily_cap', 'ai.audio_max_seconds')}
                 save={(form) => [
                   ['ai.cost_hint', int(form, 'costHint')],
                   ['ai.cost_pronunciation', int(form, 'costPronunciation')],
+                  ['ai.cost_code_debug', int(form, 'costCodeDebug')],
                   ['ai.hint_max_steps', int(form, 'hintMaxSteps')],
                   ['ai.cooldown_seconds', int(form, 'cooldown')],
                   ['ai.daily_cap', int(form, 'dailyCap')],
@@ -199,6 +200,7 @@ export function SettingsScreen() {
                 <div className="grid gap-4 sm:grid-cols-3">
                   <TextField label={t('aiStudent.costHint')} name="costHint" type="number" inputMode="numeric" min={0} max={1000} step={1} required defaultValue={asInt(value('ai.cost_hint'))} className="num" />
                   <TextField label={t('aiStudent.costPronunciation')} name="costPronunciation" type="number" inputMode="numeric" min={0} max={1000} step={1} required defaultValue={asInt(value('ai.cost_pronunciation'))} className="num" />
+                  <TextField label={t('aiStudent.costCodeDebug')} name="costCodeDebug" type="number" inputMode="numeric" min={0} max={1000} step={1} required defaultValue={asInt(value('ai.cost_code_debug'))} className="num" />
                   <TextField label={t('aiStudent.hintMaxSteps')} name="hintMaxSteps" type="number" inputMode="numeric" min={1} max={3} step={1} required defaultValue={asInt(value('ai.hint_max_steps'))} className="num" />
                   <TextField label={t('aiStudent.cooldown')} hint={t('aiStudent.cooldownHint')} name="cooldown" type="number" inputMode="numeric" min={0} max={3600} step={1} required defaultValue={asInt(value('ai.cooldown_seconds'))} className="num" />
                   <TextField label={t('aiStudent.dailyCap')} hint={t('aiStudent.dailyCapHint')} name="dailyCap" type="number" inputMode="numeric" min={1} max={10000} step={1} required defaultValue={asInt(value('ai.daily_cap'))} className="num" />

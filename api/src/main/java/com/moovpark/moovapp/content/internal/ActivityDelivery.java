@@ -82,6 +82,48 @@ public class ActivityDelivery {
                     }
                 }
             }
+            // Xưởng App (B28): đề, dự án mẫu (điểm xuất phát của em), rubric (tiêu chí, công khai) và ảnh, âm thanh của bài. Lời giải thích KHÔNG đi.
+            case ActivityContent.AppBuilder app -> {
+                out.set("prompt", blocks(app.prompt(), urlOf));
+                out.set("design", app.design());
+                out.set("blocks", app.blocks());
+                ObjectNode rubric = out.putObject("rubric");
+                ArrayNode components = rubric.putArray("requiredComponents");
+                app.rubric().requiredComponents().forEach(components::add);
+                ArrayNode events = rubric.putArray("requiredEvents");
+                app.rubric().requiredEvents().forEach(events::add);
+                rubric.put("minBlocks", app.rubric().minBlocks());
+                ArrayNode assets = out.putArray("assets");
+                for (UUID id : app.imageMediaIds()) {
+                    ObjectNode node = assets.addObject();
+                    node.put("id", id.toString());
+                    node.put("kind", "IMAGE");
+                    putUrl(node, "url", id, urlOf);
+                }
+                for (UUID id : app.audioMediaIds()) {
+                    ObjectNode node = assets.addObject();
+                    node.put("id", id.toString());
+                    node.put("kind", "AUDIO");
+                    putUrl(node, "url", id, urlOf);
+                }
+            }
+            // Lập trình bằng chữ (B27): đề, ngôn ngữ, mã khởi đầu, giờ mỗi test và MỌI đầu vào; đầu ra mong đợi chỉ của test không ẩn. Lời giải mẫu và lời giải thích KHÔNG đi.
+            case ActivityContent.CodeText code -> {
+                out.set("prompt", blocks(code.prompt(), urlOf));
+                out.put("language", code.language().name());
+                out.put("starterCode", code.starterCode());
+                out.put("timeLimitSeconds", code.timeLimitSeconds());
+                ArrayNode tests = out.putArray("tests");
+                for (ActivityContent.CodeText.TestCase test : code.tests()) {
+                    ObjectNode node = tests.addObject();
+                    node.put("id", test.id());
+                    node.put("input", test.input());
+                    node.put("hidden", test.hidden());
+                    if (!test.hidden()) {
+                        node.put("expected", test.expected());
+                    }
+                }
+            }
             // Lập trình Robot (B24): lưới, khối cho phép và hai mốc là công khai; lời giải mẫu (sampleSolution) và lời giải thích KHÔNG đi.
             case ActivityContent.CodeGrid grid -> {
                 out.set("prompt", blocks(grid.prompt(), urlOf));

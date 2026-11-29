@@ -223,6 +223,10 @@ class ActivityService {
         if (exam && type == ActivityType.CODE_GRID) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Bài lập trình Robot không dùng trong đề thi.");
         }
+        // Bài lập trình bằng chữ (B27) chạy mã ở trình duyệt và chạy thử nhiều lần: không có trong đề thi.
+        if (exam && (type == ActivityType.CODE_TEXT || type == ActivityType.APP_BUILDER)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Bài lập trình bằng chữ và Xưởng App không dùng trong đề thi.");
+        }
         if (!exam && section != null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Phần (kỹ năng) chỉ có trong đề thi.");
         }
@@ -294,7 +298,8 @@ class ActivityService {
 
     /** Cỡ JSON của một bài: chặn một bài phình tới hàng trăm KB (mọi lần xuất bản đọc cả khoá vào RAM). */
     private void checkSize(ActivityCodec.Parsed parsed) {
-        int max = settings.getInt("content.max_activity_bytes");
+        // Bài lập trình bằng chữ (B27) có mã khởi đầu và lời giải mẫu tới 20 000 ký tự mỗi cái cộng bộ test: trần riêng, không thấp hơn trần chung.
+        int max = parsed.content() instanceof ActivityContent.CodeText ? Math.max(settings.getInt("content.max_activity_bytes"), ActivityContent.CodeText.MAX_TOTAL) : settings.getInt("content.max_activity_bytes");
         if (parsed.json().toString().length() > max) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Nội dung bài không hợp lệ: quá dài (tối đa " + max + " ký tự).");
         }

@@ -1,0 +1,265 @@
+import { COMPONENT_DEFS, SCREEN, typeOf, type Expr, type Project, type PropValue, type Stmt } from './model';
+
+/**
+ * Bộ chạy dự án Xưởng App (B28, U20), thuần TypeScript: duyệt cây lệnh của `blocks` trên trạng thái thuộc tính của thành phần. KHÔNG có `eval`, `Function` hay gọi mạng:
+ * mỗi loại khối là một nhánh `switch`, lệnh lạ bị từ chối. Mỗi sự kiện chạy tối đa {@link STEP_LIMIT} bước (mỗi lệnh và mỗi khối giá trị là một bước): vòng lặp vô hạn
+ * dừng với lỗi dễ hiểu thay vì treo trang. Hiệu ứng ra ngoài (âm thanh) đi qua {@link Host}; đổi thuộc tính báo qua `onChange`.
+ */
+export const STEP_LIMIT = 5000;
+const MAX_LIST = 1000;
+/** Tổng số phần tử (kể cả lồng nhau) của một danh sách được giữ, và độ sâu lồng tối đa: chặn danh sách chia sẻ bung thành hàng triệu phần tử khi in ra. */
+const MAX_NODES = 5000;
+const MAX_DEPTH = 32;
+
+export type Value = number | string | boolean | Value[];
+
+/** Lỗi lúc chạy (câu tiếng Việt cho em đọc). */
+export class RuntimeError extends Error {}
+
+export type Host = {
+  onChange: () => void;
+  onError: (message: string) => void;
+  playSound: (componentId: string) => void;
+  stopSound: (componentId: string) => void;
+};
+
+export class AppRuntime {
+  /** Thuộc tính hiện tại của từng thành phần (đã gồm giá trị em đổi bằng khối và gõ vào ô nhập). */
+  readonly props = new Map<string, Record<string, PropValue>>();
+  private readonly vars = new Map<string, Value>();
+  private steps = 0;
+  private stopped = false;
+
+  /** @param media id ảnh và âm thanh của bài: thuộc tính Picture, Source chỉ nhận những id này */
+  constructor(private readonly project: Project, private readonly host: Host, private readonly media: ReadonlySet<string> = new Set()) {
+    for (const component of project.design.components) {
+      const defaults = Object.fromEntries(COMPONENT_DEFS[component.type].props.map((def) => [def.name, def.initial]));
+      this.props.set(component.id, { ...defaults, ...component.props });
+    }
+  }
+
+  /** Khai biến toàn cục theo thứ tự rồi chạy `Screen1.Initialize`. */
+  start() {
+    this.guard(() => {
+      this.steps = 0;
+      for (const block of this.project.blocks) if (block.type === 'declare') this.vars.set(block.name, own(this.eval(block.value)));
+    });
+    this.fire(SCREEN, 'Initialize');
+  }
+
+  stop() {
+    this.stopped = true;
+  }
+
+  get(component: string, prop: string): PropValue {
+    return this.props.get(component)?.[prop] ?? '';
+  }
+
+  /** Giá trị em gõ vào ô nhập: đổi `Text` rồi gọi `TextChanged`. */
+  typeInto(component: string, text: string) {
+    this.props.get(component)!.Text = text.slice(0, 500);
+    this.host.onChange();
+    this.fire(component, 'TextChanged');
+  }
+
+  /** Chạy trình xử lý của sự kiện (không có thì thôi). Lỗi hay quá bước dừng riêng sự kiện này và báo qua host. */
+  fire(component: string, event: string) {
+    if (this.stopped) return;
+    const handler = this.project.blocks.find((block) => block.type === 'event' && block.component === component && block.event === event);
+    if (!handler || handler.type !== 'event') return;
+    this.guard(() => {
+      this.steps = 0;
+      this.run(handler.body);
+    });
+  }
+
+  private guard(work: () => void) {
+    try {
+      work();
+    } catch (error) {
+      this.host.onError(error instanceof RuntimeError ? error.message : 'Chương trình gặp lỗi.');
+    }
+    this.host.onChange();
+  }
+
+  private tick() {
+    if (++this.steps > STEP_LIMIT) throw new RuntimeError('Chương trình chạy quá nhiều bước nên đã dừng. Kiểm tra lại vòng lặp.');
+  }
+
+  private run(list: Stmt[]) {
+    for (const stmt of list) {
+      this.tick();
+      switch (stmt.type) {
+        case 'set_prop':
+          this.setProp(stmt.component, stmt.prop, this.eval(stmt.value));
+          break;
+        case 'call':
+          if (typeOf(this.project.design, stmt.component) === 'Sound') {
+            if (stmt.method === 'Play') this.host.playSound(stmt.component);
+            else this.host.stopSound(stmt.component);
+          }
+          break;
+        case 'if':
+          this.run(truthy(this.eval(stmt.cond)) ? stmt.then : stmt.else);
+          break;
+        case 'repeat': {
+          const times = Math.min(Math.max(Math.floor(toNumber(this.eval(stmt.times))), 0), STEP_LIMIT);
+          for (let i = 0; i < times; i++) this.run(stmt.body);
+          break;
+        }
+        case 'while':
+          while (truthy(this.eval(stmt.cond))) {
+            this.tick();
+            this.run(stmt.body);
+          }
+          break;
+        case 'set_var':
+          this.vars.set(stmt.name, own(this.eval(stmt.value)));
+          break;
+        case 'list_add': {
+          const list = this.vars.get(stmt.name);
+          if (!Array.isArray(list)) throw new RuntimeError(`"${stmt.name}" không phải danh sách.`);
+          if (list.length >= MAX_LIST) throw new RuntimeError('Danh sách đầy (tối đa 1000 phần tử).');
+          list.push(own(this.eval(stmt.item)));
+          break;
+        }
+        default:
+          throw new RuntimeError('Lệnh không hỗ trợ.');
+      }
+    }
+  }
+
+  private setProp(component: string, prop: string, value: Value) {
+    const type = typeOf(this.project.design, component);
+    const def = type && type !== 'Screen' ? COMPONENT_DEFS[type].props.find((p) => p.name === prop) : undefined;
+    if (!def || !def.writable) throw new RuntimeError(`Không đặt được ${component}.${prop}.`);
+    const bag = this.props.get(component)!;
+    switch (def.kind) {
+      case 'text':
+        bag[prop] = display(value).slice(0, 500);
+        break;
+      case 'bool':
+        bag[prop] = truthy(value);
+        break;
+      case 'int': {
+        const n = Math.round(toNumber(value));
+        bag[prop] = Math.min(def.max ?? n, Math.max(def.min ?? n, n));
+        break;
+      }
+      case 'color':
+        bag[prop] = typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value.toLowerCase() : bag[prop];
+        break;
+      default:
+        // Ảnh và âm thanh chỉ đổi được sang media của bài, không nhận chữ tuỳ ý.
+        if (typeof value === 'string' && (value === '' || this.media.has(value))) bag[prop] = value;
+    }
+    this.host.onChange();
+  }
+
+  private eval(expr: Expr): Value {
+    this.tick();
+    switch (expr.type) {
+      case 'num':
+      case 'text':
+      case 'bool':
+        return expr.value;
+      case 'get_prop':
+        return this.get(expr.component, expr.prop);
+      case 'get_var':
+        return this.vars.get(expr.name) ?? 0;
+      case 'math': {
+        const a = toNumber(this.eval(expr.a));
+        const b = toNumber(this.eval(expr.b));
+        if ((expr.op === '/' || expr.op === '%') && b === 0) throw new RuntimeError('Không chia được cho 0.');
+        return expr.op === '+' ? a + b : expr.op === '-' ? a - b : expr.op === '*' ? a * b : expr.op === '/' ? a / b : a % b;
+      }
+      case 'compare': {
+        const a = this.eval(expr.a);
+        const b = this.eval(expr.b);
+        // Hai vế đều biểu diễn được là số (kể cả chữ em gõ vào ô nhập, như "100") thì so như số; còn lại so chữ.
+        const na = asNumber(a);
+        const nb = asNumber(b);
+        const numeric = na !== null && nb !== null;
+        const x = numeric ? na : display(a);
+        const y = numeric ? nb : display(b);
+        return expr.op === '==' ? x === y : expr.op === '!=' ? x !== y : expr.op === '<' ? x < y : expr.op === '<=' ? x <= y : expr.op === '>' ? x > y : x >= y;
+      }
+      case 'logic': {
+        const a = truthy(this.eval(expr.a));
+        return expr.op === 'and' ? a && truthy(this.eval(expr.b)) : a || truthy(this.eval(expr.b));
+      }
+      case 'not':
+        return !truthy(this.eval(expr.a));
+      case 'text_length':
+        return display(this.eval(expr.a)).length;
+      case 'list_length': {
+        const list = this.eval(expr.a);
+        return Array.isArray(list) ? list.length : 0;
+      }
+      case 'join':
+        return expr.parts.map((part) => display(this.eval(part))).join('').slice(0, 500);
+      case 'random_int': {
+        const from = Math.floor(toNumber(this.eval(expr.from)));
+        const to = Math.floor(toNumber(this.eval(expr.to)));
+        const low = Math.min(from, to);
+        return low + Math.floor(Math.random() * (Math.abs(to - from) + 1));
+      }
+      case 'list_create':
+        return own(expr.items.map((item) => this.eval(item)));
+      case 'list_get': {
+        const list = this.vars.get(expr.name);
+        const index = Math.floor(toNumber(this.eval(expr.index)));
+        if (!Array.isArray(list) || index < 1 || index > list.length) throw new RuntimeError(`Không có phần tử ${index} trong "${expr.name}".`);
+        return list[index - 1];
+      }
+      default:
+        throw new RuntimeError('Khối không hỗ trợ.');
+    }
+  }
+}
+
+/** Số của một giá trị nếu nó biểu diễn được là số hữu hạn (số, hay chữ như "100" và "7.0"), không thì null. Không ép đúng/sai hay danh sách. */
+function asNumber(value: Value): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const n = Number(value.trim());
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
+/** Bản sao sâu của giá trị để lưu vào biến hay danh sách (không chia sẻ tham chiếu: tránh vòng và danh sách bung theo cấp số nhân). Quá lớn hay lồng quá sâu là lỗi dễ hiểu. */
+function own(value: Value): Value {
+  let nodes = 0;
+  const copy = (v: Value, depth: number): Value => {
+    if (!Array.isArray(v)) return v;
+    if (depth > MAX_DEPTH) throw new RuntimeError('Danh sách lồng nhau quá sâu.');
+    return v.map((item) => {
+      if (++nodes > MAX_NODES) throw new RuntimeError('Danh sách quá lớn.');
+      return copy(item, depth + 1);
+    });
+  };
+  return copy(value, 0);
+}
+
+function truthy(value: Value): boolean {
+  return value === true || (typeof value === 'number' && value !== 0) || (typeof value === 'string' && value !== '' && value !== 'false') || (Array.isArray(value) && value.length > 0);
+}
+
+function toNumber(value: Value): number {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+  if (typeof value === 'boolean') return value ? 1 : 0;
+  if (typeof value === 'string') {
+    const n = Number(value.trim());
+    return value.trim() !== '' && Number.isFinite(n) ? n : 0;
+  }
+  return 0;
+}
+
+/** Chữ hiển thị của một giá trị: số nguyên không có ".0", danh sách nối bằng dấu phẩy. */
+export function display(value: Value): string {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number') return Number.isInteger(value) ? String(value) : String(Math.round(value * 1e6) / 1e6);
+  if (typeof value === 'boolean') return value ? 'đúng' : 'sai';
+  return value.map(display).join(', ');
+}

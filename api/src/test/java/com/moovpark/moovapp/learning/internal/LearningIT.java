@@ -219,6 +219,57 @@ class LearningIT {
         submit(anna, "a", courseA, grid.toString(), again, solve).andExpect(status().isOk()).andExpect(jsonPath("$.replay").value(true)).andExpect(jsonPath("$.feedback.result.stars").value(3));
     }
 
+    // ── CODE_TEXT (B27) ───────────────────────────────────────────────────────
+
+    @Test
+    void aCodeTextActivityHidesTheSampleSolutionAndHiddenOutputsAndIsScoredFromTheOutputsTheBrowserSends() throws Exception {
+        UUID module = UUID.fromString(body(sendStaff(get("/api/admin/courses/" + courseA), "a", ownerA).andExpect(status().isOk())).at("/modules/0/id").asText());
+        UUID lesson = addLesson("a", ownerA, courseA, module, "Python");
+        String content = "{\"prompt\":[" + TEXT + "],\"language\":\"PYTHON\",\"starterCode\":\"# viết mã ở đây\\n\",\"timeLimitSeconds\":3,"
+                + "\"tests\":[{\"id\":\"t1\",\"input\":\"2 3\",\"expected\":\"5\"},{\"id\":\"t2\",\"input\":\"10 20\",\"expected\":\"HIDDEN-OUT-30\",\"hidden\":true}],"
+                + "\"sampleSolution\":\"SAMPLE-SOLUTION-CODE\",\"explanation\":\"EXPL-CODE-secret\"}";
+        JsonNode tree = body(sendStaff(post("/api/admin/courses/" + courseA + "/lessons/" + lesson + "/activities"), "a", ownerA,
+                Map.of("type", "CODE_TEXT", "title", "Cộng hai số", "content", json.readTree(content))).andExpect(status().isCreated()));
+        UUID code = UUID.fromString(tree.at("/modules/0/lessons/1/activities/0/id").asText());
+        publish("a", ownerA, courseA);
+
+        String delivered = mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lesson, anna, "a")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.activities[0].type").value("CODE_TEXT"))
+                .andExpect(jsonPath("$.activities[0].content.language").value("PYTHON"))
+                .andExpect(jsonPath("$.activities[0].content.timeLimitSeconds").value(3))
+                .andExpect(jsonPath("$.activities[0].content.tests[0].expected").value("5"))
+                .andExpect(jsonPath("$.activities[0].content.tests[1].input").value("10 20"))
+                .andExpect(jsonPath("$.activities[0].content.tests[1].expected").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        for (String leaked : List.of("SAMPLE-SOLUTION", "sampleSolution", "HIDDEN-OUT", "EXPL-CODE", "explanation")) {
+            assertThat(delivered).as("không được lộ %s", leaked).doesNotContain(leaked);
+        }
+
+        // Một test đúng, một test ẩn sai: 0,5 điểm; phản hồi chỉ cho thấy đầu ra mong đợi của test không ẩn.
+        String half = submit(anna, "a", courseA, code.toString(), UUID.randomUUID(), "{\"code\":\"print(1)\",\"outputs\":[\"5\\n\",\"31\"]}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.fraction").value(0.5)).andExpect(jsonPath("$.feedback.passed").value(1)).andExpect(jsonPath("$.feedback.total").value(2))
+                .andExpect(jsonPath("$.feedback.tests[0].passed").value(true)).andExpect(jsonPath("$.feedback.tests[0].expected").value("5"))
+                .andExpect(jsonPath("$.feedback.tests[1].passed").value(false)).andExpect(jsonPath("$.feedback.tests[1].expected").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(half).doesNotContain("HIDDEN-OUT");
+        submit(anna, "a", courseA, code.toString(), UUID.randomUUID(), "{\"code\":\"x\",\"outputs\":[\"5\",\"HIDDEN-OUT-30\"]}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.fraction").value(1.0)).andExpect(jsonPath("$.correct").value(true));
+        // Mã lỗi hay quá giờ ở trình duyệt gửi null.
+        submit(anna, "a", courseA, code.toString(), UUID.randomUUID(), "{\"code\":\"x\",\"outputs\":[null,null]}").andExpect(status().isOk()).andExpect(jsonPath("$.fraction").value(0.0));
+
+        // Mã dài hơn giới hạn chung 8 000 ký tự của các loại bài khác vẫn nộp được (tối đa 20 000), và bài tập có mã khởi đầu lớn vẫn lưu được.
+        submit(anna, "a", courseA, code.toString(), UUID.randomUUID(), "{\"code\":\"" + "#".repeat(19_000) + "\",\"outputs\":[\"5\",\"HIDDEN-OUT-30\"]}").andExpect(status().isOk());
+        String bigContent = content.replace("# viết mã ở đây\\n", "#".repeat(20_000)).replace("SAMPLE-SOLUTION-CODE", "#".repeat(19_000));
+        sendStaff(post("/api/admin/courses/" + courseA + "/lessons/" + lesson + "/activities"), "a", ownerA, Map.of("type", "CODE_TEXT", "title", "Bài lớn", "content", json.readTree(bigContent))).andExpect(status().isCreated());
+
+        // Sai hình dạng: thiếu mã, sai số đầu ra, đầu ra quá dài là 400 và không ghi lần nộp.
+        long before = count("activity_attempts");
+        for (String bad : List.of("{\"outputs\":[\"5\",\"6\"]}", "{\"code\":\"x\",\"outputs\":[\"5\"]}", "{\"code\":\"x\",\"outputs\":[\"5\",\"" + "a".repeat(5001) + "\"]}")) {
+            submit(anna, "a", courseA, code.toString(), UUID.randomUUID(), bad).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ANSWER_INVALID"));
+        }
+        assertThat(count("activity_attempts")).isEqualTo(before);
+    }
+
     // ── Chỉ thấy bản đã xuất bản, không có đáp án ─────────────────────────────
 
     @Test

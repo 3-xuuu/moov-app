@@ -1,0 +1,536 @@
+package com.moovpark.moovapp.content.internal.activity;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * Dự án Xưởng App (B28): kiểm CHẶT và chuẩn hoá JSON của một dự án, và chấm rubric. Dự án gồm {@code design} ({@code {components: [...]}}, danh sách phẳng, thứ tự là thứ tự hiện)
+ * và {@code blocks} (danh sách khối cấp cao: {@code declare} biến toàn cục và {@code event} trình xử lý sự kiện, mỗi cái có cây lệnh). Mọi thứ nằm trong danh sách cho phép: loại
+ * thành phần, thuộc tính (kiểu và khoảng giá trị), sự kiện, phương thức, loại khối. KHÔNG có khối gọi mạng hay chạy mã (bộ chạy ở web không dùng {@code eval}). Kết quả là bản dựng LẠI
+ * từ các trường đã kiểm (không giữ trường lạ), nên cỡ lưu trữ bị chặn thật. Hàm thuần, tất định, không đụng DB: dùng chung cho nội dung bài (dự án mẫu), lúc nộp và lúc tự lưu.
+ *
+ * <p>Giới hạn: {@link #MAX_BYTES} byte JSON, {@link #MAX_COMPONENTS} thành phần, {@link #MAX_BLOCKS} khối, độ sâu {@link #MAX_DEPTH}. Media (ảnh, âm thanh) chỉ lấy từ danh sách của bài:
+ * em không tải file lên.</p>
+ */
+public final class AppProjects {
+
+    public static final int MAX_BYTES = 200_000;
+    public static final int MAX_COMPONENTS = 100;
+    public static final int MAX_BLOCKS = 500;
+    public static final int MAX_DEPTH = 24;
+    static final int MAX_TEXT = 500;
+
+    /** Lỗi nội dung dự án (câu tiếng Việt cho người dùng). */
+    public static final class Invalid extends Exception {
+        public Invalid(String message) {
+            super(message);
+        }
+    }
+
+    /** Dự án đã chuẩn hoá và các số liệu cho rubric. {@code events} có dạng {@code Button.Click}. */
+    public record Checked(ObjectNode design, ArrayNode blocks, int blockCount, Set<String> componentTypes, Set<String> events) {
+    }
+
+    private static final JsonNodeFactory F = JsonNodeFactory.instance;
+    private static final Pattern ID = Pattern.compile("[A-Za-z][A-Za-z0-9]{0,24}");
+    private static final Pattern VAR = Pattern.compile("[A-Za-z_][A-Za-z0-9_]{0,24}");
+    private static final Pattern COLOR = Pattern.compile("#[0-9a-fA-F]{6}");
+    private static final Pattern UUID_PATTERN = Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+
+    /** Loại thành phần của màn hình. {@code CONTAINERS} chứa được thành phần khác; {@code HIDDEN} không hiện trên màn hình (chỉ ở gốc). */
+    public static final Set<String> TYPES = Set.of("Button", "Label", "Image", "TextBox", "HorizontalArrangement", "VerticalArrangement", "Sound", "Timer", "ShakeSensor");
+    static final Set<String> CONTAINERS = Set.of("HorizontalArrangement", "VerticalArrangement");
+    static final Set<String> HIDDEN = Set.of("Sound", "Timer", "ShakeSensor");
+
+    private enum Kind {TEXT, HINT, BOOL, INT, COLOR, IMAGE, AUDIO}
+
+    private record Prop(Kind kind, int min, int max, boolean writable) {
+    }
+
+    private static Prop text(boolean writable) {
+        return new Prop(Kind.TEXT, 0, MAX_TEXT, writable);
+    }
+
+    private static final Map<String, Map<String, Prop>> PROPS = Map.of(
+            "Button", Map.of("Text", text(true), "Enabled", new Prop(Kind.BOOL, 0, 0, true), "BackgroundColor", new Prop(Kind.COLOR, 0, 0, true)),
+            "Label", Map.of("Text", text(true), "FontSize", new Prop(Kind.INT, 8, 48, true), "TextColor", new Prop(Kind.COLOR, 0, 0, true)),
+            "Image", Map.of("Picture", new Prop(Kind.IMAGE, 0, 0, true), "Width", new Prop(Kind.INT, 10, 400, false), "Height", new Prop(Kind.INT, 10, 400, false)),
+            "TextBox", Map.of("Text", text(true), "Hint", new Prop(Kind.HINT, 0, 100, true)),
+            "HorizontalArrangement", Map.of(),
+            "VerticalArrangement", Map.of(),
+            "Sound", Map.of("Source", new Prop(Kind.AUDIO, 0, 0, true)),
+            "Timer", Map.of("Interval", new Prop(Kind.INT, 100, 60_000, true), "Enabled", new Prop(Kind.BOOL, 0, 0, true)),
+            "ShakeSensor", Map.of("Enabled", new Prop(Kind.BOOL, 0, 0, true)));
+
+    /** Sự kiện của từng loại thành phần ({@code Screen} là màn hình {@code Screen1}). */
+    static final Map<String, Set<String>> EVENTS = Map.of("Button", Set.of("Click"), "Timer", Set.of("Tick"), "ShakeSensor", Set.of("Shaking"), "Screen", Set.of("Initialize"),
+            "TextBox", Set.of("TextChanged"));
+    static final Map<String, Set<String>> METHODS = Map.of("Sound", Set.of("Play", "Stop"));
+    static final String SCREEN = "Screen1";
+
+    private static final Set<String> MATH = Set.of("+", "-", "*", "/", "%");
+    private static final Set<String> COMPARE = Set.of("==", "!=", "<", "<=", ">", ">=");
+    private static final Set<String> LOGIC = Set.of("and", "or");
+
+    private AppProjects() {
+    }
+
+    /**
+     * Kiểm và chuẩn hoá một dự án.
+     *
+     * @param imageIds id media ảnh của bài; @param audioIds id media âm thanh của bài (chuỗi UUID chữ thường)
+     * @throws Invalid dự án sai luật
+     */
+    public static Checked check(JsonNode design, JsonNode blocks, Set<String> imageIds, Set<String> audioIds) throws Invalid {
+        if (design == null || !design.isObject() || blocks == null || !blocks.isArray()) {
+            throw new Invalid("dự án cần design (đối tượng) và blocks (danh sách)");
+        }
+        if (design.toString().length() + blocks.toString().length() > MAX_BYTES) {
+            throw new Invalid("dự án quá lớn (tối đa " + MAX_BYTES / 1000 + " KB)");
+        }
+        Context ctx = new Context(imageIds, audioIds);
+        ObjectNode outDesign = checkDesign(design, ctx);
+        ArrayNode outBlocks = checkBlocks(blocks, ctx);
+        if (ctx.blockCount > MAX_BLOCKS) {
+            throw new Invalid("dự án có quá " + MAX_BLOCKS + " khối");
+        }
+        // Screen1 luôn có và không phải thành phần em thêm: không tính vào rubric.
+        Set<String> types = new LinkedHashSet<>(ctx.types.values());
+        types.remove("Screen");
+        return new Checked(outDesign, outBlocks, ctx.blockCount, types, ctx.events);
+    }
+
+    private static final class Context {
+        final Set<String> images;
+        final Set<String> audios;
+        /** id thành phần sang loại; {@code Screen1} luôn có. */
+        final Map<String, String> types = new HashMap<>();
+        final Set<String> events = new LinkedHashSet<>();
+        final Set<String> variables = new HashSet<>();
+        int blockCount;
+
+        Context(Set<String> images, Set<String> audios) {
+            this.images = images;
+            this.audios = audios;
+        }
+    }
+
+    // ── Thiết kế ─────────────────────────────────────────────────────────────
+
+    private static ObjectNode checkDesign(JsonNode design, Context ctx) throws Invalid {
+        JsonNode list = design.get("components");
+        if (list == null || !list.isArray()) {
+            throw new Invalid("design.components phải là danh sách");
+        }
+        if (list.size() > MAX_COMPONENTS) {
+            throw new Invalid("dự án có quá " + MAX_COMPONENTS + " thành phần");
+        }
+        ArrayNode out = F.arrayNode();
+        Set<String> containers = new HashSet<>();
+        for (JsonNode node : list) {
+            if (!node.isObject()) {
+                throw new Invalid("thành phần sai định dạng");
+            }
+            String id = str(node, "id");
+            String type = str(node, "type");
+            if (id == null || !ID.matcher(id).matches() || id.equals(SCREEN)) {
+                throw new Invalid("tên thành phần không hợp lệ (chữ và số, bắt đầu bằng chữ, tối đa 25 ký tự): " + (id == null ? "?" : id));
+            }
+            if (type == null || !TYPES.contains(type)) {
+                throw new Invalid("loại thành phần không có: " + type);
+            }
+            if (ctx.types.containsKey(id)) {
+                throw new Invalid("hai thành phần trùng tên: " + id);
+            }
+            JsonNode parentNode = node.get("parent");
+            String parent = parentNode == null || parentNode.isNull() ? null : parentNode.isTextual() ? parentNode.asText() : "";
+            if (parent != null && !containers.contains(parent)) {
+                throw new Invalid("thành phần " + id + " phải nằm trong một khối xếp ngang hay dọc đã khai trước nó");
+            }
+            if (parent != null && HIDDEN.contains(type)) {
+                throw new Invalid("thành phần ẩn " + id + " không đặt trong khối xếp được");
+            }
+            ObjectNode props = checkProps(id, type, node.get("props"), ctx);
+            ObjectNode canonical = out.addObject();
+            canonical.put("id", id);
+            canonical.put("type", type);
+            if (parent == null) {
+                canonical.putNull("parent");
+            } else {
+                canonical.put("parent", parent);
+            }
+            canonical.set("props", props);
+            ctx.types.put(id, type);
+            if (CONTAINERS.contains(type)) {
+                containers.add(id);
+            }
+        }
+        ctx.types.put(SCREEN, "Screen");
+        ObjectNode result = F.objectNode();
+        result.set("components", out);
+        return result;
+    }
+
+    private static ObjectNode checkProps(String id, String type, JsonNode props, Context ctx) throws Invalid {
+        ObjectNode out = F.objectNode();
+        if (props == null || props.isNull()) {
+            return out;
+        }
+        if (!props.isObject()) {
+            throw new Invalid("thuộc tính của " + id + " sai định dạng");
+        }
+        Map<String, Prop> allowed = PROPS.get(type);
+        for (Iterator<Map.Entry<String, JsonNode>> it = props.fields(); it.hasNext(); ) {
+            Map.Entry<String, JsonNode> entry = it.next();
+            Prop prop = allowed.get(entry.getKey());
+            if (prop == null) {
+                throw new Invalid(id + " không có thuộc tính " + entry.getKey());
+            }
+            out.set(entry.getKey(), value(id + "." + entry.getKey(), prop, entry.getValue(), ctx));
+        }
+        return out;
+    }
+
+    private static JsonNode value(String where, Prop prop, JsonNode v, Context ctx) throws Invalid {
+        switch (prop.kind()) {
+            case TEXT, HINT -> {
+                if (!v.isTextual() || v.asText().length() > prop.max() || hasBadChars(v.asText())) {
+                    throw new Invalid(where + " phải là chữ tối đa " + prop.max() + " ký tự, không có ký tự điều khiển");
+                }
+                return F.textNode(v.asText());
+            }
+            case BOOL -> {
+                if (!v.isBoolean()) {
+                    throw new Invalid(where + " phải là đúng hoặc sai");
+                }
+                return F.booleanNode(v.asBoolean());
+            }
+            case INT -> {
+                if (!v.isIntegralNumber() || v.asLong() < prop.min() || v.asLong() > prop.max()) {
+                    throw new Invalid(where + " phải là số nguyên từ " + prop.min() + " đến " + prop.max());
+                }
+                return F.numberNode(v.asInt());
+            }
+            case COLOR -> {
+                if (!v.isTextual() || !COLOR.matcher(v.asText()).matches()) {
+                    throw new Invalid(where + " phải là màu dạng #rrggbb");
+                }
+                return F.textNode(v.asText().toLowerCase());
+            }
+            case IMAGE, AUDIO -> {
+                Set<String> media = prop.kind() == Kind.IMAGE ? ctx.images : ctx.audios;
+                if (!v.isTextual() || !UUID_PATTERN.matcher(v.asText()).matches() || !media.contains(v.asText())) {
+                    throw new Invalid(where + " chỉ chọn được " + (prop.kind() == Kind.IMAGE ? "ảnh" : "âm thanh") + " có sẵn của bài");
+                }
+                return F.textNode(v.asText());
+            }
+        }
+        throw new IllegalStateException();
+    }
+
+    // ── Khối ─────────────────────────────────────────────────────────────────
+
+    private static ArrayNode checkBlocks(JsonNode blocks, Context ctx) throws Invalid {
+        ArrayNode out = F.arrayNode();
+        // Biến toàn cục khai trước mọi trình xử lý (khối `declare` đứng đâu trong danh sách cũng được): gom tên trước khi kiểm cây lệnh.
+        for (JsonNode node : blocks) {
+            if (node.isObject() && "declare".equals(str(node, "type"))) {
+                String name = str(node, "name");
+                if (name == null || !VAR.matcher(name).matches()) {
+                    throw new Invalid("tên biến không hợp lệ");
+                }
+                if (!ctx.variables.add(name)) {
+                    throw new Invalid("hai biến trùng tên: " + name);
+                }
+            }
+        }
+        Set<String> handlers = new HashSet<>();
+        for (JsonNode node : blocks) {
+            if (!node.isObject()) {
+                throw new Invalid("khối sai định dạng");
+            }
+            ctx.blockCount++;
+            String type = str(node, "type");
+            if ("declare".equals(type)) {
+                ObjectNode declare = out.addObject();
+                declare.put("type", "declare");
+                declare.put("name", str(node, "name"));
+                declare.set("value", expr(node.get("value"), ctx, 1));
+            } else if ("event".equals(type)) {
+                String component = str(node, "component");
+                String event = str(node, "event");
+                String componentType = component == null ? null : ctx.types.get(component);
+                if (componentType == null || event == null || !EVENTS.getOrDefault(componentType, Set.of()).contains(event)) {
+                    throw new Invalid("sự kiện không có: " + component + "." + event);
+                }
+                if (!handlers.add(component + "." + event)) {
+                    throw new Invalid("hai trình xử lý cho cùng sự kiện " + component + "." + event);
+                }
+                ctx.events.add(componentType + "." + event);
+                ObjectNode handler = out.addObject();
+                handler.put("type", "event");
+                handler.put("component", component);
+                handler.put("event", event);
+                handler.set("body", statements(node.get("body"), ctx, 1));
+            } else {
+                throw new Invalid("khối cấp cao phải là khai báo biến hay trình xử lý sự kiện");
+            }
+        }
+        return out;
+    }
+
+    private static ArrayNode statements(JsonNode list, Context ctx, int depth) throws Invalid {
+        if (list == null || !list.isArray()) {
+            throw new Invalid("thân khối phải là danh sách lệnh");
+        }
+        if (depth > MAX_DEPTH) {
+            throw new Invalid("khối lồng nhau quá sâu (tối đa " + MAX_DEPTH + " tầng)");
+        }
+        ArrayNode out = F.arrayNode();
+        for (JsonNode node : list) {
+            if (!node.isObject()) {
+                throw new Invalid("lệnh sai định dạng");
+            }
+            ctx.blockCount++;
+            if (ctx.blockCount > MAX_BLOCKS) {
+                throw new Invalid("dự án có quá " + MAX_BLOCKS + " khối");
+            }
+            String type = str(node, "type");
+            ObjectNode stmt = out.addObject();
+            stmt.put("type", type == null ? "" : type);
+            switch (type == null ? "" : type) {
+                case "set_prop" -> {
+                    String component = str(node, "component");
+                    String prop = str(node, "prop");
+                    Prop def = propOf(component, prop, ctx);
+                    if (!def.writable()) {
+                        throw new Invalid("không đặt được thuộc tính " + component + "." + prop + " khi chạy");
+                    }
+                    stmt.put("component", component);
+                    stmt.put("prop", prop);
+                    stmt.set("value", expr(node.get("value"), ctx, depth + 1));
+                }
+                case "call" -> {
+                    String component = str(node, "component");
+                    String method = str(node, "method");
+                    String componentType = component == null ? null : ctx.types.get(component);
+                    if (componentType == null || method == null || !METHODS.getOrDefault(componentType, Set.of()).contains(method)) {
+                        throw new Invalid("phương thức không có: " + component + "." + method);
+                    }
+                    stmt.put("component", component);
+                    stmt.put("method", method);
+                }
+                case "if" -> {
+                    stmt.set("cond", expr(node.get("cond"), ctx, depth + 1));
+                    stmt.set("then", statements(node.get("then"), ctx, depth + 1));
+                    stmt.set("else", node.has("else") && !node.get("else").isNull() ? statements(node.get("else"), ctx, depth + 1) : F.arrayNode());
+                }
+                case "repeat" -> {
+                    stmt.set("times", expr(node.get("times"), ctx, depth + 1));
+                    stmt.set("body", statements(node.get("body"), ctx, depth + 1));
+                }
+                case "while" -> {
+                    stmt.set("cond", expr(node.get("cond"), ctx, depth + 1));
+                    stmt.set("body", statements(node.get("body"), ctx, depth + 1));
+                }
+                case "set_var" -> {
+                    String name = variable(node, ctx);
+                    stmt.put("name", name);
+                    stmt.set("value", expr(node.get("value"), ctx, depth + 1));
+                }
+                case "list_add" -> {
+                    String name = variable(node, ctx);
+                    stmt.put("name", name);
+                    stmt.set("item", expr(node.get("item"), ctx, depth + 1));
+                }
+                default -> throw new Invalid("loại lệnh không có: " + type);
+            }
+        }
+        return out;
+    }
+
+    private static JsonNode expr(JsonNode node, Context ctx, int depth) throws Invalid {
+        if (node == null || !node.isObject()) {
+            throw new Invalid("thiếu giá trị của một khối");
+        }
+        if (depth > MAX_DEPTH) {
+            throw new Invalid("khối lồng nhau quá sâu (tối đa " + MAX_DEPTH + " tầng)");
+        }
+        ctx.blockCount++;
+        if (ctx.blockCount > MAX_BLOCKS) {
+            throw new Invalid("dự án có quá " + MAX_BLOCKS + " khối");
+        }
+        String type = str(node, "type");
+        ObjectNode out = F.objectNode();
+        out.put("type", type == null ? "" : type);
+        switch (type == null ? "" : type) {
+            case "num" -> {
+                JsonNode v = node.get("value");
+                if (v == null || !v.isNumber() || !Double.isFinite(v.asDouble()) || Math.abs(v.asDouble()) > 1e12) {
+                    throw new Invalid("số không hợp lệ");
+                }
+                out.set("value", v.isIntegralNumber() ? F.numberNode(v.asLong()) : F.numberNode(v.asDouble()));
+            }
+            case "text" -> {
+                JsonNode v = node.get("value");
+                if (v == null || !v.isTextual() || v.asText().length() > MAX_TEXT || hasBadChars(v.asText())) {
+                    throw new Invalid("chữ trong khối tối đa " + MAX_TEXT + " ký tự, không có ký tự điều khiển");
+                }
+                out.put("value", v.asText());
+            }
+            case "bool" -> {
+                JsonNode v = node.get("value");
+                if (v == null || !v.isBoolean()) {
+                    throw new Invalid("giá trị đúng sai không hợp lệ");
+                }
+                out.put("value", v.asBoolean());
+            }
+            case "get_prop" -> {
+                String component = str(node, "component");
+                String prop = str(node, "prop");
+                propOf(component, prop, ctx);
+                out.put("component", component);
+                out.put("prop", prop);
+            }
+            case "get_var" -> out.put("name", variable(node, ctx));
+            case "math" -> {
+                String op = str(node, "op");
+                if (op == null || !MATH.contains(op)) {
+                    throw new Invalid("phép tính không có: " + op);
+                }
+                out.put("op", op);
+                out.set("a", expr(node.get("a"), ctx, depth + 1));
+                out.set("b", expr(node.get("b"), ctx, depth + 1));
+            }
+            case "compare" -> {
+                String op = str(node, "op");
+                if (op == null || !COMPARE.contains(op)) {
+                    throw new Invalid("phép so sánh không có: " + op);
+                }
+                out.put("op", op);
+                out.set("a", expr(node.get("a"), ctx, depth + 1));
+                out.set("b", expr(node.get("b"), ctx, depth + 1));
+            }
+            case "logic" -> {
+                String op = str(node, "op");
+                if (op == null || !LOGIC.contains(op)) {
+                    throw new Invalid("phép logic không có: " + op);
+                }
+                out.put("op", op);
+                out.set("a", expr(node.get("a"), ctx, depth + 1));
+                out.set("b", expr(node.get("b"), ctx, depth + 1));
+            }
+            case "not", "text_length", "list_length" -> out.set("a", expr(node.get("a"), ctx, depth + 1));
+            case "join" -> {
+                JsonNode parts = node.get("parts");
+                if (parts == null || !parts.isArray() || parts.isEmpty() || parts.size() > 10) {
+                    throw new Invalid("khối nối chữ cần từ 1 đến 10 phần");
+                }
+                ArrayNode list = out.putArray("parts");
+                for (JsonNode part : parts) {
+                    list.add(expr(part, ctx, depth + 1));
+                }
+            }
+            case "random_int" -> {
+                out.set("from", expr(node.get("from"), ctx, depth + 1));
+                out.set("to", expr(node.get("to"), ctx, depth + 1));
+            }
+            case "list_create" -> {
+                JsonNode items = node.get("items");
+                if (items == null || !items.isArray() || items.size() > 50) {
+                    throw new Invalid("danh sách tối đa 50 phần tử");
+                }
+                ArrayNode list = out.putArray("items");
+                for (JsonNode item : items) {
+                    list.add(expr(item, ctx, depth + 1));
+                }
+            }
+            case "list_get" -> {
+                out.put("name", variable(node, ctx));
+                out.set("index", expr(node.get("index"), ctx, depth + 1));
+            }
+            default -> throw new Invalid("loại khối giá trị không có: " + type);
+        }
+        return out;
+    }
+
+    private static Prop propOf(String component, String prop, Context ctx) throws Invalid {
+        String type = component == null ? null : ctx.types.get(component);
+        Prop def = type == null || prop == null ? null : PROPS.getOrDefault(type, Map.of()).get(prop);
+        if (def == null) {
+            throw new Invalid("thuộc tính không có: " + component + "." + prop);
+        }
+        return def;
+    }
+
+    private static String variable(JsonNode node, Context ctx) throws Invalid {
+        String name = str(node, "name");
+        if (name == null || !ctx.variables.contains(name)) {
+            throw new Invalid("biến chưa khai báo: " + name);
+        }
+        return name;
+    }
+
+    /**
+     * Chữ có ký tự mà Postgres (jsonb) từ chối hay không nên có trong chữ của em: ký tự điều khiển (trừ xuống dòng và tab, kể cả U+0000) và surrogate lẻ. Từ chối ở đây để trả 400
+     * dễ hiểu thay vì 500 lúc ghi DB.
+     */
+    static boolean hasBadChars(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if ((c < 0x20 && c != '\n' && c != '\t') || c == 0x7F) {
+                return true;
+            }
+            if (Character.isHighSurrogate(c)) {
+                if (i + 1 >= text.length() || !Character.isLowSurrogate(text.charAt(i + 1))) {
+                    return true;
+                }
+                i++;
+            } else if (Character.isLowSurrogate(c)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String str(JsonNode node, String field) {
+        JsonNode v = node.get(field);
+        return v != null && v.isTextual() ? v.asText() : null;
+    }
+
+    // ── Rubric ───────────────────────────────────────────────────────────────
+
+    /** Một điều kiện của rubric và có đạt không. {@code kind}: {@code component}, {@code event} hay {@code blocks}. */
+    public record RubricCheck(String kind, String name, boolean ok) {
+    }
+
+    /**
+     * Chấm rubric trên dự án đã kiểm, tất định: mỗi thành phần bắt buộc, mỗi sự kiện bắt buộc ({@code Button.Click}) và (nếu {@code minBlocks > 0}) số khối tối thiểu là một
+     * điều kiện; điểm là tỉ lệ điều kiện đạt (không có điều kiện nào thì 1: dự án hợp lệ là đủ).
+     */
+    public static List<RubricCheck> rubric(Checked project, List<String> requiredComponents, List<String> requiredEvents, int minBlocks) {
+        List<RubricCheck> checks = new ArrayList<>();
+        for (String type : requiredComponents) {
+            checks.add(new RubricCheck("component", type, project.componentTypes().contains(type)));
+        }
+        for (String event : requiredEvents) {
+            checks.add(new RubricCheck("event", event, project.events().contains(event)));
+        }
+        if (minBlocks > 0) {
+            checks.add(new RubricCheck("blocks", Integer.toString(minBlocks), project.blockCount() >= minBlocks));
+        }
+        return checks;
+    }
+}

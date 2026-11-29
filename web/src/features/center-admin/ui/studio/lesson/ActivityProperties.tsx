@@ -3,6 +3,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { CodeTextEditor } from '@/features/activities/code-text/Editor';
+import { AppBuilderEditor } from '@/features/workshop/Editor';
 import { CodeGridEditor } from '@/features/activities/code-grid/Editor';
 import { ContentEditor } from '@/features/activities/content/Editor';
 import { DialogueEditor } from '@/features/activities/dialogue/Editor';
@@ -238,6 +240,8 @@ function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, mo
       {content.type === 'SPEAKING' ? <SpeakingEditor content={content} onChange={changeContent} /> : null}
       {content.type === 'CODE_GRID' ? <CodeGridEditor content={content} onChange={changeContent} /> : null}
       {content.type === 'PASSAGE' ? <PassageEditor content={content} onChange={changeContent} /> : null}
+      {content.type === 'CODE_TEXT' ? <CodeTextEditor content={content} onChange={changeContent} /> : null}
+      {content.type === 'APP_BUILDER' ? <AppBuilderEditor content={content} onChange={changeContent} /> : null}
 
       <div className="mt-2 border-t border-rule pt-4">
         {mode.kind === 'new' ? (

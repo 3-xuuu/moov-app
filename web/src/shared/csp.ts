@@ -25,7 +25,8 @@ export function buildCsp(nonce: string, dev: boolean): string {
     // mà `strict-dynamic` bỏ qua 'self', nên đăng ký service worker bị chặn.
     'worker-src': ["'self'"],
     'manifest-src': ["'self'"],
-    'frame-src': ['https://www.youtube-nocookie.com', 'https://player.vimeo.com'],
+    // 'self': iframe sandbox của bộ chạy mã (/runner/frame.html, U19).
+    'frame-src': ["'self'", 'https://www.youtube-nocookie.com', 'https://player.vimeo.com'],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
     'form-action': ["'self'"],

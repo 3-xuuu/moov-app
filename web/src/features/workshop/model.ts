@@ -1,0 +1,426 @@
+/**
+ * Mô hình dự án Xưởng App (B28, U20). Hình dạng JSON GIỐNG HỆT `AppProjects.java` ở api (api kiểm chặt và chuẩn hoá lại; đổi luật ở đó thì sửa cả đây):
+ * `design` là danh sách phẳng thành phần (thứ tự là thứ tự hiện, `parent` là khối xếp ngang hay dọc chứa nó), `blocks` là các khối cấp cao (`declare` biến toàn cục và
+ * `event` trình xử lý) với cây lệnh bên trong. Không có khối gọi mạng hay chạy mã.
+ */
+export type ComponentType = 'Button' | 'Label' | 'Image' | 'TextBox' | 'HorizontalArrangement' | 'VerticalArrangement' | 'Sound' | 'Timer' | 'ShakeSensor';
+export type PropValue = string | number | boolean;
+export type PropKind = 'text' | 'bool' | 'int' | 'color' | 'image' | 'audio';
+
+export type PropDef = { name: string; kind: PropKind; min?: number; max?: number; writable: boolean; initial: PropValue };
+
+export type ComponentDef = { props: PropDef[]; container: boolean; hidden: boolean; events: string[]; methods: string[] };
+
+const prop = (name: string, kind: PropKind, initial: PropValue, writable = true, min?: number, max?: number): PropDef => ({ name, kind, initial, writable, min, max });
+
+/** Bảng thành phần, thuộc tính (kiểu, khoảng), sự kiện và phương thức. Trùng `AppProjects.PROPS`, `EVENTS`, `METHODS`. */
+export const COMPONENT_DEFS: Record<ComponentType, ComponentDef> = {
+  Button: { props: [prop('Text', 'text', 'Nút'), prop('Enabled', 'bool', true), prop('BackgroundColor', 'color', '#2563eb')], container: false, hidden: false, events: ['Click'], methods: [] },
+  Label: { props: [prop('Text', 'text', 'Nhãn'), prop('FontSize', 'int', 18, true, 8, 48), prop('TextColor', 'color', '#111827')], container: false, hidden: false, events: [], methods: [] },
+  Image: { props: [prop('Picture', 'image', ''), prop('Width', 'int', 120, false, 10, 400), prop('Height', 'int', 120, false, 10, 400)], container: false, hidden: false, events: [], methods: [] },
+  TextBox: { props: [prop('Text', 'text', ''), prop('Hint', 'text', 'Gõ vào đây', true, 0, 100)], container: false, hidden: false, events: ['TextChanged'], methods: [] },
+  HorizontalArrangement: { props: [], container: true, hidden: false, events: [], methods: [] },
+  VerticalArrangement: { props: [], container: true, hidden: false, events: [], methods: [] },
+  Sound: { props: [prop('Source', 'audio', '')], container: false, hidden: true, events: [], methods: ['Play', 'Stop'] },
+  Timer: { props: [prop('Interval', 'int', 1000, true, 100, 60_000), prop('Enabled', 'bool', true)], container: false, hidden: true, events: ['Tick'], methods: [] },
+  ShakeSensor: { props: [prop('Enabled', 'bool', true)], container: false, hidden: true, events: ['Shaking'], methods: [] },
+};
+export const COMPONENT_TYPES = Object.keys(COMPONENT_DEFS) as ComponentType[];
+export const SCREEN = 'Screen1';
+
+export type Component = { id: string; type: ComponentType; parent: string | null; props: Record<string, PropValue> };
+export type Design = { components: Component[] };
+
+export type Expr =
+  | { type: 'num'; value: number }
+  | { type: 'text'; value: string }
+  | { type: 'bool'; value: boolean }
+  | { type: 'get_prop'; component: string; prop: string }
+  | { type: 'get_var'; name: string }
+  | { type: 'math'; op: '+' | '-' | '*' | '/' | '%'; a: Expr; b: Expr }
+  | { type: 'compare'; op: '==' | '!=' | '<' | '<=' | '>' | '>='; a: Expr; b: Expr }
+  | { type: 'logic'; op: 'and' | 'or'; a: Expr; b: Expr }
+  | { type: 'not'; a: Expr }
+  | { type: 'text_length'; a: Expr }
+  | { type: 'list_length'; a: Expr }
+  | { type: 'join'; parts: Expr[] }
+  | { type: 'random_int'; from: Expr; to: Expr }
+  | { type: 'list_create'; items: Expr[] }
+  | { type: 'list_get'; name: string; index: Expr };
+
+export type Stmt =
+  | { type: 'set_prop'; component: string; prop: string; value: Expr }
+  | { type: 'call'; component: string; method: string }
+  | { type: 'if'; cond: Expr; then: Stmt[]; else: Stmt[] }
+  | { type: 'repeat'; times: Expr; body: Stmt[] }
+  | { type: 'while'; cond: Expr; body: Stmt[] }
+  | { type: 'set_var'; name: string; value: Expr }
+  | { type: 'list_add'; name: string; item: Expr };
+
+export type TopBlock = { type: 'declare'; name: string; value: Expr } | { type: 'event'; component: string; event: string; body: Stmt[] };
+export type Project = { design: Design; blocks: TopBlock[] };
+
+export const EMPTY_PROJECT: Project = { design: { components: [] }, blocks: [] };
+
+/** Loại của thành phần (hoặc `Screen` cho Screen1); null nếu không có. */
+export function typeOf(design: Design, id: string): ComponentType | 'Screen' | null {
+  if (id === SCREEN) return 'Screen';
+  return design.components.find((component) => component.id === id)?.type ?? null;
+}
+
+export function eventsFor(type: ComponentType | 'Screen'): string[] {
+  return type === 'Screen' ? ['Initialize'] : COMPONENT_DEFS[type].events;
+}
+
+/** Mọi cặp (thành phần, sự kiện) có thể có trình xử lý. */
+export function eventTargets(design: Design): { component: string; event: string }[] {
+  const out = [{ component: SCREEN, event: 'Initialize' }];
+  for (const component of design.components) for (const event of COMPONENT_DEFS[component.type].events) out.push({ component: component.id, event });
+  return out;
+}
+
+export function initialProps(type: ComponentType): Record<string, PropValue> {
+  return Object.fromEntries(COMPONENT_DEFS[type].props.map((def) => [def.name, def.initial]).filter(([, value]) => value !== ''));
+}
+
+/** Tên mới theo kiểu App Inventor: Button1, Button2... không trùng tên nào. */
+export function newId(design: Design, type: ComponentType): string {
+  const taken = new Set(design.components.map((component) => component.id));
+  for (let n = 1; ; n++) if (!taken.has(`${type}${n}`)) return `${type}${n}`;
+}
+
+export const MAX_COMPONENTS = 100;
+export const MAX_BLOCKS = 500;
+
+/** Thêm một thành phần vào `parent` (null là màn hình); thành phần ẩn luôn ở gốc. Trả dự án mới và id thành phần mới (null nếu đầy). */
+export function addComponent(project: Project, type: ComponentType, parent: string | null): { project: Project; id: string | null } {
+  if (project.design.components.length >= MAX_COMPONENTS) return { project, id: null };
+  const id = newId(project.design, type);
+  const inside = parent !== null && !COMPONENT_DEFS[type].hidden && project.design.components.some((c) => c.id === parent && COMPONENT_DEFS[c.type].container);
+  const component: Component = { id, type, parent: inside ? parent : null, props: initialProps(type) };
+  // Thành phần con đặt ngay sau thành phần cha và các con của nó, để thứ tự phẳng vẫn "cha trước con".
+  const components = [...project.design.components];
+  if (inside) {
+    let last = components.findIndex((c) => c.id === parent);
+    for (let i = last + 1; i < components.length; i++) if (isInside(components, components[i].id, parent as string)) last = i;
+    components.splice(last + 1, 0, component);
+  } else {
+    components.push(component);
+  }
+  return { project: { ...project, design: { components } }, id };
+}
+
+function isInside(components: Component[], id: string, ancestor: string): boolean {
+  const byId = new Map(components.map((c) => [c.id, c]));
+  for (let at = byId.get(id)?.parent; at; at = byId.get(at)?.parent) if (at === ancestor) return true;
+  return false;
+}
+
+/** Xoá thành phần cùng các con và mọi khối nhắc tới chúng (trình xử lý của chúng, lệnh đặt hay gọi chúng, khối đọc thuộc tính của chúng). */
+export function removeComponent(project: Project, id: string): Project {
+  const gone = new Set(project.design.components.filter((c) => c.id === id || isInside(project.design.components, c.id, id)).map((c) => c.id));
+  const components = project.design.components.filter((c) => !gone.has(c.id));
+  const blocks: TopBlock[] = [];
+  for (const block of project.blocks) {
+    if (block.type === 'event') {
+      if (gone.has(block.component)) continue;
+      blocks.push({ ...block, body: scrubStmts(block.body, gone) });
+    } else {
+      blocks.push({ ...block, value: refsGone(block.value, gone) ? { type: 'num', value: 0 } : block.value });
+    }
+  }
+  return { design: { components }, blocks };
+}
+
+function refsGone(expr: Expr, gone: Set<string>): boolean {
+  switch (expr.type) {
+    case 'get_prop':
+      return gone.has(expr.component);
+    case 'math':
+    case 'compare':
+    case 'logic':
+      return refsGone(expr.a, gone) || refsGone(expr.b, gone);
+    case 'not':
+    case 'text_length':
+    case 'list_length':
+      return refsGone(expr.a, gone);
+    case 'join':
+      return expr.parts.some((part) => refsGone(part, gone));
+    case 'random_int':
+      return refsGone(expr.from, gone) || refsGone(expr.to, gone);
+    case 'list_create':
+      return expr.items.some((item) => refsGone(item, gone));
+    case 'list_get':
+      return refsGone(expr.index, gone);
+    default:
+      return false;
+  }
+}
+
+function scrubStmts(list: Stmt[], gone: Set<string>): Stmt[] {
+  const out: Stmt[] = [];
+  for (const stmt of list) {
+    switch (stmt.type) {
+      case 'set_prop':
+        if (!gone.has(stmt.component) && !refsGone(stmt.value, gone)) out.push(stmt);
+        break;
+      case 'call':
+        if (!gone.has(stmt.component)) out.push(stmt);
+        break;
+      case 'if':
+        if (!refsGone(stmt.cond, gone)) out.push({ ...stmt, then: scrubStmts(stmt.then, gone), else: scrubStmts(stmt.else, gone) });
+        break;
+      case 'repeat':
+        if (!refsGone(stmt.times, gone)) out.push({ ...stmt, body: scrubStmts(stmt.body, gone) });
+        break;
+      case 'while':
+        if (!refsGone(stmt.cond, gone)) out.push({ ...stmt, body: scrubStmts(stmt.body, gone) });
+        break;
+      case 'set_var':
+        if (!refsGone(stmt.value, gone)) out.push(stmt);
+        break;
+      case 'list_add':
+        if (!refsGone(stmt.item, gone)) out.push(stmt);
+        break;
+    }
+  }
+  return out;
+}
+
+/** Đổi tên thành phần và mọi chỗ khối nhắc tới nó. Trả null nếu tên mới không hợp lệ hay đã có. */
+export function renameComponent(project: Project, from: string, to: string): Project | null {
+  if (!/^[A-Za-z][A-Za-z0-9]{0,24}$/.test(to) || to === SCREEN || project.design.components.some((c) => c.id === to)) return null;
+  const swap = (name: string) => (name === from ? to : name);
+  const expr = (e: Expr): Expr => {
+    switch (e.type) {
+      case 'get_prop':
+        return { ...e, component: swap(e.component) };
+      case 'math':
+      case 'compare':
+      case 'logic':
+        return { ...e, a: expr(e.a), b: expr(e.b) };
+      case 'not':
+      case 'text_length':
+      case 'list_length':
+        return { ...e, a: expr(e.a) };
+      case 'join':
+        return { ...e, parts: e.parts.map(expr) };
+      case 'random_int':
+        return { ...e, from: expr(e.from), to: expr(e.to) };
+      case 'list_create':
+        return { ...e, items: e.items.map(expr) };
+      case 'list_get':
+        return { ...e, index: expr(e.index) };
+      default:
+        return e;
+    }
+  };
+  const stmts = (list: Stmt[]): Stmt[] =>
+    list.map((s): Stmt => {
+      switch (s.type) {
+        case 'set_prop':
+          return { ...s, component: swap(s.component), value: expr(s.value) };
+        case 'call':
+          return { ...s, component: swap(s.component) };
+        case 'if':
+          return { ...s, cond: expr(s.cond), then: stmts(s.then), else: stmts(s.else) };
+        case 'repeat':
+          return { ...s, times: expr(s.times), body: stmts(s.body) };
+        case 'while':
+          return { ...s, cond: expr(s.cond), body: stmts(s.body) };
+        case 'set_var':
+          return { ...s, value: expr(s.value) };
+        case 'list_add':
+          return { ...s, item: expr(s.item) };
+      }
+    });
+  return {
+    design: { components: project.design.components.map((c) => ({ ...c, id: swap(c.id), parent: c.parent === null ? null : swap(c.parent) })) },
+    blocks: project.blocks.map((b): TopBlock => (b.type === 'event' ? { ...b, component: swap(b.component), body: stmts(b.body) } : { ...b, value: expr(b.value) })),
+  };
+}
+
+/** Số khối của dự án, đếm như api (`AppProjects.blockCount`): mọi khối, kể cả khối giá trị. */
+export function countBlocks(blocks: TopBlock[]): number {
+  const expr = (e: Expr): number => {
+    switch (e.type) {
+      case 'math':
+      case 'compare':
+      case 'logic':
+        return 1 + expr(e.a) + expr(e.b);
+      case 'not':
+      case 'text_length':
+      case 'list_length':
+        return 1 + expr(e.a);
+      case 'join':
+        return 1 + e.parts.reduce((sum, part) => sum + expr(part), 0);
+      case 'random_int':
+        return 1 + expr(e.from) + expr(e.to);
+      case 'list_create':
+        return 1 + e.items.reduce((sum, item) => sum + expr(item), 0);
+      case 'list_get':
+        return 1 + expr(e.index);
+      default:
+        return 1;
+    }
+  };
+  const stmts = (list: Stmt[]): number =>
+    list.reduce((sum, s) => {
+      switch (s.type) {
+        case 'set_prop':
+          return sum + 1 + expr(s.value);
+        case 'call':
+          return sum + 1;
+        case 'if':
+          return sum + 1 + expr(s.cond) + stmts(s.then) + stmts(s.else);
+        case 'repeat':
+          return sum + 1 + expr(s.times) + stmts(s.body);
+        case 'while':
+          return sum + 1 + expr(s.cond) + stmts(s.body);
+        case 'set_var':
+          return sum + 1 + expr(s.value);
+        case 'list_add':
+          return sum + 1 + expr(s.item);
+      }
+    }, 0);
+  return blocks.reduce((sum, b) => sum + (b.type === 'declare' ? 1 + expr(b.value) : 1 + stmts(b.body)), 0);
+}
+
+/** Kết quả kiểm khối, hiện dạng "0 lỗi · 1 cảnh báo" (Figma V2-17). Lỗi: khối nhắc tới thứ không còn. Cảnh báo: trình xử lý trống, thành phần không dùng. */
+export type BlockCheck = { errors: number; warnings: number };
+
+export function checkBlocks(project: Project): BlockCheck {
+  const ids = new Set(project.design.components.map((c) => c.id));
+  ids.add(SCREEN);
+  const declared = project.blocks.filter((b) => b.type === 'declare').map((b) => (b as { name: string }).name);
+  const vars = new Set(declared);
+  let errors = 0;
+  let warnings = 0;
+  /** Thuộc tính có thật (và ghi được nếu `write`) ở thành phần: chặn khối trỏ vào thuộc tính rỗng hay không thuộc loại thành phần đó (api từ chối khi lưu). */
+  const propOk = (component: string, prop: string, write: boolean): boolean => {
+    const type = typeOf(project.design, component);
+    if (!type || type === 'Screen') return false;
+    const def = COMPONENT_DEFS[type].props.find((p) => p.name === prop);
+    return !!def && (!write || def.writable);
+  };
+  const expr = (e: Expr) => {
+    switch (e.type) {
+      case 'get_prop':
+        if (!propOk(e.component, e.prop, false)) errors++;
+        break;
+      case 'get_var':
+        if (!vars.has(e.name)) errors++;
+        break;
+      case 'math':
+      case 'compare':
+      case 'logic':
+        expr(e.a);
+        expr(e.b);
+        break;
+      case 'not':
+      case 'text_length':
+      case 'list_length':
+        expr(e.a);
+        break;
+      case 'join':
+        e.parts.forEach(expr);
+        break;
+      case 'random_int':
+        expr(e.from);
+        expr(e.to);
+        break;
+      case 'list_create':
+        e.items.forEach(expr);
+        break;
+      case 'list_get':
+        if (!vars.has(e.name)) errors++;
+        expr(e.index);
+        break;
+    }
+  };
+  const stmts = (list: Stmt[]) => {
+    for (const s of list) {
+      switch (s.type) {
+        case 'set_prop':
+          if (!propOk(s.component, s.prop, true)) errors++;
+          expr(s.value);
+          break;
+        case 'call': {
+          const type = typeOf(project.design, s.component);
+          if (!type || type === 'Screen' || !COMPONENT_DEFS[type].methods.includes(s.method)) errors++;
+          break;
+        }
+        case 'if':
+          expr(s.cond);
+          stmts(s.then);
+          stmts(s.else);
+          break;
+        case 'repeat':
+          expr(s.times);
+          stmts(s.body);
+          break;
+        case 'while':
+          expr(s.cond);
+          stmts(s.body);
+          break;
+        case 'set_var':
+        case 'list_add':
+          if (!vars.has(s.name)) errors++;
+          expr(s.type === 'set_var' ? s.value : s.item);
+          break;
+      }
+    }
+  };
+  const handled = new Set<string>();
+  const seen = new Set<string>();
+  // Hai biến cùng tên: api từ chối khi lưu.
+  errors += declared.length - vars.size;
+  for (const block of project.blocks) {
+    if (block.type === 'declare') {
+      expr(block.value);
+    } else {
+      // Hai trình xử lý cho cùng một sự kiện: api từ chối khi lưu.
+      if (seen.has(`${block.component}.${block.event}`)) errors++;
+      seen.add(`${block.component}.${block.event}`);
+      const handlerType = typeOf(project.design, block.component);
+      if (!handlerType || !eventsFor(handlerType).includes(block.event)) errors++;
+      if (block.body.length === 0) warnings++;
+      handled.add(block.component);
+      stmts(block.body);
+    }
+  }
+  // Nút và hẹn giờ không có trình xử lý nào là thành phần "chết".
+  for (const c of project.design.components) if ((c.type === 'Button' || c.type === 'Timer' || c.type === 'ShakeSensor') && !handled.has(c.id)) warnings++;
+  return { errors, warnings };
+}
+
+/** Phần tử một thành phần theo id. */
+export function find(design: Design, id: string): Component | undefined {
+  return design.components.find((component) => component.id === id);
+}
+
+/** Con trực tiếp của `parent` (null là gốc), theo thứ tự hiện. */
+export function childrenOf(design: Design, parent: string | null): Component[] {
+  return design.components.filter((component) => component.parent === parent);
+}
+
+/** Dời thành phần (cùng các con của nó) lên (-1) hay xuống (+1) giữa các thành phần cùng cha. */
+export function moveComponent(project: Project, id: string, delta: -1 | 1): Project {
+  const components = project.design.components;
+  const subtree = (rootId: string) => components.filter((c) => c.id === rootId || isInside(components, c.id, rootId));
+  const me = components.find((c) => c.id === id);
+  if (!me) return project;
+  const siblings = components.filter((c) => c.parent === me.parent && COMPONENT_DEFS[c.type].hidden === COMPONENT_DEFS[me.type].hidden);
+  const index = siblings.findIndex((c) => c.id === id);
+  const other = siblings[index + delta];
+  if (!other) return project;
+  const mine = subtree(id);
+  const theirs = subtree(other.id);
+  const first = delta < 0 ? theirs : mine;
+  const second = delta < 0 ? mine : theirs;
+  const start = components.indexOf(first[0]);
+  const moved = [...second, ...first];
+  const rest = components.filter((c) => !first.includes(c) && !second.includes(c));
+  rest.splice(start, 0, ...moved);
+  return { ...project, design: { components: rest } };
+}

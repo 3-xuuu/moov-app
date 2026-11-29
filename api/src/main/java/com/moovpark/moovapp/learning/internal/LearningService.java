@@ -68,6 +68,13 @@ class LearningService {
     private static final Duration ATTEMPT_WINDOW = Duration.ofHours(1);
     // Câu trả lời hợp lệ dài nhất cũng chỉ vài trăm byte (20 chỗ trống x 200 ký tự là trần). Lớn hơn nhiều là gửi bậy.
     private static final int MAX_ANSWER_CHARS = 8_000;
+    /**
+     * Trần của câu trả lời bài lập trình bằng chữ (B27: mã 20 000 ký tự và 20 đầu ra, mỗi cái tối đa 5 000) và Xưởng App (B28: dự án tối đa 200 KB). Chỉ hai loại đó được vượt
+     * {@link #MAX_ANSWER_CHARS}; bộ chấm của từng loại còn kiểm kỹ hơn.
+     */
+    private static final int MAX_CODE_ANSWER_CHARS = 260_000;
+    /** Số câu trả lời lớn (trên {@link #MAX_ANSWER_CHARS}) tối đa mỗi giờ của một em. */
+    private static final int BIG_ANSWERS_PER_HOUR = 60;
 
     private final JdbcClient jdbc;
     private final StudentEnrollments enrollments;
@@ -142,11 +149,19 @@ class LearningService {
         }
         // Tính cả lần gửi lại: mỗi lần là một lần ghi DB. Hạn mức là setting, đủ rộng cho một em học bình thường.
         limiter.check(RateLimiter.key("attempt:student", studentId.toString()), settings.getInt("learning.attempts_per_hour"), ATTEMPT_WINDOW);
-        if (answer == null || answer.toString().length() > MAX_ANSWER_CHARS) {
+        if (answer == null || answer.toString().length() > MAX_CODE_ANSWER_CHARS) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ANSWER_INVALID", "Câu trả lời không hợp lệ: thiếu hoặc quá dài.");
         }
         PublishedCourses.Scored scored = published.score(centerId, courseId, activityId, answer)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."));
+        // Giới hạn chung 8 000 ký tự, trừ bài lập trình bằng chữ (mã và đầu ra các test) và Xưởng App (dự án): kiểm sau khi biết loại bài, và trước mọi ghi DB.
+        if (answer.toString().length() > MAX_ANSWER_CHARS) {
+            if (!"CODE_TEXT".equals(scored.type()) && !"APP_BUILDER".equals(scored.type())) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "ANSWER_INVALID", "Câu trả lời không hợp lệ: thiếu hoặc quá dài.");
+            }
+            // Câu trả lời lớn được lưu nguyên: hạn mức riêng và thấp, để một tài khoản tự động hoá không đổ hàng trăm MB mỗi giờ vào activity_attempts.
+            limiter.check(RateLimiter.key("attempt-big:student", studentId.toString()), BIG_ANSWERS_PER_HOUR, ATTEMPT_WINDOW);
+        }
         // Bài luyện nói chấm theo điểm AI đã lưu của từng câu, không theo `answer` (client chỉ báo "em đã xong").
         scored = speaking.applyToLesson(scored, studentId, centerId, activityId);
         int capped = activeMs == null ? 0 : Math.max(0, Math.min(activeMs, settings.getInt("learning.max_active_ms")));

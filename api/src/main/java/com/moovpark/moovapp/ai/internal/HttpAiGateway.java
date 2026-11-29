@@ -39,6 +39,9 @@ class HttpAiGateway implements AiGateway {
     /** Gợi ý: ai-service tự cắt ở {@code HINT_DEADLINE_MS} 15 giây (kể cả một lần thử lại khi gợi ý lộ đáp án), nên chờ lâu hơn chút để nhận được mã lỗi của nó. */
     private static final java.time.Duration HINT_READ_TIMEOUT = java.time.Duration.ofSeconds(20);
     private static final String HINT_PATH = "/api/moov-app/activities/hint";
+    private static final String CODE_DEBUG_PATH = "/api/moov-app/code/debug";
+    /** Giới hạn độ dài lời giải thích AI trả về (ký tự). */
+    private static final int MAX_EXPLANATION = 1_200;
     /** Dàn bài cả khoá: ai-service cắt ở {@code COURSE_OUTLINE_DEADLINE_MS} 90 giây (BE phải chờ lâu hơn). */
     private static final java.time.Duration OUTLINE_READ_TIMEOUT = java.time.Duration.ofSeconds(110);
     private static final String OUTLINE_PATH = "/api/moov-app/courses/outline";
@@ -150,6 +153,27 @@ class HttpAiGateway implements AiGateway {
         }
         String value = hint.asText().strip();
         return value.length() > MAX_HINT ? value.substring(0, MAX_HINT) : value;
+    }
+
+    /**
+     * {@code POST /api/moov-app/code/debug}: vào {@code {language, code, error, task}}, ra {@code {explanation, line}}. Không gửi lời giải mẫu. Dùng cùng client với gợi ý
+     * (thời gian chờ như nhau). {@code line} không phải số nguyên dương thì bỏ (null).
+     */
+    @Override
+    public CodeDebugResult codeDebug(UUID requestId, CodeDebugInput input) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("language", input.language().toLowerCase(java.util.Locale.ROOT));
+        body.put("code", input.code());
+        body.put("error", input.error());
+        body.put("task", input.task());
+        JsonNode response = post(hintClient, CODE_DEBUG_PATH, requestId, body);
+        JsonNode explanation = response.path("explanation");
+        if (!explanation.isTextual() || explanation.asText().isBlank()) {
+            throw new AiGatewayException("BAD_RESPONSE", "Phản hồi tìm lỗi mã thiếu explanation");
+        }
+        String text = explanation.asText().strip();
+        JsonNode line = response.path("line");
+        return new CodeDebugResult(text.length() > MAX_EXPLANATION ? text.substring(0, MAX_EXPLANATION) : text, line.isInt() && line.asInt() >= 1 ? line.asInt() : null);
     }
 
     @Override

@@ -10,6 +10,7 @@ import { useStudentMe } from '../useStudentMe';
 export type AiStatus = components['schemas']['AiStatusView'];
 export type AiHint = components['schemas']['AiHintView'];
 export type AiHintsGiven = components['schemas']['AiHintsGivenView'];
+export type AiCodeDebug = components['schemas']['AiCodeDebugView'];
 export type AiPronunciation = components['schemas']['AiPronunciationView'];
 export type AiCredit = components['schemas']['AiCreditView'];
 export type AiPack = components['schemas']['Pack'];
@@ -55,6 +56,18 @@ export function useAiHint(courseId: string, activityId: string) {
   return useMutation({
     mutationFn: (input: { step: number; requestId: string }) => api.post<AiHint>(`/api/student/courses/${courseId}/activities/${activityId}/hints`, input),
     // Dùng AI trừ credit (hoặc hoàn khi lỗi): số dư ở mọi nơi đổi.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),
+  });
+}
+
+/**
+ * AI Code Debugger (B27): giải thích lỗi trong mã của em và chỉ ra dòng lỗi. `requestId` MỚI mỗi lần bấm (gửi lại cùng mã khi mạng lỗi thì không trừ credit hai lần).
+ * Mã của em chỉ đi tới AI, không lưu ở nhật ký.
+ */
+export function useAiCodeDebug(courseId: string, activityId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { requestId: string; code: string; error: string }) => api.post<AiCodeDebug>(`/api/student/courses/${courseId}/activities/${activityId}/debug`, input),
     onSettled: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),
   });
 }

@@ -67,6 +67,14 @@ public class ActivityScorer {
     record PassageAnswer(Map<String, JsonNode> answers) {
     }
 
+    /** Dự án em nộp cho Xưởng App (B28): thiết kế và khối, cùng hình với dự án mẫu. */
+    record AppAnswer(JsonNode design, JsonNode blocks) {
+    }
+
+    /** Mã và đầu ra từng test của bài lập trình bằng chữ (B27): {@code outputs[i]} là đầu ra của test thứ i (null khi mã lỗi hay quá giờ). */
+    record CodeTextAnswer(String code, List<String> outputs) {
+    }
+
     /** Chương trình học sinh nộp cho bài lập trình Robot (B24): cây khối, cùng hình với lời giải mẫu. */
     record CodeGridAnswer(List<GridRunner.Node> program) {
     }
@@ -110,6 +118,8 @@ public class ActivityScorer {
             case ActivityContent.Writing writing -> acceptWriting(read(answer, WritingAnswer.class));
             case ActivityContent.CodeGrid grid -> scoreCodeGrid(grid, read(answer, CodeGridAnswer.class));
             case ActivityContent.Passage passage -> scorePassage(passage, read(answer, PassageAnswer.class));
+            case ActivityContent.CodeText code -> scoreCodeText(code, read(answer, CodeTextAnswer.class));
+            case ActivityContent.AppBuilder app -> scoreAppBuilder(app, read(answer, AppAnswer.class));
             // Luyện nói (B18): điểm do AI chấm TỪNG CÂU và lưu ở speaking_scores; nộp bài chỉ gửi {}. Điểm thật do learning đọc từ bảng đó (không tin client).
             case ActivityContent.Speaking speaking -> {
                 requireEmpty(answer);
@@ -192,6 +202,97 @@ public class ActivityScorer {
         feedback.set("results", results);
         feedback.set("correct", correct);
         return new Result(passage.questions().isEmpty() ? 0 : (double) right / passage.questions().size(), feedback);
+    }
+
+    /**
+     * Chấm Xưởng App (B28), tất định: kiểm dự án em nộp bằng {@link AppProjects} (sai luật là 400, như câu trả lời sai định dạng) rồi chấm rubric. Điểm là tỉ lệ điều kiện đạt.
+     * Phản hồi liệt kê từng điều kiện (rubric công khai với em) và số khối.
+     */
+    private Result scoreAppBuilder(ActivityContent.AppBuilder app, AppAnswer answer) {
+        AppProjects.Checked project;
+        try {
+            project = AppProjects.check(answer.design(), answer.blocks(), app.imageMediaIds().stream().map(java.util.UUID::toString).collect(Collectors.toSet()),
+                    app.audioMediaIds().stream().map(java.util.UUID::toString).collect(Collectors.toSet()));
+        } catch (AppProjects.Invalid e) {
+            throw invalid(e.getMessage());
+        }
+        List<AppProjects.RubricCheck> checks = AppProjects.rubric(project, app.rubric().requiredComponents(), app.rubric().requiredEvents(), app.rubric().minBlocks());
+        ObjectNode feedback = feedback(app.explanation());
+        ArrayNode list = feedback.putArray("checks");
+        long ok = checks.stream().filter(AppProjects.RubricCheck::ok).count();
+        for (AppProjects.RubricCheck check : checks) {
+            ObjectNode node = list.addObject();
+            node.put("kind", check.kind());
+            node.put("name", check.name());
+            node.put("ok", check.ok());
+        }
+        feedback.put("blocks", project.blockCount());
+        return new Result(checks.isEmpty() ? 1.0 : (double) ok / checks.size(), feedback);
+    }
+
+    /**
+     * Chấm bài lập trình bằng chữ (B27): KHÔNG chạy mã. So đầu ra từng test em gửi với đầu ra mong đợi (chuẩn hoá: {@code \r\n} thành {@code \n}, bỏ khoảng trắng cuối mỗi dòng và cuối
+     * đầu ra), điểm là tỉ lệ test đúng. Phản hồi: kết quả từng test; {@code expected} CHỈ có ở test không ẩn (đầu ra mong đợi của test ẩn là đáp án).
+     */
+    private Result scoreCodeText(ActivityContent.CodeText code, CodeTextAnswer answer) {
+        if (answer.code() == null || answer.code().isBlank() || answer.code().length() > ActivityContent.CodeText.MAX_CODE) {
+            throw invalid("mã bắt buộc và tối đa " + ActivityContent.CodeText.MAX_CODE + " ký tự");
+        }
+        List<String> outputs = answer.outputs();
+        if (outputs == null || outputs.size() != code.tests().size()) {
+            throw invalid("cần đúng " + code.tests().size() + " đầu ra, mỗi test một");
+        }
+        int max = ActivityContent.CodeText.MAX_IO * 5 / 2;
+        ObjectNode feedback = feedback(code.explanation());
+        ArrayNode results = feedback.putArray("tests");
+        int passed = 0;
+        for (int i = 0; i < outputs.size(); i++) {
+            String output = outputs.get(i);
+            if (output != null && output.length() > max) {
+                throw invalid("đầu ra của test " + code.tests().get(i).id() + " quá dài");
+            }
+            ActivityContent.CodeText.TestCase test = code.tests().get(i);
+            boolean ok = output != null && normalizeOutput(output).equals(normalizeOutput(test.expected()));
+            if (ok) {
+                passed++;
+            }
+            ObjectNode node = results.addObject();
+            node.put("id", test.id());
+            node.put("passed", ok);
+            node.put("hidden", test.hidden());
+            if (!test.hidden()) {
+                node.put("expected", test.expected());
+            }
+        }
+        feedback.put("passed", passed);
+        feedback.put("total", outputs.size());
+        return new Result((double) passed / outputs.size(), feedback);
+    }
+
+    /**
+     * Chuẩn hoá đầu ra để so: không phân biệt kiểu xuống dòng và khoảng trắng thừa ở cuối dòng và cuối đầu ra. Tập ký tự bỏ là CỐ ĐỊNH (dấu cách, tab, VT, FF; thêm xuống
+     * dòng ở cuối đầu ra), giống từng ký tự với {@code normalizeOutput} của web (`code-text/Player.tsx`): {@code stripTrailing} của Java và {@code trimEnd} của JS bỏ hai tập
+     * khác nhau (dấu cách không ngắt NBSP), và chỗ này quyết định đúng sai.
+     */
+    static String normalizeOutput(String text) {
+        String[] lines = text.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1);
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < lines.length; i++) {
+            out.append(stripTrailingBlank(lines[i], false));
+            if (i < lines.length - 1) {
+                out.append('\n');
+            }
+        }
+        return stripTrailingBlank(out.toString(), true);
+    }
+
+    private static String stripTrailingBlank(String text, boolean newlines) {
+        int end = text.length();
+        while (end > 0 && (text.charAt(end - 1) == ' ' || text.charAt(end - 1) == '\t' || text.charAt(end - 1) == '\u000B' || text.charAt(end - 1) == '\f'
+                || (newlines && text.charAt(end - 1) == '\n'))) {
+            end--;
+        }
+        return text.substring(0, end);
     }
 
     /**

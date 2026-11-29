@@ -22,6 +22,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -49,11 +50,22 @@ import java.util.regex.Pattern;
 class AiStudentController {
 
     /** @param enabled hệ thống đang bật AI (công tắc tổng và cổng). @param hintEnabled gợi ý đang bật (đã tính cả {@code enabled}); app ẨN nút gợi ý khi false. @param pronunciationEnabled chấm phát âm đang bật (đã tính cả {@code enabled}); app chỉ cho nghe mẫu khi false. @param parentAllowed phụ huynh cho phép; @param balance AI Credit của em ở trung tâm này; @param audioMaxSeconds độ dài tối đa một lần đọc (setting {@code ai.audio_max_seconds}), app tự dừng thu âm trước mốc này */
-    record AiStatusView(boolean enabled, boolean hintEnabled, boolean pronunciationEnabled, boolean parentAllowed, int balance, int hintCost, int pronunciationCost, int hintMaxSteps, int audioMaxSeconds) {
+    record AiStatusView(boolean enabled, boolean hintEnabled, boolean pronunciationEnabled, boolean parentAllowed, int balance, int hintCost, int pronunciationCost, int hintMaxSteps, int audioMaxSeconds, boolean codeDebugEnabled, int codeDebugCost) {
     }
 
     /** @param requestId mã do app sinh mỗi lần bấm (gửi lại khi mạng lỗi thì không trừ credit lần hai); @param step bước gợi ý em xin (1 là bước đầu, kế tiếp là số bước đã nhận cộng 1) */
     record AiHintBody(@NotNull UUID requestId, @Min(1) @Max(10) int step) {
+    }
+
+    /**
+     * @param requestId mã do app sinh mỗi lần bấm; @param code mã Python hay JavaScript em đang viết (tối đa 20 000 ký tự); @param error thông báo lỗi lúc chạy, bỏ trống khi mã
+     *                  chạy được mà đầu ra sai
+     */
+    record AiCodeDebugBody(@NotNull UUID requestId, @NotNull @Size(max = CodeDebugService.MAX_CODE) String code, @Size(max = CodeDebugService.MAX_ERROR) String error) {
+    }
+
+    /** @param line dòng lỗi trong mã của em (từ 1) hoặc null; @param balance AI Credit còn lại */
+    record AiCodeDebugView(UUID requestId, String explanation, Integer line, int balance) {
     }
 
     /** @param hints các gợi ý em đã nhận cho bài, theo thứ tự (bước 1 trước); @param stepsLeft số bước còn lại */
@@ -80,6 +92,7 @@ class AiStudentController {
     private final AiPipeline pipeline;
     private final HintService hints;
     private final PronunciationService pronunciation;
+    private final CodeDebugService codeDebug;
     private final AiRequestLog log;
     private final ParentMode parentMode;
     private final ParentSettings parentSettings;
@@ -88,7 +101,7 @@ class AiStudentController {
     private final ClientIp clientIp;
 
     AiStudentController(StudentDevices devices, CurrentStudent currentStudent, CurrentTenant tenant, CenterLookup centers, AiPipeline pipeline, HintService hints,
-                        PronunciationService pronunciation, AiRequestLog log, ParentMode parentMode, ParentSettings parentSettings, PlatformSettings settings,
+                        PronunciationService pronunciation, CodeDebugService codeDebug, AiRequestLog log, ParentMode parentMode, ParentSettings parentSettings, PlatformSettings settings,
                         AiWallets wallets, ClientIp clientIp) {
         this.devices = devices;
         this.currentStudent = currentStudent;
@@ -97,6 +110,7 @@ class AiStudentController {
         this.pipeline = pipeline;
         this.hints = hints;
         this.pronunciation = pronunciation;
+        this.codeDebug = codeDebug;
         this.log = log;
         this.parentMode = parentMode;
         this.parentSettings = parentSettings;
@@ -112,7 +126,7 @@ class AiStudentController {
         // Công tắc tổng đọc MỘT lần: các cờ từng tính năng luôn khớp nó (không có `enabled=true` mà `hintEnabled` lệch vì admin vừa đổi), và bớt hai câu SELECT.
         boolean master = pipeline.enabled();
         return new AiStatusView(master, master && pipeline.featureOn("HINT"), master && pipeline.featureOn("PRONUNCIATION"), parentSettings.rules(studentId).aiEnabled(), wallets.balance(studentId, centerId()), settings.getInt("ai.cost_hint"),
-                settings.getInt("ai.cost_pronunciation"), settings.getInt("ai.hint_max_steps"), settings.getInt("ai.audio_max_seconds"));
+                settings.getInt("ai.cost_pronunciation"), settings.getInt("ai.hint_max_steps"), settings.getInt("ai.audio_max_seconds"), master && pipeline.featureOn("CODE_DEBUG"), settings.getInt("ai.cost_code_debug"));
     }
 
     /** Gợi ý em đã nhận cho bài tập này, để màn học hiện lại sau khi làm lại bài. */
@@ -127,6 +141,13 @@ class AiStudentController {
     AiHintView hint(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId, @Valid @RequestBody AiHintBody body) {
         UUID studentId = devices.requireActive(request);
         return hints.hint(studentId, centerId(), courseId, activityId, body.requestId(), body.step(), clientIp.of(request));
+    }
+
+    /** AI Code Debugger (B27): giải thích lỗi trong mã của em và chỉ ra dòng lỗi. Không đưa lời giải. */
+    @PostMapping("/courses/{courseId}/activities/{activityId}/debug")
+    AiCodeDebugView debug(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId, @Valid @RequestBody AiCodeDebugBody body) {
+        UUID studentId = devices.requireActive(request);
+        return codeDebug.debug(studentId, centerId(), courseId, activityId, body.requestId(), body.code(), body.error(), clientIp.of(request));
     }
 
     /**

@@ -43,3 +43,6 @@ a.out
 *credentials*.json
 api/.env*
 web/.env
+
+# bộ chạy mã (U19): sinh bởi web/scripts/copy-runner.mjs
+web/public/runner/vendor/

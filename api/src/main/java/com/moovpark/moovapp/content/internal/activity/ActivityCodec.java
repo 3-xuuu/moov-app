@@ -80,6 +80,8 @@ public class ActivityCodec {
             case ActivityContent.Speaking speaking -> checkSpeaking(speaking);
             case ActivityContent.CodeGrid grid -> checkCodeGrid(grid);
             case ActivityContent.Passage passage -> checkPassage(passage);
+            case ActivityContent.CodeText code -> checkCodeText(code);
+            case ActivityContent.AppBuilder app -> checkAppBuilder(app);
         };
         return new Parsed(content, strict.valueToTree(content));
     }
@@ -301,6 +303,55 @@ public class ActivityCodec {
                     q.kind() == ActivityContent.Passage.Kind.FILL && q.caseSensitive()));
         }
         return new ActivityContent.Passage(canonicalBlocks(passage.blocks()), List.copyOf(questions), blankToNull(passage.explanation()));
+    }
+
+    /**
+     * Xưởng App (B28): dự án mẫu qua {@link AppProjects} (kiểm chặt và chuẩn hoá), media chỉ của bài (id không trùng), rubric chỉ nói về loại thành phần và sự kiện có thật.
+     * Server không chạy dự án nên không kiểm được "mẫu có đạt rubric không": giáo viên chạy thử ở Studio.
+     */
+    private ActivityContent.AppBuilder checkAppBuilder(ActivityContent.AppBuilder app) {
+        List<java.util.UUID> images = app.imageMediaIds() == null ? List.of() : List.copyOf(app.imageMediaIds());
+        List<java.util.UUID> audios = app.audioMediaIds() == null ? List.of() : List.copyOf(app.audioMediaIds());
+        requireDistinct("ảnh của bài", images.stream().map(java.util.UUID::toString).toList());
+        requireDistinct("âm thanh của bài", audios.stream().map(java.util.UUID::toString).toList());
+        AppProjects.Checked checked;
+        try {
+            checked = AppProjects.check(app.design(), app.blocks(), images.stream().map(java.util.UUID::toString).collect(java.util.stream.Collectors.toSet()),
+                    audios.stream().map(java.util.UUID::toString).collect(java.util.stream.Collectors.toSet()));
+        } catch (AppProjects.Invalid e) {
+            throw invalid("dự án mẫu: " + e.getMessage());
+        }
+        List<String> components = app.rubric().requiredComponents() == null ? List.of() : List.copyOf(app.rubric().requiredComponents());
+        List<String> events = app.rubric().requiredEvents() == null ? List.of() : List.copyOf(app.rubric().requiredEvents());
+        requireDistinct("thành phần bắt buộc", components);
+        requireDistinct("sự kiện bắt buộc", events);
+        if (!AppProjects.TYPES.containsAll(components)) {
+            throw invalid("rubric có loại thành phần không tồn tại");
+        }
+        for (String event : events) {
+            String[] parts = event.split("\\.", 2);
+            boolean known = AppProjects.EVENTS.getOrDefault(parts[0], java.util.Set.of()).contains(parts[1]);
+            if (!known) {
+                throw invalid("rubric có sự kiện không tồn tại: " + event);
+            }
+        }
+        return new ActivityContent.AppBuilder(canonicalBlocks(app.prompt()), checked.design(), checked.blocks(), new ActivityContent.AppBuilder.Rubric(components, events, app.rubric().minBlocks()),
+                images, audios, blankToNull(app.explanation()));
+    }
+
+    /**
+     * Bài lập trình bằng chữ (B27): id test không trùng, ít nhất một test không ẩn (ví dụ mẫu cho em), đầu ra mong đợi khác nhau không bắt buộc. Server KHÔNG chạy mã nên không kiểm
+     * được lời giải mẫu giải đúng bộ test: Studio chạy nó trên trình duyệt trước khi lưu (A13).
+     */
+    private ActivityContent.CodeText checkCodeText(ActivityContent.CodeText code) {
+        requireDistinct("id test", code.tests().stream().map(ActivityContent.CodeText.TestCase::id).toList());
+        if (code.tests().stream().allMatch(ActivityContent.CodeText.TestCase::hidden)) {
+            throw invalid("phải có ít nhất một test không ẩn để em xem ví dụ");
+        }
+        List<ActivityContent.CodeText.TestCase> tests = code.tests().stream()
+                .map(t -> new ActivityContent.CodeText.TestCase(t.id(), t.input() == null ? "" : t.input(), t.expected(), t.hidden())).toList();
+        return new ActivityContent.CodeText(canonicalBlocks(code.prompt()), code.language(), code.starterCode() == null ? "" : code.starterCode(), code.timeLimitSeconds(), tests,
+                code.sampleSolution(), blankToNull(code.explanation()));
     }
 
     /**

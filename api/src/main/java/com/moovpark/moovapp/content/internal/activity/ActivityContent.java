@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.content.internal.activity;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -192,6 +193,67 @@ public sealed interface ActivityContent {
         @Override
         public List<MediaRef> mediaRefs() {
             return refsOf(prompt).toList();
+        }
+    }
+
+    /**
+     * Bài lập trình bằng chữ (B27, spec §4). Em viết mã Python hay JavaScript; mã chạy ở trình duyệt của em (iframe sandbox, Worker, quá giờ thì dừng), SERVER KHÔNG CHẠY MÃ:
+     * em gửi {@code {code, outputs[]}} (đầu ra của từng test) và server so với {@code expected} mà nó giữ. Muốn gian lận thì phải tự tính đúng đầu ra, tức là đã giải được bài.
+     * Học sinh nhận mọi {@code input}, nhưng chỉ nhận {@code expected} của test KHÔNG ẩn (ví dụ mẫu). {@code sampleSolution} là ĐÁP ÁN, không bao giờ gửi cho học sinh: Studio chạy
+     * nó trên trình duyệt để kiểm bộ test, và AI Code Debugger dùng nó để chặn câu trả lời lộ lời giải. {@code timeLimitSeconds} là giờ tối đa cho MỖI test.
+     */
+    record CodeText(@NotEmpty @Size(max = 10) List<@NotNull @Valid Block> prompt,
+                    @NotNull Language language,
+                    @Size(max = MAX_CODE) String starterCode,
+                    @Min(1) @Max(10) int timeLimitSeconds,
+                    @NotEmpty @Size(max = 20) List<@NotNull @Valid TestCase> tests,
+                    @NotBlank @Size(max = MAX_CODE) String sampleSolution,
+                    @Size(max = 1000) String explanation) implements ActivityContent {
+        /** Mã tối đa 20 KB (ký tự) cho cả mã khởi đầu, lời giải mẫu và mã em nộp. */
+        public static final int MAX_CODE = 20_000;
+        /** Đầu vào và đầu ra mong đợi của một test; đầu ra em gửi cũng bị chặn ở cỡ này (nhân 2.5 để chừa chỗ cho đầu ra sai dài). */
+        public static final int MAX_IO = 2_000;
+        /** Cỡ JSON tối đa của cả bài: mã khởi đầu và lời giải mẫu (20 000 mỗi cái), 20 test (2 x 2 000 mỗi test), đề bài và lời giải thích. */
+        public static final int MAX_TOTAL = 110_000;
+
+        public enum Language {PYTHON, JAVASCRIPT}
+
+        /** @param hidden test ẩn: học sinh không thấy {@code expected} (vẫn thấy {@code input} và biết test qua hay trượt) */
+        public record TestCase(@NotBlank @Size(max = 40) String id, @Size(max = MAX_IO) String input, @NotBlank @Size(max = MAX_IO) String expected, boolean hidden) {
+        }
+
+        @Override
+        public List<MediaRef> mediaRefs() {
+            return refsOf(prompt).toList();
+        }
+    }
+
+    /**
+     * Xưởng App (B28, kiểu App Inventor): em thiết kế màn hình (thành phần) và ghép khối để app chạy. {@code design} và {@code blocks} là DỰ ÁN MẪU, em bắt đầu từ đó
+     * (màn hình, thành phần, khối khởi đầu); cả hai được kiểm chặt và chuẩn hoá bằng {@link AppProjects} lúc lưu. {@code rubric} là tiêu chí chấm, công khai với em (em
+     * phải biết đề đòi gì). Ảnh và âm thanh chỉ lấy từ {@code imageMediaIds} và {@code audioMediaIds} của bài: em không tải file lên. Server KHÔNG chạy dự án; bộ chạy
+     * nằm ở trình duyệt.
+     */
+    record AppBuilder(@NotEmpty @Size(max = 10) List<@NotNull @Valid Block> prompt,
+                      @NotNull JsonNode design,
+                      @NotNull JsonNode blocks,
+                      @NotNull @Valid Rubric rubric,
+                      @Size(max = 10) List<@NotNull UUID> imageMediaIds,
+                      @Size(max = 10) List<@NotNull UUID> audioMediaIds,
+                      @Size(max = 1000) String explanation) implements ActivityContent {
+
+        /** @param requiredComponents loại thành phần bắt buộc ({@code Button}); @param requiredEvents sự kiện bắt buộc ({@code Button.Click}); @param minBlocks số khối tối thiểu (0 là không đòi) */
+        public record Rubric(@Size(max = 9) List<@NotBlank @Pattern(regexp = "[A-Za-z]{1,30}") String> requiredComponents,
+                             @Size(max = 10) List<@NotBlank @Pattern(regexp = "[A-Za-z]{1,30}\\.[A-Za-z]{1,30}") String> requiredEvents,
+                             @Min(0) @Max(AppProjects.MAX_BLOCKS) int minBlocks) {
+        }
+
+        @Override
+        public List<MediaRef> mediaRefs() {
+            List<MediaRef> refs = new java.util.ArrayList<>(refsOf(prompt).toList());
+            imageMediaIds.forEach(id -> refs.add(new MediaRef(id, "IMAGE")));
+            audioMediaIds.forEach(id -> refs.add(new MediaRef(id, "AUDIO")));
+            return refs;
         }
     }
 

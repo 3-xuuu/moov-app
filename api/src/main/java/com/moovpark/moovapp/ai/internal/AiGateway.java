@@ -87,6 +87,21 @@ interface AiGateway {
     /** @return lời gợi ý (chưa qua kiểm tra lộ đáp án: việc của người gọi) */
     String hint(UUID requestId, HintInput input);
 
+    /**
+     * Đầu vào AI Code Debugger ({@code POST /api/moov-app/code/debug} của ai-service). KHÔNG có lời giải mẫu: AI chỉ nhận đề, mã của em và lỗi em gặp.
+     *
+     * @param language PYTHON hoặc JAVASCRIPT; @param task đề bài (chữ); @param error thông báo lỗi lúc chạy, hoặc rỗng khi mã chạy được mà đầu ra sai
+     */
+    record CodeDebugInput(String language, String task, String code, String error) {
+    }
+
+    /** @param explanation giải thích lỗi bằng lời (không đưa lời giải); @param line dòng lỗi (từ 1) hoặc null nếu không chỉ ra được */
+    record CodeDebugResult(String explanation, Integer line) {
+    }
+
+    /** @return giải thích lỗi và dòng lỗi (chưa qua kiểm tra lộ lời giải: việc của người gọi) */
+    CodeDebugResult codeDebug(UUID requestId, CodeDebugInput input);
+
     /** Sinh bài được không: {@link #available()} và (bản http) đã cấu hình tài khoản của Moov ở ai-service. Thiếu thì từ chối ngay, khỏi tạo job rồi mới lỗi. */
     default boolean canGenerate() {
         return available();

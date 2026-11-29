@@ -21,11 +21,28 @@ const nextConfig = {
   async headers() {
     return [
       {
-        source: '/:path*',
+        // Trừ bộ chạy mã (/runner/*): app nhúng nó trong iframe sandbox (U19), nên khung đó được phép cùng origin và có CSP riêng bên dưới.
+        source: '/:path((?!runner/).*)',
         headers: [
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        ],
+      },
+      {
+        // Bộ chạy mã của bài lập trình bằng chữ (B27, U19). `sandbox allow-scripts` cho trang origin mờ (không cookie, không đọc được phản hồi của api Moov); chỉ chạy script
+        // cùng origin (+ wasm) và Worker từ blob (Python chạy trong Worker để khung tự dừng được); connect-src 'self' chỉ để tải Pyodide và QuickJS (không có mạng ra ngoài); không ai nhúng được ngoài app cùng origin.
+        // Access-Control-Allow-Origin: * vì origin mờ lấy file wasm bằng fetch (CORS); đây là file tĩnh công khai, không có dữ liệu riêng.
+        source: '/runner/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'Access-Control-Allow-Origin', value: '*' },
+          {
+            key: 'Content-Security-Policy',
+            value: "sandbox allow-scripts; default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; connect-src 'self'; frame-ancestors 'self'",
+          },
         ],
       },
     ];

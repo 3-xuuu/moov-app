@@ -28,6 +28,11 @@ class OffAiGateway implements AiGateway {
     }
 
     @Override
+    public CodeDebugResult codeDebug(UUID requestId, CodeDebugInput input) {
+        throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
+    }
+
+    @Override
     public GeneratedActivity generateActivity(UUID requestId, ActivityDraftInput input) {
         throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
     }

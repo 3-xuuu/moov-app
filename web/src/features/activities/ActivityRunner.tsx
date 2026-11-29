@@ -15,6 +15,8 @@ import { useOfflineStudentId } from '@/features/student/offline/useOfflineStuden
 import { CheckIcon, CloseIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { CodeGridPlayer } from './code-grid/Player';
+import { CodeTextPlayer } from './code-text/Player';
+import { AppBuilderPlayer } from '../workshop/AppBuilderPlayer';
 import { ContentPlayer } from './content/Player';
 import { DialoguePlayer } from './dialogue/Player';
 import { FillBlankPlayer } from './fill-blank/Player';
@@ -197,6 +199,8 @@ function Attempt({
       {activity.type === 'SPEAKING' ? <SpeakingPlayer {...props} activity={activity} speaking={{ courseId, activityId }} /> : null}
       {activity.type === 'CODE_GRID' ? <CodeGridPlayer {...props} activity={activity} /> : null}
       {activity.type === 'PASSAGE' ? <PassagePlayer {...props} activity={activity} /> : null}
+      {activity.type === 'APP_BUILDER' ? <AppBuilderPlayer {...props} activity={activity} context={{ courseId, activityId }} /> : null}
+      {activity.type === 'CODE_TEXT' ? <CodeTextPlayer {...props} activity={activity} context={{ courseId, activityId }} /> : null}
 
       {submit.isError && !queued ? <StudentError error={submit.error} onResolved={() => submit.reset()} /> : null}
 

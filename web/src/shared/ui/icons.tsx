@@ -279,3 +279,18 @@ export const SwordsIcon = () => (
     <path d="M3 3l7 7M3 3v3.5M3 3h3.5M13 3l-7 7M13 3v3.5M13 3H9.5M5 11l-2 2M6.5 12.5 5 11M11 11l2 2M9.5 12.5 11 11" />
   </Icon>
 );
+
+/** Dấu ngoặc nhọn của mã nguồn: loại bài lập trình bằng chữ (CODE_TEXT). */
+export const CodeIcon = () => (
+  <Icon>
+    <path d="M5.5 4 2 8l3.5 4M10.5 4 14 8l-3.5 4M9 3 7 13" />
+  </Icon>
+);
+
+/** Điện thoại: loại bài Xưởng App (APP_BUILDER). */
+export const PhoneIcon = () => (
+  <Icon>
+    <rect x="4.5" y="1.5" width="7" height="13" rx="1.5" />
+    <path d="M7 12.5h2" />
+  </Icon>
+);

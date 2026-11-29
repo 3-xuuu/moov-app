@@ -28,7 +28,7 @@
 
 Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi khi xong một lát.
 
-**Đang ở:** 29/11. Lát 0: G0b và phần dev của G0f xong (commit `af7bce2`). Nhóm 1 (Đấu trường): B22, B23, U13, U14 và A10 xong. Nhóm 2 (lập trình Robot): B24, U15, A11 xong. Nhóm 3 (đề IELTS/TOEIC): B25, U16, A12 xong. Nhóm 4: U17 (offline), B26 và U18 (web push) xong. Tất cả đã review và commit. Chưa push, chưa deploy.
+**Đang ở:** 29/11. Lát 0: G0b và phần dev của G0f xong (commit `af7bce2`). Nhóm 1 (Đấu trường): B22, B23, U13, U14 và A10 xong. Nhóm 2 (lập trình Robot): B24, U15, A11 xong. Nhóm 3 (đề IELTS/TOEIC): B25, U16, A12 xong. Nhóm 4: U17 (offline), B26 và U18 (web push) xong. Nhóm 5: B27, U19, A13 (lập trình bằng chữ, AI Code Debugger) xong. Nhóm 6: B28, U20, A14 (Xưởng App) xong. Tất cả đã review và commit. Chưa push, chưa deploy.
 - Prod vẫn chạy `2a46ae4` (26/11). Prod chưa có B19b, B21, U7–A9 và các migration từ V55 tới V62.
 - G0b xong 29/11 (V60): ba công tắc `ai.hint_enabled` (mặc định bật), `ai.pronunciation_enabled` và `ai.code_debug_enabled` (mặc định tắt). `AiPipeline` bước 1 xét công tắc của đúng tính năng; `GET /api/student/ai/status` có thêm `hintEnabled`, `pronunciationEnabled`; nhiệm vụ luyện nói ẩn khi chấm phát âm tắt; màn Cài đặt Moov admin có nhóm "Công tắc AI". Kiểm tra: `AiIT`, `SettingValidatorTest`, `SettingsAndAuditIT`, `EnergyQuestsIT`, `ModularityTests` xanh; lint, typecheck, e2e `ai`, `speaking`, `moov-admin` 28/28. `ai.code_debug_enabled` chưa có tính năng nào dùng, B27 sẽ dùng.
 - G0f xong phần dev 29/11 (V61), trừ việc của chủ dự án (gỡ site tạm trên Vercel):
@@ -72,7 +72,9 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
   - Còn nợ của B25: gộp các lần gọi `Gamification.onAttempt` theo đề (đề 200 câu vẫn gọi một lần cho mỗi bài trong lúc khoá dòng lần thi).
 - U17 xong 29/11: hàng đợi nộp bài IndexedDB gửi lại với cùng `clientAttemptId`, bài giữ trên máy, xoá khi đăng xuất hay đổi học sinh, banner "đã lưu, sẽ gửi khi có mạng" (mục PWA của `AGENTS.md`).
 - B26, U18 xong 29/11 (V70): web push, xem mục "Thông báo đẩy" trong phần PWA của `AGENTS.md`. Khác plan: (1) khoá đăng ký là HMAC của endpoint (duy nhất, mỗi trình duyệt một endpoint) thay cho `device_uid`, cùng endpoint của em khác thì chuyển đăng ký sang em mới; (2) lời mời thách đấu của Đấu trường là link mã, không có người nhận cụ thể nên không có thông báo đẩy; chỉ ba loại thông báo trong app (CONTENT_NEW, RANK_UP, COURSE_EXPIRING) có; (3) chữ thông báo mới có tiếng Việt và Anh, ngôn ngữ khác (B29) thêm ở `PushMessages`. Kiểm: `WebPushCryptoTest` (đúng test vector RFC 8291 từng byte), `PushIT`, `e2e/push.spec.ts` (service worker và PushManager giả vì service worker chỉ chạy ở bản production). Cần làm khi deploy: sinh cặp khoá VAPID thật, đặt `MOOVAPP_VAPID_*`, thử trên iPhone đã cài app và Android.
-- Tiếp theo: nhóm 5 (B27 CODE_TEXT, U19 runner, AI Code Debugger). G0a cần chủ dự án duyệt giờ deploy.
+- B27, U19, A13 xong 29/11 (V71, V72, snapshot `schema: 9`): xem mục "Lập trình bằng chữ" của `AGENTS.md`. Khác plan hoặc điểm cần sếp biết: (1) Python chạy bằng Pyodide TRONG Worker tạo từ Blob để khung tự dừng được mã quá giờ (plan ghi "mã chạy trong Worker, quá giờ thì terminate": đúng ý, nhưng JavaScript dùng QuickJS với `setInterruptHandler` thay vì Worker vì nhẹ hơn); (2) Pyodide và QuickJS không nằm trong git: gói npm ghim phiên bản, `scripts/copy-runner.mjs` chép vào `public/runner/vendor` lúc dev và build; (3) bài chỉ lưu khi lời giải mẫu chạy đúng hết bộ test ở trình duyệt; (4) AI Code Debugger mặc định TẮT cho tới khi ai-service có `POST /api/moov-app/code/debug` (mục 7, điểm 2); giá `ai.cost_code_debug` = 2 credit, đặt được ở Cài đặt Moov. Kiểm: `CodeTextTest`, `CodeDebugIT`, test CODE_TEXT trong `LearningIT`, `HttpAiGatewayTest`, `e2e/code-text.spec.ts` (Python, JavaScript, vòng lặp vô hạn, sandbox không đọc được cookie, Nhờ AI tìm lỗi), `e2e/code-text-studio.spec.ts`. Cần kiểm tay khi deploy: Pyodide trên iPhone và Android tầm trung (tải ~10 MB lần đầu, rồi service worker cache).
+- B28, U20, A14 xong 30/11 (V73, snapshot `schema: 10`, module `workshop`): xem mục "Xưởng App kiểu App Inventor" của `AGENTS.md`. Khác plan hoặc điểm cần sếp biết: (1) dự án lưu dạng JSON có hình cố định (danh sách phẳng thành phần, khối cấp cao `declare` và `event` với cây lệnh), kiểm chặt và dựng lại ở api; (2) "Danh sách" có `list_create` tối đa 3 phần tử trên một khối (nhiều hơn thì thêm bằng `list_add`) và "Nối chữ" tối đa 3 phần mỗi khối (lồng khối để nối nhiều hơn); (3) phần chạy của dự án (thiết kế, khối, bộ chạy) dùng chung cho học sinh, Studio và chạy thử trên máy thứ hai; (4) màn Studio A14 chưa có frame Figma nên dựng theo giao diện hiện có, cần duyệt; (5) kéo thả khối chỉ có e2e ở máy tính (điện thoại: khay khối cuộn ngang, kéo bằng chuột giả lập không đáng tin), phần còn lại có e2e cả hai cỡ. Kiểm: `AppProjectsTest` (7), `WorkshopIT` (7), `e2e/app-builder.spec.ts`, `app-preview.spec.ts` (hẹn giờ, biến, vòng lặp vô hạn, mã MV-XXXX, SSE, hai tab cùng sửa), `app-builder-studio.spec.ts`. Cần kiểm tay khi deploy: cảm biến lắc trên iPhone (xin quyền) và Android.
+- Tiếp theo: B29 và U21 (giao diện FR, JA, KO), B30 và U22 (giao diện người lớn). G0a cần chủ dự án duyệt giờ deploy.
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
@@ -90,12 +92,12 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
 | A12 | Soạn đề IELTS/TOEIC, chấm Writing | Xong 29/11, đã review và sửa, đã commit, chưa push |
 | U17 | Offline: hàng đợi bền, bài giữ trên máy | Xong 29/11, đã review và sửa, đã commit, chưa push |
 | B26, U18 | Web push: đăng ký, hàng đợi, VAPID bằng JDK, nút Bật thông báo | Xong 29/11, đã review và sửa, đã commit, chưa push |
-| B27 | `CODE_TEXT` (Python/JS), AI Code Debugger | Chưa làm |
-| U19 | Bộ chạy mã trong iframe sandbox | Chưa làm |
-| A13 | Studio soạn bài Python/JS | Chưa làm |
-| B28 | `APP_BUILDER`, dự án, chạy thử trên máy khác | Chưa làm |
-| U20 | Xưởng App: thiết kế, khối, bộ chạy | Chưa làm |
-| A14 | Studio soạn dự án mẫu và rubric | Chưa làm |
+| B27 | `CODE_TEXT` (Python/JS), AI Code Debugger | Xong 29/11, đã review và sửa, đã commit, chưa push |
+| U19 | Bộ chạy mã trong iframe sandbox | Xong 29/11, đã review và sửa, đã commit, chưa push |
+| A13 | Studio soạn bài Python/JS | Xong 29/11, đã review và sửa, đã commit, chưa push |
+| B28 | `APP_BUILDER`, dự án, chạy thử trên máy khác | Xong 30/11, đã review và sửa, đã commit, chưa push |
+| U20 | Xưởng App: thiết kế, khối, bộ chạy | Xong 30/11, đã review và sửa, đã commit, chưa push |
+| A14 | Studio soạn dự án mẫu và rubric | Xong 30/11, đã review và sửa, đã commit, chưa push |
 | B29, U21 | Giao diện FR, JA, KO | Chưa làm |
 | B30, U22 | Giao diện người lớn | Chưa làm |
 | Lát cuối | Đóng project | Chưa làm |

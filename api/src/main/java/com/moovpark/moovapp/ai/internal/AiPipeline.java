@@ -66,7 +66,7 @@ class AiPipeline {
     }
 
     /**
-     * @param feature HINT hoặc PRONUNCIATION; @param summary "con hỏi gì" cho phụ huynh (tên bài, câu đọc), không có câu trả lời hay giọng nói của em
+     * @param feature HINT, PRONUNCIATION hoặc CODE_DEBUG; @param summary "con hỏi gì" cho phụ huynh (tên bài, câu đọc), không có câu trả lời hay giọng nói của em
      * @param cost credit mỗi lượt (0 là miễn phí); @param clientIp IP người dùng ({@code ClientIp.of}, đã gộp IPv6 về /64)
      */
     record Ask(UUID studentId, UUID centerId, UUID requestId, String feature, UUID activityId, String summary, int cost, String clientIp) {
@@ -132,6 +132,7 @@ class AiPipeline {
         return switch (feature) {
             case "HINT" -> "ai.hint_enabled";
             case "PRONUNCIATION" -> "ai.pronunciation_enabled";
+            case "CODE_DEBUG" -> "ai.code_debug_enabled";
             default -> throw new IllegalArgumentException("Tính năng AI chưa có công tắc: " + feature);
         };
     }
