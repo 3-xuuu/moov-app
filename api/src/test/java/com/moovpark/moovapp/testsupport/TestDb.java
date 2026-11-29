@@ -39,6 +39,13 @@ public final class TestDb {
         jdbc.update("DELETE FROM vocab_entries");
         jdbc.update("DELETE FROM student_items");
         jdbc.update("DELETE FROM week_top_awards");
+        jdbc.update("DELETE FROM arena_match_players");
+        jdbc.update("DELETE FROM arena_matches");
+        jdbc.update("DELETE FROM arena_ratings");
+        // Chủ đề, bộ câu và mùa do test tạo (chủ đề quick-math và Mùa 1 là seed của V62, giữ lại).
+        jdbc.update("DELETE FROM arena_questions");
+        jdbc.update("DELETE FROM arena_topics WHERE key <> 'quick-math'");
+        jdbc.update("DELETE FROM arena_seasons WHERE name <> 'Mùa 1'");
         jdbc.update("DELETE FROM energy_ledger");
         jdbc.update("DELETE FROM quest_progress");
         jdbc.update("DELETE FROM week_chests");

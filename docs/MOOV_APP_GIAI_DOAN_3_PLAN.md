@@ -28,8 +28,8 @@
 
 Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi khi xong một lát.
 
-**Đang ở:** 29/11. Lát 0 đã bắt đầu: G0b và phần dev của G0f xong, đã qua `/code-review` (11 phát hiện, đã sửa), đã commit, chưa push, chưa deploy.
-- Prod vẫn chạy `2a46ae4` (26/11). Prod chưa có B19b, B21, U7–A9 và các migration từ V55 tới V61.
+**Đang ở:** 29/11. Lát 0: G0b và phần dev của G0f xong (commit `af7bce2`). Nhóm 1: B22 xong, đã review và commit. Chưa push, chưa deploy.
+- Prod vẫn chạy `2a46ae4` (26/11). Prod chưa có B19b, B21, U7–A9 và các migration từ V55 tới V62.
 - G0b xong 29/11 (V60): ba công tắc `ai.hint_enabled` (mặc định bật), `ai.pronunciation_enabled` và `ai.code_debug_enabled` (mặc định tắt). `AiPipeline` bước 1 xét công tắc của đúng tính năng; `GET /api/student/ai/status` có thêm `hintEnabled`, `pronunciationEnabled`; nhiệm vụ luyện nói ẩn khi chấm phát âm tắt; màn Cài đặt Moov admin có nhóm "Công tắc AI". Kiểm tra: `AiIT`, `SettingValidatorTest`, `SettingsAndAuditIT`, `EnergyQuestsIT`, `ModularityTests` xanh; lint, typecheck, e2e `ai`, `speaking`, `moov-admin` 28/28. `ai.code_debug_enabled` chưa có tính năng nào dùng, B27 sẽ dùng.
 - G0f xong phần dev 29/11 (V61), trừ việc của chủ dự án (gỡ site tạm trên Vercel):
   - `StudyDaysPurger` (03:00 mỗi ngày, advisory lock), setting `learning.study_days_keep_days` = 730 (tối thiểu 730), kèm chỉ mục `ix_study_days_day`. Hệ quả: độ đúng theo bài học ở màn phụ huynh chỉ tính trong 730 ngày gần nhất.
@@ -39,12 +39,19 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
   - Kiểm tra: `StudyDaysPurgerIT`, `WeeklyXpPurgerIT`, `SettingValidatorTest`, `SettingsAndAuditIT`, `ModularityTests` xanh; lint, typecheck, e2e `public-site` 36/36.
 - Lưu ý khi deploy (G0a): trang công khai giờ nói AI Credit "chấm phát âm, AI gợi ý" và PayPal như đang dùng được. Trên prod `ai.enabled` và `moovapp.ai.mode` vẫn tắt, chấm phát âm tắt theo G0b, PayPal chưa có khoá live. Bật AI và PayPal (G0d) trước hoặc cùng lúc deploy, hoặc sửa chữ.
 - Review sửa thêm: màn Cài đặt chỉ gửi công tắc AI vừa đổi (không ghi đè công tắc admin khác vừa đổi); `AiPipeline` bước 8 trả credit và hạn mức khi lỗi nghiệp vụ; `status()` đọc công tắc tổng một lần; sàn của `learning.study_days_keep_days` là 730; chữ trang giá bỏ "chấm phát âm" (đang tắt). Kiểm lại: api 1185 test trước khi sửa, sau đó 8 lớp test liên quan xanh; e2e `moov-admin`, `ai`, `speaking`, `public-site` 64/64.
-- Tiếp theo: G0a cần chủ dự án duyệt giờ deploy, nên làm B22 (nền SSE, lõi Đấu trường) trước.
+- B22 xong 29/11 (V62), đã qua `/code-review` (high, 10 phát hiện: 8 sửa, 2 ghi nhận), đã commit, chưa push:
+  - `shared.realtime.SseHub`, module `arena` (`LiveMatch`, `ArenaEngine`, `ArenaStore`, `ArenaService`, `ArenaController`), public API mới của `learning` (`EnergyGrants`, `StudentCards`, `StudyLimits`), 23 setting `arena.*`, Caddyfile (SSE không nén, `flush_interval -1`).
+  - Kiểm tra: `LiveMatchTest` 12, `ScoringAndTiersTest` 5, `QuestionFactoryTest` 3, `ArenaIT` 21 (có nhiều thread thật, hai trận khác trung tâm, luồng SSE), `SettingValidatorTest`; Caddyfile validate bằng `moov-app-caddy:local` và chạy thử với upstream SSE giả (SSE không nén, đúng nhịp; Caddyfile cũ nén cả SSE).
+  - Review sửa: trận không em nào trả lời là "không có trận" (không điểm hạng, không năng lượng); em bỏ trận không được năng lượng; xếp hàng đòi quyền học CÒN HẠN; `SseHub.open` và `remove` nguyên tử theo kênh (kết nối thay thế không nằm trong bản đồ đã tách); xếp hàng tính theo trung tâm (yêu cầu mới thay yêu cầu cũ, `ARENA_IN_MATCH`); điểm hạng đọc lại cho đúng mùa lúc dựng trận; `create` chỉ đưa trận vào RAM ở bước cuối; mọi endpoint đi qua `ArenaService`; setting làm mới ngoài luồng ticker.
+  - Ghi nhận, không đổi code: chữ trang công khai nói AI và PayPal dùng được trong khi prod đang tắt (đã ghi ở mục G0a: bật AI và PayPal trước hoặc cùng lúc deploy); độ đúng theo bài học chỉ tính trong 730 ngày gần nhất (đã ghi ở G0f).
+  - Điểm cần sếp biết (mặc định đã chạy): 10 câu mỗi trận, 10 giây mỗi câu, +25/-15 điểm hạng cho trận 2 người (bảng `arena.rating_deltas` có cả cỡ 3 và 4 người), thưởng năng lượng 20/10/5 (thắng/hoà/thua) trần 100 mỗi ngày.
+  - Chưa làm của nhóm 1: B23 (thách đấu, mời bạn), U13, U14 (giao diện), A10 (Moov admin). `GET /queue` và `GET /matches/{id}` là hai endpoint thêm so với plan (hỏi trạng thái hàng chờ khi ghép trận; ảnh chụp một lần khi SSE bị chặn).
+- Tiếp theo: B23 (thách đấu bằng mã, mời bạn). G0a cần chủ dự án duyệt giờ deploy.
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
 | Lát 0 | Go-live GĐ2: deploy, bật tắt từng tính năng AI, backup và giám sát, thanh toán và email thật, máy thật, dọn | Đang làm: G0b xong (29/11) |
-| B22 | Nền SSE, lõi Đấu trường | Chưa làm |
+| B22 | Nền SSE, lõi Đấu trường | Xong 29/11, đã review và sửa, chưa push |
 | B23 | Thách đấu bằng mã, mời bạn | Chưa làm |
 | U13, U14 | Giao diện Đấu trường, thách đấu, mời bạn | Chưa làm |
 | A10 | Moov admin: mùa, chủ đề, bộ câu Đấu trường | Chưa làm |

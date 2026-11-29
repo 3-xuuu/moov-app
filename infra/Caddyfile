@@ -19,6 +19,19 @@
 	}
 }
 
+# Như api_proxy nhưng đẩy từng đoạn ngay (flush_interval -1), cho luồng SSE của Đấu trường (B22): reverse_proxy mặc định đệm phản hồi, nên sự kiện tới
+# máy khách trễ hay dồn cục. Giữ khớp các header_up của api_proxy (snippet không nhận tham số nên phải chép).
+(api_proxy_stream) {
+	reverse_proxy api:8080 {
+		lb_try_duration 30s
+		flush_interval -1
+		header_up X-Client-IP {remote_host}
+		header_up -Forwarded
+		header_up -X-Forwarded-Prefix
+		header_up X-Forwarded-Port {http.request.port}
+	}
+}
+
 # app.moovpark.com: trang Moov. <slug>.app.moovpark.com: app của từng trung tâm.
 # Cả hai dùng cert lấy qua DNS-01 (Cloudflare API token), vì HTTP-01 không cấp được wildcard.
 {$APP_DOMAIN}, *.{$APP_DOMAIN} {
@@ -26,7 +39,12 @@
 		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
 	}
 
-	encode zstd gzip
+	# Luồng SSE của Đấu trường (GET /api/student/arena/matches/<id>/events, B22) KHÔNG nén: nén đệm dữ liệu lại và sự kiện tới máy khách trễ. Mọi đường dẫn khác vẫn nén.
+	@arena_stream path_regexp ^/api/student/arena/matches/[0-9a-fA-F-]{36}/events$
+	@compressible {
+		not path_regexp ^/api/student/arena/matches/[0-9a-fA-F-]{36}/events$
+	}
+	encode @compressible zstd gzip
 
 	# HSTS: trình duyệt chỉ dùng https cho tên miền này và mọi subdomain trung tâm (đều có cert wildcard). Một năm; chưa `preload`
 	# (đã vào danh sách preload thì gỡ rất lâu).
@@ -50,6 +68,11 @@
 			max_size 22MB
 		}
 		import api_proxy
+	}
+
+	# Phải đứng TRƯỚC `handle /api/*` (các khối handle loại trừ nhau theo thứ tự).
+	handle @arena_stream {
+		import api_proxy_stream
 	}
 
 	handle /api/* {

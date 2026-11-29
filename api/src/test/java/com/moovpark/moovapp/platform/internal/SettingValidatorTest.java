@@ -33,6 +33,41 @@ class SettingValidatorTest {
     }
 
     @Test
+    void arenaSettingsAreBoundedSoACarelessEditCannotBreakAMatchOrOverloadTheInstance() {
+        for (String[] rule : new String[][]{{"arena.questions_per_match", "3", "20"}, {"arena.question_seconds", "1", "60"}, {"arena.countdown_seconds", "0", "10"},
+                {"arena.reveal_seconds", "0", "10"}, {"arena.points_correct", "1", "1000"}, {"arena.points_speed_max", "0", "1000"}, {"arena.combo_bonus", "0", "1000"},
+                {"arena.combo_streak", "2", "10"}, {"arena.tier_points", "10", "10000"}, {"arena.band_points", "0", "100000"}, {"arena.widen_after_seconds", "1", "600"},
+                {"arena.group_wait_seconds", "1", "600"}, {"arena.energy_win", "0", "1000"}, {"arena.energy_draw", "0", "1000"}, {"arena.energy_loss", "0", "1000"},
+                {"arena.energy_daily_cap", "0", "10000"}, {"arena.max_live_players", "2", "5000"}, {"arena.queue_per_minute", "1", "600"}, {"arena.answers_per_minute", "1", "600"},
+                {"arena.result_keep_seconds", "10", "3600"}, {"arena.recent_matches", "1", "50"}, {"arena.board_size", "1", "100"}}) {
+            assertThatCode(() -> SettingValidator.validate(rule[0], json(rule[1]))).doesNotThrowAnyException();
+            assertThatCode(() -> SettingValidator.validate(rule[0], json(rule[2]))).doesNotThrowAnyException();
+            assertRejected(rule[0], String.valueOf(Long.parseLong(rule[2]) + 1));
+            assertRejected(rule[0], String.valueOf(Long.parseLong(rule[1]) - 1));
+            assertRejected(rule[0], "1.5");
+            assertRejected(rule[0], "\"5\"");
+        }
+    }
+
+    @Test
+    void arenaRatingDeltasNeedOneRowPerMatchSizeWithTheRightLengthAndNeverRewardAWorsePlacement() {
+        String ok = "{\"2\": [25, -15], \"3\": [25, 5, -15], \"4\": [25, 10, -5, -15]}";
+        assertThatCode(() -> SettingValidator.validate("arena.rating_deltas", json(ok))).doesNotThrowAnyException();
+        // Bằng nhau giữa hai hạng thì được (hạng sau không nhiều hơn hạng trước).
+        assertThatCode(() -> SettingValidator.validate("arena.rating_deltas", json("{\"2\": [10, 10], \"3\": [10, 10, 10], \"4\": [0, 0, 0, 0]}"))).doesNotThrowAnyException();
+        assertRejected("arena.rating_deltas", "{\"2\": [25, -15], \"3\": [25, 5, -15]}");
+        assertRejected("arena.rating_deltas", "{\"2\": [25], \"3\": [25, 5, -15], \"4\": [25, 10, -5, -15]}");
+        assertRejected("arena.rating_deltas", "{\"2\": [25, -15, 0], \"3\": [25, 5, -15], \"4\": [25, 10, -5, -15]}");
+        // Hạng nhì nhiều điểm hơn hạng nhất: thua mà lên hạng.
+        assertRejected("arena.rating_deltas", "{\"2\": [-15, 25], \"3\": [25, 5, -15], \"4\": [25, 10, -5, -15]}");
+        assertRejected("arena.rating_deltas", "{\"2\": [25, -1001], \"3\": [25, 5, -15], \"4\": [25, 10, -5, -15]}");
+        assertRejected("arena.rating_deltas", "{\"2\": [1001, -15], \"3\": [25, 5, -15], \"4\": [25, 10, -5, -15]}");
+        assertRejected("arena.rating_deltas", "{\"2\": [25.5, -15], \"3\": [25, 5, -15], \"4\": [25, 10, -5, -15]}");
+        assertRejected("arena.rating_deltas", "[25, -15]");
+        assertRejected("arena.rating_deltas", "null");
+    }
+
+    @Test
     void aiGatewaySettingsAreBoundedSoACarelessEditCannotBreakOrOpenTheGate() {
         for (String ok : List.of("true", "false")) {
             assertThatCode(() -> SettingValidator.validate("ai.enabled", json(ok))).doesNotThrowAnyException();

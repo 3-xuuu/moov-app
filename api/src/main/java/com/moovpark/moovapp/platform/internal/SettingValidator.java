@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -66,6 +67,25 @@ final class SettingValidator {
             case "ai.pay_link_hours" -> integer(key, value, 1, 720);
             case "ai.payout_min_vnd" -> integer(key, value, 1_000, 1_000_000_000);
             case "ai.orders_per_hour", "ai.checkouts_per_hour", "ai.revenue_actions_per_hour", "ai.public_requests_per_hour" -> integer(key, value, 1, 1_000);
+            // Đấu trường (B22, V62). Mọi khoảng có cận để một lần sửa tay không làm trận vô nghĩa (câu dài một giờ) hay kéo cả api (giữ kết nối quá nhiều).
+            case "arena.questions_per_match" -> integer(key, value, 3, 20);
+            case "arena.question_seconds" -> integer(key, value, 1, 60);
+            case "arena.countdown_seconds" -> integer(key, value, 0, 10);
+            case "arena.reveal_seconds" -> integer(key, value, 0, 10);
+            case "arena.points_correct" -> integer(key, value, 1, 1_000);
+            case "arena.points_speed_max", "arena.combo_bonus" -> integer(key, value, 0, 1_000);
+            case "arena.combo_streak" -> integer(key, value, 2, 10);
+            case "arena.tier_points" -> integer(key, value, 10, 10_000);
+            case "arena.rating_deltas" -> arenaRatingDeltas(value);
+            case "arena.band_points" -> integer(key, value, 0, 100_000);
+            case "arena.widen_after_seconds", "arena.group_wait_seconds" -> integer(key, value, 1, 600);
+            case "arena.energy_win", "arena.energy_draw", "arena.energy_loss" -> integer(key, value, 0, 1_000);
+            case "arena.energy_daily_cap" -> integer(key, value, 0, 10_000);
+            case "arena.max_live_players" -> integer(key, value, 2, 5_000);
+            case "arena.queue_per_minute", "arena.answers_per_minute" -> integer(key, value, 1, 600);
+            case "arena.result_keep_seconds" -> integer(key, value, 10, 3_600);
+            case "arena.recent_matches" -> integer(key, value, 1, 50);
+            case "arena.board_size" -> integer(key, value, 1, 100);
             case "parent.pin_lock_failures" -> integer(key, value, 1, 20);
             case "parent.pin_lock_minutes" -> integer(key, value, 1, 1_440);
             case "parent.pin_max_failures" -> integer(key, value, 1, 200);
@@ -152,6 +172,29 @@ final class SettingValidator {
             integer("ai.packs[].vnd", pack.get("vnd"), 5_000, 500_000_000);
             if (!seen.add(pack.get("credits").intValue())) {
                 throw invalid("ai.packs không được trùng số credit.");
+            }
+        }
+    }
+
+    /**
+     * Điểm hạng theo hạng trong trận: đối tượng {"2": [...], "3": [...], "4": [...]}, mỗi mảng đúng bằng số người chơi, mỗi số từ -1.000 đến 1.000 và KHÔNG tăng
+     * (hạng tốt hơn không được ít điểm hơn hạng kém: nếu không thua mà lại lên hạng). Thiếu một cỡ trận thì trận cỡ đó không tính được điểm.
+     */
+    private static void arenaRatingDeltas(JsonNode value) {
+        object("arena.rating_deltas", value, Set.of("2", "3", "4"));
+        for (String size : List.of("2", "3", "4")) {
+            JsonNode deltas = value.get(size);
+            int players = Integer.parseInt(size);
+            if (deltas == null || !deltas.isArray() || deltas.size() != players) {
+                throw invalid("arena.rating_deltas[" + size + "] phải là danh sách đúng " + players + " số.");
+            }
+            long previous = Long.MAX_VALUE;
+            for (JsonNode delta : deltas) {
+                integer("arena.rating_deltas[" + size + "][]", delta, -1_000, 1_000);
+                if (delta.longValue() > previous) {
+                    throw invalid("arena.rating_deltas[" + size + "] không được tăng dần: hạng tốt hơn không được ít điểm hơn.");
+                }
+                previous = delta.longValue();
             }
         }
     }

@@ -596,6 +596,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/arena/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["queue"];
+        put?: never;
+        post: operations["join"];
+        delete: operations["leave"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/arena/matches/{id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/ai/pronunciation": {
         parameters: {
             query?: never;
@@ -1724,6 +1756,70 @@ export interface paths {
             cookie?: never;
         };
         get: operations["me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/arena": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lobby"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/arena/matches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["match"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/arena/matches/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/arena/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["board_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3040,6 +3136,17 @@ export interface components {
             contact?: string;
             locale?: string;
         };
+        QueueRequest: {
+            topic: string;
+            mode: string;
+        };
+        ArenaQueueView: {
+            state?: string;
+            /** Format: uuid */
+            matchId?: string;
+            /** Format: int64 */
+            waitedSeconds?: number;
+        };
         AiPronunciationView: {
             /** Format: uuid */
             requestId?: string;
@@ -4148,6 +4255,170 @@ export interface components {
             activeCourses?: number;
             /** Format: date-time */
             accessEnd?: string;
+        };
+        ArenaLobbyView: {
+            season?: components["schemas"]["ArenaSeasonView"];
+            me?: components["schemas"]["ArenaMeView"];
+            topics?: components["schemas"]["ArenaTopicView"][];
+            queue?: components["schemas"]["ArenaQueueView"];
+            recent?: components["schemas"]["ArenaRecentView"][];
+            /** Format: int32 */
+            tierPoints?: number;
+            /** Format: int32 */
+            questionsPerMatch?: number;
+            /** Format: int32 */
+            questionSeconds?: number;
+        };
+        ArenaMeView: {
+            nickname?: string;
+            /** Format: int32 */
+            level?: number;
+            /** Format: int32 */
+            rating?: number;
+            tier?: components["schemas"]["ArenaTierView"];
+            /** Format: int32 */
+            wins?: number;
+            /** Format: int32 */
+            losses?: number;
+            /** Format: int32 */
+            draws?: number;
+        };
+        ArenaRecentView: {
+            /** Format: uuid */
+            matchId?: string;
+            topicKey?: string;
+            topicName?: string;
+            mode?: string;
+            /** Format: int32 */
+            placement?: number;
+            result?: string;
+            /** Format: int32 */
+            score?: number;
+            /** Format: int32 */
+            ratingDelta?: number;
+            /** Format: int32 */
+            energy?: number;
+            /** Format: date-time */
+            finishedAt?: string;
+        };
+        ArenaSeasonView: {
+            name?: string;
+            /** Format: date-time */
+            startsAt?: string;
+            /** Format: date-time */
+            endsAt?: string;
+        };
+        ArenaTierView: {
+            key?: string;
+            /** Format: int32 */
+            division?: number;
+        };
+        ArenaTopicView: {
+            key?: string;
+            name?: string;
+        };
+        ArenaAnswerView: {
+            nickname?: string;
+            /** Format: int32 */
+            optionId?: number;
+            correct?: boolean;
+            fired?: boolean;
+            /** Format: int32 */
+            points?: number;
+        };
+        ArenaOptionView: {
+            /** Format: int32 */
+            id?: number;
+            text?: string;
+        };
+        ArenaPlayerView: {
+            nickname?: string;
+            /** Format: int32 */
+            level?: number;
+            tier?: components["schemas"]["ArenaTierView"];
+            /** Format: int32 */
+            score?: number;
+            /** Format: int32 */
+            streak?: number;
+            answered?: boolean;
+            me?: boolean;
+        };
+        ArenaQuestionView: {
+            /** Format: int32 */
+            no?: number;
+            prompt?: string;
+            options?: components["schemas"]["ArenaOptionView"][];
+            /** Format: int32 */
+            myChoice?: number;
+        };
+        ArenaResult: {
+            saved?: boolean;
+            noContest?: boolean;
+            rows?: components["schemas"]["ArenaResultRow"][];
+        };
+        ArenaResultRow: {
+            nickname?: string;
+            /** Format: int32 */
+            placement?: number;
+            result?: string;
+            /** Format: int32 */
+            score?: number;
+            /** Format: int32 */
+            correctCount?: number;
+            /** Format: int32 */
+            ratingDelta?: number;
+            tier?: components["schemas"]["ArenaTierView"];
+            /** Format: int32 */
+            energy?: number;
+            me?: boolean;
+        };
+        ArenaReveal: {
+            /** Format: int32 */
+            correctOptionId?: number;
+            answers?: components["schemas"]["ArenaAnswerView"][];
+        };
+        ArenaSnapshot: {
+            /** Format: int64 */
+            seq?: number;
+            matchId?: string;
+            mode?: string;
+            phase?: string;
+            /** Format: int32 */
+            questionNo?: number;
+            /** Format: int32 */
+            totalQuestions?: number;
+            /** Format: int64 */
+            questionMs?: number;
+            /** Format: int64 */
+            phaseEndsInMs?: number;
+            question?: components["schemas"]["ArenaQuestionView"];
+            players?: components["schemas"]["ArenaPlayerView"][];
+            reveal?: components["schemas"]["ArenaReveal"];
+            result?: components["schemas"]["ArenaResult"];
+        };
+        SseEmitter: {
+            /** Format: int64 */
+            timeout?: number | null;
+        };
+        ArenaBoardEntry: {
+            /** Format: int32 */
+            rank?: number;
+            nickname?: string;
+            /** Format: int32 */
+            level?: number;
+            /** Format: int64 */
+            gained?: number;
+            /** Format: int64 */
+            wins?: number;
+            /** Format: int64 */
+            played?: number;
+            me?: boolean;
+        };
+        ArenaBoardView: {
+            enabled?: boolean;
+            /** Format: date */
+            weekStart?: string;
+            entries?: components["schemas"]["ArenaBoardEntry"][];
         };
         AiStatusView: {
             enabled?: boolean;
@@ -6041,6 +6312,94 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    queue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArenaQueueView"];
+                };
+            };
+        };
+    };
+    join: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueueRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArenaQueueView"];
+                };
+            };
+        };
+    };
+    leave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArenaQueueView"];
+                };
+            };
+        };
+    };
+    answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
@@ -7959,6 +8318,90 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Session"];
+                };
+            };
+        };
+    };
+    lobby: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArenaLobbyView"];
+                };
+            };
+        };
+    };
+    match: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArenaSnapshot"];
+                };
+            };
+        };
+    };
+    events: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["SseEmitter"];
+                };
+            };
+        };
+    };
+    board_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArenaBoardView"];
                 };
             };
         };

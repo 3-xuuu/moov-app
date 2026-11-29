@@ -1,0 +1,210 @@
+package com.moovpark.moovapp.arena.internal;
+
+import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.code.StudentEnrollments;
+import com.moovpark.moovapp.learning.StudentCards;
+import com.moovpark.moovapp.learning.StudyLimits;
+import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.shared.error.ApiException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * Cổng vào và các màn đọc của Đấu trường (B22): sảnh, vào hàng chờ, bảng tuần. Việc ghép trận và đồng hồ là của {@link ArenaEngine}.
+ *
+ * <p>Cổng vào hàng chờ, theo thứ tự: em có khoá ở trung tâm này; hạn mức xếp hàng; giờ ngừng học và giới hạn phút của phụ huynh ({@link StudyLimits}, cùng luật với mở bài học);
+ * em đã đặt biệt danh (bạn chơi chỉ thấy biệt danh, cấp, bậc); có mùa hiện tại; chủ đề có thật và đủ câu.</p>
+ */
+@Service
+class ArenaService {
+
+    record ArenaSeasonView(String name, Instant startsAt, Instant endsAt) {
+    }
+
+    record ArenaTopicView(String key, String name) {
+    }
+
+    record ArenaTierView(String key, int division) {
+    }
+
+    /** @param rating điểm hạng; @param tier bậc; @param level cấp của em */
+    record ArenaMeView(String nickname, int level, int rating, ArenaTierView tier, int wins, int losses, int draws) {
+    }
+
+    record ArenaRecentView(UUID matchId, String topicKey, String topicName, String mode, int placement, String result, int score, int ratingDelta, int energy, Instant finishedAt) {
+    }
+
+    record ArenaQueueView(String state, UUID matchId, long waitedSeconds) {
+    }
+
+    /**
+     * @param season null khi chưa có mùa (không xếp hàng được); @param me null khi em chưa đặt biệt danh; @param tierPoints độ rộng một bậc con (để vẽ thanh lên bậc);
+     * @param questionsPerMatch, questionSeconds luật trận hiển thị ở sảnh
+     */
+    record ArenaLobbyView(ArenaSeasonView season, ArenaMeView me, List<ArenaTopicView> topics, ArenaQueueView queue, List<ArenaRecentView> recent, int tierPoints, int questionsPerMatch,
+                          int questionSeconds) {
+    }
+
+    record ArenaBoardEntry(int rank, String nickname, int level, long gained, long wins, long played, boolean me) {
+    }
+
+    /** @param enabled false khi trung tâm tắt bảng xếp hạng (cùng cờ với bảng XP tuần) */
+    record ArenaBoardView(boolean enabled, LocalDate weekStart, List<ArenaBoardEntry> entries) {
+    }
+
+    /** Số dòng lấy dư cho mỗi dòng của bảng: em ẩn hoặc chưa có biệt danh bị lọc sau khi đã cắt theo điểm. */
+    private static final int BOARD_OVERFETCH = 5;
+
+    private final ArenaStore store;
+    private final ArenaEngine engine;
+    private final StudentEnrollments enrollments;
+    private final StudentCards cards;
+    private final StudyLimits studyLimits;
+    private final CenterLookup centers;
+    private final RateLimiter limiter;
+    private final PlatformSettings settings;
+
+    ArenaService(ArenaStore store, ArenaEngine engine, StudentEnrollments enrollments, StudentCards cards, StudyLimits studyLimits, CenterLookup centers, RateLimiter limiter,
+                 PlatformSettings settings) {
+        this.store = store;
+        this.engine = engine;
+        this.enrollments = enrollments;
+        this.cards = cards;
+        this.studyLimits = studyLimits;
+        this.centers = centers;
+        this.limiter = limiter;
+        this.settings = settings;
+    }
+
+    ArenaLobbyView lobby(UUID studentId, UUID centerId) {
+        requireProfile(studentId, centerId);
+        ArenaStore.Season season = store.currentSeason().orElse(null);
+        StudentCards.Card card = cards.cards(centerId, Set.of(studentId)).get(studentId);
+        int tierPoints = settings.getInt("arena.tier_points");
+        ArenaMeView me = null;
+        if (card != null && card.nickname() != null && season != null) {
+            ArenaStore.Standing standing = store.standing(studentId, centerId, season.id());
+            Tiers tier = Tiers.of(standing.rating(), tierPoints);
+            me = new ArenaMeView(card.nickname(), card.level(), standing.rating(), new ArenaTierView(tier.key(), tier.division()), standing.wins(), standing.losses(), standing.draws());
+        }
+        int needed = settings.getInt("arena.questions_per_match");
+        List<ArenaTopicView> topics = store.topics().stream().filter(topic -> topic.playable(needed)).map(topic -> new ArenaTopicView(topic.key(), topic.name())).toList();
+        ArenaEngine.QueueState queue = engine.queueState(studentId, centerId);
+        List<ArenaRecentView> recent = store.recent(studentId, centerId, settings.getInt("arena.recent_matches")).stream()
+                .map(r -> new ArenaRecentView(r.matchId(), r.topicKey(), r.topicName(), r.mode(), r.placement(), r.result(), r.score(), r.ratingDelta(), r.energy(), r.finishedAt())).toList();
+        return new ArenaLobbyView(season == null ? null : new ArenaSeasonView(season.name(), season.startsAt(), season.endsAt()), me, topics,
+                new ArenaQueueView(queue.state(), queue.matchId(), queue.waitedSeconds()), recent, tierPoints, needed, settings.getInt("arena.question_seconds"));
+    }
+
+    /**
+     * Vào hàng chờ.
+     *
+     * @throws ApiException 404 {@code PROFILE_NOT_FOUND}, 403 {@code ENROLLMENT_EXPIRED}, 429 {@code RATE_LIMITED}, 409 {@code STUDY_CURFEW} và {@code STUDY_LIMIT_REACHED}, 409 {@code NICKNAME_REQUIRED},
+     *                      409 {@code ARENA_NO_SEASON}, 404 {@code ARENA_TOPIC_NOT_FOUND}, 409 {@code ARENA_TOPIC_EMPTY}, 400 {@code ARENA_MODE_INVALID}, 409 {@code ARENA_IN_MATCH}, 503 {@code ARENA_BUSY}
+     */
+    ArenaQueueView join(UUID studentId, UUID centerId, String topicKey, String modeName) {
+        LiveMatch.Mode mode;
+        try {
+            mode = LiveMatch.Mode.valueOf(modeName);
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ARENA_MODE_INVALID", "Kiểu trận không hợp lệ.");
+        }
+        requireProfile(studentId, centerId);
+        // Chơi được cần quyền học CÒN HẠN (như mở bài học): em hết hạn xem được sảnh và bảng nhưng không xếp hàng, không thì chơi Đấu trường mà không còn trả tiền.
+        Instant now = Instant.now();
+        if (enrollments.list(studentId, centerId).stream().noneMatch(entitlement -> entitlement.activeAt(now))) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "ENROLLMENT_EXPIRED", "Khoá học đã hết hạn. Nhập mã mới để học tiếp.");
+        }
+        limiter.check(RateLimiter.key("arena-queue", studentId + ":" + centerId), settings.getInt("arena.queue_per_minute"), Duration.ofMinutes(1));
+        studyLimits.require(studentId, centerId);
+        StudentCards.Card card = cards.cards(centerId, Set.of(studentId)).get(studentId);
+        if (card == null || card.nickname() == null) {
+            throw new ApiException(HttpStatus.CONFLICT, "NICKNAME_REQUIRED", "Em cần đặt biệt danh trước khi vào Đấu trường.");
+        }
+        ArenaStore.Season season = store.currentSeason().orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "ARENA_NO_SEASON", "Đấu trường đang nghỉ giữa hai mùa."));
+        ArenaStore.Topic topic = store.topic(topicKey).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ARENA_TOPIC_NOT_FOUND", "Không tìm thấy chủ đề."));
+        if (!topic.playable(settings.getInt("arena.questions_per_match"))) {
+            throw new ApiException(HttpStatus.CONFLICT, "ARENA_TOPIC_EMPTY", "Chủ đề này chưa đủ câu hỏi.");
+        }
+        int rating = store.standing(studentId, centerId, season.id()).rating();
+        ArenaEngine.QueueState state = engine.join(studentId, centerId, topic, mode, rating, card.nickname(), card.level());
+        return new ArenaQueueView(state.state(), state.matchId(), state.waitedSeconds());
+    }
+
+    ArenaQueueView leave(UUID studentId, UUID centerId) {
+        engine.leave(studentId);
+        return queue(studentId, centerId);
+    }
+
+    /** Trạng thái hàng chờ của em ở trung tâm này (hàng chờ hay trận ở trung tâm khác không hiện). */
+    ArenaQueueView queue(UUID studentId, UUID centerId) {
+        ArenaEngine.QueueState state = engine.queueState(studentId, centerId);
+        return new ArenaQueueView(state.state(), state.matchId(), state.waitedSeconds());
+    }
+
+    /** Ảnh chụp hiện tại của trận cho một em (xem {@link ArenaEngine#snapshot}). */
+    LiveMatch.ArenaSnapshot snapshot(UUID studentId, UUID matchId) {
+        return engine.snapshot(studentId, matchId);
+    }
+
+    /** Mở luồng SSE của trận cho một em (xem {@link ArenaEngine#subscribe}). */
+    SseEmitter subscribe(UUID studentId, UUID matchId) {
+        return engine.subscribe(studentId, matchId);
+    }
+
+    /** Trả lời một câu: hạn mức theo em, rồi {@link ArenaEngine#answer}. */
+    void answer(UUID studentId, UUID matchId, int questionNo, int optionId) {
+        limiter.check(RateLimiter.key("arena-answer", studentId.toString()), settings.getInt("arena.answers_per_minute"), Duration.ofMinutes(1));
+        engine.answer(studentId, matchId, questionNo, optionId);
+    }
+
+    /** Bảng tuần của trung tâm: điểm hạng kiếm được trong tuần. Em ẩn khỏi bảng xếp hạng không hiện (trừ chính em), em chưa có biệt danh không hiện. */
+    ArenaBoardView board(UUID studentId, UUID centerId) {
+        CenterLookup.LearningSettings learning = centers.learningSettings(centerId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm."));
+        ZoneId zone = learning.zone();
+        LocalDate week = LocalDate.now(zone).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        if (!learning.leaderboardEnabled()) {
+            return new ArenaBoardView(false, week, List.of());
+        }
+        requireProfile(studentId, centerId);
+        int size = settings.getInt("arena.board_size");
+        Instant from = week.atStartOfDay(zone).toInstant();
+        List<ArenaStore.WeekRow> rows = store.weekBoard(centerId, from, week.plusWeeks(1).atStartOfDay(zone).toInstant(), size * BOARD_OVERFETCH);
+        Map<UUID, StudentCards.Card> byStudent = cards.cards(centerId, rows.stream().map(ArenaStore.WeekRow::studentId).collect(Collectors.toSet()));
+        List<ArenaBoardEntry> entries = new ArrayList<>();
+        for (ArenaStore.WeekRow row : rows) {
+            StudentCards.Card card = byStudent.get(row.studentId());
+            boolean me = row.studentId().equals(studentId);
+            if (card == null || card.nickname() == null || (card.hidden() && !me)) {
+                continue;
+            }
+            entries.add(new ArenaBoardEntry(entries.size() + 1, card.nickname(), card.level(), row.gained(), row.wins(), row.played(), me));
+            if (entries.size() == size) {
+                break;
+            }
+        }
+        return new ArenaBoardView(true, week, entries);
+    }
+
+    /** Em phải có khoá ở trung tâm này (không thì như chưa vào trung tâm: biệt danh của trẻ em chỉ lộ cho học sinh của trung tâm). */
+    private void requireProfile(UUID studentId, UUID centerId) {
+        if (enrollments.list(studentId, centerId).isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "PROFILE_NOT_FOUND", "Em chưa có khoá học nào ở trung tâm này.");
+        }
+    }
+}
