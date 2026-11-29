@@ -28,7 +28,7 @@
 
 Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi khi xong một lát.
 
-**Đang ở:** 29/11. Lát 0: G0b và phần dev của G0f xong (commit `af7bce2`). Nhóm 1: B22, B23 và U13 xong, đã review và commit. Chưa push, chưa deploy.
+**Đang ở:** 29/11. Lát 0: G0b và phần dev của G0f xong (commit `af7bce2`). Nhóm 1: B22, B23, U13 và U14 xong, đã review và commit. Chưa push, chưa deploy.
 - Prod vẫn chạy `2a46ae4` (26/11). Prod chưa có B19b, B21, U7–A9 và các migration từ V55 tới V62.
 - G0b xong 29/11 (V60): ba công tắc `ai.hint_enabled` (mặc định bật), `ai.pronunciation_enabled` và `ai.code_debug_enabled` (mặc định tắt). `AiPipeline` bước 1 xét công tắc của đúng tính năng; `GET /api/student/ai/status` có thêm `hintEnabled`, `pronunciationEnabled`; nhiệm vụ luyện nói ẩn khi chấm phát âm tắt; màn Cài đặt Moov admin có nhóm "Công tắc AI". Kiểm tra: `AiIT`, `SettingValidatorTest`, `SettingsAndAuditIT`, `EnergyQuestsIT`, `ModularityTests` xanh; lint, typecheck, e2e `ai`, `speaking`, `moov-admin` 28/28. `ai.code_debug_enabled` chưa có tính năng nào dùng, B27 sẽ dùng.
 - G0f xong phần dev 29/11 (V61), trừ việc của chủ dự án (gỡ site tạm trên Vercel):
@@ -55,7 +55,11 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
   - Review U13 (`/code-review` high, 7 phát hiện, đã sửa 7; test hồi quy trong `ArenaIT`, `ArenaChallengeIT`, `LiveMatchTest`, e2e): mục chờ im lặng quá `arena.queue_idle_seconds` (V64, mặc định 30) bị loại khỏi hàng (đóng tab không còn bị ghép vào trận rồi bị tính thua, đối thủ không chờ người vắng mặt); đổi yêu cầu xếp hàng đưa em xuống cuối hàng; ảnh chụp cuối có `saveFailed` khi lưu lỗi (màn kết quả không kẹt "Đang lưu"); `ready` bấm lại sau khi trận bắt đầu trả thách đấu hiện tại; sảnh không chuyển ngược về trận cũ từ hàng chờ còn trong bộ nhớ đệm ("Đấu lại" xếp hàng đúng); lỗi thiết bị của lần hỏi định kỳ hiện ra; Caddyfile `@arena_stream` chỉ GET.
   - Khác frame: điểm hạng theo api tăng dần I tới III (frame vẽ Bạc II lên Bạc I); màn trận không có nút thoát giữa trận; hiệu ứng bắn đi từ thẻ người chơi (không từ khẩu pháo trên nền ảnh, vì ảnh co theo màn); thanh dưới điện thoại có Đấu trường thay Xếp hạng (Xếp hạng chuyển vào menu "Em" trên điện thoại, máy tính vẫn ở thanh trên).
   - Còn nợ của U13: tiếng và hoạt hình cho trận nhóm chưa xem bằng mắt (e2e mới chạy trận 1 vs 1; trận nhóm chỉ có test api).
-- Tiếp theo: U14 (cần mockup trước cho phần chưa có frame Figma), rồi A10. G0a cần chủ dự án duyệt giờ deploy.
+- U14 xong 29/11 (V65). Khác frame V2-18: api chỉ có hai trạng thái bạn được mời (chờ bạn học bài đầu tiên, đã học), không có "Đã mở link" hay "Đang chờ kích hoạt mã"; không có link Zalo riêng (nút "Gửi cho bạn" mở bảng chia sẻ của máy, nơi có Zalo); thách đấu không có ô chọn "Ngẫu nhiên" (chỉ các chủ đề của sảnh). Kiểm tra: api `ArenaIT` (có test huy hiệu), `SettingValidatorTest`, `SettingsAndAuditIT`, `ModularityTests`, `ShopIT`, `GamificationIT`, `BadgeGrantsTest` xanh; `typecheck`, `lint`; e2e `arena-challenge` 2, `referral` 1, `arena` 2, `public-site` (trang công khai đã bỏ nhãn "Sắp ra mắt" của Đấu trường) ở cả khổ máy tính và điện thoại; đã xem ảnh chụp 390 của hai màn.
+  - Điểm cần sếp biết (mặc định đã chạy): huy hiệu "Chiến Thần Đấu Trường" trao khi thắng 10 trận có điểm hạng trong một mùa (`arena.badge_wins`, mỗi mùa một huy hiệu; plan chỉ ghi tên huy hiệu, không nói điều kiện).
+  - Review U14 (`/code-review` high, 7 phát hiện, đã sửa 7): `resetSettings` của `ArenaIT` đặt lại `arena.badge_wins` (test không làm lệch test khác); `claimPendingReferral` chỉ bỏ cookie khi api trả kết luận (400, 403, 404, 409), giữ cookie với mất mạng, 401, 429, 5xx; `ArenaStore.finish` đọc `wins` bằng `RETURNING` (bỏ một câu SELECT mỗi người thắng); `BadgeGrantsTest` giữ tên huy hiệu khớp `Gamification.Badge`; dòng bạn đã học không hiện số năng lượng theo setting hiện tại (số đã trả có thể khác); thứ tự chú thích trong `SettingValidator`; `AGENTS.md` có `BadgeGrants`, huy hiệu và màn mới.
+  - Còn nợ của U14: chưa có e2e cho trường hợp bạn học xong bài đầu tiên (thưởng cho cả hai đã có test ở `ReferralIT`).
+- Tiếp theo: A10 (Moov admin: mùa, chủ đề, bộ câu Đấu trường; chưa có frame, làm Figma trước), rồi nhóm 2. G0a cần chủ dự án duyệt giờ deploy.
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
@@ -63,7 +67,7 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
 | B22 | Nền SSE, lõi Đấu trường | Xong 29/11, đã review và sửa, chưa push |
 | B23 | Thách đấu bằng mã, mời bạn | Xong 29/11, đã review và sửa, đã commit, chưa push |
 | U13 | Giao diện Đấu trường: sảnh, ghép trận, trong trận, kết quả (V2-10 đến V2-13) | Xong 29/11, đã review và sửa, đã commit, chưa push |
-| U14 | Giao diện thách đấu bằng mã, mời bạn (V2-18), `/moi/<mã>`, huy hiệu, gỡ nhãn "Sắp ra mắt" | Chưa làm |
+| U14 | Giao diện thách đấu bằng mã, mời bạn (V2-18), `/moi/<mã>`, huy hiệu, gỡ nhãn "Sắp ra mắt" | Xong 29/11, đã review và sửa, đã commit, chưa push |
 | A10 | Moov admin: mùa, chủ đề, bộ câu Đấu trường | Chưa làm |
 | B24 | Loại bài `CODE_GRID` (lập trình Robot) | Chưa làm |
 | U15 | Player khối lệnh (Blockly) | Chưa làm |

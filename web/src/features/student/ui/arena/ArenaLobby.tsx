@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useFormatter, useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNow } from '@/shared/useNow';
@@ -28,7 +29,7 @@ const MODES: ArenaMode[] = ['DUEL', 'GROUP'];
 
 /**
  * Sảnh Đấu trường (Figma V2-10): mùa và bậc của em, chủ đề, hai kiểu chơi (1 vs 1, Nhóm 4), nút Tìm trận và các trận gần đây. Xếp hàng rồi hỏi
- * trạng thái hàng chờ mỗi giây (api không đẩy trạng thái hàng chờ); có trận thì chuyển sang màn trận. Thách đấu bằng mã là bước kế tiếp (V2-18).
+ * trạng thái hàng chờ mỗi giây (api không đẩy trạng thái hàng chờ); có trận thì chuyển sang màn trận. Thách đấu bằng mã ở `/arena/challenge` (V2-18).
  */
 export function ArenaLobby() {
   const t = useTranslations('student.arena');
@@ -179,6 +180,10 @@ export function ArenaLobby() {
                 <SwordsIcon size={26} stroke={2.5} />
                 {t(mode === 'DUEL' ? 'findDuel' : 'findGroup')}
               </button>
+              <Link href="/arena/challenge" className={`mx-auto flex w-full max-w-[420px] touch-manipulation flex-col items-center rounded-[20px] bg-white/10 px-4 py-3 text-center transition-colors hover:bg-white/20 ${FOCUS_LIGHT}`}>
+                <span className="font-display text-base font-bold">{t('challengeLink')}</span>
+                <span className="text-sm text-site-night-text">{t('challengeLinkHint')}</span>
+              </Link>
             </>
           )}
         </div>

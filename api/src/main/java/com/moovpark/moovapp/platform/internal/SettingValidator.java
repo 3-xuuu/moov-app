@@ -92,6 +92,8 @@ final class SettingValidator {
             case "arena.challenge_creates_per_hour" -> integer(key, value, 1, 600);
             case "arena.challenge_joins_per_minute" -> integer(key, value, 1, 120);
             case "arena.challenge_keep_days" -> integer(key, value, 1, 90);
+            // Huy hiệu Chiến Thần Đấu Trường (U14): số trận thắng có điểm hạng trong một mùa.
+            case "arena.badge_wins" -> integer(key, value, 1, 1_000);
             // Mời bạn (B23).
             case "referral.energy" -> integer(key, value, 0, 1_000);
             case "referral.max_per_month" -> integer(key, value, 1, 1_000);

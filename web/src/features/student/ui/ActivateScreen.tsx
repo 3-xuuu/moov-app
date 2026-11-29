@@ -18,6 +18,7 @@ import { ArrowRightIcon } from './hub/icons';
 import { BTN_ORANGE, FOCUS } from './hub/styles';
 import { RetryNotice } from './RetryNotice';
 import { StudentLogin } from './StudentLogin';
+import { claimPendingReferral } from './referral';
 import { STUDENT_ME_KEY, useStudentMe } from './useStudentMe';
 
 type Activated = components['schemas']['Activated'];
@@ -95,6 +96,8 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
     mutationFn: () => api.post<Activated>('/api/student/activate', { code, acceptTerms: context.data ? agreed || !needsTerms : false }),
     onSuccess: (result) => {
       setDone(result);
+      // Link mời bạn (`/moi/<mã>`): dùng mã mời sau khi kích hoạt xong; kết quả không ảnh hưởng màn này.
+      void claimPendingReferral().then(() => queryClient.invalidateQueries({ queryKey: ['student', 'referrals'] }));
       void queryClient.invalidateQueries({ queryKey: ['student', 'activation'] });
       void queryClient.invalidateQueries({ queryKey: ['student', 'enrollments'] });
       void queryClient.invalidateQueries({ queryKey: ['student', 'home'] });

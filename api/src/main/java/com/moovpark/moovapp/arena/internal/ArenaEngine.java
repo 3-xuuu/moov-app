@@ -66,7 +66,7 @@ class ArenaEngine {
 
     /** Mọi setting Đấu trường cần ở tầng engine, đọc một lần và giữ vài giây. */
     record Tuning(LiveMatch.Rules rules, int questions, Map<Integer, int[]> deltas, int energyWin, int energyDraw, int energyLoss, int energyCap, int bandPoints, long widenNanos,
-                  long groupWaitNanos, int maxLive, long keepNanos, long queueIdleNanos) {
+                  long groupWaitNanos, int maxLive, long keepNanos, long queueIdleNanos, int badgeWins) {
     }
 
     private static final class Live {
@@ -476,7 +476,7 @@ class ArenaEngine {
                 LiveMatch.Standing standing = standings.get(seat);
                 outcomes.add(new ArenaStore.Outcome(standing, seat, deltas[seat], standing.answered() == 0 ? 0 : energy(standing.result(), live.tuning)));
             }
-            Map<UUID, LiveMatch.Saved> saved = store.finish(live.id, live.centerId, live.seasonId, outcomes, live.tuning.energyCap());
+            Map<UUID, LiveMatch.Saved> saved = store.finish(live.id, live.centerId, live.seasonId, outcomes, live.tuning.energyCap(), live.tuning.badgeWins());
             if (!saved.isEmpty()) {
                 live.match.applySaved(saved);
             } else {
@@ -575,7 +575,7 @@ class ArenaEngine {
                 settings.getInt("arena.energy_loss"), settings.getInt("arena.energy_daily_cap"), settings.getInt("arena.band_points"),
                 Duration.ofSeconds(settings.getInt("arena.widen_after_seconds")).toNanos(), Duration.ofSeconds(settings.getInt("arena.group_wait_seconds")).toNanos(),
                 settings.getInt("arena.max_live_players"), Duration.ofSeconds(settings.getInt("arena.result_keep_seconds")).toNanos(),
-                Duration.ofSeconds(settings.getInt("arena.queue_idle_seconds")).toNanos());
+                Duration.ofSeconds(settings.getInt("arena.queue_idle_seconds")).toNanos(), settings.getInt("arena.badge_wins"));
         cachedTuning = new CachedTuning(fresh, System.nanoTime());
         return fresh;
     }

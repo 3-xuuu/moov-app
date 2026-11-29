@@ -17,8 +17,8 @@ export function restoreArenaRules(before: Record<string, string>) {
   for (const key of ARENA_SETTINGS) setSetting(key, before[key]);
 }
 
-/** Em thứ hai ở CÙNG trung tâm của `studentWithCourse`: mã kích hoạt mới từ trang chủ trung tâm (`owner` vẫn đăng nhập). */
-export async function secondStudent(owner: Page, browser: Browser, slug: string, home: string): Promise<Page> {
+/** Em thứ hai ở CÙNG trung tâm của `studentWithCourse`: mã kích hoạt mới từ trang chủ trung tâm (`owner` vẫn đăng nhập). `referralCode` thì vào bằng link mời `/moi/<mã>` trước. */
+export async function secondStudent(owner: Page, browser: Browser, slug: string, home: string, referralCode?: string): Promise<Page> {
   const origin = new URL(owner.url()).origin;
   const courses = await (await owner.request.get(`${origin}/api/admin/courses`, { headers: { Origin: origin } })).json();
   const courseId = courses.items?.[0]?.id ?? courses[0]?.id;
@@ -30,6 +30,11 @@ export async function secondStudent(owner: Page, browser: Browser, slug: string,
   const [code] = availableCodes(slug);
   const email = `${unique('hs')}@example.com`;
   const page = await (await browser.newContext({ locale: 'vi-VN', viewport: owner.viewportSize() ?? { width: 390, height: 844 } })).newPage();
+  if (referralCode) {
+    // Link mời bạn: ghi cookie rồi chuyển tới trang kích hoạt.
+    await page.goto(`${home}/moi/${referralCode}`);
+    await expect(page).toHaveURL(/\/activate$/);
+  }
   await page.goto(`${home}/activate?code=${code}`);
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByRole('button', { name: 'Gửi mã' }).click();

@@ -355,7 +355,7 @@ class ArenaIT {
         UUID anyCenter = centerA;
         UUID season = jdbc.queryForObject("SELECT season_id FROM arena_matches WHERE id = ?", UUID.class, match);
         List<ArenaStore.Outcome> again = List.of(new ArenaStore.Outcome(new LiveMatch.Standing(anna.studentId(), 0, 500, 3, 3, 1, "WIN"), 0, 25, 20));
-        assertThat(store.finish(match, anyCenter, season, again, 100)).isEmpty();
+        assertThat(store.finish(match, anyCenter, season, again, 100, 1000)).isEmpty();
         assertThat(rating(anna)).isEqualTo(25);
         assertThat(energyBalance(anna)).isEqualTo(20);
         engine.tick();
@@ -528,10 +528,10 @@ class ArenaIT {
         UUID second = liveMatchRow();
         UUID season = jdbc.queryForObject("SELECT season_id FROM arena_matches WHERE id = ?", UUID.class, first);
         ArenaStore.Outcome win = outcome(anna, 20);
-        Map<UUID, LiveMatch.Saved> saved = store.finish(first, centerA, season, List.of(win), 8);
+        Map<UUID, LiveMatch.Saved> saved = store.finish(first, centerA, season, List.of(win), 8, 1000);
         assertThat(saved.get(anna.studentId()).energy()).isEqualTo(8);
         // Trận thứ hai trong ngày: đã chạm trần.
-        assertThat(store.finish(second, centerA, season, List.of(outcome(anna, 20)), 8).get(anna.studentId()).energy()).isZero();
+        assertThat(store.finish(second, centerA, season, List.of(outcome(anna, 20)), 8, 1000).get(anna.studentId()).energy()).isZero();
         assertThat(energyBalance(anna)).isEqualTo(8);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM energy_ledger WHERE kind = 'ARENA' AND student_id = ?", Integer.class, anna.studentId())).isEqualTo(1);
 
@@ -582,6 +582,31 @@ class ArenaIT {
         int manyBoard = QueryCounter.count(() -> get("/api/student/arena/board", anna, "a").andExpect(status().isOk()));
         assertThat(many).isEqualTo(few);
         assertThat(manyBoard).isEqualTo(fewBoard);
+    }
+
+    @Test
+    void theArenaChampionBadgeGoesToAWinnerOfARankedMatchOnlyOnceTheSeasonWinsReachTheSetting() throws Exception {
+        setting("arena.badge_wins", "2");
+        UUID season = jdbc.queryForObject("SELECT id FROM arena_seasons WHERE name = 'Mùa 1'", UUID.class);
+        for (int round = 1; round <= 2; round++) {
+            UUID match = startDuel();
+            List<Integer> correct = correctOptions(match);
+            for (int q = 1; q <= 3; q++) {
+                // Anna đúng hết, Bob sai hết: Anna thắng.
+                answer(anna, match, q, correct.get(q - 1)).andExpect(status().isNoContent());
+                answer(bob, match, q, (correct.get(q - 1) + 1) % 4).andExpect(status().isNoContent());
+                advance(1);
+            }
+            awaitSaved(match);
+            // Thắng lần đầu (1 < 2): chưa có huy hiệu. Thắng lần hai: có, scope là id mùa; người thua không có.
+            assertThat(badges("ARENA_CHAMPION")).isEqualTo(round == 1 ? 0 : 1);
+        }
+        assertThat(jdbc.queryForObject("SELECT scope FROM student_badges WHERE badge = 'ARENA_CHAMPION'", String.class)).isEqualTo(season.toString());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM student_badges WHERE badge = 'ARENA_CHAMPION' AND student_id = ?", Long.class, bob.studentId())).isZero();
+    }
+
+    private long badges(String badge) {
+        return jdbc.queryForObject("SELECT count(*) FROM student_badges WHERE badge = ?", Long.class, badge);
     }
 
     // ── SSE ──────────────────────────────────────────────────────────────────
@@ -755,7 +780,7 @@ class ArenaIT {
 
     private void resetSettings() {
         Map<String, String> defaults = Map.of("arena.questions_per_match", "10", "arena.countdown_seconds", "3", "arena.reveal_seconds", "2", "arena.max_live_players", "200",
-                "arena.energy_daily_cap", "100");
+                "arena.energy_daily_cap", "100", "arena.badge_wins", "10");
         defaults.forEach((key, value) -> jdbc.update("UPDATE platform_settings SET value = CAST(? AS jsonb) WHERE key = ?", value, key));
         engine.refreshSettings();
     }

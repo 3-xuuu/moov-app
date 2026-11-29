@@ -15,12 +15,17 @@ export type ArenaTier = components['schemas']['ArenaTierView'];
 export type ArenaPlayer = components['schemas']['ArenaPlayerView'];
 export type ArenaResultRow = components['schemas']['ArenaResultRow'];
 export type ArenaRecent = components['schemas']['ArenaRecentView'];
+export type ArenaChallenge = components['schemas']['ArenaChallengeView'];
+type ArenaChallengeState = components['schemas']['ArenaChallengeState'];
+export type Referrals = components['schemas']['ReferralView'];
 
 export type ArenaMode = 'DUEL' | 'GROUP';
 
 const LOBBY_KEY = [...ARENA_KEY, 'lobby'] as const;
 const QUEUE_KEY = [...ARENA_KEY, 'queue'] as const;
 const BOARD_KEY = [...ARENA_KEY, 'board'] as const;
+const CHALLENGE_KEY = [...ARENA_KEY, 'challenge'] as const;
+const REFERRALS_KEY = ['student', 'referrals'] as const;
 
 /** Lựa chọn lần xếp hàng gần nhất (chủ đề và kiểu) để "Đấu lại" và để sảnh nhớ lựa chọn. Chỉ trên máy này; không có thì dùng mặc định. */
 const LAST_KEY = 'moov.arena.last';
@@ -88,6 +93,44 @@ export function useLeaveQueue() {
     mutationFn: () => api.del<ArenaQueue>('/api/student/arena/queue'),
     onSuccess: (queue) => queryClient.setQueryData(QUEUE_KEY, queue),
   });
+}
+
+/**
+ * Thách đấu bằng mã đang mở của em (`challenge` null nếu không có). Hỏi mỗi giây khi còn thách đấu chưa có trận (chờ bạn nhập mã, chờ cả hai
+ * sẵn sàng, hoặc trận đang dựng); ngừng khi không có thách đấu hay đã có `matchId`. Không giữ bản cũ khi rời màn (như hàng chờ): thách đấu đã xong
+ * mà còn trong bộ nhớ đệm sẽ làm màn mở lại thấy trạng thái cũ.
+ */
+export function useArenaChallenge() {
+  const me = useStudentMe();
+  return useQuery({
+    queryKey: CHALLENGE_KEY,
+    queryFn: () => api.get<ArenaChallengeState>('/api/student/arena/challenges/current'),
+    enabled: !!me.data,
+    refetchInterval: (query) => {
+      const challenge = query.state.data?.challenge;
+      return challenge && !challenge.matchId ? 1000 : false;
+    },
+    gcTime: 0,
+    retry: false,
+  });
+}
+
+/** Tạo, vào, sẵn sàng, rời thách đấu: mỗi lệnh trả trạng thái mới, đặt thẳng vào bộ nhớ đệm. Lỗi (CHALLENGE_NOT_FOUND, CHALLENGE_FULL...) để màn tự hiện theo `code`. */
+export function useChallengeActions() {
+  const queryClient = useQueryClient();
+  const store = (state: ArenaChallengeState) => queryClient.setQueryData(CHALLENGE_KEY, state);
+  return {
+    create: useMutation({ mutationFn: (topic: string) => api.post<ArenaChallengeState>('/api/student/arena/challenges', { topic }), onSuccess: store }),
+    join: useMutation({ mutationFn: (code: string) => api.post<ArenaChallengeState>('/api/student/arena/challenges/join', { code }), onSuccess: store }),
+    ready: useMutation({ mutationFn: () => api.post<ArenaChallengeState>('/api/student/arena/challenges/current/ready'), onSuccess: store }),
+    leave: useMutation({ mutationFn: () => api.del<ArenaChallengeState>('/api/student/arena/challenges/current'), onSuccess: store }),
+  };
+}
+
+/** Mã mời, số lượt trong tháng và danh sách bạn đã mời (chỉ biệt danh và trạng thái). Chỉ cần đăng nhập. */
+export function useReferrals() {
+  const me = useStudentMe();
+  return useQuery({ queryKey: REFERRALS_KEY, queryFn: () => api.get<Referrals>('/api/student/referrals'), enabled: !!me.data, staleTime: 15_000 });
 }
 
 /** Bảng tuần (điểm hạng kiếm được trong tuần). `enabled` false khi trung tâm tắt bảng xếp hạng. */

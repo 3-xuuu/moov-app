@@ -187,7 +187,16 @@
     "ARENA_ALREADY_ANSWERED": "You already answered this question.",
     "ARENA_QUESTION_NOT_OPEN": "This question is not open yet or already closed.",
     "ARENA_OPTION_INVALID": "Invalid choice.",
-    "ARENA_MATCH_NOT_FOUND": "We can't find this match."
+    "ARENA_MATCH_NOT_FOUND": "We can't find this match.",
+    "CHALLENGE_NOT_FOUND": "Challenge not found. Check the code and try again.",
+    "CHALLENGE_OWN": "This is your own challenge. Send the code to your friend.",
+    "CHALLENGE_FULL": "Someone else has already joined this challenge.",
+    "REFERRAL_CODE_INVALID": "That invite code is not valid.",
+    "REFERRAL_SELF": "You can't invite yourself.",
+    "REFERRAL_ALREADY_USED": "You have already used an invite code at this center.",
+    "REFERRAL_CYCLE": "You already invited this friend, so they can't invite you back.",
+    "REFERRAL_LIMIT": "This friend has used all their invites for this month.",
+    "REFERRAL_TOO_LATE": "You have already started learning, so you can't use an invite code now."
   },
   "platform": {
     "title": "Moov App",
@@ -626,7 +635,9 @@
       "notificationsUnread": "{count} unread",
       "sound": "Sound effects",
       "leaderboard": "Leaderboard",
-      "leaderboardHint": "See where you rank this week"
+      "leaderboardHint": "See where you rank this week",
+      "refer": "Invite a friend",
+      "referHint": "You both get energy"
     },
     "map": {
       "path": "Learning path",
@@ -840,6 +851,10 @@
       "WEEK_TOP3": {
         "name": "Weekly top 3",
         "how": "Finish in the top 3 of the leaderboard for a week"
+      },
+      "ARENA_CHAMPION": {
+        "name": "Arena Champion",
+        "how": "Win enough ranked matches in one Arena season"
       }
     },
     "quests": {
@@ -1033,7 +1048,42 @@
       "playHere": "Play here",
       "joining": "Joining the match…",
       "reconnecting": "Connection lost, reconnecting…",
-      "saveFailedNote": "We couldn't save this match, so there is no rating change or reward. Try another match."
+      "saveFailedNote": "We couldn't save this match, so there is no rating change or reward. Try another match.",
+      "challengeLink": "Challenge a friend with a code",
+      "challengeLinkHint": "Send a code to a friend at your center, play a friendly match",
+      "challenge": {
+        "title": "Challenge a friend",
+        "back": "Back to Arena",
+        "createTitle": "Challenge one friend",
+        "createText": "Send the code to your friend. They enter it in the Arena under Challenge a friend.",
+        "topic": "Match topic",
+        "create": "Create challenge code",
+        "codeLabel": "Your challenge code",
+        "expires": "Code expires in {count, plural, one {# minute} other {# minutes}}",
+        "expired": "Code expired",
+        "copy": "Copy code",
+        "copied": "Copied",
+        "share": "Send to a friend",
+        "shareText": "Moov challenge! Open the Arena, choose Challenge a friend and enter code {code}.",
+        "joinTitle": "Did a friend send you a code?",
+        "joinText": "Enter their 6-character code to join the challenge.",
+        "joinLabel": "Challenge code",
+        "join": "Join challenge",
+        "waiting": "Waiting for your friend to enter the code…",
+        "opponentJoined": "{name} accepted!",
+        "joinedMine": "You joined {name}'s challenge.",
+        "readyText": "The match starts when both of you are ready.",
+        "ready": "Ready",
+        "youReady": "You are ready. Waiting for {name}…",
+        "otherReady": "{name} is ready.",
+        "starting": "Starting the match…",
+        "leaveCreator": "Cancel challenge",
+        "leaveOpponent": "Leave challenge",
+        "friendlyNote": "Friendly match: no rank points and no energy reward.",
+        "level": "Level {level}",
+        "needNickname": "Set a nickname in the Arena lobby first.",
+        "toLobby": "Go to lobby"
+      }
     },
     "vocab": {
       "title": "Vocabulary notebook",
@@ -1278,6 +1328,26 @@
         "copied": "Copied",
         "emailed": "We emailed the link to your parents."
       }
+    },
+    "refer": {
+      "title": "Invite a friend to learn",
+      "back": "Back",
+      "text": "Your friend needs an activation code from your center. When they finish their first lesson, you both get a reward.",
+      "reward": "+{energy} energy for each of you",
+      "linkLabel": "Your invite link",
+      "copy": "Copy",
+      "copied": "Copied",
+      "share": "Send to a friend",
+      "shareText": "Come learn with me on Moov!",
+      "usage": "You have used {used}/{max} invites this month",
+      "invitedTitle": "Friends you invited · {count}",
+      "empty": "You haven't invited anyone yet.",
+      "unnamed": "No nickname yet",
+      "status": {
+        "PENDING": "Waiting for them to finish their first lesson",
+        "COMPLETED": "Finished first lesson · you both got the reward"
+      },
+      "signedOut": "You are not signed in. Go to the home page to sign in."
     }
   },
   "moovAdmin": {
@@ -3259,7 +3329,6 @@
       "world8Sub": "Languages · PET",
       "gameTitle": "Finish a lesson, the world grows a little",
       "gameLead": "Every exercise type is a mini-game. Keep your daily streak, earn badges, compete with your class.",
-      "soon": "Coming soon",
       "game1Title": "Adventure map",
       "game1Body": "Each lesson is a step on the path. Moov the robot comes along.",
       "game1Alt": "Jungle map with the lesson path",

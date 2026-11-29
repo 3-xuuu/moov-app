@@ -46,7 +46,7 @@ class Gamification {
 
     /** Luật mở huy hiệu viết ở đây (plan mục 4.9). Tên là giá trị lưu trong {@code student_badges.badge}. */
     enum Badge {
-        FIRST_ACTIVITY, STREAK_3, STREAK_7, STREAK_30, COURSE_25, COURSE_50, COURSE_100, EXAM_PERFECT, WEEK_TOP3
+        FIRST_ACTIVITY, STREAK_3, STREAK_7, STREAK_30, COURSE_25, COURSE_50, COURSE_100, EXAM_PERFECT, WEEK_TOP3, ARENA_CHAMPION
     }
 
     /**

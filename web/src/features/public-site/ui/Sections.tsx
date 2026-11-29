@@ -181,10 +181,7 @@ export async function GameCards() {
       <article className={card}>
         <img src="/site/arena-wide.webp" alt={t('game3Alt')} width={720} height={405} loading="lazy" className="h-[200px] w-full object-cover" />
         <div className={body}>
-          <h3 className={`${title} flex items-center justify-between gap-2`}>
-            {t('game3Title')}
-            <Soon>{t('soon')}</Soon>
-          </h3>
+          <h3 className={title}>{t('game3Title')}</h3>
           <p className={text}>{t('game3Body')}</p>
         </div>
       </article>

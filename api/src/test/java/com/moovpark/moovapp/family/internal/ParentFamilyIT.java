@@ -141,7 +141,7 @@ class ParentFamilyIT {
                 .andExpect(jsonPath("$.accuracy.percent").value(83)).andExpect(jsonPath("$.accuracy.scored").value(6)).andExpect(jsonPath("$.accuracy.previousPercent").value(50))
                 .andExpect(jsonPath("$.courses.length()").value(1)).andExpect(jsonPath("$.courses[0].title").value("Starters")).andExpect(jsonPath("$.courses[0].percent").value(100))
                 .andExpect(jsonPath("$.courses[0].lessonsDone").value(2)).andExpect(jsonPath("$.courses[0].expired").value(false)).andExpect(jsonPath("$.courses[0].daysLeft").value(30))
-                .andExpect(jsonPath("$.badges.opened").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1))).andExpect(jsonPath("$.badges.total").value(9))
+                .andExpect(jsonPath("$.badges.opened").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1))).andExpect(jsonPath("$.badges.total").value(10))
                 .andExpect(jsonPath("$.garden.percent").value(100)).andExpect(jsonPath("$.garden.stage").value(5));
         overview(anna, 7).andExpect(jsonPath("$.minutes.length()").value(7)).andExpect(jsonPath("$.totalMinutes").value(19)).andExpect(jsonPath("$.previousMinutes").value(0))
                 .andExpect(jsonPath("$.minutes[6].minutes").value(9)).andExpect(jsonPath("$.minutes[5].minutes").value(10)).andExpect(jsonPath("$.minutes[0].minutes").value(0));

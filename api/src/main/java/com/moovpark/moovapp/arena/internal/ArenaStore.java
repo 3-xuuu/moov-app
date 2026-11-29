@@ -3,6 +3,7 @@ package com.moovpark.moovapp.arena.internal;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.learning.BadgeGrants;
 import com.moovpark.moovapp.learning.EnergyGrants;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -51,11 +52,13 @@ class ArenaStore {
     private final JdbcClient jdbc;
     private final ObjectMapper json;
     private final EnergyGrants grants;
+    private final BadgeGrants badges;
 
-    ArenaStore(JdbcClient jdbc, ObjectMapper json, EnergyGrants grants) {
+    ArenaStore(JdbcClient jdbc, ObjectMapper json, EnergyGrants grants, BadgeGrants badges) {
         this.jdbc = jdbc;
         this.json = json;
         this.grants = grants;
+        this.badges = badges;
     }
 
     @Transactional(readOnly = true)
@@ -143,7 +146,7 @@ class ArenaStore {
      * @return điểm hạng sau trận và năng lượng thật sự cộng của từng em; rỗng nếu trận đã được lưu hay bị bỏ trước đó
      */
     @Transactional
-    Map<UUID, LiveMatch.Saved> finish(UUID matchId, UUID centerId, UUID seasonId, List<Outcome> outcomes, int dailyCap) {
+    Map<UUID, LiveMatch.Saved> finish(UUID matchId, UUID centerId, UUID seasonId, List<Outcome> outcomes, int dailyCap, int badgeWins) {
         // Trận giao hữu: chỉ ghi kết quả, không đụng điểm hạng và năng lượng (xem V63). Cờ nằm ở dòng trận, không ở người gọi: người gọi không thể quên.
         boolean ranked = Boolean.TRUE.equals(jdbc.sql("SELECT ranked FROM arena_matches WHERE id = :id").param("id", matchId).query(Boolean.class).optional().orElse(true));
         int claimed = jdbc.sql("UPDATE arena_matches SET status = 'DONE', finished_at = now() WHERE id = :id AND status = 'LIVE'").param("id", matchId).update();
@@ -168,15 +171,21 @@ class ArenaStore {
                 saved.put(studentId, new LiveMatch.Saved(standing.ratingBefore(), 0));
                 continue;
             }
-            int after = jdbc.sql("""
+            int[] standingAfter = jdbc.sql("""
                             INSERT INTO arena_ratings (student_id, center_id, season_id, rating, wins, losses, draws)
                             VALUES (:student, :center, :season, GREATEST(0, :delta), :wins, :losses, :draws)
                             ON CONFLICT (student_id, center_id, season_id) DO UPDATE SET
                                 rating = GREATEST(0, arena_ratings.rating + :delta),
                                 wins = arena_ratings.wins + :wins, losses = arena_ratings.losses + :losses, draws = arena_ratings.draws + :draws, updated_at = now()
-                            RETURNING rating""")
+                            RETURNING rating, wins""")
                     .param("student", studentId).param("center", centerId).param("season", seasonId).param("delta", outcome.ratingDelta())
-                    .param("wins", win ? 1 : 0).param("losses", !win && !draw ? 1 : 0).param("draws", draw ? 1 : 0).query(Integer.class).single();
+                    .param("wins", win ? 1 : 0).param("losses", !win && !draw ? 1 : 0).param("draws", draw ? 1 : 0)
+                    .query((rs, i) -> new int[] {rs.getInt("rating"), rs.getInt("wins")}).single();
+            int after = standingAfter[0];
+            // Huy hiệu theo số trận thắng CÓ ĐIỂM HẠNG của mùa (cột `wins` vừa cộng ở trên; trận giao hữu không vào đây). `award` bỏ qua nếu đã có.
+            if (win && standingAfter[1] >= badgeWins) {
+                badges.award(studentId, centerId, BadgeGrants.Badge.ARENA_CHAMPION, seasonId.toString());
+            }
             int energy = grants.grantCapped(studentId, centerId, EnergyGrants.Source.ARENA, "arena:" + matchId + ":" + studentId, outcome.energyWanted(), dailyCap);
             jdbc.sql("""
                             INSERT INTO arena_match_players (match_id, student_id, seat, score, correct_count, placement, result, rating_before, rating_after, energy)

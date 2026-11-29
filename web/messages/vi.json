@@ -187,7 +187,16 @@
     "ARENA_ALREADY_ANSWERED": "Em đã trả lời câu này rồi.",
     "ARENA_QUESTION_NOT_OPEN": "Câu hỏi này chưa mở hoặc đã đóng.",
     "ARENA_OPTION_INVALID": "Lựa chọn không hợp lệ.",
-    "ARENA_MATCH_NOT_FOUND": "Không tìm thấy trận này."
+    "ARENA_MATCH_NOT_FOUND": "Không tìm thấy trận này.",
+    "CHALLENGE_NOT_FOUND": "Không tìm thấy thách đấu. Kiểm tra lại mã nhé.",
+    "CHALLENGE_OWN": "Đây là thách đấu của chính em. Gửi mã cho bạn nhé.",
+    "CHALLENGE_FULL": "Thách đấu này đã có bạn khác vào.",
+    "REFERRAL_CODE_INVALID": "Mã mời không đúng.",
+    "REFERRAL_SELF": "Em không tự mời chính mình được.",
+    "REFERRAL_ALREADY_USED": "Em đã dùng một mã mời ở trung tâm này rồi.",
+    "REFERRAL_CYCLE": "Bạn này đã được em mời rồi, nên không mời lại em được.",
+    "REFERRAL_LIMIT": "Bạn này đã mời đủ số lượt trong tháng này.",
+    "REFERRAL_TOO_LATE": "Em đã học rồi nên không dùng mã mời được nữa."
   },
   "platform": {
     "title": "Moov App",
@@ -626,7 +635,9 @@
       "notificationsUnread": "{count} thông báo chưa đọc",
       "sound": "Âm thanh hiệu ứng",
       "leaderboard": "Bảng xếp hạng",
-      "leaderboardHint": "Xem em đứng thứ mấy tuần này"
+      "leaderboardHint": "Xem em đứng thứ mấy tuần này",
+      "refer": "Rủ bạn cùng học",
+      "referHint": "Cả hai cùng nhận năng lượng"
     },
     "map": {
       "path": "Đường học",
@@ -840,6 +851,10 @@
       "WEEK_TOP3": {
         "name": "Top 3 tuần",
         "how": "Đứng trong top 3 bảng xếp hạng của một tuần"
+      },
+      "ARENA_CHAMPION": {
+        "name": "Chiến Thần Đấu Trường",
+        "how": "Thắng đủ số trận có điểm hạng trong một mùa Đấu trường"
       }
     },
     "quests": {
@@ -1033,7 +1048,42 @@
       "playHere": "Chơi ở đây",
       "joining": "Đang vào trận…",
       "reconnecting": "Mất kết nối, đang nối lại…",
-      "saveFailedNote": "Không lưu được kết quả trận này nên không có điểm hạng và phần thưởng. Em thử trận khác nhé."
+      "saveFailedNote": "Không lưu được kết quả trận này nên không có điểm hạng và phần thưởng. Em thử trận khác nhé.",
+      "challengeLink": "Thách đấu bạn bằng mã",
+      "challengeLinkHint": "Gửi mã cho một bạn cùng trung tâm, đấu giao hữu",
+      "challenge": {
+        "title": "Thách đấu bạn",
+        "back": "Về Đấu trường",
+        "createTitle": "Thách đấu một bạn",
+        "createText": "Gửi mã cho bạn. Bạn nhập ở Đấu trường, mục Thách đấu bạn.",
+        "topic": "Chủ đề trận",
+        "create": "Tạo mã thách đấu",
+        "codeLabel": "Mã thách đấu của em",
+        "expires": "Mã hết hạn sau {count, plural, other {# phút}}",
+        "expired": "Mã đã hết hạn",
+        "copy": "Sao chép mã",
+        "copied": "Đã sao chép",
+        "share": "Gửi cho bạn",
+        "shareText": "Thách đấu Moov! Vào Đấu trường, chọn Thách đấu bạn rồi nhập mã {code}.",
+        "joinTitle": "Bạn gửi mã cho em?",
+        "joinText": "Nhập mã 6 ký tự của bạn để vào thách đấu.",
+        "joinLabel": "Mã thách đấu",
+        "join": "Vào thách đấu",
+        "waiting": "Đang chờ bạn nhập mã…",
+        "opponentJoined": "{name} đã nhận lời!",
+        "joinedMine": "Em đã vào thách đấu của {name}.",
+        "readyText": "Trận bắt đầu khi cả hai sẵn sàng.",
+        "ready": "Sẵn sàng",
+        "youReady": "Em đã sẵn sàng. Đang chờ {name}…",
+        "otherReady": "{name} đã sẵn sàng.",
+        "starting": "Đang vào trận…",
+        "leaveCreator": "Huỷ thách đấu",
+        "leaveOpponent": "Rời thách đấu",
+        "friendlyNote": "Trận giao hữu: không đổi điểm hạng và không có thưởng năng lượng.",
+        "level": "Cấp {level}",
+        "needNickname": "Em cần đặt biệt danh ở sảnh Đấu trường trước.",
+        "toLobby": "Về sảnh"
+      }
     },
     "vocab": {
       "title": "Sổ tay từ vựng",
@@ -1278,6 +1328,26 @@
         "copied": "Đã sao chép",
         "emailed": "Đã gửi link tới email của bố mẹ."
       }
+    },
+    "refer": {
+      "title": "Rủ bạn cùng học",
+      "back": "Quay lại",
+      "text": "Bạn cần mã kích hoạt từ trung tâm của em. Khi bạn học xong bài đầu tiên, cả hai cùng nhận thưởng.",
+      "reward": "+{energy} năng lượng cho mỗi bạn",
+      "linkLabel": "Link mời của em",
+      "copy": "Sao chép",
+      "copied": "Đã sao chép",
+      "share": "Gửi cho bạn",
+      "shareText": "Vào học cùng mình ở Moov nhé!",
+      "usage": "Tháng này em đã dùng {used}/{max} lượt mời",
+      "invitedTitle": "Bạn đã mời · {count}",
+      "empty": "Em chưa mời bạn nào.",
+      "unnamed": "Bạn chưa đặt biệt danh",
+      "status": {
+        "PENDING": "Đang chờ bạn học bài đầu tiên",
+        "COMPLETED": "Đã học bài đầu · cả hai đã nhận thưởng"
+      },
+      "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập."
     }
   },
   "moovAdmin": {
@@ -3259,7 +3329,6 @@
       "world8Sub": "Ngoại ngữ · PET",
       "gameTitle": "Học xong một bài, thế giới lớn thêm một chút",
       "gameLead": "Mỗi dạng bài là một mini-game. Giữ chuỗi ngày học, nhận huy hiệu, thi đua trong lớp.",
-      "soon": "Sắp ra mắt",
       "game1Title": "Bản đồ phiêu lưu",
       "game1Body": "Mỗi bài là một bậc trên lộ trình. Robot Moov đi cùng em.",
       "game1Alt": "Bản đồ rừng với lộ trình các bài học",

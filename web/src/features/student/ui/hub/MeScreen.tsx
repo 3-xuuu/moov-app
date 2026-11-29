@@ -40,6 +40,7 @@ export function MeScreen({ center }: { center: { name: string; logoUrl: string |
       <NotificationsLink />
       <ShopLink />
       <LeaderboardLink />
+      <ReferLink />
       <VocabLink />
       <ParentLink />
       <CentersSection />
@@ -99,6 +100,20 @@ function LeaderboardLink() {
       <span className="min-w-0 flex-1">
         <span className="block font-display text-base font-bold text-site-ink">{t('leaderboard')}</span>
         <span className="block text-sm text-site-muted">{t('leaderboardHint')}</span>
+      </span>
+      <ChevronRightIcon size={20} />
+    </Link>
+  );
+}
+
+function ReferLink() {
+  const t = useTranslations('student.me');
+  return (
+    <Link href="/refer" className={`flex items-center gap-3 p-4 ${CARD} ${FOCUS}`}>
+      <img src="/site/chest.webp" alt="" width={44} height={44} className="size-11 shrink-0 object-contain" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-base font-bold text-site-ink">{t('refer')}</span>
+        <span className="block text-sm text-site-muted">{t('referHint')}</span>
       </span>
       <ChevronRightIcon size={20} />
     </Link>

@@ -44,6 +44,7 @@ export const BADGES = [
   { id: 'COURSE_100', image: '/site/badge-trophy.webp' },
   { id: 'EXAM_PERFECT', image: '/site/badge-energy.webp' },
   { id: 'WEEK_TOP3', image: '/site/badge-trophy.webp' },
+  { id: 'ARENA_CHAMPION', image: '/site/badge-trophy.webp' },
 ] as const;
 
 export type BadgeId = (typeof BADGES)[number]['id'];
