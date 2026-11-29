@@ -49,7 +49,15 @@ class ArenaEngine {
     private static final Duration SSE_TIMEOUT = Duration.ofMinutes(15);
 
     /** Một em đang xếp hàng. {@code rating} đọc lúc vào hàng (mùa hiện tại). */
-    record Waiting(UUID studentId, UUID centerId, ArenaStore.Topic topic, LiveMatch.Mode mode, int rating, String nickname, int level, long enqueuedAt) {
+    /** @param enqueuedAt lúc vào hàng (mốc tính thời gian chờ); @param lastSeen lần cuối máy khách của em còn hỏi trạng thái hàng chờ (mục im lặng quá {@code arena.queue_idle_seconds} bị loại) */
+    record Waiting(UUID studentId, UUID centerId, ArenaStore.Topic topic, LiveMatch.Mode mode, int rating, String nickname, int level, long enqueuedAt, long lastSeen) {
+        Waiting(UUID studentId, UUID centerId, ArenaStore.Topic topic, LiveMatch.Mode mode, int rating, String nickname, int level, long enqueuedAt) {
+            this(studentId, centerId, topic, mode, rating, nickname, level, enqueuedAt, enqueuedAt);
+        }
+
+        Waiting seen(long now) {
+            return new Waiting(studentId, centerId, topic, mode, rating, nickname, level, enqueuedAt, now);
+        }
     }
 
     /** Trạng thái hàng chờ của một em: IDLE, WAITING (chưa có trận) hoặc MATCHED (có trận, mở {@code matchId}). */
@@ -58,7 +66,7 @@ class ArenaEngine {
 
     /** Mọi setting Đấu trường cần ở tầng engine, đọc một lần và giữ vài giây. */
     record Tuning(LiveMatch.Rules rules, int questions, Map<Integer, int[]> deltas, int energyWin, int energyDraw, int energyLoss, int energyCap, int bandPoints, long widenNanos,
-                  long groupWaitNanos, int maxLive, long keepNanos) {
+                  long groupWaitNanos, int maxLive, long keepNanos, long queueIdleNanos) {
     }
 
     private static final class Live {
@@ -190,6 +198,8 @@ class ArenaEngine {
             if (existing == null && waiting.size() + playing.size() >= t.maxLive()) {
                 throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "ARENA_BUSY", "Đấu trường đang đông. Em thử lại sau một chút nhé.");
             }
+            // Yêu cầu mới thay yêu cầu cũ: gỡ trước khi đặt, nếu không LinkedHashMap giữ chỗ cũ của em ở đầu hàng dù mốc chờ đã tính lại.
+            waiting.remove(studentId);
             waiting.put(studentId, new Waiting(studentId, centerId, topic, mode, rating, nickname, level, now));
             return new QueueState("WAITING", null, 0);
         }
@@ -249,6 +259,8 @@ class ArenaEngine {
         if (entry == null || !entry.centerId().equals(centerId)) {
             return new QueueState("IDLE", null, 0);
         }
+        // Máy khách hỏi trạng thái mỗi giây khi đang chờ: đó là tín hiệu "còn ở đó". Đóng tab hay mất mạng thì im lặng và bị loại khỏi hàng ở nhịp ghép trận.
+        waiting.replace(studentId, entry.seen(now));
         return new QueueState("WAITING", null, Math.max(0, (now - entry.enqueuedAt()) / 1_000_000_000L));
     }
 
@@ -354,6 +366,8 @@ class ArenaEngine {
     private List<Pending> matchmake(long now, Tuning t) {
         List<Pending> pending = new ArrayList<>();
         synchronized (queueLock) {
+            // Loại mục đã im lặng (đóng tab, sập trình duyệt, mất mạng): không để một người vắng mặt bị ghép vào trận (đối thủ chờ một người không có ở đó, và người vắng mặt bị tính thua).
+            waiting.values().removeIf(entry -> now - entry.lastSeen() > t.queueIdleNanos());
             if (waiting.size() < 2) {
                 return pending;
             }
@@ -465,11 +479,19 @@ class ArenaEngine {
             Map<UUID, LiveMatch.Saved> saved = store.finish(live.id, live.centerId, live.seasonId, outcomes, live.tuning.energyCap());
             if (!saved.isEmpty()) {
                 live.match.applySaved(saved);
+            } else {
+                // Trận đã bị đánh dấu xong từ trước (câu chiếm không thắng): không có kết quả nào để báo.
+                live.match.markSaveFailed();
             }
         } catch (RuntimeException e) {
             // Kết quả không lưu được: trận không có tác dụng gì (không điểm hạng, không năng lượng). Ảnh chụp cuối vẫn gửi (saved = false).
             log.error("Không lưu được kết quả trận Đấu trường {}", live.id, e);
-            store.abandon(live.id);
+            live.match.markSaveFailed();
+            try {
+                store.abandon(live.id);
+            } catch (RuntimeException abandonFailure) {
+                log.error("Không đánh dấu được trận {} là ABANDONED", live.id, abandonFailure);
+            }
         } finally {
             // Nhả các em TRƯỚC khi gửi ảnh chụp cuối: máy khách thấy kết quả là đã vào hàng lại được.
             live.match.studentIds().forEach(student -> release(student, live.id));
@@ -552,7 +574,8 @@ class ArenaEngine {
         Tuning fresh = new Tuning(rules, settings.getInt("arena.questions_per_match"), deltas, settings.getInt("arena.energy_win"), settings.getInt("arena.energy_draw"),
                 settings.getInt("arena.energy_loss"), settings.getInt("arena.energy_daily_cap"), settings.getInt("arena.band_points"),
                 Duration.ofSeconds(settings.getInt("arena.widen_after_seconds")).toNanos(), Duration.ofSeconds(settings.getInt("arena.group_wait_seconds")).toNanos(),
-                settings.getInt("arena.max_live_players"), Duration.ofSeconds(settings.getInt("arena.result_keep_seconds")).toNanos());
+                settings.getInt("arena.max_live_players"), Duration.ofSeconds(settings.getInt("arena.result_keep_seconds")).toNanos(),
+                Duration.ofSeconds(settings.getInt("arena.queue_idle_seconds")).toNanos());
         cachedTuning = new CachedTuning(fresh, System.nanoTime());
         return fresh;
     }

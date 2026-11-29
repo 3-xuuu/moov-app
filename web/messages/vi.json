@@ -174,7 +174,20 @@
     "REQUEST_ID_REUSED": "Yêu cầu bị trùng, hãy thử lại.",
     "LINK_NOT_FOUND": "Link trả tiền không đúng.",
     "LINK_EXPIRED": "Link đã hết hạn. Hãy nhờ con tạo link mới.",
-    "LINK_USED": "Link này đã được thanh toán rồi."
+    "LINK_USED": "Link này đã được thanh toán rồi.",
+    "NICKNAME_REQUIRED": "Em cần đặt biệt danh trước khi vào Đấu trường.",
+    "ARENA_NO_SEASON": "Đấu trường đang nghỉ giữa hai mùa.",
+    "ARENA_TOPIC_NOT_FOUND": "Chủ đề này không còn nữa. Chọn chủ đề khác nhé.",
+    "ARENA_TOPIC_EMPTY": "Chủ đề này chưa đủ câu hỏi để thi đấu. Chọn chủ đề khác nhé.",
+    "ARENA_MODE_INVALID": "Kiểu chơi không hợp lệ.",
+    "ARENA_IN_MATCH": "Em đang trong một trận đấu.",
+    "ARENA_IN_CHALLENGE": "Em đang có một thách đấu bằng mã. Rời thách đấu đó trước khi tìm trận.",
+    "ARENA_BUSY": "Đấu trường đang quá đông. Thử lại sau ít phút nhé.",
+    "ARENA_ANSWER_LATE": "Hết giờ rồi, câu trả lời không được tính.",
+    "ARENA_ALREADY_ANSWERED": "Em đã trả lời câu này rồi.",
+    "ARENA_QUESTION_NOT_OPEN": "Câu hỏi này chưa mở hoặc đã đóng.",
+    "ARENA_OPTION_INVALID": "Lựa chọn không hợp lệ.",
+    "ARENA_MATCH_NOT_FOUND": "Không tìm thấy trận này."
   },
   "platform": {
     "title": "Moov App",
@@ -587,7 +600,8 @@
       "aiCreditTitle": "AI Credit",
       "aiCreditLabel": "AI Credit",
       "worlds": "Thế giới",
-      "shop": "Cửa hàng"
+      "shop": "Cửa hàng",
+      "arena": "Đấu trường"
     },
     "me": {
       "title": "Em",
@@ -610,7 +624,9 @@
       "notifications": "Thông báo",
       "notificationsHint": "Bài mới, thứ hạng và khoá sắp hết hạn",
       "notificationsUnread": "{count} thông báo chưa đọc",
-      "sound": "Âm thanh hiệu ứng"
+      "sound": "Âm thanh hiệu ứng",
+      "leaderboard": "Bảng xếp hạng",
+      "leaderboardHint": "Xem em đứng thứ mấy tuần này"
     },
     "map": {
       "path": "Đường học",
@@ -916,6 +932,108 @@
           "text": "Phòng học giữa các vì sao"
         }
       }
+    },
+    "arena": {
+      "title": "Đấu trường tri thức",
+      "back": "Quay lại",
+      "energy": "năng lượng",
+      "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập.",
+      "signIn": "Đăng nhập",
+      "nicknameTitle": "Đặt biệt danh để vào Đấu trường",
+      "nicknameText": "Bạn chơi chỉ nhìn thấy biệt danh, cấp và bậc của em. Đừng dùng tên thật hay số điện thoại nhé.",
+      "modeTitle": "Chọn kiểu chơi",
+      "findDuel": "Tìm trận 1 vs 1",
+      "findGroup": "Tìm trận nhóm",
+      "mode": {
+        "DUEL": {
+          "name": "1 vs 1",
+          "text": "Ghép ngẫu nhiên với một bạn cùng trung tâm, cùng trình độ. {count} câu, ai nhanh và đúng hơn thắng."
+        },
+        "GROUP": {
+          "name": "Nhóm 4",
+          "text": "2 đến 4 bạn cùng trả lời {count} câu, ai nhanh và đúng nhất đứng đầu."
+        }
+      },
+      "noSeasonTitle": "Đấu trường đang nghỉ giữa hai mùa",
+      "noSeasonText": "Mùa mới sẽ mở sớm. Quay lại sau nhé.",
+      "seasonEnds": "{count, plural, =0 {kết thúc hôm nay} other {kết thúc sau # ngày}}",
+      "points": "điểm",
+      "tierProgress": "Tiến độ lên bậc",
+      "toNextTier": "{points} điểm lên {tier}",
+      "topTier": "Bậc cao nhất",
+      "topTierShort": "Cao nhất",
+      "noRankYet": "Chưa có điểm hạng. Chơi trận đầu tiên nhé!",
+      "topicTitle": "Chủ đề:",
+      "noTopics": "Chưa có chủ đề nào để thi đấu.",
+      "searching": "Đang tìm đối thủ…",
+      "searchingWaited": "{count, plural, other {Đã chờ # giây}}",
+      "cancel": "Huỷ tìm trận",
+      "recentTitle": "Trận gần đây",
+      "recentEmpty": "Em chưa có trận nào. Vào trận đầu tiên thôi!",
+      "resultLetter": {
+        "WIN": "T",
+        "DRAW": "H",
+        "LOSS": "B"
+      },
+      "resultName": {
+        "WIN": "Thắng",
+        "DRAW": "Hoà",
+        "LOSS": "Thua"
+      },
+      "placement": "hạng {place}",
+      "friendly": "Giao hữu",
+      "tier": {
+        "BRONZE": "Đồng",
+        "SILVER": "Bạc",
+        "GOLD": "Vàng",
+        "DIAMOND": "Kim cương"
+      },
+      "you": "em",
+      "levelShort": "Lv {level}",
+      "answered": "Đã chọn",
+      "youAnswered": "Em đã chọn",
+      "timer": "Thời gian còn lại",
+      "questionsCount": "{count} câu",
+      "vs": "VS",
+      "startsIn": "Trận bắt đầu sau",
+      "tip": "Mẹo: trả lời đúng liên tiếp để nhận thêm điểm combo, và nhanh tay để được cộng điểm tốc độ.",
+      "questionOf": "Câu {no}/{total}",
+      "combo": "Chuỗi đúng ×{count}",
+      "revealRight": "Chính xác! +{points} điểm",
+      "revealWrong": "Chưa đúng. Đáp án đúng đã được tô xanh.",
+      "revealNone": "Em chưa trả lời câu này.",
+      "fastest": "Em nhanh nhất câu này!",
+      "waitingOthers": "Em đã chọn. Chờ các bạn…",
+      "correctOption": "Đáp án đúng",
+      "wrongOption": "Đáp án em chọn chưa đúng",
+      "pickedBy": "Bạn đã chọn: {names}",
+      "result": {
+        "WIN": "Chiến thắng!",
+        "DRAW": "Hoà!",
+        "LOSS": "Tiếc quá, thua rồi!",
+        "NO_CONTEST": "Trận không tính"
+      },
+      "resultPlace": "Hạng {place}/{total}",
+      "correctOf": "{correct}/{total} câu đúng",
+      "noContestNote": "Không ai ghi được điểm nên trận này không tính điểm hạng và không có thưởng.",
+      "friendlyNote": "Đây là trận giao hữu: không đổi điểm hạng và không có thưởng năng lượng.",
+      "energyGained": "+{count} năng lượng",
+      "ratingPoints": "điểm hạng",
+      "saving": "Đang lưu kết quả…",
+      "tierUp": "Em lên {tier}!",
+      "again": "Đấu lại",
+      "toLobby": "Về sảnh",
+      "boardTitle": "Bảng tuần",
+      "boardSub": "Điểm hạng kiếm được trong tuần này",
+      "boardEmpty": "Tuần này chưa có ai ghi điểm hạng.",
+      "missingTitle": "Không tìm thấy trận này",
+      "missingText": "Trận đã kết thúc từ lâu hoặc em không phải người chơi của trận này.",
+      "replacedTitle": "Trận đang mở ở nơi khác",
+      "replacedText": "Em vừa mở trận này ở một tab hay máy khác. Muốn chơi ở đây thì bấm nút bên dưới.",
+      "playHere": "Chơi ở đây",
+      "joining": "Đang vào trận…",
+      "reconnecting": "Mất kết nối, đang nối lại…",
+      "saveFailedNote": "Không lưu được kết quả trận này nên không có điểm hạng và phần thưởng. Em thử trận khác nhé."
     },
     "vocab": {
       "title": "Sổ tay từ vựng",

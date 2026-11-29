@@ -258,6 +258,19 @@ class LiveMatchTest {
     }
 
     @Test
+    void aMatchWhoseResultCouldNotBeSavedSaysSoInTheFinalSnapshotSoTheClientStopsWaiting() {
+        LiveMatch match = match(3);
+        match.advance(300 * SECOND);
+        assertThat(match.snapshot(anna, 0).result().saveFailed()).isFalse();
+        long before = match.snapshot(anna, 0).seq();
+        match.markSaveFailed();
+        LiveMatch.ArenaResult result = match.snapshot(anna, 0).result();
+        assertThat(result.saveFailed()).isTrue();
+        assertThat(result.saved()).isFalse();
+        assertThat(match.snapshot(anna, 0).seq()).isGreaterThan(before);
+    }
+
+    @Test
     void aStrangerCannotAnswerAndIsNotAPlayer() {
         LiveMatch match = match(3);
         UUID stranger = UUID.randomUUID();

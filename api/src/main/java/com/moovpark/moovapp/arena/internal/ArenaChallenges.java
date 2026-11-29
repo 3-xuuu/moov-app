@@ -125,7 +125,16 @@ class ArenaChallenges {
      * @throws ApiException 404 {@code CHALLENGE_NOT_FOUND} khi em không có thách đấu đã có bạn và còn hạn; 409 {@code ARENA_IN_MATCH}; 503 {@code ARENA_BUSY}
      */
     ArenaChallengeState ready(UUID studentId, UUID centerId) {
-        ArenaChallengeStore.Row row = store.markReady(centerId, studentId).orElseThrow(ArenaChallenges::notFound);
+        ArenaChallengeStore.Row row = store.markReady(centerId, studentId).orElse(null);
+        if (row == null) {
+            // Bấm đúp, hoặc bạn bấm sau và trận đã bắt đầu: trả thách đấu hiện tại (như `create`), chỉ 404 khi em không có thách đấu nào.
+            ArenaChallengeState state = current(studentId, centerId);
+            // Chưa có bạn thì chưa có gì để "sẵn sàng": vẫn 404. Chỉ trận đã bắt đầu mới trả lại như cũ.
+            if (state.challenge() == null || !"STARTED".equals(state.challenge().status())) {
+                throw notFound();
+            }
+            return state;
+        }
         if (row.creatorReady() && row.opponentReady()) {
             ArenaChallengeStore.Row started = store.claimStart(row.id()).orElse(null);
             if (started != null) {

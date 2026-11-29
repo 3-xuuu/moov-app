@@ -6,3 +6,4 @@ export const NOTIFICATIONS_KEY = ['student', 'notifications'] as const;
 export const HISTORY_KEY = ['student', 'history'] as const;
 export const PARENT_KEY = ['student', 'parent'] as const;
 export const AI_KEY = ['student', 'ai'] as const;
+export const ARENA_KEY = ['student', 'arena'] as const;

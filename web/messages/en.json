@@ -174,7 +174,20 @@
     "REQUEST_ID_REUSED": "Duplicate request. Please try again.",
     "LINK_NOT_FOUND": "This payment link is not valid.",
     "LINK_EXPIRED": "This link has expired. Ask your child to create a new one.",
-    "LINK_USED": "This link has already been paid."
+    "LINK_USED": "This link has already been paid.",
+    "NICKNAME_REQUIRED": "Pick a nickname before entering the Arena.",
+    "ARENA_NO_SEASON": "The Arena is between seasons.",
+    "ARENA_TOPIC_NOT_FOUND": "That topic is gone. Pick another one.",
+    "ARENA_TOPIC_EMPTY": "That topic doesn't have enough questions yet. Pick another one.",
+    "ARENA_MODE_INVALID": "Invalid mode.",
+    "ARENA_IN_MATCH": "You're already in a match.",
+    "ARENA_IN_CHALLENGE": "You have an open code challenge. Leave it before looking for a match.",
+    "ARENA_BUSY": "The Arena is very busy. Try again in a few minutes.",
+    "ARENA_ANSWER_LATE": "Time's up, that answer wasn't counted.",
+    "ARENA_ALREADY_ANSWERED": "You already answered this question.",
+    "ARENA_QUESTION_NOT_OPEN": "This question is not open yet or already closed.",
+    "ARENA_OPTION_INVALID": "Invalid choice.",
+    "ARENA_MATCH_NOT_FOUND": "We can't find this match."
   },
   "platform": {
     "title": "Moov App",
@@ -587,7 +600,8 @@
       "aiCreditTitle": "AI Credit",
       "aiCreditLabel": "AI Credit",
       "worlds": "Worlds",
-      "shop": "Shop"
+      "shop": "Shop",
+      "arena": "Arena"
     },
     "me": {
       "title": "Me",
@@ -610,7 +624,9 @@
       "notifications": "Notifications",
       "notificationsHint": "New lessons, rank changes and courses about to expire",
       "notificationsUnread": "{count} unread",
-      "sound": "Sound effects"
+      "sound": "Sound effects",
+      "leaderboard": "Leaderboard",
+      "leaderboardHint": "See where you rank this week"
     },
     "map": {
       "path": "Learning path",
@@ -916,6 +932,108 @@
           "text": "A classroom among the stars"
         }
       }
+    },
+    "arena": {
+      "title": "Knowledge Arena",
+      "back": "Back",
+      "energy": "energy",
+      "signedOut": "You're not signed in. Go to the home page to sign in.",
+      "signIn": "Sign in",
+      "nicknameTitle": "Pick a nickname to enter the Arena",
+      "nicknameText": "Other players only see your nickname, level and tier. Please don't use your real name or phone number.",
+      "modeTitle": "Choose a mode",
+      "findDuel": "Find a 1 vs 1 match",
+      "findGroup": "Find a group match",
+      "mode": {
+        "DUEL": {
+          "name": "1 vs 1",
+          "text": "Matched at random with a classmate from your centre at a similar level. {count} questions, the faster and more accurate player wins."
+        },
+        "GROUP": {
+          "name": "Group of 4",
+          "text": "2 to 4 players answer {count} questions together. Fastest and most accurate comes first."
+        }
+      },
+      "noSeasonTitle": "The Arena is between seasons",
+      "noSeasonText": "A new season opens soon. Check back later.",
+      "seasonEnds": "{count, plural, =0 {ends today} one {ends in # day} other {ends in # days}}",
+      "points": "points",
+      "tierProgress": "Progress to the next tier",
+      "toNextTier": "{points} points to {tier}",
+      "topTier": "Top tier",
+      "topTierShort": "Top",
+      "noRankYet": "No rating yet. Play your first match!",
+      "topicTitle": "Topic:",
+      "noTopics": "No topics to play yet.",
+      "searching": "Looking for an opponent…",
+      "searchingWaited": "{count, plural, one {Waited # second} other {Waited # seconds}}",
+      "cancel": "Cancel search",
+      "recentTitle": "Recent matches",
+      "recentEmpty": "You haven't played yet. Jump into your first match!",
+      "resultLetter": {
+        "WIN": "W",
+        "DRAW": "D",
+        "LOSS": "L"
+      },
+      "resultName": {
+        "WIN": "Win",
+        "DRAW": "Draw",
+        "LOSS": "Loss"
+      },
+      "placement": "place {place}",
+      "friendly": "Friendly",
+      "tier": {
+        "BRONZE": "Bronze",
+        "SILVER": "Silver",
+        "GOLD": "Gold",
+        "DIAMOND": "Diamond"
+      },
+      "you": "you",
+      "levelShort": "Lv {level}",
+      "answered": "Answered",
+      "youAnswered": "You answered",
+      "timer": "Time left",
+      "questionsCount": "{count} questions",
+      "vs": "VS",
+      "startsIn": "Match starts in",
+      "tip": "Tip: answer correctly in a row for combo points, and be quick for speed points.",
+      "questionOf": "Question {no}/{total}",
+      "combo": "Streak ×{count}",
+      "revealRight": "Correct! +{points} points",
+      "revealWrong": "Not quite. The right answer is marked green.",
+      "revealNone": "You didn't answer this question.",
+      "fastest": "Fastest on this question!",
+      "waitingOthers": "Answer sent. Waiting for the others…",
+      "correctOption": "Correct answer",
+      "wrongOption": "Your answer was not correct",
+      "pickedBy": "Picked by: {names}",
+      "result": {
+        "WIN": "Victory!",
+        "DRAW": "Draw!",
+        "LOSS": "So close, you lost!",
+        "NO_CONTEST": "Match not counted"
+      },
+      "resultPlace": "Place {place}/{total}",
+      "correctOf": "{correct}/{total} correct",
+      "noContestNote": "Nobody scored, so this match has no rating change and no rewards.",
+      "friendlyNote": "This was a friendly match: no rating change and no energy reward.",
+      "energyGained": "+{count} energy",
+      "ratingPoints": "rating points",
+      "saving": "Saving the result…",
+      "tierUp": "You reached {tier}!",
+      "again": "Play again",
+      "toLobby": "Back to lobby",
+      "boardTitle": "Weekly board",
+      "boardSub": "Rating points earned this week",
+      "boardEmpty": "Nobody has earned rating points this week yet.",
+      "missingTitle": "We can't find this match",
+      "missingText": "The match ended a while ago, or you aren't a player in it.",
+      "replacedTitle": "This match is open somewhere else",
+      "replacedText": "You opened this match in another tab or device. Press the button below to play here.",
+      "playHere": "Play here",
+      "joining": "Joining the match…",
+      "reconnecting": "Connection lost, reconnecting…",
+      "saveFailedNote": "We couldn't save this match, so there is no rating change or reward. Try another match."
     },
     "vocab": {
       "title": "Vocabulary notebook",

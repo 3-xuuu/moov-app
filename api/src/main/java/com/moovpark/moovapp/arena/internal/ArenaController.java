@@ -109,7 +109,8 @@ class ArenaController {
     SseEmitter events(HttpServletRequest request, HttpServletResponse response, @PathVariable UUID id) {
         UUID studentId = devices.requireActive(request);
         // Không để proxy hay trình duyệt giữ đệm hay lưu luồng (Caddy cũng tắt nén và đệm ở đường dẫn này).
-        response.setHeader("Cache-Control", "no-store");
+        // no-transform: proxy trung gian (kể cả proxy của `next dev`) không nén hay đệm luồng, nếu không sự kiện chỉ tới khi luồng đóng.
+        response.setHeader("Cache-Control", "no-store, no-transform");
         response.setHeader("X-Accel-Buffering", "no");
         return service.subscribe(studentId, id);
     }

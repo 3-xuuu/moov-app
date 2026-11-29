@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { useStudentMe } from '../useStudentMe';
+import { ARENA_KEY } from './keys';
 
 export type Leaderboard = components['schemas']['Leaderboard'];
 export type LeaderboardEntry = components['schemas']['LeaderboardEntry'];
@@ -24,6 +25,8 @@ export function useNickname() {
   const done = () => {
     void queryClient.invalidateQueries({ queryKey: ['student', 'progress'] });
     void queryClient.invalidateQueries({ queryKey: ['student', 'leaderboard'] });
+    // Sảnh Đấu trường chỉ cho xếp hàng khi em đã có biệt danh (`me` null): đặt xong thì đọc lại.
+    void queryClient.invalidateQueries({ queryKey: ARENA_KEY });
   };
   const save = useMutation({ mutationFn: (nickname: string) => api.put<void>('/api/student/nickname', { nickname }), onSuccess: done });
   const clear = useMutation({ mutationFn: () => api.del<void>('/api/student/nickname'), onSuccess: done });

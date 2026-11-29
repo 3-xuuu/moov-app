@@ -71,6 +71,7 @@ final class SettingValidator {
             case "arena.questions_per_match" -> integer(key, value, 3, 20);
             case "arena.question_seconds" -> integer(key, value, 1, 60);
             case "arena.countdown_seconds" -> integer(key, value, 0, 10);
+            case "arena.queue_idle_seconds" -> integer(key, value, 5, 86_400);
             case "arena.reveal_seconds" -> integer(key, value, 0, 10);
             case "arena.points_correct" -> integer(key, value, 1, 1_000);
             case "arena.points_speed_max", "arena.combo_bonus" -> integer(key, value, 0, 1_000);

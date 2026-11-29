@@ -28,7 +28,7 @@
 
 Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi khi xong một lát.
 
-**Đang ở:** 29/11. Lát 0: G0b và phần dev của G0f xong (commit `af7bce2`). Nhóm 1: B22 và B23 xong (B22 đã commit; B23 đã review nội bộ, chờ commit). Chưa push, chưa deploy.
+**Đang ở:** 29/11. Lát 0: G0b và phần dev của G0f xong (commit `af7bce2`). Nhóm 1: B22, B23 và U13 xong, đã review và commit. Chưa push, chưa deploy.
 - Prod vẫn chạy `2a46ae4` (26/11). Prod chưa có B19b, B21, U7–A9 và các migration từ V55 tới V62.
 - G0b xong 29/11 (V60): ba công tắc `ai.hint_enabled` (mặc định bật), `ai.pronunciation_enabled` và `ai.code_debug_enabled` (mặc định tắt). `AiPipeline` bước 1 xét công tắc của đúng tính năng; `GET /api/student/ai/status` có thêm `hintEnabled`, `pronunciationEnabled`; nhiệm vụ luyện nói ẩn khi chấm phát âm tắt; màn Cài đặt Moov admin có nhóm "Công tắc AI". Kiểm tra: `AiIT`, `SettingValidatorTest`, `SettingsAndAuditIT`, `EnergyQuestsIT`, `ModularityTests` xanh; lint, typecheck, e2e `ai`, `speaking`, `moov-admin` 28/28. `ai.code_debug_enabled` chưa có tính năng nào dùng, B27 sẽ dùng.
 - G0f xong phần dev 29/11 (V61), trừ việc của chủ dự án (gỡ site tạm trên Vercel):
@@ -51,14 +51,19 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
   - Review B23 (`/code-review` high, 7 phát hiện, đã sửa 7, kèm test hồi quy): trận 0-0 (một em trả lời sai, em kia bỏ) không còn thành HOÀ có điểm hạng (`noContest` là "không em nào ghi được điểm"); `ArenaEngine.create` nhả các em ngay cả khi `abandon` lỗi (không còn kẹt tới khi khởi động lại api); thách đấu đã xong không hiện lại sau khi em xếp hàng trận khác (bỏ cửa sổ 5 phút cứng, khớp theo trận đang ở); bấm đúp "tạo thách đấu" không còn 500 (`ON CONFLICT` có đích, bắt `DuplicateKeyException`); lỗi đọc setting không còn lặp mỗi nhịp ticker; `topicById` và `topic` một câu SELECT (poll thách đấu rẻ hơn, vẫn còn vài câu mỗi lần hỏi: giảm tiếp bằng cache nếu đo thấy chậm); SSE gửi sự kiện `end` (`done` hay `replaced`) trước khi đóng để máy khách không nối lại mãi.
   - Khác plan: thưởng mời bạn cộng thẳng bằng `EnergyLedger.apply` (cùng module `learning`), KHÔNG qua `EnergyGrants.grantCapped`, vì `EnergyGrants` có trần mỗi ngày dành cho nguồn ngoài module còn thưởng này đã có trần riêng `referral.max_per_month`. Thêm hai mặc định ở mục 8 (#13 thách đấu là trận giao hữu, #14 luật mời bạn).
   - Chưa làm của nhóm 1: U13, U14 (giao diện; cần `/moi/<mã>` ghi cookie ở web), A10 (Moov admin).
-- Tiếp theo: U13, U14 (giao diện Đấu trường, thách đấu, mời bạn; cần mockup trước cho màn chưa có frame Figma), rồi A10. G0a cần chủ dự án duyệt giờ deploy.
+- U13 xong 29/11 (chia U13 và U14: U13 là lõi chơi V2-10 đến V2-13, U14 là phần còn lại của mục "U13, U14. Giao diện" bên dưới). Không có thay đổi api ngoài `Cache-Control: no-store, no-transform` của luồng SSE. Kiểm tra: `typecheck`, `lint`, e2e `arena.spec.ts` 2/2 ở cả khổ máy tính và điện thoại (hai browser context đấu nhau tới kết quả có điểm hạng; chặn `/events` của một bên rồi bỏ chặn; tab thứ hai; huỷ tìm trận), `leaderboard`, `quests`, `shop` trên điện thoại xanh sau khi đổi thanh điều hướng; đã xem ảnh chụp 1366 và 390 của sảnh, ghép trận, trong trận, xem đáp án, kết quả.
+  - Review U13 (`/code-review` high, 7 phát hiện, đã sửa 7; test hồi quy trong `ArenaIT`, `ArenaChallengeIT`, `LiveMatchTest`, e2e): mục chờ im lặng quá `arena.queue_idle_seconds` (V64, mặc định 30) bị loại khỏi hàng (đóng tab không còn bị ghép vào trận rồi bị tính thua, đối thủ không chờ người vắng mặt); đổi yêu cầu xếp hàng đưa em xuống cuối hàng; ảnh chụp cuối có `saveFailed` khi lưu lỗi (màn kết quả không kẹt "Đang lưu"); `ready` bấm lại sau khi trận bắt đầu trả thách đấu hiện tại; sảnh không chuyển ngược về trận cũ từ hàng chờ còn trong bộ nhớ đệm ("Đấu lại" xếp hàng đúng); lỗi thiết bị của lần hỏi định kỳ hiện ra; Caddyfile `@arena_stream` chỉ GET.
+  - Khác frame: điểm hạng theo api tăng dần I tới III (frame vẽ Bạc II lên Bạc I); màn trận không có nút thoát giữa trận; hiệu ứng bắn đi từ thẻ người chơi (không từ khẩu pháo trên nền ảnh, vì ảnh co theo màn); thanh dưới điện thoại có Đấu trường thay Xếp hạng (Xếp hạng chuyển vào menu "Em" trên điện thoại, máy tính vẫn ở thanh trên).
+  - Còn nợ của U13: tiếng và hoạt hình cho trận nhóm chưa xem bằng mắt (e2e mới chạy trận 1 vs 1; trận nhóm chỉ có test api).
+- Tiếp theo: U14 (cần mockup trước cho phần chưa có frame Figma), rồi A10. G0a cần chủ dự án duyệt giờ deploy.
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
 | Lát 0 | Go-live GĐ2: deploy, bật tắt từng tính năng AI, backup và giám sát, thanh toán và email thật, máy thật, dọn | Đang làm: G0b xong (29/11) |
 | B22 | Nền SSE, lõi Đấu trường | Xong 29/11, đã review và sửa, chưa push |
-| B23 | Thách đấu bằng mã, mời bạn | Xong 29/11, đã review nội bộ, chờ commit |
-| U13, U14 | Giao diện Đấu trường, thách đấu, mời bạn | Chưa làm |
+| B23 | Thách đấu bằng mã, mời bạn | Xong 29/11, đã review và sửa, đã commit, chưa push |
+| U13 | Giao diện Đấu trường: sảnh, ghép trận, trong trận, kết quả (V2-10 đến V2-13) | Xong 29/11, đã review và sửa, đã commit, chưa push |
+| U14 | Giao diện thách đấu bằng mã, mời bạn (V2-18), `/moi/<mã>`, huy hiệu, gỡ nhãn "Sắp ra mắt" | Chưa làm |
 | A10 | Moov admin: mùa, chủ đề, bộ câu Đấu trường | Chưa làm |
 | B24 | Loại bài `CODE_GRID` (lập trình Robot) | Chưa làm |
 | U15 | Player khối lệnh (Blockly) | Chưa làm |

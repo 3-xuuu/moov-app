@@ -80,10 +80,10 @@ final class LiveMatch {
     }
 
     /**
-     * @param noContest không em nào ghi được điểm (không ai trả lời hoặc chỉ trả lời sai): trận không có tác dụng (không điểm hạng, không năng lượng); @param ranked false là trận giao hữu (thách đấu bằng mã):
+     * @param saveFailed kết quả không lưu được (lỗi DB): không có điểm hạng hay thưởng, máy khách thôi chờ "đang lưu"; @param noContest không em nào ghi được điểm (không ai trả lời hoặc chỉ trả lời sai): trận không có tác dụng (không điểm hạng, không năng lượng); @param ranked false là trận giao hữu (thách đấu bằng mã):
      * không đổi điểm hạng, không thưởng năng lượng
      */
-    record ArenaResult(boolean saved, boolean noContest, boolean ranked, List<ArenaResultRow> rows) {
+    record ArenaResult(boolean saved, boolean saveFailed, boolean noContest, boolean ranked, List<ArenaResultRow> rows) {
     }
 
     /**
@@ -144,6 +144,7 @@ final class LiveMatch {
     private long seq = 1;
     private int answerCounter;
     private boolean saved;
+    private boolean saveFailed;
     private long finishedAt;
 
     /** @param ranked false là trận giao hữu: kết quả được ghi nhưng không đổi điểm hạng và không thưởng năng lượng */
@@ -260,6 +261,12 @@ final class LiveMatch {
         seq++;
     }
 
+    /** Kết quả không lưu được: ảnh chụp cuối báo {@code saveFailed} để máy khách thôi chờ "đang lưu". */
+    synchronized void markSaveFailed() {
+        saveFailed = true;
+        seq++;
+    }
+
     /** Điểm cuối và hạng của từng em, theo thứ tự ghế. Chỉ có nghĩa khi trận đã xong. */
     synchronized List<Standing> standings() {
         List<Standing> list = new ArrayList<>();
@@ -334,7 +341,7 @@ final class LiveMatch {
             players.stream().sorted(Comparator.comparingInt((Player p) -> p.placement).thenComparingInt(p -> p.index)).forEach(player -> rows.add(new ArenaResultRow(player.seat.nickname(),
                     player.placement, player.result, player.score, player.correct, saved ? player.ratingDelta : null, tier(saved ? player.ratingAfter : player.seat.ratingBefore()),
                     saved ? player.energy : null, player.seat.studentId().equals(viewer))));
-            result = new ArenaResult(saved, noContestLocked(), ranked, rows);
+            result = new ArenaResult(saved, saveFailed, noContestLocked(), ranked, rows);
         }
         long endsIn = phase == Phase.DONE ? 0 : Math.max(0, (phaseEnd - now) / 1_000_000);
         return new ArenaSnapshot(seq, id.toString(), mode.name(), phase.name(), current, questions.size(), rules.questionNanos() / 1_000_000, endsIn, question, views, reveal, result);

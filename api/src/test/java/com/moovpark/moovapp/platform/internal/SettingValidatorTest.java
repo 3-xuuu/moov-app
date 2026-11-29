@@ -34,7 +34,7 @@ class SettingValidatorTest {
 
     @Test
     void arenaSettingsAreBoundedSoACarelessEditCannotBreakAMatchOrOverloadTheInstance() {
-        for (String[] rule : new String[][]{{"arena.questions_per_match", "3", "20"}, {"arena.question_seconds", "1", "60"}, {"arena.countdown_seconds", "0", "10"},
+        for (String[] rule : new String[][]{{"arena.questions_per_match", "3", "20"}, {"arena.question_seconds", "1", "60"}, {"arena.countdown_seconds", "0", "10"}, {"arena.queue_idle_seconds", "5", "86400"},
                 {"arena.reveal_seconds", "0", "10"}, {"arena.points_correct", "1", "1000"}, {"arena.points_speed_max", "0", "1000"}, {"arena.combo_bonus", "0", "1000"},
                 {"arena.combo_streak", "2", "10"}, {"arena.tier_points", "10", "10000"}, {"arena.band_points", "0", "100000"}, {"arena.widen_after_seconds", "1", "600"},
                 {"arena.group_wait_seconds", "1", "600"}, {"arena.energy_win", "0", "1000"}, {"arena.energy_draw", "0", "1000"}, {"arena.energy_loss", "0", "1000"},

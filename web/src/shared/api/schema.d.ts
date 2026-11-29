@@ -4489,6 +4489,7 @@ export interface components {
         };
         ArenaResult: {
             saved?: boolean;
+            saveFailed?: boolean;
             noContest?: boolean;
             ranked?: boolean;
             rows?: components["schemas"]["ArenaResultRow"][];

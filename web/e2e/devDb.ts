@@ -163,3 +163,12 @@ export function grantAiRevenue(slug: string, vnd: number): void {
        INSERT INTO center_ai_revenue_ledger (center_id, entry_type, delta_vnd, balance_after, idempotency_key)
        SELECT center_id, 'SHARE', ${vnd}, balance_vnd, 'e2e:' || gen_random_uuid() FROM r`);
 }
+
+/** Đáp án đúng của từng câu một trận Đấu trường (chỉ số lựa chọn 0 đến 3 trong danh sách đã xáo, đúng với `optionId` mà màn trận gửi lên). */
+export function arenaCorrectOptions(matchId: string): number[] {
+  if (!/^[0-9a-f-]{36}$/.test(matchId)) throw new Error('id trận lạ');
+  return sql(`SELECT q.correct FROM arena_matches m, jsonb_to_recordset(m.questions) AS q(correct int) WHERE m.id = '${matchId}'`)
+    .split('\n')
+    .filter(Boolean)
+    .map(Number);
+}

@@ -40,7 +40,11 @@
 	}
 
 	# Luồng SSE của Đấu trường (GET /api/student/arena/matches/<id>/events, B22) KHÔNG nén: nén đệm dữ liệu lại và sự kiện tới máy khách trễ. Mọi đường dẫn khác vẫn nén.
-	@arena_stream path_regexp ^/api/student/arena/matches/[0-9a-fA-F-]{36}/events$
+	# Chỉ GET: phương thức khác tới đường này phải đi tiếp xuống `handle /api/*` (có trần thân request 3MB), không lọt qua `api_proxy_stream`.
+	@arena_stream {
+		method GET
+		path_regexp ^/api/student/arena/matches/[0-9a-fA-F-]{36}/events$
+	}
 	@compressible {
 		not path_regexp ^/api/student/arena/matches/[0-9a-fA-F-]{36}/events$
 	}

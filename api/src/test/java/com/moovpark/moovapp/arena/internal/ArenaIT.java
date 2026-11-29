@@ -164,6 +164,38 @@ class ArenaIT {
         get("/api/student/arena/queue", anna, "a").andExpect(jsonPath("$.state").value("IDLE"));
     }
 
+    @Test
+    void aQueuedStudentWhoStopsAskingForTheQueueIsDroppedSoNobodyIsMatchedWithAnAbsentPlayer() throws Exception {
+        queue(anna, "a", "DUEL").andExpect(status().isOk());
+        // Anna còn hỏi trạng thái mỗi 20 giây: vẫn ở trong hàng (im lặng tối đa 30 giây theo `arena.queue_idle_seconds`).
+        for (int i = 0; i < 3; i++) {
+            advance(20);
+            get("/api/student/arena/queue", anna, "a").andExpect(jsonPath("$.state").value("WAITING"));
+        }
+        // Anna đóng tab: 31 giây không hỏi nữa thì bị loại, và Bob vào sau không bị ghép với một người vắng mặt.
+        advance(31);
+        queue(bob, "a", "DUEL").andExpect(status().isOk());
+        advance(1);
+        Thread.sleep(200);
+        assertThat(count("arena_matches")).isZero();
+        get("/api/student/arena/queue", anna, "a").andExpect(jsonPath("$.state").value("IDLE"));
+        get("/api/student/arena/queue", bob, "a").andExpect(jsonPath("$.state").value("WAITING"));
+    }
+
+    @Test
+    void changingTheQueueRequestSendsTheStudentToTheBackOfTheLine() throws Exception {
+        queue(anna, "a", "DUEL").andExpect(status().isOk());
+        queue(bob, "a", "DUEL").andExpect(status().isOk());
+        queue(cara, "a", "DUEL").andExpect(status().isOk());
+        // Anna đổi kiểu rồi đổi lại: mốc chờ tính lại, nên em phải đứng SAU Bob và Cara (không giữ chỗ đầu hàng của yêu cầu cũ).
+        queue(anna, "a", "GROUP").andExpect(status().isOk());
+        queue(anna, "a", "DUEL").andExpect(status().isOk());
+        engine.tick();
+        UUID match = awaitMatched(bob, "a");
+        assertThat(awaitMatched(cara, "a")).isEqualTo(match);
+        get("/api/student/arena/queue", anna, "a").andExpect(jsonPath("$.state").value("WAITING"));
+    }
+
     // ── Ghép trận ────────────────────────────────────────────────────────────
 
     @Test
@@ -173,7 +205,12 @@ class ArenaIT {
         nickname(outsider, centerB, "Zed");
         queue(anna, "a", "DUEL").andExpect(status().isOk());
         queue(outsider, "b", "DUEL").andExpect(status().isOk());
-        advance(3600);
+        // Một giờ chờ, máy khách hai em vẫn hỏi trạng thái hàng chờ mỗi 20 giây (không thì bị loại vì im lặng).
+        for (int i = 0; i < 180; i++) {
+            advance(20);
+            get("/api/student/arena/queue", anna, "a").andExpect(status().isOk());
+            get("/api/student/arena/queue", outsider, "b").andExpect(status().isOk());
+        }
         Thread.sleep(200);
         get("/api/student/arena/queue", anna, "a").andExpect(jsonPath("$.state").value("WAITING"));
         get("/api/student/arena/queue", outsider, "b").andExpect(jsonPath("$.state").value("WAITING"));
@@ -554,7 +591,7 @@ class ArenaIT {
         UUID match = startDuel();
         MvcResult stream = mvc.perform(MockMvcRequestBuilders.get("/api/student/arena/matches/" + match + "/events").header("X-Forwarded-Host", host("a")).cookie(anna.cookies()).accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(request().asyncStarted()).andReturn();
-        assertThat(stream.getResponse().getHeader("Cache-Control")).isEqualTo("no-store");
+        assertThat(stream.getResponse().getHeader("Cache-Control")).isEqualTo("no-store, no-transform");
         assertThat(stream.getResponse().getHeader("X-Accel-Buffering")).isEqualTo("no");
 
         // Kết nối lại hay mở lần đầu đều nhận ngay ảnh chụp mới nhất, không đợi lần đổi kế tiếp.

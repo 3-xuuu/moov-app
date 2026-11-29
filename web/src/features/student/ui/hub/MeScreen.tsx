@@ -39,6 +39,7 @@ export function MeScreen({ center }: { center: { name: string; logoUrl: string |
       <InstallGuide center={center} />
       <NotificationsLink />
       <ShopLink />
+      <LeaderboardLink />
       <VocabLink />
       <ParentLink />
       <CentersSection />
@@ -81,6 +82,23 @@ function ShopLink() {
       <span className="min-w-0 flex-1">
         <span className="block font-display text-base font-bold text-site-ink">{t('shop')}</span>
         <span className="block text-sm text-site-muted">{t('shopHint')}</span>
+      </span>
+      <ChevronRightIcon size={20} />
+    </Link>
+  );
+}
+
+/** Lối vào Bảng xếp hạng trên điện thoại và tablet (máy tính có mục này ở thanh trên; thanh dưới nhường chỗ cho Đấu trường). Chỉ khi trung tâm bật bảng. */
+function LeaderboardLink() {
+  const t = useTranslations('student.me');
+  const progress = useStudentProgress();
+  if (progress.data?.leaderboardEnabled !== true) return null;
+  return (
+    <Link href="/leaderboard" className={`flex items-center gap-3 p-4 lg:hidden ${CARD} ${FOCUS}`}>
+      <img src="/site/icon-leaderboard.webp" alt="" width={44} height={44} className="size-11 shrink-0" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-base font-bold text-site-ink">{t('leaderboard')}</span>
+        <span className="block text-sm text-site-muted">{t('leaderboardHint')}</span>
       </span>
       <ChevronRightIcon size={20} />
     </Link>

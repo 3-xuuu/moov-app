@@ -346,6 +346,17 @@ class ArenaChallengeIT {
     }
 
     @Test
+    void pressingReadyAgainAfterTheMatchStartedIsNotAnError() throws Exception {
+        UUID match = startFriendly();
+        // Bấm đúp, hoặc bấm sau khi bạn đã bấm và trận đã bắt đầu: trả thách đấu hiện tại (trận đã dựng), không phải 404.
+        ready(bob, "a").andExpect(status().isOk()).andExpect(jsonPath("$.challenge.status").value("STARTED")).andExpect(jsonPath("$.challenge.matchId").value(match.toString()));
+        ready(anna, "a").andExpect(status().isOk()).andExpect(jsonPath("$.challenge.status").value("STARTED"));
+        assertThat(count("arena_matches")).isEqualTo(1);
+        // Em không có thách đấu nào thì vẫn là 404.
+        ready(cara, "a").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CHALLENGE_NOT_FOUND"));
+    }
+
+    @Test
     void bothReadyAtTheSameInstantStartExactlyOneMatch() throws Exception {
         String code = codeOf(create(anna, "a"));
         join(bob, "a", code).andExpect(status().isOk());

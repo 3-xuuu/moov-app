@@ -228,3 +228,24 @@ export const StopIcon = (p: IconProps) => (
     <rect x="5" y="5" width="14" height="14" rx="2" />
   </Svg>
 );
+
+/** Hai thanh kiếm bắt chéo (nút Tìm trận, mục Đấu trường). */
+export const SwordsIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M14.5 17.5 3 6V3h3l11.5 11.5" />
+    <path d="M13 19l6-6" />
+    <path d="M16 16l4 4" />
+    <path d="M19 21l2-2" />
+    <path d="M14.5 6.5 18 3h3v3l-3.5 3.5" />
+    <path d="M5 14l4 4" />
+    <path d="M7 17l-3 3" />
+    <path d="M3 19l2 2" />
+  </Svg>
+);
+
+export const XIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M18 6 6 18" />
+    <path d="m6 6 12 12" />
+  </Svg>
+);
