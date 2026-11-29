@@ -1,4 +1,5 @@
 import { isRecord } from '../types';
+import { ALL_BLOCKS, countBlocks, countCoins, runGrid, type BlockType, type ProgramNode } from '../code-grid/gridRunner';
 
 /**
  * Mô hình dữ liệu của trình soạn bài tập (bản CÓ ĐÁP ÁN, chỉ giáo viên thấy). Hình dạng khớp `ActivityContent` ở api; api vẫn
@@ -8,12 +9,12 @@ import { isRecord } from '../types';
  * gửi lên (`serialize` bỏ đi): api từ chối trường lạ. Số (đáp số, sai số) giữ dạng chuỗi lúc sửa để gõ dở "1," hay "-" không mất.
  */
 
-export const ACTIVITY_TYPES = ['CONTENT', 'FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC', 'DIALOGUE', 'WRITING', 'SPEAKING'] as const;
+export const ACTIVITY_TYPES = ['CONTENT', 'FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC', 'DIALOGUE', 'WRITING', 'SPEAKING', 'CODE_GRID'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
-/** Loại thêm được vào bài học: bài viết (WRITING, không chấm) chỉ có trong đề thi (api `ActivityService.checkExamRules`). */
+/** Loại thêm được vào bài học: bài viết (WRITING, không chấm) chỉ có trong đề thi, bài lập trình Robot (CODE_GRID) không có trong đề thi (api `ActivityService.checkExamRules`). */
 export function typesFor(exam: boolean): ActivityType[] {
-  return exam ? [...ACTIVITY_TYPES] : ACTIVITY_TYPES.filter((type) => type !== 'WRITING');
+  return exam ? ACTIVITY_TYPES.filter((type) => type !== 'CODE_GRID') : ACTIVITY_TYPES.filter((type) => type !== 'WRITING');
 }
 
 /** Loại giáo viên bật được Auto-Hint (gợi ý AI khi em làm sai): chỉ loại có đáp án máy chấm được, và chỉ ngoài đề thi (api `ActivityService.checkHint`). */
@@ -54,7 +55,9 @@ export type EContent =
   // Số từ tối đa chỉ là gợi ý cho học sinh (api không chặn theo số từ); giữ chuỗi lúc gõ, trống là không giới hạn.
   | { type: 'WRITING'; prompt: EBlock[]; maxWords: string }
   // Luyện nói: đề bài tuỳ chọn và các câu em đọc thành tiếng (công khai, không có đáp án); giọng mẫu của giáo viên tuỳ chọn.
-  | { type: 'SPEAKING'; prompt: EBlock[]; sentences: (Keyed & { id: string; text: string; audioMediaId: string })[] };
+  | { type: 'SPEAKING'; prompt: EBlock[]; sentences: (Keyed & { id: string; text: string; audioMediaId: string })[] }
+  // Lập trình Robot (B24): lưới là danh sách chuỗi (ký tự ô theo `GridRunner`), khối cho phép, hai mốc giữ dạng chuỗi lúc gõ, lời giải mẫu là cây khối (ĐÁP ÁN, chỉ Studio thấy).
+  | { type: 'CODE_GRID'; prompt: EBlock[]; rows: string[]; allowedBlocks: BlockType[]; maxBlocks: string; starBlocks: string; sampleSolution: ProgramNode[]; explanation: string };
 
 /**
  * Một lượt của hội thoại (api `ActivityContent.Dialogue.Turn`). Lời nhân vật có `text` và audio tuỳ chọn; lượt học sinh chỉ có các
@@ -69,6 +72,10 @@ export const WRITING_MAX_WORDS = 2000;
 /** Khớp `ActivityContent.Speaking`: tối đa 20 câu, mỗi câu tối đa 200 ký tự. */
 export const SPEAKING_MAX_SENTENCES = 20;
 export const SPEAKING_MAX_CHARS = 200;
+/** Khớp `GridPrograms`: lưới tối đa 10 cột 8 hàng, chương trình tối đa 50 khối. */
+export const GRID_MAX_WIDTH = 10;
+export const GRID_MAX_HEIGHT = 8;
+export const GRID_MAX_BLOCKS = 50;
 
 /** Khoá cục bộ và id ngắn cho mục mới. Id mục của api là `[a-z0-9]{1,12}`: 8 ký tự hex đầu của uuid. */
 export const newKey = (): string => crypto.randomUUID();
@@ -137,6 +144,18 @@ export function blankContent(type: ActivityType): EContent {
       return { type, prompt: [newTextBlock()], maxWords: '' };
     case 'SPEAKING':
       return { type, prompt: [], sentences: [newSentence()] };
+    // Lưới mẫu giải được ngay (đi thẳng 4 ô tới đích bằng một khối lặp), để bài mới hợp lệ và lưu được.
+    case 'CODE_GRID':
+      return {
+        type,
+        prompt: [newTextBlock()],
+        rows: ['>...*', '.....', '.....', '.....'],
+        allowedBlocks: ['FORWARD', 'TURN_LEFT', 'TURN_RIGHT', 'REPEAT'],
+        maxBlocks: '8',
+        starBlocks: '3',
+        sampleSolution: [{ id: 'b1', type: 'REPEAT', times: 4, body: [{ id: 'b2', type: 'FORWARD' }] }],
+        explanation: '',
+      };
   }
 }
 
@@ -231,7 +250,36 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
       const sentences = items(raw.sentences, (s) => ({ _k: newKey(), id: str(s.id), text: str(s.text), audioMediaId: str(s.audioMediaId) }));
       return prompt && sentences ? { type, prompt, sentences } : null;
     }
+    case 'CODE_GRID': {
+      const prompt = items(raw.prompt, parseBlock);
+      const rows = Array.isArray(raw.rows) ? raw.rows.filter((row): row is string => typeof row === 'string') : null;
+      const allowed = Array.isArray(raw.allowedBlocks) ? ALL_BLOCKS.filter((block) => (raw.allowedBlocks as unknown[]).includes(block)) : null;
+      const sample = parseProgram(raw.sampleSolution);
+      return prompt && rows && rows.length > 0 && allowed && sample ? { type, prompt, rows, allowedBlocks: allowed, maxBlocks: num(raw.maxBlocks), starBlocks: num(raw.starBlocks), sampleSolution: sample, explanation } : null;
+    }
   }
+}
+
+/** Cây khối của api (`GridRunner.Node`): chỉ giữ trường biết, sai hình dạng thì null (màn hình báo lỗi, không sửa nhầm). */
+function parseProgram(value: unknown): ProgramNode[] | null {
+  if (!Array.isArray(value)) return null;
+  const out: ProgramNode[] = [];
+  for (const entry of value) {
+    if (!isRecord(entry) || typeof entry.id !== 'string') return null;
+    const type = ALL_BLOCKS.find((block) => block === entry.type);
+    if (!type) return null;
+    const node: ProgramNode = { id: entry.id, type };
+    if (typeof entry.times === 'number') node.times = entry.times;
+    for (const key of ['body', 'then', 'else'] as const) {
+      if (entry[key] !== undefined && entry[key] !== null) {
+        const children = parseProgram(entry[key]);
+        if (!children) return null;
+        node[key] = children;
+      }
+    }
+    out.push(node);
+  }
+  return out;
 }
 
 function parseTurn(entry: Record<string, unknown>): ETurn | null {
@@ -329,6 +377,16 @@ export function serialize(content: EContent): Record<string, unknown> {
         prompt: content.prompt.length > 0 ? wireBlocks(content.prompt) : undefined,
         sentences: content.sentences.map((s) => ({ id: s.id, text: s.text.trim(), audioMediaId: orUndefined(s.audioMediaId) })),
       };
+    case 'CODE_GRID':
+      return {
+        prompt: wireBlocks(content.prompt),
+        rows: content.rows,
+        allowedBlocks: content.allowedBlocks,
+        maxBlocks: Number(content.maxBlocks.trim()),
+        starBlocks: Number(content.starBlocks.trim()),
+        sampleSolution: content.sampleSolution,
+        explanation: orUndefined(content.explanation),
+      };
   }
 }
 
@@ -347,6 +405,7 @@ export function blocksOf(content: EContent): EBlock[] {
     case 'NUMERIC':
     case 'WRITING':
     case 'SPEAKING':
+    case 'CODE_GRID':
       return content.prompt;
     default:
       return [];
@@ -406,7 +465,7 @@ export function maxWordsValid(raw: string): boolean {
  * empty"). Cùng luật với `ActivityCodec` và Bean Validation ở api (api vẫn kiểm tra lại); đổi luật ở đó thì sửa cả hàm này.
  * Trả mã lỗi và số thứ tự (từ 1) của mục sai, nếu có.
  */
-export type IncompleteProblem = { code: 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingCount'; n?: number };
+export type IncompleteProblem = { code: 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingCount' | 'gridRows' | 'gridAllowed' | 'gridMax' | 'gridStars' | 'gridSampleEmpty' | 'gridSampleBlocks' | 'gridSampleLimit' | 'gridUnsolvable'; n?: number };
 
 const blank = (text: string): boolean => text.trim() === '';
 /** Khoá so trùng như api: NFKC, bỏ hoa thường và khoảng trắng thừa. */
@@ -452,7 +511,41 @@ export function incompleteProblem(content: EContent): IncompleteProblem | null {
       const empty = content.sentences.findIndex((sentence) => blank(sentence.text));
       return empty >= 0 ? { code: 'speakingEmpty', n: empty + 1 } : null;
     }
+    case 'CODE_GRID':
+      return codeGridProblem(content);
     default:
       return null;
   }
+}
+
+/** Lưới hợp lệ như `GridPrograms.checkRows`: 1 đến 8 hàng, 1 đến 10 cột, hàng đều nhau, ký tự hợp lệ, đúng một ô xuất phát và một đích. */
+export function validGrid(rows: readonly string[]): boolean {
+  if (rows.length < 1 || rows.length > GRID_MAX_HEIGHT || rows[0].length < 1 || rows[0].length > GRID_MAX_WIDTH) return false;
+  const cells = rows.join('');
+  return rows.every((row) => row.length === rows[0].length) && /^[.=~BTo*^>v<]*$/.test(cells) && [...cells].filter((c) => '^>v<'.includes(c)).length === 1 && [...cells].filter((c) => c === '*').length === 1;
+}
+
+/** Các loại khối trong cây chương trình (kể cả lồng). */
+function typesIn(program: readonly ProgramNode[]): Set<BlockType> {
+  const out = new Set<BlockType>();
+  for (const node of program) {
+    out.add(node.type);
+    for (const type of [...typesIn(node.body ?? []), ...typesIn(node.then ?? []), ...typesIn(node.else ?? [])]) out.add(type);
+  }
+  return out;
+}
+
+/** Cùng luật với `ActivityCodec.checkCodeGrid` (api vẫn kiểm tra lại): lưới, khối, hai mốc, và lời giải mẫu phải giải được bài. */
+function codeGridProblem(content: Extract<EContent, { type: 'CODE_GRID' }>): IncompleteProblem | null {
+  if (!validGrid(content.rows)) return { code: 'gridRows' };
+  if (content.allowedBlocks.length === 0) return { code: 'gridAllowed' };
+  const max = /^\d+$/.test(content.maxBlocks.trim()) ? Number(content.maxBlocks.trim()) : NaN;
+  const stars = /^\d+$/.test(content.starBlocks.trim()) ? Number(content.starBlocks.trim()) : NaN;
+  if (!(max >= 1 && max <= GRID_MAX_BLOCKS)) return { code: 'gridMax' };
+  if (!(stars >= 1 && stars <= max)) return { code: 'gridStars' };
+  if (content.sampleSolution.length === 0) return { code: 'gridSampleEmpty' };
+  if ([...typesIn(content.sampleSolution)].some((type) => !content.allowedBlocks.includes(type))) return { code: 'gridSampleBlocks' };
+  if (countBlocks(content.sampleSolution) > max) return { code: 'gridSampleLimit' };
+  const run = runGrid(content.rows, stars, content.sampleSolution).result;
+  return run.reached && run.coins >= countCoins(content.rows) ? null : { code: 'gridUnsolvable' };
 }

@@ -219,6 +219,10 @@ class ActivityService {
         if (!exam && type == ActivityType.WRITING) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Bài viết (WRITING) chỉ dùng trong đề thi.");
         }
+        // Bài lập trình Robot (B24) chạy từng bước trên lưới và có kỷ lục: không có trong đề thi (đề thi chấm một lần, không có chạy thử).
+        if (exam && type == ActivityType.CODE_GRID) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Bài lập trình Robot không dùng trong đề thi.");
+        }
         if (!exam && section != null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Phần (kỹ năng) chỉ có trong đề thi.");
         }

@@ -28,7 +28,7 @@
 
 Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi khi xong một lát.
 
-**Đang ở:** 29/11. Lát 0: G0b và phần dev của G0f xong (commit `af7bce2`). Nhóm 1 (Đấu trường): B22, B23, U13, U14 và A10 xong, đã review và commit. Chưa push, chưa deploy.
+**Đang ở:** 29/11. Lát 0: G0b và phần dev của G0f xong (commit `af7bce2`). Nhóm 1 (Đấu trường): B22, B23, U13, U14 và A10 xong. Nhóm 2 (lập trình Robot): B24, U15, A11 xong. Tất cả đã review và commit. Chưa push, chưa deploy.
 - Prod vẫn chạy `2a46ae4` (26/11). Prod chưa có B19b, B21, U7–A9 và các migration từ V55 tới V62.
 - G0b xong 29/11 (V60): ba công tắc `ai.hint_enabled` (mặc định bật), `ai.pronunciation_enabled` và `ai.code_debug_enabled` (mặc định tắt). `AiPipeline` bước 1 xét công tắc của đúng tính năng; `GET /api/student/ai/status` có thêm `hintEnabled`, `pronunciationEnabled`; nhiệm vụ luyện nói ẩn khi chấm phát âm tắt; màn Cài đặt Moov admin có nhóm "Công tắc AI". Kiểm tra: `AiIT`, `SettingValidatorTest`, `SettingsAndAuditIT`, `EnergyQuestsIT`, `ModularityTests` xanh; lint, typecheck, e2e `ai`, `speaking`, `moov-admin` 28/28. `ai.code_debug_enabled` chưa có tính năng nào dùng, B27 sẽ dùng.
 - G0f xong phần dev 29/11 (V61), trừ việc của chủ dự án (gỡ site tạm trên Vercel):
@@ -62,7 +62,11 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
   - Còn nợ của U14: chưa có e2e cho trường hợp bạn học xong bài đầu tiên (thưởng cho cả hai đã có test ở `ReferralIT`).
 - A10 xong 29/11: Moov admin quản lý Đấu trường (`/moov-admin/arena`, api `/api/moov-admin/arena`): mùa (không chồng nhau, mùa đã bắt đầu không đổi ngày bắt đầu, mùa đã dùng không xoá), chủ đề (chỉ ẩn, không xoá; chủ đề mới là BANK), bộ câu hỏi (thêm, sửa, tắt, xoá, tìm) và nhập CSV tất cả hoặc không gì (500 câu mỗi lần). Chưa có frame Figma (plan ghi "làm Figma trước"): dựng theo các màn Moov admin có sẵn, ba tab Mùa, Chủ đề, Câu hỏi; cần đối chiếu khi có frame. Kiểm tra: api `ArenaAdminIT`, `ArenaCsvTest`; e2e `arena-admin` (mùa; chủ đề, câu hỏi, CSV) ở cả khổ máy tính và điện thoại.
   - Review (`/code-review` high, gộp với nhóm 2): sửa đổi tên chủ đề thành chuỗi trống; về trang đầu sau khi xoá câu cuối của trang cuối (trước đó danh sách rỗng mà không có nút quay lại); CSV bỏ ô trống thừa ở cuối dòng (Excel hay thêm dấu phân cách cuối); `useNow` thay `Date.now()` khi render.
-- Tiếp theo: nhóm 2 (B24 `CODE_GRID`, U15, A11), rồi nhóm 3 (B25, U16, A12). G0a cần chủ dự án duyệt giờ deploy.
+- B24, U15, A11 xong 29/11 (V66, snapshot `schema: 7`): loại bài `CODE_GRID`, xem mục "Lập trình Robot" của `AGENTS.md`. Api: `GridRunner` (tất định, trần 1.000 bước), `GridPrograms`, chấm bằng cách CHẠY chương trình học sinh nộp, lời giải mẫu chạy lúc lưu và không bao giờ gửi cho học sinh, bảng `activity_records` (kỷ lục theo trung tâm, UPSERT chỉ khi ít khối hơn). Web: Blockly 11.2.2 (khối ở `features/activities/blocks/`, nạp bằng `next/dynamic`, hình tự lưu ở `public/blockly`), player có Chạy, Từng bước, Làm lại và tô đỏ khối lỗi, trình soạn ở Studio (cọ vẽ lưới, khối cho phép, hai mốc, lời giải mẫu soạn bằng Blockly, Chạy thử).
+  - Khác plan hoặc điểm cần sếp biết: (1) điểm là 1 khi về đích đủ xu, 0,5 khi về đích thiếu xu, 0 khi lỗi (plan chỉ nói "đủ điểm"); (2) `IF_OBSTACLE` coi cả vũng nước và ngoài lưới là vật cản; (3) bài `CODE_GRID` không dùng trong đề thi; (4) chưa có frame Figma cho màn soạn (V6-07 chỉ là mã frame trong plan): trình soạn dựng theo trình soạn bài học sẵn có; (5) việc "đội nội dung soạn khoá kho Lập trình Scratch cơ bản (18 màn)" là của đội nội dung, chưa làm; (6) lệnh "đợi" (`WAIT`) hiện chỉ để tính một bước (chưa có vật cản động).
+  - Kiểm tra: api `GridRunnerTest` (28 ca dùng chung), `CodeGridTest`, `LearningIT` (giao bài không lộ lời giải mẫu, chấm, kỷ lục), `ActivityCodecTest`, `ActivityScorerTest`, `ModularityTests`; e2e `grid-runner` (cùng 28 ca ở bộ chạy TypeScript), `code-grid` (kéo khối bằng chuột thật, chạy thử có khối lỗi tô đỏ, nộp, kỷ lục, không lỗi CSP, vùng khối khoá sau khi nộp), `code-grid-studio`, ở cả khổ máy tính và điện thoại.
+  - Review (`/code-review` high, gộp với A10): vùng khối khoá chỉ đọc sau khi nộp (trước đó `readOnly` chỉ đọc lúc dựng nên vẫn kéo được và làm lệch kết quả); `CoursePublishService` ghi chú phiên bản snapshot 7. Ghi nhận, không đổi: `package-lock.json` đổi nhiều dòng do npm 10.9.9 (mất các trường `libc` của gói native tuỳ chọn) và `blockly` kéo theo `jsdom` làm phụ thuộc; ảnh web chạy từ bản standalone của Next nên không đóng `jsdom` (chưa kiểm trên image thật).
+- Tiếp theo: nhóm 3 (B25 loại bài `PASSAGE`, giờ theo phần, thang điểm, chấm Writing; U16; A12). G0a cần chủ dự án duyệt giờ deploy.
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
@@ -72,9 +76,9 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
 | U13 | Giao diện Đấu trường: sảnh, ghép trận, trong trận, kết quả (V2-10 đến V2-13) | Xong 29/11, đã review và sửa, đã commit, chưa push |
 | U14 | Giao diện thách đấu bằng mã, mời bạn (V2-18), `/moi/<mã>`, huy hiệu, gỡ nhãn "Sắp ra mắt" | Xong 29/11, đã review và sửa, đã commit, chưa push |
 | A10 | Moov admin: mùa, chủ đề, bộ câu Đấu trường | Xong 29/11, đã review và sửa, đã commit, chưa push (chưa có frame Figma) |
-| B24 | Loại bài `CODE_GRID` (lập trình Robot) | Chưa làm |
-| U15 | Player khối lệnh (Blockly) | Chưa làm |
-| A11 | Studio soạn màn chơi (V6-07) | Chưa làm |
+| B24 | Loại bài `CODE_GRID` (lập trình Robot) | Xong 29/11, đã review và sửa, đã commit, chưa push |
+| U15 | Player khối lệnh (Blockly) | Xong 29/11, đã review và sửa, đã commit, chưa push |
+| A11 | Studio soạn màn chơi (V6-07) | Xong 29/11, đã review và sửa, đã commit, chưa push |
 | B25 | `PASSAGE`, giờ theo phần, thang điểm IELTS/TOEIC, chấm Writing | Chưa làm |
 | U16 | Sảnh thi, phòng thi theo phần, kết quả band | Chưa làm |
 | A12 | Soạn đề IELTS/TOEIC, chấm Writing | Chưa làm |

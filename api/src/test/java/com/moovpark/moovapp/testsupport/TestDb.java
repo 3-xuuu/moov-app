@@ -59,6 +59,7 @@ public final class TestDb {
         jdbc.update("DELETE FROM student_stats");
         jdbc.update("DELETE FROM exam_attempts");
         jdbc.update("DELETE FROM activity_progress");
+        jdbc.update("DELETE FROM activity_records");
         jdbc.update("DELETE FROM activity_attempts");
         jdbc.update("DELETE FROM enrollments");
         jdbc.update("UPDATE activation_codes SET status = 'AVAILABLE', activated_at = NULL, activated_by = NULL WHERE status = 'ACTIVATED'");

@@ -19,6 +19,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@tanstack/react-query": "^5.108.4",
+    "blockly": "11.2.2",
     "function-plot": "^1.26.0",
     "katex": "^0.19.1",
     "next": "16.4.6",

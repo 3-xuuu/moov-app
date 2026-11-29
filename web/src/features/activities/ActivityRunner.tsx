@@ -12,6 +12,7 @@ import { useOnline } from '@/features/student/ui/pwa/pwa';
 import { StudentError } from '@/features/student/ui/StudentError';
 import { CheckIcon, CloseIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
+import { CodeGridPlayer } from './code-grid/Player';
 import { ContentPlayer } from './content/Player';
 import { DialoguePlayer } from './dialogue/Player';
 import { FillBlankPlayer } from './fill-blank/Player';
@@ -172,6 +173,7 @@ function Attempt({
       {activity.type === 'NUMERIC' ? <NumericPlayer {...props} activity={activity} /> : null}
       {activity.type === 'DIALOGUE' ? <DialoguePlayer {...props} activity={activity} /> : null}
       {activity.type === 'SPEAKING' ? <SpeakingPlayer {...props} activity={activity} speaking={{ courseId, activityId }} /> : null}
+      {activity.type === 'CODE_GRID' ? <CodeGridPlayer {...props} activity={activity} /> : null}
 
       {submit.isError ? <StudentError error={submit.error} onResolved={() => submit.reset()} /> : null}
 

@@ -6,7 +6,7 @@ import { ownerOfNewCenter, unique } from './helpers';
  * Trung tâm mới, một khoá 1 chặng 1 bài `questions` câu trắc nghiệm (đáp án đúng luôn là "Blue"), một học sinh đã kích hoạt mã và
  * đăng nhập. Dùng chung cho các e2e của app học sinh cần "một em đã có khoá".
  */
-export async function studentWithCourse(page: Page, browser: Browser, questions = 5, withFlashcards = false, withHints = false, withSpeaking = false) {
+export async function studentWithCourse(page: Page, browser: Browser, questions = 5, withFlashcards = false, withHints = false, withSpeaking = false, withCodeGrid = false) {
   const center = await ownerOfNewCenter(page);
   grantCredits(center.slug, 10);
   const origin = new URL(page.url()).origin;
@@ -23,6 +23,22 @@ export async function studentWithCourse(page: Page, browser: Browser, questions 
       type: 'FLASHCARD',
       title: 'Animals',
       content: { cards: [{ front: 'giraffe', back: 'hươu cao cổ' }, { front: 'zebra', back: 'ngựa vằn' }] },
+    });
+  }
+  if (withCodeGrid) {
+    // Bài lập trình Robot (B24): đi tới, nhặt xu, đi tới đích; lời giải mẫu 3 khối, mốc 3 sao là 3 khối.
+    await post(`/courses/${course.id}/lessons/${tree.modules[0].lessons[0].id}/activities`, {
+      type: 'CODE_GRID',
+      title: 'Robot nhặt xu',
+      content: {
+        prompt: [{ type: 'TEXT', markdown: 'Giúp Robot nhặt xu rồi về đích.' }],
+        rows: ['>o*'],
+        allowedBlocks: ['FORWARD', 'PICK', 'REPEAT'],
+        maxBlocks: 6,
+        starBlocks: 3,
+        sampleSolution: [{ id: 'a', type: 'FORWARD' }, { id: 'b', type: 'PICK' }, { id: 'c', type: 'FORWARD' }],
+        explanation: 'Đi tới ô có xu, nhặt, rồi đi tiếp tới đích.',
+      },
     });
   }
   if (withSpeaking) {

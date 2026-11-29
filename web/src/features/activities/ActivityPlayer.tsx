@@ -1,5 +1,6 @@
 'use client';
 
+import { CodeGridPlayer } from './code-grid/Player';
 import { ContentPlayer } from './content/Player';
 import { DialoguePlayer } from './dialogue/Player';
 import { FillBlankPlayer } from './fill-blank/Player';
@@ -52,5 +53,7 @@ export function ActivityPlayer({
       return <WritingPlayer {...props} activity={activity} />;
     case 'SPEAKING':
       return <SpeakingPlayer {...props} activity={activity} speaking={speaking} />;
+    case 'CODE_GRID':
+      return <CodeGridPlayer {...props} activity={activity} />;
   }
 }

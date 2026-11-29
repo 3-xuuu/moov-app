@@ -64,6 +64,16 @@ public class ActivityDelivery {
         ObjectNode out = mapper.createObjectNode();
         switch (content) {
             case ActivityContent.Page page -> out.set("blocks", blocks(page.blocks(), urlOf));
+            // Lập trình Robot (B24): lưới, khối cho phép và hai mốc là công khai; lời giải mẫu (sampleSolution) và lời giải thích KHÔNG đi.
+            case ActivityContent.CodeGrid grid -> {
+                out.set("prompt", blocks(grid.prompt(), urlOf));
+                ArrayNode rows = out.putArray("rows");
+                grid.rows().forEach(rows::add);
+                ArrayNode allowed = out.putArray("allowedBlocks");
+                grid.allowedBlocks().forEach(allowed::add);
+                out.put("maxBlocks", grid.maxBlocks());
+                out.put("starBlocks", grid.starBlocks());
+            }
             case ActivityContent.Flashcards flashcards -> {
                 ArrayNode cards = out.putArray("cards");
                 for (ActivityContent.Flashcards.Card card : flashcards.cards()) {

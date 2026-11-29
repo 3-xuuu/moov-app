@@ -78,6 +78,7 @@ public class ActivityCodec {
             case ActivityContent.Writing writing -> new ActivityContent.Writing(canonicalBlocks(writing.prompt()), writing.maxWords());
             case ActivityContent.Flashcards flashcards -> checkFlashcards(flashcards);
             case ActivityContent.Speaking speaking -> checkSpeaking(speaking);
+            case ActivityContent.CodeGrid grid -> checkCodeGrid(grid);
         };
         return new Parsed(content, strict.valueToTree(content));
     }
@@ -253,6 +254,32 @@ public class ActivityCodec {
         requireDistinct("id thẻ", flashcards.cards().stream().map(ActivityContent.Flashcards.Card::id).toList());
         return new ActivityContent.Flashcards(flashcards.cards().stream().map(c -> new ActivityContent.Flashcards.Card(
                 c.id(), c.front().strip(), c.back().strip(), blankToNull(c.phonetic()), blankToNull(c.example()), c.imageMediaId(), c.audioMediaId())).toList());
+    }
+
+    /**
+     * Bài lập trình Robot (B24): lưới hợp lệ, khối cho phép không trùng, mốc 3 sao không quá số khối tối đa, và LỜI GIẢI MẪU phải đúng luật (chỉ dùng khối cho phép,
+     * không quá số khối tối đa) và thật sự giải được: chạy bằng {@link GridRunner}, phải về đích và nhặt đủ xu, nếu không bài không có cách đạt điểm tối đa.
+     */
+    private ActivityContent.CodeGrid checkCodeGrid(ActivityContent.CodeGrid grid) {
+        try {
+            GridPrograms.checkRows(grid.rows());
+            requireDistinct("khối cho phép", grid.allowedBlocks());
+            if (!GridRunner.ALL_BLOCKS.containsAll(grid.allowedBlocks())) {
+                throw invalid("có khối cho phép không tồn tại");
+            }
+            if (grid.starBlocks() > grid.maxBlocks()) {
+                throw invalid("mốc 3 sao không được lớn hơn số khối tối đa");
+            }
+            GridPrograms.checkProgram(grid.sampleSolution(), new HashSet<>(grid.allowedBlocks()), grid.maxBlocks());
+        } catch (GridPrograms.Invalid e) {
+            throw invalid(e.getMessage());
+        }
+        GridRunner.Result run = GridRunner.run(grid.rows(), grid.starBlocks(), grid.sampleSolution());
+        if (!run.reached() || run.coins() < run.coinsTotal()) {
+            throw invalid("lời giải mẫu không giải được bài (phải về đích và nhặt đủ xu)");
+        }
+        return new ActivityContent.CodeGrid(canonicalBlocks(grid.prompt()), List.copyOf(grid.rows()), List.copyOf(grid.allowedBlocks()), grid.maxBlocks(), grid.starBlocks(),
+                grid.sampleSolution(), blankToNull(grid.explanation()));
     }
 
     /** Luyện nói (B18): id câu và nội dung câu không trùng (hai câu giống hệt nhau thì chấm hai lần cùng một thứ). */

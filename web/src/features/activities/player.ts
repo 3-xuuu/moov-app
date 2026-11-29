@@ -30,6 +30,7 @@ export function defaultAnswer(activity: Activity): Answer | null {
     // Điểm của từng câu do api giữ (chấm lúc em đọc), nộp bài luôn là `{}`; em chưa đọc câu nào thì điểm 0.
     case 'SPEAKING':
       return {};
+    // Bài lập trình Robot: chưa kéo khối nào thì chưa nộp được; Player báo `{ program }` khi đã có khối.
     default:
       return null;
   }

@@ -60,6 +60,10 @@ public class ActivityScorer {
     record WritingAnswer(String text) {
     }
 
+    /** Chương trình học sinh nộp cho bài lập trình Robot (B24): cây khối, cùng hình với lời giải mẫu. */
+    record CodeGridAnswer(List<GridRunner.Node> program) {
+    }
+
     /** @param choices id lượt của học sinh sang id câu đã chọn */
     record DialogueAnswer(Map<String, String> choices) {
     }
@@ -97,6 +101,7 @@ public class ActivityScorer {
             case ActivityContent.Numeric numeric -> scoreNumeric(numeric, read(answer, NumericAnswer.class));
             case ActivityContent.Dialogue dialogue -> scoreDialogue(dialogue, read(answer, DialogueAnswer.class));
             case ActivityContent.Writing writing -> acceptWriting(read(answer, WritingAnswer.class));
+            case ActivityContent.CodeGrid grid -> scoreCodeGrid(grid, read(answer, CodeGridAnswer.class));
             // Luyện nói (B18): điểm do AI chấm TỪNG CÂU và lưu ở speaking_scores; nộp bài chỉ gửi {}. Điểm thật do learning đọc từ bảng đó (không tin client).
             case ActivityContent.Speaking speaking -> {
                 requireEmpty(answer);
@@ -116,6 +121,24 @@ public class ActivityScorer {
     }
 
     // ── Từng loại ─────────────────────────────────────────────────────────────
+
+    /**
+     * Chấm bài lập trình Robot (B24): chạy chương trình em nộp bằng {@link GridRunner} (tất định, trần 1.000 bước), KHÔNG tin kết quả client. Về đích và nhặt
+     * đủ xu: 1 điểm; về đích thiếu xu: 0,5; còn lại 0. Sao (1 đến 3) chỉ để hiển thị. Phản hồi có kết quả chạy (lỗi kèm khối gây lỗi) và lời giải thích; KHÔNG có
+     * lời giải mẫu (học sinh chưa giải được thì đưa lời giải mẫu là lộ đáp án).
+     */
+    private Result scoreCodeGrid(ActivityContent.CodeGrid grid, CodeGridAnswer answer) {
+        try {
+            GridPrograms.checkProgram(answer.program(), new HashSet<>(grid.allowedBlocks()), grid.maxBlocks());
+        } catch (GridPrograms.Invalid e) {
+            throw invalid(e.getMessage());
+        }
+        GridRunner.Result run = GridRunner.run(grid.rows(), grid.starBlocks(), answer.program());
+        double fraction = !run.reached() ? 0 : run.coins() < run.coinsTotal() ? 0.5 : 1;
+        ObjectNode feedback = feedback(grid.explanation());
+        feedback.set("result", mapper.valueToTree(run));
+        return new Result(fraction, feedback);
+    }
 
     private Result scoreMcq(ActivityContent.Mcq mcq, McqAnswer answer) {
         List<String> chosen = require(answer.optionIds(), "optionIds");

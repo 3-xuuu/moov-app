@@ -168,6 +168,57 @@ class LearningIT {
         assertThat(count("activity_attempts")).isEqualTo(before);
     }
 
+    // ── CODE_GRID (B24) ───────────────────────────────────────────────────────
+
+    @Test
+    void aCodeGridActivityIsDeliveredWithoutTheSampleSolutionScoredOnTheServerAndKeepsACenterRecord() throws Exception {
+        UUID module = UUID.fromString(body(sendStaff(get("/api/admin/courses/" + courseA), "a", ownerA).andExpect(status().isOk())).at("/modules/0/id").asText());
+        UUID lesson = addLesson("a", ownerA, courseA, module, "Robot");
+        String content = "{\"prompt\":[" + TEXT + "],\"rows\":[\">o*\"],\"allowedBlocks\":[\"FORWARD\",\"PICK\",\"REPEAT\"],\"maxBlocks\":6,\"starBlocks\":3,"
+                + "\"sampleSolution\":[{\"id\":\"sampleA\",\"type\":\"FORWARD\"},{\"id\":\"sampleB\",\"type\":\"PICK\"},{\"id\":\"sampleC\",\"type\":\"FORWARD\"}],\"explanation\":\"EXPL-GRID-secret\"}";
+        JsonNode tree = body(sendStaff(post("/api/admin/courses/" + courseA + "/lessons/" + lesson + "/activities"), "a", ownerA,
+                Map.of("type", "CODE_GRID", "title", "Robot nhặt xu", "content", json.readTree(content))).andExpect(status().isCreated()));
+        UUID grid = UUID.fromString(tree.at("/modules/0/lessons/1/activities/0/id").asText());
+        publish("a", ownerA, courseA);
+
+        String delivered = mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lesson, anna, "a")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.activities[0].type").value("CODE_GRID"))
+                .andExpect(jsonPath("$.activities[0].content.rows[0]").value(">o*"))
+                .andExpect(jsonPath("$.activities[0].content.maxBlocks").value(6))
+                .andExpect(jsonPath("$.activities[0].content.starBlocks").value(3))
+                .andReturn().getResponse().getContentAsString();
+        // Lời giải mẫu và lời giải thích là đáp án: không bao giờ đi cùng bài.
+        for (String leaked : List.of("sampleA", "sampleSolution", "EXPL-GRID", "explanation")) {
+            assertThat(delivered).as("không được lộ %s", leaked).doesNotContain(leaked);
+        }
+
+        // Anna giải trọn bằng 3 khối: 1 điểm, 3 sao, kỷ lục của trung tâm là 3 khối.
+        String solve = "{\"program\":[{\"id\":\"b1\",\"type\":\"FORWARD\"},{\"id\":\"b2\",\"type\":\"PICK\"},{\"id\":\"b3\",\"type\":\"FORWARD\"}]}";
+        submit(anna, "a", courseA, grid.toString(), UUID.randomUUID(), solve).andExpect(status().isOk())
+                .andExpect(jsonPath("$.fraction").value(1.0)).andExpect(jsonPath("$.correct").value(true))
+                .andExpect(jsonPath("$.feedback.result.stars").value(3)).andExpect(jsonPath("$.feedback.centerRecord").value(3))
+                .andExpect(jsonPath("$.feedback.explanation").value("EXPL-GRID-secret"));
+        assertThat(jdbc.queryForObject("SELECT best_blocks FROM activity_records WHERE activity_id = ?", Integer.class, grid)).isEqualTo(3);
+
+        // Một lần giải dài hơn (5 khối) không nâng kỷ lục; về đích thiếu xu cũng không ghi kỷ lục.
+        String longer = "{\"program\":[{\"id\":\"b1\",\"type\":\"FORWARD\"},{\"id\":\"b2\",\"type\":\"PICK\"},{\"id\":\"b3\",\"type\":\"PICK\"},{\"id\":\"b4\",\"type\":\"FORWARD\"},{\"id\":\"b5\",\"type\":\"FORWARD\"}]}";
+        submit(anna, "a", courseA, grid.toString(), UUID.randomUUID(), longer).andExpect(status().isOk()).andExpect(jsonPath("$.feedback.centerRecord").value(3));
+        submit(anna, "a", courseA, grid.toString(), UUID.randomUUID(), "{\"program\":[{\"id\":\"b1\",\"type\":\"REPEAT\",\"times\":2,\"body\":[{\"id\":\"b2\",\"type\":\"FORWARD\"}]}]}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.fraction").value(0.5)).andExpect(jsonPath("$.feedback.centerRecord").value(3));
+        assertThat(jdbc.queryForObject("SELECT best_blocks FROM activity_records WHERE activity_id = ?", Integer.class, grid)).isEqualTo(3);
+
+        // Chương trình sai luật (khối không cho phép) là 400, không ghi lần nộp.
+        long before = count("activity_attempts");
+        submit(anna, "a", courseA, grid.toString(), UUID.randomUUID(), "{\"program\":[{\"id\":\"b1\",\"type\":\"JUMP\"}]}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("ANSWER_INVALID"));
+        assertThat(count("activity_attempts")).isEqualTo(before);
+
+        // Gửi lại cùng id trả kết quả đã lưu (không có kỷ lục: bản lưu không chứa nó) và không đổi kỷ lục.
+        UUID again = UUID.randomUUID();
+        submit(anna, "a", courseA, grid.toString(), again, solve).andExpect(status().isOk());
+        submit(anna, "a", courseA, grid.toString(), again, solve).andExpect(status().isOk()).andExpect(jsonPath("$.replay").value(true)).andExpect(jsonPath("$.feedback.result.stars").value(3));
+    }
+
     // ── Chỉ thấy bản đã xuất bản, không có đáp án ─────────────────────────────
 
     @Test

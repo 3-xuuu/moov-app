@@ -483,7 +483,8 @@
         "NUMERIC": "Điền đáp số",
         "DIALOGUE": "Hội thoại",
         "WRITING": "Bài viết",
-        "SPEAKING": "Luyện nói"
+        "SPEAKING": "Luyện nói",
+        "CODE_GRID": "Lập trình Robot"
       },
       "complete": {
         "title": "Hoàn thành bài học!",
@@ -530,6 +531,43 @@
         "best": "Cao nhất: {best}",
         "weakWords": "Từ cần luyện thêm",
         "allGood": "Em đọc rất rõ từng từ."
+      },
+      "codeGrid": {
+        "block": {
+          "START": "khi bấm Chạy",
+          "FORWARD": "đi tới",
+          "TURN_LEFT": "quay trái",
+          "TURN_RIGHT": "quay phải",
+          "JUMP": "nhảy qua",
+          "WAIT": "đợi",
+          "PICK": "nhặt xu",
+          "REPEAT": "lặp lại",
+          "TIMES": "lần",
+          "IF_OBSTACLE": "nếu có vật cản phía trước",
+          "IF_THEN": "thì",
+          "IF_ELSE": "nếu không"
+        },
+        "boardLabel": "Lưới của Robot. Robot đang ở cột {x}, hàng {y}, đã nhặt {coins} xu.",
+        "blockCount": "Khối: {used}/{max}. Dùng không quá {star} khối để được 3 sao.",
+        "run": "Chạy",
+        "step": "Từng bước",
+        "reset": "Làm lại",
+        "orphans": "{count, plural, other {# khối chưa nối vào khối bắt đầu nên không chạy.}}",
+        "record": "Kỷ lục của trung tâm: {blocks} khối",
+        "workspace": "Vùng kéo thả khối lệnh",
+        "reason": {
+          "HIT_CRATE": "Robot đâm vào thùng. Thử nhảy qua thùng hoặc đi đường khác.",
+          "HIT_TREE": "Robot đâm vào cây. Cây không nhảy qua được, hãy đi vòng.",
+          "WATER": "Robot rơi xuống nước! Thử nhảy qua vũng nước.",
+          "OUT_OF_GRID": "Robot đi ra ngoài lưới. Kiểm tra lại hướng đi.",
+          "GOAL_NOT_REACHED": "Robot chưa tới đích. Thêm khối để đi tiếp nhé.",
+          "STEP_LIMIT": "Chương trình chạy quá lâu. Kiểm tra xem khối lặp có bị lặp mãi không."
+        },
+        "hintAfter": "Khối gây lỗi đã được tô đỏ.",
+        "stars": "{count} sao",
+        "coins": "Nhặt {coins}/{total} xu",
+        "reached": "Robot đã về đích!",
+        "missingCoins": "Còn xu chưa nhặt, thử lại để được thêm sao."
       }
     },
     "worlds": {
@@ -2664,7 +2702,8 @@
       "NUMERIC": "Điền đáp số",
       "DIALOGUE": "Hội thoại",
       "WRITING": "Bài viết",
-      "SPEAKING": "Luyện nói"
+      "SPEAKING": "Luyện nói",
+      "CODE_GRID": "Lập trình Robot"
     },
     "activityEditor": {
       "problem": {
@@ -2680,7 +2719,15 @@
         "orderEmpty": "Mục {n} còn trống.",
         "flashcardEmpty": "Thẻ {n} còn thiếu mặt trước hoặc mặt sau.",
         "speakingEmpty": "Câu {n} của bài luyện nói còn trống.",
-        "speakingCount": "Bài luyện nói cần từ 1 đến 20 câu."
+        "speakingCount": "Bài luyện nói cần từ 1 đến 20 câu.",
+        "gridRows": "Lưới cần từ 1 đến 8 hàng, 1 đến 10 cột, đúng một ô xuất phát và đúng một đích.",
+        "gridAllowed": "Hãy chọn ít nhất một khối cho học sinh dùng.",
+        "gridMax": "Số khối tối đa phải là số nguyên từ 1 đến 50.",
+        "gridStars": "Mốc 3 sao phải là số nguyên từ 1 đến số khối tối đa.",
+        "gridSampleEmpty": "Chưa có lời giải mẫu: kéo khối vào dưới khối bắt đầu.",
+        "gridSampleBlocks": "Lời giải mẫu dùng khối không nằm trong danh sách khối được dùng.",
+        "gridSampleLimit": "Lời giải mẫu dùng nhiều khối hơn số khối tối đa.",
+        "gridUnsolvable": "Lời giải mẫu chưa giải được bài: phải về đích và nhặt đủ xu. Bấm Chạy thử để xem."
       },
       "back": "← Về khoá học",
       "unreadable": "Không đọc được nội dung bài tập này. Hãy tải lại trang.",
@@ -2813,6 +2860,41 @@
         "maxWords": "Số từ tối đa",
         "maxWordsHint": "Chỉ để nhắc học sinh, không chặn. Để trống nếu không giới hạn.",
         "maxWordsInvalid": "Số từ tối đa phải là số nguyên từ 1 đến 2.000."
+      },
+      "codeGrid": {
+        "prompt": "Đề bài",
+        "gridTitle": "Lưới",
+        "columns": "Số cột (tối đa {max})",
+        "rows": "Số hàng (tối đa {max})",
+        "brush": "Chọn ô để vẽ",
+        "cell": {
+          "grass": "Cỏ",
+          "metal": "Kim loại",
+          "water": "Vũng nước",
+          "crate": "Thùng",
+          "tree": "Cây",
+          "coin": "Xu",
+          "goal": "Đích",
+          "startN": "Xuất phát ↑",
+          "startE": "Xuất phát →",
+          "startS": "Xuất phát ↓",
+          "startW": "Xuất phát ←"
+        },
+        "gridHint": "Chọn một ô ở trên rồi bấm vào lưới để đặt. Ô xuất phát và đích chỉ có một. Thùng và vũng nước nhảy qua được, cây thì không.",
+        "gridLabel": "Lưới {cols} cột {rows} hàng",
+        "coinCount": "{count, plural, other {# xu trên lưới}}",
+        "gridInvalid": "Lưới cần đúng một ô xuất phát và một đích.",
+        "blocksTitle": "Khối học sinh được dùng",
+        "blocksHint": "Chọn các khối hiện trong khay của học sinh.",
+        "maxBlocks": "Số khối tối đa (tối đa {max})",
+        "starBlocks": "Mốc 3 sao (số khối)",
+        "starBlocksHint": "Dùng không quá chừng này khối thì được 3 sao.",
+        "solutionTitle": "Lời giải mẫu",
+        "solutionHint": "Kéo khối nối dưới khối bắt đầu. Lời giải mẫu chỉ giáo viên thấy: học sinh không nhận được. Bài chỉ lưu được khi lời giải mẫu giải được bài.",
+        "solutionWorkspace": "Vùng soạn lời giải mẫu",
+        "pickBlocksFirst": "Hãy chọn ít nhất một khối được dùng để soạn lời giải.",
+        "test": "Chạy thử lời giải mẫu",
+        "testBoardLabel": "Kết quả chạy thử lời giải mẫu"
       }
     },
     "directory": {

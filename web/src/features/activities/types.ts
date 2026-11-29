@@ -1,3 +1,5 @@
+import { ALL_BLOCKS, type BlockType, type Failure, type ProgramNode, type RunResult } from './code-grid/gridRunner';
+
 /**
  * Dữ liệu bài tập đã bỏ đáp án mà api gửi cho học sinh (`ActivityDelivery`) và phản hồi sau khi nộp (`ActivityScorer`).
  * Schema OpenAPI chỉ khai `JsonNode` (unknown) cho `content` và `feedback`, nên parse ở đây bằng type guard thay vì ép kiểu
@@ -21,7 +23,8 @@ export type Activity =
   | { type: 'NUMERIC'; prompt: Block[]; unit: string | null }
   | { type: 'DIALOGUE'; partnerName: string; turns: DialogueTurn[] }
   | { type: 'WRITING'; prompt: Block[]; maxWords: number | null }
-  | { type: 'SPEAKING'; prompt: Block[]; sentences: { id: string; text: string; audioUrl: string | null }[] };
+  | { type: 'SPEAKING'; prompt: Block[]; sentences: { id: string; text: string; audioUrl: string | null }[] }
+  | { type: 'CODE_GRID'; prompt: Block[]; rows: string[]; allowedBlocks: BlockType[]; maxBlocks: number; starBlocks: number };
 
 /** Lượt hội thoại đã bỏ đáp án: lời nhân vật công khai; lượt của học sinh chỉ có các câu chọn (không có cờ đúng). */
 export type DialogueTurn =
@@ -38,13 +41,16 @@ export type Answer =
   | { itemIds: string[] }
   | { value: number }
   | { choices: Record<string, string> }
-  | { text: string };
+  | { text: string }
+  | { program: ProgramNode[] };
 
 /** Phản hồi sau khi nộp: đáp án đúng và lời giải chỉ có ở đây. `results` là đúng sai từng chỗ (FILL_BLANK, MATCH, ORDER). */
 export type Feedback = {
   explanation: string | null;
   correct: Record<string, unknown> | null;
   results: unknown;
+  /** Bài lập trình Robot (B24): kết quả chạy chương trình trên server và kỷ lục của trung tâm (số khối ít nhất, null nếu chưa ai giải trọn). */
+  codeGrid: { result: RunResult; record: number | null } | null;
 };
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -164,6 +170,14 @@ export function parseActivity(type: string | undefined, content: unknown): Activ
       });
       return prompt && sentences ? { type, prompt, sentences } : null;
     }
+    case 'CODE_GRID': {
+      const prompt = list(content.prompt, parseBlock);
+      const rows = list(content.rows, str);
+      const allowed = list(content.allowedBlocks, (entry) => ALL_BLOCKS.find((block) => block === entry) ?? null);
+      return prompt && rows && rows.length > 0 && allowed && typeof content.maxBlocks === 'number' && typeof content.starBlocks === 'number'
+        ? { type, prompt, rows, allowedBlocks: allowed, maxBlocks: content.maxBlocks, starBlocks: content.starBlocks }
+        : null;
+    }
     default:
       return null;
   }
@@ -190,9 +204,31 @@ export function stringMap(value: unknown): Record<string, string> {
   return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
 }
 
+const FAILURE_REASONS = ['HIT_CRATE', 'HIT_TREE', 'WATER', 'OUT_OF_GRID', 'GOAL_NOT_REACHED', 'STEP_LIMIT'] as const;
+
+function parseFailure(value: unknown): Failure | null {
+  if (!isRecord(value)) return null;
+  const reason = FAILURE_REASONS.find((item) => item === value.reason);
+  if (!reason || typeof value.step !== 'number' || typeof value.x !== 'number' || typeof value.y !== 'number') return null;
+  return { step: value.step, blockId: str(value.blockId), x: value.x, y: value.y, reason };
+}
+
+function parseRunResult(value: unknown): RunResult | null {
+  if (!isRecord(value)) return null;
+  const { coins, coinsTotal, blocks, steps, stars } = value;
+  if (typeof coins !== 'number' || typeof coinsTotal !== 'number' || typeof blocks !== 'number' || typeof steps !== 'number' || typeof stars !== 'number') return null;
+  return { reached: value.reached === true, coins, coinsTotal, blocks, steps, stars, error: parseFailure(value.error) };
+}
+
 export function parseFeedback(value: unknown): Feedback {
-  if (!isRecord(value)) return { explanation: null, correct: null, results: null };
-  return { explanation: str(value.explanation), correct: isRecord(value.correct) ? value.correct : null, results: value.results ?? null };
+  if (!isRecord(value)) return { explanation: null, correct: null, results: null, codeGrid: null };
+  const result = parseRunResult(value.result);
+  return {
+    explanation: str(value.explanation),
+    correct: isRecord(value.correct) ? value.correct : null,
+    results: value.results ?? null,
+    codeGrid: result ? { result, record: typeof value.centerRecord === 'number' ? value.centerRecord : null } : null,
+  };
 }
 
 /** Mảng đúng sai theo vị trí (FILL_BLANK, ORDER). */

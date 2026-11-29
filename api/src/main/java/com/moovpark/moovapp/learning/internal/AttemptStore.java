@@ -85,7 +85,33 @@ class AttemptStore {
         vocab.record(studentId, centerId, courseId, scored.vocab());
         // XP, streak, huy hiệu: cùng transaction, từ kết quả `first` vừa quyết định ở trên.
         Gamification.Gain gain = gamification.onAttempt(studentId, centerId, courseId, scored.lessonId(), activityId, earned, scored.pointsPossible(), scored.pointsPossible() > 0 && fraction.compareTo(BigDecimal.ONE) >= 0, activeMs, first);
-        return new Outcome(fraction.doubleValue(), scored.pointsPossible(), earned, first, scored.feedback(), false, gain);
+        return new Outcome(fraction.doubleValue(), scored.pointsPossible(), earned, first, "CODE_GRID".equals(scored.type()) ? withCenterRecord(centerId, activityId, scored.feedback()) : scored.feedback(), false, gain);
+    }
+
+    /**
+     * Kỷ lục của trung tâm cho bài CODE_GRID (B24): giải TRỌN bài (về đích và nhặt đủ xu, theo {@code result} của bộ chấm) thì ghi nếu ít khối hơn kỷ lục cũ, bằng MỘT
+     * câu UPSERT có điều kiện (hai lần nộp song song không ghi đè kỷ lục tốt hơn). Trả phản hồi có thêm {@code centerRecord} (số khối ít nhất của trung tâm, null nếu
+     * chưa ai giải trọn). Chỉ dùng cho phản hồi trả về, không ghi vào lần nộp đã lưu: gửi lại cùng id trả bản đã lưu (không có kỷ lục).
+     */
+    private JsonNode withCenterRecord(UUID centerId, UUID activityId, JsonNode feedback) {
+        JsonNode result = feedback.path("result");
+        boolean solved = result.path("reached").asBoolean() && result.path("coins").asInt() >= result.path("coinsTotal").asInt();
+        if (solved) {
+            jdbc.sql("""
+                            INSERT INTO activity_records (center_id, activity_id, best_blocks) VALUES (:center, :activity, :blocks)
+                            ON CONFLICT (center_id, activity_id) DO UPDATE SET best_blocks = EXCLUDED.best_blocks, updated_at = now()
+                             WHERE activity_records.best_blocks > EXCLUDED.best_blocks""")
+                    .param("center", centerId).param("activity", activityId).param("blocks", Math.max(1, result.path("blocks").asInt())).update();
+        }
+        Integer best = jdbc.sql("SELECT best_blocks FROM activity_records WHERE center_id = :center AND activity_id = :activity")
+                .param("center", centerId).param("activity", activityId).query(Integer.class).optional().orElse(null);
+        com.fasterxml.jackson.databind.node.ObjectNode copy = feedback.deepCopy();
+        if (best == null) {
+            copy.putNull("centerRecord");
+        } else {
+            copy.put("centerRecord", best);
+        }
+        return copy;
     }
 
     /**

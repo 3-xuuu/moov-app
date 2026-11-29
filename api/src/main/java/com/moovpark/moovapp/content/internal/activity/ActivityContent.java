@@ -177,6 +177,24 @@ public sealed interface ActivityContent {
         }
     }
 
+    /**
+     * Lập trình Robot trên lưới (B24). {@code rows} là lưới (ký tự ô: xem {@link GridRunner}), {@code allowedBlocks} là các khối em được dùng, {@code maxBlocks}
+     * số khối tối đa của chương trình em nộp, {@code starBlocks} mốc 3 sao. {@code sampleSolution} là ĐÁP ÁN: chương trình mẫu của giáo viên, chạy lúc lưu để
+     * chắc chắn bài giải được, KHÔNG BAO GIỜ gửi cho học sinh ({@link com.moovpark.moovapp.content.internal.ActivityDelivery}).
+     */
+    record CodeGrid(@NotEmpty @Size(max = 10) List<@NotNull @Valid Block> prompt,
+                    @NotNull @Size(min = 1, max = GridPrograms.MAX_HEIGHT) List<@NotNull @Size(min = 1, max = GridPrograms.MAX_WIDTH) String> rows,
+                    @NotEmpty @Size(max = 8) List<@NotBlank String> allowedBlocks,
+                    @Min(1) @Max(GridPrograms.MAX_BLOCKS) int maxBlocks,
+                    @Min(1) @Max(GridPrograms.MAX_BLOCKS) int starBlocks,
+                    @NotEmpty @Size(max = 200) List<GridRunner.@NotNull Node> sampleSolution,
+                    @Size(max = 1000) String explanation) implements ActivityContent {
+        @Override
+        public List<MediaRef> mediaRefs() {
+            return refsOf(prompt).toList();
+        }
+    }
+
     /** Điền đáp số, đúng khi {@code |trả lời - answer| <= tolerance}. */
     record Numeric(@NotEmpty @Size(max = 10) List<@NotNull @Valid Block> prompt,
                    @NotNull Double answer,

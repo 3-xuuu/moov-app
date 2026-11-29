@@ -483,7 +483,8 @@
         "NUMERIC": "Number answer",
         "DIALOGUE": "Dialogue",
         "WRITING": "Writing",
-        "SPEAKING": "Speaking"
+        "SPEAKING": "Speaking",
+        "CODE_GRID": "Robot coding"
       },
       "complete": {
         "title": "Lesson complete!",
@@ -530,6 +531,43 @@
         "best": "Best: {best}",
         "weakWords": "Words to practise",
         "allGood": "You said every word clearly."
+      },
+      "codeGrid": {
+        "block": {
+          "START": "when Run is pressed",
+          "FORWARD": "move forward",
+          "TURN_LEFT": "turn left",
+          "TURN_RIGHT": "turn right",
+          "JUMP": "jump over",
+          "WAIT": "wait",
+          "PICK": "pick up coin",
+          "REPEAT": "repeat",
+          "TIMES": "times",
+          "IF_OBSTACLE": "if there is an obstacle ahead",
+          "IF_THEN": "then",
+          "IF_ELSE": "otherwise"
+        },
+        "boardLabel": "The Robot's grid. The Robot is at column {x}, row {y} and has picked up {coins} coins.",
+        "blockCount": "Blocks: {used}/{max}. Use at most {star} blocks for 3 stars.",
+        "run": "Run",
+        "step": "Step",
+        "reset": "Start over",
+        "orphans": "{count, plural, one {# block is not connected to the start block, so it won't run.} other {# blocks are not connected to the start block, so they won't run.}}",
+        "record": "Center record: {blocks} blocks",
+        "workspace": "Block workspace",
+        "reason": {
+          "HIT_CRATE": "The Robot hit a crate. Try jumping over it or take another way.",
+          "HIT_TREE": "The Robot hit a tree. You can't jump over trees, go around.",
+          "WATER": "The Robot fell in the water! Try jumping over the puddle.",
+          "OUT_OF_GRID": "The Robot left the grid. Check the direction.",
+          "GOAL_NOT_REACHED": "The Robot hasn't reached the goal. Add blocks to keep going.",
+          "STEP_LIMIT": "The program ran for too long. Check whether a repeat block loops forever."
+        },
+        "hintAfter": "The block that caused it is marked red.",
+        "stars": "{count, plural, one {# star} other {# stars}}",
+        "coins": "Picked up {coins}/{total} coins",
+        "reached": "The Robot reached the goal!",
+        "missingCoins": "Some coins are left. Try again for more stars."
       }
     },
     "worlds": {
@@ -2664,7 +2702,8 @@
       "NUMERIC": "Numeric answer",
       "DIALOGUE": "Dialogue",
       "WRITING": "Writing",
-      "SPEAKING": "Speaking"
+      "SPEAKING": "Speaking",
+      "CODE_GRID": "Robot coding"
     },
     "activityEditor": {
       "problem": {
@@ -2680,7 +2719,15 @@
         "orderEmpty": "Item {n} is empty.",
         "flashcardEmpty": "Card {n} is missing its front or back.",
         "speakingEmpty": "Sentence {n} of the speaking activity is empty.",
-        "speakingCount": "A speaking activity needs 1 to 20 sentences."
+        "speakingCount": "A speaking activity needs 1 to 20 sentences.",
+        "gridRows": "The grid needs 1 to 8 rows, 1 to 10 columns, exactly one start cell and exactly one goal.",
+        "gridAllowed": "Pick at least one block for students to use.",
+        "gridMax": "The maximum number of blocks must be a whole number from 1 to 50.",
+        "gridStars": "The 3-star limit must be a whole number from 1 to the maximum number of blocks.",
+        "gridSampleEmpty": "There is no sample solution yet: drag blocks under the start block.",
+        "gridSampleBlocks": "The sample solution uses a block that is not in the list of allowed blocks.",
+        "gridSampleLimit": "The sample solution uses more blocks than the maximum.",
+        "gridUnsolvable": "The sample solution doesn't solve the puzzle: it must reach the goal and pick up every coin. Press Test run to see."
       },
       "back": "← Back to course",
       "unreadable": "Couldn't read this activity. Reload the page.",
@@ -2813,6 +2860,41 @@
         "maxWords": "Maximum words",
         "maxWordsHint": "Only a reminder for students, not enforced. Leave empty for no limit.",
         "maxWordsInvalid": "Maximum words must be a whole number from 1 to 2,000."
+      },
+      "codeGrid": {
+        "prompt": "Task",
+        "gridTitle": "Grid",
+        "columns": "Columns (up to {max})",
+        "rows": "Rows (up to {max})",
+        "brush": "Pick a tile to draw",
+        "cell": {
+          "grass": "Grass",
+          "metal": "Metal",
+          "water": "Puddle",
+          "crate": "Crate",
+          "tree": "Tree",
+          "coin": "Coin",
+          "goal": "Goal",
+          "startN": "Start ↑",
+          "startE": "Start →",
+          "startS": "Start ↓",
+          "startW": "Start ←"
+        },
+        "gridHint": "Pick a tile above, then click the grid to place it. There is only one start and one goal. Crates and puddles can be jumped over, trees can't.",
+        "gridLabel": "Grid with {cols} columns and {rows} rows",
+        "coinCount": "{count, plural, one {# coin on the grid} other {# coins on the grid}}",
+        "gridInvalid": "The grid needs exactly one start cell and one goal.",
+        "blocksTitle": "Blocks students can use",
+        "blocksHint": "Pick the blocks shown in the students' tray.",
+        "maxBlocks": "Maximum blocks (up to {max})",
+        "starBlocks": "3-star limit (blocks)",
+        "starBlocksHint": "Using at most this many blocks earns 3 stars.",
+        "solutionTitle": "Sample solution",
+        "solutionHint": "Drag blocks under the start block. Only teachers see the sample solution: students never receive it. The activity can only be saved when the sample solution solves the puzzle.",
+        "solutionWorkspace": "Sample solution workspace",
+        "pickBlocksFirst": "Pick at least one allowed block to write the solution.",
+        "test": "Test the sample solution",
+        "testBoardLabel": "Result of the sample solution test run"
       }
     },
     "directory": {

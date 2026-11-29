@@ -18,7 +18,9 @@ public enum ActivityType {
     /** Bài viết, chỉ dùng trong đề thi: lưu bài cho giáo viên xem, không chấm điểm. */
     WRITING(ActivityContent.Writing.class, false),
     /** Luyện nói (B18): danh sách câu em đọc, mỗi câu chấm qua AI; nộp bài đọc điểm đã lưu ở {@code speaking_scores}. */
-    SPEAKING(ActivityContent.Speaking.class, true);
+    SPEAKING(ActivityContent.Speaking.class, true),
+    /** Lập trình Robot trên lưới bằng khối lệnh (B24): server chạy chương trình của em bằng {@link GridRunner}, không tin kết quả của client. */
+    CODE_GRID(ActivityContent.CodeGrid.class, true);
 
     private final Class<? extends ActivityContent> contentClass;
     private final boolean scored;
