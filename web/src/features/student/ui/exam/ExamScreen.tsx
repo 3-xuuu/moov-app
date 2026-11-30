@@ -16,6 +16,7 @@ import { ArrowLeftIcon, CheckIcon, HomeIcon, Slashes } from '../hub/icons';
 import { BTN_ORANGE, CARD, FOCUS } from '../hub/styles';
 import { flattenLessons, type CourseState } from '../map/model';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
+import { sfx } from '../fx/sfx';
 import { useOnline } from '../pwa/pwa';
 import { RetryNotice } from '../RetryNotice';
 import { StudentError } from '../StudentError';
@@ -191,6 +192,8 @@ function ExamTake({ courseId, initial, onDone, onView }: { courseId: string; ini
   const [saveError, setSaveError] = useState<unknown>(null);
 
   const finish = useCallback((state: ExamState) => {
+    // Tiếng hoàn thành một lần (nộp tay, hết giờ tự nộp, hay thấy đề đã nộp ở lần đọc lại giữa chừng).
+    if (!finished.current) sfx.complete();
     finished.current = true;
     timers.current.forEach((timer) => clearTimeout(timer));
     timers.current.clear();
@@ -339,6 +342,8 @@ function ExamTake({ courseId, initial, onDone, onView }: { courseId: string; ini
   const nextSection = useMutation({
     mutationFn: async (): Promise<ExamState | null> => ((await flush()) ? api.post<ExamState>(`/api/student/exams/${attemptId}/sections/next`) : null),
     onSuccess: (state) => {
+      // Sang phần kế (đề đã nộp thì `adopt` ra kết quả và có tiếng hoàn thành riêng).
+      if (state?.status === 'IN_PROGRESS') sfx.done();
       if (state) adopt(state);
     },
     onError: () => {

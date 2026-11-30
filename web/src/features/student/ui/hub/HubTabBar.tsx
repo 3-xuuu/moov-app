@@ -43,7 +43,9 @@ function Tab({ href, active, label, icon, badge }: { href: string; active: boole
       <Link
         href={href}
         aria-current={active ? 'page' : undefined}
-        className={`m-1 flex flex-1 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-2xl font-display text-xs font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy ${
+        // Chữ 11px, lề hẹp và icon xếp từ trên xuống (không căn giữa theo chiều cao): "Đấu trường" và "Cửa hàng" dài hơn mỗi ô ở 320 đến 375px,
+        // nhãn xuống hai dòng thì icon các tab vẫn nằm cùng một hàng thay vì lệch lên xuống theo số dòng chữ.
+        className={`m-0.5 flex flex-1 touch-manipulation flex-col items-center justify-start gap-0.5 rounded-2xl px-0.5 pt-2 text-center font-display text-[11px] leading-tight font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy ${
           active ? 'bg-site-cyan-soft text-site-ink' : 'text-site-text-2'
         }`}
       >

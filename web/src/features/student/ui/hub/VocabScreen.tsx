@@ -9,6 +9,7 @@ import { Notice } from '@/shared/ui/Notice';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
+import { sfx } from '../fx/sfx';
 import { useStudentMe } from '../useStudentMe';
 import { CheckIcon, SearchIcon, Volume2Icon } from './icons';
 import { BTN_ORANGE, CARD, FOCUS, H2 } from './styles';
@@ -278,6 +279,9 @@ function QuickReview({ items }: { items: VocabItem[] }) {
       { courseId: card.courseId, termKey: card.termKey, result },
       {
         onSuccess: () => {
+          // Nhớ: tiếng đúng. Ôn lại: tiếng nhẹ của "đúng một phần", không phải tiếng sai (không có lỗi ở đây, chỉ là cần ôn thêm).
+          if (result === 'REMEMBERED') sfx.correct();
+          else sfx.partial();
           if (result === 'REMEMBERED') setRemembered((count) => count + 1);
           setIndex((value) => value + 1);
           setFlipped(false);

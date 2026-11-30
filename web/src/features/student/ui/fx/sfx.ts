@@ -125,4 +125,36 @@ export const sfx = {
       { freq: 988, dur: 0.08, type: 'square', gain: 0.05 },
       { freq: 1319, at: 0.07, dur: 0.28, type: 'square', gain: 0.05 },
     ]),
+  /** Mặc trang phục, khung, theme (cửa hàng): hai nốt "tách" đi lên. */
+  equip: () =>
+    play([
+      { freq: 523, dur: 0.07, type: 'triangle', gain: 0.1 },
+      { freq: 784, at: 0.06, dur: 0.14, type: 'triangle', gain: 0.11 },
+    ]),
+  /** Bỏ trang phục ra: một nốt đi xuống nhẹ. */
+  unequip: () => play([{ freq: 660, dur: 0.1, type: 'triangle', gain: 0.08, to: 440 }]),
+  /** Robot đi một bước (lập trình Robot): tiếng bước nhỏ, lặp mỗi khung nên rất nhẹ. */
+  step: () => play([{ freq: 330, dur: 0.06, type: 'triangle', gain: 0.06, to: 280 }]),
+  /** Robot nhặt được xu. */
+  coin: () =>
+    play([
+      { freq: 1175, dur: 0.06, type: 'square', gain: 0.04 },
+      { freq: 1568, at: 0.05, dur: 0.16, type: 'square', gain: 0.04 },
+    ]),
+  /** Robot đụng thùng, cây, nước hay ra ngoài lưới: tiếng "bụp" trầm, ngắn, không doạ trẻ. */
+  bump: () => play([{ freq: 180, dur: 0.18, type: 'triangle', gain: 0.14, to: 110 }]),
+  /** Ghép được trận ở Đấu trường: hai nốt sáng đi lên. */
+  match: () =>
+    play([
+      { freq: 784, dur: 0.1, type: 'triangle', gain: 0.12 },
+      { freq: 1175, at: 0.09, dur: 0.26, type: 'triangle', gain: 0.13 },
+    ]),
+  /** Một nhịp đếm ngược (3, 2). */
+  tick: () => play([{ freq: 660, dur: 0.08, type: 'sine', gain: 0.1 }]),
+  /** Nhịp cuối của đếm ngược, trước câu đầu tiên: cao hơn và dài hơn nhịp thường. */
+  go: () =>
+    play([
+      { freq: 880, dur: 0.12, type: 'triangle', gain: 0.13 },
+      { freq: 1319, at: 0.1, dur: 0.3, type: 'triangle', gain: 0.14 },
+    ]),
 };

@@ -2,6 +2,8 @@
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useTranslations } from 'next-intl';
+import { useEffect, useRef } from 'react';
+import { sfx } from '../fx/sfx';
 import { AvatarFace } from '../hub/AvatarFace';
 import { useTierName } from './ArenaShell';
 import type { ArenaPlayer, ArenaSnapshot } from './arena';
@@ -17,6 +19,23 @@ export function VersusStage({ snapshot, receivedAt }: { snapshot: ArenaSnapshot;
   const remaining = useRemainingMs(snapshot.phaseEndsInMs ?? 0, receivedAt);
   const players = orderPlayers(snapshot.players ?? []);
   const duel = snapshot.mode !== 'GROUP' && players.length === 2;
+  const seconds = Math.max(1, Math.ceil(remaining / 1000));
+
+  // Âm thanh: "ting" một lần khi ghép được trận, rồi mỗi giây đếm ngược một nhịp; nhịp cuối (số 1, ngay trước câu đầu) cao hơn. Ref chặn lần chạy đôi
+  // của effect ở StrictMode (dev) và nhịp lặp khi màn vẽ lại mà số giây không đổi.
+  const matched = useRef(false);
+  const lastSecond = useRef(seconds);
+  useEffect(() => {
+    if (matched.current) return;
+    matched.current = true;
+    sfx.match();
+  }, []);
+  useEffect(() => {
+    if (lastSecond.current === seconds) return;
+    lastSecond.current = seconds;
+    if (seconds <= 1) sfx.go();
+    else sfx.tick();
+  }, [seconds]);
 
   return (
     <main className="mx-auto flex w-full max-w-[1100px] flex-1 flex-col items-center justify-center gap-6 px-4 py-8 sm:px-7">
@@ -41,7 +60,7 @@ export function VersusStage({ snapshot, receivedAt }: { snapshot: ArenaSnapshot;
         </ul>
       )}
       <div className="grid size-28 place-items-center rounded-full bg-white sm:size-36" role="timer" aria-label={t('startsIn')}>
-        <span className="num font-display text-6xl font-bold text-site-orange sm:text-8xl">{Math.max(1, Math.ceil(remaining / 1000))}</span>
+        <span className="num font-display text-6xl font-bold text-site-orange sm:text-8xl">{seconds}</span>
       </div>
       <p className="flex max-w-xl items-center gap-2 rounded-2xl bg-site-night/80 px-4 py-3 text-center text-[15px] font-semibold text-white">
         <img src="/site/badge-energy.webp" alt="" width={30} height={30} className="size-7 shrink-0" />

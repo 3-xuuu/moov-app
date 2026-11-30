@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { Confetti } from '../fx/Confetti';
 import { useStudentMe } from '../useStudentMe';
 import { CheckIcon } from './icons';
 import { itemImage, SHOP_CATEGORIES, useShop, useShopAction, type ShopCategory, type ShopEntry } from './shop';
@@ -59,14 +60,15 @@ export function ShopScreen() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:items-start">
         <div className="lg:sticky lg:top-24">{selected ? <Preview key={selected.key} item={selected} balance={balance} /> : <EmptyTab />}</div>
         <section className="min-w-0" aria-label={t('catalog')}>
-          <div role="group" aria-label={t('categories')} className="flex flex-wrap gap-2">
+          {/* Điện thoại: ba tab chia đều một hàng, chữ được xuống hai dòng ("Trang phục / Robot"); trước đây chúng xuống hàng và tab thứ ba rớt xuống riêng một hàng. */}
+          <div role="group" aria-label={t('categories')} className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
             {SHOP_CATEGORIES.map((category) => (
               <button
                 key={category}
                 type="button"
                 aria-pressed={category === tab}
                 onClick={() => setTab(category)}
-                className={`h-11 touch-manipulation rounded-xl border-b-[3px] px-4 font-display text-[15px] font-bold transition-colors duration-150 ${FOCUS} ${
+                className={`min-h-11 touch-manipulation rounded-xl border-b-[3px] px-1.5 py-1 text-center font-display text-[13px] leading-tight font-bold text-balance transition-colors duration-150 sm:px-4 sm:text-[15px] ${FOCUS} ${
                   category === tab ? 'border-site-cyan bg-site-cyan-soft text-site-ink' : 'border-transparent bg-white text-site-text-2 hover:bg-site-paper'
                 }`}
               >
@@ -118,7 +120,7 @@ function ItemCard({ item, selected, onPick }: { item: ShopEntry; selected: boole
         type="button"
         aria-pressed={selected}
         onClick={onPick}
-        className={`flex w-full touch-manipulation flex-col overflow-hidden rounded-[20px] border-2 bg-white text-left transition-colors duration-150 ${FOCUS} ${
+        className={`flex h-full w-full touch-manipulation flex-col overflow-hidden rounded-[20px] border-2 bg-white text-left transition-colors duration-150 ${FOCUS} ${
           selected ? 'border-site-cyan' : 'border-site-lift hover:border-site-line-2'
         }`}
       >
@@ -195,7 +197,9 @@ function Preview({ item, balance }: { item: ShopEntry; balance: number }) {
 
   return (
     // Điện thoại: khung gọn nằm trên lưới (ảnh nhỏ bên trái, tên và nút Mua bên phải) để nút luôn thấy sau khi chọn món. Máy tính: khung cao bên trái.
-    <section aria-labelledby="shop-preview" className="rounded-[28px] border-[3px] border-site-sky-text/30 bg-site-navy p-4 text-white max-lg:mb-4 lg:p-5">
+    <section aria-labelledby="shop-preview" className="relative rounded-[28px] border-[3px] border-site-sky-text/30 bg-site-navy p-4 text-white max-lg:mb-4 lg:p-5">
+      {/* Pháo giấy khi vừa mua xong (kèm tiếng xu ở `useShopAction`); mặc hay bỏ ra thì không. */}
+      {action.isSuccess && action.variables?.kind === 'buy' ? <Confetti count={24} spread={160} className="top-1/4 left-1/2 z-10" /> : null}
       <p className="hidden font-display text-sm font-semibold text-site-sky-text lg:block">{t('preview')}</p>
       <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-4 lg:mt-3 lg:block">
         <div className={`flex items-center justify-center overflow-hidden rounded-2xl bg-site-navy-deep ${theme ? 'aspect-video lg:w-full' : 'h-[130px] lg:h-[340px]'}`}>

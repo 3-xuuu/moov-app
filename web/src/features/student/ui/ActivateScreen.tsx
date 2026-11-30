@@ -10,6 +10,8 @@ import { CODE_LENGTH, cleanCode, groupCode } from '@/shared/passCode';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
+import { Confetti } from './fx/Confetti';
+import { sfx } from './fx/sfx';
 import { InstallGuide } from './auth/InstallGuide';
 import { NightShell } from './auth/NightShell';
 import { SegmentedCode } from './auth/SegmentedCode';
@@ -99,6 +101,7 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
     mutationFn: () => api.post<Activated>('/api/student/activate', { code, acceptTerms: context.data ? agreed || !needsTerms : false }),
     onSuccess: (result) => {
       setDone(result);
+      sfx.complete();
       // Link mời bạn (`/moi/<mã>`): dùng mã mời sau khi kích hoạt xong; kết quả không ảnh hưởng màn này.
       void claimPendingReferral().then(() => queryClient.invalidateQueries({ queryKey: ['student', 'referrals'] }));
       void queryClient.invalidateQueries({ queryKey: ['student', 'activation'] });
@@ -233,13 +236,14 @@ function Success({ result, center, onAnother }: { result: Activated; center: Cen
       center={center}
       art={{ src: planetImage(world), width: 320, height: 320, className: 'h-[200px] w-auto' }}
       hero={
-        <>
+        <div className="relative">
+          <Confetti count={26} spread={200} className="top-0 left-1/2 z-20" />
           <h1 className="font-display text-[30px] leading-tight font-bold">{t('doneTitle')}</h1>
           <p className="num mt-1 font-display text-[15px] font-semibold text-site-sky-text">
             {result.courseTitle}
             {until ? ` · ${t('until', { date: until })}` : ''}
           </p>
-        </>
+        </div>
       }
     >
       <div className="flex flex-col gap-4">

@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { sfx } from '@/features/student/ui/fx/sfx';
 import { BlockView } from '../BlockView';
 import { markErrorBlock, type BlockLabels, type ProgramExport } from '../blocks/robotBlocks';
 import type { PlayerProps } from '../player';
@@ -14,6 +15,20 @@ import { findStart, runGrid, type RunResult, type TraceStep } from './gridRunner
 const BlocklyEditor = dynamic(() => import('./BlocklyEditor'), { ssr: false, loading: () => <div className="h-[360px] animate-pulse rounded-[var(--radius-card)] bg-raised motion-reduce:animate-none sm:h-[420px]" /> });
 
 const FRAME_MS = 380;
+
+/** Hết lượt chạy: lỗi thì tiếng "bụp", về đích thì một nốt sáng (tiếng chấm điểm đầy đủ chỉ có sau khi nộp). */
+function endSound(result: RunResult) {
+  if (result.error) sfx.bump();
+  else if (result.reached) sfx.done();
+}
+
+/** Tiếng của một khung hoạt hình: nhặt xu thì tiếng xu, còn lại là tiếng bước. Khung đầu (chưa đi) im. */
+function stepSound(trace: readonly TraceStep[], index: number) {
+  const step = trace[index];
+  if (!step || index < 0) return;
+  if (step.picked) sfx.coin();
+  else sfx.step();
+}
 const REDUCED = '(prefers-reduced-motion: reduce)';
 
 /** Chữ trên các khối (i18n `student.learn.codeGrid.block`), cho cả player và trình soạn. */
@@ -94,6 +109,7 @@ export function CodeGridPlayer({ activity, feedback, onChange }: PlayerProps<'CO
     if (!animate || window.matchMedia(REDUCED).matches || current.trace.length === 0) {
       setFrame(current.trace.length - 1);
       finish(current.result, snapshot.blockIds);
+      endSound(current.result);
       return;
     }
     setFrame(-1);
@@ -102,9 +118,11 @@ export function CodeGridPlayer({ activity, feedback, onChange }: PlayerProps<'CO
     timer.current = window.setInterval(() => {
       index++;
       setFrame(index);
+      stepSound(current.trace, index);
       if (index >= current.trace.length - 1) {
         stop();
         finish(current.result, snapshot.blockIds);
+        endSound(current.result);
       }
     }, FRAME_MS);
   }
@@ -115,7 +133,13 @@ export function CodeGridPlayer({ activity, feedback, onChange }: PlayerProps<'CO
     stop();
     const next = Math.min(current.trace.length - 1, frame + 1);
     setFrame(next);
-    if (next >= current.trace.length - 1) finish(current.result, current.blockIds);
+    // Đã ở khung cuối mà bấm tiếp: không phát lại tiếng bước hay tiếng kết thúc (vết rỗng: chỉ tiếng kết thúc, ở lần bấm đầu).
+    const moved = next !== frame;
+    if (moved) stepSound(current.trace, next);
+    if (next >= current.trace.length - 1) {
+      finish(current.result, current.blockIds);
+      if (moved || !run) endSound(current.result);
+    }
   }
 
   function reset() {

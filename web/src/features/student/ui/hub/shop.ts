@@ -46,6 +46,8 @@ export function useShopAction() {
     },
     onSuccess: (_data, action) => {
       if (action.kind === 'buy') sfx.reward();
+      else if (action.kind === 'equip') sfx.equip();
+      else sfx.unequip();
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: SHOP_KEY }),
         queryClient.invalidateQueries({ queryKey: QUESTS_KEY }),
