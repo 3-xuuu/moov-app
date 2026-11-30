@@ -139,7 +139,9 @@ export async function Pricing() {
           <h3 className="flex flex-wrap items-center gap-2 font-display text-lg leading-[1.3] font-bold text-site-text-2">
             {t('price3Title')}
           </h3>
-          <p className={amount}>{t('price3Amount')}</p>
+          <p className={amount}>
+            {t('price3Amount')} <small className={unit}>{t('price3Unit')}</small>
+          </p>
           <ul className={list}>
             {(['price3a', 'price3b', 'price3c'] as const).map((item) => (
               <li key={item} className="flex gap-2.5">
