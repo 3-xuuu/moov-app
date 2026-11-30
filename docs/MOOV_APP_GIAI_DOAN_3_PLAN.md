@@ -126,7 +126,7 @@ Chủ dự án chốt:
    - Web push.
    - Giao diện FR/JA/KO.
    - Giao diện người lớn.
-4. **Vẫn hoãn:** Stripe và VietQR. **Không làm:** rương mua bằng năng lượng (tab "Rương" của V2-04).
+4. **Bỏ hẳn (chủ dự án chốt 30/11: không có):** Stripe và VietQR. **Không làm:** rương mua bằng năng lượng (tab "Rương" của V2-04).
 5. **Mức offline:** câu trả lời chưa gửi nằm trong hàng đợi bền (IndexedDB), máy giữ bài đang mở và bài kế tiếp. Đăng xuất thì xoá hết. Ảnh và audio vẫn đi qua URL ký.
 
 **Ngoài project:** các mục sau có trong spec nhưng không giai đoạn nào nhận, nên không làm:

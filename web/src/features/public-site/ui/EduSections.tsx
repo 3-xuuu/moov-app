@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { CardIcon, CoinsIcon, PuzzleIcon, ShieldIcon } from './icons';
-import { Check, Soon } from './Sections';
+import { Check } from './Sections';
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 
@@ -160,12 +160,6 @@ export async function Pricing() {
           <CardIcon />
           PayPal
         </span>
-        {['VietQR', 'Stripe'].map((name) => (
-          <span key={name} className={method}>
-            {name}
-            <Soon>{t('paySoon')}</Soon>
-          </span>
-        ))}
       </p>
     </>
   );

@@ -29,7 +29,7 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
 | B19 | AI sinh bài cho Studio (api) | Xong, đã review, đã commit |
 | B19b | Dịch khoá (V6-05) và AI tạo cả khoá (api) | Xong api 26/11, đã commit (`b640848`); giao diện đã commit (`3a2bff4`) |
 | B20 | Thư viện thế giới | Xong, đã commit |
-| B21 | PayPal, Stripe, VietQR cho nạp credit | PayPal xong, đã review 27/11; Stripe, VietQR hoãn |
+| B21 | PayPal, Stripe, VietQR cho nạp credit | PayPal xong, đã review 27/11; Stripe, VietQR bỏ (chủ dự án chốt 30/11: không có) |
 | U7 | Nhiệm vụ, rương, thanh trên (năng lượng, cấp) | Xong 27/11, đã review |
 | U8 | Cửa hàng, trang phục ở hồ sơ | Xong 27/11, đã review |
 | U9 | Sổ tay từ vựng, "Ôn lại / Đã thuộc" ở thẻ từ | Xong 27/11, đã review |
