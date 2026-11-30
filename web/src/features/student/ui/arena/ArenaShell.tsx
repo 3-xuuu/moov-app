@@ -11,11 +11,14 @@ import type { ArenaTier } from './arena';
 /**
  * Nền của mọi màn Đấu trường (Figma V2-10 đến V2-13): ảnh đấu trường phủ kín, một lớp navy phẳng cho chữ trắng đọc được (cùng ý với lớp phủ
  * của frame, không chuyển màu), vùng nội dung bên trên. Chừa safe-area của iPhone.
+ *
+ * Ảnh nền là `arena-bg.webp` (1536x864, cắt từ ảnh gốc ở docs/design/assets), KHÔNG dùng `arena-wide.webp` (800x450, cho thẻ nhỏ ở trang công
+ * khai): kéo bản 800px phủ màn 1920px làm nền bị mờ rõ. Đổi tên file khi thay ảnh để trình duyệt và service worker không giữ bản cũ.
  */
 export function ArenaShell({ children }: { children: ReactNode }) {
   return (
     <div className="relative isolate flex min-h-dvh flex-col overflow-x-clip bg-site-night pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-white">
-      <img src="/site/arena-wide.webp" alt="" className="absolute inset-0 -z-20 size-full object-cover" />
+      <img src="/site/arena-bg.webp" alt="" className="absolute inset-0 -z-20 size-full object-cover" />
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-site-night/60" />
       {children}
     </div>

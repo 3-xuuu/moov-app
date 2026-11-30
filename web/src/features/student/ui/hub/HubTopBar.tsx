@@ -4,6 +4,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import type { ReactNode } from 'react';
 import { useAiStatus } from '../ai/ai';
 import { useStudentMe } from '../useStudentMe';
 import { CenterSwitcher } from './CenterSwitcher';
@@ -22,7 +23,7 @@ export function HubTopBar({ slug, name, logoUrl }: { slug: string; name: string;
 
   return (
     <header className="sticky top-0 z-30 border-b-2 border-site-lift bg-white pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-3 px-4 sm:px-7 lg:h-[76px] lg:gap-6">
+      <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-3 px-4 sm:px-7 lg:h-[76px] xl:gap-6">
         <CenterSwitcher slug={slug} name={name} logoUrl={logoUrl} signedIn={signedIn} />
         {signedIn ? (
           <>
@@ -53,41 +54,62 @@ function HubNavLinks() {
   // Chỉ hiện khi đã biết trung tâm bật bảng xếp hạng (đang tải hay lỗi thì chưa): không hiện rồi rút đi ở trung tâm tắt.
   // Mở thẳng đường dẫn ở trung tâm tắt thì api trả `enabled: false` và màn báo đã tắt.
   const showLeaderboard = useStudentProgress().data?.leaderboardEnabled === true;
+  // Sáu mục (kể cả Xếp hạng) cộng bốn chip chật hơn bề ngang thanh trên, nên chữ từng bị bẻ dòng ("Trang / chủ"). Mục không bao giờ xuống dòng
+  // (`whitespace-nowrap shrink-0`, chữ 14px); chỗ thiếu do tên trung tâm ở `CenterSwitcher` co lại (cắt chữ). Nén theo bề ngang: dưới xl đệm
+  // hẹp và cấp, AI Credit ẩn (xem `StatChips`), từ xl đệm rộng hơn, icon chỉ hiện từ 2xl (1536px): với icon, sáu mục rộng khoảng 710px, còn lại
+  // cho tên trung tâm khoảng 230px ở khung 1440px (đo 30/11 bằng bản sao tĩnh của thanh trên). Thêm mục nav thì đo lại, đừng chỉ nhìn một cỡ màn.
   const item = (active: boolean) =>
-    `flex h-11 items-center gap-2 rounded-xl border-b-[3px] px-3.5 font-display text-[15px] font-semibold transition-colors duration-150 ${FOCUS} ${
+    `flex h-11 shrink-0 items-center gap-1.5 rounded-xl border-b-[3px] px-1.5 font-display text-sm font-semibold whitespace-nowrap transition-colors duration-150 xl:px-2.5 ${FOCUS} ${
       active ? 'border-site-cyan bg-site-cyan-soft text-site-ink' : 'border-transparent text-site-text-2 hover:bg-site-paper'
     }`;
   return (
     <>
       <Link href="/" aria-current={pathname === '/' ? 'page' : undefined} className={item(pathname === '/')}>
-        <HomeIcon size={18} />
+        <NavIcon>
+          <HomeIcon size={18} />
+        </NavIcon>
         {t('home')}
       </Link>
       <Link href="/map" className={item(false)}>
-        <MapIcon size={18} />
+        <NavIcon>
+          <MapIcon size={18} />
+        </NavIcon>
         {t('map')}
       </Link>
       <Link href="/quests" aria-current={pathname === '/quests' ? 'page' : undefined} className={item(pathname === '/quests')}>
-        <QuestIcon size={18} />
+        <NavIcon>
+          <QuestIcon size={18} />
+        </NavIcon>
         {t('quests')}
         <QuestBadge />
       </Link>
       {showLeaderboard ? (
         <Link href="/leaderboard" aria-current={pathname === '/leaderboard' ? 'page' : undefined} className={item(pathname === '/leaderboard')}>
-          <TrophyIcon size={18} />
+          <NavIcon>
+            <TrophyIcon size={18} />
+          </NavIcon>
           {t('leaderboard')}
         </Link>
       ) : null}
       <Link href="/exams" aria-current={pathname === '/exams' ? 'page' : undefined} className={item(pathname === '/exams')}>
-        <ClipboardIcon size={18} />
+        <NavIcon>
+          <ClipboardIcon size={18} />
+        </NavIcon>
         {t('exams')}
       </Link>
       <Link href="/arena" className={item(pathname === '/arena')}>
-        <SwordsIcon size={18} />
+        <NavIcon>
+          <SwordsIcon size={18} />
+        </NavIcon>
         {t('arena')}
       </Link>
     </>
   );
+}
+
+/** Icon của mục nav: chỉ hiện từ 2xl. `contents` để icon vẫn là con trực tiếp của link (cùng `gap-2`), không thêm hộp. */
+function NavIcon({ children }: { children: ReactNode }) {
+  return <span className="hidden 2xl:contents">{children}</span>;
 }
 
 /** Chuông thông báo (V2-06): chấm cam kèm số chưa đọc. Chưa tải được số thì vẫn là liên kết, chỉ không có chấm (không hiện 0 giả). */
@@ -130,7 +152,8 @@ export function QuestBadge() {
  * Chuỗi ngày, cấp và năng lượng (V2-01 thanh trên: năng lượng là tiền ảo, kiếm ở nhiệm vụ và rương). Điểm kinh nghiệm (XP)
  * quyết định cấp và nằm ở tên chip cấp. Chưa tải xong thì không hiện số (không hiện 0 giả); em chưa có khoá nào thì api không có
  * số dư năng lượng nên chip đó ẩn. Điện thoại (Figma V3-07) chỉ giữ chuỗi ngày và năng lượng; cấp và AI Credit hiện từ màn rộng
- * hơn (cấp có ở Hồ sơ, AI Credit ở chế độ phụ huynh) để thanh trên không chật.
+ * hơn (cấp có ở Hồ sơ, AI Credit ở chế độ phụ huynh) để thanh trên không chật. Ở 1024 đến 1279px thanh trên có cả sáu mục nav nên hai chip đó
+ * ẩn lại (`lg:max-xl:hidden`), nếu không chỗ cho nav và tên trung tâm không đủ.
  */
 export function StatChips() {
   const t = useTranslations('student.hub');
@@ -148,7 +171,7 @@ export function StatChips() {
         <span className="num">{format.number(progress.data.streak ?? 0)}</span>
         <span className="sr-only">{t('streakLabel')}</span>
       </Link>
-      <Link href="/profile" className={`${chip} max-sm:hidden ${FOCUS}`} title={t('levelTitle', { xp: format.number(progress.data.xp ?? 0) })}>
+      <Link href="/profile" className={`${chip} max-sm:hidden lg:max-xl:hidden ${FOCUS}`} title={t('levelTitle', { xp: format.number(progress.data.xp ?? 0) })}>
         <img src="/site/icon-star.webp" alt="" width={30} height={30} className="size-[30px]" />
         <span className="num">{format.number(progress.data.level ?? 1)}</span>
         <span className="sr-only">{t('levelLabel', { xp: format.number(progress.data.xp ?? 0) })}</span>
@@ -162,7 +185,7 @@ export function StatChips() {
       ) : null}
       {/* AI Credit chỉ hiện khi AI bật và phụ huynh cho dùng; tiền là của bố mẹ nên chip dẫn tới chế độ phụ huynh (nạp ở đó). */}
       {ai.data?.enabled && ai.data.parentAllowed ? (
-        <Link href="/parent" className={`${chip} max-sm:hidden ${FOCUS}`} title={t('aiCreditTitle')}>
+        <Link href="/parent" className={`${chip} max-sm:hidden lg:max-xl:hidden ${FOCUS}`} title={t('aiCreditTitle')}>
           <img src="/site/icon-gem.webp" alt="" width={30} height={30} className="size-[30px]" />
           <span className="num">{format.number(ai.data.balance ?? 0)}</span>
           <span className="sr-only">{t('aiCreditLabel')}</span>

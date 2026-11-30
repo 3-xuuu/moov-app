@@ -38,7 +38,7 @@ export function CenterSwitcher({ slug, name, logoUrl, signedIn }: { slug: string
       <CenterAvatar name={name} logoUrl={logoUrl} size={40} />
       <span className="flex min-w-0 flex-col text-left">
         <span className="truncate font-display text-[15px] font-bold text-site-ink lg:text-base">{name}</span>
-        <span className="hidden text-xs text-site-muted lg:block">{t('runsOnMoov')}</span>
+        <span className="hidden truncate text-xs text-site-muted lg:block">{t('runsOnMoov')}</span>
       </span>
     </>
   );
