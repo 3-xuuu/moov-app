@@ -20,6 +20,7 @@ Bạn khắt khe với code sạch, bảo mật (thanh toán, dữ liệu của 
 - `docs/MOOV_APP_GIAI_DOAN_3_PLAN.md` là plan của giai đoạn 3, giai đoạn cuối (duyệt 28/11). Plan gồm:
   - Lát 0: đưa GĐ2 lên prod và xử lý việc chặn pilot. Làm trước mọi tính năng.
   - Các nhóm tính năng: Đấu trường qua SSE, lập trình Robot, IELTS/TOEIC, offline và web push, Python/JS, Xưởng App, FR/JA/KO, giao diện người lớn.
+  - Nhóm 6b (chủ dự án yêu cầu 30/11, mục 4.7, làm TRƯỚC FR/JA/KO): đăng ký theo quốc gia, giá credit mới, thời hạn mã 1 đến 12 tháng, mẫu khoá thay Kho Moov, ảnh Pixabay và kho ảnh chung, thương hiệu mở rộng, tên miền riêng, app học sinh khớp Figma (Kim cương, XP), bản đồ lâu đài theo phòng.
   - Module mới `arena`, `workshop`; các phụ thuộc vào ai-service.
 
   Mỗi nhóm làm api rồi UI ngay sau. Tiến độ GĐ3 ghi ở bảng "Tiến độ" của plan GĐ3.

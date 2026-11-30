@@ -74,7 +74,7 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
 - B26, U18 xong 29/11 (V70): web push, xem mục "Thông báo đẩy" trong phần PWA của `AGENTS.md`. Khác plan: (1) khoá đăng ký là HMAC của endpoint (duy nhất, mỗi trình duyệt một endpoint) thay cho `device_uid`, cùng endpoint của em khác thì chuyển đăng ký sang em mới; (2) lời mời thách đấu của Đấu trường là link mã, không có người nhận cụ thể nên không có thông báo đẩy; chỉ ba loại thông báo trong app (CONTENT_NEW, RANK_UP, COURSE_EXPIRING) có; (3) chữ thông báo mới có tiếng Việt và Anh, ngôn ngữ khác (B29) thêm ở `PushMessages`. Kiểm: `WebPushCryptoTest` (đúng test vector RFC 8291 từng byte), `PushIT`, `e2e/push.spec.ts` (service worker và PushManager giả vì service worker chỉ chạy ở bản production). Cần làm khi deploy: sinh cặp khoá VAPID thật, đặt `MOOVAPP_VAPID_*`, thử trên iPhone đã cài app và Android.
 - B27, U19, A13 xong 29/11 (V71, V72, snapshot `schema: 9`): xem mục "Lập trình bằng chữ" của `AGENTS.md`. Khác plan hoặc điểm cần sếp biết: (1) Python chạy bằng Pyodide TRONG Worker tạo từ Blob để khung tự dừng được mã quá giờ (plan ghi "mã chạy trong Worker, quá giờ thì terminate": đúng ý, nhưng JavaScript dùng QuickJS với `setInterruptHandler` thay vì Worker vì nhẹ hơn); (2) Pyodide và QuickJS không nằm trong git: gói npm ghim phiên bản, `scripts/copy-runner.mjs` chép vào `public/runner/vendor` lúc dev và build; (3) bài chỉ lưu khi lời giải mẫu chạy đúng hết bộ test ở trình duyệt; (4) AI Code Debugger mặc định TẮT cho tới khi ai-service có `POST /api/moov-app/code/debug` (mục 7, điểm 2); giá `ai.cost_code_debug` = 2 credit, đặt được ở Cài đặt Moov. Kiểm: `CodeTextTest`, `CodeDebugIT`, test CODE_TEXT trong `LearningIT`, `HttpAiGatewayTest`, `e2e/code-text.spec.ts` (Python, JavaScript, vòng lặp vô hạn, sandbox không đọc được cookie, Nhờ AI tìm lỗi), `e2e/code-text-studio.spec.ts`. Cần kiểm tay khi deploy: Pyodide trên iPhone và Android tầm trung (tải ~10 MB lần đầu, rồi service worker cache).
 - B28, U20, A14 xong 30/11 (V73, snapshot `schema: 10`, module `workshop`): xem mục "Xưởng App kiểu App Inventor" của `AGENTS.md`. Khác plan hoặc điểm cần sếp biết: (1) dự án lưu dạng JSON có hình cố định (danh sách phẳng thành phần, khối cấp cao `declare` và `event` với cây lệnh), kiểm chặt và dựng lại ở api; (2) "Danh sách" có `list_create` tối đa 3 phần tử trên một khối (nhiều hơn thì thêm bằng `list_add`) và "Nối chữ" tối đa 3 phần mỗi khối (lồng khối để nối nhiều hơn); (3) phần chạy của dự án (thiết kế, khối, bộ chạy) dùng chung cho học sinh, Studio và chạy thử trên máy thứ hai; (4) màn Studio A14 chưa có frame Figma nên dựng theo giao diện hiện có, cần duyệt; (5) kéo thả khối chỉ có e2e ở máy tính (điện thoại: khay khối cuộn ngang, kéo bằng chuột giả lập không đáng tin), phần còn lại có e2e cả hai cỡ. Kiểm: `AppProjectsTest` (7), `WorkshopIT` (7), `e2e/app-builder.spec.ts`, `app-preview.spec.ts` (hẹn giờ, biến, vòng lặp vô hạn, mã MV-XXXX, SSE, hai tab cùng sửa), `app-builder-studio.spec.ts`. Cần kiểm tay khi deploy: cảm biến lắc trên iPhone (xin quyền) và Android.
-- Tiếp theo: B29 và U21 (giao diện FR, JA, KO), B30 và U22 (giao diện người lớn). G0a cần chủ dự án duyệt giờ deploy.
+- Tiếp theo: Nhóm 6b (C1 đến C7, chủ dự án yêu cầu 30/11, mục 4.7), rồi B29 và U21 (giao diện FR, JA, KO), B30 và U22 (giao diện người lớn). G0a cần chủ dự án duyệt giờ deploy.
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
@@ -98,6 +98,13 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
 | B28 | `APP_BUILDER`, dự án, chạy thử trên máy khác | Xong 30/11, đã review và sửa, đã commit, chưa push |
 | U20 | Xưởng App: thiết kế, khối, bộ chạy | Xong 30/11, đã review và sửa, đã commit, chưa push |
 | A14 | Studio soạn dự án mẫu và rubric | Xong 30/11, đã review và sửa, đã commit, chưa push |
+| C1 | Đăng ký theo quốc gia (ngôn ngữ, cách thanh toán), giá credit mới, thời hạn mã 1/3/6/9/12 tháng | Chưa làm |
+| C2 | Mẫu khoá thay Kho Moov, AI điền theo mẫu, danh sách "Bắt đầu" | Chưa làm |
+| C3 | Thư viện ảnh: kho ảnh chung Moov và Pixabay | Chưa làm |
+| C4 | Thương hiệu mở rộng (màu thương hiệu có tác dụng ở app học sinh) | Chưa làm |
+| C5 | Tên miền riêng của trung tâm | Chưa làm |
+| C6 | App học sinh khớp Figma: HUD, màn game nền navy, Kim cương, XP và cấp, avatar, Luyện nói và Luyện viết | Chưa làm |
+| C7 | Bản đồ lâu đài theo phòng trên điện thoại, nhân vật mặc đồ, đồ sưu tầm | Chưa làm |
 | B29, U21 | Giao diện FR, JA, KO | Chưa làm |
 | B30, U22 | Giao diện người lớn | Chưa làm |
 | Lát cuối | Đóng project | Chưa làm |
@@ -544,7 +551,55 @@ Chủ dự án chốt:
 
 **A14. Studio.** Soạn dự án mẫu và rubric. Chưa có frame: làm Figma trước.
 
-### 4.7. Nhóm 7 — Giao diện FR, JA, KO
+### 4.7. Nhóm 6b — Chỉnh theo yêu cầu chủ dự án 30/11 (C1 đến C7)
+
+Chủ dự án xem app thật và Figma v3 rồi yêu cầu (30/11). Nhóm này làm TRƯỚC B29: C1 → C7, rồi B29/U21, B30/U22, Lát cuối. Mỗi lát theo cách làm ở mục 2 (api rồi UI, review, commit, hỏi trước khi deploy). Màn chưa có frame: mockup HTML ở `docs/design/v3/14-dieu-chinh-30-11.html`, đẩy lên Figma, chờ duyệt rồi mới code UI. Migration nối tiếp từ V74 (B29 lấy số sau).
+
+**Quyết định của chủ dự án (30/11):**
+- Mẫu khoá là KHUNG TRỐNG (chương, bài học, mục tiêu, gợi ý loại bài tập); trung tâm tự điền hoặc nhờ AI điền. Ẩn Kho Moov; khoá kho đã thêm vẫn học được tới hết hạn mã.
+- Ảnh ngoài lấy từ Pixabay, tải về kho media của trung tâm. Ảnh của kho ảnh chung Moov cũng CHÉP vào kho của trung tâm khi dùng (luật "media thuộc trung tâm" giữ nguyên).
+- Giá: Việt Nam 25.000đ = 1 credit (VNPAY), nước khác 1 USD = 1 credit (PayPal). Mã vẫn 1 credit cho mọi thời hạn 1, 3, 6, 9, 12 tháng.
+- Thương hiệu: màu phụ, màu nền, kiểu bo góc, font, ảnh bìa, lời chào, linh vật, công tắc ẩn "Chạy trên Moov App".
+- Tên miền riêng là địa chỉ chính (email, QR mới, link chia sẻ); `<slug>.app.moovpark.com` vẫn chạy cho thẻ đã in và app đã cài.
+- XP: cấp mở khoá đồ, danh hiệu theo cấp, avatar có Lv và vòng tiến độ, chúc mừng khi lên cấp. "AI Credit" đổi tên thành "Kim cương" ở mọi chữ người dùng thấy.
+- Khớp Figma trọn: màn game nền navy, thanh HUD ô icon 3D (V2-01), Luyện nói và Luyện viết có màn riêng; thanh trên chỉ có logo trung tâm (bỏ chevron chọn trung tâm của V1-01, chọn trung tâm chỉ còn ở menu Em).
+- Bản đồ điện thoại: cảnh lâu đài theo phòng; làm bộ máy và trọn Lâu Đài Cổ Tích bằng ảnh AI trước, 7 thế giới còn lại giữ bản đồ cũ có thêm trang trí và nhân vật.
+- Làm thêm: danh sách "Bắt đầu" cho trung tâm mới, bé xin kim cương qua QR hay Zalo, đồ sưu tầm giấu trong phòng, AI điền bài theo mẫu.
+
+**Lỗi tìm thấy lúc lập plan, sửa trong nhóm này:** màu thương hiệu không có tác dụng ở app học sinh (`.kid-scope` đè `--accent*`); theme mua ở cửa hàng không đổi gì; form đăng ký không gửi quốc gia nên mọi trung tâm đăng ký qua web là VN; ngôn ngữ app học sinh theo trình duyệt chứ không theo trung tâm; giá seed là placeholder (1.000đ, 0,05 USD mỗi credit) lệch trang giá; khung avatar không hiện ở thanh trên; màn xong bài hiện "+XP" bằng icon năng lượng.
+
+**C1. Đăng ký theo quốc gia, giá credit, thời hạn mã**
+- Đăng ký: bỏ ô địa chỉ app và ô ngôn ngữ; chọn quốc gia (bắt buộc). Slug tự sinh từ tên trung tâm ở api (bỏ dấu, 3 đến 30 ký tự, tránh từ cấm, trùng thì thêm hậu tố). Ngôn ngữ theo nước (VN vi; FR, BE, CH, LU, MC fr; JP ja; KR ko; còn lại en), ngôn ngữ app chưa có thì en; đặt cho trung tâm và tài khoản chủ. Quốc gia quyết định VNPAY hay PayPal.
+- App học sinh: ngôn ngữ theo cookie em tự chọn, rồi theo trung tâm, rồi tiếng Việt. Trung tâm đổi được ngôn ngữ app và nước thanh toán ở màn Thương hiệu.
+- V74: `topup.vnd_per_credit` 25000, `topup.usd_cents_per_credit` 100; thời hạn mã thêm 1 và 9 tháng (CHECK, `code.credit_cost`, validator, DTO, form, màn Cài đặt Moov).
+
+**C2. Mẫu khoá thay Kho Moov**
+- `course_templates` (module `content`): khung theo cùng hình dàn bài AI (`CourseOutlines` chuyển sang API công khai của `content`). Moov admin soạn, xuất bản, ẩn mẫu; lấy khung từ khoá của trung tâm MOOV để chuyển khoá kho cũ sang mẫu.
+- Trung tâm: màn "Mẫu khoá học" thay "Kho Moov"; "Dùng mẫu này" dựng khoá nháp (chương, bài học, gợi ý ở `lessons.plan`, chỉ Studio thấy, không vào snapshot); "Nhờ AI soạn theo mẫu" tạo job `COURSE` thẳng từ khung (chỉ khi AI bật).
+- Thẻ "Bắt đầu" ở Tổng quan (có khoá, đã xuất bản, có logo, đã nạp, đã tạo mã, đã chia sẻ link).
+
+**C3. Thư viện ảnh**
+- Kho ảnh chung: ảnh của trung tâm MOOV được đánh dấu chia sẻ; trung tâm khác bấm dùng thì ảnh được CHÉP vào kho của mình (tính quota). `FileStorage.copyPrivate`.
+- Pixabay: api giữ khoá, tìm có `safesearch`, cache 24 giờ; nhập ảnh thì server tải từ host Pixabay (danh sách cho phép) qua đường upload sẵn có. Không có khoá thì ẩn tab.
+- Picker ba tab: Của trung tâm, Kho ảnh Moov, Pixabay.
+
+**C4. Thương hiệu mở rộng**
+- Cột mới ở `centers`: màu phụ, màu nền, kiểu bo góc, font (5 font có tiếng Việt), ảnh bìa, lời chào, linh vật, ẩn chữ Moov. App học sinh dùng thật các giá trị này (sửa lỗi màu), manifest theo màu thương hiệu, màn Thương hiệu có xem trước trên khung điện thoại.
+
+**C5. Tên miền riêng**
+- `center_domains` (module `center`): xác minh bằng DNS (TXT và bản ghi trỏ về IP của VM), không gọi HTTP tới host người dùng nhập. Caddy cấp chứng chỉ theo yêu cầu (`on_demand_tls`, `ask` chỉ nhận tên miền đã xác minh). Tenant, kiểm Origin, cookie (không `Domain` trên tên miền riêng), link gửi học sinh theo tên miền chính. `/admin` trên tên miền riêng chuyển về subdomain. Sửa luôn `PlatformOnlyFilter` (chỉ cho khu Moov admin trên host Moov). HSTS trên tên miền riêng không có `includeSubDomains`.
+
+**C6. App học sinh khớp Figma**
+- Đối chiếu trước (dựng frame, chụp app, lập bảng khác biệt). Màn học nền sáng theo V1-01; màn game (Nhiệm vụ, Xếp hạng, Hồ sơ, Cửa hàng, Sổ tay, Thông báo) nền navy theo V2, laptop có HUD ô icon 3D; điện thoại theo V3. Theme đã mua đổi nền màn game.
+- Luyện nói, Luyện viết: `GET /api/student/practice?type=SPEAKING|WRITING` (Luyện viết là đề có phần Viết).
+- Kim cương: đổi tên mọi chữ người dùng thấy (code, mã lỗi giữ nguyên); nút "+" mở "Xin bố mẹ" (chia sẻ, QR) hoặc gói Kim cương ở chế độ phụ huynh.
+- XP: `shop_items.required_level`, danh hiệu theo cấp, avatar Lv và vòng tiến độ, hộp lên cấp, khung avatar ở mọi cỡ.
+
+**C7. Bản đồ lâu đài theo phòng**
+- Bộ máy cảnh theo phòng (mỗi chặng một phòng, phòng cuối là đích, cuộn dọc từ cổng lên tháp, phòng chưa mở có sương, nhân vật mặc đồ đi giữa các bài, đồ vật chuyển động và có tiếng khi chạm, chỉ CSS, tôn trọng giảm chuyển động). Lâu Đài Cổ Tích làm trọn bằng ảnh AI (chủ dự án duyệt từng phòng); danh sách phòng và prompt của 7 thế giới còn lại ở `docs/design/worlds/rooms.md`.
+- Đồ sưu tầm: `student_collectibles` (module `learning`), mỗi phòng một món, album ở Hồ sơ, không thưởng năng lượng.
+
+### 4.8. Nhóm 7 — Giao diện FR, JA, KO
 
 **B29, U21**
 
@@ -565,7 +620,7 @@ Chủ dự án chốt:
 - Dịch khoá học sang fr, ja, ko: ai-service chỉ dịch vi và en.
 - Dịch tên chương và bài học: cần ai-service thêm endpoint.
 
-### 4.8. Nhóm 8 — Giao diện người lớn (spec §3.2, chưa có frame)
+### 4.9. Nhóm 8 — Giao diện người lớn (spec §3.2, chưa có frame)
 
 **B30, U22**
 
@@ -606,7 +661,10 @@ Chủ dự án chốt:
 | `content` | loại bài `CODE_GRID`, `CODE_TEXT`, `APP_BUILDER`, `PASSAGE`; `GridRunner`; `lessons.section_minutes`, `lessons.score_scale`, `courses.audience` | không |
 | `notification` | `push_subscriptions`, `push_outbox` | không |
 | `ai` | Job `CODE_DEBUG` | không |
-| `shared` | `realtime.SseHub` | không |
+| `shared` | `realtime.SseHub`; tra tên miền riêng trong `tenant` (C5) | không |
+| `content` (Nhóm 6b) | `course_templates`, `lessons.plan`, cột nguồn và chia sẻ của `media_assets` | không |
+| `center` (Nhóm 6b) | `center_domains`, cột thương hiệu mới của `centers` | không |
+| `learning` (Nhóm 6b) | `shop_items.required_level`, `student_collectibles` | không |
 
 `ModularityTests` phải xanh sau mỗi lát. Không module cũ nào được phụ thuộc `arena` hay `workshop`.
 
@@ -662,6 +720,11 @@ Các điểm dưới đây không chặn việc code. Dev làm theo mặc địn
 13. **Thách đấu bằng mã là trận giao hữu:** không đổi điểm hạng, không thưởng năng lượng, không vào bảng tuần (hai tài khoản quen nhau sẽ cày thưởng qua lại). Trận ghép từ hàng chờ vẫn tính.
 14. **Mời bạn:** thưởng cho cả hai chỉ khi bạn học xong bài học đầu tiên; chỉ mời được bạn chưa học gì ở trung tâm đó; mỗi bạn dùng một mã; trần 10 lượt mời mỗi tháng mỗi người (`referral.max_per_month`); hai người không mời lẫn nhau. Thưởng mời bạn không tính vào trần năng lượng mỗi ngày của Đấu trường.
 
+15. **Nhóm 6b (30/11), mặc định đang chờ xác nhận:**
+    - `min_topup.credits` đang là 0 (không bắt nạp tối thiểu) trong khi trang giá ghi "tối thiểu 50 USD/tháng".
+    - Gói nạp giữ [50, 100, 200, 500, 1000] credit, ở Việt Nam là 1,25 tới 25 triệu đồng mỗi đơn.
+    - Cấp mở từng món đồ ở cửa hàng (C6 ghi mức cụ thể).
+
 Còn 27 điểm mặc định chưa ai xác nhận: GĐ1 mục 2 và GĐ2 mục 8. Lát cuối liệt kê lại.
 
 ## 9. Việc bên kinh doanh và bên ngoài
@@ -682,6 +745,7 @@ Còn 27 điểm mặc định chưa ai xác nhận: GĐ1 mục 2 và GĐ2 mục 
 4. **Dịch giả:** FR, JA, KO.
 5. **Thiết kế:** frame cho các màn chưa có (danh sách ở mục 2).
 6. **Pilot:** 5 trung tâm và UAT.
+7. **Nhóm 6b:** khoá Pixabay API (`MOOVAPP_PIXABAY_KEY`, miễn phí); một tên miền thử cho C5; duyệt mockup mỗi lát và ảnh các phòng lâu đài.
 
 ## 10. Kiểm tra
 
