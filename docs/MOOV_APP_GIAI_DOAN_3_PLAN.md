@@ -569,35 +569,328 @@ Chủ dự án xem app thật và Figma v3 rồi yêu cầu (30/11). Nhóm này 
 **Lỗi tìm thấy lúc lập plan, sửa trong nhóm này:** màu thương hiệu không có tác dụng ở app học sinh (`.kid-scope` đè `--accent*`); theme mua ở cửa hàng không đổi gì; form đăng ký không gửi quốc gia nên mọi trung tâm đăng ký qua web là VN; ngôn ngữ app học sinh theo trình duyệt chứ không theo trung tâm; giá seed là placeholder (1.000đ, 0,05 USD mỗi credit) lệch trang giá; khung avatar không hiện ở thanh trên; màn xong bài hiện "+XP" bằng icon năng lượng.
 
 **C1. Đăng ký theo quốc gia, giá credit, thời hạn mã**
-- Đăng ký: bỏ ô địa chỉ app và ô ngôn ngữ; chọn quốc gia (bắt buộc). Slug tự sinh từ tên trung tâm ở api (bỏ dấu, 3 đến 30 ký tự, tránh từ cấm, trùng thì thêm hậu tố). Ngôn ngữ theo nước (VN vi; FR, BE, CH, LU, MC fr; JP ja; KR ko; còn lại en), ngôn ngữ app chưa có thì en; đặt cho trung tâm và tài khoản chủ. Quốc gia quyết định VNPAY hay PayPal.
-- App học sinh: ngôn ngữ theo cookie em tự chọn, rồi theo trung tâm, rồi tiếng Việt. Trung tâm đổi được ngôn ngữ app và nước thanh toán ở màn Thương hiệu.
-- V74: `topup.vnd_per_credit` 25000, `topup.usd_cents_per_credit` 100; thời hạn mã thêm 1 và 9 tháng (CHECK, `code.credit_cost`, validator, DTO, form, màn Cài đặt Moov).
 
-**C2. Mẫu khoá thay Kho Moov**
-- `course_templates` (module `content`): khung theo cùng hình dàn bài AI (`CourseOutlines` chuyển sang API công khai của `content`). Moov admin soạn, xuất bản, ẩn mẫu; lấy khung từ khoá của trung tâm MOOV để chuyển khoá kho cũ sang mẫu.
-- Trung tâm: màn "Mẫu khoá học" thay "Kho Moov"; "Dùng mẫu này" dựng khoá nháp (chương, bài học, gợi ý ở `lessons.plan`, chỉ Studio thấy, không vào snapshot); "Nhờ AI soạn theo mẫu" tạo job `COURSE` thẳng từ khung (chỉ khi AI bật).
-- Thẻ "Bắt đầu" ở Tổng quan (có khoá, đã xuất bản, có logo, đã nạp, đã tạo mã, đã chia sẻ link).
+*Api*
+- Đăng ký (`center/internal/CenterController.java`):
+  - Bỏ `slug` và `locale` khỏi body.
+  - `billingCountry` bắt buộc, kiểm bằng `BillingCountries`.
+  - Không còn 409 `SLUG_TAKEN`.
+  - Phản hồi vẫn là `{slug, adminUrl}`. Email đã có tài khoản vẫn trả như đăng ký thành công.
+- `CenterSlugs` (mới, `center.internal`): sinh slug từ tên trung tâm, cách làm như `suggestSlug` ở `web/src/shared/slug.ts`.
+  - Bỏ dấu, đ thành d, ký tự lạ thành "-".
+  - Bỏ tiền tố "trung-tam-" nếu phần còn lại đủ 3 ký tự (mặc định, cho địa chỉ ngắn).
+  - Dài 3 đến 30 ký tự (chừa chỗ cho hậu tố), không trùng từ cấm của `SlugPolicy`.
+  - Trùng thì thử `-2` tới `-9`, rồi hậu tố ngẫu nhiên 4 ký tự. `CenterRegistrationService` thử lại khi gặp `ux_centers_slug`.
+  - Tên không có chữ Latin thì dùng `center-<4 ký tự>`.
+  - Bốn chỗ regex slug không đổi.
+- `CenterLanguages.forCountry` (mới):
+  - VN → vi; FR, BE, CH, LU, MC → fr; JP → ja; KR → ko; nước khác → en.
+  - Chỉ trả ngôn ngữ có trong CHECK `centers.locale`. Hiện CHECK chỉ có vi và en, nên fr, ja, ko tạm về en cho tới B29.
+  - Kết quả đặt cho `centers.locale` và `staff_users.locale` của chủ trung tâm (`StaffOnboardingService`).
+- `PUT /api/admin/branding` nhận thêm `locale` (OWNER). Api đã đổi được `billingCountry` (`BrandingService`, chặn khi còn đơn chờ), nhưng web chưa gửi trường này.
+- V74:
+  - `topup.vnd_per_credit` = 25000, `topup.usd_cents_per_credit` = 100.
+  - `code.credit_cost` thêm khoá "1" và "9" (1 credit) cho cả OWN và LIBRARY.
+  - `ck_code_batches_duration` thành IN (1, 3, 6, 9, 12).
+- Thời hạn mã, sửa cùng lúc mọi chỗ:
+  - `CodeBatchService`: tập thời hạn và `creditPerCode`.
+  - `CodeAdminController`: `@Min(1)`.
+  - `SettingValidator`: đòi đủ 5 khoá.
 
-**C3. Thư viện ảnh**
-- Kho ảnh chung: ảnh của trung tâm MOOV được đánh dấu chia sẻ; trung tâm khác bấm dùng thì ảnh được CHÉP vào kho của mình (tính quota). `FileStorage.copyPrivate`.
-- Pixabay: api giữ khoá, tìm có `safesearch`, cache 24 giờ; nhập ảnh thì server tải từ host Pixabay (danh sách cho phép) qua đường upload sẵn có. Không có khoá thì ẩn tab.
-- Picker ba tab: Của trung tâm, Kho ảnh Moov, Pixabay.
+*Web*
+- `features/auth/ui/RegisterCenterForm.tsx`:
+  - Bỏ ô địa chỉ app và ô chọn ngôn ngữ.
+  - Thêm chọn quốc gia: tên nước theo `Intl.DisplayNames`, có ô tìm, đoán sẵn theo múi giờ trình duyệt.
+  - Ghi rõ: ở Việt Nam thanh toán VNPAY bằng VND, nước khác thanh toán PayPal bằng USD.
+- `i18n/request.ts`:
+  - Host trung tâm: cookie em tự chọn → ngôn ngữ trung tâm (`getPublicCenter`) → vi.
+  - Host Moov giữ như cũ: cookie → Accept-Language → vi.
+- `BrandingScreen.tsx`: thêm chọn ngôn ngữ app và nước thanh toán.
+- Thời hạn mã:
+  - `codes/IssueWizard.tsx`.
+  - `moov-admin/ui/SettingsScreen.tsx`.
+  - Chữ `site.edu`: thời hạn 1 đến 12 tháng; "25.000đ ở Việt Nam, 1 USD ở nước khác".
+- e2e `helpers.ts` (`registerCenter`) đang gõ slug vào ô "Địa chỉ app". Đổi sang đọc `slug` từ phản hồi đăng ký (`waitForResponse`).
+
+*Kiểm tra*
+- `CenterRegistrationIT`: slug tự sinh, slug trùng, từ cấm, tên không có chữ Latin, ngôn ngữ theo nước, thiếu nước.
+- `CodeEngineIT`: lô 1 và 9 tháng, giá.
+- `TopupIT`: giá mới, cả VND và USD.
+- `SettingValidatorTest`.
+- e2e `auth`, `code-engine`, `public-site`.
+
+*Ghi chú*
+- Prod chưa có đơn VNPAY thật, nên không có số dư nào mua theo giá cũ.
+- `min_topup.credits` = 0 giữ nguyên (mục 8, điểm 15).
+
+**C2. Mẫu khoá thay Kho Moov, AI điền theo mẫu, danh sách "Bắt đầu"**
+
+*Api (module `content`)*
+- Chuyển `ai/internal/CourseOutlines` sang API công khai của `content`. `ai` dùng lại từ đó; `ai` đã phụ thuộc `content`.
+- Bảng `course_templates`:
+  - Cột: tiêu đề, mô tả, `world` (FK `worlds`), `teaching_language`, `levels`, `outline jsonb`, `published_at`, `created_by`, thời gian.
+  - `outline` cùng hình với dàn bài AI: chương → bài học {title, objective, kind, plan [{type, topic}]}. Kiểm bằng `CourseOutlines.normalize`.
+- Cột `lessons.plan jsonb`: gợi ý của mẫu cho từng bài học. Chỉ Studio thấy; không vào snapshot, không tới học sinh.
+- Moov admin `/api/moov-admin/templates`:
+  - Quyền do `SecurityConfig`; thêm vào `MoovAdminSecurityIT`.
+  - Thêm, sửa, xuất bản, ẩn, xoá mẫu. Ghi `audit_log` `content.template_*`.
+  - "Lấy khung từ khoá của trung tâm MOOV": tên chương, tên bài học, loại và tên bài tập thành `plan`. Dùng để chuyển khoá kho cũ sang mẫu.
+- Trung tâm (TEACHER):
+  - `GET /api/admin/templates` và `/{id}`.
+  - `POST /api/admin/templates/{id}/use`: dựng khoá nháp qua `StudioDrafts.createCourse` → `CourseBuilder`, giữ thế giới, ngôn ngữ dạy và cấp độ của mẫu. Trả 201 kèm id khoá.
+  - `LessonDraft` thêm `plan`.
+- AI điền theo mẫu (module `ai`): `POST /api/admin/ai/course/from-template {templateId, outline}`.
+  - Tạo job `COURSE` thẳng từ khung, cùng thân với `StudioCourseService.requestContent`. Không cần job `OUTLINE`, không có chữ nguồn.
+  - Giữ đủ cổng: AI bật, `ai.studio_course_jobs_per_day`, `ai.studio_course_max_activities`.
+  - Dựng khoá bằng `apply` như cũ, kèm `plan`.
+- "Bắt đầu": `GET /api/admin/overview` (module `report`) trả thêm `onboarding`.
+  - Các bước: có khoá riêng, đã xuất bản, đã có logo, đã nạp hoặc có số dư, đã tạo lô mã.
+  - Chỉ ghép API công khai; số câu SQL cố định.
+- Kho Moov: giữ api và `center_courses`. Khoá kho đã thêm, mã đã phát và học sinh không đổi.
+
+*Web*
+- Menu (`AdminShell.tsx`): mục "Kho Moov" thành "Mẫu khoá học" (`/admin/templates`).
+  - Lưới thẻ: thế giới, số chương và bài, cấp độ.
+  - Xem khung, rồi chọn "Dùng mẫu này" hoặc "Nhờ AI soạn theo mẫu" (chỉ hiện khi AI bật; dùng lại `CourseJobPanel`).
+- `/admin/library` chuyển sang `/admin/templates`. Khoá kho đã thêm vẫn mở được từ thẻ khoá ở màn Khoá học.
+- Studio: bài học có `plan` hiện danh sách "Làm theo mẫu". Bấm một dòng thì mở trình soạn đúng loại bài, điền sẵn tên.
+- Moov admin: màn "Mẫu khoá học". Sửa khung bằng `studio/ai/OutlineEditor.tsx`, tách phần gửi khỏi `jobId`.
+- Studio của trung tâm MOOV: khối "Đưa vào kho" (`CourseStudioScreen.tsx`) thành "Tạo mẫu từ khoá này".
+- Tổng quan: thẻ "Bắt đầu" tự đánh dấu bước đã xong, ẩn khi xong hết hoặc khi bấm Ẩn. Bước "đã chia sẻ link hay QR app" lưu ở máy.
+- Trang công khai: "Kho Moov" và "kho giáo trình" thành "Mẫu khoá học".
+
+*Kiểm tra*
+- `CourseTemplateIT`: quyền, trung tâm A/B, dùng mẫu, `plan` không vào snapshot và không tới học sinh.
+- `StudioCourseIT`: job từ mẫu.
+- `CenterOverviewIT`: onboarding, số câu SQL.
+- `LibraryIT`: khoá kho cũ vẫn chạy.
+- e2e: `templates.spec.ts` mới; sửa `library.spec.ts` theo.
+
+*Figma trước:* lưới mẫu, xem khung, "Làm theo mẫu" trong Studio, màn mẫu của Moov admin, thẻ "Bắt đầu".
+
+**C3. Thư viện ảnh: kho ảnh chung Moov và Pixabay**
+
+*Api (module `content`)*
+- `media_assets` thêm:
+  - `source` (UPLOAD, MOOV, PIXABAY), `source_ref`, `attribution jsonb`. UNIQUE (trung tâm, source, source_ref) khi source không phải UPLOAD, để nhập lại thì trả ảnh cũ.
+  - `shared_at`, `title`, `tags` cho ảnh của trung tâm MOOV.
+- `FileStorage.copyPrivate(src, dst)`: GCS chép phía server, Local chép file.
+- Kho ảnh chung:
+  - `GET /api/admin/media/shared` (TEACHER): ảnh MOOV đã chia sẻ, có tìm; URL ký theo trung tâm MOOV.
+  - `POST /api/admin/media/shared/{id}/import`: chép vào kho của trung tâm, tính quota, ghi dấu file mồ côi như upload.
+  - `PUT /api/admin/media/{id}/shared` (OWNER, chỉ trung tâm MOOV).
+- Pixabay:
+  - `GET /api/admin/media/stock`: proxy. Khoá `MOOVAPP_PIXABAY_KEY` chỉ ở server, `safesearch=true`, ngôn ngữ theo người dùng, cache 24 giờ theo điều khoản Pixabay, hạn mức mỗi trung tâm.
+  - `POST /api/admin/media/stock/{id}/import`: server tra ảnh theo id rồi tải về.
+    - Chỉ https tới `pixabay.com` và `cdn.pixabay.com`, không theo redirect ra host khác.
+    - Kiểm trần byte và trần điểm ảnh.
+    - Đi qua đường `MediaService.upload` (nhận diện loại file, quota).
+  - Không có khoá: 503 `STOCK_OFF`.
+  - Bản `fake` cho dev và test; `ProductionConfigGuard` chặn bản này ở prod.
+- Bài tập vẫn chỉ tham chiếu media của chính trung tâm: `checkMedia` và `MediaUrls` không đổi.
+
+*Web*
+- `MediaPicker` (`features/activities/editor/fields.tsx`) và `MediaScreen.tsx` có ba tab: "Của trung tâm", "Kho ảnh Moov", "Pixabay".
+  - Nhập xong thì chọn luôn ảnh đó.
+  - Ghi "Ảnh từ Pixabay" như điều khoản API yêu cầu.
+  - Ẩn tab Pixabay khi api tắt.
+- CSP: `img-src` thêm Pixabay CHỈ cho đường `/admin` (`proxy.ts`, `shared/csp.ts`).
+- Trung tâm MOOV có công tắc chia sẻ, tên và thẻ cho từng ảnh.
+
+*Kiểm tra*
+- `MediaSharedIT`: chép, quota, nhập trùng, chỉ MOOV chia sẻ được, không nhập được ảnh MOOV chưa chia sẻ, A/B.
+- `PixabayStockTest`: host lạ, redirect, quá cỡ, sai loại.
+- `GcsFileStorageTest`: chép.
+- e2e `media.spec.ts` với bản `fake`.
+
+*Figma trước:* picker ba tab.
 
 **C4. Thương hiệu mở rộng**
-- Cột mới ở `centers`: màu phụ, màu nền, kiểu bo góc, font (5 font có tiếng Việt), ảnh bìa, lời chào, linh vật, ẩn chữ Moov. App học sinh dùng thật các giá trị này (sửa lỗi màu), manifest theo màu thương hiệu, màn Thương hiệu có xem trước trên khung điện thoại.
+
+*Api (module `center`)*
+- `centers` thêm các cột sau, mỗi cột có CHECK:
+  - `accent_color`, `background_color`: dạng `#rrggbb`.
+  - `corner_style`: ROUNDED, SOFT, SQUARE.
+  - `font`: Lexend, Be Vietnam Pro, Nunito, Quicksand, Baloo 2 (đều có tiếng Việt).
+  - `cover_url`.
+  - `greeting`: tối đa 80 ký tự, kiểm qua `FreeTextPolicy`.
+  - `mascot`: robot Moov hoặc một trong 8 linh vật thế giới.
+  - `hide_moov_badge`.
+- `PUT /api/admin/branding` mở rộng.
+- `PUT /api/admin/branding/cover` (multipart, theo luật multipart của `AGENTS.md`):
+  - Xử lý như `LogoProcessor`: nhận diện theo nội dung, vẽ lại, bỏ metadata.
+  - Lưu ở bucket công khai; 10 lượt mỗi giờ.
+- `GET /api/public/centers/current` trả thêm các trường mới.
+- Bật `hide_moov_badge` thì email gửi học sinh và phụ huynh bỏ dòng nhắc Moov. GIỮ dòng "Moov không xác minh tên trung tâm" và link pháp lý.
+
+*Web*
+- `app/t/[slug]/(student)/layout.tsx` đặt biến CSS thương hiệu. Token của `.kid-scope` (`globals.css`) đọc biến đó, thiếu thì lấy màu Moov. Đây là chỗ sửa lỗi màu không có tác dụng.
+- Chữ trên nút tự chọn trắng hay navy theo độ tương phản.
+- `manifest.webmanifest/route.ts`: `theme_color` và `background_color` theo thương hiệu; `themeColor` của viewport cũng vậy.
+- Font bằng `next/font` (subset vietnamese), chỉ tải font đang dùng.
+- Trang chủ học sinh: ảnh bìa, lời chào, linh vật.
+- Màn chào và đăng nhập (V3-01): ẩn "Chạy trên Moov App" khi bật công tắc.
+- `BrandingScreen.tsx` làm lại: có khung điện thoại xem trước trực tiếp, báo khi màu tương phản kém.
+
+*Kiểm tra*
+- `BrandingIT`: giá trị sai, ảnh bìa, A/B.
+- e2e: màu và font áp vào app học sinh (đọc computed style), manifest.
+
+*Ghi chú:* BrighFT đang chạy. Sau C4, màu chính họ đã chọn bắt đầu hiện trên app: xem lại trước khi deploy.
+
+*Figma trước:* màn Thương hiệu mới.
 
 **C5. Tên miền riêng**
-- `center_domains` (module `center`): xác minh bằng DNS (TXT và bản ghi trỏ về IP của VM), không gọi HTTP tới host người dùng nhập. Caddy cấp chứng chỉ theo yêu cầu (`on_demand_tls`, `ask` chỉ nhận tên miền đã xác minh). Tenant, kiểm Origin, cookie (không `Domain` trên tên miền riêng), link gửi học sinh theo tên miền chính. `/admin` trên tên miền riêng chuyển về subdomain. Sửa luôn `PlatformOnlyFilter` (chỉ cho khu Moov admin trên host Moov). HSTS trên tên miền riêng không có `includeSubDomains`.
 
-**C6. App học sinh khớp Figma**
-- Đối chiếu trước (dựng frame, chụp app, lập bảng khác biệt). Màn học nền sáng theo V1-01; màn game (Nhiệm vụ, Xếp hạng, Hồ sơ, Cửa hàng, Sổ tay, Thông báo) nền navy theo V2, laptop có HUD ô icon 3D; điện thoại theo V3. Theme đã mua đổi nền màn game.
-- Luyện nói, Luyện viết: `GET /api/student/practice?type=SPEAKING|WRITING` (Luyện viết là đề có phần Viết).
-- Kim cương: đổi tên mọi chữ người dùng thấy (code, mã lỗi giữ nguyên); nút "+" mở "Xin bố mẹ" (chia sẻ, QR) hoặc gói Kim cương ở chế độ phụ huynh.
-- XP: `shop_items.required_level`, danh hiệu theo cấp, avatar Lv và vòng tiến độ, hộp lên cấp, khung avatar ở mọi cỡ.
+*Api (module `center`)*
+- Bảng `center_domains`:
+  - Cột: host (chữ thường, punycode, UNIQUE), `verify_token`, `status`, `verified_at`, `last_checked_at`.
+  - Mỗi trung tâm một tên miền đang dùng.
+  - Không nhận tên miền của moovpark hay `APP_DOMAIN`.
+- Xác minh bằng DNS. KHÔNG gọi HTTP tới host người dùng nhập, để tránh SSRF.
+  - Bản ghi TXT `_moov-verify.<host>` đúng token.
+  - Host phân giải ra IP của VM (`moovapp.domains.public-ips`). Tên miền con trỏ CNAME tới `domains.app.moovpark.com`; tên miền gốc trỏ bản ghi A.
+  - Job 6 giờ một lần kiểm lại. DNS hết trỏ về VM thì ngừng cấp chứng chỉ.
+  - Dev có cờ bỏ kiểm DNS; `ProductionConfigGuard` chặn cờ này ở prod.
+- Phân giải tenant:
+  - Interface tra host đặt ở `shared.tenant` (module OPEN), `center` cài, có cache hết hạn.
+  - `TenantResolver` và `CurrentTenant` nhận host riêng đã xác minh của trung tâm ACTIVE.
+- Bảo mật:
+  - `OriginCheckFilter` cho host trung tâm đã xác minh.
+  - `PlatformOnlyFilter` chỉ cho `/api/moov-admin/**` trên host Moov. Đây là lỗ có sẵn, sẽ hở ra khi Caddy nhận mọi host.
+  - Endpoint `ask` cho Caddy ở `/internal/...`, nằm ngoài `/api` nên Caddy không chuyển ra ngoài, và chỉ nhận từ mạng nội bộ. Chỉ trả 200 cho tên miền đã xác minh của trung tâm ACTIVE.
+- Cookie học sinh (`StudentCookies`): trên host riêng không đặt `Domain`, xoá cookie cũng vậy.
+- Link cho học sinh theo `CenterLookup.appOrigin`: tên miền riêng nếu có, không thì subdomain.
+  - Email mã kích hoạt, nhắc hết hạn, báo cáo tuần.
+  - QR và Excel của lô MỚI (`CodeExportWriter`).
+  - `HomeService` trả `origin` cho danh sách trung tâm của em.
+  - Pass Code (`CodeLookupController`) trả `url`.
+  - Trang trả tiền AI, danh bạ.
+  - Link cho nhân sự vẫn dùng subdomain.
 
-**C7. Bản đồ lâu đài theo phòng**
-- Bộ máy cảnh theo phòng (mỗi chặng một phòng, phòng cuối là đích, cuộn dọc từ cổng lên tháp, phòng chưa mở có sương, nhân vật mặc đồ đi giữa các bài, đồ vật chuyển động và có tiếng khi chạm, chỉ CSS, tôn trọng giảm chuyển động). Lâu Đài Cổ Tích làm trọn bằng ảnh AI (chủ dự án duyệt từng phòng); danh sách phòng và prompt của 7 thế giới còn lại ở `docs/design/worlds/rooms.md`.
-- Đồ sưu tầm: `student_collectibles` (module `learning`), mỗi phòng một món, album ở Hồ sơ, không thưởng năng lượng.
+*Web*
+- `proxy.ts`:
+  - Host lạ: tra slug qua api, cache cả kết quả có lẫn không.
+  - `/admin` trên host riêng: chuyển 308 về subdomain.
+- Manifest route nhận host riêng.
+- `shared/urls.ts`: `platformUrl` và `safeNext` không suy từ host. `centerLinks.ts` dùng `origin` api trả.
+- `BrandingScreen`, khối "Địa chỉ app":
+  - Thêm tên miền, hướng dẫn bản ghi DNS, nút "Kiểm tra", trạng thái.
+  - Ghi rõ: học sinh đăng nhập lại một lần trên địa chỉ mới.
+
+*Infra*
+- `infra/Caddyfile`:
+  - Tách các route vào snippet.
+  - Thêm `on_demand_tls { ask ... }` và khối `https:// { tls { on_demand } ... }`.
+  - HSTS trên host riêng KHÔNG có `includeSubDomains`, nếu không sẽ ép HTTPS lên mọi tên miền con của khách.
+- `infra/README.md`: bản ghi `domains.app.moovpark.com` và hướng dẫn DNS cho trung tâm.
+
+*Kiểm tra*
+- `CustomDomainIT`:
+  - A trên tên miền riêng không đọc được dữ liệu của B.
+  - Cookie không có `Domain`.
+  - Kiểm Origin.
+  - `ask` chỉ nhận tên miền đã xác minh.
+  - Khu Moov admin chỉ chạy trên host Moov.
+- `TenantResolverTest`.
+- e2e host `*.localhost` ở dev.
+- Thử trên VM bằng một tên miền thật trước khi bật cho trung tâm.
+
+*Figma trước:* khối "Địa chỉ app".
+
+**C6. App học sinh khớp Figma, Kim cương, XP, avatar**
+
+*Đối chiếu trước*
+- Dựng các frame V1-01, V1-03, V2-01 đến V2-06, V2-09, V3-07, V3-17 bằng `docs/design/tools/build.py`, chụp bằng `shot.mjs`.
+- Chụp app ở 1440 và 390.
+- Lập bảng khác biệt từng màn, ghi vào mục Tiến độ.
+
+*Khung*
+- Màn học (trang chủ, bản đồ, bài học, đề thi): nền sáng như V1-01.
+  - Thanh trên trắng: chỉ logo và tên trung tâm, không chevron. Chữ "Chạy trên Moov App" theo công tắc của C4.
+  - Nav theo V1-01; Nhiệm vụ, Phòng thi, Đấu trường đặt theo frame.
+  - Chip chuỗi ngày, năng lượng, Kim cương có nút "+", avatar có Lv.
+- Màn game (Nhiệm vụ, Xếp hạng, Hồ sơ, Cửa hàng, Sổ tay, Thông báo): nền navy như V2.
+  - Laptop có HUD ô icon 3D của V2-01:
+    - Trái: Thách đấu, Luyện nói, Luyện viết, Từ vựng.
+    - Giữa: năng lượng, avatar Lv, Kim cương.
+    - Phải: Xếp hạng, Nhiệm vụ, Sổ tay, Thông báo.
+  - Màn con có nút quay lại và ribbon tiêu đề (V2-02 đến V2-05). Nhiệm vụ là khung nổi trên hub (V2-01).
+  - Icon có sẵn ở `docs/design/assets`.
+  - Sửa ghi chú "không HUD ô icon to, không ribbon có đuôi" ở `docs/design/v3/kit.css` cho khớp quyết định mới.
+- Điện thoại: thanh tab dưới theo V3-17. Màn game cũng nền navy.
+- Chọn trung tâm: bỏ khỏi thanh trên (`hub/CenterSwitcher.tsx`). Chỉ còn ở menu Em, mục "Trung tâm của em" (`MeScreen.tsx`). Chế độ phụ huynh cũng chỉ hiện logo trung tâm.
+- Theme đã mua đổi ảnh nền màn game.
+
+*Luyện nói, Luyện viết*
+- `GET /api/student/practice?type=SPEAKING|WRITING` (module `learning`):
+  - Trả các bài có loại đó trong bản xuất bản mới nhất của các khoá còn hạn ở trung tâm.
+  - Lấy từ cache `PublishedCourses`; số câu SQL cố định.
+  - WRITING chỉ có trong đề thi, nên Luyện viết là danh sách đề có phần Viết.
+- Màn danh sách mới, nền navy.
+
+*Kim cương*
+- Đổi "AI Credit" thành "Kim cương" (vi) và "Diamonds" (en) ở mọi chữ người dùng thấy:
+  - Khoảng 32 chuỗi mỗi file ngôn ngữ, gồm cả khu trung tâm, Moov admin, trang công khai.
+  - Email link trả tiền (`EmailTemplates`).
+  - Tên trong code, api và mã lỗi giữ nguyên.
+- Nút "+":
+  - Học sinh: mở "Xin bố mẹ" (`ai/HintPanel.tsx`, theo V2-09).
+    - "Gửi cho bố mẹ": `navigator.share`, trên điện thoại hiện Zalo; máy không hỗ trợ thì chép link.
+    - "Hiện mã QR": tạo QR ở máy từ link trả tiền, bằng thư viện nhỏ ghim phiên bản.
+  - Chế độ phụ huynh: mở gói Kim cương (`ParentAi.tsx`).
+
+*XP và cấp (module `learning`)*
+- `shop_items.required_level`. `Shop.buy` báo `ITEM_LOCKED` kèm lý do cấp. Cấp của từng món ghi ở mục 8.
+- Web:
+  - Cửa hàng hiện "Mở ở cấp N".
+  - Danh hiệu theo dải cấp (i18n).
+  - Avatar có Lv và vòng tiến độ (`levelXp`, `nextLevelXp` đã có ở `/progress`).
+  - Hộp chúc mừng lên cấp, kèm món vừa mở.
+  - `lesson/LessonComplete.tsx`: XP dùng icon sao.
+- `AvatarFace.tsx` vẽ khung ở mọi cỡ (thanh trên 44px).
+
+*Kiểm tra*
+- `ShopIT`: khoá theo cấp.
+- `PracticeIT`: A/B, số câu SQL.
+- e2e ở 1440 và 390: Kim cương (tên mới, nút "+", QR), khung avatar, theme, Luyện nói, màn game.
+
+*Figma trước:* chỉ các màn chưa có frame: Luyện nói và Luyện viết, hộp lên cấp, hộp "+" Kim cương ở điện thoại.
+
+**C7. Bản đồ lâu đài theo phòng (điện thoại), nhân vật, đồ sưu tầm**
+
+*Đối chiếu trước:* chạy một khoá thật của thế giới Lâu Đài ở 390, ghi lại các vấn đề của `map/LessonPath.tsx`.
+
+*Bộ máy cảnh (`features/student/ui/map/rooms/`)*
+- Mỗi thế giới có một gói cảnh: danh sách phòng. Mỗi phòng có nền nhiều lớp, đồ vật kèm kiểu chuyển động (bay, đung đưa, nhấp nháy, nhảy), các điểm đặt bài học và đường đi.
+- Mỗi chặng là một phòng; phòng cuối là đích.
+  - Nhiều chặng hơn số phòng thì lặp các phòng giữa.
+  - Chặng có hơn 6 bài thì phòng nối thêm đoạn.
+- Cuộn dọc từ cổng lên đỉnh tháp. Phòng chưa mở phủ sương và có khoá; mở chặng mới thì sương tan. Rương ở cuối mỗi phòng.
+- Nhân vật là avatar mặc đồ đã mua, đứng ở bài đang học. Học xong thì đi tới bài kế theo đường (CSS `offset-path`).
+- Chạm đồ vật: nảy lên và có tiếng (`fx/sfx.ts`).
+- Chỉ dùng CSS keyframes và IntersectionObserver, không thêm thư viện hoạt hình.
+- Tôn trọng `prefers-reduced-motion`. Phòng nằm dưới màn hình thì tải sau; mỗi phòng có ảnh `-sm`.
+
+*Lâu Đài Cổ Tích*
+- Khoảng 7 phòng và đích: cổng, sân trong, đại sảnh, thư viện phép thuật, bếp kẹo, vườn cầu vồng, tháp chuông, phòng ngai vàng.
+- Ảnh AI, tách nền đồ vật; chủ dự án duyệt từng phòng.
+- Danh sách phòng và prompt của 7 thế giới còn lại ghi ở `docs/design/worlds/rooms.md`.
+- Thế giới chưa có ảnh dùng `LessonPath`, thêm lớp trang trí nhẹ và nhân vật mặc đồ.
+
+*Đồ sưu tầm (module `learning`)*
+- Bảng `student_collectibles` (học sinh, trung tâm, thế giới, món, thời điểm).
+- Danh mục cố định trong code, api có danh sách cho phép.
+- Mỗi phòng đã mở giấu một món; chạm đúng đồ vật thì tìm thấy.
+- `POST /api/student/collectibles` (chỉ cần đăng nhập). Album ở Hồ sơ.
+- Không thưởng năng lượng.
+
+*Desktop:* `WorldStage` giữ nguyên, thay linh vật bằng nhân vật mặc đồ.
+
+*Kiểm tra*
+- `CollectiblesIT`: danh sách cho phép, tìm lặp, A/B.
+- e2e bản đồ phòng ở 390: đi tới bài, sương, đồ sưu tầm, giảm chuyển động.
+- Đo cỡ ảnh tải ở phòng đầu.
 
 ### 4.8. Nhóm 7 — Giao diện FR, JA, KO
 
