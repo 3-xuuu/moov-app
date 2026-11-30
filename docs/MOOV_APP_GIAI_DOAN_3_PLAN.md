@@ -98,7 +98,7 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
 | B28 | `APP_BUILDER`, dự án, chạy thử trên máy khác | Xong 30/11, đã review và sửa, đã commit, chưa push |
 | U20 | Xưởng App: thiết kế, khối, bộ chạy | Xong 30/11, đã review và sửa, đã commit, chưa push |
 | A14 | Studio soạn dự án mẫu và rubric | Xong 30/11, đã review và sửa, đã commit, chưa push |
-| C1 | Đăng ký theo quốc gia (ngôn ngữ, cách thanh toán), giá credit mới, thời hạn mã 1/3/6/9/12 tháng | Chưa làm |
+| C1 | Đăng ký theo quốc gia (ngôn ngữ, cách thanh toán), giá credit mới, thời hạn mã 1/3/6/9/12 tháng, bỏ chia 20% tiền Kim cương cho trung tâm | Chưa làm |
 | C2 | Mẫu khoá thay Kho Moov, AI điền theo mẫu, danh sách "Bắt đầu" | Chưa làm |
 | C3 | Thư viện ảnh: kho ảnh chung Moov và Pixabay | Chưa làm |
 | C4 | Thương hiệu mở rộng (màu thương hiệu có tác dụng ở app học sinh) | Chưa làm |
@@ -559,6 +559,7 @@ Chủ dự án xem app thật và Figma v3 rồi yêu cầu (30/11). Nhóm này 
 - Mẫu khoá là KHUNG TRỐNG (chương, bài học, mục tiêu, gợi ý loại bài tập); trung tâm tự điền hoặc nhờ AI điền. Ẩn Kho Moov; khoá kho đã thêm vẫn học được tới hết hạn mã.
 - Ảnh ngoài lấy từ Pixabay, tải về kho media của trung tâm. Ảnh của kho ảnh chung Moov cũng CHÉP vào kho của trung tâm khi dùng (luật "media thuộc trung tâm" giữ nguyên).
 - Giá: Việt Nam 25.000đ = 1 credit (VNPAY), nước khác 1 USD = 1 credit (PayPal). Mã vẫn 1 credit cho mọi thời hạn 1, 3, 6, 9, 12 tháng.
+- Tiền phụ huynh nạp Kim cương (AI Credit): Moov giữ 100%, BỎ phần chia 20% cho trung tâm, cùng ví doanh thu AI, đổi doanh thu sang credit và rút tiền.
 - Thương hiệu: màu phụ, màu nền, kiểu bo góc, font, ảnh bìa, lời chào, linh vật, công tắc ẩn "Chạy trên Moov App".
 - Tên miền riêng là địa chỉ chính (email, QR mới, link chia sẻ); `<slug>.app.moovpark.com` vẫn chạy cho thẻ đã in và app đã cài.
 - XP: cấp mở khoá đồ, danh hiệu theo cấp, avatar có Lv và vòng tiến độ, chúc mừng khi lên cấp. "AI Credit" đổi tên thành "Kim cương" ở mọi chữ người dùng thấy.
@@ -611,6 +612,26 @@ Chủ dự án xem app thật và Figma v3 rồi yêu cầu (30/11). Nhóm này 
   - `moov-admin/ui/SettingsScreen.tsx`.
   - Chữ `site.edu`: thời hạn 1 đến 12 tháng; "25.000đ ở Việt Nam, 1 USD ở nước khác".
 - e2e `helpers.ts` (`registerCenter`) đang gõ slug vào ô "Địa chỉ app". Đổi sang đọc `slug` từ phản hồi đăng ký (`waitForResponse`).
+
+*Bỏ chia doanh thu Kim cương (chủ dự án chốt 30/11: Moov giữ 100%)*
+- Api:
+  - Đơn nạp Kim cương mới ghi `center_share_percent = 0` (`AiOrderService`, không đọc setting nữa).
+  - `TopupService.confirmAi` bỏ bước `AiRevenue.share`; vẫn cộng ví của em và đóng link trả tiền. Áp cho mọi đơn trả sau khi deploy, kể cả đơn tạo trước đó.
+  - Bỏ setting `ai.center_share_percent` (migration xoá dòng setting, `SettingValidator`).
+  - Bỏ endpoint ví doanh thu của trung tâm (`AiRevenueCenterController`: xem, đổi sang credit, xin rút tiền).
+  - Bỏ endpoint chi trả của Moov admin (`AiRevenueMoovController`: tổng theo tháng, hàng chờ rút, đánh dấu đã trả hay từ chối).
+  - Bỏ `AiRevenue` khỏi API công khai của `aicredit`, và `CreditLedger.creditAiRevenue` khi không còn chỗ gọi.
+  - Loại dòng sổ credit `AI_REVENUE` vẫn hợp lệ cho dòng cũ.
+- Dữ liệu:
+  - KHÔNG xoá `center_ai_revenue`, `center_ai_revenue_ledger`, `ai_payout_requests`: sổ chỉ ghi thêm, giữ lịch sử.
+  - Trước khi deploy, đọc trên prod số dư doanh thu và các yêu cầu rút đang chờ. Prod đang tắt AI nên dự kiến là 0. Nếu có số dư hay yêu cầu chờ thì hỏi chủ dự án cách xử lý (trả nốt hay đổi sang credit) trước khi gỡ endpoint.
+- Web:
+  - Bỏ `wallet/AiRevenueCard.tsx` và `wallet/aiRevenue.ts` khỏi `WalletScreen`.
+  - Bỏ màn Moov admin `/moov-admin/ai-revenue` (`AiRevenueScreen`, mục menu trong `MoovAdminGate`) và ô tỉ lệ chia ở `SettingsScreen`.
+  - Chữ: bỏ `price3c` "Trung tâm nhận 20% doanh thu AI của học sinh mình" ở trang giá (vi, en) và các chuỗi doanh thu AI không còn dùng. Giữ nhãn dòng sổ "Đổi từ doanh thu AI" cho dòng cũ.
+- e2e: bỏ `ai-revenue.spec.ts`, `moov-ai-revenue.spec.ts` và `grantAiRevenue` (`devDb.ts`); `parent.spec.ts` không còn kiểm phần chia.
+- Test api: sửa `AiTopupIT` (không còn phần chia, ví em vẫn cộng đúng một lần), bỏ `AiRevenueIT`, sửa `TestDb`; chạy `ModularityTests`, `SettingValidatorTest`.
+- `AGENTS.md`: module `aicredit` bỏ "doanh thu AI 20%"; viết lại mục "Ví AI Credit và doanh thu AI"; mục Moov admin bỏ màn Doanh thu AI.
 
 *Kiểm tra*
 - `CenterRegistrationIT`: slug tự sinh, slug trùng, từ cấm, tên không có chữ Latin, ngôn ngữ theo nước, thiếu nước.
@@ -1072,4 +1093,4 @@ Còn 27 điểm mặc định chưa ai xác nhận: GĐ1 mục 2 và GĐ2 mục 
 
 **Đóng project:** chạy tay trọn hai luồng.
 - Học sinh: kích hoạt mã → học → Đấu trường → lập trình Robot → đề IELTS → mất mạng rồi có mạng lại.
-- Phụ huynh và trung tâm: phụ huynh nạp AI Credit → em dùng gợi ý và AI tìm lỗi → phụ huynh xem nhật ký → trung tâm nhận 20% → trung tâm đổi sang credit.
+- Phụ huynh: phụ huynh nạp Kim cương → em dùng gợi ý và AI tìm lỗi → phụ huynh xem nhật ký. Moov giữ 100% tiền nạp (Nhóm 6b, C1: bỏ chia 20% cho trung tâm).
