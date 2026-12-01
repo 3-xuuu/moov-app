@@ -171,7 +171,20 @@ function RoomView({ placement, scale, spec, locked, currentId, previousId, selec
       <div className="relative w-full overflow-hidden" style={{ height: ROOM_H * scale }}>
         <div className="absolute top-0 left-0 origin-top-left" style={{ width: ROOM_W, height: ROOM_H, transform: `scale(${scale})` }}>
           <div className="absolute inset-0" style={{ background: spec.sky }} />
-          {near && spec.image ? (
+          {near && spec.art ? (
+            <img
+              src={spec.art.src}
+              srcSet={`${spec.art.srcSm} 360w, ${spec.art.src} 720w`}
+              sizes="360px"
+              alt=""
+              aria-hidden="true"
+              width={ROOM_W}
+              height={ROOM_H}
+              className="absolute inset-0 size-full max-w-none object-cover"
+              style={{ transform: flip ? 'scaleX(-1)' : undefined }}
+            />
+          ) : null}
+          {near && !spec.art && spec.image ? (
             <div
               aria-hidden="true"
               className="absolute inset-0 opacity-45 mix-blend-multiply"
@@ -261,7 +274,7 @@ function Objects({ spec, mx, found, world, locked, onFound }: { spec: RoomSpec; 
 
   return (
     <>
-      {spec.objects.map((object) => {
+      {spec.objects.filter((object) => !spec.art || object.collectible).map((object) => {
         const isFound = !!object.collectible && found.has(object.collectible);
         const style: CSSProperties = { left: mx(object.x, object.w), top: object.y, width: object.w };
         // Chỉ đồ vật giấu món sưu tầm vào được bằng bàn phím và đọc được bằng trình đọc màn hình (kèm tên phòng); đồ vật trang trí khác chỉ để chạm cho vui.

@@ -1,7 +1,7 @@
 import type { WorldSlug } from '@/shared/worlds';
 
 /**
- * Gói cảnh của bản đồ phòng (C7): mỗi thế giới có một danh sách phòng. Ảnh phòng là ảnh AI do chủ dự án duyệt từng phòng (plan C7); trong lúc chờ, mỗi phòng dựng từ nền chuyển màu,
+ * Gói cảnh của bản đồ phòng (C7): mỗi thế giới có một danh sách phòng. Ảnh phòng là ảnh AI do chủ dự án duyệt từng phòng (plan C7): Lâu Đài đã có ảnh nền sinh ở Figma (`art`, chờ duyệt); đồ vật vẫn là icon 3D tạm. Phòng chưa có `art` dựng từ nền chuyển màu,
  * một lát ảnh bản đồ thế giới (`world-map-<slug>-sm.webp`, cắt ở vị trí riêng từng phòng) và đồ vật là icon 3D có sẵn. Thay bằng ảnh thật chỉ là đổi `image` và `src` ở đây, không đổi mã của bộ máy.
  * Toạ độ là điểm ảnh của khung thiết kế {@link ROOM_W}×{@link ROOM_H}; bộ máy co khung theo bề ngang màn hình.
  */
@@ -19,7 +19,9 @@ export type RoomSpec = {
   id: string;
   /** Nền chuyển màu (CSS `background`) của phòng. */
   sky: string;
-  /** Lát ảnh phủ lên nền: `src` trong `public/site`, `position` là `background-position`. Tải khi phòng gần màn hình. */
+  /** Ảnh phòng thật (ảnh AI do chủ dự án duyệt): bản 720×1080 và bản `-sm` 360×540 trong `public/site/rooms/<thế giới>/`. Có thì thay cho `image`, và đồ vật trang trí tạm bị ẩn (chỉ còn đồ vật giấu món sưu tầm). */
+  art?: { src: string; srcSm: string };
+  /** Lát ảnh bản đồ phủ lên nền chuyển màu, dùng TẠM khi phòng chưa có `art`: `src` trong `public/site`, `position` là `background-position`. Tải khi phòng gần màn hình. */
   image?: { src: string; position: string; size: string };
   objects: readonly SceneObject[];
   /** Chỗ đặt bài (từ dưới lên), tối đa {@link SLOTS_PER_ROOM}. */
@@ -44,6 +46,7 @@ const CHEST = [180, 92] as const;
 const room = (id: string, sky: string, position: string, objects: readonly SceneObject[]): RoomSpec => ({
   id,
   sky,
+  art: { src: `/site/rooms/castle/${id}.webp`, srcSm: `/site/rooms/castle/${id}-sm.webp` },
   image: { src: '/site/world-map-castle-sm.webp', position, size: '260% auto' },
   objects,
   slots: SLOTS,

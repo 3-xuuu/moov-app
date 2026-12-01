@@ -10,9 +10,11 @@ Mỗi thế giới có một **gói cảnh**: danh sách phòng, mỗi phòng m�
 - Phong cách: minh hoạ 3D mềm, bảng màu theo `WORLD_MAP_THEME` của thế giới, không chữ trong ảnh, không nhân vật (nhân vật là avatar của em, đặt bằng mã).
 - Tải: phòng chỉ tải ảnh khi gần màn hình; ảnh phòng đầu (cổng) ưu tiên, tổng ảnh khi mở bản đồ dưới 1,2MB (e2e `rooms.spec.ts` đo).
 
-## Tạm thời (trước khi có ảnh duyệt)
+## Trạng thái ảnh (1/12)
 
-Phòng Lâu Đài dựng từ nền chuyển màu, một lát ảnh `world-map-castle-sm.webp` cắt ở vị trí riêng từng phòng và icon 3D có sẵn. Thay ảnh thật: sửa `image` và `src` đồ vật trong `scenes.ts`, không đổi bộ máy. Món sưu tầm đã có khoá cố định ở api (`Collectibles.CATALOG`); đổi tên món chỉ cần sửa `student.collectibles.items` ở `messages`.
+Lâu Đài đã có **ảnh nền 8 phòng sinh bằng AI ở Figma** (file Moov App v3, các khung 438:2 đến 438:9 ở trang "Tài sản · Ảnh AI"; model gpt-image-2.5-flare, 1024×1536), nén thành `web/public/site/rooms/castle/<id>.webp` (720×1080) và `<id>-sm.webp` (360×540), tổng khoảng 550KB. CHỜ chủ dự án duyệt từng phòng; phòng nào chưa đạt thì sinh lại (cùng prompt ở bảng dưới, hoặc sửa prompt) và thay file ảnh cùng tên, không đổi mã. Đồ vật nhỏ trong phòng (đồng xu, ngôi sao, rương...) vẫn là icon 3D tạm: khi phòng có `art`, đồ vật trang trí tạm bị ẩn, chỉ còn đồ vật giấu món sưu tầm. Prompt đã dùng: "Vertical mobile game background, soft 3D storybook illustration, pastel purple, pink and mint palette ... The lower middle area is calm and uncluttered so game buttons can sit on top. No text, no characters, no people, no UI." kèm mô tả phòng ở cột "Gợi ý cho ảnh".
+
+Ảnh gốc trên Figma tải về qua link hết hạn sau 7 ngày: bản gốc nằm trong file Figma, đã chép bản nén vào repo. Món sưu tầm đã có khoá cố định ở api (`Collectibles.CATALOG`); đổi tên món chỉ cần sửa `student.collectibles.items` ở `messages`.
 
 ## Lâu Đài Cổ Tích (`castle`) — 8 phòng, đã có gói cảnh
 
