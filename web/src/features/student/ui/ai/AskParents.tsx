@@ -54,7 +54,7 @@ export function AskParents() {
   if (!url) {
     return (
       <>
-        <button type="button" disabled={!pack?.credits || create.isPending} onClick={() => (pack?.credits ? create.mutate(pack.credits) : undefined)} className={`${BTN_NAVY} mt-3 h-11 rounded-xl text-[15px]`}>
+        <button type="button" disabled={!pack?.credits || create.isPending} onClick={() => (pack?.credits ? create.mutate(pack.credits) : undefined)} className={`${BTN_NAVY} mt-3 h-11 rounded-xl text-[15px] disabled:opacity-60`}>
           {t('noCredit.ask')}
         </button>
         {create.isError ? (
@@ -82,8 +82,8 @@ export function AskParents() {
       </div>
       {showQr ? (
         <div className="grid justify-items-center gap-1 rounded-xl bg-white p-2">
-          {qr.data ? <img src={qr.data} alt={t('noCredit.qrAlt')} width={240} height={240} className="size-60" /> : <div className="size-60 animate-pulse rounded-lg bg-site-paper-2" aria-hidden="true" />}
-          <p className="text-center text-sm text-site-text-2">{t('noCredit.qrHint')}</p>
+          {qr.isError ? <p role="alert" className="max-w-60 text-center text-sm text-site-red-ink">{t('noCredit.qrError')}</p> : qr.data ? <img src={qr.data} alt={t('noCredit.qrAlt')} width={240} height={240} className="size-60" /> : <div className="size-60 animate-pulse rounded-lg bg-site-paper-2" aria-hidden="true" />}
+          {qr.isError ? null : <p className="text-center text-sm text-site-text-2">{t('noCredit.qrHint')}</p>}
         </div>
       ) : null}
     </div>

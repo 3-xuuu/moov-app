@@ -4,7 +4,6 @@ import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.PublishedCourses;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -48,7 +47,7 @@ class PracticeService {
     }
 
     /** @param type {@link #SPEAKING} hoặc {@link #WRITING} (controller đã kiểm) */
-    @Transactional(readOnly = true)
+    // Cố ý KHÔNG @Transactional (như HomeService): `PublishedCourses.outlines` có thể phải phân tích một bản xuất bản lớn lúc cache nguội, không giữ kết nối DB suốt thời gian đó. Ba lần đọc độc lập.
     Practice list(UUID studentId, UUID centerId, String type) {
         Instant now = Instant.now();
         List<StudentEnrollments.Entitlement> active = enrollments.list(studentId, centerId).stream().filter(entitlement -> entitlement.activeAt(now)).toList();

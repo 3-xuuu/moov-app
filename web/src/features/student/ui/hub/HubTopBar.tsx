@@ -197,9 +197,10 @@ export function StatChips() {
           <button type="button" onClick={() => setAskOpen(true)} aria-label={tAi('plus')} title={tAi('plus')} className={`grid size-11 place-items-center rounded-xl border-2 border-site-lift bg-site-orange font-display text-xl leading-none font-bold text-site-night ${FOCUS}`}>
             +
           </button>
-          <AskParentsDialog open={askOpen} onClose={() => setAskOpen(false)} />
         </div>
       ) : null}
+      {/* Ngoài khung `max-sm:hidden`: hộp modal trong một khung display:none sẽ khoá cả trang mà không thấy gì khi cửa sổ co lại. */}
+      {ai.data?.enabled && ai.data.parentAllowed ? <AskParentsDialog open={askOpen} onClose={() => setAskOpen(false)} /> : null}
     </>
   );
 }

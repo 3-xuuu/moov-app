@@ -56,7 +56,7 @@ class Shop {
         return Gamification.levelOf(xp, platform.getInt("gamification.level_base_xp"), platform.getInt("gamification.level_step_xp")).level();
     }
 
-    /** Danh mục còn bán và đồ em đang có (món đã tắt mà em đã mua vẫn hiện). Hai câu SELECT cố định. */
+    /** Danh mục còn bán và đồ em đang có (món đã tắt mà em đã mua vẫn hiện). Số câu SELECT cố định (cấp của em, danh mục, số dư năng lượng), không tăng theo số món đã mua. */
     @Transactional(readOnly = true)
     ShopCatalog catalog(UUID studentId, UUID centerId) {
         int level = levelOf(studentId, centerId);

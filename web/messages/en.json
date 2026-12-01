@@ -1630,7 +1630,8 @@
         "share": "Send to my parents",
         "qr": "Show QR code",
         "qrAlt": "QR code of the Diamonds top-up link",
-        "qrHint": "Your parents scan it with their own phone."
+        "qrHint": "Your parents scan it with their own phone.",
+        "qrError": "Could not make the QR code. Use Send to my parents or Copy link instead."
       },
       "plus": "Ask a parent for Diamonds",
       "close": "Close"

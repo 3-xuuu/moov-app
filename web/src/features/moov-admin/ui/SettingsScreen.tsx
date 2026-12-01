@@ -248,7 +248,7 @@ export function SettingsScreen() {
   );
 }
 
-/** Gói AI Credit: mỗi dòng một gói, "số credit  số tiền VND" (như `300 219000`). Dòng sai hình thì thành gói 0/0 để api từ chối cả danh sách. */
+/** Gói Kim cương: mỗi dòng một gói, "số credit  số tiền VND" (như `300 219000`). Dòng sai hình thì thành gói 0/0 để api từ chối cả danh sách. */
 function parsePacks(text: string): { credits: number; vnd: number }[] {
   return text
     .split('\n')

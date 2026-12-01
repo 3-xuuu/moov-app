@@ -26,9 +26,10 @@ export function itemImage(key: string | undefined): string | null {
 }
 
 /** Danh mục kèm đồ em có và số dư năng lượng (`GET /api/student/shop`). Chỉ cần đăng nhập, không qua cổng "máy đang học". */
-export function useShop() {
+export function useShop(options: { enabled?: boolean; fresh?: boolean } = {}) {
   const me = useStudentMe();
-  return useQuery({ queryKey: SHOP_KEY, queryFn: () => api.get<ShopCatalog>('/api/student/shop'), enabled: !!me.data, staleTime: 30_000 });
+  // `fresh`: luôn tải lại khi mount (hộp lên cấp cần cờ `locked` ĐÚNG với cấp mới, không dùng bản cache cũ); `enabled` false: chưa tải (hộp chỉ cần danh mục khi sắp hiện).
+  return useQuery({ queryKey: SHOP_KEY, queryFn: () => api.get<ShopCatalog>('/api/student/shop'), enabled: !!me.data && (options.enabled ?? true), staleTime: options.fresh ? 0 : 30_000 });
 }
 
 /**

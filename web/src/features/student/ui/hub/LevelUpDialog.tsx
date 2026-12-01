@@ -3,12 +3,13 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Confetti } from '../fx/Confetti';
 import { sfx } from '../fx/sfx';
 import { useStudentMe } from '../useStudentMe';
 import { levelBand, levelSeenKey, newlyUnlocked } from './level';
-import { itemImage, useShop, type ShopEntry } from './shop';
+import { itemImage, SHOP_KEY, useShop, type ShopEntry } from './shop';
 import { useStudentProgress } from './queries';
 import { BTN_ORANGE } from './styles';
 
@@ -40,7 +41,6 @@ export function LevelUpDialog({ slug }: { slug: string }) {
   const tItems = useTranslations('student.shop');
   const me = useStudentMe();
   const progress = useStudentProgress();
-  const shop = useShop();
   const dialog = useRef<HTMLDialogElement>(null);
   const [closedAt, setClosedAt] = useState(0);
   const studentId = me.data?.student?.id;
@@ -56,6 +56,13 @@ export function LevelUpDialog({ slug }: { slug: string }) {
   }, [key, level, seen]);
 
   const show = seen !== null && level !== undefined && level > seen && closedAt < level;
+  // Danh mục cửa hàng chỉ tải khi hộp sắp hiện (không tải ở mọi trang), và luôn tải mới: cờ `locked` trong bản cache có thể còn theo cấp cũ.
+  const shop = useShop({ enabled: show, fresh: true });
+  const queryClient = useQueryClient();
+  // Cấp tăng thì màn Cửa hàng (nếu đang mở) cũng phải thấy món vừa mở.
+  useEffect(() => {
+    if (level) void queryClient.invalidateQueries({ queryKey: SHOP_KEY });
+  }, [level, queryClient]);
   useEffect(() => {
     const element = dialog.current;
     if (show && element && !element.open) {
@@ -72,7 +79,8 @@ export function LevelUpDialog({ slug }: { slug: string }) {
 
   const state = show ? { level, from: seen } : null;
   if (!state) return null;
-  const unlocked: ShopEntry[] = newlyUnlocked(shop.data?.items ?? [], state.from, state.level);
+  const catalogReady = shop.isSuccess && !shop.isFetching;
+  const unlocked: ShopEntry[] = catalogReady ? newlyUnlocked(shop.data.items ?? [], state.from, state.level) : [];
   return (
     <dialog ref={dialog} onClose={close} aria-labelledby="level-up-title" className="m-auto w-[min(92vw,420px)] rounded-[28px] border-[3px] border-site-sky-text/30 bg-site-navy p-6 text-center text-white backdrop:bg-black/60">
       <div className="relative">

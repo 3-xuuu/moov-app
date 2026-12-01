@@ -262,7 +262,7 @@ class AiOrderService {
     }
 
     private String checkoutUrl(AiOrder order, String locale, String clientIp) {
-        return gateway.checkoutUrl(new PaymentGateway.Checkout(order.id().toString().replace("-", ""), order.amountVnd(), "Nap " + order.credits() + " AI credit Moov App",
+        return gateway.checkoutUrl(new PaymentGateway.Checkout(order.id().toString().replace("-", ""), order.amountVnd(), "Nap " + order.credits() + " Kim cuong Moov App",
                 clientIp, locale, urls.platform("/payments/ai/" + order.id()), order.createdAt(), order.expiresAt()));
     }
 

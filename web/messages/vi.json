@@ -1630,7 +1630,8 @@
         "share": "Gửi cho bố mẹ",
         "qr": "Hiện mã QR",
         "qrAlt": "Mã QR của link nạp Kim cương",
-        "qrHint": "Bố mẹ quét mã bằng điện thoại của mình."
+        "qrHint": "Bố mẹ quét mã bằng điện thoại của mình.",
+        "qrError": "Chưa tạo được mã QR. Em bấm Gửi cho bố mẹ hoặc Sao chép link nhé."
       },
       "plus": "Xin bố mẹ nạp Kim cương",
       "close": "Đóng"

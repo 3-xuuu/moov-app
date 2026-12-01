@@ -241,7 +241,7 @@ class AiPipeline {
                 JsonNode finished = job.finish(prepared, result);
                 if (!store.markDone(id, finished)) {
                     // Job dọn đã đánh dấu lượt này FAILED và hoàn credit (AI trả lời quá muộn): bỏ kết quả, rollback phần finish.
-                    throw new ApiException(HttpStatus.CONFLICT, "AI_REQUEST_EXPIRED", "Lượt AI này đã hết hạn và credit đã được hoàn. Em thử lại nhé.");
+                    throw new ApiException(HttpStatus.CONFLICT, "AI_REQUEST_EXPIRED", "Lượt AI này đã hết hạn và Kim cương đã được hoàn. Em thử lại nhé.");
                 }
                 return finished;
             });
