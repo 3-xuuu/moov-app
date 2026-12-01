@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { WorldSlug } from '@/shared/worlds';
 import { sfx } from '../../fx/sfx';
 import { CheckIcon, FlagIcon, PlayIcon, StarIcon } from '../../hub/icons';
@@ -55,18 +55,38 @@ export function RoomsPath({
   const currentModule = lessons.find((item) => item.lesson.id === currentId)?.moduleIndex ?? Number.POSITIVE_INFINITY;
   const previous = usePreviousCurrent(courseId, currentId);
   const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<number | undefined>(undefined);
+  // Thông báo "Em tìm thấy ...": món sau thay món trước và tự tắt sau 3,2 giây TÍNH TỪ LẦN BÁO CUỐI (không để đồng hồ của lần trước tắt nhầm thông báo mới).
+  const showToast = useCallback((message: string | null) => {
+    window.clearTimeout(toastTimer.current);
+    setToast(message);
+    if (message) toastTimer.current = window.setTimeout(() => setToast(null), 3200);
+  }, []);
+  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+  const [listRef, scale, measured] = useFitScale<HTMLOListElement>(ROOM_W);
+  // Mở bản đồ thì cuộn tới phòng có bài đang học, SAU khi đã đo bề ngang (các phòng đã co đúng cỡ), một lần.
+  const scrolled = useRef(false);
+  const currentPlacement = placements.find((placement) => placement.lessons.some((item) => item.lesson.id === currentId));
+  const currentKey = currentPlacement?.key;
+  useEffect(() => {
+    if (!measured || scrolled.current || !currentKey) return;
+    scrolled.current = true;
+    requestAnimationFrame(() => document.getElementById(`room-${currentKey}`)?.scrollIntoView({ block: 'center' }));
+  }, [measured, currentKey]);
 
   return (
     <div className="relative">
-      <ol aria-label={t('path')} className="mx-auto flex w-full max-w-[440px] flex-col-reverse py-4">
+      <ol ref={listRef} aria-label={t('path')} className="mx-auto flex w-full max-w-[440px] flex-col-reverse py-4">
         {placements.map((placement) => (
           <RoomView
             key={placement.key}
             placement={placement}
             spec={scene.rooms[placement.roomIndex]}
-            // Chặng chưa tới (sau chặng của bài đang học) thì phòng khoá. Học hết khoá (không còn bài đang học) thì mở hết.
-            locked={currentId !== null && placement.moduleIndex > currentModule}
+            // Chặng chưa tới (sau chặng của bài đang học) mà em CHƯA làm bài nào thì phòng khoá. Đã có bài làm (làm lệch thứ tự, hay thầy cô thêm bài vào chặng trước) thì phòng mở: em vẫn vào ôn được,
+            // như ở đường học và bản đồ máy tính (api không khoá bài). Học hết khoá (không còn bài đang học) thì mở hết.
+            locked={currentId !== null && placement.moduleIndex > currentModule && !placement.lessons.some((item) => (item.lesson.activitiesDone ?? 0) > 0)}
             current={placement.lessons.some((item) => item.lesson.id === currentId)}
+            scale={scale}
             currentId={currentId}
             previousId={previous}
             selectedId={selectedId}
@@ -74,7 +94,7 @@ export function RoomsPath({
             found={found}
             world={world}
             character={character}
-            onFound={setToast}
+            onFound={showToast}
           />
         ))}
       </ol>
@@ -87,16 +107,22 @@ export function RoomsPath({
   );
 }
 
-/** Bài đang học lần trước em mở bản đồ (sessionStorage theo khoá): khác bài hiện tại nghĩa là em vừa học xong và nhân vật phải đi tới bài kế. Ghi lại bài hiện tại sau khi vẽ. */
+/**
+ * Bài em đang học TRƯỚC bài hiện tại (nhân vật đi từ đó tới bài hiện tại). Lúc mở bản đồ là bài đang học lần trước (sessionStorage theo khoá); khi bài hiện tại đổi lúc bản đồ vẫn mở (tải lại tiến độ)
+ * thì là bài hiện tại cũ. Điều chỉnh state ngay lúc render (không dùng effect) để nhân vật đi đúng một lần cho mỗi lần đổi.
+ */
 function usePreviousCurrent(courseId: string, currentId: string | null): string | null {
   const key = `moov:map-at:${courseId}`;
-  const [previous] = useState<string | null>(() => {
+  const [state, setState] = useState<{ current: string | null; from: string | null }>(() => {
+    let stored: string | null = null;
     try {
-      return window.sessionStorage.getItem(key);
+      stored = window.sessionStorage.getItem(key);
     } catch {
-      return null;
+      stored = null;
     }
+    return { current: currentId, from: stored };
   });
+  if (state.current !== currentId) setState({ current: currentId, from: state.current });
   useEffect(() => {
     try {
       if (currentId) window.sessionStorage.setItem(key, currentId);
@@ -104,11 +130,12 @@ function usePreviousCurrent(courseId: string, currentId: string | null): string 
       // sessionStorage bị chặn: bỏ qua, nhân vật chỉ không đi.
     }
   }, [key, currentId]);
-  return previous;
+  return state.from;
 }
 
 type RoomProps = {
   placement: Placement;
+  scale: number;
   spec: RoomSpec;
   locked: boolean;
   current: boolean;
@@ -122,12 +149,10 @@ type RoomProps = {
   onFound: (message: string | null) => void;
 };
 
-function RoomView({ placement, spec, locked, current, currentId, previousId, selectedId, onSelect, found, world, character, onFound }: RoomProps) {
+function RoomView({ placement, scale, spec, locked, currentId, previousId, selectedId, onSelect, found, world, character, onFound }: RoomProps) {
   const t = useTranslations('student.map');
   const tRoom = useTranslations('student.map.rooms');
   const [nearRef, near] = useNearViewport<HTMLLIElement>();
-  const [fitRef, scale] = useFitScale<HTMLDivElement>(ROOM_W);
-  const scrolled = useRef(false);
   // Đoạn nối thêm của cùng một phòng lật gương để khỏi giống hệt đoạn trước.
   const flip = placement.segment % 2 === 1;
   const mx = (x: number, width = 0) => (flip ? ROOM_W - x - width : x);
@@ -138,20 +163,12 @@ function RoomView({ placement, spec, locked, current, currentId, previousId, sel
   const trailEnd = placement.endOfModule ? [spec.chest] : [];
   const route = [...points, ...trailEnd].map(([x, y]) => [mx(x), y] as const);
 
-  // Mở bản đồ thì cuộn tới phòng có bài đang học (một lần), để em không phải kéo từ cổng.
-  useEffect(() => {
-    if (current && !scrolled.current) {
-      scrolled.current = true;
-      nearRef.current?.scrollIntoView({ block: 'center' });
-    }
-  }, [current, nearRef]);
-
   const currentIndex = lessons.findIndex((item) => item.lesson.id === currentId);
   const fromIndex = previousId && previousId !== currentId ? lessons.findIndex((item) => item.lesson.id === previousId) : -1;
 
   return (
     <li ref={nearRef} id={`room-${placement.key}`} className="relative" aria-label={tRoom(`names.${spec.id}`)}>
-      <div ref={fitRef} className="relative w-full overflow-hidden" style={{ height: ROOM_H * scale }}>
+      <div className="relative w-full overflow-hidden" style={{ height: ROOM_H * scale }}>
         <div className="absolute top-0 left-0 origin-top-left" style={{ width: ROOM_W, height: ROOM_H, transform: `scale(${scale})` }}>
           <div className="absolute inset-0" style={{ background: spec.sky }} />
           {near && spec.image ? (
@@ -178,6 +195,7 @@ function RoomView({ placement, spec, locked, current, currentId, previousId, sel
             {placement.endOfModule ? <Chest x={mx(spec.chest[0])} y={spec.chest[1]} done={done} /> : null}
             {currentIndex >= 0 ? (
               <Walker
+                key={`${previousId ?? ''}-${currentId}`}
                 src={character}
                 to={[mx(spec.slots[currentIndex][0]), spec.slots[currentIndex][1]]}
                 from={fromIndex >= 0 ? [mx(spec.slots[fromIndex][0]), spec.slots[fromIndex][1]] : null}
@@ -228,17 +246,15 @@ function Objects({ spec, mx, found, world, locked, onFound }: { spec: RoomSpec; 
     sfx.tap();
     const item = object.collectible;
     if (item && !locked && !found.has(item)) {
-      find.mutate(
-        { world, item },
-        {
-          onSuccess: (result) => {
-            if (result.created) {
-              sfx.reward();
-              onFound(tRoom('found', { name: tItems.has(item) ? tItems(item) : item }));
-              window.setTimeout(() => onFound(null), 3200);
-            }
-          },
+      // `mutateAsync`: mỗi lần chạm có kết quả riêng (callback của `mutate` bị bỏ nếu chạm tiếp lúc lượt trước chưa xong).
+      void find.mutateAsync({ world, item }).then(
+        (result) => {
+          if (result.created) {
+            sfx.reward();
+            onFound(tRoom('found', { name: tItems.has(item) ? tItems(item) : item }));
+          }
         },
+        () => undefined,
       );
     }
   }
@@ -248,15 +264,19 @@ function Objects({ spec, mx, found, world, locked, onFound }: { spec: RoomSpec; 
       {spec.objects.map((object) => {
         const isFound = !!object.collectible && found.has(object.collectible);
         const style: CSSProperties = { left: mx(object.x, object.w), top: object.y, width: object.w };
+        // Chỉ đồ vật giấu món sưu tầm vào được bằng bàn phím và đọc được bằng trình đọc màn hình (kèm tên phòng); đồ vật trang trí khác chỉ để chạm cho vui.
+        const reachable = !!object.collectible;
         return (
           <button
             key={object.id}
             type="button"
-            tabIndex={-1}
-            aria-label={object.collectible ? tRoom('collectibleObject') : tRoom('object')}
+            tabIndex={reachable ? 0 : -1}
+            aria-hidden={reachable ? undefined : true}
+            aria-label={reachable ? `${tRoom(`names.${spec.id}`)}: ${tRoom('collectibleObject')}${isFound ? `, ${tRoom('foundAlready')}` : ''}` : undefined}
             onClick={() => touch(object)}
+            onAnimationEnd={() => setBouncing((current) => (current === object.id ? null : current))}
             style={style}
-            className={`absolute touch-manipulation rounded-full ${object.collectible && !isFound ? 'rooms-sparkle' : ''} ${bouncing === object.id ? 'rooms-bounce' : `rooms-${object.motion}`}`}
+            className={`absolute touch-manipulation rounded-full focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-site-navy ${object.collectible && !isFound ? 'rooms-sparkle' : ''} ${bouncing === object.id ? 'rooms-bounce' : `rooms-${object.motion}`}`}
           >
             <img src={object.src} alt="" width={object.w} height={object.w} loading="lazy" className={`pointer-events-none h-auto w-full object-contain ${isFound ? 'opacity-60 saturate-50' : ''}`} />
             {isFound ? <CheckIcon size={16} stroke={3} className="absolute -right-1 -bottom-1 rounded-full bg-site-green p-0.5 text-white" /> : null}

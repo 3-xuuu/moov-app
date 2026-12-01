@@ -974,7 +974,8 @@
         "lockedHint": "Finish the previous stage to open it.",
         "found": "You found {name}!",
         "object": "Object in the room",
-        "collectibleObject": "Object in the room, may hide a collectible"
+        "collectibleObject": "Object in the room, may hide a collectible",
+        "foundAlready": "already found"
       }
     },
     "install": {

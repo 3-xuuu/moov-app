@@ -974,7 +974,8 @@
         "lockedHint": "Học xong chặng trước để mở phòng.",
         "found": "Em tìm thấy {name}!",
         "object": "Đồ vật trong phòng",
-        "collectibleObject": "Đồ vật trong phòng, có thể giấu món sưu tầm"
+        "collectibleObject": "Đồ vật trong phòng, có thể giấu món sưu tầm",
+        "foundAlready": "đã tìm thấy"
       }
     },
     "install": {

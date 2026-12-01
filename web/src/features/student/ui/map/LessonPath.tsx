@@ -39,7 +39,7 @@ export function LessonPath({
   onSelect: (id: string) => void;
 }) {
   const t = useTranslations('student.map');
-  // Bài đang học: robot mặc đồ em đã mua (C7); các chặng khác giữ robot theo bộ đồ của thế giới.
+  // Nhân vật ở bài đang học (chỉ nút bài đang học vẽ nó): robot mặc đồ em đã mua (C7). Robot trang trí ở các chặng khác giữ bộ đồ của thế giới.
   const character = characterSrc(useStudentProgress().data?.outfit, world.slug);
   const modules: MapLesson[][] = [];
   for (const item of lessons) {

@@ -101,7 +101,7 @@ class CollectiblesIT {
 
         // Album của Anna ở A: một món Lâu Đài; mọi thế giới đều có trong danh sách với tổng số món.
         mvc.perform(get("/api/student/collectibles").header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(8)).andExpect(jsonPath("$[?(@.world=='castle')].found[0].item").value("castle-crown"))
+                .andExpect(jsonPath("$.length()").value(8)).andExpect(jsonPath("$[0].world").value("sky")).andExpect(jsonPath("$[7].world").value("castle")).andExpect(jsonPath("$[?(@.world=='castle')].found[0].item").value("castle-crown"))
                 .andExpect(jsonPath("$[?(@.world=='castle')].total").value(8)).andExpect(jsonPath("$[?(@.world=='sky')].found.length()").value(0));
         // Ở B Anna chỉ thấy món của B; Bob không thấy gì của Anna.
         mvc.perform(get("/api/student/collectibles").header("X-Forwarded-Host", host("b")).cookie(anna.cookies())).andExpect(jsonPath("$[?(@.world=='castle')].found[0].item").value("castle-bell"));

@@ -23,6 +23,8 @@ import java.util.UUID;
 class Collectibles {
 
     static final int PER_WORLD = 8;
+    /** Thứ tự thế giới trong album (theo `WORLDS` của web: thứ tự hành trình, không theo chữ cái). */
+    static final List<String> WORLD_ORDER = List.of("sky", "jungle", "ocean", "pyramid", "space", "robot", "ice", "castle");
     /**
      * Danh mục theo thế giới (khớp `WORLDS` của web, `shared/worlds.ts`), mỗi thế giới {@link #PER_WORLD} món. Khoá dạng {@code <thế giới>-<tên>}; tên hiển thị ở i18n `student.collectibles` của web.
      * Lâu Đài có tên riêng theo phòng (ảnh của chủ dự án); các thế giới còn lại dùng số thứ tự cho tới khi có bộ ảnh phòng.
@@ -88,10 +90,11 @@ class Collectibles {
                 .query((rs, n) -> new Found(rs.getString("world"), rs.getString("item_key"), rs.getTimestamp("found_at").toInstant()))
                 .list().forEach(found -> byWorld.computeIfAbsent(found.world(), key -> new ArrayList<>()).add(found));
         List<Album> albums = new ArrayList<>();
-        for (Map.Entry<String, List<String>> entry : new java.util.TreeMap<>(CATALOG).entrySet()) {
+        for (String world : WORLD_ORDER) {
+            List<String> items = CATALOG.get(world);
             // Món đã lưu mà danh mục bỏ đi thì không hiện (danh mục là nguồn sự thật).
-            List<Found> found = byWorld.getOrDefault(entry.getKey(), List.of()).stream().filter(f -> entry.getValue().contains(f.item())).toList();
-            albums.add(new Album(entry.getKey(), entry.getValue().size(), found));
+            List<Found> found = byWorld.getOrDefault(world, List.of()).stream().filter(f -> items.contains(f.item())).toList();
+            albums.add(new Album(world, items.size(), found));
         }
         return albums;
     }
