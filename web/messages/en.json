@@ -906,7 +906,11 @@
       "refer": "Invite a friend",
       "referHint": "You both get energy",
       "exams": "Exams",
-      "examsHint": "Cambridge, IELTS and TOEIC tests"
+      "examsHint": "Cambridge, IELTS and TOEIC tests",
+      "practice_speaking": "Speaking practice",
+      "practice_speakingHint": "Read aloud and Moov AI scores your pronunciation",
+      "practice_writing": "Writing practice",
+      "practice_writingHint": "Exams with a Writing section"
     },
     "map": {
       "path": "Learning path",
@@ -1687,6 +1691,30 @@
       "unlocked": "Newly unlocked in the shop",
       "toShop": "See it in the shop",
       "close": "Keep learning"
+    },
+    "practice": {
+      "signedOut": "You are not signed in. Go to the home page to sign in.",
+      "signIn": "Sign in",
+      "SPEAKING": {
+        "title": "Speaking practice",
+        "hint": "Read each sentence aloud and Moov AI scores every word. Pick a lesson to start.",
+        "emptyTitle": "No speaking practice yet",
+        "emptyText": "Your active courses have no speaking lessons yet. Ask your teacher.",
+        "progress": "{done}/{total} speaking",
+        "start": "Practice",
+        "resume": "Keep practising",
+        "again": "Practise again"
+      },
+      "WRITING": {
+        "title": "Writing practice",
+        "hint": "Exams that have a Writing section. Write your answer and send it to your teacher for marking.",
+        "emptyTitle": "No exam with a Writing section yet",
+        "emptyText": "Your active courses have no exam with a Writing section yet. Ask your teacher.",
+        "progress": "{done}/{total} writing",
+        "start": "Take the exam",
+        "resume": "Keep going",
+        "again": "Retake"
+      }
     }
   },
   "moovAdmin": {

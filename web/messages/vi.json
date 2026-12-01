@@ -906,7 +906,11 @@
       "refer": "Rủ bạn cùng học",
       "referHint": "Cả hai cùng nhận năng lượng",
       "exams": "Phòng thi",
-      "examsHint": "Đề thi Cambridge, IELTS, TOEIC"
+      "examsHint": "Đề thi Cambridge, IELTS, TOEIC",
+      "practice_speaking": "Luyện nói",
+      "practice_speakingHint": "Đọc to từng câu, Moov AI chấm phát âm",
+      "practice_writing": "Luyện viết",
+      "practice_writingHint": "Các đề thi có phần Viết"
     },
     "map": {
       "path": "Đường học",
@@ -1687,6 +1691,30 @@
       "unlocked": "Món vừa mở ở cửa hàng",
       "toShop": "Xem ở cửa hàng",
       "close": "Tiếp tục học"
+    },
+    "practice": {
+      "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập.",
+      "signIn": "Đăng nhập",
+      "SPEAKING": {
+        "title": "Luyện nói",
+        "hint": "Đọc to từng câu, Moov AI chấm phát âm từng từ. Chọn một bài để bắt đầu.",
+        "emptyTitle": "Chưa có bài luyện nói",
+        "emptyText": "Các khoá còn hạn của em chưa có bài luyện nói. Hỏi thầy cô nhé.",
+        "progress": "{done}/{total} bài nói",
+        "start": "Luyện",
+        "resume": "Luyện tiếp",
+        "again": "Luyện lại"
+      },
+      "WRITING": {
+        "title": "Luyện viết",
+        "hint": "Các đề thi có phần Viết. Viết bài, nộp cho thầy cô chấm.",
+        "emptyTitle": "Chưa có đề có phần Viết",
+        "emptyText": "Các khoá còn hạn của em chưa có đề thi nào có phần Viết. Hỏi thầy cô nhé.",
+        "progress": "{done}/{total} bài viết",
+        "start": "Vào thi",
+        "resume": "Làm tiếp",
+        "again": "Làm lại"
+      }
     }
   },
   "moovAdmin": {
