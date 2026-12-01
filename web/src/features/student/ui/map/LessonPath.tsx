@@ -6,7 +6,9 @@ import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { planetImage, type WorldInfo } from '@/shared/worlds';
 import { CheckIcon, FlagIcon, PlayIcon, StarIcon } from '../hub/icons';
+import { useStudentProgress } from '../hub/queries';
 import { goalImage, JOURNEY, mascotImage, SHAPE_CLASS, type NodeShape } from './journey';
+import { characterSrc } from './rooms/character';
 import { isExam, lessonDone, zigzag, type MapLesson } from './model';
 
 /** Cỡ các điểm trên đường (px) và khoảng cách giữa chúng. Đường nối tính từ đây nên đổi số thì đổi cả class của điểm. */
@@ -37,6 +39,8 @@ export function LessonPath({
   onSelect: (id: string) => void;
 }) {
   const t = useTranslations('student.map');
+  // Bài đang học: robot mặc đồ em đã mua (C7); các chặng khác giữ robot theo bộ đồ của thế giới.
+  const character = characterSrc(useStudentProgress().data?.outfit, world.slug);
   const modules: MapLesson[][] = [];
   for (const item of lessons) {
     const last = modules[modules.length - 1];
@@ -74,7 +78,7 @@ export function LessonPath({
               <ol className="relative flex w-full flex-col items-center" style={{ gap: GAP }}>
                 {group.map((item) => (
                   <li key={item.lesson.id} className="flex w-full justify-center">
-                    <LessonNode item={item} shape={JOURNEY[world.slug].shape} mascot={mascotImage(world.slug)} current={item.lesson.id === currentId} selected={item.lesson.id === selectedId} onSelect={onSelect} />
+                    <LessonNode item={item} shape={JOURNEY[world.slug].shape} mascot={character} current={item.lesson.id === currentId} selected={item.lesson.id === selectedId} onSelect={onSelect} />
                   </li>
                 ))}
                 <li className="flex w-full justify-center">

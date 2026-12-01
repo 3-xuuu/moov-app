@@ -1,0 +1,112 @@
+import { expect, test } from '@playwright/test';
+import { resetRateLimits } from './devDb';
+import { studentWithCourse } from './studentFlow';
+import { chunk, placeLessons, roomIndexFor } from '../src/features/student/ui/map/rooms/layout';
+import { SCENES } from '../src/features/student/ui/map/rooms/scenes';
+
+test.use({ locale: 'vi-VN' });
+test.beforeEach(() => resetRateLimits());
+
+// ── Thuần: xếp chặng vào phòng ───────────────────────────────────────────────
+
+test('chặng đầu ở cổng, chặng cuối ở đích, ít chặng thì dàn đều, nhiều chặng thì lặp các phòng giữa', () => {
+  // 8 phòng.
+  expect([0, 1, 2].map((m) => roomIndexFor(m, 3, 8))).toEqual([0, 4, 7]);
+  expect(roomIndexFor(0, 1, 8)).toBe(0);
+  expect([0, 1].map((m) => roomIndexFor(m, 2, 8))).toEqual([0, 7]);
+  expect(Array.from({ length: 8 }, (_, m) => roomIndexFor(m, 8, 8))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  // 10 chặng, 8 phòng: đầu 0, cuối 7, các chặng giữa lặp phòng 1..6.
+  const many = Array.from({ length: 10 }, (_, m) => roomIndexFor(m, 10, 8));
+  expect(many[0]).toBe(0);
+  expect(many[9]).toBe(7);
+  expect(many.slice(1, 9)).toEqual([1, 2, 3, 4, 5, 6, 1, 2]);
+});
+
+test('chặng hơn 6 bài thì nối thêm đoạn; chỉ đoạn cuối có rương, chỉ phòng cuối là đích', () => {
+  expect(chunk([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], 6).map((part) => part.length)).toEqual([6, 6, 1]);
+  const lesson = (n: number, moduleIndex: number) => ({ lesson: { id: `l${n}` }, module: { id: `m${moduleIndex}` }, moduleIndex, number: n }) as never;
+  const modules = [[1, 2, 3, 4, 5, 6, 7].map((n) => lesson(n, 0)), [8, 9].map((n) => lesson(n, 1))];
+  const placements = placeLessons(modules, 8);
+  expect(placements.map((p) => [p.roomIndex, p.segment, p.lessons.length, p.endOfModule, p.finale])).toEqual([
+    [0, 0, 6, false, false],
+    [0, 1, 1, true, false],
+    [7, 0, 2, true, true],
+  ]);
+});
+
+test('gói cảnh Lâu Đài: tám phòng, mỗi phòng một món sưu tầm khác nhau và đủ chỗ cho sáu bài', () => {
+  const rooms = SCENES.castle?.rooms ?? [];
+  expect(rooms).toHaveLength(8);
+  const items = rooms.flatMap((room) => room.objects.flatMap((object) => (object.collectible ? [object.collectible] : [])));
+  expect(new Set(items).size).toBe(8);
+  for (const room of rooms) {
+    expect(room.slots.length).toBeGreaterThanOrEqual(6);
+    expect(room.objects.filter((object) => object.collectible)).toHaveLength(1);
+  }
+});
+
+// ── Trình duyệt, điện thoại: bản đồ phòng ───────────────────────────────────
+
+test('bản đồ phòng của Lâu Đài: phòng đầu mở, phòng chặng sau phủ sương, chạm đồ vật tìm món sưu tầm, album ở Hồ sơ', async ({ page, browser, isMobile }) => {
+  test.skip(!isMobile, 'Bản đồ phòng chỉ có ở điện thoại và tablet dọc (máy tính dùng WorldStage)');
+  const { student, home, courseId } = await studentWithCourse(page, browser, 1, false, false, false, false, false, false, false, 'castle', 1);
+
+  // Đo ảnh tải khi mở bản đồ: các phòng ở xa chưa tải ảnh nền, nên tổng nhẹ.
+  const imageBytes: number[] = [];
+  student.on('response', async (response) => {
+    if (response.request().resourceType() === 'image' && response.status() === 200) {
+      const length = Number(response.headers()['content-length'] ?? 0);
+      if (length) imageBytes.push(length);
+    }
+  });
+  await student.goto(`${home}/courses/${courseId}`);
+  const path = student.getByRole('list', { name: 'Đường học' });
+  const gate = path.getByRole('listitem', { name: 'Cổng lâu đài' });
+  const throne = path.getByRole('listitem', { name: 'Phòng ngai vàng' });
+  await expect(gate).toBeVisible();
+  await expect(throne).toBeAttached();
+
+  // Phòng chặng sau (chưa tới) phủ sương và khoá; phòng đầu không.
+  await expect(throne.locator('.rooms-fog')).toHaveCSS('opacity', '1');
+  await expect(gate.locator('.rooms-fog')).toHaveCSS('opacity', '0');
+  await expect(throne.getByText('Phòng này chưa mở')).toBeAttached();
+  expect(await throne.locator('[inert]').count()).toBeGreaterThan(0);
+  // Bài đang học ở phòng đầu, nhân vật đứng ở đó.
+  await expect(gate.getByRole('button', { name: /Bài 1: Colours.*đang học/ })).toBeVisible();
+  await expect(gate.locator('img.rooms-walker, img[data-walking]')).toHaveCount(1);
+  expect(imageBytes.reduce((sum, bytes) => sum + bytes, 0)).toBeLessThan(1_200_000);
+
+  // Chạm đồ vật giấu món: tìm thấy lần đầu có thông báo; chạm lại không báo nữa.
+  const object = gate.getByRole('button', { name: 'Đồ vật trong phòng, có thể giấu món sưu tầm' });
+  await object.click({ force: true });
+  await expect(student.getByRole('status').filter({ hasText: 'Em tìm thấy Vương miện!' })).toBeVisible();
+  await expect(student.getByRole('status')).toHaveCount(0, { timeout: 8_000 });
+  await object.click({ force: true });
+  await student.waitForTimeout(600);
+  await expect(student.getByRole('status')).toHaveCount(0);
+
+  // Album ở Hồ sơ.
+  await student.goto(`${home}/profile`);
+  const album = student.getByRole('region', { name: 'Đồ sưu tầm' });
+  await expect(album.getByText('Vương miện')).toBeVisible();
+  await expect(album.getByText('1/8 món')).toBeVisible();
+});
+
+test('giảm chuyển động: đồ vật đứng yên, sương không mờ dần', async ({ page, browser, isMobile }) => {
+  test.skip(!isMobile, 'Bản đồ phòng chỉ có ở điện thoại');
+  const { student, home, courseId } = await studentWithCourse(page, browser, 1, false, false, false, false, false, false, false, 'castle', 0);
+  await student.emulateMedia({ reducedMotion: 'reduce' });
+  await student.goto(`${home}/courses/${courseId}`);
+  const gate = student.getByRole('list', { name: 'Đường học' }).getByRole('listitem', { name: 'Cổng lâu đài' });
+  await expect(gate).toBeVisible();
+  const animation = await gate.locator('[class*="rooms-"]').first().evaluate((el) => getComputedStyle(el).animationName);
+  expect(animation).toBe('none');
+});
+
+test('thế giới chưa có gói cảnh vẫn dùng đường học (không có phòng)', async ({ page, browser, isMobile }) => {
+  test.skip(!isMobile, 'Đường học dọc chỉ có ở điện thoại');
+  const { student, home, courseId } = await studentWithCourse(page, browser, 1, false, false, false, false, false, false, false, 'jungle', 0);
+  await student.goto(`${home}/courses/${courseId}`);
+  await expect(student.getByRole('list', { name: 'Đường học' })).toBeVisible();
+  await expect(student.getByRole('listitem', { name: 'Cổng lâu đài' })).toHaveCount(0);
+});

@@ -6,7 +6,7 @@ import { ownerOfNewCenter, unique } from './helpers';
  * Trung tâm mới, một khoá 1 chặng 1 bài `questions` câu trắc nghiệm (đáp án đúng luôn là "Blue"), một học sinh đã kích hoạt mã và
  * đăng nhập. Dùng chung cho các e2e của app học sinh cần "một em đã có khoá".
  */
-export async function studentWithCourse(page: Page, browser: Browser, questions = 5, withFlashcards = false, withHints = false, withSpeaking = false, withCodeGrid = false, withIelts = false, withCodeText: 'PYTHON' | 'JAVASCRIPT' | false = false, withAppBuilder = false) {
+export async function studentWithCourse(page: Page, browser: Browser, questions = 5, withFlashcards = false, withHints = false, withSpeaking = false, withCodeGrid = false, withIelts = false, withCodeText: 'PYTHON' | 'JAVASCRIPT' | false = false, withAppBuilder = false, world: string | null = null, extraModules = 0) {
   const center = await ownerOfNewCenter(page);
   grantCredits(center.slug, 10);
   const origin = new URL(page.url()).origin;
@@ -137,6 +137,22 @@ export async function studentWithCourse(page: Page, browser: Browser, questions 
       },
     });
     expect(config.ok(), await config.text()).toBeTruthy();
+  }
+  // Thế giới của khoá (bản đồ phòng của Lâu Đài, C7) và thêm chặng (mỗi chặng một bài một câu) để có phòng chưa mở.
+  if (world) {
+    const patched = await page.request.patch(`${origin}/api/admin/courses/${course.id}`, { headers: { Origin: origin }, data: { title: 'Cambridge Movers', world } });
+    expect(patched.ok(), await patched.text()).toBeTruthy();
+  }
+  for (let m = 1; m <= extraModules; m++) {
+    const withModule = await post(`/courses/${course.id}/modules`, { title: `Unit ${m + 1}` });
+    const moduleId = withModule.modules[withModule.modules.length - 1].id as string;
+    const withLesson = await post(`/courses/${course.id}/modules/${moduleId}/lessons`, { title: `Extra ${m}`, kind: 'STANDARD' });
+    const lessons = withLesson.modules[withLesson.modules.length - 1].lessons;
+    await post(`/courses/${course.id}/lessons/${lessons[lessons.length - 1].id}/activities`, {
+      type: 'MCQ',
+      title: `Extra question ${m}`,
+      content: { prompt: [{ type: 'TEXT', markdown: 'Pick blue' }], options: [{ id: 'a', text: 'Blue', correct: true }, { id: 'b', text: 'Green' }] },
+    });
   }
   await post(`/courses/${course.id}/publish`, {});
   const batch = await page.request.post(`${origin}/api/admin/code-batches`, {

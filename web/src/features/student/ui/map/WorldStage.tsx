@@ -7,7 +7,9 @@ import type { CSSProperties } from 'react';
 import { worldMap, worldMapImg, type WorldInfo } from '@/shared/worlds';
 import { ArrowRightIcon, CheckIcon, FlagIcon, PlayIcon } from '../hub/icons';
 import { BTN_ORANGE } from '../hub/styles';
-import { mascotImage, stageCapacity, stageSpots, STONES } from './journey';
+import { useStudentProgress } from '../hub/queries';
+import { stageCapacity, stageSpots, STONES } from './journey';
+import { characterSrc } from './rooms/character';
 import { lessonHref, startLabel } from './LessonPreview';
 import { isExam, lessonDone, type MapLesson } from './model';
 
@@ -40,6 +42,8 @@ export function WorldStage({
   onSelect: (id: string) => void;
 }) {
   const t = useTranslations('student.map');
+  // Nhân vật là robot mặc đồ em đã mua (C7), chưa mua thì robot theo bộ đồ của thế giới.
+  const character = characterSrc(useStudentProgress().data?.outfit, world.slug);
   const stones = STONES[world.slug];
   const group = lessons.filter((item) => item.moduleIndex === shownModule);
   // Một màn chứa tối đa `capacity` bài (đá và điểm giữa hai hòn), chừa chỗ cuối cho rương (trang cuối) hoặc nút đi tiếp.
@@ -70,7 +74,7 @@ export function WorldStage({
                 current={item.lesson.id === currentId}
                 selected={item.lesson.id === selectedId}
                 onSelect={onSelect}
-                mascot={mascotImage(world.slug)}
+                mascot={character}
                 left={left}
               />
             </li>

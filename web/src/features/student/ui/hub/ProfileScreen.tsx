@@ -15,6 +15,8 @@ import { NicknameForm } from './NicknameForm';
 import { studentCourses, useStudentHome, useStudentProgress, type StudentProgress } from './queries';
 import { CARD, FOCUS, H2 } from './styles';
 import { StudentAvatar } from './StudentAvatar';
+import { collectibleArt } from '../map/rooms/scenes';
+import { useCollectibles } from '../map/rooms/collectibles';
 
 /**
  * Hồ sơ của em (V2-03): biệt danh (đặt, đổi, rút khỏi bảng xếp hạng), số liệu, huy hiệu đã mở và chưa mở, thế giới đang học.
@@ -38,6 +40,7 @@ export function ProfileScreen() {
         <div className={`flex flex-col gap-6 p-5 lg:p-6 ${CARD}`}>
           {progress.data ? <Stats progress={progress.data} /> : <p className="text-site-muted">…</p>}
           {progress.data ? <Badges progress={progress.data} /> : null}
+          <CollectibleAlbum />
           <Worlds />
         </div>
       </div>
@@ -210,6 +213,41 @@ function Worlds() {
             </li>
           );
         })}
+      </ul>
+    </section>
+  );
+}
+
+
+/** Album đồ sưu tầm (C7): mỗi thế giới có món em đã tìm thấy trong các phòng của bản đồ. Không thưởng gì, chỉ sưu tầm. Thế giới chưa tìm món nào thì không hiện. */
+function CollectibleAlbum() {
+  const t = useTranslations('student.collectibles');
+  const tWorld = useTranslations('student.worlds');
+  const albums = useCollectibles();
+  const withItems = (albums.data ?? []).filter((album) => (album.found ?? []).length > 0);
+  return (
+    <section aria-labelledby="album-title">
+      <h2 id="album-title" className="font-display text-lg font-bold text-site-ink">
+        {t('title')}
+      </h2>
+      <p className="mt-1 text-sm text-site-text-2">{t('hint')}</p>
+      {albums.isSuccess && withItems.length === 0 ? <p className="mt-3 text-sm text-site-muted">{t('empty')}</p> : null}
+      <ul className="mt-3 flex flex-col gap-4">
+        {withItems.map((album) => (
+          <li key={album.world}>
+            <p className="font-display text-sm font-bold text-site-text-2">
+              {tWorld(album.world ?? '')} · <span className="num">{t('count', { found: (album.found ?? []).length, total: album.total ?? 0 })}</span>
+            </p>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {(album.found ?? []).map((found) => (
+                <li key={found.item} className="flex w-20 flex-col items-center gap-1 text-center">
+                  <img src={collectibleArt(found.item ?? '')} alt="" width={48} height={48} loading="lazy" className="size-12 rounded-2xl bg-site-paper-2 object-contain p-1.5" />
+                  <span className="text-xs leading-tight font-semibold text-site-text-2">{t.has(`items.${found.item}`) ? t(`items.${found.item}`) : found.item}</span>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
       </ul>
     </section>
   );

@@ -39,6 +39,7 @@ public final class TestDb {
         jdbc.update("DELETE FROM weekly_rank_snapshots");
         jdbc.update("DELETE FROM enrollment_expiry_reminders");
         jdbc.update("DELETE FROM vocab_entries");
+        jdbc.update("DELETE FROM student_collectibles");
         jdbc.update("DELETE FROM student_items");
         jdbc.update("DELETE FROM week_top_awards");
         jdbc.update("DELETE FROM arena_challenges");

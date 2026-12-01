@@ -1,0 +1,121 @@
+import type { WorldSlug } from '@/shared/worlds';
+
+/**
+ * Gói cảnh của bản đồ phòng (C7): mỗi thế giới có một danh sách phòng. Ảnh phòng là ảnh AI do chủ dự án duyệt từng phòng (plan C7); trong lúc chờ, mỗi phòng dựng từ nền chuyển màu,
+ * một lát ảnh bản đồ thế giới (`world-map-<slug>-sm.webp`, cắt ở vị trí riêng từng phòng) và đồ vật là icon 3D có sẵn. Thay bằng ảnh thật chỉ là đổi `image` và `src` ở đây, không đổi mã của bộ máy.
+ * Toạ độ là điểm ảnh của khung thiết kế {@link ROOM_W}×{@link ROOM_H}; bộ máy co khung theo bề ngang màn hình.
+ */
+export const ROOM_W = 360;
+export const ROOM_H = 540;
+/** Số bài tối đa trong một phòng (một đoạn của chặng). Chặng dài hơn thì nối thêm đoạn (cùng phòng, lật gương). */
+export const SLOTS_PER_ROOM = 6;
+
+export type Motion = 'float' | 'sway' | 'blink' | 'hop';
+
+/** Đồ vật trong phòng: chạm thì nảy lên và có tiếng; `collectible` là khoá món sưu tầm giấu ở đó (chỉ một đồ vật mỗi phòng). */
+export type SceneObject = { id: string; src: string; x: number; y: number; w: number; motion: Motion; collectible?: string };
+
+export type RoomSpec = {
+  id: string;
+  /** Nền chuyển màu (CSS `background`) của phòng. */
+  sky: string;
+  /** Lát ảnh phủ lên nền: `src` trong `public/site`, `position` là `background-position`. Tải khi phòng gần màn hình. */
+  image?: { src: string; position: string; size: string };
+  objects: readonly SceneObject[];
+  /** Chỗ đặt bài (từ dưới lên), tối đa {@link SLOTS_PER_ROOM}. */
+  slots: readonly (readonly [number, number])[];
+  /** Chỗ rương cuối chặng. */
+  chest: readonly [number, number];
+};
+
+export type Scene = { rooms: readonly RoomSpec[] };
+
+const SLOTS = [
+  [96, 462],
+  [250, 410],
+  [112, 340],
+  [252, 282],
+  [112, 224],
+  [236, 166],
+] as const;
+
+const CHEST = [180, 92] as const;
+
+const room = (id: string, sky: string, position: string, objects: readonly SceneObject[]): RoomSpec => ({
+  id,
+  sky,
+  image: { src: '/site/world-map-castle-sm.webp', position, size: '260% auto' },
+  objects,
+  slots: SLOTS,
+  chest: CHEST,
+});
+
+/** Lâu Đài Cổ Tích (plan C7): cổng, sân trong, đại sảnh, thư viện phép thuật, bếp kẹo, vườn cầu vồng, tháp chuông, phòng ngai vàng. */
+const CASTLE: Scene = {
+  rooms: [
+    room('gate', 'linear-gradient(180deg,#9fd8ff 0%,#e6f4ff 55%,#9bd27a 100%)', '8% 88%', [
+      { id: 'cloud', src: '/site/icon-star.webp', x: 280, y: 40, w: 48, motion: 'float' },
+      { id: 'flag', src: '/site/icon-quests.webp', x: 20, y: 240, w: 56, motion: 'sway' },
+      { id: 'coin', src: '/site/icon-coin.webp', x: 290, y: 330, w: 40, motion: 'hop' },
+      { id: 'crown', src: '/site/badge-trophy.webp', x: 300, y: 470, w: 44, motion: 'blink', collectible: 'castle-crown' },
+    ]),
+    room('courtyard', 'linear-gradient(180deg,#c7e9ff 0%,#fff2d6 60%,#c9e5a1 100%)', '30% 72%', [
+      { id: 'star', src: '/site/icon-star.webp', x: 30, y: 60, w: 40, motion: 'float' },
+      { id: 'gem', src: '/site/icon-gem.webp', x: 292, y: 210, w: 40, motion: 'blink' },
+      { id: 'banner', src: '/site/icon-quests.webp', x: 14, y: 360, w: 52, motion: 'sway' },
+      { id: 'key', src: '/site/icon-coin.webp', x: 20, y: 470, w: 40, motion: 'hop', collectible: 'castle-key' },
+    ]),
+    room('hall', 'linear-gradient(180deg,#e9d6ff 0%,#fbe9f6 60%,#f0c9e6 100%)', '55% 62%', [
+      { id: 'star', src: '/site/icon-star.webp', x: 290, y: 50, w: 44, motion: 'float' },
+      { id: 'chest', src: '/site/chest.webp', x: 16, y: 300, w: 60, motion: 'sway' },
+      { id: 'gem', src: '/site/icon-gem.webp', x: 296, y: 380, w: 38, motion: 'blink' },
+      { id: 'throne', src: '/site/chest.webp', x: 298, y: 470, w: 44, motion: 'hop', collectible: 'castle-throne' },
+    ]),
+    room('library', 'linear-gradient(180deg,#d9d0ff 0%,#efe6ff 55%,#cdb8f4 100%)', '40% 48%', [
+      { id: 'book1', src: '/site/icon-vocab.webp', x: 24, y: 110, w: 54, motion: 'float' },
+      { id: 'star', src: '/site/icon-star.webp', x: 294, y: 100, w: 36, motion: 'blink' },
+      { id: 'book2', src: '/site/icon-vocab.webp', x: 292, y: 330, w: 50, motion: 'sway' },
+      { id: 'book', src: '/site/icon-vocab.webp', x: 14, y: 470, w: 46, motion: 'hop', collectible: 'castle-book' },
+    ]),
+    room('kitchen', 'linear-gradient(180deg,#ffe3ef 0%,#fff3d9 55%,#ffc9a8 100%)', '62% 52%', [
+      { id: 'gift', src: '/site/icon-gift.webp', x: 22, y: 90, w: 52, motion: 'sway' },
+      { id: 'coin', src: '/site/icon-coin.webp', x: 296, y: 150, w: 38, motion: 'hop' },
+      { id: 'star', src: '/site/icon-star.webp', x: 18, y: 330, w: 36, motion: 'float' },
+      { id: 'candy', src: '/site/icon-gift.webp', x: 300, y: 470, w: 44, motion: 'blink', collectible: 'castle-candy' },
+    ]),
+    room('garden', 'linear-gradient(180deg,#bdf0ff 0%,#e5ffe9 55%,#a6e08a 100%)', '78% 40%', [
+      { id: 'gem', src: '/site/icon-gem.webp', x: 28, y: 70, w: 42, motion: 'blink' },
+      { id: 'star', src: '/site/icon-star.webp', x: 290, y: 60, w: 44, motion: 'float' },
+      { id: 'coin', src: '/site/icon-coin.webp', x: 20, y: 380, w: 38, motion: 'hop' },
+      { id: 'rainbow', src: '/site/icon-gem.webp', x: 294, y: 360, w: 46, motion: 'sway', collectible: 'castle-rainbow' },
+    ]),
+    room('tower', 'linear-gradient(180deg,#8fb5ff 0%,#cfe0ff 55%,#a9c4f5 100%)', '70% 26%', [
+      { id: 'star', src: '/site/icon-star.webp', x: 24, y: 40, w: 44, motion: 'float' },
+      { id: 'energy', src: '/site/badge-energy.webp', x: 290, y: 200, w: 40, motion: 'blink' },
+      { id: 'gem', src: '/site/icon-gem.webp', x: 20, y: 300, w: 38, motion: 'blink' },
+      { id: 'bell', src: '/site/badge-energy.webp', x: 296, y: 470, w: 44, motion: 'sway', collectible: 'castle-bell' },
+    ]),
+    room('throne-room', 'linear-gradient(180deg,#ffe48a 0%,#fff3c4 55%,#f5c76b 100%)', '50% 14%', [
+      { id: 'star1', src: '/site/icon-star.webp', x: 28, y: 50, w: 46, motion: 'float' },
+      { id: 'star2', src: '/site/icon-star.webp', x: 286, y: 70, w: 40, motion: 'blink' },
+      { id: 'trophy', src: '/site/badge-trophy.webp', x: 20, y: 380, w: 52, motion: 'sway' },
+      { id: 'star', src: '/site/icon-star.webp', x: 298, y: 470, w: 44, motion: 'hop', collectible: 'castle-star' },
+    ]),
+  ],
+};
+
+/** Thế giới đã có gói cảnh dùng bản đồ phòng; còn lại dùng `LessonPath`. */
+export const SCENES: Partial<Record<WorldSlug, Scene>> = { castle: CASTLE };
+
+export const sceneOf = (slug: WorldSlug): Scene | undefined => SCENES[slug];
+
+/** Hình của một món sưu tầm (album ở Hồ sơ): hình đồ vật giấu nó trong phòng; món chưa có hình riêng dùng ngôi sao. */
+export function collectibleArt(key: string): string {
+  for (const scene of Object.values(SCENES)) {
+    for (const room of scene.rooms) {
+      const object = room.objects.find((candidate) => candidate.collectible === key);
+      if (object) return object.src;
+    }
+  }
+  return '/site/icon-star.webp';
+}

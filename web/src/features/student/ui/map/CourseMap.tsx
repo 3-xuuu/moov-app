@@ -16,6 +16,8 @@ import { useStudentMe } from '../useStudentMe';
 import { CoursePanel } from './CoursePanel';
 import { WorldStage } from './WorldStage';
 import { LessonPath } from './LessonPath';
+import { RoomsPath } from './rooms/RoomsPath';
+import { sceneOf } from './rooms/scenes';
 import { lessonHref, startLabel } from './LessonPreview';
 import { currentLesson, flattenLessons, type CourseState, type MapLesson } from './model';
 
@@ -61,6 +63,7 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
   const world = worldOfCourse(course.courseId ?? courseId, course.world);
   const theme = WORLD_MAP_THEME[world.slug];
   const lessons = flattenLessons(course);
+  const scene = sceneOf(world.slug);
   const current = currentLesson(lessons);
   const [picked, setPicked] = useState<string | null>(null);
   const selected = lessons.find((item) => item.lesson.id === picked) ?? current ?? lessons[0] ?? null;
@@ -106,7 +109,12 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
       </div>
       {/* Điện thoại, tablet dọc: đường học dọc. */}
       <div className="mx-auto w-full max-w-[1440px] px-4 pb-44 sm:px-7 lg:hidden">
-        <LessonPath lessons={lessons} world={world} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} />
+        {/* Thế giới có gói cảnh (Lâu Đài) dùng bản đồ phòng; thế giới chưa có ảnh phòng dùng đường học (C7). */}
+        {scene ? (
+          <RoomsPath scene={scene} lessons={lessons} world={world.slug} courseId={courseId} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} />
+        ) : (
+          <LessonPath lessons={lessons} world={world} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} />
+        )}
         <CoursePanel course={course} lessons={lessons} currentModule={current?.moduleIndex ?? -1} compact />
       </div>
       {selected ? <MobileLessonBar courseId={courseId} item={selected} world={world} current={selected === current} /> : null}

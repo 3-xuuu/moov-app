@@ -740,6 +740,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/collectibles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["albums"];
+        put?: never;
+        post: operations["find"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/chests/week/claim": {
         parameters: {
             query?: never;
@@ -4006,6 +4022,19 @@ export interface components {
             /** Format: int32 */
             energy?: number;
         };
+        FindRequest: {
+            world: string;
+            item: string;
+        };
+        FoundResult: {
+            world?: string;
+            item?: string;
+            created?: boolean;
+            /** Format: int32 */
+            foundCount?: number;
+            /** Format: int32 */
+            total?: number;
+        };
         OtpRequest: {
             identifier: string;
             locale?: string;
@@ -5253,6 +5282,18 @@ export interface components {
             hints?: string[];
             /** Format: int32 */
             stepsLeft?: number;
+        };
+        Album: {
+            world?: string;
+            /** Format: int32 */
+            total?: number;
+            found?: components["schemas"]["Found"][];
+        };
+        Found: {
+            world?: string;
+            item?: string;
+            /** Format: date-time */
+            foundAt?: string;
         };
         StudentCenter: {
             slug?: string;
@@ -7833,6 +7874,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AttemptResult"];
+                };
+            };
+        };
+    };
+    albums: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Album"][];
+                };
+            };
+        };
+    };
+    find: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FoundResult"];
                 };
             };
         };
