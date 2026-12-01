@@ -42,7 +42,8 @@ export function QuestsScreen() {
     return (
       <div className={`mx-auto mt-6 flex max-w-xl flex-col items-center gap-4 p-8 text-center ${CARD}`}>
         <img src="/site/mascot-empty.webp" alt="" width={160} height={160} className="size-40" />
-        <h1 className="font-display text-2xl font-bold text-site-ink">{t('empty.title')}</h1>
+        <h1 className="sr-only">{t('title')}</h1>
+        <h2 className="font-display text-2xl font-bold text-site-ink">{t('empty.title')}</h2>
         <p className="text-site-text-2">{t('empty.text')}</p>
         <Link href="/activate" className={BTN_ORANGE}>
           {t('empty.action')}

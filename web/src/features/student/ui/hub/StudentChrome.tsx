@@ -7,6 +7,7 @@ import { GameHud } from './GameHud';
 import { gameRouteOf } from './gameRoutes';
 import { HubTabBar } from './HubTabBar';
 import { HubTopBar } from './HubTopBar';
+import { useStudentMe } from '../useStudentMe';
 import { LevelUpDialog } from './LevelUpDialog';
 
 /**
@@ -16,7 +17,10 @@ import { LevelUpDialog } from './LevelUpDialog';
  */
 export function StudentChrome({ slug, name, logoUrl, children }: { slug: string; name: string; logoUrl: string | null; children: ReactNode }) {
   const pathname = usePathname();
-  const game = gameRouteOf(pathname);
+  const me = useStudentMe();
+  // Chưa đăng nhập (đã biết chắc, không phải đang tải) thì khung sáng có tên trung tâm: HUD ô icon và ribbon không có nghĩa khi chưa có tài khoản. Đang tải vẫn dựng khung game để khỏi nháy khung sáng rồi đổi.
+  const signedOut = !me.isPending && !me.data;
+  const game = signedOut ? null : gameRouteOf(pathname);
   return (
     <div className="flex min-h-dvh flex-col">
       {game ? (

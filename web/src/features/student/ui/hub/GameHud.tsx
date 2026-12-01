@@ -55,10 +55,10 @@ export function GameHud() {
   );
 }
 
-/** Khớp theo đường dẫn (bỏ phần ?query của ô): `/vocab?filter=WRONG` sáng khi đang ở `/vocab`. */
+/** Ô đang mở khi đường dẫn khớp. Ô có ?query (Từ vựng: `/vocab?filter=WRONG`) không bao giờ "đang mở": nó cùng đường dẫn với Sổ tay, nên chỉ Sổ tay sáng và mang `aria-current`. */
 function isActive(pathname: string, href: string): boolean {
-  const path = href.split('?')[0];
-  return pathname === path || pathname.startsWith(`${path}/`);
+  if (href.includes('?')) return false;
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 function Count({ value }: { value: number }) {
