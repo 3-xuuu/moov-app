@@ -27,7 +27,7 @@ class Collectibles {
     static final List<String> WORLD_ORDER = List.of("sky", "jungle", "ocean", "pyramid", "space", "robot", "ice", "castle");
     /**
      * Danh mục theo thế giới (khớp `WORLDS` của web, `shared/worlds.ts`), mỗi thế giới {@link #PER_WORLD} món. Khoá dạng {@code <thế giới>-<tên>}; tên hiển thị ở i18n `student.collectibles` của web.
-     * Lâu Đài có tên riêng theo phòng (ảnh của chủ dự án); các thế giới còn lại dùng số thứ tự cho tới khi có bộ ảnh phòng.
+     * Lâu Đài có tên riêng theo phòng; các thế giới còn lại dùng số thứ tự theo phòng (khoá `<thế giới>-1..8`, tên hiển thị ở i18n theo từng phòng của bộ ảnh).
      */
     static final Map<String, List<String>> CATALOG = catalog();
 

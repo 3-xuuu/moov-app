@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { buildCsp } from '@/shared/csp';
-import { slugOfCustomHost } from '@/shared/customHost';
+import { lookupCustomHost } from '@/shared/customHost';
 import { SLUG } from '@/shared/slug';
 
 /**
@@ -82,7 +82,10 @@ export async function proxy(req: NextRequest) {
   }
 
   // Tên miền riêng của trung tâm (C5): api quyết định host nào là của trung tâm nào (chỉ tên miền đã xác minh, trung tâm ACTIVE).
-  const custom = host === '' || host.endsWith(suffix) ? null : await slugOfCustomHost(host);
+  const lookup = host === '' || host.endsWith(suffix) ? null : await lookupCustomHost(host);
+  // Api chưa trả lời được (khởi động lại, quá tải): 503 để thử lại, không phải 404 mà trình duyệt hay CDN có thể nhớ.
+  if (lookup?.status === 'unavailable') return new NextResponse(null, { status: 503, headers: { 'Retry-After': '5', 'Cache-Control': 'no-store' } });
+  const custom = lookup?.slug ?? null;
   if (custom && SLUG.test(custom)) {
     // Khu quản trị chỉ ở subdomain: đăng nhập nhân sự và cookie nằm ở tên miền gốc, không đi qua tên miền khác.
     if (/^\/admin(\/|$)/.test(url.pathname)) {

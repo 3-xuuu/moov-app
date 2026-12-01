@@ -1,8 +1,7 @@
 import type { WorldSlug } from '@/shared/worlds';
 
 /**
- * Gói cảnh của bản đồ phòng (C7): mỗi thế giới có một danh sách phòng. Ảnh phòng là ảnh AI do chủ dự án duyệt từng phòng (plan C7): Lâu Đài đã có ảnh nền sinh ở Figma (`art`, chờ duyệt); đồ vật vẫn là icon 3D tạm. Phòng chưa có `art` dựng từ nền chuyển màu,
- * một lát ảnh bản đồ thế giới (`world-map-<slug>-sm.webp`, cắt ở vị trí riêng từng phòng) và đồ vật là icon 3D có sẵn. Thay bằng ảnh thật chỉ là đổi `image` và `src` ở đây, không đổi mã của bộ máy.
+ * Gói cảnh của bản đồ phòng (C7): mỗi thế giới có một danh sách phòng, mỗi phòng một ảnh nền AI (`art`, do chủ dự án duyệt từng phòng; sinh lại thì thay file cùng tên). Đồ vật trang trí bị ẩn khi phòng có `art`, chỉ còn đồ vật giấu món sưu tầm (icon 3D tạm). Phòng không có `art` (chưa dùng) dựng từ nền chuyển màu và `image` (lát ảnh bản đồ thế giới).
  * Toạ độ là điểm ảnh của khung thiết kế {@link ROOM_W}×{@link ROOM_H}; bộ máy co khung theo bề ngang màn hình.
  */
 export const ROOM_W = 360;
@@ -107,8 +106,56 @@ const CASTLE: Scene = {
   ],
 };
 
-/** Thế giới đã có gói cảnh dùng bản đồ phòng; còn lại dùng `LessonPath`. */
-export const SCENES: Partial<Record<WorldSlug, Scene>> = { castle: CASTLE };
+
+/**
+ * Đồ vật giấu món sưu tầm của gói cảnh AI: chưa có hình riêng từng món nên mọi món dùng cùng một icon "quà bí mật" (không dùng cúp, đá quý... vì tên món không khớp hình). Đứng sát mép phải, xa chỗ đặt bài
+ * ({@link SLOTS}) và rương; ở đoạn lật gương thì sang mép trái, cũng xa vì cả bài lẫn đồ vật cùng lật. `e2e/rooms.spec.ts` kiểm khoảng cách.
+ */
+const COLLECT_ICON = '/site/icon-gift.webp';
+const COLLECT_MOTIONS = ['blink', 'hop', 'sway', 'float', 'blink', 'hop', 'sway', 'float'] as const;
+const COLLECT_POS = [[300, 470], [298, 330], [300, 200], [298, 470], [300, 330], [298, 200], [300, 470], [298, 330]] as const;
+/** Số phòng tối đa mỗi gói cảnh AI (= số món sưu tầm mỗi thế giới ở `Collectibles.CATALOG`). */
+const MAX_ART_ROOMS = COLLECT_POS.length;
+
+/** Gói cảnh chỉ gồm ảnh nền AI (plan C7): mỗi phòng một ảnh `<thế giới>/<tên>.webp`, đồ vật duy nhất là món sưu tầm `<thế giới>-<số phòng>`; id phòng là `<thế giới>-<tên>` (tên hiển thị ở i18n `student.map.rooms.names`). */
+function artScene(world: string, sky: readonly [string, string, string], names: readonly string[]): Scene {
+  if (names.length > MAX_ART_ROOMS) throw new Error(`Gói cảnh ${world} có ${names.length} phòng, tối đa ${MAX_ART_ROOMS} (mỗi phòng một món sưu tầm)`);
+  const gradient = `linear-gradient(180deg,${sky[0]} 0%,${sky[1]} 55%,${sky[2]} 100%)`;
+  return {
+    rooms: names.map((name, i) => ({
+      id: `${world}-${name}`,
+      sky: gradient,
+      art: { src: `/site/rooms/${world}/${name}.webp`, srcSm: `/site/rooms/${world}/${name}-sm.webp` },
+      objects: [{ id: 'find', src: COLLECT_ICON, x: COLLECT_POS[i][0], y: COLLECT_POS[i][1], w: 44, motion: COLLECT_MOTIONS[i], collectible: `${world}-${i + 1}` }],
+      slots: SLOTS,
+      chest: CHEST,
+    })),
+  };
+}
+
+/** sky: 8 phòng có ảnh AI; món sưu tầm `sky-1..8` theo thứ tự phòng. */
+const SKY: Scene = artScene('sky', ['#9fd8ff', '#e6f4ff', '#cfeaff'], ['launch', 'island', 'rainbow', 'flowers', 'wind', 'clock', 'stars', 'paradise']);
+
+/** jungle: 8 phòng có ảnh AI; món sưu tầm `jungle-1..8` theo thứ tự phòng. */
+const JUNGLE: Scene = artScene('jungle', ['#bff0b0', '#e8ffd9', '#8fd16a'], ['edge', 'bridge', 'waterfall', 'cave', 'treehouse', 'lotus', 'temple', 'treasure']);
+
+/** ocean: 8 phòng có ảnh AI; món sưu tầm `ocean-1..8` theo thứ tự phòng. */
+const OCEAN: Scene = artScene('ocean', ['#a8e6ff', '#d9f6ff', '#5cc3e8'], ['beach', 'coral', 'kelp', 'wreck', 'jelly', 'shell', 'palace', 'pearl']);
+
+/** pyramid: 8 phòng có ảnh AI; món sưu tầm `pyramid-1..8` theo thứ tự phòng. */
+const PYRAMID: Scene = artScene('pyramid', ['#ffe9b0', '#fff4d6', '#f2c777'], ['camp', 'oasis', 'market', 'hall', 'mirror', 'tomb', 'observatory', 'treasure']);
+
+/** space: 8 phòng có ảnh AI; món sưu tầm `space-1..8` theo thứ tự phòng. */
+const SPACE: Scene = artScene('space', ['#1c1b4d', '#2b2a73', '#0e1033'], ['pad', 'cabin', 'garden', 'radar', 'moon', 'belt', 'nebula', 'command']);
+
+/** robot: 8 phòng có ảnh AI; món sưu tầm `robot-1..8` theo thứ tự phòng. */
+const ROBOT: Scene = artScene('robot', ['#cfe6ff', '#eef6ff', '#9db9d6'], ['gate', 'workshop', 'rail', 'control', 'gears', 'antenna', 'data', 'core']);
+
+/** ice: 8 phòng có ảnh AI; món sưu tầm `ice-1..8` theo thứ tự phòng. */
+const ICE: Scene = artScene('ice', ['#d6ecff', '#f2f9ff', '#b9d9f5'], ['shore', 'cave', 'lake', 'village', 'bridge', 'observatory', 'castle', 'throne']);
+
+/** Cả 8 thế giới đều có gói cảnh (bản đồ phòng); `LessonPath` còn là đường học trên máy tính và là phương án dự phòng. */
+export const SCENES: Partial<Record<WorldSlug, Scene>> = { sky: SKY, jungle: JUNGLE, ocean: OCEAN, pyramid: PYRAMID, space: SPACE, robot: ROBOT, ice: ICE, castle: CASTLE };
 
 export const sceneOf = (slug: WorldSlug): Scene | undefined => SCENES[slug];
 

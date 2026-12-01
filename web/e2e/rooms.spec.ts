@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { resetRateLimits } from './devDb';
 import { studentWithCourse } from './studentFlow';
@@ -34,14 +36,37 @@ test('chặng hơn 6 bài thì nối thêm đoạn; chỉ đoạn cuối có rư
   ]);
 });
 
-test('gói cảnh Lâu Đài: tám phòng, mỗi phòng một món sưu tầm khác nhau và đủ chỗ cho sáu bài', () => {
-  const rooms = SCENES.castle?.rooms ?? [];
-  expect(rooms).toHaveLength(8);
-  const items = rooms.flatMap((room) => room.objects.flatMap((object) => (object.collectible ? [object.collectible] : [])));
-  expect(new Set(items).size).toBe(8);
-  for (const room of rooms) {
-    expect(room.slots.length).toBeGreaterThanOrEqual(6);
-    expect(room.objects.filter((object) => object.collectible)).toHaveLength(1);
+test('gói cảnh của cả tám thế giới: tám phòng, mỗi phòng một món sưu tầm khác nhau, ảnh có thật và đủ chỗ cho sáu bài', () => {
+  const worlds = Object.keys(SCENES);
+  expect(worlds.sort()).toEqual(['castle', 'ice', 'jungle', 'ocean', 'pyramid', 'robot', 'sky', 'space']);
+  const ids = new Set<string>();
+  for (const [world, scene] of Object.entries(SCENES)) {
+    const rooms = scene?.rooms ?? [];
+    expect(rooms, world).toHaveLength(8);
+    const items = rooms.flatMap((room) => room.objects.flatMap((object) => (object.collectible ? [object.collectible] : [])));
+    expect(new Set(items).size, world).toBe(8);
+    for (const room of rooms) {
+      expect(ids.has(room.id), `${room.id} trùng`).toBe(false);
+      ids.add(room.id);
+      expect(room.slots.length).toBeGreaterThanOrEqual(6);
+      expect(room.objects.filter((object) => object.collectible)).toHaveLength(1);
+      // Đồ vật giấu món không đè lên nút bài (tròn, đường kính 64) hay rương, ở cả đoạn thường và đoạn lật gương.
+      for (const object of room.objects.filter((candidate) => candidate.collectible)) {
+        for (const flip of [false, true]) {
+          const cx = (flip ? 360 - object.x - object.w : object.x) + object.w / 2;
+          const cy = object.y + object.w / 2;
+          for (const [sx, sy] of [...room.slots, room.chest]) {
+            const x = flip ? 360 - sx : sx;
+            expect(Math.hypot(cx - x, cy - sy), `${room.id}: món sưu tầm sát nút bài/rương (${flip ? 'lật' : 'thường'})`).toBeGreaterThanOrEqual(32 + object.w / 2 + 8);
+          }
+        }
+      }
+      // Mỗi phòng có ảnh nền thật ở cả hai cỡ (thiếu file là phòng trống).
+      for (const file of [room.art?.src, room.art?.srcSm]) {
+        expect(file, `${room.id} thiếu art`).toBeTruthy();
+        expect(existsSync(join(__dirname, '../public', file!)), `${file} không có file`).toBe(true);
+      }
+    }
   }
 });
 
@@ -103,10 +128,11 @@ test('giảm chuyển động: đồ vật đứng yên, sương không mờ d�
   expect(animation).toBe('none');
 });
 
-test('thế giới chưa có gói cảnh vẫn dùng đường học (không có phòng)', async ({ page, browser, isMobile }) => {
-  test.skip(!isMobile, 'Đường học dọc chỉ có ở điện thoại');
+test('thế giới khác Lâu Đài cũng dùng bản đồ phòng của chính nó', async ({ page, browser, isMobile }) => {
+  test.skip(!isMobile, 'Bản đồ phòng chỉ có ở điện thoại');
   const { student, home, courseId } = await studentWithCourse(page, browser, 1, false, false, false, false, false, false, false, 'jungle', 0);
   await student.goto(`${home}/courses/${courseId}`);
-  await expect(student.getByRole('list', { name: 'Đường học' })).toBeVisible();
-  await expect(student.getByRole('listitem', { name: 'Cổng lâu đài' })).toHaveCount(0);
+  const path = student.getByRole('list', { name: 'Đường học' });
+  await expect(path.getByRole('listitem', { name: 'Bìa rừng' })).toBeVisible();
+  await expect(path.getByRole('listitem', { name: 'Cổng lâu đài' })).toHaveCount(0);
 });

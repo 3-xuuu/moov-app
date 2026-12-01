@@ -29,14 +29,14 @@ Lâu Đài đã có **ảnh nền 8 phòng sinh bằng AI ở Figma** (file Moov
 | 7 | `tower` | Tháp chuông | Cầu thang xoắn lên đỉnh tháp, chuông lớn, trời hoàng hôn, mây | `castle-bell` Chuông bạc |
 | 8 | `throne-room` | Phòng ngai vàng (đích) | Phòng cuối rực vàng, ngai vàng trên bục, bay đầy sao, ánh sáng từ trên | `castle-star` Ngôi sao cung điện |
 
-## Bảy thế giới còn lại (chưa có ảnh; dùng `LessonPath`, món sưu tầm `<thế giới>-1..8` giữ chỗ)
+## Bảy thế giới còn lại (đã có ảnh AI 1/12, chờ chủ dự án duyệt; món sưu tầm khoá `<thế giới>-1..8` theo thứ tự phòng)
 
-Mỗi thế giới 8 phòng, phòng đầu là lối vào, phòng cuối là đích. Khi làm ảnh: thêm gói cảnh vào `SCENES`, thêm khoá món vào `Collectibles.CATALOG` và i18n.
+Mỗi thế giới 8 phòng, phòng đầu là lối vào, phòng cuối là đích. Ảnh ở `web/public/site/rooms/<thế giới>/<tên>.webp` (+ `-sm`), tên tệp theo thứ tự phòng dưới đây (xem `artScene` trong `scenes.ts`); sinh lại ảnh thì thay file cùng tên. Thêm thế giới mới: thêm gói cảnh vào `SCENES`, khoá món vào `Collectibles.CATALOG` và i18n.
 
 - **Vườn Trên Mây (`sky`)**: bãi cất cánh khinh khí cầu; đảo mây nhỏ; cầu vồng; vườn hoa bay; xưởng gió; tháp đồng hồ mây; đài quan sát sao; đảo thiên đường (đích).
 - **Rừng Phiêu Lưu (`jungle`)**: bìa rừng; cầu dây; thác nước; hang đá; nhà trên cây; đầm sen; đền cổ; thung lũng kho báu (đích).
 - **Đại Dương Xanh (`ocean`)**: bãi cát; rạn san hô; rừng tảo; xác tàu đắm; hang sứa phát sáng; thành phố sò; cung điện trai; ngai ngọc trai (đích).
-- **Kim Tự Tháp Số (`pyramid`)**: lều đường sa mạc; ốc đảo; chợ cổ; hành lang chữ tượng hình; phòng gương; hầm xác ướp hiền; đài thiên văn; phòng kho báu (đích).
+- **Kim Tự Tháp Số (`pyramid`)**: lều đường sa mạc; ốc đảo; chợ cổ; hành lang chữ tượng hình; phòng gương; hầm xác ướp hiền lành; đài thiên văn; phòng kho báu (đích).
 - **Trạm Vũ Trụ (`space`)**: bệ phóng; khoang tàu; vườn trọng lực; đài radar; mặt trăng; vành đai thiên thạch; tinh vân; trung tâm chỉ huy (đích).
 - **Thành Phố Robot (`robot`)**: cổng nạp điện; xưởng lắp ráp; đường ray; phòng điều khiển; vườn bánh răng; tháp ăng-ten; phòng dữ liệu; lõi năng lượng (đích).
 - **Vương Quốc Băng (`ice`)**: bờ băng; hang tinh thể; hồ đóng băng; làng tuyết; cầu băng; đài sao băng; lâu đài tuyết; phòng ngai băng (đích).
