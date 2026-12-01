@@ -154,11 +154,11 @@ class EmailTemplatesTest {
         EmailTemplates.Rendered vi = templates.render(email("ai-pay-link", "vi", params));
         EmailTemplates.Rendered en = templates.render(email("ai-pay-link", "en", params));
 
-        assertThat(vi.subject()).contains("AI Credit").doesNotContain("Bee");
-        assertThat(en.subject()).contains("AI Credit").doesNotContain("Bee");
-        assertThat(vi.html()).contains("300 AI Credit").contains("219000 đồng").contains("24 giờ").contains("https://app.moovpark.com/pay/ai/abc_-123").contains("Trả tiền ngay").contains("không xác minh")
+        assertThat(vi.subject()).contains("Kim cương").doesNotContain("Bee");
+        assertThat(en.subject()).contains("Diamonds").doesNotContain("Bee");
+        assertThat(vi.html()).contains("300 Kim cương").contains("219000 đồng").contains("24 giờ").contains("https://app.moovpark.com/pay/ai/abc_-123").contains("Trả tiền ngay").contains("không xác minh")
                 .contains("Bee &lt;b&gt;English&lt;/b&gt;");
-        assertThat(en.html()).contains("300 AI Credit").contains("Pay now").contains("does not verify");
+        assertThat(en.html()).contains("300 Diamonds").contains("Pay now").contains("does not verify");
         assertThat(vi.html()).doesNotContain("<b>English</b>");
     }
 

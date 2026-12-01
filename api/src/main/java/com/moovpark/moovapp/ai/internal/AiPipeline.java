@@ -48,7 +48,7 @@ class AiPipeline {
         IP_BLOCKED(HttpStatus.TOO_MANY_REQUESTS, "AI_IP_BLOCKED", "Mạng này gửi quá nhiều yêu cầu AI nên tạm bị khoá. Hãy thử lại sau."),
         COOLDOWN(HttpStatus.TOO_MANY_REQUESTS, "AI_COOLDOWN", "Em chờ một chút rồi hỏi tiếp nhé."),
         DAILY_CAP(HttpStatus.TOO_MANY_REQUESTS, "AI_DAILY_CAP", "Hôm nay em đã dùng hết số lượt AI. Mai quay lại nhé."),
-        NO_CREDIT(HttpStatus.CONFLICT, "AI_CREDIT_INSUFFICIENT", "Em không đủ AI Credit.");
+        NO_CREDIT(HttpStatus.CONFLICT, "AI_CREDIT_INSUFFICIENT", "Em không đủ Kim cương.");
 
         private final HttpStatus status;
         private final String code;

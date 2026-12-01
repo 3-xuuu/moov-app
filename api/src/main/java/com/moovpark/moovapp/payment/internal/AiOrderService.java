@@ -268,7 +268,7 @@ class AiOrderService {
 
     private void requireGateway() {
         if (!gateway.configured()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp AI Credit chưa được bật.");
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp Kim cương chưa được bật.");
         }
     }
 
@@ -286,7 +286,7 @@ class AiOrderService {
     private CenterLookup.Brand activeCenter(UUID centerId) {
         CenterLookup.Brand center = centers.brands(List.of(centerId)).get(centerId);
         if (center == null || !"ACTIVE".equals(center.status())) {
-            throw new ApiException(HttpStatus.CONFLICT, "CENTER_NOT_ACTIVE", "Trung tâm tạm ngừng hoạt động nên chưa nạp AI Credit được.");
+            throw new ApiException(HttpStatus.CONFLICT, "CENTER_NOT_ACTIVE", "Trung tâm tạm ngừng hoạt động nên chưa nạp Kim cương được.");
         }
         return center;
     }

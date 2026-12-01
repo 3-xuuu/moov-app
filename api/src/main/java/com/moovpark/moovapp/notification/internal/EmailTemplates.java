@@ -141,15 +141,15 @@ class EmailTemplates {
                     "Nếu không muốn gia hạn, hãy bỏ qua email này. " + CENTER_NAME_NOTE_VI);
             // Link trả tiền AI Credit (B17) gửi tới email tài khoản học sinh. Tiêu đề không chèn tên trung tâm (người dùng nhập, và là header thư).
             case "ai-pay-link" -> en
-                    ? layout("Your child asked for AI Credit on Moov App",
+                    ? layout("Your child asked for Diamonds on Moov App",
                     "Hello,",
-                    "Your child chose <b>" + e(p, "credits") + " AI Credit</b> (" + e(p, "amountVnd") + " VND) at <b>" + e(p, "centerName") + "</b>. Open the link to pay; it works for "
+                    "Your child chose <b>" + e(p, "credits") + " Diamonds</b> (" + e(p, "amountVnd") + " VND) at <b>" + e(p, "centerName") + "</b>. Open the link to pay; it works for "
                             + e(p, "hours") + " hours:",
                     p, "payUrl", "Pay now",
                     "Do not share this link. If you were not expecting this email, ignore it. " + CENTER_NAME_NOTE_EN)
-                    : layout("Con bạn muốn nạp AI Credit trên Moov App",
+                    : layout("Con bạn muốn nạp Kim cương trên Moov App",
                     "Xin chào,",
-                    "Con bạn chọn gói <b>" + e(p, "credits") + " AI Credit</b> (" + e(p, "amountVnd") + " đồng) tại <b>" + e(p, "centerName") + "</b>. Mở link để trả tiền, link dùng được trong "
+                    "Con bạn chọn gói <b>" + e(p, "credits") + " Kim cương</b> (" + e(p, "amountVnd") + " đồng) tại <b>" + e(p, "centerName") + "</b>. Mở link để trả tiền, link dùng được trong "
                             + e(p, "hours") + " giờ:",
                     p, "payUrl", "Trả tiền ngay",
                     "Không chia sẻ link này. Nếu bạn không mong đợi email này, hãy bỏ qua. " + CENTER_NAME_NOTE_VI);

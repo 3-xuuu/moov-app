@@ -51,7 +51,7 @@ class AiWalletService implements AiWallets {
     @Override
     public Pack requirePack(int credits) {
         return packs().stream().filter(p -> p.credits() == credits).findFirst()
-                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PACK", "Gói AI Credit này không có trong danh sách."));
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PACK", "Gói Kim cương này không có trong danh sách."));
     }
 
     @Override
@@ -122,7 +122,7 @@ class AiWalletService implements AiWallets {
                 .param("delta", delta).param("student", studentId).param("center", centerId).query(Integer.class).optional().orElse(null);
         if (balance == null) {
             // Cộng thì ví luôn có (đã ensureWallet); chỉ trừ mà thiếu số dư hay chưa có ví mới tới đây.
-            throw new ApiException(HttpStatus.CONFLICT, "AI_CREDIT_INSUFFICIENT", "Không đủ AI Credit.");
+            throw new ApiException(HttpStatus.CONFLICT, "AI_CREDIT_INSUFFICIENT", "Không đủ Kim cương.");
         }
         jdbc.sql("""
                         INSERT INTO ai_credit_ledger (student_id, center_id, entry_type, delta, balance_after, amount_vnd, ref_type, ref_id, idempotency_key)

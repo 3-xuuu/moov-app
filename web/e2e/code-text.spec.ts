@@ -119,7 +119,7 @@ test('mã Python chạy trong iframe sandbox không đọc được cookie, api 
   await expect(student.getByText('cookie=[ERR] parent=BLOCKED').first()).toBeVisible({ timeout: 5_000 });
 });
 
-test('Nhờ AI tìm lỗi: ẩn khi tắt, bật thì giải thích lỗi và chỉ dòng, trừ AI Credit, không có lời giải (B27)', async ({ page, browser }) => {
+test('Nhờ AI tìm lỗi: ẩn khi tắt, bật thì giải thích lỗi và chỉ dòng, trừ Kim cương, không có lời giải (B27)', async ({ page, browser }) => {
   test.setTimeout(240_000);
   const enabled = settingValue('ai.enabled');
   const debugSwitch = settingValue('ai.code_debug_enabled');
@@ -143,7 +143,7 @@ test('Nhờ AI tìm lỗi: ẩn khi tắt, bật thì giải thích lỗi và ch
     await student.getByRole('button', { name: 'Chạy', exact: true }).click();
     const panel = student.getByRole('region', { name: 'Nhờ AI tìm lỗi' });
     await expect(panel).toBeVisible({ timeout: 60_000 });
-    await panel.getByRole('button', { name: /Nhờ AI tìm lỗi \(2 AI Credit\)/ }).click();
+    await panel.getByRole('button', { name: /Nhờ AI tìm lỗi \(2 Kim cương\)/ }).click();
     await expect(panel.getByText('Xem dòng 1')).toBeVisible();
     await expect(panel.getByText(/Giả lập: em xem lại dòng 1/)).toBeVisible();
     expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

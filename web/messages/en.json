@@ -166,8 +166,8 @@
     "AI_IP_BLOCKED": "A lot of AI use today. Take a short break.",
     "AI_COOLDOWN": "Wait a moment before asking again.",
     "AI_DAILY_CAP": "You used all of today’s AI turns.",
-    "AI_CREDIT_INSUFFICIENT": "You are out of AI Credit.",
-    "AI_FAILED": "Moov AI is busy; your credit was refunded. Try again later.",
+    "AI_CREDIT_INSUFFICIENT": "You are out of Diamonds.",
+    "AI_FAILED": "Moov AI is busy; your Diamonds were refunded. Try again later.",
     "HINT_STEP_INVALID": "That hint is not available.",
     "HINT_LIMIT": "You used all hints for this question.",
     "AI_REQUEST_PENDING": "Moov AI is thinking. One moment.",
@@ -551,7 +551,7 @@
       },
       "speaking": {
         "off": "Speaking practice has no score right now. You can still listen and read aloud to practise.",
-        "cost": "Each reading costs {cost} AI Credit. The best score of each sentence is kept.",
+        "cost": "Each reading costs {cost} Diamonds. The best score of each sentence is kept.",
         "listen": "Listen to sentence {n}",
         "record": "Tap to speak",
         "again": "Read again",
@@ -646,10 +646,10 @@
         "debug": {
           "title": "Ask AI to find the bug",
           "text": "The AI explains the error in your code and points to the line to look at, but does not write the solution for you.",
-          "ask": "Ask AI to find the bug ({cost} AI Credit)",
+          "ask": "Ask AI to find the bug ({cost} Diamonds)",
           "thinking": "The AI is looking at your code…",
           "line": "Look at line {n}",
-          "noCredit": "You do not have enough AI Credit. Ask a parent to top up.",
+          "noCredit": "You do not have enough Diamonds. Ask a parent to top up.",
           "timeoutError": "The program ran too long and was stopped."
         }
       },
@@ -871,8 +871,8 @@
       "levelLabel": "level, {xp} experience points",
       "energyTitle": "Energy",
       "energyLabel": "energy",
-      "aiCreditTitle": "AI Credit",
-      "aiCreditLabel": "AI Credit",
+      "aiCreditTitle": "Diamonds",
+      "aiCreditLabel": "Diamonds",
       "worlds": "Worlds",
       "shop": "Shop",
       "arena": "Arena",
@@ -1561,7 +1561,7 @@
         "curfewOption": "From {time}",
         "curfewHint": "From this time until the next morning, your child cannot open new lessons.",
         "ai": "Let my child use the AI helper",
-        "aiHint": "Hints and speaking practice with Moov AI use AI Credit that you top up.",
+        "aiHint": "Hints and speaking practice with Moov AI use Diamonds that you top up.",
         "hidden": "Hide my child from the leaderboard",
         "hiddenHint": "Other learners cannot see your child’s nickname on the leaderboard.",
         "report": "Email a weekly report",
@@ -1570,10 +1570,10 @@
         "saved": "Saved"
       },
       "ai": {
-        "credit": "AI Credit",
-        "creditUnit": "credits",
-        "creditText": "AI Credit pays for hints and speaking practice with Moov AI. Credit never expires.",
-        "packCredits": "{count} credits",
+        "credit": "Diamonds",
+        "creditUnit": "Diamonds",
+        "creditText": "Diamonds pay for hints and speaking practice with Moov AI. Diamonds never expire.",
+        "packCredits": "{count} Diamonds",
         "buy": "Buy this pack",
         "payFailed": "Could not open the payment gateway. Press Buy this pack again.",
         "creditNote": "Secure payment through the payment gateway. Part of the pack price goes to your child’s center.",
@@ -1590,8 +1590,8 @@
           "CODE_DEBUG": "Code debugger"
         },
         "blocked": "blocked",
-        "refunded": "credit refunded",
-        "ledger": "AI Credit ledger",
+        "refunded": "Diamonds refunded",
+        "ledger": "Diamonds ledger",
         "ledgerNone": "No transactions yet.",
         "type": {
           "PURCHASE": "Top-up",
@@ -1607,13 +1607,13 @@
         "title": "Hint from Moov AI",
         "text": "Moov AI gives step-by-step hints, never the answer.",
         "retry": "Retry",
-        "ask": "Get a hint · {cost} AI Credit",
-        "more": "A clearer hint · {cost} AI Credit",
+        "ask": "Get a hint · {cost} Diamonds",
+        "more": "A clearer hint · {cost} Diamonds",
         "step": "Hint {n}:"
       },
       "noCredit": {
-        "title": "Out of AI Credit",
-        "text": "AI Credit is topped up by your parents. Ask them to add more to keep going.",
+        "title": "Out of Diamonds",
+        "text": "Diamonds are topped up by your parents. Ask them to add more to keep going.",
         "ask": "Ask my parents",
         "link": "Link for my parents",
         "copy": "Copy link",
@@ -2002,9 +2002,9 @@
       },
       "aiStudent": {
         "title": "AI for students",
-        "hint": "Price per request and limits when students ask for hints or practise pronunciation. Students pay with AI Credit topped up by their parents.",
-        "costHint": "Price of a hint (AI Credit)",
-        "costPronunciation": "Price of a pronunciation score (AI Credit)",
+        "hint": "Price per request and limits when students ask for hints or practise pronunciation. Students pay with Diamonds topped up by their parents.",
+        "costHint": "Price of a hint (Diamonds)",
+        "costPronunciation": "Price of a pronunciation score (Diamonds)",
         "hintMaxSteps": "Hint levels per activity",
         "cooldown": "Gap between two requests (seconds)",
         "cooldownHint": "A student must wait this long between two AI requests.",
@@ -2012,10 +2012,10 @@
         "dailyCapHint": "Abuse limit; blocked requests cost no credit.",
         "audioSeconds": "Length of one reading (seconds)",
         "audioSecondsHint": "At most 15 seconds, the AI gateway limit.",
-        "costCodeDebug": "Price of one AI code-debug request (AI Credit)"
+        "costCodeDebug": "Price of one AI code-debug request (Diamonds)"
       },
       "aiRevenue": {
-        "title": "AI Credit packs",
+        "title": "Diamond packs",
         "hint": "The packs parents buy and how long a payment link lives. Existing orders keep the price from when they were created. Moov keeps 100% of the money.",
         "packs": "Packs for sale",
         "packsHint": "One pack per line: credits, then the price in VND, for example 300 219000. At most 10 packs, no duplicate credit amounts.",
@@ -2761,7 +2761,7 @@
           "learning": "Learning",
           "unused": "Unused",
           "expired": "Learned, expired",
-          "cancelled": "Canceled ({credit} credit refunded)"
+          "cancelled": "Canceled ({credit} Diamonds refunded)"
         },
         "filterStatus": "Filter codes by status",
         "tab": {
@@ -3245,7 +3245,7 @@
         "markCorrect": "Choice {n} is the right answer"
       },
       "speaking": {
-        "note": "Students read each sentence aloud and Moov AI scores the pronunciation. Students only get a score when AI is on, a parent allows it and AI Credit is left; otherwise they just practise for 0 points. The best score of each sentence counts.",
+        "note": "Students read each sentence aloud and Moov AI scores the pronunciation. Students only get a score when AI is on, a parent allows it and Diamonds are left; otherwise they just practise for 0 points. The best score of each sentence counts.",
         "prompt": "Prompt (optional)",
         "sentence": "Sentence {n}",
         "text": "Sentence to read",
@@ -3254,7 +3254,7 @@
         "add": "Add sentence"
       },
       "autoHint": "AI hints (Auto-Hint)",
-      "autoHintHint": "When a student gets it wrong, they can ask Moov AI for step-by-step hints (using their AI Credit, never giving the answer away). Regular lessons only, not exams.",
+      "autoHintHint": "When a student gets it wrong, they can ask Moov AI for step-by-step hints (using their Diamonds, never giving the answer away). Regular lessons only, not exams.",
       "writing": {
         "notGraded": "Writing is not marked automatically and scores no points. Student answers are saved for teachers to read on the Students screen.",
         "maxWords": "Maximum words",
@@ -4312,12 +4312,12 @@
       "price2a": "Your center sets the price",
       "price2b": "Keep 100% of code sales",
       "price2c": "Suggested by course: Cambridge, Math, Coding",
-      "price3Title": "AI Credit for students",
+      "price3Title": "Diamonds for students",
       "price3Amount": "100%",
       "price3Unit": "kept by Moov",
       "price3a": "Students buy it to use AI hints after a wrong answer",
-      "price3b": "1 use = 1 AI Credit",
-      "price3c": "Moov keeps all AI Credit sales; your center pays nothing extra",
+      "price3b": "1 use = 1 Diamond",
+      "price3c": "Moov keeps all Diamonds sales; your center pays nothing extra",
       "payLabel": "Payment:",
       "soon": "Coming soon",
       "stepsTitle": "From credit to students learning",
@@ -4730,20 +4730,20 @@
   },
   "payments": {
     "ai": {
-      "title": "Top up AI Credit for your child",
+      "title": "Top up Diamonds for your child",
       "loading": "Loading…",
-      "intro": "Your child at {center} asks you to top up AI Credit for the Moov AI helper while learning.",
-      "credits": "AI Credit",
+      "intro": "Your child at {center} asks you to top up Diamonds for the Moov AI helper while learning.",
+      "credits": "Diamonds",
       "amount": "Amount",
       "expires": "This link works until {time}.",
       "pay": "Pay",
       "payFailed": "Could not open the payment gateway. Press Pay again.",
-      "note": "Payment goes through the payment gateway; Moov App does not store card details. AI Credit never expires.",
+      "note": "Payment goes through the payment gateway; Moov App does not store card details. Diamonds never expire.",
       "result": {
         "title": "Payment result",
         "checking": "Checking the payment…",
         "notFound": "We could not find this order.",
-        "paid": "Payment received. Your child gets {count} AI Credit.",
+        "paid": "Payment received. Your child gets {count} Diamonds.",
         "pending": "Waiting for the payment gateway to confirm. This page updates on its own.",
         "stale": "The payment gateway has not reported anything. If you cancelled the payment, open the link your child sent to pay. If you already paid, reload this page in a few minutes.",
         "failed": "The payment was not completed. You can open your child’s link again to retry.",

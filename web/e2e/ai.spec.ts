@@ -45,7 +45,7 @@ test('gợi ý AI: sai câu thì hiện gợi ý, xin từng bậc', async ({ pa
   }
 });
 
-test('hết AI Credit: em nhờ bố mẹ, có link; phụ huynh mở link thấy gói và sang cổng thanh toán', async ({ page, browser }) => {
+test('hết Kim cương: em nhờ bố mẹ, có link; phụ huynh mở link thấy gói và sang cổng thanh toán', async ({ page, browser }) => {
   const enabled = settingValue('ai.enabled');
   setSetting('ai.enabled', 'true');
   try {
@@ -53,7 +53,7 @@ test('hết AI Credit: em nhờ bố mẹ, có link; phụ huynh mở link thấ
     await wrongAnswer(student, home);
 
     const panel = student.getByRole('region', { name: 'Gợi ý từ Moov AI' });
-    await expect(panel.getByText('Hết AI Credit rồi')).toBeVisible();
+    await expect(panel.getByText('Hết Kim cương rồi')).toBeVisible();
     await panel.getByRole('button', { name: 'Nhờ bố mẹ nạp' }).click();
     const link = await panel.getByLabel('Link gửi bố mẹ').inputValue();
     expect(link).toContain('/pay/ai/');
@@ -62,8 +62,8 @@ test('hết AI Credit: em nhờ bố mẹ, có link; phụ huynh mở link thấ
     const parent = await (await browser.newContext({ locale: 'vi-VN' })).newPage();
     await parent.route('https://sandbox.vnpayment.vn/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>VNPAY sandbox (e2e)</h1>' }));
     await parent.goto(link.replace(/^https?:\/\/[^/]+/, 'http://app.localhost:3000'));
-    await expect(parent.getByRole('heading', { name: 'Nạp AI Credit cho con' })).toBeVisible();
-    await expect(parent.getByText('AI Credit', { exact: true })).toBeVisible();
+    await expect(parent.getByRole('heading', { name: 'Nạp Kim cương cho con' })).toBeVisible();
+    await expect(parent.getByText('Kim cương', { exact: true })).toBeVisible();
     await parent.getByRole('button', { name: 'Thanh toán' }).click();
     await expect(parent.getByRole('heading', { name: 'VNPAY sandbox (e2e)' })).toBeVisible();
   } finally {

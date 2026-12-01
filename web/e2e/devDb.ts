@@ -138,7 +138,7 @@ export function addNotification(slug: string, kind: 'CONTENT_NEW' | 'RANK_UP' | 
 }
 
 /**
- * Cấp AI Credit cho học sinh có hồ sơ ở trung tâm `slug` (e2e chỉ có một học sinh mỗi trung tâm): một dòng sổ ADJUST có `balance_after`
+ * Cấp Kim cương cho học sinh có hồ sơ ở trung tâm `slug` (e2e chỉ có một học sinh mỗi trung tâm): một dòng sổ ADJUST có `balance_after`
  * cùng ví, như đường chỉnh tay của Moov (không đi qua cổng thanh toán).
  */
 export function grantAiCredit(slug: string, credits: number): void {

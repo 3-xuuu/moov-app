@@ -5,7 +5,7 @@ import { studentWithCourse } from './studentFlow';
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
 
-test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, AI Credit bị trừ', async ({ page, browser }) => {
+test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, Kim cương bị trừ', async ({ page, browser }) => {
   const enabled = settingValue('ai.enabled');
   const pronunciation = settingValue('ai.pronunciation_enabled');
   setSetting('ai.enabled', 'true');
@@ -17,7 +17,7 @@ test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, AI 
     await student.getByRole('link', { name: 'Bắt đầu học' }).click();
 
     await expect(student.getByText('The giraffe is tall')).toBeVisible();
-    await expect(student.getByText(/Mỗi lần đọc trừ \d+ AI Credit/)).toBeVisible();
+    await expect(student.getByText(/Mỗi lần đọc trừ \d+ Kim cương/)).toBeVisible();
     await expect(student.getByRole('button', { name: 'Nghe mẫu câu 1' })).toBeVisible();
 
     await student.getByRole('button', { name: 'Bấm để nói' }).click();
@@ -34,11 +34,11 @@ test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, AI 
     await expect(student.getByRole('status').filter({ hasText: /Chính xác|Gần đúng|Chưa đúng/ })).toBeVisible();
     expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-    // Chip AI Credit ở thanh trên: 5 trừ giá một lượt chấm. Điện thoại (Figma V3-07) không có chip này ở thanh trên.
+    // Chip Kim cương ở thanh trên: 5 trừ giá một lượt chấm. Điện thoại (Figma V3-07) không có chip này ở thanh trên.
     await student.goto(home);
     const cost = Number(settingValue('ai.cost_pronunciation'));
     if ((student.viewportSize()?.width ?? 1280) >= 640) {
-      await expect(student.getByRole('link', { name: `${5 - cost} AI Credit` }).first()).toBeVisible();
+      await expect(student.getByRole('link', { name: `${5 - cost} Kim cương` }).first()).toBeVisible();
     }
     expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   } finally {
