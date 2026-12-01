@@ -222,7 +222,11 @@
     "SLUG_UNAVAILABLE": "We could not create an address for the center. Try again in a few minutes.",
     "INVALID_COUNTRY": "Invalid country.",
     "INVALID_LOCALE": "This language is not supported yet.",
-    "BILLING_COUNTRY_LOCKED": "A top-up is waiting for payment. Wait for it to finish, then change the country."
+    "BILLING_COUNTRY_LOCKED": "A top-up is waiting for payment. Wait for it to finish, then change the country.",
+    "TEMPLATE_NOT_FOUND": "The course template was not found (Moov may have just hidden it).",
+    "TEMPLATE_INVALID": "The template is not valid yet: check the name, world, teaching language and levels.",
+    "TEMPLATE_EMPTY": "A template needs at least one lesson before it can be published.",
+    "TEMPLATE_NO_AI_ACTIVITIES": "This template has no activity hints AI can write (AI writes multiple choice, fill in the blank, matching, ordering and flashcards). Use the template and write the activities yourself."
   },
   "platform": {
     "title": "Moov App",
@@ -1667,7 +1671,8 @@
       "label": "Moov admin navigation",
       "menu": "Open menu",
       "close": "Close menu",
-      "arena": "Arena"
+      "arena": "Arena",
+      "templates": "Course templates"
     },
     "worlds": {
       "title": "World library",
@@ -2183,6 +2188,57 @@
           }
         }
       }
+    },
+    "templates": {
+      "title": "Course templates",
+      "subtitle": "Course skeletons centers use to build a draft course: chapters, lessons, goals and suggested activity types, with no lesson content. A published template appears under \"Course templates\" for every center.",
+      "add": "Add template",
+      "empty": "No templates yet.",
+      "published": "Published",
+      "hidden": "Hidden",
+      "counts": "{modules} chapters · {lessons} lessons · {activities} hints",
+      "updated": "Last edited {time}",
+      "edit": "Edit",
+      "publish": "Publish",
+      "unpublish": "Hide",
+      "delete": "Delete",
+      "cancel": "Keep it",
+      "deleteTitle": "Delete the template \"{title}\"?",
+      "deleteBody": "The template disappears for every center. Draft courses already built from it are not affected.",
+      "fromCourse": {
+        "title": "Take the skeleton from a MOOV center course",
+        "hint": "Move an old library course to a template: chapter, lesson, activity type and name become the skeleton. Nothing is saved; you review and edit it first.",
+        "placeholder": "Choose a course",
+        "go": "Take skeleton",
+        "none": "The MOOV center has no courses yet."
+      },
+      "nav": "Course templates",
+      "editor": {
+        "back": "← Course templates",
+        "newTitle": "New template",
+        "editTitle": "Edit template",
+        "subtitle": "The template name is the course name centers get. Activity hints only show in teachers' Studio, never to students.",
+        "info": "General",
+        "description": "Description",
+        "world": "World",
+        "language": "Teaching language",
+        "languages": {
+          "en": "English",
+          "vi": "Vietnamese"
+        },
+        "levels": "Levels",
+        "levelsHint": "Up to 6, separated by commas (for example \"Starters, A1\"). Each level is at most 20 characters.",
+        "levelsInvalid": "At most 6 levels, each at most 20 characters.",
+        "saved": "Template saved. Publish it from the list so centers can use it.",
+        "save": "Save template",
+        "saving": "Saving…",
+        "outline": {
+          "title": "Course skeleton",
+          "hint": "Chapters, lessons, goals and suggested activity types. A lesson does not need hints.",
+          "actionTitle": "Save template",
+          "titleLabel": "Template name"
+        }
+      }
     }
   },
   "centerAdmin": {
@@ -2200,7 +2256,8 @@
       "library": "Moov library",
       "students": "Students",
       "wallet": "Wallet & billing",
-      "writings": "Grade writing"
+      "writings": "Grade writing",
+      "templates": "Course templates"
     },
     "role": {
       "OWNER": "Owner",
@@ -2270,20 +2327,47 @@
       "subtitle": "You manage this center's app as {role}.",
       "address": "Students open the app at",
       "addressHint": "Works on phones and computers; on a phone it can be added to the home screen.",
-      "setupTitle": "Set up the app",
       "setupProgress": "{done} of {total} steps",
-      "steps": {
-        "branding": {
-          "title": "Set the name, color and logo",
-          "done": "Logo and app icons are in place.",
-          "todo": "No logo yet: the app shows the first letter of its name.",
-          "action": "Open Branding"
-        },
-        "teachers": {
-          "title": "Invite teachers",
-          "done": "{count, plural, one {# teacher} other {# teachers}} invited.",
-          "todo": "No teacher invited yet.",
-          "action": "Open Teachers"
+      "start": {
+        "title": "Getting started",
+        "hide": "Hide",
+        "steps": {
+          "course": {
+            "title": "Create a course",
+            "done": "You have a course.",
+            "todo": "Use a course template or create an empty course.",
+            "action": "See course templates"
+          },
+          "publish": {
+            "title": "Publish a course",
+            "done": "A course is published.",
+            "todo": "Students only see a course once it is published.",
+            "action": "Open Courses"
+          },
+          "logo": {
+            "title": "Set your logo",
+            "done": "You have a logo and app icons.",
+            "todo": "No logo yet: the app shows the first letter of your name.",
+            "action": "Open Branding"
+          },
+          "funded": {
+            "title": "Top up credits",
+            "done": "You have topped up.",
+            "todo": "Every activation code costs 1 credit.",
+            "action": "Open Wallet"
+          },
+          "batch": {
+            "title": "Create a code batch",
+            "done": "You created a code batch.",
+            "todo": "Parents receive a code to unlock a course for their child.",
+            "action": "Create codes"
+          },
+          "share": {
+            "title": "Share the app link or QR code",
+            "done": "You opened the app link.",
+            "todo": "Send the app link to parents, or print the QR code.",
+            "action": "Open app link"
+          }
         }
       }
     },
@@ -2763,7 +2847,13 @@
       "discardChanges": "This activity has changes that could not be saved. Leaving will lose them. Leave anyway?",
       "backToExam": "← Back to the exam",
       "selectHint": "Select an activity on the left, or click a block to add a new one.",
-      "createWithAi": "Create with AI"
+      "createWithAi": "Create with AI",
+      "templatePlan": {
+        "title": "Follow the template ({done}/{total})",
+        "hint": "Hints from the course template. Click a row to write that activity; students never see this list.",
+        "pick": "Write a {type}: {topic}",
+        "done": "Done"
+      }
     },
     "studio": {
       "back": "All courses",
@@ -2838,18 +2928,16 @@
       "courseWorld": "World of the course",
       "courseWorldAuto": "Not chosen: the app picks a world.",
       "courseWorldHint": "Students see this course as a planet on the world screen. Publish again after changing it.",
-      "library": {
-        "title": "Moov course library",
-        "listed": "This course is in the library: other centers can add it to their app and teach the latest published version.",
-        "notListed": "This course is not in the library. Add it so centers can use it.",
-        "list": "Add to library",
-        "unlist": "Remove from library"
-      },
       "examEmpty": "This exam has no questions yet. It needs at least one before publishing.",
       "examSummary": "{minutes} min · {questions, plural, one {# question} other {# questions}} · {sections, plural, one {# section} other {# sections}}",
       "openExam": "Edit exam",
       "openExamLabel": "Edit exam {title}",
-      "translateWithAi": "Translate course with AI"
+      "translateWithAi": "Translate course with AI",
+      "template": {
+        "title": "Create a template from this course",
+        "hint": "Take the chapters, lessons and activity types of this course as a course template skeleton (nothing is saved yet). Moov admins review, edit and publish templates.",
+        "create": "Create template"
+      }
     },
     "media": {
       "title": "Media library",
@@ -3787,6 +3875,23 @@
       "comment": "Comment for the student (optional)",
       "grade": "Save score",
       "regrade": "Save new score"
+    },
+    "templates": {
+      "title": "Course templates",
+      "subtitle": "Ready-made course skeletons from Moov: chapters, lessons, goals and suggested activity types, with no lesson content yet. Use a template to build a draft course, then fill it in yourself or ask AI to.",
+      "empty": "No templates yet. Moov will add course templates here.",
+      "counts": "{modules} chapters · {lessons} lessons",
+      "view": "View skeleton",
+      "viewNamed": "View the skeleton of {title}",
+      "back": "← Course templates",
+      "use": "Use this template",
+      "using": "Creating the course…",
+      "askAi": "Ask AI to fill it in",
+      "askingAi": "Sending…",
+      "useHint": "Using a template creates a draft course with its chapters and lessons, plus \"Follow the template\" hints in each lesson. The draft belongs to your center only; the template itself does not change.",
+      "aiHint": "AI writes the activities from the skeleton (except types AI cannot write yet: those stay as hints for you to write). It costs one course job of your daily limit.",
+      "skeleton": "Template skeleton",
+      "jobMissing": "This AI job was not found."
     }
   },
   "site": {
@@ -4083,8 +4188,8 @@
       "featMathBody": "Type math formulas and plot function graphs inside a lesson.",
       "featMediaTitle": "Image and audio library",
       "featMediaBody": "Upload images and listening files once, reuse them across lessons.",
-      "featLibraryTitle": "Moov course library",
-      "featLibraryBody": "Add ready-made Moov courses to your center’s app.",
+      "featLibraryTitle": "Course templates",
+      "featLibraryBody": "Build a draft course from a skeleton Moov prepared, then fill it in yourself or ask AI to.",
       "featCodesTitle": "Code batches and QR cards",
       "featCodesBody": "Pick a course, a quantity and a duration. Download printable PDF cards with QR codes, or Excel.",
       "featEmailTitle": "Email codes",
@@ -4317,7 +4422,7 @@
         "title": "Terms of use",
         "lead": "What to know when you use Moov App to learn, or to open a learning app for your center.",
         "s1Title": "1. What Moov App is",
-        "s1Body": "Moov App lets centers create their own learning app for students. Moov Park Holdings (Moov) runs the platform; lessons in an app are written by each center, which is responsible for its own content. Moov writes the Moov course library.",
+        "s1Body": "Moov App lets centers create their own learning app for students. Moov Park Holdings (Moov) runs the platform; lessons in an app are written by each center, which is responsible for its own content. Moov writes the course templates.",
         "s2Title": "2. Accounts and card codes",
         "s2Body": "Students sign in with a one-time code sent by email. There is no password.\n\nEach card code is issued by a center and opens one course for the period the center chose when creating the batch (1, 3, 6, 9 or 12 months). An activated code belongs to the student’s account. When it ends, enter a new code for the same course to keep learning; progress and scores stay.",
         "s3Title": "3. Devices",
@@ -4451,8 +4556,8 @@
       "ops4Body": "Bring students back every day. The weekly leaderboard can be turned on or off per center.",
       "ops5Title": "Top up with VNPAY",
       "ops5Body": "Pay online; credit lands in your wallet as soon as VNPAY confirms.",
-      "ops6Title": "Moov course library",
-      "ops6Body": "Add ready-made Moov courses to your app and issue codes like your own."
+      "ops6Title": "Course templates",
+      "ops6Body": "Pick a course skeleton Moov prepared, fill it in or ask AI to, then issue codes like your own course."
     },
     "offline": {
       "codeTitle": "Start with the QR on your card",

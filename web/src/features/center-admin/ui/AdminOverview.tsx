@@ -5,12 +5,10 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
+import { useLocalFlag } from '@/shared/useLocalFlag';
 import { useOrigin } from '@/shared/useOrigin';
 import { useAdminSession } from './AdminContext';
 import { OverviewStats } from './OverviewStats';
-
-type Branding = components['schemas']['BrandingResponse'];
-type MemberPage = components['schemas']['PageResponseMember'];
 
 /**
  * Tổng quan khu quản trị. Câu hỏi của màn hình: app của trung tâm đã sẵn sàng cho học sinh chưa, việc gì làm tiếp. Mã,
@@ -35,7 +33,8 @@ export function AdminOverview() {
         <OverviewStats />
       )}
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        {session.role === 'OWNER' ? <SetupChecklist /> : null}
+        {/* Trung tâm MOOV không có credit, mã hay mẫu khoá học: thẻ "Bắt đầu" không áp dụng (các bước nạp và tạo lô không bao giờ xong). */}
+        {session.role === 'OWNER' && !session.isMoov ? <SetupChecklist /> : null}
         <section className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
           <h2 className="text-sm text-muted">{t('address')}</h2>
           {origin ? (
@@ -59,68 +58,70 @@ export function AdminOverview() {
   );
 }
 
-/** Các bước thiết lập đang làm được, với tiến độ thật. Bước mới (khoá học, mã) thêm khi tính năng có. */
+type CenterOverview = components['schemas']['CenterOverview'];
+
+/**
+ * Thẻ "Bắt đầu" cho trung tâm mới (C2): các bước từ lúc có khoá tới lúc phát mã, tự đánh dấu xong theo dữ liệu thật (`onboarding` của `/api/admin/overview`). Bước "chia sẻ link
+ * app" api không biết nên chỉ nhớ ở máy này (bấm "Mở link app" là đánh dấu). Thẻ ẩn khi xong hết hoặc khi bấm Ẩn (cũng nhớ ở máy). Chỉ OWNER thấy (nạp credit là việc của chủ trung tâm).
+ * Chưa có frame Figma (plan mục 4.7).
+ */
 function SetupChecklist() {
   const t = useTranslations('centerAdmin.overview');
-  const branding = useQuery({ queryKey: ['admin', 'branding'], queryFn: () => api.get<Branding>('/api/admin/branding') });
-  // Khoá con của ['admin', 'members']: mời hay gỡ giáo viên ở màn Giáo viên làm mới cả con số này.
-  const members = useQuery({
-    queryKey: ['admin', 'members', 'summary'],
-    queryFn: () => api.get<MemberPage>('/api/admin/members', { page: 0, size: 100 }),
-  });
-  const teachers = (members.data?.items ?? []).filter((m) => m.role === 'TEACHER' && m.status !== 'DISABLED').length;
+  const session = useAdminSession();
+  const origin = useOrigin();
+  const overview = useQuery({ queryKey: ['admin', 'overview'], queryFn: () => api.get<CenterOverview>('/api/admin/overview') });
+  const [shared, setShared] = useLocalFlag(`moov.onboarding.shared.${session.slug}`);
+  const [hidden, setHidden] = useLocalFlag(`moov.onboarding.hidden.${session.slug}`);
+  const onboarding = overview.data?.onboarding;
+  // Chưa tải xong thì chưa vẽ gì (không nháy một thẻ rỗng rồi biến mất ở trung tâm đã xong hết).
+  if (!onboarding || hidden) return null;
 
   const steps = [
-    {
-      key: 'branding',
-      done: Boolean(branding.data?.logoUrl),
-      title: t('steps.branding.title'),
-      status: branding.data?.logoUrl ? t('steps.branding.done') : t('steps.branding.todo'),
-      href: '/admin/branding',
-      action: t('steps.branding.action'),
-    },
-    {
-      key: 'teachers',
-      done: teachers > 0,
-      title: t('steps.teachers.title'),
-      status: teachers > 0 ? t('steps.teachers.done', { count: teachers }) : t('steps.teachers.todo'),
-      href: '/admin/teachers',
-      action: t('steps.teachers.action'),
-    },
+    { key: 'course', done: Boolean(onboarding.hasCourse), href: '/admin/templates' },
+    { key: 'publish', done: Boolean(onboarding.published), href: '/admin/courses' },
+    { key: 'logo', done: Boolean(onboarding.hasLogo), href: '/admin/branding' },
+    { key: 'funded', done: Boolean(onboarding.funded), href: '/admin/wallet' },
+    { key: 'batch', done: Boolean(onboarding.hasBatch), href: '/admin/codes' },
+    { key: 'share', done: shared, href: origin ?? '/', external: true },
   ];
-  const loaded = branding.isSuccess && members.isSuccess;
-  const doneCount = steps.filter((s) => s.done).length;
-  // Đã xong hết thì thẻ này hết việc, nhường chỗ cho số liệu (Figma V5-01 không có nó).
-  if (loaded && doneCount === steps.length) return null;
+  const doneCount = steps.filter((step) => step.done).length;
+  if (doneCount === steps.length) return null;
 
   return (
-    <section className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
+    <section aria-labelledby="getting-started" className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className="text-base font-semibold">{t('setupTitle')}</h2>
-        {loaded ? <span className="num text-sm text-muted">{t('setupProgress', { done: doneCount, total: steps.length })}</span> : null}
+        <h2 id="getting-started" className="text-base font-semibold">
+          {t('start.title')}
+        </h2>
+        <span className="flex items-center gap-3">
+          <span className="num text-sm text-muted">{t('setupProgress', { done: doneCount, total: steps.length })}</span>
+          <button type="button" onClick={() => setHidden(true)} className="min-h-11 text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-accent">
+            {t('start.hide')}
+          </button>
+        </span>
       </div>
-      {/* Thanh tiến độ đúng tỉ lệ; 0 bước thì không có vạch nào. */}
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-accent-track" aria-hidden="true">
-        <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: loaded ? `${(doneCount / steps.length) * 100}%` : '0%' }} />
+        <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
       </div>
       <ul className="mt-2 divide-y divide-rule">
         {steps.map((step) => (
           <li key={step.key} className="flex items-center gap-3 py-3">
-            <span
-              aria-hidden="true"
-              className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
-                step.done ? 'bg-accent text-white' : 'border-[1.5px] border-control'
-              }`}
-            >
+            <span aria-hidden="true" className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${step.done ? 'bg-accent text-white' : 'border-[1.5px] border-control'}`}>
               {step.done ? '✓' : ''}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block font-medium">{step.title}</span>
-              <span className="block text-[13px] text-muted">{loaded ? step.status : '…'}</span>
+              <span className="block font-medium">{t(`start.steps.${step.key}.title`)}</span>
+              <span className="block text-[13px] text-muted">{t(`start.steps.${step.key}.${step.done ? 'done' : 'todo'}`)}</span>
             </span>
-            <Link href={step.href} className="shrink-0 text-sm font-medium text-accent-ink hover:underline">
-              {step.action}
-            </Link>
+            {step.external ? (
+              <a href={step.href} target="_blank" rel="noopener" onClick={() => setShared(true)} className="shrink-0 text-sm font-medium text-accent-ink hover:underline">
+                {t(`start.steps.${step.key}.action`)}
+              </a>
+            ) : (
+              <Link href={step.href} className="shrink-0 text-sm font-medium text-accent-ink hover:underline">
+                {t(`start.steps.${step.key}.action`)}
+              </Link>
+            )}
           </li>
         ))}
       </ul>

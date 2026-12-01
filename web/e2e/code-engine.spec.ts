@@ -31,7 +31,7 @@ function display(code: string): string {
 test('thời hạn mã có 1, 3, 6, 9, 12 tháng và mỗi mã vẫn 1 credit', async ({ page, isMobile }) => {
   const center = await ownerOfNewCenter(page);
   grantCredits(center.slug, 5);
-  await openNav(page, isMobile, 'Khoá học');
+  await openNav(page, isMobile, 'Khoá học & Studio');
   await page.getByLabel('Tên khoá học').fill('Khoá thời hạn');
   await page.getByRole('button', { name: 'Tạo', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Khoá thời hạn' })).toBeVisible();
@@ -57,7 +57,7 @@ test('tạo khoá và lô mã, tải Excel và PDF thẻ in, huỷ một mã; h�
   grantCredits(center.slug, 20);
 
   // ── Chủ trung tâm: khoá học, lô mã ──
-  await openNav(page, isMobile, 'Khoá học');
+  await openNav(page, isMobile, 'Khoá học & Studio');
   await page.getByLabel('Tên khoá học').fill('Cambridge Starters');
   await page.getByRole('button', { name: 'Tạo', exact: true }).click();
   await expect(page.getByText('Đã tạo khoá "Cambridge Starters".')).toBeVisible();

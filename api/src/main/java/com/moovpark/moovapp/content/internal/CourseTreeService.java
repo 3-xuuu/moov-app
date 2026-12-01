@@ -37,8 +37,15 @@ class CourseTreeService {
     record ActivityNode(UUID id, String type, String title, int points, String section, int position, boolean hintEnabled) {
     }
 
-    /** @param timeLimitMinutes giờ làm bài của đề thi (EXAM); null với bài học thường */
-    record LessonNode(UUID id, String title, String kind, Integer timeLimitMinutes, int position, List<ActivityNode> activities) {
+    /** Gợi ý của mẫu khoá học (C2): loại bài tập và chủ đề nên làm trong bài học. Chỉ Studio thấy; không vào snapshot xuất bản. */
+    record PlanEntry(String type, String topic) {
+    }
+
+    /**
+     * @param timeLimitMinutes giờ làm bài của đề thi (EXAM); null với bài học thường
+     * @param plan gợi ý từ mẫu khoá học ("Làm theo mẫu"), rỗng nếu bài học không dựng từ mẫu
+     */
+    record LessonNode(UUID id, String title, String kind, Integer timeLimitMinutes, int position, List<PlanEntry> plan, List<ActivityNode> activities) {
     }
 
     record ModuleNode(UUID id, String title, int position, List<LessonNode> lessons) {
@@ -107,7 +114,7 @@ class CourseTreeService {
                 .list()
                 .forEach(m -> modules.put(m.id(), m));
         Map<UUID, LessonNode> lessons = new LinkedHashMap<>();
-        jdbc.sql("SELECT id, module_id, title, kind, time_limit_minutes, position FROM lessons WHERE course_id = :course AND center_id = :center ORDER BY position")
+        jdbc.sql("SELECT id, module_id, title, kind, time_limit_minutes, position, plan::text AS plan FROM lessons WHERE course_id = :course AND center_id = :center ORDER BY position")
                 .param("course", courseId).param("center", centerId)
                 .query((rs, i) -> Map.entry(rs.getObject("module_id", UUID.class), lesson(rs)))
                 .list()
@@ -426,7 +433,22 @@ class CourseTreeService {
     }
 
     private static LessonNode lesson(ResultSet rs) throws SQLException {
-        return new LessonNode(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("kind"), (Integer) rs.getObject("time_limit_minutes"), rs.getInt("position"), new ArrayList<>());
+        return new LessonNode(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("kind"), (Integer) rs.getObject("time_limit_minutes"), rs.getInt("position"),
+                plan(rs.getString("plan")), new ArrayList<>());
+    }
+
+    private static final com.fasterxml.jackson.databind.ObjectMapper PLAN_JSON = new com.fasterxml.jackson.databind.ObjectMapper();
+
+    /** Cột {@code lessons.plan} (null nếu không có): do server ghi từ mẫu đã kiểm nên đọc lỗi là dữ liệu hỏng, trả rỗng thay vì làm hỏng cả sườn khoá. */
+    private static List<PlanEntry> plan(String text) {
+        if (text == null) {
+            return List.of();
+        }
+        try {
+            return PLAN_JSON.readValue(text, new com.fasterxml.jackson.core.type.TypeReference<List<PlanEntry>>() { });
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            return List.of();
+        }
     }
 
     static ApiException courseNotFound() {

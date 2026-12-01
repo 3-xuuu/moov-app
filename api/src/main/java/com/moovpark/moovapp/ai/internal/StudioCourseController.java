@@ -48,6 +48,10 @@ class StudioCourseController {
     }
 
     /** @param outline dàn bài đã sửa: {@code title}, {@code description}, {@code modules[].title}, {@code modules[].lessons[].title|objective|plan[].type|topic} */
+    /** @param outline khung đã sửa; bỏ trống là dùng khung gốc của mẫu */
+    record FromTemplateRequest(@NotNull UUID templateId, JsonNode outline) {
+    }
+
     record GenerateRequest(@NotNull JsonNode outline) {
     }
 
@@ -103,6 +107,14 @@ class StudioCourseController {
     StudioCourseService.CourseJob generate(@PathVariable UUID outlineJobId, @Valid @RequestBody GenerateRequest request) {
         CenterAccess.Context center = access.require(CenterRole.TEACHER);
         return courses.requestContent(center.centerId(), center.staffId(), outlineJobId, request.outline());
+    }
+
+    /** "Nhờ AI điền theo mẫu" (C2): tạo job COURSE thẳng từ khung của mẫu; sau đó theo dõi và áp dụng như job tạo khoá. */
+    @PostMapping("/course/from-template")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    StudioCourseService.CourseJob fromTemplate(@Valid @RequestBody FromTemplateRequest request) {
+        CenterAccess.Context center = access.require(CenterRole.TEACHER);
+        return courses.requestFromTemplate(center.centerId(), center.staffId(), request.templateId(), request.outline());
     }
 
     @PostMapping("/translate")

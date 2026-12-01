@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -58,6 +59,12 @@ class MoovAdminSecurityIT {
             c -> withCookie(get("/api/moov-admin/audit-log"), c),
             c -> withCookie(get("/api/moov-admin/overview"), c),
             c -> withCookie(get("/api/moov-admin/topups"), c),
+            c -> withCookie(get("/api/moov-admin/templates"), c),
+            c -> withCookie(get("/api/moov-admin/templates/" + SOME_ID), c),
+            c -> withCookie(get("/api/moov-admin/templates/source-courses"), c),
+            c -> withCookie(get("/api/moov-admin/templates/from-course/" + SOME_ID), c),
+            c -> withCookie(post("/api/moov-admin/templates/" + SOME_ID + "/publish"), c),
+            c -> withCookie(delete("/api/moov-admin/templates/" + SOME_ID), c),
             c -> withCookie(get("/api/moov-admin/centers/" + SOME_ID + "/wallet"), c),
             c -> withCookie(get("/api/moov-admin/content/courses").param("center", SOME_ID.toString()), c),
             c -> withCookie(get("/api/moov-admin/content/media").param("center", SOME_ID.toString()), c),

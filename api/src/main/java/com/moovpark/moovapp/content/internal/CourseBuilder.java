@@ -52,6 +52,9 @@ public class CourseBuilder {
                 List<CourseTreeService.ModuleNode> after = tree.addLesson(centerId, courseId, moduleId, lesson.title(), lesson.kind(), lesson.timeLimitMinutes()).modules();
                 List<CourseTreeService.LessonNode> lessons = after.stream().filter(m -> m.id().equals(moduleId)).findFirst().orElseThrow().lessons();
                 UUID lessonId = lessons.get(lessons.size() - 1).id();
+                if (lesson.plan() != null && lesson.plan().isArray() && !lesson.plan().isEmpty()) {
+                    jdbc.sql("UPDATE lessons SET plan = CAST(:plan AS jsonb) WHERE id = :id").param("plan", lesson.plan().toString()).param("id", lessonId).update();
+                }
                 if (!lesson.activities().isEmpty()) {
                     List<ActivityService.NewActivity> items = new ArrayList<>();
                     for (StudioDrafts.ActivityDraft a : lesson.activities()) {

@@ -50,6 +50,8 @@ type Props = {
   sections: string[];
   /** Phần điền sẵn cho bài mới (phần đang mở ở màn soạn đề). */
   initialSection: string;
+  /** Tên điền sẵn cho bài mới (chủ đề của gợi ý "Làm theo mẫu"); rỗng thì tên mặc định theo loại bài. */
+  initialTitle?: string;
   mode: PropertiesMode;
   busy: boolean;
   onSaveState: (state: SaveState) => void;
@@ -92,13 +94,13 @@ export function ActivityProperties(props: Props) {
 
 type Initial = { title: string; points: string; section: string; hintEnabled: boolean; content: EContent };
 
-function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, mode, busy, onSaveState, onCreated, onDelete, onDiscard, skipFlush, type, initial }: Props & { type: ActivityType; initial: Initial | null }) {
+function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, initialTitle, mode, busy, onSaveState, onCreated, onDelete, onDiscard, skipFlush, type, initial }: Props & { type: ActivityType; initial: Initial | null }) {
   const t = useTranslations('centerAdmin.lessonEditor');
   const tEditor = useTranslations('centerAdmin.activityEditor');
   const tType = useTranslations('centerAdmin.activityType');
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
-  const [title, setTitle] = useState(initial?.title ?? tType(type));
+  const [title, setTitle] = useState(initial?.title ?? (initialTitle || tType(type)));
   const [points, setPoints] = useState(initial?.points ?? '');
   const [section, setSection] = useState(initial?.section ?? initialSection);
   const [hintEnabled, setHintEnabled] = useState(initial?.hintEnabled ?? false);

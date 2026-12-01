@@ -117,6 +117,13 @@ class CenterRegistrationIT {
         assertThat(slug).hasSizeLessThanOrEqualTo(CenterSlugs.MAX_BASE).doesNotEndWith("-").startsWith("anh-ngu-quoc-te");
     }
 
+    @Test
+    void lettersThatDoNotDecomposeAreTransliteratedInsteadOfCuttingWords() throws Exception {
+        register("Łódź English Academy", "a@example.com", true).andExpect(jsonPath("$.slug").value("lodz-english-academy"));
+        register("Søren Kids", "b@example.com", true).andExpect(jsonPath("$.slug").value("soren-kids"));
+        register("Straße Æther", "c@example.com", true).andExpect(jsonPath("$.slug").value("strasse-aether"));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"www", "api", "app", "admin", "cdn", "static", "mail", "moov", "help", "support", "status", "docs", "blog", "API", " Admin "})
     void aNameThatIsAReservedWordGetsADifferentSlug(String name) throws Exception {

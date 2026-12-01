@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -109,7 +110,47 @@ class CenterOverviewIT {
                 .andExpect(jsonPath("$.codes.activatedThisMonth").value(0)).andExpect(jsonPath("$.codes.unsent").value(0))
                 .andExpect(jsonPath("$.students.learning").value(0)).andExpect(jsonPath("$.students.newLast7Days").value(0))
                 .andExpect(jsonPath("$.weeks.length()").value(10)).andExpect(jsonPath("$.weeks[9].issued").value(0))
-                .andExpect(jsonPath("$.topCourses.length()").value(0)).andExpect(jsonPath("$.unpublishedCourses").value(0));
+                .andExpect(jsonPath("$.topCourses.length()").value(0)).andExpect(jsonPath("$.unpublishedCourses").value(0))
+                // Trung tâm mới: chưa làm bước "Bắt đầu" nào.
+                .andExpect(jsonPath("$.onboarding.hasCourse").value(false)).andExpect(jsonPath("$.onboarding.published").value(false)).andExpect(jsonPath("$.onboarding.hasLogo").value(false))
+                .andExpect(jsonPath("$.onboarding.funded").value(false)).andExpect(jsonPath("$.onboarding.hasBatch").value(false));
+    }
+
+    /** C2: thẻ "Bắt đầu" tính từ dữ liệu thật, từng bước một. Trung trâm A đã có khoá đã xuất bản (setUp), các bước còn lại làm dần. */
+    @Test
+    void onboardingStepsTurnOnOneByOne() throws Exception {
+        java.util.function.Supplier<JsonNode> onboarding = () -> {
+            try {
+                return body(staff(get("/api/admin/overview"), teacherA, null).andExpect(status().isOk())).get("onboarding");
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        };
+        JsonNode first = onboarding.get();
+        assertThat(first.get("hasCourse").asBoolean()).isTrue();
+        assertThat(first.get("published").asBoolean()).isTrue();
+        assertThat(first.get("hasLogo").asBoolean()).isFalse();
+        assertThat(first.get("funded").asBoolean()).isFalse();
+        assertThat(first.get("hasBatch").asBoolean()).isFalse();
+
+        jdbc.update("UPDATE centers SET logo_url = 'https://example.test/logo.png' WHERE id = ?", centerA);
+        assertThat(onboarding.get().get("hasLogo").asBoolean()).isTrue();
+        // Có số dư (kể cả cộng tay) cũng tính là đã nạp.
+        jdbc.update("UPDATE centers SET credit_balance = 5 WHERE id = ?", centerA);
+        assertThat(onboarding.get().get("funded").asBoolean()).isTrue();
+        jdbc.update("UPDATE centers SET credit_balance = 0 WHERE id = ?", centerA);
+        assertThat(onboarding.get().get("funded").asBoolean()).isFalse();
+        jdbc.update("INSERT INTO credit_ledger (center_id, entry_type, delta, balance_after, idempotency_key) VALUES (?, 'TOPUP', 10, 10, 'onboarding-test')", centerA);
+        assertThat(onboarding.get().get("funded").asBoolean()).as("đã từng nạp").isTrue();
+        batch(1, "now()");
+        assertThat(onboarding.get().get("hasBatch").asBoolean()).isTrue();
+        // Khoá nháp chưa xuất bản không đổi bước "đã xuất bản" khi đã có khoá xuất bản.
+        createCourse("Nháp");
+        assertThat(onboarding.get().get("published").asBoolean()).isTrue();
+        // Không lẫn sang trung tâm khác.
+        JsonNode other = body(staff(get("/api/admin/overview"), ownerB, null).andExpect(status().isOk())).get("onboarding");
+        assertThat(other.get("hasCourse").asBoolean()).isFalse();
+        assertThat(other.get("hasLogo").asBoolean()).isFalse();
     }
 
     @Test

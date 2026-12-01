@@ -45,7 +45,7 @@ async function moveDown(page: Page, handleName: string) {
 
 test('soạn khoá: thêm module và bài, đổi thứ tự, xuất bản, sửa tiếp thì báo có thay đổi chưa xuất bản', async ({ page, isMobile }) => {
   await ownerOfNewCenter(page);
-  await openNav(page, isMobile, 'Khoá học');
+  await openNav(page, isMobile, 'Khoá học & Studio');
   await page.getByLabel('Tên khoá học').fill('Cambridge Starters');
   await page.getByRole('button', { name: 'Tạo', exact: true }).click();
   await page.getByRole('link', { name: 'Cambridge Starters' }).click();

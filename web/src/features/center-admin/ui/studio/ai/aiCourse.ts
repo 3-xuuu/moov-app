@@ -118,6 +118,11 @@ export function useStartContent(outlineJobId: string) {
   return useMutation({ mutationFn: (outline: Outline) => api.post<CourseJob>(`/api/admin/ai/course/${outlineJobId}/generate`, { outline }) });
 }
 
+/** "Nhờ AI điền theo mẫu" (C2): job COURSE thẳng từ khung của mẫu, không qua bước dàn bài. */
+export function useStartFromTemplate(templateId: string) {
+  return useMutation({ mutationFn: () => api.post<CourseJob>('/api/admin/ai/course/from-template', { templateId }) });
+}
+
 export function useStartTranslate(courseId: string) {
   return useMutation({ mutationFn: (targetLanguage: 'vi' | 'en') => api.post<CourseJob>('/api/admin/ai/translate', { courseId, targetLanguage }) });
 }
@@ -186,15 +191,15 @@ export const outlineTotals = (draft: DraftOutline): OutlineTotals => {
 
 export type OutlineProblem = 'emptyTitle' | 'emptyTopic' | 'noActivities' | 'tooManyLessons' | 'tooManyActivities';
 
-/** Cùng luật với api (`CourseOutlines.normalize`): chặn nút "Tạo bài tập" thay vì để api trả 400. */
-export function outlineProblem(draft: DraftOutline, maxActivities: number): OutlineProblem | null {
+/** Cùng luật với api (`CourseOutlines.normalize`): chặn nút "Tạo bài tập" thay vì để api trả 400. `allowEmpty`: khung mẫu khoá học không cần gợi ý bài tập. */
+export function outlineProblem(draft: DraftOutline, maxActivities: number, allowEmpty = false): OutlineProblem | null {
   const totals = outlineTotals(draft);
   const modules = draft.modules;
   if (draft.title.trim() === '' || modules.some((m) => m.title.trim() === '' || m.lessons.some((l) => l.title.trim() === ''))) return 'emptyTitle';
   if (modules.some((m) => m.lessons.some((l) => l.plan.some((entry) => entry.topic.trim() === '')))) return 'emptyTopic';
   if (totals.lessons > MAX_LESSONS) return 'tooManyLessons';
   if (totals.activities > maxActivities) return 'tooManyActivities';
-  if (totals.activities === 0) return 'noActivities';
+  if (totals.activities === 0 && !allowEmpty) return 'noActivities';
   return null;
 }
 

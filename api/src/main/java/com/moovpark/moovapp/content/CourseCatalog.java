@@ -186,4 +186,17 @@ public class CourseCatalog {
                          WHERE center_id = :center AND removed_at IS NULL AND (published_at IS NULL OR updated_at > published_at)""")
                 .param("center", centerId).query(Long.class).single();
     }
+
+    /** @param hasCourse có khoá riêng (chưa gỡ); @param hasPublished có khoá riêng đã xuất bản ít nhất một lần */
+    public record OwnCourses(boolean hasCourse, boolean hasPublished) {
+    }
+
+    /** Hai bước "Bắt đầu" của Tổng quan (C2): có khoá riêng, đã xuất bản. Một câu SELECT. */
+    @Transactional(readOnly = true)
+    public OwnCourses ownCourses(UUID centerId) {
+        return jdbc.sql("""
+                        SELECT count(*) > 0 AS has_course, COALESCE(bool_or(published_at IS NOT NULL), false) AS has_published
+                          FROM courses WHERE center_id = :center AND removed_at IS NULL""")
+                .param("center", centerId).query((rs, i) -> new OwnCourses(rs.getBoolean("has_course"), rs.getBoolean("has_published"))).single();
+    }
 }

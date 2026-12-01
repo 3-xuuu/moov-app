@@ -58,43 +58,94 @@ function Field({ label, invalid, small, ...input }: { label: string; invalid?: b
  * Bước 2 của "tạo cả khoá": xem và sửa dàn bài AI lập (chương, bài học, kế hoạch bài tập). Chỉ sửa cấu trúc: đổi tên, xoá, thêm bài tập, đổi loại,
  * sửa chủ đề (không kéo thả: thứ tự sửa được ở Studio sau khi tạo khoá). Luật của api (`CourseOutlines`) kiểm ngay ở đây để nút "Tạo bài tập" không
  * bị 400. Loại bài chọn được là các loại có trong dàn bài AI lập (đã qua lựa chọn ở bước 1), nên api không từ chối loại nào.
+ *
+ * Phần gửi đi nằm ở {@link OutlineForm} (dùng chung với bộ soạn khung mẫu khoá học của Moov admin, C2); ở đây chỉ nối nó với job sinh bài.
  */
 export function OutlineEditor({ jobId, outline, maxActivities }: { jobId: string; outline: Outline; maxActivities: number }) {
-  const t = useTranslations('centerAdmin.aiCourse.editor');
-  const tType = useTranslations('centerAdmin.activityType');
-  const errorText = useErrorMessage();
   const router = useRouter();
   const pathname = usePathname();
   const start = useStartContent(jobId);
-  // Khởi tạo một lần từ dàn bài của job (component được `key` theo mã job): sửa dở không bị job hỏi lại ghi đè.
+  return (
+    <OutlineForm
+      outline={outline}
+      maxActivities={maxActivities}
+      types={typesOf(outline)}
+      pending={start.isPending}
+      error={start.isError ? start.error : null}
+      reset={start.reset}
+      submit={async (edited) => {
+        const created = await start.mutateAsync(edited);
+        router.replace(`${pathname}?job=${created.id}`, { scroll: false });
+      }}
+    />
+  );
+}
+
+/**
+ * Chữ tuỳ chỉnh của {@link OutlineForm}: mặc định là chữ của bước "tạo cả khoá bằng AI".
+ *
+ * @param once dòng nhắc dưới nút; null để bỏ
+ */
+export type OutlineCopy = { titleLabel?: string; title?: string; hint?: string; actionTitle?: string; submit?: string; pending?: string; once?: string | null };
+
+/**
+ * Bộ sửa khung chương, bài học, gợi ý bài tập, không biết gì về nơi gửi: `submit` do người dùng component nối (sinh bài bằng AI, lưu mẫu khoá học).
+ * Component khởi tạo state MỘT lần từ `outline` (người dùng nên đặt `key` theo nguồn): sửa dở không bị dữ liệu tải lại ghi đè.
+ *
+ * @param types các loại bài chọn được cho một gợi ý
+ * @param allowEmpty khung không có gợi ý bài tập vẫn hợp lệ (mẫu khoá học); dàn bài để AI sinh bài thì phải có ít nhất một
+ */
+export function OutlineForm({
+  outline,
+  maxActivities,
+  types: typeOptions,
+  allowEmpty = false,
+  submit,
+  pending,
+  error,
+  reset,
+  copy = {},
+}: {
+  outline: Outline;
+  maxActivities: number;
+  types: string[];
+  allowEmpty?: boolean;
+  submit: (outline: Outline) => Promise<unknown>;
+  pending: boolean;
+  error: unknown;
+  reset: () => void;
+  copy?: OutlineCopy;
+}) {
+  const t = useTranslations('centerAdmin.aiCourse.editor');
+  const tType = useTranslations('centerAdmin.activityType');
+  const errorText = useErrorMessage();
   const [draft, setDraft] = useState<DraftOutline>(() => toDraft(outline));
-  const [types] = useState(() => typesOf(outline));
+  const types = typeOptions;
 
   const totals = outlineTotals(draft);
-  const problem = outlineProblem(draft, maxActivities);
+  const problem = outlineProblem(draft, maxActivities, allowEmpty);
   const full = totals.activities >= maxActivities;
 
   function edit(fn: (d: DraftOutline) => DraftOutline) {
-    start.reset();
+    reset();
     setDraft(fn);
   }
 
   async function generate() {
     if (problem != null) return;
-    const created = await start.mutateAsync(fromDraft(draft));
-    router.replace(`${pathname}?job=${created.id}`, { scroll: false });
+    await submit(fromDraft(draft));
   }
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
       <div className="flex min-w-0 flex-col gap-4">
         <div>
-          <h2 className="text-base font-semibold">{t('title')}</h2>
-          <p className="mt-1 text-sm text-muted">{t('hint')}</p>
+          <h2 className="text-base font-semibold">{copy.title ?? t('title')}</h2>
+          <p className="mt-1 text-sm text-muted">{copy.hint ?? t('hint')}</p>
         </div>
         <div>
           <label htmlFor="outline-title" className="mb-2 block text-sm font-medium">
-            {t('courseTitle')}
+            {copy.titleLabel ?? t('courseTitle')}
           </label>
           <input id="outline-title" className={FIELD} maxLength={TITLE_MAX} value={draft.title} aria-invalid={draft.title.trim() === '' || undefined} onChange={(e) => edit((d) => setOutlineTitle(d, e.target.value))} />
           {draft.description.trim() !== '' ? <p className="mt-1.5 text-[13px] text-muted">{draft.description}</p> : null}
@@ -120,7 +171,7 @@ export function OutlineEditor({ jobId, outline, maxActivities }: { jobId: string
 
       <aside className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-raised p-4 lg:sticky lg:top-4" aria-labelledby="outline-action">
         <h2 id="outline-action" className="text-base font-semibold">
-          {t('actionTitle')}
+          {copy.actionTitle ?? t('actionTitle')}
         </h2>
         <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
           <dt className="text-muted">{t('modules')}</dt>
@@ -139,11 +190,11 @@ export function OutlineEditor({ jobId, outline, maxActivities }: { jobId: string
             {t(`problem.${problem}`, { maxLessons: MAX_LESSONS, maxActivities })}
           </p>
         ) : null}
-        {start.isError ? <Notice tone="error">{errorText(start.error)}</Notice> : null}
-        <Button variant="primary" pending={start.isPending} disabled={problem != null} onClick={() => void generate().catch(() => undefined)}>
-          {start.isPending ? t('generating') : t('generate')}
+        {error ? <Notice tone="error">{errorText(error)}</Notice> : null}
+        <Button variant="primary" pending={pending} disabled={problem != null} onClick={() => void generate().catch(() => undefined)}>
+          {pending ? (copy.pending ?? t('generating')) : (copy.submit ?? t('generate'))}
         </Button>
-        <p className="text-xs text-muted">{t('once')}</p>
+        {copy.once === null ? null : <p className="text-xs text-muted">{copy.once ?? t('once')}</p>}
       </aside>
     </div>
   );

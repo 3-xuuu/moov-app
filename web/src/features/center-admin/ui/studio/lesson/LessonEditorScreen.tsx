@@ -19,6 +19,7 @@ import { ActivityListPanel } from './ActivityListPanel';
 import { ActivityProperties, type SaveState } from './ActivityProperties';
 import { BlockPalette } from './BlockPalette';
 import { LessonCanvas } from './LessonCanvas';
+import { TemplatePlanPanel } from './TemplatePlanPanel';
 
 type Panel = 'list' | 'canvas' | 'props';
 const PANELS: Panel[] = ['list', 'canvas', 'props'];
@@ -47,6 +48,8 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
     return isActivityType(type) ? type : null;
   });
   const [newSection] = useState(() => params.get('section') ?? '');
+  // Tên điền sẵn cho bài mới khi bấm một gợi ý "Làm theo mẫu" (chủ đề của gợi ý).
+  const [newTitle, setNewTitle] = useState('');
   // Bài vừa tạo xong: chọn nó ngay, không đợi URL đổi (nếu không màn nháy sang bài đầu tiên rồi mới tới bài mới).
   const [createdId, setCreatedId] = useState<string | null>(null);
   // Đang xoá cả bài học: form đang mở không được lưu nốt lúc đóng (sẽ ghi lên bài học không còn).
@@ -109,9 +112,10 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
     setPanel('props');
   }
 
-  function startAdd(type: ActivityType) {
+  function startAdd(type: ActivityType, title = '') {
     if (!canLeave()) return;
     setSaveState({ kind: 'idle' });
+    setNewTitle(title);
     setAdding(type);
     setPanel('props');
   }
@@ -232,7 +236,8 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
 
       <div className="mt-4 grid items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)_380px] xl:grid-cols-[260px_minmax(0,1fr)_440px]">
         <div className={`flex min-w-0 flex-col gap-6 ${panel === 'list' ? '' : 'hidden'} lg:flex`}>
-          <BlockPalette exam={exam} activeType={adding} disabled={busy} onAdd={startAdd} />
+          <BlockPalette exam={exam} activeType={adding} disabled={busy} onAdd={(type) => startAdd(type)} />
+          <TemplatePlanPanel plan={lesson.plan ?? []} activities={activities} disabled={busy} onPick={(entry) => isActivityType(entry.type) && startAdd(entry.type, entry.topic)} />
           <ActivityListPanel activities={activities} selectedId={selectedId} disabled={busy} onSelect={select} onReorder={(ids) => void reorder(ids)} />
         </div>
         <div className={`min-w-0 ${panel === 'canvas' ? '' : 'hidden'} lg:block`}>
@@ -241,11 +246,14 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
         <div className={`min-w-0 rounded-[var(--radius-card)] border border-border bg-surface p-4 ${panel === 'props' ? '' : 'hidden'} lg:block`}>
           {adding || selectedId ? (
             <ActivityProperties
+              // Gợi ý khác thì dựng lại form để tên điền sẵn đổi theo.
+              key={adding ? `new:${adding}:${newTitle}` : 'edit'}
               courseId={courseId}
               lessonId={lessonId}
               exam={exam}
               sections={sectionNames(activities)}
               initialSection={newSection}
+              initialTitle={newTitle}
               mode={adding ? { kind: 'new', type: adding } : { kind: 'edit', id: selectedId ?? '' }}
               busy={busy}
               onSaveState={setSaveState}

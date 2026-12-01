@@ -125,6 +125,88 @@ class StudioCourseIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'ai.studio_course_apply'", Long.class)).isEqualTo(1);
     }
 
+    // ── Nhờ AI điền theo mẫu (C2) ─────────────────────────────────────────────
+
+    private UUID template(boolean published, String outline) {
+        UUID staff = jdbc.queryForObject("SELECT id FROM staff_users LIMIT 1", UUID.class);
+        return jdbc.queryForObject("""
+                INSERT INTO course_templates (title, description, world, teaching_language, levels, outline, published_at, created_by)
+                VALUES ('Mẫu Starters', 'Mô tả mẫu', (SELECT slug FROM worlds ORDER BY position LIMIT 1), 'en', ARRAY['Starters', 'A1'], CAST(? AS jsonb), ?, ?) RETURNING id""",
+                UUID.class, outline, published ? java.sql.Timestamp.from(java.time.Instant.now()) : null, staff);
+    }
+
+    private static final String TEMPLATE_OUTLINE = """
+            {"title":"Mẫu Starters","description":"Mô tả mẫu","modules":[
+              {"title":"Unit 1","lessons":[
+                {"title":"Animals","objective":"Biết tên con vật","plan":[{"type":"MCQ","topic":"Animals quiz"},{"type":"CODE_GRID","topic":"Robot nhặt xu"},{"type":"FLASHCARD","topic":"Animal words"}]},
+                {"title":"Colours","objective":null,"plan":[{"type":"SPEAKING","topic":"Say the colours"}]}]}]}""";
+
+    @Test
+    void aTemplateBecomesAnAiCourseJobWhoseCourseKeepsTheWorldLevelsAndTheHintsAiCannotWrite() throws Exception {
+        UUID template = template(true, TEMPLATE_OUTLINE);
+
+        JsonNode queued = body(postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", template)).andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.kind").value("COURSE")).andExpect(jsonPath("$.status").value("PENDING"))
+                // Chỉ MCQ và FLASHCARD là loại AI sinh được: CODE_GRID và SPEAKING bị tách ra khỏi job.
+                .andExpect(jsonPath("$.total").value(2)));
+        UUID job = UUID.fromString(queued.get("id").asText());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs WHERE kind = 'OUTLINE'", Long.class)).as("không có job OUTLINE").isZero();
+        assertThat(jdbc.queryForObject("SELECT source_text FROM ai_studio_jobs WHERE id = ?", String.class, job)).isNull();
+
+        assertThat(processor.runOnce()).isTrue();
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.done").value(2)).andExpect(jsonPath("$.failed").value(0));
+        UUID course = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated()).andExpect(jsonPath("$.activities").value(2)))
+                .get("courseId").asText());
+
+        // Thế giới, ngôn ngữ dạy và cấp độ lấy từ mẫu.
+        assertThat(jdbc.queryForMap("SELECT title, teaching_language, world, cardinality(levels) AS levels, description FROM courses WHERE id = ?", course))
+                .containsEntry("title", "Mẫu Starters").containsEntry("teaching_language", "en").containsEntry("levels", 2).containsEntry("description", "Mô tả mẫu")
+                .containsEntry("world", jdbc.queryForObject("SELECT slug FROM worlds ORDER BY position LIMIT 1", String.class));
+        // Bài AI soạn nằm trong khoá; gợi ý còn lại (loại AI không sinh được) nằm ở lessons.plan để giáo viên tự làm.
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM activities WHERE course_id = ?", Long.class, course)).isEqualTo(2);
+        getAs(ownerA, "a", "/api/admin/courses/" + course).andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules[0].lessons[0].plan.length()").value(1)).andExpect(jsonPath("$.modules[0].lessons[0].plan[0].type").value("CODE_GRID"))
+                .andExpect(jsonPath("$.modules[0].lessons[0].plan[0].topic").value("Robot nhặt xu")).andExpect(jsonPath("$.modules[0].lessons[1].plan[0].type").value("SPEAKING"));
+    }
+
+    @Test
+    void theTemplateJobKeepsEveryGateOfAnAiCourseJob() throws Exception {
+        UUID published = template(true, TEMPLATE_OUTLINE);
+        UUID hidden = template(false, TEMPLATE_OUTLINE);
+        // Mẫu ẩn hay không có: như không tồn tại.
+        postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", hidden)).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("TEMPLATE_NOT_FOUND"));
+        postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", UUID.randomUUID())).andExpect(status().isNotFound());
+        // Khung chỉ có loại AI không sinh được (hay không có gợi ý nào) thì không có gì để AI làm: lỗi nói rõ, không phải "cần ít nhất một bài tập".
+        UUID onlyCode = template(true, "{\"title\":\"x\",\"modules\":[{\"title\":\"U\",\"lessons\":[{\"title\":\"L\",\"plan\":[{\"type\":\"CODE_GRID\",\"topic\":\"t\"}]}]}]}");
+        postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", onlyCode)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("TEMPLATE_NO_AI_ACTIVITIES"));
+        UUID noHints = template(true, "{\"title\":\"x\",\"modules\":[{\"title\":\"U\",\"lessons\":[{\"title\":\"L\",\"plan\":[]}]}]}");
+        postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", noHints)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("TEMPLATE_NO_AI_ACTIVITIES"));
+        // Trần số bài tập mỗi lượt.
+        jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'ai.studio_course_max_activities'");
+        postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", published)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OUTLINE_TOO_LARGE"));
+        jdbc.update("UPDATE platform_settings SET value = '100' WHERE key = 'ai.studio_course_max_activities'");
+        // AI tắt.
+        jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key = 'ai.enabled'");
+        postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", published)).andExpect(status().isServiceUnavailable());
+        jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.enabled'");
+        // Một job một lúc, và hạn mức mỗi ngày.
+        postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", published)).andExpect(status().isAccepted());
+        postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", published)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STUDIO_JOB_IN_PROGRESS"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isEqualTo(1);
+        // Khung sửa: loại lạ bị từ chối, tên khoá luôn là của mẫu.
+        assertThat(processor.runOnce()).isTrue();
+        ObjectNode edited = (ObjectNode) json.readTree(TEMPLATE_OUTLINE);
+        ((ObjectNode) edited.at("/modules/0/lessons/0/plan/0")).put("type", "NOPE");
+        postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", published, "outline", edited)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+        ObjectNode renamed = (ObjectNode) json.readTree(TEMPLATE_OUTLINE);
+        renamed.put("title", "Tên khác");
+        JsonNode job = body(postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", published, "outline", renamed)).andExpect(status().isAccepted()));
+        assertThat(jdbc.queryForObject("SELECT params->'outline'->>'title' FROM ai_studio_jobs WHERE id = ?", String.class, UUID.fromString(job.get("id").asText()))).isEqualTo("Mẫu Starters");
+        // Trung tâm khác không đọc được job của A.
+        getAs(ownerB, "b", "/api/admin/ai/course-jobs/" + job.get("id").asText()).andExpect(status().isNotFound());
+    }
+
     @Test
     void aBadOutlineRequestIsRefusedBeforeAnyJobExists() throws Exception {
         postAs(ownerA, "a", "/api/admin/ai/course/outline", outlineRequest("x", 10, 10, 10)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OUTLINE_TOO_LARGE"));

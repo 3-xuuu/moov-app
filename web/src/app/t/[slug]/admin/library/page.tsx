@@ -1,6 +1,9 @@
-import { LibraryScreen } from '@/features/center-admin/ui/library/LibraryScreen';
+import { redirect } from 'next/navigation';
 
-/** Kho giáo trình Moov (Figma V5-13). */
+/**
+ * Kho Moov đã được thay bằng Mẫu khoá học (C2): địa chỉ cũ chuyển sang trang mới. Khoá kho đã thêm vẫn mở được ở `/admin/library/<khoá>` từ thẻ khoá
+ * ở màn Khoá học (api và `center_courses` không đổi).
+ */
 export default function LibraryPage() {
-  return <LibraryScreen />;
+  redirect('/admin/templates');
 }

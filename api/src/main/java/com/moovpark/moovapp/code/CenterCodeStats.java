@@ -99,4 +99,10 @@ public class CenterCodeStats {
         }
         return new Stats(counts[0], counts[1], counts[2], counts[3], weeks);
     }
+
+    /** Trung tâm đã tạo ít nhất một lô mã (bước "Bắt đầu" của Tổng quan, C2). Một câu EXISTS. */
+    @Transactional(readOnly = true)
+    public boolean hasBatch(UUID centerId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM code_batches WHERE center_id = :center)").param("center", centerId).query(Boolean.class).single();
+    }
 }

@@ -222,7 +222,11 @@
     "SLUG_UNAVAILABLE": "Chưa tạo được địa chỉ cho trung tâm. Thử lại sau ít phút.",
     "INVALID_COUNTRY": "Quốc gia không hợp lệ.",
     "INVALID_LOCALE": "Ngôn ngữ chưa được hỗ trợ.",
-    "BILLING_COUNTRY_LOCKED": "Còn đơn nạp chờ thanh toán. Chờ đơn hoàn tất rồi đổi quốc gia."
+    "BILLING_COUNTRY_LOCKED": "Còn đơn nạp chờ thanh toán. Chờ đơn hoàn tất rồi đổi quốc gia.",
+    "TEMPLATE_NOT_FOUND": "Không tìm thấy mẫu khoá học (có thể Moov vừa ẩn mẫu này).",
+    "TEMPLATE_INVALID": "Mẫu chưa hợp lệ: kiểm tra tên, thế giới, ngôn ngữ dạy và cấp độ.",
+    "TEMPLATE_EMPTY": "Mẫu cần ít nhất một bài học trước khi xuất bản.",
+    "TEMPLATE_NO_AI_ACTIVITIES": "Mẫu này không có gợi ý bài tập nào AI soạn được (AI soạn trắc nghiệm, điền chỗ trống, nối cặp, sắp xếp và thẻ từ). Hãy dùng mẫu rồi tự soạn bài."
   },
   "platform": {
     "title": "Moov App",
@@ -1667,7 +1671,8 @@
       "label": "Điều hướng Moov admin",
       "menu": "Mở menu",
       "close": "Đóng menu",
-      "arena": "Đấu trường"
+      "arena": "Đấu trường",
+      "templates": "Mẫu khoá học"
     },
     "worlds": {
       "title": "Thư viện thế giới",
@@ -2183,6 +2188,57 @@
           }
         }
       }
+    },
+    "templates": {
+      "title": "Mẫu khoá học",
+      "subtitle": "Khung khoá học trung tâm dùng để dựng khoá nháp: chương, bài học, mục tiêu và gợi ý loại bài tập, không có nội dung bài. Mẫu xuất bản thì hiện ở mục \"Mẫu khoá học\" của mọi trung tâm.",
+      "add": "Thêm mẫu",
+      "empty": "Chưa có mẫu nào.",
+      "published": "Đã xuất bản",
+      "hidden": "Đang ẩn",
+      "counts": "{modules} chương · {lessons} bài học · {activities} gợi ý",
+      "updated": "Sửa lần cuối {time}",
+      "edit": "Sửa",
+      "publish": "Xuất bản",
+      "unpublish": "Ẩn",
+      "delete": "Xoá",
+      "cancel": "Giữ lại",
+      "deleteTitle": "Xoá mẫu \"{title}\"?",
+      "deleteBody": "Mẫu biến mất khỏi mọi trung tâm. Khoá nháp đã dựng từ mẫu này không bị ảnh hưởng.",
+      "fromCourse": {
+        "title": "Lấy khung từ khoá của trung tâm MOOV",
+        "hint": "Chuyển khoá kho cũ sang mẫu: tên chương, bài học, loại và tên bài tập thành khung. Chưa lưu gì, bạn xem và sửa rồi mới lưu.",
+        "placeholder": "Chọn khoá",
+        "go": "Lấy khung",
+        "none": "Trung tâm MOOV chưa có khoá nào."
+      },
+      "nav": "Mẫu khoá học",
+      "editor": {
+        "back": "← Mẫu khoá học",
+        "newTitle": "Mẫu mới",
+        "editTitle": "Sửa mẫu",
+        "subtitle": "Tên mẫu là tên khoá trung tâm nhận được. Gợi ý bài tập chỉ hiện trong Studio của giáo viên, học sinh không thấy.",
+        "info": "Thông tin chung",
+        "description": "Mô tả",
+        "world": "Thế giới",
+        "language": "Ngôn ngữ dạy",
+        "languages": {
+          "en": "Tiếng Anh",
+          "vi": "Tiếng Việt"
+        },
+        "levels": "Cấp độ",
+        "levelsHint": "Tối đa 6, cách nhau bằng dấu phẩy (ví dụ \"Starters, A1\"). Mỗi cấp tối đa 20 ký tự.",
+        "levelsInvalid": "Tối đa 6 cấp độ, mỗi cấp tối đa 20 ký tự.",
+        "saved": "Đã lưu mẫu. Xuất bản ở danh sách để trung tâm dùng được.",
+        "save": "Lưu mẫu",
+        "saving": "Đang lưu…",
+        "outline": {
+          "title": "Khung khoá học",
+          "hint": "Chương, bài học, mục tiêu và gợi ý loại bài tập. Bài học không cần có gợi ý.",
+          "actionTitle": "Lưu mẫu",
+          "titleLabel": "Tên mẫu"
+        }
+      }
     }
   },
   "centerAdmin": {
@@ -2200,7 +2256,8 @@
       "library": "Kho Moov",
       "students": "Học sinh",
       "wallet": "Ví & Thanh toán",
-      "writings": "Chấm bài viết"
+      "writings": "Chấm bài viết",
+      "templates": "Mẫu khoá học"
     },
     "role": {
       "OWNER": "Chủ trung tâm",
@@ -2270,20 +2327,47 @@
       "subtitle": "Bạn đang quản trị app của trung tâm với vai trò {role}.",
       "address": "Học sinh mở app ở",
       "addressHint": "Mở được trên điện thoại và máy tính; trên điện thoại cài được ra màn hình chính.",
-      "setupTitle": "Thiết lập app",
       "setupProgress": "{done}/{total} bước",
-      "steps": {
-        "branding": {
-          "title": "Đặt tên, màu và logo",
-          "done": "Đã có logo và bộ icon app.",
-          "todo": "Chưa có logo: app đang dùng chữ cái đầu của tên.",
-          "action": "Mở Thương hiệu"
-        },
-        "teachers": {
-          "title": "Mời giáo viên",
-          "done": "{count, plural, other {# giáo viên}} đã được mời.",
-          "todo": "Chưa mời giáo viên nào.",
-          "action": "Mở Giáo viên"
+      "start": {
+        "title": "Bắt đầu",
+        "hide": "Ẩn",
+        "steps": {
+          "course": {
+            "title": "Tạo khoá học",
+            "done": "Đã có khoá học.",
+            "todo": "Dùng một mẫu khoá học hoặc tạo khoá trống.",
+            "action": "Xem mẫu khoá học"
+          },
+          "publish": {
+            "title": "Xuất bản khoá",
+            "done": "Đã xuất bản một khoá.",
+            "todo": "Học sinh chỉ thấy khoá sau khi xuất bản.",
+            "action": "Mở Khoá học"
+          },
+          "logo": {
+            "title": "Đặt logo",
+            "done": "Đã có logo và bộ icon app.",
+            "todo": "Chưa có logo: app đang dùng chữ cái đầu của tên.",
+            "action": "Mở Thương hiệu"
+          },
+          "funded": {
+            "title": "Nạp credit",
+            "done": "Đã nạp credit.",
+            "todo": "Mỗi mã kích hoạt cần 1 credit.",
+            "action": "Mở Ví"
+          },
+          "batch": {
+            "title": "Tạo lô mã",
+            "done": "Đã tạo lô mã.",
+            "todo": "Mã là thứ phụ huynh nhận để mở khoá học cho con.",
+            "action": "Tạo mã"
+          },
+          "share": {
+            "title": "Chia sẻ link hay mã QR của app",
+            "done": "Đã mở link app.",
+            "todo": "Gửi link app cho phụ huynh, hoặc in mã QR.",
+            "action": "Mở link app"
+          }
         }
       }
     },
@@ -2763,7 +2847,13 @@
       "discardChanges": "Bài đang soạn còn thay đổi chưa lưu được. Chuyển đi sẽ mất các thay đổi đó. Vẫn chuyển?",
       "backToExam": "← Về đề thi",
       "selectHint": "Chọn một bài tập ở danh sách bên trái, hoặc bấm một khối để thêm bài mới.",
-      "createWithAi": "Tạo bằng AI"
+      "createWithAi": "Tạo bằng AI",
+      "templatePlan": {
+        "title": "Làm theo mẫu ({done}/{total})",
+        "hint": "Gợi ý của mẫu khoá học. Bấm một dòng để soạn bài đó; học sinh không thấy danh sách này.",
+        "pick": "Soạn bài {type}: {topic}",
+        "done": "Đã làm"
+      }
     },
     "studio": {
       "back": "Tất cả khoá học",
@@ -2838,18 +2928,16 @@
       "courseWorld": "Thế giới của khoá",
       "courseWorldAuto": "Chưa chọn: app tự chọn một thế giới.",
       "courseWorldHint": "Học sinh thấy khoá này là một hành tinh trên màn chọn thế giới. Đổi xong cần xuất bản lại.",
-      "library": {
-        "title": "Kho giáo trình Moov",
-        "listed": "Khoá đang ở kho: trung tâm khác thêm được vào app và học bản xuất bản mới nhất.",
-        "notListed": "Khoá chưa ở kho. Đưa vào kho để các trung tâm thêm vào app.",
-        "list": "Đưa vào kho",
-        "unlist": "Rút khỏi kho"
-      },
       "examEmpty": "Đề chưa có câu nào. Cần ít nhất một câu mới xuất bản được.",
       "examSummary": "{minutes} phút · {questions} câu · {sections} phần",
       "openExam": "Soạn đề thi",
       "openExamLabel": "Soạn đề thi {title}",
-      "translateWithAi": "Dịch khoá bằng AI"
+      "translateWithAi": "Dịch khoá bằng AI",
+      "template": {
+        "title": "Tạo mẫu từ khoá này",
+        "hint": "Lấy chương, bài học và loại bài tập của khoá thành khung mẫu khoá học (chưa lưu gì). Mẫu do Moov admin xem, sửa và xuất bản.",
+        "create": "Tạo mẫu"
+      }
     },
     "media": {
       "title": "Thư viện media",
@@ -3787,6 +3875,23 @@
       "comment": "Nhận xét cho học sinh (tuỳ chọn)",
       "grade": "Lưu điểm",
       "regrade": "Lưu điểm mới"
+    },
+    "templates": {
+      "title": "Mẫu khoá học",
+      "subtitle": "Khung khoá học Moov soạn sẵn: có chương, bài học, mục tiêu và gợi ý loại bài tập, chưa có nội dung bài. Dùng mẫu để dựng khoá nháp, rồi tự điền hoặc nhờ AI điền.",
+      "empty": "Chưa có mẫu nào. Moov sẽ thêm mẫu khoá học ở đây.",
+      "counts": "{modules} chương · {lessons} bài học",
+      "view": "Xem khung",
+      "viewNamed": "Xem khung {title}",
+      "back": "← Mẫu khoá học",
+      "use": "Dùng mẫu này",
+      "using": "Đang tạo khoá…",
+      "askAi": "Nhờ AI soạn theo mẫu",
+      "askingAi": "Đang gửi…",
+      "useHint": "Dùng mẫu là tạo khoá nháp có sẵn chương và bài học, kèm gợi ý \"Làm theo mẫu\" ở từng bài. Khoá nháp chỉ của trung tâm bạn; mẫu gốc không đổi.",
+      "aiHint": "AI soạn bài tập theo khung (trừ các loại AI chưa soạn được: các loại đó nằm lại làm gợi ý để bạn tự soạn). Tốn một lượt tạo khoá của hạn mức mỗi ngày.",
+      "skeleton": "Khung của mẫu",
+      "jobMissing": "Không tìm thấy công việc AI này."
     }
   },
   "site": {
@@ -4083,8 +4188,8 @@
       "featMathBody": "Gõ công thức Toán, vẽ đồ thị hàm số ngay trong bài.",
       "featMediaTitle": "Thư viện ảnh và audio",
       "featMediaBody": "Tải ảnh, file nghe một lần, dùng lại ở nhiều bài.",
-      "featLibraryTitle": "Kho giáo trình Moov",
-      "featLibraryBody": "Thêm khoá có sẵn của Moov vào app của trung tâm.",
+      "featLibraryTitle": "Mẫu khoá học",
+      "featLibraryBody": "Dựng khoá nháp từ khung Moov soạn sẵn, rồi tự điền bài hoặc nhờ AI điền.",
       "featCodesTitle": "Lô mã và thẻ QR",
       "featCodesBody": "Chọn khoá, số mã, thời hạn. Tải PDF thẻ in có QR hoặc file Excel.",
       "featEmailTitle": "Gửi mã qua email",
@@ -4317,7 +4422,7 @@
         "title": "Điều khoản sử dụng",
         "lead": "Những điều cần biết khi dùng Moov App để học hoặc để mở app học cho trung tâm.",
         "s1Title": "1. Moov App là gì",
-        "s1Body": "Moov App là nền tảng để trung tâm tự tạo app học cho học sinh. Moov Park Holdings (Moov) vận hành nền tảng; bài học trong app do từng trung tâm soạn và chịu trách nhiệm về nội dung của mình. Kho giáo trình của Moov do Moov soạn.",
+        "s1Body": "Moov App là nền tảng để trung tâm tự tạo app học cho học sinh. Moov Park Holdings (Moov) vận hành nền tảng; bài học trong app do từng trung tâm soạn và chịu trách nhiệm về nội dung của mình. Mẫu khoá học do Moov soạn.",
         "s2Title": "2. Tài khoản và mã thẻ",
         "s2Body": "Học sinh đăng nhập bằng mã OTP gửi về email, không cần mật khẩu.\n\nMỗi mã thẻ do trung tâm phát và mở một khoá học trong thời hạn trung tâm chọn khi tạo lô (1, 3, 6, 9 hoặc 12 tháng). Mã đã kích hoạt gắn với tài khoản của học sinh. Hết hạn thì nhập mã mới của cùng khoá học để học tiếp, tiến độ và điểm được giữ nguyên.",
         "s3Title": "3. Thiết bị",
@@ -4451,8 +4556,8 @@
       "ops4Body": "Giữ học sinh quay lại mỗi ngày. Bảng xếp hạng tuần bật hoặc tắt theo trung tâm.",
       "ops5Title": "Nạp credit qua VNPAY",
       "ops5Body": "Thanh toán online, credit cộng vào ví ngay sau khi VNPAY xác nhận.",
-      "ops6Title": "Kho giáo trình Moov",
-      "ops6Body": "Thêm khoá học có sẵn của Moov vào app, phát mã như khoá tự soạn."
+      "ops6Title": "Mẫu khoá học",
+      "ops6Body": "Chọn khung khoá học Moov soạn sẵn, điền bài hoặc nhờ AI điền, rồi phát mã như khoá tự soạn."
     },
     "offline": {
       "codeTitle": "Vào học bằng QR trên thẻ",

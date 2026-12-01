@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.moovpark.moovapp.content.CourseOutlines;
+import com.moovpark.moovapp.content.CourseTemplates;
 import com.moovpark.moovapp.content.StudioDrafts;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.PlatformSettings;
@@ -78,10 +80,11 @@ class StudioCourseService {
     private final AiGateway gateway;
     private final StudioDrafts drafts;
     private final StudioJobService jobs;
+    private final CourseTemplates templates;
     private final TransactionTemplate tx;
 
     StudioCourseService(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, RateLimiter limiter, AuditLog audit, AiGateway gateway, StudioDrafts drafts, StudioJobService jobs,
-                        TransactionTemplate tx) {
+                        CourseTemplates templates, TransactionTemplate tx) {
         this.jdbc = jdbc;
         this.json = json;
         this.settings = settings;
@@ -90,6 +93,7 @@ class StudioCourseService {
         this.gateway = gateway;
         this.drafts = drafts;
         this.jobs = jobs;
+        this.templates = templates;
         this.tx = tx;
     }
 
@@ -173,6 +177,39 @@ class StudioCourseService {
         }
         limiter.check(RateLimiter.key("ai-studio-course:center", centerId.toString()), settings.getInt("ai.studio_course_jobs_per_day"), DAY);
 
+        Plan plan = plan(outline);
+        ArrayNode items = plan.items();
+        ArrayNode lessons = plan.lessons();
+        ObjectNode params = json.createObjectNode();
+        for (String key : List.of("subject", "level", "learnerAge", "instructionLanguage", "contentLanguage", "instructions")) {
+            params.set(key, p.path(key));
+        }
+        params.set("outline", outline);
+        params.set("lessons", lessons);
+        int total = plan.total();
+        UUID id;
+        try {
+            id = tx.execute(status -> {
+                // Câu chiếm: hai lần bấm đồng thời chỉ một bên đánh dấu được dàn bài.
+                int marked = jdbc.sql("UPDATE ai_studio_jobs SET params = params || '{\"used\": true}'::jsonb, source_text = NULL WHERE id = :id AND center_id = :center AND params->'used' IS NULL")
+                        .param("id", outlineJobId).param("center", centerId).update();
+                if (marked == 0) {
+                    throw new ApiException(HttpStatus.CONFLICT, "OUTLINE_USED", "Dàn bài này đã dùng để tạo khoá. Hãy lập dàn bài mới.");
+                }
+                return insertRow(centerId, staffId, "COURSE", null, params, row.source(), json.createObjectNode().set("items", items), "ai.studio_course_generate",
+                        Map.of("outlineJobId", outlineJobId.toString(), "activities", total));
+            });
+        } catch (DuplicateKeyException e) {
+            throw StudioJobService.inProgress();
+        }
+        return get(centerId, id);
+    }
+
+    /** Danh sách bài tập (để worker sinh từng bài) và thông tin từng bài học, dựng từ dàn bài đã kiểm. */
+    private record Plan(ArrayNode items, ArrayNode lessons, int total) {
+    }
+
+    private Plan plan(ObjectNode outline) {
         ArrayNode items = json.createArrayNode();
         ArrayNode lessons = json.createArrayNode();
         int index = 0;
@@ -190,25 +227,85 @@ class StudioCourseService {
                 slot++;
             }
         }
-        ObjectNode params = json.createObjectNode();
-        for (String key : List.of("subject", "level", "learnerAge", "instructionLanguage", "contentLanguage", "instructions")) {
-            params.set(key, p.path(key));
+        return new Plan(items, lessons, index);
+    }
+
+    /**
+     * "Nhờ AI điền theo mẫu" (C2): tạo thẳng job COURSE từ khung của một mẫu đã xuất bản (hoặc khung giáo viên đã sửa), không cần job OUTLINE và không có chữ nguồn. Giữ đủ cổng của
+     * {@link #requestContent}: AI bật, một job một lúc, {@code ai.studio_course_jobs_per_day}, {@code ai.studio_course_max_activities}. AI chỉ sinh được năm dạng bài ({@link StudioJobService#TYPES}):
+     * gợi ý loại khác bị tách ra, KHÔNG sinh, và nằm lại ở khoá nháp làm gợi ý "Làm theo mẫu" cho giáo viên tự soạn. Thế giới, ngôn ngữ dạy và cấp độ lấy từ mẫu.
+     *
+     * @param edited khung đã sửa (cùng hình với {@code outline} của mẫu), null là dùng khung gốc
+     * @throws ApiException 503 {@code AI_OFF}; 404 {@code TEMPLATE_NOT_FOUND}; 400 {@code OUTLINE_INVALID}, {@code OUTLINE_TOO_LARGE}; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code RATE_LIMITED}
+     */
+    CourseJob requestFromTemplate(UUID centerId, UUID staffId, UUID templateId, JsonNode edited) {
+        requireAi();
+        CourseTemplates.Template template = templates.published(templateId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "TEMPLATE_NOT_FOUND", "Không tìm thấy mẫu khoá học."));
+        JsonNode source = edited == null || edited.isNull() ? template.outline() : edited;
+        int max = settings.getInt("ai.studio_course_max_activities");
+        ObjectNode all;
+        try {
+            // Làm sạch với mọi loại bài (khung có thể gợi ý cả loại AI không sinh được), rồi tách; tên và mô tả của khoá luôn là của mẫu.
+            ObjectNode raw = source.isObject() ? ((ObjectNode) source).deepCopy() : json.createObjectNode();
+            raw.put("title", template.title());
+            raw.set("description", template.outline().path("description"));
+            all = CourseOutlines.normalize(json, raw, CourseOutlines.ALL_TYPES, CourseOutlines.MAX_LESSONS * CourseOutlines.MAX_PER_LEVEL, false);
+        } catch (CourseOutlines.Invalid e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, e.code(), e.getMessage());
         }
+        ArrayNode leftovers = json.createArrayNode();
+        for (JsonNode module : all.path("modules")) {
+            for (JsonNode lesson : module.path("lessons")) {
+                ArrayNode keep = json.createArrayNode();
+                ArrayNode rest = leftovers.addArray();
+                for (JsonNode entry : lesson.path("plan")) {
+                    (StudioJobService.TYPES.contains(entry.path("type").asText()) ? keep : rest).add(entry);
+                }
+                ((ObjectNode) lesson).set("plan", keep);
+            }
+        }
+        ObjectNode outline;
+        boolean anyAi = false;
+        for (JsonNode module : all.path("modules")) {
+            for (JsonNode lesson : module.path("lessons")) {
+                anyAi |= !lesson.path("plan").isEmpty();
+            }
+        }
+        if (!anyAi) {
+            // Khung chỉ gợi ý loại AI không soạn được (bài đọc, bài viết, lập trình...): nói rõ thay vì "cần ít nhất một bài tập".
+            throw new ApiException(HttpStatus.BAD_REQUEST, "TEMPLATE_NO_AI_ACTIVITIES", "Mẫu này không có gợi ý bài tập nào AI soạn được.");
+        }
+        try {
+            outline = CourseOutlines.normalize(json, all, StudioJobService.TYPES, max);
+        } catch (CourseOutlines.Invalid e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, e.code(), e.getMessage());
+        }
+        if (jobs.active(centerId)) {
+            throw StudioJobService.inProgress();
+        }
+        limiter.check(RateLimiter.key("ai-studio-course:center", centerId.toString()), settings.getInt("ai.studio_course_jobs_per_day"), DAY);
+
+        Plan plan = plan(outline);
+        ObjectNode params = json.createObjectNode();
+        String level = template.levels().isEmpty() ? null : template.levels().get(0);
+        params.put("subject", template.title().length() > 60 ? template.title().substring(0, 60) : template.title());
+        if (level != null) {
+            params.put("level", level.length() > 20 ? level.substring(0, 20) : level);
+        }
+        params.put("instructionLanguage", template.teachingLanguage());
+        params.put("contentLanguage", template.teachingLanguage());
         params.set("outline", outline);
-        params.set("lessons", lessons);
-        int total = index;
+        params.set("lessons", plan.lessons());
+        // Thế giới, cấp độ của mẫu và gợi ý còn lại cho `apply` (fromCourseJob).
+        ObjectNode fromTemplate = params.putObject("template");
+        fromTemplate.put("id", templateId.toString()).put("world", template.world());
+        template.levels().forEach(l -> fromTemplate.withArray("levels").add(l));
+        params.set("templatePlans", leftovers);
         UUID id;
         try {
-            id = tx.execute(status -> {
-                // Câu chiếm: hai lần bấm đồng thời chỉ một bên đánh dấu được dàn bài.
-                int marked = jdbc.sql("UPDATE ai_studio_jobs SET params = params || '{\"used\": true}'::jsonb, source_text = NULL WHERE id = :id AND center_id = :center AND params->'used' IS NULL")
-                        .param("id", outlineJobId).param("center", centerId).update();
-                if (marked == 0) {
-                    throw new ApiException(HttpStatus.CONFLICT, "OUTLINE_USED", "Dàn bài này đã dùng để tạo khoá. Hãy lập dàn bài mới.");
-                }
-                return insertRow(centerId, staffId, "COURSE", null, params, row.source(), json.createObjectNode().set("items", items), "ai.studio_course_generate",
-                        Map.of("outlineJobId", outlineJobId.toString(), "activities", total));
-            });
+            id = tx.execute(status -> insertRow(centerId, staffId, "COURSE", null, params, null, json.createObjectNode().set("items", plan.items()), "ai.studio_course_from_template",
+                    Map.of("templateId", templateId.toString(), "activities", plan.total())));
         } catch (DuplicateKeyException e) {
             throw StudioJobService.inProgress();
         }
@@ -372,12 +469,21 @@ class StudioCourseService {
         for (JsonNode module : p.path("outline").path("modules")) {
             List<StudioDrafts.LessonDraft> lessons = new ArrayList<>();
             for (JsonNode lesson : module.path("lessons")) {
-                lessons.add(new StudioDrafts.LessonDraft(lesson.path("title").asText(), "STANDARD", null, byLesson.getOrDefault(lessonIndex++, List.of())));
+                // Job dựng từ mẫu (C2): gợi ý còn lại là các bài AI không soạn được (dạng ngoài năm dạng AI), để giáo viên tự làm trong Studio.
+                JsonNode leftover = p.path("templatePlans").path(lessonIndex);
+                lessons.add(new StudioDrafts.LessonDraft(lesson.path("title").asText(), "STANDARD", null, leftover.isArray() ? leftover : null,
+                        byLesson.getOrDefault(lessonIndex++, List.of())));
             }
             modules.add(new StudioDrafts.ModuleDraft(module.path("title").asText(), lessons));
         }
-        List<String> levels = p.path("level").isTextual() ? List.of(p.path("level").asText()) : List.of();
-        return new StudioDrafts.CourseDraft(p.path("outline").path("title").asText(), p.path("outline").path("description").asText(null), p.path("contentLanguage").asText("en"), levels, null, modules);
+        List<String> levels = new ArrayList<>();
+        if (p.path("template").path("levels").isArray()) {
+            p.path("template").path("levels").forEach(l -> levels.add(l.asText()));
+        } else if (p.path("level").isTextual()) {
+            levels.add(p.path("level").asText());
+        }
+        String world = p.path("template").path("world").asText(null);
+        return new StudioDrafts.CourseDraft(p.path("outline").path("title").asText(), p.path("outline").path("description").asText(null), p.path("contentLanguage").asText("en"), levels, world, modules);
     }
 
     private StudioDrafts.CourseDraft fromTranslateJob(JsonNode p, JsonNode result, int[] counts) {
@@ -400,7 +506,7 @@ class StudioCourseService {
                     }
                 }
                 lessons.add(new StudioDrafts.LessonDraft(lesson.path("title").asText(), lesson.path("kind").asText("STANDARD"),
-                        lesson.path("timeLimitMinutes").isInt() ? lesson.path("timeLimitMinutes").asInt() : null, activities));
+                        lesson.path("timeLimitMinutes").isInt() ? lesson.path("timeLimitMinutes").asInt() : null, null, activities));
             }
             modules.add(new StudioDrafts.ModuleDraft(module.path("title").asText(), lessons));
         }

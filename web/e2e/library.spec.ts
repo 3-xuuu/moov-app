@@ -33,35 +33,38 @@ async function publishMoovCourse(page: Page, title: string): Promise<string> {
   return course.id;
 }
 
-test('kho Moov: MOOV đưa khoá vào kho, trung tâm xem trước, thêm vào app, phát mã khoá kho, gỡ khỏi app', async ({ page, browser }) => {
+test('khoá kho cũ (C2: Kho Moov đã thay bằng Mẫu khoá học, api giữ nguyên): xem trước, thêm vào app, phát mã khoá kho, gỡ khỏi app', async ({ page, browser }) => {
   const title = `Cambridge Starters ${unique('k')}`;
   await signInAsMoovAdmin(page);
   const courseId = await publishMoovCourse(page, title);
 
-  // MOOV: nút "Đưa vào kho" ở Studio của khoá đã xuất bản; trung tâm MOOV không có mục Kho Moov.
-  await page.goto(`http://moov.app.localhost:3000/admin/courses/${courseId}`);
-  await expect(page.getByText('Khoá chưa ở kho.')).toBeVisible();
-  await page.getByRole('button', { name: 'Đưa vào kho' }).click();
-  await expect(page.getByRole('button', { name: 'Rút khỏi kho' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Kho Moov' })).toHaveCount(0);
-  // Mở thẳng /admin/library ở trung tâm MOOV: chỉ xem, không có nút thêm vào app.
-  await page.goto('http://moov.app.localhost:3000/admin/library');
-  await expect(page.getByRole('listitem').filter({ hasText: title })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Thêm vào app' })).toHaveCount(0);
+  // C2: giao diện "Đưa vào kho" và danh sách Kho Moov đã gỡ (thay bằng Mẫu khoá học); api vẫn đưa khoá vào kho cho dữ liệu cũ.
+  const moovOrigin = 'http://moov.app.localhost:3000';
+  const setListed = async (listed: boolean) => {
+    const res = await page.request.put(`${moovOrigin}/api/admin/courses/${courseId}/library`, { headers: { Origin: moovOrigin }, data: { listed } });
+    expect(res.ok(), `library: ${res.status()} ${await res.text()}`).toBeTruthy();
+  };
+  await setListed(true);
+  // Trung tâm MOOV không có mục Mẫu khoá học (mẫu soạn ở khu Moov admin) và Studio có "Tạo mẫu từ khoá này".
+  await page.goto(`${moovOrigin}/admin/courses/${courseId}`);
+  await expect(page.getByRole('link', { name: 'Mẫu khoá học' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Tạo mẫu' })).toHaveAttribute('href', new RegExp(`/moov-admin/templates/new\\?fromCourse=${courseId}$`));
+  await expect(page.getByRole('button', { name: 'Đưa vào kho' })).toHaveCount(0);
+  // Trung tâm MOOV không có thẻ "Bắt đầu" (không có credit, mã hay mẫu khoá học nên các bước không bao giờ xong).
+  await page.goto(`${moovOrigin}/admin`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Bắt đầu' })).toHaveCount(0);
 
-  // Trung tâm khác: thẻ khoá có thế giới, số bài; chưa thêm.
+  // Trung tâm khác: mở thẳng trang khoá kho (danh sách Kho Moov đã chuyển sang Mẫu khoá học).
   const owner = await (await browser.newContext({ locale: 'vi-VN', viewport: page.viewportSize() ?? undefined })).newPage();
   const center = await ownerOfNewCenter(owner);
   grantCredits(center.slug, 10);
   await owner.goto(adminUrl(center.slug, '/library'));
-  await expect(owner.getByRole('heading', { level: 1, name: 'Kho giáo trình Moov' })).toBeVisible();
-  const card = owner.getByRole('listitem').filter({ hasText: title });
-  await expect(card.getByText('Rừng Phiêu Lưu')).toBeVisible();
-  await expect(card.getByText('1 bài · 0 đề thi')).toBeVisible();
+  await expect(owner).toHaveURL(/\/admin\/templates$/);
+  await owner.goto(adminUrl(center.slug, `/library/${courseId}`));
+  await expect(owner.getByRole('heading', { level: 1, name: title })).toBeVisible();
 
   // Xem trước: sườn khoá, rồi một bài như học sinh thấy, không có đáp án.
-  await card.getByRole('link', { name: `Xem trước ${title}` }).click();
-  await expect(owner.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await expect(owner.getByText('Unit 1 · Animals')).toBeVisible();
   const lessonResponse = owner.waitForResponse((res) => /\/api\/admin\/library\/[0-9a-f-]+\/lessons\//.test(res.url()));
   await owner.getByRole('link', { name: 'Xem trước Farm animals' }).click();
@@ -98,9 +101,7 @@ test('kho Moov: MOOV đưa khoá vào kho, trung tâm xem trước, thêm vào a
 
   // MOOV rút khoá khỏi kho (cũng là dọn, để kho của DB dev không dài ra): trung tâm đã gỡ vẫn xem được nhưng không được mời
   // thêm lại (api sẽ 404).
-  await page.goto(`http://moov.app.localhost:3000/admin/courses/${courseId}`);
-  await page.getByRole('button', { name: 'Rút khỏi kho' }).click();
-  await expect(page.getByRole('button', { name: 'Đưa vào kho' })).toBeVisible();
+  await setListed(false);
   await owner.reload();
   await expect(owner.getByText('Moov đã rút khoá này khỏi kho')).toBeVisible();
   await expect(owner.getByRole('button', { name: 'Thêm vào app' })).toHaveCount(0);

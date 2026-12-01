@@ -1,9 +1,11 @@
 package com.moovpark.moovapp.report.internal;
 
 import com.moovpark.moovapp.center.CenterAccess;
+import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.code.CenterCodeStats;
 import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.CourseCatalog;
+import com.moovpark.moovapp.credit.CreditQuery;
 import com.moovpark.moovapp.learning.StudentReports;
 import com.moovpark.moovapp.staff.CenterRole;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -62,7 +64,16 @@ class CenterOverviewController {
      * @param today              hôm nay theo lịch của TRUNG TÂM (không theo trình duyệt: số liệu tháng và tuần tính theo múi giờ trung tâm)
      * @param unpublishedCourses số khoá của trung tâm có thay đổi chưa xuất bản
      */
-    record CenterOverview(LocalDate today, CenterOverviewCodes codes, CenterOverviewStudents students, List<CenterOverviewWeek> weeks, List<CenterOverviewCourse> topCourses, long unpublishedCourses) {
+    record CenterOverview(LocalDate today, CenterOverviewCodes codes, CenterOverviewStudents students, List<CenterOverviewWeek> weeks, List<CenterOverviewCourse> topCourses, long unpublishedCourses,
+                          CenterOnboarding onboarding) {
+    }
+
+    /**
+     * Thẻ "Bắt đầu" cho trung tâm mới (C2): mỗi bước đã làm xong hay chưa, tính từ dữ liệu thật. Bước "đã chia sẻ link hay QR app" không có ở đây: web lưu ở máy.
+     *
+     * @param hasCourse có khoá riêng; @param published đã xuất bản; @param hasLogo đã có logo; @param funded đã nạp credit hoặc đang có số dư; @param hasBatch đã tạo lô mã
+     */
+    record CenterOnboarding(boolean hasCourse, boolean published, boolean hasLogo, boolean funded, boolean hasBatch) {
     }
 
     private final CenterAccess access;
@@ -70,13 +81,17 @@ class CenterOverviewController {
     private final StudentEnrollments enrollments;
     private final StudentReports reports;
     private final CourseCatalog catalog;
+    private final CenterLookup centers;
+    private final CreditQuery credit;
 
-    CenterOverviewController(CenterAccess access, CenterCodeStats codes, StudentEnrollments enrollments, StudentReports reports, CourseCatalog catalog) {
+    CenterOverviewController(CenterAccess access, CenterCodeStats codes, StudentEnrollments enrollments, StudentReports reports, CourseCatalog catalog, CenterLookup centers, CreditQuery credit) {
         this.access = access;
         this.codes = codes;
         this.enrollments = enrollments;
         this.reports = reports;
         this.catalog = catalog;
+        this.centers = centers;
+        this.credit = credit;
     }
 
     @GetMapping
@@ -102,7 +117,15 @@ class CenterOverviewController {
                 new CenterOverviewCodes(code.issuedThisMonth(), code.issuedLastMonth(), code.activatedThisMonth(), code.unsent()),
                 new CenterOverviewStudents(learners.learning(), learners.newcomers()),
                 code.weeks().stream().map(w -> new CenterOverviewWeek(w.weekStart(), w.issued(), w.activated())).toList(),
-                topCourses, catalog.countUnpublished(centerId));
+                topCourses, catalog.countUnpublished(centerId), onboarding(centerId));
+    }
+
+    /** Năm câu truy vấn cố định, không phụ thuộc cỡ trung tâm. */
+    private CenterOnboarding onboarding(UUID centerId) {
+        CourseCatalog.OwnCourses courses = catalog.ownCourses(centerId);
+        CenterLookup.Brand brand = centers.brands(List.of(centerId)).get(centerId);
+        boolean funded = credit.issuing(centerId).map(i -> i.balance() > 0).orElse(false) || credit.ledger(centerId, CreditQuery.EntryType.TOPUP, 1, 0).total() > 0;
+        return new CenterOnboarding(courses.hasCourse(), courses.hasPublished(), brand != null && brand.logoUrl() != null, funded, codes.hasBatch(centerId));
     }
 
     /** Trung bình (bài đã làm / tổng bài) trên học sinh còn hạn của khoá. Null khi khoá chưa có bài tập hoặc chưa có học sinh. */

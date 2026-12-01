@@ -32,8 +32,8 @@ final class CenterSlugs {
 
     /** Phần gốc của slug: 3 tới 30 ký tự, đúng định dạng, không phải từ cấm. */
     static String base(String centerName) {
-        String folded = MARKS.matcher(Normalizer.normalize(centerName, Normalizer.Form.NFD)).replaceAll("")
-                .replace('đ', 'd').replace('Đ', 'd').toLowerCase(Locale.ROOT);
+        String folded = transliterate(MARKS.matcher(Normalizer.normalize(centerName, Normalizer.Form.NFD)).replaceAll("")
+                .replace('đ', 'd').replace('Đ', 'd').toLowerCase(Locale.ROOT));
         String slug = trimDashes(NON_ALNUM.matcher(folded).replaceAll("-"));
         if (slug.startsWith(TRUNG_TAM) && trimDashes(slug.substring(TRUNG_TAM.length())).length() >= MIN) {
             slug = trimDashes(slug.substring(TRUNG_TAM.length()));
@@ -65,6 +65,11 @@ final class CenterSlugs {
             out.append(ALPHABET.charAt(RANDOM.nextInt(ALPHABET.length())));
         }
         return out.toString();
+    }
+
+    /** Chữ Latin không tách được thành chữ cái và dấu (NFD không động tới): không có bước này chúng thành dấu gạch và cắt đôi từ ("Łódź" → "odz", "Søren" → "s-ren"). */
+    private static String transliterate(String lower) {
+        return lower.replace("ł", "l").replace("ø", "o").replace("æ", "ae").replace("œ", "oe").replace("ß", "ss").replace("ı", "i").replace("þ", "th").replace("ð", "d");
     }
 
     private static String trimDashes(String s) {

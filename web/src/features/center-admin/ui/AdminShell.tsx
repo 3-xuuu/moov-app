@@ -16,10 +16,10 @@ import { useAdminSession, type CenterRole } from './AdminContext';
 import { useIssueOptions } from './issueOptions';
 
 /** Mỗi mục là một màn hình riêng. `minRole`: vai trò thấp nhất thấy mục này (api vẫn kiểm tra lại). */
-/** `centersOnly`: không hiện ở trung tâm MOOV (kho giáo trình: nó soạn khoá kho, không thêm khoá kho vào app). */
+/** `centersOnly`: không hiện ở trung tâm MOOV (mẫu khoá học do Moov admin soạn ở khu Moov admin, trung tâm MOOV không dùng mẫu). */
 type NavItem = {
   href: string;
-  label: 'overview' | 'courses' | 'library' | 'media' | 'codes' | 'students' | 'writings' | 'teachers' | 'wallet' | 'branding' | 'directory';
+  label: 'overview' | 'courses' | 'templates' | 'media' | 'codes' | 'students' | 'writings' | 'teachers' | 'wallet' | 'branding' | 'directory';
   icon: () => ReactNode;
   minRole: CenterRole;
   centersOnly?: boolean;
@@ -28,7 +28,7 @@ type NavItem = {
 const NAV: NavItem[] = [
   { href: '/admin', label: 'overview', icon: HomeIcon, minRole: 'TEACHER' },
   { href: '/admin/courses', label: 'courses', icon: BookIcon, minRole: 'TEACHER' },
-  { href: '/admin/library', label: 'library', icon: LibraryIcon, minRole: 'TEACHER', centersOnly: true },
+  { href: '/admin/templates', label: 'templates', icon: LibraryIcon, minRole: 'TEACHER', centersOnly: true },
   { href: '/admin/codes', label: 'codes', icon: TicketIcon, minRole: 'TEACHER' },
   { href: '/admin/students', label: 'students', icon: StudentIcon, minRole: 'TEACHER', centersOnly: true },
   { href: '/admin/exam-writings', label: 'writings', icon: ListIcon, minRole: 'TEACHER', centersOnly: true },

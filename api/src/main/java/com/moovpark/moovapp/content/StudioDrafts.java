@@ -49,7 +49,8 @@ public class StudioDrafts {
     public record ActivityDraft(String type, String title, Integer points, String section, boolean hintEnabled, JsonNode content) {
     }
 
-    public record LessonDraft(String title, String kind, Integer timeLimitMinutes, List<ActivityDraft> activities) {
+    /** @param plan gợi ý của mẫu khoá học ({@code [{type, topic}]}, đã qua {@link CourseOutlines#normalize}); null nếu không có */
+    public record LessonDraft(String title, String kind, Integer timeLimitMinutes, JsonNode plan, List<ActivityDraft> activities) {
     }
 
     public record ModuleDraft(String title, List<LessonDraft> lessons) {

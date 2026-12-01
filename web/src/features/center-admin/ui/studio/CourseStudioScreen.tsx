@@ -9,6 +9,8 @@ import { Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { PlanetArt } from '@/shared/ui/PlanetArt';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
+import { platformUrl } from '@/shared/urls';
+import { useOrigin } from '@/shared/useOrigin';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { WORLDS, worldOfCourse } from '@/shared/worlds';
@@ -29,6 +31,9 @@ const TITLE_MAX = 200;
  */
 export function CourseStudioScreen({ courseId }: { courseId: string }) {
   const session = useAdminSession();
+  const origin = useOrigin();
+  // Khu Moov admin nằm ở trang Moov, khác host với Studio của trung tâm MOOV (null lúc render ở server: chưa hiện nút).
+  const templateHref = origin ? platformUrl(origin, `/moov-admin/templates/new?fromCourse=${courseId}`) : null;
   const t = useTranslations('centerAdmin.studio');
   const tCommon = useTranslations('common');
   const tWorld = useTranslations('student.worlds');
@@ -219,22 +224,18 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
-          {/* Chỉ chủ trung tâm MOOV đưa khoá vào kho, và chỉ khoá đã xuất bản (api: LIBRARY_MOOV_ONLY, COURSE_NOT_PUBLISHED). */}
-          {session.isMoov && session.role === 'OWNER' && tree.publishedVersion != null ? (
-            <section aria-labelledby="library-title" className="flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-5">
+          {/* Trung tâm MOOV (C2): thay "Đưa vào kho". Khung của khoá thành mẫu khoá học ở khu Moov admin (nhân viên Moov sửa rồi xuất bản ở đó). */}
+          {session.isMoov && session.role === 'OWNER' && templateHref ? (
+            <section aria-labelledby="template-title" className="flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-5">
               <div className="min-w-0 flex-1">
-                <h2 id="library-title" className="font-semibold">
-                  {t('library.title')}
+                <h2 id="template-title" className="font-semibold">
+                  {t('template.title')}
                 </h2>
-                <p className="mt-0.5 text-sm text-muted">{tree.library ? t('library.listed') : t('library.notListed')}</p>
+                <p className="mt-0.5 text-sm text-muted">{t('template.hint')}</p>
               </div>
-              <Button
-                variant={tree.library ? 'secondary' : 'primary'}
-                disabled={busy}
-                onClick={() => run(() => api.put<CourseTree>(`/api/admin/courses/${courseId}/library`, { listed: !tree.library }))}
-              >
-                {tree.library ? t('library.unlist') : t('library.list')}
-              </Button>
+              <a href={templateHref} className="inline-flex h-10 items-center justify-center rounded-[var(--radius-control)] bg-primary px-4 text-sm font-medium text-white hover:bg-black">
+                {t('template.create')}
+              </a>
             </section>
           ) : null}
 
