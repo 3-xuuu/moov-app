@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.code.internal;
 
+import com.moovpark.moovapp.shared.AppUrls;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.web.ClientIp;
@@ -23,12 +24,14 @@ class CodeLookupController {
 
     private static final String SETTING_LOOKUPS_PER_MINUTE = "code.lookups_per_minute";
 
+    private final AppUrls urls;
     private final ActivationService activation;
     private final RateLimiter limiter;
     private final ClientIp clientIp;
     private final PlatformSettings settings;
 
-    CodeLookupController(ActivationService activation, RateLimiter limiter, ClientIp clientIp, PlatformSettings settings) {
+    CodeLookupController(ActivationService activation, RateLimiter limiter, ClientIp clientIp, PlatformSettings settings, AppUrls urls) {
+        this.urls = urls;
         this.activation = activation;
         this.limiter = limiter;
         this.clientIp = clientIp;
@@ -39,12 +42,14 @@ class CodeLookupController {
     record LookupRequest(@NotBlank @Size(max = 40) String code) {
     }
 
-    record LookupResult(String slug) {
+    /** @param origin origin của app học sinh của trung tâm giữ mã (không có / cuối): tên miền riêng đã xác minh nếu có, không thì subdomain; web ghép /activate?code=... vào */
+    record LookupResult(String slug, String origin) {
     }
 
     @PostMapping("/api/public/codes/lookup")
     LookupResult lookup(@Valid @RequestBody LookupRequest request, HttpServletRequest http) {
         limiter.check(RateLimiter.key("code-lookup:ip", clientIp.of(http)), settings.getInt(SETTING_LOOKUPS_PER_MINUTE), Duration.ofMinutes(1));
-        return new LookupResult(activation.centerSlugOf(request.code()));
+        String slug = activation.centerSlugOf(request.code());
+        return new LookupResult(slug, urls.studentOrigin(slug));
     }
 }

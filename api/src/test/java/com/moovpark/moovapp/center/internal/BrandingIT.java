@@ -377,6 +377,16 @@ class BrandingIT {
     }
 
     /** Trống là mặc định cho MỌI trường (không chỉ lời chào và linh vật): client đặt lại bằng chuỗi rỗng không bị 400. */
+    /** Thân thiếu hideMoovBadge là client cũ (tab mở từ trước deploy): 400, thương hiệu đang có KHÔNG bị xoá. */
+    @Test
+    void aBodyWithoutTheNewFieldsIsRefusedInsteadOfWipingTheBranding() throws Exception {
+        update(ownerA, HOST_A, full(",\"accentColor\":\"#ff8800\",\"hideMoovBadge\":true")).andExpect(status().isOk());
+
+        mvc.perform(put("/api/admin/branding").header("X-Forwarded-Host", HOST_A).header("Origin", ORIGIN).cookie(ownerA).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"appName\":\"Chỉ đổi tên\"}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        assertThat(jdbc.queryForObject("SELECT accent_color = '#ff8800' AND hide_moov_badge FROM centers WHERE id = ?", Boolean.class, centerA)).isTrue();
+    }
+
     @Test
     void emptyStringsResetEveryFieldLikeNull() throws Exception {
         update(ownerA, HOST_A, full(",\"accentColor\":\"#ff8800\",\"backgroundColor\":\"#fff8ee\",\"font\":\"Nunito\",\"cornerStyle\":\"SQUARE\",\"greeting\":\"Xin chào\",\"mascot\":\"robot\""))
@@ -486,6 +496,10 @@ class BrandingIT {
     }
 
     private ResultActions update(Cookie cookie, String host, String body) throws Exception {
+        // Thân PUT phải đủ các trường (hideMoovBadge bắt buộc): các test không quan tâm tới nó được thêm giá trị mặc định.
+        if (!body.contains("hideMoovBadge")) {
+            body = body.equals("{}") ? "{\"hideMoovBadge\":false}" : "{\"hideMoovBadge\":false," + body.substring(1);
+        }
         return mvc.perform(put("/api/admin/branding").header("X-Forwarded-Host", host).header("Origin", ORIGIN).cookie(cookie)
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }

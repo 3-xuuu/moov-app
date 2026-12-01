@@ -52,6 +52,8 @@ class SecurityConfig {
                 new AntPathRequestMatcher("/api/auth/set-password"),
                 new AntPathRequestMatcher("/api/auth/accept-invite"),
                 new AntPathRequestMatcher("/api/public/**"),
+                // Câu hỏi `ask` của Caddy cho tên miền riêng (C5): ngoài /api nên không tới từ internet, và controller tự chặn nguồn không nội bộ.
+                new AntPathRequestMatcher("/internal/domains/ask"),
                 new AntPathRequestMatcher("/v3/api-docs/**"));
     }
 

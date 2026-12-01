@@ -1,6 +1,8 @@
 package com.moovpark.moovapp.student.internal;
 
 import com.moovpark.moovapp.shared.MoovAppProperties;
+import com.moovpark.moovapp.shared.tenant.CurrentTenant;
+import com.moovpark.moovapp.shared.tenant.Tenant;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -35,10 +37,23 @@ class StudentCookies {
 
     private final StudentProperties properties;
     private final String domain;
+    private final CurrentTenant tenant;
 
-    StudentCookies(StudentProperties properties, MoovAppProperties app) {
+    StudentCookies(StudentProperties properties, MoovAppProperties app, CurrentTenant tenant) {
         this.properties = properties;
         this.domain = app.appDomain();
+        this.tenant = tenant;
+    }
+
+    /**
+     * {@code Domain} của cookie: tên miền gốc trên trang Moov và subdomain trung tâm (dùng chung giữa các trung tâm), KHÔNG đặt trên tên miền riêng của trung tâm (C5): trình duyệt từ chối
+     * cookie có Domain khác host, và dù được cũng không nên (cookie chỉ thuộc đúng host đó). Xoá cookie cũng theo cùng quy tắc, nếu không cookie không bị xoá.
+     */
+    private String cookieDomain() {
+        String host = tenant.host();
+        boolean underMoov = host == null || host.equals(domain) || host.endsWith("." + domain);
+        // Chỉ host riêng ĐÃ XÁC MINH của một trung tâm mới bỏ Domain; host khác (gọi thẳng container, test) giữ hành vi cũ.
+        return !underMoov && tenant.get() instanceof Tenant.Center ? null : domain;
     }
 
     void writeSession(HttpServletResponse response, String accessToken, String refreshToken) {
@@ -92,7 +107,7 @@ class StudentCookies {
                 .httpOnly(true)
                 .secure(properties.cookieSecure())
                 .sameSite("Lax")
-                .domain(domain)
+                .domain(cookieDomain())
                 .path(path)
                 .maxAge(maxAge)
                 .build();

@@ -88,6 +88,10 @@ class ProductionConfigGuard {
         if ("http".equalsIgnoreCase(value("moovapp.stock.mode")) && value("moovapp.stock.pixabay-key").isEmpty()) {
             problems.add("moovapp.stock.mode=http thiếu MOOVAPP_PIXABAY_KEY");
         }
+        // Tên miền riêng (C5): bỏ kiểm DNS là cho ai cũng "xác minh" được tên miền của người khác (rồi Caddy xin chứng chỉ và app học sinh chạy trên host đó). Chỉ dev và test.
+        if (env.getProperty("moovapp.domains.skip-dns-check", Boolean.class, false) && !env.getProperty("moovapp.allow-log-senders", Boolean.class, false)) {
+            problems.add("moovapp.domains.skip-dns-check=true bỏ kiểm DNS của tên miền riêng: ai cũng nhận được tên miền của người khác");
+        }
         // Web push (B26): khoá VAPID là cặp có sẵn trong git (application-dev.yml, test) thì ai cũng ký được thư đẩy "của Moov"; thiếu một nửa cặp thì thông báo
         // tắt lặng lẽ. Cả hai trống là chủ ý (chưa bật web push).
         boolean vapidPublic = !value("moovapp.push.vapid-public-key").isEmpty();

@@ -37,6 +37,33 @@ class TenantResolverTest {
         assertThat(resolver.resolve(host)).isEqualTo(new Tenant.Unknown());
     }
 
+    /** Tên miền riêng (C5): chỉ host do {@link CustomHosts} trả, không bao giờ host dưới tên miền Moov, và host lạ vẫn Unknown. */
+    @Test
+    void aVerifiedCustomHostIsTheCenterButNeverAHostUnderMoovsDomain() {
+        CustomHosts hosts = new CustomHosts() {
+            @Override
+            public java.util.Optional<String> slugOf(String host) {
+                // Cố tình trả slug cho cả host dưới tên miền của Moov: resolver không được hỏi tới.
+                return java.util.Set.of("hocvien.bee.vn", "x.app.moovpark.com", "evil.com").contains(host) ? java.util.Optional.of("bee") : java.util.Optional.empty();
+            }
+
+            @Override
+            public java.util.Optional<String> hostOf(String slug) {
+                return java.util.Optional.empty();
+            }
+        };
+        org.springframework.beans.factory.support.DefaultListableBeanFactory beans = new org.springframework.beans.factory.support.DefaultListableBeanFactory();
+        beans.registerSingleton("customHosts", hosts);
+        TenantResolver custom = new TenantResolver(new MoovAppProperties("app.moovpark.com"), beans.getBeanProvider(CustomHosts.class));
+
+        assertThat(custom.resolve("hocvien.bee.vn")).isEqualTo(new Tenant.Center("bee"));
+        assertThat(custom.resolve("HOCVIEN.bee.vn")).isEqualTo(new Tenant.Center("bee"));
+        assertThat(custom.resolve("x.app.moovpark.com")).as("dưới tên miền Moov chỉ theo slug").isEqualTo(new Tenant.Unknown());
+        assertThat(custom.resolve("khac.bee.vn")).isEqualTo(new Tenant.Unknown());
+        assertThat(custom.resolve("app.moovpark.com")).isEqualTo(new Tenant.Platform());
+        assertThat(custom.resolve("anh-ngu-bee.app.moovpark.com")).isEqualTo(new Tenant.Center("anh-ngu-bee"));
+    }
+
     @Test
     void nullHostIsUnknown() {
         assertThat(resolver.resolve(null)).isEqualTo(new Tenant.Unknown());

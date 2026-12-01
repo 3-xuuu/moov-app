@@ -266,6 +266,10 @@ class MediaService {
             return new Imported(view(existing), false);
         }
         store.requireEditable(centerId);
+        // Hết chỗ rồi thì khỏi gọi Pixabay: mỗi lượt gọi tốn một phần ngân sách chung của khoá (trần chung mỗi phút) và băng thông, mà kết quả vẫn là hết quota.
+        if (store.usedBytes(centerId) >= store.quotaBytes()) {
+            throw quotaExceeded();
+        }
         StockPhotos.Photo photo;
         try {
             photo = stock.fetch(stockId, store.maxBytes(MediaSniffer.IMAGE));

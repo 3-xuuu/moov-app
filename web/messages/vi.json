@@ -236,7 +236,12 @@
     "INVALID_CORNER_STYLE": "Kiểu bo góc không hợp lệ.",
     "GREETING_INVALID": "Lời chào chưa hợp lệ: bỏ liên kết, số điện thoại hay nội dung không phù hợp.",
     "MASCOT_INVALID": "Linh vật không có trong danh sách.",
-    "STOCK_BUSY": "Kho ảnh Pixabay đang bận. Thử lại sau một phút."
+    "STOCK_BUSY": "Kho ảnh Pixabay đang bận. Thử lại sau một phút.",
+    "DOMAIN_INVALID": "Tên miền không hợp lệ. Nhập dạng hocvien.trungtam.vn, không kèm https:// hay đường dẫn, và không dùng tên miền của Moov.",
+    "DOMAIN_TAKEN": "Tên miền này đã được một trung tâm khác dùng.",
+    "DOMAIN_NOT_FOUND": "Trung tâm chưa đặt tên miền riêng.",
+    "DOMAIN_OFF": "Tên miền riêng chưa được bật.",
+    "DNS_UNAVAILABLE": "Chưa tra được DNS lúc này. Thử lại sau ít phút."
   },
   "platform": {
     "title": "Moov App",
@@ -4014,6 +4019,39 @@
       "prev": "Trang trước",
       "next": "Trang sau",
       "pageOf": "Trang {page}/{pages}"
+    },
+    "domain": {
+      "title": "Tên miền riêng",
+      "intro": "Cho học sinh vào app bằng tên miền của trung tâm (ví dụ hocvien.trungtam.vn) thay vì địa chỉ Moov. Cần tên miền bạn đã mua và quyền sửa DNS.",
+      "host": "Tên miền",
+      "hostHint": "Nhập dạng hocvien.trungtam.vn, không kèm https:// hay đường dẫn. Mỗi trung tâm một tên miền.",
+      "add": "Thêm tên miền",
+      "status": {
+        "PENDING": "Chờ xác minh",
+        "VERIFIED": "Đang chạy",
+        "LAPSED": "Tạm ngưng"
+      },
+      "verifiedNote": "Học sinh vào app bằng {host}. Các link mới trong email, mã QR và Excel của lô mã dùng tên miền này.",
+      "lapsedNote": "DNS không còn đúng nên tên miền đã tạm ngưng: học sinh vẫn vào được bằng địa chỉ Moov. Sửa lại bản ghi rồi bấm Kiểm tra.",
+      "stepsIntro": "Vào nơi quản lý DNS của tên miền và thêm hai bản ghi sau, rồi bấm \"Kiểm tra\" (DNS có thể mất vài phút đến vài giờ để cập nhật):",
+      "recordType": "Loại",
+      "recordName": "Tên",
+      "recordValue": "Giá trị",
+      "apexHint": "Tên miền gốc (như trungtam.vn) không đặt được CNAME nên dùng bản ghi A. Có nhiều IP thì thêm một bản ghi A cho mỗi IP.",
+      "cnameHint": "Nếu nhà cung cấp DNS đòi dạng đầy đủ, thêm dấu chấm cuối giá trị CNAME.",
+      "keepTxt": "Giữ bản ghi TXT sau khi xác minh: Moov kiểm lại mỗi 6 giờ và ngừng phục vụ tên miền nếu thiếu TXT hay DNS không còn trỏ về Moov.",
+      "checkResult": "Kết quả kiểm tra",
+      "txtOk": "Bản ghi TXT: đúng.",
+      "txtMissing": "Bản ghi TXT: chưa thấy hoặc sai giá trị.",
+      "pointsOk": "Trỏ về Moov: đúng.",
+      "pointsMissing": "Trỏ về Moov: tên miền chưa trỏ tới địa chỉ của Moov.",
+      "check": "Kiểm tra",
+      "recheck": "Kiểm tra lại",
+      "remove": "Gỡ tên miền",
+      "removeAsk": "Gỡ tên miền này?",
+      "removeYes": "Gỡ",
+      "removeNo": "Giữ lại",
+      "studentsNote": "Học sinh cần đăng nhập lại một lần trên địa chỉ mới. Đổi hay gỡ tên miền thì địa chỉ cũ ngừng chạy ngay; link đã gửi trong email cũ vẫn dùng địa chỉ cũ."
     }
   },
   "site": {

@@ -53,7 +53,9 @@ export default async function CenterProfilePage({ params }: { params: Promise<Pa
   const p = await getTranslations('site.directory.profile');
   const color = safeColor(center.primaryColor) ?? DEFAULT_COLOR;
   const world = worldForCenter(center.subjects, center.slug);
-  const appUrl = centerUrl(origin, center.slug, '/');
+  // Tên miền riêng đã xác minh của trung tâm (C5) nếu có, không thì subdomain.
+  const appBase = center.origin || centerUrl(origin, center.slug, '');
+  const appUrl = `${appBase}/`;
   const appHost = new URL(appUrl).host;
   const vars: CSSProperties & { '--center': string } = { '--center': color };
 
@@ -129,7 +131,7 @@ export default async function CenterProfilePage({ params }: { params: Promise<Pa
                   <span className="min-w-0 text-center whitespace-normal">{p('openApp')}</span>
                   <ArrowRightIcon size={18} stroke={2.4} className="shrink-0" />
                 </a>
-                <a href={centerUrl(origin, center.slug, '/activate')} className={`${BTN_OUTLINE_LIGHT} h-[52px] px-[22px] text-[15px] ${FOCUS_LIGHT}`}>
+                <a href={`${appBase}/activate`} className={`${BTN_OUTLINE_LIGHT} h-[52px] px-[22px] text-[15px] ${FOCUS_LIGHT}`}>
                   {p('activate')}
                 </a>
                 <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-site-sky-text">

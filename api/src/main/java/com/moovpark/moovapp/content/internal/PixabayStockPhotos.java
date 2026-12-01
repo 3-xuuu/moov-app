@@ -46,6 +46,13 @@ class PixabayStockPhotos implements StockPhotos {
     private static final int CACHE_MAX = 500;
     private static final int PER_PAGE = 24;
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
+    // `HttpRequest.timeout` chỉ chặn việc chờ phần đầu phản hồi. Đọc thân (tìm hay tải ảnh) phải có hạn TỔNG, nếu không một nguồn nhỏ giọt từng byte giữ luồng request (và khoá cache của từ khoá) mãi.
+    static final Duration BODY_DEADLINE = Duration.ofSeconds(20);
+    private static final java.util.concurrent.ScheduledExecutorService WATCHDOG = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "pixabay-watchdog");
+        thread.setDaemon(true);
+        return thread;
+    });
     // Pixabay tính hạn mức (khoảng 100 yêu cầu mỗi phút) theo KHOÁ, dùng chung mọi trung tâm, còn hạn mức theo trung tâm (setting) chỉ chặn từng trung tâm. Chặn chung ở phía mình,
     // dưới ngưỡng của Pixabay một chút: vượt thì báo bận ngay (STOCK_BUSY) thay vì để mọi trung tâm cùng ăn lỗi 429 tới hết phút.
     private static final int API_CALLS_PER_MINUTE = 80;
@@ -55,6 +62,7 @@ class PixabayStockPhotos implements StockPhotos {
     private final String apiUrl;
     private final Set<String> hosts;
     private final boolean httpsOnly;
+    private final Duration bodyDeadline;
     private final HttpClient http;
     private final ObjectMapper json = new ObjectMapper();
     private final Deque<Instant> recentCalls = new ArrayDeque<>();
@@ -83,6 +91,12 @@ class PixabayStockPhotos implements StockPhotos {
 
     /** Cho test: máy chủ giả trên localhost ({@code httpsOnly = false}, host cho phép là {@code localhost}). */
     PixabayStockPhotos(String key, String apiUrl, Set<String> hosts, boolean httpsOnly) {
+        this(key, apiUrl, hosts, httpsOnly, BODY_DEADLINE);
+    }
+
+    /** Cho test: hạn tổng đọc thân phản hồi ngắn hơn mặc định. */
+    PixabayStockPhotos(String key, String apiUrl, Set<String> hosts, boolean httpsOnly, Duration bodyDeadline) {
+        this.bodyDeadline = bodyDeadline;
         this.key = key;
         this.apiUrl = apiUrl;
         this.hosts = hosts;
@@ -185,7 +199,7 @@ class PixabayStockPhotos implements StockPhotos {
                 if (declared > maxBytes) {
                     throw new StockException("MEDIA_TOO_LARGE", "Ảnh quá lớn.");
                 }
-                byte[] bytes = stream.readNBytes((int) Math.min(maxBytes + 1, Integer.MAX_VALUE));
+                byte[] bytes = readWithDeadline(stream, (int) Math.min(maxBytes + 1, Integer.MAX_VALUE));
                 if (bytes.length > maxBytes) {
                     throw new StockException("MEDIA_TOO_LARGE", "Ảnh quá lớn.");
                 }
@@ -227,7 +241,7 @@ class PixabayStockPhotos implements StockPhotos {
                     throw new StockException("STOCK_UNAVAILABLE", "Pixabay trả mã " + response.statusCode() + ".");
                 }
                 // Phản hồi JSON tìm kiếm vài chục KB: trần 2 MB phòng nguồn trả thân khổng lồ.
-                byte[] body = stream.readNBytes(2 * 1024 * 1024);
+                byte[] body = readWithDeadline(stream, 2 * 1024 * 1024);
                 return json.readTree(new String(body, StandardCharsets.UTF_8));
             }
         } catch (IOException e) {
@@ -235,6 +249,22 @@ class PixabayStockPhotos implements StockPhotos {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new StockException("STOCK_UNAVAILABLE", "Không gọi được Pixabay.", e);
+        }
+    }
+
+    /** Đọc tối đa {@code max} byte trong {@link #BODY_DEADLINE}: hết hạn thì đóng luồng (đọc đang chờ ném IOException, thành STOCK_UNAVAILABLE). */
+    private byte[] readWithDeadline(InputStream stream, int max) throws IOException {
+        java.util.concurrent.ScheduledFuture<?> timer = WATCHDOG.schedule(() -> {
+            try {
+                stream.close();
+            } catch (IOException ignored) {
+                // đã đóng
+            }
+        }, bodyDeadline.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS);
+        try {
+            return stream.readNBytes(max);
+        } finally {
+            timer.cancel(false);
         }
     }
 

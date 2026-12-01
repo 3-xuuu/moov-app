@@ -296,7 +296,7 @@ class CodeExportWriter {
 
     /** {@code code} null thì chỉ trả trang kích hoạt (không kèm mã). */
     private String activationLink(Center center, String code) {
-        return urls.center(center.slug(), code == null ? "/activate" : "/activate?code=" + code);
+        return urls.student(center.slug(), code == null ? "/activate" : "/activate?code=" + code);
     }
 
     private static float cardWidth() {

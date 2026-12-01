@@ -18,6 +18,7 @@ public final class TestDb {
         // Học sinh trước nhân sự và trung tâm: enrollments, mã đã kích hoạt, hồ sơ trung tâm đều trỏ tới students.
         // Tiến độ và lần nộp của học sinh trước học sinh (khoá ngoại tới students).
         // Ví AI, đơn nạp AI và link trả tiền trỏ tới students; doanh thu và yêu cầu chi trả trỏ tới trung tâm và nhân sự.
+        jdbc.update("DELETE FROM center_domains");
         jdbc.update("DELETE FROM course_templates");
         jdbc.update("DELETE FROM ai_requests");
         jdbc.update("DELETE FROM ai_studio_jobs");

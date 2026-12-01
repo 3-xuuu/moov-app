@@ -54,9 +54,10 @@ public class CenterLookup {
      *
      * @param appName tên app đã chốt (tên app, hoặc tên trung tâm nếu chưa đặt)
      * @param logoUrl null nếu chưa có logo
+     * @param customHost tên miền riêng ĐÃ xác minh của trung tâm ACTIVE (C5; null nếu không có hay trung tâm bị khoá: tên miền không phục vụ nữa nên link rơi về subdomain, nơi hiện thông báo khoá): app học sinh chạy ở đó thay vì subdomain
      * @param hideMoovBadge trung tâm ẩn "Chạy trên Moov App" (C4): email gửi học sinh và phụ huynh bỏ thanh và chân thư nhắc Moov
      */
-    public record Brand(UUID id, String slug, String name, String appName, String primaryColor, String logoUrl, String status, boolean hideMoovBadge) {
+    public record Brand(UUID id, String slug, String name, String appName, String primaryColor, String logoUrl, String status, boolean hideMoovBadge, String customHost) {
     }
 
     /** Trung tâm loại CENTER trong danh sách id, một câu SELECT. Id không có hoặc là trung tâm MOOV thì vắng trong kết quả. */
@@ -67,11 +68,12 @@ public class CenterLookup {
             return brands;
         }
         jdbc.sql("""
-                        SELECT id, slug, name, COALESCE(app_name, name) AS app_name, primary_color, logo_url, status, hide_moov_badge
-                          FROM centers WHERE kind = 'CENTER' AND id IN (:ids)""")
+                        SELECT c.id, c.slug, c.name, COALESCE(c.app_name, c.name) AS app_name, c.primary_color, c.logo_url, c.status, c.hide_moov_badge,
+                               (SELECT d.host FROM center_domains d WHERE d.center_id = c.id AND d.status = 'VERIFIED' AND c.status = 'ACTIVE') AS custom_host
+                          FROM centers c WHERE c.kind = 'CENTER' AND c.id IN (:ids)""")
                 .param("ids", centerIds)
                 .query((rs, i) -> brands.put(rs.getObject("id", UUID.class), new Brand(rs.getObject("id", UUID.class), rs.getString("slug"),
-                        rs.getString("name"), rs.getString("app_name"), rs.getString("primary_color"), rs.getString("logo_url"), rs.getString("status"), rs.getBoolean("hide_moov_badge"))))
+                        rs.getString("name"), rs.getString("app_name"), rs.getString("primary_color"), rs.getString("logo_url"), rs.getString("status"), rs.getBoolean("hide_moov_badge"), rs.getString("custom_host"))))
                 .list();
         return brands;
     }

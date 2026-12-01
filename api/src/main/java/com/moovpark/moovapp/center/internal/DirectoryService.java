@@ -5,6 +5,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.platform.AuditLog;
+import com.moovpark.moovapp.shared.AppUrls;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.http.HttpStatus;
@@ -66,7 +67,7 @@ class DirectoryService {
     }
 
     /** Một thẻ trên danh bạ: chỉ những gì ai mở trang cũng được thấy. */
-    record DirectoryEntry(String slug, String name, String logoUrl, String primaryColor, String description, String region, List<String> subjects) {
+    record DirectoryEntry(String slug, String origin, String name, String logoUrl, String primaryColor, String description, String region, List<String> subjects) {
     }
 
     /** @param regions,subjects giá trị đang có trên toàn danh bạ, cho bộ lọc (không phụ thuộc bộ lọc đang chọn) */
@@ -81,8 +82,10 @@ class DirectoryService {
     private final AtomicReference<Facets> facets = new AtomicReference<>();
     /** Tăng mỗi lần bỏ cache: lần đọc đã bắt đầu trước đó không được cất kết quả cũ lại vào cache. */
     private final AtomicLong facetsEpoch = new AtomicLong();
+    private final AppUrls urls;
 
-    DirectoryService(JdbcClient jdbc, AuditLog audit, ObjectMapper json, PlatformSettings settings) {
+    DirectoryService(JdbcClient jdbc, AuditLog audit, ObjectMapper json, PlatformSettings settings, AppUrls urls) {
+        this.urls = urls;
         this.jdbc = jdbc;
         this.audit = audit;
         this.json = json;
@@ -186,11 +189,12 @@ class DirectoryService {
                 .query(Integer.class).single();
         List<DirectoryEntry> items = jdbc.sql("""
                         SELECT slug, COALESCE(app_name, name) AS display_name, logo_url, primary_color, directory_description,
-                               directory_region, directory_subjects
+                               directory_region, directory_subjects,
+                               (SELECT d.host FROM center_domains d WHERE d.center_id = centers.id AND d.status = 'VERIFIED') AS custom_host
                           FROM centers WHERE\s""" + where + " ORDER BY lower(COALESCE(app_name, name)), id LIMIT :size OFFSET :offset")
                 .param("q", like).param("region", regionKey).param("subject", subjectKey)
                 .param("size", size).param("offset", (long) page * size)
-                .query((rs, i) -> new DirectoryEntry(rs.getString("slug"), rs.getString("display_name"), rs.getString("logo_url"),
+                .query((rs, i) -> new DirectoryEntry(rs.getString("slug"), urls.studentOrigin(rs.getString("slug"), rs.getString("custom_host")), rs.getString("display_name"), rs.getString("logo_url"),
                         rs.getString("primary_color"), rs.getString("directory_description"), rs.getString("directory_region"), subjects(rs)))
                 .list();
         Facets current = facets();
@@ -205,10 +209,11 @@ class DirectoryService {
     Optional<DirectoryEntry> find(String slug) {
         return jdbc.sql("""
                         SELECT slug, COALESCE(app_name, name) AS display_name, logo_url, primary_color, directory_description,
-                               directory_region, directory_subjects
+                               directory_region, directory_subjects,
+                               (SELECT d.host FROM center_domains d WHERE d.center_id = centers.id AND d.status = 'VERIFIED') AS custom_host
                           FROM centers WHERE\s""" + VISIBLE + " AND slug = :slug")
                 .param("slug", slug)
-                .query((rs, i) -> new DirectoryEntry(rs.getString("slug"), rs.getString("display_name"), rs.getString("logo_url"),
+                .query((rs, i) -> new DirectoryEntry(rs.getString("slug"), urls.studentOrigin(rs.getString("slug"), rs.getString("custom_host")), rs.getString("display_name"), rs.getString("logo_url"),
                         rs.getString("primary_color"), rs.getString("directory_description"), rs.getString("directory_region"), subjects(rs)))
                 .optional();
     }

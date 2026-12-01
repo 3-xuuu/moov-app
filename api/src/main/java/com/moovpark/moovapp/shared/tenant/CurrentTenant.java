@@ -35,6 +35,16 @@ public class CurrentTenant {
         return new Tenant.Unknown();
     }
 
+    /** Host của request đang xử lý (chữ thường, không cổng); null ngoài một request. */
+    public String host() {
+        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+        if (attributes instanceof ServletRequestAttributes servlet) {
+            String name = servlet.getRequest().getServerName();
+            return name == null ? null : name.toLowerCase(java.util.Locale.ROOT);
+        }
+        return null;
+    }
+
     /** Slug của trung tâm. Host không phải trung tâm (trang Moov, host lạ) thì 404 {@code CENTER_NOT_FOUND}. */
     public String requireCenterSlug() {
         if (get() instanceof Tenant.Center center) {

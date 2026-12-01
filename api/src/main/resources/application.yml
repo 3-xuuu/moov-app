@@ -89,6 +89,13 @@ moovapp:
       media-bucket: ${GCS_MEDIA_BUCKET:moov-app-media}
       # Khoá JSON của service account (một dòng). Bắt buộc khi type=gcs; ký URL ngay trên máy (storage/internal/GcsFileStorage).
       credentials-json: ${GCS_CREDENTIALS_JSON:}
+  domains:
+    # Tên miền riêng của trung tâm (C5). IP công khai của VM chạy Caddy, cách nhau dấu phẩy: tên miền phải phân giải ra một trong các IP này mới xác minh được. Trống thì tính năng tắt (503 DOMAIN_OFF).
+    public-ips: ${MOOVAPP_VM_PUBLIC_IPS:}
+    # Tên mà tên miền con của khách trỏ CNAME tới (chỉ để hướng dẫn trên màn hình).
+    cname-target: ${MOOVAPP_DOMAINS_CNAME_TARGET:domains.app.moovpark.com}
+    # CHỈ dev và test: bỏ kiểm DNS. ProductionConfigGuard chặn ở prod.
+    skip-dns-check: false
   stock:
     # Kho ảnh Pixabay (C3): off (mặc định, tab Pixabay ẩn, 503 STOCK_OFF) | fake (dev, test) | http (cần MOOVAPP_PIXABAY_KEY). Khoá chỉ ở server.
     mode: ${MOOVAPP_STOCK_MODE:off}

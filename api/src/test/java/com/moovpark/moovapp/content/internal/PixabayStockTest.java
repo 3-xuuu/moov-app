@@ -61,6 +61,20 @@ class PixabayStockTest {
             exchange.sendResponseHeaders(302, -1);
             exchange.close();
         });
+        // Nguồn nhỏ giọt: gửi đủ phần đầu rồi nhả từng byte thật chậm (không bao giờ xong).
+        server.createContext("/img/drip.jpg", exchange -> {
+            exchange.getResponseHeaders().add("Content-Type", "image/jpeg");
+            exchange.sendResponseHeaders(200, 1000);
+            try (OutputStream out = exchange.getResponseBody()) {
+                for (int i = 0; i < 1000; i++) {
+                    out.write(1);
+                    out.flush();
+                    Thread.sleep(100);
+                }
+            } catch (IOException | InterruptedException ignored) {
+                // máy khách đã đóng
+            }
+        });
         server.createContext("/img/error.jpg", exchange -> send(exchange, 500, "text/plain", "boom".getBytes(StandardCharsets.UTF_8)));
         server.start();
         largeImageUrl = base + "/img/ok.jpg";
@@ -140,6 +154,17 @@ class PixabayStockTest {
             pool.shutdownNow();
         }
         assertThat(apiCalls).hasValue(1);
+    }
+
+    /** `HttpRequest.timeout` chỉ chặn phần đầu: thân nhỏ giọt phải bị cắt bởi hạn tổng, không giữ luồng mãi. */
+    @Test
+    void aSlowDrippingBodyIsCutOffByTheTotalDeadline() {
+        largeImageUrl = base + "/img/drip.jpg";
+        PixabayStockPhotos slow = new PixabayStockPhotos("k", base + "/api/", Set.of("localhost"), false, java.time.Duration.ofMillis(800));
+        long start = System.nanoTime();
+
+        assertThatThrownBy(() -> slow.fetch(42, 1_000_000)).isInstanceOf(StockPhotos.StockException.class).extracting("code").isEqualTo("STOCK_UNAVAILABLE");
+        assertThat(java.time.Duration.ofNanos(System.nanoTime() - start)).isLessThan(java.time.Duration.ofSeconds(5));
     }
 
     @Test

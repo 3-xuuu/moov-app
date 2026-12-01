@@ -16,6 +16,9 @@ moovapp:
   storage:
     # Logo và icon ghi vào api/var/files, phát lại ở /api/public/files/ (storage/internal/LocalFileController).
     type: local
+  domains:
+    # Dev: bỏ kiểm DNS để thử tên miền riêng trên máy (vd. bee.localhost trỏ về 127.0.0.1 tự động ở Chrome).
+    skip-dns-check: true
   stock:
     # Ảnh Pixabay giả sinh tại chỗ, không gọi mạng (muốn thử Pixabay thật: MOOVAPP_STOCK_MODE=http và MOOVAPP_PIXABAY_KEY).
     mode: ${MOOVAPP_STOCK_MODE:fake}

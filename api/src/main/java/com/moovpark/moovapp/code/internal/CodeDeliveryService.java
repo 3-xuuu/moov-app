@@ -205,7 +205,7 @@ class CodeDeliveryService {
         int perHour = settings.getInt("code.sends_per_hour");
         int perDay = settings.getInt("code.sends_per_recipient_per_day");
         int cooldown = settings.getInt("code.send_cooldown_seconds");
-        String activateUrl = urls.center(context.slug(), "/activate");
+        String activateUrl = urls.student(context.slug(), "/activate");
         // Cờ của trung tâm đọc MỘT lần cho cả lô (không mỗi thư một truy vấn).
         boolean hideMoov = centers.hidesMoovBadge(context.centerId());
 

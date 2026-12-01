@@ -209,6 +209,56 @@ test('ảnh bìa quá nhỏ bị từ chối với một câu rõ ràng', async 
   await expect(page.getByText('Chỉ nhận ảnh bìa PNG hoặc JPG, tối thiểu 600×200 px.')).toBeVisible();
 });
 
+test('tên miền riêng: thêm, hướng dẫn DNS, kiểm tra; app học sinh chạy trên tên miền đó, /admin về subdomain, gỡ thì ngừng', async ({ page, request, isMobile }) => {
+  const center = await ownerOfNewCenter(page);
+  await openNav(page, isMobile, 'Thương hiệu');
+  // Dev bỏ kiểm DNS (moovapp.domains.skip-dns-check): *.localhost tự trỏ về máy ở Chrome nên thử được thật, không cần DNS.
+  const host = `${unique("mien").toLowerCase()}.hocvien.localhost`;
+  const section = page.locator('section').filter({ hasText: 'Tên miền riêng' }).first();
+  await section.getByLabel('Tên miền').fill(`https://${host}/path`);
+  await section.getByRole('button', { name: 'Thêm tên miền' }).click();
+  await expect(section.getByText('Tên miền không hợp lệ.')).toBeVisible();
+  await section.getByLabel('Tên miền').fill(host.toUpperCase());
+  await section.getByRole('button', { name: 'Thêm tên miền' }).click();
+
+  // Chờ xác minh: hướng dẫn hai bản ghi (TXT chứng minh quyền, CNAME vì là tên miền con).
+  await expect(section.getByTestId('custom-domain-status')).toHaveText('Chờ xác minh');
+  await expect(section.getByTestId('custom-domain-host')).toHaveText(host);
+  await expect(section.getByText(`_moov-verify.${host}`)).toBeVisible();
+  await expect(section.getByText('domains.app.moovpark.com')).toBeVisible();
+  const origin = `http://${host}:3000`;
+  // Chưa xác minh thì host không phải của trung tâm nào.
+  expect((await request.get(`${origin}/`)).status()).toBe(404);
+
+  await section.getByRole('button', { name: 'Kiểm tra', exact: true }).click();
+  await expect(section.getByTestId('custom-domain-status')).toHaveText('Đang chạy');
+  // Web nhớ kết quả "không có" vài giây (host lạ không biến mỗi request thành một lượt gọi api): chờ hết hạn rồi mới thấy tên miền vừa xác minh.
+  await expect(async () => {
+    expect((await request.get(`${origin}/`)).status()).toBe(200);
+  }).toPass({ timeout: 15_000 });
+
+  // Học sinh vào app trên tên miền riêng: cùng app của trung tâm, ở origin đó.
+  const visitor = await (await page.context().browser()!.newContext({ locale: 'vi-VN' })).newPage();
+  await visitor.goto(`${origin}/`);
+  await expect(visitor.locator('.kid-scope').first()).toBeVisible();
+  await expect(visitor.getByText(center.name).first()).toBeVisible();
+  const manifest = await (await visitor.request.get(`${origin}/manifest.webmanifest`)).json();
+  expect(manifest.name).toBeTruthy();
+  // Khu quản trị chỉ ở subdomain: /admin trên tên miền riêng chuyển 308 về đó (không đi theo, chỉ xem Location).
+  const admin = await request.get(`${origin}/admin/courses`, { maxRedirects: 0 });
+  expect(admin.status()).toBe(308);
+  expect(admin.headers()['location']).toBe(`http://${center.slug}.app.localhost:3000/admin/courses`);
+  await visitor.context().close();
+
+  // Gỡ tên miền thì địa chỉ cũ ngừng chạy (api ngay; web nhớ kết quả "có" tối đa 30 giây).
+  await section.getByRole('button', { name: 'Gỡ tên miền' }).click();
+  await section.getByRole('button', { name: 'Gỡ', exact: true }).click();
+  await expect(section.getByLabel('Tên miền')).toBeVisible();
+  await expect(async () => {
+    expect((await request.get(`${origin}/`)).status()).toBe(404);
+  }).toPass({ timeout: 40_000 });
+});
+
 test('chủ trung tâm đổi ngôn ngữ app và quốc gia thanh toán; app đổi theo ngôn ngữ của trung tâm', async ({ page, request, isMobile }) => {
   const center = await ownerOfNewCenter(page);
   await openNav(page, isMobile, 'Thương hiệu');

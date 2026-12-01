@@ -86,6 +86,8 @@ services:
       # Kho ảnh Pixabay (C3): off (tab Pixabay ẩn) hoặc http kèm MOOVAPP_PIXABAY_KEY. Khoá chỉ ở server.
       MOOVAPP_STOCK_MODE: ${MOOVAPP_STOCK_MODE:-off}
       MOOVAPP_PIXABAY_KEY: ${MOOVAPP_PIXABAY_KEY:-}
+      # Tên miền riêng của trung tâm (C5): IP công khai của VM (cách nhau dấu phẩy). Trống thì tính năng tắt. Phải khớp bản ghi A của domains.app.moovpark.com (infra/README.md, mục "Tên miền riêng").
+      MOOVAPP_VM_PUBLIC_IPS: ${MOOVAPP_VM_PUBLIC_IPS:-}
       # Email Moov admin đầu tiên (tuỳ chọn). Có rồi thì gỡ được.
       MOOV_BOOTSTRAP_ADMIN_EMAIL: ${MOOV_BOOTSTRAP_ADMIN_EMAIL:-}
       # SMTP có sẵn của MoovPark (cùng tên biến với moovpark-backend). Thiếu SPRING_MAIL_HOST thì api không khởi động.

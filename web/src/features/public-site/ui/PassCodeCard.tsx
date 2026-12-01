@@ -102,9 +102,11 @@ export function PassCodeCard() {
     setPending(true);
     setError(null);
     try {
-      const { slug } = await api.post<components['schemas']['LookupResult']>('/api/public/codes/lookup', { code });
+      const { slug, origin: appOrigin } = await api.post<components['schemas']['LookupResult']>('/api/public/codes/lookup', { code });
       if (!slug) throw new Error('lookup without slug');
-      window.location.assign(centerUrl(origin ?? window.location.origin, slug, `/activate?code=${groupCode(code)}`));
+      // Tên miền riêng đã xác minh của trung tâm (C5) nếu có, không thì subdomain dựng từ origin đang mở.
+      const activate = `/activate?code=${groupCode(code)}`;
+      window.location.assign(appOrigin ? `${appOrigin}${activate}` : centerUrl(origin ?? window.location.origin, slug, activate));
     } catch (err) {
       setPending(false);
       if (isApiError(err, 'CODE_INVALID') || isApiError(err, 'VALIDATION_FAILED')) setError(t('pcInvalid'));

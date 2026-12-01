@@ -1,11 +1,13 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { buildCsp } from '@/shared/csp';
+import { slugOfCustomHost } from '@/shared/customHost';
 import { SLUG } from '@/shared/slug';
 
 /**
  * Định tuyến theo host (docs/MOOV_APP_GIAI_DOAN_1_PLAN.md mục 4.4):
  *   app.moovpark.com/...         → /platform/...
  *   <slug>.app.moovpark.com/...  → /t/<slug>/...
+ *   tên miền riêng đã xác minh   → /t/<slug>/... (C5; hỏi api, nhớ 30 giây; riêng /admin chuyển 308 về subdomain)
  *   host khác                    → 404
  * Đường dẫn nội bộ (/platform, /t) không mở trực tiếp được: mọi request đều bị
  * thêm tiền tố, nên gõ /platform trên subdomain trung tâm sẽ ra 404.
@@ -42,7 +44,7 @@ function publicOrigin(req: NextRequest): string {
 /** Có đuôi file ở đoạn cuối ("/site/hero.webp", "/sw.js", "/manifest.webmanifest"): file tĩnh hoặc route tự đọc host. */
 const FILE_LIKE = /\.[^/]+$/;
 
-export function proxy(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const host = (req.headers.get('host') ?? '').split(':')[0].toLowerCase();
   const url = req.nextUrl.clone();
 
@@ -77,6 +79,19 @@ export function proxy(req: NextRequest) {
     const admin = /^\/admin(\/|$)/.test(url.pathname);
     url.pathname = `/t/${slug}${url.pathname}`;
     return rewriteWithCsp(req, url, admin);
+  }
+
+  // Tên miền riêng của trung tâm (C5): api quyết định host nào là của trung tâm nào (chỉ tên miền đã xác minh, trung tâm ACTIVE).
+  const custom = host === '' || host.endsWith(suffix) ? null : await slugOfCustomHost(host);
+  if (custom && SLUG.test(custom)) {
+    // Khu quản trị chỉ ở subdomain: đăng nhập nhân sự và cookie nằm ở tên miền gốc, không đi qua tên miền khác.
+    if (/^\/admin(\/|$)/.test(url.pathname)) {
+      const port = (req.headers.get('host') ?? '').split(':')[1];
+      const target = `${publicOrigin(req).split('//')[0]}//${custom}.${APP_DOMAIN}${port ? `:${port}` : ''}${url.pathname}${url.search}`;
+      return NextResponse.redirect(target, 308);
+    }
+    url.pathname = `/t/${custom}${url.pathname}`;
+    return rewriteWithCsp(req, url);
   }
 
   return new NextResponse(null, { status: 404 });

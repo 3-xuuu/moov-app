@@ -1,5 +1,14 @@
 {
 	email {$ACME_EMAIL}
+	# Tên miền riêng của trung tâm (C5): chứng chỉ cấp THEO YÊU CẦU, và chỉ khi api đồng ý (`ask`). Tên miền đã xác minh DNS của trung tâm ACTIVE thì 200, còn lại 404: nếu không, ai trỏ DNS
+	# về VM cũng làm Caddy xin chứng chỉ (hết hạn mức Let's Encrypt). Địa chỉ /internal/... nằm NGOÀI /api nên không bao giờ được chuyển ra internet; api chỉ trả lời nguồn nội bộ.
+	on_demand_tls {
+		ask http://api:8080/internal/domains/ask
+	}
+	servers {
+		# Host phải khớp SNI: một tên miền riêng có chứng chỉ hợp lệ không được dùng kết nối của nó để gọi sang host khác (app.moovpark.com).
+		strict_sni_host on
+	}
 }
 
 # Chuyển tiếp sang api, dùng chung cho mọi đường dẫn /api/*. X-Client-IP: IP thật của người dùng, cho giới hạn tần suất
@@ -32,13 +41,8 @@
 	}
 }
 
-# app.moovpark.com: trang Moov. <slug>.app.moovpark.com: app của từng trung tâm.
-# Cả hai dùng cert lấy qua DNS-01 (Cloudflare API token), vì HTTP-01 không cấp được wildcard.
-{$APP_DOMAIN}, *.{$APP_DOMAIN} {
-	tls {
-		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
-	}
-
+# Mọi route của web và api, dùng chung cho trang Moov, subdomain trung tâm và tên miền riêng của trung tâm (C5).
+(app_routes) {
 	# Luồng SSE của Đấu trường (GET /api/student/arena/matches/<id>/events, B22) KHÔNG nén: nén đệm dữ liệu lại và sự kiện tới máy khách trễ. Mọi đường dẫn khác vẫn nén.
 	# Chỉ GET: phương thức khác tới đường này phải đi tiếp xuống `handle /api/*` (có trần thân request 3MB), không lọt qua `api_proxy_stream`.
 	# Luồng SSE chạy thử app trên máy thứ hai (GET /api/student/app-preview/<MV-XXXX>/events, B28) cũng vậy.
@@ -50,10 +54,6 @@
 		not path_regexp stream ^/api/student/(arena/matches/[0-9a-fA-F-]{36}|app-preview/MV-[A-Za-z0-9]{4})/events$
 	}
 	encode @compressible zstd gzip
-
-	# HSTS: trình duyệt chỉ dùng https cho tên miền này và mọi subdomain trung tâm (đều có cert wildcard). Một năm; chưa `preload`
-	# (đã vào danh sách preload thì gỡ rất lâu).
-	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 
 	# Cùng origin cho web và API: không cần CORS, cookie học sinh đặt được trên .{$APP_DOMAIN}.
 	# Caddy giữ nguyên Host và gửi X-Forwarded-Host/Proto, API đọc ra subdomain trung tâm.
@@ -98,4 +98,42 @@
 			header_up X-Forwarded-Port {http.request.port}
 		}
 	}
+}
+
+# app.moovpark.com: trang Moov. <slug>.app.moovpark.com: app của từng trung tâm.
+# Cả hai dùng cert lấy qua DNS-01 (Cloudflare API token), vì HTTP-01 không cấp được wildcard.
+{$APP_DOMAIN}, *.{$APP_DOMAIN} {
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+	}
+
+	# HSTS: trình duyệt chỉ dùng https cho tên miền này và mọi subdomain trung tâm (đều có cert wildcard). Một năm; chưa `preload`
+	# (đã vào danh sách preload thì gỡ rất lâu).
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+	import app_routes
+}
+
+# Tên miền riêng của trung tâm (C5), vd. hocvien.trungtam.vn. Site này chỉ khớp host KHÔNG có site riêng ở trên (Caddy chọn site theo host cụ thể nhất). Chứng chỉ cấp theo yêu cầu qua `ask`
+# của khối toàn cục; host chưa xác minh không bắt tay TLS được. Web tự hỏi api host nào là của trung tâm nào (web/src/proxy.ts), và đẩy /admin về subdomain.
+https:// {
+	tls {
+		on_demand
+	}
+
+	# HSTS KHÔNG có includeSubDomains: tên miền này là của khách, các tên miền con khác của họ (mail., www. ...) không phải của Moov và có thể chưa có HTTPS.
+	header Strict-Transport-Security "max-age=31536000"
+
+	# Khu Moov admin chỉ ở trang Moov: cắt ở đây trước khi tới api (api cũng chặn theo host, PlatformOnlyFilter).
+	handle /api/moov-admin/* {
+		respond 404
+	}
+
+	import app_routes
+}
+
+# Cổng 80 cho tên miền riêng (C5): site `https://` ở trên không có tên host nên Caddy không tự thêm chuyển hướng http sang https cho nó. Người dùng gõ tên miền trần (từ tờ rơi, mã QR cũ) thì vào https.
+# Thử thách ACME HTTP-01 do Caddy tự xử lý trước các route này nên không bị chặn. Host có site riêng ở trên (Moov, subdomain trung tâm) vẫn theo chuyển hướng tự động của chúng.
+http:// {
+	redir https://{host}{uri} permanent
 }

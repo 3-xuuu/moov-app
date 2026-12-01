@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { getPublicCenter, safeColor } from '@/shared/api/server';
 import { DEFAULT_BACKGROUND, usableBackground } from '@/shared/brand';
+import { slugOfCustomHost } from '@/shared/customHost';
 import { SLUG } from '@/shared/slug';
 
 const APP_DOMAIN = process.env.APP_DOMAIN ?? 'app.moovpark.com';
@@ -13,7 +14,8 @@ const APP_DOMAIN = process.env.APP_DOMAIN ?? 'app.moovpark.com';
 export async function GET() {
   const host = ((await headers()).get('host') ?? '').split(':')[0].toLowerCase();
   const suffix = `.${APP_DOMAIN}`;
-  const slug = host.endsWith(suffix) ? host.slice(0, -suffix.length) : '';
+  // Subdomain `<slug>.app.moovpark.com`, hoặc tên miền riêng đã xác minh của một trung tâm (C5; api quyết định).
+  const slug = host.endsWith(suffix) ? host.slice(0, -suffix.length) : ((await slugOfCustomHost(host)) ?? '');
   if (!SLUG.test(slug)) return new Response('Not found', { status: 404 });
 
   const center = await getPublicCenter(slug);

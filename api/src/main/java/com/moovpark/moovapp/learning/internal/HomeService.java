@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.learning.internal;
 
 import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.shared.AppUrls;
 import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.PublishedCourses;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -45,20 +46,23 @@ class HomeService {
     /**
      * Một trung tâm của học sinh.
      *
+     * @param origin origin của app học sinh của trung tâm (không có / cuối): tên miền riêng đã xác minh (C5) nếu có, không thì subdomain; web dùng nó cho link chuyển trung tâm
      * @param current đúng trung tâm của host đang mở
      * @param activeCourses số khoá còn hạn; 0 nghĩa là mọi khoá đã hết hạn (app nhắc nhập mã gia hạn)
      * @param status ACTIVE, SUSPENDED hoặc CLOSED
      */
-    record StudentCenter(String slug, String name, String appName, String primaryColor, String logoUrl, String status,
+    record StudentCenter(String slug, String origin, String name, String appName, String primaryColor, String logoUrl, String status,
                          boolean current, int activeCourses, Instant accessEnd) {
     }
 
+    private final AppUrls urls;
     private final JdbcClient jdbc;
     private final StudentEnrollments enrollments;
     private final PublishedCourses published;
     private final CenterLookup centers;
 
-    HomeService(JdbcClient jdbc, StudentEnrollments enrollments, PublishedCourses published, CenterLookup centers) {
+    HomeService(JdbcClient jdbc, StudentEnrollments enrollments, PublishedCourses published, CenterLookup centers, AppUrls urls) {
+        this.urls = urls;
         this.jdbc = jdbc;
         this.enrollments = enrollments;
         this.published = published;
@@ -104,7 +108,7 @@ class HomeService {
         List<StudentEnrollments.CenterEnrollment> rows = enrollments.centers(studentId);
         Map<UUID, CenterLookup.Brand> brands = centers.brands(rows.stream().map(StudentEnrollments.CenterEnrollment::centerId).toList());
         return rows.stream().flatMap(row -> Optional.ofNullable(brands.get(row.centerId())).map(brand ->
-                new StudentCenter(brand.slug(), brand.name(), brand.appName(), brand.primaryColor(), brand.logoUrl(), brand.status(),
+                new StudentCenter(brand.slug(), urls.studentOrigin(brand.slug(), brand.customHost()), brand.name(), brand.appName(), brand.primaryColor(), brand.logoUrl(), brand.status(),
                         brand.slug().equals(currentSlug), row.activeCourses(), row.accessEnd())).stream()).toList();
     }
 

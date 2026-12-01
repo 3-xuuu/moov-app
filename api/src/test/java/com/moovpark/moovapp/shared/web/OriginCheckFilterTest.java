@@ -18,7 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class OriginCheckFilterTest {
 
     private final OriginCheckFilter filter =
-            new OriginCheckFilter(new MoovAppProperties("app.moovpark.com"), new ProblemResponseWriter(new ObjectMapper()));
+            new OriginCheckFilter(new MoovAppProperties("app.moovpark.com"), new ProblemResponseWriter(new ObjectMapper()),
+                    new com.moovpark.moovapp.shared.tenant.TenantResolver(new MoovAppProperties("app.moovpark.com")));
 
     @ParameterizedTest
     @ValueSource(strings = {

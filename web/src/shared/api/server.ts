@@ -35,7 +35,8 @@ export function safeColor(color: string | undefined): string | undefined {
 }
 
 /** Một thẻ trung tâm trên danh bạ, đã điền mặc định cho trường api khai là tuỳ chọn (schema sinh ra không đánh dấu bắt buộc). */
-export type DirectoryEntry = { slug: string; name: string; logoUrl?: string; primaryColor?: string; description: string; region: string; subjects: string[] };
+/** `origin`: origin của app học sinh của trung tâm (không có / cuối): tên miền riêng đã xác minh (C5) nếu có, không thì subdomain; rỗng khi api cũ chưa trả. */
+export type DirectoryEntry = { slug: string; origin: string; name: string; logoUrl?: string; primaryColor?: string; description: string; region: string; subjects: string[] };
 export type DirectoryPage = { items: DirectoryEntry[]; total: number; size: number; regions: string[]; subjects: string[] };
 
 export type DirectoryQuery = { q?: string; region?: string; subject?: string; page?: number };
@@ -71,7 +72,7 @@ export async function getDirectory(query: DirectoryQuery): Promise<DirectoryPage
   const body = (await res.json()) as components['schemas']['DirectoryPage'];
   const items = (body.items ?? []).flatMap((item) =>
     item.slug && item.name
-      ? [{ slug: item.slug, name: item.name, logoUrl: item.logoUrl, primaryColor: item.primaryColor, description: item.description ?? '', region: item.region ?? '', subjects: item.subjects ?? [] }]
+      ? [{ slug: item.slug, origin: item.origin ?? '', name: item.name, logoUrl: item.logoUrl, primaryColor: item.primaryColor, description: item.description ?? '', region: item.region ?? '', subjects: item.subjects ?? [] }]
       : [],
   );
   return { items, total: body.total ?? items.length, size: body.size || 24, regions: body.regions ?? [], subjects: body.subjects ?? [] };
@@ -92,7 +93,7 @@ export const getDirectoryEntry = cache(async (slug: string): Promise<DirectoryEn
   if (!res.ok) throw new Error(`/api/public/directory/<slug> trả ${res.status}`);
   const body = (await res.json()) as Partial<DirectoryEntry>;
   if (!body.slug || !body.name) return null;
-  return { slug: body.slug, name: body.name, logoUrl: body.logoUrl, primaryColor: body.primaryColor, description: body.description ?? '', region: body.region ?? '', subjects: body.subjects ?? [] };
+  return { slug: body.slug, origin: body.origin ?? '', name: body.name, logoUrl: body.logoUrl, primaryColor: body.primaryColor, description: body.description ?? '', region: body.region ?? '', subjects: body.subjects ?? [] };
 });
 
 /** Origin của request đang render (giao thức và host người dùng mở), để dựng link sang subdomain trung tâm bằng `centerUrl`. */

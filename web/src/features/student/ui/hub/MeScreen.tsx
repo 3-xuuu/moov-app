@@ -229,7 +229,7 @@ function CentersSection() {
 
 function CenterItem({ center }: { center: StudentCenter }) {
   const t = useTranslations('student.me');
-  const href = useCenterHome(center.slug);
+  const href = useCenterHome(center);
   const name = centerName(center);
   const host = href ? new URL(href).host : '';
   const body = (

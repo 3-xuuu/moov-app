@@ -69,11 +69,30 @@ Làm đúng thứ tự. Bước 7 cần VM đã chạy, nếu không Caddy khôn
    Chép `infra/.env.example` thành `/home/moovpark/moov-app/.env`, rồi điền giá trị thật. Sinh mật khẩu DB bằng `openssl rand -base64 32`.
 6. **Cloudflare** (zone `moovpark.com`):
    - Tạo API token có quyền `Zone.DNS:Edit`, chỉ cho zone `moovpark.com`. Dán vào `CLOUDFLARE_API_TOKEN` trong `.env`.
-   - Hai record `app` và `*.app` là A record trỏ IP VM, tắt proxy (DNS only). Làm như vậy nếu dựng lại VM mới. (Trước 19/11 hai record này là CNAME về site tạm trên Vercel; site đó chờ chủ dự án gỡ, plan GĐ3 mục G0f.)
+   - Hai record `app` và `*.app` là A record trỏ IP VM, tắt proxy (DNS only). Làm như vậy nếu dựng lại VM mới. Thêm record `domains.app` (A, trỏ IP VM, DNS only) cho tên miền riêng của trung tâm (mục "Tên miền riêng"); `*.app` đã phủ nó nhưng nên có record riêng để rõ ý và không mất khi ai đó đổi `*.app`. (Trước 19/11 hai record này là CNAME về site tạm trên Vercel; site đó chờ chủ dự án gỡ, plan GĐ3 mục G0f.)
 7. **GitHub repo `3-xuuu/moov-app`** → Settings:
    - Secrets and variables → Actions, thêm `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `SERVER_HOST` (IP VM mới), `SERVER_USER` (`moovpark`), `SERVER_SSH_KEY` (nội dung `~/.ssh/moov_app_ci`).
    - Environments: tạo `production`. Nếu gói GitHub cho phép, bật Required reviewers.
 8. **Deploy:** Actions → Deploy → Run workflow.
+
+## Tên miền riêng của trung tâm
+
+Trung tâm có thể cho học sinh vào app bằng tên miền của họ (ví dụ `hocvien.trungtam.vn`) thay cho `<slug>.app.moovpark.com` (plan GĐ3, C5).
+
+**Việc của Moov (một lần):**
+1. Record `domains.app.moovpark.com`: A, trỏ IP VM, DNS only (xem bước 6).
+2. Đặt `MOOVAPP_VM_PUBLIC_IPS=<IP VM>` trong `.env` (nhiều IP thì cách nhau dấu phẩy). Trống thì mục "Tên miền riêng" ở màn Thương hiệu ẩn. Giá trị phải khớp IP mà `domains.app.moovpark.com` trả ra: api xác minh bằng cách đòi tên miền của khách phân giải ra đúng IP này.
+3. Mở `tcp:80`, `tcp:443`, `udp:443` (đã có ở bước 1). Caddy cấp chứng chỉ Let's Encrypt cho từng tên miền khách theo yêu cầu (HTTP-01 hoặc TLS-ALPN-01, cần cổng 80 và 443 mở ra internet).
+
+**Cách hoạt động:** Caddy chỉ xin chứng chỉ khi api trả 200 cho `GET http://api:8080/internal/domains/ask?domain=<host>`, tức là tên miền đã xác minh DNS của một trung tâm ACTIVE. Đường dẫn `/internal/...` không nằm trong `/api` nên Caddy không bao giờ chuyển nó ra ngoài, và api chỉ trả lời nguồn nội bộ (mạng Docker). Kiểm lại: `docker compose exec caddy wget -qO- --server-response "http://api:8080/internal/domains/ask?domain=chua-co.example.com"` phải ra 404.
+
+**Hướng dẫn cho trung tâm** (hiện trên màn Thương hiệu sau khi thêm tên miền, cùng nội dung):
+- Bản ghi TXT `_moov-verify.<tên miền>` có giá trị là token hiển thị trên màn hình (chứng minh quyền điều khiển DNS).
+- Tên miền con (`hocvien.trungtam.vn`): CNAME tới `domains.app.moovpark.com`. Tên miền gốc (`trungtam.vn`, không đặt CNAME được): bản ghi A tới IP VM.
+- Bấm "Kiểm tra". Moov kiểm lại mỗi 6 giờ cả TXT lẫn IP: sai hai lượt liên tiếp thì tên miền ngừng chạy (học sinh vẫn vào được bằng địa chỉ Moov) và Caddy ngừng cấp chứng chỉ mới.
+- Nếu tên miền dùng Cloudflare proxy (đám mây cam), IP phân giải ra là của Cloudflare nên xác minh sẽ không qua: chuyển sang DNS only.
+
+**Khi gỡ lỗi:** tên miền không vào được thì kiểm theo thứ tự: trạng thái ở màn Thương hiệu (Đang chạy?), `dig +short <tên miền>` ra IP VM?, `docker compose logs caddy | grep <tên miền>` (lỗi cấp chứng chỉ, `ask` trả gì), rồi `docker compose logs web` (proxy.ts hỏi api host này là của ai).
 
 ## Kiểm tra sau deploy
 

@@ -24,6 +24,15 @@ public class XForwardedOnlyFilter extends ForwardedHeaderFilter {
 
     private static final String IGNORED = "Forwarded";
 
+    /**
+     * Đường dẫn nội bộ ({@code /internal/...}, câu hỏi `ask` của Caddy) KHÔNG qua bộ lọc này: bộ lọc xoá header {@code X-Forwarded-*} và thay địa chỉ nguồn bằng {@code X-Forwarded-For}, mà
+     * {@code DomainAskController} cần thấy ĐÚNG địa chỉ socket và các header đó để biết request có đi qua reverse proxy không.
+     */
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return request.getRequestURI().startsWith("/internal/");
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {

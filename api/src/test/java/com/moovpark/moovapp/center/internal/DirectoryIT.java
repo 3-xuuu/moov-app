@@ -100,7 +100,7 @@ class DirectoryIT {
         assertThat(page.get("total").asInt()).isEqualTo(1);
         JsonNode entry = page.get("items").get(0);
         assertThat(entry.fieldNames()).toIterable()
-                .containsExactlyInAnyOrder("slug", "name", "logoUrl", "primaryColor", "description", "region", "subjects");
+                .containsExactlyInAnyOrder("slug", "origin", "name", "logoUrl", "primaryColor", "description", "region", "subjects");
         assertThat(entry.get("slug").asText()).isEqualTo("center-a");
         assertThat(entry.get("name").asText()).isEqualTo("Center center-a");
         assertThat(entry.get("primaryColor").asText()).isEqualTo("#ff8800");
@@ -152,7 +152,7 @@ class DirectoryIT {
 
         JsonNode entry = body(one("center-a").andExpect(status().isOk()));
         assertThat(entry.fieldNames()).toIterable()
-                .containsExactlyInAnyOrder("slug", "name", "logoUrl", "primaryColor", "description", "region", "subjects");
+                .containsExactlyInAnyOrder("slug", "origin", "name", "logoUrl", "primaryColor", "description", "region", "subjects");
         assertThat(entry.get("slug").asText()).isEqualTo("center-a");
         assertThat(texts(entry.get("subjects"))).containsExactly("Tiếng Anh", "Cambridge");
         assertThat(entry.toString()).doesNotContain("77");

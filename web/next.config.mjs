@@ -9,7 +9,7 @@ const nextConfig = {
   output: 'standalone',
   // Chỉ dev: `next dev` chặn file /_next/* (JS, HMR) khi trang mở từ host khác localhost, nên trang trung tâm
   // abc.app.localhost không hydrate được. Prod không đọc giá trị này.
-  allowedDevOrigins: [`*.${process.env.APP_DOMAIN ?? 'app.localhost'}`],
+  allowedDevOrigins: [`*.${process.env.APP_DOMAIN ?? 'app.localhost'}`, '*.localhost', '*.*.localhost'],
   // Chỉ dev: nút chỉ báo của Next nằm góc dưới trái, đè lên thanh điều hướng và thanh nộp bài ghim đáy của app học sinh
   // trên điện thoại (e2e bấm trúng nó). Lỗi build và runtime vẫn hiện bằng lớp phủ lỗi.
   devIndicators: false,

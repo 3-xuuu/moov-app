@@ -7,7 +7,10 @@ public sealed interface Tenant {
     record Platform() implements Tenant {
     }
 
-    /** {@code <slug>.app.moovpark.com}. Chỉ mới biết slug hợp lệ, chưa kiểm tra trung tâm có tồn tại. */
+    /**
+     * {@code <slug>.app.moovpark.com}, hoặc tên miền riêng đã xác minh của trung tâm (C5; khi đó slug đã được tra từ bảng tên miền). Với subdomain thì mới biết slug hợp lệ, chưa kiểm tra
+     * trung tâm có tồn tại.
+     */
     record Center(String slug) implements Tenant {
     }
 

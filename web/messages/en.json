@@ -236,7 +236,12 @@
     "INVALID_CORNER_STYLE": "Invalid corner style.",
     "GREETING_INVALID": "The greeting is not allowed: remove links, phone numbers or unsuitable content.",
     "MASCOT_INVALID": "That mascot is not in the list.",
-    "STOCK_BUSY": "The Pixabay library is busy. Try again in a minute."
+    "STOCK_BUSY": "The Pixabay library is busy. Try again in a minute.",
+    "DOMAIN_INVALID": "Invalid domain. Enter it like learn.yourcenter.com, without https:// or a path, and not a Moov domain.",
+    "DOMAIN_TAKEN": "This domain is already used by another center.",
+    "DOMAIN_NOT_FOUND": "This center has no custom domain.",
+    "DOMAIN_OFF": "Custom domains are not enabled.",
+    "DNS_UNAVAILABLE": "DNS could not be looked up right now. Try again in a few minutes."
   },
   "platform": {
     "title": "Moov App",
@@ -4014,6 +4019,39 @@
       "prev": "Previous page",
       "next": "Next page",
       "pageOf": "Page {page} of {pages}"
+    },
+    "domain": {
+      "title": "Custom domain",
+      "intro": "Let students open the app on your own domain (for example learn.yourcenter.com) instead of the Moov address. You need a domain you own and access to its DNS.",
+      "host": "Domain",
+      "hostHint": "Enter it like learn.yourcenter.com, without https:// or a path. One domain per center.",
+      "add": "Add domain",
+      "status": {
+        "PENDING": "Waiting for verification",
+        "VERIFIED": "Live",
+        "LAPSED": "Paused"
+      },
+      "verifiedNote": "Students open the app at {host}. New links in emails, QR codes and code-batch Excel files use this domain.",
+      "lapsedNote": "DNS is no longer correct so the domain is paused: students can still open the app on the Moov address. Fix the records, then press Check.",
+      "stepsIntro": "Open your domain's DNS settings and add these two records, then press \"Check\" (DNS can take minutes to hours to update):",
+      "recordType": "Type",
+      "recordName": "Name",
+      "recordValue": "Value",
+      "apexHint": "A root domain (like yourcenter.com) cannot use a CNAME, so use an A record. With several IPs, add one A record per IP.",
+      "cnameHint": "If your DNS provider wants fully qualified names, add a trailing dot to the CNAME value.",
+      "keepTxt": "Keep the TXT record after verification: Moov re-checks every 6 hours and stops serving the domain if the TXT is gone or DNS no longer points to Moov.",
+      "checkResult": "Check result",
+      "txtOk": "TXT record: correct.",
+      "txtMissing": "TXT record: not found or wrong value.",
+      "pointsOk": "Points to Moov: correct.",
+      "pointsMissing": "Points to Moov: the domain does not point to the Moov address yet.",
+      "check": "Check",
+      "recheck": "Check again",
+      "remove": "Remove domain",
+      "removeAsk": "Remove this domain?",
+      "removeYes": "Remove",
+      "removeNo": "Keep",
+      "studentsNote": "Students sign in once again on the new address. Changing or removing the domain stops the old address at once; links already sent in earlier emails keep the old address."
     }
   },
   "site": {

@@ -335,6 +335,18 @@ class MediaSharedIT {
         send(post("/api/admin/media/stock/1003/import"), "a", teacherA, null).andExpect(status().isTooManyRequests());
     }
 
+    /** Trung tâm đã đầy chỗ thì nhập ảnh Pixabay không tốn lượt gọi Pixabay nào (ngân sách chung của khoá, dùng chung mọi trung tâm). */
+    @Test
+    void aFullCenterDoesNotSpendAPixabayCallOnAnImport() throws Exception {
+        send(post("/api/admin/media/stock/1001/import"), "a", teacherA, null).andExpect(status().isCreated());
+        Long used = jdbc.queryForObject("SELECT used_bytes FROM media_usage WHERE center_id = ?", Long.class, centerA);
+        jdbc.update("UPDATE platform_settings SET value = '" + used + "' WHERE key = 'storage.quota_bytes'");
+        org.mockito.Mockito.clearInvocations(stock);
+
+        send(post("/api/admin/media/stock/1002/import"), "a", teacherA, null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("QUOTA_EXCEEDED"));
+        org.mockito.Mockito.verify(stock, org.mockito.Mockito.never()).fetch(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyLong());
+    }
+
     /** Lượt không làm gì (kho tắt, ảnh đã nhập từ trước) không đáng tính vào hạn mức: trung tâm bấm "dùng lại" nhiều lần không làm cạn hạn mức tải lên thật. */
     @Test
     void callsThatDoNoWorkDoNotSpendTheHourlyLimits() throws Exception {

@@ -34,6 +34,15 @@ class ProductionConfigGuardTest {
         assertThat(new ProductionConfigGuard(log.withProperty("moovapp.allow-log-senders", "true")).problems()).isEmpty();
     }
 
+    /** Tên miền riêng (C5): bỏ kiểm DNS cho ai cũng "xác minh" được tên miền của người khác, nên chỉ dev và test (có cờ allow-log-senders). */
+    @Test
+    void skippingTheDnsCheckOfCustomDomainsIsNeverAllowedInProd() {
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.domains.skip-dns-check", "false")).problems()).isEmpty();
+        MockEnvironment skip = prod().withProperty("moovapp.domains.skip-dns-check", "true");
+        assertThat(new ProductionConfigGuard(skip).problems()).hasSize(1);
+        assertThat(new ProductionConfigGuard(skip.withProperty("moovapp.allow-log-senders", "true")).problems()).isEmpty();
+    }
+
     /** Kho ảnh Pixabay (C3): bản http cần khoá; bản fake chỉ khi có cờ allow-log-senders. */
     @Test
     void theStockPhotoModeNeedsAKeyForHttpAndIsNeverFakeInProd() {

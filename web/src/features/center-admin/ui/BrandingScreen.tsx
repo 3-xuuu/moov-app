@@ -18,6 +18,7 @@ import { findWorld, planetImage, WORLDS } from '@/shared/worlds';
 import { SaveIcon, UploadIcon } from '@/shared/ui/icons';
 import { useOrigin } from '@/shared/useOrigin';
 import { SettingsRow } from '@/shared/ui/SettingsRow';
+import { CustomDomainCard } from './CustomDomainCard';
 import { LeaderboardSetting } from './LeaderboardSetting';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
@@ -197,6 +198,8 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
           <LanguageCountryCard locale={locale} country={country} onLocale={touch(setLocale)} onCountry={touch(setCountry)} />
           <LogoPanel saved={saved} />
           <AddressCard slug={session.slug} />
+          {/* Tên miền riêng: trung tâm MOOV (kho giáo trình) không có app học sinh nên không có. */}
+          {session.isMoov ? null : <CustomDomainCard />}
         </div>
         <Preview
           name={previewName}

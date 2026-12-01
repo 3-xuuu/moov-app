@@ -48,7 +48,8 @@ class BrandingController {
      * @param accentColor, backgroundColor, font, coverUrl, greeting, mascot null = mặc định của Moov. @param cornerStyle ROUNDED, SOFT hoặc SQUARE
      */
     record BrandingResponse(String appName, String primaryColor, String accentColor, String backgroundColor, String cornerStyle, String font, String coverUrl, String greeting, String mascot,
-                            boolean hideMoovBadge, String logoUrl, IconUrls icons, String billingCountry, String locale) {
+                            // Bắt buộc: PUT này ghi đè TOÀN BỘ trường trang trí, nên thân thiếu trường này là client cũ (tab mở từ trước khi deploy) hay thân đơn lẻ: từ chối (400) thay vì lặng lẽ xoá sạch thương hiệu.
+            @jakarta.validation.constraints.NotNull(message = "Gửi đủ các trường thương hiệu (hideMoovBadge).") Boolean hideMoovBadge, String logoUrl, IconUrls icons, String billingCountry, String locale) {
 
         static BrandingResponse of(BrandingService.Branding b) {
             return new BrandingResponse(b.appName(), b.primaryColor(), b.accentColor(), b.backgroundColor(), b.cornerStyle(), b.font(), b.coverUrl(), b.greeting(), b.mascot(),
@@ -69,7 +70,8 @@ class BrandingController {
             @Size(max = 20) String font,
             @Size(max = 200) String greeting,
             @Size(max = 20) String mascot,
-            boolean hideMoovBadge,
+            // Bắt buộc: PUT này ghi đè TOÀN BỘ trường trang trí, nên thân thiếu trường này là client cũ (tab mở từ trước khi deploy) hay thân đơn lẻ: từ chối (400) thay vì lặng lẽ xoá sạch thương hiệu.
+            @jakarta.validation.constraints.NotNull(message = "Gửi đủ các trường thương hiệu (hideMoovBadge).") Boolean hideMoovBadge,
             @Pattern(regexp = "[A-Z]{2}", message = "Quốc gia dùng mã ISO 3166-1 alpha-2 viết hoa.") String billingCountry,
             // Không kiểm bằng regexp ở đây: BrandingService kiểm theo CenterLanguages.SUPPORTED (một chỗ duy nhất, B29 chỉ thêm ở đó).
             @Size(max = 5) String locale) {

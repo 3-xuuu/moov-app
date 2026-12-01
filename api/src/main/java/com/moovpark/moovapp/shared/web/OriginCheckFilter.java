@@ -1,6 +1,8 @@
 package com.moovpark.moovapp.shared.web;
 
 import com.moovpark.moovapp.shared.MoovAppProperties;
+import com.moovpark.moovapp.shared.tenant.Tenant;
+import com.moovpark.moovapp.shared.tenant.TenantResolver;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,6 +21,9 @@ import java.util.Set;
  * và request đổi dữ liệu (POST, PUT, PATCH, DELETE) phải có {@code Origin} là trang Moov ({@code app.moovpark.com}) hoặc
  * chính host đang nhận request. Thiếu hoặc sai thì 403 {@code ORIGIN_NOT_ALLOWED}.
  *
+ * <p>Tên miền riêng của trung tâm (C5) cũng được khi đã xác minh: app học sinh chạy trên đó và gọi api cùng origin. Cookie học sinh trên host riêng không có {@code Domain}
+ * (xem {@code StudentCookies}), nên không dùng chung được sang host khác.</p>
+ *
  * <p>Không tin mọi {@code *.app.moovpark.com}: ai cũng đăng ký được trung tâm và có subdomain riêng, nên script chạy trên
  * subdomain A (XSS, nội dung do người dùng) cùng site với cookie và gọi được sang trung tâm B hay trang Moov. Origin của
  * nó là A, không khớp host nhận request, nên bị chặn.</p>
@@ -36,10 +41,12 @@ public class OriginCheckFilter extends OncePerRequestFilter {
 
     private final String appDomain;
     private final ProblemResponseWriter problems;
+    private final TenantResolver resolver;
 
-    public OriginCheckFilter(MoovAppProperties properties, ProblemResponseWriter problems) {
+    public OriginCheckFilter(MoovAppProperties properties, ProblemResponseWriter problems, TenantResolver resolver) {
         this.appDomain = properties.appDomain().toLowerCase(Locale.ROOT);
         this.problems = problems;
+        this.resolver = resolver;
     }
 
     @Override
@@ -72,7 +79,11 @@ public class OriginCheckFilter extends OncePerRequestFilter {
                 return false;
             }
             String h = host.toLowerCase(Locale.ROOT);
-            return h.equals(appDomain) || (requestHost != null && h.equals(requestHost.toLowerCase(Locale.ROOT)) && h.endsWith("." + appDomain));
+            if (h.equals(appDomain)) {
+                return true;
+            }
+            // Chính host đang nhận request, miễn là host của một trung tâm: subdomain, hoặc tên miền riêng ĐÃ XÁC MINH (C5). Host lạ tự trỏ DNS về VM không qua được dù tự đặt Origin cho khớp.
+            return requestHost != null && h.equals(requestHost.toLowerCase(Locale.ROOT)) && resolver.resolve(h) instanceof Tenant.Center;
         } catch (IllegalArgumentException e) {
             return false;
         }

@@ -81,7 +81,7 @@ export function CenterSwitcher({ slug, name, logoUrl, signedIn }: { slug: string
 
 function CenterRow({ center, current }: { center: StudentCenter; current: boolean }) {
   const t = useTranslations('student.hub');
-  const href = useCenterHome(center.slug);
+  const href = useCenterHome(center);
   const name = centerName(center);
   const body = (
     <>
