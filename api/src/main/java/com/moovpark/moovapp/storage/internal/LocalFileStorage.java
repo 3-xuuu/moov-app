@@ -109,6 +109,34 @@ class LocalFileStorage implements FileStorage {
     }
 
     @Override
+    public void copyPrivate(String sourceKey, String targetKey) {
+        Path source = resolve(privateRoot, sourceKey).orElseThrow(() -> new IllegalArgumentException("Key không hợp lệ: " + sourceKey));
+        Path target = resolve(privateRoot, targetKey).orElseThrow(() -> new IllegalArgumentException("Key không hợp lệ: " + targetKey));
+        if (!Files.isRegularFile(source)) {
+            throw new IllegalArgumentException("Không có file nguồn " + sourceKey);
+        }
+        Path temp = null;
+        try {
+            Files.createDirectories(target.getParent());
+            // Ghi ra file tạm rồi đổi tên nguyên tử: lỗi giữa chừng không để lại file chép dở thành file thật.
+            temp = Files.createTempFile(target.getParent(), ".copy-", ".tmp");
+            Files.copy(source, temp, StandardCopyOption.REPLACE_EXISTING);
+            Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            temp = null;
+        } catch (IOException e) {
+            throw new UncheckedIOException("Không chép được file riêng tư " + sourceKey, e);
+        } finally {
+            if (temp != null) {
+                try {
+                    Files.deleteIfExists(temp);
+                } catch (IOException ignored) {
+                    // File tạm mồ côi: vô hại.
+                }
+            }
+        }
+    }
+
+    @Override
     public void deletePrivate(String key) {
         resolve(privateRoot, key).ifPresent(path -> {
             try {

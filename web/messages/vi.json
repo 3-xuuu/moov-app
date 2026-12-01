@@ -226,7 +226,12 @@
     "TEMPLATE_NOT_FOUND": "Không tìm thấy mẫu khoá học (có thể Moov vừa ẩn mẫu này).",
     "TEMPLATE_INVALID": "Mẫu chưa hợp lệ: kiểm tra tên, thế giới, ngôn ngữ dạy và cấp độ.",
     "TEMPLATE_EMPTY": "Mẫu cần ít nhất một bài học trước khi xuất bản.",
-    "TEMPLATE_NO_AI_ACTIVITIES": "Mẫu này không có gợi ý bài tập nào AI soạn được (AI soạn trắc nghiệm, điền chỗ trống, nối cặp, sắp xếp và thẻ từ). Hãy dùng mẫu rồi tự soạn bài."
+    "TEMPLATE_NO_AI_ACTIVITIES": "Mẫu này không có gợi ý bài tập nào AI soạn được (AI soạn trắc nghiệm, điền chỗ trống, nối cặp, sắp xếp và thẻ từ). Hãy dùng mẫu rồi tự soạn bài.",
+    "STOCK_OFF": "Kho ảnh Pixabay đang tắt.",
+    "STOCK_UNAVAILABLE": "Không lấy được ảnh từ Pixabay. Thử lại sau ít phút.",
+    "STOCK_NOT_FOUND": "Không tìm thấy ảnh này ở Pixabay.",
+    "MEDIA_SHARED_OWN": "Đây là ảnh của chính trung tâm MOOV.",
+    "MEDIA_SHARE_MOOV_ONLY": "Chỉ trung tâm MOOV chia sẻ ảnh vào kho ảnh chung."
   },
   "platform": {
     "title": "Moov App",
@@ -2972,7 +2977,30 @@
       "unsupportedType": "\"{name}\" không phải ảnh hay audio được hỗ trợ.",
       "imageAlt": "Ảnh {name}",
       "deleteNamed": "Xoá {name}",
-      "confirmNamed": "Xác nhận xoá {name}"
+      "confirmNamed": "Xác nhận xoá {name}",
+      "sourceTabs": "Nguồn ảnh",
+      "tab": {
+        "own": "Của trung tâm",
+        "shared": "Kho ảnh Moov",
+        "stock": "Pixabay"
+      },
+      "importedShared": "Đã thêm ảnh vào thư viện của trung tâm.",
+      "importedPixabay": "Đã tải ảnh Pixabay vào thư viện của trung tâm. Ảnh được ghi nguồn.",
+      "fromPixabay": "Ảnh từ Pixabay",
+      "fromMoov": "Từ kho ảnh Moov",
+      "share": {
+        "share": "Chia sẻ",
+        "shared": "Đang chia sẻ",
+        "openNamed": "Chia sẻ {name} vào kho ảnh chung",
+        "title": "Chia sẻ {name}",
+        "description": "Ảnh hiện trong kho ảnh chung cho mọi trung tâm. Họ nhập thì được một bản chép riêng; thôi chia sẻ không ảnh hưởng bản đã chép.",
+        "titleLabel": "Tên ảnh",
+        "tagsLabel": "Thẻ",
+        "tagsHint": "Cách nhau bằng dấu phẩy, tối đa 10 thẻ (ví dụ \"mèo, thú cưng\").",
+        "save": "Lưu chia sẻ",
+        "cancel": "Huỷ",
+        "unshare": "Thôi chia sẻ"
+      }
     },
     "activityType": {
       "CONTENT": "Trang nội dung",
@@ -3295,7 +3323,9 @@
         "addImage": "Thêm ảnh",
         "addAudio": "Thêm âm thanh",
         "remove": "Bỏ"
-      }
+      },
+      "fromPixabay": "Ảnh từ Pixabay",
+      "addFromSources": "Thêm ảnh từ kho (Moov, Pixabay)"
     },
     "directory": {
       "title": "Danh bạ trung tâm",
@@ -3892,6 +3922,34 @@
       "aiHint": "AI soạn bài tập theo khung (trừ các loại AI chưa soạn được: các loại đó nằm lại làm gợi ý để bạn tự soạn). Tốn một lượt tạo khoá của hạn mức mỗi ngày.",
       "skeleton": "Khung của mẫu",
       "jobMissing": "Không tìm thấy công việc AI này."
+    },
+    "imageSources": {
+      "tabs": "Nguồn ảnh",
+      "tab": {
+        "shared": "Kho ảnh Moov",
+        "stock": "Pixabay"
+      },
+      "dialogTitle": "Thêm ảnh từ kho",
+      "close": "Đóng",
+      "searchShared": "Tìm ảnh trong kho Moov",
+      "searchSharedPlaceholder": "Tìm theo tên hoặc thẻ",
+      "sharedEmpty": "Kho ảnh Moov chưa có ảnh nào.",
+      "sharedNoMatch": "Không có ảnh nào khớp \"{q}\".",
+      "searchStock": "Tìm ảnh Pixabay",
+      "searchStockPlaceholder": "Từ khoá (tiếng Anh cho nhiều kết quả hơn)",
+      "search": "Tìm",
+      "stockHint": "Ảnh miễn phí từ Pixabay. Dùng ảnh là tải ảnh về thư viện của trung tâm; ảnh được ghi nguồn \"Ảnh từ Pixabay\".",
+      "stockStart": "Nhập từ khoá rồi bấm Tìm.",
+      "stockNoMatch": "Không có ảnh nào cho \"{q}\".",
+      "byUser": "Tác giả: {user}",
+      "use": "Dùng ảnh này",
+      "useAgain": "Dùng ảnh đã nhập",
+      "useNamed": "Dùng ảnh {title}",
+      "poweredBy": "Ảnh từ Pixabay",
+      "pager": "Chuyển trang",
+      "prev": "Trang trước",
+      "next": "Trang sau",
+      "pageOf": "Trang {page}/{pages}"
     }
   },
   "site": {

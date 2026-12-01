@@ -114,4 +114,10 @@ public class CenterLookup {
     public boolean isMoov(UUID centerId) {
         return jdbc.sql("SELECT kind = 'MOOV' FROM centers WHERE id = :id").param("id", centerId).query(Boolean.class).optional().orElse(false);
     }
+
+    /** Id của trung tâm MOOV (chỉ có một: {@code ux_centers_single_moov}); rỗng nếu chưa khởi tạo. Cho kho ảnh chung (C3): ảnh đã chia sẻ nằm ở trung tâm này. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<UUID> moovCenterId() {
+        return jdbc.sql("SELECT id FROM centers WHERE kind = 'MOOV'").query(UUID.class).optional();
+    }
 }

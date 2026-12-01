@@ -18,9 +18,10 @@ const APP_DOMAIN = process.env.APP_DOMAIN ?? 'app.moovpark.com';
  * gắn vào script của nó khi render) và ở header của response (để trình duyệt áp dụng). Trang nào cũng render theo request
  * nên nonce dùng được; trang tĩnh hoá sẽ mất script (kiểm tra bằng e2e, xem learning.spec.ts).
  */
-function rewriteWithCsp(req: NextRequest, url: URL): NextResponse {
+function rewriteWithCsp(req: NextRequest, url: URL, admin = false): NextResponse {
   const nonce = btoa(crypto.randomUUID());
-  const csp = buildCsp(nonce, process.env.NODE_ENV !== 'production');
+  // `admin`: khu quản trị của trung tâm (`/admin/...` trên host trung tâm) được tải ảnh xem trước của Pixabay; mọi trang khác thì không.
+  const csp = buildCsp(nonce, process.env.NODE_ENV !== 'production', admin);
   const headers = new Headers(req.headers);
   headers.set('Content-Security-Policy', csp);
   const res = NextResponse.rewrite(url, { request: { headers } });
@@ -73,8 +74,9 @@ export function proxy(req: NextRequest) {
   const suffix = `.${APP_DOMAIN}`;
   const slug = host.endsWith(suffix) ? host.slice(0, -suffix.length) : '';
   if (SLUG.test(slug)) {
+    const admin = /^\/admin(\/|$)/.test(url.pathname);
     url.pathname = `/t/${slug}${url.pathname}`;
-    return rewriteWithCsp(req, url);
+    return rewriteWithCsp(req, url, admin);
   }
 
   return new NextResponse(null, { status: 404 });

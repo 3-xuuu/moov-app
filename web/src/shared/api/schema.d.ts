@@ -4146,6 +4146,55 @@ export interface components {
             /** Format: int32 */
             usedInLessons?: number;
             inUse?: boolean;
+            /** UPLOAD, MOOV (chép từ kho ảnh chung) hoặc PIXABAY. */
+            source?: string;
+            /** Ghi nguồn của ảnh Pixabay: provider, user, pageUrl. */
+            attribution?: {
+                [key: string]: string;
+            };
+            title?: string;
+            tags?: string[];
+            shared?: boolean;
+        };
+        SharedView: {
+            /** Format: uuid */
+            id?: string;
+            title?: string;
+            tags?: string[];
+            contentType?: string;
+            /** Format: int64 */
+            sizeBytes?: number;
+            url?: string;
+            imported?: boolean;
+        };
+        StockHitView: {
+            /** Format: int64 */
+            id?: number;
+            preview?: string;
+            /** Format: int32 */
+            width?: number;
+            /** Format: int32 */
+            height?: number;
+            tags?: string;
+            user?: string;
+            pageUrl?: string;
+            imported?: boolean;
+        };
+        StockPage: {
+            hits?: components["schemas"]["StockHitView"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+        };
+        PageResponseSharedView: {
+            items?: components["schemas"]["SharedView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
         };
         LibraryCourse: {
             /** Format: uuid */
@@ -5790,6 +5839,8 @@ export interface components {
             maxImageBytes?: number;
             /** Format: int64 */
             maxAudioBytes?: number;
+            /** Có tìm và nhập được ảnh Pixabay không (api có khoá). */
+            stockAvailable?: boolean;
         };
         AdminMe: {
             centerSlug?: string;

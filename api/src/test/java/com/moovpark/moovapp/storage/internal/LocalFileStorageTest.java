@@ -57,6 +57,24 @@ class LocalFileStorageTest {
     }
 
     @Test
+    void copyPrivateMakesAnIndependentFileAndLeavesNoTempFile() throws Exception {
+        LocalFileStorage storage = storage();
+        storage.putPrivate("centers/moov/media/a.png", new java.io.ByteArrayInputStream(new byte[]{1, 2, 3}), 3, "image/png");
+
+        storage.copyPrivate("centers/moov/media/a.png", "centers/c1/media/b.png");
+
+        Path copy = root.resolve("files-private/centers/c1/media/b.png");
+        assertThat(Files.readAllBytes(copy)).containsExactly(1, 2, 3);
+        storage.deletePrivate("centers/moov/media/a.png");
+        assertThat(Files.readAllBytes(copy)).as("bản chép sống sau khi xoá bản gốc").containsExactly(1, 2, 3);
+        try (var files = Files.list(copy.getParent())) {
+            assertThat(files.map(p -> p.getFileName().toString()).toList()).containsExactly("b.png");
+        }
+        assertThatThrownBy(() -> storage.copyPrivate("../x.png", "centers/c1/media/c.png")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> storage.copyPrivate("centers/moov/media/none.png", "centers/c1/media/c.png")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void aMissingFileIsEmpty() {
         assertThat(storage().read("nothing/here.png")).isEmpty();
     }

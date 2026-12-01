@@ -139,6 +139,21 @@ class GcsFileStorage implements FileStorage {
     }
 
     @Override
+    public void copyPrivate(String sourceKey, String targetKey) {
+        BlobId source = BlobId.of(mediaBucket, StorageKeys.require(sourceKey));
+        BlobId target = BlobId.of(mediaBucket, StorageKeys.require(targetKey));
+        Blob original = storage.get(source);
+        if (original == null) {
+            throw new IllegalArgumentException("Không có file nguồn " + sourceKey);
+        }
+        // Metadata đặt tường minh từ bản gốc (không dựa vào việc GCS tự chép): Content-Type, Disposition, Cache-Control giống hệt một file tải lên trực tiếp.
+        BlobInfo info = BlobInfo.newBuilder(target).setContentType(original.getContentType()).setContentDisposition(original.getContentDisposition())
+                .setCacheControl(original.getCacheControl()).build();
+        // Chép phía server (cùng bucket, vài MB). getResult() lặp tới khi xong nếu GCS chia nhiều bước.
+        storage.copy(Storage.CopyRequest.newBuilder().setSource(source).setTarget(info).build()).getResult();
+    }
+
+    @Override
     public void deletePrivate(String key) {
         // Như bản local: key không hợp lệ thì không có file nào để xoá. delete trả false khi không có file.
         if (StorageKeys.valid(key)) {

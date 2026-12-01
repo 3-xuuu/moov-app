@@ -33,8 +33,21 @@ import java.util.UUID;
 @Service
 class MediaStore {
 
-    record Asset(UUID id, String kind, String contentType, long sizeBytes, String originalName, String storageKey, Instant createdAt) {
+    /**
+     * @param source UPLOAD, MOOV (chép từ kho ảnh chung) hoặc PIXABAY; @param attribution JSON {@code {provider, user, pageUrl}} của ảnh Pixabay, null nếu không có
+     * @param title, tags tên và thẻ của ảnh ở kho ảnh chung (chỉ trung tâm MOOV đặt); @param sharedAt lúc chia sẻ vào kho ảnh chung, null nếu không chia sẻ
+     */
+    record Asset(UUID id, String kind, String contentType, long sizeBytes, String originalName, String storageKey, Instant createdAt, String source, String attribution,
+                 String title, List<String> tags, Instant sharedAt) {
     }
+
+    /** Nguồn của một dòng media khi đăng ký ({@code ref} là id ảnh ở nguồn, để nhập lại cùng ảnh thì trả ảnh cũ). */
+    record Origin(String source, String ref, String attributionJson) {
+        static final Origin UPLOAD = new Origin("UPLOAD", null, null);
+    }
+
+    /** Cột của một dòng media (câu SELECT hay RETURNING), khớp {@link #map}. */
+    private static final String COLUMNS = "id, kind, content_type, size_bytes, original_name, storage_key, created_at, source, attribution::text AS attribution, title, tags, shared_at";
 
     /**
      * Một dòng của danh sách: file kèm tình trạng dùng. Tách khỏi {@link Asset} để các câu SELECT một file (đăng ký, xoá) không
@@ -112,7 +125,7 @@ class MediaStore {
      * @throws ApiException 409 {@code QUOTA_EXCEEDED}, 409 {@code CENTER_NOT_EDITABLE}
      */
     @Transactional
-    Asset register(UUID centerId, UUID staffId, UUID assetId, MediaSniffer.Detected type, long sizeBytes, String originalName, String storageKey) {
+    Asset register(UUID centerId, UUID staffId, UUID assetId, MediaSniffer.Detected type, long sizeBytes, String originalName, String storageKey, Origin origin) {
         centerStatus.lockEditable(centerId);
         long quota = quotaBytes();
         // Dòng đầu tiên của trung tâm đi nhánh INSERT; các lần sau đi nhánh ON CONFLICT. Cả hai đều chỉ ghi khi còn chỗ.
@@ -128,11 +141,13 @@ class MediaStore {
             throw new ApiException(HttpStatus.CONFLICT, "QUOTA_EXCEEDED", "Thư viện media đã đầy. Xoá bớt file hoặc liên hệ Moov.");
         }
         Asset asset = jdbc.sql("""
-                        INSERT INTO media_assets (id, center_id, kind, content_type, size_bytes, original_name, storage_key, created_by)
-                        VALUES (:id, :center, :kind, :type, :size, :name, :key, :actor)
-                        RETURNING id, kind, content_type, size_bytes, original_name, storage_key, created_at""")
+                        INSERT INTO media_assets (id, center_id, kind, content_type, size_bytes, original_name, storage_key, created_by, source, source_ref, attribution)
+                        VALUES (:id, :center, :kind, :type, :size, :name, :key, :actor, :source, :ref, CAST(:attribution AS jsonb))
+                        RETURNING
+                        """ + COLUMNS)
                 .param("id", assetId).param("center", centerId).param("kind", type.kind()).param("type", type.contentType())
                 .param("size", sizeBytes).param("name", originalName).param("key", storageKey).param("actor", staffId)
+                .param("source", origin.source()).param("ref", origin.ref()).param("attribution", origin.attributionJson())
                 .query(MediaStore::map).single();
         // File đã có chủ: bỏ dấu "file có thể mồ côi" trong CÙNG transaction với dòng media (V31).
         jdbc.sql("DELETE FROM media_file_intents WHERE storage_key = :key").param("key", storageKey).update();
@@ -140,7 +155,11 @@ class MediaStore {
         payload.put("kind", type.kind());
         payload.put("sizeBytes", sizeBytes);
         payload.put("usedBytes", used.get());
-        audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "media.upload", "media_asset", assetId.toString(), payload);
+        if (!"UPLOAD".equals(origin.source())) {
+            payload.put("source", origin.source());
+            payload.put("sourceRef", origin.ref());
+        }
+        audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "UPLOAD".equals(origin.source()) ? "media.upload" : "media.import", "media_asset", assetId.toString(), payload);
         return asset;
     }
 
@@ -170,7 +189,8 @@ class MediaStore {
         jdbc.sql("DELETE FROM course_version_media WHERE media_id = :id").param("id", assetId).update();
         Asset asset = jdbc.sql("""
                         DELETE FROM media_assets WHERE id = :id AND center_id = :center
-                        RETURNING id, kind, content_type, size_bytes, original_name, storage_key, created_at""")
+                        RETURNING
+                        """ + COLUMNS)
                 .param("id", assetId).param("center", centerId)
                 .query(MediaStore::map).optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "MEDIA_NOT_FOUND", "Không tìm thấy file."));
@@ -201,7 +221,8 @@ class MediaStore {
         jdbc.sql("DELETE FROM course_version_media WHERE media_id = :id").param("id", assetId).update();
         Asset asset = jdbc.sql("""
                         DELETE FROM media_assets WHERE id = :id
-                        RETURNING id, kind, content_type, size_bytes, original_name, storage_key, created_at""")
+                        RETURNING
+                        """ + COLUMNS)
                 .param("id", assetId).query(MediaStore::map).single();
         jdbc.sql("UPDATE media_usage SET used_bytes = used_bytes - :size WHERE center_id = :center")
                 .param("size", asset.sizeBytes()).param("center", row.centerId()).update();
@@ -284,7 +305,8 @@ class MediaStore {
                 .param("c", centerId).param("kind", kind).param("q", q).query(Long.class).single();
         // Hai câu con tính cho cả trang (không N+1), dùng index ix_activity_media_media.
         List<Listed> items = jdbc.sql("""
-                        SELECT m.id, m.kind, m.content_type, m.size_bytes, m.original_name, m.storage_key, m.created_at,
+                        SELECT m.id, m.kind, m.content_type, m.size_bytes, m.original_name, m.storage_key, m.created_at, m.source, m.attribution::text AS attribution,
+                               m.title, m.tags, m.shared_at,
                                (SELECT count(DISTINCT a.lesson_id) FROM activity_media am
                                   JOIN activities a ON a.id = am.activity_id
                                   JOIN courses c ON c.id = a.course_id AND c.removed_at IS NULL
@@ -299,8 +321,80 @@ class MediaStore {
         return new PageResponse<>(items, paging.page(), paging.size(), total);
     }
 
+    /**
+     * Ảnh đã chia sẻ vào kho ảnh chung của trung tâm MOOV, mới nhất trước. Tìm không phân biệt hoa thường và dấu trong tên, thẻ và tên file.
+     * Chỉ ảnh (kho chung không có audio).
+     */
+    @Transactional(readOnly = true)
+    PageResponse<Asset> listShared(UUID moovCenterId, String query, Paging paging) {
+        String q = query == null || query.isBlank() ? null : query.trim();
+        String filter = """
+                m.center_id = :c AND m.shared_at IS NOT NULL AND m.kind = 'IMAGE'
+                AND (CAST(:q AS varchar) IS NULL OR position(vn_fold(CAST(:q AS varchar)) IN vn_fold(COALESCE(m.title, '') || ' ' || array_to_string(m.tags, ' ') || ' ' || m.original_name)) > 0)""";
+        long total = jdbc.sql("SELECT count(*) FROM media_assets m WHERE " + filter).param("c", moovCenterId).param("q", q).query(Long.class).single();
+        List<Asset> items = jdbc.sql("SELECT m.id, m.kind, m.content_type, m.size_bytes, m.original_name, m.storage_key, m.created_at, m.source, m.attribution::text AS attribution, m.title, m.tags, m.shared_at"
+                        + " FROM media_assets m WHERE " + filter + " ORDER BY m.shared_at DESC, m.id LIMIT :limit OFFSET :offset")
+                .param("c", moovCenterId).param("q", q).param("limit", paging.size()).param("offset", paging.offset()).query(MediaStore::map).list();
+        return new PageResponse<>(items, paging.page(), paging.size(), total);
+    }
+
+    /** Ảnh ĐÃ CHIA SẺ của trung tâm MOOV (rỗng nếu chưa chia sẻ hay không phải ảnh của MOOV: như không tồn tại). */
+    @Transactional(readOnly = true)
+    Optional<Asset> findShared(UUID moovCenterId, UUID assetId) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM media_assets WHERE id = :id AND center_id = :c AND shared_at IS NOT NULL AND kind = 'IMAGE'")
+                .param("id", assetId).param("c", moovCenterId).query(MediaStore::map).optional();
+    }
+
+    /** Ảnh của trung tâm nhập từ nguồn ngoài đã có (nhập lại thì trả ảnh cũ). */
+    @Transactional(readOnly = true)
+    Optional<Asset> findBySource(UUID centerId, String source, String ref) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM media_assets WHERE center_id = :c AND source = :source AND source_ref = :ref")
+                .param("c", centerId).param("source", source).param("ref", ref).query(MediaStore::map).optional();
+    }
+
+    /** Id ảnh nguồn (trong {@code refs}) mà trung tâm đã nhập từ nguồn {@code source}: để picker đánh dấu "đã nhập". Một câu SELECT cho cả trang. */
+    @Transactional(readOnly = true)
+    Set<String> importedRefs(UUID centerId, String source, Collection<String> refs) {
+        if (refs.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(jdbc.sql("SELECT source_ref FROM media_assets WHERE center_id = :c AND source = :source AND source_ref IN (:refs)")
+                .param("c", centerId).param("source", source).param("refs", refs).query(String.class).list());
+    }
+
+    /**
+     * Chia sẻ (hay thôi chia sẻ) một ảnh của trung tâm MOOV vào kho ảnh chung, kèm tên và thẻ. Thôi chia sẻ không ảnh hưởng bản đã chép của trung tâm khác (là file riêng của họ).
+     *
+     * @throws ApiException 404 {@code MEDIA_NOT_FOUND} (không có, hoặc không phải ảnh), 409 {@code CENTER_NOT_EDITABLE}
+     */
+    @Transactional
+    Asset setShared(UUID centerId, UUID staffId, UUID assetId, boolean shared, String title, List<String> tags) {
+        centerStatus.lockEditable(centerId);
+        Asset asset = jdbc.sql("""
+                        UPDATE media_assets SET shared_at = CASE WHEN :shared THEN COALESCE(shared_at, now()) ELSE NULL END,
+                                                title = CASE WHEN :shared THEN :title ELSE NULL END,
+                                                tags = CASE WHEN :shared THEN CAST(:tags AS text[]) ELSE '{}' END
+                         WHERE id = :id AND center_id = :center AND kind = 'IMAGE'
+                        RETURNING
+                        """ + COLUMNS)
+                .param("shared", shared).param("title", title).param("tags", tags.toArray(String[]::new)).param("id", assetId).param("center", centerId)
+                .query(MediaStore::map).optional().orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "MEDIA_NOT_FOUND", "Không tìm thấy ảnh."));
+        audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, shared ? "media.share" : "media.unshare", "media_asset", assetId.toString(), Map.of("tags", tags.size()));
+        return asset;
+    }
+
     private static Asset map(ResultSet rs, int row) throws SQLException {
+        java.sql.Array array = rs.getArray("tags");
+        List<String> tags = new java.util.ArrayList<>();
+        if (array != null) {
+            for (Object tag : (Object[]) array.getArray()) {
+                tags.add((String) tag);
+            }
+            array.free();
+        }
+        OffsetDateTime shared = rs.getObject("shared_at", OffsetDateTime.class);
         return new Asset(rs.getObject("id", UUID.class), rs.getString("kind"), rs.getString("content_type"), rs.getLong("size_bytes"),
-                rs.getString("original_name"), rs.getString("storage_key"), rs.getObject("created_at", OffsetDateTime.class).toInstant());
+                rs.getString("original_name"), rs.getString("storage_key"), rs.getObject("created_at", OffsetDateTime.class).toInstant(), rs.getString("source"),
+                rs.getString("attribution"), rs.getString("title"), tags, shared == null ? null : shared.toInstant());
     }
 }

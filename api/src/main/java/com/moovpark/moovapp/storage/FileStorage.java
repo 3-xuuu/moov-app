@@ -35,6 +35,14 @@ public interface FileStorage {
      */
     void putPrivate(String key, InputStream content, long length, String contentType);
 
+    /**
+     * Chép một file riêng tư sang key khác ở CÙNG bucket, phía storage (GCS chép server-side, không tải về): giữ nguyên loại nội dung. Ghi đè nếu đích đã có. Dùng khi một trung tâm nhập ảnh từ kho ảnh chung
+     * của trung tâm MOOV: file là bản riêng của trung tâm nhập (xoá file gốc không ảnh hưởng bản chép).
+     *
+     * @throws IllegalArgumentException key không hợp lệ hoặc file nguồn không có
+     */
+    void copyPrivate(String sourceKey, String targetKey);
+
     /** Xoá file ở bucket riêng tư. Không có file thì không làm gì (gọi lại bao nhiêu lần cũng được). */
     void deletePrivate(String key);
 

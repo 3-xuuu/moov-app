@@ -11,11 +11,17 @@ import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { formatBytes } from '@/shared/formatBytes';
+import { FormDialog } from '@/shared/ui/FormDialog';
+import { TextField } from '@/shared/ui/TextField';
+import { SharedImagesPanel, StockImagesPanel } from '@/features/media/ImageSourcePanels';
+import { useAdminSession } from './AdminContext';
 
 type MediaPage = components['schemas']['PageResponseMediaView'];
 type Media = components['schemas']['MediaView'];
 type Usage = components['schemas']['Usage'];
 type Filter = 'ALL' | 'IMAGE' | 'AUDIO';
+/** Ba tab (C3): ảnh của trung tâm, kho ảnh chung của Moov, Pixabay (ẩn khi api tắt). */
+type Tab = 'own' | 'shared' | 'stock';
 
 const PAGE_SIZE = 24;
 const SEARCH_DELAY_MS = 300;
@@ -36,6 +42,8 @@ export function MediaScreen() {
   const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const session = useAdminSession();
+  const [tab, setTab] = useState<Tab>('own');
   const [filter, setFilter] = useState<Filter>('ALL');
   // Ô tìm: `typed` là chữ đang gõ, `search` là chữ đã chốt để hỏi api (chờ ngừng gõ, không hỏi từng phím).
   const [typed, setTyped] = useState('');
@@ -52,6 +60,8 @@ export function MediaScreen() {
   const [uploading, setUploading] = useState<string | null>(null);
 
   const usage = useQuery({ queryKey: USAGE_KEY, queryFn: () => api.get<Usage>('/api/admin/media/usage') });
+  // Trung tâm MOOV là chủ của kho ảnh chung: không nhập từ chính nó (api 409 MEDIA_SHARED_OWN), nên không có tab đó; Pixabay thì có (để lấy ảnh rồi chia sẻ).
+  const tabs: Tab[] = ['own', ...(session.isMoov ? [] : (['shared'] as const)), ...(usage.data?.stockAvailable ? (['stock'] as const) : [])];
   const list = useInfiniteQuery({
     // Khoá riêng theo bộ lọc: mỗi bộ lọc là một danh sách khác.
     queryKey: [...MEDIA_KEY, 'list', filter, search],
@@ -81,6 +91,12 @@ export function MediaScreen() {
   });
 
   const size = (bytes: number | undefined) => formatBytes(format, bytes);
+
+  function onImported(media: Media) {
+    setTab('own');
+    setProblem(null);
+    setNotice(media.source === 'PIXABAY' ? t('importedPixabay') : t('importedShared'));
+  }
 
   /** Báo sớm file chắc chắn bị từ chối, để không tải 20MB lên rồi mới biết. Server vẫn kiểm tra lại tất cả. */
   function precheck(file: File): string | null {
@@ -163,6 +179,25 @@ export function MediaScreen() {
         {notice ? <Notice tone="success">{notice}</Notice> : null}
         {problem ? <Notice tone="error">{problem}</Notice> : null}
 
+        {/* Ba nguồn ảnh (C3). Nhập xong thì ảnh đã nằm trong thư viện của trung tâm: về tab "Của trung tâm" kèm thông báo. */}
+        <div role="group" aria-label={t('sourceTabs')} className="inline-flex self-start rounded-[var(--radius-control)] bg-raised p-1">
+          {tabs.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={tab === value}
+              onClick={() => setTab(value)}
+              className={`h-9 rounded-[6px] px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent ${tab === value ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+            >
+              {t(`tab.${value}`)}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'shared' ? <SharedImagesPanel onImported={onImported} /> : null}
+        {tab === 'stock' ? <StockImagesPanel onImported={onImported} /> : null}
+
+        {tab !== 'own' ? null : (<>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <div role="group" aria-label={t('filterLabel')} className="inline-flex rounded-[var(--radius-control)] bg-raised p-1">
             {FILTERS.map((value) => (
@@ -250,6 +285,7 @@ export function MediaScreen() {
             {t('lockedNote')}
           </p>
         ) : null}
+        </>)}
       </div>
     </div>
   );
@@ -279,6 +315,8 @@ function MediaCard({ item, size, pending, onDelete }: { item: Media; size: strin
       <div className="flex min-w-0 flex-1 flex-col gap-1 p-3">
         <p className="truncate text-sm font-semibold" title={name}>{name}</p>
         <p className="num text-xs text-muted">{size}</p>
+        <SourceLine item={item} />
+        <ShareControl item={item} />
         <div className="mt-1 flex min-h-11 flex-wrap items-center justify-between gap-2">
           {confirming ? (
             <>
@@ -327,5 +365,90 @@ function MediaCard({ item, size, pending, onDelete }: { item: Media; size: strin
         </div>
       </div>
     </li>
+  );
+}
+
+/** Nguồn của ảnh: ảnh Pixabay ghi tên tác giả và link trang gốc (điều khoản Pixabay), ảnh từ kho chung Moov có nhãn. */
+function SourceLine({ item }: { item: Media }) {
+  const t = useTranslations('centerAdmin.media');
+  // Ghi nguồn đi theo ảnh (kể cả bản chép từ kho ảnh chung của một ảnh Pixabay): điều khoản Pixabay.
+  if (item.attribution?.provider === 'Pixabay') {
+    const user = item.attribution?.user;
+    const pageUrl = item.attribution?.pageUrl;
+    return (
+      <p className="truncate text-xs text-muted">
+        {t('fromPixabay')}
+        {user ? (
+          <>
+            {' · '}
+            {pageUrl ? (
+              <a href={pageUrl} target="_blank" rel="noopener noreferrer" className="text-accent-ink hover:underline">
+                {user}
+              </a>
+            ) : (
+              user
+            )}
+          </>
+        ) : null}
+      </p>
+    );
+  }
+  if (item.source === 'MOOV') return <p className="truncate text-xs text-muted">{t('fromMoov')}</p>;
+  return null;
+}
+
+/**
+ * Chia sẻ ảnh vào kho ảnh chung (C3): chỉ chủ trung tâm MOOV, chỉ ảnh. Đặt tên và thẻ để trung tâm khác tìm. Thôi chia sẻ không ảnh hưởng bản đã chép của trung tâm khác
+ * (là file riêng của họ).
+ */
+function ShareControl({ item }: { item: Media }) {
+  const t = useTranslations('centerAdmin.media.share');
+  const session = useAdminSession();
+  const errorText = useErrorMessage();
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const share = useMutation({
+    mutationFn: (body: { shared: boolean; title: string | null; tags: string[] }) => api.put<Media>(`/api/admin/media/${item.id}/shared`, body),
+    onSuccess: () => {
+      setOpen(false);
+      void queryClient.invalidateQueries({ queryKey: MEDIA_KEY });
+    },
+  });
+  if (!session.isMoov || session.role !== 'OWNER' || item.kind !== 'IMAGE') return null;
+  const name = item.originalName ?? '';
+  return (
+    <>
+      <Button variant={item.shared ? 'secondary' : 'ghost'} className="mt-1 h-10 self-start" aria-label={t('openNamed', { name })} onClick={() => setOpen(true)}>
+        {item.shared ? t('shared') : t('share')}
+      </Button>
+      {open ? (
+        <FormDialog
+          title={t('title', { name })}
+          description={t('description')}
+          submitLabel={t('save')}
+          cancelLabel={t('cancel')}
+          pending={share.isPending}
+          error={share.isError ? errorText(share.error) : null}
+          onCancel={() => setOpen(false)}
+          onSubmit={(data) =>
+            share.mutate({
+              shared: true,
+              title: String(data.get('title') ?? '').trim() || null,
+              tags: String(data.get('tags') ?? '').split(',').map((tag) => tag.trim()).filter(Boolean),
+            })
+          }
+        >
+          <div className="flex flex-col gap-4">
+            <TextField label={t('titleLabel')} name="title" maxLength={120} defaultValue={item.title ?? ''} autoFocus />
+            <TextField label={t('tagsLabel')} hint={t('tagsHint')} name="tags" defaultValue={(item.tags ?? []).join(', ')} />
+            {item.shared ? (
+              <Button variant="danger" pending={share.isPending} onClick={() => share.mutate({ shared: false, title: null, tags: [] })}>
+                {t('unshare')}
+              </Button>
+            ) : null}
+          </div>
+        </FormDialog>
+      ) : null}
+    </>
   );
 }

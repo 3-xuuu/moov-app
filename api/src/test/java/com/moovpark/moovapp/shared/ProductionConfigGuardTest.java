@@ -34,6 +34,19 @@ class ProductionConfigGuardTest {
         assertThat(new ProductionConfigGuard(log.withProperty("moovapp.allow-log-senders", "true")).problems()).isEmpty();
     }
 
+    /** Kho ảnh Pixabay (C3): bản http cần khoá; bản fake chỉ khi có cờ allow-log-senders. */
+    @Test
+    void theStockPhotoModeNeedsAKeyForHttpAndIsNeverFakeInProd() {
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.stock.mode", "off")).problems()).isEmpty();
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.stock.mode", "http")).problems()).hasSize(1);
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.stock.mode", "http").withProperty("moovapp.stock.pixabay-key", "real-key")).problems()).isEmpty();
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.stock.mode", "on")).problems()).hasSize(1);
+        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.stock.mode", "HTTP").withProperty("moovapp.stock.pixabay-key", "k")).problems()).isEmpty();
+        MockEnvironment fake = prod().withProperty("moovapp.stock.mode", "fake");
+        assertThat(new ProductionConfigGuard(fake).problems()).hasSize(1);
+        assertThat(new ProductionConfigGuard(fake.withProperty("moovapp.allow-log-senders", "true")).problems()).isEmpty();
+    }
+
     @Test
     void realConfigPasses() {
         assertThat(new ProductionConfigGuard(prod()).problems()).isEmpty();

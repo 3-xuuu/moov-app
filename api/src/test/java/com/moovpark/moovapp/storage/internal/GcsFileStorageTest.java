@@ -119,6 +119,29 @@ class GcsFileStorageTest {
         assertNeverFinalized("centers/c1/media/broken.png");
     }
 
+    /** C3: nhập ảnh từ kho ảnh chung = chép phía server sang key của trung tâm nhập; bản chép độc lập với bản gốc. */
+    @Test
+    void copyPrivateCopiesContentAndHeadersAndTheCopyOutlivesTheOriginal() {
+        byte[] image = {1, 2, 3, 4};
+        files.putPrivate("centers/moov/media/m1.png", new ByteArrayInputStream(image), image.length, "image/png");
+
+        files.copyPrivate("centers/moov/media/m1.png", "centers/c1/media/m2.png");
+
+        Blob copy = storage.get(BlobId.of("moov-media", "centers/c1/media/m2.png"));
+        assertThat(copy.getContent()).containsExactly(1, 2, 3, 4);
+        assertThat(copy.getContentType()).isEqualTo("image/png");
+        assertThat(copy.getContentDisposition()).isEqualTo("inline");
+        assertThat(copy.getCacheControl()).isEqualTo("private, max-age=3600");
+        files.deletePrivate("centers/moov/media/m1.png");
+        assertThat(storage.get(BlobId.of("moov-media", "centers/c1/media/m2.png")).getContent()).containsExactly(1, 2, 3, 4);
+        // Chép đè vào key đã có; nguồn không có hay key lạ thì từ chối.
+        files.putPrivate("centers/moov/media/m3.png", new ByteArrayInputStream(new byte[]{9}), 1, "image/png");
+        files.copyPrivate("centers/moov/media/m3.png", "centers/c1/media/m2.png");
+        assertThat(storage.get(BlobId.of("moov-media", "centers/c1/media/m2.png")).getContent()).containsExactly(9);
+        assertThatThrownBy(() -> files.copyPrivate("../x.png", "centers/c1/media/m4.png")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> files.copyPrivate("centers/moov/media/none.png", "centers/c1/media/m4.png")).isInstanceOf(RuntimeException.class);
+    }
+
     @Test
     void deletePrivateIsIdempotentAndIgnoresInvalidKeys() {
         files.putPrivate("centers/c1/media/m1.png", new ByteArrayInputStream(new byte[]{1}), 1, "image/png");

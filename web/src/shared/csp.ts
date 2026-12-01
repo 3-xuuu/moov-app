@@ -8,16 +8,22 @@
  * - Style: `unsafe-inline` vì Tailwind, `next/font` và thuộc tính `style` (màu trung tâm, thanh tiến độ) cần; style không chạy
  *   được mã, rủi ro còn lại là rò dữ liệu qua selector, thấp hơn nhiều so với script.
  * - Ảnh, audio: cùng origin (dev) hoặc bucket media (prod, URL ký). Video: chỉ YouTube (nocookie) và Vimeo, khớp `VideoLinks` ở api.
+ * - Ảnh xem trước của Pixabay (C3): `https://cdn.pixabay.com` CHỈ cho khu quản trị `/admin` (bộ chọn ảnh); app học sinh không bao giờ tải ảnh từ đó (ảnh dùng trong bài
+ *   luôn là bản đã tải về kho riêng của trung tâm).
  * - `frame-ancestors 'none'`: không ai nhúng app vào iframe (clickjacking).
  */
 const MEDIA_ORIGIN = process.env.MEDIA_ORIGIN ?? 'https://storage.googleapis.com';
 
-export function buildCsp(nonce: string, dev: boolean): string {
+/** Nguồn ảnh xem trước của Pixabay trong bộ chọn ảnh (api: `PixabayStockPhotos.HOSTS`). */
+export const PIXABAY_PREVIEW_ORIGIN = 'https://cdn.pixabay.com';
+
+/** @param admin request tới khu quản trị trung tâm (`/admin`): được tải ảnh xem trước từ Pixabay */
+export function buildCsp(nonce: string, dev: boolean, admin = false): string {
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
     'script-src': ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(dev ? ["'unsafe-eval'"] : [])],
     'style-src': ["'self'", "'unsafe-inline'"],
-    'img-src': ["'self'", 'data:', 'blob:', MEDIA_ORIGIN],
+    'img-src': ["'self'", 'data:', 'blob:', MEDIA_ORIGIN, ...(admin ? [PIXABAY_PREVIEW_ORIGIN] : [])],
     'media-src': ["'self'", 'blob:', MEDIA_ORIGIN],
     'font-src': ["'self'"],
     'connect-src': ["'self'", ...(dev ? ['ws:', 'wss:'] : [])],

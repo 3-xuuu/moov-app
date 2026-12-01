@@ -2,9 +2,11 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
+import { useAdminSession } from '@/features/center-admin/ui/AdminContext';
+import { ImageSourceDialog } from '@/features/media/ImageSourceDialog';
 import { Button } from '@/shared/ui/Button';
 import { TextField } from '@/shared/ui/TextField';
 import { ArrowDownIcon, ArrowUpIcon, CloseIcon } from '@/shared/ui/icons';
@@ -94,6 +96,10 @@ export function ItemCard({ title, controls, children }: { title: string; control
 export function MediaPicker({ kind, value, onChange, label }: { kind: 'IMAGE' | 'AUDIO'; value: string; onChange: (id: string) => void; label: string }) {
   const t = useTranslations('centerAdmin.activityEditor');
   const id = useId();
+  const [sourcing, setSourcing] = useState(false);
+  const session = useAdminSession();
+  // Có tìm và nhập được ảnh Pixabay không (api có khoá); cùng khoá với màn Thư viện media.
+  const usage = useQuery({ queryKey: ['admin', 'media', 'usage'], queryFn: () => api.get<{ stockAvailable?: boolean }>('/api/admin/media/usage'), staleTime: 5 * 60_000, enabled: kind === 'IMAGE' });
   const media = useQuery({
     queryKey: ['admin', 'media', 'picker', kind],
     queryFn: () => api.get<MediaPage>('/api/admin/media', { kind, size: 100 }),
@@ -119,6 +125,25 @@ export function MediaPicker({ kind, value, onChange, label }: { kind: 'IMAGE' | 
       {selected?.url && kind === 'IMAGE' ? (
         // eslint-disable-next-line @next/next/no-img-element -- URL ký đổi mỗi giờ (AGENTS.md, mục Giao diện)
         <img src={selected.url} alt="" width={160} height={100} className="mt-2 h-auto max-h-24 w-auto rounded-[var(--radius-control)]" />
+      ) : null}
+      {/* Điều khoản Pixabay: ảnh dùng lại phải ghi nguồn. */}
+      {selected?.attribution?.provider === 'Pixabay' ? <p className="mt-1 text-xs text-muted">{t('fromPixabay')}</p> : null}
+      {/* Trung tâm MOOV không có kho ảnh chung để nhập: nút chỉ hiện khi có Pixabay. Trung tâm khác luôn có kho ảnh Moov. */}
+      {kind === 'IMAGE' && (!session.isMoov || usage.data?.stockAvailable === true) ? (
+        <>
+          <Button className="mt-2" onClick={() => setSourcing(true)}>{t('addFromSources')}</Button>
+          {sourcing ? (
+            <ImageSourceDialog
+              stockAvailable={usage.data?.stockAvailable === true}
+              onClose={() => setSourcing(false)}
+              onImported={(media) => {
+                // Ảnh vừa nhập đã là của trung tâm: chọn luôn, và cho danh sách của bộ chọn có nó (nhập xong api đã làm mới ['admin','media']).
+                onChange(media.id ?? '');
+                setSourcing(false);
+              }}
+            />
+          ) : null}
+        </>
       ) : null}
       {selected?.url && kind === 'AUDIO' ? <audio controls preload="metadata" src={selected.url} className="mt-2 w-full" aria-label={selected.originalName} /> : null}
     </div>

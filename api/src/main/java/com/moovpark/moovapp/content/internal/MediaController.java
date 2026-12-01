@@ -9,11 +9,17 @@ import com.moovpark.moovapp.shared.web.Paging;
 import com.moovpark.moovapp.shared.web.UploadedFile;
 import com.moovpark.moovapp.staff.CenterRole;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -23,6 +29,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -37,6 +45,10 @@ class MediaController {
     private final MediaService media;
     private final RateLimiter limiter;
     private final PlatformSettings settings;
+
+    /** @param shared true là chia sẻ vào kho ảnh chung; tên và thẻ để tìm (chỉ có nghĩa khi chia sẻ) */
+    record ShareRequest(@NotNull Boolean shared, @Size(max = 120) String title, @Size(max = 10) List<@Size(max = 30) String> tags) {
+    }
 
     MediaController(CenterAccess access, MediaService media, RateLimiter limiter, PlatformSettings settings) {
         this.access = access;
@@ -83,6 +95,83 @@ class MediaController {
         } catch (IOException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "MEDIA_UNREADABLE", "Không đọc được file tải lên.");
         }
+    }
+
+    // ── Kho ảnh chung của Moov và Pixabay (C3) ────────────────────────────────
+
+    /** Kho ảnh chung: ảnh Moov đã chia sẻ, tìm theo tên và thẻ. */
+    @GetMapping("/shared")
+    PageResponse<MediaService.SharedView> shared(@RequestParam(required = false) String q, @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
+        CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        return media.listShared(context.centerId(), cleanQuery(q), Paging.of(page, size));
+    }
+
+    /** Chép ảnh vào thư viện của trung tâm. 201 khi mới nhập; 200 khi đã nhập từ trước (trả ảnh cũ). Tính vào hạn mức tải lên mỗi giờ. */
+    @PostMapping("/shared/{sharedId}/import")
+    ResponseEntity<MediaService.MediaView> importShared(@PathVariable UUID sharedId) {
+        CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        limitUploads(context);
+        return imported(media.importShared(context.centerId(), context.staffId(), sharedId));
+    }
+
+    /** Chỉ chủ trung tâm MOOV chia sẻ ảnh của mình vào kho ảnh chung (service kiểm tra trung tâm MOOV). */
+    @PutMapping("/{mediaId}/shared")
+    MediaService.MediaView share(@PathVariable UUID mediaId, @Valid @RequestBody ShareRequest request) {
+        CenterAccess.Context context = access.require(CenterRole.OWNER);
+        List<String> tags = new ArrayList<>();
+        for (String tag : request.tags() == null ? List.<String>of() : request.tags()) {
+            String clean = tag == null ? "" : tag.replaceAll("[\\p{Cntrl}\\p{Cf}]", "").strip();
+            if (!clean.isEmpty() && !tags.contains(clean)) {
+                tags.add(clean);
+            }
+        }
+        String title = request.title() == null ? null : request.title().replaceAll("[\\p{Cntrl}\\p{Cf}]", "").strip();
+        return media.setShared(context.centerId(), context.staffId(), mediaId, request.shared(), title == null || title.isEmpty() ? null : title, tags);
+    }
+
+    /**
+     * Tìm ảnh Pixabay (proxy; khoá chỉ ở server). {@code lang} là {@code vi} hoặc {@code en} (mặc định vi). Hạn mức tìm mỗi giờ mỗi trung tâm
+     * (setting {@code media.stock_searches_per_hour}). Không có khoá: 503 {@code STOCK_OFF}.
+     */
+    @GetMapping("/stock")
+    MediaService.StockPage stock(@RequestParam String q, @RequestParam(required = false) String lang, @RequestParam(required = false) Integer page) {
+        CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        String term = cleanQuery(q);
+        if (term == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Nhập từ khoá tìm ảnh.");
+        }
+        String language = "en".equals(lang) ? "en" : "vi";
+        int pageNo = page == null || page < 1 ? 1 : Math.min(page, 20);
+        limiter.check(RateLimiter.key("media-stock:center", context.centerId().toString()), settings.getInt("media.stock_searches_per_hour"), Duration.ofHours(1));
+        return media.stockSearch(context.centerId(), term, language, pageNo);
+    }
+
+    /** Server tra ảnh theo id rồi tải về: người dùng không đưa URL. 201 khi mới nhập; 200 khi đã nhập (ảnh cũ). Tính vào hạn mức tải lên mỗi giờ. */
+    @PostMapping("/stock/{stockId}/import")
+    ResponseEntity<MediaService.MediaView> importStock(@PathVariable long stockId) {
+        CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        if (stockId <= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Mã ảnh không hợp lệ.");
+        }
+        limitUploads(context);
+        return imported(media.importStock(context.centerId(), context.staffId(), stockId));
+    }
+
+    private void limitUploads(CenterAccess.Context context) {
+        limiter.check(RateLimiter.key("media:center", context.centerId().toString()), settings.getInt("media.uploads_per_hour"), Duration.ofHours(1));
+    }
+
+    private static ResponseEntity<MediaService.MediaView> imported(MediaService.Imported result) {
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.media());
+    }
+
+    /** Cắt khoảng trắng TRƯỚC khi đo, đếm theo code point; rỗng là null. */
+    private static String cleanQuery(String q) {
+        String term = q == null ? null : q.trim();
+        if (term != null && term.codePointCount(0, term.length()) > 100) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "q tối đa 100 ký tự.");
+        }
+        return term == null || term.isEmpty() ? null : term;
     }
 
     @DeleteMapping("/{mediaId}")

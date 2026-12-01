@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Chặn api khởi động với cấu hình dev ngoài profile {@code dev}. Khoá dev nằm trong git (application-dev.yml): ai có repo
@@ -78,6 +79,15 @@ class ProductionConfigGuard {
                 problems.add("moovapp.ai.api-key đang trống hoặc là khoá dev");
             }
         }
+        // Giá trị lạ (gõ nhầm "on", "htp"): không bean nào khớp, api sẽ không khởi động với lỗi thiếu bean không nhắc tới biến này.
+        String stockMode = value("moovapp.stock.mode");
+        if (!stockMode.isEmpty() && !Set.of("off", "fake", "http").contains(stockMode.toLowerCase(java.util.Locale.ROOT))) {
+            problems.add("moovapp.stock.mode phải là off, fake hoặc http (đang là \"" + stockMode + "\")");
+        }
+        // Kho ảnh Pixabay (C3): bản http cần khoá (thiếu thì mọi lần tìm thất bại ở prod thay vì tắt gọn).
+        if ("http".equalsIgnoreCase(value("moovapp.stock.mode")) && value("moovapp.stock.pixabay-key").isEmpty()) {
+            problems.add("moovapp.stock.mode=http thiếu MOOVAPP_PIXABAY_KEY");
+        }
         // Web push (B26): khoá VAPID là cặp có sẵn trong git (application-dev.yml, test) thì ai cũng ký được thư đẩy "của Moov"; thiếu một nửa cặp thì thông báo
         // tắt lặng lẽ. Cả hai trống là chủ ý (chưa bật web push).
         boolean vapidPublic = !value("moovapp.push.vapid-public-key").isEmpty();
@@ -95,6 +105,10 @@ class ProductionConfigGuard {
             // AI giả trả điểm phát âm và gợi ý bịa: học sinh thật được chấm điểm bằng nó.
             if ("fake".equalsIgnoreCase(value("moovapp.ai.mode"))) {
                 problems.add("moovapp.ai.mode=fake trả điểm phát âm và gợi ý giả cho học sinh thật");
+            }
+            // Ảnh Pixabay giả (C3): học sinh thật sẽ thấy ảnh màu trơn thay vì ảnh thật.
+            if ("fake".equalsIgnoreCase(value("moovapp.stock.mode"))) {
+                problems.add("moovapp.stock.mode=fake trả ảnh giả thay cho Pixabay");
             }
             // equalsIgnoreCase: Spring Boot chọn bean bằng @ConditionalOnProperty không phân biệt hoa thường, nên "LOG" vẫn
             // bật bản in ra log.

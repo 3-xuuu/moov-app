@@ -1,11 +1,15 @@
 package com.moovpark.moovapp.content.internal;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
 import com.moovpark.moovapp.storage.FileStorage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +22,10 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -46,23 +54,42 @@ class MediaService {
      * @param inUse         đang dùng ở bản nháp hoặc bản xuất bản mới nhất: không xoá được (409 {@code MEDIA_IN_USE})
      */
     record MediaView(UUID id, String kind, String contentType, long sizeBytes, String originalName, Instant createdAt, String url,
-                     int usedInLessons, boolean inUse) {
+                     int usedInLessons, boolean inUse, String source, Map<String, String> attribution, String title, List<String> tags, boolean shared) {
+    }
+
+    /** Kết quả nhập một ảnh từ nguồn ngoài hay kho chung: {@code created} false là ảnh đã nhập từ trước (trả ảnh cũ, không tốn thêm quota). */
+    record Imported(MediaView media, boolean created) {
+    }
+
+    /** Một ảnh trong kho ảnh chung của Moov; {@code imported} là trung tâm này đã nhập ảnh đó rồi. */
+    record SharedView(UUID id, String title, List<String> tags, String contentType, long sizeBytes, String url, boolean imported) {
+    }
+
+    record StockHitView(long id, String preview, int width, int height, String tags, String user, String pageUrl, boolean imported) {
+    }
+
+    record StockPage(List<StockHitView> hits, long total, int page) {
     }
 
     /** @param quotaBytes trần của trung tâm (setting {@code storage.quota_bytes}); các trần còn lại là theo từng file */
-    record Usage(long usedBytes, long quotaBytes, long maxImageBytes, long maxAudioBytes) {
+    record Usage(long usedBytes, long quotaBytes, long maxImageBytes, long maxAudioBytes, boolean stockAvailable) {
     }
 
     private final MediaStore store;
     private final FileStorage storage;
+    private final CenterLookup centers;
+    private final StockPhotos stock;
+    private final ObjectMapper json = new ObjectMapper();
 
-    MediaService(MediaStore store, FileStorage storage) {
+    MediaService(MediaStore store, FileStorage storage, CenterLookup centers, StockPhotos stock) {
         this.store = store;
         this.storage = storage;
+        this.centers = centers;
+        this.stock = stock;
     }
 
     Usage usage(UUID centerId) {
-        return new Usage(store.usedBytes(centerId), store.quotaBytes(), store.maxBytes(MediaSniffer.IMAGE), store.maxBytes(MediaSniffer.AUDIO));
+        return new Usage(store.usedBytes(centerId), store.quotaBytes(), store.maxBytes(MediaSniffer.IMAGE), store.maxBytes(MediaSniffer.AUDIO), stock.available());
     }
 
     PageResponse<MediaView> list(UUID centerId, String kind, String query, Paging paging) {
@@ -77,6 +104,15 @@ class MediaService {
      *                      409 {@code QUOTA_EXCEEDED}, 409 {@code CENTER_NOT_EDITABLE}
      */
     MediaView upload(UUID centerId, UUID staffId, String originalName, long size, InputStream stream) {
+        return upload(centerId, staffId, originalName, size, stream, MediaStore.Origin.UPLOAD, false).media();
+    }
+
+    /**
+     * Đường duy nhất ghi một file mới vào thư viện (tải lên, nhập từ Pixabay): nhận diện loại, trần byte, trần điểm ảnh, quota, dấu file mồ côi đều đi qua đây.
+     *
+     * @param imageOnly chỉ nhận ảnh (nhập từ kho ảnh: audio lọt vào cũng bị từ chối)
+     */
+    private Imported upload(UUID centerId, UUID staffId, String originalName, long size, InputStream stream, MediaStore.Origin origin, boolean imageOnly) {
         if (size <= 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "MEDIA_EMPTY", "File rỗng.");
         }
@@ -87,6 +123,9 @@ class MediaService {
         byte[] head = readHead(stream, MediaSniffer.HEAD_BYTES);
         MediaSniffer.Detected type = MediaSniffer.detect(head, head.length).orElseThrow(() -> new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
                 "MEDIA_UNSUPPORTED", "Chỉ nhận ảnh PNG, JPEG, WebP và audio MP3, M4A, WAV."));
+        if (imageOnly && !MediaSniffer.IMAGE.equals(type.kind())) {
+            throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "MEDIA_UNSUPPORTED", "Chỉ nhận ảnh PNG, JPEG và WebP.");
+        }
         long max = store.maxBytes(type.kind());
         if (size > max) {
             throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "MEDIA_TOO_LARGE",
@@ -108,8 +147,16 @@ class MediaService {
         store.expectUpload(key, UPLOAD_CHECK_AFTER);
         storage.putPrivate(key, content, size, type.contentType());
         try {
-            MediaStore.Asset asset = store.register(centerId, staffId, assetId, type, size, cleanName(originalName), key);
-            return view(asset);
+            MediaStore.Asset asset = store.register(centerId, staffId, assetId, type, size, cleanName(originalName), key, origin);
+            return new Imported(view(asset), true);
+        } catch (DataIntegrityViolationException e) {
+            // Hai lần nhập CÙNG một ảnh nguồn chạy song song: chỉ một bên lọt qua ux_media_assets_source, bên kia (đã rollback cả quota) xoá file thừa và trả ảnh của bên thắng.
+            deleteFile(key);
+            MediaStore.Asset existing = origin.ref() == null ? null : store.findBySource(centerId, origin.source(), origin.ref()).orElse(null);
+            if (existing == null) {
+                throw e;
+            }
+            return new Imported(view(existing), false);
         } catch (ApiException e) {
             // Bị từ chối rõ ràng (hết chỗ, trung tâm bị khoá): transaction đã rollback, không có dòng nào, xoá file đi.
             deleteFile(key);
@@ -118,6 +165,149 @@ class MediaService {
         // Lỗi khác (đứt kết nối lúc commit...) KHÔNG xoá file: không biết dòng đã commit chưa. Nếu đã commit mà xoá file thì
         // còn lại một dòng trỏ vào file không có (hỏng thật). Dấu vẫn còn: một ngày sau MediaFileJanitor xem key có dòng
         // media không rồi mới xoá.
+    }
+
+    // ── Kho ảnh chung của Moov và Pixabay (C3) ────────────────────────────────
+
+    /** Kho ảnh chung: ảnh trung tâm MOOV đã chia sẻ (chỉ ảnh), tìm theo tên, thẻ và tên file. URL ký theo file của trung tâm MOOV. */
+    PageResponse<SharedView> listShared(UUID centerId, String query, Paging paging) {
+        UUID moov = centers.moovCenterId().orElse(null);
+        if (moov == null) {
+            return new PageResponse<>(List.of(), paging.page(), paging.size(), 0);
+        }
+        PageResponse<MediaStore.Asset> page = store.listShared(moov, query, paging);
+        Set<String> imported = store.importedRefs(centerId, "MOOV", page.items().stream().map(a -> a.id().toString()).toList());
+        return new PageResponse<>(page.items().stream().map(a -> new SharedView(a.id(), a.title() == null ? a.originalName() : a.title(), a.tags(), a.contentType(), a.sizeBytes(),
+                storage.signedUrl(a.storageKey(), URL_TTL), imported.contains(a.id().toString()))).toList(), page.page(), page.size(), page.total());
+    }
+
+    /**
+     * Chép một ảnh của kho ảnh chung vào thư viện của trung tâm (file RIÊNG của trung tâm: xoá hay thôi chia sẻ ở bên Moov không ảnh hưởng): tính quota, ghi dấu file mồ côi như tải lên.
+     * Nhập lại cùng ảnh thì trả ảnh cũ.
+     *
+     * @throws ApiException 404 {@code MEDIA_NOT_FOUND} (ảnh không có hay chưa chia sẻ), 409 {@code MEDIA_SHARED_OWN} (trung tâm MOOV tự nhập), 409 {@code QUOTA_EXCEEDED},
+     *                      409 {@code CENTER_NOT_EDITABLE}
+     */
+    Imported importShared(UUID centerId, UUID staffId, UUID sharedId) {
+        UUID moov = centers.moovCenterId().orElseThrow(MediaService::notFound);
+        MediaStore.Asset source = store.findShared(moov, sharedId).orElseThrow(MediaService::notFound);
+        if (centerId.equals(moov)) {
+            throw new ApiException(HttpStatus.CONFLICT, "MEDIA_SHARED_OWN", "Đây là ảnh của chính trung tâm MOOV.");
+        }
+        MediaStore.Asset existing = store.findBySource(centerId, "MOOV", sharedId.toString()).orElse(null);
+        if (existing != null) {
+            return new Imported(view(existing), false);
+        }
+        store.requireEditable(centerId);
+        if (store.usedBytes(centerId) + source.sizeBytes() > store.quotaBytes()) {
+            throw quotaExceeded();
+        }
+        UUID assetId = UUID.randomUUID();
+        String key = "centers/" + centerId + "/media/" + assetId + "." + extensionOf(source.storageKey());
+        MediaSniffer.Detected type = new MediaSniffer.Detected(source.kind(), source.contentType(), extensionOf(source.storageKey()));
+        store.expectUpload(key, UPLOAD_CHECK_AFTER);
+        try {
+            storage.copyPrivate(source.storageKey(), key);
+        } catch (IllegalArgumentException e) {
+            // Moov xoá ảnh gốc đúng lúc đang nhập (đã qua findShared nhưng file không còn): như ảnh không tồn tại, không phải lỗi 500.
+            store.settled(key);
+            throw notFound();
+        }
+        try {
+            // Ghi nguồn đi theo ảnh: ảnh Pixabay mà Moov chia sẻ vẫn phải ghi "Ảnh từ Pixabay" ở bản chép của trung tâm khác (điều khoản Pixabay).
+            MediaStore.Asset asset = store.register(centerId, staffId, assetId, type, source.sizeBytes(), cleanName(source.title() == null ? source.originalName() : source.title()), key,
+                    new MediaStore.Origin("MOOV", sharedId.toString(), source.attribution()));
+            return new Imported(view(asset), true);
+        } catch (DataIntegrityViolationException e) {
+            deleteFile(key);
+            return new Imported(view(store.findBySource(centerId, "MOOV", sharedId.toString()).orElseThrow(() -> e)), false);
+        } catch (ApiException e) {
+            deleteFile(key);
+            throw e;
+        }
+    }
+
+    /**
+     * Chia sẻ hay thôi chia sẻ một ảnh của trung tâm MOOV vào kho ảnh chung.
+     *
+     * @throws ApiException 404 {@code MEDIA_NOT_FOUND}, 403 {@code MEDIA_SHARE_MOOV_ONLY} (chỉ trung tâm MOOV chia sẻ được), 409 {@code CENTER_NOT_EDITABLE}
+     */
+    MediaView setShared(UUID centerId, UUID staffId, UUID assetId, boolean shared, String title, List<String> tags) {
+        if (!centers.isMoov(centerId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "MEDIA_SHARE_MOOV_ONLY", "Chỉ trung tâm MOOV chia sẻ ảnh vào kho ảnh chung.");
+        }
+        return view(store.setShared(centerId, staffId, assetId, shared, title, tags));
+    }
+
+    /** Tìm ảnh Pixabay (proxy: khoá chỉ ở server). @throws ApiException 503 {@code STOCK_OFF}, 502 {@code STOCK_UNAVAILABLE} */
+    StockPage stockSearch(UUID centerId, String query, String lang, int page) {
+        requireStock();
+        StockPhotos.Results results;
+        try {
+            results = stock.search(query, lang, page);
+        } catch (StockPhotos.StockException e) {
+            throw stockError(e);
+        }
+        Set<String> imported = store.importedRefs(centerId, "PIXABAY", results.hits().stream().map(h -> Long.toString(h.id())).toList());
+        return new StockPage(results.hits().stream().map(h -> new StockHitView(h.id(), h.preview(), h.width(), h.height(), h.tags(), h.user(), h.pageUrl(), imported.contains(Long.toString(h.id())))).toList(),
+                results.total(), page);
+    }
+
+    /**
+     * Nhập một ảnh Pixabay: server tra ảnh theo id rồi tải về (người dùng không đưa URL), qua cùng đường với tải lên (nhận diện loại, trần byte và điểm ảnh, quota). Ghi nguồn (tên tác giả,
+     * trang gốc) theo điều khoản Pixabay. Nhập lại thì trả ảnh cũ.
+     *
+     * @throws ApiException 503 {@code STOCK_OFF}, 404 {@code STOCK_NOT_FOUND}, 502 {@code STOCK_UNAVAILABLE}, 413 {@code MEDIA_TOO_LARGE}, 415 {@code MEDIA_UNSUPPORTED}, 409 {@code QUOTA_EXCEEDED}
+     */
+    Imported importStock(UUID centerId, UUID staffId, long stockId) {
+        requireStock();
+        MediaStore.Asset existing = store.findBySource(centerId, "PIXABAY", Long.toString(stockId)).orElse(null);
+        if (existing != null) {
+            return new Imported(view(existing), false);
+        }
+        store.requireEditable(centerId);
+        StockPhotos.Photo photo;
+        try {
+            photo = stock.fetch(stockId, store.maxBytes(MediaSniffer.IMAGE));
+        } catch (StockPhotos.StockException e) {
+            throw stockError(e);
+        }
+        if (photo == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "STOCK_NOT_FOUND", "Không tìm thấy ảnh này ở Pixabay.");
+        }
+        Map<String, String> attribution = new LinkedHashMap<>();
+        attribution.put("provider", "Pixabay");
+        attribution.put("user", photo.user());
+        attribution.put("pageUrl", photo.pageUrl());
+        String attributionJson;
+        try {
+            attributionJson = json.writeValueAsString(attribution);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+        return upload(centerId, staffId, "pixabay-" + stockId, photo.bytes().length, new ByteArrayInputStream(photo.bytes()), new MediaStore.Origin("PIXABAY", Long.toString(stockId), attributionJson), true);
+    }
+
+    private void requireStock() {
+        if (!stock.available()) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "STOCK_OFF", "Kho ảnh Pixabay đang tắt.");
+        }
+    }
+
+    private static ApiException stockError(StockPhotos.StockException e) {
+        return switch (e.code()) {
+            case "STOCK_OFF" -> new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "STOCK_OFF", "Kho ảnh Pixabay đang tắt.");
+            case "MEDIA_TOO_LARGE" -> new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "MEDIA_TOO_LARGE", "Ảnh quá lớn.");
+            default -> new ApiException(HttpStatus.BAD_GATEWAY, "STOCK_UNAVAILABLE", "Không lấy được ảnh từ Pixabay. Thử lại sau ít phút.");
+        };
+    }
+
+    private static String extensionOf(String storageKey) {
+        return storageKey.substring(storageKey.lastIndexOf('.') + 1);
+    }
+
+    private static ApiException notFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "MEDIA_NOT_FOUND", "Không tìm thấy ảnh.");
     }
 
     /** @throws ApiException 404 {@code MEDIA_NOT_FOUND} */
@@ -188,7 +378,21 @@ class MediaService {
 
     private MediaView view(MediaStore.Asset asset, int usedInLessons, boolean inUse) {
         return new MediaView(asset.id(), asset.kind(), asset.contentType(), asset.sizeBytes(), asset.originalName(), asset.createdAt(),
-                storage.signedUrl(asset.storageKey(), URL_TTL), usedInLessons, inUse);
+                storage.signedUrl(asset.storageKey(), URL_TTL), usedInLessons, inUse, asset.source(), attribution(asset.attribution()), asset.title(), asset.tags(), asset.sharedAt() != null);
+    }
+
+    /** Ghi nguồn đã lưu ({@code {provider, user, pageUrl}}); không có hay hỏng thì null. */
+    private Map<String, String> attribution(String text) {
+        if (text == null) {
+            return null;
+        }
+        try {
+            Map<String, String> out = new LinkedHashMap<>();
+            json.readTree(text).fields().forEachRemaining(e -> out.put(e.getKey(), e.getValue().asText()));
+            return out;
+        } catch (JsonProcessingException e) {
+            return null;
+        }
     }
 
     /** Xoá file rồi bỏ dấu. Lỗi chỉ ghi log: dấu còn đó, MediaFileJanitor thử lại. */

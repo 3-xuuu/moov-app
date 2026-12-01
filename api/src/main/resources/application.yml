@@ -89,6 +89,10 @@ moovapp:
       media-bucket: ${GCS_MEDIA_BUCKET:moov-app-media}
       # Khoá JSON của service account (một dòng). Bắt buộc khi type=gcs; ký URL ngay trên máy (storage/internal/GcsFileStorage).
       credentials-json: ${GCS_CREDENTIALS_JSON:}
+  stock:
+    # Kho ảnh Pixabay (C3): off (mặc định, tab Pixabay ẩn, 503 STOCK_OFF) | fake (dev, test) | http (cần MOOVAPP_PIXABAY_KEY). Khoá chỉ ở server.
+    mode: ${MOOVAPP_STOCK_MODE:off}
+    pixabay-key: ${MOOVAPP_PIXABAY_KEY:}
   center:
     # Phiên bản Điều khoản + Chính sách bảo mật lưu khi chủ trung tâm tick đồng ý (plan mục 4.10).
     terms-version: draft-1

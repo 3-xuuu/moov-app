@@ -323,7 +323,7 @@ class MediaIT {
         org.mockito.Mockito.doThrow(new org.springframework.dao.DataAccessResourceFailureException("mất kết nối")).when(store).register(
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.any());
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
 
         upload("a", ownerA, "x.png", "image/png", file(PNG_HEAD, 100)).andExpect(status().isInternalServerError());
 

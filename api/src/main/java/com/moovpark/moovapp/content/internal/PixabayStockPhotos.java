@@ -1,0 +1,216 @@
+package com.moovpark.moovapp.content.internal;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Pixabay thật ({@code moovapp.stock.mode=http}, C3). An toàn là mục tiêu chính vì mọi byte ở đây là dữ liệu từ ngoài:
+ * <ul>
+ *   <li>Khoá API chỉ ở server (query của lời gọi tới Pixabay), không bao giờ ghi log, trả về hay đưa vào thông báo lỗi.</li>
+ *   <li>Mọi URL do Pixabay trả về (ảnh xem trước, ảnh tải về, trang gốc) phải là {@code https} tới {@code pixabay.com} hoặc {@code cdn.pixabay.com}, không userinfo,
+ *       không cổng lạ (chống SSRF qua JSON bị đổi hay Pixabay bị chiếm).</li>
+ *   <li>Tải ảnh KHÔNG theo chuyển hướng (3xx là lỗi): một redirect ra host khác không vượt được kiểm tra host ở trên.</li>
+ *   <li>Đọc tối đa {@code maxBytes + 1} byte rồi dừng: không đọc hết thân phản hồi khổng lồ vào RAM.</li>
+ *   <li>Kết quả tìm cache 24 giờ theo điều khoản Pixabay (bộ nhớ, có trần số mục).</li>
+ * </ul>
+ * Loại file và điểm ảnh do {@link MediaService} kiểm sau khi tải (không tin Content-Type của Pixabay).
+ */
+@Component
+@ConditionalOnProperty(name = "moovapp.stock.mode", havingValue = "http")
+class PixabayStockPhotos implements StockPhotos {
+
+    static final String API = "https://pixabay.com/api/";
+    static final Set<String> HOSTS = Set.of("pixabay.com", "cdn.pixabay.com");
+    static final Duration CACHE_TTL = Duration.ofHours(24);
+    private static final int CACHE_MAX = 500;
+    private static final int PER_PAGE = 24;
+    private static final Duration TIMEOUT = Duration.ofSeconds(10);
+
+    private final String key;
+    private final String apiUrl;
+    private final Set<String> hosts;
+    private final boolean httpsOnly;
+    private final HttpClient http;
+    private final ObjectMapper json = new ObjectMapper();
+    // Truy cập gần nhất xếp cuối; mục cũ nhất bị bỏ khi quá trần. Cache theo (ngôn ngữ, trang, từ khoá): không có dữ liệu cá nhân.
+    private final Map<String, Cached> cache = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Cached> eldest) {
+            return size() > CACHE_MAX;
+        }
+    };
+
+    private record Cached(Instant at, Results results) {
+    }
+
+    @Autowired
+    PixabayStockPhotos(StockProperties properties) {
+        this(properties.pixabayKey(), API, HOSTS, true);
+    }
+
+    /** Cho test: cấu hình thật (chỉ host Pixabay, https) với một khoá. */
+    PixabayStockPhotos(String key) {
+        this(key, API, HOSTS, true);
+    }
+
+    /** Cho test: máy chủ giả trên localhost ({@code httpsOnly = false}, host cho phép là {@code localhost}). */
+    PixabayStockPhotos(String key, String apiUrl, Set<String> hosts, boolean httpsOnly) {
+        this.key = key;
+        this.apiUrl = apiUrl;
+        this.hosts = hosts;
+        this.httpsOnly = httpsOnly;
+        this.http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).connectTimeout(Duration.ofSeconds(3)).build();
+    }
+
+    @Override
+    public boolean available() {
+        return !key.isEmpty();
+    }
+
+    @Override
+    public Results search(String query, String lang, int page) {
+        requireKey();
+        String cacheKey = lang + "|" + page + "|" + query.toLowerCase(java.util.Locale.ROOT);
+        synchronized (cache) {
+            Cached cached = cache.get(cacheKey);
+            if (cached != null && cached.at().plus(CACHE_TTL).isAfter(Instant.now())) {
+                return cached.results();
+            }
+        }
+        JsonNode body = getJson(apiUrl + "?key=" + encode(key) + "&q=" + encode(query) + "&lang=" + encode(lang) + "&image_type=all&safesearch=true&per_page=" + PER_PAGE + "&page=" + page);
+        List<Hit> hits = new ArrayList<>();
+        for (JsonNode hit : body.path("hits")) {
+            String preview = allowed(hit.path("previewURL").asText(null));
+            long id = hit.path("id").asLong(0);
+            if (id <= 0 || preview == null) {
+                continue;
+            }
+            String pageUrl = allowed(hit.path("pageURL").asText(null));
+            hits.add(new Hit(id, preview, hit.path("imageWidth").asInt(0), hit.path("imageHeight").asInt(0), clip(hit.path("tags").asText(""), 200), clip(hit.path("user").asText(""), 60),
+                    pageUrl == null ? "https://pixabay.com/" : pageUrl));
+        }
+        Results results = new Results(hits, body.path("totalHits").asLong(hits.size()));
+        synchronized (cache) {
+            cache.put(cacheKey, new Cached(Instant.now(), results));
+        }
+        return results;
+    }
+
+    @Override
+    public Photo fetch(long id, long maxBytes) {
+        requireKey();
+        JsonNode body = getJson(apiUrl + "?key=" + encode(key) + "&id=" + id);
+        JsonNode hit = body.path("hits").path(0);
+        if (hit.isMissingNode() || hit.path("id").asLong(0) != id) {
+            return null;
+        }
+        String source = allowed(hit.path("largeImageURL").asText(null));
+        if (source == null) {
+            throw new StockException("STOCK_UNAVAILABLE", "Pixabay trả địa chỉ ảnh không hợp lệ.");
+        }
+        byte[] bytes = download(source, maxBytes);
+        String pageUrl = allowed(hit.path("pageURL").asText(null));
+        return new Photo(bytes, clip(hit.path("tags").asText(""), 200), clip(hit.path("user").asText(""), 60), pageUrl == null ? "https://pixabay.com/" : pageUrl);
+    }
+
+    /** Chỉ chấp nhận URL https tới host cho phép, không userinfo, cổng mặc định (hay bất kỳ khi test với máy chủ giả); còn lại null. */
+    String allowed(String url) {
+        if (url == null || url.isBlank()) {
+            return null;
+        }
+        try {
+            URI uri = URI.create(url.trim());
+            String scheme = uri.getScheme();
+            boolean schemeOk = "https".equalsIgnoreCase(scheme) || (!httpsOnly && "http".equalsIgnoreCase(scheme));
+            String host = uri.getHost();
+            if (!schemeOk || host == null || !hosts.contains(host.toLowerCase(java.util.Locale.ROOT)) || uri.getUserInfo() != null || (httpsOnly && uri.getPort() != -1)) {
+                return null;
+            }
+            return uri.toString();
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private byte[] download(String url, long maxBytes) {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url)).timeout(TIMEOUT).GET().build();
+        try {
+            HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            try (InputStream stream = response.body()) {
+                if (response.statusCode() != 200) {
+                    // Gồm cả 3xx: không theo chuyển hướng (có thể trỏ ra host lạ).
+                    throw new StockException("STOCK_UNAVAILABLE", "Pixabay không trả ảnh (mã " + response.statusCode() + ").");
+                }
+                long declared = response.headers().firstValueAsLong("content-length").orElse(-1);
+                if (declared > maxBytes) {
+                    throw new StockException("MEDIA_TOO_LARGE", "Ảnh quá lớn.");
+                }
+                byte[] bytes = stream.readNBytes((int) Math.min(maxBytes + 1, Integer.MAX_VALUE));
+                if (bytes.length > maxBytes) {
+                    throw new StockException("MEDIA_TOO_LARGE", "Ảnh quá lớn.");
+                }
+                return bytes;
+            }
+        } catch (IOException e) {
+            throw new StockException("STOCK_UNAVAILABLE", "Không tải được ảnh từ Pixabay.", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new StockException("STOCK_UNAVAILABLE", "Không tải được ảnh từ Pixabay.", e);
+        }
+    }
+
+    private JsonNode getJson(String url) {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url)).timeout(TIMEOUT).header("Accept", "application/json").GET().build();
+        try {
+            HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            try (InputStream stream = response.body()) {
+                if (response.statusCode() != 200) {
+                    // KHÔNG đưa url (chứa khoá) vào thông báo.
+                    throw new StockException("STOCK_UNAVAILABLE", "Pixabay trả mã " + response.statusCode() + ".");
+                }
+                // Phản hồi JSON tìm kiếm vài chục KB: trần 2 MB phòng nguồn trả thân khổng lồ.
+                byte[] body = stream.readNBytes(2 * 1024 * 1024);
+                return json.readTree(new String(body, StandardCharsets.UTF_8));
+            }
+        } catch (IOException e) {
+            throw new StockException("STOCK_UNAVAILABLE", "Không gọi được Pixabay.", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new StockException("STOCK_UNAVAILABLE", "Không gọi được Pixabay.", e);
+        }
+    }
+
+    private void requireKey() {
+        if (key.isEmpty()) {
+            throw new StockException("STOCK_OFF", "Kho ảnh Pixabay đang tắt.");
+        }
+    }
+
+    private static String encode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
+    private static String clip(String text, int max) {
+        String clean = text.replaceAll("[\\p{Cntrl}\\p{Cf}]", "").strip();
+        return clean.length() > max ? clean.substring(0, max) : clean;
+    }
+}

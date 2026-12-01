@@ -226,7 +226,12 @@
     "TEMPLATE_NOT_FOUND": "The course template was not found (Moov may have just hidden it).",
     "TEMPLATE_INVALID": "The template is not valid yet: check the name, world, teaching language and levels.",
     "TEMPLATE_EMPTY": "A template needs at least one lesson before it can be published.",
-    "TEMPLATE_NO_AI_ACTIVITIES": "This template has no activity hints AI can write (AI writes multiple choice, fill in the blank, matching, ordering and flashcards). Use the template and write the activities yourself."
+    "TEMPLATE_NO_AI_ACTIVITIES": "This template has no activity hints AI can write (AI writes multiple choice, fill in the blank, matching, ordering and flashcards). Use the template and write the activities yourself.",
+    "STOCK_OFF": "The Pixabay image library is off.",
+    "STOCK_UNAVAILABLE": "Could not get the image from Pixabay. Try again in a few minutes.",
+    "STOCK_NOT_FOUND": "This image was not found on Pixabay.",
+    "MEDIA_SHARED_OWN": "This image belongs to the MOOV center itself.",
+    "MEDIA_SHARE_MOOV_ONLY": "Only the MOOV center shares images to the shared image library."
   },
   "platform": {
     "title": "Moov App",
@@ -2972,7 +2977,30 @@
       "unsupportedType": "\"{name}\" is not a supported image or audio file.",
       "imageAlt": "Image {name}",
       "deleteNamed": "Delete {name}",
-      "confirmNamed": "Confirm delete {name}"
+      "confirmNamed": "Confirm delete {name}",
+      "sourceTabs": "Image sources",
+      "tab": {
+        "own": "Your center",
+        "shared": "Moov image library",
+        "stock": "Pixabay"
+      },
+      "importedShared": "The image was added to your center's library.",
+      "importedPixabay": "The Pixabay image was downloaded into your center's library. It is credited.",
+      "fromPixabay": "Image from Pixabay",
+      "fromMoov": "From the Moov image library",
+      "share": {
+        "share": "Share",
+        "shared": "Shared",
+        "openNamed": "Share {name} to the shared image library",
+        "title": "Share {name}",
+        "description": "The image appears in the shared library for every center. When they import it they get their own copy; unsharing does not affect copies already made.",
+        "titleLabel": "Image name",
+        "tagsLabel": "Tags",
+        "tagsHint": "Separated by commas, up to 10 tags (for example \"cat, pet\").",
+        "save": "Save sharing",
+        "cancel": "Cancel",
+        "unshare": "Stop sharing"
+      }
     },
     "activityType": {
       "CONTENT": "Content page",
@@ -3295,7 +3323,9 @@
         "addImage": "Add image",
         "addAudio": "Add sound",
         "remove": "Remove"
-      }
+      },
+      "fromPixabay": "Image from Pixabay",
+      "addFromSources": "Add an image from a library (Moov, Pixabay)"
     },
     "directory": {
       "title": "Center directory",
@@ -3892,6 +3922,34 @@
       "aiHint": "AI writes the activities from the skeleton (except types AI cannot write yet: those stay as hints for you to write). It costs one course job of your daily limit.",
       "skeleton": "Template skeleton",
       "jobMissing": "This AI job was not found."
+    },
+    "imageSources": {
+      "tabs": "Image sources",
+      "tab": {
+        "shared": "Moov image library",
+        "stock": "Pixabay"
+      },
+      "dialogTitle": "Add an image from a library",
+      "close": "Close",
+      "searchShared": "Search the Moov image library",
+      "searchSharedPlaceholder": "Search by name or tag",
+      "sharedEmpty": "The Moov image library has no images yet.",
+      "sharedNoMatch": "No image matches \"{q}\".",
+      "searchStock": "Search Pixabay images",
+      "searchStockPlaceholder": "Keyword (English gives more results)",
+      "search": "Search",
+      "stockHint": "Free images from Pixabay. Using an image downloads it into your center's library; it is credited as \"Image from Pixabay\".",
+      "stockStart": "Type a keyword and press Search.",
+      "stockNoMatch": "No images for \"{q}\".",
+      "byUser": "By {user}",
+      "use": "Use this image",
+      "useAgain": "Use the imported image",
+      "useNamed": "Use the image {title}",
+      "poweredBy": "Images from Pixabay",
+      "pager": "Change page",
+      "prev": "Previous page",
+      "next": "Next page",
+      "pageOf": "Page {page} of {pages}"
     }
   },
   "site": {
