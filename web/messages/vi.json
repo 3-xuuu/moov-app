@@ -1237,7 +1237,9 @@
           "name": "Theme Vũ trụ",
           "text": "Phòng học giữa các vì sao"
         }
-      }
+      },
+      "unlocksAt": "Mở ở cấp {level}",
+      "needsLevel": "Em đạt cấp {level} thì mở được món này (em đang ở cấp {current})"
     },
     "arena": {
       "title": "Đấu trường tri thức",
@@ -1672,6 +1674,19 @@
       "failed": "Chưa bật được thông báo. Thử lại sau nhé.",
       "enable": "Bật thông báo",
       "disable": "Tắt"
+    },
+    "levelTitle": {
+      "rookie": "Tân binh",
+      "explorer": "Nhà thám hiểm",
+      "knight": "Hiệp sĩ",
+      "champion": "Chiến binh",
+      "legend": "Huyền thoại"
+    },
+    "levelUp": {
+      "title": "Em lên cấp {level}!",
+      "unlocked": "Món vừa mở ở cửa hàng",
+      "toShop": "Xem ở cửa hàng",
+      "close": "Tiếp tục học"
     }
   },
   "moovAdmin": {

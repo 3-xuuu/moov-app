@@ -150,6 +150,12 @@ export function grantAiCredit(slug: string, credits: number): void {
        SELECT student_id, center_id, 'ADJUST', ${credits}, balance, 'e2e:' || gen_random_uuid() FROM w`);
 }
 
+/** Đặt tổng XP của học sinh ở trung tâm `slug` (cấp là hàm của XP; cửa hàng khoá món theo cấp, V79). Học sinh phải đã có dòng thống kê (đã làm một bài). */
+export function setStudentXp(slug: string, xp: number): void {
+  if (!/^[a-z0-9-]+$/.test(slug) || !Number.isInteger(xp) || xp < 0) throw new Error('slug hoặc xp lạ');
+  sql(`UPDATE student_stats s SET xp_total = ${xp} FROM centers c WHERE c.id = s.center_id AND c.slug = '${slug}'`);
+}
+
 /** Đáp án đúng của từng câu một trận Đấu trường (chỉ số lựa chọn 0 đến 3 trong danh sách đã xáo, đúng với `optionId` mà màn trận gửi lên). */
 export function arenaCorrectOptions(matchId: string): number[] {
   if (!/^[0-9a-f-]{36}$/.test(matchId)) throw new Error('id trận lạ');

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { HubTabBar } from './HubTabBar';
+import { LevelUpDialog } from './LevelUpDialog';
 import { HubTopBar } from './HubTopBar';
 
 /**
@@ -13,6 +14,7 @@ export function StudentChrome({ slug, name, logoUrl, children }: { slug: string;
       <HubTopBar slug={slug} name={name} logoUrl={logoUrl} />
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-7 lg:pt-6 lg:pb-12">{children}</main>
       <HubTabBar />
+      <LevelUpDialog slug={slug} />
     </div>
   );
 }

@@ -1237,7 +1237,9 @@
           "name": "Space theme",
           "text": "A classroom among the stars"
         }
-      }
+      },
+      "unlocksAt": "Unlocks at level {level}",
+      "needsLevel": "Reach level {level} to unlock this item (you are level {current})"
     },
     "arena": {
       "title": "Knowledge Arena",
@@ -1672,6 +1674,19 @@
       "failed": "Could not turn notifications on. Try again later.",
       "enable": "Turn on notifications",
       "disable": "Turn off"
+    },
+    "levelTitle": {
+      "rookie": "Rookie",
+      "explorer": "Explorer",
+      "knight": "Knight",
+      "champion": "Champion",
+      "legend": "Legend"
+    },
+    "levelUp": {
+      "title": "You reached level {level}!",
+      "unlocked": "Newly unlocked in the shop",
+      "toShop": "See it in the shop",
+      "close": "Keep learning"
     }
   },
   "moovAdmin": {

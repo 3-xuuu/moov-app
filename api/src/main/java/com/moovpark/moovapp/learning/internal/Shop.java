@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.learning.internal;
 
+import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -26,12 +27,13 @@ class Shop {
      *
      * @param category {@code OUTFIT}, {@code FRAME} hoặc {@code THEME}
      * @param requiredBadge huy hiệu cần có để mua, null nếu không đòi
-     * @param locked đòi huy hiệu mà em chưa có: không mua được (đã mua rồi thì không còn "khoá")
+     * @param requiredLevel cấp tối thiểu để mua (1 là không đòi); @param locked đòi huy hiệu mà em chưa có HOẶC cấp của em chưa tới {@code requiredLevel}: không mua được (đã mua rồi thì không còn "khoá")
      */
-    record ShopEntry(String key, String category, int price, String requiredBadge, boolean locked, boolean owned, boolean equipped) {
+    record ShopEntry(String key, String category, int price, String requiredBadge, int requiredLevel, boolean locked, boolean owned, boolean equipped) {
     }
 
-    record ShopCatalog(int energyBalance, List<ShopEntry> items) {
+    /** @param level cấp hiện tại của em ở trung tâm này (cho web ghi "Mở ở cấp N") */
+    record ShopCatalog(int energyBalance, int level, List<ShopEntry> items) {
     }
 
     record ShopPurchase(String key, int price, int energyBalance) {
@@ -39,45 +41,59 @@ class Shop {
 
     private final JdbcClient jdbc;
     private final EnergyLedger energy;
+    private final PlatformSettings platform;
 
-    Shop(JdbcClient jdbc, EnergyLedger energy) {
+    Shop(JdbcClient jdbc, EnergyLedger energy, PlatformSettings platform) {
         this.jdbc = jdbc;
         this.energy = energy;
+        this.platform = platform;
+    }
+
+    /** Cấp của em ở trung tâm (từ 1): hàm của XP, cùng công thức với {@code /progress}. Chưa có dòng thống kê thì cấp 1. */
+    int levelOf(UUID studentId, UUID centerId) {
+        long xp = jdbc.sql("SELECT xp_total FROM student_stats WHERE student_id = :student AND center_id = :center")
+                .param("student", studentId).param("center", centerId).query(Long.class).optional().orElse(0L);
+        return Gamification.levelOf(xp, platform.getInt("gamification.level_base_xp"), platform.getInt("gamification.level_step_xp")).level();
     }
 
     /** Danh mục còn bán và đồ em đang có (món đã tắt mà em đã mua vẫn hiện). Hai câu SELECT cố định. */
     @Transactional(readOnly = true)
     ShopCatalog catalog(UUID studentId, UUID centerId) {
+        int level = levelOf(studentId, centerId);
         List<ShopEntry> items = jdbc.sql("""
-                        SELECT i.key, i.category, i.price_energy, i.required_badge, si.item_key IS NOT NULL AS owned, COALESCE(si.equipped, false) AS equipped,
-                               i.required_badge IS NOT NULL AND NOT EXISTS (
+                        SELECT i.key, i.category, i.price_energy, i.required_badge, i.required_level, si.item_key IS NOT NULL AS owned, COALESCE(si.equipped, false) AS equipped,
+                               (i.required_badge IS NOT NULL AND NOT EXISTS (
                                    SELECT 1 FROM student_badges b
-                                    WHERE b.student_id = :student AND b.center_id = :center AND b.badge = i.required_badge) AS locked
+                                    WHERE b.student_id = :student AND b.center_id = :center AND b.badge = i.required_badge)) OR i.required_level > :level AS locked
                           FROM shop_items i
                           LEFT JOIN student_items si ON si.student_id = :student AND si.center_id = :center AND si.item_key = i.key
                          WHERE i.enabled OR si.item_key IS NOT NULL
                          ORDER BY i.position""")
-                .param("student", studentId).param("center", centerId)
-                .query((rs, n) -> new ShopEntry(rs.getString("key"), rs.getString("category"), rs.getInt("price_energy"), rs.getString("required_badge"),
+                .param("student", studentId).param("center", centerId).param("level", level)
+                .query((rs, n) -> new ShopEntry(rs.getString("key"), rs.getString("category"), rs.getInt("price_energy"), rs.getString("required_badge"), rs.getInt("required_level"),
                         rs.getBoolean("locked") && !rs.getBoolean("owned"), rs.getBoolean("owned"), rs.getBoolean("equipped")))
                 .list();
-        return new ShopCatalog(energy.balance(studentId, centerId), items);
+        return new ShopCatalog(energy.balance(studentId, centerId), level, items);
     }
 
     /**
-     * @throws ApiException 404 {@code ITEM_NOT_FOUND} (không có hoặc đã ngừng bán), 409 {@code ITEM_LOCKED} (thiếu huy hiệu),
+     * @throws ApiException 404 {@code ITEM_NOT_FOUND} (không có hoặc đã ngừng bán), 409 {@code ITEM_LOCKED} (thiếu huy hiệu hay chưa đủ cấp; thông báo nói rõ cấp cần),
      *                      409 {@code ITEM_OWNED}, 409 {@code ENERGY_INSUFFICIENT}
      */
     @Transactional
     ShopPurchase buy(UUID studentId, UUID centerId, String key) {
-        record Item(String category, int price, String requiredBadge) {
+        record Item(String category, int price, String requiredBadge, int requiredLevel) {
         }
-        Item item = jdbc.sql("SELECT category, price_energy, required_badge FROM shop_items WHERE key = :key AND enabled")
-                .param("key", key).query((rs, n) -> new Item(rs.getString("category"), rs.getInt("price_energy"), rs.getString("required_badge")))
+        Item item = jdbc.sql("SELECT category, price_energy, required_badge, required_level FROM shop_items WHERE key = :key AND enabled")
+                .param("key", key).query((rs, n) -> new Item(rs.getString("category"), rs.getInt("price_energy"), rs.getString("required_badge"), rs.getInt("required_level")))
                 .optional().orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ITEM_NOT_FOUND", "Không tìm thấy vật phẩm."));
         if (item.requiredBadge() != null && !jdbc.sql("SELECT EXISTS (SELECT 1 FROM student_badges WHERE student_id = :student AND center_id = :center AND badge = :badge)")
                 .param("student", studentId).param("center", centerId).param("badge", item.requiredBadge()).query(Boolean.class).single()) {
             throw new ApiException(HttpStatus.CONFLICT, "ITEM_LOCKED", "Em chưa mở được vật phẩm này.");
+        }
+        if (item.requiredLevel() > 1 && levelOf(studentId, centerId) < item.requiredLevel()) {
+            // Cùng mã ITEM_LOCKED, thông báo nói rõ cấp cần (web hiện "Mở ở cấp N" từ danh mục, không đọc thông báo này).
+            throw new ApiException(HttpStatus.CONFLICT, "ITEM_LOCKED", "Em cần đạt cấp " + item.requiredLevel() + " để mở vật phẩm này.");
         }
         int claimed = jdbc.sql("""
                         INSERT INTO student_items (student_id, center_id, item_key, category) VALUES (:student, :center, :key, :category)

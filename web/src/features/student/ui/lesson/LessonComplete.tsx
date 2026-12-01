@@ -53,7 +53,7 @@ export function LessonComplete({
   const time = stats.seconds === null ? null : `${Math.floor(stats.seconds / 60)}:${String(stats.seconds % 60).padStart(2, '0')}`;
 
   const tiles: { key: string; label: string; value: string; icon: string; tone: string }[] = [
-    { key: 'xp', label: t('xp'), value: `+${format.number(stats.xp)}`, icon: '/site/icon-energy.webp', tone: 'border-site-reward bg-site-reward-soft' },
+    { key: 'xp', label: t('xp'), value: `+${format.number(stats.xp)}`, icon: '/site/icon-star.webp', tone: 'border-site-reward bg-site-reward-soft' },
   ];
   if (accuracy !== null) tiles.push({ key: 'acc', label: t('accuracy'), value: `${accuracy}%`, icon: '/site/icon-coin.webp', tone: 'border-site-cyan bg-site-cyan-soft' });
   if (time) tiles.push({ key: 'time', label: t('time'), value: time, icon: '/site/icon-vocab.webp', tone: 'border-positive bg-pill-positive-bg' });

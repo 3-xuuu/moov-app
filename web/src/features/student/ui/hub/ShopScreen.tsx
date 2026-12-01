@@ -50,6 +50,7 @@ export function ShopScreen() {
   // Món đang xem: món vừa bấm nếu còn trong tab, không thì món đầu của tab (đang dùng thì ưu tiên).
   const selected = inTab.find((item) => item.key === picked) ?? inTab.find((item) => item.equipped) ?? inTab[0];
   const balance = shop.data.energyBalance ?? 0;
+  const level = shop.data.level ?? 1;
 
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5">
@@ -58,7 +59,7 @@ export function ShopScreen() {
         <Balance value={balance} />
       </div>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:items-start">
-        <div className="lg:sticky lg:top-24">{selected ? <Preview key={selected.key} item={selected} balance={balance} /> : <EmptyTab />}</div>
+        <div className="lg:sticky lg:top-24">{selected ? <Preview key={selected.key} item={selected} balance={balance} level={level} /> : <EmptyTab />}</div>
         <section className="min-w-0" aria-label={t('catalog')}>
           {/* Điện thoại: ba tab chia đều một hàng, chữ được xuống hai dòng ("Trang phục / Robot"); trước đây chúng xuống hàng và tab thứ ba rớt xuống riêng một hàng. */}
           <div role="group" aria-label={t('categories')} className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
@@ -78,7 +79,7 @@ export function ShopScreen() {
           </div>
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
             {inTab.map((item) => (
-              <ItemCard key={item.key} item={item} selected={item.key === selected?.key} onPick={() => setPicked(item.key ?? null)} />
+              <ItemCard key={item.key} item={item} level={level} selected={item.key === selected?.key} onPick={() => setPicked(item.key ?? null)} />
             ))}
           </ul>
           {inTab.length === 0 ? <EmptyTab /> : null}
@@ -108,8 +109,10 @@ function useItemText() {
   });
 }
 
-function ItemCard({ item, selected, onPick }: { item: ShopEntry; selected: boolean; onPick: () => void }) {
+function ItemCard({ item, level, selected, onPick }: { item: ShopEntry; level: number; selected: boolean; onPick: () => void }) {
   const t = useTranslations('student.shop');
+  // Khoá vì CẤP (cấp của em thấp hơn cấp món đòi): ghi "Mở ở cấp N"; khoá vì huy hiệu thì ghi "Chưa mở".
+  const levelLocked = (item.requiredLevel ?? 1) > level;
   const format = useFormatter();
   const text = useItemText()(item.key);
   const image = itemImage(item.key);
@@ -141,7 +144,7 @@ function ItemCard({ item, selected, onPick }: { item: ShopEntry; selected: boole
                 {t('owned')}
               </>
             ) : item.locked ? (
-              t('locked')
+              levelLocked ? t('unlocksAt', { level: item.requiredLevel ?? 1 }) : t('locked')
             ) : (
               <>
                 <img src="/site/icon-energy.webp" alt="" width={20} height={20} className="size-5" />
@@ -155,7 +158,7 @@ function ItemCard({ item, selected, onPick }: { item: ShopEntry; selected: boole
   );
 }
 
-function Preview({ item, balance }: { item: ShopEntry; balance: number }) {
+function Preview({ item, balance, level }: { item: ShopEntry; balance: number; level: number }) {
   const t = useTranslations('student.shop');
   const tb = useTranslations('student.badges');
   const format = useFormatter();
@@ -175,6 +178,10 @@ function Preview({ item, balance }: { item: ShopEntry; balance: number }) {
       <button type="button" disabled={action.isPending} onClick={() => run(item.equipped ? 'unequip' : 'equip')} className={`${BTN_ORANGE} w-full disabled:opacity-60`}>
         {item.equipped ? t('unequip') : t('equip')}
       </button>
+    );
+  } else if (item.locked && (item.requiredLevel ?? 1) > level) {
+    control = (
+      <p className="rounded-2xl bg-white/10 px-4 py-3 text-center text-[15px] text-site-sky-text">{t('needsLevel', { level: item.requiredLevel ?? 1, current: level })}</p>
     );
   } else if (item.locked) {
     control = (

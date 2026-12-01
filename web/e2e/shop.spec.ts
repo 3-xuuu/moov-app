@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { resetRateLimits, setSetting, settingValue } from './devDb';
+import { resetRateLimits, setSetting, setStudentXp, settingValue } from './devDb';
 import { finishLesson, studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
@@ -12,19 +12,22 @@ test('cửa hàng: thiếu năng lượng thì không mua được, đủ thì m
   try {
     const { student, home } = await studentWithCourse(page, browser, 1);
 
-    // Chưa có năng lượng: nút Mua khoá, báo còn thiếu bao nhiêu.
+    // Cấp 1: Hiệp sĩ mở ở cấp 8 (V79), chưa có nút Mua, chỉ ghi cấp cần.
     await student.goto(`${home}/shop`);
     await expect(student.getByRole('heading', { name: 'Cửa hàng' })).toBeVisible();
     await student.getByRole('button', { name: /Hiệp sĩ Moov/ }).click();
-    await expect(student.getByRole('button', { name: /^Mua/ })).toBeDisabled();
-    await expect(student.getByText('Còn thiếu 600 năng lượng')).toBeVisible();
+    await expect(student.getByRole('button', { name: /^Mua/ })).toHaveCount(0);
+    await expect(student.getByText(/Em đạt cấp 8 thì mở được món này/)).toBeVisible();
 
     await finishLesson(student, home, 1);
     await student.getByRole('button', { name: 'Mở rương' }).click();
     await expect(student.getByRole('status').filter({ hasText: '+700 năng lượng' })).toBeVisible();
 
-    // Mua Hiệp sĩ: số dư còn 100, món chuyển sang "Đang dùng" sau khi mặc.
+    // Đủ XP cho cấp 8 thì Hiệp sĩ mua được.
+    setStudentXp(new URL(home).hostname.split('.')[0], 100_000);
+    // Mua Hiệp sĩ: số dư còn 100, món chuyển sang "Đang dùng" sau khi mặc. Vừa lên cấp 8 nên hộp chúc mừng hiện trước, đóng nó đã.
     await student.goto(`${home}/shop`);
+    await student.getByRole('dialog', { name: /Em lên cấp/ }).getByRole('button', { name: 'Tiếp tục học' }).click();
     await student.getByRole('button', { name: /Hiệp sĩ Moov/ }).click();
     await student.getByRole('button', { name: /^Mua/ }).click();
     await expect(student.getByRole('button', { name: 'Mặc' })).toBeVisible();
@@ -49,4 +52,32 @@ test('cửa hàng: thiếu năng lượng thì không mua được, đủ thì m
   } finally {
     setSetting('chest.module_energy', before);
   }
+});
+
+test('cửa hàng khoá món theo cấp; lên cấp thì hộp chúc mừng hiện cấp mới và món vừa mở', async ({ page, browser }) => {
+  const { student, home } = await studentWithCourse(page, browser, 1);
+  const slug = new URL(home).hostname.split('.')[0];
+  await finishLesson(student, home, 1);
+
+  // Cấp 1: Dây chuyền DJ (cấp 2) ghi "Mở ở cấp 2" và không mua được.
+  await student.goto(`${home}/shop`);
+  await expect(student.getByRole('button', { name: /DJ/ }).getByText('Mở ở cấp 2')).toBeVisible();
+  await student.getByRole('button', { name: /DJ/ }).click();
+  await expect(student.getByText(/Em đạt cấp 2 thì mở được món này/)).toBeVisible();
+  await expect(student.getByRole('button', { name: /^Mua/ })).toHaveCount(0);
+
+  // Máy này đã thấy cấp 1 (hộp chỉ chúc mừng khi cấp TĂNG so với lần trước). XP đủ cấp 2: tải lại thì hộp hiện.
+  await student.goto(home);
+  await expect(student.getByRole('dialog')).toHaveCount(0);
+  setStudentXp(slug, 100_000);
+  await student.goto(home);
+  const dialog = student.getByRole('dialog', { name: /Em lên cấp \d+!/ });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Món vừa mở ở cửa hàng')).toBeVisible();
+  await expect(dialog.getByText(/DJ/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Tiếp tục học' }).click();
+  await expect(dialog).toHaveCount(0);
+  // Đã thấy cấp mới: tải lại không hiện lại.
+  await student.reload();
+  await expect(student.getByRole('dialog')).toHaveCount(0);
 });

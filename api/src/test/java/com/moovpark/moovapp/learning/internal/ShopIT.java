@@ -198,6 +198,36 @@ class ShopIT {
         buy(anna, "a", "frame-fire-dragon").andExpect(status().isOk()).andExpect(jsonPath("$.energyBalance").value(1100));
     }
 
+    /** V79: món khoá theo cấp (cấp là hàm của XP): danh mục báo cấp của em và cấp cần, mua thiếu cấp là ITEM_LOCKED, đủ cấp thì mua được; đã mua rồi thì không còn khoá. */
+    @Test
+    void anItemNeedsTheLevelAndUnlocksWhenTheStudentReachesIt() throws Exception {
+        jdbc.update("UPDATE student_stats SET xp_total = 0, energy_balance = 5000 WHERE student_id = ?", anna.studentId());
+
+        mvc.perform(getS("/api/student/shop", anna, "a")).andExpect(jsonPath("$.level").value(1))
+                .andExpect(jsonPath("$.items[0].key").value("outfit-knight")).andExpect(jsonPath("$.items[0].requiredLevel").value(8)).andExpect(jsonPath("$.items[0].locked").value(true))
+                .andExpect(jsonPath("$.items[2].key").value("outfit-dj")).andExpect(jsonPath("$.items[2].requiredLevel").value(2)).andExpect(jsonPath("$.items[2].locked").value(true));
+        buy(anna, "a", "outfit-dj").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ITEM_LOCKED")).andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("cấp 2")));
+        assertThat(balance(anna, centerA)).isEqualTo(5000);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM student_items WHERE student_id = ?", Integer.class, anna.studentId())).isZero();
+
+        // XP vừa đủ cấp 2 (cùng công thức với /progress): mở món cấp 2 nhưng chưa mở món cấp cao hơn.
+        int base = jdbc.queryForObject("SELECT (value #>> '{}')::int FROM platform_settings WHERE key = 'gamification.level_base_xp'", Integer.class);
+        int step = jdbc.queryForObject("SELECT (value #>> '{}')::int FROM platform_settings WHERE key = 'gamification.level_step_xp'", Integer.class);
+        long xp = 0;
+        while (Gamification.levelOf(xp, base, step).level() < 2) {
+            xp++;
+        }
+        jdbc.update("UPDATE student_stats SET xp_total = ? WHERE student_id = ?", xp, anna.studentId());
+        mvc.perform(getS("/api/student/shop", anna, "a")).andExpect(jsonPath("$.level").value(2)).andExpect(jsonPath("$.items[2].locked").value(false))
+                .andExpect(jsonPath("$.items[0].locked").value(true));
+        buy(anna, "a", "outfit-dj").andExpect(status().isOk());
+        buy(anna, "a", "outfit-knight").andExpect(jsonPath("$.code").value("ITEM_LOCKED"));
+
+        // Đã mua thì không còn khoá dù sau này XP (hay cấp yêu cầu) đổi.
+        jdbc.update("UPDATE student_stats SET xp_total = 0 WHERE student_id = ?", anna.studentId());
+        mvc.perform(getS("/api/student/shop", anna, "a")).andExpect(jsonPath("$.items[2].owned").value(true)).andExpect(jsonPath("$.items[2].locked").value(false));
+    }
+
     // ── Mặc ───────────────────────────────────────────────────────────────────
 
     @Test
@@ -263,7 +293,14 @@ class ShopIT {
 
     @Test
     void aStudentWithNoStatsAtTheCenterCannotBuy() throws Exception {
-        buy(anna, "b", "outfit-dj").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ENERGY_INSUFFICIENT"));
+        // Chưa có thống kê thì cấp 1 và 0 năng lượng: món cấp 2 báo khoá cấp; món không đòi cấp báo thiếu năng lượng.
+        buy(anna, "b", "outfit-dj").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ITEM_LOCKED"));
+        jdbc.update("UPDATE shop_items SET required_level = 1 WHERE key = 'outfit-dj'");
+        try {
+            buy(anna, "b", "outfit-dj").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ENERGY_INSUFFICIENT"));
+        } finally {
+            jdbc.update("UPDATE shop_items SET required_level = 2 WHERE key = 'outfit-dj'");
+        }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM student_items WHERE center_id = ?", Long.class, centerB)).isZero();
     }
 
@@ -395,8 +432,9 @@ class ShopIT {
 
     private void stats(StudentFixtures.Browser student, UUID center, int energy) {
         jdbc.update("""
-                INSERT INTO student_stats (student_id, center_id, energy_balance) VALUES (?, ?, ?)
-                ON CONFLICT (student_id, center_id) DO UPDATE SET energy_balance = EXCLUDED.energy_balance""", student.studentId(), center, energy);
+                INSERT INTO student_stats (student_id, center_id, energy_balance, xp_total) VALUES (?, ?, ?, 1000000)
+                ON CONFLICT (student_id, center_id) DO UPDATE SET energy_balance = EXCLUDED.energy_balance, xp_total = EXCLUDED.xp_total""", student.studentId(), center, energy);
+        // XP lớn: cấp cao, nên các món khoá theo cấp (V79) mua được. Test khoá theo cấp tự đặt lại XP.
     }
 
     private void weeklyXp(StudentFixtures.Browser student, UUID center, String weekSql, int xp) {

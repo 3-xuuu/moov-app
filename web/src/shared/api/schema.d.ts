@@ -3725,7 +3725,7 @@ export interface components {
             font?: string;
             greeting?: string;
             mascot?: string;
-            hideMoovBadge?: boolean;
+            hideMoovBadge: boolean;
             billingCountry?: string;
             locale?: string;
         };
@@ -3739,7 +3739,7 @@ export interface components {
             coverUrl?: string;
             greeting?: string;
             mascot?: string;
-            hideMoovBadge?: boolean;
+            hideMoovBadge: boolean;
             logoUrl?: string;
             icons?: components["schemas"]["IconUrls"];
             billingCountry?: string;
@@ -4695,6 +4695,8 @@ export interface components {
         ShopCatalog: {
             /** Format: int32 */
             energyBalance?: number;
+            /** Format: int32 */
+            level?: number;
             items?: components["schemas"]["ShopEntry"][];
         };
         ShopEntry: {
@@ -4703,6 +4705,8 @@ export interface components {
             /** Format: int32 */
             price?: number;
             requiredBadge?: string;
+            /** Format: int32 */
+            requiredLevel?: number;
             locked?: boolean;
             owned?: boolean;
             equipped?: boolean;
