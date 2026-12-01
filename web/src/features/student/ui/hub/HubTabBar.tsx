@@ -18,7 +18,8 @@ export function HubTabBar() {
   const t = useTranslations('student.hub');
   const me = useStudentMe();
   const pathname = usePathname();
-  if (!me.data) return null;
+  // Chế độ phụ huynh không có thanh tab của em (C6).
+  if (!me.data || pathname === '/parent' || pathname.startsWith('/parent/')) return null;
 
   return (
     <nav aria-label={t('nav')} className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-site-lift bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">

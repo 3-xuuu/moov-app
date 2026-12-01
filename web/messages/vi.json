@@ -799,7 +799,6 @@
       "map": "Bản đồ",
       "me": "Em",
       "runsOnMoov": "Chạy trên Moov App",
-      "switchCenter": "{center}, đổi trung tâm",
       "yourCenters": "Trung tâm của em",
       "centersError": "Chưa tải được danh sách trung tâm.",
       "currentCenter": "Đang mở",
@@ -876,7 +875,8 @@
       "worlds": "Thế giới",
       "shop": "Cửa hàng",
       "arena": "Đấu trường",
-      "exams": "Phòng thi"
+      "exams": "Phòng thi",
+      "level": "Lv {level}"
     },
     "me": {
       "title": "Em",
@@ -1723,6 +1723,30 @@
         "start": "Vào thi",
         "resume": "Làm tiếp",
         "again": "Làm lại"
+      }
+    },
+    "game": {
+      "hud": "Điều hướng game",
+      "back": "Về trang chủ",
+      "arena": "Thách đấu",
+      "speaking": "Luyện nói",
+      "writing": "Luyện viết",
+      "vocab": "Từ vựng",
+      "notebook": "Sổ tay",
+      "leaderboard": "Xếp hạng",
+      "quests": "Nhiệm vụ",
+      "notifications": "Thông báo",
+      "profile": "Hồ sơ",
+      "shop": "Cửa hàng",
+      "ribbon": {
+        "quests": "Nhiệm vụ hôm nay",
+        "leaderboard": "Xếp hạng tuần",
+        "profile": "Hồ sơ",
+        "shop": "Cửa hàng",
+        "vocab": "Sổ tay từ vựng",
+        "notifications": "Thông báo",
+        "speaking": "Luyện nói",
+        "writing": "Luyện viết"
       }
     }
   },

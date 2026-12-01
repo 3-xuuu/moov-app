@@ -799,7 +799,6 @@
       "map": "Map",
       "me": "Me",
       "runsOnMoov": "Runs on Moov App",
-      "switchCenter": "{center}, switch center",
       "yourCenters": "Your centers",
       "centersError": "Could not load your centers.",
       "currentCenter": "Open now",
@@ -876,7 +875,8 @@
       "worlds": "Worlds",
       "shop": "Shop",
       "arena": "Arena",
-      "exams": "Exams"
+      "exams": "Exams",
+      "level": "Lv {level}"
     },
     "me": {
       "title": "Me",
@@ -1723,6 +1723,30 @@
         "start": "Take the exam",
         "resume": "Keep going",
         "again": "Retake"
+      }
+    },
+    "game": {
+      "hud": "Game navigation",
+      "back": "Back to home",
+      "arena": "Challenge",
+      "speaking": "Speaking",
+      "writing": "Writing",
+      "vocab": "Vocabulary",
+      "notebook": "Notebook",
+      "leaderboard": "Leaderboard",
+      "quests": "Quests",
+      "notifications": "Notifications",
+      "profile": "Profile",
+      "shop": "Shop",
+      "ribbon": {
+        "quests": "Today's quests",
+        "leaderboard": "Weekly leaderboard",
+        "profile": "Profile",
+        "shop": "Shop",
+        "vocab": "Vocabulary notebook",
+        "notifications": "Notifications",
+        "speaking": "Speaking practice",
+        "writing": "Writing practice"
       }
     }
   },

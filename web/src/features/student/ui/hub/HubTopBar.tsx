@@ -8,7 +8,7 @@ import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { useAiStatus } from '../ai/ai';
 import { useStudentMe } from '../useStudentMe';
-import { CenterSwitcher } from './CenterSwitcher';
+import { CenterBrand } from './CenterBrand';
 import { BellIcon, ClipboardIcon, HomeIcon, MapIcon, QuestIcon, SwordsIcon, TrophyIcon } from './icons';
 import { useUnreadCount } from './notifications';
 import { useStudentProgress } from './queries';
@@ -17,15 +17,17 @@ import { FOCUS } from './styles';
 import { StudentAvatar } from './StudentAvatar';
 
 /** Thanh trên của các màn chính (V1-01 máy tính, V3-07 điện thoại). Chưa đăng nhập thì chỉ có tên trung tâm. */
-export function HubTopBar({ slug, name, logoUrl }: { slug: string; name: string; logoUrl: string | null }) {
+export function HubTopBar({ name, logoUrl }: { slug?: string; name: string; logoUrl: string | null }) {
   const t = useTranslations('student.hub');
   const me = useStudentMe();
-  const signedIn = !!me.data;
+  const pathname = usePathname();
+  // Chế độ phụ huynh (C6): thanh trên chỉ có logo và tên trung tâm, không nav hay chip của em (người dùng là bố mẹ).
+  const signedIn = !!me.data && !(pathname === '/parent' || pathname.startsWith('/parent/'));
 
   return (
     <header className="sticky top-0 z-30 border-b-2 border-site-lift bg-white pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-3 px-4 sm:px-7 lg:h-[76px] xl:gap-6">
-        <CenterSwitcher slug={slug} name={name} logoUrl={logoUrl} signedIn={signedIn} />
+        <CenterBrand name={name} logoUrl={logoUrl} />
         {signedIn ? (
           <>
             <nav aria-label={t('nav')} className="hidden flex-1 items-center gap-1 lg:flex">
@@ -38,7 +40,7 @@ export function HubTopBar({ slug, name, logoUrl }: { slug: string; name: string;
               </span>
               <StatChips />
               <Link href="/me" aria-label={t('me')} className={`relative rounded-full ${FOCUS}`}>
-                <StudentAvatar size={44} />
+                <StudentAvatar size={40} showLevel />
                 <UnreadDot className="sm:hidden" />
               </Link>
             </div>
@@ -56,7 +58,7 @@ function HubNavLinks() {
   // Mở thẳng đường dẫn ở trung tâm tắt thì api trả `enabled: false` và màn báo đã tắt.
   const showLeaderboard = useStudentProgress().data?.leaderboardEnabled === true;
   // Sáu mục (kể cả Xếp hạng) cộng bốn chip chật hơn bề ngang thanh trên, nên chữ từng bị bẻ dòng ("Trang / chủ"). Mục không bao giờ xuống dòng
-  // (`whitespace-nowrap shrink-0`, chữ 14px); chỗ thiếu do tên trung tâm ở `CenterSwitcher` co lại (cắt chữ). Nén theo bề ngang: dưới xl đệm
+  // (`whitespace-nowrap shrink-0`, chữ 14px); chỗ thiếu do tên trung tâm ở `CenterBrand` co lại (cắt chữ). Nén theo bề ngang: dưới xl đệm
   // hẹp và cấp, AI Credit ẩn (xem `StatChips`), từ xl đệm rộng hơn, icon chỉ hiện từ 2xl (1536px): với icon, sáu mục rộng khoảng 710px, còn lại
   // cho tên trung tâm khoảng 230px ở khung 1440px (đo 30/11 bằng bản sao tĩnh của thanh trên). Thêm mục nav thì đo lại, đừng chỉ nhìn một cỡ màn.
   const item = (active: boolean) =>
@@ -156,7 +158,7 @@ export function QuestBadge() {
  * hơn (cấp có ở Hồ sơ, AI Credit ở chế độ phụ huynh) để thanh trên không chật. Ở 1024 đến 1279px thanh trên có cả sáu mục nav nên hai chip đó
  * ẩn lại (`lg:max-xl:hidden`), nếu không chỗ cho nav và tên trung tâm không đủ.
  */
-export function StatChips() {
+export function StatChips({ compact = false }: { compact?: boolean } = {}) {
   const t = useTranslations('student.hub');
   const tAi = useTranslations('student.ai');
   const [askOpen, setAskOpen] = useState(false);
@@ -167,6 +169,16 @@ export function StatChips() {
   if (!progress.data) return null;
   const chip = 'flex h-11 items-center gap-1.5 rounded-xl border-2 border-site-lift bg-site-paper-2 pr-3 pl-1.5 font-display text-[15px] font-bold text-site-ink';
   const energy = quests.data?.energyBalance;
+  // Điện thoại trong khung game (GameFrame): chỉ năng lượng, để ribbon tiêu đề còn chỗ.
+  if (compact) {
+    return energy === undefined ? null : (
+      <Link href="/quests" className={`${chip} ${FOCUS}`} title={t('energyTitle')}>
+        <img src="/site/icon-energy.webp" alt="" width={30} height={30} className="size-[30px]" />
+        <span className="num">{format.number(energy)}</span>
+        <span className="sr-only">{t('energyLabel')}</span>
+      </Link>
+    );
+  }
   return (
     <>
       <Link href="/profile" className={`${chip} ${FOCUS}`} title={t('streakTitle')}>

@@ -430,3 +430,18 @@ a:hover > .site-world {
   60% { transform: scale(1.12); opacity: 1; }
   100% { transform: scale(1); }
 }
+
+/*
+ * Khung màn game (C6, GameFrame): ribbon xanh lá đã là tiêu đề nhìn thấy được của màn, nên `<h1>` của màn con chỉ còn cho trình đọc màn hình (cùng nội dung, không lặp hai lần trên màn hình).
+ */
+.game-sheet h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
