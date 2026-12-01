@@ -1,10 +1,11 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
+import { AskParentsDialog } from '../ai/AskParentsDialog';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useAiStatus } from '../ai/ai';
 import { useStudentMe } from '../useStudentMe';
 import { CenterSwitcher } from './CenterSwitcher';
@@ -157,6 +158,8 @@ export function QuestBadge() {
  */
 export function StatChips() {
   const t = useTranslations('student.hub');
+  const tAi = useTranslations('student.ai');
+  const [askOpen, setAskOpen] = useState(false);
   const format = useFormatter();
   const progress = useStudentProgress();
   const quests = useStudentQuests();
@@ -183,13 +186,19 @@ export function StatChips() {
           <span className="sr-only">{t('energyLabel')}</span>
         </Link>
       ) : null}
-      {/* AI Credit chỉ hiện khi AI bật và phụ huynh cho dùng; tiền là của bố mẹ nên chip dẫn tới chế độ phụ huynh (nạp ở đó). */}
+      {/* Kim cương chỉ hiện khi AI bật và phụ huynh cho dùng; tiền là của bố mẹ nên chip dẫn tới chế độ phụ huynh (nạp ở đó) và nút "+" mở hộp "Xin bố mẹ". */}
       {ai.data?.enabled && ai.data.parentAllowed ? (
-        <Link href="/parent" className={`${chip} max-sm:hidden lg:max-xl:hidden ${FOCUS}`} title={t('aiCreditTitle')}>
-          <img src="/site/icon-gem.webp" alt="" width={30} height={30} className="size-[30px]" />
-          <span className="num">{format.number(ai.data.balance ?? 0)}</span>
-          <span className="sr-only">{t('aiCreditLabel')}</span>
-        </Link>
+        <div className="flex items-center gap-1 max-sm:hidden lg:max-xl:hidden">
+          <Link href="/parent" className={`${chip} ${FOCUS}`} title={t('aiCreditTitle')}>
+            <img src="/site/icon-gem.webp" alt="" width={30} height={30} className="size-[30px]" />
+            <span className="num">{format.number(ai.data.balance ?? 0)}</span>
+            <span className="sr-only">{t('aiCreditLabel')}</span>
+          </Link>
+          <button type="button" onClick={() => setAskOpen(true)} aria-label={tAi('plus')} title={tAi('plus')} className={`grid size-11 place-items-center rounded-xl border-2 border-site-lift bg-site-orange font-display text-xl leading-none font-bold text-site-night ${FOCUS}`}>
+            +
+          </button>
+          <AskParentsDialog open={askOpen} onClose={() => setAskOpen(false)} />
+        </div>
       ) : null}
     </>
   );

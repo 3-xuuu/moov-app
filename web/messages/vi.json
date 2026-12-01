@@ -1624,8 +1624,16 @@
         "link": "Link gửi bố mẹ",
         "copy": "Sao chép link",
         "copied": "Đã sao chép",
-        "emailed": "Đã gửi link tới email của bố mẹ."
-      }
+        "emailed": "Đã gửi link tới email của bố mẹ.",
+        "shareTitle": "Xin bố mẹ nạp Kim cương",
+        "shareText": "Bố mẹ ơi, con cần thêm Kim cương để dùng trợ lý Moov AI. Bố mẹ bấm vào link này để nạp nhé.",
+        "share": "Gửi cho bố mẹ",
+        "qr": "Hiện mã QR",
+        "qrAlt": "Mã QR của link nạp Kim cương",
+        "qrHint": "Bố mẹ quét mã bằng điện thoại của mình."
+      },
+      "plus": "Xin bố mẹ nạp Kim cương",
+      "close": "Đóng"
     },
     "refer": {
       "title": "Rủ bạn cùng học",

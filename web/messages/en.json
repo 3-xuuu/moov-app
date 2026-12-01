@@ -1624,8 +1624,16 @@
         "link": "Link for my parents",
         "copy": "Copy link",
         "copied": "Copied",
-        "emailed": "We emailed the link to your parents."
-      }
+        "emailed": "We emailed the link to your parents.",
+        "shareTitle": "Ask a parent for Diamonds",
+        "shareText": "Mum, Dad, I need more Diamonds to use the Moov AI helper. Please open this link to top up.",
+        "share": "Send to my parents",
+        "qr": "Show QR code",
+        "qrAlt": "QR code of the Diamonds top-up link",
+        "qrHint": "Your parents scan it with their own phone."
+      },
+      "plus": "Ask a parent for Diamonds",
+      "close": "Close"
     },
     "refer": {
       "title": "Invite a friend to learn",

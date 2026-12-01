@@ -57,6 +57,20 @@ test('hết Kim cương: em nhờ bố mẹ, có link; phụ huynh mở link th�
     await panel.getByRole('button', { name: 'Nhờ bố mẹ nạp' }).click();
     const link = await panel.getByLabel('Link gửi bố mẹ').inputValue();
     expect(link).toContain('/pay/ai/');
+    // Hai cách nữa để chuyển cho bố mẹ: mã QR (vẽ ở máy em) và Gửi (máy không có chia sẻ thì chép link).
+    await panel.getByRole('button', { name: 'Hiện mã QR' }).click();
+    await expect(panel.getByRole('img', { name: 'Mã QR của link nạp Kim cương' })).toBeVisible();
+    await expect(async () => {
+      expect(await panel.getByRole('img', { name: 'Mã QR của link nạp Kim cương' }).getAttribute('src')).toMatch(/^data:image\/png;base64,/);
+    }).toPass();
+    // Điện thoại có chia sẻ của máy (Zalo...): giả `navigator.share` để kiểm nội dung gửi đi (Chromium headless không có bảng chia sẻ).
+    await student.evaluate(() => {
+      Object.defineProperty(navigator, 'share', { configurable: true, value: async (data: unknown) => ((window as unknown as { __shared?: unknown }).__shared = data) });
+    });
+    await panel.getByRole('button', { name: 'Gửi cho bố mẹ' }).click();
+    const shared = (await student.evaluate(() => (window as unknown as { __shared?: { url?: string; title?: string } }).__shared)) ?? {};
+    expect(shared.url).toBe(link);
+    expect(shared.title).toBe('Xin bố mẹ nạp Kim cương');
 
     // Phụ huynh (không đăng nhập) mở link.
     const parent = await (await browser.newContext({ locale: 'vi-VN' })).newPage();
@@ -76,4 +90,23 @@ test('khi AI chưa bật thì không có nút gợi ý', async ({ page, browser 
   await wrongAnswer(student, home);
   await expect(student.getByRole('button', { name: 'Làm lại' })).toBeVisible();
   await expect(student.getByRole('region', { name: 'Gợi ý từ Moov AI' })).toHaveCount(0);
+});
+
+test('nút "+" cạnh số Kim cương ở thanh trên mở hộp "Xin bố mẹ" (máy tính)', async ({ page, browser, isMobile }) => {
+  test.skip(isMobile, 'Điện thoại không có chip Kim cương ở thanh trên (Figma V3-07)');
+  const enabled = settingValue('ai.enabled');
+  setSetting('ai.enabled', 'true');
+  try {
+    const { center, student, home } = await studentWithCourse(page, browser, 1);
+    grantAiCredit(center.slug, 3);
+    await student.goto(home);
+    await student.getByRole('button', { name: 'Xin bố mẹ nạp Kim cương' }).click();
+    const dialog = student.getByRole('dialog', { name: 'Xin bố mẹ nạp Kim cương' });
+    await dialog.getByRole('button', { name: 'Nhờ bố mẹ nạp' }).click();
+    expect(await dialog.getByLabel('Link gửi bố mẹ').inputValue()).toContain('/pay/ai/');
+    await dialog.getByRole('button', { name: 'Đóng' }).click();
+    await expect(dialog).toHaveCount(0);
+  } finally {
+    setSetting('ai.enabled', enabled);
+  }
 });
