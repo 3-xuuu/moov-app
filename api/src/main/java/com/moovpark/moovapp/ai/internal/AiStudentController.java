@@ -21,6 +21,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
@@ -59,9 +60,14 @@ class AiStudentController {
 
     /**
      * @param requestId mã do app sinh mỗi lần bấm; @param code mã Python hay JavaScript em đang viết (tối đa 20 000 ký tự); @param error thông báo lỗi lúc chạy, bỏ trống khi mã
-     *                  chạy được mà đầu ra sai
+     *                  chạy được mà đầu ra sai; @param failedTests các test không ẩn em đang trượt (tuỳ chọn, tối đa 5): chỉ mã test và đầu ra thật, đầu vào và đầu ra mong đợi do server tự tra
      */
-    record AiCodeDebugBody(@NotNull UUID requestId, @NotNull @Size(max = CodeDebugService.MAX_CODE) String code, @Size(max = CodeDebugService.MAX_ERROR) String error) {
+    record AiCodeDebugBody(@NotNull UUID requestId, @NotNull @Size(max = CodeDebugService.MAX_CODE) String code, @Size(max = CodeDebugService.MAX_ERROR) String error,
+                           @Size(max = CodeDebugService.MAX_FAILED_TESTS) List<@NotNull @Valid AiFailedRun> failedTests) {
+    }
+
+    /** @param testId mã test của bài; @param output đầu ra thật của mã em ở test đó (server cắt còn {@link CodeDebugService#MAX_ACTUAL} ký tự) */
+    record AiFailedRun(@NotBlank @Size(max = 40) String testId, @Size(max = CodeDebugService.MAX_RUN_OUTPUT) String output) {
     }
 
     /** @param line dòng lỗi trong mã của em (từ 1) hoặc null; @param balance AI Credit còn lại */
@@ -147,7 +153,7 @@ class AiStudentController {
     @PostMapping("/courses/{courseId}/activities/{activityId}/debug")
     AiCodeDebugView debug(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId, @Valid @RequestBody AiCodeDebugBody body) {
         UUID studentId = devices.requireActive(request);
-        return codeDebug.debug(studentId, centerId(), courseId, activityId, body.requestId(), body.code(), body.error(), clientIp.of(request));
+        return codeDebug.debug(studentId, centerId(), courseId, activityId, body.requestId(), body.code(), body.error(), body.failedTests(), clientIp.of(request));
     }
 
     /**

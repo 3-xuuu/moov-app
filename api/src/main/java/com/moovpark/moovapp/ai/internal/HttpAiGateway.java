@@ -156,7 +156,7 @@ class HttpAiGateway implements AiGateway {
     }
 
     /**
-     * {@code POST /api/moov-app/code/debug}: vào {@code {language, code, error, task}}, ra {@code {explanation, line}}. Không gửi lời giải mẫu. Dùng cùng client với gợi ý
+     * {@code POST /api/moov-app/code/debug}: vào {@code {language, code, error, task, failedTests}}, ra {@code {explanation, line}}. Không gửi lời giải mẫu và không gửi test ẩn. Dùng cùng client với gợi ý
      * (thời gian chờ như nhau). {@code line} không phải số nguyên dương thì bỏ (null).
      */
     @Override
@@ -166,6 +166,15 @@ class HttpAiGateway implements AiGateway {
         body.put("code", input.code());
         body.put("error", input.error());
         body.put("task", input.task());
+        List<Map<String, String>> failed = new ArrayList<>();
+        for (FailedTest test : input.failedTests()) {
+            Map<String, String> entry = new LinkedHashMap<>();
+            entry.put("input", test.input());
+            entry.put("expected", test.expected());
+            entry.put("actual", test.actual());
+            failed.add(entry);
+        }
+        body.put("failedTests", failed);
         JsonNode response = post(hintClient, CODE_DEBUG_PATH, requestId, body);
         JsonNode explanation = response.path("explanation");
         if (!explanation.isTextual() || explanation.asText().isBlank()) {

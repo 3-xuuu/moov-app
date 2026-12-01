@@ -86,7 +86,7 @@ class HttpAiGatewayTest {
     void aCodeDebugRequestGoesToTheCodeEndpointWithoutTheSampleSolution() throws Exception {
         reply.set("{\"explanation\":\"  Biến chưa được khai báo.  \",\"line\":3}");
         UUID request = UUID.randomUUID();
-        AiGateway.CodeDebugResult result = gateway().codeDebug(request, new AiGateway.CodeDebugInput("PYTHON", "Cộng hai số", "print(a)", "NameError: a"));
+        AiGateway.CodeDebugResult result = gateway().codeDebug(request, new AiGateway.CodeDebugInput("PYTHON", "Cộng hai số", "print(a)", "NameError: a", java.util.List.of(new AiGateway.FailedTest("2 3", "5", "23"))));
         assertThat(result.explanation()).isEqualTo("Biến chưa được khai báo.");
         assertThat(result.line()).isEqualTo(3);
         assertThat(seenPath.get()).isEqualTo("/api/moov-app/code/debug");
@@ -97,12 +97,17 @@ class HttpAiGatewayTest {
         assertThat(sent.path("error").asText()).isEqualTo("NameError: a");
         assertThat(sent.path("task").asText()).isEqualTo("Cộng hai số");
         // Đúng các trường của hợp đồng; không có lời giải mẫu.
-        assertThat(sent.fieldNames()).toIterable().containsExactlyInAnyOrder("language", "code", "error", "task");
+        assertThat(sent.fieldNames()).toIterable().containsExactlyInAnyOrder("language", "code", "error", "task", "failedTests");
+        assertThat(sent.path("failedTests")).hasSize(1);
+        assertThat(sent.path("failedTests").get(0).path("input").asText()).isEqualTo("2 3");
+        assertThat(sent.path("failedTests").get(0).path("expected").asText()).isEqualTo("5");
+        assertThat(sent.path("failedTests").get(0).path("actual").asText()).isEqualTo("23");
+        assertThat(sent.path("failedTests").get(0).fieldNames()).toIterable().containsExactlyInAnyOrder("input", "expected", "actual");
         // Dòng không phải số nguyên dương thì bỏ; thiếu giải thích là lỗi.
         reply.set("{\"explanation\":\"x\",\"line\":0}");
-        assertThat(gateway().codeDebug(UUID.randomUUID(), new AiGateway.CodeDebugInput("JAVASCRIPT", "t", "c", "")).line()).isNull();
+        assertThat(gateway().codeDebug(UUID.randomUUID(), new AiGateway.CodeDebugInput("JAVASCRIPT", "t", "c", "", java.util.List.of())).line()).isNull();
         reply.set("{\"line\":1}");
-        assertThatThrownBy(() -> gateway().codeDebug(UUID.randomUUID(), new AiGateway.CodeDebugInput("PYTHON", "t", "c", ""))).isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
+        assertThatThrownBy(() -> gateway().codeDebug(UUID.randomUUID(), new AiGateway.CodeDebugInput("PYTHON", "t", "c", "", java.util.List.of()))).isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
     }
 
     @Test

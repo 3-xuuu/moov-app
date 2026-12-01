@@ -75,7 +75,8 @@ Moov gọi qua HTTPS. Moov chờ tối đa 20 giây, nên ai-service nên tự c
   "language": "python",
   "code": "a = int(input())\nprint(b)",
   "error": "NameError: name 'b' is not defined",
-  "task": "Đọc một số nguyên a và in ra a nhân đôi."
+  "task": "Đọc một số nguyên a và in ra a nhân đôi.",
+  "failedTests": []
 }
 ```
 
@@ -85,14 +86,29 @@ Moov gọi qua HTTPS. Moov chờ tối đa 20 giây, nên ai-service nên tự c
 | `code` | string | Mã học sinh đang viết. Bắt buộc, không rỗng, tối đa 20.000 ký tự. Số dòng bắt đầu từ 1. |
 | `error` | string | Thông báo lỗi lúc chạy, tối đa 2.000 ký tự. **Có thể rỗng** khi mã chạy được nhưng đầu ra sai. Khi chạy quá giờ, `error` là một câu tiếng Việt nói mã chạy quá lâu. |
 | `task` | string | Đề bài dạng chữ (markdown), ghép từ các khối chữ của đề, ngăn cách bằng dòng trống. Có thể rỗng. |
+| `failedTests` | array | Các test **không ẩn** học sinh đang trượt, tối đa 5 phần tử. Luôn có mặt, rỗng khi chưa có test nào trượt hoặc mã bị lỗi (lúc đó đã có `error`). |
 
-Đúng 4 trường trên, không có trường nào khác. **Không có lời giải mẫu** và không có dữ liệu cá nhân nào của học sinh hay trung tâm.
+Mỗi phần tử của `failedTests`:
+
+```json
+{ "input": "3\n4", "expected": "7", "actual": "34" }
+```
+
+| Trường | Ý nghĩa |
+|---|---|
+| `input` | Đầu vào của test (tối đa 2.000 ký tự). Học sinh vốn đã thấy. |
+| `expected` | Đầu ra mong đợi (tối đa 2.000 ký tự). Học sinh vốn đã thấy ở test không ẩn. |
+| `actual` | Đầu ra thật của mã học sinh, chưa chuẩn hoá, cắt còn tối đa 2.000 ký tự. |
+
+Quy tắc: server Moov tự lấy `input` và `expected` từ đề bài, nên client không giả được. Test ẩn không bao giờ được gửi. Chỉ các test mã chạy xong mà đầu ra khác `expected` (sau khi chuẩn hoá xuống dòng và khoảng trắng cuối dòng) mới có mặt.
+
+Đúng 5 trường trên, không có trường nào khác. **Không có lời giải mẫu** và không có dữ liệu cá nhân nào của học sinh hay trung tâm.
 
 Lưu ý khi viết prompt:
 
 - Python: `error` là phần cuối của traceback của Pyodide, tối đa 800 ký tự cuối. Số dòng trong traceback tính trên mã học sinh.
 - JavaScript: `error` là `message` của lỗi QuickJS, tối đa 800 ký tự.
-- Bộ đầu vào và đầu ra mong đợi của các test không được gửi.
+- Chỉ các test không ẩn đang trượt được gửi (`failedTests`). Test ẩn và các test đang đúng không được gửi.
 - Request không có trường ngôn ngữ giao diện. Học sinh dùng tiếng Việt, nên `explanation` nên viết bằng tiếng Việt. Nếu cần trả theo ngôn ngữ khác thì báo để thêm trường `locale`.
 
 ## Response
@@ -109,7 +125,7 @@ Lưu ý khi viết prompt:
 | `explanation` | string | Bắt buộc, không rỗng. Giải thích lỗi bằng lời. Dài quá 1.200 ký tự thì Moov cắt. |
 | `line` | integer hoặc null | Dòng lỗi trong `code`, từ 1 trở lên. Không chỉ ra được thì để `null` hoặc bỏ trường. Giá trị 0, số âm hay không phải số nguyên thì Moov bỏ (coi là `null`). |
 
-Thân phản hồi phải là một JSON object. Mọi thứ khác bị coi là `BAD_RESPONSE`.
+Thân phản hồi phải là một JSON object. Mọi thứ khác bị coi là `BAD_RESPONSE`. Trường lạ trong phản hồi (ví dụ `meta` với model và số token) được bỏ qua: Moov chỉ đọc `explanation` và `line`, và không lưu hay ghi log phần còn lại.
 
 ## Luật nội dung: chỉ giải thích, không đưa lời giải
 
@@ -142,14 +158,14 @@ Mọi lỗi đều làm lượt thất bại và học sinh được hoàn credi
 
 ## Luồng tổng thể (để biết vì sao có các giới hạn)
 
-1. Học sinh bấm "Nhờ AI tìm lỗi" trong bài lập trình bằng chữ. App gọi `POST /api/student/courses/{courseId}/activities/{activityId}/debug` với `{requestId, code, error}`.
+1. Học sinh bấm "Nhờ AI tìm lỗi" trong bài lập trình bằng chữ. App gọi `POST /api/student/courses/{courseId}/activities/{activityId}/debug` với `{requestId, code, error, failedTests}`. `failedTests` chỉ có mã test và đầu ra thật; Moov tự tra đầu vào và đầu ra mong đợi.
 2. Moov kiểm tra khoá học còn hạn, bài đúng loại `CODE_TEXT` và không nằm trong đề thi, phụ huynh cho phép, hạn mức, rồi trừ `ai.cost_code_debug` credit (mặc định 2).
 3. Moov gọi endpoint trong tài liệu này, kiểm tra lộ lời giải, rồi trả cho app `{requestId, explanation, line, balance}`.
 
 ## Ví dụ Python và JavaScript
 
 ```json
-{ "language": "javascript", "code": "const n = Number(readline());\nconsole.log(n * 2)", "error": "", "task": "Đọc số n, in ra n nhân đôi, mỗi lần một dòng." }
+{ "language": "javascript", "code": "const n = Number(readline());\nconsole.log(n + 2)", "error": "", "task": "Đọc số n, in ra n nhân đôi, mỗi lần một dòng.", "failedTests": [ { "input": "5", "expected": "10", "actual": "7" } ] }
 ```
 
-Ở ví dụ này `error` rỗng nghĩa là mã chạy được nhưng đầu ra có thể sai. AI nên đối chiếu `task` với mã để tìm chỗ sai, thay vì chờ thông báo lỗi.
+Ở ví dụ này `error` rỗng nghĩa là mã chạy được nhưng đầu ra sai. `failedTests` cho biết test nào sai và sai thế nào, nên AI nên dựa vào đó cùng `task` để chỉ chỗ sai.

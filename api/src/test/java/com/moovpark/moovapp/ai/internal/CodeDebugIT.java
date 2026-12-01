@@ -2,6 +2,7 @@ package com.moovpark.moovapp.ai.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.moovpark.moovapp.aicredit.AiWallets;
 import com.moovpark.moovapp.content.internal.activity.CodeLeaks;
 import com.moovpark.moovapp.notification.EmailOutbox;
@@ -50,7 +51,7 @@ class CodeDebugIT {
     private static final String ORIGIN = StaffFixtures.ORIGIN;
     private static final String SOLUTION = "total = sum(map(int, input().split()))\nprint(total)\n";
     private static final String CODE_TEXT = "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Cộng các số em được cho.\"}],\"language\":\"PYTHON\",\"timeLimitSeconds\":3,"
-            + "\"tests\":[{\"id\":\"t1\",\"input\":\"2 3\",\"expected\":\"5\"}],\"sampleSolution\":\"" + SOLUTION.replace("\n", "\\n") + "\"}";
+            + "\"tests\":[{\"id\":\"t1\",\"input\":\"2 3\",\"expected\":\"5\"},{\"id\":\"t2\",\"input\":\"40 2\",\"expected\":\"42\",\"hidden\":true}],\"sampleSolution\":\"" + SOLUTION.replace("\n", "\\n") + "\"}";
     private static final String MCQ = "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Đề\"}],\"options\":[{\"id\":\"a\",\"text\":\"Một\",\"correct\":true},{\"id\":\"b\",\"text\":\"Hai\"}]}";
 
     @Autowired
@@ -144,6 +145,52 @@ class CodeDebugIT {
     }
 
     @Test
+    void failedTestsAreLookedUpOnTheServerAndHiddenOrUnknownTestsNeverReachTheAi() throws Exception {
+        setSwitch(true);
+        ObjectNode failed = json.createObjectNode();
+        failed.putArray("failedTests").addObject().put("testId", "t1").put("output", "23");
+        failed.withArray("failedTests").addObject().put("testId", "t2").put("output", "402");
+        failed.withArray("failedTests").addObject().put("testId", "nope").put("output", "x");
+        failed.withArray("failedTests").addObject().put("testId", "t1").put("output", "again");
+        debugWith(anna, code, UUID.randomUUID(), "print(23)", "", failed.get("failedTests")).andExpect(status().isOk());
+        ArgumentCaptor<AiGateway.CodeDebugInput> input = ArgumentCaptor.forClass(AiGateway.CodeDebugInput.class);
+        verify(gateway).codeDebug(any(), input.capture());
+        // Đầu vào và đầu ra mong đợi do server tra; test ẩn (t2), mã lạ và mã lặp bị bỏ.
+        assertThat(input.getValue().failedTests()).containsExactly(new AiGateway.FailedTest("2 3", "5", "23"));
+        assertThat(input.getValue().toString()).doesNotContain("40 2").doesNotContain("42");
+    }
+
+    @Test
+    void failedTestsAreOptionalCappedAndTheOutputIsClipped() throws Exception {
+        setSwitch(true);
+        debug(anna, code, UUID.randomUUID(), "print(1)", "").andExpect(status().isOk());
+        ArgumentCaptor<AiGateway.CodeDebugInput> first = ArgumentCaptor.forClass(AiGateway.CodeDebugInput.class);
+        verify(gateway).codeDebug(any(), first.capture());
+        assertThat(first.getValue().failedTests()).isEmpty();
+        // Đầu ra thật dài (tới trần của bộ chạy) được cắt còn 2 000 ký tự khi gửi cho AI.
+        ObjectNode long5000 = json.createObjectNode();
+        long5000.putArray("failedTests").addObject().put("testId", "t1").put("output", "9".repeat(5_000));
+        debugWith(anna, code, UUID.randomUUID(), "print(2)", "", long5000.get("failedTests")).andExpect(status().isOk());
+        ArgumentCaptor<AiGateway.CodeDebugInput> second = ArgumentCaptor.forClass(AiGateway.CodeDebugInput.class);
+        verify(gateway, times(2)).codeDebug(any(), second.capture());
+        assertThat(second.getValue().failedTests().get(0).actual()).hasSize(2_000);
+        // Quá 5 phần tử, đầu ra quá trần, hay thiếu mã test: 400, không trừ credit.
+        long balance = balance();
+        ObjectNode six = json.createObjectNode();
+        for (int i = 0; i < 6; i++) {
+            six.withArray("failedTests").addObject().put("testId", "t1").put("output", "x");
+        }
+        debugWith(anna, code, UUID.randomUUID(), "print(3)", "", six.get("failedTests")).andExpect(status().isBadRequest());
+        ObjectNode huge = json.createObjectNode();
+        huge.putArray("failedTests").addObject().put("testId", "t1").put("output", "9".repeat(5_001));
+        debugWith(anna, code, UUID.randomUUID(), "print(4)", "", huge.get("failedTests")).andExpect(status().isBadRequest());
+        ObjectNode blank = json.createObjectNode();
+        blank.putArray("failedTests").addObject().put("output", "x");
+        debugWith(anna, code, UUID.randomUUID(), "print(5)", "", blank.get("failedTests")).andExpect(status().isBadRequest());
+        assertThat(balance()).isEqualTo(balance);
+    }
+
+    @Test
     void anAnswerThatRevealsTheSampleSolutionIsBlockedAndTheCreditIsRefunded() throws Exception {
         setSwitch(true);
         UUID request = UUID.randomUUID();
@@ -234,9 +281,18 @@ class CodeDebugIT {
     }
 
     private ResultActions debug(StudentFixtures.Browser by, UUID activityId, UUID requestId, String source, String error) throws Exception {
+        return debugWith(by, activityId, requestId, source, error, null);
+    }
+
+    /** {@code failedTests} null thì thân không có trường đó (app cũ). */
+    private ResultActions debugWith(StudentFixtures.Browser by, UUID activityId, UUID requestId, String source, String error, JsonNode failedTests) throws Exception {
+        ObjectNode content = json.createObjectNode().put("requestId", requestId.toString()).put("code", source).put("error", error);
+        if (failedTests != null) {
+            content.set("failedTests", failedTests);
+        }
         MockHttpServletRequestBuilder request = post("/api/student/courses/" + course + "/activities/" + activityId + "/debug").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN)
                 .cookie(by.cookies()).contentType(MediaType.APPLICATION_JSON)
-                .content(json.createObjectNode().put("requestId", requestId.toString()).put("code", source).put("error", error).toString());
+                .content(content.toString());
         return mvc.perform(request);
     }
 

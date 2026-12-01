@@ -37,7 +37,7 @@ export function CodeTextPlayer({ activity, feedback, onChange, context }: Player
   const [code, setCode] = useState(activity.starterCode);
   const [state, setState] = useState<RunState>({ status: 'idle' });
   // Mã và lỗi của lần chạy xong gần nhất: panel "Nhờ AI" ở lại (giữ lời giải thích đã trả tiền) khi em chạy lại đúng mã đó, chỉ mất khi mã đổi.
-  const [ran, setRan] = useState<{ code: string; error: string } | null>(null);
+  const [ran, setRan] = useState<{ code: string; error: string; failedTests: { testId: string; output: string }[] } | null>(null);
   const abort = useRef<AbortController | null>(null);
 
   useEffect(
@@ -74,7 +74,15 @@ export function CodeTextPlayer({ activity, feedback, onChange, context }: Player
         onTest: (index, result) => setState((old) => (old.status === 'running' ? { status: 'running', runs: old.runs.map((entry, i) => (i === index ? result : entry)) } : old)),
       });
       setState({ status: 'done', runs });
-      setRan({ code, error: runs.find((entry) => entry.error !== null)?.error ?? (runs.some((entry) => entry.timedOut) ? 'timeout' : '') });
+      // Test KHÔNG ẨN (có đầu ra mong đợi công khai) mà mã chạy xong và ra khác: gửi AI kèm mã test và đầu ra thật (tối đa 5; api tự tra đầu vào, đầu ra mong đợi).
+      const failedTests = activity.tests
+        .flatMap((test, index) => {
+          const run = runs[index];
+          const failed = test.expected !== null && !test.hidden && run && !run.timedOut && run.error === null && normalizeOutput(run.output ?? '') !== normalizeOutput(test.expected);
+          return failed ? [{ testId: test.id, output: (run.output ?? '').slice(0, 2000) }] : [];
+        })
+        .slice(0, 5);
+      setRan({ code, error: runs.find((entry) => entry.error !== null)?.error ?? (runs.some((entry) => entry.timedOut) ? 'timeout' : ''), failedTests });
       onChange({ code, outputs: runs.map((entry) => (entry.timedOut || entry.error !== null ? null : entry.output)) });
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -117,7 +125,7 @@ export function CodeTextPlayer({ activity, feedback, onChange, context }: Player
           <p className={`font-medium ${server.every((entry) => entry.passed) ? 'text-positive' : 'text-negative'}`}>{t('serverSummary', { passed: server.filter((entry) => entry.passed).length, total: server.length })}</p>
         ) : null}
       </div>
-      {context && ran && ran.code === code ? <CodeDebugPanel key={code} courseId={context.courseId} activityId={context.activityId} code={code} error={ran.error} /> : null}
+      {context && ran && ran.code === code ? <CodeDebugPanel key={code} courseId={context.courseId} activityId={context.activityId} code={code} error={ran.error} failedTests={ran.failedTests} /> : null}
       <ol className="flex flex-col gap-3" aria-label={t('tests')}>
         {activity.tests.map((test, index) => {
           const result = runs[index];

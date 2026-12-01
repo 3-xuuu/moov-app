@@ -90,9 +90,14 @@ interface AiGateway {
     /**
      * Đầu vào AI Code Debugger ({@code POST /api/moov-app/code/debug} của ai-service). KHÔNG có lời giải mẫu: AI chỉ nhận đề, mã của em và lỗi em gặp.
      *
-     * @param language PYTHON hoặc JAVASCRIPT; @param task đề bài (chữ); @param error thông báo lỗi lúc chạy, hoặc rỗng khi mã chạy được mà đầu ra sai
+     * @param language PYTHON hoặc JAVASCRIPT; @param task đề bài (chữ); @param error thông báo lỗi lúc chạy, hoặc rỗng khi mã chạy được mà đầu ra sai;
+     *                 @param failedTests các test KHÔNG ẨN em đang trượt (không bao giờ có test ẩn), tối đa {@link CodeDebugService#MAX_FAILED_TESTS}; rỗng nếu chưa có
      */
-    record CodeDebugInput(String language, String task, String code, String error) {
+    record CodeDebugInput(String language, String task, String code, String error, List<FailedTest> failedTests) {
+    }
+
+    /** Một test không ẩn em đang trượt: đầu vào, đầu ra mong đợi (cả hai học sinh đã thấy) và đầu ra thật của mã em. */
+    record FailedTest(String input, String expected, String actual) {
     }
 
     /** @param explanation giải thích lỗi bằng lời (không đưa lời giải); @param line dòng lỗi (từ 1) hoặc null nếu không chỉ ra được */

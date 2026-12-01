@@ -268,11 +268,15 @@ public class PublishedCourses {
      * Ngữ cảnh cho AI Code Debugger (B27) của một bài CODE_TEXT: {@code task} là đề bài (chữ của các khối TEXT), {@code sampleSolution} là ĐÁP ÁN chỉ đi tới AI ở server và
      * dùng để chặn câu trả lời lộ lời giải ({@link #leaks}). Học sinh không bao giờ nhận lời giải mẫu.
      */
-    public record CodeDebugContext(UUID lessonId, String lessonKind, String title, String language, String task, String starterCode, String sampleSolution) {
+    public record CodeDebugContext(UUID lessonId, String lessonKind, String title, String language, String task, String starterCode, String sampleSolution, List<VisibleTest> tests) {
 
         public boolean leaks(String answer, String studentCode) {
             return CodeLeaks.leaks(answer, sampleSolution, studentCode, starterCode);
         }
+    }
+
+    /** Test KHÔNG ẨN của bài lập trình bằng chữ: đầu vào và đầu ra mong đợi mà học sinh vốn đã thấy. Test ẩn không bao giờ nằm trong {@link CodeDebugContext#tests}. */
+    public record VisibleTest(String id, String input, String expected) {
     }
 
     /** @return rỗng nếu bài tập không có trong bản xuất bản mới nhất, hoặc không phải bài CODE_TEXT */
@@ -282,7 +286,8 @@ public class PublishedCourses {
             return Optional.empty();
         }
         String task = code.prompt().stream().filter(b -> b instanceof Block.Text).map(b -> ((Block.Text) b).markdown()).collect(Collectors.joining("\n\n"));
-        return Optional.of(new CodeDebugContext(activity.lessonId(), activity.lessonKind(), activity.title(), code.language().name(), task, code.starterCode(), code.sampleSolution()));
+        return Optional.of(new CodeDebugContext(activity.lessonId(), activity.lessonKind(), activity.title(), code.language().name(), task, code.starterCode(), code.sampleSolution(),
+                code.tests().stream().filter(test -> !test.hidden()).map(test -> new VisibleTest(test.id(), test.input() == null ? "" : test.input(), test.expected())).toList()));
     }
 
     /** Dự án đã kiểm và chuẩn hoá của Xưởng App (B28). */

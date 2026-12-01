@@ -67,7 +67,7 @@ export function useAiHint(courseId: string, activityId: string) {
 export function useAiCodeDebug(courseId: string, activityId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { requestId: string; code: string; error: string }) => api.post<AiCodeDebug>(`/api/student/courses/${courseId}/activities/${activityId}/debug`, input),
+    mutationFn: (input: { requestId: string; code: string; error: string; failedTests?: { testId: string; output: string }[] }) => api.post<AiCodeDebug>(`/api/student/courses/${courseId}/activities/${activityId}/debug`, input),
     onSettled: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),
   });
 }

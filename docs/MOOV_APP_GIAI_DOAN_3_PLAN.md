@@ -988,7 +988,7 @@ Chủ dự án xem app thật và Figma v3 rồi yêu cầu (30/11). Nhóm này 
 
 1. **Chấm phát âm.** Hợp đồng ở plan GĐ2 mục 6.1. Thiếu endpoint này thì luyện nói ở prod không chạy. Khi bên AI chốt đường dẫn thật thì sửa `HttpAiGateway`.
 2. **Tìm lỗi mã:** `POST /api/moov-app/code/debug`.
-   - Vào: `{language, code, error, task}`.
+   - Vào: `{language, code, error, task, failedTests}`; `failedTests` là tối đa 5 test không ẩn em đang trượt `{input, expected, actual}` (rỗng nếu chưa có; không bao giờ có test ẩn).
    - Ra: `{explanation, line}`.
 3. **Không bắt buộc:** chấm Writing IELTS; dịch fr, ja, ko; dịch tên chương và bài học.
 

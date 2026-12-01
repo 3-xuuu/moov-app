@@ -3742,6 +3742,7 @@ export interface components {
             requestId: string;
             code: string;
             error?: string;
+            failedTests?: components["schemas"]["AiFailedRun"][];
         };
         AiCodeDebugView: {
             /** Format: uuid */
@@ -3751,6 +3752,10 @@ export interface components {
             line?: number;
             /** Format: int32 */
             balance?: number;
+        };
+        AiFailedRun: {
+            testId: string;
+            output?: string;
         };
         AttemptRequest: {
             /** Format: uuid */

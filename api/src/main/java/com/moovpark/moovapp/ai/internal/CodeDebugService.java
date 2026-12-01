@@ -12,6 +12,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -25,6 +31,10 @@ class CodeDebugService {
     /** Tối đa của mã em gửi (trùng {@code ActivityContent.CodeText.MAX_CODE}) và của thông báo lỗi. */
     static final int MAX_CODE = 20_000;
     static final int MAX_ERROR = 2_000;
+    /** Test trượt gửi kèm tối đa bấy nhiêu; đầu ra thật gửi cho AI cắt còn {@link #MAX_ACTUAL} (cùng cỡ đầu vào và đầu ra mong đợi), nhưng app có thể gửi tới {@link #MAX_RUN_OUTPUT} (trần đầu ra của bộ chạy). */
+    static final int MAX_FAILED_TESTS = 5;
+    static final int MAX_ACTUAL = 2_000;
+    static final int MAX_RUN_OUTPUT = 5_000;
 
     private final AiPipeline pipeline;
     private final AiGateway gateway;
@@ -46,17 +56,18 @@ class CodeDebugService {
 
     /**
      * @param error thông báo lỗi lúc chạy, hoặc rỗng khi mã chạy được mà đầu ra sai
+     * @param failedTests test em đang trượt (null hay rỗng nếu chưa có): chỉ tra theo mã trong các test KHÔNG ẨN của bài, mã lạ hay của test ẩn bị bỏ
      * @throws ApiException 404 {@code COURSE_NOT_FOUND}, 403 {@code ENROLLMENT_EXPIRED}, 404 {@code ACTIVITY_NOT_FOUND} (không phải bài lập trình bằng chữ), 400
      *                      {@code CODE_INVALID} (mã trống hay quá dài); và các lỗi của {@link AiPipeline}
      */
-    AiStudentController.AiCodeDebugView debug(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID requestId, String code, String error, String clientIp) {
+    AiStudentController.AiCodeDebugView debug(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID requestId, String code, String error, List<AiStudentController.AiFailedRun> failedTests, String clientIp) {
         int cost = settings.getInt("ai.cost_code_debug");
         AiPipeline.Ask probe = new AiPipeline.Ask(studentId, centerId, requestId, "CODE_DEBUG", activityId, null, cost, clientIp);
         JsonNode stored = pipeline.replay(probe).orElse(null);
         if (stored == null) {
             String title = validate(studentId, centerId, courseId, activityId, code);
             AiPipeline.Ask ask = new AiPipeline.Ask(studentId, centerId, requestId, "CODE_DEBUG", activityId, "Tìm lỗi mã: " + title, cost, clientIp);
-            stored = pipeline.run(ask, job(centerId, courseId, activityId, requestId, code, error == null ? "" : error));
+            stored = pipeline.run(ask, job(centerId, courseId, activityId, requestId, code, error == null ? "" : error, failedTests == null ? List.of() : failedTests));
         }
         JsonNode line = stored.path("line");
         return new AiStudentController.AiCodeDebugView(requestId, stored.path("explanation").asText(), line.isInt() ? line.asInt() : null, wallets.balance(studentId, centerId));
@@ -80,7 +91,28 @@ class CodeDebugService {
         return context.title();
     }
 
-    private AiPipeline.Job<PublishedCourses.CodeDebugContext> job(UUID centerId, UUID courseId, UUID activityId, UUID requestId, String code, String error) {
+    /**
+     * Ghép mã test em báo trượt với test không ẩn của bài. Đầu vào và đầu ra mong đợi lấy ở server (app không gửi, nên không giả được); test ẩn không có trong
+     * {@code context.tests()} nên không bao giờ tới AI. Mỗi test một lần, giữ thứ tự app gửi, tối đa {@link #MAX_FAILED_TESTS}.
+     */
+    private static List<AiGateway.FailedTest> failedTests(PublishedCourses.CodeDebugContext context, List<AiStudentController.AiFailedRun> runs) {
+        Map<String, PublishedCourses.VisibleTest> visible = new HashMap<>();
+        context.tests().forEach(test -> visible.put(test.id(), test));
+        Set<String> seen = new HashSet<>();
+        List<AiGateway.FailedTest> out = new ArrayList<>();
+        for (AiStudentController.AiFailedRun run : runs) {
+            PublishedCourses.VisibleTest test = visible.get(run.testId());
+            if (test == null || !seen.add(test.id()) || out.size() == MAX_FAILED_TESTS) {
+                continue;
+            }
+            String actual = run.output() == null ? "" : run.output();
+            out.add(new AiGateway.FailedTest(test.input(), test.expected(), actual.length() > MAX_ACTUAL ? actual.substring(0, MAX_ACTUAL) : actual));
+        }
+        return out;
+    }
+
+    private AiPipeline.Job<PublishedCourses.CodeDebugContext> job(UUID centerId, UUID courseId, UUID activityId, UUID requestId, String code, String error,
+                                                                         List<AiStudentController.AiFailedRun> failedRuns) {
         return new AiPipeline.Job<>() {
             @Override
             public PublishedCourses.CodeDebugContext prepare() {
@@ -91,7 +123,7 @@ class CodeDebugService {
             @Override
             public JsonNode call(PublishedCourses.CodeDebugContext context) {
                 String clipped = error.length() > MAX_ERROR ? error.substring(0, MAX_ERROR) : error;
-                AiGateway.CodeDebugResult result = gateway.codeDebug(requestId, new AiGateway.CodeDebugInput(context.language(), context.task(), code, clipped));
+                AiGateway.CodeDebugResult result = gateway.codeDebug(requestId, new AiGateway.CodeDebugInput(context.language(), context.task(), code, clipped, failedTests(context, failedRuns)));
                 String explanation = result.explanation() == null ? "" : result.explanation().strip();
                 if (explanation.isEmpty()) {
                     throw new AiGatewayException("EMPTY_EXPLANATION", "AI trả giải thích rỗng");

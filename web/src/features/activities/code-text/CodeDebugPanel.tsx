@@ -10,8 +10,9 @@ import { BTN_NAVY } from '@/features/student/ui/hub/styles';
  * "Nhờ AI tìm lỗi" (B27): sau khi em chạy mã, AI giải thích lỗi và chỉ ra dòng lỗi, KHÔNG đưa lời giải (api chặn câu trả lời lộ lời giải mẫu). Mỗi lượt trừ AI Credit. Ẩn
  * hẳn khi AI chưa bật cho tính năng này hay phụ huynh không cho dùng. `key={code}` ở nơi dùng: sửa mã thì lời giải thích cũ (về mã cũ) bị bỏ.
  * @param error lỗi lúc chạy của mã em (dòng đầu tiên gặp), 'timeout' khi quá giờ, rỗng khi mã chạy được mà đầu ra chưa khớp
+ * @param failedTests test KHÔNG ẨN em đang trượt (mã test và đầu ra thật); api tự tra đầu vào, đầu ra mong đợi và không bao giờ nhận test ẩn
  */
-export function CodeDebugPanel({ courseId, activityId, code, error }: { courseId: string; activityId: string; code: string; error: string }) {
+export function CodeDebugPanel({ courseId, activityId, code, error, failedTests }: { courseId: string; activityId: string; code: string; error: string; failedTests: { testId: string; output: string }[] }) {
   const t = useTranslations('student.learn.codeText.debug');
   const errorText = useErrorMessage();
   const status = useAiStatus();
@@ -37,7 +38,7 @@ export function CodeDebugPanel({ courseId, activityId, code, error }: { courseId
         <button
           type="button"
           disabled={debug.isPending}
-          onClick={() => debug.mutate({ requestId: crypto.randomUUID(), code, error: error === 'timeout' ? t('timeoutError') : error.slice(0, 2000) })}
+          onClick={() => debug.mutate({ requestId: crypto.randomUUID(), code, error: error === 'timeout' ? t('timeoutError') : error.slice(0, 2000), failedTests })}
           className={`${BTN_NAVY} mt-3 h-auto min-h-11 max-w-full rounded-xl py-2 text-[15px] leading-tight whitespace-normal disabled:opacity-60`}
         >
           {debug.isPending ? t('thinking') : t('ask', { cost })}
