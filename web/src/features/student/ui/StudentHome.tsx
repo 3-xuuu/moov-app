@@ -14,6 +14,7 @@ import { InstallGuide } from './auth/InstallGuide';
 import { NightShell } from './auth/NightShell';
 import { StudentLogin } from './StudentLogin';
 import { STUDENT_ME_KEY, useStudentMe } from './useStudentMe';
+import { BrandBanner } from './hub/BrandBanner';
 
 /**
  * Trang chủ app học sinh (Figma v3: V1-01 máy tính, V3-07 điện thoại). Câu hỏi của màn: "Hôm nay học tiếp gì?", nên thẻ
@@ -50,6 +51,8 @@ function SignedInHome({ slug, centerName, logoUrl }: { slug: string; centerName:
   return (
     <>
       <h1 className="sr-only">{t('title', { center: centerName })}</h1>
+      {/* Ảnh bìa, lời chào và linh vật của trung tâm (C4); trung tâm chưa đặt gì thì không có khối này. */}
+      <BrandBanner />
       {/* Gợi ý cài app: chỉ điện thoại, chưa cài, và em chưa bấm "Để sau" (InstallGuide tự quyết). */}
       <div className="mb-6 empty:hidden lg:hidden">
         <InstallGuide center={{ name: centerName, logoUrl }} dismissSlug={slug} />

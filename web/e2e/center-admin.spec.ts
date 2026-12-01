@@ -111,7 +111,7 @@ test('chủ trung tâm đổi tên app, màu và logo; trang công khai và menu
   await page.getByRole('button', { name: 'Icon', exact: true }).click();
   await expect(page.getByRole('figure').getByText('Bee English')).toHaveCount(2);
   // Màu chọn nhanh từ bảng màu gợi ý điền vào ô mã màu.
-  await page.getByRole('button', { name: '#F5A524' }).click();
+  await page.getByRole('button', { name: '#F5A524', exact: true }).click();
   await expect(page.getByLabel('Mã màu', { exact: true })).toHaveValue('#F5A524');
   // Mã dán không có '#' vẫn nhận (công cụ thiết kế hay chép thiếu).
   await page.getByLabel('Mã màu', { exact: true }).fill('C2185B');
@@ -137,6 +137,76 @@ test('chủ trung tâm đổi tên app, màu và logo; trang công khai và menu
 
   // Tên mới hiện ở khung quản trị (layout đọc lại sau khi lưu): thanh trên của điện thoại hoặc sidebar, cái đang hiện.
   await expect(page.getByText('Bee English', { exact: true }).filter({ visible: true }).first()).toBeVisible();
+});
+
+test('thương hiệu mở rộng: màu phụ, nền, bo góc, font, lời chào, linh vật, ảnh bìa; xem trước đổi ngay, app học sinh đổi theo', async ({ page, request, isMobile }) => {
+  const center = await ownerOfNewCenter(page);
+  await openNav(page, isMobile, 'Thương hiệu');
+  const phone = page.getByTestId('branding-phone');
+
+  // Xem trước đổi NGAY khi chọn (chưa lưu): màu chính vào thẻ khoá, màu phụ vào thanh tiến độ, bo góc và font vào khung điện thoại.
+  await page.getByLabel('Mã màu', { exact: true }).fill('#C2185B');
+  await page.getByLabel('Mã màu phụ').fill('#1FA055');
+  await page.getByLabel('Mã màu nền').fill('#FFF8EE');
+  await page.getByRole('radio', { name: 'Vuông' }).click();
+  await page.getByLabel('Font chữ').selectOption('Nunito');
+  await page.getByLabel('Lời chào').fill('Chào mừng đến Bee English!');
+  await page.getByRole('button', { name: 'Robot Moov' }).click();
+  await expect(phone.getByText('Chào mừng đến Bee English!')).toBeVisible();
+  await expect(phone).toHaveAttribute('data-font', '');
+  const tokens = await phone.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { primary: style.getPropertyValue('--tenant-primary'), accent: style.getPropertyValue('--tenant-accent'), bg: style.getPropertyValue('--tenant-bg'), card: style.getPropertyValue('--tenant-radius-card') };
+  });
+  expect(tokens).toEqual({ primary: '#c2185b', accent: '#1fa055', bg: '#fff8ee', card: '6px' });
+
+  // Màu khó đọc: báo ngay dưới ô màu, không chặn lưu (nền tối thì app bỏ qua, nên báo rõ).
+  await page.getByLabel('Mã màu nền').fill('#101820');
+  await expect(page.getByText('Màu nền này tối nên chữ khó đọc.')).toBeVisible();
+  await page.getByLabel('Mã màu nền').fill('#FFF8EE');
+  await expect(page.getByText('Màu nền này tối nên chữ khó đọc.')).toHaveCount(0);
+
+  // Ảnh bìa tải lên và gỡ có hiệu lực ngay, không chờ "Lưu thay đổi".
+  await page.getByLabel('Tải ảnh bìa').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: solidPng(1200, 400, [24, 90, 194]) });
+  await expect(page.getByRole('img', { name: 'Ảnh bìa hiện tại' })).toBeVisible();
+
+  await page.getByRole('switch', { name: /Ẩn dấu "Moov" trong email/ }).click();
+  await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(page.getByText('Đã lưu thay đổi.')).toBeVisible();
+
+  const origin = `http://${center.slug}.app.localhost:3000`;
+  const body = await (await request.get(`${origin}/api/public/centers/current`)).json();
+  expect(body).toMatchObject({ primaryColor: '#c2185b', accentColor: '#1fa055', backgroundColor: '#fff8ee', cornerStyle: 'SQUARE', font: 'Nunito', greeting: 'Chào mừng đến Bee English!', mascot: 'robot', hideMoovBadge: true });
+  expect(body.coverUrl).toMatch(/cover.*\.jpg$/);
+
+  // App học sinh (trang cửa vào, chưa đăng nhập): biến thương hiệu, nền, font và dấu "Chạy trên Moov App" theo cài đặt; manifest đổi màu.
+  const visitor = await (await page.context().browser()!.newContext({ locale: 'vi-VN' })).newPage();
+  await visitor.goto(origin);
+  const root = visitor.locator('.kid-scope').first();
+  await expect(root).toHaveAttribute('data-font', 'Nunito');
+  const applied = await root.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { accent: style.getPropertyValue('--tenant-accent'), card: style.getPropertyValue('--tenant-radius-card'), background: style.backgroundColor };
+  });
+  expect(applied).toEqual({ accent: '#1fa055', card: '6px', background: 'rgb(255, 248, 238)' });
+  await expect(visitor.getByText('Chạy trên Moov App')).toHaveCount(0);
+  const manifest = await (await visitor.request.get(`${origin}/manifest.webmanifest`)).json();
+  expect(manifest.theme_color).toBe('#c2185b');
+  await visitor.context().close();
+
+  // Gỡ ảnh bìa: api xoá URL ngay.
+  await page.getByRole('button', { name: 'Gỡ ảnh bìa' }).click();
+  await expect(page.getByText('Chưa có ảnh bìa.')).toBeVisible();
+  expect((await (await request.get(`${origin}/api/public/centers/current`)).json()).coverUrl).toBeFalsy();
+});
+
+test('ảnh bìa quá nhỏ bị từ chối với một câu rõ ràng', async ({ page, isMobile }) => {
+  await ownerOfNewCenter(page);
+  await openNav(page, isMobile, 'Thương hiệu');
+
+  await page.getByLabel('Tải ảnh bìa').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: solidPng(300, 100, [24, 90, 194]) });
+
+  await expect(page.getByText('Chỉ nhận ảnh bìa PNG hoặc JPG, tối thiểu 600×200 px.')).toBeVisible();
 });
 
 test('chủ trung tâm đổi ngôn ngữ app và quốc gia thanh toán; app đổi theo ngôn ngữ của trung tâm', async ({ page, request, isMobile }) => {

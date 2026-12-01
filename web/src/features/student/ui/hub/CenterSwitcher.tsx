@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { CenterAvatar } from '@/shared/ui/CenterAvatar';
+import { useStudentBrand } from '../brandContext';
 import { centerName, useCenterHome } from './centerLinks';
 import { CheckIcon, ChevronDownIcon, ExternalIcon } from './icons';
 import { useStudentCenters, type StudentCenter } from './queries';
@@ -15,6 +16,8 @@ import { FOCUS } from './styles';
  */
 export function CenterSwitcher({ slug, name, logoUrl, signedIn }: { slug: string; name: string; logoUrl: string | null; signedIn: boolean }) {
   const t = useTranslations('student.hub');
+  // Trung tâm ẩn "Chạy trên Moov App" (C4).
+  const hideMoov = useStudentBrand().hideMoovBadge;
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -38,7 +41,7 @@ export function CenterSwitcher({ slug, name, logoUrl, signedIn }: { slug: string
       <CenterAvatar name={name} logoUrl={logoUrl} size={40} />
       <span className="flex min-w-0 flex-col text-left">
         <span className="truncate font-display text-[15px] font-bold text-site-ink lg:text-base">{name}</span>
-        <span className="hidden truncate text-xs text-site-muted lg:block">{t('runsOnMoov')}</span>
+        {hideMoov ? null : <span className="hidden truncate text-xs text-site-muted lg:block">{t('runsOnMoov')}</span>}
       </span>
     </>
   );

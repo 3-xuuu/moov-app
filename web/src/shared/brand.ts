@@ -1,0 +1,141 @@
+/**
+ * Thương hiệu của trung tâm ở app học sinh (C4): màu chính, màu phụ, màu nền, kiểu bo góc. Hàm thuần (không DOM, không React) để layout server, màn Thương hiệu (khung xem
+ * trước) và e2e dùng chung đúng một cách tính.
+ *
+ * Màu trung tâm chọn đi vào CSS variable `--tenant-*` ở phần tử gốc của app học sinh; token của `.kid-scope` (`globals.css`) đọc chúng và lấy màu Moov khi thiếu. Chữ trên nút
+ * chính tự chọn trắng hay navy theo độ tương phản; thang màu phụ (nhạt, vạch, chữ) tính từ màu phụ sao cho chữ trên nền nhạt vẫn đọc được.
+ */
+
+export const CORNER_STYLES = ['ROUNDED', 'SOFT', 'SQUARE'] as const;
+export type CornerStyle = (typeof CORNER_STYLES)[number];
+
+/** Năm font có tiếng Việt (api `BrandingService.FONTS`, CHECK `ck_centers_font`). Không chọn thì Lexend + Inter của Moov. */
+export const FONT_CHOICES = ['Lexend', 'Be Vietnam Pro', 'Nunito', 'Quicksand', 'Baloo 2'] as const;
+export type FontChoice = (typeof FONT_CHOICES)[number];
+
+/** Màu chữ ngoài nút chính khi nền sáng, trùng `--site-ink` (thân chữ của app học sinh). */
+export const INK = '#0b2551';
+/** Navy đậm của nút chính khi chữ phải tối (trùng `--site-night`). */
+export const NIGHT = '#0b1f44';
+export const WHITE = '#ffffff';
+/** Nền mặc định của app học sinh (`--site-paper`). */
+export const DEFAULT_BACKGROUND = '#f2f6fb';
+
+/** Bán kính góc theo kiểu: [thẻ, ô điều khiển] tính bằng px. ROUNDED là mặc định của app học sinh (không đặt biến). */
+export const CORNER_RADII: Record<CornerStyle, [number, number]> = { ROUNDED: [16, 14], SOFT: [26, 22], SQUARE: [6, 4] };
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+export function isHex(value: string | null | undefined): value is string {
+  return typeof value === 'string' && HEX.test(value);
+}
+
+export function parseHex(hex: string): [number, number, number] | null {
+  if (!isHex(hex)) return null;
+  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+}
+
+function toHex(rgb: [number, number, number]): string {
+  return `#${rgb.map((c) => Math.round(Math.max(0, Math.min(255, c))).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Độ sáng tương đối theo WCAG 2.x (0 đen, 1 trắng). */
+export function luminance(hex: string): number {
+  const rgb = parseHex(hex) ?? [0, 0, 0];
+  const [r, g, b] = rgb.map((channel) => {
+    const c = channel / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Tỉ lệ tương phản WCAG giữa hai màu (từ 1 tới 21). */
+export function contrast(a: string, b: string): number {
+  const la = luminance(a);
+  const lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/** Trộn `weight` phần màu `other` vào `hex` (0 là giữ nguyên, 1 là hoàn toàn `other`). */
+export function mix(hex: string, other: string, weight: number): string {
+  const a = parseHex(hex);
+  const b = parseHex(other);
+  if (!a || !b) return hex;
+  return toHex([a[0] + (b[0] - a[0]) * weight, a[1] + (b[1] - a[1]) * weight, a[2] + (b[2] - a[2]) * weight]);
+}
+
+/** Màu chữ đặt trên nền `background`: trắng hay navy đậm, chọn cái tương phản hơn. */
+export function onColor(background: string): string {
+  return contrast(background, WHITE) >= contrast(background, NIGHT) ? WHITE : NIGHT;
+}
+
+/** Ngưỡng chữ thường (WCAG AA). */
+export const AA = 4.5;
+/** Ngưỡng chữ lớn và thành phần giao diện (WCAG AA). */
+export const AA_LARGE = 3;
+
+/** Thang màu phụ tính từ một màu: nền nhạt, vạch, và chữ đủ đậm để đọc được trên nền nhạt. */
+export function accentLadder(accent: string): { accent: string; soft: string; track: string; ink: string } {
+  const soft = mix(accent, WHITE, 0.9);
+  const track = mix(accent, WHITE, 0.78);
+  // Chữ màu phụ nằm trên nền nhạt: đậm dần (trộn đen) tới khi đạt AA; màu phụ vốn đã đậm thì ít phải trộn.
+  let ink = accent;
+  for (let weight = 0; weight <= 0.9 && contrast(ink, soft) < AA; weight += 0.05) {
+    ink = mix(accent, '#000000', weight);
+  }
+  return { accent, soft, track, ink };
+}
+
+export type BrandInput = {
+  primaryColor?: string | null;
+  accentColor?: string | null;
+  backgroundColor?: string | null;
+  cornerStyle?: string | null;
+};
+
+/**
+ * Nền tuỳ chọn chỉ dùng được khi chữ app (INK) vẫn đọc được trên nó (AA): nền tối làm chữ biến mất, nên bị bỏ (app dùng nền Moov) thay vì hiện app không đọc được. Màn Thương hiệu báo
+ * trước khi lưu; đây là lớp chặn cuối cho dữ liệu đã lưu.
+ */
+export function usableBackground(background: string | null | undefined): string | undefined {
+  return isHex(background) && contrast(INK, background) >= AA ? background.toLowerCase() : undefined;
+}
+
+/** CSS variable `--tenant-*` cho phần tử gốc của app học sinh; chỉ có biến nào trung tâm đã đặt (còn lại là màu Moov, xem `.kid-scope` ở globals.css). */
+export function brandVars(brand: BrandInput): Record<string, string> {
+  const vars: Record<string, string> = {};
+  if (isHex(brand.primaryColor)) {
+    vars['--tenant-primary'] = brand.primaryColor.toLowerCase();
+    vars['--tenant-on-primary'] = onColor(brand.primaryColor);
+  }
+  if (isHex(brand.accentColor)) {
+    const ladder = accentLadder(brand.accentColor.toLowerCase());
+    vars['--tenant-accent'] = ladder.accent;
+    vars['--tenant-accent-soft'] = ladder.soft;
+    vars['--tenant-accent-track'] = ladder.track;
+    vars['--tenant-accent-ink'] = ladder.ink;
+  }
+  const background = usableBackground(brand.backgroundColor);
+  if (background) vars['--tenant-bg'] = background;
+  const corner = CORNER_STYLES.find((style) => style === brand.cornerStyle);
+  if (corner && corner !== 'ROUNDED') {
+    vars['--tenant-radius-card'] = `${CORNER_RADII[corner][0]}px`;
+    vars['--tenant-radius-control'] = `${CORNER_RADII[corner][1]}px`;
+  }
+  return vars;
+}
+
+export type BrandWarning = 'primaryLowContrast' | 'accentLowContrast' | 'backgroundDark';
+
+/**
+ * Cảnh báo màu khó đọc (màn Thương hiệu): màu chính làm nền nút nên chữ tự đổi và không cần cảnh báo, nhưng màu chính quá nhạt thì nút chìm vào nền trắng; màu phụ quá nhạt thì vạch,
+ * biểu tượng chìm; nền tối thì chữ app không đọc được (và bị bỏ).
+ */
+export function brandWarnings(brand: BrandInput): BrandWarning[] {
+  const warnings: BrandWarning[] = [];
+  const background = usableBackground(brand.backgroundColor) ?? DEFAULT_BACKGROUND;
+  if (isHex(brand.primaryColor) && contrast(brand.primaryColor, background) < AA_LARGE) warnings.push('primaryLowContrast');
+  if (isHex(brand.accentColor) && contrast(brand.accentColor, background) < AA_LARGE) warnings.push('accentLowContrast');
+  if (isHex(brand.backgroundColor) && !usableBackground(brand.backgroundColor)) warnings.push('backgroundDark');
+  return warnings;
+}

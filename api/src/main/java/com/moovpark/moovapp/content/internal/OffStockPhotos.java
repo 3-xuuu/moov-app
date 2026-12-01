@@ -1,11 +1,14 @@
 package com.moovpark.moovapp.content.internal;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.stereotype.Component;
 
-/** Mặc định (không có khoá Pixabay): kho ảnh ngoài tắt, tab Pixabay ẩn. */
+/**
+ * Mặc định (không có khoá Pixabay): kho ảnh ngoài tắt, tab Pixabay ẩn. Thiếu hay RỖNG ({@code MOOVAPP_STOCK_MODE=}) đều là tắt: {@code matchIfMissing} không đủ vì biến môi trường
+ * rỗng vẫn là "có giá trị" và sẽ làm api không khởi động với lỗi thiếu bean {@code StockPhotos} không nhắc tới biến.
+ */
 @Component
-@ConditionalOnProperty(name = "moovapp.stock.mode", havingValue = "off", matchIfMissing = true)
+@ConditionalOnExpression("'${moovapp.stock.mode:off}'.isEmpty() or '${moovapp.stock.mode:off}' == 'off'")
 class OffStockPhotos implements StockPhotos {
 
     @Override

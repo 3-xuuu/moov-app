@@ -288,7 +288,13 @@ class MediaService {
         return upload(centerId, staffId, "pixabay-" + stockId, photo.bytes().length, new ByteArrayInputStream(photo.bytes()), new MediaStore.Origin("PIXABAY", Long.toString(stockId), attributionJson), true);
     }
 
-    private void requireStock() {
+    /** Đã nhập ảnh nguồn này (kho chung hay Pixabay) vào thư viện của trung tâm chưa: nhập lại không ghi file nên controller không tính vào hạn mức tải lên. */
+    boolean alreadyImported(UUID centerId, String source, String ref) {
+        return store.findBySource(centerId, source, ref).isPresent();
+    }
+
+    /** @throws ApiException 503 {@code STOCK_OFF} khi kho Pixabay tắt. Controller gọi TRƯỚC hạn mức: kho tắt thì lượt tìm hay nhập không làm gì nên không đáng tính. */
+    void requireStock() {
         if (!stock.available()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "STOCK_OFF", "Kho ảnh Pixabay đang tắt.");
         }
@@ -297,6 +303,7 @@ class MediaService {
     private static ApiException stockError(StockPhotos.StockException e) {
         return switch (e.code()) {
             case "STOCK_OFF" -> new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "STOCK_OFF", "Kho ảnh Pixabay đang tắt.");
+            case "STOCK_BUSY" -> new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "STOCK_BUSY", "Kho ảnh Pixabay đang bận. Thử lại sau một phút.");
             case "MEDIA_TOO_LARGE" -> new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "MEDIA_TOO_LARGE", "Ảnh quá lớn.");
             default -> new ApiException(HttpStatus.BAD_GATEWAY, "STOCK_UNAVAILABLE", "Không lấy được ảnh từ Pixabay. Thử lại sau ít phút.");
         };

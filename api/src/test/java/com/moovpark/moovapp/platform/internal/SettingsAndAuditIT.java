@@ -78,6 +78,7 @@ class SettingsAndAuditIT {
             Map.entry("code.send_cooldown_seconds", "60"),
             Map.entry("code.lookups_per_minute", "10"),
             Map.entry("media.stock_searches_per_hour", "120"),
+            Map.entry("branding.uploads_per_hour", "10"),
             Map.entry("topup.vnd_per_credit", "25000"),
             Map.entry("topup.usd_cents_per_credit", "100"),
             Map.entry("topup.packages", "[50, 100, 200, 500, 1000]"),
@@ -127,7 +128,7 @@ class SettingsAndAuditIT {
     void listReturnsEverySeededSettingSortedByKey() throws Exception {
         mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(122))
+                .andExpect(jsonPath("$.length()").value(123))
                 // ai.* (B17 8 khoá, B18 13 khoá) đứng đầu theo thứ tự khoá. Tìm theo khoá, không theo chỉ số: thêm khoá không làm lệch.
                 .andExpect(jsonPath("$[0].key").value("ai.audio_max_bytes"))
                 .andExpect(jsonPath("$[0].value").value(1048576));
@@ -194,7 +195,7 @@ class SettingsAndAuditIT {
     void unknownSettingsAreNotFoundAndCannotBeCreated() throws Exception {
         put("made.up_key", "1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SETTING_NOT_FOUND"));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(122);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(123);
     }
 
     @Test

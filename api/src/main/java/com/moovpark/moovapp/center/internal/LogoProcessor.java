@@ -65,7 +65,7 @@ final class LogoProcessor {
                 png(canvas(logo, 180, BACKGROUND, APPLE_FILL)));
     }
 
-    private static BufferedImage decode(byte[] bytes) {
+    static BufferedImage decode(byte[] bytes) {
         try {
             return read(bytes);
         } catch (ApiException e) {
@@ -106,7 +106,7 @@ final class LogoProcessor {
     }
 
     /** Thu nhỏ cho vừa hộp {@code maxW x maxH}, giữ tỉ lệ. Không phóng to. */
-    private static BufferedImage fit(BufferedImage source, int maxW, int maxH) {
+    static BufferedImage fit(BufferedImage source, int maxW, int maxH) {
         double scale = Math.min(1.0, Math.min((double) maxW / source.getWidth(), (double) maxH / source.getHeight()));
         return scale >= 1.0 ? toArgb(source) : scaleTo(source, Math.max(1, (int) Math.round(source.getWidth() * scale)),
                 Math.max(1, (int) Math.round(source.getHeight() * scale)));
@@ -182,7 +182,7 @@ final class LogoProcessor {
         }
     }
 
-    private static String hash(byte[] bytes) {
+    static String hash(byte[] bytes) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)).substring(0, 16);
         } catch (NoSuchAlgorithmException e) {
@@ -190,12 +190,12 @@ final class LogoProcessor {
         }
     }
 
-    private static ApiException invalid() {
+    static ApiException invalid() {
         return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IMAGE",
                 "Chỉ nhận ảnh PNG hoặc JPG, mỗi cạnh từ " + MIN_SIDE + " px.");
     }
 
-    private static ApiException tooLarge() {
+    static ApiException tooLarge() {
         return new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGE_TOO_LARGE",
                 "Ảnh tối đa " + MAX_BYTES / (1024 * 1024) + " MB và " + MAX_SIDE + " px mỗi cạnh.");
     }

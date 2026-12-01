@@ -25,7 +25,8 @@ class PublicCenterController {
     }
 
     /** @param appName tên đã chốt: tên app của trung tâm, hoặc tên trung tâm nếu chưa đặt. @param icons null nếu chưa có logo */
-    record PublicCenterResponse(String slug, String name, String appName, String primaryColor, String locale, String logoUrl, IconUrls icons) {
+    record PublicCenterResponse(String slug, String name, String appName, String primaryColor, String locale, String logoUrl, IconUrls icons, String accentColor, String backgroundColor,
+                                String cornerStyle, String font, String coverUrl, String greeting, String mascot, boolean hideMoovBadge) {
     }
 
     /** Trung tâm MOOV không có app học sinh nên không có trang công khai ở đây. */
@@ -33,11 +34,14 @@ class PublicCenterController {
     PublicCenterResponse current() {
         String slug = tenant.requireCenterSlug();
         return jdbc.sql("""
-                        SELECT slug, name, COALESCE(app_name, name) AS app_name, primary_color, locale, logo_url
+                        SELECT slug, name, COALESCE(app_name, name) AS app_name, primary_color, locale, logo_url, accent_color, background_color, corner_style, font,
+                               cover_url, greeting, mascot, hide_moov_badge
                           FROM centers WHERE slug = :slug AND kind = 'CENTER'""")
                 .param("slug", slug)
                 .query((rs, i) -> new PublicCenterResponse(rs.getString("slug"), rs.getString("name"), rs.getString("app_name"),
-                        rs.getString("primary_color"), rs.getString("locale"), rs.getString("logo_url"), IconUrls.of(rs.getString("logo_url"))))
+                        rs.getString("primary_color"), rs.getString("locale"), rs.getString("logo_url"), IconUrls.of(rs.getString("logo_url")),
+                        rs.getString("accent_color"), rs.getString("background_color"), rs.getString("corner_style"), rs.getString("font"), rs.getString("cover_url"),
+                        rs.getString("greeting"), rs.getString("mascot"), rs.getBoolean("hide_moov_badge")))
                 .optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm."));
     }

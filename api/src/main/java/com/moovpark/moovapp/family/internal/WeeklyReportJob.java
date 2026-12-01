@@ -250,7 +250,7 @@ class WeeklyReportJob {
         params.put("accuracy", accuracy.scored() == 0 ? "—" : Math.round(100.0 * accuracy.correct() / accuracy.scored()) + "%");
         params.put("streak", parentReports.streak(studentId, centerId, sunday).current());
         params.put("appUrl", urls.center(center.slug(), "/"));
-        outbox.enqueue(to.email(), EmailOutbox.WEEKLY_REPORT_TEMPLATE, en ? "en" : "vi", params);
+        outbox.enqueue(to.email(), EmailOutbox.WEEKLY_REPORT_TEMPLATE, en ? "en" : "vi", EmailOutbox.branded(params, center.hideMoovBadge()));
         return true;
     }
 }

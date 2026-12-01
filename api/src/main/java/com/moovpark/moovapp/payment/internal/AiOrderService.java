@@ -150,7 +150,7 @@ class AiOrderService {
             params.put("amountVnd", pack.vnd());
             params.put("centerName", center.name());
             params.put("hours", settings.getInt("ai.pay_link_hours"));
-            outbox.enqueue(to.email(), EmailOutbox.AI_PAY_LINK_TEMPLATE, "en".equals(to.locale()) ? "en" : "vi", params);
+            outbox.enqueue(to.email(), EmailOutbox.AI_PAY_LINK_TEMPLATE, "en".equals(to.locale()) ? "en" : "vi", EmailOutbox.branded(params, center.hideMoovBadge()));
             emailed = true;
         }
         Map<String, Object> payload = new LinkedHashMap<>();

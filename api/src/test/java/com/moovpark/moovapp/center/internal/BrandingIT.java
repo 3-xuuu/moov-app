@@ -78,6 +78,7 @@ class BrandingIT {
 
     @AfterEach
     void cleanUp() {
+        jdbc.update("UPDATE platform_settings SET value = '10' WHERE key = 'branding.uploads_per_hour'");
         TestDb.resetStaffAndCenters(jdbc);
     }
 
@@ -104,7 +105,8 @@ class BrandingIT {
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(json.readTree(body).fieldNames()).toIterable()
-                .containsExactlyInAnyOrder("slug", "name", "appName", "primaryColor", "locale", "logoUrl", "icons");
+                .containsExactlyInAnyOrder("slug", "name", "appName", "primaryColor", "locale", "logoUrl", "icons", "accentColor", "backgroundColor", "cornerStyle", "font", "coverUrl",
+                        "greeting", "mascot", "hideMoovBadge");
         assertThat(body).doesNotContain("77");
     }
 
@@ -329,7 +331,153 @@ class BrandingIT {
         mvc.perform(get("/api/public/files/x.png")).andExpect(status().isNotFound());
     }
 
+    // ── Thương hiệu mở rộng (C4) ──────────────────────────────────────────────
+
+    private static String full(String extra) {
+        return "{\"appName\":\"Bee\",\"primaryColor\":\"#112233\"" + extra + "}";
+    }
+
+    @Test
+    void aBrandNewCenterHasTheMoovDefaultsForEveryExtendedField() throws Exception {
+        mvc.perform(get("/api/public/centers/current").header("X-Forwarded-Host", HOST_A)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.accentColor").doesNotExist()).andExpect(jsonPath("$.backgroundColor").doesNotExist()).andExpect(jsonPath("$.cornerStyle").value("ROUNDED"))
+                .andExpect(jsonPath("$.font").doesNotExist()).andExpect(jsonPath("$.coverUrl").doesNotExist()).andExpect(jsonPath("$.greeting").doesNotExist())
+                .andExpect(jsonPath("$.mascot").doesNotExist()).andExpect(jsonPath("$.hideMoovBadge").value(false));
+    }
+
+    @Test
+    void theOwnerSetsEveryExtendedFieldAndTheyShowUpPubliclyAndInTheAdminView() throws Exception {
+        String world = jdbc.queryForObject("SELECT slug FROM worlds ORDER BY position LIMIT 1", String.class);
+        update(ownerA, HOST_A, full(",\"accentColor\":\"#FF8800\",\"backgroundColor\":\"#FFF8EE\",\"cornerStyle\":\"SOFT\",\"font\":\"Baloo 2\","
+                + "\"greeting\":\"  Chào mừng các bé!  \",\"mascot\":\"" + world + "\",\"hideMoovBadge\":true"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.accentColor").value("#ff8800")).andExpect(jsonPath("$.backgroundColor").value("#fff8ee"))
+                .andExpect(jsonPath("$.cornerStyle").value("SOFT")).andExpect(jsonPath("$.font").value("Baloo 2")).andExpect(jsonPath("$.greeting").value("Chào mừng các bé!"))
+                .andExpect(jsonPath("$.mascot").value(world)).andExpect(jsonPath("$.hideMoovBadge").value(true));
+
+        mvc.perform(get("/api/public/centers/current").header("X-Forwarded-Host", HOST_A)).andExpect(jsonPath("$.accentColor").value("#ff8800"))
+                .andExpect(jsonPath("$.backgroundColor").value("#fff8ee")).andExpect(jsonPath("$.cornerStyle").value("SOFT")).andExpect(jsonPath("$.font").value("Baloo 2"))
+                .andExpect(jsonPath("$.greeting").value("Chào mừng các bé!")).andExpect(jsonPath("$.mascot").value(world)).andExpect(jsonPath("$.hideMoovBadge").value(true));
+        mvc.perform(get("/api/admin/branding").header("X-Forwarded-Host", HOST_A).cookie(ownerA)).andExpect(jsonPath("$.greeting").value("Chào mừng các bé!"))
+                .andExpect(jsonPath("$.hideMoovBadge").value(true));
+        // Nhật ký ghi từng trường đổi.
+        assertThat(jdbc.queryForObject("SELECT payload->'font'->>'to' FROM audit_log WHERE action = 'center.branding_update' AND center_id = ?", String.class, centerA)).isEqualTo("Baloo 2");
+        // Trung tâm khác không bị ảnh hưởng.
+        mvc.perform(get("/api/public/centers/current").header("X-Forwarded-Host", HOST_B)).andExpect(jsonPath("$.accentColor").doesNotExist())
+                .andExpect(jsonPath("$.hideMoovBadge").value(false));
+    }
+
+    @Test
+    void sendingTheDecorationFieldsEmptyAgainResetsThemAndTheRobotIsAValidMascot() throws Exception {
+        update(ownerA, HOST_A, full(",\"accentColor\":\"#ff8800\",\"font\":\"Nunito\",\"greeting\":\"Xin chào\",\"mascot\":\"robot\",\"hideMoovBadge\":true,\"cornerStyle\":\"SQUARE\""))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.mascot").value("robot"));
+
+        update(ownerA, HOST_A, "{}").andExpect(status().isOk()).andExpect(jsonPath("$.accentColor").doesNotExist()).andExpect(jsonPath("$.font").doesNotExist())
+                .andExpect(jsonPath("$.greeting").doesNotExist()).andExpect(jsonPath("$.mascot").doesNotExist()).andExpect(jsonPath("$.hideMoovBadge").value(false))
+                .andExpect(jsonPath("$.cornerStyle").value("ROUNDED"));
+    }
+
+    /** Trống là mặc định cho MỌI trường (không chỉ lời chào và linh vật): client đặt lại bằng chuỗi rỗng không bị 400. */
+    @Test
+    void emptyStringsResetEveryFieldLikeNull() throws Exception {
+        update(ownerA, HOST_A, full(",\"accentColor\":\"#ff8800\",\"backgroundColor\":\"#fff8ee\",\"font\":\"Nunito\",\"cornerStyle\":\"SQUARE\",\"greeting\":\"Xin chào\",\"mascot\":\"robot\""))
+                .andExpect(status().isOk());
+
+        update(ownerA, HOST_A, "{\"primaryColor\":\"\",\"accentColor\":\"\",\"backgroundColor\":\"\",\"font\":\"\",\"cornerStyle\":\"\",\"greeting\":\"\",\"mascot\":\"\"}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.primaryColor").doesNotExist()).andExpect(jsonPath("$.accentColor").doesNotExist())
+                .andExpect(jsonPath("$.backgroundColor").doesNotExist()).andExpect(jsonPath("$.font").doesNotExist()).andExpect(jsonPath("$.greeting").doesNotExist())
+                .andExpect(jsonPath("$.mascot").doesNotExist()).andExpect(jsonPath("$.cornerStyle").value("ROUNDED"));
+    }
+
+    /** Hạn mức tải logo và ảnh bìa là setting của Moov admin (không hằng số trong code). */
+    @Test
+    void theUploadLimitComesFromThePlatformSetting() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'branding.uploads_per_hour'");
+        uploadCover(ownerA, HOST_A, png(1000, 400, Color.GREEN)).andExpect(status().isOk());
+        uploadCover(ownerA, HOST_A, png(1001, 400, Color.GREEN)).andExpect(status().isOk());
+        uploadCover(ownerA, HOST_A, png(1002, 400, Color.GREEN)).andExpect(status().isTooManyRequests());
+        // Logo có bộ đếm riêng nhưng cùng hạn mức.
+        uploadLogo(ownerA, HOST_A, png(200, 200, Color.RED)).andExpect(status().isOk());
+    }
+
+    @Test
+    void valuesOutsideTheAllowedListsAreRefusedAndChangeNothing() throws Exception {
+        update(ownerA, HOST_A, full(",\"font\":\"Comic Sans\"")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_FONT"));
+        update(ownerA, HOST_A, full(",\"cornerStyle\":\"ROUND\"")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_CORNER_STYLE"));
+        update(ownerA, HOST_A, full(",\"mascot\":\"khong-co-linh-vat\"")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("MASCOT_INVALID"));
+        update(ownerA, HOST_A, full(",\"accentColor\":\"red\"")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        update(ownerA, HOST_A, full(",\"backgroundColor\":\"#12345\"")).andExpect(status().isBadRequest());
+        // Chuỗi chèn CSS hay HTML không qua được danh sách font và dạng màu.
+        update(ownerA, HOST_A, full(",\"font\":\"x; background:url(//evil)\"")).andExpect(status().isBadRequest());
+        update(ownerA, HOST_A, full(",\"accentColor\":\"#fff;} body{display:none\"")).andExpect(status().isBadRequest());
+        assertThat(jdbc.queryForObject("SELECT font IS NULL AND accent_color IS NULL AND mascot IS NULL AND NOT hide_moov_badge FROM centers WHERE id = ?", Boolean.class, centerA)).isTrue();
+    }
+
+    /** Lời chào hiện ở trang chủ học sinh, nên cùng luật chữ tự do với tên trung tâm: không link, email, số điện thoại, ký tự điều khiển. */
+    @Test
+    void theGreetingFollowsTheFreeTextRules() throws Exception {
+        for (String bad : List.of("Gọi 0901234567 ngay", "Vào http://evil.example", "mail evil@example.com", "x".repeat(81), "Chào\\u202Eabc")) {
+            update(ownerA, HOST_A, full(",\"greeting\":" + json.writeValueAsString(bad))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(org.hamcrest.Matchers.anyOf(
+                    org.hamcrest.Matchers.is("GREETING_INVALID"), org.hamcrest.Matchers.is("VALIDATION_FAILED"))));
+        }
+        update(ownerA, HOST_A, full(",\"greeting\":\"Chào các bé nhé!\"")).andExpect(status().isOk());
+        // Chỉ khoảng trắng là "không có lời chào".
+        update(ownerA, HOST_A, full(",\"greeting\":\"   \"")).andExpect(status().isOk()).andExpect(jsonPath("$.greeting").doesNotExist());
+    }
+
+    @Test
+    void theCoverImageIsRedrawnAsAJpegWithAHashedUrlAndCanBeRemoved() throws Exception {
+        JsonNode result = body(uploadCover(ownerA, HOST_A, png(2400, 800, Color.ORANGE)).andExpect(status().isOk()));
+
+        String url = result.get("coverUrl").asText();
+        assertThat(url).matches("/api/public/files/centers/" + centerA + "/[0-9a-f]{16}/cover\\.jpg");
+        BufferedImage cover = ImageIO.read(new ByteArrayInputStream(fetch(url)));
+        assertThat(cover.getWidth()).as("thu nhỏ còn tối đa 1600 px rộng, giữ tỉ lệ").isEqualTo(1600);
+        assertThat(cover.getHeight()).isEqualTo(533);
+        mvc.perform(get(url)).andExpect(status().isOk()).andExpect(header().string("Content-Type", "image/jpeg"))
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("immutable")));
+        mvc.perform(get("/api/public/centers/current").header("X-Forwarded-Host", HOST_A)).andExpect(jsonPath("$.coverUrl").value(url));
+        // Đổi tên, màu không làm mất ảnh bìa; ảnh khác ra URL khác.
+        update(ownerA, HOST_A, full("")).andExpect(jsonPath("$.coverUrl").value(url));
+        String other = body(uploadCover(ownerA, HOST_A, png(1000, 400, Color.BLUE)).andExpect(status().isOk())).get("coverUrl").asText();
+        assertThat(other).isNotEqualTo(url);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'center.cover_update' AND center_id = ?", Integer.class, centerA)).isEqualTo(2);
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/admin/branding/cover").header("X-Forwarded-Host", HOST_A).header("Origin", ORIGIN).cookie(ownerA))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.coverUrl").doesNotExist());
+        assertThat(jdbc.queryForObject("SELECT cover_url IS NULL FROM centers WHERE id = ?", Boolean.class, centerA)).isTrue();
+    }
+
+    @Test
+    void coverFilesThatAreNotUsableBannersAreRefusedAndTheOldCoverStays() throws Exception {
+        String url = body(uploadCover(ownerA, HOST_A, png(1200, 400, Color.GREEN)).andExpect(status().isOk())).get("coverUrl").asText();
+
+        uploadCover(ownerA, HOST_A, "<svg xmlns=\"http://www.w3.org/2000/svg\"/>".getBytes(StandardCharsets.UTF_8)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_IMAGE"));
+        // Câu báo lỗi là của ảnh bìa (không phải câu "mỗi cạnh từ 128 px" của logo).
+        uploadCover(ownerA, HOST_A, png(300, 150, Color.RED)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_IMAGE"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("600×200")));
+        uploadCover(ownerA, HOST_A, new byte[4 * 1024 * 1024 + 1]).andExpect(status().isPayloadTooLarge()).andExpect(jsonPath("$.code").value("IMAGE_TOO_LARGE"));
+
+        assertThat(jdbc.queryForObject("SELECT cover_url FROM centers WHERE id = ?", String.class, centerA)).isEqualTo(url);
+    }
+
+    @Test
+    void coverUploadsAreLimitedPerCenterAndOnlyTheOwnerOfTheCenterCanChangeIt() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            uploadCover(ownerA, HOST_A, png(1000 + i, 400, Color.GREEN)).andExpect(status().isOk());
+        }
+        uploadCover(ownerA, HOST_A, png(1000, 400, Color.GREEN)).andExpect(status().isTooManyRequests());
+        // Hạn mức theo trung tâm; giáo viên và chủ trung tâm khác không đổi được.
+        uploadCover(ownerB, HOST_B, png(1000, 400, Color.GREEN)).andExpect(status().isOk());
+        uploadCover(teacherA, HOST_A, png(1000, 400, Color.GREEN)).andExpect(status().isForbidden());
+        uploadCover(ownerB, HOST_A, png(1000, 400, Color.GREEN)).andExpect(status().isForbidden());
+    }
+
     // ── helpers ───────────────────────────────────────────────────────────────
+
+    private ResultActions uploadCover(Cookie cookie, String host, byte[] bytes) throws Exception {
+        return mvc.perform(multipart(HttpMethod.PUT, "/api/admin/branding/cover").file(new MockMultipartFile("file", "cover.png", "image/png", bytes))
+                .header("X-Forwarded-Host", host).header("Origin", ORIGIN).cookie(cookie));
+    }
 
     private Cookie member(UUID centerId, String email, String role) throws Exception {
         UUID id = fixtures.createStaff(email, "NONE");

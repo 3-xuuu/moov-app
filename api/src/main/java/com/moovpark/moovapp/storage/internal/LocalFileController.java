@@ -21,18 +21,19 @@ class LocalFileController {
         this.storage = storage;
     }
 
-    /** Chỉ phát PNG (logo và icon): đuôi khác coi như không có. */
+    /** Chỉ phát PNG (logo và icon) và JPEG (ảnh bìa trang chủ học sinh, C4): đuôi khác coi như không có. */
     @GetMapping(LocalFileStorage.URL_PREFIX + "{*key}")
     ResponseEntity<byte[]> get(@PathVariable String key) {
         String path = key.startsWith("/") ? key.substring(1) : key;
-        if (!path.endsWith(".png")) {
+        boolean png = path.endsWith(".png");
+        if (!png && !path.endsWith(".jpg")) {
             return ResponseEntity.notFound().build();
         }
         return storage.read(path)
                 .map(bytes -> ResponseEntity.ok()
                         // Tên file chứa hash nội dung, nên không bao giờ đổi nội dung: cache được vô thời hạn.
                         .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable())
-                        .contentType(MediaType.IMAGE_PNG)
+                        .contentType(png ? MediaType.IMAGE_PNG : MediaType.IMAGE_JPEG)
                         .body(bytes))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

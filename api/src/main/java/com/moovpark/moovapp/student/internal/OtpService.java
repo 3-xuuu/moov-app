@@ -1,6 +1,9 @@
 package com.moovpark.moovapp.student.internal;
 
 import com.moovpark.moovapp.notification.EmailOutbox;
+import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.shared.tenant.CurrentTenant;
+import com.moovpark.moovapp.shared.tenant.Tenant;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.crypto.PiiCipher;
 import com.moovpark.moovapp.shared.error.ApiException;
@@ -57,8 +60,13 @@ class OtpService {
     private final EmailOutbox emailOutbox;
     private final StudentProperties properties;
 
+    private final CenterLookup centers;
+    private final CurrentTenant tenant;
+
     OtpService(JdbcClient jdbc, TransactionTemplate tx, RateLimiter limiter, PiiCipher pii, StudentAccounts accounts,
-               EmailOutbox emailOutbox, StudentProperties properties) {
+               EmailOutbox emailOutbox, StudentProperties properties, CenterLookup centers, CurrentTenant tenant) {
+        this.centers = centers;
+        this.tenant = tenant;
         this.jdbc = jdbc;
         this.tx = tx;
         this.limiter = limiter;
@@ -95,7 +103,7 @@ class OtpService {
                     .param("ttl", properties.otpTtl().toSeconds())
                     .update();
             // Email đi qua hàng đợi trong cùng transaction: worker gửi sau commit, lỗi SMTP thì thử lại (module notification).
-            emailOutbox.enqueue(identifier.value(), purpose.template, locale, Map.of("code", code, "minutes", properties.otpTtl().toMinutes()));
+            emailOutbox.enqueue(identifier.value(), purpose.template, locale, EmailOutbox.branded(Map.of("code", code, "minutes", properties.otpTtl().toMinutes()), hidesMoovBadge()));
         });
         return new Sent((int) properties.otpResend().toSeconds(), (int) properties.otpTtl().toSeconds());
     }
@@ -162,5 +170,10 @@ class OtpService {
                 .param("id", attempt.get().id()).update();
         // Hai request song song cùng mã đúng: một bên đánh dấu được, bên kia coi như mã đã hết.
         return consumed == 1 ? Outcome.OK : Outcome.NONE;
+    }
+
+    /** Trung tâm của host này ẩn dòng nhắc Moov không (C4): OTP đi tới học sinh hay phụ huynh nên theo thương hiệu của trung tâm họ đang mở. Host không phải trung tâm là false. */
+    boolean hidesMoovBadge() {
+        return tenant.get() instanceof Tenant.Center center && centers.hidesMoovBadge(center.slug());
     }
 }

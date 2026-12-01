@@ -231,7 +231,12 @@
     "STOCK_UNAVAILABLE": "Không lấy được ảnh từ Pixabay. Thử lại sau ít phút.",
     "STOCK_NOT_FOUND": "Không tìm thấy ảnh này ở Pixabay.",
     "MEDIA_SHARED_OWN": "Đây là ảnh của chính trung tâm MOOV.",
-    "MEDIA_SHARE_MOOV_ONLY": "Chỉ trung tâm MOOV chia sẻ ảnh vào kho ảnh chung."
+    "MEDIA_SHARE_MOOV_ONLY": "Chỉ trung tâm MOOV chia sẻ ảnh vào kho ảnh chung.",
+    "INVALID_FONT": "Font không có trong danh sách.",
+    "INVALID_CORNER_STYLE": "Kiểu bo góc không hợp lệ.",
+    "GREETING_INVALID": "Lời chào chưa hợp lệ: bỏ liên kết, số điện thoại hay nội dung không phù hợp.",
+    "MASCOT_INVALID": "Linh vật không có trong danh sách.",
+    "STOCK_BUSY": "Kho ảnh Pixabay đang bận. Thử lại sau một phút."
   },
   "platform": {
     "title": "Moov App",
@@ -2467,7 +2472,66 @@
       "locale_en": "English",
       "localeHint": "Học sinh chưa tự chọn thì thấy app bằng ngôn ngữ này.",
       "country": "Quốc gia thanh toán",
-      "countryHint": "Việt Nam thanh toán VNPAY bằng VND (25.000đ cho 1 credit); nước khác thanh toán PayPal bằng USD (1 USD cho 1 credit). Chưa đổi được khi còn đơn nạp chờ thanh toán."
+      "countryHint": "Việt Nam thanh toán VNPAY bằng VND (25.000đ cho 1 credit); nước khác thanh toán PayPal bằng USD (1 USD cho 1 credit). Chưa đổi được khi còn đơn nạp chờ thanh toán.",
+      "useDefault": "Dùng mặc định",
+      "style": {
+        "title": "Màu và kiểu chữ"
+      },
+      "accent": {
+        "label": "Màu phụ",
+        "code": "Mã màu phụ",
+        "hint": "Màu của thanh tiến độ, nhãn và điểm nhấn. Dạng #rrggbb; để trống thì dùng màu Moov."
+      },
+      "background": {
+        "label": "Màu nền",
+        "code": "Mã màu nền",
+        "hint": "Nền của app học sinh. Chọn màu sáng để chữ đọc được; để trống thì dùng nền Moov."
+      },
+      "warnings": {
+        "title": "Cảnh báo màu",
+        "primaryLowContrast": "Màu chính này quá nhạt so với nền: nút sẽ chìm vào nền và khó thấy.",
+        "accentLowContrast": "Màu phụ này nhạt so với nền: thanh tiến độ và nhãn sẽ khó thấy.",
+        "backgroundDark": "Màu nền này tối nên chữ khó đọc. App sẽ bỏ qua màu nền này và dùng nền Moov."
+      },
+      "corner": {
+        "label": "Kiểu bo góc",
+        "ROUNDED": "Bo vừa",
+        "SOFT": "Bo tròn",
+        "SQUARE": "Vuông"
+      },
+      "font": {
+        "label": "Font chữ",
+        "default": "Mặc định (Lexend)",
+        "sample": "Chào em, hôm nay mình học gì nào?"
+      },
+      "home": {
+        "title": "Trang chủ học sinh"
+      },
+      "greeting": {
+        "label": "Lời chào",
+        "hint": "{count}/{max} ký tự. Hiện ở đầu trang chủ của học sinh."
+      },
+      "mascot": {
+        "label": "Linh vật",
+        "robot": "Robot Moov",
+        "none": "Chưa chọn: app dùng robot Moov.",
+        "chosen": "Đã chọn: {name}. Bấm lại để bỏ chọn."
+      },
+      "hideMoov": {
+        "label": "Ẩn dấu \"Moov\" trong email",
+        "hint": "Email gửi học sinh và phụ huynh không còn dòng \"gửi từ Moov\". Phần nhắc rằng email đến từ trung tâm vẫn giữ."
+      },
+      "cover": {
+        "title": "Ảnh bìa trang chủ",
+        "none": "Chưa có ảnh bìa.",
+        "alt": "Ảnh bìa hiện tại",
+        "hint": "PNG hoặc JPG, tối đa 4 MB, tối thiểu 600×200 px. Ảnh được cắt theo khung ngang.",
+        "upload": "Tải ảnh bìa",
+        "replace": "Đổi ảnh bìa",
+        "remove": "Gỡ ảnh bìa",
+        "tooLarge": "Ảnh bìa quá lớn: tối đa 4 MB và 4096 px mỗi cạnh.",
+        "invalid": "Chỉ nhận ảnh bìa PNG hoặc JPG, tối thiểu 600×200 px."
+      }
     },
     "metaTitle": "{name} · Quản trị",
     "courses": {

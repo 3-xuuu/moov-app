@@ -200,7 +200,7 @@ class EnrollmentExpiryReminder {
             mailParams.put("centerName", center.name());
             mailParams.put("activateUrl", urls.center(center.slug(), "/activate"));
             mailParams.put("courses", lines);
-            outbox.enqueue(to.email(), EmailOutbox.EXPIRY_TEMPLATE, en ? "en" : "vi", mailParams);
+            outbox.enqueue(to.email(), EmailOutbox.EXPIRY_TEMPLATE, en ? "en" : "vi", EmailOutbox.branded(mailParams, center.hideMoovBadge()));
         }
         return due.size();
     }

@@ -35,7 +35,7 @@ final class SettingValidator {
             case "storage.quota_bytes" -> integer(key, value, 0, MAX_QUOTA_BYTES);
             // Trần của api: spring.servlet.multipart.max-file-size. Đặt cao hơn thì file vẫn bị Spring chặn trước.
             case "media.max_image_bytes", "media.max_audio_bytes" -> integer(key, value, 1, MAX_UPLOAD_BYTES);
-            case "media.uploads_per_hour", "media.stock_searches_per_hour" -> integer(key, value, 1, 10_000);
+            case "media.uploads_per_hour", "media.stock_searches_per_hour", "branding.uploads_per_hour" -> integer(key, value, 1, 10_000);
             // Từ 1 triệu: thấp hơn thì cả ảnh minh hoạ thường cũng bị từ chối. Trần trên 40 triệu (khoảng 6300×6300, giải mã ra
             // chừng 160MB RGBA): cao hơn thì ảnh làm hết RAM điện thoại tầm trung.
             case "media.max_image_pixels" -> integer(key, value, 1_000_000, MAX_IMAGE_PIXELS);

@@ -6,7 +6,10 @@ import { SfxRuntime } from '@/features/student/ui/fx/SfxRuntime';
 import { PwaRuntime } from '@/features/student/ui/pwa/PwaRuntime';
 import { OfflineRuntime } from '@/features/student/offline/OfflineRuntime';
 import { ReferralClaimer } from '@/features/student/ui/ReferralClaimer';
+import { StudentBrandProvider } from '@/features/student/ui/brandContext';
+import { brandVars, usableBackground } from '@/shared/brand';
 import { BRAND_FONTS } from '@/shared/fonts';
+import { tenantFont } from '@/shared/tenantFonts';
 
 type Props = { children: ReactNode; params: Promise<{ slug: string }> };
 
@@ -33,7 +36,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { themeColor: '#f2f6fb' };
+/**
+ * Màu thanh trình duyệt và thanh trạng thái theo thương hiệu (C4): màu chính của trung tâm nếu có, không thì xanh nhạt của Moov. Cùng nguồn với `theme_color` của
+ * manifest (`app/manifest.webmanifest/route.ts`).
+ */
+export async function generateViewport({ params }: Props): Promise<Viewport> {
+  const { slug } = await params;
+  const center = await getPublicCenter(slug);
+  return { themeColor: safeColor(center?.primaryColor) ?? '#f2f6fb' };
+}
 
 /**
  * Vỏ chung của app học sinh: font Lexend/Inter và màu của bộ Figma v3 (`site-*`, màu logo Moov), màu chính của trung tâm
@@ -47,19 +58,30 @@ export default async function StudentLayout({ children, params }: Props) {
   if (!center) notFound();
 
   const brand = safeColor(center.primaryColor);
-  const style: CSSProperties & { '--brand'?: string } = brand ? { '--brand': brand } : {};
+  const font = tenantFont(center.font);
+  // Màu, bo góc và font trung tâm chọn đi vào CSS variable `--tenant-*`; `.kid-scope` (globals.css) đọc chúng và lấy màu Moov khi thiếu. `--brand` còn cho các phần dùng thang accent cũ.
+  const style: CSSProperties & Record<string, string> = {
+    ...(brand ? { '--brand': brand } : {}),
+    ...brandVars(center),
+    ...(font ? { '--font-tenant': `var(${font.cssVar})` } : {}),
+  };
+  const background = usableBackground(center.backgroundColor);
 
   return (
     <div
       data-brand=""
+      data-font={font ? center.font : undefined}
+      data-tenant-bg={background ? '' : undefined}
       style={style}
-      className={`${BRAND_FONTS} kid-scope min-h-dvh overscroll-y-contain bg-site-paper pb-[env(safe-area-inset-bottom)] font-body text-site-text`}
+      className={`${BRAND_FONTS} ${font?.className ?? ''} kid-scope min-h-dvh overscroll-y-contain bg-[var(--tenant-bg,var(--site-paper))] pb-[env(safe-area-inset-bottom)] font-body text-site-text`}
     >
-      <PwaRuntime />
-      <SfxRuntime />
-      <ReferralClaimer />
-      <OfflineRuntime />
-      {children}
+      <StudentBrandProvider value={{ coverUrl: center.coverUrl ?? null, greeting: center.greeting ?? null, mascot: center.mascot ?? null, hideMoovBadge: center.hideMoovBadge === true }}>
+        <PwaRuntime />
+        <SfxRuntime />
+        <ReferralClaimer />
+        <OfflineRuntime />
+        {children}
+      </StudentBrandProvider>
     </div>
   );
 }

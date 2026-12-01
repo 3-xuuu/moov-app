@@ -196,6 +196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/media/{mediaId}/shared": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["share"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/leaderboard": {
         parameters: {
             query?: never;
@@ -367,6 +383,22 @@ export interface paths {
         put: operations["uploadLogo"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/branding/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["uploadCover"];
+        post?: never;
+        delete: operations["removeCover"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1374,6 +1406,38 @@ export interface paths {
         get: operations["list_5"];
         put?: never;
         post: operations["upload_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/media/stock/{stockId}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/media/shared/{sharedId}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importShared"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2916,6 +2980,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/media/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/media/shared": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["shared"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/me": {
         parameters: {
             query?: never;
@@ -3400,6 +3496,33 @@ export interface components {
             /** Format: date-time */
             gradedAt?: string;
         };
+        ShareRequest: {
+            shared: boolean;
+            title?: string;
+            tags?: string[];
+        };
+        MediaView: {
+            /** Format: uuid */
+            id?: string;
+            kind?: string;
+            contentType?: string;
+            /** Format: int64 */
+            sizeBytes?: number;
+            originalName?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            url?: string;
+            /** Format: int32 */
+            usedInLessons?: number;
+            inUse?: boolean;
+            source?: string;
+            attribution?: {
+                [key: string]: string;
+            };
+            title?: string;
+            tags?: string[];
+            shared?: boolean;
+        };
         LeaderboardUpdate: {
             enabled: boolean;
         };
@@ -3532,12 +3655,27 @@ export interface components {
         UpdateBrandingRequest: {
             appName?: string;
             primaryColor?: string;
+            accentColor?: string;
+            backgroundColor?: string;
+            cornerStyle?: string;
+            font?: string;
+            greeting?: string;
+            mascot?: string;
+            hideMoovBadge?: boolean;
             billingCountry?: string;
             locale?: string;
         };
         BrandingResponse: {
             appName?: string;
             primaryColor?: string;
+            accentColor?: string;
+            backgroundColor?: string;
+            cornerStyle?: string;
+            font?: string;
+            coverUrl?: string;
+            greeting?: string;
+            mascot?: string;
+            hideMoovBadge?: boolean;
             logoUrl?: string;
             icons?: components["schemas"]["IconUrls"];
             billingCountry?: string;
@@ -3744,6 +3882,10 @@ export interface components {
             error?: string;
             failedTests?: components["schemas"]["AiFailedRun"][];
         };
+        AiFailedRun: {
+            testId: string;
+            output?: string;
+        };
         AiCodeDebugView: {
             /** Format: uuid */
             requestId?: string;
@@ -3752,10 +3894,6 @@ export interface components {
             line?: number;
             /** Format: int32 */
             balance?: number;
-        };
-        AiFailedRun: {
-            testId: string;
-            output?: string;
         };
         AttemptRequest: {
             /** Format: uuid */
@@ -4131,70 +4269,6 @@ export interface components {
             joinedAt?: string;
             /** Format: date-time */
             inviteExpiresAt?: string;
-        };
-        MediaView: {
-            /** Format: uuid */
-            id?: string;
-            kind?: string;
-            contentType?: string;
-            /** Format: int64 */
-            sizeBytes?: number;
-            originalName?: string;
-            /** Format: date-time */
-            createdAt?: string;
-            url?: string;
-            /** Format: int32 */
-            usedInLessons?: number;
-            inUse?: boolean;
-            /** UPLOAD, MOOV (chép từ kho ảnh chung) hoặc PIXABAY. */
-            source?: string;
-            /** Ghi nguồn của ảnh Pixabay: provider, user, pageUrl. */
-            attribution?: {
-                [key: string]: string;
-            };
-            title?: string;
-            tags?: string[];
-            shared?: boolean;
-        };
-        SharedView: {
-            /** Format: uuid */
-            id?: string;
-            title?: string;
-            tags?: string[];
-            contentType?: string;
-            /** Format: int64 */
-            sizeBytes?: number;
-            url?: string;
-            imported?: boolean;
-        };
-        StockHitView: {
-            /** Format: int64 */
-            id?: number;
-            preview?: string;
-            /** Format: int32 */
-            width?: number;
-            /** Format: int32 */
-            height?: number;
-            tags?: string;
-            user?: string;
-            pageUrl?: string;
-            imported?: boolean;
-        };
-        StockPage: {
-            hits?: components["schemas"]["StockHitView"][];
-            /** Format: int64 */
-            total?: number;
-            /** Format: int32 */
-            page?: number;
-        };
-        PageResponseSharedView: {
-            items?: components["schemas"]["SharedView"][];
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-            /** Format: int64 */
-            total?: number;
         };
         LibraryCourse: {
             /** Format: uuid */
@@ -5317,6 +5391,14 @@ export interface components {
             locale?: string;
             logoUrl?: string;
             icons?: components["schemas"]["IconUrls"];
+            accentColor?: string;
+            backgroundColor?: string;
+            cornerStyle?: string;
+            font?: string;
+            coverUrl?: string;
+            greeting?: string;
+            mascot?: string;
+            hideMoovBadge?: boolean;
         };
         PayLinkInfo: {
             /** Format: int32 */
@@ -5839,8 +5921,47 @@ export interface components {
             maxImageBytes?: number;
             /** Format: int64 */
             maxAudioBytes?: number;
-            /** Có tìm và nhập được ảnh Pixabay không (api có khoá). */
             stockAvailable?: boolean;
+        };
+        StockHitView: {
+            /** Format: int64 */
+            id?: number;
+            preview?: string;
+            /** Format: int32 */
+            width?: number;
+            /** Format: int32 */
+            height?: number;
+            tags?: string;
+            user?: string;
+            pageUrl?: string;
+            imported?: boolean;
+        };
+        StockPage: {
+            hits?: components["schemas"]["StockHitView"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+        };
+        PageResponseSharedView: {
+            items?: components["schemas"]["SharedView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        SharedView: {
+            /** Format: uuid */
+            id?: string;
+            title?: string;
+            tags?: string[];
+            contentType?: string;
+            /** Format: int64 */
+            sizeBytes?: number;
+            url?: string;
+            imported?: boolean;
         };
         AdminMe: {
             centerSlug?: string;
@@ -6537,6 +6658,32 @@ export interface operations {
             };
         };
     };
+    share: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MediaView"];
+                };
+            };
+        };
+    };
     get_2: {
         parameters: {
             query?: never;
@@ -6926,6 +7073,46 @@ export interface operations {
         };
     };
     uploadLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BrandingResponse"];
+                };
+            };
+        };
+    };
+    uploadCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BrandingResponse"];
+                };
+            };
+        };
+    };
+    removeCover: {
         parameters: {
             query?: never;
             header?: never;
@@ -8695,6 +8882,50 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MediaView"];
+                };
+            };
+        };
+    };
+    importStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stockId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MediaView"];
+                };
+            };
+        };
+    };
+    importShared: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sharedId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10998,6 +11229,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Usage"];
+                };
+            };
+        };
+    };
+    stock: {
+        parameters: {
+            query: {
+                q: string;
+                lang?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockPage"];
+                };
+            };
+        };
+    };
+    shared: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseSharedView"];
                 };
             };
         };

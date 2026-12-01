@@ -1,5 +1,7 @@
 package com.moovpark.moovapp.notification.internal;
 
+import com.moovpark.moovapp.notification.EmailOutbox;
+
 import com.moovpark.moovapp.notification.OutgoingEmail;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
@@ -27,11 +29,13 @@ class EmailTemplates {
     /** Thân thư của từng mẫu được bọc trong khung chung (nền, thẻ trắng, thanh Moov App, chân thư) ở đây, một chỗ duy nhất. */
     Rendered render(OutgoingEmail email) {
         boolean en = "en".equals(email.locale());
-        Rendered body = renderBody(email, en);
-        return new Rendered(body.subject(), frame(body.html(), en));
+        // C4: trung tâm ẩn "Moov App" thì thư gửi học sinh và phụ huynh bỏ thanh tên và chân thư nhắc Moov, tiêu đề và thân thư bỏ chữ Moov App.
+        boolean plain = Boolean.TRUE.equals(email.params().get(EmailOutbox.HIDE_MOOV_BADGE));
+        Rendered body = renderBody(email, en, plain);
+        return new Rendered(plain ? withoutMoov(body.subject()) : body.subject(), frame(body.html(), en, plain));
     }
 
-    private Rendered renderBody(OutgoingEmail email, boolean en) {
+    private Rendered renderBody(OutgoingEmail email, boolean en, boolean plain) {
         Map<String, Object> p = email.params();
         return switch (email.template()) {
             case "owner-welcome" -> en
@@ -152,9 +156,9 @@ class EmailTemplates {
             // Báo PIN phụ huynh vừa đổi (B16): không có link hay mã, chỉ thông báo.
             case "parent-pin-changed" -> en
                     ? simple("The parent PIN on Moov App was changed", "Hello,",
-                    "The parent PIN of your Moov App account was just set or changed. If this was you, no action is needed. If it was not, ask your center for help and check who can read this mailbox.")
+                    "The parent PIN of your " + (plain ? "" : "Moov App ") + "account was just set or changed. If this was you, no action is needed. If it was not, ask your center for help and check who can read this mailbox.")
                     : simple("PIN phụ huynh trên Moov App vừa được đổi", "Xin chào,",
-                    "PIN phụ huynh của tài khoản Moov App vừa được đặt hoặc đổi. Nếu là bạn thì không cần làm gì. Nếu không phải, hãy báo trung tâm và kiểm tra ai đọc được hộp thư này.");
+                    "PIN phụ huynh của tài khoản " + (plain ? "" : "Moov App ") + "vừa được đặt hoặc đổi. Nếu là bạn thì không cần làm gì. Nếu không phải, hãy báo trung tâm và kiểm tra ai đọc được hộp thư này.");
             // Báo cáo tuần cho phụ huynh (B16). Tiêu đề không chèn tên trung tâm (người dùng nhập, và là header thư). Số liệu do hệ thống tính.
             case "parent-weekly-report" -> en
                     ? layout("Your child's weekly learning report on Moov App",
@@ -189,15 +193,21 @@ class EmailTemplates {
     private static final String NOTE = "font-size:13px;line-height:1.5;color:#5b6478;margin:0";
 
     /** Khung chung của mọi thư: thanh tên Moov App, thẻ trắng, chân thư nói đây là thư tự động. */
-    private static String frame(String inner, boolean en) {
-        String footer = en ? "This is an automated email from Moov App. Please do not reply." : "Đây là email tự động từ Moov App. Vui lòng không trả lời.";
+    private static String frame(String inner, boolean en, boolean plain) {
+        String footer = plain ? (en ? "This is an automated email. Please do not reply." : "Đây là email tự động. Vui lòng không trả lời.")
+                : en ? "This is an automated email from Moov App. Please do not reply." : "Đây là email tự động từ Moov App. Vui lòng không trả lời.";
         return "<div style=\"margin:0;padding:24px 12px;background:#f2f6fb;" + FONT + "\">"
                 + "<div style=\"max-width:520px;margin:0 auto;background:#ffffff;border:2px solid #e1ebf5;border-radius:16px;overflow:hidden\">"
-                + "<div style=\"background:#074694;padding:18px 28px;color:#ffffff;font-size:20px;font-weight:700;letter-spacing:.2px\">Moov App</div>"
+                + (plain ? "" : "<div style=\"background:#074694;padding:18px 28px;color:#ffffff;font-size:20px;font-weight:700;letter-spacing:.2px\">Moov App</div>")
                 + "<div style=\"padding:28px;color:#0f172a;font-size:16px;line-height:1.6\">" + inner + "</div>"
                 + "</div>"
                 + "<p style=\"max-width:520px;margin:14px auto 0;text-align:center;font-size:12px;color:#5b6478\">" + footer + "</p>"
                 + "</div>";
+    }
+
+    /** Tiêu đề không nhắc Moov App: " trên Moov App", " on Moov App", " Moov App" và "Moov App " đứng riêng đều bỏ ("Mã đăng nhập Moov App: 1" thành "Mã đăng nhập: 1"). */
+    private static String withoutMoov(String subject) {
+        return subject.replace(" trên Moov App", "").replace(" on Moov App", "").replace(" Moov App", "").replace("Moov App ", "");
     }
 
     private static String paragraph(String text) {

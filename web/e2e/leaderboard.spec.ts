@@ -81,7 +81,7 @@ test('xếp hạng tuần và hồ sơ: đặt biệt danh, lên bục, huy hi�
   await expect(student.getByRole('heading', { name: 'Sóc Nhanh' })).toBeVisible();
   const badges = student.getByRole('region', { name: /Huy hiệu/ });
   // Khoá chỉ một bài: làm xong là mở luôn 25%, 50% và cả khoá.
-  await expect(badges.getByRole('heading', { name: 'Huy hiệu · 4/9' })).toBeVisible();
+  await expect(badges.getByRole('heading', { name: 'Huy hiệu · 4/10' })).toBeVisible();
   await expect(badges.getByRole('listitem').filter({ hasText: 'Bài đầu tiên' })).toContainText('Đã mở');
   await expect(badges.getByRole('listitem').filter({ hasText: 'Xong cả khoá' })).toContainText('Đã mở');
   await expect(badges.getByRole('listitem').filter({ hasText: 'Chuỗi 30 ngày' })).toContainText('Học 30 ngày liền');

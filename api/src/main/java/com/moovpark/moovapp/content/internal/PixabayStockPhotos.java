@@ -16,7 +16,9 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +46,10 @@ class PixabayStockPhotos implements StockPhotos {
     private static final int CACHE_MAX = 500;
     private static final int PER_PAGE = 24;
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
+    // Pixabay tính hạn mức (khoảng 100 yêu cầu mỗi phút) theo KHOÁ, dùng chung mọi trung tâm, còn hạn mức theo trung tâm (setting) chỉ chặn từng trung tâm. Chặn chung ở phía mình,
+    // dưới ngưỡng của Pixabay một chút: vượt thì báo bận ngay (STOCK_BUSY) thay vì để mọi trung tâm cùng ăn lỗi 429 tới hết phút.
+    private static final int API_CALLS_PER_MINUTE = 80;
+    private static final int STRIPES = 32;
 
     private final String key;
     private final String apiUrl;
@@ -51,6 +57,9 @@ class PixabayStockPhotos implements StockPhotos {
     private final boolean httpsOnly;
     private final HttpClient http;
     private final ObjectMapper json = new ObjectMapper();
+    private final Deque<Instant> recentCalls = new ArrayDeque<>();
+    // Mỗi từ khoá (theo băm) một khoá riêng: nhiều người tìm CÙNG từ khoá lúc cache trống thì chỉ một lượt gọi Pixabay, các lượt còn lại chờ rồi đọc cache.
+    private final Object[] searchLocks = java.util.stream.Stream.generate(Object::new).limit(STRIPES).toArray();
     // Truy cập gần nhất xếp cuối; mục cũ nhất bị bỏ khi quá trần. Cache theo (ngôn ngữ, trang, từ khoá): không có dữ liệu cá nhân.
     private final Map<String, Cached> cache = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
@@ -90,12 +99,24 @@ class PixabayStockPhotos implements StockPhotos {
     public Results search(String query, String lang, int page) {
         requireKey();
         String cacheKey = lang + "|" + page + "|" + query.toLowerCase(java.util.Locale.ROOT);
+        Results cached = cached(cacheKey);
+        if (cached != null) {
+            return cached;
+        }
+        synchronized (searchLocks[Math.floorMod(cacheKey.hashCode(), STRIPES)]) {
+            Results again = cached(cacheKey);
+            return again != null ? again : fetchPage(cacheKey, query, lang, page);
+        }
+    }
+
+    private Results cached(String cacheKey) {
         synchronized (cache) {
             Cached cached = cache.get(cacheKey);
-            if (cached != null && cached.at().plus(CACHE_TTL).isAfter(Instant.now())) {
-                return cached.results();
-            }
+            return cached != null && cached.at().plus(CACHE_TTL).isAfter(Instant.now()) ? cached.results() : null;
         }
+    }
+
+    private Results fetchPage(String cacheKey, String query, String lang, int page) {
         JsonNode body = getJson(apiUrl + "?key=" + encode(key) + "&q=" + encode(query) + "&lang=" + encode(lang) + "&image_type=all&safesearch=true&per_page=" + PER_PAGE + "&page=" + page);
         List<Hit> hits = new ArrayList<>();
         for (JsonNode hit : body.path("hits")) {
@@ -178,11 +199,29 @@ class PixabayStockPhotos implements StockPhotos {
         }
     }
 
+    /** Một lượt gọi Pixabay (tìm hay tra ảnh). Vượt {@link #API_CALLS_PER_MINUTE} trong 60 giây gần nhất thì báo bận, chưa gọi. */
+    private void acquireCall() {
+        Instant now = Instant.now();
+        synchronized (recentCalls) {
+            while (!recentCalls.isEmpty() && recentCalls.peekFirst().isBefore(now.minusSeconds(60))) {
+                recentCalls.removeFirst();
+            }
+            if (recentCalls.size() >= API_CALLS_PER_MINUTE) {
+                throw new StockException("STOCK_BUSY", "Kho ảnh Pixabay đang bận.");
+            }
+            recentCalls.addLast(now);
+        }
+    }
+
     private JsonNode getJson(String url) {
+        acquireCall();
         HttpRequest request = HttpRequest.newBuilder(URI.create(url)).timeout(TIMEOUT).header("Accept", "application/json").GET().build();
         try {
             HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
             try (InputStream stream = response.body()) {
+                if (response.statusCode() == 429) {
+                    throw new StockException("STOCK_BUSY", "Kho ảnh Pixabay đang bận.");
+                }
                 if (response.statusCode() != 200) {
                     // KHÔNG đưa url (chứa khoá) vào thông báo.
                     throw new StockException("STOCK_UNAVAILABLE", "Pixabay trả mã " + response.statusCode() + ".");

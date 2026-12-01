@@ -106,11 +106,14 @@ class MediaController {
         return media.listShared(context.centerId(), cleanQuery(q), Paging.of(page, size));
     }
 
-    /** Chép ảnh vào thư viện của trung tâm. 201 khi mới nhập; 200 khi đã nhập từ trước (trả ảnh cũ). Tính vào hạn mức tải lên mỗi giờ. */
+    /** Chép ảnh vào thư viện của trung tâm. 201 khi mới nhập; 200 khi đã nhập từ trước (trả ảnh cũ). Tính vào hạn mức tải lên mỗi giờ (trừ khi đã nhập từ trước). */
     @PostMapping("/shared/{sharedId}/import")
     ResponseEntity<MediaService.MediaView> importShared(@PathVariable UUID sharedId) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        limitUploads(context);
+        // Ảnh đã nhập thì trả ảnh cũ, không ghi file: không tính vào hạn mức tải lên.
+        if (!media.alreadyImported(context.centerId(), "MOOV", sharedId.toString())) {
+            limitUploads(context);
+        }
         return imported(media.importShared(context.centerId(), context.staffId(), sharedId));
     }
 
@@ -142,18 +145,22 @@ class MediaController {
         }
         String language = "en".equals(lang) ? "en" : "vi";
         int pageNo = page == null || page < 1 ? 1 : Math.min(page, 20);
+        media.requireStock();
         limiter.check(RateLimiter.key("media-stock:center", context.centerId().toString()), settings.getInt("media.stock_searches_per_hour"), Duration.ofHours(1));
         return media.stockSearch(context.centerId(), term, language, pageNo);
     }
 
-    /** Server tra ảnh theo id rồi tải về: người dùng không đưa URL. 201 khi mới nhập; 200 khi đã nhập (ảnh cũ). Tính vào hạn mức tải lên mỗi giờ. */
+    /** Server tra ảnh theo id rồi tải về: người dùng không đưa URL. 201 khi mới nhập; 200 khi đã nhập (ảnh cũ). Tính vào hạn mức tải lên mỗi giờ (trừ khi đã nhập từ trước). */
     @PostMapping("/stock/{stockId}/import")
     ResponseEntity<MediaService.MediaView> importStock(@PathVariable long stockId) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
         if (stockId <= 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Mã ảnh không hợp lệ.");
         }
-        limitUploads(context);
+        media.requireStock();
+        if (!media.alreadyImported(context.centerId(), "PIXABAY", Long.toString(stockId))) {
+            limitUploads(context);
+        }
         return imported(media.importStock(context.centerId(), context.staffId(), stockId));
     }
 

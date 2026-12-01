@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.code.internal;
 
 import com.moovpark.moovapp.center.CenterAccess;
+import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.center.CenterStatusGuard;
 import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.notification.EmailOutbox;
@@ -95,9 +96,11 @@ class CodeDeliveryService {
     private final AuditLog audit;
     private final AppUrls urls;
     private final CourseCatalog catalog;
+    private final CenterLookup centers;
 
     CodeDeliveryService(JdbcClient jdbc, CenterStatusGuard centerStatus, EmailOutbox outbox, RateLimiter limiter,
-                        PlatformSettings settings, AuditLog audit, AppUrls urls, CourseCatalog catalog) {
+                        PlatformSettings settings, AuditLog audit, AppUrls urls, CourseCatalog catalog, CenterLookup centers) {
+        this.centers = centers;
         this.jdbc = jdbc;
         this.centerStatus = centerStatus;
         this.outbox = outbox;
@@ -203,6 +206,8 @@ class CodeDeliveryService {
         int perDay = settings.getInt("code.sends_per_recipient_per_day");
         int cooldown = settings.getInt("code.send_cooldown_seconds");
         String activateUrl = urls.center(context.slug(), "/activate");
+        // Cờ của trung tâm đọc MỘT lần cho cả lô (không mỗi thư một truy vấn).
+        boolean hideMoov = centers.hidesMoovBadge(context.centerId());
 
         // RateLimiter chạy trong transaction này nên mỗi khoá người nhận bị khoá dòng tới lúc commit. Hai trung tâm dán cùng
         // hai địa chỉ theo thứ tự ngược nhau sẽ khoá chéo (deadlock) vì dòng `centers` của họ khác nhau. Xử lý theo thứ tự khoá
@@ -240,7 +245,7 @@ class CodeDeliveryService {
                 // Hết hạn mức giờ của trung tâm thì các dòng còn lại không cần chạm DB nữa (giữ khoá dòng centers lâu vô ích).
                 outcome = Outcome.RATE_LIMITED;
             } else {
-                outcome = deliverOne(context, item, emails[i], perHour, perDay, cooldown, activateUrl, fresh);
+                outcome = deliverOne(context, item, emails[i], perHour, perDay, cooldown, activateUrl, hideMoov, fresh);
                 centerExhausted = outcome == Outcome.RATE_LIMITED && centerCapReached(context.centerId(), perHour);
             }
             outcomes[i] = outcome;
@@ -270,7 +275,7 @@ class CodeDeliveryService {
     }
 
     private Outcome deliverOne(CenterAccess.Context context, Resolved item, String email, int perHour, int perDay, int cooldown,
-                               String activateUrl, boolean fresh) {
+                               String activateUrl, boolean hideMoov, boolean fresh) {
         // Khoá đã bị Moov admin gỡ vì khiếu nại: không gửi mã cho phụ huynh vì kích hoạt sẽ thất bại. Hỏi qua API công khai
         // của module content, không đọc bảng courses ở đây.
         Optional<UUID> courseId = jdbc.sql("""
@@ -317,10 +322,10 @@ class CodeDeliveryService {
             return whyNotSent(context.centerId(), item.codeId(), fresh);
         }
 
-        outbox.enqueue(email, EmailOutbox.CODE_TEMPLATE, context.locale(), Map.of(
+        outbox.enqueue(email, EmailOutbox.CODE_TEMPLATE, context.locale(), EmailOutbox.branded(Map.of(
                 "centerName", context.name(),
                 "code", CodeFormat.display(code.get()),
-                "activateUrl", activateUrl));
+                "activateUrl", activateUrl), hideMoov));
         return Outcome.SENT;
     }
 

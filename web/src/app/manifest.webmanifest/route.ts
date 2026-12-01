@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
-import { getPublicCenter } from '@/shared/api/server';
+import { getPublicCenter, safeColor } from '@/shared/api/server';
+import { DEFAULT_BACKGROUND, usableBackground } from '@/shared/brand';
 import { SLUG } from '@/shared/slug';
 
 const APP_DOMAIN = process.env.APP_DOMAIN ?? 'app.moovpark.com';
@@ -40,8 +41,9 @@ export async function GET() {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: '#f2f6fb',
-    theme_color: '#f2f6fb',
+    // Thương hiệu (C4): màn chờ khi mở app theo nền, thanh trạng thái theo màu chính; trung tâm chưa chọn thì xanh nhạt của Moov như trước.
+    background_color: usableBackground(center.backgroundColor) ?? DEFAULT_BACKGROUND,
+    theme_color: safeColor(center.primaryColor) ?? DEFAULT_BACKGROUND,
     lang: center.locale ?? 'vi',
     icons,
   };

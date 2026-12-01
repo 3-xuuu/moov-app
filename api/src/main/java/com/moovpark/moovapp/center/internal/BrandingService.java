@@ -4,6 +4,7 @@ import com.moovpark.moovapp.center.BillingCountryGuard;
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.text.FreeTextPolicy;
 import com.moovpark.moovapp.storage.FileStorage;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
@@ -26,8 +27,27 @@ class BrandingService {
     /** Tên file trong thư mục của một lần tải logo. Các icon suy ra từ URL của logo: xem {@link IconUrls#of}. */
     static final String LOGO_FILE = "logo.png";
 
-    /** Giá trị riêng của trung tâm; null = chưa đặt (app dùng tên trung tâm, màu mặc định, không có logo). */
-    record Branding(String appName, String primaryColor, String logoUrl, String billingCountry, String locale) {
+    /** Font app học sinh chọn được (đều có tiếng Việt); trùng {@code ck_centers_font}. NULL là font mặc định của Moov. */
+    static final java.util.Set<String> FONTS = java.util.Set.of("Lexend", "Be Vietnam Pro", "Nunito", "Quicksand", "Baloo 2");
+    static final java.util.Set<String> CORNER_STYLES = java.util.Set.of("ROUNDED", "SOFT", "SQUARE");
+    /** Linh vật mặc định: robot Moov (ngoài ra là slug của một thế giới). */
+    static final String MASCOT_ROBOT = "robot";
+    static final int GREETING_MAX = 80;
+
+    /**
+     * Giá trị riêng của trung tâm; null = chưa đặt (app dùng tên trung tâm, màu và font mặc định của Moov, không có logo, ảnh bìa, lời chào hay linh vật riêng).
+     *
+     * @param cornerStyle luôn có (mặc định ROUNDED); @param hideMoovBadge ẩn "Chạy trên Moov App" và dòng nhắc Moov trong email gửi học sinh, phụ huynh
+     */
+    record Branding(String appName, String primaryColor, String accentColor, String backgroundColor, String cornerStyle, String font, String coverUrl, String greeting, String mascot,
+                    boolean hideMoovBadge, String logoUrl, String billingCountry, String locale) {
+    }
+
+    /**
+     * Một lần sửa từ màn Thương hiệu: các trường trang trí là TOÀN BỘ trạng thái mong muốn (null là về mặc định); nước thanh toán và ngôn ngữ null là giữ nguyên.
+     */
+    record Update(String appName, String primaryColor, String accentColor, String backgroundColor, String cornerStyle, String font, String greeting, String mascot, boolean hideMoovBadge,
+                  String billingCountry, String locale) {
     }
 
     private final JdbcClient jdbc;
@@ -45,23 +65,56 @@ class BrandingService {
     }
 
     Branding get(UUID centerId) {
-        return jdbc.sql("SELECT app_name, primary_color, logo_url, billing_country, locale FROM centers WHERE id = :id")
+        return jdbc.sql("""
+                        SELECT app_name, primary_color, accent_color, background_color, corner_style, font, cover_url, greeting, mascot, hide_moov_badge,
+                               logo_url, billing_country, locale
+                          FROM centers WHERE id = :id""")
                 .param("id", centerId)
-                .query((rs, i) -> new Branding(rs.getString("app_name"), rs.getString("primary_color"), rs.getString("logo_url"),
-                        rs.getString("billing_country"), rs.getString("locale")))
+                .query((rs, i) -> new Branding(rs.getString("app_name"), rs.getString("primary_color"), rs.getString("accent_color"), rs.getString("background_color"),
+                        rs.getString("corner_style"), rs.getString("font"), rs.getString("cover_url"), rs.getString("greeting"), rs.getString("mascot"),
+                        rs.getBoolean("hide_moov_badge"), rs.getString("logo_url"), rs.getString("billing_country"), rs.getString("locale")))
                 .single();
     }
 
-    /** @param appName null hoặc rỗng = dùng tên trung tâm. @param primaryColor null = màu mặc định, dạng {@code #rrggbb} */
-    Branding update(CenterAccess.Context center, String appName, String primaryColor, String billingCountry, String locale) {
-        String name = appName == null || appName.isBlank() ? null : appName.trim();
-        String color = primaryColor == null ? null : primaryColor.toLowerCase(Locale.ROOT);
+    /**
+     * @throws ApiException 400 {@code INVALID_COUNTRY}, {@code INVALID_LOCALE}, {@code INVALID_FONT}, {@code INVALID_CORNER_STYLE}, {@code GREETING_INVALID}, {@code MASCOT_INVALID};
+     *                      409 {@code BILLING_COUNTRY_LOCKED}
+     */
+    Branding update(CenterAccess.Context center, Update in) {
+        String name = in.appName() == null || in.appName().isBlank() ? null : in.appName().trim();
+        String color = lower(in.primaryColor());
+        String accent = lower(in.accentColor());
+        String background = lower(in.backgroundColor());
+        // Trống là mặc định, như lời chào và linh vật: client nào gửi "" để đặt lại cũng được, không bị 400.
+        String corner = in.cornerStyle() == null || in.cornerStyle().isBlank() ? "ROUNDED" : in.cornerStyle();
+        if (!CORNER_STYLES.contains(corner)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_CORNER_STYLE", "Kiểu bo góc không hợp lệ.");
+        }
+        String font = in.font() == null || in.font().isBlank() ? null : in.font();
+        if (font != null && !FONTS.contains(font)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_FONT", "Font không có trong danh sách.");
+        }
+        // Lời chào hiện ở trang chủ học sinh và có thể là chữ lừa đảo ("gọi 09xx"): cùng luật với tên trung tâm (không link, email, số điện thoại).
+        String greeting = null;
+        if (in.greeting() != null && !in.greeting().isBlank()) {
+            greeting = FreeTextPolicy.accept(in.greeting(), 1, GREETING_MAX);
+            if (greeting == null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "GREETING_INVALID",
+                        "Lời chào dài tối đa " + GREETING_MAX + " ký tự, không chứa đường dẫn, email hay số điện thoại.");
+            }
+        }
+        String mascot = in.mascot() == null || in.mascot().isBlank() ? null : in.mascot();
+        if (mascot != null && !MASCOT_ROBOT.equals(mascot)
+                && !Boolean.TRUE.equals(jdbc.sql("SELECT EXISTS (SELECT 1 FROM worlds WHERE slug = :slug)").param("slug", mascot).query(Boolean.class).single())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MASCOT_INVALID", "Linh vật không có trong danh sách.");
+        }
+        String finalGreeting = greeting;
         return tx.execute(status -> {
             // Khoá dòng centers TRƯỚC khi đọc nước hiện tại, như TopupService.create: đơn đang được tạo thì chờ, đơn vừa chèn thì thấy ở bước đếm,
             // và `before` là nước đã commit chứ không phải nước của lúc request tới.
             jdbc.sql("SELECT id FROM centers WHERE id = :id FOR UPDATE").param("id", center.centerId()).query(UUID.class).single();
             Branding before = get(center.centerId());
-            String country = billingCountry == null ? before.billingCountry() : billingCountry;
+            String country = in.billingCountry() == null ? before.billingCountry() : in.billingCountry();
             if (!country.equals(before.billingCountry())) {
                 // Nước thanh toán quyết định cổng (VN = VNPAY, còn lại = PayPal): chỉ nhận mã ISO 3166 thật, và không đổi giữa lúc còn đơn nạp
                 // chờ thanh toán (đơn cũ giữ cổng cũ, đơn mới sang cổng khác làm sai đối soát).
@@ -73,25 +126,64 @@ class BrandingService {
                 }
             }
             // Ngôn ngữ app (C1): null là giữ nguyên. Chỉ ngôn ngữ app đã có; app học sinh theo ngôn ngữ này khi em chưa tự chọn.
-            String language = locale == null ? before.locale() : locale;
+            String language = in.locale() == null ? before.locale() : in.locale();
             if (!CenterLanguages.SUPPORTED.contains(language)) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_LOCALE", "Ngôn ngữ chưa được hỗ trợ.");
             }
-            jdbc.sql("UPDATE centers SET app_name = :name, primary_color = :color, billing_country = :country, locale = :locale, updated_at = now() WHERE id = :id")
-                    .param("name", name)
-                    .param("locale", language)
-                    .param("color", color)
-                    .param("country", country)
+            jdbc.sql("""
+                            UPDATE centers SET app_name = :name, primary_color = :color, accent_color = :accent, background_color = :background, corner_style = :corner, font = :font,
+                                               greeting = :greeting, mascot = :mascot, hide_moov_badge = :hide, billing_country = :country, locale = :locale, updated_at = now()
+                             WHERE id = :id""")
+                    .param("name", name).param("color", color).param("accent", accent).param("background", background).param("corner", corner).param("font", font)
+                    .param("greeting", finalGreeting).param("mascot", mascot).param("hide", in.hideMoovBadge()).param("country", country).param("locale", language)
                     .param("id", center.centerId())
                     .update();
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("appName", change(before.appName(), name));
             payload.put("primaryColor", change(before.primaryColor(), color));
+            payload.put("accentColor", change(before.accentColor(), accent));
+            payload.put("backgroundColor", change(before.backgroundColor(), background));
+            payload.put("cornerStyle", change(before.cornerStyle(), corner));
+            payload.put("font", change(before.font(), font));
+            payload.put("greeting", change(before.greeting(), finalGreeting));
+            payload.put("mascot", change(before.mascot(), mascot));
+            payload.put("hideMoovBadge", change(String.valueOf(before.hideMoovBadge()), String.valueOf(in.hideMoovBadge())));
             payload.put("billingCountry", change(before.billingCountry(), country));
             payload.put("locale", change(before.locale(), language));
             audit.record(AuditLog.ACTOR_STAFF, center.staffId(), center.centerId(), "center.branding_update", "center",
                     center.centerId().toString(), payload);
-            return new Branding(name, color, before.logoUrl(), country, language);
+            return new Branding(name, color, accent, background, corner, font, before.coverUrl(), finalGreeting, mascot, in.hideMoovBadge(), before.logoUrl(), country, language);
+        });
+    }
+
+    private static String lower(String color) {
+        return color == null || color.isBlank() ? null : color.toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Đổi ảnh bìa: xử lý ảnh và tải lên storage làm NGOÀI transaction (như logo), chỉ khi xong mới đổi {@code cover_url}. Lỗi giữa chừng thì giữ ảnh bìa cũ.
+     *
+     * @throws ApiException 400 {@code INVALID_IMAGE}, 413 {@code IMAGE_TOO_LARGE}
+     */
+    Branding replaceCover(CenterAccess.Context center, byte[] upload) {
+        CoverProcessor.Result image = CoverProcessor.process(upload);
+        // Tên thư mục chứa hash ảnh gốc: ảnh mới ra URL mới, nên trình duyệt và điện thoại không giữ ảnh cũ.
+        String coverUrl = storage.putPublic("centers/" + center.centerId() + "/" + image.hash() + "/cover.jpg", image.jpeg(), "image/jpeg");
+        return setCover(center, coverUrl, image.hash());
+    }
+
+    /** Bỏ ảnh bìa (file cũ nằm lại trong bucket công khai: URL có hash, không ai trỏ tới). */
+    Branding removeCover(CenterAccess.Context center) {
+        return setCover(center, null, null);
+    }
+
+    private Branding setCover(CenterAccess.Context center, String url, String hash) {
+        return tx.execute(status -> {
+            jdbc.sql("UPDATE centers SET cover_url = :url, updated_at = now() WHERE id = :id").param("url", url).param("id", center.centerId()).update();
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("hash", hash);
+            audit.record(AuditLog.ACTOR_STAFF, center.staffId(), center.centerId(), url == null ? "center.cover_remove" : "center.cover_update", "center", center.centerId().toString(), payload);
+            return get(center.centerId());
         });
     }
 

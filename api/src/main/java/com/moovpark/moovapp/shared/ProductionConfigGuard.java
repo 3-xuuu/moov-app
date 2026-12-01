@@ -79,7 +79,7 @@ class ProductionConfigGuard {
                 problems.add("moovapp.ai.api-key đang trống hoặc là khoá dev");
             }
         }
-        // Giá trị lạ (gõ nhầm "on", "htp"): không bean nào khớp, api sẽ không khởi động với lỗi thiếu bean không nhắc tới biến này.
+        // Giá trị lạ (gõ nhầm "on", "htp"): không bean nào khớp, api sẽ không khởi động với lỗi thiếu bean không nhắc tới biến này. Rỗng là tắt (OffStockPhotos nhận cả rỗng).
         String stockMode = value("moovapp.stock.mode");
         if (!stockMode.isEmpty() && !Set.of("off", "fake", "http").contains(stockMode.toLowerCase(java.util.Locale.ROOT))) {
             problems.add("moovapp.stock.mode phải là off, fake hoặc http (đang là \"" + stockMode + "\")");

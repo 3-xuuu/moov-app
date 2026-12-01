@@ -129,7 +129,7 @@ class ParentPinService implements ParentMode {
                     .param("id", studentId).param("hash", hash(studentId, pin)).update();
             revokeAll(studentId);
             // Báo cho chủ email: PIN vừa đổi. Nếu không phải họ làm (ví dụ con đọc được hộp thư) thì ít nhất họ biết.
-            outbox.enqueue(email.value(), EmailOutbox.PARENT_PIN_CHANGED_TEMPLATE, locale, Map.of());
+            outbox.enqueue(email.value(), EmailOutbox.PARENT_PIN_CHANGED_TEMPLATE, locale, EmailOutbox.branded(Map.of(), otp.hidesMoovBadge()));
         });
     }
 

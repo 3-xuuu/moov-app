@@ -4,15 +4,19 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useId, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react';
-import { api } from '@/shared/api/http';
+import { api, ApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { CountrySelect } from '@/shared/ui/CountrySelect';
 import { appInitial, shortAppName } from '@/shared/appName';
 import { Notice } from '@/shared/ui/Notice';
+import { Switch } from '@/shared/ui/Switch';
+import { brandVars, brandWarnings, CORNER_RADII, CORNER_STYLES, FONT_CHOICES, isHex, usableBackground, type CornerStyle } from '@/shared/brand';
+import { tenantFont } from '@/shared/tenantFonts';
+import { mascotArt } from '@/features/student/ui/mascot';
+import { findWorld, planetImage, WORLDS } from '@/shared/worlds';
 import { SaveIcon, UploadIcon } from '@/shared/ui/icons';
 import { useOrigin } from '@/shared/useOrigin';
-import { planetImage, WORLDS } from '@/shared/worlds';
 import { SettingsRow } from '@/shared/ui/SettingsRow';
 import { LeaderboardSetting } from './LeaderboardSetting';
 import { TextField } from '@/shared/ui/TextField';
@@ -27,6 +31,8 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 const DEFAULT_COLOR = '#074694';
 /** Giới hạn của api (LogoProcessor): kiểm tra trước để không tải 2 MB lên chỉ để bị từ chối. */
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
+/** Giới hạn của api (`CoverProcessor.MAX_BYTES`). */
+const MAX_COVER_BYTES = 4 * 1024 * 1024;
 /** Màu gợi ý (Figma V5-14): màu Moov, cam, xanh lá, đỏ, tím, xanh da trời, gần đen. Gõ mã khác vẫn được. */
 const SWATCHES = ['#074694', '#F5A524', '#1FA055', '#E84A4A', '#7B61FF', '#0EA5E9', '#111827'] as const;
 const FORM_ID = 'branding-form';
@@ -60,9 +66,15 @@ export function BrandingScreen() {
   return <BrandingEditor saved={branding.data} title={t('title')} subtitle={t('subtitle')} />;
 }
 
+/** Màu gợi ý của màu phụ và màu nền (nền chỉ gợi ý màu sáng: nền tối làm chữ app không đọc được). */
+const ACCENT_SWATCHES = ['#1B9FB4', '#F5A524', '#1FA055', '#E84A4A', '#7B61FF', '#0EA5E9', '#EC4899'] as const;
+const BACKGROUND_SWATCHES = ['#F2F6FB', '#FFFFFF', '#FFF8EE', '#F1FAF4', '#FDF2F8', '#F4F1FF'] as const;
+const GREETING_MAX = 80;
+const MASCOT_CHOICES = ['robot', ...WORLDS.filter((world) => world.slug !== 'robot').map((world) => world.slug)] as const;
+
 /**
- * Tên và màu đang sửa là state nháp, lấy giá trị đã lưu một lần lúc mở: lưu xong thì nháp đã trùng với giá trị mới. Một nút
- * "Lưu thay đổi" ở đầu trang lưu tên và màu (logo tải lên là thao tác riêng, có hiệu lực ngay).
+ * Các lựa chọn đang sửa là state nháp, lấy giá trị đã lưu một lần lúc mở: lưu xong thì nháp đã trùng với giá trị mới. Một nút "Lưu thay đổi" ở đầu trang lưu tất cả (logo và ảnh bìa
+ * tải lên là thao tác riêng, có hiệu lực ngay). Khung điện thoại bên phải đổi NGAY khi chọn, trước khi lưu (C4); chọn màu khó đọc thì báo ngay dưới ô màu.
  */
 function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: string; subtitle: string }) {
   const t = useTranslations('centerAdmin.branding');
@@ -72,15 +84,38 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
   const session = useAdminSession();
   const [appName, setAppName] = useState(saved.appName ?? '');
   const [color, setColor] = useState(saved.primaryColor ?? '');
+  const [accent, setAccent] = useState(saved.accentColor ?? '');
+  const [background, setBackground] = useState(saved.backgroundColor ?? '');
+  const [corner, setCorner] = useState<CornerStyle>(CORNER_STYLES.find((style) => style === saved.cornerStyle) ?? 'ROUNDED');
+  const [font, setFont] = useState(saved.font ?? '');
+  const [greeting, setGreeting] = useState(saved.greeting ?? '');
+  const [mascot, setMascot] = useState(saved.mascot ?? '');
+  const [hideMoov, setHideMoov] = useState(saved.hideMoovBadge === true);
   const [locale, setLocale] = useState<'vi' | 'en'>(saved.locale === 'en' ? 'en' : 'vi');
   const [country, setCountry] = useState(saved.billingCountry ?? '');
   const previewName = appName.trim() || session.name;
   const previewColor = HEX.test(color) ? color : DEFAULT_COLOR;
   const colorValid = color === '' || HEX.test(color);
+  const accentValid = accent === '' || HEX.test(accent);
+  const backgroundValid = background === '' || HEX.test(background);
+  const valid = colorValid && accentValid && backgroundValid;
+  const warnings = brandWarnings({ primaryColor: color, accentColor: accent, backgroundColor: background });
 
   const save = useMutation({
     mutationFn: () =>
-      api.put<Branding>('/api/admin/branding', { appName: appName.trim() || null, primaryColor: color === '' ? null : color, locale, billingCountry: country || null }),
+      api.put<Branding>('/api/admin/branding', {
+        appName: appName.trim() || null,
+        primaryColor: color === '' ? null : color,
+        accentColor: accent === '' ? null : accent,
+        backgroundColor: background === '' ? null : background,
+        cornerStyle: corner,
+        font: font || null,
+        greeting: greeting.trim() || null,
+        mascot: mascot || null,
+        hideMoovBadge: hideMoov,
+        locale,
+        billingCountry: country || null,
+      }),
     onSuccess: (data) => {
       queryClient.setQueryData(BRANDING_KEY, data);
       // Tên và màu trong sidebar đến từ layout (server): tải lại để thấy ngay.
@@ -90,7 +125,14 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (colorValid) save.mutate();
+    if (valid) save.mutate();
+  }
+  /** Mọi lần sửa xoá thông báo "Đã lưu" và lỗi cũ: bản nháp mới chưa lưu. */
+  function touch<T>(setter: (value: T) => void) {
+    return (value: T) => {
+      save.reset();
+      setter(value);
+    };
   }
 
   return (
@@ -106,7 +148,7 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
               {t('saved')}
             </span>
           ) : null}
-          <Button type="submit" form={FORM_ID} variant="primary" pending={save.isPending} disabled={!colorValid}>
+          <Button type="submit" form={FORM_ID} variant="primary" pending={save.isPending} disabled={!valid}>
             <SaveIcon />
             {t('save')}
           </Button>
@@ -120,37 +162,49 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
-          <form id={FORM_ID} onSubmit={submit} className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
-            <NameColorFields
-              appName={appName}
-              color={color}
-              onAppName={(value) => {
-                save.reset();
-                setAppName(value);
-              }}
-              onColor={(value) => {
-                save.reset();
-                setColor(value);
-              }}
-              colorValid={colorValid}
-            />
+          <form id={FORM_ID} onSubmit={submit} className="flex flex-col gap-4">
+            <section className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
+              <NameColorFields appName={appName} color={color} onAppName={touch(setAppName)} onColor={touch(setColor)} colorValid={colorValid} />
+            </section>
+            <section aria-labelledby="brand-style-title" className="flex flex-col gap-5 rounded-[var(--radius-card)] border border-border bg-surface p-5">
+              <h2 id="brand-style-title" className="text-base font-semibold">
+                {t('style.title')}
+              </h2>
+              <ColorField id="accent" label={t('accent.label')} codeLabel={t('accent.code')} hint={t('accent.hint')} placeholder="#1B9FB4" swatches={ACCENT_SWATCHES} value={accent} valid={accentValid} onChange={touch(setAccent)} />
+              <ColorField id="background" label={t('background.label')} codeLabel={t('background.code')} hint={t('background.hint')} placeholder="#F2F6FB" swatches={BACKGROUND_SWATCHES} value={background} valid={backgroundValid} onChange={touch(setBackground)} />
+              {warnings.length > 0 ? (
+                <ul className="flex flex-col gap-2" aria-label={t('warnings.title')}>
+                  {warnings.map((warning) => (
+                    <li key={warning}>
+                      <Notice tone="warning">{t(`warnings.${warning}`)}</Notice>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <CornerField value={corner} onChange={touch(setCorner)} />
+              <FontField value={font} onChange={touch(setFont)} />
+            </section>
+            <section aria-labelledby="brand-home-title" className="flex flex-col gap-5 rounded-[var(--radius-card)] border border-border bg-surface p-5">
+              <h2 id="brand-home-title" className="text-base font-semibold">
+                {t('home.title')}
+              </h2>
+              <TextField label={t('greeting.label')} name="greeting" value={greeting} maxLength={GREETING_MAX} onChange={(e) => touch(setGreeting)(e.target.value)} hint={t('greeting.hint', { count: Array.from(greeting).length, max: GREETING_MAX })} />
+              <MascotField value={mascot} onChange={touch(setMascot)} />
+              <Switch label={t('hideMoov.label')} hint={t('hideMoov.hint')} checked={hideMoov} onChange={touch(setHideMoov)} />
+            </section>
           </form>
-          <LanguageCountryCard
-            locale={locale}
-            country={country}
-            onLocale={(value) => {
-              save.reset();
-              setLocale(value);
-            }}
-            onCountry={(value) => {
-              save.reset();
-              setCountry(value);
-            }}
-          />
+          <CoverPanel saved={saved} />
+          <LanguageCountryCard locale={locale} country={country} onLocale={touch(setLocale)} onCountry={touch(setCountry)} />
           <LogoPanel saved={saved} />
           <AddressCard slug={session.slug} />
         </div>
-        <Preview name={previewName} color={previewColor} icons={saved.icons} logoUrl={saved.logoUrl} />
+        <Preview
+          name={previewName}
+          color={previewColor}
+          brand={{ primaryColor: color, accentColor: accent, backgroundColor: background, cornerStyle: corner, font, greeting: greeting.trim(), mascot, coverUrl: saved.coverUrl ?? '' }}
+          icons={saved.icons}
+          logoUrl={saved.logoUrl}
+        />
       </div>
 
       {/* Trung tâm MOOV (kho giáo trình) không có app học sinh. */}
@@ -162,6 +216,281 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
         </div>
       )}
     </>
+  );
+}
+
+/** Màu chính, tên app. Màu chính là màu nút và thanh nhấn của app học sinh; chữ trên nút tự đổi trắng hay navy theo độ tương phản. */
+function NameColorFields(props: { appName: string; color: string; colorValid: boolean; onAppName: (v: string) => void; onColor: (v: string) => void }) {
+  const t = useTranslations('centerAdmin.branding');
+  const label = shortAppName(props.appName);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <TextField
+        label={t('appName')}
+        name="appName"
+        value={props.appName}
+        onChange={(e) => props.onAppName(e.target.value)}
+        maxLength={100}
+        hint={label ? t('appNameHintNamed', { name: label }) : t('appNameHint')}
+      />
+      <ColorField id="primary" label={t('color')} codeLabel={t('colorCode')} pickerLabel={t('colorPicker')} hint={t('colorHint')} placeholder={DEFAULT_COLOR} swatches={SWATCHES} value={props.color} valid={props.colorValid} onChange={props.onColor} legacyLabels />
+    </div>
+  );
+}
+
+/**
+ * Một màu thương hiệu: bảng màu gợi ý, ô nhập mã (dán thiếu '#' vẫn nhận), ô chọn màu của trình duyệt. Để trống là màu mặc định của Moov. `legacyLabels`: nhãn nút màu gợi ý chỉ là mã
+ * (giữ nguyên cho màu chính); các màu khác ghi kèm tên màu vì cùng mã xuất hiện ở nhiều bảng.
+ */
+function ColorField({ id, label, codeLabel, pickerLabel, hint, placeholder, swatches, value, valid, onChange, legacyLabels = false }: {
+  id: string;
+  label: string;
+  codeLabel: string;
+  pickerLabel?: string;
+  hint: string;
+  placeholder: string;
+  swatches: readonly string[];
+  value: string;
+  valid: boolean;
+  onChange: (value: string) => void;
+  legacyLabels?: boolean;
+}) {
+  const t = useTranslations('centerAdmin.branding');
+  const pickerId = useId();
+  const hexColor = isHex(value) ? value : null;
+  return (
+    <div>
+      <p id={`${pickerId}-label`} className="mb-2 text-sm font-medium">
+        {label}
+      </p>
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-labelledby={`${pickerId}-label`}>
+        {swatches.map((swatch) => {
+          const selected = value.toLowerCase() === swatch.toLowerCase();
+          return (
+            <button
+              key={swatch}
+              type="button"
+              aria-label={legacyLabels ? swatch : `${label} ${swatch}`}
+              aria-pressed={selected}
+              onClick={() => onChange(swatch)}
+              style={{ background: swatch }}
+              className={`size-8 flex-none rounded-[var(--radius-control)] border-2 transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${selected ? 'border-surface shadow-[0_0_0_2px_var(--primary)]' : 'border-control'}`}
+            />
+          );
+        })}
+        <input
+          aria-label={codeLabel}
+          name={`${id}Color`}
+          value={value}
+          onChange={(e) => {
+            // Dán mã từ công cụ thiết kế thường không có '#': thêm giúp.
+            const typed = e.target.value.trim();
+            onChange(typed === '' || typed.startsWith('#') ? typed : `#${typed}`);
+          }}
+          placeholder={placeholder}
+          spellCheck={false}
+          autoCapitalize="none"
+          aria-invalid={valid ? undefined : true}
+          className="ml-1 block h-10 w-28 rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent-track aria-invalid:border-negative"
+        />
+        {/* Ô màu phẳng; bấm vào mở bảng chọn màu của trình duyệt (input nằm ẩn bên trong nhãn). */}
+        <label
+          htmlFor={pickerId}
+          className="block size-10 flex-none cursor-pointer rounded-[var(--radius-control)] border border-control has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent"
+          style={{ background: hexColor ?? placeholder }}
+        >
+          <span className="sr-only">{pickerLabel ?? `${label}: ${t('colorPicker')}`}</span>
+          <input id={pickerId} type="color" value={(hexColor ?? placeholder).toLowerCase()} onChange={(e) => onChange(e.target.value)} className="sr-only" />
+        </label>
+        {value !== '' ? (
+          <button type="button" onClick={() => onChange('')} className="min-h-10 px-2 text-sm font-medium text-muted underline-offset-2 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-accent">
+            {t('useDefault')}
+          </button>
+        ) : null}
+      </div>
+      <p className={`mt-2 text-xs ${valid ? 'text-muted' : 'text-negative'}`}>{hint}</p>
+    </div>
+  );
+}
+
+/** Kiểu bo góc của thẻ và nút trong app học sinh: ba lựa chọn, mỗi cái vẽ một ô minh hoạ đúng bán kính. */
+function CornerField({ value, onChange }: { value: CornerStyle; onChange: (value: CornerStyle) => void }) {
+  const t = useTranslations('centerAdmin.branding');
+  const labelId = useId();
+  return (
+    <div>
+      <p id={labelId} className="mb-2 text-sm font-medium">
+        {t('corner.label')}
+      </p>
+      <div role="radiogroup" aria-labelledby={labelId} className="flex flex-wrap gap-2">
+        {CORNER_STYLES.map((style) => (
+          <button
+            key={style}
+            type="button"
+            role="radio"
+            aria-checked={value === style}
+            onClick={() => onChange(style)}
+            className={`flex min-h-12 items-center gap-3 rounded-[var(--radius-control)] border-2 px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${value === style ? 'border-primary bg-raised' : 'border-border hover:bg-raised/50'}`}
+          >
+            <span aria-hidden="true" className="block size-7 border-2 border-ink/60 bg-surface" style={{ borderRadius: CORNER_RADII[style][0] / 2 }} />
+            {t(`corner.${style}`)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Font của app học sinh (đều có tiếng Việt). Chọn một font thì app chỉ tải đúng font đó. Mỗi tuỳ chọn hiện bằng chính font của nó. */
+function FontField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const t = useTranslations('centerAdmin.branding');
+  const id = useId();
+  const picked = tenantFont(value);
+  return (
+    <div>
+      <label htmlFor={id} className="mb-2 block text-sm font-medium">
+        {t('font.label')}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="block h-10 w-full max-w-sm rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent-track"
+      >
+        <option value="">{t('font.default')}</option>
+        {FONT_CHOICES.map((choice) => (
+          <option key={choice} value={choice}>
+            {choice}
+          </option>
+        ))}
+      </select>
+      <p className={`mt-2 text-lg ${picked?.className ?? ''}`} style={picked ? { fontFamily: `var(${picked.cssVar}), system-ui, sans-serif` } : undefined}>
+        {t('font.sample')}
+      </p>
+    </div>
+  );
+}
+
+/** Linh vật ở đầu trang chủ và màn đăng nhập của app: robot Moov hoặc hành tinh của một thế giới. Bấm lại để bỏ chọn. */
+function MascotField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const t = useTranslations('centerAdmin.branding');
+  const tWorld = useTranslations('student.worlds');
+  const labelId = useId();
+  return (
+    <div>
+      <p id={labelId} className="mb-2 text-sm font-medium">
+        {t('mascot.label')}
+      </p>
+      <div role="group" aria-labelledby={labelId} className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+        {MASCOT_CHOICES.map((choice) => {
+          const art = mascotArt(choice);
+          const selected = value === choice;
+          const name = choice === 'robot' ? t('mascot.robot') : tWorld(choice);
+          return (
+            <button
+              key={choice}
+              type="button"
+              aria-pressed={selected}
+              aria-label={name}
+              title={name}
+              onClick={() => onChange(selected ? '' : choice)}
+              className={`grid aspect-square place-items-center rounded-[var(--radius-control)] border-2 p-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${selected ? 'border-primary bg-raised' : 'border-border hover:bg-raised/50'}`}
+            >
+              {art ? (
+                // eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer
+                <img src={art.src} alt="" width={48} height={48} className="size-12 object-contain" />
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-xs text-muted">{value ? t('mascot.chosen', { name: value === 'robot' ? t('mascot.robot') : findWorld(value) ? tWorld(value) : value }) : t('mascot.none')}</p>
+    </div>
+  );
+}
+
+/** Câu báo lỗi tải ảnh bìa: mã lỗi ảnh dùng chung với logo (câu "tối đa 2 MB" của logo sai với ảnh bìa), nên hai mã này có câu riêng. */
+function coverUploadError(error: unknown, invalid: string, tooLarge: string, fallback: (error: unknown) => string): string {
+  if (error instanceof ApiError && error.code === 'INVALID_IMAGE') return invalid;
+  if (error instanceof ApiError && error.code === 'IMAGE_TOO_LARGE') return tooLarge;
+  return fallback(error);
+}
+
+/** Ảnh bìa trang chủ học sinh: tải lên và gỡ có hiệu lực ngay (như logo), không chờ "Lưu thay đổi". */
+function CoverPanel({ saved }: { saved: Branding }) {
+  const t = useTranslations('centerAdmin.branding');
+  const errorText = useErrorMessage();
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const inputId = useId();
+  const hintId = useId();
+  const [tooLarge, setTooLarge] = useState(false);
+  const upload = useMutation({
+    mutationFn: (file: File) => {
+      const form = new FormData();
+      form.append('file', file);
+      return api.putForm<Branding>('/api/admin/branding/cover', form);
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(BRANDING_KEY, data);
+      router.refresh();
+    },
+  });
+  const remove = useMutation({
+    mutationFn: () => api.del<Branding>('/api/admin/branding/cover'),
+    onSuccess: (data) => {
+      queryClient.setQueryData(BRANDING_KEY, data);
+      router.refresh();
+    },
+  });
+
+  function choose(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setTooLarge(file.size > MAX_COVER_BYTES);
+    if (file.size <= MAX_COVER_BYTES) upload.mutate(file);
+  }
+
+  const coverUrl = saved.coverUrl;
+  return (
+    <section className="rounded-[var(--radius-card)] border border-border bg-surface p-5" aria-labelledby={`${inputId}-title`}>
+      <h2 id={`${inputId}-title`} className="mb-3 text-sm font-medium">
+        {t('cover.title')}
+      </h2>
+      {upload.isError ? <div className="mb-3"><Notice tone="error">{coverUploadError(upload.error, t('cover.invalid'), t('cover.tooLarge'), errorText)}</Notice></div> : null}
+      {remove.isError ? <div className="mb-3"><Notice tone="error">{errorText(remove.error)}</Notice></div> : null}
+      {tooLarge ? <div className="mb-3"><Notice tone="error">{t('cover.tooLarge')}</Notice></div> : null}
+      <div className="flex flex-wrap items-center gap-4 rounded-[var(--radius-card)] border border-dashed border-control p-4">
+        {coverUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- ảnh ở bucket công khai, không qua image optimizer (AGENTS.md)
+          <img src={coverUrl} alt={t('cover.alt')} width={160} height={64} className="h-16 w-40 flex-none rounded-[var(--radius-control)] border border-border object-cover" />
+        ) : null}
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+          {coverUrl ? null : <p className="text-sm text-muted">{t('cover.none')}</p>}
+          <p id={hintId} className="text-xs text-muted">
+            {t('cover.hint')}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <label
+              htmlFor={inputId}
+              aria-disabled={upload.isPending || undefined}
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border border-control bg-surface px-4 text-sm font-medium hover:bg-raised has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent aria-disabled:cursor-wait aria-disabled:opacity-60"
+            >
+              <UploadIcon />
+              {coverUrl ? t('cover.replace') : t('cover.upload')}
+              <input id={inputId} type="file" accept="image/png,image/jpeg" onChange={choose} disabled={upload.isPending} aria-describedby={hintId} className="sr-only" />
+            </label>
+            {coverUrl ? (
+              <Button variant="ghost" pending={remove.isPending} onClick={() => remove.mutate()}>
+                {t('cover.remove')}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -198,76 +527,6 @@ function LanguageCountryCard(props: { locale: 'vi' | 'en'; country: string; onLo
         <CountrySelect label={t('country')} value={props.country} onChange={props.onCountry} hint={t('countryHint')} />
       </div>
     </section>
-  );
-}
-
-function NameColorFields(props: { appName: string; color: string; colorValid: boolean; onAppName: (v: string) => void; onColor: (v: string) => void }) {
-  const t = useTranslations('centerAdmin.branding');
-  const pickerId = useId();
-  const hexColor = HEX.test(props.color) ? props.color : null;
-  const label = shortAppName(props.appName);
-
-  return (
-    <div className="flex flex-col gap-5">
-      <TextField
-        label={t('appName')}
-        name="appName"
-        value={props.appName}
-        onChange={(e) => props.onAppName(e.target.value)}
-        maxLength={100}
-        hint={label ? t('appNameHintNamed', { name: label }) : t('appNameHint')}
-      />
-      <div>
-        <p id={`${pickerId}-label`} className="mb-2 text-sm font-medium">
-          {t('color')}
-        </p>
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-labelledby={`${pickerId}-label`}>
-          {SWATCHES.map((swatch) => {
-            const selected = props.color.toLowerCase() === swatch.toLowerCase();
-            return (
-              <button
-                key={swatch}
-                type="button"
-                aria-label={swatch}
-                aria-pressed={selected}
-                onClick={() => props.onColor(swatch)}
-                style={{ background: swatch }}
-                className={`size-8 flex-none rounded-[var(--radius-control)] border-2 transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${selected ? 'border-surface shadow-[0_0_0_2px_var(--primary)]' : 'border-transparent'}`}
-              />
-            );
-          })}
-          <input
-            aria-label={t('colorCode')}
-            name="primaryColor"
-            value={props.color}
-            onChange={(e) => {
-              // Dán mã từ công cụ thiết kế thường không có '#': thêm giúp.
-              const typed = e.target.value.trim();
-              props.onColor(typed === '' || typed.startsWith('#') ? typed : `#${typed}`);
-            }}
-            placeholder={DEFAULT_COLOR}
-            spellCheck={false}
-            autoCapitalize="none"
-            aria-invalid={props.colorValid ? undefined : true}
-            className="ml-1 block h-10 w-28 rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent-track aria-invalid:border-negative"
-          />
-          {/* Ô màu phẳng; bấm vào mở bảng chọn màu của trình duyệt (input nằm ẩn bên trong nhãn). */}
-          <label
-            htmlFor={pickerId}
-            className="block size-10 flex-none cursor-pointer rounded-[var(--radius-control)] border border-control has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent"
-            style={{ background: hexColor ?? DEFAULT_COLOR }}
-          >
-            <span className="sr-only">{t('colorPicker')}</span>
-            <input id={pickerId} type="color" value={hexColor ? hexColor.toLowerCase() : DEFAULT_COLOR} onChange={(e) => props.onColor(e.target.value)} className="sr-only" />
-          </label>
-        </div>
-        {props.colorValid ? (
-          <p className="mt-2 text-xs text-muted">{t('colorHint')}</p>
-        ) : (
-          <p className="mt-2 text-xs text-negative">{t('colorHint')}</p>
-        )}
-      </div>
-    </div>
   );
 }
 
@@ -365,14 +624,19 @@ function AddressCard({ slug }: { slug: string }) {
 
 type PreviewTab = 'phone' | 'icon';
 
-/** Xem trước (Figma V5-14): màn hình học sinh trên điện thoại và icon trên màn hình chính. Tên và màu lấy từ form, nên thấy trước khi lưu. */
-function Preview({ name, color, icons, logoUrl }: { name: string; color: string; icons?: Branding['icons']; logoUrl?: string }) {
+type PreviewBrand = { primaryColor: string; accentColor: string; backgroundColor: string; cornerStyle: string; font: string; greeting: string; mascot: string; coverUrl: string };
+
+/**
+ * Xem trước: màn hình chính học sinh trên điện thoại và icon trên màn hình chính. Mọi lựa chọn lấy từ form nên thấy NGAY khi chọn, trước khi lưu (C4). Khung điện thoại dùng đúng
+ * `.kid-scope` và `brandVars` của app thật, nên màu, bo góc, font và nền hiện giống app; riêng thẻ khoá học mẫu là hình minh hoạ, không phải màn thật.
+ */
+function Preview({ name, color, brand, icons, logoUrl }: { name: string; color: string; brand: PreviewBrand; icons?: Branding['icons']; logoUrl?: string }) {
   const t = useTranslations('centerAdmin.branding');
   const [tab, setTab] = useState<PreviewTab>('phone');
   const style: CSSProperties & { '--brand': string } = { '--brand': color };
 
   return (
-    <figure data-brand="" style={style} className="min-w-0 rounded-[var(--radius-card)] border border-border bg-surface p-5">
+    <figure data-brand="" style={style} className="min-w-0 rounded-[var(--radius-card)] border border-border bg-surface p-5 xl:sticky xl:top-4 xl:self-start">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <figcaption className="text-base font-semibold">{t('preview')}</figcaption>
         <div role="group" aria-label={t('previewMode')} className="inline-flex rounded-[var(--radius-control)] bg-raised p-1">
@@ -389,47 +653,70 @@ function Preview({ name, color, icons, logoUrl }: { name: string; color: string;
           ))}
         </div>
       </div>
-      <div className="mt-5">{tab === 'phone' ? <PhonePreview name={name} color={color} logoUrl={logoUrl} /> : <HomeScreenPreview name={name} icons={icons} />}</div>
+      <div className="mt-5">{tab === 'phone' ? <PhonePreview name={name} brand={brand} logoUrl={logoUrl} /> : <HomeScreenPreview name={name} icons={icons} />}</div>
       <p className="mt-4 text-xs text-muted">{t('previewSample')}</p>
     </figure>
   );
 }
 
 /** Màn hình chính của học sinh thu nhỏ. Tên khoá, bài, % là dữ liệu mẫu (có ghi chú dưới khung), không lấy từ trung tâm. */
-function PhonePreview({ name, color, logoUrl }: { name: string; color: string; logoUrl?: string }) {
+function PhonePreview({ name, brand, logoUrl }: { name: string; brand: PreviewBrand; logoUrl?: string }) {
   const t = useTranslations('centerAdmin.branding');
   const initial = appInitial(name);
+  const font = tenantFont(brand.font);
+  const mascot = mascotArt(brand.mascot);
+  const background = usableBackground(brand.backgroundColor);
+  const vars: Record<string, string> = brandVars(brand);
+  if (font) vars['--font-tenant'] = `var(${font.cssVar})`;
+  const style = vars as CSSProperties;
   const world = WORLDS[0];
   return (
-    <div className="mx-auto w-[250px] rounded-[36px] border-[8px] border-site-night bg-site-paper p-3.5 pb-8" aria-hidden="true">
-      <div className="flex items-center gap-2">
-        {logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- ảnh ở bucket công khai, không qua image optimizer
-          <img src={logoUrl} alt="" width={28} height={28} className="size-7 rounded-[8px] object-contain" />
-        ) : (
-          <span className="flex size-7 items-center justify-center rounded-[8px] text-sm font-bold text-white" style={{ background: color }}>
-            {initial}
-          </span>
-        )}
-        <span className="min-w-0 truncate text-sm font-bold">{name}</span>
-      </div>
-      <div className="mt-3 overflow-hidden rounded-[16px] pb-3 text-center text-white shadow-[0_4px_0_rgba(0,0,0,0.18)]" style={{ background: color }}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- hành tinh tĩnh trong public, không qua image optimizer */}
-        <img src={planetImage(world)} alt="" width={92} height={92} className="mx-auto mt-2 size-[92px] object-contain" />
-        <p className="mt-1 text-[10px] font-bold tracking-wide uppercase">{t('sample.course')}</p>
-        <p className="text-sm font-bold">{t('sample.lesson')}</p>
-        <span className="mx-3 mt-2 block rounded-[10px] bg-white py-1.5 text-xs font-bold text-site-night">{t('sample.continue')}</span>
-      </div>
-      {(['flyers', 'scratch'] as const).map((key, index) => (
-        <div key={key} className="mt-2 flex items-center gap-2 rounded-[12px] border border-site-line bg-white p-2">
-          {/* eslint-disable-next-line @next/next/no-img-element -- hành tinh tĩnh trong public, không qua image optimizer */}
-          <img src={planetImage(WORLDS[index + 1] ?? WORLDS[0])} alt="" width={32} height={32} className="size-8 flex-none object-contain" />
-          <div className="min-w-0 text-[11px] leading-tight">
-            <p className="truncate font-bold">{t(`sample.${key}`)}</p>
-            <p className="text-muted">{t(`sample.${key}Progress`)}</p>
-          </div>
+    <div className={`kid-scope mx-auto w-[260px] ${font?.className ?? ''}`} data-font={font ? '' : undefined} style={style} aria-hidden="true" data-testid="branding-phone">
+      <div className="overflow-hidden rounded-[36px] border-[8px] border-site-night p-3.5 pb-6" style={{ background: background ?? 'var(--site-paper)' }}>
+        <div className="flex items-center gap-2">
+          {logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- ảnh ở bucket công khai, không qua image optimizer
+            <img src={logoUrl} alt="" width={28} height={28} className="size-7 rounded-[8px] object-contain" />
+          ) : (
+            <span className="flex size-7 items-center justify-center rounded-[8px] bg-primary text-sm font-bold">{initial}</span>
+          )}
+          <span className="min-w-0 truncate text-sm font-bold text-site-ink">{name}</span>
         </div>
-      ))}
+        {brand.coverUrl || brand.greeting || mascot ? (
+          <div className={`relative isolate mt-3 flex min-h-[76px] items-center gap-2 overflow-hidden rounded-[var(--radius-card)] px-3 py-2 ${brand.coverUrl ? 'text-white' : 'bg-accent-soft text-site-ink'}`}>
+            {brand.coverUrl ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element -- ảnh ở bucket công khai, không qua image optimizer */}
+                <img src={brand.coverUrl} alt="" width={1600} height={533} className="absolute inset-0 -z-20 h-full w-full object-cover" />
+                <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/60 via-black/30 to-transparent" />
+              </>
+            ) : null}
+            {brand.greeting ? <p className="min-w-0 flex-1 text-xs leading-tight font-bold break-words">{brand.greeting}</p> : <span className="flex-1" />}
+            {/* eslint-disable-next-line @next/next/no-img-element -- hình tĩnh trong public, không qua image optimizer */}
+            {mascot ? <img src={mascot.src} alt="" width={mascot.width} height={mascot.height} className="h-14 w-auto shrink-0 object-contain" /> : null}
+          </div>
+        ) : null}
+        <div className="bg-primary mt-3 overflow-hidden rounded-[var(--radius-card)] pb-3 text-center shadow-[0_4px_0_rgba(0,0,0,0.18)]">
+          {/* eslint-disable-next-line @next/next/no-img-element -- hành tinh tĩnh trong public, không qua image optimizer */}
+          <img src={planetImage(world)} alt="" width={80} height={80} className="mx-auto mt-2 size-20 object-contain" />
+          <p className="mt-1 text-[10px] font-bold tracking-wide uppercase">{t('sample.course')}</p>
+          <p className="text-sm font-bold">{t('sample.lesson')}</p>
+          <span className="mx-3 mt-2 block rounded-[var(--radius-control)] bg-white py-1.5 text-xs font-bold text-site-night">{t('sample.continue')}</span>
+        </div>
+        {(['flyers', 'scratch'] as const).map((key, index) => (
+          <div key={key} className="mt-2 flex items-center gap-2 rounded-[var(--radius-card)] border border-border bg-white p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element -- hành tinh tĩnh trong public, không qua image optimizer */}
+            <img src={planetImage(WORLDS[index + 1] ?? WORLDS[0])} alt="" width={32} height={32} className="size-8 flex-none object-contain" />
+            <div className="min-w-0 flex-1 text-[11px] leading-tight text-site-ink">
+              <p className="truncate font-bold">{t(`sample.${key}`)}</p>
+              <p className="text-muted">{t(`sample.${key}Progress`)}</p>
+              <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-accent-track">
+                <span className="block h-full rounded-full bg-accent" style={{ width: index === 0 ? '62%' : '28%' }} />
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

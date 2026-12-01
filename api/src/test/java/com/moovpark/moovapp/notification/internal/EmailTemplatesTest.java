@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.notification.internal;
 
+import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.notification.OutgoingEmail;
 import org.junit.jupiter.api.Test;
 
@@ -30,6 +31,53 @@ class EmailTemplatesTest {
         assertThat(en.subject()).contains("Welcome");
         assertThat(vi.html()).contains("Đặt mật khẩu").contains("Xin chào Nguyễn Văn A");
         assertThat(en.html()).contains("Set password").contains("Hello Nguyễn Văn A");
+    }
+
+    /** C4: trung tâm ẩn "Moov App": thư gửi học sinh và phụ huynh bỏ thanh tên, chân thư và chữ Moov App ở tiêu đề; vẫn giữ dòng chống mạo danh. */
+    @Test
+    void whenTheCenterHidesTheMoovBadgeTheStudentAndParentEmailsDropTheMoovNameButKeepTheDisclaimers() {
+        Map<String, Object> hide = Map.of("code", "123456", "minutes", 5, EmailOutbox.HIDE_MOOV_BADGE, true);
+        for (String locale : new String[]{"vi", "en"}) {
+            EmailTemplates.Rendered otp = templates.render(email("student-otp", locale, hide));
+            assertThat(otp.subject()).doesNotContain("Moov").contains("123456");
+            assertThat(otp.html()).doesNotContain(">Moov App</div>").doesNotContain("from Moov App").doesNotContain("từ Moov App").contains("123456")
+                    .contains("vi".equals(locale) ? "Vui lòng không trả lời" : "Please do not reply");
+            // Mặc định (không có cờ) vẫn đủ thương hiệu Moov.
+            assertThat(templates.render(email("student-otp", locale, Map.of("code", "123456", "minutes", 5))).html()).contains(">Moov App</div>");
+        }
+        Map<String, Object> code = Map.of("centerName", "Bee <b>English</b>", "code", "ABCD-EFGH", "activateUrl", "https://bee.app.moovpark.com/activate?code=1", EmailOutbox.HIDE_MOOV_BADGE, true);
+        EmailTemplates.Rendered activation = templates.render(email("activation-code", "vi", code));
+        assertThat(activation.subject()).doesNotContain("Moov App");
+        // Dòng "tên trung tâm do trung tâm tự đặt, Moov không xác minh" KHÔNG phải trang trí: giữ lại (rà soát bảo mật 16/11).
+        assertThat(activation.html()).contains("Moov không xác minh").doesNotContain(">Moov App</div>");
+        assertThat(templates.render(email("activation-code", "en", code)).html()).contains("Moov does not verify it");
+        // Các thư của nhân sự (không phải học sinh hay phụ huynh) không bao giờ mang cờ này: vẫn đủ thương hiệu.
+        assertThat(templates.render(email("owner-welcome", "vi", WELCOME)).html()).contains(">Moov App</div>");
+    }
+
+    /** C4: cờ ẩn Moov phải phủ MỌI thư gửi học sinh và phụ huynh, cả tiêu đề lẫn thân thư (trước đây thân thư "PIN phụ huynh đã đổi" vẫn nhắc "tài khoản Moov App"). */
+    @Test
+    void hidingTheMoovBadgeLeavesNoMoovAppMentionInAnyStudentOrParentEmail() {
+        Map<String, Object> expiring = Map.of("centerName", "Bee", "activateUrl", "https://bee.app.moovpark.com/activate",
+                "courses", java.util.List.of(Map.of("courseTitle", "Movers", "daysLeft", 3, "accessEnd", "26/11/2026")));
+        Map<String, Map<String, Object>> byTemplate = Map.of(
+                "student-otp", Map.of("code", "123456", "minutes", 5),
+                "parent-pin-otp", Map.of("code", "123456", "minutes", 5),
+                "activation-code", Map.of("centerName", "Bee", "code", "ABCD-EFGH", "activateUrl", "https://bee.app.moovpark.com/activate"),
+                "course-expiring", expiring,
+                "ai-pay-link", Map.of("centerName", "Bee", "credits", 10, "amountVnd", "100000", "hours", 24, "payUrl", "https://pay.example/x"),
+                "parent-pin-changed", Map.of(),
+                "parent-weekly-report", Map.of("centerName", "Bee", "weekLabel", "24-30/11", "minutes", 90, "minutesDelta", 10, "lessonsDone", 4, "accuracy", "80%", "streak", 3,
+                        "appUrl", "https://bee.app.moovpark.com"));
+        for (String locale : new String[]{"vi", "en"}) {
+            byTemplate.forEach((template, params) -> {
+                Map<String, Object> hide = new java.util.HashMap<>(params);
+                hide.put(EmailOutbox.HIDE_MOOV_BADGE, true);
+                EmailTemplates.Rendered rendered = templates.render(email(template, locale, hide));
+                assertThat(rendered.subject()).as(template + " " + locale + " subject").doesNotContain("Moov App");
+                assertThat(rendered.html()).as(template + " " + locale + " body").doesNotContain("Moov App");
+            });
+        }
     }
 
     @Test

@@ -27,6 +27,7 @@ class PixabayStockTest {
     private final AtomicInteger apiCalls = new AtomicInteger();
     private volatile String lastQuery = "";
     private volatile String largeImageUrl;
+    private volatile int apiStatus = 200;
 
     @BeforeEach
     void start() throws IOException {
@@ -34,6 +35,10 @@ class PixabayStockTest {
         base = "http://localhost:" + server.getAddress().getPort();
         server.createContext("/api/", exchange -> {
             apiCalls.incrementAndGet();
+            if (apiStatus != 200) {
+                send(exchange, apiStatus, "text/plain", "x".getBytes(StandardCharsets.UTF_8));
+                return;
+            }
             lastQuery = exchange.getRequestURI().getRawQuery();
             String json = lastQuery.contains("id=") ? """
                     {"total":1,"totalHits":1,"hits":[{"id":42,"pageURL":"%s/photo/42","tags":"cat, pet","user":"alice","previewURL":"%s/p.jpg","largeImageURL":"%s"}]}"""
@@ -99,6 +104,42 @@ class PixabayStockTest {
         pixabay.search("cat", "vi", 2);
         pixabay.search("dog", "vi", 1);
         assertThat(apiCalls).hasValue(4);
+    }
+
+    /** Pixabay tính hạn mức theo khoá (dùng chung mọi trung tâm): 429 của Pixabay và vượt trần chung ở phía mình đều báo "bận", không phải "lỗi". */
+    @Test
+    void pixabayRateLimitAndTheSharedPerMinuteCapBothReportBusy() {
+        apiStatus = 429;
+        assertThatThrownBy(() -> pixabay().search("cat", "vi", 1)).isInstanceOf(StockPhotos.StockException.class).extracting("code").isEqualTo("STOCK_BUSY");
+        apiStatus = 200;
+
+        PixabayStockPhotos pixabay = pixabay();
+        for (int i = 0; i < 80; i++) {
+            pixabay.search("word" + i, "vi", 1);
+        }
+        int before = apiCalls.get();
+        assertThatThrownBy(() -> pixabay.search("one-too-many", "vi", 1)).isInstanceOf(StockPhotos.StockException.class).extracting("code").isEqualTo("STOCK_BUSY");
+        assertThat(apiCalls).as("vượt trần thì chưa gọi Pixabay").hasValue(before);
+        // Kết quả đã cache vẫn trả được khi đang bận.
+        assertThat(pixabay.search("word1", "vi", 1).hits()).isNotEmpty();
+    }
+
+    @Test
+    void manyCentersSearchingTheSameWordAtOnceCostOnePixabayCall() throws Exception {
+        PixabayStockPhotos pixabay = pixabay();
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+        try {
+            java.util.List<java.util.concurrent.Future<StockPhotos.Results>> all = new java.util.ArrayList<>();
+            for (int i = 0; i < 8; i++) {
+                all.add(pool.submit(() -> pixabay.search("kitten", "vi", 1)));
+            }
+            for (java.util.concurrent.Future<StockPhotos.Results> f : all) {
+                assertThat(f.get().hits()).isNotEmpty();
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(apiCalls).hasValue(1);
     }
 
     @Test

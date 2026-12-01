@@ -335,6 +335,26 @@ class MediaSharedIT {
         send(post("/api/admin/media/stock/1003/import"), "a", teacherA, null).andExpect(status().isTooManyRequests());
     }
 
+    /** Lượt không làm gì (kho tắt, ảnh đã nhập từ trước) không đáng tính vào hạn mức: trung tâm bấm "dùng lại" nhiều lần không làm cạn hạn mức tải lên thật. */
+    @Test
+    void callsThatDoNoWorkDoNotSpendTheHourlyLimits() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'media.stock_searches_per_hour'");
+        doReturn(false).when(stock).available();
+        for (int i = 0; i < 3; i++) {
+            send(get("/api/admin/media/stock").param("q", "cat"), "a", teacherA, null).andExpect(status().isServiceUnavailable());
+            send(post("/api/admin/media/stock/1001/import"), "a", teacherA, null).andExpect(status().isServiceUnavailable());
+        }
+        org.mockito.Mockito.doCallRealMethod().when(stock).available();
+        send(get("/api/admin/media/stock").param("q", "cat"), "a", teacherA, null).andExpect(status().isOk());
+
+        jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'media.uploads_per_hour'");
+        send(post("/api/admin/media/stock/1001/import"), "a", teacherA, null).andExpect(status().isCreated());
+        for (int i = 0; i < 3; i++) {
+            send(post("/api/admin/media/stock/1001/import"), "a", teacherA, null).andExpect(status().isOk());
+        }
+        send(post("/api/admin/media/stock/1002/import"), "a", teacherA, null).andExpect(status().isTooManyRequests());
+    }
+
     // ── helpers ───────────────────────────────────────────────────────────────
 
     private static String host(String suffix) {

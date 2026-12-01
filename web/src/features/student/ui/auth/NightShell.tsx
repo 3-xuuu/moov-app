@@ -7,9 +7,11 @@ import type { ReactNode } from 'react';
 import { CenterAvatar } from '@/shared/ui/CenterAvatar';
 import { ArrowLeftIcon } from '../hub/icons';
 import { FOCUS_LIGHT } from '../hub/styles';
+import { useStudentBrand } from '../brandContext';
+import { mascotArt, ROBOT_ART } from '../mascot';
 
 /** Robot Moov vẫy tay: hình mặc định của màn cửa vào. */
-export const WAVE_ART = { src: '/site/mascot-wave.webp', width: 327, height: 480, className: 'h-[170px] w-auto' };
+export const WAVE_ART = ROBOT_ART;
 
 /**
  * Khung các màn "cửa vào" của app học sinh (Figma V3-01 tới V3-06, V3-15): nền navy phẳng có hai vạch xiên của logo, trên là
@@ -22,7 +24,7 @@ export function NightShell({
   title,
   backHref,
   backLabel,
-  art = WAVE_ART,
+  art,
   bubble,
   hero,
   children,
@@ -39,6 +41,9 @@ export function NightShell({
   children: ReactNode;
 }) {
   const t = useTranslations('student.hub');
+  const brand = useStudentBrand();
+  // Linh vật của trung tâm (C4) thay robot Moov khi màn không tự đặt hình riêng (V3-06 "Mở khoá thành công" có hình riêng).
+  const shown = art ?? mascotArt(brand.mascot) ?? WAVE_ART;
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-site-navy text-white">
       <div aria-hidden="true" className="pointer-events-none fixed inset-y-0 right-[8%] w-24 -skew-x-[22deg] bg-white/5" />
@@ -57,13 +62,13 @@ export function NightShell({
               <CenterAvatar name={center.name} logoUrl={center.logoUrl} size={48} />
               <div className="min-w-0">
                 <p className="truncate font-display text-lg font-bold">{center.name}</p>
-                <p className="text-sm text-site-sky-text">{t('runsOnMoov')}</p>
+                {brand.hideMoovBadge ? null : <p className="text-sm text-site-sky-text">{t('runsOnMoov')}</p>}
               </div>
             </div>
           )}
         </div>
         <div className="relative flex min-h-[180px] flex-1 items-end justify-center py-4">
-          <img src={art.src} alt="" width={art.width} height={art.height} className={art.className ?? 'h-[170px] w-auto'} />
+          <img src={shown.src} alt="" width={shown.width} height={shown.height} className={shown.className ?? 'h-[170px] w-auto'} />
           {bubble ? (
             <div className="absolute top-4 right-0 max-w-[60%] rounded-2xl bg-white px-4 py-3 font-display text-[15px] leading-snug font-semibold text-site-ink shadow-[var(--site-drop)]">
               {bubble}

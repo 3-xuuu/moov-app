@@ -111,6 +111,22 @@ public class EmailOutbox {
     }
 
     /**
+     * Tham số (giá trị {@code true}) của thư gửi học sinh hay phụ huynh khi trung tâm bật "ẩn Moov App" (C4): khung thư bỏ thanh tên Moov App và chân thư nhắc Moov, tiêu đề bỏ chữ Moov App. Vẫn GIỮ
+     * dòng "Moov không xác minh tên trung tâm" và link pháp lý của từng mẫu (không phải trang trí: là chống mạo danh). Dùng {@link #branded}.
+     */
+    public static final String HIDE_MOOV_BADGE = "hideMoovBadge";
+
+    /** Bản sao của {@code params} có cờ {@link #HIDE_MOOV_BADGE} khi {@code hide}; không thì trả nguyên. Dùng được với {@code Map.of}. */
+    public static Map<String, Object> branded(Map<String, Object> params, boolean hide) {
+        if (!hide) {
+            return params;
+        }
+        Map<String, Object> copy = new HashMap<>(params);
+        copy.put(HIDE_MOOV_BADGE, true);
+        return copy;
+    }
+
+    /**
      * Phải gọi trong transaction của việc sinh ra email (tạo trung tâm, mời giáo viên...): rollback thì email
      * cũng mất theo, commit thì chắc chắn có email. Gọi ngoài transaction sẽ ném exception.
      */

@@ -60,17 +60,38 @@
   --control: var(--site-line-2);
   --text: var(--site-ink);
   --muted: var(--site-muted);
-  --primary: var(--site-navy);
-  --accent: var(--site-cyan-edge);
-  --accent-soft: var(--site-cyan-soft);
-  --accent-track: var(--site-lift);
-  --accent-ink: var(--site-cyan-ink);
+  /* Thương hiệu trung tâm (C4): layout học sinh đặt `--tenant-*` (shared/brand.ts) khi trung tâm đã chọn; thiếu thì là màu Moov. */
+  --primary: var(--tenant-primary, var(--site-navy));
+  --on-primary: var(--tenant-on-primary, #fff);
+  --accent: var(--tenant-accent, var(--site-cyan-edge));
+  --accent-soft: var(--tenant-accent-soft, var(--site-cyan-soft));
+  --accent-track: var(--tenant-accent-track, var(--site-lift));
+  --accent-ink: var(--tenant-accent-ink, var(--site-cyan-ink));
   --positive: #1f9d55;
   --negative: #d93a3f;
-  --radius-card: 16px;
-  --radius-control: 14px;
+  --radius-card: var(--tenant-radius-card, 16px);
+  --radius-control: var(--tenant-radius-control, 14px);
   /* Cỡ chữ nội dung bài (RichText, BlockView): trẻ em đọc chữ lớn hơn giao diện quản trị (plan: nội dung 18–20px). */
   --content-text: 1.25rem;
+}
+
+/*
+ * Chữ trên nền màu chính của trung tâm (C4): `bg-primary text-white` ở khắp component dùng chung, nhưng màu chính do trung tâm chọn có thể sáng (chữ trắng không đọc được), nên trong
+ * app học sinh chữ đi theo `--on-primary` (trắng hay navy theo độ tương phản, tính ở shared/brand.ts). Hover: tối dần màu chính thay vì đen (đen làm chữ navy biến mất).
+ */
+.kid-scope .bg-primary {
+  color: var(--on-primary);
+}
+.kid-scope .bg-primary:hover,
+.kid-scope .bg-primary:active {
+  background-color: color-mix(in oklab, var(--primary) 85%, black);
+}
+
+/* Font trung tâm chọn (C4): thay cả font tiêu đề (Lexend) và font thường (Inter). Chỉ font đã chọn mới được tải (shared/tenantFonts.ts). */
+.kid-scope[data-font],
+.kid-scope[data-font] .font-display,
+.kid-scope[data-font] .font-body {
+  font-family: var(--font-tenant), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 /*

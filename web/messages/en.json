@@ -231,7 +231,12 @@
     "STOCK_UNAVAILABLE": "Could not get the image from Pixabay. Try again in a few minutes.",
     "STOCK_NOT_FOUND": "This image was not found on Pixabay.",
     "MEDIA_SHARED_OWN": "This image belongs to the MOOV center itself.",
-    "MEDIA_SHARE_MOOV_ONLY": "Only the MOOV center shares images to the shared image library."
+    "MEDIA_SHARE_MOOV_ONLY": "Only the MOOV center shares images to the shared image library.",
+    "INVALID_FONT": "That font is not in the list.",
+    "INVALID_CORNER_STYLE": "Invalid corner style.",
+    "GREETING_INVALID": "The greeting is not allowed: remove links, phone numbers or unsuitable content.",
+    "MASCOT_INVALID": "That mascot is not in the list.",
+    "STOCK_BUSY": "The Pixabay library is busy. Try again in a minute."
   },
   "platform": {
     "title": "Moov App",
@@ -2467,7 +2472,66 @@
       "locale_en": "English",
       "localeHint": "Students who have not picked a language see the app in this one.",
       "country": "Billing country",
-      "countryHint": "Vietnam pays by VNPAY in VND (25,000đ per credit); other countries pay by PayPal in USD (1 USD per credit). It cannot be changed while a top-up is waiting for payment."
+      "countryHint": "Vietnam pays by VNPAY in VND (25,000đ per credit); other countries pay by PayPal in USD (1 USD per credit). It cannot be changed while a top-up is waiting for payment.",
+      "useDefault": "Use default",
+      "style": {
+        "title": "Colors and type"
+      },
+      "accent": {
+        "label": "Accent color",
+        "code": "Accent color code",
+        "hint": "Used for progress bars, tags and highlights. Format #rrggbb; leave empty for the Moov color."
+      },
+      "background": {
+        "label": "Background color",
+        "code": "Background color code",
+        "hint": "Background of the student app. Pick a light color so text stays readable; leave empty for the Moov background."
+      },
+      "warnings": {
+        "title": "Color warnings",
+        "primaryLowContrast": "This main color is too pale against the background: buttons will blend in and be hard to see.",
+        "accentLowContrast": "This accent color is pale on the background: progress bars and tags will be hard to see.",
+        "backgroundDark": "This background is dark, so text is hard to read. The app will ignore it and use the Moov background."
+      },
+      "corner": {
+        "label": "Corner style",
+        "ROUNDED": "Rounded",
+        "SOFT": "Very round",
+        "SQUARE": "Square"
+      },
+      "font": {
+        "label": "Font",
+        "default": "Default (Lexend)",
+        "sample": "Hello! What shall we learn today?"
+      },
+      "home": {
+        "title": "Student home"
+      },
+      "greeting": {
+        "label": "Greeting",
+        "hint": "{count}/{max} characters. Shown at the top of the student home."
+      },
+      "mascot": {
+        "label": "Mascot",
+        "robot": "Moov robot",
+        "none": "None chosen: the app uses the Moov robot.",
+        "chosen": "Chosen: {name}. Click again to clear."
+      },
+      "hideMoov": {
+        "label": "Hide the \"Moov\" mark in emails",
+        "hint": "Emails to students and parents no longer say \"sent by Moov\". The note that the email comes from the center stays."
+      },
+      "cover": {
+        "title": "Home cover image",
+        "none": "No cover image yet.",
+        "alt": "Current cover image",
+        "hint": "PNG or JPG, up to 4 MB, at least 600×200 px. Cropped to a wide frame.",
+        "upload": "Upload cover",
+        "replace": "Replace cover",
+        "remove": "Remove cover",
+        "tooLarge": "Cover image is too large: up to 4 MB and 4096 px per side.",
+        "invalid": "Cover images must be PNG or JPG, at least 600×200 px."
+      }
     },
     "metaTitle": "{name} · Admin",
     "courses": {

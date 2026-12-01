@@ -54,8 +54,9 @@ public class CenterLookup {
      *
      * @param appName tên app đã chốt (tên app, hoặc tên trung tâm nếu chưa đặt)
      * @param logoUrl null nếu chưa có logo
+     * @param hideMoovBadge trung tâm ẩn "Chạy trên Moov App" (C4): email gửi học sinh và phụ huynh bỏ thanh và chân thư nhắc Moov
      */
-    public record Brand(UUID id, String slug, String name, String appName, String primaryColor, String logoUrl, String status) {
+    public record Brand(UUID id, String slug, String name, String appName, String primaryColor, String logoUrl, String status, boolean hideMoovBadge) {
     }
 
     /** Trung tâm loại CENTER trong danh sách id, một câu SELECT. Id không có hoặc là trung tâm MOOV thì vắng trong kết quả. */
@@ -66,11 +67,11 @@ public class CenterLookup {
             return brands;
         }
         jdbc.sql("""
-                        SELECT id, slug, name, COALESCE(app_name, name) AS app_name, primary_color, logo_url, status
+                        SELECT id, slug, name, COALESCE(app_name, name) AS app_name, primary_color, logo_url, status, hide_moov_badge
                           FROM centers WHERE kind = 'CENTER' AND id IN (:ids)""")
                 .param("ids", centerIds)
                 .query((rs, i) -> brands.put(rs.getObject("id", UUID.class), new Brand(rs.getObject("id", UUID.class), rs.getString("slug"),
-                        rs.getString("name"), rs.getString("app_name"), rs.getString("primary_color"), rs.getString("logo_url"), rs.getString("status"))))
+                        rs.getString("name"), rs.getString("app_name"), rs.getString("primary_color"), rs.getString("logo_url"), rs.getString("status"), rs.getBoolean("hide_moov_badge"))))
                 .list();
         return brands;
     }
@@ -119,5 +120,17 @@ public class CenterLookup {
     @Transactional(readOnly = true)
     public java.util.Optional<UUID> moovCenterId() {
         return jdbc.sql("SELECT id FROM centers WHERE kind = 'MOOV'").query(UUID.class).optional();
+    }
+
+    /** Trung tâm này ẩn dòng nhắc Moov không (C4). Id lạ hay trung tâm MOOV là false. Cho email gửi học sinh và phụ huynh; một câu SELECT. */
+    @Transactional(readOnly = true)
+    public boolean hidesMoovBadge(UUID centerId) {
+        return jdbc.sql("SELECT hide_moov_badge FROM centers WHERE id = :id AND kind = 'CENTER'").param("id", centerId).query(Boolean.class).optional().orElse(false);
+    }
+
+    /** Như {@link #hidesMoovBadge(UUID)} theo slug (host của request học sinh). */
+    @Transactional(readOnly = true)
+    public boolean hidesMoovBadge(String slug) {
+        return jdbc.sql("SELECT hide_moov_badge FROM centers WHERE slug = :slug AND kind = 'CENTER'").param("slug", slug).query(Boolean.class).optional().orElse(false);
     }
 }
