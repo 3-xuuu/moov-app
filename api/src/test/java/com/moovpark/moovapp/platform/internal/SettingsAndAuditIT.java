@@ -30,7 +30,7 @@ class SettingsAndAuditIT {
 
     /** Giá trị seed của V1, V7 đến V11, V18, V19: khôi phục sau mỗi test vì cả context dùng chung một DB. */
     private static final Map<String, String> SEED = Map.ofEntries(
-            Map.entry("code.credit_cost", "{\"OWN\": {\"3\": 1, \"6\": 1, \"12\": 1}, \"LIBRARY\": {\"3\": 1, \"6\": 1, \"12\": 1}}"),
+            Map.entry("code.credit_cost", "{\"OWN\": {\"1\": 1, \"3\": 1, \"6\": 1, \"9\": 1, \"12\": 1}, \"LIBRARY\": {\"1\": 1, \"3\": 1, \"6\": 1, \"9\": 1, \"12\": 1}}"),
             Map.entry("code.max_per_batch", "1000"),
             Map.entry("min_topup", "{\"period\": \"MONTH\", \"credits\": 0, \"grace_days\": 30}"),
             Map.entry("storage.quota_bytes", "2147483648"),
@@ -52,12 +52,9 @@ class SettingsAndAuditIT {
             Map.entry("leaderboard.week_top_count", "3"),
             Map.entry("vocab.mastery_streak", "3"),
             Map.entry("ai.packs", "[{\"credits\": 100, \"vnd\": 79000}, {\"credits\": 300, \"vnd\": 219000}, {\"credits\": 1000, \"vnd\": 649000}]"),
-            Map.entry("ai.center_share_percent", "20"),
             Map.entry("ai.pay_link_hours", "24"),
-            Map.entry("ai.payout_min_vnd", "500000"),
             Map.entry("ai.orders_per_hour", "10"),
             Map.entry("ai.checkouts_per_hour", "20"),
-            Map.entry("ai.revenue_actions_per_hour", "20"),
             Map.entry("ai.public_requests_per_hour", "100"),
             Map.entry("parent.pin_lock_failures", "5"),
             Map.entry("parent.pin_lock_minutes", "15"),
@@ -80,7 +77,8 @@ class SettingsAndAuditIT {
             Map.entry("code.sends_per_recipient_per_day", "5"),
             Map.entry("code.send_cooldown_seconds", "60"),
             Map.entry("code.lookups_per_minute", "10"),
-            Map.entry("topup.vnd_per_credit", "1000"),
+            Map.entry("topup.vnd_per_credit", "25000"),
+            Map.entry("topup.usd_cents_per_credit", "100"),
             Map.entry("topup.packages", "[50, 100, 200, 500, 1000]"),
             Map.entry("topup.orders_per_hour", "10"),
             Map.entry("device.max_active", "2"),
@@ -128,7 +126,7 @@ class SettingsAndAuditIT {
     void listReturnsEverySeededSettingSortedByKey() throws Exception {
         mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(124))
+                .andExpect(jsonPath("$.length()").value(121))
                 // ai.* (B17 8 khoá, B18 13 khoá) đứng đầu theo thứ tự khoá. Tìm theo khoá, không theo chỉ số: thêm khoá không làm lệch.
                 .andExpect(jsonPath("$[0].key").value("ai.audio_max_bytes"))
                 .andExpect(jsonPath("$[0].value").value(1048576));
@@ -136,7 +134,6 @@ class SettingsAndAuditIT {
                 .readTree(mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie())).andReturn().getResponse().getContentAsString());
         java.util.Map<String, com.fasterxml.jackson.databind.JsonNode> byKey = new java.util.LinkedHashMap<>();
         all.forEach(n -> byKey.put(n.get("key").asText(), n.get("value")));
-        assertThat(byKey.get("ai.center_share_percent").asInt()).isEqualTo(20);
         assertThat(byKey.get("ai.enabled").asBoolean()).isFalse();
         // V60: gợi ý bật sẵn (ai-service có endpoint), chấm phát âm và tìm lỗi mã tắt cho tới khi có endpoint.
         assertThat(byKey.get("ai.hint_enabled").asBoolean()).isTrue();
@@ -168,7 +165,7 @@ class SettingsAndAuditIT {
     void structuredSettingsCanBeUpdatedToo() throws Exception {
         put("min_topup", "{\"period\":\"YEAR\",\"credits\":120,\"grace_days\":45}")
                 .andExpect(status().isOk()).andExpect(jsonPath("$.value.period").value("YEAR")).andExpect(jsonPath("$.value.credits").value(120));
-        put("code.credit_cost", "{\"OWN\":{\"3\":1,\"6\":2,\"12\":3},\"LIBRARY\":{\"3\":2,\"6\":3,\"12\":4}}")
+        put("code.credit_cost", "{\"OWN\":{\"1\":1,\"3\":1,\"6\":2,\"9\":2,\"12\":3},\"LIBRARY\":{\"1\":2,\"3\":2,\"6\":3,\"9\":3,\"12\":4}}")
                 .andExpect(status().isOk()).andExpect(jsonPath("$.value.LIBRARY['12']").value(4));
 
         assertThat(settings.get("min_topup").get("grace_days").asInt()).isEqualTo(45);
@@ -196,7 +193,7 @@ class SettingsAndAuditIT {
     void unknownSettingsAreNotFoundAndCannotBeCreated() throws Exception {
         put("made.up_key", "1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SETTING_NOT_FOUND"));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(124);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(121);
     }
 
     @Test

@@ -166,13 +166,16 @@ def moov_admin(args, log):
 
 def create_center(args, log, admin, index):
     suffix = uuid.uuid4().hex[:6]
-    slug = f"{args.prefix}-{index}-{suffix}"
-    host = f"{slug}.{args.domain}"
-    email = f"owner-{slug}@example.com"
+    label = f"{args.prefix}-{index}-{suffix}"
+    email = f"owner-{label}@example.com"
     api = Api(args)
-    api.call("POST", "/api/public/centers/register", args.domain,
-             {"centerName": f"Load test {index}", "slug": slug, "ownerFullName": "Load Test Owner", "ownerEmail": email,
-              "locale": "vi", "acceptTerms": True})
+    # Địa chỉ (slug) do api sinh từ tên trung tâm (C1) và ngôn ngữ theo nước: đọc slug từ phản hồi, không tự đặt.
+    # Tên có hậu tố ngẫu nhiên nên slug không trùng giữa các lần chạy.
+    _, registered = api.call("POST", "/api/public/centers/register", args.domain,
+                             {"centerName": f"Load test {label}", "ownerFullName": "Load Test Owner", "ownerEmail": email,
+                              "billingCountry": "VN", "acceptTerms": True})
+    slug = registered["slug"]
+    host = f"{slug}.{args.domain}"
     staff_login(api, log, args.domain, email, "setPasswordUrl", "owner-welcome")
     _, found = admin.call("GET", f"/api/moov-admin/centers?q={slug}&size=5", args.domain)
     center_id = next(item["id"] for item in found["items"] if item["slug"] == slug)

@@ -117,16 +117,9 @@ class SettingValidatorTest {
         assertRejected("ai.packs", "[{\"credits\":\"100\",\"vnd\":79000}]");
         String eleven = "[" + "{\"credits\":%d,\"vnd\":10000},".repeat(10).formatted(1, 2, 3, 4, 5, 6, 7, 8, 9, 10) + "{\"credits\":11,\"vnd\":10000}]";
         assertRejected("ai.packs", eleven);
-        for (String key : List.of("ai.center_share_percent")) {
-            assertThatCode(() -> SettingValidator.validate(key, json("0"))).doesNotThrowAnyException();
-            assertThatCode(() -> SettingValidator.validate(key, json("100"))).doesNotThrowAnyException();
-            assertRejected(key, "101");
-            assertRejected(key, "-1");
-        }
         assertRejected("ai.pay_link_hours", "0");
         assertRejected("ai.pay_link_hours", "721");
-        assertRejected("ai.payout_min_vnd", "999");
-        for (String key : List.of("ai.orders_per_hour", "ai.checkouts_per_hour", "ai.revenue_actions_per_hour", "ai.public_requests_per_hour")) {
+        for (String key : List.of("ai.orders_per_hour", "ai.checkouts_per_hour", "ai.public_requests_per_hour")) {
             assertRejected(key, "0");
             assertRejected(key, "1001");
         }
@@ -206,17 +199,20 @@ class SettingValidatorTest {
     }
 
     @Test
-    void creditCostNeedsBothSourcesAndExactlyTheThreeDurations() {
-        String ok = "{\"OWN\":{\"3\":1,\"6\":2,\"12\":3},\"LIBRARY\":{\"3\":0,\"6\":1,\"12\":1}}";
+    void creditCostNeedsBothSourcesAndExactlyTheFiveDurations() {
+        String full = "\"1\":1,\"3\":1,\"6\":1,\"9\":1,\"12\":1";
+        String ok = "{\"OWN\":{\"1\":1,\"3\":1,\"6\":2,\"9\":2,\"12\":3},\"LIBRARY\":{\"1\":0,\"3\":0,\"6\":1,\"9\":1,\"12\":1}}";
         assertThatCode(() -> SettingValidator.validate("code.credit_cost", json(ok))).doesNotThrowAnyException();
 
-        assertRejected("code.credit_cost", "{\"OWN\":{\"3\":1,\"6\":1,\"12\":1}}");
-        assertRejected("code.credit_cost", "{\"OWN\":{\"3\":1,\"6\":1,\"12\":1},\"LIBRARY\":{\"3\":1,\"6\":1,\"12\":1},\"X\":{}}");
-        assertRejected("code.credit_cost", "{\"OWN\":{\"3\":1,\"6\":1},\"LIBRARY\":{\"3\":1,\"6\":1,\"12\":1}}");
-        assertRejected("code.credit_cost", "{\"OWN\":{\"3\":1,\"6\":1,\"12\":1,\"24\":1},\"LIBRARY\":{\"3\":1,\"6\":1,\"12\":1}}");
-        assertRejected("code.credit_cost", "{\"OWN\":{\"3\":-1,\"6\":1,\"12\":1},\"LIBRARY\":{\"3\":1,\"6\":1,\"12\":1}}");
-        assertRejected("code.credit_cost", "{\"OWN\":{\"3\":1001,\"6\":1,\"12\":1},\"LIBRARY\":{\"3\":1,\"6\":1,\"12\":1}}");
-        assertRejected("code.credit_cost", "{\"OWN\":5,\"LIBRARY\":{\"3\":1,\"6\":1,\"12\":1}}");
+        assertRejected("code.credit_cost", "{\"OWN\":{" + full + "}}");
+        assertRejected("code.credit_cost", "{\"OWN\":{" + full + "},\"LIBRARY\":{" + full + "},\"X\":{}}");
+        // Thiếu 1 hoặc 9 tháng (cấu hình cũ chỉ có 3, 6, 12).
+        assertRejected("code.credit_cost", "{\"OWN\":{\"3\":1,\"6\":1,\"12\":1},\"LIBRARY\":{" + full + "}}");
+        assertRejected("code.credit_cost", "{\"OWN\":{\"1\":1,\"3\":1,\"6\":1,\"12\":1},\"LIBRARY\":{" + full + "}}");
+        assertRejected("code.credit_cost", "{\"OWN\":{" + full + ",\"24\":1},\"LIBRARY\":{" + full + "}}");
+        assertRejected("code.credit_cost", "{\"OWN\":{\"1\":1,\"3\":-1,\"6\":1,\"9\":1,\"12\":1},\"LIBRARY\":{" + full + "}}");
+        assertRejected("code.credit_cost", "{\"OWN\":{\"1\":1,\"3\":1001,\"6\":1,\"9\":1,\"12\":1},\"LIBRARY\":{" + full + "}}");
+        assertRejected("code.credit_cost", "{\"OWN\":5,\"LIBRARY\":{" + full + "}}");
     }
 
     @Test

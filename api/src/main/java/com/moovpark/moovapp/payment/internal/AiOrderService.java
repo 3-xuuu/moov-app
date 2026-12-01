@@ -246,18 +246,16 @@ class AiOrderService {
         limiter.check("ai-order:" + studentId, settings.getInt("ai.orders_per_hour"), Duration.ofHours(1));
         UUID id = UUID.randomUUID();
         Instant expiresAt = Instant.now().plus(PAYMENT_WINDOW);
-        int percent = settings.getInt("ai.center_share_percent");
         AiOrder order = jdbc.sql("""
                         INSERT INTO topup_orders (id, center_id, request_id, credits, amount_vnd, kind, student_id, center_share_percent, pay_link_id, expires_at)
-                        VALUES (:id, :center, :request, :credits, :amount, 'STUDENT_AI', :student, :percent, :link, :expires)
+                        VALUES (:id, :center, :request, :credits, :amount, 'STUDENT_AI', :student, 0, :link, :expires)
                         RETURNING id, credits, amount_vnd, status, created_at, expires_at, paid_at""")
                 .param("id", id).param("center", centerId).param("request", requestId).param("credits", credits).param("amount", amountVnd)
-                .param("student", studentId).param("percent", percent).param("link", payLinkId).param("expires", expiresAt.atOffset(ZoneOffset.UTC))
+                .param("student", studentId).param("link", payLinkId).param("expires", expiresAt.atOffset(ZoneOffset.UTC))
                 .query((rs, i) -> order(rs)).single();
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("credits", credits);
         payload.put("amountVnd", amountVnd);
-        payload.put("centerSharePercent", percent);
         payload.put("viaLink", payLinkId != null);
         audit.record(AuditLog.ACTOR_STUDENT, studentId, centerId, "ai.topup_create", "topup_order", id.toString(), payload);
         return new AiOrderCreated(order, checkoutUrl(order, locale, clientIp), true);

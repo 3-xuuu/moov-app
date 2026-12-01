@@ -5,7 +5,12 @@
     "retry": "Thử lại",
     "signOut": "Đăng xuất",
     "signIn": "Đăng nhập",
-    "language": "Ngôn ngữ"
+    "language": "Ngôn ngữ",
+    "country": {
+      "search": "Tìm quốc gia",
+      "placeholder": "Chọn quốc gia",
+      "noMatch": "Không có quốc gia nào khớp."
+    }
   },
   "errors": {
     "generic": "Có lỗi xảy ra. Hãy thử lại sau ít phút.",
@@ -15,9 +20,6 @@
     "INVALID_CREDENTIALS": "Email hoặc mật khẩu không đúng.",
     "ACCOUNT_DISABLED": "Tài khoản này đã bị khoá. Liên hệ Moov để được hỗ trợ.",
     "EMAIL_NOT_VERIFIED": "Email chưa được xác minh. Mở link trong email chào mừng để đặt mật khẩu.",
-    "SLUG_TAKEN": "Địa chỉ này đã có trung tâm dùng. Hãy chọn địa chỉ khác.",
-    "SLUG_INVALID": "Địa chỉ chỉ gồm chữ thường không dấu, số và dấu gạch ngang, dài 3 đến 40 ký tự.",
-    "SLUG_RESERVED": "Địa chỉ này đã được hệ thống giữ. Hãy chọn địa chỉ khác.",
     "EMAIL_TAKEN": "Email này đã có tài khoản. Hãy đăng nhập, hoặc dùng email khác.",
     "TOKEN_INVALID": "Link đã được dùng hoặc đã hết hạn. Hãy yêu cầu link mới.",
     "INVITE_INVALID": "Lời mời đã được dùng, đã bị huỷ hoặc đã hết hạn. Hãy nhờ chủ trung tâm mời lại.",
@@ -34,8 +36,6 @@
     "INSUFFICIENT_CREDIT": "Số dư không đủ để trừ chừng này credit.",
     "IDEMPOTENCY_KEY_REUSED": "Yêu cầu này đã được gửi với nội dung khác. Mở lại form rồi thử lại.",
     "PAYOUT_TOO_SMALL": "Số tiền rút nhỏ hơn mức tối thiểu.",
-    "INSUFFICIENT_AI_REVENUE": "Doanh thu AI không đủ cho yêu cầu này.",
-    "AI_REVENUE_NOT_FOUND": "Trung tâm này không có doanh thu AI.",
     "DELTA_ZERO": "Số credit cộng hoặc trừ phải khác 0.",
     "SETTING_INVALID": "Giá trị không hợp lệ.",
     "SETTING_NOT_FOUND": "Không có cài đặt này.",
@@ -60,7 +60,7 @@
     "CODE_BATCH_NOT_FOUND": "Không tìm thấy lô mã.",
     "COURSE_NOT_FOUND": "Không tìm thấy khoá học.",
     "BATCH_TOO_LARGE": "Số mã vượt giới hạn của một lô.",
-    "INVALID_DURATION": "Thời hạn mã phải là 3, 6 hoặc 12 tháng.",
+    "INVALID_DURATION": "Thời hạn mã phải là 1, 3, 6, 9 hoặc 12 tháng.",
     "CODE_ISSUING_BLOCKED": "Trung tâm chưa nạp đủ mức tối thiểu nên tạm thời không tạo được mã.",
     "EXPORT_BUSY": "Hệ thống đang dựng một file PDF khác. Hãy thử lại sau ít phút.",
     "EXPORT_TOO_LARGE": "Lô quá lớn để in một file PDF. Hãy tải Excel.",
@@ -218,7 +218,11 @@
     "EXAM_CONFIG_INVALID": "Cấu hình đề thi chưa hợp lệ. Kiểm tra giờ các phần và bảng quy đổi điểm.",
     "EXAM_CONFIG_MISMATCH": "Các phần có giờ hoặc bảng quy đổi chưa khớp với các phần của bài tập trong đề.",
     "WRITING_NOT_FOUND": "Không tìm thấy bài viết cần chấm.",
-    "GRADE_INVALID": "Điểm hoặc nhận xét không hợp lệ cho thang của đề."
+    "GRADE_INVALID": "Điểm hoặc nhận xét không hợp lệ cho thang của đề.",
+    "SLUG_UNAVAILABLE": "Chưa tạo được địa chỉ cho trung tâm. Thử lại sau ít phút.",
+    "INVALID_COUNTRY": "Quốc gia không hợp lệ.",
+    "INVALID_LOCALE": "Ngôn ngữ chưa được hỗ trợ.",
+    "BILLING_COUNTRY_LOCKED": "Còn đơn nạp chờ thanh toán. Chờ đơn hoàn tất rồi đổi quốc gia."
   },
   "platform": {
     "title": "Moov App",
@@ -252,16 +256,10 @@
       "title": "Đăng ký trung tâm",
       "subtitle": "Mất khoảng 2 phút. Chúng tôi gửi link đặt mật khẩu qua email.",
       "centerName": "Tên trung tâm",
-      "slug": "Địa chỉ app của trung tâm",
-      "slugHint": "Học sinh mở app ở {address}. Chữ thường không dấu, số, gạch ngang; 3 đến 40 ký tự.",
-      "slugRules": "Chữ thường không dấu, số, gạch ngang; 3 đến 40 ký tự. Đây là địa chỉ học sinh mở app.",
       "ownerName": "Họ tên người phụ trách",
       "ownerEmail": "Email đăng nhập",
       "ownerEmailHint": "Link đặt mật khẩu gửi về email này.",
       "submit": "Tạo trung tâm",
-      "locale": "Ngôn ngữ app học sinh",
-      "locale_vi": "Tiếng Việt",
-      "locale_en": "English",
       "termsBefore": "Tôi đồng ý với",
       "termsLink": "Điều khoản sử dụng",
       "termsAnd": "và",
@@ -277,7 +275,12 @@
         "openMail": "Mở hộp thư",
         "wrongEmail": "Nhập sai email?",
         "registerAgain": "Đăng ký lại"
-      }
+      },
+      "country": "Quốc gia của trung tâm",
+      "countryHint": "Ở Việt Nam thanh toán VNPAY bằng VND, nước khác thanh toán PayPal bằng USD. Ngôn ngữ app học sinh đi theo nước; đổi được sau ở mục Thương hiệu.",
+      "addressNote": "Địa chỉ app được tạo từ tên trung tâm.",
+      "payVn": "Bạn sẽ thanh toán bằng VNPAY, đơn vị VND (25.000đ cho 1 credit).",
+      "payOther": "Bạn sẽ thanh toán bằng PayPal, đơn vị USD (1 USD cho 1 credit)."
     },
     "forgot": {
       "title": "Quên mật khẩu",
@@ -1658,7 +1661,6 @@
       "overview": "Tổng quan",
       "centers": "Trung tâm",
       "topups": "Đơn nạp",
-      "aiRevenue": "Doanh thu AI",
       "worlds": "Thế giới",
       "settings": "Cài đặt",
       "auditLog": "Nhật ký thao tác",
@@ -1666,68 +1668,6 @@
       "menu": "Mở menu",
       "close": "Đóng menu",
       "arena": "Đấu trường"
-    },
-    "aiRevenue": {
-      "title": "Doanh thu AI",
-      "subtitle": "Tiền phụ huynh nạp AI Credit, chia giữa trung tâm và Moov. Moov chuyển khoản tay cho các yêu cầu rút của trung tâm.",
-      "kpi": {
-        "moovThisMonth": "Phần Moov tháng này",
-        "grossThisMonth": "Tổng thu: {gross}",
-        "centersShare": "Phần trung tâm tháng này",
-        "thisMonth": "Theo tháng hiện tại",
-        "owed": "Moov còn nợ trung tâm",
-        "owedHint": "Tổng số dư doanh thu AI của mọi trung tâm",
-        "pending": "Đang chờ chuyển khoản",
-        "pendingCount": "{count} yêu cầu"
-      },
-      "months": {
-        "title": "Theo tháng",
-        "month": "Tháng",
-        "orders": "Đơn",
-        "credits": "Credit bán",
-        "gross": "Tổng thu",
-        "center": "Trung tâm",
-        "moov": "Moov"
-      },
-      "payouts": "Yêu cầu rút tiền",
-      "filterLabel": "Lọc theo trạng thái",
-      "status": {
-        "PENDING": "Chờ chuyển",
-        "PAID": "Đã chuyển",
-        "REJECTED": "Đã từ chối"
-      },
-      "empty": "Không có yêu cầu nào ở trạng thái này.",
-      "paging": "Trang của yêu cầu rút tiền",
-      "prev": "Trang trước",
-      "next": "Trang sau",
-      "page": "Trang {page}/{pages}",
-      "bank": "Ngân hàng",
-      "accountNumber": "Số tài khoản",
-      "accountName": "Chủ tài khoản",
-      "requestedAt": "Gửi lúc",
-      "resolvedAt": "Xử lý lúc",
-      "note": "Ghi chú",
-      "markPaid": "Đã chuyển khoản",
-      "reject": "Từ chối",
-      "dialog": {
-        "cancel": "Huỷ",
-        "paid": {
-          "title": "Xác nhận đã chuyển khoản",
-          "description": "Bạn đã chuyển {amount} cho {center}? Yêu cầu sẽ chuyển sang Đã chuyển và không đổi lại được.",
-          "note": "Ghi chú (tuỳ chọn, mã giao dịch)",
-          "submit": "Đã chuyển khoản",
-          "done": "Đã ghi chuyển {amount} cho {center}."
-        },
-        "reject": {
-          "title": "Từ chối yêu cầu rút tiền",
-          "description": "{amount} sẽ hoàn về ví doanh thu AI của {center}.",
-          "reason": "Lý do (bắt buộc)",
-          "hint": "Trung tâm thấy lý do này.",
-          "tooShort": "Nhập ít nhất 3 ký tự (không tính khoảng trắng đầu cuối).",
-          "submit": "Từ chối và hoàn tiền",
-          "done": "Đã từ chối và hoàn {amount} cho {center}."
-        }
-      }
     },
     "worlds": {
       "title": "Thư viện thế giới",
@@ -2055,13 +1995,10 @@
         "costCodeDebug": "Giá một lần AI tìm lỗi mã (AI Credit)"
       },
       "aiRevenue": {
-        "title": "Gói AI Credit và chia doanh thu",
-        "hint": "Các gói phụ huynh mua, phần trung tâm được chia, mức rút tối thiểu. Đơn đã tạo giữ giá và tỉ lệ lúc tạo.",
+        "title": "Gói AI Credit",
+        "hint": "Các gói phụ huynh mua và thời gian sống của link trả tiền. Đơn đã tạo giữ giá lúc tạo. Moov giữ 100% tiền nạp.",
         "packs": "Các gói bán",
         "packsHint": "Mỗi dòng một gói: số credit rồi số tiền (đồng), ví dụ 300 219000. Tối đa 10 gói, không trùng số credit.",
-        "sharePercent": "Phần trung tâm được chia (%)",
-        "sharePercentHint": "Phần còn lại là của Moov.",
-        "payoutMin": "Mức rút tối thiểu (đồng)",
         "linkHours": "Link trả tiền dùng được (giờ)",
         "linkHoursHint": "Link con gửi cho bố mẹ hết hạn sau chừng này."
       },
@@ -2435,7 +2372,13 @@
         "label": "Hiện bảng xếp hạng tuần trong app học sinh",
         "on": "Đang bật: học sinh có biệt danh thấy bảng xếp hạng.",
         "off": "Đang tắt: app học sinh không có mục Xếp hạng."
-      }
+      },
+      "locale": "Ngôn ngữ app học sinh",
+      "locale_vi": "Tiếng Việt",
+      "locale_en": "English",
+      "localeHint": "Học sinh chưa tự chọn thì thấy app bằng ngôn ngữ này.",
+      "country": "Quốc gia thanh toán",
+      "countryHint": "Việt Nam thanh toán VNPAY bằng VND (25.000đ cho 1 credit); nước khác thanh toán PayPal bằng USD (1 USD cho 1 credit). Chưa đổi được khi còn đơn nạp chờ thanh toán."
     },
     "metaTitle": "{name} · Quản trị",
     "courses": {
@@ -3387,63 +3330,6 @@
       "exportExpired": "File đã hết hạn. Xuất lại để có file mới."
     },
     "wallet": {
-      "aiRevenue": {
-        "title": "Ví doanh thu AI ({percent}%)",
-        "earned": "Đã nhận tổng cộng:",
-        "pending": "Đang chờ Moov chuyển:",
-        "note": "Khi phụ huynh nạp AI Credit cho con ở app của trung tâm, trung tâm nhận {percent}% số tiền. Tiền này tính bằng đồng, không phải credit.",
-        "payout": "Rút tiền",
-        "convert": "Đổi sang Pass Code",
-        "rates": "Rút tối thiểu {min} · 1 credit = {rate} · đổi được tối đa {credits} credit",
-        "ledger": "Sổ doanh thu AI",
-        "empty": "Chưa có doanh thu. Khi phụ huynh nạp AI Credit cho con, trung tâm nhận {percent}%.",
-        "paging": "Trang của sổ doanh thu AI",
-        "prev": "Trang trước",
-        "next": "Trang sau",
-        "page": "Trang {page}/{pages}",
-        "after": "Số dư sau: {balance}",
-        "retry": "Thử lại",
-        "kind": {
-          "SHARE": "Phần chia từ AI Credit",
-          "PAYOUT": "Rút tiền",
-          "PAYOUT_REFUND": "Hoàn tiền rút bị từ chối",
-          "CONVERT": "Đổi sang credit",
-          "ADJUST": "Moov điều chỉnh"
-        },
-        "payouts": "Yêu cầu rút tiền gần đây",
-        "status": {
-          "PENDING": "Chờ Moov chuyển",
-          "PAID": "Đã chuyển",
-          "REJECTED": "Bị từ chối"
-        },
-        "rejectedNote": "Lý do: {note}. Tiền đã hoàn về ví",
-        "convertDialog": {
-          "title": "Đổi doanh thu sang credit",
-          "description": "Đổi theo giá nạp: 1 credit = {rate}. Credit vào ví tạo mã ngay.",
-          "credits": "Số credit muốn đổi",
-          "hint": "Tối đa {max} credit với số dư hiện tại.",
-          "invalid": "Nhập số nguyên từ 1 đến {max}.",
-          "cost": "Trừ {amount} khỏi doanh thu AI",
-          "submit": "Đổi sang credit",
-          "cancel": "Huỷ",
-          "done": "Đã đổi {credits} credit vào ví."
-        },
-        "payoutDialog": {
-          "title": "Rút tiền doanh thu AI",
-          "description": "Moov chuyển khoản vào tài khoản ngân hàng của trung tâm. Số tiền bị trừ khỏi ví ngay; nếu Moov từ chối thì được hoàn lại.",
-          "hint": "Kiểm tra kỹ tên và số tài khoản: Moov chuyển đúng theo thông tin này.",
-          "amount": "Số tiền muốn rút",
-          "amountHint": "Từ {min} đến {max}.",
-          "amountInvalid": "Nhập số tiền từ {min} đến {max}.",
-          "bankName": "Ngân hàng",
-          "accountNumber": "Số tài khoản",
-          "accountNumberHint": "6 đến 30 chữ số hoặc chữ cái, không dấu cách.",
-          "accountName": "Tên chủ tài khoản",
-          "submit": "Gửi yêu cầu rút",
-          "cancel": "Huỷ",
-          "done": "Đã gửi yêu cầu rút {amount}. Moov sẽ chuyển khoản và cập nhật trạng thái ở đây."
-        }
-      },
       "title": "Ví & Thanh toán",
       "subtitle": "Credit dùng để tạo mã kích hoạt. Trung tâm tự định giá bán mã cho phụ huynh và giữ toàn bộ tiền bán.",
       "balanceTitle": "Ví credit (tạo mã)",
@@ -4015,7 +3901,7 @@
       "faq1Q": "Mua mã thẻ ở đâu, giá bao nhiêu?",
       "faq1A": "Phụ huynh nhận mã trực tiếp từ trung tâm của con: thẻ in có QR hoặc email. Giá do từng trung tâm đặt.",
       "faq2Q": "Mã dùng được bao lâu?",
-      "faq2A": "3, 6 hoặc 12 tháng, tuỳ trung tâm chọn. Hết hạn thì nhập mã mới cùng khoá, tiến độ và điểm giữ nguyên.",
+      "faq2A": "1, 3, 6, 9 hoặc 12 tháng, tuỳ trung tâm chọn. Hết hạn thì nhập mã mới cùng khoá, tiến độ và điểm giữ nguyên.",
       "faq3Q": "Một tài khoản học được trên mấy máy?",
       "faq3A": "Tối đa 2 thiết bị, mỗi lúc một máy học. Điện thoại và laptop tính là hai thiết bị. Đổi máy thì xoá máy cũ trong mục Thiết bị, hoặc nhờ trung tâm đặt lại.",
       "faq4Q": "Làm mất thẻ thì sao?",
@@ -4143,7 +4029,7 @@
       "step1Title": "Nạp credit",
       "step1Body": "Thanh toán qua VNPAY, credit cộng vào ví ngay. PayPal cho trung tâm ngoài Việt Nam.",
       "step2Title": "Tạo mã, in thẻ QR",
-      "step2Body": "Chọn khoá, số mã, thời hạn 3, 6 hoặc 12 tháng. Tải PDF thẻ in, Excel, hoặc gửi email cho phụ huynh.",
+      "step2Body": "Chọn khoá, số mã, thời hạn 1, 3, 6, 9 hoặc 12 tháng. Tải PDF thẻ in, Excel, hoặc gửi email cho phụ huynh.",
       "step3Title": "Học sinh quét và học",
       "step3Body": "Quét QR, đăng nhập bằng mã OTP, vào thẳng thế giới của khoá. Tiến độ giữ nguyên khi gia hạn.",
       "pricingTitle": "Trả theo số mã, không phí tháng",
@@ -4185,7 +4071,7 @@
       "faq5Q": "Ai xem được dữ liệu học sinh?",
       "faq5A": "Chỉ chủ trung tâm và giáo viên của trung tâm đó. Email học sinh được mã hoá và chỉ hiện dạng che.",
       "faq6Q": "Mã kích hoạt dùng được bao lâu?",
-      "faq6A": "3, 6 hoặc 12 tháng (mặc định 12), tính từ lúc kích hoạt hoặc từ ngày cấp, chọn khi tạo lô. Mã chưa dùng của lô tính từ lúc kích hoạt không hết hạn.",
+      "faq6A": "1, 3, 6, 9 hoặc 12 tháng (mặc định 12), tính từ lúc kích hoạt hoặc từ ngày cấp, chọn khi tạo lô. Mã chưa dùng của lô tính từ lúc kích hoạt không hết hạn.",
       "featGroup1": "Soạn bài",
       "featGroup2": "Phát mã cho phụ huynh",
       "featGroup3": "Vận hành trung tâm",
@@ -4433,7 +4319,7 @@
         "s1Title": "1. Moov App là gì",
         "s1Body": "Moov App là nền tảng để trung tâm tự tạo app học cho học sinh. Moov Park Holdings (Moov) vận hành nền tảng; bài học trong app do từng trung tâm soạn và chịu trách nhiệm về nội dung của mình. Kho giáo trình của Moov do Moov soạn.",
         "s2Title": "2. Tài khoản và mã thẻ",
-        "s2Body": "Học sinh đăng nhập bằng mã OTP gửi về email, không cần mật khẩu.\n\nMỗi mã thẻ do trung tâm phát và mở một khoá học trong thời hạn trung tâm chọn khi tạo lô (3, 6 hoặc 12 tháng). Mã đã kích hoạt gắn với tài khoản của học sinh. Hết hạn thì nhập mã mới của cùng khoá học để học tiếp, tiến độ và điểm được giữ nguyên.",
+        "s2Body": "Học sinh đăng nhập bằng mã OTP gửi về email, không cần mật khẩu.\n\nMỗi mã thẻ do trung tâm phát và mở một khoá học trong thời hạn trung tâm chọn khi tạo lô (1, 3, 6, 9 hoặc 12 tháng). Mã đã kích hoạt gắn với tài khoản của học sinh. Hết hạn thì nhập mã mới của cùng khoá học để học tiếp, tiến độ và điểm được giữ nguyên.",
         "s3Title": "3. Thiết bị",
         "s3Body": "Mỗi tài khoản dùng tối đa 2 thiết bị, mỗi lúc một máy đang học. Học sinh có thể xoá thiết bị cũ trong app (có giới hạn số lần mỗi năm) hoặc nhờ trung tâm đặt lại. Không chia sẻ tài khoản cho người khác.",
         "s4Title": "4. Quy tắc sử dụng",
@@ -4515,7 +4401,7 @@
       "typesLead": "Mỗi dạng bài là một mini-game cho học sinh, có ô soạn riêng cho giáo viên. Đáp án chấm trên máy chủ.",
       "codesTitle": "Phát mã, in thẻ QR trong vài phút",
       "codesLead": "Mỗi mã mở một khoá học cho một học sinh. Trung tâm tự định giá bán cho phụ huynh.",
-      "codes1": "Chọn khoá, số mã và thời hạn 3, 6 hoặc 12 tháng",
+      "codes1": "Chọn khoá, số mã và thời hạn 1, 3, 6, 9 hoặc 12 tháng",
       "codes2": "Tải PDF thẻ in (10 thẻ mỗi trang A4, có QR) hoặc file Excel",
       "codes3": "Mã chưa dùng huỷ được, hoàn đủ credit",
       "codes4": "Gửi mã thẳng tới email phụ huynh",

@@ -28,6 +28,30 @@ function display(code: string): string {
   return code.replace(/(.{4})(?=.)/g, '$1-');
 }
 
+test('thời hạn mã có 1, 3, 6, 9, 12 tháng và mỗi mã vẫn 1 credit', async ({ page, isMobile }) => {
+  const center = await ownerOfNewCenter(page);
+  grantCredits(center.slug, 5);
+  await openNav(page, isMobile, 'Khoá học');
+  await page.getByLabel('Tên khoá học').fill('Khoá thời hạn');
+  await page.getByRole('button', { name: 'Tạo', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Khoá thời hạn' })).toBeVisible();
+
+  await openNav(page, isMobile, 'Mã kích hoạt');
+  await page.getByRole('button', { name: 'Tạo lô mã' }).click();
+  await page.getByRole('button', { name: 'Tiếp tục' }).click();
+  await page.getByLabel('Số mã', { exact: true }).fill('2');
+  await page.getByRole('button', { name: 'Tiếp tục' }).click();
+
+  // Năm mức thời hạn, mỗi mức ghi giá 1 credit mỗi mã.
+  for (const months of [1, 3, 6, 9, 12]) await expect(page.getByText(`${months} tháng`, { exact: true })).toBeVisible();
+  await expect(page.getByText('2 tháng', { exact: true })).toHaveCount(0);
+  await page.getByText('1 tháng', { exact: true }).click();
+  await page.getByRole('button', { name: 'Tiếp tục' }).click();
+  await expect(page.getByText('−2 credit')).toBeVisible();
+  await page.getByRole('button', { name: 'Tạo 2 mã' }).click();
+  await expect(page.getByText('Đã tạo lô #0001')).toBeVisible();
+});
+
 test('tạo khoá và lô mã, tải Excel và PDF thẻ in, huỷ một mã; học sinh mở link QR, đăng nhập OTP, kích hoạt', async ({ page, browser, isMobile }) => {
   const center = await ownerOfNewCenter(page);
   grantCredits(center.slug, 20);
@@ -67,7 +91,7 @@ test('tạo khoá và lô mã, tải Excel và PDF thẻ in, huỷ một mã; h�
   // Tải file: có tên và đuôi đúng; lỗi sẽ hiện thành câu báo lỗi chứ không phải trang JSON.
   const excel = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Tải Excel' }).click();
-  expect((await excel).suggestedFilename()).toMatch(/^ma-kich-hoat-e2e.*\.xlsx$/);
+  expect((await excel).suggestedFilename()).toMatch(new RegExp(`^ma-kich-hoat-${center.slug}.*\\.xlsx$`));
   // Thẻ in: mở trang xem trước và tuỳ chọn (Figma V5-09), rồi tải PDF ở đó.
   await page.getByRole('link', { name: /Thẻ in PDF/ }).click();
   await expect(page.getByRole('heading', { name: /^Thẻ in · Lô/ })).toBeVisible();

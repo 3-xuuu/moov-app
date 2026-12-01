@@ -11,6 +11,9 @@ import { SettingsRow } from '@/shared/ui/SettingsRow';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
+/** Thời hạn mã có giá (C1): đúng 5 khoá của setting `code.credit_cost` (`SettingValidator`). */
+const CREDIT_MONTHS = ['1', '3', '6', '9', '12'] as const;
+
 type Setting = components['schemas']['Setting'];
 type Values = Record<string, unknown>;
 
@@ -72,16 +75,16 @@ export function SettingsScreen() {
                   [
                     'code.credit_cost',
                     Object.fromEntries(
-                      (['OWN', 'LIBRARY'] as const).map((source) => [source, Object.fromEntries(['3', '6', '12'].map((m) => [m, int(form, `${source}-${m}`)]))]),
+                      (['OWN', 'LIBRARY'] as const).map((source) => [source, Object.fromEntries(CREDIT_MONTHS.map((m) => [m, int(form, `${source}-${m}`)]))]),
                     ),
                   ],
                 ]}
               >
                 <div className="grid gap-4">
                   {(['OWN', 'LIBRARY'] as const).map((source) => (
-                    <fieldset key={source} className="grid grid-cols-3 gap-3">
-                      <legend className="col-span-3 mb-2 text-sm font-medium">{t(`codeCost.${source}`)}</legend>
-                      {['3', '6', '12'].map((months) => (
+                    <fieldset key={source} className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                      <legend className="col-span-full mb-2 text-sm font-medium">{t(`codeCost.${source}`)}</legend>
+                      {CREDIT_MONTHS.map((months) => (
                         <TextField
                           key={months}
                           label={t('codeCost.months', { months })}
@@ -211,18 +214,14 @@ export function SettingsScreen() {
 
             <SettingsRow title={t('aiRevenue.title')} hint={t('aiRevenue.hint')}>
               <SettingForm
-                updatedAt={updatedAt('ai.packs', 'ai.center_share_percent', 'ai.payout_min_vnd', 'ai.pay_link_hours')}
+                updatedAt={updatedAt('ai.packs', 'ai.pay_link_hours')}
                 save={(form) => [
                   ['ai.packs', parsePacks(String(form.get('packs') ?? ''))],
-                  ['ai.center_share_percent', int(form, 'sharePercent')],
-                  ['ai.payout_min_vnd', int(form, 'payoutMin')],
                   ['ai.pay_link_hours', int(form, 'linkHours')],
                 ]}
               >
                 <PacksField defaultValue={packsText(value('ai.packs'))} />
                 <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                  <TextField label={t('aiRevenue.sharePercent')} hint={t('aiRevenue.sharePercentHint')} name="sharePercent" type="number" inputMode="numeric" min={0} max={100} step={1} required defaultValue={asInt(value('ai.center_share_percent'))} className="num" />
-                  <TextField label={t('aiRevenue.payoutMin')} name="payoutMin" type="number" inputMode="numeric" min={1000} max={1_000_000_000} step={1} required defaultValue={asInt(value('ai.payout_min_vnd'))} className="num" />
                   <TextField label={t('aiRevenue.linkHours')} hint={t('aiRevenue.linkHoursHint')} name="linkHours" type="number" inputMode="numeric" min={1} max={720} step={1} required defaultValue={asInt(value('ai.pay_link_hours'))} className="num" />
                 </div>
               </SettingForm>

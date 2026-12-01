@@ -290,7 +290,7 @@ class CodeExportWriter {
             return english ? "Valid until the end of " + date + "." : "Dùng được đến hết ngày " + date + ".";
         }
         return english
-                ? "Valid for " + batch.durationMonths() + " months from activation."
+                ? "Valid for " + batch.durationMonths() + (batch.durationMonths() == 1 ? " month" : " months") + " from activation."
                 : "Hạn dùng " + batch.durationMonths() + " tháng kể từ khi kích hoạt.";
     }
 

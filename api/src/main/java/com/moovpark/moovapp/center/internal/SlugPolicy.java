@@ -20,6 +20,10 @@ final class SlugPolicy {
     private SlugPolicy() {
     }
 
+    static boolean isReserved(String slug) {
+        return RESERVED.contains(slug);
+    }
+
     /** @return slug đã chuẩn hoá (bỏ khoảng trắng, chữ thường) */
     static String validate(String input) {
         String slug = input.trim().toLowerCase(Locale.ROOT);

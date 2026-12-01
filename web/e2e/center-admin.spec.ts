@@ -139,6 +139,32 @@ test('chủ trung tâm đổi tên app, màu và logo; trang công khai và menu
   await expect(page.getByText('Bee English', { exact: true }).filter({ visible: true }).first()).toBeVisible();
 });
 
+test('chủ trung tâm đổi ngôn ngữ app và quốc gia thanh toán; app đổi theo ngôn ngữ của trung tâm', async ({ page, request, isMobile }) => {
+  const center = await ownerOfNewCenter(page);
+  await openNav(page, isMobile, 'Thương hiệu');
+  // Đăng ký ở Việt Nam: app bằng tiếng Việt, thanh toán VNPAY.
+  await expect(page.getByLabel('Quốc gia thanh toán')).toHaveValue('VN');
+  await expect(page.getByRole('radio', { name: 'Tiếng Việt' })).toHaveAttribute('aria-checked', 'true');
+
+  await page.getByRole('radio', { name: 'English' }).click();
+  await page.getByLabel('Quốc gia thanh toán').selectOption('SG');
+  await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(page.getByText('Đã lưu thay đổi.')).toBeVisible();
+
+  const body = await (await request.get(`http://${center.slug}.app.localhost:3000/api/public/centers/current`)).json();
+  expect(body.locale).toBe('en');
+
+  // Trang công khai của trung tâm (host trung tâm, chưa có cookie ngôn ngữ) đã bằng tiếng Anh, theo ngôn ngữ của trung tâm.
+  const visitor = await (await page.context().browser()!.newContext({ locale: 'vi-VN' })).newPage();
+  await visitor.goto(`http://${center.slug}.app.localhost:3000/`);
+  await expect(visitor.getByRole('button', { name: 'Send code' })).toBeVisible();
+  await visitor.context().close();
+
+  await page.reload();
+  await expect(page.getByLabel('Billing country')).toHaveValue('SG');
+  await expect(page.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'true');
+});
+
 test('ảnh không phải PNG hoặc JPG bị từ chối với một câu rõ ràng', async ({ page, isMobile }) => {
   await ownerOfNewCenter(page);
   await openNav(page, isMobile, 'Thương hiệu');

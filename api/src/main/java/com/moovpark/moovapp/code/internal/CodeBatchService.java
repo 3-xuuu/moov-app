@@ -44,7 +44,7 @@ class CodeBatchService {
     static final String STATUS_EXPIRED = "EXPIRED";
 
     /** Câu 7, 8. Cũng là các mốc của setting {@code code.credit_cost} và {@code ck_code_batches_duration}. */
-    private static final Set<Integer> DURATIONS = Set.of(3, 6, 12);
+    private static final Set<Integer> DURATIONS = Set.of(1, 3, 6, 9, 12);
 
     record NewBatch(UUID courseId, int quantity, int durationMonths, String validityFrom, String label, UUID requestId) {
     }
@@ -158,7 +158,7 @@ class CodeBatchService {
         CourseCatalog.Course course = catalog.findUsable(centerId, request.courseId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học."));
         if (!DURATIONS.contains(request.durationMonths())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_DURATION", "Thời hạn mã là 3, 6 hoặc 12 tháng.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_DURATION", "Thời hạn mã là 1, 3, 6, 9 hoặc 12 tháng.");
         }
         int maxPerBatch = settings.getInt("code.max_per_batch");
         if (request.quantity() > maxPerBatch) {
@@ -211,7 +211,7 @@ class CodeBatchService {
     private int creditPerCode(String source, int durationMonths) {
         JsonNode cost = settings.get("code.credit_cost").path(source).path(String.valueOf(durationMonths));
         if (!cost.isIntegralNumber()) {
-            // SettingValidator đảm bảo đủ nguồn và mốc 3/6/12: thiếu là setting hỏng, không phải lỗi người dùng.
+            // SettingValidator đảm bảo đủ nguồn và mốc 1/3/6/9/12: thiếu là setting hỏng, không phải lỗi người dùng.
             throw new IllegalStateException("code.credit_cost thiếu " + source + "." + durationMonths);
         }
         return cost.intValue();

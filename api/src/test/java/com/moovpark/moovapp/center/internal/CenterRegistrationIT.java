@@ -52,7 +52,7 @@ class CenterRegistrationIT {
 
     @Test
     void registrationCreatesCenterOwnerTokenAndWelcomeEmailTogether() throws Exception {
-        register("Anh Ngữ Bee", "anh-ngu-bee", "Owner@Example.com ", true)
+        register("Anh Ngữ Bee", "Owner@Example.com ", true)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.slug").value("anh-ngu-bee"))
                 .andExpect(jsonPath("$.adminUrl").value("https://anh-ngu-bee.app.moovpark.com/admin"));
@@ -69,7 +69,7 @@ class CenterRegistrationIT {
 
     @Test
     void theLinkInTheEmailSetsThePasswordOnceAndThenLoginWorks() throws Exception {
-        register("Bee", "bee-center", "owner@example.com", true).andExpect(status().isCreated());
+        register("Bee", "owner@example.com", true).andExpect(status().isCreated());
         String token = tokenFromOutbox("setPasswordUrl");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM staff_tokens WHERE token_hash = ? AND purpose = 'SET_PASSWORD'", Integer.class, sha256(token)))
                 .as("DB chỉ giữ hash của token").isEqualTo(1);
@@ -86,26 +86,89 @@ class CenterRegistrationIT {
     }
 
     @Test
-    void sameSlugIsRefusedAndLeavesNothingBehind() throws Exception {
-        register("Bee", "bee-center", "owner@example.com", true).andExpect(status().isCreated());
+    void sameNameGetsNumberedSlugsInsteadOfAnError() throws Exception {
+        register("Bee", "owner@example.com", true).andExpect(status().isCreated()).andExpect(jsonPath("$.slug").value("bee"));
+        register("Bee", "second@example.com", true).andExpect(status().isCreated()).andExpect(jsonPath("$.slug").value("bee-2"))
+                .andExpect(jsonPath("$.adminUrl").value("https://bee-2.app.moovpark.com/admin"));
+        register("Bee", "third@example.com", true).andExpect(status().isCreated()).andExpect(jsonPath("$.slug").value("bee-3"));
 
-        register("Other", "bee-center", "second@example.com", true)
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SLUG_TAKEN"));
+        assertThat(jdbc.queryForList("SELECT slug FROM centers WHERE kind = 'CENTER' ORDER BY slug", String.class)).containsExactly("bee", "bee-2", "bee-3");
+    }
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM centers WHERE kind = 'CENTER'", Integer.class)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM staff_users", Integer.class)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM email_outbox", Integer.class)).isEqualTo(1);
+    @Test
+    void afterNineNumberedSlugsTheSuffixIsRandom() throws Exception {
+        for (int i = 1; i <= 9; i++) {
+            jdbc.update("INSERT INTO centers (slug, name, locale, billing_country) VALUES (?, 'x', 'vi', 'VN')", i == 1 ? "bee" : "bee-" + i);
+        }
+        String slug = com.fasterxml.jackson.databind.json.JsonMapper.builder().build().readTree(
+                register("Bee", "owner@example.com", true).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("slug").asText();
+        assertThat(slug).matches("bee-[a-z0-9]{4}");
+    }
+
+    @Test
+    void theSlugComesFromTheNameWithoutAccentsAndWithoutTheTrungTamPrefix() throws Exception {
+        register("Trung tâm Đại Học Hoa Sen", "owner@example.com", true).andExpect(jsonPath("$.slug").value("dai-hoc-hoa-sen"));
+        register("TRUNG TÂM ABC!!", "second@example.com", true).andExpect(jsonPath("$.slug").value("abc"));
+        // Phần còn lại sau tiền tố dưới 3 ký tự thì giữ tiền tố.
+        register("Trung tâm A", "third@example.com", true).andExpect(jsonPath("$.slug").value("trung-tam-a"));
+        // Tên dài bị cắt ở 30 ký tự, không để lại dấu gạch cuối.
+        String slug = com.fasterxml.jackson.databind.json.JsonMapper.builder().build().readTree(
+                register("Anh ngu quoc te Hoa Sen Vang Thanh Pho Ho Chi Minh", "fourth@example.com", true).andReturn().getResponse().getContentAsString()).get("slug").asText();
+        assertThat(slug).hasSizeLessThanOrEqualTo(CenterSlugs.MAX_BASE).doesNotEndWith("-").startsWith("anh-ngu-quoc-te");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"www", "api", "app", "admin", "cdn", "static", "mail", "moov", "help", "support", "status", "docs", "blog", "API", " Admin "})
+    void aNameThatIsAReservedWordGetsADifferentSlug(String name) throws Exception {
+        String expected = name.trim().toLowerCase(java.util.Locale.ROOT) + "-center";
+        register(name, "owner@example.com", true).andExpect(status().isCreated()).andExpect(jsonPath("$.slug").value(expected));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"日本語センター", "서울학원", "AB"})
+    void aNameWithoutLatinLettersGetsACenterSlug(String name) throws Exception {
+        String body = register(name, "owner@example.com", true).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        assertThat(body).containsPattern("\"slug\":\"center-[a-z0-9]{4}\"");
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"VN,vi", "US,en", "FR,en", "BE,en", "JP,en", "KR,en", "SG,en"})
+    void theAppLanguageFollowsTheCountry(String country, String locale) throws Exception {
+        // fr, ja, ko về en cho tới B29 (CHECK ck_centers_locale chỉ có vi và en).
+        registerIn("Bee", country, "owner@example.com").andExpect(status().isCreated());
+        assertThat(jdbc.queryForMap("SELECT locale, billing_country FROM centers WHERE kind = 'CENTER'")).containsEntry("locale", locale).containsEntry("billing_country", country);
+        assertThat(jdbc.queryForObject("SELECT locale FROM staff_users", String.class)).isEqualTo(locale);
+        assertThat(jdbc.queryForObject("SELECT locale FROM email_outbox WHERE template = 'owner-welcome'", String.class)).isEqualTo(locale);
+    }
+
+    @Test
+    void theCountryIsRequiredAndMustBeReal() throws Exception {
+        mvc.perform(post("/api/public/centers/register").header("X-Forwarded-Host", PLATFORM_HOST).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"centerName\":\"Bee\",\"ownerFullName\":\"Chu Trung Tam\",\"ownerEmail\":\"owner@example.com\",\"acceptTerms\":true}"))
+                .andExpect(status().isBadRequest());
+        registerIn("Bee", "ZZ", "owner@example.com").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_COUNTRY"));
+        registerIn("Bee", "vn", "owner@example.com").andExpect(status().isBadRequest());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM centers WHERE kind = 'CENTER'", Integer.class)).isZero();
+    }
+
+    @Test
+    void aSlugOrLocaleInTheBodyIsIgnored() throws Exception {
+        mvc.perform(post("/api/public/centers/register").header("X-Forwarded-Host", PLATFORM_HOST).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"centerName\":\"Bee\",\"slug\":\"admin\",\"locale\":\"en\",\"billingCountry\":\"VN\",\"ownerFullName\":\"Chu Trung Tam\","
+                                + "\"ownerEmail\":\"owner@example.com\",\"acceptTerms\":true}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.slug").value("bee"));
+        assertThat(jdbc.queryForObject("SELECT locale FROM centers WHERE kind = 'CENTER'", String.class)).isEqualTo("vi");
     }
 
     @Test
     void anEmailThatAlreadyHasAnAccountGetsTheSameAnswerAsANewOne() throws Exception {
-        String fresh = register("Bee", "bee-center", "owner@example.com", true).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String fresh = register("Bee", "owner@example.com", true).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
 
         // Người lạ đoán email: không biết email này đã đăng ký (không 409), và không tạo thêm gì.
-        String again = register("Other", "other-center", "OWNER@example.com", true).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String again = register("Other", "OWNER@example.com", true).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
 
-        assertThat(again).contains("\"slug\":\"other-center\"").contains("other-center.app.moovpark.com/admin");
-        assertThat(fresh).contains("\"slug\":\"bee-center\"");
+        assertThat(again).contains("\"slug\":\"other\"").contains("other.app.moovpark.com/admin");
+        assertThat(fresh).contains("\"slug\":\"bee\"");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM centers WHERE kind = 'CENTER'", Integer.class)).as("không tạo trung tâm thứ hai").isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM staff_users", Integer.class)).isEqualTo(1);
         // Chủ email thật nhận thư báo, không phải link đặt mật khẩu mới.
@@ -116,35 +179,14 @@ class CenterRegistrationIT {
     @Test
     void oneEmailCannotBeUsedToSpamSomeoneWithRegistrations() throws Exception {
         for (int i = 0; i < 3; i++) {
-            register("Bee " + i, "bee-center-" + i, "victim@example.com", true).andExpect(status().isCreated());
+            register("Bee " + i, "victim@example.com", true).andExpect(status().isCreated());
         }
-        register("Bee 4", "bee-center-4", "victim@example.com", true).andExpect(status().isTooManyRequests());
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"www", "api", "app", "admin", "cdn", "static", "mail", "moov", "help", "support", "status", "docs", "blog", "API", " Admin "})
-    void reservedSlugsAreRefused(String slug) throws Exception {
-        register("Bee", slug, "owner@example.com", true)
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SLUG_RESERVED"));
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"ab", "-bee", "bee-", "a.b", "bee center", "bee_center", "bee/../x", "đại-học", "abcdefghijabcdefghijabcdefghijabcdefghija"})
-    void malformedSlugsAreRefused(String slug) throws Exception {
-        register("Bee", slug, "owner@example.com", true)
-                .andExpect(status().is4xxClientError());
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM centers WHERE kind = 'CENTER'", Integer.class)).isZero();
-    }
-
-    @Test
-    void slugIsNormalizedToLowerCase() throws Exception {
-        register("Bee", "  Bee-Center ", "owner@example.com", true)
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.slug").value("bee-center"));
+        register("Bee 4", "victim@example.com", true).andExpect(status().isTooManyRequests());
     }
 
     @Test
     void termsMustBeAccepted() throws Exception {
-        register("Bee", "bee-center", "owner@example.com", false)
+        register("Bee", "owner@example.com", false)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.fields[0].field").value("acceptTerms"));
@@ -153,13 +195,13 @@ class CenterRegistrationIT {
 
     @Test
     void invalidEmailIsRefused() throws Exception {
-        register("Bee", "bee-center", "not-an-email", true).andExpect(status().isBadRequest());
+        register("Bee", "not-an-email", true).andExpect(status().isBadRequest());
     }
 
     @Test
     void registrationOnlyWorksOnThePlatformHost() throws Exception {
         for (String host : new String[]{"abc.app.moovpark.com", "evil.com"}) {
-            mvc.perform(registerRequest("Bee", "bee-center", "owner@example.com", true, host))
+            mvc.perform(registerRequest("Bee", "owner@example.com", true, host))
                     .andExpect(status().isNotFound());
         }
     }
@@ -167,20 +209,20 @@ class CenterRegistrationIT {
     @Test
     void registrationNeedsAnAllowedOrigin() throws Exception {
         mvc.perform(post("/api/public/centers/register").header("X-Forwarded-Host", PLATFORM_HOST)
-                        .contentType(MediaType.APPLICATION_JSON).content(json("Bee", "bee-center", "owner@example.com", true)))
+                        .contentType(MediaType.APPLICATION_JSON).content(json("Bee", "VN", "owner@example.com", true)))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ORIGIN_NOT_ALLOWED"));
     }
 
     @Test
     void sixthRegistrationFromTheSameIpWithinAnHourIsThrottled() throws Exception {
         for (int i = 0; i < 5; i++) {
-            register("Bee " + i, "bee-center-" + i, "owner" + i + "@example.com", true).andExpect(status().isCreated());
+            register("Bee " + i, "owner" + i + "@example.com", true).andExpect(status().isCreated());
         }
 
-        register("Bee 6", "bee-center-6", "owner6@example.com", true)
+        register("Bee 6", "owner6@example.com", true)
                 .andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("RATE_LIMITED"));
         // IP khác vẫn đăng ký được
-        mvc.perform(registerRequest("Bee 7", "bee-center-7", "owner7@example.com", true, PLATFORM_HOST).header("X-Client-IP", "203.0.113.9"))
+        mvc.perform(registerRequest("Bee 7", "owner7@example.com", true, PLATFORM_HOST).header("X-Client-IP", "203.0.113.9"))
                 .andExpect(status().isCreated());
     }
 
@@ -190,11 +232,11 @@ class CenterRegistrationIT {
         String[] names = {"Moov: tài khoản bị khoá, gọi 0901234567", "Vào http://evil.example ngay", "a".repeat(81), "x"};
         for (int i = 0; i < names.length; i++) {
             // Mỗi lần một email: đăng ký tối đa 3 lần/ngày mỗi email, kể cả lần bị từ chối.
-            register(names[i], "decoy-center", "decoy" + i + "@example.com", true).andExpect(status().isBadRequest())
+            register(names[i], "decoy" + i + "@example.com", true).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("CENTER_NAME_INVALID"));
         }
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM centers WHERE slug = 'decoy-center'", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM centers WHERE kind = 'CENTER'", Long.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM staff_users WHERE email LIKE 'decoy%@example.com'", Long.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM email_outbox", Long.class)).isZero();
     }
@@ -203,46 +245,51 @@ class CenterRegistrationIT {
     @Test
     void aDeceptiveOwnerNameIsRefused() throws Exception {
         for (String owner : new String[] {"Moov Security: gọi 0901234567", "owner@example.com", "x"}) {
-            mvc.perform(registerRequest("Trung tâm Hoa Sen", "owner-name-center", "owner-name@example.com", true, PLATFORM_HOST)
-                            .content(json("Trung tâm Hoa Sen", "owner-name-center", "owner-name@example.com", true).replace("Chu Trung Tam", owner)))
+            mvc.perform(registerRequest("Trung tâm Hoa Sen", "owner-name@example.com", true, PLATFORM_HOST)
+                            .content(json("Trung tâm Hoa Sen", "VN", "owner-name@example.com", true).replace("Chu Trung Tam", owner)))
                     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("PERSON_NAME_INVALID"));
         }
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM centers WHERE slug = 'owner-name-center'", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM centers WHERE kind = 'CENTER'", Long.class)).isZero();
     }
 
     /** Lượt bị từ chối vì tên không tốn hạn mức đăng ký (5 lần/giờ/IP, 3 lần/ngày/email): gõ nhầm tên không khoá người dùng. */
     @Test
     void aNameRejectedBeforeTheLimitersDoesNotUseUpTheRegistrationAttempts() throws Exception {
         for (int i = 0; i < 8; i++) {
-            register("Gọi 090123456" + i, "retry-center", "retry@example.com", true).andExpect(status().isBadRequest())
+            register("Gọi 090123456" + i, "retry@example.com", true).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("CENTER_NAME_INVALID"));
         }
 
-        register("Trung tâm Hoa Sen", "retry-center", "retry@example.com", true).andExpect(status().isCreated());
+        register("Trung tâm Hoa Sen", "retry@example.com", true).andExpect(status().isCreated());
     }
 
     @Test
     void theNameIsStoredTrimmed() throws Exception {
-        register("  Trung tâm Hoa Sen  ", "hoa-sen", "hoa-sen@example.com", true).andExpect(status().isCreated());
+        register("  Trung tâm Hoa Sen  ", "hoa-sen@example.com", true).andExpect(status().isCreated());
 
         assertThat(jdbc.queryForObject("SELECT name FROM centers WHERE slug = 'hoa-sen'", String.class)).isEqualTo("Trung tâm Hoa Sen");
     }
 
     // ── helpers ───────────────────────────────────────────────────────────────
 
-    private ResultActions register(String name, String slug, String email, boolean terms) throws Exception {
-        return mvc.perform(registerRequest(name, slug, email, terms, PLATFORM_HOST));
+    private ResultActions register(String name, String email, boolean terms) throws Exception {
+        return mvc.perform(registerRequest(name, email, terms, PLATFORM_HOST));
     }
 
-    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder registerRequest(
-            String name, String slug, String email, boolean terms, String host) {
+    private ResultActions registerIn(String name, String country, String email) throws Exception {
+        return mvc.perform(post("/api/public/centers/register").header("X-Forwarded-Host", PLATFORM_HOST).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content(json(name, country, email, true)));
+    }
+
+    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder registerRequest(
+            String name, String email, boolean terms, String host) {
         return post("/api/public/centers/register").header("X-Forwarded-Host", host).header("Origin", ORIGIN)
-                .contentType(MediaType.APPLICATION_JSON).content(json(name, slug, email, terms));
+                .contentType(MediaType.APPLICATION_JSON).content(json(name, "VN", email, terms));
     }
 
-    private static String json(String name, String slug, String email, boolean terms) {
-        return "{\"centerName\":\"%s\",\"slug\":\"%s\",\"ownerFullName\":\"Chu Trung Tam\",\"ownerEmail\":\"%s\",\"acceptTerms\":%s}"
-                .formatted(name, slug, email, terms);
+    private static String json(String name, String country, String email, boolean terms) {
+        return "{\"centerName\":\"%s\",\"billingCountry\":\"%s\",\"ownerFullName\":\"Chu Trung Tam\",\"ownerEmail\":\"%s\",\"acceptTerms\":%s}"
+                .formatted(name, country, email, terms);
     }
 
     private ResultActions login(String email, String password) throws Exception {

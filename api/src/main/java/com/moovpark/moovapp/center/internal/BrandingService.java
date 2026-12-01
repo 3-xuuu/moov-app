@@ -27,7 +27,7 @@ class BrandingService {
     static final String LOGO_FILE = "logo.png";
 
     /** Giá trị riêng của trung tâm; null = chưa đặt (app dùng tên trung tâm, màu mặc định, không có logo). */
-    record Branding(String appName, String primaryColor, String logoUrl, String billingCountry) {
+    record Branding(String appName, String primaryColor, String logoUrl, String billingCountry, String locale) {
     }
 
     private final JdbcClient jdbc;
@@ -45,15 +45,15 @@ class BrandingService {
     }
 
     Branding get(UUID centerId) {
-        return jdbc.sql("SELECT app_name, primary_color, logo_url, billing_country FROM centers WHERE id = :id")
+        return jdbc.sql("SELECT app_name, primary_color, logo_url, billing_country, locale FROM centers WHERE id = :id")
                 .param("id", centerId)
                 .query((rs, i) -> new Branding(rs.getString("app_name"), rs.getString("primary_color"), rs.getString("logo_url"),
-                        rs.getString("billing_country")))
+                        rs.getString("billing_country"), rs.getString("locale")))
                 .single();
     }
 
     /** @param appName null hoặc rỗng = dùng tên trung tâm. @param primaryColor null = màu mặc định, dạng {@code #rrggbb} */
-    Branding update(CenterAccess.Context center, String appName, String primaryColor, String billingCountry) {
+    Branding update(CenterAccess.Context center, String appName, String primaryColor, String billingCountry, String locale) {
         String name = appName == null || appName.isBlank() ? null : appName.trim();
         String color = primaryColor == null ? null : primaryColor.toLowerCase(Locale.ROOT);
         return tx.execute(status -> {
@@ -72,8 +72,14 @@ class BrandingService {
                     throw new ApiException(HttpStatus.CONFLICT, "BILLING_COUNTRY_LOCKED", "Còn đơn nạp chờ thanh toán: chờ chúng hoàn tất rồi đổi quốc gia.");
                 }
             }
-            jdbc.sql("UPDATE centers SET app_name = :name, primary_color = :color, billing_country = :country, updated_at = now() WHERE id = :id")
+            // Ngôn ngữ app (C1): null là giữ nguyên. Chỉ ngôn ngữ app đã có; app học sinh theo ngôn ngữ này khi em chưa tự chọn.
+            String language = locale == null ? before.locale() : locale;
+            if (!CenterLanguages.SUPPORTED.contains(language)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_LOCALE", "Ngôn ngữ chưa được hỗ trợ.");
+            }
+            jdbc.sql("UPDATE centers SET app_name = :name, primary_color = :color, billing_country = :country, locale = :locale, updated_at = now() WHERE id = :id")
                     .param("name", name)
+                    .param("locale", language)
                     .param("color", color)
                     .param("country", country)
                     .param("id", center.centerId())
@@ -82,9 +88,10 @@ class BrandingService {
             payload.put("appName", change(before.appName(), name));
             payload.put("primaryColor", change(before.primaryColor(), color));
             payload.put("billingCountry", change(before.billingCountry(), country));
+            payload.put("locale", change(before.locale(), language));
             audit.record(AuditLog.ACTOR_STAFF, center.staffId(), center.centerId(), "center.branding_update", "center",
                     center.centerId().toString(), payload);
-            return new Branding(name, color, before.logoUrl(), country);
+            return new Branding(name, color, before.logoUrl(), country, language);
         });
     }
 

@@ -16,7 +16,7 @@ import java.util.Set;
 final class SettingValidator {
 
     private static final Set<String> CREDIT_SOURCES = Set.of("OWN", "LIBRARY");
-    private static final Set<String> CREDIT_MONTHS = Set.of("3", "6", "12");
+    private static final Set<String> CREDIT_MONTHS = Set.of("1", "3", "6", "9", "12");
     private static final long MAX_QUOTA_BYTES = 1L << 40; // 1 TiB
     private static final long MAX_UPLOAD_BYTES = 20L * 1024 * 1024; // = spring.servlet.multipart.max-file-size
     private static final long MAX_IMAGE_PIXELS = 40_000_000L;
@@ -43,7 +43,6 @@ final class SettingValidator {
             case "leaderboard.week_top_count" -> integer(key, value, 1, 20);
             case "vocab.mastery_streak" -> integer(key, value, 1, 20);
             case "ai.packs" -> aiPacks(value);
-            case "ai.center_share_percent" -> integer(key, value, 0, 100);
             case "ai.enabled", "ai.hint_enabled", "ai.pronunciation_enabled", "ai.code_debug_enabled" -> bool(key, value);
             case "ai.cooldown_seconds" -> integer(key, value, 0, 3_600);
             case "ai.daily_cap" -> integer(key, value, 1, 10_000);
@@ -65,8 +64,7 @@ final class SettingValidator {
             case "ai.studio_course_max_activities" -> integer(key, value, 1, 200); // ai-service tối đa 200 bài tập mỗi dàn bài
             case "ai.studio_job_keep_days" -> integer(key, value, 1, 90);
             case "ai.pay_link_hours" -> integer(key, value, 1, 720);
-            case "ai.payout_min_vnd" -> integer(key, value, 1_000, 1_000_000_000);
-            case "ai.orders_per_hour", "ai.checkouts_per_hour", "ai.revenue_actions_per_hour", "ai.public_requests_per_hour" -> integer(key, value, 1, 1_000);
+            case "ai.orders_per_hour", "ai.checkouts_per_hour", "ai.public_requests_per_hour" -> integer(key, value, 1, 1_000);
             // Đấu trường (B22, V62). Mọi khoảng có cận để một lần sửa tay không làm trận vô nghĩa (câu dài một giờ) hay kéo cả api (giữ kết nối quá nhiều).
             case "arena.questions_per_match" -> integer(key, value, 3, 20);
             case "arena.question_seconds" -> integer(key, value, 1, 60);

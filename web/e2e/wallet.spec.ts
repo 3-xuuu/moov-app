@@ -42,7 +42,7 @@ test('chủ trung tâm nạp credit qua VNPAY, ví và sổ cập nhật', async
   await expect(page.getByRole('heading', { name: 'Nạp credit', level: 1 })).toBeVisible();
   await page.getByRole('radio', { name: /^100 credit/ }).check();
   const summary = page.getByRole('region', { name: 'Tóm tắt' });
-  await expect(summary).toContainText('100.000 ₫');
+  await expect(summary).toContainText('2.500.000 ₫');
 
   await payAndReturn(page, center.slug);
   await expect(page.getByText('Đã cộng 100 credit vào ví.')).toBeVisible();

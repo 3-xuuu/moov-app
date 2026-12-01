@@ -43,11 +43,9 @@ class CenterController {
 
     record RegisterCenterRequest(
             @NotBlank @Size(max = 200) String centerName,
-            @NotBlank @Size(max = 40) String slug,
             @NotBlank @Size(max = 120) String ownerFullName,
             @NotBlank @Email @Size(max = 254) String ownerEmail,
-            @Pattern(regexp = "vi|en") String locale,
-            @Pattern(regexp = "[A-Z]{2}", message = "Quốc gia dùng mã ISO 3166-1 alpha-2 viết hoa.") String billingCountry,
+            @NotBlank @Pattern(regexp = "[A-Z]{2}", message = "Quốc gia dùng mã ISO 3166-1 alpha-2 viết hoa.") String billingCountry,
             @AssertTrue(message = "Cần đồng ý Điều khoản và Chính sách bảo mật.") boolean acceptTerms) {
 
         /** Bàn phím điện thoại hay thêm dấu cách cuối email; bỏ đi trước khi kiểm tra định dạng. */
@@ -70,16 +68,16 @@ class CenterController {
         String centerName = CenterNamePolicy.require(request.centerName());
         String ownerFullName = CenterNamePolicy.requirePerson(request.ownerFullName());
         // Mã quốc gia thật (không chỉ đúng dạng AA): "ZZ" sẽ bị đẩy sang PayPal như một nước bịa.
-        if (request.billingCountry() != null && !BillingCountries.valid(request.billingCountry())) {
+        if (!BillingCountries.valid(request.billingCountry())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_COUNTRY", "Mã quốc gia không hợp lệ.");
         }
         // Mỗi lượt tạo một trung tâm và gửi một email: giới hạn chặt để không bị dùng làm máy gửi thư rác.
         limiter.check(RateLimiter.key("register:ip", clientIp.of(http)), 5, Duration.ofHours(1));
         // Đổi IP vẫn không dùng được làm máy gửi thư tới một người: mỗi email tối đa 3 lần đăng ký một ngày.
         limiter.check(RateLimiter.key("register:email", request.ownerEmail().toLowerCase(java.util.Locale.ROOT)), 3, Duration.ofDays(1));
+        // Slug do hệ thống sinh từ tên (C1), ngôn ngữ theo nước: người đăng ký chỉ chọn nước.
         String slug = registration.register(new CenterRegistrationService.Command(
-                centerName, request.slug(), ownerFullName, request.ownerEmail(),
-                request.locale() == null ? "vi" : request.locale(), request.billingCountry() == null ? "VN" : request.billingCountry()));
+                centerName, ownerFullName, request.ownerEmail(), request.billingCountry()));
         return new RegisteredCenter(slug, urls.center(slug, "/admin"));
     }
 }

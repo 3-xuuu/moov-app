@@ -22,7 +22,8 @@ import { ISSUE_OPTIONS_KEY, type IssueOptions } from '../issueOptions';
 type Batch = components['schemas']['BatchView'];
 type CoursePage = components['schemas']['PageResponseCourseView'];
 
-const DURATIONS = [3, 6, 12] as const;
+/** Thời hạn mã (C1): 1, 3, 6, 9, 12 tháng; trùng `CodeBatchService.DURATIONS`, `ck_code_batches_duration` và setting `code.credit_cost`. */
+const DURATIONS = [1, 3, 6, 9, 12] as const;
 const QUICK_QUANTITIES = [10, 30, 50, 100] as const;
 const STEPS = ['course', 'quantity', 'term', 'review'] as const;
 type Step = (typeof STEPS)[number];

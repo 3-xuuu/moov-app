@@ -2,7 +2,6 @@ package com.moovpark.moovapp.payment.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.moovpark.moovapp.aicredit.AiRevenue;
 import com.moovpark.moovapp.aicredit.AiWallets;
 import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.payment.TopupStats;
@@ -70,8 +69,6 @@ class AiTopupIT {
     @Autowired
     AiWallets wallets;
     @Autowired
-    AiRevenue revenue;
-    @Autowired
     TransactionTemplate tx;
     @Autowired
     TopupReconciler reconciler;
@@ -116,7 +113,6 @@ class AiTopupIT {
     @AfterEach
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
-        jdbc.update("UPDATE platform_settings SET value = '20' WHERE key = 'ai.center_share_percent'");
         jdbc.update("UPDATE platform_settings SET value = '[{\"credits\": 100, \"vnd\": 79000}, {\"credits\": 300, \"vnd\": 219000}, {\"credits\": 1000, \"vnd\": 649000}]' WHERE key = 'ai.packs'");
         jdbc.update("UPDATE platform_settings SET value = '20' WHERE key = 'ai.checkouts_per_hour'");
         jdbc.update("UPDATE platform_settings SET value = '10' WHERE key = 'ai.orders_per_hour'");
@@ -126,7 +122,7 @@ class AiTopupIT {
     // ── Mua ngay (chế độ phụ huynh) ───────────────────────────────────────────
 
     @Test
-    void aParentBuyingCreatesAStudentAiOrderWithThePriceAndShareSnapshot() throws Exception {
+    void aParentBuyingCreatesAStudentAiOrderWithThePriceSnapshotAndNoCenterShare() throws Exception {
         UUID request = UUID.randomUUID();
         JsonNode created = body(buy(anna, annaPm, 300, request).andExpect(status().isCreated()).andExpect(jsonPath("$.created").value(true))
                 .andExpect(jsonPath("$.order.credits").value(300)).andExpect(jsonPath("$.order.amountVnd").value(219_000)).andExpect(jsonPath("$.order.status").value("PENDING")));
@@ -134,7 +130,7 @@ class AiTopupIT {
         UUID order = UUID.fromString(created.at("/order/id").asText());
         assertThat(jdbc.queryForMap("SELECT kind, provider, student_id, center_id, created_by, center_share_percent, pay_link_id, credits, amount_vnd FROM topup_orders WHERE id = ?", order))
                 .containsEntry("kind", "STUDENT_AI").containsEntry("provider", "VNPAY").containsEntry("student_id", anna.studentId()).containsEntry("center_id", centerA)
-                .containsEntry("created_by", null).containsEntry("center_share_percent", 20).containsEntry("pay_link_id", null).containsEntry("credits", 300).containsEntry("amount_vnd", 219_000L);
+                .containsEntry("created_by", null).containsEntry("center_share_percent", 0).containsEntry("pay_link_id", null).containsEntry("credits", 300).containsEntry("amount_vnd", 219_000L);
         assertThat(jdbc.queryForMap("SELECT actor_type, actor_id, center_id FROM audit_log WHERE action = 'ai.topup_create'")).containsEntry("actor_type", "STUDENT").containsEntry("actor_id", anna.studentId());
         // Gửi lặp cùng requestId: đơn cũ, không tạo đơn thứ hai.
         buy(anna, annaPm, 300, request).andExpect(status().isOk()).andExpect(jsonPath("$.created").value(false)).andExpect(jsonPath("$.order.id").value(order.toString()));
@@ -196,7 +192,7 @@ class AiTopupIT {
     // ── Chốt kết quả ──────────────────────────────────────────────────────────
 
     @Test
-    void aSuccessIpnCreditsTheStudentWalletAndSharesTwentyPercentWithTheCenterExactlyOnce() throws Exception {
+    void aSuccessIpnCreditsTheStudentWalletExactlyOnceAndMoovKeepsAllTheMoney() throws Exception {
         UUID order = orderId(buy(anna, annaPm, 300, UUID.randomUUID()).andExpect(status().isCreated()));
         ipn(VnPayTestSupport.success(order, 219_000)).andExpect(status().isOk()).andExpect(jsonPath("$.RspCode").value("00"));
 
@@ -204,21 +200,21 @@ class AiTopupIT {
         assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(300);
         assertThat(jdbc.queryForMap("SELECT entry_type, delta, amount_vnd, idempotency_key FROM ai_credit_ledger")).containsEntry("entry_type", "PURCHASE").containsEntry("delta", 300)
                 .containsEntry("amount_vnd", 219_000L).containsEntry("idempotency_key", "ai-topup:" + order);
-        assertThat(jdbc.queryForMap("SELECT entry_type, delta_vnd, balance_after, idempotency_key FROM center_ai_revenue_ledger")).containsEntry("entry_type", "SHARE")
-                .containsEntry("delta_vnd", 43_800L).containsEntry("balance_after", 43_800L).containsEntry("idempotency_key", "ai-share:" + order);
-        assertThat(jdbc.queryForMap("SELECT balance_vnd, earned_vnd FROM center_ai_revenue WHERE center_id = ?", centerA)).containsEntry("balance_vnd", 43_800L).containsEntry("earned_vnd", 43_800L);
+        // C1: Moov giữ 100%, trung tâm không có doanh thu AI.
+        assertThat(count("center_ai_revenue")).isZero();
+        assertThat(count("center_ai_revenue_ledger")).isZero();
         // Ví credit của trung tâm không đổi: đây không phải nạp credit của trung tâm.
         assertThat(jdbc.queryForObject("SELECT credit_balance FROM centers WHERE id = ?", Integer.class, centerA)).isZero();
         assertThat(count("credit_ledger")).isZero();
-        assertThat(jdbc.queryForMap("SELECT actor_type, payload->>'source' AS source, payload->>'centerShareVnd' AS shared FROM audit_log WHERE action = 'ai.topup'"))
-                .containsEntry("actor_type", "SYSTEM").containsEntry("source", "IPN").containsEntry("shared", "43800");
+        assertThat(jdbc.queryForMap("SELECT actor_type, payload->>'source' AS source FROM audit_log WHERE action = 'ai.topup'"))
+                .containsEntry("actor_type", "SYSTEM").containsEntry("source", "IPN");
         // Gọi lặp: không cộng thêm.
         for (int i = 0; i < 3; i++) {
             ipn(VnPayTestSupport.success(order, 219_000)).andExpect(jsonPath("$.RspCode").value("02"));
         }
         assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(300);
         assertThat(count("ai_credit_ledger")).isEqualTo(1);
-        assertThat(count("center_ai_revenue_ledger")).isEqualTo(1);
+        assertThat(count("center_ai_revenue_ledger")).isZero();
     }
 
     @Test
@@ -245,7 +241,7 @@ class AiTopupIT {
         }
         assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(300);
         assertThat(count("ai_credit_ledger")).isEqualTo(1);
-        assertThat(count("center_ai_revenue_ledger")).isEqualTo(1);
+        assertThat(count("center_ai_revenue_ledger")).isZero();
     }
 
     @Test
@@ -285,30 +281,20 @@ class AiTopupIT {
     }
 
     @Test
-    void theShareIsRoundedDownAndUsesThePercentAndPriceFromWhenTheOrderWasCreated() throws Exception {
+    void anOrderCreatedBeforeThePriceChangeKeepsItsPriceAndNeverSharesRevenue() throws Exception {
         jdbc.update("UPDATE platform_settings SET value = '[{\"credits\": 50, \"vnd\": 10001}]' WHERE key = 'ai.packs'");
         UUID order = orderId(buy(anna, annaPm, 50, UUID.randomUUID()).andExpect(status().isCreated()));
-        // Moov đổi giá gói và tỉ lệ chia sau khi đơn đã tạo: đơn cũ giữ giá và tỉ lệ đã báo.
+        // Moov đổi giá gói sau khi đơn đã tạo: đơn cũ giữ giá đã báo.
         jdbc.update("UPDATE platform_settings SET value = '[{\"credits\": 50, \"vnd\": 99999}]' WHERE key = 'ai.packs'");
-        jdbc.update("UPDATE platform_settings SET value = '90' WHERE key = 'ai.center_share_percent'");
         ipn(VnPayTestSupport.success(order, 10_001)).andExpect(jsonPath("$.RspCode").value("00"));
-        assertThat(jdbc.queryForObject("SELECT delta_vnd FROM center_ai_revenue_ledger", Long.class)).isEqualTo(2_000L); // floor(10001 x 20%)
-        // Tỉ lệ 0%: không có dòng chia.
-        jdbc.update("UPDATE platform_settings SET value = '0' WHERE key = 'ai.center_share_percent'");
+        assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(50);
+        // Đơn tạo trước khi bỏ chia vẫn có center_share_percent cũ: chốt đơn KHÔNG chia (áp cho mọi đơn trả sau khi deploy).
         jdbc.update("UPDATE platform_settings SET value = '[{\"credits\": 50, \"vnd\": 10001}]' WHERE key = 'ai.packs'");
-        UUID free = orderId(buy(anna, annaPm, 50, UUID.randomUUID()).andExpect(status().isCreated()));
-        ipn(VnPayTestSupport.success(free, 10_001)).andExpect(jsonPath("$.RspCode").value("00"));
-        assertThat(count("center_ai_revenue_ledger")).isEqualTo(1);
-        assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(100);
-    }
-
-    @Test
-    void aCenterOfTheMoovKindNeverReceivesAShare() {
-        UUID moov = jdbc.queryForObject("SELECT id FROM centers WHERE kind = 'MOOV' LIMIT 1", UUID.class);
-        Long shared = tx.execute(s -> revenue.share(moov, UUID.randomUUID(), 5_000));
-        assertThat(shared).isZero();
-        assertThat(count("center_ai_revenue")).isZero();
+        UUID legacy = orderId(buy(anna, annaPm, 50, UUID.randomUUID()).andExpect(status().isCreated()));
+        jdbc.update("UPDATE topup_orders SET center_share_percent = 20 WHERE id = ?", legacy);
+        ipn(VnPayTestSupport.success(legacy, 10_001)).andExpect(jsonPath("$.RspCode").value("00"));
         assertThat(count("center_ai_revenue_ledger")).isZero();
+        assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(100);
     }
 
     // ── Link trả tiền ─────────────────────────────────────────────────────────

@@ -7,6 +7,7 @@ import { useId, useState, type ChangeEvent, type CSSProperties, type FormEvent }
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { CountrySelect } from '@/shared/ui/CountrySelect';
 import { appInitial, shortAppName } from '@/shared/appName';
 import { Notice } from '@/shared/ui/Notice';
 import { SaveIcon, UploadIcon } from '@/shared/ui/icons';
@@ -71,12 +72,15 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
   const session = useAdminSession();
   const [appName, setAppName] = useState(saved.appName ?? '');
   const [color, setColor] = useState(saved.primaryColor ?? '');
+  const [locale, setLocale] = useState<'vi' | 'en'>(saved.locale === 'en' ? 'en' : 'vi');
+  const [country, setCountry] = useState(saved.billingCountry ?? '');
   const previewName = appName.trim() || session.name;
   const previewColor = HEX.test(color) ? color : DEFAULT_COLOR;
   const colorValid = color === '' || HEX.test(color);
 
   const save = useMutation({
-    mutationFn: () => api.put<Branding>('/api/admin/branding', { appName: appName.trim() || null, primaryColor: color === '' ? null : color }),
+    mutationFn: () =>
+      api.put<Branding>('/api/admin/branding', { appName: appName.trim() || null, primaryColor: color === '' ? null : color, locale, billingCountry: country || null }),
     onSuccess: (data) => {
       queryClient.setQueryData(BRANDING_KEY, data);
       // Tên và màu trong sidebar đến từ layout (server): tải lại để thấy ngay.
@@ -131,6 +135,18 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
               colorValid={colorValid}
             />
           </form>
+          <LanguageCountryCard
+            locale={locale}
+            country={country}
+            onLocale={(value) => {
+              save.reset();
+              setLocale(value);
+            }}
+            onCountry={(value) => {
+              save.reset();
+              setCountry(value);
+            }}
+          />
           <LogoPanel saved={saved} />
           <AddressCard slug={session.slug} />
         </div>
@@ -146,6 +162,42 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * Ngôn ngữ app học sinh (khi em chưa tự chọn) và nước thanh toán (C1). Nước quyết định cổng: Việt Nam VNPAY bằng VND, nước khác PayPal bằng USD;
+ * api từ chối đổi khi còn đơn nạp chờ thanh toán (`BILLING_COUNTRY_LOCKED`).
+ */
+function LanguageCountryCard(props: { locale: 'vi' | 'en'; country: string; onLocale: (v: 'vi' | 'en') => void; onCountry: (v: string) => void }) {
+  const t = useTranslations('centerAdmin.branding');
+  const legendId = useId();
+  return (
+    <section className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
+      <div className="flex flex-col gap-5">
+        <div>
+          <p id={legendId} className="mb-2 text-sm font-medium">
+            {t('locale')}
+          </p>
+          <div role="radiogroup" aria-labelledby={legendId} className="inline-flex overflow-hidden rounded-[var(--radius-control)] border border-control">
+            {(['vi', 'en'] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={props.locale === value}
+                onClick={() => props.onLocale(value)}
+                className={`h-10 px-5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${props.locale === value ? 'bg-ink text-surface' : 'bg-surface hover:bg-raised'}`}
+              >
+                {t(`locale_${value}`)}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-muted">{t('localeHint')}</p>
+        </div>
+        <CountrySelect label={t('country')} value={props.country} onChange={props.onCountry} hint={t('countryHint')} />
+      </div>
+    </section>
   );
 }
 

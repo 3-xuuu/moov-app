@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { resetRateLimits } from './devDb';
-import { MOOV_ADMIN, adminUrl, login, ownerOfNewCenter, registerCenter, signInAsMoovAdmin } from './helpers';
+import { MOOV_ADMIN, adminUrl, login, ownerOfNewCenter, registerCenter, signInAsMoovAdmin, unique } from './helpers';
 
 test.use({ locale: 'vi-VN' });
 
@@ -82,10 +82,36 @@ test('sai mật khẩu báo một câu chung, quên mật khẩu không nói ema
   await expect(page.getByText('Nếu khong-co-ai@example.com có tài khoản', { exact: false })).toBeVisible();
 });
 
-test('địa chỉ app tự gợi ý từ tên trung tâm, bỏ dấu tiếng Việt', async ({ page }) => {
+test('đăng ký chọn quốc gia, không còn ô địa chỉ app và ô ngôn ngữ; địa chỉ app sinh từ tên, bỏ dấu tiếng Việt', async ({ page }) => {
   await page.goto('/register');
-  await page.getByLabel('Tên trung tâm').fill('Anh Ngữ Đông Á');
-  await expect(page.getByLabel('Địa chỉ app')).toHaveValue('anh-ngu-dong-a');
-  // Địa chỉ đầy đủ nằm trong mô tả gắn với ô nhập (aria-describedby), trình đọc màn hình cũng đọc được.
-  await expect(page.getByLabel('Địa chỉ app')).toHaveAccessibleDescription(/anh-ngu-dong-a\.app\.localhost/);
+  await expect(page.getByLabel('Địa chỉ app')).toHaveCount(0);
+  await expect(page.getByLabel('Ngôn ngữ app học sinh')).toHaveCount(0);
+
+  // Ô tìm CHỈ lọc danh sách, không đổi nước đang chọn (nước quyết định cổng thanh toán); chọn một dòng mới đổi.
+  const country = page.getByLabel('Quốc gia của trung tâm');
+  await country.selectOption('VN');
+  await expect(page.getByText(/Bạn sẽ thanh toán bằng VNPAY, đơn vị VND/)).toBeVisible();
+  // Gõ lại tới khi React đã hydrate xong (gõ trước đó thì ô bị đặt về rỗng khi hydrate).
+  await expect(async () => {
+    await page.getByRole('searchbox', { name: 'Tìm quốc gia' }).fill('nhat ban');
+    await expect(country.locator('option')).toHaveCount(3, { timeout: 1_000 });
+  }).toPass();
+  await expect(country).toHaveValue('VN');
+  await country.selectOption('JP');
+  await expect(page.getByText(/Bạn sẽ thanh toán bằng PayPal, đơn vị USD/)).toBeVisible();
+  // Xoá ô tìm thì danh sách đủ nước trở lại, nước đã chọn giữ nguyên.
+  await page.getByRole('searchbox', { name: 'Tìm quốc gia' }).fill('');
+  await expect(country).toHaveValue('JP');
+  await country.selectOption('VN');
+
+  await page.getByLabel('Tên trung tâm').fill('Trung tâm Anh Ngữ Đông Á');
+  await page.getByLabel('Họ tên người phụ trách').fill('Nguyễn Văn E2E');
+  await page.getByLabel('Email đăng nhập').fill(`${unique('dia-chi')}@example.com`);
+  await page.getByLabel(/Tôi đồng ý/).check();
+  const registered = page.waitForResponse((r) => r.url().includes('/api/public/centers/register') && r.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Tạo trung tâm' }).click();
+  const body = (await (await registered).json()) as { slug: string; adminUrl: string };
+  // Bỏ dấu, đ thành d, bỏ tiền tố "trung-tam-"; trùng thì có hậu tố số (chạy lại test nhiều lần trên cùng DB dev).
+  expect(body.slug).toMatch(/^anh-ngu-dong-a(-[a-z0-9]+)?$/);
+  expect(body.adminUrl).toContain(`${body.slug}.app.localhost`);
 });

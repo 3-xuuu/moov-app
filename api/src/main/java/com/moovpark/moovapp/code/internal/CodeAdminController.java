@@ -56,14 +56,14 @@ class CodeAdminController {
 
     /**
      * @param quantity       trần thật là setting {@code code.max_per_batch}; 10.000 ở đây chỉ chặn giá trị vô lý
-     * @param durationMonths 3, 6 hoặc 12 (Câu 7, 8); số khác trong khoảng bị service từ chối
+     * @param durationMonths 1, 3, 6, 9 hoặc 12 (C1); số khác trong khoảng bị service từ chối
      * @param validityFrom   ACTIVATION (mặc định ở giao diện) hoặc ISSUE
      * @param requestId      do giao diện sinh mới mỗi lần mở form; gửi lại cùng giá trị thì chỉ tạo một lô
      */
     record CreateBatchRequest(
             @NotNull UUID courseId,
             @Min(1) @Max(10_000) int quantity,
-            @Min(3) @Max(12) int durationMonths,
+            @Min(1) @Max(12) int durationMonths,
             @NotNull @Pattern(regexp = "ACTIVATION|ISSUE") String validityFrom,
             @Size(max = 100) String label,
             @NotNull UUID requestId) {

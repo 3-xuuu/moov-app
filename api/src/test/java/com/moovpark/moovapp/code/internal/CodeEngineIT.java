@@ -45,7 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CodeEngineIT {
 
     private static final String ORIGIN = StaffFixtures.ORIGIN;
-    private static final String DEFAULT_CREDIT_COST = "{\"OWN\": {\"3\": 1, \"6\": 1, \"12\": 1}, \"LIBRARY\": {\"3\": 1, \"6\": 1, \"12\": 1}}";
+    private static final String DEFAULT_CREDIT_COST = "{\"OWN\": {\"1\": 1, \"3\": 1, \"6\": 1, \"9\": 1, \"12\": 1}, \"LIBRARY\": {\"1\": 1, \"3\": 1, \"6\": 1, \"9\": 1, \"12\": 1}}";
 
     @Autowired
     MockMvc mvc;
@@ -183,6 +183,28 @@ class CodeEngineIT {
 
         assertThat(balance(centerA)).isEqualTo(10);
         assertThat(count("code_batches")).isZero();
+    }
+
+    /** C1: thời hạn 1, 3, 6, 9, 12 tháng, mã vẫn 1 credit cho mọi thời hạn. */
+    @Test
+    void batchesOfOneAndNineMonthsAreAcceptedAndChargeOneCreditPerCode() throws Exception {
+        fund(centerA, 10);
+
+        for (int months : new int[] {1, 9}) {
+            createBatch("a", ownerA, courseA, 2, months, "ACTIVATION", null, UUID.randomUUID())
+                    .andExpect(status().isCreated()).andExpect(jsonPath("$.creditPerCode").value(1)).andExpect(jsonPath("$.creditTotal").value(2));
+        }
+        assertThat(balance(centerA)).isEqualTo(6);
+        assertThat(jdbc.queryForList("SELECT duration_months FROM code_batches ORDER BY duration_months", Integer.class)).containsExactly(1, 9);
+        // Hạn tính từ lúc phát: 1 tháng.
+        createBatch("a", ownerA, courseA, 1, 1, "ISSUE", null, UUID.randomUUID()).andExpect(status().isCreated()).andExpect(jsonPath("$.expiresAt").isNotEmpty());
+        // Không có 2, 7, 10, 11 tháng.
+        for (int months : new int[] {2, 5, 7, 10, 11}) {
+            createBatch("a", ownerA, courseA, 1, months, "ACTIVATION", null, UUID.randomUUID())
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_DURATION"));
+        }
+        createBatch("a", ownerA, courseA, 1, 0, "ACTIVATION", null, UUID.randomUUID()).andExpect(status().isBadRequest());
+        createBatch("a", ownerA, courseA, 1, 13, "ACTIVATION", null, UUID.randomUUID()).andExpect(status().isBadRequest());
     }
 
     @Test

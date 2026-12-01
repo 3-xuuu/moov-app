@@ -5,7 +5,12 @@
     "retry": "Try again",
     "signOut": "Sign out",
     "signIn": "Sign in",
-    "language": "Language"
+    "language": "Language",
+    "country": {
+      "search": "Search countries",
+      "placeholder": "Choose a country",
+      "noMatch": "No country matches."
+    }
   },
   "errors": {
     "generic": "Something went wrong. Please try again in a few minutes.",
@@ -15,9 +20,6 @@
     "INVALID_CREDENTIALS": "Wrong email or password.",
     "ACCOUNT_DISABLED": "This account is disabled. Contact Moov for help.",
     "EMAIL_NOT_VERIFIED": "Your email is not verified yet. Open the link in the welcome email to set your password.",
-    "SLUG_TAKEN": "Another center already uses this address. Choose another one.",
-    "SLUG_INVALID": "The address may use lowercase letters, digits and hyphens, 3 to 40 characters.",
-    "SLUG_RESERVED": "This address is reserved. Choose another one.",
     "EMAIL_TAKEN": "This email already has an account. Sign in, or use another email.",
     "TOKEN_INVALID": "This link was already used or has expired. Ask for a new one.",
     "INVITE_INVALID": "This invitation was used, canceled or has expired. Ask the center owner to invite you again.",
@@ -34,8 +36,6 @@
     "INSUFFICIENT_CREDIT": "The balance is too low to take off this many credits.",
     "IDEMPOTENCY_KEY_REUSED": "This request was already sent with different content. Reopen the form and try again.",
     "PAYOUT_TOO_SMALL": "The amount is below the minimum withdrawal.",
-    "INSUFFICIENT_AI_REVENUE": "Not enough AI revenue for this request.",
-    "AI_REVENUE_NOT_FOUND": "This center has no AI revenue.",
     "DELTA_ZERO": "The number of credits must not be 0.",
     "SETTING_INVALID": "This value is not valid.",
     "SETTING_NOT_FOUND": "This setting does not exist.",
@@ -60,7 +60,7 @@
     "CODE_BATCH_NOT_FOUND": "Code batch not found.",
     "COURSE_NOT_FOUND": "Course not found.",
     "BATCH_TOO_LARGE": "That is more codes than one batch allows.",
-    "INVALID_DURATION": "Code duration must be 3, 6 or 12 months.",
+    "INVALID_DURATION": "Code duration must be 1, 3, 6, 9 or 12 months.",
     "CODE_ISSUING_BLOCKED": "Your center has not met the minimum top-up, so it cannot create codes for now.",
     "EXPORT_BUSY": "Another PDF is being built. Try again in a few minutes.",
     "EXPORT_TOO_LARGE": "This batch is too large for one PDF. Download the Excel file.",
@@ -218,7 +218,11 @@
     "EXAM_CONFIG_INVALID": "The exam setup isn't valid. Check the section times and the score conversion table.",
     "EXAM_CONFIG_MISMATCH": "The timed sections or conversion table don't match the sections of the exam's activities.",
     "WRITING_NOT_FOUND": "Writing not found.",
-    "GRADE_INVALID": "The score or comment isn't valid for this exam's scale."
+    "GRADE_INVALID": "The score or comment isn't valid for this exam's scale.",
+    "SLUG_UNAVAILABLE": "We could not create an address for the center. Try again in a few minutes.",
+    "INVALID_COUNTRY": "Invalid country.",
+    "INVALID_LOCALE": "This language is not supported yet.",
+    "BILLING_COUNTRY_LOCKED": "A top-up is waiting for payment. Wait for it to finish, then change the country."
   },
   "platform": {
     "title": "Moov App",
@@ -252,16 +256,10 @@
       "title": "Register a center",
       "subtitle": "Takes about 2 minutes. We email you a link to set your password.",
       "centerName": "Center name",
-      "slug": "Your center's app address",
-      "slugHint": "Students open the app at {address}. Lowercase letters, digits and hyphens; 3 to 40 characters.",
-      "slugRules": "Lowercase letters, digits and hyphens; 3 to 40 characters. Students open the app at this address.",
       "ownerName": "Full name of the person in charge",
       "ownerEmail": "Sign-in email",
       "ownerEmailHint": "The link to set your password goes to this email.",
       "submit": "Create center",
-      "locale": "Student app language",
-      "locale_vi": "Tiếng Việt",
-      "locale_en": "English",
       "termsBefore": "I agree to the",
       "termsLink": "Terms of Use",
       "termsAnd": "and",
@@ -277,7 +275,12 @@
         "openMail": "Open mail",
         "wrongEmail": "Wrong email?",
         "registerAgain": "Sign up again"
-      }
+      },
+      "country": "Center country",
+      "countryHint": "In Vietnam you pay by VNPAY in VND; elsewhere you pay by PayPal in USD. The student app language follows the country and can be changed later under Branding.",
+      "addressNote": "The app address is created from the center name.",
+      "payVn": "You will pay by VNPAY in VND (25,000đ per credit).",
+      "payOther": "You will pay by PayPal in USD (1 USD per credit)."
     },
     "forgot": {
       "title": "Forgot password",
@@ -1658,7 +1661,6 @@
       "overview": "Overview",
       "centers": "Centers",
       "topups": "Top-ups",
-      "aiRevenue": "AI revenue",
       "worlds": "Worlds",
       "settings": "Settings",
       "auditLog": "Audit log",
@@ -1666,68 +1668,6 @@
       "menu": "Open menu",
       "close": "Close menu",
       "arena": "Arena"
-    },
-    "aiRevenue": {
-      "title": "AI revenue",
-      "subtitle": "Money parents pay for AI Credit, split between the center and Moov. Moov transfers manually for the centers' withdrawal requests.",
-      "kpi": {
-        "moovThisMonth": "Moov share this month",
-        "grossThisMonth": "Gross: {gross}",
-        "centersShare": "Centers' share this month",
-        "thisMonth": "This month",
-        "owed": "Moov owes the centers",
-        "owedHint": "Total AI revenue balance of all centers",
-        "pending": "Waiting for transfer",
-        "pendingCount": "{count} requests"
-      },
-      "months": {
-        "title": "By month",
-        "month": "Month",
-        "orders": "Orders",
-        "credits": "Credits sold",
-        "gross": "Gross",
-        "center": "Center",
-        "moov": "Moov"
-      },
-      "payouts": "Withdrawal requests",
-      "filterLabel": "Filter by status",
-      "status": {
-        "PENDING": "To transfer",
-        "PAID": "Transferred",
-        "REJECTED": "Rejected"
-      },
-      "empty": "No requests with this status.",
-      "paging": "Withdrawal request pages",
-      "prev": "Previous page",
-      "next": "Next page",
-      "page": "Page {page}/{pages}",
-      "bank": "Bank",
-      "accountNumber": "Account number",
-      "accountName": "Account holder",
-      "requestedAt": "Requested",
-      "resolvedAt": "Resolved",
-      "note": "Note",
-      "markPaid": "Mark transferred",
-      "reject": "Reject",
-      "dialog": {
-        "cancel": "Cancel",
-        "paid": {
-          "title": "Confirm the transfer",
-          "description": "Did you transfer {amount} to {center}? The request becomes Transferred and cannot be changed back.",
-          "note": "Note (optional, transaction code)",
-          "submit": "Mark transferred",
-          "done": "Recorded a transfer of {amount} to {center}."
-        },
-        "reject": {
-          "title": "Reject the withdrawal request",
-          "description": "{amount} will be returned to the AI revenue wallet of {center}.",
-          "reason": "Reason (required)",
-          "hint": "The center sees this reason.",
-          "tooShort": "Enter at least 3 characters (leading and trailing spaces do not count).",
-          "submit": "Reject and refund",
-          "done": "Rejected and refunded {amount} to {center}."
-        }
-      }
     },
     "worlds": {
       "title": "World library",
@@ -2013,7 +1953,7 @@
         "hint": "Credits taken for each code, by course source and length.",
         "OWN": "Center's own course",
         "LIBRARY": "Moov library course",
-        "months": "{months} months"
+        "months": "{months, plural, one {# month} other {# months}}"
       },
       "maxPerBatch": {
         "title": "Codes per batch",
@@ -2055,13 +1995,10 @@
         "costCodeDebug": "Price of one AI code-debug request (AI Credit)"
       },
       "aiRevenue": {
-        "title": "AI Credit packs and revenue share",
-        "hint": "The packs parents buy, the center's share and the minimum withdrawal. Existing orders keep the price and share from when they were created.",
+        "title": "AI Credit packs",
+        "hint": "The packs parents buy and how long a payment link lives. Existing orders keep the price from when they were created. Moov keeps 100% of the money.",
         "packs": "Packs for sale",
         "packsHint": "One pack per line: credits, then the price in VND, for example 300 219000. At most 10 packs, no duplicate credit amounts.",
-        "sharePercent": "Center's share (%)",
-        "sharePercentHint": "The rest is Moov's.",
-        "payoutMin": "Minimum withdrawal (VND)",
         "linkHours": "Pay link valid for (hours)",
         "linkHoursHint": "The link a child sends to a parent expires after this long."
       },
@@ -2435,7 +2372,13 @@
         "label": "Show the weekly leaderboard in the student app",
         "on": "On: students with a nickname see the leaderboard.",
         "off": "Off: the student app has no Leaderboard tab."
-      }
+      },
+      "locale": "Student app language",
+      "locale_vi": "Tiếng Việt",
+      "locale_en": "English",
+      "localeHint": "Students who have not picked a language see the app in this one.",
+      "country": "Billing country",
+      "countryHint": "Vietnam pays by VNPAY in VND (25,000đ per credit); other countries pay by PayPal in USD (1 USD per credit). It cannot be changed while a top-up is waiting for payment."
     },
     "metaTitle": "{name} · Admin",
     "courses": {
@@ -2512,7 +2455,7 @@
         "formatValue": "XXXX-XXXX-XXXX-XXXX · 16 characters, no 0/O, 1/I",
         "codesCount": "{n} codes",
         "cost": "Cost",
-        "pricePerCode": "Price per code ({n} months)",
+        "pricePerCode": "Price per code ({n, plural, one {# month} other {# months}})",
         "quantityTimes": "Codes",
         "credit": "{n} credit",
         "deduct": "Deducted from the wallet",
@@ -2591,7 +2534,7 @@
       "expired": "Expired",
       "createdAt": "Created",
       "unlabeled": "Unnamed batch",
-      "months": "{n} months",
+      "months": "{n, plural, one {# month} other {# months}}",
       "shown": "Showing {shown} of {total} batches",
       "loadMore": "Show more",
       "form": {
@@ -2639,7 +2582,7 @@
           },
           "en": {
             "code": "Activation code",
-            "validMonths": "Valid for {n} months from activation.",
+            "validMonths": "Valid for {n, plural, one {# month} other {# months}} from activation.",
             "validUntil": "Valid until the end of {date}.",
             "instruction": "Scan QR · sign in · tap Activate",
             "link": "Scan the QR code or enter the code at",
@@ -2654,8 +2597,8 @@
         "title": "Batch {number} · {course}",
         "meta": "Created {date} by {name} · {quantity} codes · {term} · {per} credit per code",
         "metaNoName": "Created {date} · {quantity} codes · {term} · {per} credit per code",
-        "term": "{n} months from activation",
-        "termIssue": "{n} months from issue date, expires {date}",
+        "term": "{n, plural, one {# month} other {# months}} from activation",
+        "termIssue": "{n, plural, one {# month} other {# months}} from issue date, expires {date}",
         "stat": {
           "learning": "Learning",
           "unused": "Unused",
@@ -3387,63 +3330,6 @@
       "exportExpired": "This file has expired. Export again for a new one."
     },
     "wallet": {
-      "aiRevenue": {
-        "title": "AI revenue wallet ({percent}%)",
-        "earned": "Earned in total:",
-        "pending": "Waiting for Moov to transfer:",
-        "note": "When parents top up AI Credit for their child in the center's app, the center receives {percent}% of the amount. This money is in VND, not credits.",
-        "payout": "Withdraw",
-        "convert": "Convert to Pass Codes",
-        "rates": "Minimum withdrawal {min} · 1 credit = {rate} · up to {credits} credits can be converted",
-        "ledger": "AI revenue ledger",
-        "empty": "No revenue yet. When parents top up AI Credit for their child, the center receives {percent}%.",
-        "paging": "AI revenue ledger pages",
-        "prev": "Previous page",
-        "next": "Next page",
-        "page": "Page {page}/{pages}",
-        "after": "Balance after: {balance}",
-        "retry": "Retry",
-        "kind": {
-          "SHARE": "Share of AI Credit sales",
-          "PAYOUT": "Withdrawal",
-          "PAYOUT_REFUND": "Refund of a rejected withdrawal",
-          "CONVERT": "Converted to credits",
-          "ADJUST": "Moov adjustment"
-        },
-        "payouts": "Recent withdrawal requests",
-        "status": {
-          "PENDING": "Waiting for Moov",
-          "PAID": "Transferred",
-          "REJECTED": "Rejected"
-        },
-        "rejectedNote": "Reason: {note}. The money is back in the wallet",
-        "convertDialog": {
-          "title": "Convert revenue to credits",
-          "description": "At the top-up price: 1 credit = {rate}. Credits go to the code wallet right away.",
-          "credits": "Credits to convert",
-          "hint": "Up to {max} credits with the current balance.",
-          "invalid": "Enter a whole number from 1 to {max}.",
-          "cost": "{amount} is taken from the AI revenue",
-          "submit": "Convert to credits",
-          "cancel": "Cancel",
-          "done": "{credits} credits added to the wallet."
-        },
-        "payoutDialog": {
-          "title": "Withdraw AI revenue",
-          "description": "Moov transfers to the center's bank account. The amount leaves the wallet right away; if Moov rejects it, it is returned.",
-          "hint": "Check the account name and number: Moov transfers exactly to these details.",
-          "amount": "Amount to withdraw",
-          "amountHint": "From {min} to {max}.",
-          "amountInvalid": "Enter an amount from {min} to {max}.",
-          "bankName": "Bank",
-          "accountNumber": "Account number",
-          "accountNumberHint": "6 to 30 digits or letters, no spaces.",
-          "accountName": "Account holder name",
-          "submit": "Send withdrawal request",
-          "cancel": "Cancel",
-          "done": "Withdrawal request for {amount} sent. Moov will transfer and update the status here."
-        }
-      },
       "title": "Wallet & billing",
       "subtitle": "Credits are used to create activation codes. Your center sets its own price for parents and keeps all of the sales.",
       "balanceTitle": "Credit wallet (for codes)",
@@ -4015,7 +3901,7 @@
       "faq1Q": "Where do I get a card code, and how much is it?",
       "faq1A": "Parents get the code directly from their child’s center: a printed card with a QR code, or an email. Each center sets its own price.",
       "faq2Q": "How long does a code last?",
-      "faq2A": "3, 6 or 12 months, as the center chooses. When it ends, enter a new code for the same course; progress and scores stay.",
+      "faq2A": "1, 3, 6, 9 or 12 months, as the center chooses. When it ends, enter a new code for the same course; progress and scores stay.",
       "faq3Q": "How many devices can one account use?",
       "faq3A": "Up to 2 devices, one learning at a time. A phone and a laptop count as two. To switch, remove the old device under Devices, or ask the center to reset it.",
       "faq4Q": "What if we lose the card?",
@@ -4143,7 +4029,7 @@
       "step1Title": "Top up credit",
       "step1Body": "Pay with VNPAY, credit lands in your wallet right away. PayPal for centers outside Vietnam.",
       "step2Title": "Create codes, print QR cards",
-      "step2Body": "Choose the course, number of codes and 3, 6 or 12 months. Download printable PDF cards, Excel, or email parents.",
+      "step2Body": "Choose the course, number of codes and 1, 3, 6, 9 or 12 months. Download printable PDF cards, Excel, or email parents.",
       "step3Title": "Students scan and learn",
       "step3Body": "Scan the QR, sign in with a one-time code, go straight into the course's world. Progress stays on renewal.",
       "pricingTitle": "Pay per code, no monthly fee",
@@ -4185,7 +4071,7 @@
       "faq5Q": "Who can see student data?",
       "faq5A": "Only the owner and teachers of that center. Student emails are encrypted and shown masked.",
       "faq6Q": "How long does an activation code last?",
-      "faq6A": "3, 6 or 12 months (12 by default), from activation or from the issue date, chosen per batch. Unused codes of a from-activation batch do not expire.",
+      "faq6A": "1, 3, 6, 9 or 12 months (12 by default), from activation or from the issue date, chosen per batch. Unused codes of a from-activation batch do not expire.",
       "featGroup1": "Build lessons",
       "featGroup2": "Give codes to parents",
       "featGroup3": "Run your center",
@@ -4433,7 +4319,7 @@
         "s1Title": "1. What Moov App is",
         "s1Body": "Moov App lets centers create their own learning app for students. Moov Park Holdings (Moov) runs the platform; lessons in an app are written by each center, which is responsible for its own content. Moov writes the Moov course library.",
         "s2Title": "2. Accounts and card codes",
-        "s2Body": "Students sign in with a one-time code sent by email. There is no password.\n\nEach card code is issued by a center and opens one course for the period the center chose when creating the batch (3, 6 or 12 months). An activated code belongs to the student’s account. When it ends, enter a new code for the same course to keep learning; progress and scores stay.",
+        "s2Body": "Students sign in with a one-time code sent by email. There is no password.\n\nEach card code is issued by a center and opens one course for the period the center chose when creating the batch (1, 3, 6, 9 or 12 months). An activated code belongs to the student’s account. When it ends, enter a new code for the same course to keep learning; progress and scores stay.",
         "s3Title": "3. Devices",
         "s3Body": "Each account can use up to 2 devices, with one device learning at a time. Students can remove an old device in the app (a limited number of times a year) or ask the center to reset it. Do not share your account.",
         "s4Title": "4. Rules of use",
@@ -4515,7 +4401,7 @@
       "typesLead": "Each type is a mini-game for students, with its own editor for teachers. Answers are checked on the server.",
       "codesTitle": "Issue codes and print QR cards in minutes",
       "codesLead": "Each code opens one course for one student. Your center sets its own price for parents.",
-      "codes1": "Pick a course, how many codes and 3, 6 or 12 months",
+      "codes1": "Pick a course, how many codes and 1, 3, 6, 9 or 12 months",
       "codes2": "Download printable PDF cards (10 per A4 page, with QR) or Excel",
       "codes3": "Cancel unused codes for a full credit refund",
       "codes4": "Email codes straight to parents",

@@ -1,7 +1,6 @@
 package com.moovpark.moovapp.payment.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.moovpark.moovapp.aicredit.AiRevenue;
 import com.moovpark.moovapp.aicredit.AiWallets;
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.center.CenterStatusGuard;
@@ -121,13 +120,11 @@ class TopupService {
     private final AuditLog audit;
     private final AppUrls urls;
     private final AiWallets aiWallets;
-    private final AiRevenue aiRevenue;
 
     TopupService(JdbcClient jdbc, PaymentGateway gateway, PaypalGateway paypal, CenterStatusGuard centerStatus, CreditLedger ledger,
-                 PlatformSettings settings, RateLimiter limiter, AuditLog audit, AppUrls urls, AiWallets aiWallets, AiRevenue aiRevenue) {
+                 PlatformSettings settings, RateLimiter limiter, AuditLog audit, AppUrls urls, AiWallets aiWallets) {
         this.paypal = paypal;
         this.aiWallets = aiWallets;
-        this.aiRevenue = aiRevenue;
         this.jdbc = jdbc;
         this.gateway = gateway;
         this.centerStatus = centerStatus;
@@ -363,15 +360,13 @@ class TopupService {
     }
 
     /**
-     * Đơn nạp AI đã thanh toán (V46, plan GĐ2 B17): cộng AI credit vào ví của em ({@code ai-topup:<đơn>}) và phần chia {@code center_share_percent}% (làm
-     * tròn xuống, tỉ lệ CHỤP lúc tạo đơn) vào doanh thu AI của trung tâm ({@code ai-share:<đơn>}; trung tâm MOOV không nhận), rồi đóng link trả tiền nếu có.
-     * Gọi trong transaction của {@link #settle} (dòng đơn đã khoá, đã PAID), nên IPN lặp hay đối soát chạy chồng không tới được lần thứ hai; hai khoá sổ là
-     * lớp chặn thứ hai.
+     * Đơn nạp AI đã thanh toán (V46, plan GĐ2 B17): cộng AI credit vào ví của em ({@code ai-topup:<đơn>}), rồi đóng link trả tiền nếu có. Moov giữ 100% tiền
+     * (C1, chủ dự án chốt 30/11): không còn phần chia cho trung tâm, kể cả với đơn tạo trước khi bỏ chia (cột {@code center_share_percent} của đơn cũ giữ nguyên
+     * làm lịch sử). Gọi trong transaction của {@link #settle} (dòng đơn đã khoá, đã PAID), nên IPN lặp hay đối soát chạy chồng không tới được lần thứ hai; khoá
+     * sổ là lớp chặn thứ hai.
      */
     private Outcome confirmAi(Row order, String source) {
         int balanceAfter = aiWallets.purchase(order.studentId(), order.centerId(), order.credits(), order.amountVnd(), order.id());
-        int percent = order.centerSharePercent() == null ? 0 : order.centerSharePercent();
-        long shared = aiRevenue.share(order.centerId(), order.id(), order.amountVnd() * percent / 100);
         if (order.payLinkId() != null) {
             jdbc.sql("UPDATE ai_pay_links SET paid_at = now() WHERE id = :id AND paid_at IS NULL").param("id", order.payLinkId()).update();
         }
@@ -379,7 +374,6 @@ class TopupService {
         payload.put("source", source);
         payload.put("credits", order.credits());
         payload.put("amountVnd", order.amountVnd());
-        payload.put("centerShareVnd", shared);
         payload.put("balanceAfter", balanceAfter);
         payload.put("wasStatus", order.status());
         audit.record(AuditLog.ACTOR_SYSTEM, null, order.centerId(), "ai.topup", "topup_order", order.id().toString(), payload);

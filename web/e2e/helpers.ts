@@ -16,18 +16,22 @@ export type Center = { slug: string; email: string; name: string };
 
 /** Đăng ký trung tâm, đặt mật khẩu bằng link trong email. */
 export async function registerCenter(page: Page): Promise<Center> {
-  const slug = unique('e2e');
-  const email = `${slug}@example.com`;
+  const id = unique('e2e');
+  const email = `${id}@example.com`;
   // Chỉ chữ: tên trung tâm có dãy số dài (từ dấu thời gian trong slug) bị từ chối vì giống số điện thoại (CenterNamePolicy).
   // Đổi từng chữ số thành một chữ cái khác nhau (không bỏ đi) nên tên vẫn duy nhất theo slug: danh bạ tìm theo tên.
-  const name = `Trung tâm ${slug.replace(/[0-9]/g, (digit) => 'ghijklmnop'[Number(digit)])}`;
+  const name = `Trung tâm ${id.replace(/[0-9]/g, (digit) => 'ghijklmnop'[Number(digit)])}`;
   await page.goto('/register');
   await page.getByLabel('Tên trung tâm').fill(name);
-  await page.getByLabel('Địa chỉ app').fill(slug);
   await page.getByLabel('Họ tên người phụ trách').fill('Nguyễn Văn E2E');
   await page.getByLabel('Email đăng nhập').fill(email);
+  // Chọn nước cho chắc, không dựa vào múi giờ của máy chạy test: VN thì app của trung tâm bằng tiếng Việt.
+  await page.getByLabel('Quốc gia của trung tâm').selectOption('VN');
   await page.getByLabel(/Tôi đồng ý/).check();
+  // Địa chỉ app do api sinh từ tên trung tâm (C1): đọc từ phản hồi đăng ký.
+  const registered = page.waitForResponse((r) => r.url().includes('/api/public/centers/register') && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'Tạo trung tâm' }).click();
+  const { slug } = (await (await registered).json()) as { slug: string };
   await expect(page.getByRole('heading', { name: 'Kiểm tra email của bạn' })).toBeVisible();
 
   await page.goto(latestEmailLink(email, 'setPasswordUrl'));

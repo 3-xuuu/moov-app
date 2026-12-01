@@ -1,17 +1,18 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { ArrowRightIcon, ClockIcon, MailIcon, ShieldIcon } from '@/features/public-site/ui/icons';
-import { api, isApiError } from '@/shared/api/http';
+import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { SLUG_PATTERN, suggestSlug } from '@/shared/slug';
 import { Button } from '@/shared/ui/Button';
+import { CountrySelect } from '@/shared/ui/CountrySelect';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { useGuessedCountry } from '@/shared/useGuessedCountry';
 import { AuthCentered, AuthPanel, AuthSplit } from './AuthShell';
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh, không qua image optimizer (AGENTS.md, mục Giao diện) */
@@ -19,29 +20,20 @@ import { AuthCentered, AuthPanel, AuthSplit } from './AuthShell';
 type RegisterRequest = components['schemas']['RegisterCenterRequest'];
 type Registered = components['schemas']['RegisteredCenter'];
 
-const SLUG_ERRORS = new Set(['SLUG_TAKEN', 'SLUG_INVALID', 'SLUG_RESERVED']);
-
 /**
- * Đăng ký trung tâm (Figma v3): cột ảnh bên trái, form bên phải, địa chỉ app là ô có đuôi tên miền. Đăng ký xong thì cả
- * màn đổi sang "Kiểm tra email của bạn". Figma còn ô số điện thoại, báo "địa chỉ còn trống" ngay khi gõ và nút gửi lại
- * link sau 48 giây: api chưa có (đăng ký không nhận số điện thoại, không có endpoint kiểm tra slug, đăng ký lại mới gửi
- * lại thư), nên form chưa có các phần đó.
- *
- * @param appDomain tên miền gốc (env APP_DOMAIN của server), để dựng địa chỉ app ngay khi gõ
+ * Đăng ký trung tâm (Figma v3): cột ảnh bên trái, form bên phải. Đăng ký xong thì cả màn đổi sang "Kiểm tra email của bạn".
+ * C1: không còn ô địa chỉ app và ô ngôn ngữ; api sinh địa chỉ từ tên trung tâm và đặt ngôn ngữ theo quốc gia, nên form chỉ hỏi nước
+ * (đoán sẵn theo múi giờ trình duyệt). Figma còn ô số điện thoại và nút gửi lại link sau 48 giây: api chưa có.
  */
-export function RegisterCenterForm({ appDomain }: { appDomain: string }) {
+export function RegisterCenterForm() {
   const t = useTranslations('auth.register');
   const tShell = useTranslations('auth.shell');
-  const uiLocale = useLocale();
   const errorText = useErrorMessage();
   const [name, setName] = useState('');
-  const [slug, setSlug] = useState('');
-  // Chưa sửa tay thì địa chỉ đi theo tên trung tâm; sửa tay rồi thì giữ nguyên.
-  const [slugTouched, setSlugTouched] = useState(false);
-  // Ngôn ngữ app học sinh của trung tâm; mặc định theo ngôn ngữ đang xem trang.
-  const [locale, setLocale] = useState<'vi' | 'en'>(uiLocale === 'en' ? 'en' : 'vi');
-  const shownSlug = slugTouched ? slug : suggestSlug(name);
-  const address = shownSlug ? `${shownSlug}.${appDomain}` : null;
+  // Nước thanh toán (VN = VNPAY và VND, còn lại = PayPal và USD): người dùng chưa chọn thì dùng nước đoán theo múi giờ.
+  const [picked, setPicked] = useState<string | null>(null);
+  const guessed = useGuessedCountry();
+  const country = picked ?? guessed;
 
   const register = useMutation({
     mutationFn: (body: RegisterRequest) => api.post<Registered>('/api/public/centers/register', body),
@@ -52,18 +44,16 @@ export function RegisterCenterForm({ appDomain }: { appDomain: string }) {
     const form = new FormData(event.currentTarget);
     register.mutate({
       centerName: name,
-      slug: shownSlug,
       ownerFullName: String(form.get('ownerFullName')),
       ownerEmail: String(form.get('ownerEmail')),
-      locale,
+      billingCountry: country,
       acceptTerms: form.get('acceptTerms') === 'on',
     });
   }
 
   if (register.isSuccess) return <CheckEmail email={register.variables.ownerEmail} adminUrl={register.data.adminUrl ?? ''} onRetry={() => register.reset()} />;
 
-  const slugError = isApiError(register.error) && SLUG_ERRORS.has(register.error.code) ? errorText(register.error) : undefined;
-  const formError = register.isError && !slugError ? errorText(register.error) : undefined;
+  const formError = register.isError ? errorText(register.error) : undefined;
 
   return (
     <AuthSplit image="/site/auth-register-hd.webp" title={tShell('registerTitle')} points={[tShell('registerP1'), tShell('registerP2'), tShell('registerP3')]}>
@@ -71,55 +61,9 @@ export function RegisterCenterForm({ appDomain }: { appDomain: string }) {
         <form onSubmit={submit} className="flex flex-col gap-4">
           {formError ? <Notice tone="error">{formError}</Notice> : null}
           <TextField label={t('centerName')} name="centerName" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={80} required autoFocus />
-          <div>
-            <label htmlFor="register-slug" className="mb-2 block text-sm font-medium">
-              {t('slug')}
-            </label>
-            <div className="flex items-stretch overflow-hidden rounded-[var(--radius-control)] border border-control bg-surface focus-within:border-site-navy focus-within:ring-2 focus-within:ring-accent-track has-[input[aria-invalid=true]]:border-negative">
-              <input
-                id="register-slug"
-                name="slug"
-                value={shownSlug}
-                onChange={(e) => {
-                  setSlugTouched(true);
-                  setSlug(e.target.value.toLowerCase());
-                }}
-                pattern={SLUG_PATTERN}
-                maxLength={40}
-                minLength={3}
-                required
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                aria-invalid={slugError ? true : undefined}
-                aria-describedby="register-slug-hint"
-                className="min-w-0 flex-1 bg-transparent px-3 text-base font-semibold outline-none"
-              />
-              <span className="flex items-center bg-site-paper-2 px-3 font-mono text-sm text-site-muted">.{appDomain}</span>
-            </div>
-            <p id="register-slug-hint" className={`mt-1.5 text-xs ${slugError ? 'text-negative' : 'text-muted'}`}>
-              {slugError ?? (address ? t('slugHint', { address }) : t('slugRules'))}
-            </p>
-          </div>
           <TextField label={t('ownerName')} name="ownerFullName" autoComplete="name" minLength={2} maxLength={120} required />
           <TextField label={t('ownerEmail')} name="ownerEmail" type="email" autoComplete="email" inputMode="email" maxLength={254} required hint={t('ownerEmailHint')} />
-          <fieldset>
-            <legend className="mb-2 text-sm font-medium">{t('locale')}</legend>
-            <div role="radiogroup" className="inline-flex overflow-hidden rounded-[var(--radius-control)] border border-control">
-              {(['vi', 'en'] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={locale === value}
-                  onClick={() => setLocale(value)}
-                  className={`h-11 px-5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-site-navy ${locale === value ? 'bg-site-night text-white' : 'bg-white text-site-text-2 hover:bg-site-paper-2'}`}
-                >
-                  {t(`locale_${value}`)}
-                </button>
-              ))}
-            </div>
-          </fieldset>
+          <CountrySelect label={t('country')} name="billingCountry" value={country} onChange={setPicked} required hint={`${country ? `${country === 'VN' ? t('payVn') : t('payOther')} ` : ''}${t('countryHint')} ${t('addressNote')}`} />
           <label className="flex min-h-11 items-start gap-3 text-sm">
             <input type="checkbox" name="acceptTerms" required className="mt-0.5 size-5 shrink-0 accent-[var(--site-night)]" />
             <span>
