@@ -3270,7 +3270,7 @@
       "tab": {
         "own": "Của trung tâm",
         "shared": "Kho ảnh Moov",
-        "stock": "Pixabay"
+        "stock": "Kho ảnh"
       },
       "importedShared": "Đã thêm ảnh vào thư viện của trung tâm.",
       "importedPixabay": "Đã tải ảnh Pixabay vào thư viện của trung tâm. Ảnh được ghi nguồn.",
@@ -3613,7 +3613,7 @@
         "remove": "Bỏ"
       },
       "fromPixabay": "Ảnh từ Pixabay",
-      "addFromSources": "Thêm ảnh từ kho (Moov, Pixabay)"
+      "addFromSources": "Thêm ảnh từ kho"
     },
     "directory": {
       "title": "Danh bạ trung tâm",
@@ -4215,7 +4215,7 @@
       "tabs": "Nguồn ảnh",
       "tab": {
         "shared": "Kho ảnh Moov",
-        "stock": "Pixabay"
+        "stock": "Kho ảnh"
       },
       "dialogTitle": "Thêm ảnh từ kho",
       "close": "Đóng",
@@ -4223,10 +4223,10 @@
       "searchSharedPlaceholder": "Tìm theo tên hoặc thẻ",
       "sharedEmpty": "Kho ảnh Moov chưa có ảnh nào.",
       "sharedNoMatch": "Không có ảnh nào khớp \"{q}\".",
-      "searchStock": "Tìm ảnh Pixabay",
+      "searchStock": "Tìm ảnh",
       "searchStockPlaceholder": "Từ khoá (tiếng Anh cho nhiều kết quả hơn)",
       "search": "Tìm",
-      "stockHint": "Ảnh miễn phí từ Pixabay. Dùng ảnh là tải ảnh về thư viện của trung tâm; ảnh được ghi nguồn \"Ảnh từ Pixabay\".",
+      "stockHint": "Nguồn: Pixabay. Ảnh miễn phí; dùng ảnh là tải về thư viện của trung tâm và ghi nguồn \"Ảnh từ Pixabay\".",
       "stockPopular": "Ảnh phổ biến từ Pixabay. Gõ từ khoá để tìm chính xác hơn.",
       "stockEmpty": "Pixabay chưa trả ảnh nào.",
       "stockNoMatch": "Không có ảnh nào cho \"{q}\".",

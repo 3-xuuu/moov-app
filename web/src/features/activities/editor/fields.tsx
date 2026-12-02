@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { useId, useState, type ReactNode } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { useAdminSession } from '@/features/center-admin/ui/AdminContext';
 import { ImageSourceDialog } from '@/features/media/ImageSourceDialog';
 import { Button } from '@/shared/ui/Button';
 import { TextField } from '@/shared/ui/TextField';
@@ -97,8 +96,7 @@ export function MediaPicker({ kind, value, onChange, label }: { kind: 'IMAGE' | 
   const t = useTranslations('centerAdmin.activityEditor');
   const id = useId();
   const [sourcing, setSourcing] = useState(false);
-  const session = useAdminSession();
-  // Có tìm và nhập được ảnh Pixabay không (api có khoá); cùng khoá với màn Thư viện media.
+  // Có tìm và nhập được ảnh kho ảnh không (api có khoá); cùng khoá với màn Thư viện media.
   const usage = useQuery({ queryKey: ['admin', 'media', 'usage'], queryFn: () => api.get<{ stockAvailable?: boolean }>('/api/admin/media/usage'), staleTime: 5 * 60_000, enabled: kind === 'IMAGE' });
   const media = useQuery({
     queryKey: ['admin', 'media', 'picker', kind],
@@ -128,13 +126,12 @@ export function MediaPicker({ kind, value, onChange, label }: { kind: 'IMAGE' | 
       ) : null}
       {/* Điều khoản Pixabay: ảnh dùng lại phải ghi nguồn. */}
       {selected?.attribution?.provider === 'Pixabay' ? <p className="mt-1 text-xs text-muted">{t('fromPixabay')}</p> : null}
-      {/* Trung tâm MOOV không có kho ảnh chung để nhập: nút chỉ hiện khi có Pixabay. Trung tâm khác luôn có kho ảnh Moov. */}
-      {kind === 'IMAGE' && (!session.isMoov || usage.data?.stockAvailable === true) ? (
+      {/* Nút chỉ hiện khi api có kho ảnh (Pixabay) để nhập. */}
+      {kind === 'IMAGE' && usage.data?.stockAvailable === true ? (
         <>
           <Button className="mt-2" onClick={() => setSourcing(true)}>{t('addFromSources')}</Button>
           {sourcing ? (
             <ImageSourceDialog
-              stockAvailable={usage.data?.stockAvailable === true}
               onClose={() => setSourcing(false)}
               onImported={(media) => {
                 // Ảnh vừa nhập đã là của trung tâm: chọn luôn, và cho danh sách của bộ chọn có nó (nhập xong api đã làm mới ['admin','media']).

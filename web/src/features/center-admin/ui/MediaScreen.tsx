@@ -13,16 +13,18 @@ import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { formatBytes } from '@/shared/formatBytes';
 import { FormDialog } from '@/shared/ui/FormDialog';
 import { TextField } from '@/shared/ui/TextField';
-import { SharedImagesPanel, StockImagesPanel } from '@/features/media/ImageSourcePanels';
+import { StockImagesPanel } from '@/features/media/ImageSourcePanels';
 import { useAdminSession } from './AdminContext';
 
 type MediaPage = components['schemas']['PageResponseMediaView'];
 type Media = components['schemas']['MediaView'];
 type Usage = components['schemas']['Usage'];
 type Filter = 'ALL' | 'IMAGE' | 'AUDIO';
-/** Ba tab (C3): ảnh của trung tâm, kho ảnh chung của Moov, Pixabay (ẩn khi api tắt). */
-type Tab = 'own' | 'shared' | 'stock';
+/** Hai tab: ảnh của trung tâm, kho ảnh (Pixabay) ẩn khi api tắt. */
+type Tab = 'own' | 'stock';
 
+/** Kho ảnh chung của Moov đã ẩn: giữ API/dữ liệu cũ, không chia sẻ thêm. */
+const SHOW_SHARED_LIBRARY = false;
 const PAGE_SIZE = 24;
 const SEARCH_DELAY_MS = 300;
 const SEARCH_MAX = 100;
@@ -42,7 +44,6 @@ export function MediaScreen() {
   const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const session = useAdminSession();
   const [tab, setTab] = useState<Tab>('own');
   const [filter, setFilter] = useState<Filter>('ALL');
   // Ô tìm: `typed` là chữ đang gõ, `search` là chữ đã chốt để hỏi api (chờ ngừng gõ, không hỏi từng phím).
@@ -60,8 +61,8 @@ export function MediaScreen() {
   const [uploading, setUploading] = useState<string | null>(null);
 
   const usage = useQuery({ queryKey: USAGE_KEY, queryFn: () => api.get<Usage>('/api/admin/media/usage') });
-  // Trung tâm MOOV là chủ của kho ảnh chung: không nhập từ chính nó (api 409 MEDIA_SHARED_OWN), nên không có tab đó; Pixabay thì có (để lấy ảnh rồi chia sẻ).
-  const tabs: Tab[] = ['own', ...(session.isMoov ? [] : (['shared'] as const)), ...(usage.data?.stockAvailable ? (['stock'] as const) : [])];
+  // Kho ảnh chung của Moov đã ẩn; chỉ còn ảnh của trung tâm và kho ảnh Pixabay.
+  const tabs: Tab[] = ['own', ...(usage.data?.stockAvailable ? (['stock'] as const) : [])];
   const list = useInfiniteQuery({
     // Khoá riêng theo bộ lọc: mỗi bộ lọc là một danh sách khác.
     queryKey: [...MEDIA_KEY, 'list', filter, search],
@@ -179,7 +180,7 @@ export function MediaScreen() {
         {notice ? <Notice tone="success">{notice}</Notice> : null}
         {problem ? <Notice tone="error">{problem}</Notice> : null}
 
-        {/* Ba nguồn ảnh (C3). Nhập xong thì ảnh đã nằm trong thư viện của trung tâm: về tab "Của trung tâm" kèm thông báo. */}
+        {/* Kho ảnh (Pixabay). Nhập xong thì ảnh đã nằm trong thư viện của trung tâm: về tab "Của trung tâm" kèm thông báo. */}
         <div role="group" aria-label={t('sourceTabs')} className="inline-flex self-start rounded-[var(--radius-control)] bg-raised p-1">
           {tabs.map((value) => (
             <button
@@ -194,7 +195,6 @@ export function MediaScreen() {
           ))}
         </div>
 
-        {tab === 'shared' ? <SharedImagesPanel onImported={onImported} /> : null}
         {tab === 'stock' ? <StockImagesPanel onImported={onImported} /> : null}
 
         {tab !== 'own' ? null : (<>
@@ -316,7 +316,7 @@ function MediaCard({ item, size, pending, onDelete }: { item: Media; size: strin
         <p className="truncate text-sm font-semibold" title={name}>{name}</p>
         <p className="num text-xs text-muted">{size}</p>
         <SourceLine item={item} />
-        <ShareControl item={item} />
+        {SHOW_SHARED_LIBRARY ? <ShareControl item={item} /> : null}
         <div className="mt-1 flex min-h-11 flex-wrap items-center justify-between gap-2">
           {confirming ? (
             <>

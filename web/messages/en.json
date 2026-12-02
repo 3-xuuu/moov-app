@@ -3270,7 +3270,7 @@
       "tab": {
         "own": "Your center",
         "shared": "Moov image library",
-        "stock": "Pixabay"
+        "stock": "Image library"
       },
       "importedShared": "The image was added to your center's library.",
       "importedPixabay": "The Pixabay image was downloaded into your center's library. It is credited.",
@@ -3613,7 +3613,7 @@
         "remove": "Remove"
       },
       "fromPixabay": "Image from Pixabay",
-      "addFromSources": "Add an image from a library (Moov, Pixabay)"
+      "addFromSources": "Add an image from the library"
     },
     "directory": {
       "title": "Center directory",
@@ -4215,7 +4215,7 @@
       "tabs": "Image sources",
       "tab": {
         "shared": "Moov image library",
-        "stock": "Pixabay"
+        "stock": "Image library"
       },
       "dialogTitle": "Add an image from a library",
       "close": "Close",
@@ -4223,10 +4223,10 @@
       "searchSharedPlaceholder": "Search by name or tag",
       "sharedEmpty": "The Moov image library has no images yet.",
       "sharedNoMatch": "No image matches \"{q}\".",
-      "searchStock": "Search Pixabay images",
+      "searchStock": "Search images",
       "searchStockPlaceholder": "Keyword (English gives more results)",
       "search": "Search",
-      "stockHint": "Free images from Pixabay. Using an image downloads it into your center's library; it is credited as \"Image from Pixabay\".",
+      "stockHint": "Source: Pixabay. Free images; using an image downloads it into your center's library and credits it as \"Image from Pixabay\".",
       "stockPopular": "Popular Pixabay images. Type a keyword to search more precisely.",
       "stockEmpty": "Pixabay returned no images.",
       "stockNoMatch": "No images for \"{q}\".",

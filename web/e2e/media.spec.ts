@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetRateLimits } from './devDb';
-import { ownerOfNewCenter, signInAsMoovAdmin, unique } from './helpers';
+import { ownerOfNewCenter } from './helpers';
 
 test.use({ locale: 'vi-VN' });
 
@@ -78,14 +78,14 @@ test('thư viện media: tải ảnh và audio, báo lỗi dễ hiểu cho file 
 test('Pixabay (bản giả của dev): tìm, nhập về thư viện, ghi nguồn; chọn ngay trong bộ chọn ảnh của trình soạn bài', async ({ page, isMobile }) => {
   const center = await ownerOfNewCenter(page);
   await openNav(page, isMobile, 'Thư viện media');
-  await page.getByRole('button', { name: 'Pixabay', exact: true }).click();
+  await page.getByRole('button', { name: 'Kho ảnh', exact: true }).click();
   await expect(page.getByText('Ảnh phổ biến từ Pixabay. Gõ từ khoá để tìm chính xác hơn.')).toBeVisible();
   await expect(page.getByText('Tác giả: fake-user-0')).toBeVisible();
 
   // Gõ lại tới khi React đã hydrate xong (gõ trước đó thì ô bị đặt về rỗng khi hydrate).
   await expect(async () => {
-    await page.getByRole('searchbox', { name: 'Tìm ảnh Pixabay' }).fill('cat');
-    await expect(page.getByRole('searchbox', { name: 'Tìm ảnh Pixabay' })).toHaveValue('cat', { timeout: 1_000 });
+    await page.getByRole('searchbox', { name: 'Tìm ảnh' }).fill('cat');
+    await expect(page.getByRole('searchbox', { name: 'Tìm ảnh' })).toHaveValue('cat', { timeout: 1_000 });
   }).toPass();
   await page.getByRole('button', { name: 'Tìm', exact: true }).click();
   await expect(page.getByText('Tác giả: fake-user-0')).toBeVisible();
@@ -96,8 +96,8 @@ test('Pixabay (bản giả của dev): tìm, nhập về thư viện, ghi nguồ
   await expect(page.getByText('Ảnh từ Pixabay · fake-user-0')).toBeVisible();
   await expect(page.getByRole('meter', { name: 'Dung lượng thư viện' })).not.toHaveAttribute('aria-valuenow', '0');
   // Tìm lại thì ảnh đó đã được đánh dấu "đã nhập" (dùng lại bản cũ, không tải thêm).
-  await page.getByRole('button', { name: 'Pixabay', exact: true }).click();
-  await page.getByRole('searchbox', { name: 'Tìm ảnh Pixabay' }).fill('cat');
+  await page.getByRole('button', { name: 'Kho ảnh', exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Tìm ảnh' }).fill('cat');
   await page.getByRole('button', { name: 'Tìm', exact: true }).click();
   await expect(page.getByRole('button', { name: /^Dùng ảnh cat/ })).toHaveText('Dùng ảnh đã nhập');
 
@@ -116,13 +116,12 @@ test('Pixabay (bản giả của dev): tìm, nhập về thư viện, ghi nguồ
   await page.getByRole('button', { name: 'Trang nội dung', exact: true }).click();
   if (isMobile) await page.getByRole('tab', { name: 'Thuộc tính' }).click();
   await page.getByRole('button', { name: 'Thêm ảnh', exact: true }).click();
-  await page.getByRole('button', { name: 'Thêm ảnh từ kho (Moov, Pixabay)' }).click();
+  await page.getByRole('button', { name: 'Thêm ảnh từ kho' }).click();
   const dialog = page.getByRole('dialog', { name: 'Thêm ảnh từ kho' });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole('button', { name: 'Pixabay', exact: true }).click();
   await expect(async () => {
-    await dialog.getByRole('searchbox', { name: 'Tìm ảnh Pixabay' }).fill('dog');
-    await expect(dialog.getByRole('searchbox', { name: 'Tìm ảnh Pixabay' })).toHaveValue('dog', { timeout: 1_000 });
+    await dialog.getByRole('searchbox', { name: 'Tìm ảnh' }).fill('dog');
+    await expect(dialog.getByRole('searchbox', { name: 'Tìm ảnh' })).toHaveValue('dog', { timeout: 1_000 });
   }).toPass();
   await dialog.getByRole('button', { name: 'Tìm', exact: true }).click();
   await dialog.getByRole('button', { name: /^Dùng ảnh dog/ }).click();
@@ -136,48 +135,4 @@ test('Pixabay (bản giả của dev): tìm, nhập về thư viện, ghi nguồ
   expect(studentCsp).toContain("img-src 'self'");
   expect(studentCsp).not.toContain('pixabay');
   expect(center.slug).toBeTruthy();
-});
-
-test('kho ảnh chung của Moov: trung tâm MOOV chia sẻ, trung tâm khác tìm theo thẻ và nhập về', async ({ page, browser, isMobile }) => {
-  await signInAsMoovAdmin(page);
-  const moov = 'http://moov.app.localhost:3000';
-  const name = `moov-${unique('i')}.png`;
-  await page.goto(`${moov}/admin/media`);
-  if (isMobile) await expect(page.getByRole('heading', { name: 'Thư viện media' })).toBeVisible();
-  await page.locator('input[type=file]').setInputFiles({ name, mimeType: 'image/png', buffer: PNG });
-  await expect(page.getByRole('img', { name: `Ảnh ${name}` })).toBeVisible();
-  // Trung tâm MOOV là chủ của kho ảnh chung: không có tab "Kho ảnh Moov" (không nhập từ chính nó), chỉ chia sẻ ảnh của mình.
-  await expect(page.getByRole('button', { name: 'Kho ảnh Moov', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Pixabay', exact: true })).toBeVisible();
-  const tag = `thecuaknht${unique('').replace(/[0-9]/g, (d) => 'abcdefghij'[Number(d)])}`;
-  await page.getByRole('button', { name: `Chia sẻ ${name} vào kho ảnh chung` }).click();
-  const dialog = page.getByRole('dialog', { name: `Chia sẻ ${name}` });
-  await dialog.getByLabel('Tên ảnh').fill('Con mèo e2e');
-  await dialog.getByLabel('Thẻ', { exact: true }).fill(`${tag}, thú cưng`);
-  await dialog.getByRole('button', { name: 'Lưu chia sẻ' }).click();
-  await expect(page.getByRole('button', { name: `Chia sẻ ${name} vào kho ảnh chung` })).toHaveText('Đang chia sẻ');
-
-  // Trung tâm khác: kho ảnh Moov, tìm theo thẻ (không dấu), nhập về.
-  const owner = await (await browser.newContext({ locale: 'vi-VN', viewport: page.viewportSize() ?? undefined })).newPage();
-  await ownerOfNewCenter(owner);
-  await openNav(owner, isMobile, 'Thư viện media');
-  await owner.getByRole('button', { name: 'Kho ảnh Moov' }).click();
-  await expect(async () => {
-    await owner.getByRole('searchbox', { name: 'Tìm ảnh trong kho Moov' }).fill(tag);
-    await expect(owner.getByText('Con mèo e2e')).toBeVisible({ timeout: 3_000 });
-  }).toPass();
-  await owner.getByRole('button', { name: 'Dùng ảnh Con mèo e2e' }).click();
-  await expect(owner.getByText('Đã thêm ảnh vào thư viện của trung tâm.')).toBeVisible();
-  await expect(owner.getByText('Từ kho ảnh Moov')).toBeVisible();
-  // Trung tâm thường không có nút chia sẻ.
-  await expect(owner.getByRole('button', { name: /vào kho ảnh chung/ })).toHaveCount(0);
-  await owner.context().close();
-
-  // Dọn: thôi chia sẻ rồi xoá ảnh của Moov (DB dev không dài ra).
-  await page.getByRole('button', { name: `Chia sẻ ${name} vào kho ảnh chung` }).click();
-  await page.getByRole('dialog', { name: `Chia sẻ ${name}` }).getByRole('button', { name: 'Thôi chia sẻ' }).click();
-  await expect(page.getByRole('button', { name: `Chia sẻ ${name} vào kho ảnh chung` })).toHaveText('Chia sẻ');
-  await page.getByRole('button', { name: `Xoá ${name}` }).click();
-  await page.getByRole('button', { name: `Xác nhận xoá ${name}` }).click();
-  await expect(page.getByText('Đã xoá file.')).toBeVisible();
 });
