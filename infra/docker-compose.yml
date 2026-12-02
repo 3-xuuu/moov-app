@@ -83,6 +83,10 @@ services:
       # Sinh bài ở Studio (B19): khoá x-ai-service-key và tài khoản của Moov ở moovpark-ai-service (root_id, partner_id, số nguyên >= 1).
       MOOVAPP_AI_ROOT_ID: ${MOOVAPP_AI_ROOT_ID:-0}
       MOOVAPP_AI_PARTNER_ID: ${MOOVAPP_AI_PARTNER_ID:-0}
+      # Web push (B26): cặp khoá VAPID P-256 base64url. Thiếu cặp thì web push tắt; subject là mailto: hoặc URL liên hệ.
+      MOOVAPP_VAPID_PUBLIC_KEY: ${MOOVAPP_VAPID_PUBLIC_KEY:-}
+      MOOVAPP_VAPID_PRIVATE_KEY: ${MOOVAPP_VAPID_PRIVATE_KEY:-}
+      MOOVAPP_VAPID_SUBJECT: ${MOOVAPP_VAPID_SUBJECT:-mailto:support@moovpark.com}
       # Kho ảnh Pixabay (C3): off (tab Pixabay ẩn) hoặc http kèm MOOVAPP_PIXABAY_KEY. Khoá chỉ ở server.
       MOOVAPP_STOCK_MODE: ${MOOVAPP_STOCK_MODE:-off}
       MOOVAPP_PIXABAY_KEY: ${MOOVAPP_PIXABAY_KEY:-}
