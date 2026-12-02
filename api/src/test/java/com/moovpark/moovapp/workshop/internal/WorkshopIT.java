@@ -237,9 +237,9 @@ class WorkshopIT {
         return mvc.perform(get("/api/student/app-preview/" + code + "/events").header("X-Forwarded-Host", host(suffix)).cookie(by.cookies()).accept(MediaType.TEXT_EVENT_STREAM));
     }
 
-    /** Nội dung luồng SSE tới khi có {@code marker} (tối đa 5 giây). */
+    /** Nội dung luồng SSE tới khi có {@code marker} (tối đa 30 giây: máy CI chậm khi chạy cả bộ test, 5 giây từng làm test đỏ ngẫu nhiên; lúc đạt thì trả ngay). */
     private static String awaitContent(MvcResult stream, String marker) throws Exception {
-        long deadline = System.currentTimeMillis() + 5_000;
+        long deadline = System.currentTimeMillis() + 30_000;
         String content = "";
         while (System.currentTimeMillis() < deadline) {
             content = stream.getResponse().getContentAsString();
