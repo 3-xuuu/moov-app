@@ -5,11 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
 import jakarta.servlet.http.Cookie;
-import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPage;
-import org.apache.pdfbox.pdmodel.PDPageContentStream;
-import org.apache.pdfbox.pdmodel.font.PDType1Font;
-import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,7 +20,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import java.io.ByteArrayOutputStream;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -43,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * AI sinh bài cho Studio (B19): job nền, bản nháp qua {@code ActivityCodec}, lưu hàng loạt một transaction, thử lại không gọi AI lại bài đã xong, hạn mức, nguồn PDF,
+ * AI sinh bài cho Studio (B19): job nền, bản nháp qua {@code ActivityCodec}, lưu hàng loạt một transaction, thử lại không gọi AI lại bài đã xong, hạn mức, nguồn file (do ai-service đọc),
  * và tách theo trung tâm. Cổng AI là {@code FakeAiGateway} bọc spy để ép lỗi.
  */
 @SpringBootTest
@@ -274,10 +268,10 @@ class StudioIT {
     }
 
     @Test
-    void aFileIsReadInsideTheRequestAndOnlyItsTextIsKept() throws Exception {
-        byte[] pdf = pdf("Dolphins are mammals that live in the sea.");
+    void aFileIsReadByTheAiServiceInsideTheRequestAndOnlyItsTextIsKept() throws Exception {
+        // Bản giả của cổng AI chỉ đọc file chữ; bộ đọc PDF, Office thật nằm ở ai-service (HttpAiGatewayTest kiểm hợp đồng).
         MockMultipartFile request = new MockMultipartFile("request", "", MediaType.APPLICATION_JSON_VALUE, json.writeValueAsBytes(request(List.of("FLASHCARD"), null)));
-        MockMultipartFile file = new MockMultipartFile("file", "bai.pdf", "application/pdf", pdf);
+        MockMultipartFile file = new MockMultipartFile("file", "bai.txt", "text/plain", "Dolphins are mammals that live in the sea.".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         mvc.perform(multipart("/api/admin/ai/generate").file(request).file(file).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA))
                 .andExpect(status().isAccepted());
         assertThat(jdbc.queryForObject("SELECT source_text FROM ai_studio_jobs", String.class)).contains("Dolphins are mammals");
@@ -286,7 +280,19 @@ class StudioIT {
         MockMultipartFile fake = new MockMultipartFile("file", "anh.png", "image/png", new byte[]{(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10});
         mvc.perform(multipart("/api/admin/ai/generate").file(request).file(fake).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("FILE_TYPE_UNSUPPORTED"));
+        // File chữ rỗng: báo nguồn không có chữ.
+        MockMultipartFile blank = new MockMultipartFile("file", "trong.txt", "text/plain", "  \n ".getBytes());
+        mvc.perform(multipart("/api/admin/ai/generate").file(request).file(blank).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SOURCE_EMPTY"));
+        // Ai-service hỏng: 502 riêng, không tạo job.
+        org.mockito.Mockito.reset(gateway);
+        org.mockito.Mockito.doReturn(true).when(gateway).available();
+        org.mockito.Mockito.doReturn(true).when(gateway).canGenerate();
+        org.mockito.Mockito.doThrow(new AiGatewayException("UPSTREAM_ERROR", "x")).when(gateway).extractText(any(), any(), any(), any());
+        mvc.perform(multipart("/api/admin/ai/generate").file(request).file(file).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA))
+                .andExpect(status().isBadGateway()).andExpect(jsonPath("$.code").value("FILE_EXTRACT_FAILED"));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isZero();
+        org.mockito.Mockito.reset(gateway);
     }
 
     @Test
@@ -353,22 +359,6 @@ class StudioIT {
 
     private JsonNode body(ResultActions result) throws Exception {
         return json.readTree(result.andReturn().getResponse().getContentAsString());
-    }
-
-    private static byte[] pdf(String text) throws Exception {
-        try (PDDocument document = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            PDPage page = new PDPage();
-            document.addPage(page);
-            try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
-                stream.beginText();
-                stream.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 12);
-                stream.newLineAtOffset(50, 700);
-                stream.showText(text);
-                stream.endText();
-            }
-            document.save(out);
-            return out.toByteArray();
-        }
     }
 
     private void resetSettings() {

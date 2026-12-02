@@ -46,4 +46,9 @@ class OffAiGateway implements AiGateway {
     public GeneratedActivity translateActivity(UUID requestId, String targetLanguage, String type, String title, JsonNode content) {
         throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
     }
+
+    @Override
+    public String extractText(UUID requestId, byte[] file, String fileName, String contentType) {
+        throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
+    }
 }

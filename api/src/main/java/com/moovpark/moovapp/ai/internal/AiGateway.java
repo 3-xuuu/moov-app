@@ -132,4 +132,14 @@ interface AiGateway {
      * @throws AiGatewayException AI lỗi, quá giờ, loại bài chưa hỗ trợ hay trả sai định dạng
      */
     GeneratedActivity translateActivity(UUID requestId, String targetLanguage, String type, String title, JsonNode content);
+
+    /**
+     * Chữ của một file giáo án ({@code POST /api/moov-app/sources/extract} của ai-service: PDF, DOCX, PPTX, XLSX, HTML, TXT, MD, CSV; không gọi AI nên không tốn token).
+     * Ai-service nhận dạng loại file theo nội dung rồi mới theo {@code fileName} và {@code contentType}. File chỉ đi qua bộ nhớ, không bên nào lưu. Gọi trong request của
+     * giáo viên (không phải job nền), nên đọc tối đa 20 giây.
+     *
+     * @return chữ đã chuẩn hoá, KHÔNG rỗng, đã cắt theo trần của ai-service
+     * @throws AiGatewayException mã {@code FILE_TYPE_NOT_SUPPORTED}, {@code FILE_UNREADABLE}, {@code FILE_NO_TEXT}, {@code FILE_TOO_LARGE} (lỗi của file), còn lại là lỗi dịch vụ
+     */
+    String extractText(UUID requestId, byte[] file, String fileName, String contentType);
 }

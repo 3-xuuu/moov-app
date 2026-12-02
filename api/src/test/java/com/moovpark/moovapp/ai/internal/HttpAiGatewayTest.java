@@ -61,6 +61,36 @@ class HttpAiGatewayTest {
     }
 
     @Test
+    void aFileGoesToTheExtractEndpointAsMultipartAndOnlyItsTextComesBack() {
+        reply.set("{\"text\":\"Cats like milk.\",\"file_kind\":\"text\",\"total_chars\":15,\"truncated\":false}");
+        UUID request = UUID.randomUUID();
+        String text = gateway().extractText(request, "Cats like milk.".getBytes(StandardCharsets.UTF_8), "bai.txt", "text/plain");
+        assertThat(text).isEqualTo("Cats like milk.");
+        assertThat(seenPath.get()).isEqualTo("/api/moov-app/sources/extract");
+        assertThat(seenHeaders.get().getFirst("Content-Type")).startsWith("multipart/form-data");
+        assertThat(seenHeaders.get().getFirst("x-ai-service-key")).isEqualTo("secret-key");
+        assertThat(seenHeaders.get().getFirst("X-Request-Id")).isEqualTo(request.toString());
+        String sent = new String(seenBody.get(), StandardCharsets.UTF_8);
+        assertThat(sent).contains("name=\"file\"").contains("filename=\"bai.txt\"").contains("Cats like milk.");
+    }
+
+    @Test
+    void aFileTheAiServiceRefusesKeepsItsErrorCodeAndAnEmptyAnswerIsABadResponse() {
+        replyStatus.set(400);
+        reply.set("{\"error\":{\"code\":\"FILE_TYPE_NOT_SUPPORTED\",\"message\":\"x\"}}");
+        assertThatThrownBy(() -> gateway().extractText(UUID.randomUUID(), new byte[]{1, 2}, "a.bin", "application/octet-stream")).isInstanceOfSatisfying(AiGatewayException.class,
+                e -> assertThat(e.code()).isEqualTo("FILE_TYPE_NOT_SUPPORTED"));
+        replyStatus.set(422);
+        reply.set("{\"error\":{\"code\":\"FILE_NO_TEXT\",\"message\":\"x\"}}");
+        assertThatThrownBy(() -> gateway().extractText(UUID.randomUUID(), new byte[]{1}, "a.pdf", "application/pdf")).isInstanceOfSatisfying(AiGatewayException.class,
+                e -> assertThat(e.code()).isEqualTo("FILE_NO_TEXT"));
+        replyStatus.set(200);
+        reply.set("{\"text\":\"   \"}");
+        assertThatThrownBy(() -> gateway().extractText(UUID.randomUUID(), new byte[]{1}, "a.txt", "text/plain")).isInstanceOfSatisfying(AiGatewayException.class,
+                e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
+    }
+
+    @Test
     void aHintGoesToTheAiServiceEndpointWithTheWholeActivityAndTheAnswerInItsShape() throws Exception {
         reply.set("{\"hint\":\"  Nhớ chia động từ nhé.  \",\"hint_level\":2,\"cached\":false}");
         UUID request = UUID.randomUUID();

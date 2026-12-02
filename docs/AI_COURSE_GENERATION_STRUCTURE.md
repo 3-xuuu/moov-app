@@ -34,7 +34,7 @@ StudioJobService.request()
    - validate types, section, có ít nhất 1 nguồn (topic/instructions/sourceText/sourceUrl/file)
    - 1 job active / center (unique index ux_ai_studio_jobs_active)
    - rate limit ai.studio_jobs_per_day / center
-   - StudioSources đọc file/URL -> source_text (cắt ai.studio_source_max_chars)
+   - file: ai-service `sources/extract` (qua AiGateway.extractText); URL: StudioSources -> source_text (cắt ai.studio_source_max_chars)
    - detect contentLanguage (auto theo nguồn, không có thì theo teaching_language của khóa)
    - INSERT ai_studio_jobs (status PENDING, params jsonb, source_text)
    ▼
@@ -125,7 +125,7 @@ POST /api/admin/ai/course/{jobId}/apply  -> tạo Course/Module/Lesson/Activity 
 | `api/.../ai/internal/StudioJobService.java` | request, validate, rate limit, tạo job |
 | `api/.../ai/internal/StudioJobProcessor.java` | worker, retry, ghi tiến độ |
 | `api/.../ai/internal/AiGateway.java` (+ Http/Fake/Off) | hợp đồng gọi ai-service |
-| `api/.../ai/internal/StudioSources.java` | đọc file/URL |
+| `api/.../ai/internal/StudioSources.java` | đọc URL (file do ai-service đọc) |
 | `api/.../content/StudioDrafts.java` | cổng module content cho AI |
 | `api/.../content/internal/CourseTreeService.java` | tạo module/lesson |
 | `api/.../content/internal/ActivityService.java` | `createBatch`, giới hạn |

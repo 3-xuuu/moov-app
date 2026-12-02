@@ -49,7 +49,7 @@ class StudioCourseService {
      * @param activityTypes null hay rỗng là cả năm dạng AI sinh được
      */
     record OutlineCommand(String subject, String level, Integer learnerAge, String instructionLanguage, String contentLanguage, String topic, String objective, String instructions,
-                          String sourceText, String sourceUrl, byte[] file, int modules, int lessonsPerModule, int activitiesPerLesson, List<String> activityTypes) {
+                          String sourceText, String sourceUrl, StudioJobService.SourceFile file, int modules, int lessonsPerModule, int activitiesPerLesson, List<String> activityTypes) {
     }
 
     /** Một bài tập của job cả khoá, KHÔNG kèm nội dung (xem ở khoá đã tạo): {@code module}, {@code lesson} là số thứ tự (từ 0) trong {@code structure}. */
@@ -101,7 +101,7 @@ class StudioCourseService {
 
     /**
      * @throws ApiException 503 {@code AI_OFF}; 400 {@code INVALID_REQUEST}, {@code OUTLINE_TOO_LARGE}, {@code ACTIVITY_TYPE_NOT_SUPPORTED}, {@code FILE_INVALID}, {@code FILE_TYPE_UNSUPPORTED},
-     *                      {@code SOURCE_URL_INVALID}, {@code SOURCE_EMPTY}; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code RATE_LIMITED}; 502 {@code SOURCE_FETCH_FAILED}
+     *                      {@code SOURCE_URL_INVALID}, {@code SOURCE_EMPTY}; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code RATE_LIMITED}; 502 {@code SOURCE_FETCH_FAILED}, {@code FILE_EXTRACT_FAILED}
      */
     CourseJob requestOutline(UUID centerId, UUID staffId, OutlineCommand c) {
         requireAi();

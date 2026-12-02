@@ -84,7 +84,7 @@ class StudioController {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Phần request không hợp lệ.");
         }
         try {
-            return start(center, request, file.getBytes());
+            return start(center, request, new StudioJobService.SourceFile(file.getBytes(), file.getOriginalFilename(), file.getContentType()));
         } catch (IOException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "Không đọc được file.");
         }
@@ -106,7 +106,7 @@ class StudioController {
         return jobs.get(access.require(CenterRole.TEACHER).centerId(), jobId);
     }
 
-    private StudioJobService.Job start(CenterAccess.Context center, GenerateRequest r, byte[] file) {
+    private StudioJobService.Job start(CenterAccess.Context center, GenerateRequest r, StudioJobService.SourceFile file) {
         return jobs.request(center.centerId(), center.staffId(), new StudioJobService.Command(r.courseId(), r.lessonId(), r.types(), r.topic(), r.objective(),
                 r.instructions(), r.sourceText(), r.sourceUrl(), file, r.subject(), r.learnerAge(), r.instructionLanguage(), r.contentLanguage(), r.points(), r.section()));
     }

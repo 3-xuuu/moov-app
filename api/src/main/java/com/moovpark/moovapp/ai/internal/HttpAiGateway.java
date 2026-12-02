@@ -46,6 +46,9 @@ class HttpAiGateway implements AiGateway {
     private static final java.time.Duration OUTLINE_READ_TIMEOUT = java.time.Duration.ofSeconds(110);
     private static final String OUTLINE_PATH = "/api/moov-app/courses/outline";
     private static final String TRANSLATE_PATH = "/api/moov-app/activities/translate";
+    private static final String EXTRACT_PATH = "/api/moov-app/sources/extract";
+    /** Chữ ai-service trả về tối đa (nó đã tự cắt ở {@code SOURCE_MAX_CHARS}); thêm một trần ở đây vì phản hồi là dữ liệu không tin cậy. */
+    private static final int MAX_EXTRACT_CHARS = 200_000;
     private static final int MAX_OUTLINE_TEXT = 1_000;
 
     private final RestClient client;
@@ -274,6 +277,35 @@ class HttpAiGateway implements AiGateway {
         return new GeneratedActivity(type, translated.path("title").asText(), null, null, translated.path("content"));
     }
 
+    /** Đọc file là việc nhanh (không gọi AI) nhưng PDF nhiều trang cần vài giây: dùng cùng client với gợi ý (đọc 20 giây). */
+    @Override
+    public String extractText(UUID requestId, byte[] file, String fileName, String contentType) {
+        MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+        HttpHeaders part = new HttpHeaders();
+        part.setContentType(parseMediaType(contentType));
+        String name = fileName == null || fileName.isBlank() ? "source" : fileName;
+        body.add("file", new HttpEntity<>(new ByteArrayResource(file) {
+            @Override
+            public String getFilename() {
+                return name;
+            }
+        }, part));
+        JsonNode response = send(hintClient, EXTRACT_PATH, requestId, MediaType.MULTIPART_FORM_DATA, body);
+        JsonNode text = response.path("text");
+        if (!text.isTextual() || text.asText().isBlank()) {
+            throw new AiGatewayException("BAD_RESPONSE", "Phản hồi đọc file thiếu text");
+        }
+        return text.asText().length() > MAX_EXTRACT_CHARS ? text.asText().substring(0, MAX_EXTRACT_CHARS) : text.asText();
+    }
+
+    private static MediaType parseMediaType(String contentType) {
+        try {
+            return contentType == null || contentType.isBlank() ? MediaType.APPLICATION_OCTET_STREAM : MediaType.parseMediaType(contentType);
+        } catch (org.springframework.util.InvalidMimeTypeException e) {
+            return MediaType.APPLICATION_OCTET_STREAM;
+        }
+    }
+
     private static String clip(JsonNode value, int max) {
         String text = value.isTextual() ? value.asText().strip() : "";
         return text.length() > max ? text.substring(0, max) : text;
@@ -281,9 +313,13 @@ class HttpAiGateway implements AiGateway {
 
     /** POST JSON tới một endpoint của ai-service; lỗi HTTP thành {@link AiGatewayException} mang MÃ lỗi của ai-service. */
     private static JsonNode post(RestClient target, String path, UUID requestId, Map<String, Object> body) {
+        return send(target, path, requestId, MediaType.APPLICATION_JSON, body);
+    }
+
+    private static JsonNode send(RestClient target, String path, UUID requestId, MediaType contentType, Object body) {
         return call(() -> {
             try {
-                return target.post().uri(path).header("X-Request-Id", requestId.toString()).contentType(MediaType.APPLICATION_JSON).body(body)
+                return target.post().uri(path).header("X-Request-Id", requestId.toString()).contentType(contentType).body(body)
                         .retrieve().body(JsonNode.class);
             } catch (org.springframework.web.client.RestClientResponseException e) {
                 // Chỉ lấy MÃ lỗi của ai-service ({"error": {"code"}}), không lấy thông điệp hay thân: có thể chứa nội dung gửi đi.

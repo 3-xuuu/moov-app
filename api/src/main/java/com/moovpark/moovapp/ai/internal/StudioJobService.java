@@ -44,7 +44,11 @@ class StudioJobService {
      * @param types mỗi phần tử là MỘT bài (lặp loại để lấy nhiều bài cùng loại); @param section chỉ cho bài học EXAM
      */
     record Command(UUID courseId, UUID lessonId, List<String> types, String topic, String objective, String instructions, String sourceText, String sourceUrl,
-                   byte[] file, String subject, Integer learnerAge, String instructionLanguage, String contentLanguage, Integer points, String section) {
+                   SourceFile file, String subject, Integer learnerAge, String instructionLanguage, String contentLanguage, Integer points, String section) {
+    }
+
+    /** File giáo án giáo viên tải lên: tên và loại do trình duyệt khai, chỉ để ai-service đoán loại khi nội dung không tự nói (TXT, MD, CSV). */
+    record SourceFile(byte[] bytes, String name, String contentType) {
     }
 
     /** Một bản nháp giáo viên có thể lưu bằng {@code activities/batch}: đã qua {@code ActivityCodec}, CHƯA lưu. */
@@ -85,7 +89,7 @@ class StudioJobService {
 
     /**
      * @throws ApiException 503 {@code AI_OFF}; 404 {@code LESSON_NOT_FOUND}; 400 {@code ACTIVITY_TYPE_NOT_SUPPORTED}, {@code INVALID_REQUEST}, {@code FILE_INVALID}, {@code FILE_TYPE_UNSUPPORTED},
-     *                      {@code SOURCE_URL_INVALID}, {@code SOURCE_EMPTY}; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code RATE_LIMITED}; 502 {@code SOURCE_FETCH_FAILED}
+     *                      {@code SOURCE_URL_INVALID}, {@code SOURCE_EMPTY}; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code RATE_LIMITED}; 502 {@code SOURCE_FETCH_FAILED}, {@code FILE_EXTRACT_FAILED}
      */
     Job request(UUID centerId, UUID staffId, Command command) {
         if (!settings.getBoolean("ai.enabled") || !gateway.canGenerate()) {
@@ -225,10 +229,10 @@ class StudioJobService {
         return joinSources(command.file(), command.sourceUrl(), command.sourceText(), maxChars);
     }
 
-    String joinSources(byte[] file, String url, String text, int maxChars) {
+    String joinSources(SourceFile file, String url, String text, int maxChars) {
         List<String> parts = new ArrayList<>();
         if (file != null) {
-            parts.add(sources.fromFile(file, maxChars));
+            parts.add(readFile(file, maxChars));
         }
         if (!isBlank(url)) {
             parts.add(sources.fromUrl(url, maxChars));
@@ -241,6 +245,30 @@ class StudioJobService {
         }
         String joined = String.join("\n\n", parts);
         return joined.length() > maxChars ? joined.substring(0, maxChars) : joined;
+    }
+
+    /** Chữ của file giáo án, do ai-service đọc (không tốn token). Lỗi của file thành 400 như trước khi việc đọc chuyển sang ai-service; lỗi dịch vụ là 502. */
+    private String readFile(SourceFile file, int maxChars) {
+        if (file.bytes().length == 0 || file.bytes().length > StudioSources.MAX_FILE_BYTES) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "File phải có dung lượng từ 1 byte tới 20MB.");
+        }
+        String text;
+        try {
+            text = gateway.extractText(UUID.randomUUID(), file.bytes(), file.name(), file.contentType());
+        } catch (AiGatewayException e) {
+            throw switch (e.code()) {
+                case "FILE_TYPE_NOT_SUPPORTED" -> new ApiException(HttpStatus.BAD_REQUEST, "FILE_TYPE_UNSUPPORTED",
+                        "Chưa đọc được loại file này. Dùng PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML (ảnh và Word, PowerPoint cũ thì lưu lại thành PDF hay DOCX).");
+                case "FILE_UNREADABLE", "FILE_TOO_LARGE", "INVALID_REQUEST" -> new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "Không đọc được file.");
+                case "FILE_NO_TEXT" -> new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_EMPTY", "Không tìm thấy chữ trong nguồn (PDF scan thành ảnh không đọc được).");
+                default -> new ApiException(HttpStatus.BAD_GATEWAY, "FILE_EXTRACT_FAILED", "Không đọc được file lúc này, thử lại sau.");
+            };
+        }
+        String clean = text.strip();
+        if (clean.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_EMPTY", "Không tìm thấy chữ trong nguồn (PDF scan thành ảnh không đọc được).");
+        }
+        return clean.length() > maxChars ? clean.substring(0, maxChars) : clean;
     }
 
     private static final String VI_LETTERS = "ăâđêôơưáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ";

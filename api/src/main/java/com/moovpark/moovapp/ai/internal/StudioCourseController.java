@@ -96,7 +96,7 @@ class StudioCourseController {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Phần request không hợp lệ.");
         }
         try {
-            return startOutline(center, request, file.getBytes());
+            return startOutline(center, request, new StudioJobService.SourceFile(file.getBytes(), file.getOriginalFilename(), file.getContentType()));
         } catch (IOException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "Không đọc được file.");
         }
@@ -137,7 +137,7 @@ class StudioCourseController {
         return courses.apply(center.centerId(), center.staffId(), jobId);
     }
 
-    private StudioCourseService.CourseJob startOutline(CenterAccess.Context center, OutlineRequest r, byte[] file) {
+    private StudioCourseService.CourseJob startOutline(CenterAccess.Context center, OutlineRequest r, StudioJobService.SourceFile file) {
         return courses.requestOutline(center.centerId(), center.staffId(), new StudioCourseService.OutlineCommand(r.subject(), r.level(), r.learnerAge(), r.instructionLanguage(), r.contentLanguage(),
                 r.topic(), r.objective(), r.instructions(), r.sourceText(), r.sourceUrl(), file, r.modules(), r.lessonsPerModule(), r.activitiesPerLesson(), r.activityTypes()));
     }
