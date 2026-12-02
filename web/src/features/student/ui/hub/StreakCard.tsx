@@ -41,7 +41,7 @@ export function StreakCard() {
   const todayIndex = (new Date(now).getDay() + 6) % 7;
 
   const cell = (state: DayState, index: number, small: boolean) => {
-    const base = small ? 'h-6 w-3.5 rounded-[5px]' : 'flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl font-display text-[13px] font-bold';
+    const base = small ? 'h-6 w-3.5 rounded-[calc(5px*var(--tenant-radius-scale,1))]' : 'flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl font-display text-[13px] font-bold';
     const tone =
       state === 'learned'
         ? 'bg-site-cyan-soft text-site-cyan-ink'

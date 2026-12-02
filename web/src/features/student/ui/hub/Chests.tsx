@@ -22,7 +22,7 @@ export function WeekChestCard({ chest }: { chest: WeekChest }) {
   const weekStart = chest.weekStart;
 
   return (
-    <section aria-labelledby="week-chest-title" className="rounded-[22px] border-[3px] border-site-sky-text/30 bg-site-navy p-5 text-white">
+    <section aria-labelledby="week-chest-title" className="rounded-[calc(22px*var(--tenant-radius-scale,1))] border-[3px] border-site-sky-text/30 bg-site-navy p-5 text-white">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h2 id="week-chest-title" className="font-display text-[17px] font-bold">
@@ -71,7 +71,7 @@ export function ModuleChestList({ chests }: { chests: ModuleChest[] }) {
       <h2 id="module-chests-title" className="font-display text-[17px] font-bold text-site-ink">
         {t('moduleChests')}
       </h2>
-      <ul className="mt-3 grid gap-2.5">
+      <ul className="mt-3 grid grid-cols-1 gap-2.5">
         {chests.map((chest, index) => (
           <ModuleChestRow key={chest.moduleId} chest={chest} index={index} />
         ))}

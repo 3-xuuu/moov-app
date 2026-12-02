@@ -76,7 +76,7 @@ export function NightShell({
           ) : null}
         </div>
         {hero ? <div className="pb-5 text-center">{hero}</div> : null}
-        <div className="-mx-4 rounded-t-[28px] bg-white px-5 pt-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] text-site-ink sm:mx-0 sm:mb-8 sm:rounded-[28px]">
+        <div className="-mx-4 rounded-t-[calc(28px*var(--tenant-radius-scale,1))] bg-white px-5 pt-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] text-site-ink sm:mx-0 sm:mb-8 sm:rounded-[calc(28px*var(--tenant-radius-scale,1))]">
           {children}
         </div>
       </div>

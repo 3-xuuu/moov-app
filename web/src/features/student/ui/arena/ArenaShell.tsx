@@ -45,7 +45,7 @@ export function ArenaHud({ backHref, title, right }: { backHref: string; title: 
 
 /** Thẻ tối mờ trên nền đấu trường (khung "season" của Figma): chữ trắng, nền navy đặc 70%, không viền mảnh. */
 export function ArenaPanel({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-[20px] bg-site-night/80 p-4 sm:p-5 ${className}`}>{children}</section>;
+  return <section className={`rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-site-night/80 p-4 sm:p-5 ${className}`}>{children}</section>;
 }
 
 const ROMAN = ['I', 'II', 'III'];

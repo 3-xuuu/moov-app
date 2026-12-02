@@ -53,7 +53,7 @@ export function HintPanel({ courseId, activityId }: { courseId: string; activity
         <div className="min-w-0 flex-1">
           <h3 className="font-display text-base font-bold text-site-ink">{t('hint.title')}</h3>
           {hints.length > 0 ? (
-            <ol className="mt-2 grid gap-2">
+            <ol className="mt-2 grid grid-cols-1 gap-2">
               {hints.map((text, index) => (
                 <li key={`${index}-${text.slice(0, 24)}`} className="rounded-xl bg-white p-3 text-[15px] text-site-text">
                   <span className="mr-1.5 font-display font-bold text-site-cyan-ink">{t('hint.step', { n: index + 1 })}</span>

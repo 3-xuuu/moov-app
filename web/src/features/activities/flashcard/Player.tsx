@@ -53,7 +53,7 @@ export function FlashcardPlayer({ activity, onChange, rating = false }: PlayerPr
         type="button"
         onClick={() => setFlipped((value) => !value)}
         aria-label={flipped ? t('showFront') : t('showBack')}
-        className={`flex min-h-64 w-full touch-manipulation flex-col items-center justify-center gap-3 rounded-[24px] border-2 border-b-[6px] p-6 text-center transition-[transform,background-color] duration-[120ms] active:translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy motion-reduce:transition-none lg:min-h-80 ${flipped ? 'border-site-navy bg-site-navy text-white' : 'border-site-cyan bg-site-cyan-soft text-ink'}`}
+        className={`flex min-h-64 w-full touch-manipulation flex-col items-center justify-center gap-3 rounded-[calc(24px*var(--tenant-radius-scale,1))] border-2 border-b-[6px] p-6 text-center transition-[transform,background-color] duration-[120ms] active:translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy motion-reduce:transition-none lg:min-h-80 ${flipped ? 'border-site-navy bg-site-navy text-white' : 'border-site-cyan bg-site-cyan-soft text-ink'}`}
       >
         {card.imageUrl && !flipped ? (
           // eslint-disable-next-line @next/next/no-img-element -- URL ký đổi mỗi giờ (AGENTS.md, mục Giao diện)

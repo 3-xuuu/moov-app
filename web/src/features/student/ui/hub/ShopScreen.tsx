@@ -58,7 +58,7 @@ export function ShopScreen() {
         <h1 className={H2}>{t('title')}</h1>
         <Balance value={balance} />
       </div>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:items-start">
         <div className="lg:sticky lg:top-24">{selected ? <Preview key={selected.key} item={selected} balance={balance} level={level} /> : <EmptyTab />}</div>
         <section className="min-w-0" aria-label={t('catalog')}>
           {/* Điện thoại: ba tab chia đều một hàng, chữ được xuống hai dòng ("Trang phục / Robot"); trước đây chúng xuống hàng và tab thứ ba rớt xuống riêng một hàng. */}
@@ -123,16 +123,16 @@ function ItemCard({ item, level, selected, onPick }: { item: ShopEntry; level: n
         type="button"
         aria-pressed={selected}
         onClick={onPick}
-        className={`flex h-full w-full touch-manipulation flex-col overflow-hidden rounded-[20px] border-2 bg-white text-left transition-colors duration-150 ${FOCUS} ${
+        className={`flex h-full w-full touch-manipulation flex-col overflow-hidden rounded-[calc(20px*var(--tenant-radius-scale,1))] border-2 bg-white text-left transition-colors duration-150 ${FOCUS} ${
           selected ? 'border-site-cyan' : 'border-site-lift hover:border-site-line-2'
         }`}
       >
-        <span className="relative grid aspect-square place-items-center bg-site-paper">
+        <span className="relative block aspect-square overflow-hidden bg-site-paper">
           {item.equipped ? (
             <span className="absolute top-2 left-2 rounded-full bg-site-green px-2.5 py-0.5 font-display text-xs font-bold text-white">{t('equipped')}</span>
           ) : null}
           {image ? (
-            <img src={image} alt="" width={240} height={240} loading="lazy" className={theme ? 'size-full object-cover' : 'size-[78%] object-contain'} />
+            <img src={image} alt="" width={240} height={240} loading="lazy" className={theme ? 'absolute inset-0 size-full object-cover' : 'absolute inset-[8%] size-[84%] object-contain'} />
           ) : null}
         </span>
         <span className="flex flex-1 flex-col gap-1 p-3">
@@ -204,7 +204,7 @@ function Preview({ item, balance, level }: { item: ShopEntry; balance: number; l
 
   return (
     // Điện thoại: khung gọn nằm trên lưới (ảnh nhỏ bên trái, tên và nút Mua bên phải) để nút luôn thấy sau khi chọn món. Máy tính: khung cao bên trái.
-    <section aria-labelledby="shop-preview" className="relative rounded-[28px] border-[3px] border-site-sky-text/30 bg-site-navy p-4 text-white max-lg:mb-4 lg:p-5">
+    <section aria-labelledby="shop-preview" className="relative rounded-[calc(28px*var(--tenant-radius-scale,1))] border-[3px] border-site-sky-text/30 bg-site-navy p-4 text-white lg:p-5">
       {/* Pháo giấy khi vừa mua xong (kèm tiếng xu ở `useShopAction`); mặc hay bỏ ra thì không. */}
       {action.isSuccess && action.variables?.kind === 'buy' ? <Confetti count={24} spread={160} className="top-1/4 left-1/2 z-10" /> : null}
       <p className="hidden font-display text-sm font-semibold text-site-sky-text lg:block">{t('preview')}</p>
@@ -237,11 +237,11 @@ function EmptyTab() {
 
 function ShopSkeleton() {
   return (
-    <div aria-hidden="true" className="grid gap-5 lg:grid-cols-[400px_1fr]">
-      <div className="h-96 animate-pulse rounded-[28px] bg-site-lift motion-reduce:animate-none" />
+    <div aria-hidden="true" className="grid grid-cols-1 gap-5 lg:grid-cols-[400px_1fr]">
+      <div className="h-96 animate-pulse rounded-[calc(28px*var(--tenant-radius-scale,1))] bg-site-lift motion-reduce:animate-none" />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {[0, 1, 2, 3, 4, 5].map((index) => (
-          <div key={index} className="h-48 animate-pulse rounded-[20px] bg-site-lift motion-reduce:animate-none" />
+          <div key={index} className="h-48 animate-pulse rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-site-lift motion-reduce:animate-none" />
         ))}
       </div>
     </div>

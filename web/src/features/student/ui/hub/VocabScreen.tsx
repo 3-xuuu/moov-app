@@ -68,7 +68,7 @@ export function VocabScreen() {
       ) : !book.data ? null /* lỗi lần tải đầu: chỉ có thông báo lỗi ở trên, không báo "sổ trống" (em tưởng mất hết từ) */ : learned === 0 && !searched ? (
         <Empty />
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)_360px] lg:items-start">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[240px_minmax(0,1fr)_360px] lg:items-start">
           <aside className="grid min-w-0 gap-3 lg:sticky lg:top-24" aria-label={t('byCourse')}>
             <CourseFilter courses={courses} selected={courseId} onPick={(id) => pick(() => setCourseId(id))} />
             <div className={`p-4 ${CARD}`}>
@@ -115,7 +115,7 @@ export function VocabScreen() {
             {items.length === 0 ? (
               <p className={`mt-4 p-6 text-center text-site-text-2 ${CARD}`}>{searched ? t('noMatch') : t(`none.${filter}`)}</p>
             ) : (
-              <ul className="mt-4 grid gap-2.5">
+              <ul className="mt-4 grid grid-cols-1 gap-2.5">
                 {items.map((item) => (
                   <WordRow key={`${item.courseId}:${item.termKey}`} item={item} />
                 ))}
@@ -300,7 +300,7 @@ function QuickReview({ items }: { items: VocabItem[] }) {
         type="button"
         onClick={() => setFlipped((value) => !value)}
         aria-label={flipped ? t('showFront') : t('showBack')}
-        className={`mt-3 flex min-h-56 w-full touch-manipulation flex-col items-center justify-center gap-2 rounded-[22px] border-2 border-b-[6px] p-5 text-center transition-colors duration-150 active:translate-y-0.5 motion-reduce:transition-none ${FOCUS} ${
+        className={`mt-3 flex min-h-56 w-full touch-manipulation flex-col items-center justify-center gap-2 rounded-[calc(22px*var(--tenant-radius-scale,1))] border-2 border-b-[6px] p-5 text-center transition-colors duration-150 active:translate-y-0.5 motion-reduce:transition-none ${FOCUS} ${
           flipped ? 'border-site-navy bg-site-navy text-white' : 'border-site-cyan bg-site-cyan-soft text-site-ink'
         }`}
       >
@@ -354,14 +354,14 @@ function Empty() {
 
 function VocabSkeleton() {
   return (
-    <div aria-hidden="true" className="grid gap-5 lg:grid-cols-[240px_1fr_360px]">
-      <div className="h-40 animate-pulse rounded-[20px] bg-site-lift motion-reduce:animate-none" />
-      <div className="grid gap-2.5">
+    <div aria-hidden="true" className="grid grid-cols-1 gap-5 lg:grid-cols-[240px_1fr_360px]">
+      <div className="h-40 animate-pulse rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-site-lift motion-reduce:animate-none" />
+      <div className="grid grid-cols-1 gap-2.5">
         <div className="h-20 animate-pulse rounded-2xl bg-site-lift motion-reduce:animate-none" />
         <div className="h-20 animate-pulse rounded-2xl bg-site-lift motion-reduce:animate-none" />
         <div className="h-20 animate-pulse rounded-2xl bg-site-lift motion-reduce:animate-none" />
       </div>
-      <div className="h-72 animate-pulse rounded-[20px] bg-site-lift motion-reduce:animate-none" />
+      <div className="h-72 animate-pulse rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-site-lift motion-reduce:animate-none" />
     </div>
   );
 }

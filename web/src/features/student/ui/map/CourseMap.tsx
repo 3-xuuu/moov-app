@@ -95,7 +95,7 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
           selectedId={stageSelected}
           onSelect={(id) => setStagePick(stageSelected === id ? null : id)}
         />
-        <aside className="fixed right-6 bottom-6 z-20 max-h-[calc(100dvh-8rem)] w-[340px] overflow-y-auto rounded-[24px]">
+        <aside className="fixed right-6 bottom-6 z-20 max-h-[calc(100dvh-8rem)] w-[340px] overflow-y-auto rounded-[calc(24px*var(--tenant-radius-scale,1))]">
           <CoursePanel
             course={course}
             lessons={lessons}
@@ -140,7 +140,7 @@ function MapTopBar({ course, world, moduleLabel }: { course: CourseState; world:
           </span>
           {t('worlds')}
         </Link>
-        <div className="flex min-w-0 items-center gap-3 rounded-[20px] bg-site-navy px-6 py-3 text-white shadow-[0_5px_0_var(--site-navy-deep)]">
+        <div className="flex min-w-0 items-center gap-3 rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-site-navy px-6 py-3 text-white shadow-[0_5px_0_var(--site-navy-deep)]">
           <Slashes className="shrink-0 text-site-cyan" />
           <div className="min-w-0">
             <p className="font-display text-[26px] leading-tight font-bold">{tw(world.slug)}</p>

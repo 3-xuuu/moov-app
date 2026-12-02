@@ -89,7 +89,7 @@ export function ResumeHero({ home, enrollments }: { home: StudentHomeData; enrol
 /** Nền navy phẳng có dải cyan xiên (hai vạch của chữ M) và hành tinh của thế giới bên phải, như frame V1-01. */
 function HeroFrame({ planet, children }: { planet?: string; children: ReactNode }) {
   return (
-    <section className="relative isolate overflow-hidden rounded-[28px] bg-site-navy px-6 pt-7 pb-8 text-white lg:min-h-[340px] lg:px-10 lg:pt-11 lg:pb-12">
+    <section className="relative isolate overflow-hidden rounded-[calc(28px*var(--tenant-radius-scale,1))] bg-site-navy px-6 pt-7 pb-8 text-white lg:min-h-[340px] lg:px-10 lg:pt-11 lg:pb-12">
       <div aria-hidden="true" className="absolute inset-y-0 right-[19%] -z-10 hidden w-24 -skew-x-[22deg] bg-site-cyan lg:block" />
       {planet ? (
         <img

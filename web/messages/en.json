@@ -1562,6 +1562,7 @@
         "7": "7 days",
         "30": "30 days"
       },
+      "backToApp": "Back to the student app",
       "lock": "Back to the child app",
       "enter": {
         "title": "Enter the parent PIN",

@@ -16,26 +16,29 @@ export function PushCard() {
 
   const hint = state === 'ios-install' ? t('iosInstall') : state === 'denied' ? t('denied') : state === 'on' ? t('onHint') : t('offHint');
   return (
-    <section aria-label={t('title')} className={`flex flex-wrap items-center gap-3 p-4 ${CARD}`}>
-      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-site-cyan-soft text-site-navy">
-        <BellIcon size={24} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-display text-base font-bold text-site-ink">{t('title')}</span>
-        <span className="block text-sm text-site-muted">{hint}</span>
-        {failed ? (
-          <span role="alert" className="mt-1 block text-sm text-site-red-ink">
-            {t('failed')}
-          </span>
-        ) : null}
-      </span>
+    <section aria-label={t('title')} className={`grid gap-3 p-4 ${CARD}`}>
+      {/* Chữ chiếm cả bề ngang còn lại; nút nằm DƯỚI chữ (trước đây nằm cùng hàng và ép cột chữ còn vài chữ mỗi dòng trên điện thoại). */}
+      <div className="flex items-start gap-3">
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-site-cyan-soft text-site-navy">
+          <BellIcon size={24} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-base font-bold text-site-ink">{t('title')}</span>
+          <span className="block text-sm text-site-muted">{hint}</span>
+          {failed ? (
+            <span role="alert" className="mt-1 block text-sm text-site-red-ink">
+              {t('failed')}
+            </span>
+          ) : null}
+        </span>
+      </div>
       {state === 'off' || state === 'busy' ? (
-        <button type="button" disabled={state === 'busy'} onClick={enable} className={`${BTN_NAVY} h-11 rounded-xl px-4 text-[15px] disabled:opacity-60 ${FOCUS}`}>
+        <button type="button" disabled={state === 'busy'} onClick={enable} className={`${BTN_NAVY} h-11 w-full rounded-xl px-4 text-[15px] disabled:opacity-60 sm:w-auto sm:justify-self-start ${FOCUS}`}>
           {t('enable')}
         </button>
       ) : null}
       {state === 'on' ? (
-        <button type="button" onClick={disable} className={`h-11 touch-manipulation rounded-xl border-2 border-site-lift bg-white px-4 font-display text-[15px] font-bold text-site-ink ${FOCUS}`}>
+        <button type="button" onClick={disable} className={`h-11 w-full touch-manipulation rounded-xl border-2 border-site-lift bg-white px-4 font-display text-[15px] font-bold text-site-ink sm:w-auto sm:justify-self-start ${FOCUS}`}>
           {t('disable')}
         </button>
       ) : null}

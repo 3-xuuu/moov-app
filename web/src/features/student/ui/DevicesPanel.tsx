@@ -39,7 +39,7 @@ export function DevicesPanel() {
   const confirming = (list.devices ?? []).find((device) => device.id === confirmId) ?? null;
 
   return (
-    <section aria-labelledby="devices-title" className="rounded-[20px] border-2 border-site-lift bg-white p-5 shadow-[0_4px_0_var(--site-lift)]">
+    <section aria-labelledby="devices-title" className="rounded-[calc(20px*var(--tenant-radius-scale,1))] border-2 border-site-lift bg-white p-5 shadow-[0_4px_0_var(--site-lift)]">
       <h2 id="devices-title" className="font-display text-lg font-bold text-site-ink">{t('title')}</h2>
       <div className="mt-3 flex items-center gap-3 rounded-xl bg-site-paper-2 px-4 py-3">
         <span aria-hidden="true" className="flex gap-1">

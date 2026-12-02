@@ -35,7 +35,7 @@ export function QuestCard() {
           </span>
         ) : null}
       </div>
-      <ul className="mt-3 grid gap-3">
+      <ul className="mt-3 grid grid-cols-1 gap-3">
         {quests.slice(0, 3).map((quest) => {
           const target = quest.target ?? 0;
           const progress = Math.min(quest.progress ?? 0, target);

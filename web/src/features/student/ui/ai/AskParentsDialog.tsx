@@ -17,7 +17,7 @@ export function AskParentsDialog({ open, onClose }: { open: boolean; onClose: ()
   }, [open]);
 
   return (
-    <dialog ref={dialog} onClose={onClose} aria-labelledby="ask-parents-title" className="m-auto w-[min(92vw,440px)] rounded-[24px] border-[3px] border-site-lift bg-white p-5 text-site-text backdrop:bg-black/50">
+    <dialog ref={dialog} onClose={onClose} aria-labelledby="ask-parents-title" className="m-auto w-[min(92vw,440px)] rounded-[calc(24px*var(--tenant-radius-scale,1))] border-[3px] border-site-lift bg-white p-5 text-site-text backdrop:bg-black/50">
       <h2 id="ask-parents-title" className="font-display text-xl font-bold text-site-ink">
         {t('plus')}
       </h2>

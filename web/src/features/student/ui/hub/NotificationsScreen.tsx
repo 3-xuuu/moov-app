@@ -43,7 +43,7 @@ export function NotificationsScreen() {
   return (
     <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5">
       <h1 className="sr-only">{t('pageTitle')}</h1>
-      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
         <NotificationList />
         <HistoryPanel />
       </div>
@@ -96,14 +96,14 @@ function NotificationList() {
         </div>
       ) : null}
       {feed.isPending ? (
-        <div aria-hidden="true" className="mt-4 grid gap-2.5">
+        <div aria-hidden="true" className="mt-4 grid grid-cols-1 gap-2.5">
           {[0, 1, 2].map((index) => (
             <div key={index} className="h-20 animate-pulse rounded-2xl bg-site-lift motion-reduce:animate-none" />
           ))}
         </div>
       ) : null}
       {feed.data ? (
-        <ul className="mt-4 grid gap-2.5">
+        <ul className="mt-4 grid grid-cols-1 gap-2.5">
           {weekReady ? (
             <li>
               <Link href="/quests" className={`flex items-center gap-3 rounded-2xl bg-site-reward-soft p-3 ${FOCUS}`}>
@@ -252,7 +252,7 @@ function HistoryList({ range }: { range: Range }) {
   const history = useHistory();
   if (history.isPending) {
     return (
-      <div aria-hidden="true" className="mt-4 grid gap-2.5">
+      <div aria-hidden="true" className="mt-4 grid grid-cols-1 gap-2.5">
         {[0, 1, 2].map((index) => (
           <div key={index} className="h-20 animate-pulse rounded-2xl bg-site-lift motion-reduce:animate-none" />
         ))}
@@ -287,7 +287,7 @@ function HistoryList({ range }: { range: Range }) {
       {days.map(([day, rows]) => (
         <section key={day} aria-label={label(day)} className="mb-4 last:mb-0">
           <h3 className="mb-2 font-display text-sm font-bold text-site-text-2">{label(day)}</h3>
-          <ul className="grid gap-2">
+          <ul className="grid grid-cols-1 gap-2">
             {rows.map((entry) => (
               <HistoryRow key={`${entry.day}:${entry.lessonId}`} entry={entry} />
             ))}

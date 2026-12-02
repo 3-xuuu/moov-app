@@ -127,7 +127,7 @@ function OverviewBody({ data, days }: { data: ParentOverview; days: OverviewDays
         </Kpi>
       </section>
       {days > 1 ? <MinutesChart minutes={data.minutes ?? []} days={days} /> : null}
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Skills skills={data.skills ?? []} />
         <Insights strengths={data.strengths ?? []} needsWork={data.needsWork ?? []} />
       </div>
@@ -197,7 +197,7 @@ function Skills({ skills }: { skills: { name?: string; percent?: number; exams?:
       {skills.length === 0 ? (
         <p className="mt-4 text-[15px] text-site-text-2">{t('skillsNone')}</p>
       ) : (
-        <ul className="mt-4 grid gap-3">
+        <ul className="mt-4 grid grid-cols-1 gap-3">
           {skills.map((skill) => (
             <li key={skill.name}>
               <div className="flex items-baseline justify-between text-[15px]">
@@ -221,7 +221,7 @@ function Insights({ strengths, needsWork }: { strengths: { lessonId?: string; le
     items.length === 0 ? (
       <p className="text-[15px] text-site-text-2">{t('insightsNone')}</p>
     ) : (
-      <ul className="grid gap-2">
+      <ul className="grid grid-cols-1 gap-2">
         {items.map((item) => (
           <li key={item.lessonId} className="flex items-center justify-between gap-3 rounded-xl bg-site-paper px-3 py-2 text-[15px]">
             <span className="min-w-0">
@@ -257,7 +257,7 @@ function Courses({ courses }: { courses: ParentCourse[] }) {
       {courses.length === 0 ? (
         <p className="mt-3 text-[15px] text-site-text-2">{t('coursesNone')}</p>
       ) : (
-        <ul className="mt-3 grid gap-3">
+        <ul className="mt-3 grid grid-cols-1 gap-3">
           {courses.map((course) => {
             const world = worldOfCourse(course.courseId ?? '', course.world);
             const urgent = !course.expired && (course.daysLeft ?? 99) <= 14;
@@ -291,13 +291,13 @@ function Courses({ courses }: { courses: ParentCourse[] }) {
 
 function OverviewSkeleton() {
   return (
-    <div aria-hidden="true" className="grid gap-5">
+    <div aria-hidden="true" className="grid grid-cols-1 gap-5">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[0, 1, 2, 3].map((index) => (
-          <div key={index} className="h-28 animate-pulse rounded-[20px] bg-site-lift motion-reduce:animate-none" />
+          <div key={index} className="h-28 animate-pulse rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-site-lift motion-reduce:animate-none" />
         ))}
       </div>
-      <div className="h-56 animate-pulse rounded-[20px] bg-site-lift motion-reduce:animate-none" />
+      <div className="h-56 animate-pulse rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-site-lift motion-reduce:animate-none" />
     </div>
   );
 }
@@ -321,7 +321,7 @@ function Settings() {
   const errorText = useErrorMessage();
   const settings = useParentSettings(true);
   const locked = useLockedWatcher(settings.error);
-  if (settings.isPending) return <div aria-hidden="true" className="h-64 animate-pulse rounded-[20px] bg-site-lift motion-reduce:animate-none" />;
+  if (settings.isPending) return <div aria-hidden="true" className="h-64 animate-pulse rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-site-lift motion-reduce:animate-none" />;
   if (settings.isError) return locked ? null : <Notice tone="error">{errorText(settings.error)}</Notice>;
   // Không đặt `key` theo dữ liệu: lưu xong cache đổi, form dựng lại sẽ mất dòng "Đã lưu". Form giữ nháp của chính nó (đã bằng bản lưu).
   return <SettingsForm saved={settings.data} />;
@@ -366,8 +366,8 @@ function SettingsForm({ saved }: { saved: FamilySettings }) {
       <h2 id="settings-title" className="font-display text-lg font-bold text-site-ink">
         {t('title')}
       </h2>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="grid gap-1.5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label className="grid grid-cols-1 gap-1.5">
           <span className="font-display font-bold text-site-ink">{t('limit')}</span>
           <select value={limit} onChange={(event) => edit(setLimit)(event.target.value)} className={select}>
             <option value="">{t('limitNone')}</option>
@@ -379,7 +379,7 @@ function SettingsForm({ saved }: { saved: FamilySettings }) {
           </select>
           <span className="text-sm text-site-text-2">{t('limitHint')}</span>
         </label>
-        <label className="grid gap-1.5">
+        <label className="grid grid-cols-1 gap-1.5">
           <span className="font-display font-bold text-site-ink">{t('curfew')}</span>
           <select value={curfew} onChange={(event) => edit(setCurfew)(event.target.value)} className={select}>
             <option value="">{t('curfewNone')}</option>
@@ -392,7 +392,7 @@ function SettingsForm({ saved }: { saved: FamilySettings }) {
           <span className="text-sm text-site-text-2">{t('curfewHint')}</span>
         </label>
       </div>
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 gap-3">
         {toggle(ai, edit(setAi), t('ai'), t('aiHint'))}
         {toggle(hidden, edit(setHidden), t('hidden'), t('hiddenHint'))}
         {toggle(report, edit(setReport), t('report'), t('reportHint', { email: saved.emailHint ?? '' }))}

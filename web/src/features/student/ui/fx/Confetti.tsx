@@ -20,7 +20,7 @@ export function Confetti({ count = 18, spread = 140, className = '' }: { count?:
           background: COLORS[i % COLORS.length],
           animationDelay: `${(i % 4) * 25}ms`,
         };
-        return <span key={i} style={style} className={`absolute size-2.5 animate-[kid-burst_900ms_ease-out_forwards] ${i % 2 ? 'rounded-full' : 'rounded-[2px]'}`} />;
+        return <span key={i} style={style} className={`absolute size-2.5 animate-[kid-burst_900ms_ease-out_forwards] ${i % 2 ? 'rounded-full' : 'rounded-[calc(2px*var(--tenant-radius-scale,1))]'}`} />;
       })}
     </span>
   );

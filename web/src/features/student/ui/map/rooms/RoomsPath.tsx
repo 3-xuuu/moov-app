@@ -167,7 +167,7 @@ function RoomView({ placement, scale, spec, locked, currentId, previousId, selec
   const fromIndex = previousId && previousId !== currentId ? lessons.findIndex((item) => item.lesson.id === previousId) : -1;
 
   return (
-    <li ref={nearRef} id={`room-${placement.key}`} className="relative" aria-label={tRoom(`names.${spec.id}`)}>
+    <li ref={nearRef} id={`room-${placement.key}`} data-near={near ? 'true' : 'false'} data-locked={locked ? 'true' : 'false'} className="relative" aria-label={tRoom(`names.${spec.id}`)}>
       <div className="relative w-full overflow-hidden" style={{ height: ROOM_H * scale }}>
         <div className="absolute top-0 left-0 origin-top-left" style={{ width: ROOM_W, height: ROOM_H, transform: `scale(${scale})` }}>
           <div className="absolute inset-0" style={{ background: spec.sky }} />
@@ -193,10 +193,12 @@ function RoomView({ placement, scale, spec, locked, currentId, previousId, selec
           ) : null}
           <div className="absolute inset-0" inert={locked}>
             <Objects spec={spec} mx={mx} found={found} world={world} locked={locked} onFound={onFound} />
-            <Trail route={route} walked={lessons.map((item) => lessonDone(item.lesson))} />
+            <Trail route={route} walked={lessons.map((item) => lessonDone(item.lesson))} flowTo={lessons.findIndex((item) => item.lesson.id === currentId)} />
             {lessons.map((item, i) => (
               <RoomNode
                 key={item.lesson.id}
+                index={i}
+                locked={locked}
                 item={item}
                 x={mx(spec.slots[i][0])}
                 y={spec.slots[i][1]}
@@ -205,7 +207,7 @@ function RoomView({ placement, scale, spec, locked, currentId, previousId, selec
                 onSelect={onSelect}
               />
             ))}
-            {placement.endOfModule ? <Chest x={mx(spec.chest[0])} y={spec.chest[1]} done={done} /> : null}
+            {placement.endOfModule ? <Chest x={mx(spec.chest[0])} y={spec.chest[1]} done={done} index={lessons.length} /> : null}
             {currentIndex >= 0 ? (
               <Walker
                 key={`${previousId ?? ''}-${currentId}`}
@@ -216,30 +218,22 @@ function RoomView({ placement, scale, spec, locked, currentId, previousId, selec
               />
             ) : null}
           </div>
-          {/* Tên chặng và tiến độ ở đầu phòng (đoạn đầu của chặng). */}
+          {/* Tên chặng và tiến độ ở đầu phòng (đoạn đầu của chặng). Phòng chưa mở: chip có ổ khoá và nói rõ cách mở, không phủ gì lên ảnh phòng (em vẫn thấy cả phòng, chỉ chưa vào được các bài). */}
           {placement.segment === 0 ? (
-            <p className="absolute top-3 left-3 max-w-[70%] rounded-2xl bg-white/90 px-3 py-1.5 font-display text-sm font-bold text-site-ink shadow">
-              <span className="block text-xs font-semibold text-site-text-2">{t('stage', { n: placement.moduleIndex + 1 })}</span>
-              <span className="block truncate">{lessons[0].module.title}</span>
+            <p className="absolute top-3 left-3 flex max-w-[72%] items-center gap-2 rounded-2xl bg-white/95 px-3 py-1.5 font-display text-sm font-bold text-site-ink shadow">
+              {locked ? <LockIcon className="rooms-lock size-5 shrink-0 text-site-text-2" /> : null}
+              <span className="min-w-0">
+                <span className="block text-xs font-semibold text-site-text-2">{locked ? `${t('stage', { n: placement.moduleIndex + 1 })} · ${tRoom('locked')}` : t('stage', { n: placement.moduleIndex + 1 })}</span>
+                <span className="block truncate">{lessons[0].module.title}</span>
+                {locked ? <span className="block text-xs font-semibold text-site-text-2">{tRoom('lockedHint')}</span> : null}
+              </span>
             </p>
           ) : null}
-          <span className="num absolute top-3 right-3 rounded-xl bg-white/90 px-2.5 py-1 font-display text-sm font-bold text-site-ink shadow" aria-label={t('stageProgress', { done: finished, total: lessons.length })}>
+          <span className="num absolute top-3 right-3 rounded-xl bg-white/95 px-2.5 py-1 font-display text-sm font-bold text-site-ink shadow" aria-label={t('stageProgress', { done: finished, total: lessons.length })}>
             {finished}/{lessons.length}
           </span>
-          {/* Sương và ổ khoá của phòng chưa mở: mờ dần khi mở chặng (transition), không dùng filter blur. */}
-          <div
-            aria-hidden={!locked}
-            className={`rooms-fog pointer-events-none absolute inset-0 grid place-items-center bg-gradient-to-t from-white/92 via-white/80 to-slate-200/85 transition-opacity duration-[1400ms] ${locked ? 'opacity-100' : 'opacity-0'}`}
-          >
-            <span className="flex flex-col items-center gap-2 rounded-3xl bg-white px-5 py-4 text-center font-display font-bold text-site-text-2 shadow">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="4" y="11" width="16" height="10" rx="2" />
-                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-              </svg>
-              {tRoom('locked')}
-              <span className="text-sm font-semibold">{tRoom('lockedHint')}</span>
-            </span>
-          </div>
+          {/* Phòng chưa mở: chỉ một lớp màu phẳng rất nhạt (hạ độ rực của ảnh, không che), mờ dần khi mở chặng. Báo khoá đọc được qua chip tên chặng và ổ khoá trên từng bài. */}
+          <div aria-hidden="true" className={`rooms-fog pointer-events-none absolute inset-0 bg-site-night/10 transition-opacity duration-[1400ms] ${locked ? 'opacity-100' : 'opacity-0'}`} />
         </div>
       </div>
     </li>
@@ -300,58 +294,68 @@ function Objects({ spec, mx, found, world, locked, onFound }: { spec: RoomSpec; 
   );
 }
 
-function Trail({ route, walked }: { route: readonly (readonly [number, number])[]; walked: boolean[] }) {
+function Trail({ route, walked, flowTo }: { route: readonly (readonly [number, number])[]; walked: boolean[]; flowTo: number }) {
   return (
     <svg aria-hidden="true" width={ROOM_W} height={ROOM_H} viewBox={`0 0 ${ROOM_W} ${ROOM_H}`} className="pointer-events-none absolute inset-0">
       {route.slice(1).map((to, i) => {
         const from = route[i];
         const mid = (from[1] + to[1]) / 2;
+        const d = `M ${from[0]} ${from[1]} C ${from[0]} ${mid} ${to[0]} ${mid} ${to[0]} ${to[1]}`;
         return (
-          <path
-            key={i}
-            d={`M ${from[0]} ${from[1]} C ${from[0]} ${mid} ${to[0]} ${mid} ${to[0]} ${to[1]}`}
-            fill="none"
-            strokeWidth="14"
-            strokeLinecap="round"
-            stroke={walked[i] ? 'var(--map-main)' : 'rgba(255,255,255,0.75)'}
-          />
+          <g key={i}>
+            <path d={d} fill="none" strokeWidth="14" strokeLinecap="round" stroke={walked[i] ? 'var(--map-main)' : 'rgba(255,255,255,0.75)'} />
+            {/* Đoạn đường tới bài đang học: vạch trắng chạy dọc đường (tiến về phía trước), chỉ hướng đi tiếp. */}
+            {flowTo === i + 1 ? <path d={d} fill="none" strokeWidth="5" strokeLinecap="round" strokeDasharray="2 26" className="rooms-flow" stroke="#fff" /> : null}
+          </g>
         );
       })}
     </svg>
   );
 }
 
-function RoomNode({ item, x, y, current, selected, onSelect }: { item: MapLesson; x: number; y: number; current: boolean; selected: boolean; onSelect: (id: string) => void }) {
+function RoomNode({ item, x, y, current, selected, onSelect, locked, index }: { item: MapLesson; x: number; y: number; current: boolean; selected: boolean; onSelect: (id: string) => void; locked: boolean; index: number }) {
   const t = useTranslations('student.map');
   const { lesson, number } = item;
   const done = lessonDone(lesson);
   const exam = isExam(lesson);
   const status = done ? t('nodeDone') : current ? t('nodeCurrent') : t('nodeProgress', { done: lesson.activitiesDone ?? 0, total: lesson.activitiesTotal ?? 0 });
-  const face = current ? 'bg-site-orange text-site-night' : done ? 'bg-[var(--map-main)] text-white' : 'bg-white text-site-text-2';
-  const edge = current ? 'var(--site-orange-edge)' : done ? 'var(--map-edge)' : 'var(--map-soft)';
+  const face = locked ? 'bg-white/90 text-site-text-2' : current ? 'bg-site-orange text-site-night' : done ? 'bg-[var(--map-main)] text-white' : 'bg-white text-site-text-2';
+  const edge = locked ? 'var(--map-soft)' : current ? 'var(--site-orange-edge)' : done ? 'var(--map-edge)' : 'var(--map-soft)';
+  const state = locked ? 'locked' : current ? 'current' : done ? 'done' : 'open';
   return (
     <button
       type="button"
       aria-pressed={selected}
       aria-label={`${t('lessonNumber', { n: number })}: ${lesson.title ?? ''}. ${exam ? t('exam') + '. ' : ''}${status}`}
       onClick={() => onSelect(lesson.id ?? '')}
-      style={{ left: x - NODE / 2, top: y - NODE / 2, width: NODE, height: NODE, boxShadow: `0 5px 0 ${edge}` }}
-      className={`absolute z-[2] grid touch-manipulation place-items-center rounded-full font-display text-xl font-bold ${face} ${selected ? 'outline-4 outline-offset-4 outline-site-navy' : ''} focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-site-navy`}
+      data-state={state}
+      style={{ left: x - NODE / 2, top: y - NODE / 2, width: NODE, height: NODE, boxShadow: `0 5px 0 ${edge}`, ['--i' as string]: index }}
+      className={`rooms-node absolute z-[2] grid touch-manipulation place-items-center rounded-full font-display text-xl font-bold active:translate-y-[3px] active:shadow-none ${face} ${selected ? 'outline-4 outline-offset-4 outline-site-navy' : ''} focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-site-navy`}
     >
-      {current ? <PlayIcon size={28} /> : done ? <StarIcon size={26} className="fill-current" /> : exam ? <FlagIcon size={24} /> : <span className="num">{number}</span>}
+      {current && !locked ? <span aria-hidden="true" className="rooms-ring pointer-events-none absolute inset-0 rounded-full border-4 border-site-orange" /> : null}
+      {locked ? <LockIcon className="size-6" /> : current ? <PlayIcon size={28} /> : done ? <StarIcon size={26} className="rooms-star fill-current" /> : exam ? <FlagIcon size={24} /> : <span className="num">{number}</span>}
     </button>
   );
 }
 
+function LockIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  );
+}
+
 /** Rương cuối chặng: dẫn tới Nhiệm vụ (nhận rương chặng ở đó). Mờ khi chặng chưa xong. */
-function Chest({ x, y, done }: { x: number; y: number; done: boolean }) {
+function Chest({ x, y, done, index }: { x: number; y: number; done: boolean; index: number }) {
   const t = useTranslations('student.map');
   return (
     <Link
       href="/quests"
       aria-label={t('stageChest')}
-      style={{ left: x - 32, top: y - 32 }}
-      className={`absolute z-[2] grid size-16 place-items-center rounded-full bg-white shadow-[0_5px_0_var(--map-soft)] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-site-navy ${done ? '' : 'opacity-70 grayscale-[40%]'}`}
+      style={{ left: x - 32, top: y - 32, ['--i' as string]: index }}
+      className={`rooms-node rooms-chest absolute z-[2] grid size-16 place-items-center rounded-full bg-white shadow-[0_5px_0_var(--map-soft)] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-site-navy ${done ? '' : 'opacity-70 grayscale-[40%]'}`}
     >
       <img src="/site/chest.webp" alt="" width={44} height={44} className="size-11 object-contain" />
     </Link>

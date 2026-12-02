@@ -80,15 +80,15 @@ function SignedInHome({ slug, centerName, logoUrl }: { slug: string; centerName:
 
 function HomeSkeleton() {
   return (
-    <div aria-hidden="true" className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)]">
+    <div aria-hidden="true" className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)]">
       <div>
-        <div className="h-[300px] animate-pulse rounded-[28px] bg-site-lift motion-reduce:animate-none lg:h-[340px]" />
+        <div className="h-[300px] animate-pulse rounded-[calc(28px*var(--tenant-radius-scale,1))] bg-site-lift motion-reduce:animate-none lg:h-[340px]" />
         <div className="mt-9 grid grid-cols-2 gap-5 lg:grid-cols-3">
-          <div className="h-56 animate-pulse rounded-[20px] bg-site-lift motion-reduce:animate-none" />
-          <div className="h-56 animate-pulse rounded-[20px] bg-site-lift motion-reduce:animate-none" />
+          <div className="h-56 animate-pulse rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-site-lift motion-reduce:animate-none" />
+          <div className="h-56 animate-pulse rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-site-lift motion-reduce:animate-none" />
         </div>
       </div>
-      <div className="hidden h-40 animate-pulse rounded-[20px] bg-site-lift motion-reduce:animate-none lg:block" />
+      <div className="hidden h-40 animate-pulse rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-site-lift motion-reduce:animate-none lg:block" />
     </div>
   );
 }

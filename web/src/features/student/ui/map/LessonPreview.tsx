@@ -38,7 +38,7 @@ export function LessonPreview({ courseId, item }: { courseId: string; item: MapL
   const activities = lesson.activities ?? [];
 
   return (
-    <section aria-labelledby="preview-title" className="overflow-hidden rounded-[24px] border-2 border-site-lift bg-white shadow-[0_5px_0_var(--site-lift)]">
+    <section aria-labelledby="preview-title" className="overflow-hidden rounded-[calc(24px*var(--tenant-radius-scale,1))] border-2 border-site-lift bg-white shadow-[0_5px_0_var(--site-lift)]">
       <div className="bg-site-navy px-6 pt-4 pb-5 text-white">
         <p className="font-display text-[13px] font-semibold text-site-sky-text">
           {t('previewKicker', { module: item.moduleIndex + 1, n: item.number })}

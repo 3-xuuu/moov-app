@@ -43,7 +43,7 @@ export function GameFrame({ title, children }: { title: GameTitle; children: Rea
             <StatChips compact />
           </span>
         </div>
-        <div className="game-sheet rounded-[28px] border-[3px] border-white/60 bg-white p-4 shadow-[0_8px_0_rgba(0,0,0,0.25)] sm:p-6 lg:p-8">{children}</div>
+        <div className="game-sheet rounded-[calc(28px*var(--tenant-radius-scale,1))] border-[3px] border-white/60 bg-white p-4 shadow-[0_8px_0_rgba(0,0,0,0.25)] sm:p-6 lg:p-8">{children}</div>
       </div>
     </div>
   );

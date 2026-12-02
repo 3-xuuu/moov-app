@@ -22,6 +22,8 @@ export const WHITE = '#ffffff';
 export const DEFAULT_BACKGROUND = '#f2f6fb';
 
 /** Bán kính góc theo kiểu: [thẻ, ô điều khiển] tính bằng px. ROUNDED là mặc định của app học sinh (không đặt biến). */
+/** Hệ số nhân của mọi bo góc trong app học sinh theo kiểu bo góc (ROUNDED là mặc định, 1). */
+export const CORNER_SCALES: Record<CornerStyle, number> = { ROUNDED: 1, SOFT: 1.5, SQUARE: 0.2 };
 export const CORNER_RADII: Record<CornerStyle, [number, number]> = { ROUNDED: [16, 14], SOFT: [26, 22], SQUARE: [6, 4] };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -105,8 +107,15 @@ export function usableBackground(background: string | null | undefined): string 
 export function brandVars(brand: BrandInput): Record<string, string> {
   const vars: Record<string, string> = {};
   if (isHex(brand.primaryColor)) {
-    vars['--tenant-primary'] = brand.primaryColor.toLowerCase();
-    vars['--tenant-on-primary'] = onColor(brand.primaryColor);
+    const primary = brand.primaryColor.toLowerCase();
+    vars['--tenant-primary'] = primary;
+    vars['--tenant-on-primary'] = onColor(primary);
+    // Các bậc phụ của màu chính (nền đậm của thẻ hồ sơ, gờ dưới nút, chữ nhạt trên nền màu chính): `.kid-scope` (globals.css) đổi `--site-navy*` sang chúng, nên cả UI học sinh
+    // đang dùng `bg-site-navy`... đổi theo thương hiệu mà không phải sửa từng component.
+    vars['--tenant-primary-deep'] = mix(primary, '#000000', 0.38);
+    vars['--tenant-night'] = mix(primary, '#000000', 0.72);
+    vars['--tenant-night-raised'] = mix(primary, '#000000', 0.55);
+    vars['--tenant-sky-text'] = mix(primary, WHITE, 0.82);
   }
   if (isHex(brand.accentColor)) {
     const ladder = accentLadder(brand.accentColor.toLowerCase());
@@ -114,6 +123,7 @@ export function brandVars(brand: BrandInput): Record<string, string> {
     vars['--tenant-accent-soft'] = ladder.soft;
     vars['--tenant-accent-track'] = ladder.track;
     vars['--tenant-accent-ink'] = ladder.ink;
+    vars['--tenant-accent-light'] = mix(ladder.accent, WHITE, 0.4);
   }
   const background = usableBackground(brand.backgroundColor);
   if (background) vars['--tenant-bg'] = background;
@@ -121,6 +131,8 @@ export function brandVars(brand: BrandInput): Record<string, string> {
   if (corner && corner !== 'ROUNDED') {
     vars['--tenant-radius-card'] = `${CORNER_RADII[corner][0]}px`;
     vars['--tenant-radius-control'] = `${CORNER_RADII[corner][1]}px`;
+    // Hệ số cho mọi bo góc Tailwind (`rounded-xl`, `rounded-[20px]`...) trong app học sinh: kiểu "Vuông" và "Bo tròn" phải thấy ở cả thẻ, nút, ô, không chỉ ở `--radius-card`.
+    vars['--tenant-radius-scale'] = String(CORNER_SCALES[corner]);
   }
   return vars;
 }

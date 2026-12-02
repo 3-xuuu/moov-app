@@ -58,7 +58,7 @@ export function QuestsScreen() {
   const resets = data.resetsAt ? format.dateTime(new Date(data.resetsAt), { hour: '2-digit', minute: '2-digit' }) : null;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] lg:gap-6">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] lg:gap-6">
       <section aria-labelledby="quests-title" className="min-w-0">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
           <h1 id="quests-title" className="font-display text-[28px] leading-tight font-bold text-site-ink lg:text-[34px]">
@@ -78,7 +78,7 @@ export function QuestsScreen() {
           {resets ? ` · ${t('resets', { time: resets })}` : ''}
         </p>
         {quests.length > 0 ? (
-          <ul className="mt-4 grid gap-3">
+          <ul className="mt-4 grid grid-cols-1 gap-3">
             {quests.map((quest) => (
               <QuestRow key={quest.key} quest={quest} />
             ))}
@@ -95,13 +95,13 @@ export function QuestsScreen() {
 
 function QuestsSkeleton() {
   return (
-    <div aria-hidden="true" className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div aria-hidden="true" className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="grid content-start gap-3">
         <div className="h-10 w-64 animate-pulse rounded-xl bg-site-lift motion-reduce:animate-none" />
         <div className="h-24 animate-pulse rounded-2xl bg-site-lift motion-reduce:animate-none" />
         <div className="h-24 animate-pulse rounded-2xl bg-site-lift motion-reduce:animate-none" />
       </div>
-      <div className="hidden h-64 animate-pulse rounded-[22px] bg-site-lift motion-reduce:animate-none lg:block" />
+      <div className="hidden h-64 animate-pulse rounded-[calc(22px*var(--tenant-radius-scale,1))] bg-site-lift motion-reduce:animate-none lg:block" />
     </div>
   );
 }

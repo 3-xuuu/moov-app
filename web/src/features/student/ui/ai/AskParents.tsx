@@ -66,10 +66,10 @@ export function AskParents() {
     );
   }
   return (
-    <div className="mt-3 grid gap-2">
+    <div className="mt-3 grid grid-cols-1 gap-2">
       {create.data?.emailed ? <p className="text-sm text-site-green">{t('noCredit.emailed')}</p> : null}
       <input readOnly value={url} aria-label={t('noCredit.link')} onFocus={(event) => event.currentTarget.select()} className="h-11 w-full rounded-xl border-2 border-site-lift bg-site-paper-2 px-3 text-sm text-site-ink" />
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <button type="button" onClick={() => void share()} className={`${BTN_NAVY} h-11 rounded-xl text-[15px]`}>
           {t('noCredit.share')}
         </button>

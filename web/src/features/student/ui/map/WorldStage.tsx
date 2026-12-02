@@ -203,7 +203,7 @@ function StageNode({
           <div
             role="dialog"
             aria-label={lesson.title ?? ''}
-            className={`absolute ${below ? 'top-full mt-4' : 'bottom-full mb-4'} ${align} w-[280px] rounded-[20px] border-2 border-site-lift bg-white p-4 text-left shadow-[0_6px_0_var(--site-lift)]`}
+            className={`absolute ${below ? 'top-full mt-4' : 'bottom-full mb-4'} ${align} w-[280px] rounded-[calc(20px*var(--tenant-radius-scale,1))] border-2 border-site-lift bg-white p-4 text-left shadow-[0_6px_0_var(--site-lift)]`}
           >
             <p className="font-display text-[13px] font-semibold text-site-text-2">{t('previewKicker', { module: item.moduleIndex + 1, n: number })}</p>
             <p className="mt-0.5 line-clamp-2 font-display text-lg leading-tight font-bold text-site-ink">{lesson.title}</p>

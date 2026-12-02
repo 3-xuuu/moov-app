@@ -73,6 +73,30 @@
   --radius-control: var(--tenant-radius-control, 14px);
   /* Cỡ chữ nội dung bài (RichText, BlockView): trẻ em đọc chữ lớn hơn giao diện quản trị (plan: nội dung 18–20px). */
   --content-text: 1.25rem;
+
+  /*
+   * UI học sinh dùng thẳng `bg-site-navy`, `text-site-cyan-ink`... (màu logo Moov) ở hơn 300 chỗ, không qua token `--primary`. Trong app học sinh các màu mang thương hiệu được đổi sang bậc của
+   * màu chính và màu phụ trung tâm chọn (`brandVars`, shared/brand.ts); trung tâm chưa chọn thì giữ đúng màu Moov (giá trị sau dấu phẩy). Cam (nút chính), xanh lá, đỏ, vàng thưởng giữ
+   * nguyên vì mang nghĩa, không mang thương hiệu.
+   */
+  --site-navy: var(--tenant-primary, #074694);
+  --site-navy-deep: var(--tenant-primary-deep, #052c5f);
+  --site-night: var(--tenant-night, #0b1f44);
+  --site-night-raised: var(--tenant-night-raised, #17336e);
+  --site-sky-text: var(--tenant-sky-text, #cfe3f5);
+  --site-cyan: var(--tenant-accent-light, #50cddf);
+  --site-cyan-soft: var(--tenant-accent-soft, #e6f8fb);
+  --site-cyan-edge: var(--tenant-accent, #1b9fb4);
+  --site-cyan-ink: var(--tenant-accent-ink, #0e6f7f);
+
+  /* Hệ số bo góc của trung tâm (shared/brand.ts): nhân vào thang bo góc của Tailwind; `rounded-[Npx]` trong UI học sinh viết `calc(Npx * var(--tenant-radius-scale, 1))`. */
+  --radius-sm: calc(0.25rem * var(--tenant-radius-scale, 1));
+  --radius-md: calc(0.375rem * var(--tenant-radius-scale, 1));
+  --radius-lg: calc(0.5rem * var(--tenant-radius-scale, 1));
+  --radius-xl: calc(0.75rem * var(--tenant-radius-scale, 1));
+  --radius-2xl: calc(1rem * var(--tenant-radius-scale, 1));
+  --radius-3xl: calc(1.5rem * var(--tenant-radius-scale, 1));
+  --radius-4xl: calc(2rem * var(--tenant-radius-scale, 1));
 }
 
 /*
@@ -482,7 +506,55 @@ a:hover > .site-world {
 .rooms-bounce { animation: rooms-bounce 0.5s ease-out 1; }
 .rooms-sparkle { filter: drop-shadow(0 0 6px rgba(255, 224, 102, 0.95)); }
 .rooms-walker { animation: rooms-walk 1.6s ease-in-out 1 both; }
+/*
+ * Các bài và rương trong phòng: hiện ra lần lượt (nảy lên, mỗi bài trễ 70ms) khi phòng vào gần màn hình, rồi nhấp nhô nhẹ; bài đang học có vòng sóng lan ra, bài đã xong có ngôi sao lấp lánh,
+ * đường tới bài đang học có vạch chạy dọc. Chỉ transform, opacity và stroke-dashoffset. Phòng chưa mở: bài đứng yên (không nhấp nhô), ổ khoá lắc nhẹ.
+ */
+@keyframes rooms-pop {
+  from { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.12); opacity: 1; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes rooms-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes rooms-ring {
+  from { transform: scale(1); opacity: 0.7; }
+  to { transform: scale(1.7); opacity: 0; }
+}
+@keyframes rooms-twinkle {
+  0%, 100% { transform: scale(1) rotate(0); }
+  50% { transform: scale(1.18) rotate(8deg); }
+}
+@keyframes rooms-flow {
+  to { stroke-dashoffset: -28; }
+}
+@keyframes rooms-lock {
+  0%, 60%, 100% { transform: rotate(0); }
+  68%, 84% { transform: rotate(-14deg); }
+  76%, 92% { transform: rotate(14deg); }
+}
+li[data-near='true'] .rooms-node {
+  animation:
+    rooms-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    rooms-bob 3.4s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 70ms), calc(var(--i, 0) * 70ms + 0.7s);
+}
+li[data-near='true'] .rooms-node[data-state='locked'] {
+  animation: rooms-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+li[data-near='true'] .rooms-node[data-state='current'] {
+  animation-duration: 0.55s, 1.8s;
+}
+.rooms-node { transition: transform 0.15s ease-out, box-shadow 0.15s ease-out; }
+.rooms-ring { animation: rooms-ring 1.8s ease-out infinite; }
+.rooms-star { animation: rooms-twinkle 2.6s ease-in-out infinite; }
+.rooms-flow { animation: rooms-flow 1.1s linear infinite; }
+.rooms-lock { animation: rooms-lock 3.2s ease-in-out infinite; transform-origin: 50% 80%; }
 @media (prefers-reduced-motion: reduce) {
-  .rooms-float, .rooms-sway, .rooms-blink, .rooms-hop, .rooms-bounce, .rooms-walker { animation: none; }
-  .rooms-fog { transition: none; }
+  .rooms-float, .rooms-sway, .rooms-blink, .rooms-hop, .rooms-bounce, .rooms-walker, .rooms-ring, .rooms-star, .rooms-flow, .rooms-lock { animation: none; }
+  li[data-near='true'] .rooms-node, li[data-near='true'] .rooms-node[data-state='locked'] { animation: none; }
+  .rooms-fog, .rooms-node { transition: none; }
 }

@@ -81,7 +81,7 @@ function Credit() {
       </div>
       <p className="mt-1 text-[15px] text-site-text-2">{t('creditText')}</p>
       {credit.isError ? <div className="mt-3"><Notice tone="error">{errorText(credit.error)}</Notice></div> : null}
-      <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+      <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {(credit.data?.packs ?? []).map((pack) => (
           <li key={pack.credits} className="flex flex-col gap-2 rounded-2xl border-2 border-site-lift p-4">
             <p className="num font-display text-2xl font-bold text-site-ink">{t('packCredits', { count: pack.credits ?? 0 })}</p>
@@ -142,7 +142,7 @@ function AiLog() {
       {log.isError && !locked ? <div className="mt-3"><Notice tone="error">{errorText(log.error)}</Notice></div> : null}
       {log.data && items.length === 0 ? <p className="mt-3 text-[15px] text-site-text-2">{t('logNone')}</p> : null}
       {items.length > 0 ? (
-        <ul className="mt-3 grid gap-2">
+        <ul className="mt-3 grid grid-cols-1 gap-2">
           {items.map((entry) => (
             <li key={entry.id} className="flex items-center gap-3 rounded-xl bg-site-paper px-3 py-2.5 text-[15px]">
               <span className="min-w-0 flex-1">
@@ -181,7 +181,7 @@ function Ledger() {
       {ledger.isError && !locked ? <div className="mt-3"><Notice tone="error">{errorText(ledger.error)}</Notice></div> : null}
       {ledger.data && items.length === 0 ? <p className="mt-3 text-[15px] text-site-text-2">{t('ledgerNone')}</p> : null}
       {items.length > 0 ? (
-        <ul className="mt-3 grid gap-2">
+        <ul className="mt-3 grid grid-cols-1 gap-2">
           {items.map((entry) => (
             <li key={entry.id} className="flex items-center gap-3 rounded-xl bg-site-paper px-3 py-2.5 text-[15px]">
               <span className="min-w-0 flex-1">

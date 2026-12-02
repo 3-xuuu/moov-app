@@ -114,7 +114,7 @@ function Goal({ world, left }: { world: WorldInfo; left: number }) {
           width={168}
           height={168}
           loading="lazy"
-          className={`size-[168px] rounded-[32px] border-[6px] border-white object-cover shadow-[0_7px_0_var(--map-edge)] ${reached ? '' : 'opacity-70 grayscale-[60%]'}`}
+          className={`size-[168px] rounded-[calc(32px*var(--tenant-radius-scale,1))] border-[6px] border-white object-cover shadow-[0_7px_0_var(--map-edge)] ${reached ? '' : 'opacity-70 grayscale-[60%]'}`}
         />
         {reached ? (
           <img src="/site/mascot-celebrate.webp" alt="" aria-hidden="true" width={84} height={84} className="absolute -right-14 -bottom-2 size-[84px] max-w-none object-contain" />
@@ -143,7 +143,7 @@ function StageBanner({ title, number, finished, total, state, world }: { title: 
   const sub = state === 'current' ? 'text-white/90' : 'text-site-text-2';
   const chip = state === 'current' ? 'bg-black/20' : 'bg-black/8';
   return (
-    <h2 className={`flex items-center gap-3 rounded-[20px] py-3 pr-3 pl-5 ${tone}`}>
+    <h2 className={`flex items-center gap-3 rounded-[calc(20px*var(--tenant-radius-scale,1))] py-3 pr-3 pl-5 ${tone}`}>
       <span className="min-w-0 flex-1">
         <span className={`flex items-center gap-1.5 font-display text-[13px] font-semibold ${sub}`}>
           {state === 'done' ? <CheckIcon size={14} stroke={3} /> : null}

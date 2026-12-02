@@ -32,7 +32,7 @@ export function PlayerCard({ player, seat, maxScore, answeredHint, hit }: { play
   return (
     <div
       data-arena-seat={seat}
-      className={`flex min-w-0 items-center gap-3 rounded-[20px] p-3 transition-shadow duration-200 sm:p-4 ${
+      className={`flex min-w-0 items-center gap-3 rounded-[calc(20px*var(--tenant-radius-scale,1))] p-3 transition-shadow duration-200 sm:p-4 ${
         me ? 'bg-site-navy text-white' : 'bg-site-orange text-site-night'
       } ${hit ? 'ring-4 ring-site-gold' : ''}`}
     >

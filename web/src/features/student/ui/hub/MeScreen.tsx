@@ -203,7 +203,7 @@ function ProfileCard({ contact }: { contact: string }) {
   return (
     <Link
       href="/profile"
-      className={`flex items-center gap-4 rounded-[24px] bg-site-navy px-5 py-5 text-white shadow-[0_5px_0_var(--site-navy-deep)] ${FOCUS}`}
+      className={`flex items-center gap-4 rounded-[calc(24px*var(--tenant-radius-scale,1))] bg-site-navy px-5 py-5 text-white shadow-[0_5px_0_var(--site-navy-deep)] ${FOCUS}`}
     >
       <StudentAvatar size={64} />
       <span className="flex min-w-0 flex-1 flex-col items-start">

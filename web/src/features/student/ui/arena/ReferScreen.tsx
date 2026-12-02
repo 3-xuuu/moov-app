@@ -44,7 +44,7 @@ export function ReferScreen() {
       <ArenaShell>
         {hud}
         <main aria-busy="true" className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-7">
-          <div className="h-72 animate-pulse rounded-[20px] bg-white/10 motion-reduce:animate-none" />
+          <div className="h-72 animate-pulse rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-white/10 motion-reduce:animate-none" />
         </main>
       </ArenaShell>
     );

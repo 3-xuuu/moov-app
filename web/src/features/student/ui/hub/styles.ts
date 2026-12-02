@@ -17,7 +17,7 @@ export const BTN_OUTLINE_LIGHT = `${BTN} h-14 border-2 border-white/85 px-7 text
 export const BTN_NAVY = `${BTN} h-12 bg-site-navy px-5 text-base text-white shadow-[0_4px_0_var(--site-navy-deep)] active:shadow-[0_2px_0_var(--site-navy-deep)] ${FOCUS}`;
 
 /** Thẻ trắng (`.card` của kit): viền 2px, gờ dưới 4px cùng màu viền. */
-export const CARD = 'rounded-[20px] border-2 border-site-lift bg-white shadow-[0_4px_0_var(--site-lift)]';
+export const CARD = 'rounded-[calc(20px*var(--tenant-radius-scale,1))] border-2 border-site-lift bg-white shadow-[0_4px_0_var(--site-lift)]';
 
 export const H2 = 'font-display text-xl font-bold tracking-[-0.01em] text-site-ink lg:text-[26px]';
 

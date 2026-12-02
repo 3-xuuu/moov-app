@@ -40,7 +40,7 @@ export function ExamsScreen() {
       </div>
     );
   }
-  if (exams.isPending) return <div aria-busy="true" className="h-40 animate-pulse rounded-[20px] bg-site-lift motion-reduce:animate-none" />;
+  if (exams.isPending) return <div aria-busy="true" className="h-40 animate-pulse rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-site-lift motion-reduce:animate-none" />;
   if (exams.isError) return <Notice tone="error">{errorText(exams.error)}</Notice>;
 
   const all = exams.data;

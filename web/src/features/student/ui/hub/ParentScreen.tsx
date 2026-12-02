@@ -12,6 +12,7 @@ import { SegmentedCode } from '../auth/SegmentedCode';
 import { useStudentMe } from '../useStudentMe';
 import { ParentDashboard } from './ParentDashboard';
 import { useParentStatus, useSendPinOtp, useSetPin, useUnlock, type ParentPinStatus } from './parent';
+import { ArrowLeftIcon } from './icons';
 import { BTN_NAVY, BTN_ORANGE, CARD, FOCUS, H2 } from './styles';
 
 /**
@@ -37,7 +38,7 @@ export function ParentScreen() {
       </div>
     );
   }
-  if (status.isPending) return <p aria-hidden="true" className="mx-auto h-64 max-w-md animate-pulse rounded-[24px] bg-site-lift motion-reduce:animate-none" />;
+  if (status.isPending) return <p aria-hidden="true" className="mx-auto h-64 max-w-md animate-pulse rounded-[calc(24px*var(--tenant-radius-scale,1))] bg-site-lift motion-reduce:animate-none" />;
   if (status.isError) return <Notice tone="error">{errorText(status.error)}</Notice>;
 
   const data = status.data;
@@ -47,12 +48,20 @@ export function ParentScreen() {
 }
 
 function Shell({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
+  const t = useTranslations('student.parent');
   return (
-    <div className={`mx-auto flex max-w-md flex-col items-center gap-4 p-6 text-center lg:p-8 ${CARD}`}>
-      <img src="/site/mascot-hint.webp" alt="" width={120} height={120} className="size-28" />
-      <h1 className={H2}>{title}</h1>
-      <p className="text-[15px] text-site-text-2">{text}</p>
-      <div className="w-full">{children}</div>
+    <div className="mx-auto flex w-full max-w-md flex-col gap-3">
+      {/* Lối ra: PIN là cổng vào khu phụ huynh, không có nút này thì em (hay bố mẹ) nhập sai PIN không có đường về app học sinh ngoài thanh dưới. */}
+      <Link href="/" className={`inline-flex h-11 w-fit items-center gap-1.5 rounded-xl px-3 font-display text-[15px] font-bold text-site-navy hover:bg-site-cyan-soft ${FOCUS}`}>
+        <ArrowLeftIcon size={20} />
+        {t('backToApp')}
+      </Link>
+      <div className={`flex flex-col items-center gap-4 p-6 text-center lg:p-8 ${CARD}`}>
+        <img src="/site/mascot-hint.webp" alt="" width={120} height={120} className="size-28" />
+        <h1 className={H2}>{title}</h1>
+        <p className="text-[15px] text-site-text-2">{text}</p>
+        <div className="w-full">{children}</div>
+      </div>
     </div>
   );
 }
@@ -77,7 +86,7 @@ function PinEntry({ status, onForgot }: { status: ParentPinStatus; onForgot: () 
 
   return (
     <Shell title={t('enter.title')} text={t('enter.text')}>
-      <form onSubmit={submit} className="flex flex-col items-center gap-4">
+      <form onSubmit={submit} className="flex flex-col items-stretch gap-4">
         <SegmentedCode
           label={t('pin')}
           groups={[1, 1, 1, 1]}

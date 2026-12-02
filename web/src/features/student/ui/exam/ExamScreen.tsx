@@ -721,7 +721,7 @@ function ExamResultView({
         </button>
       </div>
       {retakeError}
-      <div className="flex items-center gap-3 rounded-[20px] bg-site-navy px-6 py-4 text-white shadow-[0_5px_0_var(--site-navy-deep)]">
+      <div className="flex items-center gap-3 rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-site-navy px-6 py-4 text-white shadow-[0_5px_0_var(--site-navy-deep)]">
         <Slashes className="shrink-0 text-site-cyan" />
         <div className="min-w-0">
           <h1 className="font-display text-2xl leading-tight font-bold">{t('resultTitle', { title })}</h1>
@@ -729,12 +729,12 @@ function ExamResultView({
         </div>
       </div>
       {scale ? <ScaleCard scale={scale} /> : null}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
         <section aria-labelledby="score-title" className={`p-6 ${CARD}`}>
           <h2 id="score-title" className="sr-only">
             {t('score')}
           </h2>
-          <div className="mx-auto grid size-40 place-items-center rounded-[32px] border-[6px] border-site-reward bg-site-navy text-white">
+          <div className="mx-auto grid size-40 place-items-center rounded-[calc(32px*var(--tenant-radius-scale,1))] border-[6px] border-site-reward bg-site-navy text-white">
             <p className="text-center">
               <span className="num block font-display text-5xl font-bold">{result.pointsEarned}</span>
               <span className="num block text-sm text-site-sky-text">{t('ofPoints', { total: result.pointsPossible })}</span>
@@ -825,7 +825,7 @@ function ScaleCard({ scale }: { scale: ExamScale }) {
   const scored = scale.sections.filter((section) => section.score !== null || section.pending);
   return (
     <section aria-labelledby="scale-title" className={`grid gap-5 p-6 sm:grid-cols-[minmax(0,260px)_minmax(0,1fr)] ${CARD}`}>
-      <div className="flex flex-col items-center justify-center rounded-[24px] bg-site-navy px-6 py-5 text-center text-white">
+      <div className="flex flex-col items-center justify-center rounded-[calc(24px*var(--tenant-radius-scale,1))] bg-site-navy px-6 py-5 text-center text-white">
         <h2 id="scale-title" className="font-display text-sm font-semibold text-site-sky-text">
           {t(scale.kind === 'IELTS_BAND' ? 'bandTitle' : 'scaledTitle')}
         </h2>

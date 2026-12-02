@@ -38,16 +38,16 @@ export function SegmentedCode({
   const border = tone === 'error' ? 'border-negative bg-pill-negative-bg text-pill-negative-ink' : 'border-site-lift bg-site-paper-2 text-site-ink';
 
   return (
-    <div>
+    <div className="w-full">
       <label htmlFor={id} className="mb-2 block font-display text-[15px] font-semibold text-site-text-2">
         {label}
       </label>
       <div className="relative">
-        <div aria-hidden="true" className="flex gap-2">
+        <div aria-hidden="true" className="flex justify-center gap-2.5">
           {cells.map((cell) => (
             <span
               key={cell.start}
-              className={`grid h-14 flex-1 place-items-center rounded-xl border-2 border-b-4 font-display text-2xl font-bold tracking-[0.08em] uppercase ${
+              className={`grid h-14 min-w-0 flex-1 place-items-center rounded-xl border-2 border-b-4 font-display text-2xl font-bold tracking-[0.08em] uppercase ${cell.size === 1 ? 'max-w-16' : ''} ${
                 cell.active ? 'border-site-cyan bg-white' : border
               }`}
             >

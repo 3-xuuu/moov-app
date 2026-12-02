@@ -124,8 +124,8 @@ export function ArenaLobby() {
       <ArenaShell>
         {hud}
         <main aria-busy="true" className="mx-auto grid w-full max-w-[1200px] gap-4 px-4 py-6 sm:px-7 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="h-60 animate-pulse rounded-[20px] bg-white/10 motion-reduce:animate-none" />
-          <div className="h-60 animate-pulse rounded-[20px] bg-white/10 motion-reduce:animate-none" />
+          <div className="h-60 animate-pulse rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-white/10 motion-reduce:animate-none" />
+          <div className="h-60 animate-pulse rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-white/10 motion-reduce:animate-none" />
         </main>
       </ArenaShell>
     );
@@ -163,7 +163,7 @@ export function ArenaLobby() {
             <>
               <fieldset className="min-w-0">
                 <legend className="mb-2 font-display text-base font-bold text-white">{t('modeTitle')}</legend>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {MODES.map((item) => (
                     <ModeCard key={item} mode={item} selected={item === mode} onPick={() => setPickedMode(item)} questions={data.questionsPerMatch ?? 0} />
                   ))}
@@ -180,7 +180,7 @@ export function ArenaLobby() {
                 <SwordsIcon size={26} stroke={2.5} />
                 {t(mode === 'DUEL' ? 'findDuel' : 'findGroup')}
               </button>
-              <Link href="/arena/challenge" className={`mx-auto flex w-full max-w-[420px] touch-manipulation flex-col items-center rounded-[20px] bg-white/10 px-4 py-3 text-center transition-colors hover:bg-white/20 ${FOCUS_LIGHT}`}>
+              <Link href="/arena/challenge" className={`mx-auto flex w-full max-w-[420px] touch-manipulation flex-col items-center rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-white/10 px-4 py-3 text-center transition-colors hover:bg-white/20 ${FOCUS_LIGHT}`}>
                 <span className="font-display text-base font-bold">{t('challengeLink')}</span>
                 <span className="text-sm text-site-night-text">{t('challengeLinkHint')}</span>
               </Link>
@@ -277,7 +277,7 @@ function ModeCard({ mode, selected, onPick, questions }: { mode: ArenaMode; sele
   const t = useTranslations('student.arena');
   return (
     <label
-      className={`relative flex cursor-pointer touch-manipulation flex-col gap-1 rounded-[20px] p-4 transition-colors duration-150 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-white ${
+      className={`relative flex cursor-pointer touch-manipulation flex-col gap-1 rounded-[calc(20px*var(--tenant-radius-scale,1))] p-4 transition-colors duration-150 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-white ${
         selected ? 'bg-white text-site-ink shadow-[0_5px_0_var(--site-lift)]' : 'bg-site-night/80 text-white hover:bg-site-night'
       }`}
     >

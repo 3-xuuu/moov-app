@@ -82,7 +82,7 @@ export function LevelUpDialog({ slug }: { slug: string }) {
   const catalogReady = shop.isSuccess && !shop.isFetching;
   const unlocked: ShopEntry[] = catalogReady ? newlyUnlocked(shop.data.items ?? [], state.from, state.level) : [];
   return (
-    <dialog ref={dialog} onClose={close} aria-labelledby="level-up-title" className="m-auto w-[min(92vw,420px)] rounded-[28px] border-[3px] border-site-sky-text/30 bg-site-navy p-6 text-center text-white backdrop:bg-black/60">
+    <dialog ref={dialog} onClose={close} aria-labelledby="level-up-title" className="m-auto w-[min(92vw,420px)] rounded-[calc(28px*var(--tenant-radius-scale,1))] border-[3px] border-site-sky-text/30 bg-site-navy p-6 text-center text-white backdrop:bg-black/60">
       <div className="relative">
         <Confetti count={24} spread={170} className="top-10 left-1/2" />
         <img src="/site/icon-star.webp" alt="" width={96} height={96} className="mx-auto size-24" />

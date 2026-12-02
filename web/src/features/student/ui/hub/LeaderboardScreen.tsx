@@ -93,7 +93,7 @@ function Board({ scope, scopeName, nickname }: { scope: string; scopeName: strin
 
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-start">
-      <section aria-labelledby="podium-title" className="flex flex-col gap-4 rounded-[24px] lg:sticky lg:top-28 bg-site-navy px-4 pt-5 pb-4 text-white shadow-[0_5px_0_var(--site-navy-deep)] lg:px-6 lg:pt-6">
+      <section aria-labelledby="podium-title" className="flex flex-col gap-4 rounded-[calc(24px*var(--tenant-radius-scale,1))] lg:sticky lg:top-28 bg-site-navy px-4 pt-5 pb-4 text-white shadow-[0_5px_0_var(--site-navy-deep)] lg:px-6 lg:pt-6">
         <h2 id="podium-title" className="sr-only">{t('podium')}</h2>
         {end ? (
           <p className="flex items-center gap-2 font-display text-[15px] font-semibold text-site-sky-text">

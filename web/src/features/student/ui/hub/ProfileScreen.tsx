@@ -135,7 +135,7 @@ function Stats({ progress }: { progress: StudentProgress }) {
   return (
     <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {items.map((item) => (
-        <li key={item.key} className="flex items-center gap-2.5 rounded-[18px] border-2 border-site-lift bg-site-paper-2 p-3 lg:gap-3 lg:p-3.5">
+        <li key={item.key} className="flex items-center gap-2.5 rounded-[calc(18px*var(--tenant-radius-scale,1))] border-2 border-site-lift bg-site-paper-2 p-3 lg:gap-3 lg:p-3.5">
           <img src={item.image} alt="" width={44} height={44} className="size-9 shrink-0 object-contain lg:size-11" />
           <p className="min-w-0">
             <span className="num block font-display text-2xl leading-none font-bold text-site-ink">{format.number(item.value)}</span>
@@ -167,7 +167,7 @@ function Badges({ progress }: { progress: StudentProgress }) {
           return (
             <li
               key={badge.id}
-              className={`flex min-h-[140px] flex-col items-center justify-center gap-1.5 rounded-[18px] border-2 border-site-lift p-2.5 text-center ${count > 0 ? 'bg-site-paper-2' : 'bg-site-paper'}`}
+              className={`flex min-h-[140px] flex-col items-center justify-center gap-1.5 rounded-[calc(18px*var(--tenant-radius-scale,1))] border-2 border-site-lift p-2.5 text-center ${count > 0 ? 'bg-site-paper-2' : 'bg-site-paper'}`}
             >
               <img src={badge.image} alt="" width={64} height={64} className={`size-16 object-contain ${count > 0 ? '' : 'opacity-30 grayscale'}`} />
               <span className={`font-display text-[13px] leading-tight font-bold ${count > 0 ? 'text-site-ink' : 'text-site-muted'}`}>
@@ -201,7 +201,7 @@ function Worlds() {
             <li key={course.courseId}>
               <Link
                 href={`/courses/${course.courseId}`}
-                className={`flex items-center gap-3 rounded-[18px] border-2 border-site-lift bg-site-paper-2 px-3.5 py-2.5 hover:border-site-cyan ${FOCUS}`}
+                className={`flex items-center gap-3 rounded-[calc(18px*var(--tenant-radius-scale,1))] border-2 border-site-lift bg-site-paper-2 px-3.5 py-2.5 hover:border-site-cyan ${FOCUS}`}
               >
                 <img src={planetImage(worldOfCourse(course.courseId, course.world))} alt="" width={64} height={64} className="size-14 shrink-0 object-contain" />
                 <span className="flex min-w-0 flex-1 flex-col gap-1">

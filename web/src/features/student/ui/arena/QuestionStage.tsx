@@ -95,7 +95,7 @@ export function QuestionStage({ matchId, snapshot, receivedAt }: { matchId: stri
         ))}
       </ul>
 
-      <section aria-live="polite" className="flex items-center gap-4 rounded-[24px] bg-white p-4 text-site-ink shadow-[0_6px_0_var(--site-lift)] sm:p-6">
+      <section aria-live="polite" className="flex items-center gap-4 rounded-[calc(24px*var(--tenant-radius-scale,1))] bg-white p-4 text-site-ink shadow-[0_6px_0_var(--site-lift)] sm:p-6">
         <div className="min-w-0 flex-1 text-center">
           <p className="flex flex-wrap items-center justify-center gap-2 font-display text-sm font-bold text-site-text-2 sm:text-base">
             {t('questionOf', { no, total: snapshot.totalQuestions ?? 0 })}
@@ -173,7 +173,7 @@ function OptionButton({
       disabled={disabled}
       aria-pressed={state === 'picked' || state === 'wrong' || state === 'correct' ? true : undefined}
       onClick={onPick}
-      className={`relative flex min-h-[76px] w-full touch-manipulation items-center gap-3 rounded-[20px] px-4 py-3 text-left font-display text-2xl font-bold transition-[transform,box-shadow] duration-[120ms] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none lg:min-h-[104px] lg:flex-col lg:justify-center lg:text-center lg:text-3xl ${BUBBLE[state]} ${
+      className={`relative flex min-h-[76px] w-full touch-manipulation items-center gap-3 rounded-[calc(20px*var(--tenant-radius-scale,1))] px-4 py-3 text-left font-display text-2xl font-bold transition-[transform,box-shadow] duration-[120ms] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none lg:min-h-[104px] lg:flex-col lg:justify-center lg:text-center lg:text-3xl ${BUBBLE[state]} ${
         disabled && state === 'idle' ? 'opacity-70' : ''
       }`}
     >
