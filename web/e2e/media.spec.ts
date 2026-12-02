@@ -79,7 +79,8 @@ test('Pixabay (bản giả của dev): tìm, nhập về thư viện, ghi nguồ
   const center = await ownerOfNewCenter(page);
   await openNav(page, isMobile, 'Thư viện media');
   await page.getByRole('button', { name: 'Pixabay', exact: true }).click();
-  await expect(page.getByText('Nhập từ khoá rồi bấm Tìm.')).toBeVisible();
+  await expect(page.getByText('Ảnh phổ biến từ Pixabay. Gõ từ khoá để tìm chính xác hơn.')).toBeVisible();
+  await expect(page.getByText('Tác giả: fake-user-0')).toBeVisible();
 
   // Gõ lại tới khi React đã hydrate xong (gõ trước đó thì ô bị đặt về rỗng khi hydrate).
   await expect(async () => {

@@ -23,12 +23,11 @@ export function useSharedImages(q: string, page: number) {
   });
 }
 
-/** Chỉ hỏi khi có từ khoá (người dùng bấm Tìm): mỗi lần tìm tính vào hạn mức mỗi giờ của trung tâm. */
+/** Luôn tải: q rỗng là ảnh phổ biến. Mỗi lần hỏi tính vào hạn mức mỗi giờ của trung tâm. */
 export function useStockImages(q: string, lang: string, page: number) {
   return useQuery({
     queryKey: [...MEDIA_KEY, 'stock', q, lang, page],
     queryFn: () => api.get<StockPage>('/api/admin/media/stock', { q, lang, page }),
-    enabled: q !== '',
     // Kết quả tìm không đổi trong phiên (api cũng cache 24 giờ).
     staleTime: 60 * 60_000,
     retry: false,

@@ -22,7 +22,7 @@ interface StockPhotos {
     /** Có tìm và nhập được không; false thì endpoint trả 503 {@code STOCK_OFF}. */
     boolean available();
 
-    /** @param lang vi hoặc en @param page từ 1 */
+    /** @param query từ khoá; rỗng là ảnh phổ biến (nguồn trả tất cả theo thứ tự phổ biến) @param lang vi hoặc en @param page từ 1 */
     Results search(String query, String lang, int page);
 
     /**

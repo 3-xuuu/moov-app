@@ -104,7 +104,15 @@ class PixabayStockTest {
         // Mục 2 (host lạ) và mục 3 (URL có userinfo) bị bỏ: URL do Pixabay trả vẫn là dữ liệu từ ngoài.
         assertThat(results.hits()).extracting(StockPhotos.Hit::id).containsExactly(1L);
         assertThat(results.hits().get(0).pageUrl()).isEqualTo(base + "/photo/1");
-        assertThat(lastQuery).contains("safesearch=true").contains("lang=vi").contains("q=cat").contains("page=1").contains("key=secret-key-123");
+        assertThat(lastQuery).contains("safesearch=true").contains("lang=vi").contains("q=cat").contains("order=popular").contains("page=1").contains("key=secret-key-123");
+    }
+
+    @Test
+    void anEmptyQueryAsksForPopularImagesWithoutASearchTerm() {
+        StockPhotos.Results results = pixabay().search("", "vi", 1);
+
+        assertThat(results.hits()).isNotEmpty();
+        assertThat(lastQuery).contains("order=popular").doesNotContain("q=");
     }
 
     @Test

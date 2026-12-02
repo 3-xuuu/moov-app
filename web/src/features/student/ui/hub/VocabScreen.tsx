@@ -69,7 +69,7 @@ export function VocabScreen() {
         <Empty />
       ) : (
         <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)_360px] lg:items-start">
-          <aside className="grid gap-3 lg:sticky lg:top-24" aria-label={t('byCourse')}>
+          <aside className="grid min-w-0 gap-3 lg:sticky lg:top-24" aria-label={t('byCourse')}>
             <CourseFilter courses={courses} selected={courseId} onPick={(id) => pick(() => setCourseId(id))} />
             <div className={`p-4 ${CARD}`}>
               <p className="font-display text-sm font-semibold text-site-text-2">{t('masteredTitle')}</p>
@@ -134,12 +134,12 @@ export function VocabScreen() {
 function CourseFilter({ courses, selected, onPick }: { courses: VocabCourse[]; selected: string | null; onPick: (id: string | null) => void }) {
   const t = useTranslations('student.vocab');
   const row = (active: boolean) =>
-    `flex w-full touch-manipulation items-center gap-3 rounded-2xl border-2 p-2.5 text-left transition-colors duration-150 ${FOCUS} ${
+    `flex w-full min-w-0 touch-manipulation items-center gap-3 rounded-2xl border-2 p-2.5 text-left transition-colors duration-150 ${FOCUS} ${
       active ? 'border-site-cyan bg-site-cyan-soft' : 'border-site-lift bg-white hover:bg-site-paper'
     }`;
   return (
-    <ul className="grid gap-2 max-lg:grid-flow-col max-lg:auto-cols-[minmax(220px,1fr)] max-lg:overflow-x-auto max-lg:pb-1">
-      <li>
+    <ul className="grid min-w-0 gap-2 max-lg:grid-flow-col max-lg:auto-cols-[minmax(220px,1fr)] max-lg:overflow-x-auto max-lg:pb-1">
+      <li className="min-w-0">
         <button type="button" aria-pressed={selected === null} onClick={() => onPick(null)} className={row(selected === null)}>
           <span className="font-display text-[15px] font-bold text-site-ink">{t('allCourses')}</span>
         </button>
@@ -147,7 +147,7 @@ function CourseFilter({ courses, selected, onPick }: { courses: VocabCourse[]; s
       {courses.map((course) => {
         const world = worldOfCourse(course.courseId ?? '', course.world);
         return (
-          <li key={course.courseId}>
+          <li key={course.courseId} className="min-w-0">
             <button type="button" aria-pressed={selected === course.courseId} onClick={() => onPick(course.courseId ?? null)} className={row(selected === course.courseId)}>
               <img src={planetImage(world)} alt="" width={40} height={40} className="size-10 shrink-0" />
               <span className="min-w-0">

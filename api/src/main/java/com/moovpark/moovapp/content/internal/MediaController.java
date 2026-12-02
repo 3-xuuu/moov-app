@@ -133,21 +133,18 @@ class MediaController {
     }
 
     /**
-     * Tìm ảnh Pixabay (proxy; khoá chỉ ở server). {@code lang} là {@code vi} hoặc {@code en} (mặc định vi). Hạn mức tìm mỗi giờ mỗi trung tâm
-     * (setting {@code media.stock_searches_per_hour}). Không có khoá: 503 {@code STOCK_OFF}.
+     * Tìm ảnh Pixabay (proxy; khoá chỉ ở server). {@code q} rỗng là ảnh phổ biến. {@code lang} là {@code vi} hoặc {@code en} (mặc định vi).
+     * Hạn mức tìm mỗi giờ mỗi trung tâm (setting {@code media.stock_searches_per_hour}). Không có khoá: 503 {@code STOCK_OFF}.
      */
     @GetMapping("/stock")
-    MediaService.StockPage stock(@RequestParam String q, @RequestParam(required = false) String lang, @RequestParam(required = false) Integer page) {
+    MediaService.StockPage stock(@RequestParam(required = false) String q, @RequestParam(required = false) String lang, @RequestParam(required = false) Integer page) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
         String term = cleanQuery(q);
-        if (term == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Nhập từ khoá tìm ảnh.");
-        }
         String language = "en".equals(lang) ? "en" : "vi";
         int pageNo = page == null || page < 1 ? 1 : Math.min(page, 20);
         media.requireStock();
         limiter.check(RateLimiter.key("media-stock:center", context.centerId().toString()), settings.getInt("media.stock_searches_per_hour"), Duration.ofHours(1));
-        return media.stockSearch(context.centerId(), term, language, pageNo);
+        return media.stockSearch(context.centerId(), term == null ? "" : term, language, pageNo);
     }
 
     /** Server tra ảnh theo id rồi tải về: người dùng không đưa URL. 201 khi mới nhập; 200 khi đã nhập (ảnh cũ). Tính vào hạn mức tải lên mỗi giờ (trừ khi đã nhập từ trước). */

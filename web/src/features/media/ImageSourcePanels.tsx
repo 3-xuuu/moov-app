@@ -116,15 +116,18 @@ export function StockImagesPanel({ onImported }: { onImported: (media: Media) =>
     <div className="flex flex-col gap-4">
       <form onSubmit={submit} role="search" className="flex flex-wrap items-center gap-2">
         <SearchBox label={t('searchStock')} placeholder={t('searchStockPlaceholder')} value={typed} onChange={setTyped} className="min-w-0 flex-1" />
-        <Button type="submit" variant="primary" pending={stock.isFetching} disabled={typed.trim() === ''}>
+        <Button type="submit" variant="primary" pending={stock.isFetching && query !== ''} disabled={typed.trim() === ''}>
           {t('search')}
         </Button>
       </form>
       <p className="text-xs text-muted">{t('stockHint')}</p>
       {pick.isError ? <Notice tone="error">{errorText(pick.error)}</Notice> : null}
       {stock.isError ? <Notice tone="error">{errorText(stock.error)}</Notice> : null}
-      {query === '' ? <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{t('stockStart')}</p> : null}
-      {stock.isSuccess && hits.length === 0 ? <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{t('stockNoMatch', { q: query })}</p> : null}
+      {stock.isPending ? <p className="text-sm text-muted">…</p> : null}
+      {query === '' && hits.length > 0 ? <p className="text-sm text-muted">{t('stockPopular')}</p> : null}
+      {stock.isSuccess && hits.length === 0 ? (
+        <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{query === '' ? t('stockEmpty') : t('stockNoMatch', { q: query })}</p>
+      ) : null}
       {hits.length > 0 ? (
         <ul className={CARD_GRID}>
           {hits.map((hit) => (

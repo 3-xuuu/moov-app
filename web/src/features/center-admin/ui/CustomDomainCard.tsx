@@ -89,11 +89,11 @@ export function CustomDomainCard() {
           onRemove={() => remove.mutate()}
         />
       ) : (
-        <form onSubmit={submit} className="mt-4 flex flex-wrap items-end gap-3">
+        <form onSubmit={submit} className="mt-4 flex flex-wrap items-start gap-3">
           <div className="min-w-[240px] flex-1">
             <TextField label={t('host')} name="customDomain" value={host} onChange={(e) => setHost(e.target.value)} placeholder="hocvien.trungtam.vn" maxLength={253} spellCheck={false} autoCapitalize="none" hint={t('hostHint')} />
           </div>
-          <Button type="submit" variant="primary" pending={save.isPending} disabled={!host.trim()}>
+          <Button type="submit" variant="primary" pending={save.isPending} disabled={!host.trim()} className="sm:mt-7">
             {t('add')}
           </Button>
         </form>

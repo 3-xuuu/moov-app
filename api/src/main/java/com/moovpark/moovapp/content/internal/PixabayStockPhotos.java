@@ -112,14 +112,15 @@ class PixabayStockPhotos implements StockPhotos {
     @Override
     public Results search(String query, String lang, int page) {
         requireKey();
-        String cacheKey = lang + "|" + page + "|" + query.toLowerCase(java.util.Locale.ROOT);
+        String term = query == null ? "" : query.trim();
+        String cacheKey = lang + "|" + page + "|" + term.toLowerCase(java.util.Locale.ROOT);
         Results cached = cached(cacheKey);
         if (cached != null) {
             return cached;
         }
         synchronized (searchLocks[Math.floorMod(cacheKey.hashCode(), STRIPES)]) {
             Results again = cached(cacheKey);
-            return again != null ? again : fetchPage(cacheKey, query, lang, page);
+            return again != null ? again : fetchPage(cacheKey, term, lang, page);
         }
     }
 
@@ -131,7 +132,11 @@ class PixabayStockPhotos implements StockPhotos {
     }
 
     private Results fetchPage(String cacheKey, String query, String lang, int page) {
-        JsonNode body = getJson(apiUrl + "?key=" + encode(key) + "&q=" + encode(query) + "&lang=" + encode(lang) + "&image_type=all&safesearch=true&per_page=" + PER_PAGE + "&page=" + page);
+        String url = apiUrl + "?key=" + encode(key) + "&lang=" + encode(lang) + "&image_type=all&safesearch=true&order=popular&per_page=" + PER_PAGE + "&page=" + page;
+        if (!query.isEmpty()) {
+            url += "&q=" + encode(query);
+        }
+        JsonNode body = getJson(url);
         List<Hit> hits = new ArrayList<>();
         for (JsonNode hit : body.path("hits")) {
             String preview = allowed(hit.path("previewURL").asText(null));

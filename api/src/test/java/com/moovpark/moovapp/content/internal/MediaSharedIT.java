@@ -295,10 +295,14 @@ class MediaSharedIT {
     }
 
     @Test
-    void searchesAreRateLimitedPerCenterAndNeedAQuery() throws Exception {
+    void anEmptyQueryShowsPopularImages() throws Exception {
+        send(get("/api/admin/media/stock"), "a", teacherA, null).andExpect(status().isOk()).andExpect(jsonPath("$.hits.length()").value(5));
+        send(get("/api/admin/media/stock").param("q", "   "), "a", teacherA, null).andExpect(status().isOk()).andExpect(jsonPath("$.hits.length()").value(5));
+    }
+
+    @Test
+    void searchesAreRateLimitedPerCenter() throws Exception {
         jdbc.update("UPDATE platform_settings SET value = '3' WHERE key = 'media.stock_searches_per_hour'");
-        send(get("/api/admin/media/stock"), "a", teacherA, null).andExpect(status().isBadRequest());
-        send(get("/api/admin/media/stock").param("q", "   "), "a", teacherA, null).andExpect(status().isBadRequest());
         send(get("/api/admin/media/stock").param("q", "x".repeat(101)), "a", teacherA, null).andExpect(status().isBadRequest());
         for (int i = 0; i < 3; i++) {
             send(get("/api/admin/media/stock").param("q", "cat"), "a", teacherA, null).andExpect(status().isOk());
