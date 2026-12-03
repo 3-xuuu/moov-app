@@ -227,6 +227,23 @@ export function SettingsScreen() {
               </SettingForm>
             </SettingsRow>
 
+            <SettingsRow title={t('topupPrice.title')} hint={t('topupPrice.hint')}>
+              <SettingForm
+                updatedAt={updatedAt('topup.vnd_per_credit', 'topup.usd_cents_per_credit', 'topup.packages')}
+                save={(form) => [
+                  ['topup.vnd_per_credit', int(form, 'vndPerCredit')],
+                  ['topup.usd_cents_per_credit', int(form, 'usdCentsPerCredit')],
+                  ['topup.packages', parseTopupPackages(String(form.get('packages') ?? ''))],
+                ]}
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <TextField label={t('topupPrice.vnd')} hint={t('topupPrice.vndHint')} name="vndPerCredit" type="number" inputMode="numeric" min={1} max={10_000_000} step={1} required defaultValue={asInt(value('topup.vnd_per_credit'))} className="num" />
+                  <TextField label={t('topupPrice.usdCents')} hint={t('topupPrice.usdCentsHint')} name="usdCentsPerCredit" type="number" inputMode="numeric" min={1} max={1_000_000} step={1} required defaultValue={asInt(value('topup.usd_cents_per_credit'))} className="num" />
+                </div>
+                <TopupPackagesField defaultValue={topupPackagesText(value('topup.packages'))} />
+              </SettingForm>
+            </SettingsRow>
+
             <SettingsRow title={t('minTopup.title')} hint={t('minTopup.hint')}>
               <SettingForm
                 updatedAt={updatedAt('min_topup')}
@@ -245,6 +262,42 @@ export function SettingsScreen() {
         )}
       </div>
     </>
+  );
+}
+
+/** Các mức credit trung tâm được nạp: số nguyên cách nhau bằng dấu cách, phẩy hay xuống dòng. Mục sai hình thì thành 0 để api từ chối cả danh sách. */
+function parseTopupPackages(text: string): number[] {
+  return text
+    .split(/[\s,;]+/)
+    .filter((item) => item !== '')
+    .map((item) => (/^\d+$/.test(item) ? Number(item) : 0));
+}
+
+function topupPackagesText(value: unknown): string {
+  return Array.isArray(value) ? value.map((item) => asInt(item) ?? '').join(' ') : '';
+}
+
+function TopupPackagesField({ defaultValue }: { defaultValue: string }) {
+  const t = useTranslations('moovAdmin.settings.topupPrice');
+  const id = useId();
+  return (
+    <div className="mt-4">
+      <label htmlFor={id} className="mb-2 block text-sm font-medium">
+        {t('packages')}
+      </label>
+      <textarea
+        id={id}
+        name="packages"
+        rows={2}
+        required
+        defaultValue={defaultValue}
+        aria-describedby={`${id}-hint`}
+        className="num block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent-track"
+      />
+      <p id={`${id}-hint`} className="mt-1.5 text-xs text-muted">
+        {t('packagesHint')}
+      </p>
+    </div>
   );
 }
 

@@ -2208,6 +2208,16 @@
         "hint": "Cho mỗi trung tâm. Video chỉ dán link nên không tính.",
         "label": "Dung lượng (GB)"
       },
+      "topupPrice": {
+        "title": "Giá nạp credit",
+        "hint": "Giá một credit khi trung tâm nạp: Việt Nam trả VNPAY bằng VND, nước khác trả PayPal bằng USD. Đơn đã tạo giữ giá lúc tạo.",
+        "vnd": "Giá 1 credit ở Việt Nam (đồng)",
+        "vndHint": "Ví dụ 25000 là 25.000đ cho 1 credit.",
+        "usdCents": "Giá 1 credit ở nước ngoài (cent USD)",
+        "usdCentsHint": "100 là 1 USD cho 1 credit.",
+        "packages": "Các mức nạp (credit)",
+        "packagesHint": "Các số nguyên cách nhau bằng dấu cách, ví dụ 50 100 200 500 1000. Tối đa 50 mức, không trùng."
+      },
       "minTopup": {
         "title": "Mức nạp tối thiểu",
         "hint": "Trung tâm nạp thiếu quá số ngày ân hạn thì bị khoá nút Tạo mã. Số credit bằng 0 là tắt.",

@@ -2208,6 +2208,16 @@
         "hint": "Per center. Videos are links and do not count.",
         "label": "Storage (GB)"
       },
+      "topupPrice": {
+        "title": "Credit top-up price",
+        "hint": "Price of one credit when a center tops up: Vietnam pays by VNPAY in VND, other countries pay by PayPal in USD. Existing orders keep the price they were created at.",
+        "vnd": "Price of 1 credit in Vietnam (VND)",
+        "vndHint": "For example 25000 is 25,000đ per credit.",
+        "usdCents": "Price of 1 credit abroad (USD cents)",
+        "usdCentsHint": "100 is 1 USD per credit.",
+        "packages": "Top-up amounts (credits)",
+        "packagesHint": "Whole numbers separated by spaces, for example 50 100 200 500 1000. At most 50 amounts, no duplicates."
+      },
       "minTopup": {
         "title": "Minimum top-up",
         "hint": "A center that tops up too little past the grace days cannot create codes. 0 credits turns this off.",
