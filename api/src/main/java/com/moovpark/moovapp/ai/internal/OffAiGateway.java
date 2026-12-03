@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
+import java.util.List;
 import java.util.UUID;
 
 /** Chưa có engine AI: mọi lượt bị chặn ở bước 1 ({@code AI_OFF}) nên không lượt nào tới đây. Là mặc định ở prod. */
@@ -44,6 +45,11 @@ class OffAiGateway implements AiGateway {
 
     @Override
     public GeneratedActivity translateActivity(UUID requestId, String targetLanguage, String type, String title, JsonNode content) {
+        throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
+    }
+
+    @Override
+    public List<TranslatedText> translateTexts(UUID requestId, String targetLanguage, List<TextItem> texts) {
         throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
     }
 

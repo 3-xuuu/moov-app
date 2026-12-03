@@ -1,0 +1,497 @@
+package com.moovpark.moovapp.content.internal;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.content.internal.activity.ActivityCodec;
+import com.moovpark.moovapp.content.internal.activity.ActivitySkeletons;
+import com.moovpark.moovapp.content.internal.activity.ActivityType;
+import com.moovpark.moovapp.platform.AuditLog;
+import com.moovpark.moovapp.shared.error.ApiException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Khoá nhiều ngôn ngữ (V83): một khoá, cùng cấu trúc, chữ có thêm bản theo ngôn ngữ. Ngôn ngữ gốc là {@code courses.teaching_language}, các ngôn ngữ thêm ở
+ * {@code courses.extra_languages}; bản chữ ở {@code course_texts}, {@code module_texts}, {@code lesson_texts}, {@code activity_texts}. Chữ thiếu thì phát bằng chữ gốc.
+ *
+ * <p>Bản dịch của một bài tập là nội dung ĐẦY ĐỦ qua {@link ActivityCodec} và phải CÙNG KHUNG với bài gốc ({@link ActivitySkeletons}): đáp án, id, điểm không đổi theo ngôn ngữ.
+ * Sửa bài gốc làm bản dịch lệch khung thì đánh {@code stale} ({@link #refreshStale}): bản đó không phát, rơi về chữ gốc cho tới khi giáo viên sửa.</p>
+ *
+ * <p>Public chỉ để {@code StudioDrafts} (cho module {@code ai}) và các controller trong gói gọi.</p>
+ */
+@Service
+public class CourseTextService {
+
+    /** Ngôn ngữ app và khoá hỗ trợ (V35, V83). */
+    public static final Set<String> LANGUAGES = Set.of("en", "vi");
+
+    /** Tình trạng bản dịch của một bài tập: chưa có, lệch khung (cần sửa), hay đã có. */
+    public static final String MISSING = "MISSING";
+    public static final String STALE = "STALE";
+    public static final String TRANSLATED = "TRANSLATED";
+
+    public record NodeText(UUID id, String baseTitle, String title) {
+    }
+
+    public record ActivityStatus(UUID id, UUID lessonId, String type, String baseTitle, String title, String status) {
+    }
+
+    /** Chữ của một khoá ở một ngôn ngữ thêm; {@code title}, {@code description} null là chưa dịch (phát chữ gốc). */
+    public record TextsView(String language, String baseLanguage, String baseTitle, String baseDescription, String title, String description, List<NodeText> modules, List<NodeText> lessons,
+                            List<ActivityStatus> activities) {
+    }
+
+    /** Bài tập ở một ngôn ngữ: bản dịch nếu có, không thì bản sao của bản gốc ({@code status} MISSING) để giáo viên dịch tại chỗ. */
+    public record ActivityText(UUID id, String type, String title, JsonNode content, String status, String baseTitle) {
+    }
+
+    public record TitleEntry(UUID id, String title) {
+    }
+
+    /** Một bản dịch bài tập do AI trả, để {@link #applyTranslation}. */
+    public record Translation(UUID activityId, String title, JsonNode content, boolean followsBase) {
+    }
+
+    public record TranslationResult(int applied, int skipped) {
+    }
+
+    private final JdbcClient jdbc;
+    private final CourseTreeService tree;
+    private final ActivityCodec codec;
+    private final AuditLog audit;
+    private final ObjectMapper json;
+
+    CourseTextService(JdbcClient jdbc, CourseTreeService tree, ActivityCodec codec, AuditLog audit, ObjectMapper json) {
+        this.jdbc = jdbc;
+        this.tree = tree;
+        this.codec = codec;
+        this.audit = audit;
+        this.json = json;
+    }
+
+    // ── Ngôn ngữ của khoá ─────────────────────────────────────────────────────
+
+    private record Languages(String base, List<String> extras) {
+    }
+
+    private Languages languagesOf(UUID centerId, UUID courseId) {
+        return jdbc.sql("SELECT teaching_language, extra_languages FROM courses WHERE id = :id AND center_id = :center AND removed_at IS NULL")
+                .param("id", courseId).param("center", centerId)
+                .query((rs, i) -> {
+                    java.sql.Array array = rs.getArray("extra_languages");
+                    try {
+                        return new Languages(rs.getString("teaching_language"), List.of((String[]) array.getArray()));
+                    } catch (java.sql.SQLException e) {
+                        throw new IllegalStateException(e);
+                    } finally {
+                        try {
+                            array.free();
+                        } catch (java.sql.SQLException ignored) {
+                            // không có gì để giải phóng
+                        }
+                    }
+                }).optional().orElseThrow(CourseTreeService::courseNotFound);
+    }
+
+    private static String requireLanguage(String language) {
+        if (language == null || !LANGUAGES.contains(language)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "LANGUAGE_INVALID", "Ngôn ngữ phải là en hoặc vi.");
+        }
+        return language;
+    }
+
+    /** Ngôn ngữ thêm của khoá: 400 nếu là ngôn ngữ gốc, 404 nếu khoá chưa thêm ngôn ngữ đó. */
+    private Languages requireExtra(UUID centerId, UUID courseId, String language) {
+        requireLanguage(language);
+        Languages languages = languagesOf(centerId, courseId);
+        if (language.equals(languages.base())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "LANGUAGE_IS_BASE", "Đây là ngôn ngữ gốc của khoá: sửa trực tiếp ở trình soạn, không có bản dịch riêng.");
+        }
+        if (!languages.extras().contains(language)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "LANGUAGE_NOT_FOUND", "Khoá chưa có ngôn ngữ này.");
+        }
+        return languages;
+    }
+
+    /** Thêm một ngôn ngữ (chưa có chữ nào: mọi thứ phát bằng chữ gốc tới khi dịch). Thêm lại ngôn ngữ đã có không làm gì. */
+    @Transactional
+    public CourseTreeService.CourseTree addLanguage(UUID centerId, UUID courseId, String language, UUID staffId) {
+        requireLanguage(language);
+        tree.lockCourse(centerId, courseId);
+        Languages languages = languagesOf(centerId, courseId);
+        if (language.equals(languages.base())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "LANGUAGE_IS_BASE", "Đây là ngôn ngữ gốc của khoá.");
+        }
+        if (!languages.extras().contains(language)) {
+            jdbc.sql("UPDATE courses SET extra_languages = array_append(extra_languages, :lang) WHERE id = :id").param("lang", language).param("id", courseId).update();
+            tree.touch(courseId);
+            audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "content.language_add", "course", courseId.toString(), Map.of("language", language));
+        }
+        return tree.load(centerId, courseId);
+    }
+
+    /** Gỡ một ngôn ngữ thêm cùng mọi bản chữ của nó. Ngôn ngữ gốc không gỡ được. */
+    @Transactional
+    public CourseTreeService.CourseTree removeLanguage(UUID centerId, UUID courseId, String language, UUID staffId) {
+        tree.lockCourse(centerId, courseId);
+        requireExtra(centerId, courseId, language);
+        jdbc.sql("UPDATE courses SET extra_languages = array_remove(extra_languages, :lang) WHERE id = :id").param("lang", language).param("id", courseId).update();
+        jdbc.sql("DELETE FROM course_texts WHERE course_id = :id AND lang = :lang").param("id", courseId).param("lang", language).update();
+        jdbc.sql("DELETE FROM module_texts WHERE lang = :lang AND module_id IN (SELECT id FROM course_modules WHERE course_id = :id)").param("id", courseId).param("lang", language).update();
+        jdbc.sql("DELETE FROM lesson_texts WHERE lang = :lang AND lesson_id IN (SELECT id FROM lessons WHERE course_id = :id)").param("id", courseId).param("lang", language).update();
+        jdbc.sql("DELETE FROM activity_texts WHERE lang = :lang AND activity_id IN (SELECT id FROM activities WHERE course_id = :id)").param("id", courseId).param("lang", language).update();
+        tree.touch(courseId);
+        audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "content.language_remove", "course", courseId.toString(), Map.of("language", language));
+        return tree.load(centerId, courseId);
+    }
+
+    // ── Chữ của khoá, chương, bài học ─────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public TextsView texts(UUID centerId, UUID courseId, String language) {
+        Languages languages = requireExtra(centerId, courseId, language);
+        record Head(String title, String description, String ctitle, String cdescription) {
+        }
+        Head head = jdbc.sql("""
+                        SELECT c.title, c.description, t.title AS ctitle, t.description AS cdescription
+                          FROM courses c LEFT JOIN course_texts t ON t.course_id = c.id AND t.lang = :lang
+                         WHERE c.id = :id AND c.center_id = :center""")
+                .param("id", courseId).param("center", centerId).param("lang", language)
+                .query((rs, i) -> new Head(rs.getString("title"), rs.getString("description"), rs.getString("ctitle"), rs.getString("cdescription"))).single();
+        List<NodeText> modules = jdbc.sql("""
+                        SELECT m.id, m.title, t.title AS ttitle FROM course_modules m LEFT JOIN module_texts t ON t.module_id = m.id AND t.lang = :lang
+                         WHERE m.course_id = :id ORDER BY m.position""")
+                .param("id", courseId).param("lang", language).query((rs, i) -> new NodeText(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("ttitle"))).list();
+        List<NodeText> lessons = jdbc.sql("""
+                        SELECT l.id, l.title, t.title AS ttitle FROM lessons l JOIN course_modules m ON m.id = l.module_id LEFT JOIN lesson_texts t ON t.lesson_id = l.id AND t.lang = :lang
+                         WHERE l.course_id = :id ORDER BY m.position, l.position""")
+                .param("id", courseId).param("lang", language).query((rs, i) -> new NodeText(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("ttitle"))).list();
+        List<ActivityStatus> activities = jdbc.sql("""
+                        SELECT a.id, a.lesson_id, a.type, a.title, t.title AS ttitle, t.stale, (t.activity_id IS NOT NULL) AS has_text
+                          FROM activities a JOIN lessons l ON l.id = a.lesson_id JOIN course_modules m ON m.id = l.module_id
+                          LEFT JOIN activity_texts t ON t.activity_id = a.id AND t.lang = :lang
+                         WHERE a.course_id = :id ORDER BY m.position, l.position, a.position""")
+                .param("id", courseId).param("lang", language)
+                .query((rs, i) -> new ActivityStatus(rs.getObject("id", UUID.class), rs.getObject("lesson_id", UUID.class), rs.getString("type"), rs.getString("title"), rs.getString("ttitle"),
+                        !rs.getBoolean("has_text") ? MISSING : rs.getBoolean("stale") ? STALE : TRANSLATED)).list();
+        return new TextsView(language, languages.base(), head.title(), head.description(), head.ctitle(), head.cdescription(), modules, lessons, activities);
+    }
+
+    /**
+     * Những ô tên CHƯA dịch ở một ngôn ngữ thêm (tên khoá, mô tả, tên chương, tên bài học còn trống), kèm chữ gốc: nguồn cho "AI dịch tên". Ô giáo viên đã dịch tay không có ở đây
+     * nên AI không bao giờ ghi đè.
+     *
+     * @param courseTitle chữ gốc của tên khoá, null nếu tên khoá đã dịch; @param description chữ gốc của mô tả, null nếu đã dịch hay khoá không có mô tả
+     */
+    public record TitleGap(String courseTitle, String description, List<NodeText> modules, List<NodeText> lessons) {
+
+        public boolean isEmpty() {
+            return courseTitle == null && description == null && modules.isEmpty() && lessons.isEmpty();
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public TitleGap titleGaps(UUID centerId, UUID courseId, String language) {
+        TextsView view = texts(centerId, courseId, language);
+        return new TitleGap(view.title() == null ? view.baseTitle() : null,
+                view.description() == null && view.baseDescription() != null && !view.baseDescription().isBlank() ? view.baseDescription() : null,
+                view.modules().stream().filter(n -> n.title() == null).toList(), view.lessons().stream().filter(n -> n.title() == null).toList());
+    }
+
+    /**
+     * Ghi các bản dịch tên do AI trả, CHỈ vào ô còn trống lúc này (giáo viên có thể vừa dịch tay một ô trong lúc AI chạy): không ghi đè gì. Khoá của bản dịch: {@code course},
+     * {@code description}, {@code m:<id chương>}, {@code l:<id bài học>}. Mô tả chỉ ghi khi khoá đã có tên dịch (cột tên bắt buộc).
+     *
+     * @return số ô đã ghi
+     */
+    @Transactional
+    public int fillTitles(UUID centerId, UUID courseId, String language, Map<String, String> byKey) {
+        tree.lockCourse(centerId, courseId);
+        TextsView view = texts(centerId, courseId, language);
+        int filled = 0;
+        String title = view.title();
+        if (title == null && byKey.get("course") != null) {
+            title = byKey.get("course");
+            filled++;
+        }
+        String description = view.description();
+        if (title != null && description == null && byKey.get("description") != null) {
+            description = byKey.get("description");
+            filled++;
+        }
+        List<TitleEntry> modules = new java.util.ArrayList<>();
+        for (NodeText node : view.modules()) {
+            String text = byKey.get("m:" + node.id());
+            if (node.title() == null && text != null) {
+                modules.add(new TitleEntry(node.id(), text));
+                filled++;
+            }
+        }
+        List<TitleEntry> lessons = new java.util.ArrayList<>();
+        for (NodeText node : view.lessons()) {
+            String text = byKey.get("l:" + node.id());
+            if (node.title() == null && text != null) {
+                lessons.add(new TitleEntry(node.id(), text));
+                filled++;
+            }
+        }
+        if (filled > 0) {
+            putTitles(centerId, courseId, language, title, description, modules, lessons);
+        }
+        return filled;
+    }
+
+    /**
+     * Ghi chữ khoá, chương, bài học ở một ngôn ngữ thêm. Tên rỗng là xoá bản dịch (phát lại chữ gốc). Id chương hay bài học không thuộc khoá thì bỏ qua.
+     */
+    @Transactional
+    public TextsView putTitles(UUID centerId, UUID courseId, String language, String title, String description, List<TitleEntry> modules, List<TitleEntry> lessons) {
+        tree.lockCourse(centerId, courseId);
+        requireExtra(centerId, courseId, language);
+        String courseTitle = clean(title, 200);
+        if (courseTitle == null && clean(description, 2000) != null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Nhập tên khoá trước khi nhập mô tả.");
+        }
+        if (courseTitle == null) {
+            jdbc.sql("DELETE FROM course_texts WHERE course_id = :id AND lang = :lang").param("id", courseId).param("lang", language).update();
+        } else {
+            jdbc.sql("""
+                            INSERT INTO course_texts (course_id, lang, title, description) VALUES (:id, :lang, :title, :description)
+                            ON CONFLICT (course_id, lang) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description, updated_at = now()""")
+                    .param("id", courseId).param("lang", language).param("title", courseTitle).param("description", clean(description, 2000)).update();
+        }
+        for (TitleEntry entry : modules == null ? List.<TitleEntry>of() : modules) {
+            upsertNodeTitle("module_texts", "module_id", "course_modules", courseId, language, entry);
+        }
+        for (TitleEntry entry : lessons == null ? List.<TitleEntry>of() : lessons) {
+            upsertNodeTitle("lesson_texts", "lesson_id", "lessons", courseId, language, entry);
+        }
+        tree.touch(courseId);
+        return texts(centerId, courseId, language);
+    }
+
+    private void upsertNodeTitle(String table, String idColumn, String parentTable, UUID courseId, String language, TitleEntry entry) {
+        String title = clean(entry.title(), 200);
+        if (title == null) {
+            jdbc.sql("DELETE FROM " + table + " WHERE " + idColumn + " = :id AND lang = :lang AND " + idColumn + " IN (SELECT id FROM " + parentTable + " WHERE course_id = :course)")
+                    .param("id", entry.id()).param("lang", language).param("course", courseId).update();
+            return;
+        }
+        jdbc.sql("INSERT INTO " + table + " (" + idColumn + ", lang, title) SELECT id, :lang, :title FROM " + parentTable + " WHERE id = :id AND course_id = :course "
+                        + "ON CONFLICT (" + idColumn + ", lang) DO UPDATE SET title = EXCLUDED.title, updated_at = now()")
+                .param("id", entry.id()).param("lang", language).param("title", title).param("course", courseId).update();
+    }
+
+    private static String clean(String text, int max) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        String trimmed = text.strip();
+        if (trimmed.length() > max) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Tối đa " + max + " ký tự.");
+        }
+        return trimmed;
+    }
+
+    // ── Bài tập ───────────────────────────────────────────────────────────────
+
+    private record Base(UUID id, String type, String title, JsonNode content) {
+    }
+
+    private Base base(UUID centerId, UUID courseId, UUID activityId) {
+        return jdbc.sql("SELECT id, type, title, content::text AS content FROM activities WHERE id = :id AND course_id = :course AND center_id = :center")
+                .param("id", activityId).param("course", courseId).param("center", centerId)
+                .query((rs, i) -> new Base(rs.getObject("id", UUID.class), rs.getString("type"), rs.getString("title"), read(rs.getString("content")))).optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."));
+    }
+
+    /** Bài tập ở ngôn ngữ thêm: bản dịch nếu có, không thì bản sao của bài gốc để dịch tại chỗ. */
+    @Transactional(readOnly = true)
+    public ActivityText activity(UUID centerId, UUID courseId, UUID activityId, String language) {
+        requireExtra(centerId, courseId, language);
+        Base base = base(centerId, courseId, activityId);
+        return jdbc.sql("SELECT title, content::text AS content, stale FROM activity_texts WHERE activity_id = :id AND lang = :lang").param("id", activityId).param("lang", language)
+                .query((rs, i) -> new ActivityText(activityId, base.type(), rs.getString("title"), read(rs.getString("content")), rs.getBoolean("stale") ? STALE : TRANSLATED, base.title()))
+                .optional().orElseGet(() -> new ActivityText(activityId, base.type(), base.title(), base.content(), MISSING, base.title()));
+    }
+
+    /**
+     * Lưu bản dịch của một bài tập. Nội dung qua {@link ActivityCodec} và phải cùng khung với bài gốc.
+     *
+     * @throws ApiException 400 {@code ACTIVITY_INVALID}, {@code TRANSLATION_SKELETON_MISMATCH}
+     */
+    @Transactional
+    public ActivityText putActivity(UUID centerId, UUID courseId, UUID activityId, String language, String title, JsonNode content, String source) {
+        tree.lockCourse(centerId, courseId);
+        requireExtra(centerId, courseId, language);
+        Base base = base(centerId, courseId, activityId);
+        String cleanTitle = clean(title, 200);
+        if (cleanTitle == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Tên bài tập từ 1 đến 200 ký tự.");
+        }
+        JsonNode normalized = codec.parse(ActivityType.valueOf(base.type()), alignIds(base.type(), base.content(), content)).json();
+        if (!ActivitySkeletons.sameAs(base.content(), normalized)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "TRANSLATION_SKELETON_MISMATCH",
+                    "Bản dịch phải giữ nguyên cấu trúc của bài gốc (số lựa chọn, đáp án đúng, id, đáp số, lưới, test...): chỉ đổi chữ.");
+        }
+        upsertActivity(activityId, language, cleanTitle, normalized, source, false);
+        tree.touch(courseId);
+        return new ActivityText(activityId, base.type(), cleanTitle, normalized, TRANSLATED, base.title());
+    }
+
+    /**
+     * Thẻ từ vựng không soạn id thì id suy từ MẶT TRƯỚC ({@code ActivityCodec#cardId}): bản dịch đổi mặt trước nên đổi id, mà id phải giữ nguyên theo khung (học sinh ôn lại thẻ theo id).
+     * Cùng số thẻ thì mỗi thẻ dịch nhận id của thẻ gốc cùng vị trí.
+     */
+    private static JsonNode alignIds(String type, JsonNode base, JsonNode variant) {
+        if (!"FLASHCARD".equals(type) || !variant.path("cards").isArray() || !base.path("cards").isArray() || variant.path("cards").size() != base.path("cards").size()) {
+            return variant;
+        }
+        com.fasterxml.jackson.databind.node.ObjectNode copy = variant.deepCopy();
+        for (int i = 0; i < copy.path("cards").size(); i++) {
+            JsonNode baseId = base.path("cards").get(i).path("id");
+            if (baseId.isTextual()) {
+                ((com.fasterxml.jackson.databind.node.ObjectNode) copy.path("cards").get(i)).put("id", baseId.asText());
+            }
+        }
+        return copy;
+    }
+
+    private void upsertActivity(UUID activityId, String language, String title, JsonNode content, String source, boolean followsBase) {
+        jdbc.sql("""
+                        INSERT INTO activity_texts (activity_id, lang, title, content, stale, source, follows_base) VALUES (:id, :lang, :title, CAST(:content AS jsonb), false, :source, :follows)
+                        ON CONFLICT (activity_id, lang) DO UPDATE SET title = EXCLUDED.title, content = EXCLUDED.content, stale = false, source = EXCLUDED.source, follows_base = EXCLUDED.follows_base, updated_at = now()""")
+                .param("id", activityId).param("lang", language).param("title", title).param("content", content.toString()).param("source", source).param("follows", followsBase).update();
+    }
+
+    /**
+     * Ghi kết quả AI dịch (module {@code ai}): thêm ngôn ngữ nếu khoá chưa có rồi ghi từng bản dịch. Bản không qua {@link ActivityCodec} hay lệch khung với bài gốc (AI đổi đáp án,
+     * thêm lựa chọn...) bị bỏ qua và tính vào {@code skipped}: bài đó phát chữ gốc. Gọi lại với cùng kết quả ghi đè cùng bản dịch, không nhân đôi gì.
+     */
+    @Transactional
+    public TranslationResult applyTranslation(UUID centerId, UUID courseId, String language, List<Translation> items, UUID staffId) {
+        tree.lockCourse(centerId, courseId);
+        requireLanguage(language);
+        Languages languages = languagesOf(centerId, courseId);
+        if (language.equals(languages.base())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "LANGUAGE_IS_BASE", "Đây là ngôn ngữ gốc của khoá.");
+        }
+        if (!languages.extras().contains(language)) {
+            jdbc.sql("UPDATE courses SET extra_languages = array_append(extra_languages, :lang) WHERE id = :id").param("lang", language).param("id", courseId).update();
+        }
+        int applied = 0;
+        int skipped = 0;
+        for (Translation item : items) {
+            Base base;
+            try {
+                base = base(centerId, courseId, item.activityId());
+            } catch (ApiException e) {
+                skipped++;
+                continue;
+            }
+            String title = item.title() == null || item.title().isBlank() ? base.title() : item.title().strip();
+            // Bản dịch giáo viên đã sửa tay (còn khớp khung) không bị AI ghi đè khi dịch lại.
+            if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM activity_texts WHERE activity_id = :id AND lang = :lang AND source = 'TEACHER' AND NOT stale)")
+                    .param("id", item.activityId()).param("lang", language).query(Boolean.class).single()) {
+                skipped++;
+                continue;
+            }
+            try {
+                JsonNode normalized = codec.parse(ActivityType.valueOf(base.type()), alignIds(base.type(), base.content(), item.content())).json();
+                if (!ActivitySkeletons.sameAs(base.content(), normalized)) {
+                    skipped++;
+                    continue;
+                }
+                upsertActivity(item.activityId(), language, title.length() > 200 ? title.substring(0, 200) : title, normalized, "AI", item.followsBase());
+                applied++;
+            } catch (ApiException e) {
+                skipped++;
+            }
+        }
+        tree.touch(courseId);
+        audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "content.language_translate", "course", courseId.toString(), Map.of("language", language, "applied", applied, "skipped", skipped));
+        return new TranslationResult(applied, skipped);
+    }
+
+    /**
+     * Gọi SAU khi nội dung bài gốc đổi (cùng transaction): bản dịch nào còn cùng khung thì giữ, lệch thì đánh {@code stale} (không phát, giáo viên sửa lại), và bản stale mà nay
+     * khớp lại (giáo viên hoàn tác) thì bỏ stale.
+     */
+    void refreshStale(UUID activityId, JsonNode newBaseContent) {
+        record Variant(String lang, JsonNode content, boolean stale, boolean followsBase) {
+        }
+        List<Variant> variants = jdbc.sql("SELECT lang, content::text AS content, stale, follows_base FROM activity_texts WHERE activity_id = :id").param("id", activityId)
+                .query((rs, i) -> new Variant(rs.getString("lang"), read(rs.getString("content")), rs.getBoolean("stale"), rs.getBoolean("follows_base"))).list();
+        for (Variant variant : variants) {
+            if (variant.followsBase()) {
+                // Khoá ngoại ngữ: chữ em học là của bài gốc nên đi theo nó; chỉ lời giải thích là của bản dịch. Không bao giờ lệch khung.
+                com.fasterxml.jackson.databind.node.ObjectNode followed = newBaseContent.deepCopy();
+                JsonNode explanation = variant.content().path("explanation");
+                if (explanation.isTextual() && !explanation.asText().isBlank()) {
+                    followed.put("explanation", explanation.asText());
+                } else {
+                    followed.remove("explanation");
+                }
+                jdbc.sql("UPDATE activity_texts SET content = CAST(:content AS jsonb), stale = false, updated_at = now() WHERE activity_id = :id AND lang = :lang")
+                        .param("content", followed.toString()).param("id", activityId).param("lang", variant.lang()).update();
+                continue;
+            }
+            boolean stale = !ActivitySkeletons.sameAs(newBaseContent, variant.content());
+            if (stale != variant.stale()) {
+                jdbc.sql("UPDATE activity_texts SET stale = :stale, updated_at = now() WHERE activity_id = :id AND lang = :lang").param("stale", stale).param("id", activityId).param("lang", variant.lang()).update();
+            }
+        }
+    }
+
+    /** Mọi chữ của khoá ở các ngôn ngữ thêm, cho bản xuất bản (snapshot 11): không bản stale. */
+    Map<String, Object> snapshotTexts(UUID courseId) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        // Mỗi loại một câu SELECT cho cả khoá, gom theo (loại, id, ngôn ngữ).
+        Map<String, Map<UUID, Map<String, Object>>> byKind = new LinkedHashMap<>();
+        jdbc.sql("SELECT lang, title, description FROM course_texts WHERE course_id = :id").param("id", courseId)
+                .query((rs, i) -> {
+                    Map<String, Object> entry = new LinkedHashMap<>();
+                    entry.put("title", rs.getString("title"));
+                    entry.put("description", rs.getString("description"));
+                    byKind.computeIfAbsent("course", k -> new LinkedHashMap<>()).computeIfAbsent(courseId, k -> new LinkedHashMap<>()).put(rs.getString("lang"), entry);
+                    return null;
+                }).list();
+        jdbc.sql("SELECT t.module_id, t.lang, t.title FROM module_texts t JOIN course_modules m ON m.id = t.module_id WHERE m.course_id = :id").param("id", courseId)
+                .query((rs, i) -> {
+                    byKind.computeIfAbsent("module", k -> new LinkedHashMap<>()).computeIfAbsent(rs.getObject("module_id", UUID.class), k -> new LinkedHashMap<>()).put(rs.getString("lang"), Map.of("title", rs.getString("title")));
+                    return null;
+                }).list();
+        jdbc.sql("SELECT t.lesson_id, t.lang, t.title FROM lesson_texts t JOIN lessons l ON l.id = t.lesson_id WHERE l.course_id = :id").param("id", courseId)
+                .query((rs, i) -> {
+                    byKind.computeIfAbsent("lesson", k -> new LinkedHashMap<>()).computeIfAbsent(rs.getObject("lesson_id", UUID.class), k -> new LinkedHashMap<>()).put(rs.getString("lang"), Map.of("title", rs.getString("title")));
+                    return null;
+                }).list();
+        jdbc.sql("SELECT t.activity_id, t.lang, t.title, t.content::text AS content FROM activity_texts t JOIN activities a ON a.id = t.activity_id WHERE a.course_id = :id AND NOT t.stale").param("id", courseId)
+                .query((rs, i) -> {
+                    Map<String, Object> entry = new LinkedHashMap<>();
+                    entry.put("title", rs.getString("title"));
+                    entry.put("content", read(rs.getString("content")));
+                    byKind.computeIfAbsent("activity", k -> new LinkedHashMap<>()).computeIfAbsent(rs.getObject("activity_id", UUID.class), k -> new LinkedHashMap<>()).put(rs.getString("lang"), entry);
+                    return null;
+                }).list();
+        out.putAll(byKind);
+        return out;
+    }
+
+    private JsonNode read(String text) {
+        try {
+            return json.readTree(text);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Nội dung đã lưu không phải JSON", e);
+        }
+    }
+}

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.moovpark.moovapp.content.CourseOutlines;
+import com.moovpark.moovapp.content.CourseSubjects;
 import com.moovpark.moovapp.content.CourseTemplates;
 import com.moovpark.moovapp.content.StudioDrafts;
 import com.moovpark.moovapp.platform.AuditLog;
@@ -43,7 +44,7 @@ class TemplateService implements CourseTemplates {
     private static final int MAX_ACTIVITIES = CourseOutlines.MAX_LESSONS * CourseOutlines.MAX_PER_LEVEL;
 
     /** @param published null nếu chưa xuất bản (ẩn); @param modules, lessons, activities số chương, bài học, gợi ý bài tập trong khung */
-    record TemplateSummary(UUID id, String title, String description, String world, String teachingLanguage, List<String> levels, int modules, int lessons, int activities,
+    record TemplateSummary(UUID id, String title, String description, String world, String teachingLanguage, String subject, List<String> levels, int modules, int lessons, int activities,
                    Instant publishedAt, Instant createdAt, Instant updatedAt) {
     }
 
@@ -51,11 +52,11 @@ class TemplateService implements CourseTemplates {
     }
 
     /** Nội dung một mẫu khi tạo, sửa (Moov admin). {@code outline.title} và {@code description} lấy từ {@code title}, {@code description}. */
-    record TemplateDraft(String title, String description, String world, String teachingLanguage, List<String> levels, JsonNode outline) {
+    record TemplateDraft(String title, String description, String world, String teachingLanguage, String subject, List<String> levels, JsonNode outline) {
     }
 
     private static final String COLUMNS = """
-            id, title, description, world, teaching_language, levels,
+            id, title, description, world, teaching_language, subject, levels,
             jsonb_array_length(outline -> 'modules') AS modules,
             (SELECT count(*) FROM jsonb_array_elements(outline -> 'modules') m, jsonb_array_elements(m -> 'lessons') l) AS lessons,
             (SELECT COALESCE(sum(jsonb_array_length(l -> 'plan')), 0) FROM jsonb_array_elements(outline -> 'modules') m, jsonb_array_elements(m -> 'lessons') l) AS activities,
@@ -90,9 +91,9 @@ class TemplateService implements CourseTemplates {
     @Override
     @Transactional(readOnly = true)
     public Optional<Template> published(UUID templateId) {
-        return jdbc.sql("SELECT id, title, world, teaching_language, levels, outline::text AS outline_json FROM course_templates WHERE id = :id AND published_at IS NOT NULL")
+        return jdbc.sql("SELECT id, title, world, teaching_language, subject, levels, outline::text AS outline_json FROM course_templates WHERE id = :id AND published_at IS NOT NULL")
                 .param("id", templateId)
-                .query((rs, i) -> new Template(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("world"), rs.getString("teaching_language"), levels(rs), read(rs.getString("outline_json"))))
+                .query((rs, i) -> new Template(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("world"), rs.getString("teaching_language"), rs.getString("subject"), levels(rs), read(rs.getString("outline_json"))))
                 .optional();
     }
 
@@ -115,7 +116,7 @@ class TemplateService implements CourseTemplates {
             modules.add(new StudioDrafts.ModuleDraft(module.path("title").asText(), lessons));
         }
         UUID courseId = builder.build(centerId, staffId, new StudioDrafts.CourseDraft(template.title(), outline.path("description").asText(null), template.teachingLanguage(),
-                template.levels(), template.world(), modules));
+                template.subject(), template.levels(), template.world(), modules));
         audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "content.template_use", "course", courseId.toString(), Map.of("templateId", templateId.toString()));
         return courseId;
     }
@@ -136,9 +137,9 @@ class TemplateService implements CourseTemplates {
     TemplateDetail create(UUID staffId, TemplateDraft draft) {
         Checked c = check(draft);
         UUID id = jdbc.sql("""
-                        INSERT INTO course_templates (title, description, world, teaching_language, levels, outline, created_by)
-                        VALUES (:title, :description, :world, :language, CAST(:levels AS text[]), CAST(:outline AS jsonb), :staff) RETURNING id""")
-                .param("title", c.title()).param("description", c.description()).param("world", c.world()).param("language", c.language())
+                        INSERT INTO course_templates (title, description, world, teaching_language, subject, levels, outline, created_by)
+                        VALUES (:title, :description, :world, :language, :subject, CAST(:levels AS text[]), CAST(:outline AS jsonb), :staff) RETURNING id""")
+                .param("title", c.title()).param("description", c.description()).param("world", c.world()).param("language", c.language()).param("subject", c.subject())
                 .param("levels", c.levels().toArray(String[]::new)).param("outline", c.outline().toString()).param("staff", staffId).query(UUID.class).single();
         audit.record(AuditLog.ACTOR_STAFF, staffId, null, "content.template_create", "course_template", id.toString(), summaryPayload(c));
         return get(id);
@@ -148,10 +149,10 @@ class TemplateService implements CourseTemplates {
     TemplateDetail update(UUID staffId, UUID id, TemplateDraft draft) {
         Checked c = check(draft);
         int updated = jdbc.sql("""
-                        UPDATE course_templates SET title = :title, description = :description, world = :world, teaching_language = :language, levels = CAST(:levels AS text[]),
+                        UPDATE course_templates SET title = :title, description = :description, world = :world, teaching_language = :language, subject = COALESCE(CAST(:subject AS varchar), subject), levels = CAST(:levels AS text[]),
                                                     outline = CAST(:outline AS jsonb), updated_at = now()
                          WHERE id = :id""")
-                .param("title", c.title()).param("description", c.description()).param("world", c.world()).param("language", c.language())
+                .param("title", c.title()).param("description", c.description()).param("world", c.world()).param("language", c.language()).param("subject", draft.subject() == null ? null : c.subject())
                 .param("levels", c.levels().toArray(String[]::new)).param("outline", c.outline().toString()).param("id", id).update();
         if (updated == 0) {
             throw notFound();
@@ -237,12 +238,12 @@ class TemplateService implements CourseTemplates {
                 }
             }
         }
-        return new TemplateDraft(course.title(), course.description(), course.world(), course.teachingLanguage(), course.levels(), outline);
+        return new TemplateDraft(course.title(), course.description(), course.world(), course.teachingLanguage(), course.subject(), course.levels(), outline);
     }
 
     // ── nội bộ ────────────────────────────────────────────────────────────────
 
-    private record Checked(String title, String description, String world, String language, List<String> levels, ObjectNode outline) {
+    private record Checked(String title, String description, String world, String language, String subject, List<String> levels, ObjectNode outline) {
     }
 
     private Checked check(TemplateDraft draft) {
@@ -284,7 +285,7 @@ class TemplateService implements CourseTemplates {
         } catch (CourseOutlines.Invalid e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, e.code(), e.getMessage());
         }
-        return new Checked(title, description.isEmpty() ? null : description, draft.world(), draft.teachingLanguage(), levels, outline);
+        return new Checked(title, description.isEmpty() ? null : description, draft.world(), draft.teachingLanguage(), CourseSubjects.of(draft.subject()), levels, outline);
     }
 
     private static Map<String, Object> summaryPayload(Checked c) {
@@ -300,7 +301,7 @@ class TemplateService implements CourseTemplates {
     }
 
     private static TemplateSummary summary(ResultSet rs) throws SQLException {
-        return new TemplateSummary(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("description"), rs.getString("world"), rs.getString("teaching_language"), levels(rs),
+        return new TemplateSummary(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("description"), rs.getString("world"), rs.getString("teaching_language"), rs.getString("subject"), levels(rs),
                 rs.getInt("modules"), rs.getInt("lessons"), rs.getInt("activities"), instant(rs.getObject("published_at", OffsetDateTime.class)),
                 instant(rs.getObject("created_at", OffsetDateTime.class)), instant(rs.getObject("updated_at", OffsetDateTime.class)));
     }

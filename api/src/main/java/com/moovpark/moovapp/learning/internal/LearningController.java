@@ -9,10 +9,12 @@ import com.moovpark.moovapp.student.StudentDevices;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -46,9 +48,14 @@ class LearningController {
 
     /**
      * @param clientAttemptId uuid do app sinh cho mỗi lần nộp; gửi lại cùng id thì trả kết quả cũ, không tính thêm lần nào
+     * @param language tuỳ chọn: ngôn ngữ chữ của bài em đang làm (`LessonView.language`), để chấm đúng bản đã phát
      * @param activeMs tuỳ chọn: mili giây app đo lúc em đang mở bài tập (dừng khi rời tab); server chặn trong khoảng cho phép
      */
-    record AttemptRequest(@NotNull UUID clientAttemptId, @NotNull JsonNode answer, Integer activeMs) {
+    record AttemptRequest(@NotNull UUID clientAttemptId, @NotNull JsonNode answer, Integer activeMs, @Pattern(regexp = "en|vi") String language) {
+    }
+
+    /** @param language ngôn ngữ chữ em chọn cho khoá; khoá phải có ngôn ngữ đó (400 {@code LANGUAGE_NOT_AVAILABLE}) */
+    record LanguageRequest(@NotNull @Pattern(regexp = "en|vi", message = "Ngôn ngữ phải là en hoặc vi.") String language) {
     }
 
     @GetMapping
@@ -77,7 +84,15 @@ class LearningController {
     LearningService.AttemptResult submit(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId,
                                          @Valid @RequestBody AttemptRequest body) {
         UUID studentId = devices.requireActive(request);
-        return learning.submit(studentId, centerId(), courseId, activityId, body.clientAttemptId(), body.answer(), body.activeMs());
+        return learning.submit(studentId, centerId(), courseId, activityId, body.clientAttemptId(), body.answer(), body.activeMs(), body.language());
+    }
+
+    /**
+     * Đổi ngôn ngữ học của khoá (V84). Chỉ cần đăng nhập và có quyền học khoá này, KHÔNG qua cổng "máy đang học" (đổi cài đặt, không phải học). Tiến độ giữ nguyên.
+     */
+    @PutMapping("/{courseId}/language")
+    LearningService.CourseSummary language(@PathVariable UUID courseId, @Valid @RequestBody LanguageRequest body) {
+        return learning.setLanguage(currentStudent.requireId(), centerId(), courseId, body.language());
     }
 
     private UUID centerId() {

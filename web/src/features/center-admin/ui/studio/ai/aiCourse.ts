@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '@/shared/api/http';
 import { COURSES_KEY } from '../../CoursesScreen';
+import type { CourseSubject } from '@/shared/courseSubjects';
 import { COURSE_AI_TYPES, useInstructionLanguage, type AiType, type ContentLanguage } from './aiGenerate';
 
 /**
@@ -71,7 +72,7 @@ export type OutlineInput = {
   topic: string;
   objective: string;
   instructions: string;
-  subject: string;
+  subject: CourseSubject;
   level: string;
   learnerAge: number | null;
   language: ContentLanguage;
@@ -92,7 +93,7 @@ export function useStartOutline() {
         topic: input.topic.trim() || undefined,
         objective: input.objective.trim() || undefined,
         instructions: input.instructions.trim() || undefined,
-        subject: input.subject.trim() || undefined,
+        subject: input.subject,
         level: input.level.trim() || undefined,
         learnerAge: input.learnerAge ?? undefined,
         instructionLanguage,
@@ -127,6 +128,23 @@ export function useStartFromTemplate(templateId: string) {
 
 export function useStartTranslate(courseId: string) {
   return useMutation({ mutationFn: (targetLanguage: 'vi' | 'en') => api.post<CourseJob>('/api/admin/ai/translate', { courseId, targetLanguage }) });
+}
+
+/**
+ * Dừng một job AI (mọi loại) khi giáo viên rời trang. `keepalive` để lời gọi còn đi được khi trang đang đóng; chỉ cố gắng hết sức (lỗi mạng, phiên hết hạn: job chạy tiếp và tự xong,
+ * kết quả vẫn mở được bằng `?job=`).
+ */
+export function cancelAiJob(id: string): void {
+  void fetch(`/api/admin/ai/jobs/${id}/cancel`, { method: 'POST', keepalive: true, credentials: 'same-origin' }).catch(() => undefined);
+}
+
+/** Nút Dừng: dừng job đang chạy rồi tải lại trạng thái (job thành FAILED với `CANCELLED`). */
+export function useCancelJob(jobId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<void>(`/api/admin/ai/jobs/${jobId}/cancel`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: jobKey(jobId) }),
+  });
 }
 
 /** Tạo khoá nháp từ job đã xong. Gọi lại trả đúng khoá cũ nên bấm đúp không tạo hai khoá. Danh sách khoá phải tải lại để thấy khoá mới. */

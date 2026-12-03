@@ -1648,7 +1648,7 @@
         "creditUnit": "Kim cương",
         "creditText": "Kim cương dùng cho gợi ý và luyện nói cùng Moov AI. Kim cương không hết hạn.",
         "packCredits": "{count} Kim cương",
-"noPacks": "Chưa có gói Kim cương nào bán ở nước của trung tâm. Hãy liên hệ trung tâm.",
+        "noPacks": "Chưa có gói Kim cương nào bán ở nước của trung tâm. Hãy liên hệ trung tâm.",
         "buy": "Mua gói này",
         "payFailed": "Chưa mở được cổng thanh toán. Bấm Mua gói này lần nữa.",
         "creditNote": "Thanh toán an toàn qua cổng thanh toán. Một phần giá gói thuộc về trung tâm của con.",
@@ -1889,6 +1889,11 @@
         "ice-7": "Cờ lâu đài tuyết",
         "ice-8": "Vương miện băng"
       }
+    },
+    "courseLanguage": {
+      "label": "Học bằng",
+      "hint": "Đổi lại bất cứ lúc nào ở trang khoá học. Tiến độ của em giữ nguyên.",
+      "switchTo": "Đổi sang {language}"
     }
   },
   "moovAdmin": {
@@ -2800,7 +2805,12 @@
       "add": "Tạo",
       "created": "Đã tạo khoá \"{title}\".",
       "createWithAi": "Tạo bằng AI",
-      "createCourseWithAi": "Tạo cả khoá bằng AI"
+      "createCourseWithAi": "Tạo cả khoá bằng AI",
+      "language": "Ngôn ngữ dạy",
+      "languages": {
+        "en": "English",
+        "vi": "Tiếng Việt"
+      }
     },
     "codes": {
       "existingBatches": "Lô hiện có (vẫn xem, tải và huỷ mã được)",
@@ -3154,7 +3164,9 @@
         "hint": "Gợi ý của mẫu khoá học. Bấm một dòng để soạn bài đó; học sinh không thấy danh sách này.",
         "pick": "Soạn bài {type}: {topic}",
         "done": "Đã làm"
-      }
+      },
+      "otherTypesShow": "Dạng khác ({count})",
+      "otherTypesHide": "Ẩn dạng khác"
     },
     "studio": {
       "back": "Tất cả khoá học",
@@ -3233,11 +3245,19 @@
       "examSummary": "{minutes} phút · {questions} câu · {sections} phần",
       "openExam": "Soạn đề thi",
       "openExamLabel": "Soạn đề thi {title}",
-      "translateWithAi": "Dịch khoá bằng AI",
+      "translateWithAi": "Thêm ngôn ngữ (AI dịch)",
       "template": {
         "title": "Tạo mẫu từ khoá này",
         "hint": "Lấy chương, bài học và loại bài tập của khoá thành khung mẫu khoá học (chưa lưu gì). Mẫu do Moov admin xem, sửa và xuất bản.",
         "create": "Tạo mẫu"
+      },
+      "languagesBar": {
+        "title": "Ngôn ngữ của khoá",
+        "base": "{language} (gốc)",
+        "extra": "{language}: sửa bản dịch",
+        "addEmpty": "Thêm {language} (dịch tay)",
+        "addWithAi": "Thêm ngôn ngữ bằng AI",
+        "retranslateWithAi": "Dịch lại bằng AI"
       }
     },
     "media": {
@@ -4015,7 +4035,8 @@
         "AI_OFF": "Tính năng AI đang tắt.",
         "COURSE_OUTLINE_TOO_LARGE": "Dàn bài yêu cầu quá lớn. Hãy giảm số chương, bài học hay bài tập rồi thử lại.",
         "SOURCE_UNSUITABLE": "Nguồn này không phù hợp để soạn bài (nội dung bạo lực hoặc không phù hợp với học sinh). Hãy dùng nguồn khác.",
-        "SOURCE_NO_CONTENT": "Nguồn không có đủ nội dung để AI soạn bài. Hãy dán thêm chữ hoặc dùng nguồn khác."
+        "SOURCE_NO_CONTENT": "Nguồn không có đủ nội dung để AI soạn bài. Hãy dán thêm chữ hoặc dùng nguồn khác.",
+        "CANCELLED": "Đã dừng. Kết quả của lượt này không được giữ; bạn có thể bắt đầu lại."
       },
       "coursesCrumb": "Khoá học & Studio",
       "backToCourses": "Về danh sách khoá học"
@@ -4113,14 +4134,17 @@
         },
         "done": {
           "COURSE": "AI đã soạn {done}/{total} bài tập. Khoá chưa được tạo cho tới khi bạn bấm \"Tạo khoá\".",
-          "TRANSLATE": "AI đã xử lý {done}/{total} bài. Khoá mới chưa được tạo cho tới khi bạn bấm \"Tạo khoá đã dịch\"."
+          "TRANSLATE": "AI đã xử lý {done}/{total} bài. Bản dịch chưa được thêm cho tới khi bạn bấm \"Áp dụng bản dịch\"."
         },
         "someFailed": {
           "COURSE": "{n} bài AI không soạn được. Khoá vẫn được tạo, nhưng không có các bài đó; bạn thêm lại ở Studio.",
-          "TRANSLATE": "{n} bài AI không dịch được. Khoá mới giữ nguyên bản gốc của các bài đó để bạn dịch tay."
+          "TRANSLATE": "{n} bài AI không dịch được. Các bài đó chưa có bản dịch (học sinh thấy chữ gốc): bạn dịch tay ở màn bản dịch."
         },
-        "kept": "{n} bài thuộc loại AI chưa dịch được (bài đọc, đáp số, hội thoại, bài viết, luyện nói) nên giữ nguyên bản gốc.",
-        "applied": "Khoá nháp đã được tạo.",
+        "kept": "{n} bài thuộc loại AI chưa dịch được (lập trình Robot, lập trình bằng chữ, Xưởng App): chưa có bản dịch, học sinh thấy chữ gốc.",
+        "applied": {
+          "COURSE": "Khoá nháp đã được tạo.",
+          "TRANSLATE": "Bản dịch đã được thêm vào khoá."
+        },
         "item": {
           "PENDING": "Đang chờ",
           "DONE": {
@@ -4132,34 +4156,37 @@
         },
         "apply": {
           "COURSE": "Tạo khoá",
-          "TRANSLATE": "Tạo khoá đã dịch"
+          "TRANSLATE": "Áp dụng bản dịch"
         },
         "applying": "Đang tạo khoá…",
         "open": "Mở khoá đã tạo",
         "applyHint": {
           "COURSE": "Khoá mới là bản nháp: bạn sửa và xuất bản ở Studio.",
-          "TRANSLATE": "Khoá mới là bản nháp, khoá gốc không đổi."
-        }
+          "TRANSLATE": "Bản dịch được thêm vào khoá này; bạn sửa ở màn bản dịch rồi xuất bản."
+        },
+        "stop": "Dừng lại"
       }
     },
     "aiTranslate": {
       "breadcrumb": "Đường dẫn",
       "coursesCrumb": "Khoá học & Studio",
-      "crumb": "Dịch khoá bằng AI",
-      "title": "Dịch khoá bằng AI",
-      "subtitle": "AI dịch từng bài tập của khoá từ {from} sang {to} và tạo một khoá nháp mới.",
+      "crumb": "Thêm ngôn ngữ cho khoá (AI dịch)",
+      "title": "Thêm ngôn ngữ cho khoá (AI dịch)",
+      "subtitle": "AI dịch từng bài tập của khoá từ {from} sang {to} và thêm vào chính khoá này.",
       "unavailable": "Tính năng dịch khoá bằng AI đang tắt. Liên hệ Moov nếu bạn cần dùng.",
       "backToCourses": "Về danh sách khoá học",
       "backToCourse": "Về khoá học",
       "wrongJob": "Công việc này không phải của khoá này. Bạn có thể bắt đầu dịch mới bên dưới.",
       "plan": {
         "title": "Dịch từ {from} sang {to}",
-        "newCourse": "Tạo một khoá NHÁP mới, tên khoá thêm \"({suffix})\". Khoá hiện tại không đổi.",
-        "sourceUnchanged": "Bạn xem lại và xuất bản khoá mới ở Studio như khoá thường.",
-        "counts": "Khoá có {total} bài tập: {translatable} bài AI dịch được, {kept} bài giữ nguyên bản gốc.",
-        "kept": "Bài đọc, đáp số, hội thoại, bài viết và luyện nói chưa dịch được: giữ nguyên bản gốc. Bài AI dịch lỗi cũng giữ nguyên bản gốc.",
-        "titles": "Tên chương và bài học chưa được dịch: bạn đổi tên ở Studio.",
-        "limit": "Mỗi lần dịch tối đa {max} bài tập."
+        "counts": "Khoá có {total} bài tập: {translatable} bài AI dịch được, {kept} bài chưa có bản dịch (học sinh thấy chữ gốc).",
+        "kept": "Bài lập trình (Robot, bằng chữ) và Xưởng App AI chưa dịch được; bài AI dịch lỗi cũng vậy. Bạn dịch tay ở màn bản dịch.",
+        "titles": "Tên khoá, mô tả, chương và bài học: bấm \"AI dịch tên\" ở màn bản dịch, hoặc bạn nhập tay.",
+        "limit": "Mỗi lần dịch tối đa {max} bài tập.",
+        "sameCourse": "Bản dịch được thêm vào CHÍNH khoá này (cùng mã, cùng tiến độ), không tạo khoá mới. Bạn xem lại ở màn bản dịch rồi xuất bản.",
+        "scopeInstructions": "Khoá ngoại ngữ: chỉ dịch phần hướng dẫn (tên bài tập, lời giải thích). Chữ em học giữ nguyên.",
+        "scopeAll": "Dịch toàn bộ chữ của bài tập.",
+        "retranslate": "Dịch lại một ngôn ngữ đã có: bài chưa có bản dịch được dịch thêm, bản bạn đã sửa tay giữ nguyên."
       },
       "problem": {
         "empty": "Khoá chưa có bài tập nào để dịch.",
@@ -4168,7 +4195,8 @@
       "start": "Dịch sang {to}",
       "starting": "Đang gửi…",
       "retry": "Thử dịch lại",
-      "restart": "Dịch lại"
+      "restart": "Dịch lại",
+      "allLanguages": "Khoá đã có đủ các ngôn ngữ (Tiếng Việt, English)."
     },
     "writings": {
       "title": "Chấm bài viết",
@@ -4282,6 +4310,68 @@
       "removeYes": "Gỡ",
       "removeNo": "Giữ lại",
       "studentsNote": "Học sinh cần đăng nhập lại một lần trên địa chỉ mới. Đổi hay gỡ tên miền thì địa chỉ cũ ngừng chạy ngay; link đã gửi trong email cũ vẫn dùng địa chỉ cũ."
+    },
+    "subject": {
+      "label": "Môn của khoá",
+      "LANGUAGE": "Ngoại ngữ",
+      "MATH": "Toán",
+      "SCIENCE": "Khoa học",
+      "CODING": "Lập trình",
+      "GENERAL": "Tổng hợp",
+      "hint": {
+        "LANGUAGE": "Gợi ý thẻ từ, trắc nghiệm, hội thoại, bài đọc, luyện nói và viết.",
+        "MATH": "Gợi ý trắc nghiệm, điền đáp số, nối cặp và sắp xếp.",
+        "SCIENCE": "Gợi ý trắc nghiệm, điền đáp số, bài đọc và thẻ ghi nhớ.",
+        "CODING": "Gợi ý lập trình Robot, Python và JavaScript, Xưởng App.",
+        "GENERAL": "Hiện mọi dạng bài tập."
+      }
+    },
+    "translation": {
+      "breadcrumb": "Đường dẫn",
+      "coursesCrumb": "Khoá học & Studio",
+      "crumb": "Bản dịch {language}",
+      "title": "Bản dịch {language}",
+      "subtitle": "Sửa chữ của khoá bằng ngôn ngữ này. Cấu trúc, đáp án và điểm giống hệt bản {base}; đổi đáp án hay số lượng lựa chọn phải làm ở bản gốc. Ô trống nghĩa là chưa dịch: học sinh thấy chữ gốc.",
+      "backToCourse": "Về khoá học",
+      "remove": "Xoá ngôn ngữ này",
+      "confirmRemove": "Xoá mọi bản dịch",
+      "cancel": "Huỷ",
+      "progress": "Đã dịch {done}/{total} bài tập.",
+      "publishHint": "Học sinh chỉ thấy bản dịch sau khi bạn xuất bản khoá.",
+      "activities": "Bài tập",
+      "noActivities": "Khoá chưa có bài tập.",
+      "titles": "Tên khoá, chương, bài học",
+      "titlesHint": "Để trống ô nào thì học sinh thấy chữ gốc ở ô đó. AI dịch tên chỉ điền ô còn trống, không ghi đè ô bạn đã dịch.",
+      "courseTitle": "Tên khoá",
+      "courseDescription": "Mô tả khoá",
+      "moduleTitle": "Tên chương",
+      "lessonTitle": "Tên bài học",
+      "original": "Bản gốc: {text}",
+      "originalHeading": "Bản gốc",
+      "translation": "Bản dịch",
+      "save": "Lưu tên",
+      "saved": "Đã lưu.",
+      "edit": "Dịch",
+      "backToList": "Về danh sách",
+      "saveActivity": "Lưu bản dịch",
+      "status": {
+        "MISSING": "Chưa dịch",
+        "STALE": "Cần sửa",
+        "TRANSLATED": "Đã dịch"
+      },
+      "missingHint": "Bài này chưa có bản dịch: bên phải là bản sao của bản gốc, bạn dịch rồi lưu.",
+      "staleHint": "Bài gốc vừa đổi cấu trúc nên bản dịch cũ không còn khớp: học sinh đang thấy chữ gốc. Sửa cho khớp rồi lưu.",
+      "structureHint": "Chỉ sửa chữ. Đổi đáp án đúng, số lựa chọn hay số chỗ trống sẽ bị từ chối.",
+      "retranslate": "Dịch lại bằng AI",
+      "aiTitles": "AI dịch tên",
+      "aiTitlesRunning": "AI đang dịch…",
+      "aiTitlesDone": "AI đã dịch {n} tên.",
+      "aiTitlesNone": "Không còn tên nào cần dịch.",
+      "aiTitlesLeft": "Còn {n} tên chưa dịch được: bạn nhập tay."
+    },
+    "aiLeave": {
+      "warning": "AI đang làm việc. Nếu rời trang, việc đang chạy sẽ bị dừng và các bài chưa xong sẽ không có. Vẫn rời trang?",
+      "titles": "AI đang dịch tên. Nếu rời trang, các tên chưa dịch xong sẽ không được lưu. Vẫn rời trang?"
     }
   },
   "site": {

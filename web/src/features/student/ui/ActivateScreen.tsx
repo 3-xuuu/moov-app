@@ -18,6 +18,7 @@ import { SegmentedCode } from './auth/SegmentedCode';
 import { useStudentHome } from './hub/queries';
 import { ArrowRightIcon } from './hub/icons';
 import { BTN_ORANGE, FOCUS } from './hub/styles';
+import { CourseLanguageSwitch } from './CourseLanguage';
 import { RetryNotice } from './RetryNotice';
 import { StudentLogin } from './StudentLogin';
 import { claimPendingReferral } from './referral';
@@ -250,6 +251,8 @@ function Success({ result, center, onAnother }: { result: Activated; center: Cen
         <p role="status" className="text-base text-site-text-2">
           {t(result.renewed ? 'doneRenewed' : 'done', { course: result.courseTitle ?? '', center: result.centerName ?? center.name })}
         </p>
+        {/* Khoá nhiều ngôn ngữ (V84): em xác nhận học bằng ngôn ngữ nào; chọn sẵn theo ngôn ngữ app, đổi lại được ở trang khoá. */}
+        {course && (course.languages?.length ?? 0) >= 2 && course.language ? <CourseLanguageSwitch courseId={result.courseId ?? ''} languages={course.languages ?? []} language={course.language} /> : null}
         <InstallGuide center={center} />
         {href ? (
           <Link href={href} className={`${BTN_ORANGE} w-full`}>

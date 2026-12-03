@@ -84,6 +84,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/courses/{courseId}/language": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["language"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/courses/{courseId}/activities/{activityId}/project": {
         parameters: {
             query?: never;
@@ -260,6 +276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/courses/{courseId}/texts/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTexts"];
+        put: operations["putTexts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/courses/{courseId}/modules/{moduleId}/lessons/order": {
         parameters: {
             query?: never;
@@ -367,6 +399,22 @@ export interface paths {
         put: operations["updateActivity"];
         post?: never;
         delete: operations["deleteActivity"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/courses/{courseId}/activities/{activityId}/texts/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getActivityText"];
+        put: operations["putActivityText"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1604,6 +1652,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/courses/{courseId}/languages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addLanguage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/codes/{codeId}/send": {
         parameters: {
             query?: never;
@@ -1678,6 +1742,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["translate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/ai/translate-titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["translateTitles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/ai/jobs/{jobId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2491,7 +2587,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["cancel_1"];
+        get: operations["cancel_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3412,6 +3508,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/courses/{courseId}/languages/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeLanguage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3448,6 +3560,30 @@ export interface components {
             answer: components["schemas"]["JsonNode"];
         };
         JsonNode: unknown;
+        LanguageRequest: {
+            language: string;
+        };
+        CourseSummary: {
+            /** Format: uuid */
+            courseId?: string;
+            title?: string;
+            description?: string;
+            world?: string;
+            /** Format: date-time */
+            accessEnd?: string;
+            expired?: boolean;
+            /** Format: int32 */
+            lessonsTotal?: number;
+            /** Format: int32 */
+            lessonsDone?: number;
+            /** Format: int32 */
+            activitiesTotal?: number;
+            /** Format: int32 */
+            activitiesDone?: number;
+            languages?: string[];
+            language?: string;
+            languageChosen?: boolean;
+        };
         AppProjectSaveRequest: {
             /** Format: int32 */
             version?: number;
@@ -3463,6 +3599,7 @@ export interface components {
             description?: string;
             world: string;
             teachingLanguage: string;
+            subject?: string;
             levels?: string[];
             outline: components["schemas"]["JsonNode"];
         };
@@ -3477,6 +3614,7 @@ export interface components {
             description?: string;
             world?: string;
             teachingLanguage?: string;
+            subject?: string;
             levels?: string[];
             /** Format: int32 */
             modules?: number;
@@ -3640,6 +3778,44 @@ export interface components {
             /** Format: int32 */
             maxSubjects?: number;
         };
+        TitleItem: {
+            /** Format: uuid */
+            id: string;
+            title?: string;
+        };
+        TitlesRequest: {
+            title?: string;
+            description?: string;
+            modules?: components["schemas"]["TitleItem"][];
+            lessons?: components["schemas"]["TitleItem"][];
+        };
+        ActivityStatus: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            lessonId?: string;
+            type?: string;
+            baseTitle?: string;
+            title?: string;
+            status?: string;
+        };
+        NodeText: {
+            /** Format: uuid */
+            id?: string;
+            baseTitle?: string;
+            title?: string;
+        };
+        TextsView: {
+            language?: string;
+            baseLanguage?: string;
+            baseTitle?: string;
+            baseDescription?: string;
+            title?: string;
+            description?: string;
+            modules?: components["schemas"]["NodeText"][];
+            lessons?: components["schemas"]["NodeText"][];
+            activities?: components["schemas"]["ActivityStatus"][];
+        };
         OrderRequest: {
             ids: string[];
         };
@@ -3662,6 +3838,8 @@ export interface components {
             description?: string;
             world?: string;
             teachingLanguage?: string;
+            subject?: string;
+            languages?: string[];
             levels?: string[];
             /** Format: int32 */
             publishedVersion?: number;
@@ -3747,6 +3925,19 @@ export interface components {
             section?: string;
             content: components["schemas"]["JsonNode"];
             hintEnabled?: boolean;
+        };
+        ActivityTextRequest: {
+            title: string;
+            content: components["schemas"]["JsonNode"];
+        };
+        ActivityText: {
+            /** Format: uuid */
+            id?: string;
+            type?: string;
+            title?: string;
+            content?: components["schemas"]["JsonNode"];
+            status?: string;
+            baseTitle?: string;
         };
         UpdateBrandingRequest: {
             appName?: string;
@@ -4001,6 +4192,7 @@ export interface components {
             answer: components["schemas"]["JsonNode"];
             /** Format: int32 */
             activeMs?: number;
+            language?: string;
         };
         AttemptResult: {
             /** Format: double */
@@ -4411,6 +4603,8 @@ export interface components {
         };
         CreateCourseRequest: {
             title: string;
+            subject?: string;
+            teachingLanguage?: string;
         };
         CourseView: {
             /** Format: uuid */
@@ -4586,6 +4780,12 @@ export interface components {
             status?: string;
             errorCode?: string;
         };
+        TitlesTranslated: {
+            /** Format: int32 */
+            translated?: number;
+            /** Format: int32 */
+            remaining?: number;
+        };
         Draft: {
             /** Format: int32 */
             index?: number;
@@ -4699,6 +4899,7 @@ export interface components {
             description?: string;
             world?: string;
             teachingLanguage?: string;
+            subject?: string;
             levels?: string[];
         };
         PageResponseVocabItem: {
@@ -5090,24 +5291,6 @@ export interface components {
             outfit?: string;
             frame?: string;
         };
-        CourseSummary: {
-            /** Format: uuid */
-            courseId?: string;
-            title?: string;
-            description?: string;
-            world?: string;
-            /** Format: date-time */
-            accessEnd?: string;
-            expired?: boolean;
-            /** Format: int32 */
-            lessonsTotal?: number;
-            /** Format: int32 */
-            lessonsDone?: number;
-            /** Format: int32 */
-            activitiesTotal?: number;
-            /** Format: int32 */
-            activitiesDone?: number;
-        };
         Home: {
             courses?: components["schemas"]["HomeCourse"][];
             resume?: components["schemas"]["Resume"];
@@ -5243,6 +5426,9 @@ export interface components {
             /** Format: int32 */
             activitiesDone?: number;
             modules?: components["schemas"]["ModuleState"][];
+            languages?: string[];
+            language?: string;
+            languageChosen?: boolean;
         };
         LessonState: {
             /** Format: uuid */
@@ -5280,6 +5466,7 @@ export interface components {
             title?: string;
             kind?: string;
             activities?: components["schemas"]["ActivityView"][];
+            language?: string;
         };
         AppProjectView: {
             /** Format: int32 */
@@ -5623,6 +5810,7 @@ export interface components {
             description?: string;
             world?: string;
             teachingLanguage?: string;
+            subject?: string;
             levels?: string[];
             outline?: components["schemas"]["JsonNode"];
         };
@@ -6192,6 +6380,8 @@ export interface components {
             description?: string;
             world?: string;
             modules?: components["schemas"]["ModuleOutline"][];
+            languages?: string[];
+            language?: string;
         };
         ScoreRow: {
             /** Format: int32 */
@@ -6517,6 +6707,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    language: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanguageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CourseSummary"];
+                };
             };
         };
     };
@@ -7007,6 +7223,56 @@ export interface operations {
             };
         };
     };
+    getTexts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TextsView"];
+                };
+            };
+        };
+    };
+    putTexts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TitlesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TextsView"];
+                };
+            };
+        };
+    };
     reorderLessons: {
         parameters: {
             query?: never;
@@ -7259,6 +7525,58 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CourseTree"];
+                };
+            };
+        };
+    };
+    getActivityText: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityText"];
+                };
+            };
+        };
+    };
+    putActivityText: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityTextRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityText"];
                 };
             };
         };
@@ -9434,6 +9752,32 @@ export interface operations {
             };
         };
     };
+    addLanguage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanguageRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CourseTree"];
+                };
+            };
+        };
+    };
     sendOne: {
         parameters: {
             query?: never;
@@ -9577,6 +9921,50 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["CourseJob"];
                 };
+            };
+        };
+    };
+    translateTitles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TitlesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TitlesTranslated"];
+                };
+            };
+        };
+    };
+    cancel_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -10775,7 +11163,7 @@ export interface operations {
             };
         };
     };
-    cancel_1: {
+    cancel_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -11576,8 +11964,8 @@ export interface operations {
     };
     stock: {
         parameters: {
-            query: {
-                q: string;
+            query?: {
+                q?: string;
                 lang?: string;
                 page?: number;
             };
@@ -12075,6 +12463,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    removeLanguage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CourseTree"];
+                };
             };
         };
     };

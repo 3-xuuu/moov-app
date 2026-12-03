@@ -2,6 +2,7 @@ package com.moovpark.moovapp.learning.internal;
 
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.learning.StudentLanguages;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.http.HttpStatus;
@@ -45,9 +46,11 @@ class StudyHistory {
     private final StudyDays days;
     private final CenterLookup centers;
     private final PublishedCourses published;
+    private final StudentLanguages languages;
     private final PlatformSettings settings;
 
-    StudyHistory(StudyDays days, CenterLookup centers, PublishedCourses published, PlatformSettings settings) {
+    StudyHistory(StudyDays days, CenterLookup centers, PublishedCourses published, PlatformSettings settings, StudentLanguages languages) {
+        this.languages = languages;
         this.days = days;
         this.centers = centers;
         this.published = published;
@@ -72,7 +75,7 @@ class StudyHistory {
         boolean truncated = fetched.size() > MAX_ROWS;
         List<StudyDays.Row> rows = truncated ? fetched.subList(0, MAX_ROWS) : fetched;
         Set<UUID> courseIds = rows.stream().map(StudyDays.Row::courseId).collect(Collectors.toSet());
-        Map<UUID, PublishedCourses.Outline> outlines = courseIds.isEmpty() ? Map.of() : published.outlines(centerId, courseIds);
+        Map<UUID, PublishedCourses.Outline> outlines = courseIds.isEmpty() ? Map.of() : languages.outlines(centerId, studentId, courseIds);
         Map<UUID, String> lessonTitles = new HashMap<>();
         outlines.values().forEach(o -> o.modules().forEach(m -> m.lessons().forEach(l -> lessonTitles.put(l.id(), l.title()))));
         List<HistoryEntry> entries = rows.stream().map(r -> {

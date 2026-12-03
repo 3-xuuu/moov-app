@@ -2,6 +2,7 @@ package com.moovpark.moovapp.learning.internal;
 
 import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.learning.StudentLanguages;
 import com.moovpark.moovapp.learning.SpeakingScores;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.http.HttpStatus;
@@ -20,8 +21,10 @@ class SpeakingFacade implements SpeakingScores {
     private final PublishedCourses published;
     private final ExamStore exams;
     private final SpeakingScoreStore store;
+    private final StudentLanguages languages;
 
-    SpeakingFacade(StudentEnrollments enrollments, PublishedCourses published, ExamStore exams, SpeakingScoreStore store) {
+    SpeakingFacade(StudentEnrollments enrollments, PublishedCourses published, ExamStore exams, SpeakingScoreStore store, StudentLanguages languages) {
+        this.languages = languages;
         this.enrollments = enrollments;
         this.published = published;
         this.exams = exams;
@@ -39,7 +42,7 @@ class SpeakingFacade implements SpeakingScores {
             if (!entitlement.activeAt(Instant.now())) {
                 throw new ApiException(HttpStatus.FORBIDDEN, "ENROLLMENT_EXPIRED", "Khoá học đã hết hạn. Nhập mã mới để học tiếp.");
             }
-            context = published.speakingContext(centerId, courseId, activityId).orElseThrow(SpeakingFacade::activityNotFound);
+            context = published.speakingContext(centerId, courseId, activityId, languages.of(centerId, studentId, courseId, entitlement.language())).orElseThrow(SpeakingFacade::activityNotFound);
             if ("EXAM".equals(context.lessonKind())) {
                 throw new ApiException(HttpStatus.CONFLICT, "EXAM_ONLY", "Đây là đề thi: bắt đầu bài thi để làm, không mở từng bài.");
             }
@@ -53,7 +56,7 @@ class SpeakingFacade implements SpeakingScores {
                 throw new ApiException(HttpStatus.CONFLICT, "EXAM_TIME_UP", "Hết giờ làm bài. Phần đã lưu được nộp tự động.");
             }
             // Đề của lần thi là bản đã chốt lúc bắt đầu (version_id): câu hỏi không đổi giữa lúc thi dù giáo viên xuất bản bản mới.
-            context = published.speakingContextAt(attempt.versionId(), attempt.courseId(), activityId)
+            context = published.speakingContextAt(attempt.versionId(), attempt.courseId(), activityId, attempt.language())
                     .filter(c -> c.lessonId().equals(attempt.lessonId()) && attempt.courseId().equals(courseId)).orElseThrow(SpeakingFacade::activityNotFound);
             where = examAttemptId;
         }

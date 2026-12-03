@@ -8,16 +8,16 @@ import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { useCourseTree } from '../courseTree';
+import { COURSE_LANGUAGES, type CourseLanguage } from '../languages';
 import { DEFAULT_COURSE_MAX_ACTIVITIES, useCourseJob, useStartTranslate } from './aiCourse';
 import { TRANSLATE_TYPES, useAiStatus } from './aiGenerate';
 import { CourseJobPanel } from './CourseJobPanel';
 
-type Language = 'vi' | 'en';
-
 /**
- * Dịch khoá bằng AI (Figma V6-05, B19b): tạo khoá NHÁP MỚI cùng cấu trúc, mỗi bài tập được AI dịch sang ngôn ngữ còn lại (vi ↔ en); khoá gốc không đổi.
- * Là một trang (không phải hộp thoại) để mã job nằm trên URL (`?job=`): đang dịch mà tải lại trang vẫn thấy tiến độ. Bài loại AI chưa dịch được và bài
- * AI dịch lỗi giữ nguyên bản gốc trong khoá mới; tên khoá thêm "(VI)"/"(EN)", tên chương và bài học chưa dịch (api chưa dịch được chữ lẻ).
+ * Thêm ngôn ngữ cho khoá bằng AI (Figma V6-05, B19b, V83): AI dịch từng bài tập rồi bản dịch được GHI VÀO CHÍNH khoá này (cùng cấu trúc, mã và tiến độ),
+ * không tạo khoá mới. Ngôn ngữ đích là ngôn ngữ (vi, en) khoá chưa có. Khoá ngoại ngữ chỉ dịch phần hướng dẫn. Là một trang (không phải hộp thoại)
+ * để mã job và ngôn ngữ đích nằm trên URL (`?job=`, `to=`): đang dịch mà tải lại trang vẫn thấy tiến độ. Bài loại AI chưa dịch được và bài AI dịch lỗi
+ * chưa có bản dịch (app phát chữ gốc); tên khoá, chương và bài học AI chưa dịch được: giáo viên sửa ở màn bản dịch.
  */
 export function AiTranslateScreen({ courseId }: { courseId: string }) {
   const t = useTranslations('centerAdmin.aiTranslate');
@@ -57,12 +57,19 @@ export function AiTranslateScreen({ courseId }: { courseId: string }) {
     );
   }
 
-  const from: Language = course.teachingLanguage === 'vi' ? 'vi' : 'en';
-  const to: Language = from === 'vi' ? 'en' : 'vi';
+  const from: CourseLanguage = course.teachingLanguage === 'vi' ? 'vi' : 'en';
+  const have = course.languages ?? [from];
+  const missing = COURSE_LANGUAGES.filter((language) => !have.includes(language));
+  // Đích: ngôn ngữ trên URL (job đang xem, hay "dịch lại" một ngôn ngữ đã có), không thì ngôn ngữ đầu tiên khoá chưa có. Không bao giờ là ngôn ngữ gốc.
+  const requested = params.get('to');
+  const asked: CourseLanguage | null = requested === 'vi' || requested === 'en' ? requested : null;
+  const to: CourseLanguage | null = asked && asked !== from ? asked : (missing[0] ?? COURSE_LANGUAGES.find((language) => language !== from) ?? null);
+  const retranslating = to != null && have.includes(to);
   const activities = (course.modules ?? []).flatMap((module) => (module.lessons ?? []).flatMap((lesson) => lesson.activities ?? []));
-  const translatable = activities.filter((activity) => (TRANSLATE_TYPES as readonly string[]).includes(activity.type ?? '')).length;
+  const translatable = activities.filter((activity) => TRANSLATE_TYPES.includes(activity.type ?? '')).length;
   const max = status.data.courseMaxActivities ?? DEFAULT_COURSE_MAX_ACTIVITIES;
   const problem = activities.length === 0 ? 'empty' : activities.length > max ? 'tooLarge' : null;
+  const instructionsOnly = course.subject === 'LANGUAGE';
 
   const data = job.data;
   // Job không phải của khoá này (hay `?job=` hỏng): bỏ qua và cho dịch như chưa có job.
@@ -71,8 +78,9 @@ export function AiTranslateScreen({ courseId }: { courseId: string }) {
   const waiting = jobId != null && data == null && job.isPending;
 
   async function begin() {
+    if (!to) return;
     const created = await start.mutateAsync(to);
-    router.replace(`${pathname}?job=${created.id}`, { scroll: false });
+    router.replace(`${pathname}?job=${created.id}&to=${to}`, { scroll: false });
   }
 
   return (
@@ -89,23 +97,30 @@ export function AiTranslateScreen({ courseId }: { courseId: string }) {
         <b className="font-semibold text-ink">{t('crumb')}</b>
       </nav>
       <h1 className="mt-3 text-2xl font-semibold">{t('title')}</h1>
-      <p className="mt-1 max-w-[62ch] text-sm text-muted">{t('subtitle', { from: tLang(from), to: tLang(to) })}</p>
+      {to ? <p className="mt-1 max-w-[62ch] text-sm text-muted">{t('subtitle', { from: tLang(from), to: tLang(to) })}</p> : null}
 
       <div className="mt-6 max-w-2xl">
         {waiting ? <p className="text-sm text-muted">{tCommon('loading')}</p> : null}
         {mine && data ? (
-          <CourseJobPanel job={data} onRestart={() => router.replace(pathname, { scroll: false })} restartLabel={data.status === 'FAILED' ? t('retry') : t('restart')} />
+          <CourseJobPanel
+            job={data}
+            openHref={to ? `/admin/courses/${courseId}/languages/${to}` : `/admin/courses/${courseId}`}
+            onRestart={() => router.replace(pathname, { scroll: false })}
+            restartLabel={data.status === 'FAILED' ? t('retry') : t('restart')}
+          />
         ) : null}
 
-        {!mine && !waiting ? (
+        {!mine && !waiting && !to ? <Notice tone="info">{t('allLanguages')}</Notice> : null}
+        {!mine && !waiting && to ? (
           <section aria-labelledby="translate-plan" className="flex flex-col gap-4">
             {wrong ? <Notice tone="warning">{job.isError ? errorText(job.error) : t('wrongJob')}</Notice> : null}
             <h2 id="translate-plan" className="text-base font-semibold">
               {t('plan.title', { from: tLang(from), to: tLang(to) })}
             </h2>
             <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm">
-              <li>{t('plan.newCourse', { suffix: to.toUpperCase() })}</li>
-              <li>{t('plan.sourceUnchanged')}</li>
+              <li>{t('plan.sameCourse')}</li>
+              {retranslating ? <li>{t('plan.retranslate')}</li> : null}
+              <li>{t(instructionsOnly ? 'plan.scopeInstructions' : 'plan.scopeAll')}</li>
               <li>{t('plan.counts', { total: activities.length, translatable, kept: activities.length - translatable })}</li>
               <li>{t('plan.kept')}</li>
               <li>{t('plan.titles')}</li>

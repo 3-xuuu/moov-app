@@ -101,6 +101,13 @@ class StudioController {
         return jobs.list(access.require(CenterRole.TEACHER).centerId());
     }
 
+    /** Dừng một job AI (mọi loại) khi giáo viên rời trang hay bấm Dừng; xem {@link StudioJobService#cancel}. */
+    @PostMapping("/jobs/{jobId}/cancel")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void cancel(@PathVariable UUID jobId) {
+        jobs.cancel(access.require(CenterRole.TEACHER).centerId(), jobId);
+    }
+
     @GetMapping("/jobs/{jobId}")
     StudioJobService.Job get(@PathVariable UUID jobId) {
         return jobs.get(access.require(CenterRole.TEACHER).centerId(), jobId);

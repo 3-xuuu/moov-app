@@ -1,13 +1,15 @@
 'use client';
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
 import { useAiStatus } from './studio/ai/aiGenerate';
+import { SubjectPicker } from './SubjectPicker';
+import type { CourseSubject } from '@/shared/courseSubjects';
 import { PlusIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { PlanetArt } from '@/shared/ui/PlanetArt';
@@ -64,6 +66,10 @@ export function CoursesScreen() {
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<string | null>(null);
   const [created, setCreated] = useState(0);
+  const locale = useLocale();
+  // Môn và ngôn ngữ dạy của khoá mới: giáo viên chọn ngay lúc tạo (môn quyết định dạng bài gợi ý và dạng AI sinh). Ngôn ngữ mặc định theo ngôn ngữ giao diện.
+  const [subject, setSubject] = useState<CourseSubject>('GENERAL');
+  const [language, setLanguage] = useState<'en' | 'vi'>(locale === 'vi' ? 'vi' : 'en');
   // null: tự theo dữ liệu (chưa có khoá nào thì mở form); true/false: người dùng đã bấm nút.
   const [creating, setCreating] = useState<boolean | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
@@ -99,7 +105,7 @@ export function CoursesScreen() {
   const showForm = creating ?? (courses.isSuccess && total === 0);
 
   const create = useMutation({
-    mutationFn: (title: string) => api.post<Course>('/api/admin/courses', { title }),
+    mutationFn: (input: components['schemas']['CreateCourseRequest']) => api.post<Course>('/api/admin/courses', input),
     onSuccess: (course) => {
       setNotice(t('created', { title: course.title ?? '' }));
       // Dựng lại form để xoá ô đã nhập.
@@ -112,7 +118,7 @@ export function CoursesScreen() {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice(null);
-    create.mutate(String(new FormData(event.currentTarget).get('title')).trim());
+    create.mutate({ title: String(new FormData(event.currentTarget).get('title')).trim(), subject, teachingLanguage: language });
   }
 
   return (
@@ -150,6 +156,25 @@ export function CoursesScreen() {
             </div>
           ) : null}
           <TextField className="mt-4" label={t('titleLabel')} name="title" maxLength={200} required autoComplete="off" />
+          <div className="mt-4">
+            <SubjectPicker value={subject} onChange={setSubject} />
+          </div>
+          <fieldset className="mt-4 min-w-0">
+            <legend className="mb-2 text-sm font-medium">{t('language')}</legend>
+            <div className="inline-flex gap-0.5 rounded-[9px] bg-raised p-[3px]">
+              {(['en', 'vi'] as const).map((code) => (
+                <label
+                  key={code}
+                  className={`inline-flex h-10 cursor-pointer items-center rounded-[7px] px-4 text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${
+                    language === code ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  <input type="radio" name="teachingLanguage" value={code} checked={language === code} onChange={() => setLanguage(code)} className="sr-only" />
+                  {t(`languages.${code}`)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <div className="mt-4 flex justify-end">
             <Button type="submit" variant="primary" pending={create.isPending}>
               {t('add')}

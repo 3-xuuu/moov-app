@@ -1,4 +1,5 @@
 import { checkBlocks, type ComponentType, type Project } from '../../workshop/model';
+import { subjectTypes } from '@/shared/courseSubjects';
 import { isRecord } from '../types';
 import { ALL_BLOCKS, countBlocks, countCoins, runGrid, type BlockType, type ProgramNode } from '../code-grid/gridRunner';
 
@@ -13,9 +14,19 @@ import { ALL_BLOCKS, countBlocks, countCoins, runGrid, type BlockType, type Prog
 export const ACTIVITY_TYPES = ['CONTENT', 'FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC', 'DIALOGUE', 'WRITING', 'SPEAKING', 'CODE_GRID', 'PASSAGE', 'CODE_TEXT', 'APP_BUILDER'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
-/** Loại thêm được vào bài học: bài viết (WRITING, không chấm) chỉ có trong đề thi, bài lập trình Robot (CODE_GRID) và lập trình bằng chữ (CODE_TEXT) không có trong đề thi (api `ActivityService.checkExamRules`). */
+/** Loại thêm được vào bài học: bài viết (WRITING, không chấm) chỉ có trong đề thi, bài lập trình Robot (CODE_GRID), lập trình bằng chữ (CODE_TEXT) và Xưởng App không có trong đề thi (api `ActivityService.checkExamRules`). */
 export function typesFor(exam: boolean): ActivityType[] {
   return exam ? ACTIVITY_TYPES.filter((type) => type !== 'CODE_GRID' && type !== 'CODE_TEXT' && type !== 'APP_BUILDER') : ACTIVITY_TYPES.filter((type) => type !== 'WRITING');
+}
+
+/**
+ * Loại thêm được chia theo môn của khoá: `main` là dạng của môn (hiện sẵn), `other` là phần còn lại (sau nút "Dạng khác"). Môn chỉ GỢI Ý: api không chặn soạn tay dạng ngoài môn,
+ * nên `main` và `other` cộng lại luôn bằng `typesFor(exam)`.
+ */
+export function typesForSubject(exam: boolean, subject: unknown): { main: ActivityType[]; other: ActivityType[] } {
+  const all = typesFor(exam);
+  const suggested = subjectTypes(subject);
+  return { main: all.filter((type) => suggested.includes(type)), other: all.filter((type) => !suggested.includes(type)) };
 }
 
 /** Loại giáo viên bật được Auto-Hint (gợi ý AI khi em làm sai): chỉ loại có đáp án máy chấm được, và chỉ ngoài đề thi (api `ActivityService.checkHint`). */

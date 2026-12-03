@@ -45,4 +45,10 @@ class StudentProfileService implements StudentProfiles {
                 .param("student", studentId).param("center", centerId).param("version", properties.termsVersion())
                 .update();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public String localeOf(UUID studentId) {
+        return jdbc.sql("SELECT locale FROM students WHERE id = :id").param("id", studentId).query(String.class).optional().orElse("vi");
+    }
 }

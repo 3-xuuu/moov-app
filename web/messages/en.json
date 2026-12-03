@@ -1648,7 +1648,7 @@
         "creditUnit": "Diamonds",
         "creditText": "Diamonds pay for hints and speaking practice with Moov AI. Diamonds never expire.",
         "packCredits": "{count} Diamonds",
-"noPacks": "No Diamond packs are on sale in this center's country yet. Please contact the center.",
+        "noPacks": "No Diamond packs are on sale in this center's country yet. Please contact the center.",
         "buy": "Buy this pack",
         "payFailed": "Could not open the payment gateway. Press Buy this pack again.",
         "creditNote": "Secure payment through the payment gateway. Part of the pack price goes to your child’s center.",
@@ -1889,6 +1889,11 @@
         "ice-7": "Snow castle flag",
         "ice-8": "Ice crown"
       }
+    },
+    "courseLanguage": {
+      "label": "Learn in",
+      "hint": "You can change this any time on the course page. Your progress stays.",
+      "switchTo": "Switch to {language}"
     }
   },
   "moovAdmin": {
@@ -2800,7 +2805,12 @@
       "add": "Create",
       "created": "Created course \"{title}\".",
       "createWithAi": "Create with AI",
-      "createCourseWithAi": "Create a whole course with AI"
+      "createCourseWithAi": "Create a whole course with AI",
+      "language": "Teaching language",
+      "languages": {
+        "en": "English",
+        "vi": "Tiếng Việt"
+      }
     },
     "codes": {
       "existingBatches": "Existing batches (you can still view, download and cancel codes)",
@@ -3154,7 +3164,9 @@
         "hint": "Hints from the course template. Click a row to write that activity; students never see this list.",
         "pick": "Write a {type}: {topic}",
         "done": "Done"
-      }
+      },
+      "otherTypesShow": "Other types ({count})",
+      "otherTypesHide": "Hide other types"
     },
     "studio": {
       "back": "All courses",
@@ -3233,11 +3245,19 @@
       "examSummary": "{minutes} min · {questions, plural, one {# question} other {# questions}} · {sections, plural, one {# section} other {# sections}}",
       "openExam": "Edit exam",
       "openExamLabel": "Edit exam {title}",
-      "translateWithAi": "Translate course with AI",
+      "translateWithAi": "Add language (AI translate)",
       "template": {
         "title": "Create a template from this course",
         "hint": "Take the chapters, lessons and activity types of this course as a course template skeleton (nothing is saved yet). Moov admins review, edit and publish templates.",
         "create": "Create template"
+      },
+      "languagesBar": {
+        "title": "Course languages",
+        "base": "{language} (original)",
+        "extra": "{language}: edit translation",
+        "addEmpty": "Add {language} (translate by hand)",
+        "addWithAi": "Add a language with AI",
+        "retranslateWithAi": "Translate again with AI"
       }
     },
     "media": {
@@ -4015,7 +4035,8 @@
         "AI_OFF": "AI is turned off.",
         "COURSE_OUTLINE_TOO_LARGE": "The requested outline is too large. Reduce the chapters, lessons or activities and try again.",
         "SOURCE_UNSUITABLE": "This source is not suitable for activities (violent or inappropriate for learners). Use a different source.",
-        "SOURCE_NO_CONTENT": "The source has too little content for the AI to write activities. Paste more text or use another source."
+        "SOURCE_NO_CONTENT": "The source has too little content for the AI to write activities. Paste more text or use another source.",
+        "CANCELLED": "Stopped. The result of this run is not kept; you can start again."
       },
       "coursesCrumb": "Courses & Studio",
       "backToCourses": "Back to courses"
@@ -4113,14 +4134,17 @@
         },
         "done": {
           "COURSE": "The AI wrote {done}/{total} activities. The course is not created until you press \"Create course\".",
-          "TRANSLATE": "The AI handled {done}/{total} activities. The new course is not created until you press \"Create translated course\"."
+          "TRANSLATE": "The AI processed {done}/{total} activities. The translation is not added until you press \"Apply translation\"."
         },
         "someFailed": {
           "COURSE": "The AI could not write {n} activities. The course is still created, without them; add them again in Studio.",
-          "TRANSLATE": "The AI could not translate {n} activities. The new course keeps their original so you can translate them by hand."
+          "TRANSLATE": "{n} activities the AI could not translate. They have no translation yet (students see the original text): translate them by hand on the translation screen."
         },
-        "kept": "{n} activities are of a type the AI cannot translate yet (reading, number answer, dialogue, writing, speaking), so they keep their original.",
-        "applied": "The draft course has been created.",
+        "kept": "{n} activities are of a type the AI cannot translate yet (Robot coding, text coding, App Workshop): no translation yet, students see the original text.",
+        "applied": {
+          "COURSE": "The draft course has been created.",
+          "TRANSLATE": "The translation has been added to the course."
+        },
         "item": {
           "PENDING": "Waiting",
           "DONE": {
@@ -4132,34 +4156,37 @@
         },
         "apply": {
           "COURSE": "Create course",
-          "TRANSLATE": "Create translated course"
+          "TRANSLATE": "Apply translation"
         },
         "applying": "Creating the course…",
         "open": "Open the created course",
         "applyHint": {
           "COURSE": "The new course is a draft: edit and publish it in Studio.",
-          "TRANSLATE": "The new course is a draft, the original is unchanged."
-        }
+          "TRANSLATE": "The translation is added to this course; you edit it on the translation screen, then publish."
+        },
+        "stop": "Stop"
       }
     },
     "aiTranslate": {
       "breadcrumb": "Breadcrumb",
       "coursesCrumb": "Courses & Studio",
-      "crumb": "Translate course with AI",
-      "title": "Translate course with AI",
-      "subtitle": "The AI translates each activity of the course from {from} to {to} and creates a new draft course.",
+      "crumb": "Add a language to the course (AI translate)",
+      "title": "Add a language to the course (AI translate)",
+      "subtitle": "AI translates each activity of the course from {from} into {to} and adds it to this same course.",
       "unavailable": "Translating courses with AI is turned off. Contact Moov if you need it.",
       "backToCourses": "Back to courses",
       "backToCourse": "Back to the course",
       "wrongJob": "This job does not belong to this course. You can start a new translation below.",
       "plan": {
         "title": "Translate from {from} to {to}",
-        "newCourse": "Creates a NEW draft course; its title gets \"({suffix})\" added. The current course is unchanged.",
-        "sourceUnchanged": "You review and publish the new course in Studio like any other course.",
-        "counts": "The course has {total} activities: {translatable} the AI can translate, {kept} kept as the original.",
-        "kept": "Reading pages, number answers, dialogues, writing and speaking cannot be translated yet: they keep their original. Activities the AI fails to translate also keep their original.",
-        "titles": "Chapter and lesson titles are not translated: rename them in Studio.",
-        "limit": "One run translates at most {max} activities."
+        "counts": "The course has {total} activities: {translatable} the AI can translate, {kept} without a translation (students see the original text).",
+        "kept": "Coding activities (Robot, text) and App Workshop cannot be translated by the AI yet, and neither can activities the AI fails on. Translate them by hand on the translation screen.",
+        "titles": "Course, description, chapter and lesson titles: press \"Translate titles with AI\" on the translation screen, or enter them by hand.",
+        "limit": "One run translates at most {max} activities.",
+        "sameCourse": "The translation is added to THIS course (same codes, same progress); no new course is created. You review it on the translation screen, then publish.",
+        "scopeInstructions": "Language course: only the instructions are translated (activity titles, explanations). What the learner studies stays as is.",
+        "scopeAll": "All activity text is translated.",
+        "retranslate": "Translating a language the course already has: activities without a translation are added, translations you edited by hand stay."
       },
       "problem": {
         "empty": "The course has no activities to translate.",
@@ -4168,7 +4195,8 @@
       "start": "Translate to {to}",
       "starting": "Sending…",
       "retry": "Try translating again",
-      "restart": "Translate again"
+      "restart": "Translate again",
+      "allLanguages": "The course already has every language (Vietnamese, English)."
     },
     "writings": {
       "title": "Grade writing",
@@ -4282,6 +4310,68 @@
       "removeYes": "Remove",
       "removeNo": "Keep",
       "studentsNote": "Students sign in once again on the new address. Changing or removing the domain stops the old address at once; links already sent in earlier emails keep the old address."
+    },
+    "subject": {
+      "label": "Course subject",
+      "LANGUAGE": "Languages",
+      "MATH": "Math",
+      "SCIENCE": "Science",
+      "CODING": "Coding",
+      "GENERAL": "General",
+      "hint": {
+        "LANGUAGE": "Suggests flashcards, multiple choice, dialogues, passages, speaking and writing.",
+        "MATH": "Suggests multiple choice, numeric answers, matching and ordering.",
+        "SCIENCE": "Suggests multiple choice, numeric answers, passages and flashcards.",
+        "CODING": "Suggests Robot coding, Python and JavaScript, App Workshop.",
+        "GENERAL": "Shows every activity type."
+      }
+    },
+    "translation": {
+      "breadcrumb": "Breadcrumb",
+      "coursesCrumb": "Courses & Studio",
+      "crumb": "{language} translation",
+      "title": "{language} translation",
+      "subtitle": "Edit the course text in this language. Structure, answers and points are identical to the {base} original; changing answers or the number of choices must be done on the original. An empty field means not translated: students see the original text.",
+      "backToCourse": "Back to the course",
+      "remove": "Remove this language",
+      "confirmRemove": "Delete all translations",
+      "cancel": "Cancel",
+      "progress": "{done}/{total} activities translated.",
+      "publishHint": "Students only see the translation after you publish the course.",
+      "activities": "Activities",
+      "noActivities": "The course has no activities yet.",
+      "titles": "Course, chapter and lesson titles",
+      "titlesHint": "Leave a field empty and students see the original text there. AI only fills empty fields and never overwrites what you translated.",
+      "courseTitle": "Course title",
+      "courseDescription": "Course description",
+      "moduleTitle": "Chapter title",
+      "lessonTitle": "Lesson title",
+      "original": "Original: {text}",
+      "originalHeading": "Original",
+      "translation": "Translation",
+      "save": "Save titles",
+      "saved": "Saved.",
+      "edit": "Translate",
+      "backToList": "Back to the list",
+      "saveActivity": "Save translation",
+      "status": {
+        "MISSING": "Not translated",
+        "STALE": "Needs update",
+        "TRANSLATED": "Translated"
+      },
+      "missingHint": "This activity has no translation yet: the right side is a copy of the original, translate it and save.",
+      "staleHint": "The original activity changed structure, so the old translation no longer matches: students currently see the original text. Fix it to match, then save.",
+      "structureHint": "Edit text only. Changing the correct answer, the number of choices or blanks will be refused.",
+      "retranslate": "Translate again with AI",
+      "aiTitles": "Translate titles with AI",
+      "aiTitlesRunning": "AI is translating…",
+      "aiTitlesDone": "The AI translated {n} titles.",
+      "aiTitlesNone": "No titles left to translate.",
+      "aiTitlesLeft": "{n} titles could not be translated: enter them by hand."
+    },
+    "aiLeave": {
+      "warning": "The AI is working. If you leave this page the running job will be stopped and unfinished activities will be lost. Leave anyway?",
+      "titles": "The AI is translating titles. If you leave this page, unfinished titles will not be saved. Leave anyway?"
     }
   },
   "site": {

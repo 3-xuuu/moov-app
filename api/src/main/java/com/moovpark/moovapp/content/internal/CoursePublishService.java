@@ -25,8 +25,8 @@ class CoursePublishService {
 
     /** Phiên bản của chính định dạng snapshot, để player sau này đọc được cả bản cũ khi định dạng đổi. */
     // 2: mỗi bài học có danh sách `activities` kèm nội dung đầy đủ (có đáp án). Bản 1 chưa có bài tập.
-    /** 10: loại bài {@code APP_BUILDER} (Xưởng App, B28: dự án mẫu, rubric, ảnh và âm thanh của bài). 9: loại bài {@code CODE_TEXT} (lập trình bằng chữ, B27: ngôn ngữ, mã khởi đầu, bộ test, lời giải mẫu). 8: loại bài {@code PASSAGE} và cấu hình đề thi của bài học EXAM ({@code sectionMinutes}, {@code scoreScale}, {@code scoreTable}, B25). 7: loại bài {@code CODE_GRID} (lập trình Robot, B24: lưới, khối cho phép, lời giải mẫu). 6: bài tập có {@code hintEnabled} (Auto-Hint, B18; bài lưu trước đó coi là tắt). 5: thẻ từ vựng có {@code id}, {@code phonetic}, {@code example} (B14; bài lưu trước B14 chưa có id thì id suy từ mặt trước lúc đọc). 4: thêm {@code world} (V27). 3: giờ làm bài và phần của đề thi. */
-    private static final int SNAPSHOT_SCHEMA = 10;
+    /** 11: khoá nhiều ngôn ngữ (V83): {@code languages} (ngôn ngữ gốc trước) ở gốc, và {@code texts: {<ngôn ngữ>: {...}}} ở khoá, chương, bài học (tên) và bài tập (tên, nội dung đầy đủ cùng khung bài gốc, không bản stale); bản cũ coi như chỉ có ngôn ngữ gốc. 10: loại bài {@code APP_BUILDER} (Xưởng App, B28: dự án mẫu, rubric, ảnh và âm thanh của bài). 9: loại bài {@code CODE_TEXT} (lập trình bằng chữ, B27: ngôn ngữ, mã khởi đầu, bộ test, lời giải mẫu). 8: loại bài {@code PASSAGE} và cấu hình đề thi của bài học EXAM ({@code sectionMinutes}, {@code scoreScale}, {@code scoreTable}, B25). 7: loại bài {@code CODE_GRID} (lập trình Robot, B24: lưới, khối cho phép, lời giải mẫu). 6: bài tập có {@code hintEnabled} (Auto-Hint, B18; bài lưu trước đó coi là tắt). 5: thẻ từ vựng có {@code id}, {@code phonetic}, {@code example} (B14; bài lưu trước B14 chưa có id thì id suy từ mặt trước lúc đọc). 4: thêm {@code world} (V27). 3: giờ làm bài và phần của đề thi. */
+    private static final int SNAPSHOT_SCHEMA = 11;
 
     record PublishResult(int version, Instant publishedAt) {
     }
@@ -35,8 +35,10 @@ class CoursePublishService {
     private final CourseTreeService tree;
     private final AuditLog audit;
     private final ObjectMapper json;
+    private final CourseTextService texts;
 
-    CoursePublishService(JdbcClient jdbc, CourseTreeService tree, AuditLog audit, ObjectMapper json) {
+    CoursePublishService(JdbcClient jdbc, CourseTreeService tree, AuditLog audit, ObjectMapper json, CourseTextService texts) {
+        this.texts = texts;
         this.jdbc = jdbc;
         this.tree = tree;
         this.audit = audit;
@@ -88,7 +90,7 @@ class CoursePublishService {
                         VALUES (:center, :course, :version, CAST(:snapshot AS jsonb), :actor)
                         RETURNING id""")
                 .param("center", centerId).param("course", courseId).param("version", version)
-                .param("snapshot", snapshotJson(draft, loadActivities(courseId), examConfigs)).param("actor", actorStaffId).query(UUID.class).single();
+                .param("snapshot", snapshotJson(draft, loadActivities(courseId), examConfigs, texts.snapshotTexts(courseId))).param("actor", actorStaffId).query(UUID.class).single();
         // Media của bản này: xoá media đang nằm trong bản MỚI NHẤT bị chặn (MEDIA_IN_USE), media chỉ còn ở bản cũ thì xoá được.
         jdbc.sql("""
                         INSERT INTO course_version_media (version_id, media_id)
@@ -194,14 +196,17 @@ class CoursePublishService {
         return byLesson;
     }
 
-    private String snapshotJson(CourseTreeService.CourseTree draft, Map<UUID, List<Map<String, Object>>> activities, Map<UUID, ExamConfigService.Config> examConfigs) {
+    private String snapshotJson(CourseTreeService.CourseTree draft, Map<UUID, List<Map<String, Object>>> activities, Map<UUID, ExamConfigService.Config> examConfigs,
+                                Map<String, Object> texts) {
         Map<String, Object> snapshot = new LinkedHashMap<>();
         snapshot.put("schema", SNAPSHOT_SCHEMA);
         snapshot.put("courseId", draft.id());
         snapshot.put("title", draft.title());
         snapshot.put("description", draft.description());
         snapshot.put("world", draft.world());
-        snapshot.put("modules", draft.modules().stream().map(m -> module(m, activities, examConfigs)).toList());
+        snapshot.put("languages", draft.languages());
+        putTexts(snapshot, texts, "course", draft.id());
+        snapshot.put("modules", draft.modules().stream().map(m -> module(m, activities, examConfigs, texts)).toList());
         try {
             return json.writeValueAsString(snapshot);
         } catch (JsonProcessingException e) {
@@ -209,15 +214,18 @@ class CoursePublishService {
         }
     }
 
-    private static Map<String, Object> module(CourseTreeService.ModuleNode module, Map<UUID, List<Map<String, Object>>> activities, Map<UUID, ExamConfigService.Config> examConfigs) {
+    private static Map<String, Object> module(CourseTreeService.ModuleNode module, Map<UUID, List<Map<String, Object>>> activities, Map<UUID, ExamConfigService.Config> examConfigs,
+                                              Map<String, Object> texts) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("id", module.id());
         out.put("title", module.title());
+        putTexts(out, texts, "module", module.id());
         List<Map<String, Object>> lessons = module.lessons().stream().map(lesson -> {
             Map<String, Object> l = new LinkedHashMap<>();
             l.put("id", lesson.id());
             l.put("title", lesson.title());
             l.put("kind", lesson.kind());
+            putTexts(l, texts, "lesson", lesson.id());
             l.put("timeLimitMinutes", lesson.timeLimitMinutes());
             ExamConfigService.Config config = examConfigs.get(lesson.id());
             if (config != null) {
@@ -225,10 +233,21 @@ class CoursePublishService {
                 l.put("scoreScale", config.scoreScale());
                 l.put("scoreTable", config.scoreTable());
             }
-            l.put("activities", activities.getOrDefault(lesson.id(), List.of()));
+            List<Map<String, Object>> lessonActivities = activities.getOrDefault(lesson.id(), List.of());
+            lessonActivities.forEach(a -> putTexts(a, texts, "activity", (UUID) a.get("id")));
+            l.put("activities", lessonActivities);
             return l;
         }).toList();
         out.put("lessons", lessons);
         return out;
+    }
+
+    /** {@code texts} của một đối tượng (loại, id) nếu có bản chữ ở ngôn ngữ thêm nào; không có thì không thêm khoá (snapshot không phình với khoá một ngôn ngữ). */
+    @SuppressWarnings("unchecked")
+    private static void putTexts(Map<String, Object> target, Map<String, Object> texts, String kind, UUID id) {
+        Object ofKind = texts.get(kind);
+        if (ofKind instanceof Map<?, ?> byId && byId.get(id) instanceof Map<?, ?> byLang && !byLang.isEmpty()) {
+            target.put("texts", (Map<String, Object>) byLang);
+        }
     }
 }

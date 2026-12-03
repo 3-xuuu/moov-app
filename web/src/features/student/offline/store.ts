@@ -17,6 +17,8 @@ export type PendingAttempt = {
   courseId: string;
   activityId: string;
   answer: unknown;
+  /** Ngôn ngữ chữ của bài lúc em làm (khoá nhiều ngôn ngữ): gửi lại cùng lần nộp để chấm đúng bản đã phát. */
+  language?: string;
   createdAt: number;
 };
 

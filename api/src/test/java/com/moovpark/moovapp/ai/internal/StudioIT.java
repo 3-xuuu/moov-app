@@ -32,6 +32,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -111,6 +112,42 @@ class StudioIT {
         staff(post(base() + "/lessons/" + lesson + "/activities/batch"), ownerA, "a", Map.of("activities", picked)).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.modules[0].lessons[0].activities.length()").value(2));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM activities WHERE lesson_id = ?", Long.class, lesson)).isEqualTo(2);
+    }
+
+    // ── Môn của khoá (V82) ────────────────────────────────────────────────────
+
+    @Test
+    void aCourseHasASubjectThatDefaultsToGeneralAndGivesTheSubjectsWorld() throws Exception {
+        assertThat(jdbc.queryForObject("SELECT subject FROM courses WHERE id = ?", String.class, course)).isEqualTo("GENERAL");
+        JsonNode coding = body(staff(post("/api/admin/courses"), ownerA, "a", Map.of("title", "Robot 1", "subject", "CODING", "teachingLanguage", "vi")).andExpect(status().isCreated()));
+        assertThat(jdbc.queryForMap("SELECT subject, world, teaching_language FROM courses WHERE id = ?", UUID.fromString(coding.get("id").asText())))
+                .containsEntry("subject", "CODING").containsEntry("world", "robot").containsEntry("teaching_language", "vi");
+        staff(post("/api/admin/courses"), ownerA, "a", Map.of("title", "Lạ", "subject", "COOKING")).andExpect(status().isBadRequest());
+        staff(get(base()), ownerA, "a", null).andExpect(status().isOk()).andExpect(jsonPath("$.subject").value("GENERAL"));
+        staff(patch(base()), ownerA, "a", Map.of("title", "English A1", "subject", "LANGUAGE")).andExpect(status().isOk()).andExpect(jsonPath("$.subject").value("LANGUAGE"));
+        staff(patch(base()), ownerA, "a", Map.of("title", "English A1")).andExpect(jsonPath("$.subject").value("LANGUAGE")); // không gửi môn là giữ nguyên
+    }
+
+    @Test
+    void aiOnlyGeneratesTheTypesOfTheCoursesSubjectButGeneralAllowsEverything() throws Exception {
+        staff(patch(base()), ownerA, "a", Map.of("title", "English A1", "subject", "LANGUAGE")).andExpect(status().isOk());
+        generate(ownerA, "a", request(List.of("CODE_GRID"), "x")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+        generate(ownerA, "a", request(List.of("NUMERIC"), "x")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+        generate(ownerA, "a", request(List.of("DIALOGUE"), "x")).andExpect(status().isAccepted());
+        jdbc.update("UPDATE ai_studio_jobs SET status = 'DONE', finished_at = now()");
+        staff(patch(base()), ownerA, "a", Map.of("title", "English A1", "subject", "GENERAL")).andExpect(status().isOk());
+        generate(ownerA, "a", request(List.of("CODE_GRID"), "x")).andExpect(status().isAccepted());
+    }
+
+    @Test
+    void anOutlineAsksOnlyForTheTypesOfItsSubjectAndTheNewCourseKeepsTheSubject() throws Exception {
+        Map<String, Object> outline = new java.util.HashMap<>(Map.of("topic", "Animals", "modules", 1, "lessonsPerModule", 1, "activitiesPerLesson", 2, "subject", "LANGUAGE", "activityTypes", List.of("CODE_TEXT")));
+        staff(post("/api/admin/ai/course/outline"), ownerA, "a", outline).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+        outline.put("subject", "CODING");
+        outline.put("activityTypes", List.of("CODE_TEXT", "MCQ"));
+        staff(post("/api/admin/ai/course/outline"), ownerA, "a", outline).andExpect(status().isAccepted());
+        assertThat(jdbc.queryForObject("SELECT params->>'courseSubject' FROM ai_studio_jobs WHERE kind = 'OUTLINE'", String.class)).isEqualTo("CODING");
+        assertThat(jdbc.queryForObject("SELECT params->>'subject' FROM ai_studio_jobs WHERE kind = 'OUTLINE'", String.class)).isEqualTo("Programming");
     }
 
     @Test

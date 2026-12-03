@@ -40,9 +40,11 @@ class ActivityService {
     private final AuditLog audit;
     private final ObjectMapper json;
     private final ActivityDelivery delivery;
+    private final CourseTextService texts;
 
     ActivityService(JdbcClient jdbc, CourseTreeService tree, ActivityCodec codec, PlatformSettings settings, AuditLog audit, ObjectMapper json,
-                    ActivityDelivery delivery) {
+                    ActivityDelivery delivery, CourseTextService texts) {
+        this.texts = texts;
         this.jdbc = jdbc;
         this.tree = tree;
         this.codec = codec;
@@ -176,6 +178,8 @@ class ActivityService {
                          WHERE id = :id""")
                 .param("hint", hint).param("title", title).param("points", pointsFor(type, points, parsed.json())).param("section", section).param("content", parsed.json().toString()).param("id", activityId).update();
         saveMediaRefs(activityId, parsed.content());
+        // Bản dịch lệch khung với nội dung vừa lưu thì đánh stale (V83).
+        texts.refreshStale(activityId, parsed.json());
         tree.touch(courseId);
         return tree.load(centerId, courseId);
     }

@@ -236,7 +236,7 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
 
       <div className="mt-4 grid items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)_380px] xl:grid-cols-[260px_minmax(0,1fr)_440px]">
         <div className={`flex min-w-0 flex-col gap-6 ${panel === 'list' ? '' : 'hidden'} lg:flex`}>
-          <BlockPalette exam={exam} activeType={adding} disabled={busy} onAdd={(type) => startAdd(type)} />
+          <BlockPalette exam={exam} subject={tree.data?.subject} activeType={adding} disabled={busy} onAdd={(type) => startAdd(type)} />
           <TemplatePlanPanel plan={lesson.plan ?? []} activities={activities} disabled={busy} onPick={(entry) => isActivityType(entry.type) && startAdd(entry.type, entry.topic)} />
           <ActivityListPanel activities={activities} selectedId={selectedId} disabled={busy} onSelect={select} onReorder={(ids) => void reorder(ids)} />
         </div>

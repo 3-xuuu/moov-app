@@ -130,6 +130,17 @@ class FakeAiGateway implements AiGateway {
         return new GeneratedActivity(type, translated.length() > 200 ? translated.substring(0, 200) : translated, null, null, content);
     }
 
+    @Override
+    public List<TranslatedText> translateTexts(UUID requestId, String targetLanguage, List<TextItem> texts) {
+        return texts.stream().map(item -> {
+            if (item.text().toLowerCase().contains("fail")) {
+                throw new AiGatewayException("UPSTREAM_ERROR", "Giả lập AI lỗi");
+            }
+            String translated = "[" + targetLanguage + "] " + item.text();
+            return new TranslatedText(item.key(), translated.length() > item.max() ? translated.substring(0, item.max()) : translated);
+        }).toList();
+    }
+
     /** Chỉ đọc file chữ (TXT, MD, CSV): dev và test không cần bộ đọc PDF hay Office, bộ đọc thật nằm ở ai-service. Loại khác là {@code FILE_TYPE_NOT_SUPPORTED} như ai-service. */
     @Override
     public String extractText(UUID requestId, byte[] file, String fileName, String contentType) {

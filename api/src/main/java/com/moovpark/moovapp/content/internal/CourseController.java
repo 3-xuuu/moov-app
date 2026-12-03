@@ -1,11 +1,13 @@
 package com.moovpark.moovapp.content.internal;
 
 import com.moovpark.moovapp.center.CenterAccess;
+import com.moovpark.moovapp.content.CourseSubjects;
 import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
 import com.moovpark.moovapp.staff.CenterRole;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,7 +34,10 @@ class CourseController {
         this.courses = courses;
     }
 
-    record CreateCourseRequest(@NotBlank @Size(max = 200) String title) {
+    /** @param subject môn (V82); bỏ trống là GENERAL, form web luôn bắt chọn @param teachingLanguage {@code en} hoặc {@code vi}; bỏ trống là {@code en} */
+    record CreateCourseRequest(@NotBlank @Size(max = 200) String title,
+                               @Pattern(regexp = CourseSubjects.PATTERN, message = "Môn không hợp lệ.") String subject,
+                               @Pattern(regexp = "en|vi", message = "Ngôn ngữ dạy không hợp lệ.") String teachingLanguage) {
 
         CreateCourseRequest {
             title = title == null ? null : title.trim();
@@ -51,6 +56,6 @@ class CourseController {
     @ResponseStatus(HttpStatus.CREATED)
     CourseService.CourseView create(@Valid @RequestBody CreateCourseRequest request) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        return courses.create(context.centerId(), request.title(), context.staffId());
+        return courses.create(context.centerId(), request.title(), context.staffId(), request.subject(), request.teachingLanguage());
     }
 }

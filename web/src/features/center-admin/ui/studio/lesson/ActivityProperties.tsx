@@ -3,22 +3,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { CodeTextEditor } from '@/features/activities/code-text/Editor';
-import { AppBuilderEditor } from '@/features/workshop/Editor';
-import { CodeGridEditor } from '@/features/activities/code-grid/Editor';
-import { ContentEditor } from '@/features/activities/content/Editor';
-import { DialogueEditor } from '@/features/activities/dialogue/Editor';
 import { buildSaveBody, parseLoaded } from '@/features/activities/editor/draft';
 import { TextInput } from '@/features/activities/editor/fields';
-import { FillBlankEditor } from '@/features/activities/fill-blank/Editor';
-import { FlashcardEditor } from '@/features/activities/flashcard/Editor';
-import { MatchEditor } from '@/features/activities/match/Editor';
-import { McqEditor } from '@/features/activities/mcq/Editor';
-import { NumericEditor } from '@/features/activities/numeric/Editor';
-import { OrderEditor } from '@/features/activities/order/Editor';
-import { PassageEditor } from '@/features/activities/passage/Editor';
-import { SpeakingEditor } from '@/features/activities/speaking/Editor';
-import { WritingEditor } from '@/features/activities/writing/Editor';
+import { ActivityContentForm } from '@/features/activities/editor/ContentForm';
 import { blankContent, isGraded, isHintable, type ActivityType, type EContent } from '@/features/activities/editor/model';
 import { api, isApiError } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
@@ -230,20 +217,7 @@ function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, in
         <Switch label={tEditor('autoHint')} hint={tEditor('autoHintHint')} checked={hintEnabled} onChange={(next) => { setHintEnabled(next); touch(); }} />
       ) : null}
 
-      {content.type === 'CONTENT' ? <ContentEditor content={content} onChange={changeContent} /> : null}
-      {content.type === 'FLASHCARD' ? <FlashcardEditor content={content} onChange={changeContent} /> : null}
-      {content.type === 'MCQ' ? <McqEditor content={content} onChange={changeContent} /> : null}
-      {content.type === 'FILL_BLANK' ? <FillBlankEditor content={content} onChange={changeContent} /> : null}
-      {content.type === 'MATCH' ? <MatchEditor content={content} onChange={changeContent} /> : null}
-      {content.type === 'ORDER' ? <OrderEditor content={content} onChange={changeContent} /> : null}
-      {content.type === 'NUMERIC' ? <NumericEditor content={content} onChange={changeContent} /> : null}
-      {content.type === 'DIALOGUE' ? <DialogueEditor content={content} onChange={changeContent} /> : null}
-      {content.type === 'WRITING' ? <WritingEditor content={content} onChange={changeContent} /> : null}
-      {content.type === 'SPEAKING' ? <SpeakingEditor content={content} onChange={changeContent} /> : null}
-      {content.type === 'CODE_GRID' ? <CodeGridEditor content={content} onChange={changeContent} /> : null}
-      {content.type === 'PASSAGE' ? <PassageEditor content={content} onChange={changeContent} /> : null}
-      {content.type === 'CODE_TEXT' ? <CodeTextEditor content={content} onChange={changeContent} /> : null}
-      {content.type === 'APP_BUILDER' ? <AppBuilderEditor content={content} onChange={changeContent} /> : null}
+      <ActivityContentForm content={content} onChange={changeContent} />
 
       <div className="mt-2 border-t border-rule pt-4">
         {mode.kind === 'new' ? (

@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.moovpark.moovapp.aicredit.AiWallets;
 import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.learning.StudentLanguages;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.http.HttpStatus;
@@ -39,12 +40,14 @@ class CodeDebugService {
     private final AiPipeline pipeline;
     private final AiGateway gateway;
     private final StudentEnrollments enrollments;
+    private final StudentLanguages languages;
     private final PublishedCourses published;
     private final PlatformSettings settings;
     private final AiWallets wallets;
     private final ObjectMapper json;
 
-    CodeDebugService(AiPipeline pipeline, AiGateway gateway, StudentEnrollments enrollments, PublishedCourses published, PlatformSettings settings, AiWallets wallets, ObjectMapper json) {
+    CodeDebugService(AiPipeline pipeline, AiGateway gateway, StudentEnrollments enrollments, PublishedCourses published, PlatformSettings settings, AiWallets wallets, ObjectMapper json, StudentLanguages languages) {
+        this.languages = languages;
         this.pipeline = pipeline;
         this.gateway = gateway;
         this.enrollments = enrollments;
@@ -67,7 +70,7 @@ class CodeDebugService {
         if (stored == null) {
             String title = validate(studentId, centerId, courseId, activityId, code);
             AiPipeline.Ask ask = new AiPipeline.Ask(studentId, centerId, requestId, "CODE_DEBUG", activityId, "Tìm lỗi mã: " + title, cost, clientIp);
-            stored = pipeline.run(ask, job(centerId, courseId, activityId, requestId, code, error == null ? "" : error, failedTests == null ? List.of() : failedTests));
+            stored = pipeline.run(ask, job(studentId, centerId, courseId, activityId, requestId, code, error == null ? "" : error, failedTests == null ? List.of() : failedTests));
         }
         JsonNode line = stored.path("line");
         return new AiStudentController.AiCodeDebugView(requestId, stored.path("explanation").asText(), line.isInt() ? line.asInt() : null, wallets.balance(studentId, centerId));
@@ -80,7 +83,7 @@ class CodeDebugService {
         if (!entitlement.activeAt(Instant.now())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "ENROLLMENT_EXPIRED", "Khoá học đã hết hạn. Nhập mã mới để học tiếp.");
         }
-        PublishedCourses.CodeDebugContext context = published.codeDebugContext(centerId, courseId, activityId)
+        PublishedCourses.CodeDebugContext context = published.codeDebugContext(centerId, courseId, activityId, languages.of(centerId, studentId, courseId, entitlement.language()))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài lập trình."));
         if ("EXAM".equals(context.lessonKind())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài lập trình.");
@@ -111,13 +114,13 @@ class CodeDebugService {
         return out;
     }
 
-    private AiPipeline.Job<PublishedCourses.CodeDebugContext> job(UUID centerId, UUID courseId, UUID activityId, UUID requestId, String code, String error,
+    private AiPipeline.Job<PublishedCourses.CodeDebugContext> job(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID requestId, String code, String error,
                                                                          List<AiStudentController.AiFailedRun> failedRuns) {
         return new AiPipeline.Job<>() {
             @Override
             public PublishedCourses.CodeDebugContext prepare() {
                 // Đọc lại sau các cổng: lời giải mẫu chỉ phục vụ việc chặn lộ ở server, không đi tới AI.
-                return published.codeDebugContext(centerId, courseId, activityId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài lập trình."));
+                return published.codeDebugContext(centerId, courseId, activityId, languages.of(centerId, studentId, courseId)).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài lập trình."));
             }
 
             @Override

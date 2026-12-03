@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale } from 'next-intl';
 import { ApiError, api } from '@/shared/api/http';
+import { subjectTypes } from '@/shared/courseSubjects';
 import { courseKey, type CourseTree } from '../courseTree';
 
 /**
@@ -25,17 +26,31 @@ export type AiJob = {
 export const AI_TYPES = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT', 'NUMERIC', 'PASSAGE', 'DIALOGUE', 'WRITING', 'CODE_GRID', 'CODE_TEXT', 'APP_BUILDER'] as const;
 export type AiType = (typeof AI_TYPES)[number];
 
-/** Năm dạng cũ: ai-service chỉ dịch được các dạng này (api `StudioJobService.TRANSLATE_TYPES`). */
-export const TRANSLATE_TYPES: readonly AiType[] = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD'];
+/** Dạng ai-service dịch được (api `StudioJobService.TRANSLATE_TYPES`, đổi một nơi thì đổi cả hai). Dạng khác (lập trình, Xưởng App) chưa có bản dịch: học sinh thấy chữ gốc. */
+export const TRANSLATE_TYPES: readonly string[] = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT', 'PASSAGE', 'DIALOGUE', 'NUMERIC', 'WRITING', 'SPEAKING'];
 
 /** Dạng chỉ có ở bài học đề thi (EXAM) và dạng chỉ có ở bài học thường (STANDARD): khớp `StudioJobService.allowedFor`. */
 const EXAM_ONLY: readonly AiType[] = ['WRITING'];
 const STANDARD_ONLY: readonly AiType[] = ['CODE_GRID', 'CODE_TEXT', 'APP_BUILDER'];
 
-/** Dạng AI sinh được ở bài học loại `kind` (EXAM hay STANDARD). */
-export function aiTypesFor(kind: string | undefined): AiType[] {
+/**
+ * Dạng AI sinh được ở bài học loại `kind` (EXAM hay STANDARD) của khoá môn `subject` (api V82: AI chỉ sinh dạng của môn; bỏ trống `subject` là không lọc theo môn).
+ * Khớp `StudioJobService.allowedFor` cộng `CourseSubjects.typesFor`.
+ */
+export function aiTypesFor(kind: string | undefined, subject?: string): AiType[] {
   const hidden = kind === 'EXAM' ? STANDARD_ONLY : EXAM_ONLY;
-  return AI_TYPES.filter((type) => !hidden.includes(type));
+  const suggested = subject === undefined ? null : subjectTypes(subject);
+  return AI_TYPES.filter((type) => !hidden.includes(type) && (suggested === null || suggested.includes(type)));
+}
+
+/** Dạng cho AI tạo cả khoá môn `subject` (mọi bài học của khoá đều STANDARD). */
+export function courseTypesFor(subject: string): AiType[] {
+  return aiTypesFor('STANDARD', subject);
+}
+
+/** Dạng chọn sẵn khi AI tạo cả khoá: môn GENERAL dùng bộ mặc định, môn khác chọn hết dạng của môn. */
+export function defaultCourseTypesFor(subject: string): AiType[] {
+  return subject === 'GENERAL' ? DEFAULT_COURSE_TYPES.slice() : courseTypesFor(subject);
 }
 
 /** Dạng dùng khi AI tạo cả khoá (mọi bài học của khoá đều STANDARD), và những dạng chọn sẵn: năm dạng cũ cùng CONTENT, NUMERIC, PASSAGE, DIALOGUE. */

@@ -41,9 +41,11 @@ class ExamStore {
      * @param overdue quá deadline cộng dung sai: không nhận lưu hay nộp nữa, chỉ còn tự nộp phần đã lưu
      * @param answers câu trả lời lưu nháp; {@code result} chỉ có khi đã nộp
      * @param sectionsClosed phần học sinh đã bấm sang phần kế sớm (chỉ số phần sang giờ DB); xem {@link ExamSections}
+     * @param language ngôn ngữ chữ của đề, chốt lúc bắt đầu lần thi (V84); null là ngôn ngữ gốc. Đổi ngôn ngữ giữa chừng không đổi đề đang làm
      */
     record Attempt(UUID id, UUID studentId, UUID centerId, UUID courseId, UUID lessonId, UUID versionId, String status, Instant startedAt,
-                   Instant deadlineAt, Instant serverNow, boolean overdue, boolean autoSubmitted, Map<UUID, JsonNode> answers, JsonNode result, Map<Integer, Instant> sectionsClosed, Instant submittedAt) {
+                   Instant deadlineAt, Instant serverNow, boolean overdue, boolean autoSubmitted, Map<UUID, JsonNode> answers, JsonNode result, Map<Integer, Instant> sectionsClosed, Instant submittedAt,
+                   String language) {
 
         boolean submitted() {
             return "SUBMITTED".equals(status);
@@ -53,7 +55,7 @@ class ExamStore {
     private static final String SELECT = """
             SELECT id, student_id, center_id, course_id, lesson_id, version_id, status, started_at, deadline_at, clock_timestamp() AS server_now,
                    (clock_timestamp() > deadline_at + make_interval(secs => CAST(:grace AS double precision))) AS overdue,
-                   auto_submitted, answers::text AS answers, result::text AS result, sections_closed::text AS sections_closed, submitted_at
+                   auto_submitted, answers::text AS answers, result::text AS result, sections_closed::text AS sections_closed, submitted_at, language
               FROM exam_attempts\s""";
 
     private final JdbcClient jdbc;
@@ -94,13 +96,13 @@ class ExamStore {
      * {@code ux_exam_attempts_open} chặn lần thứ hai).
      */
     @Transactional
-    Attempt start(UUID studentId, UUID centerId, UUID courseId, UUID lessonId, UUID versionId, int minutes) {
+    Attempt start(UUID studentId, UUID centerId, UUID courseId, UUID lessonId, UUID versionId, int minutes, String language) {
         jdbc.sql("""
-                        INSERT INTO exam_attempts (student_id, center_id, course_id, lesson_id, version_id, deadline_at)
-                        VALUES (:student, :center, :course, :lesson, :version, clock_timestamp() + make_interval(mins => :minutes))
+                        INSERT INTO exam_attempts (student_id, center_id, course_id, lesson_id, version_id, deadline_at, language)
+                        VALUES (:student, :center, :course, :lesson, :version, clock_timestamp() + make_interval(mins => :minutes), :language)
                         ON CONFLICT (student_id, center_id, lesson_id) WHERE status = 'IN_PROGRESS' DO NOTHING""")
                 .param("student", studentId).param("center", centerId).param("course", courseId).param("lesson", lessonId)
-                .param("version", versionId).param("minutes", minutes).update();
+                .param("version", versionId).param("minutes", minutes).param("language", language).update();
         return findOpen(studentId, centerId, lessonId).orElseThrow(() -> new IllegalStateException("Không mở được lần thi cho bài " + lessonId));
     }
 
@@ -203,7 +205,7 @@ class ExamStore {
         boolean auto = !manual || locked.overdue();
 
         // Bài Nói của đề chấm theo điểm đã lưu lúc thi (SpeakingScoreStore), không gọi mạng ở đây.
-        List<PublishedCourses.ExamScore> scores = speaking.applyToExam(published.scoreExam(locked.versionId(), locked.courseId(), locked.lessonId(), locked.answers()),
+        List<PublishedCourses.ExamScore> scores = speaking.applyToExam(published.scoreExam(locked.versionId(), locked.courseId(), locked.lessonId(), locked.answers(), locked.language()),
                 studentId, centerId, attemptId);
         ObjectNode result = json.createObjectNode();
         ArrayNode activities = result.putArray("activities");
@@ -318,7 +320,7 @@ class ExamStore {
                 rs.getString("status"), rs.getObject("started_at", OffsetDateTime.class).toInstant(), deadline.toInstant(),
                 rs.getObject("server_now", OffsetDateTime.class).toInstant(), rs.getBoolean("overdue"), rs.getBoolean("auto_submitted"),
                 Map.copyOf(answers), result == null ? null : read(result), closedMap(rs.getString("sections_closed")),
-                rs.getObject("submitted_at", OffsetDateTime.class) == null ? null : rs.getObject("submitted_at", OffsetDateTime.class).toInstant());
+                rs.getObject("submitted_at", OffsetDateTime.class) == null ? null : rs.getObject("submitted_at", OffsetDateTime.class).toInstant(), rs.getString("language"));
     }
 
     private Map<Integer, Instant> closedMap(String text) {

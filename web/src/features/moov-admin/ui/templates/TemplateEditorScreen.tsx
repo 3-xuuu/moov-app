@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { SubjectPicker } from '@/features/center-admin/ui/SubjectPicker';
+import { subjectOf, type CourseSubject } from '@/shared/courseSubjects';
 import { ACTIVITY_TYPES } from '@/features/activities/editor/model';
 import { OutlineForm } from '@/features/center-admin/ui/studio/ai/OutlineEditor';
 import type { Outline } from '@/features/center-admin/ui/studio/ai/aiCourse';
@@ -50,6 +52,7 @@ export function TemplateEditorScreen({ templateId }: { templateId: string | null
         description: detail.data.summary.description ?? null,
         world: detail.data.summary.world ?? '',
         teachingLanguage: detail.data.summary.teachingLanguage ?? 'en',
+        subject: detail.data.summary.subject,
         levels: detail.data.summary.levels ?? [],
         outline: detail.data.outline,
       }
@@ -66,6 +69,7 @@ function Editor({ templateId, initial, worldSlugs }: { templateId: string | null
   const [description, setDescription] = useState(initial?.description ?? '');
   const [world, setWorld] = useState(initial?.world && worldSlugs.includes(initial.world) ? initial.world : (worldSlugs[0] ?? ''));
   const [language, setLanguage] = useState<'en' | 'vi'>(initial?.teachingLanguage === 'vi' ? 'vi' : 'en');
+  const [subject, setSubject] = useState<CourseSubject>(subjectOf(initial?.subject));
   const [levels, setLevels] = useState((initial?.levels ?? []).join(', '));
   const [saved, setSaved] = useState(false);
   const levelList = levels.split(',').map((level) => level.trim()).filter(Boolean);
@@ -144,6 +148,15 @@ function Editor({ templateId, initial, worldSlugs }: { templateId: string | null
             <option value="vi">{t('languages.vi')}</option>
           </select>
         </div>
+        <div className="sm:col-span-2">
+          <SubjectPicker
+            value={subject}
+            onChange={(next) => {
+              touch();
+              setSubject(next);
+            }}
+          />
+        </div>
         <TextField
           className="sm:col-span-2"
           label={t('levels')}
@@ -168,7 +181,7 @@ function Editor({ templateId, initial, worldSlugs }: { templateId: string | null
         copy={{ titleLabel: t('outline.titleLabel'), title: t('outline.title'), hint: t('outline.hint'), actionTitle: t('outline.actionTitle'), submit: t('save'), pending: t('saving'), once: null }}
         submit={async (outline) => {
           if (levelsInvalid || !world) return;
-          const result = await save.mutateAsync({ title: outline.title, description: description.trim() || null, world, teachingLanguage: language, levels: levelList, outline });
+          const result = await save.mutateAsync({ title: outline.title, description: description.trim() || null, world, teachingLanguage: language, subject, levels: levelList, outline });
           setSaved(true);
           // Mẫu mới đã có id: sang trang sửa của nó (không để lưu lần nữa tạo mẫu thứ hai).
           if (!templateId && result.summary.id) router.replace(`/moov-admin/templates/${result.summary.id}`);

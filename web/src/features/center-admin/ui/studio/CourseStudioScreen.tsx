@@ -16,6 +16,7 @@ import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { WORLDS, worldOfCourse } from '@/shared/worlds';
 import { useAdminSession } from '../AdminContext';
 import { CourseDetailsForm, type CourseDetails } from './CourseDetailsForm';
+import { LanguagesBar } from './LanguagesBar';
 import { useAiStatus } from './ai/aiGenerate';
 import { InlineForm } from './InlineForm';
 import { courseStatus, useCourseEdit, useCourseTree, type CourseTree } from './courseTree';
@@ -157,6 +158,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
           : t('summary', { modules: modules.length, lessons: lessonCount })}
       </p>
       <p className="mt-0.5 text-sm text-muted">{t('publishHint')}</p>
+      <LanguagesBar courseId={courseId} tree={tree} aiAvailable={ai.data?.available === true} />
 
       <div className="mt-4 flex flex-col gap-4">
         {publishedVersion != null ? <Notice tone="success">{t('published', { version: publishedVersion })}</Notice> : null}
@@ -280,7 +282,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <CourseDetailsForm key={`${tree.title}|${tree.description}|${tree.teachingLanguage}|${(tree.levels ?? []).join('|')}`} tree={tree} pending={editing} onSave={saveCourse} />
+            <CourseDetailsForm key={`${tree.title}|${tree.description}|${tree.teachingLanguage}|${tree.subject}|${(tree.levels ?? []).join('|')}`} tree={tree} pending={editing} onSave={saveCourse} />
             <StudentPreview world={worldOfCourse(courseId, tree.world)} title={tree.title ?? ''} />
           </div>
         </div>

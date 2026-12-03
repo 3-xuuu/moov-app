@@ -186,10 +186,12 @@ class CourseJobRunner {
                 if (content.isEmpty() || !type.equals(translated.type())) {
                     error = "INVALID_OUTPUT";
                 } else {
+                    // Khoá ngoại ngữ: chữ em học giữ nguyên bản gốc, chỉ lấy tên và lời giải thích đã dịch (AI vẫn dịch cả bài, rồi ta bỏ phần chữ em học).
+                    JsonNode finalContent = "INSTRUCTIONS".equals(p.path("scope").asText()) ? instructionsOnly(source.path("content"), content.get()) : content.get();
                     // Điểm, phần, Auto-Hint giữ của bài gốc: AI chỉ dịch chữ.
                     AiGateway.GeneratedActivity merged = new AiGateway.GeneratedActivity(type, translated.title(),
-                            source.path("points").isInt() ? source.path("points").asInt() : null, source.path("section").isTextual() ? source.path("section").asText() : null, content.get());
-                    ObjectNode saved = StudioJobProcessor.savedDraft(json, merged, content.get());
+                            source.path("points").isInt() ? source.path("points").asInt() : null, source.path("section").isTextual() ? source.path("section").asText() : null, finalContent);
+                    ObjectNode saved = StudioJobProcessor.savedDraft(json, merged, finalContent);
                     saved.put("hintEnabled", source.path("hintEnabled").asBoolean(false));
                     item.put("status", "DONE").remove("errorCode");
                     item.remove("source");
@@ -209,6 +211,15 @@ class CourseJobRunner {
         } else {
             store.retryOrFail(job, lastCode, lastCode, permanent);
         }
+    }
+
+    /** Nội dung gốc, chỉ thay {@code explanation} bằng bản đã dịch (nếu có): phần hướng dẫn của bài, còn chữ em học giữ nguyên. */
+    private static JsonNode instructionsOnly(JsonNode base, JsonNode translated) {
+        ObjectNode merged = base.deepCopy();
+        if (translated.path("explanation").isTextual() && !translated.path("explanation").asText().isBlank()) {
+            merged.put("explanation", translated.path("explanation").asText());
+        }
+        return merged;
     }
 
     private static String text(JsonNode node, String field) {

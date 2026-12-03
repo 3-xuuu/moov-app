@@ -2,6 +2,7 @@ package com.moovpark.moovapp.content.internal;
 
 import com.moovpark.moovapp.center.CenterStatusGuard;
 import com.moovpark.moovapp.content.CourseCatalog;
+import com.moovpark.moovapp.content.CourseSubjects;
 import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -116,13 +117,21 @@ class CourseService {
         return value == null ? null : value.toInstant();
     }
 
+    /**
+     * @param subject môn (V82), null là GENERAL; môn có thế giới mặc định thì khoá nhận luôn thế giới đó (nếu đang hiện)
+     * @param teachingLanguage {@code en} hoặc {@code vi}; null là mặc định của DB
+     */
     @Transactional
-    CourseView create(UUID centerId, String title, UUID actorStaffId) {
+    CourseView create(UUID centerId, String title, UUID actorStaffId, String subject, String teachingLanguage) {
         centerStatus.lockEditable(centerId);
+        String chosen = CourseSubjects.of(subject);
         return jdbc.sql("""
-                        INSERT INTO courses (center_id, title, created_by) VALUES (:center, :title, :actor)
+                        INSERT INTO courses (center_id, title, created_by, subject, teaching_language, world)
+                        VALUES (:center, :title, :actor, :subject, COALESCE(:language, 'en'),
+                                (SELECT slug FROM worlds WHERE slug = :world AND active))
                         RETURNING id, title, created_at""")
-                .param("center", centerId).param("title", title).param("actor", actorStaffId)
+                .param("center", centerId).param("title", title).param("actor", actorStaffId).param("subject", chosen).param("language", teachingLanguage)
+                .param("world", CourseSubjects.defaultWorld(chosen))
                 .query(CourseService::map)
                 .single();
     }

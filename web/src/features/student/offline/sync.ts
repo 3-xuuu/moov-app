@@ -98,7 +98,7 @@ export function flushAttempts(studentId: string): Promise<number> {
     try {
       for (const attempt of await listAttempts(studentId)) {
         try {
-          await api.post(`/api/student/courses/${attempt.courseId}/activities/${attempt.activityId}/attempts`, { clientAttemptId: attempt.clientAttemptId, answer: attempt.answer });
+          await api.post(`/api/student/courses/${attempt.courseId}/activities/${attempt.activityId}/attempts`, { clientAttemptId: attempt.clientAttemptId, answer: attempt.answer, language: attempt.language });
           await deleteAttempt(attempt.clientAttemptId);
           sent++;
         } catch (error) {

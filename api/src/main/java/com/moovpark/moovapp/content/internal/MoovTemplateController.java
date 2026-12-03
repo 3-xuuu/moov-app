@@ -1,10 +1,12 @@
 package com.moovpark.moovapp.content.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.content.CourseSubjects;
 import com.moovpark.moovapp.shared.security.CurrentStaff;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -29,10 +31,12 @@ import java.util.UUID;
 class MoovTemplateController {
 
     record TemplateRequest(@NotBlank @Size(max = 200) String title, @Size(max = 2000) String description, @NotBlank @Size(max = 20) String world,
-                           @NotBlank @Size(min = 2, max = 2) String teachingLanguage, @Size(max = 6) List<@Size(max = 20) String> levels, @NotNull JsonNode outline) {
+                           @NotBlank @Size(min = 2, max = 2) String teachingLanguage,
+                           @Pattern(regexp = CourseSubjects.PATTERN, message = "Môn không hợp lệ.") String subject,
+                           @Size(max = 6) List<@Size(max = 20) String> levels, @NotNull JsonNode outline) {
 
         TemplateService.TemplateDraft toDraft() {
-            return new TemplateService.TemplateDraft(title, description, world, teachingLanguage, levels, outline);
+            return new TemplateService.TemplateDraft(title, description, world, teachingLanguage, subject, levels, outline);
         }
     }
 

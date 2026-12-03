@@ -4,12 +4,15 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
+import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { COURSE_AI_TYPES, DEFAULT_COURSE_TYPES, FILE_ACCEPT, isSupportedFile, useAiStatus, type AiType, type ContentLanguage } from './aiGenerate';
-import { DEFAULT_COURSE_MAX_ACTIVITIES, MAX_LESSONS, MAX_PER_LEVEL, useCourseJob, useStartOutline } from './aiCourse';
+import { SubjectPicker } from '../../SubjectPicker';
+import type { CourseSubject } from '@/shared/courseSubjects';
+import { courseTypesFor, defaultCourseTypesFor, FILE_ACCEPT, isSupportedFile, useAiStatus, type AiType, type ContentLanguage } from './aiGenerate';
+import { cancelAiJob, DEFAULT_COURSE_MAX_ACTIVITIES, MAX_LESSONS, MAX_PER_LEVEL, useCourseJob, useStartOutline } from './aiCourse';
 import { CourseJobPanel } from './CourseJobPanel';
 import { OutlineEditor } from './OutlineEditor';
 
@@ -40,6 +43,7 @@ export function AiCourseScreen() {
   const t = useTranslations('centerAdmin.aiCourse');
   const tSrc = useTranslations('centerAdmin.aiGenerate.source');
   const tType = useTranslations('centerAdmin.activityType');
+  const tLeave = useTranslations('centerAdmin.aiLeave');
   const tJob = useTranslations('centerAdmin.aiGenerate.jobError');
   const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
@@ -59,14 +63,21 @@ export function AiCourseScreen() {
   const [topic, setTopic] = useState('');
   const [objective, setObjective] = useState('');
   const [instructions, setInstructions] = useState('');
-  const [subject, setSubject] = useState('');
+  const [subject, setSubject] = useState<CourseSubject>('GENERAL');
   const [level, setLevel] = useState('');
   const [age, setAge] = useState('');
   const [language, setLanguage] = useState<ContentLanguage>('auto');
   const [modules, setModules] = useState('3');
   const [lessonsPer, setLessonsPer] = useState('3');
   const [activitiesPer, setActivitiesPer] = useState('3');
-  const [types, setTypes] = useState<Set<AiType>>(new Set(DEFAULT_COURSE_TYPES));
+  const [types, setTypes] = useState<Set<AiType>>(new Set(defaultCourseTypesFor('GENERAL')));
+  const subjectTypes = courseTypesFor(subject);
+
+  // Đổi môn thì chọn lại các dạng theo môn (dạng của môn cũ không còn hợp lệ ở api).
+  function pickSubject(next: CourseSubject) {
+    setSubject(next);
+    setTypes(new Set(defaultCourseTypesFor(next)));
+  }
 
   const data = job.data;
   // Job không phải của màn này (job dịch khoá) hay `?job=` hỏng (404): coi như chưa có job và báo một câu, form vẫn dùng được.
@@ -92,6 +103,12 @@ export function AiCourseScreen() {
   const hasInput = file != null || url.trim() !== '' || text.trim() !== '' || topic.trim() !== '' || instructions.trim() !== '';
   const ready = m != null && l != null && a != null && !tooLarge && types.size > 0 && hasInput && !fileError && !Number.isNaN(ageValue);
 
+  // AI đang lập dàn bài thì không được rời trang (bước sinh bài do CourseJobPanel canh): hỏi lại, và rời thì dừng job.
+  const leftEarly = useRef(false);
+  useLeaveGuard(start.isPending || phase === 'outlining', tLeave('warning'), () => {
+    if (jobId) cancelAiJob(jobId);
+    else leftEarly.current = true;
+  });
   if (status.isPending) return <p className="text-sm text-muted">{tCommon('loading')}</p>;
   if (!status.data?.available) {
     return (
@@ -141,8 +158,12 @@ export function AiCourseScreen() {
       modules: m,
       lessonsPerModule: l,
       activitiesPerLesson: a,
-      types: COURSE_AI_TYPES.filter((type) => types.has(type)),
+      types: subjectTypes.filter((type) => types.has(type)),
     });
+    if (leftEarly.current) {
+      cancelAiJob(created.id);
+      return;
+    }
     router.replace(`${pathname}?job=${created.id}`, { scroll: false });
   }
 
@@ -235,8 +256,10 @@ export function AiCourseScreen() {
             </h2>
             <TextField className="mt-3" label={t('request.topic')} hint={t('request.topicHint')} maxLength={300} value={topic} onChange={(e) => setTopic(e.target.value)} disabled={running} />
             <TextField className="mt-4" label={t('request.objective')} maxLength={1000} value={objective} onChange={(e) => setObjective(e.target.value)} disabled={running} />
-            <div className="mt-4 grid gap-4 sm:grid-cols-3">
-              <TextField label={t('request.subject')} maxLength={60} value={subject} onChange={(e) => setSubject(e.target.value)} disabled={running} />
+            <div className="mt-4">
+              <SubjectPicker value={subject} onChange={pickSubject} disabled={running} />
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <TextField label={t('request.level')} maxLength={20} value={level} onChange={(e) => setLevel(e.target.value)} disabled={running} />
               <TextField
                 label={t('request.age')}
@@ -283,7 +306,7 @@ export function AiCourseScreen() {
             <fieldset className="mt-4">
               <legend className="mb-2 text-sm font-medium">{t('request.types')}</legend>
               <ul className="grid gap-2 sm:grid-cols-2">
-                {COURSE_AI_TYPES.map((type) => (
+                {subjectTypes.map((type) => (
                   <li key={type}>
                     <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border border-control bg-surface px-3 text-sm hover:bg-raised">
                       <input type="checkbox" className="size-5 shrink-0 accent-[var(--color-accent)]" checked={types.has(type)} disabled={running} onChange={(e) => toggleType(type, e.target.checked)} />

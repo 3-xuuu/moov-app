@@ -212,7 +212,7 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
                 {t('question', { n: index + 1, total })}
               </span>
             </div>
-            <ActivityRunner key={current.id} courseId={courseId} lessonId={lessonId} activity={current} isLast={index === total - 1} onNext={next} onResult={record} />
+            <ActivityRunner key={current.id} courseId={courseId} lessonId={lessonId} activity={current} isLast={index === total - 1} onNext={next} onResult={record} language={lesson.language} />
           </section>
         ) : null}
       </main>

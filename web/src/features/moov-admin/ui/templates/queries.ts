@@ -6,7 +6,7 @@ import type { Outline } from '@/features/center-admin/ui/studio/ai/aiCourse';
 /** Mẫu khoá học của Moov admin (C2, api `MoovTemplateController`). Mọi key bắt đầu bằng `'moov-admin'`: một lần invalidate làm mới cả khu. */
 export type TemplateSummary = components['schemas']['TemplateSummary'];
 export type TemplateDetail = { summary: TemplateSummary; outline: Outline };
-export type TemplateDraft = { title: string; description: string | null; world: string; teachingLanguage: string; levels: string[]; outline: Outline };
+export type TemplateDraft = { title: string; description: string | null; world: string; teachingLanguage: string; subject?: string; levels: string[]; outline: Outline };
 export type SourceCourse = components['schemas']['TemplateSourceCourse'];
 export type World = components['schemas']['World'];
 

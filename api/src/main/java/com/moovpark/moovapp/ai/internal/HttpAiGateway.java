@@ -46,6 +46,7 @@ class HttpAiGateway implements AiGateway {
     private static final java.time.Duration OUTLINE_READ_TIMEOUT = java.time.Duration.ofSeconds(110);
     private static final String OUTLINE_PATH = "/api/moov-app/courses/outline";
     private static final String TRANSLATE_PATH = "/api/moov-app/activities/translate";
+    private static final String TEXTS_TRANSLATE_PATH = "/api/moov-app/texts/translate";
     private static final String EXTRACT_PATH = "/api/moov-app/sources/extract";
     /** Chữ ai-service trả về tối đa (nó đã tự cắt ở {@code SOURCE_MAX_CHARS}); thêm một trần ở đây vì phản hồi là dữ liệu không tin cậy. */
     private static final int MAX_EXTRACT_CHARS = 200_000;
@@ -275,6 +276,36 @@ class HttpAiGateway implements AiGateway {
             throw new AiGatewayException("BAD_RESPONSE", "Phản hồi dịch bài thiếu activity");
         }
         return new GeneratedActivity(type, translated.path("title").asText(), null, null, translated.path("content"));
+    }
+
+    /** Chữ rời ngắn: mỗi lượt vài giây, nhưng tới 200 ô thì chia nhiều lượt ở ai-service: dùng client chậm như dịch bài. */
+    @Override
+    public List<TranslatedText> translateTexts(UUID requestId, String targetLanguage, List<TextItem> texts) {
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (TextItem item : texts) {
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("key", item.key());
+            entry.put("text", item.text());
+            entry.put("max", item.max());
+            items.add(entry);
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("target_language", targetLanguage);
+        body.put("texts", items);
+        JsonNode translations = post(slowClient, TEXTS_TRANSLATE_PATH, requestId, body).path("translations");
+        if (!translations.isArray() || translations.size() != texts.size()) {
+            throw new AiGatewayException("BAD_RESPONSE", "Phản hồi dịch chữ thiếu hay lệch số ô");
+        }
+        List<TranslatedText> out = new ArrayList<>();
+        for (int i = 0; i < texts.size(); i++) {
+            JsonNode node = translations.get(i);
+            // Ai-service trả đúng key theo thứ tự; lệch key là phản hồi hỏng (không ghép nhầm chữ vào chương khác).
+            if (!node.path("key").isTextual() || !texts.get(i).key().equals(node.path("key").asText()) || !node.path("text").isTextual() || node.path("text").asText().isBlank()) {
+                throw new AiGatewayException("BAD_RESPONSE", "Phản hồi dịch chữ có ô sai key hay rỗng");
+            }
+            out.add(new TranslatedText(texts.get(i).key(), clip(node.path("text"), texts.get(i).max())));
+        }
+        return out;
     }
 
     /** Đọc file là việc nhanh (không gọi AI) nhưng PDF nhiều trang cần vài giây: dùng cùng client với gợi ý (đọc 20 giây). */

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.learning.StudentLanguages;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.web.PageResponse;
@@ -85,12 +86,14 @@ class Vocab {
     private final ObjectMapper json;
     private final PlatformSettings settings;
     private final PublishedCourses published;
+    private final StudentLanguages languages;
     private final Quests quests;
     private final CenterLookup centers;
     private final StudentEnrollments enrollments;
 
     Vocab(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, PublishedCourses published, Quests quests, CenterLookup centers,
-          StudentEnrollments enrollments) {
+          StudentEnrollments enrollments, StudentLanguages languages) {
+        this.languages = languages;
         this.jdbc = jdbc;
         this.json = json;
         this.settings = settings;
@@ -230,7 +233,7 @@ class Vocab {
                 .param("student", studentId).param("center", centerId)
                 .query((rs, i) -> new VocabCourse(rs.getObject("course_id", UUID.class), null, null, rs.getInt("total"), rs.getInt("wrong"), rs.getInt("mastered")))
                 .list();
-        Map<UUID, PublishedCourses.Outline> outlines = published.outlines(centerId, summary.stream().map(VocabCourse::courseId).toList());
+        Map<UUID, PublishedCourses.Outline> outlines = languages.outlines(centerId, studentId, summary.stream().map(VocabCourse::courseId).toList());
         List<VocabCourse> courses = summary.stream().map(c -> {
             PublishedCourses.Outline outline = outlines.get(c.courseId());
             return new VocabCourse(c.courseId(), outline == null ? null : outline.title(), outline == null ? null : outline.world(), c.total(), c.wrong(), c.mastered());

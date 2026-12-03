@@ -4,6 +4,7 @@ import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.shared.AppUrls;
 import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.learning.StudentLanguages;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
@@ -59,9 +60,11 @@ class HomeService {
     private final JdbcClient jdbc;
     private final StudentEnrollments enrollments;
     private final PublishedCourses published;
+    private final StudentLanguages languages;
     private final CenterLookup centers;
 
-    HomeService(JdbcClient jdbc, StudentEnrollments enrollments, PublishedCourses published, CenterLookup centers, AppUrls urls) {
+    HomeService(JdbcClient jdbc, StudentEnrollments enrollments, PublishedCourses published, CenterLookup centers, AppUrls urls, StudentLanguages languages) {
+        this.languages = languages;
         this.urls = urls;
         this.jdbc = jdbc;
         this.enrollments = enrollments;
@@ -83,7 +86,7 @@ class HomeService {
         }
         List<StudentEnrollments.Entitlement> entitlements = enrollments.list(studentId, centerId);
         // Một câu SELECT cho mọi khoá (không phải mỗi khoá một câu): số query không tăng theo số khoá.
-        Map<UUID, PublishedCourses.Outline> outlines = published.outlines(centerId, entitlements.stream().map(StudentEnrollments.Entitlement::courseId).toList());
+        Map<UUID, PublishedCourses.Outline> outlines = languages.outlines(centerId, studentId, entitlements.stream().map(StudentEnrollments.Entitlement::courseId).toList(), LearningService.chosenLanguages(entitlements));
         List<Entry> entries = entitlements.stream()
                 .map(entitlement -> Optional.ofNullable(outlines.get(entitlement.courseId())).map(outline -> {
                     LearningService.CourseSummary summary = LearningService.summary(outline, entitlement, done, now);

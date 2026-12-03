@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.moovpark.moovapp.content.CourseSubjects;
 import com.moovpark.moovapp.content.StudioDrafts;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.PlatformSettings;
@@ -32,8 +33,14 @@ import java.util.UUID;
 @Service
 class StudioJobService {
 
-    /** Năm dạng cũ: dàn bài mặc định và việc dịch khoá (ai-service chỉ dịch được các dạng này) vẫn dùng tập này. */
-    static final Set<String> TRANSLATE_TYPES = Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "FLASHCARD");
+    /** Năm dạng cũ: dàn bài của môn GENERAL bỏ trống {@code activityTypes} thì dùng tập này (như ai-service mặc định). */
+    static final Set<String> DEFAULT_OUTLINE_TYPES = Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "FLASHCARD");
+
+    /**
+     * Dạng ai-service dịch được (3/12: thêm CONTENT, PASSAGE, DIALOGUE, NUMERIC, WRITING, SPEAKING; SPEAKING chỉ dịch lời dặn, câu đọc to giữ nguyên). ai-service chỉ đổi CHỮ, không đổi id, cờ
+     * đúng hay số mục, nên bản dịch qua được {@code ActivitySkeletons}. Dạng khác (CODE_GRID, CODE_TEXT, APP_BUILDER) chưa có bản dịch: học sinh thấy chữ gốc.
+     */
+    static final Set<String> TRANSLATE_TYPES = Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "FLASHCARD", "CONTENT", "PASSAGE", "DIALOGUE", "NUMERIC", "WRITING", "SPEAKING");
 
     /** Dạng chỉ có ở bài học đề thi (EXAM). */
     private static final Set<String> EXAM_ONLY = Set.of("WRITING");
@@ -122,7 +129,7 @@ class StudioJobService {
         }
         StudioDrafts.LessonInfo lesson = drafts.lesson(centerId, command.courseId(), command.lessonId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "LESSON_NOT_FOUND", "Không tìm thấy bài học."));
-        List<String> types = validTypes(command.types(), lesson.kind());
+        List<String> types = validTypes(command.types(), lesson.kind(), lesson.subject());
         if (command.section() != null && !"EXAM".equals(lesson.kind())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Phần (section) chỉ dùng cho bài học là đề thi.");
         }
@@ -140,7 +147,8 @@ class StudioJobService {
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("types", types);
         params.put("lessonKind", lesson.kind());
-        params.put("subject", trimToNull(command.subject(), 60));
+        // Môn do giáo viên gõ (nếu có) thắng; không thì lấy theo môn của khoá (V82).
+        params.put("subject", command.subject() != null && !command.subject().isBlank() ? trimToNull(command.subject(), 60) : CourseSubjects.aiLabel(lesson.subject()));
         params.put("level", lesson.level());
         params.put("learnerAge", command.learnerAge());
         // Ngôn ngữ bài: giáo viên chọn en hoặc vi; mặc định (auto) theo chữ nguồn, không có chữ thì theo ngôn ngữ giảng dạy của khoá. Nguồn tiếng Việt trong khoá "en" không còn ra bài nửa Anh nửa Việt.
@@ -196,6 +204,23 @@ class StudioJobService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "JOB_NOT_FOUND", "Không tìm thấy công việc AI."));
     }
 
+    /**
+     * Dừng một job AI của trung tâm (mọi loại: sinh bài, dàn bài, tạo cả khoá, dịch khoá) khi giáo viên rời trang hay bấm Dừng. Job đang chờ hay đang chạy thành FAILED với {@code CANCELLED}:
+     * worker đang chạy sẽ thấy {@code StudioJobStore.save} cập nhật 0 dòng (không còn RUNNING) và dừng, không gọi AI cho các bài còn lại (chỉ bài đang gọi dở là xong nốt); chỗ "một job một lúc"
+     * của trung tâm được trả; chữ nguồn bị xoá. Job đã xong, đã lỗi hay đã dừng thì không đổi gì (gọi lặp vẫn 204). Job của trung tâm khác là 404.
+     */
+    @Transactional
+    void cancel(UUID centerId, UUID jobId) {
+        int updated = jdbc.sql("""
+                        UPDATE ai_studio_jobs
+                           SET status = 'FAILED', error_code = 'CANCELLED', last_error = NULL, source_text = NULL, locked_until = NULL, finished_at = now()
+                         WHERE id = :id AND center_id = :center AND status IN ('PENDING', 'RUNNING')""")
+                .param("id", jobId).param("center", centerId).update();
+        if (updated == 0 && !jdbc.sql("SELECT EXISTS (SELECT 1 FROM ai_studio_jobs WHERE id = :id AND center_id = :center)").param("id", jobId).param("center", centerId).query(Boolean.class).single()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "JOB_NOT_FOUND", "Không tìm thấy công việc AI.");
+        }
+    }
+
     /** Các job gần đây của trung tâm, mới nhất trước (tối đa 20). */
     @Transactional(readOnly = true)
     List<Job> list(UUID centerId) {
@@ -236,15 +261,15 @@ class StudioJobService {
         return new ApiException(HttpStatus.CONFLICT, "STUDIO_JOB_IN_PROGRESS", "Đang có một yêu cầu AI chạy. Đợi nó xong rồi yêu cầu tiếp.");
     }
 
-    private List<String> validTypes(List<String> requested, String lessonKind) {
+    private List<String> validTypes(List<String> requested, String lessonKind, String subject) {
         int max = settings.getInt("ai.studio_max_items");
         if (requested == null || requested.isEmpty() || requested.size() > max) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Chọn từ 1 đến " + max + " bài.");
         }
         for (String type : requested) {
-            if (!allowedFor(type, lessonKind)) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_TYPE_NOT_SUPPORTED", "Chưa hỗ trợ sinh loại " + type + " cho bài học " + lessonKind + ". Hiện có: "
-                        + String.join(", ", TYPES.stream().filter(t -> allowedFor(t, lessonKind)).sorted().toList()) + ".");
+            if (!allowedFor(type, lessonKind) || !CourseSubjects.typesFor(subject).contains(type)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_TYPE_NOT_SUPPORTED", "AI chưa sinh loại " + type + " cho bài học " + lessonKind + " của khoá môn " + CourseSubjects.of(subject)
+                        + ". Hiện có: " + String.join(", ", TYPES.stream().filter(t -> allowedFor(t, lessonKind) && CourseSubjects.typesFor(subject).contains(t)).sorted().toList()) + ".");
             }
         }
         return List.copyOf(requested);

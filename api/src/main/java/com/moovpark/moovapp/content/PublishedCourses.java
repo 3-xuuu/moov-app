@@ -59,8 +59,10 @@ public class PublishedCourses {
      * Sườn khoá: không có nội dung bài tập nên không có đáp án.
      *
      * @param world thế giới hiển thị (snapshot schema 4); null với bản cũ hoặc khi trung tâm chưa chọn
+     * @param languages ngôn ngữ của khoá, ngôn ngữ gốc trước (snapshot schema 11; bản cũ chỉ có một, rỗng nếu không rõ). Chữ trong sườn này đã theo ngôn ngữ yêu cầu (thiếu bản thì chữ gốc)
+     * @param language ngôn ngữ của chữ trong sườn này (ngôn ngữ gốc nếu phát chữ gốc); null nếu bản cũ không ghi ngôn ngữ
      */
-    public record Outline(UUID courseId, int version, String title, String description, String world, List<ModuleOutline> modules) {
+    public record Outline(UUID courseId, int version, String title, String description, String world, List<ModuleOutline> modules, List<String> languages, String language) {
     }
 
     /** @param content đã bỏ đáp án, đã xáo (ORDER, MATCH), ảnh và audio đã có URL ký */
@@ -107,6 +109,10 @@ public class PublishedCourses {
     private record Snapshot(UUID versionId, UUID ownerCenterId, int version, Outline outline, Map<UUID, PublishedActivity> activities) {
     }
 
+    /** Khoá cache: bản xuất bản và ngôn ngữ ({@code ""} là ngôn ngữ gốc; mỗi ngôn ngữ thêm là một bản parse riêng, chữ đã thay). */
+    private record Key(UUID versionId, String lang) {
+    }
+
     // Mỗi snapshot parse xong có thể nặng vài MB (khoá lớn): giữ ít bản. Hầu hết request chỉ chạm vài khoá đang học.
     private static final int CACHE_SIZE = 32;
 
@@ -118,15 +124,15 @@ public class PublishedCourses {
     private final ActivityTokens tokens;
     private final PlatformSettings settings;
     // LRU theo lần dùng. Snapshot bất biến nên không bao giờ cần xoá vì "cũ"; chỉ cần chặn kích thước.
-    private final Map<UUID, Snapshot> cache = Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
+    private final Map<Key, Snapshot> cache = Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
         @Override
-        protected boolean removeEldestEntry(Map.Entry<UUID, Snapshot> eldest) {
+        protected boolean removeEldestEntry(Map.Entry<Key, Snapshot> eldest) {
             return size() > CACHE_SIZE;
         }
     });
     // Khoá theo id bản để nhiều request cùng trượt cache (ngay sau khi xuất bản) chỉ có MỘT request đi parse, các request
     // còn lại chờ rồi dùng kết quả. Không có thì mỗi request tự parse cả snapshot: đúng lúc cả lớp vừa mở bài mới.
-    private final Map<UUID, Object> loading = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<Key, Object> loading = new java.util.concurrent.ConcurrentHashMap<>();
 
     PublishedCourses(JdbcClient jdbc, ObjectMapper json, ActivityCodec codec, ActivityScorer scorer, ActivityDelivery delivery, ActivityTokens tokens,
                      PlatformSettings settings) {
@@ -144,7 +150,32 @@ public class PublishedCourses {
      * Moov đã "Thêm vào app" (plan mục 4.8), kể cả khoá đã gỡ khỏi app: học sinh đã kích hoạt mã vẫn học tới hết hạn.
      */
     public Optional<Outline> outline(UUID centerId, UUID courseId) {
-        return latest(centerId, courseId).map(Snapshot::outline);
+        return outline(centerId, courseId, null);
+    }
+
+    /** Các ngôn ngữ của khoá ở bản xuất bản mới nhất, ngôn ngữ gốc đầu tiên; rỗng nếu chưa xuất bản hay bản cũ (trước V83) chỉ có ngôn ngữ gốc. */
+    public List<String> languagesOf(UUID centerId, UUID courseId) {
+        return latest(centerId, courseId, null).map(s -> s.outline().languages()).orElse(List.of());
+    }
+
+    /**
+     * Ngôn ngữ phát cho một người đọc: ngôn ngữ đầu tiên trong {@code preferred} mà khoá CÓ (bỏ qua null); ngôn ngữ gốc của khoá, hay không ngôn ngữ nào khớp, là null (chữ gốc).
+     *
+     * @param languages ngôn ngữ của khoá, ngôn ngữ gốc đầu tiên ({@link #languagesOf})
+     */
+    public static String choose(List<String> languages, List<String> preferred) {
+        for (String candidate : preferred) {
+            int at = candidate == null ? -1 : languages.indexOf(candidate);
+            if (at >= 0) {
+                return at == 0 ? null : candidate;
+            }
+        }
+        return null;
+    }
+
+    /** Như {@link #outline} với chữ ở ngôn ngữ {@code lang} (null hay ngôn ngữ khoá chưa có thì chữ gốc). */
+    public Optional<Outline> outline(UUID centerId, UUID courseId, String lang) {
+        return latest(centerId, courseId, lang).map(Snapshot::outline);
     }
 
     /**
@@ -152,6 +183,11 @@ public class PublishedCourses {
      * một câu (trang chủ học sinh có thể có hàng chục khoá). Khoá chưa xuất bản hoặc không thuộc trung tâm này vắng trong kết quả.
      */
     public Map<UUID, Outline> outlines(UUID centerId, Collection<UUID> courseIds) {
+        return outlines(centerId, courseIds, course -> null);
+    }
+
+    /** Như {@link #outlines(UUID, Collection)}, mỗi khoá theo ngôn ngữ {@code langOf} trả (null là gốc): học sinh chọn ngôn ngữ riêng cho từng khoá. */
+    public Map<UUID, Outline> outlines(UUID centerId, Collection<UUID> courseIds, java.util.function.Function<UUID, String> langOf) {
         Map<UUID, Outline> outlines = new HashMap<>();
         if (courseIds.isEmpty()) {
             return outlines;
@@ -164,14 +200,18 @@ public class PublishedCourses {
                                 OR EXISTS (SELECT 1 FROM center_courses cc WHERE cc.center_id = :center AND cc.course_id = v.course_id))
                          ORDER BY v.course_id, v.version DESC""")
                 .param("courses", courseIds).param("center", centerId)
-                .query((rs, i) -> outlines.put(rs.getObject("course_id", UUID.class), snapshot(rs.getObject("id", UUID.class), rs.getObject("course_id", UUID.class)).outline()))
+                .query((rs, i) -> outlines.put(rs.getObject("course_id", UUID.class), snapshot(rs.getObject("id", UUID.class), rs.getObject("course_id", UUID.class), langOf.apply(rs.getObject("course_id", UUID.class))).outline()))
                 .list();
         return outlines;
     }
 
     /** @return rỗng nếu bài học không có trong bản xuất bản mới nhất */
     public Optional<DeliveredLesson> deliver(UUID centerId, UUID courseId, UUID lessonId) {
-        Optional<Snapshot> snapshot = latest(centerId, courseId);
+        return deliver(centerId, courseId, lessonId, null);
+    }
+
+    public Optional<DeliveredLesson> deliver(UUID centerId, UUID courseId, UUID lessonId, String lang) {
+        Optional<Snapshot> snapshot = latest(centerId, courseId, lang);
         if (snapshot.isEmpty()) {
             return Optional.empty();
         }
@@ -198,7 +238,12 @@ public class PublishedCourses {
      * @throws com.moovpark.moovapp.shared.error.ApiException 400 {@code ANSWER_INVALID}
      */
     public Optional<Scored> score(UUID centerId, UUID courseId, UUID activityId, JsonNode answer) {
-        Optional<Snapshot> snapshot = latest(centerId, courseId);
+        return score(centerId, courseId, activityId, answer, null);
+    }
+
+    /** Như {@link #score}, theo bản ngôn ngữ {@code lang} em đang học: đáp án điền từ đổi theo ngôn ngữ, nên chấm đúng bản đã phát. */
+    public Optional<Scored> score(UUID centerId, UUID courseId, UUID activityId, JsonNode answer, String lang) {
+        Optional<Snapshot> snapshot = latest(centerId, courseId, lang);
         PublishedActivity activity = snapshot.map(s -> s.activities().get(activityId)).orElse(null);
         if (activity == null) {
             return Optional.empty();
@@ -253,7 +298,11 @@ public class PublishedCourses {
 
     /** @return rỗng nếu bài tập không có trong bản xuất bản mới nhất của khoá */
     public Optional<HintContext> hintContext(UUID centerId, UUID courseId, UUID activityId, JsonNode studentAnswer) {
-        Optional<Snapshot> snapshot = latest(centerId, courseId);
+        return hintContext(centerId, courseId, activityId, studentAnswer, null);
+    }
+
+    public Optional<HintContext> hintContext(UUID centerId, UUID courseId, UUID activityId, JsonNode studentAnswer, String lang) {
+        Optional<Snapshot> snapshot = latest(centerId, courseId, lang);
         PublishedActivity activity = snapshot.map(s -> s.activities().get(activityId)).orElse(null);
         if (activity == null) {
             return Optional.empty();
@@ -281,7 +330,11 @@ public class PublishedCourses {
 
     /** @return rỗng nếu bài tập không có trong bản xuất bản mới nhất, hoặc không phải bài CODE_TEXT */
     public Optional<CodeDebugContext> codeDebugContext(UUID centerId, UUID courseId, UUID activityId) {
-        PublishedActivity activity = latest(centerId, courseId).map(s -> s.activities().get(activityId)).orElse(null);
+        return codeDebugContext(centerId, courseId, activityId, null);
+    }
+
+    public Optional<CodeDebugContext> codeDebugContext(UUID centerId, UUID courseId, UUID activityId, String lang) {
+        PublishedActivity activity = latest(centerId, courseId, lang).map(s -> s.activities().get(activityId)).orElse(null);
         if (activity == null || !(activity.content() instanceof ActivityContent.CodeText code)) {
             return Optional.empty();
         }
@@ -313,7 +366,11 @@ public class PublishedCourses {
 
     /** @return rỗng nếu bài tập không có trong bản xuất bản mới nhất, hoặc không phải bài APP_BUILDER */
     public Optional<AppBuilderContext> appBuilderContext(UUID centerId, UUID courseId, UUID activityId) {
-        PublishedActivity activity = latest(centerId, courseId).map(s -> s.activities().get(activityId)).orElse(null);
+        return appBuilderContext(centerId, courseId, activityId, null);
+    }
+
+    public Optional<AppBuilderContext> appBuilderContext(UUID centerId, UUID courseId, UUID activityId, String lang) {
+        PublishedActivity activity = latest(centerId, courseId, lang).map(s -> s.activities().get(activityId)).orElse(null);
         if (activity == null || !(activity.content() instanceof ActivityContent.AppBuilder app)) {
             return Optional.empty();
         }
@@ -331,12 +388,20 @@ public class PublishedCourses {
 
     /** Các câu của bài luyện nói theo bản xuất bản MỚI NHẤT (bài học thường). Rỗng nếu không có bài, hoặc không phải bài SPEAKING. */
     public Optional<SpeakingContext> speakingContext(UUID centerId, UUID courseId, UUID activityId) {
-        return latest(centerId, courseId).flatMap(s -> speaking(s, activityId));
+        return speakingContext(centerId, courseId, activityId, null);
+    }
+
+    public Optional<SpeakingContext> speakingContext(UUID centerId, UUID courseId, UUID activityId, String lang) {
+        return latest(centerId, courseId, lang).flatMap(s -> speaking(s, activityId));
     }
 
     /** Như {@link #speakingContext} theo một bản đã biết (lần thi giữ {@code version_id}: câu hỏi của đề không đổi giữa lúc thi). */
     public Optional<SpeakingContext> speakingContextAt(UUID versionId, UUID courseId, UUID activityId) {
-        return speaking(snapshot(versionId, courseId), activityId);
+        return speakingContextAt(versionId, courseId, activityId, null);
+    }
+
+    public Optional<SpeakingContext> speakingContextAt(UUID versionId, UUID courseId, UUID activityId, String lang) {
+        return speaking(snapshot(versionId, courseId, lang), activityId);
     }
 
     private static Optional<SpeakingContext> speaking(Snapshot snapshot, UUID activityId) {
@@ -413,7 +478,11 @@ public class PublishedCourses {
 
     /** Rỗng nếu khoá chưa xuất bản, không thuộc trung tâm này, hoặc bài học không phải đề thi. */
     public Optional<ExamHead> latestExam(UUID centerId, UUID courseId, UUID lessonId) {
-        return latest(centerId, courseId).flatMap(snapshot -> examLesson(snapshot, lessonId)
+        return latestExam(centerId, courseId, lessonId, null);
+    }
+
+    public Optional<ExamHead> latestExam(UUID centerId, UUID courseId, UUID lessonId, String lang) {
+        return latest(centerId, courseId, lang).flatMap(snapshot -> examLesson(snapshot, lessonId)
                 .map(lesson -> new ExamHead(snapshot.versionId(), lesson.title(), lesson.timeLimitMinutes(), lesson.examConfig() == null ? ExamConfig.NONE : lesson.examConfig())));
     }
 
@@ -422,7 +491,12 @@ public class PublishedCourses {
      * thuộc học sinh và trung tâm: {@code versionId} đến từ dòng {@code exam_attempts}, không từ client.
      */
     public Optional<DeliveredExam> deliverExam(UUID versionId, UUID courseId, UUID lessonId) {
-        Snapshot snapshot = snapshot(versionId, courseId);
+        return deliverExam(versionId, courseId, lessonId, null);
+    }
+
+    /** Như {@link #deliverExam}, chữ ở ngôn ngữ {@code lang} (chốt vào lần thi lúc bắt đầu). */
+    public Optional<DeliveredExam> deliverExam(UUID versionId, UUID courseId, UUID lessonId, String lang) {
+        Snapshot snapshot = snapshot(versionId, courseId, lang);
         return examLesson(snapshot, lessonId).map(lesson -> {
             List<ActivityDelivery.Source> sources = lesson.activities().stream().map(a -> snapshot.activities().get(a.id()))
                     .map(a -> new ActivityDelivery.Source(snapshot.versionId(), a.id(), a.type().name(), a.title(), a.points(), a.content())).toList();
@@ -438,7 +512,11 @@ public class PublishedCourses {
      * @throws ApiException 404 {@code ACTIVITY_NOT_FOUND}, 400 {@code ANSWER_INVALID}
      */
     public void checkExamAnswer(UUID versionId, UUID courseId, UUID lessonId, UUID activityId, JsonNode answer) {
-        Snapshot snapshot = snapshot(versionId, courseId);
+        checkExamAnswer(versionId, courseId, lessonId, activityId, answer, null);
+    }
+
+    public void checkExamAnswer(UUID versionId, UUID courseId, UUID lessonId, UUID activityId, JsonNode answer, String lang) {
+        Snapshot snapshot = snapshot(versionId, courseId, lang);
         PublishedActivity activity = examLesson(snapshot, lessonId).flatMap(lesson -> lesson.activities().stream().filter(a -> a.id().equals(activityId)).findFirst())
                 .map(a -> snapshot.activities().get(a.id()))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập trong đề thi."));
@@ -450,7 +528,11 @@ public class PublishedCourses {
      * xảy ra khi code chấm đổi giữa lúc lưu và lúc nộp) được tính như chưa làm, không làm hỏng cả lần nộp.
      */
     public List<ExamScore> scoreExam(UUID versionId, UUID courseId, UUID lessonId, Map<UUID, JsonNode> answers) {
-        Snapshot snapshot = snapshot(versionId, courseId);
+        return scoreExam(versionId, courseId, lessonId, answers, null);
+    }
+
+    public List<ExamScore> scoreExam(UUID versionId, UUID courseId, UUID lessonId, Map<UUID, JsonNode> answers, String lang) {
+        Snapshot snapshot = snapshot(versionId, courseId, lang);
         LessonOutline lesson = examLesson(snapshot, lessonId).orElseThrow(() -> new IllegalStateException("Bản " + versionId + " không có đề thi " + lessonId));
         List<ExamScore> scores = new ArrayList<>();
         for (ActivityOutline outline : lesson.activities()) {
@@ -476,7 +558,11 @@ public class PublishedCourses {
 
     /** Đề thi (bản xuất bản mới nhất) của một khoá trung tâm này: danh sách đề của học sinh (U16). Rỗng nếu khoá chưa xuất bản hay không có đề. */
     public List<ExamListing> examListings(UUID centerId, UUID courseId) {
-        return latest(centerId, courseId).map(snapshot -> snapshot.outline().modules().stream().flatMap(m -> m.lessons().stream())
+        return examListings(centerId, courseId, null);
+    }
+
+    public List<ExamListing> examListings(UUID centerId, UUID courseId, String lang) {
+        return latest(centerId, courseId, lang).map(snapshot -> snapshot.outline().modules().stream().flatMap(m -> m.lessons().stream())
                 .filter(l -> "EXAM".equals(l.kind()) && l.timeLimitMinutes() != null)
                 .map(l -> new ExamListing(courseId, snapshot.outline().title(), l.id(), l.title(), l.timeLimitMinutes(), l.examConfig() == null ? ExamConfig.NONE : l.examConfig(),
                         l.activities().stream().map(a -> snapshot.activities().get(a.id()).section()).filter(java.util.Objects::nonNull).distinct().toList())).toList()).orElse(List.of());
@@ -484,12 +570,12 @@ public class PublishedCourses {
 
     /** Cấu hình của đúng bản {@code versionId} (đã lưu lúc bắt đầu thi): thang điểm không đổi giữa chừng khi giáo viên xuất bản lại. */
     public ExamConfig examConfig(UUID versionId, UUID courseId, UUID lessonId) {
-        return examLesson(snapshot(versionId, courseId), lessonId).map(l -> l.examConfig() == null ? ExamConfig.NONE : l.examConfig()).orElse(ExamConfig.NONE);
+        return examLesson(snapshot(versionId, courseId, null), lessonId).map(l -> l.examConfig() == null ? ExamConfig.NONE : l.examConfig()).orElse(ExamConfig.NONE);
     }
 
     /** Phần (kỹ năng) của từng bài tập trong đề của bản {@code versionId}; bài không đặt phần vắng trong kết quả. */
     public Map<UUID, String> examSections(UUID versionId, UUID courseId, UUID lessonId) {
-        Snapshot snapshot = snapshot(versionId, courseId);
+        Snapshot snapshot = snapshot(versionId, courseId, null);
         Map<UUID, String> sections = new LinkedHashMap<>();
         examLesson(snapshot, lessonId).ifPresent(l -> l.activities().forEach(a -> {
             String section = snapshot.activities().get(a.id()).section();
@@ -502,7 +588,11 @@ public class PublishedCourses {
 
     /** Đề bài của một bài tập trong đề (đã bỏ đáp án), để giáo viên đọc cạnh bài viết của học sinh khi chấm (B25). */
     public Optional<ExamActivity> examActivity(UUID versionId, UUID courseId, UUID lessonId, UUID activityId) {
-        return deliverExam(versionId, courseId, lessonId).flatMap(exam -> exam.activities().stream().filter(a -> a.id().equals(activityId)).findFirst());
+        return examActivity(versionId, courseId, lessonId, activityId, null);
+    }
+
+    public Optional<ExamActivity> examActivity(UUID versionId, UUID courseId, UUID lessonId, UUID activityId, String lang) {
+        return deliverExam(versionId, courseId, lessonId, lang).flatMap(exam -> exam.activities().stream().filter(a -> a.id().equals(activityId)).findFirst());
     }
 
     private static Optional<LessonOutline> examLesson(Snapshot snapshot, UUID lessonId) {
@@ -522,7 +612,7 @@ public class PublishedCourses {
 
     // ── Đọc snapshot ──────────────────────────────────────────────────────────
 
-    private Optional<Snapshot> latest(UUID centerId, UUID courseId) {
+    private Optional<Snapshot> latest(UUID centerId, UUID courseId, String lang) {
         Optional<UUID> versionId = jdbc.sql("""
                         SELECT v.id FROM course_versions v JOIN courses c ON c.id = v.course_id AND c.removed_at IS NULL
                          WHERE v.course_id = :course
@@ -530,27 +620,28 @@ public class PublishedCourses {
                                 OR EXISTS (SELECT 1 FROM center_courses cc WHERE cc.center_id = :center AND cc.course_id = :course))
                          ORDER BY v.version DESC LIMIT 1""")
                 .param("course", courseId).param("center", centerId).query(UUID.class).optional();
-        return versionId.map(id -> snapshot(id, courseId));
+        return versionId.map(id -> snapshot(id, courseId, lang));
     }
 
-    /** Snapshot của một bản đã biết id: từ cache, hoặc parse một lần (khoá theo id bản, xem {@code loading}). */
-    private Snapshot snapshot(UUID id, UUID courseId) {
-        Snapshot cached = cache.get(id);
+    /** Snapshot của một bản đã biết id và ngôn ngữ: từ cache, hoặc parse một lần (khoá theo (bản, ngôn ngữ), xem {@code loading}). {@code lang} null là ngôn ngữ gốc. */
+    private Snapshot snapshot(UUID id, UUID courseId, String lang) {
+        Key key = new Key(id, lang == null ? "" : lang);
+        Snapshot cached = cache.get(key);
         if (cached != null) {
             return cached;
         }
-        synchronized (loading.computeIfAbsent(id, key -> new Object())) {
-            Snapshot again = cache.get(id);
+        synchronized (loading.computeIfAbsent(key, k -> new Object())) {
+            Snapshot again = cache.get(key);
             if (again != null) {
                 return again;
             }
-            Snapshot loaded = load(id, courseId);
-            cache.put(id, loaded);
+            Snapshot loaded = load(id, courseId, key.lang());
+            cache.put(key, loaded);
             return loaded;
         }
     }
 
-    private Snapshot load(UUID versionId, UUID courseId) {
+    private Snapshot load(UUID versionId, UUID courseId, String requested) {
         record Row(UUID centerId, int version, String snapshot) {
         }
         Row row = jdbc.sql("SELECT center_id, version, snapshot::text AS snapshot FROM course_versions WHERE id = :id").param("id", versionId)
@@ -561,6 +652,11 @@ public class PublishedCourses {
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Snapshot của bản " + versionId + " không phải JSON", e);
         }
+        // Khoá nhiều ngôn ngữ (schema 11): `languages` có ngôn ngữ gốc đầu tiên; chữ ở `texts.<ngôn ngữ>` của từng đối tượng thay chữ gốc khi có. Ngôn ngữ yêu cầu mà khoá
+        // không có (hay là ngôn ngữ gốc) thì dùng chữ gốc.
+        List<String> languages = new ArrayList<>();
+        root.path("languages").forEach(node -> languages.add(node.asText()));
+        String lang = !requested.isEmpty() && languages.indexOf(requested) > 0 ? requested : null;
         Map<UUID, PublishedActivity> activities = new HashMap<>();
         List<ModuleOutline> modules = new ArrayList<>();
         for (JsonNode module : root.path("modules")) {
@@ -574,10 +670,13 @@ public class PublishedCourses {
                     ActivityType type = ActivityType.valueOf(node.path("type").asText());
                     UUID id = UUID.fromString(node.path("id").asText());
                     int points = node.path("points").asInt();
-                    String title = node.path("title").asText();
+                    JsonNode translated = texts(node, lang);
+                    // Bản dịch (nếu có) thay cả tên lẫn nội dung: cùng khung với bài gốc nên điểm, loại, đáp án đúng không đổi.
+                    boolean useText = translated.path("content").isObject();
+                    String title = useText && translated.path("title").isTextual() ? translated.path("title").asText() : node.path("title").asText();
                     // Nội dung đã qua ActivityCodec lúc lưu; đọc lỗi ở đây là dữ liệu hỏng, không phải lỗi người dùng.
                     activities.put(id, new PublishedActivity(id, lessonId, lessonKind, type, title, points,
-                            node.path("section").isTextual() ? node.path("section").asText() : null, codec.read(type, node.path("content")),
+                            node.path("section").isTextual() ? node.path("section").asText() : null, codec.read(type, useText ? translated.path("content") : node.path("content")),
                             node.path("hintEnabled").asBoolean(false)));
                     outlines.add(new ActivityOutline(id, type.name(), title, points));
                 }
@@ -589,14 +688,25 @@ public class PublishedCourses {
                 } else if ("EXAM".equals(lessonKind)) {
                     timeLimit = settings.getInt("exam.default_minutes");
                 }
-                lessons.add(new LessonOutline(lessonId, lesson.path("title").asText(), lessonKind, timeLimit, List.copyOf(outlines), "EXAM".equals(lessonKind) ? examConfig(lesson) : null));
+                lessons.add(new LessonOutline(lessonId, textOr(texts(lesson, lang), "title", lesson.path("title").asText()), lessonKind, timeLimit, List.copyOf(outlines), "EXAM".equals(lessonKind) ? examConfig(lesson) : null));
             }
-            modules.add(new ModuleOutline(UUID.fromString(module.path("id").asText()), module.path("title").asText(), List.copyOf(lessons)));
+            modules.add(new ModuleOutline(UUID.fromString(module.path("id").asText()), textOr(texts(module, lang), "title", module.path("title").asText()), List.copyOf(lessons)));
         }
-        Outline outline = new Outline(courseId, row.version(), root.path("title").asText(),
-                root.path("description").isNull() ? null : root.path("description").asText(null),
-                root.path("world").isTextual() ? root.path("world").asText() : null, List.copyOf(modules));
+        JsonNode courseTexts = texts(root, lang);
+        String description = courseTexts.path("description").isTextual() ? courseTexts.path("description").asText() : root.path("description").isNull() ? null : root.path("description").asText(null);
+        Outline outline = new Outline(courseId, row.version(), textOr(courseTexts, "title", root.path("title").asText()), description,
+                root.path("world").isTextual() ? root.path("world").asText() : null, List.copyOf(modules), List.copyOf(languages),
+                lang != null ? lang : languages.isEmpty() ? null : languages.get(0));
         return new Snapshot(versionId, row.centerId(), row.version(), outline, Map.copyOf(activities));
+    }
+
+    /** Bản chữ của một đối tượng trong snapshot ở ngôn ngữ {@code lang}; rỗng nếu không có (hay {@code lang} null). */
+    private static JsonNode texts(JsonNode node, String lang) {
+        return lang == null ? com.fasterxml.jackson.databind.node.MissingNode.getInstance() : node.path("texts").path(lang);
+    }
+
+    private static String textOr(JsonNode texts, String field, String fallback) {
+        return texts.path(field).isTextual() && !texts.path(field).asText().isBlank() ? texts.path(field).asText() : fallback;
     }
 
     /** Cấu hình đề thi từ snapshot (schema 8). Bản cũ không có các trường này: đề một đồng hồ chung, không thang điểm. */

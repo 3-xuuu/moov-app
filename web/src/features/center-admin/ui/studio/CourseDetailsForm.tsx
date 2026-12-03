@@ -3,7 +3,9 @@
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/shared/ui/Button';
+import { subjectOf, type CourseSubject } from '@/shared/courseSubjects';
 import { TextField } from '@/shared/ui/TextField';
+import { SubjectPicker } from '../SubjectPicker';
 import type { CourseTree } from './courseTree';
 
 const TITLE_MAX = 200;
@@ -13,7 +15,7 @@ const LEVELS_MAX = 6;
 const LEVEL_LENGTH = 20;
 const LANGUAGES = ['en', 'vi'] as const;
 
-export type CourseDetails = { title: string; description: string; teachingLanguage: string; levels: string[] };
+export type CourseDetails = { title: string; description: string; teachingLanguage: string; subject: CourseSubject; levels: string[] };
 
 /**
  * Tên, mô tả, ngôn ngữ dạy và cấp độ hiển thị của khoá (Figma V6-02). Lưu một lần bằng nút Lưu; thế giới của khoá chọn riêng và lưu
@@ -22,6 +24,7 @@ export type CourseDetails = { title: string; description: string; teachingLangua
 export function CourseDetailsForm({ tree, pending, onSave }: { tree: CourseTree; pending: boolean; onSave: (details: CourseDetails) => void }) {
   const t = useTranslations('centerAdmin.studio');
   const [language, setLanguage] = useState(tree.teachingLanguage ?? 'en');
+  const [subject, setSubject] = useState<CourseSubject>(subjectOf(tree.subject));
   const [levels, setLevels] = useState<string[]>(tree.levels ?? []);
   const [draft, setDraft] = useState('');
   const [levelError, setLevelError] = useState<string | null>(null);
@@ -51,7 +54,7 @@ export function CourseDetailsForm({ tree, pending, onSave }: { tree: CourseTree;
     // Nhãn đang gõ dở mà chưa bấm Thêm vẫn được lưu, thay vì lặng lẽ mất.
     const next = withDraft();
     if (!next) return;
-    onSave({ title: String(form.get('title')).trim(), description: String(form.get('description')), teachingLanguage: language, levels: next });
+    onSave({ title: String(form.get('title')).trim(), description: String(form.get('description')), teachingLanguage: language, subject, levels: next });
   }
 
   return (
@@ -69,6 +72,10 @@ export function CourseDetailsForm({ tree, pending, onSave }: { tree: CourseTree;
           rows={3}
           className="block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent-track"
         />
+      </div>
+
+      <div className="mt-4">
+        <SubjectPicker value={subject} onChange={setSubject} />
       </div>
 
       <fieldset className="mt-4 min-w-0">

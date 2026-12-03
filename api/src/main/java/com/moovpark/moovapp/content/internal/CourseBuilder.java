@@ -39,11 +39,11 @@ public class CourseBuilder {
      */
     @Transactional
     public UUID build(UUID centerId, UUID staffId, StudioDrafts.CourseDraft draft) {
-        UUID courseId = courses.create(centerId, draft.title(), staffId).id();
+        UUID courseId = courses.create(centerId, draft.title(), staffId, draft.subject(), draft.teachingLanguage()).id();
         jdbc.sql("""
-                        UPDATE courses SET description = :description, teaching_language = :language, levels = CAST(:levels AS text[]), world = COALESCE(:world, world)
+                        UPDATE courses SET description = :description, levels = CAST(:levels AS text[]), world = COALESCE(:world, world)
                          WHERE id = :id""")
-                .param("description", draft.description()).param("language", draft.teachingLanguage()).param("levels", draft.levels().toArray(String[]::new))
+                .param("description", draft.description()).param("levels", draft.levels().toArray(String[]::new))
                 .param("world", draft.world()).param("id", courseId).update();
         for (StudioDrafts.ModuleDraft module : draft.modules()) {
             List<CourseTreeService.ModuleNode> modules = tree.addModule(centerId, courseId, module.title()).modules();

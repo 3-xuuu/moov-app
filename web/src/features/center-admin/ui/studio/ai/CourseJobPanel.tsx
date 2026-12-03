@@ -8,7 +8,8 @@ import { Notice } from '@/shared/ui/Notice';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { useApplyCourse, type CourseJob, type JobItem } from './aiCourse';
+import { useLeaveGuard } from '@/shared/useLeaveGuard';
+import { cancelAiJob, useApplyCourse, useCancelJob, type CourseJob, type JobItem } from './aiCourse';
 
 const TONE = { PENDING: 'neutral', DONE: 'positive', KEPT: 'accent', FAILED: 'negative' } as const;
 
@@ -17,10 +18,11 @@ const TONE = { PENDING: 'neutral', DONE: 'positive', KEPT: 'accent', FAILED: 'ne
  * (theo `job.kind`). Các bài nhóm theo chương và bài học của `job.structure`. Khoá đã tạo thì thay nút bằng link mở khoá (tải lại trang sau khi
  * tạo vẫn đúng: `courseId` do api trả). Bấm "Tạo khoá" lặp lại không tạo hai khoá: api trả đúng khoá cũ.
  */
-export function CourseJobPanel({ job, onRestart, restartLabel }: { job: CourseJob; onRestart?: () => void; restartLabel?: string }) {
+export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job: CourseJob; onRestart?: () => void; restartLabel?: string; /** Nơi mở kết quả đã áp dụng; mặc định là khoá của job (job dịch ghi vào chính khoá gốc nên màn dịch đưa tới bản dịch). */ openHref?: string }) {
   const t = useTranslations('centerAdmin.aiCourse.job');
   const tType = useTranslations('centerAdmin.activityType');
   const tJob = useTranslations('centerAdmin.aiGenerate.jobError');
+  const tLeave = useTranslations('centerAdmin.aiLeave');
   const errorText = useErrorMessage();
   const router = useRouter();
   const apply = useApplyCourse(job.id);
@@ -28,10 +30,13 @@ export function CourseJobPanel({ job, onRestart, restartLabel }: { job: CourseJo
   const running = job.status === 'PENDING' || job.status === 'RUNNING';
   const kept = job.items.filter((item) => item.status === 'KEPT').length;
   const failure = job.status === 'FAILED' ? (job.errorCode ?? 'FAILED') : null;
+  const stop = useCancelJob(job.id);
+  // AI đang chạy thì không được rời trang: hỏi lại, và rời thì dừng job (không để AI chạy tiếp tốn tiền mà không ai nhận kết quả).
+  useLeaveGuard(running, tLeave('warning'), () => cancelAiJob(job.id));
 
   async function create() {
     const result = await apply.mutateAsync();
-    router.push(`/admin/courses/${result.courseId}`);
+    router.push(openHref ?? `/admin/courses/${result.courseId}`);
   }
 
   const modules = job.structure?.modules ?? [];
@@ -55,6 +60,11 @@ export function CourseJobPanel({ job, onRestart, restartLabel }: { job: CourseJo
             <ProgressBar done={job.done} total={job.total} label={t('progress')} trackClass="h-2 bg-surface" />
           </div>
           <p className="mt-2 text-xs">{t('stay')}</p>
+          <div className="mt-3">
+            <Button pending={stop.isPending} onClick={() => stop.mutate()}>
+              {t('stop')}
+            </Button>
+          </div>
         </div>
       ) : null}
 
@@ -63,7 +73,7 @@ export function CourseJobPanel({ job, onRestart, restartLabel }: { job: CourseJo
       {job.status === 'DONE' ? (
         <>
           <Notice tone={job.failed > 0 ? 'warning' : 'success'}>
-            {job.courseId ? t('applied') : t(`done.${kind}`, { done: job.done, total: job.total })}
+            {job.courseId ? t(`applied.${kind}`) : t(`done.${kind}`, { done: job.done, total: job.total })}
             {job.failed > 0 ? <span className="mt-1 block">{t(`someFailed.${kind}`, { n: job.failed })}</span> : null}
           </Notice>
           {kind === 'TRANSLATE' && kept > 0 ? <Notice tone="info">{t('kept', { n: kept })}</Notice> : null}
@@ -103,7 +113,7 @@ export function CourseJobPanel({ job, onRestart, restartLabel }: { job: CourseJo
 
       <div className="flex flex-wrap items-center gap-3">
         {job.status === 'DONE' && job.courseId ? (
-          <Link href={`/admin/courses/${job.courseId}`} className={`inline-flex h-10 items-center justify-center rounded-[var(--radius-control)] px-4 text-sm font-medium ${SECONDARY_BUTTON}`}>
+          <Link href={openHref ?? `/admin/courses/${job.courseId}`} className={`inline-flex h-10 items-center justify-center rounded-[var(--radius-control)] px-4 text-sm font-medium ${SECONDARY_BUTTON}`}>
             {t('open')}
           </Link>
         ) : null}

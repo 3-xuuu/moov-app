@@ -13,7 +13,7 @@ import java.util.UUID;
 public interface CourseTemplates {
 
     /** @param outline {@code title, description, modules[].lessons[] {title, objective, plan[] {type, topic}}}, đã qua {@link CourseOutlines#normalize} */
-    record Template(UUID id, String title, String world, String teachingLanguage, List<String> levels, JsonNode outline) {
+    record Template(UUID id, String title, String world, String teachingLanguage, String subject, List<String> levels, JsonNode outline) {
     }
 
     /** Rỗng nếu mẫu không có hay chưa xuất bản (mẫu ẩn là như không tồn tại). */

@@ -91,6 +91,26 @@ class HttpAiGatewayTest {
     }
 
     @Test
+    void loneTextsGoToTheTextsEndpointWithTheirKeysAndComeBackClippedInOrderAndAMismatchedKeyIsABadResponse() throws Exception {
+        reply.set("{\"translations\":[{\"key\":\"course\",\"text\":\"  English for kids  \"},{\"key\":\"m:1\",\"text\":\"A very long chapter title\"}],\"cached\":false}");
+        List<AiGateway.TranslatedText> out = gateway().translateTexts(UUID.randomUUID(), "en", List.of(new AiGateway.TextItem("course", "Tiếng Anh cho bé", 200), new AiGateway.TextItem("m:1", "Chương một", 10)));
+        assertThat(seenPath.get()).isEqualTo("/api/moov-app/texts/translate");
+        JsonNode sent = json.readTree(new String(seenBody.get(), StandardCharsets.UTF_8));
+        assertThat(sent.path("target_language").asText()).isEqualTo("en");
+        assertThat(sent.path("texts").get(1).path("key").asText()).isEqualTo("m:1");
+        assertThat(sent.path("texts").get(1).path("max").asInt()).isEqualTo(10);
+        assertThat(sent.has("root_id")).isFalse();
+        assertThat(out.get(0)).isEqualTo(new AiGateway.TranslatedText("course", "English for kids"));
+        assertThat(out.get(1).text()).as("cắt theo trần của ô").hasSize(10);
+        // Key lệch hay thiếu ô: phản hồi hỏng, không ghép nhầm chữ vào chương khác.
+        reply.set("{\"translations\":[{\"key\":\"m:2\",\"text\":\"x\"}]}");
+        assertThatThrownBy(() -> gateway().translateTexts(UUID.randomUUID(), "en", List.of(new AiGateway.TextItem("m:1", "Chương", 200)))).isInstanceOfSatisfying(AiGatewayException.class,
+                e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
+        reply.set("{\"translations\":[]}");
+        assertThatThrownBy(() -> gateway().translateTexts(UUID.randomUUID(), "en", List.of(new AiGateway.TextItem("m:1", "Chương", 200)))).isInstanceOf(AiGatewayException.class);
+    }
+
+    @Test
     void aHintGoesToTheAiServiceEndpointWithTheWholeActivityAndTheAnswerInItsShape() throws Exception {
         reply.set("{\"hint\":\"  Nhớ chia động từ nhé.  \",\"hint_level\":2,\"cached\":false}");
         UUID request = UUID.randomUUID();

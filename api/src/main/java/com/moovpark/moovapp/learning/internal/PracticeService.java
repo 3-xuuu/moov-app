@@ -2,6 +2,7 @@ package com.moovpark.moovapp.learning.internal;
 
 import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.learning.StudentLanguages;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
@@ -39,8 +40,10 @@ class PracticeService {
     private final JdbcClient jdbc;
     private final StudentEnrollments enrollments;
     private final PublishedCourses published;
+    private final StudentLanguages languages;
 
-    PracticeService(JdbcClient jdbc, StudentEnrollments enrollments, PublishedCourses published) {
+    PracticeService(JdbcClient jdbc, StudentEnrollments enrollments, PublishedCourses published, StudentLanguages languages) {
+        this.languages = languages;
         this.jdbc = jdbc;
         this.enrollments = enrollments;
         this.published = published;
@@ -51,7 +54,7 @@ class PracticeService {
     Practice list(UUID studentId, UUID centerId, String type) {
         Instant now = Instant.now();
         List<StudentEnrollments.Entitlement> active = enrollments.list(studentId, centerId).stream().filter(entitlement -> entitlement.activeAt(now)).toList();
-        Map<UUID, PublishedCourses.Outline> outlines = published.outlines(centerId, active.stream().map(StudentEnrollments.Entitlement::courseId).toList());
+        Map<UUID, PublishedCourses.Outline> outlines = languages.outlines(centerId, studentId, active.stream().map(StudentEnrollments.Entitlement::courseId).toList(), LearningService.chosenLanguages(active));
         Set<UUID> done = new HashSet<>(jdbc.sql("SELECT activity_id FROM activity_progress WHERE student_id = :student AND center_id = :center")
                 .param("student", studentId).param("center", centerId).query(UUID.class).list());
 

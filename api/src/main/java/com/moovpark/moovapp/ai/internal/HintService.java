@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.moovpark.moovapp.aicredit.AiWallets;
 import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.learning.StudentLanguages;
 import com.moovpark.moovapp.learning.StudentAttempts;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.error.ApiException;
@@ -28,6 +29,7 @@ class HintService {
     private final AiGateway gateway;
     private final AiRequestStore store;
     private final StudentEnrollments enrollments;
+    private final StudentLanguages languages;
     private final PublishedCourses published;
     private final StudentAttempts attempts;
     private final PlatformSettings settings;
@@ -35,7 +37,8 @@ class HintService {
     private final ObjectMapper json;
 
     HintService(AiPipeline pipeline, AiGateway gateway, AiRequestStore store, StudentEnrollments enrollments, PublishedCourses published, StudentAttempts attempts,
-                PlatformSettings settings, AiWallets wallets, ObjectMapper json) {
+                PlatformSettings settings, AiWallets wallets, ObjectMapper json, StudentLanguages languages) {
+        this.languages = languages;
         this.pipeline = pipeline;
         this.gateway = gateway;
         this.store = store;
@@ -70,8 +73,8 @@ class HintService {
 
     /** Các gợi ý em đã nhận cho bài này (app dựng lại bảng gợi ý khi làm lại bài hay mở lại bài) và số bước còn lại. Không gọi AI, không trừ credit. */
     AiStudentController.AiHintsGivenView given(UUID studentId, UUID centerId, UUID courseId, UUID activityId) {
-        enrollments.find(studentId, centerId, courseId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học."));
-        published.hintContext(centerId, courseId, activityId, null).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."));
+        StudentEnrollments.Entitlement owned = enrollments.find(studentId, centerId, courseId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học."));
+        published.hintContext(centerId, courseId, activityId, null, languages.of(centerId, studentId, courseId, owned.language())).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."));
         List<String> hints = store.previousHints(studentId, centerId, activityId);
         return new AiStudentController.AiHintsGivenView(hints, Math.max(0, settings.getInt("ai.hint_max_steps") - hints.size()));
     }
@@ -84,7 +87,7 @@ class HintService {
             throw new ApiException(HttpStatus.FORBIDDEN, "ENROLLMENT_EXPIRED", "Khoá học đã hết hạn. Nhập mã mới để học tiếp.");
         }
         StudentAttempts.LastAttempt last = attempts.last(studentId, centerId, activityId).orElse(null);
-        PublishedCourses.HintContext context = published.hintContext(centerId, courseId, activityId, last == null ? null : last.answer())
+        PublishedCourses.HintContext context = published.hintContext(centerId, courseId, activityId, last == null ? null : last.answer(), languages.of(centerId, studentId, courseId, entitlement.language()))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."));
         if (!context.hintAvailable()) {
             throw new ApiException(HttpStatus.CONFLICT, "HINT_NOT_AVAILABLE", "Bài này không có gợi ý.");
@@ -112,7 +115,7 @@ class HintService {
             public Prepared prepare() {
                 // Đọc lại sau các cổng: ngữ cảnh (kèm đáp án đúng, câu trả lời của em) chỉ đi từ đây tới AI, không ra khỏi server.
                 StudentAttempts.LastAttempt last = attempts.last(studentId, centerId, activityId).orElse(null);
-                PublishedCourses.HintContext context = published.hintContext(centerId, courseId, activityId, last == null ? null : last.answer())
+                PublishedCourses.HintContext context = published.hintContext(centerId, courseId, activityId, last == null ? null : last.answer(), languages.of(centerId, studentId, courseId))
                         .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."));
                 if (last == null) {
                     throw new ApiException(HttpStatus.CONFLICT, "HINT_NEEDS_WRONG_ATTEMPT", "Em hãy thử làm bài trước. Gợi ý chỉ có khi em làm chưa đúng.");

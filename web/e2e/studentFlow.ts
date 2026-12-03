@@ -6,7 +6,7 @@ import { ownerOfNewCenter, unique } from './helpers';
  * Trung tâm mới, một khoá 1 chặng 1 bài `questions` câu trắc nghiệm (đáp án đúng luôn là "Blue"), một học sinh đã kích hoạt mã và
  * đăng nhập. Dùng chung cho các e2e của app học sinh cần "một em đã có khoá".
  */
-export async function studentWithCourse(page: Page, browser: Browser, questions = 5, withFlashcards = false, withHints = false, withSpeaking = false, withCodeGrid = false, withIelts = false, withCodeText: 'PYTHON' | 'JAVASCRIPT' | false = false, withAppBuilder = false, world: string | null = null, extraModules = 0) {
+export async function studentWithCourse(page: Page, browser: Browser, questions = 5, withFlashcards = false, withHints = false, withSpeaking = false, withCodeGrid = false, withIelts = false, withCodeText: 'PYTHON' | 'JAVASCRIPT' | false = false, withAppBuilder = false, world: string | null = null, extraModules = 0, withVietnamese = false) {
   const center = await ownerOfNewCenter(page);
   grantCredits(center.slug, 10);
   const origin = new URL(page.url()).origin;
@@ -153,6 +153,22 @@ export async function studentWithCourse(page: Page, browser: Browser, questions 
       title: `Extra question ${m}`,
       content: { prompt: [{ type: 'TEXT', markdown: 'Pick blue' }], options: [{ id: 'a', text: 'Blue', correct: true }, { id: 'b', text: 'Green' }] },
     });
+  }
+  if (withVietnamese) {
+    // Khoá nhiều ngôn ngữ (V83): thêm tiếng Việt cho tên khoá và mọi câu hỏi (cùng khung: id lựa chọn và đáp án đúng giữ nguyên).
+    await post(`/courses/${course.id}/languages`, { language: 'vi' });
+    const put = async (path: string, data: unknown) => {
+      const res = await page.request.put(`${origin}/api/admin${path}`, { headers: { Origin: origin }, data });
+      expect(res.ok(), `${path}: ${res.status()} ${await res.text()}`).toBeTruthy();
+    };
+    await put(`/courses/${course.id}/texts/vi`, { title: 'Cambridge Movers bản Việt' });
+    const full = await (await page.request.get(`${origin}/api/admin/courses/${course.id}`)).json();
+    for (const [index, activity] of (full.modules[0].lessons[0].activities as { id: string }[]).entries()) {
+      await put(`/courses/${course.id}/activities/${activity.id}/texts/vi`, {
+        title: `Câu hỏi ${index + 1}`,
+        content: { prompt: [{ type: 'TEXT', markdown: `Chọn màu xanh (${index + 1})` }], options: [{ id: 'a', text: 'Xanh dương', correct: true }, { id: 'b', text: 'Xanh lá' }] },
+      });
+    }
   }
   await post(`/courses/${course.id}/publish`, {});
   const batch = await page.request.post(`${origin}/api/admin/code-batches`, {

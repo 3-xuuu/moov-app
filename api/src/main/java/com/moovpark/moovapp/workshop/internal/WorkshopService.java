@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.learning.StudentLanguages;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.realtime.SseHub;
@@ -54,13 +55,15 @@ class WorkshopService {
     private final WorkshopStore store;
     private final PublishedCourses published;
     private final StudentEnrollments enrollments;
+    private final StudentLanguages languages;
     private final RateLimiter limiter;
     private final SseHub hub;
     private final ObjectMapper json;
     /** Kênh sang các kết nối đang xem (mỗi kết nối một mã người đăng ký ngẫu nhiên: cùng một em mở được nhiều máy chạy thử). */
     private final ConcurrentHashMap<String, Set<UUID>> viewers = new ConcurrentHashMap<>();
 
-    WorkshopService(WorkshopStore store, PublishedCourses published, StudentEnrollments enrollments, RateLimiter limiter, SseHub hub, ObjectMapper json) {
+    WorkshopService(WorkshopStore store, PublishedCourses published, StudentEnrollments enrollments, RateLimiter limiter, SseHub hub, ObjectMapper json, StudentLanguages languages) {
+        this.languages = languages;
         this.store = store;
         this.published = published;
         this.enrollments = enrollments;
@@ -79,7 +82,7 @@ class WorkshopService {
         if (!entitlement.activeAt(Instant.now())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "ENROLLMENT_EXPIRED", "Khoá học đã hết hạn. Nhập mã mới để học tiếp.");
         }
-        return published.appBuilderContext(centerId, courseId, activityId).filter(c -> !"EXAM".equals(c.lessonKind()))
+        return published.appBuilderContext(centerId, courseId, activityId, languages.of(centerId, studentId, courseId, entitlement.language())).filter(c -> !"EXAM".equals(c.lessonKind()))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài Xưởng App."));
     }
 

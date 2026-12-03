@@ -59,9 +59,12 @@ export function ActivityRunner({
   isLast,
   onNext,
   onResult,
+  language,
 }: {
   courseId: string;
   lessonId: string;
+  /** Ngôn ngữ chữ của bài đang làm (`LessonView.language`): gửi lại khi nộp để chấm đúng bản đã phát, dù em vừa đổi ngôn ngữ ở máy khác. */
+  language?: string;
   activity: ActivityView;
   isLast: boolean;
   onNext: () => void;
@@ -84,6 +87,7 @@ export function ActivityRunner({
       onNext={onNext}
       onRetry={() => setRound(round + 1)}
       onResult={onResult}
+      language={language}
     />
   );
 }
@@ -99,9 +103,11 @@ function Attempt({
   onNext,
   onRetry,
   onResult,
+  language,
 }: {
   courseId: string;
   lessonId: string;
+  language?: string;
   activityId: string;
   activity: Activity;
   points: number;
@@ -128,12 +134,12 @@ function Attempt({
     networkMode: 'always',
     mutationFn: (body: Answer) => {
       attemptId.current ??= crypto.randomUUID();
-      return api.post<AttemptResult>(`/api/student/courses/${courseId}/activities/${activityId}/attempts`, { clientAttemptId: attemptId.current, answer: body });
+      return api.post<AttemptResult>(`/api/student/courses/${courseId}/activities/${activityId}/attempts`, { clientAttemptId: attemptId.current, answer: body, language });
     },
     onError: (error, body) => {
       if (!(error instanceof ApiError) || error.code !== 'NETWORK' || !studentId || attemptId.current === null) return;
       const clientAttemptId = attemptId.current;
-      void queueAttempt(studentId, { clientAttemptId, courseId, activityId, answer: body }).then((stored) => {
+      void queueAttempt(studentId, { clientAttemptId, courseId, activityId, answer: body, language }).then((stored) => {
         // Kho ngoại tuyến bị chặn (trình duyệt riêng tư, hết chỗ): giữ lỗi để em bấm lại khi có mạng, như trước.
         if (!stored) return;
         attemptId.current = null;

@@ -11,6 +11,7 @@ import { planetImage, WORLD_MAP_THEME, worldOfCourse, type WorldInfo } from '@/s
 import { StatChips } from '../hub/HubTopBar';
 import { ArrowLeftIcon, HomeIcon, PlayIcon, Slashes } from '../hub/icons';
 import { CARD, FOCUS } from '../hub/styles';
+import { CourseLanguageSwitch, CourseLanguageToggle } from '../CourseLanguage';
 import { StudentError } from '../StudentError';
 import { useStudentMe } from '../useStudentMe';
 import { CoursePanel } from './CoursePanel';
@@ -131,6 +132,8 @@ function MapTopBar({ course, world, moduleLabel }: { course: CourseState; world:
   const tw = useTranslations('student.worlds');
   const done = course.lessonsDone ?? 0;
   const total = course.lessonsTotal ?? 0;
+  // Khoá nhiều ngôn ngữ (V84): ô đổi "Học bằng" ngay trên bản đồ, chỉ hiện khi khoá có từ hai ngôn ngữ.
+  const multi = (course.languages?.length ?? 0) >= 2 && !!course.language;
   return (
     <header className="sticky top-0 z-20 px-3 lg:fixed lg:inset-x-0 pt-[max(env(safe-area-inset-top),0.75rem)] sm:px-7 lg:pt-4">
       <div className="mx-auto hidden max-w-[1440px] items-start justify-between gap-4 lg:flex">
@@ -151,6 +154,11 @@ function MapTopBar({ course, world, moduleLabel }: { course: CourseState; world:
           </div>
         </div>
         <div className="flex items-center gap-2 rounded-2xl bg-white/85 p-1.5">
+          {multi ? (
+            <div className="w-[320px]">
+              <CourseLanguageSwitch courseId={course.courseId ?? ''} languages={course.languages ?? []} language={course.language ?? ''} compact />
+            </div>
+          ) : null}
           <StatChips />
         </div>
       </div>
@@ -166,6 +174,7 @@ function MapTopBar({ course, world, moduleLabel }: { course: CourseState; world:
             {done >= total && total > 0 ? t('goalHeaderReached', { goal: t(`goal.${world.slug}`) }) : t('goalHeader', { count: total - done, goal: t(`goal.${world.slug}`) })}
           </p>
         </div>
+        {multi ? <CourseLanguageToggle courseId={course.courseId ?? ''} languages={course.languages ?? []} language={course.language ?? ''} /> : null}
         <span className="num font-display text-[15px] font-bold text-site-ink">
           {done}/{total}
         </span>

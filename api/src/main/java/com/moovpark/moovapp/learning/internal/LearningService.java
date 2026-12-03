@@ -3,6 +3,7 @@ package com.moovpark.moovapp.learning.internal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.learning.StudentLanguages;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.error.ApiException;
@@ -29,9 +30,14 @@ import java.util.UUID;
 @Service
 class LearningService {
 
-    /** @param world thế giới của khoá (null: web tự chọn theo id khoá) */
+    /**
+     * @param world thế giới của khoá (null: web tự chọn theo id khoá)
+     * @param languages ngôn ngữ của khoá, ngôn ngữ gốc trước (V83); từ hai ngôn ngữ thì app cho em chọn
+     * @param language ngôn ngữ chữ đang phát cho em (V84)
+     * @param languageChosen em đã tự chọn ngôn ngữ cho khoá này (chưa chọn thì {@code language} là mặc định theo ngôn ngữ app)
+     */
     record CourseSummary(UUID courseId, String title, String description, String world, Instant accessEnd, boolean expired,
-                         int lessonsTotal, int lessonsDone, int activitiesTotal, int activitiesDone) {
+                         int lessonsTotal, int lessonsDone, int activitiesTotal, int activitiesDone, List<String> languages, String language, boolean languageChosen) {
     }
 
     record ActivityState(UUID id, String type, String title, int points, boolean done) {
@@ -45,14 +51,15 @@ class LearningService {
     }
 
     record CourseState(UUID courseId, String title, String description, String world, Instant accessEnd, int version,
-                       int lessonsTotal, int lessonsDone, int activitiesTotal, int activitiesDone, List<ModuleState> modules) {
+                       int lessonsTotal, int lessonsDone, int activitiesTotal, int activitiesDone, List<ModuleState> modules, List<String> languages, String language, boolean languageChosen) {
     }
 
     /** @param hintAvailable giáo viên đã bật Auto-Hint cho bài này (B18); em chỉ xin được gợi ý khi lần nộp gần nhất sai và AI đang bật */
     record ActivityView(UUID id, String type, String title, int points, JsonNode content, boolean done, boolean hintAvailable) {
     }
 
-    record LessonView(UUID id, String title, String kind, List<ActivityView> activities) {
+    /** @param language ngôn ngữ của chữ đang phát (V84): app gửi lại khi nộp bài để chấm đúng bản em đã làm, dù em vừa đổi ngôn ngữ ở máy khác */
+    record LessonView(UUID id, String title, String kind, List<ActivityView> activities, String language) {
     }
 
     /**
@@ -83,10 +90,12 @@ class LearningService {
     private final RateLimiter limiter;
     private final PlatformSettings settings;
     private final SpeakingScoreStore speaking;
+    private final StudentLanguages languages;
 
     LearningService(JdbcClient jdbc, StudentEnrollments enrollments, PublishedCourses published, AttemptStore attempts, RateLimiter limiter, PlatformSettings settings,
-                    SpeakingScoreStore speaking) {
+                    SpeakingScoreStore speaking, StudentLanguages languages) {
         this.speaking = speaking;
+        this.languages = languages;
         this.jdbc = jdbc;
         this.enrollments = enrollments;
         this.published = published;
@@ -100,7 +109,7 @@ class LearningService {
         Instant now = Instant.now();
         Set<UUID> done = doneActivities(studentId, centerId, null);
         List<StudentEnrollments.Entitlement> entitlements = enrollments.list(studentId, centerId);
-        Map<UUID, PublishedCourses.Outline> outlines = published.outlines(centerId, entitlements.stream().map(StudentEnrollments.Entitlement::courseId).toList());
+        Map<UUID, PublishedCourses.Outline> outlines = languages.outlines(centerId, studentId, entitlements.stream().map(StudentEnrollments.Entitlement::courseId).toList(), chosenLanguages(entitlements));
         return entitlements.stream()
                 .map(entitlement -> Optional.ofNullable(outlines.get(entitlement.courseId())).map(outline -> summary(outline, entitlement, done, now)))
                 .flatMap(Optional::stream)
@@ -109,7 +118,7 @@ class LearningService {
 
     CourseState course(UUID studentId, UUID centerId, UUID courseId) {
         StudentEnrollments.Entitlement entitlement = requireAccess(studentId, centerId, courseId);
-        PublishedCourses.Outline outline = published.outline(centerId, courseId).orElseThrow(LearningService::courseNotFound);
+        PublishedCourses.Outline outline = published.outline(centerId, courseId, languages.of(centerId, studentId, courseId, entitlement.language())).orElseThrow(LearningService::courseNotFound);
         Set<UUID> done = doneActivities(studentId, centerId, courseId);
         List<ModuleState> modules = outline.modules().stream().map(module -> new ModuleState(module.id(), module.title(),
                 module.lessons().stream().map(lesson -> {
@@ -119,29 +128,31 @@ class LearningService {
                 }).toList())).toList();
         CourseSummary totals = summary(outline, entitlement, done, Instant.now());
         return new CourseState(courseId, outline.title(), outline.description(), outline.world(), entitlement.accessEnd(), outline.version(),
-                totals.lessonsTotal(), totals.lessonsDone(), totals.activitiesTotal(), totals.activitiesDone(), modules);
+                totals.lessonsTotal(), totals.lessonsDone(), totals.activitiesTotal(), totals.activitiesDone(), modules, totals.languages(), totals.language(), totals.languageChosen());
     }
 
     LessonView lesson(UUID studentId, UUID centerId, UUID courseId, UUID lessonId) {
-        requireAccess(studentId, centerId, courseId);
-        PublishedCourses.DeliveredLesson lesson = published.deliver(centerId, courseId, lessonId)
+        StudentEnrollments.Entitlement entitlement = requireAccess(studentId, centerId, courseId);
+        StudentLanguages.Served served = languages.served(centerId, studentId, courseId, entitlement.language(), null);
+        PublishedCourses.DeliveredLesson lesson = published.deliver(centerId, courseId, lessonId, served.lang())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "LESSON_NOT_FOUND", "Không tìm thấy bài học."));
         Set<UUID> done = doneActivities(studentId, centerId, courseId);
         return new LessonView(lesson.id(), lesson.title(), lesson.kind(), lesson.activities().stream()
-                .map(a -> new ActivityView(a.id(), a.type(), a.title(), a.points(), a.content(), done.contains(a.id()), a.hintAvailable())).toList());
+                .map(a -> new ActivityView(a.id(), a.type(), a.title(), a.points(), a.content(), done.contains(a.id()), a.hintAvailable())).toList(), served.code());
     }
 
     /**
      * Không {@code @Transactional}: chấm điểm xong rồi mới mở transaction ngắn của {@link AttemptStore}.
      *
+     * @param language ngôn ngữ chữ app đã phát cho em lúc mở bài (tuỳ chọn): chấm theo đúng bản đó, vì đáp án điền từ đổi theo ngôn ngữ
      * @param activeMs thời gian app đo lúc em mở bài tập (B11); null là không đo. Server chặn trong [0, {@code learning.max_active_ms}]
      *                 vì số này do client đo, không tin được; chỉ lần nộp mới ghi, gửi lại không cộng
      *
      * @throws ApiException 404 {@code COURSE_NOT_FOUND}, 403 {@code ENROLLMENT_EXPIRED}, 404 {@code ACTIVITY_NOT_FOUND},
      *                      400 {@code ANSWER_INVALID}, 409 {@code ATTEMPT_ID_REUSED}, 429 {@code RATE_LIMITED}
      */
-    AttemptResult submit(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID clientAttemptId, JsonNode answer, Integer activeMs) {
-        requireAccess(studentId, centerId, courseId);
+    AttemptResult submit(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID clientAttemptId, JsonNode answer, Integer activeMs, String language) {
+        StudentEnrollments.Entitlement entitlement = requireAccess(studentId, centerId, courseId);
         // Lần gửi lại một lần nộp đã lưu trả đúng kết quả cũ, kể cả khi bài vừa bị xoá hoặc sửa trong lúc chờ: tìm TRƯỚC khi chấm.
         Optional<AttemptStore.Outcome> stored = attempts.findReplay(studentId, activityId, clientAttemptId);
         if (stored.isPresent()) {
@@ -152,7 +163,7 @@ class LearningService {
         if (answer == null || answer.toString().length() > MAX_CODE_ANSWER_CHARS) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ANSWER_INVALID", "Câu trả lời không hợp lệ: thiếu hoặc quá dài.");
         }
-        PublishedCourses.Scored scored = published.score(centerId, courseId, activityId, answer)
+        PublishedCourses.Scored scored = published.score(centerId, courseId, activityId, answer, languages.served(centerId, studentId, courseId, entitlement.language(), language).lang())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."));
         // Giới hạn chung 8 000 ký tự, trừ bài lập trình bằng chữ (mã và đầu ra các test) và Xưởng App (dự án): kiểm sau khi biết loại bài, và trước mọi ghi DB.
         if (answer.toString().length() > MAX_ANSWER_CHARS) {
@@ -212,8 +223,34 @@ class LearningService {
                 }
             }
         }
+        List<String> courseLanguages = outline.languages();
         return new CourseSummary(outline.courseId(), outline.title(), outline.description(), outline.world(), entitlement.accessEnd(), !entitlement.activeAt(now),
-                lessons, lessonsDone, activities, activitiesDone);
+                lessons, lessonsDone, activities, activitiesDone, courseLanguages, outline.language(), entitlement.language() != null && courseLanguages.contains(entitlement.language()));
+    }
+
+    /** Ngôn ngữ đã chọn theo khoá, cho {@link StudentLanguages#outlines}. */
+    static Map<UUID, String> chosenLanguages(List<StudentEnrollments.Entitlement> entitlements) {
+        Map<UUID, String> chosen = new java.util.HashMap<>();
+        entitlements.forEach(e -> {
+            if (e.language() != null) {
+                chosen.put(e.courseId(), e.language());
+            }
+        });
+        return chosen;
+    }
+
+    /**
+     * Em đổi ngôn ngữ học của một khoá (V84). Chỉ đổi chữ: mã, tiến độ, XP giữ nguyên (khoá theo id khoá và id bài). Hết hạn vẫn đổi được (chọn trước khi gia hạn).
+     *
+     * @throws ApiException 404 {@code COURSE_NOT_FOUND}, 400 {@code LANGUAGE_NOT_AVAILABLE}
+     */
+    CourseSummary setLanguage(UUID studentId, UUID centerId, UUID courseId, String language) {
+        enrollments.find(studentId, centerId, courseId).orElseThrow(LearningService::courseNotFound);
+        if (!published.languagesOf(centerId, courseId).contains(language)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "LANGUAGE_NOT_AVAILABLE", "Khoá này không có ngôn ngữ đó.");
+        }
+        enrollments.setLanguage(studentId, centerId, courseId, language);
+        return courses(studentId, centerId).stream().filter(c -> c.courseId().equals(courseId)).findFirst().orElseThrow(LearningService::courseNotFound);
     }
 
     private static ApiException courseNotFound() {

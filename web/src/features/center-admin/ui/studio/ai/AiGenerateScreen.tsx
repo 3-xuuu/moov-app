@@ -9,7 +9,10 @@ import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
+import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { findLesson, useCourseTree } from '../courseTree';
+import { subjectOf } from '@/shared/courseSubjects';
+import { cancelAiJob } from './aiCourse';
 import { aiTypesFor, FILE_ACCEPT, type ContentLanguage, isSupportedFile, summarize, useAiJob, useAiStatus, useOwnCourses, useSaveDrafts, useStartGenerate, type AiDraft, type AiType } from './aiGenerate';
 
 // Mã khoá, bài học đọc từ URL đi thẳng vào đường dẫn api: chỉ nhận dạng uuid, để `?course=../x` không đổi được đích của lệnh gọi.
@@ -30,6 +33,7 @@ const TEXTAREA =
 export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson }: { courseId?: string; lessonId?: string }) {
   const t = useTranslations('centerAdmin.aiGenerate');
   const tType = useTranslations('centerAdmin.activityType');
+  const tLeave = useTranslations('centerAdmin.aiLeave');
   const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
   const router = useRouter();
@@ -69,13 +73,19 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   const maxItems = status.data?.maxItems ?? 5;
   const lesson = tree.data ? findLesson(tree.data, lessonId)?.lesson : undefined;
   const exam = lesson?.kind === 'EXAM';
-  const lessonTypes = aiTypesFor(lesson?.kind);
+  const lessonTypes = aiTypesFor(lesson?.kind, subjectOf(tree.data?.subject));
   // Chỉ tính các dạng đang hiện cho loại bài học này: số đã chọn ở dạng bị ẩn (đổi sang bài học khác loại) không được chặn nút Tạo hay ăn vào trần.
   const total = lessonTypes.reduce((sum, type) => sum + counts[type], 0);
   const back = `/admin/courses/${courseId}/lessons/${lessonId}`;
   const hasInput = file != null || url.trim() !== '' || text.trim() !== '' || topic.trim() !== '' || instructions.trim() !== '';
   // `job.isPending` (có mã job, chưa có dữ liệu) cũng là đang chạy: nếu không, nút Tạo bài sáng lại trong lúc job mới chưa tải xong và bấm đúp ra 409.
   const running = start.isPending || (jobId != null && job.isPending) || job.data?.status === 'PENDING' || job.data?.status === 'RUNNING';
+  // AI đang sinh bài thì không được rời trang: hỏi lại, và rời thì dừng job. Rời khi lời gọi tạo job còn đang bay (chưa có mã job) thì dừng ngay khi job được tạo.
+  const leftEarly = useRef(false);
+  useLeaveGuard(running, tLeave('warning'), () => {
+    if (jobId) cancelAiJob(jobId);
+    else leftEarly.current = true;
+  });
   // Chỉ nhận bản nháp của job thuộc bài học này: `?job=` của bài khác thì không cho lưu vào đây.
   const drafts = useMemo(() => (job.data?.status === 'DONE' && job.data.lessonId === lessonId ? job.data.drafts : []), [job.data, lessonId]);
   const chosen = drafts.filter((d) => !unchecked.has(titleKey(d.index))).map((d) => ({ ...d, title: (titles[titleKey(d.index)] ?? d.title).trim() || d.title }));
@@ -145,6 +155,10 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
     setTitles({});
     setEditing(null);
     const created = await start.mutateAsync({ courseId, lessonId, types, topic, instructions, sourceText: text, sourceUrl: url, section: exam ? section : '', language, file });
+    if (leftEarly.current) {
+      cancelAiJob(created.id);
+      return;
+    }
     const next = new URLSearchParams({ job: created.id });
     if (picking) {
       next.set('course', courseId);

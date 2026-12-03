@@ -19,8 +19,11 @@ import java.util.UUID;
 @Service
 public class StudentEnrollments {
 
-    /** @param accessEnd hết hạn lúc này; từ lúc đó học sinh không học được nữa nhưng tiến độ vẫn giữ */
-    public record Entitlement(UUID courseId, Instant accessStart, Instant accessEnd) {
+    /**
+     * @param accessEnd hết hạn lúc này; từ lúc đó học sinh không học được nữa nhưng tiến độ vẫn giữ
+     * @param language ngôn ngữ học sinh đã chọn cho khoá (V84); null là chưa chọn
+     */
+    public record Entitlement(UUID courseId, Instant accessStart, Instant accessEnd, String language) {
 
         public boolean activeAt(Instant now) {
             return accessEnd.isAfter(now);
@@ -62,7 +65,7 @@ public class StudentEnrollments {
     @Transactional(readOnly = true)
     public List<Entitlement> list(UUID studentId, UUID centerId) {
         return jdbc.sql("""
-                        SELECT course_id, access_start, access_end FROM enrollments
+                        SELECT course_id, access_start, access_end, language FROM enrollments
                          WHERE student_id = :student AND center_id = :center ORDER BY access_end DESC LIMIT 100""")
                 .param("student", studentId).param("center", centerId)
                 .query((rs, i) -> entitlement(rs))
@@ -237,7 +240,7 @@ public class StudentEnrollments {
     @Transactional(readOnly = true)
     public Optional<Entitlement> find(UUID studentId, UUID centerId, UUID courseId) {
         return jdbc.sql("""
-                        SELECT course_id, access_start, access_end FROM enrollments
+                        SELECT course_id, access_start, access_end, language FROM enrollments
                          WHERE student_id = :student AND center_id = :center AND course_id = :course""")
                 .param("student", studentId).param("center", centerId).param("course", courseId)
                 .query((rs, i) -> entitlement(rs))
@@ -246,6 +249,29 @@ public class StudentEnrollments {
 
     private static Entitlement entitlement(java.sql.ResultSet rs) throws java.sql.SQLException {
         return new Entitlement(rs.getObject("course_id", UUID.class), rs.getObject("access_start", OffsetDateTime.class).toInstant(),
-                rs.getObject("access_end", OffsetDateTime.class).toInstant());
+                rs.getObject("access_end", OffsetDateTime.class).toInstant(), rs.getString("language"));
+    }
+
+    /**
+     * Ngôn ngữ đã chọn của từng khoá của em ở trung tâm này (chỉ khoá đã chọn), cho nơi chỉ có danh sách id khoá: một câu SELECT, không hỏi từng khoá.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> languages(UUID studentId, UUID centerId) {
+        Map<UUID, String> out = new java.util.HashMap<>();
+        jdbc.sql("SELECT course_id, language FROM enrollments WHERE student_id = :student AND center_id = :center AND language IS NOT NULL")
+                .param("student", studentId).param("center", centerId)
+                .query((rs, i) -> out.put(rs.getObject("course_id", UUID.class), rs.getString("language"))).list();
+        return out;
+    }
+
+    /**
+     * Ghi ngôn ngữ học sinh chọn cho khoá (một câu UPDATE, chỉ dòng của chính em ở trung tâm này). Không đụng mã, hạn hay tiến độ. Người gọi tự kiểm khoá có ngôn ngữ đó.
+     *
+     * @return false nếu em chưa từng kích hoạt khoá này ở trung tâm này
+     */
+    @Transactional
+    public boolean setLanguage(UUID studentId, UUID centerId, UUID courseId, String language) {
+        return jdbc.sql("UPDATE enrollments SET language = :language WHERE student_id = :student AND center_id = :center AND course_id = :course")
+                .param("language", language).param("student", studentId).param("center", centerId).param("course", courseId).update() > 0;
     }
 }

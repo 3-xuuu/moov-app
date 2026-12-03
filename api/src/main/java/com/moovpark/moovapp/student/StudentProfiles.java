@@ -16,4 +16,7 @@ public interface StudentProfiles {
      * thì việc đồng ý cũng không được ghi.
      */
     void recordConsent(UUID studentId, UUID centerId);
+
+    /** Ngôn ngữ app của em (vi hoặc en), đặt lúc đăng nhập: ngôn ngữ mặc định khi học khoá nhiều ngôn ngữ mà em chưa chọn. Em không có thì {@code vi}. */
+    String localeOf(UUID studentId);
 }

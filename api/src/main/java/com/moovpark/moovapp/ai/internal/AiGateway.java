@@ -133,6 +133,21 @@ interface AiGateway {
      */
     GeneratedActivity translateActivity(UUID requestId, String targetLanguage, String type, String title, JsonNode content);
 
+    /** Một ô chữ rời cần dịch: {@code key} do bên gọi đặt (id chương...), {@code max} là trần độ dài của bản dịch. */
+    record TextItem(String key, String text, int max) {
+    }
+
+    record TranslatedText(String key, String text) {
+    }
+
+    /**
+     * Dịch chữ RỜI của khoá (tên khoá, mô tả, tên chương, tên bài học) sang {@code targetLanguage} ({@code POST /api/moov-app/texts/translate}). Trả đủ mọi {@code key} theo đúng thứ tự;
+     * mỗi bản dịch đã cắt theo {@code max}. Một lượt gọi ngắn (vài giây), gọi trong request của giáo viên.
+     *
+     * @throws AiGatewayException AI lỗi, quá giờ hay trả sai định dạng
+     */
+    List<TranslatedText> translateTexts(UUID requestId, String targetLanguage, List<TextItem> texts);
+
     /**
      * Chữ của một file giáo án ({@code POST /api/moov-app/sources/extract} của ai-service: PDF, DOCX, PPTX, XLSX, HTML, TXT, MD, CSV; không gọi AI nên không tốn token).
      * Ai-service nhận dạng loại file theo nội dung rồi mới theo {@code fileName} và {@code contentType}. File chỉ đi qua bộ nhớ, không bên nào lưu. Gọi trong request của

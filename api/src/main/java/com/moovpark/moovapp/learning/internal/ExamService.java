@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.learning.StudentLanguages;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.error.ApiException;
@@ -80,8 +81,11 @@ class ExamService {
     private final PlatformSettings settings;
     private final StudentEnrollments enrollments;
     private final ObjectMapper json;
+    private final StudentLanguages languages;
 
-    ExamService(ExamStore store, PublishedCourses published, LearningService learning, RateLimiter limiter, PlatformSettings settings, StudentEnrollments enrollments, ObjectMapper json) {
+    ExamService(ExamStore store, PublishedCourses published, LearningService learning, RateLimiter limiter, PlatformSettings settings, StudentEnrollments enrollments, ObjectMapper json,
+                StudentLanguages languages) {
+        this.languages = languages;
         this.enrollments = enrollments;
         this.json = json;
         this.store = store;
@@ -99,7 +103,7 @@ class ExamService {
      *                      phải đề thi), 429 {@code RATE_LIMITED}
      */
     ExamState start(UUID studentId, UUID centerId, UUID courseId, UUID lessonId) {
-        learning.requireAccess(studentId, centerId, courseId);
+        StudentEnrollments.Entitlement entitlement = learning.requireAccess(studentId, centerId, courseId);
         limiter.check(RateLimiter.key("exam-start:student", studentId.toString()), settings.getInt("exam.starts_per_hour"), WINDOW);
         Optional<ExamStore.Attempt> open = store.findOpen(studentId, centerId, lessonId);
         if (open.isPresent() && open.get().overdue()) {
@@ -110,9 +114,11 @@ class ExamService {
         if (open.isPresent()) {
             attempt = open.get();
         } else {
-            PublishedCourses.ExamHead head = published.latestExam(centerId, courseId, lessonId)
+            // Ngôn ngữ chốt NGAY LÚC BẮT ĐẦU (V84): đổi ngôn ngữ trong lúc thi không làm đề đổi chữ và chấm lệch.
+            String language = languages.of(centerId, studentId, courseId, entitlement.language());
+            PublishedCourses.ExamHead head = published.latestExam(centerId, courseId, lessonId, language)
                     .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "EXAM_NOT_FOUND", "Không tìm thấy đề thi."));
-            attempt = store.start(studentId, centerId, courseId, lessonId, head.versionId(), head.timeLimitMinutes());
+            attempt = store.start(studentId, centerId, courseId, lessonId, head.versionId(), head.timeLimitMinutes(), language);
         }
         return state(attempt);
     }
@@ -140,7 +146,7 @@ class ExamService {
         ExamStore.Attempt attempt = store.find(attemptId, studentId, centerId).orElseThrow(ExamStore::notFound);
         requireOpen(attempt);
         requireSectionOpen(attempt, activityId);
-        published.checkExamAnswer(attempt.versionId(), attempt.courseId(), attempt.lessonId(), activityId, answer);
+        published.checkExamAnswer(attempt.versionId(), attempt.courseId(), attempt.lessonId(), activityId, answer, attempt.language());
         if (!store.saveAnswer(attemptId, studentId, centerId, activityId, answer)) {
             lostRace(attemptId, studentId, centerId);
         }
@@ -197,10 +203,12 @@ class ExamService {
     List<ExamListItem> list(UUID studentId, UUID centerId) {
         List<PublishedCourses.ExamListing> listings = new ArrayList<>();
         java.time.Instant now = java.time.Instant.now();
-        for (StudentEnrollments.Entitlement entitlement : enrollments.list(studentId, centerId)) {
-            if (entitlement.activeAt(now)) {
-                listings.addAll(published.examListings(centerId, entitlement.courseId()));
-            }
+        List<StudentEnrollments.Entitlement> active = enrollments.list(studentId, centerId).stream().filter(e -> e.activeAt(now)).toList();
+        // Ngôn ngữ từng khoá tính từ MỘT lần đọc sườn gốc cho cả danh sách (không mỗi khoá một câu).
+        Map<UUID, String> chosen = LearningService.chosenLanguages(active);
+        Map<UUID, String> perCourse = languages.forCourses(studentId, chosen, published.outlines(centerId, active.stream().map(StudentEnrollments.Entitlement::courseId).toList()));
+        for (StudentEnrollments.Entitlement entitlement : active) {
+            listings.addAll(published.examListings(centerId, entitlement.courseId(), perCourse.get(entitlement.courseId())));
         }
         Map<UUID, ExamStore.Attempt> latest = store.latestByLesson(studentId, centerId, listings.stream().map(PublishedCourses.ExamListing::lessonId).toList());
         List<ExamListItem> items = new ArrayList<>();
@@ -296,7 +304,7 @@ class ExamService {
             return new ExamState(attempt.id(), "SUBMITTED", attempt.autoSubmitted(), null, null, attempt.startedAt(), attempt.deadlineAt(),
                     attempt.serverNow(), null, null, attempt.result(), null, null, scaleOf(attempt), writingOf(attempt));
         }
-        PublishedCourses.DeliveredExam exam = published.deliverExam(attempt.versionId(), attempt.courseId(), attempt.lessonId())
+        PublishedCourses.DeliveredExam exam = published.deliverExam(attempt.versionId(), attempt.courseId(), attempt.lessonId(), attempt.language())
                 .orElseThrow(() -> new IllegalStateException("Bản " + attempt.versionId() + " không còn đề thi " + attempt.lessonId()));
         // Phần theo thứ tự xuất hiện đầu tiên; bài không đặt phần thuộc phần chung (tên null).
         Map<String, List<PublishedCourses.ExamActivity>> bySection = new LinkedHashMap<>();
