@@ -122,6 +122,29 @@ class HttpAiGatewayTest {
     }
 
     @Test
+    void anEvenOutlineKeepsTheOldScaleFieldsAndAnUnevenOneSendsTheSizeOfEachModule() throws Exception {
+        reply.set("{\"outline\":{\"title\":\"T\",\"description\":\"D\",\"modules\":[{\"title\":\"M\",\"lessons\":[{\"title\":\"L\",\"objective\":\"O\",\"plan\":[{\"type\":\"MCQ\",\"topic\":\"x\"}]}]}]}}");
+        List<AiGateway.ModuleSize> even = List.of(new AiGateway.ModuleSize(2, 3), new AiGateway.ModuleSize(2, 3));
+        gateway().generateOutline(UUID.randomUUID(), new AiGateway.OutlineInput("English", null, null, "vi", "en", "Animals", null, null, null, even, List.of("MCQ")));
+        JsonNode sent = json.readTree(seenBody.get());
+        assertThat(seenPath.get()).isEqualTo("/api/moov-app/courses/outline");
+        assertThat(sent.path("modules").asInt()).isEqualTo(2);
+        assertThat(sent.path("lessons_per_module").asInt()).isEqualTo(2);
+        assertThat(sent.path("activities_per_lesson").asInt()).isEqualTo(3);
+        assertThat(sent.has("module_sizes")).isFalse();
+
+        List<AiGateway.ModuleSize> uneven = List.of(new AiGateway.ModuleSize(1, 3), new AiGateway.ModuleSize(4, 2));
+        gateway().generateOutline(UUID.randomUUID(), new AiGateway.OutlineInput("English", null, null, "vi", "en", "Animals", null, null, null, uneven, List.of("MCQ")));
+        sent = json.readTree(seenBody.get());
+        assertThat(sent.has("modules") || sent.has("lessons_per_module") || sent.has("activities_per_lesson")).isFalse();
+        assertThat(sent.path("module_sizes").size()).isEqualTo(2);
+        assertThat(sent.at("/module_sizes/0/lessons").asInt()).isEqualTo(1);
+        assertThat(sent.at("/module_sizes/0/activities_per_lesson").asInt()).isEqualTo(3);
+        assertThat(sent.at("/module_sizes/1/lessons").asInt()).isEqualTo(4);
+        assertThat(sent.at("/module_sizes/1/activities_per_lesson").asInt()).isEqualTo(2);
+    }
+
+    @Test
     void aHintGoesToTheAiServiceEndpointWithTheWholeActivityAndTheAnswerInItsShape() throws Exception {
         reply.set("{\"hint\":\"  Nhớ chia động từ nhé.  \",\"hint_level\":2,\"cached\":false}");
         UUID request = UUID.randomUUID();

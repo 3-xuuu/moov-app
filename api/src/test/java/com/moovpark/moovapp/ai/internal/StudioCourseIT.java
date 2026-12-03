@@ -222,6 +222,31 @@ class StudioCourseIT {
     }
 
     @Test
+    void eachModuleCanHaveItsOwnNumberOfLessonsAndActivities() throws Exception {
+        Map<String, Object> request = new LinkedHashMap<>();
+        request.put("topic", "Animals");
+        request.put("moduleSizes", List.of(Map.of("lessons", 1, "activitiesPerLesson", 3), Map.of("lessons", 3, "activitiesPerLesson", 1)));
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/outline", request).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        JsonNode outline = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE"))).get("outline");
+        assertThat(outline.at("/modules/0/lessons").size()).isEqualTo(1);
+        assertThat(outline.at("/modules/0/lessons/0/plan").size()).isEqualTo(3);
+        assertThat(outline.at("/modules/1/lessons").size()).isEqualTo(3);
+        assertThat(outline.at("/modules/1/lessons/2/plan").size()).isEqualTo(1);
+        verify(gateway).generateOutline(any(), org.mockito.ArgumentMatchers.argThat(input -> input.modules().equals(List.of(new AiGateway.ModuleSize(1, 3), new AiGateway.ModuleSize(3, 1)))));
+
+        // Số chương không khớp, không có quy mô, mục ngoài 1..30, tổng quá trần (105 bài tập, trần 100): 400 và không có job mới.
+        Map<String, Object> mismatch = new LinkedHashMap<>(request);
+        mismatch.put("modules", 3);
+        postAs(ownerA, "a", "/api/admin/ai/course/outline", mismatch).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        postAs(ownerA, "a", "/api/admin/ai/course/outline", Map.of("topic", "Animals")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        postAs(ownerA, "a", "/api/admin/ai/course/outline", Map.of("topic", "Animals", "moduleSizes", List.of(Map.of("lessons", 31, "activitiesPerLesson", 1)))).andExpect(status().isBadRequest());
+        postAs(ownerA, "a", "/api/admin/ai/course/outline", Map.of("topic", "Animals", "moduleSizes", List.of(Map.of("lessons", 30, "activitiesPerLesson", 3), Map.of("lessons", 5, "activitiesPerLesson", 3))))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OUTLINE_TOO_LARGE"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isEqualTo(1);
+    }
+
+    @Test
     void aTeacherEditCannotSmuggleInWhatTheOutlineDoesNotAllow() throws Exception {
         UUID outlineJob = outlineDone(ownerA, "a", "Animals");
         JsonNode outline = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + outlineJob)).get("outline");
@@ -301,7 +326,10 @@ class StudioCourseIT {
 
         // Dịch là THÊM ngôn ngữ vào chính khoá (V83): không có khoá mới, bản dịch nằm ở activity_texts.
         JsonNode applied = body(postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated()).andExpect(jsonPath("$.activities").value(3))
-                .andExpect(jsonPath("$.skipped").value(1)));
+                .andExpect(jsonPath("$.skipped").value(1)).andExpect(jsonPath("$.titles").value(3)));
+        // Cùng lượt dịch: tên khoá, tên chương, tên bài học (khoá không có mô tả).
+        getAs(ownerA, "a", "/api/admin/courses/" + course + "/texts/vi").andExpect(jsonPath("$.title").value("[vi] English A1")).andExpect(jsonPath("$.modules[0].title").value("[vi] Unit 1"))
+                .andExpect(jsonPath("$.lessons[0].title").value("[vi] Lesson 1"));
         assertThat(UUID.fromString(applied.get("courseId").asText())).isEqualTo(course);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM courses WHERE center_id = (SELECT center_id FROM courses WHERE id = ?)", Long.class, course)).as("không tạo khoá mới").isEqualTo(1);
         getAs(ownerA, "a", "/api/admin/courses/" + course).andExpect(jsonPath("$.teachingLanguage").value("en")).andExpect(jsonPath("$.languages[0]").value("en")).andExpect(jsonPath("$.languages[1]").value("vi"))
@@ -363,52 +391,53 @@ class StudioCourseIT {
     }
 
     @Test
-    void aiTranslatesOnlyTheTitlesTheTeacherHasNotTranslatedAndReportsWhatIsLeft() throws Exception {
-        UUID course = courseWithActivities(ownerA, "a", "English A1", List.of());
+    void theTranslateJobAlsoTranslatesTheTitlesTheTeacherHasNotTranslatedAndNeverOverwritesOne() throws Exception {
+        UUID course = courseWithActivities(ownerA, "a", "English A1", List.of(activity("FLASHCARD", "Words", "{\"cards\":[{\"front\":\"cat\",\"back\":\"mèo\"}]}", false)));
         send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/admin/courses/" + course), ownerA, "a", Map.of("title", "English A1", "description", "Mô tả khoá")).andExpect(status().isOk());
         JsonNode tree = body(getAs(ownerA, "a", "/api/admin/courses/" + course).andExpect(status().isOk()));
         UUID module = UUID.fromString(tree.at("/modules/0/id").asText());
         UUID lesson = UUID.fromString(tree.at("/modules/0/lessons/0/id").asText());
-        // Chưa thêm ngôn ngữ: 404; trung tâm khác: 404.
-        postAs(ownerA, "a", "/api/admin/ai/translate-titles", Map.of("courseId", course, "language", "vi")).andExpect(status().isNotFound());
         postAs(ownerA, "a", "/api/admin/courses/" + course + "/languages", Map.of("language", "vi")).andExpect(status().isCreated());
-        postAs(ownerB, "b", "/api/admin/ai/translate-titles", Map.of("courseId", course, "language", "vi")).andExpect(status().isNotFound());
         // Giáo viên tự dịch tên khoá và tên bài học; còn trống: mô tả và tên chương.
         send(put("/api/admin/courses/" + course + "/texts/vi"), ownerA, "a", Map.of("title", "Tên khoá tay", "lessons", List.of(Map.of("id", lesson, "title", "Bài tay")))).andExpect(status().isOk());
 
-        postAs(ownerA, "a", "/api/admin/ai/translate-titles", Map.of("courseId", course, "language", "vi")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.translated").value(2)).andExpect(jsonPath("$.remaining").value(0));
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "vi")).andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.titles").value(2)).andExpect(jsonPath("$.titlesDone").value(0))).get("id").asText());
+        processor.runOnce();
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.titles").value(2)).andExpect(jsonPath("$.titlesDone").value(2));
+        // Chỉ ô còn trống được gửi AI, cùng một lượt.
+        verify(gateway).translateTexts(any(), org.mockito.ArgumentMatchers.eq("vi"),
+                org.mockito.ArgumentMatchers.argThat(items -> items.stream().map(AiGateway.TextItem::key).toList().equals(List.of("description", "m:" + module))));
+        // Trong lúc AI chạy, giáo viên dịch tay tên chương: áp dụng không ghi đè ô đó.
+        send(put("/api/admin/courses/" + course + "/texts/vi"), ownerA, "a", Map.of("title", "Tên khoá tay", "modules", List.of(Map.of("id", module, "title", "Chương tay")),
+                "lessons", List.of(Map.of("id", lesson, "title", "Bài tay")))).andExpect(status().isOk());
+
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated()).andExpect(jsonPath("$.activities").value(1)).andExpect(jsonPath("$.titles").value(1));
         getAs(ownerA, "a", "/api/admin/courses/" + course + "/texts/vi").andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Tên khoá tay")).andExpect(jsonPath("$.description").value("[vi] Mô tả khoá"))
-                .andExpect(jsonPath("$.modules[0].title").value("[vi] Unit 1")).andExpect(jsonPath("$.lessons[0].title").value("Bài tay"));
-        // Không còn gì để dịch: không gọi AI nữa.
-        org.mockito.Mockito.clearInvocations(gateway);
-        postAs(ownerA, "a", "/api/admin/ai/translate-titles", Map.of("courseId", course, "language", "vi")).andExpect(status().isOk()).andExpect(jsonPath("$.translated").value(0));
-        verify(gateway, never()).translateTexts(any(), any(), any());
-
-        // AI lỗi: 502 và không ghi gì.
-        send(put("/api/admin/courses/" + course + "/texts/vi"), ownerA, "a", Map.of("title", "Tên khoá tay", "description", "", "modules", List.of(Map.of("id", module, "title", "")))).andExpect(status().isOk());
-        send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/admin/courses/" + course), ownerA, "a", Map.of("title", "English A1", "description", "will fail here")).andExpect(status().isOk());
-        postAs(ownerA, "a", "/api/admin/ai/translate-titles", Map.of("courseId", course, "language", "vi")).andExpect(status().isBadGateway()).andExpect(jsonPath("$.code").value("AI_FAILED"));
-        getAs(ownerA, "a", "/api/admin/courses/" + course + "/texts/vi").andExpect(jsonPath("$.description").doesNotExist()).andExpect(jsonPath("$.modules[0].title").doesNotExist());
-        // Lượt lỗi không tính vào hạn mức ngày (3): lỗi liên tiếp 5 lần vẫn là 502 chứ không phải 429.
-        for (int i = 0; i < 5; i++) {
-            postAs(ownerA, "a", "/api/admin/ai/translate-titles", Map.of("courseId", course, "language", "vi")).andExpect(status().isBadGateway());
-        }
+                .andExpect(jsonPath("$.modules[0].title").value("Chương tay")).andExpect(jsonPath("$.lessons[0].title").value("Bài tay"));
+        // Bấm lại: cùng kết quả.
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(jsonPath("$.titles").value(1));
     }
 
     @Test
-    void aBigCourseIsTranslatedInChunksAndALaterChunkFailingKeepsTheEarlierOnes() throws Exception {
-        UUID course = courseWithActivities(ownerA, "a", "English A1", List.of());
+    void titlesAreTranslatedInChunksAndAFailingChunkLeavesOnlyItsTitlesEmpty() throws Exception {
+        UUID course = courseWithActivities(ownerA, "a", "English A1", List.of(activity("FLASHCARD", "Words", "{\"cards\":[{\"front\":\"cat\",\"back\":\"mèo\"}]}", false)));
         JsonNode tree = body(getAs(ownerA, "a", "/api/admin/courses/" + course).andExpect(status().isOk()));
         UUID module = UUID.fromString(tree.at("/modules/0/id").asText());
         for (int i = 2; i <= 45; i++) {
             postAs(ownerA, "a", "/api/admin/courses/" + course + "/modules/" + module + "/lessons", Map.of("title", i == 45 ? "will fail here" : "Lesson " + i, "kind", "STANDARD")).andExpect(status().isCreated());
         }
-        postAs(ownerA, "a", "/api/admin/courses/" + course + "/languages", Map.of("language", "vi")).andExpect(status().isCreated());
-        // 1 tên khoá + 1 chương + 45 bài = 47 ô, lượt thứ hai (ô 41 trở đi) có ô lỗi: lượt đầu (40 ô) được giữ, 7 ô còn lại.
-        postAs(ownerA, "a", "/api/admin/ai/translate-titles", Map.of("courseId", course, "language", "vi")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.translated").value(40)).andExpect(jsonPath("$.remaining").value(7));
+        // Ngôn ngữ mới: mọi ô. 1 tên khoá + 1 chương + 45 bài = 47 ô; lượt thứ hai (ô 41 trở đi) lỗi: 40 ô được dịch, job vẫn xong.
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "vi")).andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.titles").value(47))).get("id").asText());
+        processor.runOnce();
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.done").value(1)).andExpect(jsonPath("$.titlesDone").value(40));
+        verify(gateway, org.mockito.Mockito.times(2)).translateTexts(any(), any(), any());
+
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated()).andExpect(jsonPath("$.titles").value(40));
+        getAs(ownerA, "a", "/api/admin/courses/" + course + "/texts/vi").andExpect(jsonPath("$.title").value("[vi] English A1")).andExpect(jsonPath("$.modules[0].title").value("[vi] Unit 1"))
+                .andExpect(jsonPath("$.lessons[37].title").value("[vi] Lesson 38")).andExpect(jsonPath("$.lessons[38].title").doesNotExist());
     }
 
     @Test
@@ -487,7 +516,6 @@ class StudioCourseIT {
         jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key = 'ai.enabled'");
         postAs(ownerA, "a", "/api/admin/ai/course/outline", outlineRequest("Animals", 1, 1, 1)).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("AI_OFF"));
         postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", UUID.randomUUID(), "targetLanguage", "vi")).andExpect(status().isServiceUnavailable());
-        postAs(ownerA, "a", "/api/admin/ai/translate-titles", Map.of("courseId", UUID.randomUUID(), "language", "vi")).andExpect(status().isServiceUnavailable());
     }
 
     // ── Dùng chung ────────────────────────────────────────────────────────────

@@ -62,22 +62,6 @@ export function usePutActivityText(courseId: string, activityId: string, lang: s
   });
 }
 
-/** "AI dịch tên": dịch ngay các ô tên còn trống (tên khoá, mô tả, chương, bài học); không đụng ô giáo viên đã dịch. `remaining` là số ô còn trống sau lần dịch. */
-export type TitlesTranslated = { translated: number; remaining: number };
-export function useTranslateTitles(courseId: string, lang: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    // Đọc lại chữ ngay sau khi AI ghi và trả kèm `view`: form điền ô trống từ bản MỚI này, không phải đợi refetch (bản trong cache lúc đó còn cũ).
-    mutationFn: async () => {
-      const result = await api.post<TitlesTranslated>('/api/admin/ai/translate-titles', { courseId, language: lang });
-      const view = await api.get<TextsView>(`/api/admin/courses/${courseId}/texts/${lang}`);
-      queryClient.setQueryData(textsKey(courseId, lang), view);
-      void queryClient.invalidateQueries({ queryKey: courseKey(courseId) });
-      return { ...result, view };
-    },
-  });
-}
-
 export function useRemoveLanguage(courseId: string) {
   const queryClient = useQueryClient();
   return useMutation({

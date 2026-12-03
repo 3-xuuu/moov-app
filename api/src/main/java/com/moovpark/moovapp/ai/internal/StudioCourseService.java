@@ -35,7 +35,7 @@ import java.util.UUID;
  * ({@code ai.studio_course_jobs_per_day}, {@code ai.studio_course_max_activities}).
  * <ol>
  *   <li>Tạo cả khoá: {@link #requestOutline} (job OUTLINE, MỘT lần gọi AI) → giáo viên sửa dàn bài → {@link #requestContent} (job COURSE, mỗi bài tập một lần gọi) → {@link #apply} dựng khoá nháp.</li>
- *   <li>Dịch khoá: {@link #requestTranslate} (job TRANSLATE, mỗi bài một lần gọi) → {@link #apply} dựng khoá nháp mới đã dịch.</li>
+ *   <li>Dịch khoá: {@link #requestTranslate} (job TRANSLATE: tên khoá, mô tả, chương, bài học theo lượt, rồi mỗi bài một lần gọi) → {@link #apply} ghi bản dịch vào chính khoá đó.</li>
  * </ol>
  * Khoá luôn là NHÁP của chính trung tâm (khoá kho Moov chỉ đọc); giáo viên sửa và xuất bản bằng Studio như khoá tạo tay. Trung tâm lấy từ HOST: job của trung tâm khác là 404.
  */
@@ -47,10 +47,27 @@ class StudioCourseService {
     /**
      * Yêu cầu lập dàn bài. Cần ít nhất một trong {@code topic}, {@code instructions}, {@code sourceText}, {@code sourceUrl}, {@code file}.
      *
+     * @param modules, lessonsPerModule, activitiesPerLesson quy mô đều cho mọi chương (cả ba, khi không có {@code moduleSizes})
+     * @param moduleSizes quy mô từng chương theo thứ tự; có thì dùng thay ba trường trên ({@code modules}, nếu có, phải bằng số mục)
      * @param activityTypes null hay rỗng là năm dạng cũ (MCQ, FILL_BLANK, MATCH, ORDER, FLASHCARD)
      */
     record OutlineCommand(String subject, String level, Integer learnerAge, String instructionLanguage, String contentLanguage, String topic, String objective, String instructions,
-                          String sourceText, String sourceUrl, StudioJobService.SourceFile file, int modules, int lessonsPerModule, int activitiesPerLesson, List<String> activityTypes) {
+                          String sourceText, String sourceUrl, StudioJobService.SourceFile file, Integer modules, Integer lessonsPerModule, Integer activitiesPerLesson,
+                          List<AiGateway.ModuleSize> moduleSizes, List<String> activityTypes) {
+
+        /** Quy mô từng chương, đã gộp hai cách gửi. */
+        List<AiGateway.ModuleSize> sizes() {
+            if (moduleSizes != null && !moduleSizes.isEmpty()) {
+                if (modules != null && modules != moduleSizes.size()) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Số chương không khớp với quy mô từng chương.");
+                }
+                return List.copyOf(moduleSizes);
+            }
+            if (modules == null || lessonsPerModule == null || activitiesPerLesson == null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Cần quy mô khoá: số chương, bài học mỗi chương, bài tập mỗi bài học (hoặc quy mô từng chương).");
+            }
+            return java.util.Collections.nCopies(modules, new AiGateway.ModuleSize(lessonsPerModule, activitiesPerLesson));
+        }
     }
 
     /** Một bài tập của job cả khoá, KHÔNG kèm nội dung (xem ở khoá đã tạo): {@code module}, {@code lesson} là số thứ tự (từ 0) trong {@code structure}. */
@@ -63,14 +80,18 @@ class StudioCourseService {
      * @param structure chỉ COURSE và TRANSLATE: tên chương và bài học để nhóm các {@code items}
      * @param total, done, failed số bài tập; {@code done} tính cả bài "giữ nguyên" của job dịch
      * @param courseId khoá nháp đã tạo bằng {@link #apply}, null nếu chưa; @param sourceCourseId chỉ job dịch; @param targetLanguage chỉ job dịch
+     * @param titles, titlesDone chỉ job dịch: số ô tên (tên khoá, mô tả, chương, bài học) cần dịch và số ô AI đã dịch
      * @param errorCode chỉ khi FAILED
      */
     record CourseJob(UUID id, String kind, String status, JsonNode outline, JsonNode structure, int total, int done, int failed, List<Item> items, UUID sourceCourseId, String targetLanguage,
-                     UUID courseId, String errorCode, Instant createdAt, Instant finishedAt) {
+                     int titles, int titlesDone, UUID courseId, String errorCode, Instant createdAt, Instant finishedAt) {
     }
 
-    /** @param activities số bài tập đã tạo; @param skipped bài không tạo được: COURSE bỏ hẳn, TRANSLATE giữ bản gốc chưa dịch */
-    record Applied(UUID courseId, int activities, int skipped) {
+    /**
+     * @param activities số bài tập đã tạo; @param skipped bài không tạo được: COURSE bỏ hẳn, TRANSLATE giữ bản gốc chưa dịch
+     * @param titles chỉ TRANSLATE: số ô tên đã ghi (chỉ ô còn trống lúc áp dụng)
+     */
+    record Applied(UUID courseId, int activities, int skipped, int titles) {
     }
 
     private final JdbcClient jdbc;
@@ -106,8 +127,9 @@ class StudioCourseService {
      */
     CourseJob requestOutline(UUID centerId, UUID staffId, OutlineCommand c) {
         requireAi();
-        int lessons = c.modules() * c.lessonsPerModule();
-        int activities = lessons * c.activitiesPerLesson();
+        List<AiGateway.ModuleSize> sizes = c.sizes();
+        int lessons = sizes.stream().mapToInt(AiGateway.ModuleSize::lessons).sum();
+        int activities = sizes.stream().mapToInt(m -> m.lessons() * m.activitiesPerLesson()).sum();
         int max = settings.getInt("ai.studio_course_max_activities");
         if (lessons > CourseOutlines.MAX_LESSONS || activities > max) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "OUTLINE_TOO_LARGE", "Một lần tạo khoá tối đa " + CourseOutlines.MAX_LESSONS + " bài học và " + max + " bài tập (đang yêu cầu " + lessons
@@ -138,12 +160,10 @@ class StudioCourseService {
         params.put("topic", StudioJobService.trimToNull(c.topic(), 300));
         params.put("objective", StudioJobService.trimToNull(c.objective(), 1000));
         params.put("instructions", StudioJobService.trimToNull(c.instructions(), 2000));
-        params.put("modules", c.modules());
-        params.put("lessonsPerModule", c.lessonsPerModule());
-        params.put("activitiesPerLesson", c.activitiesPerLesson());
+        params.put("moduleSizes", sizes);
         params.put("activityTypes", types);
         UUID id = insert(centerId, staffId, "OUTLINE", null, params, source, json.createObjectNode(), "ai.studio_outline",
-                Map.of("modules", c.modules(), "lessons", lessons, "activities", activities, "sourceChars", source == null ? 0 : source.length()));
+                Map.of("modules", sizes.size(), "lessons", lessons, "activities", activities, "sourceChars", source == null ? 0 : source.length()));
         return get(centerId, id);
     }
 
@@ -380,11 +400,22 @@ class StudioCourseService {
         // Khoá ngoại ngữ: chữ em học giữ nguyên, chỉ dịch phần hướng dẫn (tên và lời giải thích). Môn khác dịch toàn bộ.
         params.put("scope", CourseSubjects.LANGUAGE.equals(course.subject()) ? "INSTRUCTIONS" : "ALL");
         params.set("tree", tree);
+        // Cùng lượt dịch: các ô tên còn trống (ngôn ngữ mới: mọi ô). Ô giáo viên đã dịch tay không gửi AI và không bị ghi đè.
+        StudioDrafts.TitleGap gap = drafts.titleGaps(centerId, courseId, targetLanguage);
+        ArrayNode titles = params.putArray("titles");
+        if (gap.courseTitle() != null) {
+            titles.addObject().put("key", "course").put("text", gap.courseTitle()).put("max", 200);
+        }
+        if (gap.description() != null) {
+            titles.addObject().put("key", "description").put("text", gap.description()).put("max", 2000);
+        }
+        gap.modules().forEach(n -> titles.addObject().put("key", "m:" + n.id()).put("text", n.title()).put("max", 200));
+        gap.lessons().forEach(n -> titles.addObject().put("key", "l:" + n.id()).put("text", n.title()).put("max", 200));
         UUID id;
         try {
             id = tx.execute(status -> {
                 UUID created = insertRow(centerId, staffId, "TRANSLATE", courseId, params, null, json.createObjectNode().set("items", items), "ai.studio_translate",
-                        Map.of("courseId", courseId.toString(), "targetLanguage", targetLanguage, "activities", course.activityCount()));
+                        Map.of("courseId", courseId.toString(), "targetLanguage", targetLanguage, "activities", course.activityCount(), "titles", titles.size()));
                 return created;
             });
         } catch (DuplicateKeyException e) {
@@ -430,6 +461,7 @@ class StudioCourseService {
         String applied = result.path("applied").asText(null);
         return new CourseJob(rs.getObject("id", UUID.class), kind, rs.getString("status"), outline, structure, items.size(), done, over ? failed : 0, items,
                 "TRANSLATE".equals(kind) ? rs.getObject("course_id", UUID.class) : null, "TRANSLATE".equals(kind) ? params.path("targetLanguage").asText() : null,
+                params.path("titles").size(), result.path("titles").size(),
                 applied == null ? null : UUID.fromString(applied), rs.getString("error_code"), rs.getTimestamp("created_at").toInstant(), over ? finished.toInstant() : null);
     }
 
@@ -453,9 +485,9 @@ class StudioCourseService {
             JsonNode p = read(row.params());
             ObjectNode r = (ObjectNode) read(row.result());
             if (r.hasNonNull("applied")) {
-                return new Applied(UUID.fromString(r.path("applied").asText()), r.path("appliedActivities").asInt(), r.path("appliedSkipped").asInt());
+                return new Applied(UUID.fromString(r.path("applied").asText()), r.path("appliedActivities").asInt(), r.path("appliedSkipped").asInt(), r.path("appliedTitles").asInt());
             }
-            int[] counts = new int[2];
+            int[] counts = new int[3];
             UUID courseId;
             if ("TRANSLATE".equals(row.kind())) {
                 // Dịch là THÊM ngôn ngữ vào chính khoá (V83), không tạo khoá mới: ghi bản dịch vào khoá nguồn.
@@ -463,11 +495,11 @@ class StudioCourseService {
             } else {
                 courseId = drafts.createCourse(centerId, staffId, fromCourseJob(p, r, counts));
             }
-            r.put("applied", courseId.toString()).put("appliedActivities", counts[0]).put("appliedSkipped", counts[1]);
+            r.put("applied", courseId.toString()).put("appliedActivities", counts[0]).put("appliedSkipped", counts[1]).put("appliedTitles", counts[2]);
             jdbc.sql("UPDATE ai_studio_jobs SET result = CAST(:result AS jsonb) WHERE id = :id").param("result", r.toString()).param("id", jobId).update();
             audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "ai.studio_course_apply", "ai_studio_job", jobId.toString(),
-                    Map.of("kind", row.kind(), "courseId", courseId.toString(), "activities", counts[0], "skipped", counts[1]));
-            return new Applied(courseId, counts[0], counts[1]);
+                    Map.of("kind", row.kind(), "courseId", courseId.toString(), "activities", counts[0], "skipped", counts[1], "titles", counts[2]));
+            return new Applied(courseId, counts[0], counts[1], counts[2]);
         });
         return result;
     }
@@ -505,7 +537,8 @@ class StudioCourseService {
     }
 
     /**
-     * Ghi kết quả job TRANSLATE vào khoá nguồn: mỗi bài DONE là một bản dịch (cùng khung với bài gốc, nếu không bị bỏ qua), bài KEPT hay FAILED không có bản dịch nên phát chữ gốc.
+     * Ghi kết quả job TRANSLATE vào khoá nguồn: mỗi bài DONE là một bản dịch (cùng khung với bài gốc, nếu không bị bỏ qua), bài KEPT hay FAILED không có bản dịch nên phát chữ gốc. Tên AI đã
+     * dịch chỉ vào ô còn trống lúc này: ô giáo viên vừa dịch tay trong lúc AI chạy được giữ.
      *
      * @return id khoá nguồn
      */
@@ -531,80 +564,12 @@ class StudioCourseService {
         StudioDrafts.TranslationResult applied = drafts.applyTranslation(centerId, staffId, courseId, p.path("targetLanguage").asText(), items);
         counts[0] = applied.applied();
         counts[1] = total - applied.applied();
+        Map<String, String> titles = new LinkedHashMap<>();
+        result.path("titles").properties().forEach(e -> titles.put(e.getKey(), e.getValue().asText()));
+        if (!titles.isEmpty()) {
+            counts[2] = drafts.fillTitles(centerId, courseId, p.path("targetLanguage").asText(), titles);
+        }
         return courseId;
-    }
-
-    /** @param translated số ô tên đã dịch và ghi; @param remaining số ô tên còn trống sau lần dịch (0 khi đã đủ) */
-    record TitlesTranslated(int translated, int remaining) {
-    }
-
-    /**
-     * Một lượt gọi ai-service tối đa chừng này ô (bằng một lượt gọi model của ai-service) và một request tối đa {@code TITLES_MAX_CALLS} lượt: request luôn xong trong hạn của ai-service (40
-     * giây mỗi lượt) và của proxy. Khoá lớn hơn thì bấm lại, nút chỉ điền ô còn trống.
-     */
-    private static final int TITLES_PER_CALL = 40;
-    private static final int TITLES_MAX_CALLS = 5;
-    /** Trung tâm đang có một lượt "AI dịch tên" chạy (mỗi instance): hai tab hay bấm đúp không chạy hai lời gọi AI song song. */
-    private final java.util.Set<UUID> titlesRunning = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
-    /**
-     * "AI dịch tên": dịch các ô tên CHƯA dịch (tên khoá, mô tả, tên chương, tên bài học) của khoá sang một ngôn ngữ thêm. Bài tập không đi qua đây (job dịch khoá lo). Việc ngắn nên chạy NGAY
-     * trong request (không job nền), lời gọi AI nằm ngoài transaction. Chỉ ghi vào ô còn trống lúc ghi ({@code fillTitles}): bản giáo viên dịch tay không bao giờ bị ghi đè, kể cả khi họ vừa
-     * sửa một ô trong lúc AI chạy. Kết quả được ghi TỪNG lượt: một lượt lỗi giữa chừng không làm mất các lượt đã xong (số ô còn lại trả về cho giáo viên). Tính vào cùng hạn mức theo ngày của
-     * việc tạo và dịch cả khoá, nhưng lượt không dịch được ô nào (AI lỗi) thì được trả lại.
-     *
-     * @throws ApiException 404 {@code COURSE_NOT_FOUND}, 404 {@code LANGUAGE_NOT_FOUND} (khoá chưa có ngôn ngữ này), 409 {@code AI_BUSY} (trung tâm đang có một lượt chạy),
-     *                      502 {@code AI_FAILED} (lượt đầu lỗi)
-     */
-    TitlesTranslated translateTitles(UUID centerId, UUID staffId, UUID courseId, String language) {
-        requireAi();
-        StudioDrafts.TitleGap gap = drafts.titleGaps(centerId, courseId, language);
-        if (gap.isEmpty()) {
-            return new TitlesTranslated(0, 0);
-        }
-        if (!titlesRunning.add(centerId)) {
-            throw new ApiException(HttpStatus.CONFLICT, "AI_BUSY", "AI đang dịch tên cho trung tâm. Đợi xong rồi thử lại.");
-        }
-        try {
-            String limitKey = RateLimiter.key("ai-studio-course:center", centerId.toString());
-            limiter.check(limitKey, settings.getInt("ai.studio_course_jobs_per_day"), DAY);
-            List<AiGateway.TextItem> items = new ArrayList<>();
-            if (gap.courseTitle() != null) {
-                items.add(new AiGateway.TextItem("course", gap.courseTitle(), 200));
-            }
-            if (gap.description() != null) {
-                items.add(new AiGateway.TextItem("description", gap.description(), 2000));
-            }
-            gap.modules().forEach(n -> items.add(new AiGateway.TextItem("m:" + n.id(), n.title(), 200)));
-            gap.lessons().forEach(n -> items.add(new AiGateway.TextItem("l:" + n.id(), n.title(), 200)));
-            int filled = 0;
-            int asked = 0;
-            for (int call = 0, from = 0; call < TITLES_MAX_CALLS && from < items.size(); call++, from += TITLES_PER_CALL) {
-                List<AiGateway.TextItem> chunk = items.subList(from, Math.min(items.size(), from + TITLES_PER_CALL));
-                Map<String, String> translated = new java.util.HashMap<>();
-                try {
-                    gateway.translateTexts(UUID.randomUUID(), language, chunk).forEach(t -> translated.put(t.key(), t.text()));
-                } catch (AiGatewayException e) {
-                    if (filled == 0) {
-                        // Chưa có gì để giữ: lượt này không đáng tính vào hạn mức.
-                        limiter.release(limitKey);
-                        throw new ApiException(HttpStatus.BAD_GATEWAY, "AI_FAILED", "AI chưa dịch được tên lúc này. Thử lại sau.");
-                    }
-                    // Đã ghi các lượt trước: dừng ở đây, giáo viên thấy số ô còn lại và bấm lại.
-                    break;
-                }
-                asked += chunk.size();
-                filled += drafts.fillTitles(centerId, courseId, language, translated);
-            }
-            // Nhật ký cần transaction (MANDATORY); lời gọi AI ở trên cố ý nằm ngoài transaction.
-            int askedTotal = asked;
-            int filledTotal = filled;
-            tx.executeWithoutResult(status -> audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "ai.studio_titles_translate", "course", courseId.toString(), Map.of("language", language, "asked", askedTotal, "filled", filledTotal)));
-            StudioDrafts.TitleGap left = drafts.titleGaps(centerId, courseId, language);
-            return new TitlesTranslated(filled, (left.courseTitle() == null ? 0 : 1) + (left.description() == null ? 0 : 1) + left.modules().size() + left.lessons().size());
-        } finally {
-            titlesRunning.remove(centerId);
-        }
     }
 
     private static StudioDrafts.ActivityDraft activity(JsonNode a, boolean withHint) {

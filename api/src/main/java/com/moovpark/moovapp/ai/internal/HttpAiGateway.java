@@ -238,9 +238,15 @@ class HttpAiGateway implements AiGateway {
         body.put("objective", input.objective());
         body.put("source", input.sourceText() == null || input.sourceText().isBlank() ? null : Map.of("kind", "TEXT", "text", input.sourceText()));
         body.put("instructions", input.instructions());
-        body.put("modules", input.modules());
-        body.put("lessons_per_module", input.lessonsPerModule());
-        body.put("activities_per_lesson", input.activitiesPerLesson());
+        AiGateway.ModuleSize first = input.modules().get(0);
+        if (input.modules().stream().allMatch(first::equals)) {
+            // Mọi chương cùng cỡ: dạng cũ, ai-service bản nào cũng hiểu.
+            body.put("modules", input.modules().size());
+            body.put("lessons_per_module", first.lessons());
+            body.put("activities_per_lesson", first.activitiesPerLesson());
+        } else {
+            body.put("module_sizes", input.modules().stream().map(m -> Map.of("lessons", m.lessons(), "activities_per_lesson", m.activitiesPerLesson())).toList());
+        }
         body.put("activity_types", input.activityTypes());
         JsonNode outline = post(outlineClient, OUTLINE_PATH, requestId, body).path("outline");
         if (!outline.isObject() || !outline.path("modules").isArray()) {

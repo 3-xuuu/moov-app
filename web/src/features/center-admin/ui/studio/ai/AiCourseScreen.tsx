@@ -12,8 +12,9 @@ import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { SubjectPicker } from '../../SubjectPicker';
 import type { CourseSubject } from '@/shared/courseSubjects';
 import { courseTypesFor, defaultCourseTypesFor, FILE_ACCEPT, isSupportedFile, useAiStatus, type AiType, type ContentLanguage } from './aiGenerate';
-import { cancelAiJob, DEFAULT_COURSE_MAX_ACTIVITIES, MAX_LESSONS, MAX_PER_LEVEL, useCourseJob, useStartOutline } from './aiCourse';
+import { cancelAiJob, DEFAULT_COURSE_MAX_ACTIVITIES, MAX_LESSONS, sizeTotals, useCourseJob, useStartOutline } from './aiCourse';
 import { CourseJobPanel } from './CourseJobPanel';
+import { CourseSizeField, INITIAL_SIZE, parseSizes, type SizeDraft } from './CourseSizeField';
 import { OutlineEditor } from './OutlineEditor';
 
 const SELECT =
@@ -21,13 +22,6 @@ const SELECT =
 
 const TEXTAREA =
   'block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none transition-colors placeholder:text-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent';
-
-/** Số nguyên trong khoảng 1 đến trần, hoặc null (trống, chữ, số lẻ, ngoài khoảng): ô số giữ chuỗi đang gõ nên cần phân tích. */
-function whole(value: string): number | null {
-  if (!/^\d{1,2}$/.test(value.trim())) return null;
-  const n = Number(value);
-  return n >= 1 && n <= MAX_PER_LEVEL ? n : null;
-}
 
 type Phase = 'form' | 'outlining' | 'edit' | 'generating' | 'wrong';
 
@@ -67,9 +61,7 @@ export function AiCourseScreen() {
   const [level, setLevel] = useState('');
   const [age, setAge] = useState('');
   const [language, setLanguage] = useState<ContentLanguage>('auto');
-  const [modules, setModules] = useState('3');
-  const [lessonsPer, setLessonsPer] = useState('3');
-  const [activitiesPer, setActivitiesPer] = useState('3');
+  const [size, setSize] = useState<SizeDraft>(INITIAL_SIZE);
   const [types, setTypes] = useState<Set<AiType>>(new Set(defaultCourseTypesFor('GENERAL')));
   const subjectTypes = courseTypesFor(subject);
 
@@ -93,15 +85,12 @@ export function AiCourseScreen() {
   const outlineFailure = phase === 'form' && data?.kind === 'OUTLINE' && data.status === 'FAILED' ? (data.errorCode ?? 'FAILED') : null;
 
   const maxActivities = status.data?.courseMaxActivities ?? DEFAULT_COURSE_MAX_ACTIVITIES;
-  const m = whole(modules);
-  const l = whole(lessonsPer);
-  const a = whole(activitiesPer);
+  const sizes = parseSizes(size);
+  const totals = sizeTotals(sizes ?? []);
   const ageValue = age.trim() === '' ? null : /^\d{1,2}$/.test(age.trim()) && Number(age) >= 2 ? Number(age) : NaN;
-  const lessons = m != null && l != null ? m * l : 0;
-  const activities = m != null && l != null && a != null ? m * l * a : 0;
-  const tooLarge = lessons > MAX_LESSONS || activities > maxActivities;
+  const tooLarge = totals.lessons > MAX_LESSONS || totals.activities > maxActivities;
   const hasInput = file != null || url.trim() !== '' || text.trim() !== '' || topic.trim() !== '' || instructions.trim() !== '';
-  const ready = m != null && l != null && a != null && !tooLarge && types.size > 0 && hasInput && !fileError && !Number.isNaN(ageValue);
+  const ready = sizes != null && !tooLarge && types.size > 0 && hasInput && !fileError && !Number.isNaN(ageValue);
 
   // AI đang lập dàn bài thì không được rời trang (bước sinh bài do CourseJobPanel canh): hỏi lại, và rời thì dừng job.
   const leftEarly = useRef(false);
@@ -143,7 +132,7 @@ export function AiCourseScreen() {
   }
 
   async function createOutline() {
-    if (!ready || m == null || l == null || a == null) return;
+    if (!ready || sizes == null) return;
     const created = await start.mutateAsync({
       topic,
       objective,
@@ -155,9 +144,7 @@ export function AiCourseScreen() {
       sourceText: text,
       sourceUrl: url,
       file,
-      modules: m,
-      lessonsPerModule: l,
-      activitiesPerLesson: a,
+      sizes,
       types: subjectTypes.filter((type) => types.has(type)),
     });
     if (leftEarly.current) {
@@ -289,19 +276,7 @@ export function AiCourseScreen() {
               <p className="mt-1.5 text-xs text-muted">{t('request.languageHint')}</p>
             </div>
 
-            <fieldset className="mt-4">
-              <legend className="mb-2 text-sm font-medium">{t('request.size')}</legend>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <TextField label={t('request.modules')} type="number" inputMode="numeric" min={1} max={MAX_PER_LEVEL} value={modules} onChange={(e) => setModules(e.target.value)} error={m == null ? t('request.range', { max: MAX_PER_LEVEL }) : undefined} disabled={running} />
-                <TextField label={t('request.lessonsPer')} type="number" inputMode="numeric" min={1} max={MAX_PER_LEVEL} value={lessonsPer} onChange={(e) => setLessonsPer(e.target.value)} error={l == null ? t('request.range', { max: MAX_PER_LEVEL }) : undefined} disabled={running} />
-                <TextField label={t('request.activitiesPer')} type="number" inputMode="numeric" min={1} max={MAX_PER_LEVEL} value={activitiesPer} onChange={(e) => setActivitiesPer(e.target.value)} error={a == null ? t('request.range', { max: MAX_PER_LEVEL }) : undefined} disabled={running} />
-              </div>
-              <p className={`mt-2 text-sm ${tooLarge ? 'font-medium text-negative' : 'text-muted'}`} role={tooLarge ? 'alert' : undefined}>
-                {tooLarge
-                  ? t('request.tooLarge', { lessons, activities, maxLessons: MAX_LESSONS, maxActivities })
-                  : t('request.total', { modules: m ?? 0, lessons, activities, maxLessons: MAX_LESSONS, maxActivities })}
-              </p>
-            </fieldset>
+            <CourseSizeField value={size} onChange={setSize} maxActivities={maxActivities} disabled={running} />
 
             <fieldset className="mt-4">
               <legend className="mb-2 text-sm font-medium">{t('request.types')}</legend>

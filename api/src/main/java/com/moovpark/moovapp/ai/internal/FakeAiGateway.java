@@ -106,11 +106,12 @@ class FakeAiGateway implements AiGateway {
         List<String> types = input.activityTypes() == null || input.activityTypes().isEmpty() ? List.of("MCQ") : input.activityTypes();
         int next = 0;
         List<OutlineModule> modules = new ArrayList<>();
-        for (int m = 1; m <= input.modules(); m++) {
+        for (int m = 1; m <= input.modules().size(); m++) {
+            ModuleSize size = input.modules().get(m - 1);
             List<OutlineLesson> lessons = new ArrayList<>();
-            for (int l = 1; l <= input.lessonsPerModule(); l++) {
+            for (int l = 1; l <= size.lessons(); l++) {
                 List<OutlinePlanEntry> plan = new ArrayList<>();
-                for (int a = 1; a <= input.activitiesPerLesson(); a++) {
+                for (int a = 1; a <= size.activitiesPerLesson(); a++) {
                     plan.add(new OutlinePlanEntry(types.get(next++ % types.size()), esc(seed) + " " + m + "." + l + "." + a));
                 }
                 lessons.add(new OutlineLesson("Bài " + m + "." + l, "Mục tiêu bài " + m + "." + l, plan));

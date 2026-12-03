@@ -1748,22 +1748,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/ai/translate-titles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["translateTitles"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/ai/jobs/{jobId}/cancel": {
         parameters: {
             query?: never;
@@ -4760,6 +4744,10 @@ export interface components {
             /** Format: uuid */
             sourceCourseId?: string;
             targetLanguage?: string;
+            /** Format: int32 */
+            titles?: number;
+            /** Format: int32 */
+            titlesDone?: number;
             /** Format: uuid */
             courseId?: string;
             errorCode?: string;
@@ -4779,12 +4767,6 @@ export interface components {
             title?: string;
             status?: string;
             errorCode?: string;
-        };
-        TitlesTranslated: {
-            /** Format: int32 */
-            translated?: number;
-            /** Format: int32 */
-            remaining?: number;
         };
         Draft: {
             /** Format: int32 */
@@ -4840,6 +4822,12 @@ export interface components {
             points?: number;
             section?: string;
         };
+        ModuleSizeRequest: {
+            /** Format: int32 */
+            lessons?: number;
+            /** Format: int32 */
+            activitiesPerLesson?: number;
+        };
         OutlineRequest: {
             subject?: string;
             level?: string;
@@ -4858,6 +4846,7 @@ export interface components {
             lessonsPerModule?: number;
             /** Format: int32 */
             activitiesPerLesson?: number;
+            moduleSizes?: components["schemas"]["ModuleSizeRequest"][];
             activityTypes?: string[];
         };
         FromTemplateRequest: {
@@ -4872,6 +4861,8 @@ export interface components {
             activities?: number;
             /** Format: int32 */
             skipped?: number;
+            /** Format: int32 */
+            titles?: number;
         };
         ChangeStatusRequest: {
             status: string;
@@ -9920,30 +9911,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CourseJob"];
-                };
-            };
-        };
-    };
-    translateTitles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TitlesRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["TitlesTranslated"];
                 };
             };
         };

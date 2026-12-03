@@ -22,13 +22,16 @@ import java.util.UUID;
  * <ul>
  *   <li>{@code OUTLINE}: MỘT lần gọi lập dàn bài; chữ nguồn được giữ lại cho bước sinh bài.</li>
  *   <li>{@code COURSE}: sinh từng bài tập theo kế hoạch của dàn bài đã sửa; mỗi bài học nhận ĐOẠN nguồn của riêng nó ({@link StudioJobProcessor#segment}).</li>
- *   <li>{@code TRANSLATE}: dịch từng bài của khoá nguồn; bài chưa dịch được (loại chưa hỗ trợ, AI lỗi) vẫn nằm trong {@code result} để khoá mới giữ bản gốc.</li>
+ *   <li>{@code TRANSLATE}: dịch tên (khoá, mô tả, chương, bài học) rồi từng bài của khoá nguồn; bài chưa dịch được (loại chưa hỗ trợ, AI lỗi) vẫn nằm trong {@code result} để khoá giữ bản
+ *   gốc.</li>
  * </ul>
  */
 @Component
 class CourseJobRunner {
 
     private static final Logger log = LoggerFactory.getLogger(CourseJobRunner.class);
+    /** Số ô tên mỗi lượt gọi ai-service ({@code texts/translate}), bằng một lượt gọi model bên đó. */
+    static final int TITLES_PER_CALL = 40;
 
     private final StudioJobStore store;
     private final ObjectMapper json;
@@ -60,7 +63,7 @@ class CourseJobRunner {
         p.path("activityTypes").forEach(t -> types.add(t.asText()));
         AiGateway.OutlineInput input = new AiGateway.OutlineInput(text(p, "subject"), text(p, "level"), p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null,
                 p.path("instructionLanguage").asText("en"), p.path("contentLanguage").asText("en"), text(p, "topic"), text(p, "objective"), job.source(), text(p, "instructions"),
-                p.path("modules").asInt(), p.path("lessonsPerModule").asInt(), p.path("activitiesPerLesson").asInt(), types);
+                sizes(p), types);
         AiGateway.GeneratedOutline generated;
         try {
             generated = gateway.generateOutline(UUID.randomUUID(), input);
@@ -71,7 +74,7 @@ class CourseJobRunner {
         ObjectNode outline;
         try {
             // Trần của MỘT lượt soạn là số bài tập đã yêu cầu (đã qua hạn mức lúc nhận), không phải trần nền tảng.
-            outline = CourseOutlines.normalize(json, json.valueToTree(generated), Set.copyOf(types), input.modules() * input.lessonsPerModule() * input.activitiesPerLesson());
+            outline = CourseOutlines.normalize(json, json.valueToTree(generated), Set.copyOf(types), input.activities());
         } catch (CourseOutlines.Invalid e) {
             // Dàn bài AI sai luật (thiếu bài, loại lạ): thử lại có thể ra bản khác, không phải lỗi vĩnh viễn.
             store.retryOrFail(job, "INVALID_OUTPUT", "INVALID_OUTPUT", false);
@@ -79,6 +82,19 @@ class CourseJobRunner {
         }
         result.set("outline", outline);
         store.finish(job, result, "DONE", null, true);
+    }
+
+    /** Quy mô từng chương của job dàn bài; job tạo trước khi có quy mô từng chương chỉ có ba số đều. */
+    private static List<AiGateway.ModuleSize> sizes(JsonNode p) {
+        List<AiGateway.ModuleSize> sizes = new ArrayList<>();
+        if (p.path("moduleSizes").isArray()) {
+            p.path("moduleSizes").forEach(m -> sizes.add(new AiGateway.ModuleSize(m.path("lessons").asInt(), m.path("activitiesPerLesson").asInt())));
+        } else {
+            for (int m = 0; m < p.path("modules").asInt(); m++) {
+                sizes.add(new AiGateway.ModuleSize(p.path("lessonsPerModule").asInt(), p.path("activitiesPerLesson").asInt()));
+            }
+        }
+        return sizes;
     }
 
     // ── Sinh từng bài của cả khoá ─────────────────────────────────────────────
@@ -151,6 +167,7 @@ class CourseJobRunner {
         JsonNode p = store.parse(job.params());
         ObjectNode result = (ObjectNode) store.parse(job.result());
         String target = p.path("targetLanguage").asText();
+        translateTitles(job, p, result, target);
         int done = 0;
         boolean permanent = true;
         String lastCode = "FAILED";
@@ -210,6 +227,35 @@ class CourseJobRunner {
             store.finish(job, result, "DONE", null, false);
         } else {
             store.retryOrFail(job, lastCode, lastCode, permanent);
+        }
+    }
+
+    /**
+     * Dịch các ô tên đã chọn lúc nhận job ({@code params.titles}: tên khoá, mô tả, chương, bài học còn trống) vào {@code result.titles} ({@code key → bản dịch}); {@code apply} ghi chúng vào ô
+     * còn trống. Lần chạy lại chỉ dịch ô chưa có. Lượt lỗi không làm hỏng job: ô đó để trống, giáo viên dịch tay hoặc dịch lại.
+     */
+    private void translateTitles(StudioJobStore.Claimed job, JsonNode p, ObjectNode result, String target) {
+        JsonNode wanted = p.path("titles");
+        if (!wanted.isArray() || wanted.isEmpty()) {
+            return;
+        }
+        ObjectNode translated = result.path("titles").isObject() ? (ObjectNode) result.path("titles") : result.putObject("titles");
+        List<AiGateway.TextItem> left = new ArrayList<>();
+        for (JsonNode title : wanted) {
+            if (!translated.has(title.path("key").asText())) {
+                left.add(new AiGateway.TextItem(title.path("key").asText(), title.path("text").asText(), title.path("max").asInt(200)));
+            }
+        }
+        for (int from = 0; from < left.size(); from += TITLES_PER_CALL) {
+            List<AiGateway.TextItem> chunk = left.subList(from, Math.min(left.size(), from + TITLES_PER_CALL));
+            try {
+                gateway.translateTexts(UUID.randomUUID(), target, chunk).forEach(t -> translated.put(t.key(), t.text()));
+            } catch (AiGatewayException e) {
+                log.warn("Job dịch khoá {}: lượt dịch tên lỗi {}", job.id(), e.code());
+            } catch (RuntimeException e) {
+                log.warn("Job dịch khoá {}: lượt dịch tên lỗi {}", job.id(), e.getClass().getSimpleName());
+            }
+            store.save(job, result);
         }
     }
 

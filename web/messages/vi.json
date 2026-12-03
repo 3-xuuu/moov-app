@@ -4079,6 +4079,19 @@
         },
         "languageHint": "Tự động: theo chữ của nguồn hay chủ đề bạn nhập.",
         "size": "Quy mô khoá",
+        "sizeMode": {
+          "even": "Đều mọi chương",
+          "each": "Tuỳ từng chương"
+        },
+        "sizeEachHint": "Mỗi chương chọn số bài học và số bài tập mỗi bài học riêng.",
+        "moduleN": "Chương {n}",
+        "colLessons": "Bài học",
+        "colActivities": "Bài tập mỗi bài học",
+        "lessonsOf": "Số bài học của chương {n}",
+        "activitiesOf": "Số bài tập mỗi bài học của chương {n}",
+        "addModule": "Thêm chương",
+        "removeModule": "Bỏ chương {n}",
+        "rowRange": "Chương {n}: nhập số từ 1 đến {max}.",
         "modules": "Số chương",
         "lessonsPer": "Bài học mỗi chương",
         "activitiesPer": "Bài tập mỗi bài học",
@@ -4164,7 +4177,9 @@
           "COURSE": "Khoá mới là bản nháp: bạn sửa và xuất bản ở Studio.",
           "TRANSLATE": "Bản dịch được thêm vào khoá này; bạn sửa ở màn bản dịch rồi xuất bản."
         },
-        "stop": "Dừng lại"
+        "stop": "Dừng lại",
+        "titles": "Tên khoá, chương, bài học: AI đã dịch {done}/{total}.",
+        "titlesMissing": "Tên nào AI chưa dịch được thì để trống (học sinh thấy chữ gốc): bạn nhập tay ở màn bản dịch."
       }
     },
     "aiTranslate": {
@@ -4181,7 +4196,7 @@
         "title": "Dịch từ {from} sang {to}",
         "counts": "Khoá có {total} bài tập: {translatable} bài AI dịch được, {kept} bài chưa có bản dịch (học sinh thấy chữ gốc).",
         "kept": "Bài lập trình (Robot, bằng chữ) và Xưởng App AI chưa dịch được; bài AI dịch lỗi cũng vậy. Bạn dịch tay ở màn bản dịch.",
-        "titles": "Tên khoá, mô tả, chương và bài học: bấm \"AI dịch tên\" ở màn bản dịch, hoặc bạn nhập tay.",
+        "titles": "AI dịch luôn tên khoá, mô tả, tên chương và tên bài học (chỉ ô chưa dịch; ô bạn đã dịch tay giữ nguyên).",
         "limit": "Mỗi lần dịch tối đa {max} bài tập.",
         "sameCourse": "Bản dịch được thêm vào CHÍNH khoá này (cùng mã, cùng tiến độ), không tạo khoá mới. Bạn xem lại ở màn bản dịch rồi xuất bản.",
         "scopeInstructions": "Khoá ngoại ngữ: chỉ dịch phần hướng dẫn (tên bài tập, lời giải thích). Chữ em học giữ nguyên.",
@@ -4341,7 +4356,7 @@
       "activities": "Bài tập",
       "noActivities": "Khoá chưa có bài tập.",
       "titles": "Tên khoá, chương, bài học",
-      "titlesHint": "Để trống ô nào thì học sinh thấy chữ gốc ở ô đó. AI dịch tên chỉ điền ô còn trống, không ghi đè ô bạn đã dịch.",
+      "titlesHint": "Để trống ô nào thì học sinh thấy chữ gốc ở ô đó. \"Dịch lại bằng AI\" dịch luôn các ô tên còn trống, không ghi đè ô bạn đã dịch.",
       "courseTitle": "Tên khoá",
       "courseDescription": "Mô tả khoá",
       "moduleTitle": "Tên chương",
@@ -4362,16 +4377,10 @@
       "missingHint": "Bài này chưa có bản dịch: bên phải là bản sao của bản gốc, bạn dịch rồi lưu.",
       "staleHint": "Bài gốc vừa đổi cấu trúc nên bản dịch cũ không còn khớp: học sinh đang thấy chữ gốc. Sửa cho khớp rồi lưu.",
       "structureHint": "Chỉ sửa chữ. Đổi đáp án đúng, số lựa chọn hay số chỗ trống sẽ bị từ chối.",
-      "retranslate": "Dịch lại bằng AI",
-      "aiTitles": "AI dịch tên",
-      "aiTitlesRunning": "AI đang dịch…",
-      "aiTitlesDone": "AI đã dịch {n} tên.",
-      "aiTitlesNone": "Không còn tên nào cần dịch.",
-      "aiTitlesLeft": "Còn {n} tên chưa dịch được: bạn nhập tay."
+      "retranslate": "Dịch lại bằng AI"
     },
     "aiLeave": {
-      "warning": "AI đang làm việc. Nếu rời trang, việc đang chạy sẽ bị dừng và các bài chưa xong sẽ không có. Vẫn rời trang?",
-      "titles": "AI đang dịch tên. Nếu rời trang, bạn sẽ không thấy kết quả ở đây và tên đang gõ có thể chưa được lưu; các tên AI dịch xong vẫn được lưu. Vẫn rời trang?"
+      "warning": "AI đang làm việc. Nếu rời trang, việc đang chạy sẽ bị dừng và các bài chưa xong sẽ không có. Vẫn rời trang?"
     }
   },
   "site": {

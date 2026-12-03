@@ -39,13 +39,20 @@ import java.util.UUID;
 class StudioCourseController {
 
     /**
-     * @param modules, lessonsPerModule, activitiesPerLesson số chương, số bài học mỗi chương, số bài tập mỗi bài học (mỗi cái 1 đến 30; tổng chịu trần của lượt soạn)
+     * Quy mô: hoặc đều cho mọi chương ({@code modules}, {@code lessonsPerModule}, {@code activitiesPerLesson}, mỗi cái 1 đến 30), hoặc từng chương ({@code moduleSizes}, một mục mỗi chương
+     * theo thứ tự, khi đó ba trường kia bỏ trống). Tổng chịu trần của lượt soạn.
+     *
      * @param activityTypes bỏ trống là năm dạng cũ (MCQ, FILL_BLANK, MATCH, ORDER, FLASHCARD); @param contentLanguage auto (mặc định: theo chữ nguồn), en hoặc vi
      */
     record OutlineRequest(@Pattern(regexp = CourseSubjects.PATTERN, message = "Môn không hợp lệ.") String subject, @Size(max = 20) String level, @Min(2) @Max(99) Integer learnerAge, @Pattern(regexp = "en|vi") String instructionLanguage,
                           @Pattern(regexp = "auto|en|vi") String contentLanguage, @Size(max = 300) String topic, @Size(max = 1000) String objective, @Size(max = 2000) String instructions,
-                          @Size(max = 100_000) String sourceText, @Size(max = 2000) String sourceUrl, @Min(1) @Max(30) int modules, @Min(1) @Max(30) int lessonsPerModule,
-                          @Min(1) @Max(30) int activitiesPerLesson, @Size(max = 12) List<@NotNull @Size(max = 16) String> activityTypes) {
+                          @Size(max = 100_000) String sourceText, @Size(max = 2000) String sourceUrl, @Min(1) @Max(30) Integer modules, @Min(1) @Max(30) Integer lessonsPerModule,
+                          @Min(1) @Max(30) Integer activitiesPerLesson, @Valid @Size(min = 1, max = 30) List<@NotNull ModuleSizeRequest> moduleSizes,
+                          @Size(max = 12) List<@NotNull @Size(max = 16) String> activityTypes) {
+    }
+
+    /** Quy mô một chương: số bài học, số bài tập mỗi bài học (mỗi cái 1 đến 30). */
+    record ModuleSizeRequest(@Min(1) @Max(30) int lessons, @Min(1) @Max(30) int activitiesPerLesson) {
     }
 
     /** @param outline dàn bài đã sửa: {@code title}, {@code description}, {@code modules[].title}, {@code modules[].lessons[].title|objective|plan[].type|topic} */
@@ -57,9 +64,6 @@ class StudioCourseController {
     }
 
     record TranslateRequest(@NotNull UUID courseId, @NotNull @Pattern(regexp = "en|vi") String targetLanguage) {
-    }
-
-    record TitlesRequest(@NotNull UUID courseId, @NotNull @Pattern(regexp = "en|vi") String language) {
     }
 
     private final CenterAccess access;
@@ -128,13 +132,6 @@ class StudioCourseController {
         return courses.requestTranslate(center.centerId(), center.staffId(), request.courseId(), request.targetLanguage());
     }
 
-    /** "AI dịch tên": dịch ngay các ô tên chưa dịch của một ngôn ngữ thêm (tên khoá, mô tả, chương, bài học); xem {@link StudioCourseService#translateTitles}. */
-    @PostMapping("/translate-titles")
-    StudioCourseService.TitlesTranslated translateTitles(@Valid @RequestBody TitlesRequest request) {
-        CenterAccess.Context center = access.require(CenterRole.TEACHER);
-        return courses.translateTitles(center.centerId(), center.staffId(), request.courseId(), request.language());
-    }
-
     @GetMapping("/course-jobs/{jobId}")
     StudioCourseService.CourseJob get(@PathVariable UUID jobId) {
         return courses.get(access.require(CenterRole.TEACHER).centerId(), jobId);
@@ -149,7 +146,8 @@ class StudioCourseController {
     }
 
     private StudioCourseService.CourseJob startOutline(CenterAccess.Context center, OutlineRequest r, StudioJobService.SourceFile file) {
+        List<AiGateway.ModuleSize> sizes = r.moduleSizes() == null ? null : r.moduleSizes().stream().map(m -> new AiGateway.ModuleSize(m.lessons(), m.activitiesPerLesson())).toList();
         return courses.requestOutline(center.centerId(), center.staffId(), new StudioCourseService.OutlineCommand(r.subject(), r.level(), r.learnerAge(), r.instructionLanguage(), r.contentLanguage(),
-                r.topic(), r.objective(), r.instructions(), r.sourceText(), r.sourceUrl(), file, r.modules(), r.lessonsPerModule(), r.activitiesPerLesson(), r.activityTypes()));
+                r.topic(), r.objective(), r.instructions(), r.sourceText(), r.sourceUrl(), file, r.modules(), r.lessonsPerModule(), r.activitiesPerLesson(), sizes, r.activityTypes()));
     }
 }

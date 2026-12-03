@@ -17,8 +17,7 @@ import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useAiStatus } from './ai/aiGenerate';
 import { useCourseTree } from './courseTree';
-import { useLeaveGuard } from '@/shared/useLeaveGuard';
-import { useActivityText, usePutActivityText, usePutTitles, useRemoveLanguage, useTexts, useTranslateTitles, type ActivityStatus, type TextsView } from './languages';
+import { useActivityText, usePutActivityText, usePutTitles, useRemoveLanguage, useTexts, type ActivityStatus, type TextsView } from './languages';
 
 const TONE = { MISSING: 'neutral', STALE: 'warning', TRANSLATED: 'positive' } as const;
 
@@ -110,7 +109,7 @@ export function TranslationScreen({ courseId, lang }: { courseId: string; lang: 
         <ActivityTranslation key={selected.id} courseId={courseId} lang={lang} activity={selected} onBack={() => pick(null)} />
       ) : (
         <div className="mt-6 grid gap-8 lg:grid-cols-2">
-          <TitlesForm key={lang} courseId={courseId} lang={lang} view={view} aiAvailable={ai.data?.available === true} />
+          <TitlesForm key={lang} courseId={courseId} lang={lang} view={view} />
           <section aria-labelledby="translation-activities">
             <h2 id="translation-activities" className="text-base font-semibold">
               {t('activities')}
@@ -145,32 +144,16 @@ function ActivityLine({ activity, onOpen }: { activity: ActivityStatus; onOpen: 
   );
 }
 
-/** Tên khoá, mô tả, tên chương và bài học. Ô trống là chưa dịch (app phát chữ gốc, hiện ở placeholder). */
-function TitlesForm({ courseId, lang, view, aiAvailable }: { courseId: string; lang: string; view: TextsView; aiAvailable: boolean }) {
+/** Tên khoá, mô tả, tên chương và bài học. Ô trống là chưa dịch (app phát chữ gốc, hiện ở placeholder). AI dịch các ô còn trống cùng lượt dịch khoá (nút "Dịch lại bằng AI"). */
+function TitlesForm({ courseId, lang, view }: { courseId: string; lang: string; view: TextsView }) {
   const t = useTranslations('centerAdmin.translation');
-  const tLeave = useTranslations('centerAdmin.aiLeave');
   const errorText = useErrorMessage();
   const put = usePutTitles(courseId, lang);
-  const ai = useTranslateTitles(courseId, lang);
   const [title, setTitle] = useState(view.title ?? '');
   const [description, setDescription] = useState(view.description ?? '');
   const [modules, setModules] = useState<Record<string, string>>(() => Object.fromEntries(view.modules.map((node) => [node.id, node.title ?? ''])));
   const [lessons, setLessons] = useState<Record<string, string>>(() => Object.fromEntries(view.lessons.map((node) => [node.id, node.title ?? ''])));
   const [saved, setSaved] = useState(false);
-  // Đang lưu rồi nhờ AI dịch thì hỏi lại trước khi rời trang. Việc ngắn, chạy ngay trong request nên không có job để dừng: rời trang chỉ làm mất kết quả hiện ở đây, tên AI dịch xong vẫn được lưu.
-  useLeaveGuard(ai.isPending || put.isPending, tLeave('titles'), () => undefined);
-
-  /** Lưu chữ đang gõ trước (AI chỉ điền ô còn trống nên phải thấy ô vừa gõ), rồi nhờ AI điền các ô còn lại. */
-  async function translateWithAi() {
-    setSaved(false);
-    await put.mutateAsync({ title, description, modules: view.modules.map((node) => ({ id: node.id, title: modules[node.id] ?? '' })), lessons: view.lessons.map((node) => ({ id: node.id, title: lessons[node.id] ?? '' })) });
-    const done = await ai.mutateAsync();
-    // Điền các ô còn trống bằng bản AI vừa dịch. Ô đã có chữ (giáo viên gõ) giữ nguyên, và form không mount lại nên thông báo kết quả còn đó.
-    setTitle((current) => current || (done.view.title ?? ''));
-    setDescription((current) => current || (done.view.description ?? ''));
-    setModules((current) => Object.fromEntries(done.view.modules.map((node) => [node.id, current[node.id] || (node.title ?? '')])));
-    setLessons((current) => Object.fromEntries(done.view.lessons.map((node) => [node.id, current[node.id] || (node.title ?? '')])));
-  }
 
   function save() {
     setSaved(false);
@@ -197,17 +180,10 @@ function TitlesForm({ courseId, lang, view, aiAvailable }: { courseId: string; l
       ))}
       {put.isError ? <Notice tone="error">{errorText(put.error)}</Notice> : null}
       {saved ? <Notice tone="success">{t('saved')}</Notice> : null}
-      {ai.isError ? <Notice tone="error">{errorText(ai.error)}</Notice> : null}
-      {ai.isSuccess ? <Notice tone={ai.data.remaining > 0 ? 'warning' : 'success'}>{ai.data.translated === 0 ? t('aiTitlesNone') : t('aiTitlesDone', { n: ai.data.translated })}{ai.data.remaining > 0 ? ` ${t('aiTitlesLeft', { n: ai.data.remaining })}` : ''}</Notice> : null}
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="primary" pending={put.isPending && !ai.isPending} disabled={ai.isPending} onClick={save}>
+        <Button variant="primary" pending={put.isPending} onClick={save}>
           {t('save')}
         </Button>
-        {aiAvailable ? (
-          <Button pending={ai.isPending || (put.isPending && ai.isPending)} disabled={put.isPending} onClick={() => void translateWithAi().catch(() => undefined)}>
-            {ai.isPending ? t('aiTitlesRunning') : t('aiTitles')}
-          </Button>
-        ) : null}
       </div>
     </section>
   );

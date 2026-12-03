@@ -120,7 +120,7 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
 | C7 | Bản đồ lâu đài theo phòng trên điện thoại, nhân vật mặc đồ, đồ sưu tầm | Xong 1/12 với ảnh phòng AI (chờ chủ dự án duyệt), đã review và sửa, đã commit, đã push, đã deploy |
 | D1 | Môn của khoá (V82): môn gợi ý dạng bài, AI chỉ sinh dạng của môn | Xong 3/12, đã review và sửa |
 | D2 | Khoá nhiều ngôn ngữ (V83, snapshot 11): AI dịch thêm ngôn ngữ vào chính khoá, màn bản dịch trong Studio | Xong 3/12, đã review và sửa |
-| D3 | Học sinh chọn ngôn ngữ học (V84): chọn sau khi kích hoạt, đổi ở bản đồ khoá, phát và chấm theo ngôn ngữ, lần thi chốt ngôn ngữ | Xong 3/12, đã review và sửa. Thêm sau đó: "AI dịch tên" (`translate-titles`, ai-service `texts/translate`), dịch thêm 6 dạng bài, cảnh báo rời trang và nút Dừng khi AI chạy (phần này chưa qua review riêng) |
+| D3 | Học sinh chọn ngôn ngữ học (V84): chọn sau khi kích hoạt, đổi ở bản đồ khoá, phát và chấm theo ngôn ngữ, lần thi chốt ngôn ngữ | Xong 3/12, đã review và sửa. Thêm sau đó: dịch tên khoá, chương, bài học bằng AI (ai-service `texts/translate`; ban đầu là nút "AI dịch tên" riêng, 3/12 gộp vào job dịch khoá: chỉ ô còn trống, không ghi đè ô đã dịch tay), dịch thêm 6 dạng bài, cảnh báo rời trang và nút Dừng khi AI chạy, quy mô khoá AI theo từng chương (`moduleSizes`, ai-service `module_sizes`) (phần này chưa qua review riêng) |
 | B29, U21 | Giao diện FR, JA, KO | Chưa làm |
 | B30, U22 | Giao diện người lớn | Chưa làm |
 | Lát cuối | Đóng project | Chưa làm |

@@ -62,7 +62,7 @@ public class StudioDrafts {
     }
 
     /**
-     * Các ô tên chưa dịch ở một ngôn ngữ thêm của khoá (nguồn của "AI dịch tên"); chữ gốc nằm trong từng ô. Rỗng ở mọi ô nghĩa là không còn gì để dịch.
+     * Các ô tên chưa dịch ở một ngôn ngữ của khoá (phần tên của lượt AI dịch khoá); chữ gốc nằm trong từng ô. Rỗng ở mọi ô nghĩa là không còn gì để dịch.
      *
      * @param modules, lessons chỉ các ô còn trống, mỗi ô {@code (id, chữ gốc)}
      */
@@ -100,7 +100,7 @@ public class StudioDrafts {
         this.texts = texts;
     }
 
-    /** Ô tên còn trống ở ngôn ngữ {@code language} của khoá (404 nếu khoá không của trung tâm hay ngôn ngữ không phải ngôn ngữ thêm của khoá). */
+    /** Ô tên còn trống ở ngôn ngữ {@code language} của khoá; ngôn ngữ khoá chưa thêm là mọi ô (404 nếu khoá không của trung tâm, 400 nếu là ngôn ngữ gốc). */
     @Transactional(readOnly = true)
     public TitleGap titleGaps(UUID centerId, UUID courseId, String language) {
         CourseTextService.TitleGap gap = texts.titleGaps(centerId, courseId, language);

@@ -34,11 +34,14 @@ export type CourseJob = {
   items: JobItem[];
   sourceCourseId: string | null;
   targetLanguage: string | null;
+  /** Chỉ job dịch: số ô tên (tên khoá, mô tả, chương, bài học) cần dịch và số ô AI đã dịch. */
+  titles: number;
+  titlesDone: number;
   /** Khoá nháp đã tạo bằng `apply`; null nếu chưa. */
   courseId: string | null;
   errorCode: string | null;
 };
-export type AppliedCourse = { courseId: string; activities: number; skipped: number };
+export type AppliedCourse = { courseId: string; activities: number; skipped: number; titles: number };
 
 /** Trần của api (`CourseOutlines`): số chương, bài học mỗi chương, bài tập mỗi bài học, và bài học cho cả một lượt soạn. */
 export const MAX_PER_LEVEL = 30;
@@ -79,11 +82,27 @@ export type OutlineInput = {
   sourceText: string;
   sourceUrl: string;
   file: File | null;
-  modules: number;
-  lessonsPerModule: number;
-  activitiesPerLesson: number;
+  /** Quy mô từng chương, theo thứ tự (số phần tử là số chương). */
+  sizes: ModuleSize[];
   types: AiType[];
 };
+
+/** Quy mô một chương: số bài học và số bài tập mỗi bài học (mỗi cái 1 đến `MAX_PER_LEVEL`). */
+export type ModuleSize = { lessons: number; activitiesPerLesson: number };
+
+export const sizeTotals = (sizes: ModuleSize[]) => ({
+  lessons: sizes.reduce((sum, m) => sum + m.lessons, 0),
+  activities: sizes.reduce((sum, m) => sum + m.lessons * m.activitiesPerLesson, 0),
+});
+
+/** Mọi chương cùng cỡ thì gửi ba số đều như trước; khác nhau thì gửi `moduleSizes`. */
+function scaleBody(sizes: ModuleSize[]) {
+  const [first] = sizes;
+  if (first && sizes.every((m) => m.lessons === first.lessons && m.activitiesPerLesson === first.activitiesPerLesson)) {
+    return { modules: sizes.length, lessonsPerModule: first.lessons, activitiesPerLesson: first.activitiesPerLesson };
+  }
+  return { moduleSizes: sizes };
+}
 
 export function useStartOutline() {
   const instructionLanguage = useInstructionLanguage();
@@ -100,9 +119,7 @@ export function useStartOutline() {
         contentLanguage: input.language,
         sourceText: input.sourceText.trim() || undefined,
         sourceUrl: input.sourceUrl.trim() || undefined,
-        modules: input.modules,
-        lessonsPerModule: input.lessonsPerModule,
-        activitiesPerLesson: input.activitiesPerLesson,
+        ...scaleBody(input.sizes),
         // Luôn gửi rõ các dạng đã chọn: bỏ trống thì api chỉ dùng năm dạng cũ.
         activityTypes: input.types,
       };

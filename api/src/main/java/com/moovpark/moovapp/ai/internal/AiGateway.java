@@ -66,13 +66,25 @@ interface AiGateway {
     record GeneratedOutline(String title, String description, List<OutlineModule> modules) {
     }
 
+    /** Quy mô một chương của dàn bài: số bài học, và số bài tập mỗi bài học của chương đó. */
+    record ModuleSize(int lessons, int activitiesPerLesson) {
+    }
+
     /**
      * Đầu vào lập dàn bài (đã bỏ định danh). Cần ít nhất một trong {@code topic}, {@code instructions}, {@code sourceText}.
      *
-     * @param activityTypes dạng bài cho phép; @param modules, lessonsPerModule, activitiesPerLesson số chương, số bài học mỗi chương, số bài tập mỗi bài học
+     * @param activityTypes dạng bài cho phép; @param modules quy mô từng chương, theo thứ tự (số phần tử là số chương)
      */
     record OutlineInput(String subject, String level, Integer learnerAge, String instructionLanguage, String contentLanguage, String topic, String objective,
-                        String sourceText, String instructions, int modules, int lessonsPerModule, int activitiesPerLesson, List<String> activityTypes) {
+                        String sourceText, String instructions, List<ModuleSize> modules, List<String> activityTypes) {
+
+        int lessons() {
+            return modules.stream().mapToInt(ModuleSize::lessons).sum();
+        }
+
+        int activities() {
+            return modules.stream().mapToInt(m -> m.lessons() * m.activitiesPerLesson()).sum();
+        }
     }
 
     /** Bản này có gọi được AI không ({@code off} là không): cùng công tắc {@code ai.enabled} quyết định nút AI có hiện hay không. */

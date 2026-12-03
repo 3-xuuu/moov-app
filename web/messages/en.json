@@ -4079,6 +4079,19 @@
         },
         "languageHint": "Automatic follows the text of your source or topic.",
         "size": "Course size",
+        "sizeMode": {
+          "even": "Same for every chapter",
+          "each": "Per chapter"
+        },
+        "sizeEachHint": "Each chapter gets its own number of lessons and activities per lesson.",
+        "moduleN": "Chapter {n}",
+        "colLessons": "Lessons",
+        "colActivities": "Activities per lesson",
+        "lessonsOf": "Lessons in chapter {n}",
+        "activitiesOf": "Activities per lesson in chapter {n}",
+        "addModule": "Add chapter",
+        "removeModule": "Remove chapter {n}",
+        "rowRange": "Chapter {n}: enter a number from 1 to {max}.",
         "modules": "Chapters",
         "lessonsPer": "Lessons per chapter",
         "activitiesPer": "Activities per lesson",
@@ -4164,7 +4177,9 @@
           "COURSE": "The new course is a draft: edit and publish it in Studio.",
           "TRANSLATE": "The translation is added to this course; you edit it on the translation screen, then publish."
         },
-        "stop": "Stop"
+        "stop": "Stop",
+        "titles": "Course, chapter and lesson titles: the AI translated {done}/{total}.",
+        "titlesMissing": "Titles the AI could not translate stay empty (students see the original): enter them by hand on the translation screen."
       }
     },
     "aiTranslate": {
@@ -4181,7 +4196,7 @@
         "title": "Translate from {from} to {to}",
         "counts": "The course has {total} activities: {translatable} the AI can translate, {kept} without a translation (students see the original text).",
         "kept": "Coding activities (Robot, text) and App Workshop cannot be translated by the AI yet, and neither can activities the AI fails on. Translate them by hand on the translation screen.",
-        "titles": "Course, description, chapter and lesson titles: press \"Translate titles with AI\" on the translation screen, or enter them by hand.",
+        "titles": "The AI also translates the course title, description, chapter and lesson titles (only empty ones; titles you translated by hand stay).",
         "limit": "One run translates at most {max} activities.",
         "sameCourse": "The translation is added to THIS course (same codes, same progress); no new course is created. You review it on the translation screen, then publish.",
         "scopeInstructions": "Language course: only the instructions are translated (activity titles, explanations). What the learner studies stays as is.",
@@ -4341,7 +4356,7 @@
       "activities": "Activities",
       "noActivities": "The course has no activities yet.",
       "titles": "Course, chapter and lesson titles",
-      "titlesHint": "Leave a field empty and students see the original text there. AI only fills empty fields and never overwrites what you translated.",
+      "titlesHint": "Leave a field empty and students see the original text there. \"Translate again with AI\" also fills empty title fields and never overwrites what you translated.",
       "courseTitle": "Course title",
       "courseDescription": "Course description",
       "moduleTitle": "Chapter title",
@@ -4362,16 +4377,10 @@
       "missingHint": "This activity has no translation yet: the right side is a copy of the original, translate it and save.",
       "staleHint": "The original activity changed structure, so the old translation no longer matches: students currently see the original text. Fix it to match, then save.",
       "structureHint": "Edit text only. Changing the correct answer, the number of choices or blanks will be refused.",
-      "retranslate": "Translate again with AI",
-      "aiTitles": "Translate titles with AI",
-      "aiTitlesRunning": "AI is translating…",
-      "aiTitlesDone": "The AI translated {n} titles.",
-      "aiTitlesNone": "No titles left to translate.",
-      "aiTitlesLeft": "{n} titles could not be translated: enter them by hand."
+      "retranslate": "Translate again with AI"
     },
     "aiLeave": {
-      "warning": "The AI is working. If you leave this page the running job will be stopped and unfinished activities will be lost. Leave anyway?",
-      "titles": "The AI is translating titles. If you leave this page you will not see the result here and titles you are typing may not be saved; titles the AI has already translated are still saved. Leave anyway?"
+      "warning": "The AI is working. If you leave this page the running job will be stopped and unfinished activities will be lost. Leave anyway?"
     }
   },
   "site": {

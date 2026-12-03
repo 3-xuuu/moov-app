@@ -77,6 +77,12 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
             {job.failed > 0 ? <span className="mt-1 block">{t(`someFailed.${kind}`, { n: job.failed })}</span> : null}
           </Notice>
           {kind === 'TRANSLATE' && kept > 0 ? <Notice tone="info">{t('kept', { n: kept })}</Notice> : null}
+          {kind === 'TRANSLATE' && job.titles > 0 ? (
+            <Notice tone={job.titlesDone < job.titles ? 'warning' : 'info'}>
+              {t('titles', { done: job.titlesDone, total: job.titles })}
+              {job.titlesDone < job.titles ? <span className="mt-1 block">{t('titlesMissing')}</span> : null}
+            </Notice>
+          ) : null}
         </>
       ) : null}
 

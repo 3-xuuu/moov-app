@@ -158,7 +158,10 @@ public class CourseTextService {
 
     @Transactional(readOnly = true)
     public TextsView texts(UUID centerId, UUID courseId, String language) {
-        Languages languages = requireExtra(centerId, courseId, language);
+        return view(centerId, courseId, language, requireExtra(centerId, courseId, language));
+    }
+
+    private TextsView view(UUID centerId, UUID courseId, String language, Languages languages) {
         record Head(String title, String description, String ctitle, String cdescription) {
         }
         Head head = jdbc.sql("""
@@ -187,8 +190,8 @@ public class CourseTextService {
     }
 
     /**
-     * Những ô tên CHƯA dịch ở một ngôn ngữ thêm (tên khoá, mô tả, tên chương, tên bài học còn trống), kèm chữ gốc: nguồn cho "AI dịch tên". Ô giáo viên đã dịch tay không có ở đây
-     * nên AI không bao giờ ghi đè.
+     * Những ô tên CHƯA dịch ở một ngôn ngữ (tên khoá, mô tả, tên chương, tên bài học còn trống), kèm chữ gốc: phần tên của lượt AI dịch khoá. Ô giáo viên đã dịch tay không có ở đây
+     * nên AI không bao giờ ghi đè. Ngôn ngữ khoá chưa thêm: mọi ô (lượt dịch sẽ thêm ngôn ngữ đó).
      *
      * @param courseTitle chữ gốc của tên khoá, null nếu tên khoá đã dịch; @param description chữ gốc của mô tả, null nếu đã dịch hay khoá không có mô tả
      */
@@ -201,7 +204,12 @@ public class CourseTextService {
 
     @Transactional(readOnly = true)
     public TitleGap titleGaps(UUID centerId, UUID courseId, String language) {
-        TextsView view = texts(centerId, courseId, language);
+        requireLanguage(language);
+        Languages languages = languagesOf(centerId, courseId);
+        if (language.equals(languages.base())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "LANGUAGE_IS_BASE", "Đây là ngôn ngữ gốc của khoá.");
+        }
+        TextsView view = view(centerId, courseId, language, languages);
         return new TitleGap(view.title() == null ? view.baseTitle() : null,
                 view.description() == null && view.baseDescription() != null && !view.baseDescription().isBlank() ? view.baseDescription() : null,
                 view.modules().stream().filter(n -> n.title() == null).toList(), view.lessons().stream().filter(n -> n.title() == null).toList());

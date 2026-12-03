@@ -6,37 +6,40 @@ test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
 
 /**
- * "AI dịch tên" ở màn bản dịch: AI điền các ô tên còn trống ngay trên form (không mount lại với dữ liệu cũ), ô giáo viên đã gõ giữ nguyên và thông báo kết quả còn đó. Dùng cổng AI giả của dev
- * (bản dịch là "[vi] <chữ gốc>").
+ * Dịch khoá bằng AI dịch luôn tên khoá, chương, bài học trong CÙNG một job (3/12: không còn nút "AI dịch tên" riêng). Áp dụng bản dịch xong, màn bản dịch có tên chương AI đã dịch.
+ * Dùng cổng AI giả của dev (bản dịch là "[vi] <chữ gốc>").
  */
-test('AI dịch tên điền ô trống, giữ ô đã gõ và giữ thông báo kết quả', async ({ page }) => {
+test('một lần dịch khoá dịch cả bài tập lẫn tên chương, bài học', async ({ page }) => {
   const enabled = settingValue('ai.enabled');
   setSetting('ai.enabled', 'true');
   try {
     const center = await ownerOfNewCenter(page);
     const origin = new URL(page.url()).origin;
     const post = async (path: string, data: unknown) => {
-      const response = await page.request.post(`${origin}${path}`, { headers: { Origin: origin }, data });
-      expect(response.ok(), path).toBeTruthy();
+      const response = await page.request.post(`${origin}/api/admin${path}`, { headers: { Origin: origin }, data });
+      expect(response.ok(), `${path}: ${response.status()} ${await response.text()}`).toBeTruthy();
       return response.json();
     };
-    const course = (await post('/api/admin/courses', { title: 'English A1' })).id as string;
-    await post(`/api/admin/courses/${course}/modules`, { title: 'Unit 1' });
-    await post(`/api/admin/courses/${course}/languages`, { language: 'vi' });
+    const course = (await post('/courses', { title: 'English A1' })).id as string;
+    let tree = await post(`/courses/${course}/modules`, { title: 'Unit 1' });
+    tree = await post(`/courses/${course}/modules/${tree.modules[0].id}/lessons`, { title: 'Colours', kind: 'STANDARD' });
+    await post(`/courses/${course}/lessons/${tree.modules[0].lessons[0].id}/activities`, {
+      type: 'MCQ',
+      title: 'Sky colour',
+      content: { prompt: [{ type: 'TEXT', markdown: 'What colour is the sky?' }], options: [{ id: 'a', text: 'Blue', correct: true }, { id: 'b', text: 'Green' }] },
+    });
 
-    await page.goto(adminUrl(center.slug, `/courses/${course}/languages/vi`));
-    const courseTitle = page.getByRole('textbox', { name: 'Tên khoá' });
-    const moduleTitle = page.getByRole('textbox', { name: 'Tên chương' });
-    await expect(courseTitle).toBeVisible();
-    // Giáo viên tự gõ tên khoá; tên chương để trống cho AI.
-    await courseTitle.fill('Tên khoá tự gõ');
-    await page.getByRole('button', { name: 'AI dịch tên' }).click();
+    await page.goto(adminUrl(center.slug, `/courses/${course}/translate?to=vi`));
+    await page.getByRole('button', { name: /^Dịch sang/ }).click();
+    await expect(page.getByText(/Tên khoá, chương, bài học: AI đã dịch (\d+)\/\1/)).toBeVisible({ timeout: 60_000 });
+    const apply = page.getByRole('button', { name: 'Áp dụng bản dịch' });
+    await expect(apply).toBeVisible({ timeout: 60_000 });
+    await apply.click();
 
-    await expect(page.getByText(/AI đã dịch 1 tên/)).toBeVisible({ timeout: 30_000 });
-    await expect(moduleTitle).toHaveValue('[vi] Unit 1');
-    await expect(courseTitle).toHaveValue('Tên khoá tự gõ');
-    // Thông báo kết quả không biến mất sau khi form cập nhật.
-    await expect(page.getByText(/AI đã dịch 1 tên/)).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/admin/courses/${course}/languages/vi`));
+    await expect(page.getByRole('textbox', { name: 'Tên khoá' })).toHaveValue('[vi] English A1');
+    await expect(page.getByRole('textbox', { name: 'Tên chương' })).toHaveValue('[vi] Unit 1');
+    await expect(page.getByRole('button', { name: 'AI dịch tên' })).toHaveCount(0);
   } finally {
     setSetting('ai.enabled', enabled);
   }
