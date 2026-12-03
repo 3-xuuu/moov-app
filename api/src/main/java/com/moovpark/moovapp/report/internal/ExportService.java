@@ -72,7 +72,7 @@ class ExportService {
      */
     @Transactional
     ExportJob request(UUID centerId, UUID staffId, UUID courseId, String filter) {
-        if (courseId != null && catalog.findUsable(centerId, courseId).isEmpty()) {
+        if (courseId != null && catalog.findKnown(centerId, courseId).isEmpty()) {
             throw new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học.");
         }
         // Có job đang chờ hoặc chạy thì báo ngay, TRƯỚC khi tính hạn mức: bộ đếm hạn mức commit riêng, nên bấm đúp hay hỏi lại trong lúc

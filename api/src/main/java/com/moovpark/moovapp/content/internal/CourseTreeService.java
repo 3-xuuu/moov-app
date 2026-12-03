@@ -60,9 +60,10 @@ class CourseTreeService {
      * @param world            thế giới hiển thị trong app học sinh (V27); null: app tự chọn theo id khoá
      * @param teachingLanguage {@code en} hoặc {@code vi} (V35, thông tin mô tả, chưa vào bản xuất bản)
      * @param levels           nhãn cấp độ hiển thị, tối đa 6 (V35, như trên)
+     * @param archivedAt       lúc trung tâm lưu trữ khoá (V85); null là khoá đang dùng. Khoá lưu trữ đọc được nhưng không sửa được
      */
     record CourseTree(UUID id, String title, String description, String world, String teachingLanguage, String subject, List<String> languages, List<String> levels,
-                      Integer publishedVersion, Instant publishedAt, boolean hasUnpublishedChanges, boolean library, List<ModuleNode> modules) {
+                      Integer publishedVersion, Instant publishedAt, boolean hasUnpublishedChanges, boolean library, Instant archivedAt, List<ModuleNode> modules) {
     }
 
     private final JdbcClient jdbc;
@@ -90,10 +91,10 @@ class CourseTreeService {
     /** Dùng chung với việc xuất bản, nên không đóng gói thêm transaction. */
     CourseTree load(UUID centerId, UUID courseId) {
         record Head(String title, String description, String world, String teachingLanguage, String subject, List<String> extraLanguages, List<String> levels, Instant publishedAt, boolean changed,
-                    Integer version, boolean library) {
+                    Integer version, boolean library, Instant archivedAt) {
         }
         Head head = jdbc.sql("""
-                        SELECT c.title, c.description, c.world, c.teaching_language, c.subject, c.extra_languages, c.levels, c.published_at, c.is_library,
+                        SELECT c.title, c.description, c.world, c.teaching_language, c.subject, c.extra_languages, c.levels, c.published_at, c.is_library, c.archived_at,
                                (c.published_at IS NULL OR c.updated_at > c.published_at) AS changed,
                                (SELECT max(v.version) FROM course_versions v WHERE v.course_id = c.id) AS version
                           FROM courses c WHERE c.id = :id AND c.center_id = :center AND c.removed_at IS NULL""")
@@ -102,7 +103,8 @@ class CourseTreeService {
                     OffsetDateTime publishedAt = rs.getObject("published_at", OffsetDateTime.class);
                     return new Head(rs.getString("title"), rs.getString("description"), rs.getString("world"), rs.getString("teaching_language"), rs.getString("subject"), textArray(rs, "extra_languages"),
                             levelsOf(rs), publishedAt == null ? null : publishedAt.toInstant(), rs.getBoolean("changed"),
-                            (Integer) rs.getObject("version"), rs.getBoolean("is_library"));
+                            (Integer) rs.getObject("version"), rs.getBoolean("is_library"),
+                            rs.getObject("archived_at", OffsetDateTime.class) == null ? null : rs.getObject("archived_at", OffsetDateTime.class).toInstant());
                 })
                 .optional()
                 .orElseThrow(CourseTreeService::courseNotFound);
@@ -130,7 +132,7 @@ class CourseTreeService {
                 .forEach(e -> lessons.get(e.getKey()).activities().add(e.getValue()));
 
         return new CourseTree(courseId, head.title(), head.description(), head.world(), head.teachingLanguage(), head.subject(), languagesOf(head.teachingLanguage(), head.extraLanguages()), head.levels(), head.version(),
-                head.publishedAt(), head.changed(), head.library(), List.copyOf(modules.values()));
+                head.publishedAt(), head.changed(), head.library(), head.archivedAt(), List.copyOf(modules.values()));
     }
 
     /** Ngôn ngữ của khoá: ngôn ngữ gốc trước, rồi các ngôn ngữ thêm (V83). */
@@ -400,10 +402,13 @@ class CourseTreeService {
      */
     void lockCourse(UUID centerId, UUID courseId) {
         centerStatus.lockEditable(centerId);
-        jdbc.sql("SELECT id FROM courses WHERE id = :id AND center_id = :center AND removed_at IS NULL FOR UPDATE")
+        boolean archived = jdbc.sql("SELECT archived_at IS NOT NULL FROM courses WHERE id = :id AND center_id = :center AND removed_at IS NULL FOR UPDATE")
                 .param("id", courseId).param("center", centerId)
-                .query(UUID.class).optional()
+                .query(Boolean.class).optional()
                 .orElseThrow(CourseTreeService::courseNotFound);
+        if (archived) {
+            throw new ApiException(HttpStatus.CONFLICT, "COURSE_ARCHIVED", "Khoá đã lưu trữ: khôi phục khoá trước khi sửa.");
+        }
     }
 
     /**

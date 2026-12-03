@@ -1315,6 +1315,7 @@
     "arena": {
       "title": "Đấu trường tri thức",
       "back": "Quay lại",
+      "backToMap": "Về bản đồ",
       "energy": "năng lượng",
       "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập.",
       "signIn": "Đăng nhập",
@@ -1796,7 +1797,7 @@
     },
     "game": {
       "hud": "Điều hướng game",
-      "back": "Về trang chủ",
+      "back": "Về bản đồ",
       "arena": "Thách đấu",
       "speaking": "Luyện nói",
       "writing": "Luyện viết",
@@ -2783,8 +2784,15 @@
         "all": "Tất cả",
         "own": "Khoá riêng",
         "library": "Từ Kho Moov",
-        "changed": "Có thay đổi chưa xuất bản"
+        "changed": "Có thay đổi chưa xuất bản",
+        "archived": "Đã lưu trữ"
       },
+      "archivedHint": "Khoá lưu trữ không phát mã mới và không sửa được. Học sinh đã kích hoạt vẫn học tới hết hạn mã. Khôi phục để dùng lại.",
+      "archivedEmpty": "Chưa có khoá nào được lưu trữ.",
+      "archivedOn": "Lưu trữ {date}",
+      "restore": "Khôi phục",
+      "restored": "Đã khôi phục khoá \"{title}\".",
+      "restoreLabel": "Khôi phục khoá {title}",
       "sourceOwn": "Khoá riêng",
       "sourceLibrary": "Kho Moov · chỉ xem",
       "status": {
@@ -3170,6 +3178,25 @@
     },
     "studio": {
       "back": "Tất cả khoá học",
+      "archive": {
+        "title": "Lưu trữ hoặc xoá khoá",
+        "hint": "Lưu trữ ẩn khoá khỏi danh sách và khỏi form tạo lô mã. Mã đã phát và học sinh đã kích hoạt không bị ảnh hưởng; bạn khôi phục lại được bất cứ lúc nào.",
+        "button": "Lưu trữ khoá",
+        "confirmTitle": "Lưu trữ khoá này?",
+        "confirmBody": "Khoá \"{title}\" sẽ biến khỏi danh sách và form tạo lô mã, không sửa hay xuất bản được. Mã đã phát vẫn kích hoạt được và học sinh đang học vẫn học tới hết hạn.",
+        "confirmButton": "Lưu trữ khoá",
+        "deleteHint": "Khoá chưa từng xuất bản và chưa có lô mã thì xoá hẳn được. Xoá hẳn không hoàn tác: mất cả chặng, bài, bài tập và bản dịch.",
+        "deleteButton": "Xoá hẳn khoá",
+        "deleteTitle": "Xoá hẳn khoá này?",
+        "deleteBody": "Khoá \"{title}\" cùng {modules} chặng, {lessons} bài học, {activities} bài tập sẽ bị xoá vĩnh viễn. Không thể khôi phục.",
+        "deleteConfirm": "Xoá hẳn",
+        "keep": "Giữ lại",
+        "archivedTitle": "Khoá đã lưu trữ",
+        "archivedBody": "Khoá này đã lưu trữ ngày {date}: không phát mã mới, không sửa hay xuất bản được. Mã đã phát vẫn kích hoạt được và học sinh đã kích hoạt vẫn học tới hết hạn. Khôi phục để sửa và dùng lại.",
+        "archivedStatus": "Đã lưu trữ",
+        "restore": "Khôi phục khoá",
+        "onlyOwner": "Chỉ chủ trung tâm khôi phục được khoá đã lưu trữ."
+      },
       "renameLesson": "Sửa tên bài học",
       "deleteLesson": "Xoá bài học",
       "confirmDeleteLesson": "Xoá bài học \"{title}\" và {count} bài tập",

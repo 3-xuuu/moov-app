@@ -15,6 +15,8 @@ import { StatusPill } from '@/shared/ui/StatusPill';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { WORLDS, worldOfCourse } from '@/shared/worlds';
 import { useAdminSession } from '../AdminContext';
+import { ArchivedCourse } from './ArchivedCourse';
+import { CourseArchiveCard } from './CourseArchiveCard';
 import { CourseDetailsForm, type CourseDetails } from './CourseDetailsForm';
 import { LanguagesBar } from './LanguagesBar';
 import { useAiStatus } from './ai/aiGenerate';
@@ -109,6 +111,8 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
   }
 
   const tree = course.data;
+  // Khoá đã lưu trữ chỉ xem được (api từ chối mọi lần sửa): màn riêng, chủ trung tâm khôi phục ở đó.
+  if (tree.archivedAt) return <ArchivedCourse courseId={courseId} tree={tree} isOwner={session.role === 'OWNER'} />;
   const modules = tree.modules ?? [];
   const status = courseStatus(tree);
   const lessonCount = modules.reduce((sum, module) => sum + (module.lessons ?? []).length, 0);
@@ -285,6 +289,10 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
             <CourseDetailsForm key={`${tree.title}|${tree.description}|${tree.teachingLanguage}|${tree.subject}|${(tree.levels ?? []).join('|')}`} tree={tree} pending={editing} onSave={saveCourse} />
             <StudentPreview world={worldOfCourse(courseId, tree.world)} title={tree.title ?? ''} />
           </div>
+
+          {session.role === 'OWNER' ? (
+            <CourseArchiveCard courseId={courseId} title={tree.title ?? ''} published={tree.publishedAt != null} counts={{ modules: modules.length, lessons: lessonCount, activities: activityCount }} />
+          ) : null}
         </div>
       </div>
     </div>

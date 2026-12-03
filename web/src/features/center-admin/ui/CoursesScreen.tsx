@@ -7,6 +7,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
+import { useAdminSession } from './AdminContext';
 import { useAiStatus } from './studio/ai/aiGenerate';
 import { SubjectPicker } from './SubjectPicker';
 import type { CourseSubject } from '@/shared/courseSubjects';
@@ -26,8 +27,8 @@ const PAGE_SIZE = 100;
 export const COURSES_KEY = ['admin', 'courses'] as const;
 
 type Status = 'library' | 'draft' | 'changed' | 'published';
-type Filter = 'all' | 'own' | 'library' | 'changed';
-const FILTERS: Filter[] = ['all', 'own', 'library', 'changed'];
+type Filter = 'all' | 'own' | 'library' | 'changed' | 'archived';
+const FILTERS: Filter[] = ['all', 'own', 'library', 'changed', 'archived'];
 
 /** Trạng thái của thẻ: khoá kho chỉ xem; khoá riêng chưa xuất bản lần nào là nháp; có sửa sau lần xuất bản là "có thay đổi". */
 function statusOf(course: Course): Status {
@@ -46,6 +47,9 @@ function matches(filter: Filter, course: Course): boolean {
       return course.source === 'LIBRARY';
     case 'changed':
       return statusOf(course) === 'changed';
+    case 'archived':
+      // Mục "đã lưu trữ" có danh sách riêng (api `archived=true`): mọi dòng của nó đều khớp.
+      return true;
   }
 }
 
@@ -76,6 +80,7 @@ export function CoursesScreen() {
   const [search, setSearch] = useState('');
   const searchId = useId();
   const ai = useAiStatus();
+  const isOwner = useAdminSession().role === 'OWNER';
 
   const courses = useInfiniteQuery({
     // Khoá con của COURSES_KEY: tạo khoá, thêm khoá từ kho làm mới cả hai bản (form chọn khoá dùng khoá con `select`).
@@ -90,6 +95,20 @@ export function CoursesScreen() {
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  // Khoá đã lưu trữ (V85): danh sách riêng, một trang đủ (100 khoá); khôi phục và lưu trữ làm mới nó cùng danh sách chính (khoá con của COURSES_KEY).
+  const archivedList = useQuery({
+    queryKey: [...COURSES_KEY, 'archived'],
+    queryFn: () => api.get<CoursePage>('/api/admin/courses', { size: PAGE_SIZE, details: true, archived: true }),
+  });
+  const archivedRows: Course[] = archivedList.data?.items ?? [];
+  const restore = useMutation({
+    mutationFn: (course: Course) => api.post<void>(`/api/admin/courses/${course.id}/restore`),
+    onSuccess: (_, course) => {
+      setNotice(t('restored', { title: course.title ?? '' }));
+      void queryClient.invalidateQueries({ queryKey: COURSES_KEY });
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'course', course.id] });
+    },
+  });
   const sizes = useQuery({
     queryKey: ['admin', 'reports', 'courses'],
     queryFn: () => api.get<CourseSize[]>('/api/admin/reports/courses'),
@@ -99,9 +118,10 @@ export function CoursesScreen() {
 
   const rows: Course[] = courses.data?.pages.flatMap((page) => page.items ?? []) ?? [];
   const total = courses.data?.pages[0]?.total ?? 0;
-  const counts = Object.fromEntries(FILTERS.map((f) => [f, rows.filter((course) => matches(f, course)).length])) as Record<Filter, number>;
+  const counts = Object.fromEntries(FILTERS.map((f) => [f, f === 'archived' ? archivedRows.length : rows.filter((course) => matches(f, course)).length])) as Record<Filter, number>;
   const needle = fold(search.trim());
-  const shown = rows.filter((course) => matches(filter, course) && (needle === '' || fold(course.title ?? '').includes(needle)));
+  const archivedTab = filter === 'archived';
+  const shown = (archivedTab ? archivedRows : rows).filter((course) => matches(filter, course) && (needle === '' || fold(course.title ?? '').includes(needle)));
   const showForm = creating ?? (courses.isSuccess && total === 0);
 
   const create = useMutation({
@@ -202,7 +222,7 @@ export function CoursesScreen() {
               }`}
             >
               {t(`filters.${f}`)}
-              <span className="num text-[13px] font-semibold text-muted">{courses.isSuccess ? counts[f] : ''}</span>
+              <span className="num text-[13px] font-semibold text-muted">{(f === 'archived' ? archivedList.isSuccess : courses.isSuccess) ? counts[f] : ''}</span>
             </button>
           ))}
         </div>
@@ -222,7 +242,40 @@ export function CoursesScreen() {
       </div>
 
       <div className="mt-5">
-        {courses.isPending ? (
+        {archivedTab ? (
+          <>
+            <p className="mb-4 text-sm text-muted">{t('archivedHint')}</p>
+            {restore.isError ? (
+              <div className="mb-4">
+                <Notice tone="error">{errorText(restore.error)}</Notice>
+              </div>
+            ) : null}
+            {archivedList.isPending ? (
+              <p className="text-sm text-muted">{tCommon('loading')}</p>
+            ) : archivedList.isError ? (
+              <div className="flex flex-col items-start gap-3">
+                <Notice tone="error">{errorText(archivedList.error)}</Notice>
+                <Button onClick={() => archivedList.refetch()}>{tCommon('retry')}</Button>
+              </div>
+            ) : archivedRows.length === 0 ? (
+              <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{t('archivedEmpty')}</p>
+            ) : shown.length === 0 ? (
+              <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{t('noMatch')}</p>
+            ) : (
+              <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                {shown.map((course) => (
+                  <CourseCard
+                    key={course.id}
+                    course={course}
+                    students={students ? (students.get(course.id) ?? 0) : null}
+                    onRestore={isOwner ? () => restore.mutate(course) : undefined}
+                    restoring={restore.isPending && restore.variables?.id === course.id}
+                  />
+                ))}
+              </ul>
+            )}
+          </>
+        ) : courses.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : courses.isError ? (
           <div className="flex flex-col items-start gap-3">
@@ -245,10 +298,12 @@ export function CoursesScreen() {
   );
 }
 
-function CourseCard({ course, students }: { course: Course; students: number | null }) {
+/** `onRestore`: khoá đã lưu trữ (mục "Đã lưu trữ"): nút Khôi phục (chỉ chủ trung tâm, nên vắng với giáo viên) nằm trên lớp liên kết kéo giãn của thẻ. */
+function CourseCard({ course, students, onRestore, restoring = false }: { course: Course; students: number | null; onRestore?: () => void; restoring?: boolean }) {
   const t = useTranslations('centerAdmin.courses');
   const tWorld = useTranslations('student.worlds');
   const format = useFormatter();
+  const archived = course.archivedAt != null;
   const status = statusOf(course);
   const world = worldOfCourse(course.id ?? '', course.world);
   const date = (iso: string | undefined) => (iso ? format.dateTime(new Date(iso), { day: '2-digit', month: '2-digit' }) : '');
@@ -265,7 +320,9 @@ function CourseCard({ course, students }: { course: Course; students: number | n
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-semibold tracking-[0.05em] text-muted uppercase">{t(status === 'library' ? 'sourceLibrary' : 'sourceOwn')}</span>
-          {status === 'library' ? (
+          {archived ? (
+            <StatusPill tone="neutral">{t('filters.archived')}</StatusPill>
+          ) : status === 'library' ? (
             <StatusPill tone="accent">{t('status.library')}</StatusPill>
           ) : status === 'draft' ? (
             <StatusPill tone="neutral">{t('status.draft')}</StatusPill>
@@ -287,7 +344,9 @@ function CourseCard({ course, students }: { course: Course; students: number | n
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-rule pt-3 text-xs font-medium text-muted">
           <span className="num">{students === null ? '' : students > 0 ? t('students', { count: students }) : t('noStudents')}</span>
           <span className="num">
-            {status === 'library'
+            {archived
+              ? t('archivedOn', { date: date(course.archivedAt) })
+              : status === 'library'
               ? course.publishedAt
                 ? t('moovUpdated', { date: date(course.publishedAt) })
                 : ''
@@ -296,6 +355,11 @@ function CourseCard({ course, students }: { course: Course; students: number | n
                 : t('createdOn', { date: date(course.createdAt) })}
           </span>
         </div>
+        {onRestore ? (
+          <Button className="relative z-10 mt-3 self-start" aria-label={t('restoreLabel', { title: course.title ?? '' })} pending={restoring} onClick={onRestore}>
+            {t('restore')}
+          </Button>
+        ) : null}
       </div>
     </li>
   );

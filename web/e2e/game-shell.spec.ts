@@ -26,8 +26,8 @@ test('khung app học sinh (C6): màn học sáng không menu trung tâm; màn g
   expect(background).toBe('rgb(7, 70, 148)');
 
   if (isMobile) {
-    // Điện thoại: nút về trang chủ và ribbon đầy đủ ở hàng đầu, không có HUD ô icon.
-    await expect(student.getByRole('link', { name: 'Về trang chủ' })).toBeVisible();
+    // Điện thoại: nút về bản đồ và ribbon đầy đủ ở hàng đầu, không có HUD ô icon.
+    await expect(student.getByRole('link', { name: 'Về bản đồ' })).toBeVisible();
     await expect(student.getByRole('navigation', { name: 'Điều hướng game' })).toBeHidden();
   } else {
     // Máy tính: HUD với tám ô icon, ô của màn đang mở sáng lên.

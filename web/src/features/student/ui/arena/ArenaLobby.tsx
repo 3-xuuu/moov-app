@@ -105,7 +105,8 @@ export function ArenaLobby() {
   const energy = quests.data?.energyBalance;
   const hud = (
     <ArenaHud
-      backHref="/"
+      backHref="/map"
+      backLabel={t('backToMap')}
       title={t('title')}
       right={
         energy === undefined ? null : (

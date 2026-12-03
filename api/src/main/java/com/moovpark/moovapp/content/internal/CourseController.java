@@ -9,8 +9,12 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -47,9 +51,10 @@ class CourseController {
     @GetMapping
     PageResponse<CourseService.CourseView> list(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size,
                                                 @RequestParam(defaultValue = "false") boolean includeLibrary,
-                                                @RequestParam(defaultValue = "false") boolean details) {
+                                                @RequestParam(defaultValue = "false") boolean details,
+                                                @RequestParam(defaultValue = "false") boolean archived) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        return courses.list(context.centerId(), includeLibrary, details, Paging.of(page, size));
+        return courses.list(context.centerId(), includeLibrary, details, archived, Paging.of(page, size));
     }
 
     @PostMapping
@@ -57,5 +62,28 @@ class CourseController {
     CourseService.CourseView create(@Valid @RequestBody CreateCourseRequest request) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
         return courses.create(context.centerId(), request.title(), context.staffId(), request.subject(), request.teachingLanguage());
+    }
+
+    /** Lưu trữ khoá (V85): chỉ chủ trung tâm, vì khoá thôi được phát mã. Lặp lại không sao. */
+    @PostMapping("/{courseId}/archive")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void archive(@PathVariable UUID courseId) {
+        CenterAccess.Context context = access.require(CenterRole.OWNER);
+        courses.archive(context.centerId(), courseId, context.staffId());
+    }
+
+    @PostMapping("/{courseId}/restore")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void restore(@PathVariable UUID courseId) {
+        CenterAccess.Context context = access.require(CenterRole.OWNER);
+        courses.restore(context.centerId(), courseId, context.staffId());
+    }
+
+    /** Xoá hẳn khoá chưa từng xuất bản và chưa có lô mã (409 {@code COURSE_PUBLISHED}, {@code COURSE_HAS_CODES}, {@code COURSE_IN_LIBRARY}, {@code COURSE_JOB_RUNNING}). */
+    @DeleteMapping("/{courseId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable UUID courseId) {
+        CenterAccess.Context context = access.require(CenterRole.OWNER);
+        courses.delete(context.centerId(), courseId, context.staffId());
     }
 }

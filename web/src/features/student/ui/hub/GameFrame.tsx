@@ -32,7 +32,7 @@ export function GameFrame({ title, children }: { title: GameTitle; children: Rea
     >
       <div className="mx-auto w-full max-w-[1200px]">
         <div className="mb-5 flex items-center gap-3 lg:mb-6 lg:justify-center">
-          <Link href="/" aria-label={t('back')} className={`grid size-11 shrink-0 place-items-center rounded-full bg-white text-site-navy shadow-[0_3px_0_rgba(0,0,0,0.25)] lg:absolute lg:top-8 lg:left-7 ${FOCUS}`}>
+          <Link href="/map" aria-label={t('back')} className={`grid size-11 shrink-0 place-items-center rounded-full bg-white text-site-navy shadow-[0_3px_0_rgba(0,0,0,0.25)] lg:absolute lg:top-8 lg:left-7 ${FOCUS}`}>
             <ChevronLeftIcon size={22} />
           </Link>
           <p aria-hidden="true" className="inline-flex min-w-0 items-center gap-2 rounded-2xl bg-[#17803f] px-4 py-2.5 font-display text-base font-bold text-white shadow-[0_4px_0_rgba(0,0,0,0.2)] lg:px-8 lg:py-3 lg:text-2xl">

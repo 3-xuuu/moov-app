@@ -203,23 +203,23 @@ function Preview({ item, balance, level }: { item: ShopEntry; balance: number; l
   }
 
   return (
-    // Điện thoại: khung gọn nằm trên lưới (ảnh nhỏ bên trái, tên và nút Mua bên phải) để nút luôn thấy sau khi chọn món. Máy tính: khung cao bên trái.
+    // Điện thoại và máy tính cùng một khung: ảnh lớn có tên món, mô tả và nút Mua bên dưới (điện thoại: nằm trên lưới, ảnh thấp hơn; máy tính: khung cao bên trái).
     <section aria-labelledby="shop-preview" className="relative rounded-[calc(28px*var(--tenant-radius-scale,1))] border-[3px] border-site-sky-text/30 bg-site-navy p-4 text-white lg:p-5">
       {/* Pháo giấy khi vừa mua xong (kèm tiếng xu ở `useShopAction`); mặc hay bỏ ra thì không. */}
       {action.isSuccess && action.variables?.kind === 'buy' ? <Confetti count={24} spread={160} className="top-1/4 left-1/2 z-10" /> : null}
-      <p className="hidden font-display text-sm font-semibold text-site-sky-text lg:block">{t('preview')}</p>
-      <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-4 lg:mt-3 lg:block">
-        <div className={`flex items-center justify-center overflow-hidden rounded-2xl bg-site-navy-deep ${theme ? 'aspect-video lg:w-full' : 'h-[130px] lg:h-[340px]'}`}>
-          {image ? <img src={image} alt="" width={320} height={340} className={theme ? 'size-full object-cover' : 'max-h-full max-w-full object-contain p-1.5 lg:p-3'} /> : null}
+      <p className="font-display text-sm font-semibold text-site-sky-text">{t('preview')}</p>
+      <div className="mt-3">
+        <div className={`flex items-center justify-center overflow-hidden rounded-2xl bg-site-navy-deep ${theme ? 'aspect-video w-full' : 'h-[280px] lg:h-[340px]'}`}>
+          {image ? <img src={image} alt="" width={320} height={340} className={theme ? 'size-full object-cover' : 'max-h-full max-w-full object-contain p-3'} /> : null}
         </div>
         <div className="min-w-0">
-          <h2 id="shop-preview" className="font-display text-xl font-bold lg:mt-4 lg:text-2xl">
+          <h2 id="shop-preview" className="mt-4 font-display text-2xl font-bold">
             {text.name}
           </h2>
-          {text.text ? <p className="mt-1 text-sm text-site-sky-text lg:text-[15px]">{text.text}</p> : null}
+          {text.text ? <p className="mt-1 text-[15px] text-site-sky-text">{text.text}</p> : null}
         </div>
       </div>
-      <div className="mt-4 lg:mt-5">{control}</div>
+      <div className="mt-5">{control}</div>
       {action.isError ? (
         <p role="alert" className="mt-3 rounded-xl bg-white px-3 py-2 text-sm text-site-red-ink">
           {errorText(action.error)}

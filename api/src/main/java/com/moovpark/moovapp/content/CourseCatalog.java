@@ -35,11 +35,27 @@ public class CourseCatalog {
     }
 
     /**
-     * Khoá mà trung tâm này được phát mã: khoá của chính nó, hoặc khoá kho đã thêm vào app và chưa gỡ. Khoá của trung tâm
-     * khác (kể cả khoá kho chưa thêm) trả rỗng, như không tồn tại.
+     * Khoá mà trung tâm này được phát mã: khoá của chính nó, hoặc khoá kho đã thêm vào app và chưa gỡ, và chưa lưu trữ (V85). Khoá
+     * của trung tâm khác (kể cả khoá kho chưa thêm) trả rỗng, như không tồn tại. Cần nhìn cả khoá đã lưu trữ (báo cáo cũ của khoá):
+     * {@link #findKnown}.
      */
     @Transactional(readOnly = true)
     public Optional<Course> findUsable(UUID centerId, UUID courseId) {
+        return jdbc.sql("""
+                        SELECT c.id, c.title, CASE WHEN c.center_id = :center THEN 'OWN' ELSE 'LIBRARY' END AS source
+                          FROM courses c
+                         WHERE c.id = :id AND c.removed_at IS NULL AND c.archived_at IS NULL
+                           AND (c.center_id = :center
+                                OR EXISTS (SELECT 1 FROM center_courses cc
+                                            WHERE cc.center_id = :center AND cc.course_id = c.id AND cc.removed_at IS NULL))""")
+                .param("id", courseId).param("center", centerId)
+                .query((rs, i) -> new Course(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("source")))
+                .optional();
+    }
+
+    /** Như {@link #findUsable} nhưng nhận cả khoá đã lưu trữ: để lọc báo cáo, xuất danh sách học sinh của khoá đã ẩn. */
+    @Transactional(readOnly = true)
+    public Optional<Course> findKnown(UUID centerId, UUID courseId) {
         return jdbc.sql("""
                         SELECT c.id, c.title, CASE WHEN c.center_id = :center THEN 'OWN' ELSE 'LIBRARY' END AS source
                           FROM courses c
@@ -183,11 +199,11 @@ public class CourseCatalog {
     public long countUnpublished(UUID centerId) {
         return jdbc.sql("""
                         SELECT count(*) FROM courses
-                         WHERE center_id = :center AND removed_at IS NULL AND (published_at IS NULL OR updated_at > published_at)""")
+                         WHERE center_id = :center AND removed_at IS NULL AND archived_at IS NULL AND (published_at IS NULL OR updated_at > published_at)""")
                 .param("center", centerId).query(Long.class).single();
     }
 
-    /** @param hasCourse có khoá riêng (chưa gỡ); @param hasPublished có khoá riêng đã xuất bản ít nhất một lần */
+    /** @param hasCourse có khoá riêng (chưa gỡ, chưa lưu trữ); @param hasPublished có khoá riêng đã xuất bản ít nhất một lần */
     public record OwnCourses(boolean hasCourse, boolean hasPublished) {
     }
 
@@ -196,7 +212,7 @@ public class CourseCatalog {
     public OwnCourses ownCourses(UUID centerId) {
         return jdbc.sql("""
                         SELECT count(*) > 0 AS has_course, COALESCE(bool_or(published_at IS NOT NULL), false) AS has_published
-                          FROM courses WHERE center_id = :center AND removed_at IS NULL""")
+                          FROM courses WHERE center_id = :center AND removed_at IS NULL AND archived_at IS NULL""")
                 .param("center", centerId).query((rs, i) -> new OwnCourses(rs.getBoolean("has_course"), rs.getBoolean("has_published"))).single();
     }
 }

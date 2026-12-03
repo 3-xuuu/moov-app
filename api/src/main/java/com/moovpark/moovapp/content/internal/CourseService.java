@@ -3,8 +3,11 @@ package com.moovpark.moovapp.content.internal;
 import com.moovpark.moovapp.center.CenterStatusGuard;
 import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.content.CourseSubjects;
+import com.moovpark.moovapp.platform.AuditLog;
+import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -22,17 +26,20 @@ class CourseService {
      * @param publishedAt           lần xuất bản gần nhất (khoá kho: lần Moov xuất bản bản mới nhất); null nếu chưa xuất bản
      * @param hasUnpublishedChanges khoá riêng có sửa sau lần xuất bản gần nhất, hoặc chưa từng xuất bản; luôn false với khoá kho
      * @param modules               số chặng, bài và bài tập (cây nháp của khoá riêng, bản xuất bản của khoá kho); null khi không xin {@code details}
+     * @param archivedAt            lúc trung tâm lưu trữ khoá (V85); null với khoá đang dùng và khoá kho
      */
     record CourseView(UUID id, String title, String source, Instant createdAt, String world, Instant publishedAt,
-                      Boolean hasUnpublishedChanges, Long modules, Long lessons, Long activities) {
+                      Boolean hasUnpublishedChanges, Long modules, Long lessons, Long activities, Instant archivedAt) {
     }
 
     private final JdbcClient jdbc;
     private final CenterStatusGuard centerStatus;
+    private final AuditLog audit;
 
-    CourseService(JdbcClient jdbc, CenterStatusGuard centerStatus) {
+    CourseService(JdbcClient jdbc, CenterStatusGuard centerStatus, AuditLog audit) {
         this.jdbc = jdbc;
         this.centerStatus = centerStatus;
+        this.audit = audit;
     }
 
     /**
@@ -40,26 +47,29 @@ class CourseService {
      * {@code includeLibrary}: thêm khoá kho Moov đã "Thêm vào app" và chưa gỡ (nguồn LIBRARY, plan mục 4.8), cho form tạo
      * lô mã. Khoá kho KHÔNG mở được ở Studio ({@code /api/admin/courses/{id}} lọc theo {@code center_id}: 404); xem chúng ở
      * {@code /api/admin/library/{id}}. {@code createdAt} của khoá kho là lúc trung tâm thêm nó.
+     * {@code archived}: chỉ khoá đã lưu trữ (V85, mục "Khoá đã lưu trữ"); mặc định danh sách KHÔNG có khoá lưu trữ, và khoá kho
+     * không bao giờ nằm trong danh sách lưu trữ (trung tâm không lưu trữ khoá kho, chỉ gỡ khỏi app).
      */
     @Transactional(readOnly = true)
-    PageResponse<CourseView> list(UUID centerId, boolean includeLibrary, boolean details, Paging paging) {
+    PageResponse<CourseView> list(UUID centerId, boolean includeLibrary, boolean details, boolean archived, Paging paging) {
+        boolean library = includeLibrary && !archived;
         long total = jdbc.sql("""
-                        SELECT (SELECT count(*) FROM courses WHERE center_id = :center AND removed_at IS NULL)
+                        SELECT (SELECT count(*) FROM courses WHERE center_id = :center AND removed_at IS NULL AND (archived_at IS NOT NULL) = :archived)
                              + (SELECT CASE WHEN :library THEN count(*) ELSE 0 END
                                   FROM center_courses cc JOIN courses c ON c.id = cc.course_id
                                  WHERE cc.center_id = :center AND cc.removed_at IS NULL AND c.removed_at IS NULL)""")
-                .param("center", centerId).param("library", includeLibrary).query(Long.class).single();
+                .param("center", centerId).param("library", library).param("archived", archived).query(Long.class).single();
         // Số chặng, bài, bài tập chỉ tính khi xin `details` (màn Khoá học): khoá kho phải đọc JSON của bản xuất bản, không làm ở
         // form chọn khoá. CASE chỉ chạy nhánh được chọn nên không tốn gì khi tắt.
         List<CourseView> items = jdbc.sql("""
-                        SELECT c.id, c.title, 'OWN' AS source, c.created_at, c.world, c.published_at,
+                        SELECT c.id, c.title, 'OWN' AS source, c.created_at, c.world, c.published_at, c.archived_at,
                                (c.published_at IS NULL OR c.updated_at > c.published_at) AS unpublished,
                                CASE WHEN :details THEN (SELECT count(*) FROM course_modules m WHERE m.course_id = c.id) END AS modules,
                                CASE WHEN :details THEN (SELECT count(*) FROM lessons l WHERE l.course_id = c.id) END AS lessons,
                                CASE WHEN :details THEN (SELECT count(*) FROM activities a WHERE a.course_id = c.id) END AS activities
-                          FROM courses c WHERE c.center_id = :center AND c.removed_at IS NULL
+                          FROM courses c WHERE c.center_id = :center AND c.removed_at IS NULL AND (c.archived_at IS NOT NULL) = :archived
                         UNION ALL
-                        SELECT c.id, c.title, 'LIBRARY', cc.added_at, v.world, v.published_at, false,
+                        SELECT c.id, c.title, 'LIBRARY', cc.added_at, v.world, v.published_at, NULL::timestamptz, false,
                                CASE WHEN :details AND jsonb_typeof(v.snapshot->'modules') = 'array' THEN jsonb_array_length(v.snapshot->'modules') END,
                                CASE WHEN :details THEN jsonb_array_length(jsonb_path_query_array(v.snapshot, '$.modules[*].lessons[*]')) END,
                                CASE WHEN :details THEN jsonb_array_length(jsonb_path_query_array(v.snapshot, '$.modules[*].lessons[*].activities[*]')) END
@@ -68,12 +78,13 @@ class CourseService {
                                                FROM course_versions WHERE course_id = c.id ORDER BY version DESC LIMIT 1) v ON true
                          WHERE :library AND cc.center_id = :center AND cc.removed_at IS NULL AND c.removed_at IS NULL
                          ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset""")
-                .param("center", centerId).param("library", includeLibrary).param("details", details)
+                .param("center", centerId).param("library", library).param("details", details).param("archived", archived)
                 .param("limit", paging.size()).param("offset", paging.offset())
                 .query((rs, i) -> new CourseView(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("source"),
                         rs.getObject("created_at", OffsetDateTime.class).toInstant(), rs.getString("world"),
                         instant(rs.getObject("published_at", OffsetDateTime.class)), rs.getBoolean("unpublished"),
-                        count(rs, "modules"), count(rs, "lessons"), count(rs, "activities")))
+                        count(rs, "modules"), count(rs, "lessons"), count(rs, "activities"),
+                        instant(rs.getObject("archived_at", OffsetDateTime.class))))
                 .list();
         return new PageResponse<>(items, paging.page(), paging.size(), total);
     }
@@ -136,9 +147,76 @@ class CourseService {
                 .single();
     }
 
+    // ── Lưu trữ và xoá (V85) ──────────────────────────────────────────────────
+
+    /**
+     * Lưu trữ khoá của trung tâm: biến khỏi danh sách và form tạo lô mã, không sửa được. Mã đã phát và học sinh đã kích hoạt không
+     * bị ảnh hưởng (xem V85). Lưu trữ lại khoá đã lưu trữ là không làm gì. Khoá dòng {@code centers} (SHARE) rồi dòng khoá, như
+     * mọi lần ghi: tạo lô mã giữ khoá {@code centers} dạng ghi nên không lọt qua giữa chừng.
+     */
+    @Transactional
+    void archive(UUID centerId, UUID courseId, UUID actorStaffId) {
+        lockOwn(centerId, courseId);
+        int changed = jdbc.sql("UPDATE courses SET archived_at = now() WHERE id = :id AND archived_at IS NULL")
+                .param("id", courseId).update();
+        if (changed > 0) {
+            audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "content.course_archive", "course", courseId.toString(), Map.of());
+        }
+    }
+
+    /** Khôi phục khoá đã lưu trữ về danh sách; khôi phục khoá đang dùng là không làm gì. */
+    @Transactional
+    void restore(UUID centerId, UUID courseId, UUID actorStaffId) {
+        lockOwn(centerId, courseId);
+        int changed = jdbc.sql("UPDATE courses SET archived_at = NULL WHERE id = :id AND archived_at IS NOT NULL")
+                .param("id", courseId).update();
+        if (changed > 0) {
+            audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "content.course_restore", "course", courseId.toString(), Map.of());
+        }
+    }
+
+    /**
+     * Xoá HẲN khoá chưa ai dùng: chưa từng xuất bản (bản xuất bản không bao giờ xoá và tiến độ học trỏ vào nó), chưa có lô mã, không
+     * nằm trong kho Moov. Khoá đã xuất bản hay đã phát mã chỉ lưu trữ được. Xoá cả cây nháp, bản dịch, media gắn với bài
+     * (media trở lại "không dùng", xoá riêng ở Thư viện media) và các việc AI đã xong của khoá; việc AI còn chạy thì từ chối.
+     */
+    @Transactional
+    void delete(UUID centerId, UUID courseId, UUID actorStaffId) {
+        lockOwn(centerId, courseId);
+        if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM course_versions WHERE course_id = :id)").param("id", courseId).query(Boolean.class).single()) {
+            throw new ApiException(HttpStatus.CONFLICT, "COURSE_PUBLISHED", "Khoá đã từng xuất bản nên không xoá hẳn được. Hãy lưu trữ khoá.");
+        }
+        if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM code_batches WHERE course_id = :id)").param("id", courseId).query(Boolean.class).single()) {
+            throw new ApiException(HttpStatus.CONFLICT, "COURSE_HAS_CODES", "Khoá đã có lô mã nên không xoá hẳn được. Hãy lưu trữ khoá.");
+        }
+        if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM center_courses WHERE course_id = :id)").param("id", courseId).query(Boolean.class).single()) {
+            throw new ApiException(HttpStatus.CONFLICT, "COURSE_IN_LIBRARY", "Khoá đang nằm trong kho Moov nên không xoá hẳn được.");
+        }
+        if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM ai_studio_jobs WHERE course_id = :id AND status IN ('PENDING', 'RUNNING'))").param("id", courseId).query(Boolean.class).single()) {
+            throw new ApiException(HttpStatus.CONFLICT, "COURSE_JOB_RUNNING", "AI đang làm việc với khoá này. Đợi xong hoặc dừng việc đó trước.");
+        }
+        // Cây nháp từ lá lên gốc. activity_media, activity_texts, lesson_texts, module_texts, course_texts xoá theo (ON DELETE CASCADE);
+        // ai_studio_jobs.course_id không có CASCADE nên xoá việc cũ của khoá trước.
+        jdbc.sql("DELETE FROM ai_studio_jobs WHERE course_id = :id").param("id", courseId).update();
+        jdbc.sql("DELETE FROM activities WHERE course_id = :id").param("id", courseId).update();
+        jdbc.sql("DELETE FROM lessons WHERE course_id = :id").param("id", courseId).update();
+        jdbc.sql("DELETE FROM course_modules WHERE course_id = :id").param("id", courseId).update();
+        jdbc.sql("DELETE FROM courses WHERE id = :id").param("id", courseId).update();
+        audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "content.course_delete", "course", courseId.toString(), Map.of());
+    }
+
+    /** Khoá dòng khoá của CHÍNH trung tâm (không phải khoá kho, không phải khoá Moov đã gỡ); lỗi 404 như không tồn tại. */
+    private void lockOwn(UUID centerId, UUID courseId) {
+        centerStatus.lockEditable(centerId);
+        jdbc.sql("SELECT id FROM courses WHERE id = :id AND center_id = :center AND removed_at IS NULL FOR UPDATE")
+                .param("id", courseId).param("center", centerId)
+                .query(UUID.class).optional()
+                .orElseThrow(CourseTreeService::courseNotFound);
+    }
+
     /** Chỉ dùng cho khoá VỪA TẠO (RETURNING của `create`): nháp, chưa xuất bản, chưa có chặng nào. */
     private static CourseView map(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
         return new CourseView(rs.getObject("id", UUID.class), rs.getString("title"), CourseCatalog.SOURCE_OWN,
-                rs.getObject("created_at", OffsetDateTime.class).toInstant(), null, null, true, null, null, null);
+                rs.getObject("created_at", OffsetDateTime.class).toInstant(), null, null, true, null, null, null, null);
     }
 }

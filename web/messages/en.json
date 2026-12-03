@@ -1315,6 +1315,7 @@
     "arena": {
       "title": "Knowledge Arena",
       "back": "Back",
+      "backToMap": "Back to map",
       "energy": "energy",
       "signedOut": "You're not signed in. Go to the home page to sign in.",
       "signIn": "Sign in",
@@ -1796,7 +1797,7 @@
     },
     "game": {
       "hud": "Game navigation",
-      "back": "Back to home",
+      "back": "Back to map",
       "arena": "Challenge",
       "speaking": "Speaking",
       "writing": "Writing",
@@ -2783,8 +2784,15 @@
         "all": "All",
         "own": "Own courses",
         "library": "From Moov library",
-        "changed": "Unpublished changes"
+        "changed": "Unpublished changes",
+        "archived": "Archived"
       },
+      "archivedHint": "An archived course issues no new codes and cannot be edited. Students who already activated it keep learning until their code expires. Restore it to use it again.",
+      "archivedEmpty": "No archived courses.",
+      "archivedOn": "Archived {date}",
+      "restore": "Restore",
+      "restored": "Restored the course \"{title}\".",
+      "restoreLabel": "Restore course {title}",
       "sourceOwn": "Own course",
       "sourceLibrary": "Moov library · view only",
       "status": {
@@ -3170,6 +3178,25 @@
     },
     "studio": {
       "back": "All courses",
+      "archive": {
+        "title": "Archive or delete the course",
+        "hint": "Archiving hides the course from the list and from the code batch form. Issued codes and students who already activated it are not affected, and you can restore it at any time.",
+        "button": "Archive course",
+        "confirmTitle": "Archive this course?",
+        "confirmBody": "The course \"{title}\" will disappear from the list and the code batch form, and cannot be edited or published. Issued codes can still be activated and current students keep learning until their access expires.",
+        "confirmButton": "Archive course",
+        "deleteHint": "A course that was never published and has no code batch can be deleted for good. Deleting cannot be undone: you lose its modules, lessons, activities and translations.",
+        "deleteButton": "Delete course for good",
+        "deleteTitle": "Delete this course for good?",
+        "deleteBody": "The course \"{title}\" with {modules} modules, {lessons} lessons and {activities} activities will be deleted permanently. This cannot be undone.",
+        "deleteConfirm": "Delete for good",
+        "keep": "Keep it",
+        "archivedTitle": "Archived course",
+        "archivedBody": "This course was archived on {date}: it issues no new codes and cannot be edited or published. Issued codes can still be activated and students who already activated it keep learning until access expires. Restore it to edit and use it again.",
+        "archivedStatus": "Archived",
+        "restore": "Restore course",
+        "onlyOwner": "Only the center owner can restore an archived course."
+      },
       "renameLesson": "Rename lesson",
       "deleteLesson": "Delete lesson",
       "confirmDeleteLesson": "Delete lesson \"{title}\" and its {count} activities",

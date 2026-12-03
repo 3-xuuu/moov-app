@@ -26,13 +26,13 @@ export function ArenaShell({ children }: { children: ReactNode }) {
 }
 
 /** Thanh trên của sảnh (V2-10): nút về, tiêu đề, và chỗ cho số dư bên phải. */
-export function ArenaHud({ backHref, title, right }: { backHref: string; title: string; right?: ReactNode }) {
+export function ArenaHud({ backHref, backLabel, title, right }: { backHref: string; backLabel?: string; title: string; right?: ReactNode }) {
   const t = useTranslations('student.arena');
   return (
     <header className="mx-auto flex w-full max-w-[1200px] items-center gap-3 px-4 pt-4 sm:px-7 sm:pt-6">
       <Link
         href={backHref}
-        aria-label={t('back')}
+        aria-label={backLabel ?? t('back')}
         className={`grid size-12 shrink-0 touch-manipulation place-items-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 ${FOCUS_LIGHT}`}
       >
         <ArrowLeftIcon size={24} stroke={3} />
