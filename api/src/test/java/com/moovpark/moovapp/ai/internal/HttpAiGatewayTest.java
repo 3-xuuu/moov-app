@@ -106,8 +106,19 @@ class HttpAiGatewayTest {
         reply.set("{\"translations\":[{\"key\":\"m:2\",\"text\":\"x\"}]}");
         assertThatThrownBy(() -> gateway().translateTexts(UUID.randomUUID(), "en", List.of(new AiGateway.TextItem("m:1", "Chương", 200)))).isInstanceOfSatisfying(AiGatewayException.class,
                 e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
+        // Ai-service bỏ ô nó không dịch được (hỏng hai lần): thiếu ô là bình thường, giáo viên tự nhập ô đó.
+        reply.set("{\"translations\":[{\"key\":\"m:2\",\"text\":\"Chapter two\"}],\"skipped\":[\"m:1\"]}");
+        assertThat(gateway().translateTexts(UUID.randomUUID(), "en", List.of(new AiGateway.TextItem("m:1", "Chương", 200), new AiGateway.TextItem("m:2", "Chương hai", 200))))
+                .containsExactly(new AiGateway.TranslatedText("m:2", "Chapter two"));
         reply.set("{\"translations\":[]}");
-        assertThatThrownBy(() -> gateway().translateTexts(UUID.randomUUID(), "en", List.of(new AiGateway.TextItem("m:1", "Chương", 200)))).isInstanceOf(AiGatewayException.class);
+        assertThat(gateway().translateTexts(UUID.randomUUID(), "en", List.of(new AiGateway.TextItem("m:1", "Chương", 200)))).isEmpty();
+        // Key lặp, chữ rỗng hay nhiều ô hơn đã gửi vẫn là phản hồi hỏng.
+        for (String bad : List.of("{\"translations\":[{\"key\":\"m:1\",\"text\":\"a\"},{\"key\":\"m:1\",\"text\":\"b\"}]}", "{\"translations\":[{\"key\":\"m:1\",\"text\":\"  \"}]}",
+                "{\"translations\":[{\"key\":\"m:1\",\"text\":\"a\"},{\"key\":\"m:2\",\"text\":\"b\"}]}")) {
+            reply.set(bad);
+            assertThatThrownBy(() -> gateway().translateTexts(UUID.randomUUID(), "en", List.of(new AiGateway.TextItem("m:1", "Chương", 200)))).isInstanceOfSatisfying(AiGatewayException.class,
+                    e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
+        }
     }
 
     @Test

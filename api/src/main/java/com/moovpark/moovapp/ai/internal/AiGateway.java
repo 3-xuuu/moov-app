@@ -141,8 +141,8 @@ interface AiGateway {
     }
 
     /**
-     * Dịch chữ RỜI của khoá (tên khoá, mô tả, tên chương, tên bài học) sang {@code targetLanguage} ({@code POST /api/moov-app/texts/translate}). Trả đủ mọi {@code key} theo đúng thứ tự;
-     * mỗi bản dịch đã cắt theo {@code max}. Một lượt gọi ngắn (vài giây), gọi trong request của giáo viên.
+     * Dịch chữ RỜI của khoá (tên khoá, mô tả, tên chương, tên bài học) sang {@code targetLanguage} ({@code POST /api/moov-app/texts/translate}). Chỉ trả các ô DỊCH ĐƯỢC (theo thứ tự đã gửi); ô ai-service
+     * không dịch được vắng mặt, người gọi để trống cho giáo viên. Mỗi bản dịch đã cắt theo {@code max}. Một lượt gọi ngắn, gọi trong request của giáo viên, nên mỗi lượt chỉ vài chục ô.
      *
      * @throws AiGatewayException AI lỗi, quá giờ hay trả sai định dạng
      */

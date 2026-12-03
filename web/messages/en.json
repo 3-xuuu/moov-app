@@ -4371,7 +4371,7 @@
     },
     "aiLeave": {
       "warning": "The AI is working. If you leave this page the running job will be stopped and unfinished activities will be lost. Leave anyway?",
-      "titles": "The AI is translating titles. If you leave this page, unfinished titles will not be saved. Leave anyway?"
+      "titles": "The AI is translating titles. If you leave this page you will not see the result here and titles you are typing may not be saved; titles the AI has already translated are still saved. Leave anyway?"
     }
   },
   "site": {

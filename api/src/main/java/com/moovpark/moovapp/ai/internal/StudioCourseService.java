@@ -538,15 +538,23 @@ class StudioCourseService {
     record TitlesTranslated(int translated, int remaining) {
     }
 
-    /** Một lượt gọi ai-service tối đa chừng này ô (ai-service nhận tới 200 ô mỗi request). */
-    private static final int TITLES_PER_CALL = 100;
+    /**
+     * Một lượt gọi ai-service tối đa chừng này ô (bằng một lượt gọi model của ai-service) và một request tối đa {@code TITLES_MAX_CALLS} lượt: request luôn xong trong hạn của ai-service (40
+     * giây mỗi lượt) và của proxy. Khoá lớn hơn thì bấm lại, nút chỉ điền ô còn trống.
+     */
+    private static final int TITLES_PER_CALL = 40;
+    private static final int TITLES_MAX_CALLS = 5;
+    /** Trung tâm đang có một lượt "AI dịch tên" chạy (mỗi instance): hai tab hay bấm đúp không chạy hai lời gọi AI song song. */
+    private final java.util.Set<UUID> titlesRunning = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
      * "AI dịch tên": dịch các ô tên CHƯA dịch (tên khoá, mô tả, tên chương, tên bài học) của khoá sang một ngôn ngữ thêm. Bài tập không đi qua đây (job dịch khoá lo). Việc ngắn nên chạy NGAY
      * trong request (không job nền), lời gọi AI nằm ngoài transaction. Chỉ ghi vào ô còn trống lúc ghi ({@code fillTitles}): bản giáo viên dịch tay không bao giờ bị ghi đè, kể cả khi họ vừa
-     * sửa một ô trong lúc AI chạy. Tính vào cùng hạn mức theo ngày của việc tạo và dịch cả khoá.
+     * sửa một ô trong lúc AI chạy. Kết quả được ghi TỪNG lượt: một lượt lỗi giữa chừng không làm mất các lượt đã xong (số ô còn lại trả về cho giáo viên). Tính vào cùng hạn mức theo ngày của
+     * việc tạo và dịch cả khoá, nhưng lượt không dịch được ô nào (AI lỗi) thì được trả lại.
      *
-     * @throws ApiException 404 {@code COURSE_NOT_FOUND}, 404 {@code LANGUAGE_NOT_FOUND} (khoá chưa có ngôn ngữ này), 502 {@code AI_FAILED}
+     * @throws ApiException 404 {@code COURSE_NOT_FOUND}, 404 {@code LANGUAGE_NOT_FOUND} (khoá chưa có ngôn ngữ này), 409 {@code AI_BUSY} (trung tâm đang có một lượt chạy),
+     *                      502 {@code AI_FAILED} (lượt đầu lỗi)
      */
     TitlesTranslated translateTitles(UUID centerId, UUID staffId, UUID courseId, String language) {
         requireAi();
@@ -554,32 +562,49 @@ class StudioCourseService {
         if (gap.isEmpty()) {
             return new TitlesTranslated(0, 0);
         }
-        limiter.check(RateLimiter.key("ai-studio-course:center", centerId.toString()), settings.getInt("ai.studio_course_jobs_per_day"), DAY);
-        List<AiGateway.TextItem> items = new ArrayList<>();
-        if (gap.courseTitle() != null) {
-            items.add(new AiGateway.TextItem("course", gap.courseTitle(), 200));
+        if (!titlesRunning.add(centerId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "AI_BUSY", "AI đang dịch tên cho trung tâm. Đợi xong rồi thử lại.");
         }
-        if (gap.description() != null) {
-            items.add(new AiGateway.TextItem("description", gap.description(), 2000));
-        }
-        gap.modules().forEach(n -> items.add(new AiGateway.TextItem("m:" + n.id(), n.title(), 200)));
-        gap.lessons().forEach(n -> items.add(new AiGateway.TextItem("l:" + n.id(), n.title(), 200)));
-        Map<String, String> translated = new java.util.HashMap<>();
         try {
-            for (int from = 0; from < items.size(); from += TITLES_PER_CALL) {
-                for (AiGateway.TranslatedText t : gateway.translateTexts(UUID.randomUUID(), language, items.subList(from, Math.min(items.size(), from + TITLES_PER_CALL)))) {
-                    translated.put(t.key(), t.text());
-                }
+            String limitKey = RateLimiter.key("ai-studio-course:center", centerId.toString());
+            limiter.check(limitKey, settings.getInt("ai.studio_course_jobs_per_day"), DAY);
+            List<AiGateway.TextItem> items = new ArrayList<>();
+            if (gap.courseTitle() != null) {
+                items.add(new AiGateway.TextItem("course", gap.courseTitle(), 200));
             }
-        } catch (AiGatewayException e) {
-            throw new ApiException(HttpStatus.BAD_GATEWAY, "AI_FAILED", "AI chưa dịch được tên lúc này. Thử lại sau.");
+            if (gap.description() != null) {
+                items.add(new AiGateway.TextItem("description", gap.description(), 2000));
+            }
+            gap.modules().forEach(n -> items.add(new AiGateway.TextItem("m:" + n.id(), n.title(), 200)));
+            gap.lessons().forEach(n -> items.add(new AiGateway.TextItem("l:" + n.id(), n.title(), 200)));
+            int filled = 0;
+            int asked = 0;
+            for (int call = 0, from = 0; call < TITLES_MAX_CALLS && from < items.size(); call++, from += TITLES_PER_CALL) {
+                List<AiGateway.TextItem> chunk = items.subList(from, Math.min(items.size(), from + TITLES_PER_CALL));
+                Map<String, String> translated = new java.util.HashMap<>();
+                try {
+                    gateway.translateTexts(UUID.randomUUID(), language, chunk).forEach(t -> translated.put(t.key(), t.text()));
+                } catch (AiGatewayException e) {
+                    if (filled == 0) {
+                        // Chưa có gì để giữ: lượt này không đáng tính vào hạn mức.
+                        limiter.release(limitKey);
+                        throw new ApiException(HttpStatus.BAD_GATEWAY, "AI_FAILED", "AI chưa dịch được tên lúc này. Thử lại sau.");
+                    }
+                    // Đã ghi các lượt trước: dừng ở đây, giáo viên thấy số ô còn lại và bấm lại.
+                    break;
+                }
+                asked += chunk.size();
+                filled += drafts.fillTitles(centerId, courseId, language, translated);
+            }
+            // Nhật ký cần transaction (MANDATORY); lời gọi AI ở trên cố ý nằm ngoài transaction.
+            int askedTotal = asked;
+            int filledTotal = filled;
+            tx.executeWithoutResult(status -> audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "ai.studio_titles_translate", "course", courseId.toString(), Map.of("language", language, "asked", askedTotal, "filled", filledTotal)));
+            StudioDrafts.TitleGap left = drafts.titleGaps(centerId, courseId, language);
+            return new TitlesTranslated(filled, (left.courseTitle() == null ? 0 : 1) + (left.description() == null ? 0 : 1) + left.modules().size() + left.lessons().size());
+        } finally {
+            titlesRunning.remove(centerId);
         }
-        int filled = drafts.fillTitles(centerId, courseId, language, translated);
-        // Nhật ký cần transaction (MANDATORY); lời gọi AI ở trên cố ý nằm ngoài transaction.
-        int asked = items.size();
-        tx.executeWithoutResult(status -> audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "ai.studio_titles_translate", "course", courseId.toString(), Map.of("language", language, "asked", asked, "filled", filled)));
-        StudioDrafts.TitleGap left = drafts.titleGaps(centerId, courseId, language);
-        return new TitlesTranslated(filled, (left.courseTitle() == null ? 0 : 1) + (left.description() == null ? 0 : 1) + left.modules().size() + left.lessons().size());
     }
 
     private static StudioDrafts.ActivityDraft activity(JsonNode a, boolean withHint) {

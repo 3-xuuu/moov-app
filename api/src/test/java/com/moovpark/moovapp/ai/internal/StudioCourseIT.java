@@ -391,6 +391,24 @@ class StudioCourseIT {
         send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/admin/courses/" + course), ownerA, "a", Map.of("title", "English A1", "description", "will fail here")).andExpect(status().isOk());
         postAs(ownerA, "a", "/api/admin/ai/translate-titles", Map.of("courseId", course, "language", "vi")).andExpect(status().isBadGateway()).andExpect(jsonPath("$.code").value("AI_FAILED"));
         getAs(ownerA, "a", "/api/admin/courses/" + course + "/texts/vi").andExpect(jsonPath("$.description").doesNotExist()).andExpect(jsonPath("$.modules[0].title").doesNotExist());
+        // Lượt lỗi không tính vào hạn mức ngày (3): lỗi liên tiếp 5 lần vẫn là 502 chứ không phải 429.
+        for (int i = 0; i < 5; i++) {
+            postAs(ownerA, "a", "/api/admin/ai/translate-titles", Map.of("courseId", course, "language", "vi")).andExpect(status().isBadGateway());
+        }
+    }
+
+    @Test
+    void aBigCourseIsTranslatedInChunksAndALaterChunkFailingKeepsTheEarlierOnes() throws Exception {
+        UUID course = courseWithActivities(ownerA, "a", "English A1", List.of());
+        JsonNode tree = body(getAs(ownerA, "a", "/api/admin/courses/" + course).andExpect(status().isOk()));
+        UUID module = UUID.fromString(tree.at("/modules/0/id").asText());
+        for (int i = 2; i <= 45; i++) {
+            postAs(ownerA, "a", "/api/admin/courses/" + course + "/modules/" + module + "/lessons", Map.of("title", i == 45 ? "will fail here" : "Lesson " + i, "kind", "STANDARD")).andExpect(status().isCreated());
+        }
+        postAs(ownerA, "a", "/api/admin/courses/" + course + "/languages", Map.of("language", "vi")).andExpect(status().isCreated());
+        // 1 tên khoá + 1 chương + 45 bài = 47 ô, lượt thứ hai (ô 41 trở đi) có ô lỗi: lượt đầu (40 ô) được giữ, 7 ô còn lại.
+        postAs(ownerA, "a", "/api/admin/ai/translate-titles", Map.of("courseId", course, "language", "vi")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.translated").value(40)).andExpect(jsonPath("$.remaining").value(7));
     }
 
     @Test

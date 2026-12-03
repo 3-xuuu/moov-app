@@ -293,17 +293,21 @@ class HttpAiGateway implements AiGateway {
         body.put("target_language", targetLanguage);
         body.put("texts", items);
         JsonNode translations = post(slowClient, TEXTS_TRANSLATE_PATH, requestId, body).path("translations");
-        if (!translations.isArray() || translations.size() != texts.size()) {
+        // Ai-service chỉ trả ô dịch được (ô hỏng hai lần vắng mặt, giáo viên tự nhập): không đòi đủ số ô, nhưng mỗi ô trả về phải là ô đã gửi, không lặp, có chữ.
+        if (!translations.isArray() || translations.size() > texts.size()) {
             throw new AiGatewayException("BAD_RESPONSE", "Phản hồi dịch chữ thiếu hay lệch số ô");
         }
+        Map<String, TextItem> asked = new LinkedHashMap<>();
+        texts.forEach(item -> asked.put(item.key(), item));
+        java.util.Set<String> seen = new java.util.HashSet<>();
         List<TranslatedText> out = new ArrayList<>();
-        for (int i = 0; i < texts.size(); i++) {
-            JsonNode node = translations.get(i);
-            // Ai-service trả đúng key theo thứ tự; lệch key là phản hồi hỏng (không ghép nhầm chữ vào chương khác).
-            if (!node.path("key").isTextual() || !texts.get(i).key().equals(node.path("key").asText()) || !node.path("text").isTextual() || node.path("text").asText().isBlank()) {
+        for (JsonNode node : translations) {
+            TextItem item = node.path("key").isTextual() ? asked.get(node.path("key").asText()) : null;
+            // Không ghép nhầm chữ vào chương khác: key lạ, key lặp hay chữ rỗng là phản hồi hỏng.
+            if (item == null || !seen.add(item.key()) || !node.path("text").isTextual() || node.path("text").asText().isBlank()) {
                 throw new AiGatewayException("BAD_RESPONSE", "Phản hồi dịch chữ có ô sai key hay rỗng");
             }
-            out.add(new TranslatedText(texts.get(i).key(), clip(node.path("text"), texts.get(i).max())));
+            out.add(new TranslatedText(item.key(), clip(node.path("text"), item.max())));
         }
         return out;
     }

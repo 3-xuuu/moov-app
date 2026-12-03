@@ -4371,7 +4371,7 @@
     },
     "aiLeave": {
       "warning": "AI đang làm việc. Nếu rời trang, việc đang chạy sẽ bị dừng và các bài chưa xong sẽ không có. Vẫn rời trang?",
-      "titles": "AI đang dịch tên. Nếu rời trang, các tên chưa dịch xong sẽ không được lưu. Vẫn rời trang?"
+      "titles": "AI đang dịch tên. Nếu rời trang, bạn sẽ không thấy kết quả ở đây và tên đang gõ có thể chưa được lưu; các tên AI dịch xong vẫn được lưu. Vẫn rời trang?"
     }
   },
   "site": {

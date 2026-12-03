@@ -41,7 +41,6 @@ export function TranslationScreen({ courseId, lang }: { courseId: string; lang: 
   const ai = useAiStatus();
   const [confirming, setConfirming] = useState(false);
   // Tăng sau mỗi lần AI điền tên: form tên dựng lại từ dữ liệu mới (form giữ chữ đang gõ nên không tự đổi theo dữ liệu).
-  const [titlesVersion, setTitlesVersion] = useState(0);
   useShellCrumb(tree.data?.title);
 
   if (tree.isPending || texts.isPending) return <p className="text-sm text-muted">{tCommon('loading')}</p>;
@@ -111,7 +110,7 @@ export function TranslationScreen({ courseId, lang }: { courseId: string; lang: 
         <ActivityTranslation key={selected.id} courseId={courseId} lang={lang} activity={selected} onBack={() => pick(null)} />
       ) : (
         <div className="mt-6 grid gap-8 lg:grid-cols-2">
-          <TitlesForm key={`${lang}:${titlesVersion}`} courseId={courseId} lang={lang} view={view} aiAvailable={ai.data?.available === true} onAiFilled={() => setTitlesVersion((n) => n + 1)} />
+          <TitlesForm key={lang} courseId={courseId} lang={lang} view={view} aiAvailable={ai.data?.available === true} />
           <section aria-labelledby="translation-activities">
             <h2 id="translation-activities" className="text-base font-semibold">
               {t('activities')}
@@ -147,7 +146,7 @@ function ActivityLine({ activity, onOpen }: { activity: ActivityStatus; onOpen: 
 }
 
 /** Tên khoá, mô tả, tên chương và bài học. Ô trống là chưa dịch (app phát chữ gốc, hiện ở placeholder). */
-function TitlesForm({ courseId, lang, view, aiAvailable, onAiFilled }: { courseId: string; lang: string; view: TextsView; aiAvailable: boolean; onAiFilled: () => void }) {
+function TitlesForm({ courseId, lang, view, aiAvailable }: { courseId: string; lang: string; view: TextsView; aiAvailable: boolean }) {
   const t = useTranslations('centerAdmin.translation');
   const tLeave = useTranslations('centerAdmin.aiLeave');
   const errorText = useErrorMessage();
@@ -158,15 +157,19 @@ function TitlesForm({ courseId, lang, view, aiAvailable, onAiFilled }: { courseI
   const [modules, setModules] = useState<Record<string, string>>(() => Object.fromEntries(view.modules.map((node) => [node.id, node.title ?? ''])));
   const [lessons, setLessons] = useState<Record<string, string>>(() => Object.fromEntries(view.lessons.map((node) => [node.id, node.title ?? ''])));
   const [saved, setSaved] = useState(false);
-  // AI đang dịch tên thì không được rời trang (tên chưa dịch xong sẽ không được lưu): hỏi lại. Việc ngắn, chạy ngay trong request nên không có job để dừng.
-  useLeaveGuard(ai.isPending, tLeave('titles'), () => undefined);
+  // Đang lưu rồi nhờ AI dịch thì hỏi lại trước khi rời trang. Việc ngắn, chạy ngay trong request nên không có job để dừng: rời trang chỉ làm mất kết quả hiện ở đây, tên AI dịch xong vẫn được lưu.
+  useLeaveGuard(ai.isPending || put.isPending, tLeave('titles'), () => undefined);
 
   /** Lưu chữ đang gõ trước (AI chỉ điền ô còn trống nên phải thấy ô vừa gõ), rồi nhờ AI điền các ô còn lại. */
   async function translateWithAi() {
     setSaved(false);
     await put.mutateAsync({ title, description, modules: view.modules.map((node) => ({ id: node.id, title: modules[node.id] ?? '' })), lessons: view.lessons.map((node) => ({ id: node.id, title: lessons[node.id] ?? '' })) });
-    await ai.mutateAsync();
-    onAiFilled();
+    const done = await ai.mutateAsync();
+    // Điền các ô còn trống bằng bản AI vừa dịch. Ô đã có chữ (giáo viên gõ) giữ nguyên, và form không mount lại nên thông báo kết quả còn đó.
+    setTitle((current) => current || (done.view.title ?? ''));
+    setDescription((current) => current || (done.view.description ?? ''));
+    setModules((current) => Object.fromEntries(done.view.modules.map((node) => [node.id, current[node.id] || (node.title ?? '')])));
+    setLessons((current) => Object.fromEntries(done.view.lessons.map((node) => [node.id, current[node.id] || (node.title ?? '')])));
   }
 
   function save() {
