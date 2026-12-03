@@ -65,7 +65,7 @@ class EmailTemplatesTest {
                 "parent-pin-otp", Map.of("code", "123456", "minutes", 5),
                 "activation-code", Map.of("centerName", "Bee", "code", "ABCD-EFGH", "activateUrl", "https://bee.app.moovpark.com/activate"),
                 "course-expiring", expiring,
-                "ai-pay-link", Map.of("centerName", "Bee", "credits", 10, "amountVnd", "100000", "hours", 24, "payUrl", "https://pay.example/x"),
+                "ai-pay-link", Map.of("centerName", "Bee", "credits", 10, "amountVnd", "100000", "price", "100000 đồng", "hours", 24, "payUrl", "https://pay.example/x"),
                 "parent-pin-changed", Map.of(),
                 "parent-weekly-report", Map.of("centerName", "Bee", "weekLabel", "24-30/11", "minutes", 90, "minutesDelta", 10, "lessonsDone", 4, "accuracy", "80%", "streak", 3,
                         "appUrl", "https://bee.app.moovpark.com"));
@@ -149,8 +149,15 @@ class EmailTemplatesTest {
     }
 
     @Test
+    void aPayLinkEmailQueuedBeforeThePriceParamStillRendersFromTheVndAmount() {
+        Map<String, Object> old = Map.of("payUrl", "https://app.moovpark.com/pay/ai/abc", "credits", 300, "amountVnd", 219000, "centerName", "Bee", "hours", 24);
+        assertThat(templates.render(email("ai-pay-link", "vi", old)).html()).contains("219000 đồng");
+        assertThat(templates.render(email("ai-pay-link", "en", old)).html()).contains("219000 VND");
+    }
+
+    @Test
     void aiPayLinkIsRenderedInBothLanguagesWithTheCenterNameEscapedAndOutOfTheSubject() {
-        Map<String, Object> params = Map.of("payUrl", "https://app.moovpark.com/pay/ai/abc_-123", "credits", 300, "amountVnd", 219000, "centerName", "Bee <b>English</b>", "hours", 24);
+        Map<String, Object> params = Map.of("payUrl", "https://app.moovpark.com/pay/ai/abc_-123", "credits", 300, "amountVnd", 219000, "price", "219000 đồng", "centerName", "Bee <b>English</b>", "hours", 24);
         EmailTemplates.Rendered vi = templates.render(email("ai-pay-link", "vi", params));
         EmailTemplates.Rendered en = templates.render(email("ai-pay-link", "en", params));
 

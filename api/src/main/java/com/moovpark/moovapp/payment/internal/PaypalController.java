@@ -54,13 +54,18 @@ class PaypalController {
                 // Mã đơn lạ: vẫn về trang kết quả (trang tự báo không tìm thấy) thay vì trả JSON lỗi thô vào trình duyệt.
             }
         }
-        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(urls.platform("/payments/topup/" + orderId))).build();
+        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(resultPage(orderId))).build();
+    }
+
+    /** Trang kết quả: đơn Kim cương của học sinh về {@code /payments/ai}, đơn nạp credit của trung tâm về {@code /payments/topup}. */
+    private String resultPage(UUID orderId) {
+        return urls.platform((topups.isStudentAi(orderId) ? "/payments/ai/" : "/payments/topup/") + orderId);
     }
 
     /** Khách bấm Cancel trên PayPal: không capture. Đơn vẫn PENDING, đối soát về sau mới kết luận (khách còn trả lại được tới hết hạn). */
     @GetMapping("/cancel/{orderId}")
     ResponseEntity<Void> cancel(@PathVariable UUID orderId) {
-        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(urls.platform("/payments/topup/" + orderId))).build();
+        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(resultPage(orderId))).build();
     }
 
     @PostMapping("/webhook")

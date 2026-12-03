@@ -66,6 +66,9 @@ function Credit() {
     return () => window.removeEventListener('pageshow', restore);
   }, []);
   const locked = useLockedWatcher(buy.error);
+  // Trung tâm ở nước ngoài trả USD qua PayPal: chỉ hiện gói đã có giá USD (api từ chối gói chưa có giá).
+  const usd = credit.data?.currency === 'USD';
+  const packs = (credit.data?.packs ?? []).filter((pack) => !usd || pack.usdCents != null);
 
   return (
     <section aria-labelledby="ai-credit-title" className={`p-5 ${CARD}`}>
@@ -81,11 +84,12 @@ function Credit() {
       </div>
       <p className="mt-1 text-[15px] text-site-text-2">{t('creditText')}</p>
       {credit.isError ? <div className="mt-3"><Notice tone="error">{errorText(credit.error)}</Notice></div> : null}
+      {credit.isSuccess && packs.length === 0 ? <p className="mt-4 text-[15px] text-site-text-2">{t('noPacks')}</p> : null}
       <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {(credit.data?.packs ?? []).map((pack) => (
+        {packs.map((pack) => (
           <li key={pack.credits} className="flex flex-col gap-2 rounded-2xl border-2 border-site-lift p-4">
             <p className="num font-display text-2xl font-bold text-site-ink">{t('packCredits', { count: pack.credits ?? 0 })}</p>
-            <p className="num text-[15px] text-site-text-2">{format.number(pack.vnd ?? 0, { style: 'currency', currency: 'VND' })}</p>
+            <p className="num text-[15px] text-site-text-2">{usd ? format.number((pack.usdCents ?? 0) / 100, { style: 'currency', currency: 'USD' }) : format.number(pack.vnd ?? 0, { style: 'currency', currency: 'VND' })}</p>
             <button type="button" disabled={buy.isPending || leaving || !pack.credits} onClick={() => (pack.credits ? buy.mutate(pack.credits) : undefined)} className={`${BTN_ORANGE} mt-auto h-11 rounded-xl text-[15px] disabled:opacity-60`}>
               {t('buy')}
             </button>

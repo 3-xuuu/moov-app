@@ -26,8 +26,11 @@ import java.util.UUID;
 @RequestMapping("/api/student")
 class AiCreditStudentController {
 
-    /** @param packs các gói đang bán, giá VND hiện hành (đơn nạp chụp lại lúc tạo) */
-    record AiCreditView(int balance, List<AiWallets.Pack> packs) {
+    /**
+     * @param packs các gói đang bán, giá hiện hành (đơn nạp chụp lại lúc tạo)
+     * @param currency tiền tệ trung tâm này trả: VND (VNPAY, trung tâm ở Việt Nam) hay USD (PayPal); gói không có {@code usdCents} thì không bán được khi USD
+     */
+    record AiCreditView(int balance, String currency, List<AiWallets.Pack> packs) {
     }
 
     private final AiWalletService wallets;
@@ -46,7 +49,9 @@ class AiCreditStudentController {
 
     @GetMapping("/ai-credit")
     AiCreditView aiCredit() {
-        return new AiCreditView(wallets.balance(student.requireId(), centerId()), wallets.packs());
+        UUID center = centerId();
+        String currency = "VN".equals(centers.billingCountry(center).orElse(null)) ? "VND" : "USD";
+        return new AiCreditView(wallets.balance(student.requireId(), center), currency, wallets.packs());
     }
 
     /** Nhật ký nạp và dùng AI Credit của con ở trung tâm này (mới nhất trước), sau khi phụ huynh mở khoá bằng PIN. */

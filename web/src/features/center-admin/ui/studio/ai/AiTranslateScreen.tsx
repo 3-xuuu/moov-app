@@ -9,7 +9,7 @@ import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { useCourseTree } from '../courseTree';
 import { DEFAULT_COURSE_MAX_ACTIVITIES, useCourseJob, useStartTranslate } from './aiCourse';
-import { AI_TYPES, useAiStatus } from './aiGenerate';
+import { TRANSLATE_TYPES, useAiStatus } from './aiGenerate';
 import { CourseJobPanel } from './CourseJobPanel';
 
 type Language = 'vi' | 'en';
@@ -60,7 +60,7 @@ export function AiTranslateScreen({ courseId }: { courseId: string }) {
   const from: Language = course.teachingLanguage === 'vi' ? 'vi' : 'en';
   const to: Language = from === 'vi' ? 'en' : 'vi';
   const activities = (course.modules ?? []).flatMap((module) => (module.lessons ?? []).flatMap((lesson) => lesson.activities ?? []));
-  const translatable = activities.filter((activity) => (AI_TYPES as readonly string[]).includes(activity.type ?? '')).length;
+  const translatable = activities.filter((activity) => (TRANSLATE_TYPES as readonly string[]).includes(activity.type ?? '')).length;
   const max = status.data.courseMaxActivities ?? DEFAULT_COURSE_MAX_ACTIVITIES;
   const problem = activities.length === 0 ? 'empty' : activities.length > max ? 'tooLarge' : null;
 

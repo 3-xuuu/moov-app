@@ -248,15 +248,20 @@ export function SettingsScreen() {
   );
 }
 
-/** Gói Kim cương: mỗi dòng một gói, "số credit  số tiền VND" (như `300 219000`). Dòng sai hình thì thành gói 0/0 để api từ chối cả danh sách. */
-function parsePacks(text: string): { credits: number; vnd: number }[] {
+/**
+ * Gói Kim cương: mỗi dòng một gói, "số credit  số tiền VND  [giá USD]" (như `300 219000 8.99`). Giá USD (đô la, tối đa hai số lẻ) cho trung tâm ở nước ngoài trả PayPal;
+ * bỏ trống thì gói chưa bán ở nước ngoài. Dòng sai hình thì thành gói 0/0 để api từ chối cả danh sách.
+ */
+function parsePacks(text: string): { credits: number; vnd: number; usd_cents?: number }[] {
   return text
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line !== '')
     .map((line) => {
-      const match = /^(\d+)\s*[ ,;:x×]\s*(\d[\d.]*)$/.exec(line);
-      return match ? { credits: Number(match[1]), vnd: Number(match[2].replaceAll('.', '')) } : { credits: 0, vnd: 0 };
+      const match = /^(\d+)\s*[ ,;:x×]\s*(\d[\d.]*)(?:\s*[ ;:x×]\s*(\d+(?:\.\d{1,2})?))?$/.exec(line);
+      if (!match) return { credits: 0, vnd: 0 };
+      const pack = { credits: Number(match[1]), vnd: Number(match[2].replaceAll('.', '')) };
+      return match[3] ? { ...pack, usd_cents: Math.round(Number(match[3]) * 100) } : pack;
     });
 }
 
@@ -264,7 +269,7 @@ function packsText(value: unknown): string {
   if (!Array.isArray(value)) return '';
   return value
     .map((pack) => asObject(pack))
-    .map((pack) => `${asInt(pack.credits) ?? ''} ${asInt(pack.vnd) ?? ''}`)
+    .map((pack) => `${asInt(pack.credits) ?? ''} ${asInt(pack.vnd) ?? ''}${asInt(pack.usd_cents) != null ? ` ${((asInt(pack.usd_cents) ?? 0) / 100).toFixed(2)}` : ''}`)
     .join('\n');
 }
 

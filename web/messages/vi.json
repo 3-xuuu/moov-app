@@ -296,11 +296,7 @@
         "wrongEmail": "Nhập sai email?",
         "registerAgain": "Đăng ký lại"
       },
-      "country": "Quốc gia của trung tâm",
-      "countryHint": "Ở Việt Nam thanh toán VNPAY bằng VND, nước khác thanh toán PayPal bằng USD. Ngôn ngữ app học sinh đi theo nước; đổi được sau ở mục Thương hiệu.",
-      "addressNote": "Địa chỉ app được tạo từ tên trung tâm.",
-      "payVn": "Bạn sẽ thanh toán bằng VNPAY, đơn vị VND (25.000đ cho 1 credit).",
-      "payOther": "Bạn sẽ thanh toán bằng PayPal, đơn vị USD (1 USD cho 1 credit)."
+      "country": "Quốc gia của trung tâm"
     },
     "forgot": {
       "title": "Quên mật khẩu",
@@ -1652,6 +1648,7 @@
         "creditUnit": "Kim cương",
         "creditText": "Kim cương dùng cho gợi ý và luyện nói cùng Moov AI. Kim cương không hết hạn.",
         "packCredits": "{count} Kim cương",
+"noPacks": "Chưa có gói Kim cương nào bán ở nước của trung tâm. Hãy liên hệ trung tâm.",
         "buy": "Mua gói này",
         "payFailed": "Chưa mở được cổng thanh toán. Bấm Mua gói này lần nữa.",
         "creditNote": "Thanh toán an toàn qua cổng thanh toán. Một phần giá gói thuộc về trung tâm của con.",
@@ -2238,7 +2235,7 @@
         "title": "Gói Kim cương",
         "hint": "Các gói phụ huynh mua và thời gian sống của link trả tiền. Đơn đã tạo giữ giá lúc tạo. Moov giữ 100% tiền nạp.",
         "packs": "Các gói bán",
-        "packsHint": "Mỗi dòng một gói: số credit rồi số tiền (đồng), ví dụ 300 219000. Tối đa 10 gói, không trùng số credit.",
+        "packsHint": "Mỗi dòng một gói: số kim cương, số tiền (đồng), rồi giá đô la cho trung tâm ở nước ngoài trả PayPal, ví dụ 300 219000 8.99. Bỏ giá đô la thì gói chưa bán ở nước ngoài. Tối đa 10 gói, không trùng số kim cương.",
         "linkHours": "Link trả tiền dùng được (giờ)",
         "linkHoursHint": "Link con gửi cho bố mẹ hết hạn sau chừng này."
       },
@@ -4006,7 +4003,9 @@
         "ACTIVITY_GENERATION_INVALID": "AI không tạo được bài hợp lệ. Hãy bổ sung nội dung nguồn hoặc thử lại.",
         "ACTIVITY_TYPE_NOT_SUPPORTED": "Loại bài này chưa được AI hỗ trợ.",
         "AI_OFF": "Tính năng AI đang tắt.",
-        "COURSE_OUTLINE_TOO_LARGE": "Dàn bài yêu cầu quá lớn. Hãy giảm số chương, bài học hay bài tập rồi thử lại."
+        "COURSE_OUTLINE_TOO_LARGE": "Dàn bài yêu cầu quá lớn. Hãy giảm số chương, bài học hay bài tập rồi thử lại.",
+        "SOURCE_UNSUITABLE": "Nguồn này không phù hợp để soạn bài (nội dung bạo lực hoặc không phù hợp với học sinh). Hãy dùng nguồn khác.",
+        "SOURCE_NO_CONTENT": "Nguồn không có đủ nội dung để AI soạn bài. Hãy dán thêm chữ hoặc dùng nguồn khác."
       },
       "coursesCrumb": "Khoá học & Studio",
       "backToCourses": "Về danh sách khoá học"

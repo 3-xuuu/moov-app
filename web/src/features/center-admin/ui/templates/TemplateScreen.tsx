@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { AI_TYPES, useAiStatus } from '../studio/ai/aiGenerate';
+import { COURSE_AI_TYPES, useAiStatus } from '../studio/ai/aiGenerate';
 import { useCourseJob, useStartFromTemplate } from '../studio/ai/aiCourse';
 import { CourseJobPanel } from '../studio/ai/CourseJobPanel';
 import { useTemplate, useUseTemplate } from './queries';
@@ -44,7 +44,7 @@ export function TemplateScreen({ templateId }: { templateId: string }) {
   }
   const { summary, outline } = template.data;
   // Nút AI chỉ hiện khi AI bật VÀ khung có ít nhất một gợi ý thuộc loại AI soạn được (api từ chối khung chỉ có loại khác: TEMPLATE_NO_AI_ACTIVITIES).
-  const aiCapable = outline.modules.some((module) => module.lessons.some((lesson) => lesson.plan.some((entry) => (AI_TYPES as readonly string[]).includes(entry.type))));
+  const aiCapable = outline.modules.some((module) => module.lessons.some((lesson) => lesson.plan.some((entry) => (COURSE_AI_TYPES as readonly string[]).includes(entry.type))));
   const aiAvailable = status.data?.available === true && aiCapable;
   const running = job.data != null && (job.data.status === 'PENDING' || job.data.status === 'RUNNING');
   const busy = use.isPending || startAi.isPending || running;

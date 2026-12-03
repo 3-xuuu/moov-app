@@ -46,7 +46,7 @@ class StudioCourseService {
     /**
      * Yêu cầu lập dàn bài. Cần ít nhất một trong {@code topic}, {@code instructions}, {@code sourceText}, {@code sourceUrl}, {@code file}.
      *
-     * @param activityTypes null hay rỗng là cả năm dạng AI sinh được
+     * @param activityTypes null hay rỗng là năm dạng cũ (MCQ, FILL_BLANK, MATCH, ORDER, FLASHCARD)
      */
     record OutlineCommand(String subject, String level, Integer learnerAge, String instructionLanguage, String contentLanguage, String topic, String objective, String instructions,
                           String sourceText, String sourceUrl, StudioJobService.SourceFile file, int modules, int lessonsPerModule, int activitiesPerLesson, List<String> activityTypes) {
@@ -232,7 +232,7 @@ class StudioCourseService {
 
     /**
      * "Nhờ AI điền theo mẫu" (C2): tạo thẳng job COURSE từ khung của một mẫu đã xuất bản (hoặc khung giáo viên đã sửa), không cần job OUTLINE và không có chữ nguồn. Giữ đủ cổng của
-     * {@link #requestContent}: AI bật, một job một lúc, {@code ai.studio_course_jobs_per_day}, {@code ai.studio_course_max_activities}. AI chỉ sinh được năm dạng bài ({@link StudioJobService#TYPES}):
+     * {@link #requestContent}: AI bật, một job một lúc, {@code ai.studio_course_jobs_per_day}, {@code ai.studio_course_max_activities}. AI sinh được 12 dạng bài ({@link StudioJobService#COURSE_TYPES}; không có WRITING của bài thi và SPEAKING):
      * gợi ý loại khác bị tách ra, KHÔNG sinh, và nằm lại ở khoá nháp làm gợi ý "Làm theo mẫu" cho giáo viên tự soạn. Thế giới, ngôn ngữ dạy và cấp độ lấy từ mẫu.
      *
      * @param edited khung đã sửa (cùng hình với {@code outline} của mẫu), null là dùng khung gốc
@@ -260,7 +260,7 @@ class StudioCourseService {
                 ArrayNode keep = json.createArrayNode();
                 ArrayNode rest = leftovers.addArray();
                 for (JsonNode entry : lesson.path("plan")) {
-                    (StudioJobService.TYPES.contains(entry.path("type").asText()) ? keep : rest).add(entry);
+                    (StudioJobService.COURSE_TYPES.contains(entry.path("type").asText()) ? keep : rest).add(entry);
                 }
                 ((ObjectNode) lesson).set("plan", keep);
             }
@@ -277,7 +277,7 @@ class StudioCourseService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "TEMPLATE_NO_AI_ACTIVITIES", "Mẫu này không có gợi ý bài tập nào AI soạn được.");
         }
         try {
-            outline = CourseOutlines.normalize(json, all, StudioJobService.TYPES, max);
+            outline = CourseOutlines.normalize(json, all, StudioJobService.COURSE_TYPES, max);
         } catch (CourseOutlines.Invalid e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, e.code(), e.getMessage());
         }
@@ -532,10 +532,10 @@ class StudioCourseService {
     }
 
     private List<String> types(List<String> requested) {
-        List<String> types = requested == null || requested.isEmpty() ? new ArrayList<>(new TreeSet<>(StudioJobService.TYPES)) : new ArrayList<>(new TreeSet<>(requested));
+        List<String> types = requested == null || requested.isEmpty() ? new ArrayList<>(new TreeSet<>(StudioJobService.TRANSLATE_TYPES)) : new ArrayList<>(new TreeSet<>(requested));
         for (String type : types) {
-            if (!StudioJobService.TYPES.contains(type)) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_TYPE_NOT_SUPPORTED", "Chưa hỗ trợ sinh loại " + type + ". Hiện có: " + String.join(", ", new TreeSet<>(StudioJobService.TYPES)) + ".");
+            if (!StudioJobService.COURSE_TYPES.contains(type)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_TYPE_NOT_SUPPORTED", "Chưa hỗ trợ sinh loại " + type + ". Hiện có: " + String.join(", ", new TreeSet<>(StudioJobService.COURSE_TYPES)) + ".");
             }
         }
         return types;

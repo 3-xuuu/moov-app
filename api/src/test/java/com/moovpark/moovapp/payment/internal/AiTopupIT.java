@@ -38,7 +38,11 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -78,6 +82,8 @@ class AiTopupIT {
     AiPayLinkPurger linkPurger;
     @MockitoSpyBean
     VnPayGateway gateway;
+    @MockitoSpyBean
+    PaypalGateway paypal;
     final ObjectMapper json = new ObjectMapper();
 
     StaffFixtures staff;
@@ -113,7 +119,7 @@ class AiTopupIT {
     @AfterEach
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
-        jdbc.update("UPDATE platform_settings SET value = '[{\"credits\": 100, \"vnd\": 79000}, {\"credits\": 300, \"vnd\": 219000}, {\"credits\": 1000, \"vnd\": 649000}]' WHERE key = 'ai.packs'");
+        jdbc.update("UPDATE platform_settings SET value = '[{\"credits\": 100, \"vnd\": 79000, \"usd_cents\": 349}, {\"credits\": 300, \"vnd\": 219000, \"usd_cents\": 899}, {\"credits\": 1000, \"vnd\": 649000, \"usd_cents\": 2599}]' WHERE key = 'ai.packs'");
         jdbc.update("UPDATE platform_settings SET value = '20' WHERE key = 'ai.checkouts_per_hour'");
         jdbc.update("UPDATE platform_settings SET value = '10' WHERE key = 'ai.orders_per_hour'");
         jdbc.update("UPDATE platform_settings SET value = '100' WHERE key = 'ai.public_requests_per_hour'");
@@ -295,6 +301,91 @@ class AiTopupIT {
         ipn(VnPayTestSupport.success(legacy, 10_001)).andExpect(jsonPath("$.RspCode").value("00"));
         assertThat(count("center_ai_revenue_ledger")).isZero();
         assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(100);
+    }
+
+
+    // ── Trung tâm ở nước ngoài: PayPal, USD ───────────────────────────────────
+
+    private static final String PAYPAL_ORDER = "5O190127TN364715T";
+
+    private void centerAbroad() {
+        jdbc.update("UPDATE centers SET billing_country = 'US' WHERE id = ?", centerA);
+        doReturn(true).when(paypal).configured();
+        doReturn(new PaypalGateway.Checkout(PAYPAL_ORDER, "https://www.sandbox.paypal.com/checkoutnow?token=" + PAYPAL_ORDER)).when(paypal).create(any());
+    }
+
+    @Test
+    void aParentAtAnForeignCenterBuysDiamondsInUsdThroughPaypalAndTheSettledOrderIsBookedInUsd() throws Exception {
+        centerAbroad();
+        UUID request = UUID.randomUUID();
+        JsonNode created = body(buy(anna, annaPm, 300, request).andExpect(status().isCreated()).andExpect(jsonPath("$.order.provider").value("PAYPAL")).andExpect(jsonPath("$.order.currency").value("USD"))
+                .andExpect(jsonPath("$.order.amountMinor").value(899)).andExpect(jsonPath("$.order.amountVnd").value(0)));
+        assertThat(created.get("paymentUrl").asText()).contains("paypal.com").contains(PAYPAL_ORDER);
+        UUID order = UUID.fromString(created.at("/order/id").asText());
+        assertThat(jdbc.queryForMap("SELECT kind, provider, currency, amount_minor, amount_vnd, provider_ref FROM topup_orders WHERE id = ?", order))
+                .containsEntry("kind", "STUDENT_AI").containsEntry("provider", "PAYPAL").containsEntry("currency", "USD").containsEntry("amount_minor", 899L).containsEntry("amount_vnd", 0L)
+                .containsEntry("provider_ref", PAYPAL_ORDER);
+        // Gửi lặp: cùng đơn, cùng link, KHÔNG tạo đơn PayPal thứ hai.
+        buy(anna, annaPm, 300, request).andExpect(status().isOk()).andExpect(jsonPath("$.created").value(false)).andExpect(jsonPath("$.paymentUrl").value(created.get("paymentUrl").asText()));
+        verify(paypal, times(1)).create(any());
+
+        // Khách duyệt xong, PayPal đưa về: capture phía server, rồi về đúng trang kết quả Kim cương (không phải trang nạp credit).
+        doReturn(new PaymentGateway.Result(Kind.SUCCESS, order.toString().replace("-", ""), "CAP1", 899L, "COMPLETED")).when(paypal).capture(PAYPAL_ORDER);
+        mvc.perform(get("/api/public/payments/paypal/return/" + order).param("token", PAYPAL_ORDER)).andExpect(status().isFound())
+                .andExpect(header().string("Location", "https://app.moovpark.com/payments/ai/" + order));
+        assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(300);
+        assertThat(jdbc.queryForMap("SELECT currency, amount_minor, amount_vnd FROM ai_credit_ledger WHERE entry_type = 'PURCHASE'")).containsEntry("currency", "USD").containsEntry("amount_minor", 899L)
+                .containsEntry("amount_vnd", null);
+        assertThat(jdbc.queryForObject("SELECT status FROM topup_orders WHERE id = ?", String.class, order)).isEqualTo("PAID");
+        // PayPal báo sai số tiền thì không cộng gì.
+        UUID wrong = orderId(buy(anna, annaPm, 100, UUID.randomUUID()).andExpect(status().isCreated()));
+        doReturn(new PaymentGateway.Result(Kind.SUCCESS, wrong.toString().replace("-", ""), "CAP2", 1L, "COMPLETED")).when(paypal).capture(PAYPAL_ORDER);
+        mvc.perform(get("/api/public/payments/paypal/return/" + wrong).param("token", PAYPAL_ORDER)).andExpect(status().isFound());
+        assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(300);
+    }
+
+    @Test
+    void aPackWithoutAUsdPriceIsNotSoldAtAForeignCenterButStillAtAVietnameseOne() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '[{\"credits\": 100, \"vnd\": 79000}, {\"credits\": 300, \"vnd\": 219000, \"usd_cents\": 899}]' WHERE key = 'ai.packs'");
+        buy(anna, annaPm, 100, UUID.randomUUID()).andExpect(status().isCreated()).andExpect(jsonPath("$.order.currency").value("VND"));
+        centerAbroad();
+        buy(anna, annaPm, 100, UUID.randomUUID()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("PACK_NOT_AVAILABLE"));
+        payLink(anna, 100).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("PACK_NOT_AVAILABLE"));
+        buy(anna, annaPm, 300, UUID.randomUUID()).andExpect(status().isCreated()).andExpect(jsonPath("$.order.currency").value("USD"));
+    }
+
+    @Test
+    void paypalIsOffWhenNotConfiguredAndTheOrderIsNotCreated() throws Exception {
+        jdbc.update("UPDATE centers SET billing_country = 'US' WHERE id = ?", centerA);
+        doReturn(false).when(paypal).configured();
+        buy(anna, annaPm, 300, UUID.randomUUID()).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("PAYMENT_NOT_CONFIGURED"));
+        assertThat(count("topup_orders")).isZero();
+    }
+
+    @Test
+    void aPayLinkShowsAndChargesTheUsdPriceAtAForeignCenterAndTheEmailSaysDollars() throws Exception {
+        centerAbroad();
+        JsonNode link = body(payLink(anna, 300).andExpect(status().isCreated()).andExpect(jsonPath("$.currency").value("USD")).andExpect(jsonPath("$.amountMinor").value(899)));
+        String url = link.get("url").asText();
+        String token = url.substring(url.lastIndexOf('/') + 1);
+        assertThat(jdbc.queryForMap("SELECT amount_vnd, amount_usd_cents FROM ai_pay_links")).containsEntry("amount_vnd", 219_000L).containsEntry("amount_usd_cents", 899L);
+        assertThat(jdbc.queryForObject("SELECT payload->>'price' FROM email_outbox", String.class)).isEqualTo("$8.99");
+        mvc.perform(get("/api/public/ai-pay/" + token).header("Origin", ORIGIN)).andExpect(status().isOk()).andExpect(jsonPath("$.currency").value("USD")).andExpect(jsonPath("$.amountMinor").value(899));
+        JsonNode first = body(checkout(token).andExpect(status().isCreated()).andExpect(jsonPath("$.order.provider").value("PAYPAL")).andExpect(jsonPath("$.paymentUrl").value(org.hamcrest.Matchers.containsString("paypal.com"))));
+        UUID order = UUID.fromString(first.at("/order/id").asText());
+        assertThat(jdbc.queryForObject("SELECT pay_link_id IS NOT NULL FROM topup_orders WHERE id = ?", Boolean.class, order)).isTrue();
+        // Bấm lần hai khi đơn còn sống: dùng lại đơn, không gọi PayPal lần nữa.
+        checkout(token).andExpect(status().isOk()).andExpect(jsonPath("$.created").value(false));
+        verify(paypal, times(1)).create(any());
+    }
+
+    @Test
+    void aPayLinkCreatedBeforeUsdPricesExistedStillWorksAtAForeignCenterWithTheCurrentUsdPrice() throws Exception {
+        String token = tokenOf(payLink(anna, 300).andExpect(status().isCreated()));
+        jdbc.update("UPDATE ai_pay_links SET amount_usd_cents = NULL"); // như link tạo trước V81
+        centerAbroad();
+        mvc.perform(get("/api/public/ai-pay/" + token).header("Origin", ORIGIN)).andExpect(status().isOk()).andExpect(jsonPath("$.currency").value("USD")).andExpect(jsonPath("$.amountMinor").value(899));
+        checkout(token).andExpect(status().isCreated()).andExpect(jsonPath("$.order.amountMinor").value(899));
     }
 
     // ── Link trả tiền ─────────────────────────────────────────────────────────

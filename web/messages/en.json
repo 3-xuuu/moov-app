@@ -296,11 +296,7 @@
         "wrongEmail": "Wrong email?",
         "registerAgain": "Sign up again"
       },
-      "country": "Center country",
-      "countryHint": "In Vietnam you pay by VNPAY in VND; elsewhere you pay by PayPal in USD. The student app language follows the country and can be changed later under Branding.",
-      "addressNote": "The app address is created from the center name.",
-      "payVn": "You will pay by VNPAY in VND (25,000đ per credit).",
-      "payOther": "You will pay by PayPal in USD (1 USD per credit)."
+      "country": "Center country"
     },
     "forgot": {
       "title": "Forgot password",
@@ -1652,6 +1648,7 @@
         "creditUnit": "Diamonds",
         "creditText": "Diamonds pay for hints and speaking practice with Moov AI. Diamonds never expire.",
         "packCredits": "{count} Diamonds",
+"noPacks": "No Diamond packs are on sale in this center's country yet. Please contact the center.",
         "buy": "Buy this pack",
         "payFailed": "Could not open the payment gateway. Press Buy this pack again.",
         "creditNote": "Secure payment through the payment gateway. Part of the pack price goes to your child’s center.",
@@ -2238,7 +2235,7 @@
         "title": "Diamond packs",
         "hint": "The packs parents buy and how long a payment link lives. Existing orders keep the price from when they were created. Moov keeps 100% of the money.",
         "packs": "Packs for sale",
-        "packsHint": "One pack per line: credits, then the price in VND, for example 300 219000. At most 10 packs, no duplicate credit amounts.",
+        "packsHint": "One pack per line: diamonds, the price in VND, then the USD price for centers abroad that pay with PayPal, for example 300 219000 8.99. Leave the USD price out and the pack is not sold abroad. At most 10 packs, no duplicate diamond amounts.",
         "linkHours": "Pay link valid for (hours)",
         "linkHoursHint": "The link a child sends to a parent expires after this long."
       },
@@ -4006,7 +4003,9 @@
         "ACTIVITY_GENERATION_INVALID": "The AI could not produce a valid activity. Add more source text or try again.",
         "ACTIVITY_TYPE_NOT_SUPPORTED": "The AI does not support this type yet.",
         "AI_OFF": "AI is turned off.",
-        "COURSE_OUTLINE_TOO_LARGE": "The requested outline is too large. Reduce the chapters, lessons or activities and try again."
+        "COURSE_OUTLINE_TOO_LARGE": "The requested outline is too large. Reduce the chapters, lessons or activities and try again.",
+        "SOURCE_UNSUITABLE": "This source is not suitable for activities (violent or inappropriate for learners). Use a different source.",
+        "SOURCE_NO_CONTENT": "The source has too little content for the AI to write activities. Paste more text or use another source."
       },
       "coursesCrumb": "Courses & Studio",
       "backToCourses": "Back to courses"

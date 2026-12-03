@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '@/shared/api/http';
 import { COURSES_KEY } from '../../CoursesScreen';
-import { AI_TYPES, type AiType, type ContentLanguage } from './aiGenerate';
+import { COURSE_AI_TYPES, useInstructionLanguage, type AiType, type ContentLanguage } from './aiGenerate';
 
 /**
  * AI tạo cả khoá và dịch khoá (B19b, api `StudioCourseController`). Kiểu viết tay như `aiGenerate.ts`: schema.d.ts chưa sinh lại; khi sinh thì thay
@@ -85,6 +85,7 @@ export type OutlineInput = {
 };
 
 export function useStartOutline() {
+  const instructionLanguage = useInstructionLanguage();
   return useMutation({
     mutationFn: (input: OutlineInput) => {
       const body = {
@@ -94,14 +95,15 @@ export function useStartOutline() {
         subject: input.subject.trim() || undefined,
         level: input.level.trim() || undefined,
         learnerAge: input.learnerAge ?? undefined,
+        instructionLanguage,
         contentLanguage: input.language,
         sourceText: input.sourceText.trim() || undefined,
         sourceUrl: input.sourceUrl.trim() || undefined,
         modules: input.modules,
         lessonsPerModule: input.lessonsPerModule,
         activitiesPerLesson: input.activitiesPerLesson,
-        // Đủ cả năm dạng thì bỏ trống: api hiểu là "mọi dạng AI sinh được".
-        activityTypes: input.types.length === AI_TYPES.length ? undefined : input.types,
+        // Luôn gửi rõ các dạng đã chọn: bỏ trống thì api chỉ dùng năm dạng cũ.
+        activityTypes: input.types,
       };
       if (!input.file) return api.post<CourseJob>('/api/admin/ai/course/outline', body);
       // Có file: multipart, phần `request` là JSON và phần `file` (như sinh bài).
@@ -206,7 +208,7 @@ export function outlineProblem(draft: DraftOutline, maxActivities: number, allow
 /** Các loại bài có trong dàn bài AI lập (đã qua luật của lượt yêu cầu đầu): giáo viên chỉ đổi giữa các loại này, nên api không từ chối loại nào. */
 export function typesOf(outline: Outline): AiType[] {
   const present = new Set(outline.modules.flatMap((m) => m.lessons.flatMap((l) => l.plan.map((p) => p.type))));
-  return AI_TYPES.filter((type) => present.has(type));
+  return COURSE_AI_TYPES.filter((type) => present.has(type));
 }
 
 export const setOutlineTitle = (d: DraftOutline, title: string): DraftOutline => ({ ...d, title });

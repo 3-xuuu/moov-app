@@ -60,7 +60,7 @@ export function AiPayLink({ token }: { token: string }) {
         </div>
         <div>
           <dt className="text-sm text-muted">{t('amount')}</dt>
-          <dd className="num text-2xl font-bold">{format.number(info.data.amountVnd ?? 0, { style: 'currency', currency: 'VND' })}</dd>
+          <dd className="num text-2xl font-bold">{info.data.currency === 'USD' ? format.number((info.data.amountMinor ?? 0) / 100, { style: 'currency', currency: 'USD' }) : format.number(info.data.amountVnd ?? 0, { style: 'currency', currency: 'VND' })}</dd>
         </div>
       </dl>
       {info.data.expiresAt ? <p className="text-sm text-muted">{t('expires', { time: format.dateTime(new Date(info.data.expiresAt), { dateStyle: 'short', timeStyle: 'short' }) })}</p> : null}

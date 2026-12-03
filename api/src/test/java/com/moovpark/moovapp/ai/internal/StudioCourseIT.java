@@ -138,7 +138,7 @@ class StudioCourseIT {
     private static final String TEMPLATE_OUTLINE = """
             {"title":"Mẫu Starters","description":"Mô tả mẫu","modules":[
               {"title":"Unit 1","lessons":[
-                {"title":"Animals","objective":"Biết tên con vật","plan":[{"type":"MCQ","topic":"Animals quiz"},{"type":"CODE_GRID","topic":"Robot nhặt xu"},{"type":"FLASHCARD","topic":"Animal words"}]},
+                {"title":"Animals","objective":"Biết tên con vật","plan":[{"type":"MCQ","topic":"Animals quiz"},{"type":"SPEAKING","topic":"Robot nhặt xu"},{"type":"FLASHCARD","topic":"Animal words"}]},
                 {"title":"Colours","objective":null,"plan":[{"type":"SPEAKING","topic":"Say the colours"}]}]}]}""";
 
     @Test
@@ -147,7 +147,7 @@ class StudioCourseIT {
 
         JsonNode queued = body(postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", template)).andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.kind").value("COURSE")).andExpect(jsonPath("$.status").value("PENDING"))
-                // Chỉ MCQ và FLASHCARD là loại AI sinh được: CODE_GRID và SPEAKING bị tách ra khỏi job.
+                // Chỉ MCQ và FLASHCARD là loại AI sinh được ở đây, SPEAKING thì chưa: hai bài SPEAKING bị tách ra khỏi job.
                 .andExpect(jsonPath("$.total").value(2)));
         UUID job = UUID.fromString(queued.get("id").asText());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs WHERE kind = 'OUTLINE'", Long.class)).as("không có job OUTLINE").isZero();
@@ -165,7 +165,7 @@ class StudioCourseIT {
         // Bài AI soạn nằm trong khoá; gợi ý còn lại (loại AI không sinh được) nằm ở lessons.plan để giáo viên tự làm.
         assertThat(jdbc.queryForObject("SELECT count(*) FROM activities WHERE course_id = ?", Long.class, course)).isEqualTo(2);
         getAs(ownerA, "a", "/api/admin/courses/" + course).andExpect(status().isOk())
-                .andExpect(jsonPath("$.modules[0].lessons[0].plan.length()").value(1)).andExpect(jsonPath("$.modules[0].lessons[0].plan[0].type").value("CODE_GRID"))
+                .andExpect(jsonPath("$.modules[0].lessons[0].plan.length()").value(1)).andExpect(jsonPath("$.modules[0].lessons[0].plan[0].type").value("SPEAKING"))
                 .andExpect(jsonPath("$.modules[0].lessons[0].plan[0].topic").value("Robot nhặt xu")).andExpect(jsonPath("$.modules[0].lessons[1].plan[0].type").value("SPEAKING"));
     }
 
@@ -177,7 +177,7 @@ class StudioCourseIT {
         postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", hidden)).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("TEMPLATE_NOT_FOUND"));
         postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", UUID.randomUUID())).andExpect(status().isNotFound());
         // Khung chỉ có loại AI không sinh được (hay không có gợi ý nào) thì không có gì để AI làm: lỗi nói rõ, không phải "cần ít nhất một bài tập".
-        UUID onlyCode = template(true, "{\"title\":\"x\",\"modules\":[{\"title\":\"U\",\"lessons\":[{\"title\":\"L\",\"plan\":[{\"type\":\"CODE_GRID\",\"topic\":\"t\"}]}]}]}");
+        UUID onlyCode = template(true, "{\"title\":\"x\",\"modules\":[{\"title\":\"U\",\"lessons\":[{\"title\":\"L\",\"plan\":[{\"type\":\"SPEAKING\",\"topic\":\"t\"}]}]}]}");
         postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", onlyCode)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("TEMPLATE_NO_AI_ACTIVITIES"));
         UUID noHints = template(true, "{\"title\":\"x\",\"modules\":[{\"title\":\"U\",\"lessons\":[{\"title\":\"L\",\"plan\":[]}]}]}");
         postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", noHints)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("TEMPLATE_NO_AI_ACTIVITIES"));

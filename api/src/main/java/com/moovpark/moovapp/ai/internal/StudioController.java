@@ -36,7 +36,7 @@ import java.util.UUID;
 @RequestMapping("/api/admin/ai")
 class StudioController {
 
-    /** @param types mỗi phần tử là MỘT bài: MCQ, FILL_BLANK, MATCH, ORDER hay FLASHCARD; @param instructionLanguage en hoặc vi, mặc định theo ngôn ngữ bài; @param contentLanguage auto (mặc định: theo chữ nguồn, không thì theo khoá), en hoặc vi; @param section chỉ bài học EXAM */
+    /** @param types mỗi phần tử là MỘT bài: một trong 13 dạng của {@code StudioJobService.TYPES} (WRITING chỉ ở bài học EXAM, CODE_GRID, CODE_TEXT, APP_BUILDER chỉ ở STANDARD); @param instructionLanguage en hoặc vi, mặc định theo ngôn ngữ bài; @param contentLanguage auto (mặc định: theo chữ nguồn, không thì theo khoá), en hoặc vi; @param section chỉ bài học EXAM */
     record GenerateRequest(@NotNull UUID courseId, @NotNull UUID lessonId, @NotNull @Size(min = 1, max = 20) List<@NotNull @Size(max = 16) String> types,
                            @Size(max = 300) String topic, @Size(max = 1000) String objective, @Size(max = 2000) String instructions, @Size(max = 100_000) String sourceText,
                            @Size(max = 2000) String sourceUrl, @Size(max = 60) String subject, @Min(2) @Max(99) Integer learnerAge,

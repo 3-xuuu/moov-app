@@ -130,8 +130,10 @@
     const out = [];
     try {
       const show = (handle) => {
+        // In mọi giá trị như String(), KHỚP trình chạy của ai-service (src/runner/engines.ts, nơi kiểm lời giải mẫu và đầu ra mong đợi): mảng [1, 2] in "1,2",
+        // đối tượng in "[object Object]". Đổi sang JSON hay dạng của console Node thì đầu ra mong đợi AI sinh ra không còn khớp bài của em.
         const value = context.dump(handle);
-        return typeof value === 'string' ? value : value !== null && typeof value === 'object' ? JSON.stringify(value) : String(value);
+        return typeof value === 'string' ? value : String(value);
       };
       const log = context.newFunction('log', (...args) => {
         out.push(args.map(show).join(' '));

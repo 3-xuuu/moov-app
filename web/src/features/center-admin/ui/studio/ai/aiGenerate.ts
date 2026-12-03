@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLocale } from 'next-intl';
 import { ApiError, api } from '@/shared/api/http';
 import { courseKey, type CourseTree } from '../courseTree';
 
@@ -20,9 +21,26 @@ export type AiJob = {
   errorCode: string | null;
 };
 
-/** Loại bài AI sinh được (api `StudioJobService.TYPES`); khớp `activityType` trong messages. */
-export const AI_TYPES = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD'] as const;
+/** Loại bài AI sinh được (api `StudioJobService.TYPES`, 13 trong 14 dạng: SPEAKING chờ máy chấm phát âm); khớp `activityType` trong messages. */
+export const AI_TYPES = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT', 'NUMERIC', 'PASSAGE', 'DIALOGUE', 'WRITING', 'CODE_GRID', 'CODE_TEXT', 'APP_BUILDER'] as const;
 export type AiType = (typeof AI_TYPES)[number];
+
+/** Năm dạng cũ: ai-service chỉ dịch được các dạng này (api `StudioJobService.TRANSLATE_TYPES`). */
+export const TRANSLATE_TYPES: readonly AiType[] = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD'];
+
+/** Dạng chỉ có ở bài học đề thi (EXAM) và dạng chỉ có ở bài học thường (STANDARD): khớp `StudioJobService.allowedFor`. */
+const EXAM_ONLY: readonly AiType[] = ['WRITING'];
+const STANDARD_ONLY: readonly AiType[] = ['CODE_GRID', 'CODE_TEXT', 'APP_BUILDER'];
+
+/** Dạng AI sinh được ở bài học loại `kind` (EXAM hay STANDARD). */
+export function aiTypesFor(kind: string | undefined): AiType[] {
+  const hidden = kind === 'EXAM' ? STANDARD_ONLY : EXAM_ONLY;
+  return AI_TYPES.filter((type) => !hidden.includes(type));
+}
+
+/** Dạng dùng khi AI tạo cả khoá (mọi bài học của khoá đều STANDARD), và những dạng chọn sẵn: năm dạng cũ cùng CONTENT, NUMERIC, PASSAGE, DIALOGUE. */
+export const COURSE_AI_TYPES = aiTypesFor('STANDARD');
+export const DEFAULT_COURSE_TYPES: readonly AiType[] = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT', 'NUMERIC', 'PASSAGE', 'DIALOGUE'];
 
 /** Loại file nhận (api đọc theo nội dung, đuôi chỉ để lọc ở ô chọn file): PDF, Word, PowerPoint, Excel (đời mới), văn bản. */
 export const FILE_EXTENSIONS = ['.pdf', '.docx', '.pptx', '.xlsx', '.txt', '.md', '.csv', '.html', '.htm'] as const;
@@ -68,7 +86,13 @@ export function useOwnCourses(enabled: boolean) {
   });
 }
 
+/** Ngôn ngữ giao diện của giáo viên, để AI viết tiêu đề và lời giải bằng tiếng đó (api chỉ nhận en hoặc vi). */
+export function useInstructionLanguage(): 'en' | 'vi' {
+  return useLocale() === 'vi' ? 'vi' : 'en';
+}
+
 export function useStartGenerate() {
+  const instructionLanguage = useInstructionLanguage();
   return useMutation({
     mutationFn: (input: GenerateInput) => {
       const body = {
@@ -80,6 +104,7 @@ export function useStartGenerate() {
         sourceText: input.sourceText.trim() || undefined,
         sourceUrl: input.sourceUrl.trim() || undefined,
         section: input.section.trim() || undefined,
+        instructionLanguage,
         contentLanguage: input.language,
       };
       if (!input.file) return api.post<AiJob>('/api/admin/ai/generate', body);

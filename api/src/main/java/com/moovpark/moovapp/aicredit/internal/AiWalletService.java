@@ -27,8 +27,8 @@ import java.util.UUID;
 @Service
 class AiWalletService implements AiWallets {
 
-    /** @param amountVnd số tiền thật đã thu; chỉ có ở dòng PURCHASE */
-    record AiLedgerEntry(long id, String type, int delta, int balanceAfter, Long amountVnd, Instant createdAt) {
+    /** @param amountVnd số tiền VND đã thu (đơn VND); @param currency, amountMinor số tiền thật đã thu theo tiền tệ của đơn (VND x 100, hoặc cent USD); chỉ có ở dòng PURCHASE */
+    record AiLedgerEntry(long id, String type, int delta, int balanceAfter, Long amountVnd, String currency, Long amountMinor, Instant createdAt) {
     }
 
     private final JdbcClient jdbc;
@@ -43,7 +43,7 @@ class AiWalletService implements AiWallets {
     public List<Pack> packs() {
         List<Pack> packs = new ArrayList<>();
         for (JsonNode node : settings.get("ai.packs")) {
-            packs.add(new Pack(node.get("credits").intValue(), node.get("vnd").longValue()));
+            packs.add(new Pack(node.get("credits").intValue(), node.get("vnd").longValue(), node.has("usd_cents") ? node.get("usd_cents").longValue() : null));
         }
         return packs;
     }
@@ -72,16 +72,22 @@ class AiWalletService implements AiWallets {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public int purchase(UUID studentId, UUID centerId, int credits, long amountVnd, UUID orderId) {
+        return purchase(studentId, centerId, credits, "VND", amountVnd * 100L, orderId);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int purchase(UUID studentId, UUID centerId, int credits, String currency, long amountMinor, UUID orderId) {
         requirePositive(credits);
         ensureWallet(studentId, centerId);
-        return post(studentId, centerId, "PURCHASE", credits, amountVnd, "ai-topup:" + orderId, "topup_order", orderId.toString());
+        return post(studentId, centerId, "PURCHASE", credits, currency, amountMinor, "ai-topup:" + orderId, "topup_order", orderId.toString());
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public int charge(UUID studentId, UUID centerId, int credits, String idempotencyKey, String refType, String refId) {
         requirePositive(credits);
-        return post(studentId, centerId, "USE", -credits, null, idempotencyKey, refType, refId);
+        return post(studentId, centerId, "USE", -credits, null, null, idempotencyKey, refType, refId);
     }
 
     @Override
@@ -89,7 +95,7 @@ class AiWalletService implements AiWallets {
     public int refund(UUID studentId, UUID centerId, int credits, String idempotencyKey, String refType, String refId) {
         requirePositive(credits);
         ensureWallet(studentId, centerId);
-        return post(studentId, centerId, "REFUND", credits, null, idempotencyKey, refType, refId);
+        return post(studentId, centerId, "REFUND", credits, null, null, idempotencyKey, refType, refId);
     }
 
     /** Nhật ký của một em, mới nhất trước (phụ huynh xem). Hai câu SELECT cố định. */
@@ -98,11 +104,11 @@ class AiWalletService implements AiWallets {
         long total = jdbc.sql("SELECT count(*) FROM ai_credit_ledger WHERE student_id = :student AND center_id = :center")
                 .param("student", studentId).param("center", centerId).query(Long.class).single();
         List<AiLedgerEntry> items = jdbc.sql("""
-                        SELECT id, entry_type, delta, balance_after, amount_vnd, created_at FROM ai_credit_ledger
+                        SELECT id, entry_type, delta, balance_after, amount_vnd, currency, amount_minor, created_at FROM ai_credit_ledger
                          WHERE student_id = :student AND center_id = :center ORDER BY id DESC LIMIT :limit OFFSET :offset""")
                 .param("student", studentId).param("center", centerId).param("limit", paging.size()).param("offset", paging.offset())
                 .query((rs, i) -> new AiLedgerEntry(rs.getLong("id"), rs.getString("entry_type"), rs.getInt("delta"), rs.getInt("balance_after"),
-                        (Long) rs.getObject("amount_vnd"), rs.getObject("created_at", OffsetDateTime.class).toInstant()))
+                        (Long) rs.getObject("amount_vnd"), rs.getString("currency"), (Long) rs.getObject("amount_minor"), rs.getObject("created_at", OffsetDateTime.class).toInstant()))
                 .list();
         return new PageResponse<>(items, paging.page(), paging.size(), total);
     }
@@ -114,7 +120,7 @@ class AiWalletService implements AiWallets {
     }
 
     /** Câu UPDATE duy nhất đổi số dư ví, rồi dòng sổ cùng transaction. */
-    private int post(UUID studentId, UUID centerId, String type, int delta, Long amountVnd, String key, String refType, String refId) {
+    private int post(UUID studentId, UUID centerId, String type, int delta, String currency, Long amountMinor, String key, String refType, String refId) {
         Integer balance = jdbc.sql("""
                         UPDATE student_ai_wallets SET balance = balance + :delta, updated_at = now()
                          WHERE student_id = :student AND center_id = :center AND balance + :delta >= 0
@@ -125,10 +131,10 @@ class AiWalletService implements AiWallets {
             throw new ApiException(HttpStatus.CONFLICT, "AI_CREDIT_INSUFFICIENT", "Không đủ Kim cương.");
         }
         jdbc.sql("""
-                        INSERT INTO ai_credit_ledger (student_id, center_id, entry_type, delta, balance_after, amount_vnd, ref_type, ref_id, idempotency_key)
-                        VALUES (:student, :center, :type, :delta, :balance, :amount, :refType, :refId, :key)""")
+                        INSERT INTO ai_credit_ledger (student_id, center_id, entry_type, delta, balance_after, amount_vnd, currency, amount_minor, ref_type, ref_id, idempotency_key)
+                        VALUES (:student, :center, :type, :delta, :balance, :amountVnd, :currency, :minor, :refType, :refId, :key)""")
                 .param("student", studentId).param("center", centerId).param("type", type).param("delta", delta).param("balance", balance)
-                .param("amount", amountVnd).param("refType", refType).param("refId", refId).param("key", key).update();
+                .param("amountVnd", "VND".equals(currency) && amountMinor != null ? amountMinor / 100L : null).param("currency", currency).param("minor", amountMinor).param("refType", refType).param("refId", refId).param("key", key).update();
         return balance;
     }
 

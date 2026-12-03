@@ -209,8 +209,8 @@ class EmailOutboxIT {
     @Test
     void theAiPayLinkIsEncryptedAtRestAndCleanedAfterAnHourLikeOtherFamilyMail() {
         tx.executeWithoutResult(s -> {
-            outbox.enqueue("a@example.com", EmailOutbox.AI_PAY_LINK_TEMPLATE, "vi", Map.of("payUrl", "https://app.moovpark.com/pay/ai/SECRETTOKEN", "credits", 300, "amountVnd", 219000, "centerName", "B", "hours", 24));
-            outbox.enqueue("b@example.com", EmailOutbox.AI_PAY_LINK_TEMPLATE, "vi", Map.of("payUrl", "https://app.moovpark.com/pay/ai/OTHERTOKEN", "credits", 100, "amountVnd", 79000, "centerName", "B", "hours", 24));
+            outbox.enqueue("a@example.com", EmailOutbox.AI_PAY_LINK_TEMPLATE, "vi", Map.of("payUrl", "https://app.moovpark.com/pay/ai/SECRETTOKEN", "credits", 300, "amountVnd", 219000, "price", "219000 đồng", "centerName", "B", "hours", 24));
+            outbox.enqueue("b@example.com", EmailOutbox.AI_PAY_LINK_TEMPLATE, "vi", Map.of("payUrl", "https://app.moovpark.com/pay/ai/OTHERTOKEN", "credits", 100, "amountVnd", 79000, "price", "79000 đồng", "centerName", "B", "hours", 24));
         });
         String stored = jdbc.queryForObject("SELECT payload->>'payUrl' FROM email_outbox WHERE to_email = 'a@example.com'", String.class);
         assertThat(stored).startsWith("enc:").doesNotContain("SECRETTOKEN");

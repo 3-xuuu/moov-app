@@ -32,8 +32,33 @@ import java.util.UUID;
 @Service
 class StudioJobService {
 
-    /** Loại bài ai-service đợt 1 sinh được (CONTENT, NUMERIC, DIALOGUE, WRITING, SPEAKING chưa có): từ chối sớm để khỏi tạo job vô ích. */
-    static final Set<String> TYPES = Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "FLASHCARD");
+    /** Năm dạng cũ: dàn bài mặc định và việc dịch khoá (ai-service chỉ dịch được các dạng này) vẫn dùng tập này. */
+    static final Set<String> TRANSLATE_TYPES = Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "FLASHCARD");
+
+    /** Dạng chỉ có ở bài học đề thi (EXAM). */
+    private static final Set<String> EXAM_ONLY = Set.of("WRITING");
+
+    /** Dạng chỉ có ở bài học thường (STANDARD). */
+    private static final Set<String> STANDARD_ONLY = Set.of("CODE_GRID", "CODE_TEXT", "APP_BUILDER");
+
+    /**
+     * Loại bài ai-service sinh được: 13 trong 14 dạng. SPEAKING chưa mở vì chưa có máy chấm phát âm. Từ chối sớm để khỏi tạo job vô ích; dạng nào hợp với loại bài
+     * học nào xem {@link #allowedFor}.
+     */
+    static final Set<String> TYPES = Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "FLASHCARD", "CONTENT", "NUMERIC", "PASSAGE", "DIALOGUE", "WRITING", "CODE_GRID", "CODE_TEXT",
+            "APP_BUILDER");
+
+    /** Dạng bài AI sinh được khi tạo cả khoá: mọi bài học của khoá AI tạo đều là STANDARD. */
+    static final Set<String> COURSE_TYPES = TYPES.stream().filter(t -> allowedFor(t, "STANDARD")).collect(java.util.stream.Collectors.toUnmodifiableSet());
+
+    /** Dạng bài AI sinh được ở bài học loại {@code lessonKind}: WRITING chỉ ở EXAM, mã và APP_BUILDER chỉ ở STANDARD. */
+    static boolean allowedFor(String type, String lessonKind) {
+        if (!TYPES.contains(type)) {
+            return false;
+        }
+        boolean exam = "EXAM".equals(lessonKind);
+        return exam ? !STANDARD_ONLY.contains(type) : !EXAM_ONLY.contains(type);
+    }
 
     private static final Duration DAY = Duration.ofDays(1);
 
@@ -97,7 +122,7 @@ class StudioJobService {
         }
         StudioDrafts.LessonInfo lesson = drafts.lesson(centerId, command.courseId(), command.lessonId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "LESSON_NOT_FOUND", "Không tìm thấy bài học."));
-        List<String> types = validTypes(command.types());
+        List<String> types = validTypes(command.types(), lesson.kind());
         if (command.section() != null && !"EXAM".equals(lesson.kind())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Phần (section) chỉ dùng cho bài học là đề thi.");
         }
@@ -211,14 +236,15 @@ class StudioJobService {
         return new ApiException(HttpStatus.CONFLICT, "STUDIO_JOB_IN_PROGRESS", "Đang có một yêu cầu AI chạy. Đợi nó xong rồi yêu cầu tiếp.");
     }
 
-    private List<String> validTypes(List<String> requested) {
+    private List<String> validTypes(List<String> requested, String lessonKind) {
         int max = settings.getInt("ai.studio_max_items");
         if (requested == null || requested.isEmpty() || requested.size() > max) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Chọn từ 1 đến " + max + " bài.");
         }
         for (String type : requested) {
-            if (!TYPES.contains(type)) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_TYPE_NOT_SUPPORTED", "Chưa hỗ trợ sinh loại " + type + ". Hiện có: " + String.join(", ", TYPES.stream().sorted().toList()) + ".");
+            if (!allowedFor(type, lessonKind)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_TYPE_NOT_SUPPORTED", "Chưa hỗ trợ sinh loại " + type + " cho bài học " + lessonKind + ". Hiện có: "
+                        + String.join(", ", TYPES.stream().filter(t -> allowedFor(t, lessonKind)).sorted().toList()) + ".");
             }
         }
         return List.copyOf(requested);

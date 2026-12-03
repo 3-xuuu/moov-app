@@ -33,6 +33,33 @@ class ActivityCodecTest {
 
     private static final String TEXT = "{\"type\":\"TEXT\",\"markdown\":\"Chọn đáp án $x^2$\"}";
 
+    /**
+     * Hình hội thoại ai-service trả (activity-generate.ts, DIALOGUE): id lượt t1.., id câu chọn a.., audio và lời của lượt học sinh là null, lượt nhân vật có options rỗng,
+     * ở đúng các trần của nó (20 lượt, 100, 300, 300, 1000 ký tự). Luật của codec không được chặt hơn luật bên AI, nếu không bài AI sinh bị từ chối lúc lưu.
+     */
+    @Test
+    void aDialogueInTheShapeAndAtTheLimitsOfTheAiServiceIsAccepted() throws Exception {
+        StringBuilder turns = new StringBuilder();
+        for (int i = 1; i <= 20; i++) {
+            if (i > 1) {
+                turns.append(',');
+            }
+            if (i % 2 == 1) {
+                turns.append("{\"id\":\"t").append(i).append("\",\"speaker\":\"PARTNER\",\"text\":\"").append("p".repeat(300)).append("\",\"audioMediaId\":null,\"options\":[]}");
+            } else {
+                turns.append("{\"id\":\"t").append(i).append("\",\"speaker\":\"STUDENT\",\"text\":null,\"audioMediaId\":null,\"options\":[")
+                        .append("{\"id\":\"a\",\"text\":\"").append("a".repeat(300)).append("\",\"correct\":false},")
+                        .append("{\"id\":\"b\",\"text\":\"b\",\"correct\":true},{\"id\":\"c\",\"text\":\"c\",\"correct\":false},{\"id\":\"d\",\"text\":\"d\",\"correct\":false}]}");
+            }
+        }
+        ActivityCodec.Parsed parsed = parse(ActivityType.DIALOGUE, "{\"partnerName\":\"" + "n".repeat(100) + "\",\"turns\":[" + turns + "],\"explanation\":\"" + "e".repeat(1000) + "\"}");
+        assertThat(parsed.json().path("turns")).hasSize(20);
+        // Mở đầu bằng lượt học sinh và kết thúc bằng lượt học sinh cũng được (ai-service không đòi nhân vật nói trước hay sau).
+        parse(ActivityType.DIALOGUE, "{\"partnerName\":\"Anna\",\"turns\":[{\"id\":\"t1\",\"speaker\":\"STUDENT\",\"text\":null,\"audioMediaId\":null,\"options\":["
+                + "{\"id\":\"a\",\"text\":\"Hi\",\"correct\":true},{\"id\":\"b\",\"text\":\"Bye\",\"correct\":false}]},"
+                + "{\"id\":\"t2\",\"speaker\":\"PARTNER\",\"text\":\"Hello!\",\"audioMediaId\":null,\"options\":[]}],\"explanation\":\"Chào hỏi.\"}");
+    }
+
     // ── Hợp lệ: mỗi loại một ví dụ ────────────────────────────────────────────
 
     @Test

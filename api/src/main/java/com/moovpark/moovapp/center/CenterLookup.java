@@ -40,6 +40,12 @@ public class CenterLookup {
                 .optional();
     }
 
+    /** Nước thanh toán của trung tâm (VN là VNPAY/VND, nước khác là PayPal/USD); null nếu không có trung tâm. */
+    @Transactional(readOnly = true)
+    public Optional<String> billingCountry(UUID id) {
+        return jdbc.sql("SELECT billing_country FROM centers WHERE id = :id").param("id", id).query(String.class).optional();
+    }
+
     /** Như {@link #findBySlug}, theo id (tra Pass Code ở trang chủ ra trung tâm của mã). */
     @Transactional(readOnly = true)
     public Optional<CenterRef> findById(UUID id) {

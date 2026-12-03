@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import java.util.UUID;
 
 /**
- * Đơn nạp credit của trung tâm (CENTER_CREDIT; đơn nạp AI của phụ huynh luôn qua VNPAY nên không tính) còn trả được thì không đổi nước thanh toán: đơn cũ giữ cổng cũ, đơn mới sang cổng khác làm sai đối soát. "Còn trả được" gồm cả
+ * Đơn nạp credit của trung tâm (CENTER_CREDIT; đơn nạp Kim cương của phụ huynh không tính: mỗi đơn chụp cổng của nó lúc tạo nên đổi nước sau đó không làm sai đối soát, và link trả tiền giữ cả giá VND lẫn USD) còn trả được thì không đổi nước thanh toán: đơn cũ giữ cổng cũ, đơn mới sang cổng khác làm sai đối soát. "Còn trả được" gồm cả
  * FAILED và CANCELLED (khách còn trả lại trên cùng link tới hết hạn, IPN thành công vẫn được nhận) và `topup.country_lock_grace_minutes` phút (mặc định 60) sau hạn thanh toán; đơn quá
  * mốc đó không chặn nữa, kể cả đơn PENDING kẹt vì cổng chưa cấu hình (đối soát bỏ qua nó). Người gọi đã khoá dòng
  * {@code centers}, và {@code TopupService.create} cũng khoá dòng đó trước khi chèn, nên không có đơn chèn lọt giữa lúc đếm và đổi.

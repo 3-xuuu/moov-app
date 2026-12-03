@@ -21,7 +21,7 @@ class StudioJobStore {
 
     static final int MAX_ATTEMPTS = 3;
     /** Lỗi thử lại không đổi được gì. */
-    static final Set<String> PERMANENT = Set.of("ACTIVITY_TYPE_NOT_SUPPORTED", "INVALID_REQUEST", "NOT_CONFIGURED", "AI_OFF", "NO_CREDIT", "COURSE_OUTLINE_TOO_LARGE");
+    static final Set<String> PERMANENT = Set.of("ACTIVITY_TYPE_NOT_SUPPORTED", "INVALID_REQUEST", "NOT_CONFIGURED", "AI_OFF", "NO_CREDIT", "COURSE_OUTLINE_TOO_LARGE", "SOURCE_UNSUITABLE", "SOURCE_NO_CONTENT");
 
     record Claimed(UUID id, String kind, UUID centerId, UUID requestedBy, String params, String source, String result, int attempts) {
     }

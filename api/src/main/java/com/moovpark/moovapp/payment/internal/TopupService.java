@@ -268,6 +268,12 @@ class TopupService {
     record ReturnInfo(String centerSlug, String status) {
     }
 
+    /** Đơn nạp Kim cương của học sinh (không phải nạp credit của trung tâm): PayPal đưa khách về đúng trang kết quả. */
+    @Transactional(readOnly = true)
+    boolean isStudentAi(UUID orderId) {
+        return jdbc.sql("SELECT count(*) FROM topup_orders WHERE id = :id AND kind = 'STUDENT_AI'").param("id", orderId).query(Long.class).single() > 0;
+    }
+
     // ── Chốt kết quả ──────────────────────────────────────────────────────────
 
     /**
@@ -366,7 +372,7 @@ class TopupService {
      * sổ là lớp chặn thứ hai.
      */
     private Outcome confirmAi(Row order, String source) {
-        int balanceAfter = aiWallets.purchase(order.studentId(), order.centerId(), order.credits(), order.amountVnd(), order.id());
+        int balanceAfter = aiWallets.purchase(order.studentId(), order.centerId(), order.credits(), order.currency(), order.amountMinor(), order.id());
         if (order.payLinkId() != null) {
             jdbc.sql("UPDATE ai_pay_links SET paid_at = now() WHERE id = :id AND paid_at IS NULL").param("id", order.payLinkId()).update();
         }
@@ -374,6 +380,9 @@ class TopupService {
         payload.put("source", source);
         payload.put("credits", order.credits());
         payload.put("amountVnd", order.amountVnd());
+        payload.put("provider", order.provider());
+        payload.put("currency", order.currency());
+        payload.put("amountMinor", order.amountMinor());
         payload.put("balanceAfter", balanceAfter);
         payload.put("wasStatus", order.status());
         audit.record(AuditLog.ACTOR_SYSTEM, null, order.centerId(), "ai.topup", "topup_order", order.id().toString(), payload);

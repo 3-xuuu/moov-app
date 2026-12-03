@@ -30,7 +30,7 @@ export function RegisterCenterForm() {
   const tShell = useTranslations('auth.shell');
   const errorText = useErrorMessage();
   const [name, setName] = useState('');
-  // Nước thanh toán (VN = VNPAY và VND, còn lại = PayPal và USD): người dùng chưa chọn thì dùng nước đoán theo múi giờ.
+  // Nước của trung tâm: người dùng chưa chọn thì dùng nước đoán theo múi giờ.
   const [picked, setPicked] = useState<string | null>(null);
   const guessed = useGuessedCountry();
   const country = picked ?? guessed;
@@ -63,7 +63,7 @@ export function RegisterCenterForm() {
           <TextField label={t('centerName')} name="centerName" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={80} required autoFocus />
           <TextField label={t('ownerName')} name="ownerFullName" autoComplete="name" minLength={2} maxLength={120} required />
           <TextField label={t('ownerEmail')} name="ownerEmail" type="email" autoComplete="email" inputMode="email" maxLength={254} required hint={t('ownerEmailHint')} />
-          <CountrySelect label={t('country')} name="billingCountry" value={country} onChange={setPicked} required hint={`${country ? `${country === 'VN' ? t('payVn') : t('payOther')} ` : ''}${t('countryHint')} ${t('addressNote')}`} />
+          <CountrySelect label={t('country')} name="billingCountry" value={country} onChange={setPicked} required />
           <label className="flex min-h-11 items-start gap-3 text-sm">
             <input type="checkbox" name="acceptTerms" required className="mt-0.5 size-5 shrink-0 accent-[var(--site-night)]" />
             <span>

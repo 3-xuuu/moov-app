@@ -187,12 +187,12 @@ class AiWalletIT {
 
     @Test
     void packsComeFromTheSettingAndAnUnknownPackIsRefused() {
-        assertThat(wallets.packs()).containsExactly(new AiWallets.Pack(100, 79_000), new AiWallets.Pack(300, 219_000), new AiWallets.Pack(1000, 649_000));
+        assertThat(wallets.packs()).containsExactly(new AiWallets.Pack(100, 79_000, 349L), new AiWallets.Pack(300, 219_000, 899L), new AiWallets.Pack(1000, 649_000, 2599L));
         assertThat(wallets.requirePack(300).vnd()).isEqualTo(219_000);
         assertThatThrownBy(() -> wallets.requirePack(250)).isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("INVALID_PACK"));
         jdbc.update("UPDATE platform_settings SET value = '[{\"credits\": 50, \"vnd\": 40000}]' WHERE key = 'ai.packs'");
         try {
-            assertThat(wallets.packs()).containsExactly(new AiWallets.Pack(50, 40_000));
+            assertThat(wallets.packs()).containsExactly(new AiWallets.Pack(50, 40_000, null));
             assertThatThrownBy(() -> wallets.requirePack(300)).isInstanceOf(ApiException.class);
         } finally {
             jdbc.update("UPDATE platform_settings SET value = '[{\"credits\": 100, \"vnd\": 79000}, {\"credits\": 300, \"vnd\": 219000}, {\"credits\": 1000, \"vnd\": 649000}]' WHERE key = 'ai.packs'");

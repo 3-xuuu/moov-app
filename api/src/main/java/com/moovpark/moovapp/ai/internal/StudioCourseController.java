@@ -39,12 +39,12 @@ class StudioCourseController {
 
     /**
      * @param modules, lessonsPerModule, activitiesPerLesson số chương, số bài học mỗi chương, số bài tập mỗi bài học (mỗi cái 1 đến 30; tổng chịu trần của lượt soạn)
-     * @param activityTypes bỏ trống là cả năm dạng AI sinh được; @param contentLanguage auto (mặc định: theo chữ nguồn), en hoặc vi
+     * @param activityTypes bỏ trống là năm dạng cũ (MCQ, FILL_BLANK, MATCH, ORDER, FLASHCARD); @param contentLanguage auto (mặc định: theo chữ nguồn), en hoặc vi
      */
     record OutlineRequest(@Size(max = 60) String subject, @Size(max = 20) String level, @Min(2) @Max(99) Integer learnerAge, @Pattern(regexp = "en|vi") String instructionLanguage,
                           @Pattern(regexp = "auto|en|vi") String contentLanguage, @Size(max = 300) String topic, @Size(max = 1000) String objective, @Size(max = 2000) String instructions,
                           @Size(max = 100_000) String sourceText, @Size(max = 2000) String sourceUrl, @Min(1) @Max(30) int modules, @Min(1) @Max(30) int lessonsPerModule,
-                          @Min(1) @Max(30) int activitiesPerLesson, @Size(max = 5) List<@NotNull @Size(max = 16) String> activityTypes) {
+                          @Min(1) @Max(30) int activitiesPerLesson, @Size(max = 12) List<@NotNull @Size(max = 16) String> activityTypes) {
     }
 
     /** @param outline dàn bài đã sửa: {@code title}, {@code description}, {@code modules[].title}, {@code modules[].lessons[].title|objective|plan[].type|topic} */

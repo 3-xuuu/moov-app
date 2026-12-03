@@ -163,7 +163,7 @@ class CourseJobRunner {
             }
             ObjectNode source = (ObjectNode) item.path("source");
             String type = source.path("type").asText();
-            if (!StudioJobService.TYPES.contains(type)) {
+            if (!StudioJobService.TRANSLATE_TYPES.contains(type)) {
                 // Loại ai-service chưa dịch được (bài đọc, đáp số, hội thoại, bài viết, luyện nói): giữ bản gốc trong khoá mới, báo "giữ nguyên".
                 item.put("status", "KEPT").remove("errorCode");
                 item.set("activity", item.remove("source"));

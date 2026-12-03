@@ -143,13 +143,13 @@ class EmailTemplates {
             case "ai-pay-link" -> en
                     ? layout("Your child asked for Diamonds on Moov App",
                     "Hello,",
-                    "Your child chose <b>" + e(p, "credits") + " Diamonds</b> (" + e(p, "amountVnd") + " VND) at <b>" + e(p, "centerName") + "</b>. Open the link to pay; it works for "
+                    "Your child chose <b>" + e(p, "credits") + " Diamonds</b> (" + price(p, true) + ") at <b>" + e(p, "centerName") + "</b>. Open the link to pay; it works for "
                             + e(p, "hours") + " hours:",
                     p, "payUrl", "Pay now",
                     "Do not share this link. If you were not expecting this email, ignore it. " + CENTER_NAME_NOTE_EN)
                     : layout("Con bạn muốn nạp Kim cương trên Moov App",
                     "Xin chào,",
-                    "Con bạn chọn gói <b>" + e(p, "credits") + " Kim cương</b> (" + e(p, "amountVnd") + " đồng) tại <b>" + e(p, "centerName") + "</b>. Mở link để trả tiền, link dùng được trong "
+                    "Con bạn chọn gói <b>" + e(p, "credits") + " Kim cương</b> (" + price(p, false) + ") tại <b>" + e(p, "centerName") + "</b>. Mở link để trả tiền, link dùng được trong "
                             + e(p, "hours") + " giờ:",
                     p, "payUrl", "Trả tiền ngay",
                     "Không chia sẻ link này. Nếu bạn không mong đợi email này, hãy bỏ qua. " + CENTER_NAME_NOTE_VI);
@@ -294,6 +294,14 @@ class EmailTemplates {
                     .append("</li>");
         }
         return html.append("</ul>").toString();
+    }
+
+    /** Giá trong thư link trả tiền Kim cương. Thư xếp hàng từ trước V81 chỉ có {@code amountVnd}: vẫn dựng được, không làm hỏng lượt gửi. */
+    private static String price(Map<String, Object> params, boolean en) {
+        if (params.get("price") != null) {
+            return e(params, "price");
+        }
+        return e(params, "amountVnd") + (en ? " VND" : " đồng");
     }
 
     private static String e(Map<String, Object> params, String key) {

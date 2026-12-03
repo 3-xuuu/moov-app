@@ -10,8 +10,12 @@ import java.util.UUID;
  */
 public interface AiWallets {
 
-    /** Một gói AI Credit phụ huynh mua. {@code vnd} là giá hiện hành, đơn nạp chụp lại lúc tạo. */
-    record Pack(int credits, long vnd) {
+    /**
+     * Một gói AI Credit phụ huynh mua. {@code vnd} và {@code usdCents} là giá hiện hành, đơn nạp chụp lại lúc tạo.
+     *
+     * @param usdCents giá USD (cent) cho trung tâm ở nước ngoài trả PayPal; null nếu gói chưa bán ở nước ngoài
+     */
+    record Pack(int credits, long vnd, Long usdCents) {
     }
 
     /** Các gói đang bán (setting {@code ai.packs}). */
@@ -39,6 +43,11 @@ public interface AiWallets {
      * @return số dư sau khi cộng
      */
     int purchase(UUID studentId, UUID centerId, int credits, long amountVnd, UUID orderId);
+
+    /**
+     * Như trên, số tiền theo tiền tệ của đơn: {@code currency} là VND hoặc USD, {@code amountMinor} là đơn vị nhỏ nhất (VND x 100, hoặc cent USD).
+     */
+    int purchase(UUID studentId, UUID centerId, int credits, String currency, long amountMinor, UUID orderId);
 
     /**
      * Trừ AI credit cho một lần dùng AI (dòng sổ {@code USE}, B18). {@code idempotencyKey} gắn với yêu cầu AI gốc.

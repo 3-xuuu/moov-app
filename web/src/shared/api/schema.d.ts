@@ -3859,6 +3859,10 @@ export interface components {
             credits?: number;
             /** Format: int64 */
             amountVnd?: number;
+            provider?: string;
+            currency?: string;
+            /** Format: int64 */
+            amountMinor?: number;
             status?: string;
             /** Format: date-time */
             createdAt?: string;
@@ -4151,6 +4155,9 @@ export interface components {
             credits?: number;
             /** Format: int64 */
             amountVnd?: number;
+            currency?: string;
+            /** Format: int64 */
+            amountMinor?: number;
             emailed?: boolean;
         };
         ActivateRequest: {
@@ -5026,6 +5033,9 @@ export interface components {
             balanceAfter?: number;
             /** Format: int64 */
             amountVnd?: number;
+            currency?: string;
+            /** Format: int64 */
+            amountMinor?: number;
             /** Format: date-time */
             createdAt?: string;
         };
@@ -5493,6 +5503,7 @@ export interface components {
         AiCreditView: {
             /** Format: int32 */
             balance?: number;
+            currency?: string;
             packs?: components["schemas"]["Pack"][];
         };
         Pack: {
@@ -5500,6 +5511,8 @@ export interface components {
             credits?: number;
             /** Format: int64 */
             vnd?: number;
+            /** Format: int64 */
+            usdCents?: number;
         };
         Context: {
             termsVersion?: string;
@@ -5558,6 +5571,9 @@ export interface components {
             credits?: number;
             /** Format: int64 */
             amountVnd?: number;
+            currency?: string;
+            /** Format: int64 */
+            amountMinor?: number;
             centerName?: string;
             /** Format: date-time */
             expiresAt?: string;

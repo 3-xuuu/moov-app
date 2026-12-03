@@ -142,7 +142,12 @@ class StudioIT {
         generate(ownerA, "a", request(List.of("MCQ"), "x")).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("AI_OFF"));
         jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.enabled'");
 
-        generate(ownerA, "a", request(List.of("NUMERIC"), "x")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+        generate(ownerA, "a", request(List.of("SPEAKING"), "x")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+        // WRITING chỉ ở bài học EXAM; CODE_GRID, CODE_TEXT, APP_BUILDER chỉ ở bài học STANDARD.
+        generate(ownerA, "a", request(List.of("WRITING"), "x")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+        Map<String, Object> codeInExam = new java.util.HashMap<>(request(List.of("CODE_GRID"), "x"));
+        codeInExam.put("lessonId", examLesson);
+        generate(ownerA, "a", codeInExam).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
         generate(ownerA, "a", request(List.of(), "x")).andExpect(status().isBadRequest());
         Map<String, Object> noSource = request(List.of("MCQ"), null);
         generate(ownerA, "a", noSource).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));

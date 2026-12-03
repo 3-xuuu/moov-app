@@ -8,7 +8,7 @@ import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { AI_TYPES, FILE_ACCEPT, isSupportedFile, useAiStatus, type AiType, type ContentLanguage } from './aiGenerate';
+import { COURSE_AI_TYPES, DEFAULT_COURSE_TYPES, FILE_ACCEPT, isSupportedFile, useAiStatus, type AiType, type ContentLanguage } from './aiGenerate';
 import { DEFAULT_COURSE_MAX_ACTIVITIES, MAX_LESSONS, MAX_PER_LEVEL, useCourseJob, useStartOutline } from './aiCourse';
 import { CourseJobPanel } from './CourseJobPanel';
 import { OutlineEditor } from './OutlineEditor';
@@ -66,7 +66,7 @@ export function AiCourseScreen() {
   const [modules, setModules] = useState('3');
   const [lessonsPer, setLessonsPer] = useState('3');
   const [activitiesPer, setActivitiesPer] = useState('3');
-  const [types, setTypes] = useState<Set<AiType>>(new Set(AI_TYPES));
+  const [types, setTypes] = useState<Set<AiType>>(new Set(DEFAULT_COURSE_TYPES));
 
   const data = job.data;
   // Job không phải của màn này (job dịch khoá) hay `?job=` hỏng (404): coi như chưa có job và báo một câu, form vẫn dùng được.
@@ -141,7 +141,7 @@ export function AiCourseScreen() {
       modules: m,
       lessonsPerModule: l,
       activitiesPerLesson: a,
-      types: AI_TYPES.filter((type) => types.has(type)),
+      types: COURSE_AI_TYPES.filter((type) => types.has(type)),
     });
     router.replace(`${pathname}?job=${created.id}`, { scroll: false });
   }
@@ -283,7 +283,7 @@ export function AiCourseScreen() {
             <fieldset className="mt-4">
               <legend className="mb-2 text-sm font-medium">{t('request.types')}</legend>
               <ul className="grid gap-2 sm:grid-cols-2">
-                {AI_TYPES.map((type) => (
+                {COURSE_AI_TYPES.map((type) => (
                   <li key={type}>
                     <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border border-control bg-surface px-3 text-sm hover:bg-raised">
                       <input type="checkbox" className="size-5 shrink-0 accent-[var(--color-accent)]" checked={types.has(type)} disabled={running} onChange={(e) => toggleType(type, e.target.checked)} />

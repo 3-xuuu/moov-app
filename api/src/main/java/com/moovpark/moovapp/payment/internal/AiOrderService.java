@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -45,7 +46,12 @@ class AiOrderService {
     /** Link thanh toán VNPAY sống 15 phút, như đơn nạp credit. */
     private static final Duration PAYMENT_WINDOW = TopupService.PAYMENT_WINDOW;
 
-    record AiOrder(UUID id, int credits, long amountVnd, String status, Instant createdAt, Instant expiresAt, Instant paidAt) {
+    /**
+     * @param provider VNPAY (trung tâm ở Việt Nam, VND) hay PAYPAL (nước khác, USD)
+     * @param amountVnd số VND của đơn VNPAY; 0 với đơn PayPal
+     * @param amountMinor số tiền theo đơn vị nhỏ nhất của {@code currency} (VND x 100, hoặc cent USD)
+     */
+    record AiOrder(UUID id, int credits, long amountVnd, String provider, String currency, long amountMinor, String status, Instant createdAt, Instant expiresAt, Instant paidAt) {
     }
 
     /** @param paymentUrl null nếu đơn không còn chờ thanh toán (gửi lặp sau khi đã trả hay hết hạn) */
@@ -53,11 +59,19 @@ class AiOrderService {
     }
 
     /** @param url link đầy đủ để hiện QR; có token nên chỉ trả cho học sinh vừa tạo */
-    record PayLinkCreated(String url, Instant expiresAt, int credits, long amountVnd, boolean emailed) {
+    record PayLinkCreated(String url, Instant expiresAt, int credits, long amountVnd, String currency, long amountMinor, boolean emailed) {
     }
 
     /** Trang trả tiền công khai: gói và tên trung tâm, KHÔNG có dữ liệu nào của em. */
-    record PayLinkInfo(int credits, long amountVnd, String centerName, Instant expiresAt) {
+    record PayLinkInfo(int credits, long amountVnd, String currency, long amountMinor, String centerName, Instant expiresAt) {
+    }
+
+    /** Giá của một gói theo cổng của trung tâm: VNPAY trả VND, PayPal trả USD. */
+    private record Price(String provider, String currency, long amountMinor, long amountVnd) {
+    }
+
+    /** Đơn vừa tạo hay đơn cũ trả lại; {@code payable} là còn chờ thanh toán (đáng có link). */
+    private record Placed(AiOrder order, boolean created, boolean payable) {
     }
 
     record AiReturnInfo(String status, int credits, String centerSlug) {
@@ -74,9 +88,13 @@ class AiOrderService {
     private final EmailOutbox outbox;
     private final StudentMailAddresses mail;
     private final StudentEnrollments enrollments;
+    private final PaypalGateway paypal;
+    private final TransactionTemplate tx;
 
     AiOrderService(JdbcClient jdbc, PaymentGateway gateway, AiWallets wallets, CenterLookup centers, PlatformSettings settings, RateLimiter limiter, AuditLog audit,
-                   AppUrls urls, EmailOutbox outbox, StudentMailAddresses mail, StudentEnrollments enrollments) {
+                   AppUrls urls, EmailOutbox outbox, StudentMailAddresses mail, StudentEnrollments enrollments, PaypalGateway paypal, TransactionTemplate tx) {
+        this.paypal = paypal;
+        this.tx = tx;
         this.enrollments = enrollments;
         this.jdbc = jdbc;
         this.gateway = gateway;
@@ -96,12 +114,15 @@ class AiOrderService {
      * Tạo đơn nạp {@code credits} AI Credit theo giá gói hiện hành. {@code requestId} do giao diện sinh mỗi lần mở form: gửi lặp thì trả đơn cũ, không tạo đơn thứ
      * hai (UNIQUE theo trung tâm).
      *
-     * @throws ApiException 400 {@code INVALID_PACK}, 409 {@code IDEMPOTENCY_KEY_REUSED}, 409 {@code CENTER_NOT_ACTIVE}, 503 {@code PAYMENT_NOT_CONFIGURED}, 429
+     * Cổng theo nước của trung tâm: VN trả VNPAY (VND), nước khác trả PayPal (USD). PayPal là lời gọi HTTP ra ngoài nên chạy SAU transaction tạo đơn (không giữ khoá ví
+     * trong lúc chờ PayPal).
+     *
+     * @throws ApiException 400 {@code INVALID_PACK}, {@code PACK_NOT_AVAILABLE}, 409 {@code IDEMPOTENCY_KEY_REUSED}, 409 {@code CENTER_NOT_ACTIVE}, 503 {@code PAYMENT_NOT_CONFIGURED}, 429
      */
-    @Transactional
     AiOrderCreated buyNow(UUID studentId, UUID centerId, int credits, UUID requestId, String locale, String clientIp) {
         AiWallets.Pack pack = wallets.requirePack(credits);
-        return createOrder(studentId, centerId, pack.credits(), pack.vnd(), null, requestId, locale, clientIp);
+        Placed placed = tx.execute(status -> createOrder(studentId, centerId, pack.credits(), pack.vnd(), pack.usdCents(), null, requestId));
+        return finish(placed, locale, clientIp);
     }
 
     @Transactional(readOnly = true)
@@ -109,7 +130,7 @@ class AiOrderService {
         long total = jdbc.sql("SELECT count(*) FROM topup_orders WHERE student_id = :student AND center_id = :center AND kind = 'STUDENT_AI'")
                 .param("student", studentId).param("center", centerId).query(Long.class).single();
         List<AiOrder> items = jdbc.sql("""
-                        SELECT id, credits, amount_vnd, status, created_at, expires_at, paid_at FROM topup_orders
+                        SELECT id, credits, amount_vnd, provider, currency, amount_minor, status, created_at, expires_at, paid_at FROM topup_orders
                          WHERE student_id = :student AND center_id = :center AND kind = 'STUDENT_AI'
                          ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset""")
                 .param("student", studentId).param("center", centerId).param("limit", paging.size()).param("offset", paging.offset())
@@ -122,13 +143,15 @@ class AiOrderService {
     /**
      * Em chọn gói ở app: tạo link, gửi tới email tài khoản (nếu có) và trả về để app hiện QR. Dùng chung hạn mức {@code ai.orders_per_hour} với việc tạo đơn.
      *
-     * @throws ApiException 400 {@code INVALID_PACK}, 409 {@code CENTER_NOT_ACTIVE}, 429
+     * @throws ApiException 400 {@code INVALID_PACK}, {@code PACK_NOT_AVAILABLE}, 409 {@code CENTER_NOT_ACTIVE}, 503 {@code PAYMENT_NOT_CONFIGURED}, 429
      */
     @Transactional
     PayLinkCreated createLink(UUID studentId, UUID centerId, int credits, String locale) {
         // Cùng các điều kiện với tạo đơn: nếu không, phụ huynh nhận thư thật với link mà bấm vào chỉ ra lỗi 503 (cổng chưa bật) hay 409.
-        requireGateway();
+        String provider = providerOf(centerId);
+        requireGateway(provider);
         AiWallets.Pack pack = wallets.requirePack(credits);
+        Price price = price(provider, pack.vnd(), pack.usdCents());
         CenterLookup.Brand center = activeCenter(centerId);
         requireProfile(studentId, centerId);
         wallets.lock(studentId, centerId);
@@ -136,10 +159,10 @@ class AiOrderService {
         String token = TokenCodec.newRawToken();
         Instant expiresAt = Instant.now().plus(Duration.ofHours(settings.getInt("ai.pay_link_hours")));
         jdbc.sql("""
-                        INSERT INTO ai_pay_links (student_id, center_id, token_hash, credits, amount_vnd, expires_at)
-                        VALUES (:student, :center, :hash, :credits, :amount, :expires)""")
+                        INSERT INTO ai_pay_links (student_id, center_id, token_hash, credits, amount_vnd, amount_usd_cents, expires_at)
+                        VALUES (:student, :center, :hash, :credits, :amount, :usd, :expires)""")
                 .param("student", studentId).param("center", centerId).param("hash", TokenCodec.hash(token)).param("credits", pack.credits())
-                .param("amount", pack.vnd()).param("expires", expiresAt.atOffset(ZoneOffset.UTC)).update();
+                .param("amount", pack.vnd()).param("usd", pack.usdCents()).param("expires", expiresAt.atOffset(ZoneOffset.UTC)).update();
         String url = urls.platform("/pay/ai/" + token);
         boolean emailed = false;
         StudentMailAddresses.Recipient to = mail.forEmail(List.of(studentId)).get(studentId);
@@ -148,6 +171,7 @@ class AiOrderService {
             params.put("payUrl", url);
             params.put("credits", pack.credits());
             params.put("amountVnd", pack.vnd());
+            params.put("price", priceText(price, "en".equals(to.locale()) ? "en" : "vi"));
             params.put("centerName", center.name());
             params.put("hours", settings.getInt("ai.pay_link_hours"));
             outbox.enqueue(to.email(), EmailOutbox.AI_PAY_LINK_TEMPLATE, "en".equals(to.locale()) ? "en" : "vi", EmailOutbox.branded(params, center.hideMoovBadge()));
@@ -156,20 +180,22 @@ class AiOrderService {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("credits", pack.credits());
         payload.put("amountVnd", pack.vnd());
+        payload.put("currency", price.currency());
+        payload.put("amountMinor", price.amountMinor());
         payload.put("emailed", emailed);
         audit.record(AuditLog.ACTOR_STUDENT, studentId, centerId, "ai.pay_link_create", "student", studentId.toString(), payload);
-        return new PayLinkCreated(url, expiresAt, pack.credits(), pack.vnd(), emailed);
+        return new PayLinkCreated(url, expiresAt, pack.credits(), price.amountVnd(), price.currency(), price.amountMinor(), emailed);
     }
 
-    private record Link(UUID id, UUID studentId, UUID centerId, int credits, long amountVnd, Instant expiresAt, Instant paidAt) {
+    private record Link(UUID id, UUID studentId, UUID centerId, int credits, long amountVnd, Long amountUsdCents, Instant expiresAt, Instant paidAt) {
     }
 
     /** Link theo token: 404 nếu không có, 410 nếu hết hạn. Token ngẫu nhiên 256 bit nên phân biệt hai trường hợp không giúp ai dò được. */
     private Link requireLink(String token) {
-        Link link = jdbc.sql("SELECT id, student_id, center_id, credits, amount_vnd, expires_at, paid_at FROM ai_pay_links WHERE token_hash = :hash")
+        Link link = jdbc.sql("SELECT id, student_id, center_id, credits, amount_vnd, amount_usd_cents, expires_at, paid_at FROM ai_pay_links WHERE token_hash = :hash")
                 .param("hash", TokenCodec.hash(token))
                 .query((rs, i) -> new Link(rs.getObject("id", UUID.class), rs.getObject("student_id", UUID.class), rs.getObject("center_id", UUID.class), rs.getInt("credits"),
-                        rs.getLong("amount_vnd"), rs.getObject("expires_at", OffsetDateTime.class).toInstant(),
+                        rs.getLong("amount_vnd"), (Long) rs.getObject("amount_usd_cents"), rs.getObject("expires_at", OffsetDateTime.class).toInstant(),
                         rs.getObject("paid_at", OffsetDateTime.class) == null ? null : rs.getObject("paid_at", OffsetDateTime.class).toInstant()))
                 .optional().orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "LINK_NOT_FOUND", "Link trả tiền không đúng."));
         if (!link.expiresAt().isAfter(Instant.now())) {
@@ -182,23 +208,26 @@ class AiOrderService {
     PayLinkInfo linkInfo(String token) {
         Link link = requireLink(token);
         CenterLookup.Brand center = centers.brands(List.of(link.centerId())).get(link.centerId());
-        return new PayLinkInfo(link.credits(), link.amountVnd(), center == null ? "" : center.name(), link.expiresAt());
+        Price price = price(providerOf(link.centerId()), link.amountVnd(), usdOf(link));
+        return new PayLinkInfo(link.credits(), price.amountVnd(), price.currency(), price.amountMinor(), center == null ? "" : center.name(), link.expiresAt());
     }
 
     /**
      * Bấm "Trả tiền" tạo một đơn VNPAY cho link (link VNPAY chỉ sống 15 phút): đơn trước còn PENDING và chưa hết hạn thì DÙNG LẠI nó (không có hai đơn cùng thanh toán được), hết hạn mới tạo đơn mới. Link đã có đơn được thanh toán thì không tạo thêm. Giá là giá CHỤP lúc
      * tạo link (Moov đổi giá sau đó không đổi gói đã báo).
      *
-     * @throws ApiException 404 {@code LINK_NOT_FOUND}, 410 {@code LINK_EXPIRED}, 409 {@code LINK_USED}
+     * @throws ApiException 404 {@code LINK_NOT_FOUND}, 410 {@code LINK_EXPIRED}, 409 {@code LINK_USED}, 400 {@code PACK_NOT_AVAILABLE}, 503 {@code PAYMENT_NOT_CONFIGURED}
      */
-    @Transactional
     AiOrderCreated checkout(String token, String locale, String clientIp) {
-        Link link = requireLink(token);
-        if (link.paidAt() != null) {
-            throw new ApiException(HttpStatus.CONFLICT, "LINK_USED", "Link này đã được thanh toán.");
-        }
-        limiter.check("ai-checkout:link:" + link.id(), settings.getInt("ai.checkouts_per_hour"), Duration.ofHours(1));
-        return createOrder(link.studentId(), link.centerId(), link.credits(), link.amountVnd(), link.id(), UUID.randomUUID(), locale, clientIp);
+        Placed placed = tx.execute(status -> {
+            Link link = requireLink(token);
+            if (link.paidAt() != null) {
+                throw new ApiException(HttpStatus.CONFLICT, "LINK_USED", "Link này đã được thanh toán.");
+            }
+            limiter.check("ai-checkout:link:" + link.id(), settings.getInt("ai.checkouts_per_hour"), Duration.ofHours(1));
+            return createOrder(link.studentId(), link.centerId(), link.credits(), link.amountVnd(), usdOf(link), link.id(), UUID.randomUUID());
+        });
+        return finish(placed, locale, clientIp);
     }
 
     @Transactional(readOnly = true)
@@ -209,65 +238,131 @@ class AiOrderService {
 
     // ── Tạo đơn ───────────────────────────────────────────────────────────────
 
-    private AiOrderCreated createOrder(UUID studentId, UUID centerId, int credits, long amountVnd, UUID payLinkId, UUID requestId, String locale, String clientIp) {
-        requireGateway();
+    /** Chạy trong transaction của người gọi (khoá ví tới hết transaction). Dựng link thanh toán là việc của {@link #finish}, SAU transaction. */
+    private Placed createOrder(UUID studentId, UUID centerId, int credits, long amountVnd, Long amountUsdCents, UUID payLinkId, UUID requestId) {
+        String provider = providerOf(centerId);
+        requireGateway(provider);
         activeCenter(centerId);
         requireProfile(studentId, centerId);
         // Khoá dòng ví TRƯỚC khi tra requestId: hai request song song cùng requestId đi lần lượt, bên sau thấy đơn của bên trước (như nạp credit của trung tâm).
         wallets.lock(studentId, centerId);
-        record Existing(UUID id, String kind, UUID studentId, int credits, String status, Instant expiresAt) {
+        record Existing(UUID id, String kind, UUID studentId, int credits) {
         }
         // KHÔNG lọc theo kind: UNIQUE (center_id, request_id) dùng chung với đơn nạp credit của trung tâm, nên requestId của đơn kia cũng phải ra 409 chứ không phải 500.
-        Optional<Existing> existing = jdbc.sql("SELECT id, kind, student_id, credits, status, expires_at FROM topup_orders WHERE center_id = :center AND request_id = :request")
+        Optional<Existing> existing = jdbc.sql("SELECT id, kind, student_id, credits FROM topup_orders WHERE center_id = :center AND request_id = :request")
                 .param("center", centerId).param("request", requestId)
-                .query((rs, i) -> new Existing(rs.getObject("id", UUID.class), rs.getString("kind"), rs.getObject("student_id", UUID.class), rs.getInt("credits"), rs.getString("status"),
-                        rs.getObject("expires_at", OffsetDateTime.class).toInstant())).optional();
+                .query((rs, i) -> new Existing(rs.getObject("id", UUID.class), rs.getString("kind"), rs.getObject("student_id", UUID.class), rs.getInt("credits"))).optional();
         if (existing.isPresent()) {
             // requestId của người khác hay đơn nạp credit của trung tâm cùng khoá: không trả đơn đó ra.
             if (!"STUDENT_AI".equals(existing.get().kind()) || !studentId.equals(existing.get().studentId()) || existing.get().credits() != credits) {
                 throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "requestId này đã được dùng cho một yêu cầu khác.");
             }
-            AiOrder order = jdbc.sql("SELECT id, credits, amount_vnd, status, created_at, expires_at, paid_at FROM topup_orders WHERE id = :id").param("id", existing.get().id())
-                    .query((rs, i) -> order(rs)).single();
-            boolean payable = "PENDING".equals(order.status()) && order.expiresAt().isAfter(Instant.now());
-            return new AiOrderCreated(order, payable ? checkoutUrl(order, locale, clientIp) : null, false);
+            AiOrder order = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE id = :id").param("id", existing.get().id()).query((rs, i) -> order(rs)).single();
+            return new Placed(order, false, isPayable(order));
         }
         if (payLinkId != null) {
             // Bấm "Trả tiền" hai lần (hay mở hai tab) khi đơn trước còn sống: dùng lại đơn đó, không tạo đơn thứ hai cùng thanh toán được (trả hai lần cho một gói).
             // Ví đã khoá ở trên nên hai request song song đi lần lượt.
-            Optional<AiOrder> open = jdbc.sql("""
-                            SELECT id, credits, amount_vnd, status, created_at, expires_at, paid_at FROM topup_orders
-                             WHERE pay_link_id = :link AND status = 'PENDING' AND expires_at > now() ORDER BY created_at DESC LIMIT 1""")
+            Optional<AiOrder> open = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE pay_link_id = :link AND status = 'PENDING' AND expires_at > now() ORDER BY created_at DESC LIMIT 1")
                     .param("link", payLinkId).query((rs, i) -> order(rs)).optional();
             if (open.isPresent()) {
-                return new AiOrderCreated(open.get(), checkoutUrl(open.get(), locale, clientIp), false);
+                return new Placed(open.get(), false, true);
             }
         }
+        // Giá chụp theo cổng của nước trung tâm lúc tạo đơn; gói chưa có giá USD thì không bán ở nước ngoài.
+        Price price = price(provider, amountVnd, amountUsdCents);
         limiter.check("ai-order:" + studentId, settings.getInt("ai.orders_per_hour"), Duration.ofHours(1));
         UUID id = UUID.randomUUID();
         Instant expiresAt = Instant.now().plus(PAYMENT_WINDOW);
         AiOrder order = jdbc.sql("""
-                        INSERT INTO topup_orders (id, center_id, request_id, credits, amount_vnd, kind, student_id, center_share_percent, pay_link_id, expires_at)
-                        VALUES (:id, :center, :request, :credits, :amount, 'STUDENT_AI', :student, 0, :link, :expires)
-                        RETURNING id, credits, amount_vnd, status, created_at, expires_at, paid_at""")
-                .param("id", id).param("center", centerId).param("request", requestId).param("credits", credits).param("amount", amountVnd)
+                        INSERT INTO topup_orders (id, center_id, request_id, credits, amount_vnd, provider, currency, amount_minor, provider_ref, kind, student_id, center_share_percent,
+                                                  pay_link_id, expires_at)
+                        VALUES (:id, :center, :request, :credits, :amountVnd, :provider, :currency, :minor, :ref, 'STUDENT_AI', :student, 0, :link, :expires)
+                        RETURNING """ + " " + COLUMNS)
+                .param("id", id).param("center", centerId).param("request", requestId).param("credits", credits).param("amountVnd", price.amountVnd())
+                .param("provider", price.provider()).param("currency", price.currency()).param("minor", price.amountMinor()).param("ref", id.toString().replace("-", ""))
                 .param("student", studentId).param("link", payLinkId).param("expires", expiresAt.atOffset(ZoneOffset.UTC))
                 .query((rs, i) -> order(rs)).single();
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("credits", credits);
-        payload.put("amountVnd", amountVnd);
+        payload.put("amountVnd", price.amountVnd());
+        payload.put("provider", price.provider());
+        payload.put("currency", price.currency());
+        payload.put("amountMinor", price.amountMinor());
         payload.put("viaLink", payLinkId != null);
         audit.record(AuditLog.ACTOR_STUDENT, studentId, centerId, "ai.topup_create", "topup_order", id.toString(), payload);
-        return new AiOrderCreated(order, checkoutUrl(order, locale, clientIp), true);
+        return new Placed(order, true, true);
+    }
+
+    private static final String COLUMNS = "id, credits, amount_vnd, provider, currency, amount_minor, status, created_at, expires_at, paid_at";
+
+    private static boolean isPayable(AiOrder order) {
+        return "PENDING".equals(order.status()) && order.expiresAt().isAfter(Instant.now());
+    }
+
+    /** Dựng link thanh toán cho đơn còn chờ trả, NGOÀI transaction (PayPal là HTTP ra ngoài). */
+    private AiOrderCreated finish(Placed placed, String locale, String clientIp) {
+        return new AiOrderCreated(placed.order(), placed.payable() ? checkoutUrl(placed.order(), locale, clientIp) : null, placed.created());
     }
 
     private String checkoutUrl(AiOrder order, String locale, String clientIp) {
-        return gateway.checkoutUrl(new PaymentGateway.Checkout(order.id().toString().replace("-", ""), order.amountVnd(), "Nap " + order.credits() + " Kim cuong Moov App",
-                clientIp, locale, urls.platform("/payments/ai/" + order.id()), order.createdAt(), order.expiresAt()));
+        String ref = order.id().toString().replace("-", "");
+        String description = "Nap " + order.credits() + " Kim cuong Moov App";
+        if ("VNPAY".equals(order.provider())) {
+            return gateway.checkoutUrl(new PaymentGateway.Checkout(ref, order.amountVnd(), description, clientIp, locale, urls.platform("/payments/ai/" + order.id()),
+                    order.createdAt(), order.expiresAt()));
+        }
+        // PayPal: một đơn PayPal cho mỗi đơn của ta (link duyệt lưu ở checkout_url), như nạp credit của trung tâm.
+        Optional<String> saved = jdbc.sql("SELECT checkout_url FROM topup_orders WHERE id = :id").param("id", order.id()).query(String.class).optional();
+        if (saved.isPresent()) {
+            return saved.get();
+        }
+        PaypalGateway.Checkout created;
+        try {
+            created = paypal.create(new PaymentGateway.Checkout(ref, "USD", order.amountMinor(), description, clientIp, locale,
+                    urls.platform("/api/public/payments/paypal/return/" + order.id()), order.createdAt(), order.expiresAt()));
+        } catch (RuntimeException e) {
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "PAYMENT_UNAVAILABLE", "Không tạo được thanh toán PayPal, hãy thử lại sau ít phút.");
+        }
+        jdbc.sql("UPDATE topup_orders SET provider_ref = :ref, checkout_url = :url WHERE id = :id AND provider = 'PAYPAL' AND checkout_url IS NULL")
+                .param("ref", created.providerRef()).param("url", created.approvalUrl()).param("id", order.id()).update();
+        return jdbc.sql("SELECT checkout_url FROM topup_orders WHERE id = :id").param("id", order.id()).query(String.class).single();
     }
 
-    private void requireGateway() {
-        if (!gateway.configured()) {
+    /** VN trả VNPAY (VND), nước khác trả PayPal (USD): cùng luật với nạp credit của trung tâm. */
+    private String providerOf(UUID centerId) {
+        return "VN".equals(centers.billingCountry(centerId).orElse(null)) ? "VNPAY" : "PAYPAL";
+    }
+
+    /** Giá USD đã chụp vào link; link tạo trước V81 chưa có thì lấy giá hiện hành của gói (nếu gói có), để link còn hạn không chết ở trung tâm nước ngoài. */
+    private Long usdOf(Link link) {
+        if (link.amountUsdCents() != null) {
+            return link.amountUsdCents();
+        }
+        return wallets.packs().stream().filter(pack -> pack.credits() == link.credits()).map(AiWallets.Pack::usdCents).findFirst().orElse(null);
+    }
+
+    private static Price price(String provider, long vnd, Long usdCents) {
+        if ("VNPAY".equals(provider)) {
+            return new Price(provider, "VND", vnd * 100L, vnd);
+        }
+        if (usdCents == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "PACK_NOT_AVAILABLE", "Gói Kim cương này chưa bán ở nước của trung tâm.");
+        }
+        return new Price(provider, "USD", usdCents, 0L);
+    }
+
+    /** Giá để ghi vào email: "79000 đồng" / "79000 VND" / "$3.49". */
+    private static String priceText(Price price, String lang) {
+        if ("USD".equals(price.currency())) {
+            return String.format(java.util.Locale.ROOT, "$%d.%02d", price.amountMinor() / 100, price.amountMinor() % 100);
+        }
+        return price.amountVnd() + ("en".equals(lang) ? " VND" : " đồng");
+    }
+
+    private void requireGateway(String provider) {
+        boolean configured = "VNPAY".equals(provider) ? gateway.configured() : paypal.configured();
+        if (!configured) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp Kim cương chưa được bật.");
         }
     }
@@ -293,7 +388,7 @@ class AiOrderService {
 
     private static AiOrder order(java.sql.ResultSet rs) throws java.sql.SQLException {
         OffsetDateTime paid = rs.getObject("paid_at", OffsetDateTime.class);
-        return new AiOrder(rs.getObject("id", UUID.class), rs.getInt("credits"), rs.getLong("amount_vnd"), rs.getString("status"),
-                rs.getObject("created_at", OffsetDateTime.class).toInstant(), rs.getObject("expires_at", OffsetDateTime.class).toInstant(), paid == null ? null : paid.toInstant());
+        return new AiOrder(rs.getObject("id", UUID.class), rs.getInt("credits"), rs.getLong("amount_vnd"), rs.getString("provider"), rs.getString("currency"), rs.getLong("amount_minor"),
+                rs.getString("status"), rs.getObject("created_at", OffsetDateTime.class).toInstant(), rs.getObject("expires_at", OffsetDateTime.class).toInstant(), paid == null ? null : paid.toInstant());
     }
 }

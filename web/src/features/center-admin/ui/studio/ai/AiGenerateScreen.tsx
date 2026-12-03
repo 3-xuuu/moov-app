@@ -10,7 +10,7 @@ import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { findLesson, useCourseTree } from '../courseTree';
-import { AI_TYPES, FILE_ACCEPT, type ContentLanguage, isSupportedFile, summarize, useAiJob, useAiStatus, useOwnCourses, useSaveDrafts, useStartGenerate, type AiDraft, type AiType } from './aiGenerate';
+import { aiTypesFor, FILE_ACCEPT, type ContentLanguage, isSupportedFile, summarize, useAiJob, useAiStatus, useOwnCourses, useSaveDrafts, useStartGenerate, type AiDraft, type AiType } from './aiGenerate';
 
 // Mã khoá, bài học đọc từ URL đi thẳng vào đường dẫn api: chỉ nhận dạng uuid, để `?course=../x` không đổi được đích của lệnh gọi.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -56,7 +56,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   const [instructions, setInstructions] = useState('');
   const [section, setSection] = useState('');
   const [language, setLanguage] = useState<ContentLanguage>('auto');
-  const [counts, setCounts] = useState<Record<AiType, number>>({ MCQ: 2, FILL_BLANK: 1, MATCH: 0, ORDER: 0, FLASHCARD: 0 });
+  const [counts, setCounts] = useState<Record<AiType, number>>({ MCQ: 2, FILL_BLANK: 1, MATCH: 0, ORDER: 0, FLASHCARD: 0, CONTENT: 0, NUMERIC: 0, PASSAGE: 0, DIALOGUE: 0, WRITING: 0, CODE_GRID: 0, CODE_TEXT: 0, APP_BUILDER: 0 });
   // Bản nháp bị bỏ chọn (mặc định chọn hết); lưu theo chỉ số nên không mất khi job hỏi lại.
   const [unchecked, setUnchecked] = useState<Set<string>>(new Set());
   // Tiêu đề giáo viên sửa tại chỗ (theo chỉ số bản nháp) và bản nháp đang mở ô sửa. Nội dung bài sửa ở trình soạn bài sau khi lưu.
@@ -67,9 +67,11 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   // Khoá theo cả mã job: bấm Back về job cũ thì không dính tiêu đề đã sửa của job mới.
   const titleKey = (index: number) => `${jobId ?? ''}:${index}`;
   const maxItems = status.data?.maxItems ?? 5;
-  const total = AI_TYPES.reduce((sum, type) => sum + counts[type], 0);
   const lesson = tree.data ? findLesson(tree.data, lessonId)?.lesson : undefined;
   const exam = lesson?.kind === 'EXAM';
+  const lessonTypes = aiTypesFor(lesson?.kind);
+  // Chỉ tính các dạng đang hiện cho loại bài học này: số đã chọn ở dạng bị ẩn (đổi sang bài học khác loại) không được chặn nút Tạo hay ăn vào trần.
+  const total = lessonTypes.reduce((sum, type) => sum + counts[type], 0);
   const back = `/admin/courses/${courseId}/lessons/${lessonId}`;
   const hasInput = file != null || url.trim() !== '' || text.trim() !== '' || topic.trim() !== '' || instructions.trim() !== '';
   // `job.isPending` (có mã job, chưa có dữ liệu) cũng là đang chạy: nếu không, nút Tạo bài sáng lại trong lúc job mới chưa tải xong và bấm đúp ra 409.
@@ -124,7 +126,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   function setCount(type: AiType, delta: number) {
     setCounts((current) => {
       const next = Math.max(0, current[type] + delta);
-      const others = AI_TYPES.reduce((sum, key) => sum + (key === type ? 0 : current[key]), 0);
+      const others = lessonTypes.reduce((sum, key) => sum + (key === type ? 0 : current[key]), 0);
       return next + others > maxItems ? current : { ...current, [type]: next };
     });
   }
@@ -132,7 +134,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   async function generate() {
     // Trần có thể thấp hơn mặc định 3 bài của form (setting ai.studio_max_items hạ xuống): cắt bớt thay vì gửi lên để nhận 400.
     let room = maxItems;
-    const types = AI_TYPES.flatMap((type) => {
+    const types = lessonTypes.flatMap((type) => {
       const n = Math.min(counts[type], room);
       room -= n;
       return Array<AiType>(n).fill(type);
@@ -293,7 +295,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
             <fieldset className="mt-4">
               <legend className="mb-2 text-sm font-medium">{t('request.types', { count: total, max: maxItems })}</legend>
               <ul className="flex flex-col gap-2">
-                {AI_TYPES.map((type) => (
+                {lessonTypes.map((type) => (
                   <li key={type} className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2">
                     <span className="text-sm">{tType(type)}</span>
                     <span className="flex items-center gap-2">

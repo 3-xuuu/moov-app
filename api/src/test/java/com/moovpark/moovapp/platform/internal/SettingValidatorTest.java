@@ -33,6 +33,15 @@ class SettingValidatorTest {
     }
 
     @Test
+    void diamondPacksMayCarryAUsdPriceForForeignCentersButNothingElse() {
+        assertThatCode(() -> SettingValidator.validate("ai.packs", json("[{\"credits\": 50, \"vnd\": 40000, \"usd_cents\": 199}]"))).doesNotThrowAnyException();
+        assertThatCode(() -> SettingValidator.validate("ai.packs", json("[{\"credits\": 50, \"vnd\": 40000}]"))).doesNotThrowAnyException();
+        assertRejected("ai.packs", "[{\"credits\": 50, \"vnd\": 40000, \"usd_cents\": 0}]");
+        assertRejected("ai.packs", "[{\"credits\": 50, \"vnd\": 40000, \"usd_cents\": 1.5}]");
+        assertRejected("ai.packs", "[{\"credits\": 50, \"vnd\": 40000, \"usd\": 199}]");
+    }
+
+    @Test
     void arenaSettingsAreBoundedSoACarelessEditCannotBreakAMatchOrOverloadTheInstance() {
         for (String[] rule : new String[][]{{"arena.questions_per_match", "3", "20"}, {"arena.question_seconds", "1", "60"}, {"arena.countdown_seconds", "0", "10"}, {"arena.queue_idle_seconds", "5", "86400"},
                 {"arena.reveal_seconds", "0", "10"}, {"arena.points_correct", "1", "1000"}, {"arena.points_speed_max", "0", "1000"}, {"arena.combo_bonus", "0", "1000"},

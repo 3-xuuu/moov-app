@@ -178,9 +178,13 @@ final class SettingValidator {
         }
         Set<Integer> seen = new HashSet<>();
         for (JsonNode pack : value) {
-            object("ai.packs[]", pack, Set.of("credits", "vnd"));
+            // usd_cents (giá PayPal ở nước ngoài) tuỳ chọn: gói không có thì chưa bán ở nước ngoài.
+            object("ai.packs[]", pack, pack.has("usd_cents") ? Set.of("credits", "vnd", "usd_cents") : Set.of("credits", "vnd"));
             integer("ai.packs[].credits", pack.get("credits"), 1, 1_000_000);
             integer("ai.packs[].vnd", pack.get("vnd"), 5_000, 500_000_000);
+            if (pack.has("usd_cents")) {
+                integer("ai.packs[].usd_cents", pack.get("usd_cents"), 50, 10_000_000);
+            }
             if (!seen.add(pack.get("credits").intValue())) {
                 throw invalid("ai.packs không được trùng số credit.");
             }
