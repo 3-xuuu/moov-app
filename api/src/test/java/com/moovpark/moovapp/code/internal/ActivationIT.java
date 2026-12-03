@@ -126,7 +126,8 @@ class ActivationIT {
 
         activate("a", mai, codes.get(0), true).andExpect(status().isOk());
         getAs("a", mai, "/api/student/activation").andExpect(jsonPath("$.termsAccepted").value(true));
-        activate("a", mai, codes.get(1), false).andExpect(status().isOk());
+        // Cùng khoá còn hạn nên cần xác nhận gia hạn (xem test gia hạn); ô tick Điều khoản thì không cần nữa.
+        activate("a", mai, codes.get(1), false, true, null).andExpect(status().isOk());
 
         // Điều khoản đổi phiên bản thì phải tick lại.
         jdbc.update("UPDATE student_center_profiles SET terms_version = 'older'");
@@ -233,13 +234,25 @@ class ActivationIT {
     // ── Gia hạn ───────────────────────────────────────────────────────────────
 
     @Test
-    void renewingBeforeExpiryAddsToTheRemainingTimeAndKeepsTheSameEnrollment() throws Exception {
+    void aSecondCodeForACourseThatIsStillActiveAsksForConfirmationAndOnlyThenRenews() throws Exception {
         List<String> codes = batch("a", ownerA, courseA, 2, 6, "ACTIVATION");
         activate("a", mai, codes.get(0), true).andExpect(status().isOk());
         UUID enrollmentId = jdbc.queryForObject("SELECT id FROM enrollments", UUID.class);
         Instant firstEnd = instant(jdbc.queryForObject("SELECT access_end FROM enrollments", Object.class));
 
-        activate("a", mai, codes.get(1), false).andExpect(status().isOk()).andExpect(jsonPath("$.renewed").value(true));
+        // Chưa xác nhận: từ chối kèm hạn hiện tại và hạn mới, mã CHƯA bị dùng, quyền học không đổi, không tính vào 5 lần sai.
+        activate("a", mai, codes.get(1), false).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COURSE_ALREADY_ACTIVE"))
+                .andExpect(jsonPath("$.details.courseTitle").isNotEmpty()).andExpect(jsonPath("$.details.currentEnd").isNotEmpty())
+                .andExpect(jsonPath("$.details.newEnd").isNotEmpty()).andExpect(jsonPath("$.details.months").value(6));
+        assertThat(jdbc.queryForObject("SELECT status FROM activation_codes WHERE code = ?", String.class, codes.get(1).replace("-", ""))).isEqualTo("AVAILABLE");
+        assertThat(instant(jdbc.queryForObject("SELECT access_end FROM enrollments", Object.class))).isEqualTo(firstEnd);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'code.activate'", Long.class)).isEqualTo(1);
+        for (int i = 0; i < 6; i++) {
+            activate("a", mai, codes.get(1), false).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COURSE_ALREADY_ACTIVE"));
+        }
+
+        // Xác nhận: gia hạn, giữ đúng dòng (tiến độ gắn với dòng này).
+        activate("a", mai, codes.get(1), false, true, null).andExpect(status().isOk()).andExpect(jsonPath("$.renewed").value(true));
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM enrollments", Long.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT id FROM enrollments", UUID.class)).as("tiến độ gắn với dòng này nên không được tạo dòng mới").isEqualTo(enrollmentId);
@@ -347,7 +360,8 @@ class ActivationIT {
     void rightCodesDoNotUseUpTheStudentsTries() throws Exception {
         for (int i = 0; i < 6; i++) {
             String code = batch("a", ownerA, courseA, 1, 12, "ACTIVATION").getFirst();
-            activate("a", mai, code, true).andExpect(status().isOk());
+            // Từ mã thứ hai là gia hạn cùng khoá (cần xác nhận); mã đúng không tính vào 5 lần sai.
+            activate("a", mai, code, true, i > 0, null).andExpect(status().isOk());
         }
     }
 
@@ -471,8 +485,12 @@ class ActivationIT {
     }
 
     private ResultActions activate(String suffix, StudentFixtures.Browser by, String code, boolean acceptTerms, String ip) throws Exception {
+        return activate(suffix, by, code, acceptTerms, false, ip);
+    }
+
+    private ResultActions activate(String suffix, StudentFixtures.Browser by, String code, boolean acceptTerms, boolean confirmRenew, String ip) throws Exception {
         var request = post("/api/student/activate").header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by.cookies())
-                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("code", code, "acceptTerms", acceptTerms)));
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("code", code, "acceptTerms", acceptTerms, "confirmRenew", confirmRenew)));
         if (ip != null) {
             request.header("X-Client-IP", ip);
         }

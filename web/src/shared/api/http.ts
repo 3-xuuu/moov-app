@@ -14,6 +14,8 @@ export class ApiError extends Error {
     message: string,
     /** Trường bị từ chối khi `code` là VALIDATION_FAILED. */
     public readonly fields: ReadonlyArray<{ field: string; message: string }> = [],
+    /** Dữ liệu kèm theo của một số lỗi (ví dụ hạn học hiện tại và hạn mới ở COURSE_ALREADY_ACTIVE). */
+    public readonly details: Readonly<Record<string, unknown>> = {},
   ) {
     super(message);
     this.name = 'ApiError';
@@ -92,8 +94,8 @@ async function send(path: string, opts: Options): Promise<Response> {
 
 async function toError(res: Response): Promise<ApiError> {
   try {
-    const problem = (await res.json()) as { code?: string; detail?: string; fields?: Array<{ field: string; message: string }> };
-    return new ApiError(res.status, problem.code ?? `HTTP_${res.status}`, problem.detail ?? res.statusText, problem.fields ?? []);
+    const problem = (await res.json()) as { code?: string; detail?: string; fields?: Array<{ field: string; message: string }>; details?: Record<string, unknown> };
+    return new ApiError(res.status, problem.code ?? `HTTP_${res.status}`, problem.detail ?? res.statusText, problem.fields ?? [], problem.details ?? {});
   } catch {
     return new ApiError(res.status, `HTTP_${res.status}`, res.statusText);
   }

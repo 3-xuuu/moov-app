@@ -36,7 +36,11 @@ class ActivationController {
     }
 
     /** @param code chấp nhận cả dạng có gạch và chữ thường: {@code abcd-2345-...} hay {@code ABCD2345...} */
-    record ActivateRequest(@NotBlank @Size(max = 40) String code, boolean acceptTerms) {
+    /**
+     * @param confirmRenew học sinh đã thấy "em đã có khoá này, kích hoạt sẽ gia hạn" và bấm xác nhận; không gửi là false: mã cùng khoá đang còn hạn bị
+     *                     từ chối 409 {@code COURSE_ALREADY_ACTIVE} (mã chưa bị dùng)
+     */
+    record ActivateRequest(@NotBlank @Size(max = 40) String code, boolean acceptTerms, boolean confirmRenew) {
     }
 
     /** Form kích hoạt cần biết có phải hiện ô tick đồng ý không. */
@@ -47,7 +51,7 @@ class ActivationController {
 
     @PostMapping("/activate")
     ActivationService.Activated activate(@Valid @RequestBody ActivateRequest request, HttpServletRequest http) {
-        return activation.activate(currentStudent.requireId(), tenant.requireCenterSlug(), request.code(), request.acceptTerms(), clientIp.of(http));
+        return activation.activate(currentStudent.requireId(), tenant.requireCenterSlug(), request.code(), request.acceptTerms(), request.confirmRenew(), clientIp.of(http));
     }
 
     @GetMapping("/enrollments")

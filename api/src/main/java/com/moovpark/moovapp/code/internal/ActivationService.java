@@ -74,11 +74,13 @@ class ActivationService {
     /**
      * @param acceptTerms học sinh tick đồng ý Điều khoản và Chính sách bảo mật. Bắt buộc ở lần đầu vào trung tâm này, và khi
      *                    phiên bản Điều khoản đổi
+     * @param confirmRenew học sinh đã xác nhận gia hạn khoá đang còn hạn. Không xác nhận mà đã có khoá cùng loại còn hạn thì mã KHÔNG bị dùng
+     *                     (transaction rollback, mã trở lại AVAILABLE) và trả 409 {@code COURSE_ALREADY_ACTIVE} kèm hạn hiện tại và hạn mới
      * @throws ApiException 429 {@code ACTIVATION_LOCKED}, 404 {@code CODE_INVALID}, 409 {@code CODE_ALREADY_USED},
      *                      {@code CODE_CANCELLED}, {@code CODE_EXPIRED}, {@code CENTER_NOT_ACTIVE},
-     *                      {@code COURSE_NOT_AVAILABLE}, 400 {@code TERMS_REQUIRED}
+     *                      {@code COURSE_NOT_AVAILABLE}, {@code COURSE_ALREADY_ACTIVE}, 400 {@code TERMS_REQUIRED}
      */
-    Activated activate(UUID studentId, String slug, String rawCode, boolean acceptTerms, String clientIp) {
+    Activated activate(UUID studentId, String slug, String rawCode, boolean acceptTerms, boolean confirmRenew, String clientIp) {
         // Các bộ đếm chạy NGOÀI transaction: thất bại rollback transaction kích hoạt nhưng lượt sai vẫn được tính.
         String studentKey = "code-activate-fail:student:" + studentId;
         String ipKey = RateLimiter.key("code-activate-fail:ip", clientIp);
@@ -93,7 +95,7 @@ class ActivationService {
             throw locked();
         }
         try {
-            Activated activated = tx.execute(status -> doActivate(studentId, slug, rawCode, acceptTerms));
+            Activated activated = tx.execute(status -> doActivate(studentId, slug, rawCode, acceptTerms, confirmRenew));
             limiter.release(studentKey);
             return activated;
         } catch (ApiException e) {
@@ -109,11 +111,26 @@ class ActivationService {
         }
     }
 
+    /** Hạn mới tính như câu gia hạn ở {@code doActivate}: lô "từ lúc kích hoạt" cộng số tháng vào hạn hiện tại; lô "từ ngày cấp" lấy hạn cố định của lô nếu xa hơn. */
+    private ApiException alreadyActive(Consumed consumed, Instant currentEnd) {
+        OffsetDateTime end = OffsetDateTime.ofInstant(currentEnd, java.time.ZoneOffset.UTC);
+        OffsetDateTime newEnd = "ACTIVATION".equals(consumed.validityFrom())
+                ? end.plusMonths(consumed.months())
+                : (consumed.batchExpiresAt() != null && consumed.batchExpiresAt().isAfter(currentEnd) ? OffsetDateTime.ofInstant(consumed.batchExpiresAt(), java.time.ZoneOffset.UTC) : end);
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("courseId", consumed.courseId());
+        details.put("courseTitle", catalog.titles(List.of(consumed.courseId())).get(consumed.courseId()));
+        details.put("currentEnd", currentEnd);
+        details.put("newEnd", newEnd.toInstant());
+        details.put("months", consumed.months());
+        return new ApiException(HttpStatus.CONFLICT, "COURSE_ALREADY_ACTIVE", "Em đã có khoá này và còn hạn. Kích hoạt mã sẽ gia hạn thêm.", details);
+    }
+
     private static ApiException locked() {
         return new ApiException(HttpStatus.TOO_MANY_REQUESTS, "ACTIVATION_LOCKED", "Bạn nhập sai mã quá nhiều lần, hãy thử lại sau 15 phút.");
     }
 
-    private Activated doActivate(UUID studentId, String slug, String rawCode, boolean acceptTerms) {
+    private Activated doActivate(UUID studentId, String slug, String rawCode, boolean acceptTerms, boolean confirmRenew) {
         CenterLookup.CenterRef center = requireCenter(slug);
         if (!center.active()) {
             // Trung tâm đang tạm khoá hoặc đã đóng thì không phát thêm quyền học (plan mục 4.10: CLOSED không tạo mã).
@@ -144,6 +161,17 @@ class ActivationService {
         if (!catalog.isLive(consumed.courseId())) {
             throw new ApiException(HttpStatus.CONFLICT, "COURSE_NOT_AVAILABLE",
                     "Khoá học này đã tạm ngừng phát hành. Hãy liên hệ trung tâm.");
+        }
+
+        // Đã có khoá này và còn hạn: không dùng mã ngay, hỏi xác nhận trước (mã chưa bị dùng). Khoá đã hết hạn thì kích hoạt lại luôn, không cần hỏi.
+        // Lỗi ném ở đây làm cả transaction rollback, nên mã trở lại AVAILABLE và chưa ghi gì.
+        if (!confirmRenew) {
+            Instant current = jdbc.sql("SELECT access_end FROM enrollments WHERE student_id = :student AND center_id = :center AND course_id = :course AND access_end > now()")
+                    .param("student", studentId).param("center", center.id()).param("course", consumed.courseId())
+                    .query((rs, i) -> instant(rs.getObject("access_end", OffsetDateTime.class))).optional().orElse(null);
+            if (current != null) {
+                throw alreadyActive(consumed, current);
+            }
         }
 
         if (needsConsent) {

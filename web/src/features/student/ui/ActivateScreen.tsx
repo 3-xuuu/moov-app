@@ -88,19 +88,29 @@ export function ActivateScreen({ initialCode, center }: { initialCode: string; c
 
 function ActivateForm({ initialCode, center, contact }: { initialCode: string; center: Center; contact: string }) {
   const t = useTranslations('student.activate');
+  const format = useFormatter();
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const studentId = useStudentMe().data?.student?.id;
   const [code, setCode] = useState(() => formatCode(initialCode));
   const [agreed, setAgreed] = useState(false);
   const [done, setDone] = useState<Activated | null>(null);
+  // Em đã có khoá này và còn hạn: api từ chối (mã chưa bị dùng) kèm hạn hiện tại và hạn mới; em xác nhận thì gửi lại với `confirmRenew`.
+  const [renew, setRenew] = useState<{ courseTitle: string; currentEnd: string; newEnd: string; months: number } | null>(null);
 
   const context = useQuery({ queryKey: ['student', 'activation'], queryFn: () => api.get<ActivationContext>('/api/student/activation') });
   const needsTerms = context.data ? !context.data.termsAccepted : false;
 
   const activate = useMutation({
-    mutationFn: () => api.post<Activated>('/api/student/activate', { code, acceptTerms: context.data ? agreed || !needsTerms : false }),
+    mutationFn: (confirmRenew: boolean) => api.post<Activated>('/api/student/activate', { code, acceptTerms: context.data ? agreed || !needsTerms : false, confirmRenew }),
+    onError: (error) => {
+      if (isApiError(error, 'COURSE_ALREADY_ACTIVE')) {
+        const d = error.details as { courseTitle?: string; currentEnd?: string; newEnd?: string; months?: number };
+        setRenew({ courseTitle: d.courseTitle ?? '', currentEnd: d.currentEnd ?? '', newEnd: d.newEnd ?? '', months: d.months ?? 0 });
+      }
+    },
     onSuccess: (result) => {
+      setRenew(null);
       setDone(result);
       sfx.complete();
       // Link mời bạn (`/moi/<mã>`): dùng mã mời sau khi kích hoạt xong; kết quả không ảnh hưởng màn này.
@@ -140,6 +150,7 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
         onAnother={() => {
           setDone(null);
           setCode('');
+          setRenew(null);
           activate.reset();
         }}
       />
@@ -148,8 +159,9 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    activate.mutate();
+    activate.mutate(false);
   }
+  const date = (iso: string) => (iso ? format.dateTime(new Date(iso), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
 
   const codeError = CODE_ERRORS.find((name) => isApiError(activate.error, name));
   return (
@@ -173,6 +185,7 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
           value={code}
           onChange={(e) => {
             setCode(formatCode(e.target.value));
+            setRenew(null);
             if (activate.isError) activate.reset();
           }}
           autoComplete="off"
@@ -188,8 +201,22 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
             <p className="font-display text-lg font-bold">{t(`errorTitle.${codeError}`)}</p>
             <p className="mt-0.5 text-[15px]">{errorText(activate.error)}</p>
           </div>
-        ) : activate.isError ? (
+        ) : activate.isError && !renew ? (
           <Notice tone="error">{errorText(activate.error)}</Notice>
+        ) : null}
+        {renew ? (
+          <div role="alert" className="flex flex-col gap-3 rounded-2xl border-2 border-site-sky-text/40 bg-white px-4 py-3 text-site-text">
+            <p className="font-display text-lg font-bold text-site-navy">{t('renew.title')}</p>
+            <p className="text-[15px]">{t('renew.text', { course: renew.courseTitle, end: date(renew.currentEnd), newEnd: date(renew.newEnd), months: renew.months })}</p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <button type="button" disabled={activate.isPending} aria-busy={activate.isPending} onClick={() => activate.mutate(true)} className={`${BTN_ORANGE} w-full disabled:opacity-60`}>
+                {t('renew.confirm', { months: renew.months })}
+              </button>
+              <button type="button" disabled={activate.isPending} onClick={() => { setRenew(null); activate.reset(); }} className={`min-h-11 w-full touch-manipulation rounded-2xl border-2 border-site-navy/20 px-4 font-display font-bold text-site-navy ${FOCUS}`}>
+                {t('renew.later')}
+              </button>
+            </div>
+          </div>
         ) : null}
         {context.isError ? <Notice tone="error">{errorText(context.error)}</Notice> : null}
         {needsTerms ? (
@@ -201,7 +228,7 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
         ) : null}
         <button
           type="submit"
-          disabled={!context.data || (needsTerms && !agreed) || activate.isPending}
+          disabled={!context.data || (needsTerms && !agreed) || activate.isPending || renew !== null}
           aria-busy={activate.isPending}
           className={`${BTN_ORANGE} w-full disabled:opacity-60`}
         >

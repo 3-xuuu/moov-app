@@ -368,6 +368,12 @@
       "terms": "Tôi đồng ý Điều khoản sử dụng và Chính sách bảo mật của {center} (phiên bản {version}).",
       "submit": "Kích hoạt",
       "doneTitle": "Mở khoá thành công!",
+      "renew": {
+        "title": "Em đã có khoá này rồi",
+        "text": "Khoá \"{course}\" của em còn học được đến {end}. Nếu dùng mã này, em được học thêm {months} tháng, đến {newEnd}. Mã chỉ bị dùng khi em bấm gia hạn.",
+        "confirm": "Gia hạn thêm {months} tháng",
+        "later": "Để sau, giữ mã lại"
+      },
       "doneRenewed": "Đã gia hạn khoá \"{course}\" tại {center}. Tiến độ cũ được giữ nguyên.",
       "done": "Bạn đã có khoá \"{course}\" tại {center}.",
       "until": "học đến {date}",

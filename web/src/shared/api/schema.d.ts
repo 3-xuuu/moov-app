@@ -4373,6 +4373,7 @@ export interface components {
         ActivateRequest: {
             code: string;
             acceptTerms?: boolean;
+            confirmRenew?: boolean;
         };
         Activated: {
             /** Format: uuid */

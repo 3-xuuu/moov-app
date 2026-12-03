@@ -368,6 +368,12 @@
       "terms": "I accept the Terms of Use and Privacy Policy of {center} (version {version}).",
       "submit": "Activate",
       "doneTitle": "Course unlocked!",
+      "renew": {
+        "title": "You already have this course",
+        "text": "Your course \"{course}\" is active until {end}. If you use this code you get {months} more months, until {newEnd}. The code is only used if you tap renew.",
+        "confirm": "Renew for {months} more months",
+        "later": "Not now, keep the code"
+      },
       "doneRenewed": "Renewed \"{course}\" at {center}. Your progress is kept.",
       "done": "You now have \"{course}\" at {center}.",
       "until": "until {date}",

@@ -365,7 +365,7 @@ Chủ dự án duyệt sau đợt 0 (hướng thiết kế) và sau mỗi đợt
 | 7, 8 | 3, 6 hoặc 12 tháng, mặc định 12 | Khi tạo lô, trung tâm chọn mốc tính hạn: từ lúc kích hoạt (mặc định) hoặc từ ngày cấp mã |
 | 9 | Mã chưa dùng không hết hạn | Mã giữ trạng thái AVAILABLE (với mốc "từ lúc kích hoạt") |
 | 10 | Huỷ mã chưa kích hoạt | Hoàn đủ credit. Mã đã kích hoạt không huỷ được |
-| 11 | Gia hạn | Học sinh nhập mã mới cùng khoá. Tiến độ cũ giữ nguyên |
+| 11 | Gia hạn | Học sinh nhập mã mới cùng khoá. Tiến độ cũ giữ nguyên. Khoá đang còn hạn thì hỏi xác nhận trước (mã chưa bị dùng cho tới khi em bấm gia hạn; chủ dự án chốt 3/12), khoá đã hết hạn thì kích hoạt lại luôn |
 | 12 | Mức nạp tối thiểu | Setting. Quá 30 ngày chưa nạp thì khoá nút "Tạo mã". Học sinh vẫn học |
 | 13 | Nạp credit | VNPAY (Việt Nam), PayPal (quốc tế), cộng credit tự động. Moov admin cộng tay được |
 | 14 | Giao mã cho phụ huynh | Email tự động hoặc thủ công, file Excel, PDF thẻ in có QR tự điền mã |

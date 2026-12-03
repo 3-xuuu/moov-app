@@ -437,7 +437,8 @@ class CodeDeliveryIT {
     void anActivatedCodeShowsExpiredOnceTheStudentsAccessHasEnded() throws Exception {
         StudentFixtures.Browser mai = students.login("student1@example.com", null);
         activate("a", mai, codeId(batchA, 1), true).andExpect(status().isOk());
-        activate("a", mai, codeId(batchA, 2), false).andExpect(status().isOk());
+        // Cùng khoá còn hạn: mã thứ hai là gia hạn, cần xác nhận.
+        activate("a", mai, codeId(batchA, 2), false, true).andExpect(status().isOk());
 
         getAs("a", teacherA, "/api/admin/code-batches/" + batchA).andExpect(jsonPath("$.counts.activated").value(2))
                 .andExpect(jsonPath("$.counts.expired").value(0)).andExpect(jsonPath("$.counts.available").value(3));
@@ -467,9 +468,13 @@ class CodeDeliveryIT {
     }
 
     private ResultActions activate(String suffix, StudentFixtures.Browser by, UUID codeId, boolean acceptTerms) throws Exception {
+        return activate(suffix, by, codeId, acceptTerms, false);
+    }
+
+    private ResultActions activate(String suffix, StudentFixtures.Browser by, UUID codeId, boolean acceptTerms, boolean confirmRenew) throws Exception {
         String code = jdbc.queryForObject("SELECT code FROM activation_codes WHERE id = ?", String.class, codeId);
         return mvc.perform(post("/api/student/activate").header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by.cookies())
-                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("code", code, "acceptTerms", acceptTerms))));
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("code", code, "acceptTerms", acceptTerms, "confirmRenew", confirmRenew))));
     }
 
     private static List<String> statuses(JsonNode result) {
