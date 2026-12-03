@@ -3,9 +3,7 @@ name: API
 on:
   pull_request:
     paths: ["api/**", ".github/workflows/api.yml"]
-  push:
-    branches: [main]
-    paths: ["api/**", ".github/workflows/api.yml"]
+  # Push main KHÔNG chạy workflow này riêng: deploy.yml (push main) gọi lại nó, để test không chạy hai lần.
   # deploy.yml gọi lại: test đỏ thì không build image.
   workflow_call:
 
@@ -14,8 +12,16 @@ permissions:
   contents: read
 
 jobs:
+  # Test chia nhóm theo package, chạy song song (build.gradle: -PtestGroup). `rest` là phần còn lại nên package mới không bị sót.
+  # Mỗi nhóm có Postgres nhúng riêng, không đụng nhau.
   test:
+    name: test (${{ matrix.group }})
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [content, learning, ai, rest]
     defaults:
       run:
         working-directory: api
@@ -27,9 +33,22 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       - run: chmod +x gradlew
-      - run: ./gradlew test --no-daemon
+      - run: ./gradlew test --no-daemon -PtestGroup=${{ matrix.group }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: api-test-results
+          name: api-test-results-${{ matrix.group }}
           path: api/build/reports/tests/test
+
+  # Một check duy nhất cho cả bộ test (dùng làm check bắt buộc của nhánh nếu cần).
+  tests:
+    name: test
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          if [ "${{ needs.test.result }}" != "success" ]; then
+            echo "Có nhóm test đỏ hoặc bị huỷ: ${{ needs.test.result }}"
+            exit 1
+          fi

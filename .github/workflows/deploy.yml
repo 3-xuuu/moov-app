@@ -1,10 +1,28 @@
 name: Deploy
 
-# Chạy tay (Actions → Deploy → Run workflow) cho tới khi VM chạy ổn.
-# Sau đó thêm `push: branches: [main]` để push main là deploy, giống moovpark-backend.
+# Push main (đụng api/, web/ hoặc infra/) tự chạy: test → build image → backup DB → deploy lên VM → kiểm tra sức khoẻ (hỏng thì tự quay về bản cũ).
+# Chạy tay: Actions → Deploy → Run workflow.
+#
+# Giờ cấm deploy (infra/README.md): 17h–22h giờ Việt Nam. Trong giờ đó push main vẫn chạy test nhưng KHÔNG build và KHÔNG deploy; deploy sau bằng
+# Run workflow (tick "force" nếu thật sự cần deploy trong giờ cấm). Lịch thi của trung tâm thì workflow không biết: kiểm tay trước khi push.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "api/**"
+      - "web/**"
+      - "infra/**"
+      - ".github/workflows/deploy.yml"
+      - ".github/workflows/api.yml"
+      - ".github/workflows/web.yml"
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Deploy cả khi đang trong giờ cấm 17h–22h (giờ Việt Nam)"
+        type: boolean
+        default: false
 
+# Hai lần push liên tiếp: lần sau chờ lần trước xong (không bao giờ deploy chồng nhau); GitHub chỉ giữ lần chờ mới nhất.
 concurrency:
   group: deploy
   cancel-in-progress: false
@@ -14,6 +32,25 @@ permissions:
   contents: read
 
 jobs:
+  # Giờ Việt Nam không có giờ mùa hè nên cố định UTC+7.
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      open: ${{ steps.window.outputs.open }}
+    steps:
+      - id: window
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          hour=$(TZ=Asia/Ho_Chi_Minh date +%H)
+          hour=$((10#$hour))
+          if [ "$FORCE" = "true" ] || [ "$hour" -lt 17 ] || [ "$hour" -ge 22 ]; then
+            echo "open=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "open=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Không deploy::Đang trong giờ cấm 17h–22h (giờ Việt Nam, bây giờ là ${hour}h). Test vẫn chạy. Deploy sau bằng Run workflow."
+          fi
+
   api:
     uses: ./.github/workflows/api.yml
 
@@ -21,8 +58,10 @@ jobs:
     uses: ./.github/workflows/web.yml
 
   build-and-push:
-    needs: [api, web]
+    needs: [gate, api, web]
+    if: needs.gate.outputs.open == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       matrix:
         include:
@@ -60,6 +99,7 @@ jobs:
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment: production
     steps:
       - uses: actions/checkout@v7
@@ -80,11 +120,22 @@ jobs:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
+          script_stop: true
           script: |
-            set -e
+            set -euo pipefail
             cd /home/moovpark/moov-app
+            NEW=${{ github.sha }}
+
+            # Bản đang chạy của từng service, để quay về nếu bản mới không lên. Có thể KHÁC nhau (deploy tay thường chỉ build service đổi), nên lấy riêng.
+            PREV_API=$(docker inspect moov-app-api --format '{{.Config.Image}}' | sed 's/.*://')
+            PREV_WEB=$(docker inspect moov-app-web --format '{{.Config.Image}}' | sed 's/.*://')
+            echo "Đang chạy: api=$PREV_API web=$PREV_WEB. Bản mới: $NEW."
+
+            # Backup DB trước khi api mới chạy Flyway (dump và kiểm tra, không tải lên GCS: cron hằng ngày lo phần đó). Lỗi backup thì KHÔNG deploy.
+            bash backup-db.sh --local-only
+
             # Tag theo sha: compose chắc chắn tạo lại container khi image đổi (tag :latest có thể bị cache).
-            export IMAGE_TAG=${{ github.sha }}
+            export IMAGE_TAG=$NEW
 
             docker compose pull api web caddy
             # db: chỉ tạo khi chưa có, không tạo lại khi cấu hình đổi.
@@ -95,17 +146,30 @@ jobs:
             docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile
 
             # Flyway chạy lúc api khởi động. Chờ tối đa 5 phút.
+            healthy=false
             for i in $(seq 1 30); do
               if docker compose exec -T api curl -fsS http://localhost:8080/api/health; then
                 echo
+                healthy=true
                 break
-              fi
-              if [ "$i" -eq 30 ]; then
-                docker compose logs --tail 150 api
-                exit 1
               fi
               sleep 10
             done
 
+            if [ "$healthy" != "true" ]; then
+              echo "::error::Bản $NEW không lên sau 5 phút. Quay về api=$PREV_API web=$PREV_WEB."
+              docker compose logs --tail 150 api || true
+              # Chỉ api và web quay về (caddy không phụ thuộc mã ứng dụng). Migration Flyway đã chạy KHÔNG tự hoàn lại:
+              # bản cũ phải chạy được với schema mới (migration chỉ thêm), nếu không phải khôi phục DB từ backup (infra/README.md).
+              IMAGE_TAG=$PREV_API docker compose up -d --no-deps api
+              IMAGE_TAG=$PREV_WEB docker compose up -d --no-deps web
+              exit 1
+            fi
+
+            # Dọn image api và web cũ, giữ bản mới, các bản đang quay về được và :latest. Ổ đĩa VM nhỏ.
+            docker images --format '{{.Repository}}:{{.Tag}}' \
+              | grep -E '/moov-app-(api|web):' \
+              | grep -vE ":(latest|$NEW|$PREV_API|$PREV_WEB)$" \
+              | xargs -r docker rmi || true
             docker image prune -f
             docker compose ps

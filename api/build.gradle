@@ -66,8 +66,22 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// CI chia test thành nhóm chạy song song (.github/workflows/api.yml): `./gradlew test -PtestGroup=content|learning|ai|rest`.
+// `rest` là mọi thứ ngoài ba nhóm đầu (gồm ModularityTests, ApplicationIT), nên thêm package test mới không làm mất test. Không đặt -PtestGroup thì chạy tất cả.
+def testGroups = ['content', 'learning', 'ai']
+
 tasks.named('test') {
     useJUnitPlatform()
+    def group = project.findProperty('testGroup')
+    if (group != null) {
+        if (group == 'rest') {
+            testGroups.each { exclude "com/moovpark/moovapp/${it}/**" }
+        } else if (testGroups.contains(group)) {
+            include "com/moovpark/moovapp/${group}/**"
+        } else {
+            throw new GradleException("testGroup phải là một trong ${testGroups} hoặc rest, nhận được: ${group}")
+        }
+    }
 }
 
 // bootRun là chạy ở máy dev, nên bật profile dev (application-dev.yml).

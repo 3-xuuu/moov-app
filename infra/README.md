@@ -94,6 +94,16 @@ Trung tâm có thể cho học sinh vào app bằng tên miền của họ (ví 
 
 **Khi gỡ lỗi:** tên miền không vào được thì kiểm theo thứ tự: trạng thái ở màn Thương hiệu (Đang chạy?), `dig +short <tên miền>` ra IP VM?, `docker compose logs caddy | grep <tên miền>` (lỗi cấp chứng chỉ, `ask` trả gì), rồi `docker compose logs web` (proxy.ts hỏi api host này là của ai).
 
+## Deploy tự động
+
+Push `main` đụng `api/`, `web/` hay `infra/` chạy `.github/workflows/deploy.yml`: test (api chia 4 nhóm song song: `content`, `learning`, `ai`, `rest`; web: lint, typecheck, i18n, build) → build 3 image đẩy lên Docker Hub (`:<sha>` và `:latest`) → chép `docker-compose.yml`, `Caddyfile`, `backup-db.sh` lên VM → `backup-db.sh --local-only` (lỗi thì dừng, không deploy) → `docker compose up` → reload Caddy → chờ `/api/health` tối đa 5 phút. Không lên thì tự đưa api và web về tag đang chạy trước đó (migration Flyway đã chạy không tự hoàn lại: khôi phục DB từ backup nếu bản cũ không chạy được với schema mới). Xong thì xoá image api, web cũ, giữ bản mới và các bản quay về được.
+
+- Giờ cấm 17h–22h (giờ Việt Nam): push main vẫn chạy test nhưng KHÔNG build, KHÔNG deploy. Deploy sau bằng Actions → Deploy → Run workflow (tick `force` nếu bắt buộc deploy trong giờ cấm). Lịch thi của trung tâm workflow không biết: tự kiểm trước khi push.
+- Chạy tay cũng dùng `Run workflow` (cùng các bước trên).
+- Chỉ push docs hay file ngoài `api/`, `web/`, `infra/` thì không chạy gì. Chạy test nhóm riêng ở máy: `cd api && ./gradlew test -PtestGroup=ai` (`rest` là phần còn lại ngoài `content`, `learning`, `ai`).
+- Hết quota Actions thì deploy tay (build ở máy, `docker save` qua ssh); các bước giống file workflow.
+- Secret cần có: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `SERVER_HOST`, `SERVER_USER`, `SERVER_SSH_KEY`. Đổi VM thì đổi `SERVER_HOST` và `SERVER_SSH_KEY`.
+
 ## Kiểm tra sau deploy
 
 ```bash
