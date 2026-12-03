@@ -33,7 +33,7 @@
     "katex": "^0.19.1",
     "next": "16.4.6",
     "next-intl": "^4.16.1",
-    "pyodide": "0.29.3",
+    "pyodide": "314.0.8",
     "qrcode": "1.5.4",
     "quickjs-emscripten": "0.32.0",
     "react": "19.3.1",
