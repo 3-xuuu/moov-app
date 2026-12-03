@@ -36,7 +36,7 @@ Bạn khắt khe với code sạch, bảo mật (thanh toán, dữ liệu của 
 | `api/` | Spring Boot 3.4, Java 21, Gradle, Flyway, JPA, Postgres 16. Package `com.moovpark.moovapp` |
 | `web/` | Next.js 16 App Router, React 19, Tailwind 4, next-intl (vi, en) |
 | `infra/` | Docker Compose prod và dev, Caddyfile, hướng dẫn dựng VM (`infra/README.md`) |
-| `.github/workflows/` | `api.yml` (test chia 4 nhóm song song) và `web.yml` chạy khi có PR; push main chạy `deploy.yml`, nó gọi lại hai file đó rồi build image và deploy lên VM (mục "Deploy tự động" của `infra/README.md`) |
+| `.github/workflows/` | `api.yml` (test chia 6 nhóm song song) và `web.yml` chạy khi có PR; push main chạy `deploy.yml`, nó gọi lại hai file đó rồi build image và deploy lên VM (mục "Deploy tự động" của `infra/README.md`) |
 
 Định tuyến theo host (plan mục 4.4). `web/src/proxy.ts` viết lại đường dẫn:
 
