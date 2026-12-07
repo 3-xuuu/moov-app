@@ -46,7 +46,7 @@ export type DirectoryQuery = { q?: string; region?: string; subject?: string; pa
  * là `X-Client-IP` (Caddy ghi đè, không giả mạo được). Web chạy sau proxy khác (ví dụ Vercel) thì lấy `X-Real-IP`, rồi địa
  * chỉ cuối của `X-Forwarded-For` (địa chỉ do proxy gần nhất ghi). Không có header nào thì null: api tính theo IP của web.
  */
-function clientIpOf(h: Headers): string | null {
+export function clientIpOf(h: Headers): string | null {
   const forwarded = h.get('x-forwarded-for')?.split(',').pop()?.trim();
   const ip = h.get('x-client-ip') ?? h.get('x-real-ip') ?? forwarded ?? null;
   return ip && /^[0-9a-fA-F:.]{3,45}$/.test(ip) ? ip : null;

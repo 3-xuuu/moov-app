@@ -58,7 +58,12 @@ class AppPublicationController {
         return service.get(student.requireId(), centerId(), courseId, activityId);
     }
 
-    @PutMapping("/courses/{courseId}/activities/{activityId}/publication")
+    /**
+     * Hai đường vào một việc. Cookie phiên phụ huynh `moov_pm` có Path `/api/student/parent` (chỉ đi kèm request tới đó, để không rò sang endpoint khác), nên
+     * xuất bản LINK, việc cần cổng phụ huynh, PHẢI đi qua đường `/parent/...` thì trình duyệt mới gửi cookie; đường thường dùng cho SELF. Gọi LINK ở đường thường
+     * không bao giờ mang cookie nên luôn 403 `PARENT_LOCKED` (an toàn, chỉ là không dùng được). Cùng cách với `/api/student/parent/ai-credit/orders`.
+     */
+    @PutMapping({"/courses/{courseId}/activities/{activityId}/publication", "/parent/courses/{courseId}/activities/{activityId}/publication"})
     AppPublicationService.AppPublicationView publish(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId, @Valid @RequestBody AppPublishRequest body) {
         UUID studentId = student.requireId();
         if (AppPublicationService.LINK.equals(body.visibility())) {
@@ -94,7 +99,23 @@ class AppPublicationController {
      * Phát file dữ liệu người dùng cùng origin. Trả {@link StreamingResponseBody} (luồng đọc một lần), KHÔNG phải {@code InputStreamResource}: Spring xử lý header {@code Range} của resource bằng cách
      * đọc luồng hai lần và làm hỏng phản hồi của Safari (luôn gửi {@code Range} cho thẻ audio). Máy khách tải file bằng fetch rồi dùng blob, nên không cần 206. {@code nosniff} và {@code sandbox} như {@code LocalMediaController}; LINK cache lâu (id media không đổi nội dung), SELF chỉ cache riêng. */
     static ResponseEntity<StreamingResponseBody> stream(AppPublicationService.AppMedia media) {
-        CacheControl cache = media.shareable() ? CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable() : CacheControl.maxAge(Duration.ofHours(1)).cachePrivate();
+        // Cả hai đều chỉ cache riêng và ngắn: link bị gỡ hay công tắc khẩn tắt LINK phải có hiệu lực trong vài phút, không để trình duyệt hay proxy giữ file tới một năm.
+        // (App LINK chạy offline nhờ service worker của web giữ file, không nhờ cache HTTP.)
+        CacheControl cache = media.shareable() ? CacheControl.maxAge(Duration.ofMinutes(5)).cachePrivate() : CacheControl.maxAge(Duration.ofHours(1)).cachePrivate();
+        try {
+            return response(media, cache);
+        } catch (RuntimeException e) {
+            // Luồng đã mở ở service: dựng phản hồi lỗi (loại file hỏng...) thì đóng luôn, không để rò mô tả file.
+            try {
+                media.stream().close();
+            } catch (java.io.IOException ignored) {
+                // đã lỗi sẵn
+            }
+            throw e;
+        }
+    }
+
+    private static ResponseEntity<StreamingResponseBody> response(AppPublicationService.AppMedia media, CacheControl cache) {
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(media.contentType())).contentLength(media.sizeBytes()).cacheControl(cache)
                 .header("Accept-Ranges", "none").header("X-Content-Type-Options", "nosniff").header("Content-Security-Policy", "sandbox; default-src 'none'")
                 .body(out -> {

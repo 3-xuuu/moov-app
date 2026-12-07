@@ -299,7 +299,7 @@ class AppPublicationIT {
         assertThat(run).doesNotContain("signature").doesNotContain("Signature").doesNotContain("expires").doesNotContain("app-pub-in");
         mvc.perform(get("/api/public/apps/" + token + "/media/" + mediaIn).header("X-Forwarded-Host", host("a"))).andExpect(status().isOk()).andExpect(content().bytes("PNG-app-pub-in".getBytes(StandardCharsets.UTF_8)))
                 .andExpect(header().string("Content-Type", "image/png")).andExpect(header().string("X-Content-Type-Options", "nosniff")).andExpect(header().string("Content-Security-Policy", "sandbox; default-src 'none'"))
-                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("immutable")));
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("max-age=300")));
         // Safari luôn gửi Range cho thẻ audio: không được 500 hay cắt cụt, trả nguyên file.
         mvc.perform(get("/api/public/apps/" + token + "/media/" + mediaIn).header("X-Forwarded-Host", host("a")).header("Range", "bytes=0-1")).andExpect(status().isOk())
                 .andExpect(content().bytes("PNG-app-pub-in".getBytes(StandardCharsets.UTF_8))).andExpect(header().string("Accept-Ranges", "none"));
@@ -402,7 +402,9 @@ class AppPublicationIT {
     }
 
     private ResultActions publish(StudentFixtures.Browser by, String suffix, String visibility, String name, String icon, Cookie[] cookies) throws Exception {
-        return mvc.perform(put(pubUrl()).header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(cookies).contentType(MediaType.APPLICATION_JSON)
+        // LINK đi đường `/parent/...` như trình duyệt (cookie `moov_pm` chỉ đi kèm request tới /api/student/parent); MockMvc gửi cookie ở mọi đường nên test này chỉ kiểm đường đó có mặt.
+        String url = "LINK".equals(visibility) ? pubUrl().replace("/api/student/", "/api/student/parent/") : pubUrl();
+        return mvc.perform(put(url).header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(cookies).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(Map.of("visibility", visibility, "name", name, "icon", icon))));
     }
 

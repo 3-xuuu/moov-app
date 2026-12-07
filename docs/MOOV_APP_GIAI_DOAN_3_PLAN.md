@@ -124,7 +124,7 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
 | D4 | Lưu trữ, khôi phục và xoá hẳn khoá của trung tâm (V85, chỉ chủ trung tâm): khoá lưu trữ ẩn khỏi danh sách và form tạo lô mã, không sửa được, mã đã phát vẫn kích hoạt được; xoá hẳn chỉ cho khoá chưa từng xuất bản và chưa có lô mã | Xong 3/12 (api, web, e2e), chưa qua review riêng |
 | S0 | Nhóm 9: chạy thử TurboWarp trong iframe sandbox (cổng chặn trước S1) | Chưa làm |
 | E1 | Nhóm 9: api cài app của em (Xưởng App) lên điện thoại: `app_publications` (V86), SELF và LINK, link công khai, media, giáo viên gỡ | Xong 7/12 (api, test), đã review và sửa, đã commit (chưa push) |
-| E2 | Nhóm 9: giao diện cài app của em (hộp xuất bản, trang `/my-apps/<token>`, manifest, service worker) | Chưa làm |
+| E2 | Nhóm 9: giao diện cài app của em (hộp xuất bản, trang `/my-apps/<token>`, manifest, service worker) | Xong 7/12 (web, e2e `app-publish.spec.ts` xanh, ca offline chạy trên bản production), đã review và sửa, đã commit (chưa push). Lộ và sửa lỗi E1: cookie `moov_pm` có Path `/api/student/parent` nên xuất bản LINK đi đường `/api/student/parent/courses/...`. Chưa thử tay trên iPhone và Android thật |
 | W1–W4 | Nhóm 9: thế giới riêng của trung tâm (chép từ 8 thế giới mẫu) | Chưa làm |
 | S1–S4 | Nhóm 9: Sân khấu Khối (`BLOCK_STAGE`, trình soạn TurboWarp tự host) | Chưa làm |
 | B29, U21 | Giao diện FR, JA, KO | Chưa làm |

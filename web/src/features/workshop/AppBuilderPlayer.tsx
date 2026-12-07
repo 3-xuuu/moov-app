@@ -10,6 +10,7 @@ import { ApiError, api } from '@/shared/api/http';
 import type { BlockLabels } from './blocks';
 import { Designer } from './Designer';
 import { checkBlocks, countBlocks, typeOf, type Project } from './model';
+import { PublishDialog } from './publish/PublishDialog';
 import { RunnerView } from './RunnerView';
 
 const BlocksWorkspace = dynamic(() => import('./BlocksWorkspace'), { ssr: false, loading: () => <div className="h-[420px] animate-pulse rounded-[var(--radius-card)] bg-raised motion-reduce:animate-none" /> });
@@ -68,6 +69,7 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
   const [info, setInfo] = useState({ loose: 0, holes: 0 });
   const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);
+  const [publishOpen, setPublishOpen] = useState(false);
   const version = useRef(0);
   const latest = useRef<Project | null>(null);
   const timer = useRef<number | null>(null);
@@ -184,6 +186,14 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
     }
   }
 
+  /** Lưu dự án trước khi xuất bản (api chỉ xuất bản dự án đã lưu): không xuất bản được bản cũ khi lưu lỗi hay lệch version. */
+  async function prepareToPublish() {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    await flushRef.current();
+    if (conflict.current) throw new ApiError(409, 'PROJECT_VERSION_CONFLICT', '');
+    if (dirty.current || saving.current) throw new ApiError(0, 'SAVE_FAILED', '');
+  }
+
   if (loadError) return <p role="alert" className="text-negative">{t('loadFailed')}</p>;
   if (!project) return <div className="h-64 animate-pulse rounded-[var(--radius-card)] bg-raised motion-reduce:animate-none" aria-busy="true" />;
 
@@ -274,6 +284,16 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
             </p>
           ) : null}
           {codeError ? <p role="alert" className="mt-2 text-negative">{codeError}</p> : null}
+        </section>
+      ) : null}
+
+      {online && courseId && activityId ? (
+        <section aria-label={t('publish.section')} className="rounded-lg border border-control bg-surface p-3 text-sm">
+          <p className="mb-2 text-muted">{t('publish.intro')}</p>
+          <button type="button" onClick={() => setPublishOpen(true)} className="min-h-10 rounded-lg border border-control px-3 font-medium hover:bg-raised">
+            {t('publish.open')}
+          </button>
+          {publishOpen ? <PublishDialog courseId={courseId} activityId={activityId} defaultName={t('publish.defaultName')} prepare={prepareToPublish} onClose={() => setPublishOpen(false)} /> : null}
         </section>
       ) : null}
     </div>
