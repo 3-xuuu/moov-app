@@ -20,6 +20,8 @@ export type AiJob = {
   drafts: AiDraft[];
   failed: AiFailure[];
   errorCode: string | null;
+  /** Giờ api nhận job (ISO); đồng hồ "đã chạy" tính từ đây. */
+  createdAt?: string;
 };
 
 /** Loại bài AI sinh được (api `StudioJobService.TYPES`, 13 trong 14 dạng: SPEAKING chờ máy chấm phát âm); khớp `activityType` trong messages. */

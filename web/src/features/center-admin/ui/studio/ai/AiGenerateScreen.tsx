@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
+import { GenerateWait } from './GenerateWait';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
@@ -370,7 +371,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
           </div>
 
           {!jobId && !start.isPending ? <p className="mt-3 rounded-[var(--radius-card)] border border-dashed border-control p-6 text-sm text-muted">{t('review.empty')}</p> : null}
-          {running ? <Notice tone="info">{t('review.running')}</Notice> : null}
+          {running ? <GenerateWait job={job.data?.lessonId === lessonId ? job.data : undefined} requested={total} /> : null}
           {job.isError && !job.data ? (
             <div className="mt-3">
               <Notice tone="error">{errorText(job.error)}</Notice>

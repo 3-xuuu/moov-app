@@ -10,6 +10,7 @@ import { StatusPill } from '@/shared/ui/StatusPill';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { cancelAiJob, useApplyCourse, useCancelJob, type CourseJob, type JobItem } from './aiCourse';
+import { clock, Spinner, useElapsed, useEtaSeconds } from './aiWait';
 
 const TONE = { PENDING: 'neutral', DONE: 'positive', KEPT: 'accent', FAILED: 'negative' } as const;
 
@@ -31,6 +32,14 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
   const kept = job.items.filter((item) => item.status === 'KEPT').length;
   const failure = job.status === 'FAILED' ? (job.errorCode ?? 'FAILED') : null;
   const stop = useCancelJob(job.id);
+  const seconds = useElapsed(job.createdAt, running);
+  // Ước tính chỉ tính mục tốn thời gian AI: mục giữ nguyên (KEPT) api đánh dấu ngay, không gọi AI.
+  const processed = job.items.filter((item) => item.status === 'DONE' || item.status === 'FAILED').length;
+  const remaining = job.items.filter((item) => item.status === 'PENDING').length;
+  const left = useEtaSeconds(processed, remaining, running);
+  // Dịch khoá làm phần tên khoá, chương, bài học TRƯỚC các bài: lúc đó chưa có bài nào xong nhưng AI đang chạy, nên hiện riêng để thanh không trông như đứng yên.
+  const namesPhase = kind === 'TRANSLATE' && job.titles > 0 && job.titlesDone < job.titles && job.items.every((item) => item.status === 'PENDING');
+  const firstPending = job.items.find((item) => item.status === 'PENDING')?.index;
   // AI đang chạy thì không được rời trang: hỏi lại, và rời thì dừng job (không để AI chạy tiếp tốn tiền mà không ai nhận kết quả).
   useLeaveGuard(running, tLeave('warning'), () => cancelAiJob(job.id));
 
@@ -47,7 +56,10 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
         <span className="block text-xs text-muted">{tType.has(item.type) ? tType(item.type) : item.type}</span>
         {item.errorCode ? <span className="mt-0.5 block text-xs text-negative">{tJob.has(item.errorCode) ? tJob(item.errorCode) : tJob('FAILED')}</span> : null}
       </span>
-      <StatusPill tone={TONE[item.status]}>{t(item.status === 'DONE' ? `item.DONE.${kind}` : `item.${item.status}`)}</StatusPill>
+      <span className="flex flex-none items-center gap-2">
+        {running && item.index === firstPending ? <Spinner size="sm" /> : null}
+        <StatusPill tone={TONE[item.status]}>{t(item.status === 'DONE' ? `item.DONE.${kind}` : `item.${item.status}`)}</StatusPill>
+      </span>
     </li>
   );
 
@@ -55,11 +67,20 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
     <div className="flex flex-col gap-4" aria-live="polite">
       {running ? (
         <div className="rounded-[var(--radius-card)] bg-accent-soft px-4 py-3 text-accent-ink">
-          <p className="text-sm font-medium">{t(`running.${kind}`, { done: job.done, total: job.total })}</p>
+          <div className="flex items-center gap-3">
+            <Spinner />
+            <p className="min-w-0 text-sm font-medium">{t(`running.${kind}`, { done: job.done, total: job.total })}</p>
+          </div>
           <div className="mt-2">
             <ProgressBar done={job.done} total={job.total} label={t('progress')} trackClass="h-2 bg-surface" />
           </div>
-          <p className="mt-2 text-xs">{t('stay')}</p>
+          {namesPhase ? <p className="mt-2 text-xs">{t('namesPhase', { done: job.titlesDone, total: job.titles })}</p> : null}
+          {/* aria-hidden: đồng hồ đổi mỗi giây, không để trình đọc màn hình đọc theo (vùng đọc là cả khối này). */}
+          <p aria-hidden="true" className="mt-2 text-xs tabular-nums">
+            {t('elapsed', { time: clock(seconds) })}
+            {left != null ? ` · ${t('left', { time: clock(left) })}` : ''}
+          </p>
+          <p className="mt-1 text-xs">{t('stay')}</p>
           <div className="mt-3">
             <Button pending={stop.isPending} onClick={() => stop.mutate()}>
               {t('stop')}

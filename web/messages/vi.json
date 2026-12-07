@@ -4263,6 +4263,12 @@
         "title": "3. Duyệt đề xuất",
         "empty": "Bài AI soạn sẽ hiện ở đây để bạn chọn. Chưa có bài nào được thêm vào bài học cho tới khi bạn bấm Lưu.",
         "running": "AI đang soạn bài, thường mất 30 giây tới vài phút. Bạn có thể ở lại trang này.",
+        "runningTitle": "AI đang soạn bài",
+        "runningCount": "Đã soạn {done}/{total} bài",
+        "progress": "Tiến độ soạn bài",
+        "elapsed": "Đã chạy {time}",
+        "left": "còn khoảng {time} (ước tính)",
+        "waitingItem": "Đang soạn…",
         "chosen": "{n}/{total} đã chọn",
         "selectAll": "Chọn tất cả",
         "clearAll": "Bỏ chọn tất cả",
@@ -4405,6 +4411,9 @@
       },
       "job": {
         "progress": "Tiến độ của AI",
+        "elapsed": "Đã chạy {time}",
+        "left": "còn khoảng {time} (ước tính)",
+        "namesPhase": "Đang dịch tên khoá, chương, bài học trước: {done}/{total}.",
         "stay": "Thường mất vài phút. Bạn có thể ở lại trang này hoặc quay lại sau bằng đường dẫn của trang.",
         "running": {
           "COURSE": "AI đang soạn bài tập: {done}/{total}",

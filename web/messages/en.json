@@ -4263,6 +4263,12 @@
         "title": "3. Review suggestions",
         "empty": "Activities drafted by AI appear here for you to pick. Nothing is added to the lesson until you press Save.",
         "running": "AI is drafting, usually 30 seconds to a few minutes. You can stay on this page.",
+        "runningTitle": "AI is drafting activities",
+        "runningCount": "{done}/{total} drafted",
+        "progress": "Drafting progress",
+        "elapsed": "Running for {time}",
+        "left": "about {time} left (estimate)",
+        "waitingItem": "Drafting…",
         "chosen": "{n}/{total} selected",
         "selectAll": "Select all",
         "clearAll": "Clear selection",
@@ -4405,6 +4411,9 @@
       },
       "job": {
         "progress": "AI progress",
+        "elapsed": "Running for {time}",
+        "left": "about {time} left (estimate)",
+        "namesPhase": "Translating the course, chapter and lesson names first: {done}/{total}.",
         "stay": "This usually takes a few minutes. You can stay on this page or come back later with the page link.",
         "running": {
           "COURSE": "The AI is writing activities: {done}/{total}",

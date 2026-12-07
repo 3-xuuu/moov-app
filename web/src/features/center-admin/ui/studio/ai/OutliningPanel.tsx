@@ -6,14 +6,13 @@ import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useCancelJob } from './aiCourse';
+import { clock, Spinner } from './aiWait';
 
 /** Mốc (giây) bắt đầu từng bước. Chỉ là ước lượng để người dùng hình dung, api không báo bước thật của AI. */
 const STEP_STARTS = [0, 8, 25, 45] as const;
 const STEPS = ['read', 'plan', 'types', 'review'] as const;
 /** Quá mốc này thì báo "lâu hơn thường lệ" và gợi ý dừng. */
 const SLOW_AFTER = 120;
-
-const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 /** Nút Dừng: gọi api dừng job và CHỈ khi api nhận thì mới báo cho màn hình quay về form; lỗi mạng thì giữ nguyên màn chờ và báo lỗi (job vẫn chạy, còn đường dẫn `?job=`). */
 function StopButton({ jobId, onStopped }: { jobId: string; onStopped: () => void }) {
@@ -75,7 +74,7 @@ export function OutliningPanel({ jobId, lessons, activities, onStopped }: { jobI
     <div aria-busy="true" className="flex flex-col gap-4">
       <div className="rounded-[var(--radius-card)] bg-accent-soft px-4 py-4 text-accent-ink">
         <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="size-6 shrink-0 rounded-full border-[3px] border-accent/30 border-t-accent motion-safe:animate-spin" />
+          <Spinner size="lg" />
           <div className="min-w-0">
             <p role="status" className="text-base font-semibold">{uploading ? t('uploading') : t('title')}</p>
             <p className="text-sm tabular-nums">{t('elapsed', { time: clock(seconds) })}</p>

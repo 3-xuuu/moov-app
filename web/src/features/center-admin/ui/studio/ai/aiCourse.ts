@@ -40,6 +40,8 @@ export type CourseJob = {
   /** Khoá nháp đã tạo bằng `apply`; null nếu chưa. */
   courseId: string | null;
   errorCode: string | null;
+  /** Giờ api nhận job (ISO); đồng hồ "đã chạy" tính từ đây. */
+  createdAt?: string;
 };
 export type AppliedCourse = { courseId: string; activities: number; skipped: number; titles: number };
 
