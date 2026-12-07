@@ -1057,6 +1057,7 @@
       "stageLeft": "Let's go! {count} lessons left in this stage.",
       "stageLastOne": "Last lesson of the stage, you got this!",
       "rooms": {
+        "fallbackName": "Room {n}",
         "names": {
           "gate": "Castle gate",
           "courtyard": "Courtyard",

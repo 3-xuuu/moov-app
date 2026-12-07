@@ -24,12 +24,16 @@ export type SceneObject = { id: string; src: string; x: number; y: number; w: nu
 
 export type RoomSpec = {
   id: string;
+  /** Tên phòng do trung tâm đặt (thế giới riêng). Không có thì tên theo `id` ở i18n `student.map.rooms.names` (8 thế giới Moov). */
+  name?: string;
   /** Nền chuyển màu (CSS `background`) của phòng. */
   sky: string;
-  /** Ảnh phòng thật (ảnh AI do chủ dự án duyệt): bản 720×1080 và bản `-sm` 360×540 trong `public/site/rooms/<thế giới>/`. Có thì thay cho `image`, và đồ vật trang trí tạm bị ẩn (chỉ còn đồ vật giấu món sưu tầm). */
+  /** Ảnh phòng thật: bản 720×1080 và bản `-sm` 360×540 (ảnh AI của Moov trong `public/site/rooms/<thế giới>/`, hay ảnh trung tâm tải lên). Không có thì chỉ còn nền màu. */
   art?: { src: string; srcSm: string };
-  /** Lát ảnh bản đồ phủ lên nền chuyển màu, dùng TẠM khi phòng chưa có `art`: `src` trong `public/site`, `position` là `background-position`. Tải khi phòng gần màn hình. */
-  image?: { src: string; position: string; size: string };
+  /**
+   * Đồ vật trang trí hiện cả khi phòng có ảnh. Mẫu Moov: false (ảnh AI đã có sẵn đồ trang trí, chỉ đồ vật giấu món sưu tầm được vẽ); thế giới riêng: true (đồ vật là hình dán do trung tâm đặt lên ảnh).
+   */
+  stickers?: boolean;
   objects: readonly SceneObject[];
   /** Chỗ đặt bài (từ dưới lên), tối đa {@link SLOTS_PER_ROOM}. */
   slots: readonly (readonly [number, number])[];
@@ -44,7 +48,7 @@ export type Scene = { rooms: readonly RoomSpec[] };
  * `WorldTemplatesTest` kiểm hai bản giống từng byte). Trong file, ảnh là tham chiếu (`{moov: "castle/gate"}` là `/site/rooms/castle/gate.webp` và bản `-sm`; đồ vật `{moov: "icon-star"}` là
  * `/site/icon-star.webp`) và nền là 3 màu; {@link fromTemplate} đổi sang {@link RoomSpec}.
  *
- * Khác bản TS cũ: nền chuyển màu luôn dừng ở 55% (hai phòng Lâu Đài từng là 60%: chỉ thấy lúc ảnh phòng chưa tải), và bỏ lát ảnh bản đồ `image` tạm của Lâu Đài (bị `art` thay thế từ C7, không còn phòng nào dùng).
+ * Khác bản TS cũ: nền chuyển màu luôn dừng ở 55% (hai phòng Lâu Đài từng là 60%: chỉ thấy lúc ảnh phòng chưa tải), và bỏ lát ảnh bản đồ `image` tạm của Lâu Đài (bị `art` thay thế từ C7, không còn phòng nào dùng; W2 gỡ luôn trường này).
  */
 type TemplateObject = { id: string; art: { moov: string }; x: number; y: number; w: number; motion: Motion; collectible?: string };
 type TemplateRoom = {
@@ -57,13 +61,16 @@ type TemplateRoom = {
 };
 type Template = { rooms: readonly TemplateRoom[] };
 
+/** Nền chuyển màu của phòng từ 3 màu `#rrggbb` (dừng ở 55%, như mọi mẫu). */
+export const skyCss = (sky: readonly string[]): string => `linear-gradient(180deg,${sky[0]} 0%,${sky[1]} 55%,${sky[2]} 100%)`;
+
 const point = (value: readonly number[]): readonly [number, number] => [value[0], value[1]];
 
 function fromTemplate(template: Template): Scene {
   return {
     rooms: template.rooms.map((room) => ({
       id: room.id,
-      sky: `linear-gradient(180deg,${room.sky[0]} 0%,${room.sky[1]} 55%,${room.sky[2]} 100%)`,
+      sky: skyCss(room.sky),
       art: { src: `/site/rooms/${room.art.moov}.webp`, srcSm: `/site/rooms/${room.art.moov}-sm.webp` },
       objects: room.objects.map((object) => ({
         id: object.id,

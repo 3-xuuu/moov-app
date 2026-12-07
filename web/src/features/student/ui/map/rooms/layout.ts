@@ -1,5 +1,4 @@
 import type { MapLesson } from '../model';
-import { SLOTS_PER_ROOM } from './scenes';
 
 /** Một phòng (hay một đoạn nối thêm của phòng) trên đường cuộn: các bài của một đoạn chặng. */
 export type Placement = {
@@ -36,12 +35,15 @@ export function chunk<T>(items: readonly T[], size: number): T[][] {
   return out;
 }
 
-/** Xếp các chặng vào phòng: mỗi chặng một phòng, chặng quá {@link SLOTS_PER_ROOM} bài thì nối thêm đoạn. Thứ tự là thứ tự đi: phần tử đầu là cổng. */
-export function placeLessons(modules: readonly MapLesson[][], roomCount: number): Placement[] {
+/**
+ * Xếp các chặng vào phòng: mỗi chặng một phòng, chặng quá số chỗ của phòng đó thì nối thêm đoạn. `slotsPerRoom[i]` là số chỗ đặt bài của phòng `i` (thế giới riêng mỗi phòng 1 đến 6 chỗ; mẫu Moov
+ * luôn 6). Thứ tự là thứ tự đi: phần tử đầu là cổng.
+ */
+export function placeLessons(modules: readonly MapLesson[][], slotsPerRoom: readonly number[]): Placement[] {
   const out: Placement[] = [];
   modules.forEach((group, ordinal) => {
-    const roomIndex = roomIndexFor(ordinal, modules.length, roomCount);
-    const parts = chunk(group, SLOTS_PER_ROOM);
+    const roomIndex = roomIndexFor(ordinal, modules.length, slotsPerRoom.length);
+    const parts = chunk(group, Math.max(1, slotsPerRoom[roomIndex]));
     parts.forEach((lessons, segment) => {
       out.push({
         key: `${group[0].module.id ?? ordinal}-${segment}`,

@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { resetRateLimits } from './devDb';
+import { attachPublishedWorld, resetRateLimits } from './devDb';
 import { studentWithCourse } from './studentFlow';
 import { chunk, placeLessons, roomIndexFor } from '../src/features/student/ui/map/rooms/layout';
 import { SCENES } from '../src/features/student/ui/map/rooms/scenes';
@@ -28,7 +28,7 @@ test('chặng hơn 6 bài thì nối thêm đoạn; chỉ đoạn cuối có rư
   expect(chunk([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], 6).map((part) => part.length)).toEqual([6, 6, 1]);
   const lesson = (n: number, moduleIndex: number) => ({ lesson: { id: `l${n}` }, module: { id: `m${moduleIndex}` }, moduleIndex, number: n }) as never;
   const modules = [[1, 2, 3, 4, 5, 6, 7].map((n) => lesson(n, 0)), [8, 9].map((n) => lesson(n, 1))];
-  const placements = placeLessons(modules, 8);
+  const placements = placeLessons(modules, Array(8).fill(6));
   expect(placements.map((p) => [p.roomIndex, p.segment, p.lessons.length, p.endOfModule, p.finale])).toEqual([
     [0, 0, 6, false, false],
     [0, 1, 1, true, false],
@@ -135,4 +135,36 @@ test('thế giới khác Lâu Đài cũng dùng bản đồ phòng của chính 
   const path = student.getByRole('list', { name: 'Đường học' });
   await expect(path.getByRole('listitem', { name: 'Bìa rừng' })).toBeVisible();
   await expect(path.getByRole('listitem', { name: 'Cổng lâu đài' })).toHaveCount(0);
+});
+
+test('thế giới riêng của trung tâm dùng bản đồ phòng ở mọi khổ màn hình, tên phòng và số chỗ theo cảnh của trung tâm', async ({ page, browser }) => {
+  // 2 chặng: chặng đầu vào phòng 1 (2 chỗ, tên riêng), chặng cuối vào phòng 2 (3 chỗ, không tên nên gọi theo số).
+  const { center, student, home, courseId } = await studentWithCourse(page, browser, 1, false, false, false, false, false, false, false, 'castle', 1);
+  const room = (id: string, art: string, slots: number[][], name?: string) => ({
+    id,
+    ...(name ? { name } : {}),
+    art: { moov: art },
+    sky: ['#9fd8ff', '#e6f4ff', '#9bd27a'],
+    objects: [{ id: 'hinh-dan', art: { moov: 'icon-star' }, x: 40, y: 120, w: 48, motion: 'none' }],
+    slots,
+    chest: [180, 90],
+  });
+  attachPublishedWorld(center.slug, courseId, 'castle', 'Lâu đài của lớp', {
+    rooms: [room('p1', 'castle/gate', [[96, 462], [250, 400]], 'Phòng Sao'), room('p2', 'castle/courtyard', [[96, 462], [250, 400], [120, 330]])],
+  });
+  // Xuất bản lại khoá để snapshot ghi `customWorldId` (sửa tên để có thay đổi chưa xuất bản).
+  const origin = new URL(page.url()).origin;
+  const headers = { Origin: origin };
+  expect((await page.request.patch(`${origin}/api/admin/courses/${courseId}`, { headers, data: { title: 'Cambridge Movers 2' } })).ok()).toBeTruthy();
+  expect((await page.request.post(`${origin}/api/admin/courses/${courseId}/publish`, { headers, data: {} })).ok()).toBeTruthy();
+
+  await student.goto(`${home}/courses/${courseId}`);
+  const path = student.getByRole('list', { name: 'Đường học' });
+  await expect(path.getByRole('listitem', { name: 'Phòng Sao' })).toBeVisible();
+  await expect(path.getByRole('listitem', { name: 'Phòng 2' })).toBeAttached();
+  await expect(path.getByRole('listitem', { name: 'Cổng lâu đài' })).toHaveCount(0);
+  await expect(path.locator('li[id^="room-"]')).toHaveCount(2);
+  // Hình dán của trung tâm hiện cả khi phòng có ảnh nền (mẫu Moov chỉ hiện đồ giấu món sưu tầm).
+  await expect(path.getByRole('listitem', { name: 'Phòng Sao' }).locator('img[src="/site/icon-star.webp"]')).toHaveCount(1);
+  await student.screenshot({ path: process.env.E2E_SHOT ? `${process.env.E2E_SHOT}-${test.info().project.name}.png` : test.info().outputPath('custom-world.png') });
 });

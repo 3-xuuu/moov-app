@@ -18,6 +18,7 @@ import { CoursePanel } from './CoursePanel';
 import { WorldStage } from './WorldStage';
 import { LessonPath } from './LessonPath';
 import { RoomsPath } from './rooms/RoomsPath';
+import { useCustomWorld } from './rooms/customWorld';
 import { sceneOf } from './rooms/scenes';
 import { lessonHref, startLabel } from './LessonPreview';
 import { currentLesson, flattenLessons, type CourseState, type MapLesson } from './model';
@@ -64,7 +65,10 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
   const world = worldOfCourse(course.courseId ?? courseId, course.world);
   const theme = WORLD_MAP_THEME[world.slug];
   const lessons = flattenLessons(course);
-  const scene = sceneOf(world.slug);
+  // Thế giới riêng của trung tâm (W2) dùng bản đồ phòng ở MỌI khổ màn hình (kể cả máy tính); không có hay chưa tải được thì cảnh mẫu của thế giới gốc.
+  const custom = useCustomWorld(course.customWorld);
+  const scene = custom.scene ?? sceneOf(world.slug);
+  const ownWorld = custom.scene !== null;
   const current = currentLesson(lessons);
   const [picked, setPicked] = useState<string | null>(null);
   const selected = lessons.find((item) => item.lesson.id === picked) ?? current ?? lessons[0] ?? null;
@@ -83,42 +87,61 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
       style={{ '--map-bg': theme.bg, '--map-main': theme.main, '--map-edge': theme.edge, '--map-soft': theme.soft } as CSSProperties}
     >
       <MapTopBar course={course} world={world} moduleLabel={t('module', { n: shownModule + 1, title: shownTitle })} />
-      {/* Máy tính (từ lg): bản đồ thế giới như Figma V1-03, một chặng mỗi màn, bảng khoá học ở góc phải dưới. */}
-      <div className="hidden lg:block">
-        <WorldStage
-          courseId={courseId}
-          world={world}
-          lessons={lessons}
-          shownModule={shownModule}
-          page={view?.page ?? 0}
-          onPage={(page) => setView({ module: shownModule, page })}
-          currentId={current?.lesson.id ?? null}
-          selectedId={stageSelected}
-          onSelect={(id) => setStagePick(stageSelected === id ? null : id)}
-        />
-        <aside className="fixed right-6 bottom-6 z-20 max-h-[calc(100dvh-8rem)] w-[340px] overflow-y-auto rounded-[calc(24px*var(--tenant-radius-scale,1))]">
-          <CoursePanel
-            course={course}
-            lessons={lessons}
-            currentModule={shownModule}
-            onPickModule={(module) => {
-              setView({ module, page: 0 });
-              setStagePick(null);
-            }}
-          />
-        </aside>
-      </div>
-      {/* Điện thoại, tablet dọc: đường học dọc. */}
-      <div className="mx-auto w-full max-w-[1440px] px-4 pb-44 sm:px-7 lg:hidden">
-        {/* Thế giới có gói cảnh (Lâu Đài) dùng bản đồ phòng; thế giới chưa có ảnh phòng dùng đường học (C7). */}
-        {scene ? (
-          <RoomsPath scene={scene} lessons={lessons} world={world.slug} courseId={courseId} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} />
-        ) : (
-          <LessonPath lessons={lessons} world={world} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} />
-        )}
-        <CoursePanel course={course} lessons={lessons} currentModule={current?.moduleIndex ?? -1} compact />
-      </div>
-      {selected ? <MobileLessonBar courseId={courseId} item={selected} world={world} current={selected === current} /> : null}
+      {custom.pending ? (
+        <p className="px-4 pt-28 text-center text-site-muted">…</p>
+      ) : ownWorld && scene ? (
+        <>
+          {/* Thế giới riêng: bản đồ phòng ở mọi khổ; máy tính chừa cột phải cho bảng khoá học. */}
+          <div className="mx-auto w-full max-w-[1440px] px-4 pb-44 sm:px-7 lg:pt-24 lg:pr-[380px]">
+            <RoomsPath scene={scene} lessons={lessons} world={world.slug} courseId={courseId} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} />
+            <div className="lg:hidden">
+              <CoursePanel course={course} lessons={lessons} currentModule={current?.moduleIndex ?? -1} compact />
+            </div>
+          </div>
+          <aside className="fixed right-6 bottom-6 z-20 hidden max-h-[calc(100dvh-8rem)] w-[340px] overflow-y-auto rounded-[calc(24px*var(--tenant-radius-scale,1))] lg:block">
+            <CoursePanel course={course} lessons={lessons} currentModule={current?.moduleIndex ?? -1} onPickModule={() => undefined} />
+          </aside>
+        </>
+      ) : (
+        <>
+          {/* Máy tính (từ lg): bản đồ thế giới như Figma V1-03, một chặng mỗi màn, bảng khoá học ở góc phải dưới. */}
+          <div className="hidden lg:block">
+            <WorldStage
+              courseId={courseId}
+              world={world}
+              lessons={lessons}
+              shownModule={shownModule}
+              page={view?.page ?? 0}
+              onPage={(page) => setView({ module: shownModule, page })}
+              currentId={current?.lesson.id ?? null}
+              selectedId={stageSelected}
+              onSelect={(id) => setStagePick(stageSelected === id ? null : id)}
+            />
+            <aside className="fixed right-6 bottom-6 z-20 max-h-[calc(100dvh-8rem)] w-[340px] overflow-y-auto rounded-[calc(24px*var(--tenant-radius-scale,1))]">
+              <CoursePanel
+                course={course}
+                lessons={lessons}
+                currentModule={shownModule}
+                onPickModule={(module) => {
+                  setView({ module, page: 0 });
+                  setStagePick(null);
+                }}
+              />
+            </aside>
+          </div>
+          {/* Điện thoại, tablet dọc: đường học dọc. */}
+          <div className="mx-auto w-full max-w-[1440px] px-4 pb-44 sm:px-7 lg:hidden">
+            {/* Thế giới có gói cảnh (Lâu Đài) dùng bản đồ phòng; thế giới chưa có ảnh phòng dùng đường học (C7). */}
+            {scene ? (
+              <RoomsPath scene={scene} lessons={lessons} world={world.slug} courseId={courseId} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} />
+            ) : (
+              <LessonPath lessons={lessons} world={world} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} />
+            )}
+            <CoursePanel course={course} lessons={lessons} currentModule={current?.moduleIndex ?? -1} compact />
+          </div>
+        </>
+      )}
+      {selected ? <MobileLessonBar courseId={courseId} item={selected} world={world} current={selected === current} always={ownWorld} /> : null}
     </div>
   );
 }
@@ -184,11 +207,11 @@ function MapTopBar({ course, world, moduleLabel }: { course: CourseState; world:
 }
 
 /** Thẻ đáy trên điện thoại (V3-08): bài đang chọn, tiến độ bài, nút vào bài. */
-function MobileLessonBar({ courseId, item, world, current }: { courseId: string; item: MapLesson; world: WorldInfo; current: boolean }) {
+function MobileLessonBar({ courseId, item, world, current, always }: { courseId: string; item: MapLesson; world: WorldInfo; current: boolean; always: boolean }) {
   const t = useTranslations('student.map');
   const href = lessonHref(courseId, item);
   return (
-    <div className="fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:hidden">
+    <div className={`fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] ${always ? 'lg:pr-[380px]' : 'lg:hidden'}`}>
       <section aria-label={t('selectedLesson')} className={`mx-auto flex max-w-xl items-center gap-3 px-3 py-3 ${CARD}`}>
         <img src={planetImage(world)} alt="" width={56} height={56} className="hidden size-14 shrink-0 min-[400px]:block" />
         <div className="min-w-0 flex-1">

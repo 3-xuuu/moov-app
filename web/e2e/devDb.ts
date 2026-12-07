@@ -164,3 +164,16 @@ export function arenaCorrectOptions(matchId: string): number[] {
     .filter(Boolean)
     .map(Number);
 }
+
+/**
+ * Thế giới riêng ĐÃ xuất bản của trung tâm `slug`, gắn vào khoá `courseId` (W2: chưa có endpoint soạn, nên e2e dựng thẳng bằng SQL; từ W3 dùng api). Cảnh phải là JSON đã đúng luật
+ * `WorldScenes`; khoá phải xuất bản lại để snapshot ghi `customWorldId`. Trả id thế giới.
+ */
+export function attachPublishedWorld(slug: string, courseId: string, baseWorld: string, name: string, scene: unknown): string {
+  const json = JSON.stringify(scene);
+  if (!/^[a-z0-9-]+$/.test(slug) || !/^[0-9a-f-]{36}$/.test(courseId) || !/^[a-z]+$/.test(baseWorld) || !/^[\p{L}\d .-]+$/u.test(name) || json.includes("'")) throw new Error('đầu vào lạ');
+  const id = sql(`INSERT INTO center_worlds (center_id, base_world, name, draft_scene, published_scene, published_version, published_at)
+                  SELECT c.id, '${baseWorld}', '${name}', '${json}'::jsonb, '${json}'::jsonb, 1, now() FROM centers c WHERE c.slug = '${slug}' RETURNING id`).split('\n')[0];
+  sql(`UPDATE courses SET custom_world_id = '${id}', world = '${baseWorld}' WHERE id = '${courseId}'`);
+  return id;
+}
