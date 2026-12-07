@@ -209,6 +209,9 @@
   --site-edge-ink: rgb(11 37 81 / 0.28);
   --site-drop: 0 12px 32px rgb(11 37 81 / 0.16);
   --site-orange-soft: #fff0e6;
+  /* Thẻ gợi ý đang mở của Moov AI (Figma V3-09): nền và viền tím nhạt. */
+  --site-violet-soft: #f3efff;
+  --site-violet-edge: #c7b8f5;
   /* Chữ trên nền cam nhạt (dải "gần đúng"): cam của logo chỉ ~3:1 trên nền đó. */
   --site-orange-ink: #8a3d0c;
   /* Phần thưởng (XP, chuỗi ngày) theo plan mục "Quy trình UI". */
@@ -256,6 +259,8 @@
   --color-site-red-ink: var(--site-red-ink);
   --color-site-red-soft: var(--site-red-soft);
   --color-site-orange-soft: var(--site-orange-soft);
+  --color-site-violet-soft: var(--site-violet-soft);
+  --color-site-violet-edge: var(--site-violet-edge);
   --color-site-orange-ink: var(--site-orange-ink);
   --color-site-reward: var(--site-reward);
   --color-site-reward-soft: var(--site-reward-soft);

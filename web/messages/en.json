@@ -1868,11 +1868,22 @@
     "ai": {
       "hint": {
         "title": "Hint from Moov AI",
-        "text": "Moov AI gives step-by-step hints, never the answer.",
         "retry": "Retry",
-        "ask": "Get a hint · {cost} Diamonds",
-        "more": "A clearer hint · {cost} Diamonds",
-        "step": "Hint {n}:"
+        "brand": "MOOV AI",
+        "heading": "Step-by-step hints",
+        "text": "Moov AI gives hints step by step, without giving the answer away.",
+        "ask": "Get a hint · {cost}",
+        "more": "Next hint · {cost}",
+        "askLabel": "Get a hint · {cost} Diamonds",
+        "moreLabel": "Next hint · {cost} Diamonds",
+        "step": "Hint {n}",
+        "locked": "Step {n}",
+        "lockedText": "Opens when you need another hint.",
+        "noAnswer": "Moov AI never gives the answer, only ideas on how to think.",
+        "charged": "{cost} Diamonds spent on this hint · {balance} left",
+        "perHint": "Each hint costs {cost} Diamonds · you have {balance}",
+        "wait": "Wait {n} seconds for the next hint",
+        "allUsed": "You have used all the hints for this activity."
       },
       "noCredit": {
         "title": "Out of Diamonds",

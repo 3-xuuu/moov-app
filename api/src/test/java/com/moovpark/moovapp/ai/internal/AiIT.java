@@ -140,7 +140,7 @@ class AiIT {
         aiStatus(anna, "a").andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false)).andExpect(jsonPath("$.balance").value(50));
         jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.enabled'");
         aiStatus(anna, "a").andExpect(jsonPath("$.enabled").value(true)).andExpect(jsonPath("$.parentAllowed").value(true)).andExpect(jsonPath("$.hintCost").value(1))
-                .andExpect(jsonPath("$.pronunciationCost").value(2)).andExpect(jsonPath("$.hintMaxSteps").value(3));
+                .andExpect(jsonPath("$.pronunciationCost").value(2)).andExpect(jsonPath("$.hintMaxSteps").value(3)).andExpect(jsonPath("$.cooldownSeconds").isNumber());
         parentAi(false);
         aiStatus(anna, "a").andExpect(jsonPath("$.parentAllowed").value(false));
     }

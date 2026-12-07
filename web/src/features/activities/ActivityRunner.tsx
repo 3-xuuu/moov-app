@@ -3,6 +3,7 @@
 import { HintPanel } from '@/features/student/ui/ai/HintPanel';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { ApiError, api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
@@ -61,9 +62,12 @@ export function ActivityRunner({
   onNext,
   onResult,
   language,
+  hintSlot,
 }: {
   courseId: string;
   lessonId: string;
+  /** Cột bên cạnh thẻ câu hỏi để đặt khung gợi ý AI (máy tính, Figma V3-09); không có thì khung nằm ngay dưới kết quả. */
+  hintSlot?: HTMLElement | null;
   /** Ngôn ngữ chữ của bài đang làm (`LessonView.language`): gửi lại khi nộp để chấm đúng bản đã phát, dù em vừa đổi ngôn ngữ ở máy khác. */
   language?: string;
   activity: ActivityView;
@@ -89,6 +93,7 @@ export function ActivityRunner({
       onRetry={() => setRound(round + 1)}
       onResult={onResult}
       language={language}
+      hintSlot={hintSlot}
     />
   );
 }
@@ -105,9 +110,11 @@ function Attempt({
   onRetry,
   onResult,
   language,
+  hintSlot,
 }: {
   courseId: string;
   lessonId: string;
+  hintSlot?: HTMLElement | null;
   language?: string;
   activityId: string;
   activity: Activity;
@@ -228,7 +235,11 @@ function Attempt({
       </p>
 
       {/* Gợi ý AI (U12): chỉ sau khi làm SAI, ở bài giáo viên bật gợi ý. Ẩn khi AI chưa bật hay phụ huynh không cho dùng. */}
-      {result && graded && !result.correct && hintAvailable ? <HintPanel courseId={courseId} activityId={activityId} /> : null}
+      {result && graded && !result.correct && hintAvailable
+        ? hintSlot
+          ? createPortal(<HintPanel courseId={courseId} activityId={activityId} />, hintSlot)
+          : <HintPanel courseId={courseId} activityId={activityId} />
+        : null}
 
       {/* Pháo giấy khi đúng: nằm ngoài dải kết quả (dải tự cuộn nên cắt mất mảnh bay lên), bung ngay trên mép dải. */}
       {result && graded && result.correct ? (

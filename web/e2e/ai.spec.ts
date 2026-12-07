@@ -25,20 +25,25 @@ test('gợi ý AI: sai câu thì hiện gợi ý, xin từng bậc', async ({ pa
     const panel = student.getByRole('region', { name: 'Gợi ý từ Moov AI' });
     await expect(panel).toBeVisible();
     await panel.getByRole('button', { name: /Xin gợi ý/ }).click();
-    await expect(panel.getByText('Gợi ý 1:')).toBeVisible();
-    // Còn bậc kế tiếp: xin tiếp được gợi ý rõ hơn (đáp án đúng không bao giờ nằm trong gợi ý: api chặn).
-    // Giữa hai lượt AI có thời gian chờ (ai.cooldown_seconds, mặc định 5 giây): hỏi liền thì báo đợi, đợi xong thì được gợi ý tiếp.
-    await panel.getByRole('button', { name: /Gợi ý rõ hơn/ }).click();
-    await expect(panel.getByRole('alert')).toContainText('Đợi một chút');
-    await student.waitForTimeout(5500);
-    await panel.getByRole('button', { name: /Gợi ý rõ hơn/ }).click();
-    await expect(panel.getByText('Gợi ý 2:')).toBeVisible();
+    await expect(panel.getByText('Gợi ý 1', { exact: true })).toBeVisible();
+    // Bậc chưa mở hiện thẻ xám có ổ khoá; dòng Kim cương đã trừ và còn lại (Figma V3-09).
+    await expect(panel.getByText('Bước 2')).toBeVisible();
+    await expect(panel.getByText(/Đã trừ \d+ Kim cương cho gợi ý này · còn \d+/)).toBeVisible();
+    // Giữa hai lượt AI có thời gian chờ (ai.cooldown_seconds, mặc định 5 giây): nút khoá và vòng đếm ngược báo trước (api vẫn là bên chặn).
+    const next = panel.getByRole('button', { name: /Gợi ý tiếp/ });
+    await expect(next).toBeDisabled();
+    await expect(panel.getByRole('timer')).toBeVisible();
+    // Còn bậc kế tiếp: hết thời gian chờ thì xin tiếp được gợi ý rõ hơn (đáp án đúng không bao giờ nằm trong gợi ý: api chặn).
+    await expect(next).toBeEnabled({ timeout: 10_000 });
+    await expect(panel.getByRole('timer')).toHaveCount(0);
+    await next.click();
+    await expect(panel.getByText('Gợi ý 2', { exact: true })).toBeVisible();
     // Làm lại bài rồi sai tiếp: gợi ý đã nhận (và đã trả credit) vẫn hiện, bước kế tiếp khớp server.
     await student.getByRole('button', { name: 'Làm lại' }).click();
     await wrongAnswer(student, home, false);
     const again = student.getByRole('region', { name: 'Gợi ý từ Moov AI' });
-    await expect(again.getByText('Gợi ý 1:')).toBeVisible();
-    await expect(again.getByText('Gợi ý 2:')).toBeVisible();
+    await expect(again.getByText('Gợi ý 1', { exact: true })).toBeVisible();
+    await expect(again.getByText('Gợi ý 2', { exact: true })).toBeVisible();
     expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   } finally {
     setSetting('ai.enabled', enabled);

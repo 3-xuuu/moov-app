@@ -1868,11 +1868,22 @@
     "ai": {
       "hint": {
         "title": "Gợi ý từ Moov AI",
-        "text": "Moov AI gợi ý từng bước, không nói thẳng đáp án.",
         "retry": "Thử lại",
-        "ask": "Xin gợi ý · {cost} Kim cương",
-        "more": "Gợi ý rõ hơn · {cost} Kim cương",
-        "step": "Gợi ý {n}:"
+        "brand": "MOOV AI",
+        "heading": "Gợi ý từng bước",
+        "text": "Moov AI gợi ý từng bước, không nói thẳng đáp án.",
+        "ask": "Xin gợi ý · {cost}",
+        "more": "Gợi ý tiếp · {cost}",
+        "askLabel": "Xin gợi ý · {cost} Kim cương",
+        "moreLabel": "Gợi ý tiếp · {cost} Kim cương",
+        "step": "Gợi ý {n}",
+        "locked": "Bước {n}",
+        "lockedText": "Mở khi em cần thêm gợi ý.",
+        "noAnswer": "Moov AI không đưa đáp án, chỉ gợi ý cách nghĩ.",
+        "charged": "Đã trừ {cost} Kim cương cho gợi ý này · còn {balance}",
+        "perHint": "Mỗi gợi ý trừ {cost} Kim cương · em còn {balance}",
+        "wait": "Chờ {n} giây để xin gợi ý tiếp",
+        "allUsed": "Em đã dùng hết gợi ý của bài này."
       },
       "noCredit": {
         "title": "Hết Kim cương rồi",

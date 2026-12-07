@@ -6233,6 +6233,8 @@ export interface components {
             codeDebugEnabled?: boolean;
             /** Format: int32 */
             codeDebugCost?: number;
+            /** Format: int32 */
+            cooldownSeconds?: number;
         };
         AiCreditView: {
             /** Format: int32 */

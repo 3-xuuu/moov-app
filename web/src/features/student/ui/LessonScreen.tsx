@@ -16,6 +16,7 @@ import { LessonComplete, type SessionStats } from './lesson/LessonComplete';
 import { flattenLessons, type CourseState } from './map/model';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { StudentError } from './StudentError';
+import { useAiStatus } from './ai/ai';
 import { useStudentMe } from './useStudentMe';
 
 type LessonView = components['schemas']['LessonView'];
@@ -91,6 +92,7 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
   const t = useTranslations('student.learn');
   const activities = lesson.activities ?? [];
   const [index, setIndex] = useState(() => Math.max(0, activities.findIndex((activity) => !activity.done)));
+  const [hintSlot, setHintSlot] = useState<HTMLElement | null>(null);
   const [stats, setStats] = useState<SessionStats>({ xp: 0, graded: 0, correct: 0, streak: null, seconds: null, chests: [] });
   // Giờ bắt đầu đọc trong effect, không lúc render (AGENTS.md, mục Hydration).
   const startedAt = useRef<number | null>(null);
@@ -116,6 +118,9 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
   }, [studentId, course.data, courseId, lessonId]);
 
   const current = activities[index];
+  // Bài có gợi ý AI và AI dùng được thì chừa sẵn cột gợi ý ngay từ đầu (Figma V3-09): để khung hiện sau câu sai khỏi làm thẻ câu hỏi hẹp lại giữa lúc em đang đọc.
+  const aiStatus = useAiStatus();
+  const hintColumn = !!current?.hintAvailable && !!aiStatus.data?.hintEnabled && !!aiStatus.data.parentAllowed;
   const total = activities.length;
 
   const record = (summary: AttemptSummary) =>
@@ -186,7 +191,7 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[920px] flex-1 px-4 pt-5 pb-[calc(var(--action-bar,0px)+2rem)] lg:pt-8">
+      <main className={`mx-auto w-full flex-1 px-4 pt-5 pb-[calc(var(--action-bar,0px)+2rem)] lg:pt-8 ${hintColumn ? 'max-w-[920px] lg:max-w-[1180px]' : 'max-w-[920px]'}`}>
         {total === 0 ? <p className={`p-5 ${CARD}`}>{t('emptyLesson')}</p> : null}
         {total > 0 && !current ? (
           <LessonComplete
@@ -198,7 +203,8 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
           />
         ) : null}
         {current ? (
-          <section aria-labelledby="activity-title" className={`px-5 pt-5 pb-6 lg:px-10 lg:pt-8 lg:pb-10 ${CARD}`}>
+          <div className={hintColumn ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_408px] lg:items-start lg:gap-6' : undefined}>
+          <section aria-labelledby="activity-title" className={`min-w-0 px-5 pt-5 pb-6 lg:px-10 lg:pt-8 lg:pb-10 ${CARD}`}>
             <div className="mb-5 flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-display text-[13px] font-semibold text-site-muted lg:hidden">
@@ -212,8 +218,11 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
                 {t('question', { n: index + 1, total })}
               </span>
             </div>
-            <ActivityRunner key={current.id} courseId={courseId} lessonId={lessonId} activity={current} isLast={index === total - 1} onNext={next} onResult={record} language={lesson.language} />
+            <ActivityRunner key={current.id} courseId={courseId} lessonId={lessonId} activity={current} isLast={index === total - 1} onNext={next} onResult={record} language={lesson.language} hintSlot={hintColumn ? hintSlot : null} />
           </section>
+          {/* Cột gợi ý AI (Figma V3-09): chỉ có khi bài có gợi ý và AI dùng được; máy tính để bên phải thẻ câu hỏi, điện thoại xếp dưới thẻ. */}
+          {hintColumn ? <aside ref={setHintSlot} className="lg:sticky lg:top-24" /> : null}
+          </div>
         ) : null}
       </main>
     </div>
