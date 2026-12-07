@@ -57,6 +57,21 @@ class LocalFileStorageTest {
     }
 
     @Test
+    void openPrivateStreamsWhatWasStoredAndIsEmptyForMissingOrBadKeys() throws Exception {
+        LocalFileStorage storage = storage();
+        storage.putPrivate("centers/c1/media/a.png", new java.io.ByteArrayInputStream(new byte[]{4, 5, 6}), 3, "image/png");
+
+        try (var in = storage.openPrivate("centers/c1/media/a.png").orElseThrow()) {
+            assertThat(in.readAllBytes()).containsExactly(4, 5, 6);
+        }
+        assertThat(storage.openPrivate("centers/c1/media/none.png")).isEmpty();
+        assertThat(storage.openPrivate("../etc/passwd")).isEmpty();
+        // Bucket công khai và bucket riêng tư không chung key: file công khai không mở được bằng openPrivate.
+        storage.putPublic("centers/c1/logo.png", new byte[]{1}, "image/png");
+        assertThat(storage.openPrivate("centers/c1/logo.png")).isEmpty();
+    }
+
+    @Test
     void copyPrivateMakesAnIndependentFileAndLeavesNoTempFile() throws Exception {
         LocalFileStorage storage = storage();
         storage.putPrivate("centers/moov/media/a.png", new java.io.ByteArrayInputStream(new byte[]{1, 2, 3}), 3, "image/png");

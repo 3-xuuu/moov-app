@@ -28,6 +28,18 @@ public final class FreeTextPolicy {
     private FreeTextPolicy() {
     }
 
+    /**
+     * Chữ có mang cách liên hệ ra ngoài không: đường dẫn, email, tên miền, dãy số giống số điện thoại (cùng luật và cùng cách chuẩn hoá NFKC với {@link #accept}). KHÔNG đòi có chữ cái và KHÔNG cấm ký tự
+     * định dạng, nên nhãn chỉ có emoji hay dấu câu vẫn ổn: dùng cho chữ do em gõ trong app của em, nơi chỉ cần chặn đường liên lạc. Dấu {@code /} và {@code \} đơn lẻ không bị tính.
+     */
+    public static boolean hasContact(String raw) {
+        if (raw == null) {
+            return false;
+        }
+        String checked = Normalizer.normalize(raw, Normalizer.Form.NFKC).replace('。', '.').replace('/', ' ').replace('\\', ' ');
+        return LINK_LIKE.matcher(checked).find() || PHONE_LIKE.matcher(DIGIT_SEPARATORS.matcher(checked).replaceAll("")).find();
+    }
+
     /** @return chữ đã cắt khoảng trắng đầu cuối (kể cả NBSP U+00A0 và U+3000), hoặc {@code null} nếu không đạt */
     public static String accept(String raw, int minLength, int maxLength) {
         if (raw == null) {

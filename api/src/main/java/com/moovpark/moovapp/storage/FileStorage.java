@@ -43,6 +43,14 @@ public interface FileStorage {
      */
     void copyPrivate(String sourceKey, String targetKey);
 
+    /**
+     * Mở file riêng tư để api tự phát lại (app của em chạy offline cần ảnh, âm thanh không hết hạn như URL ký 1 giờ). Luồng đọc từng khúc, không giữ cả file trong RAM; người gọi PHẢI đóng.
+     * Chỉ gọi cho key đã tra ra từ DB theo đúng trung tâm: không bao giờ cho người dùng tự đưa key.
+     *
+     * @return rỗng nếu không có file hoặc key không hợp lệ
+     */
+    Optional<InputStream> openPrivate(String key);
+
     /** Xoá file ở bucket riêng tư. Không có file thì không làm gì (gọi lại bao nhiêu lần cũng được). */
     void deletePrivate(String key);
 

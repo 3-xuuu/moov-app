@@ -154,6 +154,16 @@ class GcsFileStorage implements FileStorage {
     }
 
     @Override
+    public Optional<java.io.InputStream> openPrivate(String key) {
+        if (!StorageKeys.valid(key)) {
+            return Optional.empty();
+        }
+        Blob blob = storage.get(BlobId.of(mediaBucket, key));
+        // reader() tải từng khúc, không kéo cả file vào heap.
+        return blob == null ? Optional.empty() : Optional.of(java.nio.channels.Channels.newInputStream(blob.reader()));
+    }
+
+    @Override
     public void deletePrivate(String key) {
         // Như bản local: key không hợp lệ thì không có file nào để xoá. delete trả false khi không có file.
         if (StorageKeys.valid(key)) {

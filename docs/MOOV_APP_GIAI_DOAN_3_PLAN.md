@@ -123,7 +123,8 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
 | D3 | Học sinh chọn ngôn ngữ học (V84): chọn sau khi kích hoạt, đổi ở bản đồ khoá, phát và chấm theo ngôn ngữ, lần thi chốt ngôn ngữ | Xong 3/12, đã review và sửa. Thêm sau đó: dịch tên khoá, chương, bài học bằng AI (ai-service `texts/translate`; ban đầu là nút "AI dịch tên" riêng, 3/12 gộp vào job dịch khoá: chỉ ô còn trống, không ghi đè ô đã dịch tay), dịch thêm 6 dạng bài, cảnh báo rời trang và nút Dừng khi AI chạy, quy mô khoá AI theo từng chương (`moduleSizes`, ai-service `module_sizes`) (phần này chưa qua review riêng) |
 | D4 | Lưu trữ, khôi phục và xoá hẳn khoá của trung tâm (V85, chỉ chủ trung tâm): khoá lưu trữ ẩn khỏi danh sách và form tạo lô mã, không sửa được, mã đã phát vẫn kích hoạt được; xoá hẳn chỉ cho khoá chưa từng xuất bản và chưa có lô mã | Xong 3/12 (api, web, e2e), chưa qua review riêng |
 | S0 | Nhóm 9: chạy thử TurboWarp trong iframe sandbox (cổng chặn trước S1) | Chưa làm |
-| E1, E2 | Nhóm 9: cài app của em (Xưởng App) lên điện thoại bằng PWA | Chưa làm |
+| E1 | Nhóm 9: api cài app của em (Xưởng App) lên điện thoại: `app_publications` (V86), SELF và LINK, link công khai, media, giáo viên gỡ | Xong 7/12 (api, test), đã review và sửa, đã commit (chưa push) |
+| E2 | Nhóm 9: giao diện cài app của em (hộp xuất bản, trang `/my-apps/<token>`, manifest, service worker) | Chưa làm |
 | W1–W4 | Nhóm 9: thế giới riêng của trung tâm (chép từ 8 thế giới mẫu) | Chưa làm |
 | S1–S4 | Nhóm 9: Sân khấu Khối (`BLOCK_STAGE`, trình soạn TurboWarp tự host) | Chưa làm |
 | B29, U21 | Giao diện FR, JA, KO | Chưa làm |

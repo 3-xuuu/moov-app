@@ -78,6 +78,24 @@ class GcsFileStorageTest {
     }
 
     @Test
+    void openPrivateStreamsTheObjectAndIsEmptyForMissingOrBadKeys() throws Exception {
+        byte[] big = new byte[3 * 1024 * 1024 + 77];
+        for (int i = 0; i < big.length; i++) {
+            big[i] = (byte) (i * 17);
+        }
+        files.putPrivate("centers/c1/media/open.wav", new ByteArrayInputStream(big), big.length, "audio/wav");
+
+        try (InputStream in = files.openPrivate("centers/c1/media/open.wav").orElseThrow()) {
+            assertThat(in.readAllBytes()).isEqualTo(big);
+        }
+        assertThat(files.openPrivate("centers/c1/media/none.wav")).isEmpty();
+        assertThat(files.openPrivate("../x")).isEmpty();
+        // Chỉ đọc bucket riêng tư: key chỉ có ở bucket công khai thì không có.
+        files.putPublic("centers/c1/logo.png", new byte[]{1}, "image/png");
+        assertThat(files.openPrivate("centers/c1/logo.png")).isEmpty();
+    }
+
+    @Test
     void putPrivateLargerThanOneChunkKeepsEveryByte() {
         byte[] big = new byte[5 * 1024 * 1024 + 123];
         for (int i = 0; i < big.length; i++) {

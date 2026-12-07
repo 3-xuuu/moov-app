@@ -137,6 +137,17 @@ class LocalFileStorage implements FileStorage {
     }
 
     @Override
+    public Optional<java.io.InputStream> openPrivate(String key) {
+        return resolve(privateRoot, key).filter(Files::isRegularFile).map(path -> {
+            try {
+                return Files.newInputStream(path);
+            } catch (IOException e) {
+                throw new UncheckedIOException("Không đọc được file riêng tư " + key, e);
+            }
+        });
+    }
+
+    @Override
     public void deletePrivate(String key) {
         resolve(privateRoot, key).ifPresent(path -> {
             try {

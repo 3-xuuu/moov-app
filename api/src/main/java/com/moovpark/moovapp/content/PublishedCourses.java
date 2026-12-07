@@ -273,6 +273,27 @@ public class PublishedCourses {
         return urls;
     }
 
+    /** Chỗ lưu của một media (key ở bucket riêng tư), cho module muốn tự phát lại file thay vì URL ký. */
+    public record MediaRef(String storageKey, String contentType, long sizeBytes) {
+    }
+
+    /**
+     * Chỗ lưu của các media {@code mediaIds} thuộc trung tâm CHỦ khoá {@code courseId} (media của khoá kho thuộc trung tâm MOOV, như {@link #mediaUrls}), một câu SELECT. Id không có hay không thuộc
+     * trung tâm đó vắng trong kết quả: người gọi không bao giờ tự đưa key. Người gọi tự kiểm id có nằm trong danh sách media của bài.
+     */
+    public Map<UUID, MediaRef> mediaRefs(UUID courseId, Collection<UUID> mediaIds) {
+        if (mediaIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, MediaRef> refs = new HashMap<>();
+        jdbc.sql("""
+                        SELECT m.id, m.storage_key, m.content_type, m.size_bytes FROM media_assets m JOIN courses c ON c.center_id = m.center_id
+                         WHERE c.id = :course AND m.id IN (:ids)""")
+                .param("course", courseId).param("ids", mediaIds)
+                .query((rs, i) -> refs.put(rs.getObject("id", UUID.class), new MediaRef(rs.getString("storage_key"), rs.getString("content_type"), rs.getLong("size_bytes")))).list();
+        return refs;
+    }
+
     private static List<String> speakingIds(ActivityContent content) {
         return content instanceof ActivityContent.Speaking speaking ? speaking.sentences().stream().map(ActivityContent.Speaking.Sentence::id).toList() : List.of();
     }

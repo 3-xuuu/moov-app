@@ -37,6 +37,11 @@ final class SettingValidator {
             case "media.max_image_bytes", "media.max_audio_bytes" -> integer(key, value, 1, MAX_UPLOAD_BYTES);
             case "media.uploads_per_hour", "media.stock_searches_per_hour", "branding.uploads_per_hour" -> integer(key, value, 1, 10_000);
             case "domain.checks_per_hour", "domain.changes_per_day" -> integer(key, value, 1, 1_000);
+            // Nhóm 9 (E1): app của em cài lên điện thoại. Link công khai (LINK) mặc định tắt vì là dữ liệu của trẻ em.
+            case "workshop.max_publications_per_student" -> integer(key, value, 1, 100);
+            case "workshop.publishes_per_hour", "workshop.rotates_per_hour" -> integer(key, value, 1, 1_000);
+            case "workshop.public_reads_per_minute", "workshop.public_media_reads_per_minute" -> integer(key, value, 1, 100_000);
+            case "workshop.link_publish_enabled" -> bool(key, value);
             // Từ 1 triệu: thấp hơn thì cả ảnh minh hoạ thường cũng bị từ chối. Trần trên 40 triệu (khoảng 6300×6300, giải mã ra
             // chừng 160MB RGBA): cao hơn thì ảnh làm hết RAM điện thoại tầm trung.
             case "media.max_image_pixels" -> integer(key, value, 1_000_000, MAX_IMAGE_PIXELS);

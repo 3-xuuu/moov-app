@@ -76,7 +76,7 @@ class WorkshopService {
         return "app:" + studentId + ":" + activityId;
     }
 
-    private PublishedCourses.AppBuilderContext context(UUID studentId, UUID centerId, UUID courseId, UUID activityId) {
+    PublishedCourses.AppBuilderContext context(UUID studentId, UUID centerId, UUID courseId, UUID activityId) {
         StudentEnrollments.Entitlement entitlement = enrollments.find(studentId, centerId, courseId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học."));
         if (!entitlement.activeAt(Instant.now())) {
