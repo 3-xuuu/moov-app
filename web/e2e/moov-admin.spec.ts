@@ -161,6 +161,34 @@ test('Moov admin sửa một cài đặt, rồi trả lại giá trị cũ', asy
   await expect(page.getByText('Đã lưu.')).toBeVisible();
 });
 
+test('Moov admin bật rồi tắt link công khai của Xưởng App và sửa hạn mức xuất bản', async ({ page, isMobile }) => {
+  const link = settingValue('workshop.link_publish_enabled');
+  const flipped = link === 'true' ? 'false' : 'true';
+  const cap = settingValue('workshop.max_publications_per_student');
+  const newCap = cap === '7' ? '8' : '7';
+  try {
+    await signInAsMoovAdmin(page);
+    await openNav(page, isMobile, 'Cài đặt');
+
+    const field = page.getByLabel('Link công khai', { exact: true });
+    const linkPanel = page.locator('form').filter({ has: field });
+    await field.selectOption(flipped);
+    await linkPanel.getByRole('button', { name: 'Lưu' }).click();
+    await expect(linkPanel.getByText('Đã lưu.')).toBeVisible();
+    expect(settingValue('workshop.link_publish_enabled')).toBe(flipped);
+
+    const limit = page.getByLabel('App tối đa mỗi em');
+    const limitPanel = page.locator('form').filter({ has: limit });
+    await limit.fill(newCap);
+    await limitPanel.getByRole('button', { name: 'Lưu' }).click();
+    await expect(limitPanel.getByText('Đã lưu.')).toBeVisible();
+    expect(settingValue('workshop.max_publications_per_student')).toBe(newCap);
+  } finally {
+    setSetting('workshop.link_publish_enabled', link);
+    setSetting('workshop.max_publications_per_student', cap);
+  }
+});
+
 test('Moov admin đổi công tắc AI của từng tính năng: chỉ ghi công tắc vừa đổi, không ghi đè công tắc admin khác vừa đổi', async ({ page, isMobile }) => {
   const original = settingValue('ai.pronunciation_enabled');
   const flipped = original === 'true' ? 'false' : 'true';

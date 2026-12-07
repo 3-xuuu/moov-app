@@ -164,10 +164,52 @@ export function SettingsScreen() {
               >
                 {/* `key` theo mốc cập nhật: giá trị mới từ máy chủ (admin khác vừa đổi) dựng lại các ô, vì `defaultValue` của ô không điều khiển bị bỏ qua sau lần dựng đầu. */}
                 <div key={updatedAt('ai.enabled', 'ai.hint_enabled', 'ai.pronunciation_enabled', 'ai.code_debug_enabled')} className="grid gap-4 sm:grid-cols-2">
-                  <AiSwitchSelect name="enabled" label={t('aiSwitches.enabled')} hint={t('aiSwitches.enabledHint')} defaultValue={value('ai.enabled') === true} />
-                  <AiSwitchSelect name="hint" label={t('aiSwitches.hintLabel')} hint={t('aiSwitches.hintHint')} defaultValue={value('ai.hint_enabled') === true} />
-                  <AiSwitchSelect name="pronunciation" label={t('aiSwitches.pronunciation')} hint={t('aiSwitches.pronunciationHint')} defaultValue={value('ai.pronunciation_enabled') === true} />
-                  <AiSwitchSelect name="codeDebug" label={t('aiSwitches.codeDebug')} hint={t('aiSwitches.codeDebugHint')} defaultValue={value('ai.code_debug_enabled') === true} />
+                  <SwitchSelect name="enabled" label={t('aiSwitches.enabled')} hint={t('aiSwitches.enabledHint')} defaultValue={value('ai.enabled') === true} />
+                  <SwitchSelect name="hint" label={t('aiSwitches.hintLabel')} hint={t('aiSwitches.hintHint')} defaultValue={value('ai.hint_enabled') === true} />
+                  <SwitchSelect name="pronunciation" label={t('aiSwitches.pronunciation')} hint={t('aiSwitches.pronunciationHint')} defaultValue={value('ai.pronunciation_enabled') === true} />
+                  <SwitchSelect name="codeDebug" label={t('aiSwitches.codeDebug')} hint={t('aiSwitches.codeDebugHint')} defaultValue={value('ai.code_debug_enabled') === true} />
+                </div>
+              </SettingForm>
+            </SettingsRow>
+
+            <SettingsRow title={t('workshopLink.title')} hint={t('workshopLink.hint')}>
+              <SettingForm
+                updatedAt={updatedAt('workshop.link_publish_enabled')}
+                save={(form) =>
+                  (
+                    [['workshop.link_publish_enabled', form.get('linkPublish') === 'true']] satisfies Array<[string, boolean]>
+                  ).filter(([key, next]) => next !== (value(key) === true))
+                }
+              >
+                <div key={updatedAt('workshop.link_publish_enabled')} className="grid gap-4 sm:grid-cols-2">
+                  <SwitchSelect name="linkPublish" label={t('workshopLink.label')} hint={t('workshopLink.labelHint')} defaultValue={value('workshop.link_publish_enabled') === true} />
+                </div>
+              </SettingForm>
+            </SettingsRow>
+
+            <SettingsRow title={t('workshopLimits.title')} hint={t('workshopLimits.hint')}>
+              <SettingForm
+                updatedAt={updatedAt(
+                  'workshop.max_publications_per_student',
+                  'workshop.publishes_per_hour',
+                  'workshop.rotates_per_hour',
+                  'workshop.public_reads_per_minute',
+                  'workshop.public_media_reads_per_minute',
+                )}
+                save={(form) => [
+                  ['workshop.max_publications_per_student', int(form, 'maxPublications')],
+                  ['workshop.publishes_per_hour', int(form, 'publishesPerHour')],
+                  ['workshop.rotates_per_hour', int(form, 'rotatesPerHour')],
+                  ['workshop.public_reads_per_minute', int(form, 'readsPerMinute')],
+                  ['workshop.public_media_reads_per_minute', int(form, 'mediaReadsPerMinute')],
+                ]}
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <TextField label={t('workshopLimits.maxPublications')} hint={t('workshopLimits.maxPublicationsHint')} name="maxPublications" type="number" inputMode="numeric" min={1} max={100} step={1} required defaultValue={asInt(value('workshop.max_publications_per_student'))} className="num" />
+                  <TextField label={t('workshopLimits.publishesPerHour')} hint={t('workshopLimits.publishesPerHourHint')} name="publishesPerHour" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('workshop.publishes_per_hour'))} className="num" />
+                  <TextField label={t('workshopLimits.rotatesPerHour')} hint={t('workshopLimits.rotatesPerHourHint')} name="rotatesPerHour" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('workshop.rotates_per_hour'))} className="num" />
+                  <TextField label={t('workshopLimits.readsPerMinute')} hint={t('workshopLimits.readsPerMinuteHint')} name="readsPerMinute" type="number" inputMode="numeric" min={1} max={100000} step={1} required defaultValue={asInt(value('workshop.public_reads_per_minute'))} className="num" />
+                  <TextField label={t('workshopLimits.mediaReadsPerMinute')} hint={t('workshopLimits.mediaReadsPerMinuteHint')} name="mediaReadsPerMinute" type="number" inputMode="numeric" min={1} max={100000} step={1} required defaultValue={asInt(value('workshop.public_media_reads_per_minute'))} className="num" />
                 </div>
               </SettingForm>
             </SettingsRow>
@@ -350,8 +392,8 @@ function PacksField({ defaultValue }: { defaultValue: string }) {
   );
 }
 
-/** Một công tắc AI bật hoặc tắt: công tắc tổng (`ai.enabled`) hoặc công tắc riêng của một tính năng. Tắt công tắc nào là ẩn nút của phần đó, kể cả khi api vẫn cấu hình. */
-function AiSwitchSelect({ name, label, hint, defaultValue }: { name: string; label: string; hint: string; defaultValue: boolean }) {
+/** Một công tắc bật hoặc tắt (nhãn Bật/Tắt dùng chung của nhóm AI): công tắc tổng (`ai.enabled`) hoặc công tắc riêng của một tính năng. Tắt công tắc nào là ẩn nút của phần đó, kể cả khi api vẫn cấu hình. */
+function SwitchSelect({ name, label, hint, defaultValue }: { name: string; label: string; hint: string; defaultValue: boolean }) {
   const t = useTranslations('moovAdmin.settings.aiSwitches');
   const id = useId();
   return (

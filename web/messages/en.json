@@ -2468,6 +2468,26 @@
         "on": "On",
         "off": "Off"
       },
+      "workshopLink": {
+        "title": "App Workshop: public links",
+        "hint": "Lets a student share their app through a link that anyone holding it can open. OFF by default because this is children's data. Turning it on applies to EVERY center; a parent still has to unlock each publish, and a project containing a phone number, email or URL is rejected.",
+        "label": "Public links",
+        "labelHint": "Off: students can only install and open their app on their own device. Links already shared stop working right away (they work again when turned on)."
+      },
+      "workshopLimits": {
+        "title": "App Workshop: publishing limits",
+        "hint": "Caps how many apps a student can publish and how often public links are read, to prevent abuse.",
+        "maxPublications": "Apps per student",
+        "maxPublicationsHint": "Within one center (1 to 100).",
+        "publishesPerHour": "Publishes per hour",
+        "publishesPerHourHint": "Per student, 1 to 1,000.",
+        "rotatesPerHour": "Link changes per hour",
+        "rotatesPerHourHint": "Per student, 1 to 1,000. Changing a link kills the old one.",
+        "readsPerMinute": "App opens per minute",
+        "readsPerMinuteHint": "Per IP address, 1 to 100,000.",
+        "mediaReadsPerMinute": "Image and audio loads per minute",
+        "mediaReadsPerMinuteHint": "Per IP address, 1 to 100,000."
+      },
       "aiStudio": {
         "title": "AI activity generation for Studio",
         "hint": "Moov pays for AI, so each center has a quota.",

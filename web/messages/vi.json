@@ -2468,6 +2468,26 @@
         "on": "Bật",
         "off": "Tắt"
       },
+      "workshopLink": {
+        "title": "Xưởng App: link công khai",
+        "hint": "Cho em chia sẻ app của mình bằng một đường link mà ai có link cũng mở được. Mặc định TẮT vì đây là dữ liệu của trẻ em. Bật thì áp dụng cho MỌI trung tâm; phụ huynh vẫn phải mở khoá mỗi lần xuất bản, và dự án có số điện thoại, email hay đường link thì bị chặn.",
+        "label": "Link công khai",
+        "labelHint": "Tắt: em chỉ cài và mở app trên máy của mình. Các link đã chia sẻ cũng đóng ngay (mở lại khi bật)."
+      },
+      "workshopLimits": {
+        "title": "Xưởng App: hạn mức xuất bản",
+        "hint": "Giới hạn số app em được xuất bản và số lượt đọc link công khai, để chặn lạm dụng.",
+        "maxPublications": "App tối đa mỗi em",
+        "maxPublicationsHint": "Tính trong một trung tâm (1 đến 100).",
+        "publishesPerHour": "Lượt xuất bản mỗi giờ",
+        "publishesPerHourHint": "Mỗi em, 1 đến 1.000.",
+        "rotatesPerHour": "Lượt đổi link mỗi giờ",
+        "rotatesPerHourHint": "Mỗi em, 1 đến 1.000. Đổi link làm link cũ chết.",
+        "readsPerMinute": "Lượt mở app mỗi phút",
+        "readsPerMinuteHint": "Mỗi địa chỉ IP, 1 đến 100.000.",
+        "mediaReadsPerMinute": "Lượt tải ảnh, âm thanh mỗi phút",
+        "mediaReadsPerMinuteHint": "Mỗi địa chỉ IP, 1 đến 100.000."
+      },
       "aiStudio": {
         "title": "AI sinh bài cho Studio",
         "hint": "Moov trả phí AI nên có hạn mức cho mỗi trung tâm.",
