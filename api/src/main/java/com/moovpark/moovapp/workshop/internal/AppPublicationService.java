@@ -93,6 +93,14 @@ class AppPublicationService {
     }
 
     /**
+     * Hạn mức xuất bản mỗi giờ. Người gọi (controller) gọi nó TRƯỚC {@link #publish} và NGOÀI transaction: bộ đếm của {@code RateLimiter} ghi vào DB và sẽ bị rollback cùng {@code publish} mỗi khi một
+     * kiểm tra sau đó thất bại (dự án chưa lưu, chữ không hợp lệ...), nên lượt xuất bản lỗi lặp lại không bao giờ chạm hạn mức dù mỗi lần tốn CPU kiểm tra cả dự án.
+     */
+    void checkPublishRate(UUID studentId) {
+        limiter.check(RateLimiter.key("app-publish:student", studentId.toString()), settings.getInt("workshop.publishes_per_hour"), Duration.ofHours(1));
+    }
+
+    /**
      * Xuất bản (hay xuất bản lại: link giữ nguyên) dự án ĐÃ LƯU của em. Dự án chưa lưu lần nào thì 409 {@code PROJECT_NOT_SAVED}: app luôn là thứ em đã tự tay lưu, không phải dự án mẫu của giáo viên.
      * Người gọi (controller) đã đòi phụ huynh mở khoá khi {@code visibility = LINK}.
      *
@@ -115,7 +123,6 @@ class AppPublicationService {
             throw new ApiException(HttpStatus.FORBIDDEN, "LINK_PUBLISH_OFF", "Chia sẻ app bằng link chưa được bật. Em vẫn cài được app trên máy của mình.");
         }
         PublishedCourses.AppBuilderContext context = workshop.context(studentId, centerId, courseId, activityId);
-        limiter.check(RateLimiter.key("app-publish:student", studentId.toString()), settings.getInt("workshop.publishes_per_hour"), Duration.ofHours(1));
         WorkshopStore.Project project = store.find(studentId, centerId, activityId)
                 .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "PROJECT_NOT_SAVED", "Em hãy làm và lưu dự án trước khi cài app."));
         // Kiểm lại bằng luật hiện tại: bài có thể đã đổi media hay luật kể từ lần em lưu.
@@ -134,9 +141,10 @@ class AppPublicationService {
         if (store.countPublications(studentId, centerId, activityId) >= settings.getInt("workshop.max_publications_per_student")) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "APP_LIMIT", "Em đã cài nhiều app rồi. Gỡ bớt một app cũ trước nhé.");
         }
-        // Đã chia sẻ bằng link rồi chuyển về SELF: link cũ phải chết. Nếu không, chuyển lại LINK sẽ làm sống lại mọi bản sao link bạn bè đã lưu.
+        // Đổi chế độ (cả hai chiều) thì link cũ phải chết. LINK sang SELF: không thì chuyển lại LINK làm sống lại mọi bản sao link bạn bè đã lưu. SELF sang LINK: link SELF có nút sao chép, QR và chia
+        // sẻ nên có thể đã tới tay người khác (vô hại khi cần đăng nhập); phụ huynh bật LINK thì chỉ link mới, phụ huynh vừa thấy, mới mở được cho mọi người.
         WorkshopStore.Publication existing = store.findPublication(studentId, centerId, activityId).orElse(null);
-        if (existing != null && LINK.equals(existing.visibility()) && SELF.equals(visibility)
+        if (existing != null && !existing.visibility().equals(visibility)
                 && !store.rotate(existing.id(), existing.generation(), AppTokens.hash(tokens.token(existing.id(), existing.generation() + 1)))) {
             throw new ApiException(HttpStatus.CONFLICT, "APP_CHANGED", "App vừa được đổi ở nơi khác. Tải lại rồi thử nhé.");
         }

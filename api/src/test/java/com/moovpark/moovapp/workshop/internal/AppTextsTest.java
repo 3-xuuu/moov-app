@@ -48,4 +48,30 @@ class AppTextsTest {
         JsonNode design = json.readTree("{\"components\":[{\"id\":\"Image1\",\"type\":\"Image\",\"parent\":null,\"props\":{\"Picture\":\"12345678-1234-1234-1234-123456789012\"}}]}");
         assertThat(AppTexts.firstViolation(design, json.readTree("[]"))).isNull();
     }
+
+    private AppTexts.Violation blocksOnly(String blocks) throws Exception {
+        JsonNode design = json.readTree("{\"components\":[]}");
+        return AppTexts.firstViolation(design, json.readTree(blocks));
+    }
+
+    @Test
+    void invisibleFormatCharactersCannotHideAContact() throws Exception {
+        assertThat(check("0901\u200b234\u200b567", "ok")).isNotNull();
+        assertThat(check("ok", "bit.\u200bly/xyz")).isNotNull();
+        assertThat(check("ok", "example\u2060.com")).isNotNull();
+        // Emoji ghép bằng ZWJ vẫn qua.
+        assertThat(check("\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67", "ok")).isNull();
+    }
+
+    @Test
+    void aPhoneNumberBuiltFromNumberBlocksOrJoinedConstantsIsRejected() throws Exception {
+        String wrap = "[{\"type\":\"event\",\"component\":\"Screen1\",\"event\":\"Initialize\",\"body\":[{\"type\":\"set_prop\",\"component\":\"Label1\",\"prop\":\"Text\",\"value\":%s}]}]";
+        assertThat(blocksOnly(wrap.formatted("{\"type\":\"num\",\"value\":901234567}"))).isNotNull().extracting(AppTexts.Violation::where).isEqualTo("khối số");
+        assertThat(blocksOnly(wrap.formatted("{\"type\":\"num\",\"value\":42}"))).isNull();
+        assertThat(blocksOnly(wrap.formatted("{\"type\":\"join\",\"parts\":[{\"type\":\"text\",\"value\":\"090\"},{\"type\":\"text\",\"value\":\"1234567\"}]}")))
+                .isNotNull().extracting(AppTexts.Violation::where).isEqualTo("khối nối chữ");
+        assertThat(blocksOnly(wrap.formatted("{\"type\":\"join\",\"parts\":[{\"type\":\"text\",\"value\":\"Điểm: \"},{\"type\":\"num\",\"value\":10}]}"))).isNull();
+        // Phần không hằng (biến) cắt đoạn: "090" + biến + "1234567" không ghép thành số điện thoại được quét.
+        assertThat(blocksOnly(wrap.formatted("{\"type\":\"join\",\"parts\":[{\"type\":\"text\",\"value\":\"090\"},{\"type\":\"get_var\",\"name\":\"x\"},{\"type\":\"text\",\"value\":\"1234567\"}]}"))).isNull();
+    }
 }

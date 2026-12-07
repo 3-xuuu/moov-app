@@ -75,6 +75,8 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
   const timer = useRef<number | null>(null);
   const saving = useRef(false);
   const dirty = useRef(false);
+  /** Lần lưu gần nhất thất bại (kể cả dự án sai luật, lúc đó `dirty` đã về false): không xuất bản được bản cũ hơn bản em đang thấy. */
+  const lastSaveFailed = useRef(false);
 
   // Mở dự án đang lưu (hoặc mẫu).
   useEffect(() => {
@@ -107,9 +109,11 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
         const snapshot = latest.current;
         const result = await api.put<{ version: number }>(`/api/student/courses/${courseId}/activities/${activityId}/project`, { version: version.current, design: snapshot.design, blocks: snapshot.blocks });
         version.current = result.version;
+        lastSaveFailed.current = false;
         setSave(dirty.current ? 'saving' : 'saved');
         setSaveError(null);
       } catch (error) {
+        lastSaveFailed.current = true;
         if (error instanceof ApiError && error.code === 'PROJECT_VERSION_CONFLICT') {
           conflict.current = true;
           setSave('conflict');
@@ -191,7 +195,7 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
     if (timer.current !== null) window.clearTimeout(timer.current);
     await flushRef.current();
     if (conflict.current) throw new ApiError(409, 'PROJECT_VERSION_CONFLICT', '');
-    if (dirty.current || saving.current) throw new ApiError(0, 'SAVE_FAILED', '');
+    if (dirty.current || saving.current || lastSaveFailed.current) throw new ApiError(0, 'SAVE_FAILED', '');
   }
 
   if (loadError) return <p role="alert" className="text-negative">{t('loadFailed')}</p>;

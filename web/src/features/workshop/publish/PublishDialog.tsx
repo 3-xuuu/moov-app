@@ -64,6 +64,8 @@ export function PublishDialog({ courseId, activityId, defaultName, prepare, onCl
   const shownName = name ?? saved?.name ?? defaultName.slice(0, NAME_MAX);
   const shownIcon = icon ?? saved?.icon ?? DEFAULT_APP_ICON;
   const shownVisibility = visibility ?? saved?.visibility ?? 'SELF';
+  // Ô PIN chỉ cần khi em chọn LINK: đổi về "Chỉ mình em" thì không còn đòi PIN phụ huynh và nút xuất bản dùng được ngay.
+  const pinRequired = needPin && shownVisibility === 'LINK';
   const url = saved?.published && saved.token && origin ? `${origin}/my-apps/${saved.token}` : null;
   const qr = useQr(url);
 
@@ -207,7 +209,7 @@ export function PublishDialog({ courseId, activityId, defaultName, prepare, onCl
                 ))}
               </fieldset>
 
-              {needPin ? (
+              {pinRequired ? (
                 <div className="flex flex-col gap-1.5 rounded-lg border border-control bg-raised p-3">
                   <label htmlFor={pinId} className="text-sm font-semibold">{t('pin')}</label>
                   <p className="text-sm text-muted">{t('pinHint')}</p>
@@ -231,7 +233,7 @@ export function PublishDialog({ courseId, activityId, defaultName, prepare, onCl
               {error ? <p role="alert" className="text-sm text-negative">{error}</p> : null}
 
               <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={busy || !nameOk || needPin} onClick={() => publish.mutate()} className={BTN_PRIMARY}>
+                <button type="button" disabled={busy || !nameOk || pinRequired} onClick={() => publish.mutate()} className={BTN_PRIMARY}>
                   {busy ? t('publishing') : saved.published ? t('update') : t('publish')}
                 </button>
               </div>

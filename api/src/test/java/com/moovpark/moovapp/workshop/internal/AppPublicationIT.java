@@ -207,10 +207,25 @@ class AppPublicationIT {
         String self = body(publish(anna, "a", "SELF", "Chia sẻ", "heart").andExpect(status().isOk())).get("token").asText();
         assertThat(self).as("chuyển về SELF đổi link").isNotEqualTo(shared);
         String again = body(publish(anna, "a", "LINK", "Chia sẻ", "heart", withParent).andExpect(status().isOk())).get("token").asText();
-        assertThat(again).isEqualTo(self);
+        // SELF sang LINK cũng đổi link: link SELF có nút sao chép nên có thể đã tới tay người khác, phụ huynh chỉ mở cho mọi người link mới.
+        assertThat(again).isNotEqualTo(self).isNotEqualTo(shared);
         // Bản sao của link cũ (bạn bè đã lưu) không sống lại.
         mvc.perform(get("/api/public/apps/" + shared).header("X-Forwarded-Host", host("a"))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/public/apps/" + self).header("X-Forwarded-Host", host("a"))).andExpect(status().isNotFound());
         mvc.perform(get("/api/public/apps/" + again).header("X-Forwarded-Host", host("a"))).andExpect(status().isOk());
+    }
+
+    @Test
+    void failedPublishAttemptsStillCountAgainstTheHourlyLimit() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'workshop.publishes_per_hour'");
+        try {
+            // Chưa lưu dự án nào: mỗi lần xuất bản đều 409, nhưng vẫn tốn một lượt (bộ đếm không bị rollback cùng lần xuất bản lỗi).
+            publish(anna, "a", "SELF", "Chưa lưu", "star").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PROJECT_NOT_SAVED"));
+            publish(anna, "a", "SELF", "Chưa lưu", "star").andExpect(status().isConflict());
+            publish(anna, "a", "SELF", "Chưa lưu", "star").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '20' WHERE key = 'workshop.publishes_per_hour'");
+        }
     }
 
     @Test

@@ -55,6 +55,11 @@ self.addEventListener('fetch', (event) => {
           event.waitUntil(fetch('/my-apps/' + TOKEN).then((html) => (html.ok && html.type === 'basic' && !html.redirected ? cache.put('/my-apps/' + TOKEN, html) : undefined)).catch(() => {}));
         }
       }
+      // Máy chủ quá tải hay đang triển khai (429 do cả lớp chung một IP, 5xx): có bản đã giữ thì dùng nó như khi mất mạng. 404 vẫn đi thẳng (là thu hồi), 4xx khác cũng vậy.
+      if (response.status === 429 || response.status >= 500) {
+        const kept = await cache.match(request, { ignoreVary: true });
+        if (kept) return kept;
+      }
       return response;
     } catch (error) {
       const hit = await cache.match(request, { ignoreVary: true });

@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
 public final class FreeTextPolicy {
 
     // Ký tự điều khiển (kể cả U+0085), ký tự định dạng như U+202E (đảo chiều chữ), và dấu ngắt dòng, ngắt đoạn Unicode.
+    private static final Pattern INVISIBLE = Pattern.compile("[\\p{Cf}\\p{Zl}\\p{Zp}]");
     private static final Pattern HIDDEN = Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]");
     // Đường dẫn, email, "/" và "\" (bit.ly/x), và tên miền đuôi thông dụng. Không bắt mọi dấu chấm: "Mr.Smith" là tên hợp lệ.
     private static final Pattern LINK_LIKE = Pattern.compile("(?i)(https?:|www\\.|@|[/\\\\]|"
@@ -36,7 +37,9 @@ public final class FreeTextPolicy {
         if (raw == null) {
             return false;
         }
-        String checked = Normalizer.normalize(raw, Normalizer.Form.NFKC).replace('。', '.').replace('/', ' ').replace('\\', ' ');
+        // Bỏ ký tự định dạng vô hình (U+200B, U+2060, U+00AD...) và ngắt dòng Unicode TRƯỚC khi so: chèn chúng giữa các chữ số hay giữa tên miền ("0901\u200b234\u200b567", "bit.\u200bly") không được
+        // qua mặt bộ lọc. Bỏ chứ không từ chối như `accept`, để chuỗi emoji ghép bằng ZWJ vẫn qua.
+        String checked = INVISIBLE.matcher(Normalizer.normalize(raw, Normalizer.Form.NFKC)).replaceAll("").replace('。', '.').replace('/', ' ').replace('\\', ' ');
         return LINK_LIKE.matcher(checked).find() || PHONE_LIKE.matcher(DIGIT_SEPARATORS.matcher(checked).replaceAll("")).find();
     }
 

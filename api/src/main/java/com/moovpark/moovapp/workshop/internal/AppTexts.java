@@ -13,7 +13,9 @@ import java.util.Set;
  * "bit.ly/x" vẫn bị bắt vì đuôi tên miền. Nhãn chỉ có emoji hay dấu câu là ổn.
  *
  * <p>Hàm thuần, chạy trên dự án ĐÃ qua {@code AppProjects} (hình dạng đã được kiểm chặt): chỉ đọc các chỗ chữ tự do: thuộc tính chữ của thành phần ({@code Text}, {@code Hint}) và khối chữ
- * ({@code type = text}). Không đọc id thành phần; chữ chỉ gồm một UUID (id media đặt qua khối) bị bỏ qua vì dãy số của UUID không phải số điện thoại.</p>
+ * ({@code type = text}), cộng số trong khối ({@code type = num}: 9 chữ số trở lên giống số điện thoại) và chữ ghép sẵn bởi khối {@code join} của các phần HẰNG ({@code join(text "090", text "1234567")}).
+ * Chữ do app TỰ GHÉP lúc chạy từ biến, ô nhập, danh sách hay phép tính thì không quét tĩnh được: đó là giới hạn có chủ đích (app LINK còn cần phụ huynh mở khoá và công tắc nền tảng, mặc định tắt).
+ * Không đọc id thành phần; chữ chỉ gồm một UUID (id media đặt qua khối) bị bỏ qua vì dãy số của UUID không phải số điện thoại.</p>
  */
 final class AppTexts {
 
@@ -51,8 +53,15 @@ final class AppTexts {
 
     private static Violation walk(JsonNode node, String where) {
         if (node.isObject()) {
-            if ("text".equals(node.path("type").asText()) && bad(node.get("value"))) {
+            String type = node.path("type").asText();
+            if ("text".equals(type) && bad(node.get("value"))) {
                 return new Violation(where);
+            }
+            if ("num".equals(type) && node.path("value").isNumber() && FreeTextPolicy.hasContact(plain(node.get("value")))) {
+                return new Violation("khối số");
+            }
+            if ("join".equals(type) && joinedConstantsBad(node.path("parts"))) {
+                return new Violation("khối nối chữ");
             }
             for (Iterator<JsonNode> it = node.elements(); it.hasNext(); ) {
                 Violation found = walk(it.next(), where);
@@ -69,6 +78,33 @@ final class AppTexts {
             }
         }
         return null;
+    }
+
+    /** Nối các phần HẰNG liên tiếp của một khối {@code join} (chữ, số) rồi quét từng đoạn; phần không hằng (biến, thuộc tính...) cắt đoạn. */
+    private static boolean joinedConstantsBad(JsonNode parts) {
+        StringBuilder run = new StringBuilder();
+        if (parts == null || !parts.isArray()) {
+            return false;
+        }
+        for (JsonNode part : parts) {
+            String type = part.path("type").asText();
+            if ("text".equals(type) && part.path("value").isTextual() && !UUID_ONLY.matcher(part.path("value").asText().trim()).matches()) {
+                run.append(part.path("value").asText());
+            } else if ("num".equals(type) && part.path("value").isNumber()) {
+                run.append(plain(part.get("value")));
+            } else {
+                if (FreeTextPolicy.hasContact(run.toString())) {
+                    return true;
+                }
+                run.setLength(0);
+            }
+        }
+        return FreeTextPolicy.hasContact(run.toString());
+    }
+
+    /** Số viết thường, không dạng khoa học ("1.2E10"): số nguyên là chuỗi chữ số. */
+    private static String plain(JsonNode number) {
+        return number.isIntegralNumber() ? Long.toString(number.asLong()) : number.decimalValue().toPlainString();
     }
 
     private static boolean bad(JsonNode value) {

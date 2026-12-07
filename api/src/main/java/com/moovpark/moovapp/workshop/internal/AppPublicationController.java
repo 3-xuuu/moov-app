@@ -70,6 +70,7 @@ class AppPublicationController {
             // Link công khai là việc của phụ huynh: PIN đã nhập trên đúng máy này. Cổng nằm TRƯỚC mọi kiểm tra khác.
             parentMode.requireUnlocked(request);
         }
+        service.checkPublishRate(studentId);
         return service.publish(studentId, centerId(), courseId, activityId, body.visibility(), body.name(), body.icon());
     }
 
