@@ -31,6 +31,8 @@ export type WorldDetail = {
   publishedAt: string | null;
   unpublishedChanges: boolean;
   courses: number;
+  /** Số phòng tối đa (setting `world.max_rooms`, không quá `MAX_ROOMS`): trình soạn kiểm theo số này chứ không theo trần cứng. */
+  maxRooms: number;
   /** Cảnh nháp ở dạng tham chiếu (cái gửi lại khi lưu). */
   scene: WorldScene;
 };

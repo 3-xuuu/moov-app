@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.content.internal.activity;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.content.Sb3Inspector;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -253,6 +254,36 @@ public sealed interface ActivityContent {
             List<MediaRef> refs = new java.util.ArrayList<>(refsOf(prompt).toList());
             imageMediaIds.forEach(id -> refs.add(new MediaRef(id, "IMAGE")));
             audioMediaIds.forEach(id -> refs.add(new MediaRef(id, "AUDIO")));
+            return refs;
+        }
+    }
+
+    /**
+     * Sân khấu Khối (S1, loại bài {@code BLOCK_STAGE}): em ghép khối kiểu Scratch trong trình soạn TurboWarp chạy ở iframe cách ly; dự án là file {@code .sb3} lưu ở
+     * {@code workshop.stage_projects}. {@code starterMediaId} là dự án mẫu (media kind PROJECT, không bắt buộc: không có thì em bắt đầu từ dự án trống). {@code rubric} là tiêu chí
+     * chấm, công khai với em. Server KHÔNG chạy dự án: chấm bằng {@code Sb3Inspector.Facts} đọc lúc lưu file (tên sprite, số lần dùng từng opcode, số khối).
+     */
+    record Stage(@NotEmpty @Size(max = 10) List<@NotNull @Valid Block> prompt,
+                 UUID starterMediaId,
+                 @NotNull @Valid Rubric rubric,
+                 @Size(max = 1000) String explanation) implements ActivityContent {
+
+        /**
+         * @param requiredSprites tên sprite bắt buộc (không phân biệt hoa thường); @param requiredOpcodes opcode bắt buộc ({@code motion_movesteps}); @param requiredEvents
+         *                        khối sự kiện bắt buộc ({@code event_whenflagclicked}); @param minBlocks số khối tối thiểu (0 là không đòi)
+         */
+        public record Rubric(@Size(max = 10) List<@NotBlank @Size(max = Sb3Inspector.MAX_NAME) String> requiredSprites,
+                             @Size(max = 20) List<@NotBlank @Pattern(regexp = "[a-z]{1,20}_[A-Za-z0-9_]{1,60}") String> requiredOpcodes,
+                             @Size(max = 10) List<@NotBlank @Pattern(regexp = "event_when[a-z]{1,40}") String> requiredEvents,
+                             @Min(0) @Max(5000) int minBlocks) {
+        }
+
+        @Override
+        public List<MediaRef> mediaRefs() {
+            List<MediaRef> refs = new java.util.ArrayList<>(refsOf(prompt).toList());
+            if (starterMediaId != null) {
+                refs.add(new MediaRef(starterMediaId, "PROJECT"));
+            }
             return refs;
         }
     }

@@ -107,6 +107,19 @@ public class ActivityDelivery {
                     putUrl(node, "url", id, urlOf);
                 }
             }
+            // Sân khấu Khối (S1): đề, có dự án mẫu hay không (file mẫu do workshop phát qua endpoint riêng, không có URL ký ở đây) và rubric (công khai). Lời giải thích KHÔNG đi.
+            case ActivityContent.Stage stage -> {
+                out.set("prompt", blocks(stage.prompt(), urlOf));
+                out.put("hasStarter", stage.starterMediaId() != null);
+                ObjectNode rubric = out.putObject("rubric");
+                ArrayNode sprites = rubric.putArray("requiredSprites");
+                stage.rubric().requiredSprites().forEach(sprites::add);
+                ArrayNode opcodes = rubric.putArray("requiredOpcodes");
+                stage.rubric().requiredOpcodes().forEach(opcodes::add);
+                ArrayNode events = rubric.putArray("requiredEvents");
+                stage.rubric().requiredEvents().forEach(events::add);
+                rubric.put("minBlocks", stage.rubric().minBlocks());
+            }
             // Lập trình bằng chữ (B27): đề, ngôn ngữ, mã khởi đầu, giờ mỗi test và MỌI đầu vào; đầu ra mong đợi chỉ của test không ẩn. Lời giải mẫu và lời giải thích KHÔNG đi.
             case ActivityContent.CodeText code -> {
                 out.set("prompt", blocks(code.prompt(), urlOf));

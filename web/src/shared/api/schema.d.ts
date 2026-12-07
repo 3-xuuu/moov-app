@@ -132,6 +132,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/courses/{courseId}/activities/{activityId}/stage/project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["meta"];
+        put: operations["save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/courses/{courseId}/activities/{activityId}/project": {
         parameters: {
             query?: never;
@@ -140,7 +156,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_1"];
-        put: operations["save"];
+        put: operations["save_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -772,6 +788,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/courses/{courseId}/activities/{activityId}/stage/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submit_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/courses/{courseId}/activities/{activityId}/publication/rotate": {
         parameters: {
             query?: never;
@@ -845,7 +877,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["submit_1"];
+        post: operations["submit_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1646,6 +1678,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["importShared"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/media/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["uploadProject"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2500,6 +2548,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/courses/{courseId}/activities/{activityId}/stage/project.sb3": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/centers": {
         parameters: {
             query?: never;
@@ -2907,7 +2971,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["meta"];
+        get: operations["meta_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3316,6 +3380,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/stage-projects/{activityId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_16"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/stage-projects/{activityId}/students/{studentId}/project.sb3": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/reports/students": {
         parameters: {
             query?: never;
@@ -3371,7 +3467,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_16"];
+        get: operations["list_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3499,7 +3595,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_17"];
+        get: operations["list_18"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3659,7 +3755,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_18"];
+        get: operations["list_19"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3675,7 +3771,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_19"];
+        get: operations["list_20"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3723,7 +3819,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_20"];
+        get: operations["list_21"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3920,6 +4016,10 @@ export interface components {
             language?: string;
             languageChosen?: boolean;
         };
+        ProjectSaved: {
+            /** Format: int32 */
+            version?: number;
+        };
         AppProjectSaveRequest: {
             /** Format: int32 */
             version?: number;
@@ -4043,6 +4143,8 @@ export interface components {
             unpublishedChanges?: boolean;
             /** Format: int32 */
             courses?: number;
+            /** Format: int32 */
+            maxRooms?: number;
             scene?: components["schemas"]["JsonNode"];
             preview?: components["schemas"]["JsonNode"];
         };
@@ -4506,6 +4608,19 @@ export interface components {
             lastSeenAt?: string;
             current?: boolean;
             active?: boolean;
+        };
+        StageSubmitResult: {
+            /** Format: double */
+            fraction?: number;
+            correct?: boolean;
+            /** Format: int32 */
+            pointsPossible?: number;
+            /** Format: int32 */
+            pointsEarned?: number;
+            counted?: boolean;
+            feedback?: components["schemas"]["JsonNode"];
+            /** Format: int32 */
+            xpGained?: number;
         };
         AppPreviewCodeView: {
             code?: string;
@@ -5874,6 +5989,16 @@ export interface components {
             activities?: components["schemas"]["ActivityView"][];
             language?: string;
         };
+        ProjectMeta: {
+            /** Format: int32 */
+            version?: number;
+            saved?: boolean;
+            hasStarter?: boolean;
+            /** Format: int64 */
+            sizeBytes?: number;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
         AppProjectView: {
             /** Format: int32 */
             version?: number;
@@ -6527,6 +6652,21 @@ export interface components {
             currency?: string;
             /** Format: int32 */
             unitPrice?: number;
+        };
+        StageProjectEntry: {
+            /** Format: uuid */
+            studentId?: string;
+            nickname?: string;
+            /** Format: int32 */
+            version?: number;
+            /** Format: int64 */
+            sizeBytes?: number;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int32 */
+            blocks?: number;
+            /** Format: int32 */
+            sprites?: number;
         };
         PageResponseStudentRow: {
             items?: components["schemas"]["StudentRow"][];
@@ -7298,6 +7438,52 @@ export interface operations {
             };
         };
     };
+    meta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectMeta"];
+                };
+            };
+        };
+    };
+    save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectSaved"];
+                };
+            };
+        };
+    };
     get_1: {
         parameters: {
             query?: never;
@@ -7321,7 +7507,7 @@ export interface operations {
             };
         };
     };
-    save: {
+    save_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -8673,6 +8859,29 @@ export interface operations {
             };
         };
     };
+    submit_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StageSubmitResult"];
+                };
+            };
+        };
+    };
     rotate: {
         parameters: {
             query?: never;
@@ -8796,7 +9005,7 @@ export interface operations {
             };
         };
     };
-    submit_1: {
+    submit_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -10253,6 +10462,26 @@ export interface operations {
             };
         };
     };
+    uploadProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MediaView"];
+                };
+            };
+        };
+    };
     add: {
         parameters: {
             query?: never;
@@ -11613,6 +11842,27 @@ export interface operations {
             };
         };
     };
+    file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     centers: {
         parameters: {
             query?: never;
@@ -12169,7 +12419,7 @@ export interface operations {
             };
         };
     };
-    meta: {
+    meta_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -12764,6 +13014,49 @@ export interface operations {
             };
         };
     };
+    list_16: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StageProjectEntry"][];
+                };
+            };
+        };
+    };
+    download: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activityId: string;
+                studentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     students: {
         parameters: {
             query?: {
@@ -12834,7 +13127,7 @@ export interface operations {
             };
         };
     };
-    list_16: {
+    list_17: {
         parameters: {
             query?: {
                 status?: string;
@@ -13008,7 +13301,7 @@ export interface operations {
             };
         };
     };
-    list_17: {
+    list_18: {
         parameters: {
             query?: {
                 page?: number;
@@ -13255,7 +13548,7 @@ export interface operations {
             };
         };
     };
-    list_18: {
+    list_19: {
         parameters: {
             query?: never;
             header?: never;
@@ -13275,7 +13568,7 @@ export interface operations {
             };
         };
     };
-    list_19: {
+    list_20: {
         parameters: {
             query?: never;
             header?: never;
@@ -13340,7 +13633,7 @@ export interface operations {
             };
         };
     };
-    list_20: {
+    list_21: {
         parameters: {
             query?: never;
             header?: never;

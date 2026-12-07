@@ -17,6 +17,8 @@ final class MediaSniffer {
 
     static final String IMAGE = "IMAGE";
     static final String AUDIO = "AUDIO";
+    /** Dự án Sân khấu Khối (.sb3): KHÔNG nhận diện từ byte đầu ({@link #detect}), chỉ vào qua {@code MediaService.uploadProject} sau {@code Sb3Inspector}. */
+    static final String PROJECT = "PROJECT";
 
     /** @param extension đuôi dùng trong storage key, luôn chữ thường */
     record Detected(String kind, String contentType, String extension) {

@@ -31,6 +31,10 @@ type Options = {
   json?: unknown;
   /** Gửi nguyên (multipart). */
   form?: FormData;
+  /** Gửi nguyên dạng nhị phân (`application/octet-stream`, dự án .sb3 của Sân khấu Khối). */
+  bytes?: ArrayBuffer;
+  /** Header thêm (chỉ khi thật sự cần, ví dụ `X-Project-Version`). */
+  headers?: Record<string, string>;
   signal?: AbortSignal;
 };
 
@@ -74,10 +78,14 @@ async function send(path: string, opts: Options): Promise<Response> {
   let body: BodyInit | undefined;
   if (opts.form) {
     body = opts.form;
+  } else if (opts.bytes !== undefined) {
+    headers['Content-Type'] = 'application/octet-stream';
+    body = opts.bytes;
   } else if (opts.json !== undefined) {
     headers['Content-Type'] = 'application/json';
     body = JSON.stringify(opts.json);
   }
+  Object.assign(headers, opts.headers);
   try {
     return await fetch(withQuery(path, opts.query), {
       method: opts.method ?? 'GET',
@@ -101,7 +109,8 @@ async function toError(res: Response): Promise<ApiError> {
   }
 }
 
-export async function apiRequest<T>(path: string, opts: Options = {}): Promise<T> {
+/** Gửi và trả nguyên `Response` (đã thử refresh phiên một lần khi access token hết hạn); `!ok` ném `ApiError`. */
+async function sendChecked(path: string, opts: Options): Promise<Response> {
   let res = await send(path, opts);
   if (res.status === 401) {
     const error = await toError(res);
@@ -110,6 +119,11 @@ export async function apiRequest<T>(path: string, opts: Options = {}): Promise<T
     res = await send(path, opts);
   }
   if (!res.ok) throw await toError(res);
+  return res;
+}
+
+export async function apiRequest<T>(path: string, opts: Options = {}): Promise<T> {
+  const res = await sendChecked(path, opts);
   // 204, và cả 202 của quên mật khẩu, không có body.
   const text = await res.text();
   return (text ? JSON.parse(text) : undefined) as T;
@@ -126,6 +140,12 @@ export async function apiDownload(path: string): Promise<{ blob: Blob; filename:
   const disposition = res.headers.get('Content-Disposition') ?? '';
   const filename = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? 'download';
   return { blob: await res.blob(), filename };
+}
+
+/** Tải nhị phân kèm header của phản hồi (dự án .sb3 và `X-Project-Version`); lỗi ném `ApiError` như mọi lời gọi khác. */
+export async function apiBytes(path: string, opts: Pick<Options, 'method' | 'bytes' | 'headers' | 'signal'> = {}): Promise<{ data: ArrayBuffer; headers: Headers }> {
+  const res = await sendChecked(path, opts);
+  return { data: await res.arrayBuffer(), headers: res.headers };
 }
 
 export const api = {

@@ -33,7 +33,13 @@ async function loadView(token: string): Promise<RunView> {
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 404) throw error;
   }
-  return api.get<RunView>(`/api/student/apps/${token}`);
+  try {
+    return await api.get<RunView>(`/api/student/apps/${token}`);
+  } catch (error) {
+    // Chưa đăng nhập: link SELF, link đã gỡ và link sai phải trông Y HỆT nhau (không lộ app có tồn tại hay không), nên 401 sau khi đường công khai 404 cũng là "không tìm thấy".
+    if (error instanceof ApiError && error.status === 401) throw new ApiError(404, 'APP_NOT_FOUND', '');
+    throw error;
+  }
 }
 
 /**
@@ -157,7 +163,16 @@ export function PublishedAppScreen({ token }: { token: string }) {
     return () => window.removeEventListener('beforeinstallprompt', onPrompt);
   }, []);
 
-  if (!APP_TOKEN.test(token) || (state.phase === 'error' && state.reason === 'notFound')) return <Message title={t('notFoundTitle')} body={t('notFound')} />;
+  if (!APP_TOKEN.test(token) || (state.phase === 'error' && state.reason === 'notFound')) {
+    // Cùng một màn (kèm lối đăng nhập) cho link sai, đã gỡ và app SELF của người khác: chủ app hết phiên vẫn tìm được đường vào.
+    return (
+      <Message title={t('notFoundTitle')} body={t('notFound')}>
+        <Link href="/" className="font-semibold text-accent-ink underline">
+          {t('signIn')}
+        </Link>
+      </Message>
+    );
+  }
   if (state.phase === 'loading') return <div className="mx-auto h-[70vh] max-w-sm animate-pulse rounded-[var(--radius-card)] bg-raised motion-reduce:animate-none" aria-busy="true" />;
   if (state.phase === 'error') {
     return (

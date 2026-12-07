@@ -22,6 +22,7 @@ public final class CourseSubjects {
     /** Regex cho Bean Validation của các request nhận môn. */
     public static final String PATTERN = "LANGUAGE|MATH|SCIENCE|CODING|GENERAL";
 
+    // BLOCK_STAGE (Sân khấu Khối, Nhóm 9) CHƯA nằm trong bảng này: giáo viên chỉ được gợi ý dạng bài khi Studio có trình soạn cho nó (S3); thêm vào CODING và GENERAL cùng lúc với bản sao ở web.
     private static final Set<String> EVERY_TYPE = Set.of("CONTENT", "FLASHCARD", "MCQ", "FILL_BLANK", "MATCH", "ORDER", "NUMERIC", "DIALOGUE", "WRITING", "SPEAKING",
             "CODE_GRID", "PASSAGE", "CODE_TEXT", "APP_BUILDER");
 

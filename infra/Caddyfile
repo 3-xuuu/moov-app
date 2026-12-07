@@ -87,6 +87,19 @@
 		import api_proxy
 	}
 
+	# Dự án Sân khấu Khối (Nhóm 9, S1) tối đa 10MiB (setting stage.max_project_bytes, trần 10485760 byte = 10,49MB theo Caddy): PUT của học sinh (thân octet-stream) và dự án mẫu của giáo viên (multipart)
+	# nhận tới 11MB ở đúng hai đường dẫn này, không nơi nào khác.
+	@stage_upload {
+		method PUT POST
+		path_regexp ^/api/(student/courses/[0-9a-f-]+/activities/[0-9a-f-]+/stage/project|admin/media/projects)$
+	}
+	handle @stage_upload {
+		request_body {
+			max_size 11MB
+		}
+		import api_proxy
+	}
+
 	# Phải đứng TRƯỚC `handle /api/*` (các khối handle loại trừ nhau theo thứ tự).
 	handle @arena_stream {
 		import api_proxy_stream

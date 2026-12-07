@@ -51,7 +51,7 @@ class WorldAdminService {
      * @param scene   cảnh nháp ở dạng tham chiếu (cái trình soạn gửi lại khi lưu)
      * @param preview cùng cảnh đã đổi ảnh ra đường dẫn, cùng hình với bản học sinh nhận: xem trước dùng thẳng
      */
-    record WorldDetail(UUID id, String name, String baseWorld, int draftVersion, int publishedVersion, Instant publishedAt, boolean unpublishedChanges, int courses, JsonNode scene, JsonNode preview) {
+    record WorldDetail(UUID id, String name, String baseWorld, int draftVersion, int publishedVersion, Instant publishedAt, boolean unpublishedChanges, int courses, int maxRooms, JsonNode scene, JsonNode preview) {
     }
 
     record WorldAsset(UUID id, String kind, String url, String urlSm, Instant createdAt) {
@@ -113,13 +113,16 @@ class WorldAdminService {
         return detail(centerId, worldId);
     }
 
+    /** Trần cứng của setting {@code world.max_assets_per_center} (SettingValidator): danh sách không bao giờ cắt ảnh trung tâm đã tải, kể cả khi Moov admin nâng trần. */
+    private static final int ASSET_LIST_CAP = 10_000;
+
     @Transactional(readOnly = true)
     List<WorldAsset> assets(UUID centerId, String kind) {
         return jdbc.sql("""
                         SELECT id, kind, url, url_sm, created_at FROM center_world_assets
                          WHERE center_id = :center AND (CAST(:kind AS varchar) IS NULL OR kind = :kind)
-                         ORDER BY created_at DESC, id LIMIT 500""")
-                .param("center", centerId).param("kind", kind)
+                         ORDER BY created_at DESC, id LIMIT :cap""")
+                .param("center", centerId).param("kind", kind).param("cap", ASSET_LIST_CAP)
                 .query((rs, n) -> asset(rs)).list();
     }
 
@@ -279,7 +282,7 @@ class WorldAdminService {
                 .optional().orElseThrow(WorldAdminService::notFound);
         JsonNode scene = read(head.scene());
         JsonNode preview = WorldScenes.view(scene, CenterWorldReader.assetUrls(jdbc, centerId, WorldScenes.assetIds(scene)));
-        return new WorldDetail(head.id(), head.name(), head.baseWorld(), head.draftVersion(), head.publishedVersion(), head.publishedAt(), head.changed(), head.courses(), scene, preview);
+        return new WorldDetail(head.id(), head.name(), head.baseWorld(), head.draftVersion(), head.publishedVersion(), head.publishedAt(), head.changed(), head.courses(), Math.min(settings.getInt("world.max_rooms"), WorldScenes.MAX_ROOMS), scene, preview);
     }
 
     private WorldDetail insert(UUID centerId, UUID staffId, String baseWorld, String name, JsonNode scene, String action, Map<String, Object> payload) {

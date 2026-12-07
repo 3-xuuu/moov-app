@@ -41,6 +41,20 @@ class CenterWorldController {
     record WorldView(UUID id, int version, String name, String baseWorld, com.fasterxml.jackson.databind.JsonNode scene) {
     }
 
+    /** If-None-Match theo RFC 9110: danh sách ngăn cách bằng dấu phẩy, tiền tố {@code W/} (so yếu) và {@code *}; proxy hay trình duyệt có thể gửi bất kỳ dạng nào. */
+    static boolean matches(String ifNoneMatch, String etag) {
+        if (ifNoneMatch == null || ifNoneMatch.isBlank()) {
+            return false;
+        }
+        for (String candidate : ifNoneMatch.split(",")) {
+            String c = candidate.strip();
+            if (c.equals("*") || (c.startsWith("W/") ? c.substring(2) : c).equals(etag)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @GetMapping("/{id}")
     ResponseEntity<WorldView> get(@PathVariable UUID id, @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch) {
         student.requireId();
@@ -51,7 +65,7 @@ class CenterWorldController {
         // Luôn hỏi lại nhưng có ETag theo (id, version): khi thế giới được xuất bản lại, trình duyệt không bao giờ đưa bản cũ ra sau khi trạng thái khoá đã báo version mới (cache theo thời gian
         // làm app ghi "đã có version mới" cho cảnh cũ). Bản không đổi thì 304, không tải lại cảnh.
         String etag = "\"" + summary.id() + "-" + summary.version() + "\"";
-        if (etag.equals(ifNoneMatch)) {
+        if (matches(ifNoneMatch, etag)) {
             return ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(etag).cacheControl(CacheControl.noCache().cachePrivate()).build();
         }
         CenterWorlds.View view = worlds.view(centerId, id)

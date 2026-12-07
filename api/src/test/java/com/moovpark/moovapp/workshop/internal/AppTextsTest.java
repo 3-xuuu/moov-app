@@ -34,6 +34,10 @@ class AppTextsTest {
         assertThat(check("ok", "kết bạn: be@example.com")).isNotNull().extracting(AppTexts.Violation::where).isEqualTo("khối chữ");
         assertThat(check("ok", "https://zalo.me/abc")).isNotNull();
         assertThat(check("ok", "bit.ly/xyz")).isNotNull();
+        // đuôi tên miền lạ ngay trước dấu "/" vẫn là đường dẫn
+        assertThat(check("ok", "discord.gg/abc")).isNotNull();
+        assertThat(check("ok", "vào foo.ru/x nhé")).isNotNull();
+        assertThat(check("ok", "a.b.example.xx\\path")).isNotNull();
         assertThat(check("ok", "０９０１２３４５６７８")).isNotNull();
     }
 

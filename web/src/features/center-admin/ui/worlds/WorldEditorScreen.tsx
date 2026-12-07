@@ -11,7 +11,7 @@ import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { Notice } from '@/shared/ui/Notice';
 import { SECONDARY_BUTTON } from '@/shared/ui/Button';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
-import { checkScene, MAX_NAME, MAX_ROOMS, ROOM_W, type WorldArt, type WorldRoom, type WorldScene } from '@/shared/worldScene';
+import { checkScene, MAX_NAME, ROOM_W, type WorldArt, type WorldRoom, type WorldScene } from '@/shared/worldScene';
 import { ArtPicker } from './ArtPicker';
 import { ObjectProperties } from './ObjectProperties';
 import { RoomCanvasEditor } from './RoomCanvasEditor';
@@ -123,12 +123,12 @@ function EditorBody({ detail, assets, onReload }: { detail: WorldDetail; assets:
   );
 
   // Luật cảnh là bản sao của api: lỗi hiện ngay cạnh canvas thay vì chờ api từ chối, và cảnh sai không bao giờ được gửi đi.
-  const sceneCheck = useMemo(() => checkScene(scene, { baseWorld: detail.baseWorld, maxRooms: MAX_ROOMS, ...assetSets }), [scene, detail.baseWorld, assetSets]);
+  const sceneCheck = useMemo(() => checkScene(scene, { baseWorld: detail.baseWorld, maxRooms: detail.maxRooms, ...assetSets }), [scene, detail.baseWorld, detail.maxRooms, assetSets]);
   const nameProblem = name.trim().length === 0 ? tEditor('nameEmpty') : null;
   const problem = nameProblem ?? (sceneCheck.ok ? null : sceneCheck.error);
 
   // Cái lưu dùng bản mới nhất qua ref (hàm lưu chạy ở timer, state trong closure sẽ cũ).
-  const latest = useRef({ name, scene, assetSets, baseWorld: detail.baseWorld });
+  const latest = useRef({ name, scene, assetSets, baseWorld: detail.baseWorld, maxRooms: detail.maxRooms });
   const version = useRef(detail.draftVersion);
   const rev = useRef(0);
   const savedRev = useRef(0);
@@ -143,8 +143,8 @@ function EditorBody({ detail, assets, onReload }: { detail: WorldDetail; assets:
     if (conflict.current) return false;
     if (savedRev.current === rev.current) return true;
     const target = rev.current;
-    const { name: draftName, scene: draftScene, assetSets: sets, baseWorld } = latest.current;
-    const check = checkScene(draftScene, { baseWorld, maxRooms: MAX_ROOMS, ...sets });
+    const { name: draftName, scene: draftScene, assetSets: sets, baseWorld, maxRooms } = latest.current;
+    const check = checkScene(draftScene, { baseWorld, maxRooms, ...sets });
     if (!check.ok || draftName.trim().length === 0) return false;
     setStatus('saving');
     const request = api
@@ -331,7 +331,7 @@ function EditorBody({ detail, assets, onReload }: { detail: WorldDetail; assets:
           <RoomList
             rooms={scene.rooms}
             current={roomIndex}
-            canAdd={canAddRoom(scene, MAX_ROOMS)}
+            canAdd={canAddRoom(scene, detail.maxRooms)}
             onSelect={(index) => {
               setRoomIndex(index);
             setRoomsOpen(false);

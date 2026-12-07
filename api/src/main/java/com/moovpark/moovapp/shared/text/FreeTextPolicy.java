@@ -20,6 +20,8 @@ public final class FreeTextPolicy {
     // Đường dẫn, email, "/" và "\" (bit.ly/x), và tên miền đuôi thông dụng. Không bắt mọi dấu chấm: "Mr.Smith" là tên hợp lệ.
     private static final Pattern LINK_LIKE = Pattern.compile("(?i)(https?:|www\\.|@|[/\\\\]|"
             + "\\b[\\p{L}\\p{N}-]+\\.(com|net|org|vn|info|biz|xyz|me|io|app|edu|gov|co|tv|cc|ly|link|shop|store|online|site|top|club|vip|pro|dev|page|live|tech|click|ink|one)\\b)");
+    // "discord.gg/abc", "foo.ru/x": tên miền đuôi LẠ ngay trước dấu "/" hay "\\" vẫn là đường dẫn. Kiểm TRƯỚC khi đổi dấu gạch chéo thành khoảng trắng (nếu không "gg/abc" không còn dấu hiệu nào).
+    private static final Pattern DOMAIN_PATH = Pattern.compile("[\\p{L}\\p{N}-]+(?:\\.[\\p{L}\\p{N}-]+)*\\.\\p{L}{2,}[/\\\\]");
     // Giữa các chữ số có dấu cách, chấm, phẩy, gạch, ngoặc...: "0901 234 567", "0901,234,567", "(090)1234567" vẫn là một số điện thoại.
     private static final Pattern DIGIT_SEPARATORS = Pattern.compile("(?<=\\p{Nd})[\\s.,;:'\\-–—_/\\\\()\\[\\]·•]+(?=\\p{Nd})");
     private static final Pattern PHONE_LIKE = Pattern.compile("\\p{Nd}{9,}");
@@ -39,7 +41,11 @@ public final class FreeTextPolicy {
         }
         // Bỏ ký tự định dạng vô hình (U+200B, U+2060, U+00AD...) và ngắt dòng Unicode TRƯỚC khi so: chèn chúng giữa các chữ số hay giữa tên miền ("0901\u200b234\u200b567", "bit.\u200bly") không được
         // qua mặt bộ lọc. Bỏ chứ không từ chối như `accept`, để chuỗi emoji ghép bằng ZWJ vẫn qua.
-        String checked = INVISIBLE.matcher(Normalizer.normalize(raw, Normalizer.Form.NFKC)).replaceAll("").replace('。', '.').replace('/', ' ').replace('\\', ' ');
+        String unslashed = INVISIBLE.matcher(Normalizer.normalize(raw, Normalizer.Form.NFKC)).replaceAll("").replace('。', '.');
+        if (DOMAIN_PATH.matcher(unslashed).find()) {
+            return true;
+        }
+        String checked = unslashed.replace('/', ' ').replace('\\', ' ');
         return LINK_LIKE.matcher(checked).find() || PHONE_LIKE.matcher(DIGIT_SEPARATORS.matcher(checked).replaceAll("")).find();
     }
 

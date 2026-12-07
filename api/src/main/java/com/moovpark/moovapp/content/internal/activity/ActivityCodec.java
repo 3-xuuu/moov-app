@@ -82,6 +82,7 @@ public class ActivityCodec {
             case ActivityContent.Passage passage -> checkPassage(passage);
             case ActivityContent.CodeText code -> checkCodeText(code);
             case ActivityContent.AppBuilder app -> checkAppBuilder(app);
+            case ActivityContent.Stage stage -> checkStage(stage);
         };
         return new Parsed(content, strict.valueToTree(content));
     }
@@ -337,6 +338,24 @@ public class ActivityCodec {
         }
         return new ActivityContent.AppBuilder(canonicalBlocks(app.prompt()), checked.design(), checked.blocks(), new ActivityContent.AppBuilder.Rubric(components, events, app.rubric().minBlocks()),
                 images, audios, blankToNull(app.explanation()));
+    }
+
+    /**
+     * Sân khấu Khối (S1): rubric chỉ gồm điều kiện đọc được từ {@code Sb3Inspector.Facts} (tên sprite, opcode, số khối), không trùng nhau; tên sprite bỏ khoảng trắng hai đầu và so không phân
+     * biệt hoa thường. Server không chạy dự án nên không kiểm được "mẫu có đạt rubric không": giáo viên chạy thử ở Studio. Media mẫu có đúng loại PROJECT do {@code ActivityService.checkMedia} kiểm.
+     */
+    private ActivityContent.Stage checkStage(ActivityContent.Stage stage) {
+        List<String> sprites = stage.rubric().requiredSprites() == null ? List.of() : stage.rubric().requiredSprites().stream().map(String::strip).toList();
+        if (sprites.stream().anyMatch(String::isEmpty)) {
+            throw invalid("tên sprite bắt buộc không được trống");
+        }
+        List<String> opcodes = stage.rubric().requiredOpcodes() == null ? List.of() : List.copyOf(stage.rubric().requiredOpcodes());
+        List<String> events = stage.rubric().requiredEvents() == null ? List.of() : List.copyOf(stage.rubric().requiredEvents());
+        requireDistinct("sprite bắt buộc", sprites.stream().map(s -> s.toLowerCase(java.util.Locale.ROOT)).toList());
+        requireDistinct("khối bắt buộc", opcodes);
+        requireDistinct("sự kiện bắt buộc", events);
+        return new ActivityContent.Stage(canonicalBlocks(stage.prompt()), stage.starterMediaId(), new ActivityContent.Stage.Rubric(sprites, opcodes, events, stage.rubric().minBlocks()),
+                blankToNull(stage.explanation()));
     }
 
     /**

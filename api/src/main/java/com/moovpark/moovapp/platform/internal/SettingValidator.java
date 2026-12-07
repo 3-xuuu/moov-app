@@ -42,6 +42,9 @@ final class SettingValidator {
             case "workshop.publishes_per_hour", "workshop.rotates_per_hour" -> integer(key, value, 1, 1_000);
             case "workshop.public_reads_per_minute", "workshop.public_media_reads_per_minute" -> integer(key, value, 1, 100_000);
             case "workshop.link_publish_enabled" -> bool(key, value);
+            // Nhóm 9 (S1): Sân khấu Khối. Trần dự án 10MB là mặc định; Caddy (`@stage_upload`) cho 11MB nên không đặt trần cao hơn 10MB ở đây.
+            case "stage.max_project_bytes" -> integer(key, value, 1, 10 * 1024 * 1024);
+            case "stage.saves_per_minute", "stage.submits_per_hour", "stage.starter_uploads_per_hour" -> integer(key, value, 1, 10_000);
             // Nhóm 9 (W1): thế giới riêng của trung tâm. Số phòng tối đa 12 là trần của `WorldScenes.MAX_ROOMS` (và của schema).
             case "world.max_per_center" -> integer(key, value, 1, 100);
             case "world.max_rooms" -> integer(key, value, 1, 12);

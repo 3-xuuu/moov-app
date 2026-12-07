@@ -228,8 +228,8 @@ class ActivityService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Bài lập trình Robot không dùng trong đề thi.");
         }
         // Bài lập trình bằng chữ (B27) chạy mã ở trình duyệt và chạy thử nhiều lần: không có trong đề thi.
-        if (exam && (type == ActivityType.CODE_TEXT || type == ActivityType.APP_BUILDER)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Bài lập trình bằng chữ và Xưởng App không dùng trong đề thi.");
+        if (exam && (type == ActivityType.CODE_TEXT || type == ActivityType.APP_BUILDER || type == ActivityType.BLOCK_STAGE)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Bài lập trình bằng chữ, Xưởng App và Sân khấu Khối không dùng trong đề thi.");
         }
         if (!exam && section != null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Phần (kỹ năng) chỉ có trong đề thi.");
@@ -273,7 +273,7 @@ class ActivityService {
             // Media của trung tâm khác và media không tồn tại cho cùng một câu: không để dò id của trung tâm khác.
             if (!ref.kind().equals(kinds.get(ref.id()))) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID",
-                        "Nội dung bài không hợp lệ: " + ("IMAGE".equals(ref.kind()) ? "ảnh" : "audio") + " không có trong thư viện media của trung tâm.");
+                        "Nội dung bài không hợp lệ: " + ("IMAGE".equals(ref.kind()) ? "ảnh" : "PROJECT".equals(ref.kind()) ? "dự án mẫu" : "audio") + " không có trong thư viện media của trung tâm.");
             }
         }
     }

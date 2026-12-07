@@ -3,6 +3,7 @@ package com.moovpark.moovapp.content.internal;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.content.Sb3Inspector;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
@@ -108,6 +109,40 @@ class MediaService {
     }
 
     /**
+     * Dự án mẫu {@code .sb3} của bài Sân khấu Khối (S1): kind {@code PROJECT}, chỉ vào qua đây. File được ĐỌC HẾT vào bộ nhớ (tối đa {@code stage.max_project_bytes}) rồi qua
+     * {@link Sb3Inspector} (zip bomb, tên mục, extension, costume thiếu) trước khi ghi: file hỏng không bao giờ nằm trong thư viện. Loại phát lại là {@code application/octet-stream}.
+     *
+     * @throws ApiException 400 {@code MEDIA_EMPTY}, {@code STAGE_PROJECT_INVALID}, 413 {@code MEDIA_TOO_LARGE}, 409 {@code QUOTA_EXCEEDED}, 409 {@code CENTER_NOT_EDITABLE}
+     */
+    MediaView uploadProject(UUID centerId, UUID staffId, String originalName, long size, InputStream stream) {
+        if (size <= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MEDIA_EMPTY", "File rỗng.");
+        }
+        store.requireEditable(centerId);
+        long max = store.maxProjectBytes();
+        if (size > max) {
+            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "MEDIA_TOO_LARGE", "Dự án tối đa " + max / (1024 * 1024) + " MB.");
+        }
+        byte[] bytes;
+        try {
+            // Đọc tối đa max + 1 byte: số byte thật có thể lớn hơn `size` do client khai (Spring đã đo, nhưng không tin hai lần).
+            bytes = stream.readNBytes((int) max + 1);
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MEDIA_UNREADABLE", "Không đọc được file tải lên.");
+        }
+        if (bytes.length > max) {
+            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "MEDIA_TOO_LARGE", "Dự án tối đa " + max / (1024 * 1024) + " MB.");
+        }
+        try {
+            Sb3Inspector.inspect(new ByteArrayInputStream(bytes), bytes.length);
+        } catch (Sb3Inspector.Invalid e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "STAGE_PROJECT_INVALID", e.getMessage());
+        }
+        MediaSniffer.Detected type = new MediaSniffer.Detected(MediaSniffer.PROJECT, "application/octet-stream", "sb3");
+        return persist(centerId, staffId, originalName, bytes.length, new ByteArrayInputStream(bytes), type, MediaStore.Origin.UPLOAD).media();
+    }
+
+    /**
      * Đường duy nhất ghi một file mới vào thư viện (tải lên, nhập từ Pixabay): nhận diện loại, trần byte, trần điểm ảnh, quota, dấu file mồ côi đều đi qua đây.
      *
      * @param imageOnly chỉ nhận ảnh (nhập từ kho ảnh: audio lọt vào cũng bị từ chối)
@@ -136,6 +171,13 @@ class MediaService {
             checkImageSize(head, type, store.maxImagePixels());
         }
         InputStream content = new SequenceInputStream(new ByteArrayInputStream(head), stream);
+        return persist(centerId, staffId, originalName, size, content, type, origin);
+    }
+
+    /**
+     * Ghi một file đã nhận diện và kiểm xong vào thư viện: quota, dấu file mồ côi, dòng media. Dùng chung cho ảnh, audio và dự án mẫu {@code .sb3}.
+     */
+    private Imported persist(UUID centerId, UUID staffId, String originalName, long size, InputStream content, MediaSniffer.Detected type, MediaStore.Origin origin) {
         // Từ chối sớm khi chắc chắn hết chỗ, để không ghi 20MB rồi mới báo. Câu giữ chỗ ở register mới là bản quyết định.
         if (store.usedBytes(centerId) + size > store.quotaBytes()) {
             throw quotaExceeded();

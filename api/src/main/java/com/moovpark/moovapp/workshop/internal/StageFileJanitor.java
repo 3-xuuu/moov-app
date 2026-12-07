@@ -1,0 +1,59 @@
+package com.moovpark.moovapp.workshop.internal;
+
+import com.moovpark.moovapp.storage.FileStorage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+
+/**
+ * Dọn file {@code .sb3} của học sinh còn treo (V88 {@code stage_file_trash}): file đã bị lần lưu sau thay, lần lưu thua, hay lần lưu chết giữa chừng. Chỉ xét key đã ghi dấu (không duyệt bucket
+ * để so với DB), và key còn dòng {@code stage_projects} giữ thì chỉ bỏ dấu. Xoá file lỗi thì key mất khỏi danh sách: một file mồ côi nhỏ tốt hơn xoá nhầm, và bucket có vòng đời riêng.
+ */
+@Component
+class StageFileJanitor {
+
+    private static final Logger log = LoggerFactory.getLogger(StageFileJanitor.class);
+    private static final int BATCH = 100;
+    private static final int MAX_BATCHES = 20;
+
+    private final StageProjectStore store;
+    private final FileStorage storage;
+    private final boolean enabled;
+
+    StageFileJanitor(StageProjectStore store, FileStorage storage, @Value("${moovapp.workshop.stage-janitor-enabled:true}") boolean enabled) {
+        this.store = store;
+        this.storage = storage;
+        this.enabled = enabled;
+    }
+
+    @Scheduled(fixedDelayString = "PT10M", initialDelayString = "PT5M")
+    void scheduled() {
+        if (enabled) {
+            runOnce();
+        }
+    }
+
+    /** @return số file đã xoá */
+    int runOnce() {
+        int deleted = 0;
+        for (int i = 0; i < MAX_BATCHES; i++) {
+            List<String> keys = store.claimDue(BATCH);
+            for (String key : keys) {
+                try {
+                    storage.deletePrivate(key);
+                    deleted++;
+                } catch (RuntimeException e) {
+                    log.warn("Không xoá được file dự án Sân khấu Khối thừa", e);
+                }
+            }
+            if (keys.size() < BATCH) {
+                break;
+            }
+        }
+        return deleted;
+    }
+}

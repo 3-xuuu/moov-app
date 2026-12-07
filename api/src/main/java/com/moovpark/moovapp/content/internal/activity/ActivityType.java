@@ -26,7 +26,9 @@ public enum ActivityType {
     /** Lập trình Python hay JavaScript bằng chữ (B27): mã chạy TRÊN TRÌNH DUYỆT của em (runner sandbox), server không chạy mã mà so đầu ra em gửi với đầu ra mong đợi. */
     CODE_TEXT(ActivityContent.CodeText.class, true),
     /** Xưởng App kiểu App Inventor (B28): em thiết kế màn hình và ghép khối; server chỉ kiểm dự án và chấm rubric tất định (không chạy dự án). */
-    APP_BUILDER(ActivityContent.AppBuilder.class, true);
+    APP_BUILDER(ActivityContent.AppBuilder.class, true),
+    /** Sân khấu Khối (S1, TurboWarp): em ghép khối trong iframe cách ly, file .sb3 lưu ở workshop; server không chạy dự án, chấm rubric từ {@code Sb3Inspector.Facts} đã lưu. */
+    BLOCK_STAGE(ActivityContent.Stage.class, true);
 
     private final Class<? extends ActivityContent> contentClass;
     private final boolean scored;

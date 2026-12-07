@@ -140,7 +140,7 @@ class CourseLanguagesIT {
         // fill chưa dịch: phát chữ gốc.
         call(post(base() + "/publish"), ownerA, "a", null).andExpect(status().isOk());
         JsonNode snapshot = json.readTree(jdbc.queryForObject("SELECT snapshot::text FROM course_versions WHERE course_id = ?", String.class, course));
-        assertThat(snapshot.get("schema").asInt()).isEqualTo(12);
+        assertThat(snapshot.get("schema").asInt()).isEqualTo(13);
         assertThat(snapshot.at("/languages").toString()).isEqualTo("[\"en\",\"vi\"]");
         assertThat(snapshot.at("/texts/vi/title").asText()).isEqualTo("Tiếng Anh A1");
         assertThat(snapshot.at("/modules/0/lessons/0/activities/1").has("texts")).as("bài chưa dịch không có texts").isFalse();

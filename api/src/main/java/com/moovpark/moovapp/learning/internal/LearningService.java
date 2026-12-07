@@ -164,6 +164,15 @@ class LearningService {
      *                      400 {@code ANSWER_INVALID}, 409 {@code ATTEMPT_ID_REUSED}, 429 {@code RATE_LIMITED}
      */
     AttemptResult submit(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID clientAttemptId, JsonNode answer, Integer activeMs, String language) {
+        return submit(studentId, centerId, courseId, activityId, clientAttemptId, answer, activeMs, language, false);
+    }
+
+    /**
+     * @param trusted {@code true} chỉ từ {@link ProjectAttemptsService} (workshop): {@code answer} là {@code Sb3Inspector.Facts} do SERVER đọc từ file em đã lưu, không phải do client gửi. Bài
+     *                {@code BLOCK_STAGE} CHỈ chấm theo đường tin cậy (client tự khai facts thì gian lận được), và đường tin cậy CHỈ chấm bài {@code BLOCK_STAGE}: kiểm sau khi biết loại bài
+     *                (chấm là hàm thuần) và trước mọi ghi DB. 400 {@code ANSWER_INVALID} nếu lệch.
+     */
+    AttemptResult submit(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID clientAttemptId, JsonNode answer, Integer activeMs, String language, boolean trusted) {
         StudentEnrollments.Entitlement entitlement = requireAccess(studentId, centerId, courseId);
         // Lần gửi lại một lần nộp đã lưu trả đúng kết quả cũ, kể cả khi bài vừa bị xoá hoặc sửa trong lúc chờ: tìm TRƯỚC khi chấm.
         Optional<AttemptStore.Outcome> stored = attempts.findReplay(studentId, activityId, clientAttemptId);
@@ -177,6 +186,9 @@ class LearningService {
         }
         PublishedCourses.Scored scored = published.score(centerId, courseId, activityId, answer, languages.served(centerId, studentId, courseId, entitlement.language(), language).lang())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."));
+        if ("BLOCK_STAGE".equals(scored.type()) != trusted) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ANSWER_INVALID", "Bài này không nộp theo đường này.");
+        }
         // Giới hạn chung 8 000 ký tự, trừ bài lập trình bằng chữ (mã và đầu ra các test) và Xưởng App (dự án): kiểm sau khi biết loại bài, và trước mọi ghi DB.
         if (answer.toString().length() > MAX_ANSWER_CHARS) {
             if (!"CODE_TEXT".equals(scored.type()) && !"APP_BUILDER".equals(scored.type())) {

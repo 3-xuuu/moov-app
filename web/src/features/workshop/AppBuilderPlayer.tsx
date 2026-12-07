@@ -99,14 +99,16 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
   // Hàm lưu mới nhất, gọi qua ref để hẹn giờ và lúc rời màn hình luôn dùng bản hiện tại.
   const flushRef = useRef<() => Promise<void>>(async () => undefined);
   const conflict = useRef(false);
+  // Lần lưu đang bay (nếu có): xuất bản và mã chạy thử phải CHỜ nó, không được đọc cờ `dirty` giữa chừng (lúc đó `dirty` đã tạm false dù chưa lưu xong).
+  const inflight = useRef<Promise<void> | null>(null);
   useEffect(() => {
-    flushRef.current = async () => {
-      if (!online || saving.current || !latest.current || !dirty.current || conflict.current) return;
+    const save = async () => {
+      const snapshot = latest.current;
+      if (!snapshot) return;
       saving.current = true;
       dirty.current = false;
       setSave('saving');
       try {
-        const snapshot = latest.current;
         const result = await api.put<{ version: number }>(`/api/student/courses/${courseId}/activities/${activityId}/project`, { version: version.current, design: snapshot.design, blocks: snapshot.blocks });
         version.current = result.version;
         lastSaveFailed.current = false;
@@ -131,7 +133,27 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
         if (dirty.current && !conflict.current) timer.current = window.setTimeout(() => void flushRef.current(), SAVE_DELAY_MS);
       }
     };
+    flushRef.current = () => {
+      if (saving.current) return inflight.current ?? Promise.resolve();
+      if (!online || !latest.current || !dirty.current || conflict.current) return Promise.resolve();
+      const run = save().finally(() => {
+        if (inflight.current === run) inflight.current = null;
+      });
+      inflight.current = run;
+      return run;
+    };
   }, [online, courseId, activityId]);
+
+  /** Lưu cho tới khi không còn gì chờ: đợi lần lưu đang bay, rồi lưu tiếp phần em sửa trong lúc đó (tối đa vài vòng). */
+  async function saveNow() {
+    for (let round = 0; round < 5; round += 1) {
+      if (timer.current !== null) window.clearTimeout(timer.current);
+      if (inflight.current) await inflight.current;
+      if (!dirty.current || conflict.current || !online) break;
+      await flushRef.current();
+    }
+    if (timer.current !== null) window.clearTimeout(timer.current);
+  }
 
   useEffect(
     () => () => {
@@ -182,8 +204,7 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
     setCodeError(null);
     try {
       // Lưu ngay để máy kia thấy bản mới nhất khi mở.
-      if (timer.current !== null) window.clearTimeout(timer.current);
-      await flushRef.current();
+      await saveNow();
       setCode(await api.post<{ code: string; expiresAt: string }>(`/api/student/courses/${courseId}/activities/${activityId}/preview-codes`));
     } catch (error) {
       setCodeError(error instanceof ApiError ? error.message : t('codeFailed'));
@@ -192,8 +213,7 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
 
   /** Lưu dự án trước khi xuất bản (api chỉ xuất bản dự án đã lưu): không xuất bản được bản cũ khi lưu lỗi hay lệch version. */
   async function prepareToPublish() {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    await flushRef.current();
+    await saveNow();
     if (conflict.current) throw new ApiError(409, 'PROJECT_VERSION_CONFLICT', '');
     if (dirty.current || saving.current || lastSaveFailed.current) throw new ApiError(0, 'SAVE_FAILED', '');
   }

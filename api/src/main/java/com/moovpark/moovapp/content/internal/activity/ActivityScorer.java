@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.moovpark.moovapp.content.Sb3Inspector;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -120,6 +121,7 @@ public class ActivityScorer {
             case ActivityContent.Passage passage -> scorePassage(passage, read(answer, PassageAnswer.class));
             case ActivityContent.CodeText code -> scoreCodeText(code, read(answer, CodeTextAnswer.class));
             case ActivityContent.AppBuilder app -> scoreAppBuilder(app, read(answer, AppAnswer.class));
+            case ActivityContent.Stage stage -> scoreStage(stage, read(answer, Sb3Inspector.Facts.class));
             // Luyện nói (B18): điểm do AI chấm TỪNG CÂU và lưu ở speaking_scores; nộp bài chỉ gửi {}. Điểm thật do learning đọc từ bảng đó (không tin client).
             case ActivityContent.Speaking speaking -> {
                 requireEmpty(answer);
@@ -228,6 +230,47 @@ public class ActivityScorer {
         }
         feedback.put("blocks", project.blockCount());
         return new Result(checks.isEmpty() ? 1.0 : (double) ok / checks.size(), feedback);
+    }
+
+    /**
+     * Chấm Sân khấu Khối (S1), tất định: {@code facts} do server đọc từ file {@code .sb3} em đã lưu ({@code Sb3Inspector}), KHÔNG phải do client gửi: đường nộp chung {@code /attempts}
+     * từ chối loại này, chỉ {@code learning.ProjectAttempts} (gọi từ {@code workshop}) chấm. Điểm là tỉ lệ điều kiện rubric đạt (mỗi sprite, mỗi khối, mỗi sự kiện bắt buộc và "đủ số khối"
+     * nếu {@code minBlocks > 0}; không có điều kiện thì 1). Phản hồi liệt kê từng điều kiện (rubric công khai với em) và số khối.
+     */
+    private Result scoreStage(ActivityContent.Stage stage, Sb3Inspector.Facts facts) {
+        ActivityContent.Stage.Rubric rubric = stage.rubric();
+        ObjectNode feedback = feedback(stage.explanation());
+        ArrayNode list = feedback.putArray("checks");
+        int total = 0;
+        int ok = 0;
+        java.util.Set<String> sprites = facts.sprites().stream().map(n -> n.strip().toLowerCase(java.util.Locale.ROOT)).collect(Collectors.toSet());
+        for (String sprite : rubric.requiredSprites()) {
+            boolean passed = sprites.contains(sprite.strip().toLowerCase(java.util.Locale.ROOT));
+            ok += check(list, "SPRITE", sprite, passed);
+            total++;
+        }
+        for (String opcode : rubric.requiredOpcodes()) {
+            ok += check(list, "BLOCK", opcode, facts.opcodes().getOrDefault(opcode, 0) > 0);
+            total++;
+        }
+        for (String event : rubric.requiredEvents()) {
+            ok += check(list, "EVENT", event, facts.opcodes().getOrDefault(event, 0) > 0);
+            total++;
+        }
+        if (rubric.minBlocks() > 0) {
+            ok += check(list, "MIN_BLOCKS", String.valueOf(rubric.minBlocks()), facts.blocks() >= rubric.minBlocks());
+            total++;
+        }
+        feedback.put("blocks", facts.blocks());
+        return new Result(total == 0 ? 1.0 : (double) ok / total, feedback);
+    }
+
+    private static int check(ArrayNode list, String kind, String name, boolean passed) {
+        ObjectNode node = list.addObject();
+        node.put("kind", kind);
+        node.put("name", name);
+        node.put("ok", passed);
+        return passed ? 1 : 0;
     }
 
     /**

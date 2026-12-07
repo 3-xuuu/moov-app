@@ -63,13 +63,13 @@ class MediaController {
         return media.usage(context.centerId());
     }
 
-    /** @param kind {@code IMAGE} hoặc {@code AUDIO}; bỏ trống là cả hai. @param q tìm theo tên file (không phân biệt hoa thường và dấu) */
+    /** @param kind {@code IMAGE}, {@code AUDIO} hoặc {@code PROJECT} (dự án mẫu Sân khấu Khối); bỏ trống là ảnh và audio. @param q tìm theo tên file (không phân biệt hoa thường và dấu) */
     @GetMapping
     PageResponse<MediaService.MediaView> list(@RequestParam(required = false) String kind, @RequestParam(required = false) String q, @RequestParam(required = false) Integer page,
                                               @RequestParam(required = false) Integer size) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        if (kind != null && !MediaSniffer.IMAGE.equals(kind) && !MediaSniffer.AUDIO.equals(kind)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "kind phải là IMAGE hoặc AUDIO.");
+        if (kind != null && !MediaSniffer.IMAGE.equals(kind) && !MediaSniffer.AUDIO.equals(kind) && !MediaSniffer.PROJECT.equals(kind)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "kind phải là IMAGE, AUDIO hoặc PROJECT.");
         }
         // Cắt khoảng trắng TRƯỚC khi đo (store cũng cắt), đếm theo code point: chữ Việt dạng tổ hợp không tốn hai ký tự.
         String term = q == null ? null : q.trim();
@@ -92,6 +92,23 @@ class MediaController {
         MultipartFile file = UploadedFile.require(request, "file");
         try (InputStream stream = file.getInputStream()) {
             return media.upload(context.centerId(), context.staffId(), file.getOriginalFilename(), file.getSize(), stream);
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MEDIA_UNREADABLE", "Không đọc được file tải lên.");
+        }
+    }
+
+    /**
+     * Dự án mẫu {@code .sb3} của bài Sân khấu Khối (S1). Cùng luật multipart như {@link #upload}; hạn mức riêng {@code stage.starter_uploads_per_hour} vì mỗi lượt đọc hết file vào bộ
+     * nhớ và giải nén để kiểm. Caddy cho phép tới 11MB ở đường dẫn này ({@code @stage_upload}).
+     */
+    @PostMapping("/projects")
+    @ResponseStatus(HttpStatus.CREATED)
+    MediaService.MediaView uploadProject(HttpServletRequest request) {
+        CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        limiter.check(RateLimiter.key("stage:starter", context.centerId().toString()), settings.getInt("stage.starter_uploads_per_hour"), Duration.ofHours(1));
+        MultipartFile file = UploadedFile.require(request, "file");
+        try (InputStream stream = file.getInputStream()) {
+            return media.uploadProject(context.centerId(), context.staffId(), file.getOriginalFilename(), file.getSize(), stream);
         } catch (IOException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "MEDIA_UNREADABLE", "Không đọc được file tải lên.");
         }

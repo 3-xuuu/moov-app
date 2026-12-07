@@ -401,6 +401,19 @@ public class PublishedCourses {
                 app.design(), app.blocks()));
     }
 
+    /** Ngữ cảnh Sân khấu Khối (S1) của một bài BLOCK_STAGE: {@code starterMediaId} là dự án mẫu (media PROJECT của trung tâm chủ khoá), null nếu em bắt đầu từ dự án trống. */
+    public record StageContext(UUID lessonId, String lessonKind, String title, UUID starterMediaId) {
+    }
+
+    /** @return rỗng nếu bài tập không có trong bản xuất bản mới nhất, hoặc không phải bài BLOCK_STAGE */
+    public Optional<StageContext> stageContext(UUID centerId, UUID courseId, UUID activityId) {
+        PublishedActivity activity = latest(centerId, courseId, null).map(s -> s.activities().get(activityId)).orElse(null);
+        if (activity == null || !(activity.content() instanceof ActivityContent.Stage stage)) {
+            return Optional.empty();
+        }
+        return Optional.of(new StageContext(activity.lessonId(), activity.lessonKind(), activity.title(), stage.starterMediaId()));
+    }
+
     /** Một câu luyện nói: {@code text} là câu em phải đọc (công khai với em, không phải đáp án). */
     public record SpeakingItem(String id, String text) {
     }

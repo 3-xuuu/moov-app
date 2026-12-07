@@ -96,8 +96,16 @@ class MediaStore {
         return settings.get("storage.quota_bytes").asLong();
     }
 
-    /** Trần theo loại ({@code media.max_image_bytes}, {@code media.max_audio_bytes}). */
+    /** Trần dự án Sân khấu Khối (setting {@code stage.max_project_bytes}): dự án mẫu của giáo viên và dự án của học sinh dùng chung một trần. */
+    long maxProjectBytes() {
+        return settings.get("stage.max_project_bytes").asLong();
+    }
+
+    /** Trần theo loại ({@code media.max_image_bytes}, {@code media.max_audio_bytes}, {@code stage.max_project_bytes}). */
     long maxBytes(String kind) {
+        if (MediaSniffer.PROJECT.equals(kind)) {
+            return maxProjectBytes();
+        }
         return settings.get(MediaSniffer.IMAGE.equals(kind) ? "media.max_image_bytes" : "media.max_audio_bytes").asLong();
     }
 
@@ -290,11 +298,11 @@ class MediaStore {
 
     /** Bộ lọc của danh sách (MỘT chỗ cho cả đếm và lấy trang, để tổng luôn khớp với các dòng trả về). */
     private static final String LIST_FILTER = """
-            m.center_id = :c AND (CAST(:kind AS varchar) IS NULL OR m.kind = :kind)
+            m.center_id = :c AND (CAST(:kind AS varchar) IS NULL AND m.kind <> 'PROJECT' OR m.kind = :kind)
             AND (CAST(:q AS varchar) IS NULL OR position(vn_fold(CAST(:q AS varchar)) IN vn_fold(m.original_name)) > 0)""";
 
     /**
-     * @param kind null là cả hai loại
+     * @param kind null là ảnh và audio (dự án mẫu {@code PROJECT} chỉ hiện khi hỏi đúng loại)
      * @param query tìm theo tên file, không phân biệt hoa thường và dấu (như danh bạ, {@code vn_fold}); null hoặc rỗng là không lọc.
      *              Dùng {@code position} chứ không {@code LIKE} để % và _ trong tên không thành ký tự đại diện.
      */
