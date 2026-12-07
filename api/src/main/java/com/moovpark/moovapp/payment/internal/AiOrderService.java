@@ -74,7 +74,12 @@ class AiOrderService {
     private record Placed(AiOrder order, boolean created, boolean payable) {
     }
 
-    record AiReturnInfo(String status, int credits, String centerSlug) {
+    /**
+     * Thông tin đơn cho trang kết quả thanh toán (công khai, mã đơn là UUID không đoán được) và cũng là "biên nhận" của phụ huynh: số Kim cương, số tiền thật đã
+     * thanh toán (`currency` VND hay USD, `amountMinor` = VND x 100 hay cent USD), cổng thanh toán và thời điểm. Không có thông tin nào về em.
+     * `paidAt` chỉ có khi đơn đã PAID.
+     */
+    record AiReturnInfo(String status, int credits, String centerSlug, String provider, String currency, long amountMinor, Instant createdAt, Instant paidAt) {
     }
 
     private final JdbcClient jdbc;
@@ -232,8 +237,12 @@ class AiOrderService {
 
     @Transactional(readOnly = true)
     Optional<AiReturnInfo> returnInfo(UUID orderId) {
-        return jdbc.sql("SELECT o.status, o.credits, c.slug FROM topup_orders o JOIN centers c ON c.id = o.center_id WHERE o.id = :id AND o.kind = 'STUDENT_AI'")
-                .param("id", orderId).query((rs, i) -> new AiReturnInfo(rs.getString("status"), rs.getInt("credits"), rs.getString("slug"))).optional();
+        return jdbc.sql("""
+                SELECT o.status, o.credits, c.slug, o.provider, o.currency, o.amount_minor, o.created_at, o.paid_at
+                FROM topup_orders o JOIN centers c ON c.id = o.center_id WHERE o.id = :id AND o.kind = 'STUDENT_AI'""")
+                .param("id", orderId).query((rs, i) -> new AiReturnInfo(rs.getString("status"), rs.getInt("credits"), rs.getString("slug"), rs.getString("provider"), rs.getString("currency"),
+                        rs.getLong("amount_minor"), rs.getObject("created_at", OffsetDateTime.class).toInstant(),
+                        rs.getObject("paid_at", OffsetDateTime.class) == null ? null : rs.getObject("paid_at", OffsetDateTime.class).toInstant())).optional();
     }
 
     // ── Tạo đơn ───────────────────────────────────────────────────────────────

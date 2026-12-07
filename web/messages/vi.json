@@ -1862,7 +1862,8 @@
           "REFUND": "Hoàn Kim cương",
           "ADJUST": "Điều chỉnh"
         },
-        "balanceAfter": "còn {count}"
+        "balanceAfter": "còn {count}",
+        "paid": "Đã trả {amount}"
       }
     },
     "ai": {
@@ -5479,7 +5480,15 @@
         "pending": "Đang chờ cổng thanh toán xác nhận. Trang này tự cập nhật.",
         "stale": "Cổng thanh toán chưa báo gì. Nếu bạn đã huỷ thanh toán, mở lại link con gửi để trả tiền. Nếu đã trả, tải lại trang sau ít phút.",
         "failed": "Thanh toán chưa thành công. Bạn có thể mở lại link con gửi để thử lại.",
-        "back": "Về app của con"
+        "back": "Về app của con",
+        "receipt": {
+          "title": "Biên nhận",
+          "order": "Mã đơn",
+          "credits": "Kim cương",
+          "amount": "Số tiền",
+          "method": "Cổng thanh toán",
+          "paidAt": "Thanh toán lúc"
+        }
       }
     }
   }

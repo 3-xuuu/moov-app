@@ -10,6 +10,7 @@ import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { centerUrl } from '@/shared/urls';
 import { useOrigin } from '@/shared/useOrigin';
+import { orderMoney } from '../money';
 
 type PayLinkInfo = components['schemas']['PayLinkInfo'];
 type Created = components['schemas']['AiOrderCreated'];
@@ -112,11 +113,42 @@ export function AiPayResult({ orderId }: { orderId: string }) {
       ) : (
         <Notice tone="warning">{t('failed')}</Notice>
       )}
+      {status === 'PAID' ? <Receipt orderId={orderId} info={info.data} /> : null}
       {home ? (
         <a href={home} className="font-semibold text-primary underline underline-offset-2">
           {t('back')}
         </a>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Biên nhận của đơn đã thanh toán (không phải hoá đơn thuế): mã đơn, số Kim cương, số tiền thật, cổng thanh toán và giờ thanh toán. Mã đơn rút ngắn
+ * (8 ký tự đầu, chữ hoa) để đọc cho người hỗ trợ; trang này tra được bằng mã đơn đầy đủ trên link nên không cần lưu ở đâu khác.
+ */
+function Receipt({ orderId, info }: { orderId: string; info: ReturnInfo }) {
+  const t = useTranslations('payments.ai.result.receipt');
+  const format = useFormatter();
+  const money = orderMoney(info.currency, info.amountMinor);
+  const rows: [string, string][] = [
+    [t('order'), orderId.slice(0, 8).toUpperCase()],
+    [t('credits'), format.number(info.credits ?? 0)],
+    ...(money ? [[t('amount'), format.number(money.value, { style: 'currency', currency: money.currency })] as [string, string]] : []),
+    [t('method'), info.provider === 'PAYPAL' ? 'PayPal' : 'VNPAY'],
+    ...(info.paidAt ? [[t('paidAt'), format.dateTime(new Date(info.paidAt), { dateStyle: 'medium', timeStyle: 'short' })] as [string, string]] : []),
+  ];
+  return (
+    <section aria-label={t('title')} className="rounded-[var(--radius-card)] bg-surface p-4">
+      <h2 className="text-sm font-semibold text-muted">{t('title')}</h2>
+      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[15px]">
+        {rows.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-muted">{label}</dt>
+            <dd className="num text-right font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }

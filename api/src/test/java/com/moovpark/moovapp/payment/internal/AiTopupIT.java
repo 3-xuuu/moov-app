@@ -557,9 +557,12 @@ class AiTopupIT {
     void thePublicResultPageShowsTheAiOrderStatusAndOnlyForAiOrders() throws Exception {
         UUID order = orderId(buy(anna, annaPm, 300, UUID.randomUUID()).andExpect(status().isCreated()));
         mvc.perform(get("/api/public/payments/ai/" + order)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PENDING")).andExpect(jsonPath("$.credits").value(300))
-                .andExpect(jsonPath("$.centerSlug").value("center-a"));
+                .andExpect(jsonPath("$.centerSlug").value("center-a"))
+                // Biên nhận của phụ huynh: số tiền thật, tiền tệ, cổng và thời điểm; chưa trả thì chưa có paidAt. Không có dữ liệu nào về em.
+                .andExpect(jsonPath("$.provider").value("VNPAY")).andExpect(jsonPath("$.currency").value("VND")).andExpect(jsonPath("$.amountMinor").value(21_900_000))
+                .andExpect(jsonPath("$.createdAt").isString()).andExpect(jsonPath("$.paidAt").doesNotExist()).andExpect(jsonPath("$.studentId").doesNotExist());
         ipn(VnPayTestSupport.success(order, 219_000));
-        mvc.perform(get("/api/public/payments/ai/" + order)).andExpect(jsonPath("$.status").value("PAID"));
+        mvc.perform(get("/api/public/payments/ai/" + order)).andExpect(jsonPath("$.status").value("PAID")).andExpect(jsonPath("$.paidAt").isString());
         // Trang kết quả nạp credit không lộ đơn nạp AI, và ngược lại.
         mvc.perform(get("/api/public/payments/topups/" + order)).andExpect(status().isNotFound());
         UUID centerOrder = UUID.randomUUID();

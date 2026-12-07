@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { grantAiCredit, resetRateLimits, setSetting, settingValue } from './devDb';
 import { studentWithCourse } from './studentFlow';
+import { payViaIpn } from './vnpay';
 
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
@@ -85,6 +86,16 @@ test('hết Kim cương: em nhờ bố mẹ, có link; phụ huynh mở link th�
     await expect(parent.getByText('Kim cương', { exact: true })).toBeVisible();
     await parent.getByRole('button', { name: 'Thanh toán' }).click();
     await expect(parent.getByRole('heading', { name: 'VNPAY sandbox (e2e)' })).toBeVisible();
+
+    // VNPAY báo thanh toán xong (IPN) rồi đưa phụ huynh về trang kết quả: có biên nhận (mã đơn, số Kim cương, số tiền thật, cổng và giờ thanh toán).
+    const orderId = await payViaIpn(parent.request, parent.url());
+    await parent.goto(`http://app.localhost:3000/payments/ai/${orderId}`);
+    await expect(parent.getByText(/Đã nhận thanh toán/)).toBeVisible();
+    const receipt = parent.getByRole('region', { name: 'Biên nhận' });
+    await expect(receipt).toContainText(orderId.slice(0, 8).toUpperCase());
+    await expect(receipt).toContainText(/\d[\d.\s]*₫/);
+    await expect(receipt).toContainText('VNPAY');
+    await expect(receipt.getByText('Thanh toán lúc')).toBeVisible();
   } finally {
     setSetting('ai.enabled', enabled);
   }

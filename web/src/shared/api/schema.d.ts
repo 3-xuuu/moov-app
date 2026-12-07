@@ -6263,6 +6263,14 @@ export interface components {
             /** Format: int32 */
             credits?: number;
             centerSlug?: string;
+            provider?: string;
+            currency?: string;
+            /** Format: int64 */
+            amountMinor?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            paidAt?: string;
         };
         DirectoryEntry: {
             slug?: string;

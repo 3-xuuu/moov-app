@@ -1862,7 +1862,8 @@
           "REFUND": "Refund",
           "ADJUST": "Adjustment"
         },
-        "balanceAfter": "{count} left"
+        "balanceAfter": "{count} left",
+        "paid": "Paid {amount}"
       }
     },
     "ai": {
@@ -5479,7 +5480,15 @@
         "pending": "Waiting for the payment gateway to confirm. This page updates on its own.",
         "stale": "The payment gateway has not reported anything. If you cancelled the payment, open the link your child sent to pay. If you already paid, reload this page in a few minutes.",
         "failed": "The payment was not completed. You can open your child’s link again to retry.",
-        "back": "Back to your child’s app"
+        "back": "Back to your child’s app",
+        "receipt": {
+          "title": "Receipt",
+          "order": "Order",
+          "credits": "Diamonds",
+          "amount": "Amount",
+          "method": "Payment method",
+          "paidAt": "Paid at"
+        }
       }
     }
   }

@@ -8,6 +8,7 @@ import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { orderMoney } from '@/features/payments/money';
 import { useAiCredit } from '../ai/ai';
 import { PARENT_KEY } from './keys';
 import { useLockedWatcher } from './parent';
@@ -177,6 +178,11 @@ function Ledger() {
   const ledger = useQuery({ queryKey: [...PARENT_KEY, 'ai-ledger', page], queryFn: () => api.get<LedgerPage>('/api/student/parent/ai-credit/ledger', { page, size: PAGE }), placeholderData: keepPreviousData });
   const locked = useLockedWatcher(ledger.error);
   const items = ledger.data?.items ?? [];
+  // Dòng nạp có số tiền thật đã trả (VND hay USD theo nước thanh toán của trung tâm); dòng khác không có.
+  const money = (entry: (typeof items)[number]) => {
+    const paid = orderMoney(entry.currency, entry.amountMinor, entry.amountVnd);
+    return paid ? format.number(paid.value, { style: 'currency', currency: paid.currency }) : null;
+  };
   return (
     <section aria-labelledby="ai-ledger-title" className={`p-5 ${CARD}`}>
       <h2 id="ai-ledger-title" className="font-display text-lg font-bold text-site-ink">
@@ -191,6 +197,7 @@ function Ledger() {
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold text-site-ink">{t(`type.${entry.type ?? 'ADJUST'}`)}</span>
                 <span className="block text-[13px] text-site-muted">{entry.createdAt ? format.dateTime(new Date(entry.createdAt), { dateStyle: 'short', timeStyle: 'short' }) : ''}</span>
+                {entry.type === 'PURCHASE' && money(entry) ? <span className="num block text-[13px] font-semibold text-site-text-2">{t('paid', { amount: money(entry) ?? '' })}</span> : null}
               </span>
               <span className="num shrink-0 text-right font-display font-bold text-site-ink">
                 {(entry.delta ?? 0) > 0 ? '+' : ''}
