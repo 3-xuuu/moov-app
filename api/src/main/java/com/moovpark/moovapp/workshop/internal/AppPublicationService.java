@@ -193,7 +193,8 @@ class AppPublicationService {
     }
 
     AppMeta meta(UUID hostCenterId, String token, String clientKey) {
-        limitPublic(clientKey);
+        // Một lần mở app gọi meta hai lần (trang và manifest, từ máy chủ web) cùng một lần đọc bản chụp: dùng bộ đếm cao của ảnh để cả lớp chung một IP không hết hạn mức.
+        limitPublicMedia(clientKey);
         WorkshopStore.Publication publication = byToken(token).filter(p -> p.centerId().equals(hostCenterId)).filter(this::centerActive).filter(this::linkAllowed).orElseThrow(NOT_FOUND);
         return new AppMeta(publication.name(), publication.icon());
     }

@@ -67,7 +67,8 @@ test('xuất bản app: SELF chỉ chủ app mở, LINK mở không cần đăng
 
     // Người lạ (chưa đăng nhập) không mở được app SELF.
     await stranger.goto(`${home}${selfPath}`);
-    await expect(stranger.getByText('chỉ dành cho chủ app')).toBeVisible({ timeout: 20_000 });
+    // Giống hệt link đã gỡ hay link sai (không lộ app có tồn tại hay không): chưa đăng nhập thì 401 của đường học sinh cũng thành "không tìm thấy".
+    await expect(stranger.getByText('Link này không còn dùng được')).toBeVisible({ timeout: 20_000 });
 
     // Chuyển sang LINK: cần phụ huynh. Bố mẹ có PIN nhưng chưa mở khoá: hộp hỏi PIN rồi xuất bản tiếp.
     expect((await student.request.post(`${home}/api/student/parent/pin/otp`, { headers: { Origin: home }, data: { locale: 'vi' } })).ok()).toBeTruthy();

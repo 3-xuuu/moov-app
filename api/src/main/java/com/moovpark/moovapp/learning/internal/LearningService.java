@@ -189,9 +189,10 @@ class LearningService {
         if ("BLOCK_STAGE".equals(scored.type()) != trusted) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ANSWER_INVALID", "Bài này không nộp theo đường này.");
         }
-        // Giới hạn chung 8 000 ký tự, trừ bài lập trình bằng chữ (mã và đầu ra các test) và Xưởng App (dự án): kiểm sau khi biết loại bài, và trước mọi ghi DB.
+        // Giới hạn chung 8 000 ký tự, trừ bài lập trình bằng chữ (mã và đầu ra các test), Xưởng App (dự án) và Sân khấu Khối (facts do SERVER dựng từ file đã lưu, có thể dài với dự án
+        // lớn: lưu được rồi mà không nộp được thì em không có cách sửa): kiểm sau khi biết loại bài, và trước mọi ghi DB.
         if (answer.toString().length() > MAX_ANSWER_CHARS) {
-            if (!"CODE_TEXT".equals(scored.type()) && !"APP_BUILDER".equals(scored.type())) {
+            if (!"CODE_TEXT".equals(scored.type()) && !"APP_BUILDER".equals(scored.type()) && !"BLOCK_STAGE".equals(scored.type())) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "ANSWER_INVALID", "Câu trả lời không hợp lệ: thiếu hoặc quá dài.");
             }
             // Câu trả lời lớn được lưu nguyên: hạn mức riêng và thấp, để một tài khoản tự động hoá không đổ hàng trăm MB mỗi giờ vào activity_attempts.

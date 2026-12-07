@@ -20,6 +20,7 @@ public final class FreeTextPolicy {
     // Đường dẫn, email, "/" và "\" (bit.ly/x), và tên miền đuôi thông dụng. Không bắt mọi dấu chấm: "Mr.Smith" là tên hợp lệ.
     private static final Pattern LINK_LIKE = Pattern.compile("(?i)(https?:|www\\.|@|[/\\\\]|"
             + "\\b[\\p{L}\\p{N}-]+\\.(com|net|org|vn|info|biz|xyz|me|io|app|edu|gov|co|tv|cc|ly|link|shop|store|online|site|top|club|vip|pro|dev|page|live|tech|click|ink|one)\\b)");
+    // CỐ Ý chặt: nhãn viết liền như "Thắng.Thua/Hòa" cũng bị coi là liên kết (không phân biệt được với "Discord.GG/abc"); văn bản này hiện cho trẻ em, nên chấp nhận chặn nhầm và để người dùng thêm dấu cách.
     // "discord.gg/abc", "foo.ru/x": tên miền đuôi LẠ ngay trước dấu "/" hay "\\" vẫn là đường dẫn. Kiểm TRƯỚC khi đổi dấu gạch chéo thành khoảng trắng (nếu không "gg/abc" không còn dấu hiệu nào).
     private static final Pattern DOMAIN_PATH = Pattern.compile("[\\p{L}\\p{N}-]+(?:\\.[\\p{L}\\p{N}-]+)*\\.\\p{L}{2,}[/\\\\]");
     // Giữa các chữ số có dấu cách, chấm, phẩy, gạch, ngoặc...: "0901 234 567", "0901,234,567", "(090)1234567" vẫn là một số điện thoại.

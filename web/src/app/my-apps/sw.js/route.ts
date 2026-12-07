@@ -4,7 +4,7 @@
  *
  * Offline CHỈ cho app LINK. Dấu hiệu duy nhất là `/api/public/apps/<token>` trả 200: endpoint đó chỉ mở được với app LINK, còn app SELF (dữ liệu
  * của một em, cần đăng nhập) thì 404. Bản chụp app (`/api/public/apps/<token>`, ảnh và âm thanh `/media/*`) và trang HTML được giữ trong cache RIÊNG của
- * token; file tĩnh của trang (`/_next/static/`, `/app-icons/`: tên có hash nên không bao giờ cũ) giữ CHUNG cache của token, KHÔNG dùng cache tĩnh theo phiên bản như sw.js chính: deploy mới mà xoá cache tĩnh cũ thì trang đã giữ trỏ tới file không còn ở đâu và app trống khi offline. Mỗi lần mở có mạng, trang và file tĩnh mới của nó được giữ lại cùng nhau. KHÔNG BAO GIỜ cache `/api/student/*` (dữ liệu
+ * token; file tĩnh của trang (`/_next/static/`: tên có hash nên không bao giờ cũ) giữ CHUNG cache của token, KHÔNG dùng cache tĩnh theo phiên bản như sw.js chính: deploy mới mà xoá cache tĩnh cũ thì trang đã giữ trỏ tới file không còn ở đâu và app trống khi offline. Mỗi lần mở có mạng, trang và file tĩnh mới của nó được giữ lại cùng nhau. KHÔNG BAO GIỜ cache `/api/student/*` (dữ liệu
  * của em, máy dùng chung trong nhà). Token trả 404 (em gỡ app, đổi link, hay công tắc khẩn tắt LINK) thì xoá hết cache của app đó:
  * app đã cài không giữ lại bản sao đã bị thu hồi.
  * Tra cache bằng `ignoreVary`: bản giữ lúc "làm nóng" và request của app khác `Accept`, mà phản hồi api có `Vary` nên tra thường sẽ trượt. Mạng lỗi thì lấy từ cache; mạng trả lỗi HTTP khác thì giữ nguyên phản hồi đó (cache không che lỗi thật).
@@ -19,13 +19,30 @@ self.addEventListener('activate', (event) => {
     await self.clients.claim();
   })());
 });
-const staticFile = (url) => url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/app-icons/');
+const staticFile = (url) => url.pathname.startsWith('/_next/static/');
+const icon = (url) => url.pathname.startsWith('/app-icons/');
 const own = (url) => TOKEN && (url.pathname === '/api/public/apps/' + TOKEN || url.pathname.startsWith('/api/public/apps/' + TOKEN + '/media/'));
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET' || !TOKEN) return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (icon(url)) {
+    // Icon có tên cố định (không hash): ưu tiên mạng để icon thay mới không bị kẹt bản cũ, mất mạng thì dùng bản đã giữ.
+    event.respondWith((async () => {
+      const cache = await caches.open(APP);
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.type === 'basic') event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
+        return response;
+      } catch (error) {
+        const hit = await cache.match(request, { ignoreVary: true });
+        if (hit) return hit;
+        throw error;
+      }
+    })());
+    return;
+  }
   if (staticFile(url)) {
     event.respondWith((async () => {
       const cache = await caches.open(APP);

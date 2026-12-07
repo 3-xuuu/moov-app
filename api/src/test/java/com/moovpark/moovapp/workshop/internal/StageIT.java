@@ -289,6 +289,12 @@ class StageIT {
         mvc.perform(post("/api/student/courses/" + course + "/activities/" + stage + "/attempts").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(bea.cookies())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"clientAttemptId\":\"" + UUID.randomUUID() + "\",\"answer\":" + facts + "}")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("ANSWER_INVALID"));
+        // Câu trả lời rỗng hay thiếu trường cũng là 400, không phải 500 (chấm đọc facts trước khi kiểm đường nộp).
+        for (String broken : List.of("{}", "{\"sprites\":null,\"opcodes\":null}", "{\"sprites\":[null],\"opcodes\":{\"motion_movesteps\":null}}")) {
+            mvc.perform(post("/api/student/courses/" + course + "/activities/" + stage + "/attempts").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(bea.cookies())
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"clientAttemptId\":\"" + UUID.randomUUID() + "\",\"answer\":" + broken + "}")).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("ANSWER_INVALID"));
+        }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM activity_attempts WHERE student_id = ?", Long.class, bea.studentId())).isZero();
     }
 

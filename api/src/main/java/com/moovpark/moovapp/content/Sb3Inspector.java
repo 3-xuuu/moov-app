@@ -68,6 +68,22 @@ public final class Sb3Inspector {
      * @param blocks  tổng số khối trong mọi sprite và sân khấu
      */
     public record Facts(List<String> sprites, Map<String, Integer> opcodes, int blocks) {
+        /**
+         * Facts có thể được dựng lại từ JSON ({@code ActivityScorer} đọc câu trả lời, bản lưu): trường vắng hay phần tử rỗng là dữ liệu hỏng, không phải lỗi của người chấm.
+         * Chuẩn hoá về rỗng để chấm không bao giờ ném NullPointerException (500).
+         */
+        public Facts {
+            sprites = sprites == null ? List.of() : sprites.stream().filter(java.util.Objects::nonNull).toList();
+            Map<String, Integer> clean = new java.util.LinkedHashMap<>();
+            if (opcodes != null) {
+                opcodes.forEach((key, count) -> {
+                    if (key != null && count != null) {
+                        clean.put(key, count);
+                    }
+                });
+            }
+            opcodes = Map.copyOf(clean);
+        }
     }
 
     /** Dự án không hợp lệ; {@code reason} là mã ngắn cho log và test, {@code getMessage()} là câu cho người dùng. */
