@@ -9,7 +9,7 @@ Bản build TurboWarp ("Sân khấu Khối") cho loại bài `BLOCK_STAGE`. Xem 
   - `static/moov-splash.js`.
 - `build.sh`: kéo đúng commit ghim vào `work/` (không vào git), áp patch, chép `files/`, `npm ci --ignore-scripts`, webpack production, bỏ file không dùng (`.map`, trang thử nhúng, trang riêng tư, manifest), rồi ra `dist/`:
   - `stage-<phiên bản>.tar.gz`: bản build; `<phiên bản>` là 7 ký tự đầu của commit ghim cộng 8 ký tự băm của patch và `files/`, nên đổi patch là đổi URL.
-  - `stage-<phiên bản>-source.tar.gz`: nguồn tương ứng (patch, file thêm, `build.sh`, README), để đáp ứng GPL; trang "Giấy phép và mã nguồn" của app trỏ tới nó (S4).
+  - `stage-<phiên bản>-source.tar.gz`: nguồn tương ứng (patch, file thêm, `build.sh`; README không vào gói để gói chỉ đổi khi phiên bản đổi), để đáp ứng GPL; hộp "Giấy phép và mã nguồn" của app (`StageLicense`) trỏ tới nó qua `source.url` của lock.
   - In sha256. `--write-lock` ghi phiên bản và sha256 vào `web/stage.lock.json`.
 
 ```bash

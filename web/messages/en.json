@@ -910,6 +910,11 @@
         "frameTitle": "Block stage",
         "stage": "Block stage",
         "leaveConfirm": "Your project is not fully saved. Leaving now may lose your latest changes.",
+        "licenseTitle": "License and source code",
+        "licenseBody": "Block Stage is a modified copy of TurboWarp (itself based on Scratch from the MIT Media Lab), released under the GNU GPL version 3. You may use, copy, modify and share it under that license; Moov's changes are in the source package below.",
+        "licenseText": "Full text of the GPL-3.0 license",
+        "licenseSource": "Corresponding source of the running version (Moov's changes)",
+        "licenseUpstream": "Original TurboWarp source, at the exact commit used",
         "runFlag": "Run",
         "opcode": {
           "event_whenflagclicked": "When the green flag is clicked",

@@ -32,6 +32,23 @@ async function sha256(file) {
   return hash.digest('hex');
 }
 
+// GPL-3.0: bản chạy trên prod phải kèm nguồn tương ứng tải được (trang "Giấy phép và mã nguồn" trỏ tới `source.url`), nên image prod không ra khi lock thiếu.
+if (required) {
+  const source = lock.source ?? {};
+  if (!source.url?.startsWith('https://') || !source.sha256) fail('stage.lock.json thiếu source.url (https) hoặc source.sha256: tải gói nguồn lên bucket công khai và điền vào lock');
+  // Link phải là của đúng phiên bản này (build.sh xoá link khi phiên bản đổi) và tải về đúng sha256 đã ghi.
+  if (!source.url.includes(lock.version)) fail(`source.url (${source.url}) không thuộc phiên bản ${lock.version}`);
+  const hash = createHash('sha256');
+  try {
+    const res = await fetch(source.url);
+    if (!res.ok || !res.body) fail(`tải ${source.url} lỗi: HTTP ${res.status}`);
+    await pipeline(res.body, hash);
+  } catch (error) {
+    fail(`tải ${source.url} lỗi: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (hash.digest('hex') !== source.sha256) fail(`sha256 của ${source.url} không khớp source.sha256 trong lock`);
+}
+
 const out = join(root, 'public', 'stage', lock.version);
 const marker = join(out, '.sha256');
 if (lock.sha256 && existsSync(marker) && readFileSync(marker, 'utf8').trim() === lock.sha256) process.exit(0);

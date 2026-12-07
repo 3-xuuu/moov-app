@@ -910,6 +910,11 @@
         "frameTitle": "Sân khấu khối",
         "stage": "Sân khấu khối",
         "leaveConfirm": "Dự án chưa lưu hết. Rời trang này em có thể mất phần vừa sửa.",
+        "licenseTitle": "Giấy phép và mã nguồn",
+        "licenseBody": "Sân khấu Khối là bản sửa của TurboWarp (từ Scratch của MIT Media Lab), phát hành theo giấy phép GNU GPL phiên bản 3. Em được dùng, chép, sửa và chia sẻ lại theo giấy phép đó; phần Moov đã sửa có trong gói nguồn bên dưới.",
+        "licenseText": "Toàn văn giấy phép GPL-3.0",
+        "licenseSource": "Mã nguồn tương ứng của bản đang chạy (phần Moov đã sửa)",
+        "licenseUpstream": "Mã nguồn gốc của TurboWarp, đúng commit đã dùng",
         "runFlag": "Chạy",
         "opcode": {
           "event_whenflagclicked": "Khi bấm cờ xanh",

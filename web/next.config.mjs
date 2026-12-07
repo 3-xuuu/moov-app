@@ -9,7 +9,12 @@ const stageLock = JSON.parse(readFileSync(new URL('./stage.lock.json', import.me
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  env: { NEXT_PUBLIC_STAGE_VERSION: stageLock.version },
+  env: {
+    NEXT_PUBLIC_STAGE_VERSION: stageLock.version,
+    // Trang "Giấy phép và mã nguồn" (GPL-3.0): nguồn tương ứng của bản đang chạy (rỗng ở dev) và commit gốc đã ghim.
+    NEXT_PUBLIC_STAGE_SOURCE_URL: stageLock.source?.url ?? '',
+    NEXT_PUBLIC_STAGE_UPSTREAM: `${stageLock.upstream.url}/tree/${stageLock.upstream.commit}`,
+  },
   // Chạy bằng Docker trên VM (infra/docker-compose.yml), không phải Vercel.
   output: 'standalone',
   // Chỉ dev: `next dev` chặn file /_next/* (JS, HMR) khi trang mở từ host khác localhost, nên trang trung tâm

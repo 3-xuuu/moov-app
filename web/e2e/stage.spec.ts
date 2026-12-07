@@ -96,6 +96,20 @@ test('Sân khấu Khối: mở dự án đã lưu, lưu, nộp được điểm,
   await expect(student.getByText('Đang mở sân khấu…')).toBeHidden({ timeout: 90_000 });
   await expect(student.getByRole('button', { name: 'Kiểm tra đáp án' })).toBeEnabled();
 
+  // Giấy phép (GPL-3.0): hộp thu gọn có toàn văn giấy phép (file tĩnh tải được) và link tới nguồn gốc đúng commit đã ghim.
+  await student.getByText('Giấy phép và mã nguồn', { exact: true }).click();
+  const licenseLink = student.getByRole('link', { name: 'Toàn văn giấy phép GPL-3.0' });
+  await expect(licenseLink).toBeVisible();
+  const licenseText = await student.request.get(new URL((await licenseLink.getAttribute('href')) ?? '', student.url()).href);
+  expect(licenseText.ok()).toBeTruthy();
+  expect(await licenseText.text()).toContain('GNU GENERAL PUBLIC LICENSE');
+  const lock = JSON.parse(readFileSync(join(__dirname, '..', 'stage.lock.json'), 'utf8')) as { upstream: { commit: string }; source: { url: string | null } };
+  await expect(student.getByRole('link', { name: /Mã nguồn gốc của TurboWarp/ })).toHaveAttribute('href', new RegExp(`/tree/${lock.upstream.commit}$`));
+  // Link gói nguồn chỉ hiện khi lock đã có `source.url` (prod); ở dev thì không có link.
+  const sourceLink = student.getByRole('link', { name: /Mã nguồn tương ứng/ });
+  if (lock.source.url) await expect(sourceLink).toHaveAttribute('href', lock.source.url);
+  else await expect(sourceLink).toHaveCount(0);
+
   expect(seen.offOrigin, `request ra ngoài origin: ${seen.offOrigin.join(', ')}`).toEqual([]);
   expect(seen.csp).toEqual([]);
   expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

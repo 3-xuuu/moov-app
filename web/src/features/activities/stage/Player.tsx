@@ -9,6 +9,7 @@ import { useOfflineStudentId } from '@/features/student/offline/useOfflineStuden
 import { BlockView } from '../BlockView';
 import type { PlayerProps } from '../player';
 import type { StageRubric } from '../types';
+import { StageLicense } from './StageLicense';
 import { connectStage, stageUrl, type StageHost, type StageMode } from './stageHost';
 import { loadDraft, removeDraft, storeDraft } from './localDraft';
 
@@ -357,6 +358,7 @@ function Stage({ courseId, activityId, done, onChange, flushRef }: { courseId: s
           </button>
         </div>
       ) : null}
+      <StageLicense />
     </section>
   );
 }
