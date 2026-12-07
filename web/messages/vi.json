@@ -3547,7 +3547,8 @@
       "CODE_GRID": "Lập trình Robot",
       "PASSAGE": "Bài đọc kèm câu hỏi",
       "CODE_TEXT": "Lập trình Python, JavaScript",
-      "APP_BUILDER": "Xưởng App"
+      "APP_BUILDER": "Xưởng App",
+      "BLOCK_STAGE": "Sân khấu Khối"
     },
     "activityEditor": {
       "problem": {
@@ -3589,7 +3590,12 @@
         "appErrors": "Dự án mẫu còn lỗi khối (khối nhắc tới thành phần hay biến không còn, hay hai trình xử lý cho một sự kiện). Mở tab Khối để sửa.",
         "appMinBlocks": "Số khối tối thiểu phải là số nguyên từ 0 đến 500.",
         "appMedia": "Dự án mẫu dùng ảnh hay âm thanh không nằm trong danh sách của bài. Thêm vào phần \"Ảnh và âm thanh của bài\" hoặc bỏ chọn.",
-        "appEmptyDesign": "Dự án mẫu cần ít nhất một thành phần."
+        "appEmptyDesign": "Dự án mẫu cần ít nhất một thành phần.",
+        "stageMinBlocks": "Số khối tối thiểu phải là số nguyên từ 0 đến 5000.",
+        "stageSprites": "Hai nhân vật bắt buộc trùng tên (không phân biệt hoa thường).",
+        "stageSpriteCount": "Tối đa {n} nhân vật bắt buộc.",
+        "stageSpriteLength": "Tên nhân vật bắt buộc tối đa {n} ký tự.",
+        "stageOpcodes": "Tối đa {n} khối bắt buộc."
       },
       "back": "← Về khoá học",
       "unreadable": "Không đọc được nội dung bài tập này. Hãy tải lại trang.",
@@ -3856,7 +3862,32 @@
         "remove": "Bỏ"
       },
       "fromPixabay": "Ảnh từ Pixabay",
-      "addFromSources": "Thêm ảnh từ kho"
+      "addFromSources": "Thêm ảnh từ kho",
+      "stage": {
+        "prompt": "Đề bài",
+        "starter": "Dự án mẫu",
+        "starterNone": "Không có (em mở sân khấu trống)",
+        "starterUnknown": "Dự án đã chọn",
+        "starterHint": "Học sinh bắt đầu từ file .sb3 này. Làm sẵn ở trình soạn khối bất kỳ (kể cả TurboWarp) rồi tải lên; chỉ dùng extension Pen và Music.",
+        "upload": "Tải dự án .sb3 lên",
+        "starterRemove": "Bỏ dự án mẫu",
+        "uploadFailed": "Chưa tải được file. Em thử lại nhé.",
+        "rubricTitle": "Tiêu chí chấm",
+        "rubricHint": "Học sinh thấy các tiêu chí này. Điểm là tỉ lệ tiêu chí đạt; server đọc file dự án em đã lưu, không chạy dự án. Không chọn tiêu chí nào thì nộp là được điểm tối đa.",
+        "requiredSprites": "Nhân vật bắt buộc",
+        "requiredSpritesHint": "Mỗi dòng một tên, không phân biệt hoa thường (ví dụ Sprite1).",
+        "requiredEvents": "Sự kiện bắt buộc",
+        "requiredBlocks": "Khối bắt buộc",
+        "minBlocks": "Số khối tối thiểu",
+        "minBlocksHint": "Từ 0 đến 500 (0 là không đòi). Mọi khối đều tính.",
+        "worksTitle": "Bài làm của học sinh",
+        "worksHint": "Chỉ đọc. Hiện biệt danh; tải file .sb3 về mở bằng trình soạn khối bất kỳ.",
+        "worksEmpty": "Chưa có học sinh nào lưu dự án.",
+        "worksFailed": "Chưa tải được danh sách.",
+        "noNickname": "(chưa đặt biệt danh)",
+        "worksMeta": "{blocks} khối · {sprites} nhân vật",
+        "download": "Tải .sb3"
+      }
     },
     "directory": {
       "title": "Danh bạ trung tâm",

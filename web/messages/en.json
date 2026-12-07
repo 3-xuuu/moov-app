@@ -3547,7 +3547,8 @@
       "CODE_GRID": "Robot coding",
       "PASSAGE": "Passage with questions",
       "CODE_TEXT": "Python / JavaScript coding",
-      "APP_BUILDER": "App workshop"
+      "APP_BUILDER": "App workshop",
+      "BLOCK_STAGE": "Block stage"
     },
     "activityEditor": {
       "problem": {
@@ -3589,7 +3590,12 @@
         "appErrors": "The sample project still has block errors (blocks that refer to a missing component or variable, or two handlers for one event). Open the Blocks tab to fix them.",
         "appMinBlocks": "The minimum number of blocks must be a whole number from 0 to 500.",
         "appMedia": "The sample project uses an image or sound that is not in the activity list. Add it under \"Images and sounds of the activity\" or unselect it.",
-        "appEmptyDesign": "The sample project needs at least one component."
+        "appEmptyDesign": "The sample project needs at least one component.",
+        "stageMinBlocks": "Minimum blocks must be a whole number from 0 to 5000.",
+        "stageSprites": "Two required sprites have the same name (case-insensitive).",
+        "stageSpriteCount": "At most {n} required sprites.",
+        "stageSpriteLength": "A required sprite name can be at most {n} characters.",
+        "stageOpcodes": "At most {n} required blocks."
       },
       "back": "← Back to course",
       "unreadable": "Couldn't read this activity. Reload the page.",
@@ -3856,7 +3862,32 @@
         "remove": "Remove"
       },
       "fromPixabay": "Image from Pixabay",
-      "addFromSources": "Add an image from the library"
+      "addFromSources": "Add an image from the library",
+      "stage": {
+        "prompt": "Task",
+        "starter": "Starter project",
+        "starterNone": "None (students open an empty stage)",
+        "starterUnknown": "Selected project",
+        "starterHint": "Students start from this .sb3 file. Make it in any block editor (TurboWarp works) and upload it; Pen and Music extensions only.",
+        "upload": "Upload .sb3 project",
+        "starterRemove": "Remove starter",
+        "uploadFailed": "The file could not be uploaded. Try again.",
+        "rubricTitle": "Grading criteria",
+        "rubricHint": "Students see these criteria. The score is the share of criteria met; the server reads the saved project file and does not run it. With no criteria, submitting earns full marks.",
+        "requiredSprites": "Required sprites",
+        "requiredSpritesHint": "One name per line, case-insensitive (for example Sprite1).",
+        "requiredEvents": "Required events",
+        "requiredBlocks": "Required blocks",
+        "minBlocks": "Minimum blocks",
+        "minBlocksHint": "0 to 500 (0 means none required). Every block counts.",
+        "worksTitle": "Student work",
+        "worksHint": "Read-only. Shows nicknames; download the .sb3 and open it in any block editor.",
+        "worksEmpty": "No student has saved a project yet.",
+        "worksFailed": "The list could not be loaded.",
+        "noNickname": "(no nickname)",
+        "worksMeta": "{blocks} blocks · {sprites} sprites",
+        "download": "Download .sb3"
+      }
     },
     "directory": {
       "title": "Center directory",

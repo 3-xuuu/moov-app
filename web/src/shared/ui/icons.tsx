@@ -301,3 +301,10 @@ export const PhoneIcon = () => (
     <path d="M7 12.5h2" />
   </Icon>
 );
+
+/** Sân khấu có rèm hai bên: loại bài Sân khấu Khối (BLOCK_STAGE). */
+export const StageIcon = () => (
+  <Icon>
+    <path d="M1.5 2.5h13M2.5 2.5v9l3-2.5V2.5M13.5 2.5v9l-3-2.5V2.5M1.5 13.5h13" />
+  </Icon>
+);

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { buildSaveBody, parseLoaded } from '@/features/activities/editor/draft';
 import { TextInput } from '@/features/activities/editor/fields';
 import { ActivityContentForm } from '@/features/activities/editor/ContentForm';
+import { StageTeacherView } from '@/features/activities/stage/TeacherView';
 import { blankContent, isGraded, isHintable, type ActivityType, type EContent } from '@/features/activities/editor/model';
 import { api, isApiError } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
@@ -218,6 +219,8 @@ function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, in
       ) : null}
 
       <ActivityContentForm content={content} onChange={changeContent} />
+
+      {type === 'BLOCK_STAGE' && activityId ? <StageTeacherView activityId={activityId} /> : null}
 
       <div className="mt-2 border-t border-rule pt-4">
         {mode.kind === 'new' ? (

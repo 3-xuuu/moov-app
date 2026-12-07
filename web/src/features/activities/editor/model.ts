@@ -11,12 +11,12 @@ import { ALL_BLOCKS, countBlocks, countCoins, runGrid, type BlockType, type Prog
  * gửi lên (`serialize` bỏ đi): api từ chối trường lạ. Số (đáp số, sai số) giữ dạng chuỗi lúc sửa để gõ dở "1," hay "-" không mất.
  */
 
-export const ACTIVITY_TYPES = ['CONTENT', 'FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC', 'DIALOGUE', 'WRITING', 'SPEAKING', 'CODE_GRID', 'PASSAGE', 'CODE_TEXT', 'APP_BUILDER'] as const;
+export const ACTIVITY_TYPES = ['CONTENT', 'FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC', 'DIALOGUE', 'WRITING', 'SPEAKING', 'CODE_GRID', 'PASSAGE', 'CODE_TEXT', 'APP_BUILDER', 'BLOCK_STAGE'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
-/** Loại thêm được vào bài học: bài viết (WRITING, không chấm) chỉ có trong đề thi, bài lập trình Robot (CODE_GRID), lập trình bằng chữ (CODE_TEXT) và Xưởng App không có trong đề thi (api `ActivityService.checkExamRules`). */
+/** Loại thêm được vào bài học: bài viết (WRITING, không chấm) chỉ có trong đề thi, bài lập trình Robot (CODE_GRID), lập trình bằng chữ (CODE_TEXT), Xưởng App và Sân khấu Khối không có trong đề thi (api `ActivityService.checkExamRules`). */
 export function typesFor(exam: boolean): ActivityType[] {
-  return exam ? ACTIVITY_TYPES.filter((type) => type !== 'CODE_GRID' && type !== 'CODE_TEXT' && type !== 'APP_BUILDER') : ACTIVITY_TYPES.filter((type) => type !== 'WRITING');
+  return exam ? ACTIVITY_TYPES.filter((type) => type !== 'CODE_GRID' && type !== 'CODE_TEXT' && type !== 'APP_BUILDER' && type !== 'BLOCK_STAGE') : ACTIVITY_TYPES.filter((type) => type !== 'WRITING');
 }
 
 /**
@@ -88,6 +88,8 @@ export type EContent =
   // `verified`: lời giải mẫu đã chạy ĐÚNG hết bộ test ở trình duyệt này (server không chạy mã nên không kiểm được); chỉ ở editor, không gửi lên api; sửa bất cứ gì liên quan thì về false.
   // Xưởng App (B28, A14): dự án mẫu (điểm xuất phát của học sinh), rubric (thành phần, sự kiện bắt buộc, số khối tối thiểu giữ dạng chuỗi lúc gõ) và media của bài (id; học sinh chỉ chọn được những media này).
   | { type: 'APP_BUILDER'; prompt: EBlock[]; project: Project; requiredComponents: ComponentType[]; requiredEvents: string[]; minBlocks: string; imageMediaIds: string[]; audioMediaIds: string[]; explanation: string }
+  // Sân khấu Khối (S3): đề, dự án mẫu (id media loại PROJECT, trống là sân khấu trống), rubric (tên sprite mỗi dòng một tên; khối và sự kiện là mã opcode của Scratch; số khối giữ chuỗi lúc gõ).
+  | { type: 'BLOCK_STAGE'; prompt: EBlock[]; starterMediaId: string; requiredSprites: string; requiredOpcodes: string[]; requiredEvents: string[]; minBlocks: string; explanation: string }
   | { type: 'CODE_TEXT'; prompt: EBlock[]; language: 'PYTHON' | 'JAVASCRIPT'; starterCode: string; timeLimitSeconds: string; tests: ECodeTest[]; sampleSolution: string; explanation: string; verified: boolean }
   | { type: 'CODE_GRID'; prompt: EBlock[]; rows: string[]; allowedBlocks: BlockType[]; maxBlocks: string; starBlocks: string; sampleSolution: ProgramNode[]; explanation: string };
 
@@ -202,6 +204,8 @@ export function blankContent(type: ActivityType): EContent {
       return { type, prompt: [], sentences: [newSentence()] };
     case 'PASSAGE':
       return { type, blocks: [newTextBlock()], questions: [newPassageQuestion('MCQ')], explanation: '' };
+    case 'BLOCK_STAGE':
+      return { type, prompt: [newTextBlock()], starterMediaId: '', requiredSprites: '', requiredOpcodes: [], requiredEvents: ['event_whenflagclicked'], minBlocks: '2', explanation: '' };
     // Bài mẫu chạy được ngay: cộng hai số bằng Python. `verified: false`: giáo viên phải chạy lời giải mẫu một lần trước khi lưu.
     // Dự án mẫu có sẵn một nút và một nhãn; rubric đòi nút, nhãn và sự kiện bấm nút (giáo viên sửa theo bài).
     case 'APP_BUILDER':
@@ -372,6 +376,22 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
         explanation,
       };
     }
+    case 'BLOCK_STAGE': {
+      const prompt = items(raw.prompt, parseBlock);
+      const rubric = typeof raw.rubric === 'object' && raw.rubric !== null ? (raw.rubric as Record<string, unknown>) : {};
+      const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : []);
+      if (!prompt) return null;
+      return {
+        type,
+        prompt,
+        starterMediaId: str(raw.starterMediaId),
+        requiredSprites: strings(rubric.requiredSprites).join('\n'),
+        requiredOpcodes: strings(rubric.requiredOpcodes),
+        requiredEvents: strings(rubric.requiredEvents),
+        minBlocks: num(rubric.minBlocks),
+        explanation,
+      };
+    }
     case 'CODE_TEXT': {
       const prompt = items(raw.prompt, parseBlock);
       const tests = items(raw.tests, (t): ECodeTest | null => (typeof t.id === 'string' ? { _k: newKey(), id: t.id, input: str(t.input), expected: str(t.expected), hidden: t.hidden === true } : null));
@@ -528,6 +548,13 @@ export function serialize(content: EContent): Record<string, unknown> {
         audioMediaIds: content.audioMediaIds.filter((id) => id !== ''),
         explanation: orUndefined(content.explanation),
       };
+    case 'BLOCK_STAGE':
+      return {
+        prompt: wireBlocks(content.prompt),
+        starterMediaId: orUndefined(content.starterMediaId),
+        rubric: { requiredSprites: stageSprites(content.requiredSprites), requiredOpcodes: content.requiredOpcodes, requiredEvents: content.requiredEvents, minBlocks: Number(content.minBlocks.trim() || '0') },
+        explanation: orUndefined(content.explanation),
+      };
     case 'CODE_TEXT':
       return {
         prompt: wireBlocks(content.prompt),
@@ -570,6 +597,7 @@ export function blocksOf(content: EContent): EBlock[] {
     case 'CODE_GRID':
     case 'CODE_TEXT':
     case 'APP_BUILDER':
+    case 'BLOCK_STAGE':
       return content.prompt;
     default:
       return [];
@@ -629,7 +657,7 @@ export function maxWordsValid(raw: string): boolean {
  * empty"). Cùng luật với `ActivityCodec` và Bean Validation ở api (api vẫn kiểm tra lại); đổi luật ở đó thì sửa cả hàm này.
  * Trả mã lỗi và số thứ tự (từ 1) của mục sai, nếu có.
  */
-export type IncompleteProblem = { code: 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingCount' | 'gridRows' | 'gridAllowed' | 'gridMax' | 'gridStars' | 'gridSampleEmpty' | 'gridSampleBlocks' | 'gridSampleLimit' | 'gridUnsolvable' | 'passageCount' | 'passagePrompt' | 'passageOption' | 'passageNoCorrect' | 'passageOneCorrect' | 'passageDuplicate' | 'passageFill' | 'codeTime' | 'codeTests' | 'codeNoVisible' | 'codeExpected' | 'codeSize' | 'codeSampleEmpty' | 'codeUnverified' | 'appErrors' | 'appMinBlocks' | 'appMedia' | 'appEmptyDesign'; n?: number };
+export type IncompleteProblem = { code: 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingCount' | 'gridRows' | 'gridAllowed' | 'gridMax' | 'gridStars' | 'gridSampleEmpty' | 'gridSampleBlocks' | 'gridSampleLimit' | 'gridUnsolvable' | 'passageCount' | 'passagePrompt' | 'passageOption' | 'passageNoCorrect' | 'passageOneCorrect' | 'passageDuplicate' | 'passageFill' | 'codeTime' | 'codeTests' | 'codeNoVisible' | 'codeExpected' | 'codeSize' | 'codeSampleEmpty' | 'codeUnverified' | 'appErrors' | 'appMinBlocks' | 'appMedia' | 'appEmptyDesign' | 'stageMinBlocks' | 'stageSprites' | 'stageSpriteCount' | 'stageSpriteLength' | 'stageOpcodes'; n?: number };
 
 const blank = (text: string): boolean => text.trim() === '';
 /** Khoá so trùng như api: NFKC, bỏ hoa thường và khoảng trắng thừa. */
@@ -681,6 +709,8 @@ export function incompleteProblem(content: EContent): IncompleteProblem | null {
       return codeTextProblem(content);
     case 'APP_BUILDER':
       return appBuilderProblem(content);
+    case 'BLOCK_STAGE':
+      return stageProblem(content);
     case 'PASSAGE':
       return passageProblem(content);
     default:
@@ -724,6 +754,26 @@ function typesIn(program: readonly ProgramNode[]): Set<BlockType> {
     for (const type of [...typesIn(node.body ?? []), ...typesIn(node.then ?? []), ...typesIn(node.else ?? [])]) out.add(type);
   }
   return out;
+}
+
+/** Tên sprite bắt buộc: mỗi dòng một tên, bỏ khoảng trắng hai đầu và dòng trống (api so không phân biệt hoa thường). */
+export function stageSprites(text: string): string[] {
+  return text.split('\n').map((line) => line.trim()).filter((line) => line !== '');
+}
+
+/** Giới hạn của `ActivityContent.Stage.Rubric` (api vẫn kiểm tra lại). */
+export const STAGE_LIMITS = { sprites: 10, spriteLength: 100, opcodes: 20, events: 10, minBlocks: 5000 } as const;
+
+/** Cùng luật với `ActivityCodec.checkStage` và `ActivityContent.Stage.Rubric`: số khối hợp lệ, tên sprite không trùng (không phân biệt hoa thường) và không quá giới hạn. Bài không có tiêu chí nào vẫn lưu được. */
+function stageProblem(content: Extract<EContent, { type: 'BLOCK_STAGE' }>): IncompleteProblem | null {
+  const minBlocks = content.minBlocks.trim() || '0';
+  if (!/^\d{1,4}$/.test(minBlocks) || Number(minBlocks) > STAGE_LIMITS.minBlocks) return { code: 'stageMinBlocks' };
+  const sprites = stageSprites(content.requiredSprites);
+  if (sprites.length > STAGE_LIMITS.sprites) return { code: 'stageSpriteCount', n: STAGE_LIMITS.sprites };
+  if (sprites.some((name) => name.length > STAGE_LIMITS.spriteLength)) return { code: 'stageSpriteLength', n: STAGE_LIMITS.spriteLength };
+  if (content.requiredOpcodes.length > STAGE_LIMITS.opcodes) return { code: 'stageOpcodes', n: STAGE_LIMITS.opcodes };
+  const names = sprites.map((name) => name.toLowerCase());
+  return new Set(names).size === names.length ? null : { code: 'stageSprites' };
 }
 
 /** Cùng luật với `ActivityCodec.checkAppBuilder` (api vẫn kiểm tra lại): rubric hợp lệ, dự án mẫu không có lỗi khối và chỉ dùng media của bài. */

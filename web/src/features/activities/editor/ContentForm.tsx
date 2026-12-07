@@ -14,6 +14,7 @@ import { PassageEditor } from '../passage/Editor';
 import { SpeakingEditor } from '../speaking/Editor';
 import { WritingEditor } from '../writing/Editor';
 import { AppBuilderEditor } from '@/features/workshop/Editor';
+import { StageEditor } from '../stage/Editor';
 import type { EContent } from './model';
 
 /**
@@ -50,5 +51,7 @@ export function ActivityContentForm({ content, onChange }: { content: EContent; 
       return <CodeTextEditor content={content} onChange={onChange} />;
     case 'APP_BUILDER':
       return <AppBuilderEditor content={content} onChange={onChange} />;
+    case 'BLOCK_STAGE':
+      return <StageEditor content={content} onChange={onChange} />;
   }
 }

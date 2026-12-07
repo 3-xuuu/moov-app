@@ -22,15 +22,14 @@ public final class CourseSubjects {
     /** Regex cho Bean Validation của các request nhận môn. */
     public static final String PATTERN = "LANGUAGE|MATH|SCIENCE|CODING|GENERAL";
 
-    // BLOCK_STAGE (Sân khấu Khối, Nhóm 9) CHƯA nằm trong bảng này: giáo viên chỉ được gợi ý dạng bài khi Studio có trình soạn cho nó (S3); thêm vào CODING và GENERAL cùng lúc với bản sao ở web.
     private static final Set<String> EVERY_TYPE = Set.of("CONTENT", "FLASHCARD", "MCQ", "FILL_BLANK", "MATCH", "ORDER", "NUMERIC", "DIALOGUE", "WRITING", "SPEAKING",
-            "CODE_GRID", "PASSAGE", "CODE_TEXT", "APP_BUILDER");
+            "CODE_GRID", "PASSAGE", "CODE_TEXT", "APP_BUILDER", "BLOCK_STAGE");
 
     private static final Map<String, Set<String>> TYPES = Map.of(
             LANGUAGE, Set.of("FLASHCARD", "MCQ", "FILL_BLANK", "MATCH", "ORDER", "DIALOGUE", "PASSAGE", "SPEAKING", "WRITING", "CONTENT"),
             MATH, Set.of("MCQ", "NUMERIC", "FILL_BLANK", "MATCH", "ORDER", "CONTENT", "FLASHCARD"),
             SCIENCE, Set.of("MCQ", "NUMERIC", "FILL_BLANK", "MATCH", "ORDER", "PASSAGE", "FLASHCARD", "CONTENT"),
-            CODING, Set.of("CODE_GRID", "CODE_TEXT", "APP_BUILDER", "MCQ", "ORDER", "FILL_BLANK", "CONTENT"),
+            CODING, Set.of("CODE_GRID", "CODE_TEXT", "APP_BUILDER", "BLOCK_STAGE", "MCQ", "ORDER", "FILL_BLANK", "CONTENT"),
             GENERAL, EVERY_TYPE);
 
     /** Thế giới mặc định khi tạo khoá theo môn (giáo viên đổi được). GENERAL không có. */
