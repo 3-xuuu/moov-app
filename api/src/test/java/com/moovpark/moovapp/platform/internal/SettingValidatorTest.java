@@ -2,6 +2,7 @@ package com.moovpark.moovapp.platform.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.content.internal.world.WorldScenes;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -132,6 +133,21 @@ class SettingValidatorTest {
             assertRejected(key, "0");
             assertRejected(key, "1001");
         }
+    }
+
+    @Test
+    void worldSettingsAreBoundedAndTheRoomCapNeverExceedsTheSceneRules() {
+        for (String key : List.of("world.max_per_center", "world.max_rooms", "world.uploads_per_hour", "world.max_assets_per_center")) {
+            assertThatCode(() -> SettingValidator.validate(key, json("5"))).doesNotThrowAnyException();
+            assertRejected(key, "0");
+            assertRejected(key, "-1");
+            assertRejected(key, "\"5\"");
+        }
+        // Số phòng tối đa của setting không được vượt trần cứng của luật cảnh (cùng số 12).
+        assertThatCode(() -> SettingValidator.validate("world.max_rooms", json(String.valueOf(WorldScenes.MAX_ROOMS)))).doesNotThrowAnyException();
+        assertRejected("world.max_rooms", String.valueOf(WorldScenes.MAX_ROOMS + 1));
+        assertThatCode(() -> SettingValidator.validate("world.max_per_center", json("100"))).doesNotThrowAnyException();
+        assertRejected("world.max_per_center", "101");
     }
 
     @Test

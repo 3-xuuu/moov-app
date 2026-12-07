@@ -1,0 +1,436 @@
+{
+ "rooms": [
+  {
+   "id": "ocean-beach",
+   "art": {
+    "moov": "ocean/beach"
+   },
+   "sky": [
+    "#a8e6ff",
+    "#d9f6ff",
+    "#5cc3e8"
+   ],
+   "objects": [
+    {
+     "id": "find",
+     "art": {
+      "moov": "icon-gift"
+     },
+     "x": 300,
+     "y": 470,
+     "w": 44,
+     "motion": "blink",
+     "collectible": "ocean-1"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "ocean-coral",
+   "art": {
+    "moov": "ocean/coral"
+   },
+   "sky": [
+    "#a8e6ff",
+    "#d9f6ff",
+    "#5cc3e8"
+   ],
+   "objects": [
+    {
+     "id": "find",
+     "art": {
+      "moov": "icon-gift"
+     },
+     "x": 298,
+     "y": 330,
+     "w": 44,
+     "motion": "hop",
+     "collectible": "ocean-2"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "ocean-kelp",
+   "art": {
+    "moov": "ocean/kelp"
+   },
+   "sky": [
+    "#a8e6ff",
+    "#d9f6ff",
+    "#5cc3e8"
+   ],
+   "objects": [
+    {
+     "id": "find",
+     "art": {
+      "moov": "icon-gift"
+     },
+     "x": 300,
+     "y": 200,
+     "w": 44,
+     "motion": "sway",
+     "collectible": "ocean-3"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "ocean-wreck",
+   "art": {
+    "moov": "ocean/wreck"
+   },
+   "sky": [
+    "#a8e6ff",
+    "#d9f6ff",
+    "#5cc3e8"
+   ],
+   "objects": [
+    {
+     "id": "find",
+     "art": {
+      "moov": "icon-gift"
+     },
+     "x": 298,
+     "y": 470,
+     "w": 44,
+     "motion": "float",
+     "collectible": "ocean-4"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "ocean-jelly",
+   "art": {
+    "moov": "ocean/jelly"
+   },
+   "sky": [
+    "#a8e6ff",
+    "#d9f6ff",
+    "#5cc3e8"
+   ],
+   "objects": [
+    {
+     "id": "find",
+     "art": {
+      "moov": "icon-gift"
+     },
+     "x": 300,
+     "y": 330,
+     "w": 44,
+     "motion": "blink",
+     "collectible": "ocean-5"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "ocean-shell",
+   "art": {
+    "moov": "ocean/shell"
+   },
+   "sky": [
+    "#a8e6ff",
+    "#d9f6ff",
+    "#5cc3e8"
+   ],
+   "objects": [
+    {
+     "id": "find",
+     "art": {
+      "moov": "icon-gift"
+     },
+     "x": 298,
+     "y": 200,
+     "w": 44,
+     "motion": "hop",
+     "collectible": "ocean-6"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "ocean-palace",
+   "art": {
+    "moov": "ocean/palace"
+   },
+   "sky": [
+    "#a8e6ff",
+    "#d9f6ff",
+    "#5cc3e8"
+   ],
+   "objects": [
+    {
+     "id": "find",
+     "art": {
+      "moov": "icon-gift"
+     },
+     "x": 300,
+     "y": 470,
+     "w": 44,
+     "motion": "sway",
+     "collectible": "ocean-7"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "ocean-pearl",
+   "art": {
+    "moov": "ocean/pearl"
+   },
+   "sky": [
+    "#a8e6ff",
+    "#d9f6ff",
+    "#5cc3e8"
+   ],
+   "objects": [
+    {
+     "id": "find",
+     "art": {
+      "moov": "icon-gift"
+     },
+     "x": 298,
+     "y": 330,
+     "w": 44,
+     "motion": "float",
+     "collectible": "ocean-8"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  }
+ ]
+}

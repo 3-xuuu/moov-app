@@ -26,7 +26,8 @@ class CoursePublishService {
     /** Phiên bản của chính định dạng snapshot, để player sau này đọc được cả bản cũ khi định dạng đổi. */
     // 2: mỗi bài học có danh sách `activities` kèm nội dung đầy đủ (có đáp án). Bản 1 chưa có bài tập.
     /** 11: khoá nhiều ngôn ngữ (V83): {@code languages} (ngôn ngữ gốc trước) ở gốc, và {@code texts: {<ngôn ngữ>: {...}}} ở khoá, chương, bài học (tên) và bài tập (tên, nội dung đầy đủ cùng khung bài gốc, không bản stale); bản cũ coi như chỉ có ngôn ngữ gốc. 10: loại bài {@code APP_BUILDER} (Xưởng App, B28: dự án mẫu, rubric, ảnh và âm thanh của bài). 9: loại bài {@code CODE_TEXT} (lập trình bằng chữ, B27: ngôn ngữ, mã khởi đầu, bộ test, lời giải mẫu). 8: loại bài {@code PASSAGE} và cấu hình đề thi của bài học EXAM ({@code sectionMinutes}, {@code scoreScale}, {@code scoreTable}, B25). 7: loại bài {@code CODE_GRID} (lập trình Robot, B24: lưới, khối cho phép, lời giải mẫu). 6: bài tập có {@code hintEnabled} (Auto-Hint, B18; bài lưu trước đó coi là tắt). 5: thẻ từ vựng có {@code id}, {@code phonetic}, {@code example} (B14; bài lưu trước B14 chưa có id thì id suy từ mặt trước lúc đọc). 4: thêm {@code world} (V27). 3: giờ làm bài và phần của đề thi. */
-    private static final int SNAPSHOT_SCHEMA = 11;
+    /** 12: thế giới riêng của trung tâm (V87): {@code customWorldId} ở gốc (chỉ id: học sinh luôn thấy bản xuất bản MỚI NHẤT của thế giới; cảnh không nằm trong snapshot). */
+    private static final int SNAPSHOT_SCHEMA = 12;
 
     record PublishResult(int version, Instant publishedAt) {
     }
@@ -204,6 +205,9 @@ class CoursePublishService {
         snapshot.put("title", draft.title());
         snapshot.put("description", draft.description());
         snapshot.put("world", draft.world());
+        if (draft.customWorldId() != null) {
+            snapshot.put("customWorldId", draft.customWorldId().toString());
+        }
         snapshot.put("languages", draft.languages());
         putTexts(snapshot, texts, "course", draft.id());
         snapshot.put("modules", draft.modules().stream().map(m -> module(m, activities, examConfigs, texts)).toList());

@@ -1,0 +1,676 @@
+{
+ "rooms": [
+  {
+   "id": "gate",
+   "art": {
+    "moov": "castle/gate"
+   },
+   "sky": [
+    "#9fd8ff",
+    "#e6f4ff",
+    "#9bd27a"
+   ],
+   "objects": [
+    {
+     "id": "cloud",
+     "art": {
+      "moov": "icon-star"
+     },
+     "x": 280,
+     "y": 40,
+     "w": 48,
+     "motion": "float"
+    },
+    {
+     "id": "flag",
+     "art": {
+      "moov": "icon-quests"
+     },
+     "x": 20,
+     "y": 240,
+     "w": 56,
+     "motion": "sway"
+    },
+    {
+     "id": "coin",
+     "art": {
+      "moov": "icon-coin"
+     },
+     "x": 290,
+     "y": 330,
+     "w": 40,
+     "motion": "hop"
+    },
+    {
+     "id": "crown",
+     "art": {
+      "moov": "badge-trophy"
+     },
+     "x": 300,
+     "y": 470,
+     "w": 44,
+     "motion": "blink",
+     "collectible": "castle-crown"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "courtyard",
+   "art": {
+    "moov": "castle/courtyard"
+   },
+   "sky": [
+    "#c7e9ff",
+    "#fff2d6",
+    "#c9e5a1"
+   ],
+   "objects": [
+    {
+     "id": "star",
+     "art": {
+      "moov": "icon-star"
+     },
+     "x": 30,
+     "y": 60,
+     "w": 40,
+     "motion": "float"
+    },
+    {
+     "id": "gem",
+     "art": {
+      "moov": "icon-gem"
+     },
+     "x": 292,
+     "y": 210,
+     "w": 40,
+     "motion": "blink"
+    },
+    {
+     "id": "banner",
+     "art": {
+      "moov": "icon-quests"
+     },
+     "x": 14,
+     "y": 360,
+     "w": 52,
+     "motion": "sway"
+    },
+    {
+     "id": "key",
+     "art": {
+      "moov": "icon-coin"
+     },
+     "x": 20,
+     "y": 470,
+     "w": 40,
+     "motion": "hop",
+     "collectible": "castle-key"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "hall",
+   "art": {
+    "moov": "castle/hall"
+   },
+   "sky": [
+    "#e9d6ff",
+    "#fbe9f6",
+    "#f0c9e6"
+   ],
+   "objects": [
+    {
+     "id": "star",
+     "art": {
+      "moov": "icon-star"
+     },
+     "x": 290,
+     "y": 50,
+     "w": 44,
+     "motion": "float"
+    },
+    {
+     "id": "chest",
+     "art": {
+      "moov": "chest"
+     },
+     "x": 16,
+     "y": 300,
+     "w": 60,
+     "motion": "sway"
+    },
+    {
+     "id": "gem",
+     "art": {
+      "moov": "icon-gem"
+     },
+     "x": 296,
+     "y": 380,
+     "w": 38,
+     "motion": "blink"
+    },
+    {
+     "id": "throne",
+     "art": {
+      "moov": "chest"
+     },
+     "x": 298,
+     "y": 470,
+     "w": 44,
+     "motion": "hop",
+     "collectible": "castle-throne"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "library",
+   "art": {
+    "moov": "castle/library"
+   },
+   "sky": [
+    "#d9d0ff",
+    "#efe6ff",
+    "#cdb8f4"
+   ],
+   "objects": [
+    {
+     "id": "book1",
+     "art": {
+      "moov": "icon-vocab"
+     },
+     "x": 24,
+     "y": 110,
+     "w": 54,
+     "motion": "float"
+    },
+    {
+     "id": "star",
+     "art": {
+      "moov": "icon-star"
+     },
+     "x": 294,
+     "y": 100,
+     "w": 36,
+     "motion": "blink"
+    },
+    {
+     "id": "book2",
+     "art": {
+      "moov": "icon-vocab"
+     },
+     "x": 292,
+     "y": 330,
+     "w": 50,
+     "motion": "sway"
+    },
+    {
+     "id": "book",
+     "art": {
+      "moov": "icon-vocab"
+     },
+     "x": 14,
+     "y": 470,
+     "w": 46,
+     "motion": "hop",
+     "collectible": "castle-book"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "kitchen",
+   "art": {
+    "moov": "castle/kitchen"
+   },
+   "sky": [
+    "#ffe3ef",
+    "#fff3d9",
+    "#ffc9a8"
+   ],
+   "objects": [
+    {
+     "id": "gift",
+     "art": {
+      "moov": "icon-gift"
+     },
+     "x": 22,
+     "y": 90,
+     "w": 52,
+     "motion": "sway"
+    },
+    {
+     "id": "coin",
+     "art": {
+      "moov": "icon-coin"
+     },
+     "x": 296,
+     "y": 150,
+     "w": 38,
+     "motion": "hop"
+    },
+    {
+     "id": "star",
+     "art": {
+      "moov": "icon-star"
+     },
+     "x": 18,
+     "y": 330,
+     "w": 36,
+     "motion": "float"
+    },
+    {
+     "id": "candy",
+     "art": {
+      "moov": "icon-gift"
+     },
+     "x": 300,
+     "y": 470,
+     "w": 44,
+     "motion": "blink",
+     "collectible": "castle-candy"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "garden",
+   "art": {
+    "moov": "castle/garden"
+   },
+   "sky": [
+    "#bdf0ff",
+    "#e5ffe9",
+    "#a6e08a"
+   ],
+   "objects": [
+    {
+     "id": "gem",
+     "art": {
+      "moov": "icon-gem"
+     },
+     "x": 28,
+     "y": 70,
+     "w": 42,
+     "motion": "blink"
+    },
+    {
+     "id": "star",
+     "art": {
+      "moov": "icon-star"
+     },
+     "x": 290,
+     "y": 60,
+     "w": 44,
+     "motion": "float"
+    },
+    {
+     "id": "coin",
+     "art": {
+      "moov": "icon-coin"
+     },
+     "x": 20,
+     "y": 380,
+     "w": 38,
+     "motion": "hop"
+    },
+    {
+     "id": "rainbow",
+     "art": {
+      "moov": "icon-gem"
+     },
+     "x": 294,
+     "y": 360,
+     "w": 46,
+     "motion": "sway",
+     "collectible": "castle-rainbow"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "tower",
+   "art": {
+    "moov": "castle/tower"
+   },
+   "sky": [
+    "#8fb5ff",
+    "#cfe0ff",
+    "#a9c4f5"
+   ],
+   "objects": [
+    {
+     "id": "star",
+     "art": {
+      "moov": "icon-star"
+     },
+     "x": 24,
+     "y": 40,
+     "w": 44,
+     "motion": "float"
+    },
+    {
+     "id": "energy",
+     "art": {
+      "moov": "badge-energy"
+     },
+     "x": 290,
+     "y": 200,
+     "w": 40,
+     "motion": "blink"
+    },
+    {
+     "id": "gem",
+     "art": {
+      "moov": "icon-gem"
+     },
+     "x": 20,
+     "y": 300,
+     "w": 38,
+     "motion": "blink"
+    },
+    {
+     "id": "bell",
+     "art": {
+      "moov": "badge-energy"
+     },
+     "x": 296,
+     "y": 470,
+     "w": 44,
+     "motion": "sway",
+     "collectible": "castle-bell"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "throne-room",
+   "art": {
+    "moov": "castle/throne-room"
+   },
+   "sky": [
+    "#ffe48a",
+    "#fff3c4",
+    "#f5c76b"
+   ],
+   "objects": [
+    {
+     "id": "star1",
+     "art": {
+      "moov": "icon-star"
+     },
+     "x": 28,
+     "y": 50,
+     "w": 46,
+     "motion": "float"
+    },
+    {
+     "id": "star2",
+     "art": {
+      "moov": "icon-star"
+     },
+     "x": 286,
+     "y": 70,
+     "w": 40,
+     "motion": "blink"
+    },
+    {
+     "id": "trophy",
+     "art": {
+      "moov": "badge-trophy"
+     },
+     "x": 20,
+     "y": 380,
+     "w": 52,
+     "motion": "sway"
+    },
+    {
+     "id": "star",
+     "art": {
+      "moov": "icon-star"
+     },
+     "x": 298,
+     "y": 470,
+     "w": 44,
+     "motion": "hop",
+     "collectible": "castle-star"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  }
+ ]
+}

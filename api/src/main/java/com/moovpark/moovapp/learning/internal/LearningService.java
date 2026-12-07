@@ -2,6 +2,7 @@ package com.moovpark.moovapp.learning.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.code.StudentEnrollments;
+import com.moovpark.moovapp.content.CenterWorlds;
 import com.moovpark.moovapp.content.PublishedCourses;
 import com.moovpark.moovapp.learning.StudentLanguages;
 import com.moovpark.moovapp.platform.PlatformSettings;
@@ -50,7 +51,14 @@ class LearningService {
     record ModuleState(UUID id, String title, List<LessonState> lessons) {
     }
 
-    record CourseState(UUID courseId, String title, String description, String world, Instant accessEnd, int version,
+    /**
+     * Thế giới riêng của trung tâm cho bản đồ khoá (Nhóm 9): chỉ có khi khoá gắn thế giới riêng ĐÃ XUẤT BẢN và chưa lưu trữ. App so {@code version} để biết khi nào tải lại cảnh
+     * ({@code GET /api/student/worlds/{id}}); không có thì dùng cảnh mẫu của {@code world}.
+     */
+    record CustomWorld(UUID id, int version, String name) {
+    }
+
+    record CourseState(UUID courseId, String title, String description, String world, CustomWorld customWorld, Instant accessEnd, int version,
                        int lessonsTotal, int lessonsDone, int activitiesTotal, int activitiesDone, List<ModuleState> modules, List<String> languages, String language, boolean languageChosen) {
     }
 
@@ -91,9 +99,11 @@ class LearningService {
     private final PlatformSettings settings;
     private final SpeakingScoreStore speaking;
     private final StudentLanguages languages;
+    private final CenterWorlds worlds;
 
     LearningService(JdbcClient jdbc, StudentEnrollments enrollments, PublishedCourses published, AttemptStore attempts, RateLimiter limiter, PlatformSettings settings,
-                    SpeakingScoreStore speaking, StudentLanguages languages) {
+                    SpeakingScoreStore speaking, StudentLanguages languages, CenterWorlds worlds) {
+        this.worlds = worlds;
         this.speaking = speaking;
         this.languages = languages;
         this.jdbc = jdbc;
@@ -127,7 +137,9 @@ class LearningService {
                     return new LessonState(lesson.id(), lesson.title(), lesson.kind(), lesson.timeLimitMinutes(), states.size(), (int) states.stream().filter(ActivityState::done).count(), states);
                 }).toList())).toList();
         CourseSummary totals = summary(outline, entitlement, done, Instant.now());
-        return new CourseState(courseId, outline.title(), outline.description(), outline.world(), entitlement.accessEnd(), outline.version(),
+        CustomWorld customWorld = outline.customWorldId() == null ? null
+                : worlds.published(centerId, outline.customWorldId()).map(w -> new CustomWorld(w.id(), w.version(), w.name())).orElse(null);
+        return new CourseState(courseId, outline.title(), outline.description(), outline.world(), customWorld, entitlement.accessEnd(), outline.version(),
                 totals.lessonsTotal(), totals.lessonsDone(), totals.activitiesTotal(), totals.activitiesDone(), modules, totals.languages(), totals.language(), totals.languageChosen());
     }
 

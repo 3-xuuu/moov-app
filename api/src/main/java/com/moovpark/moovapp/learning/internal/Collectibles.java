@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.learning.internal;
 
+import com.moovpark.moovapp.content.WorldCollectibles;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -13,7 +14,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Đồ sưu tầm trong các phòng của bản đồ (C7, V80). Mỗi thế giới có một danh mục cố định {@link #CATALOG}; mỗi phòng đã mở giấu một món, chạm đúng đồ vật thì tìm thấy. Không thưởng
+ * Đồ sưu tầm trong các phòng của bản đồ (C7, V80). Mỗi thế giới có một danh mục cố định ({@link WorldCollectibles}, Nhóm 9: chuyển sang `content` để thế giới riêng của trung tâm kiểm cùng danh mục); mỗi phòng đã mở giấu một món, chạm đúng đồ vật thì tìm thấy. Không thưởng
  * năng lượng hay XP: chỉ là album. Api chỉ nhận món TRONG danh mục (danh sách cho phép), nên không ai ghi được khoá lạ vào bảng. Tìm lặp là không đổi gì.
  *
  * <p>Api không biết em đã mở phòng nào (bản đồ tính ở web theo tiến độ): vì món không có giá trị nào ngoài album và danh mục có hạn (mỗi thế giới {@link #PER_WORLD} món), việc tin web
@@ -22,14 +23,7 @@ import java.util.UUID;
 @Service
 class Collectibles {
 
-    static final int PER_WORLD = 8;
-    /** Thứ tự thế giới trong album (theo `WORLDS` của web: thứ tự hành trình, không theo chữ cái). */
-    static final List<String> WORLD_ORDER = List.of("sky", "jungle", "ocean", "pyramid", "space", "robot", "ice", "castle");
-    /**
-     * Danh mục theo thế giới (khớp `WORLDS` của web, `shared/worlds.ts`), mỗi thế giới {@link #PER_WORLD} món. Khoá dạng {@code <thế giới>-<tên>}; tên hiển thị ở i18n `student.collectibles` của web.
-     * Lâu Đài có tên riêng theo phòng; các thế giới còn lại dùng số thứ tự theo phòng (khoá `<thế giới>-1..8`, tên hiển thị ở i18n theo từng phòng của bộ ảnh).
-     */
-    static final Map<String, List<String>> CATALOG = catalog();
+    static final int PER_WORLD = WorldCollectibles.PER_WORLD;
 
     record Found(String world, String item, java.time.Instant foundAt) {
     }
@@ -40,19 +34,6 @@ class Collectibles {
 
     /** @param created true nếu lần đầu tìm thấy món này */
     record FoundResult(String world, String item, boolean created, int foundCount, int total) {
-    }
-
-    private static Map<String, List<String>> catalog() {
-        Map<String, List<String>> map = new LinkedHashMap<>();
-        map.put("castle", List.of("castle-crown", "castle-key", "castle-book", "castle-candy", "castle-rainbow", "castle-bell", "castle-throne", "castle-star"));
-        for (String world : List.of("sky", "jungle", "ocean", "pyramid", "space", "robot", "ice")) {
-            List<String> items = new ArrayList<>();
-            for (int i = 1; i <= PER_WORLD; i++) {
-                items.add(world + "-" + i);
-            }
-            map.put(world, List.copyOf(items));
-        }
-        return Map.copyOf(map);
     }
 
     private final JdbcClient jdbc;
@@ -68,7 +49,7 @@ class Collectibles {
      */
     @Transactional
     FoundResult find(UUID studentId, UUID centerId, String world, String item) {
-        List<String> allowed = world == null ? null : CATALOG.get(world);
+        List<String> allowed = WorldCollectibles.items(world);
         if (allowed == null || item == null || !allowed.contains(item)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "COLLECTIBLE_INVALID", "Món sưu tầm không có trong danh mục.");
         }
@@ -90,8 +71,8 @@ class Collectibles {
                 .query((rs, n) -> new Found(rs.getString("world"), rs.getString("item_key"), rs.getTimestamp("found_at").toInstant()))
                 .list().forEach(found -> byWorld.computeIfAbsent(found.world(), key -> new ArrayList<>()).add(found));
         List<Album> albums = new ArrayList<>();
-        for (String world : WORLD_ORDER) {
-            List<String> items = CATALOG.get(world);
+        for (String world : WorldCollectibles.WORLD_ORDER) {
+            List<String> items = WorldCollectibles.items(world);
             // Món đã lưu mà danh mục bỏ đi thì không hiện (danh mục là nguồn sự thật).
             List<Found> found = byWorld.getOrDefault(world, List.of()).stream().filter(f -> items.contains(f.item())).toList();
             albums.add(new Album(world, items.size(), found));

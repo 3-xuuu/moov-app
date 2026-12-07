@@ -1,0 +1,90 @@
+package com.moovpark.moovapp.content.internal.world;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.moovpark.moovapp.content.WorldCollectibles;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Cảnh của 8 thế giới Moov, dùng làm MẪU để trung tâm chép (Nhóm 9, W1). Mỗi mẫu là một file {@code worlds/<slug>.json} trong resources; web có bản sao y hệt ở
+ * {@code web/src/features/student/ui/map/rooms/templates/<slug>.json} (app học sinh vẽ cảnh mẫu từ đó), và test {@code WorldTemplatesTest} kiểm hai bản giống từng byte: sửa một bên thì
+ * chép sang bên kia. Nạp một lần lúc dùng đầu tiên rồi giữ trong bộ nhớ (8 file, vài chục KB).
+ *
+ * <p>Danh sách ảnh CHO PHÉP của thế giới riêng ({@link #roomArt()}, {@link #objectArt()}) cũng lấy từ các file này: ảnh Moov nào chưa nằm trong mẫu nào thì không dùng được.</p>
+ */
+public final class WorldTemplates {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final Map<String, ObjectNode> SCENES = load();
+    private static final Set<String> ROOM_ART = collect("art");
+    private static final Set<String> OBJECT_ART = collectObjectArt();
+
+    private WorldTemplates() {
+    }
+
+    /** Cảnh mẫu của một thế giới (bản sao, sửa thoải mái), hoặc {@code null} nếu không có mẫu. */
+    public static ObjectNode scene(String slug) {
+        ObjectNode scene = slug == null ? null : SCENES.get(slug);
+        return scene == null ? null : scene.deepCopy();
+    }
+
+    /** Slug các thế giới có mẫu, theo thứ tự hành trình. */
+    public static Set<String> slugs() {
+        return SCENES.keySet();
+    }
+
+    /** Ảnh phòng của Moov dùng được, dạng {@code castle/gate}. */
+    public static Set<String> roomArt() {
+        return ROOM_ART;
+    }
+
+    /** Ảnh đồ vật của Moov dùng được, dạng {@code icon-star}. */
+    public static Set<String> objectArt() {
+        return OBJECT_ART;
+    }
+
+    private static Map<String, ObjectNode> load() {
+        Map<String, ObjectNode> out = new LinkedHashMap<>();
+        for (String slug : WorldCollectibles.WORLD_ORDER) {
+            try (InputStream in = WorldTemplates.class.getResourceAsStream("/worlds/" + slug + ".json")) {
+                if (in == null) {
+                    throw new IllegalStateException("Thiếu mẫu thế giới: worlds/" + slug + ".json");
+                }
+                out.put(slug, (ObjectNode) JSON.readTree(in));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+        return java.util.Collections.unmodifiableMap(out);
+    }
+
+    private static Set<String> collect(String field) {
+        Set<String> out = new LinkedHashSet<>();
+        for (ObjectNode scene : SCENES.values()) {
+            for (JsonNode room : scene.path("rooms")) {
+                out.add(room.path(field).path("moov").asText());
+            }
+        }
+        return java.util.Collections.unmodifiableSet(out);
+    }
+
+    private static Set<String> collectObjectArt() {
+        Set<String> out = new LinkedHashSet<>();
+        for (ObjectNode scene : SCENES.values()) {
+            for (JsonNode room : scene.path("rooms")) {
+                for (JsonNode object : room.path("objects")) {
+                    out.add(object.path("art").path("moov").asText());
+                }
+            }
+        }
+        return java.util.Collections.unmodifiableSet(out);
+    }
+}

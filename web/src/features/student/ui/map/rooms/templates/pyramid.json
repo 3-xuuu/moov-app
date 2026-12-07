@@ -1,0 +1,436 @@
+{
+ "rooms": [
+  {
+   "id": "pyramid-camp",
+   "art": {
+    "moov": "pyramid/camp"
+   },
+   "sky": [
+    "#ffe9b0",
+    "#fff4d6",
+    "#f2c777"
+   ],
+   "objects": [
+    {
+     "id": "find",
+     "art": {
+      "moov": "icon-gift"
+     },
+     "x": 300,
+     "y": 470,
+     "w": 44,
+     "motion": "blink",
+     "collectible": "pyramid-1"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "pyramid-oasis",
+   "art": {
+    "moov": "pyramid/oasis"
+   },
+   "sky": [
+    "#ffe9b0",
+    "#fff4d6",
+    "#f2c777"
+   ],
+   "objects": [
+    {
+     "id": "find",
+     "art": {
+      "moov": "icon-gift"
+     },
+     "x": 298,
+     "y": 330,
+     "w": 44,
+     "motion": "hop",
+     "collectible": "pyramid-2"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "pyramid-market",
+   "art": {
+    "moov": "pyramid/market"
+   },
+   "sky": [
+    "#ffe9b0",
+    "#fff4d6",
+    "#f2c777"
+   ],
+   "objects": [
+    {
+     "id": "find",
+     "art": {
+      "moov": "icon-gift"
+     },
+     "x": 300,
+     "y": 200,
+     "w": 44,
+     "motion": "sway",
+     "collectible": "pyramid-3"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "pyramid-hall",
+   "art": {
+    "moov": "pyramid/hall"
+   },
+   "sky": [
+    "#ffe9b0",
+    "#fff4d6",
+    "#f2c777"
+   ],
+   "objects": [
+    {
+     "id": "find",
+     "art": {
+      "moov": "icon-gift"
+     },
+     "x": 298,
+     "y": 470,
+     "w": 44,
+     "motion": "float",
+     "collectible": "pyramid-4"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "pyramid-mirror",
+   "art": {
+    "moov": "pyramid/mirror"
+   },
+   "sky": [
+    "#ffe9b0",
+    "#fff4d6",
+    "#f2c777"
+   ],
+   "objects": [
+    {
+     "id": "find",
+     "art": {
+      "moov": "icon-gift"
+     },
+     "x": 300,
+     "y": 330,
+     "w": 44,
+     "motion": "blink",
+     "collectible": "pyramid-5"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "pyramid-tomb",
+   "art": {
+    "moov": "pyramid/tomb"
+   },
+   "sky": [
+    "#ffe9b0",
+    "#fff4d6",
+    "#f2c777"
+   ],
+   "objects": [
+    {
+     "id": "find",
+     "art": {
+      "moov": "icon-gift"
+     },
+     "x": 298,
+     "y": 200,
+     "w": 44,
+     "motion": "hop",
+     "collectible": "pyramid-6"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "pyramid-observatory",
+   "art": {
+    "moov": "pyramid/observatory"
+   },
+   "sky": [
+    "#ffe9b0",
+    "#fff4d6",
+    "#f2c777"
+   ],
+   "objects": [
+    {
+     "id": "find",
+     "art": {
+      "moov": "icon-gift"
+     },
+     "x": 300,
+     "y": 470,
+     "w": 44,
+     "motion": "sway",
+     "collectible": "pyramid-7"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  },
+  {
+   "id": "pyramid-treasure",
+   "art": {
+    "moov": "pyramid/treasure"
+   },
+   "sky": [
+    "#ffe9b0",
+    "#fff4d6",
+    "#f2c777"
+   ],
+   "objects": [
+    {
+     "id": "find",
+     "art": {
+      "moov": "icon-gift"
+     },
+     "x": 298,
+     "y": 330,
+     "w": 44,
+     "motion": "float",
+     "collectible": "pyramid-8"
+    }
+   ],
+   "slots": [
+    [
+     96,
+     462
+    ],
+    [
+     250,
+     410
+    ],
+    [
+     112,
+     340
+    ],
+    [
+     252,
+     282
+    ],
+    [
+     112,
+     224
+    ],
+    [
+     236,
+     166
+    ]
+   ],
+   "chest": [
+    180,
+    92
+   ]
+  }
+ ]
+}

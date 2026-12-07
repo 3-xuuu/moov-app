@@ -42,6 +42,11 @@ final class SettingValidator {
             case "workshop.publishes_per_hour", "workshop.rotates_per_hour" -> integer(key, value, 1, 1_000);
             case "workshop.public_reads_per_minute", "workshop.public_media_reads_per_minute" -> integer(key, value, 1, 100_000);
             case "workshop.link_publish_enabled" -> bool(key, value);
+            // Nhóm 9 (W1): thế giới riêng của trung tâm. Số phòng tối đa 12 là trần của `WorldScenes.MAX_ROOMS` (và của schema).
+            case "world.max_per_center" -> integer(key, value, 1, 100);
+            case "world.max_rooms" -> integer(key, value, 1, 12);
+            case "world.uploads_per_hour" -> integer(key, value, 1, 10_000);
+            case "world.max_assets_per_center" -> integer(key, value, 1, 10_000);
             // Từ 1 triệu: thấp hơn thì cả ảnh minh hoạ thường cũng bị từ chối. Trần trên 40 triệu (khoảng 6300×6300, giải mã ra
             // chừng 160MB RGBA): cao hơn thì ảnh làm hết RAM điện thoại tầm trung.
             case "media.max_image_pixels" -> integer(key, value, 1_000_000, MAX_IMAGE_PIXELS);

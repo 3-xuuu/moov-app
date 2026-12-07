@@ -1,0 +1,1246 @@
+{
+ "baseline": {
+  "rooms": [
+   {
+    "id": "r1",
+    "name": "Phòng 1",
+    "art": {
+     "moov": "castle/gate"
+    },
+    "sky": [
+     "#9fd8ff",
+     "#E6F4FF",
+     "#9bd27a"
+    ],
+    "objects": [
+     {
+      "id": "star",
+      "art": {
+       "moov": "icon-star"
+      },
+      "x": 280,
+      "y": 40,
+      "w": 48,
+      "motion": "float"
+     },
+     {
+      "id": "crown",
+      "art": {
+       "moov": "badge-trophy"
+      },
+      "x": 300,
+      "y": 470,
+      "w": 44,
+      "motion": "none",
+      "collectible": "castle-crown"
+     }
+    ],
+    "slots": [
+     [
+      96,
+      462
+     ],
+     [
+      250,
+      410
+     ]
+    ],
+    "chest": [
+     180,
+     92
+    ]
+   },
+   {
+    "id": "r2",
+    "name": "Phòng 2",
+    "art": {
+     "moov": "castle/gate"
+    },
+    "sky": [
+     "#9fd8ff",
+     "#E6F4FF",
+     "#9bd27a"
+    ],
+    "objects": [
+     {
+      "id": "star",
+      "art": {
+       "moov": "icon-star"
+      },
+      "x": 280,
+      "y": 40,
+      "w": 48,
+      "motion": "float"
+     },
+     {
+      "id": "crown",
+      "art": {
+       "moov": "badge-trophy"
+      },
+      "x": 300,
+      "y": 470,
+      "w": 44,
+      "motion": "none",
+      "collectible": "castle-key"
+     }
+    ],
+    "slots": [
+     [
+      96,
+      462
+     ],
+     [
+      250,
+      410
+     ]
+    ],
+    "chest": [
+     180,
+     92
+    ]
+   }
+  ]
+ },
+ "roomAsset": "11111111-1111-4111-8111-111111111111",
+ "stickerAsset": "22222222-2222-4222-8222-222222222222",
+ "cases": [
+  {
+   "name": "baseline đạt",
+   "valid": true
+  },
+  {
+   "name": "ảnh phòng và đồ vật của trung tâm",
+   "valid": true,
+   "set": {
+    "/rooms/0/art": {
+     "asset": "11111111-1111-4111-8111-111111111111"
+    },
+    "/rooms/0/objects/0/art": {
+     "asset": "22222222-2222-4222-8222-222222222222"
+    }
+   },
+   "assets": [
+    "11111111-1111-4111-8111-111111111111",
+    "22222222-2222-4222-8222-222222222222"
+   ]
+  },
+  {
+   "name": "tên phòng vắng",
+   "valid": true,
+   "remove": [
+    "/rooms/0/name"
+   ]
+  },
+  {
+   "name": "chuyển động none",
+   "valid": true,
+   "set": {
+    "/rooms/0/objects/0/motion": "none"
+   }
+  },
+  {
+   "name": "màu viết hoa được đổi thành chữ thường",
+   "valid": true,
+   "set": {
+    "/rooms/0/sky/1": "#ABCDEF"
+   },
+   "expect": {
+    "/rooms/0/sky/1": "#abcdef"
+   }
+  },
+  {
+   "name": "toạ độ ở mép khung",
+   "valid": true,
+   "set": {
+    "/rooms/0/objects/0/x": 360,
+    "/rooms/0/objects/0/y": 540,
+    "/rooms/0/chest": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "name": "6 chỗ đặt bài",
+   "valid": true,
+   "set": {
+    "/rooms/0/slots": [
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
+     ]
+    ]
+   }
+  },
+  {
+   "name": "không có phòng",
+   "valid": false,
+   "error": "phòng",
+   "set": {
+    "/rooms": []
+   }
+  },
+  {
+   "name": "trường lạ ở cảnh",
+   "valid": false,
+   "error": "trường lạ",
+   "set": {
+    "/extra": 1
+   }
+  },
+  {
+   "name": "trường lạ ở phòng",
+   "valid": false,
+   "error": "trường lạ",
+   "set": {
+    "/rooms/0/css": "x"
+   }
+  },
+  {
+   "name": "trường lạ ở đồ vật",
+   "valid": false,
+   "error": "trường lạ",
+   "set": {
+    "/rooms/0/objects/0/href": "x"
+   }
+  },
+  {
+   "name": "mã phòng trùng",
+   "valid": false,
+   "error": "trùng",
+   "set": {
+    "/rooms/1/id": "r1"
+   }
+  },
+  {
+   "name": "mã phòng sai dạng",
+   "valid": false,
+   "error": "mã phòng",
+   "set": {
+    "/rooms/0/id": "Phòng Một"
+   }
+  },
+  {
+   "name": "tên phòng có liên kết",
+   "valid": false,
+   "error": "tên phòng",
+   "set": {
+    "/rooms/0/name": "xem http://x.vn"
+   }
+  },
+  {
+   "name": "tên phòng toàn khoảng trắng",
+   "valid": false,
+   "error": "tên phòng",
+   "set": {
+    "/rooms/0/name": "   "
+   }
+  },
+  {
+   "name": "tên phòng quá dài",
+   "valid": false,
+   "error": "tên phòng",
+   "set": {
+    "/rooms/0/name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  },
+  {
+   "name": "ảnh nền là URL",
+   "valid": false,
+   "error": "ảnh nền",
+   "set": {
+    "/rooms/0/art": {
+     "url": "https://x.vn/a.png"
+    }
+   }
+  },
+  {
+   "name": "ảnh nền Moov ngoài danh sách",
+   "valid": false,
+   "error": "danh sách",
+   "set": {
+    "/rooms/0/art": {
+     "moov": "castle/secret"
+    }
+   }
+  },
+  {
+   "name": "ảnh nền Moov lẫn đường dẫn",
+   "valid": false,
+   "error": "danh sách",
+   "set": {
+    "/rooms/0/art": {
+     "moov": "../../etc/passwd"
+    }
+   }
+  },
+  {
+   "name": "ảnh nền có hai khoá",
+   "valid": false,
+   "error": "không hợp lệ",
+   "set": {
+    "/rooms/0/art": {
+     "moov": "castle/gate",
+     "asset": "11111111-1111-4111-8111-111111111111"
+    }
+   },
+   "assets": [
+    "11111111-1111-4111-8111-111111111111"
+   ]
+  },
+  {
+   "name": "ảnh nền là ảnh của trung tâm khác",
+   "valid": false,
+   "error": "không dùng được",
+   "set": {
+    "/rooms/0/art": {
+     "asset": "11111111-1111-4111-8111-111111111111"
+    }
+   }
+  },
+  {
+   "name": "ảnh nền là ảnh đồ vật",
+   "valid": false,
+   "error": "không dùng được",
+   "set": {
+    "/rooms/0/art": {
+     "asset": "22222222-2222-4222-8222-222222222222"
+    }
+   },
+   "assets": [
+    "22222222-2222-4222-8222-222222222222"
+   ]
+  },
+  {
+   "name": "ảnh đồ vật là ảnh phòng",
+   "valid": false,
+   "error": "không dùng được",
+   "set": {
+    "/rooms/0/objects/0/art": {
+     "asset": "11111111-1111-4111-8111-111111111111"
+    }
+   },
+   "assets": [
+    "11111111-1111-4111-8111-111111111111"
+   ]
+  },
+  {
+   "name": "ảnh trung tâm sai dạng uuid",
+   "valid": false,
+   "error": "không hợp lệ",
+   "set": {
+    "/rooms/0/art": {
+     "asset": "abc"
+    }
+   }
+  },
+  {
+   "name": "nền không đủ 3 màu",
+   "valid": false,
+   "error": "3 màu",
+   "set": {
+    "/rooms/0/sky": [
+     "#000000",
+     "#ffffff"
+    ]
+   }
+  },
+  {
+   "name": "màu sai dạng",
+   "valid": false,
+   "error": "#rrggbb",
+   "set": {
+    "/rooms/0/sky/0": "red"
+   }
+  },
+  {
+   "name": "màu là CSS",
+   "valid": false,
+   "error": "#rrggbb",
+   "set": {
+    "/rooms/0/sky/0": "url(javascript:alert(1))"
+   }
+  },
+  {
+   "name": "đồ vật x ngoài khung",
+   "valid": false,
+   "error": "x",
+   "set": {
+    "/rooms/0/objects/0/x": 361
+   }
+  },
+  {
+   "name": "đồ vật y âm",
+   "valid": false,
+   "error": "y",
+   "set": {
+    "/rooms/0/objects/0/y": -1
+   }
+  },
+  {
+   "name": "đồ vật x là số thực",
+   "valid": false,
+   "error": "x",
+   "set": {
+    "/rooms/0/objects/0/x": 1.5
+   }
+  },
+  {
+   "name": "đồ vật x là chữ",
+   "valid": false,
+   "error": "x",
+   "set": {
+    "/rooms/0/objects/0/x": "10"
+   }
+  },
+  {
+   "name": "đồ vật quá hẹp",
+   "valid": false,
+   "error": "w",
+   "set": {
+    "/rooms/0/objects/0/w": 15
+   }
+  },
+  {
+   "name": "đồ vật quá rộng",
+   "valid": false,
+   "error": "w",
+   "set": {
+    "/rooms/0/objects/0/w": 129
+   }
+  },
+  {
+   "name": "kiểu chuyển động lạ",
+   "valid": false,
+   "error": "chuyển động",
+   "set": {
+    "/rooms/0/objects/0/motion": "spin"
+   }
+  },
+  {
+   "name": "mã đồ vật trùng",
+   "valid": false,
+   "error": "trùng",
+   "set": {
+    "/rooms/0/objects/1/id": "star"
+   }
+  },
+  {
+   "name": "món sưu tầm ngoài danh mục",
+   "valid": false,
+   "error": "sưu tầm",
+   "set": {
+    "/rooms/0/objects/1/collectible": "sky-1"
+   }
+  },
+  {
+   "name": "món sưu tầm dùng hai lần",
+   "valid": false,
+   "error": "phòng khác",
+   "set": {
+    "/rooms/1/objects/1/collectible": "castle-crown"
+   }
+  },
+  {
+   "name": "hai món sưu tầm trong một phòng",
+   "valid": false,
+   "error": "một món",
+   "set": {
+    "/rooms/0/objects/0/collectible": "castle-book"
+   }
+  },
+  {
+   "name": "quá 6 chỗ đặt bài",
+   "valid": false,
+   "error": "chỗ đặt",
+   "set": {
+    "/rooms/0/slots": [
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
+     ],
+     [
+      7,
+      7
+     ]
+    ]
+   }
+  },
+  {
+   "name": "không có chỗ đặt bài",
+   "valid": false,
+   "error": "chỗ đặt",
+   "set": {
+    "/rooms/0/slots": []
+   }
+  },
+  {
+   "name": "chỗ đặt bài ngoài khung",
+   "valid": false,
+   "error": "ngoài khung",
+   "set": {
+    "/rooms/0/slots/0": [
+     999,
+     1
+    ]
+   }
+  },
+  {
+   "name": "chỗ đặt bài không phải cặp",
+   "valid": false,
+   "error": "cặp",
+   "set": {
+    "/rooms/0/slots/0": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "rương thiếu",
+   "valid": false,
+   "error": "rương",
+   "remove": [
+    "/rooms/0/chest"
+   ]
+  },
+  {
+   "name": "rương ngoài khung",
+   "valid": false,
+   "error": "ngoài khung",
+   "set": {
+    "/rooms/0/chest": [
+     0,
+     541
+    ]
+   }
+  },
+  {
+   "name": "số nguyên quá lớn",
+   "valid": false,
+   "error": "cặp",
+   "set": {
+    "/rooms/0/chest": [
+     4294967296,
+     1
+    ]
+   }
+  },
+  {
+   "name": "vượt số phòng của trung tâm",
+   "valid": false,
+   "error": "phòng",
+   "maxRooms": 1
+  },
+  {
+   "name": "thế giới gốc lạ",
+   "valid": false,
+   "error": "gốc",
+   "baseWorld": "atlantis"
+  },
+  {
+   "name": "món sưu tầm của thế giới khác",
+   "valid": false,
+   "error": "thế giới gốc",
+   "baseWorld": "sky"
+  },
+  {
+   "name": "13 phòng vượt trần cứng 12",
+   "valid": false,
+   "error": "phòng",
+   "scene": {
+    "rooms": [
+     {
+      "id": "r1",
+      "name": "Phòng 1",
+      "art": {
+       "moov": "castle/gate"
+      },
+      "sky": [
+       "#9fd8ff",
+       "#E6F4FF",
+       "#9bd27a"
+      ],
+      "objects": [
+       {
+        "id": "star",
+        "art": {
+         "moov": "icon-star"
+        },
+        "x": 280,
+        "y": 40,
+        "w": 48,
+        "motion": "float"
+       }
+      ],
+      "slots": [
+       [
+        96,
+        462
+       ],
+       [
+        250,
+        410
+       ]
+      ],
+      "chest": [
+       180,
+       92
+      ]
+     },
+     {
+      "id": "r2",
+      "name": "Phòng 2",
+      "art": {
+       "moov": "castle/gate"
+      },
+      "sky": [
+       "#9fd8ff",
+       "#E6F4FF",
+       "#9bd27a"
+      ],
+      "objects": [
+       {
+        "id": "star",
+        "art": {
+         "moov": "icon-star"
+        },
+        "x": 280,
+        "y": 40,
+        "w": 48,
+        "motion": "float"
+       }
+      ],
+      "slots": [
+       [
+        96,
+        462
+       ],
+       [
+        250,
+        410
+       ]
+      ],
+      "chest": [
+       180,
+       92
+      ]
+     },
+     {
+      "id": "r3",
+      "name": "Phòng 3",
+      "art": {
+       "moov": "castle/gate"
+      },
+      "sky": [
+       "#9fd8ff",
+       "#E6F4FF",
+       "#9bd27a"
+      ],
+      "objects": [
+       {
+        "id": "star",
+        "art": {
+         "moov": "icon-star"
+        },
+        "x": 280,
+        "y": 40,
+        "w": 48,
+        "motion": "float"
+       }
+      ],
+      "slots": [
+       [
+        96,
+        462
+       ],
+       [
+        250,
+        410
+       ]
+      ],
+      "chest": [
+       180,
+       92
+      ]
+     },
+     {
+      "id": "r4",
+      "name": "Phòng 4",
+      "art": {
+       "moov": "castle/gate"
+      },
+      "sky": [
+       "#9fd8ff",
+       "#E6F4FF",
+       "#9bd27a"
+      ],
+      "objects": [
+       {
+        "id": "star",
+        "art": {
+         "moov": "icon-star"
+        },
+        "x": 280,
+        "y": 40,
+        "w": 48,
+        "motion": "float"
+       }
+      ],
+      "slots": [
+       [
+        96,
+        462
+       ],
+       [
+        250,
+        410
+       ]
+      ],
+      "chest": [
+       180,
+       92
+      ]
+     },
+     {
+      "id": "r5",
+      "name": "Phòng 5",
+      "art": {
+       "moov": "castle/gate"
+      },
+      "sky": [
+       "#9fd8ff",
+       "#E6F4FF",
+       "#9bd27a"
+      ],
+      "objects": [
+       {
+        "id": "star",
+        "art": {
+         "moov": "icon-star"
+        },
+        "x": 280,
+        "y": 40,
+        "w": 48,
+        "motion": "float"
+       }
+      ],
+      "slots": [
+       [
+        96,
+        462
+       ],
+       [
+        250,
+        410
+       ]
+      ],
+      "chest": [
+       180,
+       92
+      ]
+     },
+     {
+      "id": "r6",
+      "name": "Phòng 6",
+      "art": {
+       "moov": "castle/gate"
+      },
+      "sky": [
+       "#9fd8ff",
+       "#E6F4FF",
+       "#9bd27a"
+      ],
+      "objects": [
+       {
+        "id": "star",
+        "art": {
+         "moov": "icon-star"
+        },
+        "x": 280,
+        "y": 40,
+        "w": 48,
+        "motion": "float"
+       }
+      ],
+      "slots": [
+       [
+        96,
+        462
+       ],
+       [
+        250,
+        410
+       ]
+      ],
+      "chest": [
+       180,
+       92
+      ]
+     },
+     {
+      "id": "r7",
+      "name": "Phòng 7",
+      "art": {
+       "moov": "castle/gate"
+      },
+      "sky": [
+       "#9fd8ff",
+       "#E6F4FF",
+       "#9bd27a"
+      ],
+      "objects": [
+       {
+        "id": "star",
+        "art": {
+         "moov": "icon-star"
+        },
+        "x": 280,
+        "y": 40,
+        "w": 48,
+        "motion": "float"
+       }
+      ],
+      "slots": [
+       [
+        96,
+        462
+       ],
+       [
+        250,
+        410
+       ]
+      ],
+      "chest": [
+       180,
+       92
+      ]
+     },
+     {
+      "id": "r8",
+      "name": "Phòng 8",
+      "art": {
+       "moov": "castle/gate"
+      },
+      "sky": [
+       "#9fd8ff",
+       "#E6F4FF",
+       "#9bd27a"
+      ],
+      "objects": [
+       {
+        "id": "star",
+        "art": {
+         "moov": "icon-star"
+        },
+        "x": 280,
+        "y": 40,
+        "w": 48,
+        "motion": "float"
+       }
+      ],
+      "slots": [
+       [
+        96,
+        462
+       ],
+       [
+        250,
+        410
+       ]
+      ],
+      "chest": [
+       180,
+       92
+      ]
+     },
+     {
+      "id": "r9",
+      "name": "Phòng 9",
+      "art": {
+       "moov": "castle/gate"
+      },
+      "sky": [
+       "#9fd8ff",
+       "#E6F4FF",
+       "#9bd27a"
+      ],
+      "objects": [
+       {
+        "id": "star",
+        "art": {
+         "moov": "icon-star"
+        },
+        "x": 280,
+        "y": 40,
+        "w": 48,
+        "motion": "float"
+       }
+      ],
+      "slots": [
+       [
+        96,
+        462
+       ],
+       [
+        250,
+        410
+       ]
+      ],
+      "chest": [
+       180,
+       92
+      ]
+     },
+     {
+      "id": "r10",
+      "name": "Phòng 10",
+      "art": {
+       "moov": "castle/gate"
+      },
+      "sky": [
+       "#9fd8ff",
+       "#E6F4FF",
+       "#9bd27a"
+      ],
+      "objects": [
+       {
+        "id": "star",
+        "art": {
+         "moov": "icon-star"
+        },
+        "x": 280,
+        "y": 40,
+        "w": 48,
+        "motion": "float"
+       }
+      ],
+      "slots": [
+       [
+        96,
+        462
+       ],
+       [
+        250,
+        410
+       ]
+      ],
+      "chest": [
+       180,
+       92
+      ]
+     },
+     {
+      "id": "r11",
+      "name": "Phòng 11",
+      "art": {
+       "moov": "castle/gate"
+      },
+      "sky": [
+       "#9fd8ff",
+       "#E6F4FF",
+       "#9bd27a"
+      ],
+      "objects": [
+       {
+        "id": "star",
+        "art": {
+         "moov": "icon-star"
+        },
+        "x": 280,
+        "y": 40,
+        "w": 48,
+        "motion": "float"
+       }
+      ],
+      "slots": [
+       [
+        96,
+        462
+       ],
+       [
+        250,
+        410
+       ]
+      ],
+      "chest": [
+       180,
+       92
+      ]
+     },
+     {
+      "id": "r12",
+      "name": "Phòng 12",
+      "art": {
+       "moov": "castle/gate"
+      },
+      "sky": [
+       "#9fd8ff",
+       "#E6F4FF",
+       "#9bd27a"
+      ],
+      "objects": [
+       {
+        "id": "star",
+        "art": {
+         "moov": "icon-star"
+        },
+        "x": 280,
+        "y": 40,
+        "w": 48,
+        "motion": "float"
+       }
+      ],
+      "slots": [
+       [
+        96,
+        462
+       ],
+       [
+        250,
+        410
+       ]
+      ],
+      "chest": [
+       180,
+       92
+      ]
+     },
+     {
+      "id": "r13",
+      "name": "Phòng 13",
+      "art": {
+       "moov": "castle/gate"
+      },
+      "sky": [
+       "#9fd8ff",
+       "#E6F4FF",
+       "#9bd27a"
+      ],
+      "objects": [
+       {
+        "id": "star",
+        "art": {
+         "moov": "icon-star"
+        },
+        "x": 280,
+        "y": 40,
+        "w": 48,
+        "motion": "float"
+       }
+      ],
+      "slots": [
+       [
+        96,
+        462
+       ],
+       [
+        250,
+        410
+       ]
+      ],
+      "chest": [
+       180,
+       92
+      ]
+     }
+    ]
+   },
+   "maxRooms": 50
+  },
+  {
+   "name": "13 đồ vật",
+   "valid": false,
+   "error": "đồ vật",
+   "set": {
+    "/rooms/0/objects": [
+     {
+      "id": "o0",
+      "art": {
+       "moov": "icon-star"
+      },
+      "x": 1,
+      "y": 1,
+      "w": 20,
+      "motion": "none"
+     },
+     {
+      "id": "o1",
+      "art": {
+       "moov": "icon-star"
+      },
+      "x": 1,
+      "y": 1,
+      "w": 20,
+      "motion": "none"
+     },
+     {
+      "id": "o2",
+      "art": {
+       "moov": "icon-star"
+      },
+      "x": 1,
+      "y": 1,
+      "w": 20,
+      "motion": "none"
+     },
+     {
+      "id": "o3",
+      "art": {
+       "moov": "icon-star"
+      },
+      "x": 1,
+      "y": 1,
+      "w": 20,
+      "motion": "none"
+     },
+     {
+      "id": "o4",
+      "art": {
+       "moov": "icon-star"
+      },
+      "x": 1,
+      "y": 1,
+      "w": 20,
+      "motion": "none"
+     },
+     {
+      "id": "o5",
+      "art": {
+       "moov": "icon-star"
+      },
+      "x": 1,
+      "y": 1,
+      "w": 20,
+      "motion": "none"
+     },
+     {
+      "id": "o6",
+      "art": {
+       "moov": "icon-star"
+      },
+      "x": 1,
+      "y": 1,
+      "w": 20,
+      "motion": "none"
+     },
+     {
+      "id": "o7",
+      "art": {
+       "moov": "icon-star"
+      },
+      "x": 1,
+      "y": 1,
+      "w": 20,
+      "motion": "none"
+     },
+     {
+      "id": "o8",
+      "art": {
+       "moov": "icon-star"
+      },
+      "x": 1,
+      "y": 1,
+      "w": 20,
+      "motion": "none"
+     },
+     {
+      "id": "o9",
+      "art": {
+       "moov": "icon-star"
+      },
+      "x": 1,
+      "y": 1,
+      "w": 20,
+      "motion": "none"
+     },
+     {
+      "id": "o10",
+      "art": {
+       "moov": "icon-star"
+      },
+      "x": 1,
+      "y": 1,
+      "w": 20,
+      "motion": "none"
+     },
+     {
+      "id": "o11",
+      "art": {
+       "moov": "icon-star"
+      },
+      "x": 1,
+      "y": 1,
+      "w": 20,
+      "motion": "none"
+     },
+     {
+      "id": "o12",
+      "art": {
+       "moov": "icon-star"
+      },
+      "x": 1,
+      "y": 1,
+      "w": 20,
+      "motion": "none"
+     }
+    ]
+   }
+  },
+  {
+   "name": "thiếu danh sách đồ vật",
+   "valid": false,
+   "error": "thiếu danh sách đồ vật",
+   "remove": [
+    "/rooms/0/objects"
+   ]
+  },
+  {
+   "name": "thiếu danh sách chỗ đặt bài",
+   "valid": false,
+   "error": "thiếu danh sách chỗ đặt",
+   "remove": [
+    "/rooms/0/slots"
+   ]
+  }
+ ]
+}

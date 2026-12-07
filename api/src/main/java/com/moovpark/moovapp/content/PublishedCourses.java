@@ -59,10 +59,11 @@ public class PublishedCourses {
      * Sườn khoá: không có nội dung bài tập nên không có đáp án.
      *
      * @param world thế giới hiển thị (snapshot schema 4); null với bản cũ hoặc khi trung tâm chưa chọn
+     * @param customWorldId thế giới riêng của trung tâm (snapshot schema 12); null với bản cũ hoặc khi khoá dùng cảnh mẫu
      * @param languages ngôn ngữ của khoá, ngôn ngữ gốc trước (snapshot schema 11; bản cũ chỉ có một, rỗng nếu không rõ). Chữ trong sườn này đã theo ngôn ngữ yêu cầu (thiếu bản thì chữ gốc)
      * @param language ngôn ngữ của chữ trong sườn này (ngôn ngữ gốc nếu phát chữ gốc); null nếu bản cũ không ghi ngôn ngữ
      */
-    public record Outline(UUID courseId, int version, String title, String description, String world, List<ModuleOutline> modules, List<String> languages, String language) {
+    public record Outline(UUID courseId, int version, String title, String description, String world, UUID customWorldId, List<ModuleOutline> modules, List<String> languages, String language) {
     }
 
     /** @param content đã bỏ đáp án, đã xáo (ORDER, MATCH), ảnh và audio đã có URL ký */
@@ -716,7 +717,7 @@ public class PublishedCourses {
         JsonNode courseTexts = texts(root, lang);
         String description = courseTexts.path("description").isTextual() ? courseTexts.path("description").asText() : root.path("description").isNull() ? null : root.path("description").asText(null);
         Outline outline = new Outline(courseId, row.version(), textOr(courseTexts, "title", root.path("title").asText()), description,
-                root.path("world").isTextual() ? root.path("world").asText() : null, List.copyOf(modules), List.copyOf(languages),
+                root.path("world").isTextual() ? root.path("world").asText() : null, customWorldId(root), List.copyOf(modules), List.copyOf(languages),
                 lang != null ? lang : languages.isEmpty() ? null : languages.get(0));
         return new Snapshot(versionId, row.centerId(), row.version(), outline, Map.copyOf(activities));
     }
@@ -745,5 +746,18 @@ public class PublishedCourses {
         }
         String scale = lesson.path("scoreScale").isTextual() ? lesson.path("scoreScale").asText() : "NONE";
         return new ExamConfig(List.copyOf(sections), scale, java.util.Collections.unmodifiableMap(table));
+    }
+
+    /** Id thế giới riêng trong snapshot (schema 12). Snapshot bất biến và không bao giờ xoá nên giá trị hỏng chỉ làm khoá này dùng cảnh mẫu, không làm khoá không đọc được. */
+    private static UUID customWorldId(JsonNode root) {
+        JsonNode node = root.path("customWorldId");
+        if (!node.isTextual()) {
+            return null;
+        }
+        try {
+            return UUID.fromString(node.asText());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 }
