@@ -17,6 +17,7 @@ import { Notice } from '@/shared/ui/Notice';
 import { CodeGridPlayer } from './code-grid/Player';
 import { CodeTextPlayer } from './code-text/Player';
 import { AppBuilderPlayer } from '../workshop/AppBuilderPlayer';
+import { BlockStagePlayer } from './stage/Player';
 import { ContentPlayer } from './content/Player';
 import { DialoguePlayer } from './dialogue/Player';
 import { FillBlankPlayer } from './fill-blank/Player';
@@ -126,17 +127,26 @@ function Attempt({
   const [queued, setQueued] = useState(false);
   const studentId = useOfflineStudentId();
   const attemptId = useRef<string | null>(null);
+  // Sân khấu Khối: player đăng ký hàm "lưu nốt" ở đây; nộp bài lưu dự án rồi mới nộp (server chấm trên file đã lưu, không nhận gì từ trình duyệt).
+  const flushStage = useRef<(() => Promise<void>) | null>(null);
   const graded = activity.type !== 'CONTENT' && activity.type !== 'FLASHCARD';
   const online = useOnline();
 
   const submit = useMutation({
     // Mặc định TanStack TẠM DỪNG mutation khi trình duyệt báo mất mạng (không gửi gì, không lỗi): phải cho chạy để lỗi NETWORK tới `onError` và lần nộp được giữ trên máy.
     networkMode: 'always',
-    mutationFn: (body: Answer) => {
+    mutationFn: async (body: Answer) => {
+      if (activity.type === 'BLOCK_STAGE') {
+        await flushStage.current?.();
+        // Không có `clientAttemptId`: nộp lại cùng file là chấm lại, chỉ lần đầu tính điểm (api). Kết quả không có chuỗi ngày và rương chặng.
+        return api.post<AttemptResult>(`/api/student/courses/${courseId}/activities/${activityId}/stage/submit`, {});
+      }
       attemptId.current ??= crypto.randomUUID();
       return api.post<AttemptResult>(`/api/student/courses/${courseId}/activities/${activityId}/attempts`, { clientAttemptId: attemptId.current, answer: body, language });
     },
     onError: (error, body) => {
+      // Bài Sân khấu Khối không có hàng đợi ngoại tuyến: em cần mạng để lưu và nộp (bản nháp vẫn nằm trên máy).
+      if (activity.type === 'BLOCK_STAGE') return;
       if (!(error instanceof ApiError) || error.code !== 'NETWORK' || !studentId || attemptId.current === null) return;
       const clientAttemptId = attemptId.current;
       void queueAttempt(studentId, { clientAttemptId, courseId, activityId, answer: body, language }).then((stored) => {
@@ -206,6 +216,7 @@ function Attempt({
       {activity.type === 'CODE_GRID' ? <CodeGridPlayer {...props} activity={activity} /> : null}
       {activity.type === 'PASSAGE' ? <PassagePlayer {...props} activity={activity} /> : null}
       {activity.type === 'APP_BUILDER' ? <AppBuilderPlayer {...props} activity={activity} context={{ courseId, activityId }} /> : null}
+      {activity.type === 'BLOCK_STAGE' ? <BlockStagePlayer {...props} activity={activity} context={{ courseId, activityId }} flushRef={flushStage} /> : null}
       {activity.type === 'CODE_TEXT' ? <CodeTextPlayer {...props} activity={activity} context={{ courseId, activityId }} /> : null}
 
       {submit.isError && !queued ? <StudentError error={submit.error} onResolved={() => submit.reset()} /> : null}

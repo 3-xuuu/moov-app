@@ -28,12 +28,16 @@ export type Activity =
   | { type: 'CODE_GRID'; prompt: Block[]; rows: string[]; allowedBlocks: BlockType[]; maxBlocks: number; starBlocks: number }
   | { type: 'PASSAGE'; blocks: Block[]; questions: PassageQuestion[] }
   | { type: 'APP_BUILDER'; prompt: Block[]; template: Project; rubric: AppRubric; assets: AppAsset[] }
+  | { type: 'BLOCK_STAGE'; prompt: Block[]; hasStarter: boolean; rubric: StageRubric }
   | { type: 'CODE_TEXT'; prompt: Block[]; language: CodeLanguage; starterCode: string; timeLimitSeconds: number; tests: CodeTest[] };
 
 /** Tiêu chí chấm của Xưởng App (công khai với em) và ảnh, âm thanh của bài. */
 export type AppRubric = { requiredComponents: string[]; requiredEvents: string[]; minBlocks: number };
 export type AppAsset = { id: string; kind: 'IMAGE' | 'AUDIO'; url: string | null };
 export type AppCheck = { kind: string; name: string; ok: boolean };
+
+/** Tiêu chí chấm của Sân khấu Khối (công khai với em): nhân vật, khối (opcode), sự kiện bắt buộc và số khối tối thiểu. */
+export type StageRubric = { requiredSprites: string[]; requiredOpcodes: string[]; requiredEvents: string[]; minBlocks: number };
 
 export type CodeLanguage = 'PYTHON' | 'JAVASCRIPT';
 
@@ -82,7 +86,7 @@ export type Feedback = {
   codeGrid: { result: RunResult; record: number | null } | null;
   /** Bài lập trình bằng chữ (B27): kết quả từng test do server so đầu ra em gửi. */
   codeText: CodeTestResult[] | null;
-  /** Xưởng App (B28): từng điều kiện của rubric và có đạt không. */
+  /** Xưởng App (B28) và Sân khấu Khối: từng điều kiện của rubric và có đạt không. */
   appChecks: AppCheck[] | null;
 };
 
@@ -226,6 +230,16 @@ export function parseActivity(type: string | undefined, content: unknown): Activ
         rubric: { requiredComponents: rubric.requiredComponents.filter((x): x is string => typeof x === 'string'), requiredEvents: rubric.requiredEvents.filter((x): x is string => typeof x === 'string'), minBlocks: rubric.minBlocks },
         assets,
       };
+    }
+    case 'BLOCK_STAGE': {
+      const prompt = list(content.prompt, parseBlock);
+      const rubric = isRecord(content.rubric) ? content.rubric : null;
+      const sprites = rubric ? list(rubric.requiredSprites, str) : null;
+      const opcodes = rubric ? list(rubric.requiredOpcodes, str) : null;
+      const events = rubric ? list(rubric.requiredEvents, str) : null;
+      return prompt && rubric && sprites && opcodes && events && typeof rubric.minBlocks === 'number'
+        ? { type, prompt, hasStarter: content.hasStarter === true, rubric: { requiredSprites: sprites, requiredOpcodes: opcodes, requiredEvents: events, minBlocks: rubric.minBlocks } }
+        : null;
     }
     case 'CODE_TEXT': {
       const prompt = list(content.prompt, parseBlock);

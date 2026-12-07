@@ -8,12 +8,14 @@ import { useEffect, useRef } from 'react';
  * - bấm link nội bộ (Next không có sẵn chặn chuyển trang): chặn ở pha capture, `confirm` với `message`; đồng ý thì gọi `onLeave` rồi để link chạy;
  * - nút Back: thêm một mục lịch sử cùng URL lúc bật, nên Back lần đầu chỉ rơi vào mục đó; `confirm` rồi mới lùi thật (lùi tiếp một mục) hoặc đặt lại mục. Hết việc thì mục thừa còn đó:
  *   Back lần đầu không đi đâu (chấp nhận, đổi lại việc chặn được Back).
+ * `needsConfirm` (không bắt buộc, mặc định luôn hỏi) được hỏi LÚC rời: trả false thì cho rời không hỏi. Dành cho chỗ bật suốt phiên soạn (một mục lịch sử cho cả phiên) mà chỉ hỏi khi
+ * còn việc chưa lưu; bật tắt `active` theo từng lần sửa sẽ thêm một mục lịch sử mỗi lần.
  * `onLeave` chỉ gọi tối đa một lần cho mỗi lần bật. Dùng giá trị mới nhất của `message` và `onLeave`, nên đổi chúng không gỡ rồi gắn lại các bộ lắng nghe.
  */
-export function useLeaveGuard(active: boolean, message: string, onLeave: () => void): void {
-  const latest = useRef({ message, onLeave });
+export function useLeaveGuard(active: boolean, message: string, onLeave: () => void, needsConfirm?: () => boolean): void {
+  const latest = useRef({ message, onLeave, needsConfirm });
   useEffect(() => {
-    latest.current = { message, onLeave };
+    latest.current = { message, onLeave, needsConfirm };
   });
 
   useEffect(() => {
@@ -25,7 +27,9 @@ export function useLeaveGuard(active: boolean, message: string, onLeave: () => v
       latest.current.onLeave();
     };
 
+    const confirmNeeded = () => latest.current.needsConfirm?.() ?? true;
     const beforeUnload = (event: BeforeUnloadEvent) => {
+      if (!confirmNeeded()) return;
       event.preventDefault();
       event.returnValue = '';
     };
@@ -40,7 +44,7 @@ export function useLeaveGuard(active: boolean, message: string, onLeave: () => v
       // Link ra ngoài trang đã có `beforeunload`; link về chính trang này (chỉ đổi `#`) không rời đi đâu.
       if (url.origin !== window.location.origin) return;
       if (url.pathname === window.location.pathname && url.search === window.location.search) return;
-      if (window.confirm(latest.current.message)) {
+      if (!confirmNeeded() || window.confirm(latest.current.message)) {
         stop();
       } else {
         event.preventDefault();
@@ -50,7 +54,7 @@ export function useLeaveGuard(active: boolean, message: string, onLeave: () => v
 
     window.history.pushState(null, '', window.location.href);
     const popState = () => {
-      if (window.confirm(latest.current.message)) {
+      if (!confirmNeeded() || window.confirm(latest.current.message)) {
         stop();
         window.history.back();
       } else {

@@ -12,8 +12,8 @@
     "i18n": "node scripts/check-i18n.mjs",
     "e2e": "playwright test",
     "gen:api": "openapi-typescript http://localhost:8080/v3/api-docs -o src/shared/api/schema.d.ts",
-    "predev": "node scripts/copy-runner.mjs",
-    "prebuild": "node scripts/copy-runner.mjs"
+    "predev": "node scripts/copy-runner.mjs && node scripts/copy-stage.mjs",
+    "prebuild": "node scripts/copy-runner.mjs && node scripts/copy-stage.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.2",

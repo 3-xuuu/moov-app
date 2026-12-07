@@ -2,10 +2,23 @@
 
 Bản build TurboWarp ("Sân khấu Khối") cho loại bài `BLOCK_STAGE`. Xem plan GĐ3 mục 4.10, "S0" và "S2".
 
-Hiện chỉ có patch của S0 (chạy thử, 7/12):
+- Nguồn: `scratch-gui` của TurboWarp (GPL-3.0), commit ghim `b644dd6c1cf2806290dfede6d550cfd5bd0e0de5` (biến `SHA` ở `build.sh`).
+- `patches/*.patch`: sửa file có sẵn của `scratch-gui` (áp bằng `git apply`). Gồm: tắt kiểm tra "Invalid TurboWarp Embed" và bỏ script inline (CSP của `/stage/` không cho); bỏ menu, thư viện, addon, đăng nhập, cloud, mạng; chỉ cho extension `pen` và `music`; stub những chỗ gọi ra ngoài.
+- `files/`: file thêm mới, chép nguyên vào cây `scratch-gui` trước khi build:
+  - `src/playground/moov.jsx` (điểm vào), `moov-bridge.js` (giao thức `postMessage` với app: nạp, lưu, cờ xanh; xem đầu file), `moov-shim.js` (kho lưu trữ giả cho origin mờ: `localStorage` và IndexedDB ném lỗi trong iframe sandbox), `moov-svg-sandbox.js` (bản thay cho khung đo SVG của scratch-svg-renderer: khung con thừa hưởng sandbox nên `contentDocument` là null).
+  - `static/moov-splash.js`.
+- `build.sh`: kéo đúng commit ghim vào `work/` (không vào git), áp patch, chép `files/`, `npm ci --ignore-scripts`, webpack production, bỏ file không dùng (`.map`, trang thử nhúng, trang riêng tư, manifest), rồi ra `dist/`:
+  - `stage-<phiên bản>.tar.gz`: bản build; `<phiên bản>` là 7 ký tự đầu của commit ghim cộng 8 ký tự băm của patch và `files/`, nên đổi patch là đổi URL.
+  - `stage-<phiên bản>-source.tar.gz`: nguồn tương ứng (patch, file thêm, `build.sh`, README), để đáp ứng GPL; trang "Giấy phép và mã nguồn" của app trỏ tới nó (S4).
+  - In sha256. `--write-lock` ghi phiên bản và sha256 vào `web/stage.lock.json`.
 
-- Nguồn: `scratch-gui` của TurboWarp, commit `b644dd6c1cf2806290dfede6d550cfd5bd0e0de5` (GPL-3.0).
-- `patches/0001-s0-embed-and-csp.patch`: tắt kiểm tra "Invalid TurboWarp Embed" và bỏ script inline (CSP của `/stage/` không cho). Áp bằng `git apply` ở thư mục gốc `scratch-gui`.
-- `patches/moov-splash.js`: chép vào `static/` của `scratch-gui` trước khi build; bản build phát nó ở gốc thư mục build, và `index.ejs` đã trỏ `moov-splash.js`.
+```bash
+bash tools/stage-build/build.sh --write-lock    # ~3-4 phút, cần mạng (GitHub, npm)
+cd web && node scripts/copy-stage.mjs            # giải nén vào public/stage/<phiên bản>/ (predev và prebuild tự chạy)
+```
 
-`build.sh`, gỡ thương hiệu, `moov-bridge.js` và shim lưu trữ là việc của S2.
+## Đưa lên prod
+
+`web/stage.lock.json` là nguồn sự thật: `version`, `sha256` của gói và `url` (https) nơi tải. `copy-stage.mjs` kiểm sha256 TRƯỚC khi giải nén, nên dù lấy gói từ đâu (biến `STAGE_ARCHIVE`, `dist/` trên máy dựng, hay `url`) cũng chỉ ra đúng bản đã ghim. `web/Dockerfile` đặt `STAGE_REQUIRED=1`: thiếu gói là lỗi (image không bao giờ ra mà thiếu trình soạn, nên PHẢI điền `url` trước khi deploy); ở máy dev và CI chỉ cảnh báo và bài Sân khấu Khối chưa mở được trình soạn.
+
+Việc của người triển khai, một lần mỗi phiên bản: chạy `build.sh --write-lock`, tải hai gói lên bucket công khai (`stage/<phiên bản>/...`), điền `url` (gói build) và `source.url`, `source.sha256` (gói nguồn) vào `stage.lock.json`, commit. Phát gzip hoặc brotli cho `/stage/` ở Caddy hay bucket (JS khoảng 36 MB chưa nén).

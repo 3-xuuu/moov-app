@@ -1,10 +1,15 @@
+import { readFileSync } from 'node:fs';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
+// Phiên bản bản build trình soạn Sân khấu Khối (`stage.lock.json`, do `tools/stage-build/build.sh` ghi): nằm trong đường dẫn `/stage/<phiên bản>/` nên đổi bản là đổi URL.
+const stageLock = JSON.parse(readFileSync(new URL('./stage.lock.json', import.meta.url), 'utf8'));
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  env: { NEXT_PUBLIC_STAGE_VERSION: stageLock.version },
   // Chạy bằng Docker trên VM (infra/docker-compose.yml), không phải Vercel.
   output: 'standalone',
   // Chỉ dev: `next dev` chặn file /_next/* (JS, HMR) khi trang mở từ host khác localhost, nên trang trung tâm
@@ -21,8 +26,8 @@ const nextConfig = {
   async headers() {
     return [
       {
-        // Trừ bộ chạy mã (/runner/*): app nhúng nó trong iframe sandbox (U19), nên khung đó được phép cùng origin và có CSP riêng bên dưới.
-        source: '/:path((?!runner/).*)',
+        // Trừ bộ chạy mã (/runner/*) và trình soạn khối (/stage/*): app nhúng chúng trong iframe sandbox (U19, S2), nên các khung đó được phép cùng origin và có CSP riêng bên dưới.
+        source: '/:path((?!runner/|stage/).*)',
         headers: [
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -42,6 +47,25 @@ const nextConfig = {
           {
             key: 'Content-Security-Policy',
             value: "sandbox allow-scripts; default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; connect-src 'self'; frame-ancestors 'self'",
+          },
+        ],
+      },
+      {
+        // Trình soạn Sân khấu Khối (TurboWarp tự host, Nhóm 9 S2; `public/stage/<phiên bản>/`, sinh bởi `scripts/copy-stage.mjs`). Cùng cách cách ly như bộ chạy mã: `sandbox allow-scripts` (origin
+        // mờ: không cookie, không chạm được trang cha hay api Moov), mọi nguồn chỉ 'self'/blob/data, KHÔNG có mạng ra ngoài (connect-src không có host nào), không camera hay micro.
+        // 'unsafe-eval' là BẮT BUỘC: trình biên dịch của TurboWarp sinh JS bằng `new Function()` lúc chạy (S0 đo: bỏ nó thì không chạy gì); chấp nhận được chỉ vì khung có origin mờ. Không ai nhúng được ngoài app cùng origin.
+        // Access-Control-Allow-Origin: * vì origin mờ lấy font và ảnh bằng fetch (CORS); toàn file tĩnh công khai. Đường dẫn có phiên bản nên cache vĩnh viễn.
+        source: '/stage/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'Access-Control-Allow-Origin', value: '*' },
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+          {
+            key: 'Content-Security-Policy',
+            value:
+              "sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' blob: data:; frame-ancestors 'self'",
           },
         ],
       },

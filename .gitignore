@@ -46,3 +46,9 @@ web/.env
 
 # bộ chạy mã (U19): sinh bởi web/scripts/copy-runner.mjs
 web/public/runner/vendor/
+
+# trình soạn Sân khấu Khối (S2): sinh bởi web/scripts/copy-stage.mjs từ stage.lock.json; tools/stage-build/{work,dist} là thư mục dựng
+web/public/stage/
+web/.cache/
+tools/stage-build/work/
+tools/stage-build/dist/

@@ -1,0 +1,737 @@
+diff --git a/src/components/gui/gui.jsx b/src/components/gui/gui.jsx
+index 30f83360..c12c37cb 100644
+--- a/src/components/gui/gui.jsx
++++ b/src/components/gui/gui.jsx
+@@ -114,6 +114,7 @@ const GUIComponent = props => {
+         isTotallyNormal,
+         loading,
+         logo,
++        menuBarHidden,
+         renderLogin,
+         onClickAbout,
+         onClickAccountNav,
+@@ -286,45 +287,47 @@ const GUIComponent = props => {
+                         onRequestClose={onRequestCloseBackdropLibrary}
+                     />
+                 ) : null}
+-                <MenuBar
+-                    accountNavOpen={accountNavOpen}
+-                    authorId={authorId}
+-                    authorThumbnailUrl={authorThumbnailUrl}
+-                    authorUsername={authorUsername}
+-                    canChangeLanguage={canChangeLanguage}
+-                    canChangeTheme={canChangeTheme}
+-                    canCreateCopy={canCreateCopy}
+-                    canCreateNew={canCreateNew}
+-                    canEditTitle={canEditTitle}
+-                    canManageFiles={canManageFiles}
+-                    canRemix={canRemix}
+-                    canSave={canSave}
+-                    canShare={canShare}
+-                    className={styles.menuBarPosition}
+-                    enableCommunity={enableCommunity}
+-                    isShared={isShared}
+-                    isTotallyNormal={isTotallyNormal}
+-                    logo={logo}
+-                    renderLogin={renderLogin}
+-                    showComingSoon={showComingSoon}
+-                    showOpenFilePicker={showOpenFilePicker}
+-                    showSaveFilePicker={showSaveFilePicker}
+-                    onClickAbout={onClickAbout}
+-                    onClickAccountNav={onClickAccountNav}
+-                    onClickAddonSettings={onClickAddonSettings}
+-                    onClickDesktopSettings={onClickDesktopSettings}
+-                    onClickNewWindow={onClickNewWindow}
+-                    onClickPackager={onClickPackager}
+-                    onClickLogo={onClickLogo}
+-                    onCloseAccountNav={onCloseAccountNav}
+-                    onLogOut={onLogOut}
+-                    onOpenRegistration={onOpenRegistration}
+-                    onProjectTelemetryEvent={onProjectTelemetryEvent}
+-                    onSeeCommunity={onSeeCommunity}
+-                    onShare={onShare}
+-                    onStartSelectingFileUpload={onStartSelectingFileUpload}
+-                    onToggleLoginOpen={onToggleLoginOpen}
+-                />
++                {menuBarHidden ? null : (
++                    <MenuBar
++                        accountNavOpen={accountNavOpen}
++                        authorId={authorId}
++                        authorThumbnailUrl={authorThumbnailUrl}
++                        authorUsername={authorUsername}
++                        canChangeLanguage={canChangeLanguage}
++                        canChangeTheme={canChangeTheme}
++                        canCreateCopy={canCreateCopy}
++                        canCreateNew={canCreateNew}
++                        canEditTitle={canEditTitle}
++                        canManageFiles={canManageFiles}
++                        canRemix={canRemix}
++                        canSave={canSave}
++                        canShare={canShare}
++                        className={styles.menuBarPosition}
++                        enableCommunity={enableCommunity}
++                        isShared={isShared}
++                        isTotallyNormal={isTotallyNormal}
++                        logo={logo}
++                        renderLogin={renderLogin}
++                        showComingSoon={showComingSoon}
++                        showOpenFilePicker={showOpenFilePicker}
++                        showSaveFilePicker={showSaveFilePicker}
++                        onClickAbout={onClickAbout}
++                        onClickAccountNav={onClickAccountNav}
++                        onClickAddonSettings={onClickAddonSettings}
++                        onClickDesktopSettings={onClickDesktopSettings}
++                        onClickNewWindow={onClickNewWindow}
++                        onClickPackager={onClickPackager}
++                        onClickLogo={onClickLogo}
++                        onCloseAccountNav={onCloseAccountNav}
++                        onLogOut={onLogOut}
++                        onOpenRegistration={onOpenRegistration}
++                        onProjectTelemetryEvent={onProjectTelemetryEvent}
++                        onSeeCommunity={onSeeCommunity}
++                        onShare={onShare}
++                        onStartSelectingFileUpload={onStartSelectingFileUpload}
++                        onToggleLoginOpen={onToggleLoginOpen}
++                    />
++                )}
+                 <Box className={styles.bodyWrapper}>
+                     <Box className={styles.flexWrapper}>
+                         <Box className={styles.editorWrapper}>
+@@ -495,6 +498,7 @@ GUIComponent.propTypes = {
+     isShared: PropTypes.bool,
+     isWindowFullScreen: PropTypes.bool,
+     isTotallyNormal: PropTypes.bool,
++    menuBarHidden: PropTypes.bool,
+     loading: PropTypes.bool,
+     logo: PropTypes.string,
+     onActivateCostumesTab: PropTypes.func,
+diff --git a/src/components/sprite-selector/sprite-selector.jsx b/src/components/sprite-selector/sprite-selector.jsx
+index a3d3c247..68b5151e 100644
+--- a/src/components/sprite-selector/sprite-selector.jsx
++++ b/src/components/sprite-selector/sprite-selector.jsx
+@@ -112,9 +112,10 @@ const SpriteSelectorComponent = function (props) {
+                 onExportSprite={onExportSprite}
+                 onSelectSprite={onSelectSprite}
+             />
++            {/* Moov: không có thư viện nhân vật (ảnh nằm trên máy chủ ngoài): chỉ vẽ mới hoặc tải ảnh lên. */}
+             <ActionMenu
+                 className={styles.addButton}
+-                img={spriteIcon}
++                img={paintIcon}
+                 moreButtons={[
+                     {
+                         title: intl.formatMessage(messages.addSpriteFromFile),
+@@ -124,23 +125,11 @@ const SpriteSelectorComponent = function (props) {
+                         fileChange: onSpriteUpload,
+                         fileInput: spriteFileInput,
+                         fileMultiple: true
+-                    }, {
+-                        title: intl.formatMessage(messages.addSpriteFromSurprise),
+-                        img: surpriseIcon,
+-                        onClick: onSurpriseSpriteClick // TODO need real function for this
+-                    }, {
+-                        title: intl.formatMessage(messages.addSpriteFromPaint),
+-                        img: paintIcon,
+-                        onClick: onPaintSpriteClick // TODO need real function for this
+-                    }, {
+-                        title: intl.formatMessage(messages.addSpriteFromLibrary),
+-                        img: searchIcon,
+-                        onClick: onNewSpriteClick
+                     }
+                 ]}
+-                title={intl.formatMessage(messages.addSpriteFromLibrary)}
++                title={intl.formatMessage(messages.addSpriteFromPaint)}
+                 tooltipPlace={isRtl(intl.locale) ? 'right' : 'left'}
+-                onClick={onNewSpriteClick}
++                onClick={onPaintSpriteClick}
+             />
+         </Box>
+     );
+diff --git a/src/containers/costume-tab.jsx b/src/containers/costume-tab.jsx
+index 86a0f104..b29c327a 100644
+--- a/src/containers/costume-tab.jsx
++++ b/src/containers/costume-tab.jsx
+@@ -276,10 +276,11 @@ class CostumeTab extends React.Component {
+         return (
+             <AssetPanel
+                 buttons={[
++                    // Moov: không có thư viện hình (ảnh nằm trên máy chủ ngoài): chỉ vẽ mới hoặc tải ảnh lên.
+                     {
+-                        title: intl.formatMessage(addLibraryMessage),
+-                        img: addLibraryIcon,
+-                        onClick: addLibraryFunc
++                        title: intl.formatMessage(messages.addBlankCostumeMsg),
++                        img: paintIcon,
++                        onClick: this.handleNewBlankCostume
+                     },
+                     {
+                         title: intl.formatMessage(addFileMessage),
+@@ -289,21 +290,6 @@ class CostumeTab extends React.Component {
+                         fileChange: this.handleCostumeUpload,
+                         fileInput: this.setFileInput,
+                         fileMultiple: true
+-                    },
+-                    {
+-                        title: intl.formatMessage(messages.addSurpriseCostumeMsg),
+-                        img: surpriseIcon,
+-                        onClick: addSurpriseFunc
+-                    },
+-                    {
+-                        title: intl.formatMessage(messages.addBlankCostumeMsg),
+-                        img: paintIcon,
+-                        onClick: this.handleNewBlankCostume
+-                    },
+-                    {
+-                        title: intl.formatMessage(addLibraryMessage),
+-                        img: searchIcon,
+-                        onClick: addLibraryFunc
+                     }
+                 ]}
+                 dragType={DragConstants.COSTUME}
+diff --git a/src/containers/extension-library.jsx b/src/containers/extension-library.jsx
+index 99f170d1..ada8c181 100644
+--- a/src/containers/extension-library.jsx
++++ b/src/containers/extension-library.jsx
+@@ -5,12 +5,7 @@ import VM from 'scratch-vm';
+ import {defineMessages, injectIntl, intlShape} from 'react-intl';
+ import log from '../lib/log';
+ 
+-import extensionLibraryContent, {
+-    galleryError,
+-    galleryLoading,
+-    galleryMore
+-} from '../lib/libraries/extensions/index.jsx';
+-import extensionTags from '../lib/libraries/tw-extension-tags';
++import extensionLibraryContent from '../lib/libraries/extensions/index.jsx';
+ 
+ import LibraryComponent from '../components/library/library.jsx';
+ import extensionIcon from '../components/action-menu/icon--sprite.svg';
+@@ -33,56 +28,8 @@ const toLibraryItem = extension => {
+     return extension;
+ };
+ 
+-const translateGalleryItem = (extension, locale) => ({
+-    ...extension,
+-    name: extension.nameTranslations[locale] || extension.name,
+-    description: extension.descriptionTranslations[locale] || extension.description
+-});
+-
+-let cachedGallery = null;
+-
+-const fetchLibrary = async () => {
+-    const res = await fetch('https://extensions.turbowarp.org/generated-metadata/extensions-v0.json');
+-    if (!res.ok) {
+-        throw new Error(`HTTP status ${res.status}`);
+-    }
+-    const data = await res.json();
+-    return data.extensions.map(extension => ({
+-        name: extension.name,
+-        nameTranslations: extension.nameTranslations || {},
+-        description: extension.description,
+-        descriptionTranslations: extension.descriptionTranslations || {},
+-        extensionId: extension.id,
+-        extensionURL: `https://extensions.turbowarp.org/${extension.slug}.js`,
+-        iconURL: `https://extensions.turbowarp.org/${extension.image || 'images/unknown.svg'}`,
+-        tags: ['tw'],
+-        credits: [
+-            ...(extension.original || []),
+-            ...(extension.by || [])
+-        ].map(credit => {
+-            if (credit.link) {
+-                return (
+-                    <a
+-                        href={credit.link}
+-                        target="_blank"
+-                        rel="noreferrer"
+-                        key={credit.name}
+-                    >
+-                        {credit.name}
+-                    </a>
+-                );
+-            }
+-            return credit.name;
+-        }),
+-        docsURI: extension.docs ? `https://extensions.turbowarp.org/${extension.slug}` : null,
+-        samples: extension.samples ? extension.samples.map(sample => ({
+-            href: `${process.env.ROOT}editor?project_url=https://extensions.turbowarp.org/samples/${encodeURIComponent(sample)}.sb3`,
+-            text: sample
+-        })) : null,
+-        incompatibleWithScratch: !extension.scratchCompatible,
+-        featured: true
+-    }));
+-};
++// Moov: chỉ hai extension có sẵn trong bản build (pen, music), không có thư viện tải qua mạng và không có extension tuỳ ý.
++const ALLOWED_EXTENSIONS = new Set(['pen', 'music']);
+ 
+ class ExtensionLibrary extends React.PureComponent {
+     constructor (props) {
+@@ -90,100 +37,35 @@ class ExtensionLibrary extends React.PureComponent {
+         bindAll(this, [
+             'handleItemSelect'
+         ]);
+-        this.state = {
+-            gallery: cachedGallery,
+-            galleryError: null,
+-            galleryTimedOut: false
+-        };
+-    }
+-    componentDidMount () {
+-        if (!this.state.gallery) {
+-            const timeout = setTimeout(() => {
+-                this.setState({
+-                    galleryTimedOut: true
+-                });
+-            }, 750);
+-
+-            fetchLibrary()
+-                .then(gallery => {
+-                    cachedGallery = gallery;
+-                    this.setState({
+-                        gallery
+-                    });
+-                    clearTimeout(timeout);
+-                })
+-                .catch(error => {
+-                    log.error(error);
+-                    this.setState({
+-                        galleryError: error
+-                    });
+-                    clearTimeout(timeout);
+-                });
+-        }
+     }
+     handleItemSelect (item) {
+-        if (item.href) {
+-            return;
+-        }
+-
+         const extensionId = item.extensionId;
+-
+-        if (extensionId === 'custom_extension') {
+-            this.props.onOpenCustomExtensionModal();
++        if (item.href || item.disabled || !ALLOWED_EXTENSIONS.has(extensionId)) {
+             return;
+         }
+-
+-        if (extensionId === 'procedures_enable_return') {
+-            this.props.onEnableProcedureReturns();
+-            this.props.onCategorySelected('myBlocks');
+-            return;
+-        }
+-
+-        const url = item.extensionURL ? item.extensionURL : extensionId;
+-        if (!item.disabled) {
+-            if (this.props.vm.extensionManager.isExtensionLoaded(extensionId)) {
+-                this.props.onCategorySelected(extensionId);
+-            } else {
+-                this.props.vm.extensionManager.loadExtensionURL(url)
+-                    .then(() => {
+-                        this.props.onCategorySelected(extensionId);
+-                    })
+-                    .catch(err => {
+-                        log.error(err);
+-                        // eslint-disable-next-line no-alert
+-                        alert(err);
+-                    });
+-            }
++        if (this.props.vm.extensionManager.isExtensionLoaded(extensionId)) {
++            this.props.onCategorySelected(extensionId);
++        } else {
++            this.props.vm.extensionManager.loadExtensionURL(extensionId)
++                .then(() => {
++                    this.props.onCategorySelected(extensionId);
++                })
++                .catch(err => {
++                    log.error(err);
++                });
+         }
+     }
+     render () {
+-        let library = null;
+-        if (this.state.gallery || this.state.galleryError || this.state.galleryTimedOut) {
+-            library = extensionLibraryContent.map(toLibraryItem);
+-            library.push('---');
+-            if (this.state.gallery) {
+-                library.push(toLibraryItem(galleryMore));
+-                const locale = this.props.intl.locale;
+-                library.push(
+-                    ...this.state.gallery
+-                        .filter(i => i.extensionId !== 'faceSensing')
+-                        .map(i => translateGalleryItem(i, locale))
+-                        .map(toLibraryItem)
+-                );
+-            } else if (this.state.galleryError) {
+-                library.push(toLibraryItem(galleryError));
+-            } else {
+-                library.push(toLibraryItem(galleryLoading));
+-            }
+-        }
++        const library = extensionLibraryContent
++            .filter(extension => ALLOWED_EXTENSIONS.has(extension.extensionId))
++            .map(toLibraryItem);
+ 
+         return (
+             <LibraryComponent
+                 data={library}
+-                filterable
++                filterable={false}
+                 persistableKey="extensionId"
+                 id="extensionLibrary"
+-                tags={extensionTags}
+                 title={this.props.intl.formatMessage(messages.extensionTitle)}
+                 visible={this.props.visible}
+                 onItemSelected={this.handleItemSelect}
+diff --git a/src/containers/sound-tab.jsx b/src/containers/sound-tab.jsx
+index 59ad6362..7223bd83 100644
+--- a/src/containers/sound-tab.jsx
++++ b/src/containers/sound-tab.jsx
+@@ -226,10 +226,11 @@ class SoundTab extends React.Component {
+ 
+         return (
+             <AssetPanel
++                // Moov: không có thư viện âm thanh (nằm trên máy chủ ngoài) và không ghi âm (không cấp micro): chỉ tải file lên.
+                 buttons={isSupported ? [{
+-                    title: intl.formatMessage(messages.addSound),
+-                    img: addSoundFromLibraryIcon,
+-                    onClick: onNewSoundFromLibraryClick
++                    title: intl.formatMessage(messages.fileUploadSound),
++                    img: fileUploadIcon,
++                    onClick: this.handleFileUploadClick
+                 }, {
+                     title: intl.formatMessage(messages.fileUploadSound),
+                     img: fileUploadIcon,
+@@ -238,18 +239,6 @@ class SoundTab extends React.Component {
+                     fileChange: this.handleSoundUpload,
+                     fileInput: this.setFileInput,
+                     fileMultiple: true
+-                }, {
+-                    title: intl.formatMessage(messages.surpriseSound),
+-                    img: surpriseIcon,
+-                    onClick: this.handleSurpriseSound
+-                }, {
+-                    title: intl.formatMessage(messages.recordSound),
+-                    img: addSoundFromRecordingIcon,
+-                    onClick: onNewSoundFromRecordingClick
+-                }, {
+-                    title: intl.formatMessage(messages.addSound),
+-                    img: searchIcon,
+-                    onClick: onNewSoundFromLibraryClick
+                 }] : []}
+                 dragType={DragConstants.SOUND}
+                 isRtl={isRtl}
+diff --git a/src/lib/microbit-update.js b/src/lib/microbit-update.js
+index f4230ddb..00757632 100644
+--- a/src/lib/microbit-update.js
++++ b/src/lib/microbit-update.js
+@@ -7,7 +7,8 @@ import keyMirror from 'keymirror';
+ 
+ import log from './log.js';
+ 
+-import hexUrl from '../generated/microbit-hex-url.cjs';
++// Moov: không có phần cứng micro:bit; không tải firmware lúc build.
++const hexUrl = '';
+ 
+ /**
+  * @typedef {import('@microbit/microbit-universal-hex').IndividualHex} IndividualHex
+diff --git a/src/playground/index.ejs b/src/playground/index.ejs
+index 8b7bad4e..a5271bc9 100644
+--- a/src/playground/index.ejs
++++ b/src/playground/index.ejs
+@@ -4,12 +4,7 @@
+     <meta charset="UTF-8">
+     <meta name="viewport" content="width=device-width, initial-scale=1">
+     <meta name="google" value="notranslate">
+-    <meta name="description" content="<%= htmlWebpackPlugin.options.APP_NAME %> is a Scratch mod with a compiler to run projects faster, dark mode for your eyes, a bunch of addons to improve the editor, and more." />
+     <title><%= htmlWebpackPlugin.options.title %></title>
+-    <link rel="apple-touch-icon" href="<%= htmlWebpackPlugin.options.root %>images/apple-touch-icon.png">
+-    <% if (htmlWebpackPlugin.options.root === "/" || htmlWebpackPlugin.options.root === "") { %>
+-      <link rel="manifest" href="<%= htmlWebpackPlugin.options.root %>manifest.webmanifest">
+-    <% } %>
+     <style>
+       .splash-screen {
+         position: absolute;
+@@ -79,8 +74,7 @@
+     <noscript>
+       <div class="splash-screen">
+         <div>
+-          <h1><%= htmlWebpackPlugin.options.APP_NAME %> requires JavaScript</h1>
+-          <p>Consider using <a href="https://desktop.turbowarp.org/">TurboWarp Desktop</a> if you are afraid of remote JavaScript.</p>
++          <h1>Cần bật JavaScript</h1>
+         </div>
+       </div>
+     </noscript>
+@@ -88,103 +82,10 @@
+     <div class="splash-screen spash-waiting-for-js" hidden>
+       <div class="splash-spinner"></div>
+ 
+-      <div class="splash-error-title" hidden>Something went wrong. <a href="https://scratch.mit.edu/users/GarboMuffin/#comments" target="_blank" rel="noreferrer">Please report</a> with the information below.</div>
+-      <div class="splash-errors" hidden></div>
+-      <button class="splash-reset" hidden>Click here to reset caches (can fix some errors)</button>
+     </div>
+ 
+-    <script>
+-      (function () {
+-        'use strict';
+-
+-        var theme = '';
+-        var accent = '#ff4c4c';
+-
+-        try {
+-          var themeSetting = localStorage.getItem('tw:theme');
+-        } catch (e) {
+-          // ignore
+-        }
+-        if (themeSetting === 'light') {
+-          theme = 'light';
+-        } else if (themeSetting === 'dark') {
+-          theme = 'dark';
+-        } else if (themeSetting) {
+-          try {
+-            var parsed = JSON.parse(themeSetting);
+-            if (parsed.accent === 'purple') {
+-              accent = '#855cd6';
+-            } else if (parsed.accent === 'blue') {
+-              accent = '#4c97ff';
+-            }
+-            if (parsed.gui === 'dark' || parsed.gui === 'light') {
+-              theme = parsed.gui;
+-            }
+-          } catch (e) {
+-            // ignore
+-          }
+-        }
+-
+-        if (!theme) {
+-          theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+-        }
+-
+-        var splash = document.querySelector('.spash-waiting-for-js');
+-        splash.setAttribute('data-theme', theme);
+-        if (theme !== 'dark') {
+-          <% if (htmlWebpackPlugin.options.isEditor) { %>
+-            splash.style.backgroundColor = accent;
+-            splash.style.color = 'white';
+-          <% } else { %>
+-            splash.style.color = accent;
+-          <% } %>
+-        }
+-        splash.hidden = false;
+-
+-        var splashErrorTitle = document.querySelector('.splash-error-title');
+-        var splashError = document.querySelector('.splash-errors');
+-        var splashReset = document.querySelector('.splash-reset');
+-
+-        var totalErrors = 0;
+-        window.onerror = function (event, source, line, col, err) {
+-          if (++totalErrors > 5) return; // dont bother logging more
+-          splashErrorTitle.hidden = splashError.hidden = splashReset.hidden = false;
+-          var el = document.createElement('div');
+-          el.textContent = 'Error (splash) in ' + source + ' (' + line + ':' + col + '): ' + err;
+-          splashError.appendChild(el);
+-        };
+-
+-        splashReset.onclick = function () {
+-          splashReset.disabled = true;
+-          function hardRefresh() {
+-            var search = location.search.replace(/[?&]nocache=[\d.]+(?=$|&)/, '');
+-            // This is a functional cookie used so that we respond with Clear-Site-Data just once. No tracking.
+-            // Can't use nocache parameter to trigger this because people might accidentally bookmark that, and
+-            // then we would be clearing their cache on every visit.
+-            document.cookie = 'tw_clear_cache_once=1; max-age=60; path=/; samesite=strict; secure';
+-            location.replace(location.pathname + search + (search ? '&' : '?') + 'nocache=' + Math.floor(Math.random() * 10000000));
+-          }
+-          if ('serviceWorker' in navigator) {
+-            setTimeout(hardRefresh, 5000);
+-            navigator.serviceWorker.getRegistration(<%= JSON.stringify(htmlWebpackPlugin.options.root) %>)
+-              .then(function(registration) {
+-                if (registration) {
+-                  return registration.unregister();
+-                }
+-              })
+-              .then(hardRefresh)
+-              .catch(hardRefresh);
+-          } else {
+-            hardRefresh();
+-          }
+-        };
+-
+-        window.SplashEnd = () => {
+-          splash.hidden = true;
+-          window.onerror = null;
+-        };
+-      })();
+-    </script>
++    <!-- Moov: không có script nội tuyến (CSP của /stage/ không cho phép); `SplashEnd` là hàm app gọi khi dựng xong. -->
++    <script src="moov-splash.js"></script>
+ 
+     <div id="app"></div>
+   </body>
+diff --git a/src/playground/render-interface.jsx b/src/playground/render-interface.jsx
+index 8f417c7e..63d67564 100644
+--- a/src/playground/render-interface.jsx
++++ b/src/playground/render-interface.jsx
+@@ -46,7 +46,8 @@ import {APP_NAME} from '../lib/brand.js';
+ 
+ import styles from './interface.css';
+ 
+-const isInvalidEmbed = window.parent !== window;
++// Moov: bộ soạn luôn chạy trong iframe của app (sandbox), nên không từ chối khi bị nhúng.
++const isInvalidEmbed = false;
+ 
+ const handleClickAddonSettings = addonId => {
+     // addonId might be a string of the addon to focus on, undefined, or an event (treat like undefined)
+diff --git a/webpack.config.js b/webpack.config.js
+index f9df3360..aad80381 100644
+--- a/webpack.config.js
++++ b/webpack.config.js
+@@ -118,6 +118,11 @@ const base = {
+         }]
+     },
+     plugins: [
++        // Moov: xem src/playground/moov-svg-sandbox.js (iframe đo SVG của bản gốc không chạy được trong sandbox của /stage/).
++        new webpack.NormalModuleReplacementPlugin(
++            /[\\/]tw-svg-sandbox(\.js)?$|^\.\/tw-svg-sandbox$/,
++            path.resolve(__dirname, 'src/playground/moov-svg-sandbox.js')
++        ),
+         new CopyWebpackPlugin({
+             patterns: [
+                 {
+@@ -146,12 +151,7 @@ module.exports = [
+     // to run editor examples
+     defaultsDeep({}, base, {
+         entry: {
+-            'editor': './src/playground/editor.jsx',
+-            'player': './src/playground/player.jsx',
+-            'fullscreen': './src/playground/fullscreen.jsx',
+-            'embed': './src/playground/embed.jsx',
+-            'addon-settings': './src/playground/addon-settings.jsx',
+-            'credits': './src/playground/credits/credits.jsx'
++            'moov': './src/playground/moov.jsx'
+         },
+         output: {
+             path: path.resolve(__dirname, 'build')
+@@ -187,48 +187,13 @@ module.exports = [
+                 'process.env.ENABLE_WINDCHIMES': JSON.stringify(process.env.ENABLE_WINDCHIMES || '')
+             }),
+             new HtmlWebpackPlugin({
+-                chunks: ['editor'],
++                chunks: ['moov'],
+                 template: 'src/playground/index.ejs',
+-                filename: 'editor.html',
+-                title: `${APP_NAME} - Run Scratch projects faster`,
++                filename: 'moov.html',
++                title: 'Sân khấu Khối',
+                 isEditor: true,
+                 ...htmlWebpackPluginCommon
+             }),
+-            new HtmlWebpackPlugin({
+-                chunks: ['player'],
+-                template: 'src/playground/index.ejs',
+-                filename: 'index.html',
+-                title: `${APP_NAME} - Run Scratch projects faster`,
+-                ...htmlWebpackPluginCommon
+-            }),
+-            new HtmlWebpackPlugin({
+-                chunks: ['fullscreen'],
+-                template: 'src/playground/index.ejs',
+-                filename: 'fullscreen.html',
+-                title: `${APP_NAME} - Run Scratch projects faster`,
+-                ...htmlWebpackPluginCommon
+-            }),
+-            new HtmlWebpackPlugin({
+-                chunks: ['embed'],
+-                template: 'src/playground/embed.ejs',
+-                filename: 'embed.html',
+-                title: `Embedded Project - ${APP_NAME}`,
+-                ...htmlWebpackPluginCommon
+-            }),
+-            new HtmlWebpackPlugin({
+-                chunks: ['addon-settings'],
+-                template: 'src/playground/simple.ejs',
+-                filename: 'addons.html',
+-                title: `Addon Settings - ${APP_NAME}`,
+-                ...htmlWebpackPluginCommon
+-            }),
+-            new HtmlWebpackPlugin({
+-                chunks: ['credits'],
+-                template: 'src/playground/simple.ejs',
+-                filename: 'credits.html',
+-                title: `${APP_NAME} Credits`,
+-                ...htmlWebpackPluginCommon
+-            }),
+             new CopyWebpackPlugin({
+                 patterns: [
+                     {
+@@ -236,71 +201,7 @@ module.exports = [
+                         to: ''
+                     }
+                 ]
+-            }),
+-            new CopyWebpackPlugin({
+-                patterns: [
+-                    {
+-                        from: 'extensions/**',
+-                        to: 'static',
+-                        context: 'src/examples'
+-                    }
+-                ]
+             })
+         ])
+     })
+-].concat(
+-    process.env.NODE_ENV === 'production' || process.env.BUILD_MODE === 'dist' ? (
+-        // export as library
+-        defaultsDeep({}, base, {
+-            target: 'web',
+-            entry: {
+-                'scratch-gui': './src/index.js'
+-            },
+-            output: {
+-                libraryTarget: 'umd',
+-                filename: 'js/[name].js',
+-                chunkFilename: 'js/[name].js',
+-                path: path.resolve('dist'),
+-                publicPath: `${STATIC_PATH}/`
+-            },
+-            externals: {
+-                'react': 'react',
+-                'react-dom': 'react-dom'
+-            },
+-            module: {
+-                rules: base.module.rules.concat([
+-                    {
+-                        test: /\.(svg|png|wav|mp3|gif|jpg|woff2|hex)$/,
+-                        loader: 'url-loader',
+-                        options: {
+-                            limit: 2048,
+-                            outputPath: 'static/assets/',
+-                            publicPath: `${STATIC_PATH}/assets/`,
+-                            esModule: false
+-                        }
+-                    }
+-                ])
+-            },
+-            plugins: base.plugins.concat([
+-                new CopyWebpackPlugin({
+-                    patterns: [
+-                        {
+-                            from: 'extension-worker.{js,js.map}',
+-                            context: 'node_modules/scratch-vm/dist/web',
+-                            noErrorOnMissing: true
+-                        }
+-                    ]
+-                }),
+-                // Include library JSON files for scratch-desktop to use for downloading
+-                new CopyWebpackPlugin({
+-                    patterns: [
+-                        {
+-                            from: 'src/lib/libraries/*.json',
+-                            to: 'libraries',
+-                            flatten: true
+-                        }
+-                    ]
+-                })
+-            ])
+-        })) : []
+-);
++];

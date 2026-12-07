@@ -3,6 +3,7 @@
 import { CodeGridPlayer } from './code-grid/Player';
 import { CodeTextPlayer } from './code-text/Player';
 import { AppBuilderPlayer } from '../workshop/AppBuilderPlayer';
+import { BlockStagePlayer } from './stage/Player';
 import { ContentPlayer } from './content/Player';
 import { DialoguePlayer } from './dialogue/Player';
 import { FillBlankPlayer } from './fill-blank/Player';
@@ -62,6 +63,9 @@ export function ActivityPlayer({
       return <PassagePlayer {...props} activity={activity} />;
     case 'CODE_TEXT':
       return <CodeTextPlayer {...props} activity={activity} />;
+    case 'BLOCK_STAGE':
+      // Xem trước ở Studio: chỉ đề và tiêu chí, không mở trình soạn (không có `context`).
+      return <BlockStagePlayer {...props} activity={activity} />;
     case 'APP_BUILDER':
       // Xem trước ở Studio: dự án mẫu đổi thì dựng lại (người chơi giữ dự án trong state, không tự đồng bộ với bản mẫu).
       return <AppBuilderPlayer key={JSON.stringify([activity.template, activity.rubric])} {...props} activity={activity} />;
