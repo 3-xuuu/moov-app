@@ -303,7 +303,10 @@ function Stage({ courseId, activityId, done, onChange, flushRef }: { courseId: s
   };
 
   return (
-    <section aria-label={t('stage')} className="flex flex-col gap-2">
+    <section
+      aria-label={t('stage')}
+      className={`flex flex-col gap-2 ${mode === 'edit' ? 'min-[1100px]:relative min-[1100px]:left-1/2 min-[1100px]:w-[min(1240px,calc(100vw-3rem))] min-[1100px]:-translate-x-1/2' : ''}`}
+    >
       {mode === 'run' ? <p className="rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent-ink">{t('runOnly')}</p> : null}
       <div role="status" aria-live="polite" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         {mode === 'edit' ? <span className="text-muted">{t(`saveState.${save}`)}</span> : null}
@@ -337,7 +340,7 @@ function Stage({ courseId, activityId, done, onChange, flushRef }: { courseId: s
           </button>
         ) : null}
       </div>
-      <div className="relative overflow-hidden rounded-[var(--radius-card)] border border-control bg-surface">
+      <div className={`relative rounded-[var(--radius-card)] border border-control bg-surface ${mode === 'edit' ? 'overflow-x-auto overflow-y-hidden' : 'overflow-hidden'}`}>
         {phase === 'loading' ? <div className="absolute inset-0 z-10 flex items-center justify-center bg-surface text-sm text-muted motion-safe:animate-pulse">{t('loading')}</div> : null}
         {/* sandbox="allow-scripts" KHÔNG kèm allow-same-origin: origin mờ, không cookie, không chạm được trang này (CSP của /stage/ cũng đặt `sandbox`). Không cấp camera hay micro. */}
         <iframe
@@ -348,7 +351,7 @@ function Stage({ courseId, activityId, done, onChange, flushRef }: { courseId: s
           sandbox="allow-scripts"
           allow=""
           referrerPolicy="no-referrer"
-          className={`block w-full ${mode === 'edit' ? 'h-[min(78vh,760px)] min-h-[520px]' : 'h-[min(70vh,520px)] min-h-[320px]'}`}
+          className={`block w-full ${mode === 'edit' ? 'h-[min(78vh,760px)] min-h-[520px] min-w-[1024px]' : 'h-[min(70vh,520px)] min-h-[320px]'}`}
         />
       </div>
       {mode === 'edit' && phase === 'ready' ? (

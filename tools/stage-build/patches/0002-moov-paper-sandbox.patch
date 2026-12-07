@@ -1,0 +1,15 @@
+diff --git a/webpack.config.js b/webpack.config.js
+index aad8038..4066fef 100644
+--- a/webpack.config.js
++++ b/webpack.config.js
+@@ -71,6 +71,10 @@ const base = {
+     },
+     module: {
+         rules: [{
++            // Moov: xem src/playground/moov-paper-loader.js (iframe đo SVG của paper không chạy được trong sandbox của /stage/).
++            test: /[\\/]@turbowarp[\\/]paper[\\/]dist[\\/]paper-full\.js$/,
++            loader: path.resolve(__dirname, 'src/playground/moov-paper-loader.js')
++        }, {
+             test: /\.jsx?$/,
+             loader: 'babel-loader',
+             include: [
