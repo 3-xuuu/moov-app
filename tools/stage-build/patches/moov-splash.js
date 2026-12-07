@@ -1,0 +1,1 @@
+window.SplashEnd = function () {};
