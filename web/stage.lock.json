@@ -1,9 +1,9 @@
 {
   "version": "b644dd6-0c4908a2",
   "sha256": "1be617c0ee9597402543474190eb41034770284e53d98f6ef22eeaa8d9827c7b",
-  "url": null,
+  "url": "https://storage.googleapis.com/moov-app-public/stage/stage-b644dd6-0c4908a2.tar.gz",
   "source": {
-    "url": null,
+    "url": "https://storage.googleapis.com/moov-app-public/stage/stage-b644dd6-0c4908a2-source.tar.gz",
     "sha256": "2d5e1428dd90d86cd5ef73a279cc7bbe54698acbbf4af2d2d1a967973b0cc58f"
   },
   "upstream": {
