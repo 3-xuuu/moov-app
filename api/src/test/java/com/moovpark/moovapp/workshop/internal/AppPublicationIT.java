@@ -312,11 +312,11 @@ class AppPublicationIT {
                 .andExpect(jsonPath("$.assets[0].url").value("/api/public/apps/" + token + "/media/" + mediaIn)).andReturn().getResponse().getContentAsString();
         // Không có URL ký hay key của bucket trong phản hồi.
         assertThat(run).doesNotContain("signature").doesNotContain("Signature").doesNotContain("expires").doesNotContain("app-pub-in");
-        mvc.perform(get("/api/public/apps/" + token + "/media/" + mediaIn).header("X-Forwarded-Host", host("a"))).andExpect(status().isOk()).andExpect(content().bytes("PNG-app-pub-in".getBytes(StandardCharsets.UTF_8)))
+        awaitBody(mvc.perform(get("/api/public/apps/" + token + "/media/" + mediaIn).header("X-Forwarded-Host", host("a")))).andExpect(status().isOk()).andExpect(content().bytes("PNG-app-pub-in".getBytes(StandardCharsets.UTF_8)))
                 .andExpect(header().string("Content-Type", "image/png")).andExpect(header().string("X-Content-Type-Options", "nosniff")).andExpect(header().string("Content-Security-Policy", "sandbox; default-src 'none'"))
                 .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("max-age=300")));
         // Safari luôn gửi Range cho thẻ audio: không được 500 hay cắt cụt, trả nguyên file.
-        mvc.perform(get("/api/public/apps/" + token + "/media/" + mediaIn).header("X-Forwarded-Host", host("a")).header("Range", "bytes=0-1")).andExpect(status().isOk())
+        awaitBody(mvc.perform(get("/api/public/apps/" + token + "/media/" + mediaIn).header("X-Forwarded-Host", host("a")).header("Range", "bytes=0-1"))).andExpect(status().isOk())
                 .andExpect(content().bytes("PNG-app-pub-in".getBytes(StandardCharsets.UTF_8))).andExpect(header().string("Accept-Ranges", "none"));
         // Media khác của cùng bài nhưng không được chụp, id lạ, host khác: 404.
         mvc.perform(get("/api/public/apps/" + token + "/media/" + mediaOut).header("X-Forwarded-Host", host("a"))).andExpect(status().isNotFound());
@@ -326,6 +326,15 @@ class AppPublicationIT {
         mvc.perform(get("/api/student/apps/" + token + "/media/" + mediaIn).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("private")));
         mvc.perform(get("/api/student/apps/" + token + "/media/" + mediaIn).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isNotFound());
+    }
+
+    /** Media trả StreamingResponseBody: MockMvc ghi body ở thread khác, phải chờ ghi xong trước khi đọc content (runner CI chậm hay thấy body rỗng). */
+    private static org.springframework.test.web.servlet.ResultActions awaitBody(org.springframework.test.web.servlet.ResultActions actions) throws Exception {
+        org.springframework.test.web.servlet.MvcResult result = actions.andReturn();
+        if (result.getRequest().isAsyncStarted()) {
+            result.getAsyncResult(10_000);
+        }
+        return actions;
     }
 
     @Test
