@@ -4306,7 +4306,21 @@
         "generate": "3. Soạn bài tập và tạo khoá"
       },
       "wrongJob": "Công việc này không phải của màn tạo khoá. Bạn có thể lập dàn bài mới bên dưới.",
-      "outlining": "AI đang lập dàn bài, thường mất vài chục giây. Bạn có thể ở lại trang này.",
+      "wait": {
+        "title": "AI đang lập dàn bài",
+        "uploading": "Đang gửi nguồn lên…",
+        "elapsed": "Đã chờ {time}",
+        "stay": "Thường mất 20 đến 60 giây, tuỳ độ dài nguồn. Các bước chỉ để bạn hình dung. Bạn có thể ở lại trang này, đừng đóng tab.",
+        "target": "Dàn bài dự kiến: khoảng {lessons} bài học, {activities} bài tập.",
+        "slow": "Lâu hơn thường lệ. Bạn có thể đợi thêm, hoặc dừng rồi thử lại với nguồn ngắn hơn.",
+        "stop": "Dừng và quay lại",
+        "steps": {
+          "read": "Đọc nguồn và yêu cầu",
+          "plan": "Chia chương và bài học",
+          "types": "Chọn dạng bài tập cho từng bài",
+          "review": "Soát lại dàn bài"
+        }
+      },
       "newOutline": "Lập dàn bài mới",
       "source": {
         "title": "Nguồn",

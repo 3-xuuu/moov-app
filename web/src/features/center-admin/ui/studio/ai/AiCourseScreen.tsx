@@ -16,6 +16,7 @@ import { cancelAiJob, DEFAULT_COURSE_MAX_ACTIVITIES, MAX_LESSONS, sizeTotals, us
 import { CourseJobPanel } from './CourseJobPanel';
 import { CourseSizeField, INITIAL_SIZE, parseSizes, type SizeDraft } from './CourseSizeField';
 import { OutlineEditor } from './OutlineEditor';
+import { OutliningPanel } from './OutliningPanel';
 
 const SELECT =
   'block h-10 w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none transition-colors focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60';
@@ -50,6 +51,7 @@ export function AiCourseScreen() {
   const job = useCourseJob(jobId);
   const fileInput = useRef<HTMLInputElement>(null);
 
+  const [submitted, setSubmitted] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState(false);
   const [url, setUrl] = useState('');
@@ -80,7 +82,10 @@ export function AiCourseScreen() {
   else if (data == null) phase = 'outlining';
   else if (data.kind !== 'OUTLINE') phase = 'generating';
   else phase = data.status === 'DONE' ? 'edit' : data.status === 'FAILED' ? 'form' : 'outlining';
-  const formVisible = phase === 'form' || phase === 'wrong';
+  // Đang gửi nguồn lên cũng ẩn form (vẫn nằm trong trang, giữ nguyên chữ đã nhập): màn chờ thay chỗ của nó.
+  // `submitted`: từ lúc bấm "Lập dàn bài" tới khi có `?job=` (kể cả khoảng trống giữa hai lúc đó) màn chờ không được tắt rồi bật lại, nếu không form nháy lên và đồng hồ về 0.
+  const waiting = phase === 'outlining' || (submitted && phase === 'form' && jobId == null);
+  const formVisible = (phase === 'form' || phase === 'wrong') && !waiting;
   const step = phase === 'edit' ? 1 : phase === 'generating' ? 2 : 0;
   const outlineFailure = phase === 'form' && data?.kind === 'OUTLINE' && data.status === 'FAILED' ? (data.errorCode ?? 'FAILED') : null;
 
@@ -133,6 +138,7 @@ export function AiCourseScreen() {
 
   async function createOutline() {
     if (!ready || sizes == null) return;
+    setSubmitted(true);
     const created = await start.mutateAsync({
       topic,
       objective,
@@ -146,6 +152,9 @@ export function AiCourseScreen() {
       file,
       sizes,
       types: subjectTypes.filter((type) => types.has(type)),
+    }).catch((error: unknown) => {
+      setSubmitted(false);
+      throw error;
     });
     if (leftEarly.current) {
       cancelAiJob(created.id);
@@ -155,6 +164,7 @@ export function AiCourseScreen() {
   }
 
   function restart() {
+    setSubmitted(false);
     start.reset();
     router.replace(pathname, { scroll: false });
   }
@@ -182,7 +192,7 @@ export function AiCourseScreen() {
       </ol>
 
       <div className="mt-6">
-        {phase === 'wrong' ? (
+        {phase === 'wrong' && formVisible ? (
           <div className="mb-6">
             <Notice tone="warning">{job.isError ? errorText(job.error) : t('wrongJob')}</Notice>
           </div>
@@ -193,10 +203,14 @@ export function AiCourseScreen() {
           </div>
         ) : null}
 
-        {phase === 'outlining' ? (
-          <div aria-live="polite">
-            <Notice tone="info">{t('outlining')}</Notice>
-          </div>
+        {waiting ? (
+          <OutliningPanel
+            jobId={phase === 'outlining' ? jobId : null}
+            // Cỡ khoá chỉ đúng khi form còn là của lần bấm này: mở lại trang qua `?job=` thì form về mặc định, không nói số sai.
+            lessons={start.isIdle && jobId != null ? 0 : totals.lessons}
+            activities={totals.activities}
+            onStopped={restart}
+          />
         ) : null}
 
         {phase === 'edit' && data?.outline ? <OutlineEditor key={data.id} jobId={data.id} outline={data.outline} maxActivities={maxActivities} /> : null}

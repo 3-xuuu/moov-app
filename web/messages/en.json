@@ -4306,7 +4306,21 @@
         "generate": "3. Write activities and create the course"
       },
       "wrongJob": "This job does not belong to this screen. You can create a new outline below.",
-      "outlining": "The AI is drafting the outline, usually a few dozen seconds. You can stay on this page.",
+      "wait": {
+        "title": "AI is drafting the outline",
+        "uploading": "Uploading your source…",
+        "elapsed": "Waiting {time}",
+        "stay": "Usually 20 to 60 seconds, depending on the source length. The steps are only a guide. You can stay on this page; don't close the tab.",
+        "target": "Planned outline: about {lessons} lessons, {activities} activities.",
+        "slow": "Taking longer than usual. You can keep waiting, or stop and try again with a shorter source.",
+        "stop": "Stop and go back",
+        "steps": {
+          "read": "Reading the source and your request",
+          "plan": "Splitting into chapters and lessons",
+          "types": "Choosing activity types for each lesson",
+          "review": "Checking the outline"
+        }
+      },
       "newOutline": "Create a new outline",
       "source": {
         "title": "Source",

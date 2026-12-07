@@ -558,3 +558,13 @@ li[data-near='true'] .rooms-node[data-state='current'] {
   li[data-near='true'] .rooms-node, li[data-near='true'] .rooms-node[data-state='locked'] { animation: none; }
   .rooms-fog, .rooms-node { transition: none; }
 }
+
+/* Thanh chờ không biết trước phần trăm (màn AI lập dàn bài): thanh con trượt từ trái sang phải rồi lặp lại. Chỉ dùng kèm `motion-safe:`. */
+@keyframes outline-wait {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
