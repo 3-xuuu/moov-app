@@ -122,6 +122,10 @@ Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi kh
 | D2 | Khoá nhiều ngôn ngữ (V83, snapshot 11): AI dịch thêm ngôn ngữ vào chính khoá, màn bản dịch trong Studio | Xong 3/12, đã review và sửa |
 | D3 | Học sinh chọn ngôn ngữ học (V84): chọn sau khi kích hoạt, đổi ở bản đồ khoá, phát và chấm theo ngôn ngữ, lần thi chốt ngôn ngữ | Xong 3/12, đã review và sửa. Thêm sau đó: dịch tên khoá, chương, bài học bằng AI (ai-service `texts/translate`; ban đầu là nút "AI dịch tên" riêng, 3/12 gộp vào job dịch khoá: chỉ ô còn trống, không ghi đè ô đã dịch tay), dịch thêm 6 dạng bài, cảnh báo rời trang và nút Dừng khi AI chạy, quy mô khoá AI theo từng chương (`moduleSizes`, ai-service `module_sizes`) (phần này chưa qua review riêng) |
 | D4 | Lưu trữ, khôi phục và xoá hẳn khoá của trung tâm (V85, chỉ chủ trung tâm): khoá lưu trữ ẩn khỏi danh sách và form tạo lô mã, không sửa được, mã đã phát vẫn kích hoạt được; xoá hẳn chỉ cho khoá chưa từng xuất bản và chưa có lô mã | Xong 3/12 (api, web, e2e), chưa qua review riêng |
+| S0 | Nhóm 9: chạy thử TurboWarp trong iframe sandbox (cổng chặn trước S1) | Chưa làm |
+| E1, E2 | Nhóm 9: cài app của em (Xưởng App) lên điện thoại bằng PWA | Chưa làm |
+| W1–W4 | Nhóm 9: thế giới riêng của trung tâm (chép từ 8 thế giới mẫu) | Chưa làm |
+| S1–S4 | Nhóm 9: Sân khấu Khối (`BLOCK_STAGE`, trình soạn TurboWarp tự host) | Chưa làm |
 | B29, U21 | Giao diện FR, JA, KO | Chưa làm |
 | B30, U22 | Giao diện người lớn | Chưa làm |
 | Lát cuối | Đóng project | Chưa làm |
@@ -972,6 +976,51 @@ Chủ dự án xem app thật và Figma v3 rồi yêu cầu (30/11). Nhóm này 
 
 *Thiết kế:* mọi màn của chế độ này làm Figma trước.
 
+### 4.10. Nhóm 9 — Thế giới riêng, Sân khấu Khối, cài app của em (chủ dự án 7/12, làm TRƯỚC B29)
+
+Chủ dự án chốt 7/12:
+- 8 thế giới Moov thành MẪU. Trung tâm chép một mẫu thành thế giới riêng: đổi tên, tải ảnh từng phòng, thêm bớt và xếp lại phòng, kéo điểm bài học (tối đa 6 mỗi phòng), rương và đồ vật (kèm kiểu chuyển động). Không làm trình dựng tự do.
+- "Lập trình Scratch": tự host trình soạn mã nguồn mở TurboWarp (GPL-3, fork của scratch-gui; scratch-gui mới là AGPL-3) trong iframe sandbox, loại bài mới `BLOCK_STAGE`. Không gọi sản phẩm là "Scratch" (thương hiệu của Scratch Foundation); tên tạm "Sân khấu Khối". Máy tính và iPad soạn được, điện thoại chỉ chạy xem.
+- Xưởng App: em cài app của mình lên điện thoại bằng PWA (link và QR riêng, "Thêm vào màn hình chính"). Không build APK, không xuất `.aia`.
+
+Thứ tự: S0 (song song E1) → E1, E2 → W1–W4 (mockup HTML trình soạn trước W4) → S1–S4. Migration từ V86. Mỗi lát: api rồi UI, review, sửa, commit.
+
+**S0. Chạy thử TurboWarp (cổng chặn trước S1)**
+- Build ở một commit ghim, chạy trong `sandbox="allow-scripts"` (origin mờ). TurboWarp đụng `localStorage`/IndexedDB (ném lỗi ở origin mờ): patch được thì giữ, không được thì dùng tên miền sandbox riêng.
+- Đo cỡ bundle; soát giấy phép ở commit đó (không lẫn code AGPL của scratch-gui mới).
+
+**E1, E2. Cài app của em (module `workshop`)**
+- Bảng `app_publications`, mỗi dự án một dòng: `student_id`, `center_id`, `course_id`, `activity_id`, `token_hash` (UNIQUE), `generation` (token = HMAC của id + generation bằng khoá server: dựng lại được để hiện QR, DB không giữ bản rõ), `visibility` `SELF|LINK`, `name` (tối đa 30, `FreeTextPolicy`), `icon` (icon dựng sẵn), bản chụp `design`/`blocks`, `asset_ids` (tối đa 20), `version`, `revoked_at`.
+- Dữ liệu trẻ em: mặc định `SELF` (chỉ chính em, đăng nhập cùng tài khoản; iOS app đã cài có cookie riêng nên đăng nhập lại trong app). `LINK` (ai có link cũng mở) cần phụ huynh mở khoá (`ParentMode.requireUnlocked`) và setting `workshop.link_publish_enabled`. Xuất bản quét chữ trong dự án: có SĐT, email hay URL thì 400 `APP_TEXT_NOT_ALLOWED`. Không hiện biệt danh; trang `noindex`, `Referrer-Policy: no-referrer`. OWNER gỡ được mọi app (`audit_log`).
+- Endpoint: `GET|PUT|DELETE /api/student/courses/{c}/activities/{a}/publication`, `POST .../publication/rotate` (link mới, link cũ chết); `GET /api/public/apps/{token}` (chỉ LINK, host phải là trung tâm của app), `GET /api/student/apps/{token}` (SELF), `GET /api/public/apps/{token}/meta` (cho manifest), `GET /api/public/apps/{token}/media/{id}` (chỉ media đã chụp lúc xuất bản, stream qua `FileStorage.readPrivate`, cache immutable: URL ký 1 giờ không chạy offline được); `GET|DELETE /api/admin/app-publications`.
+- Web: trang `app/t/[slug]/my-apps/[token]/` NGOÀI `(student)` (không bị `PwaRuntime`, `sw.js` của app học sinh bọc), manifest riêng với `id`, `start_url`, `scope` = `/my-apps/<token>`, service worker scope `/my-apps/` (chỉ app LINK cache offline; token 404 thì xoá cache của app đó). `features/workshop/publish/` dùng lại `qrcode`, `ShareButtons`, `RunnerView`, `interpreter.ts`. Icon là PNG dựng sẵn ở `public/app-icons/`.
+- Setting: `workshop.max_publications_per_student`, `workshop.publishes_per_hour`, `workshop.public_reads_per_minute`, `workshop.link_publish_enabled`.
+- Kiểm tra: `AppPublicationIT` (quét chữ, cổng phụ huynh, đổi link, gỡ, host lệch, danh sách media, A/B); e2e `app-publish.spec.ts`; thử tay "Thêm vào màn hình chính" trên iPhone và Android.
+
+**W1–W4. Thế giới riêng (module `content`; đồ sưu tầm vẫn ở `learning`)**
+- Thế giới riêng có nháp (`draft_scene`, tự lưu kiểm version, 409 `WORLD_VERSION_CONFLICT`) và bản xuất bản riêng (`published_scene`, nút "Xuất bản thế giới"), không gắn vào xuất bản khoá. Snapshot khoá chỉ ghi `customWorldId` (schema 12); học sinh luôn thấy bản xuất bản mới nhất. Thế giới bị ẩn hay chưa xuất bản thì rơi về mẫu gốc.
+- `courses.custom_world_id` (null được, FK ghép `(custom_world_id, center_id)`); `courses.world` vẫn là slug của mẫu gốc, nên theme, hành tinh, đồ mặc, thẻ in và đồ sưu tầm không đổi.
+- Bảng `center_worlds` (`id`, `center_id`, `base_world` FK `worlds`, `name`, `draft_scene`, `draft_version`, `published_scene`, `published_version`, `archived_at`) và `center_world_assets` (`kind` ROOM hay STICKER, `url`, `url_sm`, `key`, `sha256`, cỡ; UNIQUE `center_id, kind, sha256`).
+- 8 cảnh TS (`rooms/scenes.ts`) thành JSON, bản web `rooms/templates/<slug>.json` và bản api `resources/worlds/<slug>.json` (test kiểm giống hệt). Khoá không có thế giới riêng vẫn dùng JSON đóng gói (offline, không thêm lời gọi api).
+- Luật cảnh `WorldScenes` (hàm thuần, dựng lại từ trường đã kiểm như `AppProjects`; web có bản sao `shared/worldScene.ts`, chung ca mẫu): ảnh nền `{moov:"<thế giới>/<phòng>"}` hay `{asset:<uuid>}` của chính trung tâm, không URL tự do, không CSS; `sky` 3 màu `#rrggbb`; 1–12 phòng, mỗi phòng 1–6 điểm bài học và tối đa 12 đồ vật; chuyển động `float|sway|blink|hop|none`; tên phòng qua `FreeTextPolicy`; cả cảnh tối đa 64 KB. Đường đi là thứ tự các điểm rồi tới rương (không vẽ tự do ở bản đầu).
+- Đồ sưu tầm: chỉ món trong danh mục của thế giới gốc, mỗi món tối đa một lần, mỗi phòng tối đa một món. Danh mục chuyển sang API công khai `content.WorldCollectibles`, `learning` dùng làm danh sách cho phép.
+- Endpoint (TEACHER, `CenterWorldController`, DTO tiền tố `World…`): `GET /api/admin/worlds/templates`, `GET|POST /api/admin/worlds`, `POST /{id}/duplicate`, `GET /{id}`, `PUT /{id}/draft`, `POST /{id}/publish`, `DELETE /{id}` (409 `WORLD_IN_USE`, không thì lưu trữ), `POST /api/admin/worlds/assets/{kind}` (multipart theo luật `UploadedFile`; `RoomArtProcessor` chép luật `CoverProcessor`: phòng JPEG 720×1080 và 360×540, đồ vật PNG tối đa 256 px; `putPublic` vào `center-worlds/<center>/<hash>/`). PATCH khoá nhận `customWorldId`. Học sinh: `CourseState.customWorld`, `GET /api/student/worlds/{id}` (trung tâm khác 404).
+- Setting: `world.max_per_center`, `world.max_rooms`, `world.uploads_per_hour`, `world.max_assets_per_center`.
+- Web: tách `RoomsPath.tsx` thành `RoomCanvas` (thuần) và vỏ học sinh; `placeLessons(modules, slotsPerRoom[])`; thế giới riêng dùng phòng ở mọi khổ màn hình. Trình soạn `features/center-admin/ui/worlds/` (Pointer Events, phím mũi tên, xem trước bằng `RoomCanvas`), mục "Thế giới" ở menu quản trị, nhóm "Thế giới của trung tâm" ở Studio. Web đọc `/api/public/worlds` thay danh sách cứng.
+- Lát: W1 dữ liệu, codec, JSON mẫu, endpoint học sinh; W2 tách renderer (giao diện không đổi); W3 tải ảnh và endpoint soạn; W4 trình soạn (mockup HTML trước), chọn ở Studio, xuất bản.
+- Kiểm tra: `WorldScenesTest`, `CenterWorldIT` (A/B), `CollectiblesIT`; e2e `rooms.spec.ts` giữ nguyên, `world-scenes.spec.ts`, `world-editor.spec.ts`; chụp 390 và desktop trước và sau.
+
+**S1–S4. Sân khấu Khối (loại bài `BLOCK_STAGE`)**
+- Build: `tools/stage-build/` (SHA ghim, patch, `build.sh`): bỏ thương hiệu TurboWarp/Scratch, community, cloud, login, addons, trình nạp extension tuỳ ý, thư viện asset qua mạng; thêm `moov-bridge.js` (nạp, lưu, chỉ chạy qua postMessage). Bản build và tarball mã nguồn trên bucket công khai; `web/scripts/copy-stage.mjs` (predev, prebuild) kiểm sha256 theo `stage.lock.json` rồi giải nén vào `public/stage/<ver>/` (ngoài git). GPL: hộp "Giấy phép và mã nguồn" trỏ tarball mã nguồn; app chỉ nói chuyện với bundle qua postMessage.
+- CSP `/stage/:path*` (theo mẫu `/runner/`): `sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'` (trình biên dịch TurboWarp sinh JS lúc chạy; chấp nhận vì origin mờ), `worker-src blob:`, ảnh, âm, font `'self' data: blob:`, `connect-src 'self' blob: data:`, `frame-ancestors 'self'`. Không cấp camera, micro. Codec từ chối `extensionURLs` và extension ngoài danh sách (pen, music).
+- Lưu (module `workshop`, bảng `stage_projects`): `.sb3` ở bucket riêng tư, mỗi lần lưu một key mới, ghi file ngoài transaction rồi một câu UPDATE kiểm version (bên thua 409 xoá file của mình, file bản cũ xoá sau commit). Trần `stage.max_project_bytes` (10 MB); thân octet-stream, version ở header `X-Project-Version`; Caddy `@stage_upload` 11 MB; `FileStorage.readPrivate` để api stream khi nạp và tải về.
+- `Sb3Inspector` (hàm thuần): tối đa 300 mục, tên `project.json` hay `[0-9a-f]{32}.(png|svg|jpg|wav|mp3)` không trùng; đếm byte giải nén thật (mỗi mục 10 MB, tổng 50 MB, tỉ lệ nén tối đa 100); `project.json` tối đa 5 MB; costume và sound phải có file trong zip. Ra `facts` (sprite, số lần mỗi opcode, số khối) lưu ở dòng dự án.
+- Chấm: `POST .../stage/submit` đọc `facts` đã lưu, gọi `learning.ProjectAttempts.submit`; `/attempts` chung từ chối `BLOCK_STAGE`; `ActivityScorer.scoreStage` chấm rubric tất định (`requiredSprites`, `requiredOpcodes`, `requiredEvents`, `minBlocks`).
+- Loại bài: `ActivityContent.Stage` với `starterMediaId` trỏ `media_assets.kind = 'PROJECT'` (dùng lại quota, `checkMedia`, `MEDIA_IN_USE`); snapshot schema 13; không dùng trong đề thi, không AI sinh, không AI dịch; môn CODING, GENERAL.
+- Web `features/activities/stage/`: `stageHost.ts` (ArrayBuffer transferable, kiểm `event.source` hai chiều), `Player.tsx` (dưới 768 px chỉ chạy xem), `Editor.tsx`, `TeacherView.tsx`; đăng ký ở `ActivityPlayer`, `ActivityRunner` và các danh sách loại bài; `sw.js` cache `/stage/`.
+- Lát: S1 api; S2 player và vendor; S3 Studio, giáo viên xem, tải `.sb3`; S4 trang mã nguồn, offline, nháp trên máy.
+- Kiểm tra: `Sb3InspectorTest` (zip bomb, path traversal, tên trùng, extension cấm), `StageIT` (409, cỡ, chấm, A/B), `GcsFileStorageTest` (`readPrivate`); e2e `stage.spec.ts` (không request ra ngoài origin, không lỗi CSP, lưu rồi tải lại, điện thoại chỉ xem); thử tay trên iPad.
+
 ## 5. Lát cuối — Đóng project
 
 - Chạy toàn bộ: test api, e2e, lint, typecheck, build.
@@ -1056,6 +1105,12 @@ Các điểm dưới đây không chặn việc code. Dev làm theo mặc địn
     - Gói nạp giữ [50, 100, 200, 500, 1000] credit, ở Việt Nam là 1,25 tới 25 triệu đồng mỗi đơn.
     - Cấp mở từng món đồ ở cửa hàng (C6 ghi mức cụ thể).
 
+16. **Nhóm 9 (7/12), mặc định đang chờ xác nhận:**
+    - App em chia sẻ bằng link (`LINK`) vẫn chạy khi khoá hết hạn (là thành quả của em); app `SELF` theo quyền học.
+    - Ảnh thế giới trung tâm tải lên nằm ở URL công khai không hết hạn (để cache, chạy offline); trình soạn nhắc "không dùng ảnh có học sinh".
+    - Sân khấu Khối chỉ cho extension pen và music.
+    - Tên "Sân khấu Khối" là tạm.
+
 Còn 27 điểm mặc định chưa ai xác nhận: GĐ1 mục 2 và GĐ2 mục 8. Lát cuối liệt kê lại.
 
 ## 9. Việc bên kinh doanh và bên ngoài
@@ -1077,6 +1132,7 @@ Còn 27 điểm mặc định chưa ai xác nhận: GĐ1 mục 2 và GĐ2 mục 
 5. **Thiết kế:** frame cho các màn chưa có (danh sách ở mục 2).
 6. **Pilot:** 5 trung tâm và UAT.
 7. **Nhóm 6b:** khoá Pixabay API (`MOOVAPP_PIXABAY_KEY`, miễn phí); một tên miền thử cho C5; duyệt mockup mỗi lát và ảnh các phòng lâu đài.
+8. **Nhóm 9:** công bố mã nguồn bản TurboWarp đã sửa (nghĩa vụ GPL-3); duyệt mockup trình soạn thế giới.
 
 ## 10. Kiểm tra
 
