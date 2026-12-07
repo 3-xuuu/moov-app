@@ -75,6 +75,18 @@
 		import api_proxy
 	}
 
+	# Ảnh phòng của thế giới riêng (Nhóm 9, W3) tối đa 4MB: thân multipart tới 5MB ở đúng đường dẫn tải ảnh, không nơi nào khác.
+	@world_upload {
+		method POST
+		path /api/admin/worlds/assets/*
+	}
+	handle @world_upload {
+		request_body {
+			max_size 5MB
+		}
+		import api_proxy
+	}
+
 	# Phải đứng TRƯỚC `handle /api/*` (các khối handle loại trừ nhau theo thứ tự).
 	handle @arena_stream {
 		import api_proxy_stream

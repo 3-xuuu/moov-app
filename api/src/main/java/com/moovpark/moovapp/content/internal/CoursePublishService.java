@@ -80,6 +80,7 @@ class CoursePublishService {
         }
         Map<UUID, ExamConfigService.Config> examConfigs = loadExamConfigs(courseId);
         checkExamConfigs(draft, examConfigs);
+        checkCustomWorld(centerId, draft);
         if (!draft.hasUnpublishedChanges()) {
             throw new ApiException(HttpStatus.CONFLICT, "NOTHING_TO_PUBLISH", "Không có thay đổi nào chưa xuất bản.");
         }
@@ -129,6 +130,22 @@ class CoursePublishService {
                     return null;
                 }).list();
         return out;
+    }
+
+    /**
+     * Thế giới riêng gắn vào khoá phải còn đúng lúc xuất bản: đã xuất bản, chưa lưu trữ và chép từ đúng thế giới mẫu của khoá. Gắn (PATCH) và lưu trữ thế giới đã giữ luật này; kiểm lại vì snapshot
+     * không sửa được (course_versions bất biến) và vì khoá DB chỉ bảo đảm thế giới là của trung tâm.
+     */
+    private void checkCustomWorld(UUID centerId, CourseTreeService.CourseTree draft) {
+        if (draft.customWorldId() == null) {
+            return;
+        }
+        boolean valid = jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM center_worlds WHERE id = :id AND center_id = :center AND published_scene IS NOT NULL AND archived_at IS NULL AND base_world = :world)""")
+                .param("id", draft.customWorldId()).param("center", centerId).param("world", draft.world()).query(Boolean.class).single();
+        if (!valid) {
+            throw new ApiException(HttpStatus.CONFLICT, "COURSE_WORLD_INVALID", "Thế giới riêng của khoá chưa xuất bản, đã lưu trữ hoặc khác thế giới mẫu của khoá: chọn lại ở Studio.");
+        }
     }
 
     /**

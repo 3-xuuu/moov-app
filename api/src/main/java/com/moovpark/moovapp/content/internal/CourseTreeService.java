@@ -167,10 +167,17 @@ class CourseTreeService {
 
     @Transactional
     CourseTree updateCourse(UUID centerId, UUID courseId, String title, String description, String world, String teachingLanguage, String subject,
-                            List<String> levels) {
+                            List<String> levels, UUID customWorldId, boolean clearCustomWorld) {
         lockCourse(centerId, courseId);
         if (world != null && !worlds.isActive(world)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "WORLD_UNAVAILABLE", "Thế giới không tồn tại hoặc đang ẩn.");
+        }
+        boolean customChanged = false;
+        if (clearCustomWorld || customWorldId != null) {
+            if (clearCustomWorld && customWorldId != null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Chọn một thế giới riêng hoặc gỡ nó, không cả hai.");
+            }
+            customChanged = setCustomWorld(centerId, courseId, world, customWorldId);
         }
         // Thế giới riêng được chép từ MỘT mẫu gốc và `courses.world` phải còn là mẫu đó (theme, hành tinh, danh mục đồ sưu tầm theo nó): đổi sang mẫu khác thì cảnh riêng không còn khớp.
         // Từ chối (409) thay vì lặng lẽ gỡ cảnh riêng: giáo viên chọn lại ở Studio.
@@ -182,7 +189,7 @@ class CourseTreeService {
         }
         // Chỉ tên, mô tả và thế giới nằm trong bản xuất bản; ngôn ngữ dạy và cấp độ thì chưa (V35). Đổi riêng hai thứ sau, hay lưu lại đúng
         // giá trị cũ, không được đánh dấu "có thay đổi chưa xuất bản": xuất bản lại sẽ ra đúng bản cũ.
-        boolean publishedFieldsChanged = jdbc.sql("""
+        boolean publishedFieldsChanged = customChanged || jdbc.sql("""
                         SELECT title IS DISTINCT FROM :title OR description IS DISTINCT FROM :description
                                OR (CAST(:world AS varchar) IS NOT NULL AND world IS DISTINCT FROM :world)
                           FROM courses WHERE id = :id""")
@@ -207,6 +214,30 @@ class CourseTreeService {
             touch(courseId);
         }
         return load(centerId, courseId);
+    }
+
+    /**
+     * Gắn (hay gỡ, {@code worldId} null) thế giới riêng của khoá (V87). Thế giới phải của chính trung tâm, đã xuất bản, chưa lưu trữ (ba lý do cùng một lỗi 400 để không dò được thế giới của trung tâm khác) và
+     * được chép từ ĐÚNG thế giới mẫu mà khoá đang dùng (sau lần PATCH này): theme, hành tinh, đồ mặc và danh mục đồ sưu tầm theo {@code courses.world}.
+     *
+     * @param newWorld thế giới mẫu mới của lần PATCH này; null là giữ thế giới hiện tại
+     * @return có đổi gì không (để đánh dấu "có thay đổi chưa xuất bản": id thế giới nằm trong snapshot)
+     */
+    private boolean setCustomWorld(UUID centerId, UUID courseId, String newWorld, UUID worldId) {
+        if (worldId != null) {
+            // FOR SHARE: lưu trữ thế giới khoá dòng này (FOR UPDATE) rồi đếm khoá dùng nó, nên không lọt qua giữa chừng.
+            String base = jdbc.sql("""
+                            SELECT base_world FROM center_worlds
+                             WHERE id = :id AND center_id = :center AND published_scene IS NOT NULL AND archived_at IS NULL FOR SHARE""")
+                    .param("id", worldId).param("center", centerId).query(String.class).optional()
+                    .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "WORLD_UNAVAILABLE", "Thế giới riêng không tồn tại, chưa xuất bản hoặc đã lưu trữ."));
+            String effective = newWorld != null ? newWorld : jdbc.sql("SELECT world FROM courses WHERE id = :id").param("id", courseId).query(String.class).single();
+            if (!base.equals(effective)) {
+                throw new ApiException(HttpStatus.CONFLICT, "COURSE_WORLD_MISMATCH", "Thế giới riêng được chép từ một thế giới mẫu khác với thế giới của khoá: đổi thế giới của khoá cho khớp.");
+            }
+        }
+        return jdbc.sql("UPDATE courses SET custom_world_id = CAST(:world AS uuid) WHERE id = :id AND custom_world_id IS DISTINCT FROM CAST(:world AS uuid)")
+                .param("world", worldId).param("id", courseId).update() > 0;
     }
 
     // ── Module ────────────────────────────────────────────────────────────────

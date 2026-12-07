@@ -137,8 +137,8 @@ class CenterWorldIT {
         staff(post(base + "/publish"), Map.of()).andExpect(status().isOk());
         mvc.perform(studentGet("/api/student/courses/" + course)).andExpect(status().isOk()).andExpect(jsonPath("$.customWorld").doesNotExist());
 
-        // Gắn thế giới (W3 sẽ làm bằng PATCH; ở đây SQL) rồi xuất bản lại khoá: snapshot ghi id, học sinh thấy tóm tắt.
-        jdbc.update("UPDATE courses SET custom_world_id = ?, updated_at = clock_timestamp() WHERE id = ?", world, course);
+        // Gắn thế giới (bằng SQL; WorldAdminIT thử đường PATCH) rồi xuất bản lại khoá: snapshot ghi id, học sinh thấy tóm tắt. Khoá phải đang dùng đúng thế giới mẫu (castle) mà thế giới riêng được chép từ.
+        jdbc.update("UPDATE courses SET custom_world_id = ?, world = 'castle', updated_at = clock_timestamp() WHERE id = ?", world, course);
         mvc.perform(get(base).header("X-Forwarded-Host", host()).cookie(ownerA)).andExpect(status().isOk()).andExpect(jsonPath("$.customWorldId").value(world.toString()));
         staff(post(base + "/publish"), Map.of()).andExpect(status().isOk());
         JsonNode snapshot = json.readTree(jdbc.queryForObject("SELECT snapshot::text FROM course_versions WHERE course_id = ? ORDER BY version DESC LIMIT 1", String.class, course));

@@ -242,7 +242,9 @@
     "DOMAIN_TAKEN": "Tên miền này đã được một trung tâm khác dùng.",
     "DOMAIN_NOT_FOUND": "Trung tâm chưa đặt tên miền riêng.",
     "DOMAIN_OFF": "Tên miền riêng chưa được bật.",
-    "DNS_UNAVAILABLE": "Chưa tra được DNS lúc này. Thử lại sau ít phút."
+    "DNS_UNAVAILABLE": "Chưa tra được DNS lúc này. Thử lại sau ít phút.",
+    "COURSE_WORLD_MISMATCH": "Khoá đang dùng thế giới riêng dựa trên mẫu khác. Chọn \"Cảnh mẫu của Moov\" ở mục Thế giới của trung tâm trước, rồi đổi mẫu.",
+    "COURSE_WORLD_INVALID": "Không dùng được thế giới này cho khoá (chưa xuất bản, đã lưu trữ hoặc dựa trên mẫu khác)."
   },
   "platform": {
     "title": "Moov App",
@@ -2606,7 +2608,8 @@
       "students": "Học sinh",
       "wallet": "Ví & Thanh toán",
       "writings": "Chấm bài viết",
-      "templates": "Mẫu khoá học"
+      "templates": "Mẫu khoá học",
+      "worlds": "Thế giới"
     },
     "role": {
       "OWNER": "Chủ trung tâm",
@@ -3386,7 +3389,12 @@
         "addEmpty": "Thêm {language} (dịch tay)",
         "addWithAi": "Thêm ngôn ngữ bằng AI",
         "retranslateWithAi": "Dịch lại bằng AI"
-      }
+      },
+      "customWorldTitle": "Thế giới của trung tâm",
+      "customWorldHint": "Dùng thế giới riêng của trung tâm (dựa trên mẫu đang chọn ở trên) thay cho cảnh mẫu của Moov. Học sinh luôn thấy bản đã xuất bản mới nhất.",
+      "customWorldNone": "Cảnh mẫu của Moov",
+      "customWorldManage": "Quản lý thế giới",
+      "customWorldEmpty": "Chưa có thế giới riêng nào dựa trên mẫu này đã xuất bản."
     },
     "media": {
       "title": "Thư viện media",
@@ -4509,6 +4517,124 @@
     },
     "aiLeave": {
       "warning": "AI đang làm việc. Nếu rời trang, việc đang chạy sẽ bị dừng và các bài chưa xong sẽ không có. Vẫn rời trang?"
+    },
+    "worlds": {
+      "title": "Thế giới của trung tâm",
+      "subtitle": "8 thế giới của Moov chỉ là mẫu. Chép một mẫu rồi đổi ảnh phòng, vị trí các bài, rương và đồ vật để app của trung tâm có thế giới riêng.",
+      "create": "Tạo thế giới",
+      "empty": "Chưa có thế giới riêng nào. Bấm \"Tạo thế giới\" để chép một mẫu của Moov.",
+      "duplicated": "Đã nhân đôi thành \"{name}\".",
+      "archived": "Đã lưu trữ thế giới.",
+      "back": "Thế giới",
+      "status": {
+        "draft": "Chưa xuất bản",
+        "changes": "Có thay đổi chưa xuất bản",
+        "published": "Đã xuất bản"
+      },
+      "basedOn": "Mẫu: {world}",
+      "stats": "{rooms} phòng · {courses} khoá đang dùng",
+      "edit": "Soạn",
+      "duplicate": "Nhân đôi",
+      "archive": "Lưu trữ",
+      "cancel": "Huỷ",
+      "createTitle": "Tạo thế giới riêng",
+      "createDescription": "Chọn một mẫu của Moov để chép. Sau đó thế giới là của trung tâm, sửa thoải mái.",
+      "createSubmit": "Tạo và mở trình soạn",
+      "nameLabel": "Tên thế giới",
+      "templateLabel": "Mẫu để chép",
+      "archiveTitle": "Lưu trữ thế giới này?",
+      "archiveConfirm": "Lưu trữ",
+      "archiveBody": "Thế giới sẽ biến mất khỏi danh sách và không gắn thêm cho khoá nào được nữa. Không lưu trữ được khi còn khoá đang dùng.",
+      "errors": {
+        "WORLD_NOT_FOUND": "Không tìm thấy thế giới này.",
+        "WORLD_VERSION_CONFLICT": "Thế giới vừa được sửa ở nơi khác. Tải bản mới rồi sửa tiếp.",
+        "WORLD_IN_USE": "Còn khoá học đang dùng thế giới này. Gỡ thế giới khỏi các khoá đó trước.",
+        "WORLD_LIMIT": "Trung tâm đã đạt số thế giới tối đa.",
+        "WORLD_ASSET_LIMIT": "Trung tâm đã đạt số ảnh tải lên tối đa.",
+        "WORLD_UNAVAILABLE": "Thế giới này chưa xuất bản hoặc đã lưu trữ.",
+        "WORLD_NAME_INVALID": "Tên không hợp lệ: không dùng liên kết, email hay số điện thoại.",
+        "COURSE_WORLD_MISMATCH": "Thế giới này dựa trên mẫu khác với thế giới đã chọn cho khoá.",
+        "COURSE_WORLD_INVALID": "Không dùng được thế giới này cho khoá."
+      },
+      "editor": {
+        "name": "Tên thế giới",
+        "rooms": "Các phòng",
+        "roomDefault": "Phòng {n}",
+        "addRoom": "Thêm phòng",
+        "roomLimit": "Đã đủ số phòng tối đa.",
+        "removeRoom": "Xoá {name}",
+        "removeRoomTitle": "Xoá phòng này?",
+        "removeRoomConfirm": "Xoá phòng",
+        "removeRoomBody": "Các bài và đồ vật trong phòng sẽ mất. Không hoàn tác được.",
+        "cancel": "Giữ lại",
+        "objectLabel": "Đồ vật {n}",
+        "slotLabel": "Bài {n}",
+        "chestLabel": "Rương cuối chặng",
+        "nameEmpty": "Thế giới cần có tên.",
+        "leaveGuard": "Thay đổi chưa được lưu. Rời trang?",
+        "saving": "Đang lưu…",
+        "dirty": "Chưa lưu",
+        "saved": "Đã lưu nháp",
+        "saveFailed": "Lưu lỗi",
+        "conflictShort": "Cần tải lại",
+        "conflict": "Thế giới này vừa được sửa ở nơi khác (tab khác hay người khác). Tải bản mới để sửa tiếp; thay đổi chưa lưu ở đây sẽ mất.",
+        "reload": "Tải bản mới",
+        "retrySave": "Lưu lại",
+        "problemTitle": "Chưa lưu được vì:",
+        "publishNeedsSave": "Chưa lưu được nháp nên chưa xuất bản.",
+        "published": "Đã xuất bản. Học sinh sẽ thấy bản này ở lần mở bản đồ tiếp theo.",
+        "notPublished": "Thế giới chưa xuất bản: chưa khoá nào dùng được cho tới khi bấm \"Xuất bản thế giới\".",
+        "publish": "Xuất bản thế giới",
+        "preview": "Xem trước",
+        "edit": "Quay lại soạn",
+        "previewHint": "Đang xem như học sinh thấy (đồ vật chuyển động). Bấm \"Quay lại soạn\" để sửa.",
+        "canvasHint": "Kéo số bài, rương hay đồ vật để dời. Chọn rồi dùng phím mũi tên để dịch từng điểm (giữ Shift: 10 điểm), Delete để xoá.",
+        "roomSection": "Phòng này",
+        "roomName": "Tên phòng",
+        "changeRoomArt": "Đổi ảnh phòng",
+        "addObject": "Thêm đồ vật",
+        "objectLimit": "Phòng đã đủ đồ vật tối đa.",
+        "sky": "Màu nền (dùng khi ảnh chưa tải)",
+        "skyColor": "Màu nền {n}",
+        "slotsSection": "Chỗ đặt bài",
+        "slotsHint": "Học sinh đi theo thứ tự 1, 2, 3… rồi tới rương.",
+        "slotUp": "Đưa bài {n} lên trước",
+        "slotDown": "Đưa bài {n} xuống sau",
+        "slotRemove": "Xoá chỗ bài {n}",
+        "addSlot": "Thêm chỗ đặt bài"
+      },
+      "art": {
+        "roomTitle": "Ảnh phòng",
+        "stickerTitle": "Ảnh đồ vật",
+        "close": "Đóng",
+        "upload": "Tải ảnh lên",
+        "roomHint": "Ảnh PNG hay JPG, tối thiểu 360×540 px, tối đa 4MB. Ảnh được cắt giữa theo tỉ lệ 2:3. Ảnh chụp bằng điện thoại phải đã xoay đúng chiều (hệ thống không đọc cờ xoay của ảnh).",
+        "stickerHint": "Ảnh PNG nền trong suốt hợp nhất, tối đa 2MB; ảnh được thu nhỏ còn 256 px.",
+        "privacy": "Ảnh tải lên có địa chỉ công khai: đừng dùng ảnh có học sinh hay thông tin cá nhân.",
+        "own": "Ảnh của trung tâm",
+        "ownItem": "Ảnh của trung tâm {n}",
+        "moov": "Ảnh có sẵn của Moov"
+      },
+      "object": {
+        "title": "Đồ vật {n}",
+        "width": "Kích cỡ",
+        "motion": "Chuyển động",
+        "motions": {
+          "float": "Lơ lửng",
+          "sway": "Đung đưa",
+          "blink": "Nhấp nháy",
+          "hop": "Nhảy",
+          "none": "Đứng yên"
+        },
+        "collectible": "Món sưu tầm giấu ở đây",
+        "collectibleNone": "Không giấu món nào",
+        "collectibleUsed": "đã dùng",
+        "collectibleRoomFull": "Phòng này đã giấu một món ở đồ vật khác.",
+        "collectibleHint": "Học sinh chạm vào đồ vật để tìm món. Mỗi phòng một món, mỗi món một lần.",
+        "changeArt": "Đổi ảnh",
+        "duplicate": "Nhân đôi",
+        "remove": "Xoá"
+      }
     }
   },
   "site": {

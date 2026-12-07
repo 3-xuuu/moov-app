@@ -17,6 +17,7 @@ import { WORLDS, worldOfCourse } from '@/shared/worlds';
 import { useAdminSession } from '../AdminContext';
 import { ArchivedCourse } from './ArchivedCourse';
 import { CourseArchiveCard } from './CourseArchiveCard';
+import { CourseCustomWorld } from './CourseCustomWorld';
 import { CourseDetailsForm, type CourseDetails } from './CourseDetailsForm';
 import { LanguagesBar } from './LanguagesBar';
 import { useAiStatus } from './ai/aiGenerate';
@@ -134,6 +135,13 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
   function pickWorld(world: string) {
     if (busy) return;
     void run(() => api.patch<CourseTree>(`/api/admin/courses/${courseId}`, { title: tree.title, description: tree.description ?? '', world }));
+  }
+
+  /** Gắn thế giới riêng (hay trả về cảnh mẫu): api nhận `customWorldId` hoặc `clearCustomWorld`, và đòi tên như mọi lần PATCH. */
+  function pickCustomWorld(id: string | null) {
+    if (busy) return;
+    const base = { title: tree.title, description: tree.description ?? '' };
+    void run(() => api.patch<CourseTree>(`/api/admin/courses/${courseId}`, id ? { ...base, customWorldId: id } : { ...base, clearCustomWorld: true }));
   }
 
   return (
@@ -284,6 +292,8 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
               })}
             </div>
           </div>
+
+          {session.isMoov ? null : <CourseCustomWorld baseWorld={tree.world} customWorldId={tree.customWorldId} busy={busy} onChange={pickCustomWorld} />}
 
           <div className="grid gap-4 md:grid-cols-2">
             <CourseDetailsForm key={`${tree.title}|${tree.description}|${tree.teachingLanguage}|${tree.subject}|${(tree.levels ?? []).join('|')}`} tree={tree} pending={editing} onSave={saveCourse} />

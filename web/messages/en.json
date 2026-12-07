@@ -242,7 +242,9 @@
     "DOMAIN_TAKEN": "This domain is already used by another center.",
     "DOMAIN_NOT_FOUND": "This center has no custom domain.",
     "DOMAIN_OFF": "Custom domains are not enabled.",
-    "DNS_UNAVAILABLE": "DNS could not be looked up right now. Try again in a few minutes."
+    "DNS_UNAVAILABLE": "DNS could not be looked up right now. Try again in a few minutes.",
+    "COURSE_WORLD_MISMATCH": "The course uses a center world based on a different template. Choose \"Moov template scenes\" under Center world first, then change the template.",
+    "COURSE_WORLD_INVALID": "This world can't be used for the course (not published, archived or based on another template)."
   },
   "platform": {
     "title": "Moov App",
@@ -2606,7 +2608,8 @@
       "students": "Students",
       "wallet": "Wallet & billing",
       "writings": "Grade writing",
-      "templates": "Course templates"
+      "templates": "Course templates",
+      "worlds": "Worlds"
     },
     "role": {
       "OWNER": "Owner",
@@ -3386,7 +3389,12 @@
         "addEmpty": "Add {language} (translate by hand)",
         "addWithAi": "Add a language with AI",
         "retranslateWithAi": "Translate again with AI"
-      }
+      },
+      "customWorldTitle": "Center world",
+      "customWorldHint": "Use your center's own world (based on the template chosen above) instead of Moov's template scenes. Students always see the latest published version.",
+      "customWorldNone": "Moov template scenes",
+      "customWorldManage": "Manage worlds",
+      "customWorldEmpty": "No published world of your own is based on this template yet."
     },
     "media": {
       "title": "Media library",
@@ -4509,6 +4517,124 @@
     },
     "aiLeave": {
       "warning": "The AI is working. If you leave this page the running job will be stopped and unfinished activities will be lost. Leave anyway?"
+    },
+    "worlds": {
+      "title": "Center worlds",
+      "subtitle": "Moov's 8 worlds are only templates. Copy one, then change the room art and where lessons, the chest and objects sit, so your app has a world of its own.",
+      "create": "Create world",
+      "empty": "No worlds of your own yet. Press \"Create world\" to copy a Moov template.",
+      "duplicated": "Duplicated as \"{name}\".",
+      "archived": "World archived.",
+      "back": "Worlds",
+      "status": {
+        "draft": "Not published",
+        "changes": "Unpublished changes",
+        "published": "Published"
+      },
+      "basedOn": "Template: {world}",
+      "stats": "{rooms} rooms · {courses} courses using it",
+      "edit": "Edit",
+      "duplicate": "Duplicate",
+      "archive": "Archive",
+      "cancel": "Cancel",
+      "createTitle": "Create your own world",
+      "createDescription": "Pick a Moov template to copy. After that the world belongs to your center and you can change anything.",
+      "createSubmit": "Create and open editor",
+      "nameLabel": "World name",
+      "templateLabel": "Template to copy",
+      "archiveTitle": "Archive this world?",
+      "archiveConfirm": "Archive",
+      "archiveBody": "The world disappears from the list and can't be attached to more courses. You can't archive it while a course still uses it.",
+      "errors": {
+        "WORLD_NOT_FOUND": "This world was not found.",
+        "WORLD_VERSION_CONFLICT": "The world was just edited elsewhere. Load the new version and carry on.",
+        "WORLD_IN_USE": "A course still uses this world. Remove it from those courses first.",
+        "WORLD_LIMIT": "Your center has reached the maximum number of worlds.",
+        "WORLD_ASSET_LIMIT": "Your center has reached the maximum number of uploaded images.",
+        "WORLD_UNAVAILABLE": "This world is not published or has been archived.",
+        "WORLD_NAME_INVALID": "Invalid name: no links, emails or phone numbers.",
+        "COURSE_WORLD_MISMATCH": "This world is based on a different template than the world chosen for the course.",
+        "COURSE_WORLD_INVALID": "This world can't be used for the course."
+      },
+      "editor": {
+        "name": "World name",
+        "rooms": "Rooms",
+        "roomDefault": "Room {n}",
+        "addRoom": "Add room",
+        "roomLimit": "You have reached the maximum number of rooms.",
+        "removeRoom": "Remove {name}",
+        "removeRoomTitle": "Remove this room?",
+        "removeRoomConfirm": "Remove room",
+        "removeRoomBody": "The lessons and objects in the room are lost. This can't be undone.",
+        "cancel": "Keep it",
+        "objectLabel": "Object {n}",
+        "slotLabel": "Lesson {n}",
+        "chestLabel": "Chest at the end",
+        "nameEmpty": "The world needs a name.",
+        "leaveGuard": "Changes are not saved yet. Leave the page?",
+        "saving": "Saving…",
+        "dirty": "Not saved",
+        "saved": "Draft saved",
+        "saveFailed": "Save failed",
+        "conflictShort": "Reload needed",
+        "conflict": "This world was just edited elsewhere (another tab or person). Load the new version to carry on; unsaved changes here are lost.",
+        "reload": "Load new version",
+        "retrySave": "Save again",
+        "problemTitle": "Can't save yet because:",
+        "publishNeedsSave": "The draft couldn't be saved, so nothing was published.",
+        "published": "Published. Students see this version the next time they open the map.",
+        "notPublished": "Not published yet: no course can use this world until you press \"Publish world\".",
+        "publish": "Publish world",
+        "preview": "Preview",
+        "edit": "Back to editing",
+        "previewHint": "Viewing as students see it (objects move). Press \"Back to editing\" to change things.",
+        "canvasHint": "Drag lesson numbers, the chest or objects to move them. Select one and use the arrow keys to nudge by 1 point (hold Shift: 10), Delete to remove.",
+        "roomSection": "This room",
+        "roomName": "Room name",
+        "changeRoomArt": "Change room art",
+        "addObject": "Add object",
+        "objectLimit": "The room has the maximum number of objects.",
+        "sky": "Background colors (shown until the art loads)",
+        "skyColor": "Background color {n}",
+        "slotsSection": "Lesson spots",
+        "slotsHint": "Students walk 1, 2, 3… and then the chest.",
+        "slotUp": "Move lesson {n} earlier",
+        "slotDown": "Move lesson {n} later",
+        "slotRemove": "Remove lesson spot {n}",
+        "addSlot": "Add lesson spot"
+      },
+      "art": {
+        "roomTitle": "Room art",
+        "stickerTitle": "Object art",
+        "close": "Close",
+        "upload": "Upload image",
+        "roomHint": "PNG or JPG, at least 360×540 px, up to 4MB. The image is center-cropped to 2:3. Photos taken on a phone must already be the right way up (the rotation flag in the file is ignored).",
+        "stickerHint": "A PNG with a transparent background works best, up to 2MB; it is scaled down to 256 px.",
+        "privacy": "Uploaded images have a public address: don't use images of students or personal details.",
+        "own": "Your center's images",
+        "ownItem": "Center image {n}",
+        "moov": "Moov images"
+      },
+      "object": {
+        "title": "Object {n}",
+        "width": "Size",
+        "motion": "Motion",
+        "motions": {
+          "float": "Floating",
+          "sway": "Swaying",
+          "blink": "Blinking",
+          "hop": "Hopping",
+          "none": "Still"
+        },
+        "collectible": "Collectible hidden here",
+        "collectibleNone": "Nothing hidden",
+        "collectibleUsed": "used",
+        "collectibleRoomFull": "This room already hides one in another object.",
+        "collectibleHint": "Students tap the object to find it. One per room, each item once.",
+        "changeArt": "Change image",
+        "duplicate": "Duplicate",
+        "remove": "Remove"
+      }
     }
   },
   "site": {

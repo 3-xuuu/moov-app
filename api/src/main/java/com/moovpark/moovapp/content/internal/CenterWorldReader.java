@@ -58,15 +58,19 @@ class CenterWorldReader implements CenterWorlds {
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Cảnh đã xuất bản không phải JSON: " + worldId, e);
         }
-        Set<UUID> ids = WorldScenes.assetIds(scene);
+        Map<UUID, WorldScenes.AssetUrl> urls = assetUrls(jdbc, centerId, WorldScenes.assetIds(scene));
+        Row r = row.get();
+        return Optional.of(new View(r.id(), r.version(), r.name(), r.baseWorld(), WorldScenes.view(scene, urls)));
+    }
+
+    /** Địa chỉ ảnh của các id đã cho. Lọc theo trung tâm lần nữa: cảnh đã qua kiểm khi lưu, đây là chốt thứ hai chứ không phải chốt duy nhất. Dùng cả cho bản xem trước của trình soạn. */
+    static Map<UUID, WorldScenes.AssetUrl> assetUrls(JdbcClient jdbc, UUID centerId, Set<UUID> ids) {
         Map<UUID, WorldScenes.AssetUrl> urls = new HashMap<>();
         if (!ids.isEmpty()) {
-            // Lọc theo trung tâm lần nữa: cảnh đã qua kiểm khi lưu, đây là chốt thứ hai chứ không phải chốt duy nhất.
             jdbc.sql("SELECT id, url, url_sm FROM center_world_assets WHERE center_id = :center AND id IN (:ids)")
                     .param("center", centerId).param("ids", ids)
                     .query((rs, n) -> urls.put(rs.getObject("id", UUID.class), new WorldScenes.AssetUrl(rs.getString("url"), rs.getString("url_sm")))).list();
         }
-        Row r = row.get();
-        return Optional.of(new View(r.id(), r.version(), r.name(), r.baseWorld(), WorldScenes.view(scene, urls)));
+        return urls;
     }
 }

@@ -75,6 +75,13 @@ export const TicketIcon = () => (
   </Icon>
 );
 
+export const GlobeIcon = () => (
+  <Icon>
+    <circle cx="8" cy="8" r="6" />
+    <path d="M2 8h12M8 2c1.8 1.7 2.7 3.7 2.7 6S9.8 12.3 8 14M8 2C6.2 3.7 5.3 5.7 5.3 8S6.2 12.3 8 14" />
+  </Icon>
+);
+
 export const ImageIcon = () => (
   <Icon>
     <rect x="2.5" y="3" width="11" height="10" rx="1" />
