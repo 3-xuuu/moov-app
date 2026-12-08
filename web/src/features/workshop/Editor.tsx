@@ -7,7 +7,7 @@ import { BlocksEditor, Checkbox, ExplanationField, MediaPicker, TextInput } from
 import type { EditorProps } from '@/features/activities/editor/model';
 import { useWorkshopLabels } from './AppBuilderPlayer';
 import { Designer } from './Designer';
-import { COMPONENT_TYPES, checkBlocks, screensOf, type Project } from './model';
+import { COMPONENT_TYPES, SCREEN, checkBlocks, screensOf, type Project } from './model';
 import { RunnerView } from './RunnerView';
 
 const BlocksWorkspace = dynamic(() => import('./BlocksWorkspace'), { ssr: false, loading: () => <div className="h-[420px] animate-pulse rounded-[var(--radius-card)] bg-raised motion-reduce:animate-none" /> });
@@ -28,6 +28,7 @@ export function AppBuilderEditor({ content, onChange }: EditorProps<'APP_BUILDER
   const [tab, setTab] = useState<Tab>('design');
   const [blocksOpened, setBlocksOpened] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  const [screen, setScreen] = useState(SCREEN);
   const check = checkBlocks(content.project);
   const assets = [
     ...content.imageMediaIds.filter((id) => id !== '').map((id) => ({ id, kind: 'IMAGE' as const, url: null })),
@@ -54,7 +55,7 @@ export function AppBuilderEditor({ content, onChange }: EditorProps<'APP_BUILDER
           ))}
         </div>
         <p role="status" className="num text-sm text-muted">{t('checkSummary', { errors: check.errors, warnings: check.warnings })}</p>
-        {tab === 'design' ? <Designer project={content.project} onChange={setProject} assets={assets} selected={selected} onSelect={setSelected} /> : null}
+        {tab === 'design' ? <Designer project={content.project} onChange={setProject} assets={assets} selected={selected} onSelect={setSelected} picked={screen} onPickScreen={setScreen} /> : null}
         {blocksOpened ? (
           <div hidden={tab !== 'blocks'}>
           <BlocksWorkspace

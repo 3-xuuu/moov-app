@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { COMPONENT_DEFS, COMPONENT_TYPES, MAX_SCREENS, SCREEN, addComponent, addScreen, childrenOf, countBlocks, find, moveComponent, removeComponent, removeScreen, renameComponent, screenDesign, screenOf, screensOf, type Component, type ComponentType, type PropDef, type PropValue, type Project } from './model';
+import { COMPONENT_DEFS, COMPONENT_TYPES, MAX_SCREENS, SCREEN, addComponent, clampSlider, addScreen, childrenOf, countBlocks, find, moveComponent, removeComponent, removeScreen, renameComponent, screenDesign, screenOf, screensOf, type Component, type ComponentType, type PropDef, type PropValue, type Project } from './model';
 import { ScreenPreview } from './ScreenPreview';
 
 export type Asset = { id: string; kind: 'IMAGE' | 'AUDIO'; url: string | null };
@@ -11,12 +11,12 @@ export type Asset = { id: string; kind: 'IMAGE' | 'AUDIO'; url: string | null };
  * Thiết kế màn hình (U20, Figma V2-16): thanh chọn màn hình (thêm, xoá; Nhóm 10 A1), bảng thành phần (thêm), cây thành phần (chọn, dời, xoá), bảng thuộc tính và xem trước màn đang chọn. Chỉ sửa `design` (và đổi tên
  * thành phần thì sửa luôn các khối nhắc tới nó). Ảnh và âm thanh chỉ chọn trong `assets` của bài.
  */
-export function Designer({ project, onChange, assets, selected, onSelect }: { project: Project; onChange: (project: Project) => void; assets: Asset[]; selected: string | null; onSelect: (id: string | null) => void }) {
+/** `picked` và `onPickScreen` do cha giữ: Designer chỉ được dựng khi ở tab Thiết kế, nên màn đang sửa nằm trong nó sẽ về Screen1 mỗi lần em đi sang tab khác rồi quay lại. */
+export function Designer({ project, onChange, assets, selected, onSelect, picked, onPickScreen }: { project: Project; onChange: (project: Project) => void; assets: Asset[]; selected: string | null; onSelect: (id: string | null) => void; picked: string; onPickScreen: (screen: string) => void }) {
   const t = useTranslations('student.learn.appBuilder');
   const [renameError, setRenameError] = useState(false);
   const components = project.design.components;
   const screens = screensOf(project.design);
-  const [picked, setPicked] = useState(SCREEN);
   // Màn đang sửa: nếu màn đã xoá thì về Screen1.
   const screen = screens.includes(picked) ? picked : SCREEN;
   const onScreen = screenDesign(project.design, screen);
@@ -37,6 +37,11 @@ export function Designer({ project, onChange, assets, selected, onSelect }: { pr
     const props = { ...component.props };
     if (value === '' && (def.kind === 'image' || def.kind === 'audio')) delete props[def.name];
     else props[def.name] = value;
+    // Đổi đầu của thanh trượt thì giá trị đã lưu cũng phải nằm trong khoảng mới (không thì bản xem trước và dự án nói hai số khác nhau).
+    if (component.type === 'Slider') {
+      const initial = (name: string) => COMPONENT_DEFS.Slider.props.find((p) => p.name === name)?.initial;
+      props.Value = clampSlider(props.Min ?? initial('Min'), props.Max ?? initial('Max'), props.Value ?? initial('Value'));
+    }
     onChange({ ...project, design: { ...project.design, components: components.map((c) => (c.id === component.id ? { ...c, props } : c)) } });
   }
 
@@ -69,7 +74,7 @@ export function Designer({ project, onChange, assets, selected, onSelect }: { pr
   }
 
   function pick(name: string) {
-    setPicked(name);
+    onPickScreen(name);
     onSelect(null);
   }
 

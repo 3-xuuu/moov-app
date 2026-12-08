@@ -75,5 +75,19 @@ test('Xưởng App thủ tục và thành phần mới: thanh trượt, ô chọ
   await dialog.getByRole('button', { name: 'Chó' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(screen.getByText('Chó', { exact: true })).toBeVisible();
+
+  // Xem code (Nhóm 10, L1): thủ tục, lệnh gọi có đối số và trình xử lý hiện thành mã JavaScript rồi Python.
+  await student.getByRole('button', { name: 'Xem code' }).click();
+  const codeDialog = student.getByRole('dialog', { name: 'Code của app em' });
+  const js = codeDialog.getByLabel('JavaScript');
+  await expect(js).toContainText('function hien(noidung) {');
+  await expect(js).toContainText('Notifier1.ShowChooseDialog("Thích con nào?", "Mèo", "Chó");');
+  await expect(js).toContainText('Slider1.on("ValueChanged", () => {');
+  await student.screenshot({ path: `${process.env.SHOT_DIR ?? testInfo.outputPath('.')}/code-view-js-${testInfo.project.name}.png` });
+  await codeDialog.getByRole('tab', { name: 'Python' }).click();
+  await expect(codeDialog.getByLabel('Python')).toContainText('def hien(noidung):');
+  await expect(codeDialog.getByLabel('Python')).toContainText('@Slider1.on("ValueChanged")');
+  await codeDialog.getByRole('button', { name: 'Đóng' }).click();
+  await expect(codeDialog).toHaveCount(0);
   expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

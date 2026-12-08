@@ -717,6 +717,7 @@
           "Choice": "Choice"
         },
         "restart": "Run again",
+        "dialogOption": "Option {n}",
         "shakeTest": "Test shake",
         "enableMotion": "Turn on shake sensor",
         "rubric": "The task asks for",
@@ -985,6 +986,19 @@
           "pen_clear": "Erase all"
         },
         "downloadMine": "Download my version"
+      },
+      "codeView": {
+        "open": "View code",
+        "titleApp": "Your app's code",
+        "titleRobot": "Your Robot's code",
+        "note": "Read only: this is your block program written as text. You can't edit it here, and it can't run on its own.",
+        "languages": "Programming language",
+        "javascript": "JavaScript",
+        "python": "Python",
+        "copy": "Copy",
+        "copied": "Copied",
+        "close": "Close",
+        "empty": "No blocks to show yet. Drag a few blocks into your program."
       }
     },
     "worlds": {

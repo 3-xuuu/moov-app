@@ -717,6 +717,7 @@
           "Choice": "Lựa chọn"
         },
         "restart": "Chạy lại",
+        "dialogOption": "Lựa chọn {n}",
         "shakeTest": "Lắc thử",
         "enableMotion": "Bật cảm biến lắc",
         "rubric": "Đề bài đòi",
@@ -985,6 +986,19 @@
           "pen_clear": "Xoá hết nét vẽ"
         },
         "downloadMine": "Tải bản của em về"
+      },
+      "codeView": {
+        "open": "Xem code",
+        "titleApp": "Code của app em",
+        "titleRobot": "Code của Robot",
+        "note": "Chỉ để đọc: đây là chương trình khối của em viết bằng chữ. Em không sửa ở đây, và mã này không chạy riêng được.",
+        "languages": "Ngôn ngữ lập trình",
+        "javascript": "JavaScript",
+        "python": "Python",
+        "copy": "Chép",
+        "copied": "Đã chép",
+        "close": "Đóng",
+        "empty": "Chưa có khối nào để xem. Kéo vài khối vào chương trình nhé."
       }
     },
     "worlds": {

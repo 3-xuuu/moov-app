@@ -4,10 +4,12 @@ import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { sfx } from '@/features/student/ui/fx/sfx';
+import { CodeViewDialog } from '@/shared/codeView/CodeViewDialog';
 import { BlockView } from '../BlockView';
 import { markErrorBlock, type BlockLabels, type ProgramExport } from '../blocks/robotBlocks';
 import type { PlayerProps } from '../player';
 import type { EditorApi } from './BlocklyEditor';
+import { robotToJavaScript, robotToPython } from './codeView';
 import { GridBoard, type BoardState } from './GridBoard';
 import { findStart, runGrid, type RunResult, type TraceStep } from './gridRunner';
 
@@ -57,6 +59,8 @@ export function boardAt(rows: readonly string[], trace: readonly TraceStep[], fr
  */
 export function CodeGridPlayer({ activity, feedback, onChange }: PlayerProps<'CODE_GRID'>) {
   const t = useTranslations('student.learn.codeGrid');
+  const tCode = useTranslations('student.learn.codeView');
+  const [codeOpen, setCodeOpen] = useState(false);
   const labels = useBlockLabels();
   const done = feedback !== null;
   const [exported, setExported] = useState<ProgramExport>({ program: [], blockIds: {}, orphans: 0, empty: 0 });
@@ -173,6 +177,10 @@ export function CodeGridPlayer({ activity, feedback, onChange }: PlayerProps<'CO
             <button type="button" disabled={run === null && frame < 0} onClick={reset} className={BTN}>
               {t('reset')}
             </button>
+            <button type="button" onClick={() => setCodeOpen(true)} className={BTN}>
+              {tCode('open')}
+            </button>
+            {codeOpen ? <CodeViewDialog title={tCode('titleRobot')} sources={{ javascript: robotToJavaScript(exported.program), python: robotToPython(exported.program) }} onClose={() => setCodeOpen(false)} /> : null}
           </div>
           <div role="status" aria-live="polite" className="min-h-6 text-[15px]">
             {exported.empty > 0 && !done ? <p className="text-warning-ink">{t('emptyBlocks', { count: exported.empty })}</p> : null}

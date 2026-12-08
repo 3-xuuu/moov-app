@@ -1,4 +1,4 @@
-import { COMPONENT_DEFS, SCREEN, screensOf, typeOf, type Expr, type Project, type PropValue, type Stmt } from './model';
+import { COMPONENT_DEFS, SCREEN, clampSlider, screensOf, typeOf, type Expr, type Project, type PropValue, type Stmt } from './model';
 
 /**
  * Bộ chạy dự án Xưởng App (B28, U20), thuần TypeScript: duyệt cây lệnh của `blocks` trên trạng thái thuộc tính của thành phần. KHÔNG có `eval`, `Function` hay gọi mạng:
@@ -56,7 +56,7 @@ export class AppRuntime {
       const defaults = Object.fromEntries(COMPONENT_DEFS[component.type].props.map((def) => [def.name, def.initial]));
       const bag = { ...defaults, ...component.props };
       // Thanh trượt luôn nằm giữa hai đầu ngay từ đầu (giá trị mặc định 50 không được vượt Max).
-      if (component.type === 'Slider') bag.Value = Math.min(Math.max(Number(bag.Value), Math.min(Number(bag.Min), Number(bag.Max))), Math.max(Number(bag.Min), Number(bag.Max)));
+      if (component.type === 'Slider') bag.Value = clampSlider(bag.Min, bag.Max, bag.Value);
       this.props.set(component.id, bag);
     }
   }

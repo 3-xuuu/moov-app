@@ -61,6 +61,16 @@ export function screensOf(design: Design): string[] {
 }
 
 /** Màn hình chứa thành phần (thiếu là `Screen1`). */
+/** Giá trị thanh trượt nằm giữa hai đầu (Min lớn hơn Max thì coi như đảo đầu); giá trị không phải số về đầu dưới. Dùng chung cho Designer (lúc lưu thiết kế) và bộ chạy. */
+export function clampSlider(min: unknown, max: unknown, value: unknown): number {
+  const a = Number(min);
+  const b = Number(max);
+  const low = Math.min(a, b);
+  const high = Math.max(a, b);
+  const n = Number(value);
+  return Number.isNaN(n) ? low : Math.min(Math.max(n, low), high);
+}
+
 export function screenOf(component: Component): string {
   return component.screen ?? SCREEN;
 }

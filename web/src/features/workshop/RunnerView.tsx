@@ -165,20 +165,24 @@ export function RunnerView({ project, assets, restartKey = 0 }: { project: Proje
         <div key={dialog.id} role="alertdialog" aria-modal="false" aria-label={dialog.message} className="mx-auto flex w-full max-w-[320px] flex-col gap-3 rounded-xl border-2 border-ink bg-white p-4 shadow-lg">
           <p className="break-words whitespace-pre-wrap text-base">{dialog.message}</p>
           <div className="flex flex-wrap justify-end gap-2">
-            {dialog.options.map((option, index) => (
-              <button
-                key={index}
-                type="button"
-                autoFocus={index === 0}
-                onClick={() => {
-                  setDialogs((queue) => queue.filter((d) => d !== dialog));
-                  if (dialog.component) current?.choose(dialog.component, option);
-                }}
-                className="min-h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-white"
-              >
-                {option}
-              </button>
-            ))}
+            {dialog.options.map((raw, index) => {
+              // Khối mới kéo ra chưa gõ chữ nút: hiện "Lựa chọn n" để em phân biệt được hai nút và `Choice` không rỗng.
+              const option = raw.trim() === '' && dialog.options.length > 1 ? t('dialogOption', { n: index + 1 }) : raw;
+              return (
+                <button
+                  key={index}
+                  type="button"
+                  autoFocus={index === 0}
+                  onClick={() => {
+                    setDialogs((queue) => queue.filter((d) => d !== dialog));
+                    if (dialog.component) current?.choose(dialog.component, option);
+                  }}
+                  className="min-h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-white"
+                >
+                  {option}
+                </button>
+              );
+            })}
           </div>
         </div>
       ) : null}

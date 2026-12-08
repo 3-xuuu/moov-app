@@ -59,6 +59,15 @@ test('bài lập trình Robot: kéo khối, chạy thử có khối lỗi tô đ
   await expect(student.getByText('Nhặt 1/1 xu')).toBeVisible();
   await student.screenshot({ path: testInfo.outputPath('code-grid-solved.png') });
 
+  // Xem code (Nhóm 10, L1): chương trình khối hiện thành JavaScript rồi Python, chỉ để đọc.
+  await student.getByRole('button', { name: 'Xem code' }).click();
+  const codeDialog = student.getByRole('dialog', { name: 'Code của Robot' });
+  await expect(codeDialog.getByLabel('JavaScript')).toContainText(/robot\.forward\(\);\s*robot\.pick\(\);\s*robot\.forward\(\);/);
+  await codeDialog.getByRole('tab', { name: 'Python' }).click();
+  await expect(codeDialog.getByLabel('Python')).toContainText('robot.pick()');
+  await codeDialog.getByRole('button', { name: 'Đóng' }).click();
+  await expect(codeDialog).toHaveCount(0);
+
   // Nộp: server chấm lại chương trình, trả sao và kỷ lục của trung tâm.
   await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
   await expect(student.getByText('Kỷ lục của trung tâm: 3 khối')).toBeVisible({ timeout: 15_000 });

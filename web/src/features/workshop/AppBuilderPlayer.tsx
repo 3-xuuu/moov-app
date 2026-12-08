@@ -9,7 +9,9 @@ import type { PlayerProps } from '@/features/activities/player';
 import { ApiError, api } from '@/shared/api/http';
 import type { BlockLabels } from './blocks';
 import { Designer } from './Designer';
-import { checkBlocks, countBlocks, screensOf, typeOf, type Project } from './model';
+import { SCREEN, checkBlocks, countBlocks, screensOf, typeOf, type Project } from './model';
+import { CodeViewDialog } from '@/shared/codeView/CodeViewDialog';
+import { toJavaScript, toPython } from './codeView';
 import { PublishDialog } from './publish/PublishDialog';
 import { RunnerView } from './RunnerView';
 
@@ -63,6 +65,7 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
   const [blocksOpened, setBlocksOpened] = useState(false);
   const [reloads, setReloads] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
+  const [screen, setScreen] = useState(SCREEN);
   const [save, setSave] = useState<SaveState>('idle');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -70,6 +73,8 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
   const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [codeOpen, setCodeOpen] = useState(false);
+  const tCode = useTranslations('student.learn.codeView');
   const version = useRef(0);
   const latest = useRef<Project | null>(null);
   const timer = useRef<number | null>(null);
@@ -244,7 +249,8 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
         </section>
       ) : null}
 
-      <div role="tablist" aria-label={t('tabs')} className="flex gap-1">
+      <div className="flex flex-wrap items-center gap-2">
+      <div role="tablist" aria-label={t('tabs')} className="flex flex-1 gap-1 sm:flex-none">
         {tabs.map((id) => (
           <button
             key={id}
@@ -261,6 +267,11 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
           </button>
         ))}
       </div>
+      <button type="button" onClick={() => setCodeOpen(true)} className="min-h-11 rounded-lg border border-control bg-surface px-4 text-sm font-semibold hover:bg-raised sm:ml-auto">
+        {tCode('open')}
+      </button>
+      {codeOpen ? <CodeViewDialog title={tCode('titleApp')} sources={{ javascript: toJavaScript(project), python: toPython(project) }} onClose={() => setCodeOpen(false)} /> : null}
+      </div>
 
       <div role="status" aria-live="polite" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         {online ? <span className="text-muted">{t(`saveState.${save}`)}</span> : null}
@@ -275,7 +286,7 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
       </div>
 
       <div inert={done}>
-        {tab === 'design' ? <Designer project={project} onChange={update} assets={activity.assets} selected={selected} onSelect={setSelected} /> : null}
+        {tab === 'design' ? <Designer project={project} onChange={update} assets={activity.assets} selected={selected} onSelect={setSelected} picked={screen} onPickScreen={setScreen} /> : null}
         {blocksOpened ? (
           <div hidden={tab !== 'blocks'}>
           <BlocksWorkspace
