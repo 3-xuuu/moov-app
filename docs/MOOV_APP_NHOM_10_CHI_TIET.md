@@ -44,7 +44,7 @@ Mục tiêu: chứng minh trình soạn ScratchJr gốc chạy được trên we
 
 Làm giống hệt Sân khấu Khối, chỉ đổi định dạng dự án.
 
-- **J1 api**: thêm `ActivityType.BLOCK_JR` và `ActivityContent.Jr` (đề, dự án mẫu, rubric: số nhân vật, số trang tối thiểu, khối bắt buộc như `onflag`, `forward`, `message`, số khối tối thiểu). Migration V89 thêm bảng `jr_projects` theo mẫu `stage_projects`. Validator dự án: danh sách trắng opcode, trần số tài sản và dung lượng. Đọc `facts` lúc lưu, chấm qua `learning.ProjectAttempts.submit` (cùng luồng `StageProjectController`). Snapshot `schema: 14`.
+- **J1 api**: thêm `ActivityType.BLOCK_JR` và `ActivityContent.Jr` (đề, dự án mẫu, rubric: số nhân vật, số trang tối thiểu, khối bắt buộc như `onflag`, `forward`, `message`, số khối tối thiểu). Migration V90 (V89 đã dùng cho L2) thêm bảng `jr_projects` theo mẫu `stage_projects`. Validator dự án: danh sách trắng opcode, trần số tài sản và dung lượng. Đọc `facts` lúc lưu, chấm qua `learning.ProjectAttempts.submit` (cùng luồng `StageProjectController`). Snapshot `schema: 14`.
 - **J2 web**: `features/activities/jr/` gồm Editor (iframe sandbox) và Player, ưu tiên máy tính bảng. Điện thoại soạn được hay chỉ chơi thì theo kết quả S0-Jr. Ghim gói bằng `jr.lock.json` và chép gói theo mẫu `web/stage.lock.json` và `scripts/copy-stage.mjs`.
 - **J3 Studio + giáo viên**: soạn bài trong Studio, giáo viên xem bài làm, trang giấy phép BSD (mẫu `StageLicense.tsx`), cache `/jr/`.
 

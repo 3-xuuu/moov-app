@@ -1463,6 +1463,22 @@
       "ARENA_CHAMPION": {
         "name": "Arena Champion",
         "how": "Win enough ranked matches in one Arena season"
+      },
+      "CODE_ROBOT": {
+        "name": "Robot coder",
+        "how": "Fully solve a Robot coding activity (reach the goal and collect every coin)"
+      },
+      "CODE_STAGE": {
+        "name": "Animation maker",
+        "how": "Meet every goal of a Block Stage activity"
+      },
+      "CODE_APP": {
+        "name": "App engineer",
+        "how": "Meet every goal of an App Workshop activity"
+      },
+      "CODE_TEXT": {
+        "name": "Text coder",
+        "how": "Pass every test of a text-coding activity"
       }
     },
     "quests": {

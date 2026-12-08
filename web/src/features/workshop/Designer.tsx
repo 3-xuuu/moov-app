@@ -105,16 +105,16 @@ export function Designer({ project, onChange, assets, selected, onSelect, picked
           type="button"
           aria-pressed={name === screen}
           onClick={() => pick(name)}
-          className={`min-h-10 rounded-lg border px-3 text-sm font-medium ${name === screen ? 'border-accent bg-accent-soft text-accent-ink' : 'border-control bg-surface hover:bg-raised'}`}
+          className={`min-h-11 rounded-lg border px-3 text-sm font-medium ${name === screen ? 'border-accent bg-accent-soft text-accent-ink' : 'border-control bg-surface hover:bg-raised'}`}
         >
           {name}
         </button>
       ))}
-      <button type="button" onClick={newScreen} disabled={screens.length >= MAX_SCREENS} title={screens.length >= MAX_SCREENS ? t('screensFull', { max: MAX_SCREENS }) : undefined} className="min-h-10 rounded-lg border border-control bg-surface px-3 text-sm font-medium hover:bg-raised disabled:opacity-50">
+      <button type="button" onClick={newScreen} disabled={screens.length >= MAX_SCREENS} title={screens.length >= MAX_SCREENS ? t('screensFull', { max: MAX_SCREENS }) : undefined} className="min-h-11 rounded-lg border border-control bg-surface px-3 text-sm font-medium hover:bg-raised disabled:opacity-50">
         {t('addScreen')}
       </button>
       {screen !== SCREEN ? (
-        <button type="button" onClick={deleteScreen} className="min-h-10 rounded-lg border border-control px-3 text-sm text-negative hover:bg-raised">
+        <button type="button" onClick={deleteScreen} className="min-h-11 rounded-lg border border-control px-3 text-sm text-negative hover:bg-raised">
           {t('removeScreen')}
         </button>
       ) : null}
@@ -125,7 +125,7 @@ export function Designer({ project, onChange, assets, selected, onSelect, picked
           <h3 className="mb-1.5 text-sm font-semibold">{t('palette')}</h3>
           <div className="flex flex-wrap gap-1.5">
             {COMPONENT_TYPES.map((type) => (
-              <button key={type} type="button" disabled={SPRITES.includes(type) && !onScreen.components.some((c) => c.type === 'Canvas')} onClick={() => add(type)} className="min-h-10 disabled:opacity-40 rounded-lg border border-control bg-surface px-2.5 text-sm font-medium hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
+              <button key={type} type="button" disabled={SPRITES.includes(type) && !onScreen.components.some((c) => c.type === 'Canvas')} onClick={() => add(type)} className="min-h-11 disabled:opacity-40 rounded-lg border border-control bg-surface px-2.5 text-sm font-medium hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
                 {t(`type.${type}`)}
               </button>
             ))}

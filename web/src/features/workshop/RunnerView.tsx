@@ -195,7 +195,7 @@ export function RunnerView({ project, assets, restartKey = 0, storage }: { proje
                     setDialogs((queue) => queue.filter((d) => d !== dialog));
                     if (dialog.component) current?.choose(dialog.component, option);
                   }}
-                  className="min-h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-white"
+                  className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-white"
                 >
                   {option}
                 </button>

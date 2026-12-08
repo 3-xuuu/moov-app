@@ -60,7 +60,7 @@ export function CodeViewDialog({ title, sources, onClose }: { title: string; sou
               role="tab"
               aria-selected={language === id}
               onClick={() => setLanguage(id)}
-              className={`min-h-10 rounded-lg border-b-4 px-4 text-sm font-semibold ${language === id ? 'border-primary bg-accent-soft text-accent-ink' : 'border-transparent hover:bg-raised'}`}
+              className={`min-h-11 rounded-lg border-b-4 px-4 text-sm font-semibold ${language === id ? 'border-primary bg-accent-soft text-accent-ink' : 'border-transparent hover:bg-raised'}`}
             >
               {t(id)}
             </button>

@@ -281,9 +281,13 @@ class StageIT {
         // Thiếu khối đi và số khối: 2 trong 4 điều kiện (sprite, sự kiện).
         save(anna, "a", 0, Sb3Fixtures.project(List.of("Mèo"), Map.of("event_whenflagclicked", 1))).andExpect(status().isOk());
         submit(anna, "a").andExpect(status().isOk()).andExpect(jsonPath("$.fraction").value(0.5)).andExpect(jsonPath("$.feedback.checks.length()").value(4))
-                .andExpect(jsonPath("$.feedback.blocks").value(1)).andExpect(jsonPath("$.feedback.explanation").value("EXPL-STAGE-secret")).andExpect(jsonPath("$.counted").value(true));
+                .andExpect(jsonPath("$.feedback.blocks").value(1)).andExpect(jsonPath("$.feedback.explanation").value("EXPL-STAGE-secret"))
+                .andExpect(jsonPath("$.counted").value(true));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM student_badges WHERE student_id = ? AND center_id = ? AND badge = 'CODE_STAGE'", Long.class, anna.studentId(), centerA)).as("chưa đủ tiêu chí thì chưa có huy hiệu").isZero();
         save(anna, "a", 1, Sb3Fixtures.project(List.of("Mèo"), Map.of("event_whenflagclicked", 1, "motion_movesteps", 2))).andExpect(status().isOk());
         submit(anna, "a").andExpect(status().isOk()).andExpect(jsonPath("$.fraction").value(1.0)).andExpect(jsonPath("$.correct").value(true)).andExpect(jsonPath("$.counted").value(false));
+        // Đủ tiêu chí ở lần nộp lại (không phải lần đầu): vẫn nhận huy hiệu cấp lập trình của chặng (L2).
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM student_badges WHERE student_id = ? AND center_id = ? AND badge = 'CODE_STAGE'", Long.class, anna.studentId(), centerA)).isEqualTo(1);
         // Đường nộp chung từ chối loại này, kể cả khi client tự khai "facts" đủ điều kiện.
         String facts = "{\"sprites\":[\"Mèo\"],\"opcodes\":{\"motion_movesteps\":9,\"event_whenflagclicked\":1},\"blocks\":10}";
         mvc.perform(post("/api/student/courses/" + course + "/activities/" + stage + "/attempts").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(bea.cookies())

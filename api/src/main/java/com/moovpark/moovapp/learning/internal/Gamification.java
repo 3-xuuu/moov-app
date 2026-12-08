@@ -46,8 +46,14 @@ class Gamification {
 
     /** Luật mở huy hiệu viết ở đây (plan mục 4.9). Tên là giá trị lưu trong {@code student_badges.badge}. */
     enum Badge {
-        FIRST_ACTIVITY, STREAK_3, STREAK_7, STREAK_30, COURSE_25, COURSE_50, COURSE_100, EXAM_PERFECT, WEEK_TOP3, ARENA_CHAMPION
+        FIRST_ACTIVITY, STREAK_3, STREAK_7, STREAK_30, COURSE_25, COURSE_50, COURSE_100, EXAM_PERFECT, WEEK_TOP3, ARENA_CHAMPION,
+        /** Cấp lập trình (L2): điểm tối đa ở một bài Robot, Sân khấu Khối, Xưởng App, Code chữ. {@link Gamification#CODING_BADGES} là bảng loại bài sang huy hiệu. */
+        CODE_ROBOT, CODE_STAGE, CODE_APP, CODE_TEXT
     }
+
+    /** Loại bài sang huy hiệu cấp lập trình (L2). Thêm chặng mới (BLOCK_JR ở J1) thì thêm vào đây, vào enum, vào hai CHECK của migration và vào `BADGES` của web. */
+    static final java.util.Map<String, Badge> CODING_BADGES = java.util.Map.of(
+            "CODE_GRID", Badge.CODE_ROBOT, "BLOCK_STAGE", Badge.CODE_STAGE, "APP_BUILDER", Badge.CODE_APP, "CODE_TEXT", Badge.CODE_TEXT);
 
     /**
      * Phần thưởng của một lần nộp.
@@ -143,7 +149,7 @@ class Gamification {
      * @param activeMs thời gian app đo cho lần nộp này, đã chặn trong khoảng cho phép
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    Gain onAttempt(UUID studentId, UUID centerId, UUID courseId, UUID lessonId, UUID activityId, int earned, int possible, boolean correct, int activeMs, boolean first) {
+    Gain onAttempt(UUID studentId, UUID centerId, UUID courseId, UUID lessonId, UUID activityId, String activityType, int earned, int possible, boolean correct, int activeMs, boolean first) {
         // Không đoán múi giờ khi không tìm thấy trung tâm (ngày và tuần ghi ở đây phải là ngày và tuần mà đường đọc tính): báo lỗi như đường đọc.
         ZoneId zone = settings(centerId).zone();
         LocalDate today = LocalDate.now(zone);
@@ -190,6 +196,11 @@ class Gamification {
         List<String> badges = new ArrayList<>();
         if (first && stats.completed() == 1) {
             award(studentId, centerId, Badge.FIRST_ACTIVITY, "", badges);
+        }
+        // Cấp lập trình (L2): điểm tối đa ở lần nộp nào cũng được (bài dự án nộp lại để đủ tiêu chí); mỗi chặng một huy hiệu, trao một lần.
+        Badge level = correct ? CODING_BADGES.get(activityType) : null;
+        if (level != null) {
+            award(studentId, centerId, level, "", badges);
         }
         // Streak tăng từng ngày một nên đi qua đúng từng mốc; mốc đã có thì khoá chính bỏ qua.
         switch (stats.streak()) {

@@ -56,7 +56,8 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
   const t = useTranslations('student.learn.appBuilder');
   const labels = useWorkshopLabels();
   // Ngăn TinyDB theo CẢ học sinh: máy dùng chung mà phiên hết hạn (không bấm Đăng xuất) thì em sau vẫn không đọc được dữ liệu của em trước.
-  const studentId = useStudentMe().data?.student?.id;
+  const me = useStudentMe();
+  const studentId = me.data?.student?.id;
   const done = feedback !== null;
   // `context` là đối tượng mới mỗi lần cha render: chỉ phụ thuộc vào hai id, kẻo mỗi lần render lại tải lại dự án và ghi đè phần em vừa sửa.
   const courseId = context?.courseId;
@@ -305,7 +306,8 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
           />
           </div>
         ) : null}
-        {tab === 'run' ? <RunnerView project={project} assets={activity.assets} storage={online && studentId ? `project:${studentId}:${courseId}:${activityId}` : undefined} /> : null}
+        {/* Chờ biết id học sinh (ngăn TinyDB theo em) rồi mới chạy: chạy trước rồi đổi ngăn thì app khởi động lại và mất việc đã làm. */}
+        {tab === 'run' && !(online && me.isPending) ? <RunnerView project={project} assets={activity.assets} storage={online && studentId ? `project:${studentId}:${courseId}:${activityId}` : undefined} /> : null}
       </div>
 
       {online && !done ? (

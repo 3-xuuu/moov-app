@@ -125,6 +125,9 @@ export class AppRuntime {
   choose(component: string, choice: string) {
     const bag = this.props.get(component);
     if (!bag) return;
+    // Hộp hỏi từ màn đã đóng: chọn xong không chạy trình xử lý của màn không còn hiện (hẹn giờ, lắc, chạm đều chỉ chạy ở màn đang hiện).
+    const owner = this.project.design.components.find((c) => c.id === component);
+    if (owner && screenOf(owner) !== this.current) return;
     bag.Choice = choice.slice(0, 500);
     this.fire(component, 'AfterChoosing');
   }
@@ -251,12 +254,12 @@ export class AppRuntime {
         next.add(pair);
         continue;
       }
-      // Hết ngân sách sự kiện của khung hình thì chưa ghi nhận cặp này: khung hình sau sẽ báo.
-      if (budget <= 0) continue;
+      // Cặp mới báo CẢ HAI nhân vật hoặc không báo gì: không đủ ngân sách cho hai sự kiện thì chưa ghi nhận cặp này, khung hình sau sẽ báo.
+      if (budget < 2) continue;
       next.add(pair);
       const [a, b] = pair.split('|');
       for (const [self, other] of [[a, b], [b, a]]) {
-        if (budget-- <= 0) break;
+        budget--;
         changed = true;
         this.props.get(self)!.Other = other;
         this.fire(self, 'CollidedWith');

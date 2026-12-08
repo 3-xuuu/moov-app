@@ -1,0 +1,156 @@
+{
+  "title": "Lập trình 5–14: từ khối đến code chữ",
+  "description": "Lộ trình lập trình cho học sinh 5 đến 14 tuổi: Robot, Sân khấu Khối, Xưởng App rồi lập trình bằng chữ. Mỗi chặng xong thì em nhận một huy hiệu cấp lập trình. KHUNG TRỐNG: giáo viên điền nội dung từng bài.",
+  "modules": [
+    {
+      "title": "Chặng 1 — Robot",
+      "lessons": [
+        {
+          "title": "Robot đi thẳng",
+          "objective": "Dùng khối Tiến lên để đưa robot tới đích",
+          "plan": [
+            {
+              "type": "CODE_GRID",
+              "topic": "Đi thẳng tới đích"
+            },
+            {
+              "type": "CODE_GRID",
+              "topic": "Rẽ trái, rẽ phải"
+            }
+          ]
+        },
+        {
+          "title": "Lặp lại cho gọn",
+          "objective": "Dùng khối Lặp để rút ngắn chương trình",
+          "plan": [
+            {
+              "type": "CODE_GRID",
+              "topic": "Lặp để đi xa"
+            },
+            {
+              "type": "CODE_GRID",
+              "topic": "Nhặt xu trên đường"
+            }
+          ]
+        },
+        {
+          "title": "Gặp vật cản",
+          "objective": "Dùng Nếu gặp vật cản và Nhảy",
+          "plan": [
+            {
+              "type": "CODE_GRID",
+              "topic": "Nhảy qua thùng"
+            },
+            {
+              "type": "CODE_GRID",
+              "topic": "Né cây bằng điều kiện"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Chặng 2 — Sân khấu Khối",
+      "lessons": [
+        {
+          "title": "Nhân vật biết di chuyển",
+          "objective": "Ghép khối chuyển động và sự kiện",
+          "plan": [
+            {
+              "type": "BLOCK_STAGE",
+              "topic": "Cho mèo đi tới khi bấm cờ xanh"
+            }
+          ]
+        },
+        {
+          "title": "Kể một câu chuyện ngắn",
+          "objective": "Dùng khối nói, đổi hình, chờ",
+          "plan": [
+            {
+              "type": "BLOCK_STAGE",
+              "topic": "Hai nhân vật trò chuyện"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Chặng 3 — Xưởng App",
+      "lessons": [
+        {
+          "title": "App đầu tiên",
+          "objective": "Đặt nút và chữ, bắt sự kiện bấm",
+          "plan": [
+            {
+              "type": "APP_BUILDER",
+              "topic": "Nút đổi lời chào"
+            }
+          ]
+        },
+        {
+          "title": "App có nhiều màn",
+          "objective": "Mở và đóng màn hình, lưu dữ liệu bằng TinyDB",
+          "plan": [
+            {
+              "type": "APP_BUILDER",
+              "topic": "App ghi nhớ tên em"
+            }
+          ]
+        },
+        {
+          "title": "Game nhỏ",
+          "objective": "Dùng Canvas và Ball, va chạm và chạm cạnh",
+          "plan": [
+            {
+              "type": "APP_BUILDER",
+              "topic": "Bóng nảy trong khung"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Chặng 4 — Code chữ",
+      "lessons": [
+        {
+          "title": "In ra màn hình",
+          "objective": "Viết dòng lệnh đầu tiên",
+          "plan": [
+            {
+              "type": "CODE_TEXT",
+              "topic": "Chào thế giới"
+            }
+          ]
+        },
+        {
+          "title": "Biến và phép tính",
+          "objective": "Nhập số, tính và in kết quả",
+          "plan": [
+            {
+              "type": "CODE_TEXT",
+              "topic": "Cộng hai số"
+            },
+            {
+              "type": "CODE_TEXT",
+              "topic": "Tính chu vi"
+            }
+          ]
+        },
+        {
+          "title": "Lặp và điều kiện",
+          "objective": "for, if trong Python hoặc JavaScript",
+          "plan": [
+            {
+              "type": "CODE_TEXT",
+              "topic": "In bảng cửu chương"
+            },
+            {
+              "type": "CODE_TEXT",
+              "topic": "Số chẵn hay lẻ"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

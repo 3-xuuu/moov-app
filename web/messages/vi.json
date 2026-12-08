@@ -1463,6 +1463,22 @@
       "ARENA_CHAMPION": {
         "name": "Chiến Thần Đấu Trường",
         "how": "Thắng đủ số trận có điểm hạng trong một mùa Đấu trường"
+      },
+      "CODE_ROBOT": {
+        "name": "Thợ lập trình Robot",
+        "how": "Giải trọn một bài lập trình Robot (về đích và nhặt đủ xu)"
+      },
+      "CODE_STAGE": {
+        "name": "Nhà làm hoạt hình",
+        "how": "Làm đủ tiêu chí của một bài Sân khấu Khối"
+      },
+      "CODE_APP": {
+        "name": "Kỹ sư app",
+        "how": "Làm đủ tiêu chí của một bài Xưởng App"
+      },
+      "CODE_TEXT": {
+        "name": "Lập trình viên chữ",
+        "how": "Qua hết bộ test của một bài lập trình bằng chữ"
       }
     },
     "quests": {

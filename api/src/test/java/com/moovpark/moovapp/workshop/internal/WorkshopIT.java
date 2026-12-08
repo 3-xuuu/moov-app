@@ -218,6 +218,7 @@ class WorkshopIT {
         mvc.perform(post("/api/student/courses/" + course + "/activities/" + app + "/attempts").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"clientAttemptId\":\"" + UUID.randomUUID() + "\",\"answer\":" + answer + "}")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.fraction").value(1.0)).andExpect(jsonPath("$.feedback.checks.length()").value(4)).andExpect(jsonPath("$.feedback.explanation").value("EXPL-APP-secret"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM student_badges WHERE student_id = ? AND center_id = ? AND badge = 'CODE_APP'", Long.class, anna.studentId(), centerA)).isEqualTo(1);
         String partial = "{\"design\":" + DESIGN + ",\"blocks\":[]}";
         mvc.perform(post("/api/student/courses/" + course + "/activities/" + app + "/attempts").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"clientAttemptId\":\"" + UUID.randomUUID() + "\",\"answer\":" + partial + "}")).andExpect(status().isOk())

@@ -199,6 +199,8 @@ class LearningIT {
                 .andExpect(jsonPath("$.feedback.result.stars").value(3)).andExpect(jsonPath("$.feedback.centerRecord").value(3))
                 .andExpect(jsonPath("$.feedback.explanation").value("EXPL-GRID-secret"));
         assertThat(jdbc.queryForObject("SELECT best_blocks FROM activity_records WHERE activity_id = ?", Integer.class, grid)).isEqualTo(3);
+        // Giải trọn lần đầu: huy hiệu cấp lập trình của chặng Robot, một lần (L2).
+        assertThat(codingBadges(anna)).containsExactly("CODE_ROBOT");
 
         // Một lần giải dài hơn (5 khối) không nâng kỷ lục; về đích thiếu xu cũng không ghi kỷ lục.
         String longer = "{\"program\":[{\"id\":\"b1\",\"type\":\"FORWARD\"},{\"id\":\"b2\",\"type\":\"PICK\"},{\"id\":\"b3\",\"type\":\"PICK\"},{\"id\":\"b4\",\"type\":\"FORWARD\"},{\"id\":\"b5\",\"type\":\"FORWARD\"}]}";
@@ -252,8 +254,10 @@ class LearningIT {
                 .andExpect(jsonPath("$.feedback.tests[1].passed").value(false)).andExpect(jsonPath("$.feedback.tests[1].expected").doesNotExist())
                 .andReturn().getResponse().getContentAsString();
         assertThat(half).doesNotContain("HIDDEN-OUT");
+        assertThat(codingBadges(anna)).as("chưa đủ điểm tối đa thì chưa có huy hiệu").doesNotContain("CODE_TEXT");
         submit(anna, "a", courseA, code.toString(), UUID.randomUUID(), "{\"code\":\"x\",\"outputs\":[\"5\",\"HIDDEN-OUT-30\"]}").andExpect(status().isOk())
                 .andExpect(jsonPath("$.fraction").value(1.0)).andExpect(jsonPath("$.correct").value(true));
+        assertThat(codingBadges(anna)).contains("CODE_TEXT");
         // Mã lỗi hay quá giờ ở trình duyệt gửi null.
         submit(anna, "a", courseA, code.toString(), UUID.randomUUID(), "{\"code\":\"x\",\"outputs\":[null,null]}").andExpect(status().isOk()).andExpect(jsonPath("$.fraction").value(0.0));
 
@@ -701,6 +705,12 @@ class LearningIT {
 
     private JsonNode body(ResultActions result) throws Exception {
         return json.readTree(result.andReturn().getResponse().getContentAsString());
+    }
+
+    /** Huy hiệu cấp lập trình (L2) em đã có ở trung tâm A. */
+    private List<String> codingBadges(StudentFixtures.Browser student) {
+        return jdbc.queryForList("SELECT badge FROM student_badges WHERE student_id = ? AND center_id = ? AND badge LIKE 'CODE\\_%' ORDER BY badge", String.class,
+                student.studentId(), centerA);
     }
 
     private long count(String table) {
