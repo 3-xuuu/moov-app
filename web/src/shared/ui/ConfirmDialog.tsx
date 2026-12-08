@@ -22,6 +22,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel,
   pending,
+  confirmDisabled = false,
   error,
   onConfirm,
   onCancel,
@@ -35,6 +36,8 @@ export function ConfirmDialog({
   confirmLabel: string;
   cancelLabel: string;
   pending: boolean;
+  /** Chưa cho xác nhận (ví dụ chưa chọn lý do); nút vẫn hiện. */
+  confirmDisabled?: boolean;
   error?: string | null;
   onConfirm: () => void;
   onCancel: () => void;
@@ -87,7 +90,7 @@ export function ConfirmDialog({
         <Button autoFocus onClick={onCancel} disabled={pending}>
           {cancelLabel}
         </Button>
-        <Button variant="solidDanger" pending={pending} onClick={onConfirm}>
+        <Button variant="solidDanger" pending={pending} disabled={confirmDisabled} onClick={onConfirm}>
           {confirmIcon}
           {confirmLabel}
         </Button>

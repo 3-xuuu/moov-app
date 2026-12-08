@@ -18,6 +18,7 @@ import { useUnreadCount } from './notifications';
 import { useStudentCenters, useStudentProgress, type StudentCenter } from './queries';
 import { CARD, FOCUS } from './styles';
 import { StudentAvatar } from './StudentAvatar';
+import { useShowcaseOpen } from '../showcase/showcase';
 import { clearOffline, confirmSignOut } from '../../offline/sync';
 import { PushCard } from '../../push/PushCard';
 import { disablePush } from '../../push/pushClient';
@@ -49,6 +50,7 @@ export function MeScreen({ center }: { center: { name: string; logoUrl: string |
       <PracticeLink type="writing" />
       <ReferLink />
       <VocabLink />
+      <ShowcaseLink />
       <ParentLink />
       <CentersSection />
       <SettingsSection />
@@ -166,6 +168,23 @@ function VocabLink() {
       <span className="min-w-0 flex-1">
         <span className="block font-display text-base font-bold text-site-ink">{t('vocab')}</span>
         <span className="block text-sm text-site-muted">{t('vocabHint')}</span>
+      </span>
+      <ChevronRightIcon size={20} />
+    </Link>
+  );
+}
+
+/** Phòng trưng bày (Nhóm 10, G2). Ẩn khi trung tâm chưa bật (công tắc `showcase.enabled`). */
+function ShowcaseLink() {
+  const t = useTranslations('student.me');
+  const open = useShowcaseOpen();
+  if (!open) return null;
+  return (
+    <Link href="/showcase" className={`flex items-center gap-3 p-4 ${CARD} ${FOCUS}`}>
+      <img src="/site/icon-star.webp" alt="" width={44} height={44} className="size-11 shrink-0" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-base font-bold text-site-ink">{t('showcase')}</span>
+        <span className="block text-sm text-site-muted">{t('showcaseHint')}</span>
       </span>
       <ChevronRightIcon size={20} />
     </Link>

@@ -244,7 +244,20 @@
     "DOMAIN_OFF": "Tên miền riêng chưa được bật.",
     "DNS_UNAVAILABLE": "Chưa tra được DNS lúc này. Thử lại sau ít phút.",
     "COURSE_WORLD_MISMATCH": "Khoá đang dùng thế giới riêng dựa trên mẫu khác. Chọn \"Cảnh mẫu của Moov\" ở mục Thế giới của trung tâm trước, rồi đổi mẫu.",
-    "COURSE_WORLD_INVALID": "Không dùng được thế giới này cho khoá (chưa xuất bản, đã lưu trữ hoặc dựa trên mẫu khác)."
+    "COURSE_WORLD_INVALID": "Không dùng được thế giới này cho khoá (chưa xuất bản, đã lưu trữ hoặc dựa trên mẫu khác).",
+    "SHOWCASE_OFF": "Phòng trưng bày đang đóng. Em quay lại sau nhé.",
+    "SHOWCASE_NOT_FOUND": "Không tìm thấy tác phẩm này. Có thể nó đã được gỡ.",
+    "SHOWCASE_LIMIT": "Em đã chia sẻ nhiều tác phẩm rồi. Xoá bớt một tác phẩm cũ trước nhé.",
+    "SHOWCASE_TITLE_INVALID": "Tên tác phẩm dài 1 đến 40 chữ, không có số điện thoại, email hay đường link.",
+    "SHOWCASE_PROJECT_INVALID": "Không đọc được dự án này. Em mở bài, lưu lại rồi gửi lại nhé.",
+    "SHOWCASE_OWN_ITEM": "Em không thả cảm xúc hay báo cáo tác phẩm của chính mình.",
+    "SHOWCASE_REASON_INVALID": "Lý do báo cáo chưa đúng. Em chọn lại nhé.",
+    "SHOWCASE_EMOJI_INVALID": "Cảm xúc này không có trong danh sách.",
+    "SHOWCASE_STATUS_INVALID": "Trạng thái này không có.",
+    "SHOWCASE_KIND_INVALID": "Loại tác phẩm này không có.",
+    "PROJECT_NOT_SAVED": "Em hãy làm và lưu dự án trong bài học trước, rồi quay lại chia sẻ nhé.",
+    "APP_TEXT_NOT_ALLOWED": "Chữ trong dự án không được có số điện thoại, email hay đường link. Em sửa rồi gửi lại nhé.",
+    "APP_TOO_MANY_ASSETS": "Dự án dùng quá nhiều ảnh và âm thanh. Em bớt đi nhé."
   },
   "platform": {
     "title": "Moov App",
@@ -1148,7 +1161,9 @@
       "practice_speaking": "Luyện nói",
       "practice_speakingHint": "Đọc to từng câu, Moov AI chấm phát âm",
       "practice_writing": "Luyện viết",
-      "practice_writingHint": "Các đề thi có phần Viết"
+      "practice_writingHint": "Các đề thi có phần Viết",
+      "showcase": "Phòng trưng bày",
+      "showcaseHint": "Xem và chia sẻ tác phẩm của các bạn"
     },
     "map": {
       "path": "Đường học",
@@ -2804,7 +2819,8 @@
       "wallet": "Ví & Thanh toán",
       "writings": "Chấm bài viết",
       "templates": "Mẫu khoá học",
-      "worlds": "Thế giới"
+      "worlds": "Thế giới",
+      "showcase": "Phòng trưng bày"
     },
     "role": {
       "OWNER": "Chủ trung tâm",
@@ -5597,6 +5613,145 @@
           "paidAt": "Thanh toán lúc"
         }
       }
+    }
+  },
+  "showcase": {
+    "stage": {
+      "stage": "Sân khấu",
+      "frameTitle": "Sân khấu khối của tác phẩm",
+      "loading": "Đang mở sân khấu…",
+      "flag": "Cờ xanh: chạy thử",
+      "failed": "Chưa mở được tác phẩm này.",
+      "off": "Phòng trưng bày đang đóng.",
+      "retry": "Thử lại"
+    },
+    "app": {
+      "failed": "Chưa mở được tác phẩm này.",
+      "off": "Phòng trưng bày đang đóng.",
+      "retry": "Thử lại"
+    },
+    "jr": {
+      "title": "Sân khấu Bé",
+      "body": "Em sẽ chơi tác phẩm này trên máy tính bảng hoặc máy tính khi Sân khấu Bé ra mắt. Tạm thời em xem tên và thả cảm xúc cho bạn nhé."
+    },
+    "student": {
+      "title": "Phòng trưng bày",
+      "subtitle": "Xem tác phẩm của các bạn trong trung tâm, thả cảm xúc và chia sẻ dự án của em.",
+      "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập.",
+      "signIn": "Về trang chủ",
+      "share": "Chia sẻ dự án",
+      "submitted": "Đã gửi! Giáo viên sẽ duyệt trước khi các bạn thấy tác phẩm của em.",
+      "tabAll": "Cả phòng",
+      "tabMine": "Của em",
+      "filter": "Lọc theo loại",
+      "kindAll": "Tất cả",
+      "kind": {
+        "STAGE": "Sân khấu Khối",
+        "APP": "Xưởng App",
+        "JR": "Sân khấu Bé"
+      },
+      "loading": "Đang tải…",
+      "empty": "Chưa có tác phẩm nào. Em hãy là người đầu tiên chia sẻ nhé!",
+      "emptyKind": "Chưa có tác phẩm nào ở loại này.",
+      "emptyMine": "Em chưa chia sẻ tác phẩm nào.",
+      "closedTitle": "Phòng trưng bày đang đóng",
+      "closedBody": "Phòng trưng bày tạm nghỉ. Em quay lại sau nhé!",
+      "notFoundTitle": "Không tìm thấy tác phẩm",
+      "notFound": "Tác phẩm này không còn trong phòng trưng bày hoặc đang chờ giáo viên duyệt.",
+      "back": "Về phòng trưng bày",
+      "by": "Của {author}",
+      "mineBadge": "Của em",
+      "play": "Xem và chơi",
+      "pages": "Chuyển trang",
+      "prev": "Trang trước",
+      "next": "Trang sau",
+      "pageOf": "Trang {page}/{pages}",
+      "status": {
+        "PENDING": "Chờ giáo viên duyệt",
+        "APPROVED": "Đang hiện trong phòng",
+        "HIDDEN": "Đang bị ẩn"
+      },
+      "pendingHint": "Giáo viên sẽ xem rồi mới cho các bạn thấy tác phẩm này.",
+      "hiddenHint": "Tác phẩm đang bị ẩn nên các bạn chưa thấy. Em hỏi giáo viên nhé.",
+      "reactions": "Thả cảm xúc",
+      "react": {
+        "LIKE": "Thích",
+        "LOVE": "Yêu thích",
+        "WOW": "Wow",
+        "CLAP": "Vỗ tay",
+        "STAR": "Ngôi sao"
+      },
+      "likes": "{count, plural, =0 {Chưa có cảm xúc} other {# cảm xúc}}",
+      "report": "Báo cáo",
+      "reported": "Đã báo cáo",
+      "reportTitle": "Báo cáo tác phẩm này?",
+      "reportBody": "Giáo viên sẽ xem lại tác phẩm. Em chọn lý do nhé:",
+      "reportConfirm": "Gửi báo cáo",
+      "reason": {
+        "UNKIND": "Chưa tử tế với bạn khác",
+        "CONTACT": "Có số điện thoại hay cách liên lạc",
+        "COPY": "Chép của người khác",
+        "OTHER": "Lý do khác"
+      },
+      "delete": "Xoá",
+      "deleteTitle": "Xoá tác phẩm này?",
+      "deleteBody": "Tác phẩm sẽ bị gỡ khỏi phòng trưng bày. Dự án của em trong bài học vẫn còn nguyên.",
+      "deleteConfirm": "Xoá tác phẩm",
+      "cancel": "Giữ lại",
+      "shareTitle": "Chia sẻ dự án của em",
+      "shareDesc": "Chọn dự án em đã làm. Giáo viên sẽ xem trước khi các bạn trong trung tâm nhìn thấy.",
+      "shareSubmit": "Gửi lên phòng trưng bày",
+      "pick": "Chọn dự án",
+      "noProjects": "Em chưa có bài dự án nào. Em làm một bài Xưởng App, Sân khấu Khối hay Sân khấu Bé rồi quay lại nhé.",
+      "titleLabel": "Tên tác phẩm",
+      "titleHint": "Tối đa {max} chữ. Không ghi số điện thoại, email hay đường link.",
+      "resubmitHint": "Em đã chia sẻ bài này rồi. Gửi lại sẽ thay bản cũ, và giáo viên sẽ duyệt lại.",
+      "needPick": "Em chọn một dự án đã lưu và đặt tên nhé.",
+      "notSaved": "Chưa lưu dự án trong bài học"
+    },
+    "admin": {
+      "title": "Phòng trưng bày",
+      "subtitle": "Duyệt tác phẩm học sinh gửi lên. Các em chỉ hiện bằng biệt danh. Chữ bên trong dự án Sân khấu Khối và Sân khấu Bé hệ thống chưa kiểm được, nên hãy xem trước kỹ rồi mới duyệt.",
+      "statusLabel": "Lọc theo trạng thái",
+      "status": {
+        "PENDING": "Chờ duyệt",
+        "APPROVED": "Đã duyệt",
+        "HIDDEN": "Đã ẩn",
+        "ALL": "Tất cả"
+      },
+      "empty": {
+        "PENDING": "Không có tác phẩm nào chờ duyệt.",
+        "APPROVED": "Chưa có tác phẩm nào được duyệt.",
+        "HIDDEN": "Không có tác phẩm nào bị ẩn.",
+        "ALL": "Chưa có tác phẩm nào."
+      },
+      "kind": {
+        "STAGE": "Sân khấu Khối",
+        "APP": "Xưởng App",
+        "JR": "Sân khấu Bé"
+      },
+      "hiddenReason": {
+        "TEACHER": "Giáo viên ẩn",
+        "REPORTED": "Bị báo cáo"
+      },
+      "reports": "{count, plural, one {# báo cáo} other {# báo cáo}}",
+      "meta": "Của {nickname} · {likes} cảm xúc · gửi {date}",
+      "noNickname": "học sinh chưa đặt biệt danh",
+      "preview": "Xem trước",
+      "approve": "Duyệt",
+      "hide": "Ẩn",
+      "delete": "Xoá",
+      "previewTitle": "Xem trước: {title}",
+      "previewHint": "Xem trước không tính là lượt chơi và không lưu gì. Sân khấu Bé chưa xem trước được trên web.",
+      "close": "Đóng",
+      "deleteTitle": "Xoá tác phẩm này?",
+      "deleteBody": "“{title}” sẽ bị xoá khỏi phòng trưng bày cùng cảm xúc và báo cáo. Dự án của học sinh trong bài học không bị ảnh hưởng.",
+      "deleteConfirm": "Xoá tác phẩm",
+      "cancel": "Giữ lại",
+      "pages": "Chuyển trang",
+      "prev": "Trang trước",
+      "next": "Trang sau",
+      "pageOf": "Trang {page}/{pages}"
     }
   }
 }

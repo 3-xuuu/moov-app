@@ -22,6 +22,7 @@ export function FormDialog({
   submitLabel,
   cancelLabel,
   pending,
+  submitDisabled = false,
   error,
   onSubmit,
   onCancel,
@@ -35,6 +36,8 @@ export function FormDialog({
   submitLabel: string;
   cancelLabel: string;
   pending: boolean;
+  /** Chưa cho gửi (ví dụ chưa chọn gì); nút vẫn hiện. */
+  submitDisabled?: boolean;
   error?: string | null;
   onSubmit: (data: FormData) => void;
   onCancel: () => void;
@@ -100,7 +103,7 @@ export function FormDialog({
           <Button onClick={onCancel} disabled={pending}>
             {cancelLabel}
           </Button>
-          <Button type="submit" variant="primary" pending={pending}>
+          <Button type="submit" variant="primary" pending={pending} disabled={submitDisabled}>
             {submitIcon}
             {submitLabel}
           </Button>

@@ -192,6 +192,30 @@ class ShowcaseIT {
     }
 
     @Test
+    void submittableListsTheProjectActivitiesOfActiveCoursesWithoutClaimingTheLearningDevice() throws Exception {
+        saveApp(anna, 0, DESIGN, CLICK);
+        saveStage(anna, 0, Sb3Fixtures.project(List.of("Mèo"), Map.of())).andExpect(status().isOk());
+        jdbc.update("UPDATE students SET active_device_id = NULL");
+        mvc.perform(get(s("/submittable")).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[?(@.kind == 'APP')].saved").value(true))
+                .andExpect(jsonPath("$[?(@.kind == 'STAGE')].saved").value(true))
+                .andExpect(jsonPath("$[?(@.kind == 'JR')].saved").value(false))
+                .andExpect(jsonPath("$[?(@.kind == 'APP')].activityId").value(app.toString()))
+                .andExpect(jsonPath("$[?(@.kind == 'APP')].title").value("App có nút"))
+                .andExpect(jsonPath("$[0].courseTitle").value("Trưng bày"));
+        // Không giành chỗ "máy đang học" (khác với /api/student/courses).
+        assertThat(jdbc.queryForObject("SELECT active_device_id FROM students WHERE id = ?", UUID.class, anna.studentId())).isNull();
+        // Em khác chưa lưu gì: đủ ba bài nhưng chưa lưu; em chưa có khoá thì bị từ chối như phần còn lại của phòng; bài của khoá khác không lẫn.
+        mvc.perform(get(s("/submittable")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.saved == true)]").isEmpty());
+        mvc.perform(get(s("/submittable")).header("X-Forwarded-Host", host("a")).cookie(eli.cookies())).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ENROLLMENT_EXPIRED"));
+        mvc.perform(get(s("/submittable")).header("X-Forwarded-Host", host("b")).cookie(bea.cookies())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        setting("showcase.enabled", "false");
+        mvc.perform(get(s("/submittable")).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("SHOWCASE_OFF"));
+    }
+
+    @Test
     void textInTheProjectAndInTheTitleCannotCarryContactDetails() throws Exception {
         saveApp(anna, 0, DESIGN.replace("\"Bấm\"", "\"Gọi 0912 345 678\""), CLICK);
         submit(anna, app, "App ổn").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("APP_TEXT_NOT_ALLOWED"));

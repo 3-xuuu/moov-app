@@ -9,7 +9,7 @@ import type { Project } from '../model';
 import { RunnerView } from '../RunnerView';
 import { appIcon, appIconUrl, APP_TOKEN } from './appIcons';
 
-type RunAsset = { id: string; kind: 'IMAGE' | 'AUDIO'; url: string };
+export type RunAsset = { id: string; kind: 'IMAGE' | 'AUDIO'; url: string };
 export type RunView = { visibility: 'SELF' | 'LINK'; name: string; icon: string; version: number; design: Project['design']; blocks: Project['blocks']; assets: RunAsset[] };
 
 type State =
@@ -46,7 +46,7 @@ async function loadView(token: string): Promise<RunView> {
  * Ảnh và âm thanh tải bằng fetch rồi dùng blob URL: một lần mở app tải đủ mọi file (service worker giữ chúng cho app LINK chạy offline), và `RunnerView`
  * chỉ cần `url`. File lỗi thì bỏ riêng file đó (url null: ảnh hiện khung trống, âm thanh im), không làm hỏng cả app.
  */
-async function loadAssets(view: RunView): Promise<Asset[]> {
+export async function loadAssets(view: { assets: RunAsset[] }): Promise<Asset[]> {
   return Promise.all(
     view.assets.map(async (asset): Promise<Asset> => {
       try {

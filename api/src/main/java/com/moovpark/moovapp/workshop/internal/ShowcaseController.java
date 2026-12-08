@@ -62,6 +62,12 @@ class ShowcaseController {
         return service.submit(student.requireId(), centerId(), body.courseId(), body.activityId(), body.title());
     }
 
+    /** Các bài em gửi được (kèm cờ đã lưu dự án). Không qua cổng "máy đang học". */
+    @GetMapping("/submittable")
+    List<ShowcaseService.ShowcaseSubmittable> submittable() {
+        return service.submittable(student.requireId(), centerId());
+    }
+
     /** Mục đã duyệt của trung tâm này. `page` tính từ 0, `size` bị chặn bởi `showcase.page_size_max`. Không có bản chụp dự án. */
     @GetMapping("/items")
     ShowcaseService.ShowcaseItemPage list(@RequestParam(required = false) String kind, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "0") int size) {

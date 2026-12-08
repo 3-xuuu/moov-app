@@ -46,6 +46,12 @@ class WorkshopStore {
         this.json = json;
     }
 
+    /** Bài em đã lưu dự án ở trung tâm này (một câu SELECT, không đọc nội dung dự án). */
+    java.util.Set<UUID> savedActivities(UUID studentId, UUID centerId) {
+        return new java.util.HashSet<>(jdbc.sql("SELECT activity_id FROM app_projects WHERE student_id = :student AND center_id = :center")
+                .param("student", studentId).param("center", centerId).query(UUID.class).list());
+    }
+
     Optional<Project> find(UUID studentId, UUID centerId, UUID activityId) {
         return jdbc.sql("SELECT design::text AS design, blocks::text AS blocks, version, updated_at FROM app_projects WHERE student_id = :student AND center_id = :center AND activity_id = :activity")
                 .param("student", studentId).param("center", centerId).param("activity", activityId)

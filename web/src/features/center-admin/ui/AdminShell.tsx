@@ -11,7 +11,7 @@ import { useOrigin } from '@/shared/useOrigin';
 import { AppShell } from '@/shared/ui/AppShell';
 import { CenterAvatar } from '@/shared/ui/CenterAvatar';
 import { LocaleSelect } from '@/shared/ui/LocaleSelect';
-import { BookIcon, BrushIcon, ChevronDownIcon, GlobeIcon, HomeIcon, ImageIcon, LibraryIcon, ListIcon, StudentIcon, TicketIcon, UsersIcon, WalletIcon } from '@/shared/ui/icons';
+import { BookIcon, BrushIcon, ChevronDownIcon, GlobeIcon, HomeIcon, ImageIcon, LibraryIcon, ListIcon, StageIcon, StudentIcon, TicketIcon, UsersIcon, WalletIcon } from '@/shared/ui/icons';
 import { useAdminSession, type CenterRole } from './AdminContext';
 import { useIssueOptions } from './issueOptions';
 
@@ -19,7 +19,7 @@ import { useIssueOptions } from './issueOptions';
 /** `centersOnly`: không hiện ở trung tâm MOOV (mẫu khoá học do Moov admin soạn ở khu Moov admin, trung tâm MOOV không dùng mẫu). */
 type NavItem = {
   href: string;
-  label: 'overview' | 'courses' | 'templates' | 'media' | 'codes' | 'students' | 'writings' | 'teachers' | 'wallet' | 'branding' | 'directory' | 'worlds';
+  label: 'overview' | 'courses' | 'templates' | 'media' | 'codes' | 'students' | 'writings' | 'teachers' | 'wallet' | 'branding' | 'directory' | 'worlds' | 'showcase';
   icon: () => ReactNode;
   minRole: CenterRole;
   centersOnly?: boolean;
@@ -32,6 +32,7 @@ const NAV: NavItem[] = [
   { href: '/admin/worlds', label: 'worlds', icon: GlobeIcon, minRole: 'TEACHER', centersOnly: true },
   { href: '/admin/codes', label: 'codes', icon: TicketIcon, minRole: 'TEACHER' },
   { href: '/admin/students', label: 'students', icon: StudentIcon, minRole: 'TEACHER', centersOnly: true },
+  { href: '/admin/showcase', label: 'showcase', icon: StageIcon, minRole: 'TEACHER' },
   { href: '/admin/exam-writings', label: 'writings', icon: ListIcon, minRole: 'TEACHER', centersOnly: true },
   { href: '/admin/teachers', label: 'teachers', icon: UsersIcon, minRole: 'OWNER' },
   // Trung tâm MOOV không dùng credit (api 404 WALLET_NOT_FOUND).

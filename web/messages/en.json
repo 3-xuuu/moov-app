@@ -244,7 +244,20 @@
     "DOMAIN_OFF": "Custom domains are not enabled.",
     "DNS_UNAVAILABLE": "DNS could not be looked up right now. Try again in a few minutes.",
     "COURSE_WORLD_MISMATCH": "The course uses a center world based on a different template. Choose \"Moov template scenes\" under Center world first, then change the template.",
-    "COURSE_WORLD_INVALID": "This world can't be used for the course (not published, archived or based on another template)."
+    "COURSE_WORLD_INVALID": "This world can't be used for the course (not published, archived or based on another template).",
+    "SHOWCASE_OFF": "The showcase is closed right now. Come back later.",
+    "SHOWCASE_NOT_FOUND": "We can't find this work. It may have been taken down.",
+    "SHOWCASE_LIMIT": "You have shared a lot of works already. Delete an old one first.",
+    "SHOWCASE_TITLE_INVALID": "The title is 1 to 40 characters and can't have a phone number, email or link.",
+    "SHOWCASE_PROJECT_INVALID": "We can't read this project. Open the lesson, save it and try again.",
+    "SHOWCASE_OWN_ITEM": "You can't react to or report your own work.",
+    "SHOWCASE_REASON_INVALID": "That report reason isn't right. Pick again.",
+    "SHOWCASE_EMOJI_INVALID": "That reaction isn't in the list.",
+    "SHOWCASE_STATUS_INVALID": "That status doesn't exist.",
+    "SHOWCASE_KIND_INVALID": "That kind of work doesn't exist.",
+    "PROJECT_NOT_SAVED": "Make and save the project in the lesson first, then come back to share it.",
+    "APP_TEXT_NOT_ALLOWED": "Text in the project can't have a phone number, email or link. Fix it and share again.",
+    "APP_TOO_MANY_ASSETS": "The project uses too many images and sounds. Remove a few."
   },
   "platform": {
     "title": "Moov App",
@@ -1148,7 +1161,9 @@
       "practice_speaking": "Speaking practice",
       "practice_speakingHint": "Read aloud and Moov AI scores your pronunciation",
       "practice_writing": "Writing practice",
-      "practice_writingHint": "Exams with a Writing section"
+      "practice_writingHint": "Exams with a Writing section",
+      "showcase": "Showcase",
+      "showcaseHint": "See and share what friends made"
     },
     "map": {
       "path": "Learning path",
@@ -2804,7 +2819,8 @@
       "wallet": "Wallet & billing",
       "writings": "Grade writing",
       "templates": "Course templates",
-      "worlds": "Worlds"
+      "worlds": "Worlds",
+      "showcase": "Showcase"
     },
     "role": {
       "OWNER": "Owner",
@@ -5597,6 +5613,145 @@
           "paidAt": "Paid at"
         }
       }
+    }
+  },
+  "showcase": {
+    "stage": {
+      "stage": "Stage",
+      "frameTitle": "The work's block stage",
+      "loading": "Opening the stage…",
+      "flag": "Green flag: run",
+      "failed": "We couldn't open this work.",
+      "off": "The showcase is closed.",
+      "retry": "Try again"
+    },
+    "app": {
+      "failed": "We couldn't open this work.",
+      "off": "The showcase is closed.",
+      "retry": "Try again"
+    },
+    "jr": {
+      "title": "Stage Jr",
+      "body": "You will be able to play this work on a tablet or computer when Stage Jr launches. For now, see its name and send a reaction."
+    },
+    "student": {
+      "title": "Showcase",
+      "subtitle": "See what your friends at the center made, send reactions and share your own projects.",
+      "signedOut": "You're not signed in. Go to the home page to sign in.",
+      "signIn": "Go to home",
+      "share": "Share a project",
+      "submitted": "Sent! Your teacher will check it before friends can see your work.",
+      "tabAll": "Everyone",
+      "tabMine": "Mine",
+      "filter": "Filter by kind",
+      "kindAll": "All",
+      "kind": {
+        "STAGE": "Block Stage",
+        "APP": "App Workshop",
+        "JR": "Stage Jr"
+      },
+      "loading": "Loading…",
+      "empty": "No works yet. Be the first to share!",
+      "emptyKind": "No works of this kind yet.",
+      "emptyMine": "You haven't shared any work yet.",
+      "closedTitle": "The showcase is closed",
+      "closedBody": "The showcase is taking a break. Come back later!",
+      "notFoundTitle": "Work not found",
+      "notFound": "This work is no longer in the showcase, or it's waiting for the teacher to check it.",
+      "back": "Back to the showcase",
+      "by": "By {author}",
+      "mineBadge": "Mine",
+      "play": "View and play",
+      "pages": "Change page",
+      "prev": "Previous page",
+      "next": "Next page",
+      "pageOf": "Page {page} of {pages}",
+      "status": {
+        "PENDING": "Waiting for the teacher",
+        "APPROVED": "Showing in the room",
+        "HIDDEN": "Hidden"
+      },
+      "pendingHint": "Your teacher will look first, then friends can see this work.",
+      "hiddenHint": "This work is hidden, so friends can't see it. Ask your teacher.",
+      "reactions": "Send a reaction",
+      "react": {
+        "LIKE": "Like",
+        "LOVE": "Love",
+        "WOW": "Wow",
+        "CLAP": "Clap",
+        "STAR": "Star"
+      },
+      "likes": "{count, plural, =0 {No reactions yet} one {# reaction} other {# reactions}}",
+      "report": "Report",
+      "reported": "Reported",
+      "reportTitle": "Report this work?",
+      "reportBody": "Your teacher will take another look. Pick a reason:",
+      "reportConfirm": "Send report",
+      "reason": {
+        "UNKIND": "Not kind to others",
+        "CONTACT": "Has a phone number or contact",
+        "COPY": "Copied from someone",
+        "OTHER": "Another reason"
+      },
+      "delete": "Delete",
+      "deleteTitle": "Delete this work?",
+      "deleteBody": "The work will be taken out of the showcase. Your project in the lesson stays as it is.",
+      "deleteConfirm": "Delete work",
+      "cancel": "Keep it",
+      "shareTitle": "Share your project",
+      "shareDesc": "Pick a project you made. Your teacher will check it before friends at the center can see it.",
+      "shareSubmit": "Send to the showcase",
+      "pick": "Pick a project",
+      "noProjects": "You have no project lessons yet. Make an App Workshop, Block Stage or Stage Jr lesson, then come back.",
+      "titleLabel": "Title of your work",
+      "titleHint": "Up to {max} characters. No phone number, email or link.",
+      "resubmitHint": "You already shared this lesson. Sending again replaces the old one and your teacher checks it again.",
+      "needPick": "Pick a saved project and give it a title.",
+      "notSaved": "Not saved in the lesson yet"
+    },
+    "admin": {
+      "title": "Showcase",
+      "subtitle": "Review the works students send. Students only show as nicknames. Text inside Block Stage and Stage Jr projects can't be checked by the system, so preview carefully before approving.",
+      "statusLabel": "Filter by status",
+      "status": {
+        "PENDING": "Waiting",
+        "APPROVED": "Approved",
+        "HIDDEN": "Hidden",
+        "ALL": "All"
+      },
+      "empty": {
+        "PENDING": "No works are waiting for review.",
+        "APPROVED": "No works have been approved yet.",
+        "HIDDEN": "No works are hidden.",
+        "ALL": "No works yet."
+      },
+      "kind": {
+        "STAGE": "Block Stage",
+        "APP": "App Workshop",
+        "JR": "Stage Jr"
+      },
+      "hiddenReason": {
+        "TEACHER": "Hidden by teacher",
+        "REPORTED": "Reported"
+      },
+      "reports": "{count, plural, one {# report} other {# reports}}",
+      "meta": "By {nickname} · {likes} reactions · sent {date}",
+      "noNickname": "a student without a nickname",
+      "preview": "Preview",
+      "approve": "Approve",
+      "hide": "Hide",
+      "delete": "Delete",
+      "previewTitle": "Preview: {title}",
+      "previewHint": "A preview isn't a play and saves nothing. Stage Jr can't be previewed on the web yet.",
+      "close": "Close",
+      "deleteTitle": "Delete this work?",
+      "deleteBody": "“{title}” will be removed from the showcase with its reactions and reports. The student's project in the lesson isn't affected.",
+      "deleteConfirm": "Delete work",
+      "cancel": "Keep it",
+      "pages": "Change page",
+      "prev": "Previous page",
+      "next": "Next page",
+      "pageOf": "Page {page} of {pages}"
     }
   }
 }

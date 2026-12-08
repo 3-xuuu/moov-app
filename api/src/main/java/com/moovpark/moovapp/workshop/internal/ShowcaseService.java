@@ -82,6 +82,10 @@ class ShowcaseService {
     record ShowcaseAdminPage(List<ShowcaseAdminEntry> items, int page, int size, long total) {
     }
 
+    /** Một bài em có thể gửi lên phòng trưng bày. {@code saved}: em đã lưu dự án của bài (chưa lưu thì gửi sẽ bị 409 {@code PROJECT_NOT_SAVED}). */
+    record ShowcaseSubmittable(UUID courseId, String courseTitle, UUID activityId, String title, String kind, boolean saved) {
+    }
+
     /** File STAGE hay JR để phát, kèm tên tải do server đặt. Người gọi PHẢI đóng luồng. */
     record ShowcaseFile(StageProjectService.ProjectFile file, String filename) {
     }
@@ -260,6 +264,54 @@ class ShowcaseService {
             throw limit();
         }
         return submitted.get();
+    }
+
+    /**
+     * Các bài em gửi được: bài Xưởng App, Sân khấu Khối, Sân khấu Bé (trừ bài thi) ở các khoá CÒN HẠN của em, kèm cờ đã lưu dự án. Cổng như mọi endpoint của phòng (công tắc, khoá còn hạn), KHÔNG qua cổng
+     * "máy đang học": màn "Chia sẻ dự án" mở không được giành chỗ học của máy khác (khác với {@code /api/student/courses}). Tên bài và khoá theo ngôn ngữ em đã chọn cho khoá đó.
+     */
+    List<ShowcaseSubmittable> submittable(UUID studentId, UUID centerId) {
+        studentGate(studentId, centerId);
+        Instant now = Instant.now();
+        Map<UUID, StudentEnrollments.Entitlement> active = new java.util.LinkedHashMap<>();
+        for (StudentEnrollments.Entitlement e : enrollments.list(studentId, centerId)) {
+            if (e.activeAt(now)) {
+                active.putIfAbsent(e.courseId(), e);
+            }
+        }
+        Map<UUID, PublishedCourses.Outline> outlines = published.outlines(centerId, active.keySet(), course -> languages.of(centerId, studentId, course, active.get(course).language()));
+        java.util.Set<UUID> savedApps = workshopStore.savedActivities(studentId, centerId);
+        java.util.Set<UUID> savedStages = stageStore.savedActivities(studentId, centerId);
+        java.util.Set<UUID> savedJrs = jrStore.savedActivities(studentId, centerId);
+        List<ShowcaseSubmittable> out = new ArrayList<>();
+        for (Map.Entry<UUID, PublishedCourses.Outline> entry : outlines.entrySet()) {
+            PublishedCourses.Outline outline = entry.getValue();
+            for (PublishedCourses.ModuleOutline module : outline.modules()) {
+                for (PublishedCourses.LessonOutline lesson : module.lessons()) {
+                    if ("EXAM".equals(lesson.kind())) {
+                        continue;
+                    }
+                    for (PublishedCourses.ActivityOutline activity : lesson.activities()) {
+                        String kind = switch (activity.type()) {
+                            case "APP_BUILDER" -> "APP";
+                            case "BLOCK_STAGE" -> "STAGE";
+                            case "BLOCK_JR" -> "JR";
+                            default -> null;
+                        };
+                        if (kind == null) {
+                            continue;
+                        }
+                        boolean saved = switch (kind) {
+                            case "APP" -> savedApps.contains(activity.id());
+                            case "STAGE" -> savedStages.contains(activity.id());
+                            default -> savedJrs.contains(activity.id());
+                        };
+                        out.add(new ShowcaseSubmittable(entry.getKey(), outline.title(), activity.id(), activity.title(), kind, saved));
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     // ── Em xem ───────────────────────────────────────────────────────────────
