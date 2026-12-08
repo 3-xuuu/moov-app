@@ -244,7 +244,7 @@ public sealed interface ActivityContent {
                       @Size(max = 1000) String explanation) implements ActivityContent {
 
         /** @param requiredComponents loại thành phần bắt buộc ({@code Button}); @param requiredEvents sự kiện bắt buộc ({@code Button.Click}); @param minBlocks số khối tối thiểu (0 là không đòi) */
-        public record Rubric(@Size(max = 9) List<@NotBlank @Pattern(regexp = "[A-Za-z]{1,30}") String> requiredComponents,
+        public record Rubric(@Size(max = 20) List<@NotBlank @Pattern(regexp = "[A-Za-z]{1,30}") String> requiredComponents,
                              @Size(max = 10) List<@NotBlank @Pattern(regexp = "[A-Za-z]{1,30}\\.[A-Za-z]{1,30}") String> requiredEvents,
                              @Min(0) @Max(AppProjects.MAX_BLOCKS) int minBlocks) {
         }

@@ -28,7 +28,7 @@ export function useWorkshopLabels(): BlockLabels {
   return useMemo(
     () =>
       Object.fromEntries(
-        ['when', 'do', 'declare', 'declareTo', 'set', 'to', 'call', 'if', 'then', 'else', 'repeat', 'times', 'while', 'listAdd', 'listTo', 'true', 'false', 'remainder', 'and', 'or', 'not', 'textLength', 'listLength', 'join', 'random', 'randomTo', 'listCreate', 'listGet', 'listOf', 'openScreen', 'closeScreen', 'procDef', 'procParams', 'procCall', 'catProc', 'catControl', 'catLogic', 'catMath', 'catText', 'catList', 'catVar', 'catComponents'].map((key) => [key, t(key)]),
+        ['when', 'do', 'declare', 'declareTo', 'set', 'to', 'call', 'if', 'then', 'else', 'repeat', 'times', 'while', 'listAdd', 'listTo', 'true', 'false', 'remainder', 'and', 'or', 'not', 'textLength', 'listLength', 'join', 'random', 'randomTo', 'listCreate', 'listGet', 'dbGet', 'dbFallback', 'dbIn', 'listOf', 'openScreen', 'closeScreen', 'procDef', 'procParams', 'procCall', 'catProc', 'catControl', 'catLogic', 'catMath', 'catText', 'catList', 'catVar', 'catComponents'].map((key) => [key, t(key)]),
       ),
     [t],
   );
@@ -302,7 +302,7 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
           />
           </div>
         ) : null}
-        {tab === 'run' ? <RunnerView project={project} assets={activity.assets} /> : null}
+        {tab === 'run' ? <RunnerView project={project} assets={activity.assets} storage={online ? `project:${courseId}:${activityId}` : undefined} /> : null}
       </div>
 
       {online && !done ? (

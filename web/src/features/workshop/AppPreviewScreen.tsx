@@ -108,7 +108,7 @@ export function AppPreviewScreen() {
         {status === 'ended' ? <span className="text-negative">{t('ended')}</span> : null}
         {snapshot && status === 'waiting' ? <span className="text-positive">{t('live')}</span> : null}
       </div>
-      {snapshot && project ? <RunnerView project={project} assets={assets} restartKey={snapshot.version} /> : null}
+      {snapshot && project ? <RunnerView project={project} assets={assets} restartKey={snapshot.version} storage={`project:${snapshot.courseId}:${snapshot.activityId}`} /> : null}
     </div>
   );
 }

@@ -58,9 +58,9 @@ public final class AppProjects {
 
     /** Loại thành phần của màn hình. {@code CONTAINERS} chứa được thành phần khác; {@code HIDDEN} không hiện trên màn hình (chỉ ở gốc). */
     public static final Set<String> TYPES = Set.of("Button", "Label", "Image", "TextBox", "HorizontalArrangement", "VerticalArrangement", "Sound", "Timer", "ShakeSensor",
-            "Slider", "CheckBox", "Notifier", "TextToSpeech");
+            "Slider", "CheckBox", "Notifier", "TextToSpeech", "TinyDB");
     static final Set<String> CONTAINERS = Set.of("HorizontalArrangement", "VerticalArrangement");
-    static final Set<String> HIDDEN = Set.of("Sound", "Timer", "ShakeSensor", "Notifier", "TextToSpeech");
+    static final Set<String> HIDDEN = Set.of("Sound", "Timer", "ShakeSensor", "Notifier", "TextToSpeech", "TinyDB");
 
     private enum Kind {TEXT, HINT, BOOL, INT, COLOR, IMAGE, AUDIO}
 
@@ -86,7 +86,8 @@ public final class AppProjects {
             Map.entry("CheckBox", Map.of("Text", text(true), "Checked", new Prop(Kind.BOOL, 0, 0, true))),
             // Thành phần ẩn không có thuộc tính để chỉnh. Notifier.Choice chỉ có khi chạy (đọc trong AfterChoosing), không lưu trong thiết kế.
             Map.entry("Notifier", Map.of("Choice", new Prop(Kind.TEXT, 0, MAX_TEXT, false))),
-            Map.entry("TextToSpeech", Map.<String, Prop>of()));
+            Map.entry("TextToSpeech", Map.<String, Prop>of()),
+            Map.entry("TinyDB", Map.<String, Prop>of()));
 
     /** Thuộc tính chỉ có khi chạy (khối đọc được): không được lưu trong thiết kế, nếu không chữ trong đó lọt qua phép quét liên hệ (`AppTexts` chỉ quét `Text`, `Hint`). */
     private static final Set<String> RUNTIME_ONLY = Set.of("Notifier.Choice");
@@ -96,7 +97,9 @@ public final class AppProjects {
             "TextBox", Set.of("TextChanged"), "Slider", Set.of("ValueChanged"), "CheckBox", Set.of("Changed"), "Notifier", Set.of("AfterChoosing"));
     /** Phương thức của từng loại thành phần, kèm SỐ ĐỐI SỐ (đúng số này, không hơn không kém). */
     static final Map<String, Map<String, Integer>> METHODS = Map.of("Sound", Map.of("Play", 0, "Stop", 0),
-            "Notifier", Map.of("ShowAlert", 1, "ShowChooseDialog", 3), "TextToSpeech", Map.of("Speak", 1, "Stop", 0));
+            "Notifier", Map.of("ShowAlert", 1, "ShowChooseDialog", 3), "TextToSpeech", Map.of("Speak", 1, "Stop", 0),
+            // TinyDB: lưu khoá-giá trị ở máy em (localStorage). Đọc bằng khối giá trị `db_get`, không phải phương thức.
+            "TinyDB", Map.of("StoreValue", 2, "ClearTag", 1, "ClearAll", 0));
     static final String SCREEN = "Screen1";
 
     private static final Set<String> MATH = Set.of("+", "-", "*", "/", "%");
@@ -577,6 +580,15 @@ public final class AppProjects {
             case "list_get" -> {
                 out.put("name", variable(node, ctx));
                 out.set("index", expr(node.get("index"), ctx, depth + 1));
+            }
+            case "db_get" -> {
+                String component = str(node, "component");
+                if (component == null || !"TinyDB".equals(ctx.types.get(component))) {
+                    throw new Invalid("khối đọc dữ liệu cần một thành phần TinyDB: " + component);
+                }
+                out.put("component", component);
+                out.set("tag", expr(node.get("tag"), ctx, depth + 1));
+                out.set("fallback", expr(node.get("fallback"), ctx, depth + 1));
             }
             default -> throw new Invalid("loại khối giá trị không có: " + type);
         }

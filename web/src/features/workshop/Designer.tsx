@@ -159,6 +159,7 @@ export function Designer({ project, onChange, assets, selected, onSelect, picked
               />
               {renameError ? <span role="alert" className="text-xs text-negative">{t('nameInvalid')}</span> : null}
             </label>
+            {current.type === 'TinyDB' ? <p className="text-xs text-muted">{t('tinyDbNote')}</p> : null}
             {COMPONENT_DEFS[current.type].props.filter((def) => !def.runtime).map((def) => (
               <PropField key={def.name} component={current} def={def} assets={assets} onChange={(value) => setProp(current, def, value)} />
             ))}

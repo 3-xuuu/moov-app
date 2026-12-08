@@ -1,5 +1,6 @@
 'use client';
 
+import { clearProjectData } from '@/features/workshop/tinyDb';
 import { useSyncExternalStore } from 'react';
 import { ApiError, api } from '@/shared/api/http';
 import { clearAll, deleteAttempt, listAttempts, putAttempt, host, type PendingAttempt } from './store';
@@ -50,6 +51,7 @@ export async function clearOffline(): Promise<void> {
   retryTimers.clear();
   retryDelay.clear();
   await clearAll();
+  clearProjectData();
   setPending(0);
 }
 

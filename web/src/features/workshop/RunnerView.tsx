@@ -6,6 +6,7 @@ import type { Asset } from './Designer';
 import { AppRuntime } from './interpreter';
 import { screenDesign, screenOf, type Project } from './model';
 import { ScreenPreview } from './ScreenPreview';
+import { TinyDb, localBackend } from './tinyDb';
 
 /**
  * Chạy dự án (U20): dựng `AppRuntime` từ dự án, vẽ màn hình với trạng thái sống, nối bấm nút, gõ chữ, hẹn giờ, âm thanh và cảm biến lắc. Dự án hay `restartKey` đổi thì chạy lại
@@ -17,7 +18,8 @@ import { ScreenPreview } from './ScreenPreview';
 const MAX_DIALOGS = 5;
 let dialogSeq = 0;
 
-export function RunnerView({ project, assets, restartKey = 0 }: { project: Project; assets: Asset[]; restartKey?: number }) {
+/** `storage`: ngăn TinyDB trong `localStorage` (xem `tinyDb.ts`); không có thì dữ liệu chỉ nằm trong bộ nhớ của lần chạy này (Studio). */
+export function RunnerView({ project, assets, restartKey = 0, storage }: { project: Project; assets: Asset[]; restartKey?: number; storage?: string }) {
   const t = useTranslations('student.learn.appBuilder');
   const locale = useLocale();
   const [, rerender] = useReducer((n: number) => n + 1, 0);
@@ -76,6 +78,7 @@ export function RunnerView({ project, assets, restartKey = 0 }: { project: Proje
         synth.speak(utterance);
       },
       stopSpeaking: () => window.speechSynthesis?.cancel(),
+      data: storage ? new TinyDb(localBackend(storage)) : undefined,
       },
       new Set(assets.map((asset) => asset.id)),
     );
@@ -130,7 +133,7 @@ export function RunnerView({ project, assets, restartKey = 0 }: { project: Proje
     };
     // `urls` đổi theo `assets` mỗi lần render nhưng dự án mới là thứ khởi động lại bộ chạy.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [project, restartKey, run]);
+  }, [project, restartKey, run, storage]);
 
   const enableMotion = useCallback(async () => {
     const motion = DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> };

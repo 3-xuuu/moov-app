@@ -1,4 +1,5 @@
 import { COMPONENT_DEFS, SCREEN, clampSlider, screensOf, typeOf, type Expr, type Project, type PropValue, type Stmt } from './model';
+import { TinyDb, memoryBackend } from './tinyDb';
 
 /**
  * Bộ chạy dự án Xưởng App (B28, U20), thuần TypeScript: duyệt cây lệnh của `blocks` trên trạng thái thuộc tính của thành phần. KHÔNG có `eval`, `Function` hay gọi mạng:
@@ -34,6 +35,8 @@ export type Host = {
   /** Đọc to bằng TextToSpeech (máy không hỗ trợ thì host báo lỗi qua `onError`). */
   speak: (text: string) => void;
   stopSpeaking: () => void;
+  /** Kho của TinyDB (xem `tinyDb.ts`). Thiếu thì mỗi lần chạy có kho riêng trong bộ nhớ (Studio, test). */
+  data?: TinyDb;
 };
 
 export class AppRuntime {
@@ -261,9 +264,26 @@ export class AppRuntime {
       case 'TextToSpeech.Stop':
         this.host.stopSpeaking();
         break;
+      case 'TinyDB.StoreValue':
+        this.report(this.data.set(component, text(0), args[1]));
+        break;
+      case 'TinyDB.ClearTag':
+        this.report(this.data.remove(component, text(0)));
+        break;
+      case 'TinyDB.ClearAll':
+        this.report(this.data.clear(component));
+        break;
       default:
         throw new RuntimeError(`Không gọi được ${component}.${method}.`);
     }
+  }
+
+  private get data(): TinyDb {
+    return (this.host.data ??= new TinyDb(memoryBackend()));
+  }
+
+  private report(error: string | null) {
+    if (error) throw new RuntimeError(error);
   }
 
   private callProc(name: string, args: Value[]) {
@@ -370,6 +390,12 @@ export class AppRuntime {
         const index = Math.floor(toNumber(this.eval(expr.index)));
         if (!Array.isArray(list) || index < 1 || index > list.length) throw new RuntimeError(`Không có phần tử ${index} trong "${expr.name}".`);
         return list[index - 1];
+      }
+      case 'db_get': {
+        if (typeOf(this.project.design, expr.component) !== 'TinyDB') throw new RuntimeError(`${expr.component} không phải TinyDB.`);
+        const tag = display(this.eval(expr.tag));
+        const fallback = this.eval(expr.fallback);
+        return this.data.get(expr.component, tag) ?? fallback;
       }
       default:
         throw new RuntimeError('Khối không hỗ trợ.');

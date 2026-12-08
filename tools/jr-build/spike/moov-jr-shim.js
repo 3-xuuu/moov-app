@@ -48,7 +48,7 @@
         usershapes: ['id', 'ctime', 'md5', 'altmd5', 'version', 'scale', 'ext', 'name', 'width', 'height'],
         userbkgs: ['id', 'ctime', 'md5', 'altmd5', 'version', 'ext', 'width', 'height']
     };
-    var state = { tables: { projects: [], usershapes: [], userbkgs: [] }, seq: { projects: 0, usershapes: 0, userbkgs: 0 }, files: {} };
+    var state = { tables: { projects: [], usershapes: [], userbkgs: [] }, seq: { projects: 0, usershapes: 0, userbkgs: 0 }, files: Object.create(null) };
     var cfg = { persist: null };
     var timer = null;
 
@@ -290,7 +290,8 @@
                     var max = state.tables[t].reduce(function (m, r) { return Math.max(m, Number(r && r.id) || 0); }, 0);
                     state.seq[t] = Math.max(Number(seq[t]) || 0, max);
                 });
-                state.files = saved.files && typeof saved.files === 'object' ? saved.files : {};
+                // Không có prototype: tên như `constructor` hay `toString` không tra ra thuộc tính của Object.
+                state.files = Object.assign(Object.create(null), saved.files && typeof saved.files === 'object' ? saved.files : {});
                 if (saved.cookies && typeof saved.cookies === 'object') state.cookies = saved.cookies;
             }
             cfg.persist = persist || null;

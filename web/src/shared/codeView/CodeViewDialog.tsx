@@ -24,6 +24,7 @@ export function CodeViewDialog({ title, sources, onClose }: { title: string; sou
   const titleId = useId();
   const [language, setLanguage] = useState<CodeLanguage>('javascript');
   const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef<number | undefined>(undefined);
   const code = sources[language];
   const tokens = useMemo(() => tokenize(code, language), [code, language]);
 
@@ -32,13 +33,15 @@ export function CodeViewDialog({ title, sources, onClose }: { title: string; sou
     // Gỡ phần tử khỏi DOM đã đủ để đóng hộp.
     const element = dialog.current;
     if (element && !element.open) element.showModal();
+    return () => window.clearTimeout(copiedTimer.current);
   }, []);
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
+      window.clearTimeout(copiedTimer.current);
+      copiedTimer.current = window.setTimeout(() => setCopied(false), 1500);
     } catch {
       // Không chép được (trình duyệt chặn): em vẫn bôi đen chọn tay được.
     }

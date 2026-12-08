@@ -7,7 +7,7 @@ import { COMPONENT_DEFS, MAX_PARAMS, eventTargets, eventsFor, screensOf, typeOf,
  *
  * Danh sách thành phần của thiết kế đổi thì ô chọn (thành phần, sự kiện, thuộc tính, biến) đổi theo: các hàm tạo lựa chọn đọc `design` hiện tại qua {@link setDesign}.
  * Khối cấp cao là `ws_event` (trình xử lý), `ws_declare` (biến toàn cục) và `ws_proc_def` (thủ tục); khối rời khác không chạy và bị đếm là "khối rời".
- * Lệnh gọi phương thức có số ô đối số cố định theo phương thức: `ws_call` (không đối số), `ws_call_1`, `ws_call_3`.
+ * Lệnh gọi phương thức có số ô đối số cố định theo phương thức: `ws_call` (không đối số), `ws_call_1`, `ws_call_2`, `ws_call_3`.
  */
 export type BlockLabels = Record<string, string>;
 
@@ -39,8 +39,9 @@ const options = (items: string[]): [string, string][] => (items.length > 0 ? ite
 const eventComponents = () => options([...screensOf(design), ...design.components.filter((c) => COMPONENT_DEFS[c.type].events.length > 0).map((c) => c.id)]);
 const screenNames = () => options(screensOf(design));
 const allComponents = () => options(design.components.map((c) => c.id));
+const tinyDbs = () => options(design.components.filter((c) => c.type === 'TinyDB').map((c) => c.id));
 /** Số đối số của các lệnh gọi có khối riêng (mỗi số là một loại khối `ws_call`, `ws_call_<n>`). */
-const CALL_ARITIES = [0, 1, 3];
+const CALL_ARITIES = [0, 1, 2, 3];
 const callType = (arity: number) => (arity === 0 ? 'ws_call' : `ws_call_${arity}`);
 const methodsWithArity = (type: keyof typeof COMPONENT_DEFS, arity: number) => Object.entries(COMPONENT_DEFS[type].methods).filter(([, n]) => n === arity).map(([name]) => name);
 const callComponents = (arity: number) => () => options(design.components.filter((c) => methodsWithArity(c.type, arity).length > 0).map((c) => c.id));
@@ -293,6 +294,13 @@ export function registerWorkshopBlocks(L: BlockLabels) {
     this.appendValueInput('I2');
     this.setInputsInline(true);
   });
+  define('ws_db_get', function () {
+    value(this, 'ws_component');
+    this.appendValueInput('TAG').appendField(L.dbGet);
+    this.appendValueInput('FALLBACK').appendField(L.dbFallback);
+    this.appendDummyInput().appendField(L.dbIn).appendField(new Blockly.FieldDropdown(tinyDbs as unknown as () => [string, string][]), 'COMPONENT');
+    this.setInputsInline(true);
+  });
   define('ws_list_get', function () {
     value(this, 'ws_list');
     this.appendValueInput('INDEX').appendField(L.listGet);
@@ -318,6 +326,8 @@ export function toolboxFor(current: Design, L: BlockLabels) {
     }
     return items;
   });
+  // Khối ĐỌC dữ liệu đã lưu (ghi là các lệnh StoreValue... ở trên): chỉ hiện khi dự án có TinyDB.
+  const dbItems = current.components.some((c) => c.type === 'TinyDB') ? [block('ws_db_get', { COMPONENT: current.components.find((c) => c.type === 'TinyDB')!.id }, { TAG: shadow('ws_text', { VALUE: '' }), FALLBACK: shadow('ws_text', { VALUE: '' }) })] : [];
   const firstEvent = eventTargets(current);
   return {
     kind: 'categoryToolbox',
@@ -329,7 +339,7 @@ export function toolboxFor(current: Design, L: BlockLabels) {
       { kind: 'category', name: L.catList, categorystyle: 'ws_list', contents: [block('ws_list_create'), block('ws_list_get', undefined, { INDEX: shadow('ws_num', { VALUE: 1 }) }), block('ws_list_length'), block('ws_list_add')] },
       { kind: 'category', name: L.catVar, categorystyle: 'ws_var', contents: [block('ws_declare', undefined, { VALUE: shadow('ws_num', { VALUE: 0 }) }), block('ws_get_var'), block('ws_set_var', undefined, { VALUE: shadow('ws_num', { VALUE: 0 }) })] },
       { kind: 'category', name: L.catProc, categorystyle: 'ws_event', contents: [block('ws_proc_def'), block('ws_proc_call')] },
-      { kind: 'category', name: L.catComponents, categorystyle: 'ws_component', contents: props },
+      { kind: 'category', name: L.catComponents, categorystyle: 'ws_component', contents: [...props, ...dbItems] },
     ],
   };
 }
@@ -401,6 +411,8 @@ export function toBlocks(workspace: Blockly.Workspace): BlocksExport {
         return { type: 'list_create', items: ['I0', 'I1', 'I2'].map((name) => optional(b, name)).filter((e): e is Expr => e !== null) };
       case 'ws_list_get':
         return { type: 'list_get', name: String(b.getFieldValue('NAME')), index: input(b, 'INDEX') };
+      case 'ws_db_get':
+        return { type: 'db_get', component: String(b.getFieldValue('COMPONENT')), tag: input(b, 'TAG'), fallback: input(b, 'FALLBACK') };
       default:
         holes++;
         return NUM0;
@@ -416,6 +428,7 @@ export function toBlocks(workspace: Blockly.Workspace): BlocksExport {
           break;
         case 'ws_call':
         case 'ws_call_1':
+        case 'ws_call_2':
         case 'ws_call_3': {
           const arity = b.type === 'ws_call' ? 0 : Number(b.type.slice('ws_call_'.length));
           const call: Stmt = { type: 'call', component: String(b.getFieldValue('COMPONENT')), method: String(b.getFieldValue('METHOD')) };
@@ -567,6 +580,13 @@ export function loadBlocks(workspace: Blockly.WorkspaceSvg, blocks: readonly Top
         const b = make('ws_list_get');
         setField(b, e.name, 'NAME');
         setExpr(b, 'INDEX', e.index);
+        return b;
+      }
+      case 'db_get': {
+        const b = make('ws_db_get');
+        setField(b, e.component, 'COMPONENT');
+        setExpr(b, 'TAG', e.tag);
+        setExpr(b, 'FALLBACK', e.fallback);
         return b;
       }
     }

@@ -218,5 +218,7 @@ function expr(e: Expr, lang: Lang, top = false): string {
         return `${e.name}[${n >= 1 ? String(n - 1) : `${n} - 1`}]`;
       }
       return `${e.name}[${wrap(e.index)} - 1]`;
+    case 'db_get':
+      return `${e.component}.GetValue(${expr(e.tag, lang, true)}, ${expr(e.fallback, lang, true)})`;
   }
 }

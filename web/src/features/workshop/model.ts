@@ -17,7 +17,8 @@ export type ComponentType =
   | 'Slider'
   | 'CheckBox'
   | 'Notifier'
-  | 'TextToSpeech';
+  | 'TextToSpeech'
+  | 'TinyDB';
 export type PropValue = string | number | boolean;
 export type PropKind = 'text' | 'bool' | 'int' | 'color' | 'image' | 'audio';
 
@@ -46,6 +47,8 @@ export const COMPONENT_DEFS: Record<ComponentType, ComponentDef> = {
   CheckBox: { props: [prop('Text', 'text', 'Ô chọn'), prop('Checked', 'bool', false)], container: false, hidden: false, events: ['Changed'], methods: NO_METHODS },
   Notifier: { props: [prop('Choice', 'text', '', false, 0, 500, true)], container: false, hidden: true, events: ['AfterChoosing'], methods: { ShowAlert: 1, ShowChooseDialog: 3 } },
   TextToSpeech: { props: [], container: false, hidden: true, events: [], methods: { Speak: 1, Stop: 0 } },
+  // TinyDB: lưu khoá-giá trị ở máy em (localStorage, tách theo dự án hay theo app đã cài). Ghi bằng phương thức, ĐỌC bằng khối giá trị `db_get`.
+  TinyDB: { props: [], container: false, hidden: true, events: [], methods: { StoreValue: 2, ClearTag: 1, ClearAll: 0 } },
 };
 export const COMPONENT_TYPES = Object.keys(COMPONENT_DEFS) as ComponentType[];
 export const SCREEN = 'Screen1';
@@ -95,7 +98,8 @@ export type Expr =
   | { type: 'join'; parts: Expr[] }
   | { type: 'random_int'; from: Expr; to: Expr }
   | { type: 'list_create'; items: Expr[] }
-  | { type: 'list_get'; name: string; index: Expr };
+  | { type: 'list_get'; name: string; index: Expr }
+  | { type: 'db_get'; component: string; tag: Expr; fallback: Expr };
 
 export type Stmt =
   | { type: 'set_prop'; component: string; prop: string; value: Expr }
@@ -261,6 +265,8 @@ function refsGone(expr: Expr, gone: Set<string>): boolean {
       return expr.items.some((item) => refsGone(item, gone));
     case 'list_get':
       return refsGone(expr.index, gone);
+    case 'db_get':
+      return gone.has(expr.component) || refsGone(expr.tag, gone) || refsGone(expr.fallback, gone);
     default:
       return false;
   }
@@ -327,6 +333,8 @@ export function renameComponent(project: Project, from: string, to: string): Pro
         return { ...e, items: e.items.map(expr) };
       case 'list_get':
         return { ...e, index: expr(e.index) };
+      case 'db_get':
+        return { ...e, component: swap(e.component), tag: expr(e.tag), fallback: expr(e.fallback) };
       default:
         return e;
     }
@@ -381,6 +389,8 @@ export function countBlocks(blocks: TopBlock[]): number {
         return 1 + e.items.reduce((sum, item) => sum + expr(item), 0);
       case 'list_get':
         return 1 + expr(e.index);
+      case 'db_get':
+        return 1 + expr(e.tag) + expr(e.fallback);
       default:
         return 1;
     }
@@ -464,6 +474,11 @@ export function checkBlocks(project: Project): BlockCheck {
       case 'list_get':
         if (!known(e.name)) errors++;
         expr(e.index);
+        break;
+      case 'db_get':
+        if (typeOf(project.design, e.component) !== 'TinyDB') errors++;
+        expr(e.tag);
+        expr(e.fallback);
         break;
     }
   };

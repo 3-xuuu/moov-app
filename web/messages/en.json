@@ -673,6 +673,7 @@
         "palette": "Components",
         "tree": "Component tree",
         "properties": "Properties",
+        "tinyDbNote": "Saved data stays on this device, under the TinyDB name. If you rename the TinyDB, the data already saved does not follow (the app reads the default value).",
         "propertiesOf": "Properties · {name}",
         "name": "Name",
         "nameInvalid": "Letters and digits only, starting with a letter, up to 25 characters, and not the same as another name.",
@@ -696,7 +697,8 @@
           "Slider": "Slider",
           "CheckBox": "Checkbox",
           "Notifier": "Notifier",
-          "TextToSpeech": "Text to speech"
+          "TextToSpeech": "Text to speech",
+          "TinyDB": "Saved data"
         },
         "prop": {
           "Text": "Text",
@@ -782,6 +784,9 @@
           "listCreate": "List",
           "listGet": "Item number",
           "listOf": "of",
+          "dbGet": "Saved value named",
+          "dbFallback": "if none, then",
+          "dbIn": "in",
           "openScreen": "Open screen",
           "closeScreen": "Close this screen",
           "catControl": "Control",
@@ -3928,7 +3933,8 @@
           "Slider": "Slider",
           "CheckBox": "Checkbox",
           "Notifier": "Notifier",
-          "TextToSpeech": "Text to speech"
+          "TextToSpeech": "Text to speech",
+          "TinyDB": "Saved data"
         },
         "assetsTitle": "Images and sounds of the activity",
         "assetsHint": "Students can only pick these media for Image and Sound in their app; they cannot upload files.",

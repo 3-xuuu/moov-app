@@ -673,6 +673,7 @@
         "palette": "Thành phần",
         "tree": "Cây thành phần",
         "properties": "Thuộc tính",
+        "tinyDbNote": "Dữ liệu lưu nằm ở máy này, theo tên TinyDB. Đổi tên TinyDB thì dữ liệu đã lưu không đi theo (app đọc ra giá trị mặc định).",
         "propertiesOf": "Thuộc tính · {name}",
         "name": "Tên",
         "nameInvalid": "Tên chỉ gồm chữ và số, bắt đầu bằng chữ, tối đa 25 ký tự và không trùng tên khác.",
@@ -696,7 +697,8 @@
           "Slider": "Thanh trượt",
           "CheckBox": "Ô chọn",
           "Notifier": "Hộp thông báo",
-          "TextToSpeech": "Đọc to"
+          "TextToSpeech": "Đọc to",
+          "TinyDB": "Lưu dữ liệu"
         },
         "prop": {
           "Text": "Chữ",
@@ -782,6 +784,9 @@
           "listCreate": "Danh sách",
           "listGet": "Phần tử số",
           "listOf": "của",
+          "dbGet": "Dữ liệu đã lưu với tên",
+          "dbFallback": "nếu chưa có thì",
+          "dbIn": "trong",
           "openScreen": "Mở màn hình",
           "closeScreen": "Đóng màn hình này",
           "catControl": "Điều khiển",
@@ -3928,7 +3933,8 @@
           "Slider": "Thanh trượt",
           "CheckBox": "Ô chọn",
           "Notifier": "Hộp thông báo",
-          "TextToSpeech": "Đọc to"
+          "TextToSpeech": "Đọc to",
+          "TinyDB": "Lưu dữ liệu"
         },
         "assetsTitle": "Ảnh và âm thanh của bài",
         "assetsHint": "Học sinh chỉ chọn được những media này cho Ảnh và Âm thanh trong app; em không tải file lên.",

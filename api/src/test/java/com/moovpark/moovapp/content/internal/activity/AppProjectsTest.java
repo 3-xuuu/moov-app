@@ -149,6 +149,26 @@ class AppProjectsTest {
         assertInvalid("{\"components\":[{\"id\":\"S1\",\"type\":\"Slider\",\"props\":{\"Value\":5000}}]}", "[]", "từ -1000");
     }
 
+    @Test
+    void tinyDbStoresWithMethodsAndReadsWithAValueBlock() throws Exception {
+        String design = "{\"components\":[{\"id\":\"Label1\",\"type\":\"Label\"},{\"id\":\"DB1\",\"type\":\"TinyDB\"}]}";
+        String get = "{\"type\":\"db_get\",\"component\":\"DB1\",\"tag\":" + TXT + ",\"fallback\":{\"type\":\"num\",\"value\":0}}";
+        String blocks = "[" + event("Screen1", "Initialize",
+                "{\"type\":\"set_prop\",\"component\":\"Label1\",\"prop\":\"Text\",\"value\":" + get + "},"
+                        + "{\"type\":\"call\",\"component\":\"DB1\",\"method\":\"StoreValue\",\"args\":[" + TXT + "," + TXT + "]},"
+                        + "{\"type\":\"call\",\"component\":\"DB1\",\"method\":\"ClearTag\",\"args\":[" + TXT + "]},"
+                        + "{\"type\":\"call\",\"component\":\"DB1\",\"method\":\"ClearAll\"}") + "]";
+        AppProjects.Checked project = check(design, blocks);
+        assertThat(project.componentTypes()).contains("TinyDB");
+        assertThat(project.blocks().at("/0/body/0/value/type").asText()).isEqualTo("db_get");
+        assertThat(project.blocks().at("/0/body/1/args").size()).isEqualTo(2);
+        // Đọc dữ liệu phải trỏ vào một TinyDB có thật; thiếu tag hay giá trị mặc định là sai; StoreValue cần đúng 2 đối số; TinyDB là thành phần ẩn, chỉ ở gốc.
+        assertInvalid(design, "[" + event("Screen1", "Initialize", "{\"type\":\"set_prop\",\"component\":\"Label1\",\"prop\":\"Text\",\"value\":" + get.replace("DB1", "Label1") + "}") + "]", "TinyDB");
+        assertInvalid(design, "[" + event("Screen1", "Initialize", "{\"type\":\"set_prop\",\"component\":\"Label1\",\"prop\":\"Text\",\"value\":{\"type\":\"db_get\",\"component\":\"DB1\",\"tag\":" + TXT + "}}") + "]", "");
+        assertInvalid(design, "[" + event("Screen1", "Initialize", "{\"type\":\"call\",\"component\":\"DB1\",\"method\":\"StoreValue\",\"args\":[" + TXT + "]}") + "]", "cần 2 đối số");
+        assertInvalid("{\"components\":[{\"id\":\"R1\",\"type\":\"VerticalArrangement\"},{\"id\":\"DB1\",\"type\":\"TinyDB\",\"parent\":\"R1\"}]}", "[]", "thành phần ẩn");
+    }
+
     private static String proc(String name, String params, String body) {
         return "{\"type\":\"proc_def\",\"name\":\"" + name + "\",\"params\":" + params + ",\"body\":[" + body + "]}";
     }
