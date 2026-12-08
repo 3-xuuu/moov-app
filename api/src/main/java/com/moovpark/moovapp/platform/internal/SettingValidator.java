@@ -55,6 +55,8 @@ final class SettingValidator {
             case "showcase.reactions_per_minute" -> integer(key, value, 1, 10_000);
             case "showcase.report_hide_threshold" -> integer(key, value, 1, 20);
             case "showcase.page_size_max" -> integer(key, value, 1, 100);
+            case "showcase.free_projects_max" -> integer(key, value, 1, 100);
+            case "showcase.remixes_per_hour" -> integer(key, value, 1, 1_000);
             // Nhóm 9 (W1): thế giới riêng của trung tâm. Số phòng tối đa 12 là trần của `WorldScenes.MAX_ROOMS` (và của schema).
             case "world.max_per_center" -> integer(key, value, 1, 100);
             case "world.max_rooms" -> integer(key, value, 1, 12);

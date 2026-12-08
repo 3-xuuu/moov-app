@@ -243,7 +243,8 @@ class SettingValidatorTest {
     @Test
     void showcaseSettingsAreBoundedAndTheKillSwitchIsABoolean() {
         for (String[] rule : new String[][]{{"showcase.max_items_per_student", "1", "100"}, {"showcase.submits_per_hour", "1", "1000"}, {"showcase.reactions_per_minute", "1", "10000"},
-                {"showcase.reports_per_hour", "1", "1000"}, {"showcase.report_hide_threshold", "1", "20"}, {"showcase.page_size_max", "1", "100"}}) {
+                {"showcase.reports_per_hour", "1", "1000"}, {"showcase.report_hide_threshold", "1", "20"}, {"showcase.page_size_max", "1", "100"},
+                {"showcase.free_projects_max", "1", "100"}, {"showcase.remixes_per_hour", "1", "1000"}}) {
             assertThatCode(() -> SettingValidator.validate(rule[0], json(rule[1]))).doesNotThrowAnyException();
             assertThatCode(() -> SettingValidator.validate(rule[0], json(rule[2]))).doesNotThrowAnyException();
             assertRejected(rule[0], String.valueOf(Long.parseLong(rule[2]) + 1));

@@ -196,3 +196,125 @@ test('phòng trưng bày: em gửi, giáo viên duyệt, bạn cùng trung tâm 
     setSetting('showcase.enabled', enabled);
   }
 });
+
+test('remix: em sao tác phẩm đã duyệt của bạn thành dự án tự do, xem, chạy thử, xoá, số remix, trần và nút dừng khẩn (G3)', async ({ page, browser }, testInfo) => {
+  test.setTimeout(300_000);
+  const enabled = settingValue('showcase.enabled');
+  const cap = settingValue('showcase.free_projects_max');
+  setSetting('showcase.enabled', 'true');
+  try {
+    const { center, student, home, courseId } = await studentWithCourse(page, browser, 0, false, false, false, false, false, false, true, null, 0, false, true);
+    await seedProjects(page, student, home, courseId);
+    await share(student, home, 'App đếm', 'Game bấm nút');
+    await student.getByRole('button', { name: 'Chia sẻ dự án' }).click();
+    const dialog = student.getByRole('dialog', { name: 'Chia sẻ dự án của em' });
+    await dialog.getByRole('radio', { name: /Cho mèo đi/ }).check();
+    await dialog.getByLabel('Tên tác phẩm').fill('Mèo đi dạo');
+    await dialog.getByRole('button', { name: 'Gửi lên phòng trưng bày' }).click();
+    await expect(student.getByRole('article').filter({ hasText: 'Mèo đi dạo' })).toBeVisible();
+
+    // Giáo viên duyệt cả hai.
+    await page.goto(adminUrl(center.slug, '/showcase'));
+    await page.getByRole('article').filter({ hasText: 'Game bấm nút' }).getByRole('button', { name: /^Duyệt/ }).click();
+    await expect(page.getByRole('article').filter({ hasText: 'Game bấm nút' })).toBeHidden();
+    await page.getByRole('article').filter({ hasText: 'Mèo đi dạo' }).getByRole('button', { name: /^Duyệt/ }).click();
+    await expect(page.getByText('Không có tác phẩm nào chờ duyệt.')).toBeVisible();
+
+    // Tác phẩm của chính em không có nút Remix; bạn chưa remix thì tab "Dự án tự do" trống.
+    await student.goto(`${home}/showcase`);
+    await student.getByRole('article').filter({ hasText: 'Game bấm nút' }).getByRole('link', { name: /Xem và chơi/ }).click();
+    await expect(student.getByRole('heading', { name: 'Game bấm nút', level: 1 })).toBeVisible();
+    await expect(student.getByRole('button', { name: 'Remix dự án này' })).toHaveCount(0);
+    const friend = await secondStudent(page, browser, center.slug, home);
+    await friend.goto(`${home}/showcase`);
+    await friend.getByRole('tab', { name: 'Dự án tự do' }).click();
+    await expect(friend.getByText('Em chưa remix dự án nào.')).toBeVisible();
+
+    // Bạn remix tác phẩm APP: sang trang dự án tự do với nhãn "Remix từ dự án của ..." (em chưa đặt biệt danh nên nhãn trung tính), chạy được, không tràn màn hình.
+    await friend.getByRole('tab', { name: 'Cả phòng' }).click();
+    await friend.getByRole('article').filter({ hasText: 'Game bấm nút' }).getByRole('link', { name: /Xem và chơi/ }).click();
+    await friend.getByRole('button', { name: 'Remix dự án này' }).click();
+    await friend.waitForURL(/\/showcase\/free\/[0-9a-f-]{36}$/);
+    const freeUrl = friend.url();
+    await expect(friend.getByRole('heading', { name: 'Game bấm nút', level: 1 })).toBeVisible();
+    await expect(friend.getByText('Remix từ dự án của Bạn nhỏ')).toBeVisible();
+    await friend.getByRole('group', { name: /Màn hình Screen1/ }).getByRole('button', { name: 'Bấm vào đây' }).click();
+    await expect(friend.getByText('Đã bấm!')).toBeVisible();
+    await friend.screenshot({ path: `${testInfo.outputPath('free-app')}.png` });
+    expect(await noOverflow(friend)).toBe(true);
+    await friend.getByRole('link', { name: 'Xem tác phẩm gốc' }).click();
+    await expect(friend.getByRole('heading', { name: 'Game bấm nút', level: 1 })).toBeVisible();
+
+    // Remix lần nữa thì vào lại đúng bản đã có, không thêm bản.
+    await friend.getByRole('button', { name: 'Remix dự án này' }).click();
+    await friend.waitForURL(freeUrl);
+
+    // Bạn khác (em A) không mở được dự án tự do của bạn qua đường dẫn; tác phẩm gốc hiện số remix cho mọi người.
+    await student.goto(freeUrl);
+    await expect(student.getByRole('heading', { name: 'Không tìm thấy dự án' })).toBeVisible();
+    await student.goto(`${home}/showcase`);
+    await expect(student.getByRole('article').filter({ hasText: 'Game bấm nút' }).getByText('1 lượt remix')).toBeVisible();
+    await student.getByRole('tab', { name: 'Của em' }).click();
+    await expect(student.getByRole('article').filter({ hasText: 'Game bấm nút' }).getByText('1 lượt remix')).toBeVisible();
+
+    // Trần số dự án tự do: đặt 1 thì remix thêm bị từ chối với lời nhắn thân thiện (không tạo bản nào).
+    setSetting('showcase.free_projects_max', '1');
+    await friend.goto(`${home}/showcase`);
+    await friend.getByRole('article').filter({ hasText: 'Mèo đi dạo' }).getByRole('link', { name: /Xem và chơi/ }).click();
+    await friend.getByRole('button', { name: 'Remix dự án này' }).click();
+    await expect(friend.getByText('Em đã có nhiều dự án tự do rồi.')).toBeVisible();
+    await expect(friend).toHaveURL(/\/showcase\/[0-9a-f-]{36}$/);
+
+    // Xoá dự án tự do (có hỏi lại) thì có chỗ cho dự án Sân khấu Khối: chạy trong trình chạy cách ly. Sau khi xoá không có lượt tải lại dự án vừa xoá (không nháy "không tìm thấy").
+    await friend.goto(freeUrl);
+    await expect(friend.getByRole('heading', { name: 'Game bấm nút', level: 1 })).toBeVisible();
+    const freeId = freeUrl.split('/').pop()!;
+    const notFound: string[] = [];
+    friend.on('response', (response) => {
+      if (response.request().method() === 'GET' && response.url().endsWith(`/api/student/free-projects/${freeId}`) && response.status() === 404) notFound.push(response.url());
+    });
+    await friend.getByRole('button', { name: 'Xoá', exact: true }).click();
+    await friend.getByRole('dialog', { name: 'Xoá dự án này?' }).getByRole('button', { name: 'Xoá dự án' }).click();
+    await expect(friend.getByText('Em chưa remix dự án nào.')).toBeVisible();
+    expect(notFound).toEqual([]);
+    await friend.goto(`${home}/showcase`);
+    await friend.getByRole('article').filter({ hasText: 'Mèo đi dạo' }).getByRole('link', { name: /Xem và chơi/ }).click();
+    await friend.getByRole('button', { name: 'Remix dự án này' }).click();
+    await friend.waitForURL(/\/showcase\/free\/[0-9a-f-]{36}$/);
+    await expect(friend.getByText('Remix từ dự án của Bạn nhỏ')).toBeVisible();
+    await expect(friend.frameLocator('iframe[title="Sân khấu khối của tác phẩm"]').locator('body')).toBeAttached({ timeout: 30_000 });
+    await expect(friend.getByRole('button', { name: 'Cờ xanh: chạy thử' })).toBeVisible({ timeout: 90_000 });
+    await friend.screenshot({ path: `${testInfo.outputPath('free-stage')}.png` });
+    expect(await noOverflow(friend)).toBe(true);
+    const stageUrl = friend.url();
+
+    // Giáo viên ẩn tác phẩm gốc: dự án tự do của bạn tạm đóng (không chạy được, vẫn xoá được); duyệt lại thì mở.
+    await page.goto(adminUrl(center.slug, '/showcase'));
+    await page.getByRole('tab', { name: 'Đã duyệt' }).click();
+    await page.getByRole('article').filter({ hasText: 'Mèo đi dạo' }).getByRole('button', { name: /^Ẩn/ }).click();
+    await friend.goto(`${home}/showcase?tab=free`);
+    const frozen = friend.getByRole('article').filter({ hasText: 'Mèo đi dạo' });
+    await expect(frozen.getByText('Dự án này tạm đóng')).toBeVisible();
+    await expect(frozen.getByRole('link', { name: /Xem và chơi/ })).toHaveCount(0);
+    await friend.goto(stageUrl);
+    await expect(friend.getByText('Dự án này tạm đóng')).toBeVisible();
+    await expect(friend.locator('iframe[title="Sân khấu khối của tác phẩm"]')).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Đã ẩn' }).click();
+    await page.getByRole('article').filter({ hasText: 'Mèo đi dạo' }).getByRole('button', { name: /^Duyệt/ }).click();
+    await friend.goto(stageUrl);
+    await expect(friend.getByRole('button', { name: 'Cờ xanh: chạy thử' })).toBeVisible({ timeout: 90_000 });
+
+    // Nút dừng khẩn: tắt thì dự án tự do cũng đóng; mở lại thì còn nguyên.
+    setSetting('showcase.enabled', 'false');
+    await friend.goto(stageUrl);
+    await expect(friend.getByRole('heading', { name: 'Phòng trưng bày đang đóng' })).toBeVisible();
+    setSetting('showcase.enabled', 'true');
+    await friend.goto(`${home}/showcase?tab=free`);
+    await expect(friend.getByRole('article').filter({ hasText: 'Mèo đi dạo' })).toBeVisible();
+    await friend.screenshot({ path: `${testInfo.outputPath('free-list')}.png` });
+    expect(await noOverflow(friend)).toBe(true);
+  } finally {
+    setSetting('showcase.enabled', enabled);
+    setSetting('showcase.free_projects_max', cap);
+  }
+});

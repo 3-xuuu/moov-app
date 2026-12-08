@@ -10,20 +10,21 @@ import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useStudentMe } from '../useStudentMe';
 import { BTN_ORANGE, CARD, FOCUS, H2 } from '../hub/styles';
 import { ItemActions } from './ItemActions';
+import { FreeProjects } from './FreeProjects';
 import { SHOWCASE_PAGE_SIZE, useShowcaseList, useShowcaseMine, type ShowcaseItem, type ShowcaseMine } from './showcase';
 import { SubmitDialog } from './SubmitDialog';
 
-type View = 'all' | 'mine';
+type View = 'all' | 'mine' | 'free';
 const KIND_FILTERS: readonly (ShowcaseKind | null)[] = [null, ...SHOWCASE_KINDS];
 
 /**
- * Phòng trưng bày (Nhóm 10, G2): tác phẩm ĐÃ DUYỆT của các bạn cùng trung tâm (lọc theo loại), thả cảm xúc, báo cáo; tab "Của em" có trạng thái và nút xoá; nút "Chia sẻ dự án".
+ * Phòng trưng bày (Nhóm 10, G2): tác phẩm ĐÃ DUYỆT của các bạn cùng trung tâm (lọc theo loại), thả cảm xúc, báo cáo; tab "Của em" có trạng thái và nút xoá; tab "Dự án tự do" (G3) là các bản remix của em; nút "Chia sẻ dự án".
  * Không có chữ tự do ở đâu: tên tác phẩm do giáo viên duyệt, người xem chỉ thấy biệt danh. Công tắc `showcase.enabled` tắt thì api trả 403 `SHOWCASE_OFF` và màn hiện trạng thái đóng.
  */
-export function ShowcaseScreen() {
+export function ShowcaseScreen({ initialView = 'all' }: { initialView?: View }) {
   const t = useTranslations('showcase.student');
   const me = useStudentMe();
-  const [view, setView] = useState<View>('all');
+  const [view, setView] = useState<View>(initialView);
   const [kind, setKind] = useState<ShowcaseKind | null>(null);
   const [page, setPage] = useState(0);
   const [sharing, setSharing] = useState(false);
@@ -63,7 +64,7 @@ export function ShowcaseScreen() {
       {sent ? <Notice tone="success">{t('submitted')}</Notice> : null}
 
       <div role="tablist" aria-label={t('title')} className="flex gap-2">
-        {(['all', 'mine'] as const).map((value) => (
+        {(['all', 'mine', 'free'] as const).map((value) => (
           <button
             key={value}
             type="button"
@@ -72,7 +73,7 @@ export function ShowcaseScreen() {
             onClick={() => setView(value)}
             className={`min-h-11 rounded-xl border-2 px-4 font-display text-sm font-semibold ${FOCUS} ${view === value ? 'border-site-cyan bg-site-cyan-soft text-site-ink' : 'border-site-lift bg-white text-site-text-2'}`}
           >
-            {t(value === 'all' ? 'tabAll' : 'tabMine')}
+            {t(value === 'all' ? 'tabAll' : value === 'mine' ? 'tabMine' : 'tabFree')}
           </button>
         ))}
       </div>
@@ -105,8 +106,10 @@ export function ShowcaseScreen() {
             </nav>
           ) : null}
         </>
-      ) : (
+      ) : view === 'mine' ? (
         <MineList />
+      ) : (
+        <FreeProjects />
       )}
 
       {sharing ? (
@@ -199,7 +202,7 @@ function MineCard({ item }: { item: ShowcaseMine }) {
   const t = useTranslations('showcase.student');
   const kind = isKind(item.kind) ? item.kind : null;
   // Cùng dạng với thẻ của phòng: ItemActions chỉ cần các trường chung, em là chủ nên chỉ hiện nút xoá.
-  const shown: ShowcaseItem = { id: item.id, kind: item.kind, title: item.title, likeCount: item.likeCount, mine: true, status: item.status, createdAt: item.createdAt };
+  const shown: ShowcaseItem = { id: item.id, kind: item.kind, title: item.title, likeCount: item.likeCount, remixCount: item.remixCount, mine: true, status: item.status, createdAt: item.createdAt };
   const status = item.hidden ? 'HIDDEN' : (item.status ?? 'PENDING');
   return (
     <article className={`flex h-full flex-col gap-3 p-4 ${CARD}`}>

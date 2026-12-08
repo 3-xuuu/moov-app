@@ -1,6 +1,6 @@
 /**
  * TinyDB của Xưởng App (Nhóm 10, A3): kho khoá-giá trị nhỏ nằm ở MÁY của em (`localStorage`), không gửi lên api và không vào dự án. Mỗi "ngăn" (`scope`) là một khoá `localStorage`:
- * `project:<học sinh>:<khoá>:<bài>` cho dự án đang làm (chạy thử trong app và trên máy thứ hai) và `app:<token>` cho app đã cài, nên app đã xuất bản không đọc hay ghi đè dữ liệu lúc em thử.
+ * `project:<học sinh>:<khoá>:<bài>` cho dự án đang làm (cùng `showcase:`, `free:` cho tác phẩm trưng bày và dự án tự do em chạy thử) (chạy thử trong app và trên máy thứ hai) và `app:<token>` cho app đã cài, nên app đã xuất bản không đọc hay ghi đè dữ liệu lúc em thử.
  * Chỉ lưu số, chữ, đúng/sai (không lưu danh sách) và có trần để dữ liệu của em không phình mãi trong máy. Hàm thuần theo `Backend` nên test không cần trình duyệt.
  */
 export type Scalar = string | number | boolean;
@@ -34,11 +34,16 @@ export function localBackend(scope: string): Backend {
   };
 }
 
-/** Đăng xuất: xoá dữ liệu TinyDB của các DỰ ÁN em đang làm (máy dùng chung: em sau không đọc được chữ của em trước). Dữ liệu của app đã cài (`app:`) ở lại: app chạy riêng, không cần đăng nhập. */
+/**
+ * Đăng xuất: xoá dữ liệu TinyDB của MỌI ngăn trừ app đã cài (máy dùng chung: em sau không đọc được chữ của em trước). Gồm dự án em đang làm (`project:`), tác phẩm trưng bày em chạy thử (`showcase:`),
+ * dự án tự do (`free:`) và xem trước của giáo viên (`showcase-admin:`): xoá theo danh sách "giữ lại" chứ không theo danh sách "xoá", nên ngăn mới thêm sau này cũng được xoá. Chỉ `app:` ở lại:
+ * app đã cài chạy riêng, không cần đăng nhập.
+ */
 export function clearProjectData(): void {
   try {
-    const prefix = 'moov-app:tinydb:project:';
-    for (const key of Object.keys(window.localStorage).filter((name) => name.startsWith(prefix))) window.localStorage.removeItem(key);
+    const root = 'moov-app:tinydb:';
+    const keep = `${root}app:`;
+    for (const key of Object.keys(window.localStorage).filter((name) => name.startsWith(root) && !name.startsWith(keep))) window.localStorage.removeItem(key);
   } catch {
     // Trình duyệt cấm localStorage thì cũng không có gì để xoá.
   }

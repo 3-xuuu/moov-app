@@ -97,3 +97,39 @@ export function useSubmittable(enabled: boolean) {
     queryFn: () => api.get<Submittable[]>('/api/student/showcase/submittable'),
   });
 }
+
+export type FreeProject = components['schemas']['FreeProjectView'];
+
+/** Key bắt đầu bằng 'student': đăng xuất xoá hết. Dự án tự do (remix) của em, không thuộc bài nào. */
+export const FREE_KEY = ['student', 'free-projects'] as const;
+const FREE_BASE = '/api/student/free-projects';
+
+/** Dự án tự do của em (mới nhất trước). Công tắc tắt thì 403 `SHOWCASE_OFF`. */
+export function useFreeProjects(enabled = true) {
+  const me = useStudentMe();
+  return useQuery({ queryKey: [...FREE_KEY, 'list'], queryFn: () => api.get<FreeProject[]>(FREE_BASE), enabled: enabled && !!me.data, retry: false });
+}
+
+export function useFreeProject(id: string) {
+  const me = useStudentMe();
+  return useQuery({ queryKey: [...FREE_KEY, 'item', id], queryFn: () => api.get<FreeProject>(`${FREE_BASE}/${id}`), enabled: !!me.data, retry: false });
+}
+
+/** Remix một tác phẩm đã duyệt thành dự án tự do (đã remix rồi thì api trả bản đã có). Làm mới cả danh sách phòng: số remix của tác phẩm đổi. */
+export function useRemix(itemId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<FreeProject>(`${BASE}/${itemId}/remix`),
+    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: FREE_KEY }), queryClient.invalidateQueries({ queryKey: SHOWCASE_KEY })]),
+  });
+}
+
+/** Xoá dự án tự do của em: luôn được (kể cả khi phòng đóng). */
+export function useDeleteFreeProject() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.del<void>(`${FREE_BASE}/${id}`),
+    // Chỉ làm mới DANH SÁCH (và phòng: số remix đổi), KHÔNG làm mới truy vấn của chính dự án vừa xoá: màn dự án đang mở sẽ chuyển trang, tải lại nó chỉ nháy "không tìm thấy".
+    onSettled: () => Promise.all([queryClient.invalidateQueries({ queryKey: [...FREE_KEY, 'list'] }), queryClient.invalidateQueries({ queryKey: SHOWCASE_KEY })]),
+  });
+}

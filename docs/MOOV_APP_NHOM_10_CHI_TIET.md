@@ -67,7 +67,7 @@ Các file chính: `web/src/features/workshop/{model.ts,blocks.ts,interpreter.ts,
 
 - **G1 api**: bảng `showcase_items` gồm loại (STAGE, APP, JR), bản chụp dự án (cùng cách chụp của `app_publications`), học sinh, trung tâm, trạng thái `PENDING`, `APPROVED` hay `HIDDEN`, và số lượt thích. Giáo viên duyệt trước khi hiện. Chỉ hiện trong cùng trung tâm. Tên hiện dạng "Tên + chữ đầu họ". Không có bình luận chữ tự do, chỉ có emoji (an toàn trẻ em). Có nút báo cáo.
 - **G2 web**: màn trưng bày cho học sinh, màn duyệt cho giáo viên. Thêm link chơi Sân khấu Khối trên điện thoại (trang chỉ có player, PWA) theo mẫu `PublishDialog` và `app_publications`.
-- **G3 Remix**: chép bản chụp thành "dự án tự do" của em (không chấm, tối đa N dự án mỗi em, setting), ghi "Remix từ dự án của X".
+- **G3 Remix**: chép bản chụp thành "dự án tự do" của em (không chấm, tối đa N dự án mỗi em, setting), ghi "Remix từ dự án của X". Làm ở V92 (`free_projects`): chỉ xem và chạy thử, sửa dự án tự do là việc sau (G3b).
 
 ## H. AI gợi ý cho dự án mở
 

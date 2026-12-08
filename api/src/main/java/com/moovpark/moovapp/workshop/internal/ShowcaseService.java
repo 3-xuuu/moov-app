@@ -64,14 +64,14 @@ class ShowcaseService {
     private static final String PUBLIC_VIEW = "SHOWCASE";
 
     /** Một mục cho bạn xem: KHÔNG có bản chụp, id học sinh hay tên thật. {@code mine}: mục của chính người hỏi. {@code status} luôn APPROVED với mục của bạn. */
-    record ShowcaseItem(UUID id, String kind, String title, String author, int likeCount, String myReaction, boolean mine, String status, Instant createdAt) {
+    record ShowcaseItem(UUID id, String kind, String title, String author, int likeCount, int remixCount, String myReaction, boolean mine, String status, Instant createdAt) {
     }
 
     record ShowcaseItemPage(List<ShowcaseItem> items, int page, int size, long total) {
     }
 
     /** Mục của chính em, mọi trạng thái. {@code hidden}: đang bị ẩn (em không được biết ai báo cáo hay vì sao). */
-    record ShowcaseMine(UUID id, String kind, String title, String status, boolean hidden, int likeCount, UUID courseId, UUID activityId, Instant createdAt) {
+    record ShowcaseMine(UUID id, String kind, String title, String status, boolean hidden, int likeCount, int remixCount, UUID courseId, UUID activityId, Instant createdAt) {
     }
 
     /** Một dòng cho giáo viên: biệt danh (không tên thật), số báo cáo và cảm xúc, KHÔNG có bản chụp. */
@@ -138,7 +138,7 @@ class ShowcaseService {
         }
     }
 
-    private void studentGate(UUID studentId, UUID centerId) {
+    void studentGate(UUID studentId, UUID centerId) {
         requireOn();
         requireLearner(studentId, centerId);
     }
@@ -328,7 +328,7 @@ class ShowcaseService {
         Map<UUID, String> authors = authors(centerId, rows.rows().stream().map(ShowcaseStore.Row::studentId).distinct().toList());
         List<ShowcaseItem> items = new ArrayList<>();
         for (ShowcaseStore.Row r : rows.rows()) {
-            items.add(new ShowcaseItem(r.id(), r.kind(), r.title(), authors.getOrDefault(r.studentId(), NEUTRAL_AUTHOR), r.likeCount(), r.myReaction(), r.studentId().equals(studentId), r.status(), r.createdAt()));
+            items.add(new ShowcaseItem(r.id(), r.kind(), r.title(), authors.getOrDefault(r.studentId(), NEUTRAL_AUTHOR), r.likeCount(), r.remixCount(), r.myReaction(), r.studentId().equals(studentId), r.status(), r.createdAt()));
         }
         return new ShowcaseItemPage(items, boundedPage, boundedSize, rows.total());
     }
@@ -343,7 +343,7 @@ class ShowcaseService {
         studentGate(studentId, centerId);
         ShowcaseStore.Meta m = visible(id, studentId, centerId);
         String author = authors(centerId, List.of(m.studentId())).getOrDefault(m.studentId(), NEUTRAL_AUTHOR);
-        return new ShowcaseItem(m.id(), m.kind(), m.title(), author, m.likeCount(), m.myReaction(), m.studentId().equals(studentId), m.status(), m.createdAt());
+        return new ShowcaseItem(m.id(), m.kind(), m.title(), author, m.likeCount(), m.remixCount(), m.myReaction(), m.studentId().equals(studentId), m.status(), m.createdAt());
     }
 
     /** Chạy thử mục APP: cùng dạng với app đã cài ({@code AppRunView}, không biệt danh, không id học sinh); media trỏ vào đường media của phòng trưng bày. */
@@ -487,7 +487,7 @@ class ShowcaseService {
     }
 
     /** Biệt danh của các em (một câu SELECT). Em chưa đặt biệt danh hay đã ẩn khỏi bảng xếp hạng thì vắng: người gọi dùng nhãn trung tính. */
-    private Map<UUID, String> authors(UUID centerId, List<UUID> studentIds) {
+    Map<UUID, String> authors(UUID centerId, List<UUID> studentIds) {
         Map<UUID, String> out = new java.util.HashMap<>();
         cards.cards(centerId, studentIds).forEach((id, card) -> {
             if (card.nickname() != null && !card.hidden()) {
@@ -541,12 +541,12 @@ class ShowcaseService {
     }
 
     private static ShowcaseMine mine(ShowcaseStore.Row r) {
-        return new ShowcaseMine(r.id(), r.kind(), r.title(), r.status(), "HIDDEN".equals(r.status()), r.likeCount(), r.courseId(), r.activityId(), r.createdAt());
+        return new ShowcaseMine(r.id(), r.kind(), r.title(), r.status(), "HIDDEN".equals(r.status()), r.likeCount(), r.remixCount(), r.courseId(), r.activityId(), r.createdAt());
     }
 
     private static ApiException limit() {
         return new ApiException(HttpStatus.TOO_MANY_REQUESTS, "SHOWCASE_LIMIT", "Em đã gửi nhiều tác phẩm rồi. Xoá bớt một tác phẩm cũ trước nhé.");
     }
 
-    private static final Supplier<ApiException> NOT_FOUND = () -> new ApiException(HttpStatus.NOT_FOUND, "SHOWCASE_NOT_FOUND", "Không tìm thấy tác phẩm này.");
+    static final Supplier<ApiException> NOT_FOUND = () -> new ApiException(HttpStatus.NOT_FOUND, "SHOWCASE_NOT_FOUND", "Không tìm thấy tác phẩm này.");
 }

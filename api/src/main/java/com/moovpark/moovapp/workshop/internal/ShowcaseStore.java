@@ -15,7 +15,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Phòng trưng bày (V91): mục trưng bày, cảm xúc và báo cáo. Chỉ SQL, không luật nghiệp vụ. Hai bộ đếm {@code like_count} và {@code report_count} do trigger của DB giữ khớp (cùng transaction),
+ * Phòng trưng bày (V91): mục trưng bày, cảm xúc và báo cáo. Chỉ SQL, không luật nghiệp vụ. Ba bộ đếm {@code like_count}, {@code report_count} và {@code remix_count} (V92, từ free_projects) do trigger của DB giữ khớp (cùng transaction),
  * nên code này không tự cộng trừ chúng.
  */
 @Repository
@@ -23,7 +23,7 @@ class ShowcaseStore {
 
     /** Siêu dữ liệu một mục, KHÔNG có bản chụp. {@code myReaction}: khoá cảm xúc của người hỏi, null nếu chưa thả. */
     record Meta(UUID id, UUID centerId, UUID studentId, String kind, UUID courseId, UUID activityId, String title, String status, String hiddenReason, String fileKey, long sizeBytes,
-                int sourceVersion, int likeCount, int reportCount, String myReaction, Instant createdAt, Instant approvedAt) {
+                int sourceVersion, int likeCount, int reportCount, int remixCount, String myReaction, Instant createdAt, Instant approvedAt) {
     }
 
     /** Bản chụp APP của một mục, cho màn chạy thử. */
@@ -31,8 +31,8 @@ class ShowcaseStore {
     }
 
     /** Một dòng danh sách (của học sinh hay giáo viên): không bản chụp. */
-    record Row(UUID id, UUID studentId, String kind, UUID courseId, UUID activityId, String title, String status, String hiddenReason, int likeCount, int reportCount, String myReaction,
-               Instant createdAt, Instant approvedAt) {
+    record Row(UUID id, UUID studentId, String kind, UUID courseId, UUID activityId, String title, String status, String hiddenReason, int likeCount, int reportCount, int remixCount,
+               String myReaction, Instant createdAt, Instant approvedAt) {
     }
 
     record Page(List<Row> rows, long total) {
@@ -44,9 +44,9 @@ class ShowcaseStore {
 
     private static final String META_COLUMNS = """
             i.id, i.center_id, i.student_id, i.kind, i.course_id, i.activity_id, i.title, i.status, i.hidden_reason, i.file_key, coalesce(i.size_bytes, 0) AS size_bytes, i.source_version,
-            i.like_count, i.report_count, i.created_at, i.approved_at""";
+            i.like_count, i.report_count, i.remix_count, i.created_at, i.approved_at""";
     private static final String ROW_COLUMNS = """
-            i.id, i.student_id, i.kind, i.course_id, i.activity_id, i.title, i.status, i.hidden_reason, i.like_count, i.report_count, i.created_at, i.approved_at""";
+            i.id, i.student_id, i.kind, i.course_id, i.activity_id, i.title, i.status, i.hidden_reason, i.like_count, i.report_count, i.remix_count, i.created_at, i.approved_at""";
 
     private final JdbcClient jdbc;
     private final ObjectMapper json;
@@ -64,7 +64,7 @@ class ShowcaseStore {
                 .param("id", id).param("viewer", viewer)
                 .query((rs, n) -> new Meta(rs.getObject("id", UUID.class), rs.getObject("center_id", UUID.class), rs.getObject("student_id", UUID.class), rs.getString("kind"),
                         rs.getObject("course_id", UUID.class), rs.getObject("activity_id", UUID.class), rs.getString("title"), rs.getString("status"), rs.getString("hidden_reason"),
-                        rs.getString("file_key"), rs.getLong("size_bytes"), rs.getInt("source_version"), rs.getInt("like_count"), rs.getInt("report_count"), rs.getString("my_reaction"),
+                        rs.getString("file_key"), rs.getLong("size_bytes"), rs.getInt("source_version"), rs.getInt("like_count"), rs.getInt("report_count"), rs.getInt("remix_count"), rs.getString("my_reaction"),
                         rs.getObject("created_at", OffsetDateTime.class).toInstant(), instant(rs.getObject("approved_at", OffsetDateTime.class)))).optional();
     }
 
@@ -217,8 +217,11 @@ class ShowcaseStore {
             return jdbc.sql("SELECT EXISTS (SELECT 1 FROM showcase_reports r JOIN showcase_items i ON i.id = r.item_id WHERE r.item_id = :item AND r.student_id = :student AND i.center_id = :center AND i.status = 'APPROVED')")
                     .param("item", itemId).param("student", studentId).param("center", centerId).query(Boolean.class).single();
         }
-        jdbc.sql("UPDATE showcase_items SET status = 'HIDDEN', hidden_reason = 'REPORTED', updated_at = now() WHERE id = :item AND status = 'APPROVED' AND report_count >= :threshold")
+        int hidden = jdbc.sql("UPDATE showcase_items SET status = 'HIDDEN', hidden_reason = 'REPORTED', updated_at = now() WHERE id = :item AND status = 'APPROVED' AND report_count >= :threshold")
                 .param("item", itemId).param("threshold", threshold).update();
+        if (hidden > 0) {
+            takeDownCopies(itemId);
+        }
         return true;
     }
 
@@ -237,20 +240,40 @@ class ShowcaseStore {
                 .param("item", itemId).param("center", centerId).param("staff", staffId).update();
         if (changed > 0) {
             jdbc.sql("DELETE FROM showcase_reports WHERE item_id = :item").param("item", itemId).update();
+            // Duyệt lại thì mở lại các bản remix của ĐÚNG phiên bản này (bản của phiên bản cũ đã bị ẩn vì nội dung xấu ở lại bị ẩn).
+            jdbc.sql("UPDATE free_projects f SET taken_down = false FROM showcase_items i WHERE i.id = :item AND f.source_item_id = i.id AND f.source_version = i.source_version")
+                    .param("item", itemId).update();
         }
         return changed;
     }
 
     /** Ẩn do giáo viên: PENDING, APPROVED hay HIDDEN do báo cáo sang HIDDEN/TEACHER. Ẩn rồi (do giáo viên) thì 0 dòng. */
+    @Transactional
     int hide(UUID itemId, UUID centerId) {
-        return jdbc.sql("""
+        int changed = jdbc.sql("""
                         UPDATE showcase_items SET status = 'HIDDEN', hidden_reason = 'TEACHER', updated_at = now()
                          WHERE id = :item AND center_id = :center AND NOT (status = 'HIDDEN' AND hidden_reason = 'TEACHER')""")
                 .param("item", itemId).param("center", centerId).update();
+        if (changed > 0) {
+            takeDownCopies(itemId);
+        }
+        return changed;
     }
 
-    /** Xoá mục của đúng trung tâm (giáo viên). File đi theo nhờ trigger. @return false nếu không có */
+    /**
+     * Ẩn mục (giáo viên hay đủ báo cáo): các bản remix của ĐÚNG phiên bản hiện tại của mục không còn phát nội dung (`taken_down`) tới khi mục được duyệt lại. Chạy trong CÙNG transaction với câu UPDATE mục
+     * (khoá dòng mục tới hết transaction): remix đồng thời khoá dòng mục bằng FOR SHARE nên hoặc thấy mục đã ẩn (không sao ra bản mới), hoặc bản sao vừa thêm đã commit trước khi câu này chạy.
+     */
+    private void takeDownCopies(UUID itemId) {
+        jdbc.sql("UPDATE free_projects f SET taken_down = true FROM showcase_items i WHERE i.id = :item AND f.source_item_id = i.id AND f.source_version = i.source_version")
+                .param("item", itemId).update();
+    }
+
+    /** Xoá mục của đúng trung tâm (giáo viên) cùng các bản remix của nó. File đi theo nhờ trigger. @return false nếu không có */
+    @Transactional
     boolean deleteOfCenter(UUID itemId, UUID centerId) {
+        // Giáo viên xoá mục (nội dung không phù hợp): xoá luôn mọi bản remix của nó (file đi theo nhờ trigger), nếu không bản sao vẫn phát được. Em tự xoá mục của mình thì bản remix của bạn còn (xem deleteOwn).
+        jdbc.sql("DELETE FROM free_projects f USING showcase_items i WHERE f.source_item_id = i.id AND i.id = :item AND i.center_id = :center").param("item", itemId).param("center", centerId).update();
         return jdbc.sql("DELETE FROM showcase_items WHERE id = :item AND center_id = :center").param("item", itemId).param("center", centerId).update() > 0;
     }
 
@@ -275,7 +298,7 @@ class ShowcaseStore {
 
     private static Row row(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
         return new Row(rs.getObject("id", UUID.class), rs.getObject("student_id", UUID.class), rs.getString("kind"), rs.getObject("course_id", UUID.class), rs.getObject("activity_id", UUID.class),
-                rs.getString("title"), rs.getString("status"), rs.getString("hidden_reason"), rs.getInt("like_count"), rs.getInt("report_count"), rs.getString("my_reaction"),
+                rs.getString("title"), rs.getString("status"), rs.getString("hidden_reason"), rs.getInt("like_count"), rs.getInt("report_count"), rs.getInt("remix_count"), rs.getString("my_reaction"),
                 rs.getObject("created_at", OffsetDateTime.class).toInstant(), instant(rs.getObject("approved_at", OffsetDateTime.class)));
     }
 

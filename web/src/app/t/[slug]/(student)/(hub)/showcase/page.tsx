@@ -7,7 +7,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('title') };
 }
 
-/** Phòng trưng bày (Nhóm 10, G2): tác phẩm đã duyệt của trung tâm. Dữ liệu lấy ở trình duyệt. */
-export default function StudentShowcasePage() {
-  return <ShowcaseScreen />;
+/** Phòng trưng bày (Nhóm 10, G2): tác phẩm đã duyệt của trung tâm. Dữ liệu lấy ở trình duyệt. `?tab=free` mở thẳng tab "Dự án tự do" (G3: quay về từ một dự án tự do). */
+export default async function StudentShowcasePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab } = await searchParams;
+  return <ShowcaseScreen initialView={tab === 'free' ? 'free' : 'all'} />;
 }

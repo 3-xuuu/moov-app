@@ -141,10 +141,13 @@ def Screen1_Initialize():
 `);
 });
 
-test('đăng xuất xoá dữ liệu TinyDB của dự án nhưng giữ dữ liệu của app đã cài', () => {
+test('đăng xuất xoá dữ liệu TinyDB của dự án, trưng bày và dự án tự do nhưng giữ dữ liệu của app đã cài', () => {
   const store = new Map<string, string>([
     ['moov-app:tinydb:project:c1:a1', '{"TinyDB1/ten":"em A"}'],
     ['moov-app:tinydb:project:c1:a2', '{}'],
+    ['moov-app:tinydb:showcase:i1', '{"TinyDB1/ten":"em A"}'],
+    ['moov-app:tinydb:free:f1', '{"TinyDB1/ten":"em A"}'],
+    ['moov-app:tinydb:showcase-admin:i1', '{}'],
     ['moov-app:tinydb:app:abc', '{"TinyDB1/cao":9}'],
     ['khac', 'x'],
   ]);

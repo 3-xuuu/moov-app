@@ -114,7 +114,7 @@ class StageProjectStore {
 
     /**
      * Lấy (xoá khỏi danh sách) tối đa {@code limit} key đã tới hạn, {@code FOR UPDATE SKIP LOCKED}: hai instance không dọn trùng. Key vẫn có dòng dự án giữ thì chỉ bỏ dấu, không trả về
-     * (file còn chủ không bao giờ bị xoá). Bảng dấu dùng chung với Sân khấu Bé (V90) và Phòng trưng bày (V91), nên "chủ" là dòng của MỘT TRONG BA bảng {@code stage_projects}, {@code jr_projects}, {@code showcase_items}.
+     * (file còn chủ không bao giờ bị xoá). Bảng dấu dùng chung với Sân khấu Bé (V90) và Phòng trưng bày (V91) và dự án tự do (V92), nên "chủ" là dòng của MỘT TRONG NĂM bảng {@code stage_projects}, {@code jr_projects}, {@code showcase_items}, {@code free_projects}, {@code free_project_media}.
      */
     @Transactional
     List<String> claimDue(int limit) {
@@ -123,7 +123,9 @@ class StageProjectStore {
                              gone AS (DELETE FROM stage_file_trash t USING due WHERE t.storage_key = due.storage_key RETURNING t.storage_key)
                         SELECT storage_key FROM gone WHERE NOT EXISTS (SELECT 1 FROM stage_projects p WHERE p.storage_key = gone.storage_key)
                            AND NOT EXISTS (SELECT 1 FROM jr_projects j WHERE j.storage_key = gone.storage_key)
-                           AND NOT EXISTS (SELECT 1 FROM showcase_items s WHERE s.file_key = gone.storage_key)""")
+                           AND NOT EXISTS (SELECT 1 FROM showcase_items s WHERE s.file_key = gone.storage_key)
+                           AND NOT EXISTS (SELECT 1 FROM free_projects f WHERE f.file_key = gone.storage_key)
+                           AND NOT EXISTS (SELECT 1 FROM free_project_media m WHERE m.storage_key = gone.storage_key)""")
                 .param("limit", limit).query(String.class).list();
     }
 

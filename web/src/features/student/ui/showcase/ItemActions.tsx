@@ -50,6 +50,7 @@ export function ItemActions({ item, onGone }: { item: ShowcaseItem; onGone?: () 
           </div>
         )}
         <span className="num text-sm font-semibold text-site-text-2">{t('likes', { count: item.likeCount ?? 0 })}</span>
+        {item.remixCount ? <span className="num text-sm font-semibold text-site-text-2">{t('remixes', { count: item.remixCount })}</span> : null}
         <span className="ml-auto flex gap-2">
           {item.mine ? (
             <button type="button" onClick={() => setConfirm('delete')} className={`min-h-11 rounded-xl border-2 border-site-lift px-3 text-sm font-semibold text-site-ink hover:bg-site-paper ${FOCUS}`}>

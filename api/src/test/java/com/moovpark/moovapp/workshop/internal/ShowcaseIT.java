@@ -138,6 +138,8 @@ class ShowcaseIT {
         setting("showcase.reports_per_hour", "20");
         setting("showcase.report_hide_threshold", "3");
         setting("showcase.page_size_max", "50");
+        setting("showcase.free_projects_max", "10");
+        setting("showcase.remixes_per_hour", "20");
         TestDb.resetStaffAndCenters(jdbc);
     }
 
@@ -595,6 +597,343 @@ class ShowcaseIT {
         assertThat(storage.openPrivate(source)).isPresent().get().satisfies(this::close);
     }
 
+    // ── Remix (G3) ────────────────────────────────────────────────────────────
+
+    @Test
+    void remixCopiesAnApprovedItemIntoAFreeProjectThatIsNotGradedAndSurvivesTheSource() throws Exception {
+        nickname(anna, centerA, "Anna", false);
+        String withImage = DESIGN.replace("]}", ",{\"id\":\"Image1\",\"type\":\"Image\",\"parent\":null,\"props\":{\"Picture\":\"" + mediaIn + "\"}}]}");
+        saveApp(anna, 0, withImage, CLICK);
+        byte[] stageBytes = Sb3Fixtures.project(List.of("Mèo"), Map.of("event_whenflagclicked", 1));
+        saveStage(anna, 0, stageBytes).andExpect(status().isOk());
+        UUID appItem = submitOk(anna, app, "App của An");
+        UUID stageItem = submitOk(anna, stage, "Mèo đi bộ");
+        for (UUID item : new UUID[]{appItem, stageItem}) {
+            approve(item, teacherA).andExpect(status().isNoContent());
+        }
+        List<Long> learning = learningRows();
+
+        // APP: bản sao nằm trong dòng, nhãn tác giả là biệt danh, không có id học sinh hay tên thật.
+        String created = remix(bea, appItem).andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("APP")).andExpect(jsonPath("$.title").value("App của An"))
+                .andExpect(jsonPath("$.sourceAuthor").value("Anna")).andExpect(jsonPath("$.sourceItemId").value(appItem.toString())).andReturn().getResponse().getContentAsString();
+        assertThat(created).doesNotContain(anna.studentId().toString()).doesNotContain(bea.studentId().toString()).doesNotContain("student1@example.com").doesNotContain("design").doesNotContain("fileKey");
+        UUID appFree = UUID.fromString(json.readTree(created).get("id").asText());
+        // Bạn thấy số remix ở mục; trigger giữ khớp với số dòng.
+        view(dan, appItem).andExpect(jsonPath("$.remixCount").value(1));
+        mvc.perform(get(s("/items")).header("X-Forwarded-Host", host("a")).cookie(dan.cookies())).andExpect(jsonPath("$.items[?(@.id == '" + appItem + "')].remixCount").value(1));
+        // Sao lần nữa thì trả bản đã có (không thêm dòng, không tăng số).
+        assertThat(UUID.fromString(body(remix(bea, appItem).andExpect(status().isOk())).get("id").asText())).isEqualTo(appFree);
+        assertThat(remixCount(appItem)).isEqualTo(List.of(1, 1));
+
+        UUID stageFree = UUID.fromString(body(remix(bea, stageItem).andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("STAGE"))).get("id").asText());
+        UUID danFree = UUID.fromString(body(remix(dan, stageItem).andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("STAGE"))).get("id").asText());
+        // Chỉ ghi vào free_projects: không lượt làm bài, tiến độ, huy hiệu, điểm tuần hay nhiệm vụ nào.
+        assertThat(learningRows()).isEqualTo(learning);
+
+        // Chạy thử APP: dạng AppRunView, media trỏ vào đường của dự án tự do, đúng byte; media ngoài bản chụp là 404.
+        freeRun(bea, appFree).andExpect(status().isOk()).andExpect(jsonPath("$.visibility").value("FREE")).andExpect(jsonPath("$.name").value("App của An"))
+                .andExpect(jsonPath("$.blocks[0].component").value("Button1")).andExpect(jsonPath("$.assets[0].url").value("/api/student/free-projects/" + appFree + "/media/" + mediaIn))
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")));
+        // Dự án tự chứa: media được sao sang key của em, nên mất file ở khoá nguồn thì dự án vẫn có hình.
+        String mediaKey = jdbc.queryForObject("SELECT storage_key FROM free_project_media WHERE free_project_id = ? AND asset_id = ?", String.class, appFree, mediaIn);
+        assertThat(mediaKey).isEqualTo("centers/" + centerA + "/free/" + appFree + "/" + mediaIn);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM free_project_media WHERE free_project_id = ?", Long.class, appFree)).isEqualTo(1);
+        storage.deletePrivate("media/" + centerA + "/show-in.png");
+        awaitBody(mvc.perform(get(f("/" + appFree + "/media/" + mediaIn)).header("X-Forwarded-Host", host("a")).cookie(bea.cookies()))).andExpect(status().isOk())
+                .andExpect(content().bytes("PNG-show-in".getBytes(StandardCharsets.UTF_8))).andExpect(header().string("X-Content-Type-Options", "nosniff"));
+        mvc.perform(get(f("/" + appFree + "/media/" + mediaOut)).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isNotFound());
+
+        // STAGE: file ở key MỚI của em (không dùng chung với mục hay dự án gốc), đúng byte, header an toàn.
+        String stageKey = jdbc.queryForObject("SELECT file_key FROM free_projects WHERE id = ?", String.class, stageFree);
+        assertThat(stageKey).matches("centers/" + centerA + "/free/[0-9a-f-]{36}\\.sb3").isNotEqualTo(jdbc.queryForObject("SELECT file_key FROM showcase_items WHERE id = ?", String.class, stageItem));
+        mvc.perform(get(f("/" + stageFree + "/file")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isOk()).andExpect(content().bytes(stageBytes))
+                .andExpect(header().string("Content-Security-Policy", "sandbox; default-src 'none'")).andExpect(header().string("Cache-Control", "private, no-store"))
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"project.sb3\""));
+        mvc.perform(get(f("/" + danFree + "/file")).header("X-Forwarded-Host", host("a")).cookie(dan.cookies())).andExpect(status().isOk()).andExpect(content().bytes(stageBytes));
+        // Sai loại: run cho STAGE, file cho APP là 404.
+        freeRun(bea, stageFree).andExpect(status().isNotFound());
+        mvc.perform(get(f("/" + appFree + "/file")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isNotFound());
+        // Danh sách của em: chỉ của em.
+        mvc.perform(get(f("")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
+        mvc.perform(get(f("")).header("X-Forwarded-Host", host("a")).cookie(dan.cookies())).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].kind").value("STAGE")).andExpect(jsonPath("$[0].unavailable").value(false));
+
+        // Tác giả gửi lại (thay bản chụp, về chờ duyệt) hay xoá mục: bản remix của bạn vẫn còn y nguyên, số remix không bị đặt lại.
+        saveStage(anna, 1, Sb3Fixtures.project(List.of("Mèo", "Chó"), Map.of())).andExpect(status().isOk());
+        submitOk(anna, stage, "Lần hai");
+        mvc.perform(get(f("/" + stageFree + "/file")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(content().bytes(stageBytes));
+        assertThat(jdbc.queryForObject("SELECT remix_count FROM showcase_items WHERE id = ?", Integer.class, stageItem)).isEqualTo(2);
+        remove(anna, appItem).andExpect(status().isNoContent());
+        mvc.perform(get(f("/" + appFree)).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isOk()).andExpect(jsonPath("$.sourceItemId").doesNotExist())
+                .andExpect(jsonPath("$.sourceAuthor").value(ShowcaseService.NEUTRAL_AUTHOR));
+        freeRun(bea, appFree).andExpect(status().isOk());
+        // Mục nguồn đang chờ duyệt lại: dự án vẫn còn nhưng không dẫn về mục chưa hiện, và tác giả vẫn là nhãn tra lại lúc đọc.
+        mvc.perform(get(f("/" + stageFree)).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(jsonPath("$.sourceItemId").doesNotExist()).andExpect(jsonPath("$.sourceAuthor").value("Anna"));
+
+        // Xoá dự án: file vào bảng dọn ngay; janitor chỉ xoá khi hết chủ giữ, và không đụng file của mục hay dự án gốc.
+        jdbc.update("INSERT INTO stage_file_trash (storage_key, delete_after) VALUES (?, now() - interval '1 minute')", stageKey);
+        assertThat(janitor.runOnce()).isZero();
+        assertThat(storage.openPrivate(stageKey)).isPresent().get().satisfies(this::close);
+        freeRemove(bea, stageFree).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stage_file_trash WHERE storage_key = ? AND delete_after <= now()", Long.class, stageKey)).isEqualTo(1);
+        assertThat(janitor.runOnce()).isGreaterThanOrEqualTo(1);
+        assertThat(storage.openPrivate(stageKey)).isEmpty();
+        String itemKey = jdbc.queryForObject("SELECT file_key FROM showcase_items WHERE id = ?", String.class, stageItem);
+        assertThat(storage.openPrivate(itemKey)).isPresent().get().satisfies(this::close);
+        assertThat(remixCount(stageItem)).isEqualTo(List.of(1, 1));
+    }
+
+    @Test
+    void remixStaysInsideTheCenterAndTheOwnersFreeProjectsAreReadableOnlyByThem() throws Exception {
+        saveApp(anna, 0, DESIGN, CLICK);
+        saveStage(anna, 0, Sb3Fixtures.project(List.of("Mèo"), Map.of())).andExpect(status().isOk());
+        UUID appItem = submitOk(anna, app, "App của An");
+        UUID stageItem = submitOk(anna, stage, "Sân khấu");
+        approve(appItem, teacherA).andExpect(status().isNoContent());
+        approve(stageItem, teacherA).andExpect(status().isNoContent());
+
+        // Em của trung tâm B (bea cũng học ở B) không remix được mục của A ở host B; em không có khoá nào thì bị chặn ở cổng.
+        remix(bea, "b", appItem).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SHOWCASE_NOT_FOUND"));
+        remix(eli, appItem).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ENROLLMENT_EXPIRED"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM free_projects", Long.class)).isZero();
+
+        UUID appFree = UUID.fromString(body(remix(bea, appItem).andExpect(status().isOk())).get("id").asText());
+        UUID stageFree = UUID.fromString(body(remix(bea, stageItem).andExpect(status().isOk())).get("id").asText());
+        // Bạn cùng trung tâm không đọc, chạy, tải hay xoá được dự án của bea; id lạ cùng một 404.
+        for (UUID id : new UUID[]{appFree, stageFree, UUID.randomUUID()}) {
+            for (String path : new String[]{"/" + id, "/" + id + "/run", "/" + id + "/file", "/" + id + "/media/" + mediaIn}) {
+                mvc.perform(get(f(path)).header("X-Forwarded-Host", host("a")).cookie(dan.cookies())).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("FREE_PROJECT_NOT_FOUND"));
+            }
+        }
+        freeRemove(dan, appFree).andExpect(status().isNoContent());
+        freeRemove(anna, stageFree).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM free_projects", Long.class)).isEqualTo(2);
+        mvc.perform(get(f("")).header("X-Forwarded-Host", host("a")).cookie(dan.cookies())).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get(f("")).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(jsonPath("$.length()").value(0));
+        // Dự án tự do gắn với trung tâm: chính bea ở host B không thấy dự án của mình ở A.
+        mvc.perform(get(f("/" + appFree)).header("X-Forwarded-Host", host("b")).cookie(bea.cookies())).andExpect(status().isNotFound());
+        mvc.perform(get(f("")).header("X-Forwarded-Host", host("b")).cookie(bea.cookies())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get(f("/" + appFree)).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isOk());
+    }
+
+    @Test
+    void onlyAnApprovedItemOfSomeoneElseCanBeRemixed() throws Exception {
+        saveApp(anna, 0, DESIGN, CLICK);
+        saveStage(anna, 0, Sb3Fixtures.project(List.of("Mèo"), Map.of())).andExpect(status().isOk());
+        UUID pending = submitOk(anna, app, "Chờ duyệt");
+        UUID item = submitOk(anna, stage, "Sân khấu");
+        long trash = jdbc.queryForObject("SELECT count(*) FROM stage_file_trash", Long.class);
+        // Chờ duyệt, mục không có: cùng một 404 (kể cả với chủ mục: mục chưa hiện không có gì để remix).
+        remix(bea, pending).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SHOWCASE_NOT_FOUND"));
+        remix(bea, UUID.randomUUID()).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SHOWCASE_NOT_FOUND"));
+        remix(bea, item).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SHOWCASE_NOT_FOUND"));
+        // Đã duyệt rồi bị giáo viên ẩn, hay bị bạn báo cáo đủ ngưỡng: 404.
+        approve(item, teacherA).andExpect(status().isNoContent());
+        hide(item).andExpect(status().isNoContent());
+        remix(bea, item).andExpect(status().isNotFound());
+        approve(item, teacherA).andExpect(status().isNoContent());
+        setting("showcase.report_hide_threshold", "1");
+        report(dan, item, "UNKIND").andExpect(status().isNoContent());
+        remix(bea, item).andExpect(status().isNotFound());
+        // Mục của chính em: 403 (như thả cảm xúc), dù đã duyệt.
+        approve(item, teacherA).andExpect(status().isNoContent());
+        remix(anna, item).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("SHOWCASE_OWN_ITEM"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM free_projects", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stage_file_trash", Long.class)).isEqualTo(trash);
+        assertThat(jdbc.queryForObject("SELECT remix_count FROM showcase_items WHERE id = ?", Integer.class, item)).isZero();
+        remix(bea, item).andExpect(status().isOk());
+        // Sân khấu Bé chưa có trình chạy trên web (J2): remix bị từ chối bằng mã rõ ràng, không để lại dòng hay file nào.
+        saveJr(anna, 0, JrFixtures.project(List.of("Mèo"), Map.of())).andExpect(status().isOk());
+        UUID jrItem = submitOk(anna, jr, "Mèo bé");
+        approve(jrItem, teacherA).andExpect(status().isNoContent());
+        long rows = jdbc.queryForObject("SELECT count(*) FROM free_projects", Long.class);
+        remix(dan, jrItem).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("REMIX_KIND_UNSUPPORTED"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM free_projects", Long.class)).isEqualTo(rows);
+        assertThat(jdbc.queryForObject("SELECT remix_count FROM showcase_items WHERE id = ?", Integer.class, jrItem)).isZero();
+    }
+
+    @Test
+    void anEmCannotHoldMoreFreeProjectsThanTheCapAndTheHourlyRateIsLimited() throws Exception {
+        setting("showcase.free_projects_max", "2");
+        saveApp(anna, 0, DESIGN, CLICK);
+        saveStage(anna, 0, Sb3Fixtures.project(List.of("Mèo"), Map.of())).andExpect(status().isOk());
+        saveApp(dan, 0, DESIGN, CLICK);
+        UUID appItem = submitOk(anna, app, "Một");
+        UUID stageItem = submitOk(anna, stage, "Hai");
+        UUID danItem = submitOk(dan, app, "Ba");
+        for (UUID item : new UUID[]{appItem, stageItem, danItem}) {
+            approve(item, teacherA).andExpect(status().isNoContent());
+        }
+        remix(bea, appItem).andExpect(status().isOk());
+        remix(bea, stageItem).andExpect(status().isOk());
+        long trash = jdbc.queryForObject("SELECT count(*) FROM stage_file_trash", Long.class);
+        // Đủ trần: 409 và không để lại file mồ côi.
+        remix(bea, danItem).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("FREE_PROJECT_LIMIT"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM free_projects", Long.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stage_file_trash", Long.class)).isEqualTo(trash);
+        // Sao lại mục đã có không tốn chỗ; em khác có trần riêng; xoá một dự án thì có chỗ.
+        remix(bea, stageItem).andExpect(status().isOk());
+        remix(dan, stageItem).andExpect(status().isOk());
+        UUID first = jdbc.queryForObject("SELECT id FROM free_projects WHERE student_id = ? AND kind = 'APP'", UUID.class, bea.studentId());
+        freeRemove(bea, first).andExpect(status().isNoContent());
+        remix(bea, danItem).andExpect(status().isOk());
+        // Hạn mức mỗi giờ.
+        jdbc.update("DELETE FROM rate_limits");
+        setting("showcase.free_projects_max", "10");
+        setting("showcase.remixes_per_hour", "1");
+        remix(dan, appItem).andExpect(status().isOk());
+        remix(dan, stageItem).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+    }
+
+    @Test
+    void theKillSwitchAndAnExpiredEnrollmentStopFreeProjectsButNotDeletingThem() throws Exception {
+        saveApp(anna, 0, DESIGN, CLICK);
+        UUID item = submitOk(anna, app, "App của An");
+        approve(item, teacherA).andExpect(status().isNoContent());
+        UUID free = UUID.fromString(body(remix(bea, item).andExpect(status().isOk())).get("id").asText());
+        UUID second = UUID.fromString(body(remix(dan, item).andExpect(status().isOk())).get("id").asText());
+
+        setting("showcase.enabled", "false");
+        remix(bea, item).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("SHOWCASE_OFF"));
+        mvc.perform(get(f("")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("SHOWCASE_OFF"));
+        mvc.perform(get(f("/" + free)).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("SHOWCASE_OFF"));
+        freeRun(bea, free).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("SHOWCASE_OFF"));
+        mvc.perform(get(f("/" + free + "/file")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isForbidden());
+        mvc.perform(get(f("/" + free + "/media/" + mediaIn)).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isForbidden());
+        freeRemove(bea, free).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM free_projects WHERE id = ?", Long.class, free)).isZero();
+
+        setting("showcase.enabled", "true");
+        jdbc.update("UPDATE enrollments SET access_end = now() - interval '1 day' WHERE student_id = ?", dan.studentId());
+        freeRun(dan, second).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ENROLLMENT_EXPIRED"));
+        freeRemove(dan, second).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM free_projects", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT remix_count FROM showcase_items WHERE id = ?", Integer.class, item)).isZero();
+    }
+
+    @Test
+    void moderationFollowsTheCopiesHideBlocksThemApproveReopensThemAndTeacherDeleteRemovesThem() throws Exception {
+        String withImage = DESIGN.replace("]}", ",{\"id\":\"Image1\",\"type\":\"Image\",\"parent\":null,\"props\":{\"Picture\":\"" + mediaIn + "\"}}]}");
+        saveApp(anna, 0, withImage, CLICK);
+        saveStage(anna, 0, Sb3Fixtures.project(List.of("Mèo"), Map.of())).andExpect(status().isOk());
+        UUID appItem = submitOk(anna, app, "App của An");
+        UUID stageItem = submitOk(anna, stage, "Mèo đi bộ");
+        approve(appItem, teacherA).andExpect(status().isNoContent());
+        approve(stageItem, teacherA).andExpect(status().isNoContent());
+        UUID appFree = UUID.fromString(body(remix(bea, appItem).andExpect(status().isOk()).andExpect(jsonPath("$.unavailable").value(false))).get("id").asText());
+        UUID stageFree = UUID.fromString(body(remix(bea, stageItem).andExpect(status().isOk())).get("id").asText());
+
+        // Giáo viên ẩn: nội dung (chạy, media, file) bị từ chối với cùng một mã, dòng vẫn còn để em xoá; duyệt lại thì mở lại.
+        hide(appItem).andExpect(status().isNoContent());
+        hide(stageItem).andExpect(status().isNoContent());
+        for (UUID id : new UUID[]{appFree, stageFree}) {
+            mvc.perform(get(f("/" + id)).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isOk()).andExpect(jsonPath("$.unavailable").value(true));
+        }
+        freeRun(bea, appFree).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FREE_PROJECT_UNAVAILABLE"));
+        mvc.perform(get(f("/" + appFree + "/media/" + mediaIn)).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FREE_PROJECT_UNAVAILABLE"));
+        mvc.perform(get(f("/" + stageFree + "/file")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FREE_PROJECT_UNAVAILABLE"));
+        mvc.perform(get(f("")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(jsonPath("$[?(@.unavailable == true)]").value(org.hamcrest.Matchers.hasSize(2)));
+        approve(appItem, teacherA).andExpect(status().isNoContent());
+        approve(stageItem, teacherA).andExpect(status().isNoContent());
+        freeRun(bea, appFree).andExpect(status().isOk());
+        awaitBody(mvc.perform(get(f("/" + appFree + "/media/" + mediaIn)).header("X-Forwarded-Host", host("a")).cookie(bea.cookies()))).andExpect(status().isOk());
+        mvc.perform(get(f("/" + stageFree + "/file")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isOk());
+
+        // Đủ báo cáo (tự ẩn) cũng khoá bản sao; duyệt lại thì mở.
+        setting("showcase.report_hide_threshold", "1");
+        report(dan, stageItem, "UNKIND").andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT status FROM showcase_items WHERE id = ?", String.class, stageItem)).isEqualTo("HIDDEN");
+        mvc.perform(get(f("/" + stageFree + "/file")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isForbidden());
+        freeRun(bea, appFree).andExpect(status().isOk());
+        approve(stageItem, teacherA).andExpect(status().isNoContent());
+        mvc.perform(get(f("/" + stageFree + "/file")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isOk());
+
+        // Mục bị ẩn rồi tác giả tự xoá, hay gửi lại bản mới được duyệt: bản sao của bản chụp bị ẩn KHÔNG tự mở lại.
+        hide(appItem).andExpect(status().isNoContent());
+        saveApp(anna, 1, withImage, CLICK);
+        submitOk(anna, app, "App bản hai");
+        approve(appItem, teacherA).andExpect(status().isNoContent());
+        freeRun(bea, appFree).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FREE_PROJECT_UNAVAILABLE"));
+        // Em sao lại để lấy bản mới: bản cũ bị ẩn được thay, vẫn một dự án cho mục này.
+        UUID again = UUID.fromString(body(remix(bea, appItem).andExpect(status().isOk()).andExpect(jsonPath("$.unavailable").value(false)).andExpect(jsonPath("$.title").value("App bản hai"))).get("id").asText());
+        assertThat(again).isNotEqualTo(appFree);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM free_projects WHERE student_id = ? AND source_item_id = ?", Long.class, bea.studentId(), appItem)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT source_version FROM free_projects WHERE id = ?", Integer.class, again)).isEqualTo(2);
+        freeRun(bea, again).andExpect(status().isOk());
+        assertThat(remixCount(appItem)).isEqualTo(List.of(1, 1));
+        // Tác giả tự xoá mục đã bị ẩn: bản sao đã bị ẩn ở lại bị ẩn (không có đường mở lại).
+        hide(appItem).andExpect(status().isNoContent());
+        remove(anna, appItem).andExpect(status().isNoContent());
+        freeRun(bea, again).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FREE_PROJECT_UNAVAILABLE"));
+        freeRemove(bea, again).andExpect(status().isNoContent());
+
+        // Tác giả tự xoá mục ĐÃ DUYỆT: bản sao của bạn (sao từ tác phẩm đã được duyệt) còn dùng được.
+        remove(anna, stageItem).andExpect(status().isNoContent());
+        mvc.perform(get(f("/" + stageFree + "/file")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isOk());
+
+        // Giáo viên xoá mục: các bản sao bị xoá theo (file vào bảng dọn).
+        saveStage(anna, 1, Sb3Fixtures.project(List.of("Mèo", "Chó"), Map.of())).andExpect(status().isOk());
+        UUID second = submitOk(anna, stage, "Lần hai");
+        approve(second, teacherA).andExpect(status().isNoContent());
+        UUID copy = UUID.fromString(body(remix(dan, second).andExpect(status().isOk())).get("id").asText());
+        String copyKey = jdbc.queryForObject("SELECT file_key FROM free_projects WHERE id = ?", String.class, copy);
+        mvc.perform(delete("/api/admin/showcase/" + second).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(teacherA)).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM free_projects WHERE id = ?", Long.class, copy)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stage_file_trash WHERE storage_key = ? AND delete_after <= now()", Long.class, copyKey)).isEqualTo(1);
+        mvc.perform(get(f("/" + copy)).header("X-Forwarded-Host", host("a")).cookie(dan.cookies())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deletingAStudentOrACenterRemovesFreeProjectsTheirFilesAndTheCounter() throws Exception {
+        String withImage = DESIGN.replace("]}", ",{\"id\":\"Image1\",\"type\":\"Image\",\"parent\":null,\"props\":{\"Picture\":\"" + mediaIn + "\"}}]}");
+        saveApp(anna, 0, withImage, CLICK);
+        saveStage(anna, 0, Sb3Fixtures.project(List.of("Mèo"), Map.of())).andExpect(status().isOk());
+        UUID appItem = submitOk(anna, app, "App của An");
+        UUID stageItem = submitOk(anna, stage, "Mèo đi bộ");
+        approve(appItem, teacherA).andExpect(status().isNoContent());
+        approve(stageItem, teacherA).andExpect(status().isNoContent());
+        UUID beaApp = UUID.fromString(body(remix(bea, appItem).andExpect(status().isOk())).get("id").asText());
+        UUID beaStage = UUID.fromString(body(remix(bea, stageItem).andExpect(status().isOk())).get("id").asText());
+        UUID danStage = UUID.fromString(body(remix(dan, stageItem).andExpect(status().isOk())).get("id").asText());
+        String beaStageKey = jdbc.queryForObject("SELECT file_key FROM free_projects WHERE id = ?", String.class, beaStage);
+        String danStageKey = jdbc.queryForObject("SELECT file_key FROM free_projects WHERE id = ?", String.class, danStage);
+        String beaMediaKey = jdbc.queryForObject("SELECT storage_key FROM free_project_media WHERE free_project_id = ?", String.class, beaApp);
+        assertThat(remixCount(stageItem)).isEqualTo(List.of(2, 2));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stage_file_trash WHERE storage_key IN (?, ?, ?)", Long.class, beaStageKey, danStageKey, beaMediaKey)).isZero();
+
+        // Xoá học sinh bea (khoá ngoại CASCADE): dự án, bản sao media và bộ đếm đi theo, file vào bảng dọn ngay.
+        deleteStudent(bea);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM free_projects WHERE student_id = ?", Long.class, bea.studentId())).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM free_project_media WHERE free_project_id = ?", Long.class, beaApp)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stage_file_trash WHERE storage_key IN (?, ?) AND delete_after <= now()", Long.class, beaStageKey, beaMediaKey)).isEqualTo(2);
+        assertThat(remixCount(stageItem)).isEqualTo(List.of(1, 1));
+        assertThat(remixCount(appItem)).isEqualTo(List.of(0, 0));
+        assertThat(janitor.runOnce()).isGreaterThanOrEqualTo(2);
+        assertThat(storage.openPrivate(beaStageKey)).isEmpty();
+        assertThat(storage.openPrivate(beaMediaKey)).isEmpty();
+        // Dự án của em khác và file của mục không bị đụng.
+        assertThat(storage.openPrivate(danStageKey)).isPresent().get().satisfies(this::close);
+        assertThat(storage.openPrivate(jdbc.queryForObject("SELECT file_key FROM showcase_items WHERE id = ?", String.class, stageItem))).isPresent().get().satisfies(this::close);
+
+        // Xoá một trung tâm (khoá ngoại CASCADE từ centers, không qua học sinh): dự án tự do và bản sao media của nó đi theo, file vào bảng dọn. Trung tâm riêng để không đụng trung tâm A đang dùng.
+        UUID centerC = new StaffFixtures(mvc, jdbc, encoder).createCenter("center-c");
+        UUID free = UUID.randomUUID();
+        String key = "centers/" + centerC + "/free/" + free + ".sb3";
+        String mediaKey = "centers/" + centerC + "/free/" + free + "/" + mediaIn;
+        storage.putPrivate(key, new ByteArrayInputStream(new byte[]{1, 2, 3}), 3, "application/octet-stream");
+        storage.putPrivate(mediaKey, new ByteArrayInputStream(new byte[]{4, 5}), 2, "image/png");
+        jdbc.update("INSERT INTO free_projects (id, center_id, student_id, kind, title, source_version, file_key, size_bytes) VALUES (?, ?, ?, 'STAGE', 'Thử', 1, ?, 3)", free, centerC, dan.studentId(), key);
+        jdbc.update("INSERT INTO free_project_media (free_project_id, asset_id, storage_key, content_type, size_bytes) VALUES (?, ?, ?, 'image/png', 2)", free, mediaIn, mediaKey);
+        jdbc.update("DELETE FROM centers WHERE id = ?", centerC);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM free_projects WHERE id = ?", Long.class, free)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM free_project_media WHERE free_project_id = ?", Long.class, free)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stage_file_trash WHERE storage_key IN (?, ?) AND delete_after <= now()", Long.class, key, mediaKey)).isEqualTo(2);
+        assertThat(janitor.runOnce()).isGreaterThanOrEqualTo(2);
+        assertThat(storage.openPrivate(key)).isEmpty();
+        assertThat(storage.openPrivate(mediaKey)).isEmpty();
+        // Dự án của dan ở trung tâm A không bị đụng.
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM free_projects WHERE id = ?", Long.class, danStage)).isEqualTo(1);
+    }
+
     // ── Giúp việc ─────────────────────────────────────────────────────────────
 
     private void close(InputStream stream) {
@@ -617,6 +956,48 @@ class ShowcaseIT {
     /** Số cảm xúc thực tế ở showcase_reactions và like_count của mục: hai số phải bằng nhau. */
     private List<Integer> count(UUID item) {
         return List.of(jdbc.queryForObject("SELECT count(*) FROM showcase_reactions WHERE item_id = ?", Integer.class, item), jdbc.queryForObject("SELECT like_count FROM showcase_items WHERE id = ?", Integer.class, item));
+    }
+
+    /** Xoá hẳn một học sinh (và mọi thứ khoá ngoại kéo theo): để thử trigger dọn file chạy với CASCADE. */
+    private void deleteStudent(StudentFixtures.Browser by) {
+        // Bảng khoá ngoại KHÔNG cascade tới students (thiết bị, thống kê...) phải dọn trước; bảng dự án tự do và trưng bày thì để khoá ngoại CASCADE tự xoá (đó là điều đang thử).
+        List<Map<String, Object>> blockers = jdbc.queryForList("""
+                SELECT c.conrelid::regclass::text AS tbl, a.attname AS col FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+                 WHERE c.contype = 'f' AND c.confrelid = 'students'::regclass AND c.confdeltype = 'a'""");
+        for (Map<String, Object> blocker : blockers) {
+            jdbc.update("DELETE FROM " + blocker.get("tbl") + " WHERE " + blocker.get("col") + " = ?", by.studentId());
+        }
+        jdbc.update("DELETE FROM students WHERE id = ?", by.studentId());
+    }
+
+    private static String f(String path) {
+        return "/api/student/free-projects" + path;
+    }
+
+    private ResultActions remix(StudentFixtures.Browser by, UUID item) throws Exception {
+        return remix(by, "a", item);
+    }
+
+    private ResultActions remix(StudentFixtures.Browser by, String suffix, UUID item) throws Exception {
+        return mvc.perform(post(s("/items/" + item + "/remix")).header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by.cookies()));
+    }
+
+    private ResultActions freeRun(StudentFixtures.Browser by, UUID free) throws Exception {
+        return mvc.perform(get(f("/" + free + "/run")).header("X-Forwarded-Host", host("a")).cookie(by.cookies()));
+    }
+
+    private ResultActions freeRemove(StudentFixtures.Browser by, UUID free) throws Exception {
+        return mvc.perform(delete(f("/" + free)).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(by.cookies()));
+    }
+
+    /** Số dòng remix thực tế của mục (free_projects) và remix_count của mục: hai số phải bằng nhau. */
+    private List<Integer> remixCount(UUID item) {
+        return List.of(jdbc.queryForObject("SELECT remix_count FROM showcase_items WHERE id = ?", Integer.class, item), jdbc.queryForObject("SELECT count(*) FROM free_projects WHERE source_item_id = ?", Integer.class, item));
+    }
+
+    /** Số dòng ở các bảng của việc học: remix không được thêm dòng nào. */
+    private List<Long> learningRows() {
+        return List.of("activity_attempts", "exam_attempts", "activity_progress", "student_badges", "weekly_xp", "quest_progress").stream().map(t -> jdbc.queryForObject("SELECT count(*) FROM " + t, Long.class)).toList();
     }
 
     private static String host(String suffix) {
