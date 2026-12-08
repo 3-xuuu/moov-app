@@ -1,0 +1,130 @@
+diff --git a/src/editor/blocks/BlockSpecs.js b/src/editor/blocks/BlockSpecs.js
+index 14e4db6..7a2933e 100755
+--- a/src/editor/blocks/BlockSpecs.js
++++ b/src/editor/blocks/BlockSpecs.js
+@@ -256,7 +256,7 @@ export default class BlockSpecs {
+                 BlockSpecs.pinkCmd, null, null, BlockSpecs.pinkCmdH, null, null, BlockSpecs.cmdS],
+ 
+             'playsnd': ['playsnd', BlockSpecs.getImageFrom('assets/blockicons/Speaker', 'svg'),
+-                BlockSpecs.limeCmd, 's', 'pop.mp3', BlockSpecs.limeCmdH, null, null, BlockSpecs.cmdS],
++                BlockSpecs.limeCmd, 's', 'moov-pop.wav', BlockSpecs.limeCmdH, null, null, BlockSpecs.cmdS],
+             'playusersnd': ['playusersnd', BlockSpecs.getImageFrom('assets/blockicons/Microphone', 'svg'),
+                 BlockSpecs.limeCmd, 'r', '1', BlockSpecs.limeCmdH, null, null, BlockSpecs.cmdS],
+             'endstack': ['endstack', null, BlockSpecs.redEnd, null, null,
+diff --git a/src/editor/engine/Page.js b/src/editor/engine/Page.js
+index a0c759c..6a34164 100644
+--- a/src/editor/engine/Page.js
++++ b/src/editor/engine/Page.js
+@@ -511,7 +511,7 @@ export default class Page {
+             speed: 2,
+             dirx: 1,
+             diry: 1,
+-            sounds: ['pop.mp3'],
++            sounds: (MediaLib.keys[md5] && MediaLib.keys[md5].sounds) ? MediaLib.keys[md5].sounds.concat() : ['moov-pop.wav'],
+             homex: 240,
+             homescale: scale,
+             homey: 180,
+diff --git a/src/editor/ui/Library.js b/src/editor/ui/Library.js
+index 2925f51..f36fd30 100644
+--- a/src/editor/ui/Library.js
++++ b/src/editor/ui/Library.js
+@@ -238,9 +238,8 @@ export default class Library {
+         img.style.top = Math.floor(((h - (scale * tb.h)) / 2) + (9 * scaleMultiplier)) + 'px';
+         img.style.position = 'relative';
+ 
+-        // Cached downsized-thumbnails are in pnglibrary
+-        var pngPath = MediaLib.path.replace('svg', 'png');
+-        img.src = pngPath + IO.getFilename(md5) + '.png';
++        // Moov: không có pnglibrary (hình thu nhỏ đã dựng sẵn của bản gốc); dùng thẳng SVG của thư viện.
++        img.src = MediaLib.path + md5;
+ 
+         tb.ontouchstart = function (evt) {
+             fcn(evt, tb);
+diff --git a/src/editor/ui/UI.js b/src/editor/ui/UI.js
+index b9ab2f4..9312afe 100644
+--- a/src/editor/ui/UI.js
++++ b/src/editor/ui/UI.js
+@@ -387,8 +387,11 @@ export default class UI {
+             return;
+         }
+ 
++        // Moov: shareEnabled=false (không có phần "dành cho phụ huynh"/chia sẻ) nên các phần tử này không được tạo
+         var canShare = ScratchJr.editmode != 'storyStarter' || ScratchJr.changed;
+-        gn('infoboxParentsSectionButton').style.display = canShare ? 'block' : 'none';
++        if (gn('infoboxParentsSectionButton')) {
++            gn('infoboxParentsSectionButton').style.display = canShare ? 'block' : 'none';
++        }
+ 
+         // Prevent button from thrashing
+         setTimeout(function () {
+@@ -467,8 +470,10 @@ export default class UI {
+             ScratchAudio.sndFX('exittap.wav');
+             gn('infobox').className = 'infobox fade';
+         }
+-        gn('sharebuttons').style.visibility = 'hidden';
+-        gn('parentsection').style.visibility = 'visible';
++        if (gn('sharebuttons')) {
++            gn('sharebuttons').style.visibility = 'hidden';
++            gn('parentsection').style.visibility = 'visible';
++        }
+         infoBoxOpen = false;
+     }
+ 
+@@ -510,7 +515,7 @@ export default class UI {
+             speed: 2,
+             dirx: 1,
+             diry: 1,
+-            sounds: ['pop.mp3'],
++            sounds: ['moov-pop.wav'],
+             homex: 240,
+             homey: 180,
+             xcoor: 240,
+@@ -522,6 +527,10 @@ export default class UI {
+         };
+         sprAttr.page = page;
+         sprAttr.md5 = ScratchJr.defaultSprite;
++        // Moov: âm thanh mặc định của nhân vật lấy từ media.json (moov-pop.wav và vài tiếng hợp với nhân vật)
++        if (MediaLib.keys[sprAttr.md5].sounds) {
++            sprAttr.sounds = MediaLib.keys[sprAttr.md5].sounds.concat();
++        }
+         var catkey = MediaLib.keys[sprAttr.md5].name;
+         sprAttr.id = getIdFor(catkey);
+         sprAttr.name = catkey;
+@@ -833,8 +842,10 @@ export default class UI {
+             gn(list[i]).className = gn(list[i]).className + ' presentationmode';
+             frame.appendChild(gn(list[i]));
+         }
++        // Moov: chế độ chỉ chơi (điện thoại dọc) không chừa lề cho nút hai bên: sân khấu rộng hết khung.
++        var margin = (window.MoovJr && window.MoovJr.present) ? 0 : fullscreenScaleMultiplier * scaleMultiplier;
+         var scale = Math.min(
+-            (w - (fullscreenScaleMultiplier * scaleMultiplier)) / gn('stage').owner.width,
++            (w - margin) / gn('stage').owner.width,
+             h / gn('stage').owner.height
+         );
+         var dx = Math.floor((w - (gn('stage').owner.width * scale)) / 2);
+diff --git a/src/tablet/MediaLib.js b/src/tablet/MediaLib.js
+index 81e69be..6494eac 100644
+--- a/src/tablet/MediaLib.js
++++ b/src/tablet/MediaLib.js
+@@ -85,7 +85,7 @@ export default class MediaLib {
+ 
+         for (let i = 0; i < sprites.length; i++) {
+             var spr = sprites[i];
+-            keys[spr.md5] = {width: spr.width, height: spr.height, name: spr.name};
++            keys[spr.md5] = {width: spr.width, height: spr.height, name: spr.name, sounds: spr.sounds};
+         }
+ 
+         // when we change sprites (or remove them) the old ones still need to be in keys
+diff --git a/src/utils/ScratchAudio.js b/src/utils/ScratchAudio.js
+index d8398be..dc8da2b 100755
+--- a/src/utils/ScratchAudio.js
++++ b/src/utils/ScratchAudio.js
+@@ -47,7 +47,7 @@ export default class ScratchAudio {
+         for (var i = 0; i < defaultSounds.length; i++) {
+             ScratchAudio.addSound(prefix + 'sounds/', defaultSounds[i], uiSounds);
+         }
+-        ScratchAudio.addSound(prefix, 'pop.mp3', projectSounds);
++        ScratchAudio.addSound(prefix, 'moov-pop.wav', projectSounds);
+     }
+ 
+     static addSound (url, snd, dict, fcn) {

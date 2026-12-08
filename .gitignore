@@ -52,3 +52,6 @@ web/public/stage/
 web/.cache/
 tools/stage-build/work/
 tools/stage-build/dist/
+# trình soạn Sân khấu Bé (J0/J2): tools/jr-build/{work,dist} là thư mục dựng
+tools/jr-build/work/
+tools/jr-build/dist/

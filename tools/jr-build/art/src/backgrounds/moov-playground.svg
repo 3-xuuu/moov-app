@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" stroke="none">
+  <rect fill="#BFE6FF" x="0" y="0" width="480" height="360"/>
+  <circle fill="#FFD43B" cx="70" cy="60" r="32"/>
+  <path fill="#FFFFFF" d="M290 80 Q290 62 308 62 Q318 48 336 56 Q356 52 362 70 Q378 72 376 84 Q376 92 366 92 L300 92 Q290 92 290 80 Z"/>
+  <path fill="#6CC27A" d="M0 160 Q120 130 240 156 Q360 182 480 150 L480 360 L0 360 Z"/>
+  <path fill="#F0D79A" d="M30 300 Q120 276 230 300 Q250 330 160 344 Q60 350 30 300 Z"/>
+  <rect fill="#8C5A2B" x="316" y="56" width="14" height="190"/>
+  <rect fill="#8C5A2B" x="436" y="56" width="14" height="190"/>
+  <rect fill="#8C5A2B" x="310" y="50" width="146" height="14"/>
+  <rect fill="#243447" x="352" y="64" width="3" height="120"/>
+  <rect fill="#243447" x="392" y="64" width="3" height="120"/>
+  <rect fill="#E8574B" x="344" y="184" width="58" height="10"/>
+  <rect fill="#243447" x="406" y="64" width="3" height="100"/>
+  <rect fill="#243447" x="430" y="64" width="3" height="100"/>
+  <rect fill="#4C8BF5" x="400" y="164" width="40" height="9"/>
+  <rect fill="#E8574B" x="60" y="130" width="12" height="150"/>
+  <rect fill="#E8574B" x="64" y="130" width="70" height="12"/>
+  <polygon fill="#FFC933" points="72,130 200,262 200,280 72,150"/>
+  <rect fill="#8C5A2B" x="190" y="262" width="40" height="18"/>
+  <circle fill="#FF6F91" cx="262" cy="316" r="16"/>
+  <path fill="#FFFFFF" d="M262 300 Q246 316 262 332 Q256 316 262 300 Z"/>
+</svg>

@@ -1,0 +1,42 @@
+diff --git a/src/editor/ScratchJr.js b/src/editor/ScratchJr.js
+index d5233a0..67937c5 100644
+--- a/src/editor/ScratchJr.js
++++ b/src/editor/ScratchJr.js
+@@ -195,7 +195,7 @@ export default class ScratchJr {
+         ScratchJr.log('starting the app');
+         BlockSpecs.initBlocks();
+         Project.loadIcon = document.createElement('img');
+-        Project.loadIcon.src = 'assets/loading.png';
++        Project.loadIcon.src = 'assets/moov-loading.svg';
+         ScratchJr.log('blocks init', ScratchJr.getTime(), 'sec', BlockSpecs.loadCount);
+         currentProject = urlvars.pmd5;
+         editmode = urlvars.mode;
+@@ -412,7 +412,12 @@ export default class ScratchJr {
+     }
+ 
+     static switchPage () {
+-        window.location.href = ScratchJr.getGotoLink();
++        // Moov: không có trang nhà để quay về. Dự án đã lưu xong; báo cho trang cha (nếu có nghe) và cho em soạn tiếp
++        // (onHold do saveAndFlip bật phải tắt lại, nếu không tự động lưu sẽ ngừng).
++        onHold = false;
++        if (window.MoovJr && window.MoovJr.exit) {
++            window.MoovJr.exit();
++        }
+     }
+ 
+     static getGotoLink () {
+diff --git a/src/editor/ui/Project.js b/src/editor/ui/Project.js
+index 3ad7a9a..1745d75 100644
+--- a/src/editor/ui/Project.js
++++ b/src/editor/ui/Project.js
+@@ -121,6 +121,10 @@ export default class Project {
+             ScratchJr.changed = false;
+             ScratchJr.storyStarted = false;
+             UI.needsScroll();
++            // Moov: chế độ chỉ chơi (mode=look, điện thoại) vào thẳng toàn màn hình: sân khấu vừa khung, chỉ còn cờ xanh và chuyển trang.
++            if (!ScratchJr.isEditable() && window.MoovJr && window.MoovJr.present) {
++                ScratchJr.enterFullScreen({preventDefault: function () {}, stopPropagation: function () {}});
++            }
+             ScratchJr.log('all thumbnails updated', ScratchJr.getTime(), 'sec');
+             if (isAndroid) {
+                 AndroidInterface.notifyEditorDoneLoading();

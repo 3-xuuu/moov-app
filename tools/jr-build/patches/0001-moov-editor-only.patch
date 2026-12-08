@@ -1,0 +1,127 @@
+diff --git a/editions/free/src/editor.html b/editions/free/src/editor.html
+index 57c31f3..9f8e2ed 100644
+--- a/editions/free/src/editor.html
++++ b/editions/free/src/editor.html
+@@ -1,17 +1,19 @@
+ <!DOCTYPE html>
+-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:xlink="http://www.w3.org/1999/xlink">
++<html xmlns="http://www.w3.org/1999/xhtml" xmlns:xlink="http://www.w3.org/1999/xlink" lang="vi">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+ <meta name="apple-mobile-web-app-capable" content="yes">
+ <meta http-equiv="cache-control" content="no-cache">
+ <meta charset="utf-8">
+ 
+ <head>
+-<title>Junior</title>
++<title>Sân khấu Bé</title>
+ 
+ <script>
+     window.scratchJrPage = 'editor';
+ </script>
+-<script type="text/javascript" src="app.bundle.js"></script>
++<!-- Moov: lớp thay giao diện native rồi bộ nạp (bắt tay với trang cha) đi trước; bộ nạp mới nạp app.bundle.js -->
++<script src="moov-jr-shim.js"></script>
++<script src="moov-jr-loader.js"></script>
+ </head>
+ <body style="background: white;">
+ <div class="frame" id="frame"></div>
+diff --git a/src/entry/app.js b/src/entry/app.js
+index 649fab5..6bc507c 100644
+--- a/src/entry/app.js
++++ b/src/entry/app.js
+@@ -5,17 +5,7 @@ import OS from '../tablet/OS';
+ import IO from '../tablet/IO';
+ import MediaLib from '../tablet/MediaLib';
+ 
+-import {indexMain} from './index';
+-import {homeMain} from './home';
+ import {editorMain} from './editor';
+-import {gettingStartedMain} from './gettingstarted';
+-import {
+-    inappInterfaceGuide,
+-    inappAbout,
+-    inappBlocksGuide,
+-    inappPaintEditorGuide,
+-    inappPrivacyPolicy
+-} from './inapp';
+ 
+ function loadSettings (settingsRoot, whenDone) {
+     IO.requestFromServer(settingsRoot + 'settings.json', (result) => {
+@@ -38,28 +28,8 @@ window.onload = () => {
+     let page = window.scratchJrPage;
+ 
+     // Load CSS and set root/entryFunction for all pages
++    // Moov: bản này chỉ có trang soạn (editor.html); màn lobby, trợ giúp, cài đặt... của bản gốc đã bỏ.
+     switch (page) {
+-    case 'index':
+-        // Index page (splash screen)
+-        preprocessAndLoadCss('css', 'css/font.css');
+-        preprocessAndLoadCss('css', 'css/base.css');
+-        preprocessAndLoadCss('css', 'css/start.css');
+-        preprocessAndLoadCss('css', 'css/thumbs.css');
+-        /* For parental gate. These CSS properties should be refactored */
+-        preprocessAndLoadCss('css', 'css/editor.css');
+-        entryFunction = () => OS.waitForInterface(function () {
+-            var assets = Object.keys(MediaLib.keys).join(',');
+-            OS.registerLibraryAssets(MediaLib.version, assets, indexMain);
+-        });
+-        break;
+-    case 'home':
+-        // Lobby pages
+-        preprocessAndLoadCss('css', 'css/font.css');
+-        preprocessAndLoadCss('css', 'css/base.css');
+-        preprocessAndLoadCss('css', 'css/lobby.css');
+-        preprocessAndLoadCss('css', 'css/thumbs.css');
+-        entryFunction = () => OS.waitForInterface(homeMain);
+-        break;
+     case 'editor':
+         // Editor pages
+         preprocessAndLoadCss('css', 'css/font.css');
+@@ -72,47 +42,6 @@ window.onload = () => {
+         preprocessAndLoadCss('css', 'css/paintlook.css');
+         entryFunction = () => OS.waitForInterface(editorMain);
+         break;
+-    case 'gettingStarted':
+-        // Getting started video page
+-        preprocessAndLoadCss('css', 'css/font.css');
+-        preprocessAndLoadCss('css', 'css/base.css');
+-        preprocessAndLoadCss('css', 'css/gs.css');
+-        entryFunction = () => OS.waitForInterface(gettingStartedMain);
+-        break;
+-    case 'inappAbout':
+-        // About ScratchJr in-app help frame
+-        preprocessAndLoadCss('style', 'style/about.css');
+-        entryFunction = () => inappAbout();
+-        root = '../';
+-        break;
+-    case 'inappInterfaceGuide':
+-        // Interface guide in-app help frame
+-        preprocessAndLoadCss('style', 'style/style.css');
+-        preprocessAndLoadCss('style', 'style/interface.css');
+-        entryFunction = () => inappInterfaceGuide();
+-        root = '../';
+-        break;
+-    case 'inappPaintEditorGuide':
+-        // Paint editor guide in-app help frame
+-        preprocessAndLoadCss('style', 'style/style.css');
+-        preprocessAndLoadCss('style', 'style/paint.css');
+-        entryFunction = () => inappPaintEditorGuide();
+-        root = '../';
+-        break;
+-    case 'inappBlocksGuide':
+-        // Blocks guide in-app help frame
+-        preprocessAndLoadCss('style', 'style/style.css');
+-        preprocessAndLoadCss('style', 'style/blocks.css');
+-        entryFunction = () => inappBlocksGuide();
+-        root = '../';
+-        break;
+-    case 'inappPrivacyPolicy':
+-        // Blocks guide in-app help frame
+-        preprocessAndLoadCss('style', 'style/style.css');
+-        preprocessAndLoadCss('style', 'style/privacy.css');
+-        entryFunction = () => inappPrivacyPolicy();
+-        root = '../';
+-        break;
+     }
+ 
+     // Start up sequence

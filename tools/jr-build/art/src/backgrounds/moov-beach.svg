@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" stroke="none">
+  <rect fill="#9ADFFF" x="0" y="0" width="480" height="360"/>
+  <circle fill="#FFE066" cx="82" cy="70" r="36"/>
+  <path fill="#FFFFFF" d="M290 70 Q290 52 308 52 Q318 38 336 46 Q356 42 362 60 Q378 62 376 74 Q376 82 366 82 L300 82 Q290 82 290 70 Z"/>
+  <rect fill="#2E9BE0" x="0" y="150" width="480" height="90"/>
+  <rect fill="#5CB8F2" x="0" y="150" width="480" height="30"/>
+  <path fill="#FFFFFF" d="M0 196 Q30 184 60 196 Q90 208 120 196 Q150 184 180 196 Q210 208 240 196 Q270 184 300 196 Q330 208 360 196 Q390 184 420 196 Q450 208 480 196 L480 204 Q450 216 420 204 Q390 192 360 204 Q330 216 300 204 Q270 192 240 204 Q210 216 180 204 Q150 192 120 204 Q90 216 60 204 Q30 192 0 204 Z"/>
+  <path fill="#F5D58A" d="M0 236 Q120 214 240 232 Q360 250 480 224 L480 360 L0 360 Z"/>
+  <path fill="#EBC468" d="M0 296 Q140 276 280 296 Q380 310 480 292 L480 360 L0 360 Z"/>
+  <rect fill="#8C5A2B" x="372" y="222" width="8" height="84"/>
+  <path fill="#E8574B" d="M326 226 Q376 170 426 226 Z"/>
+  <path fill="#FFFFFF" d="M352 226 Q376 170 376 226 Z"/>
+  <path fill="#FFFFFF" d="M376 226 Q400 178 400 226 Z"/>
+  <path fill="#FF7A93" d="M60 304 Q74 284 90 296 Q106 286 114 304 Q88 318 60 304 Z"/>
+  <circle fill="#FFFFFF" cx="190" cy="318" r="6"/>
+  <path fill="#FF8A3D" d="M236 322 L252 306 L268 322 L252 330 Z"/>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" stroke="none">
+  <rect fill="#141B3D" x="0" y="0" width="480" height="360"/>
+  <circle fill="#FFFFFF" cx="40" cy="40" r="2.5"/>
+  <circle fill="#FFFFFF" cx="120" cy="90" r="2"/>
+  <circle fill="#FFFFFF" cx="190" cy="30" r="3"/>
+  <circle fill="#FFFFFF" cx="260" cy="120" r="2"/>
+  <circle fill="#FFFFFF" cx="330" cy="40" r="2.5"/>
+  <circle fill="#FFFFFF" cx="440" cy="130" r="2"/>
+  <circle fill="#FFFFFF" cx="70" cy="190" r="2"/>
+  <circle fill="#FFFFFF" cx="170" cy="250" r="3"/>
+  <circle fill="#FFFFFF" cx="300" cy="210" r="2"/>
+  <circle fill="#FFFFFF" cx="420" cy="260" r="2.5"/>
+  <circle fill="#FFFFFF" cx="30" cy="320" r="2"/>
+  <circle fill="#FFFFFF" cx="230" cy="330" r="2"/>
+  <circle fill="#FFFFFF" cx="360" cy="330" r="3"/>
+  <circle fill="#FFFFFF" cx="460" cy="40" r="2"/>
+  <polygon fill="#FFE066" points="400,60 405,74 420,74 408,83 412,98 400,89 388,98 392,83 380,74 395,74"/>
+  <polygon fill="#FFE066" points="90,120 93,129 103,129 95,135 98,145 90,139 82,145 85,135 77,129 87,129"/>
+  <ellipse fill="#7F6BD8" cx="352" cy="228" rx="64" ry="12"/>
+  <circle fill="#FF8A3D" cx="352" cy="214" r="52"/>
+  <path fill="#E5702A" d="M312 200 Q352 190 392 202 Q394 210 390 216 Q352 206 312 214 Z"/>
+  <path fill="#E5702A" d="M304 228 Q352 238 400 226 Q396 240 388 246 Q352 254 316 246 Q308 240 304 228 Z"/>
+  <path fill="#B9A9FF" d="M290 226 Q352 258 414 224 Q352 246 290 226 Z"/>
+  <circle fill="#CFD8E6" cx="110" cy="262" r="58"/>
+  <circle fill="#AEB9CC" cx="88" cy="244" r="12"/>
+  <circle fill="#AEB9CC" cx="128" cy="280" r="16"/>
+  <circle fill="#AEB9CC" cx="130" cy="236" r="7"/>
+  <circle fill="#4C8BF5" cx="224" cy="94" r="22"/>
+  <path fill="#4DB051" d="M210 88 Q222 80 230 92 Q222 104 212 100 Z"/>
+</svg>

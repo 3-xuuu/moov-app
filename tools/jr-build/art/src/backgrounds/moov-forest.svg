@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" stroke="none">
+  <rect fill="#D7F2C9" x="0" y="0" width="480" height="360"/>
+  <circle fill="#FFF3A6" cx="396" cy="66" r="40"/>
+  <polygon fill="#7BC47F" points="20,190 80,60 140,190"/>
+  <polygon fill="#7BC47F" points="150,200 230,40 310,200"/>
+  <polygon fill="#7BC47F" points="320,190 390,80 460,190"/>
+  <rect fill="#8C5A2B" x="68" y="186" width="24" height="60"/>
+  <rect fill="#8C5A2B" x="218" y="196" width="24" height="56"/>
+  <rect fill="#8C5A2B" x="378" y="186" width="24" height="60"/>
+  <polygon fill="#2F8F4E" points="-10,300 50,150 110,300"/>
+  <polygon fill="#2F8F4E" points="110,310 190,120 270,310"/>
+  <polygon fill="#2F8F4E" points="290,300 360,140 430,300"/>
+  <polygon fill="#2F8F4E" points="400,310 460,190 520,310"/>
+  <rect fill="#6B4423" x="38" y="296" width="24" height="40"/>
+  <rect fill="#6B4423" x="178" y="306" width="24" height="40"/>
+  <rect fill="#6B4423" x="348" y="296" width="24" height="40"/>
+  <path fill="#5DB05A" d="M0 300 Q120 280 240 300 Q360 320 480 296 L480 360 L0 360 Z"/>
+  <path fill="#C8A26A" d="M170 360 Q220 316 250 300 Q270 316 340 360 Z"/>
+  <path fill="#FFFFFF" d="M60 336 L80 336 L78 346 L62 346 Z"/>
+  <path fill="#E53935" d="M54 336 Q70 316 86 336 Z"/>
+  <circle fill="#FFFFFF" cx="64" cy="328" r="2.5"/>
+  <circle fill="#FFFFFF" cx="76" cy="326" r="2.5"/>
+  <path fill="#FFFFFF" d="M398 338 L416 338 L414 348 L400 348 Z"/>
+  <path fill="#FF8A3D" d="M392 338 Q407 320 422 338 Z"/>
+</svg>

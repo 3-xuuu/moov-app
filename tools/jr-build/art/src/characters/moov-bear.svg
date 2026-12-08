@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" stroke="#243447" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 140 140">
+  <circle fill="#9B6A3F" cx="34" cy="30" r="17"/>
+  <circle fill="#E3B890" stroke="none" cx="34" cy="30" r="8"/>
+  <circle fill="#9B6A3F" cx="106" cy="30" r="17"/>
+  <circle fill="#E3B890" stroke="none" cx="106" cy="30" r="8"/>
+  <ellipse fill="#9B6A3F" cx="70" cy="104" rx="34" ry="30"/>
+  <ellipse fill="#E3B890" stroke="none" cx="70" cy="110" rx="20" ry="20"/>
+  <ellipse fill="#9B6A3F" cx="50" cy="132" rx="14" ry="7"/>
+  <ellipse fill="#9B6A3F" cx="90" cy="132" rx="14" ry="7"/>
+  <ellipse fill="#9B6A3F" cx="70" cy="60" rx="40" ry="35"/>
+  <ellipse fill="#E3B890" cx="70" cy="72" rx="19" ry="15"/>
+  <circle fill="#243447" stroke="none" cx="52" cy="52" r="5"/>
+  <circle fill="#243447" stroke="none" cx="88" cy="52" r="5"/>
+  <circle fill="#FFFFFF" stroke="none" cx="53.5" cy="50.5" r="1.8"/>
+  <circle fill="#FFFFFF" stroke="none" cx="89.5" cy="50.5" r="1.8"/>
+  <ellipse fill="#243447" cx="70" cy="66" rx="7" ry="5"/>
+  <path fill="none" d="M70 71 L70 76 Q64 83 57 79 M70 76 Q76 83 83 79"/>
+</svg>

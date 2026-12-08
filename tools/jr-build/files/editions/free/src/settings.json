@@ -1,0 +1,25 @@
+{
+    "edition": "free",
+    "scratchJrVersion": "iOSv01",
+    "useStoryStarters": false,
+    "shareEnabled": false,
+    "spriteOutlineColor": "white",
+    "stageColor": "#F5F2F7",
+    "textSpriteFont": "Roboto, 'Segoe UI', 'Noto Sans', 'Helvetica Neue', Arial, sans-serif",
+    "blockArgFont": "Roboto, 'Segoe UI', 'Noto Sans', 'Helvetica Neue', Arial, sans-serif",
+    "paletteBalloonFont": "Roboto, 'Segoe UI', 'Noto Sans', 'Helvetica Neue', Arial, sans-serif",
+    "categoryStartColor": "#FFE75A",
+    "categoryMotionColor": "#4B8CC2",
+    "categoryLooksColor": "#CD7CD1",
+    "categorySoundColor": "#48CC7E",
+    "categoryFlowColor": "#FFBE57",
+    "categoryStopColor": "#D62222",
+    "paletteBlockShadowOpacity": 0.8,
+    "autoSaveInterval": 8000,
+    "defaultLocale": "vi",
+    "defaultLocaleShort": "vi",
+    "supportedLocales": {
+        "Tiếng Việt": "vi"
+    },
+    "settingsPageDisabled": true
+}

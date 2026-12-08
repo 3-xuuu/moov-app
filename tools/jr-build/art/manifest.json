@@ -1,0 +1,32 @@
+{
+  "defaultCharacter": "moov-cat",
+  "defaultSound": "moov-pop",
+  "characters": [
+    { "id": "moov-cat", "vi": "Mèo", "sounds": ["moov-ding", "moov-boing"] },
+    { "id": "moov-dog", "vi": "Chó", "sounds": ["moov-drum", "moov-boing"] },
+    { "id": "moov-rabbit", "vi": "Thỏ", "sounds": ["moov-boing", "moov-bubble"] },
+    { "id": "moov-frog", "vi": "Ếch", "sounds": ["moov-bubble", "moov-boing"] },
+    { "id": "moov-fish", "vi": "Cá", "sounds": ["moov-bubble", "moov-ding"] },
+    { "id": "moov-duck", "vi": "Vịt", "sounds": ["moov-honk", "moov-bubble"] },
+    { "id": "moov-pig", "vi": "Heo", "sounds": ["moov-boing", "moov-drum"] },
+    { "id": "moov-bear", "vi": "Gấu", "sounds": ["moov-drum", "moov-cheer"] },
+    { "id": "moov-girl", "vi": "Bé gái", "sounds": ["moov-cheer", "moov-ding"] },
+    { "id": "moov-boy", "vi": "Bé trai", "sounds": ["moov-cheer", "moov-drum"] },
+    { "id": "moov-robot", "vi": "Rô-bốt", "sounds": ["moov-beep", "moov-laser"] },
+    { "id": "moov-rocket", "vi": "Tên lửa", "sounds": ["moov-whoosh", "moov-laser"] },
+    { "id": "moov-car", "vi": "Ô tô", "sounds": ["moov-honk", "moov-whoosh"] },
+    { "id": "moov-ball", "vi": "Quả bóng", "sounds": ["moov-boing", "moov-drum"] },
+    { "id": "moov-star", "vi": "Ngôi sao", "sounds": ["moov-ding", "moov-cheer"] },
+    { "id": "moov-tree", "vi": "Cây", "sounds": ["moov-whoosh", "moov-bubble"] }
+  ],
+  "backgrounds": [
+    { "id": "moov-blank", "vi": "Trống" },
+    { "id": "moov-farm", "vi": "Đồng quê" },
+    { "id": "moov-room", "vi": "Trong nhà" },
+    { "id": "moov-beach", "vi": "Bãi biển" },
+    { "id": "moov-space", "vi": "Vũ trụ" },
+    { "id": "moov-forest", "vi": "Khu rừng" },
+    { "id": "moov-city", "vi": "Thành phố" },
+    { "id": "moov-playground", "vi": "Sân chơi" }
+  ]
+}
