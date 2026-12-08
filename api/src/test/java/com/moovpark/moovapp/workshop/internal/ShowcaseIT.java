@@ -1,0 +1,714 @@
+package com.moovpark.moovapp.workshop.internal;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.notification.EmailOutbox;
+import com.moovpark.moovapp.storage.FileStorage;
+import com.moovpark.moovapp.testsupport.JrFixtures;
+import com.moovpark.moovapp.testsupport.Sb3Fixtures;
+import com.moovpark.moovapp.testsupport.StaffFixtures;
+import com.moovpark.moovapp.testsupport.StudentFixtures;
+import com.moovpark.moovapp.testsupport.TestDb;
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Phòng trưng bày (G1): gửi bản chụp APP, STAGE, JR (độc lập với dự án sau đó, gửi lại về chờ duyệt, trần, quét chữ), danh sách chỉ mục đã duyệt của đúng trung tâm với biệt danh, phát dự án và file
+ * với header an toàn, giáo viên duyệt, ẩn, xoá (nhật ký), công tắc khẩn, cảm xúc (một em một cảm xúc, bộ đếm khớp), báo cáo (một lần, tự ẩn khi đủ ngưỡng), và janitor dọn file của mục đã xoá.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+class ShowcaseIT {
+
+    private static final String ORIGIN = StaffFixtures.ORIGIN;
+    private static final String DESIGN = "{\"components\":[{\"id\":\"Button1\",\"type\":\"Button\",\"parent\":null,\"props\":{\"Text\":\"Bấm\"}},{\"id\":\"Label1\",\"type\":\"Label\",\"parent\":null,\"props\":{\"Text\":\"0\"}}]}";
+    private static final String CLICK = "[{\"type\":\"event\",\"component\":\"Button1\",\"event\":\"Click\",\"body\":[{\"type\":\"set_prop\",\"component\":\"Label1\",\"prop\":\"Text\",\"value\":{\"type\":\"text\",\"value\":\"đã bấm\"}}]}]";
+
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    JdbcTemplate jdbc;
+    @Autowired
+    PasswordEncoder encoder;
+    @Autowired
+    EmailOutbox outbox;
+    @Autowired
+    FileStorage storage;
+    @Autowired
+    StageFileJanitor janitor;
+    final ObjectMapper json = new ObjectMapper();
+
+    UUID centerA;
+    UUID centerB;
+    Cookie ownerA;
+    Cookie ownerB;
+    Cookie teacherA;
+    StudentFixtures.Browser anna;
+    StudentFixtures.Browser bea;
+    StudentFixtures.Browser dan;
+    StudentFixtures.Browser eli;
+    UUID course;
+    UUID courseB;
+    UUID app;
+    UUID stage;
+    UUID jr;
+    UUID mediaIn;
+    UUID mediaOut;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        TestDb.resetStaffAndCenters(jdbc);
+        jdbc.update("DELETE FROM stage_file_trash");
+        StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
+        centerA = fixtures.createCenter("center-a");
+        centerB = fixtures.createCenter("center-b");
+        UUID a = fixtures.createStaff("owner-a@example.com", "NONE");
+        fixtures.addMember(centerA, a, "OWNER", "ACTIVE");
+        ownerA = fixtures.login("owner-a@example.com");
+        UUID t = fixtures.createStaff("teacher-a@example.com", "NONE");
+        fixtures.addMember(centerA, t, "TEACHER", "ACTIVE");
+        teacherA = fixtures.login("teacher-a@example.com");
+        UUID b = fixtures.createStaff("owner-b@example.com", "NONE");
+        fixtures.addMember(centerB, b, "OWNER", "ACTIVE");
+        ownerB = fixtures.login("owner-b@example.com");
+        StudentFixtures students = new StudentFixtures(mvc, jdbc, outbox);
+        anna = students.login("student1@example.com", null);
+        bea = students.login("student2@example.com", null);
+        dan = students.login("student3@example.com", null);
+        eli = students.login("student4@example.com", null);
+
+        mediaIn = media(a, "show-in");
+        mediaOut = media(a, "show-out");
+        course = UUID.fromString(body(staff("a", ownerA, post("/api/admin/courses"), Map.of("title", "Trưng bày")).andExpect(status().isCreated())).get("id").asText());
+        UUID module = UUID.fromString(body(staff("a", ownerA, post(base("/modules")), Map.of("title", "Bài 1")).andExpect(status().isCreated())).at("/modules/0/id").asText());
+        String appContent = "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Làm app.\"}],\"design\":" + DESIGN + ",\"blocks\":[],\"rubric\":{\"requiredComponents\":[],\"requiredEvents\":[],\"minBlocks\":0},"
+                + "\"imageMediaIds\":[\"" + mediaIn + "\",\"" + mediaOut + "\"],\"audioMediaIds\":[],\"explanation\":\"EXPL-secret\"}";
+        String stageContent = "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Cho mèo đi.\"}],\"rubric\":{\"requiredSprites\":[],\"requiredOpcodes\":[],\"requiredEvents\":[],\"minBlocks\":0},\"explanation\":\"EXPL-STAGE-secret\"}";
+        String jrContent = "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Cho mèo đi.\"}],\"rubric\":{\"minSprites\":0,\"minPages\":0,\"requiredOpcodes\":[],\"minBlocks\":0},\"explanation\":\"EXPL-JR-secret\"}";
+        app = activity(module, "APP_BUILDER", "App có nút", appContent);
+        stage = activity(module, "BLOCK_STAGE", "Mèo đi bộ", stageContent);
+        jr = activity(module, "BLOCK_JR", "Mèo đi bộ bé", jrContent);
+        staff("a", ownerA, post(base("/publish")), Map.of()).andExpect(status().isOk());
+        courseB = UUID.fromString(body(staff("b", ownerB, post("/api/admin/courses"), Map.of("title", "Khoá của B")).andExpect(status().isCreated())).get("id").asText());
+        for (StudentFixtures.Browser student : new StudentFixtures.Browser[]{anna, bea, dan}) {
+            jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', now() + interval '30 days')", student.studentId(), centerA, course);
+        }
+        // Em "bea" cũng học ở trung tâm B (để thử phòng trưng bày của B không lẫn với A).
+        jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', now() + interval '30 days')", bea.studentId(), centerB, courseB);
+        jdbc.update("DELETE FROM rate_limits");
+        setting("showcase.enabled", "true");
+    }
+
+    @AfterEach
+    void cleanUp() {
+        setting("showcase.enabled", "false");
+        setting("showcase.max_items_per_student", "10");
+        setting("showcase.submits_per_hour", "10");
+        setting("showcase.reactions_per_minute", "60");
+        setting("showcase.reports_per_hour", "20");
+        setting("showcase.report_hide_threshold", "3");
+        setting("showcase.page_size_max", "50");
+        TestDb.resetStaffAndCenters(jdbc);
+    }
+
+    // ── Gửi: bản chụp ─────────────────────────────────────────────────────────
+
+    @Test
+    void submittingTakesASnapshotOfAppStageAndJrThatLaterEditsDoNotChange() throws Exception {
+        // APP: thiết kế và khối được chụp.
+        saveApp(anna, 0, DESIGN, CLICK);
+        UUID appItem = submitOk(anna, app, "App của An");
+        assertThat(jdbc.queryForObject("SELECT status FROM showcase_items WHERE id = ?", String.class, appItem)).isEqualTo("PENDING");
+        // Em sửa tiếp dự án: mục đã gửi không đổi.
+        saveApp(anna, 1, DESIGN.replace("\"Bấm\"", "\"Đã sửa\""), CLICK);
+        approve(appItem, ownerA).andExpect(status().isNoContent());
+        run(bea, appItem).andExpect(status().isOk()).andExpect(jsonPath("$.name").value("App của An")).andExpect(jsonPath("$.design.components[0].props.Text").value("Bấm"))
+                .andExpect(jsonPath("$.blocks[0].component").value("Button1")).andExpect(jsonPath("$.visibility").value("SHOWCASE"));
+        assertThat(jdbc.queryForObject("SELECT kind FROM showcase_items WHERE id = ?", String.class, appItem)).isEqualTo("APP");
+        assertThat(jdbc.queryForObject("SELECT file_key IS NULL FROM showcase_items WHERE id = ?", Boolean.class, appItem)).isTrue();
+
+        // STAGE: file được sao sang key MỚI ở bucket riêng tư; lưu tiếp không đổi bản sao.
+        byte[] first = Sb3Fixtures.project(List.of("Mèo"), Map.of("event_whenflagclicked", 1));
+        saveStage(anna, 0, first).andExpect(status().isOk());
+        UUID stageItem = submitOk(anna, stage, "Mèo đi bộ");
+        String stageKey = jdbc.queryForObject("SELECT file_key FROM showcase_items WHERE id = ?", String.class, stageItem);
+        assertThat(stageKey).matches("centers/" + centerA + "/showcase/[0-9a-f-]{36}\\.sb3");
+        assertThat(stageKey).isNotEqualTo(jdbc.queryForObject("SELECT storage_key FROM stage_projects WHERE student_id = ?", String.class, anna.studentId()));
+        saveStage(anna, 1, Sb3Fixtures.project(List.of("Mèo", "Chó"), Map.of("event_whenflagclicked", 2))).andExpect(status().isOk());
+        approve(stageItem, ownerA).andExpect(status().isNoContent());
+        mvc.perform(get(s("/items/" + stageItem + "/file")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isOk()).andExpect(content().bytes(first));
+
+        // JR: cùng khuôn.
+        byte[] jrFirst = JrFixtures.project(List.of("Mèo"), Map.of("onflag", 1));
+        saveJr(anna, 0, jrFirst).andExpect(status().isOk());
+        UUID jrItem = submitOk(anna, jr, "Mèo bé");
+        assertThat(jdbc.queryForObject("SELECT file_key FROM showcase_items WHERE id = ?", String.class, jrItem)).matches("centers/" + centerA + "/showcase/[0-9a-f-]{36}\\.json");
+        saveJr(anna, 1, JrFixtures.project(List.of("Mèo", "Chó"), Map.of("onflag", 2))).andExpect(status().isOk());
+        approve(jrItem, ownerA).andExpect(status().isNoContent());
+        mvc.perform(get(s("/items/" + jrItem + "/file")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isOk()).andExpect(content().bytes(jrFirst));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM showcase_items", Long.class)).isEqualTo(3);
+    }
+
+    @Test
+    void onlyASavedProjectOfARealActivityCanBeSubmitted() throws Exception {
+        for (UUID activity : new UUID[]{app, stage, jr}) {
+            submit(anna, activity, "Chưa lưu").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PROJECT_NOT_SAVED"));
+        }
+        submit(anna, UUID.randomUUID(), "Bài lạ").andExpect(status().isNotFound());
+        // Khoá em không học: không gửi được (404 như chưa có khoá).
+        mvc.perform(post(s("/items")).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(eli.cookies()).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("courseId", course, "activityId", app, "title", "x")))).andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM showcase_items", Long.class)).isZero();
+    }
+
+    @Test
+    void textInTheProjectAndInTheTitleCannotCarryContactDetails() throws Exception {
+        saveApp(anna, 0, DESIGN.replace("\"Bấm\"", "\"Gọi 0912 345 678\""), CLICK);
+        submit(anna, app, "App ổn").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("APP_TEXT_NOT_ALLOWED"));
+        saveApp(anna, 1, DESIGN, CLICK.replace("đã bấm", "mail me@example.com"));
+        submit(anna, app, "App ổn").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("APP_TEXT_NOT_ALLOWED"));
+        saveApp(anna, 2, DESIGN, CLICK);
+        for (String title : new String[]{"", "   ", "x".repeat(41), "Zalo 0912345678", "xem bit.ly/abc", "an@example.com"}) {
+            submit(anna, app, title).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SHOWCASE_TITLE_INVALID"));
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM showcase_items", Long.class)).isZero();
+        submit(anna, app, "x".repeat(40)).andExpect(status().isOk());
+    }
+
+    @Test
+    void resubmittingReplacesTheSnapshotAndAsksTheTeacherAgain() throws Exception {
+        byte[] first = Sb3Fixtures.project(List.of("Mèo"), Map.of());
+        saveStage(anna, 0, first).andExpect(status().isOk());
+        UUID item = submitOk(anna, stage, "Lần một");
+        String firstKey = jdbc.queryForObject("SELECT file_key FROM showcase_items WHERE id = ?", String.class, item);
+        approve(item, teacherA).andExpect(status().isNoContent());
+        react(bea, item, "LOVE").andExpect(status().isNoContent());
+        react(dan, item, "WOW").andExpect(status().isNoContent());
+        report(bea, item, "OTHER").andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT like_count FROM showcase_items WHERE id = ?", Integer.class, item)).isEqualTo(2);
+
+        saveStage(anna, 1, Sb3Fixtures.project(List.of("Mèo", "Chó"), Map.of())).andExpect(status().isOk());
+        UUID again = submitOk(anna, stage, "Lần hai");
+        assertThat(again).isEqualTo(item);
+        Map<String, Object> row = jdbc.queryForMap("SELECT status, hidden_reason, approved_by, approved_at, source_version, like_count, report_count, title, file_key FROM showcase_items WHERE id = ?", item);
+        assertThat(row).containsEntry("status", "PENDING").containsEntry("source_version", 2).containsEntry("like_count", 0).containsEntry("report_count", 0).containsEntry("title", "Lần hai");
+        assertThat(row.get("approved_by")).isNull();
+        assertThat(row.get("approved_at")).isNull();
+        assertThat(row.get("file_key")).isNotEqualTo(firstKey);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM showcase_reactions", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM showcase_reports", Long.class)).isZero();
+        // Bạn không thấy mục chờ duyệt; giáo viên duyệt lại thì thấy.
+        view(bea, item).andExpect(status().isNotFound());
+        approve(item, teacherA).andExpect(status().isNoContent());
+        view(bea, item).andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Lần hai")).andExpect(jsonPath("$.likeCount").value(0));
+        // File cũ vào danh sách dọn (chưa tới hạn), file mới thì không; vẫn chỉ MỘT mục.
+        assertThat(jdbc.queryForObject("SELECT delete_after > now() FROM stage_file_trash WHERE storage_key = ?", Boolean.class, firstKey)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stage_file_trash WHERE storage_key = ?", Long.class, row.get("file_key"))).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM showcase_items", Long.class)).isEqualTo(1);
+    }
+
+    @Test
+    void anEmCannotHoldMoreThanTheCapAndResubmittingDoesNotCountButTheHourlyRateIsLimited() throws Exception {
+        setting("showcase.max_items_per_student", "2");
+        saveApp(anna, 0, DESIGN, CLICK);
+        saveStage(anna, 0, Sb3Fixtures.project(List.of("Mèo"), Map.of())).andExpect(status().isOk());
+        saveJr(anna, 0, JrFixtures.project(List.of("Mèo"), Map.of())).andExpect(status().isOk());
+        submit(anna, app, "Một").andExpect(status().isOk());
+        submit(anna, stage, "Hai").andExpect(status().isOk());
+        long trash = jdbc.queryForObject("SELECT count(*) FROM stage_file_trash", Long.class);
+        submit(anna, jr, "Ba").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("SHOWCASE_LIMIT"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM showcase_items", Long.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stage_file_trash", Long.class)).isEqualTo(trash);
+        // Gửi lại bài đã có không tốn thêm chỗ; xoá một mục thì có chỗ cho bài mới.
+        submit(anna, app, "Một lần nữa").andExpect(status().isOk());
+        UUID stageItem = jdbc.queryForObject("SELECT id FROM showcase_items WHERE activity_id = ?", UUID.class, stage);
+        remove(anna, stageItem).andExpect(status().isNoContent());
+        submit(anna, jr, "Ba").andExpect(status().isOk());
+        // Hạn mức mỗi giờ.
+        jdbc.update("DELETE FROM rate_limits");
+        setting("showcase.submits_per_hour", "1");
+        submit(anna, app, "A").andExpect(status().isOk());
+        submit(anna, app, "B").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+    }
+
+    // ── Xem ───────────────────────────────────────────────────────────────────
+
+    @Test
+    void theListShowsOnlyApprovedItemsOfThisCenterWithNicknamesAndNothingPersonal() throws Exception {
+        nickname(anna, centerA, "Anna", false);
+        nickname(dan, centerA, "Danny", true); // đã ẩn khỏi bảng xếp hạng: không hiện biệt danh ở đây
+        saveApp(anna, 0, DESIGN, CLICK);
+        saveStage(anna, 0, Sb3Fixtures.project(List.of("Mèo"), Map.of())).andExpect(status().isOk());
+        saveApp(dan, 0, DESIGN, CLICK);
+        saveApp(bea, 0, DESIGN, CLICK);
+        UUID approved = submitOk(anna, app, "Đã duyệt");
+        UUID pending = submitOk(anna, stage, "Chờ duyệt");
+        UUID danItem = submitOk(dan, app, "Của Dan");
+        UUID beaItem = submitOk(bea, app, "Của Bea");
+        approve(approved, teacherA).andExpect(status().isNoContent());
+        approve(danItem, teacherA).andExpect(status().isNoContent());
+        approve(beaItem, teacherA).andExpect(status().isNoContent());
+
+        String list = mvc.perform(get(s("/items")).header("X-Forwarded-Host", host("a")).cookie(eli.cookies())).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ENROLLMENT_EXPIRED"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(list).doesNotContain("Anna");
+        list = mvc.perform(get(s("/items")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(3)).andExpect(jsonPath("$.items.length()").value(3))
+                .andExpect(jsonPath("$.items[?(@.id == '" + approved + "')].author").value("Anna")).andExpect(jsonPath("$.items[?(@.id == '" + danItem + "')].author").value(ShowcaseService.NEUTRAL_AUTHOR))
+                .andExpect(jsonPath("$.items[?(@.id == '" + beaItem + "')].author").value(ShowcaseService.NEUTRAL_AUTHOR)).andExpect(jsonPath("$.items[?(@.id == '" + beaItem + "')].mine").value(true))
+                .andReturn().getResponse().getContentAsString();
+        // Không tên thật, id, liên hệ hay bản chụp trong danh sách; mục chờ duyệt của bạn không có mặt.
+        assertThat(list).doesNotContain(pending.toString()).doesNotContain("student1@example.com").doesNotContain("student2@example.com").doesNotContain("Danny")
+                .doesNotContain(anna.studentId().toString()).doesNotContain(bea.studentId().toString()).doesNotContain(dan.studentId().toString())
+                .doesNotContain("design").doesNotContain("blocks").doesNotContain("fileKey").doesNotContain("file_key").doesNotContain("studentId").doesNotContain("Button1");
+        // Lọc theo loại và phân trang (size bị chặn bởi page_size_max).
+        mvc.perform(get(s("/items?kind=STAGE")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get(s("/items?kind=APP&page=0&size=2")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(jsonPath("$.items.length()").value(2)).andExpect(jsonPath("$.total").value(3));
+        mvc.perform(get(s("/items?kind=APP&page=1&size=2")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(jsonPath("$.items.length()").value(1));
+        mvc.perform(get(s("/items?kind=NOPE")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SHOWCASE_KIND_INVALID"));
+        setting("showcase.page_size_max", "1");
+        mvc.perform(get(s("/items?size=500")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(jsonPath("$.size").value(1)).andExpect(jsonPath("$.items.length()").value(1));
+
+        // Cách ly A/B: phòng trưng bày của B (nơi bea cũng học) trống, và id của A là 404 ở host B.
+        mvc.perform(get(s("/items")).header("X-Forwarded-Host", host("b")).cookie(bea.cookies())).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+        view(bea, "b", approved).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SHOWCASE_NOT_FOUND"));
+        // Mục chờ duyệt của bạn: cùng 404 như id lạ; chủ mục thấy mục của mình (kèm trạng thái).
+        view(bea, pending).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SHOWCASE_NOT_FOUND"));
+        view(bea, UUID.randomUUID()).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SHOWCASE_NOT_FOUND"));
+        view(anna, pending).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PENDING")).andExpect(jsonPath("$.mine").value(true));
+        mvc.perform(get(s("/items/mine")).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[?(@.id == '" + pending + "')].status").value("PENDING")).andExpect(jsonPath("$[?(@.id == '" + approved + "')].hidden").value(false));
+    }
+
+    @Test
+    void appRunAndMediaAndFileRoutesServeOnlyTheSnapshotWithSafeHeaders() throws Exception {
+        String withImage = DESIGN.replace("]}", ",{\"id\":\"Image1\",\"type\":\"Image\",\"parent\":null,\"props\":{\"Picture\":\"" + mediaIn + "\"}}]}");
+        saveApp(anna, 0, withImage, CLICK);
+        saveStage(anna, 0, Sb3Fixtures.project(List.of("Mèo"), Map.of())).andExpect(status().isOk());
+        UUID appItem = submitOk(anna, app, "Có ảnh");
+        UUID stageItem = submitOk(anna, stage, "Sân khấu");
+        assertThat(jdbc.queryForObject("SELECT asset_ids::text FROM showcase_items WHERE id = ?", String.class, appItem)).isEqualTo("{" + mediaIn + "}");
+        approve(appItem, teacherA).andExpect(status().isNoContent());
+        approve(stageItem, teacherA).andExpect(status().isNoContent());
+
+        String run = run(bea, appItem).andExpect(status().isOk()).andExpect(jsonPath("$.assets.length()").value(1)).andExpect(jsonPath("$.assets[0].kind").value("IMAGE"))
+                .andExpect(jsonPath("$.assets[0].url").value("/api/student/showcase/items/" + appItem + "/media/" + mediaIn)).andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(run).doesNotContain("signature").doesNotContain("show-in").doesNotContain(anna.studentId().toString());
+        awaitBody(mvc.perform(get(s("/items/" + appItem + "/media/" + mediaIn)).header("X-Forwarded-Host", host("a")).cookie(bea.cookies()))).andExpect(status().isOk())
+                .andExpect(content().bytes("PNG-show-in".getBytes(StandardCharsets.UTF_8))).andExpect(header().string("Content-Type", "image/png")).andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string("Content-Security-Policy", "sandbox; default-src 'none'")).andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("private")))
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("max-age=300")));
+        // Media không nằm trong bản chụp, id lạ, host khác: 404.
+        mvc.perform(get(s("/items/" + appItem + "/media/" + mediaOut)).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isNotFound());
+        mvc.perform(get(s("/items/" + appItem + "/media/" + UUID.randomUUID())).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isNotFound());
+        mvc.perform(get(s("/items/" + appItem + "/media/" + mediaIn)).header("X-Forwarded-Host", host("b")).cookie(bea.cookies())).andExpect(status().isNotFound());
+        run(bea, "b", appItem).andExpect(status().isNotFound());
+
+        // File STAGE: octet-stream, nosniff, sandbox, no-store, tên do server đặt.
+        mvc.perform(get(s("/items/" + stageItem + "/file")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isOk()).andExpect(header().string("Content-Type", "application/octet-stream"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff")).andExpect(header().string("Content-Security-Policy", "sandbox; default-src 'none'"))
+                .andExpect(header().string("Cache-Control", "private, no-store")).andExpect(header().string("Content-Disposition", "attachment; filename=\"project.sb3\""));
+        // Sai loại: run cho STAGE, file cho APP đều 404 (cùng 404 như không có).
+        run(bea, stageItem).andExpect(status().isNotFound());
+        mvc.perform(get(s("/items/" + appItem + "/file")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isNotFound());
+    }
+
+    // ── Giáo viên ─────────────────────────────────────────────────────────────
+
+    @Test
+    void teachersApproveHideAndDeleteWithAuditAndOnlyInTheirOwnCenter() throws Exception {
+        nickname(anna, centerA, "Anna", false);
+        saveApp(anna, 0, DESIGN, CLICK);
+        saveStage(anna, 0, Sb3Fixtures.project(List.of("Mèo"), Map.of())).andExpect(status().isOk());
+        UUID appItem = submitOk(anna, app, "App");
+        UUID stageItem = submitOk(anna, stage, "Sân khấu");
+        String list = mvc.perform(get("/api/admin/showcase").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.items[0].nickname").value("Anna")).andExpect(jsonPath("$.items[0].status").value("PENDING")).andReturn().getResponse().getContentAsString();
+        assertThat(list).doesNotContain("student1@example.com").doesNotContain("design").doesNotContain("file_key").doesNotContain(anna.studentId().toString());
+        mvc.perform(get("/api/admin/showcase?status=APPROVED").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get("/api/admin/showcase?status=ALL").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(jsonPath("$.total").value(2));
+        mvc.perform(get("/api/admin/showcase?status=NOPE").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isBadRequest());
+
+        // Xem trước để duyệt (mọi trạng thái, kể cả đang chờ), với URL media của đường admin.
+        mvc.perform(get("/api/admin/showcase/" + appItem + "/run").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isOk()).andExpect(jsonPath("$.design.components[0].id").value("Button1"));
+        mvc.perform(get("/api/admin/showcase/" + stageItem + "/file").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isOk()).andExpect(header().string("X-Content-Type-Options", "nosniff"));
+
+        // Duyệt: một lần có nhật ký, lần hai không làm gì.
+        approve(appItem, teacherA).andExpect(status().isNoContent());
+        approve(appItem, teacherA).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'workshop.showcase_approve' AND center_id = ? AND target_id = ?", Long.class, centerA, appItem.toString())).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT approved_by IS NOT NULL AND approved_at IS NOT NULL FROM showcase_items WHERE id = ?", Boolean.class, appItem)).isTrue();
+        view(bea, appItem).andExpect(status().isOk());
+
+        // Ẩn: bạn không thấy nữa, em thấy mục của mình bị ẩn (không biết ai báo hay vì sao); duyệt lại thì hiện.
+        mvc.perform(post("/api/admin/showcase/" + appItem + "/hide").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(teacherA)).andExpect(status().isNoContent());
+        mvc.perform(post("/api/admin/showcase/" + appItem + "/hide").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(teacherA)).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForMap("SELECT status, hidden_reason FROM showcase_items WHERE id = ?", appItem)).containsEntry("status", "HIDDEN").containsEntry("hidden_reason", "TEACHER");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'workshop.showcase_hide' AND target_id = ?", Long.class, appItem.toString())).isEqualTo(1);
+        view(bea, appItem).andExpect(status().isNotFound());
+        run(bea, appItem).andExpect(status().isNotFound());
+        mvc.perform(get(s("/items/mine")).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(jsonPath("$[?(@.id == '" + appItem + "')].hidden").value(true)).andExpect(jsonPath("$[?(@.id == '" + appItem + "')].status").value("HIDDEN"));
+        approve(appItem, teacherA).andExpect(status().isNoContent());
+        view(bea, appItem).andExpect(status().isOk());
+
+        // Trung tâm khác: mọi thao tác trên id của A là 404, danh sách của B trống, A không đổi.
+        for (String path : new String[]{"/approve", "/hide"}) {
+            mvc.perform(post("/api/admin/showcase/" + stageItem + path).header("X-Forwarded-Host", host("b")).header("Origin", ORIGIN).cookie(ownerB)).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SHOWCASE_NOT_FOUND"));
+        }
+        mvc.perform(delete("/api/admin/showcase/" + stageItem).header("X-Forwarded-Host", host("b")).header("Origin", ORIGIN).cookie(ownerB)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/admin/showcase/" + appItem + "/run").header("X-Forwarded-Host", host("b")).cookie(ownerB)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/admin/showcase/" + stageItem + "/file").header("X-Forwarded-Host", host("b")).cookie(ownerB)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/admin/showcase?status=ALL").header("X-Forwarded-Host", host("b")).cookie(ownerB)).andExpect(jsonPath("$.total").value(0));
+        assertThat(jdbc.queryForObject("SELECT status FROM showcase_items WHERE id = ?", String.class, stageItem)).isEqualTo("PENDING");
+
+        // Xoá: file STAGE vào bảng dọn nhờ trigger, có nhật ký; học sinh không vào được đường admin.
+        String key = jdbc.queryForObject("SELECT file_key FROM showcase_items WHERE id = ?", String.class, stageItem);
+        mvc.perform(delete("/api/admin/showcase/" + stageItem).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())).andExpect(status().is4xxClientError());
+        mvc.perform(delete("/api/admin/showcase/" + stageItem).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(teacherA)).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'workshop.showcase_delete' AND center_id = ?", Long.class, centerA)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stage_file_trash WHERE storage_key = ? AND delete_after <= now()", Long.class, key)).isEqualTo(1);
+        mvc.perform(delete("/api/admin/showcase/" + stageItem).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(teacherA)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theKillSwitchStopsServingEverythingExceptOwnDeleteAndTeacherModeration() throws Exception {
+        saveApp(anna, 0, DESIGN, CLICK);
+        saveStage(anna, 0, Sb3Fixtures.project(List.of("Mèo"), Map.of())).andExpect(status().isOk());
+        UUID appItem = submitOk(anna, app, "App");
+        UUID stageItem = submitOk(anna, stage, "Sân khấu");
+        approve(appItem, teacherA).andExpect(status().isNoContent());
+        approve(stageItem, teacherA).andExpect(status().isNoContent());
+        react(bea, appItem, "LIKE").andExpect(status().isNoContent());
+
+        setting("showcase.enabled", "false");
+        mvc.perform(get(s("/items")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("SHOWCASE_OFF"));
+        mvc.perform(get(s("/items/mine")).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("SHOWCASE_OFF"));
+        view(bea, appItem).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("SHOWCASE_OFF"));
+        view(anna, appItem).andExpect(status().isForbidden());
+        run(bea, appItem).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("SHOWCASE_OFF"));
+        mvc.perform(get(s("/items/" + appItem + "/media/" + mediaIn)).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isForbidden());
+        mvc.perform(get(s("/items/" + stageItem + "/file")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("SHOWCASE_OFF"));
+        react(bea, appItem, "WOW").andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("SHOWCASE_OFF"));
+        mvc.perform(delete(s("/items/" + appItem + "/reaction")).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(bea.cookies())).andExpect(status().isForbidden());
+        report(dan, appItem, "OTHER").andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("SHOWCASE_OFF"));
+        submit(anna, app, "Lại").andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("SHOWCASE_OFF"));
+        // Giáo viên: xem hàng chờ, ẩn, xoá vẫn được; duyệt và xem trước thì không.
+        mvc.perform(get("/api/admin/showcase?status=ALL").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(2));
+        approve(appItem, teacherA).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("SHOWCASE_OFF"));
+        mvc.perform(get("/api/admin/showcase/" + appItem + "/run").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/showcase/" + stageItem + "/file").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/showcase/" + appItem + "/hide").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(teacherA)).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/admin/showcase/" + stageItem).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(teacherA)).andExpect(status().isNoContent());
+        // Em xoá mục của mình: luôn được.
+        remove(anna, appItem).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM showcase_items", Long.class)).isZero();
+        // Bật lại: không có gì còn sống ngoài những gì đã xoá.
+        setting("showcase.enabled", "true");
+        mvc.perform(get(s("/items")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+    }
+
+    @Test
+    void anExpiredEnrollmentClosesTheRoomButNotTheEmsOwnDelete() throws Exception {
+        saveApp(anna, 0, DESIGN, CLICK);
+        UUID item = submitOk(anna, app, "App");
+        approve(item, teacherA).andExpect(status().isNoContent());
+        jdbc.update("UPDATE enrollments SET access_end = now() - interval '1 hour' WHERE student_id = ?", anna.studentId());
+        mvc.perform(get(s("/items")).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ENROLLMENT_EXPIRED"));
+        submit(anna, app, "Lại").andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ENROLLMENT_EXPIRED"));
+        remove(anna, item).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM showcase_items", Long.class)).isZero();
+        // Xoá mục của bạn: 204 như xoá mục không có, và mục vẫn còn.
+        saveApp(bea, 0, DESIGN, CLICK);
+        UUID beaItem = submitOk(bea, app, "Của Bea");
+        remove(dan, beaItem).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM showcase_items", Long.class)).isEqualTo(1);
+    }
+
+    // ── Cảm xúc và báo cáo ────────────────────────────────────────────────────
+
+    @Test
+    void oneReactionPerStudentCanBeChangedOrRemovedAndTheCountStaysConsistent() throws Exception {
+        saveApp(anna, 0, DESIGN, CLICK);
+        UUID item = submitOk(anna, app, "App");
+        // Chưa duyệt: bạn không thả được (404); chủ mục thì 403.
+        react(bea, item, "LIKE").andExpect(status().isNotFound());
+        approve(item, teacherA).andExpect(status().isNoContent());
+        react(anna, item, "LIKE").andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("SHOWCASE_OWN_ITEM"));
+        for (String bad : new String[]{"like", "FIRE", "👍", "", "LIKE LOVE"}) {
+            react(bea, item, bad).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SHOWCASE_EMOJI_INVALID"));
+        }
+        react(bea, UUID.randomUUID(), "LIKE").andExpect(status().isNotFound());
+        react(bea, item, "LIKE").andExpect(status().isNoContent());
+        react(bea, item, "LIKE").andExpect(status().isNoContent());
+        assertThat(count(item)).containsExactly(1, 1);
+        react(dan, item, "CLAP").andExpect(status().isNoContent());
+        // Đổi cảm xúc không đổi số.
+        react(bea, item, "STAR").andExpect(status().isNoContent());
+        assertThat(count(item)).containsExactly(2, 2);
+        assertThat(jdbc.queryForObject("SELECT emoji FROM showcase_reactions WHERE student_id = ?", String.class, bea.studentId())).isEqualTo("STAR");
+        view(bea, item).andExpect(jsonPath("$.likeCount").value(2)).andExpect(jsonPath("$.myReaction").value("STAR"));
+        view(dan, item).andExpect(jsonPath("$.myReaction").value("CLAP"));
+        mvc.perform(get(s("/items")).header("X-Forwarded-Host", host("a")).cookie(bea.cookies())).andExpect(jsonPath("$.items[0].myReaction").value("STAR")).andExpect(jsonPath("$.items[0].likeCount").value(2));
+        // Bỏ cảm xúc (hai lần cũng được).
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(delete(s("/items/" + item + "/reaction")).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(bea.cookies())).andExpect(status().isNoContent());
+        }
+        assertThat(count(item)).containsExactly(1, 1);
+        view(bea, item).andExpect(jsonPath("$.myReaction").doesNotExist());
+        // Xoá dòng bằng đường nào (kể cả xoá học sinh dây chuyền) cũng giữ số khớp.
+        jdbc.update("DELETE FROM showcase_reactions WHERE student_id = ?", dan.studentId());
+        assertThat(count(item)).containsExactly(0, 0);
+        // Mục bị ẩn: bạn không thả được.
+        hide(item).andExpect(status().isNoContent());
+        react(bea, item, "LIKE").andExpect(status().isNotFound());
+        // Hạn mức mỗi phút.
+        approve(item, teacherA).andExpect(status().isNoContent());
+        jdbc.update("DELETE FROM rate_limits");
+        setting("showcase.reactions_per_minute", "2");
+        react(bea, item, "LIKE").andExpect(status().isNoContent());
+        react(bea, item, "WOW").andExpect(status().isNoContent());
+        react(bea, item, "LOVE").andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void reportsCountOncePerStudentAndTheThresholdHidesTheItemUntilATeacherLooks() throws Exception {
+        saveApp(anna, 0, DESIGN, CLICK);
+        saveApp(bea, 0, DESIGN, CLICK);
+        UUID item = submitOk(anna, app, "App");
+        UUID other = submitOk(bea, app, "Của Bea");
+        approve(item, teacherA).andExpect(status().isNoContent());
+        approve(other, teacherA).andExpect(status().isNoContent());
+        report(anna, item, "OTHER").andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("SHOWCASE_OWN_ITEM"));
+        report(bea, item, "NOPE").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SHOWCASE_REASON_INVALID"));
+        report(bea, UUID.randomUUID(), "OTHER").andExpect(status().isNotFound());
+        // Một em báo nhiều lần chỉ tính một.
+        report(bea, item, "CONTACT").andExpect(status().isNoContent());
+        report(bea, item, "COPY").andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM showcase_reports WHERE item_id = ?", Long.class, item)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT reason FROM showcase_reports WHERE item_id = ?", String.class, item)).isEqualTo("CONTACT");
+        assertThat(jdbc.queryForObject("SELECT report_count FROM showcase_items WHERE id = ?", Integer.class, item)).isEqualTo(1);
+        report(dan, item, "UNKIND").andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT status FROM showcase_items WHERE id = ?", String.class, item)).isEqualTo("APPROVED");
+        // Em thứ ba (đủ ngưỡng 3): tự ẩn.
+        jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', now() + interval '30 days')", eli.studentId(), centerA, course);
+        report(eli, item, "OTHER").andExpect(status().isNoContent());
+        assertThat(jdbc.queryForMap("SELECT status, hidden_reason, report_count FROM showcase_items WHERE id = ?", item)).containsEntry("status", "HIDDEN").containsEntry("hidden_reason", "REPORTED").containsEntry("report_count", 3);
+        view(bea, item).andExpect(status().isNotFound());
+        view(anna, item).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("HIDDEN"));
+        // Em không bao giờ thấy ai đã báo cáo (và số báo cáo không nằm trong phản hồi của học sinh).
+        String mine = mvc.perform(get(s("/items/mine")).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andReturn().getResponse().getContentAsString();
+        assertThat(mine).doesNotContain("report").doesNotContain("REPORTED").doesNotContain(bea.studentId().toString());
+        // Giáo viên thấy số báo cáo và lý do; duyệt lại thì xoá báo cáo (em báo lại được).
+        mvc.perform(get("/api/admin/showcase?status=HIDDEN").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(jsonPath("$.items[0].reportCount").value(3)).andExpect(jsonPath("$.items[0].hiddenReason").value("REPORTED"));
+        approve(item, teacherA).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForMap("SELECT status, hidden_reason, report_count FROM showcase_items WHERE id = ?", item)).containsEntry("status", "APPROVED").containsEntry("report_count", 0);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM showcase_reports", Long.class)).isZero();
+        // Hạn mức mỗi giờ.
+        jdbc.update("DELETE FROM rate_limits");
+        setting("showcase.reports_per_hour", "1");
+        report(dan, item, "OTHER").andExpect(status().isNoContent());
+        report(dan, other, "OTHER").andExpect(status().isTooManyRequests());
+    }
+
+    // ── Xoá và janitor ────────────────────────────────────────────────────────
+
+    @Test
+    void deletingAnItemByAnyMeansLeavesItsFileToTheJanitor() throws Exception {
+        saveStage(anna, 0, Sb3Fixtures.project(List.of("Mèo"), Map.of())).andExpect(status().isOk());
+        saveJr(anna, 0, JrFixtures.project(List.of("Mèo"), Map.of())).andExpect(status().isOk());
+        UUID stageItem = submitOk(anna, stage, "Sân khấu");
+        UUID jrItem = submitOk(anna, jr, "Bé");
+        String stageKey = jdbc.queryForObject("SELECT file_key FROM showcase_items WHERE id = ?", String.class, stageItem);
+        String jrKey = jdbc.queryForObject("SELECT file_key FROM showcase_items WHERE id = ?", String.class, jrItem);
+        assertThat(storage.openPrivate(stageKey)).isPresent().get().satisfies(this::close);
+        // Dấu "có thể mồ côi" 1 ngày được bỏ khi dòng đã commit; key đang có chủ thì janitor không xoá dù dấu tới hạn.
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stage_file_trash WHERE storage_key IN (?, ?)", Long.class, stageKey, jrKey)).isZero();
+        jdbc.update("INSERT INTO stage_file_trash (storage_key, delete_after) VALUES (?, now() - interval '1 minute')", stageKey);
+        assertThat(janitor.runOnce()).isZero();
+        assertThat(storage.openPrivate(stageKey)).isPresent().get().satisfies(this::close);
+        // Em xoá mục STAGE bằng endpoint: file vào bảng dọn ngay và janitor xoá.
+        remove(anna, stageItem).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stage_file_trash WHERE storage_key = ? AND delete_after <= now()", Long.class, stageKey)).isEqualTo(1);
+        // Mục JR xoá tay (như CASCADE khi xoá học sinh hay trung tâm): trigger đặt dấu như nhau.
+        jdbc.update("DELETE FROM showcase_items WHERE student_id = ?", anna.studentId());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM showcase_items", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stage_file_trash WHERE storage_key = ?", Long.class, jrKey)).isEqualTo(1);
+        assertThat(janitor.runOnce()).isEqualTo(2);
+        assertThat(storage.openPrivate(stageKey)).isEmpty();
+        assertThat(storage.openPrivate(jrKey)).isEmpty();
+        // File dự án gốc của em (stage_projects) không bị đụng.
+        String source = jdbc.queryForObject("SELECT storage_key FROM stage_projects WHERE student_id = ?", String.class, anna.studentId());
+        assertThat(storage.openPrivate(source)).isPresent().get().satisfies(this::close);
+    }
+
+    // ── Giúp việc ─────────────────────────────────────────────────────────────
+
+    private void close(InputStream stream) {
+        try {
+            stream.close();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void setting(String key, String value) {
+        jdbc.update("UPDATE platform_settings SET value = ?::jsonb WHERE key = ?", value, key);
+    }
+
+    private void nickname(StudentFixtures.Browser by, UUID center, String nickname, boolean hidden) {
+        jdbc.update("INSERT INTO student_stats (student_id, center_id, nickname, leaderboard_hidden) VALUES (?, ?, ?, ?) ON CONFLICT (student_id, center_id) DO UPDATE SET nickname = EXCLUDED.nickname, leaderboard_hidden = EXCLUDED.leaderboard_hidden",
+                by.studentId(), center, nickname, hidden);
+    }
+
+    /** Số cảm xúc thực tế ở showcase_reactions và like_count của mục: hai số phải bằng nhau. */
+    private List<Integer> count(UUID item) {
+        return List.of(jdbc.queryForObject("SELECT count(*) FROM showcase_reactions WHERE item_id = ?", Integer.class, item), jdbc.queryForObject("SELECT like_count FROM showcase_items WHERE id = ?", Integer.class, item));
+    }
+
+    private static String host(String suffix) {
+        return "center-" + suffix + ".app.moovpark.com";
+    }
+
+    private String base(String path) {
+        return "/api/admin/courses/" + course + path;
+    }
+
+    private static String s(String path) {
+        return "/api/student/showcase" + path;
+    }
+
+    /** Một media của trung tâm A: dòng ở DB và file ở bucket riêng tư (nội dung "PNG-<nhãn>" để đối chiếu byte). */
+    private UUID media(UUID staff, String label) {
+        UUID id = UUID.randomUUID();
+        String key = "media/" + centerA + "/" + label + ".png";
+        byte[] bytes = ("PNG-" + label).getBytes(StandardCharsets.UTF_8);
+        storage.putPrivate(key, new ByteArrayInputStream(bytes), bytes.length, "image/png");
+        jdbc.update("INSERT INTO media_assets (id, center_id, kind, content_type, size_bytes, original_name, storage_key, created_by) VALUES (?, ?, 'IMAGE', 'image/png', ?, 'a.png', ?, ?)", id, centerA, bytes.length, key, staff);
+        return id;
+    }
+
+    private UUID activity(UUID module, String type, String title, String content) throws Exception {
+        JsonNode tree = body(staff("a", ownerA, post(base("/modules/" + module + "/lessons")), Map.of("title", "Bài " + title, "kind", "STANDARD")).andExpect(status().isCreated()));
+        UUID lesson = null;
+        for (JsonNode l : tree.at("/modules/0/lessons")) {
+            if (("Bài " + title).equals(l.get("title").asText())) {
+                lesson = UUID.fromString(l.get("id").asText());
+            }
+        }
+        Map<String, Object> request = new HashMap<>();
+        request.put("type", type);
+        request.put("title", title);
+        request.put("content", json.readTree(content));
+        staff("a", ownerA, post(base("/lessons/" + lesson + "/activities")), request).andExpect(status().isCreated());
+        return jdbc.queryForObject("SELECT id FROM activities WHERE lesson_id = ?", UUID.class, lesson);
+    }
+
+    private void saveApp(StudentFixtures.Browser by, int version, String design, String blocks) throws Exception {
+        mvc.perform(put("/api/student/courses/" + course + "/activities/" + app + "/project").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(by.cookies())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"version\":" + version + ",\"design\":" + design + ",\"blocks\":" + blocks + "}")).andExpect(status().isOk());
+    }
+
+    private ResultActions saveStage(StudentFixtures.Browser by, int version, byte[] file) throws Exception {
+        return mvc.perform(put("/api/student/courses/" + course + "/activities/" + stage + "/stage/project").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).header("X-Project-Version", version)
+                .cookie(by.cookies()).contentType(MediaType.APPLICATION_OCTET_STREAM).content(file));
+    }
+
+    private ResultActions saveJr(StudentFixtures.Browser by, int version, byte[] file) throws Exception {
+        return mvc.perform(put("/api/student/courses/" + course + "/activities/" + jr + "/jr/project").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).header("X-Project-Version", version)
+                .cookie(by.cookies()).contentType(MediaType.APPLICATION_OCTET_STREAM).content(file));
+    }
+
+    private ResultActions submit(StudentFixtures.Browser by, UUID activity, String title) throws Exception {
+        return mvc.perform(post(s("/items")).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(by.cookies()).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("courseId", course, "activityId", activity, "title", title))));
+    }
+
+    private UUID submitOk(StudentFixtures.Browser by, UUID activity, String title) throws Exception {
+        return UUID.fromString(body(submit(by, activity, title).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PENDING")).andExpect(jsonPath("$.hidden").value(false))).get("id").asText());
+    }
+
+    private ResultActions view(StudentFixtures.Browser by, UUID item) throws Exception {
+        return view(by, "a", item);
+    }
+
+    private ResultActions view(StudentFixtures.Browser by, String suffix, UUID item) throws Exception {
+        return mvc.perform(get(s("/items/" + item)).header("X-Forwarded-Host", host(suffix)).cookie(by.cookies()));
+    }
+
+    private ResultActions run(StudentFixtures.Browser by, UUID item) throws Exception {
+        return run(by, "a", item);
+    }
+
+    private ResultActions run(StudentFixtures.Browser by, String suffix, UUID item) throws Exception {
+        return mvc.perform(get(s("/items/" + item + "/run")).header("X-Forwarded-Host", host(suffix)).cookie(by.cookies()));
+    }
+
+    private ResultActions remove(StudentFixtures.Browser by, UUID item) throws Exception {
+        return mvc.perform(delete(s("/items/" + item)).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(by.cookies()));
+    }
+
+    private ResultActions react(StudentFixtures.Browser by, UUID item, String emoji) throws Exception {
+        return mvc.perform(put(s("/items/" + item + "/reaction")).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(by.cookies()).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("emoji", emoji))));
+    }
+
+    private ResultActions report(StudentFixtures.Browser by, UUID item, String reason) throws Exception {
+        return mvc.perform(post(s("/items/" + item + "/report")).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(by.cookies()).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("reason", reason))));
+    }
+
+    private ResultActions approve(UUID item, Cookie teacher) throws Exception {
+        return mvc.perform(post("/api/admin/showcase/" + item + "/approve").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(teacher));
+    }
+
+    private ResultActions hide(UUID item) throws Exception {
+        return mvc.perform(post("/api/admin/showcase/" + item + "/hide").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(teacherA));
+    }
+
+    /** Media trả StreamingResponseBody: MockMvc ghi body ở thread khác, phải chờ ghi xong trước khi đọc content. */
+    private static ResultActions awaitBody(ResultActions actions) throws Exception {
+        MvcResult result = actions.andReturn();
+        if (result.getRequest().isAsyncStarted()) {
+            result.getAsyncResult(10_000);
+        }
+        return actions;
+    }
+
+    private ResultActions staff(String suffix, Cookie owner, MockHttpServletRequestBuilder request, Object body) throws Exception {
+        return mvc.perform(request.header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(owner).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)));
+    }
+
+    private JsonNode body(ResultActions result) throws Exception {
+        return json.readTree(result.andReturn().getResponse().getContentAsString());
+    }
+}

@@ -49,6 +49,7 @@ export const BADGES = [
   { id: 'CODE_STAGE', image: '/site/badge-energy.webp' },
   { id: 'CODE_APP', image: '/site/badge-energy.webp' },
   { id: 'CODE_TEXT', image: '/site/badge-energy.webp' },
+  { id: 'CODE_JR', image: '/site/badge-energy.webp' },
 ] as const;
 
 export type BadgeId = (typeof BADGES)[number]['id'];

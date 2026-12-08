@@ -48,6 +48,13 @@ final class SettingValidator {
             // Nhóm 10 (J1): Sân khấu Bé. Cùng trần 10MB với Sân khấu Khối (Caddy `@jr_upload` cho 11MB; `JrInspector.MAX_BYTES` là trần cứng).
             case "jr.max_project_bytes" -> integer(key, value, 1, 10 * 1024 * 1024);
             case "jr.saves_per_minute", "jr.submits_per_hour", "jr.starter_uploads_per_hour" -> integer(key, value, 1, 10_000);
+            // Nhóm 10 (G1): Phòng trưng bày. Công tắc mặc định tắt (dữ liệu của trẻ em); tắt là nút dừng khẩn. Ngưỡng tự ẩn tính theo số em báo cáo khác nhau.
+            case "showcase.enabled" -> bool(key, value);
+            case "showcase.max_items_per_student" -> integer(key, value, 1, 100);
+            case "showcase.submits_per_hour", "showcase.reports_per_hour" -> integer(key, value, 1, 1_000);
+            case "showcase.reactions_per_minute" -> integer(key, value, 1, 10_000);
+            case "showcase.report_hide_threshold" -> integer(key, value, 1, 20);
+            case "showcase.page_size_max" -> integer(key, value, 1, 100);
             // Nhóm 9 (W1): thế giới riêng của trung tâm. Số phòng tối đa 12 là trần của `WorldScenes.MAX_ROOMS` (và của schema).
             case "world.max_per_center" -> integer(key, value, 1, 100);
             case "world.max_rooms" -> integer(key, value, 1, 12);

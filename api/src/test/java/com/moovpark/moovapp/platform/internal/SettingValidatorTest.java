@@ -241,6 +241,23 @@ class SettingValidatorTest {
     }
 
     @Test
+    void showcaseSettingsAreBoundedAndTheKillSwitchIsABoolean() {
+        for (String[] rule : new String[][]{{"showcase.max_items_per_student", "1", "100"}, {"showcase.submits_per_hour", "1", "1000"}, {"showcase.reactions_per_minute", "1", "10000"},
+                {"showcase.reports_per_hour", "1", "1000"}, {"showcase.report_hide_threshold", "1", "20"}, {"showcase.page_size_max", "1", "100"}}) {
+            assertThatCode(() -> SettingValidator.validate(rule[0], json(rule[1]))).doesNotThrowAnyException();
+            assertThatCode(() -> SettingValidator.validate(rule[0], json(rule[2]))).doesNotThrowAnyException();
+            assertRejected(rule[0], String.valueOf(Long.parseLong(rule[2]) + 1));
+            assertRejected(rule[0], "0");
+            assertRejected(rule[0], "1.5");
+            assertRejected(rule[0], "\"5\"");
+        }
+        assertThatCode(() -> SettingValidator.validate("showcase.enabled", json("true"))).doesNotThrowAnyException();
+        assertThatCode(() -> SettingValidator.validate("showcase.enabled", json("false"))).doesNotThrowAnyException();
+        assertRejected("showcase.enabled", "\"true\"");
+        assertRejected("showcase.enabled", "1");
+    }
+
+    @Test
     void aSettingWithoutARuleCannotBeEdited() {
         assertRejected("some.new_setting", "1");
     }

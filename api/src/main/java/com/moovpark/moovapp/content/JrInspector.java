@@ -19,7 +19,7 @@ import java.util.TreeMap;
 import java.util.regex.Pattern;
 
 /**
- * Kiểm một file dự án Sân khấu Bé ({@code .jrp}, định dạng "moov-jr v1": JSON, KHÔNG phải zip) KHÔNG TIN file: hàm thuần, không đụng DB hay đĩa, dùng chung cho dự án mẫu của giáo viên
+ * Kiểm một file dự án Sân khấu Bé ({@code project.json} khi tải về, định dạng "moov-jr v1": JSON, KHÔNG phải zip) KHÔNG TIN file: hàm thuần, không đụng DB hay đĩa, dùng chung cho dự án mẫu của giáo viên
  * ({@code content}) và dự án của học sinh ({@code workshop}). File do người dùng đưa lên rồi người khác tải về và mở bằng trình soạn ScratchJr, nên phải chặn thân quá lớn, cấu trúc lạ,
  * khối ngoài danh sách và file đính kèm không hợp lệ.
  *
@@ -27,13 +27,13 @@ import java.util.regex.Pattern;
  * <ul>
  *   <li>Khoá gốc chỉ {@code v}, {@code project}, {@code files} ({@code files} có thể vắng). JSON bị từ chối khi trùng khoá hay còn dữ liệu sau tài liệu.</li>
  *   <li>{@code project}: {@code pages} là 1 đến {@value #MAX_PAGES} tên trang khác nhau, {@code currentPage} là một trong số đó; mỗi trang có đối tượng {@code project[<trang>]} với
- *   {@code sprites} (tối đa {@value #MAX_SPRITES} tên, mỗi tên có đối tượng {@code trang[<tên>]}). Khoá khác trong {@code project} bị từ chối; trang chỉ có thêm {@code num} (số) và
- *   {@code bkg} (tên tệp nền, xét như file tham chiếu).</li>
+ *   {@code sprites} (tối đa {@value #MAX_SPRITES} tên, mỗi tên có đối tượng {@code trang[<tên>]}). Khoá khác trong {@code project} bị từ chối; trang chỉ có thêm các khoá của ScratchJr thật: {@code num}, {@code textstartat} (số),
+ *   {@code lastSprite}, {@code layers} và {@code md5} hay {@code bkg} (nền, xét như file tham chiếu).</li>
  *   <li>Sprite có chuỗi {@code md5} hay {@code name}; {@code scripts} tối đa {@value #MAX_STRIPS} dải, mỗi dải tối đa {@value #MAX_BLOCKS_PER_STRIP} khối, mỗi khối là mảng bắt đầu bằng một
  *   opcode trong {@link #OPCODES} (danh sách cho phép đúng theo ScratchJr), tham số chỉ null, số hay chuỗi (tối đa {@value #MAX_STRING} ký tự). Thuộc tính khác của sprite chỉ nhận giá trị
  *   vô hướng (số, chuỗi, đúng sai, null) và {@code sounds} là danh sách tên tệp.</li>
  *   <li>{@code files}: tên khớp {@code <32 chữ số hex>.(png|svg|jpg|wav|mp3|m4a|webm)}, giá trị là base64 chuẩn, mỗi tệp giải mã tối đa {@value #MAX_FILE_BYTES} byte, tối đa {@value #MAX_FILES} tệp.
- *   Mọi hình hay âm thanh người dùng mà sprite và trang tham chiếu (tên không chứa {@code /}) phải CÓ trong {@code files}; tên chứa {@code /} là thư viện dựng sẵn của ScratchJr, được phép và bỏ qua.</li>
+ *   Hình hay âm thanh của em (tên là 32 chữ số hex cộng đuôi) mà sprite và trang tham chiếu phải CÓ trong {@code files}; tên còn lại phải là tên thư viện của trình soạn (như {@code Star.svg}, không có {@code /}), bỏ qua; tên có đường dẫn bị từ chối.</li>
  *   <li>Cả file tối đa {@value #MAX_BYTES} byte (trần cứng; setting {@code jr.max_project_bytes} chỉ hạ thấp hơn, ở nơi đọc thân).</li>
  * </ul>
  *
@@ -94,7 +94,7 @@ public final class JrInspector {
 
     /**
      * @param pages   số trang
-     * @param sprites tên hiển thị của sprite (khác nhau, theo thứ tự gặp, qua mọi trang): {@code name}, không có thì {@code md5}
+     * @param sprites tên hiển thị của các nhân vật ở trang có NHIỀU nhân vật nhất (trang đầu khi bằng nhau), không loại trùng tên, không tính hộp chữ: {@code name}, không có thì {@code md5}
      * @param opcodes số lần dùng từng opcode (đã sắp theo tên để JSON ổn định)
      * @param blocks  tổng số khối trong mọi sprite và mọi trang, ĐẾM CẢ dấu caret của khối lặp ({@code caretstart}, {@code caretend}, {@code caretrepeat}, {@code caretcmd}): mỗi phần tử
      *                của dải là một khối
@@ -111,7 +111,8 @@ public final class JrInspector {
                     }
                 });
             }
-            opcodes = Map.copyOf(clean);
+            // Giữ thứ tự theo tên (Map.copyOf bỏ thứ tự): JSON lưu và trả về giống nhau ở mọi lần chạy.
+            opcodes = java.util.Collections.unmodifiableMap(new TreeMap<>(clean));
         }
     }
 
@@ -225,8 +226,9 @@ public final class JrInspector {
                 throw new Invalid(Reason.PAGE, "Dự án có phần không hợp lệ.");
             }
         }
-        // Danh sách (không phải tập): hai nhân vật cùng hình (Star 1, Star 2 đều tên "Star") là hai nhân vật khi đếm `minSprites`.
-        List<String> sprites = new java.util.ArrayList<>();
+        // Nhân vật của trang ĐÔNG NHẤT (trang đầu khi bằng nhau), tính từng trang một: hai nhân vật cùng hình trên một trang (Star 1, Star 2) là hai nhân vật,
+        // nhưng chép một nhân vật sang nhiều trang không làm tăng số nhân vật (nếu không, `minSprites` đạt được chỉ bằng cách thêm trang).
+        List<String> sprites = List.of();
         Map<String, Integer> opcodes = new TreeMap<>();
         int[] blocks = {0};
         for (String page : pages) {
@@ -234,7 +236,11 @@ public final class JrInspector {
             if (node == null || !node.isObject()) {
                 throw new Invalid(Reason.PAGE, "Một trang trong dự án không hợp lệ.");
             }
-            page(node, files, sprites, opcodes, blocks);
+            List<String> onPage = new java.util.ArrayList<>();
+            page(node, files, onPage, opcodes, blocks);
+            if (onPage.size() > sprites.size()) {
+                sprites = onPage;
+            }
         }
         return new Facts(pages.size(), List.copyOf(sprites), opcodes, blocks[0]);
     }

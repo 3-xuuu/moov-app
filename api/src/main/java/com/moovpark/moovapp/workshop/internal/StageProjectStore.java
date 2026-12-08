@@ -108,7 +108,7 @@ class StageProjectStore {
 
     /**
      * Lấy (xoá khỏi danh sách) tối đa {@code limit} key đã tới hạn, {@code FOR UPDATE SKIP LOCKED}: hai instance không dọn trùng. Key vẫn có dòng dự án giữ thì chỉ bỏ dấu, không trả về
-     * (file còn chủ không bao giờ bị xoá). Bảng dấu dùng chung với Sân khấu Bé (V90), nên "chủ" là dòng của MỘT TRONG HAI bảng {@code stage_projects}, {@code jr_projects}.
+     * (file còn chủ không bao giờ bị xoá). Bảng dấu dùng chung với Sân khấu Bé (V90) và Phòng trưng bày (V91), nên "chủ" là dòng của MỘT TRONG BA bảng {@code stage_projects}, {@code jr_projects}, {@code showcase_items}.
      */
     @Transactional
     List<String> claimDue(int limit) {
@@ -116,7 +116,8 @@ class StageProjectStore {
                         WITH due AS (SELECT storage_key FROM stage_file_trash WHERE delete_after <= now() ORDER BY delete_after LIMIT :limit FOR UPDATE SKIP LOCKED),
                              gone AS (DELETE FROM stage_file_trash t USING due WHERE t.storage_key = due.storage_key RETURNING t.storage_key)
                         SELECT storage_key FROM gone WHERE NOT EXISTS (SELECT 1 FROM stage_projects p WHERE p.storage_key = gone.storage_key)
-                           AND NOT EXISTS (SELECT 1 FROM jr_projects j WHERE j.storage_key = gone.storage_key)""")
+                           AND NOT EXISTS (SELECT 1 FROM jr_projects j WHERE j.storage_key = gone.storage_key)
+                           AND NOT EXISTS (SELECT 1 FROM showcase_items s WHERE s.file_key = gone.storage_key)""")
                 .param("limit", limit).query(String.class).list();
     }
 

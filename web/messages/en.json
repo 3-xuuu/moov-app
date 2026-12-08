@@ -1479,6 +1479,10 @@
       "CODE_TEXT": {
         "name": "Text coder",
         "how": "Pass every test of a text-coding activity"
+      },
+      "CODE_JR": {
+        "name": "Little Stage maker",
+        "how": "Meet every goal of a Little Stage activity"
       }
     },
     "quests": {

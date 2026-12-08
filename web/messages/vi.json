@@ -1479,6 +1479,10 @@
       "CODE_TEXT": {
         "name": "Lập trình viên chữ",
         "how": "Qua hết bộ test của một bài lập trình bằng chữ"
+      },
+      "CODE_JR": {
+        "name": "Thợ Sân khấu Bé",
+        "how": "Làm đủ tiêu chí của một bài Sân khấu Bé"
       }
     },
     "quests": {

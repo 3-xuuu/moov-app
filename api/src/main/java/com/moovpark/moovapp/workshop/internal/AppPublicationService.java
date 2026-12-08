@@ -37,7 +37,7 @@ class AppPublicationService {
     static final String SELF = "SELF";
     static final String LINK = "LINK";
     /** Số media tối đa một app tham chiếu: hằng của schema (cột có CHECK cùng số, `V86`), không phải setting. */
-    private static final int MAX_ASSETS = 20;
+    static final int MAX_ASSETS = 20;
     /** Cỡ trang cố định của danh sách cho giáo viên (như các danh sách quản trị khác), không phải hạn mức nghiệp vụ. */
     private static final int ADMIN_LIST_LIMIT = 200;
 
@@ -296,7 +296,7 @@ class AppPublicationService {
      * Media của bài mà dự án THỰC SỰ dùng, theo thứ tự ổn định: id có trong thiết kế (thuộc tính {@code Picture}, {@code Source}) HOẶC trong khối (khối {@code set_prop} đặt ảnh hay âm thanh lúc chạy;
      * {@code AppProjects} chỉ nhận id nằm trong danh sách media của bài).
      */
-    private static List<UUID> usedAssets(JsonNode design, JsonNode blocks, PublishedCourses.AppBuilderContext context) {
+    static List<UUID> usedAssets(JsonNode design, JsonNode blocks, PublishedCourses.AppBuilderContext context) {
         String text = design.toString() + blocks.toString();
         Set<String> used = new LinkedHashSet<>();
         for (String id : context.imageIds()) {

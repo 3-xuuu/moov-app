@@ -56,10 +56,10 @@ class JrInspectorTest {
     }
 
     @Test
-    void factsCountEveryBlockIncludingCaretMarkersAndSpritesOfEveryPage() {
+    void factsCountEveryBlockIncludingCaretMarkersAndSpritesOfTheBusiestPage() {
         ObjectNode doc = JrFixtures.doc(List.of("Mèo", "Chó"), Map.of("repeat", 1, "caretstart", 1, "caretend", 1, "forward", 4));
         JrFixtures.addPage(doc, "page 2");
-        // Mỗi nhân vật trên mỗi trang là một nhân vật (trang độc lập): "Mèo" ở trang 2 đếm thêm một lần.
+        // Facts.sprites là nhân vật của trang đông nhất (trang 1: Mèo, Chó; trang 2 cũng hai nhân vật nên giữ trang đầu): chép "Mèo" sang trang 2 không làm tăng số nhân vật.
         ObjectNode second = (ObjectNode) doc.get("project").get("page 2");
         second.putArray("sprites").add("Mèo").add("Gà");
         for (String name : List.of("Mèo", "Gà")) {
@@ -67,7 +67,7 @@ class JrInspectorTest {
         }
         JrInspector.Facts facts = inspect(doc);
         assertThat(facts.pages()).isEqualTo(2);
-        assertThat(facts.sprites()).containsExactly("Mèo", "Chó", "Mèo", "Gà");
+        assertThat(facts.sprites()).containsExactly("Mèo", "Chó");
         // 7 khối ở trang 1 (caret tính) và 2 khối "onclick" ở trang 2.
         assertThat(facts.blocks()).isEqualTo(9);
         assertThat(facts.opcodes()).containsEntry("caretstart", 1).containsEntry("caretend", 1).containsEntry("onclick", 2).containsEntry("forward", 4);

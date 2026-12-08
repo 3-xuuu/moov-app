@@ -25,7 +25,7 @@ import java.util.UUID;
 @RequestMapping("/api/admin/jr-projects")
 class JrProjectAdminController {
 
-    /** @param blocks số khối; @param sprites số nhân vật (khác nhau, qua mọi trang); @param pages số trang */
+    /** @param blocks số khối; @param sprites số nhân vật của trang đông nhất; @param pages số trang */
     record JrProjectEntry(UUID studentId, String nickname, int version, long sizeBytes, Instant updatedAt, int blocks, int sprites, int pages) {
     }
 

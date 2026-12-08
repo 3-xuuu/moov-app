@@ -300,7 +300,7 @@ public sealed interface ActivityContent {
               @Size(max = 1000) String explanation) implements ActivityContent {
 
         /**
-         * @param minSprites       số nhân vật tối thiểu (khác nhau, qua mọi trang; 0 là không đòi); @param minPages số trang tối thiểu; @param requiredOpcodes opcode ScratchJr bắt buộc
+         * @param minSprites       số nhân vật tối thiểu trên MỘT trang (trang đông nhất; chép một nhân vật sang nhiều trang không tăng số này; 0 là không đòi); @param minPages số trang tối thiểu; @param requiredOpcodes opcode ScratchJr bắt buộc
          *                         ({@code onflag}, {@code forward}: trong {@code JrInspector.OPCODES}, {@code ActivityCodec} kiểm); @param minBlocks số khối tối thiểu (0 là không đòi)
          */
         public record Rubric(@Min(0) @Max(JrInspector.MAX_SPRITES) int minSprites,
