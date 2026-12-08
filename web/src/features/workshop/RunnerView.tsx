@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { Asset } from './Designer';
 import { AppRuntime } from './interpreter';
@@ -10,14 +10,23 @@ import { ScreenPreview } from './ScreenPreview';
 /**
  * Chạy dự án (U20): dựng `AppRuntime` từ dự án, vẽ màn hình với trạng thái sống, nối bấm nút, gõ chữ, hẹn giờ, âm thanh và cảm biến lắc. Dự án hay `restartKey` đổi thì chạy lại
  * từ đầu (Screen1.Initialize). Hẹn giờ do MỘT đồng hồ 100 ms chung điều khiển và đọc `Enabled` và `Interval` hiện tại của từng Timer (khối đổi được chúng lúc chạy). Cảm biến lắc:
- * `devicemotion` (iOS phải xin quyền bằng một lần bấm), và nút "Lắc thử" cho máy không có cảm biến. Mọi thứ chỉ chạy trong trình duyệt của em; dự án không bao giờ lên server để chạy.
+ * `devicemotion` (iOS phải xin quyền bằng một lần bấm), và nút "Lắc thử" cho máy không có cảm biến. Notifier hiện hộp thoại ngay trong khung chạy (không dùng `alert` của trình duyệt: nó chặn luồng);
+ * TextToSpeech dùng Web Speech API (giọng theo ngôn ngữ giao diện), máy không hỗ trợ thì báo lỗi dễ hiểu. Mọi thứ chỉ chạy trong trình duyệt của em; dự án không bao giờ lên server để chạy.
  */
+/** Hộp thoại chờ tối đa (Timer gọi báo mỗi giây không làm hàng đợi phình ra). */
+const MAX_DIALOGS = 5;
+let dialogSeq = 0;
+
 export function RunnerView({ project, assets, restartKey = 0 }: { project: Project; assets: Asset[]; restartKey?: number }) {
   const t = useTranslations('student.learn.appBuilder');
+  const locale = useLocale();
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   // Lỗi gắn với lần chạy sinh ra nó: chạy lại hay đổi dự án thì lỗi cũ không còn hiện (không cần setState lúc khởi động).
   const [failure, setFailure] = useState<{ project: Project; run: number; restart: number; message: string } | null>(null);
   const [runtime, setRuntime] = useState<AppRuntime | null>(null);
+  /** Hàng đợi hộp thoại của Notifier (hiện cái đầu), gắn với bộ chạy sinh ra chúng: chạy lại thì hộp cũ bị bỏ. Gọi liên tiếp không làm mất hộp đang chờ; quá {@link MAX_DIALOGS} thì bỏ bớt. `choose` có hai nút và gọi lại `AfterChoosing`. */
+  type Dialog = { id: number; runtime: AppRuntime; component: string | null; message: string; options: string[] };
+  const [dialogs, setDialogs] = useState<Dialog[]>([]);
   const [run, setRun] = useState(0);
   const audio = useRef(new Map<string, HTMLAudioElement>());
   const urls = Object.fromEntries(assets.filter((asset) => asset.url).map((asset) => [asset.id, asset.url as string]));
@@ -26,6 +35,11 @@ export function RunnerView({ project, assets, restartKey = 0 }: { project: Proje
 
   useEffect(() => {
     const sounds = audio.current;
+    const enqueue = (dialog: Omit<Dialog, 'id'>) =>
+      setDialogs((queue) => {
+        const mine = queue.filter((d) => d.runtime === dialog.runtime);
+        return mine.length >= MAX_DIALOGS ? mine : [...mine, { ...dialog, id: ++dialogSeq }];
+      });
     for (const element of sounds.values()) element.pause();
     sounds.clear();
     const instance = new AppRuntime(
@@ -47,6 +61,21 @@ export function RunnerView({ project, assets, restartKey = 0 }: { project: Proje
         void element.play().catch(() => undefined);
       },
       stopSound: (id) => sounds.get(id)?.pause(),
+      showAlert: (message) => enqueue({ runtime: instance, component: null, message, options: [t('dialogOk')] }),
+      showChoose: (component, message, first, second) => enqueue({ runtime: instance, component, message, options: [first, second] }),
+      speak: (text) => {
+        const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
+        if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
+          setFailure({ project, run, restart: restartKey, message: t('speechUnsupported') });
+          return;
+        }
+        // Chỉ ngắt khi đang đọc dở: gọi `speak` ngay sau `cancel` làm Chrome bỏ câu mới.
+        if (synth.speaking || synth.pending) synth.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = locale === 'vi' ? 'vi-VN' : 'en-US';
+        synth.speak(utterance);
+      },
+      stopSpeaking: () => window.speechSynthesis?.cancel(),
       },
       new Set(assets.map((asset) => asset.id)),
     );
@@ -97,6 +126,7 @@ export function RunnerView({ project, assets, restartKey = 0 }: { project: Proje
       window.clearInterval(clock);
       window.removeEventListener('devicemotion', onMotion);
       for (const element of sounds.values()) element.pause();
+      if (typeof window !== 'undefined') window.speechSynthesis?.cancel();
     };
     // `urls` đổi theo `assets` mỗi lần render nhưng dự án mới là thứ khởi động lại bộ chạy.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -112,6 +142,7 @@ export function RunnerView({ project, assets, restartKey = 0 }: { project: Proje
   }, []);
 
   const current = runtime;
+  const dialog = dialogs.find((d) => d.runtime === current) ?? null;
   const error = failure && failure.project === project && failure.run === run && failure.restart === restartKey ? failure.message : null;
   return (
     <div className="flex flex-col gap-3">
@@ -127,7 +158,30 @@ export function RunnerView({ project, assets, restartKey = 0 }: { project: Proje
         assets={urls}
         onClick={(id) => current?.fire(id, 'Click')}
         onType={(id, text) => current?.typeInto(id, text)}
+        onSlide={(id, value) => current?.slide(id, value)}
+        onToggle={(id, checked) => current?.toggle(id, checked)}
       />
+      {dialog ? (
+        <div key={dialog.id} role="alertdialog" aria-modal="false" aria-label={dialog.message} className="mx-auto flex w-full max-w-[320px] flex-col gap-3 rounded-xl border-2 border-ink bg-white p-4 shadow-lg">
+          <p className="break-words whitespace-pre-wrap text-base">{dialog.message}</p>
+          <div className="flex flex-wrap justify-end gap-2">
+            {dialog.options.map((option, index) => (
+              <button
+                key={index}
+                type="button"
+                autoFocus={index === 0}
+                onClick={() => {
+                  setDialogs((queue) => queue.filter((d) => d !== dialog));
+                  if (dialog.component) current?.choose(dialog.component, option);
+                }}
+                className="min-h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-white"
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <div className="flex flex-wrap justify-center gap-2">
         <button type="button" onClick={() => setRun((n) => n + 1)} className="min-h-10 rounded-lg border border-control bg-surface px-3 text-sm font-medium hover:bg-raised">
           {t('restart')}

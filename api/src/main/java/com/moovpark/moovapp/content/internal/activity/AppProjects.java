@@ -31,6 +31,9 @@ public final class AppProjects {
     /** Số màn hình tối đa (Nhóm 10, A1): {@code Screen1} đến {@code Screen9}, tối đa 5 cái. */
     public static final int MAX_SCREENS = 5;
     public static final int MAX_BLOCKS = 500;
+    /** Số thủ tục và số tham số mỗi thủ tục (Nhóm 10, A2). */
+    public static final int MAX_PROCS = 10;
+    public static final int MAX_PARAMS = 3;
     public static final int MAX_DEPTH = 24;
     static final int MAX_TEXT = 500;
 
@@ -54,9 +57,10 @@ public final class AppProjects {
     private static final Pattern UUID_PATTERN = Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
 
     /** Loại thành phần của màn hình. {@code CONTAINERS} chứa được thành phần khác; {@code HIDDEN} không hiện trên màn hình (chỉ ở gốc). */
-    public static final Set<String> TYPES = Set.of("Button", "Label", "Image", "TextBox", "HorizontalArrangement", "VerticalArrangement", "Sound", "Timer", "ShakeSensor");
+    public static final Set<String> TYPES = Set.of("Button", "Label", "Image", "TextBox", "HorizontalArrangement", "VerticalArrangement", "Sound", "Timer", "ShakeSensor",
+            "Slider", "CheckBox", "Notifier", "TextToSpeech");
     static final Set<String> CONTAINERS = Set.of("HorizontalArrangement", "VerticalArrangement");
-    static final Set<String> HIDDEN = Set.of("Sound", "Timer", "ShakeSensor");
+    static final Set<String> HIDDEN = Set.of("Sound", "Timer", "ShakeSensor", "Notifier", "TextToSpeech");
 
     private enum Kind {TEXT, HINT, BOOL, INT, COLOR, IMAGE, AUDIO}
 
@@ -67,21 +71,32 @@ public final class AppProjects {
         return new Prop(Kind.TEXT, 0, MAX_TEXT, writable);
     }
 
-    private static final Map<String, Map<String, Prop>> PROPS = Map.of(
-            "Button", Map.of("Text", text(true), "Enabled", new Prop(Kind.BOOL, 0, 0, true), "BackgroundColor", new Prop(Kind.COLOR, 0, 0, true)),
-            "Label", Map.of("Text", text(true), "FontSize", new Prop(Kind.INT, 8, 48, true), "TextColor", new Prop(Kind.COLOR, 0, 0, true)),
-            "Image", Map.of("Picture", new Prop(Kind.IMAGE, 0, 0, true), "Width", new Prop(Kind.INT, 10, 400, false), "Height", new Prop(Kind.INT, 10, 400, false)),
-            "TextBox", Map.of("Text", text(true), "Hint", new Prop(Kind.HINT, 0, 100, true)),
-            "HorizontalArrangement", Map.of(),
-            "VerticalArrangement", Map.of(),
-            "Sound", Map.of("Source", new Prop(Kind.AUDIO, 0, 0, true)),
-            "Timer", Map.of("Interval", new Prop(Kind.INT, 100, 60_000, true), "Enabled", new Prop(Kind.BOOL, 0, 0, true)),
-            "ShakeSensor", Map.of("Enabled", new Prop(Kind.BOOL, 0, 0, true)));
+    private static final Map<String, Map<String, Prop>> PROPS = Map.ofEntries(
+            Map.entry("Button", Map.of("Text", text(true), "Enabled", new Prop(Kind.BOOL, 0, 0, true), "BackgroundColor", new Prop(Kind.COLOR, 0, 0, true))),
+            Map.entry("Label", Map.of("Text", text(true), "FontSize", new Prop(Kind.INT, 8, 48, true), "TextColor", new Prop(Kind.COLOR, 0, 0, true))),
+            Map.entry("Image", Map.of("Picture", new Prop(Kind.IMAGE, 0, 0, true), "Width", new Prop(Kind.INT, 10, 400, false), "Height", new Prop(Kind.INT, 10, 400, false))),
+            Map.entry("TextBox", Map.of("Text", text(true), "Hint", new Prop(Kind.HINT, 0, 100, true))),
+            Map.entry("HorizontalArrangement", Map.<String, Prop>of()),
+            Map.entry("VerticalArrangement", Map.<String, Prop>of()),
+            Map.entry("Sound", Map.of("Source", new Prop(Kind.AUDIO, 0, 0, true))),
+            Map.entry("Timer", Map.of("Interval", new Prop(Kind.INT, 100, 60_000, true), "Enabled", new Prop(Kind.BOOL, 0, 0, true))),
+            Map.entry("ShakeSensor", Map.of("Enabled", new Prop(Kind.BOOL, 0, 0, true))),
+            // Slider: Min và Max đặt lúc thiết kế; khi chạy Value luôn nằm giữa hai đầu (bộ chạy kẹp).
+            Map.entry("Slider", Map.of("Min", new Prop(Kind.INT, -1000, 1000, false), "Max", new Prop(Kind.INT, -1000, 1000, false), "Value", new Prop(Kind.INT, -1000, 1000, true))),
+            Map.entry("CheckBox", Map.of("Text", text(true), "Checked", new Prop(Kind.BOOL, 0, 0, true))),
+            // Thành phần ẩn không có thuộc tính để chỉnh. Notifier.Choice chỉ có khi chạy (đọc trong AfterChoosing), không lưu trong thiết kế.
+            Map.entry("Notifier", Map.of("Choice", new Prop(Kind.TEXT, 0, MAX_TEXT, false))),
+            Map.entry("TextToSpeech", Map.<String, Prop>of()));
+
+    /** Thuộc tính chỉ có khi chạy (khối đọc được): không được lưu trong thiết kế, nếu không chữ trong đó lọt qua phép quét liên hệ (`AppTexts` chỉ quét `Text`, `Hint`). */
+    private static final Set<String> RUNTIME_ONLY = Set.of("Notifier.Choice");
 
     /** Sự kiện của từng loại thành phần ({@code Screen} là màn hình {@code Screen1}). */
     static final Map<String, Set<String>> EVENTS = Map.of("Button", Set.of("Click"), "Timer", Set.of("Tick"), "ShakeSensor", Set.of("Shaking"), "Screen", Set.of("Initialize"),
-            "TextBox", Set.of("TextChanged"));
-    static final Map<String, Set<String>> METHODS = Map.of("Sound", Set.of("Play", "Stop"));
+            "TextBox", Set.of("TextChanged"), "Slider", Set.of("ValueChanged"), "CheckBox", Set.of("Changed"), "Notifier", Set.of("AfterChoosing"));
+    /** Phương thức của từng loại thành phần, kèm SỐ ĐỐI SỐ (đúng số này, không hơn không kém). */
+    static final Map<String, Map<String, Integer>> METHODS = Map.of("Sound", Map.of("Play", 0, "Stop", 0),
+            "Notifier", Map.of("ShowAlert", 1, "ShowChooseDialog", 3), "TextToSpeech", Map.of("Speak", 1, "Stop", 0));
     static final String SCREEN = "Screen1";
 
     private static final Set<String> MATH = Set.of("+", "-", "*", "/", "%");
@@ -125,6 +140,10 @@ public final class AppProjects {
         /** Tên các màn hình theo thứ tự khai. */
         final Set<String> screens = new LinkedHashSet<>();
         final Set<String> variables = new HashSet<>();
+        /** Tên thủ tục sang số tham số (khai trước khi kiểm thân, như biến toàn cục: gọi thủ tục khai sau được). */
+        final Map<String, Integer> procs = new HashMap<>();
+        /** Tham số của thủ tục đang kiểm (rỗng ngoài thân thủ tục): che biến toàn cục cùng tên. */
+        Set<String> params = Set.of();
         int blockCount;
 
         Context(Set<String> images, Set<String> audios) {
@@ -243,6 +262,9 @@ public final class AppProjects {
             if (prop == null) {
                 throw new Invalid(id + " không có thuộc tính " + entry.getKey());
             }
+            if (RUNTIME_ONLY.contains(type + "." + entry.getKey())) {
+                throw new Invalid(id + "." + entry.getKey() + " chỉ có khi chạy, không đặt trong thiết kế");
+            }
             out.set(entry.getKey(), value(id + "." + entry.getKey(), prop, entry.getValue(), ctx));
         }
         return out;
@@ -301,6 +323,20 @@ public final class AppProjects {
                 }
             }
         }
+        for (JsonNode node : blocks) {
+            if (node.isObject() && "proc_def".equals(str(node, "type"))) {
+                String name = str(node, "name");
+                if (name == null || !VAR.matcher(name).matches()) {
+                    throw new Invalid("tên thủ tục không hợp lệ");
+                }
+                if (ctx.procs.size() >= MAX_PROCS) {
+                    throw new Invalid("dự án có quá " + MAX_PROCS + " thủ tục");
+                }
+                if (ctx.procs.put(name, paramNames(node).size()) != null) {
+                    throw new Invalid("hai thủ tục trùng tên: " + name);
+                }
+            }
+        }
         Set<String> handlers = new HashSet<>();
         for (JsonNode node : blocks) {
             if (!node.isObject()) {
@@ -313,6 +349,19 @@ public final class AppProjects {
                 declare.put("type", "declare");
                 declare.put("name", str(node, "name"));
                 declare.set("value", expr(node.get("value"), ctx, 1));
+            } else if ("proc_def".equals(type)) {
+                List<String> params = paramNames(node);
+                ObjectNode def = out.addObject();
+                def.put("type", "proc_def");
+                def.put("name", str(node, "name"));
+                ArrayNode names = def.putArray("params");
+                params.forEach(names::add);
+                ctx.params = new HashSet<>(params);
+                try {
+                    def.set("body", statements(node.get("body"), ctx, 1));
+                } finally {
+                    ctx.params = Set.of();
+                }
             } else if ("event".equals(type)) {
                 String component = str(node, "component");
                 String event = str(node, "event");
@@ -330,7 +379,7 @@ public final class AppProjects {
                 handler.put("event", event);
                 handler.set("body", statements(node.get("body"), ctx, 1));
             } else {
-                throw new Invalid("khối cấp cao phải là khai báo biến hay trình xử lý sự kiện");
+                throw new Invalid("khối cấp cao phải là khai báo biến, thủ tục hay trình xử lý sự kiện");
             }
         }
         return out;
@@ -371,11 +420,25 @@ public final class AppProjects {
                     String component = str(node, "component");
                     String method = str(node, "method");
                     String componentType = component == null ? null : ctx.types.get(component);
-                    if (componentType == null || method == null || !METHODS.getOrDefault(componentType, Set.of()).contains(method)) {
+                    Integer arity = componentType == null || method == null ? null : METHODS.getOrDefault(componentType, Map.of()).get(method);
+                    if (arity == null) {
                         throw new Invalid("phương thức không có: " + component + "." + method);
                     }
                     stmt.put("component", component);
                     stmt.put("method", method);
+                    ArrayNode args = argList(node, arity, component + "." + method, ctx, depth);
+                    if (!args.isEmpty()) {
+                        stmt.set("args", args);
+                    }
+                }
+                case "proc_call" -> {
+                    String name = str(node, "name");
+                    Integer arity = name == null ? null : ctx.procs.get(name);
+                    if (arity == null) {
+                        throw new Invalid("thủ tục chưa khai báo: " + name);
+                    }
+                    stmt.put("name", name);
+                    stmt.set("args", argList(node, arity, name, ctx, depth));
                 }
                 case "if" -> {
                     stmt.set("cond", expr(node.get("cond"), ctx, depth + 1));
@@ -520,6 +583,39 @@ public final class AppProjects {
         return out;
     }
 
+    /** Tên tham số của một khối {@code proc_def}: tối đa {@link #MAX_PARAMS}, mỗi tên hợp lệ và không trùng. */
+    private static List<String> paramNames(JsonNode node) throws Invalid {
+        JsonNode params = node.get("params");
+        List<String> names = new ArrayList<>();
+        if (params == null || params.isNull()) {
+            return names;
+        }
+        if (!params.isArray() || params.size() > MAX_PARAMS) {
+            throw new Invalid("thủ tục có tối đa " + MAX_PARAMS + " tham số");
+        }
+        for (JsonNode param : params) {
+            if (!param.isTextual() || !VAR.matcher(param.asText()).matches() || names.contains(param.asText())) {
+                throw new Invalid("tên tham số không hợp lệ hay trùng: " + param);
+            }
+            names.add(param.asText());
+        }
+        return names;
+    }
+
+    /** Đối số của lệnh gọi: đúng {@code arity} biểu thức (thiếu, thừa hay không phải danh sách đều là lỗi). */
+    private static ArrayNode argList(JsonNode node, int arity, String what, Context ctx, int depth) throws Invalid {
+        JsonNode list = node.get("args");
+        int size = list == null || list.isNull() ? 0 : list.isArray() ? list.size() : -1;
+        if (size != arity) {
+            throw new Invalid(what + " cần " + arity + " đối số");
+        }
+        ArrayNode out = F.arrayNode();
+        for (int i = 0; i < arity; i++) {
+            out.add(expr(list.get(i), ctx, depth + 1));
+        }
+        return out;
+    }
+
     private static Prop propOf(String component, String prop, Context ctx) throws Invalid {
         String type = component == null ? null : ctx.types.get(component);
         Prop def = type == null || prop == null ? null : PROPS.getOrDefault(type, Map.of()).get(prop);
@@ -531,7 +627,7 @@ public final class AppProjects {
 
     private static String variable(JsonNode node, Context ctx) throws Invalid {
         String name = str(node, "name");
-        if (name == null || !ctx.variables.contains(name)) {
+        if (name == null || !(ctx.variables.contains(name) || ctx.params.contains(name))) {
             throw new Invalid("biến chưa khai báo: " + name);
         }
         return name;

@@ -1,12 +1,13 @@
 import * as Blockly from 'blockly/core';
-import { COMPONENT_DEFS, eventTargets, eventsFor, screensOf, typeOf, type Design, type Expr, type Stmt, type TopBlock } from './model';
+import { COMPONENT_DEFS, MAX_PARAMS, eventTargets, eventsFor, screensOf, typeOf, type Design, type Expr, type Stmt, type TopBlock } from './model';
 
 /**
  * Khối Blockly của Xưởng App (B28, U20): một chỗ định nghĩa khối, một chỗ đổi workspace thành `TopBlock[]` (`toBlocks`, cùng hình với `AppProjects.java`) và ngược lại
  * (`loadBlocks`). Nhóm: Điều khiển, Logic, Toán, Văn bản, Danh sách, Biến và khối riêng của từng thành phần. Không có khối gọi mạng hay chạy mã.
  *
  * Danh sách thành phần của thiết kế đổi thì ô chọn (thành phần, sự kiện, thuộc tính, biến) đổi theo: các hàm tạo lựa chọn đọc `design` hiện tại qua {@link setDesign}.
- * Khối cấp cao là `ws_event` (trình xử lý) và `ws_declare` (biến toàn cục); khối rời khác không chạy và bị đếm là "khối rời".
+ * Khối cấp cao là `ws_event` (trình xử lý), `ws_declare` (biến toàn cục) và `ws_proc_def` (thủ tục); khối rời khác không chạy và bị đếm là "khối rời".
+ * Lệnh gọi phương thức có số ô đối số cố định theo phương thức: `ws_call` (không đối số), `ws_call_1`, `ws_call_3`.
  */
 export type BlockLabels = Record<string, string>;
 
@@ -38,7 +39,11 @@ const options = (items: string[]): [string, string][] => (items.length > 0 ? ite
 const eventComponents = () => options([...screensOf(design), ...design.components.filter((c) => COMPONENT_DEFS[c.type].events.length > 0).map((c) => c.id)]);
 const screenNames = () => options(screensOf(design));
 const allComponents = () => options(design.components.map((c) => c.id));
-const soundComponents = () => options(design.components.filter((c) => c.type === 'Sound').map((c) => c.id));
+/** Số đối số của các lệnh gọi có khối riêng (mỗi số là một loại khối `ws_call`, `ws_call_<n>`). */
+const CALL_ARITIES = [0, 1, 3];
+const callType = (arity: number) => (arity === 0 ? 'ws_call' : `ws_call_${arity}`);
+const methodsWithArity = (type: keyof typeof COMPONENT_DEFS, arity: number) => Object.entries(COMPONENT_DEFS[type].methods).filter(([, n]) => n === arity).map(([name]) => name);
+const callComponents = (arity: number) => () => options(design.components.filter((c) => methodsWithArity(c.type, arity).length > 0).map((c) => c.id));
 
 function componentOf(block: Blockly.Block | null): string {
   return block?.getFieldValue('COMPONENT') ?? '';
@@ -57,15 +62,64 @@ function propOptions(writable: boolean) {
   };
 }
 
-function methodOptions(this: Blockly.FieldDropdown): [string, string][] {
-  const type = typeOf(design, componentOf(this.getSourceBlock()));
-  return options(type && type !== 'Screen' ? COMPONENT_DEFS[type].methods : []);
+function methodOptions(arity: number) {
+  return function (this: Blockly.FieldDropdown): [string, string][] {
+    const type = typeOf(design, componentOf(this.getSourceBlock()));
+    return options(type && type !== 'Screen' ? methodsWithArity(type, arity) : []);
+  };
 }
 
+const PARAM_FIELDS = Array.from({ length: MAX_PARAMS }, (_, i) => `P${i}`);
+
+/** Tên tham số (không trống) của một khối thủ tục, theo thứ tự. */
+function paramsOf(def: Blockly.Block): string[] {
+  return PARAM_FIELDS.map((field) => String(def.getFieldValue(field) ?? '')).filter((name) => name !== '');
+}
+
+/**
+ * Biến chọn được: biến toàn cục và tham số của MỌI thủ tục trong workspace. Không lọc theo thủ tục chứa khối: lúc dựng lại workspace khối được tạo trước khi nối vào thủ tục
+ * nên ô chọn sẽ từ chối giá trị. Dùng tham số ngoài thủ tục của nó bị `checkBlocks` báo lỗi (api cũng từ chối).
+ */
 function varOptions(this: Blockly.FieldDropdown): [string, string][] {
   const workspace = this.getSourceBlock()?.workspace;
-  const names = (workspace?.getBlocksByType('ws_declare', false) ?? []).map((b) => String(b.getFieldValue('NAME'))).filter((name) => name !== '');
+  const globals = (workspace?.getBlocksByType('ws_declare', false) ?? []).map((b) => String(b.getFieldValue('NAME')));
+  const params = (workspace?.getBlocksByType('ws_proc_def', false) ?? []).flatMap(paramsOf);
+  return options([...new Set([...globals, ...params].filter((name) => name !== ''))]);
+}
+
+function procOptions(this: Blockly.FieldDropdown): [string, string][] {
+  const workspace = this.getSourceBlock()?.workspace;
+  const names = (workspace?.getBlocksByType('ws_proc_def', false) ?? []).map((b) => String(b.getFieldValue('NAME'))).filter((name) => name !== '');
   return options([...new Set(names)]);
+}
+
+/**
+ * Đổi tên thủ tục thì các lệnh gọi theo tên mới. Chỉ khi tên cũ không còn thủ tục nào khác dùng (lúc dựng lại workspace khối nhận tên từ tên mặc định, không phải đổi tên thật).
+ */
+function renameCalls(def: Blockly.Block, event: Blockly.Events.Abstract) {
+  if (def.isInFlyout || event.type !== Blockly.Events.BLOCK_CHANGE) return;
+  const change = event as Blockly.Events.BlockChange;
+  if (change.blockId !== def.id || change.element !== 'field' || change.name !== 'NAME') return;
+  const before = String(change.oldValue ?? '');
+  const now = String(change.newValue ?? '');
+  if (before === '' || before === now) return;
+  const defs = def.workspace.getBlocksByType('ws_proc_def', false);
+  if (defs.some((other) => other !== def && other.getFieldValue('NAME') === before)) return;
+  for (const call of def.workspace.getBlocksByType('ws_proc_call', false)) if (call.getFieldValue('NAME') === before) setField(call, now, 'NAME');
+}
+
+/** Ô đối số của khối gọi thủ tục theo thủ tục đang chọn: chỉ hiện đủ số tham số, kèm tên tham số. Thủ tục chưa có thì để nguyên. */
+export function syncProcCall(block: Blockly.Block) {
+  const def = block.workspace.getBlocksByType('ws_proc_def', false).find((b) => b.getFieldValue('NAME') === block.getFieldValue('NAME'));
+  if (!def) return;
+  const names = paramsOf(def);
+  PARAM_FIELDS.forEach((_, i) => {
+    const input = block.getInput(`A${i}`);
+    // Ô bị ẩn không giữ khối: nhả ra thành khối rời (hiện cảnh báo) thay vì nằm ẩn và bị bỏ khi lưu.
+    if (input && i >= names.length) input.connection?.targetBlock()?.unplug(true);
+    input?.setVisible(i < names.length);
+    (block.getField(`L${i}`) as Blockly.FieldLabel | null)?.setValue(names[i] ?? '');
+  });
 }
 
 /**
@@ -80,6 +134,8 @@ function keepValid(block: Blockly.Block, field: string) {
 }
 
 const NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]{0,24}$/;
+/** Tên tham số: trống (bỏ ô) hoặc tên hợp lệ. */
+const PARAM_PATTERN = /^([A-Za-z_][A-Za-z0-9_]{0,24})?$/;
 
 function dropdown(generator: () => [string, string][]) {
   return new Blockly.FieldDropdown(generator as unknown as () => [string, string][]);
@@ -119,10 +175,28 @@ export function registerWorkshopBlocks(L: BlockLabels) {
     this.getInput('VALUE')!.appendField(L.to);
     this.setOnChange(() => keepValid(this, 'PROP'));
   });
-  define('ws_call', function () {
-    statement(this, 'ws_component');
-    this.appendDummyInput().appendField(L.call).appendField(new Blockly.FieldDropdown(soundComponents as unknown as () => [string, string][]), 'COMPONENT').appendField('.').appendField(new Blockly.FieldDropdown(methodOptions as unknown as () => [string, string][]), 'METHOD');
-    this.setOnChange(() => keepValid(this, 'METHOD'));
+  for (const arity of CALL_ARITIES) {
+    define(callType(arity), function () {
+      statement(this, 'ws_component');
+      this.appendDummyInput().appendField(L.call).appendField(new Blockly.FieldDropdown(callComponents(arity) as unknown as () => [string, string][]), 'COMPONENT').appendField('.').appendField(new Blockly.FieldDropdown(methodOptions(arity) as unknown as () => [string, string][]), 'METHOD');
+      for (let i = 0; i < arity; i++) this.appendValueInput(`A${i}`);
+      this.setInputsInline(true);
+      this.setOnChange(() => keepValid(this, 'METHOD'));
+    });
+  }
+  define('ws_proc_def', function () {
+    this.setStyle('ws_event');
+    const head = this.appendDummyInput().appendField(L.procDef).appendField(new Blockly.FieldTextInput('thutuc', (text: string) => (NAME_PATTERN.test(text) ? text : null)), 'NAME').appendField(L.procParams);
+    PARAM_FIELDS.forEach((field) => head.appendField(new Blockly.FieldTextInput('', (text: string) => (PARAM_PATTERN.test(text) ? text : null)), field));
+    this.appendStatementInput('DO').appendField(L.do);
+    this.setOnChange((event: Blockly.Events.Abstract) => renameCalls(this, event));
+  });
+  define('ws_proc_call', function () {
+    statement(this, 'ws_control');
+    this.appendDummyInput().appendField(L.procCall).appendField(new Blockly.FieldDropdown(procOptions as unknown as () => [string, string][]), 'NAME');
+    PARAM_FIELDS.forEach((_, i) => this.appendValueInput(`A${i}`).appendField(new Blockly.FieldLabel(''), `L${i}`));
+    this.setInputsInline(true);
+    this.setOnChange(() => syncProcCall(this));
   });
   define('ws_open_screen', function () {
     statement(this, 'ws_control');
@@ -235,11 +309,13 @@ const shadow = (type: string, fields: Record<string, string | number>) => ({ sha
 export function toolboxFor(current: Design, L: BlockLabels) {
   const props = current.components.flatMap((component) => {
     const defs = COMPONENT_DEFS[component.type].props;
-    const writable = defs.find((def) => def.writable);
+    const writable = defs.find((def) => def.writable && !def.runtime);
     const items: ToolboxItem[] = [];
     if (writable) items.push(block('ws_set_prop', { COMPONENT: component.id, PROP: writable.name }, { VALUE: shadow(writable.kind === 'int' ? 'ws_num' : writable.kind === 'bool' ? 'ws_bool' : 'ws_text', writable.kind === 'int' ? { VALUE: Number(writable.initial) } : writable.kind === 'bool' ? { VALUE: 'true' } : { VALUE: '' }) }));
-    if (defs.length > 0) items.push(block('ws_get_prop', { COMPONENT: component.id, PROP: defs[0].name }));
-    for (const method of COMPONENT_DEFS[component.type].methods) items.push(block('ws_call', { COMPONENT: component.id, METHOD: method }));
+    if (defs.length > 0) items.push(block('ws_get_prop', { COMPONENT: component.id, PROP: (writable ?? defs[0]).name }));
+    for (const [method, arity] of Object.entries(COMPONENT_DEFS[component.type].methods)) {
+      items.push(block(callType(arity), { COMPONENT: component.id, METHOD: method }, arity === 0 ? undefined : Object.fromEntries(Array.from({ length: arity }, (_, i) => [`A${i}`, shadow('ws_text', { VALUE: '' })]))));
+    }
     return items;
   });
   const firstEvent = eventTargets(current);
@@ -252,6 +328,7 @@ export function toolboxFor(current: Design, L: BlockLabels) {
       { kind: 'category', name: L.catText, categorystyle: 'ws_text', contents: [block('ws_text'), block('ws_join', undefined, { P0: shadow('ws_text', { VALUE: '' }), P1: shadow('ws_text', { VALUE: '' }) }), block('ws_text_length')] },
       { kind: 'category', name: L.catList, categorystyle: 'ws_list', contents: [block('ws_list_create'), block('ws_list_get', undefined, { INDEX: shadow('ws_num', { VALUE: 1 }) }), block('ws_list_length'), block('ws_list_add')] },
       { kind: 'category', name: L.catVar, categorystyle: 'ws_var', contents: [block('ws_declare', undefined, { VALUE: shadow('ws_num', { VALUE: 0 }) }), block('ws_get_var'), block('ws_set_var', undefined, { VALUE: shadow('ws_num', { VALUE: 0 }) })] },
+      { kind: 'category', name: L.catProc, categorystyle: 'ws_event', contents: [block('ws_proc_def'), block('ws_proc_call')] },
       { kind: 'category', name: L.catComponents, categorystyle: 'ws_component', contents: props },
     ],
   };
@@ -338,8 +415,22 @@ export function toBlocks(workspace: Blockly.Workspace): BlocksExport {
           out.push({ type: 'set_prop', component: String(b.getFieldValue('COMPONENT')), prop: String(b.getFieldValue('PROP')), value: input(b, 'VALUE') });
           break;
         case 'ws_call':
-          out.push({ type: 'call', component: String(b.getFieldValue('COMPONENT')), method: String(b.getFieldValue('METHOD')) });
+        case 'ws_call_1':
+        case 'ws_call_3': {
+          const arity = b.type === 'ws_call' ? 0 : Number(b.type.slice('ws_call_'.length));
+          const call: Stmt = { type: 'call', component: String(b.getFieldValue('COMPONENT')), method: String(b.getFieldValue('METHOD')) };
+          if (arity > 0) call.args = Array.from({ length: arity }, (_, i) => input(b, `A${i}`));
+          out.push(call);
           break;
+        }
+        case 'ws_proc_call': {
+          const name = String(b.getFieldValue('NAME'));
+          const def = b.workspace.getBlocksByType('ws_proc_def', false).find((d) => d.getFieldValue('NAME') === name);
+          // Số đối số theo thủ tục đang chọn; thủ tục không có (đã xoá) thì không đối số (checkBlocks báo lỗi vì thủ tục chưa khai báo).
+          const count = def ? paramsOf(def).length : 0;
+          out.push({ type: 'proc_call', name, args: Array.from({ length: count }, (_, i) => input(b, `A${i}`)) });
+          break;
+        }
         case 'ws_if':
           out.push({ type: 'if', cond: input(b, 'COND'), then: chain(b.getInputTargetBlock('THEN')), else: chain(b.getInputTargetBlock('ELSE')) });
           break;
@@ -374,6 +465,9 @@ export function toBlocks(workspace: Blockly.Workspace): BlocksExport {
     if (top.type === 'ws_declare') {
       tag(top);
       blocks.push({ type: 'declare', name: String(top.getFieldValue('NAME')), value: input(top, 'VALUE') });
+    } else if (top.type === 'ws_proc_def') {
+      tag(top);
+      blocks.push({ type: 'proc_def', name: String(top.getFieldValue('NAME')), params: paramsOf(top), body: chain(top.getInputTargetBlock('DO')) });
     } else if (top.type === 'ws_event') {
       tag(top);
       blocks.push({ type: 'event', component: String(top.getFieldValue('COMPONENT')), event: String(top.getFieldValue('EVENT')), body: chain(top.getInputTargetBlock('DO')) });
@@ -385,6 +479,16 @@ export function toBlocks(workspace: Blockly.Workspace): BlocksExport {
 }
 
 // ── Dự án → workspace ────────────────────────────────────────────────────────
+
+/**
+ * Đặt giá trị một ô của khối vừa dựng. Ô chọn động (thành phần, biến, thủ tục...) giữ danh sách lựa chọn đã sinh từ lúc khối mới tạo, khi chưa nằm trong workspace nên rỗng:
+ * không sinh lại thì Blockly từ chối giá trị ("Cannot set the dropdown's value to an unavailable option") và ô rơi về lựa chọn đầu.
+ */
+function setField(block: Blockly.Block, value: string | number, name: string) {
+  const field = block.getField(name);
+  if (field instanceof Blockly.FieldDropdown) field.getOptions(false);
+  block.setFieldValue(value, name);
+}
 
 /** Dựng lại workspace từ dự án (xoá khối cũ). Khai báo biến dựng TRƯỚC để các ô chọn biến có sẵn lựa chọn. */
 export function loadBlocks(workspace: Blockly.WorkspaceSvg, blocks: readonly TopBlock[]) {
@@ -403,35 +507,35 @@ export function loadBlocks(workspace: Blockly.WorkspaceSvg, blocks: readonly Top
     switch (e.type) {
       case 'num': {
         const b = make('ws_num');
-        b.setFieldValue(e.value, 'VALUE');
+        setField(b, e.value, 'VALUE');
         return b;
       }
       case 'text': {
         const b = make('ws_text');
-        b.setFieldValue(e.value, 'VALUE');
+        setField(b, e.value, 'VALUE');
         return b;
       }
       case 'bool': {
         const b = make('ws_bool');
-        b.setFieldValue(String(e.value), 'VALUE');
+        setField(b, String(e.value), 'VALUE');
         return b;
       }
       case 'get_prop': {
         const b = make('ws_get_prop');
-        b.setFieldValue(e.component, 'COMPONENT');
-        b.setFieldValue(e.prop, 'PROP');
+        setField(b, e.component, 'COMPONENT');
+        setField(b, e.prop, 'PROP');
         return b;
       }
       case 'get_var': {
         const b = make('ws_get_var');
-        b.setFieldValue(e.name, 'NAME');
+        setField(b, e.name, 'NAME');
         return b;
       }
       case 'math':
       case 'compare':
       case 'logic': {
         const b = make(`ws_${e.type}`);
-        b.setFieldValue(e.op, 'OP');
+        setField(b, e.op, 'OP');
         setExpr(b, 'A', e.a);
         setExpr(b, 'B', e.b);
         return b;
@@ -461,7 +565,7 @@ export function loadBlocks(workspace: Blockly.WorkspaceSvg, blocks: readonly Top
       }
       case 'list_get': {
         const b = make('ws_list_get');
-        b.setFieldValue(e.name, 'NAME');
+        setField(b, e.name, 'NAME');
         setExpr(b, 'INDEX', e.index);
         return b;
       }
@@ -480,15 +584,24 @@ export function loadBlocks(workspace: Blockly.WorkspaceSvg, blocks: readonly Top
     switch (s.type) {
       case 'set_prop': {
         const b = make('ws_set_prop');
-        b.setFieldValue(s.component, 'COMPONENT');
-        b.setFieldValue(s.prop, 'PROP');
+        setField(b, s.component, 'COMPONENT');
+        setField(b, s.prop, 'PROP');
         setExpr(b, 'VALUE', s.value);
         return b;
       }
       case 'call': {
-        const b = make('ws_call');
-        b.setFieldValue(s.component, 'COMPONENT');
-        b.setFieldValue(s.method, 'METHOD');
+        const args = s.args ?? [];
+        const b = make(callType(args.length));
+        setField(b, s.component, 'COMPONENT');
+        setField(b, s.method, 'METHOD');
+        args.forEach((arg, i) => setExpr(b, `A${i}`, arg));
+        return b;
+      }
+      case 'proc_call': {
+        const b = make('ws_proc_call');
+        setField(b, s.name, 'NAME');
+        syncProcCall(b);
+        s.args.slice(0, MAX_PARAMS).forEach((arg, i) => setExpr(b, `A${i}`, arg));
         return b;
       }
       case 'if': {
@@ -512,19 +625,19 @@ export function loadBlocks(workspace: Blockly.WorkspaceSvg, blocks: readonly Top
       }
       case 'set_var': {
         const b = make('ws_set_var');
-        b.setFieldValue(s.name, 'NAME');
+        setField(b, s.name, 'NAME');
         setExpr(b, 'VALUE', s.value);
         return b;
       }
       case 'list_add': {
         const b = make('ws_list_add');
-        b.setFieldValue(s.name, 'NAME');
+        setField(b, s.name, 'NAME');
         setExpr(b, 'ITEM', s.item);
         return b;
       }
       case 'open_screen': {
         const b = make('ws_open_screen');
-        b.setFieldValue(s.screen, 'SCREEN');
+        setField(b, s.screen, 'SCREEN');
         return b;
       }
       case 'close_screen':
@@ -539,16 +652,31 @@ export function loadBlocks(workspace: Blockly.WorkspaceSvg, blocks: readonly Top
   for (const top of blocks) {
     if (top.type !== 'declare') continue;
     const b = make('ws_declare');
-    b.setFieldValue(top.name, 'NAME');
+    setField(b, top.name, 'NAME');
     setExpr(b, 'VALUE', top.value);
+    (b as Blockly.BlockSvg).render();
+    place(b as Blockly.BlockSvg);
+  }
+  // Thủ tục dựng thành hai lượt: khung (tên, tham số) của mọi thủ tục trước, rồi mới thân, vì lệnh gọi và ô chọn biến trong thân cần thấy đủ tên và tham số.
+  const shells = new Map<TopBlock, Blockly.Block>();
+  for (const top of blocks) {
+    if (top.type !== 'proc_def') continue;
+    const b = make('ws_proc_def');
+    setField(b, top.name, 'NAME');
+    top.params.slice(0, MAX_PARAMS).forEach((param, i) => setField(b, param, `P${i}`));
+    shells.set(top, b);
+  }
+  for (const [top, b] of shells) {
+    if (top.type !== 'proc_def') continue;
+    chain(b, 'DO', top.body);
     (b as Blockly.BlockSvg).render();
     place(b as Blockly.BlockSvg);
   }
   for (const top of blocks) {
     if (top.type !== 'event') continue;
     const b = make('ws_event');
-    b.setFieldValue(top.component, 'COMPONENT');
-    b.setFieldValue(top.event, 'EVENT');
+    setField(b, top.component, 'COMPONENT');
+    setField(b, top.event, 'EVENT');
     chain(b, 'DO', top.body);
     (b as Blockly.BlockSvg).render();
     place(b as Blockly.BlockSvg);

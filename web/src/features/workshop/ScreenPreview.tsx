@@ -10,7 +10,7 @@ export type PropsOf = (component: Component) => Record<string, PropValue>;
  * bấm nút gọi `onClick`, gõ vào ô nhập gọi `onType`. Thuộc tính lấy qua `propsOf` (lúc chạy là trạng thái hiện tại của bộ chạy, lúc thiết kế là giá trị đã đặt). Thành phần ẩn
  * (âm thanh, hẹn giờ, cảm biến lắc) hiện thành các thẻ nhỏ bên dưới màn hình. Ảnh chỉ lấy từ `assets` (media của bài), không bao giờ từ chữ em gõ.
  */
-export function ScreenPreview({ design, screen = SCREEN, propsOf, assets, selected, onSelect, onClick, onType }: {
+export function ScreenPreview({ design, screen = SCREEN, propsOf, assets, selected, onSelect, onClick, onType, onSlide, onToggle }: {
   /** Thiết kế ĐÃ lọc theo một màn hình (`screenDesign`); `screen` là tên màn đó, chỉ để đọc cho trình đọc màn hình. */
   design: Design;
   screen?: string;
@@ -20,6 +20,8 @@ export function ScreenPreview({ design, screen = SCREEN, propsOf, assets, select
   onSelect?: (id: string) => void;
   onClick?: (id: string) => void;
   onType?: (id: string, text: string) => void;
+  onSlide?: (id: string, value: number) => void;
+  onToggle?: (id: string, checked: boolean) => void;
 }) {
   const t = useTranslations('student.learn.appBuilder');
   const hidden = design.components.filter((component) => COMPONENT_DEFS[component.type].hidden);
@@ -69,6 +71,38 @@ export function ScreenPreview({ design, screen = SCREEN, propsOf, assets, select
             onChange={(event) => onType?.(component.id, event.target.value)}
             className={`h-11 w-full min-w-0 rounded-lg border-2 border-control bg-surface px-3 text-base ${ring}`}
           />
+        );
+      case 'Slider': {
+        const a = Number(props.Min ?? 0);
+        const b = Number(props.Max ?? 100);
+        return (
+          // Ở Designer (`onSelect`) bấm để chọn thành phần: ô trượt không nhận chuột.
+          <div key={component.id} onClick={select} className={`w-full ${ring}`}>
+            <input
+              type="range"
+              aria-label={component.id}
+              min={Math.min(a, b)}
+              max={Math.max(a, b)}
+              value={Number(props.Value ?? 0)}
+              onChange={(event) => onSlide?.(component.id, Number(event.target.value))}
+              className={`h-11 w-full ${onSelect ? 'pointer-events-none' : ''}`}
+              tabIndex={onSelect ? -1 : 0}
+            />
+          </div>
+        );
+      }
+      case 'CheckBox':
+        return (
+          <label key={component.id} onClick={select} className={`flex min-h-11 items-center gap-2 text-base ${ring}`}>
+            <input
+              type="checkbox"
+              checked={props.Checked === true}
+              onChange={(event) => onToggle?.(component.id, event.target.checked)}
+              className={`size-5 ${onSelect ? 'pointer-events-none' : ''}`}
+              tabIndex={onSelect ? -1 : 0}
+            />
+            <span className="break-words">{String(props.Text ?? '')}</span>
+          </label>
         );
       case 'HorizontalArrangement':
       case 'VerticalArrangement': {

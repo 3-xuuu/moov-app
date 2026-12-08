@@ -26,7 +26,7 @@ export function useWorkshopLabels(): BlockLabels {
   return useMemo(
     () =>
       Object.fromEntries(
-        ['when', 'do', 'declare', 'declareTo', 'set', 'to', 'call', 'if', 'then', 'else', 'repeat', 'times', 'while', 'listAdd', 'listTo', 'true', 'false', 'remainder', 'and', 'or', 'not', 'textLength', 'listLength', 'join', 'random', 'randomTo', 'listCreate', 'listGet', 'listOf', 'openScreen', 'closeScreen', 'catControl', 'catLogic', 'catMath', 'catText', 'catList', 'catVar', 'catComponents'].map((key) => [key, t(key)]),
+        ['when', 'do', 'declare', 'declareTo', 'set', 'to', 'call', 'if', 'then', 'else', 'repeat', 'times', 'while', 'listAdd', 'listTo', 'true', 'false', 'remainder', 'and', 'or', 'not', 'textLength', 'listLength', 'join', 'random', 'randomTo', 'listCreate', 'listGet', 'listOf', 'openScreen', 'closeScreen', 'procDef', 'procParams', 'procCall', 'catProc', 'catControl', 'catLogic', 'catMath', 'catText', 'catList', 'catVar', 'catComponents'].map((key) => [key, t(key)]),
       ),
     [t],
   );

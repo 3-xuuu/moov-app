@@ -18,7 +18,7 @@ import {
 
 // Nhóm 10, A1: nhiều màn hình cho Xưởng App. Thuần TypeScript (model và bộ chạy), không cần trình duyệt hay api.
 
-const host = (errors: string[] = []): Host => ({ onChange: () => undefined, onError: (m) => errors.push(m), playSound: () => undefined, stopSound: () => undefined });
+const host = (errors: string[] = []): Host => ({ onChange: () => undefined, onError: (m) => errors.push(m), playSound: () => undefined, stopSound: () => undefined, showAlert: () => undefined, showChoose: () => undefined, speak: () => undefined, stopSpeaking: () => undefined });
 const text = (value: string) => ({ type: 'text', value }) as const;
 const setText = (component: string, value: string) => ({ type: 'set_prop', component, prop: 'Text', value: text(value) }) as const;
 

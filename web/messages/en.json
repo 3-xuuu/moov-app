@@ -692,7 +692,11 @@
           "VerticalArrangement": "Vertical",
           "Sound": "Sound",
           "Timer": "Timer",
-          "ShakeSensor": "Shake sensor"
+          "ShakeSensor": "Shake sensor",
+          "Slider": "Slider",
+          "CheckBox": "Checkbox",
+          "Notifier": "Notifier",
+          "TextToSpeech": "Text to speech"
         },
         "prop": {
           "Text": "Text",
@@ -705,7 +709,12 @@
           "Height": "Height",
           "Hint": "Hint",
           "Source": "Sound",
-          "Interval": "Interval (ms)"
+          "Interval": "Interval (ms)",
+          "Min": "Minimum",
+          "Max": "Maximum",
+          "Value": "Value",
+          "Checked": "Checked",
+          "Choice": "Choice"
         },
         "restart": "Run again",
         "shakeTest": "Test shake",
@@ -780,7 +789,11 @@
           "catText": "Text",
           "catList": "Lists",
           "catVar": "Variables",
-          "catComponents": "Components"
+          "catComponents": "Components",
+          "procDef": "Procedure",
+          "procParams": "takes",
+          "procCall": "Run procedure",
+          "catProc": "Procedures"
         },
         "preview": {
           "title": "Run the app on this device",
@@ -886,7 +899,9 @@
           "install": "Install app",
           "installHint": "Want the app on your home screen? iPhone, iPad: tap Share, then “Add to Home Screen”. Android: tap the ⋮ menu, then “Add to Home screen”.",
           "installButton": "Install app"
-        }
+        },
+        "dialogOk": "OK",
+        "speechUnsupported": "This device can't read aloud. Try another device."
       },
       "stage": {
         "rubric": "You need to",
@@ -3895,7 +3910,11 @@
           "VerticalArrangement": "Vertical",
           "Sound": "Sound",
           "Timer": "Timer",
-          "ShakeSensor": "Shake sensor"
+          "ShakeSensor": "Shake sensor",
+          "Slider": "Slider",
+          "CheckBox": "Checkbox",
+          "Notifier": "Notifier",
+          "TextToSpeech": "Text to speech"
         },
         "assetsTitle": "Images and sounds of the activity",
         "assetsHint": "Students can only pick these media for Image and Sound in their app; they cannot upload files.",

@@ -692,7 +692,11 @@
           "VerticalArrangement": "Xếp dọc",
           "Sound": "Âm thanh",
           "Timer": "Hẹn giờ",
-          "ShakeSensor": "Cảm biến lắc"
+          "ShakeSensor": "Cảm biến lắc",
+          "Slider": "Thanh trượt",
+          "CheckBox": "Ô chọn",
+          "Notifier": "Hộp thông báo",
+          "TextToSpeech": "Đọc to"
         },
         "prop": {
           "Text": "Chữ",
@@ -705,7 +709,12 @@
           "Height": "Cao",
           "Hint": "Gợi ý",
           "Source": "Âm thanh",
-          "Interval": "Chu kỳ (ms)"
+          "Interval": "Chu kỳ (ms)",
+          "Min": "Nhỏ nhất",
+          "Max": "Lớn nhất",
+          "Value": "Giá trị",
+          "Checked": "Đã chọn",
+          "Choice": "Lựa chọn"
         },
         "restart": "Chạy lại",
         "shakeTest": "Lắc thử",
@@ -780,7 +789,11 @@
           "catText": "Văn bản",
           "catList": "Danh sách",
           "catVar": "Biến",
-          "catComponents": "Thành phần"
+          "catComponents": "Thành phần",
+          "procDef": "Thủ tục",
+          "procParams": "nhận",
+          "procCall": "Chạy thủ tục",
+          "catProc": "Thủ tục"
         },
         "preview": {
           "title": "Chạy thử app trên máy này",
@@ -886,7 +899,9 @@
           "install": "Cài app",
           "installHint": "Muốn có app trên màn hình chính? iPhone, iPad: bấm nút Chia sẻ rồi “Thêm vào Màn hình chính”. Android: bấm menu ⋮ rồi “Thêm vào màn hình chính”.",
           "installButton": "Cài app"
-        }
+        },
+        "dialogOk": "Đồng ý",
+        "speechUnsupported": "Máy này chưa biết đọc to. Thử trên máy khác nhé."
       },
       "stage": {
         "rubric": "Em cần làm được",
@@ -3895,7 +3910,11 @@
           "VerticalArrangement": "Xếp dọc",
           "Sound": "Âm thanh",
           "Timer": "Hẹn giờ",
-          "ShakeSensor": "Cảm biến lắc"
+          "ShakeSensor": "Cảm biến lắc",
+          "Slider": "Thanh trượt",
+          "CheckBox": "Ô chọn",
+          "Notifier": "Hộp thông báo",
+          "TextToSpeech": "Đọc to"
         },
         "assetsTitle": "Ảnh và âm thanh của bài",
         "assetsHint": "Học sinh chỉ chọn được những media này cho Ảnh và Âm thanh trong app; em không tải file lên.",

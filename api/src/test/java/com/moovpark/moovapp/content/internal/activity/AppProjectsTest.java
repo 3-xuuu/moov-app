@@ -104,6 +104,94 @@ class AppProjectsTest {
         assertThat(project.design().at("/components/1/id").asText()).isEqualTo("Screen3");
     }
 
+    private static final String A2_DESIGN = "{\"components\":["
+            + "{\"id\":\"Slider1\",\"type\":\"Slider\",\"parent\":null,\"props\":{\"Min\":0,\"Max\":10,\"Value\":5}},"
+            + "{\"id\":\"Check1\",\"type\":\"CheckBox\",\"parent\":null,\"props\":{\"Text\":\"Nhớ\",\"Checked\":true}},"
+            + "{\"id\":\"Label1\",\"type\":\"Label\",\"parent\":null,\"props\":{}},"
+            + "{\"id\":\"Notifier1\",\"type\":\"Notifier\",\"parent\":null,\"props\":{}},"
+            + "{\"id\":\"Speech1\",\"type\":\"TextToSpeech\",\"parent\":null,\"props\":{}}]}";
+
+    private static String event(String component, String event, String body) {
+        return "{\"type\":\"event\",\"component\":\"" + component + "\",\"event\":\"" + event + "\",\"body\":[" + body + "]}";
+    }
+
+    private static final String NUM1 = "{\"type\":\"num\",\"value\":1}";
+    private static final String TXT = "{\"type\":\"text\",\"value\":\"xin chào\"}";
+
+    @Test
+    void newComponentsAndTheirEventsAndMethodsAreAccepted() throws Exception {
+        String blocks = "[" + event("Slider1", "ValueChanged", "{\"type\":\"set_prop\",\"component\":\"Label1\",\"prop\":\"Text\",\"value\":{\"type\":\"get_prop\",\"component\":\"Slider1\",\"prop\":\"Value\"}}") + ","
+                + event("Check1", "Changed", "{\"type\":\"call\",\"component\":\"Speech1\",\"method\":\"Speak\",\"args\":[" + TXT + "]},{\"type\":\"call\",\"component\":\"Speech1\",\"method\":\"Stop\"}") + ","
+                + event("Notifier1", "AfterChoosing", "{\"type\":\"set_prop\",\"component\":\"Label1\",\"prop\":\"Text\",\"value\":{\"type\":\"get_prop\",\"component\":\"Notifier1\",\"prop\":\"Choice\"}}") + ","
+                + event("Screen1", "Initialize", "{\"type\":\"call\",\"component\":\"Notifier1\",\"method\":\"ShowAlert\",\"args\":[" + TXT + "]},"
+                + "{\"type\":\"call\",\"component\":\"Notifier1\",\"method\":\"ShowChooseDialog\",\"args\":[" + TXT + "," + TXT + "," + TXT + "]}") + "]";
+        AppProjects.Checked project = check(A2_DESIGN, blocks);
+        assertThat(project.componentTypes()).containsExactlyInAnyOrder("Slider", "CheckBox", "Label", "Notifier", "TextToSpeech");
+        assertThat(project.events()).contains("Slider.ValueChanged", "CheckBox.Changed", "Notifier.AfterChoosing");
+        assertThat(project.blocks().at("/3/body/1/args").size()).isEqualTo(3);
+        // Lệnh không đối số giữ hình dạng cũ (không có trường args).
+        assertThat(project.blocks().at("/1/body/1").has("args")).isFalse();
+    }
+
+    @Test
+    void callArgumentsMustMatchTheMethodExactly() {
+        String call = "{\"type\":\"call\",\"component\":\"Speech1\",\"method\":\"Speak\"%s}";
+        assertInvalid(A2_DESIGN, "[" + event("Screen1", "Initialize", call.formatted("")) + "]", "cần 1 đối số");
+        assertInvalid(A2_DESIGN, "[" + event("Screen1", "Initialize", call.formatted(",\"args\":[" + TXT + "," + TXT + "]")) + "]", "cần 1 đối số");
+        assertInvalid(A2_DESIGN, "[" + event("Screen1", "Initialize", call.formatted(",\"args\":\"x\"")) + "]", "cần 1 đối số");
+        assertInvalid(A2_DESIGN, "[" + event("Screen1", "Initialize", "{\"type\":\"call\",\"component\":\"Speech1\",\"method\":\"Stop\",\"args\":[" + TXT + "]}") + "]", "cần 0 đối số");
+        assertInvalid(A2_DESIGN, "[" + event("Screen1", "Initialize", "{\"type\":\"call\",\"component\":\"Notifier1\",\"method\":\"ShowAlert\",\"args\":[{\"type\":\"get_var\",\"name\":\"ghost\"}]}") + "]", "chưa khai báo");
+        // Đặt Notifier.Choice khi chạy là không được; thành phần ẩn của loại mới chỉ ở gốc.
+        assertInvalid(A2_DESIGN, "[" + event("Screen1", "Initialize", "{\"type\":\"set_prop\",\"component\":\"Notifier1\",\"prop\":\"Choice\",\"value\":" + TXT + "}") + "]", "không đặt được");
+        assertInvalid("{\"components\":[{\"id\":\"R1\",\"type\":\"VerticalArrangement\"},{\"id\":\"N1\",\"type\":\"Notifier\",\"parent\":\"R1\"}]}", "[]", "thành phần ẩn");
+        // Choice chỉ có khi chạy: không lưu được trong thiết kế (chữ trong đó sẽ lọt qua phép quét liên hệ khi xuất bản).
+        assertInvalid("{\"components\":[{\"id\":\"N1\",\"type\":\"Notifier\",\"props\":{\"Choice\":\"gọi 0901234567\"}}]}", "[]", "chỉ có khi chạy");
+        assertInvalid("{\"components\":[{\"id\":\"S1\",\"type\":\"Slider\",\"props\":{\"Value\":5000}}]}", "[]", "từ -1000");
+    }
+
+    private static String proc(String name, String params, String body) {
+        return "{\"type\":\"proc_def\",\"name\":\"" + name + "\",\"params\":" + params + ",\"body\":[" + body + "]}";
+    }
+
+    private static String callProc(String name, String... args) {
+        return "{\"type\":\"proc_call\",\"name\":\"" + name + "\",\"args\":[" + String.join(",", args) + "]}";
+    }
+
+    @Test
+    void proceduresWithParametersAreCheckedAndNormalised() throws Exception {
+        String show = "{\"type\":\"set_prop\",\"component\":\"Label1\",\"prop\":\"Text\",\"value\":{\"type\":\"join\",\"parts\":[{\"type\":\"get_var\",\"name\":\"ten\"},{\"type\":\"get_var\",\"name\":\"tuoi\"}]}}";
+        // Gọi thủ tục khai SAU trình xử lý gọi nó; tham số che biến toàn cục cùng tên; thủ tục gọi thủ tục.
+        String blocks = "[" + event("Slider1", "ValueChanged", callProc("chao", TXT, NUM1)) + ","
+                + "{\"type\":\"declare\",\"name\":\"ten\",\"value\":" + TXT + "},"
+                + proc("chao", "[\"ten\",\"tuoi\"]", show + "," + callProc("im")) + "," + proc("im", "[]", "{\"type\":\"call\",\"component\":\"Speech1\",\"method\":\"Stop\"}") + "]";
+        AppProjects.Checked project = check(A2_DESIGN, blocks);
+        assertThat(project.blocks().at("/2/type").asText()).isEqualTo("proc_def");
+        assertThat(project.blocks().at("/2/params").toString()).isEqualTo("[\"ten\",\"tuoi\"]");
+        assertThat(project.blocks().at("/0/body/0/args").size()).isEqualTo(2);
+        // proc_def và proc_call tính vào số khối: 1 + 3 (set_prop, join, 2 get_var -> 4) ...
+        assertThat(project.blockCount()).isGreaterThan(10);
+    }
+
+    @Test
+    void procedureRulesAreEnforced() {
+        String ok = proc("p", "[\"x\"]", "");
+        assertInvalid(A2_DESIGN, "[" + ok + "," + ok + "]", "trùng tên");
+        assertInvalid(A2_DESIGN, "[" + proc("1bad", "[]", "") + "]", "tên thủ tục");
+        assertInvalid(A2_DESIGN, "[" + proc("p", "[\"a\",\"b\",\"c\",\"d\"]", "") + "]", "tối đa 3 tham số");
+        assertInvalid(A2_DESIGN, "[" + proc("p", "[\"a\",\"a\"]", "") + "]", "trùng");
+        assertInvalid(A2_DESIGN, "[" + proc("p", "[\"a b\"]", "") + "]", "tên tham số");
+        assertInvalid(A2_DESIGN, "[" + ok + "," + event("Screen1", "Initialize", callProc("p")) + "]", "cần 1 đối số");
+        assertInvalid(A2_DESIGN, "[" + event("Screen1", "Initialize", callProc("ghost")) + "]", "thủ tục chưa khai báo");
+        // Tham số chỉ dùng được trong thân thủ tục của nó.
+        assertInvalid(A2_DESIGN, "[" + ok + "," + event("Screen1", "Initialize", "{\"type\":\"set_var\",\"name\":\"x\",\"value\":" + NUM1 + "}") + "]", "chưa khai báo");
+        assertInvalid(A2_DESIGN, "[" + proc("p", "[\"x\"]", "") + "," + proc("q", "[]", "{\"type\":\"set_var\",\"name\":\"x\",\"value\":" + NUM1 + "}") + "]", "chưa khai báo");
+        StringBuilder many = new StringBuilder("[");
+        for (int i = 0; i < 11; i++) {
+            many.append(i > 0 ? "," : "").append(proc("p" + i, "[]", ""));
+        }
+        assertInvalid(A2_DESIGN, many + "]", "quá 10 thủ tục");
+    }
+
     @Test
     void openScreenAndScreenEventsMustPointAtRealScreens() {
         assertInvalid(TWO_SCREENS, OPEN_BLOCKS.replace("\"screen\":\"Screen2\"}", "\"screen\":\"Screen3\"}"), "màn hình không có");
@@ -136,7 +224,7 @@ class AppProjectsTest {
     @Test
     void theBlocksAreChecked() {
         String design = DESIGN;
-        assertInvalid(design, "[{\"type\":\"alert\"}]", "khai báo biến hay trình xử lý");
+        assertInvalid(design, "[{\"type\":\"alert\"}]", "trình xử lý sự kiện");
         assertInvalid(design, "[{\"type\":\"event\",\"component\":\"Button1\",\"event\":\"Hover\",\"body\":[]}]", "sự kiện không có");
         assertInvalid(design, "[{\"type\":\"event\",\"component\":\"Nope\",\"event\":\"Click\",\"body\":[]}]", "sự kiện không có");
         assertInvalid(design, "[{\"type\":\"event\",\"component\":\"Button1\",\"event\":\"Click\",\"body\":[]},{\"type\":\"event\",\"component\":\"Button1\",\"event\":\"Click\",\"body\":[]}]", "hai trình xử lý");

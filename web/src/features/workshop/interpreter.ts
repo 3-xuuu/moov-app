@@ -9,7 +9,11 @@ export const STEP_LIMIT = 5000;
 /** Số màn hình xếp chồng tối đa (mở màn mới chồng lên màn cũ, `close_screen` quay lại) và số lần đổi màn nối nhau trong một sự kiện: chặn hai màn mở nhau mãi. */
 const MAX_SCREEN_STACK = 10;
 const MAX_SCREEN_SWITCHES = 20;
+/** Độ sâu gọi thủ tục lồng nhau tối đa (chặn thủ tục tự gọi mãi, ngoài trần số bước). */
+const MAX_CALL_DEPTH = 20;
 const MAX_LIST = 1000;
+/** Chữ trong hộp thoại và lời đọc: cắt cho gọn, người xem không cần hơn. */
+const MAX_SPOKEN = 200;
 /** Tổng số phần tử (kể cả lồng nhau) của một danh sách được giữ, và độ sâu lồng tối đa: chặn danh sách chia sẻ bung thành hàng triệu phần tử khi in ra. */
 const MAX_NODES = 5000;
 const MAX_DEPTH = 32;
@@ -24,12 +28,20 @@ export type Host = {
   onError: (message: string) => void;
   playSound: (componentId: string) => void;
   stopSound: (componentId: string) => void;
+  /** Hộp thoại của Notifier: báo một câu, hay hỏi chọn một trong hai (em chọn xong thì host gọi {@link AppRuntime.choose}). */
+  showAlert: (message: string) => void;
+  showChoose: (componentId: string, message: string, first: string, second: string) => void;
+  /** Đọc to bằng TextToSpeech (máy không hỗ trợ thì host báo lỗi qua `onError`). */
+  speak: (text: string) => void;
+  stopSpeaking: () => void;
 };
 
 export class AppRuntime {
   /** Thuộc tính hiện tại của từng thành phần (đã gồm giá trị em đổi bằng khối và gõ vào ô nhập). */
   readonly props = new Map<string, Record<string, PropValue>>();
   private readonly vars = new Map<string, Value>();
+  /** Tham số của các thủ tục đang chạy (khung trên cùng là thủ tục hiện tại); che biến toàn cục cùng tên. */
+  private readonly frames: Map<string, Value>[] = [];
   private steps = 0;
   private stopped = false;
   /** Màn hình đang hiện, và các màn bên dưới nó (màn mở trước). Dự án cũ chỉ có `Screen1`. */
@@ -42,7 +54,10 @@ export class AppRuntime {
   constructor(private readonly project: Project, private readonly host: Host, private readonly media: ReadonlySet<string> = new Set()) {
     for (const component of project.design.components) {
       const defaults = Object.fromEntries(COMPONENT_DEFS[component.type].props.map((def) => [def.name, def.initial]));
-      this.props.set(component.id, { ...defaults, ...component.props });
+      const bag = { ...defaults, ...component.props };
+      // Thanh trượt luôn nằm giữa hai đầu ngay từ đầu (giá trị mặc định 50 không được vượt Max).
+      if (component.type === 'Slider') bag.Value = Math.min(Math.max(Number(bag.Value), Math.min(Number(bag.Min), Number(bag.Max))), Math.max(Number(bag.Min), Number(bag.Max)));
+      this.props.set(component.id, bag);
     }
   }
 
@@ -73,6 +88,27 @@ export class AppRuntime {
     this.props.get(component)!.Text = text.slice(0, 500);
     this.host.onChange();
     this.fire(component, 'TextChanged');
+  }
+
+  /** Em kéo thanh trượt: giá trị bị kẹp giữa hai đầu, rồi gọi `ValueChanged`. */
+  slide(component: string, raw: number) {
+    this.setProp(component, 'Value', raw);
+    this.fire(component, 'ValueChanged');
+  }
+
+  /** Em bật hay tắt ô chọn: đổi `Checked` rồi gọi `Changed`. */
+  toggle(component: string, checked: boolean) {
+    this.props.get(component)!.Checked = checked;
+    this.host.onChange();
+    this.fire(component, 'Changed');
+  }
+
+  /** Em chọn trong hộp thoại hỏi của Notifier: ghi `Choice` rồi gọi `AfterChoosing`. */
+  choose(component: string, choice: string) {
+    const bag = this.props.get(component);
+    if (!bag) return;
+    bag.Choice = choice.slice(0, 500);
+    this.fire(component, 'AfterChoosing');
   }
 
   /** Chạy trình xử lý của sự kiện (không có thì thôi). Lỗi hay quá bước dừng riêng sự kiện này và báo qua host. */
@@ -111,8 +147,13 @@ export class AppRuntime {
   private switchScreen(request: NonNullable<typeof this.pending>): { component: string; event: string } | null {
     if (request.kind === 'open') {
       if (request.screen === this.current) return null;
-      if (this.stack.length >= MAX_SCREEN_STACK) throw new RuntimeError('Mở quá nhiều màn hình chồng nhau.');
-      this.stack.push(this.current);
+      // Mở lại một màn đang nằm bên dưới là quay về nó (bỏ các màn chồng phía trên), không chồng thêm: hai màn có nút mở nhau không đầy ngăn xếp.
+      const below = this.stack.lastIndexOf(request.screen);
+      if (below >= 0) this.stack.length = below;
+      else {
+        if (this.stack.length >= MAX_SCREEN_STACK) throw new RuntimeError('Mở quá nhiều màn hình chồng nhau.');
+        this.stack.push(this.current);
+      }
       this.current = request.screen;
       return { component: this.current, event: 'Initialize' };
     }
@@ -143,10 +184,10 @@ export class AppRuntime {
           this.setProp(stmt.component, stmt.prop, this.eval(stmt.value));
           break;
         case 'call':
-          if (typeOf(this.project.design, stmt.component) === 'Sound') {
-            if (stmt.method === 'Play') this.host.playSound(stmt.component);
-            else this.host.stopSound(stmt.component);
-          }
+          this.call(stmt.component, stmt.method, (stmt.args ?? []).map((arg) => this.eval(arg)));
+          break;
+        case 'proc_call':
+          this.callProc(stmt.name, stmt.args.map((arg) => own(this.eval(arg))));
           break;
         case 'if':
           this.run(truthy(this.eval(stmt.cond)) ? stmt.then : stmt.else);
@@ -162,9 +203,13 @@ export class AppRuntime {
             this.run(stmt.body);
           }
           break;
-        case 'set_var':
-          this.vars.set(stmt.name, own(this.eval(stmt.value)));
+        case 'set_var': {
+          const local = this.frames.at(-1);
+          const value = own(this.eval(stmt.value));
+          if (local?.has(stmt.name)) local.set(stmt.name, value);
+          else this.vars.set(stmt.name, value);
           break;
+        }
         case 'open_screen':
           if (!screensOf(this.project.design).includes(stmt.screen)) throw new RuntimeError(`Không có màn hình ${stmt.screen}.`);
           this.requestSwitch({ kind: 'open', screen: stmt.screen });
@@ -173,7 +218,7 @@ export class AppRuntime {
           this.requestSwitch({ kind: 'close' });
           break;
         case 'list_add': {
-          const list = this.vars.get(stmt.name);
+          const list = this.lookup(stmt.name);
           if (!Array.isArray(list)) throw new RuntimeError(`"${stmt.name}" không phải danh sách.`);
           if (list.length >= MAX_LIST) throw new RuntimeError('Danh sách đầy (tối đa 1000 phần tử).');
           list.push(own(this.eval(stmt.item)));
@@ -182,6 +227,55 @@ export class AppRuntime {
         default:
           throw new RuntimeError('Lệnh không hỗ trợ.');
       }
+    }
+  }
+
+  /** Biến theo tên: tham số của thủ tục đang chạy trước, rồi biến toàn cục. */
+  private lookup(name: string): Value | undefined {
+    const local = this.frames.at(-1);
+    return local?.has(name) ? local.get(name) : this.vars.get(name);
+  }
+
+  /** Gọi một phương thức của thành phần (đối số đã tính, đúng số lượng nhờ api và `checkBlocks`; ở đây vẫn kiểm để bộ chạy không tin dữ liệu). */
+  private call(component: string, method: string, args: Value[]) {
+    const type = typeOf(this.project.design, component);
+    const arity = type && type !== 'Screen' && Object.hasOwn(COMPONENT_DEFS[type].methods, method) ? COMPONENT_DEFS[type].methods[method] : -1;
+    if (arity !== args.length) throw new RuntimeError(`Không gọi được ${component}.${method}.`);
+    const text = (index: number) => display(args[index]).slice(0, MAX_SPOKEN);
+    switch (`${type}.${method}`) {
+      case 'Sound.Play':
+        this.host.playSound(component);
+        break;
+      case 'Sound.Stop':
+        this.host.stopSound(component);
+        break;
+      case 'Notifier.ShowAlert':
+        this.host.showAlert(text(0));
+        break;
+      case 'Notifier.ShowChooseDialog':
+        this.host.showChoose(component, text(0), text(1), text(2));
+        break;
+      case 'TextToSpeech.Speak':
+        this.host.speak(text(0));
+        break;
+      case 'TextToSpeech.Stop':
+        this.host.stopSpeaking();
+        break;
+      default:
+        throw new RuntimeError(`Không gọi được ${component}.${method}.`);
+    }
+  }
+
+  private callProc(name: string, args: Value[]) {
+    const def = this.project.blocks.find((block) => block.type === 'proc_def' && block.name === name);
+    if (!def || def.type !== 'proc_def') throw new RuntimeError(`Không có thủ tục "${name}".`);
+    if (def.params.length !== args.length) throw new RuntimeError(`Thủ tục "${name}" cần ${def.params.length} giá trị.`);
+    if (this.frames.length >= MAX_CALL_DEPTH) throw new RuntimeError('Thủ tục gọi nhau quá sâu nên đã dừng. Kiểm tra thủ tục có tự gọi mãi không.');
+    this.frames.push(new Map(def.params.map((param, i) => [param, args[i]])));
+    try {
+      this.run(def.body);
+    } finally {
+      this.frames.pop();
     }
   }
 
@@ -199,7 +293,16 @@ export class AppRuntime {
         break;
       case 'int': {
         const n = Math.round(toNumber(value));
-        bag[prop] = Math.min(def.max ?? n, Math.max(def.min ?? n, n));
+        let low = def.min ?? n;
+        let high = def.max ?? n;
+        if (type === 'Slider' && prop === 'Value') {
+          // Giá trị luôn nằm giữa hai đầu của thanh (Min lớn hơn Max thì coi như đảo đầu).
+          const a = Number(bag.Min ?? 0);
+          const b = Number(bag.Max ?? 100);
+          low = Math.min(a, b);
+          high = Math.max(a, b);
+        }
+        bag[prop] = Math.min(high, Math.max(low, n));
         break;
       }
       case 'color':
@@ -222,7 +325,7 @@ export class AppRuntime {
       case 'get_prop':
         return this.get(expr.component, expr.prop);
       case 'get_var':
-        return this.vars.get(expr.name) ?? 0;
+        return this.lookup(expr.name) ?? 0;
       case 'math': {
         const a = toNumber(this.eval(expr.a));
         const b = toNumber(this.eval(expr.b));
@@ -263,7 +366,7 @@ export class AppRuntime {
       case 'list_create':
         return own(expr.items.map((item) => this.eval(item)));
       case 'list_get': {
-        const list = this.vars.get(expr.name);
+        const list = this.lookup(expr.name);
         const index = Math.floor(toNumber(this.eval(expr.index)));
         if (!Array.isArray(list) || index < 1 || index > list.length) throw new RuntimeError(`Không có phần tử ${index} trong "${expr.name}".`);
         return list[index - 1];

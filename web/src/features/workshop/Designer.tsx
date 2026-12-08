@@ -154,7 +154,7 @@ export function Designer({ project, onChange, assets, selected, onSelect }: { pr
               />
               {renameError ? <span role="alert" className="text-xs text-negative">{t('nameInvalid')}</span> : null}
             </label>
-            {COMPONENT_DEFS[current.type].props.map((def) => (
+            {COMPONENT_DEFS[current.type].props.filter((def) => !def.runtime).map((def) => (
               <PropField key={def.name} component={current} def={def} assets={assets} onChange={(value) => setProp(current, def, value)} />
             ))}
             <div className="flex flex-wrap gap-2">

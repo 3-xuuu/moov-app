@@ -4,27 +4,48 @@
  * thiếu thì chỉ có `Screen1`), `blocks` là các khối cấp cao (`declare` biến toàn cục và
  * `event` trình xử lý) với cây lệnh bên trong. Không có khối gọi mạng hay chạy mã.
  */
-export type ComponentType = 'Button' | 'Label' | 'Image' | 'TextBox' | 'HorizontalArrangement' | 'VerticalArrangement' | 'Sound' | 'Timer' | 'ShakeSensor';
+export type ComponentType =
+  | 'Button'
+  | 'Label'
+  | 'Image'
+  | 'TextBox'
+  | 'HorizontalArrangement'
+  | 'VerticalArrangement'
+  | 'Sound'
+  | 'Timer'
+  | 'ShakeSensor'
+  | 'Slider'
+  | 'CheckBox'
+  | 'Notifier'
+  | 'TextToSpeech';
 export type PropValue = string | number | boolean;
 export type PropKind = 'text' | 'bool' | 'int' | 'color' | 'image' | 'audio';
 
-export type PropDef = { name: string; kind: PropKind; min?: number; max?: number; writable: boolean; initial: PropValue };
+/** `runtime`: thuộc tính chỉ có khi chạy (khối đọc được, Designer không cho chỉnh, không lưu trong thiết kế). */
+export type PropDef = { name: string; kind: PropKind; min?: number; max?: number; writable: boolean; initial: PropValue; runtime?: boolean };
 
-export type ComponentDef = { props: PropDef[]; container: boolean; hidden: boolean; events: string[]; methods: string[] };
+/** `methods`: tên phương thức sang SỐ ĐỐI SỐ (đúng số này). */
+export type ComponentDef = { props: PropDef[]; container: boolean; hidden: boolean; events: string[]; methods: Record<string, number> };
 
-const prop = (name: string, kind: PropKind, initial: PropValue, writable = true, min?: number, max?: number): PropDef => ({ name, kind, initial, writable, min, max });
+const prop = (name: string, kind: PropKind, initial: PropValue, writable = true, min?: number, max?: number, runtime?: boolean): PropDef => ({ name, kind, initial, writable, min, max, runtime });
+const NO_METHODS: Record<string, number> = {};
 
 /** Bảng thành phần, thuộc tính (kiểu, khoảng), sự kiện và phương thức. Trùng `AppProjects.PROPS`, `EVENTS`, `METHODS`. */
 export const COMPONENT_DEFS: Record<ComponentType, ComponentDef> = {
-  Button: { props: [prop('Text', 'text', 'Nút'), prop('Enabled', 'bool', true), prop('BackgroundColor', 'color', '#2563eb')], container: false, hidden: false, events: ['Click'], methods: [] },
-  Label: { props: [prop('Text', 'text', 'Nhãn'), prop('FontSize', 'int', 18, true, 8, 48), prop('TextColor', 'color', '#111827')], container: false, hidden: false, events: [], methods: [] },
-  Image: { props: [prop('Picture', 'image', ''), prop('Width', 'int', 120, false, 10, 400), prop('Height', 'int', 120, false, 10, 400)], container: false, hidden: false, events: [], methods: [] },
-  TextBox: { props: [prop('Text', 'text', ''), prop('Hint', 'text', 'Gõ vào đây', true, 0, 100)], container: false, hidden: false, events: ['TextChanged'], methods: [] },
-  HorizontalArrangement: { props: [], container: true, hidden: false, events: [], methods: [] },
-  VerticalArrangement: { props: [], container: true, hidden: false, events: [], methods: [] },
-  Sound: { props: [prop('Source', 'audio', '')], container: false, hidden: true, events: [], methods: ['Play', 'Stop'] },
-  Timer: { props: [prop('Interval', 'int', 1000, true, 100, 60_000), prop('Enabled', 'bool', true)], container: false, hidden: true, events: ['Tick'], methods: [] },
-  ShakeSensor: { props: [prop('Enabled', 'bool', true)], container: false, hidden: true, events: ['Shaking'], methods: [] },
+  Button: { props: [prop('Text', 'text', 'Nút'), prop('Enabled', 'bool', true), prop('BackgroundColor', 'color', '#2563eb')], container: false, hidden: false, events: ['Click'], methods: NO_METHODS },
+  Label: { props: [prop('Text', 'text', 'Nhãn'), prop('FontSize', 'int', 18, true, 8, 48), prop('TextColor', 'color', '#111827')], container: false, hidden: false, events: [], methods: NO_METHODS },
+  Image: { props: [prop('Picture', 'image', ''), prop('Width', 'int', 120, false, 10, 400), prop('Height', 'int', 120, false, 10, 400)], container: false, hidden: false, events: [], methods: NO_METHODS },
+  TextBox: { props: [prop('Text', 'text', ''), prop('Hint', 'text', 'Gõ vào đây', true, 0, 100)], container: false, hidden: false, events: ['TextChanged'], methods: NO_METHODS },
+  HorizontalArrangement: { props: [], container: true, hidden: false, events: [], methods: NO_METHODS },
+  VerticalArrangement: { props: [], container: true, hidden: false, events: [], methods: NO_METHODS },
+  Sound: { props: [prop('Source', 'audio', '')], container: false, hidden: true, events: [], methods: { Play: 0, Stop: 0 } },
+  Timer: { props: [prop('Interval', 'int', 1000, true, 100, 60_000), prop('Enabled', 'bool', true)], container: false, hidden: true, events: ['Tick'], methods: NO_METHODS },
+  ShakeSensor: { props: [prop('Enabled', 'bool', true)], container: false, hidden: true, events: ['Shaking'], methods: NO_METHODS },
+  // Slider: Min và Max đặt lúc thiết kế; khi chạy Value luôn nằm giữa hai đầu.
+  Slider: { props: [prop('Min', 'int', 0, false, -1000, 1000), prop('Max', 'int', 100, false, -1000, 1000), prop('Value', 'int', 50, true, -1000, 1000)], container: false, hidden: false, events: ['ValueChanged'], methods: NO_METHODS },
+  CheckBox: { props: [prop('Text', 'text', 'Ô chọn'), prop('Checked', 'bool', false)], container: false, hidden: false, events: ['Changed'], methods: NO_METHODS },
+  Notifier: { props: [prop('Choice', 'text', '', false, 0, 500, true)], container: false, hidden: true, events: ['AfterChoosing'], methods: { ShowAlert: 1, ShowChooseDialog: 3 } },
+  TextToSpeech: { props: [], container: false, hidden: true, events: [], methods: { Speak: 1, Stop: 0 } },
 };
 export const COMPONENT_TYPES = Object.keys(COMPONENT_DEFS) as ComponentType[];
 export const SCREEN = 'Screen1';
@@ -68,7 +89,8 @@ export type Expr =
 
 export type Stmt =
   | { type: 'set_prop'; component: string; prop: string; value: Expr }
-  | { type: 'call'; component: string; method: string }
+  | { type: 'call'; component: string; method: string; args?: Expr[] }
+  | { type: 'proc_call'; name: string; args: Expr[] }
   | { type: 'if'; cond: Expr; then: Stmt[]; else: Stmt[] }
   | { type: 'repeat'; times: Expr; body: Stmt[] }
   | { type: 'while'; cond: Expr; body: Stmt[] }
@@ -77,7 +99,14 @@ export type Stmt =
   | { type: 'open_screen'; screen: string }
   | { type: 'close_screen' };
 
-export type TopBlock = { type: 'declare'; name: string; value: Expr } | { type: 'event'; component: string; event: string; body: Stmt[] };
+export type TopBlock =
+  | { type: 'declare'; name: string; value: Expr }
+  | { type: 'proc_def'; name: string; params: string[]; body: Stmt[] }
+  | { type: 'event'; component: string; event: string; body: Stmt[] };
+
+/** Thủ tục tối đa và tham số tối đa mỗi thủ tục (trùng `AppProjects.MAX_PROCS`, `MAX_PARAMS`). */
+export const MAX_PROCS = 10;
+export const MAX_PARAMS = 3;
 export type Project = { design: Design; blocks: TopBlock[] };
 
 export const EMPTY_PROJECT: Project = { design: { components: [] }, blocks: [] };
@@ -100,7 +129,7 @@ export function eventTargets(design: Design): { component: string; event: string
 }
 
 export function initialProps(type: ComponentType): Record<string, PropValue> {
-  return Object.fromEntries(COMPONENT_DEFS[type].props.map((def) => [def.name, def.initial]).filter(([, value]) => value !== ''));
+  return Object.fromEntries(COMPONENT_DEFS[type].props.filter((def) => !def.runtime).map((def) => [def.name, def.initial]).filter(([, value]) => value !== ''));
 }
 
 /** Tên mới theo kiểu App Inventor: Button1, Button2... không trùng tên nào. */
@@ -145,6 +174,8 @@ export function removeComponent(project: Project, id: string): Project {
     if (block.type === 'event') {
       if (gone.has(block.component)) continue;
       blocks.push({ ...block, body: scrubStmts(block.body, gone) });
+    } else if (block.type === 'proc_def') {
+      blocks.push({ ...block, body: scrubStmts(block.body, gone) });
     } else {
       blocks.push({ ...block, value: refsGone(block.value, gone) ? { type: 'num', value: 0 } : block.value });
     }
@@ -172,6 +203,7 @@ export function removeScreen(project: Project, id: string): Project {
   for (const component of project.design.components) if (screenOf(component) === id && next.design.components.some((c) => c.id === component.id)) next = removeComponent(next, component.id);
   const blocks = next.blocks.flatMap((block): TopBlock[] => {
     if (block.type === 'event') return block.component === id ? [] : [{ ...block, body: dropOpens(block.body, id) }];
+    if (block.type === 'proc_def') return [{ ...block, body: dropOpens(block.body, id) }];
     return [block];
   });
   return { design: { ...next.design, screens: screens.filter((screen) => screen !== id) }, blocks };
@@ -232,7 +264,10 @@ function scrubStmts(list: Stmt[], gone: Set<string>): Stmt[] {
         if (!gone.has(stmt.component) && !refsGone(stmt.value, gone)) out.push(stmt);
         break;
       case 'call':
-        if (!gone.has(stmt.component)) out.push(stmt);
+        if (!gone.has(stmt.component) && !(stmt.args ?? []).some((arg) => refsGone(arg, gone))) out.push(stmt);
+        break;
+      case 'proc_call':
+        if (!stmt.args.some((arg) => refsGone(arg, gone))) out.push(stmt);
         break;
       case 'if':
         if (!refsGone(stmt.cond, gone)) out.push({ ...stmt, then: scrubStmts(stmt.then, gone), else: scrubStmts(stmt.else, gone) });
@@ -292,7 +327,9 @@ export function renameComponent(project: Project, from: string, to: string): Pro
         case 'set_prop':
           return { ...s, component: swap(s.component), value: expr(s.value) };
         case 'call':
-          return { ...s, component: swap(s.component) };
+          return { ...s, component: swap(s.component), ...(s.args ? { args: s.args.map(expr) } : {}) };
+        case 'proc_call':
+          return { ...s, args: s.args.map(expr) };
         case 'if':
           return { ...s, cond: expr(s.cond), then: stmts(s.then), else: stmts(s.else) };
         case 'repeat':
@@ -310,7 +347,7 @@ export function renameComponent(project: Project, from: string, to: string): Pro
     });
   return {
     design: { ...project.design, components: project.design.components.map((c) => ({ ...c, id: swap(c.id), parent: c.parent === null ? null : swap(c.parent) })) },
-    blocks: project.blocks.map((b): TopBlock => (b.type === 'event' ? { ...b, component: swap(b.component), body: stmts(b.body) } : { ...b, value: expr(b.value) })),
+    blocks: project.blocks.map((b): TopBlock => (b.type === 'event' ? { ...b, component: swap(b.component), body: stmts(b.body) } : b.type === 'proc_def' ? { ...b, body: stmts(b.body) } : { ...b, value: expr(b.value) })),
   };
 }
 
@@ -344,7 +381,9 @@ export function countBlocks(blocks: TopBlock[]): number {
         case 'set_prop':
           return sum + 1 + expr(s.value);
         case 'call':
-          return sum + 1;
+          return sum + 1 + (s.args ?? []).reduce((n, arg) => n + expr(arg), 0);
+        case 'proc_call':
+          return sum + 1 + s.args.reduce((n, arg) => n + expr(arg), 0);
         case 'if':
           return sum + 1 + expr(s.cond) + stmts(s.then) + stmts(s.else);
         case 'repeat':
@@ -370,6 +409,10 @@ export function checkBlocks(project: Project): BlockCheck {
   const screens = new Set(screensOf(project.design));
   const declared = project.blocks.filter((b) => b.type === 'declare').map((b) => (b as { name: string }).name);
   const vars = new Set(declared);
+  /** Thủ tục sang số tham số. Tham số của thủ tục đang kiểm che biến toàn cục cùng tên. */
+  const procs = new Map<string, number>();
+  let locals = new Set<string>();
+  const known = (name: string) => vars.has(name) || locals.has(name);
   let errors = 0;
   let warnings = 0;
   /** Thuộc tính có thật (và ghi được nếu `write`) ở thành phần: chặn khối trỏ vào thuộc tính rỗng hay không thuộc loại thành phần đó (api từ chối khi lưu). */
@@ -385,7 +428,7 @@ export function checkBlocks(project: Project): BlockCheck {
         if (!propOk(e.component, e.prop, false)) errors++;
         break;
       case 'get_var':
-        if (!vars.has(e.name)) errors++;
+        if (!known(e.name)) errors++;
         break;
       case 'math':
       case 'compare':
@@ -409,7 +452,7 @@ export function checkBlocks(project: Project): BlockCheck {
         e.items.forEach(expr);
         break;
       case 'list_get':
-        if (!vars.has(e.name)) errors++;
+        if (!known(e.name)) errors++;
         expr(e.index);
         break;
     }
@@ -423,9 +466,16 @@ export function checkBlocks(project: Project): BlockCheck {
           break;
         case 'call': {
           const type = typeOf(project.design, s.component);
-          if (!type || type === 'Screen' || !COMPONENT_DEFS[type].methods.includes(s.method)) errors++;
+          const methods = type && type !== 'Screen' ? COMPONENT_DEFS[type].methods : null;
+          const arity = methods && Object.hasOwn(methods, s.method) ? methods[s.method] : -1;
+          if (arity < 0 || (s.args ?? []).length !== arity) errors++;
+          (s.args ?? []).forEach(expr);
           break;
         }
+        case 'proc_call':
+          if (procs.get(s.name) !== s.args.length) errors++;
+          s.args.forEach(expr);
+          break;
         case 'if':
           expr(s.cond);
           stmts(s.then);
@@ -441,7 +491,7 @@ export function checkBlocks(project: Project): BlockCheck {
           break;
         case 'set_var':
         case 'list_add':
-          if (!vars.has(s.name)) errors++;
+          if (!known(s.name)) errors++;
           expr(s.type === 'set_var' ? s.value : s.item);
           break;
         case 'open_screen':
@@ -456,9 +506,22 @@ export function checkBlocks(project: Project): BlockCheck {
   const seen = new Set<string>();
   // Hai biến cùng tên: api từ chối khi lưu.
   errors += declared.length - vars.size;
+  // Thủ tục khai trước khi kiểm thân (gọi thủ tục khai sau được); trùng tên, quá số lượng hay quá tham số: api từ chối khi lưu.
+  for (const block of project.blocks) {
+    if (block.type !== 'proc_def') continue;
+    if (procs.has(block.name)) errors++;
+    procs.set(block.name, block.params.length);
+  }
+  if (procs.size > MAX_PROCS) errors++;
   for (const block of project.blocks) {
     if (block.type === 'declare') {
       expr(block.value);
+    } else if (block.type === 'proc_def') {
+      if (block.params.length > MAX_PARAMS || new Set(block.params).size !== block.params.length) errors++;
+      locals = new Set(block.params);
+      if (block.body.length === 0) warnings++;
+      stmts(block.body);
+      locals = new Set();
     } else {
       // Hai trình xử lý cho cùng một sự kiện: api từ chối khi lưu.
       if (seen.has(`${block.component}.${block.event}`)) errors++;

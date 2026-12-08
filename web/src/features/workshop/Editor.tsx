@@ -13,7 +13,7 @@ import { RunnerView } from './RunnerView';
 const BlocksWorkspace = dynamic(() => import('./BlocksWorkspace'), { ssr: false, loading: () => <div className="h-[420px] animate-pulse rounded-[var(--radius-card)] bg-raised motion-reduce:animate-none" /> });
 
 /** Sự kiện chọn làm điều kiện bắt buộc (loại thành phần và sự kiện, như api `AppProjects.EVENTS`). */
-const RUBRIC_EVENTS = ['Screen.Initialize', 'Button.Click', 'TextBox.TextChanged', 'Timer.Tick', 'ShakeSensor.Shaking'];
+const RUBRIC_EVENTS = ['Screen.Initialize', 'Button.Click', 'TextBox.TextChanged', 'Timer.Tick', 'ShakeSensor.Shaking', 'Slider.ValueChanged', 'CheckBox.Changed', 'Notifier.AfterChoosing'];
 
 type Tab = 'design' | 'blocks' | 'run';
 
