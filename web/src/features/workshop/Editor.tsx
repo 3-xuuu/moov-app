@@ -7,7 +7,7 @@ import { BlocksEditor, Checkbox, ExplanationField, MediaPicker, TextInput } from
 import type { EditorProps } from '@/features/activities/editor/model';
 import { useWorkshopLabels } from './AppBuilderPlayer';
 import { Designer } from './Designer';
-import { COMPONENT_TYPES, checkBlocks, type Project } from './model';
+import { COMPONENT_TYPES, checkBlocks, screensOf, type Project } from './model';
 import { RunnerView } from './RunnerView';
 
 const BlocksWorkspace = dynamic(() => import('./BlocksWorkspace'), { ssr: false, loading: () => <div className="h-[420px] animate-pulse rounded-[var(--radius-card)] bg-raised motion-reduce:animate-none" /> });
@@ -58,7 +58,7 @@ export function AppBuilderEditor({ content, onChange }: EditorProps<'APP_BUILDER
         {blocksOpened ? (
           <div hidden={tab !== 'blocks'}>
           <BlocksWorkspace
-            key={`blocks:${content.project.design.components.map((component) => `${component.id}/${component.type}`).join(',')}`}
+            key={`blocks:${content.project.design.components.map((component) => `${component.id}/${component.type}`).join(',')}:${screensOf(content.project.design).join('+')}`}
             design={content.project.design}
             blocks={content.project.blocks}
             labels={labels}

@@ -133,6 +133,23 @@ class WorkshopIT {
     }
 
     @Test
+    void aProjectWithSeveralScreensIsStoredAndReadBackAndAnOldOneGainsScreen1() throws Exception {
+        String design = "{\"screens\":[\"Screen1\",\"Screen2\"],\"components\":[{\"id\":\"Button1\",\"type\":\"Button\",\"screen\":\"Screen1\",\"parent\":null,\"props\":{}},"
+                + "{\"id\":\"Label2\",\"type\":\"Label\",\"screen\":\"Screen2\",\"parent\":null,\"props\":{}}]}";
+        String blocks = "[{\"type\":\"event\",\"component\":\"Button1\",\"event\":\"Click\",\"body\":[{\"type\":\"open_screen\",\"screen\":\"Screen2\"}]},"
+                + "{\"type\":\"event\",\"component\":\"Screen2\",\"event\":\"Initialize\",\"body\":[{\"type\":\"close_screen\"}]}]";
+        save(anna, "a", 0, design, blocks).andExpect(status().isOk());
+        project(anna, "a").andExpect(jsonPath("$.design.screens[1]").value("Screen2")).andExpect(jsonPath("$.design.components[1].screen").value("Screen2"))
+                .andExpect(jsonPath("$.blocks[0].body[0].type").value("open_screen")).andExpect(jsonPath("$.blocks[1].body[0].type").value("close_screen"));
+        // Mở màn không có thì lỗi 400 và dự án đang lưu không đổi.
+        save(anna, "a", 1, design, blocks.replace("\"screen\":\"Screen2\"}]}", "\"screen\":\"Screen5\"}]}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("PROJECT_INVALID"));
+        project(anna, "a").andExpect(jsonPath("$.version").value(1));
+        // Dự án cũ (không có screens, không có screen trên thành phần) vẫn lưu được và được chuẩn hoá thành một màn Screen1.
+        save(anna, "a", 1, DESIGN, "[]").andExpect(status().isOk());
+        project(anna, "a").andExpect(jsonPath("$.design.screens.length()").value(1)).andExpect(jsonPath("$.design.screens[0]").value("Screen1")).andExpect(jsonPath("$.design.components[0].screen").value("Screen1"));
+    }
+
+    @Test
     void projectsAreSeparatedByStudentAndCenterAndNeedAnEnrolment() throws Exception {
         save(anna, "a", 0, DESIGN, CLICK).andExpect(status().isOk());
         project(bea, "a").andExpect(jsonPath("$.version").value(0)).andExpect(jsonPath("$.saved").value(false)).andExpect(jsonPath("$.blocks").isEmpty());

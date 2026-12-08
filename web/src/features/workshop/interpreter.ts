@@ -1,4 +1,4 @@
-import { COMPONENT_DEFS, SCREEN, typeOf, type Expr, type Project, type PropValue, type Stmt } from './model';
+import { COMPONENT_DEFS, SCREEN, screensOf, typeOf, type Expr, type Project, type PropValue, type Stmt } from './model';
 
 /**
  * Bộ chạy dự án Xưởng App (B28, U20), thuần TypeScript: duyệt cây lệnh của `blocks` trên trạng thái thuộc tính của thành phần. KHÔNG có `eval`, `Function` hay gọi mạng:
@@ -6,6 +6,9 @@ import { COMPONENT_DEFS, SCREEN, typeOf, type Expr, type Project, type PropValue
  * dừng với lỗi dễ hiểu thay vì treo trang. Hiệu ứng ra ngoài (âm thanh) đi qua {@link Host}; đổi thuộc tính báo qua `onChange`.
  */
 export const STEP_LIMIT = 5000;
+/** Số màn hình xếp chồng tối đa (mở màn mới chồng lên màn cũ, `close_screen` quay lại) và số lần đổi màn nối nhau trong một sự kiện: chặn hai màn mở nhau mãi. */
+const MAX_SCREEN_STACK = 10;
+const MAX_SCREEN_SWITCHES = 20;
 const MAX_LIST = 1000;
 /** Tổng số phần tử (kể cả lồng nhau) của một danh sách được giữ, và độ sâu lồng tối đa: chặn danh sách chia sẻ bung thành hàng triệu phần tử khi in ra. */
 const MAX_NODES = 5000;
@@ -29,6 +32,11 @@ export class AppRuntime {
   private readonly vars = new Map<string, Value>();
   private steps = 0;
   private stopped = false;
+  /** Màn hình đang hiện, và các màn bên dưới nó (màn mở trước). Dự án cũ chỉ có `Screen1`. */
+  private current = SCREEN;
+  private readonly stack: string[] = [];
+  /** Đổi màn xin trong lúc chạy một sự kiện: làm SAU khi sự kiện xong (không chạy `Initialize` của màn mới lồng trong sự kiện cũ). */
+  private pending: { kind: 'open'; screen: string } | { kind: 'close' } | null = null;
 
   /** @param media id ảnh và âm thanh của bài: thuộc tính Picture, Source chỉ nhận những id này */
   constructor(private readonly project: Project, private readonly host: Host, private readonly media: ReadonlySet<string> = new Set()) {
@@ -36,6 +44,11 @@ export class AppRuntime {
       const defaults = Object.fromEntries(COMPONENT_DEFS[component.type].props.map((def) => [def.name, def.initial]));
       this.props.set(component.id, { ...defaults, ...component.props });
     }
+  }
+
+  /** Màn hình đang hiện. */
+  get screen(): string {
+    return this.current;
   }
 
   /** Khai biến toàn cục theo thứ tự rồi chạy `Screen1.Initialize`. */
@@ -65,12 +78,48 @@ export class AppRuntime {
   /** Chạy trình xử lý của sự kiện (không có thì thôi). Lỗi hay quá bước dừng riêng sự kiện này và báo qua host. */
   fire(component: string, event: string) {
     if (this.stopped) return;
-    const handler = this.project.blocks.find((block) => block.type === 'event' && block.component === component && block.event === event);
-    if (!handler || handler.type !== 'event') return;
-    this.guard(() => {
-      this.steps = 0;
-      this.run(handler.body);
-    });
+    this.guard(() => this.dispatch(component, event));
+  }
+
+  /** Chạy một trình xử lý, rồi làm các lần đổi màn hình nó xin (mỗi lần đổi màn chạy `Initialize` của màn mới, có thể xin tiếp). */
+  private dispatch(component: string, event: string) {
+    let next: { component: string; event: string } | null = { component, event };
+    for (let switches = 0; next; switches++) {
+      if (switches > MAX_SCREEN_SWITCHES) throw new RuntimeError('Các màn hình mở nhau quá nhiều lần nên đã dừng.');
+      const { component: target, event: name } = next;
+      next = null;
+      const handler = this.project.blocks.find((block) => block.type === 'event' && block.component === target && block.event === name);
+      this.pending = null;
+      if (handler && handler.type === 'event') {
+        // Ngân sách bước tính cho CẢ chuỗi (sự kiện và các Initialize nối theo), không đặt lại mỗi màn: 20 màn x 5000 bước là hàng chục nghìn bước không nhường luồng.
+        if (switches === 0) this.steps = 0;
+        this.run(handler.body);
+      }
+      const request = this.pending as typeof this.pending;
+      this.pending = null;
+      if (request) next = this.switchScreen(request);
+    }
+  }
+
+  /** Một sự kiện chỉ xin đổi màn một lần: xin lần hai sẽ thay lần một lặng lẽ (hai "mở màn" liên tiếp chỉ mở cái sau), nên báo lỗi cho em sửa khối. */
+  private requestSwitch(request: NonNullable<typeof this.pending>) {
+    if (this.pending) throw new RuntimeError('Một sự kiện chỉ đổi màn hình được một lần. Bỏ bớt khối mở hay đóng màn hình.');
+    this.pending = request;
+  }
+
+  /** Đổi màn hình; trả sự kiện `Initialize` của màn mới để chạy tiếp (null khi không đổi được, vd quay lại ở màn đầu). */
+  private switchScreen(request: NonNullable<typeof this.pending>): { component: string; event: string } | null {
+    if (request.kind === 'open') {
+      if (request.screen === this.current) return null;
+      if (this.stack.length >= MAX_SCREEN_STACK) throw new RuntimeError('Mở quá nhiều màn hình chồng nhau.');
+      this.stack.push(this.current);
+      this.current = request.screen;
+      return { component: this.current, event: 'Initialize' };
+    }
+    const back = this.stack.pop();
+    if (back === undefined) return null;
+    this.current = back;
+    return null;
   }
 
   private guard(work: () => void) {
@@ -115,6 +164,13 @@ export class AppRuntime {
           break;
         case 'set_var':
           this.vars.set(stmt.name, own(this.eval(stmt.value)));
+          break;
+        case 'open_screen':
+          if (!screensOf(this.project.design).includes(stmt.screen)) throw new RuntimeError(`Không có màn hình ${stmt.screen}.`);
+          this.requestSwitch({ kind: 'open', screen: stmt.screen });
+          break;
+        case 'close_screen':
+          this.requestSwitch({ kind: 'close' });
           break;
         case 'list_add': {
           const list = this.vars.get(stmt.name);

@@ -9,7 +9,7 @@ import type { PlayerProps } from '@/features/activities/player';
 import { ApiError, api } from '@/shared/api/http';
 import type { BlockLabels } from './blocks';
 import { Designer } from './Designer';
-import { checkBlocks, countBlocks, typeOf, type Project } from './model';
+import { checkBlocks, countBlocks, screensOf, typeOf, type Project } from './model';
 import { PublishDialog } from './publish/PublishDialog';
 import { RunnerView } from './RunnerView';
 
@@ -26,7 +26,7 @@ export function useWorkshopLabels(): BlockLabels {
   return useMemo(
     () =>
       Object.fromEntries(
-        ['when', 'do', 'declare', 'declareTo', 'set', 'to', 'call', 'if', 'then', 'else', 'repeat', 'times', 'while', 'listAdd', 'listTo', 'true', 'false', 'remainder', 'and', 'or', 'not', 'textLength', 'listLength', 'join', 'random', 'randomTo', 'listCreate', 'listGet', 'listOf', 'catControl', 'catLogic', 'catMath', 'catText', 'catList', 'catVar', 'catComponents'].map((key) => [key, t(key)]),
+        ['when', 'do', 'declare', 'declareTo', 'set', 'to', 'call', 'if', 'then', 'else', 'repeat', 'times', 'while', 'listAdd', 'listTo', 'true', 'false', 'remainder', 'and', 'or', 'not', 'textLength', 'listLength', 'join', 'random', 'randomTo', 'listCreate', 'listGet', 'listOf', 'openScreen', 'closeScreen', 'catControl', 'catLogic', 'catMath', 'catText', 'catList', 'catVar', 'catComponents'].map((key) => [key, t(key)]),
       ),
     [t],
   );
@@ -279,7 +279,7 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
         {blocksOpened ? (
           <div hidden={tab !== 'blocks'}>
           <BlocksWorkspace
-            key={`blocks:${reloads}:${project.design.components.map((component) => `${component.id}/${component.type}`).join(',')}`}
+            key={`blocks:${reloads}:${project.design.components.map((component) => `${component.id}/${component.type}`).join(',')}:${screensOf(project.design).join('+')}`}
             design={project.design}
             blocks={project.blocks}
             labels={labels}

@@ -1,5 +1,5 @@
 import * as Blockly from 'blockly/core';
-import { COMPONENT_DEFS, SCREEN, eventsFor, typeOf, type Design, type Expr, type Stmt, type TopBlock } from './model';
+import { COMPONENT_DEFS, eventTargets, eventsFor, screensOf, typeOf, type Design, type Expr, type Stmt, type TopBlock } from './model';
 
 /**
  * Khối Blockly của Xưởng App (B28, U20): một chỗ định nghĩa khối, một chỗ đổi workspace thành `TopBlock[]` (`toBlocks`, cùng hình với `AppProjects.java`) và ngược lại
@@ -34,8 +34,9 @@ export const workshopTheme = Blockly.Theme.defineTheme('moov-workshop', {
 const NONE: [string, string] = ['—', ''];
 const options = (items: string[]): [string, string][] => (items.length > 0 ? items.map((item) => [item, item] as [string, string]) : [NONE]);
 
-/** Thành phần có thể có trình xử lý sự kiện (Screen1 và các thành phần có sự kiện). */
-const eventComponents = () => options([SCREEN, ...design.components.filter((c) => COMPONENT_DEFS[c.type].events.length > 0).map((c) => c.id)]);
+/** Thành phần có thể có trình xử lý sự kiện (các màn hình và các thành phần có sự kiện). */
+const eventComponents = () => options([...screensOf(design), ...design.components.filter((c) => COMPONENT_DEFS[c.type].events.length > 0).map((c) => c.id)]);
+const screenNames = () => options(screensOf(design));
 const allComponents = () => options(design.components.map((c) => c.id));
 const soundComponents = () => options(design.components.filter((c) => c.type === 'Sound').map((c) => c.id));
 
@@ -122,6 +123,14 @@ export function registerWorkshopBlocks(L: BlockLabels) {
     statement(this, 'ws_component');
     this.appendDummyInput().appendField(L.call).appendField(new Blockly.FieldDropdown(soundComponents as unknown as () => [string, string][]), 'COMPONENT').appendField('.').appendField(new Blockly.FieldDropdown(methodOptions as unknown as () => [string, string][]), 'METHOD');
     this.setOnChange(() => keepValid(this, 'METHOD'));
+  });
+  define('ws_open_screen', function () {
+    statement(this, 'ws_control');
+    this.appendDummyInput().appendField(L.openScreen).appendField(dropdown(screenNames as never), 'SCREEN');
+  });
+  define('ws_close_screen', function () {
+    statement(this, 'ws_control');
+    this.appendDummyInput().appendField(L.closeScreen);
   });
   define('ws_if', function () {
     statement(this, 'ws_control');
@@ -233,11 +242,11 @@ export function toolboxFor(current: Design, L: BlockLabels) {
     for (const method of COMPONENT_DEFS[component.type].methods) items.push(block('ws_call', { COMPONENT: component.id, METHOD: method }));
     return items;
   });
-  const firstEvent = [{ component: SCREEN, event: 'Initialize' }, ...current.components.flatMap((c) => COMPONENT_DEFS[c.type].events.map((event) => ({ component: c.id, event })))];
+  const firstEvent = eventTargets(current);
   return {
     kind: 'categoryToolbox',
     contents: [
-      { kind: 'category', name: L.catControl, categorystyle: 'ws_event', contents: [...firstEvent.map((e) => block('ws_event', { COMPONENT: e.component, EVENT: e.event })), block('ws_if', undefined, { COND: shadow('ws_bool', { VALUE: 'true' }) }), block('ws_repeat', undefined, { TIMES: shadow('ws_num', { VALUE: 3 }) }), block('ws_while')] },
+      { kind: 'category', name: L.catControl, categorystyle: 'ws_event', contents: [...firstEvent.map((e) => block('ws_event', { COMPONENT: e.component, EVENT: e.event })), block('ws_if', undefined, { COND: shadow('ws_bool', { VALUE: 'true' }) }), block('ws_repeat', undefined, { TIMES: shadow('ws_num', { VALUE: 3 }) }), block('ws_while'), ...(screensOf(current).length > 1 ? [block('ws_open_screen', { SCREEN: screensOf(current)[1] }), block('ws_close_screen')] : [])] },
       { kind: 'category', name: L.catLogic, categorystyle: 'ws_logic', contents: [block('ws_bool'), block('ws_compare', undefined, { A: shadow('ws_num', { VALUE: 0 }), B: shadow('ws_num', { VALUE: 0 }) }), block('ws_logic'), block('ws_not')] },
       { kind: 'category', name: L.catMath, categorystyle: 'ws_math', contents: [block('ws_num'), block('ws_math', undefined, { A: shadow('ws_num', { VALUE: 0 }), B: shadow('ws_num', { VALUE: 1 }) }), block('ws_random_int', undefined, { FROM: shadow('ws_num', { VALUE: 1 }), TO: shadow('ws_num', { VALUE: 6 }) })] },
       { kind: 'category', name: L.catText, categorystyle: 'ws_text', contents: [block('ws_text'), block('ws_join', undefined, { P0: shadow('ws_text', { VALUE: '' }), P1: shadow('ws_text', { VALUE: '' }) }), block('ws_text_length')] },
@@ -342,6 +351,12 @@ export function toBlocks(workspace: Blockly.Workspace): BlocksExport {
           break;
         case 'ws_set_var':
           out.push({ type: 'set_var', name: String(b.getFieldValue('NAME')), value: input(b, 'VALUE') });
+          break;
+        case 'ws_open_screen':
+          out.push({ type: 'open_screen', screen: String(b.getFieldValue('SCREEN')) });
+          break;
+        case 'ws_close_screen':
+          out.push({ type: 'close_screen' });
           break;
         case 'ws_list_add':
           out.push({ type: 'list_add', name: String(b.getFieldValue('NAME')), item: input(b, 'ITEM') });
@@ -507,6 +522,13 @@ export function loadBlocks(workspace: Blockly.WorkspaceSvg, blocks: readonly Top
         setExpr(b, 'ITEM', s.item);
         return b;
       }
+      case 'open_screen': {
+        const b = make('ws_open_screen');
+        b.setFieldValue(s.screen, 'SCREEN');
+        return b;
+      }
+      case 'close_screen':
+        return make('ws_close_screen');
     }
   };
   let y = 12;

@@ -2,25 +2,31 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { COMPONENT_DEFS, COMPONENT_TYPES, addComponent, childrenOf, find, moveComponent, removeComponent, renameComponent, type Component, type ComponentType, type PropDef, type PropValue, type Project } from './model';
+import { COMPONENT_DEFS, COMPONENT_TYPES, MAX_SCREENS, SCREEN, addComponent, addScreen, childrenOf, countBlocks, find, moveComponent, removeComponent, removeScreen, renameComponent, screenDesign, screenOf, screensOf, type Component, type ComponentType, type PropDef, type PropValue, type Project } from './model';
 import { ScreenPreview } from './ScreenPreview';
 
 export type Asset = { id: string; kind: 'IMAGE' | 'AUDIO'; url: string | null };
 
 /**
- * Thiết kế màn hình (U20, Figma V2-16): bảng thành phần (thêm), cây thành phần (chọn, dời, xoá), bảng thuộc tính và xem trước `Screen1`. Chỉ sửa `design` (và đổi tên
+ * Thiết kế màn hình (U20, Figma V2-16): thanh chọn màn hình (thêm, xoá; Nhóm 10 A1), bảng thành phần (thêm), cây thành phần (chọn, dời, xoá), bảng thuộc tính và xem trước màn đang chọn. Chỉ sửa `design` (và đổi tên
  * thành phần thì sửa luôn các khối nhắc tới nó). Ảnh và âm thanh chỉ chọn trong `assets` của bài.
  */
 export function Designer({ project, onChange, assets, selected, onSelect }: { project: Project; onChange: (project: Project) => void; assets: Asset[]; selected: string | null; onSelect: (id: string | null) => void }) {
   const t = useTranslations('student.learn.appBuilder');
   const [renameError, setRenameError] = useState(false);
   const components = project.design.components;
-  const current = selected ? find(project.design, selected) : undefined;
+  const screens = screensOf(project.design);
+  const [picked, setPicked] = useState(SCREEN);
+  // Màn đang sửa: nếu màn đã xoá thì về Screen1.
+  const screen = screens.includes(picked) ? picked : SCREEN;
+  const onScreen = screenDesign(project.design, screen);
+  const found = selected ? find(project.design, selected) : undefined;
+  const current = found && screenOf(found) === screen ? found : undefined;
   const assetUrls = Object.fromEntries(assets.filter((asset) => asset.url).map((asset) => [asset.id, asset.url as string]));
 
   function add(type: ComponentType) {
     const parent = current && COMPONENT_DEFS[current.type].container ? current.id : current?.parent ?? null;
-    const result = addComponent(project, type, parent);
+    const result = addComponent(project, type, parent, screen);
     if (result.id) {
       onChange(result.project);
       onSelect(result.id);
@@ -31,7 +37,7 @@ export function Designer({ project, onChange, assets, selected, onSelect }: { pr
     const props = { ...component.props };
     if (value === '' && (def.kind === 'image' || def.kind === 'audio')) delete props[def.name];
     else props[def.name] = value;
-    onChange({ ...project, design: { components: components.map((c) => (c.id === component.id ? { ...c, props } : c)) } });
+    onChange({ ...project, design: { ...project.design, components: components.map((c) => (c.id === component.id ? { ...c, props } : c)) } });
   }
 
   function rename(component: Component, to: string) {
@@ -57,13 +63,58 @@ export function Designer({ project, onChange, assets, selected, onSelect }: { pr
           <span className="truncate">{component.id}</span>
           <span className="truncate text-xs text-muted">{t(`type.${component.type}`)}</span>
         </button>
-        {childrenOf(project.design, component.id).length > 0 ? <ul>{childrenOf(project.design, component.id).map((child) => row(child, depth + 1))}</ul> : null}
+        {childrenOf(onScreen, component.id).length > 0 ? <ul>{childrenOf(onScreen, component.id).map((child) => row(child, depth + 1))}</ul> : null}
       </li>
     );
   }
 
+  function pick(name: string) {
+    setPicked(name);
+    onSelect(null);
+  }
+
+  function newScreen() {
+    const result = addScreen(project);
+    if (result.id) {
+      onChange(result.project);
+      pick(result.id);
+    }
+  }
+
+  function deleteScreen() {
+    if (screen === SCREEN) return;
+    const next = removeScreen(project, screen);
+    // Hỏi khi mất gì đó: thành phần của màn, hoặc khối (trình xử lý của màn, lệnh mở màn trỏ vào nó, khối nhắc tới thành phần đã xoá).
+    const components = onScreen.components.length;
+    const blocks = countBlocks(project.blocks) - countBlocks(next.blocks);
+    if ((components > 0 || blocks > 0) && !window.confirm(t('removeScreenConfirm', { name: screen, components, blocks }))) return;
+    onChange(next);
+    pick(SCREEN);
+  }
+
   return (
     <div className="@container min-w-0">
+    <div role="group" aria-label={t('screens')} className="mb-3 flex flex-wrap items-center gap-1.5">
+      {screens.map((name) => (
+        <button
+          key={name}
+          type="button"
+          aria-pressed={name === screen}
+          onClick={() => pick(name)}
+          className={`min-h-10 rounded-lg border px-3 text-sm font-medium ${name === screen ? 'border-accent bg-accent-soft text-accent-ink' : 'border-control bg-surface hover:bg-raised'}`}
+        >
+          {name}
+        </button>
+      ))}
+      <button type="button" onClick={newScreen} disabled={screens.length >= MAX_SCREENS} title={screens.length >= MAX_SCREENS ? t('screensFull', { max: MAX_SCREENS }) : undefined} className="min-h-10 rounded-lg border border-control bg-surface px-3 text-sm font-medium hover:bg-raised disabled:opacity-50">
+        {t('addScreen')}
+      </button>
+      {screen !== SCREEN ? (
+        <button type="button" onClick={deleteScreen} className="min-h-10 rounded-lg border border-control px-3 text-sm text-negative hover:bg-raised">
+          {t('removeScreen')}
+        </button>
+      ) : null}
+    </div>
     <div className="grid min-w-0 gap-4 @3xl:grid-cols-[220px_minmax(0,1fr)_260px]">
       <div className="flex flex-col gap-4">
         <section aria-label={t('palette')}>
@@ -79,13 +130,13 @@ export function Designer({ project, onChange, assets, selected, onSelect }: { pr
         <section aria-label={t('tree')}>
           <h3 className="mb-1.5 text-sm font-semibold">{t('tree')}</h3>
           <ul className="rounded-lg border border-control bg-surface p-1">
-            <li className="px-2 py-1 text-sm font-semibold">Screen1</li>
-            {childrenOf(project.design, null).map((component) => row(component, 1))}
+            <li className="px-2 py-1 text-sm font-semibold">{screen}</li>
+            {childrenOf(onScreen, null).map((component) => row(component, 1))}
           </ul>
         </section>
       </div>
 
-      <ScreenPreview design={project.design} propsOf={(component) => ({ ...Object.fromEntries(COMPONENT_DEFS[component.type].props.map((def) => [def.name, def.initial])), ...component.props })} assets={assetUrls} selected={selected} onSelect={onSelect} />
+      <ScreenPreview design={onScreen} screen={screen} propsOf={(component) => ({ ...Object.fromEntries(COMPONENT_DEFS[component.type].props.map((def) => [def.name, def.initial])), ...component.props })} assets={assetUrls} selected={selected} onSelect={onSelect} />
 
       <section aria-label={t('properties')} className="rounded-lg border border-control bg-surface p-3">
         <h3 className="mb-2 text-sm font-semibold">{current ? t('propertiesOf', { name: current.id }) : t('properties')}</h3>

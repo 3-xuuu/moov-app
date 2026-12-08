@@ -1,6 +1,7 @@
 /**
  * Mô hình dự án Xưởng App (B28, U20). Hình dạng JSON GIỐNG HỆT `AppProjects.java` ở api (api kiểm chặt và chuẩn hoá lại; đổi luật ở đó thì sửa cả đây):
- * `design` là danh sách phẳng thành phần (thứ tự là thứ tự hiện, `parent` là khối xếp ngang hay dọc chứa nó), `blocks` là các khối cấp cao (`declare` biến toàn cục và
+ * `design` là danh sách phẳng thành phần (thứ tự là thứ tự hiện, `parent` là khối xếp ngang hay dọc chứa nó, `screen` là màn hình chứa nó) cùng `screens` (tên các màn hình, Nhóm 10 A1;
+ * thiếu thì chỉ có `Screen1`), `blocks` là các khối cấp cao (`declare` biến toàn cục và
  * `event` trình xử lý) với cây lệnh bên trong. Không có khối gọi mạng hay chạy mã.
  */
 export type ComponentType = 'Button' | 'Label' | 'Image' | 'TextBox' | 'HorizontalArrangement' | 'VerticalArrangement' | 'Sound' | 'Timer' | 'ShakeSensor';
@@ -28,8 +29,25 @@ export const COMPONENT_DEFS: Record<ComponentType, ComponentDef> = {
 export const COMPONENT_TYPES = Object.keys(COMPONENT_DEFS) as ComponentType[];
 export const SCREEN = 'Screen1';
 
-export type Component = { id: string; type: ComponentType; parent: string | null; props: Record<string, PropValue> };
-export type Design = { components: Component[] };
+export type Component = { id: string; type: ComponentType; parent: string | null; props: Record<string, PropValue>; screen?: string };
+export type Design = { components: Component[]; screens?: string[] };
+
+export const MAX_SCREENS = 5;
+
+/** Các màn hình của dự án (dự án cũ chưa có `screens` là một màn `Screen1`). */
+export function screensOf(design: Design): string[] {
+  return design.screens && design.screens.length > 0 ? design.screens : [SCREEN];
+}
+
+/** Màn hình chứa thành phần (thiếu là `Screen1`). */
+export function screenOf(component: Component): string {
+  return component.screen ?? SCREEN;
+}
+
+/** Bản thiết kế chỉ gồm thành phần của một màn hình: để vẽ và dựng cây của màn đó. */
+export function screenDesign(design: Design, screen: string): Design {
+  return { screens: design.screens, components: design.components.filter((component) => screenOf(component) === screen) };
+}
 
 export type Expr =
   | { type: 'num'; value: number }
@@ -55,7 +73,9 @@ export type Stmt =
   | { type: 'repeat'; times: Expr; body: Stmt[] }
   | { type: 'while'; cond: Expr; body: Stmt[] }
   | { type: 'set_var'; name: string; value: Expr }
-  | { type: 'list_add'; name: string; item: Expr };
+  | { type: 'list_add'; name: string; item: Expr }
+  | { type: 'open_screen'; screen: string }
+  | { type: 'close_screen' };
 
 export type TopBlock = { type: 'declare'; name: string; value: Expr } | { type: 'event'; component: string; event: string; body: Stmt[] };
 export type Project = { design: Design; blocks: TopBlock[] };
@@ -64,7 +84,7 @@ export const EMPTY_PROJECT: Project = { design: { components: [] }, blocks: [] }
 
 /** Loại của thành phần (hoặc `Screen` cho Screen1); null nếu không có. */
 export function typeOf(design: Design, id: string): ComponentType | 'Screen' | null {
-  if (id === SCREEN) return 'Screen';
+  if (screensOf(design).includes(id)) return 'Screen';
   return design.components.find((component) => component.id === id)?.type ?? null;
 }
 
@@ -74,7 +94,7 @@ export function eventsFor(type: ComponentType | 'Screen'): string[] {
 
 /** Mọi cặp (thành phần, sự kiện) có thể có trình xử lý. */
 export function eventTargets(design: Design): { component: string; event: string }[] {
-  const out = [{ component: SCREEN, event: 'Initialize' }];
+  const out = screensOf(design).map((screen) => ({ component: screen, event: 'Initialize' }));
   for (const component of design.components) for (const event of COMPONENT_DEFS[component.type].events) out.push({ component: component.id, event });
   return out;
 }
@@ -93,11 +113,11 @@ export const MAX_COMPONENTS = 100;
 export const MAX_BLOCKS = 500;
 
 /** Thêm một thành phần vào `parent` (null là màn hình); thành phần ẩn luôn ở gốc. Trả dự án mới và id thành phần mới (null nếu đầy). */
-export function addComponent(project: Project, type: ComponentType, parent: string | null): { project: Project; id: string | null } {
-  if (project.design.components.length >= MAX_COMPONENTS) return { project, id: null };
+export function addComponent(project: Project, type: ComponentType, parent: string | null, screen: string = SCREEN): { project: Project; id: string | null } {
+  if (project.design.components.length >= MAX_COMPONENTS || !screensOf(project.design).includes(screen)) return { project, id: null };
   const id = newId(project.design, type);
-  const inside = parent !== null && !COMPONENT_DEFS[type].hidden && project.design.components.some((c) => c.id === parent && COMPONENT_DEFS[c.type].container);
-  const component: Component = { id, type, parent: inside ? parent : null, props: initialProps(type) };
+  const inside = parent !== null && !COMPONENT_DEFS[type].hidden && project.design.components.some((c) => c.id === parent && COMPONENT_DEFS[c.type].container && screenOf(c) === screen);
+  const component: Component = { id, type, parent: inside ? parent : null, props: initialProps(type), screen };
   // Thành phần con đặt ngay sau thành phần cha và các con của nó, để thứ tự phẳng vẫn "cha trước con".
   const components = [...project.design.components];
   if (inside) {
@@ -107,7 +127,7 @@ export function addComponent(project: Project, type: ComponentType, parent: stri
   } else {
     components.push(component);
   }
-  return { project: { ...project, design: { components } }, id };
+  return { project: { ...project, design: { ...project.design, components } }, id };
 }
 
 function isInside(components: Component[], id: string, ancestor: string): boolean {
@@ -129,7 +149,54 @@ export function removeComponent(project: Project, id: string): Project {
       blocks.push({ ...block, value: refsGone(block.value, gone) ? { type: 'num', value: 0 } : block.value });
     }
   }
-  return { design: { components }, blocks };
+  return { design: { ...project.design, components }, blocks };
+}
+
+/** Thêm một màn hình (tên nhỏ nhất còn trống trong Screen1–Screen9, bỏ qua tên đã có thành phần dùng: dự án cũ có thể có thành phần tên `Screen2`). Trả null id nếu đã đủ {@link MAX_SCREENS} hay hết tên. */
+export function addScreen(project: Project): { project: Project; id: string | null } {
+  const screens = screensOf(project.design);
+  if (screens.length >= MAX_SCREENS) return { project, id: null };
+  const used = new Set([...screens, ...project.design.components.map((component) => component.id)]);
+  let n = 1;
+  while (n <= 9 && used.has(`Screen${n}`)) n++;
+  if (n > 9) return { project, id: null };
+  const id = `Screen${n}`;
+  return { project: { ...project, design: { ...project.design, screens: [...screens, id] } }, id };
+}
+
+/** Xoá một màn hình (không xoá được Screen1) cùng thành phần của nó, mọi khối nhắc tới các thành phần đó, trình xử lý của màn, và lệnh "mở màn hình" trỏ vào nó. */
+export function removeScreen(project: Project, id: string): Project {
+  const screens = screensOf(project.design);
+  if (id === SCREEN || !screens.includes(id)) return project;
+  let next: Project = project;
+  for (const component of project.design.components) if (screenOf(component) === id && next.design.components.some((c) => c.id === component.id)) next = removeComponent(next, component.id);
+  const blocks = next.blocks.flatMap((block): TopBlock[] => {
+    if (block.type === 'event') return block.component === id ? [] : [{ ...block, body: dropOpens(block.body, id) }];
+    return [block];
+  });
+  return { design: { ...next.design, screens: screens.filter((screen) => screen !== id) }, blocks };
+}
+
+/** Bỏ mọi lệnh `open_screen` trỏ vào màn đã xoá (kể cả trong khối lồng). */
+function dropOpens(list: Stmt[], screen: string): Stmt[] {
+  const out: Stmt[] = [];
+  for (const stmt of list) {
+    switch (stmt.type) {
+      case 'open_screen':
+        if (stmt.screen !== screen) out.push(stmt);
+        break;
+      case 'if':
+        out.push({ ...stmt, then: dropOpens(stmt.then, screen), else: dropOpens(stmt.else, screen) });
+        break;
+      case 'repeat':
+      case 'while':
+        out.push({ ...stmt, body: dropOpens(stmt.body, screen) });
+        break;
+      default:
+        out.push(stmt);
+    }
+  }
+  return out;
 }
 
 function refsGone(expr: Expr, gone: Set<string>): boolean {
@@ -182,6 +249,10 @@ function scrubStmts(list: Stmt[], gone: Set<string>): Stmt[] {
       case 'list_add':
         if (!refsGone(stmt.item, gone)) out.push(stmt);
         break;
+      case 'open_screen':
+      case 'close_screen':
+        out.push(stmt);
+        break;
     }
   }
   return out;
@@ -189,7 +260,7 @@ function scrubStmts(list: Stmt[], gone: Set<string>): Stmt[] {
 
 /** Đổi tên thành phần và mọi chỗ khối nhắc tới nó. Trả null nếu tên mới không hợp lệ hay đã có. */
 export function renameComponent(project: Project, from: string, to: string): Project | null {
-  if (!/^[A-Za-z][A-Za-z0-9]{0,24}$/.test(to) || to === SCREEN || project.design.components.some((c) => c.id === to)) return null;
+  if (!/^[A-Za-z][A-Za-z0-9]{0,24}$/.test(to) || screensOf(project.design).includes(to) || project.design.components.some((c) => c.id === to)) return null;
   const swap = (name: string) => (name === from ? to : name);
   const expr = (e: Expr): Expr => {
     switch (e.type) {
@@ -232,10 +303,13 @@ export function renameComponent(project: Project, from: string, to: string): Pro
           return { ...s, value: expr(s.value) };
         case 'list_add':
           return { ...s, item: expr(s.item) };
+        case 'open_screen':
+        case 'close_screen':
+          return s;
       }
     });
   return {
-    design: { components: project.design.components.map((c) => ({ ...c, id: swap(c.id), parent: c.parent === null ? null : swap(c.parent) })) },
+    design: { ...project.design, components: project.design.components.map((c) => ({ ...c, id: swap(c.id), parent: c.parent === null ? null : swap(c.parent) })) },
     blocks: project.blocks.map((b): TopBlock => (b.type === 'event' ? { ...b, component: swap(b.component), body: stmts(b.body) } : { ...b, value: expr(b.value) })),
   };
 }
@@ -281,6 +355,9 @@ export function countBlocks(blocks: TopBlock[]): number {
           return sum + 1 + expr(s.value);
         case 'list_add':
           return sum + 1 + expr(s.item);
+        case 'open_screen':
+        case 'close_screen':
+          return sum + 1;
       }
     }, 0);
   return blocks.reduce((sum, b) => sum + (b.type === 'declare' ? 1 + expr(b.value) : 1 + stmts(b.body)), 0);
@@ -290,8 +367,7 @@ export function countBlocks(blocks: TopBlock[]): number {
 export type BlockCheck = { errors: number; warnings: number };
 
 export function checkBlocks(project: Project): BlockCheck {
-  const ids = new Set(project.design.components.map((c) => c.id));
-  ids.add(SCREEN);
+  const screens = new Set(screensOf(project.design));
   const declared = project.blocks.filter((b) => b.type === 'declare').map((b) => (b as { name: string }).name);
   const vars = new Set(declared);
   let errors = 0;
@@ -368,6 +444,11 @@ export function checkBlocks(project: Project): BlockCheck {
           if (!vars.has(s.name)) errors++;
           expr(s.type === 'set_var' ? s.value : s.item);
           break;
+        case 'open_screen':
+          if (!screens.has(s.screen)) errors++;
+          break;
+        case 'close_screen':
+          break;
       }
     }
   };
@@ -410,7 +491,7 @@ export function moveComponent(project: Project, id: string, delta: -1 | 1): Proj
   const subtree = (rootId: string) => components.filter((c) => c.id === rootId || isInside(components, c.id, rootId));
   const me = components.find((c) => c.id === id);
   if (!me) return project;
-  const siblings = components.filter((c) => c.parent === me.parent && COMPONENT_DEFS[c.type].hidden === COMPONENT_DEFS[me.type].hidden);
+  const siblings = components.filter((c) => c.parent === me.parent && screenOf(c) === screenOf(me) && COMPONENT_DEFS[c.type].hidden === COMPONENT_DEFS[me.type].hidden);
   const index = siblings.findIndex((c) => c.id === id);
   const other = siblings[index + delta];
   if (!other) return project;
@@ -422,5 +503,5 @@ export function moveComponent(project: Project, id: string, delta: -1 | 1): Proj
   const moved = [...second, ...first];
   const rest = components.filter((c) => !first.includes(c) && !second.includes(c));
   rest.splice(start, 0, ...moved);
-  return { ...project, design: { components: rest } };
+  return { ...project, design: { ...project.design, components: rest } };
 }

@@ -55,12 +55,71 @@ class AppProjectsTest {
         assertThat(AppProjects.check(mapper.readTree(DESIGN), extra, Set.of(IMG), Set.of(SND)).blocks().toString()).doesNotContain("evil");
     }
 
+    private static final String TWO_SCREENS = "{\"screens\":[\"Screen1\",\"Screen2\"],\"components\":["
+            + "{\"id\":\"Button1\",\"type\":\"Button\",\"screen\":\"Screen1\",\"parent\":null,\"props\":{}},"
+            + "{\"id\":\"Label1\",\"type\":\"Label\",\"screen\":\"Screen2\",\"parent\":null,\"props\":{}},"
+            + "{\"id\":\"Row2\",\"type\":\"HorizontalArrangement\",\"screen\":\"Screen2\",\"parent\":null,\"props\":{}}]}";
+    private static final String OPEN_BLOCKS = "[{\"type\":\"event\",\"component\":\"Button1\",\"event\":\"Click\",\"body\":[{\"type\":\"open_screen\",\"screen\":\"Screen2\"}]},"
+            + "{\"type\":\"event\",\"component\":\"Screen2\",\"event\":\"Initialize\",\"body\":[{\"type\":\"set_prop\",\"component\":\"Label1\",\"prop\":\"Text\",\"value\":{\"type\":\"text\",\"value\":\"Chào\"}},{\"type\":\"close_screen\"}]}]";
+
+    @Test
+    void anOldProjectWithoutScreensIsOneScreenAndGainsTheFields() throws Exception {
+        AppProjects.Checked project = check(DESIGN, BLOCKS);
+        assertThat(project.design().get("screens").toString()).isEqualTo("[\"Screen1\"]");
+        assertThat(project.design().at("/components/0/screen").asText()).isEqualTo("Screen1");
+        // Screen không tính vào rubric dù có nhiều màn hình.
+        assertThat(project.componentTypes()).doesNotContain("Screen");
+    }
+
+    @Test
+    void severalScreensAreCheckedAndNormalised() throws Exception {
+        AppProjects.Checked project = check(TWO_SCREENS, OPEN_BLOCKS);
+        assertThat(project.design().get("screens").toString()).isEqualTo("[\"Screen1\",\"Screen2\"]");
+        assertThat(project.design().at("/components/1/screen").asText()).isEqualTo("Screen2");
+        assertThat(project.events()).contains("Button.Click", "Screen.Initialize");
+        assertThat(project.blocks().at("/0/body/0/screen").asText()).isEqualTo("Screen2");
+        assertThat(project.blocks().at("/1/body/1/type").asText()).isEqualTo("close_screen");
+    }
+
+    @Test
+    void screenRulesAreEnforced() {
+        String blocks = "[]";
+        assertInvalid("{\"screens\":[],\"components\":[]}", blocks, "design.screens");
+        assertInvalid("{\"screens\":[\"Screen2\"],\"components\":[]}", blocks, "màn hình đầu tiên");
+        assertInvalid("{\"screens\":[\"Screen1\",\"Screen1\"],\"components\":[]}", blocks, "trùng tên");
+        assertInvalid("{\"screens\":[\"Screen1\",\"Home\"],\"components\":[]}", blocks, "tên màn hình");
+        assertInvalid("{\"screens\":[\"Screen1\",\"Screen2\",\"Screen3\",\"Screen4\",\"Screen5\",\"Screen6\"],\"components\":[]}", blocks, "design.screens");
+        // Thành phần ở màn không có, và tên thành phần giống tên màn hình (kể cả màn chưa có).
+        assertInvalid(TWO_SCREENS.replace("\"screen\":\"Screen2\",\"parent\":null,\"props\":{}},{\"id\":\"Row2\"", "\"screen\":\"Screen7\",\"parent\":null,\"props\":{}},{\"id\":\"Row2\""), blocks, "màn hình không có");
+        assertInvalid(TWO_SCREENS.replace("Label1", "Screen2"), blocks, "trùng tên");
+        // Con phải cùng màn với khối xếp chứa nó (Img1 khai SAU Row2 nên lỗi là "khác màn", không phải "chưa khai").
+        String child = TWO_SCREENS.substring(0, TWO_SCREENS.length() - 2) + ",{\"id\":\"Img1\",\"type\":\"Image\",\"screen\":\"Screen1\",\"parent\":\"Row2\",\"props\":{}}]}";
+        assertInvalid(child, blocks, "cùng màn hình");
+    }
+
+    @Test
+    void aComponentMayUseAScreenNameThatDoesNotExistSoOldProjectsKeepWorking() throws Exception {
+        // Dự án cũ có thể đã có thành phần tên Screen3: vẫn hợp lệ khi chưa có màn Screen3.
+        AppProjects.Checked project = check(TWO_SCREENS.replace("Label1", "Screen3"), "[]");
+        assertThat(project.design().at("/components/1/id").asText()).isEqualTo("Screen3");
+    }
+
+    @Test
+    void openScreenAndScreenEventsMustPointAtRealScreens() {
+        assertInvalid(TWO_SCREENS, OPEN_BLOCKS.replace("\"screen\":\"Screen2\"}", "\"screen\":\"Screen3\"}"), "màn hình không có");
+        // Màn 3 không khai nên sự kiện của nó không có.
+        assertInvalid(TWO_SCREENS, OPEN_BLOCKS.replace("\"component\":\"Screen2\"", "\"component\":\"Screen3\""), "sự kiện không có");
+        // Mỗi màn có trình xử lý Initialize riêng, nhưng không hai cái cho cùng một màn.
+        String twice = OPEN_BLOCKS.substring(0, OPEN_BLOCKS.length() - 1) + ",{\"type\":\"event\",\"component\":\"Screen2\",\"event\":\"Initialize\",\"body\":[]}]";
+        assertInvalid(TWO_SCREENS, twice, "hai trình xử lý");
+    }
+
     @Test
     void theDesignIsChecked() {
         assertInvalid("{}", "[]", "components");
         assertInvalid("{\"components\":[{\"id\":\"Button1\",\"type\":\"Button\"},{\"id\":\"Button1\",\"type\":\"Label\"}]}", "[]", "trùng");
         assertInvalid("{\"components\":[{\"id\":\"1bad\",\"type\":\"Button\"}]}", "[]", "tên thành phần");
-        assertInvalid("{\"components\":[{\"id\":\"Screen1\",\"type\":\"Button\"}]}", "[]", "tên thành phần");
+        assertInvalid("{\"components\":[{\"id\":\"Screen1\",\"type\":\"Button\"}]}", "[]", "trùng tên");
         assertInvalid("{\"components\":[{\"id\":\"X\",\"type\":\"WebViewer\"}]}", "[]", "loại thành phần");
         assertInvalid("{\"components\":[{\"id\":\"L1\",\"type\":\"Label\",\"parent\":\"Nope\"}]}", "[]", "đã khai trước");
         assertInvalid("{\"components\":[{\"id\":\"B1\",\"type\":\"Button\"},{\"id\":\"L1\",\"type\":\"Label\",\"parent\":\"B1\"}]}", "[]", "đã khai trước");

@@ -16,7 +16,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Dự án Xưởng App (B28): kiểm CHẶT và chuẩn hoá JSON của một dự án, và chấm rubric. Dự án gồm {@code design} ({@code {components: [...]}}, danh sách phẳng, thứ tự là thứ tự hiện)
+ * Dự án Xưởng App (B28): kiểm CHẶT và chuẩn hoá JSON của một dự án, và chấm rubric. Dự án gồm {@code design} ({@code {screens: [...], components: [...]}}: {@code screens} là tên các màn hình ({@code Screen1} luôn có, tối đa {@value #MAX_SCREENS}; thiếu thì coi là một màn {@code Screen1}), {@code components} là danh sách phẳng, thứ tự là thứ tự hiện, mỗi thành phần có {@code screen}, thiếu thì là {@code Screen1}; tên thành phần là duy nhất trên cả dự án, kể cả so với tên màn hình)
  * và {@code blocks} (danh sách khối cấp cao: {@code declare} biến toàn cục và {@code event} trình xử lý sự kiện, mỗi cái có cây lệnh). Mọi thứ nằm trong danh sách cho phép: loại
  * thành phần, thuộc tính (kiểu và khoảng giá trị), sự kiện, phương thức, loại khối. KHÔNG có khối gọi mạng hay chạy mã (bộ chạy ở web không dùng {@code eval}). Kết quả là bản dựng LẠI
  * từ các trường đã kiểm (không giữ trường lạ), nên cỡ lưu trữ bị chặn thật. Hàm thuần, tất định, không đụng DB: dùng chung cho nội dung bài (dự án mẫu), lúc nộp và lúc tự lưu.
@@ -28,6 +28,8 @@ public final class AppProjects {
 
     public static final int MAX_BYTES = 200_000;
     public static final int MAX_COMPONENTS = 100;
+    /** Số màn hình tối đa (Nhóm 10, A1): {@code Screen1} đến {@code Screen9}, tối đa 5 cái. */
+    public static final int MAX_SCREENS = 5;
     public static final int MAX_BLOCKS = 500;
     public static final int MAX_DEPTH = 24;
     static final int MAX_TEXT = 500;
@@ -45,6 +47,8 @@ public final class AppProjects {
 
     private static final JsonNodeFactory F = JsonNodeFactory.instance;
     private static final Pattern ID = Pattern.compile("[A-Za-z][A-Za-z0-9]{0,24}");
+    /** Tên màn hình. Thành phần chỉ không được trùng tên một màn hình ĐANG có (dự án cũ có thể đã có thành phần tên {@code Screen2}; web thêm màn mới thì tránh tên đã dùng). */
+    private static final Pattern SCREEN_ID = Pattern.compile("Screen[1-9]");
     private static final Pattern VAR = Pattern.compile("[A-Za-z_][A-Za-z0-9_]{0,24}");
     private static final Pattern COLOR = Pattern.compile("#[0-9a-fA-F]{6}");
     private static final Pattern UUID_PATTERN = Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
@@ -118,6 +122,8 @@ public final class AppProjects {
         /** id thành phần sang loại; {@code Screen1} luôn có. */
         final Map<String, String> types = new HashMap<>();
         final Set<String> events = new LinkedHashSet<>();
+        /** Tên các màn hình theo thứ tự khai. */
+        final Set<String> screens = new LinkedHashSet<>();
         final Set<String> variables = new HashSet<>();
         int blockCount;
 
@@ -137,15 +143,17 @@ public final class AppProjects {
         if (list.size() > MAX_COMPONENTS) {
             throw new Invalid("dự án có quá " + MAX_COMPONENTS + " thành phần");
         }
+        ArrayNode outScreens = checkScreens(design.get("screens"), ctx);
         ArrayNode out = F.arrayNode();
-        Set<String> containers = new HashSet<>();
+        // id khối xếp sang màn hình của nó: thành phần con phải cùng màn với khối chứa.
+        Map<String, String> containers = new HashMap<>();
         for (JsonNode node : list) {
             if (!node.isObject()) {
                 throw new Invalid("thành phần sai định dạng");
             }
             String id = str(node, "id");
             String type = str(node, "type");
-            if (id == null || !ID.matcher(id).matches() || id.equals(SCREEN)) {
+            if (id == null || !ID.matcher(id).matches()) {
                 throw new Invalid("tên thành phần không hợp lệ (chữ và số, bắt đầu bằng chữ, tối đa 25 ký tự): " + (id == null ? "?" : id));
             }
             if (type == null || !TYPES.contains(type)) {
@@ -154,10 +162,17 @@ public final class AppProjects {
             if (ctx.types.containsKey(id)) {
                 throw new Invalid("hai thành phần trùng tên: " + id);
             }
+            String screen = node.get("screen") == null || node.get("screen").isNull() ? SCREEN : str(node, "screen");
+            if (screen == null || !ctx.screens.contains(screen)) {
+                throw new Invalid("thành phần " + id + " ở màn hình không có: " + screen);
+            }
             JsonNode parentNode = node.get("parent");
             String parent = parentNode == null || parentNode.isNull() ? null : parentNode.isTextual() ? parentNode.asText() : "";
-            if (parent != null && !containers.contains(parent)) {
+            if (parent != null && !containers.containsKey(parent)) {
                 throw new Invalid("thành phần " + id + " phải nằm trong một khối xếp ngang hay dọc đã khai trước nó");
+            }
+            if (parent != null && !screen.equals(containers.get(parent))) {
+                throw new Invalid("thành phần " + id + " phải ở cùng màn hình với khối xếp chứa nó");
             }
             if (parent != null && HIDDEN.contains(type)) {
                 throw new Invalid("thành phần ẩn " + id + " không đặt trong khối xếp được");
@@ -166,6 +181,7 @@ public final class AppProjects {
             ObjectNode canonical = out.addObject();
             canonical.put("id", id);
             canonical.put("type", type);
+            canonical.put("screen", screen);
             if (parent == null) {
                 canonical.putNull("parent");
             } else {
@@ -174,13 +190,42 @@ public final class AppProjects {
             canonical.set("props", props);
             ctx.types.put(id, type);
             if (CONTAINERS.contains(type)) {
-                containers.add(id);
+                containers.put(id, screen);
             }
         }
-        ctx.types.put(SCREEN, "Screen");
         ObjectNode result = F.objectNode();
+        result.set("screens", outScreens);
         result.set("components", out);
         return result;
+    }
+
+    /** Danh sách màn hình: thiếu thì một màn {@code Screen1}; {@code Screen1} luôn đứng đầu; tên duy nhất. Mỗi màn là một "thành phần" loại {@code Screen} để khối nhắc tới được. */
+    private static ArrayNode checkScreens(JsonNode screens, Context ctx) throws Invalid {
+        ArrayNode out = F.arrayNode();
+        if (screens == null || screens.isNull()) {
+            ctx.screens.add(SCREEN);
+        } else {
+            if (!screens.isArray() || screens.isEmpty() || screens.size() > MAX_SCREENS) {
+                throw new Invalid("design.screens phải là danh sách từ 1 đến " + MAX_SCREENS + " màn hình");
+            }
+            for (JsonNode node : screens) {
+                String name = node.isTextual() ? node.asText() : null;
+                if (name == null || !SCREEN_ID.matcher(name).matches()) {
+                    throw new Invalid("tên màn hình không hợp lệ (Screen1 đến Screen9): " + (name == null ? "?" : name));
+                }
+                if (!ctx.screens.add(name)) {
+                    throw new Invalid("hai màn hình trùng tên: " + name);
+                }
+            }
+            if (!SCREEN.equals(screens.get(0).asText())) {
+                throw new Invalid("màn hình đầu tiên phải là " + SCREEN);
+            }
+        }
+        for (String name : ctx.screens) {
+            out.add(name);
+            ctx.types.put(name, "Screen");
+        }
+        return out;
     }
 
     private static ObjectNode checkProps(String id, String type, JsonNode props, Context ctx) throws Invalid {
@@ -354,6 +399,15 @@ public final class AppProjects {
                     String name = variable(node, ctx);
                     stmt.put("name", name);
                     stmt.set("item", expr(node.get("item"), ctx, depth + 1));
+                }
+                case "open_screen" -> {
+                    String screen = str(node, "screen");
+                    if (screen == null || !ctx.screens.contains(screen)) {
+                        throw new Invalid("màn hình không có: " + screen);
+                    }
+                    stmt.put("screen", screen);
+                }
+                case "close_screen" -> {
                 }
                 default -> throw new Invalid("loại lệnh không có: " + type);
             }

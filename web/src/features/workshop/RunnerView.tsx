@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { Asset } from './Designer';
 import { AppRuntime } from './interpreter';
-import type { Project } from './model';
+import { screenDesign, screenOf, type Project } from './model';
 import { ScreenPreview } from './ScreenPreview';
 
 /**
@@ -58,7 +58,12 @@ export function RunnerView({ project, assets, restartKey = 0 }: { project: Proje
     const clock = window.setInterval(() => {
       const now = Date.now();
       for (const component of project.design.components) {
+        // Hẹn giờ chỉ chạy khi màn hình của nó đang hiện (như App Inventor: mỗi màn có thành phần riêng).
         if (component.type !== 'Timer') continue;
+        if (screenOf(component) !== instance.screen) {
+          last.delete(component.id); // màn khác đang hiện: quay lại thì đếm lại từ đầu, không tick bù ngay
+          continue;
+        }
         if (instance.get(component.id, 'Enabled') !== true) {
           last.delete(component.id);
           continue;
@@ -80,7 +85,7 @@ export function RunnerView({ project, assets, restartKey = 0 }: { project: Proje
       const strength = Math.hypot(a.x ?? 0, a.y ?? 0, a.z ?? 0);
       if (strength > 24 && Date.now() - cooldown > 1000) {
         cooldown = Date.now();
-        for (const component of project.design.components) if (component.type === 'ShakeSensor' && instance.get(component.id, 'Enabled') === true) instance.fire(component.id, 'Shaking');
+        for (const component of project.design.components) if (component.type === 'ShakeSensor' && screenOf(component) === instance.screen && instance.get(component.id, 'Enabled') === true) instance.fire(component.id, 'Shaking');
       }
     };
     window.addEventListener('devicemotion', onMotion);
@@ -116,7 +121,8 @@ export function RunnerView({ project, assets, restartKey = 0 }: { project: Proje
         </p>
       ) : null}
       <ScreenPreview
-        design={project.design}
+        design={screenDesign(project.design, current?.screen ?? 'Screen1')}
+        screen={current?.screen}
         propsOf={(component) => current?.props.get(component.id) ?? component.props}
         assets={urls}
         onClick={(id) => current?.fire(id, 'Click')}
@@ -127,7 +133,7 @@ export function RunnerView({ project, assets, restartKey = 0 }: { project: Proje
           {t('restart')}
         </button>
         {hasShake ? (
-          <button type="button" onClick={() => project.design.components.filter((c) => c.type === 'ShakeSensor' && current?.get(c.id, 'Enabled') === true).forEach((c) => current?.fire(c.id, 'Shaking'))} className="min-h-10 rounded-lg border border-control bg-surface px-3 text-sm font-medium hover:bg-raised">
+          <button type="button" onClick={() => project.design.components.filter((c) => c.type === 'ShakeSensor' && screenOf(c) === current?.screen && current?.get(c.id, 'Enabled') === true).forEach((c) => current?.fire(c.id, 'Shaking'))} className="min-h-10 rounded-lg border border-control bg-surface px-3 text-sm font-medium hover:bg-raised">
             {t('shakeTest')}
           </button>
         ) : null}

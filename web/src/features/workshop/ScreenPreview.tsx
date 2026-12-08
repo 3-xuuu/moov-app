@@ -1,17 +1,19 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { COMPONENT_DEFS, childrenOf, type Component, type Design, type PropValue } from './model';
+import { COMPONENT_DEFS, SCREEN, childrenOf, type Component, type Design, type PropValue } from './model';
 
 export type PropsOf = (component: Component) => Record<string, PropValue>;
 
 /**
- * Màn hình `Screen1` trong khung điện thoại (Figma V2-16): vẽ cây thành phần của `design`. Ở Studio và màn thiết kế: bấm để chọn thành phần (`onSelect`). Khi chạy:
+ * Một màn hình (`Screen1`...) trong khung điện thoại (Figma V2-16): vẽ cây thành phần của `design` (đã lọc theo màn). Ở Studio và màn thiết kế: bấm để chọn thành phần (`onSelect`). Khi chạy:
  * bấm nút gọi `onClick`, gõ vào ô nhập gọi `onType`. Thuộc tính lấy qua `propsOf` (lúc chạy là trạng thái hiện tại của bộ chạy, lúc thiết kế là giá trị đã đặt). Thành phần ẩn
  * (âm thanh, hẹn giờ, cảm biến lắc) hiện thành các thẻ nhỏ bên dưới màn hình. Ảnh chỉ lấy từ `assets` (media của bài), không bao giờ từ chữ em gõ.
  */
-export function ScreenPreview({ design, propsOf, assets, selected, onSelect, onClick, onType }: {
+export function ScreenPreview({ design, screen = SCREEN, propsOf, assets, selected, onSelect, onClick, onType }: {
+  /** Thiết kế ĐÃ lọc theo một màn hình (`screenDesign`); `screen` là tên màn đó, chỉ để đọc cho trình đọc màn hình. */
   design: Design;
+  screen?: string;
   propsOf: PropsOf;
   assets: Record<string, string>;
   selected?: string | null;
@@ -89,7 +91,7 @@ export function ScreenPreview({ design, propsOf, assets, selected, onSelect, onC
   return (
     <div className="mx-auto w-full max-w-[320px]">
       <div className="rounded-[28px] border-[6px] border-ink bg-surface p-2 shadow-sm">
-        <div className="flex min-h-[420px] flex-col items-start gap-3 overflow-auto rounded-[20px] bg-white p-3" role="group" aria-label={t('screen')}>
+        <div className="flex min-h-[420px] flex-col items-start gap-3 overflow-auto rounded-[20px] bg-white p-3" role="group" aria-label={t('screen', { name: screen })}>
           {childrenOf(design, null).filter((component) => !COMPONENT_DEFS[component.type].hidden).map(node)}
         </div>
       </div>
