@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- Trang cha mẫu để thử: giữ trạng thái và đóng vai trang Moov (giao thức ở moov-jr-loader.js). -->
+<meta charset="utf-8">
+<body style="margin:0">
+<iframe id="f" sandbox="allow-scripts" src="home.html" style="border:0;width:1024px;height:768px"></iframe>
+<script>
+  var state = null, gen = 0, f = document.getElementById('f');
+  window.saves = 0;
+  // Mỗi lần iframe nạp (kể cả chuyển trang bên trong) là một phiên mới; chỉ phiên hiện tại được ghi.
+  addEventListener('message', function (e) {
+    if (e.source !== f.contentWindow || !e.data) return;
+    if (e.data.type === 'jr-ready') { gen++; f.contentWindow.postMessage({ type: 'jr-init', gen: gen, state: state }, '*'); }
+    else if (e.data.type === 'jr-save' && e.data.gen === gen) { state = e.data.state; window.saves++; }
+  });
+</script>
