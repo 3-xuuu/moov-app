@@ -66,7 +66,11 @@
         return name;
     }
 
-    // ---- SQL tối thiểu: chỉ đúng các dạng câu ScratchJr dùng ----
+    // ---- SQL tối thiểu: chỉ đúng các dạng câu ScratchJr dùng; dạng lạ là lỗi, không đoán ----
+    function val(v) { return v === null || v === undefined ? null : String(v); }
+    function need(values, n, stmt) {
+        if (values.length < n) throw new Error('missing bind values (' + values.length + '/' + n + '): ' + stmt);
+    }
     function parseCond(cond, values) {
         // 'a = ? AND b != ? AND c IS NULL', tách theo AND
         var vi = 0;
@@ -74,12 +78,16 @@
             var m = /^\s*(\w+)\s*(=|!=|IS)\s*(\?|NULL)\s*$/i.exec(part);
             if (!m) throw new Error('unsupported condition: ' + part);
             var col = m[1].toLowerCase(), op = m[2].toUpperCase();
-            if (m[3] === 'NULL') {
+            if (m[3].toUpperCase() === 'NULL') {
+                if (op !== 'IS') throw new Error('unsupported condition: ' + part);
                 return function (r) { return r[col] === null || r[col] === undefined; };
             }
-            var val = String(values[vi++]);
-            if (op === '!=') return function (r) { return String(r[col]) !== val; };
-            return function (r) { return r[col] !== null && r[col] !== undefined && String(r[col]) === val; };
+            if (vi >= values.length) throw new Error('missing bind value for: ' + part);
+            var want = val(values[vi++]);
+            if (op === 'IS') throw new Error('unsupported condition: ' + part);
+            // so sánh kiểu SQL: NULL không bằng và không khác gì cả
+            if (op === '!=') return function (r) { return r[col] != null && want !== null && String(r[col]) !== want; };
+            return function (r) { return r[col] != null && want !== null && String(r[col]) === want; };
         });
         return function (r) { return tests.every(function (t) { return t(r); }); };
     }
@@ -111,7 +119,13 @@
             var cols = m[2].split(',').map(function (s) { return s.trim().toLowerCase(); });
             var row = {};
             COLS[t].forEach(function (c) { row[c] = null; });
-            cols.forEach(function (c) { row[c] = String(values[vi++]); });
+            if (!/^\s*\?(\s*,\s*\?)*\s*$/.test(m[3])) throw new Error('insert: only ? placeholders allowed: ' + stmt);
+            if (m[3].split(',').length !== cols.length) throw new Error('insert: column/value count mismatch: ' + stmt);
+            need(values, cols.length, stmt);
+            cols.forEach(function (c) {
+                if (COLS[t].indexOf(c) < 0) throw new Error('no such column: ' + c);
+                row[c] = val(values[vi++]);
+            });
             row.id = ++state.seq[t];
             row.ctime = row.ctime || new Date().toISOString().replace('T', ' ').slice(0, 19);
             if (t === 'projects') row.isgift = row.isgift || '0';
@@ -120,14 +134,21 @@
         }
         if ((m = /^\s*update\s+(\w+)\s+set\s+(.+?)\s+where\s+id\s*=\s*(\S+)\s*$/i.exec(stmt))) {
             t = table(m[1]);
-            var sets = m[2].split(',').map(function (s) { return s.trim().replace(/\s*=\s*\?$/, '').toLowerCase(); });
+            var sets = m[2].split(',').map(function (s) {
+                var sm = /^\s*(\w+)\s*=\s*\?\s*$/.exec(s);
+                if (!sm || COLS[t].indexOf(sm[1].toLowerCase()) < 0) throw new Error('unsupported assignment: ' + s);
+                return sm[1].toLowerCase();
+            });
+            if (!/^(\?|\d+)$/.test(m[3])) throw new Error('update: unsupported id: ' + m[3]);
+            need(values, sets.length + (m[3] === '?' ? 1 : 0), stmt);
             var id = m[3] === '?' ? values[sets.length] : m[3];
             var target = state.tables[t].filter(function (r) { return String(r.id) === String(id); })[0];
-            if (target) sets.forEach(function (c) { target[c] = String(values[vi++]); });
+            if (target) sets.forEach(function (c) { target[c] = val(values[vi++]); });
             return String(target ? target.id : 0);
         }
         if ((m = /^\s*delete\s+from\s+(\w+)\s+where\s+id\s*=\s*\?\s*$/i.exec(stmt))) {
             t = table(m[1]);
+            need(values, 1, stmt);
             state.tables[t] = state.tables[t].filter(function (r) { return String(r.id) !== String(values[0]); });
             return '0';
         }

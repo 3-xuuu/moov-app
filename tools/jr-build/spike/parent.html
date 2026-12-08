@@ -4,12 +4,12 @@
 <body style="margin:0">
 <iframe id="f" sandbox="allow-scripts" src="home.html" style="border:0;width:1024px;height:768px"></iframe>
 <script>
-  var state = null, gen = 0, f = document.getElementById('f');
+  var state = null, current = null, f = document.getElementById('f');
   window.saves = 0;
-  // Mỗi lần iframe nạp (kể cả chuyển trang bên trong) là một phiên mới; chỉ phiên hiện tại được ghi.
+  // Mỗi lần iframe nạp (kể cả chuyển trang bên trong) tự sinh sid mới; cha chỉ nhận ghi từ sid mới nhất.
   addEventListener('message', function (e) {
     if (e.source !== f.contentWindow || !e.data) return;
-    if (e.data.type === 'jr-ready') { gen++; f.contentWindow.postMessage({ type: 'jr-init', gen: gen, state: state }, '*'); }
-    else if (e.data.type === 'jr-save' && e.data.gen === gen) { state = e.data.state; window.saves++; }
+    if (e.data.type === 'jr-ready' && typeof e.data.sid === 'string') { current = e.data.sid; f.contentWindow.postMessage({ type: 'jr-init', sid: current, state: state }, '*'); }
+    else if (e.data.type === 'jr-save' && e.data.sid === current) { state = e.data.state; window.saves++; }
   });
 </script>
