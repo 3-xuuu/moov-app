@@ -58,8 +58,11 @@ public final class AppProjects {
 
     /** Loại thành phần của màn hình. {@code CONTAINERS} chứa được thành phần khác; {@code HIDDEN} không hiện trên màn hình (chỉ ở gốc). */
     public static final Set<String> TYPES = Set.of("Button", "Label", "Image", "TextBox", "HorizontalArrangement", "VerticalArrangement", "Sound", "Timer", "ShakeSensor",
-            "Slider", "CheckBox", "Notifier", "TextToSpeech", "TinyDB");
+            "Slider", "CheckBox", "Notifier", "TextToSpeech", "TinyDB", "Canvas", "ImageSprite", "Ball");
     static final Set<String> CONTAINERS = Set.of("HorizontalArrangement", "VerticalArrangement");
+    /** Nhân vật trên khung vẽ: CHỈ nằm trong một {@code Canvas} (và {@code Canvas} chỉ chứa chúng), toạ độ tính trong khung đó. */
+    static final Set<String> SPRITES = Set.of("ImageSprite", "Ball");
+    static final int MAX_SPRITES_PER_CANVAS = 20;
     static final Set<String> HIDDEN = Set.of("Sound", "Timer", "ShakeSensor", "Notifier", "TextToSpeech", "TinyDB");
 
     private enum Kind {TEXT, HINT, BOOL, INT, COLOR, IMAGE, AUDIO}
@@ -87,19 +90,47 @@ public final class AppProjects {
             // Thành phần ẩn không có thuộc tính để chỉnh. Notifier.Choice chỉ có khi chạy (đọc trong AfterChoosing), không lưu trong thiết kế.
             Map.entry("Notifier", Map.of("Choice", new Prop(Kind.TEXT, 0, MAX_TEXT, false))),
             Map.entry("TextToSpeech", Map.<String, Prop>of()),
-            Map.entry("TinyDB", Map.<String, Prop>of()));
+            Map.entry("TinyDB", Map.<String, Prop>of()),
+            // Canvas (A4): kích thước đặt lúc thiết kế (vừa khung điện thoại); toạ độ chạm chỉ có khi chạy.
+            Map.entry("Canvas", Map.of("Width", new Prop(Kind.INT, 100, 300, false), "Height", new Prop(Kind.INT, 100, 400, false), "BackgroundColor", new Prop(Kind.COLOR, 0, 0, true),
+                    "PaintColor", new Prop(Kind.COLOR, 0, 0, true), "LineWidth", new Prop(Kind.INT, 1, 20, true), "TouchedX", new Prop(Kind.INT, -1000, 1000, false),
+                    "TouchedY", new Prop(Kind.INT, -1000, 1000, false))),
+            Map.entry("ImageSprite", spriteProps(Map.of("Picture", new Prop(Kind.IMAGE, 0, 0, true), "Width", new Prop(Kind.INT, 10, 200, false), "Height", new Prop(Kind.INT, 10, 200, false)))),
+            Map.entry("Ball", spriteProps(Map.of("PaintColor", new Prop(Kind.COLOR, 0, 0, true), "Radius", new Prop(Kind.INT, 2, 60, false)))));
+
+    /** Thuộc tính chung của nhân vật (vị trí tính từ góc trên trái trong khung, tốc độ điểm ảnh mỗi giây, hướng độ: 0 sang phải, 90 lên), cộng phần riêng của từng loại. */
+    private static Map<String, Prop> spriteProps(Map<String, Prop> own) {
+        Map<String, Prop> all = new HashMap<>(own);
+        all.put("X", new Prop(Kind.INT, 0, 300, true));
+        all.put("Y", new Prop(Kind.INT, 0, 400, true));
+        all.put("Speed", new Prop(Kind.INT, 0, 400, true));
+        all.put("Heading", new Prop(Kind.INT, 0, 359, true));
+        all.put("Visible", new Prop(Kind.BOOL, 0, 0, true));
+        all.put("Enabled", new Prop(Kind.BOOL, 0, 0, true));
+        // Chỉ có khi chạy: nơi kéo, cạnh vừa chạm và nhân vật vừa va (đọc trong trình xử lý sự kiện).
+        all.put("DragX", new Prop(Kind.INT, -1000, 1000, false));
+        all.put("DragY", new Prop(Kind.INT, -1000, 1000, false));
+        all.put("Edge", new Prop(Kind.TEXT, 0, 10, false));
+        all.put("Other", new Prop(Kind.TEXT, 0, 25, false));
+        return Map.copyOf(all);
+    }
 
     /** Thuộc tính chỉ có khi chạy (khối đọc được): không được lưu trong thiết kế, nếu không chữ trong đó lọt qua phép quét liên hệ (`AppTexts` chỉ quét `Text`, `Hint`). */
-    private static final Set<String> RUNTIME_ONLY = Set.of("Notifier.Choice");
+    private static final Set<String> RUNTIME_ONLY = Set.of("Notifier.Choice", "Canvas.TouchedX", "Canvas.TouchedY", "ImageSprite.DragX", "ImageSprite.DragY", "ImageSprite.Edge", "ImageSprite.Other",
+            "Ball.DragX", "Ball.DragY", "Ball.Edge", "Ball.Other");
 
     /** Sự kiện của từng loại thành phần ({@code Screen} là màn hình {@code Screen1}). */
-    static final Map<String, Set<String>> EVENTS = Map.of("Button", Set.of("Click"), "Timer", Set.of("Tick"), "ShakeSensor", Set.of("Shaking"), "Screen", Set.of("Initialize"),
-            "TextBox", Set.of("TextChanged"), "Slider", Set.of("ValueChanged"), "CheckBox", Set.of("Changed"), "Notifier", Set.of("AfterChoosing"));
+    static final Map<String, Set<String>> EVENTS = Map.ofEntries(Map.entry("Button", Set.of("Click")), Map.entry("Timer", Set.of("Tick")), Map.entry("ShakeSensor", Set.of("Shaking")),
+            Map.entry("Screen", Set.of("Initialize")), Map.entry("TextBox", Set.of("TextChanged")), Map.entry("Slider", Set.of("ValueChanged")), Map.entry("CheckBox", Set.of("Changed")),
+            Map.entry("Notifier", Set.of("AfterChoosing")), Map.entry("Canvas", Set.of("Touched", "Dragged")),
+            Map.entry("ImageSprite", Set.of("Touched", "Dragged", "CollidedWith", "EdgeReached")), Map.entry("Ball", Set.of("Touched", "Dragged", "CollidedWith", "EdgeReached")));
     /** Phương thức của từng loại thành phần, kèm SỐ ĐỐI SỐ (đúng số này, không hơn không kém). */
     static final Map<String, Map<String, Integer>> METHODS = Map.of("Sound", Map.of("Play", 0, "Stop", 0),
             "Notifier", Map.of("ShowAlert", 1, "ShowChooseDialog", 3), "TextToSpeech", Map.of("Speak", 1, "Stop", 0),
             // TinyDB: lưu khoá-giá trị ở máy em (localStorage). Đọc bằng khối giá trị `db_get`, không phải phương thức.
-            "TinyDB", Map.of("StoreValue", 2, "ClearTag", 1, "ClearAll", 0));
+            "TinyDB", Map.of("StoreValue", 2, "ClearTag", 1, "ClearAll", 0),
+            // Canvas vẽ lên khung; nhân vật dời tới (x, y) hay bật lại khi chạm cạnh (tên cạnh: left, right, top, bottom).
+            "Canvas", Map.of("Clear", 0, "DrawPoint", 2, "DrawLine", 4, "DrawCircle", 3), "ImageSprite", Map.of("MoveTo", 2, "Bounce", 1), "Ball", Map.of("MoveTo", 2, "Bounce", 1));
     static final String SCREEN = "Screen1";
 
     private static final Set<String> MATH = Set.of("+", "-", "*", "/", "%");
@@ -169,6 +200,7 @@ public final class AppProjects {
         ArrayNode out = F.arrayNode();
         // id khối xếp sang màn hình của nó: thành phần con phải cùng màn với khối chứa.
         Map<String, String> containers = new HashMap<>();
+        Map<String, Integer> spriteCounts = new HashMap<>();
         for (JsonNode node : list) {
             if (!node.isObject()) {
                 throw new Invalid("thành phần sai định dạng");
@@ -190,8 +222,11 @@ public final class AppProjects {
             }
             JsonNode parentNode = node.get("parent");
             String parent = parentNode == null || parentNode.isNull() ? null : parentNode.isTextual() ? parentNode.asText() : "";
+            if (SPRITES.contains(type) != (parent != null && "Canvas".equals(ctx.types.get(parent)))) {
+                throw new Invalid(SPRITES.contains(type) ? "nhân vật " + id + " phải nằm trong một Canvas đã khai trước nó" : "Canvas chỉ chứa ImageSprite và Ball, không chứa " + id);
+            }
             if (parent != null && !containers.containsKey(parent)) {
-                throw new Invalid("thành phần " + id + " phải nằm trong một khối xếp ngang hay dọc đã khai trước nó");
+                throw new Invalid("thành phần " + id + " phải nằm trong một khối xếp ngang hay dọc (hay một Canvas, nếu là nhân vật) đã khai trước nó");
             }
             if (parent != null && !screen.equals(containers.get(parent))) {
                 throw new Invalid("thành phần " + id + " phải ở cùng màn hình với khối xếp chứa nó");
@@ -211,8 +246,11 @@ public final class AppProjects {
             }
             canonical.set("props", props);
             ctx.types.put(id, type);
-            if (CONTAINERS.contains(type)) {
+            if (CONTAINERS.contains(type) || "Canvas".equals(type)) {
                 containers.put(id, screen);
+            }
+            if (SPRITES.contains(type) && spriteCounts.merge(parent, 1, Integer::sum) > MAX_SPRITES_PER_CANVAS) {
+                throw new Invalid("một Canvas chứa tối đa " + MAX_SPRITES_PER_CANVAS + " nhân vật");
             }
         }
         ObjectNode result = F.objectNode();

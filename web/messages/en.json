@@ -698,7 +698,10 @@
           "CheckBox": "Checkbox",
           "Notifier": "Notifier",
           "TextToSpeech": "Text to speech",
-          "TinyDB": "Saved data"
+          "TinyDB": "Saved data",
+          "Canvas": "Canvas",
+          "ImageSprite": "Picture sprite",
+          "Ball": "Ball"
         },
         "prop": {
           "Text": "Text",
@@ -716,9 +719,24 @@
           "Max": "Maximum",
           "Value": "Value",
           "Checked": "Checked",
-          "Choice": "Choice"
+          "Choice": "Choice",
+          "PaintColor": "Paint color",
+          "LineWidth": "Line width",
+          "TouchedX": "Touched X",
+          "TouchedY": "Touched Y",
+          "X": "Position X",
+          "Y": "Position Y",
+          "Speed": "Speed (px/sec)",
+          "Heading": "Heading (degrees)",
+          "Visible": "Visible",
+          "DragX": "Drag X",
+          "DragY": "Drag Y",
+          "Edge": "Edge",
+          "Other": "Other sprite",
+          "Radius": "Radius"
         },
         "restart": "Run again",
+        "canvas": "Canvas {name}",
         "dialogOption": "Option {n}",
         "shakeTest": "Test shake",
         "enableMotion": "Turn on shake sensor",
@@ -3934,7 +3952,10 @@
           "CheckBox": "Checkbox",
           "Notifier": "Notifier",
           "TextToSpeech": "Text to speech",
-          "TinyDB": "Saved data"
+          "TinyDB": "Saved data",
+          "Canvas": "Canvas",
+          "ImageSprite": "Picture sprite",
+          "Ball": "Ball"
         },
         "assetsTitle": "Images and sounds of the activity",
         "assetsHint": "Students can only pick these media for Image and Sound in their app; they cannot upload files.",

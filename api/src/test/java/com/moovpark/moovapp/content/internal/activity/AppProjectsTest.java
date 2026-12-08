@@ -169,6 +169,46 @@ class AppProjectsTest {
         assertInvalid("{\"components\":[{\"id\":\"R1\",\"type\":\"VerticalArrangement\"},{\"id\":\"DB1\",\"type\":\"TinyDB\",\"parent\":\"R1\"}]}", "[]", "thành phần ẩn");
     }
 
+    private static final String GAME_DESIGN = "{\"components\":[{\"id\":\"Label1\",\"type\":\"Label\"},{\"id\":\"Canvas1\",\"type\":\"Canvas\",\"props\":{\"Width\":280,\"Height\":300,\"BackgroundColor\":\"#ffffff\"}},"
+            + "{\"id\":\"Ball1\",\"type\":\"Ball\",\"parent\":\"Canvas1\",\"props\":{\"X\":10,\"Y\":20,\"Speed\":120,\"Heading\":45,\"Radius\":10}},"
+            + "{\"id\":\"Sprite1\",\"type\":\"ImageSprite\",\"parent\":\"Canvas1\"}]}";
+
+    @Test
+    void canvasAndSpritesAreCheckedWithEventsMethodsAndHierarchy() throws Exception {
+        String blocks = "[" + event("Canvas1", "Touched", "{\"type\":\"call\",\"component\":\"Canvas1\",\"method\":\"DrawCircle\",\"args\":[{\"type\":\"get_prop\",\"component\":\"Canvas1\",\"prop\":\"TouchedX\"},"
+                + "{\"type\":\"get_prop\",\"component\":\"Canvas1\",\"prop\":\"TouchedY\"},{\"type\":\"num\",\"value\":5}]},{\"type\":\"call\",\"component\":\"Canvas1\",\"method\":\"DrawLine\",\"args\":[NUM,NUM,NUM,NUM]},"
+                + "{\"type\":\"call\",\"component\":\"Canvas1\",\"method\":\"Clear\"}") + ","
+                + event("Ball1", "EdgeReached", "{\"type\":\"call\",\"component\":\"Ball1\",\"method\":\"Bounce\",\"args\":[{\"type\":\"get_prop\",\"component\":\"Ball1\",\"prop\":\"Edge\"}]}") + ","
+                + event("Ball1", "CollidedWith", "{\"type\":\"set_prop\",\"component\":\"Label1\",\"prop\":\"Text\",\"value\":{\"type\":\"get_prop\",\"component\":\"Ball1\",\"prop\":\"Other\"}}") + ","
+                + event("Sprite1", "Dragged", "{\"type\":\"call\",\"component\":\"Sprite1\",\"method\":\"MoveTo\",\"args\":[{\"type\":\"get_prop\",\"component\":\"Sprite1\",\"prop\":\"DragX\"},{\"type\":\"num\",\"value\":0}]}") + "]";
+        AppProjects.Checked project = check(GAME_DESIGN, blocks.replace("NUM", "{\"type\":\"num\",\"value\":1}"));
+        assertThat(project.componentTypes()).contains("Canvas", "Ball", "ImageSprite");
+        assertThat(project.events()).contains("Canvas.Touched", "Ball.EdgeReached", "Ball.CollidedWith", "ImageSprite.Dragged");
+        // Hierarchy: nhân vật chỉ trong Canvas, Canvas chỉ chứa nhân vật.
+        assertInvalid("{\"components\":[{\"id\":\"Ball1\",\"type\":\"Ball\"}]}", "[]", "phải nằm trong một Canvas");
+        assertInvalid("{\"components\":[{\"id\":\"R1\",\"type\":\"VerticalArrangement\"},{\"id\":\"Ball1\",\"type\":\"Ball\",\"parent\":\"R1\"}]}", "[]", "phải nằm trong một Canvas");
+        assertInvalid("{\"components\":[{\"id\":\"C1\",\"type\":\"Canvas\"},{\"id\":\"Label1\",\"type\":\"Label\",\"parent\":\"C1\"}]}", "[]", "Canvas chỉ chứa");
+        assertInvalid("{\"components\":[{\"id\":\"C1\",\"type\":\"Canvas\"},{\"id\":\"C2\",\"type\":\"Canvas\",\"parent\":\"C1\"}]}", "[]", "Canvas chỉ chứa");
+        // Canvas nằm được trong khối xếp; nhân vật phải cùng màn với Canvas của nó.
+        check("{\"components\":[{\"id\":\"R1\",\"type\":\"VerticalArrangement\"},{\"id\":\"C1\",\"type\":\"Canvas\",\"parent\":\"R1\"},{\"id\":\"B1\",\"type\":\"Ball\",\"parent\":\"C1\"}]}", "[]");
+        // Phương thức đúng số đối số; thuộc tính chạm và va chỉ có khi chạy; khoảng giá trị.
+        assertInvalid(GAME_DESIGN, "[" + event("Canvas1", "Touched", "{\"type\":\"call\",\"component\":\"Canvas1\",\"method\":\"DrawLine\",\"args\":[{\"type\":\"num\",\"value\":1}]}") + "]", "cần 4 đối số");
+        assertInvalid(GAME_DESIGN, "[" + event("Screen1", "Initialize", "{\"type\":\"set_prop\",\"component\":\"Canvas1\",\"prop\":\"TouchedX\",\"value\":{\"type\":\"num\",\"value\":1}}") + "]", "không đặt được");
+        assertInvalid("{\"components\":[{\"id\":\"C1\",\"type\":\"Canvas\",\"props\":{\"TouchedX\":5}}]}", "[]", "chỉ có khi chạy");
+        assertInvalid("{\"components\":[{\"id\":\"C1\",\"type\":\"Canvas\"},{\"id\":\"B1\",\"type\":\"Ball\",\"parent\":\"C1\",\"props\":{\"Other\":\"x\"}}]}", "[]", "chỉ có khi chạy");
+        assertInvalid("{\"components\":[{\"id\":\"C1\",\"type\":\"Canvas\",\"props\":{\"Width\":900}}]}", "[]", "từ 100");
+        assertInvalid("{\"components\":[{\"id\":\"C1\",\"type\":\"Canvas\"},{\"id\":\"B1\",\"type\":\"Ball\",\"parent\":\"C1\",\"props\":{\"Heading\":400}}]}", "[]", "từ 0 đến 359");
+    }
+
+    @Test
+    void aCanvasHoldsAtMostTwentySprites() {
+        StringBuilder components = new StringBuilder("{\"components\":[{\"id\":\"C1\",\"type\":\"Canvas\"}");
+        for (int i = 1; i <= 21; i++) {
+            components.append(",{\"id\":\"B").append(i).append("\",\"type\":\"Ball\",\"parent\":\"C1\"}");
+        }
+        assertInvalid(components + "]}", "[]", "tối đa 20 nhân vật");
+    }
+
     private static String proc(String name, String params, String body) {
         return "{\"type\":\"proc_def\",\"name\":\"" + name + "\",\"params\":" + params + ",\"body\":[" + body + "]}";
     }

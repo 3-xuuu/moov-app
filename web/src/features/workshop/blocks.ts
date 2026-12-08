@@ -7,7 +7,7 @@ import { COMPONENT_DEFS, MAX_PARAMS, eventTargets, eventsFor, screensOf, typeOf,
  *
  * Danh sách thành phần của thiết kế đổi thì ô chọn (thành phần, sự kiện, thuộc tính, biến) đổi theo: các hàm tạo lựa chọn đọc `design` hiện tại qua {@link setDesign}.
  * Khối cấp cao là `ws_event` (trình xử lý), `ws_declare` (biến toàn cục) và `ws_proc_def` (thủ tục); khối rời khác không chạy và bị đếm là "khối rời".
- * Lệnh gọi phương thức có số ô đối số cố định theo phương thức: `ws_call` (không đối số), `ws_call_1`, `ws_call_2`, `ws_call_3`.
+ * Lệnh gọi phương thức có số ô đối số cố định theo phương thức: `ws_call` (không đối số), `ws_call_1`, `ws_call_2`, `ws_call_3`, `ws_call_4`.
  */
 export type BlockLabels = Record<string, string>;
 
@@ -41,7 +41,7 @@ const screenNames = () => options(screensOf(design));
 const allComponents = () => options(design.components.map((c) => c.id));
 const tinyDbs = () => options(design.components.filter((c) => c.type === 'TinyDB').map((c) => c.id));
 /** Số đối số của các lệnh gọi có khối riêng (mỗi số là một loại khối `ws_call`, `ws_call_<n>`). */
-const CALL_ARITIES = [0, 1, 2, 3];
+const CALL_ARITIES = [0, 1, 2, 3, 4];
 const callType = (arity: number) => (arity === 0 ? 'ws_call' : `ws_call_${arity}`);
 const methodsWithArity = (type: keyof typeof COMPONENT_DEFS, arity: number) => Object.entries(COMPONENT_DEFS[type].methods).filter(([, n]) => n === arity).map(([name]) => name);
 const callComponents = (arity: number) => () => options(design.components.filter((c) => methodsWithArity(c.type, arity).length > 0).map((c) => c.id));
@@ -429,7 +429,8 @@ export function toBlocks(workspace: Blockly.Workspace): BlocksExport {
         case 'ws_call':
         case 'ws_call_1':
         case 'ws_call_2':
-        case 'ws_call_3': {
+        case 'ws_call_3':
+        case 'ws_call_4': {
           const arity = b.type === 'ws_call' ? 0 : Number(b.type.slice('ws_call_'.length));
           const call: Stmt = { type: 'call', component: String(b.getFieldValue('COMPONENT')), method: String(b.getFieldValue('METHOD')) };
           if (arity > 0) call.args = Array.from({ length: arity }, (_, i) => input(b, `A${i}`));

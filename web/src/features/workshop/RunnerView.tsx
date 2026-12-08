@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { Asset } from './Designer';
 import { AppRuntime } from './interpreter';
-import { screenDesign, screenOf, type Project } from './model';
+import { SPRITES, screenDesign, screenOf, type Project } from './model';
 import { ScreenPreview } from './ScreenPreview';
 import { TinyDb, localBackend } from './tinyDb';
 
@@ -109,6 +109,18 @@ export function RunnerView({ project, assets, restartKey = 0, storage }: { proje
       }
     }, 100);
 
+    // Nhân vật trên khung vẽ: di chuyển theo từng khung hình của trình duyệt (chỉ khi dự án có nhân vật).
+    let frame = 0;
+    if (project.design.components.some((component) => SPRITES.includes(component.type))) {
+      let last = performance.now();
+      const tick = (now: number) => {
+        instance.advance(now - last);
+        last = now;
+        frame = window.requestAnimationFrame(tick);
+      };
+      frame = window.requestAnimationFrame(tick);
+    }
+
     // Cảm biến lắc.
     let cooldown = 0;
     const onMotion = (event: DeviceMotionEvent) => {
@@ -127,6 +139,7 @@ export function RunnerView({ project, assets, restartKey = 0, storage }: { proje
     return () => {
       instance.stop();
       window.clearInterval(clock);
+      window.cancelAnimationFrame(frame);
       window.removeEventListener('devicemotion', onMotion);
       for (const element of sounds.values()) element.pause();
       if (typeof window !== 'undefined') window.speechSynthesis?.cancel();
@@ -163,6 +176,8 @@ export function RunnerView({ project, assets, restartKey = 0, storage }: { proje
         onType={(id, text) => current?.typeInto(id, text)}
         onSlide={(id, value) => current?.slide(id, value)}
         onToggle={(id, checked) => current?.toggle(id, checked)}
+        shapesOf={(id) => current?.shapes.get(id) ?? []}
+        onCanvasPointer={(id, kind, x, y) => current?.pointer(id, kind, x, y)}
       />
       {dialog ? (
         <div key={dialog.id} role="alertdialog" aria-modal="false" aria-label={dialog.message} className="mx-auto flex w-full max-w-[320px] flex-col gap-3 rounded-xl border-2 border-ink bg-white p-4 shadow-lg">

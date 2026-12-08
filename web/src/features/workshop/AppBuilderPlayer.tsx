@@ -1,5 +1,6 @@
 'use client';
 
+import { useStudentMe } from '@/features/student/ui/useStudentMe';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -54,6 +55,8 @@ export function rubricProgress(project: Project, rubric: { requiredComponents: s
 export function AppBuilderPlayer({ activity, feedback, onChange, context }: PlayerProps<'APP_BUILDER'>) {
   const t = useTranslations('student.learn.appBuilder');
   const labels = useWorkshopLabels();
+  // Ngăn TinyDB theo CẢ học sinh: máy dùng chung mà phiên hết hạn (không bấm Đăng xuất) thì em sau vẫn không đọc được dữ liệu của em trước.
+  const studentId = useStudentMe().data?.student?.id;
   const done = feedback !== null;
   // `context` là đối tượng mới mỗi lần cha render: chỉ phụ thuộc vào hai id, kẻo mỗi lần render lại tải lại dự án và ghi đè phần em vừa sửa.
   const courseId = context?.courseId;
@@ -302,7 +305,7 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
           />
           </div>
         ) : null}
-        {tab === 'run' ? <RunnerView project={project} assets={activity.assets} storage={online ? `project:${courseId}:${activityId}` : undefined} /> : null}
+        {tab === 'run' ? <RunnerView project={project} assets={activity.assets} storage={online && studentId ? `project:${studentId}:${courseId}:${activityId}` : undefined} /> : null}
       </div>
 
       {online && !done ? (

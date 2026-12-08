@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { canvasSize, spriteSize, type Shape } from './game';
 import { COMPONENT_DEFS, SCREEN, childrenOf, type Component, type Design, type PropValue } from './model';
 
 export type PropsOf = (component: Component) => Record<string, PropValue>;
@@ -10,7 +11,7 @@ export type PropsOf = (component: Component) => Record<string, PropValue>;
  * bấm nút gọi `onClick`, gõ vào ô nhập gọi `onType`. Thuộc tính lấy qua `propsOf` (lúc chạy là trạng thái hiện tại của bộ chạy, lúc thiết kế là giá trị đã đặt). Thành phần ẩn
  * (âm thanh, hẹn giờ, cảm biến lắc) hiện thành các thẻ nhỏ bên dưới màn hình. Ảnh chỉ lấy từ `assets` (media của bài), không bao giờ từ chữ em gõ.
  */
-export function ScreenPreview({ design, screen = SCREEN, propsOf, assets, selected, onSelect, onClick, onType, onSlide, onToggle }: {
+export function ScreenPreview({ design, screen = SCREEN, propsOf, assets, selected, onSelect, onClick, onType, onSlide, onToggle, shapesOf, onCanvasPointer }: {
   /** Thiết kế ĐÃ lọc theo một màn hình (`screenDesign`); `screen` là tên màn đó, chỉ để đọc cho trình đọc màn hình. */
   design: Design;
   screen?: string;
@@ -22,6 +23,10 @@ export function ScreenPreview({ design, screen = SCREEN, propsOf, assets, select
   onType?: (id: string, text: string) => void;
   onSlide?: (id: string, value: number) => void;
   onToggle?: (id: string, checked: boolean) => void;
+  /** Hình đã vẽ lên một Canvas (lúc chạy). */
+  shapesOf?: (canvas: string) => Shape[];
+  /** Chạm, kéo, nhấc tay trên Canvas, toạ độ trong khung (lúc chạy). */
+  onCanvasPointer?: (canvas: string, kind: 'down' | 'move' | 'up', x: number, y: number) => void;
 }) {
   const t = useTranslations('student.learn.appBuilder');
   const hidden = design.components.filter((component) => COMPONENT_DEFS[component.type].hidden);
@@ -104,6 +109,65 @@ export function ScreenPreview({ design, screen = SCREEN, propsOf, assets, select
             <span className="break-words">{String(props.Text ?? '')}</span>
           </label>
         );
+      case 'Canvas': {
+        const { w, h } = canvasSize(props);
+        const point = (event: React.PointerEvent<SVGSVGElement>) => {
+          const rect = event.currentTarget.getBoundingClientRect();
+          return { x: ((event.clientX - rect.left) * w) / Math.max(rect.width, 1), y: ((event.clientY - rect.top) * h) / Math.max(rect.height, 1) };
+        };
+        const pointer = (kind: 'down' | 'move' | 'up') => (event: React.PointerEvent<SVGSVGElement>) => {
+          if (!onCanvasPointer) return;
+          if (kind === 'down') event.currentTarget.setPointerCapture(event.pointerId);
+          const at = point(event);
+          onCanvasPointer(component.id, kind, at.x, at.y);
+        };
+        const live = !!onCanvasPointer;
+        return (
+          <svg
+            key={component.id}
+            role="group"
+            aria-label={t('canvas', { name: component.id })}
+            viewBox={`0 0 ${w} ${h}`}
+            width={w}
+            height={h}
+            onClick={select}
+            onPointerDown={pointer('down')}
+            onPointerMove={pointer('move')}
+            onPointerUp={pointer('up')}
+            onPointerCancel={pointer('up')}
+            style={{ backgroundColor: String(props.BackgroundColor ?? '#ffffff'), maxWidth: '100%', height: 'auto', aspectRatio: `${w} / ${h}`, touchAction: live ? 'none' : undefined }}
+            className={`rounded-lg border-2 border-control ${ring}`}
+          >
+            {(shapesOf?.(component.id) ?? []).map((shape, index) => {
+              const common = { stroke: shape.color, strokeWidth: shape.width, strokeLinecap: 'round' as const, fill: 'none' };
+              if (shape.kind === 'line') return <line key={index} {...common} x1={shape.x1} y1={shape.y1} x2={shape.x2} y2={shape.y2} />;
+              if (shape.kind === 'circle') return <circle key={index} {...common} cx={shape.x} cy={shape.y} r={shape.r} />;
+              return <circle key={index} cx={shape.x} cy={shape.y} r={Math.max(shape.width / 2, 0.5)} fill={shape.color} />;
+            })}
+            {childrenOf(design, component.id).map((sprite) => {
+              const spriteProps = propsOf(sprite);
+              const visible = spriteProps.Visible !== false;
+              // Lúc chạy nhân vật ẩn không vẽ; ở Designer vẫn hiện mờ để em còn chọn và đặt lại.
+              if (!visible && live) return null;
+              const x = Number(spriteProps.X ?? 0);
+              const y = Number(spriteProps.Y ?? 0);
+              const size = spriteSize(sprite.type, spriteProps);
+              const chosen = selected === sprite.id;
+              const pick = onSelect ? (event: React.MouseEvent) => { event.stopPropagation(); onSelect(sprite.id); } : undefined;
+              const opacity = visible ? 1 : 0.35;
+              if (sprite.type === 'Ball') {
+                return <circle key={sprite.id} cx={x + size.w / 2} cy={y + size.h / 2} r={size.w / 2} fill={String(spriteProps.PaintColor ?? '#ef4444')} opacity={opacity} stroke={chosen ? 'var(--color-accent, #2563eb)' : 'none'} strokeWidth={3} onClick={pick} />;
+              }
+              const url = assets[String(spriteProps.Picture ?? '')];
+              return url ? (
+                <image key={sprite.id} href={url} x={x} y={y} width={size.w} height={size.h} opacity={opacity} preserveAspectRatio="xMidYMid meet" onClick={pick} />
+              ) : (
+                <rect key={sprite.id} x={x} y={y} width={size.w} height={size.h} rx={6} fill="#e5e7eb" stroke={chosen ? 'var(--color-accent, #2563eb)' : '#9ca3af'} strokeWidth={chosen ? 3 : 1.5} strokeDasharray="4 3" opacity={opacity} onClick={pick} />
+              );
+            })}
+          </svg>
+        );
+      }
       case 'HorizontalArrangement':
       case 'VerticalArrangement': {
         const children = childrenOf(design, component.id);

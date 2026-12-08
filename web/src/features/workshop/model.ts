@@ -18,7 +18,10 @@ export type ComponentType =
   | 'CheckBox'
   | 'Notifier'
   | 'TextToSpeech'
-  | 'TinyDB';
+  | 'TinyDB'
+  | 'Canvas'
+  | 'ImageSprite'
+  | 'Ball';
 export type PropValue = string | number | boolean;
 export type PropKind = 'text' | 'bool' | 'int' | 'color' | 'image' | 'audio';
 
@@ -30,6 +33,23 @@ export type ComponentDef = { props: PropDef[]; container: boolean; hidden: boole
 
 const prop = (name: string, kind: PropKind, initial: PropValue, writable = true, min?: number, max?: number, runtime?: boolean): PropDef => ({ name, kind, initial, writable, min, max, runtime });
 const NO_METHODS: Record<string, number> = {};
+
+/** Thuộc tính chung của nhân vật: vị trí từ góc trên trái của khung, tốc độ (điểm ảnh mỗi giây), hướng (độ, 0 sang phải, 90 lên). DragX, DragY, Edge, Other chỉ có khi chạy (đọc trong trình xử lý sự kiện). */
+const SPRITE_PROPS: PropDef[] = [
+  prop('X', 'int', 20, true, 0, 300),
+  prop('Y', 'int', 20, true, 0, 400),
+  prop('Speed', 'int', 0, true, 0, 400),
+  prop('Heading', 'int', 0, true, 0, 359),
+  prop('Visible', 'bool', true),
+  prop('Enabled', 'bool', true),
+  prop('DragX', 'int', 0, false, -1000, 1000, true),
+  prop('DragY', 'int', 0, false, -1000, 1000, true),
+  prop('Edge', 'text', '', false, 0, 10, true),
+  prop('Other', 'text', '', false, 0, 25, true),
+];
+const SPRITE_EVENTS = ['Touched', 'Dragged', 'CollidedWith', 'EdgeReached'];
+/** MoveTo(x, y); Bounce(cạnh) bật lại khi chạm cạnh (tên cạnh: left, right, top, bottom). */
+const SPRITE_METHODS: Record<string, number> = { MoveTo: 2, Bounce: 1 };
 
 /** Bảng thành phần, thuộc tính (kiểu, khoảng), sự kiện và phương thức. Trùng `AppProjects.PROPS`, `EVENTS`, `METHODS`. */
 export const COMPONENT_DEFS: Record<ComponentType, ComponentDef> = {
@@ -47,10 +67,17 @@ export const COMPONENT_DEFS: Record<ComponentType, ComponentDef> = {
   CheckBox: { props: [prop('Text', 'text', 'Ô chọn'), prop('Checked', 'bool', false)], container: false, hidden: false, events: ['Changed'], methods: NO_METHODS },
   Notifier: { props: [prop('Choice', 'text', '', false, 0, 500, true)], container: false, hidden: true, events: ['AfterChoosing'], methods: { ShowAlert: 1, ShowChooseDialog: 3 } },
   TextToSpeech: { props: [], container: false, hidden: true, events: [], methods: { Speak: 1, Stop: 0 } },
+  // Canvas (A4): khung vẽ và sân chơi của nhân vật. Kích thước đặt lúc thiết kế; chạm vào khung ghi TouchedX, TouchedY (chỉ khi chạy) rồi gọi Touched (hay Dragged khi kéo).
+  Canvas: { props: [prop('Width', 'int', 280, false, 100, 300), prop('Height', 'int', 240, false, 100, 400), prop('BackgroundColor', 'color', '#ffffff'), prop('PaintColor', 'color', '#2563eb'), prop('LineWidth', 'int', 3, true, 1, 20), prop('TouchedX', 'int', 0, false, -1000, 1000, true), prop('TouchedY', 'int', 0, false, -1000, 1000, true)], container: true, hidden: false, events: ['Touched', 'Dragged'], methods: { Clear: 0, DrawPoint: 2, DrawLine: 4, DrawCircle: 3 } },
+  ImageSprite: { props: [prop('Picture', 'image', ''), prop('Width', 'int', 50, false, 10, 200), prop('Height', 'int', 50, false, 10, 200), ...SPRITE_PROPS], container: false, hidden: false, events: SPRITE_EVENTS, methods: SPRITE_METHODS },
+  Ball: { props: [prop('PaintColor', 'color', '#ef4444'), prop('Radius', 'int', 12, false, 2, 60), ...SPRITE_PROPS], container: false, hidden: false, events: SPRITE_EVENTS, methods: SPRITE_METHODS },
   // TinyDB: lưu khoá-giá trị ở máy em (localStorage, tách theo dự án hay theo app đã cài). Ghi bằng phương thức, ĐỌC bằng khối giá trị `db_get`.
   TinyDB: { props: [], container: false, hidden: true, events: [], methods: { StoreValue: 2, ClearTag: 1, ClearAll: 0 } },
 };
 export const COMPONENT_TYPES = Object.keys(COMPONENT_DEFS) as ComponentType[];
+/** Nhân vật trên khung vẽ: CHỈ nằm trong một `Canvas` (và `Canvas` chỉ chứa chúng). Trùng `AppProjects.SPRITES`. */
+export const SPRITES: readonly ComponentType[] = ['ImageSprite', 'Ball'];
+export const MAX_SPRITES_PER_CANVAS = 20;
 export const SCREEN = 'Screen1';
 
 export type Component = { id: string; type: ComponentType; parent: string | null; props: Record<string, PropValue>; screen?: string };
@@ -63,7 +90,6 @@ export function screensOf(design: Design): string[] {
   return design.screens && design.screens.length > 0 ? design.screens : [SCREEN];
 }
 
-/** Màn hình chứa thành phần (thiếu là `Screen1`). */
 /** Giá trị thanh trượt nằm giữa hai đầu (Min lớn hơn Max thì coi như đảo đầu); giá trị không phải số về đầu dưới. Dùng chung cho Designer (lúc lưu thiết kế) và bộ chạy. */
 export function clampSlider(min: unknown, max: unknown, value: unknown): number {
   const a = Number(min);
@@ -74,6 +100,7 @@ export function clampSlider(min: unknown, max: unknown, value: unknown): number 
   return Number.isNaN(n) ? low : Math.min(Math.max(n, low), high);
 }
 
+/** Màn hình chứa thành phần (thiếu là `Screen1`). */
 export function screenOf(component: Component): string {
   return component.screen ?? SCREEN;
 }
@@ -159,7 +186,10 @@ export const MAX_BLOCKS = 500;
 export function addComponent(project: Project, type: ComponentType, parent: string | null, screen: string = SCREEN): { project: Project; id: string | null } {
   if (project.design.components.length >= MAX_COMPONENTS || !screensOf(project.design).includes(screen)) return { project, id: null };
   const id = newId(project.design, type);
-  const inside = parent !== null && !COMPONENT_DEFS[type].hidden && project.design.components.some((c) => c.id === parent && COMPONENT_DEFS[c.type].container && screenOf(c) === screen);
+  // Nhân vật chỉ vào được Canvas, thành phần khác không vào được Canvas.
+  const sprite = SPRITES.includes(type);
+  const inside = parent !== null && !COMPONENT_DEFS[type].hidden && project.design.components.some((c) => c.id === parent && COMPONENT_DEFS[c.type].container && screenOf(c) === screen && (c.type === 'Canvas') === sprite);
+  if (sprite && (!inside || project.design.components.filter((c) => c.parent === parent).length >= MAX_SPRITES_PER_CANVAS)) return { project, id: null };
   const component: Component = { id, type, parent: inside ? parent : null, props: initialProps(type), screen };
   // Thành phần con đặt ngay sau thành phần cha và các con của nó, để thứ tự phẳng vẫn "cha trước con".
   const components = [...project.design.components];
@@ -171,6 +201,20 @@ export function addComponent(project: Project, type: ComponentType, parent: stri
     components.push(component);
   }
   return { project: { ...project, design: { ...project.design, components } }, id };
+}
+
+/** Nơi một thành phần mới được đặt khi em bấm nút trong bảng thành phần: trong khối xếp (hay Canvas, với nhân vật) đang chọn, hoặc cùng chỗ với thành phần đang chọn. Nhân vật không có Canvas nào trên màn thì trả null (không thêm được). */
+export function parentFor(design: Design, type: ComponentType, selected: Component | undefined, screen: string): string | null {
+  const onScreen = design.components.filter((c) => screenOf(c) === screen);
+  const container = selected && COMPONENT_DEFS[selected.type].container ? selected : undefined;
+  if (SPRITES.includes(type)) {
+    const canvas = container?.type === 'Canvas' ? container : onScreen.find((c) => c.id === selected?.parent && c.type === 'Canvas') ?? onScreen.find((c) => c.type === 'Canvas');
+    return canvas?.id ?? null;
+  }
+  // Thành phần thường: vào khối xếp đang chọn, không vào Canvas (thì ra ngoài, cùng chỗ với Canvas).
+  const into = container ? container.id : selected?.parent ?? null;
+  const parent = onScreen.find((c) => c.id === into);
+  return parent?.type === 'Canvas' ? parent.parent : into;
 }
 
 function isInside(components: Component[], id: string, ancestor: string): boolean {

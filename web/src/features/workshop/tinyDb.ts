@@ -1,6 +1,6 @@
 /**
  * TinyDB của Xưởng App (Nhóm 10, A3): kho khoá-giá trị nhỏ nằm ở MÁY của em (`localStorage`), không gửi lên api và không vào dự án. Mỗi "ngăn" (`scope`) là một khoá `localStorage`:
- * `project:<khoá>:<bài>` cho dự án đang làm (chạy thử trong app và trên máy thứ hai) và `app:<token>` cho app đã cài, nên app đã xuất bản không đọc hay ghi đè dữ liệu lúc em thử.
+ * `project:<học sinh>:<khoá>:<bài>` cho dự án đang làm (chạy thử trong app và trên máy thứ hai) và `app:<token>` cho app đã cài, nên app đã xuất bản không đọc hay ghi đè dữ liệu lúc em thử.
  * Chỉ lưu số, chữ, đúng/sai (không lưu danh sách) và có trần để dữ liệu của em không phình mãi trong máy. Hàm thuần theo `Backend` nên test không cần trình duyệt.
  */
 export type Scalar = string | number | boolean;

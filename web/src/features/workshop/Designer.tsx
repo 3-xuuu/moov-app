@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { COMPONENT_DEFS, COMPONENT_TYPES, MAX_SCREENS, SCREEN, addComponent, clampSlider, addScreen, childrenOf, countBlocks, find, moveComponent, removeComponent, removeScreen, renameComponent, screenDesign, screenOf, screensOf, type Component, type ComponentType, type PropDef, type PropValue, type Project } from './model';
+import { COMPONENT_DEFS, COMPONENT_TYPES, MAX_SCREENS, SCREEN, addComponent, clampSlider, addScreen, parentFor, SPRITES, childrenOf, countBlocks, find, moveComponent, removeComponent, removeScreen, renameComponent, screenDesign, screenOf, screensOf, type Component, type ComponentType, type PropDef, type PropValue, type Project } from './model';
 import { ScreenPreview } from './ScreenPreview';
 
 export type Asset = { id: string; kind: 'IMAGE' | 'AUDIO'; url: string | null };
@@ -25,8 +25,7 @@ export function Designer({ project, onChange, assets, selected, onSelect, picked
   const assetUrls = Object.fromEntries(assets.filter((asset) => asset.url).map((asset) => [asset.id, asset.url as string]));
 
   function add(type: ComponentType) {
-    const parent = current && COMPONENT_DEFS[current.type].container ? current.id : current?.parent ?? null;
-    const result = addComponent(project, type, parent, screen);
+    const result = addComponent(project, type, parentFor(project.design, type, current, screen), screen);
     if (result.id) {
       onChange(result.project);
       onSelect(result.id);
@@ -126,7 +125,7 @@ export function Designer({ project, onChange, assets, selected, onSelect, picked
           <h3 className="mb-1.5 text-sm font-semibold">{t('palette')}</h3>
           <div className="flex flex-wrap gap-1.5">
             {COMPONENT_TYPES.map((type) => (
-              <button key={type} type="button" onClick={() => add(type)} className="min-h-10 rounded-lg border border-control bg-surface px-2.5 text-sm font-medium hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
+              <button key={type} type="button" disabled={SPRITES.includes(type) && !onScreen.components.some((c) => c.type === 'Canvas')} onClick={() => add(type)} className="min-h-10 disabled:opacity-40 rounded-lg border border-control bg-surface px-2.5 text-sm font-medium hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
                 {t(`type.${type}`)}
               </button>
             ))}

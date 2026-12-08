@@ -1,4 +1,5 @@
-import { COMPONENT_DEFS, SCREEN, clampSlider, screensOf, typeOf, type Expr, type Project, type PropValue, type Stmt } from './model';
+import { COMPONENT_DEFS, SCREEN, SPRITES, clampSlider, screenOf, screensOf, typeOf, type Expr, type Project, type PropValue, type Stmt } from './model';
+import { MAX_FRAME_EVENTS, bounce, canvasSize, hitTest, normalizeHeading, overlappingPairs, pushShape, spriteSize, step, type Box, type Shape } from './game';
 import { TinyDb, memoryBackend } from './tinyDb';
 
 /**
@@ -47,6 +48,18 @@ export class AppRuntime {
   private readonly frames: Map<string, Value>[] = [];
   private steps = 0;
   private stopped = false;
+  /** Hình đã vẽ lên từng Canvas (Canvas.Draw...), để RunnerView vẽ lại. */
+  readonly shapes = new Map<string, Shape[]>();
+  /** Vị trí chính xác (số lẻ) của nhân vật đang chạy: thuộc tính X, Y chỉ giữ số nguyên đã làm tròn, nên di chuyển chậm không bị làm tròn mất. */
+  private readonly exact = new Map<string, { x: number; y: number }>();
+  /** Các cặp nhân vật đang chồng nhau (chỉ báo `CollidedWith` lúc BẮT ĐẦU chồng). */
+  private touching = new Set<string>();
+  /** Sự kiện chạm cạnh chờ báo (tối đa {@link MAX_FRAME_EVENTS} mỗi khung hình). */
+  private readonly edgeQueue: { id: string; edge: string }[] = [];
+  /** Nhân vật (hay Canvas) em đang kéo bằng ngón tay hay chuột. */
+  private drag: { canvas: string; sprite: string | null } | null = null;
+  /** Một trình xử lý bị lỗi thì nhân vật dừng di chuyển tới khi chạy lại (lỗi không lặp lại mỗi khung hình). */
+  private errored = false;
   /** Màn hình đang hiện, và các màn bên dưới nó (màn mở trước). Dự án cũ chỉ có `Screen1`. */
   private current = SCREEN;
   private readonly stack: string[] = [];
@@ -62,6 +75,8 @@ export class AppRuntime {
       if (component.type === 'Slider') bag.Value = clampSlider(bag.Min, bag.Max, bag.Value);
       this.props.set(component.id, bag);
     }
+    // Nhân vật đặt ngoài khung (thiết kế cũ, hay khung thu nhỏ sau khi đặt) được kéo vào trong khung ngay từ đầu: nằm ngoài thì không chạm được và không bao giờ chạm cạnh.
+    for (const component of project.design.components) if (SPRITES.includes(component.type) && component.parent) this.place(component.id, this.num(component.id, 'X'), this.num(component.id, 'Y'));
   }
 
   /** Màn hình đang hiện. */
@@ -112,6 +127,144 @@ export class AppRuntime {
     if (!bag) return;
     bag.Choice = choice.slice(0, 500);
     this.fire(component, 'AfterChoosing');
+  }
+
+  // ── Khung vẽ và nhân vật (A4) ───────────────────────────────────────────
+
+  private num(id: string, prop: string, fallback = 0): number {
+    const value = this.props.get(id)?.[prop];
+    return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+  }
+
+  private canvasBounds(canvas: string) {
+    return canvasSize(this.props.get(canvas) ?? {});
+  }
+
+  private spritesOf(canvas: string) {
+    return this.project.design.components.filter((c) => c.parent === canvas && SPRITES.includes(c.type));
+  }
+
+  /** Hộp của một nhân vật (dùng vị trí chính xác nếu nhân vật đang chạy). */
+  private box(id: string): Box {
+    const component = this.project.design.components.find((c) => c.id === id)!;
+    const props = this.props.get(id)!;
+    const at = this.exact.get(id);
+    return { x: at?.x ?? this.num(id, 'X'), y: at?.y ?? this.num(id, 'Y'), ...spriteSize(component.type, props) };
+  }
+
+  /** Đặt nhân vật tới (x, y), kẹp trong khung. */
+  private place(id: string, x: number, y: number) {
+    const component = this.project.design.components.find((c) => c.id === id)!;
+    const bounds = this.canvasBounds(component.parent!);
+    const size = spriteSize(component.type, this.props.get(id)!);
+    const bag = this.props.get(id)!;
+    const nx = Math.min(Math.max(x, 0), Math.max(0, bounds.w - size.w));
+    const ny = Math.min(Math.max(y, 0), Math.max(0, bounds.h - size.h));
+    bag.X = Math.round(nx);
+    bag.Y = Math.round(ny);
+    this.exact.set(id, { x: nx, y: ny });
+  }
+
+  private draw(canvas: string, shape: Shape) {
+    this.shapes.set(canvas, pushShape(this.shapes.get(canvas) ?? [], shape));
+  }
+
+  /**
+   * Em chạm, kéo hay nhấc ngón tay trên một Canvas tại (x, y) (toạ độ trong khung). Chạm vào nhân vật thì gọi `Touched`/`Dragged` của nhân vật (kèm `DragX`, `DragY`), rồi `Touched`/`Dragged`
+   * của Canvas (kèm `TouchedX`, `TouchedY`). Đang kéo thì nhân vật hay Canvas lúc bắt đầu chạm giữ nguyên tới khi nhấc tay, dù ngón tay đi ra ngoài nó.
+   */
+  pointer(canvas: string, kind: 'down' | 'move' | 'up', rawX: number, rawY: number) {
+    if (this.stopped || screenOf(this.project.design.components.find((c) => c.id === canvas)!) !== this.current) return;
+    if (kind === 'up') {
+      this.drag = null;
+      return;
+    }
+    const bounds = this.canvasBounds(canvas);
+    const x = Math.round(Math.min(Math.max(rawX, 0), bounds.w));
+    const y = Math.round(Math.min(Math.max(rawY, 0), bounds.h));
+    let sprite: string | null;
+    if (kind === 'down') {
+      sprite = hitTest(this.spritesOf(canvas).filter((c) => this.props.get(c.id)?.Visible === true).map((c) => ({ id: c.id, box: this.box(c.id) })), x, y);
+      this.drag = { canvas, sprite };
+    } else {
+      if (!this.drag || this.drag.canvas !== canvas) return;
+      sprite = this.drag.sprite;
+    }
+    const event = kind === 'down' ? 'Touched' : 'Dragged';
+    if (sprite) {
+      const bag = this.props.get(sprite)!;
+      bag.DragX = x;
+      bag.DragY = y;
+      this.fire(sprite, event);
+    }
+    const bag = this.props.get(canvas)!;
+    bag.TouchedX = x;
+    bag.TouchedY = y;
+    this.fire(canvas, event);
+  }
+
+  /**
+   * Một bước thời gian `dtMs` của các nhân vật ở màn hình đang hiện: di chuyển theo tốc độ và hướng, báo chạm cạnh (`EdgeReached`, kèm `Edge`), rồi báo va chạm lúc bắt đầu chồng nhau
+   * (`CollidedWith`, kèm `Other`). Chỉ nhân vật bật (`Enabled`) và hiện (`Visible`) mới di chuyển và va chạm. Gọi từ khung hình của trình duyệt; test gọi thẳng với `dtMs` cố định.
+   */
+  advance(dtMs: number) {
+    if (this.stopped || this.errored) return;
+    let changed = false;
+    const perCanvas: { id: string; box: Box }[][] = [];
+    for (const canvas of this.project.design.components.filter((c) => c.type === 'Canvas' && screenOf(c) === this.current)) {
+      const bounds = this.canvasBounds(canvas.id);
+      const active: { id: string; box: Box }[] = [];
+      for (const sprite of this.spritesOf(canvas.id)) {
+        const bag = this.props.get(sprite.id)!;
+        if (bag.Enabled !== true || bag.Visible !== true) continue;
+        const box = this.box(sprite.id);
+        const speed = this.num(sprite.id, 'Speed');
+        if (speed > 0) {
+          const moved = step(box, speed, this.num(sprite.id, 'Heading'), dtMs, bounds);
+          if (moved.x !== box.x || moved.y !== box.y) changed = true;
+          bag.X = Math.round(moved.x);
+          bag.Y = Math.round(moved.y);
+          this.exact.set(sprite.id, { x: moved.x, y: moved.y });
+          box.x = moved.x;
+          box.y = moved.y;
+          // Chạm cạnh chỉ được báo khi nhân vật vừa tới cạnh (không báo lại khi đã sát cạnh), nên sự kiện chưa kịp báo ở khung này phải xếp hàng sang khung sau, không bỏ.
+          for (const edge of moved.edges) this.edgeQueue.push({ id: sprite.id, edge });
+        }
+        active.push({ id: sprite.id, box });
+      }
+      perCanvas.push(active);
+    }
+    let budget = MAX_FRAME_EVENTS;
+    while (this.edgeQueue.length > 0 && budget > 0) {
+      const { id, edge } = this.edgeQueue.shift()!;
+      budget--;
+      changed = true;
+      this.props.get(id)!.Edge = edge;
+      this.fire(id, 'EdgeReached');
+    }
+    // Va chạm tính RIÊNG từng Canvas: toạ độ của hai khung khác nhau không so với nhau được.
+    const now = new Set<string>();
+    for (const active of perCanvas) for (const pair of overlappingPairs(active)) now.add(pair);
+    const next = new Set<string>();
+    for (const pair of now) {
+      if (this.touching.has(pair)) {
+        next.add(pair);
+        continue;
+      }
+      // Hết ngân sách sự kiện của khung hình thì chưa ghi nhận cặp này: khung hình sau sẽ báo.
+      if (budget <= 0) continue;
+      next.add(pair);
+      const [a, b] = pair.split('|');
+      for (const [self, other] of [[a, b], [b, a]]) {
+        if (budget-- <= 0) break;
+        changed = true;
+        this.props.get(self)!.Other = other;
+        this.fire(self, 'CollidedWith');
+      }
+    }
+    this.touching = next;
+    // Chỉ vẽ lại khi có gì đổi: nhân vật đứng yên không bắt trang vẽ lại 60 lần mỗi giây.
+    if (changed) this.host.onChange();
   }
 
   /** Chạy trình xử lý của sự kiện (không có thì thôi). Lỗi hay quá bước dừng riêng sự kiện này và báo qua host. */
@@ -170,6 +323,7 @@ export class AppRuntime {
     try {
       work();
     } catch (error) {
+      this.errored = true;
       this.host.onError(error instanceof RuntimeError ? error.message : 'Chương trình gặp lỗi.');
     }
     this.host.onChange();
@@ -264,6 +418,26 @@ export class AppRuntime {
       case 'TextToSpeech.Stop':
         this.host.stopSpeaking();
         break;
+      case 'Canvas.Clear':
+        this.shapes.delete(component);
+        break;
+      case 'Canvas.DrawPoint':
+        this.draw(component, { kind: 'point', x: coord(args[0]), y: coord(args[1]), color: this.paint(component), width: this.num(component, 'LineWidth', 3) });
+        break;
+      case 'Canvas.DrawLine':
+        this.draw(component, { kind: 'line', x1: coord(args[0]), y1: coord(args[1]), x2: coord(args[2]), y2: coord(args[3]), color: this.paint(component), width: this.num(component, 'LineWidth', 3) });
+        break;
+      case 'Canvas.DrawCircle':
+        this.draw(component, { kind: 'circle', x: coord(args[0]), y: coord(args[1]), r: Math.min(Math.max(coord(args[2]), 0), 1000), color: this.paint(component), width: this.num(component, 'LineWidth', 3) });
+        break;
+      case 'ImageSprite.MoveTo':
+      case 'Ball.MoveTo':
+        this.place(component, coord(args[0]), coord(args[1]));
+        break;
+      case 'ImageSprite.Bounce':
+      case 'Ball.Bounce':
+        this.props.get(component)!.Heading = bounce(this.num(component, 'Heading'), display(args[0]));
+        break;
       case 'TinyDB.StoreValue':
         this.report(this.data.set(component, text(0), args[1]));
         break;
@@ -276,6 +450,11 @@ export class AppRuntime {
       default:
         throw new RuntimeError(`Không gọi được ${component}.${method}.`);
     }
+  }
+
+  private paint(canvas: string): string {
+    const color = this.props.get(canvas)?.PaintColor;
+    return typeof color === 'string' ? color : '#2563eb';
   }
 
   private get data(): TinyDb {
@@ -321,6 +500,16 @@ export class AppRuntime {
           const b = Number(bag.Max ?? 100);
           low = Math.min(a, b);
           high = Math.max(a, b);
+        }
+        if (prop === 'Heading') {
+          bag[prop] = normalizeHeading(n);
+          break;
+        }
+        if ((type === 'ImageSprite' || type === 'Ball') && (prop === 'X' || prop === 'Y')) {
+          // Vị trí luôn nằm trong khung của nhân vật.
+          const at = this.exact.get(component);
+          this.place(component, prop === 'X' ? n : at?.x ?? this.num(component, 'X'), prop === 'Y' ? n : at?.y ?? this.num(component, 'Y'));
+          break;
         }
         bag[prop] = Math.min(high, Math.max(low, n));
         break;
@@ -411,6 +600,11 @@ function asNumber(value: Value): number | null {
     return Number.isFinite(n) ? n : null;
   }
   return null;
+}
+
+/** Toạ độ từ khối: số hữu hạn, kẹp trong khoảng hợp lý (khối ngoài khung vẫn vẽ được nhưng không quá xa). */
+function coord(value: Value | undefined): number {
+  return Math.min(Math.max(toNumber(value ?? 0), -10_000), 10_000);
 }
 
 /** Bản sao sâu của giá trị để lưu vào biến hay danh sách (không chia sẻ tham chiếu: tránh vòng và danh sách bung theo cấp số nhân). Quá lớn hay lồng quá sâu là lỗi dễ hiểu. */

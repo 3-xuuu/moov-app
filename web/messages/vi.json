@@ -698,7 +698,10 @@
           "CheckBox": "Ô chọn",
           "Notifier": "Hộp thông báo",
           "TextToSpeech": "Đọc to",
-          "TinyDB": "Lưu dữ liệu"
+          "TinyDB": "Lưu dữ liệu",
+          "Canvas": "Khung vẽ",
+          "ImageSprite": "Nhân vật ảnh",
+          "Ball": "Quả bóng"
         },
         "prop": {
           "Text": "Chữ",
@@ -716,9 +719,24 @@
           "Max": "Lớn nhất",
           "Value": "Giá trị",
           "Checked": "Đã chọn",
-          "Choice": "Lựa chọn"
+          "Choice": "Lựa chọn",
+          "PaintColor": "Màu vẽ",
+          "LineWidth": "Nét vẽ",
+          "TouchedX": "Chạm X",
+          "TouchedY": "Chạm Y",
+          "X": "Vị trí X",
+          "Y": "Vị trí Y",
+          "Speed": "Tốc độ (điểm/giây)",
+          "Heading": "Hướng (độ)",
+          "Visible": "Hiện",
+          "DragX": "Kéo X",
+          "DragY": "Kéo Y",
+          "Edge": "Cạnh",
+          "Other": "Nhân vật va",
+          "Radius": "Bán kính"
         },
         "restart": "Chạy lại",
+        "canvas": "Khung vẽ {name}",
         "dialogOption": "Lựa chọn {n}",
         "shakeTest": "Lắc thử",
         "enableMotion": "Bật cảm biến lắc",
@@ -3934,7 +3952,10 @@
           "CheckBox": "Ô chọn",
           "Notifier": "Hộp thông báo",
           "TextToSpeech": "Đọc to",
-          "TinyDB": "Lưu dữ liệu"
+          "TinyDB": "Lưu dữ liệu",
+          "Canvas": "Khung vẽ",
+          "ImageSprite": "Nhân vật ảnh",
+          "Ball": "Quả bóng"
         },
         "assetsTitle": "Ảnh và âm thanh của bài",
         "assetsHint": "Học sinh chỉ chọn được những media này cho Ảnh và Âm thanh trong app; em không tải file lên.",
