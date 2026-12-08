@@ -164,15 +164,16 @@ class LearningService {
      *                      400 {@code ANSWER_INVALID}, 409 {@code ATTEMPT_ID_REUSED}, 429 {@code RATE_LIMITED}
      */
     AttemptResult submit(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID clientAttemptId, JsonNode answer, Integer activeMs, String language) {
-        return submit(studentId, centerId, courseId, activityId, clientAttemptId, answer, activeMs, language, false);
+        return submit(studentId, centerId, courseId, activityId, clientAttemptId, answer, activeMs, language, null);
     }
 
     /**
-     * @param trusted {@code true} chỉ từ {@link ProjectAttemptsService} (workshop): {@code answer} là {@code Sb3Inspector.Facts} do SERVER đọc từ file em đã lưu, không phải do client gửi. Bài
-     *                {@code BLOCK_STAGE} CHỈ chấm theo đường tin cậy (client tự khai facts thì gian lận được), và đường tin cậy CHỈ chấm bài {@code BLOCK_STAGE}: kiểm sau khi biết loại bài
-     *                (chấm là hàm thuần) và trước mọi ghi DB. 400 {@code ANSWER_INVALID} nếu lệch.
+     * @param trustedType không null chỉ từ {@link ProjectAttemptsService} (workshop): {@code answer} là facts ({@code Sb3Inspector.Facts} hay {@code JrInspector.Facts}) do SERVER đọc từ file
+     *                    em đã lưu, không phải do client gửi, và là loại bài mà endpoint của workshop chấm. Bài dự án ({@link #isProject}: {@code BLOCK_STAGE}, {@code BLOCK_JR}) CHỈ chấm
+     *                    theo đường tin cậy (client tự khai facts thì gian lận được), và đường tin cậy CHỈ chấm đúng loại {@code trustedType} của endpoint gọi nó (Sân khấu Khối không chấm bài
+     *                    Sân khấu Bé và ngược lại): kiểm sau khi biết loại bài (chấm là hàm thuần) và trước mọi ghi DB. 400 {@code ANSWER_INVALID} nếu lệch.
      */
-    AttemptResult submit(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID clientAttemptId, JsonNode answer, Integer activeMs, String language, boolean trusted) {
+    AttemptResult submit(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID clientAttemptId, JsonNode answer, Integer activeMs, String language, String trustedType) {
         StudentEnrollments.Entitlement entitlement = requireAccess(studentId, centerId, courseId);
         // Lần gửi lại một lần nộp đã lưu trả đúng kết quả cũ, kể cả khi bài vừa bị xoá hoặc sửa trong lúc chờ: tìm TRƯỚC khi chấm.
         Optional<AttemptStore.Outcome> stored = attempts.findReplay(studentId, activityId, clientAttemptId);
@@ -186,13 +187,13 @@ class LearningService {
         }
         PublishedCourses.Scored scored = published.score(centerId, courseId, activityId, answer, languages.served(centerId, studentId, courseId, entitlement.language(), language).lang())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."));
-        if ("BLOCK_STAGE".equals(scored.type()) != trusted) {
+        if (trustedType == null ? isProject(scored.type()) : (!isProject(trustedType) || !trustedType.equals(scored.type()))) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ANSWER_INVALID", "Bài này không nộp theo đường này.");
         }
-        // Giới hạn chung 8 000 ký tự, trừ bài lập trình bằng chữ (mã và đầu ra các test), Xưởng App (dự án) và Sân khấu Khối (facts do SERVER dựng từ file đã lưu, có thể dài với dự án
+        // Giới hạn chung 8 000 ký tự, trừ bài lập trình bằng chữ (mã và đầu ra các test), Xưởng App (dự án), Sân khấu Khối và Sân khấu Bé (facts do SERVER dựng từ file đã lưu, có thể dài với dự án
         // lớn: lưu được rồi mà không nộp được thì em không có cách sửa): kiểm sau khi biết loại bài, và trước mọi ghi DB.
         if (answer.toString().length() > MAX_ANSWER_CHARS) {
-            if (!"CODE_TEXT".equals(scored.type()) && !"APP_BUILDER".equals(scored.type()) && !"BLOCK_STAGE".equals(scored.type())) {
+            if (!"CODE_TEXT".equals(scored.type()) && !"APP_BUILDER".equals(scored.type()) && !isProject(scored.type())) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "ANSWER_INVALID", "Câu trả lời không hợp lệ: thiếu hoặc quá dài.");
             }
             // Câu trả lời lớn được lưu nguyên: hạn mức riêng và thấp, để một tài khoản tự động hoá không đổ hàng trăm MB mỗi giờ vào activity_attempts.
@@ -202,6 +203,11 @@ class LearningService {
         scored = speaking.applyToLesson(scored, studentId, centerId, activityId);
         int capped = activeMs == null ? 0 : Math.max(0, Math.min(activeMs, settings.getInt("learning.max_active_ms")));
         return result(attempts.record(studentId, centerId, courseId, activityId, clientAttemptId, answer, scored, capped));
+    }
+
+    /** Bài dự án chấm từ facts do server đọc ở file đã lưu (workshop): Sân khấu Khối và Sân khấu Bé. Thêm loại dự án mới thì thêm vào đây. */
+    private static boolean isProject(String type) {
+        return "BLOCK_STAGE".equals(type) || "BLOCK_JR".equals(type);
     }
 
     private static AttemptResult result(AttemptStore.Outcome outcome) {

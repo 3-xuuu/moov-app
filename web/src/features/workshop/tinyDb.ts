@@ -85,9 +85,19 @@ export class TinyDb {
     return this.save(rest);
   }
 
+  /** Bản đã phân tích của chữ đọc lần trước: vòng lặp gọi `db_get` hàng nghìn lần không phân tích lại cả ngăn (tới 40.000 ký tự) mỗi lần. Chữ đổi (kể cả do tab khác ghi) thì phân tích lại. */
+  private cache: { raw: string; entries: Entries } | null = null;
+
   private load(): Entries {
     const raw = this.backend.read();
     if (!raw) return {};
+    if (this.cache?.raw === raw) return this.cache.entries;
+    const entries = this.parse(raw);
+    this.cache = { raw, entries };
+    return entries;
+  }
+
+  private parse(raw: string): Entries {
     try {
       const parsed: unknown = JSON.parse(raw);
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};

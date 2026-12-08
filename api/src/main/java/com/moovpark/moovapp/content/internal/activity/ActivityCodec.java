@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.content.JrInspector;
 import com.moovpark.moovapp.shared.error.ApiException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -83,6 +84,7 @@ public class ActivityCodec {
             case ActivityContent.CodeText code -> checkCodeText(code);
             case ActivityContent.AppBuilder app -> checkAppBuilder(app);
             case ActivityContent.Stage stage -> checkStage(stage);
+            case ActivityContent.Jr jr -> checkJr(jr);
         };
         return new Parsed(content, strict.valueToTree(content));
     }
@@ -356,6 +358,21 @@ public class ActivityCodec {
         requireDistinct("sự kiện bắt buộc", events);
         return new ActivityContent.Stage(canonicalBlocks(stage.prompt()), stage.starterMediaId(), new ActivityContent.Stage.Rubric(sprites, opcodes, events, stage.rubric().minBlocks()),
                 blankToNull(stage.explanation()));
+    }
+
+    /**
+     * Sân khấu Bé (J1): rubric chỉ gồm điều kiện đọc được từ {@code JrInspector.Facts} (số nhân vật, số trang, opcode, số khối); opcode bắt buộc phải nằm trong danh sách cho phép của
+     * ScratchJr ({@code JrInspector.OPCODES}: opcode ngoài danh sách không bao giờ có trong dự án nên bài không thể đạt) và không trùng nhau. Server không chạy dự án nên không kiểm được
+     * "mẫu có đạt rubric không": giáo viên chạy thử ở Studio. Media mẫu có đúng loại JR_PROJECT do {@code ActivityService.checkMedia} kiểm.
+     */
+    private ActivityContent.Jr checkJr(ActivityContent.Jr jr) {
+        List<String> opcodes = jr.rubric().requiredOpcodes() == null ? List.of() : List.copyOf(jr.rubric().requiredOpcodes());
+        if (!JrInspector.OPCODES.containsAll(opcodes)) {
+            throw invalid("rubric có khối không có trong Sân khấu Bé");
+        }
+        requireDistinct("khối bắt buộc", opcodes);
+        return new ActivityContent.Jr(canonicalBlocks(jr.prompt()), jr.starterMediaId(),
+                new ActivityContent.Jr.Rubric(jr.rubric().minSprites(), jr.rubric().minPages(), opcodes, jr.rubric().minBlocks()), blankToNull(jr.explanation()));
     }
 
     /**

@@ -414,6 +414,19 @@ public class PublishedCourses {
         return Optional.of(new StageContext(activity.lessonId(), activity.lessonKind(), activity.title(), stage.starterMediaId()));
     }
 
+    /** Ngữ cảnh Sân khấu Bé (J1) của một bài BLOCK_JR: {@code starterMediaId} là dự án mẫu (media JR_PROJECT của trung tâm chủ khoá), null nếu em bắt đầu từ dự án trống. */
+    public record JrContext(UUID lessonId, String lessonKind, String title, UUID starterMediaId) {
+    }
+
+    /** @return rỗng nếu bài tập không có trong bản xuất bản mới nhất, hoặc không phải bài BLOCK_JR */
+    public Optional<JrContext> jrContext(UUID centerId, UUID courseId, UUID activityId) {
+        PublishedActivity activity = latest(centerId, courseId, null).map(s -> s.activities().get(activityId)).orElse(null);
+        if (activity == null || !(activity.content() instanceof ActivityContent.Jr jr)) {
+            return Optional.empty();
+        }
+        return Optional.of(new JrContext(activity.lessonId(), activity.lessonKind(), activity.title(), jr.starterMediaId()));
+    }
+
     /** Một câu luyện nói: {@code text} là câu em phải đọc (công khai với em, không phải đáp án). */
     public record SpeakingItem(String id, String text) {
     }

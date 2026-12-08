@@ -120,6 +120,17 @@ public class ActivityDelivery {
                 stage.rubric().requiredEvents().forEach(events::add);
                 rubric.put("minBlocks", stage.rubric().minBlocks());
             }
+            // Sân khấu Bé (J1): như Sân khấu Khối: đề, có dự án mẫu hay không và rubric (công khai). Lời giải thích và starterMediaId KHÔNG đi.
+            case ActivityContent.Jr jr -> {
+                out.set("prompt", blocks(jr.prompt(), urlOf));
+                out.put("hasStarter", jr.starterMediaId() != null);
+                ObjectNode rubric = out.putObject("rubric");
+                rubric.put("minSprites", jr.rubric().minSprites());
+                rubric.put("minPages", jr.rubric().minPages());
+                ArrayNode opcodes = rubric.putArray("requiredOpcodes");
+                jr.rubric().requiredOpcodes().forEach(opcodes::add);
+                rubric.put("minBlocks", jr.rubric().minBlocks());
+            }
             // Lập trình bằng chữ (B27): đề, ngôn ngữ, mã khởi đầu, giờ mỗi test và MỌI đầu vào; đầu ra mong đợi chỉ của test không ẩn. Lời giải mẫu và lời giải thích KHÔNG đi.
             case ActivityContent.CodeText code -> {
                 out.set("prompt", blocks(code.prompt(), urlOf));

@@ -182,7 +182,7 @@ class StageProjectService {
         context(studentId, centerId, courseId, activityId);
         StageProjectStore.Project project = store.find(studentId, centerId, activityId)
                 .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "PROJECT_NOT_SAVED", "Em hãy lưu dự án trước khi nộp nhé."));
-        ProjectAttempts.Outcome out = attempts.submit(studentId, centerId, courseId, activityId, project.facts(), languages.of(centerId, studentId, courseId, entitlement.language()));
+        ProjectAttempts.Outcome out = attempts.submit(studentId, centerId, courseId, activityId, "BLOCK_STAGE", project.facts(), languages.of(centerId, studentId, courseId, entitlement.language()));
         return new StageSubmitResult(out.fraction(), out.correct(), out.pointsPossible(), out.pointsEarned(), out.counted(), out.feedback(), out.xpGained());
     }
 

@@ -100,6 +100,18 @@
 		import api_proxy
 	}
 
+	# Dự án Sân khấu Bé (Nhóm 10, J1), cùng trần 10MiB (setting jr.max_project_bytes): PUT của học sinh (thân octet-stream) và dự án mẫu của giáo viên (multipart) nhận tới 11MB ở đúng hai đường dẫn này.
+	@jr_upload {
+		method PUT POST
+		path_regexp ^/api/(student/courses/[0-9a-f-]+/activities/[0-9a-f-]+/jr/project|admin/media/jr-projects)$
+	}
+	handle @jr_upload {
+		request_body {
+			max_size 11MB
+		}
+		import api_proxy
+	}
+
 	# Phải đứng TRƯỚC `handle /api/*` (các khối handle loại trừ nhau theo thứ tự).
 	handle @arena_stream {
 		import api_proxy_stream

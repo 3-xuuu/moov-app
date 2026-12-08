@@ -663,7 +663,7 @@
         "noPicture": "No picture",
         "emptyRow": "Empty row",
         "emptyColumn": "Empty column",
-        "screen": "{name}",
+        "screen": "Screen {name}",
         "screens": "Screens",
         "addScreen": "Add screen",
         "removeScreen": "Delete this screen",

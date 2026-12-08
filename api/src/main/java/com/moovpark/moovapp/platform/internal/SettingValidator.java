@@ -45,6 +45,9 @@ final class SettingValidator {
             // Nhóm 9 (S1): Sân khấu Khối. Trần dự án 10MB là mặc định; Caddy (`@stage_upload`) cho 11MB nên không đặt trần cao hơn 10MB ở đây.
             case "stage.max_project_bytes" -> integer(key, value, 1, 10 * 1024 * 1024);
             case "stage.saves_per_minute", "stage.submits_per_hour", "stage.starter_uploads_per_hour" -> integer(key, value, 1, 10_000);
+            // Nhóm 10 (J1): Sân khấu Bé. Cùng trần 10MB với Sân khấu Khối (Caddy `@jr_upload` cho 11MB; `JrInspector.MAX_BYTES` là trần cứng).
+            case "jr.max_project_bytes" -> integer(key, value, 1, 10 * 1024 * 1024);
+            case "jr.saves_per_minute", "jr.submits_per_hour", "jr.starter_uploads_per_hour" -> integer(key, value, 1, 10_000);
             // Nhóm 9 (W1): thế giới riêng của trung tâm. Số phòng tối đa 12 là trần của `WorldScenes.MAX_ROOMS` (và của schema).
             case "world.max_per_center" -> integer(key, value, 1, 100);
             case "world.max_rooms" -> integer(key, value, 1, 12);

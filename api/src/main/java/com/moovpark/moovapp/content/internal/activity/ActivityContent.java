@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.content.internal.activity;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.content.JrInspector;
 import com.moovpark.moovapp.content.Sb3Inspector;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -283,6 +284,36 @@ public sealed interface ActivityContent {
             List<MediaRef> refs = new java.util.ArrayList<>(refsOf(prompt).toList());
             if (starterMediaId != null) {
                 refs.add(new MediaRef(starterMediaId, "PROJECT"));
+            }
+            return refs;
+        }
+    }
+
+    /**
+     * Sân khấu Bé (J1, loại bài {@code BLOCK_JR}, bản chuyển của ScratchJr cho em nhỏ): em ghép khối trong trình soạn ScratchJr; dự án là file "moov-jr v1" (JSON, {@code .json}) lưu ở
+     * {@code workshop.jr_projects}. {@code starterMediaId} là dự án mẫu (media kind JR_PROJECT, không bắt buộc: không có thì em bắt đầu từ dự án trống). {@code rubric} là tiêu chí chấm,
+     * công khai với em. Server KHÔNG chạy dự án: chấm bằng {@code JrInspector.Facts} đọc lúc lưu file (số trang, tên nhân vật, số lần dùng từng opcode, số khối).
+     */
+    record Jr(@NotEmpty @Size(max = 10) List<@NotNull @Valid Block> prompt,
+              UUID starterMediaId,
+              @NotNull @Valid Rubric rubric,
+              @Size(max = 1000) String explanation) implements ActivityContent {
+
+        /**
+         * @param minSprites       số nhân vật tối thiểu (khác nhau, qua mọi trang; 0 là không đòi); @param minPages số trang tối thiểu; @param requiredOpcodes opcode ScratchJr bắt buộc
+         *                         ({@code onflag}, {@code forward}: trong {@code JrInspector.OPCODES}, {@code ActivityCodec} kiểm); @param minBlocks số khối tối thiểu (0 là không đòi)
+         */
+        public record Rubric(@Min(0) @Max(JrInspector.MAX_SPRITES) int minSprites,
+                             @Min(0) @Max(JrInspector.MAX_PAGES) int minPages,
+                             @Size(max = 20) List<@NotBlank @Pattern(regexp = "[a-z]{1,20}") String> requiredOpcodes,
+                             @Min(0) @Max(5000) int minBlocks) {
+        }
+
+        @Override
+        public List<MediaRef> mediaRefs() {
+            List<MediaRef> refs = new java.util.ArrayList<>(refsOf(prompt).toList());
+            if (starterMediaId != null) {
+                refs.add(new MediaRef(starterMediaId, "JR_PROJECT"));
             }
             return refs;
         }

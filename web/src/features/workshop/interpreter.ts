@@ -240,6 +240,9 @@ export class AppRuntime {
     let budget = MAX_FRAME_EVENTS;
     while (this.edgeQueue.length > 0 && budget > 0) {
       const { id, edge } = this.edgeQueue.shift()!;
+      // Sự kiện xếp hàng từ màn đã đóng: bỏ, không chạy trình xử lý của màn không còn hiện (mọi đường sự kiện khác đều chỉ chạy ở màn đang hiện).
+      const owner = this.project.design.components.find((c) => c.id === id);
+      if (!owner || screenOf(owner) !== this.current) continue;
       budget--;
       changed = true;
       this.props.get(id)!.Edge = edge;
@@ -273,7 +276,9 @@ export class AppRuntime {
   /** Chạy trình xử lý của sự kiện (không có thì thôi). Lỗi hay quá bước dừng riêng sự kiện này và báo qua host. */
   fire(component: string, event: string) {
     if (this.stopped) return;
-    this.guard(() => this.dispatch(component, event));
+    // Chỉ lỗi của nhân vật hay Canvas dừng nhân vật; lỗi ở nút, ô gõ, hẹn giờ... chỉ báo lỗi, các nhân vật vẫn chạy.
+    const type = typeOf(this.project.design, component);
+    this.guard(() => this.dispatch(component, event), type === 'Canvas' || (type !== null && type !== 'Screen' && SPRITES.includes(type)));
   }
 
   /** Chạy một trình xử lý, rồi làm các lần đổi màn hình nó xin (mỗi lần đổi màn chạy `Initialize` của màn mới, có thể xin tiếp). */
@@ -322,11 +327,11 @@ export class AppRuntime {
     return null;
   }
 
-  private guard(work: () => void) {
+  private guard(work: () => void, stopsSprites = false) {
     try {
       work();
     } catch (error) {
-      this.errored = true;
+      if (stopsSprites) this.errored = true;
       this.host.onError(error instanceof RuntimeError ? error.message : 'Chương trình gặp lỗi.');
     }
     this.host.onChange();

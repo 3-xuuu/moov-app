@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.moovpark.moovapp.content.JrInspector;
 import com.moovpark.moovapp.content.Sb3Inspector;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.http.HttpStatus;
@@ -122,6 +123,7 @@ public class ActivityScorer {
             case ActivityContent.CodeText code -> scoreCodeText(code, read(answer, CodeTextAnswer.class));
             case ActivityContent.AppBuilder app -> scoreAppBuilder(app, read(answer, AppAnswer.class));
             case ActivityContent.Stage stage -> scoreStage(stage, read(answer, Sb3Inspector.Facts.class));
+            case ActivityContent.Jr jr -> scoreJr(jr, read(answer, JrInspector.Facts.class));
             // Luyện nói (B18): điểm do AI chấm TỪNG CÂU và lưu ở speaking_scores; nộp bài chỉ gửi {}. Điểm thật do learning đọc từ bảng đó (không tin client).
             case ActivityContent.Speaking speaking -> {
                 requireEmpty(answer);
@@ -255,6 +257,37 @@ public class ActivityScorer {
         }
         for (String event : rubric.requiredEvents()) {
             ok += check(list, "EVENT", event, facts.opcodes().getOrDefault(event, 0) > 0);
+            total++;
+        }
+        if (rubric.minBlocks() > 0) {
+            ok += check(list, "MIN_BLOCKS", String.valueOf(rubric.minBlocks()), facts.blocks() >= rubric.minBlocks());
+            total++;
+        }
+        feedback.put("blocks", facts.blocks());
+        return new Result(total == 0 ? 1.0 : (double) ok / total, feedback);
+    }
+
+    /**
+     * Chấm Sân khấu Bé (J1), tất định: {@code facts} do server đọc từ file em đã lưu ({@code JrInspector}), KHÔNG phải do client gửi: đường nộp chung {@code /attempts} từ chối loại này,
+     * chỉ {@code learning.ProjectAttempts} (gọi từ {@code workshop}) chấm. Điểm là tỉ lệ điều kiện rubric đạt (đủ số nhân vật nếu {@code minSprites > 0}, đủ số trang nếu {@code minPages > 0},
+     * mỗi khối bắt buộc, đủ số khối nếu {@code minBlocks > 0}; không có điều kiện thì 1). Phản hồi liệt kê từng điều kiện (rubric công khai với em) và số khối.
+     */
+    private Result scoreJr(ActivityContent.Jr jr, JrInspector.Facts facts) {
+        ActivityContent.Jr.Rubric rubric = jr.rubric();
+        ObjectNode feedback = feedback(jr.explanation());
+        ArrayNode list = feedback.putArray("checks");
+        int total = 0;
+        int ok = 0;
+        if (rubric.minSprites() > 0) {
+            ok += check(list, "SPRITES", String.valueOf(rubric.minSprites()), facts.sprites().size() >= rubric.minSprites());
+            total++;
+        }
+        if (rubric.minPages() > 0) {
+            ok += check(list, "PAGES", String.valueOf(rubric.minPages()), facts.pages() >= rubric.minPages());
+            total++;
+        }
+        for (String opcode : rubric.requiredOpcodes()) {
+            ok += check(list, "BLOCK", opcode, facts.opcodes().getOrDefault(opcode, 0) > 0);
             total++;
         }
         if (rubric.minBlocks() > 0) {

@@ -28,7 +28,9 @@ public enum ActivityType {
     /** Xưởng App kiểu App Inventor (B28): em thiết kế màn hình và ghép khối; server chỉ kiểm dự án và chấm rubric tất định (không chạy dự án). */
     APP_BUILDER(ActivityContent.AppBuilder.class, true),
     /** Sân khấu Khối (S1, TurboWarp): em ghép khối trong iframe cách ly, file .sb3 lưu ở workshop; server không chạy dự án, chấm rubric từ {@code Sb3Inspector.Facts} đã lưu. */
-    BLOCK_STAGE(ActivityContent.Stage.class, true);
+    BLOCK_STAGE(ActivityContent.Stage.class, true),
+    /** Sân khấu Bé (J1, ScratchJr cho em nhỏ): em ghép khối trong trình soạn ScratchJr, file "moov-jr v1" lưu ở workshop; server không chạy dự án, chấm rubric từ {@code JrInspector.Facts} đã lưu. */
+    BLOCK_JR(ActivityContent.Jr.class, true);
 
     private final Class<? extends ActivityContent> contentClass;
     private final boolean scored;

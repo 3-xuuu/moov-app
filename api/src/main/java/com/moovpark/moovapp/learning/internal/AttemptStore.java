@@ -84,8 +84,17 @@ class AttemptStore {
         // Sổ tay từ vựng (B14): mỗi lần nộp bài thẻ MỚI là một lượt gặp các từ, kể cả khi không phải lần làm đầu. Một câu cho cả bài.
         vocab.record(studentId, centerId, courseId, scored.vocab());
         // XP, streak, huy hiệu: cùng transaction, từ kết quả `first` vừa quyết định ở trên.
-        Gamification.Gain gain = gamification.onAttempt(studentId, centerId, courseId, scored.lessonId(), activityId, scored.type(), earned, scored.pointsPossible(), scored.pointsPossible() > 0 && fraction.compareTo(BigDecimal.ONE) >= 0, activeMs, first);
+        Gamification.Gain gain = gamification.onAttempt(studentId, centerId, courseId, scored.lessonId(), activityId, substantive(scored) ? scored.type() : null, earned, scored.pointsPossible(), scored.pointsPossible() > 0 && fraction.compareTo(BigDecimal.ONE) >= 0, activeMs, first);
         return new Outcome(fraction.doubleValue(), scored.pointsPossible(), earned, first, "CODE_GRID".equals(scored.type()) ? withCenterRecord(centerId, activityId, scored.feedback()) : scored.feedback(), false, gain);
+    }
+
+    /**
+     * Bài dự án (Sân khấu Khối, Sân khấu Bé, Xưởng App) mà rubric rỗng chấm điểm 1 cho mọi bài nộp: điểm tối đa không chứng tỏ em đã làm gì, nên không tính cho
+     * huy hiệu cấp lập trình. Các loại khác không có danh sách `checks` nên luôn tính.
+     */
+    private static boolean substantive(PublishedCourses.Scored scored) {
+        JsonNode checks = scored.feedback().path("checks");
+        return !checks.isArray() || !checks.isEmpty();
     }
 
     /**

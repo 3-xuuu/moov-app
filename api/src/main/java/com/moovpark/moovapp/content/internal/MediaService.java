@@ -3,6 +3,7 @@ package com.moovpark.moovapp.content.internal;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.content.JrInspector;
 import com.moovpark.moovapp.content.Sb3Inspector;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.web.PageResponse;
@@ -139,6 +140,39 @@ class MediaService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "STAGE_PROJECT_INVALID", e.getMessage());
         }
         MediaSniffer.Detected type = new MediaSniffer.Detected(MediaSniffer.PROJECT, "application/octet-stream", "sb3");
+        return persist(centerId, staffId, originalName, bytes.length, new ByteArrayInputStream(bytes), type, MediaStore.Origin.UPLOAD).media();
+    }
+
+    /**
+     * Dự án mẫu của bài Sân khấu Bé (J1): kind {@code JR_PROJECT}, chỉ vào qua đây. Cùng đường với {@link #uploadProject}: đọc hết vào bộ nhớ (tối đa {@code jr.max_project_bytes}) rồi qua
+     * {@link JrInspector} trước khi ghi. Loại phát lại là {@code application/octet-stream}, đuôi {@code json}.
+     *
+     * @throws ApiException 400 {@code MEDIA_EMPTY}, {@code JR_PROJECT_INVALID}, 413 {@code MEDIA_TOO_LARGE}, 409 {@code QUOTA_EXCEEDED}, 409 {@code CENTER_NOT_EDITABLE}
+     */
+    MediaView uploadJrProject(UUID centerId, UUID staffId, String originalName, long size, InputStream stream) {
+        if (size <= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MEDIA_EMPTY", "File rỗng.");
+        }
+        store.requireEditable(centerId);
+        long max = Math.min(store.maxJrProjectBytes(), JrInspector.MAX_BYTES);
+        if (size > max) {
+            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "MEDIA_TOO_LARGE", "Dự án tối đa " + max / (1024 * 1024) + " MB.");
+        }
+        byte[] bytes;
+        try {
+            bytes = stream.readNBytes((int) max + 1);
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MEDIA_UNREADABLE", "Không đọc được file tải lên.");
+        }
+        if (bytes.length > max) {
+            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "MEDIA_TOO_LARGE", "Dự án tối đa " + max / (1024 * 1024) + " MB.");
+        }
+        try {
+            JrInspector.inspect(bytes);
+        } catch (JrInspector.Invalid e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "JR_PROJECT_INVALID", e.getMessage());
+        }
+        MediaSniffer.Detected type = new MediaSniffer.Detected(MediaSniffer.JR_PROJECT, "application/octet-stream", "json");
         return persist(centerId, staffId, originalName, bytes.length, new ByteArrayInputStream(bytes), type, MediaStore.Origin.UPLOAD).media();
     }
 

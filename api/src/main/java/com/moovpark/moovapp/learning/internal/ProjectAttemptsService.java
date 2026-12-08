@@ -17,8 +17,8 @@ class ProjectAttemptsService implements ProjectAttempts {
     }
 
     @Override
-    public Outcome submit(UUID studentId, UUID centerId, UUID courseId, UUID activityId, JsonNode facts, String language) {
-        LearningService.AttemptResult result = learning.submit(studentId, centerId, courseId, activityId, UUID.randomUUID(), facts, null, language, true);
+    public Outcome submit(UUID studentId, UUID centerId, UUID courseId, UUID activityId, String activityType, JsonNode facts, String language) {
+        LearningService.AttemptResult result = learning.submit(studentId, centerId, courseId, activityId, UUID.randomUUID(), facts, null, language, activityType);
         return new Outcome(result.fraction(), result.correct(), result.pointsPossible(), result.pointsEarned(), result.counted(), result.feedback(), result.xpGained());
     }
 }

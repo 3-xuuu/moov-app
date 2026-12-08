@@ -7,13 +7,13 @@ import { BlocksEditor, Checkbox, ExplanationField, MediaPicker, TextInput } from
 import type { EditorProps } from '@/features/activities/editor/model';
 import { useWorkshopLabels } from './AppBuilderPlayer';
 import { Designer } from './Designer';
-import { COMPONENT_TYPES, SCREEN, checkBlocks, screensOf, type Project } from './model';
+import { COMPONENT_DEFS, COMPONENT_TYPES, SCREEN, checkBlocks, screensOf, type Project } from './model';
 import { RunnerView } from './RunnerView';
 
 const BlocksWorkspace = dynamic(() => import('./BlocksWorkspace'), { ssr: false, loading: () => <div className="h-[420px] animate-pulse rounded-[var(--radius-card)] bg-raised motion-reduce:animate-none" /> });
 
 /** Sự kiện chọn làm điều kiện bắt buộc (loại thành phần và sự kiện, như api `AppProjects.EVENTS`). */
-const RUBRIC_EVENTS = ['Screen.Initialize', 'Button.Click', 'TextBox.TextChanged', 'Timer.Tick', 'ShakeSensor.Shaking', 'Slider.ValueChanged', 'CheckBox.Changed', 'Notifier.AfterChoosing'];
+const RUBRIC_EVENTS = ['Screen.Initialize', ...Object.entries(COMPONENT_DEFS).flatMap(([type, def]) => def.events.map((event) => `${type}.${event}`))];
 
 type Tab = 'design' | 'blocks' | 'run';
 
