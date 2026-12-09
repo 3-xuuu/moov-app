@@ -308,3 +308,10 @@ export const StageIcon = () => (
     <path d="M1.5 2.5h13M2.5 2.5v9l3-2.5V2.5M13.5 2.5v9l-3-2.5V2.5M1.5 13.5h13" />
   </Icon>
 );
+
+/** Sân khấu Bé (BLOCK_JR): khối ghép kiểu xếp hình có cờ, phân biệt với sân khấu rèm của Sân khấu Khối. */
+export const JrStageIcon = () => (
+  <Icon>
+    <path d="M2.5 13.5V6.5h4l1 1 1-1h5v7h-11zM4.5 6.5V2.5M4.5 2.5l3.5 1.25L4.5 5" />
+  </Icon>
+);

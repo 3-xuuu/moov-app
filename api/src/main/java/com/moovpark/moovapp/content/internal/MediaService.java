@@ -397,6 +397,22 @@ class MediaService {
         return new ApiException(HttpStatus.NOT_FOUND, "MEDIA_NOT_FOUND", "Không tìm thấy ảnh.");
     }
 
+    /** File dự án mẫu đang mở để phát lại; {@code kind} là {@code PROJECT} hay {@code JR_PROJECT}. */
+    record ProjectFile(String kind, long sizeBytes, InputStream stream) {
+    }
+
+    /**
+     * Mở file dự án mẫu của trung tâm để giáo viên sửa tiếp ở Studio (J3: dự án mẫu Sân khấu Bé chỉ soạn được bằng chính trình soạn, nên phải tải lại được). URL ký của
+     * {@link MediaView#url} là của bucket khác origin, trình duyệt cần CORS mới đọc được; api tự phát thì không cần, như file dự án của em.
+     *
+     * @throws ApiException 404 {@code MEDIA_NOT_FOUND} (không có, của trung tâm khác, không phải dự án, hay file đã mất)
+     */
+    ProjectFile openProject(UUID centerId, UUID assetId) {
+        MediaStore.Asset asset = store.findProject(centerId, assetId).orElseThrow(MediaService::notFound);
+        InputStream stream = storage.openPrivate(asset.storageKey()).orElseThrow(MediaService::notFound);
+        return new ProjectFile(asset.kind(), asset.sizeBytes(), stream);
+    }
+
     /** @throws ApiException 404 {@code MEDIA_NOT_FOUND} */
     void delete(UUID centerId, UUID staffId, UUID assetId) {
         MediaStore.Asset asset = store.remove(centerId, staffId, assetId);

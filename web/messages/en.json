@@ -1105,7 +1105,11 @@
           "forever": "Repeat forever",
           "gotopage": "Go to page"
         },
-        "lookDraft": "Phones can only play. This device has a draft not yet saved to the server: open the activity on a tablet or computer to save it before you submit."
+        "lookDraft": "Phones can only play. This device has a draft not yet saved to the server: open the activity on a tablet or computer to save it before you submit.",
+        "licenseTitle": "License",
+        "licenseBody": "Little Stage is a modified version of ScratchJr (MIT and Tufts University), released under the 3-clause BSD license. The art, characters and sounds are by Moov. Little Stage is not made or endorsed by MIT or the Scratch Foundation.",
+        "licenseText": "Full license text",
+        "licenseNotice": "Copyright notice and Moov changes"
       }
     },
     "worlds": {
@@ -3751,7 +3755,8 @@
       "PASSAGE": "Passage with questions",
       "CODE_TEXT": "Python / JavaScript coding",
       "APP_BUILDER": "App workshop",
-      "BLOCK_STAGE": "Block stage"
+      "BLOCK_STAGE": "Block stage",
+      "BLOCK_JR": "Little Stage"
     },
     "activityEditor": {
       "problem": {
@@ -3798,7 +3803,11 @@
         "stageSprites": "Two required sprites have the same name (case-insensitive).",
         "stageSpriteCount": "At most {n} required sprites.",
         "stageSpriteLength": "A required sprite name can be at most {n} characters.",
-        "stageOpcodes": "At most {n} required blocks."
+        "stageOpcodes": "At most {n} required blocks.",
+        "jrMinSprites": "Minimum characters must be from 0 to {n}.",
+        "jrMinPages": "Minimum pages must be from 0 to {n}.",
+        "jrMinBlocks": "Minimum blocks must be from 0 to {n}.",
+        "jrOpcodes": "At most {n} required blocks."
       },
       "back": "← Back to course",
       "unreadable": "Couldn't read this activity. Reload the page.",
@@ -4098,6 +4107,49 @@
         "noNickname": "(no nickname)",
         "worksMeta": "{blocks} blocks · {sprites} sprites",
         "download": "Download .sb3"
+      },
+      "jr": {
+        "prompt": "Task",
+        "starter": "Starter project",
+        "starterNone": "None (students start from a blank page with one character)",
+        "starterUnknown": "Selected project",
+        "starterHint": "Students start from this project. Build it here with the student editor, or upload a project file (for example a student work downloaded under Student work).",
+        "composeNew": "Build starter project",
+        "compose": "Edit starter project",
+        "composeNarrow": "The screen is too narrow to build (768 px or wider needed). Open Studio on a computer or tablet.",
+        "upload": "Upload project file",
+        "starterRemove": "Remove starter project",
+        "uploadFailed": "The project could not be uploaded. Please try again.",
+        "composerTitle": "Build starter project",
+        "composerHint": "Snap blocks as a student would. \"Save as starter\" adds a new project to the Library and selects it for this activity; the previous starter stays in the Library.",
+        "composerSave": "Save as starter",
+        "composerCancel": "Cancel",
+        "composerDiscard": "Discard unsaved changes?",
+        "composerEmpty": "The editor has no project to save yet.",
+        "composerFailed": "The editor could not be opened.",
+        "notReady": "The editor has not finished opening. Wait a moment and try again.",
+        "retry": "Try again",
+        "rubricTitle": "Grading criteria",
+        "rubricHint": "Students see these criteria. The score is the share of criteria met; the server reads the saved project file and never runs it. 0 means not required; with no criteria, submitting earns full marks.",
+        "minSprites": "Minimum characters",
+        "minSpritesHint": "On one page, 0 to 8.",
+        "minPages": "Minimum pages",
+        "minPagesHint": "0 to 8.",
+        "minBlocks": "Minimum blocks",
+        "minBlocksHint": "0 to 5000; every block counts.",
+        "requiredBlocks": "Required blocks",
+        "worksTitle": "Student work",
+        "worksHint": "Read only. Shows nicknames; \"View\" plays the student project right here, and a downloaded file can be used as a starter project.",
+        "worksEmpty": "No student has saved a project yet.",
+        "worksFailed": "The list could not be loaded.",
+        "noNickname": "(no nickname)",
+        "worksMeta": "{blocks} blocks · {sprites} characters · {pages} pages",
+        "view": "View",
+        "hide": "Hide",
+        "viewWork": "View the work of {name}",
+        "hideWork": "Hide the work of {name}",
+        "download": "Download file",
+        "composerBlank": "Start from a blank page"
       }
     },
     "directory": {

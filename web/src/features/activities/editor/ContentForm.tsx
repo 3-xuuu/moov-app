@@ -7,6 +7,7 @@ import { DialogueEditor } from '../dialogue/Editor';
 import { FillBlankEditor } from '../fill-blank/Editor';
 import { FlashcardEditor } from '../flashcard/Editor';
 import { MatchEditor } from '../match/Editor';
+import { JrEditor } from '../jr/Editor';
 import { McqEditor } from '../mcq/Editor';
 import { NumericEditor } from '../numeric/Editor';
 import { OrderEditor } from '../order/Editor';
@@ -53,5 +54,7 @@ export function ActivityContentForm({ content, onChange }: { content: EContent; 
       return <AppBuilderEditor content={content} onChange={onChange} />;
     case 'BLOCK_STAGE':
       return <StageEditor content={content} onChange={onChange} />;
+    case 'BLOCK_JR':
+      return <JrEditor content={content} onChange={onChange} />;
   }
 }

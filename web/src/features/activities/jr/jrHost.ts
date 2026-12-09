@@ -59,8 +59,12 @@ function parse(data: unknown): FromFrame | null {
 
 /** Địa chỉ trình soạn. `NEXT_PUBLIC_JR_VERSION` do `next.config.mjs` đọc từ `jr.lock.json`: đổi phiên bản là đổi URL nên không bao giờ gặp bản cũ trong cache. */
 export function jrUrl(): string {
-  const version = process.env.NEXT_PUBLIC_JR_VERSION ?? 'dev';
-  return `/jr/${version}/editor.html`;
+  return `${jrBase()}editor.html`;
+}
+
+/** Thư mục của gói đang chạy (`/jr/<phiên bản>/`, có `/` cuối): trình soạn, giấy phép và NOTICE nằm ở đây. */
+export function jrBase(): string {
+  return `/jr/${process.env.NEXT_PUBLIC_JR_VERSION ?? 'dev'}/`;
 }
 
 /** Đợi `jr-ready`: chỉ là trang `editor.html` và hai script nhỏ (bundle tải sau `jr-init`, không tính vào hạn này). */

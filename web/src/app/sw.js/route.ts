@@ -1,8 +1,8 @@
 /**
  * Service worker của app học sinh (AGENTS.md, mục PWA "Service worker và mạng"; plan mục 4.10). Chỉ cache file tĩnh của bản
- * build (`/_next/static/*`, có hash trong tên nên không bao giờ cũ) và ảnh, font, icon trong `public` (`/site/*`, `/icon-*`), cộng `/runner/*` và `/stage/*`
- * (đường dẫn `/stage/<phiên bản>/` bất biến; chỉ trang khung `moov.html` đi qua đây, xem ghi chú ở `cacheable`; phải giữ mọi file dưới `/stage/` bất biến theo phiên bản).
- * KHÔNG cache `/api/*` và KHÔNG cache trang (HTML) của app (ngoại lệ duy nhất là khung `/stage/<phiên bản>/moov.html` nói trên): máy dùng chung trong nhà sẽ lộ dữ liệu của em khác, và trang render theo
+ * build (`/_next/static/*`, có hash trong tên nên không bao giờ cũ) và ảnh, font, icon trong `public` (`/site/*`, `/icon-*`), cộng `/runner/*`, `/stage/*` và `/jr/*`
+ * (đường dẫn `/stage/<phiên bản>/` và `/jr/<phiên bản>/` bất biến; chỉ trang khung `moov.html`, `editor.html` đi qua đây, xem ghi chú ở `cacheable`; phải giữ mọi file dưới hai thư mục này bất biến theo phiên bản).
+ * KHÔNG cache `/api/*` và KHÔNG cache trang (HTML) của app (ngoại lệ duy nhất là hai khung `/stage/<phiên bản>/moov.html`, `/jr/<phiên bản>/editor.html` nói trên): máy dùng chung trong nhà sẽ lộ dữ liệu của em khác, và trang render theo
  * request (nonce CSP). Mất mạng thì trang báo bằng banner, câu trả lời giữ trong bộ nhớ và gửi lại cùng `clientAttemptId`.
  *
  * Tên cache gắn với phiên bản: mỗi lần deploy server khởi động lại nên `VERSION` đổi, service worker mới cài song song và chờ;
@@ -57,9 +57,10 @@ self.addEventListener('notificationclick', (event) => {
 // /stage/<phiên bản>/ (trình soạn Sân khấu Khối) bất biến theo phiên bản. Lưu ý: iframe sandbox có origin mờ nên service worker chỉ thấy lần mở trang
 // khung (moov.html); JS, ảnh, wasm bên trong do bộ nhớ đệm HTTP lo (immutable, đã đo: mở lần hai chỉ 2/29 request ra mạng). Mất mạng hẳn thì sân khấu
 // không mở được từ cache; em vẫn giữ bản nháp trên máy (IndexedDB) và bản đang mở trong bộ nhớ, nên không mất bài, chỉ chưa lưu lên máy chủ.
+// /jr/<phiên bản>/ (Sân khấu Bé, J3) cùng cách: khung editor.html qua đây, bundle và hình qua cache HTTP immutable (next.config.mjs).
 const cacheable = (url) =>
   url.origin === self.location.origin &&
-  (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/site/') || url.pathname.startsWith('/runner/') || url.pathname.startsWith('/stage/') || /^\\/(icon-|apple-touch-icon|favicon)/.test(url.pathname));
+  (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/site/') || url.pathname.startsWith('/runner/') || url.pathname.startsWith('/stage/') || url.pathname.startsWith('/jr/') || /^\\/(icon-|apple-touch-icon|favicon)/.test(url.pathname));
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;

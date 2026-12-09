@@ -9,6 +9,7 @@ import com.moovpark.moovapp.shared.web.Paging;
 import com.moovpark.moovapp.shared.web.UploadedFile;
 import com.moovpark.moovapp.staff.CenterRole;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -211,6 +212,25 @@ class MediaController {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "q tối đa 100 ký tự.");
         }
         return term == null || term.isEmpty() ? null : term;
+    }
+
+    /**
+     * Tải file dự án mẫu ({@code .sb3} hay "moov-jr v1") của trung tâm (J3: Studio mở lại dự án mẫu Sân khấu Bé để sửa). Chỉ dự án, chỉ của trung tâm theo host; không thì cùng 404.
+     * Header như file dự án của em ({@code workshop.StageFiles}): octet-stream, {@code nosniff}, {@code sandbox}, không cache, tên tải do server đặt.
+     */
+    @GetMapping("/{mediaId}/file")
+    void projectFile(@PathVariable UUID mediaId, HttpServletResponse response) throws IOException {
+        CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        MediaService.ProjectFile file = media.openProject(context.centerId(), mediaId);
+        try (InputStream stream = file.stream()) {
+            response.setContentType("application/octet-stream");
+            response.setContentLengthLong(file.sizeBytes());
+            response.setHeader("X-Content-Type-Options", "nosniff");
+            response.setHeader("Content-Security-Policy", "sandbox; default-src 'none'");
+            response.setHeader("Cache-Control", "private, no-store");
+            response.setHeader("Content-Disposition", "attachment; filename=\"" + ("JR_PROJECT".equals(file.kind()) ? "project.json" : "project.sb3") + "\"");
+            stream.transferTo(response.getOutputStream());
+        }
     }
 
     @DeleteMapping("/{mediaId}")

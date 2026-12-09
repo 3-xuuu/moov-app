@@ -151,6 +151,23 @@ class JrIT {
     }
 
     @Test
+    void theStarterFileComesBackToTeachersOfItsOwnCenterOnly() throws Exception {
+        // Studio mở lại dự án mẫu để sửa (J3): đúng từng byte, header như file dự án của em.
+        mvc.perform(get("/api/admin/media/" + starter + "/file").header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().bytes(starterBytes)).andExpect(header().string("Content-Type", "application/octet-stream")).andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string("Cache-Control", "private, no-store")).andExpect(header().string("Content-Disposition", "attachment; filename=\"project.json\""));
+        // Trung tâm khác, id lạ: cùng 404. Ảnh không phát qua đường này (chỉ dự án).
+        mvc.perform(get("/api/admin/media/" + starter + "/file").header("X-Forwarded-Host", host("b")).cookie(ownerB)).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("MEDIA_NOT_FOUND"));
+        mvc.perform(get("/api/admin/media/" + UUID.randomUUID() + "/file").header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(status().isNotFound());
+        UUID image = UUID.randomUUID();
+        jdbc.update("INSERT INTO media_assets (id, center_id, kind, content_type, size_bytes, original_name, storage_key, created_by) SELECT ?, center_id, 'IMAGE', 'image/png', size_bytes, 'x.png', ?, created_by FROM media_assets WHERE id = ?",
+                image, "centers/" + centerA + "/media/" + image + ".png", starter);
+        mvc.perform(get("/api/admin/media/" + image + "/file").header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(status().isNotFound());
+        // Học sinh không vào được khu quản trị.
+        mvc.perform(get("/api/admin/media/" + starter + "/file").header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().is4xxClientError());
+    }
+
+    @Test
     void theStarterMustBeAProjectOfTheSameCenterAndTheTypeIsNotAllowedInExams() throws Exception {
         UUID otherCenter = UUID.fromString(body(uploadStarter("b", ownerB, starterBytes).andExpect(status().isCreated())).get("id").asText());
         for (String id : List.of(otherCenter.toString(), UUID.randomUUID().toString())) {

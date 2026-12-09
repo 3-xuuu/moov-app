@@ -1105,7 +1105,11 @@
           "forever": "Lặp mãi",
           "gotopage": "Sang trang"
         },
-        "lookDraft": "Điện thoại chỉ chơi xem. Máy này còn bản nháp chưa lưu lên máy chủ: em mở bài trên máy tính bảng hoặc máy tính để lưu rồi mới nộp nhé."
+        "lookDraft": "Điện thoại chỉ chơi xem. Máy này còn bản nháp chưa lưu lên máy chủ: em mở bài trên máy tính bảng hoặc máy tính để lưu rồi mới nộp nhé.",
+        "licenseTitle": "Giấy phép",
+        "licenseBody": "Sân khấu Bé là bản sửa của ScratchJr (MIT và Đại học Tufts), phát hành theo giấy phép BSD 3 điều khoản. Hình, nhân vật và âm thanh là của Moov. Sân khấu Bé không do MIT hay Scratch Foundation làm hay bảo trợ.",
+        "licenseText": "Toàn văn giấy phép (tiếng Anh)",
+        "licenseNotice": "Ghi chú bản quyền và thay đổi của Moov (tiếng Anh)"
       }
     },
     "worlds": {
@@ -3751,7 +3755,8 @@
       "PASSAGE": "Bài đọc kèm câu hỏi",
       "CODE_TEXT": "Lập trình Python, JavaScript",
       "APP_BUILDER": "Xưởng App",
-      "BLOCK_STAGE": "Sân khấu Khối"
+      "BLOCK_STAGE": "Sân khấu Khối",
+      "BLOCK_JR": "Sân khấu Bé"
     },
     "activityEditor": {
       "problem": {
@@ -3798,7 +3803,11 @@
         "stageSprites": "Hai nhân vật bắt buộc trùng tên (không phân biệt hoa thường).",
         "stageSpriteCount": "Tối đa {n} nhân vật bắt buộc.",
         "stageSpriteLength": "Tên nhân vật bắt buộc tối đa {n} ký tự.",
-        "stageOpcodes": "Tối đa {n} khối bắt buộc."
+        "stageOpcodes": "Tối đa {n} khối bắt buộc.",
+        "jrMinSprites": "Số nhân vật tối thiểu phải từ 0 đến {n}.",
+        "jrMinPages": "Số trang tối thiểu phải từ 0 đến {n}.",
+        "jrMinBlocks": "Số khối tối thiểu phải từ 0 đến {n}.",
+        "jrOpcodes": "Tối đa {n} khối bắt buộc."
       },
       "back": "← Về khoá học",
       "unreadable": "Không đọc được nội dung bài tập này. Hãy tải lại trang.",
@@ -4098,6 +4107,49 @@
         "noNickname": "(chưa đặt biệt danh)",
         "worksMeta": "{blocks} khối · {sprites} nhân vật",
         "download": "Tải .sb3"
+      },
+      "jr": {
+        "prompt": "Đề bài",
+        "starter": "Dự án mẫu",
+        "starterNone": "Không có (em mở trang trống có một nhân vật)",
+        "starterUnknown": "Dự án đã chọn",
+        "starterHint": "Học sinh bắt đầu từ dự án này. Soạn ngay ở đây bằng trình soạn của học sinh, hoặc tải lên file dự án (ví dụ bài làm của một em tải về ở mục Bài làm).",
+        "composeNew": "Soạn dự án mẫu",
+        "compose": "Sửa dự án mẫu",
+        "composeNarrow": "Màn hình hẹp quá để soạn (cần từ 768 px). Mở Studio trên máy tính hoặc máy tính bảng.",
+        "upload": "Tải file dự án lên",
+        "starterRemove": "Bỏ dự án mẫu",
+        "uploadFailed": "Chưa tải được dự án. Bạn thử lại nhé.",
+        "composerTitle": "Soạn dự án mẫu",
+        "composerHint": "Ghép khối như học sinh. \"Lưu làm dự án mẫu\" thêm một dự án mới vào Thư viện và chọn nó cho bài; dự án mẫu cũ vẫn còn trong Thư viện.",
+        "composerSave": "Lưu làm dự án mẫu",
+        "composerCancel": "Huỷ",
+        "composerDiscard": "Bỏ các thay đổi chưa lưu?",
+        "composerEmpty": "Trình soạn chưa có dự án nào để lưu.",
+        "composerFailed": "Chưa mở được trình soạn.",
+        "notReady": "Trình soạn chưa mở xong. Bạn đợi một chút rồi thử lại.",
+        "retry": "Thử lại",
+        "rubricTitle": "Tiêu chí chấm",
+        "rubricHint": "Học sinh thấy các tiêu chí này. Điểm là tỉ lệ tiêu chí đạt; server đọc file dự án em đã lưu, không chạy dự án. Để 0 là không đòi; không có tiêu chí nào thì nộp là được điểm tối đa.",
+        "minSprites": "Số nhân vật tối thiểu",
+        "minSpritesHint": "Trên cùng một trang, từ 0 đến 8.",
+        "minPages": "Số trang tối thiểu",
+        "minPagesHint": "Từ 0 đến 8.",
+        "minBlocks": "Số khối tối thiểu",
+        "minBlocksHint": "Từ 0 đến 5000, mọi khối đều tính.",
+        "requiredBlocks": "Khối bắt buộc",
+        "worksTitle": "Bài làm của học sinh",
+        "worksHint": "Chỉ đọc. Hiện biệt danh; \"Xem\" chơi dự án của em ngay ở đây, file tải về dùng được làm dự án mẫu.",
+        "worksEmpty": "Chưa có học sinh nào lưu dự án.",
+        "worksFailed": "Chưa tải được danh sách.",
+        "noNickname": "(chưa đặt biệt danh)",
+        "worksMeta": "{blocks} khối · {sprites} nhân vật · {pages} trang",
+        "view": "Xem",
+        "hide": "Ẩn",
+        "viewWork": "Xem bài của {name}",
+        "hideWork": "Ẩn bài của {name}",
+        "download": "Tải file",
+        "composerBlank": "Bắt đầu từ trang trống"
       }
     },
     "directory": {

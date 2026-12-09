@@ -11,12 +11,15 @@ import { ALL_BLOCKS, countBlocks, countCoins, runGrid, type BlockType, type Prog
  * gửi lên (`serialize` bỏ đi): api từ chối trường lạ. Số (đáp số, sai số) giữ dạng chuỗi lúc sửa để gõ dở "1," hay "-" không mất.
  */
 
-export const ACTIVITY_TYPES = ['CONTENT', 'FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC', 'DIALOGUE', 'WRITING', 'SPEAKING', 'CODE_GRID', 'PASSAGE', 'CODE_TEXT', 'APP_BUILDER', 'BLOCK_STAGE'] as const;
+export const ACTIVITY_TYPES = ['CONTENT', 'FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC', 'DIALOGUE', 'WRITING', 'SPEAKING', 'CODE_GRID', 'PASSAGE', 'CODE_TEXT', 'APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
-/** Loại thêm được vào bài học: bài viết (WRITING, không chấm) chỉ có trong đề thi, bài lập trình Robot (CODE_GRID), lập trình bằng chữ (CODE_TEXT), Xưởng App và Sân khấu Khối không có trong đề thi (api `ActivityService.checkExamRules`). */
+/** Loại không có trong đề thi (api `ActivityService.checkExamRules`): lập trình Robot, lập trình bằng chữ, Xưởng App, Sân khấu Khối, Sân khấu Bé. */
+const NOT_IN_EXAMS: readonly ActivityType[] = ['CODE_GRID', 'CODE_TEXT', 'APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR'];
+
+/** Loại thêm được vào bài học: bài viết (WRITING, không chấm) chỉ có trong đề thi; các loại ở `NOT_IN_EXAMS` chỉ ở bài học thường. */
 export function typesFor(exam: boolean): ActivityType[] {
-  return exam ? ACTIVITY_TYPES.filter((type) => type !== 'CODE_GRID' && type !== 'CODE_TEXT' && type !== 'APP_BUILDER' && type !== 'BLOCK_STAGE') : ACTIVITY_TYPES.filter((type) => type !== 'WRITING');
+  return exam ? ACTIVITY_TYPES.filter((type) => !NOT_IN_EXAMS.includes(type)) : ACTIVITY_TYPES.filter((type) => type !== 'WRITING');
 }
 
 /**
@@ -90,6 +93,7 @@ export type EContent =
   | { type: 'APP_BUILDER'; prompt: EBlock[]; project: Project; requiredComponents: ComponentType[]; requiredEvents: string[]; minBlocks: string; imageMediaIds: string[]; audioMediaIds: string[]; explanation: string }
   // Sân khấu Khối (S3): đề, dự án mẫu (id media loại PROJECT, trống là sân khấu trống), rubric (tên sprite mỗi dòng một tên; khối và sự kiện là mã opcode của Scratch; số khối giữ chuỗi lúc gõ).
   | { type: 'BLOCK_STAGE'; prompt: EBlock[]; starterMediaId: string; requiredSprites: string; requiredOpcodes: string[]; requiredEvents: string[]; minBlocks: string; explanation: string }
+  | { type: 'BLOCK_JR'; prompt: EBlock[]; starterMediaId: string; minSprites: string; minPages: string; requiredOpcodes: string[]; minBlocks: string; explanation: string }
   | { type: 'CODE_TEXT'; prompt: EBlock[]; language: 'PYTHON' | 'JAVASCRIPT'; starterCode: string; timeLimitSeconds: string; tests: ECodeTest[]; sampleSolution: string; explanation: string; verified: boolean }
   | { type: 'CODE_GRID'; prompt: EBlock[]; rows: string[]; allowedBlocks: BlockType[]; maxBlocks: string; starBlocks: string; sampleSolution: ProgramNode[]; explanation: string };
 
@@ -206,6 +210,9 @@ export function blankContent(type: ActivityType): EContent {
       return { type, blocks: [newTextBlock()], questions: [newPassageQuestion('MCQ')], explanation: '' };
     case 'BLOCK_STAGE':
       return { type, prompt: [newTextBlock()], starterMediaId: '', requiredSprites: '', requiredOpcodes: [], requiredEvents: ['event_whenflagclicked'], minBlocks: '2', explanation: '' };
+    // Bài mẫu: một nhân vật, bấm cờ xanh cho nó đi (giáo viên sửa theo bài).
+    case 'BLOCK_JR':
+      return { type, prompt: [newTextBlock()], starterMediaId: '', minSprites: '1', minPages: '1', requiredOpcodes: ['onflag', 'forward'], minBlocks: '2', explanation: '' };
     // Bài mẫu chạy được ngay: cộng hai số bằng Python. `verified: false`: giáo viên phải chạy lời giải mẫu một lần trước khi lưu.
     // Dự án mẫu có sẵn một nút và một nhãn; rubric đòi nút, nhãn và sự kiện bấm nút (giáo viên sửa theo bài).
     case 'APP_BUILDER':
@@ -392,6 +399,21 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
         explanation,
       };
     }
+    case 'BLOCK_JR': {
+      const prompt = items(raw.prompt, parseBlock);
+      const rubric = typeof raw.rubric === 'object' && raw.rubric !== null ? (raw.rubric as Record<string, unknown>) : {};
+      if (!prompt) return null;
+      return {
+        type,
+        prompt,
+        starterMediaId: str(raw.starterMediaId),
+        minSprites: num(rubric.minSprites),
+        minPages: num(rubric.minPages),
+        requiredOpcodes: Array.isArray(rubric.requiredOpcodes) ? rubric.requiredOpcodes.filter((entry): entry is string => typeof entry === 'string') : [],
+        minBlocks: num(rubric.minBlocks),
+        explanation,
+      };
+    }
     case 'CODE_TEXT': {
       const prompt = items(raw.prompt, parseBlock);
       const tests = items(raw.tests, (t): ECodeTest | null => (typeof t.id === 'string' ? { _k: newKey(), id: t.id, input: str(t.input), expected: str(t.expected), hidden: t.hidden === true } : null));
@@ -555,6 +577,13 @@ export function serialize(content: EContent): Record<string, unknown> {
         rubric: { requiredSprites: stageSprites(content.requiredSprites), requiredOpcodes: content.requiredOpcodes, requiredEvents: content.requiredEvents, minBlocks: Number(content.minBlocks.trim() || '0') },
         explanation: orUndefined(content.explanation),
       };
+    case 'BLOCK_JR':
+      return {
+        prompt: wireBlocks(content.prompt),
+        starterMediaId: orUndefined(content.starterMediaId),
+        rubric: { minSprites: Number(content.minSprites.trim() || '0'), minPages: Number(content.minPages.trim() || '0'), requiredOpcodes: content.requiredOpcodes, minBlocks: Number(content.minBlocks.trim() || '0') },
+        explanation: orUndefined(content.explanation),
+      };
     case 'CODE_TEXT':
       return {
         prompt: wireBlocks(content.prompt),
@@ -598,6 +627,7 @@ export function blocksOf(content: EContent): EBlock[] {
     case 'CODE_TEXT':
     case 'APP_BUILDER':
     case 'BLOCK_STAGE':
+    case 'BLOCK_JR':
       return content.prompt;
     default:
       return [];
@@ -657,7 +687,7 @@ export function maxWordsValid(raw: string): boolean {
  * empty"). Cùng luật với `ActivityCodec` và Bean Validation ở api (api vẫn kiểm tra lại); đổi luật ở đó thì sửa cả hàm này.
  * Trả mã lỗi và số thứ tự (từ 1) của mục sai, nếu có.
  */
-export type IncompleteProblem = { code: 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingCount' | 'gridRows' | 'gridAllowed' | 'gridMax' | 'gridStars' | 'gridSampleEmpty' | 'gridSampleBlocks' | 'gridSampleLimit' | 'gridUnsolvable' | 'passageCount' | 'passagePrompt' | 'passageOption' | 'passageNoCorrect' | 'passageOneCorrect' | 'passageDuplicate' | 'passageFill' | 'codeTime' | 'codeTests' | 'codeNoVisible' | 'codeExpected' | 'codeSize' | 'codeSampleEmpty' | 'codeUnverified' | 'appErrors' | 'appMinBlocks' | 'appMedia' | 'appEmptyDesign' | 'stageMinBlocks' | 'stageSprites' | 'stageSpriteCount' | 'stageSpriteLength' | 'stageOpcodes'; n?: number };
+export type IncompleteProblem = { code: 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingCount' | 'gridRows' | 'gridAllowed' | 'gridMax' | 'gridStars' | 'gridSampleEmpty' | 'gridSampleBlocks' | 'gridSampleLimit' | 'gridUnsolvable' | 'passageCount' | 'passagePrompt' | 'passageOption' | 'passageNoCorrect' | 'passageOneCorrect' | 'passageDuplicate' | 'passageFill' | 'codeTime' | 'codeTests' | 'codeNoVisible' | 'codeExpected' | 'codeSize' | 'codeSampleEmpty' | 'codeUnverified' | 'appErrors' | 'appMinBlocks' | 'appMedia' | 'appEmptyDesign' | 'stageMinBlocks' | 'stageSprites' | 'stageSpriteCount' | 'stageSpriteLength' | 'stageOpcodes' | 'jrMinSprites' | 'jrMinPages' | 'jrMinBlocks' | 'jrOpcodes'; n?: number };
 
 const blank = (text: string): boolean => text.trim() === '';
 /** Khoá so trùng như api: NFKC, bỏ hoa thường và khoảng trắng thừa. */
@@ -711,6 +741,8 @@ export function incompleteProblem(content: EContent): IncompleteProblem | null {
       return appBuilderProblem(content);
     case 'BLOCK_STAGE':
       return stageProblem(content);
+    case 'BLOCK_JR':
+      return jrProblem(content);
     case 'PASSAGE':
       return passageProblem(content);
     default:
@@ -774,6 +806,19 @@ function stageProblem(content: Extract<EContent, { type: 'BLOCK_STAGE' }>): Inco
   if (content.requiredOpcodes.length > STAGE_LIMITS.opcodes) return { code: 'stageOpcodes', n: STAGE_LIMITS.opcodes };
   const names = sprites.map((name) => name.toLowerCase());
   return new Set(names).size === names.length ? null : { code: 'stageSprites' };
+}
+
+/** Trần rubric Sân khấu Bé, cùng số với `ActivityContent.Jr.Rubric` và `JrInspector` (nhân vật trên một trang, số trang). */
+export const JR_LIMITS = { sprites: 8, pages: 8, opcodes: 20, minBlocks: 5000 } as const;
+
+/** Cùng luật với `ActivityContent.Jr.Rubric` và `ActivityCodec.checkJr` (api vẫn kiểm lại): ba con số trong khoảng, khối bắt buộc không quá trần. Bài không có tiêu chí nào vẫn lưu được. */
+function jrProblem(content: Extract<EContent, { type: 'BLOCK_JR' }>): IncompleteProblem | null {
+  const within = (value: string, max: number) => /^\d{1,4}$/.test(value.trim() || '0') && Number(value.trim() || '0') <= max;
+  if (!within(content.minSprites, JR_LIMITS.sprites)) return { code: 'jrMinSprites', n: JR_LIMITS.sprites };
+  if (!within(content.minPages, JR_LIMITS.pages)) return { code: 'jrMinPages', n: JR_LIMITS.pages };
+  if (!within(content.minBlocks, JR_LIMITS.minBlocks)) return { code: 'jrMinBlocks', n: JR_LIMITS.minBlocks };
+  if (content.requiredOpcodes.length > JR_LIMITS.opcodes) return { code: 'jrOpcodes', n: JR_LIMITS.opcodes };
+  return null;
 }
 
 /** Cùng luật với `ActivityCodec.checkAppBuilder` (api vẫn kiểm tra lại): rubric hợp lệ, dự án mẫu không có lỗi khối và chỉ dùng media của bài. */

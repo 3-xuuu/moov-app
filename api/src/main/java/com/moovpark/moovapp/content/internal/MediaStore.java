@@ -354,6 +354,13 @@ class MediaStore {
         return new PageResponse<>(items, paging.page(), paging.size(), total);
     }
 
+    /** Dự án mẫu ({@code PROJECT}, {@code JR_PROJECT}) của CHÍNH trung tâm: rỗng nếu không có, của trung tâm khác hay là ảnh, audio (như không tồn tại). */
+    @Transactional(readOnly = true)
+    Optional<Asset> findProject(UUID centerId, UUID assetId) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM media_assets WHERE id = :id AND center_id = :c AND kind IN ('PROJECT', 'JR_PROJECT')")
+                .param("id", assetId).param("c", centerId).query(MediaStore::map).optional();
+    }
+
     /** Ảnh ĐÃ CHIA SẺ của trung tâm MOOV (rỗng nếu chưa chia sẻ hay không phải ảnh của MOOV: như không tồn tại). */
     @Transactional(readOnly = true)
     Optional<Asset> findShared(UUID moovCenterId, UUID assetId) {

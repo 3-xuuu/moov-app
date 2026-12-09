@@ -10,6 +10,7 @@ import { BlockView } from '../BlockView';
 import type { PlayerProps } from '../player';
 import type { JrRubric } from '../types';
 import { loadDraft, removeDraft, storeDraft } from '../stage/localDraft';
+import { JrLicense } from './JrLicense';
 import { JrFrame, type JrPhase } from './JrFrame';
 import type { JrHost, JrMode } from './jrHost';
 import { exportBytes, importProject, type JrState } from './jrProject';
@@ -27,7 +28,7 @@ const subscribeWide = (onChange: () => void) => {
 };
 
 /** Từ 768 px trở lên mới sửa được (điện thoại chỉ chơi: chủ dự án chốt; kéo khối bằng ngón tay trên màn nhỏ không dùng được). */
-function useWide(): boolean {
+export function useWide(): boolean {
   return useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => true);
 }
 
@@ -353,6 +354,7 @@ function Jr({ courseId, activityId, done, onChange, flushRef }: { courseId: stri
         ) : null}
       </div>
       <JrFrame mode={mode} load={loadProject} handlers={handlers} hostRef={host} reloadKey={reloads} onPhase={setPhase} />
+      <JrLicense />
     </section>
   );
 }
