@@ -6,7 +6,7 @@
 <iframe id="f" sandbox="allow-scripts" style="border:0;width:100vw;height:100vh;display:block"></iframe>
 <script>
   var state = null, current = null, opts = {}, f = document.getElementById('f');
-  window.saves = 0; window.exits = 0; window.flushed = {};
+  window.saves = 0; window.exits = 0; window.loaded = 0; window.flushed = {};
   window.loadJr = function (o) { opts = o || {}; current = null; f.src = 'jr/editor.html'; };
   window.flush = function () {
     var id = String(Math.random());
@@ -26,6 +26,7 @@
     } else if (d.sid !== current) { return; }
     else if (d.type === 'jr-save') { state = d.state; window.saves++; }
     else if (d.type === 'jr-exit') { window.exits++; }
+    else if (d.type === 'jr-loaded') { window.loaded++; }
     else if (d.type === 'jr-flushed') { window.flushed[d.id] = true; }
   });
 </script>

@@ -261,7 +261,10 @@
     "FREE_PROJECT_LIMIT": "You have a lot of free projects already. Delete an old one first.",
     "FREE_PROJECT_NOT_FOUND": "We couldn't find this project.",
     "FREE_PROJECT_UNAVAILABLE": "This project is closed for now because the original work is being reviewed by a teacher.",
-    "REMIX_KIND_UNSUPPORTED": "This kind of work can't be remixed yet."
+    "REMIX_KIND_UNSUPPORTED": "This kind of work can't be remixed yet.",
+    "JR_NOT_READY": "Little Stage has not finished opening, so it could not save. Wait a moment or reload, then try again.",
+    "JR_DRAFT_PENDING": "This device has a draft not yet saved to the server. Open the activity on a tablet or computer to save it before you submit.",
+    "SAVE_FAILED": "Your project could not be saved. Check your connection and try again."
   },
   "platform": {
     "title": "Moov App",
@@ -540,7 +543,8 @@
         "PASSAGE": "Reading passage",
         "CODE_TEXT": "Python / JavaScript coding",
         "APP_BUILDER": "App workshop",
-        "BLOCK_STAGE": "Block stage"
+        "BLOCK_STAGE": "Block stage",
+        "BLOCK_JR": "Little Stage"
       },
       "complete": {
         "title": "Lesson complete!",
@@ -1039,6 +1043,69 @@
         "copied": "Copied",
         "close": "Close",
         "empty": "No blocks to show yet. Drag a few blocks into your program."
+      },
+      "jr": {
+        "rubric": "You need to",
+        "need": {
+          "SPRITES": "Have at least {name} characters on one page",
+          "PAGES": "Have at least {name} pages",
+          "BLOCK": "Use the “{name}” block",
+          "MIN_BLOCKS": "Use at least {name} blocks"
+        },
+        "ok": "Done",
+        "notOk": "Not yet",
+        "previewOnly": "Students do this activity on Little Stage. The preview only shows the task and its checks.",
+        "lookOnly": "Phones can only play the project. Use a tablet or computer to snap blocks together.",
+        "saveState": {
+          "idle": "No changes",
+          "dirty": "Not saved",
+          "saving": "Saving…",
+          "saved": "Saved",
+          "conflict": "The project changed on another device",
+          "error": "Could not save",
+          "offline": "Offline, not saved to the server yet"
+        },
+        "draftKept": "A draft is kept on this device.",
+        "exitSaved": "Saved. When you are done, press Submit.",
+        "downloadMine": "Download my version",
+        "reload": "Load the newer version",
+        "loadFailed": "Little Stage did not open. Try reloading.",
+        "saveNow": "Save",
+        "loading": "Opening Little Stage…",
+        "frameTitle": "Little Stage",
+        "stage": "Little Stage",
+        "leaveConfirm": "Your project is not fully saved. Leaving now may lose your latest changes.",
+        "opcode": {
+          "onflag": "When the green flag is tapped",
+          "onclick": "When the character is tapped",
+          "ontouch": "When touching another character",
+          "onmessage": "When a message arrives",
+          "message": "Send a message",
+          "forward": "Move right",
+          "back": "Move left",
+          "up": "Move up",
+          "down": "Move down",
+          "right": "Turn right",
+          "left": "Turn left",
+          "hop": "Hop",
+          "home": "Go home",
+          "say": "Say",
+          "grow": "Grow",
+          "shrink": "Shrink",
+          "same": "Reset size",
+          "hide": "Hide",
+          "show": "Show",
+          "playsnd": "Play sound",
+          "playusersnd": "Play my recording",
+          "wait": "Wait",
+          "stopmine": "Stop",
+          "setspeed": "Set speed",
+          "repeat": "Repeat",
+          "endstack": "End",
+          "forever": "Repeat forever",
+          "gotopage": "Go to page"
+        },
+        "lookDraft": "Phones can only play. This device has a draft not yet saved to the server: open the activity on a tablet or computer to save it before you submit."
       }
     },
     "worlds": {
@@ -5633,10 +5700,6 @@
       "failed": "We couldn't open this work.",
       "off": "The showcase is closed.",
       "retry": "Try again"
-    },
-    "jr": {
-      "title": "Stage Jr",
-      "body": "You will be able to play this work on a tablet or computer when Stage Jr launches. For now, see its name and send a reaction."
     },
     "student": {
       "title": "Showcase",

@@ -1,0 +1,9 @@
+{
+  "version": "ff15b0f-a60a04b1",
+  "sha256": "ca9d3f53872e0e6d4cdf3d5309dde630b163a6f055e9b287dbdc4e49221729b2",
+  "url": "https://storage.googleapis.com/moov-app-public/jr/jr-ff15b0f-a60a04b1.tar.gz",
+  "upstream": {
+    "url": "https://github.com/scratchfoundation/scratchjr",
+    "commit": "ff15b0f5f0eb404c87a7554e43e18992f50bd32d"
+  }
+}

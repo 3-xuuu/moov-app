@@ -6,6 +6,9 @@
 (function () {
     'use strict';
 
+    // Trang vào của bundle (bản gốc đặt bằng script inline trong editor.html; patch 0006 bỏ nó vì CSP của /jr/ không cho script inline).
+    window.scratchJrPage = 'editor';
+
     // ---- MD5 (Java dùng MD5 của chuỗi base64 làm tên tệp) ----
     function md5(str) {
         var bytes = new TextEncoder().encode(str);
@@ -190,7 +193,9 @@
 
     var AI = {
         log: function (m) { if (window.console) console.log('[jr]', m); },
-        notifySplashDone: function () {}, notifyDoneLoading: function () {}, notifyEditorDoneLoading: function () {},
+        notifySplashDone: function () {}, notifyDoneLoading: function () {},
+        // Trình soạn đã nạp xong dự án (Project.js gọi khi isAndroid): bộ nạp báo `jr-loaded` cho trang cha.
+        notifyEditorDoneLoading: function () { if (window.MoovJr && typeof window.MoovJr.loaded === 'function') window.MoovJr.loaded(); },
         audio_sndfx: function (f) { playAudio(f, 1, true); },
         audio_sndfxwithvolume: function (f, v) { playAudio(f, v, true); },
         audio_play: function (f, v) { return playAudio(f, v); },

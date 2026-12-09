@@ -1,6 +1,6 @@
 # jr-build
 
-Bản port ScratchJr gốc ("Sân khấu Bé", loại bài `BLOCK_JR`). Xem plan GĐ3 mục 4.11 và `docs/MOOV_APP_NHOM_10_CHI_TIET.md` mục J. Lát này là J0 (bộ hình riêng của Moov) và phần dựng của J2; phần web (`features/activities/jr/`, `jr.lock.json`, chép vào `web/public/jr/`) làm ở J2.
+Bản port ScratchJr gốc ("Sân khấu Bé", loại bài `BLOCK_JR`). Xem plan GĐ3 mục 4.11 và `docs/MOOV_APP_NHOM_10_CHI_TIET.md` mục J. Gồm J0 (bộ hình riêng của Moov) và phần dựng của J2; phần web ở `web/src/features/activities/jr/`, `web/jr.lock.json`, `web/scripts/copy-jr.mjs` (chép vào `web/public/jr/<phiên bản>/`).
 
 - Nguồn: `scratchfoundation/scratchjr` (BSD-3-Clause), commit ghim `ff15b0f5f0eb404c87a7554e43e18992f50bd32d` (biến `SHA` ở `build.sh`; bản 1.2.0).
 - Tên người dùng thấy: "Sân khấu Bé". Không còn tên ScratchJr, logo hay hình Scratch Cat trên màn (`art/verify-dist.mjs` kiểm).
@@ -34,6 +34,7 @@ Kết quả: `dist/jr/` (sẵn sàng chép vào `web/public/jr/`) và `dist/jr-<
 | `0003-moov-fonts-logo` | Roboto cộng chuỗi phông hệ thống (Verdana không kèm: 404; Roboto kèm chỉ có tập con latin nên chữ Việt có dấu rơi xuống phông hệ thống); logo thành `moov-logo.svg` ("Sân khấu Bé" trắng). |
 | `0004-moov-vi-locale` | Dữ liệu vùng tiếng Việt cho `intl` và `intl-messageformat`; bỏ 11 ngôn ngữ khác (bundle nhỏ đi 280 KiB). |
 | `0005-moov-exit-present-loading` | Nút nhà lưu rồi báo `jr-exit` cho trang cha (không điều hướng); chế độ chỉ chơi vào thẳng toàn màn hình; màn nạp có chữ "Sân khấu Bé". |
+| `0006-moov-no-eval-no-inline` | CSP của `/jr/` (web) không có `unsafe-eval` hay `unsafe-inline`: bỏ script inline `window.scratchJrPage` của `editor.html` (shim đặt thay) và thay `eval` của `lib.js` `preprocess` (biểu thức `${...}` trong CSS) bằng bộ tính chỉ nhận năm dạng có trong `css/*.css` (`css_vh(n)`, `css_vw(n)`, `n * scaleMultiplier`, `[-]scaleMultiplier`, `Math.max(n, Math.ceil(n * scaleMultiplier))`); dạng khác ném lỗi. |
 
 Tiếng Việt: `settings.json` chỉ khai `vi` nên không còn màn chọn ngôn ngữ; chuỗi giao diện còn lại nằm ở `art/i18n/vi.base.json` (ghi chú của khối, tên mặc định, "Đang lưu...") cộng tên nhân vật và nền sinh từ `art/manifest.json`; `build-art.mjs` ghi `localizations/vi.json`. `verify-dist.mjs` báo lỗi nếu thiếu khoá tên.
 
@@ -50,9 +51,10 @@ Mọi hình và âm thanh là tác phẩm gốc của Moov, xem `art/LICENSE-ART
 
 ## Hợp đồng với trang cha (J2)
 
-`dist/jr/editor.html` là trang DUY NHẤT (không có `index.html`, `home.html`). Chạy trong `<iframe sandbox="allow-scripts">` (origin mờ). Máy chủ `/jr/` PHẢI trả `Access-Control-Allow-Origin: *` (ảnh `crossOrigin` từ origin mờ). Giao thức `postMessage` ghi ở đầu `files/editions/free/src/moov-jr-loader.js`; mẫu trang cha ở `test/parent.html`:
+`dist/jr/editor.html` là trang DUY NHẤT (không có `index.html`, `home.html`). Chạy trong `<iframe sandbox="allow-scripts">` (origin mờ). Máy chủ `/jr/` PHẢI trả `Access-Control-Allow-Origin: *` (ảnh `crossOrigin` từ origin mờ) và CSP `script-src 'self'` không `unsafe-eval`, không `unsafe-inline` (giá trị ở `web/next.config.mjs`; `test/serve.py` trả cùng giá trị, đổi một nơi thì đổi cả hai). Giao thức `postMessage` ghi ở đầu `files/editions/free/src/moov-jr-loader.js`; mẫu trang cha ở `test/parent.html`:
 
 - con → cha `jr-ready {sid}` (lặp mỗi giây tới khi cha trả lời); cha → con `jr-init {sid, state, opts}`; `opts = {mode: 'edit'|'look', home: boolean}`.
+- con → cha `jr-loaded {sid}` khi trình soạn đã nạp xong dự án (shim nhận `AndroidInterface.notifyEditorDoneLoading` của `Project.js`): các lần ghi trước đó và ngay sau đó là trình soạn tự ghi lúc mở.
 - con → cha `jr-save {sid, state}` sau mỗi câu lệnh ghi (cha chỉ nhận `sid` mới nhất; con tự lưu mỗi 8 giây khi có thay đổi). `state = {tables:{projects,usershapes,userbkgs}, seq, files, cookies}`.
 - cha → con `jr-flush {sid, id}`: lưu ngay; con trả `jr-flushed {sid, id}` sau khi đã gửi `jr-save`. Dùng trước khi nộp bài.
 - con → cha `jr-exit {sid}`: em bấm nút nhà (đã lưu, trình soạn vẫn mở). `home:false` giấu nút.
@@ -63,7 +65,7 @@ Mọi hình và âm thanh là tác phẩm gốc của Moov, xem `art/LICENSE-ART
 
 ## Kiểm (`test/run-check.cjs`)
 
-Chromium và WebKit (Playwright của `web/`): mở thẳng dự án gài sẵn không qua lobby; không chữ ScratchJr, không phần tử lobby; không yêu cầu mạng lỗi, không `pageerror`; bộ chọn có đủ nhân vật và nền theo `art/manifest.json` (nguồn duy nhất: kiểm tra, `settings.json` `defaultSprite` và `verify-dist` đều đọc từ đó), ảnh tải được; chọn Chó, đổi nền; hộp thông tin dự án; `jr-flush`; nạp lại iframe vẫn còn dự án; cờ xanh chạy (x 240 → 432) và khối phát âm tải được WAV; nút nhà gửi `jr-exit`; `mode:'look'` ở khung 390x844; `JrInspector` thật chấp nhận dự án xuất ra (`test/inspect-project.sh` thoát 3 khi thiếu java/javac hay bộ jar Jackson cùng phiên bản trong cache Gradle (`GRADLE_USER_HOME` hoặc `JACKSON_DIR`): chỉ mã 3 được bỏ qua, mọi lỗi khác là FAIL; đặt `JR_REQUIRE_JAVA=1` để thiếu công cụ cũng là FAIL). Ảnh chụp lưu vào thư mục thứ ba. Chưa kiểm: iPad Safari và máy tính bảng Android thật, âm thanh nghe được, offline (cache `/jr/` thuộc J3), xoay dọc ở chế độ soạn. 
+Chromium và WebKit (Playwright của `web/`): mở thẳng dự án gài sẵn không qua lobby; không chữ ScratchJr, không phần tử lobby; không yêu cầu mạng lỗi, không `pageerror` (máy chủ thử trả CSP của bản thật nên vi phạm CSP là lỗi); bộ chọn có đủ nhân vật và nền theo `art/manifest.json` (nguồn duy nhất: kiểm tra, `settings.json` `defaultSprite` và `verify-dist` đều đọc từ đó), ảnh tải được; chọn Chó, đổi nền; hộp thông tin dự án; `jr-flush`; nạp lại iframe vẫn còn dự án; cờ xanh chạy (x 240 → 432) và khối phát âm tải được WAV; nút nhà gửi `jr-exit`; `mode:'look'` ở khung 390x844; `JrInspector` thật chấp nhận dự án xuất ra (`test/inspect-project.sh` thoát 3 khi thiếu java/javac hay bộ jar Jackson cùng phiên bản trong cache Gradle (`GRADLE_USER_HOME` hoặc `JACKSON_DIR`): chỉ mã 3 được bỏ qua, mọi lỗi khác là FAIL; đặt `JR_REQUIRE_JAVA=1` để thiếu công cụ cũng là FAIL). Ảnh chụp lưu vào thư mục thứ ba. Chưa kiểm: iPad Safari và máy tính bảng Android thật, âm thanh nghe được, offline (cache `/jr/` thuộc J3), xoay dọc ở chế độ soạn. 
 
 ### Máy tính bảng Android giả lập (cảm ứng thật)
 `test/android-touch-check.cjs` chạy trên Chrome Android của AVD tablet (`moovtab`, 2560x1600 @320dpi): kéo khối cờ xanh và khối "tiến" bằng `adb swipe`, bấm cờ xanh, bấm nhà, đọc kết quả qua CDP; toạ độ lấy từ DOM. Các bước dựng AVD và biến môi trường (`PLAYWRIGHT_DIR`, `ADB`, `CDP_URL`, `CHROME_TOP_PX`) ở đầu file. Lưu ý: nếu máy có `ANDROID_HOME` trỏ SDK khác thì emulator báo "Broken AVD system path": đặt cả `ANDROID_HOME` và `ANDROID_SDK_ROOT` về SDK chứa system image. Lần chạy này bắt được lỗi thật mà Playwright trên máy tính không thấy: trình soạn khởi động HAI lần khi trang tải chậm (giao diện nhân đôi, lưới chồng sân khấu), do bộ nạp gọi `window.onload()` tay dù trình duyệt chưa bắn sự kiện `load`; đã sửa (`moov-jr-loader.js` chỉ gọi tay khi `document.readyState === 'complete'`) và kịch bản kiểm đúng một nút nhà. Chưa thay được iPad Safari.
@@ -77,6 +79,8 @@ Chromium và WebKit (Playwright của `web/`): mở thẳng dự án gài sẵn 
 - Phiên bản = 7 ký tự đầu commit + 8 ký tự băm của `build.sh`, `NOTICE.txt`, `patches/`, `files/`, `art/` (README và `test/` không tính). `build.sh` đặt lại `origin` của `work/` mỗi lần dựng; `dist/jr/moov-jr.json` ghi `upstream.url` là địa chỉ GitHub của ScratchJr, trừ khi đặt `JR_REPO` (khi đó là giá trị đó và `"override": true`).
 - Gói `.tar.gz` ghi ra tên tạm, kiểm 5 MiB rồi mới thay gói cũ: vượt ngân sách thì dừng và không để gói nào vượt trong `dist/`.
 - `verify-dist.mjs` còn kiểm: `defaultSprite` và âm thanh mặc định (`moov-pop.wav`, ghi cứng trong `patches/0002`) khớp `art/manifest.json`; không còn logo và màn nạp của bản gốc (`pinfologo.png`, `loading.png`, `fliplogo2.svg`, build.sh xoá chúng), mọi tệp tên có "logo" ngoài danh sách cho phép là lỗi.
+- `verify-dist.mjs` cũng fail khi trang HTML có script inline hay thuộc tính `on*=`, hoặc `app.bundle.js` còn `eval(` (CSP của `/jr/`).
+- Sau khi dựng: ghi `version` và `sha256` (in ở cuối log) vào `web/jr.lock.json`, `url` là `https://storage.googleapis.com/moov-app-public/jr/jr-<phiên bản>.tar.gz`; tải gói lên đúng `url` đó TRƯỚC khi build image prod (`JR_REQUIRED=1`).
 - Âm thanh tổng hợp bằng số thực của Node: dựng bản phát hành bằng một phiên bản Node cố định (đã dựng với Node 22); `build-art.mjs` in sha256 của từng WAV ra log dựng.
 
 ## Giấy phép

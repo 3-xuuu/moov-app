@@ -30,6 +30,14 @@ if (settings.defaultSprite !== `${manifest.defaultCharacter}.svg`) problems.push
   for (const s of media.sprites) if (s.sounds[0] !== def) problems.push(`${s.md5}: âm thanh đầu tiên phải là ${def}`);
   if (/\bpop\.mp3\b/.test(bundle)) problems.push('app.bundle.js còn pop.mp3 của bản gốc');
 }
+// CSP của /jr/ (web/next.config.mjs): script-src 'self', KHÔNG 'unsafe-inline' hay 'unsafe-eval'. Trang không được có script inline hay thuộc tính on*=,
+// bundle không được gọi eval (patch 0006 thay eval của CSS). `new Function("return this")` của webpack nằm trong try/catch nên được phép.
+for (const html of fs.readdirSync(root).filter((f) => f.endsWith('.html'))) {
+  const text = fs.readFileSync(path.join(root, html), 'utf8');
+  if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(text)) problems.push(`${html} có script inline (CSP chặn)`);
+  if (/\son[a-z]+\s*=/i.test(text)) problems.push(`${html} có thuộc tính on*= (CSP chặn)`);
+}
+if (/\beval\(/.test(fs.readFileSync(path.join(root, 'app.bundle.js'), 'utf8'))) problems.push('app.bundle.js còn eval( (CSP không có unsafe-eval)');
 if (!media.sprites.some((s) => s.md5 === settings.defaultSprite)) problems.push('defaultSprite không có trong media.json');
 for (const f of ['editor.html', 'app.bundle.js', 'moov-jr-shim.js', 'moov-jr-loader.js', 'LICENSE-ScratchJr.txt', 'NOTICE.txt', 'LICENSE-ART.md', 'assets/moov-logo.svg', 'assets/moov-loading.svg', 'assets/fonts/LICENSE.txt']) need(f, 'bắt buộc');
 for (const f of ['index.html', 'home.html', 'gettingstarted.html', 'inapp', 'assets/start', 'assets/lobby/intro.mp4', 'samples', 'pop.mp3']) if (exists(f)) problems.push(`còn ${f} của bản gốc`);

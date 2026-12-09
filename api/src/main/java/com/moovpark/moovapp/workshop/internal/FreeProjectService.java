@@ -24,7 +24,7 @@ import java.util.function.Supplier;
  * tính vào huy hiệu hay điểm (không đụng bảng nào của việc học). Em chỉ xem và chạy thử được (trình sửa còn gắn với bài tập, xem V92). Chỉ em chủ đọc được: id của bạn là cùng một 404
  * {@code FREE_PROJECT_NOT_FOUND} như id lạ. Kiểm duyệt đi theo bản sao: giáo viên ẩn mục (hay đủ báo cáo) thì bản remix của phiên bản đó không phát nội dung (403 {@code FREE_PROJECT_UNAVAILABLE}, em vẫn xoá
  * được) tới khi mục được duyệt lại; giáo viên xoá mục thì xoá luôn bản remix; em tự xoá mục của mình thì bản remix của bạn còn (nó là bản sao của một tác phẩm đã được duyệt). Dự án APP tự chứa: ảnh và âm thanh
- * được sao sang key của em lúc remix. Chỉ remix APP và STAGE: Sân khấu Bé chưa có trình chạy trên web (J2).
+ * được sao sang key của em lúc remix. Remix được cả ba loại (APP, STAGE, JR; JR từ J2, khi Sân khấu Bé có trình chạy trên web).
  *
  * <p>Dữ liệu của trẻ em: chỉ tiêu đề 1 đến 40 ký tự (chép từ mục đã qua kiểm duyệt), nhãn tác giả của mục nguồn là BIỆT DANH hay nhãn trung tính, tra lại lúc đọc (không lưu). Cổng như phòng trưng bày:
  * công tắc {@code showcase.enabled} (tắt thì 403 {@code SHOWCASE_OFF}) và khoá còn hạn; riêng việc xoá dự án của chính em luôn được. {@code RateLimiter} GHI vào DB: lớp này không có phương thức chỉ đọc.</p>
@@ -73,7 +73,8 @@ class FreeProjectService {
         if (item.studentId().equals(studentId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "SHOWCASE_OWN_ITEM", "Em không remix tác phẩm của chính mình.");
         }
-        if (!"APP".equals(item.kind()) && !"STAGE".equals(item.kind())) {
+        // Loại lạ (dữ liệu cũ hay loại mới thêm sau mà chưa có trình chạy): mã rõ ràng, không sao gì.
+        if (!"APP".equals(item.kind()) && !"STAGE".equals(item.kind()) && !"JR".equals(item.kind())) {
             throw new ApiException(HttpStatus.CONFLICT, "REMIX_KIND_UNSUPPORTED", "Loại tác phẩm này chưa remix được.");
         }
         int max = settings.getInt("showcase.free_projects_max");
@@ -125,13 +126,13 @@ class FreeProjectService {
         return done;
     }
 
-    /** STAGE: sao file của mục sang key MỚI của em (dấu mồ côi TRƯỚC, sao NGOÀI transaction, rồi MỘT transaction thêm dòng), như {@code ShowcaseService.submitFile}. */
+    /** STAGE và JR: sao file của mục sang key MỚI của em (dấu mồ côi TRƯỚC, sao NGOÀI transaction, rồi MỘT transaction thêm dòng), như {@code ShowcaseService.submitFile}. */
     private FreeProjectStore.Remixed remixFile(ShowcaseStore.Meta item, UUID studentId, UUID centerId, int max) {
         if (item.fileKey() == null || item.sizeBytes() <= 0) {
             throw ShowcaseService.NOT_FOUND.get();
         }
         UUID newId = UUID.randomUUID();
-        String key = "centers/" + centerId + "/free/" + newId + ".sb3";
+        String key = "centers/" + centerId + "/free/" + newId + ("JR".equals(item.kind()) ? ".json" : ".sb3");
         store.expectFile(key);
         try {
             storage.copyPrivate(item.fileKey(), key);
@@ -198,7 +199,7 @@ class FreeProjectService {
         return new AppPublicationService.AppMedia(stream, file.contentType(), file.sizeBytes(), true);
     }
 
-    /** Tải file dự án STAGE của em. Người gọi PHẢI đóng luồng. */
+    /** Tải file dự án STAGE hay JR của em. Người gọi PHẢI đóng luồng. */
     ShowcaseService.ShowcaseFile file(UUID studentId, UUID centerId, UUID id) {
         showcase.studentGate(studentId, centerId);
         FreeProjectStore.Project p = store.find(id, studentId, centerId).orElseThrow(NOT_FOUND);

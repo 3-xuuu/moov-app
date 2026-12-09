@@ -11,7 +11,7 @@ import org.springframework.core.io.ClassPathResource;
 
 /**
  * Khung khoá "Lập trình 5–14" (Nhóm 10, L2) phải qua đúng luật dàn bài của mẫu khoá học, để Moov admin dựng mẫu từ nó mà không bị từ chối, và đi đúng thứ tự chặng.
- * Chặng "Sân khấu Bé" (BLOCK_JR) thêm vào đầu khung khi J1 có loại bài đó.
+ * Chặng "Sân khấu Bé" (BLOCK_JR) đứng đầu từ J2.
  */
 class CodingPathTemplateTest {
 
@@ -25,8 +25,8 @@ class CodingPathTemplateTest {
         }
         JsonNode outline = CourseOutlines.normalize(JSON, raw, CourseOutlines.ALL_TYPES, CourseOutlines.MAX_LESSONS * 30, false);
 
-        assertThat(outline.path("modules")).hasSize(4);
-        String[] expected = {"CODE_GRID", "BLOCK_STAGE", "APP_BUILDER", "CODE_TEXT"};
+        assertThat(outline.path("modules")).hasSize(5);
+        String[] expected = {"BLOCK_JR", "CODE_GRID", "BLOCK_STAGE", "APP_BUILDER", "CODE_TEXT"};
         for (int m = 0; m < expected.length; m++) {
             final String type = expected[m];
             outline.path("modules").get(m).path("lessons").forEach(l -> l.path("plan").forEach(p -> assertThat(p.path("type").asText()).isEqualTo(type)));

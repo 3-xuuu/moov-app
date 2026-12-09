@@ -6,7 +6,7 @@ import { ownerOfNewCenter, unique } from './helpers';
  * Trung tâm mới, một khoá 1 chặng 1 bài `questions` câu trắc nghiệm (đáp án đúng luôn là "Blue"), một học sinh đã kích hoạt mã và
  * đăng nhập. Dùng chung cho các e2e của app học sinh cần "một em đã có khoá".
  */
-export async function studentWithCourse(page: Page, browser: Browser, questions = 5, withFlashcards = false, withHints = false, withSpeaking = false, withCodeGrid = false, withIelts = false, withCodeText: 'PYTHON' | 'JAVASCRIPT' | false = false, withAppBuilder = false, world: string | null = null, extraModules = 0, withVietnamese = false, withStage = false) {
+export async function studentWithCourse(page: Page, browser: Browser, questions = 5, withFlashcards = false, withHints = false, withSpeaking = false, withCodeGrid = false, withIelts = false, withCodeText: 'PYTHON' | 'JAVASCRIPT' | false = false, withAppBuilder = false, world: string | null = null, extraModules = 0, withVietnamese = false, withStage = false, withJr = false) {
   const center = await ownerOfNewCenter(page);
   grantCredits(center.slug, 10);
   const origin = new URL(page.url()).origin;
@@ -71,6 +71,18 @@ export async function studentWithCourse(page: Page, browser: Browser, questions 
         prompt: [{ type: 'TEXT', markdown: 'Khi bấm cờ xanh, cho nhân vật đi 10 bước.' }],
         rubric: { requiredSprites: ['Sprite1'], requiredOpcodes: ['motion_movesteps'], requiredEvents: ['event_whenflagclicked'], minBlocks: 2 },
         explanation: 'Dùng khối khi bấm cờ xanh rồi khối đi.',
+      },
+    });
+  }
+  if (withJr) {
+    // Sân khấu Bé (Nhóm 10, J2): không có dự án mẫu (em mở trang trống); rubric đòi 1 nhân vật, 1 trang, khối cờ xanh và khối đi, ít nhất 3 khối.
+    await post(`/courses/${course.id}/lessons/${tree.modules[0].lessons[0].id}/activities`, {
+      type: 'BLOCK_JR',
+      title: 'Mèo đi dạo',
+      content: {
+        prompt: [{ type: 'TEXT', markdown: 'Khi bấm cờ xanh, cho Mèo đi sang phải.' }],
+        rubric: { minSprites: 1, minPages: 1, requiredOpcodes: ['onflag', 'forward'], minBlocks: 3 },
+        explanation: 'Ghép khối cờ xanh rồi khối đi sang phải.',
       },
     });
   }

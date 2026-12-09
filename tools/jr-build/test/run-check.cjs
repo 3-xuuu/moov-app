@@ -76,6 +76,8 @@ function seedState() {
     await p.goto(`http://127.0.0.1:${port}/parent.html`);
     await p.evaluate((s) => { state = s; loadJr({ mode: 'edit', home: true }); }, seedState());
     await p.waitForFunction(() => window.state !== undefined, null, { timeout: 5000 });
+    // Trình soạn báo đã nạp xong dự án đúng một lần (trang cha dùng mốc này để thôi coi các lần ghi lúc mở là em sửa).
+    await p.waitForFunction(() => window.loaded === 1, null, { timeout: 30000 }).catch(() => fail('không nhận được jr-loaded'));
     await sleep(5000);
     if ((await frame().evaluate(() => window.origin)) !== 'null') fail('iframe không ở origin mờ');
     const url = frame().url();

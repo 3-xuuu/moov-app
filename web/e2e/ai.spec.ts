@@ -102,10 +102,17 @@ test('hết Kim cương: em nhờ bố mẹ, có link; phụ huynh mở link th�
 });
 
 test('khi AI chưa bật thì không có nút gợi ý', async ({ page, browser }) => {
-  const { student, home } = await studentWithCourse(page, browser, 1, false, true);
-  await wrongAnswer(student, home);
-  await expect(student.getByRole('button', { name: 'Làm lại' })).toBeVisible();
-  await expect(student.getByRole('region', { name: 'Gợi ý từ Moov AI' })).toHaveCount(0);
+  // Tự tắt rồi trả lại: không dựa vào giá trị mặc định (một lần chạy bị cắt giữa ca bật AI để lại `true` trong DB dev).
+  const enabled = settingValue('ai.enabled');
+  setSetting('ai.enabled', 'false');
+  try {
+    const { student, home } = await studentWithCourse(page, browser, 1, false, true);
+    await wrongAnswer(student, home);
+    await expect(student.getByRole('button', { name: 'Làm lại' })).toBeVisible();
+    await expect(student.getByRole('region', { name: 'Gợi ý từ Moov AI' })).toHaveCount(0);
+  } finally {
+    setSetting('ai.enabled', enabled);
+  }
 });
 
 test('nút "+" cạnh số Kim cương ở thanh trên mở hộp "Xin bố mẹ" (máy tính)', async ({ page, browser, isMobile }) => {

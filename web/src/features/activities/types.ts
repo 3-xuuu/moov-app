@@ -29,6 +29,7 @@ export type Activity =
   | { type: 'PASSAGE'; blocks: Block[]; questions: PassageQuestion[] }
   | { type: 'APP_BUILDER'; prompt: Block[]; template: Project; rubric: AppRubric; assets: AppAsset[] }
   | { type: 'BLOCK_STAGE'; prompt: Block[]; hasStarter: boolean; rubric: StageRubric }
+  | { type: 'BLOCK_JR'; prompt: Block[]; hasStarter: boolean; rubric: JrRubric }
   | { type: 'CODE_TEXT'; prompt: Block[]; language: CodeLanguage; starterCode: string; timeLimitSeconds: number; tests: CodeTest[] };
 
 /** Tiêu chí chấm của Xưởng App (công khai với em) và ảnh, âm thanh của bài. */
@@ -38,6 +39,9 @@ export type AppCheck = { kind: string; name: string; ok: boolean };
 
 /** Tiêu chí chấm của Sân khấu Khối (công khai với em): nhân vật, khối (opcode), sự kiện bắt buộc và số khối tối thiểu. */
 export type StageRubric = { requiredSprites: string[]; requiredOpcodes: string[]; requiredEvents: string[]; minBlocks: number };
+
+/** Tiêu chí chấm của Sân khấu Bé (công khai với em): số nhân vật và trang tối thiểu, khối (opcode ScratchJr) bắt buộc, số khối tối thiểu. */
+export type JrRubric = { minSprites: number; minPages: number; requiredOpcodes: string[]; minBlocks: number };
 
 export type CodeLanguage = 'PYTHON' | 'JAVASCRIPT';
 
@@ -239,6 +243,14 @@ export function parseActivity(type: string | undefined, content: unknown): Activ
       const events = rubric ? list(rubric.requiredEvents, str) : null;
       return prompt && rubric && sprites && opcodes && events && typeof rubric.minBlocks === 'number'
         ? { type, prompt, hasStarter: content.hasStarter === true, rubric: { requiredSprites: sprites, requiredOpcodes: opcodes, requiredEvents: events, minBlocks: rubric.minBlocks } }
+        : null;
+    }
+    case 'BLOCK_JR': {
+      const prompt = list(content.prompt, parseBlock);
+      const rubric = isRecord(content.rubric) ? content.rubric : null;
+      const opcodes = rubric ? list(rubric.requiredOpcodes, str) : null;
+      return prompt && rubric && opcodes && typeof rubric.minSprites === 'number' && typeof rubric.minPages === 'number' && typeof rubric.minBlocks === 'number'
+        ? { type, prompt, hasStarter: content.hasStarter === true, rubric: { minSprites: rubric.minSprites, minPages: rubric.minPages, requiredOpcodes: opcodes, minBlocks: rubric.minBlocks } }
         : null;
     }
     case 'CODE_TEXT': {

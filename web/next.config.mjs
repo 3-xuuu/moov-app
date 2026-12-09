@@ -6,6 +6,9 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 // Phiên bản bản build trình soạn Sân khấu Khối (`stage.lock.json`, do `tools/stage-build/build.sh` ghi): nằm trong đường dẫn `/stage/<phiên bản>/` nên đổi bản là đổi URL.
 const stageLock = JSON.parse(readFileSync(new URL('./stage.lock.json', import.meta.url), 'utf8'));
 
+// Phiên bản bản build Sân khấu Bé (`jr.lock.json`, `tools/jr-build/build.sh`): nằm trong đường dẫn `/jr/<phiên bản>/` như Sân khấu Khối.
+const jrLock = JSON.parse(readFileSync(new URL('./jr.lock.json', import.meta.url), 'utf8'));
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -14,6 +17,7 @@ const nextConfig = {
     // Trang "Giấy phép và mã nguồn" (GPL-3.0): nguồn tương ứng của bản đang chạy (rỗng ở dev) và commit gốc đã ghim.
     NEXT_PUBLIC_STAGE_SOURCE_URL: stageLock.source?.url ?? '',
     NEXT_PUBLIC_STAGE_UPSTREAM: `${stageLock.upstream.url}/tree/${stageLock.upstream.commit}`,
+    NEXT_PUBLIC_JR_VERSION: jrLock.version,
   },
   // Chạy bằng Docker trên VM (infra/docker-compose.yml), không phải Vercel.
   output: 'standalone',
@@ -31,8 +35,8 @@ const nextConfig = {
   async headers() {
     return [
       {
-        // Trừ bộ chạy mã (/runner/*) và trình soạn khối (/stage/*): app nhúng chúng trong iframe sandbox (U19, S2), nên các khung đó được phép cùng origin và có CSP riêng bên dưới.
-        source: '/:path((?!runner/|stage/).*)',
+        // Trừ bộ chạy mã (/runner/*), trình soạn khối (/stage/*) và Sân khấu Bé (/jr/*): app nhúng chúng trong iframe sandbox (U19, S2, J2), nên các khung đó được phép cùng origin và có CSP riêng bên dưới.
+        source: '/:path((?!runner/|stage/|jr/).*)',
         headers: [
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -71,6 +75,24 @@ const nextConfig = {
             key: 'Content-Security-Policy',
             value:
               "sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' blob: data:; frame-ancestors 'self'",
+          },
+        ],
+      },
+      {
+        // Sân khấu Bé (ScratchJr gốc, Nhóm 10 J2; `public/jr/<phiên bản>/`, sinh bởi `scripts/copy-jr.mjs`). Cùng cách cách ly như /stage/: `sandbox allow-scripts` (origin mờ), nguồn chỉ 'self'/data/blob,
+        // KHÔNG có mạng ra ngoài. Khác /stage/: không `unsafe-eval` và không script inline (patch 0006 của jr-build bỏ cả hai; `verify-dist.mjs` kiểm). Access-Control-Allow-Origin: * vì origin mờ lấy ảnh `crossOrigin`, âm thanh và JSON bằng fetch/XHR (CORS);
+        // toàn file tĩnh công khai. Loại file (svg, wav, mp3, json, png, ttf) do Next phát theo đuôi; `nosniff` giữ đúng loại đó. Đường dẫn có phiên bản nên cache vĩnh viễn.
+        source: '/jr/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'Access-Control-Allow-Origin', value: '*' },
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+          {
+            key: 'Content-Security-Policy',
+            value:
+              "sandbox allow-scripts; default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; frame-ancestors 'self'",
           },
         ],
       },

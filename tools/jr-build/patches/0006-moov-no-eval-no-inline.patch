@@ -1,0 +1,68 @@
+diff --git a/src/utils/lib.js b/src/utils/lib.js
+index 7a825fe..0ee5a41 100755
+--- a/src/utils/lib.js
++++ b/src/utils/lib.js
+@@ -17,6 +17,41 @@ export const isAndroid = (typeof AndroidInterface != 'undefined');
+ export function libInit () {
+     frame = document.getElementById('frame');
+ }
++/**
++ * Moov: CSS của trình soạn dùng `${...}` để co theo màn hình. Bản gốc `eval` từng biểu thức; Sân khấu Bé chạy dưới CSP không có
++ * `unsafe-eval` nên chỉ nhận đúng các dạng có trong css/*.css: css_vh(n), css_vw(n), n * scaleMultiplier, [-]scaleMultiplier,
++ * Math.max(n, Math.ceil(n * scaleMultiplier)). Dạng khác là lỗi rõ ràng (CSS mới cần thêm dạng ở đây).
++ */
++var NUM = '(-?(?:\\d+\\.?\\d*|\\.\\d+))';
++var CSS_EXPRESSIONS = [
++    [new RegExp('^css_vh\\(' + NUM + '\\)$'), function (m) {
++        return css_vh(Number(m[1]));
++    }],
++    [new RegExp('^css_vw\\(' + NUM + '\\)$'), function (m) {
++        return css_vw(Number(m[1]));
++    }],
++    [new RegExp('^' + NUM + ' \\* scaleMultiplier$'), function (m) {
++        return Number(m[1]) * scaleMultiplier;
++    }],
++    [/^(-?)scaleMultiplier$/, function (m) {
++        return m[1] ? -scaleMultiplier : scaleMultiplier;
++    }],
++    [new RegExp('^Math\\.max\\(' + NUM + ', Math\\.ceil\\(' + NUM + ' \\* scaleMultiplier\\)\\)$'), function (m) {
++        return Math.max(Number(m[1]), Math.ceil(Number(m[2]) * scaleMultiplier));
++    }]
++];
++
++function evalCssExpression (expression) {
++    var text = expression.trim();
++    for (var k = 0; k < CSS_EXPRESSIONS.length; k++) {
++        var m = CSS_EXPRESSIONS[k][0].exec(text);
++        if (m) {
++            return CSS_EXPRESSIONS[k][1](m);
++        }
++    }
++    throw new Error('moov: biểu thức CSS không hỗ trợ: ' + text);
++}
++
+ /**
+  * Takes a string and evaluates all ${} as JavaScript and returns the resulting string.
+  */
+@@ -33,7 +68,7 @@ export function preprocess (s) {
+             var end = s.indexOf('}', start);
+             if (end != -1) {
+                 var expression = s.substring(start, end);
+-                result += eval(expression);
++                result += evalCssExpression(expression);
+                 i = end + 1;
+             } else {
+                 result += '$';
+diff --git a/editions/free/src/editor.html b/editions/free/src/editor.html
+--- a/editions/free/src/editor.html
++++ b/editions/free/src/editor.html
+@@ -8,9 +8,6 @@
+ <head>
+ <title>Sân khấu Bé</title>
+ 
+-<script>
+-    window.scratchJrPage = 'editor';
+-</script>
+ <!-- Moov: lớp thay giao diện native rồi bộ nạp (bắt tay với trang cha) đi trước; bộ nạp mới nạp app.bundle.js -->
+ <script src="moov-jr-shim.js"></script>
+ <script src="moov-jr-loader.js"></script>

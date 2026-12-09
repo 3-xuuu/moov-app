@@ -261,7 +261,10 @@
     "FREE_PROJECT_LIMIT": "Em đã có nhiều dự án tự do rồi. Xoá bớt một dự án cũ trước nhé.",
     "FREE_PROJECT_NOT_FOUND": "Không tìm thấy dự án này.",
     "FREE_PROJECT_UNAVAILABLE": "Dự án này đang tạm đóng vì tác phẩm gốc đang được giáo viên xem lại.",
-    "REMIX_KIND_UNSUPPORTED": "Loại tác phẩm này chưa remix được."
+    "REMIX_KIND_UNSUPPORTED": "Loại tác phẩm này chưa remix được.",
+    "JR_NOT_READY": "Sân khấu Bé chưa mở xong nên chưa lưu được. Em đợi một chút hoặc tải lại rồi thử lại nhé.",
+    "JR_DRAFT_PENDING": "Máy này còn bản nháp chưa lưu lên máy chủ. Em mở bài trên máy tính bảng hoặc máy tính để lưu rồi mới nộp nhé.",
+    "SAVE_FAILED": "Chưa lưu được dự án. Em kiểm tra mạng rồi thử lại nhé."
   },
   "platform": {
     "title": "Moov App",
@@ -540,7 +543,8 @@
         "PASSAGE": "Bài đọc",
         "CODE_TEXT": "Lập trình Python, JavaScript",
         "APP_BUILDER": "Xưởng App",
-        "BLOCK_STAGE": "Sân khấu Khối"
+        "BLOCK_STAGE": "Sân khấu Khối",
+        "BLOCK_JR": "Sân khấu Bé"
       },
       "complete": {
         "title": "Hoàn thành bài học!",
@@ -1039,6 +1043,69 @@
         "copied": "Đã chép",
         "close": "Đóng",
         "empty": "Chưa có khối nào để xem. Kéo vài khối vào chương trình nhé."
+      },
+      "jr": {
+        "rubric": "Em cần làm được",
+        "need": {
+          "SPRITES": "Có ít nhất {name} nhân vật trên một trang",
+          "PAGES": "Có ít nhất {name} trang",
+          "BLOCK": "Dùng khối “{name}”",
+          "MIN_BLOCKS": "Dùng ít nhất {name} khối"
+        },
+        "ok": "Đạt",
+        "notOk": "Chưa đạt",
+        "previewOnly": "Học sinh sẽ làm bài này ở Sân khấu Bé. Xem trước chỉ hiện đề và tiêu chí.",
+        "lookOnly": "Điện thoại chỉ chơi xem dự án. Em dùng máy tính bảng hoặc máy tính để ghép khối nhé.",
+        "saveState": {
+          "idle": "Chưa có thay đổi",
+          "dirty": "Chưa lưu",
+          "saving": "Đang lưu…",
+          "saved": "Đã lưu",
+          "conflict": "Dự án đã đổi ở máy khác",
+          "error": "Chưa lưu được",
+          "offline": "Mất mạng, chưa lưu lên máy chủ"
+        },
+        "draftKept": "Bản nháp được giữ trên máy này.",
+        "exitSaved": "Đã lưu. Xong rồi thì em bấm Nộp bài nhé.",
+        "downloadMine": "Tải bản của em về máy",
+        "reload": "Tải bản mới",
+        "loadFailed": "Chưa mở được Sân khấu Bé. Em thử tải lại nhé.",
+        "saveNow": "Lưu",
+        "loading": "Đang mở Sân khấu Bé…",
+        "frameTitle": "Sân khấu Bé",
+        "stage": "Sân khấu Bé",
+        "leaveConfirm": "Dự án chưa lưu hết. Rời trang này em có thể mất phần vừa sửa.",
+        "opcode": {
+          "onflag": "Khi bấm cờ xanh",
+          "onclick": "Khi chạm vào nhân vật",
+          "ontouch": "Khi chạm nhân vật khác",
+          "onmessage": "Khi nhận thư",
+          "message": "Gửi thư",
+          "forward": "Đi sang phải",
+          "back": "Đi sang trái",
+          "up": "Đi lên",
+          "down": "Đi xuống",
+          "right": "Quay phải",
+          "left": "Quay trái",
+          "hop": "Nhảy",
+          "home": "Về chỗ cũ",
+          "say": "Nói",
+          "grow": "Lớn lên",
+          "shrink": "Nhỏ lại",
+          "same": "Về cỡ cũ",
+          "hide": "Ẩn",
+          "show": "Hiện",
+          "playsnd": "Phát âm thanh",
+          "playusersnd": "Phát tiếng em thu",
+          "wait": "Đợi",
+          "stopmine": "Dừng",
+          "setspeed": "Đặt tốc độ",
+          "repeat": "Lặp lại",
+          "endstack": "Kết thúc",
+          "forever": "Lặp mãi",
+          "gotopage": "Sang trang"
+        },
+        "lookDraft": "Điện thoại chỉ chơi xem. Máy này còn bản nháp chưa lưu lên máy chủ: em mở bài trên máy tính bảng hoặc máy tính để lưu rồi mới nộp nhé."
       }
     },
     "worlds": {
@@ -5633,10 +5700,6 @@
       "failed": "Chưa mở được tác phẩm này.",
       "off": "Phòng trưng bày đang đóng.",
       "retry": "Thử lại"
-    },
-    "jr": {
-      "title": "Sân khấu Bé",
-      "body": "Em sẽ chơi tác phẩm này trên máy tính bảng hoặc máy tính khi Sân khấu Bé ra mắt. Tạm thời em xem tên và thả cảm xúc cho bạn nhé."
     },
     "student": {
       "title": "Phòng trưng bày",

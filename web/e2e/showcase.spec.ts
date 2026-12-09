@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { resetRateLimits, setSetting, settingValue } from './devDb';
 import { secondStudent } from './arenaFlow';
 import { adminUrl } from './helpers';
+import { jrProject } from './jr';
 import { stageProject } from './sb3';
 import { studentWithCourse } from './studentFlow';
 
@@ -316,5 +317,64 @@ test('remix: em sao tác phẩm đã duyệt của bạn thành dự án tự do
   } finally {
     setSetting('showcase.enabled', enabled);
     setSetting('showcase.free_projects_max', cap);
+  }
+});
+
+/** Khung Sân khấu Bé (origin mờ) đã dựng xong dự án: tìm theo đường dẫn `/jr/`, đọc trạng thái trình soạn. */
+async function jrPlayed(viewer: Page) {
+  await expect(viewer.locator('iframe[title="Sân khấu Bé"]')).toBeVisible({ timeout: 30_000 });
+  await expect
+    .poll(async () => {
+      const frame = viewer.frames().find((f) => /\/jr\/[^/]+\/editor\.html/.test(f.url()));
+      if (!frame) return false;
+      return frame
+        .evaluate(() => {
+          const jr = (window as unknown as { ScratchJr?: { stage?: { currentPage?: { sprites?: string } }; isEditable?: () => boolean } }).ScratchJr;
+          // Chơi xem: dự án có Mèo và trình soạn KHÔNG cho sửa (chế độ look).
+          return Boolean(jr?.stage?.currentPage?.sprites?.includes('Mèo 1')) && jr?.isEditable?.() === false;
+        })
+        .catch(() => false);
+    }, { timeout: 90_000 })
+    .toBe(true);
+}
+
+test('Sân khấu Bé ở phòng trưng bày: gửi, duyệt, bạn chơi xem được, remix thành dự án tự do (J2)', async ({ page, browser }, testInfo) => {
+  test.setTimeout(300_000);
+  const enabled = settingValue('showcase.enabled');
+  setSetting('showcase.enabled', 'true');
+  try {
+    const { center, student, home, courseId } = await studentWithCourse(page, browser, 0, false, false, false, false, false, false, false, null, 0, false, false, true);
+    const adminOrigin = new URL(page.url()).origin;
+    const tree = await (await page.request.get(`${adminOrigin}/api/admin/courses/${courseId}`)).json();
+    const jr = (tree.modules[0].lessons[0].activities as { id: string; type: string }[]).find((activity) => activity.type === 'BLOCK_JR')!.id;
+    const put = await student.request.put(`${home}/api/student/courses/${courseId}/activities/${jr}/jr/project`, {
+      headers: { Origin: home, 'Content-Type': 'application/octet-stream', 'X-Project-Version': '0' },
+      data: jrProject(),
+    });
+    expect(put.ok(), await put.text()).toBeTruthy();
+    await share(student, home, 'Mèo đi dạo', 'Mèo nhảy múa');
+
+    // Giáo viên xem trước bằng cùng khung chơi xem rồi duyệt.
+    await page.goto(adminUrl(center.slug, '/showcase'));
+    await page.getByRole('article').filter({ hasText: 'Mèo nhảy múa' }).getByRole('button', { name: /^Duyệt/ }).click();
+    await expect(page.getByText('Không có tác phẩm nào chờ duyệt.')).toBeVisible();
+
+    // Bạn cùng trung tâm mở tác phẩm: Sân khấu Bé chạy ở chế độ chơi xem (không sửa được), không tràn màn hình.
+    const friend = await secondStudent(page, browser, center.slug, home);
+    await friend.goto(`${home}/showcase`);
+    await friend.getByRole('article').filter({ hasText: 'Mèo nhảy múa' }).getByRole('link', { name: /Xem và chơi/ }).click();
+    await expect(friend.getByRole('heading', { name: 'Mèo nhảy múa', level: 1 })).toBeVisible();
+    await jrPlayed(friend);
+    await friend.screenshot({ path: `${testInfo.outputPath('showcase-jr')}.png` });
+    expect(await noOverflow(friend)).toBe(true);
+
+    // Remix: sao thành dự án tự do của bạn, chơi xem được ở trang dự án tự do.
+    await friend.getByRole('button', { name: 'Remix dự án này' }).click();
+    await friend.waitForURL(/\/showcase\/free\/[0-9a-f-]{36}$/);
+    await expect(friend.getByText('Remix từ dự án của Bạn nhỏ')).toBeVisible();
+    await jrPlayed(friend);
+    expect(await noOverflow(friend)).toBe(true);
+  } finally {
+    setSetting('showcase.enabled', enabled);
   }
 });

@@ -77,7 +77,7 @@ export function ShowcasePlayScreen({ id }: { id: string }) {
       </header>
       {data.mine && data.status !== 'APPROVED' ? <Notice tone="info">{t(data.status === 'PENDING' ? 'pendingHint' : 'hiddenHint')}</Notice> : null}
       {kind ? <ShowcasePreview kind={kind} base={`/api/student/showcase/items/${id}`} storage={`showcase:${id}`} /> : null}
-      {data.mine || kind === 'JR' ? null : (
+      {data.mine ? null : (
         <section aria-label={t('remixTitle')} className={`flex flex-col gap-2 p-4 ${CARD}`}>
           <p className="text-sm text-site-text-2">{t('remixHint')}</p>
           <button

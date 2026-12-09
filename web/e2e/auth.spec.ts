@@ -88,9 +88,9 @@ test('đăng ký chọn quốc gia, không còn ô địa chỉ app và ô ngôn
   await expect(page.getByLabel('Ngôn ngữ app học sinh')).toHaveCount(0);
 
   // Ô tìm CHỈ lọc danh sách, không đổi nước đang chọn (nước quyết định cổng thanh toán); chọn một dòng mới đổi.
+  // Form gọn (b384785) không còn dòng báo cổng thanh toán: cổng do api chọn theo nước, kiểm ở `RegisterIT`/`PaypalIT`.
   const country = page.getByLabel('Quốc gia của trung tâm');
   await country.selectOption('VN');
-  await expect(page.getByText(/Bạn sẽ thanh toán bằng VNPAY, đơn vị VND/)).toBeVisible();
   // Gõ lại tới khi React đã hydrate xong (gõ trước đó thì ô bị đặt về rỗng khi hydrate).
   await expect(async () => {
     await page.getByRole('searchbox', { name: 'Tìm quốc gia' }).fill('nhat ban');
@@ -98,7 +98,6 @@ test('đăng ký chọn quốc gia, không còn ô địa chỉ app và ô ngôn
   }).toPass();
   await expect(country).toHaveValue('VN');
   await country.selectOption('JP');
-  await expect(page.getByText(/Bạn sẽ thanh toán bằng PayPal, đơn vị USD/)).toBeVisible();
   // Xoá ô tìm thì danh sách đủ nước trở lại, nước đã chọn giữ nguyên.
   await page.getByRole('searchbox', { name: 'Tìm quốc gia' }).fill('');
   await expect(country).toHaveValue('JP');

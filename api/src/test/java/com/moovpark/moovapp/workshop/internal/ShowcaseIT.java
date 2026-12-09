@@ -741,14 +741,16 @@ class ShowcaseIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM stage_file_trash", Long.class)).isEqualTo(trash);
         assertThat(jdbc.queryForObject("SELECT remix_count FROM showcase_items WHERE id = ?", Integer.class, item)).isZero();
         remix(bea, item).andExpect(status().isOk());
-        // Sân khấu Bé chưa có trình chạy trên web (J2): remix bị từ chối bằng mã rõ ràng, không để lại dòng hay file nào.
-        saveJr(anna, 0, JrFixtures.project(List.of("Mèo"), Map.of())).andExpect(status().isOk());
+        // Sân khấu Bé (J2): remix sao file "moov-jr v1" sang key `.json` mới của em, em tải lại đúng nội dung.
+        byte[] jrBytes = JrFixtures.project(List.of("Mèo"), Map.of());
+        saveJr(anna, 0, jrBytes).andExpect(status().isOk());
         UUID jrItem = submitOk(anna, jr, "Mèo bé");
         approve(jrItem, teacherA).andExpect(status().isNoContent());
-        long rows = jdbc.queryForObject("SELECT count(*) FROM free_projects", Long.class);
-        remix(dan, jrItem).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("REMIX_KIND_UNSUPPORTED"));
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM free_projects", Long.class)).isEqualTo(rows);
-        assertThat(jdbc.queryForObject("SELECT remix_count FROM showcase_items WHERE id = ?", Integer.class, jrItem)).isZero();
+        UUID jrFree = UUID.fromString(body(remix(dan, jrItem).andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("JR"))).get("id").asText());
+        assertThat(jdbc.queryForObject("SELECT file_key FROM free_projects WHERE id = ?", String.class, jrFree)).isEqualTo("centers/" + centerA + "/free/" + jrFree + ".json");
+        mvc.perform(get("/api/student/free-projects/" + jrFree + "/file").header("X-Forwarded-Host", host("a")).cookie(dan.cookies())).andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("project.json"))).andExpect(content().bytes(jrBytes));
+        assertThat(jdbc.queryForObject("SELECT remix_count FROM showcase_items WHERE id = ?", Integer.class, jrItem)).isEqualTo(1);
     }
 
     @Test

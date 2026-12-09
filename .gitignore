@@ -52,6 +52,7 @@ web/public/stage/
 web/.cache/
 tools/stage-build/work/
 tools/stage-build/dist/
-# trình soạn Sân khấu Bé (J0/J2): tools/jr-build/{work,dist} là thư mục dựng
+# trình soạn Sân khấu Bé (J0/J2): web/public/jr/ sinh bởi web/scripts/copy-jr.mjs từ jr.lock.json; tools/jr-build/{work,dist} là thư mục dựng
+web/public/jr/
 tools/jr-build/work/
 tools/jr-build/dist/

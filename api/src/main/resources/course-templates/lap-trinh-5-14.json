@@ -1,9 +1,56 @@
 {
   "title": "Lập trình 5–14: từ khối đến code chữ",
-  "description": "Lộ trình lập trình cho học sinh 5 đến 14 tuổi: Robot, Sân khấu Khối, Xưởng App rồi lập trình bằng chữ. Mỗi chặng xong thì em nhận một huy hiệu cấp lập trình. KHUNG TRỐNG: giáo viên điền nội dung từng bài.",
+  "description": "Lộ trình lập trình cho học sinh 5 đến 14 tuổi: Sân khấu Bé, Robot, Sân khấu Khối, Xưởng App rồi lập trình bằng chữ. Mỗi chặng xong thì em nhận một huy hiệu cấp lập trình. KHUNG TRỐNG: giáo viên điền nội dung từng bài.",
   "modules": [
     {
-      "title": "Chặng 1 — Robot",
+      "title": "Chặng 1 — Sân khấu Bé",
+      "lessons": [
+        {
+          "title": "Nhân vật đầu tiên",
+          "objective": "Chọn nhân vật, nền và cho nhân vật đi khi bấm cờ xanh",
+          "plan": [
+            {
+              "type": "BLOCK_JR",
+              "topic": "Cờ xanh và đi sang phải"
+            },
+            {
+              "type": "BLOCK_JR",
+              "topic": "Đi lên, đi xuống, nhảy"
+            }
+          ]
+        },
+        {
+          "title": "Kể một câu chuyện",
+          "objective": "Dùng khối Nói, Đợi và nhiều nhân vật",
+          "plan": [
+            {
+              "type": "BLOCK_JR",
+              "topic": "Hai nhân vật nói chuyện"
+            },
+            {
+              "type": "BLOCK_JR",
+              "topic": "Gửi thư cho bạn"
+            }
+          ]
+        },
+        {
+          "title": "Nhiều trang",
+          "objective": "Lặp lại và chuyển sang trang kế",
+          "plan": [
+            {
+              "type": "BLOCK_JR",
+              "topic": "Lặp lại cho gọn"
+            },
+            {
+              "type": "BLOCK_JR",
+              "topic": "Câu chuyện hai trang"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Chặng 2 — Robot",
       "lessons": [
         {
           "title": "Robot đi thẳng",
@@ -50,7 +97,7 @@
       ]
     },
     {
-      "title": "Chặng 2 — Sân khấu Khối",
+      "title": "Chặng 3 — Sân khấu Khối",
       "lessons": [
         {
           "title": "Nhân vật biết di chuyển",
@@ -75,7 +122,7 @@
       ]
     },
     {
-      "title": "Chặng 3 — Xưởng App",
+      "title": "Chặng 4 — Xưởng App",
       "lessons": [
         {
           "title": "App đầu tiên",
@@ -110,7 +157,7 @@
       ]
     },
     {
-      "title": "Chặng 4 — Code chữ",
+      "title": "Chặng 5 — Code chữ",
       "lessons": [
         {
           "title": "In ra màn hình",

@@ -6,6 +6,7 @@
  *                                                      state: kho dữ liệu đã lưu (hoặc null); opts: {mode:'edit'|'look', home:boolean}
  *                                                      mode 'look' = chỉ chơi, không soạn (điện thoại): vào thẳng toàn màn hình, chỉ có cờ xanh và chuyển trang;
  *                                                      home:false = giấu nút nhà
+ *   con → cha: {type:'jr-loaded', sid}                 (trình soạn đã nạp xong dự án; các lần ghi trước đó và ngay sau đó là trình soạn tự ghi lúc mở, không phải em sửa)
  *   con → cha: {type:'jr-save', sid, state}            (cha CHỈ nhận khi sid là phiên mới nhất: trang cũ đã đi không ghi đè được)
  *   cha → con: {type:'jr-flush', sid, id}              (cha muốn dự án được lưu NGAY, ví dụ trước khi nộp bài)
  *   con → cha: {type:'jr-flushed', sid, id}            (đã gửi xong mọi jr-save; id lặp lại id của jr-flush)
@@ -25,6 +26,7 @@
     opts = opts && typeof opts === 'object' ? opts : {};
     window.MoovJr.init(state, function (st) { post({ type: 'jr-save', state: st }); });
     window.MoovJr.exit = function () { post({ type: 'jr-exit' }); };
+    window.MoovJr.loaded = function () { post({ type: 'jr-loaded' }); };
     var look = opts.mode === 'look';
     var css = (opts.home === false ? '.flipme{display:none !important}' : '') + (look ? '#full{display:none !important}' : '');
     if (css) {

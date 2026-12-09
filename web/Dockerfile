@@ -8,6 +8,8 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 # Image prod không được ra mà thiếu trình soạn Sân khấu Khối: copy-stage.mjs lỗi khi không có gói khớp stage.lock.json.
 ENV STAGE_REQUIRED=1
+# Cũng không ra image mà thiếu trình soạn Sân khấu Bé: copy-jr.mjs lỗi khi không có gói khớp jr.lock.json (phải tải gói lên `url` của lock trước khi deploy).
+ENV JR_REQUIRED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
