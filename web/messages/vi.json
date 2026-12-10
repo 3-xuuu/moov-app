@@ -434,7 +434,8 @@
       "resendIn": "Gửi lại mã sau {time}",
       "change": "Đổi email",
       "lead": "Dùng email của phụ huynh.",
-      "footnote": "Tài khoản tự tạo khi nhập đúng mã. Email này chỉ dùng để đăng nhập, trung tâm không thấy email đầy đủ."
+      "footnote": "Tài khoản tự tạo khi nhập đúng mã. Email này chỉ dùng để đăng nhập, trung tâm không thấy email đầy đủ.",
+      "buy": "Mua khoá học cho bé"
     },
     "activate": {
       "title": "Kích hoạt khoá học",
@@ -5824,6 +5825,7 @@
         "ctaTitle": "Vào học ở {name}",
         "ctaBody": "Mỗi trung tâm có app riêng. Em có mã thẻ thì kích hoạt ngay trong app, không cần tạo tài khoản ở trang này.",
         "openApp": "Vào app của trung tâm",
+        "buy": "Mua khoá học",
         "activate": "Nhập mã thẻ",
         "address": "Địa chỉ app",
         "howTitle": "Bắt đầu thế nào?"

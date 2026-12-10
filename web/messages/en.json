@@ -434,7 +434,8 @@
       "resendIn": "Resend code in {time}",
       "change": "Use a different email",
       "lead": "Use a parent's email.",
-      "footnote": "Your account is created when you enter the right code. The email is only for signing in; the center never sees it in full."
+      "footnote": "Your account is created when you enter the right code. The email is only for signing in; the center never sees it in full.",
+      "buy": "Buy a course for your child"
     },
     "activate": {
       "title": "Activate a course",
@@ -5824,6 +5825,7 @@
         "ctaTitle": "Start learning at {name}",
         "ctaBody": "Each center has its own app. If you have a card code, activate it inside the app; you do not need an account on this page.",
         "openApp": "Open the center's app",
+        "buy": "Buy a course",
         "activate": "Enter card code",
         "address": "App address",
         "howTitle": "How to start"

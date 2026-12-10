@@ -2,6 +2,7 @@
 
 import { useMutation } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
@@ -94,6 +95,9 @@ export function StudentLogin({ onLoggedIn }: { onLoggedIn: (session: Session) =>
           {t('send')}
         </button>
         <p className="text-center text-sm text-site-muted">{t('footnote')}</p>
+        <Link href="/buy" className={`text-center text-sm font-semibold text-site-navy underline ${FOCUS}`}>
+          {t('buy')}
+        </Link>
       </form>
     );
   }
