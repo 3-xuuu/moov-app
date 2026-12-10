@@ -1110,6 +1110,10 @@
         "licenseBody": "Little Stage is a modified version of ScratchJr (MIT and Tufts University), released under the 3-clause BSD license. The art, characters and sounds are by Moov. Little Stage is not made or endorsed by MIT or the Scratch Foundation.",
         "licenseText": "Full license text",
         "licenseNotice": "Copyright notice and Moov changes"
+      },
+      "projectChecks": {
+        "allMet": "Your saved project meets every goal. Hand it in!",
+        "missing": "Your saved project still misses {n, plural, one {# goal} other {# goals}} (marked ✗)."
       }
     },
     "worlds": {
@@ -2635,7 +2639,9 @@
         "codeDebug": "Code error finder (Python, JS)",
         "codeDebugHint": "Explains errors in a student's Python or JavaScript code and points to the line to look at (it gives no solution). The student's code is sent to the AI service: turn it on once parents are informed. Needs the ai-service code-debug endpoint.",
         "on": "On",
-        "off": "Off"
+        "off": "Off",
+        "projectHint": "Hints for project activities",
+        "projectHintHint": "Block stage, Little Stage, App workshop: hints toward the missing goals; also needs \"Hints for students\". Turn on only once ai-service accepts project types."
       },
       "workshopLink": {
         "title": "App Workshop: public links",
@@ -2655,7 +2661,11 @@
         "readsPerMinute": "App opens per minute",
         "readsPerMinuteHint": "Per IP address, 1 to 100,000.",
         "mediaReadsPerMinute": "Image and audio loads per minute",
-        "mediaReadsPerMinuteHint": "Per IP address, 1 to 100,000."
+        "mediaReadsPerMinuteHint": "Per IP address, 1 to 100,000.",
+        "historyKeep": "Saved versions kept per project",
+        "historyKeepHint": "Teachers can reopen these (1 to 50).",
+        "historyInterval": "Minutes between kept versions",
+        "historyIntervalHint": "Autosave runs every minute; 0 keeps every one (0 to 1,440)."
       },
       "aiStudio": {
         "title": "AI activity generation for Studio",
@@ -3935,6 +3945,7 @@
       },
       "autoHint": "AI hints (Auto-Hint)",
       "autoHintHint": "When a student gets it wrong, they can ask Moov AI for step-by-step hints (using their Diamonds, never giving the answer away). Regular lessons only, not exams.",
+      "autoHintProjectHint": "Hints follow the project criteria still missing, only after a failed submission (costs the student Diamonds). Works only when Moov has switched on \"Hints for project activities\" platform-wide; until then students see no hint box even if you turn it on here.",
       "writing": {
         "notGraded": "Writing is not marked automatically and scores no points. Student answers are saved for teachers to read on the Students screen.",
         "maxWords": "Maximum words",
@@ -4107,6 +4118,26 @@
         "noNickname": "(no nickname)",
         "worksMeta": "{blocks} blocks · {sprites} sprites",
         "download": "Download .sb3"
+      },
+      "history": {
+        "title": "Saved versions of the project",
+        "show": "Saved versions",
+        "hide": "Hide",
+        "view": "View",
+        "download": "Download",
+        "version": "Version {n}",
+        "current": "Current",
+        "meta": "{blocks} blocks · {sprites} sprites",
+        "failed": "Could not load the saved versions.",
+        "hint": "Read only. The system keeps a few recent versions, a few minutes apart; older ones are removed automatically."
+      },
+      "appWorks": {
+        "title": "Student work",
+        "hint": "Read only. Shows nicknames; reopen each saved version.",
+        "empty": "No student has saved a project yet.",
+        "failed": "Could not load the list.",
+        "noNickname": "(no nickname)",
+        "viewFailed": "Could not open this version."
       },
       "jr": {
         "prompt": "Task",

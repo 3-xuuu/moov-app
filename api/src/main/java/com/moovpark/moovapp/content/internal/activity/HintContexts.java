@@ -1,11 +1,17 @@
 package com.moovpark.moovapp.content.internal.activity;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.StreamSupport;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -22,6 +28,20 @@ public final class HintContexts {
     public record Built(String question, String correctAnswer, List<String> leakTerms, String studentAnswer) {
     }
 
+    /**
+     * Ngữ cảnh gợi ý của bài dự án (Nhóm 10, H1). {@code content} chỉ có đề (chữ thuần) và rubric (công khai với em), KHÔNG có dự án mẫu hay lời giải thích;
+     * {@code summary} là tóm tắt khối của lần nộp: số khối, số nhân vật, số trang, số lần dùng mỗi opcode hay loại thành phần và sự kiện của Xưởng App, và từng
+     * tiêu chí đạt hay chưa. KHÔNG có file dự án, tên nhân vật hay chữ em gõ (có thể là tên, số điện thoại): chỉ id cố định của khối và thành phần.
+     */
+    public record Project(JsonNode content, JsonNode summary) {
+    }
+
+    /** Tối đa số opcode khác nhau gửi cho AI (dự án lớn vẫn gọn). */
+    static final int MAX_OPCODES = 80;
+    // Tiền tố là id extension của Scratch, có thể có chữ hoa và số (`videoSensing_`, `text2speech_`).
+    private static final Pattern STAGE_OPCODE = Pattern.compile("[a-z][A-Za-z0-9]{0,19}_[A-Za-z0-9_]{1,60}");
+    private static final Pattern JR_OPCODE = Pattern.compile("[a-z]{1,20}");
+    private static final JsonNodeFactory F = JsonNodeFactory.instance;
     private static final Pattern MARKDOWN = Pattern.compile("[*_#>`~|]");
     private static final Pattern BLANK_MARK = Pattern.compile("\\{\\{\\d+}}");
     private static final int MIN_TERM = 3;
@@ -38,6 +58,112 @@ public final class HintContexts {
             case ActivityContent.Order order -> order(order);
             default -> new Built("", "", List.of(), "");
         };
+    }
+
+    /** Đề (chữ thuần) và rubric của bài dự án: phần {@code content} gửi AI. Rẻ (không đọc câu trả lời). @return null nếu không phải bài dự án */
+    public static JsonNode projectContent(ActivityContent content) {
+        ObjectNode out = F.objectNode();
+        ObjectNode rubric = out.putObject("rubric");
+        switch (content) {
+            case ActivityContent.Stage stage -> {
+                out.put("prompt", text(stage.prompt()));
+                strings(rubric.putArray("requiredSprites"), stage.rubric().requiredSprites());
+                strings(rubric.putArray("requiredOpcodes"), stage.rubric().requiredOpcodes());
+                strings(rubric.putArray("requiredEvents"), stage.rubric().requiredEvents());
+                rubric.put("minBlocks", stage.rubric().minBlocks());
+            }
+            case ActivityContent.Jr jr -> {
+                out.put("prompt", text(jr.prompt()));
+                rubric.put("minSprites", jr.rubric().minSprites());
+                rubric.put("minPages", jr.rubric().minPages());
+                strings(rubric.putArray("requiredOpcodes"), jr.rubric().requiredOpcodes());
+                rubric.put("minBlocks", jr.rubric().minBlocks());
+            }
+            case ActivityContent.AppBuilder app -> {
+                out.put("prompt", text(app.prompt()));
+                strings(rubric.putArray("requiredComponents"), app.rubric().requiredComponents());
+                strings(rubric.putArray("requiredEvents"), app.rubric().requiredEvents());
+                rubric.put("minBlocks", app.rubric().minBlocks());
+            }
+            default -> {
+                return null;
+            }
+        }
+        return out;
+    }
+
+    /**
+     * {@link #projectContent} và tóm tắt khối của lần nộp. Đọc và kiểm câu trả lời (Xưởng App chạy {@code AppProjects.check} MỘT lần, rồi tự chấm tiêu chí từ kết quả đó): chỉ gọi khi
+     * sắp gửi AI.
+     *
+     * @param answer câu trả lời đã nộp ({@code facts} của Sân khấu Khối và Sân khấu Bé, {@code {design, blocks}} của Xưởng App), null nếu chưa có
+     * @param checks Sân khấu Khối và Sân khấu Bé: từng tiêu chí đạt hay chưa ({@code feedback.checks} của {@code ActivityScorer}), null nếu không chấm được; Xưởng App: bỏ qua
+     * @return null nếu không phải bài dự án
+     */
+    public static Project project(ActivityContent content, JsonNode answer, ArrayNode checks) {
+        JsonNode out = projectContent(content);
+        if (out == null) {
+            return null;
+        }
+        JsonNode value = answer == null ? F.objectNode() : answer;
+        ObjectNode summary = F.objectNode();
+        ArrayNode list = checks == null ? F.arrayNode() : checks.deepCopy();
+        switch (content) {
+            case ActivityContent.Stage stage -> {
+                summary.put("blocks", value.path("blocks").asInt(0));
+                summary.put("sprites", value.path("sprites").size());
+                List<String> required = new ArrayList<>(stage.rubric().requiredOpcodes());
+                required.addAll(stage.rubric().requiredEvents());
+                opcodes(summary.putObject("opcodes"), value.path("opcodes"), STAGE_OPCODE, required);
+            }
+            case ActivityContent.Jr jr -> {
+                summary.put("blocks", value.path("blocks").asInt(0));
+                summary.put("sprites", value.path("sprites").size());
+                summary.put("pages", value.path("pages").asInt(0));
+                opcodes(summary.putObject("opcodes"), value.path("opcodes"), JR_OPCODE, jr.rubric().requiredOpcodes());
+            }
+            case ActivityContent.AppBuilder app -> {
+                list = F.arrayNode();
+                try {
+                    AppProjects.Checked checked = AppProjects.check(value.path("design"), value.path("blocks"),
+                            app.imageMediaIds().stream().map(Object::toString).collect(Collectors.toSet()), app.audioMediaIds().stream().map(Object::toString).collect(Collectors.toSet()));
+                    summary.put("blocks", checked.blockCount());
+                    strings(summary.putArray("componentTypes"), sorted(checked.componentTypes()));
+                    strings(summary.putArray("events"), sorted(checked.events()));
+                    for (AppProjects.RubricCheck check : AppProjects.rubric(checked, app.rubric().requiredComponents(), app.rubric().requiredEvents(), app.rubric().minBlocks())) {
+                        list.addObject().put("kind", check.kind()).put("name", check.name()).put("ok", check.ok());
+                    }
+                } catch (AppProjects.Invalid e) {
+                    // Luật mới chặt hơn lúc em nộp: không đọc được dự án. Báo rõ cho AI thay vì nói dự án trống (không gửi số khối 0 hay danh sách rỗng).
+                    summary.put("unreadable", true);
+                }
+            }
+            default -> throw new IllegalStateException("không phải bài dự án");
+        }
+        summary.set("checks", list);
+        return new Project(out, summary);
+    }
+
+    private static void strings(ArrayNode target, java.util.Collection<String> values) {
+        values.forEach(target::add);
+    }
+
+    private static List<String> sorted(Set<String> values) {
+        return values.stream().sorted().toList();
+    }
+
+    /**
+     * Chỉ opcode đúng dạng id cố định (file dự án do em tạo nên không tin tên khoá) và số đếm dương, tối đa {@link #MAX_OPCODES}. Opcode rubric đòi luôn được giữ trước (dự án lớn
+     * không làm mất số đếm của khối bắt buộc), rồi tới các opcode khác theo thứ tự chữ.
+     */
+    private static void opcodes(ObjectNode target, JsonNode source, Pattern allowed, List<String> required) {
+        if (!source.isObject()) {
+            return;
+        }
+        List<Map.Entry<String, JsonNode>> usable = StreamSupport.stream(java.util.Spliterators.spliteratorUnknownSize(source.fields(), 0), false)
+                .filter(e -> allowed.matcher(e.getKey()).matches() && e.getValue().canConvertToInt() && e.getValue().asInt() > 0).toList();
+        usable.stream().sorted(java.util.Comparator.comparing((Map.Entry<String, JsonNode> e) -> !required.contains(e.getKey())).thenComparing(Map.Entry::getKey))
+                .limit(MAX_OPCODES).sorted(Map.Entry.comparingByKey()).forEach(e -> target.put(e.getKey(), e.getValue().asInt()));
     }
 
     private static Built mcq(ActivityContent.Mcq mcq, JsonNode answer) {

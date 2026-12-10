@@ -223,8 +223,7 @@ public class PublishedCourses {
                     List<ActivityDelivery.Source> sources = lesson.activities().stream().map(a -> snapshot.get().activities().get(a.id()))
                             .map(a -> new ActivityDelivery.Source(snapshot.get().versionId(), a.id(), a.type().name(), a.title(), a.points(), a.content())).toList();
                     List<DeliveredActivity> delivered = delivery.deliver(snapshot.get().ownerCenterId(), sources).stream()
-                            .map(d -> new DeliveredActivity(d.id(), d.type(), d.title(), d.points(), d.content(),
-                                    snapshot.get().activities().get(d.id()).hintEnabled() && snapshot.get().activities().get(d.id()).type().hintable())).toList();
+                            .map(d -> new DeliveredActivity(d.id(), d.type(), d.title(), d.points(), d.content(), hintAvailable(snapshot.get().activities().get(d.id())))).toList();
                     return Optional.of(new DeliveredLesson(lesson.id(), lesson.title(), lesson.kind(), delivered));
                 }
             }
@@ -307,10 +306,11 @@ public class PublishedCourses {
      *
      * @param hintAvailable giáo viên đã bật Auto-Hint, loại bài có gợi ý và không phải bài học thi
      * @param leakTerms chuỗi mà gợi ý không được chứa; {@code numeric}: so như đáp số
-     * @param content nội dung đầy đủ của bài (có đáp án) dạng JSON {@code ActivityContent}: ai-service tự chấm câu trả lời của em từ đây
+     * @param content nội dung đầy đủ của bài (có đáp án) dạng JSON {@code ActivityContent}: ai-service tự chấm câu trả lời của em từ đây. Bài dự án (H1) chỉ có đề và rubric
+     * @param project bài dự án (H1): {@code content} chỉ có đề và rubric; tóm tắt khối gửi AI thay câu trả lời lấy bằng {@link #projectHintSummary}
      */
     public record HintContext(UUID lessonId, String lessonKind, String type, String title, boolean hintAvailable, String question, String correctAnswer,
-                              List<String> leakTerms, boolean numeric, String studentAnswer, JsonNode content) {
+                              List<String> leakTerms, boolean numeric, String studentAnswer, JsonNode content, boolean project) {
 
         /** Gợi ý có chứa đáp án không (quy tắc 6: không lộ đáp án, kể cả qua AI). So theo từ nguyên vẹn; đáp án dưới 3 ký tự không so được. */
         public boolean leaks(String hint) {
@@ -330,9 +330,68 @@ public class PublishedCourses {
             return Optional.empty();
         }
         HintContexts.Built built = HintContexts.build(activity.content(), studentAnswer);
-        boolean available = activity.hintEnabled() && activity.type().hintable() && !"EXAM".equals(activity.lessonKind());
-        return Optional.of(new HintContext(activity.lessonId(), activity.lessonKind(), activity.type().name(), activity.title(), available, built.question(), built.correctAnswer(),
-                built.leakTerms(), activity.type() == ActivityType.NUMERIC, built.studentAnswer(), json.valueToTree(activity.content())));
+        boolean available = hintAvailable(activity) && !"EXAM".equals(activity.lessonKind());
+        JsonNode project = HintContexts.projectContent(activity.content());
+        String question = project == null ? built.question() : project.path("prompt").asText();
+        return Optional.of(new HintContext(activity.lessonId(), activity.lessonKind(), activity.type().name(), activity.title(), available, question, built.correctAnswer(),
+                built.leakTerms(), activity.type() == ActivityType.NUMERIC, built.studentAnswer(), project == null ? json.valueToTree(activity.content()) : project, project != null));
+    }
+
+    /**
+     * Tóm tắt khối của một lần nộp bài dự án và từng tiêu chí đạt hay chưa (H1, {@code HintContexts.Project.summary}): gửi AI THAY cho câu trả lời (file dự án, tên nhân vật, chữ em gõ
+     * không đi). Đọc và kiểm câu trả lời nên chỉ gọi ngay trước khi gửi AI (một lần mỗi lượt).
+     *
+     * @return rỗng nếu bài không có trong bản mới nhất hay không phải bài dự án
+     */
+    public Optional<JsonNode> projectHintSummary(UUID centerId, UUID courseId, UUID activityId, JsonNode answer, String lang) {
+        PublishedActivity activity = latest(centerId, courseId, lang).map(s -> s.activities().get(activityId)).orElse(null);
+        if (activity == null || !activity.type().project()) {
+            return Optional.empty();
+        }
+        // Xưởng App tự chấm tiêu chí từ lần kiểm dự án của chính nó (không chấm hai lần); hai loại sân khấu chấm facts (rẻ).
+        com.fasterxml.jackson.databind.node.ArrayNode checks = activity.type() == ActivityType.APP_BUILDER ? null : checks(activity, answer);
+        return Optional.ofNullable(HintContexts.project(activity.content(), answer, checks)).map(HintContexts.Project::summary);
+    }
+
+    /**
+     * Giáo viên bật Auto-Hint và loại bài có gợi ý. Bài dự án (H1) còn cần công tắc {@code ai.project_hint_enabled} (mặc định tắt: ai-service chưa có loại prompt cho dự án;
+     * tắt thì app ẩn khung gợi ý như khi giáo viên chưa bật).
+     */
+    private boolean hintAvailable(PublishedActivity activity) {
+        return activity.hintEnabled() && activity.type().hintable() && (!activity.type().project() || settings.getBoolean("ai.project_hint_enabled"));
+    }
+
+    /** Một tiêu chí của bài dự án (H1, gợi ý tất định): {@code kind} như {@code feedback.checks} lúc chấm ({@code SPRITE}, {@code BLOCK}, {@code EVENT}, {@code MIN_BLOCKS}...). */
+    public record ProjectCheck(String kind, String name, boolean ok) {
+    }
+
+    /**
+     * Gợi ý tất định, miễn phí, không cần AI (Nhóm 10, H1): chấm dự án ĐÃ LƯU theo rubric của bản xuất bản mới nhất mà KHÔNG ghi lần nộp, chỉ trả từng tiêu chí (không có lời
+     * giải thích của giáo viên: em chỉ thấy nó sau khi nộp). {@code answer} là {@code facts} server đọc từ file (Sân khấu Khối, Sân khấu Bé) hay {@code {design, blocks}} (Xưởng App).
+     *
+     * @return rỗng nếu bài không có trong bản mới nhất, không phải bài dự án, hay dự án không chấm được
+     */
+    public List<ProjectCheck> projectChecks(UUID centerId, UUID courseId, UUID activityId, JsonNode answer) {
+        PublishedActivity activity = latest(centerId, courseId, null).map(s -> s.activities().get(activityId)).orElse(null);
+        if (activity == null || !activity.type().project()) {
+            return List.of();
+        }
+        List<ProjectCheck> out = new ArrayList<>();
+        checks(activity, answer).forEach(c -> out.add(new ProjectCheck(c.path("kind").asText(), c.path("name").asText(), c.path("ok").asBoolean())));
+        return out;
+    }
+
+    /** {@code feedback.checks} của lần chấm thử (hàm thuần); câu trả lời không chấm được (null, sai luật) là mảng rỗng. */
+    private com.fasterxml.jackson.databind.node.ArrayNode checks(PublishedActivity activity, JsonNode answer) {
+        if (answer == null || !activity.type().project()) {
+            return json.createArrayNode();
+        }
+        try {
+            JsonNode checks = scorer.score(activity.content(), answer, (purpose, itemId) -> "").feedback().path("checks");
+            return checks.isArray() ? (com.fasterxml.jackson.databind.node.ArrayNode) checks : json.createArrayNode();
+        } catch (ApiException e) {
+            return json.createArrayNode();
+        }
     }
 
     /**

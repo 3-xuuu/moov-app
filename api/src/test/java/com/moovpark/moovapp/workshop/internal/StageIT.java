@@ -207,15 +207,16 @@ class StageIT {
                 .andExpect(header().string("X-Project-Saved", "true")).andReturn().getResponse().getContentAsByteArray();
         assertThat(loaded).isEqualTo(v1);
 
-        // Bên thua đã xoá file của mình; hai file bị thay (v1 cũ, v2) nằm trong danh sách dọn, file hiện hành thì không.
+        // Bên thua đã xoá file của mình. H2: v1 cũ được giữ vào lịch sử (bản lịch sử đầu tiên); v2 bị thay chưa tới 10 phút sau nên chỉ v2 nằm trong danh sách dọn, file hiện hành thì không.
         String current = jdbc.queryForObject("SELECT storage_key FROM stage_projects WHERE student_id = ?", String.class, anna.studentId());
         List<String> trash = jdbc.queryForList("SELECT storage_key FROM stage_file_trash", String.class);
-        assertThat(trash).hasSize(2).doesNotContain(current);
+        assertThat(trash).hasSize(1).doesNotContain(current);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM project_history WHERE student_id = ?", Long.class, anna.studentId())).isEqualTo(1);
         assertThat(storage.openPrivate(current)).isPresent();
-        // Chưa tới hạn thì janitor không xoá gì; tới hạn thì xoá hai file cũ và để file hiện hành.
+        // Chưa tới hạn thì janitor không xoá gì; tới hạn thì xoá file bị bỏ, để file hiện hành và file trong lịch sử.
         assertThat(janitor.runOnce()).isZero();
         jdbc.update("UPDATE stage_file_trash SET delete_after = now() - interval '1 minute'");
-        assertThat(janitor.runOnce()).isEqualTo(2);
+        assertThat(janitor.runOnce()).isEqualTo(1);
         for (String key : trash) {
             assertThat(storage.openPrivate(key)).isEmpty();
         }

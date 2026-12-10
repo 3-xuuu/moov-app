@@ -1110,6 +1110,10 @@
         "licenseBody": "Sân khấu Bé là bản sửa của ScratchJr (MIT và Đại học Tufts), phát hành theo giấy phép BSD 3 điều khoản. Hình, nhân vật và âm thanh là của Moov. Sân khấu Bé không do MIT hay Scratch Foundation làm hay bảo trợ.",
         "licenseText": "Toàn văn giấy phép (tiếng Anh)",
         "licenseNotice": "Ghi chú bản quyền và thay đổi của Moov (tiếng Anh)"
+      },
+      "projectChecks": {
+        "allMet": "Theo bản đã lưu, dự án đã đủ mọi tiêu chí. Em nộp bài nhé!",
+        "missing": "Theo bản đã lưu, còn {n} tiêu chí chưa đạt (dấu ✗)."
       }
     },
     "worlds": {
@@ -2635,7 +2639,9 @@
         "codeDebug": "Tìm lỗi mã (Python, JS)",
         "codeDebugHint": "Giải thích lỗi trong mã Python hay JavaScript của em và chỉ dòng cần xem (không đưa lời giải). Mã của em được gửi tới AI: bật khi đã báo phụ huynh. Cần ai-service có endpoint tìm lỗi mã.",
         "on": "Bật",
-        "off": "Tắt"
+        "off": "Tắt",
+        "projectHint": "Gợi ý cho bài dự án",
+        "projectHintHint": "Sân khấu Khối, Sân khấu Bé, Xưởng App: gợi ý theo tiêu chí còn thiếu, cần cả công tắc \"Gợi ý cho học sinh\". Chỉ bật khi ai-service nhận loại dự án."
       },
       "workshopLink": {
         "title": "Xưởng App: link công khai",
@@ -2655,7 +2661,11 @@
         "readsPerMinute": "Lượt mở app mỗi phút",
         "readsPerMinuteHint": "Mỗi địa chỉ IP, 1 đến 100.000.",
         "mediaReadsPerMinute": "Lượt tải ảnh, âm thanh mỗi phút",
-        "mediaReadsPerMinuteHint": "Mỗi địa chỉ IP, 1 đến 100.000."
+        "mediaReadsPerMinuteHint": "Mỗi địa chỉ IP, 1 đến 100.000.",
+        "historyKeep": "Số bản lưu giữ lại mỗi dự án",
+        "historyKeepHint": "Giáo viên xem lại được các bản này (1 đến 50).",
+        "historyInterval": "Khoảng cách giữa hai bản giữ lại (phút)",
+        "historyIntervalHint": "Tự lưu chạy mỗi phút; 0 là giữ hết (0 đến 1.440)."
       },
       "aiStudio": {
         "title": "AI sinh bài cho Studio",
@@ -3935,6 +3945,7 @@
       },
       "autoHint": "Gợi ý AI (Auto-Hint)",
       "autoHintHint": "Khi học sinh làm sai, em có thể xin gợi ý từng bậc từ Moov AI (trừ Kim cương của em, không bao giờ nói thẳng đáp án). Chỉ có ở bài học thường, không có trong đề thi.",
+      "autoHintProjectHint": "Gợi ý theo tiêu chí còn thiếu của dự án, chỉ sau lần nộp chưa đạt (trừ Kim cương của em). Chỉ chạy khi Moov đã bật \"Gợi ý cho bài dự án\" ở cấp nền tảng; nếu chưa, học sinh không thấy khung gợi ý dù đã bật ở đây.",
       "writing": {
         "notGraded": "Bài viết không chấm tự động và không có điểm. Bài của học sinh được lưu để giáo viên đọc ở màn Học sinh.",
         "maxWords": "Số từ tối đa",
@@ -4107,6 +4118,26 @@
         "noNickname": "(chưa đặt biệt danh)",
         "worksMeta": "{blocks} khối · {sprites} nhân vật",
         "download": "Tải .sb3"
+      },
+      "history": {
+        "title": "Các bản lưu của dự án",
+        "show": "Các bản lưu",
+        "hide": "Ẩn",
+        "view": "Xem",
+        "download": "Tải về",
+        "version": "Bản {n}",
+        "current": "Đang dùng",
+        "meta": "{blocks} khối · {sprites} nhân vật",
+        "failed": "Chưa tải được các bản lưu.",
+        "hint": "Chỉ đọc. Hệ thống giữ vài bản gần nhất, cách nhau vài phút; bản cũ hơn bị dọn tự động."
+      },
+      "appWorks": {
+        "title": "Bài làm của học sinh",
+        "hint": "Chỉ đọc. Hiện biệt danh; mở lại từng bản lưu của em.",
+        "empty": "Chưa có học sinh nào lưu dự án.",
+        "failed": "Chưa tải được danh sách.",
+        "noNickname": "(chưa đặt biệt danh)",
+        "viewFailed": "Chưa mở được bản này."
       },
       "jr": {
         "prompt": "Đề bài",

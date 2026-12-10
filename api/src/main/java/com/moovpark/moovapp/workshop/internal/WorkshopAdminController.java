@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -26,11 +27,17 @@ class WorkshopAdminController {
     record AppProjectEntry(UUID studentId, String nickname) {
     }
 
+    /** Một bản trong dòng thời gian (H2): {@code current} là bản đang lưu, các bản khác là bản cũ, mới nhất trước; {@code sizeBytes} là cỡ JSON của thiết kế và khối. */
+    record AppHistoryEntry(int version, Instant savedAt, long sizeBytes, boolean current) {
+    }
+
     private final CenterAccess access;
     private final WorkshopService service;
     private final StudentCards cards;
+    private final ProjectHistoryService history;
 
-    WorkshopAdminController(CenterAccess access, WorkshopService service, StudentCards cards) {
+    WorkshopAdminController(CenterAccess access, WorkshopService service, StudentCards cards, ProjectHistoryService history) {
+        this.history = history;
         this.access = access;
         this.service = service;
         this.cards = cards;
@@ -53,5 +60,20 @@ class WorkshopAdminController {
             throw new ApiException(HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND", "Học sinh chưa lưu dự án cho bài này.");
         }
         return view;
+    }
+
+    /** Dòng thời gian bản lưu của một em (H2): bản đang lưu rồi các bản cũ. */
+    @GetMapping("/{activityId}/students/{studentId}/history")
+    List<AppHistoryEntry> history(@PathVariable UUID activityId, @PathVariable UUID studentId) {
+        UUID centerId = access.require(CenterRole.TEACHER).centerId();
+        return history.timeline(ProjectHistoryStore.Kind.APP, centerId, activityId, studentId).stream()
+                .map(e -> new AppHistoryEntry(e.version(), e.savedAt(), e.sizeBytes(), e.current())).toList();
+    }
+
+    /** Một bản bất kỳ trong dòng thời gian (chỉ đọc): {@code version}, {@code updatedAt}, {@code design}, {@code blocks}. */
+    @GetMapping("/{activityId}/students/{studentId}/history/{version}")
+    ObjectNode historyVersion(@PathVariable UUID activityId, @PathVariable UUID studentId, @PathVariable int version) {
+        UUID centerId = access.require(CenterRole.TEACHER).centerId();
+        return history.app(centerId, activityId, studentId, version);
     }
 }

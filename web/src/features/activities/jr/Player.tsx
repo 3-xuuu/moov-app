@@ -7,6 +7,7 @@ import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { useOnline } from '@/features/student/ui/pwa/pwa';
 import { useOfflineStudentId } from '@/features/student/offline/useOfflineStudent';
 import { BlockView } from '../BlockView';
+import { SavedChecksNote, useSavedChecks, type ProjectCheck } from '../projectChecks';
 import type { PlayerProps } from '../player';
 import type { JrRubric } from '../types';
 import { loadDraft, removeDraft, storeDraft } from '../stage/localDraft';
@@ -33,7 +34,7 @@ export function useWide(): boolean {
 }
 
 /** Các tiêu chí của bài (công khai) kèm kết quả sau khi nộp. */
-export function JrRubricList({ rubric, checks }: { rubric: JrRubric; checks: { kind: string; name: string; ok: boolean }[] | null }) {
+export function JrRubricList({ rubric, checks, saved = false }: { rubric: JrRubric; checks: ProjectCheck[] | null; saved?: boolean }) {
   const t = useTranslations('student.learn.jr');
   const items: { kind: string; name: string }[] = [
     ...(rubric.minSprites > 0 ? [{ kind: 'SPRITES', name: String(rubric.minSprites) }] : []),
@@ -57,6 +58,7 @@ export function JrRubricList({ rubric, checks }: { rubric: JrRubric; checks: { k
           );
         })}
       </ul>
+      {saved && checks ? <SavedChecksNote checks={checks} /> : null}
     </section>
   );
 }
@@ -86,17 +88,28 @@ const REJECTED = new Set(['JR_PROJECT_INVALID', 'JR_PROJECT_TOO_LARGE', 'JR_PROJ
  */
 export function BlockJrPlayer({ activity, feedback, onChange, context, flushRef }: PlayerProps<'BLOCK_JR'> & { flushRef?: MutableRefObject<(() => Promise<void>) | null> }) {
   const t = useTranslations('student.learn.jr');
-  const checks = feedback?.appChecks ?? null;
+  const saved = useSavedChecks();
+  // Sau khi nộp: kết quả chấm; trước đó: tiêu chí theo bản đã lưu gần nhất (gợi ý tất định, H1).
+  const checks = feedback?.appChecks ?? saved.checks;
   return (
     <div className="flex flex-col gap-4">
       <BlockView blocks={activity.prompt} />
-      <JrRubricList rubric={activity.rubric} checks={checks} />
-      {context ? <Jr courseId={context.courseId} activityId={context.activityId} done={feedback !== null} onChange={onChange} flushRef={flushRef} /> : <p className="text-sm text-muted">{t('previewOnly')}</p>}
+      <JrRubricList rubric={activity.rubric} checks={checks} saved={!feedback?.appChecks} />
+      {context ? <Jr courseId={context.courseId} activityId={context.activityId} done={feedback !== null} onChange={onChange} flushRef={flushRef} onChecks={saved.report} onLoaded={saved.refresh} /> : <p className="text-sm text-muted">{t('previewOnly')}</p>}
     </div>
   );
 }
 
-function Jr({ courseId, activityId, done, onChange, flushRef }: { courseId: string; activityId: string; done: boolean; onChange: PlayerProps<'BLOCK_JR'>['onChange']; flushRef?: MutableRefObject<(() => Promise<void>) | null> }) {
+function Jr({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded }: {
+  courseId: string;
+  activityId: string;
+  done: boolean;
+  onChange: PlayerProps<'BLOCK_JR'>['onChange'];
+  flushRef?: MutableRefObject<(() => Promise<void>) | null>;
+  onChecks: (checks: ProjectCheck[] | undefined) => void;
+  /** Đã nạp dự án từ máy chủ (mở bài, thử lại, lấy bản mới): đọc lại tiêu chí theo bản đã lưu. */
+  onLoaded: (base: string) => void;
+}) {
   const t = useTranslations('student.learn.jr');
   const online = useOnline();
   const wide = useWide();
@@ -123,8 +136,12 @@ function Jr({ courseId, activityId, done, onChange, flushRef }: { courseId: stri
   // Bản của em khi lưu bị xung đột: giữ để em tải về trước khi bỏ nó và lấy bản mới.
   const [mine, setMine] = useState<ArrayBuffer | null>(null);
   const onChangeRef = useRef(onChange);
+  const onChecksRef = useRef(onChecks);
+  const onLoadedRef = useRef(onLoaded);
   useEffect(() => {
     onChangeRef.current = onChange;
+    onChecksRef.current = onChecks;
+    onLoadedRef.current = onLoaded;
   });
 
   const clearTimer = () => {
@@ -147,8 +164,9 @@ function Jr({ courseId, activityId, done, onChange, flushRef }: { courseId: stri
         setSave('idle');
         return;
       }
-      const result = await apiRequest<{ version: number }>(`${base}/project`, { method: 'PUT', bytes: data, headers: { 'X-Project-Version': String(version.current) } });
+      const result = await apiRequest<{ version: number; checks?: ProjectCheck[] }>(`${base}/project`, { method: 'PUT', bytes: data, headers: { 'X-Project-Version': String(version.current) } });
       version.current = result.version;
+      onChecksRef.current(result.checks);
       current.rebase(state);
       if (studentRef.current) await removeDraft(studentRef.current, courseId, activityId);
       setHasDraft(false);
@@ -224,6 +242,7 @@ function Jr({ courseId, activityId, done, onChange, flushRef }: { courseId: stri
     async (cancelled: () => boolean): Promise<JrState | null> => {
       const loaded = await fetchProject(base);
       if (cancelled()) return null;
+      onLoadedRef.current(base);
       version.current = loaded.version;
       let state = loaded.buffer ? importProject(loaded.buffer) : null;
       if (loaded.buffer && !state) throw new Error('JR_PROJECT_UNREADABLE');

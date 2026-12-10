@@ -50,7 +50,7 @@ class HintService {
         this.json = json;
     }
 
-    /** @param answer câu trả lời sai gần nhất của em (dạng nộp bài) */
+    /** @param answer câu trả lời gửi AI: câu trả lời sai của em, hay với bài dự án là tóm tắt khối và tiêu chí ({@link PublishedCourses#projectHintSummary}) */
     private record Prepared(PublishedCourses.HintContext context, JsonNode answer, List<String> previous) {
     }
 
@@ -120,7 +120,12 @@ class HintService {
                 if (last == null) {
                     throw new ApiException(HttpStatus.CONFLICT, "HINT_NEEDS_WRONG_ATTEMPT", "Em hãy thử làm bài trước. Gợi ý chỉ có khi em làm chưa đúng.");
                 }
-                return new Prepared(context, last.answer(), store.previousHints(studentId, centerId, activityId));
+                // Bài dự án (H1): gửi tóm tắt khối và tiêu chí còn thiếu THAY cho câu trả lời (file dự án, chữ em gõ không đi tới AI).
+                JsonNode answer = context.project()
+                        ? published.projectHintSummary(centerId, courseId, activityId, last.answer(), languages.of(centerId, studentId, courseId)).orElseThrow(
+                                () -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."))
+                        : last.answer();
+                return new Prepared(context, answer, store.previousHints(studentId, centerId, activityId));
             }
 
             @Override

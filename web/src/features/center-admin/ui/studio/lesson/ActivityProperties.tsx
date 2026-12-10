@@ -8,6 +8,7 @@ import { TextInput } from '@/features/activities/editor/fields';
 import { ActivityContentForm } from '@/features/activities/editor/ContentForm';
 import { StageTeacherView } from '@/features/activities/stage/TeacherView';
 import { JrTeacherView } from '@/features/activities/jr/TeacherView';
+import { AppTeacherView } from '@/features/activities/app/TeacherView';
 import { blankContent, isGraded, isHintable, type ActivityType, type EContent } from '@/features/activities/editor/model';
 import { api, isApiError } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
@@ -216,13 +217,14 @@ function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, in
       ) : null}
 
       {isHintable(type, exam) ? (
-        <Switch label={tEditor('autoHint')} hint={tEditor('autoHintHint')} checked={hintEnabled} onChange={(next) => { setHintEnabled(next); touch(); }} />
+        <Switch label={tEditor('autoHint')} hint={tEditor(type === 'APP_BUILDER' || type === 'BLOCK_STAGE' || type === 'BLOCK_JR' ? 'autoHintProjectHint' : 'autoHintHint')} checked={hintEnabled} onChange={(next) => { setHintEnabled(next); touch(); }} />
       ) : null}
 
       <ActivityContentForm content={content} onChange={changeContent} />
 
       {type === 'BLOCK_STAGE' && activityId ? <StageTeacherView activityId={activityId} /> : null}
       {type === 'BLOCK_JR' && activityId ? <JrTeacherView activityId={activityId} /> : null}
+      {type === 'APP_BUILDER' && activityId ? <AppTeacherView activityId={activityId} /> : null}
 
       <div className="mt-2 border-t border-rule pt-4">
         {mode.kind === 'new' ? (

@@ -24,14 +24,16 @@ class StageProjectStore {
     record Entry(UUID studentId, int version, long sizeBytes, Instant updatedAt, JsonNode facts) {
     }
 
-    /** Kết quả {@link #save}: version mới và key của file bị thay (null khi lưu lần đầu), để người gọi cho vào danh sách dọn. */
+    /** Kết quả {@link #save}: version mới và key của file bị thay (null khi lưu lần đầu, hay khi bản cũ được giữ làm lịch sử), để người gọi cho vào danh sách dọn. */
     record Saved(int version, String replacedKey) {
     }
 
     private final JdbcClient jdbc;
     private final ObjectMapper json;
+    private final ProjectHistoryStore history;
 
-    StageProjectStore(JdbcClient jdbc, ObjectMapper json) {
+    StageProjectStore(JdbcClient jdbc, ObjectMapper json, ProjectHistoryStore history) {
+        this.history = history;
         this.jdbc = jdbc;
         this.json = json;
     }
@@ -86,7 +88,11 @@ class StageProjectStore {
                 return Optional.empty();
             }
             version = expected + 1;
-            replaced = current.get().storageKey();
+            Project old = current.get();
+            // Bản bị thay thành một bản lịch sử (H2) nếu đủ cách bản lịch sử trước; giữ thì file của nó không vào danh sách dọn.
+            boolean kept = history.keep(ProjectHistoryStore.Kind.STAGE, studentId, centerId, activityId,
+                    new ProjectHistoryStore.Version(old.version(), old.updatedAt(), old.sizeBytes(), old.facts(), old.storageKey(), null, null));
+            replaced = kept ? null : old.storageKey();
             jdbc.sql("""
                             UPDATE stage_projects SET storage_key = :key, size_bytes = :size, facts = CAST(:facts AS jsonb), version = :version, updated_at = now()
                              WHERE student_id = :student AND center_id = :center AND activity_id = :activity""")
@@ -123,6 +129,7 @@ class StageProjectStore {
                              gone AS (DELETE FROM stage_file_trash t USING due WHERE t.storage_key = due.storage_key RETURNING t.storage_key)
                         SELECT storage_key FROM gone WHERE NOT EXISTS (SELECT 1 FROM stage_projects p WHERE p.storage_key = gone.storage_key)
                            AND NOT EXISTS (SELECT 1 FROM jr_projects j WHERE j.storage_key = gone.storage_key)
+                           AND NOT EXISTS (SELECT 1 FROM project_history h WHERE h.storage_key = gone.storage_key)
                            AND NOT EXISTS (SELECT 1 FROM showcase_items s WHERE s.file_key = gone.storage_key)
                            AND NOT EXISTS (SELECT 1 FROM free_projects f WHERE f.file_key = gone.storage_key)
                            AND NOT EXISTS (SELECT 1 FROM free_project_media m WHERE m.storage_key = gone.storage_key)""")

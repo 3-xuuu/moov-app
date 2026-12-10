@@ -73,10 +73,11 @@ test('Sân khấu Bé: mở dự án đã lưu, sửa, lưu, nộp được đi�
   await openJr(student, home);
   await editorReady(student);
 
-  // Rubric công khai: tên khối thân thiện, chưa nộp thì chưa có kết quả.
+  // Rubric công khai: tên khối thân thiện. Chưa nộp đã thấy từng tiêu chí theo bản đã lưu (gợi ý tất định, H1): bản đã lưu đủ hết.
   const rubric = student.getByRole('region', { name: 'Em cần làm được' });
   await expect(rubric.getByText('Dùng khối “Khi bấm cờ xanh”')).toBeVisible();
   await expect(rubric.getByText('Dùng ít nhất 3 khối')).toBeVisible();
+  await expect(rubric.getByRole('status')).toHaveText('Theo bản đã lưu, dự án đã đủ mọi tiêu chí. Em nộp bài nhé!');
   // Khung ở origin mờ (sandbox không có allow-same-origin) và mở đúng dự án đã lưu.
   expect(await jrFrame(student).evaluate(() => window.origin)).toBe('null');
   await student.screenshot({ path: `${testInfo.outputPath('jr-edit')}.png` });
@@ -91,7 +92,8 @@ test('Sân khấu Bé: mở dự án đã lưu, sửa, lưu, nộp được đi�
   await expect(student.getByText('Chưa lưu', { exact: true })).toBeVisible({ timeout: 20_000 });
   const saved = student.waitForResponse((res) => res.request().method() === 'PUT' && /\/jr\/project$/.test(res.url()) && res.ok());
   await student.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await saved;
+  // Phản hồi lưu mang tiêu chí của bản vừa lưu.
+  expect(((await (await saved).json()) as { checks: { ok: boolean }[] }).checks.every((check) => check.ok)).toBe(true);
   await expect(student.getByText('Đã lưu', { exact: true })).toBeVisible();
 
   // Nộp: server chấm trên file đã lưu; đủ rubric nên điểm tối đa, mọi tiêu chí đạt.

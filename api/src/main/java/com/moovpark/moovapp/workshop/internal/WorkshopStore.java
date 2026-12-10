@@ -40,8 +40,10 @@ class WorkshopStore {
 
     private final JdbcClient jdbc;
     private final ObjectMapper json;
+    private final ProjectHistoryStore history;
 
-    WorkshopStore(JdbcClient jdbc, ObjectMapper json) {
+    WorkshopStore(JdbcClient jdbc, ObjectMapper json, ProjectHistoryStore history) {
+        this.history = history;
         this.jdbc = jdbc;
         this.json = json;
     }
@@ -59,10 +61,12 @@ class WorkshopStore {
     }
 
     /**
-     * Tạo dự án lần đầu ({@code expected == 0}) hoặc ghi đè khi {@code version} đang lưu đúng bằng {@code expected}. Một câu lệnh nguyên tử: hai máy ghi cùng lúc thì chỉ một bên thắng.
+     * Tạo dự án lần đầu ({@code expected == 0}) hoặc ghi đè khi {@code version} đang lưu đúng bằng {@code expected}. Một transaction khoá dòng đúng version: hai máy ghi cùng lúc thì chỉ
+     * một bên thắng (bên kia đợi khoá rồi thấy version đã đổi). Bản bị thay có thể thành một bản lịch sử ({@link ProjectHistoryStore#keep}).
      *
      * @return version mới, hoặc rỗng nếu version lệch (409)
      */
+    @org.springframework.transaction.annotation.Transactional
     Optional<Integer> save(UUID studentId, UUID centerId, UUID activityId, int expected, JsonNode design, JsonNode blocks) {
         String designText = text(design);
         String blocksText = text(blocks);
@@ -72,6 +76,20 @@ class WorkshopStore {
                             ON CONFLICT DO NOTHING RETURNING version""")
                     .param("student", studentId).param("center", centerId).param("activity", activityId).param("design", designText).param("blocks", blocksText).query(Integer.class).optional();
         }
+        // Khoá dòng đúng version rồi mới ghi (H2): bản bị thay có thể thành một bản lịch sử; version lệch thì không khoá được gì và là 409 như trước.
+        Optional<Project> old = jdbc.sql("""
+                        SELECT design::text AS design, blocks::text AS blocks, version, updated_at FROM app_projects
+                         WHERE student_id = :student AND center_id = :center AND activity_id = :activity AND version = :expected FOR UPDATE""")
+                .param("student", studentId).param("center", centerId).param("activity", activityId).param("expected", expected)
+                .query((rs, i) -> new Project(read(rs.getString("design")), read(rs.getString("blocks")), rs.getInt("version"), rs.getObject("updated_at", OffsetDateTime.class).toInstant()))
+                .optional();
+        if (old.isEmpty()) {
+            return Optional.empty();
+        }
+        Project replaced = old.get();
+        long size = (long) text(replaced.design()).getBytes(java.nio.charset.StandardCharsets.UTF_8).length + text(replaced.blocks()).getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+        history.keep(ProjectHistoryStore.Kind.APP, studentId, centerId, activityId,
+                new ProjectHistoryStore.Version(replaced.version(), replaced.updatedAt(), size, null, null, replaced.design(), replaced.blocks()));
         return jdbc.sql("""
                         UPDATE app_projects SET design = CAST(:design AS jsonb), blocks = CAST(:blocks AS jsonb), version = version + 1, updated_at = now()
                          WHERE student_id = :student AND center_id = :center AND activity_id = :activity AND version = :expected RETURNING version""")

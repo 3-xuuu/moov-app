@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
+import { ProjectTimeline } from '@/features/activities/ProjectTimeline';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 
@@ -24,20 +25,29 @@ export function StageTeacherView({ activityId }: { activityId: string }) {
       {entries.data?.length === 0 ? <p className="text-sm text-muted">{t('worksEmpty')}</p> : null}
       {entries.data && entries.data.length > 0 ? (
         <ul className="flex flex-col divide-y divide-rule rounded-[var(--radius-control)] border border-control">
-          {entries.data.map((entry) => (
-            <li key={entry.studentId} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
-              <span className="font-medium">{entry.nickname || t('noNickname')}</span>
-              <span className="text-muted">{t('worksMeta', { blocks: entry.blocks ?? 0, sprites: entry.sprites ?? 0 })}</span>
-              {entry.updatedAt ? <span className="text-muted">{format.dateTime(new Date(entry.updatedAt), { dateStyle: 'short', timeStyle: 'short' })}</span> : null}
-              <a
-                className="ml-auto min-h-10 content-center font-semibold text-accent-ink underline"
-                href={`/api/admin/stage-projects/${activityId}/students/${entry.studentId}/project.sb3`}
-                download
-              >
-                {t('download')}
-              </a>
-            </li>
-          ))}
+          {entries.data.map((entry) => {
+            const base = `/api/admin/stage-projects/${activityId}/students/${entry.studentId}`;
+            return (
+              <li key={entry.studentId} className="flex flex-col gap-2 px-3 py-2 text-sm">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="font-medium">{entry.nickname || t('noNickname')}</span>
+                  <span className="text-muted">{t('worksMeta', { blocks: entry.blocks ?? 0, sprites: entry.sprites ?? 0 })}</span>
+                  {entry.updatedAt ? <span className="text-muted">{format.dateTime(new Date(entry.updatedAt), { dateStyle: 'short', timeStyle: 'short' })}</span> : null}
+                  <a className="ml-auto min-h-10 content-center font-semibold text-accent-ink underline" href={`${base}/project.sb3`} download>
+                    {t('download')}
+                  </a>
+                </div>
+                <ProjectTimeline
+                  base={base}
+                  actions={(version) => (
+                    <a className="min-h-10 content-center font-semibold text-accent-ink underline" href={`${base}/history/${version.version}/project.sb3`} download>
+                      {t('download')}
+                    </a>
+                  )}
+                />
+              </li>
+            );
+          })}
         </ul>
       ) : null}
     </section>

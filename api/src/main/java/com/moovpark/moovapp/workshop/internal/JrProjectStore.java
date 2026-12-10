@@ -27,14 +27,16 @@ class JrProjectStore {
     record Entry(UUID studentId, int version, long sizeBytes, Instant updatedAt, JsonNode facts) {
     }
 
-    /** Kết quả {@link #save}: version mới và key của file bị thay (null khi lưu lần đầu), để người gọi cho vào danh sách dọn. */
+    /** Kết quả {@link #save}: version mới và key của file bị thay (null khi lưu lần đầu, hay khi bản cũ được giữ làm lịch sử), để người gọi cho vào danh sách dọn. */
     record Saved(int version, String replacedKey) {
     }
 
     private final JdbcClient jdbc;
     private final ObjectMapper json;
+    private final ProjectHistoryStore history;
 
-    JrProjectStore(JdbcClient jdbc, ObjectMapper json) {
+    JrProjectStore(JdbcClient jdbc, ObjectMapper json, ProjectHistoryStore history) {
+        this.history = history;
         this.jdbc = jdbc;
         this.json = json;
     }
@@ -89,7 +91,11 @@ class JrProjectStore {
                 return Optional.empty();
             }
             version = expected + 1;
-            replaced = current.get().storageKey();
+            Project old = current.get();
+            // Bản bị thay thành một bản lịch sử (H2) nếu đủ cách bản lịch sử trước; giữ thì file của nó không vào danh sách dọn.
+            boolean kept = history.keep(ProjectHistoryStore.Kind.JR, studentId, centerId, activityId,
+                    new ProjectHistoryStore.Version(old.version(), old.updatedAt(), old.sizeBytes(), old.facts(), old.storageKey(), null, null));
+            replaced = kept ? null : old.storageKey();
             jdbc.sql("""
                             UPDATE jr_projects SET storage_key = :key, size_bytes = :size, facts = CAST(:facts AS jsonb), version = :version, updated_at = now()
                              WHERE student_id = :student AND center_id = :center AND activity_id = :activity""")

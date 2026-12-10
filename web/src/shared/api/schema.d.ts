@@ -3924,6 +3924,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/media/{mediaId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["projectFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/media/usage": {
         parameters: {
             query?: never;
@@ -4467,9 +4483,15 @@ export interface components {
             language?: string;
             languageChosen?: boolean;
         };
+        ProjectCheck: {
+            kind?: string;
+            name?: string;
+            ok?: boolean;
+        };
         ProjectSaved: {
             /** Format: int32 */
             version?: number;
+            checks?: components["schemas"]["ProjectCheck"][];
         };
         AppProjectSaveRequest: {
             /** Format: int32 */
@@ -4484,6 +4506,7 @@ export interface components {
         JrProjectSaved: {
             /** Format: int32 */
             version?: number;
+            checks?: components["schemas"]["ProjectCheck"][];
         };
         TemplateRequest: {
             title: string;
@@ -6557,6 +6580,7 @@ export interface components {
             sizeBytes?: number;
             /** Format: date-time */
             updatedAt?: string;
+            checks?: components["schemas"]["ProjectCheck"][];
         };
         AppProjectView: {
             /** Format: int32 */
@@ -6574,6 +6598,7 @@ export interface components {
             sizeBytes?: number;
             /** Format: date-time */
             updatedAt?: string;
+            checks?: components["schemas"]["ProjectCheck"][];
         };
         AiHintsGivenView: {
             hints?: string[];
@@ -14469,6 +14494,26 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["CenterOverview"];
                 };
+            };
+        };
+    };
+    projectFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

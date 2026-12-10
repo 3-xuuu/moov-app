@@ -39,10 +39,12 @@ class JrProjectService {
     /** File cũ giữ thêm chừng này phút sau khi bị thay, để lượt tải đang chạy xong. */
     private static final int REPLACED_GRACE_MINUTES = 10;
 
-    record JrProjectMeta(int version, boolean saved, boolean hasStarter, long sizeBytes, Instant updatedAt) {
+    /** @param checks từng tiêu chí của dự án ĐÃ LƯU (gợi ý tất định, H1); rỗng khi chưa lưu */
+    record JrProjectMeta(int version, boolean saved, boolean hasStarter, long sizeBytes, Instant updatedAt, List<PublishedCourses.ProjectCheck> checks) {
     }
 
-    record JrProjectSaved(int version) {
+    /** @param checks từng tiêu chí của bản vừa lưu (gợi ý tất định, H1: em thấy còn thiếu gì mà không phải nộp) */
+    record JrProjectSaved(int version, List<PublishedCourses.ProjectCheck> checks) {
     }
 
     /** Bài nộp: kết quả chấm. Không có {@code facts}: em không cần thấy số liệu thô. */
@@ -84,8 +86,9 @@ class JrProjectService {
 
     JrProjectMeta meta(UUID studentId, UUID centerId, UUID courseId, UUID activityId) {
         PublishedCourses.JrContext context = context(studentId, centerId, courseId, activityId);
-        return store.find(studentId, centerId, activityId).map(p -> new JrProjectMeta(p.version(), true, context.starterMediaId() != null, p.sizeBytes(), p.updatedAt()))
-                .orElseGet(() -> new JrProjectMeta(0, false, context.starterMediaId() != null, 0, null));
+        return store.find(studentId, centerId, activityId).map(p -> new JrProjectMeta(p.version(), true, context.starterMediaId() != null, p.sizeBytes(), p.updatedAt(),
+                        published.projectChecks(centerId, courseId, activityId, p.facts())))
+                .orElseGet(() -> new JrProjectMeta(0, false, context.starterMediaId() != null, 0, null, List.of()));
     }
 
     /**
@@ -164,7 +167,7 @@ class JrProjectService {
             }
             throw new ApiException(HttpStatus.CONFLICT, "PROJECT_VERSION_CONFLICT", "Dự án đã được lưu ở nơi khác. Tải lại để lấy bản mới nhất.");
         }
-        return new JrProjectSaved(saved.get().version());
+        return new JrProjectSaved(saved.get().version(), published.projectChecks(centerId, courseId, activityId, json.valueToTree(facts)));
     }
 
     /**

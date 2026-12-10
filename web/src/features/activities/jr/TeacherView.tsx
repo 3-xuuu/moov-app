@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { JrViewer } from '@/features/showcase/JrViewer';
+import { ProjectTimeline } from '@/features/activities/ProjectTimeline';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 
@@ -19,7 +20,9 @@ export function JrTeacherView({ activityId }: { activityId: string }) {
   const format = useFormatter();
   const [open, setOpen] = useState<string | null>(null);
   const entries = useQuery({ queryKey: ['admin', 'jr-projects', activityId], queryFn: () => api.get<Entry[]>(`/api/admin/jr-projects/${activityId}`), staleTime: 30_000 });
-  const fileUrl = (studentId: string) => `/api/admin/jr-projects/${activityId}/students/${studentId}/project.json`;
+  const studentBase = (studentId: string) => `/api/admin/jr-projects/${activityId}/students/${studentId}`;
+  const fileUrl = (studentId: string) => `${studentBase(studentId)}/project.json`;
+  const [viewing, setViewing] = useState<{ studentId: string; version: number } | null>(null);
   return (
     <section aria-label={t('worksTitle')} className="flex flex-col gap-2 border-t border-rule pt-4">
       <h3 className="text-sm font-semibold">{t('worksTitle')}</h3>
@@ -55,6 +58,28 @@ export function JrTeacherView({ activityId }: { activityId: string }) {
                   </span>
                 </div>
                 {showing ? <JrViewer fileUrl={fileUrl(studentId)} /> : null}
+                <ProjectTimeline
+                  base={studentBase(studentId)}
+                  actions={(entry) => {
+                    const here = viewing?.studentId === studentId && viewing.version === entry.version;
+                    return (
+                      <>
+                        <button
+                          type="button"
+                          aria-expanded={here}
+                          onClick={() => setViewing(here ? null : { studentId, version: entry.version })}
+                          className="min-h-10 font-semibold text-accent-ink underline"
+                        >
+                          {t(here ? 'hide' : 'view')}
+                        </button>
+                        <a className="min-h-10 content-center font-semibold text-accent-ink underline" href={`${studentBase(studentId)}/history/${entry.version}/project.json`} download>
+                          {t('download')}
+                        </a>
+                      </>
+                    );
+                  }}
+                />
+                {viewing?.studentId === studentId ? <JrViewer key={viewing.version} fileUrl={`${studentBase(studentId)}/history/${viewing.version}/project.json`} /> : null}
               </li>
             );
           })}

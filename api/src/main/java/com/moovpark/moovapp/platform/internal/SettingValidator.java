@@ -42,6 +42,8 @@ final class SettingValidator {
             case "workshop.publishes_per_hour", "workshop.rotates_per_hour" -> integer(key, value, 1, 1_000);
             case "workshop.public_reads_per_minute", "workshop.public_media_reads_per_minute" -> integer(key, value, 1, 100_000);
             case "workshop.link_publish_enabled" -> bool(key, value);
+            case "workshop.history_keep" -> integer(key, value, 1, 50);
+            case "workshop.history_interval_minutes" -> integer(key, value, 0, 1_440);
             // Nhóm 9 (S1): Sân khấu Khối. Trần dự án 10MB là mặc định; Caddy (`@stage_upload`) cho 11MB nên không đặt trần cao hơn 10MB ở đây.
             case "stage.max_project_bytes" -> integer(key, value, 1, 10 * 1024 * 1024);
             case "stage.saves_per_minute", "stage.submits_per_hour", "stage.starter_uploads_per_hour" -> integer(key, value, 1, 10_000);
@@ -69,7 +71,7 @@ final class SettingValidator {
             case "leaderboard.week_top_count" -> integer(key, value, 1, 20);
             case "vocab.mastery_streak" -> integer(key, value, 1, 20);
             case "ai.packs" -> aiPacks(value);
-            case "ai.enabled", "ai.hint_enabled", "ai.pronunciation_enabled", "ai.code_debug_enabled" -> bool(key, value);
+            case "ai.enabled", "ai.hint_enabled", "ai.pronunciation_enabled", "ai.code_debug_enabled", "ai.project_hint_enabled" -> bool(key, value);
             case "ai.cooldown_seconds" -> integer(key, value, 0, 3_600);
             case "ai.daily_cap" -> integer(key, value, 1, 10_000);
             case "ai.cost_hint", "ai.cost_pronunciation", "ai.cost_code_debug" -> integer(key, value, 0, 1_000);

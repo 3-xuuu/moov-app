@@ -148,7 +148,7 @@ export function SettingsScreen() {
 
             <SettingsRow title={t('aiSwitches.title')} hint={t('aiSwitches.hint')}>
               <SettingForm
-                updatedAt={updatedAt('ai.enabled', 'ai.hint_enabled', 'ai.pronunciation_enabled', 'ai.code_debug_enabled')}
+                updatedAt={updatedAt('ai.enabled', 'ai.hint_enabled', 'ai.pronunciation_enabled', 'ai.code_debug_enabled', 'ai.project_hint_enabled')}
                 // Chỉ gửi công tắc admin vừa đổi (so với giá trị đang lưu): lưu một công tắc không ghi đè công tắc tổng mà admin khác vừa tắt để cắt chi phí AI, và
                 // nhật ký không có thêm dòng "đổi" giữa hai giá trị giống nhau.
                 save={(form) =>
@@ -158,16 +158,18 @@ export function SettingsScreen() {
                       ['ai.hint_enabled', form.get('hint') === 'true'],
                       ['ai.pronunciation_enabled', form.get('pronunciation') === 'true'],
                       ['ai.code_debug_enabled', form.get('codeDebug') === 'true'],
+                      ['ai.project_hint_enabled', form.get('projectHint') === 'true'],
                     ] satisfies Array<[string, boolean]>
                   ).filter(([key, next]) => next !== (value(key) === true))
                 }
               >
                 {/* `key` theo mốc cập nhật: giá trị mới từ máy chủ (admin khác vừa đổi) dựng lại các ô, vì `defaultValue` của ô không điều khiển bị bỏ qua sau lần dựng đầu. */}
-                <div key={updatedAt('ai.enabled', 'ai.hint_enabled', 'ai.pronunciation_enabled', 'ai.code_debug_enabled')} className="grid gap-4 sm:grid-cols-2">
+                <div key={updatedAt('ai.enabled', 'ai.hint_enabled', 'ai.pronunciation_enabled', 'ai.code_debug_enabled', 'ai.project_hint_enabled')} className="grid gap-4 sm:grid-cols-2">
                   <SwitchSelect name="enabled" label={t('aiSwitches.enabled')} hint={t('aiSwitches.enabledHint')} defaultValue={value('ai.enabled') === true} />
                   <SwitchSelect name="hint" label={t('aiSwitches.hintLabel')} hint={t('aiSwitches.hintHint')} defaultValue={value('ai.hint_enabled') === true} />
                   <SwitchSelect name="pronunciation" label={t('aiSwitches.pronunciation')} hint={t('aiSwitches.pronunciationHint')} defaultValue={value('ai.pronunciation_enabled') === true} />
                   <SwitchSelect name="codeDebug" label={t('aiSwitches.codeDebug')} hint={t('aiSwitches.codeDebugHint')} defaultValue={value('ai.code_debug_enabled') === true} />
+                  <SwitchSelect name="projectHint" label={t('aiSwitches.projectHint')} hint={t('aiSwitches.projectHintHint')} defaultValue={value('ai.project_hint_enabled') === true} />
                 </div>
               </SettingForm>
             </SettingsRow>
@@ -195,6 +197,8 @@ export function SettingsScreen() {
                   'workshop.rotates_per_hour',
                   'workshop.public_reads_per_minute',
                   'workshop.public_media_reads_per_minute',
+                  'workshop.history_keep',
+                  'workshop.history_interval_minutes',
                 )}
                 save={(form) => [
                   ['workshop.max_publications_per_student', int(form, 'maxPublications')],
@@ -202,6 +206,8 @@ export function SettingsScreen() {
                   ['workshop.rotates_per_hour', int(form, 'rotatesPerHour')],
                   ['workshop.public_reads_per_minute', int(form, 'readsPerMinute')],
                   ['workshop.public_media_reads_per_minute', int(form, 'mediaReadsPerMinute')],
+                  ['workshop.history_keep', int(form, 'historyKeep')],
+                  ['workshop.history_interval_minutes', int(form, 'historyInterval')],
                 ]}
               >
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -210,6 +216,8 @@ export function SettingsScreen() {
                   <TextField label={t('workshopLimits.rotatesPerHour')} hint={t('workshopLimits.rotatesPerHourHint')} name="rotatesPerHour" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('workshop.rotates_per_hour'))} className="num" />
                   <TextField label={t('workshopLimits.readsPerMinute')} hint={t('workshopLimits.readsPerMinuteHint')} name="readsPerMinute" type="number" inputMode="numeric" min={1} max={100000} step={1} required defaultValue={asInt(value('workshop.public_reads_per_minute'))} className="num" />
                   <TextField label={t('workshopLimits.mediaReadsPerMinute')} hint={t('workshopLimits.mediaReadsPerMinuteHint')} name="mediaReadsPerMinute" type="number" inputMode="numeric" min={1} max={100000} step={1} required defaultValue={asInt(value('workshop.public_media_reads_per_minute'))} className="num" />
+                  <TextField label={t('workshopLimits.historyKeep')} hint={t('workshopLimits.historyKeepHint')} name="historyKeep" type="number" inputMode="numeric" min={1} max={50} step={1} required defaultValue={asInt(value('workshop.history_keep'))} className="num" />
+                  <TextField label={t('workshopLimits.historyInterval')} hint={t('workshopLimits.historyIntervalHint')} name="historyInterval" type="number" inputMode="numeric" min={0} max={1440} step={1} required defaultValue={asInt(value('workshop.history_interval_minutes'))} className="num" />
                 </div>
               </SettingForm>
             </SettingsRow>

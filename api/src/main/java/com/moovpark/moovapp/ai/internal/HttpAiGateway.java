@@ -378,6 +378,8 @@ class HttpAiGateway implements AiGateway {
         return switch (type) {
             case "MCQ" -> Map.of("selected", value.path("optionIds"));
             case "FILL_BLANK" -> Map.of("blanks", value.path("answers"));
+            // Bài dự án (H1): tóm tắt khối và tiêu chí còn thiếu ({@code HintContexts.Project.summary}), không phải câu trả lời thô.
+            case "APP_BUILDER", "BLOCK_STAGE", "BLOCK_JR" -> Map.of("project", value);
             default -> Map.of("value", value.path("value"));
         };
     }

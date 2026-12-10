@@ -303,6 +303,41 @@ class AiIT {
         assertThat(lessonJson).doesNotContain("go-secret").doesNotContain("EXPL-secret").doesNotContain("\"correct\"");
     }
 
+    /** H1: bài dự án gợi ý theo tiêu chí còn thiếu; AI chỉ nhận đề, rubric và tóm tắt khối (loại thành phần, sự kiện, số khối), không nhận dự án hay chữ em gõ. */
+    @Test
+    void projectHintsSendOnlyThePromptTheRubricAndABlockSummary() throws Exception {
+        String design = "{\"components\":[{\"id\":\"NutCuaNa\",\"type\":\"Button\",\"parent\":null,\"props\":{\"Text\":\"Na 0912345678\"}}]}";
+        String app = "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Làm app **có nút**.\"}],\"design\":" + design + ",\"blocks\":[],"
+                + "\"rubric\":{\"requiredComponents\":[\"Button\",\"Label\"],\"requiredEvents\":[\"Button.Click\"],\"minBlocks\":2},\"imageMediaIds\":[],\"audioMediaIds\":[],"
+                + "\"explanation\":\"EXPL-APP-secret\"}";
+        UUID project = activity(lesson, "APP_BUILDER", app, true);
+        staff(post(base("/publish")), Map.of()).andExpect(status().isOk());
+        String lessonUrl = "/api/student/courses/" + course + "/lessons/" + lesson;
+
+        // Công tắc riêng tắt (mặc định, ai-service chưa có prompt cho dự án): khung gợi ý ẩn và lượt xin bị từ chối, không trừ gì.
+        mvc.perform(get(lessonUrl).header("X-Forwarded-Host", host("a")).cookie(anna.cookies()))
+                .andExpect(jsonPath("$.activities[4].type").value("APP_BUILDER")).andExpect(jsonPath("$.activities[4].hintAvailable").value(false));
+        attempt(project, "{\"design\":" + design + ",\"blocks\":[]}").andExpect(status().isOk()).andExpect(jsonPath("$.correct").value(false));
+        hint(anna, "a", project, UUID.randomUUID(), 1).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("HINT_NOT_AVAILABLE"));
+
+        setSwitch("ai.project_hint_enabled", true);
+        mvc.perform(get(lessonUrl).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(jsonPath("$.activities[4].hintAvailable").value(true));
+        hint(anna, "a", project, UUID.randomUUID(), 1).andExpect(status().isOk()).andExpect(jsonPath("$.step").value(1)).andExpect(jsonPath("$.balance").value(49));
+
+        org.mockito.ArgumentCaptor<AiGateway.HintInput> sent = org.mockito.ArgumentCaptor.forClass(AiGateway.HintInput.class);
+        verify(gateway).hint(any(), sent.capture());
+        AiGateway.HintInput input = sent.getValue();
+        assertThat(input.activityType()).isEqualTo("APP_BUILDER");
+        assertThat(input.content().path("prompt").asText()).isEqualTo("Làm app có nút.");
+        assertThat(input.content().path("rubric").path("requiredEvents").get(0).asText()).isEqualTo("Button.Click");
+        assertThat(input.studentAnswer().path("componentTypes").toString()).isEqualTo("[\"Button\"]");
+        assertThat(input.studentAnswer().path("blocks").asInt()).isZero();
+        assertThat(input.studentAnswer().path("checks").toString()).contains("{\"kind\":\"component\",\"name\":\"Label\",\"ok\":false}");
+        // Không có dự án mẫu, lời giải thích, tên thành phần hay chữ em gõ.
+        String all = input.content().toString() + input.studentAnswer();
+        assertThat(all).doesNotContain("EXPL-APP-secret").doesNotContain("0912345678").doesNotContain("NutCuaNa").doesNotContain("design");
+    }
+
     @Test
     void autoHintCanOnlyBeTurnedOnForAnswerableTypesOutsideExams() throws Exception {
         Map<String, Object> content = new HashMap<>();
@@ -784,6 +819,7 @@ class AiIT {
         jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.enabled'");
         setSwitch("ai.hint_enabled", true);
         setSwitch("ai.pronunciation_enabled", true);
+        setSwitch("ai.project_hint_enabled", false);
         jdbc.update("UPDATE platform_settings SET value = '0' WHERE key = 'ai.cooldown_seconds'");
     }
 

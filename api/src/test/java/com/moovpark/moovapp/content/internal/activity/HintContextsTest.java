@@ -105,6 +105,42 @@ class HintContextsTest {
         assertThat(List.of(ActivityType.MCQ, ActivityType.FILL_BLANK, ActivityType.NUMERIC)).allMatch(ActivityType::hintable);
         // ai-service chưa gợi ý được nối cặp và sắp xếp (26/11).
         assertThat(List.of(ActivityType.MATCH, ActivityType.ORDER)).noneMatch(ActivityType::hintable);
+        // Bài dự án (H1) gợi ý theo tiêu chí còn thiếu.
+        assertThat(List.of(ActivityType.APP_BUILDER, ActivityType.BLOCK_STAGE, ActivityType.BLOCK_JR)).allMatch(ActivityType::hintable).allMatch(ActivityType::project);
+        assertThat(HintContexts.project(content(ActivityType.MCQ, "{\"prompt\":[" + TEXT + "],\"options\":[{\"id\":\"a\",\"text\":\"Mèo\",\"correct\":true},{\"id\":\"b\",\"text\":\"Chó\"}]}"), null, null)).isNull();
+    }
+
+    /** H1: tóm tắt Sân khấu Khối chỉ có số đếm và opcode đúng dạng; tên nhân vật em đặt (có thể là tên, số điện thoại) không đi tới AI. */
+    @Test
+    void aStageSummaryHasCountsAndOpcodesButNoSpriteNames() throws Exception {
+        ActivityContent stage = content(ActivityType.BLOCK_STAGE, "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Cho **mèo** chạy\"}],"
+                + "\"rubric\":{\"requiredSprites\":[\"Mèo\"],\"requiredOpcodes\":[\"motion_movesteps\"],\"requiredEvents\":[\"event_whenflagclicked\"],\"minBlocks\":3},"
+                + "\"explanation\":\"EXPL-secret\"}");
+        var facts = mapper.readTree("{\"sprites\":[\"Bé Na 0912345678\",\"Mèo\"],\"opcodes\":{\"motion_movesteps\":2,\"bad key<script>\":1,\"looks_say\":0},\"blocks\":5}");
+        var checks = mapper.createArrayNode();
+        checks.addObject().put("kind", "EVENT").put("name", "event_whenflagclicked").put("ok", false);
+        HintContexts.Project project = HintContexts.project(stage, facts, checks);
+        assertThat(project.content().path("prompt").asText()).isEqualTo("Cho mèo chạy");
+        assertThat(project.content().path("rubric").path("requiredSprites").get(0).asText()).isEqualTo("Mèo");
+        assertThat(project.summary().path("sprites").asInt()).isEqualTo(2);
+        assertThat(project.summary().path("blocks").asInt()).isEqualTo(5);
+        assertThat(project.summary().path("opcodes").toString()).isEqualTo("{\"motion_movesteps\":2}");
+        assertThat(project.summary().path("checks").get(0).path("ok").asBoolean()).isFalse();
+        assertThat(project.content().toString() + project.summary()).doesNotContain("0912345678").doesNotContain("Bé Na").doesNotContain("EXPL-secret");
+    }
+
+    @Test
+    void aJrSummaryHasPagesSpritesAndOpcodes() throws Exception {
+        ActivityContent jr = content(ActivityType.BLOCK_JR, "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Hai trang\"}],"
+                + "\"rubric\":{\"minSprites\":2,\"minPages\":2,\"requiredOpcodes\":[\"hop\"],\"minBlocks\":4}}");
+        var facts = mapper.readTree("{\"pages\":1,\"sprites\":[\"Na\"],\"opcodes\":{\"onflag\":1,\"forward\":3,\"Forward_X\":2},\"blocks\":4}");
+        HintContexts.Project project = HintContexts.project(jr, facts, null);
+        assertThat(project.content().path("rubric").path("minPages").asInt()).isEqualTo(2);
+        assertThat(project.summary().path("pages").asInt()).isEqualTo(1);
+        assertThat(project.summary().path("sprites").asInt()).isEqualTo(1);
+        assertThat(project.summary().path("opcodes").toString()).isEqualTo("{\"forward\":3,\"onflag\":1}");
+        assertThat(project.summary().path("checks").isArray()).isTrue();
+        assertThat(project.summary().toString()).doesNotContain("\"Na\"");
     }
 
 }

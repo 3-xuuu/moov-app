@@ -7,6 +7,7 @@ import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { useOnline } from '@/features/student/ui/pwa/pwa';
 import { useOfflineStudentId } from '@/features/student/offline/useOfflineStudent';
 import { BlockView } from '../BlockView';
+import { SavedChecksNote, useSavedChecks, type ProjectCheck } from '../projectChecks';
 import type { PlayerProps } from '../player';
 import type { StageRubric } from '../types';
 import { StageLicense } from './StageLicense';
@@ -31,7 +32,7 @@ function useWide(): boolean {
 }
 
 /** Các tiêu chí của bài (công khai) kèm kết quả sau khi nộp. */
-export function StageRubricList({ rubric, checks }: { rubric: StageRubric; checks: { kind: string; name: string; ok: boolean }[] | null }) {
+export function StageRubricList({ rubric, checks, saved = false }: { rubric: StageRubric; checks: ProjectCheck[] | null; saved?: boolean }) {
   const t = useTranslations('student.learn.stage');
   const items: { kind: string; name: string }[] = [
     ...rubric.requiredSprites.map((name) => ({ kind: 'SPRITE', name })),
@@ -55,6 +56,7 @@ export function StageRubricList({ rubric, checks }: { rubric: StageRubric; check
           );
         })}
       </ul>
+      {saved && checks ? <SavedChecksNote checks={checks} /> : null}
     </section>
   );
 }
@@ -79,17 +81,28 @@ async function fetchProject(base: string): Promise<Loaded> {
  */
 export function BlockStagePlayer({ activity, feedback, onChange, context, flushRef }: PlayerProps<'BLOCK_STAGE'> & { flushRef?: MutableRefObject<(() => Promise<void>) | null> }) {
   const t = useTranslations('student.learn.stage');
-  const checks = feedback?.appChecks ?? null;
+  const saved = useSavedChecks();
+  // Sau khi nộp: kết quả chấm; trước đó: tiêu chí theo bản đã lưu gần nhất (gợi ý tất định, H1).
+  const checks = feedback?.appChecks ?? saved.checks;
   return (
     <div className="flex flex-col gap-4">
       <BlockView blocks={activity.prompt} />
-      <StageRubricList rubric={activity.rubric} checks={checks} />
-      {context ? <Stage courseId={context.courseId} activityId={context.activityId} done={feedback !== null} onChange={onChange} flushRef={flushRef} /> : <p className="text-sm text-muted">{t('previewOnly')}</p>}
+      <StageRubricList rubric={activity.rubric} checks={checks} saved={!feedback?.appChecks} />
+      {context ? <Stage courseId={context.courseId} activityId={context.activityId} done={feedback !== null} onChange={onChange} flushRef={flushRef} onChecks={saved.report} onLoaded={saved.refresh} /> : <p className="text-sm text-muted">{t('previewOnly')}</p>}
     </div>
   );
 }
 
-function Stage({ courseId, activityId, done, onChange, flushRef }: { courseId: string; activityId: string; done: boolean; onChange: PlayerProps<'BLOCK_STAGE'>['onChange']; flushRef?: MutableRefObject<(() => Promise<void>) | null> }) {
+function Stage({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded }: {
+  courseId: string;
+  activityId: string;
+  done: boolean;
+  onChange: PlayerProps<'BLOCK_STAGE'>['onChange'];
+  flushRef?: MutableRefObject<(() => Promise<void>) | null>;
+  onChecks: (checks: ProjectCheck[] | undefined) => void;
+  /** Đã nạp dự án từ máy chủ (mở bài, thử lại, lấy bản mới): đọc lại tiêu chí theo bản đã lưu. */
+  onLoaded: (base: string) => void;
+}) {
   const t = useTranslations('student.learn.stage');
   const locale = useLocale();
   const online = useOnline();
@@ -117,8 +130,12 @@ function Stage({ courseId, activityId, done, onChange, flushRef }: { courseId: s
   // Bản của em khi lưu bị xung đột: giữ để em tải về trước khi bỏ nó và lấy bản mới.
   const [mine, setMine] = useState<ArrayBuffer | null>(null);
   const onChangeRef = useRef(onChange);
+  const onChecksRef = useRef(onChecks);
+  const onLoadedRef = useRef(onLoaded);
   useEffect(() => {
     onChangeRef.current = onChange;
+    onChecksRef.current = onChecks;
+    onLoadedRef.current = onLoaded;
   });
 
   const clearTimer = () => {
@@ -135,8 +152,9 @@ function Stage({ courseId, activityId, done, onChange, flushRef }: { courseId: s
     let data: ArrayBuffer | null = null;
     try {
       data = await current.save();
-      const result = await apiRequest<{ version: number }>(`${base}/project`, { method: 'PUT', bytes: data, headers: { 'X-Project-Version': String(version.current) } });
+      const result = await apiRequest<{ version: number; checks?: ProjectCheck[] }>(`${base}/project`, { method: 'PUT', bytes: data, headers: { 'X-Project-Version': String(version.current) } });
       version.current = result.version;
+      onChecksRef.current(result.checks);
       if (studentRef.current) await removeDraft(studentRef.current, courseId, activityId);
       setHasDraft(false);
       setMine(null);
@@ -222,6 +240,7 @@ function Stage({ courseId, activityId, done, onChange, flushRef }: { courseId: s
       try {
         const [stage, loaded] = await Promise.all([connection.ready, fetchProject(base)]);
         if (cancelled) return;
+        onLoadedRef.current(base);
         host.current = stage;
         version.current = loaded.version;
         // Bản nháp trên máy mới hơn bản máy chủ (lần trước lưu lỗi): đề nghị khôi phục thay vì lặng lẽ ghi đè.

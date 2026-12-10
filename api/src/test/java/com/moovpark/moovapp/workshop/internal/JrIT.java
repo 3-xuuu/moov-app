@@ -245,15 +245,16 @@ class JrIT {
                 .andExpect(header().string("X-Project-Saved", "true")).andReturn().getResponse().getContentAsByteArray();
         assertThat(loaded).isEqualTo(v1);
 
-        // Bên thua đã xoá file của mình; hai file bị thay (v1 cũ, v2) nằm trong danh sách dọn, file hiện hành thì không.
+        // Bên thua đã xoá file của mình. H2: v1 cũ được giữ vào lịch sử (bản lịch sử đầu tiên); v2 bị thay chưa tới 10 phút sau nên chỉ v2 nằm trong danh sách dọn, file hiện hành thì không.
         String current = jdbc.queryForObject("SELECT storage_key FROM jr_projects WHERE student_id = ?", String.class, anna.studentId());
         List<String> trash = jdbc.queryForList("SELECT storage_key FROM stage_file_trash", String.class);
-        assertThat(trash).hasSize(2).doesNotContain(current);
+        assertThat(trash).hasSize(1).doesNotContain(current);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM project_history WHERE student_id = ?", Long.class, anna.studentId())).isEqualTo(1);
         assertThat(storage.openPrivate(current)).isPresent();
-        // Chưa tới hạn thì janitor không xoá gì; tới hạn thì xoá hai file cũ và để file hiện hành.
+        // Chưa tới hạn thì janitor không xoá gì; tới hạn thì xoá file bị bỏ, để file hiện hành và file trong lịch sử.
         assertThat(janitor.runOnce()).isZero();
         jdbc.update("UPDATE stage_file_trash SET delete_after = now() - interval '1 minute'");
-        assertThat(janitor.runOnce()).isEqualTo(2);
+        assertThat(janitor.runOnce()).isEqualTo(1);
         for (String key : trash) {
             assertThat(storage.openPrivate(key)).isEmpty();
         }
@@ -315,8 +316,16 @@ class JrIT {
     @Test
     void submittingScoresTheRubricFromTheStoredFileAndTheSharedEndpointRefusesTheType() throws Exception {
         submit(anna, "a").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PROJECT_NOT_SAVED"));
+        meta(anna, "a").andExpect(jsonPath("$.checks.length()").value(0));
         // Một nhân vật, một khối cờ: đạt số trang và khối "onflag", trượt số nhân vật, khối "forward" và số khối (2 trong 5 điều kiện).
-        save(anna, "a", 0, JrFixtures.project(List.of("Mèo"), Map.of("onflag", 1))).andExpect(status().isOk());
+        // Gợi ý tất định (H1): lưu xong là thấy từng tiêu chí, không cần nộp; không có lời giải thích (chỉ có sau khi nộp).
+        String saved = save(anna, "a", 0, JrFixtures.project(List.of("Mèo"), Map.of("onflag", 1))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.checks.length()").value(5)).andExpect(jsonPath("$.checks[0].kind").value("SPRITES")).andExpect(jsonPath("$.checks[0].ok").value(false))
+                .andExpect(jsonPath("$.checks[2].name").value("onflag")).andExpect(jsonPath("$.checks[2].ok").value(true)).andExpect(jsonPath("$.checks[3].name").value("forward"))
+                .andExpect(jsonPath("$.checks[3].ok").value(false)).andReturn().getResponse().getContentAsString();
+        assertThat(saved).doesNotContain("EXPL-JR-secret");
+        meta(anna, "a").andExpect(jsonPath("$.checks.length()").value(5)).andExpect(jsonPath("$.checks[1].kind").value("PAGES")).andExpect(jsonPath("$.checks[1].ok").value(true));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM activity_attempts WHERE student_id = ?", Long.class, anna.studentId())).as("xem tiêu chí không phải lần nộp").isZero();
         submit(anna, "a").andExpect(status().isOk()).andExpect(jsonPath("$.fraction").value(0.4)).andExpect(jsonPath("$.feedback.checks.length()").value(5))
                 .andExpect(jsonPath("$.feedback.checks[0].kind").value("SPRITES")).andExpect(jsonPath("$.feedback.checks[0].ok").value(false))
                 .andExpect(jsonPath("$.feedback.checks[1].kind").value("PAGES")).andExpect(jsonPath("$.feedback.checks[1].ok").value(true))
