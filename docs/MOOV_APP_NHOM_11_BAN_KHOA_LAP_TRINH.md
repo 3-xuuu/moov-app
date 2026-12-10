@@ -373,13 +373,13 @@ Cách làm giữ như các nhóm trước: api rồi UI. Màn chưa có frame th
 | Lát | Việc | Migration (dự kiến) | Phụ thuộc |
 |---|---|---|---|
 | K0 (xong) | Mockup các màn: trang khoá và mua, trang thanh toán QR, trang cảm ơn, quản trị sản phẩm, đơn và cổng thanh toán, phòng thi (thử thách chặng, thi thử, thi chứng chỉ), mẫu chứng chỉ PDF, trang xác thực, email Parent Pulse. Tạo trung tâm bán lẻ của Moov (slug `future-education-group`) | — | — |
-| K1a (xong 10/12) và K1b | api cửa hàng (module `shop`): sản phẩm, mã combo, đơn, `settle` chung, tự tạo và gửi mã, credit theo luật hiện hành (miễn cho trung tâm của Moov), quản trị đơn; VNPAY và PayPal của Moov qua `topup_orders kind = 'COURSE'` | V95, V96 | K0 |
-| K2 | VietQR xác nhận tay: QR VietQR dựng ở server, nút "Đã nhận tiền", đơn quá hạn tự huỷ; tài khoản ngân hàng của trung tâm | V97 | K1 |
+| K1a, K1b (xong 10/12) | api cửa hàng (module `shop`): sản phẩm, mã combo, đơn, `settle` chung, tự tạo và gửi mã, credit theo luật hiện hành (miễn cho trung tâm của Moov), quản trị đơn; VNPAY và PayPal của Moov qua `topup_orders kind = 'COURSE'` | V95, V96 | K0 |
+| K2 (xong 10/12) | VietQR xác nhận tay: QR VietQR dựng ở server, nút "Đã nhận tiền", đơn quá hạn tự huỷ; tài khoản ngân hàng của trung tâm | V97 | K1 |
 | K3 (xong 10/12) | web cửa hàng: trang khoá và gói, chọn cổng, trang cảm ơn, kích hoạt bằng link; quản trị sản phẩm, đơn, tài khoản nhận tiền | — | K1, K2 |
 | K4a, K4b (xong 10/12), K4c (api xong 10/12) | K4a: nâng cấp lẻ lên Combo (V98). K4b: học thử, sản phẩm `TRIAL` giá 0 trỏ tới khoá học thử, mã gửi ngay vào email (V99; KHÁC kế hoạch cũ "loại quyền học `TRIAL` chặn bài ở server": khoá học thử chỉ chứa bài được thử nên không cần chặn). K4c: quyền AI Buddy kèm gói (30 lượt mỗi ngày) xong ở api (V113), web chưa làm | V98, V99, V113 | K1 |
-| K5a, K5b (xong api 10/12), K5c | K5a: `exam_role`, `exam_rules`, mở bài thi và luật lần thi ở server (V100). K5b: ngân hàng câu và bốc đề (V101). K5c: dự án tốt nghiệp và màn chấm của giáo viên (V102, xong); phần thực hành trong đề `CERT` (chưa làm). Web Studio (`ExamRulesPanel`) và danh sách đề của học sinh xong | V100, V101, V102+ | K0 |
+| K5a, K5b, K5c (xong 10/12) | K5a: `exam_role`, `exam_rules`, mở bài thi và luật lần thi ở server (V100). K5b: ngân hàng câu và bốc đề (V101). K5c: dự án tốt nghiệp, màn chấm của giáo viên (V102) và phần thực hành trong đề `CERT` (V106, V107). Web Studio (`ExamRulesPanel`) và danh sách đề của học sinh xong | V100, V101, V102+ | K0 |
 | K6 (xong api và web 10/12) | Chứng chỉ: bảng, cấp khi phụ huynh xác nhận tên, PDF, trang `/verify`, thu hồi (V103) | V103 | K5 |
-| K7 (K7a, K7b viết xong 10/12, chờ chạy test) | Parent Pulse qua email (mục 3.5b), link chạy thử chỉ chơi cho ba loại dự án | V104, V105 | K1, K5 |
+| K7 (K7a, K7b xong 10/12, test xanh) | Parent Pulse qua email (mục 3.5b), link chạy thử chỉ chơi cho ba loại dự án | V104, V105 | K1, K5 |
 | K8 (xong api và web 10/12, chưa chạy với TTS thật) | Đọc to cho Scratch Jr: audio dựng SAU khi xuất bản (job nền, xuất bản không chờ), nút loa, tự đọc, cache offline | V111 | ai-service TTS (endpoint ĐỀ XUẤT ở mục 6; api dùng bản `fake`) |
 | K9a, K9 (xong 10/12) | K9a: Xưởng App thêm cảm biến nghiêng, la bàn, đếm bước, vị trí, quét mã, nhận giọng nói, bảng giả lập, cổng phụ huynh bật cảm biến (V108). K9 phần B8: proxy TTS/dịch cho extension `text2speech`, `translate` của Sân khấu Khối và khối `Translator` của Xưởng App (V112; api, web và patch khung TurboWarp xong; gói mới `b644dd6-d0b52d8d` đã dựng, CHƯA tải lên bucket) | V108, V112 | Cần ai-service có TTS và dịch câu ngắn |
 | K9b (xong 10/12) | AI dịch đề và lời giải thích của ba loại bài dự án (thêm `BLOCK_STAGE`, `BLOCK_JR`, `APP_BUILDER` vào `TRANSLATE_TYPES` với phạm vi chỉ hướng dẫn; dự án mẫu và rubric giữ nguyên). Cần trước khi mở bán bản tiếng Anh | — | ai-service `activities/translate` nhận ba loại này |
@@ -392,6 +392,18 @@ Cách làm giữ như các nhóm trước: api rồi UI. Màn chưa có frame th
 ### Tiến độ
 
 Chỉ ghi việc đã xong và đã kiểm tra.
+
+> **Tổng kết 11/12 (commit `3cf9554`, chưa push, chưa deploy):** K0–K11 và phần code của K8, K9a, K9, K9b đã xong; full api test 0 lỗi (30m30s), web `lint`/`typecheck`/`build` xanh. Các dòng "chưa commit" bên dưới là ghi tại lúc làm, nay đã commit. K4c/K12 mới xong api, chưa có web. Gói TurboWarp mới đã dựng nhưng CHƯA tải lên bucket.
+
+### Còn lại
+
+1. **Chặn deploy:** tải `stage-b644dd6-d0b52d8d.tar.gz` và `stage-b644dd6-d0b52d8d-source.tar.gz` lên `moov-app-public/stage/`, rồi kiểm sha256 qua URL trong `web/stage.lock.json`. Sau đó bật `min_topup_exempt` và `shop_credit_exempt` cho trung tâm `future-education-group` trên prod.
+2. **ai-service:** endpoint TTS (K8), dịch câu ngắn (K9), `code/buddy` (K12), `activities/translate` nhận `BLOCK_STAGE`/`BLOCK_JR`/`APP_BUILDER` (K9b), chấm phát âm và `code/debug` (nợ cũ). Chưa có thì K8/K9/K9b/K12 chỉ chạy bản `fake` hoặc công tắc TẮT.
+3. **K4c/K12 web:** ô "kèm AI Buddy" ở quản trị sản phẩm và trang bán; màn "Hỏi Buddy" trong ba trình soạn; `AiBuddyEntitlementIT` và test HTTP cho `BuddyController`.
+4. **K10/K11:** thử sandbox/tài khoản thật VNPAY, PayPal, Stripe, SePay/Casso; PayPal chưa có webhook và job đối soát; bank feed chưa có phát lại sự kiện; quét thử VietQR bằng app ngân hàng thật.
+5. **Kiểm tay:** iPhone/Android cho Sân khấu Bé (phòng thi), cảm biến, quét QR, audio; iPad Safari; chưa có e2e giao diện Buddy/Translator.
+6. **Nội dung và pháp lý:** K13 (60 bài, ngân hàng đề, bộ hình, audio), K14 (hackathon); điều khoản bán hàng/hoàn tiền, chính sách riêng tư, hợp đồng giáo viên chấm dự án.
+7. **Nợ đã biết:** tiến độ khoá với đề có luật bốc câu (`exam_draw`) chưa chốt; audio TTS của chữ bị sửa/xoá không dọn; K8 chưa có công tắc tự đọc theo phụ huynh; Moov admin chưa tìm/thu hồi được chứng chỉ mọi trung tâm; nút "Nâng lên Combo" trong email nhắc hết hạn chưa có.
 
 **K0, 10/12: mockup xong. Sếp chốt 10/12: không đẩy lên Figma, mockup HTML là bản duyệt.** Slug trung tâm bán lẻ: `future-education-group` (sếp chốt 10/12).
 
@@ -406,14 +418,14 @@ Trung tâm bán lẻ đã tạo trên prod (sếp tự đăng ký 10/12): tên "
 
 Còn lại của K0: Moov admin bật `min_topup_exempt` cho trung tâm này (màn Moov admin, mục miễn mức nạp tối thiểu) và `shop_credit_exempt` (xem K1a). Cần làm trên prod sau khi K1a lên prod.
 
-**K1a, 10/12: api cửa hàng xong, chưa commit, chưa deploy.** Tách K1 làm hai: K1a (dưới đây) và K1b (VNPAY, PayPal của Moov qua `topup_orders kind = 'COURSE'`).
+**K1a, 10/12: api cửa hàng xong, đã commit `3cf9554`, chưa deploy.** Tách K1 làm hai: K1a (dưới đây) và K1b (VNPAY, PayPal của Moov qua `topup_orders kind = 'COURSE'`).
 
 - V95: `course_products`, `course_product_items`, `course_orders`, `code_batch_extra_courses`, `code_batches.source_ref` và `created_by` cho phép trống, `centers.shop_credit_exempt`, năm setting `shop.*`.
 - `code.CodeIssuing` (Public API mới): tạo lô một mã không qua nhân viên, một hay nhiều khoá, `creditCost` để cửa hàng hỏi trước khi nhận tiền. `ActivationService` cấp quyền học cho mọi khoá của mã nhiều khoá, cùng một hạn, luôn cộng dồn.
 - Module `shop`: sản phẩm (OWNER), cửa hàng công khai (danh sách, tạo đơn, trạng thái đơn bằng token), đơn quản trị (danh sách, "Đã nhận tiền", huỷ, gửi lại mã). Cổng duy nhất lúc này là `BANK_QR` (xác nhận tay).
 - `PATCH /api/moov-admin/centers/{id}/shop-credit-exempt` (Moov admin): mã tạo từ đơn mua ở trung tâm đó không trừ credit.
 - Kiểm tra: `ShopIT` (16 ca), `CodeEngineIT`, `ActivationIT`, `CodeDeliveryIT`, `CodeExportIT`, `ModularityTests` xanh. Chạy toàn bộ api: xem dòng cuối mục này.
-**K1b, 10/12: VNPAY và PayPal của Moov cho đơn mua khoá, xong ở api, chưa commit, chưa deploy.**
+**K1b, 10/12: VNPAY và PayPal của Moov cho đơn mua khoá, xong ở api, đã commit `3cf9554`, chưa deploy.**
 
 - V96: `topup_orders.kind = 'COURSE'` với `course_order_id` (mỗi đơn mua tối đa một đơn cổng), `credits = 0`, thêm setting `shop.resends_per_hour_per_order`. Dùng chung IPN, đối soát và capture PayPal của nạp credit; nhánh `COURSE` chốt đơn mua trong cùng transaction.
 - Chỉ trung tâm có `shop_credit_exempt` (trung tâm bán lẻ của Moov) chọn được VNPAY, PayPal; trung tâm khác chỉ chuyển khoản tới K10. PayPal cần giá USD của sản phẩm.
@@ -421,7 +433,7 @@ Còn lại của K0: Moov admin bật `min_topup_exempt` cho trung tâm này (m�
 - Kiểm tra: `CoursePaymentIT` (7 ca) cùng `ShopIT`, `TopupSettlementIT`, `TopupIT`, `PaypalTopupIT`, `AiTopupIT`, các test mã, `ModularityTests`: 249 test, 0 lỗi.
 - Còn lại cho web (K3): trang `/payments/course/<id>` ở trang Moov (VNPAY về đó; cần chuyển sang host trung tâm), trang cảm ơn `/shop/orders/<id>` ở host trung tâm. Chưa thử sandbox VNPAY và PayPal thật.
 
-**K2, 10/12: chuyển khoản VietQR xong ở api, chưa commit, chưa deploy.**
+**K2, 10/12: chuyển khoản VietQR xong ở api, đã commit `3cf9554`, chưa deploy.**
 
 - V97: `center_payment_accounts` (BANK_QR), chụp tài khoản nhận tiền vào đơn (`course_orders.transfer_*`), setting `payment.bank_account_changes_per_hour`.
 - Chủ trung tâm đặt tài khoản ở `/api/admin/payment-accounts` (chọn ngân hàng từ danh sách VietQR đối chiếu với api.vietqr.io; số tài khoản công khai, nhật ký chỉ ghi 4 số cuối). Chưa đặt thì cửa hàng không nhận đơn chuyển khoản.
@@ -430,7 +442,7 @@ Còn lại của K0: Moov admin bật `min_topup_exempt` cho trung tâm này (m�
 - Kiểm tra: `BankAccountIT` (4 ca), `VietQrTest` (4 ca) cùng các test shop và thanh toán xanh.
 - Chưa đối chiếu mã QR với ứng dụng ngân hàng thật: cần quét thử bằng một tài khoản thật trước khi bán.
 
-**K3, 10/12: web cửa hàng xong, chưa commit, chưa deploy.**
+**K3, 10/12: web cửa hàng xong, đã commit `3cf9554`, chưa deploy.**
 
 - Phụ huynh: `/buy` (chọn gói, form, cách trả tiền) và `/buy/orders/<id>` (QR VietQR, chờ cổng, mã kích hoạt) ở host trung tâm; trang trung chuyển VNPAY `/payments/course/<id>` ở trang Moov. Quản trị: `/admin/shop` (đơn mua), `/products`, `/payments`. Chuỗi vi và en.
 - Bỏ ra ngoài K3 (làm ở K4): nút "Học thử", nâng cấp lên Combo, thẻ độ tuổi và gạch đầu dòng quyền lợi trong mockup V6-01 (api chưa có trường).
@@ -439,7 +451,7 @@ Còn lại của K0: Moov admin bật `min_topup_exempt` cho trung tâm này (m�
 
 - Chưa làm trong K1a: tự hết hạn đơn không có job (tính lúc đọc), web (K3), học thử và nâng cấp Combo (K4).
 
-**K9a, 10/12: cảm biến cho Xưởng App xong, chưa commit, chưa deploy.**
+**K9a, 10/12: cảm biến cho Xưởng App xong, đã commit `3cf9554`, chưa deploy.**
 
 - api: sáu thành phần ẩn mới trong danh sách cho phép của `AppProjects` (giá trị đo chỉ-chạy, không lưu trong thiết kế); V108 `student_parent_settings.sensors_enabled` (mặc định tắt) và `GET /api/student/workshop/sensors`; `PUT /api/student/parent/settings` thêm trường bắt buộc `sensorsEnabled`.
 - web: `sensors.ts` (bộ đếm bước, hướng máy, gia tốc), `SensorPanel.tsx` (nút bật cảm biến, bảng giả lập, hộp quét mã, hộp nói), công tắc ở cài đặt phụ huynh, chuỗi vi và en. Máy thật chỉ chạy khi phụ huynh đã bật và em bấm bật; bảng giả lập luôn dùng được.
@@ -448,7 +460,7 @@ Còn lại của K0: Moov admin bật `min_topup_exempt` cho trung tâm này (m�
 - Chưa làm: thử tay trên iPhone và Android thật (cả quyền chuyển động của iOS); e2e giao diện của bảng cảm biến.
 - Lưu ý khi làm: đổi trường bắt buộc của cài đặt phụ huynh làm tab mở từ trước bản này nhận 400 khi lưu cài đặt, cho tới khi tải lại trang (cùng cách các cờ cũ xử lý).
 
-**K10, 10/12: cổng riêng của trung tâm xong ở api và web, chưa commit, chưa deploy, CHƯA thử với sandbox thật của VNPAY, PayPal, Stripe.**
+**K10, 10/12: cổng riêng của trung tâm xong ở api và web, đã commit `3cf9554`, chưa deploy, CHƯA thử với sandbox thật của VNPAY, PayPal, Stripe.**
 
 - V109: `center_payment_accounts` thêm loại `VNPAY`, `PAYPAL`, `STRIPE` (TmnCode, client id bản rõ; khoá bí mật mã hoá AES-GCM bằng `PiiCipher`, AAD theo trung tâm và loại), bảng `center_gateway_payments` (đơn cổng của cổng riêng), `course_orders.gateway_owner` (`MOOV` hay `CENTER`, chụp lúc tạo đơn), sáu setting `payment.center_*` và `payment.stripe_webhook_tolerance_seconds`. Cổng của Moov (K1b) giữ nguyên cho trung tâm bán lẻ của Moov; trung tâm khác dùng cổng của chính họ, tiền về thẳng tài khoản của họ.
 - Khoá bí mật chỉ ghi: không bao giờ ra API (chỉ "đã đặt" và 4 ký tự cuối), log hay `audit_log`; chỉ OWNER đặt; mỗi lần đặt hay gỡ ghi `audit_log`; đổi hay gỡ khi còn đơn của cổng đó đang chờ (cộng thời gian ân hạn) bị chặn. Stripe chỉ nhận restricted key `rk_` (secret key `sk_` bị từ chối), đặt signing secret của webhook ở bước sau.
@@ -458,7 +470,7 @@ Còn lại của K0: Moov admin bật `min_topup_exempt` cho trung tâm này (m�
 - Kiểm tra: `CenterGatewayIT` (20 ca), `StripeSignatureTest` (5 ca), `ModularityTests` xanh; các test cũ chạm vùng này (`CoursePaymentIT`, `BankAccountIT`, `ShopIT`, `UpgradeIT`, `TrialIT`, `TopupIT`, `TopupSettlementIT`, `PaypalTopupIT`, `VnPayGatewayTest`, `SettingValidatorTest`, `OriginCheckFilterTest`) xanh; web `npm run lint` và `tsc` sạch; e2e `center-gateways.spec.ts` và `course-shop.spec.ts` xanh (desktop và phone). Chưa chạy toàn bộ api.
 - Chưa làm và chưa kiểm: (1) chưa chạy với sandbox hay tài khoản thật của VNPAY, PayPal, Stripe: cổng ngoài được thay bằng bản giả trong test, nên các tên trường và chữ ký thật chỉ đúng theo tài liệu; (2) không có webhook PayPal và không có job đối soát cho cổng riêng (VNPAY và Stripe tự gọi lại; PayPal chỉ chốt khi khách quay về, chưa capture thì chưa mất tiền); (3) không kiểm khoá với cổng lúc lưu (khoá sai chỉ lộ ra ở đơn đầu tiên, nên cần mua thử một đơn nhỏ); (4) VNPAY riêng dùng chung địa chỉ trang thanh toán và danh sách IP IPN của cấu hình Moov (`moovapp.vnpay`): khoá sandbox của trung tâm không chạy khi Moov trỏ bản thật; (5) không có hoàn tiền; (6) trung tâm bán lẻ của Moov vẫn đặt được khoá riêng nhưng không dùng tới khi còn `shop_credit_exempt`.
 
-**K11, 10/12: tự xác nhận chuyển khoản qua SePay và Casso xong, chưa commit, chưa deploy.**
+**K11, 10/12: tự xác nhận chuyển khoản qua SePay và Casso xong, đã commit `3cf9554`, chưa deploy.**
 
 - V110: `center_bank_feeds` (kết nối của trung tâm, khoá xác thực mã hoá), `bank_feed_events` (mỗi giao dịch xử lý một lần, kết quả khớp đơn), ba setting `payment.bank_feed_*`. `CourseOrderSettlement.findBankTransfer` cho `payment` tìm đơn chuyển khoản theo mã đơn mà không đọc bảng của `shop`.
 - Webhook `POST /api/public/payments/bank-feed/{feedId}`; SePay xác thực bằng `Authorization: Apikey`, Casso bằng `secure-token` (chữ ký V2 của Casso không làm vì tài liệu không nêu thuật toán). Khớp mã đơn, tài khoản và số tiền thì chốt đơn qua đường sẵn có; lệch thì chỉ ghi sự kiện cho người bán xem tay.
@@ -466,7 +478,7 @@ Còn lại của K0: Moov admin bật `min_topup_exempt` cho trung tâm này (m�
 - Kiểm tra: `BankFeedIT` (10 ca), `BankFeedParserTest` (4 ca).
 - Chưa làm: thử với SePay hay Casso thật; thông báo cho chủ trung tâm khi có giao dịch lệch; đối soát bù khi webhook mất (Casso nói giữ lại sự kiện tới 7 ngày để phát lại).
 
-**K8, 10/12: đọc to cho Scratch Jr xong api và web, chưa commit, chưa deploy, CHƯA chạy với TTS thật.**
+**K8, 10/12: đọc to cho Scratch Jr xong api và web, đã commit `3cf9554`, chưa deploy, CHƯA chạy với TTS thật.**
 
 - V111: `media_assets.source` thêm `TTS` và `RECORDED`, job `TTS` trong `ai_studio_jobs` (không giữ chỗ "mỗi trung tâm một job", thay bằng mỗi khoá một job: xem AGENTS.md mục "Đọc to cho Scratch Jr"), chín setting `read_aloud.*`. Số migration là V111 (bảng trên ghi V103 là số dự kiến cũ).
 - Xuất bản KHÔNG chờ audio: `CoursePublishService` phát sự kiện `CoursePublished` sau commit, module `ai` xếp job `TTS`, worker dựng từng đoạn chữ (ngoài transaction, làm tiếp được, không gọi TTS lần hai cho chữ đã có audio). LỆCH so với mục 3.6: snapshot bất biến nên KHÔNG chứa id audio; snapshot schema 16 chỉ có cờ `readAloud: true` (khoá có bài `BLOCK_JR`), audio tra lúc phát theo hash chữ thuần của đề (`media_assets.source = 'TTS'`, `source_ref = "<ngôn ngữ>:<hash>"`). Bản cũ không có cờ chạy y như trước.
@@ -474,16 +486,16 @@ Còn lại của K0: Moov admin bật `min_topup_exempt` cho trung tâm này (m�
 - Studio: dòng trạng thái dưới tên khoá (đang dựng x/y, đã sẵn sàng, còn thiếu, hết lượt trong ngày, TTS tắt) và nút "Dựng lại". Em: nút loa cạnh mỗi khối chữ của khoá Scratch Jr, tự đọc khi mở bài (chỉ sau cử chỉ, tôn trọng `prefers-reduced-motion`, nút "Tự đọc" bật tắt nhớ trên máy), không có audio thì `speechSynthesis`; service worker giữ `/api/public/read-aloud/` ở cache riêng để học offline (ngoại lệ có chủ ý của luật "không cache `/api/*`", không bao giờ `/api/student`).
 - Chỗ cho giọng thật: `source = 'RECORDED'` cùng `source_ref` được ưu tiên hơn TTS lúc phát; CHƯA có giao diện thu âm và chưa có API ghi nó.
 - Kiểm tra: `ReadAloudIT` (11 ca), `ReadAloudTextTest` (3), `HttpAiGatewayTest` (thêm 3 ca TTS), `SettingValidatorTest`, `ModularityTests`, `ProductionConfigGuardTest`, và các test cũ chạm vùng này (`ExamStudioIT`, `StudioTreeIT`, `CenterWorldIT`, `CourseLanguagesIT`, `ActivityIT`, `MediaIT`, `MediaSharedIT`, `LibraryIT`, `StudioIT`, `StudioCourseIT`, `AiIT`, `JrIT`, `LearningIT`, `ExamIT`, `ExamPracticalIT`, `StudentLanguageIT`; bốn test đầu đổi `schema` từ 15 thành 16). Web: `npm run typecheck`, `npm run lint` (phần đã sửa), `npm run build` xanh.
-- Chưa làm và chưa kiểm: (1) ai-service CHƯA có endpoint TTS, api chưa gọi nó lần nào (chỉ máy chủ giả trong `HttpAiGatewayTest`); tên trường, mã lỗi, loại audio, độ dài và độ chậm của engine thật đều theo đề xuất ở mục 6; (2) chưa thử trên máy thật iPhone và Android (nút loa, `speechSynthesis`, tự đọc sau cử chỉ, phát từ blob) và chưa thử offline thật bằng service worker (chỉ chạy ở bản production; không có e2e mới); (3) chưa có công tắc "tự đọc" theo phụ huynh (chỉ công tắc nền tảng `read_aloud.autoplay_enabled` và nút của em, vì thêm cột vào `student_parent_settings` chạm vùng K9a chưa commit); (4) audio của chữ đã bị sửa hay xoá không bị dọn (file nhỏ, KHÔNG tính quota sau review K8, giáo viên không xoá tay được vì thư viện ẩn chúng); (5) chỉ đọc khối chữ của đề (`prompt`, `blocks` của CONTENT và PASSAGE), chưa đọc lựa chọn của trắc nghiệm hay câu con của bài đọc; (6) ngôn ngữ chỉ `vi` và `en` như schema khoá hiện tại; (7) `schema.d.ts` đã sinh lại sau K9/K9b/K12 (có `AiBuddyView`, `StageTranslationView`, `aiBuddyIncluded`); kiểu viết tay của Studio như `aiGenerate.ts` vẫn giữ; (8) khoá nhiều ngôn ngữ mà bài chưa dịch thì em thấy chữ gốc, chỉ nghe audio của chữ gốc nếu ngôn ngữ em chọn trùng ngôn ngữ gốc, còn không thì máy đọc, và giọng của máy theo ngôn ngữ em chọn chứ không theo ngôn ngữ thật của chữ chưa dịch (api chưa gắn ngôn ngữ thật cho từng khối).
+- Chưa làm và chưa kiểm: (1) ai-service CHƯA có endpoint TTS, api chưa gọi nó lần nào (chỉ máy chủ giả trong `HttpAiGatewayTest`); tên trường, mã lỗi, loại audio, độ dài và độ chậm của engine thật đều theo đề xuất ở mục 6; (2) chưa thử trên máy thật iPhone và Android (nút loa, `speechSynthesis`, tự đọc sau cử chỉ, phát từ blob) và chưa thử offline thật bằng service worker (chỉ chạy ở bản production; không có e2e mới); (3) chưa có công tắc "tự đọc" theo phụ huynh (chỉ công tắc nền tảng `read_aloud.autoplay_enabled` và nút của em, vì thêm cột vào `student_parent_settings` chạm vùng K9a đã commit `3cf9554`); (4) audio của chữ đã bị sửa hay xoá không bị dọn (file nhỏ, KHÔNG tính quota sau review K8, giáo viên không xoá tay được vì thư viện ẩn chúng); (5) chỉ đọc khối chữ của đề (`prompt`, `blocks` của CONTENT và PASSAGE), chưa đọc lựa chọn của trắc nghiệm hay câu con của bài đọc; (6) ngôn ngữ chỉ `vi` và `en` như schema khoá hiện tại; (7) `schema.d.ts` đã sinh lại sau K9/K9b/K12 (có `AiBuddyView`, `StageTranslationView`, `aiBuddyIncluded`); kiểu viết tay của Studio như `aiGenerate.ts` vẫn giữ; (8) khoá nhiều ngôn ngữ mà bài chưa dịch thì em thấy chữ gốc, chỉ nghe audio của chữ gốc nếu ngôn ngữ em chọn trùng ngôn ngữ gốc, còn không thì máy đọc, và giọng của máy theo ngôn ngữ em chọn chứ không theo ngôn ngữ thật của chữ chưa dịch (api chưa gắn ngôn ngữ thật cho từng khối).
 - **Sau review K8 (10/12):** audio TTS KHÔNG tính vào quota của trung tâm (`media_assets.source = TTS` là dòng không đếm; `media_usage` giữ bất biến với các dòng còn lại) vì Moov trả tiền và thư viện của giáo viên không hiện file; job dựng theo PHẦN (`read_aloud.texts_per_run`, mặc định 10 chữ mỗi lượt) để không giữ worker hàng chục phút, có trần ký tự MỘT job (`read_aloud.max_chars_per_job`, cộng cả các lần thử lại); lỗi xác định của một chữ (audio sai loại, quá lớn, phản hồi hỏng) ghi vào `result.permanent` và không thử lại (không trả tiền TTS lại), khác lỗi tạm; bộ phát có bộ đếm giờ cho `speechSynthesis` (trình duyệt không bắn `onend`) và bộ nhớ blob có trần; service worker giữ audio trong cache riêng có trần số file VÀ tổng byte (`moov-read-aloud-v1`, 400 file / 40 MB). `ReadAloudIT` kiểm cả ca job chia phần và ca audio không đếm quota.
 
-**K9b, 10/12: AI dịch bài dự án xong ở api và web, chưa commit, chưa deploy, chưa chạy với ai-service thật.**
+**K9b, 10/12: AI dịch bài dự án xong ở api và web, đã commit `3cf9554`, chưa deploy, chưa chạy với ai-service thật.**
 
 - `StudioJobService.TRANSLATE_TYPES` thêm `BLOCK_STAGE`, `BLOCK_JR`, `APP_BUILDER` (web `aiGenerate.ts` có bản sao `TRANSLATE_TYPES` + `PROJECT_TYPES`). Ba loại dự án chỉ dịch PHẦN HƯỚNG DẪN: `content.ProjectTexts.projection` chỉ gửi `prompt` (khối chữ `TEXT`) và `explanation`; `overlay` ghép chữ AI trả vào BẢN GỐC theo từng khối (cùng số khối, cùng loại khối), bỏ mọi trường khác AI trả; dự án mẫu, rubric, id, media giữ nguyên. `CourseTextService` dùng cùng `ProjectTexts` khi giáo viên sửa bản dịch và khi bản gốc đổi (bản dịch bài dự án không bao giờ đổi đáp án hay rubric).
 - Dịch khoá `LANGUAGE` vẫn chỉ lấy tên và `explanation`; với ba loại dự án thì `apply` đi đường `ProjectTexts` (không qua `alignIds` của thẻ từ). Web: màn dịch ghi thêm dòng "Bài dự án ... chỉ dịch đề bài và lời giải thích" (chuỗi `plan.projects`).
 - Test: `ProjectTextsTest` (4 ca: chỉ gửi đề + lời giải thích, ghép chữ vào bản gốc, lệch khung thì giữ đề gốc, đúng ba loại), `StudioCourseIT` (dịch bài dự án chỉ-hướng-dẫn và dự án mẫu không đi qua AI), `FakeAiGateway` dịch được ba loại. Chưa chạy với ai-service thật: `activities/translate` phải nhận ba loại này (mục 6).
 
-**K9 phần B8 và Translator, 10/12: proxy đọc to/dịch cho Sân khấu Khối và Xưởng App xong ở api, web và patch khung; gói TurboWarp mới đã dựng, CHƯA tải lên bucket; chưa commit, chưa deploy.**
+**K9 phần B8 và Translator, 10/12: proxy đọc to/dịch cho Sân khấu Khối và Xưởng App xong ở api, web và patch khung; gói TurboWarp mới đã dựng, CHƯA tải lên bucket; đã commit `3cf9554`, chưa deploy.**
 
 - API (V112, `ai.stage_speech_enabled` / `ai.stage_translate_enabled` mặc định TẮT, `stage_ai.*`): `StageAiController` (`GET /api/student/stage/ai-status`, `POST /speech`, `POST /translate`), học sinh từ phiên, trung tâm từ host, hai lượt gọi qua `StudentDevices.requireActive`. `StageAiService` đi qua đúng các cổng của `AiPipeline` nhưng KHÔNG gọi `AiPipeline.run`: miễn Kim cương (Moov trả), không ghi `ai_requests`, không dùng `ai.cooldown_seconds` / `ai.daily_cap` chung với gợi ý; có bộ đếm RIÊNG theo IP, theo em mỗi phút và mỗi ngày (`stage_ai.ip_per_minute`, `per_minute`, `per_day`), lọc chữ trẻ em (`FreeTextPolicy`), trần `stage_ai.max_chars`, danh sách ngôn ngữ `stage_ai.languages`. Lỗi AI trả lại lượt đã giữ (trừ lượt IP).
 - Web: `features/workshop/aiProxy.ts` gọi hai endpoint bằng cookie của em; `features/activities/stage/stageAiBridge.ts` là phía cửa sổ cha (kiểm `event.source`, giới hạn 2 lượt cùng lúc, từ chối tin sai dạng, trả `ArrayBuffer` chuyển quyền sở hữu); `stageHost.ts`/`Stage Player` truyền `proxyCalls` CHỈ khi có phiên của em (trưng bày, dự án tự do, link chạy thử không có). Xưởng App: thành phần ẩn `Translator` (`Result`, `Translate(chữ, ngôn ngữ)`, sự kiện `AfterTranslate`) trong `model.ts`/`interpreter.ts`, `RunnerView` nhận hàm `translate`, `AppBuilderPlayer`/`AppPreviewScreen` truyền `translateText` khi có phiên.
@@ -492,7 +504,7 @@ Còn lại của K0: Moov admin bật `min_topup_exempt` cho trung tâm này (m�
 - Gói TurboWarp mới: `b644dd6-d0b52d8d`, sha256 `d24244d56ddedaec12e7249ca79b34b2cf5b9b77c5428cf86332672b0cdba546`; gói nguồn sha256 `1ab5bd681064ba41f9e5ac5d45842d0b0c188c37556b54e3ab6ef1c8bf874d36`. `web/stage.lock.json` đã trỏ phiên bản này (URL bucket dự kiến); `node scripts/copy-stage.mjs` giải nén được từ `tools/stage-build/dist/`, và webpack của khung đã chạy xanh với patch `moov:ai`.
 - Chưa làm và chưa kiểm: (1) CHƯA tải hai gói lên bucket `moov-app-public/stage/` (máy này không có `gsutil`/credentials GCS), nên `STAGE_REQUIRED=1` của Docker sẽ tải URL chưa có cho tới khi người triển khai tải lên; bản dev dùng `dist/` nên vẫn mở được; (2) ai-service CHƯA có TTS/dịch câu ngắn (mục 6), hai công tắc đang TẮT; (3) chưa thử trên máy thật; (4) chưa có e2e giao diện của khối Translator trong Xưởng App.
 
-**K4c và K12 (phần api), 10/12: quyền AI Buddy kèm gói và "Hỏi Buddy" xong ở api, chưa commit, chưa deploy; web CHƯA làm.**
+**K4c và K12 (phần api), 10/12: quyền AI Buddy kèm gói và "Hỏi Buddy" xong ở api, đã commit `3cf9554`, chưa deploy; web CHƯA làm.**
 
 - V113: `course_products`/`course_orders`/`code_batches`/`enrollments` thêm `ai_buddy_included`, `ai_buddy_daily_cap` (sản phẩm -> đơn -> lô mã -> quyền học; nhiều mã cùng khoá lấy trần lớn nhất; cờ chỉ có nghĩa khi quyền học còn hạn). Setting `ai.buddy_enabled` (TẮT), `ai.cost_buddy` (2), `ai.buddy_included_daily_cap` (30), `ai.buddy_question_max_chars` (300), `ai.buddy_upload_max_bytes`, `ai.buddy_uploads_per_hour`, `ai.buddy_image_*`. `ai_requests.feature` có `BUDDY`.
 - `AiPipeline`: khoá kèm Buddy không trừ Kim cương cho gợi ý, tìm lỗi mã và Buddy; bước 5 dùng trần RIÊNG theo ngày (`ai-day-buddy`), các cổng công tắc/phụ huynh/IP/giờ nghỉ giữ nguyên. `AiStudentController.ai-status` trả `buddyEnabled`, `buddyIncluded`, `buddyDailyCap`, `buddyLeft`, `buddyCost`. `BuddyService`/`BuddyController`: hỏi về dự án ĐÃ LƯU (JSON), tải `.sb3`/`.aia` (chỉ tóm tắt cấu trúc, file chỉ nằm trong bộ nhớ), ảnh chụp (vẽ lại, bỏ metadata, tính nhiều lượt; mặc định TẮT); `AiaInspector` đọc `.aia`; `BuddyQuestions` lọc câu hỏi có liên hệ; `BuddyImages` chuẩn hoá ảnh; `HttpAiGateway.codeBuddy` gọi `POST /api/moov-app/code/buddy`.
@@ -586,7 +598,7 @@ Kiểm tay:
 - Mở PDF chứng chỉ trên điện thoại, quét QR.
 - iPad Safari và Android cho Sân khấu Bé (phòng thi), cảm biến và quét QR của Xưởng App.
 
-**K4a và K4b, 10/12: nâng cấp lên Combo và học thử, xong ở api và web, chưa commit, chưa deploy.** K4c (quyền AI Buddy kèm gói) chưa làm: tính năng AI Buddy (mục 3.7) chưa có.
+**K4a và K4b, 10/12: nâng cấp lên Combo và học thử, xong ở api và web, đã commit `3cf9554`, chưa deploy.** K4c (quyền AI Buddy kèm gói) xong ở api (V113), web chưa làm; xem mục "K4c và K12" bên dưới.
 
 - V98: `course_orders.kind` (`NEW`, `UPGRADE`), `student_id`, `credit_minor`, `credited_order_ids`. Giá nâng cấp = giá Combo trừ số tiền đã trả cho các gói lẻ còn hạn của CHÍNH em đó, qua cửa hàng của CHÍNH trung tâm, không thấp hơn 5.000đ; mỗi gói lẻ chỉ trừ cho một đơn nâng cấp còn sống. Chỉ chuyển khoản hoặc VNPAY. Trả xong thì mã Combo được tạo và kích hoạt luôn cho em (`CodeIssuing.issueAndActivate`), mọi khoá có hạn tối thiểu 12 tháng kể từ hôm nay, khoá có hạn dài hơn thì giữ.
 - V99: sản phẩm `TRIAL` (giá 0, một khoá), đơn `TRIAL`/`FREE`, mỗi email một lần cho mỗi sản phẩm, setting `shop.trials_per_day_per_ip`. KHÁC kế hoạch ở mục 3.2: không làm loại quyền học `TRIAL` chặn bài ở server. Trung tâm soạn một khoá học thử chỉ có vài bài đầu và bán nó như sản phẩm giá 0; không có bài nào ngoài phần thử để chặn, nên không thêm cổng kiểm tra vào hơn mười chỗ phục vụ bài học. Đánh đổi: khoá học thử là khoá riêng (tiến độ học thử không chuyển sang khoá đầy đủ) và trung tâm phải soạn thêm một khoá.
@@ -594,7 +606,7 @@ Kiểm tay:
 - Kiểm tra: `UpgradeIT` (4 ca), `TrialIT` (4 ca), `ShopIT`, `CoursePaymentIT`, `BankAccountIT`, `SettingsAndAuditIT`, `ModularityTests` xanh; `tsc`, `npm run lint` sạch; e2e `course-shop.spec.ts` xanh trên desktop và phone (4 ca, gồm học thử). Chưa có e2e cho thẻ nâng cấp ở chế độ phụ huynh (cần mở khoá PIN); api đã được `UpgradeIT` kiểm. Toàn bộ test api sau K4 chạy ở bước kế tiếp.
 - Nợ còn lại: nút "Nâng lên Combo" trong email nhắc hết hạn; nút mua hiện khi hết bài học thử; thanh toán Combo cho trung tâm không miễn credit trừ credit của cả ba khoá.
 
-**K5a và K5b, 10/12: luật phòng thi và bốc đề, xong ở api và web, chưa commit, chưa deploy.** Số migration của K5, K6, K7 ở bảng trên đã dời vì V99 dùng cho học thử.
+**K5a và K5b, 10/12: luật phòng thi và bốc đề, xong ở api và web, đã commit `3cf9554`, chưa deploy.** Số migration của K5, K6, K7 ở bảng trên đã dời vì V99 dùng cho học thử.
 
 - V100: `lessons.exam_role` (`CHECKPOINT`, `MOCK`, `CERT`) và `lessons.exam_rules` ({điểm đạt, số lần tối đa, giờ chờ, số bài phải xong, có cần thi thử}), setting `exam.cert_pass_score` (70), `exam.cert_max_attempts` (3), `exam.cert_wait_hours` (24), `exam.cert_min_lessons_done` (16). Đề `CERT` chưa có luật thì lấy mặc định từ các setting này lúc lưu. Vai trò và luật đi vào bản xuất bản (snapshot schema 15), nên một lần thi giữ đúng luật lúc nó bắt đầu.
 - Server chặn lần thi MỚI (`ExamService.gate`): hết lượt 409 `EXAM_ATTEMPTS_EXHAUSTED`; chưa tới giờ thi lại 409 `EXAM_WAIT`; chưa đủ bài đã xong (chỉ tính bài học thường, không tính đề thi) hay chưa làm thi thử 403 `EXAM_LOCKED`. Lần thi đang làm dở vẫn mở lại được. Khoá không có đề `MOCK` nào thì điều kiện "đã làm thi thử" bỏ qua. `GET /api/student/exams` trả thêm `rules` mỗi đề: vai trò, điểm đạt, số lần đã dùng, điểm phần trăm cao nhất, đã đạt chưa, lý do bị khoá.
@@ -604,7 +616,7 @@ Kiểm tay:
 - Web: `ExamRulesPanel` ở màn soạn đề (vai trò, luật thi, thẻ nhóm từng câu, số câu bốc mỗi nhóm; lưu bằng chính endpoint `exam-config`). `ExamConfigPanel` (giờ, thang điểm) gửi kèm vai trò, luật, bốc đang lưu vì api ghi đè cả cấu hình; nếu không thì lưu bảng giờ làm mất chúng. Danh sách đề của học sinh hiện vai trò, điểm đạt, số lần đã thi, điểm cao nhất, đã đạt, và lý do bị khoá thay nút Làm bài. e2e `exam-rules-studio.spec.ts`. Chưa có frame Figma cho `ExamRulesPanel` (dựng theo panel hiện có); chưa làm e2e cho thẻ khoá ở danh sách đề của học sinh (api đã có `ExamRulesIT`).
 - Còn lại của K5: K5c (phần thực hành trong đề `CERT`, dự án tốt nghiệp, màn chấm của giáo viên).
 
-**K5c (một phần), 10/12: dự án tốt nghiệp xong ở api và web, chưa commit, chưa deploy. Phần B thực hành trong đề chứng chỉ chưa làm.**
+**K5c (dự án tốt nghiệp), 10/12: xong ở api và web, đã commit `3cf9554`, chưa deploy. Phần B thực hành xem mục "K5c phần B" bên dưới (đã xong).**
 
 - V102: `lessons.capstone` (tối đa một bài mỗi khoá, không áp cho đề thi; xuất bản kiểm có bài dự án, 409 `CAPSTONE_INVALID`), bảng `capstone_submissions` (mỗi em mỗi khoá một dòng), setting `capstone.working_days` (3), `capstone.submits_per_hour` (10). Snapshot schema 15 có `capstone: true` ở bài học.
 - Api: `PUT /api/admin/courses/{c}/lessons/{l}/capstone` (TEACHER); học sinh `GET` và `POST /api/student/courses/{c}/capstone` (nộp nằm ở module `workshop` vì nó giữ dự án; cần còn hạn và đã lưu dự án); giáo viên `GET` và `PUT /api/admin/reports/capstones`. Chấm bốn tiêu chí 1 đến 5, duyệt hoặc trả về (bắt buộc nhận xét). Hạn là 3 ngày làm việc (bỏ thứ bảy, chủ nhật; chưa tính ngày lễ; múi giờ Việt Nam). `learning.Capstones.approved(...)` là điều kiện cấp chứng chỉ ở K6.
@@ -614,7 +626,7 @@ Kiểm tay:
 - Code review K5 (10/12): đã sửa nhóm đủ-điều-kiện-mở của đề chứng chỉ (`min(minLessonsDone, số bài học thường có bài tập)`, tránh khoá vĩnh viễn khoá ngắn), bài nộp đang chờ chấm cập nhật cả bài dự án theo bản xuất bản mới, thẻ nhóm mồ côi ở `ExamRulesPanel`, lần nộp đầu song song (409 `CAPSTONE_BUSY`), đề khoá vẫn có link xem kết quả.
 - **Chưa xử lý, cần chốt:** tiến độ khoá với đề có luật bốc. `LearningService.summary`, `ParentReports` và `HomeService` đếm mọi bài tập của đề, nhưng mỗi lần thi chỉ có bài đã bốc được trả lời, nên thanh tiến độ và bản đồ khoá không bao giờ đủ 100% nếu có đề bốc câu. Đề xuất: với bài học đề có luật bốc, số bài tập tính = bài không thẻ + tổng số câu bốc từ mỗi nhóm; bài học xong khi số bài đã làm đạt con số đó.
 
-**K6, 10/12: chứng chỉ xong ở api và web, chưa commit, chưa deploy.**
+**K6, 10/12: chứng chỉ xong ở api và web, đã commit `3cf9554`, chưa deploy.**
 
 - V103: bảng `certificates` (mỗi em mỗi khoá một dòng, kể cả đã thu hồi; tên khoá chụp lúc cấp), setting `certificate.good_from` (80), `certificate.excellent_from` (90), `certificate.verifies_per_minute` (30), `certificate.issues_per_hour` (10). Mã công khai `MP-XXXX-XXXX-XXXX` (bảng chữ cái bỏ I, L, O, 0, 1), khác ví dụ `MP-SJR-...` ở mục 3.5 (không mã khoá trong mã).
 - Module mới `certificate`. Đủ điều kiện = đề chứng chỉ có điểm cao nhất từ điểm đạt của đề (`learning.CertificateEvidence`) VÀ dự án tốt nghiệp được duyệt (`learning.Capstones`, bỏ qua nếu khoá không có dự án tốt nghiệp). Xếp loại theo điểm cao nhất: Đạt từ điểm đạt, Giỏi từ 80, Xuất sắc từ 90.
@@ -624,13 +636,13 @@ Kiểm tay:
 - Web: thẻ "Chứng chỉ" trong chế độ phụ huynh (`ParentCertificates`), `/verify` và `/verify/<mã>` ở trang Moov (song ngữ, noindex, chưa hiện dự án vì trang chơi dự án là K7), màn `/admin/certificates` cho chủ trung tâm (mục menu "Chứng chỉ"). Chưa có frame Figma cho màn quản trị.
 - Kiểm tra: `CertificateIT` (3 ca: điều kiện, cấp, PDF, sửa tên một lần, trang xác thực, thu hồi, A/B, trung tâm khác), `CertificatePdfTest`, `ModularityTests`, `SettingsAndAuditIT` xanh; `tsc`, lint sạch; e2e `verify.spec.ts` xanh. Chưa có e2e cho thẻ chứng chỉ ở chế độ phụ huynh.
 
-**K7a và K7b, 10/12: Parent Pulse qua email và link chạy thử, viết xong ở api và web, chưa biên dịch và chưa chạy test, chưa commit, chưa deploy.**
+**K7a và K7b, 10/12: Parent Pulse qua email và link chạy thử, xong ở api và web; full api test 0 lỗi, web build xanh, đã commit `3cf9554`, chưa deploy.**
 
 - K7a (V104): email phụ huynh nhập ở chế độ phụ huynh, đồng ý rõ ràng, che khi đọc lại; job mỗi 30 phút gộp sự kiện (xong chặng, thử thách chặng, thi thử, thi chứng chỉ) thành một thư, tối đa một thư mỗi 24 giờ, theo ngôn ngữ phụ huynh, kèm gợi ý "10 phút làm cùng con". Không gửi bù sự kiện trước lúc đồng ý. Thẻ "Email báo cáo cho phụ huynh" ở chế độ phụ huynh.
 - K7b (V105): link `/play/<token>` chỉ chơi, theo dự án ĐANG lưu của em (khác mục 3.5b ghi "token ký": dùng token ngẫu nhiên, DB giữ băm, không cần khoá ký và thu hồi được), hết hạn 30 ngày, noindex, chỉ mở ở host của trung tâm, hạn mức IP; chữ dự án Xưởng App kiểm lại mỗi lần mở. Thư kèm tối đa 2 link của chặng vừa xong.
 - Chưa làm: báo cáo tuần chuyển sang email phụ huynh, thu email lúc mua (đơn), link bỏ đăng ký một chạm trong thư, e2e cho thẻ email phụ huynh và trang `/play`.
 
-**K5c phần B, 10/12: phần thực hành của đề chứng chỉ và báo nghi trùng, xong ở api và web, chưa commit, chưa deploy.** Đóng nốt K5c.
+**K5c phần B, 10/12: phần thực hành của đề chứng chỉ và báo nghi trùng, xong ở api và web, đã commit `3cf9554`, chưa deploy.** Đóng nốt K5c.
 
 - V106: setting `exam.practical_weight` (60). Bài dự án (Xưởng App, Sân khấu Khối, Sân khấu Bé) nằm trong đề vai trò `CERT`; giờ thực hành là giờ của phần chứa bài (không thêm cột giờ). Cửa sổ làm dự án do `learning.ExamPractical` quyết: chỉ khi lần thi đang mở và phần chứa bài đang mở; hết giờ hay nộp rồi thì khoá. Mỗi lần thi mới xoá dự án và các bản cũ của em ở bài đó (phần B chỉ tính bản làm trong phòng thi). Lúc nộp đề, dự án chấm từ bản ĐÃ LƯU ở server (không từ câu trả lời client).
 - Điểm đề = 40% lý thuyết + 60% thực hành, lưu theo thang 10000 (hai số lẻ) nên điểm đạt so đúng (69,6 không thành 70), mọi chỗ đọc điểm phần trăm (lần cao nhất, chứng chỉ, báo cáo phụ huynh) vẫn đúng. Kết quả có `weighted` và màn kết quả hiện cách tính.
