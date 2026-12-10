@@ -24,6 +24,8 @@ export type ExamResult = {
   pointsPossible: number;
   xpGained: number;
   streak: number | null;
+  /** Đề chứng chỉ có phần thực hành (K5c phần B): điểm đề = (100 - w)% lý thuyết + w% thực hành. Khi có, `pointsEarned/pointsPossible` đã theo thang 10000 nên chỉ hiện phần trăm. */
+  weighted: { theoryPercent: number; practicalPercent: number; practicalWeight: number; percent: number } | null;
 };
 
 const num = (value: unknown) => (typeof value === 'number' ? value : 0);
@@ -57,6 +59,9 @@ export function parseResult(value: unknown): ExamResult | null {
     pointsPossible: num(value.pointsPossible),
     xpGained: num(value.xpGained),
     streak: typeof value.streak === 'number' ? value.streak : null,
+    weighted: isRecord(value.weighted)
+      ? { theoryPercent: num(value.weighted.theoryPercent), practicalPercent: num(value.weighted.practicalPercent), practicalWeight: num(value.weighted.practicalWeight), percent: num(value.weighted.percent) }
+      : null,
   };
 }
 

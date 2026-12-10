@@ -17,6 +17,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -143,18 +144,24 @@ class MediaStore {
     @Transactional
     Asset register(UUID centerId, UUID staffId, UUID assetId, MediaSniffer.Detected type, long sizeBytes, String originalName, String storageKey, Origin origin) {
         centerStatus.lockEditable(centerId);
-        long quota = quotaBytes();
-        // Dòng đầu tiên của trung tâm đi nhánh INSERT; các lần sau đi nhánh ON CONFLICT. Cả hai đều chỉ ghi khi còn chỗ.
-        Optional<Long> used = jdbc.sql("""
-                        INSERT INTO media_usage (center_id, used_bytes)
-                        SELECT :center, CAST(:size AS bigint) WHERE CAST(:size AS bigint) <= CAST(:quota AS bigint)
-                        ON CONFLICT (center_id) DO UPDATE SET used_bytes = media_usage.used_bytes + CAST(:size AS bigint)
-                         WHERE media_usage.used_bytes + CAST(:size AS bigint) <= CAST(:quota AS bigint)
-                        RETURNING used_bytes""")
-                .param("center", centerId).param("size", sizeBytes).param("quota", quota)
-                .query(Long.class).optional();
-        if (used.isEmpty()) {
-            throw new ApiException(HttpStatus.CONFLICT, "QUOTA_EXCEEDED", "Thư viện media đã đầy. Xoá bớt file hoặc liên hệ Moov.");
+        // Audio TTS (K8) KHÔNG tính vào quota của trung tâm: Moov trả tiền và giới hạn nó bằng các trần read_aloud.* (số chữ, số ký tự, byte mỗi file), và thư viện của giáo viên không hiện
+        // dòng TTS nên họ không xoá tay được: tính vào quota thì trung tâm bị QUOTA_EXCEEDED mà không thấy file nào. Bất biến: used_bytes = tổng size_bytes của các dòng KHÔNG phải TTS.
+        boolean counted = !isUncounted(origin.source());
+        Optional<Long> used = Optional.empty();
+        if (counted) {
+            long quota = quotaBytes();
+            // Dòng đầu tiên của trung tâm đi nhánh INSERT; các lần sau đi nhánh ON CONFLICT. Cả hai đều chỉ ghi khi còn chỗ.
+            used = jdbc.sql("""
+                            INSERT INTO media_usage (center_id, used_bytes)
+                            SELECT :center, CAST(:size AS bigint) WHERE CAST(:size AS bigint) <= CAST(:quota AS bigint)
+                            ON CONFLICT (center_id) DO UPDATE SET used_bytes = media_usage.used_bytes + CAST(:size AS bigint)
+                             WHERE media_usage.used_bytes + CAST(:size AS bigint) <= CAST(:quota AS bigint)
+                            RETURNING used_bytes""")
+                    .param("center", centerId).param("size", sizeBytes).param("quota", quota)
+                    .query(Long.class).optional();
+            if (used.isEmpty()) {
+                throw new ApiException(HttpStatus.CONFLICT, "QUOTA_EXCEEDED", "Thư viện media đã đầy. Xoá bớt file hoặc liên hệ Moov.");
+            }
         }
         Asset asset = jdbc.sql("""
                         INSERT INTO media_assets (id, center_id, kind, content_type, size_bytes, original_name, storage_key, created_by, source, source_ref, attribution)
@@ -170,13 +177,26 @@ class MediaStore {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("kind", type.kind());
         payload.put("sizeBytes", sizeBytes);
-        payload.put("usedBytes", used.get());
+        used.ifPresent(value -> payload.put("usedBytes", value));
         if (!"UPLOAD".equals(origin.source())) {
             payload.put("source", origin.source());
             payload.put("sourceRef", origin.ref());
         }
         audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "UPLOAD".equals(origin.source()) ? "media.upload" : "media.import", "media_asset", assetId.toString(), payload);
         return asset;
+    }
+
+    /** Nguồn không tính vào quota ({@code TTS}, xem {@link #register}). */
+    private static boolean isUncounted(String source) {
+        return "TTS".equals(source);
+    }
+
+    /** Trả dung lượng của dòng vừa xoá (không trả cho dòng chưa từng được tính). */
+    private void releaseQuota(UUID centerId, Asset asset) {
+        if (!isUncounted(asset.source())) {
+            jdbc.sql("UPDATE media_usage SET used_bytes = used_bytes - :size WHERE center_id = :center")
+                    .param("size", asset.sizeBytes()).param("center", centerId).update();
+        }
     }
 
     /**
@@ -210,8 +230,7 @@ class MediaStore {
                 .param("id", assetId).param("center", centerId)
                 .query(MediaStore::map).optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "MEDIA_NOT_FOUND", "Không tìm thấy file."));
-        jdbc.sql("UPDATE media_usage SET used_bytes = used_bytes - :size WHERE center_id = :center")
-                .param("size", asset.sizeBytes()).param("center", centerId).update();
+        releaseQuota(centerId, asset);
         expectDeletion(asset.storageKey());
         audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "media.delete", "media_asset", assetId.toString(),
                 Map.of("kind", asset.kind(), "sizeBytes", asset.sizeBytes()));
@@ -240,8 +259,7 @@ class MediaStore {
                         RETURNING
                         """ + COLUMNS)
                 .param("id", assetId).query(MediaStore::map).single();
-        jdbc.sql("UPDATE media_usage SET used_bytes = used_bytes - :size WHERE center_id = :center")
-                .param("size", asset.sizeBytes()).param("center", row.centerId()).update();
+        releaseQuota(row.centerId(), asset);
         expectDeletion(asset.storageKey());
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("kind", asset.kind());
@@ -307,6 +325,7 @@ class MediaStore {
     /** Bộ lọc của danh sách (MỘT chỗ cho cả đếm và lấy trang, để tổng luôn khớp với các dòng trả về). */
     private static final String LIST_FILTER = """
             m.center_id = :c AND (CAST(:kind AS varchar) IS NULL AND m.kind NOT IN ('PROJECT', 'JR_PROJECT') OR m.kind = :kind)
+            AND m.source <> 'TTS'
             AND (CAST(:q AS varchar) IS NULL OR position(vn_fold(CAST(:q AS varchar)) IN vn_fold(m.original_name)) > 0)""";
 
     /**
@@ -369,6 +388,36 @@ class MediaStore {
     }
 
     /** Ảnh của trung tâm nhập từ nguồn ngoài đã có (nhập lại thì trả ảnh cũ). */
+    /** Trần một file audio đọc to (K8): nhỏ hơn trong {@code read_aloud.max_audio_bytes} và {@code media.max_audio_bytes}. */
+    long maxSpeechBytes() {
+        return Math.min(settings.get("read_aloud.max_audio_bytes").asLong(), settings.get("media.max_audio_bytes").asLong());
+    }
+
+    /**
+     * Audio đọc to (K8) của trung tâm cho các {@code refs} ({@link ReadAloudText#sourceRef}): ref sang id media. Giọng thu thật ({@code RECORDED}) thắng TTS khi cả hai cùng có. Một câu SELECT.
+     */
+    @Transactional(readOnly = true)
+    Map<String, UUID> speechIds(UUID centerId, Collection<String> refs) {
+        Map<String, UUID> out = new HashMap<>();
+        if (refs.isEmpty()) {
+            return out;
+        }
+        jdbc.sql("""
+                        SELECT source_ref, id FROM media_assets
+                         WHERE center_id = :c AND source IN ('TTS', 'RECORDED') AND source_ref IN (:refs)
+                         ORDER BY CASE source WHEN 'TTS' THEN 0 ELSE 1 END""")
+                .param("c", centerId).param("refs", refs)
+                // Sắp TTS trước, RECORDED sau: put sau ghi đè put trước, nên giọng thật thắng.
+                .query((rs, i) -> out.put(rs.getString("source_ref"), rs.getObject("id", UUID.class))).list();
+        return out;
+    }
+
+    /** Audio đọc to theo id (đường phát công khai): chỉ dòng có nguồn TTS hay RECORDED, không bao giờ media khác của bất kỳ trung tâm nào. */
+    @Transactional(readOnly = true)
+    Optional<Asset> findSpeech(UUID id) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM media_assets WHERE id = :id AND source IN ('TTS', 'RECORDED') AND kind = 'AUDIO'").param("id", id).query(MediaStore::map).optional();
+    }
+
     @Transactional(readOnly = true)
     Optional<Asset> findBySource(UUID centerId, String source, String ref) {
         return jdbc.sql("SELECT " + COLUMNS + " FROM media_assets WHERE center_id = :c AND source = :source AND source_ref = :ref")

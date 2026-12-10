@@ -45,7 +45,7 @@ class ExamStore {
      */
     record Attempt(UUID id, UUID studentId, UUID centerId, UUID courseId, UUID lessonId, UUID versionId, String status, Instant startedAt,
                    Instant deadlineAt, Instant serverNow, boolean overdue, boolean autoSubmitted, Map<UUID, JsonNode> answers, JsonNode result, Map<Integer, Instant> sectionsClosed, Instant submittedAt,
-                   String language) {
+                   String language, java.util.Set<UUID> activityIds) {
 
         boolean submitted() {
             return "SUBMITTED".equals(status);
@@ -55,7 +55,7 @@ class ExamStore {
     private static final String SELECT = """
             SELECT id, student_id, center_id, course_id, lesson_id, version_id, status, started_at, deadline_at, clock_timestamp() AS server_now,
                    (clock_timestamp() > deadline_at + make_interval(secs => CAST(:grace AS double precision))) AS overdue,
-                   auto_submitted, answers::text AS answers, result::text AS result, sections_closed::text AS sections_closed, submitted_at, language
+                   auto_submitted, answers::text AS answers, result::text AS result, sections_closed::text AS sections_closed, submitted_at, language, activity_ids::text AS activity_ids
               FROM exam_attempts\s""";
 
     private final JdbcClient jdbc;
@@ -65,10 +65,12 @@ class ExamStore {
     private final AttemptStore attempts;
     private final Gamification gamification;
     private final SpeakingScoreStore speaking;
+    private final com.moovpark.moovapp.learning.ExamProjects projects;
 
     ExamStore(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, PublishedCourses published, AttemptStore attempts, Gamification gamification,
-              SpeakingScoreStore speaking) {
+              SpeakingScoreStore speaking, com.moovpark.moovapp.learning.ExamProjects projects) {
         this.speaking = speaking;
+        this.projects = projects;
         this.jdbc = jdbc;
         this.json = json;
         this.settings = settings;
@@ -96,13 +98,14 @@ class ExamStore {
      * {@code ux_exam_attempts_open} chặn lần thứ hai).
      */
     @Transactional
-    Attempt start(UUID studentId, UUID centerId, UUID courseId, UUID lessonId, UUID versionId, int minutes, String language) {
+    Attempt start(UUID studentId, UUID centerId, UUID courseId, UUID lessonId, UUID versionId, int minutes, String language, java.util.Set<UUID> activityIds) {
         jdbc.sql("""
-                        INSERT INTO exam_attempts (student_id, center_id, course_id, lesson_id, version_id, deadline_at, language)
-                        VALUES (:student, :center, :course, :lesson, :version, clock_timestamp() + make_interval(mins => :minutes), :language)
+                        INSERT INTO exam_attempts (student_id, center_id, course_id, lesson_id, version_id, deadline_at, language, activity_ids)
+                        VALUES (:student, :center, :course, :lesson, :version, clock_timestamp() + make_interval(mins => :minutes), :language, CAST(:ids AS jsonb))
                         ON CONFLICT (student_id, center_id, lesson_id) WHERE status = 'IN_PROGRESS' DO NOTHING""")
                 .param("student", studentId).param("center", centerId).param("course", courseId).param("lesson", lessonId)
-                .param("version", versionId).param("minutes", minutes).param("language", language).update();
+                .param("version", versionId).param("minutes", minutes).param("language", language)
+                .param("ids", activityIds == null ? null : text(json.valueToTree(activityIds.stream().map(UUID::toString).toList()))).update();
         return findOpen(studentId, centerId, lessonId).orElseThrow(() -> new IllegalStateException("Không mở được lần thi cho bài " + lessonId));
     }
 
@@ -170,6 +173,36 @@ class ExamStore {
     record Grade(double score, String comment, Instant gradedAt) {
     }
 
+    /**
+     * Số lần đã nộp, lần nộp gần nhất và điểm phần trăm CAO NHẤT của học sinh ở một đề (K5a). Lần đang làm dở không tính. Điểm phần trăm = điểm đạt / điểm tối đa, tính trên điểm
+     * của bài chấm tự động (bài viết giáo viên chấm sau không nằm trong {@code points_earned}); đề không có điểm tối đa không có điểm phần trăm.
+     */
+    record Stats(int submitted, Instant lastSubmittedAt, Double bestPercent) {
+        static final Stats NONE = new Stats(0, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    Map<UUID, Stats> statsByLesson(UUID studentId, UUID centerId, java.util.Collection<UUID> lessonIds) {
+        Map<UUID, Stats> out = new HashMap<>();
+        if (lessonIds.isEmpty()) {
+            return out;
+        }
+        jdbc.sql("""
+                        SELECT lesson_id, count(*) AS submitted, max(submitted_at) AS last_at,
+                               max(CASE WHEN points_possible > 0 THEN points_earned * 100.0 / points_possible END) AS best
+                          FROM exam_attempts
+                         WHERE student_id = :student AND center_id = :center AND lesson_id IN (:lessons) AND status = 'SUBMITTED'
+                         GROUP BY lesson_id""")
+                .param("student", studentId).param("center", centerId).param("lessons", lessonIds)
+                .query((rs, i) -> {
+                    java.sql.Timestamp last = rs.getTimestamp("last_at");
+                    java.math.BigDecimal best = rs.getBigDecimal("best");
+                    out.put(rs.getObject("lesson_id", UUID.class), new Stats(rs.getInt("submitted"), last == null ? null : last.toInstant(), best == null ? null : best.doubleValue()));
+                    return null;
+                }).list();
+        return out;
+    }
+
     /** Lần thi mới nhất của học sinh ở mỗi bài thi trong danh sách (đang làm hay đã nộp): danh sách đề của học sinh (U16). */
     @Transactional(readOnly = true)
     Map<UUID, Attempt> latestByLesson(UUID studentId, UUID centerId, java.util.Collection<UUID> lessonIds) {
@@ -205,7 +238,15 @@ class ExamStore {
         boolean auto = !manual || locked.overdue();
 
         // Bài Nói của đề chấm theo điểm đã lưu lúc thi (SpeakingScoreStore), không gọi mạng ở đây.
-        List<PublishedCourses.ExamScore> scores = speaking.applyToExam(published.scoreExam(locked.versionId(), locked.courseId(), locked.lessonId(), locked.answers(), locked.language()),
+        // Phần thực hành (K5c phần B): bài dự án chấm từ dự án em ĐÃ LƯU ở server (facts đọc lúc lưu file), không từ câu trả lời client. Câu trả lời client gửi cho loại bài này bị bỏ.
+        Map<UUID, JsonNode> answers = new HashMap<>(locked.answers());
+        List<PublishedCourses.ProjectActivity> practical = published.examProjectActivities(locked.versionId(), locked.courseId(), locked.lessonId()).stream()
+                .filter(p -> locked.activityIds() == null || locked.activityIds().contains(p.id())).toList();
+        for (PublishedCourses.ProjectActivity project : practical) {
+            answers.remove(project.id());
+            this.projects.answer(studentId, centerId, project.id(), project.type()).ifPresent(answer -> answers.put(project.id(), answer));
+        }
+        List<PublishedCourses.ExamScore> scores = speaking.applyToExam(published.scoreExam(locked.versionId(), locked.courseId(), locked.lessonId(), answers, locked.language(), locked.activityIds()),
                 studentId, centerId, attemptId);
         ObjectNode result = json.createObjectNode();
         ArrayNode activities = result.putArray("activities");
@@ -215,6 +256,10 @@ class ExamStore {
         int xpGained = 0;
         Integer streak = null;
         boolean allGradedRight = true;
+        int theoryEarned = 0;
+        int theoryPossible = 0;
+        int practicalEarned = 0;
+        int practicalPossible = 0;
         List<String> newBadges = new ArrayList<>();
         for (PublishedCourses.ExamScore score : scores) {
             // Chỉ bài ĐÃ TRẢ LỜI mới ghi lần nộp và tiến độ. Bài bỏ trống không được ghi: ghi thì nó đốt luôn "lần làm đầu" (XP về sau
@@ -225,7 +270,7 @@ class ExamStore {
                 // Id lần nộp suy ra từ (lần thi, bài tập): chạy lại cũng ra đúng id đó, nên không bao giờ tính hai lần.
                 UUID clientId = UUID.nameUUIDFromBytes(("exam:" + attemptId + ":" + score.activityId()).getBytes(StandardCharsets.UTF_8));
                 outcome = attempts.record(studentId, centerId, locked.courseId(), score.activityId(), clientId,
-                        locked.answers().getOrDefault(score.activityId(), json.createObjectNode()), score.scored(), 0);
+                        answers.getOrDefault(score.activityId(), json.createObjectNode()), score.scored(), 0);
             }
             double fraction = outcome != null ? outcome.fraction() : 0;
             int pointsPossible = outcome != null ? outcome.pointsPossible() : score.scored().pointsPossible();
@@ -260,6 +305,13 @@ class ExamStore {
                 totals[1] += pointsPossible;
                 earnedTotal += pointsEarned;
                 possibleTotal += pointsPossible;
+                if (PublishedCourses.PROJECT_TYPES.contains(score.scored().type())) {
+                    practicalEarned += pointsEarned;
+                    practicalPossible += pointsPossible;
+                } else {
+                    theoryEarned += pointsEarned;
+                    theoryPossible += pointsPossible;
+                }
             } else if (score.answered()) {
                 totals[2]++;
             }
@@ -283,6 +335,21 @@ class ExamStore {
             node.put("pointsPossible", totals[1]);
             node.put("ungradedAnswers", totals[2]);
         });
+        // Đề có phần thực hành (K5c phần B): điểm = (100 - w)% phần lý thuyết + w% phần thực hành, w là setting exam.practical_weight (60). Lưu theo thang 10000 (hai số lẻ) để điểm đạt
+        // so đúng (69,6 không làm tròn thành 70). Cột points_earned/points_possible của lần thi này nhờ vậy cho ra đúng điểm phần trăm ở mọi chỗ đọc (lần cao nhất, chứng chỉ, báo cáo).
+        int weight = settings.getInt("exam.practical_weight");
+        if (!practical.isEmpty() && practicalPossible > 0 && weight > 0 && weight < 100) {
+            double theoryPercent = theoryPossible == 0 ? 0 : 100.0 * theoryEarned / theoryPossible;
+            double practicalPercent = 100.0 * practicalEarned / practicalPossible;
+            double percent = theoryPossible == 0 ? practicalPercent : (100 - weight) / 100.0 * theoryPercent + weight / 100.0 * practicalPercent;
+            ObjectNode weighted = result.putObject("weighted");
+            weighted.put("theoryPercent", Math.round(theoryPercent * 100) / 100.0);
+            weighted.put("practicalPercent", Math.round(practicalPercent * 100) / 100.0);
+            weighted.put("practicalWeight", weight);
+            weighted.put("percent", Math.round(percent * 100) / 100.0);
+            earnedTotal = (int) Math.round(percent * 100);
+            possibleTotal = 10_000;
+        }
         result.put("pointsEarned", earnedTotal);
         result.put("pointsPossible", possibleTotal);
         // Đề thi điểm tuyệt đối: có bài chấm điểm và đúng hết (bài bỏ trống tính là sai vì fraction 0).
@@ -320,7 +387,16 @@ class ExamStore {
                 rs.getString("status"), rs.getObject("started_at", OffsetDateTime.class).toInstant(), deadline.toInstant(),
                 rs.getObject("server_now", OffsetDateTime.class).toInstant(), rs.getBoolean("overdue"), rs.getBoolean("auto_submitted"),
                 Map.copyOf(answers), result == null ? null : read(result), closedMap(rs.getString("sections_closed")),
-                rs.getObject("submitted_at", OffsetDateTime.class) == null ? null : rs.getObject("submitted_at", OffsetDateTime.class).toInstant(), rs.getString("language"));
+                rs.getObject("submitted_at", OffsetDateTime.class) == null ? null : rs.getObject("submitted_at", OffsetDateTime.class).toInstant(), rs.getString("language"), idSet(rs.getString("activity_ids")));
+    }
+
+    private java.util.Set<UUID> idSet(String text) {
+        if (text == null) {
+            return null;
+        }
+        java.util.Set<UUID> ids = new java.util.LinkedHashSet<>();
+        read(text).forEach(node -> ids.add(UUID.fromString(node.asText())));
+        return java.util.Collections.unmodifiableSet(ids);
     }
 
     private Map<Integer, Instant> closedMap(String text) {

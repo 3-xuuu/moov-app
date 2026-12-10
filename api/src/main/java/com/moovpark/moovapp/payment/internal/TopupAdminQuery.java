@@ -40,8 +40,8 @@ class TopupAdminQuery {
                        Instant createdAt, Instant expiresAt, Instant paidAt, Instant lastCheckedAt, String kind) {
     }
 
-    /** Lọc theo loại đơn: {@code ALL} là cả hai. Mặc định {@code CENTER_CREDIT} (màn Đơn nạp credit của trung tâm). */
-    static final Set<String> KINDS = Set.of("CENTER_CREDIT", "STUDENT_AI", "ALL");
+    /** Lọc theo loại đơn: {@code ALL} là mọi loại (kể cả {@code COURSE}: đơn cổng của đơn mua khoá, V96; đơn đã thu tiền mà chưa ra mã kẹt ở PENDING nên Moov admin phải lọc được). Mặc định {@code CENTER_CREDIT} (màn Đơn nạp credit của trung tâm). */
+    static final Set<String> KINDS = Set.of("CENTER_CREDIT", "STUDENT_AI", "COURSE", "ALL");
 
     private final JdbcClient jdbc;
     private final CenterLookup centers;
@@ -54,7 +54,7 @@ class TopupAdminQuery {
     /**
      * @param status   null là mọi trạng thái
      * @param centerId null là mọi trung tâm
-     * @param kind {@code CENTER_CREDIT} (mặc định khi null), {@code STUDENT_AI} hoặc {@code ALL}
+     * @param kind {@code CENTER_CREDIT} (mặc định khi null), {@code STUDENT_AI}, {@code COURSE} hoặc {@code ALL}
      * @throws ApiException 400 {@code INVALID_STATUS}, 400 {@code INVALID_KIND}
      */
     @Transactional(readOnly = true)

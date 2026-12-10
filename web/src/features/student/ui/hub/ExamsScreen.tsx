@@ -93,6 +93,8 @@ function ExamCard({ exam }: { exam: ExamItem }) {
   const sections = exam.sections ?? [];
   const inProgress = last?.status === 'IN_PROGRESS';
   const overall = last?.overall;
+  const rules = exam.rules;
+  const locked = !inProgress && rules?.lockedCode != null;
   return (
     <li className={`flex flex-col gap-3 p-5 ${CARD}`}>
       <div>
@@ -108,6 +110,15 @@ function ExamCard({ exam }: { exam: ExamItem }) {
           </li>
         ))}
       </ul>
+      {rules ? (
+        <ul className="flex flex-wrap gap-2 font-display text-sm font-semibold text-site-text-2">
+          <li className="rounded-lg bg-site-navy px-2.5 py-1 text-white">{t(`role.${rules.role as 'CHECKPOINT' | 'MOCK' | 'CERT'}`)}</li>
+          {rules.passScore != null ? <li className="rounded-lg bg-site-paper-2 px-2.5 py-1">{t('passScore', { n: rules.passScore })}</li> : null}
+          {rules.maxAttempts != null ? <li className="num rounded-lg bg-site-paper-2 px-2.5 py-1">{t('attemptsOf', { used: rules.attemptsUsed ?? 0, max: rules.maxAttempts })}</li> : null}
+          {rules.bestPercent != null ? <li className="num rounded-lg bg-site-paper-2 px-2.5 py-1">{t('best', { n: Math.round(rules.bestPercent) })}</li> : null}
+          {rules.passed === true ? <li className="rounded-lg bg-site-cyan-soft px-2.5 py-1 text-site-ink">{t('passed')}</li> : null}
+        </ul>
+      ) : null}
       {last ? (
         <p className="text-[15px] text-site-text-2">
           {inProgress
@@ -122,9 +133,14 @@ function ExamCard({ exam }: { exam: ExamItem }) {
       ) : (
         <p className="text-[15px] text-site-muted">{t('neverTaken')}</p>
       )}
-      <Link href={`/courses/${exam.courseId}/exams/${exam.lessonId}`} className={`${BTN_ORANGE} w-full sm:w-auto`}>
-        {inProgress ? t('resume') : last ? t('retake') : t('open')}
-      </Link>
+      {locked ? (
+        // Khoá chỉ là gợi ý: server vẫn kiểm ở lúc bắt đầu (EXAM_LOCKED, EXAM_WAIT, EXAM_ATTEMPTS_EXHAUSTED).
+        <p role="status" className="rounded-xl bg-site-paper-2 p-3 text-[15px] text-site-text-2">{rules?.lockedReason}</p>
+      ) : (
+        <Link href={`/courses/${exam.courseId}/exams/${exam.lessonId}`} className={`${BTN_ORANGE} w-full sm:w-auto`}>
+          {inProgress ? t('resume') : last ? t('retake') : t('open')}
+        </Link>
+      )}
     </li>
   );
 }

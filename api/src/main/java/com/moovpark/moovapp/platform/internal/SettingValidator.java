@@ -50,6 +50,21 @@ final class SettingValidator {
             // Nhóm 10 (J1): Sân khấu Bé. Cùng trần 10MB với Sân khấu Khối (Caddy `@jr_upload` cho 11MB; `JrInspector.MAX_BYTES` là trần cứng).
             case "jr.max_project_bytes" -> integer(key, value, 1, 10 * 1024 * 1024);
             case "jr.saves_per_minute", "jr.submits_per_hour", "jr.starter_uploads_per_hour" -> integer(key, value, 1, 10_000);
+            // Nhóm 11 (K1): cửa hàng khoá. Số đơn tạo ra là số mã sẽ phát, nên có trần theo IP và theo người mua.
+            case "shop.max_products_per_center" -> integer(key, value, 1, 100);
+            case "shop.orders_per_hour_per_ip", "shop.orders_per_day_per_email" -> integer(key, value, 1, 1_000);
+            case "shop.pending_order_hours" -> integer(key, value, 1, 720);
+            case "shop.resends_per_hour_per_order" -> integer(key, value, 1, 100);
+            case "payment.bank_account_changes_per_hour", "payment.center_gateway_changes_per_hour" -> integer(key, value, 1, 100);
+            // Stripe không nhận Checkout Session sống dưới 30 phút và quá 24 giờ.
+            case "payment.center_gateway_window_minutes" -> integer(key, value, 30, 1_440);
+            case "payment.center_gateway_key_lock_grace_minutes" -> integer(key, value, 0, 10_080);
+            case "payment.center_webhooks_per_minute", "payment.bank_feed_webhooks_per_minute" -> integer(key, value, 1, 100_000);
+            case "payment.bank_feed_changes_per_hour" -> integer(key, value, 1, 100);
+            case "payment.bank_feed_events_keep_days" -> integer(key, value, 7, 730);
+            case "payment.stripe_webhook_tolerance_seconds" -> integer(key, value, 30, 3_600);
+            case "shop.trials_per_day_per_ip" -> integer(key, value, 1, 1000);
+            case "shop.public_reads_per_minute" -> integer(key, value, 1, 100_000);
             // Nhóm 10 (G1): Phòng trưng bày. Công tắc mặc định tắt (dữ liệu của trẻ em); tắt là nút dừng khẩn. Ngưỡng tự ẩn tính theo số em báo cáo khác nhau.
             case "showcase.enabled" -> bool(key, value);
             case "showcase.max_items_per_student" -> integer(key, value, 1, 100);
@@ -71,10 +86,17 @@ final class SettingValidator {
             case "leaderboard.week_top_count" -> integer(key, value, 1, 20);
             case "vocab.mastery_streak" -> integer(key, value, 1, 20);
             case "ai.packs" -> aiPacks(value);
-            case "ai.enabled", "ai.hint_enabled", "ai.pronunciation_enabled", "ai.code_debug_enabled", "ai.project_hint_enabled" -> bool(key, value);
+            case "ai.enabled", "ai.hint_enabled", "ai.pronunciation_enabled", "ai.code_debug_enabled", "ai.buddy_enabled", "ai.buddy_image_enabled", "ai.project_hint_enabled", "ai.stage_speech_enabled", "ai.stage_translate_enabled" -> bool(key, value);
             case "ai.cooldown_seconds" -> integer(key, value, 0, 3_600);
             case "ai.daily_cap" -> integer(key, value, 1, 10_000);
-            case "ai.cost_hint", "ai.cost_pronunciation", "ai.cost_code_debug" -> integer(key, value, 0, 1_000);
+            case "ai.cost_hint", "ai.cost_pronunciation", "ai.cost_code_debug", "ai.cost_buddy" -> integer(key, value, 0, 1_000);
+            // K4c, K12 (V113): AI Buddy. Trần ngày của gói kèm Buddy; câu hỏi của em; file tải lên (trần 10485760 byte = trần Caddy 11MB của đường /buddy/upload); ảnh chụp (trần 2,5MB dưới trần chung 3MB của Caddy).
+            case "ai.buddy_included_daily_cap" -> integer(key, value, 1, 500);
+            case "ai.buddy_question_max_chars" -> integer(key, value, 20, 1_000);
+            case "ai.buddy_upload_max_bytes" -> integer(key, value, 10_000, 10_485_760);
+            case "ai.buddy_uploads_per_hour" -> integer(key, value, 1, 1_000);
+            case "ai.buddy_image_max_bytes" -> integer(key, value, 10_000, 2_500_000);
+            case "ai.buddy_image_uses" -> integer(key, value, 1, 20);
             case "ai.hint_max_steps" -> integer(key, value, 1, 3); // ai-service chỉ có bậc 1 đến 3 (hint_level)
             case "ai.blocked_log_per_hour" -> integer(key, value, 1, 1_000);
             case "ai.ip_max_per_minute" -> integer(key, value, 1, 10_000);
@@ -91,6 +113,23 @@ final class SettingValidator {
             case "ai.studio_course_jobs_per_day" -> integer(key, value, 1, 100);
             case "ai.studio_course_max_activities" -> integer(key, value, 1, 200); // ai-service tối đa 200 bài tập mỗi dàn bài
             case "ai.studio_job_keep_days" -> integer(key, value, 1, 90);
+            // K8 (V111): đọc to cho khoá Scratch Jr. 1.000 ký tự mỗi đoạn là trần của endpoint TTS đề xuất; 5 MiB mỗi file thấp hơn trần đọc phản hồi của HttpAiGateway (6 MiB).
+            // Nhóm 11 (K9): proxy đọc to và dịch cho Sân khấu Khối và Xưởng App. Trần chữ 500 vì extension `translate` của Scratch nhận câu ngắn, và AI tính tiền theo ký tự.
+            case "stage_ai.per_minute" -> integer(key, value, 1, 600);
+            case "stage_ai.per_day" -> integer(key, value, 1, 10_000);
+            case "stage_ai.ip_per_minute" -> integer(key, value, 1, 100_000);
+            case "stage_ai.max_chars" -> integer(key, value, 10, 500);
+            case "stage_ai.languages" -> languageList(value);
+            case "read_aloud.enabled", "read_aloud.autoplay_enabled" -> bool(key, value);
+            case "read_aloud.max_chars_per_text" -> integer(key, value, 20, 1_000);
+            case "read_aloud.max_texts_per_course" -> integer(key, value, 1, 2_000);
+            case "read_aloud.max_chars_per_course" -> integer(key, value, 100, 200_000);
+            case "read_aloud.max_audio_bytes" -> integer(key, value, 10_000, 5_242_880);
+            case "read_aloud.jobs_per_day" -> integer(key, value, 1, 1_000);
+            case "read_aloud.speed_percent" -> integer(key, value, 50, 150);
+            case "read_aloud.reads_per_minute" -> integer(key, value, 1, 100_000);
+            case "read_aloud.max_chars_per_job" -> integer(key, value, 100, 400_000);
+            case "read_aloud.texts_per_run" -> integer(key, value, 1, 100);
             case "ai.pay_link_hours" -> integer(key, value, 1, 720);
             case "ai.orders_per_hour", "ai.checkouts_per_hour", "ai.public_requests_per_hour" -> integer(key, value, 1, 1_000);
             // Đấu trường (B22, V62). Mọi khoảng có cận để một lần sửa tay không làm trận vô nghĩa (câu dài một giờ) hay kéo cả api (giữ kết nối quá nhiều).
@@ -141,6 +180,23 @@ final class SettingValidator {
             case "exam.starts_per_hour" -> integer(key, value, 1, 1_000);
             case "exam.grace_seconds" -> integer(key, value, 0, 600);
             case "exam.saves_per_hour" -> integer(key, value, 1, 100_000);
+            case "exam.cert_pass_score" -> integer(key, value, 1, 100);
+            case "capstone.working_days" -> integer(key, value, 1, 30);
+            case "certificate.good_from", "certificate.excellent_from" -> integer(key, value, 1, 100);
+            case "certificate.verifies_per_minute" -> integer(key, value, 1, 1_000);
+            case "certificate.issues_per_hour" -> integer(key, value, 1, 1_000);
+            case "parent.pulse_min_interval_hours" -> integer(key, value, 1, 168);
+            case "parent.pulse_max_events" -> integer(key, value, 1, 30);
+            case "parent.contact_changes_per_hour" -> integer(key, value, 1, 1_000);
+            case "parent.contacts_per_email" -> integer(key, value, 1, 100);
+            case "workshop.share_days" -> integer(key, value, 1, 365);
+            case "exam.practical_weight" -> integer(key, value, 1, 99);
+            case "workshop.share_reads_per_minute" -> integer(key, value, 1, 10_000);
+            case "workshop.shares_per_student" -> integer(key, value, 1, 200);
+            case "capstone.submits_per_hour" -> integer(key, value, 1, 1_000);
+            case "exam.cert_max_attempts" -> integer(key, value, 1, 20);
+            case "exam.cert_wait_hours" -> integer(key, value, 0, 720);
+            case "exam.cert_min_lessons_done" -> integer(key, value, 0, 200);
             case "learning.attempts_per_hour" -> integer(key, value, 1, 100_000);
             // Trần thời gian của một lần nộp: tối thiểu 1 giây, tối đa 1 giờ (client đo nên không tin được).
             case "learning.max_active_ms" -> integer(key, value, 1_000, 3_600_000);
@@ -182,6 +238,17 @@ final class SettingValidator {
     }
 
     /** Danh sách các mức credit được nạp: 1 đến 50 số nguyên dương không trùng. */
+    /** Danh sách mã ngôn ngữ hai chữ thường cách nhau dấu phẩy ({@code vi,en,ja}), 1 đến 10 mã, không trùng. */
+    private static void languageList(JsonNode value) {
+        if (value == null || !value.isTextual() || !value.asText().matches("[a-z]{2}(,[a-z]{2}){0,9}")) {
+            throw invalid("stage_ai.languages phải là danh sách mã hai chữ cái thường cách nhau dấu phẩy, ví dụ vi,en,ja (tối đa 10).");
+        }
+        String[] codes = value.asText().split(",");
+        if (new HashSet<>(List.of(codes)).size() != codes.length) {
+            throw invalid("stage_ai.languages có mã trùng.");
+        }
+    }
+
     private static void topupPackages(JsonNode value) {
         if (!value.isArray() || value.isEmpty() || value.size() > 50) {
             throw invalid("topup.packages phải là danh sách 1 đến 50 số credit.");

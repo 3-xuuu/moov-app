@@ -28,6 +28,9 @@ class HttpAiGatewayTest {
     private final AtomicReference<String> seenPath = new AtomicReference<>();
     private final AtomicReference<String> reply = new AtomicReference<>("{}");
     private final AtomicReference<Integer> replyStatus = new AtomicReference<>(200);
+    /** Khác null thì trả byte này (audio) với loại {@code replyType} thay cho JSON {@code reply}. */
+    private final AtomicReference<byte[]> replyBytes = new AtomicReference<>();
+    private final AtomicReference<String> replyType = new AtomicReference<>("application/json");
     private final ObjectMapper json = new ObjectMapper();
 
     @BeforeEach
@@ -37,8 +40,8 @@ class HttpAiGatewayTest {
             seenHeaders.set(exchange.getRequestHeaders());
             seenPath.set(exchange.getRequestURI().getPath());
             seenBody.set(exchange.getRequestBody().readAllBytes());
-            byte[] out = reply.get().getBytes(StandardCharsets.UTF_8);
-            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            byte[] out = replyBytes.get() != null ? replyBytes.get() : reply.get().getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", replyType.get());
             exchange.sendResponseHeaders(replyStatus.get(), out.length);
             exchange.getResponseBody().write(out);
             exchange.close();
@@ -119,6 +122,26 @@ class HttpAiGatewayTest {
             assertThatThrownBy(() -> gateway().translateTexts(UUID.randomUUID(), "en", List.of(new AiGateway.TextItem("m:1", "Chương", 200)))).isInstanceOfSatisfying(AiGatewayException.class,
                     e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
         }
+    }
+
+    @Test
+    void aShortSentenceGoesToTheTextsEndpointAsOneItemWithOnlyTheTextAndTheTargetLanguage() throws Exception {
+        reply.set("{\"translations\":[{\"key\":\"t\",\"text\":\"  Xin chào các bạn  \"}],\"cached\":false}");
+        UUID request = UUID.randomUUID();
+        assertThat(gateway().translateShort(request, "vi", "Hello my friends", 100)).isEqualTo("Xin chào các bạn");
+        assertThat(seenPath.get()).isEqualTo("/api/moov-app/texts/translate");
+        assertThat(seenHeaders.get().getFirst("X-Request-Id")).isEqualTo(request.toString());
+        JsonNode sent = json.readTree(seenBody.get());
+        assertThat(sent.fieldNames()).toIterable().containsExactlyInAnyOrder("target_language", "texts");
+        assertThat(sent.get("target_language").asText()).isEqualTo("vi");
+        assertThat(sent.get("texts")).hasSize(1);
+        assertThat(sent.get("texts").get(0).fieldNames()).toIterable().containsExactlyInAnyOrder("key", "text", "max");
+        assertThat(sent.get("texts").get(0).get("text").asText()).isEqualTo("Hello my friends");
+        // Bản dịch dài hơn trần thì bị cắt; ai-service bỏ ô (không dịch được) là lỗi, không phải chuỗi rỗng.
+        reply.set("{\"translations\":[{\"key\":\"t\",\"text\":\"0123456789ABC\"}]}");
+        assertThat(gateway().translateShort(UUID.randomUUID(), "vi", "x", 10)).isEqualTo("0123456789");
+        reply.set("{\"translations\":[],\"skipped\":[\"t\"]}");
+        assertThatThrownBy(() -> gateway().translateShort(UUID.randomUUID(), "vi", "x", 10)).isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
     }
 
     @Test
@@ -325,5 +348,68 @@ class HttpAiGatewayTest {
         reply.set("{\"activity\":{\"type\":\"MCQ\"}}");
         assertThatThrownBy(() -> generator().generateActivity(UUID.randomUUID(), draft()))
                 .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
+    }
+
+    // ── TTS đọc to (K8): hợp đồng đề xuất POST /api/moov-app/tts ──────────────────
+
+    @Test
+    void speechGoesToTheTtsEndpointAsJsonWithOnlyTheTextAndComesBackAsBytes() throws Exception {
+        byte[] wav = new FakeAiGateway().synthesizeSpeech(UUID.randomUUID(), "x", "vi", AiGateway.SpeechOptions.DEFAULT).bytes();
+        replyBytes.set(wav);
+        replyType.set("audio/wav");
+        UUID request = UUID.randomUUID();
+        AiGateway.SpeechAudio audio = gateway().synthesizeSpeech(request, "Mèo đi mười bước.", "vi", new AiGateway.SpeechOptions("be-gai", 90));
+        assertThat(audio.bytes()).isEqualTo(wav);
+        assertThat(audio.contentType()).isEqualTo("audio/wav");
+        assertThat(seenPath.get()).isEqualTo("/api/moov-app/tts");
+        assertThat(seenHeaders.get().getFirst("Content-Type")).startsWith("application/json");
+        assertThat(seenHeaders.get().getFirst("x-ai-service-key")).isEqualTo("secret-key");
+        assertThat(seenHeaders.get().getFirst("X-Request-Id")).isEqualTo(request.toString());
+        JsonNode sent = json.readTree(seenBody.get());
+        assertThat(sent.fieldNames()).toIterable().containsExactlyInAnyOrder("text", "language", "voice", "speed");
+        assertThat(sent.get("text").asText()).isEqualTo("Mèo đi mười bước.");
+        assertThat(sent.get("language").asText()).isEqualTo("vi");
+        assertThat(sent.get("speed").asDouble()).isEqualTo(0.9);
+        // Không tuỳ chọn thì không gửi voice, speed: ai-service dùng mặc định.
+        gateway().synthesizeSpeech(request, "Hi", "en", AiGateway.SpeechOptions.DEFAULT);
+        assertThat(json.readTree(seenBody.get()).fieldNames()).toIterable().containsExactlyInAnyOrder("text", "language");
+    }
+
+    @Test
+    void speechErrorsKeepTheServiceCodeAndAResponseThatIsNotAudioIsRefused() {
+        replyStatus.set(400);
+        reply.set("{\"error\":{\"code\":\"LANGUAGE_NOT_SUPPORTED\",\"message\":\"nội dung gửi đi\"}}");
+        assertThatThrownBy(() -> gateway().synthesizeSpeech(UUID.randomUUID(), "Chào", "vi", AiGateway.SpeechOptions.DEFAULT))
+                .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("LANGUAGE_NOT_SUPPORTED"))
+                .hasMessageNotContaining("nội dung");
+        replyStatus.set(402);
+        assertThatThrownBy(() -> gateway().synthesizeSpeech(UUID.randomUUID(), "Chào", "vi", AiGateway.SpeechOptions.DEFAULT))
+                .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("NO_CREDIT"));
+        replyStatus.set(200);
+        reply.set("{\"ok\":true}");
+        assertThatThrownBy(() -> gateway().synthesizeSpeech(UUID.randomUUID(), "Chào", "vi", AiGateway.SpeechOptions.DEFAULT))
+                .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
+        replyBytes.set(new byte[0]);
+        replyType.set("audio/wav");
+        assertThatThrownBy(() -> gateway().synthesizeSpeech(UUID.randomUUID(), "Chào", "vi", AiGateway.SpeechOptions.DEFAULT))
+                .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
+    }
+
+    @Test
+    void theFakeGatewayReturnsTheSameTinyValidWavForTheSameTextAndAnotherForAnotherText() {
+        FakeAiGateway fake = new FakeAiGateway();
+        AiGateway.SpeechAudio a = fake.synthesizeSpeech(UUID.randomUUID(), "Xin chào", "vi", AiGateway.SpeechOptions.DEFAULT);
+        AiGateway.SpeechAudio again = fake.synthesizeSpeech(UUID.randomUUID(), "Xin chào", "vi", AiGateway.SpeechOptions.DEFAULT);
+        AiGateway.SpeechAudio other = fake.synthesizeSpeech(UUID.randomUUID(), "Tạm biệt", "vi", AiGateway.SpeechOptions.DEFAULT);
+        assertThat(a.bytes()).isEqualTo(again.bytes()).isNotEqualTo(other.bytes());
+        assertThat(a.bytes()).hasSizeLessThan(4_096);
+        assertThat(new String(a.bytes(), 0, 4, StandardCharsets.US_ASCII)).isEqualTo("RIFF");
+        assertThat(new String(a.bytes(), 8, 4, StandardCharsets.US_ASCII)).isEqualTo("WAVE");
+        assertThat(a.contentType()).isEqualTo("audio/wav");
+        assertThat(fake.canSynthesize()).isTrue();
+        assertThat(new OffAiGateway().canSynthesize()).isFalse();
+        assertThatThrownBy(() -> new OffAiGateway().synthesizeSpeech(UUID.randomUUID(), "Chào", "vi", AiGateway.SpeechOptions.DEFAULT))
+                .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("AI_OFF"));
+        assertThatThrownBy(() -> fake.synthesizeSpeech(UUID.randomUUID(), "this will FAIL", "en", AiGateway.SpeechOptions.DEFAULT)).isInstanceOf(AiGatewayException.class);
     }
 }

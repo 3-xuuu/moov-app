@@ -28,7 +28,8 @@ import java.util.UUID;
 class ParentController {
 
     /** PUT thay toàn bộ: thiếu trường là 400 (không lặng lẽ đặt lại về mặc định). {@code dailyLimitMinutes} và {@code curfewFrom} null là bỏ giới hạn. */
-    record UpdateRequest(Integer dailyLimitMinutes, String curfewFrom, @NotNull Boolean leaderboardHidden, @NotNull Boolean aiEnabled, @NotNull Boolean weeklyReport) {
+    record UpdateRequest(Integer dailyLimitMinutes, String curfewFrom, @NotNull Boolean leaderboardHidden, @NotNull Boolean aiEnabled, @NotNull Boolean weeklyReport,
+                         @NotNull Boolean sensorsEnabled) {
     }
 
     private final ParentMode parentMode;
@@ -61,7 +62,7 @@ class ParentController {
     @PutMapping("/settings")
     ParentSettingsFacade.FamilySettings updateParentSettings(HttpServletRequest request, @Valid @RequestBody UpdateRequest body) {
         UUID studentId = parentMode.requireUnlocked(request);
-        return settings.update(studentId, centerId(), new ParentSettings.ParentSettingsView(body.dailyLimitMinutes(), body.curfewFrom(), body.aiEnabled(), body.weeklyReport()),
+        return settings.update(studentId, centerId(), new ParentSettings.ParentSettingsView(body.dailyLimitMinutes(), body.curfewFrom(), body.aiEnabled(), body.weeklyReport(), body.sensorsEnabled()),
                 body.leaderboardHidden());
     }
 

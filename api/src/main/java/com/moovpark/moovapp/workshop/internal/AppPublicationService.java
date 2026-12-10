@@ -10,6 +10,7 @@ import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.text.FreeTextPolicy;
 import com.moovpark.moovapp.storage.FileStorage;
+import com.moovpark.moovapp.student.ParentSettings;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,8 +49,11 @@ class AppPublicationService {
     record AppRunAsset(String id, String kind, String url) {
     }
 
-    /** Dự án để chạy: không có biệt danh, không có id học sinh. */
-    record AppRunView(String visibility, String name, String icon, int version, JsonNode design, JsonNode blocks, List<AppRunAsset> assets) {
+    /**
+     * Dự án để chạy: không có biệt danh, không có id học sinh. {@code sensors}: cảm biến thật của máy có được dùng không (K9a). Chỉ app đã xuất bản của em mới có thể true, và là công tắc
+     * HIỆN TẠI của phụ huynh em đó (tắt công tắc thì app đã xuất bản ngừng dùng cảm biến ngay); mọi nơi khác (trưng bày, dự án tự do, link chạy thử) luôn false.
+     */
+    record AppRunView(String visibility, String name, String icon, int version, JsonNode design, JsonNode blocks, List<AppRunAsset> assets, boolean sensors) {
     }
 
     /** Chỉ cái manifest cần: tên và icon. Manifest không gửi cookie nên đây là chỗ DUY NHẤT trả dữ liệu mà không cần đăng nhập với app SELF; token không đoán được nên đủ. */
@@ -69,11 +73,13 @@ class AppPublicationService {
     private final RateLimiter limiter;
     private final FileStorage storage;
     private final AuditLog audit;
+    private final ParentSettings parentSettings;
 
     AppPublicationService(WorkshopStore store, WorkshopService workshop, AppTokens tokens, PublishedCourses published, StudentEnrollments enrollments, CenterLookup centers,
-                          PlatformSettings settings, RateLimiter limiter, FileStorage storage, AuditLog audit) {
+                          PlatformSettings settings, RateLimiter limiter, FileStorage storage, AuditLog audit, ParentSettings parentSettings) {
         this.store = store;
         this.workshop = workshop;
+        this.parentSettings = parentSettings;
         this.tokens = tokens;
         this.published = published;
         this.enrollments = enrollments;
@@ -276,7 +282,7 @@ class AppPublicationService {
                 assets.add(new AppRunAsset(id.toString(), ref.contentType().startsWith("audio/") ? "AUDIO" : "IMAGE", mediaBase + token + "/media/" + id));
             }
         }
-        return new AppRunView(p.visibility(), p.name(), p.icon(), p.version(), p.design(), p.blocks(), assets);
+        return new AppRunView(p.visibility(), p.name(), p.icon(), p.version(), p.design(), p.blocks(), assets, parentSettings.sensorsEnabled(p.studentId()));
     }
 
     /** Chỉ media đã chụp lúc xuất bản: id khác (kể cả media khác của cùng bài) là 404. */

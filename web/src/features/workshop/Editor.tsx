@@ -70,7 +70,7 @@ export function AppBuilderEditor({ content, onChange }: EditorProps<'APP_BUILDER
           />
           </div>
         ) : null}
-        {tab === 'run' ? <RunnerView project={content.project} assets={assets} /> : null}
+        {tab === 'run' ? <RunnerView project={content.project} assets={assets} sensorsAllowed /> : null}
       </section>
 
       <section className="flex flex-col gap-3">

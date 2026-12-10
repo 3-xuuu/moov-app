@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.moovpark.moovapp.content.CourseOutlines;
+import com.moovpark.moovapp.content.ProjectTexts;
 import com.moovpark.moovapp.content.StudioDrafts;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -190,8 +191,11 @@ class CourseJobRunner {
             }
             AiGateway.GeneratedActivity translated = null;
             String error = null;
+            boolean project = ProjectTexts.isProjectType(type);
             try {
-                translated = gateway.translateActivity(UUID.randomUUID(), target, type, source.path("title").asText(), source.path("content"));
+                // Bài dự án (K9b): CHỈ đề bài và lời giải thích rời khỏi server; dự án mẫu, rubric, id, media ở lại.
+                translated = gateway.translateActivity(UUID.randomUUID(), target, type, source.path("title").asText(),
+                        project ? ProjectTexts.projection(source.path("content")) : source.path("content"));
             } catch (AiGatewayException e) {
                 error = e.code();
             } catch (RuntimeException e) {
@@ -199,12 +203,16 @@ class CourseJobRunner {
                 error = "FAILED";
             }
             if (translated != null) {
-                Optional<JsonNode> content = drafts.normalize(type, translated.content());
+                // Bài dự án: ghép chữ dịch vào BẢN GỐC (ProjectTexts.overlay bỏ mọi trường khác AI trả) rồi mới qua codec; đề lệch cấu trúc thì từ chối.
+                boolean shapeOk = !project || ProjectTexts.sameShape(source.path("content").path("prompt"), translated.content().path("prompt"));
+                Optional<JsonNode> content = !shapeOk ? Optional.empty()
+                        : drafts.normalize(type, project ? ProjectTexts.overlay(source.path("content"), translated.content()) : translated.content());
                 if (content.isEmpty() || !type.equals(translated.type())) {
                     error = "INVALID_OUTPUT";
                 } else {
                     // Khoá ngoại ngữ: chữ em học giữ nguyên bản gốc, chỉ lấy tên và lời giải thích đã dịch (AI vẫn dịch cả bài, rồi ta bỏ phần chữ em học).
-                    JsonNode finalContent = "INSTRUCTIONS".equals(p.path("scope").asText()) ? instructionsOnly(source.path("content"), content.get()) : content.get();
+                    // Bài dự án luôn chỉ-hướng-dẫn dù khoá thuộc môn nào (đã ghép vào bản gốc ở trên).
+                    JsonNode finalContent = !project && "INSTRUCTIONS".equals(p.path("scope").asText()) ? instructionsOnly(source.path("content"), content.get()) : content.get();
                     // Điểm, phần, Auto-Hint giữ của bài gốc: AI chỉ dịch chữ.
                     AiGateway.GeneratedActivity merged = new AiGateway.GeneratedActivity(type, translated.title(),
                             source.path("points").isInt() ? source.path("points").asInt() : null, source.path("section").isTextual() ? source.path("section").asText() : null, finalContent);

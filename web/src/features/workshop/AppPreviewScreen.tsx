@@ -6,7 +6,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStudentMe } from '@/features/student/ui/useStudentMe';
 import type { Asset } from './Designer';
 import type { Project } from './model';
+import { proxyTranslate } from './aiProxy';
 import { RunnerView } from './RunnerView';
+import { useSensorsAllowed } from './useSensorsAllowed';
 
 type Snapshot = { courseId: string; lessonId: string; activityId: string; version: number; design: Project['design']; blocks: Project['blocks']; assets?: Asset[] };
 
@@ -27,6 +29,7 @@ function parseSnapshot(raw: string): Snapshot | null {
 export function AppPreviewScreen() {
   const t = useTranslations('student.learn.appBuilder.preview');
   const me = useStudentMe();
+  const sensorsAllowed = useSensorsAllowed(true);
   const [input, setInput] = useState('');
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [status, setStatus] = useState<'idle' | 'waiting' | 'invalid' | 'ended'>('idle');
@@ -108,7 +111,7 @@ export function AppPreviewScreen() {
         {status === 'ended' ? <span className="text-negative">{t('ended')}</span> : null}
         {snapshot && status === 'waiting' ? <span className="text-positive">{t('live')}</span> : null}
       </div>
-      {snapshot && project ? <RunnerView project={project} assets={assets} restartKey={snapshot.version} storage={me.data?.student?.id ? `project:${me.data.student.id}:${snapshot.courseId}:${snapshot.activityId}` : undefined} /> : null}
+      {snapshot && project ? <RunnerView project={project} assets={assets} restartKey={snapshot.version} sensorsAllowed={sensorsAllowed} translate={proxyTranslate} storage={me.data?.student?.id ? `project:${me.data.student.id}:${snapshot.courseId}:${snapshot.activityId}` : undefined} /> : null}
     </div>
   );
 }

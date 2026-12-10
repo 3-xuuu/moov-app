@@ -8,6 +8,8 @@ import { useEffect } from 'react';
 import { useStudentMe } from '../useStudentMe';
 import { PARENT_KEY } from './keys';
 
+export const SENSORS_KEY = ['student', 'workshop', 'sensors'] as const;
+
 export const PARENT_STATUS_KEY = [...PARENT_KEY, 'status'] as const;
 
 export type ParentPinStatus = components['schemas']['ParentPinStatus'];
@@ -100,10 +102,12 @@ export function useLock() {
 export function useSaveSettings() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (settings: { dailyLimitMinutes: number | null; curfewFrom: string | null; leaderboardHidden: boolean; aiEnabled: boolean; weeklyReport: boolean }) =>
+    mutationFn: (settings: { dailyLimitMinutes: number | null; curfewFrom: string | null; leaderboardHidden: boolean; aiEnabled: boolean; weeklyReport: boolean; sensorsEnabled: boolean }) =>
       api.put<FamilySettings>('/api/student/parent/settings', settings),
     onSuccess: (saved) => {
       queryClient.setQueryData([...PARENT_KEY, 'settings'], saved);
+      // Công tắc cảm biến của Xưởng App đổi theo cài đặt (K9a).
+      void queryClient.invalidateQueries({ queryKey: SENSORS_KEY });
       // Em ẩn khỏi bảng xếp hạng và giới hạn giờ học đổi theo cài đặt.
       void queryClient.invalidateQueries({ queryKey: ['student', 'progress'] });
     },

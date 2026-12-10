@@ -1,0 +1,287 @@
+package com.moovpark.moovapp.certificate.internal;
+
+import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.code.StudentEnrollments;
+import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.learning.Capstones;
+import com.moovpark.moovapp.learning.CertificateEvidence;
+import com.moovpark.moovapp.platform.AuditLog;
+import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.shared.AppUrls;
+import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.text.FreeTextPolicy;
+import com.moovpark.moovapp.shared.web.PageResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Chứng chỉ hoàn thành khoá (Nhóm 11, K6, V103). Đủ điều kiện = thi chứng chỉ đạt (điểm cao nhất từ điểm đạt của đề) VÀ dự án tốt nghiệp được duyệt (nếu khoá có). Server tính điều kiện lúc cấp,
+ * không tin client. Cần tên người nhận do phụ huynh nhập, nên chứng chỉ được cấp lúc phụ huynh xác nhận ở chế độ phụ huynh. Thu hồi giữ dòng; không cấp lại tự động.
+ */
+@Service
+class CertificateService {
+
+    /** Bảng chữ cái của mã công khai: bỏ I, L, O, 0, 1 (dễ nhầm khi đọc hay chép tay). */
+    private static final String ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    /** Một khoá của em có đề chứng chỉ, kèm tình trạng điều kiện và chứng chỉ đã cấp (nếu có). {@code capstoneStatus}: NOT_REQUIRED, NONE, SUBMITTED, REVISION, APPROVED. */
+    record CertificateCourseView(UUID courseId, String courseTitle, boolean eligible, Double bestPercent, int passScore, int examAttempts, String capstoneStatus, String grade, CertificateView certificate) {
+    }
+
+    record CertificateView(UUID id, String publicCode, String verifyUrl, String holderName, String courseTitle, String grade, int score, boolean showProject, boolean nameEditable, Instant issuedAt, Instant revokedAt) {
+    }
+
+    /** Trang xác thực công khai: KHÔNG có tuổi, trường, email, ảnh, điểm. */
+    record CertificateVerifyView(String publicCode, String status, String holderName, String courseTitle, String centerName, String grade, Instant issuedAt, Instant revokedAt, boolean showProject) {
+    }
+
+    record CertificateAdminItem(UUID id, String publicCode, String holderName, String courseTitle, String grade, int score, Instant issuedAt, Instant revokedAt, String revokedReason) {
+    }
+
+    private record Row(UUID id, String publicCode, UUID studentId, UUID centerId, UUID courseId, String courseTitle, String holderName, int nameEdits, String grade, int score, boolean showProject,
+                       Instant issuedAt, Instant revokedAt, String revokedReason) {
+    }
+
+    private static final String COLUMNS = "id, public_code, student_id, center_id, course_id, course_title, holder_name, name_edits, grade, score, show_project, issued_at, revoked_at, revoked_reason";
+
+    private final JdbcClient jdbc;
+    private final PlatformSettings settings;
+    private final RateLimiter limiter;
+    private final AuditLog audit;
+    private final PublishedCourses published;
+    private final CertificateEvidence evidence;
+    private final Capstones capstones;
+    private final StudentEnrollments enrollments;
+    private final CenterLookup centers;
+    private final AppUrls urls;
+
+    CertificateService(JdbcClient jdbc, PlatformSettings settings, RateLimiter limiter, AuditLog audit, PublishedCourses published, CertificateEvidence evidence, Capstones capstones,
+                       StudentEnrollments enrollments, CenterLookup centers, AppUrls urls) {
+        this.urls = urls;
+        this.jdbc = jdbc;
+        this.settings = settings;
+        this.limiter = limiter;
+        this.audit = audit;
+        this.published = published;
+        this.evidence = evidence;
+        this.capstones = capstones;
+        this.enrollments = enrollments;
+        this.centers = centers;
+    }
+
+    private record Check(boolean eligible, CertificateEvidence.CertResult exam, String capstoneStatus, UUID capstoneId) {
+    }
+
+    private Optional<Check> check(UUID studentId, UUID centerId, UUID courseId) {
+        return evidence.certExam(studentId, centerId, courseId).map(exam -> {
+            boolean capstoneRequired = published.capstone(centerId, courseId).isPresent();
+            Optional<Capstones.CapstoneSubmission> submission = capstones.find(studentId, centerId, courseId);
+            String status = !capstoneRequired ? "NOT_REQUIRED" : submission.map(Capstones.CapstoneSubmission::status).orElse("NONE");
+            boolean capstoneOk = !capstoneRequired || "APPROVED".equals(status);
+            return new Check(exam.passed() && capstoneOk, exam, status, submission.filter(s -> "APPROVED".equals(s.status())).map(Capstones.CapstoneSubmission::id).orElse(null));
+        });
+    }
+
+    String gradeOf(double percent) {
+        if (percent >= settings.getInt("certificate.excellent_from")) {
+            return "EXCELLENT";
+        }
+        return percent >= settings.getInt("certificate.good_from") ? "GOOD" : "PASS";
+    }
+
+    /** Các khoá của em ở trung tâm này có đề chứng chỉ, kèm điều kiện và chứng chỉ đã cấp. Mỗi khoá vài câu SELECT cố định (khoá ít). */
+    @Transactional(readOnly = true)
+    List<CertificateCourseView> forStudent(UUID studentId, UUID centerId) {
+        Map<UUID, Row> issued = new java.util.HashMap<>();
+        jdbc.sql("SELECT " + COLUMNS + " FROM certificates WHERE student_id = :student AND center_id = :center").param("student", studentId).param("center", centerId).query(this::row).list()
+                .forEach(row -> issued.put(row.courseId(), row));
+        List<CertificateCourseView> out = new ArrayList<>();
+        for (StudentEnrollments.Entitlement entitlement : enrollments.list(studentId, centerId)) {
+            UUID courseId = entitlement.courseId();
+            Optional<Check> check = check(studentId, centerId, courseId);
+            Row existing = issued.get(courseId);
+            if (check.isEmpty() && existing == null) {
+                continue;
+            }
+            String title = existing != null ? existing.courseTitle() : published.outline(centerId, courseId).map(PublishedCourses.Outline::title).orElse(null);
+            Double best = check.map(c -> c.exam().bestPercent()).orElse(null);
+            out.add(new CertificateCourseView(courseId, title, check.map(Check::eligible).orElse(false), best, check.map(c -> c.exam().passScore()).orElse(0),
+                    check.map(c -> c.exam().attempts()).orElse(0), check.map(Check::capstoneStatus).orElse("NONE"), best == null ? null : gradeOf(Math.round(best)), existing == null ? null : view(existing)));
+        }
+        return out;
+    }
+
+    /**
+     * Cấp chứng chỉ: phụ huynh xác nhận tên người nhận. Server kiểm điều kiện (không tin client) và chỉ cấp MỘT lần cho mỗi (em, khoá).
+     *
+     * @throws ApiException 400 {@code HOLDER_NAME_INVALID}, 404 {@code COURSE_NOT_FOUND}, 409 {@code CERTIFICATE_NOT_ELIGIBLE}, {@code CERTIFICATE_EXISTS}, 429
+     */
+    @Transactional
+    CertificateView issue(UUID studentId, UUID centerId, UUID courseId, String holderName, boolean showProject) {
+        String name = FreeTextPolicy.accept(holderName, 2, 80);
+        if (name == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "HOLDER_NAME_INVALID", "Tên trên chứng chỉ từ 2 đến 80 ký tự, không chứa liên kết hay số điện thoại.");
+        }
+        limiter.check(RateLimiter.key("certificate-issue:student", studentId.toString()), settings.getInt("certificate.issues_per_hour"), Duration.ofHours(1));
+        enrollments.find(studentId, centerId, courseId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học."));
+        if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM certificates WHERE student_id = :student AND center_id = :center AND course_id = :course)").param("student", studentId).param("center", centerId)
+                .param("course", courseId).query(Boolean.class).single()) {
+            throw new ApiException(HttpStatus.CONFLICT, "CERTIFICATE_EXISTS", "Khoá này đã có chứng chỉ.");
+        }
+        Check check = check(studentId, centerId, courseId).filter(Check::eligible)
+                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "CERTIFICATE_NOT_ELIGIBLE", "Chưa đủ điều kiện nhận chứng chỉ: cần thi chứng chỉ đạt và dự án tốt nghiệp được duyệt."));
+        String title = published.outline(centerId, courseId).map(PublishedCourses.Outline::title).orElse("");
+        // Điểm in trên chứng chỉ là số làm tròn; xếp loại tính theo ĐÚNG số này (89,6 in là 90 thì không thể là "Giỏi").
+        int score = (int) Math.round(check.exam().bestPercent());
+        String grade = gradeOf(score);
+        for (int attempt = 0; ; attempt++) {
+            String code = newCode();
+            // ON CONFLICT DO NOTHING thay vì bắt DuplicateKeyException: Postgres huỷ cả giao dịch sau lỗi vi phạm ràng buộc, câu SELECT kiểm tra ngay sau đó sẽ lỗi 500 thay vì ra 409.
+            Optional<UUID> id = jdbc.sql("""
+                            INSERT INTO certificates (public_code, student_id, center_id, course_id, course_title, holder_name, grade, score, exam_lesson_id, capstone_id, show_project)
+                            VALUES (:code, :student, :center, :course, :title, :name, :grade, :score, :exam, :capstone, :show) ON CONFLICT DO NOTHING RETURNING id""")
+                    .param("code", code).param("student", studentId).param("center", centerId).param("course", courseId).param("title", title).param("name", name).param("grade", grade)
+                    .param("score", score).param("exam", check.exam().examLessonId()).param("capstone", check.capstoneId()).param("show", showProject).query(UUID.class).optional();
+            if (id.isPresent()) {
+                audit.record(AuditLog.ACTOR_STUDENT, studentId, centerId, "certificate.issue", "certificate", id.get().toString(), Map.of("grade", grade, "code", code));
+                return view(load(id.get(), studentId, centerId));
+            }
+            // Không chèn được: trùng (em, khoá) là hai lần cấp song song, còn lại là trùng mã (xác suất ~ 1/2^60) thì thử mã khác.
+            if (attempt >= 5 || jdbc.sql("SELECT EXISTS (SELECT 1 FROM certificates WHERE student_id = :student AND center_id = :center AND course_id = :course)").param("student", studentId)
+                    .param("center", centerId).param("course", courseId).query(Boolean.class).single()) {
+                throw new ApiException(HttpStatus.CONFLICT, "CERTIFICATE_EXISTS", "Khoá này đã có chứng chỉ.");
+            }
+        }
+    }
+
+    /**
+     * Sửa tên (một lần duy nhất: dùng khi nhập sai) và/hay bật tắt hiện dự án. Chứng chỉ đã thu hồi không sửa nữa.
+     *
+     * @throws ApiException 404 {@code CERTIFICATE_NOT_FOUND}, 400 {@code HOLDER_NAME_INVALID}, 409 {@code CERTIFICATE_NAME_LOCKED}, {@code CERTIFICATE_REVOKED}
+     */
+    @Transactional
+    CertificateView edit(UUID id, UUID studentId, UUID centerId, String holderName, Boolean showProject) {
+        Row row = jdbc.sql("SELECT " + COLUMNS + " FROM certificates WHERE id = :id AND student_id = :student AND center_id = :center FOR UPDATE").param("id", id).param("student", studentId)
+                .param("center", centerId).query(this::row).optional().orElseThrow(CertificateService::notFound);
+        if (row.revokedAt() != null) {
+            throw new ApiException(HttpStatus.CONFLICT, "CERTIFICATE_REVOKED", "Chứng chỉ này đã bị thu hồi.");
+        }
+        String name = row.holderName();
+        int edits = row.nameEdits();
+        String clean = holderName == null ? null : FreeTextPolicy.accept(holderName, 2, 80);
+        if (holderName != null && clean == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "HOLDER_NAME_INVALID", "Tên trên chứng chỉ từ 2 đến 80 ký tự, không chứa liên kết hay số điện thoại.");
+        }
+        // So với tên đã chuẩn hoá (cắt cả NBSP): gửi lại đúng tên cũ không tốn lượt sửa duy nhất.
+        if (clean != null && !clean.equals(row.holderName())) {
+            if (edits >= 1) {
+                throw new ApiException(HttpStatus.CONFLICT, "CERTIFICATE_NAME_LOCKED", "Tên trên chứng chỉ chỉ sửa được một lần. Liên hệ trung tâm nếu cần đổi nữa.");
+            }
+            name = clean;
+            edits++;
+        }
+        jdbc.sql("UPDATE certificates SET holder_name = :name, name_edits = :edits, show_project = :show WHERE id = :id").param("name", name).param("edits", edits)
+                .param("show", showProject == null ? row.showProject() : showProject).param("id", id).update();
+        audit.record(AuditLog.ACTOR_STUDENT, studentId, centerId, "certificate.edit", "certificate", id.toString(), Map.of("nameChanged", edits != row.nameEdits()));
+        return view(load(id, studentId, centerId));
+    }
+
+    @Transactional(readOnly = true)
+    Row load(UUID id, UUID studentId, UUID centerId) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM certificates WHERE id = :id AND student_id = :student AND center_id = :center").param("id", id).param("student", studentId)
+                .param("center", centerId).query(this::row).optional().orElseThrow(CertificateService::notFound);
+    }
+
+    /** Dữ liệu để dựng PDF: chỉ chứng chỉ còn hiệu lực. */
+    @Transactional(readOnly = true)
+    CertificatePdf.Content pdfContent(UUID id, UUID studentId, UUID centerId) {
+        Row row = load(id, studentId, centerId);
+        if (row.revokedAt() != null) {
+            throw new ApiException(HttpStatus.CONFLICT, "CERTIFICATE_REVOKED", "Chứng chỉ này đã bị thu hồi.");
+        }
+        String center = centers.findById(row.centerId()).map(CenterLookup.CenterRef::name).orElse("");
+        return new CertificatePdf.Content(row.holderName(), row.courseTitle(), center, row.grade(), row.score(), row.issuedAt(), row.publicCode());
+    }
+
+    /** Tra mã ở trang xác thực công khai. Mã sai định dạng hay không có đều là cùng một 404. Hạn mức theo IP do controller kiểm. */
+    @Transactional(readOnly = true)
+    CertificateVerifyView verify(String code) {
+        Row row = jdbc.sql("SELECT " + COLUMNS + " FROM certificates WHERE public_code = :code").param("code", code).query(this::row).optional().orElseThrow(CertificateService::notFound);
+        String center = centers.findById(row.centerId()).map(CenterLookup.CenterRef::name).orElse("");
+        return new CertificateVerifyView(row.publicCode(), row.revokedAt() == null ? "VALID" : "REVOKED", row.holderName(), row.courseTitle(), center, row.grade(), row.issuedAt(), row.revokedAt(),
+                row.showProject() && row.revokedAt() == null);
+    }
+
+    @Transactional(readOnly = true)
+    PageResponse<CertificateAdminItem> list(UUID centerId, int page, int size) {
+        long total = jdbc.sql("SELECT count(*) FROM certificates WHERE center_id = :center").param("center", centerId).query(Long.class).single();
+        List<CertificateAdminItem> items = jdbc.sql("SELECT " + COLUMNS + " FROM certificates WHERE center_id = :center ORDER BY issued_at DESC, id LIMIT :size OFFSET :offset")
+                .param("center", centerId).param("size", size).param("offset", (long) page * size).query(this::row).list().stream()
+                .map(r -> new CertificateAdminItem(r.id(), r.publicCode(), r.holderName(), r.courseTitle(), r.grade(), r.score(), r.issuedAt(), r.revokedAt(), r.revokedReason())).toList();
+        return new PageResponse<>(items, page, size, total);
+    }
+
+    /**
+     * Thu hồi (trung tâm của chứng chỉ): trang xác thực hiện "đã thu hồi", PDF không tải được nữa. Thu hồi lặp là 409.
+     *
+     * @throws ApiException 404 {@code CERTIFICATE_NOT_FOUND} (của trung tâm khác hay không có), 400 {@code REASON_REQUIRED}, 409 {@code CERTIFICATE_REVOKED}
+     */
+    @Transactional
+    CertificateAdminItem revoke(UUID centerId, UUID staffId, UUID id, String reason) {
+        String text = reason == null ? "" : reason.strip();
+        if (text.length() < 3 || text.length() > 500) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "REASON_REQUIRED", "Ghi lý do thu hồi, từ 3 đến 500 ký tự.");
+        }
+        Row row = jdbc.sql("SELECT " + COLUMNS + " FROM certificates WHERE id = :id AND center_id = :center FOR UPDATE").param("id", id).param("center", centerId).query(this::row).optional()
+                .orElseThrow(CertificateService::notFound);
+        if (row.revokedAt() != null) {
+            throw new ApiException(HttpStatus.CONFLICT, "CERTIFICATE_REVOKED", "Chứng chỉ này đã bị thu hồi.");
+        }
+        jdbc.sql("UPDATE certificates SET revoked_at = now(), revoked_reason = :reason, revoked_by = :staff WHERE id = :id").param("reason", text).param("staff", staffId).param("id", id).update();
+        audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "certificate.revoke", "certificate", id.toString(), Map.of("code", row.publicCode(), "reason", text));
+        Row after = jdbc.sql("SELECT " + COLUMNS + " FROM certificates WHERE id = :id").param("id", id).query(this::row).single();
+        return new CertificateAdminItem(after.id(), after.publicCode(), after.holderName(), after.courseTitle(), after.grade(), after.score(), after.issuedAt(), after.revokedAt(), after.revokedReason());
+    }
+
+    private CertificateView view(Row row) {
+        // Trang xác thực luôn ở trang Moov (một địa chỉ duy nhất, kể cả khi trung tâm có tên miền riêng): web không tự suy từ host của em.
+        return new CertificateView(row.id(), row.publicCode(), urls.platform("/verify/" + row.publicCode()), row.holderName(), row.courseTitle(), row.grade(), row.score(), row.showProject(), row.nameEdits() < 1 && row.revokedAt() == null,
+                row.issuedAt(), row.revokedAt());
+    }
+
+    private Row row(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
+        OffsetDateTime revoked = rs.getObject("revoked_at", OffsetDateTime.class);
+        return new Row(rs.getObject("id", UUID.class), rs.getString("public_code"), rs.getObject("student_id", UUID.class), rs.getObject("center_id", UUID.class), rs.getObject("course_id", UUID.class),
+                rs.getString("course_title"), rs.getString("holder_name"), rs.getInt("name_edits"), rs.getString("grade"), rs.getInt("score"), rs.getBoolean("show_project"),
+                rs.getObject("issued_at", OffsetDateTime.class).toInstant(), revoked == null ? null : revoked.toInstant(), rs.getString("revoked_reason"));
+    }
+
+    private static String newCode() {
+        StringBuilder sb = new StringBuilder("MP");
+        for (int group = 0; group < 3; group++) {
+            sb.append('-');
+            for (int i = 0; i < 4; i++) {
+                sb.append(ALPHABET.charAt(RANDOM.nextInt(ALPHABET.length())));
+            }
+        }
+        return sb.toString();
+    }
+
+    private static ApiException notFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "CERTIFICATE_NOT_FOUND", "Không tìm thấy chứng chỉ.");
+    }
+}

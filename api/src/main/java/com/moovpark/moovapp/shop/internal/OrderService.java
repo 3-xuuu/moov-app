@@ -1,0 +1,788 @@
+package com.moovpark.moovapp.shop.internal;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.code.CodeIssuing;
+import com.moovpark.moovapp.credit.CreditQuery;
+import com.moovpark.moovapp.notification.EmailOutbox;
+import com.moovpark.moovapp.payment.CourseOrderSettlement;
+import com.moovpark.moovapp.payment.BankAccounts;
+import com.moovpark.moovapp.payment.CenterGateways;
+import com.moovpark.moovapp.payment.CoursePayments;
+import com.moovpark.moovapp.payment.VietQr;
+import com.moovpark.moovapp.platform.AuditLog;
+import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.shared.AppUrls;
+import com.moovpark.moovapp.shared.crypto.PiiCipher;
+import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.web.PageResponse;
+import com.moovpark.moovapp.shared.web.Paging;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+/**
+ * Đơn mua khoá (Nhóm 11, K1). Phụ huynh tạo đơn ở trang khoá của trung tâm; khi tiền về ({@link #settle}) hệ thống tạo MỘT mã
+ * kích hoạt qua {@link CodeIssuing} và gửi qua email.
+ *
+ * <p>Quy tắc về tiền và mã:</p>
+ * <ul>
+ *   <li>Mã chỉ được tạo ở MỘT chỗ: {@link #settle}, sau khi khoá dòng đơn. Khoá chống trùng của lô mã là id đơn
+ *       ({@code code_batches.request_id}), nên xác nhận hai lần (IPN gửi lặp, hai nhân viên cùng bấm) vẫn ra đúng một mã.</li>
+ *   <li>Giá, tên, thời hạn và danh sách khoá chụp vào đơn lúc tạo; sửa sản phẩm sau đó không đổi đơn.</li>
+ *   <li>Trước khi nhận tiền, hỏi trung tâm còn tạo được mã không (ACTIVE, không bị khoá, đủ credit nếu phải trừ):
+ *       không thu tiền của một đơn mà sau đó không ra được mã.</li>
+ *   <li>Email người mua mã hoá AES-GCM, tra bằng blind index; hiện cho nhân viên dạng che. Email vào hàng đợi thư cùng
+ *       transaction với việc đổi sang PAID.</li>
+ *   <li>EXPIRED tính lúc đọc từ {@code expires_at}, không có job. Đơn quá hạn vẫn xác nhận được: tiền đã về thì phải có mã.</li>
+ * </ul>
+ */
+@Service
+class OrderService implements CourseOrderSettlement {
+
+    /** Bảng chữ của mã đơn: bỏ chữ dễ nhầm (như mã kích hoạt). */
+    private static final String REF_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+    private static final int REF_LENGTH = 6;
+    private static final SecureRandom RANDOM = new SecureRandom();
+    /** Email ASCII đơn giản; địa chỉ đi vào header thư nên không nhận khoảng trắng hay ký tự điều khiển. */
+    private static final Pattern EMAIL = Pattern.compile("^[A-Za-z0-9._%+'-]{1,64}@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$");
+    private static final String EMAIL_CONTEXT = "course_orders.buyer_email";
+    private static final Set<String> PROVIDERS = Set.of("BANK_QR", "VNPAY", "PAYPAL", "STRIPE");
+    private static final Duration HOUR = Duration.ofHours(1);
+    private static final Duration DAY = Duration.ofDays(1);
+    private static final com.fasterxml.jackson.databind.ObjectReader COURSE_IDS = new ObjectMapper().readerForListOf(UUID.class);
+
+    record NewOrder(UUID productId, String email, String childName, String locale, String provider, boolean acceptTerms, UUID requestId) {
+    }
+
+    /**
+     * Thông tin chuyển khoản của đơn BANK_QR, chụp lúc tạo đơn. {@code content} là nội dung PHẢI gõ khi chuyển (mã đơn): người bán đối chiếu với sao kê
+     * bằng nó. {@code qrPayload} là chuỗi VietQR để vẽ mã QR ở máy khách; ứng dụng ngân hàng quét sẽ điền sẵn mọi thứ.
+     */
+    record ShopTransfer(String bankName, String accountNumber, String accountName, long amountVnd, String content, String qrPayload) {
+    }
+
+    /**
+     * @param accessToken token của trình duyệt đã tạo đơn, để xem lại trạng thái và mã ở trang cảm ơn; không có ở nơi nào khác
+     * @param paymentUrl  link sang cổng (VNPAY, PayPal) để khách trả tiền; null với chuyển khoản (BANK_QR) hay đơn không còn chờ trả
+     * @param paymentExpiresAt hạn của link sang cổng (ngắn hơn {@code expiresAt}: gửi lại cùng {@code requestId} để lấy link mới khi nó hết hạn); null với chuyển khoản
+     */
+    record ShopOrderCreated(UUID id, String ref, String status, String provider, String currency, long amountMinor, String productName, Instant expiresAt,
+                   String accessToken, String paymentUrl, Instant paymentExpiresAt, ShopTransfer transfer, boolean created) {
+    }
+
+    /** @param code mã kích hoạt, CHỈ khi đơn đã trả, token đúng và mã còn chưa kích hoạt; @param transfer chỉ đơn BANK_QR còn chờ trả */
+    record ShopPublicOrder(String ref, String status, String productName, int durationMonths, String provider, String currency, long amountMinor,
+                       Instant expiresAt, String code, ShopTransfer transfer, boolean upgrade, boolean trial) {
+    }
+
+    /** @param buyerEmail dạng che (ph***an@gmail.com), không bao giờ bản rõ */
+    record ShopOrderView(UUID id, String ref, String status, String provider, String currency, long amountMinor, String productName, int durationMonths,
+                     String buyerEmail, String childName, Instant createdAt, Instant expiresAt, Instant paidAt, boolean codeActivated, String transferAccount, boolean upgrade, boolean trial) {
+    }
+
+    private record Row(UUID id, UUID centerId, UUID productId, UUID requestId, String ref, String status, String provider, String currency,
+                       long amountMinor, String productName, int durationMonths, List<UUID> courseIds, byte[] emailEnc, String childName,
+                       String locale, String tokenHash, Instant expiresAt, Instant paidAt, UUID codeId, Instant createdAt,
+                       String transferBankName, String transferBankBin, String transferAccountNo, String transferAccountName, String kind, UUID studentId, String gatewayOwner) {
+
+        /** PENDING quá hạn thì hiện EXPIRED (AGENTS.md, quy tắc 9). */
+        String displayStatus(Instant now) {
+            return "PENDING".equals(status) && expiresAt.isBefore(now) ? "EXPIRED" : status;
+        }
+    }
+
+    private static final String COLUMNS = "id, center_id, product_id, request_id, ref, status, provider, currency, amount_minor, product_name,"
+            + " duration_months, course_ids, buyer_email_enc, child_name, locale, access_token_hash, expires_at, paid_at, code_id, created_at,"
+            + " transfer_bank_name, transfer_bank_bin, transfer_account_no, transfer_account_name, kind, student_id, gateway_owner";
+
+    private final JdbcClient jdbc;
+    private final TransactionTemplate tx;
+    private final ProductService products;
+    private final CenterLookup centers;
+    private final CodeIssuing codes;
+    private final CreditQuery credit;
+    private final EmailOutbox outbox;
+    private final PlatformSettings settings;
+    private final RateLimiter limiter;
+    private final PiiCipher cipher;
+    private final AuditLog audit;
+    private final AppUrls urls;
+    private final ObjectMapper json;
+    private final CoursePayments payments;
+    private final CenterGateways centerGateways;
+    private final BankAccounts bankAccounts;
+    private final UpgradeService upgrades;
+
+    OrderService(JdbcClient jdbc, TransactionTemplate tx, ProductService products, CenterLookup centers, CodeIssuing codes, CreditQuery credit,
+                 EmailOutbox outbox, PlatformSettings settings, RateLimiter limiter, PiiCipher cipher, AuditLog audit, AppUrls urls, ObjectMapper json,
+                 CoursePayments payments, CenterGateways centerGateways, BankAccounts bankAccounts, UpgradeService upgrades) {
+        this.upgrades = upgrades;
+        this.centerGateways = centerGateways;
+        this.payments = payments;
+        this.bankAccounts = bankAccounts;
+        this.jdbc = jdbc;
+        this.tx = tx;
+        this.products = products;
+        this.centers = centers;
+        this.codes = codes;
+        this.credit = credit;
+        this.outbox = outbox;
+        this.settings = settings;
+        this.limiter = limiter;
+        this.cipher = cipher;
+        this.audit = audit;
+        this.urls = urls;
+        this.json = json;
+    }
+
+    // ── Phụ huynh ─────────────────────────────────────────────────────────────
+
+    /**
+     * Tạo đơn. Gửi lặp cùng {@code requestId} trả đơn cũ (cùng token), không tạo đơn thứ hai.
+     *
+     * @throws ApiException 404 {@code CENTER_NOT_FOUND}, {@code PRODUCT_NOT_FOUND}; 400 {@code TERMS_REQUIRED}, {@code INVALID_EMAIL},
+     *                      {@code PROVIDER_NOT_AVAILABLE}; 409 {@code SHOP_UNAVAILABLE} (trung tâm không tạo được mã), {@code IDEMPOTENCY_KEY_REUSED};
+     *                      429 {@code RATE_LIMITED}
+     */
+    ShopOrderCreated create(String centerSlug, NewOrder request, String clientIp) {
+        return place(centerSlug, request, clientIp, null);
+    }
+
+    /**
+     * Đơn nâng cấp lên Combo của một em (K4a): giá là giá Combo trừ số tiền đã trả cho các gói lẻ còn hạn của em (xem {@link UpgradeService}). Chỉ trả bằng VND
+     * (chuyển khoản hoặc VNPAY). Trả xong thì mã Combo được tạo và kích hoạt luôn cho em.
+     *
+     * @throws ApiException 409 {@code UPGRADE_NOT_AVAILABLE} (Combo này không phải nâng cấp của em), {@code UPGRADE_CHANGED} (khoản trừ đã bị đơn khác giữ)
+     */
+    ShopOrderCreated createUpgrade(String centerSlug, UUID studentId, NewOrder request, String clientIp) {
+        return place(centerSlug, request, clientIp, studentId);
+    }
+
+    /**
+     * Đăng ký học thử miễn phí (K4b): không thanh toán, đơn được chốt ngay trong cùng transaction (tạo mã và gửi email như một đơn đã trả). Mỗi email một lần cho
+     * mỗi sản phẩm học thử (chỉ mục duy nhất), và hạn mức theo IP chặt hơn đơn mua. Trung tâm trả credit cho mã như mọi mã bán ra (trừ trung tâm bán lẻ của Moov).
+     *
+     * @throws ApiException 404 {@code PRODUCT_NOT_FOUND}; 400 {@code TERMS_REQUIRED}, {@code INVALID_EMAIL}, {@code NOT_A_TRIAL}; 409 {@code TRIAL_ALREADY_USED},
+     *                      {@code SHOP_UNAVAILABLE}; 429
+     */
+    ShopOrderCreated createTrial(String centerSlug, NewOrder request, String clientIp) {
+        CenterLookup.CenterRef center = centers.findBySlug(centerSlug)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm."));
+        if (!request.acceptTerms()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "TERMS_REQUIRED", "Bạn cần đồng ý Điều khoản và chính sách bảo mật.");
+        }
+        String email = normalizeEmail(request.email());
+        Optional<Row> existing = findByRequest(center.id(), request.requestId());
+        if (existing.isPresent()) {
+            return replayTrial(existing.get(), request, email);
+        }
+        limiter.check(RateLimiter.key("shop-trial:ip", clientIp), settings.getInt("shop.trials_per_day_per_ip"), DAY);
+        limiter.check(RateLimiter.key("shop-order:email", email), settings.getInt("shop.orders_per_day_per_email"), DAY);
+        ProductService.ShopProductView product = products.findActive(center.id(), request.productId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PRODUCT_NOT_FOUND", "Không tìm thấy sản phẩm."));
+        if (!"TRIAL".equals(product.kind())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "NOT_A_TRIAL", "Sản phẩm này không phải học thử.");
+        }
+        requireCanIssue(center, product);
+        UUID id = UUID.randomUUID();
+        String token = token(id);
+        String childName = request.childName() == null || request.childName().isBlank() ? null : request.childName().trim();
+        List<UUID> courseIds = product.courses().stream().map(ProductService.ShopCourseRef::id).toList();
+        Instant expiresAt = Instant.now().plus(Duration.ofHours(settings.getInt("shop.pending_order_hours")));
+        for (int attempt = 0; ; attempt++) {
+            String ref = newRef();
+            try {
+                tx.executeWithoutResult(status -> {
+                    jdbc.sql("""
+                                INSERT INTO course_orders (id, center_id, product_id, request_id, ref, provider, currency, amount_minor, product_name,
+                                                           duration_months, course_ids, buyer_email_enc, buyer_email_bi, child_name, locale,
+                                                           access_token_hash, terms_accepted_at, expires_at, kind, ai_buddy_included, ai_buddy_daily_cap)
+                                VALUES (:id, :center, :product, :request, :ref, 'FREE', 'VND', 0, :name, :months, CAST(:courses AS jsonb),
+                                        :emailEnc, :emailBi, :child, :locale, :tokenHash, now(), :expires, 'TRIAL', :buddy, :buddyCap)""")
+                            .param("id", id).param("center", center.id()).param("product", product.id()).param("request", request.requestId()).param("ref", ref)
+                            .param("name", product.name()).param("months", product.durationMonths()).param("courses", courseIdsJson(courseIds))
+                            .param("emailEnc", cipher.encrypt(EMAIL_CONTEXT, email)).param("emailBi", cipher.blindIndex(EMAIL_CONTEXT, email))
+                            .param("child", childName).param("locale", locale(request.locale())).param("tokenHash", sha256(token))
+                            .param("expires", OffsetDateTime.ofInstant(expiresAt, java.time.ZoneOffset.UTC))
+                            .param("buddy", product.aiBuddyIncluded()).param("buddyCap", product.aiBuddyIncluded() ? product.aiBuddyDailyCap() : null)
+                            .update();
+                    Row row = jdbc.sql("SELECT " + COLUMNS + " FROM course_orders WHERE id = :id FOR UPDATE").param("id", id).query(OrderService::mapRow).single();
+                    issue(row, null, true);
+                });
+                return new ShopOrderCreated(id, ref, "PAID", "FREE", "VND", 0L, product.name(), expiresAt, token, null, null, null, true);
+            } catch (DuplicateKeyException e) {
+                Optional<Row> winner = findByRequest(center.id(), request.requestId());
+                if (winner.isPresent()) {
+                    return replayTrial(winner.get(), request, email);
+                }
+                if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM course_orders WHERE center_id = :center AND product_id = :product AND kind = 'TRIAL' AND status <> 'CANCELLED' AND buyer_email_bi = :bi)")
+                        .param("center", center.id()).param("product", product.id()).param("bi", cipher.blindIndex(EMAIL_CONTEXT, email)).query(Boolean.class).single()) {
+                    throw new ApiException(HttpStatus.CONFLICT, "TRIAL_ALREADY_USED", "Email này đã học thử khoá này rồi. Hãy xem email đã nhận mã.");
+                }
+                if (attempt >= 5) {
+                    throw e;
+                }
+            }
+        }
+    }
+
+    private ShopOrderCreated replayTrial(Row existing, NewOrder request, String email) {
+        if (!existing.productId().equals(request.productId()) || !"TRIAL".equals(existing.kind()) || !sameBuyer(existing, email)) {
+            throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "requestId này đã được dùng cho một đơn khác.");
+        }
+        return new ShopOrderCreated(existing.id(), existing.ref(), existing.displayStatus(Instant.now()), "FREE", "VND", 0L, existing.productName(), existing.expiresAt(),
+                token(existing.id()), null, null, null, false);
+    }
+
+    private ShopOrderCreated place(String centerSlug, NewOrder request, String clientIp, UUID upgradeStudent) {
+        CenterLookup.CenterRef center = centers.findBySlug(centerSlug)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm."));
+        if (!request.acceptTerms()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "TERMS_REQUIRED", "Bạn cần đồng ý Điều khoản và chính sách không hoàn tiền.");
+        }
+        String email = normalizeEmail(request.email());
+        if (!PROVIDERS.contains(request.provider())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "PROVIDER_NOT_AVAILABLE", "Cách thanh toán này chưa dùng được.");
+        }
+        // Gửi lặp (mạng lỗi, bấm đúp) không tốn hạn mức và không đòi sản phẩm còn bán: trả đơn đã tạo.
+        Optional<Row> existing = findByRequest(center.id(), request.requestId());
+        if (existing.isPresent()) {
+            return replay(existing.get(), request, email, clientIp);
+        }
+        limiter.check(RateLimiter.key("shop-order:ip", clientIp), settings.getInt("shop.orders_per_hour_per_ip"), HOUR);
+        limiter.check(RateLimiter.key("shop-order:email", email), settings.getInt("shop.orders_per_day_per_email"), DAY);
+
+        ProductService.ShopProductView product = products.findActive(center.id(), request.productId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PRODUCT_NOT_FOUND", "Không tìm thấy sản phẩm."));
+        if ("TRIAL".equals(product.kind())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "PRODUCT_IS_TRIAL", "Sản phẩm học thử không mua được: hãy đăng ký học thử.");
+        }
+        requireCanIssue(center, product);
+        String provider = request.provider();
+        String gatewayOwner = requireProvider(center, product, provider);
+        UpgradeService.Option option = null;
+        List<UUID> credited = List.of();
+        if (upgradeStudent != null) {
+            // Giá nâng cấp tính bằng VND: không trả được bằng cổng USD (PayPal, Stripe).
+            if (usd(provider)) {
+                throw providerUnavailable();
+            }
+            option = upgrades.options(center.id(), upgradeStudent).stream().filter(o -> o.productId().equals(product.id())).findFirst()
+                    .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "UPGRADE_NOT_AVAILABLE", "Combo này không phải là nâng cấp của bé."));
+            credited = upgrades.credit(center.id(), upgradeStudent).credited();
+        }
+        final List<UUID> creditedFinal = credited;
+        final UpgradeService.Option optionFinal = option;
+        boolean gateway = !"BANK_QR".equals(provider);
+        // Chuyển khoản: chụp tài khoản nhận tiền lúc này (đổi tài khoản sau đó không đổi nơi nhận của đơn đang chờ). requireProvider đã bảo đảm có.
+        BankAccounts.Account bank = gateway ? null : bankAccounts.active(center.id()).orElseThrow(OrderService::providerUnavailable);
+        String currency = usd(provider) ? "USD" : "VND";
+        // VND x 100 như đơn nạp credit; USD theo cent. Giá chụp theo cổng khách chọn lúc tạo đơn.
+        long amountMinor = option != null ? option.payableVnd() * 100 : usd(provider) ? product.priceUsdCents() : product.priceVnd() * 100;
+
+        UUID id = UUID.randomUUID();
+        String token = token(id);
+        String childName = request.childName() == null || request.childName().isBlank() ? null : request.childName().trim();
+        List<UUID> courseIds = product.courses().stream().map(ProductService.ShopCourseRef::id).toList();
+        Instant expiresAt = Instant.now().plus(Duration.ofHours(settings.getInt("shop.pending_order_hours")));
+        for (int attempt = 0; ; attempt++) {
+            String ref = newRef();
+            try {
+                tx.executeWithoutResult(status -> {
+                    if (upgradeStudent != null) {
+                        // Hai lượt nâng cấp của một em đi lần lượt, và khoản trừ phải còn tự do: không có hai đơn cùng trừ một gói lẻ.
+                        jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))").param("key", "shop-upgrade:" + center.id() + ":" + upgradeStudent)
+                                .query(Object.class).single();
+                        if (upgrades.reserved(center.id(), creditedFinal) > 0) {
+                            throw new ApiException(HttpStatus.CONFLICT, "UPGRADE_CHANGED", "Khoản trừ của bé đã được dùng cho một đơn nâng cấp khác.");
+                        }
+                    }
+                    jdbc.sql("""
+                                INSERT INTO course_orders (id, center_id, product_id, request_id, ref, provider, currency, amount_minor, product_name,
+                                                           duration_months, course_ids, buyer_email_enc, buyer_email_bi, child_name, locale,
+                                                           access_token_hash, terms_accepted_at, expires_at,
+                                                           transfer_bank_name, transfer_bank_bin, transfer_account_no, transfer_account_name,
+                                                           kind, student_id, credit_minor, credited_order_ids, gateway_owner, ai_buddy_included, ai_buddy_daily_cap)
+                                VALUES (:id, :center, :product, :request, :ref, :provider, :currency, :amount, :name, :months, CAST(:courses AS jsonb),
+                                        :emailEnc, :emailBi, :child, :locale, :tokenHash, now(), :expires,
+                                        :bankName, :bankBin, :accountNo, :accountName,
+                                        :kind, :student, :creditMinor, CAST(:credited AS jsonb), :gatewayOwner, :buddy, :buddyCap)""")
+                        .param("id", id).param("center", center.id()).param("product", product.id()).param("request", request.requestId())
+                        .param("ref", ref).param("provider", provider).param("currency", currency)
+                        .param("amount", amountMinor).param("name", product.name()).param("months", product.durationMonths())
+                        .param("courses", courseIdsJson(courseIds))
+                        .param("emailEnc", cipher.encrypt(EMAIL_CONTEXT, email)).param("emailBi", cipher.blindIndex(EMAIL_CONTEXT, email))
+                        .param("child", childName).param("locale", locale(request.locale())).param("tokenHash", sha256(token))
+                        .param("expires", OffsetDateTime.ofInstant(expiresAt, java.time.ZoneOffset.UTC))
+                        .param("bankName", bank == null ? null : bank.bankName()).param("bankBin", bank == null ? null : bank.bin())
+                        .param("accountNo", bank == null ? null : bank.accountNumber()).param("accountName", bank == null ? null : bank.accountName())
+                        .param("kind", upgradeStudent == null ? "NEW" : "UPGRADE").param("student", upgradeStudent)
+                        .param("creditMinor", optionFinal == null ? 0L : optionFinal.creditVnd() * 100)
+                        .param("credited", optionFinal == null ? "[]" : upgrades.creditedJson(creditedFinal))
+                        .param("gatewayOwner", gateway ? gatewayOwner : null)
+                        .param("buddy", product.aiBuddyIncluded()).param("buddyCap", product.aiBuddyIncluded() ? product.aiBuddyDailyCap() : null)
+                        .update();
+                    if (gateway) {
+                        // Đơn cổng tạo cùng transaction với đơn mua: không có đơn mua cổng mà thiếu đơn cổng (hay ngược lại).
+                        registerGateway(gatewayOwner, new CoursePayments.Registration(center.id(), id, provider, currency, amountMinor));
+                    }
+                });
+                // Link sang cổng dựng NGOÀI transaction (PayPal là HTTP ra ngoài). Lỗi PayPal thì đơn còn PENDING: khách gửi lại cùng requestId để lấy link.
+                String paymentUrl = gateway ? checkoutUrl(gatewayOwner, id, "Moov App course " + ref, locale(request.locale()), clientIp).orElse(null) : null;
+                return new ShopOrderCreated(id, ref, "PENDING", provider, currency, amountMinor, product.name(), expiresAt, token, paymentUrl, gateway ? gatewayExpiresAt(gatewayOwner, id).orElse(null) : null,
+                        bank == null ? null : transfer(ref, amountMinor, bank.bankName(), bank.bin(), bank.accountNumber(), bank.accountName()), true);
+            } catch (DuplicateKeyException e) {
+                // Trùng (center, request_id): hai lượt song song, trả đơn của lượt thắng. Trùng (center, ref): sinh mã khác, thử lại.
+                Optional<Row> winner = findByRequest(center.id(), request.requestId());
+                if (winner.isPresent()) {
+                    return replay(winner.get(), request, email, clientIp);
+                }
+                if (attempt >= 5) {
+                    throw e;
+                }
+            }
+        }
+    }
+
+    /** Trạng thái đơn cho trình duyệt đã tạo đơn. Token sai, đơn của trung tâm khác hay không có đều là cùng một 404. */
+    ShopPublicOrder publicView(String centerSlug, UUID orderId, String token) {
+        CenterLookup.CenterRef center = centers.findBySlug(centerSlug).orElseThrow(OrderService::notFound);
+        Row row = findRow(center.id(), orderId).orElseThrow(OrderService::notFound);
+        if (token == null || !MessageDigest.isEqual(sha256(token).getBytes(StandardCharsets.UTF_8), row.tokenHash().getBytes(StandardCharsets.UTF_8))) {
+            throw notFound();
+        }
+        String code = "PAID".equals(row.status()) && row.codeId() != null ? codes.availableCode(center.id(), row.codeId()).orElse(null) : null;
+        return new ShopPublicOrder(row.ref(), row.displayStatus(Instant.now()), row.productName(), row.durationMonths(), row.provider(), row.currency(),
+                row.amountMinor(), row.expiresAt(), code, pendingTransfer(row), "UPGRADE".equals(row.kind()), "TRIAL".equals(row.kind()));
+    }
+
+    // ── Trung tâm ─────────────────────────────────────────────────────────────
+
+    /** @param status lọc theo trạng thái hiển thị (PENDING, PAID, EXPIRED, CANCELLED); null là tất cả; @param query mã đơn hay một phần của nó */
+    PageResponse<ShopOrderView> list(UUID centerId, String status, String query, Paging paging) {
+        String q = query == null ? "" : query.trim().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "");
+        String filter = status == null ? "" : status;
+        String where = " WHERE center_id = :center AND (:q = '' OR ref LIKE '%' || :q || '%') AND (CASE"
+                + " WHEN status = 'PENDING' AND expires_at < now() THEN 'EXPIRED' ELSE status END = :status OR :status = '')";
+        long total = jdbc.sql("SELECT count(*) FROM course_orders" + where)
+                .param("center", centerId).param("q", q).param("status", filter).query(Long.class).single();
+        List<Row> rows = jdbc.sql("SELECT " + COLUMNS + " FROM course_orders" + where + " ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset")
+                .param("center", centerId).param("q", q).param("status", filter).param("limit", paging.size()).param("offset", paging.offset())
+                .query(OrderService::mapRow).list();
+        return new PageResponse<>(views(rows), paging.page(), paging.size(), total);
+    }
+
+    ShopOrderView get(UUID centerId, UUID orderId) {
+        return views(List.of(findRow(centerId, orderId).orElseThrow(OrderService::notFound))).getFirst();
+    }
+
+    /**
+     * Người bán xác nhận đã nhận tiền (chuyển khoản VietQR) và hệ thống phát mã. Xác nhận lại đơn đã trả thì không làm gì và không
+     * tạo mã thứ hai.
+     *
+     * @throws ApiException 404 {@code ORDER_NOT_FOUND}; 409 {@code ORDER_CANCELLED}, {@code CENTER_NOT_ACTIVE}, {@code CODE_ISSUING_BLOCKED},
+     *                      {@code CREDIT_INSUFFICIENT}
+     */
+    ShopOrderView settle(UUID centerId, UUID orderId, UUID confirmedByStaffId) {
+        tx.executeWithoutResult(status -> doSettle(centerId, orderId, confirmedByStaffId));
+        return get(centerId, orderId);
+    }
+
+    /**
+     * Cổng báo đơn đã trả ({@link CourseOrderSettlement}), chạy trong transaction chốt đơn cổng. Tiền đã thu là sự thật: đơn mua đã
+     * bị huỷ hay quá hạn vẫn phát mã (không để IPN lỗi mãi). Thiếu credit hay trung tâm bị khoá làm ném lỗi: đơn cổng còn PENDING
+     * và cổng gọi lại sau.
+     */
+    @Override
+    public void markPaid(UUID courseOrderId, UUID centerId, String currency, long amountMinor, String source) {
+        Row row = jdbc.sql("SELECT " + COLUMNS + " FROM course_orders WHERE id = :id FOR UPDATE")
+                .param("id", courseOrderId).query(OrderService::mapRow).optional().orElseThrow(OrderService::notFound);
+        if (!row.centerId().equals(centerId) || !row.currency().equals(currency) || row.amountMinor() != amountMinor) {
+            // Đơn cổng không khớp đơn mua (trung tâm, tiền tệ hay số tiền): không phát mã. Chỉ xảy ra khi người gọi CoursePayments.register truyền sai.
+            throw new IllegalStateException("Đơn cổng không khớp đơn mua " + courseOrderId);
+        }
+        issue(row, null, true);
+    }
+
+    @Override
+    public java.util.Optional<BankTransferOrder> findBankTransfer(UUID centerId, String ref) {
+        return jdbc.sql("SELECT id, status, currency, amount_minor, transfer_account_no FROM course_orders WHERE center_id = :center AND ref = :ref AND provider = 'BANK_QR' AND kind IN ('NEW', 'UPGRADE') FOR UPDATE")
+                .param("center", centerId).param("ref", ref)
+                .query((rs, i) -> new BankTransferOrder(rs.getObject("id", UUID.class), rs.getString("status"), rs.getString("currency"), rs.getLong("amount_minor"), rs.getString("transfer_account_no")))
+                .optional();
+    }
+
+    private void doSettle(UUID centerId, UUID orderId, UUID confirmedBy) {
+        Row row = jdbc.sql("SELECT " + COLUMNS + " FROM course_orders WHERE id = :id AND center_id = :center FOR UPDATE")
+                .param("id", orderId).param("center", centerId).query(OrderService::mapRow).optional().orElseThrow(OrderService::notFound);
+        if (!"BANK_QR".equals(row.provider())) {
+            // Đơn qua VNPAY hay PayPal chỉ được chốt bởi cổng (IPN, đối soát), không bằng tay: bấm tay là phát mã không có tiền.
+            throw new ApiException(HttpStatus.CONFLICT, "ORDER_PAID_BY_GATEWAY", "Đơn này thanh toán qua cổng, hệ thống tự xác nhận khi cổng báo đã trả.");
+        }
+        issue(row, confirmedBy, false);
+    }
+
+    /** Đơn đã khoá FOR UPDATE. @param fromGateway tiền đã về qua cổng: bỏ qua việc đơn đã huỷ */
+    private void issue(Row row, UUID confirmedBy, boolean fromGateway) {
+        UUID centerId = row.centerId();
+        UUID orderId = row.id();
+        if ("PAID".equals(row.status())) {
+            return;
+        }
+        if ("CANCELLED".equals(row.status()) && !fromGateway) {
+            throw new ApiException(HttpStatus.CONFLICT, "ORDER_CANCELLED", "Đơn này đã bị huỷ.");
+        }
+        CenterLookup.CenterRef center = centers.findById(centerId).orElseThrow(OrderService::centerGone);
+        boolean exempt = centers.shopCreditExempt(centerId);
+        // Cờ AI Buddy do đơn CHỤP lúc tạo (K4c): sửa sản phẩm sau đó không đổi thứ người mua đã trả tiền.
+        record Buddy(boolean included, Integer cap) {
+        }
+        Buddy buddy = jdbc.sql("SELECT ai_buddy_included, ai_buddy_daily_cap FROM course_orders WHERE id = :id").param("id", row.id())
+                .query((rs, i) -> new Buddy(rs.getBoolean(1), (Integer) rs.getObject(2))).single();
+        CodeIssuing.Request codeRequest = new CodeIssuing.Request(centerId, row.courseIds(), row.durationMonths(), row.id(),
+                "Đơn " + row.ref(), "shop-order:" + row.id(), !exempt, buddy.included(), buddy.cap());
+        boolean upgrade = "UPGRADE".equals(row.kind());
+        // Nâng cấp: mã tạo ra được kích hoạt luôn cho em (không cần phụ huynh nhập mã), nên không gửi email mã.
+        CodeIssuing.Issued issued = upgrade ? codes.issueAndActivate(codeRequest, row.studentId()) : codes.issueOne(codeRequest);
+        jdbc.sql("""
+                        UPDATE course_orders SET status = 'PAID', paid_at = now(), confirmed_by = :by, batch_id = :batch, code_id = :code, updated_at = now()
+                         WHERE id = :id AND status IN ('PENDING', 'CANCELLED')""")
+                .param("by", confirmedBy).param("batch", issued.batchId()).param("code", issued.codeId()).param("id", row.id()).update();
+        if (!upgrade) {
+            sendCode(center, row, issued.code());
+        }
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("ref", row.ref());
+        payload.put("amountMinor", row.amountMinor());
+        payload.put("provider", row.provider());
+        payload.put("creditFree", exempt);
+        audit.record(confirmedBy == null ? AuditLog.ACTOR_SYSTEM : AuditLog.ACTOR_STAFF, confirmedBy, centerId, "shop.order_paid", "course_order", row.id().toString(), payload);
+    }
+
+    /** Huỷ đơn chưa trả (người bán). Đơn đã trả không huỷ được ở đây: huỷ mã là việc ở màn mã kích hoạt. Gọi lặp không sao. */
+    ShopOrderView cancel(UUID centerId, UUID orderId, UUID staffId) {
+        tx.executeWithoutResult(status -> {
+            Row row = jdbc.sql("SELECT " + COLUMNS + " FROM course_orders WHERE id = :id AND center_id = :center FOR UPDATE")
+                    .param("id", orderId).param("center", centerId).query(OrderService::mapRow).optional().orElseThrow(OrderService::notFound);
+            if ("PAID".equals(row.status())) {
+                throw new ApiException(HttpStatus.CONFLICT, "ORDER_ALREADY_PAID", "Đơn đã trả tiền, không huỷ được ở đây.");
+            }
+            if ("CANCELLED".equals(row.status())) {
+                return;
+            }
+            jdbc.sql("UPDATE course_orders SET status = 'CANCELLED', updated_at = now() WHERE id = :id").param("id", row.id()).update();
+            audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "shop.order_cancel", "course_order", row.id().toString(), Map.of("ref", row.ref()));
+        });
+        return get(centerId, orderId);
+    }
+
+    /**
+     * Gửi lại email mã cho đơn đã trả mà mã còn chưa kích hoạt. Tối đa 3 lần mỗi giờ mỗi đơn: nút này không thành đường gửi thư rác.
+     *
+     * @throws ApiException 409 {@code ORDER_NOT_PAID}, {@code CODE_NOT_SENDABLE}; 429 {@code RATE_LIMITED}
+     */
+    void resend(UUID centerId, UUID orderId, UUID staffId) {
+        tx.executeWithoutResult(status -> {
+            Row row = jdbc.sql("SELECT " + COLUMNS + " FROM course_orders WHERE id = :id AND center_id = :center FOR UPDATE")
+                    .param("id", orderId).param("center", centerId).query(OrderService::mapRow).optional().orElseThrow(OrderService::notFound);
+            if (!"PAID".equals(row.status()) || row.codeId() == null) {
+                throw new ApiException(HttpStatus.CONFLICT, "ORDER_NOT_PAID", "Đơn chưa trả tiền nên chưa có mã.");
+            }
+            String code = codes.availableCode(centerId, row.codeId())
+                    .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "CODE_NOT_SENDABLE", "Mã đã kích hoạt, đã huỷ hoặc đã hết hạn nên không gửi lại được."));
+            limiter.check(RateLimiter.key("shop-resend:order", row.id().toString()), settings.getInt("shop.resends_per_hour_per_order"), HOUR);
+            CenterLookup.CenterRef center = centers.findById(centerId).orElseThrow(OrderService::centerGone);
+            sendCode(center, row, code);
+            audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "shop.order_resend", "course_order", row.id().toString(), Map.of("ref", row.ref()));
+        });
+    }
+
+    // ── Nội bộ ────────────────────────────────────────────────────────────────
+
+    /** Email mã gửi qua mẫu {@code activation-code} có sẵn (B7): cùng nội dung và cùng cách giấu mã trong hàng đợi. */
+    private void sendCode(CenterLookup.CenterRef center, Row row, String displayCode) {
+        String email = cipher.decrypt(EMAIL_CONTEXT, row.emailEnc());
+        outbox.enqueue(email, EmailOutbox.CODE_TEMPLATE, row.locale(), EmailOutbox.branded(Map.of(
+                "centerName", center.name(),
+                "code", displayCode,
+                "activateUrl", urls.student(center.slug(), "/activate")), centers.hidesMoovBadge(center.id())));
+    }
+
+    /** Trung tâm phải tạo được mã khi tiền về: ACTIVE, không bị khoá tạo mã, đủ credit nếu mã này phải trừ credit. */
+    private void requireCanIssue(CenterLookup.CenterRef center, ProductService.ShopProductView product) {
+        if (!center.active()) {
+            throw unavailable();
+        }
+        List<UUID> courseIds = product.courses().stream().map(ProductService.ShopCourseRef::id).toList();
+        // Khoá đã lưu trữ hay gỡ khỏi trung tâm thì không ra được mã: từ chối đơn (cả trung tâm miễn credit), không báo "không tìm thấy khoá".
+        int cost;
+        try {
+            cost = codes.creditCost(center.id(), courseIds, product.durationMonths());
+        } catch (ApiException e) {
+            throw "COURSE_NOT_FOUND".equals(e.code()) ? unavailable() : e;
+        }
+        CreditQuery.Issuing issuing = credit.issuing(center.id()).orElseThrow(OrderService::unavailable);
+        // Cờ khoá tạo mã chặn cả mã 0 credit (LedgerService.chargeCodeIssue), nên trung tâm miễn credit cũng phải qua bước này.
+        boolean exempt = centers.shopCreditExempt(center.id());
+        if (issuing.blocked() || (!exempt && issuing.balance() < cost)) {
+            throw unavailable();
+        }
+    }
+
+    private ShopOrderCreated replay(Row existing, NewOrder request, String email, String clientIp) {
+        if (!existing.productId().equals(request.productId()) || !existing.provider().equals(request.provider()) || !sameBuyer(existing, email)) {
+            throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "requestId này đã được dùng cho một đơn khác.");
+        }
+        String paymentUrl = null;
+        Instant paymentExpiresAt = null;
+        if (!"BANK_QR".equals(existing.provider()) && "PENDING".equals(existing.status()) && existing.expiresAt().isAfter(Instant.now())) {
+            // Đơn cổng sống 15 phút, đơn mua sống lâu hơn: link hết hạn thì cấp đơn cổng mới (đơn cũ đóng, trả muộn vào nó vẫn được chốt).
+            // Đơn đi đúng đường đã chọn lúc tạo (cổng Moov hay cổng riêng), dù sau đó trung tâm đổi cờ miễn credit.
+            String owner = existing.gatewayOwner();
+            registerGateway(owner, new CoursePayments.Registration(existing.centerId(), existing.id(), existing.provider(), existing.currency(), existing.amountMinor()));
+            paymentUrl = checkoutUrl(owner, existing.id(), "Moov App course " + existing.ref(), locale(request.locale()), clientIp).orElse(null);
+            paymentExpiresAt = gatewayExpiresAt(owner, existing.id()).orElse(null);
+        }
+        return new ShopOrderCreated(existing.id(), existing.ref(), existing.displayStatus(Instant.now()), existing.provider(), existing.currency(),
+                existing.amountMinor(), existing.productName(), existing.expiresAt(), token(existing.id()), paymentUrl, paymentExpiresAt,
+                pendingTransfer(existing), false);
+    }
+
+    /**
+     * Gửi lặp chỉ hợp lệ khi cùng người mua: email khác mà vẫn trả đơn cũ thì mã vào email cũ trong khi phụ huynh tin là vào email mới.
+     * Email đã chuẩn hoá ({@link #normalizeEmail}) ở cả hai phía.
+     */
+    private boolean sameBuyer(Row existing, String email) {
+        return cipher.decrypt(EMAIL_CONTEXT, existing.emailEnc()).equals(email);
+    }
+
+    /**
+     * Cách thanh toán của đơn: BANK_QR cần tài khoản nhận tiền. Cổng (VNPAY, PayPal, Stripe) có hai chủ: trung tâm bán lẻ của Moov ({@code shop_credit_exempt}) dùng cổng
+     * CỦA MOOV (tiền về tài khoản Moov; không có Stripe); trung tâm khác dùng cổng RIÊNG của họ (K10; tiền về thẳng tài khoản của họ), và chỉ cách họ ĐÃ KẾT NỐI đủ.
+     * PayPal và Stripe tính bằng USD nên cần giá USD của sản phẩm.
+     *
+     * @return {@code null} với BANK_QR, {@code MOOV} hay {@code CENTER} với cổng (chụp vào {@code course_orders.gateway_owner})
+     */
+    private String requireProvider(CenterLookup.CenterRef center, ProductService.ShopProductView product, String provider) {
+        if ("BANK_QR".equals(provider)) {
+            // Chưa đặt tài khoản nhận tiền thì không nhận đơn chuyển khoản (người mua không có nơi để chuyển).
+            if (bankAccounts.active(center.id()).isEmpty()) {
+                throw providerUnavailable();
+            }
+            return null;
+        }
+        if (usd(provider) && product.priceUsdCents() == null) {
+            throw providerUnavailable();
+        }
+        if (centers.shopCreditExempt(center.id())) {
+            if (!"STRIPE".equals(provider) && payments.available(provider)) {
+                return "MOOV";
+            }
+            throw providerUnavailable();
+        }
+        if (centerGateways.connected(center.id()).contains(provider)) {
+            return "CENTER";
+        }
+        throw providerUnavailable();
+    }
+
+    private static boolean usd(String provider) {
+        return "PAYPAL".equals(provider) || "STRIPE".equals(provider);
+    }
+
+    private void registerGateway(String owner, CoursePayments.Registration registration) {
+        if ("CENTER".equals(owner)) {
+            centerGateways.register(registration);
+        } else {
+            payments.register(registration);
+        }
+    }
+
+    private Optional<String> checkoutUrl(String owner, UUID orderId, String description, String locale, String clientIp) {
+        return "CENTER".equals(owner) ? centerGateways.checkoutUrl(orderId, description, locale, clientIp) : payments.checkoutUrl(orderId, description, locale, clientIp);
+    }
+
+    private Optional<Instant> gatewayExpiresAt(String owner, UUID orderId) {
+        return "CENTER".equals(owner) ? centerGateways.expiresAt(orderId) : payments.expiresAt(orderId);
+    }
+
+    private Optional<Row> findByRequest(UUID centerId, UUID requestId) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM course_orders WHERE center_id = :center AND request_id = :request")
+                .param("center", centerId).param("request", requestId).query(OrderService::mapRow).optional();
+    }
+
+    private Optional<Row> findRow(UUID centerId, UUID orderId) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM course_orders WHERE id = :id AND center_id = :center")
+                .param("id", orderId).param("center", centerId).query(OrderService::mapRow).optional();
+    }
+
+    private List<ShopOrderView> views(List<Row> rows) {
+        Instant now = Instant.now();
+        // Một câu SELECT cho cả trang: mã nào đã hết "còn dùng được" (kích hoạt, huỷ, hết hạn).
+        Map<UUID, UUID> codeOwners = new java.util.HashMap<>();
+        rows.stream().filter(r -> r.codeId() != null).forEach(r -> codeOwners.put(r.codeId(), r.centerId()));
+        Set<UUID> unavailable = codeOwners.isEmpty() ? Set.of() : codes.unavailable(rows.getFirst().centerId(), codeOwners.keySet());
+        return rows.stream().map(r -> new ShopOrderView(r.id(), r.ref(), r.displayStatus(now), r.provider(), r.currency(), r.amountMinor(), r.productName(),
+                r.durationMonths(), maskEmail(cipher.decrypt(EMAIL_CONTEXT, r.emailEnc())), r.childName(), r.createdAt(), r.expiresAt(), r.paidAt(),
+                r.codeId() != null && unavailable.contains(r.codeId()), transferAccountLabel(r), "UPGRADE".equals(r.kind()), "TRIAL".equals(r.kind()))).toList();
+    }
+
+    /** Tài khoản nhận tiền đã chụp vào đơn chuyển khoản (ngân hàng và 4 số cuối): chủ trung tâm thấy đơn đang chờ trỏ tới tài khoản nào sau khi đổi tài khoản. */
+    private static String transferAccountLabel(Row r) {
+        String no = r.transferAccountNo();
+        return no == null ? null : r.transferBankName() + " ••" + no.substring(Math.max(0, no.length() - 4));
+    }
+
+    /** Token của trình duyệt đã tạo đơn: dẫn xuất từ id đơn bằng khoá của server (gửi lặp cùng requestId ra lại đúng token); DB chỉ giữ SHA-256. */
+    private String token(UUID orderId) {
+        return cipher.blindIndex("course-order-token", orderId.toString()).substring(0, 32);
+    }
+
+    private String courseIdsJson(List<UUID> ids) {
+        try {
+            return json.writeValueAsString(ids);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * Các cách thanh toán cửa hàng của trung tâm đang nhận (theo thứ tự hiển thị), để trang mua chỉ hiện cách dùng được: chuyển khoản khi trung tâm đã đặt
+     * tài khoản; VNPAY và PayPal của Moov chỉ ở trung tâm bán lẻ của Moov (tiền về tài khoản Moov) và khi cổng đã cấu hình; trung tâm khác hiện cổng riêng đã kết nối đủ (K10, kể cả Stripe). PayPal và Stripe còn cần giá USD của từng sản phẩm.
+     */
+    List<String> paymentMethods(CenterLookup.CenterRef center) {
+        UUID centerId = center.id();
+        List<String> methods = new java.util.ArrayList<>();
+        // Cửa hàng đóng (trung tâm không ACTIVE, bị khoá tạo mã, hết credit): không hiện cách trả tiền nào, trang mua báo "chưa mở" thay vì để phụ huynh điền form rồi
+        // gặp SHOP_UNAVAILABLE (cùng điều kiện với requireCanIssue, trừ phần phụ thuộc sản phẩm).
+        CreditQuery.Issuing issuing = center.active() ? credit.issuing(centerId).orElse(null) : null;
+        if (issuing == null || issuing.blocked() || (!centers.shopCreditExempt(centerId) && issuing.balance() < 1)) {
+            return methods;
+        }
+        if (centers.shopCreditExempt(centerId)) {
+            if (payments.available("VNPAY")) {
+                methods.add("VNPAY");
+            }
+            if (payments.available("PAYPAL")) {
+                methods.add("PAYPAL");
+            }
+        } else {
+            // Trung tâm khác: cổng riêng đã kết nối đủ (VNPAY, PayPal, Stripe).
+            methods.addAll(centerGateways.connected(centerId));
+        }
+        if (bankAccounts.active(centerId).isPresent()) {
+            methods.add("BANK_QR");
+        }
+        return methods;
+    }
+
+    /** Nội dung chuyển khoản: tiền tố cố định cộng mã đơn, ngắn hơn trần của chuẩn VietQR. */
+    static String transferContent(String ref) {
+        return "MOOV" + ref;
+    }
+
+    private static ShopTransfer transfer(String ref, long amountMinor, String bankName, String bin, String accountNo, String accountName) {
+        long amountVnd = amountMinor / 100;
+        String content = transferContent(ref);
+        return new ShopTransfer(bankName, accountNo, accountName, amountVnd, content, VietQr.payload(bin, accountNo, amountVnd, content));
+    }
+
+    /** Thông tin chuyển khoản của đơn BANK_QR còn chờ trả (chưa quá hạn); đơn khác, đơn đã trả hay hết hạn thì không có. */
+    private static ShopTransfer pendingTransfer(Row row) {
+        if (!"BANK_QR".equals(row.provider()) || !"PENDING".equals(row.displayStatus(Instant.now())) || row.transferAccountNo() == null) {
+            return null;
+        }
+        return transfer(row.ref(), row.amountMinor(), row.transferBankName(), row.transferBankBin(), row.transferAccountNo(), row.transferAccountName());
+    }
+
+    private static ApiException providerUnavailable() {
+        return new ApiException(HttpStatus.BAD_REQUEST, "PROVIDER_NOT_AVAILABLE", "Cách thanh toán này chưa dùng được.");
+    }
+
+    private static Row mapRow(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
+        try {
+            List<UUID> courseIds = COURSE_IDS.readValue(rs.getString("course_ids"));
+            return new Row(rs.getObject("id", UUID.class), rs.getObject("center_id", UUID.class), rs.getObject("product_id", UUID.class),
+                    rs.getObject("request_id", UUID.class), rs.getString("ref"), rs.getString("status"), rs.getString("provider"),
+                    rs.getString("currency"), rs.getLong("amount_minor"), rs.getString("product_name"), rs.getInt("duration_months"), courseIds,
+                    rs.getBytes("buyer_email_enc"), rs.getString("child_name"), rs.getString("locale"), rs.getString("access_token_hash"),
+                    rs.getObject("expires_at", OffsetDateTime.class).toInstant(),
+                    rs.getObject("paid_at", OffsetDateTime.class) == null ? null : rs.getObject("paid_at", OffsetDateTime.class).toInstant(),
+                    rs.getObject("code_id", UUID.class), rs.getObject("created_at", OffsetDateTime.class).toInstant(),
+                    rs.getString("transfer_bank_name"), rs.getString("transfer_bank_bin"), rs.getString("transfer_account_no"), rs.getString("transfer_account_name"), rs.getString("kind"), rs.getObject("student_id", UUID.class), rs.getString("gateway_owner"));
+        } catch (JsonProcessingException e) {
+            throw new java.sql.SQLException("course_ids hỏng", e);
+        }
+    }
+
+    private static String normalizeEmail(String raw) {
+        String email = raw == null ? "" : raw.trim().toLowerCase(Locale.ROOT);
+        if (email.length() > 254 || !EMAIL.matcher(email).matches()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_EMAIL", "Địa chỉ email không hợp lệ.");
+        }
+        return email;
+    }
+
+    private static String locale(String raw) {
+        return "en".equalsIgnoreCase(raw) ? "en" : "vi";
+    }
+
+    private static String newRef() {
+        StringBuilder sb = new StringBuilder(REF_LENGTH);
+        for (int i = 0; i < REF_LENGTH; i++) {
+            sb.append(REF_ALPHABET.charAt(RANDOM.nextInt(REF_ALPHABET.length())));
+        }
+        return sb.toString();
+    }
+
+    /** ph***an@gmail.com: hai ký tự đầu và hai ký tự cuối của phần tên, giữ nguyên tên miền. */
+    static String maskEmail(String email) {
+        int at = email.indexOf('@');
+        String name = at < 0 ? email : email.substring(0, at);
+        String domain = at < 0 ? "" : email.substring(at);
+        String masked = name.length() <= 4 ? name.charAt(0) + "***" : name.substring(0, 2) + "***" + name.substring(name.length() - 2);
+        return masked + domain;
+    }
+
+    private static String sha256(String value) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static ApiException notFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "Không tìm thấy đơn.");
+    }
+
+    private static ApiException unavailable() {
+        return new ApiException(HttpStatus.CONFLICT, "SHOP_UNAVAILABLE", "Trung tâm hiện chưa nhận được đơn mua. Hãy thử lại sau hoặc liên hệ trung tâm.");
+    }
+
+    private static ApiException centerGone() {
+        return new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không tìm thấy trung tâm.");
+    }
+}

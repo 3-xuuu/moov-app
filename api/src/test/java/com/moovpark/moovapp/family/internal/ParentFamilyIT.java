@@ -231,12 +231,14 @@ class ParentFamilyIT {
     void settingsStartAtTheDefaultsAndRoundTrip() throws Exception {
         settings(anna).andExpect(status().isOk()).andExpect(jsonPath("$.dailyLimitMinutes").doesNotExist()).andExpect(jsonPath("$.curfewFrom").doesNotExist())
                 .andExpect(jsonPath("$.leaderboardHidden").value(false)).andExpect(jsonPath("$.aiEnabled").value(true)).andExpect(jsonPath("$.weeklyReport").value(false))
+                .andExpect(jsonPath("$.sensorsEnabled").value(false)) // cảm biến mặc định TẮT: phụ huynh phải chủ động bật
                 .andExpect(jsonPath("$.emailHint").value("s•••@example.com"));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM student_parent_settings", Long.class)).isZero(); // đọc mặc định không tạo dòng
         saveSettings(anna, "host-a", settingsBody(60, "21:00", true, false, true)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.dailyLimitMinutes").value(60)).andExpect(jsonPath("$.curfewFrom").value("21:00")).andExpect(jsonPath("$.leaderboardHidden").value(true))
                 .andExpect(jsonPath("$.aiEnabled").value(false)).andExpect(jsonPath("$.weeklyReport").value(true));
-        settings(anna).andExpect(jsonPath("$.dailyLimitMinutes").value(60)).andExpect(jsonPath("$.aiEnabled").value(false));
+        settings(anna).andExpect(jsonPath("$.dailyLimitMinutes").value(60)).andExpect(jsonPath("$.aiEnabled").value(false)).andExpect(jsonPath("$.sensorsEnabled").value(false));
+        saveSettings(anna, "host-a", settingsBody(60, "21:00", true, false, true, true)).andExpect(status().isOk()).andExpect(jsonPath("$.sensorsEnabled").value(true));
         saveSettings(anna, "host-a", settingsBody(null, null, false, true, false)).andExpect(jsonPath("$.dailyLimitMinutes").doesNotExist()).andExpect(jsonPath("$.curfewFrom").doesNotExist());
     }
 
@@ -247,6 +249,8 @@ class ParentFamilyIT {
         saveSettings(anna, "host-a", settingsBody(30, "25:00", false, true, false)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SETTINGS_INVALID"));
         saveSettings(anna, "host-a", settingsBody(30, "9pm", false, true, false)).andExpect(status().isBadRequest());
         saveSettings(anna, "host-a", "{\"dailyLimitMinutes\":30}").andExpect(status().isBadRequest()); // thiếu cờ: không lặng lẽ đặt lại về mặc định
+        // Tab mở từ trước K9a gửi thiếu sensorsEnabled: 400, không lặng lẽ tắt hay bật cảm biến.
+        saveSettings(anna, "host-a", "{\"dailyLimitMinutes\":null,\"curfewFrom\":null,\"leaderboardHidden\":false,\"aiEnabled\":true,\"weeklyReport\":false}").andExpect(status().isBadRequest());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM student_parent_settings", Long.class)).isZero();
     }
 
@@ -402,8 +406,12 @@ class ParentFamilyIT {
     }
 
     private static String settingsBody(Integer limit, String curfew, boolean hidden, boolean ai, boolean weekly) {
+        return settingsBody(limit, curfew, hidden, ai, weekly, false);
+    }
+
+    private static String settingsBody(Integer limit, String curfew, boolean hidden, boolean ai, boolean weekly, boolean sensors) {
         return "{\"dailyLimitMinutes\":" + limit + ",\"curfewFrom\":" + (curfew == null ? "null" : "\"" + curfew + "\"") + ",\"leaderboardHidden\":" + hidden
-                + ",\"aiEnabled\":" + ai + ",\"weeklyReport\":" + weekly + "}";
+                + ",\"aiEnabled\":" + ai + ",\"weeklyReport\":" + weekly + ",\"sensorsEnabled\":" + sensors + "}";
     }
 
     private ResultActions parentWith(MockHttpServletRequestBuilder request, StudentFixtures.Browser by, Cookie pm) throws Exception {

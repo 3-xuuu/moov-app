@@ -105,6 +105,29 @@ class CenterAdminService {
         return newStatus;
     }
 
+    /**
+     * Cờ "trung tâm bán lẻ của Moov": mã tạo từ đơn mua khoá không trừ credit (V95, plan Nhóm 11 mục 3.3). Chỉ Moov admin đặt,
+     * ghi nhật ký có lý do. Cùng giá trị thì không làm gì và không ghi nhật ký.
+     *
+     * @return giá trị sau khi đặt
+     */
+    @Transactional
+    boolean setShopCreditExempt(UUID centerId, boolean exempt, String reason, UUID actorStaffId) {
+        boolean current = jdbc.sql("SELECT shop_credit_exempt FROM centers WHERE id = :id AND kind = 'CENTER' FOR UPDATE")
+                .param("id", centerId).query(Boolean.class).optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không tìm thấy trung tâm."));
+        if (current == exempt) {
+            return current;
+        }
+        jdbc.sql("UPDATE centers SET shop_credit_exempt = :exempt, updated_at = now() WHERE id = :id")
+                .param("exempt", exempt).param("id", centerId).update();
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("exempt", exempt);
+        payload.put("reason", reason);
+        audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "center.shop_credit_exempt", "center", centerId.toString(), payload);
+        return exempt;
+    }
+
     private static String escapeLike(String text) {
         return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }

@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/parent/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put: operations["put"];
+        post?: never;
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/nickname": {
         parameters: {
             query?: never;
@@ -171,7 +187,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
+        get: operations["get_2"];
         put: operations["save_1"];
         post?: never;
         delete?: never;
@@ -203,10 +219,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_2"];
+        get: operations["get_3"];
         put: operations["update"];
         post?: never;
-        delete: operations["delete"];
+        delete: operations["delete_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -292,6 +308,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/shop/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_4"];
+        put: operations["update_2"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/reports/exam-writings/{attemptId}/{activityId}": {
         parameters: {
             query?: never;
@@ -303,6 +335,102 @@ export interface paths {
         put: operations["grade"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/capstones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["grade_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payment-accounts/gateways/vnpay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setVnpay"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payment-accounts/gateways/stripe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setStripe"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payment-accounts/gateways/paypal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setPaypal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payment-accounts/bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setBank"];
+        post?: never;
+        delete: operations["removeBank"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payment-accounts/bank-feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_5"];
+        put: operations["set"];
+        post?: never;
+        delete: operations["remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -331,8 +459,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_3"];
-        put: operations["update_2"];
+        get: operations["get_6"];
+        put: operations["update_3"];
         post?: never;
         delete?: never;
         options?: never;
@@ -347,10 +475,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_4"];
-        put: operations["set"];
+        get: operations["get_7"];
+        put: operations["set_1"];
         post?: never;
-        delete: operations["remove"];
+        delete: operations["remove_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -363,8 +491,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_5"];
-        put: operations["update_3"];
+        get: operations["get_8"];
+        put: operations["update_4"];
         post?: never;
         delete?: never;
         options?: never;
@@ -459,8 +587,24 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_6"];
-        put: operations["put"];
+        get: operations["get_9"];
+        put: operations["put_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/courses/{courseId}/lessons/{lessonId}/capstone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_10"];
+        put: operations["put_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -523,8 +667,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_7"];
-        put: operations["update_4"];
+        get: operations["get_11"];
+        put: operations["update_5"];
         post?: never;
         delete?: never;
         options?: never;
@@ -574,6 +718,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/stage/translate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["translate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/stage/speech": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["speech"];
         delete?: never;
         options?: never;
         head?: never;
@@ -708,6 +884,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/parent/shop/upgrade-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/parent/pin": {
         parameters: {
             query?: never;
@@ -750,6 +942,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["lockParentMode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/parent/certificates/{courseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["issue"];
         delete?: never;
         options?: never;
         head?: never;
@@ -868,6 +1076,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/courses/{courseId}/capstone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["state"];
+        put?: never;
+        post: operations["submit_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/courses/{courseId}/activities/{activityId}/stage/submit": {
         parameters: {
             query?: never;
@@ -877,7 +1101,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["submit_2"];
+        post: operations["submit_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -925,7 +1149,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["submit_3"];
+        post: operations["submit_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -964,6 +1188,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/courses/{courseId}/activities/{activityId}/buddy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/courses/{courseId}/activities/{activityId}/buddy/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/courses/{courseId}/activities/{activityId}/buddy/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["image"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/courses/{courseId}/activities/{activityId}/attempts": {
         parameters: {
             query?: never;
@@ -973,7 +1245,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["submit_4"];
+        post: operations["submit_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1220,6 +1492,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/shop/trials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["trial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/shop/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/payments/stripe/webhook/{centerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["stripeWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/payments/paypal/webhook": {
         parameters: {
             query?: never;
@@ -1230,6 +1550,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/payments/bank-feed/{feedId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["webhook_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1293,7 +1629,7 @@ export interface paths {
         };
         get: operations["list_1"];
         put?: never;
-        post: operations["create"];
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1309,7 +1645,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["upload"];
+        post: operations["upload_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1341,7 +1677,7 @@ export interface paths {
         };
         get: operations["list_2"];
         put?: never;
-        post: operations["create_1"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1597,7 +1933,7 @@ export interface paths {
         };
         get: operations["list_3"];
         put?: never;
-        post: operations["create_2"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1645,7 +1981,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["upload_1"];
+        post: operations["upload_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1661,7 +1997,7 @@ export interface paths {
         };
         get: operations["list_4"];
         put?: never;
-        post: operations["create_3"];
+        post: operations["create_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1732,7 +2068,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/reports/exports": {
+    "/api/admin/shop/products": {
         parameters: {
             query?: never;
             header?: never;
@@ -1740,6 +2076,70 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list_5"];
+        put?: never;
+        post: operations["create_6"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/shop/orders/{id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/shop/orders/{id}/mark-paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["markPaid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/shop/orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_6"];
         put?: never;
         post: operations["request"];
         delete?: never;
@@ -1755,7 +2155,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_6"];
+        get: operations["list_7"];
         put?: never;
         post: operations["invite"];
         delete?: never;
@@ -1771,9 +2171,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_7"];
+        get: operations["list_8"];
         put?: never;
-        post: operations["upload_2"];
+        post: operations["upload_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1883,9 +2283,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_8"];
+        get: operations["list_9"];
         put?: never;
-        post: operations["create_4"];
+        post: operations["create_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2045,7 +2445,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel"];
+        post: operations["cancel_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2059,9 +2459,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
-        post: operations["create_5"];
+        post: operations["create_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2084,6 +2484,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/certificates/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/ai/translate": {
         parameters: {
             query?: never;
@@ -2093,7 +2509,23 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["translate"];
+        post: operations["translate_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/ai/read-aloud/courses/{courseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status_1"];
+        put?: never;
+        post: operations["rebuild"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2109,7 +2541,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel_1"];
+        post: operations["cancel_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2196,6 +2628,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/parent/certificates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["edit"];
+        trace?: never;
+    };
     "/api/moov-admin/worlds/{slug}": {
         parameters: {
             query?: never;
@@ -2209,7 +2657,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update_5"];
+        patch: operations["update_6"];
         trace?: never;
     };
     "/api/moov-admin/centers/{centerId}/status": {
@@ -2226,6 +2674,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["changeStatus"];
+        trace?: never;
+    };
+    "/api/moov-admin/centers/{centerId}/shop-credit-exempt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["setShopCreditExempt"];
         trace?: never;
     };
     "/api/moov-admin/centers/{centerId}/min-topup-exempt": {
@@ -2267,13 +2731,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_8"];
+        get: operations["get_12"];
         put?: never;
         post?: never;
-        delete: operations["delete_1"];
+        delete: operations["delete_2"];
         options?: never;
         head?: never;
-        patch: operations["update_6"];
+        patch: operations["update_7"];
         trace?: never;
     };
     "/api/admin/courses/{courseId}/modules/{moduleId}": {
@@ -2315,7 +2779,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["ask"];
+        get: operations["ask_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2331,7 +2795,23 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_9"];
+        get: operations["get_13"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/workshop/sensors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sensors"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2348,6 +2828,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["book"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/stage/ai-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2379,10 +2875,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_10"];
+        get: operations["get_14"];
         put?: never;
         post?: never;
-        delete: operations["delete_2"];
+        delete: operations["delete_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2523,7 +3019,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_10"];
+        get: operations["list_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2548,6 +3044,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/parent/shop/upgrade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["quote"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/parent/overview": {
         parameters: {
             query?: never;
@@ -2556,6 +3068,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["parentOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/parent/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mine_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/parent/certificates/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pdf"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2683,7 +3227,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_11"];
+        get: operations["list_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2699,10 +3243,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_11"];
+        get: operations["get_15"];
         put?: never;
         post?: never;
-        delete: operations["delete_3"];
+        delete: operations["delete_4"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2763,7 +3307,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_12"];
+        get: operations["list_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2779,7 +3323,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_12"];
+        get: operations["get_16"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2811,7 +3355,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_13"];
+        get: operations["list_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3067,7 +3611,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status_1"];
+        get: operations["status_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3116,6 +3660,134 @@ export interface paths {
             cookie?: never;
         };
         get: operations["publicList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/shop/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["products"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/shop/payment-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["paymentMethods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/shop/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["order"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/read-aloud/{mediaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_17"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/project-shares/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["meta_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/project-shares/{token}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["run_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/project-shares/{token}/media/{mediaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["media_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/project-shares/{token}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["file_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3179,7 +3851,71 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["cancel_2"];
+        get: operations["cancel_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/payments/course-returns/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["courseReturn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/payments/centers/{centerId}/vnpay/ipn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["vnpayIpn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/payments/centers/{centerId}/paypal/return/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["paypalReturn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/payments/centers/{centerId}/paypal/cancel/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["paypalCancel"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3211,7 +3947,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_13"];
+        get: operations["get_18"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3227,7 +3963,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_14"];
+        get: operations["get_19"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3260,6 +3996,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["one"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/certificates/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["verify_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3307,7 +4059,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["meta_2"];
+        get: operations["meta_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3323,7 +4075,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["media_3"];
+        get: operations["media_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3355,7 +4107,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_14"];
+        get: operations["list_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3403,7 +4155,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_15"];
+        get: operations["list_16"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3435,7 +4187,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["media_4"];
+        get: operations["media_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3483,7 +4235,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_15"];
+        get: operations["get_20"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3531,7 +4283,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_16"];
+        get: operations["list_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3579,7 +4331,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_16"];
+        get: operations["get_21"];
         put?: never;
         post?: never;
         delete: operations["archive_1"];
@@ -3627,7 +4379,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_17"];
+        get: operations["get_22"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3659,7 +4411,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_18"];
+        get: operations["get_23"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3691,7 +4443,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_17"];
+        get: operations["list_18"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3707,7 +4459,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_19"];
+        get: operations["get_24"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3723,7 +4475,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_18"];
+        get: operations["list_19"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3748,6 +4500,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/stage-projects/{activityId}/students/{studentId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["history_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/stage-projects/{activityId}/students/{studentId}/history/{version}/project.sb3": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["historyFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/showcase": {
         parameters: {
             query?: never;
@@ -3755,7 +4539,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_19"];
+        get: operations["list_20"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3771,7 +4555,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["run_2"];
+        get: operations["run_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3787,7 +4571,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["media_5"];
+        get: operations["media_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3803,7 +4587,39 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["file_4"];
+        get: operations["file_5"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/shop/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_21"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/shop/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_25"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3851,7 +4667,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_20"];
+        get: operations["get_26"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3867,7 +4683,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_20"];
+        get: operations["list_22"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3900,6 +4716,54 @@ export interface paths {
             cookie?: never;
         };
         get: operations["courseSizes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/capstones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_23"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payment-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_27"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payment-accounts/bank-feed/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["events_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4011,7 +4875,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_21"];
+        get: operations["list_24"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4030,7 +4894,7 @@ export interface paths {
         get: operations["detail_1"];
         put?: never;
         post?: never;
-        delete: operations["remove_1"];
+        delete: operations["remove_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4059,7 +4923,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_22"];
+        get: operations["list_25"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4076,6 +4940,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["download_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/jr-projects/{activityId}/students/{studentId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["history_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/jr-projects/{activityId}/students/{studentId}/history/{version}/project.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["historyFile_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4107,7 +5003,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_21"];
+        get: operations["get_28"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4196,6 +5092,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_26"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/app-publications": {
         parameters: {
             query?: never;
@@ -4203,7 +5115,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_23"];
+        get: operations["list_27"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4219,7 +5131,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_24"];
+        get: operations["list_28"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4244,6 +5156,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/app-projects/{activityId}/students/{studentId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["history_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/app-projects/{activityId}/students/{studentId}/history/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["historyVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/ai/status": {
         parameters: {
             query?: never;
@@ -4251,7 +5195,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status_2"];
+        get: operations["status_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4267,7 +5211,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_25"];
+        get: operations["list_29"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4283,7 +5227,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_22"];
+        get: operations["get_29"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4299,7 +5243,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_23"];
+        get: operations["get_30"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4318,7 +5262,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["remove_2"];
+        delete: operations["remove_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4334,7 +5278,23 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_4"];
+        delete: operations["delete_5"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payment-accounts/gateways/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["remove_4"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4350,7 +5310,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["remove_3"];
+        delete: operations["remove_5"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4366,7 +5326,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_5"];
+        delete: operations["delete_6"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4426,6 +5386,7 @@ export interface components {
             leaderboardHidden: boolean;
             aiEnabled: boolean;
             weeklyReport: boolean;
+            sensorsEnabled: boolean;
         };
         FamilySettings: {
             /** Format: int32 */
@@ -4434,6 +5395,7 @@ export interface components {
             leaderboardHidden?: boolean;
             aiEnabled?: boolean;
             weeklyReport?: boolean;
+            sensorsEnabled?: boolean;
             emailHint?: string;
         };
         AppPublishRequest: {
@@ -4451,6 +5413,17 @@ export interface components {
             token?: string;
             /** Format: date-time */
             updatedAt?: string;
+        };
+        ParentContactRequest: {
+            email: string;
+            locale: string;
+        };
+        ParentContactView: {
+            configured?: boolean;
+            maskedEmail?: string;
+            locale?: string;
+            /** Format: date-time */
+            consentAt?: string;
         };
         NicknameRequest: {
             nickname: string;
@@ -4626,6 +5599,55 @@ export interface components {
             scene?: components["schemas"]["JsonNode"];
             preview?: components["schemas"]["JsonNode"];
         };
+        ShopProductRequest: {
+            sku: string;
+            kind: string;
+            name: string;
+            description?: string;
+            /** Format: int32 */
+            durationMonths?: number;
+            /** Format: int64 */
+            priceVnd?: number;
+            /** Format: int64 */
+            listPriceVnd?: number;
+            /** Format: int32 */
+            priceUsdCents?: number;
+            active?: boolean;
+            /** Format: int32 */
+            sortOrder?: number;
+            courseIds: string[];
+            aiBuddyIncluded?: boolean;
+            /** Format: int32 */
+            aiBuddyDailyCap?: number;
+        };
+        ShopCourseRef: {
+            /** Format: uuid */
+            id?: string;
+            title?: string;
+        };
+        ShopProductView: {
+            /** Format: uuid */
+            id?: string;
+            sku?: string;
+            kind?: string;
+            name?: string;
+            description?: string;
+            /** Format: int32 */
+            durationMonths?: number;
+            /** Format: int64 */
+            priceVnd?: number;
+            /** Format: int64 */
+            listPriceVnd?: number;
+            /** Format: int32 */
+            priceUsdCents?: number;
+            active?: boolean;
+            /** Format: int32 */
+            sortOrder?: number;
+            courses?: components["schemas"]["ShopCourseRef"][];
+            aiBuddyIncluded?: boolean;
+            /** Format: int32 */
+            aiBuddyDailyCap?: number;
+        };
         GradeRequest: {
             /** Format: double */
             score: number;
@@ -4652,6 +5674,94 @@ export interface components {
             comment?: string;
             /** Format: date-time */
             gradedAt?: string;
+        };
+        CapstoneGradeRequest: {
+            scores: {
+                [key: string]: number;
+            };
+            comment?: string;
+            approve?: boolean;
+        };
+        CapstoneQueueItem: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            courseId?: string;
+            courseTitle?: string;
+            /** Format: uuid */
+            lessonId?: string;
+            /** Format: uuid */
+            activityId?: string;
+            activityType?: string;
+            /** Format: uuid */
+            studentId?: string;
+            student?: string;
+            status?: string;
+            description?: string;
+            /** Format: int32 */
+            projectVersion?: number;
+            /** Format: int32 */
+            revision?: number;
+            /** Format: date-time */
+            submittedAt?: string;
+            /** Format: date-time */
+            dueAt?: string;
+            overdue?: boolean;
+            /** Format: date-time */
+            gradedAt?: string;
+            scores?: {
+                [key: string]: number;
+            };
+            /** Format: int32 */
+            total?: number;
+            comment?: string;
+            /** Format: int32 */
+            similarCount?: number;
+        };
+        SetVnpay: {
+            tmnCode: string;
+            hashSecret: string;
+        };
+        GatewayView: {
+            kind?: string;
+            connected?: boolean;
+            publicId?: string;
+            secretSet?: boolean;
+            secretLast4?: string;
+            webhookSecretSet?: boolean;
+            webhookSecretLast4?: string;
+            callbackUrl?: string;
+        };
+        SetStripe: {
+            restrictedKey?: string;
+            webhookSecret?: string;
+        };
+        SetPaypal: {
+            clientId: string;
+            clientSecret: string;
+        };
+        SetBankAccount: {
+            bankCode: string;
+            accountNumber: string;
+            accountName: string;
+        };
+        BankAccountView: {
+            bankCode?: string;
+            bankName?: string;
+            accountNumber?: string;
+            accountName?: string;
+        };
+        SetFeed: {
+            provider: string;
+            secret: string;
+        };
+        FeedView: {
+            connected?: boolean;
+            provider?: string;
+            last4?: string;
+            webhookUrl?: string;
+            /** Format: date-time */
+            lastEventAt?: string;
         };
         ShareRequest: {
             shared: boolean;
@@ -4830,12 +5940,37 @@ export interface components {
             scoreTable?: {
                 [key: string]: components["schemas"]["RowRequest"][];
             };
+            role?: string;
+            rules?: components["schemas"]["RulesRequest"];
+            draw?: components["schemas"]["DrawRequest"];
+        };
+        DrawRequest: {
+            tags?: {
+                [key: string]: string;
+            };
+            rules?: components["schemas"]["DrawRuleRequest"][];
+        };
+        DrawRuleRequest: {
+            tag: string;
+            /** Format: int32 */
+            count?: number;
         };
         RowRequest: {
             /** Format: int32 */
             min?: number;
             /** Format: double */
             score?: number;
+        };
+        RulesRequest: {
+            /** Format: int32 */
+            passScore?: number;
+            /** Format: int32 */
+            maxAttempts?: number;
+            /** Format: int32 */
+            waitHours?: number;
+            /** Format: int32 */
+            minLessonsDone?: number;
+            requiresMock?: boolean;
         };
         SectionRequest: {
             name: string;
@@ -4848,6 +5983,31 @@ export interface components {
             scoreTable?: {
                 [key: string]: components["schemas"]["Row"][];
             };
+            role?: string;
+            rules?: components["schemas"]["ExamRuleSet"];
+            draw?: components["schemas"]["ExamDrawConfig"];
+        };
+        ExamDrawConfig: {
+            tags?: {
+                [key: string]: string;
+            };
+            rules?: components["schemas"]["ExamDrawRule"][];
+        };
+        ExamDrawRule: {
+            tag?: string;
+            /** Format: int32 */
+            count?: number;
+        };
+        ExamRuleSet: {
+            /** Format: int32 */
+            passScore?: number;
+            /** Format: int32 */
+            maxAttempts?: number;
+            /** Format: int32 */
+            waitHours?: number;
+            /** Format: int32 */
+            minLessonsDone?: number;
+            requiresMock?: boolean;
         };
         Row: {
             /** Format: int32 */
@@ -4859,6 +6019,9 @@ export interface components {
             name?: string;
             /** Format: int32 */
             minutes?: number;
+        };
+        CapstoneFlag: {
+            capstone: boolean;
         };
         ActivityRequest: {
             type: string;
@@ -4931,6 +6094,14 @@ export interface components {
             mastered?: boolean;
             /** Format: int32 */
             wrongCount?: number;
+        };
+        StageAiBody: {
+            text: string;
+            language: string;
+        };
+        StageTranslationView: {
+            text?: string;
+            language?: string;
         };
         ShowcaseSubmitRequest: {
             /** Format: uuid */
@@ -5006,6 +6177,45 @@ export interface components {
             /** Format: date-time */
             expiresAt?: string;
         };
+        ShopUpgradeRequest: {
+            /** Format: uuid */
+            productId: string;
+            email: string;
+            childName?: string;
+            locale?: string;
+            provider: string;
+            acceptTerms?: boolean;
+            /** Format: uuid */
+            requestId: string;
+        };
+        ShopOrderCreated: {
+            /** Format: uuid */
+            id?: string;
+            ref?: string;
+            status?: string;
+            provider?: string;
+            currency?: string;
+            /** Format: int64 */
+            amountMinor?: number;
+            productName?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            accessToken?: string;
+            paymentUrl?: string;
+            /** Format: date-time */
+            paymentExpiresAt?: string;
+            transfer?: components["schemas"]["ShopTransfer"];
+            created?: boolean;
+        };
+        ShopTransfer: {
+            bankName?: string;
+            accountNumber?: string;
+            accountName?: string;
+            /** Format: int64 */
+            amountVnd?: number;
+            content?: string;
+            qrPayload?: string;
+        };
         SetPinRequest: {
             code: string;
             pin: string;
@@ -5018,6 +6228,27 @@ export interface components {
             resendAfterSeconds?: number;
             /** Format: int32 */
             expiresInSeconds?: number;
+        };
+        CertificateIssueRequest: {
+            holderName: string;
+            showProject?: boolean;
+        };
+        CertificateView: {
+            /** Format: uuid */
+            id?: string;
+            publicCode?: string;
+            verifyUrl?: string;
+            holderName?: string;
+            courseTitle?: string;
+            grade?: string;
+            /** Format: int32 */
+            score?: number;
+            showProject?: boolean;
+            nameEditable?: boolean;
+            /** Format: date-time */
+            issuedAt?: string;
+            /** Format: date-time */
+            revokedAt?: string;
         };
         AiBuyRequest: {
             /** Format: int32 */
@@ -5127,6 +6358,29 @@ export interface components {
             current?: boolean;
             active?: boolean;
         };
+        CapstoneSubmitRequest: {
+            description: string;
+        };
+        CapstoneSubmission: {
+            /** Format: uuid */
+            id?: string;
+            status?: string;
+            description?: string;
+            /** Format: int32 */
+            revision?: number;
+            /** Format: date-time */
+            submittedAt?: string;
+            /** Format: date-time */
+            dueAt?: string;
+            /** Format: date-time */
+            gradedAt?: string;
+            scores?: {
+                [key: string]: number;
+            };
+            /** Format: int32 */
+            total?: number;
+            comment?: string;
+        };
         StageSubmitResult: {
             /** Format: double */
             fraction?: number;
@@ -5194,6 +6448,20 @@ export interface components {
             line?: number;
             /** Format: int32 */
             balance?: number;
+        };
+        AiBuddyBody: {
+            /** Format: uuid */
+            requestId: string;
+            question: string;
+        };
+        AiBuddyView: {
+            /** Format: uuid */
+            requestId?: string;
+            answer?: string;
+            /** Format: int32 */
+            balance?: number;
+            /** Format: int32 */
+            usesLeft?: number;
         };
         AttemptRequest: {
             /** Format: uuid */
@@ -5377,6 +6645,27 @@ export interface components {
             accessEnd?: string;
             renewed?: boolean;
         };
+        ShopTrialRequest: {
+            /** Format: uuid */
+            productId: string;
+            email: string;
+            childName?: string;
+            locale?: string;
+            acceptTerms?: boolean;
+            /** Format: uuid */
+            requestId: string;
+        };
+        ShopCreateOrderRequest: {
+            /** Format: uuid */
+            productId: string;
+            email: string;
+            childName?: string;
+            locale?: string;
+            provider: string;
+            acceptTerms?: boolean;
+            /** Format: uuid */
+            requestId: string;
+        };
         LookupRequest: {
             code: string;
         };
@@ -5554,6 +6843,31 @@ export interface components {
         ResetResult: {
             /** Format: int32 */
             removedDevices?: number;
+        };
+        ShopOrderView: {
+            /** Format: uuid */
+            id?: string;
+            ref?: string;
+            status?: string;
+            provider?: string;
+            currency?: string;
+            /** Format: int64 */
+            amountMinor?: number;
+            productName?: string;
+            /** Format: int32 */
+            durationMonths?: number;
+            buyerEmail?: string;
+            childName?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: date-time */
+            paidAt?: string;
+            codeActivated?: boolean;
+            transferAccount?: string;
+            upgrade?: boolean;
+            trial?: boolean;
         };
         ExportRequest: {
             /** Format: uuid */
@@ -5763,6 +7077,24 @@ export interface components {
         SendBatchResponse: {
             results?: components["schemas"]["Result"][];
         };
+        CertificateRevokeRequest: {
+            reason: string;
+        };
+        CertificateAdminItem: {
+            /** Format: uuid */
+            id?: string;
+            publicCode?: string;
+            holderName?: string;
+            courseTitle?: string;
+            grade?: string;
+            /** Format: int32 */
+            score?: number;
+            /** Format: date-time */
+            issuedAt?: string;
+            /** Format: date-time */
+            revokedAt?: string;
+            revokedReason?: string;
+        };
         TranslateRequest: {
             /** Format: uuid */
             courseId: string;
@@ -5808,6 +7140,20 @@ export interface components {
             title?: string;
             status?: string;
             errorCode?: string;
+        };
+        Status: {
+            available?: boolean;
+            readAloud?: boolean;
+            /** Format: int32 */
+            texts?: number;
+            /** Format: int32 */
+            voiced?: number;
+            /** Format: int32 */
+            skipped?: number;
+            job?: string;
+            errorCode?: string;
+            /** Format: date-time */
+            finishedAt?: string;
         };
         Draft: {
             /** Format: int32 */
@@ -5905,12 +7251,23 @@ export interface components {
             /** Format: int32 */
             titles?: number;
         };
+        CertificateEditRequest: {
+            holderName?: string;
+            showProject?: boolean;
+        };
         ChangeStatusRequest: {
             status: string;
             reason: string;
         };
         StatusResponse: {
             status?: string;
+        };
+        ShopCreditExemptRequest: {
+            exempt: boolean;
+            reason: string;
+        };
+        ShopCreditExemptResponse: {
+            exempt?: boolean;
         };
         MinTopupExemptRequest: {
             exempt?: boolean;
@@ -5945,6 +7302,9 @@ export interface components {
             name?: string;
             baseWorld?: string;
             scene?: components["schemas"]["JsonNode"];
+        };
+        SensorStatus: {
+            enabled?: boolean;
         };
         PageResponseVocabItem: {
             items?: components["schemas"]["VocabItem"][];
@@ -6038,6 +7398,7 @@ export interface components {
             design?: components["schemas"]["JsonNode"];
             blocks?: components["schemas"]["JsonNode"];
             assets?: components["schemas"]["AppRunAsset"][];
+            sensors?: boolean;
         };
         StreamingResponseBody: unknown;
         ShopCatalog: {
@@ -6184,6 +7545,24 @@ export interface components {
             resetRequired?: boolean;
             emailHint?: string;
         };
+        Option: {
+            /** Format: uuid */
+            productId?: string;
+            name?: string;
+            /** Format: int32 */
+            durationMonths?: number;
+            /** Format: int64 */
+            priceVnd?: number;
+            /** Format: int64 */
+            creditVnd?: number;
+            /** Format: int64 */
+            payableVnd?: number;
+            newCourses?: string[];
+        };
+        ShopUpgradeQuote: {
+            options?: components["schemas"]["Option"][];
+            methods?: string[];
+        };
         BadgeSummary: {
             /** Format: int32 */
             opened?: number;
@@ -6287,6 +7666,21 @@ export interface components {
             /** Format: int32 */
             best?: number;
             activeToday?: boolean;
+        };
+        CertificateCourseView: {
+            /** Format: uuid */
+            courseId?: string;
+            courseTitle?: string;
+            eligible?: boolean;
+            /** Format: double */
+            bestPercent?: number;
+            /** Format: int32 */
+            passScore?: number;
+            /** Format: int32 */
+            examAttempts?: number;
+            capstoneStatus?: string;
+            grade?: string;
+            certificate?: components["schemas"]["CertificateView"];
         };
         AiLogEntry: {
             /** Format: uuid */
@@ -6461,6 +7855,26 @@ export interface components {
             scoreScale?: string;
             sections?: components["schemas"]["SectionInfo"][];
             last?: components["schemas"]["LastAttempt"];
+            rules?: components["schemas"]["ExamRulesView"];
+        };
+        ExamRulesView: {
+            role?: string;
+            /** Format: int32 */
+            passScore?: number;
+            /** Format: int32 */
+            maxAttempts?: number;
+            /** Format: int32 */
+            waitHours?: number;
+            /** Format: int32 */
+            minLessonsDone?: number;
+            requiresMock?: boolean;
+            /** Format: int32 */
+            attemptsUsed?: number;
+            /** Format: double */
+            bestPercent?: number;
+            passed?: boolean;
+            lockedCode?: string;
+            lockedReason?: string;
         };
         LastAttempt: {
             /** Format: uuid */
@@ -6570,6 +7984,16 @@ export interface components {
             kind?: string;
             activities?: components["schemas"]["ActivityView"][];
             language?: string;
+        };
+        CapstoneState: {
+            available?: boolean;
+            /** Format: uuid */
+            lessonId?: string;
+            lessonTitle?: string;
+            /** Format: uuid */
+            activityId?: string;
+            activityType?: string;
+            submission?: components["schemas"]["CapstoneSubmission"];
         };
         ProjectMeta: {
             /** Format: int32 */
@@ -6813,6 +8237,19 @@ export interface components {
             codeDebugCost?: number;
             /** Format: int32 */
             cooldownSeconds?: number;
+            buddyEnabled?: boolean;
+            /** Format: int32 */
+            buddyCost?: number;
+            buddyImageEnabled?: boolean;
+            /** Format: int32 */
+            buddyImageUses?: number;
+            /** Format: int32 */
+            buddyQuestionMaxChars?: number;
+            buddyIncluded?: boolean;
+            /** Format: int32 */
+            buddyUsesLeft?: number;
+            /** Format: int32 */
+            buddyDailyCap?: number;
         };
         AiCreditView: {
             /** Format: int32 */
@@ -6832,9 +8269,54 @@ export interface components {
             termsVersion?: string;
             termsAccepted?: boolean;
         };
+        ShopPublicProduct: {
+            /** Format: uuid */
+            id?: string;
+            kind?: string;
+            name?: string;
+            description?: string;
+            /** Format: int32 */
+            durationMonths?: number;
+            /** Format: int64 */
+            priceVnd?: number;
+            /** Format: int64 */
+            listPriceVnd?: number;
+            /** Format: int32 */
+            priceUsdCents?: number;
+            courses?: string[];
+            aiBuddyIncluded?: boolean;
+            /** Format: int32 */
+            aiBuddyDailyCap?: number;
+        };
+        ShopPublicOrder: {
+            ref?: string;
+            status?: string;
+            productName?: string;
+            /** Format: int32 */
+            durationMonths?: number;
+            provider?: string;
+            currency?: string;
+            /** Format: int64 */
+            amountMinor?: number;
+            /** Format: date-time */
+            expiresAt?: string;
+            code?: string;
+            transfer?: components["schemas"]["ShopTransfer"];
+            upgrade?: boolean;
+            trial?: boolean;
+        };
+        ShareMeta: {
+            kind?: string;
+            title?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
         ReturnInfo: {
             centerSlug?: string;
             status?: string;
+        };
+        CourseReturnLink: {
+            url?: string;
         };
         AiReturnInfo: {
             status?: string;
@@ -6870,6 +8352,19 @@ export interface components {
             size?: number;
             regions?: string[];
             subjects?: string[];
+        };
+        CertificateVerifyView: {
+            publicCode?: string;
+            status?: string;
+            holderName?: string;
+            courseTitle?: string;
+            centerName?: string;
+            grade?: string;
+            /** Format: date-time */
+            issuedAt?: string;
+            /** Format: date-time */
+            revokedAt?: string;
+            showProject?: boolean;
         };
         PublicCenterResponse: {
             slug?: string;
@@ -7256,6 +8751,19 @@ export interface components {
             /** Format: int32 */
             sprites?: number;
         };
+        StageHistoryEntry: {
+            /** Format: int32 */
+            version?: number;
+            /** Format: date-time */
+            savedAt?: string;
+            /** Format: int64 */
+            sizeBytes?: number;
+            /** Format: int32 */
+            blocks?: number;
+            /** Format: int32 */
+            sprites?: number;
+            current?: boolean;
+        };
         ShowcaseAdminEntry: {
             /** Format: uuid */
             id?: string;
@@ -7277,6 +8785,15 @@ export interface components {
         };
         ShowcaseAdminPage: {
             items?: components["schemas"]["ShowcaseAdminEntry"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        PageResponseShopOrderView: {
+            items?: components["schemas"]["ShopOrderView"][];
             /** Format: int32 */
             page?: number;
             /** Format: int32 */
@@ -7416,6 +8933,36 @@ export interface components {
             /** Format: int64 */
             students?: number;
         };
+        PageResponseCapstoneQueueItem: {
+            items?: components["schemas"]["CapstoneQueueItem"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        BankOption: {
+            code?: string;
+            name?: string;
+        };
+        PaymentAccounts: {
+            bank?: components["schemas"]["BankAccountView"];
+            banks?: components["schemas"]["BankOption"][];
+            gateways?: components["schemas"]["GatewayView"][];
+        };
+        EventView: {
+            /** Format: int64 */
+            id?: number;
+            provider?: string;
+            /** Format: int64 */
+            amountVnd?: number;
+            content?: string;
+            outcome?: string;
+            orderRef?: string;
+            /** Format: date-time */
+            receivedAt?: string;
+        };
         CenterOnboarding: {
             hasCourse?: boolean;
             published?: boolean;
@@ -7552,12 +9099,37 @@ export interface components {
             /** Format: int32 */
             points?: number;
         };
+        DrawRule: {
+            tag?: string;
+            /** Format: int32 */
+            count?: number;
+        };
         ExamConfig: {
             sections?: components["schemas"]["SectionTime"][];
             scoreScale?: string;
             scoreTable?: {
                 [key: string]: components["schemas"]["ScoreRow"][];
             };
+            role?: string;
+            rules?: components["schemas"]["ExamRules"];
+            draw?: components["schemas"]["ExamDraw"];
+        };
+        ExamDraw: {
+            tags?: {
+                [key: string]: string;
+            };
+            rules?: components["schemas"]["DrawRule"][];
+        };
+        ExamRules: {
+            /** Format: int32 */
+            passScore?: number;
+            /** Format: int32 */
+            maxAttempts?: number;
+            /** Format: int32 */
+            waitHours?: number;
+            /** Format: int32 */
+            minLessonsDone?: number;
+            requiresMock?: boolean;
         };
         LessonOutline: {
             /** Format: uuid */
@@ -7568,6 +9140,7 @@ export interface components {
             timeLimitMinutes?: number;
             activities?: components["schemas"]["ActivityOutline"][];
             examConfig?: components["schemas"]["ExamConfig"];
+            capstone?: boolean;
         };
         LibraryCourseDetail: {
             course?: components["schemas"]["LibraryCourse"];
@@ -7632,6 +9205,21 @@ export interface components {
             sprites?: number;
             /** Format: int32 */
             pages?: number;
+        };
+        JrHistoryEntry: {
+            /** Format: int32 */
+            version?: number;
+            /** Format: date-time */
+            savedAt?: string;
+            /** Format: int64 */
+            sizeBytes?: number;
+            /** Format: int32 */
+            blocks?: number;
+            /** Format: int32 */
+            sprites?: number;
+            /** Format: int32 */
+            pages?: number;
+            current?: boolean;
         };
         CustomDomainState: {
             enabled?: boolean;
@@ -7700,6 +9288,15 @@ export interface components {
             codeIssuingBlocked?: boolean;
             blockedReason?: string;
         };
+        PageResponseCertificateAdminItem: {
+            items?: components["schemas"]["CertificateAdminItem"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
         AppPublicationEntry: {
             /** Format: uuid */
             id?: string;
@@ -7716,14 +9313,14 @@ export interface components {
             studentId?: string;
             nickname?: string;
         };
-        Status: {
-            available?: boolean;
+        AppHistoryEntry: {
             /** Format: int32 */
-            maxItems?: number;
-            /** Format: int32 */
-            sourceMaxChars?: number;
-            /** Format: int32 */
-            courseMaxActivities?: number;
+            version?: number;
+            /** Format: date-time */
+            savedAt?: string;
+            /** Format: int64 */
+            sizeBytes?: number;
+            current?: boolean;
         };
     };
     responses: never;
@@ -8003,6 +9600,68 @@ export interface operations {
             };
         };
     };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ParentContactView"];
+                };
+            };
+        };
+    };
+    put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParentContactRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ParentContactView"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     setNickname: {
         parameters: {
             query?: never;
@@ -8161,7 +9820,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -8257,7 +9916,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -8305,7 +9964,7 @@ export interface operations {
             };
         };
     };
-    delete: {
+    delete_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -8517,6 +10176,54 @@ export interface operations {
             };
         };
     };
+    get_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopProductView"];
+                };
+            };
+        };
+    };
+    update_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShopProductRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopProductView"];
+                };
+            };
+        };
+    };
     grade: {
         parameters: {
             query?: never;
@@ -8544,18 +10251,18 @@ export interface operations {
             };
         };
     };
-    share: {
+    grade_1: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                mediaId: string;
+                id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ShareRequest"];
+                "application/json": components["schemas"]["CapstoneGradeRequest"];
             };
         };
         responses: {
@@ -8565,32 +10272,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["MediaView"];
+                    "*/*": components["schemas"]["CapstoneQueueItem"];
                 };
             };
         };
     };
-    get_3: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["LeaderboardSetting"];
-                };
-            };
-        };
-    };
-    update_2: {
+    setVnpay: {
         parameters: {
             query?: never;
             header?: never;
@@ -8599,7 +10286,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LeaderboardUpdate"];
+                "application/json": components["schemas"]["SetVnpay"];
             };
         };
         responses: {
@@ -8609,32 +10296,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["LeaderboardSetting"];
+                    "*/*": components["schemas"]["GatewayView"];
                 };
             };
         };
     };
-    get_4: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["CustomDomainState"];
-                };
-            };
-        };
-    };
-    set: {
+    setStripe: {
         parameters: {
             query?: never;
             header?: never;
@@ -8643,7 +10310,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetCustomDomainRequest"];
+                "application/json": components["schemas"]["SetStripe"];
             };
         };
         responses: {
@@ -8653,12 +10320,60 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["CustomDomainResponse"];
+                    "*/*": components["schemas"]["GatewayView"];
                 };
             };
         };
     };
-    remove: {
+    setPaypal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPaypal"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GatewayView"];
+                };
+            };
+        };
+    };
+    setBank: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBankAccount"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BankAccountView"];
+                };
+            };
+        };
+    };
+    removeBank: {
         parameters: {
             query?: never;
             header?: never;
@@ -8691,12 +10406,206 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["DirectorySettings"];
+                    "*/*": components["schemas"]["FeedView"];
+                };
+            };
+        };
+    };
+    set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetFeed"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FeedView"];
+                };
+            };
+        };
+    };
+    remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    share: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MediaView"];
+                };
+            };
+        };
+    };
+    get_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeaderboardSetting"];
                 };
             };
         };
     };
     update_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaderboardUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeaderboardSetting"];
+                };
+            };
+        };
+    };
+    get_7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomDomainState"];
+                };
+            };
+        };
+    };
+    set_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetCustomDomainRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomDomainResponse"];
+                };
+            };
+        };
+    };
+    remove_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_8: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DirectorySettings"];
+                };
+            };
+        };
+    };
+    update_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -8876,7 +10785,7 @@ export interface operations {
             };
         };
     };
-    get_6: {
+    get_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -8899,7 +10808,7 @@ export interface operations {
             };
         };
     };
-    put: {
+    put_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -8922,6 +10831,56 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Config"];
+                };
+            };
+        };
+    };
+    get_10: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                lessonId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CapstoneFlag"];
+                };
+            };
+        };
+    };
+    put_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                lessonId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapstoneFlag"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CapstoneFlag"];
                 };
             };
         };
@@ -9078,7 +11037,7 @@ export interface operations {
             };
         };
     };
-    get_7: {
+    get_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -9098,7 +11057,7 @@ export interface operations {
             };
         };
     };
-    update_4: {
+    update_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -9202,6 +11161,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["VocabReview"];
+                };
+            };
+        };
+    };
+    translate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageAiBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StageTranslationView"];
+                };
+            };
+        };
+    };
+    speech: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageAiBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };
@@ -9436,6 +11443,30 @@ export interface operations {
             };
         };
     };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShopUpgradeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopOrderCreated"];
+                };
+            };
+        };
+    };
     setParentPin: {
         parameters: {
             query?: never;
@@ -9497,6 +11528,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CertificateIssueRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CertificateView"];
+                };
             };
         };
     };
@@ -9676,7 +11733,55 @@ export interface operations {
             };
         };
     };
+    state: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CapstoneState"];
+                };
+            };
+        };
+    };
     submit_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapstoneSubmitRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CapstoneSubmission"];
+                };
+            };
+        };
+    };
+    submit_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -9745,7 +11850,7 @@ export interface operations {
             };
         };
     };
-    submit_3: {
+    submit_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -9845,7 +11950,90 @@ export interface operations {
             };
         };
     };
-    submit_4: {
+    ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiBuddyBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiBuddyView"];
+                };
+            };
+        };
+    };
+    upload: {
+        parameters: {
+            query: {
+                /** @description Mã do app sinh mỗi lần bấm (uuid) */
+                requestId: string;
+                /** @description Câu hỏi của em */
+                question: string;
+            };
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiBuddyView"];
+                };
+            };
+        };
+    };
+    image: {
+        parameters: {
+            query: {
+                /** @description Mã do app sinh mỗi lần bấm (uuid) */
+                requestId: string;
+                /** @description Câu hỏi của em */
+                question: string;
+            };
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiBuddyView"];
+                };
+            };
+        };
+    };
+    submit_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -10280,6 +12468,80 @@ export interface operations {
             };
         };
     };
+    trial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShopTrialRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopOrderCreated"];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShopCreateOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopOrderCreated"];
+                };
+            };
+        };
+    };
+    stripeWebhook: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Stripe-Signature"?: string;
+            };
+            path: {
+                centerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "*/*": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     webhook: {
         parameters: {
             query?: never;
@@ -10299,6 +12561,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    webhook_1: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+                "secure-token"?: string;
+            };
+            path: {
+                feedId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
             };
         };
     };
@@ -10396,7 +12685,7 @@ export interface operations {
             };
         };
     };
-    create: {
+    create_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -10420,7 +12709,7 @@ export interface operations {
             };
         };
     };
-    upload: {
+    upload_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -10485,7 +12774,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -10941,7 +13230,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -11009,7 +13298,7 @@ export interface operations {
             };
         };
     };
-    upload_1: {
+    upload_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -11054,7 +13343,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -11177,6 +13466,114 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "*/*": components["schemas"]["ShopProductView"][];
+                };
+            };
+        };
+    };
+    create_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShopProductRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopProductView"];
+                };
+            };
+        };
+    };
+    resend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    markPaid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopOrderView"];
+                };
+            };
+        };
+    };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopOrderView"];
+                };
+            };
+        };
+    };
+    list_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "*/*": components["schemas"]["ExportJob"][];
                 };
             };
@@ -11206,7 +13603,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_7: {
         parameters: {
             query?: {
                 page?: number;
@@ -11253,7 +13650,7 @@ export interface operations {
             };
         };
     };
-    list_7: {
+    list_8: {
         parameters: {
             query?: {
                 kind?: string;
@@ -11278,7 +13675,7 @@ export interface operations {
             };
         };
     };
-    upload_2: {
+    upload_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -11424,7 +13821,7 @@ export interface operations {
             };
         };
     };
-    list_8: {
+    list_9: {
         parameters: {
             query?: {
                 page?: number;
@@ -11450,7 +13847,7 @@ export interface operations {
             };
         };
     };
-    create_4: {
+    create_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -11695,7 +14092,7 @@ export interface operations {
             };
         };
     };
-    cancel: {
+    cancel_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -11717,7 +14114,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: {
                 page?: number;
@@ -11741,7 +14138,7 @@ export interface operations {
             };
         };
     };
-    create_5: {
+    create_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -11791,7 +14188,33 @@ export interface operations {
             };
         };
     };
-    translate: {
+    revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CertificateRevokeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CertificateAdminItem"];
+                };
+            };
+        };
+    };
+    translate_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -11815,7 +14238,51 @@ export interface operations {
             };
         };
     };
-    cancel_1: {
+    status_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Status"];
+                };
+            };
+        };
+    };
+    rebuild: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Status"];
+                };
+            };
+        };
+    };
+    cancel_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -11955,7 +14422,33 @@ export interface operations {
             };
         };
     };
-    update_5: {
+    edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CertificateEditRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CertificateView"];
+                };
+            };
+        };
+    };
+    update_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -12003,6 +14496,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["StatusResponse"];
+                };
+            };
+        };
+    };
+    setShopCreditExempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                centerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShopCreditExemptRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopCreditExemptResponse"];
                 };
             };
         };
@@ -12059,7 +14578,7 @@ export interface operations {
             };
         };
     };
-    get_8: {
+    get_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -12081,7 +14600,7 @@ export interface operations {
             };
         };
     };
-    delete_1: {
+    delete_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -12101,7 +14620,7 @@ export interface operations {
             };
         };
     };
-    update_6: {
+    update_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -12227,7 +14746,7 @@ export interface operations {
             };
         };
     };
-    ask: {
+    ask_1: {
         parameters: {
             query?: {
                 domain?: string;
@@ -12247,7 +14766,7 @@ export interface operations {
             };
         };
     };
-    get_9: {
+    get_13: {
         parameters: {
             query?: never;
             header?: {
@@ -12267,6 +14786,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WorldView"];
+                };
+            };
+        };
+    };
+    sensors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SensorStatus"];
                 };
             };
         };
@@ -12297,6 +14836,26 @@ export interface operations {
             };
         };
     };
+    status_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Status"];
+                };
+            };
+        };
+    };
     submittable: {
         parameters: {
             query?: never;
@@ -12317,7 +14876,7 @@ export interface operations {
             };
         };
     };
-    get_10: {
+    get_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -12339,7 +14898,7 @@ export interface operations {
             };
         };
     };
-    delete_2: {
+    delete_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -12524,7 +15083,7 @@ export interface operations {
             };
         };
     };
-    list_10: {
+    list_11: {
         parameters: {
             query: {
                 type: string;
@@ -12566,6 +15125,26 @@ export interface operations {
             };
         };
     };
+    quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopUpgradeQuote"];
+                };
+            };
+        };
+    };
     parentOverview: {
         parameters: {
             query?: {
@@ -12584,6 +15163,48 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ParentOverview"];
+                };
+            };
+        };
+    };
+    mine_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CertificateCourseView"][];
+                };
+            };
+        };
+    };
+    pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };
@@ -12742,7 +15363,7 @@ export interface operations {
             };
         };
     };
-    list_11: {
+    list_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -12762,7 +15383,7 @@ export interface operations {
             };
         };
     };
-    get_11: {
+    get_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -12784,7 +15405,7 @@ export interface operations {
             };
         };
     };
-    delete_3: {
+    delete_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -12869,7 +15490,7 @@ export interface operations {
             };
         };
     };
-    list_12: {
+    list_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -12889,7 +15510,7 @@ export interface operations {
             };
         };
     };
-    get_12: {
+    get_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -12931,7 +15552,7 @@ export interface operations {
             };
         };
     };
-    list_13: {
+    list_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -13289,9 +15910,11 @@ export interface operations {
             };
         };
     };
-    status_1: {
+    status_3: {
         parameters: {
-            query?: never;
+            query?: {
+                courseId?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -13369,6 +15992,179 @@ export interface operations {
             };
         };
     };
+    products: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopPublicProduct"][];
+                };
+            };
+        };
+    };
+    paymentMethods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string[];
+                };
+            };
+        };
+    };
+    order: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Order-Token"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopPublicOrder"];
+                };
+            };
+        };
+    };
+    get_17: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StreamingResponseBody"];
+                };
+            };
+        };
+    };
+    meta_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShareMeta"];
+                };
+            };
+        };
+    };
+    run_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AppRunView"];
+                };
+            };
+        };
+    };
+    media_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StreamingResponseBody"];
+                };
+            };
+        };
+    };
+    file_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ipn: {
         parameters: {
             query?: never;
@@ -13435,12 +16231,102 @@ export interface operations {
             };
         };
     };
-    cancel_2: {
+    cancel_3: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    courseReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CourseReturnLink"];
+                };
+            };
+        };
+    };
+    vnpayIpn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                centerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    paypalReturn: {
+        parameters: {
+            query?: {
+                token?: string;
+            };
+            header?: never;
+            path: {
+                centerId: string;
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    paypalCancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                centerId: string;
+                paymentId: string;
             };
             cookie?: never;
         };
@@ -13477,7 +16363,7 @@ export interface operations {
             };
         };
     };
-    get_13: {
+    get_18: {
         parameters: {
             query: {
                 exp: number;
@@ -13502,7 +16388,7 @@ export interface operations {
             };
         };
     };
-    get_14: {
+    get_19: {
         parameters: {
             query?: never;
             header?: never;
@@ -13572,6 +16458,28 @@ export interface operations {
             };
         };
     };
+    verify_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CertificateVerifyView"];
+                };
+            };
+        };
+    };
     current: {
         parameters: {
             query?: never;
@@ -13614,7 +16522,7 @@ export interface operations {
             };
         };
     };
-    meta_2: {
+    meta_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -13636,7 +16544,7 @@ export interface operations {
             };
         };
     };
-    media_3: {
+    media_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -13681,7 +16589,7 @@ export interface operations {
             };
         };
     };
-    list_14: {
+    list_15: {
         parameters: {
             query?: {
                 status?: string;
@@ -13749,7 +16657,7 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    list_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -13789,7 +16697,7 @@ export interface operations {
             };
         };
     };
-    media_4: {
+    media_5: {
         parameters: {
             query: {
                 center: string;
@@ -13863,7 +16771,7 @@ export interface operations {
             };
         };
     };
-    get_15: {
+    get_20: {
         parameters: {
             query?: never;
             header?: never;
@@ -13932,7 +16840,7 @@ export interface operations {
             };
         };
     };
-    list_16: {
+    list_17: {
         parameters: {
             query?: {
                 centerId?: string;
@@ -13997,7 +16905,7 @@ export interface operations {
             };
         };
     };
-    get_16: {
+    get_21: {
         parameters: {
             query?: never;
             header?: never;
@@ -14081,7 +16989,7 @@ export interface operations {
             };
         };
     };
-    get_17: {
+    get_22: {
         parameters: {
             query?: never;
             header?: never;
@@ -14125,7 +17033,7 @@ export interface operations {
             };
         };
     };
-    get_18: {
+    get_23: {
         parameters: {
             query?: never;
             header?: never;
@@ -14167,7 +17075,7 @@ export interface operations {
             };
         };
     };
-    list_17: {
+    list_18: {
         parameters: {
             query?: never;
             header?: never;
@@ -14187,7 +17095,7 @@ export interface operations {
             };
         };
     };
-    get_19: {
+    get_24: {
         parameters: {
             query?: never;
             header?: never;
@@ -14209,7 +17117,7 @@ export interface operations {
             };
         };
     };
-    list_18: {
+    list_19: {
         parameters: {
             query?: never;
             header?: never;
@@ -14252,7 +17160,52 @@ export interface operations {
             };
         };
     };
-    list_19: {
+    history_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activityId: string;
+                studentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StageHistoryEntry"][];
+                };
+            };
+        };
+    };
+    historyFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activityId: string;
+                studentId: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_20: {
         parameters: {
             query?: {
                 status?: string;
@@ -14276,7 +17229,7 @@ export interface operations {
             };
         };
     };
-    run_2: {
+    run_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -14298,7 +17251,7 @@ export interface operations {
             };
         };
     };
-    media_5: {
+    media_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -14321,7 +17274,7 @@ export interface operations {
             };
         };
     };
-    file_4: {
+    file_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -14338,6 +17291,53 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_21: {
+        parameters: {
+            query?: {
+                status?: string;
+                q?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseShopOrderView"];
+                };
+            };
+        };
+    };
+    get_25: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopOrderView"];
+                };
             };
         };
     };
@@ -14389,7 +17389,7 @@ export interface operations {
             };
         };
     };
-    get_20: {
+    get_26: {
         parameters: {
             query?: never;
             header?: never;
@@ -14411,7 +17411,7 @@ export interface operations {
             };
         };
     };
-    list_20: {
+    list_22: {
         parameters: {
             query?: {
                 status?: string;
@@ -14473,6 +17473,73 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CourseSize"][];
+                };
+            };
+        };
+    };
+    list_23: {
+        parameters: {
+            query?: {
+                status?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseCapstoneQueueItem"];
+                };
+            };
+        };
+    };
+    get_27: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccounts"];
+                };
+            };
+        };
+    };
+    events_2: {
+        parameters: {
+            query?: {
+                problemsOnly?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EventView"][];
                 };
             };
         };
@@ -14605,7 +17672,7 @@ export interface operations {
             };
         };
     };
-    list_21: {
+    list_24: {
         parameters: {
             query?: {
                 page?: number;
@@ -14650,7 +17717,7 @@ export interface operations {
             };
         };
     };
-    remove_1: {
+    remove_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -14693,7 +17760,7 @@ export interface operations {
             };
         };
     };
-    list_22: {
+    list_25: {
         parameters: {
             query?: never;
             header?: never;
@@ -14736,6 +17803,51 @@ export interface operations {
             };
         };
     };
+    history_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activityId: string;
+                studentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["JrHistoryEntry"][];
+                };
+            };
+        };
+    };
+    historyFile_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activityId: string;
+                studentId: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     previewActivity: {
         parameters: {
             query?: never;
@@ -14759,7 +17871,7 @@ export interface operations {
             };
         };
     };
-    get_21: {
+    get_28: {
         parameters: {
             query?: never;
             header?: never;
@@ -14895,7 +18007,30 @@ export interface operations {
             };
         };
     };
-    list_23: {
+    list_26: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseCertificateAdminItem"];
+                };
+            };
+        };
+    };
+    list_27: {
         parameters: {
             query?: never;
             header?: never;
@@ -14915,7 +18050,7 @@ export interface operations {
             };
         };
     };
-    list_24: {
+    list_28: {
         parameters: {
             query?: never;
             header?: never;
@@ -14960,7 +18095,54 @@ export interface operations {
             };
         };
     };
-    status_2: {
+    history_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activityId: string;
+                studentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AppHistoryEntry"][];
+                };
+            };
+        };
+    };
+    historyVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activityId: string;
+                studentId: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    status_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -14980,7 +18162,7 @@ export interface operations {
             };
         };
     };
-    list_25: {
+    list_29: {
         parameters: {
             query?: never;
             header?: never;
@@ -15000,7 +18182,7 @@ export interface operations {
             };
         };
     };
-    get_22: {
+    get_29: {
         parameters: {
             query?: never;
             header?: never;
@@ -15022,7 +18204,7 @@ export interface operations {
             };
         };
     };
-    get_23: {
+    get_30: {
         parameters: {
             query?: never;
             header?: never;
@@ -15044,7 +18226,7 @@ export interface operations {
             };
         };
     };
-    remove_2: {
+    remove_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -15064,7 +18246,7 @@ export interface operations {
             };
         };
     };
-    delete_4: {
+    delete_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -15084,7 +18266,27 @@ export interface operations {
             };
         };
     };
-    remove_3: {
+    remove_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -15104,7 +18306,7 @@ export interface operations {
             };
         };
     };
-    delete_5: {
+    delete_6: {
         parameters: {
             query?: never;
             header?: never;

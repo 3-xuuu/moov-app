@@ -68,7 +68,7 @@ function AppVersionView({ base, version }: { base: string; version: number }) {
   if (project.isError) return <p role="alert" className="text-sm text-negative">{t('viewFailed')}</p>;
   return (
     <div className="mx-auto w-full max-w-sm">
-      <RunnerView project={{ design: project.data.design, blocks: project.data.blocks }} assets={[]} />
+      <RunnerView project={{ design: project.data.design, blocks: project.data.blocks }} assets={[]} sensorsAllowed />
     </div>
   );
 }

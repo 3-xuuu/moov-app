@@ -43,7 +43,7 @@ public final class Sb3Inspector {
     public static final int MAX_TARGETS = 100;
     public static final int MAX_NAME = 100;
     /** Extension được phép (mặc định của plan: vẽ và nhạc). Mọi extension khác cần mã từ ngoài hay mạng. */
-    public static final Set<String> ALLOWED_EXTENSIONS = Set.of("pen", "music");
+    public static final Set<String> ALLOWED_EXTENSIONS = Set.of("pen", "music", "text2speech", "translate");
 
     private static final Pattern ENTRY = Pattern.compile("[0-9a-f]{32}\\.(png|svg|jpg|wav|mp3)");
     private static final String PROJECT_JSON = "project.json";

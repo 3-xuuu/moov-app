@@ -3,7 +3,8 @@
 Bản build TurboWarp ("Sân khấu Khối") cho loại bài `BLOCK_STAGE`. Xem plan GĐ3 mục 4.10, "S0" và "S2".
 
 - Nguồn: `scratch-gui` của TurboWarp (GPL-3.0), commit ghim `b644dd6c1cf2806290dfede6d550cfd5bd0e0de5` (biến `SHA` ở `build.sh`).
-- `patches/*.patch`: sửa file có sẵn của `scratch-gui` (áp bằng `git apply`). Gồm: tắt kiểm tra "Invalid TurboWarp Embed" và bỏ script inline (CSP của `/stage/` không cho); bỏ menu, thư viện, addon, đăng nhập, cloud, mạng; chỉ cho extension `pen` và `music`; stub những chỗ gọi ra ngoài.
+- `patches/*.patch`: sửa file có sẵn của `scratch-gui` (áp bằng `git apply`). Gồm: tắt kiểm tra "Invalid TurboWarp Embed" và bỏ script inline (CSP của `/stage/` không cho); bỏ menu, thư viện, addon, đăng nhập, cloud, mạng; chỉ cho extension `pen`, `music`, `text2speech` và `translate`; stub những chỗ gọi ra ngoài.
+- `patches-vm/*.patch`: sửa file trong `node_modules/scratch-vm` (áp SAU `npm ci`, vì lần cài xoá thư mục này). Hiện có cầu nối AI (K9): `text2speech` và `translate` gửi `postMessage` lên cửa sổ cha thay vì gọi máy chủ TurboWarp/Scratch (iframe origin mờ, CSP `default-src 'none'`); thêm tiếng Việt (`vi-VN`) cho `text2speech`. Hợp đồng ở `web/src/features/activities/stage/stageAiBridge.ts`.
 - `files/`: file thêm mới, chép nguyên vào cây `scratch-gui` trước khi build:
   - `src/playground/moov.jsx` (điểm vào), `moov-bridge.js` (giao thức `postMessage` với app: nạp, lưu, cờ xanh; xem đầu file), `moov-shim.js` (kho lưu trữ giả cho origin mờ: `localStorage` và IndexedDB ném lỗi trong iframe sandbox), `moov-svg-sandbox.js` (bản thay cho khung đo SVG của scratch-svg-renderer: khung con thừa hưởng sandbox nên `contentDocument` là null).
   - `static/moov-splash.js`.

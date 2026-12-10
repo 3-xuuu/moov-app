@@ -12,7 +12,10 @@ class TopupReconcileScheduler {
     private final TopupReconciler reconciler;
     private final IpnLogPurger purger;
 
-    TopupReconcileScheduler(TopupReconciler reconciler, IpnLogPurger purger) {
+    private final BankFeedService bankFeeds;
+
+    TopupReconcileScheduler(TopupReconciler reconciler, IpnLogPurger purger, BankFeedService bankFeeds) {
+        this.bankFeeds = bankFeeds;
         this.reconciler = reconciler;
         this.purger = purger;
     }
@@ -25,5 +28,10 @@ class TopupReconcileScheduler {
     @Scheduled(fixedDelayString = "PT6H", initialDelayString = "PT10M")
     void purgeIpnLog() {
         purger.runOnce();
+    }
+
+    @Scheduled(fixedDelayString = "PT6H", initialDelayString = "PT12M")
+    void purgeBankFeedEvents() {
+        bankFeeds.purge();
     }
 }

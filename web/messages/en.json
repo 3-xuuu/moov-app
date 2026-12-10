@@ -264,7 +264,61 @@
     "REMIX_KIND_UNSUPPORTED": "This kind of work can't be remixed yet.",
     "JR_NOT_READY": "Little Stage has not finished opening, so it could not save. Wait a moment or reload, then try again.",
     "JR_DRAFT_PENDING": "This device has a draft not yet saved to the server. Open the activity on a tablet or computer to save it before you submit.",
-    "SAVE_FAILED": "Your project could not be saved. Check your connection and try again."
+    "SAVE_FAILED": "Your project could not be saved. Check your connection and try again.",
+    "SHOP_UNAVAILABLE": "The shop is not taking orders right now. Try again later or contact the center.",
+    "PROVIDER_NOT_AVAILABLE": "This payment method is not available.",
+    "PRODUCT_NOT_FOUND": "This product is no longer on sale.",
+    "ORDER_NOT_FOUND": "Order not found.",
+    "ORDER_CANCELLED": "This order was cancelled.",
+    "ORDER_ALREADY_PAID": "This order is already paid and cannot be cancelled.",
+    "ORDER_NOT_PAID": "This order is not paid yet, so there is no code to send.",
+    "ORDER_PAID_BY_GATEWAY": "Orders through a payment provider confirm themselves when the provider reports payment; they cannot be marked by hand.",
+    "PAYMENT_UNAVAILABLE": "Could not start the payment. Try again in a few minutes.",
+    "SKU_TAKEN": "Another product already uses this internal code.",
+    "PRODUCT_LIMIT": "You reached the maximum number of products.",
+    "INVALID_COURSES": "A single product takes exactly one course; a bundle takes two or more different courses.",
+    "INVALID_LIST_PRICE": "The list price cannot be lower than the price.",
+    "BANK_INVALID": "This bank is not in the list.",
+    "ACCOUNT_NUMBER_INVALID": "The account number has 6 to 19 digits.",
+    "ACCOUNT_NAME_INVALID": "The account holder name is 2 to 60 characters, with no links or phone numbers.",
+    "COURSE_IN_SHOP": "This course is in a shop product. Remove it from the product before deleting.",
+    "COURSE_HAS_CODES": "This course already has activation codes, so it cannot be deleted.",
+    "TRIAL_ALREADY_USED": "This email already tried this course. Check your inbox for the code.",
+    "PRODUCT_IS_TRIAL": "A trial product cannot be bought: sign up for the trial instead.",
+    "NOT_A_TRIAL": "This product is not a trial.",
+    "UPGRADE_NOT_AVAILABLE": "This bundle is not an upgrade for your child.",
+    "UPGRADE_CHANGED": "Your child's credit was already used for another upgrade order.",
+    "EXAM_LOCKED": "You cannot take this exam yet.",
+    "EXAM_WAIT": "It is not yet time for the next attempt.",
+    "EXAM_ATTEMPTS_EXHAUSTED": "You have used all your attempts.",
+    "CAPSTONE_APPROVED": "Your graduation project is already approved.",
+    "CAPSTONE_NOT_FOUND": "This course has no graduation project yet.",
+    "CAPSTONE_DESCRIPTION_INVALID": "The project description must be 10 to 600 characters.",
+    "CAPSTONE_EXISTS": "This course already has a graduation project lesson. Unmark the other one first.",
+    "CAPSTONE_NOT_FOR_EXAM": "An exam cannot be the graduation project.",
+    "CAPSTONE_INVALID": "The graduation project needs at least one project activity.",
+    "CAPSTONE_BUSY": "The project is being submitted in another window. Try again shortly.",
+    "CERTIFICATE_NOT_ELIGIBLE": "Not eligible for the certificate yet: the certificate exam must be passed and the graduation project approved.",
+    "CERTIFICATE_EXISTS": "This course already has a certificate.",
+    "CERTIFICATE_NAME_LOCKED": "The name on the certificate can be changed only once.",
+    "CERTIFICATE_REVOKED": "This certificate has been revoked.",
+    "CERTIFICATE_NOT_FOUND": "Certificate not found.",
+    "HOLDER_NAME_INVALID": "The name must be 2 to 80 characters, with no links or phone numbers.",
+    "REASON_REQUIRED": "Give a reason for revoking, 3 to 500 characters.",
+    "PARENT_EMAIL_INVALID": "The parent email is not valid.",
+    "PARENT_LOCALE_INVALID": "The email language must be Vietnamese or English.",
+    "PARENT_EMAIL_IN_USE": "This email is already used for several students. Please use another parent email.",
+    "TMN_CODE_INVALID": "The TmnCode is 4 to 32 letters and digits.",
+    "HASH_SECRET_INVALID": "The HashSecret is not valid (8 to 255 characters, no spaces).",
+    "PAYPAL_CLIENT_ID_INVALID": "The PayPal Client ID is not valid.",
+    "PAYPAL_SECRET_INVALID": "The PayPal client secret is not valid.",
+    "STRIPE_NOTHING_TO_SET": "Enter the restricted key or the webhook signing secret.",
+    "STRIPE_KEY_REQUIRED": "Enter the restricted key first, then the webhook signing secret.",
+    "STRIPE_SECRET_KEY_REJECTED": "A full secret key (sk_) is not accepted. Create a restricted key (rk_) that can only create Checkout Sessions.",
+    "STRIPE_KEY_INVALID": "A Stripe restricted key must start with rk_live_ or rk_test_.",
+    "STRIPE_WEBHOOK_SECRET_INVALID": "The webhook signing secret must start with whsec_.",
+    "GATEWAY_HAS_PENDING_ORDERS": "Orders are still waiting for payment through this gateway. Wait until they are paid or expired, then change or disconnect the keys.",
+    "GATEWAY_NOT_FOUND": "No such gateway."
   },
   "platform": {
     "title": "Moov App",
@@ -440,6 +494,12 @@
       "confirmRemove": "Remove device"
     },
     "learn": {
+      "readAloud": {
+        "speak": "Read aloud",
+        "autoLabel": "Auto-read",
+        "autoOn": "On",
+        "autoOff": "Off"
+      },
       "signIn": "Sign in to start",
       "step": "Activity {n}/{total}",
       "lessonProgress": "Lesson progress",
@@ -722,7 +782,14 @@
           "TinyDB": "Saved data",
           "Canvas": "Canvas",
           "ImageSprite": "Picture sprite",
-          "Ball": "Ball"
+          "Ball": "Ball",
+          "AccelerometerSensor": "Tilt sensor",
+          "OrientationSensor": "Compass",
+          "Pedometer": "Step counter",
+          "LocationSensor": "Location",
+          "BarcodeScanner": "Code scanner",
+          "SpeechRecognizer": "Speech recognizer",
+          "Translator": "Translate"
         },
         "prop": {
           "Text": "Text",
@@ -754,7 +821,35 @@
           "DragY": "Drag Y",
           "Edge": "Edge",
           "Other": "Other sprite",
-          "Radius": "Radius"
+          "Radius": "Radius",
+          "XAccel": "Tilt X",
+          "YAccel": "Tilt Y",
+          "ZAccel": "Tilt Z",
+          "Azimuth": "Heading (degrees)",
+          "Pitch": "Pitch",
+          "Roll": "Roll",
+          "SimpleSteps": "Steps",
+          "Latitude": "Latitude",
+          "Longitude": "Longitude",
+          "Result": "Result"
+        },
+        "translate": {
+          "error": {
+            "HERE": "The Translate block only works while you are learning in the app, not here.",
+            "STAGE_AI_UNAVAILABLE": "Translating is switched off for now.",
+            "AI_NOT_ALLOWED": "Your parent has not allowed the AI helper yet, so nothing can be translated.",
+            "ENROLLMENT_EXPIRED": "Your course has expired, so nothing can be translated.",
+            "STAGE_AI_RATE_LIMITED": "You are translating very fast. Wait a moment and try again.",
+            "STAGE_AI_IP_LIMITED": "This network is translating too much. Please try again in a moment.",
+            "STAGE_AI_DAILY_CAP": "You have used all of today's translations. Come back tomorrow!",
+            "STAGE_TEXT_INVALID": "There is no text to translate.",
+            "STAGE_TEXT_TOO_LONG": "That sentence is too long to translate.",
+            "STAGE_TEXT_NOT_ALLOWED": "This sentence cannot be translated: please leave out links, emails and phone numbers.",
+            "STAGE_LANGUAGE_INVALID": "That language cannot be translated yet.",
+            "STAGE_AI_FAILED": "The helper is busy. Please try again later.",
+            "NETWORK": "You are offline. Check your connection and try again.",
+            "UNKNOWN": "Could not translate. Please try again later."
+          }
         },
         "restart": "Run again",
         "canvas": "Canvas {name}",
@@ -946,7 +1041,41 @@
           "installButton": "Install app"
         },
         "dialogOk": "OK",
-        "speechUnsupported": "This device can't read aloud. Try another device."
+        "speechUnsupported": "This device can't read aloud. Try another device.",
+        "sensor": {
+          "title": "Sensors",
+          "locked": "This device's sensors are off. Ask a parent to turn them on in parent mode (a PIN is needed). You can still try your app with the simulator below.",
+          "enable": "Turn on this device's sensors",
+          "enableAsk": "Turn on this device's sensors (the device will ask permission)",
+          "deviceOn": "Using this device's sensors.",
+          "simulator": "Sensor simulator",
+          "tilt": "Tilt",
+          "compass": "Compass",
+          "azimuth": "Heading",
+          "pitch": "Front/back",
+          "roll": "Left/right",
+          "addStep": "Add 1 step",
+          "addTenSteps": "Add 10 steps",
+          "place": "Pretend place",
+          "latitude": "Latitude",
+          "longitude": "Longitude",
+          "setPlace": "Set place",
+          "dialogHint": "Scanning a code and speech recognition open a box where you can type instead of scanning or speaking.",
+          "scanTitle": "Scan a code",
+          "scanManual": "This device cannot scan with the camera. Type what the code says below.",
+          "scanTyped": "What the code says",
+          "listenTitle": "Say something",
+          "speak": "Tap, then speak",
+          "listening": "Listening…",
+          "listenManual": "This device cannot hear speech. Type what you want to say below.",
+          "listenLocked": "Ask a parent to turn on sensors to use your voice. You can type a sentence below.",
+          "listenFailed": "Could not hear you. Try again or type below.",
+          "listenTyped": "What you want to say",
+          "cancel": "Cancel",
+          "use": "Use",
+          "permissionDenied": "The device did not allow sensors. Reload the page and tap Allow, or use the simulator below.",
+          "locationFailed": "Could not get your location (not allowed, or the device could not find it). Try the simulator below."
+        }
       },
       "stage": {
         "rubric": "You need to",
@@ -1465,7 +1594,11 @@
       "teacherComment": "Teacher's comment",
       "teacherScore": "Score: {score}",
       "writingPendingNote": "The overall score appears after your teacher grades the writing.",
-      "scalePending": "Waiting for the teacher to grade Writing"
+      "scalePending": "Waiting for the teacher to grade Writing",
+      "outOf100": "out of 100",
+      "weightedTitle": "How the score is worked out",
+      "weightedTheory": "Theory ({weight}%): {n}/100",
+      "weightedPractical": "Practical ({weight}%): {n}/100"
     },
     "nickname": {
       "label": "Nickname",
@@ -2002,7 +2135,9 @@
         "report": "Email a weekly report",
         "reportHint": "Every Sunday evening to {email}.",
         "save": "Save settings",
-        "saved": "Saved"
+        "saved": "Saved",
+        "sensors": "Let my child use device sensors when building apps",
+        "sensorsHint": "Your child can use tilt, compass, step counting, location, the camera for scanning codes, and voice in App Workshop. Data stays on your child's device and is not sent to Moov; speech goes to the browser maker's servers. Off by default."
       },
       "ai": {
         "credit": "Diamonds",
@@ -2037,6 +2172,59 @@
         },
         "balanceAfter": "{count} left",
         "paid": "Paid {amount}"
+      },
+      "upgrade": {
+        "title": "Upgrade to the bundle",
+        "lead": "Your child has one single course. Upgrading to the bundle only costs the rest: the amount you already paid is deducted.",
+        "opens": "Opens: {courses}. The whole bundle runs {months} months from today.",
+        "credit": "{credit} you already paid is deducted from the bundle price {price}.",
+        "pay": "Pay {amount} more",
+        "upgrade": "Upgrade to the bundle",
+        "emailHint": "Email for the order confirmation.",
+        "submit": "Pay {amount} and upgrade"
+      },
+      "certificates": {
+        "title": "Certificates",
+        "lead": "Once your child passes the certificate exam and the graduation project is approved, enter the recipient's name to get a PDF certificate with a code anyone can verify.",
+        "grades": {
+          "PASS": "Pass",
+          "GOOD": "Merit",
+          "EXCELLENT": "Distinction"
+        },
+        "examNone": "Your child has not taken the certificate exam yet.",
+        "examNotYet": "Best exam score {best}/100, {pass} needed.",
+        "examPassed": "Certificate exam passed ({best}/100).",
+        "capstone": {
+          "NONE": "Graduation project: not submitted.",
+          "SUBMITTED": "Graduation project: waiting for the teacher.",
+          "REVISION": "Graduation project: the teacher asked for changes.",
+          "APPROVED": "Graduation project: approved."
+        },
+        "ready": "Your child qualifies for the certificate, grade {grade}.",
+        "nameLabel": "Name printed on the certificate",
+        "nameHint": "Full name, or first name with the initial of the family name. Can be changed only once after issue. No phone numbers or links.",
+        "showProject": "Allow the graduation project to appear on the public verification page",
+        "claim": "Get the certificate",
+        "download": "Download PDF",
+        "editName": "Edit name",
+        "editOnce": "The name can be changed only once.",
+        "saveName": "Save name",
+        "shareLink": "Verification link",
+        "revoked": "This certificate has been revoked."
+      },
+      "contact": {
+        "title": "Parent email reports",
+        "lead": "Get an email when your child finishes a stage, submits a stage challenge, a mock exam or the certificate exam, with a \"10 minutes together\" idea. At most one email a day per center.",
+        "sendingTo": "Sending to {email}, in {language}.",
+        "vietnamese": "Vietnamese",
+        "english": "English",
+        "change": "Change email",
+        "stop": "Stop emails",
+        "emailLabel": "Parent's email",
+        "languageLabel": "Email language",
+        "consent": "I am this child's parent and I agree to receive these report emails. I can stop them here at any time.",
+        "save": "Save and turn on",
+        "cancel": "Cancel"
       }
     },
     "ai": {
@@ -2118,7 +2306,17 @@
       "neverTaken": "You haven't taken this exam.",
       "open": "View exam",
       "retake": "Retake",
-      "resume": "Continue"
+      "resume": "Continue",
+      "role": {
+        "CHECKPOINT": "Stage checkpoint",
+        "MOCK": "Mock exam",
+        "CERT": "Certificate exam"
+      },
+      "passScore": "Pass from {n}",
+      "attemptsOf": "Taken {used}/{max} times",
+      "best": "Best {n} points",
+      "passed": "Passed",
+      "seeResult": "See the latest result"
     },
     "push": {
       "title": "Notifications on this device",
@@ -2267,6 +2465,27 @@
       "label": "Learn in",
       "hint": "You can change this any time on the course page. Your progress stays.",
       "switchTo": "Switch to {language}"
+    },
+    "capstone": {
+      "title": "Graduation project",
+      "intro": "Make a project of your own and submit it with a short introduction. Your teacher grades and approves it, then you get your certificate.",
+      "state": {
+        "SUBMITTED": "Submitted. Your teacher is grading your project.",
+        "APPROVED": "Your project was approved. Well done!",
+        "REVISION": "Your teacher asked for a small change. Read the comment and submit again."
+      },
+      "due": "Result by {date}",
+      "criterion": {
+        "idea": "Idea",
+        "technique": "Technique",
+        "creativity": "Creativity",
+        "presentation": "Presentation"
+      },
+      "openProject": "Open my project",
+      "describe": "Introduce your project",
+      "describeHint": "10 to 600 characters. What did you make, how does it work? Remember to save the project before submitting.",
+      "submit": "Submit project",
+      "resubmit": "Submit again"
     }
   },
   "moovAdmin": {
@@ -2905,7 +3124,10 @@
       "writings": "Grade writing",
       "templates": "Course templates",
       "worlds": "Worlds",
-      "showcase": "Showcase"
+      "showcase": "Showcase",
+      "shop": "Course shop",
+      "capstones": "Graduation projects",
+      "certificates": "Certificates"
     },
     "role": {
       "OWNER": "Owner",
@@ -3577,6 +3799,17 @@
       "otherTypesHide": "Hide other types"
     },
     "studio": {
+      "readAloud": {
+        "off": "AI read-aloud is off: the learner's device reads the text instead.",
+        "running": "Building the read-aloud voice for young learners: {voiced}/{texts} passages. Learners can already study; the device reads what is not ready yet.",
+        "ready": "Read-aloud voice is ready ({texts} passages).",
+        "missing": "Read-aloud voice is missing {missing} passages; the device reads those.",
+        "failed": "Building the read-aloud voice did not finish, {missing} passages are missing; the device reads those.",
+        "dailyLimit": "Today's read-aloud limit is used up. Rebuild tomorrow; the device reads in the meantime.",
+        "charBudget": "Building stopped at this job's character limit, {missing} passages are missing; the device reads those. Ask Moov to raise the limit or rebuild with fewer passages.",
+        "skipped": "{skipped} passages are too long or over the course limit, so the device reads them.",
+        "rebuild": "Rebuild read-aloud voice"
+      },
       "back": "All courses",
       "archive": {
         "title": "Archive or delete the course",
@@ -3690,7 +3923,11 @@
       "customWorldHint": "Use your center's own world (based on the template chosen above) instead of Moov's template scenes. Students always see the latest published version.",
       "customWorldNone": "Moov template scenes",
       "customWorldManage": "Manage worlds",
-      "customWorldEmpty": "No published world of your own is based on this template yet."
+      "customWorldEmpty": "No published world of your own is based on this template yet.",
+      "capstone": {
+        "label": "This is the course's graduation project",
+        "hint": "Students submit the project from this lesson with a short description, teachers grade four criteria and approve. The certificate is issued only after approval. One lesson per course; it needs at least one project activity."
+      }
     },
     "media": {
       "title": "Media library",
@@ -4082,7 +4319,14 @@
           "TinyDB": "Saved data",
           "Canvas": "Canvas",
           "ImageSprite": "Picture sprite",
-          "Ball": "Ball"
+          "Ball": "Ball",
+          "AccelerometerSensor": "Tilt sensor",
+          "OrientationSensor": "Compass",
+          "Pedometer": "Step counter",
+          "LocationSensor": "Location",
+          "BarcodeScanner": "Code scanner",
+          "SpeechRecognizer": "Speech recognizer",
+          "Translator": "Translate"
         },
         "assetsTitle": "Images and sounds of the activity",
         "assetsHint": "Students can only pick these media for Image and Sound in their app; they cannot upload files.",
@@ -4499,6 +4743,50 @@
         "tableLine": "Table of section \"{name}\": line {line} isn't in the form \"raw score, scaled score\".",
         "save": "Save setup",
         "saved": "Saved. Publish again so students see the change."
+      },
+      "rules": {
+        "title": "Course frame and draw",
+        "subtitle": "Set the exam's role in the retail course frame, the rules the server enforces, and tag groups so each attempt draws a random part of the questions.",
+        "loadFailed": "Could not load the exam's role and rules.",
+        "role": "Exam role",
+        "roles": {
+          "NONE": "Regular exam",
+          "CHECKPOINT": "Stage checkpoint",
+          "MOCK": "Mock exam",
+          "CERT": "Certificate exam"
+        },
+        "roleHint": {
+          "NONE": "No special rules: students can retake freely.",
+          "CHECKPOINT": "End of each stage, not counted for the certificate, retake freely.",
+          "MOCK": "Midterm or review, in the certificate format. Each attempt draws a new exam.",
+          "CERT": "End-of-course certificate exam. The server checks opening conditions, attempts and waiting time; the certificate uses the best attempt."
+        },
+        "limits": "Exam rules",
+        "limitsHint": "Leave \"Max attempts\" and \"Must finish\" empty for no limit.",
+        "limitsHintCert": "Leave the pass score empty and save to use the platform defaults (70 points, 3 attempts, 24 hours apart, 16 lessons done, a mock taken).",
+        "pass": "Pass score (%)",
+        "attempts": "Max attempts",
+        "wait": "Hours between attempts",
+        "minDone": "Must finish (lessons)",
+        "unlimited": "unlimited",
+        "none": "none",
+        "needMock": "At least one mock exam must be taken first",
+        "passInvalid": "Pass score from 1 to 100.",
+        "attemptsInvalid": "Max attempts from 1 to 20, or empty.",
+        "waitInvalid": "Waiting hours from 0 to 720.",
+        "minDoneInvalid": "Lessons to finish from 0 to 200, or empty.",
+        "draw": "Question bank and draw",
+        "drawHint": "Tag each question with a group (letters, digits, dashes), then choose how many to draw from each group per attempt. Untagged questions are always included. Write about 3 times as many as you draw.",
+        "noActivities": "The exam has no questions yet.",
+        "tag": "Group tag",
+        "tagFor": "Group tag of question {n}",
+        "pick": "Questions drawn per attempt",
+        "all": "take all",
+        "ofPool": "of {n}",
+        "tagInvalid": "A group tag has only letters, digits, dashes or underscores, up to 30 characters.",
+        "countInvalid": "The draw count for group \"{tag}\" is 1 to 100, or empty to take all.",
+        "save": "Save role and rules",
+        "saved": "Saved the role, rules and draw."
       }
     },
     "aiGenerate": {
@@ -4716,7 +5004,7 @@
           "COURSE": "The AI could not write {n} activities. The course is still created, without them; add them again in Studio.",
           "TRANSLATE": "{n} activities the AI could not translate. They have no translation yet (students see the original text): translate them by hand on the translation screen."
         },
-        "kept": "{n} activities are of a type the AI cannot translate yet (Robot coding, text coding, App Workshop): no translation yet, students see the original text.",
+        "kept": "{n} activities are of a type the AI cannot translate yet (Robot coding, text coding): no translation yet, students see the original text.",
         "applied": {
           "COURSE": "The draft course has been created.",
           "TRANSLATE": "The translation has been added to the course."
@@ -4758,7 +5046,8 @@
       "plan": {
         "title": "Translate from {from} to {to}",
         "counts": "The course has {total} activities: {translatable} the AI can translate, {kept} without a translation (students see the original text).",
-        "kept": "Coding activities (Robot, text) and App Workshop cannot be translated by the AI yet, and neither can activities the AI fails on. Translate them by hand on the translation screen.",
+        "kept": "Robot and text coding activities cannot be translated by the AI yet, and neither can activities the AI fails on. Translate them by hand on the translation screen.",
+        "projects": "Project activities (Little Stage, Block Stage, App Workshop): the AI only translates the task text and the explanation. The sample project, the grading criteria and sprite or component names stay as they are.",
         "titles": "The AI also translates the course title, description, chapter and lesson titles (only empty ones; titles you translated by hand stay).",
         "limit": "One run translates at most {max} activities.",
         "sameCourse": "The translation is added to THIS course (same codes, same progress); no new course is created. You review it on the translation screen, then publish.",
@@ -5062,6 +5351,310 @@
         "duplicate": "Duplicate",
         "remove": "Remove"
       }
+    },
+    "shop": {
+      "title": "Course shop",
+      "tabs": {
+        "orders": "Orders",
+        "products": "Products",
+        "payments": "Get paid"
+      },
+      "orders": {
+        "subtitle": "Parents' orders. Bank-transfer orders wait for you to press “Money received” after checking your statement.",
+        "search": "Search by order code",
+        "filters": {
+          "ALL": "All",
+          "PENDING": "Waiting",
+          "PAID": "Paid",
+          "EXPIRED": "Expired",
+          "CANCELLED": "Cancelled"
+        },
+        "col": {
+          "order": "Order",
+          "product": "Product",
+          "buyer": "Parent",
+          "amount": "Amount",
+          "status": "Status",
+          "actions": "Actions"
+        },
+        "status": {
+          "PENDING": "Waiting",
+          "PAID": "Paid",
+          "EXPIRED": "Expired",
+          "CANCELLED": "Cancelled"
+        },
+        "provider": {
+          "BANK_QR": "Bank transfer",
+          "VNPAY": "VNPAY",
+          "PAYPAL": "PayPal",
+          "STRIPE": "Stripe",
+          "FREE": "Free trial"
+        },
+        "transferTo": "Transfer to {account}",
+        "child": "Child: {name}",
+        "codeActivated": "Code activated",
+        "markPaid": "Money received",
+        "markPaidTitle": "Confirm the money arrived?",
+        "markPaidBody": "Order {ref}, {amount}. The system creates the code and emails the parent right away. Only press this when the money is on your statement.",
+        "cancel": "Cancel order",
+        "cancelTitle": "Cancel this order?",
+        "cancelBody": "Order {ref} will stop taking money. If the parent already transferred, refund them outside the system.",
+        "resend": "Resend code",
+        "resent": "The code was sent again.",
+        "marked": "Order {ref} confirmed, the code was sent.",
+        "cancelled": "Order {ref} cancelled.",
+        "gatewayNote": "Confirmed automatically by the payment provider",
+        "empty": "No orders yet.",
+        "confirm": "Confirm",
+        "back": "Go back",
+        "loadMore": "Show more",
+        "shown": "{shown} of {total} orders",
+        "upgrade": "Upgrade",
+        "trial": "Trial"
+      },
+      "products": {
+        "subtitle": "Single courses or bundles sold to parents. You set the price and the duration.",
+        "new": "Add product",
+        "edit": "Edit",
+        "empty": "No product yet. Add a single course or a bundle to open the shop.",
+        "active": "On sale",
+        "hidden": "Hidden",
+        "kind": {
+          "SINGLE": "Single course",
+          "COMBO": "Bundle",
+          "TRIAL": "Free trial"
+        },
+        "form": {
+          "createTitle": "Add product",
+          "editTitle": "Edit product",
+          "sku": "Internal code",
+          "skuHint": "Letters, digits, hyphens. Cannot change after creation.",
+          "name": "Name shown to parents",
+          "description": "Short description",
+          "kind": "Type",
+          "courses": "Courses",
+          "coursesHint": "A single product takes one course; a bundle takes two or more.",
+          "months": "Duration (months)",
+          "price": "Price (VND)",
+          "listPrice": "List price (VND, optional)",
+          "usd": "USD price for PayPal and Stripe (USD cents, optional)",
+          "usdHint": "2400 means 24 USD. Leave empty if not sold through PayPal or Stripe.",
+          "sort": "Order",
+          "active": "On sale",
+          "save": "Save",
+          "cancel": "Cancel",
+          "noCourses": "No course to choose from yet.",
+          "trialHint": "Free trial: one trial course you prepared (the first few lessons), price 0. One trial per email; each code costs credit like a sold code."
+        },
+        "saved": "Product saved.",
+        "duration": "{months} months"
+      },
+      "payments": {
+        "subtitle": "Where parents' money lands: bank transfer (VietQR) and the center's own payment gateways. The money does not go through Moov.",
+        "bankTitle": "Bank account (VietQR)",
+        "bankBody": "Parents scan the QR in their bank app with the account and amount filled in. The money goes straight to the center's account, not through Moov.",
+        "bank": "Bank",
+        "bankPlaceholder": "Choose a bank",
+        "number": "Account number",
+        "name": "Account holder",
+        "nameHint": "Exactly as the bank has it, usually uppercase without accents.",
+        "save": "Save account",
+        "remove": "Remove account",
+        "saved": "Payout account saved.",
+        "removed": "Account removed. The shop stops taking transfer orders.",
+        "none": "No account set. The shop does not take transfer orders yet.",
+        "removeTitle": "Remove the payout account?",
+        "removeBody": "The shop stops taking new transfer orders. Waiting orders keep the old account.",
+        "changeWarning": "Changing the account does not change waiting orders: they still show the old account. Check the number carefully, a typo sends parents' money to the wrong place.",
+        "gatewaysTitle": "The center's own payment gateways",
+        "gatewaysBody": "Connect the CENTER's own VNPAY, PayPal or Stripe so parents can pay by card. The money goes straight to the center's account, not through Moov. Secret keys are encrypted and write-only: neither Moov nor this screen ever shows a key again, only its last 4 characters. Only the center owner can set or change them.",
+        "gateway": {
+          "connected": "Connected",
+          "notConnected": "Not connected",
+          "needsWebhook": "Signing secret missing",
+          "set": "set {masked}",
+          "notSet": "not set",
+          "connect": "Connect",
+          "update": "Update keys",
+          "remove": "Disconnect",
+          "keepHint": "Leave empty to keep the current value.",
+          "replaceHint": "Enter the key again to update it. The old key cannot be shown again.",
+          "saved": "Saved. The keys are encrypted and will not be shown again.",
+          "removed": "Disconnected. The shop stops taking orders through this gateway.",
+          "removeTitle": "Disconnect {name}?",
+          "removeBody": "The shop stops taking new orders through this gateway and the keys are deleted. You can only disconnect when no order is waiting for payment through it.",
+          "guide": "Setup guide",
+          "copy": "Copy",
+          "copied": "Copied",
+          "VNPAY": {
+            "title": "The center's VNPAY",
+            "body": "Parents pay by card or by scanning a QR in their bank app, through the center's own VNPAY merchant. Currency VND.",
+            "first": "Website code (TmnCode)",
+            "firstHint": "Issued by VNPAY to the merchant, usually 8 letters and digits.",
+            "second": "Secret string (HashSecret)",
+            "secondHint": "Issued by VNPAY, used to sign transactions. Never share it.",
+            "step1": "Register a merchant with VNPAY and get the TmnCode and HashSecret from the VNPAY merchant portal. Use the live keys: sandbox keys do not work on the live payment page.",
+            "step2": "Paste both values above and press Connect.",
+            "step3": "Register the IPN address below with VNPAY (the merchant's IPN URL setting). VNPAY calls it to report received payments; without it a paid order still gets no code.",
+            "step4": "VNPAY only calls IPN from its own server IPs and asks the merchant to register them: ask VNPAY to enable IPN to this address.",
+            "step5": "Place a small test order to check the code arrives after payment.",
+            "urlLabel": "IPN URL to register with VNPAY",
+            "note": "The system checks the signature with the center's own HashSecret and matches the amount against the order before creating a code."
+          },
+          "PAYPAL": {
+            "title": "The center's PayPal",
+            "body": "Parents abroad pay with PayPal or an international card, collected in USD. Products need a USD price.",
+            "first": "Client ID",
+            "firstHint": "At developer.paypal.com, under Apps & Credentials.",
+            "second": "Client secret",
+            "secondHint": "Same place as the Client ID. Never share it.",
+            "step1": "Go to developer.paypal.com, Apps & Credentials, pick Live and create an app (type Merchant).",
+            "step2": "Copy that app's Client ID and Secret, paste them above and press Connect.",
+            "step3": "No webhook needed: after the buyer approves, PayPal sends them back to the order page and the system captures the payment and sends the code.",
+            "urlLabel": "",
+            "note": "Set a USD price on each product in the Products tab, otherwise PayPal is not offered for it."
+          },
+          "STRIPE": {
+            "title": "The center's Stripe",
+            "body": "Parents pay by international card on Stripe's payment page, collected in USD. Needs a restricted key (never the full secret key) and the webhook signing secret.",
+            "first": "Restricted key (rk_...)",
+            "firstHint": "Only rk_ keys are accepted. A full secret key (sk_) is rejected.",
+            "second": "Webhook signing secret (whsec_...)",
+            "secondHint": "Available after you add the webhook in Stripe (step 3). You can enter it later.",
+            "step1": "In the Stripe Dashboard go to Developers, API keys, and choose Create restricted key. Grant exactly ONE permission: Checkout Sessions, level Write. Leave every other permission at None.",
+            "step2": "Paste the restricted key above and press Connect.",
+            "step3": "Under Developers, Webhooks, add an endpoint with the address below and select the four listed events.",
+            "step4": "Open the new endpoint, copy the Signing secret (whsec_...), paste it in the second field and press Update keys.",
+            "step5": "Stripe is only offered on the buy page once both keys are set. Place a small test order to check.",
+            "urlLabel": "Webhook URL to add in Stripe",
+            "note": "The system verifies the webhook signature with the center's own signing secret and rejects stale notifications (replay protection). Set a USD price on each product."
+          }
+        },
+        "feed": {
+          "title": "Automatic transfer confirmation",
+          "body": "Connect SePay or Casso (bank-balance notification services; each center registers with its own bank). When money arrives with the right order code, to the right account and for the exact amount, the order turns paid and the code is sent to the parent. Transfers that do not match are listed below for you to check.",
+          "connected": "{provider} connected",
+          "notConnected": "Not connected",
+          "key": "Authentication key",
+          "set": "set {masked}",
+          "lastEvent": "Latest transfer",
+          "noEvent": "none yet",
+          "provider": "Service",
+          "secret": {
+            "SEPAY": "API key (set in SePay)",
+            "CASSO": "Secure token (set in Casso)"
+          },
+          "secretHint": "20 to 128 characters, no spaces. Choose one and paste the same value into the service, or generate a random one.",
+          "replaceHint": "To change the key, enter a new one. The old key is never shown again.",
+          "generate": "Generate random key",
+          "copySecret": "Copy key",
+          "copied": "Copied",
+          "generatedWarning": "Copy this key into SePay or Casso now. After saving, Moov never shows the key again, only the last 4 characters.",
+          "connect": "Connect",
+          "update": "Save new key",
+          "remove": "Disconnect",
+          "saved": "Saved. Paste the webhook address and the key into the service as described below.",
+          "removed": "Disconnected. Transfer orders need the manual Received button again.",
+          "removeTitle": "Disconnect automatic confirmation?",
+          "removeBody": "The webhook address stops working and transfer orders are no longer confirmed automatically. You can still press Received by hand.",
+          "guide": "Setup guide",
+          "step1": {
+            "SEPAY": "Sign up for SePay and link the center's receiving bank account (the same account set above).",
+            "CASSO": "Sign up for Casso and link the center's receiving bank account (the same account set above)."
+          },
+          "step2": {
+            "SEPAY": "In SePay, open Webhooks integration, add a new webhook and choose to call it on incoming money.",
+            "CASSO": "In Casso, open Webhook and add a new webhook."
+          },
+          "step3": {
+            "SEPAY": "Paste Moov's webhook address below. Choose API Key authentication and paste your key.",
+            "CASSO": "Paste Moov's webhook address below. In the Secure token field paste your key (the webhook type with a Secure token)."
+          },
+          "step4": {
+            "SEPAY": "Send a test transaction. Moov answers success when the key is right.",
+            "CASSO": "Send a test transaction. Moov answers success when the key is right."
+          },
+          "urlLabel": "Moov webhook address",
+          "urlAfterSave": "The webhook address appears after you save the connection.",
+          "copy": "Copy address",
+          "note": "Parents must keep the transfer note (MOOV and the order code) shown on the payment page. The amount must be exact. Moov never holds your money: it goes straight to your bank account.",
+          "problemsTitle": "Transfers to check by hand",
+          "problemsBody": "Money arrived but could not be matched to an order. Check your statement, then press Received on the right order if it is correct.",
+          "noProblems": "No mismatched transfers.",
+          "outcome": {
+            "AMOUNT_MISMATCH": "Wrong amount",
+            "WRONG_ACCOUNT": "Wrong account",
+            "NO_ORDER": "No order code found"
+          }
+        }
+      }
+    },
+    "capstones": {
+      "title": "Graduation projects",
+      "subtitle": "Graduation projects students have submitted. Read the description, open the student's project in Studio, grade four criteria, then approve or return for revision. Results within a few working days of submission.",
+      "status": {
+        "PENDING": "To grade",
+        "GRADED": "Graded"
+      },
+      "empty": {
+        "PENDING": "No projects waiting.",
+        "GRADED": "No projects graded yet."
+      },
+      "anonymous": "Student without a nickname",
+      "type": {
+        "BLOCK_STAGE": "Block Stage",
+        "BLOCK_JR": "Junior Stage",
+        "APP_BUILDER": "App Workshop"
+      },
+      "submitted": "Submitted {date} · attempt {n}",
+      "due": "due {date}",
+      "overdue": "Overdue",
+      "state": {
+        "SUBMITTED": "To grade",
+        "APPROVED": "Approved",
+        "REVISION": "Returned"
+      },
+      "openProject": "Open the project in Studio",
+      "projectHint": "Pick the project activity and see the student's project in its properties.",
+      "criteria": "Grade each criterion (1 to 5)",
+      "criterion": {
+        "idea": "Idea",
+        "technique": "Technique",
+        "creativity": "Creativity",
+        "presentation": "Presentation"
+      },
+      "comment": "Comment for the student",
+      "scoreInvalid": "Grade all four criteria, each from 1 to 5.",
+      "commentNeeded": "A comment is needed when returning for revision, so the student knows what to fix.",
+      "approve": "Approve",
+      "revision": "Return for revision",
+      "pages": "Pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "pageOf": "Page {page} of {pages}",
+      "similar": "Looks the same as {n} other student(s)"
+    },
+    "certificates": {
+      "title": "Issued certificates",
+      "subtitle": "Certificates parents received at this center. Revoke when issued by mistake: the verification page shows \"revoked\" and the PDF can no longer be downloaded. They are not reissued automatically.",
+      "empty": "No certificates yet.",
+      "grades": {
+        "PASS": "Pass",
+        "GOOD": "Merit",
+        "EXCELLENT": "Distinction"
+      },
+      "issued": "Issued {date}",
+      "revoke": "Revoke",
+      "revoked": "Revoked",
+      "reason": "Reason for revoking",
+      "reasonHint": "Say why (3 to 500 characters). The reason is kept in the log.",
+      "confirm": "Revoke certificate",
+      "cancel": "Cancel",
+      "revokedBecause": "Reason: {reason}",
+      "pages": "Pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "pageOf": "Page {page} of {pages}"
     }
   },
   "site": {
@@ -5582,7 +6175,7 @@
       "supportBody": "Questions about card codes or courses: ask your child’s center first. App problems or feedback: message Moov on Zalo or by email."
     },
     "legal": {
-      "updated": "Last updated: 13 November 2026",
+      "updated": "Last updated: 10 December 2026",
       "draftTitle": "Draft, pending legal review",
       "draftBody": "The text below describes how Moov App works today. The official version will be reviewed by a lawyer and may change before it applies to pilot centers.",
       "toc": "On this page",
@@ -5628,8 +6221,11 @@
         "s5Body": "The center where a student learns can see that student’s progress and scores. Moov uses a few service providers to operate (sending one-time codes and email, VNPAY payments, storage); they only process data on Moov’s instructions to deliver the service. Moov does not sell students’ data.",
         "s6Title": "6. Rights of parents and students",
         "s6Body": "Parents can ask to see, correct or delete their child’s data, or withdraw consent, by emailing contact@moovpark.com or messaging Moov on Zalo. We verify who is asking before acting, so a child’s data is never handed to the wrong person.",
-        "s7Title": "7. Changes to this policy",
-        "s7Body": "When the policy changes, the date at the top of the page changes and important changes are announced in the app."
+        "s7Title": "7. Sensors, camera, microphone and location in App Workshop",
+        "s7Body": "App Workshop lets students build apps that use tilt, compass, step counting, location, the camera to scan codes, and voice. These features are OFF by default. Only when a parent turns them on in parent mode (a PIN is needed) can the child's app use the device's real sensors; on top of that, the browser asks its own permission for location, camera and microphone, and the child can refuse. A parent can turn them off again at any time.\n\nSensor readings, camera images and location stay in the child's browser while the app runs. Moov does not receive, store or log them; camera images are not captured or saved. Text the child scans or speaks only lives in memory while the app runs.",
+        "s7Body2": "Voice in particular: speech recognition uses the browser's built-in service (Chrome, Safari...), so the browser sends the audio to the browser maker's servers (Google, Apple...) to turn it into text, under that company's policy. Moov does not receive this audio. If a parent prefers not to, keep sensors off: the child can still type text instead of speaking.",
+        "s8Title": "8. Changes to this policy",
+        "s8Body": "When the policy changes, the date at the top of the page changes and important changes are announced in the app."
       },
       "contact": {
         "metaTitle": "Contact Moov App",
@@ -5736,6 +6332,28 @@
       "directoryTitle": "The center directory is coming soon",
       "directoryBody": "Moov is inviting centers to the directory. Meanwhile, use the QR or app address printed on your center’s card, or message Moov if you need help.",
       "heroLead": "Scan the QR on your center’s card and start learning right away in your course’s world."
+    },
+    "verify": {
+      "metaTitle": "Verify a certificate",
+      "title": "Verify a certificate",
+      "lead": "Enter the code on the certificate (MP-XXXX-XXXX-XXXX) or scan its QR code to check it is genuine and still valid.",
+      "codeLabel": "Certificate code",
+      "check": "Check",
+      "notFound": "No certificate found for this code. Check the code on the certificate.",
+      "valid": "Valid",
+      "revoked": "Revoked",
+      "course": "Course",
+      "grade": "Grade",
+      "issuedBy": "Issued by",
+      "issuedAt": "Issue date",
+      "code": "Code",
+      "revokedNote": "This certificate has been revoked and is no longer valid.",
+      "grades": {
+        "pass": "Pass (Đạt)",
+        "good": "Merit (Giỏi)",
+        "excellent": "Distinction (Xuất sắc)"
+      },
+      "limited": "Too many lookups from this network. Wait a minute and try again."
     }
   },
   "payments": {
@@ -5921,5 +6539,127 @@
       "next": "Next page",
       "pageOf": "Page {page} of {pages}"
     }
+  },
+  "buy": {
+    "metaTitle": "Buy a course for your child",
+    "title": "Buy a course for your child",
+    "lead": "Pick a course and enter the parent's email. The activation code is emailed as soon as payment arrives.",
+    "closedTitle": "The shop is closed",
+    "closed": "This center is not taking orders right now. Please come back later or contact the center.",
+    "loadError": "Could not load the courses.",
+    "retry": "Try again",
+    "empty": "This center has no course for sale yet.",
+    "product": {
+      "chooseTitle": "Choose a plan",
+      "months": "{months} months",
+      "learnFor": "{months} months of access",
+      "combo": "Bundle",
+      "includes": "Includes: {courses}",
+      "save": "List price {price}"
+    },
+    "form": {
+      "parentTitle": "Parent details",
+      "email": "Parent's email",
+      "emailHint": "The activation code is sent to this address.",
+      "child": "Child's name (optional)",
+      "language": "Email language",
+      "payTitle": "Payment method",
+      "methods": {
+        "VNPAY": {
+          "title": "Card or bank-app QR",
+          "hint": "Through VNPAY. The code is sent right after payment."
+        },
+        "BANK_QR": {
+          "title": "Bank transfer (VietQR)",
+          "hint": "The center checks the transfer, then sends the code, usually within a working day."
+        },
+        "PAYPAL": {
+          "title": "PayPal (pay in USD)",
+          "hint": "For parents abroad. The code is sent right after payment."
+        },
+        "STRIPE": {
+          "title": "International card (Stripe, pay in USD)",
+          "hint": "For parents abroad. The code is sent right after payment."
+        }
+      },
+      "terms": "I agree to the Terms and the Privacy Policy. I understand the plan is non-refundable once bought.",
+      "summaryTitle": "Your order",
+      "listPrice": "List price",
+      "discount": "Discount",
+      "total": "Total",
+      "pay": "Pay {amount}",
+      "payTransfer": "Transfer {amount}",
+      "fine": "The code works for {months} months from the day your child activates it.",
+      "needTerms": "Please accept the terms to continue."
+    },
+    "order": {
+      "metaTitle": "Course order",
+      "loading": "Loading your order…",
+      "notFound": "This order cannot be opened. Use the browser that placed the order, or check the parent's email.",
+      "refLabel": "Order {ref}",
+      "back": "Back to the shop",
+      "transferTitle": "Scan to transfer",
+      "qrAlt": "VietQR bank transfer code",
+      "bank": "Bank",
+      "accountNumber": "Account number",
+      "accountName": "Account holder",
+      "amount": "Amount",
+      "content": "Transfer note",
+      "copy": "Copy",
+      "copied": "Copied",
+      "transferNote": "Keep the exact amount and transfer note. The center emails the code to the address you entered once the money arrives.",
+      "holdUntil": "The order is held until {date}.",
+      "waitingTitle": "Waiting for payment",
+      "waitingGateway": "The payment provider is confirming. This page updates when the money arrives.",
+      "payNow": "Continue to payment",
+      "paidTitle": "Payment received",
+      "paidFor": "{name} · {months} months of access",
+      "codeLabel": "Your child's activation code",
+      "copyCode": "Copy code",
+      "mailed": "The code was also emailed to the parent.",
+      "activate": "Activate for my child",
+      "step1": "Press “Activate for my child” below.",
+      "step2": "Your child signs in with email, the code is filled in.",
+      "step3": "The {months} months start when it is activated.",
+      "codeUsed": "The code of this order has been activated or can no longer be used.",
+      "expiredTitle": "Order expired",
+      "expired": "This order expired without payment. If you already paid, contact the center with the order code.",
+      "cancelledTitle": "Order cancelled",
+      "cancelled": "The center cancelled this order. If you already paid, contact the center with the order code.",
+      "upgradedTitle": "Upgraded",
+      "upgradedBody": "The bundle courses are open for your child for {months} months from today. Your child opens the app as usual.",
+      "openApp": "Open your child's app"
+    },
+    "return": {
+      "title": "Payment result",
+      "redirecting": "Taking you back to the center's order page…",
+      "open": "Open the order",
+      "notFound": "This order was not found.",
+      "retry": "Try again"
+    },
+    "errors": {
+      "INVALID_EMAIL": "The email address is not valid."
+    },
+    "trial": {
+      "title": "Free trial",
+      "lead": "Let your child try the first lessons before buying, no payment needed. The trial code is emailed right away.",
+      "cta": "Try for free",
+      "email": "Parent's email",
+      "emailHint": "The trial code is sent to this address. One trial per email.",
+      "child": "Child's name (optional)",
+      "terms": "I agree to the Terms and the Privacy Policy.",
+      "submit": "Get the trial code",
+      "title2": "Your trial code is ready",
+      "for": "{name} · {months}-month trial",
+      "note": "The trial code was emailed to the parent. To keep learning after the trial, buy the course on the shop page."
+    }
+  },
+  "sharePlay": {
+    "title": "Your child's project",
+    "goneTitle": "This link no longer works",
+    "gone": "This link has expired or was revoked. Open your child's app or wait for the next email.",
+    "failed": "Could not open the project. Check your connection and try again.",
+    "retry": "Try again",
+    "note": "Play only. This link works until {date}."
   }
 }

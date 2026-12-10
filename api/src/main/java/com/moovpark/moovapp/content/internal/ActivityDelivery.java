@@ -35,23 +35,105 @@ public class ActivityDelivery {
     public record Delivered(UUID id, String type, String title, int points, JsonNode content) {
     }
 
+    /**
+     * Đọc to (K8): khoá này đọc to (snapshot {@code readAloud}). Mỗi khối chữ của đề được gắn {@code speak} (hiện nút loa), {@code lang} (ngôn ngữ chữ, để máy tự đọc khi
+     * chưa có audio), {@code audioUrl} (đường phát ổn định {@link #AUDIO_PATH}, khi đã dựng audio) và {@code autoplay} (tự đọc khi mở bài).
+     *
+     * @param language ngôn ngữ của chữ đang phát (khoá tra audio gồm ngôn ngữ); @param autoplay setting {@code read_aloud.autoplay_enabled}
+     * @param baseLanguage ngôn ngữ gốc của khoá; @param fallbackActivities bài CHƯA có bản dịch sang {@code language}: em thấy chữ gốc nên khối của bài đó mang {@code baseLanguage}
+     *                     (giọng và audio của chữ gốc), không phải {@code language}
+     */
+    public record ReadAloud(String language, boolean autoplay, String baseLanguage, java.util.Set<UUID> fallbackActivities) {
+
+        public ReadAloud(String language, boolean autoplay) {
+            this(language, autoplay, language, java.util.Set.of());
+        }
+
+        /** Ngôn ngữ thật của chữ trong bài {@code activityId}. */
+        String languageOf(UUID activityId) {
+            return fallbackActivities.contains(activityId) ? baseLanguage : language;
+        }
+    }
+
+    /** Đường phát audio đọc to: THEO ID, không phải URL ký (hết hạn 1 giờ nên không cache offline được); service worker giữ đường này cho em học offline. */
+    public static final String AUDIO_PATH = "/api/public/read-aloud/";
+
     private final ObjectMapper mapper;
     private final MediaUrls mediaUrls;
     private final ActivityTokens tokens;
+    private final ReadAloudService readAloudAudio;
 
-    ActivityDelivery(ObjectMapper mapper, MediaUrls mediaUrls, ActivityTokens tokens) {
+    ActivityDelivery(ObjectMapper mapper, MediaUrls mediaUrls, ActivityTokens tokens, ReadAloudService readAloudAudio) {
         this.mapper = mapper;
         this.mediaUrls = mediaUrls;
         this.tokens = tokens;
+        this.readAloudAudio = readAloudAudio;
     }
 
     /** Cả bài học: một câu SELECT lấy URL ký của mọi media trong bài. */
     public List<Delivered> deliver(UUID centerId, List<Source> sources) {
+        return deliver(centerId, sources, null);
+    }
+
+    /** Như {@link #deliver(UUID, List)}, kèm đọc to khi {@code readAloud} khác null (thêm MỘT câu SELECT tra audio cho cả bài học, hai câu nếu có bài chưa dịch). */
+    public List<Delivered> deliver(UUID centerId, List<Source> sources, ReadAloud readAloud) {
         java.util.Set<UUID> mediaIds = new java.util.LinkedHashSet<>();
         sources.forEach(source -> source.content().mediaRefs().forEach(ref -> mediaIds.add(ref.id())));
         java.util.Map<UUID, String> urls = mediaUrls.signed(centerId, mediaIds);
-        return sources.stream().map(source -> new Delivered(source.id(), source.type(), source.title(), source.points(),
+        List<Delivered> delivered = sources.stream().map(source -> new Delivered(source.id(), source.type(), source.title(), source.points(),
                 deliver(source.content(), urls::get, (purpose, itemId) -> tokens.token(purpose, source.versionId(), source.id(), itemId)))).toList();
+        if (readAloud != null) {
+            attachReadAloud(centerId, delivered, readAloud);
+        }
+        return delivered;
+    }
+
+    /** Gắn cờ đọc to và audio vào các khối chữ đã dựng (JSON của học sinh, không đụng nội dung gốc). Cùng quy tắc chọn khối và băm với job dựng ({@link ReadAloudText}). */
+    private void attachReadAloud(UUID centerId, List<Delivered> delivered, ReadAloud readAloud) {
+        List<ObjectNode> nodes = new ArrayList<>();
+        List<String> languages = new ArrayList<>();
+        List<String> hashes = new ArrayList<>();
+        for (Delivered activity : delivered) {
+            String language = readAloud.languageOf(activity.id());
+            for (JsonNode block : ReadAloudText.textBlocks(activity.type(), activity.content())) {
+                String plain = ReadAloudText.plain(block.path("markdown").asText());
+                if (!plain.isEmpty() && block instanceof ObjectNode node) {
+                    nodes.add(node);
+                    languages.add(language);
+                    hashes.add(ReadAloudText.hash(plain));
+                }
+            }
+        }
+        if (nodes.isEmpty()) {
+            return;
+        }
+        // Khoá tra audio gồm ngôn ngữ: tối đa hai ngôn ngữ trong một bài học (ngôn ngữ em chọn và ngôn ngữ gốc cho bài chưa dịch), mỗi ngôn ngữ một câu SELECT.
+        java.util.Map<String, java.util.Map<String, UUID>> audio = new java.util.HashMap<>();
+        for (String language : new java.util.LinkedHashSet<>(languages)) {
+            if (ReadAloudText.validLanguage(language)) {
+                List<String> forLanguage = new ArrayList<>();
+                for (int i = 0; i < nodes.size(); i++) {
+                    if (language.equals(languages.get(i))) {
+                        forLanguage.add(hashes.get(i));
+                    }
+                }
+                audio.put(language, readAloudAudio.audioIds(centerId, language, forLanguage));
+            }
+        }
+        for (int i = 0; i < nodes.size(); i++) {
+            ObjectNode node = nodes.get(i);
+            node.put("speak", true);
+            if (languages.get(i) != null) {
+                node.put("lang", languages.get(i));
+            }
+            UUID id = audio.getOrDefault(languages.get(i), java.util.Map.of()).get(hashes.get(i));
+            if (id != null) {
+                node.put("audioUrl", AUDIO_PATH + id);
+            }
+            if (readAloud.autoplay()) {
+                node.put("autoplay", true);
+            }
+        }
     }
 
     /** URL ký của các media thuộc {@code centerId}; id không có thì vắng (sổ tay từ vựng, B14). */

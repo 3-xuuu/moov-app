@@ -1,5 +1,7 @@
 'use client';
 
+import type { MutableRefObject } from 'react';
+
 import { CodeGridPlayer } from './code-grid/Player';
 import { CodeTextPlayer } from './code-text/Player';
 import { AppBuilderPlayer } from '../workshop/AppBuilderPlayer';
@@ -29,12 +31,18 @@ export function ActivityPlayer({
   initial,
   onChange,
   speaking,
+  project,
 }: {
   activity: Activity;
   initial: Answer | null;
   onChange: (answer: Answer | null) => void;
   /** Chỉ bài SPEAKING: khoá học và lần thi để chấm phát âm; không có thì chỉ nghe mẫu (xem trước). */
   speaking?: SpeakingContext;
+  /**
+   * Phần thực hành của đề chứng chỉ (Nhóm 11, K5c phần B): bài dự án mở trình soạn thật (có `context`) và lưu bằng endpoint dự án của bài, nên phải có khoá, bài và hàm "lưu nốt" để đề gọi trước
+   * khi sang phần kế hay nộp. Không có thì là xem trước ở Studio.
+   */
+  project?: { courseId: string; activityId: string; flushRef: MutableRefObject<(() => Promise<void>) | null> };
 }) {
   const props = { feedback: null, onChange, initial };
   switch (activity.type) {
@@ -66,12 +74,12 @@ export function ActivityPlayer({
       return <CodeTextPlayer {...props} activity={activity} />;
     case 'BLOCK_STAGE':
       // Xem trước ở Studio: chỉ đề và tiêu chí, không mở trình soạn (không có `context`).
-      return <BlockStagePlayer {...props} activity={activity} />;
+      return project ? <BlockStagePlayer {...props} activity={activity} context={{ courseId: project.courseId, activityId: project.activityId }} flushRef={project.flushRef} /> : <BlockStagePlayer {...props} activity={activity} />;
     case 'BLOCK_JR':
       // Xem trước ở Studio: chỉ đề và tiêu chí (trình soạn cần dự án của một em, không có ở đây).
-      return <BlockJrPlayer {...props} activity={activity} />;
+      return project ? <BlockJrPlayer {...props} activity={activity} context={{ courseId: project.courseId, activityId: project.activityId }} flushRef={project.flushRef} /> : <BlockJrPlayer {...props} activity={activity} />;
     case 'APP_BUILDER':
       // Xem trước ở Studio: dự án mẫu đổi thì dựng lại (người chơi giữ dự án trong state, không tự đồng bộ với bản mẫu).
-      return <AppBuilderPlayer key={JSON.stringify([activity.template, activity.rubric])} {...props} activity={activity} />;
+      return project ? <AppBuilderPlayer {...props} activity={activity} context={{ courseId: project.courseId, activityId: project.activityId }} flushRef={project.flushRef} /> : <AppBuilderPlayer key={JSON.stringify([activity.template, activity.rubric])} {...props} activity={activity} />;
   }
 }

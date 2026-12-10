@@ -40,6 +40,9 @@ class HttpAiGateway implements AiGateway {
     private static final java.time.Duration HINT_READ_TIMEOUT = java.time.Duration.ofSeconds(20);
     private static final String HINT_PATH = "/api/moov-app/activities/hint";
     private static final String CODE_DEBUG_PATH = "/api/moov-app/code/debug";
+    private static final String BUDDY_PATH = "/api/moov-app/code/buddy";
+    /** Trần độ dài câu trả lời Buddy (ký tự): phản hồi là dữ liệu không tin cậy. Cắt ở đây là lớp thứ nhất, {@link BuddyService} cắt lớp thứ hai. */
+    private static final int MAX_BUDDY_ANSWER = 1_500;
     /** Giới hạn độ dài lời giải thích AI trả về (ký tự). */
     private static final int MAX_EXPLANATION = 1_200;
     /** Dàn bài cả khoá: ai-service cắt ở {@code COURSE_OUTLINE_DEADLINE_MS} 90 giây (BE phải chờ lâu hơn). */
@@ -51,11 +54,17 @@ class HttpAiGateway implements AiGateway {
     /** Chữ ai-service trả về tối đa (nó đã tự cắt ở {@code SOURCE_MAX_CHARS}); thêm một trần ở đây vì phản hồi là dữ liệu không tin cậy. */
     private static final int MAX_EXTRACT_CHARS = 200_000;
     private static final int MAX_OUTLINE_TEXT = 1_000;
+    /** TTS một đoạn chữ ngắn nhưng engine có thể đọc chậm: 30 giây (hợp đồng đề xuất, plan Nhóm 11 mục 6), chỉ gọi từ job nền. */
+    private static final java.time.Duration TTS_READ_TIMEOUT = java.time.Duration.ofSeconds(30);
+    private static final String TTS_PATH = "/api/moov-app/tts";
+    /** Phản hồi TTS đọc tối đa ngần này byte (phản hồi là dữ liệu không tin cậy: không để một engine lỗi đổ cả file lớn vào bộ nhớ). Trần lưu thật là setting {@code read_aloud.max_audio_bytes} (tối đa 5 MiB). */
+    private static final int MAX_SPEECH_BYTES = 6 * 1024 * 1024;
 
     private final RestClient client;
     private final RestClient hintClient;
     private final RestClient outlineClient;
     private final RestClient slowClient;
+    private final RestClient speechClient;
     private final int rootId;
     private final int partnerId;
 
@@ -75,6 +84,8 @@ class HttpAiGateway implements AiGateway {
         this.client = builder.requestFactory(OutboundHttp.requestFactory()).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.slowClient = slow.requestFactory(OutboundHttp.requestFactory(GENERATE_READ_TIMEOUT)).baseUrl(properties.baseUrl())
+                .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
+        this.speechClient = builder.clone().requestFactory(OutboundHttp.requestFactory(TTS_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.rootId = properties.rootId();
         this.partnerId = properties.partnerId();
@@ -187,6 +198,40 @@ class HttpAiGateway implements AiGateway {
         String text = explanation.asText().strip();
         JsonNode line = response.path("line");
         return new CodeDebugResult(text.length() > MAX_EXPLANATION ? text.substring(0, MAX_EXPLANATION) : text, line.isInt() && line.asInt() >= 1 ? line.asInt() : null);
+    }
+
+    /**
+     * {@code POST /api/moov-app/code/buddy} (ĐỀ XUẤT, plan Nhóm 11 mục 6; ai-service chưa có): vào {@code {tool, language, question, project_summary, rubric, history, image?}}, ra
+     * {@code {answer}}. Dùng cùng client và thời gian chờ với gợi ý. {@code image} chỉ có khi em gửi ảnh chụp: {@code {media_type, data}} với {@code data} là base64 của ảnh đã bỏ siêu dữ liệu.
+     */
+    @Override
+    public String buddy(UUID requestId, BuddyInput input) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("tool", input.tool());
+        body.put("language", input.language());
+        body.put("question", input.question());
+        body.put("project_summary", input.projectSummary());
+        body.put("rubric", input.rubric());
+        List<Map<String, String>> history = new ArrayList<>();
+        for (BuddyTurn turn : input.history()) {
+            Map<String, String> entry = new LinkedHashMap<>();
+            entry.put("question", turn.question());
+            entry.put("answer", turn.answer());
+            history.add(entry);
+        }
+        body.put("history", history);
+        if (input.image() != null) {
+            Map<String, String> image = new LinkedHashMap<>();
+            image.put("media_type", input.image().mediaType());
+            image.put("data", java.util.Base64.getEncoder().encodeToString(input.image().bytes()));
+            body.put("image", image);
+        }
+        JsonNode answer = post(hintClient, BUDDY_PATH, requestId, body).path("answer");
+        if (!answer.isTextual() || answer.asText().isBlank()) {
+            throw new AiGatewayException("BAD_RESPONSE", "Phản hồi Buddy thiếu answer");
+        }
+        String text = answer.asText().strip();
+        return text.length() > MAX_BUDDY_ANSWER ? text.substring(0, MAX_BUDDY_ANSWER) : text;
     }
 
     @Override
@@ -337,6 +382,47 @@ class HttpAiGateway implements AiGateway {
             throw new AiGatewayException("BAD_RESPONSE", "Phản hồi đọc file thiếu text");
         }
         return text.asText().length() > MAX_EXTRACT_CHARS ? text.asText().substring(0, MAX_EXTRACT_CHARS) : text.asText();
+    }
+
+    /**
+     * {@code POST /api/moov-app/tts} (đề xuất, ai-service chưa có): thân JSON {@code {text, language, voice?, speed?}}, phản hồi là BYTE audio với {@code Content-Type: audio/*}; lỗi 4xx/5xx là
+     * {@code {"error": {"code"}}} như các endpoint khác. Chỉ chữ được gửi. Phản hồi không phải audio, rỗng hay quá {@value #MAX_SPEECH_BYTES} byte là {@code BAD_RESPONSE}.
+     */
+    @Override
+    public SpeechAudio synthesizeSpeech(UUID requestId, String text, String language, SpeechOptions options) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("text", text);
+        body.put("language", language);
+        if (options != null && options.voice() != null && !options.voice().isBlank()) {
+            body.put("voice", options.voice());
+        }
+        if (options != null && options.speedPercent() != null) {
+            body.put("speed", options.speedPercent() / 100.0);
+        }
+        try {
+            return speechClient.post().uri(TTS_PATH).header("X-Request-Id", requestId.toString()).contentType(MediaType.APPLICATION_JSON).accept(MediaType.parseMediaType("audio/*"), MediaType.APPLICATION_JSON)
+                    .body(body).exchange((request, response) -> {
+                        int http = response.getStatusCode().value();
+                        if (response.getStatusCode().isError()) {
+                            // Chỉ lấy MÃ lỗi của ai-service, không lấy thông điệp hay thân (như `send`); 402 và 401/403 thử lại không đổi được gì.
+                            String code = http == 402 ? "NO_CREDIT" : http == 401 || http == 403 ? "NOT_CONFIGURED" : errorCode(new String(response.getBody().readNBytes(4_096), java.nio.charset.StandardCharsets.UTF_8));
+                            throw new AiGatewayException(code, "AI trả lỗi HTTP " + http);
+                        }
+                        String type = response.getHeaders().getContentType() == null ? "" : response.getHeaders().getContentType().toString();
+                        if (!type.toLowerCase(java.util.Locale.ROOT).startsWith("audio/")) {
+                            throw new AiGatewayException("BAD_RESPONSE", "Phản hồi TTS không phải audio");
+                        }
+                        byte[] bytes = response.getBody().readNBytes(MAX_SPEECH_BYTES + 1);
+                        if (bytes.length == 0 || bytes.length > MAX_SPEECH_BYTES) {
+                            throw new AiGatewayException("BAD_RESPONSE", "Phản hồi TTS rỗng hoặc quá lớn");
+                        }
+                        return new SpeechAudio(bytes, type);
+                    });
+        } catch (AiGatewayException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new AiGatewayException("UPSTREAM_ERROR", "Gọi dịch vụ AI lỗi: " + e.getClass().getSimpleName(), e);
+        }
     }
 
     private static MediaType parseMediaType(String contentType) {

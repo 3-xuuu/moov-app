@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>v6 · 40 Cửa hàng khóa học: phụ huynh mua khóa và quản trị bán hàng (Nhóm 11, K0)</title>
+<!--FONTS:lexend,inter-->
+<!--CSS:v3/kit.css-->
+<!--CSS:v6/shop.css-->
+<style>
+/*
+ * v6 · 40 — Cửa hàng khóa (docs/MOOV_APP_NHOM_11_BAN_KHOA_LAP_TRINH.md, mục 3.2 và 3.3).
+ * Phụ huynh mở trang khóa trên host của trung tâm (future-education-group.app.moovpark.com), chọn gói, trả bằng VNPAY, VietQR hay PayPal,
+ * nhận mã kích hoạt qua email và ở trang cảm ơn. Quản trị trung tâm (OWNER) tạo sản phẩm, xem đơn, bấm "Đã nhận tiền" cho đơn VietQR,
+ * khai tài khoản nhận tiền. Trung tâm mẫu: Future Education (chưa có logo: chữ cái đầu trên màu của trung tâm, đúng với API).
+ * Tên khóa, giá, email, số tài khoản, mã đơn là DỮ LIỆU MẪU. Giá theo đặc tả KIDSTEAM: lẻ 599.000đ (niêm yết 999.000đ, 6 tháng),
+ * Combo 1.650.000đ (niêm yết 2.997.000đ, 12 tháng). Không hoàn tiền (sếp chốt 10/12): câu này phải thấy trước khi trả tiền.
+ * Giữ token v3/kit.css. Màu trung tâm chỉ ở logo và tên; phần còn lại là màu Moov.
+ */
+/* V6-01 trang khóa */
+.hero { background: var(--cyan-50); padding: 64px 80px 72px; display: flex; gap: 48px; align-items: center; }
+.hero h1 { font: 800 52px/1.1 Lexend; letter-spacing: -.015em; color: var(--ink-navy); max-width: 700px; }
+.hero p { font: 400 19px/1.6 Inter; color: var(--ink-2); margin-top: 18px; max-width: 600px; }
+.hero .acts { display: flex; gap: 14px; margin-top: 30px; }
+.hero .art { margin-left: auto; width: 440px; height: 330px; border-radius: 24px; overflow: hidden; flex: none; }
+.hero .art img { width: 100%; height: 100%; object-fit: cover; }
+.sec { padding: 64px 80px 0; }
+.sec h2 { font: 800 32px/1.15 Lexend; color: var(--ink-navy); }
+.sec > p { font: 400 17px/1.6 Inter; color: var(--ink-2); margin-top: 10px; max-width: 700px; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 32px; }
+.pc { border-radius: 22px; background: var(--paper-2); padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+.pc .im { height: 190px; position: relative; background: var(--sky-800); }
+.pc .im img { width: 100%; height: 100%; object-fit: cover; }
+.pc .age { position: absolute; left: 16px; top: 16px; height: 32px; padding: 0 14px; border-radius: 99px; background: #fff; color: var(--ink-navy); font: 800 14px/32px Lexend; }
+.pc .bd { padding: 22px 24px 26px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.pc h3 { font: 800 24px/1.2 Lexend; color: var(--ink-navy); }
+.pc .sub { font: 500 15px/1.5 Inter; color: var(--ink-2); }
+.pc ul { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+.pc li { display: flex; gap: 10px; font: 500 15px/1.4 Inter; color: var(--ink-2); align-items: flex-start; }
+.pc li .ic { color: var(--green); flex: none; margin-top: 1px; }
+.price { display: flex; align-items: baseline; gap: 12px; margin-top: 8px; }
+.price b { font: 800 30px/1 Lexend; color: var(--ink-navy); }
+.price s { font: 500 16px/1 Inter; color: var(--muted); }
+.price small { font: 600 14px/1 Inter; color: var(--muted); }
+.pc .acts { display: flex; gap: 10px; margin-top: auto; padding-top: 8px; }
+.pc .acts > * { flex: 1; height: 48px; font-size: 15px; }
+.combo { margin: 40px 80px 0; border-radius: 26px; background: var(--sky-900); color: #fff; padding: 40px 48px; display: flex; gap: 40px; align-items: center; position: relative; overflow: hidden; }
+.combo h2 { font: 800 34px/1.15 Lexend; }
+.combo p { font: 400 17px/1.6 Inter; color: #cfe3f5; margin-top: 10px; max-width: 560px; }
+.combo ul { list-style: none; margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.combo li { display: flex; gap: 10px; font: 600 16px/1.4 Inter; color: #fff; }
+.combo li .ic { color: var(--brand-cyan); flex: none; margin-top: 2px; }
+.combo .buy { margin-left: auto; background: #fff; color: var(--ink-navy); border-radius: 20px; padding: 28px 32px; width: 380px; flex: none; }
+.combo .buy s { font: 500 17px/1 Inter; color: var(--muted); }
+.combo .buy b { display: block; font: 800 40px/1.1 Lexend; margin-top: 8px; }
+.combo .buy small { display: block; font: 600 14px/1.4 Inter; color: var(--ink-2); margin-top: 6px; }
+.combo .buy .btn-or { width: 100%; margin-top: 20px; }
+.path { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 30px; }
+.path > div { border-radius: 18px; background: var(--paper-2); padding: 22px; }
+.path .n { width: 44px; height: 44px; border-radius: 13px; background: var(--brand-navy); color: #fff; display: grid; place-items: center; font: 800 20px/1 Lexend; }
+.path h4 { font: 800 19px/1.25 Lexend; margin-top: 14px; color: var(--ink-navy); }
+.path p { font: 400 15px/1.5 Inter; color: var(--ink-2); margin-top: 6px; }
+.path .t { background: var(--orange-50); }
+.path .t .n { background: var(--orange); color: var(--ink-navy); }
+.path .c { background: var(--fe-50); }
+.path .c .n { background: var(--fe); }
+.note { margin: 36px 80px 0; border-radius: 16px; background: var(--warn-bg); color: var(--warn-ink); padding: 18px 24px; display: flex; gap: 14px; align-items: center; font: 600 16px/1.5 Inter; }
+.foot { margin-top: 64px; background: var(--paper-2); padding: 28px 80px; display: flex; align-items: center; gap: 24px; font: 500 14px/1.4 Inter; color: var(--muted); }
+.foot .grow { flex: 1; }
+
+/* V6-02 chọn gói và trả tiền */
+.co { display: grid; grid-template-columns: 1fr 460px; gap: 48px; padding: 48px 80px 64px; background: var(--paper-2); }
+.co h1 { font: 800 34px/1.15 Lexend; color: var(--ink-navy); }
+.co .lead { font: 400 17px/1.6 Inter; color: var(--ink-2); margin-top: 8px; }
+.box { background: #fff; border-radius: 20px; padding: 28px; margin-top: 24px; }
+.box h2 { font: 800 20px/1.25 Lexend; color: var(--ink-navy); margin-bottom: 18px; }
+.opt { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-radius: 14px; background: var(--paper-2); margin-top: 10px; box-shadow: inset 0 0 0 2px transparent; }
+.opt.on { background: #fff; box-shadow: inset 0 0 0 2px var(--brand-navy); }
+.rad { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--line-2); flex: none; background: #fff; }
+.opt.on .rad { box-shadow: inset 0 0 0 7px var(--brand-navy); }
+.opt .t { flex: 1; font: 700 17px/1.3 Lexend; color: var(--ink-navy); }
+.opt .t small { display: block; font: 500 14px/1.4 Inter; color: var(--muted); margin-top: 4px; }
+.opt .p { font: 800 18px/1 Lexend; color: var(--ink-navy); text-align: right; }
+.opt .p small { display: block; font: 500 13px/1 Inter; color: var(--muted); margin-top: 5px; text-decoration: line-through; }
+.fld { margin-top: 16px; }
+.fld:first-of-type { margin-top: 0; }
+.fld label { display: block; font: 700 14px/1.3 Inter; color: var(--ink-2); margin-bottom: 7px; }
+.fld .in { height: 52px; border-radius: 12px; background: var(--paper-2); display: flex; align-items: center; padding: 0 16px; font: 500 16px/1 Inter; color: var(--ink); box-shadow: inset 0 0 0 2px var(--line-sky); }
+.fld .in.ph { color: var(--muted); }
+.fld small { display: block; font: 500 13px/1.4 Inter; color: var(--muted); margin-top: 6px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.two .fld { margin-top: 0; }
+.fld + .two { margin-top: 16px; }
+.pay { display: flex; align-items: center; gap: 16px; }
+.pay .lg { width: 52px; height: 52px; border-radius: 14px; background: var(--paper-2); display: grid; place-items: center; color: var(--ink-navy); flex: none; }
+.pay .t { flex: 1; font: 700 17px/1.3 Lexend; color: var(--ink-navy); }
+.pay .t small { display: block; font: 500 14px/1.4 Inter; color: var(--muted); margin-top: 3px; }
+.chk { display: flex; gap: 14px; align-items: flex-start; margin-top: 14px; font: 500 15px/1.5 Inter; color: var(--ink-2); }
+.chk .bx { width: 24px; height: 24px; border-radius: 7px; background: var(--brand-navy); color: #fff; display: grid; place-items: center; flex: none; margin-top: 1px; }
+.chk b { color: var(--ink-navy); }
+.sum { background: #fff; border-radius: 20px; padding: 28px; position: sticky; top: 24px; align-self: start; }
+.sum h2 { font: 800 20px/1.25 Lexend; color: var(--ink-navy); }
+.sum .it { display: flex; gap: 14px; align-items: center; margin-top: 18px; padding-bottom: 18px; border-bottom: 2px solid var(--paper-3); }
+.sum .it img { width: 72px; height: 72px; border-radius: 14px; object-fit: cover; flex: none; }
+.sum .it b { font: 800 17px/1.3 Lexend; color: var(--ink-navy); display: block; }
+.sum .it small { font: 500 14px/1.4 Inter; color: var(--muted); }
+.row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; font: 500 16px/1.4 Inter; color: var(--ink-2); }
+.row.disc { color: var(--green-edge); font-weight: 700; }
+.row.tot { margin-top: 18px; padding-top: 18px; border-top: 2px solid var(--paper-3); font: 800 20px/1.3 Lexend; color: var(--ink-navy); }
+.row.tot b { font: 800 30px/1 Lexend; }
+.sum .btn-or { width: 100%; margin-top: 22px; }
+.sum .fine { font: 500 13px/1.5 Inter; color: var(--muted); margin-top: 14px; text-align: center; }
+.up { margin-top: 18px; border-radius: 14px; background: var(--cyan-50); padding: 14px 16px; font: 600 14px/1.5 Inter; color: var(--ink-navy); display: flex; gap: 12px; }
+
+/* V6-03/04 mobile */
+.m .body { flex: 1; padding: 16px 20px 8px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+.m h1 { font: 800 23px/1.2 Lexend; color: var(--ink-navy); }
+.m .lead { font: 400 16px/1.55 Inter; color: var(--ink-2); }
+.qr { background: #fff; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.qr .code { width: 168px; height: 168px; border-radius: 12px; background: #fff; color: var(--ink-navy); display: grid; place-items: center; box-shadow: inset 0 0 0 3px var(--ink-navy); }
+.qr .bank { font: 700 15px/1.3 Lexend; color: var(--ink-navy); }
+.thanks { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding-top: 4px; }
+.thanks img { width: 104px; height: 104px; object-fit: contain; }
+.thanks h1 { font-size: 25px; }
+.codebox { background: var(--sky-900); border-radius: 20px; padding: 16px 14px; text-align: center; color: #fff; }
+.codebox small { display: block; font: 600 14px/1.3 Inter; color: #cfe3f5; }
+.codebox b { display: block; font: 800 21px/1.2 Lexend; letter-spacing: .03em; white-space: nowrap; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.codebox .cpy { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 10px; background: rgba(255,255,255,.14); font: 700 14px/1 Lexend; margin-top: 10px; }
+.steps { display: flex; flex-direction: column; gap: 8px; }
+.steps div { display: flex; gap: 12px; align-items: center; font: 500 14px/1.35 Inter; color: var(--ink-2); }
+.steps .n { width: 28px; height: 28px; border-radius: 9px; background: var(--brand-navy); color: #fff; display: grid; place-items: center; font: 800 14px/1 Lexend; flex: none; }
+
+</style></head><body>
+
+<!-- V6-01 trang khóa -->
+<section class="frame w" id="V6-01-trang-khoa" data-name="V6-01 Trang khóa của trung tâm: ba khóa và Combo 1440">
+  <div class="top"><div class="fe-mark">FE</div><div class="fe-name">Future Education<small>Học lập trình cùng Moov App</small></div><div class="grow"></div><span class="link">Khóa học</span><span class="link">Học thử</span><span class="link">Chứng chỉ</span><span class="btn-ln" style="height:44px;font-size:15px">Đăng nhập</span></div>
+  <div class="hero">
+    <div>
+      <h1>Ba khóa lập trình cho bé từ 5 đến 15 tuổi</h1>
+      <p>Mỗi khóa có 20 bài dự án, 2 bài thi thử, 1 bài thi chứng chỉ và 1 dự án tốt nghiệp. Bé học bằng khối lệnh, làm ra trò chơi và ứng dụng của riêng mình.</p>
+      <div class="acts"><span class="btn-or btn-lg">Học thử miễn phí</span><span class="btn-ln btn-lg">Xem các gói</span></div>
+    </div>
+    <div class="art"><img src="{{img:code-stage.jpg@900}}" alt=""></div>
+  </div>
+
+  <div class="sec">
+    <h2>Chọn khóa theo tuổi của bé</h2>
+    <p>Mỗi khóa học được 6 tháng kể từ ngày kích hoạt. Chưa chắc chắn thì cho bé học thử 2 bài đầu, không cần mã.</p>
+    <div class="cards">
+      <div class="pc"><div class="im"><img src="{{img:island-coding.png@600}}" alt="" style="object-fit:contain;padding:14px"><span class="age">5 đến 8 tuổi</span></div>
+        <div class="bd"><h3>Sân khấu Bé</h3><div class="sub">Kéo thả khối hình, cho nhân vật chạy, nhảy, nói và hát. Bé chưa đọc thạo vẫn nghe được hướng dẫn.</div>
+          <ul><li>{{i:check:18:3}}20 dự án: xe buýt, đua thú, phi hành gia</li><li>{{i:check:18:3}}Hướng dẫn có giọng đọc</li><li>{{i:check:18:3}}Chứng chỉ và dự án tốt nghiệp</li></ul>
+          <div class="price"><b>599.000đ</b><s>999.000đ</s><small>6 tháng</small></div>
+          <div class="acts"><span class="btn-ln">Học thử</span><span class="btn-or">Mua khóa này</span></div></div></div>
+      <div class="pc"><div class="im"><img src="{{img:code-stage.jpg@700}}" alt=""><span class="age">8 đến 12 tuổi</span></div>
+        <div class="bd"><h3>Sân khấu Khối</h3><div class="sub">Làm game và phim hoạt hình bằng khối lệnh: tọa độ, sự kiện, biến, điều kiện và bản sao.</div>
+          <ul><li>{{i:check:18:3}}20 dự án: thủy cung, Pong, đua xe</li><li>{{i:check:18:3}}Học song ngữ Anh – Việt</li><li>{{i:check:18:3}}Chứng chỉ và dự án tốt nghiệp</li></ul>
+          <div class="price"><b>599.000đ</b><s>999.000đ</s><small>6 tháng</small></div>
+          <div class="acts"><span class="btn-ln">Học thử</span><span class="btn-or">Mua khóa này</span></div></div></div>
+      <div class="pc"><div class="im"><img src="{{img:island-math.png@600}}" alt="" style="object-fit:contain;padding:14px"><span class="age">11 đến 15 tuổi</span></div>
+        <div class="bd"><h3>Xưởng App</h3><div class="sub">Thiết kế và lập trình ứng dụng điện thoại: giao diện, cảm biến, danh sách, nhiều màn hình, lưu dữ liệu.</div>
+          <ul><li>{{i:check:18:3}}20 dự án: bóng nảy, la bàn, sổ ghi chú</li><li>{{i:check:18:3}}Cài app của bé lên điện thoại</li><li>{{i:check:18:3}}Chứng chỉ và dự án tốt nghiệp</li></ul>
+          <div class="price"><b>599.000đ</b><s>999.000đ</s><small>6 tháng</small></div>
+          <div class="acts"><span class="btn-ln">Học thử</span><span class="btn-or">Mua khóa này</span></div></div></div>
+    </div>
+  </div>
+
+  <div class="combo">
+    <div>
+      <h2>Combo cả ba khóa, học trong 12 tháng</h2>
+      <p>Bé học lần lượt từ Sân khấu Bé tới Xưởng App. Mua lẻ trước rồi nâng lên Combo sau cũng được: hệ thống trừ số tiền đã trả.</p>
+      <ul><li>{{i:check:20:3}}60 dự án, 6 bài thi thử, 3 chứng chỉ, 3 dự án tốt nghiệp</li><li>{{i:check:20:3}}Hỏi trợ lý AI khi bé gặp lỗi, tối đa 30 lượt mỗi ngày</li><li>{{i:check:20:3}}Tặng quyền tham gia Hackathon MoovPark định kỳ</li></ul>
+    </div>
+    <div class="buy"><s>2.997.000đ</s><b>1.650.000đ</b><small>12 tháng · rẻ hơn mua lẻ 147.000đ</small><span class="btn-or btn-lg">Mua Combo</span></div>
+  </div>
+
+  <div class="sec">
+    <h2>Mỗi khóa đi qua bốn chặng</h2>
+    <p>Sau mỗi chặng 5 bài có một thử thách ngắn. Phụ huynh nhận báo cáo qua email sau mỗi chặng.</p>
+    <div class="path">
+      <div><div class="n">1</div><h4>Chặng 1 và 2</h4><p>10 bài dự án đầu tiên, mỗi bài làm ra một sản phẩm chạy được.</p></div>
+      <div class="t"><div class="n">{{i:target:22:2.5}}</div><h4>Thử thách chặng và thi thử 1</h4><p>10 câu hỏi ngắn sau mỗi chặng. Thi thử giữa khóa giống hệt đề chứng chỉ.</p></div>
+      <div><div class="n">3</div><h4>Chặng 3 và 4</h4><p>10 bài còn lại, khó hơn: biến số, vòng lặp, bản sao, nhiều màn hình.</p></div>
+      <div class="c"><div class="n">{{i:crown:22:2.5}}</div><h4>Thi chứng chỉ và tốt nghiệp</h4><p>Làm bài thi, rồi nộp dự án tốt nghiệp. Giáo viên chấm trong 3 ngày làm việc.</p></div>
+    </div>
+  </div>
+
+  <div class="note">{{i:info:24:2.2}}<div>Gói học không hoàn tiền sau khi mua. Hãy cho bé học thử miễn phí 2 bài đầu của mỗi khóa trước khi quyết định.</div></div>
+  <div class="foot"><div class="fe-mark" style="width:32px;height:32px;font-size:13px;border-radius:9px">FE</div><span>Future Education · Chạy trên Moov App</span><span class="grow"></span><span>Điều khoản</span><span>Chính sách bảo mật</span><span>Liên hệ</span></div>
+  <span class="mv-phase p3">Nhóm 11 · K0</span>
+</section>
+
+<!-- V6-02 chọn gói và thanh toán -->
+<section class="frame w" id="V6-02-thanh-toan" data-name="V6-02 Chọn gói và thanh toán 1440">
+  <div class="top"><div class="fe-mark">FE</div><div class="fe-name">Future Education<small>Học lập trình cùng Moov App</small></div><div class="grow"></div><span class="link">{{i:lock:16:2.2}} Thanh toán an toàn</span></div>
+  <div class="co">
+    <div>
+      <h1>Mua khóa học cho bé</h1>
+      <div class="lead">Điền email của phụ huynh. Mã kích hoạt được gửi vào email này ngay khi nhận được tiền.</div>
+
+      <div class="box"><h2>Chọn gói</h2>
+        <div class="opt"><span class="rad"></span><div class="t">Sân khấu Bé<small>5 đến 8 tuổi · 6 tháng</small></div><div class="p">599.000đ<small>999.000đ</small></div></div>
+        <div class="opt on"><span class="rad"></span><div class="t">Sân khấu Khối<small>8 đến 12 tuổi · 6 tháng</small></div><div class="p">599.000đ<small>999.000đ</small></div></div>
+        <div class="opt"><span class="rad"></span><div class="t">Xưởng App<small>11 đến 15 tuổi · 6 tháng</small></div><div class="p">599.000đ<small>999.000đ</small></div></div>
+        <div class="opt"><span class="rad"></span><div class="t">Combo 3 khóa<small>12 tháng · rẻ hơn mua lẻ 147.000đ</small></div><div class="p">1.650.000đ<small>2.997.000đ</small></div></div>
+      </div>
+
+      <div class="box"><h2>Thông tin phụ huynh</h2>
+        <div class="fld"><label>Email phụ huynh</label><div class="in">phuhuynh.minhan@gmail.com</div><small>Mã kích hoạt và báo cáo học tập gửi vào đây.</small></div>
+        <div class="two"><div class="fld"><label>Tên của bé (không bắt buộc)</label><div class="in">Minh An</div></div>
+        <div class="fld"><label>Ngôn ngữ nhận email</label><div class="in">Tiếng Việt <span style="margin-left:auto;color:var(--muted)">{{i:chev-down:18:2.2}}</span></div></div></div>
+      </div>
+
+      <div class="box"><h2>Cách thanh toán</h2>
+        <div class="opt on pay"><span class="rad"></span><span class="lg">{{i:credit:26:2}}</span><div class="t">Thẻ hoặc quét QR bằng app ngân hàng<small>Qua VNPAY. Mã gửi ngay sau khi thanh toán.</small></div></div>
+        <div class="opt pay"><span class="rad"></span><span class="lg">{{i:qr:26:2}}</span><div class="t">Chuyển khoản ngân hàng (VietQR)<small>Trung tâm kiểm tiền rồi gửi mã, thường trong ngày làm việc.</small></div></div>
+        <div class="opt pay"><span class="rad"></span><span class="lg">{{i:globe:26:2}}</span><div class="t">PayPal (thanh toán bằng USD)<small>Dành cho phụ huynh ở nước ngoài. Mã gửi ngay sau khi thanh toán.</small></div></div>
+      </div>
+
+      <div class="chk"><span class="bx">{{i:check:16:3.5}}</span><div>Tôi đồng ý với <b>Điều khoản</b> và <b>Chính sách bảo mật</b>. Tôi hiểu gói học <b>không hoàn tiền</b> sau khi mua.</div></div>
+    </div>
+
+    <div class="sum">
+      <h2>Đơn của bạn</h2>
+      <div class="it"><img src="{{img:code-stage.jpg@200}}" alt=""><div><b>Sân khấu Khối</b><small>8 đến 12 tuổi · học trong 6 tháng</small></div></div>
+      <div class="row"><span>Giá niêm yết</span><span class="num">999.000đ</span></div>
+      <div class="row disc"><span>Ưu đãi</span><span class="num">−400.000đ</span></div>
+      <div class="row tot"><span>Tổng cộng</span><b class="num">599.000đ</b></div>
+      <div class="up">{{i:info:20:2.2}}<div>Muốn học cả ba khóa? Mua Combo sau vẫn được: hệ thống trừ 599.000đ bạn đã trả hôm nay.</div></div>
+      <span class="btn-or btn-lg">Trả tiền 599.000đ</span>
+      <div class="fine">Mã kích hoạt dùng được trong 6 tháng kể từ lúc bé kích hoạt.</div>
+    </div>
+  </div>
+  <span class="mv-phase p3">Nhóm 11 · K0</span>
+</section>
+
+<!-- V6-03 VietQR mobile -->
+<section class="frame m" id="V6-03-vietqr" data-name="V6-03 Chuyển khoản VietQR mobile 390">
+  <div class="top"><span style="color:var(--brand-navy)">{{i:arrow-left:24:2.5}}</span><div class="fe-name" style="font-size:16px">Chuyển khoản<small>Đơn FE-7K3Q9X</small></div></div>
+  <div class="body">
+    <h1>Quét mã để chuyển khoản</h1>
+    <div class="qr"><div class="code">{{i:qr:150:1.2}}</div><div class="bank">Vietcombank · FUTURE EDUCATION</div></div>
+    <div class="info">
+      <div class="r"><span>Số tiền</span><b class="num">599.000đ</b><span class="cp">{{i:copy:16:2.2}}</span></div>
+      <div class="r"><span>Số tài khoản</span><b class="num">0071 0012 3456</b><span class="cp">{{i:copy:16:2.2}}</span></div>
+      <div class="r"><span>Nội dung</span><b>FE 7K3Q9X</b><span class="cp">{{i:copy:16:2.2}}</span></div>
+    </div>
+    <div class="state">{{i:hourglass:20:2.2}}<div>Giữ đúng nội dung chuyển khoản. Trung tâm gửi mã tới <b>phuhuynh.minhan@gmail.com</b> sau khi nhận tiền. Đơn giữ 3 ngày.</div></div>
+  </div>
+  <div class="cta"><span class="btn-or btn-blk btn-lg">Tôi đã chuyển khoản</span><span class="btn-ln btn-blk">Xem lại đơn</span></div>
+  <span class="mv-phase p3">Nhóm 11 · K0</span>
+</section>
+
+<!-- V6-04 cảm ơn mobile -->
+<section class="frame m" id="V6-04-cam-on" data-name="V6-04 Cảm ơn và mã kích hoạt mobile 390">
+  <div class="top"><div class="fe-mark">FE</div><div class="fe-name" style="font-size:16px">Future Education</div></div>
+  <div class="body">
+    <div class="thanks"><img src="{{img:mascot-celebrate.png@300}}" alt=""><h1>Đã nhận được tiền</h1><div class="lead">Sân khấu Khối · học trong 6 tháng</div></div>
+    <div class="codebox"><small>Mã kích hoạt của bé</small><b>7K3Q-9XWD-M4PR-HT2N</b><span class="cpy">{{i:copy:16:2.4}} Chép mã</span></div>
+    <div class="state ok">{{i:mail:20:2.2}}<div>Mã cũng đã gửi tới phuhuynh.minhan@gmail.com.</div></div>
+    <div class="steps">
+      <div><span class="n">1</span><span>Bấm "Kích hoạt cho bé" bên dưới.</span></div>
+      <div><span class="n">2</span><span>Bé đăng nhập bằng email, mã điền sẵn.</span></div>
+      <div><span class="n">3</span><span>6 tháng học tính từ lúc kích hoạt.</span></div>
+    </div>
+  </div>
+  <div class="cta"><span class="btn-or btn-blk btn-lg">Kích hoạt cho bé</span><span class="btn-ln btn-blk">Tặng mã cho người khác</span></div>
+  <span class="mv-phase p3">Nhóm 11 · K0</span>
+</section>
+
+<!-- V6-05 quản trị: sản phẩm -->
+<section class="frame adm" id="V6-05-quan-tri-san-pham" data-name="V6-05 Quản trị: sản phẩm và học thử 1440">
+  <aside class="ad-side"><div class="brand"><div class="fe-mark">FE</div>Future Education</div>
+    <div class="grp">Học tập</div><div class="ad-nav">{{i:home:18}}Tổng quan</div><div class="ad-nav">{{i:users:18}}Học sinh</div><div class="ad-nav">{{i:book:18}}Khóa học</div><div class="ad-nav">{{i:ticket:18}}Mã kích hoạt</div>
+    <div class="grp">Bán hàng</div><div class="ad-nav on">{{i:bag:18}}Sản phẩm</div><div class="ad-nav">{{i:list:18}}Đơn mua</div><div class="ad-nav">{{i:wallet:18}}Nhận tiền</div>
+    <div class="grp">Thi và chứng chỉ</div><div class="ad-nav">{{i:crown:18}}Chấm tốt nghiệp</div><div class="ad-nav">{{i:trophy:18}}Chứng chỉ</div>
+  </aside>
+  <div class="ad-main"><div class="ad-top"><div class="ad-h1" style="font-size:18px">Sản phẩm</div><span style="flex:1"></span><span class="ad-btn primary">{{i:plus-square:16}}Thêm sản phẩm</span></div>
+    <div class="ad-body">
+      <div class="ad-sub">Sản phẩm là thứ phụ huynh mua: một khóa hoặc một Combo. Mỗi đơn đã trả tiền tự tạo một mã kích hoạt. Mã tính 1 credit của trung tâm, trừ trung tâm của Moov.</div>
+      <div class="ad-card" style="padding:0;overflow:hidden"><table class="ad-table tb">
+        <tr><th>Sản phẩm</th><th>Loại</th><th>Khóa trong gói</th><th class="r">Giá bán</th><th class="r">Niêm yết</th><th>Hạn</th><th>Học thử</th><th>Đang bán</th></tr>
+        <tr><td><b>Sân khấu Bé</b><small>SKU SB-6</small></td><td>Khóa lẻ</td><td>Sân khấu Bé</td><td class="r">599.000đ</td><td class="r">999.000đ</td><td>6 tháng</td><td><span class="tg on"></span></td><td><span class="tg on"></span></td></tr>
+        <tr><td><b>Sân khấu Khối</b><small>SKU SK-6</small></td><td>Khóa lẻ</td><td>Sân khấu Khối</td><td class="r">599.000đ</td><td class="r">999.000đ</td><td>6 tháng</td><td><span class="tg on"></span></td><td><span class="tg on"></span></td></tr>
+        <tr><td><b>Xưởng App</b><small>SKU XA-6</small></td><td>Khóa lẻ</td><td>Xưởng App</td><td class="r">599.000đ</td><td class="r">999.000đ</td><td>6 tháng</td><td><span class="tg on"></span></td><td><span class="tg on"></span></td></tr>
+        <tr><td><b>Combo 3 khóa</b><small>SKU CB-12</small></td><td>Combo</td><td>Cả ba khóa</td><td class="r">1.650.000đ</td><td class="r">2.997.000đ</td><td>12 tháng</td><td><span class="chip2 off">Theo từng khóa</span></td><td><span class="tg on"></span></td></tr>
+      </table></div>
+
+      <div class="ad-card"><h3 style="margin-bottom:16px">Sửa: Sân khấu Khối</h3>
+        <div class="two" style="grid-template-columns:2fr 1fr 1fr 1fr;gap:16px">
+          <div><span class="ad-label">Tên hiện ra</span><div class="ad-input">Sân khấu Khối</div></div>
+          <div><span class="ad-label">Giá bán (VND)</span><div class="ad-input num">599.000</div></div>
+          <div><span class="ad-label">Giá niêm yết (VND)</span><div class="ad-input num">999.000</div></div>
+          <div><span class="ad-label">Thời hạn</span><div class="ad-input">6 tháng <span style="margin-left:auto;color:var(--muted)">{{i:chev-down:16:2.2}}</span></div></div>
+        </div>
+        <div class="two" style="grid-template-columns:1fr 1fr;gap:16px;margin-top:16px">
+          <div><span class="ad-label">Giá bán cho phụ huynh nước ngoài (USD, qua PayPal)</span><div class="ad-input num">24,00</div></div>
+          <div><span class="ad-label">Trợ lý AI trong gói: số lượt mỗi ngày mỗi bé</span><div class="ad-input num">30</div></div>
+        </div>
+        <div style="display:flex;gap:28px;margin-top:20px;align-items:center;flex-wrap:wrap">
+          <label style="display:flex;gap:10px;align-items:center;font:600 14px Inter"><span class="tg on"></span>Cho học thử miễn phí</label>
+          <div style="display:flex;gap:10px;align-items:center;font:500 14px Inter;color:var(--ink-2)">Số bài học thử <span class="ad-input" style="width:72px;justify-content:center">2</span> và thử thách chặng 1</div>
+        </div>
+        <div class="warn" style="margin-top:18px">{{i:info:18:2.2}}<div>Học thử không cần mã: em đăng nhập bằng email và chỉ mở được các bài được thử. Hết phần thử, app hiện nút mua cho phụ huynh.</div></div>
+        <div style="display:flex;gap:10px;margin-top:20px"><span class="ad-btn accent">Lưu sản phẩm</span><span class="ad-btn line">Hủy</span></div>
+      </div>
+    </div>
+  </div>
+  <span class="mv-phase p3">Nhóm 11 · K0</span>
+</section>
+
+<!-- V6-06 quản trị: đơn mua -->
+<section class="frame adm" id="V6-06-quan-tri-don-mua" data-name="V6-06 Quản trị: đơn mua 1440">
+  <aside class="ad-side"><div class="brand"><div class="fe-mark">FE</div>Future Education</div>
+    <div class="grp">Học tập</div><div class="ad-nav">{{i:home:18}}Tổng quan</div><div class="ad-nav">{{i:users:18}}Học sinh</div><div class="ad-nav">{{i:book:18}}Khóa học</div><div class="ad-nav">{{i:ticket:18}}Mã kích hoạt</div>
+    <div class="grp">Bán hàng</div><div class="ad-nav">{{i:bag:18}}Sản phẩm</div><div class="ad-nav on">{{i:list:18}}Đơn mua</div><div class="ad-nav">{{i:wallet:18}}Nhận tiền</div>
+    <div class="grp">Thi và chứng chỉ</div><div class="ad-nav">{{i:crown:18}}Chấm tốt nghiệp</div><div class="ad-nav">{{i:trophy:18}}Chứng chỉ</div>
+  </aside>
+  <div class="ad-main"><div class="ad-top"><div class="ad-h1" style="font-size:18px">Đơn mua</div><span style="flex:1"></span><span class="ad-btn line">{{i:sheet:16}}Xuất Excel</span></div>
+    <div class="ad-body">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
+        <div class="ad-card ad-kpi"><small>Doanh thu tháng này</small><b>14.370.000đ</b></div>
+        <div class="ad-card ad-kpi"><small>Đơn đã trả</small><b>21</b></div>
+        <div class="ad-card ad-kpi"><small>Chờ xác nhận chuyển khoản</small><b style="color:var(--warn-ink)">3</b></div>
+        <div class="ad-card ad-kpi"><small>Chưa kích hoạt mã</small><b>6</b></div>
+      </div>
+      <div class="warn" style="background:var(--warn-bg);color:var(--warn-ink)">{{i:alert:18:2.2}}<div>3 đơn VietQR đang chờ bạn. Mở app ngân hàng, tìm đúng số tiền và nội dung chuyển khoản, rồi bấm "Đã nhận tiền". Mã được gửi ngay cho phụ huynh.</div></div>
+      <div style="display:flex;gap:10px;align-items:center"><span class="ad-input" style="width:300px;color:var(--muted)">{{i:search:16}}&nbsp; Tìm mã đơn hoặc email</span><span class="chip2 info" style="height:34px">Tất cả</span><span class="chip2 wait" style="height:34px">Chờ xác nhận</span><span class="chip2 off" style="height:34px">Đã trả</span><span class="chip2 off" style="height:34px">Hết hạn</span></div>
+      <div class="ad-card" style="padding:0;overflow:hidden"><table class="ad-table tb">
+        <tr><th>Mã đơn</th><th>Ngày</th><th>Phụ huynh</th><th>Sản phẩm</th><th>Cổng</th><th class="r">Số tiền</th><th>Trạng thái</th><th>Mã</th><th></th></tr>
+        <tr><td><b>FE-7K3Q9X</b></td><td>10/12 09:12</td><td>ph***an@gmail.com</td><td>Sân khấu Khối</td><td>VietQR</td><td class="r">599.000đ</td><td><span class="chip2 wait">Chờ xác nhận</span></td><td>–</td><td><span class="ad-btn accent" style="height:34px;padding:0 12px">Đã nhận tiền</span></td></tr>
+        <tr><td><b>FE-4M8TWB</b></td><td>10/12 08:40</td><td>ng***ha@yahoo.com</td><td>Combo 3 khóa<small>Nâng cấp, đã trừ 599.000đ</small></td><td>VietQR</td><td class="r">1.051.000đ</td><td><span class="chip2 wait">Chờ xác nhận</span></td><td>–</td><td><span class="ad-btn accent" style="height:34px;padding:0 12px">Đã nhận tiền</span></td></tr>
+        <tr><td><b>FE-2HD7PA</b></td><td>09/12 20:05</td><td>tr***ng@gmail.com</td><td>Xưởng App</td><td>VNPAY</td><td class="r">599.000đ</td><td><span class="chip2 ok">Đã trả</span></td><td><span class="chip2 info">Đã gửi</span></td><td><span class="ad-btn line" style="height:34px;padding:0 12px">Gửi lại mã</span></td></tr>
+        <tr><td><b>FE-9RC5LN</b></td><td>09/12 14:31</td><td>le***uy@gmail.com</td><td>Combo 3 khóa</td><td>PayPal</td><td class="r">$66,00</td><td><span class="chip2 ok">Đã trả</span></td><td><span class="chip2 ok">Đã kích hoạt</span></td><td></td></tr>
+        <tr><td><b>FE-6VJ2KE</b></td><td>08/12 11:02</td><td>ho***ai@gmail.com</td><td>Sân khấu Bé</td><td>VNPAY</td><td class="r">599.000đ</td><td><span class="chip2 ok">Đã trả</span></td><td><span class="chip2 ok">Đã kích hoạt</span></td><td></td></tr>
+        <tr><td><b>FE-1XQ8DS</b></td><td>05/12 16:48</td><td>vu***nh@gmail.com</td><td>Sân khấu Khối</td><td>VietQR</td><td class="r">599.000đ</td><td><span class="chip2 off">Hết hạn</span><small>Không thấy tiền sau 3 ngày</small></td><td>–</td><td></td></tr>
+      </table></div>
+    </div>
+  </div>
+  <span class="mv-phase p3">Nhóm 11 · K0</span>
+</section>
+
+<!-- V6-07 quản trị: nhận tiền -->
+<section class="frame adm" id="V6-07-quan-tri-nhan-tien" data-name="V6-07 Quản trị: tài khoản nhận tiền 1440">
+  <aside class="ad-side"><div class="brand"><div class="fe-mark">FE</div>Future Education</div>
+    <div class="grp">Học tập</div><div class="ad-nav">{{i:home:18}}Tổng quan</div><div class="ad-nav">{{i:users:18}}Học sinh</div><div class="ad-nav">{{i:book:18}}Khóa học</div><div class="ad-nav">{{i:ticket:18}}Mã kích hoạt</div>
+    <div class="grp">Bán hàng</div><div class="ad-nav">{{i:bag:18}}Sản phẩm</div><div class="ad-nav">{{i:list:18}}Đơn mua</div><div class="ad-nav on">{{i:wallet:18}}Nhận tiền</div>
+    <div class="grp">Thi và chứng chỉ</div><div class="ad-nav">{{i:crown:18}}Chấm tốt nghiệp</div><div class="ad-nav">{{i:trophy:18}}Chứng chỉ</div>
+  </aside>
+  <div class="ad-main"><div class="ad-top"><div class="ad-h1" style="font-size:18px">Nhận tiền từ phụ huynh</div></div>
+    <div class="ad-body">
+      <div class="ad-sub" style="max-width:860px">Tiền phụ huynh trả đi thẳng vào tài khoản của trung tâm, không qua Moov. Bật ít nhất một cách nhận tiền thì cửa hàng mới mở bán. Chỉ chủ trung tâm xem và sửa được trang này.</div>
+      <div class="ad-card cols"><div class="gw"><div class="lg">{{i:qr:28:2}}</div><div><h3>Chuyển khoản ngân hàng (VietQR) <span class="chip2 ok" style="margin-left:8px">Đang bật</span></h3><p>Phụ huynh quét mã, chuyển khoản với nội dung là mã đơn. Bạn kiểm tài khoản rồi bấm "Đã nhận tiền" ở trang Đơn mua.</p>
+        <div class="two" style="grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:16px;max-width:900px"><div><span class="ad-label">Ngân hàng</span><div class="ad-input">Vietcombank</div></div><div><span class="ad-label">Số tài khoản</span><div class="ad-input num">0071 0012 3456</div></div><div><span class="ad-label">Tên chủ tài khoản</span><div class="ad-input">CTY TNHH FUTURE EDUCATION</div></div></div></div><span class="tg on" style="margin-top:6px"></span></div></div>
+      <div class="ad-card cols"><div class="gw"><div class="lg">{{i:credit:28:2}}</div><div><h3>VNPAY <span class="chip2 wait" style="margin-left:8px">Đã lưu khóa, chưa bật</span></h3><p>Phụ huynh trả bằng thẻ hoặc app ngân hàng, mã gửi ngay. Cần tài khoản merchant VNPAY của trung tâm, và bạn đăng ký địa chỉ IPN dưới đây với VNPAY.</p>
+        <div class="two" style="grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;max-width:900px"><div><span class="ad-label">Mã website (TmnCode)</span><div class="ad-input">FUTURE01</div></div>
+          <div><span class="ad-label">Khóa bí mật (HashSecret)</span><div class="secret"><div class="ad-input" style="flex:1;color:var(--muted)">••••••••••••••••••••••••</div><span class="chip2 off">Đã đặt · …9F2A</span></div></div></div>
+        <div style="margin-top:14px;max-width:900px"><span class="ad-label">Địa chỉ IPN để đăng ký với VNPAY</span><div class="ad-input" style="color:var(--ink-2)">https://future-education-group.app.moovpark.com/api/public/payments/vnpay/ipn/c7a1e4 <span style="margin-left:auto" class="chip2 info">{{i:copy:12:2.5}} Chép</span></div></div></div><span class="tg" style="margin-top:6px"></span></div></div>
+      <div class="ad-card cols"><div class="gw"><div class="lg">{{i:globe:28:2}}</div><div><h3>PayPal (USD) <span class="chip2 off" style="margin-left:8px">Tắt</span></h3><p>Dành cho phụ huynh ở nước ngoài. Dùng tài khoản PayPal Business của trung tâm.</p></div><span class="tg" style="margin-top:6px"></span></div></div>
+      <div class="ad-card cols"><div class="gw"><div class="lg">{{i:wallet:28:2}}</div><div><h3>Stripe (thẻ quốc tế) <span class="chip2 off" style="margin-left:8px">Tắt</span></h3><p>Thẻ quốc tế, Apple Pay, Google Pay. Dùng khóa giới hạn quyền (restricted key) tạo trong Stripe, không dùng khóa bí mật gốc.</p></div><span class="tg" style="margin-top:6px"></span></div></div>
+      <div class="warn">{{i:shield:18:2.2}}<div>Khóa bí mật được mã hóa khi lưu. Sau khi lưu, trang chỉ hiện 4 ký tự cuối. Không ai, kể cả Moov, xem lại được khóa. Mỗi lần đổi khóa đều ghi vào nhật ký, và không đổi được khi còn đơn đang chờ trả tiền.</div></div>
+    </div>
+  </div>
+  <span class="mv-phase p3">Nhóm 11 · K0</span>
+</section>
+
+</body></html>

@@ -430,7 +430,7 @@ class StudioCourseService {
     CourseJob get(UUID centerId, UUID jobId) {
         return jdbc.sql("""
                         SELECT id, kind, status, course_id, params::text AS params, result::text AS result, error_code, created_at, finished_at
-                          FROM ai_studio_jobs WHERE id = :id AND center_id = :center AND kind <> 'GENERATE'""")
+                          FROM ai_studio_jobs WHERE id = :id AND center_id = :center AND kind IN ('OUTLINE', 'COURSE', 'TRANSLATE')""")
                 .param("id", jobId).param("center", centerId).query(this::map).optional().orElseThrow(StudioCourseService::notFound);
     }
 

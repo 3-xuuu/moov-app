@@ -38,7 +38,14 @@ export type Host = {
   stopSpeaking: () => void;
   /** Kho của TinyDB (xem `tinyDb.ts`). Thiếu thì mỗi lần chạy có kho riêng trong bộ nhớ (Studio, test). */
   data?: TinyDb;
+  /** Lệnh tới cảm biến (K9a): đếm bước, mở máy quét, nghe một câu. Kết quả về qua {@link AppRuntime.feedSensor} và {@link AppRuntime.deliverText}. Thiếu thì lệnh không làm gì. */
+  sensors?: { pedometer: (action: 'start' | 'stop' | 'reset') => void; scan: (componentId: string) => void; listen: (componentId: string) => void };
+  /** Dịch của Translator (K9): host gọi api rồi trả kết quả qua {@link AppRuntime.deliverText}, hoặc báo lỗi qua `onError` (không có sự kiện). Thiếu thì `Translate` báo lỗi dễ hiểu. */
+  translate?: (componentId: string, text: string, targetLanguage: string) => void;
 };
+
+/** Giá trị cảm biến bộ chạy nhận (làm tròn ở {@link AppRuntime.feedSensor}). Thuộc tính cùng tên với `COMPONENT_DEFS`. */
+export type SensorReading = Record<string, number>;
 
 export class AppRuntime {
   /** Thuộc tính hiện tại của từng thành phần (đã gồm giá trị em đổi bằng khối và gõ vào ô nhập). */
@@ -119,6 +126,37 @@ export class AppRuntime {
     this.props.get(component)!.Checked = checked;
     this.host.onChange();
     this.fire(component, 'Changed');
+  }
+
+  /**
+   * Cảm biến (K9a) có số đo mới: ghi thuộc tính chỉ-chạy rồi gọi sự kiện của MỌI thành phần loại đó đang bật ở màn đang hiện (như Timer và ShakeSensor).
+   * `Pedometer` không có sự kiện: chỉ cập nhật `SimpleSteps`. Số đo được làm tròn (cảm biến thật báo hàng chục chữ số lẻ, chữ số thừa chỉ làm khối so sánh khó hiểu).
+   */
+  feedSensor(type: 'AccelerometerSensor' | 'OrientationSensor' | 'Pedometer' | 'LocationSensor', reading: SensorReading) {
+    const event = COMPONENT_DEFS[type].events[0];
+    const digits = type === 'LocationSensor' ? 5 : type === 'AccelerometerSensor' ? 1 : 0;
+    const scale = 10 ** digits;
+    for (const component of this.project.design.components) {
+      if (component.type !== type || screenOf(component) !== this.current) continue;
+      const bag = this.props.get(component.id);
+      if (!bag || bag.Enabled === false) continue;
+      for (const def of COMPONENT_DEFS[type].props) {
+        const value = reading[def.name];
+        if (def.runtime && typeof value === 'number' && Number.isFinite(value)) bag[def.name] = Math.round(value * scale) / scale;
+      }
+      this.host.onChange();
+      if (event) this.fire(component.id, event);
+    }
+  }
+
+  /** Kết quả quét mã, nhận giọng nói hay dịch: ghi `Result` (chỉ trong bộ nhớ, tối đa 500 ký tự) rồi gọi `AfterScan`, `AfterGettingText` hay `AfterTranslate`. Màn đã đóng thì bỏ. */
+  deliverText(component: string, text: string) {
+    const bag = this.props.get(component);
+    const owner = this.project.design.components.find((c) => c.id === component);
+    if (!bag || !owner || screenOf(owner) !== this.current) return;
+    bag.Result = text.slice(0, 500);
+    this.host.onChange();
+    this.fire(component, owner.type === 'BarcodeScanner' ? 'AfterScan' : owner.type === 'Translator' ? 'AfterTranslate' : 'AfterGettingText');
   }
 
   /** Em chọn trong hộp thoại hỏi của Notifier: ghi `Choice` rồi gọi `AfterChoosing`. */
@@ -426,6 +464,31 @@ export class AppRuntime {
       case 'TextToSpeech.Stop':
         this.host.stopSpeaking();
         break;
+      case 'Pedometer.Start':
+        this.host.sensors?.pedometer('start');
+        break;
+      case 'Pedometer.Stop':
+        this.host.sensors?.pedometer('stop');
+        break;
+      case 'Pedometer.Reset':
+        this.props.get(component)!.SimpleSteps = 0;
+        this.host.sensors?.pedometer('reset');
+        this.host.onChange();
+        break;
+      case 'BarcodeScanner.DoScan':
+        this.host.sensors?.scan(component);
+        break;
+      case 'SpeechRecognizer.GetText':
+        this.host.sensors?.listen(component);
+        break;
+      case 'Translator.Translate': {
+        // Câu và ngôn ngữ đích do app của em tính ra: api lọc lại chữ (trẻ em), kiểm trần và ngôn ngữ; ở đây chỉ chặn chữ rỗng cho đỡ một lượt gọi.
+        const source = text(0).trim();
+        if (source === '') throw new RuntimeError('Chưa có chữ để dịch.');
+        if (!this.host.translate) throw new RuntimeError('Khối dịch chưa dùng được ở đây.');
+        this.host.translate(component, source, display(args[1]).trim().slice(0, 16));
+        break;
+      }
       case 'Canvas.Clear':
         this.shapes.delete(component);
         break;

@@ -31,13 +31,15 @@ class StudioJobProcessor {
 
     private final StudioJobStore store;
     private final CourseJobRunner courseJobs;
+    private final ReadAloudRunner readAloudJobs;
     private final ObjectMapper json;
     private final AiGateway gateway;
     private final StudioDrafts drafts;
 
-    StudioJobProcessor(StudioJobStore store, CourseJobRunner courseJobs, ObjectMapper json, AiGateway gateway, StudioDrafts drafts) {
+    StudioJobProcessor(StudioJobStore store, CourseJobRunner courseJobs, ReadAloudRunner readAloudJobs, ObjectMapper json, AiGateway gateway, StudioDrafts drafts) {
         this.store = store;
         this.courseJobs = courseJobs;
+        this.readAloudJobs = readAloudJobs;
         this.json = json;
         this.gateway = gateway;
         this.drafts = drafts;
@@ -54,6 +56,8 @@ class StudioJobProcessor {
         try {
             if ("GENERATE".equals(job.kind())) {
                 run(job);
+            } else if ("TTS".equals(job.kind())) {
+                readAloudJobs.run(job);
             } else {
                 courseJobs.run(job);
             }

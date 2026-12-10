@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.beans.factory.annotation.Autowired;
+import com.moovpark.moovapp.payment.CourseOrderSettlement;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -98,17 +99,19 @@ class TopupService {
     /** Loại đơn (V46): trung tâm nạp credit hay phụ huynh nạp AI Credit cho một em. */
     static final String CENTER_CREDIT = "CENTER_CREDIT";
     static final String STUDENT_AI = "STUDENT_AI";
+    /** V96: vỏ thanh toán của một đơn mua khoá (module shop). Không cộng credit. */
+    static final String COURSE = "COURSE";
 
     private record Row(UUID id, UUID centerId, int credits, long amountVnd, String provider, String currency, long amountMinor,
                        String providerRef, String status, Instant createdAt, Instant expiresAt,
                        Instant paidAt, String failureCode, String kind, UUID studentId, Integer centerSharePercent, UUID payLinkId,
-                       String checkoutUrl) {
+                       String checkoutUrl, UUID courseOrderId) {
     }
 
     /** {@code failure_code} của đơn mà cổng báo thành công nhưng số tiền lệch (không phải mã của cổng). */
     private static final String AMOUNT_MISMATCH_CODE = "AMOUNT";
 
-    private static final String COLUMNS = "id, center_id, credits, amount_vnd, provider, currency, amount_minor, provider_ref, status, created_at, expires_at, paid_at, failure_code, kind, student_id, center_share_percent, pay_link_id, checkout_url";
+    private static final String COLUMNS = "id, center_id, credits, amount_vnd, provider, currency, amount_minor, provider_ref, status, created_at, expires_at, paid_at, failure_code, kind, student_id, center_share_percent, pay_link_id, checkout_url, course_order_id";
 
     private final JdbcClient jdbc;
     private final PaymentGateway gateway;
@@ -120,9 +123,13 @@ class TopupService {
     private final AuditLog audit;
     private final AppUrls urls;
     private final AiWallets aiWallets;
+    /** Cài đặt ở module shop (K1b): chốt đơn mua khoá khi cổng báo đã trả. */
+    private final CourseOrderSettlement courseSettlement;
 
     TopupService(JdbcClient jdbc, PaymentGateway gateway, PaypalGateway paypal, CenterStatusGuard centerStatus, CreditLedger ledger,
-                 PlatformSettings settings, RateLimiter limiter, AuditLog audit, AppUrls urls, AiWallets aiWallets) {
+                 PlatformSettings settings, RateLimiter limiter, AuditLog audit, AppUrls urls, AiWallets aiWallets,
+                 CourseOrderSettlement courseSettlement) {
+        this.courseSettlement = courseSettlement;
         this.paypal = paypal;
         this.aiWallets = aiWallets;
         this.jdbc = jdbc;
@@ -265,7 +272,18 @@ class TopupService {
                 .param("id", orderId).query((rs, i) -> new ReturnInfo(rs.getString("slug"), rs.getString("status"))).optional();
     }
 
+    /** Chỉ đơn nạp credit: đơn mua khoá có đường riêng ({@link #courseReturn}) vì trang kết quả của nó nằm ở host trung tâm. */
     record ReturnInfo(String centerSlug, String status) {
+    }
+
+    /** Đơn cổng của một đơn mua khoá: id đơn mua và slug trung tâm, để đưa khách về trang cảm ơn trên host trung tâm. Rỗng nếu không phải đơn COURSE. */
+    @Transactional(readOnly = true)
+    Optional<CourseReturn> courseReturn(UUID orderId) {
+        return jdbc.sql("SELECT c.slug, o.course_order_id FROM topup_orders o JOIN centers c ON c.id = o.center_id WHERE o.id = :id AND o.kind = 'COURSE'")
+                .param("id", orderId).query((rs, i) -> new CourseReturn(rs.getString("slug"), rs.getObject("course_order_id", UUID.class))).optional();
+    }
+
+    record CourseReturn(String centerSlug, UUID courseOrderId) {
     }
 
     /** Đơn nạp Kim cương của học sinh (không phải nạp credit của trung tâm): PayPal đưa khách về đúng trang kết quả. */
@@ -350,6 +368,11 @@ class TopupService {
             // Duy nhất chỗ rẽ nhánh theo loại đơn (V46): cộng AI credit cho em và phần chia cho trung tâm, cùng transaction với việc chuyển đơn sang PAID.
             return confirmAi(order, source);
         }
+        if (COURSE.equals(order.kind())) {
+            // Đơn mua khoá (V96): không cộng credit; cửa hàng tạo mã và gửi email trong cùng transaction. Lỗi của cửa hàng rollback cả việc
+            // chốt này, đơn cổng còn PENDING và IPN hay đối soát chạy lại: tiền đã thu không bao giờ mất mã.
+            return confirmCourse(order, source);
+        }
         int balanceAfter = ledger.creditTopup(order.centerId(), order.id(), order.credits());
 
         Map<String, Object> payload = new LinkedHashMap<>();
@@ -386,6 +409,18 @@ class TopupService {
         payload.put("balanceAfter", balanceAfter);
         payload.put("wasStatus", order.status());
         audit.record(AuditLog.ACTOR_SYSTEM, null, order.centerId(), "ai.topup", "topup_order", order.id().toString(), payload);
+        return Outcome.CONFIRMED;
+    }
+
+    private Outcome confirmCourse(Row order, String source) {
+        courseSettlement.markPaid(order.courseOrderId(), order.centerId(), order.currency(), order.amountMinor(), source);
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("source", source);
+        payload.put("provider", order.provider());
+        payload.put("currency", order.currency());
+        payload.put("amountMinor", order.amountMinor());
+        payload.put("wasStatus", order.status());
+        audit.record(AuditLog.ACTOR_SYSTEM, null, order.centerId(), "shop.payment", "topup_order", order.id().toString(), payload);
         return Outcome.CONFIRMED;
     }
 
@@ -559,6 +594,6 @@ class TopupService {
                 rs.getString("status"), rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                 rs.getObject("expires_at", OffsetDateTime.class).toInstant(), paid == null ? null : paid.toInstant(),
                 rs.getString("failure_code"), rs.getString("kind"), rs.getObject("student_id", UUID.class), (Integer) rs.getObject("center_share_percent"),
-                rs.getObject("pay_link_id", UUID.class), rs.getString("checkout_url"));
+                rs.getObject("pay_link_id", UUID.class), rs.getString("checkout_url"), rs.getObject("course_order_id", UUID.class));
     }
 }

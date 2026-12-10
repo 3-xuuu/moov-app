@@ -13,11 +13,13 @@ import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { courseStatus, examHref, findLesson, sectionNames, useCourseEdit, useCourseTree, type CourseTree } from '../courseTree';
+import { CapstoneToggle } from '../CapstoneToggle';
 import { LessonActions } from '../LessonActions';
 import { useAiStatus } from '../ai/aiGenerate';
 import { ActivityListPanel } from './ActivityListPanel';
 import { ActivityProperties, type SaveState } from './ActivityProperties';
 import { BlockPalette } from './BlockPalette';
+import { useIsCertExam } from '../useExamRole';
 import { LessonCanvas } from './LessonCanvas';
 import { TemplatePlanPanel } from './TemplatePlanPanel';
 
@@ -58,6 +60,8 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
   const [panel, setPanel] = useState<Panel>(() => (isActivityType(params.get('add')) ? 'props' : 'canvas'));
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'idle' });
   useShellCrumb(tree.data?.title);
+  // Đề thi chứng chỉ nhận bài dự án (K5c phần B). Hook đứng trước các return sớm; chỉ hỏi api khi bài học là đề thi.
+  const certExam = useIsCertExam(courseId, lessonId, findLesson(tree.data, lessonId)?.lesson.kind === 'EXAM');
 
   if (tree.isPending) return <p className="text-sm text-muted">{tCommon('loading')}</p>;
   if (tree.isError || !tree.data) {
@@ -213,6 +217,7 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
           }}
           onDeleted={() => router.push(back)}
         />
+        {lesson.kind !== 'EXAM' ? <CapstoneToggle courseId={courseId} lessonId={lessonId} onChanged={() => void queryClient.invalidateQueries({ queryKey: key })} /> : null}
       </div>
       <div className="mt-3 flex flex-col gap-3 empty:hidden">
         {publishedVersion != null ? <Notice tone="success">{tStudio('published', { version: publishedVersion })}</Notice> : null}
@@ -236,7 +241,7 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
 
       <div className="mt-4 grid items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)_380px] xl:grid-cols-[260px_minmax(0,1fr)_440px]">
         <div className={`flex min-w-0 flex-col gap-6 ${panel === 'list' ? '' : 'hidden'} lg:flex`}>
-          <BlockPalette exam={exam} subject={tree.data?.subject} activeType={adding} disabled={busy} onAdd={(type) => startAdd(type)} />
+          <BlockPalette exam={exam} certExam={certExam} subject={tree.data?.subject} activeType={adding} disabled={busy} onAdd={(type) => startAdd(type)} />
           <TemplatePlanPanel plan={lesson.plan ?? []} activities={activities} disabled={busy} onPick={(entry) => isActivityType(entry.type) && startAdd(entry.type, entry.topic)} />
           <ActivityListPanel activities={activities} selectedId={selectedId} disabled={busy} onSelect={select} onReorder={(ids) => void reorder(ids)} />
         </div>

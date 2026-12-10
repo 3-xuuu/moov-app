@@ -11,6 +11,7 @@ import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -36,7 +37,7 @@ import java.util.UUID;
  * ({@link AttemptStore}). Không giữ kết nối DB trong lúc ký URL media: {@link ExamStore} chỉ mở transaction ngắn từng bước.</p>
  */
 @Service
-class ExamService {
+class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
 
     private static final Duration WINDOW = Duration.ofHours(1);
     // Đo trên JSON đã escape: bài viết 6.000 ký tự có thể thành 36.000 khi toàn dấu ngoặc kép hay ký tự cần \\u. Cỡ thật của bài viết do
@@ -64,7 +65,23 @@ class ExamService {
     }
 
     /** Một đề trong danh sách đề của học sinh (U16). {@code track}: {@code IELTS_TOEIC} nếu đề có thang điểm, còn lại {@code CAMBRIDGE}. */
-    record ExamListItem(UUID courseId, String courseTitle, UUID lessonId, String title, int timeLimitMinutes, String track, String scoreScale, List<SectionInfo> sections, LastAttempt last) {
+    record ExamListItem(UUID courseId, String courseTitle, UUID lessonId, String title, int timeLimitMinutes, String track, String scoreScale, List<SectionInfo> sections, LastAttempt last,
+                        ExamRulesView rules) {
+    }
+
+    /**
+     * Vai trò và luật của đề trong khung khoá bán lẻ (K5a), kèm tình trạng của em: {@code attemptsUsed}, {@code bestPercent} (cao nhất), {@code passed} (cao nhất đạt điểm đạt), và nếu
+     * chưa thi được thì {@code lockedCode} ({@code EXAM_LOCKED}, {@code EXAM_WAIT}, {@code EXAM_ATTEMPTS_EXHAUSTED}) cùng {@code lockedReason} (câu cho em đọc). Null với đề thường.
+     */
+    record ExamRulesView(String role, Integer passScore, Integer maxAttempts, int waitHours, Integer minLessonsDone, boolean requiresMock, int attemptsUsed, Double bestPercent, Boolean passed,
+                 String lockedCode, String lockedReason) {
+    }
+
+    /** Lý do em chưa bắt đầu được lần thi mới (K5a). */
+    private record Gate(String code, HttpStatus status, String message) {
+        ApiException error() {
+            return new ApiException(status, code, message);
+        }
     }
 
     record SectionInfo(String name, Integer minutes) {
@@ -83,8 +100,11 @@ class ExamService {
     private final ObjectMapper json;
     private final StudentLanguages languages;
 
+    private final com.moovpark.moovapp.learning.ExamProjects projects;
+
     ExamService(ExamStore store, PublishedCourses published, LearningService learning, RateLimiter limiter, PlatformSettings settings, StudentEnrollments enrollments, ObjectMapper json,
-                StudentLanguages languages) {
+                StudentLanguages languages, com.moovpark.moovapp.learning.ExamProjects projects) {
+        this.projects = projects;
         this.languages = languages;
         this.enrollments = enrollments;
         this.json = json;
@@ -106,8 +126,9 @@ class ExamService {
         StudentEnrollments.Entitlement entitlement = learning.requireAccess(studentId, centerId, courseId);
         limiter.check(RateLimiter.key("exam-start:student", studentId.toString()), settings.getInt("exam.starts_per_hour"), WINDOW);
         Optional<ExamStore.Attempt> open = store.findOpen(studentId, centerId, lessonId);
+        ExamStore.Attempt finalized = null;
         if (open.isPresent() && open.get().overdue()) {
-            store.finalizeAttempt(open.get().id(), studentId, centerId, false);
+            finalized = store.finalizeAttempt(open.get().id(), studentId, centerId, false);
             open = Optional.empty();
         }
         ExamStore.Attempt attempt;
@@ -118,9 +139,45 @@ class ExamService {
             String language = languages.of(centerId, studentId, courseId, entitlement.language());
             PublishedCourses.ExamHead head = published.latestExam(centerId, courseId, lessonId, language)
                     .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "EXAM_NOT_FOUND", "Không tìm thấy đề thi."));
-            attempt = store.start(studentId, centerId, courseId, lessonId, head.versionId(), head.timeLimitMinutes(), language);
+            Gate gate = gate(studentId, centerId, courseId, lessonId, head.config(), store.statsByLesson(studentId, centerId, List.of(lessonId)).getOrDefault(lessonId, ExamStore.Stats.NONE), null);
+            if (gate != null) {
+                // Lần dở vừa được chấm nốt (em mở lại lúc đã quá hạn) mà luật chặn lần mới: trả kết quả lần vừa nộp, không báo lỗi cho một lần mở lại hợp lệ.
+                if (finalized != null) {
+                    return state(finalized);
+                }
+                throw gate.error();
+            }
+            // Bốc câu MỘT lần lúc bắt đầu (K5b): mở lại, lưu nháp và chấm đều theo danh sách này.
+            java.util.Set<UUID> drawn = ExamDraw.pick(head.config(), published.examActivityIds(head.versionId(), courseId, lessonId), new java.security.SecureRandom());
+            // Phần thực hành (K5c phần B) chỉ tính bản làm trong phòng thi: mỗi lần thi mới bắt đầu từ dự án mẫu, không từ dự án em làm lần trước. Xoá TRƯỚC khi tạo lần thi: lần thi chưa
+            // tồn tại thì không có cửa sổ làm dự án, nên không có dự án mới nào bị xoá nhầm.
+            for (PublishedCourses.ProjectActivity project : published.examProjectActivities(head.versionId(), courseId, lessonId)) {
+                if (drawn == null || drawn.contains(project.id())) {
+                    projects.reset(studentId, centerId, project.id(), project.type());
+                }
+            }
+            attempt = store.start(studentId, centerId, courseId, lessonId, head.versionId(), head.timeLimitMinutes(), language, drawn);
         }
         return state(attempt);
+    }
+
+    /**
+     * Cửa sổ làm dự án trong đề (K5c phần B): em có lần thi đang mở, chưa quá hạn, bài thuộc lần thi (đã bốc) và phần chứa bài đang mở. Không có lý do nào được lộ cho workshop ngoài đúng/sai.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public boolean open(UUID studentId, UUID centerId, UUID courseId, UUID lessonId, UUID activityId) {
+        Optional<ExamStore.Attempt> attempt = store.findOpen(studentId, centerId, lessonId);
+        if (attempt.isEmpty() || attempt.get().overdue() || !attempt.get().courseId().equals(courseId)) {
+            return false;
+        }
+        try {
+            requireDrawn(attempt.get(), activityId);
+            requireSectionOpen(attempt.get(), activityId);
+            return true;
+        } catch (ApiException e) {
+            return false;
+        }
     }
 
     /** Trạng thái một lần thi. Lần thi quá hạn chưa nộp được chấm nốt trước khi trả. */
@@ -145,6 +202,7 @@ class ExamService {
         }
         ExamStore.Attempt attempt = store.find(attemptId, studentId, centerId).orElseThrow(ExamStore::notFound);
         requireOpen(attempt);
+        requireDrawn(attempt, activityId);
         requireSectionOpen(attempt, activityId);
         published.checkExamAnswer(attempt.versionId(), attempt.courseId(), attempt.lessonId(), activityId, answer, attempt.language());
         if (!store.saveAnswer(attemptId, studentId, centerId, activityId, answer)) {
@@ -211,15 +269,83 @@ class ExamService {
             listings.addAll(published.examListings(centerId, entitlement.courseId(), perCourse.get(entitlement.courseId())));
         }
         Map<UUID, ExamStore.Attempt> latest = store.latestByLesson(studentId, centerId, listings.stream().map(PublishedCourses.ExamListing::lessonId).toList());
+        Map<UUID, ExamStore.Stats> stats = store.statsByLesson(studentId, centerId, listings.stream().filter(l -> l.config().role() != null).map(PublishedCourses.ExamListing::lessonId).toList());
+        Map<UUID, PublishedCourses.Outline> outlines = new java.util.HashMap<>();
         List<ExamListItem> items = new ArrayList<>();
         for (PublishedCourses.ExamListing listing : listings) {
             PublishedCourses.ExamConfig config = listing.config();
             List<SectionInfo> sections = listing.sections().stream().map(name -> new SectionInfo(name, config.sections().stream().filter(s -> s.name().equals(name)).map(PublishedCourses.SectionTime::minutes).findFirst().orElse(null))).toList();
             ExamStore.Attempt attempt = latest.get(listing.lessonId());
             items.add(new ExamListItem(listing.courseId(), listing.courseTitle(), listing.lessonId(), listing.title(), listing.timeLimitMinutes(),
-                    "NONE".equals(config.scoreScale()) ? "CAMBRIDGE" : "IELTS_TOEIC", config.scoreScale(), sections, attempt == null ? null : lastAttempt(attempt)));
+                    "NONE".equals(config.scoreScale()) ? "CAMBRIDGE" : "IELTS_TOEIC", config.scoreScale(), sections, attempt == null ? null : lastAttempt(attempt),
+                    rulesView(studentId, centerId, listing, stats, attempt != null && !attempt.submitted(), now, outlines)));
         }
         return items;
+    }
+
+    /** Phần luật của một mục trong danh sách; null với đề không có vai trò. Đang có lần thi dở thì không bị chặn (mở lại lần đó). */
+    private ExamRulesView rulesView(UUID studentId, UUID centerId, PublishedCourses.ExamListing listing, Map<UUID, ExamStore.Stats> stats, boolean inProgress, Instant now,
+                            Map<UUID, PublishedCourses.Outline> outlines) {
+        PublishedCourses.ExamConfig config = listing.config();
+        if (config.role() == null) {
+            return null;
+        }
+        PublishedCourses.ExamRules rules = config.rules();
+        ExamStore.Stats stat = stats.getOrDefault(listing.lessonId(), ExamStore.Stats.NONE);
+        Gate gate = inProgress || rules == null ? null : gate(studentId, centerId, listing.courseId(), listing.lessonId(), config, stat, outlines);
+        Double best = stat.bestPercent();
+        Boolean passed = rules == null || best == null ? null : best >= rules.passScore();
+        return new ExamRulesView(config.role(), rules == null ? null : rules.passScore(), rules == null ? null : rules.maxAttempts(), rules == null ? 0 : rules.waitHours(),
+                rules == null ? null : rules.minLessonsDone(), rules != null && rules.requiresMock(), stat.submitted(), best, passed, gate == null ? null : gate.code(),
+                gate == null ? null : gate.message());
+    }
+
+    /**
+     * Em có được bắt đầu một lần thi MỚI của đề này không (K5a): hết lượt, chưa tới giờ thi lại, hoặc chưa đủ điều kiện mở (số bài đã xong, thi thử). Null là được. Server quyết định,
+     * khoá trên màn chỉ là gợi ý. {@code outlines} là bộ nhớ đệm sườn khoá cho danh sách (null: đọc thẳng).
+     */
+    private Gate gate(UUID studentId, UUID centerId, UUID courseId, UUID lessonId, PublishedCourses.ExamConfig config, ExamStore.Stats stats,
+                      Map<UUID, PublishedCourses.Outline> outlines) {
+        PublishedCourses.ExamRules rules = config.rules();
+        if (rules == null) {
+            return null;
+        }
+        if (rules.maxAttempts() != null && stats.submitted() >= rules.maxAttempts()) {
+            return new Gate("EXAM_ATTEMPTS_EXHAUSTED", HttpStatus.CONFLICT, "Bạn đã dùng hết " + rules.maxAttempts() + " lần thi.");
+        }
+        if (rules.waitHours() > 0 && stats.lastSubmittedAt() != null) {
+            Instant next = stats.lastSubmittedAt().plus(Duration.ofHours(rules.waitHours()));
+            Instant now = Instant.now();
+            if (now.isBefore(next)) {
+                long hours = Math.max(1, (Duration.between(now, next).toMinutes() + 59) / 60);
+                return new Gate("EXAM_WAIT", HttpStatus.CONFLICT, "Chưa tới lần thi tiếp theo: còn khoảng " + hours + " giờ nữa (mỗi lần thi cách nhau ít nhất " + rules.waitHours() + " giờ).");
+            }
+        }
+        if (rules.minLessonsDone() != null || rules.requiresMock()) {
+            PublishedCourses.Outline outline = outlines == null ? published.outline(centerId, courseId).orElse(null)
+                    : outlines.computeIfAbsent(courseId, id -> published.outline(centerId, id).orElse(null));
+            if (outline == null) {
+                return null;
+            }
+            if (rules.minLessonsDone() != null) {
+                // Khoá có ít bài học thường hơn mức đòi (mặc định exam.cert_min_lessons_done = 16) thì đòi tối đa số bài có thật, không thì thi chứng chỉ khoá mãi mãi.
+                int available = (int) outline.modules().stream().flatMap(m -> m.lessons().stream()).filter(l -> !"EXAM".equals(l.kind()) && !l.activities().isEmpty()).count();
+                int required = Math.min(rules.minLessonsDone(), available);
+                int done = learning.lessonsDone(studentId, centerId, outline);
+                if (done < required) {
+                    return new Gate("EXAM_LOCKED", HttpStatus.FORBIDDEN, "Cần học xong ít nhất " + required + " bài trước khi thi (bạn đã xong " + done + ").");
+                }
+            }
+            if (rules.requiresMock()) {
+                List<UUID> mocks = outline.modules().stream().flatMap(m -> m.lessons().stream()).filter(l -> l.examConfig() != null && "MOCK".equals(l.examConfig().role()))
+                        .map(PublishedCourses.LessonOutline::id).toList();
+                // Khoá chưa có thi thử thì điều kiện này không thể thoả: bỏ qua thay vì khoá em mãi mãi.
+                if (!mocks.isEmpty() && store.statsByLesson(studentId, centerId, mocks).isEmpty()) {
+                    return new Gate("EXAM_LOCKED", HttpStatus.FORBIDDEN, "Hãy làm ít nhất một bài thi thử trước khi thi chứng chỉ.");
+                }
+            }
+        }
+        return null;
     }
 
     private LastAttempt lastAttempt(ExamStore.Attempt attempt) {
@@ -248,6 +374,13 @@ class ExamService {
         requireOpen(store.find(attemptId, studentId, centerId).orElseThrow(ExamStore::notFound));
         store.finalizeAttempt(attemptId, studentId, centerId, false);
         throw timeUp();
+    }
+
+    /** Đề có luật bốc: chỉ lưu nháp cho bài đã bốc vào lần thi này (bài ngoài danh sách như không tồn tại trong đề). */
+    private static void requireDrawn(ExamStore.Attempt attempt, UUID activityId) {
+        if (attempt.activityIds() != null && !attempt.activityIds().contains(activityId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập trong đề thi.");
+        }
     }
 
     private static ApiException timeUp() {
@@ -304,7 +437,7 @@ class ExamService {
             return new ExamState(attempt.id(), "SUBMITTED", attempt.autoSubmitted(), null, null, attempt.startedAt(), attempt.deadlineAt(),
                     attempt.serverNow(), null, null, attempt.result(), null, null, scaleOf(attempt), writingOf(attempt));
         }
-        PublishedCourses.DeliveredExam exam = published.deliverExam(attempt.versionId(), attempt.courseId(), attempt.lessonId(), attempt.language())
+        PublishedCourses.DeliveredExam exam = published.deliverExam(attempt.versionId(), attempt.courseId(), attempt.lessonId(), attempt.language(), attempt.activityIds())
                 .orElseThrow(() -> new IllegalStateException("Bản " + attempt.versionId() + " không còn đề thi " + attempt.lessonId()));
         // Phần theo thứ tự xuất hiện đầu tiên; bài không đặt phần thuộc phần chung (tên null).
         Map<String, List<PublishedCourses.ExamActivity>> bySection = new LinkedHashMap<>();

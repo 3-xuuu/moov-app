@@ -21,7 +21,14 @@ export type ComponentType =
   | 'TinyDB'
   | 'Canvas'
   | 'ImageSprite'
-  | 'Ball';
+  | 'Ball'
+  | 'AccelerometerSensor'
+  | 'OrientationSensor'
+  | 'Pedometer'
+  | 'LocationSensor'
+  | 'BarcodeScanner'
+  | 'SpeechRecognizer'
+  | 'Translator';
 export type PropValue = string | number | boolean;
 export type PropKind = 'text' | 'bool' | 'int' | 'color' | 'image' | 'audio';
 
@@ -73,11 +80,24 @@ export const COMPONENT_DEFS: Record<ComponentType, ComponentDef> = {
   Ball: { props: [prop('PaintColor', 'color', '#ef4444'), prop('Radius', 'int', 12, false, 2, 60), ...SPRITE_PROPS], container: false, hidden: false, events: SPRITE_EVENTS, methods: SPRITE_METHODS },
   // TinyDB: lưu khoá-giá trị ở máy em (localStorage, tách theo dự án hay theo app đã cài). Ghi bằng phương thức, ĐỌC bằng khối giá trị `db_get`.
   TinyDB: { props: [], container: false, hidden: true, events: [], methods: { StoreValue: 2, ClearTag: 1, ClearAll: 0 } },
+  // Cảm biến (K9a, Nhóm 11): giá trị chỉ có khi chạy và chạy ở máy em, không lưu trong thiết kế, không gửi về server. Máy thật cần phụ huynh bật cảm biến (PIN); máy tính dùng bảng giả lập.
+  AccelerometerSensor: { props: [prop('Enabled', 'bool', true), prop('XAccel', 'int', 0, false, -100, 100, true), prop('YAccel', 'int', 0, false, -100, 100, true), prop('ZAccel', 'int', 0, false, -100, 100, true)], container: false, hidden: true, events: ['AccelerationChanged'], methods: NO_METHODS },
+  OrientationSensor: { props: [prop('Enabled', 'bool', true), prop('Azimuth', 'int', 0, false, 0, 360, true), prop('Pitch', 'int', 0, false, -180, 180, true), prop('Roll', 'int', 0, false, -180, 180, true)], container: false, hidden: true, events: ['OrientationChanged'], methods: NO_METHODS },
+  Pedometer: { props: [prop('SimpleSteps', 'int', 0, false, 0, 1_000_000, true)], container: false, hidden: true, events: [], methods: { Start: 0, Stop: 0, Reset: 0 } },
+  LocationSensor: { props: [prop('Enabled', 'bool', true), prop('Latitude', 'int', 0, false, -90, 90, true), prop('Longitude', 'int', 0, false, -180, 180, true)], container: false, hidden: true, events: ['LocationChanged'], methods: NO_METHODS },
+  BarcodeScanner: { props: [prop('Result', 'text', '', false, 0, 500, true)], container: false, hidden: true, events: ['AfterScan'], methods: { DoScan: 0 } },
+  SpeechRecognizer: { props: [prop('Result', 'text', '', false, 0, 500, true)], container: false, hidden: true, events: ['AfterGettingText'], methods: { GetText: 0 } },
+  // Translator (K9): dịch một câu qua api (`POST /api/student/stage/translate`, ai-service); kết quả chỉ có khi chạy, không lưu trong thiết kế. KHÔNG thuộc SENSOR_TYPES (không chạm cảm biến nào): cần phụ huynh cho dùng AI, api kiểm.
+  Translator: { props: [prop('Result', 'text', '', false, 0, 500, true)], container: false, hidden: true, events: ['AfterTranslate'], methods: { Translate: 2 } },
 };
 export const COMPONENT_TYPES = Object.keys(COMPONENT_DEFS) as ComponentType[];
 /** Nhân vật trên khung vẽ: CHỈ nằm trong một `Canvas` (và `Canvas` chỉ chứa chúng). Trùng `AppProjects.SPRITES`. */
 export const SPRITES: readonly ComponentType[] = ['ImageSprite', 'Ball'];
 export const MAX_SPRITES_PER_CANVAS = 20;
+/** Thành phần cần cảm biến thật của máy: phụ huynh phải bật (cài đặt `sensorsEnabled`). Trùng `AppProjects.SENSORS`. */
+export const SENSOR_TYPES: readonly ComponentType[] = ['AccelerometerSensor', 'OrientationSensor', 'Pedometer', 'LocationSensor', 'BarcodeScanner', 'SpeechRecognizer'];
+/** Dự án có dùng cảm biến của K9a (`ShakeSensor` có từ trước, không tính). */
+export const usesSensors = (components: readonly { type: ComponentType }[]): boolean => components.some((component) => SENSOR_TYPES.includes(component.type));
 export const SCREEN = 'Screen1';
 
 export type Component = { id: string; type: ComponentType; parent: string | null; props: Record<string, PropValue>; screen?: string };

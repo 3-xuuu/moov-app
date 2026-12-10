@@ -20,7 +20,7 @@ import java.util.UUID;
 class ParentSettingsFacade {
 
     /** @param emailHint email che nơi báo cáo tuần sẽ được gửi, null nếu tài khoản không có email */
-    record FamilySettings(Integer dailyLimitMinutes, String curfewFrom, boolean leaderboardHidden, boolean aiEnabled, boolean weeklyReport, String emailHint) {
+    record FamilySettings(Integer dailyLimitMinutes, String curfewFrom, boolean leaderboardHidden, boolean aiEnabled, boolean weeklyReport, boolean sensorsEnabled, String emailHint) {
     }
 
     private final ParentSettings settings;
@@ -56,6 +56,6 @@ class ParentSettingsFacade {
 
     private FamilySettings view(UUID studentId, UUID centerId, ParentSettings.ParentSettingsView saved) {
         String hint = contacts.maskedEmails(List.of(studentId)).get(studentId);
-        return new FamilySettings(saved.dailyLimitMinutes(), saved.curfewFrom(), privacy.isHidden(studentId, centerId), saved.aiEnabled(), saved.weeklyReport(), hint);
+        return new FamilySettings(saved.dailyLimitMinutes(), saved.curfewFrom(), privacy.isHidden(studentId, centerId), saved.aiEnabled(), saved.weeklyReport(), saved.sensorsEnabled(), hint);
     }
 }

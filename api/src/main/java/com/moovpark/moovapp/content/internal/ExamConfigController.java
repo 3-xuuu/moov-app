@@ -27,8 +27,18 @@ class ExamConfigController {
     record SectionRequest(@NotNull String name, int minutes) {
     }
 
+    record RulesRequest(int passScore, Integer maxAttempts, int waitHours, Integer minLessonsDone, boolean requiresMock) {
+    }
+
+    record DrawRuleRequest(@NotNull String tag, int count) {
+    }
+
+    record DrawRequest(@Size(max = ExamConfigService.MAX_DRAW_TAGS) Map<@NotNull UUID, @NotNull String> tags, @Size(max = ExamConfigService.MAX_DRAW_RULES) List<@NotNull @Valid DrawRuleRequest> rules) {
+    }
+
     record ConfigRequest(@Size(max = ExamConfigService.MAX_SECTIONS) List<@NotNull @Valid SectionRequest> sections, @NotNull String scoreScale,
-                         @Size(max = ExamConfigService.MAX_SECTIONS) Map<@NotNull String, @Size(max = ExamConfigService.MAX_ROWS) List<@NotNull @Valid RowRequest>> scoreTable) {
+                         @Size(max = ExamConfigService.MAX_SECTIONS) Map<@NotNull String, @Size(max = ExamConfigService.MAX_ROWS) List<@NotNull @Valid RowRequest>> scoreTable,
+                         @Size(max = 12) String role, @Valid RulesRequest rules, @Valid DrawRequest draw) {
     }
 
     private final CenterAccess access;
@@ -51,6 +61,8 @@ class ExamConfigController {
             request.scoreTable().forEach((name, rows) -> table.put(name, rows.stream().map(r -> new ExamConfigService.Row(r.min(), r.score())).toList()));
         }
         return service.put(access.require(CenterRole.TEACHER).centerId(), courseId, lessonId,
-                new ExamConfigService.Config(request.sections() == null ? List.of() : request.sections().stream().map(s -> new ExamConfigService.SectionTime(s.name(), s.minutes())).toList(), request.scoreScale(), table));
+                new ExamConfigService.Config(request.sections() == null ? List.of() : request.sections().stream().map(s -> new ExamConfigService.SectionTime(s.name(), s.minutes())).toList(), request.scoreScale(), table, request.role(),
+                        request.rules() == null ? null : new ExamConfigService.ExamRuleSet(request.rules().passScore(), request.rules().maxAttempts(), request.rules().waitHours(), request.rules().minLessonsDone(), request.rules().requiresMock()),
+                        request.draw() == null ? null : new ExamConfigService.ExamDrawConfig(request.draw().tags(), request.draw().rules() == null ? List.of() : request.draw().rules().stream().map(r -> new ExamConfigService.ExamDrawRule(r.tag(), r.count())).toList())));
     }
 }

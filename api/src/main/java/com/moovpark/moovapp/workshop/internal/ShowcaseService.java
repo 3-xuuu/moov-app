@@ -511,7 +511,7 @@ class ShowcaseService {
             }
         }
         // Cùng dạng AppRunView với app đã cài: visibility là "SHOWCASE" (không phải SELF hay LINK), icon cố định (mục trưng bày không có icon riêng).
-        return new AppPublicationService.AppRunView(PUBLIC_VIEW, snapshot.title(), "star", snapshot.sourceVersion(), snapshot.design(), snapshot.blocks(), assets);
+        return new AppPublicationService.AppRunView(PUBLIC_VIEW, snapshot.title(), "star", snapshot.sourceVersion(), snapshot.design(), snapshot.blocks(), assets, false);
     }
 
     /** Chỉ media đã chụp lúc gửi: id khác (kể cả media khác của cùng bài) là 404. Key tra bằng {@code PublishedCourses.mediaRefs}, không bao giờ nhận key từ người dùng. */

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.content.internal.activity.ActivityCodec;
+import com.moovpark.moovapp.content.ProjectTexts;
 import com.moovpark.moovapp.content.internal.activity.ActivitySkeletons;
 import com.moovpark.moovapp.content.internal.activity.ActivityType;
 import com.moovpark.moovapp.platform.AuditLog;
@@ -346,12 +347,18 @@ public class CourseTextService {
         if (cleanTitle == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Tên bài tập từ 1 đến 200 ký tự.");
         }
-        JsonNode normalized = codec.parse(ActivityType.valueOf(base.type()), alignIds(base.type(), base.content(), content)).json();
+        boolean project = ProjectTexts.isProjectType(base.type());
+        if (project && !ProjectTexts.sameShape(base.content().path("prompt"), content.path("prompt"))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "TRANSLATION_SKELETON_MISMATCH",
+                    "Bản dịch phải giữ nguyên cấu trúc của bài gốc (số lựa chọn, đáp án đúng, id, đáp số, lưới, test...): chỉ đổi chữ.");
+        }
+        // Bài dự án (K9b): chỉ đề bài và lời giải thích dịch được; dự án mẫu, rubric, media luôn lấy từ bài gốc.
+        JsonNode normalized = codec.parse(ActivityType.valueOf(base.type()), project ? ProjectTexts.overlay(base.content(), content) : alignIds(base.type(), base.content(), content)).json();
         if (!ActivitySkeletons.sameAs(base.content(), normalized)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "TRANSLATION_SKELETON_MISMATCH",
                     "Bản dịch phải giữ nguyên cấu trúc của bài gốc (số lựa chọn, đáp án đúng, id, đáp số, lưới, test...): chỉ đổi chữ.");
         }
-        upsertActivity(activityId, language, cleanTitle, normalized, source, false);
+        upsertActivity(activityId, language, cleanTitle, normalized, source, project);
         tree.touch(courseId);
         return new ActivityText(activityId, base.type(), cleanTitle, normalized, TRANSLATED, base.title());
     }
@@ -414,12 +421,19 @@ public class CourseTextService {
                 continue;
             }
             try {
-                JsonNode normalized = codec.parse(ActivityType.valueOf(base.type()), alignIds(base.type(), base.content(), item.content())).json();
+                boolean project = ProjectTexts.isProjectType(base.type());
+                if (project && !ProjectTexts.sameShape(base.content().path("prompt"), item.content().path("prompt"))) {
+                    skipped++;
+                    continue;
+                }
+                // Bài dự án (K9b): ghép lại chữ dịch vào bài gốc HIỆN TẠI (bỏ mọi trường khác), kể cả khi bài gốc đã đổi từ lúc job bắt đầu.
+                JsonNode normalized = codec.parse(ActivityType.valueOf(base.type()),
+                        project ? ProjectTexts.overlay(base.content(), item.content()) : alignIds(base.type(), base.content(), item.content())).json();
                 if (!ActivitySkeletons.sameAs(base.content(), normalized)) {
                     skipped++;
                     continue;
                 }
-                upsertActivity(item.activityId(), language, title.length() > 200 ? title.substring(0, 200) : title, normalized, "AI", item.followsBase());
+                upsertActivity(item.activityId(), language, title.length() > 200 ? title.substring(0, 200) : title, normalized, "AI", project || item.followsBase());
                 applied++;
             } catch (ApiException e) {
                 skipped++;
@@ -434,12 +448,24 @@ public class CourseTextService {
      * Gọi SAU khi nội dung bài gốc đổi (cùng transaction): bản dịch nào còn cùng khung thì giữ, lệch thì đánh {@code stale} (không phát, giáo viên sửa lại), và bản stale mà nay
      * khớp lại (giáo viên hoàn tác) thì bỏ stale.
      */
-    void refreshStale(UUID activityId, JsonNode newBaseContent) {
+    void refreshStale(UUID activityId, String type, JsonNode newBaseContent) {
         record Variant(String lang, JsonNode content, boolean stale, boolean followsBase) {
         }
         List<Variant> variants = jdbc.sql("SELECT lang, content::text AS content, stale, follows_base FROM activity_texts WHERE activity_id = :id").param("id", activityId)
                 .query((rs, i) -> new Variant(rs.getString("lang"), read(rs.getString("content")), rs.getBoolean("stale"), rs.getBoolean("follows_base"))).list();
         for (Variant variant : variants) {
+            if (variant.followsBase() && ProjectTexts.isProjectType(type)) {
+                // Bài dự án (K9b): dự án mẫu, rubric, media LUÔN theo bài gốc; chỉ đề bài (khối chữ) và lời giải thích là của bản dịch. Đề đổi cấu trúc (thêm, bớt, đổi loại khối)
+                // thì không ghép được từng khối: giữ đề gốc và đánh stale để giáo viên dịch lại.
+                boolean aligned = ProjectTexts.sameShape(newBaseContent.path("prompt"), variant.content().path("prompt"));
+                com.fasterxml.jackson.databind.node.ObjectNode followed = ProjectTexts.overlay(newBaseContent, variant.content());
+                if (!newBaseContent.path("explanation").isTextual()) {
+                    followed.remove("explanation");
+                }
+                jdbc.sql("UPDATE activity_texts SET content = CAST(:content AS jsonb), stale = :stale, updated_at = now() WHERE activity_id = :id AND lang = :lang")
+                        .param("content", followed.toString()).param("stale", !aligned).param("id", activityId).param("lang", variant.lang()).update();
+                continue;
+            }
             if (variant.followsBase()) {
                 // Khoá ngoại ngữ: chữ em học là của bài gốc nên đi theo nó; chỉ lời giải thích là của bản dịch. Không bao giờ lệch khung.
                 com.fasterxml.jackson.databind.node.ObjectNode followed = newBaseContent.deepCopy();

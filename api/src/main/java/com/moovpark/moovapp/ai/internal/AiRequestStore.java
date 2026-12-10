@@ -103,6 +103,22 @@ class AiRequestStore implements AiRequestLog {
                 .param("student", studentId).param("center", centerId).param("activity", activityId).query(String.class).list();
     }
 
+    /**
+     * Tối đa {@code limit} lượt Buddy đã trả cho bài này, CŨ trước (gửi AI làm {@code history}). Câu hỏi và câu trả lời nằm trong {@code result}; câu hỏi đã qua bộ lọc lúc nhận.
+     * Lượt từ file tải lên hay ảnh chụp cũng là một lượt hỏi đáp (cùng bài), chỉ có chữ, không có file.
+     */
+    @Transactional(readOnly = true)
+    List<AiGateway.BuddyTurn> buddyTurns(UUID studentId, UUID centerId, UUID activityId, int limit) {
+        List<AiGateway.BuddyTurn> turns = new java.util.ArrayList<>(jdbc.sql("""
+                        SELECT result->>'question', result->>'answer' FROM ai_requests
+                         WHERE student_id = :student AND center_id = :center AND activity_id = :activity AND feature = 'BUDDY' AND status = 'DONE'
+                         ORDER BY created_at DESC, id DESC LIMIT :limit""")
+                .param("student", studentId).param("center", centerId).param("activity", activityId).param("limit", limit)
+                .query((rs, i) -> new AiGateway.BuddyTurn(rs.getString(1), rs.getString(2))).list());
+        java.util.Collections.reverse(turns);
+        return turns;
+    }
+
     @Override
     @Transactional(readOnly = true)
     public PageResponse<AiLogEntry> history(UUID studentId, UUID centerId, Paging paging) {

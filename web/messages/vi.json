@@ -264,7 +264,61 @@
     "REMIX_KIND_UNSUPPORTED": "Loại tác phẩm này chưa remix được.",
     "JR_NOT_READY": "Sân khấu Bé chưa mở xong nên chưa lưu được. Em đợi một chút hoặc tải lại rồi thử lại nhé.",
     "JR_DRAFT_PENDING": "Máy này còn bản nháp chưa lưu lên máy chủ. Em mở bài trên máy tính bảng hoặc máy tính để lưu rồi mới nộp nhé.",
-    "SAVE_FAILED": "Chưa lưu được dự án. Em kiểm tra mạng rồi thử lại nhé."
+    "SAVE_FAILED": "Chưa lưu được dự án. Em kiểm tra mạng rồi thử lại nhé.",
+    "SHOP_UNAVAILABLE": "Cửa hàng chưa nhận đơn lúc này. Hãy thử lại sau hoặc liên hệ trung tâm.",
+    "PROVIDER_NOT_AVAILABLE": "Cách thanh toán này chưa dùng được.",
+    "PRODUCT_NOT_FOUND": "Sản phẩm này không còn bán.",
+    "ORDER_NOT_FOUND": "Không tìm thấy đơn.",
+    "ORDER_CANCELLED": "Đơn này đã bị huỷ.",
+    "ORDER_ALREADY_PAID": "Đơn này đã được trả, không huỷ được.",
+    "ORDER_NOT_PAID": "Đơn này chưa trả nên chưa có mã để gửi.",
+    "ORDER_PAID_BY_GATEWAY": "Đơn qua cổng thanh toán tự xác nhận khi cổng báo đã trả, không bấm tay được.",
+    "PAYMENT_UNAVAILABLE": "Không tạo được thanh toán. Hãy thử lại sau ít phút.",
+    "SKU_TAKEN": "Mã nội bộ này đã có sản phẩm khác dùng.",
+    "PRODUCT_LIMIT": "Đã đủ số sản phẩm tối đa.",
+    "INVALID_COURSES": "Khoá lẻ chọn đúng một khoá, Combo chọn từ hai khoá khác nhau.",
+    "INVALID_LIST_PRICE": "Giá niêm yết không được thấp hơn giá bán.",
+    "BANK_INVALID": "Ngân hàng này không có trong danh sách.",
+    "ACCOUNT_NUMBER_INVALID": "Số tài khoản gồm 6 đến 19 chữ số.",
+    "ACCOUNT_NAME_INVALID": "Tên chủ tài khoản từ 2 đến 60 ký tự, không có liên kết hay số điện thoại.",
+    "COURSE_IN_SHOP": "Khoá này đang nằm trong sản phẩm của cửa hàng. Gỡ khỏi sản phẩm rồi mới xoá được.",
+    "COURSE_HAS_CODES": "Khoá này đã có mã kích hoạt nên không xoá được.",
+    "TRIAL_ALREADY_USED": "Email này đã học thử khoá này rồi. Hãy xem email đã nhận mã.",
+    "PRODUCT_IS_TRIAL": "Sản phẩm học thử không mua được: hãy đăng ký học thử.",
+    "NOT_A_TRIAL": "Sản phẩm này không phải học thử.",
+    "UPGRADE_NOT_AVAILABLE": "Combo này không phải là nâng cấp của bé.",
+    "UPGRADE_CHANGED": "Khoản trừ của bé đã được dùng cho một đơn nâng cấp khác.",
+    "EXAM_LOCKED": "Chưa đủ điều kiện để thi.",
+    "EXAM_WAIT": "Chưa tới lần thi tiếp theo.",
+    "EXAM_ATTEMPTS_EXHAUSTED": "Bạn đã dùng hết số lần thi.",
+    "CAPSTONE_APPROVED": "Dự án tốt nghiệp của bạn đã được duyệt.",
+    "CAPSTONE_NOT_FOUND": "Khoá này chưa có dự án tốt nghiệp.",
+    "CAPSTONE_DESCRIPTION_INVALID": "Mô tả dự án từ 10 đến 600 ký tự.",
+    "CAPSTONE_EXISTS": "Khoá này đã có một bài học dự án tốt nghiệp. Bỏ đánh dấu bài kia trước.",
+    "CAPSTONE_NOT_FOR_EXAM": "Đề thi không thể là dự án tốt nghiệp.",
+    "CAPSTONE_INVALID": "Dự án tốt nghiệp cần ít nhất một bài dự án.",
+    "CAPSTONE_BUSY": "Dự án đang được nộp ở một cửa sổ khác. Thử lại sau giây lát.",
+    "CERTIFICATE_NOT_ELIGIBLE": "Chưa đủ điều kiện nhận chứng chỉ: cần thi chứng chỉ đạt và dự án tốt nghiệp được duyệt.",
+    "CERTIFICATE_EXISTS": "Khoá này đã có chứng chỉ.",
+    "CERTIFICATE_NAME_LOCKED": "Tên trên chứng chỉ chỉ sửa được một lần.",
+    "CERTIFICATE_REVOKED": "Chứng chỉ này đã bị thu hồi.",
+    "CERTIFICATE_NOT_FOUND": "Không tìm thấy chứng chỉ.",
+    "HOLDER_NAME_INVALID": "Tên trên chứng chỉ từ 2 đến 80 ký tự, không chứa liên kết hay số điện thoại.",
+    "REASON_REQUIRED": "Ghi lý do thu hồi, từ 3 đến 500 ký tự.",
+    "PARENT_EMAIL_INVALID": "Email của phụ huynh không hợp lệ.",
+    "PARENT_LOCALE_INVALID": "Ngôn ngữ nhận thư chỉ là tiếng Việt hoặc tiếng Anh.",
+    "PARENT_EMAIL_IN_USE": "Email này đã được dùng cho nhiều học sinh. Hãy dùng email khác của phụ huynh.",
+    "TMN_CODE_INVALID": "TmnCode gồm 4 đến 32 chữ và số.",
+    "HASH_SECRET_INVALID": "HashSecret không hợp lệ (8 đến 255 ký tự, không có khoảng trắng).",
+    "PAYPAL_CLIENT_ID_INVALID": "Client ID của PayPal không hợp lệ.",
+    "PAYPAL_SECRET_INVALID": "Client secret của PayPal không hợp lệ.",
+    "STRIPE_NOTHING_TO_SET": "Hãy nhập restricted key hoặc signing secret của webhook.",
+    "STRIPE_KEY_REQUIRED": "Hãy nhập restricted key trước, rồi mới nhập signing secret của webhook.",
+    "STRIPE_SECRET_KEY_REJECTED": "Không nhận secret key đầy đủ (sk_). Hãy tạo restricted key (rk_) chỉ có quyền tạo Checkout Session.",
+    "STRIPE_KEY_INVALID": "Restricted key của Stripe phải bắt đầu bằng rk_live_ hay rk_test_.",
+    "STRIPE_WEBHOOK_SECRET_INVALID": "Signing secret của webhook phải bắt đầu bằng whsec_.",
+    "GATEWAY_HAS_PENDING_ORDERS": "Còn đơn đang chờ thanh toán qua cổng này. Đợi các đơn đó trả xong hay hết hạn rồi hãy đổi hoặc gỡ khoá.",
+    "GATEWAY_NOT_FOUND": "Không có cổng này."
   },
   "platform": {
     "title": "Moov App",
@@ -440,6 +494,12 @@
       "confirmRemove": "Xoá máy"
     },
     "learn": {
+      "readAloud": {
+        "speak": "Nghe đọc",
+        "autoLabel": "Tự đọc",
+        "autoOn": "Bật",
+        "autoOff": "Tắt"
+      },
       "signIn": "Đăng nhập để làm bài",
       "step": "Bài tập {n}/{total}",
       "lessonProgress": "Tiến độ bài học",
@@ -722,7 +782,14 @@
           "TinyDB": "Lưu dữ liệu",
           "Canvas": "Khung vẽ",
           "ImageSprite": "Nhân vật ảnh",
-          "Ball": "Quả bóng"
+          "Ball": "Quả bóng",
+          "AccelerometerSensor": "Cảm biến nghiêng",
+          "OrientationSensor": "La bàn",
+          "Pedometer": "Đếm bước",
+          "LocationSensor": "Vị trí",
+          "BarcodeScanner": "Quét mã",
+          "SpeechRecognizer": "Nhận giọng nói",
+          "Translator": "Dịch"
         },
         "prop": {
           "Text": "Chữ",
@@ -754,7 +821,35 @@
           "DragY": "Kéo Y",
           "Edge": "Cạnh",
           "Other": "Nhân vật va",
-          "Radius": "Bán kính"
+          "Radius": "Bán kính",
+          "XAccel": "Nghiêng X",
+          "YAccel": "Nghiêng Y",
+          "ZAccel": "Nghiêng Z",
+          "Azimuth": "Hướng bắc (độ)",
+          "Pitch": "Nghiêng trước sau",
+          "Roll": "Nghiêng trái phải",
+          "SimpleSteps": "Số bước",
+          "Latitude": "Vĩ độ",
+          "Longitude": "Kinh độ",
+          "Result": "Kết quả"
+        },
+        "translate": {
+          "error": {
+            "HERE": "Khối Dịch chỉ chạy khi em đang học trong app, không chạy ở đây.",
+            "STAGE_AI_UNAVAILABLE": "Tính năng dịch đang tạm tắt.",
+            "AI_NOT_ALLOWED": "Phụ huynh chưa cho phép em dùng trợ lý AI nên chưa dịch được.",
+            "ENROLLMENT_EXPIRED": "Khoá học đã hết hạn nên chưa dịch được.",
+            "STAGE_AI_RATE_LIMITED": "Em dịch nhanh quá. Chờ một chút rồi thử lại nhé.",
+            "STAGE_AI_IP_LIMITED": "Mạng này đang dịch quá nhiều. Hãy thử lại sau một chút.",
+            "STAGE_AI_DAILY_CAP": "Hôm nay em đã dùng hết số lượt dịch. Mai quay lại nhé.",
+            "STAGE_TEXT_INVALID": "Chưa có chữ để dịch.",
+            "STAGE_TEXT_TOO_LONG": "Câu quá dài để dịch.",
+            "STAGE_TEXT_NOT_ALLOWED": "Câu này không dịch được: đừng ghi đường dẫn, email hay số điện thoại.",
+            "STAGE_LANGUAGE_INVALID": "Ngôn ngữ này chưa dịch được.",
+            "STAGE_AI_FAILED": "Trợ lý đang bận, em thử lại sau nhé.",
+            "NETWORK": "Mất mạng rồi. Kiểm tra kết nối rồi thử lại nhé.",
+            "UNKNOWN": "Chưa dịch được. Em thử lại sau nhé."
+          }
         },
         "restart": "Chạy lại",
         "canvas": "Khung vẽ {name}",
@@ -946,7 +1041,41 @@
           "installButton": "Cài app"
         },
         "dialogOk": "Đồng ý",
-        "speechUnsupported": "Máy này chưa biết đọc to. Thử trên máy khác nhé."
+        "speechUnsupported": "Máy này chưa biết đọc to. Thử trên máy khác nhé.",
+        "sensor": {
+          "title": "Cảm biến",
+          "locked": "Cảm biến của máy đang tắt. Nhờ bố mẹ bật ở chế độ phụ huynh (cần PIN). Em vẫn thử app được bằng bảng giả lập bên dưới.",
+          "enable": "Bật cảm biến của máy",
+          "enableAsk": "Bật cảm biến của máy (máy sẽ hỏi quyền)",
+          "deviceOn": "Đang dùng cảm biến của máy.",
+          "simulator": "Bảng giả lập cảm biến",
+          "tilt": "Nghiêng máy",
+          "compass": "La bàn",
+          "azimuth": "Hướng bắc",
+          "pitch": "Trước sau",
+          "roll": "Trái phải",
+          "addStep": "Thêm 1 bước",
+          "addTenSteps": "Thêm 10 bước",
+          "place": "Vị trí giả",
+          "latitude": "Vĩ độ",
+          "longitude": "Kinh độ",
+          "setPlace": "Đặt vị trí",
+          "dialogHint": "Quét mã và nhận giọng nói sẽ hiện hộp để em gõ thay cho quét hay nói.",
+          "scanTitle": "Quét mã",
+          "scanManual": "Máy này chưa quét được bằng camera. Gõ nội dung của mã vào ô dưới.",
+          "scanTyped": "Nội dung của mã",
+          "listenTitle": "Nói một câu",
+          "speak": "Bấm rồi nói",
+          "listening": "Đang nghe…",
+          "listenManual": "Máy này chưa nghe được giọng nói. Gõ câu em muốn nói vào ô dưới.",
+          "listenLocked": "Nhờ bố mẹ bật cảm biến để dùng giọng nói. Em có thể gõ câu vào ô dưới.",
+          "listenFailed": "Chưa nghe được. Thử lại hoặc gõ câu vào ô dưới.",
+          "listenTyped": "Câu em muốn nói",
+          "cancel": "Thôi",
+          "use": "Dùng",
+          "permissionDenied": "Máy không cho dùng cảm biến. Mở lại trang rồi bấm Cho phép, hoặc dùng bảng giả lập bên dưới.",
+          "locationFailed": "Chưa lấy được vị trí (chưa cho phép hay máy không bắt được). Em thử bảng giả lập bên dưới nhé."
+        }
       },
       "stage": {
         "rubric": "Em cần làm được",
@@ -1465,7 +1594,11 @@
       "teacherComment": "Nhận xét của giáo viên",
       "teacherScore": "Điểm: {score}",
       "writingPendingNote": "Điểm tổng sẽ có sau khi giáo viên chấm bài viết.",
-      "scalePending": "Chờ giáo viên chấm Writing"
+      "scalePending": "Chờ giáo viên chấm Writing",
+      "outOf100": "trên 100 điểm",
+      "weightedTitle": "Cách tính điểm",
+      "weightedTheory": "Lý thuyết ({weight}%): {n}/100",
+      "weightedPractical": "Thực hành ({weight}%): {n}/100"
     },
     "nickname": {
       "label": "Biệt danh",
@@ -2002,7 +2135,9 @@
         "report": "Gửi báo cáo tuần qua email",
         "reportHint": "Mỗi tối Chủ nhật gửi tới {email}.",
         "save": "Lưu cài đặt",
-        "saved": "Đã lưu"
+        "saved": "Đã lưu",
+        "sensors": "Cho con dùng cảm biến của máy khi làm app",
+        "sensorsHint": "Con dùng nghiêng máy, la bàn, đếm bước, vị trí, camera quét mã và giọng nói trong Xưởng App. Dữ liệu chạy trên máy của con, không gửi về Moov; giọng nói đi tới máy chủ của trình duyệt. Mặc định tắt."
       },
       "ai": {
         "credit": "Kim cương",
@@ -2037,6 +2172,59 @@
         },
         "balanceAfter": "còn {count}",
         "paid": "Đã trả {amount}"
+      },
+      "upgrade": {
+        "title": "Nâng lên Combo",
+        "lead": "Bé đã có một khoá lẻ. Nâng lên Combo chỉ trả thêm phần còn lại: hệ thống trừ số tiền bạn đã trả.",
+        "opens": "Mở thêm: {courses}. Cả Combo học trong {months} tháng kể từ hôm nay.",
+        "credit": "Đã trừ {credit} bạn đã trả trên giá Combo {price}.",
+        "pay": "Trả thêm {amount}",
+        "upgrade": "Nâng lên Combo",
+        "emailHint": "Email nhận xác nhận đơn.",
+        "submit": "Trả {amount} và nâng cấp"
+      },
+      "certificates": {
+        "title": "Chứng chỉ",
+        "lead": "Khi bé thi chứng chỉ đạt và dự án tốt nghiệp được duyệt, bạn nhập tên người nhận để nhận chứng chỉ PDF, có mã để ai cũng tra được.",
+        "grades": {
+          "PASS": "Đạt",
+          "GOOD": "Giỏi",
+          "EXCELLENT": "Xuất sắc"
+        },
+        "examNone": "Bé chưa thi chứng chỉ.",
+        "examNotYet": "Điểm thi cao nhất {best}/100, cần từ {pass} điểm.",
+        "examPassed": "Đã đạt thi chứng chỉ ({best}/100).",
+        "capstone": {
+          "NONE": "Dự án tốt nghiệp: chưa nộp.",
+          "SUBMITTED": "Dự án tốt nghiệp: đang chờ giáo viên chấm.",
+          "REVISION": "Dự án tốt nghiệp: giáo viên nhờ bé sửa lại.",
+          "APPROVED": "Dự án tốt nghiệp: đã được duyệt."
+        },
+        "ready": "Bé đã đủ điều kiện nhận chứng chỉ, xếp loại {grade}.",
+        "nameLabel": "Tên in trên chứng chỉ",
+        "nameHint": "Họ tên đầy đủ, hoặc tên kèm chữ cái đầu của họ. Chỉ sửa được một lần sau khi cấp. Không nhập số điện thoại hay liên kết.",
+        "showProject": "Cho phép hiện dự án tốt nghiệp ở trang xác thực công khai",
+        "claim": "Nhận chứng chỉ",
+        "download": "Tải PDF",
+        "editName": "Sửa tên",
+        "editOnce": "Tên chỉ sửa được một lần.",
+        "saveName": "Lưu tên",
+        "shareLink": "Link xác thực",
+        "revoked": "Chứng chỉ này đã bị thu hồi."
+      },
+      "contact": {
+        "title": "Email báo cáo cho phụ huynh",
+        "lead": "Nhận email khi con xong một chặng, nộp thử thách chặng, thi thử hay thi chứng chỉ, kèm một gợi ý \"10 phút làm cùng con\". Tối đa một email mỗi ngày cho mỗi trung tâm.",
+        "sendingTo": "Gửi tới {email}, bằng {language}.",
+        "vietnamese": "tiếng Việt",
+        "english": "tiếng Anh",
+        "change": "Đổi email",
+        "stop": "Ngừng nhận",
+        "emailLabel": "Email của phụ huynh",
+        "languageLabel": "Ngôn ngữ nhận email",
+        "consent": "Tôi là phụ huynh của bé và đồng ý nhận email báo cáo này. Tôi có thể ngừng nhận bất cứ lúc nào ở đây.",
+        "save": "Lưu và bật báo cáo",
+        "cancel": "Thôi"
       }
     },
     "ai": {
@@ -2118,7 +2306,17 @@
       "neverTaken": "Em chưa làm đề này.",
       "open": "Xem đề",
       "retake": "Thi lại",
-      "resume": "Làm tiếp"
+      "resume": "Làm tiếp",
+      "role": {
+        "CHECKPOINT": "Thử thách chặng",
+        "MOCK": "Thi thử",
+        "CERT": "Thi chứng chỉ"
+      },
+      "passScore": "Đạt từ {n} điểm",
+      "attemptsOf": "Đã thi {used}/{max} lần",
+      "best": "Cao nhất {n} điểm",
+      "passed": "Đã đạt",
+      "seeResult": "Xem kết quả lần thi gần nhất"
     },
     "push": {
       "title": "Thông báo trên máy",
@@ -2267,6 +2465,27 @@
       "label": "Học bằng",
       "hint": "Đổi lại bất cứ lúc nào ở trang khoá học. Tiến độ của em giữ nguyên.",
       "switchTo": "Đổi sang {language}"
+    },
+    "capstone": {
+      "title": "Dự án tốt nghiệp",
+      "intro": "Làm một dự án của riêng em, nộp kèm vài dòng giới thiệu. Giáo viên chấm và duyệt, rồi em nhận chứng chỉ.",
+      "state": {
+        "SUBMITTED": "Đã nộp. Giáo viên đang chấm dự án của em.",
+        "APPROVED": "Dự án của em đã được duyệt. Giỏi lắm!",
+        "REVISION": "Giáo viên nhờ em sửa lại một chút. Xem nhận xét rồi nộp lại nhé."
+      },
+      "due": "Kết quả trước ngày {date}",
+      "criterion": {
+        "idea": "Ý tưởng",
+        "technique": "Kỹ thuật",
+        "creativity": "Sáng tạo",
+        "presentation": "Trình bày"
+      },
+      "openProject": "Mở dự án của em",
+      "describe": "Giới thiệu dự án của em",
+      "describeHint": "Từ 10 đến 600 ký tự. Em làm gì, dự án chạy thế nào? Nhớ lưu dự án trước khi nộp.",
+      "submit": "Nộp dự án",
+      "resubmit": "Nộp lại dự án"
     }
   },
   "moovAdmin": {
@@ -2905,7 +3124,10 @@
       "writings": "Chấm bài viết",
       "templates": "Mẫu khoá học",
       "worlds": "Thế giới",
-      "showcase": "Phòng trưng bày"
+      "showcase": "Phòng trưng bày",
+      "shop": "Cửa hàng khoá",
+      "capstones": "Dự án tốt nghiệp",
+      "certificates": "Chứng chỉ"
     },
     "role": {
       "OWNER": "Chủ trung tâm",
@@ -3577,6 +3799,17 @@
       "otherTypesHide": "Ẩn dạng khác"
     },
     "studio": {
+      "readAloud": {
+        "off": "Giọng đọc AI đang tắt: máy của em sẽ đọc thay.",
+        "running": "Đang dựng giọng đọc cho em nhỏ: {voiced}/{texts} đoạn. Em vẫn học được, máy đọc thay chỗ chưa xong.",
+        "ready": "Giọng đọc đã sẵn sàng ({texts} đoạn).",
+        "missing": "Giọng đọc còn thiếu {missing} đoạn; máy đọc thay chỗ thiếu.",
+        "failed": "Dựng giọng đọc chưa xong, còn thiếu {missing} đoạn; máy đọc thay chỗ thiếu.",
+        "dailyLimit": "Hôm nay đã hết lượt dựng giọng đọc. Bấm dựng lại vào ngày mai; máy đọc thay trong lúc chờ.",
+        "charBudget": "Việc dựng dừng ở trần ký tự của một lần dựng, còn thiếu {missing} đoạn; máy đọc thay chỗ thiếu. Báo Moov nâng trần hoặc rút bớt chữ rồi dựng lại.",
+        "skipped": "{skipped} đoạn quá dài hoặc vượt trần của khoá nên để máy đọc.",
+        "rebuild": "Dựng lại giọng đọc"
+      },
       "back": "Tất cả khoá học",
       "archive": {
         "title": "Lưu trữ hoặc xoá khoá",
@@ -3690,7 +3923,11 @@
       "customWorldHint": "Dùng thế giới riêng của trung tâm (dựa trên mẫu đang chọn ở trên) thay cho cảnh mẫu của Moov. Học sinh luôn thấy bản đã xuất bản mới nhất.",
       "customWorldNone": "Cảnh mẫu của Moov",
       "customWorldManage": "Quản lý thế giới",
-      "customWorldEmpty": "Chưa có thế giới riêng nào dựa trên mẫu này đã xuất bản."
+      "customWorldEmpty": "Chưa có thế giới riêng nào dựa trên mẫu này đã xuất bản.",
+      "capstone": {
+        "label": "Đây là dự án tốt nghiệp của khoá",
+        "hint": "Học sinh nộp dự án trong bài này kèm mô tả, giáo viên chấm bốn tiêu chí và duyệt. Chứng chỉ chỉ cấp khi dự án được duyệt. Mỗi khoá một bài; bài cần có ít nhất một bài dự án."
+      }
     },
     "media": {
       "title": "Thư viện media",
@@ -4082,7 +4319,14 @@
           "TinyDB": "Lưu dữ liệu",
           "Canvas": "Khung vẽ",
           "ImageSprite": "Nhân vật ảnh",
-          "Ball": "Quả bóng"
+          "Ball": "Quả bóng",
+          "AccelerometerSensor": "Cảm biến nghiêng",
+          "OrientationSensor": "La bàn",
+          "Pedometer": "Đếm bước",
+          "LocationSensor": "Vị trí",
+          "BarcodeScanner": "Quét mã",
+          "SpeechRecognizer": "Nhận giọng nói",
+          "Translator": "Dịch"
         },
         "assetsTitle": "Ảnh và âm thanh của bài",
         "assetsHint": "Học sinh chỉ chọn được những media này cho Ảnh và Âm thanh trong app; em không tải file lên.",
@@ -4499,6 +4743,50 @@
         "tableLine": "Bảng của phần \"{name}\": dòng {line} không đúng dạng \"điểm thô, điểm thang\".",
         "save": "Lưu cấu hình",
         "saved": "Đã lưu. Xuất bản lại để học sinh thấy thay đổi."
+      },
+      "rules": {
+        "title": "Khung khoá và bốc đề",
+        "subtitle": "Đặt vai trò của đề trong khung khoá bán lẻ, luật thi do server kiểm, và gắn thẻ nhóm để mỗi lần thi bốc ngẫu nhiên một phần câu hỏi.",
+        "loadFailed": "Không tải được vai trò và luật của đề.",
+        "role": "Vai trò của đề",
+        "roles": {
+          "NONE": "Đề thường",
+          "CHECKPOINT": "Thử thách chặng",
+          "MOCK": "Thi thử",
+          "CERT": "Thi chứng chỉ"
+        },
+        "roleHint": {
+          "NONE": "Không có luật riêng: học sinh thi lại thoải mái.",
+          "CHECKPOINT": "Cuối mỗi chặng, không tính chứng chỉ, làm lại thoải mái.",
+          "MOCK": "Thi thử giữa kỳ hay tổng ôn, đúng dạng đề chứng chỉ. Mỗi lần làm bốc đề mới.",
+          "CERT": "Thi chứng chỉ cuối khoá. Server kiểm điều kiện mở, số lần và giờ chờ; chứng chỉ tính lần cao nhất."
+        },
+        "limits": "Luật thi",
+        "limitsHint": "Để trống ô \"Số lần tối đa\" và \"Phải xong\" là không giới hạn.",
+        "limitsHintCert": "Để trống điểm đạt rồi lưu thì dùng giá trị mặc định của nền tảng (70 điểm, 3 lần, cách nhau 24 giờ, xong 16 bài, đã làm thi thử).",
+        "pass": "Điểm đạt (%)",
+        "attempts": "Số lần tối đa",
+        "wait": "Giờ chờ giữa 2 lần",
+        "minDone": "Phải xong (bài)",
+        "unlimited": "không giới hạn",
+        "none": "không",
+        "needMock": "Phải làm ít nhất một thi thử trước",
+        "passInvalid": "Điểm đạt từ 1 đến 100.",
+        "attemptsInvalid": "Số lần tối đa từ 1 đến 20, hoặc để trống.",
+        "waitInvalid": "Giờ chờ từ 0 đến 720.",
+        "minDoneInvalid": "Số bài phải xong từ 0 đến 200, hoặc để trống.",
+        "draw": "Ngân hàng câu và bốc đề",
+        "drawHint": "Gắn thẻ nhóm (chữ, số, gạch ngang) cho từng câu, rồi chọn mỗi lần thi lấy bao nhiêu câu từ mỗi nhóm. Câu không gắn thẻ luôn có mặt. Nên soạn gấp khoảng 3 lần số câu cần bốc.",
+        "noActivities": "Đề chưa có câu nào.",
+        "tag": "Thẻ nhóm",
+        "tagFor": "Thẻ nhóm của câu {n}",
+        "pick": "Số câu bốc mỗi lần thi",
+        "all": "lấy hết",
+        "ofPool": "trên {n} câu",
+        "tagInvalid": "Thẻ nhóm chỉ gồm chữ, số, gạch ngang hoặc gạch dưới, tối đa 30 ký tự.",
+        "countInvalid": "Số câu bốc của nhóm \"{tag}\" từ 1 đến 100, hoặc để trống để lấy hết.",
+        "save": "Lưu vai trò và luật",
+        "saved": "Đã lưu vai trò, luật thi và luật bốc."
       }
     },
     "aiGenerate": {
@@ -4716,7 +5004,7 @@
           "COURSE": "{n} bài AI không soạn được. Khoá vẫn được tạo, nhưng không có các bài đó; bạn thêm lại ở Studio.",
           "TRANSLATE": "{n} bài AI không dịch được. Các bài đó chưa có bản dịch (học sinh thấy chữ gốc): bạn dịch tay ở màn bản dịch."
         },
-        "kept": "{n} bài thuộc loại AI chưa dịch được (lập trình Robot, lập trình bằng chữ, Xưởng App): chưa có bản dịch, học sinh thấy chữ gốc.",
+        "kept": "{n} bài thuộc loại AI chưa dịch được (lập trình Robot, lập trình bằng chữ): chưa có bản dịch, học sinh thấy chữ gốc.",
         "applied": {
           "COURSE": "Khoá nháp đã được tạo.",
           "TRANSLATE": "Bản dịch đã được thêm vào khoá."
@@ -4758,7 +5046,8 @@
       "plan": {
         "title": "Dịch từ {from} sang {to}",
         "counts": "Khoá có {total} bài tập: {translatable} bài AI dịch được, {kept} bài chưa có bản dịch (học sinh thấy chữ gốc).",
-        "kept": "Bài lập trình (Robot, bằng chữ) và Xưởng App AI chưa dịch được; bài AI dịch lỗi cũng vậy. Bạn dịch tay ở màn bản dịch.",
+        "kept": "Bài lập trình Robot và lập trình bằng chữ AI chưa dịch được; bài AI dịch lỗi cũng vậy. Bạn dịch tay ở màn bản dịch.",
+        "projects": "Bài dự án (Sân khấu Bé, Sân khấu Khối, Xưởng App): AI chỉ dịch đề bài và lời giải thích. Dự án mẫu, tiêu chí chấm và tên nhân vật hay thành phần giữ nguyên.",
         "titles": "AI dịch luôn tên khoá, mô tả, tên chương và tên bài học (chỉ ô chưa dịch; ô bạn đã dịch tay giữ nguyên).",
         "limit": "Mỗi lần dịch tối đa {max} bài tập.",
         "sameCourse": "Bản dịch được thêm vào CHÍNH khoá này (cùng mã, cùng tiến độ), không tạo khoá mới. Bạn xem lại ở màn bản dịch rồi xuất bản.",
@@ -5062,6 +5351,310 @@
         "duplicate": "Nhân đôi",
         "remove": "Xoá"
       }
+    },
+    "shop": {
+      "title": "Cửa hàng khoá học",
+      "tabs": {
+        "orders": "Đơn mua",
+        "products": "Sản phẩm",
+        "payments": "Nhận tiền"
+      },
+      "orders": {
+        "subtitle": "Đơn của phụ huynh. Đơn chuyển khoản chờ bạn bấm “Đã nhận tiền” sau khi kiểm sao kê.",
+        "search": "Tìm theo mã đơn",
+        "filters": {
+          "ALL": "Tất cả",
+          "PENDING": "Chờ trả",
+          "PAID": "Đã trả",
+          "EXPIRED": "Hết hạn",
+          "CANCELLED": "Đã huỷ"
+        },
+        "col": {
+          "order": "Đơn",
+          "product": "Sản phẩm",
+          "buyer": "Phụ huynh",
+          "amount": "Số tiền",
+          "status": "Trạng thái",
+          "actions": "Thao tác"
+        },
+        "status": {
+          "PENDING": "Chờ trả",
+          "PAID": "Đã trả",
+          "EXPIRED": "Hết hạn",
+          "CANCELLED": "Đã huỷ"
+        },
+        "provider": {
+          "BANK_QR": "Chuyển khoản",
+          "VNPAY": "VNPAY",
+          "PAYPAL": "PayPal",
+          "STRIPE": "Stripe",
+          "FREE": "Học thử"
+        },
+        "transferTo": "Chuyển tới {account}",
+        "child": "Bé: {name}",
+        "codeActivated": "Mã đã kích hoạt",
+        "markPaid": "Đã nhận tiền",
+        "markPaidTitle": "Xác nhận đã nhận tiền?",
+        "markPaidBody": "Đơn {ref}, {amount}. Hệ thống tạo mã và gửi email cho phụ huynh ngay. Chỉ bấm khi tiền đã có trong sao kê.",
+        "cancel": "Huỷ đơn",
+        "cancelTitle": "Huỷ đơn này?",
+        "cancelBody": "Đơn {ref} sẽ không nhận tiền nữa. Nếu phụ huynh đã chuyển khoản, hãy hoàn tiền cho họ ngoài hệ thống.",
+        "resend": "Gửi lại mã",
+        "resent": "Đã gửi lại mã.",
+        "marked": "Đã xác nhận đơn {ref}, mã đã gửi.",
+        "cancelled": "Đã huỷ đơn {ref}.",
+        "gatewayNote": "Cổng thanh toán tự xác nhận",
+        "empty": "Chưa có đơn nào.",
+        "confirm": "Xác nhận",
+        "back": "Quay lại",
+        "loadMore": "Xem thêm",
+        "shown": "{shown} trên {total} đơn",
+        "upgrade": "Nâng cấp",
+        "trial": "Học thử"
+      },
+      "products": {
+        "subtitle": "Khoá lẻ hoặc Combo bán cho phụ huynh. Giá và thời hạn do trung tâm đặt.",
+        "new": "Thêm sản phẩm",
+        "edit": "Sửa",
+        "empty": "Chưa có sản phẩm. Thêm một khoá lẻ hoặc Combo để mở bán.",
+        "active": "Đang bán",
+        "hidden": "Đang ẩn",
+        "kind": {
+          "SINGLE": "Khoá lẻ",
+          "COMBO": "Combo",
+          "TRIAL": "Học thử"
+        },
+        "form": {
+          "createTitle": "Thêm sản phẩm",
+          "editTitle": "Sửa sản phẩm",
+          "sku": "Mã nội bộ",
+          "skuHint": "Chữ, số, gạch ngang. Không đổi được sau khi tạo.",
+          "name": "Tên hiện cho phụ huynh",
+          "description": "Mô tả ngắn",
+          "kind": "Loại",
+          "courses": "Khoá học",
+          "coursesHint": "Khoá lẻ chọn một khoá; Combo chọn từ hai khoá.",
+          "months": "Thời hạn (tháng)",
+          "price": "Giá (đồng)",
+          "listPrice": "Giá niêm yết (đồng, không bắt buộc)",
+          "usd": "Giá USD cho PayPal và Stripe (xu USD, không bắt buộc)",
+          "usdHint": "Ví dụ 2400 là 24 USD. Để trống nếu không bán qua PayPal hay Stripe.",
+          "sort": "Thứ tự",
+          "active": "Đang bán",
+          "save": "Lưu",
+          "cancel": "Huỷ",
+          "noCourses": "Chưa có khoá nào để chọn.",
+          "trialHint": "Học thử miễn phí: một khoá học thử bạn soạn sẵn (vài bài đầu), giá 0. Mỗi email học thử một lần; mỗi mã trừ credit như mã bán."
+        },
+        "saved": "Đã lưu sản phẩm.",
+        "duration": "{months} tháng"
+      },
+      "payments": {
+        "subtitle": "Nơi tiền của phụ huynh về: chuyển khoản ngân hàng (VietQR) và cổng thanh toán riêng của trung tâm. Tiền không đi qua Moov.",
+        "bankTitle": "Tài khoản ngân hàng (VietQR)",
+        "bankBody": "Phụ huynh quét mã QR bằng app ngân hàng, số tài khoản và số tiền điền sẵn. Tiền về thẳng tài khoản của trung tâm, không qua Moov.",
+        "bank": "Ngân hàng",
+        "bankPlaceholder": "Chọn ngân hàng",
+        "number": "Số tài khoản",
+        "name": "Tên chủ tài khoản",
+        "nameHint": "Đúng như trên ngân hàng, thường viết hoa không dấu.",
+        "save": "Lưu tài khoản",
+        "remove": "Gỡ tài khoản",
+        "saved": "Đã lưu tài khoản nhận tiền.",
+        "removed": "Đã gỡ tài khoản. Cửa hàng ngừng nhận đơn chuyển khoản.",
+        "none": "Chưa đặt tài khoản. Cửa hàng chưa nhận đơn chuyển khoản.",
+        "removeTitle": "Gỡ tài khoản nhận tiền?",
+        "removeBody": "Cửa hàng ngừng nhận đơn chuyển khoản mới. Đơn đang chờ vẫn giữ tài khoản cũ.",
+        "changeWarning": "Đổi tài khoản không đổi các đơn đang chờ: chúng vẫn hiện tài khoản cũ. Kiểm tra số tài khoản thật kỹ, nhập sai là tiền của phụ huynh chuyển nhầm nơi.",
+        "gatewaysTitle": "Cổng thanh toán riêng của trung tâm",
+        "gatewaysBody": "Kết nối VNPAY, PayPal hay Stripe CỦA TRUNG TÂM để phụ huynh trả bằng thẻ. Tiền về thẳng tài khoản của trung tâm, không qua Moov. Khoá bí mật được mã hoá, chỉ ghi vào đây: Moov và màn hình này không bao giờ hiện lại khoá, chỉ hiện 4 ký tự cuối. Chỉ chủ trung tâm đặt hay đổi được.",
+        "gateway": {
+          "connected": "Đã kết nối",
+          "notConnected": "Chưa kết nối",
+          "needsWebhook": "Thiếu signing secret",
+          "set": "đã đặt {masked}",
+          "notSet": "chưa đặt",
+          "connect": "Kết nối",
+          "update": "Cập nhật khoá",
+          "remove": "Gỡ kết nối",
+          "keepHint": "Để trống để giữ giá trị đang dùng.",
+          "replaceHint": "Nhập lại khoá để cập nhật. Khoá cũ không hiện lại được.",
+          "saved": "Đã lưu. Khoá được mã hoá và không hiện lại.",
+          "removed": "Đã gỡ kết nối. Cửa hàng ngừng nhận đơn qua cổng này.",
+          "removeTitle": "Gỡ kết nối {name}?",
+          "removeBody": "Cửa hàng ngừng nhận đơn mới qua cổng này và khoá bị xoá. Chỉ gỡ được khi không còn đơn nào đang chờ thanh toán qua cổng này.",
+          "guide": "Hướng dẫn kết nối",
+          "copy": "Chép",
+          "copied": "Đã chép",
+          "VNPAY": {
+            "title": "VNPAY của trung tâm",
+            "body": "Phụ huynh trả bằng thẻ hay quét QR trong app ngân hàng, qua merchant VNPAY của trung tâm. Tiền tệ VND.",
+            "first": "Mã website (TmnCode)",
+            "firstHint": "Do VNPAY cấp cho merchant, thường 8 ký tự chữ và số.",
+            "second": "Chuỗi bí mật (HashSecret)",
+            "secondHint": "Do VNPAY cấp, dùng để ký giao dịch. Không gửi cho ai.",
+            "step1": "Đăng ký merchant với VNPAY và lấy TmnCode cùng HashSecret ở cổng quản trị merchant của VNPAY. Dùng khoá của môi trường thật (live): khoá sandbox không chạy ở trang thanh toán thật.",
+            "step2": "Dán hai giá trị vào ô bên trên rồi bấm Kết nối.",
+            "step3": "Đăng ký địa chỉ IPN dưới đây với VNPAY (mục cấu hình IPN URL của merchant). Đây là địa chỉ VNPAY gọi để báo đã nhận tiền; không có nó thì đơn trả xong vẫn không ra mã.",
+            "step4": "VNPAY chỉ gọi IPN từ danh sách IP máy chủ của họ và đòi merchant đăng ký IP: nhờ VNPAY mở IPN tới địa chỉ này.",
+            "step5": "Mua thử một đơn nhỏ để kiểm tra mã được gửi sau khi thanh toán.",
+            "urlLabel": "IPN URL để đăng ký với VNPAY",
+            "note": "Hệ thống kiểm chữ ký bằng HashSecret của riêng trung tâm và đối chiếu số tiền với đơn trước khi tạo mã."
+          },
+          "PAYPAL": {
+            "title": "PayPal của trung tâm",
+            "body": "Phụ huynh ở nước ngoài trả bằng PayPal hay thẻ quốc tế, thu bằng USD. Sản phẩm cần có giá USD.",
+            "first": "Client ID",
+            "firstHint": "Ở developer.paypal.com, mục Apps & Credentials.",
+            "second": "Client secret",
+            "secondHint": "Cùng chỗ với Client ID. Không gửi cho ai.",
+            "step1": "Vào developer.paypal.com, mục Apps & Credentials, chọn Live và tạo một app (loại Merchant).",
+            "step2": "Chép Client ID và Secret của app đó, dán vào ô bên trên rồi bấm Kết nối.",
+            "step3": "Không cần đăng ký webhook: sau khi khách duyệt, PayPal đưa khách về trang đơn và hệ thống tự thu tiền rồi gửi mã.",
+            "urlLabel": "",
+            "note": "Đặt giá USD cho từng sản phẩm ở tab Sản phẩm, nếu không PayPal không hiện cho sản phẩm đó."
+          },
+          "STRIPE": {
+            "title": "Stripe của trung tâm",
+            "body": "Phụ huynh trả bằng thẻ quốc tế qua trang thanh toán của Stripe, thu bằng USD. Cần restricted key (không dùng secret key đầy đủ) và signing secret của webhook.",
+            "first": "Restricted key (rk_...)",
+            "firstHint": "Chỉ nhận khoá rk_. Secret key đầy đủ (sk_) bị từ chối.",
+            "second": "Signing secret của webhook (whsec_...)",
+            "secondHint": "Có sau khi bạn thêm webhook ở Stripe (bước 3). Có thể nhập sau.",
+            "step1": "Trong Stripe Dashboard, mục Developers, API keys, chọn Create restricted key. Chỉ cấp MỘT quyền: Checkout Sessions, mức Write. Mọi quyền khác để None.",
+            "step2": "Dán restricted key vào ô bên trên rồi bấm Kết nối.",
+            "step3": "Trong Developers, Webhooks, thêm endpoint với địa chỉ dưới đây và chọn bốn sự kiện được liệt kê.",
+            "step4": "Mở endpoint vừa tạo, chép Signing secret (whsec_...), dán vào ô thứ hai rồi bấm Cập nhật khoá.",
+            "step5": "Chỉ khi có cả hai khoá thì Stripe mới hiện ở trang mua. Mua thử một đơn nhỏ để kiểm tra.",
+            "urlLabel": "Webhook URL để thêm ở Stripe",
+            "note": "Hệ thống kiểm chữ ký webhook bằng signing secret của riêng trung tâm và từ chối thông báo quá cũ (chống phát lại). Đặt giá USD cho từng sản phẩm."
+          }
+        },
+        "feed": {
+          "title": "Tự xác nhận chuyển khoản",
+          "body": "Nối SePay hoặc Casso (dịch vụ đọc biến động số dư, mỗi trung tâm tự đăng ký với ngân hàng của mình). Khi tiền về đúng mã đơn, đúng tài khoản và đúng số tiền, đơn tự chuyển sang đã trả và mã được gửi cho phụ huynh. Giao dịch lệch sẽ hiện ở dưới để bạn xem tay.",
+          "connected": "Đã nối {provider}",
+          "notConnected": "Chưa nối",
+          "key": "Khoá xác thực",
+          "set": "đã đặt {masked}",
+          "lastEvent": "Giao dịch gần nhất",
+          "noEvent": "chưa có",
+          "provider": "Dịch vụ",
+          "secret": {
+            "SEPAY": "API key (đặt trong SePay)",
+            "CASSO": "Secure token (đặt trong Casso)"
+          },
+          "secretHint": "20 đến 128 ký tự, không khoảng trắng. Bạn tự đặt rồi dán cùng giá trị vào dịch vụ, hoặc bấm tạo ngẫu nhiên.",
+          "replaceHint": "Để đổi khoá, nhập khoá mới. Khoá cũ không hiện lại.",
+          "generate": "Tạo khoá ngẫu nhiên",
+          "copySecret": "Chép khoá",
+          "copied": "Đã chép",
+          "generatedWarning": "Chép khoá này sang SePay hoặc Casso ngay bây giờ. Sau khi lưu Moov không hiện lại khoá, chỉ hiện 4 ký tự cuối.",
+          "connect": "Kết nối",
+          "update": "Lưu khoá mới",
+          "remove": "Gỡ kết nối",
+          "saved": "Đã lưu. Dán địa chỉ webhook và khoá vào dịch vụ theo hướng dẫn bên dưới.",
+          "removed": "Đã gỡ kết nối. Đơn chuyển khoản lại cần bấm Đã nhận tiền bằng tay.",
+          "removeTitle": "Gỡ kết nối tự xác nhận?",
+          "removeBody": "Địa chỉ webhook ngừng hoạt động và đơn chuyển khoản không tự xác nhận nữa. Bạn vẫn bấm Đã nhận tiền bằng tay được.",
+          "guide": "Hướng dẫn cài đặt",
+          "step1": {
+            "SEPAY": "Đăng ký SePay và liên kết tài khoản ngân hàng nhận tiền của trung tâm (cùng tài khoản đã đặt ở trên).",
+            "CASSO": "Đăng ký Casso và liên kết tài khoản ngân hàng nhận tiền của trung tâm (cùng tài khoản đã đặt ở trên)."
+          },
+          "step2": {
+            "SEPAY": "Ở SePay, vào Tích hợp Webhooks, thêm webhook mới, chọn gọi khi có tiền vào.",
+            "CASSO": "Ở Casso, vào Webhook, thêm webhook mới."
+          },
+          "step3": {
+            "SEPAY": "Dán địa chỉ webhook của Moov ở dưới. Kiểu chứng thực chọn API Key và dán khoá của bạn.",
+            "CASSO": "Dán địa chỉ webhook của Moov ở dưới. Ở ô Secure token dán khoá của bạn (kiểu webhook có Secure token)."
+          },
+          "step4": {
+            "SEPAY": "Bấm thử giao dịch. Moov trả về thành công khi khoá đúng.",
+            "CASSO": "Bấm thử giao dịch. Moov trả về thành công khi khoá đúng."
+          },
+          "urlLabel": "Địa chỉ webhook của Moov",
+          "urlAfterSave": "Địa chỉ webhook hiện ra sau khi bạn lưu kết nối.",
+          "copy": "Chép địa chỉ",
+          "note": "Phụ huynh phải giữ nguyên nội dung chuyển khoản (MOOV và mã đơn) mà trang thanh toán hiện. Số tiền phải đúng từng đồng. Moov không giữ tiền của bạn, tiền về thẳng tài khoản ngân hàng.",
+          "problemsTitle": "Giao dịch cần xem tay",
+          "problemsBody": "Tiền vào nhưng không tự khớp được đơn. Kiểm tra sao kê rồi bấm Đã nhận tiền ở đơn tương ứng nếu đúng.",
+          "noProblems": "Không có giao dịch lệch.",
+          "outcome": {
+            "AMOUNT_MISMATCH": "Lệch số tiền",
+            "WRONG_ACCOUNT": "Sai tài khoản",
+            "NO_ORDER": "Không thấy mã đơn"
+          }
+        }
+      }
+    },
+    "capstones": {
+      "title": "Dự án tốt nghiệp",
+      "subtitle": "Dự án tốt nghiệp học sinh đã nộp. Đọc mô tả, mở dự án của em trong Studio, chấm bốn tiêu chí rồi duyệt hoặc trả về sửa. Kết quả trong vài ngày làm việc kể từ lúc nộp.",
+      "status": {
+        "PENDING": "Chờ chấm",
+        "GRADED": "Đã chấm"
+      },
+      "empty": {
+        "PENDING": "Chưa có dự án nào chờ chấm.",
+        "GRADED": "Chưa chấm dự án nào."
+      },
+      "anonymous": "Học sinh chưa đặt biệt danh",
+      "type": {
+        "BLOCK_STAGE": "Sân khấu Khối",
+        "BLOCK_JR": "Sân khấu Bé",
+        "APP_BUILDER": "Xưởng App"
+      },
+      "submitted": "Nộp {date} · lần {n}",
+      "due": "hạn {date}",
+      "overdue": "Quá hạn",
+      "state": {
+        "SUBMITTED": "Chờ chấm",
+        "APPROVED": "Đã duyệt",
+        "REVISION": "Trả về sửa"
+      },
+      "openProject": "Mở bài dự án trong Studio",
+      "projectHint": "Chọn bài dự án, xem dự án của học sinh ở thuộc tính bài.",
+      "criteria": "Chấm từng tiêu chí (1 đến 5)",
+      "criterion": {
+        "idea": "Ý tưởng",
+        "technique": "Kỹ thuật",
+        "creativity": "Sáng tạo",
+        "presentation": "Trình bày"
+      },
+      "comment": "Nhận xét cho em",
+      "scoreInvalid": "Chấm đủ bốn tiêu chí, mỗi tiêu chí từ 1 đến 5.",
+      "commentNeeded": "Trả về sửa thì cần ghi nhận xét để em biết sửa gì.",
+      "approve": "Duyệt",
+      "revision": "Trả về sửa",
+      "pages": "Trang",
+      "previous": "Trang trước",
+      "next": "Trang sau",
+      "pageOf": "Trang {page} / {pages}",
+      "similar": "Nghi trùng với {n} bài của em khác"
+    },
+    "certificates": {
+      "title": "Chứng chỉ đã cấp",
+      "subtitle": "Chứng chỉ phụ huynh đã nhận ở trung tâm. Thu hồi khi cấp nhầm: trang xác thực hiện \"đã thu hồi\" và PDF không tải được nữa. Không cấp lại tự động.",
+      "empty": "Chưa có chứng chỉ nào.",
+      "grades": {
+        "PASS": "Đạt",
+        "GOOD": "Giỏi",
+        "EXCELLENT": "Xuất sắc"
+      },
+      "issued": "Cấp {date}",
+      "revoke": "Thu hồi",
+      "revoked": "Đã thu hồi",
+      "reason": "Lý do thu hồi",
+      "reasonHint": "Ghi lại vì sao (3 đến 500 ký tự). Lý do được lưu trong nhật ký.",
+      "confirm": "Thu hồi chứng chỉ",
+      "cancel": "Thôi",
+      "revokedBecause": "Lý do: {reason}",
+      "pages": "Trang",
+      "previous": "Trang trước",
+      "next": "Trang sau",
+      "pageOf": "Trang {page} / {pages}"
     }
   },
   "site": {
@@ -5582,7 +6175,7 @@
       "supportBody": "Câu hỏi về mã thẻ và khoá học: hỏi trung tâm của con trước. Lỗi app hay góp ý: nhắn Moov qua Zalo hoặc email."
     },
     "legal": {
-      "updated": "Cập nhật lần cuối: 13/11/2026",
+      "updated": "Cập nhật lần cuối: 10/12/2026",
       "draftTitle": "Bản nháp, đang chờ rà soát pháp lý",
       "draftBody": "Nội dung dưới đây mô tả cách Moov App đang vận hành. Văn bản chính thức sẽ được luật sư rà soát và có thể thay đổi trước khi áp dụng cho các trung tâm thí điểm.",
       "toc": "Nội dung chính",
@@ -5628,8 +6221,11 @@
         "s5Body": "Trung tâm nơi học sinh học xem được tiến độ và điểm của học sinh đó. Moov dùng một số đơn vị hỗ trợ để vận hành (gửi OTP và email, thanh toán VNPAY, lưu trữ), họ chỉ xử lý dữ liệu theo yêu cầu của Moov để thực hiện dịch vụ. Moov không bán dữ liệu của học sinh.",
         "s6Title": "6. Quyền của phụ huynh và học sinh",
         "s6Body": "Phụ huynh có thể yêu cầu xem, sửa hoặc xoá dữ liệu của con, hoặc rút lại sự đồng ý, bằng cách gửi email tới contact@moovpark.com hoặc nhắn Zalo của Moov. Chúng tôi xác minh người yêu cầu trước khi xử lý để dữ liệu của trẻ không bị lấy nhầm.",
-        "s7Title": "7. Thay đổi chính sách",
-        "s7Body": "Khi chính sách thay đổi, ngày cập nhật ở đầu trang được đổi và thay đổi quan trọng được thông báo trong app."
+        "s7Title": "7. Cảm biến, camera, micro và vị trí trong Xưởng App",
+        "s7Body": "Xưởng App cho phép học sinh làm app dùng nghiêng máy, la bàn, đếm bước, vị trí, camera quét mã và giọng nói. Các tính năng này mặc định TẮT. Chỉ khi phụ huynh bật trong chế độ phụ huynh (cần PIN), app của con mới dùng cảm biến thật của máy; ngoài ra, trình duyệt còn hỏi quyền riêng cho vị trí, camera và micro và con có thể từ chối. Phụ huynh tắt lại bất cứ lúc nào.\n\nDữ liệu cảm biến, hình từ camera và vị trí chỉ nằm trong trình duyệt của con khi app chạy. Moov không nhận, không lưu và không ghi log những dữ liệu này; hình từ camera không được chụp hay lưu. Chữ do con quét hoặc nói ra chỉ nằm trong bộ nhớ khi app chạy.",
+        "s7Body2": "Riêng giọng nói: tính năng nhận giọng nói dùng dịch vụ có sẵn của trình duyệt (Chrome, Safari...), nên âm thanh được trình duyệt gửi tới máy chủ của hãng làm trình duyệt (Google, Apple...) để chuyển thành chữ, theo chính sách của hãng đó. Moov không nhận âm thanh này. Nếu phụ huynh không muốn, hãy để cảm biến ở trạng thái tắt: con vẫn gõ chữ thay cho nói.",
+        "s8Title": "8. Thay đổi chính sách",
+        "s8Body": "Khi chính sách thay đổi, ngày cập nhật ở đầu trang được đổi và thay đổi quan trọng được thông báo trong app."
       },
       "contact": {
         "metaTitle": "Liên hệ Moov App",
@@ -5736,6 +6332,28 @@
       "directoryTitle": "Danh bạ trung tâm sắp mở",
       "directoryBody": "Moov đang mời các trung tâm lên danh bạ. Trong lúc chờ, hãy dùng QR hoặc địa chỉ app in trên thẻ của trung tâm, hoặc nhắn Moov nếu cần hỗ trợ.",
       "heroLead": "Quét QR trên thẻ của trung tâm, em vào học ngay trong thế giới của khoá học."
+    },
+    "verify": {
+      "metaTitle": "Xác thực chứng chỉ",
+      "title": "Xác thực chứng chỉ",
+      "lead": "Nhập mã trên chứng chỉ (dạng MP-XXXX-XXXX-XXXX) hoặc quét mã QR để kiểm tra chứng chỉ có thật và còn hiệu lực.",
+      "codeLabel": "Mã chứng chỉ",
+      "check": "Kiểm tra",
+      "notFound": "Không tìm thấy chứng chỉ với mã này. Kiểm tra lại mã trên chứng chỉ.",
+      "valid": "Hợp lệ",
+      "revoked": "Đã thu hồi",
+      "course": "Khoá học",
+      "grade": "Xếp loại",
+      "issuedBy": "Đơn vị cấp",
+      "issuedAt": "Ngày cấp",
+      "code": "Mã",
+      "revokedNote": "Chứng chỉ này đã bị thu hồi và không còn giá trị.",
+      "grades": {
+        "pass": "Đạt (Pass)",
+        "good": "Giỏi (Merit)",
+        "excellent": "Xuất sắc (Distinction)"
+      },
+      "limited": "Có quá nhiều lượt tra từ mạng này. Chờ một phút rồi thử lại."
     }
   },
   "payments": {
@@ -5921,5 +6539,127 @@
       "next": "Trang sau",
       "pageOf": "Trang {page}/{pages}"
     }
+  },
+  "buy": {
+    "metaTitle": "Mua khoá học cho bé",
+    "title": "Mua khoá học cho bé",
+    "lead": "Chọn khoá, điền email phụ huynh. Mã kích hoạt được gửi vào email ngay khi nhận được tiền.",
+    "closedTitle": "Cửa hàng chưa mở",
+    "closed": "Trung tâm chưa nhận đơn mua lúc này. Hãy quay lại sau hoặc liên hệ trung tâm.",
+    "loadError": "Không tải được danh sách khoá học.",
+    "retry": "Thử lại",
+    "empty": "Trung tâm chưa có khoá nào để bán.",
+    "product": {
+      "chooseTitle": "Chọn gói",
+      "months": "{months} tháng",
+      "learnFor": "học trong {months} tháng",
+      "combo": "Combo",
+      "includes": "Gồm: {courses}",
+      "save": "Giá niêm yết {price}"
+    },
+    "form": {
+      "parentTitle": "Thông tin phụ huynh",
+      "email": "Email phụ huynh",
+      "emailHint": "Mã kích hoạt gửi vào email này.",
+      "child": "Tên của bé (không bắt buộc)",
+      "language": "Ngôn ngữ nhận email",
+      "payTitle": "Cách thanh toán",
+      "methods": {
+        "VNPAY": {
+          "title": "Thẻ hoặc quét QR bằng app ngân hàng",
+          "hint": "Qua VNPAY. Mã gửi ngay sau khi thanh toán."
+        },
+        "BANK_QR": {
+          "title": "Chuyển khoản ngân hàng (VietQR)",
+          "hint": "Trung tâm kiểm tiền rồi gửi mã, thường trong ngày làm việc."
+        },
+        "PAYPAL": {
+          "title": "PayPal (thanh toán bằng USD)",
+          "hint": "Dành cho phụ huynh ở nước ngoài. Mã gửi ngay sau khi thanh toán."
+        },
+        "STRIPE": {
+          "title": "Thẻ quốc tế (Stripe, thanh toán bằng USD)",
+          "hint": "Dành cho phụ huynh ở nước ngoài. Mã gửi ngay sau khi thanh toán."
+        }
+      },
+      "terms": "Tôi đồng ý với Điều khoản và Chính sách bảo mật. Tôi hiểu gói học không hoàn tiền sau khi mua.",
+      "summaryTitle": "Đơn của bạn",
+      "listPrice": "Giá niêm yết",
+      "discount": "Ưu đãi",
+      "total": "Tổng cộng",
+      "pay": "Trả tiền {amount}",
+      "payTransfer": "Chuyển khoản {amount}",
+      "fine": "Mã kích hoạt dùng được trong {months} tháng kể từ lúc bé kích hoạt.",
+      "needTerms": "Hãy đồng ý điều khoản để tiếp tục."
+    },
+    "order": {
+      "metaTitle": "Đơn mua khoá học",
+      "loading": "Đang tải đơn…",
+      "notFound": "Không mở được đơn này. Hãy dùng đúng trình duyệt đã đặt đơn, hoặc xem email của phụ huynh.",
+      "refLabel": "Mã đơn {ref}",
+      "back": "Về trang mua khoá",
+      "transferTitle": "Quét mã để chuyển khoản",
+      "qrAlt": "Mã QR chuyển khoản VietQR",
+      "bank": "Ngân hàng",
+      "accountNumber": "Số tài khoản",
+      "accountName": "Chủ tài khoản",
+      "amount": "Số tiền",
+      "content": "Nội dung",
+      "copy": "Chép",
+      "copied": "Đã chép",
+      "transferNote": "Giữ đúng số tiền và nội dung chuyển khoản. Trung tâm gửi mã tới email bạn đã nhập sau khi nhận tiền.",
+      "holdUntil": "Đơn giữ đến {date}.",
+      "waitingTitle": "Đang chờ thanh toán",
+      "waitingGateway": "Cổng thanh toán đang xác nhận. Trang này tự cập nhật khi nhận được tiền.",
+      "payNow": "Tiếp tục thanh toán",
+      "paidTitle": "Đã nhận được tiền",
+      "paidFor": "{name} · học trong {months} tháng",
+      "codeLabel": "Mã kích hoạt của bé",
+      "copyCode": "Chép mã",
+      "mailed": "Mã cũng đã gửi vào email của phụ huynh.",
+      "activate": "Kích hoạt cho bé",
+      "step1": "Bấm “Kích hoạt cho bé” bên dưới.",
+      "step2": "Bé đăng nhập bằng email, mã điền sẵn.",
+      "step3": "{months} tháng học tính từ lúc kích hoạt.",
+      "codeUsed": "Mã của đơn này đã được kích hoạt hoặc không còn dùng được.",
+      "expiredTitle": "Đơn đã hết hạn",
+      "expired": "Đơn này quá hạn mà chưa nhận được tiền. Nếu bạn đã chuyển tiền, hãy liên hệ trung tâm kèm mã đơn.",
+      "cancelledTitle": "Đơn đã bị huỷ",
+      "cancelled": "Trung tâm đã huỷ đơn này. Nếu bạn đã chuyển tiền, hãy liên hệ trung tâm kèm mã đơn.",
+      "upgradedTitle": "Đã nâng cấp",
+      "upgradedBody": "Các khoá của Combo đã mở cho bé, học trong {months} tháng kể từ hôm nay. Bé mở app như thường để học.",
+      "openApp": "Mở app của bé"
+    },
+    "return": {
+      "title": "Kết quả thanh toán",
+      "redirecting": "Đang chuyển về trang đơn mua của trung tâm…",
+      "open": "Mở đơn mua",
+      "notFound": "Không tìm thấy đơn này.",
+      "retry": "Thử lại"
+    },
+    "errors": {
+      "INVALID_EMAIL": "Email chưa đúng định dạng."
+    },
+    "trial": {
+      "title": "Học thử miễn phí",
+      "lead": "Cho bé học thử vài bài đầu trước khi mua, không cần thanh toán. Mã học thử gửi ngay vào email của phụ huynh.",
+      "cta": "Học thử miễn phí",
+      "email": "Email phụ huynh",
+      "emailHint": "Mã học thử gửi vào email này. Mỗi email học thử một lần.",
+      "child": "Tên của bé (không bắt buộc)",
+      "terms": "Tôi đồng ý với Điều khoản và Chính sách bảo mật.",
+      "submit": "Nhận mã học thử",
+      "title2": "Mã học thử đã sẵn sàng",
+      "for": "{name} · học thử {months} tháng",
+      "note": "Mã học thử gửi vào email của phụ huynh. Học thử xong, muốn học tiếp thì mua khoá ở trang mua."
+    }
+  },
+  "sharePlay": {
+    "title": "Sản phẩm của con",
+    "goneTitle": "Link không còn dùng được",
+    "gone": "Link này đã hết hạn hoặc đã bị thu hồi. Hãy mở app của con hoặc chờ email mới.",
+    "failed": "Chưa mở được sản phẩm. Kiểm tra mạng rồi thử lại.",
+    "retry": "Thử lại",
+    "note": "Chỉ chơi thử. Link dùng được tới {date}."
   }
 }

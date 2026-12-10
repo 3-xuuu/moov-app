@@ -50,6 +50,8 @@ class MoovAdminSecurityIT {
                     .content("{\"status\":\"CLOSED\",\"reason\":\"test\"}"), c),
             c -> withCookie(patch("/api/moov-admin/centers/" + SOME_ID + "/min-topup-exempt").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"exempt\":true,\"reason\":\"test\"}"), c),
+            c -> withCookie(patch("/api/moov-admin/centers/" + SOME_ID + "/shop-credit-exempt").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"exempt\":true,\"reason\":\"test\"}"), c),
             c -> withCookie(get("/api/moov-admin/centers/" + SOME_ID + "/credit-ledger"), c),
             c -> withCookie(post("/api/moov-admin/centers/" + SOME_ID + "/credit-adjustments").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"delta\":5,\"note\":\"test\",\"requestId\":\"" + UUID.randomUUID() + "\"}"), c),

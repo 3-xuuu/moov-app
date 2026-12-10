@@ -185,7 +185,7 @@ class FreeProjectService {
         for (FreeProjectStore.MediaCopy copy : store.media(id, studentId, centerId)) {
             assets.add(new AppPublicationService.AppRunAsset(copy.assetId().toString(), copy.contentType().startsWith("audio/") ? "AUDIO" : "IMAGE", "/api/student/free-projects/" + id + "/media/" + copy.assetId()));
         }
-        return new AppPublicationService.AppRunView(FREE_VIEW, snapshot.title(), "star", 1, snapshot.design(), snapshot.blocks(), assets);
+        return new AppPublicationService.AppRunView(FREE_VIEW, snapshot.title(), "star", 1, snapshot.design(), snapshot.blocks(), assets, false);
     }
 
     /** Chỉ media đã sao lúc remix: id khác là 404. Key lấy từ DB, không bao giờ nhận key từ người dùng. */

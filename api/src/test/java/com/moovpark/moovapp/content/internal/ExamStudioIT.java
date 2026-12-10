@@ -165,7 +165,7 @@ class ExamStudioIT {
         send(post(base() + "/publish"), "a", ownerA, Map.of()).andExpect(status().isOk());
 
         JsonNode snapshot = json.readTree(jdbc.queryForObject("SELECT snapshot::text FROM course_versions WHERE course_id = ?", String.class, course));
-        assertThat(snapshot.get("schema").asInt()).isEqualTo(14);
+        assertThat(snapshot.get("schema").asInt()).isEqualTo(16);
         assertThat(snapshot.at("/modules/0/lessons/0/timeLimitMinutes").asInt()).isEqualTo(30);
         assertThat(snapshot.at("/modules/0/lessons/0/activities/0/section").asText()).isEqualTo("Reading");
     }

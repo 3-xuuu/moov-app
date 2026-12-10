@@ -116,10 +116,12 @@ class CodeBatchService {
     private final AuditLog audit;
     private final StaffMembers staff;
     private final StudentContacts contacts;
+    private final CodeCosts costs;
 
     CodeBatchService(JdbcClient jdbc, JdbcTemplate jdbcTemplate, TransactionTemplate tx, CenterStatusGuard centerStatus,
                      CourseCatalog catalog, CreditLedger ledger, PlatformSettings settings, AuditLog audit, StaffMembers staff,
-                     StudentContacts contacts) {
+                     StudentContacts contacts, CodeCosts costs) {
+        this.costs = costs;
         this.jdbc = jdbc;
         this.jdbcTemplate = jdbcTemplate;
         this.tx = tx;
@@ -209,12 +211,7 @@ class CodeBatchService {
     }
 
     private int creditPerCode(String source, int durationMonths) {
-        JsonNode cost = settings.get("code.credit_cost").path(source).path(String.valueOf(durationMonths));
-        if (!cost.isIntegralNumber()) {
-            // SettingValidator đảm bảo đủ nguồn và mốc 1/3/6/9/12: thiếu là setting hỏng, không phải lỗi người dùng.
-            throw new IllegalStateException("code.credit_cost thiếu " + source + "." + durationMonths);
-        }
-        return cost.intValue();
+        return costs.perCode(source, durationMonths);
     }
 
     /** Insert theo nhóm (một lượt gửi cho cả lô 1.000 mã), id sinh ở app. */
@@ -388,7 +385,7 @@ class CodeBatchService {
                 .list();
         Map<UUID, String> titles = catalog.titles(rows.stream().map(BatchRow::courseId).distinct().toList());
         Map<UUID, String> worlds = catalog.worlds(rows.stream().map(BatchRow::courseId).distinct().toList());
-        Map<UUID, String> creators = staff.names(centerId, rows.stream().map(BatchRow::createdBy).distinct().toList());
+        Map<UUID, String> creators = staff.names(centerId, rows.stream().map(BatchRow::createdBy).filter(Objects::nonNull).distinct().toList());
 
         Instant now = Instant.now();
         return rows.stream().map(row -> {

@@ -17,7 +17,7 @@ DIST="$HERE/dist"
 LOCK="$HERE/../../web/stage.lock.json"
 
 # Phiên bản = commit ghim + băm của patch và file thêm: đổi patch thì phiên bản đổi, trình duyệt không giữ bản cũ.
-PATCHHASH="$(cd "$HERE" && cat build.sh patches/*.patch $(find files -type f | LC_ALL=C sort) | sha256sum | cut -c1-8)"
+PATCHHASH="$(cd "$HERE" && cat build.sh patches/*.patch patches-vm/*.patch $(find files -type f | LC_ALL=C sort) | sha256sum | cut -c1-8)"
 VERSION="${SHA:0:7}-$PATCHHASH"
 
 mkdir -p "$DIST"
@@ -36,6 +36,10 @@ cp -r "$HERE"/files/. "$WORK"/
 
 cd "$WORK"
 npm ci --ignore-scripts --no-audit --no-fund
+# Patch vào node_modules (scratch-vm) phải áp SAU npm ci: npm ci xoá và dựng lại thư mục này.
+for p in "$HERE"/patches-vm/*.patch; do
+  git -C "$WORK" apply --whitespace=nowarn "$p"
+done
 rm -rf build
 NODE_ENV=production npx webpack --bail
 
@@ -47,7 +51,7 @@ OUT="$DIST/stage-$VERSION.tar.gz"
 tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='2026-01-01 00:00Z' -C build -czf "$OUT" .
 
 SRC="$DIST/stage-$VERSION-source.tar.gz"
-tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='2026-01-01 00:00Z' -C "$HERE" -czf "$SRC" patches files build.sh
+tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='2026-01-01 00:00Z' -C "$HERE" -czf "$SRC" patches patches-vm files build.sh
 printf '%s\n' "$SHA" > "$DIST/UPSTREAM_COMMIT"
 
 SUM="$(sha256sum "$OUT" | cut -d' ' -f1)"

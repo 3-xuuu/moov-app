@@ -3,9 +3,12 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { Asset } from './Designer';
+import { proxyErrorCode } from './aiProxy';
 import { AppRuntime } from './interpreter';
-import { SPRITES, screenDesign, screenOf, type Project } from './model';
+import { SPRITES, SENSOR_TYPES, screenDesign, screenOf, type ComponentType, type Project } from './model';
 import { ScreenPreview } from './ScreenPreview';
+import { ListenDialog, ScanDialog, SensorPanel } from './SensorPanel';
+import { attachDevice, needsMotionPermission, requestMotionPermission } from './sensors';
 import { TinyDb, localBackend } from './tinyDb';
 
 /**
@@ -18,8 +21,22 @@ import { TinyDb, localBackend } from './tinyDb';
 const MAX_DIALOGS = 5;
 let dialogSeq = 0;
 
-/** `storage`: ngăn TinyDB trong `localStorage` (xem `tinyDb.ts`); không có thì dữ liệu chỉ nằm trong bộ nhớ của lần chạy này (Studio). */
-export function RunnerView({ project, assets, restartKey = 0, storage }: { project: Project; assets: Asset[]; restartKey?: number; storage?: string }) {
+/**
+ * `storage`: ngăn TinyDB trong `localStorage` (xem `tinyDb.ts`); không có thì dữ liệu chỉ nằm trong bộ nhớ của lần chạy này (Studio).
+ * `sensorsAllowed`: phụ huynh đã bật cảm biến cho em (K9a): máy thật (gia tốc, hướng, vị trí, camera quét mã, giọng nói) chỉ chạy khi true; bảng giả lập thì luôn dùng được.
+ * Mặc định FALSE (an toàn): chỉ Studio của giáo viên (người soạn), phiên của chính em (công tắc phụ huynh) và app đã xuất bản (công tắc HIỆN TẠI của phụ huynh chủ app, api trả ở `sensors`) truyền true.
+ * Trưng bày, dự án tự do, link chạy thử cho phụ huynh chỉ có bảng giả lập.
+ * `translate` (K9): hàm dịch của khối `Translator` (gọi api `/api/student/stage/translate`). Chỉ truyền ở nơi có phiên đăng nhập của chính em (làm bài, chạy thử trên máy kia); Studio, trưng bày, link
+ * chạy thử và app công khai không truyền nên `Translator.Translate` báo "chưa dùng được ở đây".
+ */
+export function RunnerView({ project, assets, restartKey = 0, storage, sensorsAllowed = false, translate }: {
+  project: Project;
+  assets: Asset[];
+  restartKey?: number;
+  storage?: string;
+  sensorsAllowed?: boolean;
+  translate?: (text: string, language: string) => Promise<string>;
+}) {
   const t = useTranslations('student.learn.appBuilder');
   const locale = useLocale();
   const [, rerender] = useReducer((n: number) => n + 1, 0);
@@ -34,9 +51,18 @@ export function RunnerView({ project, assets, restartKey = 0, storage }: { proje
   const urls = Object.fromEntries(assets.filter((asset) => asset.url).map((asset) => [asset.id, asset.url as string]));
   const [needsPermission, setNeedsPermission] = useState(false);
   const hasShake = project.design.components.some((component) => component.type === 'ShakeSensor');
+  const sensorTypes = new Set<ComponentType>(project.design.components.map((component) => component.type).filter((type) => SENSOR_TYPES.includes(type)));
+  const usesSensors = sensorTypes.size > 0;
+  // Cảm biến (K9a): bước đang đếm và số bước (theo lần chạy), hộp quét mã hay nghe giọng đang mở.
+  const pedometer = useRef({ on: false, steps: 0 });
+  const [deviceOn, setDeviceOn] = useState(false);
+  const [deviceMessage, setDeviceMessage] = useState<'denied' | 'location' | null>(null);
+  const [ask, setAsk] = useState<{ runtime: AppRuntime; component: string; kind: 'scan' | 'listen' } | null>(null);
 
   useEffect(() => {
     const sounds = audio.current;
+    // Lời gọi dịch đang bay khi bộ chạy này bị thay: kết quả của nó không được chạy trong bộ chạy mới.
+    let disposed = false;
     const enqueue = (dialog: Omit<Dialog, 'id'>) =>
       setDialogs((queue) => {
         const mine = queue.filter((d) => d.runtime === dialog.runtime);
@@ -78,11 +104,37 @@ export function RunnerView({ project, assets, restartKey = 0, storage }: { proje
         synth.speak(utterance);
       },
       stopSpeaking: () => window.speechSynthesis?.cancel(),
+      translate: (component, text, language) => {
+        if (!translate) {
+          setFailure({ project, run, restart: restartKey, message: t('translate.error.HERE') });
+          return;
+        }
+        translate(text, language).then(
+          (result) => {
+            // Chạy lại hay đổi dự án trong lúc chờ thì kết quả cũ bị bỏ (bộ chạy mới là một `instance` khác).
+            if (!disposed) instance.deliverText(component, result);
+          },
+          (error: unknown) => {
+            if (disposed) return;
+            const code = proxyErrorCode(error);
+            setFailure({ project, run, restart: restartKey, message: t.has(`translate.error.${code}`) ? t(`translate.error.${code}`) : t('translate.error.UNKNOWN') });
+          },
+        );
+      },
       data: storage ? new TinyDb(localBackend(storage)) : undefined,
+      sensors: {
+        pedometer: (action) => {
+          pedometer.current.on = action === 'start' ? true : action === 'stop' ? false : pedometer.current.on;
+          if (action === 'reset') pedometer.current.steps = 0;
+        },
+        scan: (component) => setAsk({ runtime: instance, component, kind: 'scan' }),
+        listen: (component) => setAsk({ runtime: instance, component, kind: 'listen' }),
+      },
       },
       new Set(assets.map((asset) => asset.id)),
     );
     setRuntime(instance);
+    pedometer.current = { on: false, steps: 0 };
     instance.start();
 
     // Đồng hồ chung cho các Timer.
@@ -137,6 +189,7 @@ export function RunnerView({ project, assets, restartKey = 0, storage }: { proje
     setNeedsPermission(typeof motion?.requestPermission === 'function');
 
     return () => {
+      disposed = true;
       instance.stop();
       window.clearInterval(clock);
       window.cancelAnimationFrame(frame);
@@ -147,6 +200,37 @@ export function RunnerView({ project, assets, restartKey = 0, storage }: { proje
     // `urls` đổi theo `assets` mỗi lần render nhưng dự án mới là thứ khởi động lại bộ chạy.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project, restartKey, run, storage]);
+
+  const addSteps = useCallback((count: number) => {
+    // Bước giả lập hay thật đều chỉ tính khi Pedometer.Start đã gọi (như máy đếm bước thật).
+    if (!pedometer.current.on) return;
+    pedometer.current.steps += count;
+    runtime?.feedSensor('Pedometer', { SimpleSteps: pedometer.current.steps });
+  }, [runtime]);
+
+  // Cảm biến thật: chỉ khi phụ huynh đã bật VÀ em bấm "Bật cảm biến của máy" (iOS cần cú bấm để xin quyền).
+  useEffect(() => {
+    if (!deviceOn || !sensorsAllowed || !runtime || !usesSensors) return;
+    return attachDevice(
+      {
+        acceleration: (reading) => runtime.feedSensor('AccelerometerSensor', reading),
+        orientation: (reading) => runtime.feedSensor('OrientationSensor', reading),
+        steps: () => addSteps(1),
+        location: (reading) => runtime.feedSensor('LocationSensor', reading),
+        locationFailed: () => setDeviceMessage('location'),
+      },
+      { motion: sensorTypes.has('AccelerometerSensor'), orientation: sensorTypes.has('OrientationSensor'), location: sensorTypes.has('LocationSensor') },
+      () => pedometer.current.on,
+    );
+    // `sensorTypes` dựng lại mỗi lần vẽ nhưng chỉ đổi khi dự án đổi (khi đó `runtime` cũng đổi).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deviceOn, sensorsAllowed, runtime, usesSensors, addSteps]);
+
+  const enableDevice = useCallback(async () => {
+    setDeviceMessage(null);
+    if (!needsMotionPermission() || (await requestMotionPermission())) setDeviceOn(true);
+    else setDeviceMessage('denied');
+  }, []);
 
   const enableMotion = useCallback(async () => {
     const motion = DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> };
@@ -159,6 +243,7 @@ export function RunnerView({ project, assets, restartKey = 0, storage }: { proje
 
   const current = runtime;
   const dialog = dialogs.find((d) => d.runtime === current) ?? null;
+  const asking = ask && ask.runtime === current ? ask : null;
   const error = failure && failure.project === project && failure.run === run && failure.restart === restartKey ? failure.message : null;
   return (
     <div className="flex flex-col gap-3">
@@ -204,6 +289,27 @@ export function RunnerView({ project, assets, restartKey = 0, storage }: { proje
           </div>
         </div>
       ) : null}
+      {asking?.kind === 'scan' ? (
+        <ScanDialog
+          allowed={sensorsAllowed}
+          onCancel={() => setAsk(null)}
+          onResult={(text) => {
+            setAsk(null);
+            current?.deliverText(asking.component, text);
+          }}
+        />
+      ) : null}
+      {asking?.kind === 'listen' ? (
+        <ListenDialog
+          allowed={sensorsAllowed}
+          onCancel={() => setAsk(null)}
+          onResult={(text) => {
+            setAsk(null);
+            current?.deliverText(asking.component, text);
+          }}
+        />
+      ) : null}
+      {usesSensors ? <SensorPanel types={sensorTypes} runtime={current} allowed={sensorsAllowed} deviceOn={deviceOn} needsGesture={needsMotionPermission()} onEnable={() => void enableDevice()} onSimSteps={addSteps} message={deviceMessage} /> : null}
       <div className="flex flex-wrap justify-center gap-2">
         <button type="button" onClick={() => setRun((n) => n + 1)} className="min-h-10 rounded-lg border border-control bg-surface px-3 text-sm font-medium hover:bg-raised">
           {t('restart')}

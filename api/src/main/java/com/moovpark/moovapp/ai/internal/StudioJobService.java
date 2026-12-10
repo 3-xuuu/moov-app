@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.moovpark.moovapp.content.CourseSubjects;
+import com.moovpark.moovapp.content.ProjectTexts;
 import com.moovpark.moovapp.content.StudioDrafts;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.PlatformSettings;
@@ -38,9 +39,11 @@ class StudioJobService {
 
     /**
      * Dạng ai-service dịch được (3/12: thêm CONTENT, PASSAGE, DIALOGUE, NUMERIC, WRITING, SPEAKING; SPEAKING chỉ dịch lời dặn, câu đọc to giữ nguyên). ai-service chỉ đổi CHỮ, không đổi id, cờ
-     * đúng hay số mục, nên bản dịch qua được {@code ActivitySkeletons}. Dạng khác (CODE_GRID, CODE_TEXT, APP_BUILDER) chưa có bản dịch: học sinh thấy chữ gốc.
+     * đúng hay số mục, nên bản dịch qua được {@code ActivitySkeletons}. Dạng khác (CODE_GRID, CODE_TEXT) chưa có bản dịch: học sinh thấy chữ gốc.
+     * K9b (10/12): thêm ba loại dự án BLOCK_STAGE, BLOCK_JR, APP_BUILDER với phạm vi CHỈ HƯỚNG DẪN ({@link ProjectTexts}: đề bài và lời giải thích; dự án mẫu, rubric, id, media KHÔNG bao giờ đi qua AI).
      */
-    static final Set<String> TRANSLATE_TYPES = Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "FLASHCARD", "CONTENT", "PASSAGE", "DIALOGUE", "NUMERIC", "WRITING", "SPEAKING");
+    static final Set<String> TRANSLATE_TYPES = Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "FLASHCARD", "CONTENT", "PASSAGE", "DIALOGUE", "NUMERIC", "WRITING", "SPEAKING",
+            "BLOCK_STAGE", "BLOCK_JR", "APP_BUILDER");
 
     /** Dạng chỉ có ở bài học đề thi (EXAM). */
     private static final Set<String> EXAM_ONLY = Set.of("WRITING");
@@ -251,9 +254,9 @@ class StudioJobService {
                 items.size(), done, over ? failed : List.of(), rs.getString("error_code"), rs.getTimestamp("created_at").toInstant(), over ? finished.toInstant() : null);
     }
 
-    /** Trung tâm có job AI nào (mọi loại) đang chờ hay chạy không: mỗi trung tâm một job một lúc. */
+    /** Trung tâm có job AI soạn bài nào (mọi loại trừ TTS đọc to, K8: job tự chạy sau xuất bản, không chặn giáo viên) đang chờ hay chạy không: mỗi trung tâm một job một lúc. */
     boolean active(UUID centerId) {
-        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM ai_studio_jobs WHERE center_id = :center AND status IN ('PENDING', 'RUNNING'))").param("center", centerId)
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM ai_studio_jobs WHERE center_id = :center AND kind <> 'TTS' AND status IN ('PENDING', 'RUNNING'))").param("center", centerId)
                 .query(Boolean.class).single();
     }
 

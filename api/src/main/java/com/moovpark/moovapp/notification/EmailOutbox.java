@@ -37,12 +37,14 @@ public class EmailOutbox {
     public static final String EXPIRY_TEMPLATE = "course-expiring";
     /** Báo cáo học tập tuần gửi tới email tài khoản học sinh (B16): có số liệu học của trẻ, nên cũng dọn nhanh sau khi gửi. */
     public static final String WEEKLY_REPORT_TEMPLATE = "parent-weekly-report";
+    /** Parent Pulse (Nhóm 11, K7a): báo cáo theo sự kiện gửi tới email RIÊNG của phụ huynh. Có số liệu học của trẻ nên cũng dọn nhanh sau khi gửi. */
+    public static final String PARENT_PULSE_TEMPLATE = "parent-pulse";
     /** Báo PIN phụ huynh vừa được đặt hay đổi (B16): không có bí mật, chỉ để chủ email biết. */
     public static final String PARENT_PIN_CHANGED_TEMPLATE = "parent-pin-changed";
     /** Link trả tiền AI Credit gửi tới email tài khoản học sinh (B17): link mang token (ai nhận được link là trả được và thấy gói), nên mã hoá {@code payUrl}. */
     public static final String AI_PAY_LINK_TEMPLATE = "ai-pay-link";
     /** Mẫu gửi tới địa chỉ của gia đình học sinh: {@code EmailOutboxPurger} không giữ lâu sau khi gửi. */
-    public static final Set<String> FAMILY_ADDRESS_TEMPLATES = Set.of(CODE_TEMPLATE, EXPIRY_TEMPLATE, WEEKLY_REPORT_TEMPLATE, PARENT_PIN_CHANGED_TEMPLATE, AI_PAY_LINK_TEMPLATE);
+    public static final Set<String> FAMILY_ADDRESS_TEMPLATES = Set.of(CODE_TEMPLATE, EXPIRY_TEMPLATE, WEEKLY_REPORT_TEMPLATE, PARENT_PULSE_TEMPLATE, PARENT_PIN_CHANGED_TEMPLATE, AI_PAY_LINK_TEMPLATE);
     public static final String ENCRYPTED_PREFIX = "enc:";
 
     /**
@@ -56,6 +58,8 @@ public class EmailOutbox {
             PARENT_PIN_OTP_TEMPLATE, Set.of("code"),
             AI_PAY_LINK_TEMPLATE, Set.of("payUrl"),
             CODE_TEMPLATE, Set.of("code"),
+            // Link chạy thử dự án của con (K7b) mang token dùng được 30 ngày: mã hoá như mọi link có token.
+            PARENT_PULSE_TEMPLATE, Set.of("play1Url", "play2Url"),
             "owner-welcome", Set.of("setPasswordUrl"),
             "admin-welcome", Set.of("setPasswordUrl"),
             "password-reset", Set.of("resetUrl"),

@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +50,7 @@ public class PublishedCourses {
     }
 
     /** @param timeLimitMinutes giờ làm bài của đề thi (kind EXAM); null với bài học thường */
-    public record LessonOutline(UUID id, String title, String kind, Integer timeLimitMinutes, List<ActivityOutline> activities, ExamConfig examConfig) {
+    public record LessonOutline(UUID id, String title, String kind, Integer timeLimitMinutes, List<ActivityOutline> activities, ExamConfig examConfig, boolean capstone) {
     }
 
     public record ModuleOutline(UUID id, String title, List<LessonOutline> lessons) {
@@ -102,12 +103,14 @@ public class PublishedCourses {
     public record VocabTerm(String key, String term, String meaning, String phonetic, String example, UUID imageMediaId, UUID audioMediaId, boolean again) {
     }
 
+    /** @param fallback đang phát chữ gốc dù em chọn ngôn ngữ khác (bài chưa có bản dịch) */
     private record PublishedActivity(UUID id, UUID lessonId, String lessonKind, ActivityType type, String title, int points, String section, ActivityContent content,
-                                     boolean hintEnabled) {
+                                     boolean hintEnabled, boolean fallback) {
     }
 
     /** @param ownerCenterId trung tâm soạn khoá (với khoá kho là trung tâm MOOV): media của bài thuộc trung tâm này */
-    private record Snapshot(UUID versionId, UUID ownerCenterId, int version, Outline outline, Map<UUID, PublishedActivity> activities) {
+    /** @param readAloud khoá đọc to (snapshot schema 16 có {@code readAloud: true}; bản cũ là false: phát y như trước) */
+    private record Snapshot(UUID versionId, UUID ownerCenterId, int version, Outline outline, Map<UUID, PublishedActivity> activities, boolean readAloud) {
     }
 
     /** Khoá cache: bản xuất bản và ngôn ngữ ({@code ""} là ngôn ngữ gốc; mỗi ngôn ngữ thêm là một bản parse riêng, chữ đã thay). */
@@ -206,6 +209,22 @@ public class PublishedCourses {
         return outlines;
     }
 
+    /** Đọc to của bản này (K8): null nếu khoá không đọc to (không thêm câu SELECT nào). Ngôn ngữ chữ đang phát là của {@code outline}; autoplay theo setting. */
+    private ActivityDelivery.ReadAloud readAloud(Snapshot snapshot) {
+        if (!snapshot.readAloud()) {
+            return null;
+        }
+        // Bài chưa dịch sang ngôn ngữ em chọn phát chữ gốc: khối của bài đó phải mang ngôn ngữ gốc (giọng và audio đúng với chữ em thấy).
+        Set<UUID> fallback = new HashSet<>();
+        snapshot.activities().forEach((id, activity) -> {
+            if (activity.fallback()) {
+                fallback.add(id);
+            }
+        });
+        List<String> languages = snapshot.outline().languages();
+        return new ActivityDelivery.ReadAloud(snapshot.outline().language(), settings.getBoolean("read_aloud.autoplay_enabled"), languages.isEmpty() ? snapshot.outline().language() : languages.get(0), Set.copyOf(fallback));
+    }
+
     /** @return rỗng nếu bài học không có trong bản xuất bản mới nhất */
     public Optional<DeliveredLesson> deliver(UUID centerId, UUID courseId, UUID lessonId) {
         return deliver(centerId, courseId, lessonId, null);
@@ -222,7 +241,7 @@ public class PublishedCourses {
                     requireNotExam(lesson.kind());
                     List<ActivityDelivery.Source> sources = lesson.activities().stream().map(a -> snapshot.get().activities().get(a.id()))
                             .map(a -> new ActivityDelivery.Source(snapshot.get().versionId(), a.id(), a.type().name(), a.title(), a.points(), a.content())).toList();
-                    List<DeliveredActivity> delivered = delivery.deliver(snapshot.get().ownerCenterId(), sources).stream()
+                    List<DeliveredActivity> delivered = delivery.deliver(snapshot.get().ownerCenterId(), sources, readAloud(snapshot.get())).stream()
                             .map(d -> new DeliveredActivity(d.id(), d.type(), d.title(), d.points(), d.content(), hintAvailable(snapshot.get().activities().get(d.id())))).toList();
                     return Optional.of(new DeliveredLesson(lesson.id(), lesson.title(), lesson.kind(), delivered));
                 }
@@ -351,6 +370,34 @@ public class PublishedCourses {
         // Xưởng App tự chấm tiêu chí từ lần kiểm dự án của chính nó (không chấm hai lần); hai loại sân khấu chấm facts (rẻ).
         com.fasterxml.jackson.databind.node.ArrayNode checks = activity.type() == ActivityType.APP_BUILDER ? null : checks(activity, answer);
         return Optional.ofNullable(HintContexts.project(activity.content(), answer, checks)).map(HintContexts.Project::summary);
+    }
+
+    /**
+     * Ngữ cảnh "Hỏi Buddy" (Nhóm 11, K12) của một bài dự án: {@code content} chỉ có đề và rubric (công khai với em), {@code explanation} là lời giải thích của giáo viên: KHÔNG gửi AI, chỉ để
+     * chặn câu trả lời của Buddy lặp lại nó (quy tắc 6 của AGENTS.md).
+     */
+    public record BuddyContext(UUID lessonId, String lessonKind, String type, String title, JsonNode content, String explanation) {
+
+        /** Câu trả lời của Buddy có lặp lại lời giải thích của giáo viên không ({@link CodeLeaks}: nguyên văn hay phần lớn các dòng đáng kể). */
+        public boolean leaks(String answer) {
+            return CodeLeaks.leaks(answer, explanation, "", "");
+        }
+    }
+
+    /** @return rỗng nếu bài không có trong bản xuất bản mới nhất hay không phải bài dự án (Xưởng App, Sân khấu Khối, Sân khấu Bé) */
+    public Optional<BuddyContext> buddyContext(UUID centerId, UUID courseId, UUID activityId, String lang) {
+        PublishedActivity activity = latest(centerId, courseId, lang).map(s -> s.activities().get(activityId)).orElse(null);
+        if (activity == null || !activity.type().project()) {
+            return Optional.empty();
+        }
+        String explanation = switch (activity.content()) {
+            case ActivityContent.Stage stage -> stage.explanation();
+            case ActivityContent.Jr jr -> jr.explanation();
+            case ActivityContent.AppBuilder app -> app.explanation();
+            default -> null;
+        };
+        return Optional.of(new BuddyContext(activity.lessonId(), activity.lessonKind(), activity.type().name(), activity.title(), HintContexts.projectContent(activity.content()),
+                explanation == null ? "" : explanation));
     }
 
     /**
@@ -548,9 +595,17 @@ public class PublishedCourses {
      * Cấu hình đề thi (B25), chụp trong bản xuất bản. {@code sections} là các phần theo thứ tự làm bài kèm giờ (rỗng: đề một đồng hồ chung); {@code scoreScale} là
      * {@code IELTS_BAND}, {@code TOEIC_SCALED} hoặc {@code NONE}; {@code scoreTable} theo tên phần (tăng dần theo {@code min}, dòng đầu {@code min = 0}).
      */
-    public record ExamConfig(List<SectionTime> sections, String scoreScale, Map<String, List<ScoreRow>> scoreTable) {
+    public record ExamConfig(List<SectionTime> sections, String scoreScale, Map<String, List<ScoreRow>> scoreTable, String role, ExamRules rules, ExamDraw draw) {
 
         public static final ExamConfig NONE = new ExamConfig(List.of(), "NONE", Map.of());
+
+        public ExamConfig(List<SectionTime> sections, String scoreScale, Map<String, List<ScoreRow>> scoreTable) {
+            this(sections, scoreScale, scoreTable, null, null, null);
+        }
+
+        public ExamConfig(List<SectionTime> sections, String scoreScale, Map<String, List<ScoreRow>> scoreTable, String role, ExamRules rules) {
+            this(sections, scoreScale, scoreTable, role, rules, null);
+        }
 
         public boolean sectioned() {
             return !sections.isEmpty();
@@ -560,6 +615,34 @@ public class PublishedCourses {
             return sections.stream().map(SectionTime::name).toList();
         }
     }
+
+    /**
+     * Luật thi của đề trong khung khoá bán lẻ (K5a, snapshot schema 15). {@code maxAttempts} và {@code minLessonsDone} null là không giới hạn; {@code waitHours} là giờ chờ giữa hai lần nộp;
+     * {@code requiresMock}: phải đã nộp ít nhất một thi thử của khoá; {@code passScore} là phần trăm điểm đạt.
+     */
+    public record ExamRules(int passScore, Integer maxAttempts, int waitHours, Integer minLessonsDone, boolean requiresMock) {
+    }
+
+    /** Luật bốc đề (K5b): thẻ nhóm của từng bài tập và các luật "lấy {@code count} câu từ nhóm {@code tag}". Bài không có thẻ luôn có mặt; thẻ không có luật thì lấy hết. */
+    public record ExamDraw(Map<UUID, String> tags, List<DrawRule> rules) {
+    }
+
+    public record DrawRule(String tag, int count) {
+    }
+
+    /** Dự án tốt nghiệp của khoá (K5c): bài học đánh dấu và bài dự án đầu tiên trong đó, theo bản xuất bản mới nhất. */
+    public record CapstoneRef(UUID courseId, UUID lessonId, String lessonTitle, UUID activityId, String activityType) {
+    }
+
+    /** Rỗng nếu khoá chưa xuất bản, không thuộc trung tâm này, hay không có dự án tốt nghiệp (hay bài dự án đã bị gỡ). */
+    public Optional<CapstoneRef> capstone(UUID centerId, UUID courseId) {
+        return latest(centerId, courseId, null).flatMap(snapshot -> snapshot.outline().modules().stream().flatMap(m -> m.lessons().stream()).filter(LessonOutline::capstone).findFirst()
+                .flatMap(lesson -> lesson.activities().stream().filter(a -> CAPSTONE_TYPES.contains(snapshot.activities().get(a.id()).type().name())).findFirst()
+                        .map(a -> new CapstoneRef(courseId, lesson.id(), lesson.title(), a.id(), snapshot.activities().get(a.id()).type().name()))));
+    }
+
+    /** Loại bài làm được dự án tốt nghiệp: ba trình soạn dự án của học sinh. */
+    public static final java.util.Set<String> CAPSTONE_TYPES = java.util.Set.of("BLOCK_STAGE", "BLOCK_JR", "APP_BUILDER");
 
     /** Bản đề thi mới nhất: học sinh bắt đầu thi trên bản này và giữ nó tới hết lần thi. */
     public record ExamHead(UUID versionId, String title, int timeLimitMinutes, ExamConfig config) {
@@ -603,11 +686,16 @@ public class PublishedCourses {
 
     /** Như {@link #deliverExam}, chữ ở ngôn ngữ {@code lang} (chốt vào lần thi lúc bắt đầu). */
     public Optional<DeliveredExam> deliverExam(UUID versionId, UUID courseId, UUID lessonId, String lang) {
+        return deliverExam(versionId, courseId, lessonId, lang, null);
+    }
+
+    /** Như {@link #deliverExam(UUID, UUID, UUID, String)} nhưng chỉ các bài trong {@code only} (đề có luật bốc, K5b); null là mọi bài của đề. Giữ thứ tự của đề. */
+    public Optional<DeliveredExam> deliverExam(UUID versionId, UUID courseId, UUID lessonId, String lang, java.util.Set<UUID> only) {
         Snapshot snapshot = snapshot(versionId, courseId, lang);
         return examLesson(snapshot, lessonId).map(lesson -> {
-            List<ActivityDelivery.Source> sources = lesson.activities().stream().map(a -> snapshot.activities().get(a.id()))
+            List<ActivityDelivery.Source> sources = lesson.activities().stream().filter(a -> only == null || only.contains(a.id())).map(a -> snapshot.activities().get(a.id()))
                     .map(a -> new ActivityDelivery.Source(snapshot.versionId(), a.id(), a.type().name(), a.title(), a.points(), a.content())).toList();
-            List<ExamActivity> delivered = delivery.deliver(snapshot.ownerCenterId(), sources).stream()
+            List<ExamActivity> delivered = delivery.deliver(snapshot.ownerCenterId(), sources, readAloud(snapshot)).stream()
                     .map(d -> new ExamActivity(d.id(), d.type(), d.title(), d.points(), snapshot.activities().get(d.id()).section(), d.content())).toList();
             return new DeliveredExam(lesson.title(), lesson.timeLimitMinutes(), lesson.examConfig() == null ? ExamConfig.NONE : lesson.examConfig(), delivered);
         });
@@ -639,10 +727,18 @@ public class PublishedCourses {
     }
 
     public List<ExamScore> scoreExam(UUID versionId, UUID courseId, UUID lessonId, Map<UUID, JsonNode> answers, String lang) {
+        return scoreExam(versionId, courseId, lessonId, answers, lang, null);
+    }
+
+    /** Như {@link #scoreExam(UUID, UUID, UUID, Map, String)} nhưng chỉ chấm các bài trong {@code only} (đề có luật bốc, K5b); null là mọi bài của đề. */
+    public List<ExamScore> scoreExam(UUID versionId, UUID courseId, UUID lessonId, Map<UUID, JsonNode> answers, String lang, java.util.Set<UUID> only) {
         Snapshot snapshot = snapshot(versionId, courseId, lang);
         LessonOutline lesson = examLesson(snapshot, lessonId).orElseThrow(() -> new IllegalStateException("Bản " + versionId + " không có đề thi " + lessonId));
         List<ExamScore> scores = new ArrayList<>();
         for (ActivityOutline outline : lesson.activities()) {
+            if (only != null && !only.contains(outline.id())) {
+                continue;
+            }
             PublishedActivity activity = snapshot.activities().get(outline.id());
             JsonNode answer = answers.get(outline.id());
             ActivityScorer.Result result = null;
@@ -678,6 +774,23 @@ public class PublishedCourses {
     /** Cấu hình của đúng bản {@code versionId} (đã lưu lúc bắt đầu thi): thang điểm không đổi giữa chừng khi giáo viên xuất bản lại. */
     public ExamConfig examConfig(UUID versionId, UUID courseId, UUID lessonId) {
         return examLesson(snapshot(versionId, courseId, null), lessonId).map(l -> l.examConfig() == null ? ExamConfig.NONE : l.examConfig()).orElse(ExamConfig.NONE);
+    }
+
+    /** Id mọi bài tập của đề theo thứ tự đề, trong bản {@code versionId}: nguồn để bốc câu cho một lần thi (K5b). */
+    public List<UUID> examActivityIds(UUID versionId, UUID courseId, UUID lessonId) {
+        return examLesson(snapshot(versionId, courseId, null), lessonId).map(l -> l.activities().stream().map(ActivityOutline::id).toList()).orElse(List.of());
+    }
+
+    /** Bài dự án (làm trong phòng thi) của đề chứng chỉ: loại và id. Phần thực hành của đề (Nhóm 11, K5c phần B). */
+    public record ProjectActivity(UUID id, String type) {
+    }
+
+    public static final java.util.Set<String> PROJECT_TYPES = java.util.Set.of("APP_BUILDER", "BLOCK_STAGE", "BLOCK_JR");
+
+    /** Các bài dự án của đề {@code lessonId} (bản {@code versionId}), theo thứ tự đề. */
+    public List<ProjectActivity> examProjectActivities(UUID versionId, UUID courseId, UUID lessonId) {
+        Snapshot snapshot = snapshot(versionId, courseId, null);
+        return examLesson(snapshot, lessonId).map(l -> l.activities().stream().filter(a -> PROJECT_TYPES.contains(a.type())).map(a -> new ProjectActivity(a.id(), a.type())).toList()).orElse(List.of());
     }
 
     /** Phần (kỹ năng) của từng bài tập trong đề của bản {@code versionId}; bài không đặt phần vắng trong kết quả. */
@@ -784,7 +897,7 @@ public class PublishedCourses {
                     // Nội dung đã qua ActivityCodec lúc lưu; đọc lỗi ở đây là dữ liệu hỏng, không phải lỗi người dùng.
                     activities.put(id, new PublishedActivity(id, lessonId, lessonKind, type, title, points,
                             node.path("section").isTextual() ? node.path("section").asText() : null, codec.read(type, useText ? translated.path("content") : node.path("content")),
-                            node.path("hintEnabled").asBoolean(false)));
+                            node.path("hintEnabled").asBoolean(false), lang != null && !useText));
                     outlines.add(new ActivityOutline(id, type.name(), title, points));
                 }
                 // Bản xuất bản trước V14 (schema 1 và 2) chưa có giờ làm bài: bài EXAM của nó lấy giờ mặc định thay vì bị khoá.
@@ -795,7 +908,8 @@ public class PublishedCourses {
                 } else if ("EXAM".equals(lessonKind)) {
                     timeLimit = settings.getInt("exam.default_minutes");
                 }
-                lessons.add(new LessonOutline(lessonId, textOr(texts(lesson, lang), "title", lesson.path("title").asText()), lessonKind, timeLimit, List.copyOf(outlines), "EXAM".equals(lessonKind) ? examConfig(lesson) : null));
+                lessons.add(new LessonOutline(lessonId, textOr(texts(lesson, lang), "title", lesson.path("title").asText()), lessonKind, timeLimit, List.copyOf(outlines), "EXAM".equals(lessonKind) ? examConfig(lesson) : null,
+                        lesson.path("capstone").asBoolean(false)));
             }
             modules.add(new ModuleOutline(UUID.fromString(module.path("id").asText()), textOr(texts(module, lang), "title", module.path("title").asText()), List.copyOf(lessons)));
         }
@@ -804,7 +918,7 @@ public class PublishedCourses {
         Outline outline = new Outline(courseId, row.version(), textOr(courseTexts, "title", root.path("title").asText()), description,
                 root.path("world").isTextual() ? root.path("world").asText() : null, customWorldId(root), List.copyOf(modules), List.copyOf(languages),
                 lang != null ? lang : languages.isEmpty() ? null : languages.get(0));
-        return new Snapshot(versionId, row.centerId(), row.version(), outline, Map.copyOf(activities));
+        return new Snapshot(versionId, row.centerId(), row.version(), outline, Map.copyOf(activities), root.path("readAloud").asBoolean(false));
     }
 
     /** Bản chữ của một đối tượng trong snapshot ở ngôn ngữ {@code lang}; rỗng nếu không có (hay {@code lang} null). */
@@ -830,7 +944,20 @@ public class PublishedCourses {
             });
         }
         String scale = lesson.path("scoreScale").isTextual() ? lesson.path("scoreScale").asText() : "NONE";
-        return new ExamConfig(List.copyOf(sections), scale, java.util.Collections.unmodifiableMap(table));
+        String role = lesson.path("examRole").isTextual() ? lesson.path("examRole").asText() : null;
+        JsonNode r = lesson.path("examRules");
+        ExamRules rules = r.isObject() ? new ExamRules(r.path("passScore").asInt(), r.path("maxAttempts").isInt() ? r.path("maxAttempts").asInt() : null, r.path("waitHours").asInt(),
+                r.path("minLessonsDone").isInt() ? r.path("minLessonsDone").asInt() : null, r.path("requiresMock").asBoolean()) : null;
+        JsonNode d = lesson.path("examDraw");
+        ExamDraw draw = null;
+        if (d.isObject()) {
+            Map<UUID, String> tags = new java.util.LinkedHashMap<>();
+            d.path("tags").fields().forEachRemaining(e -> tags.put(UUID.fromString(e.getKey()), e.getValue().asText()));
+            List<DrawRule> drawRules = new ArrayList<>();
+            d.path("rules").forEach(node -> drawRules.add(new DrawRule(node.path("tag").asText(), node.path("count").asInt())));
+            draw = new ExamDraw(java.util.Collections.unmodifiableMap(tags), List.copyOf(drawRules));
+        }
+        return new ExamConfig(List.copyOf(sections), scale, java.util.Collections.unmodifiableMap(table), role, rules, draw);
     }
 
     /** Id thế giới riêng trong snapshot (schema 12). Snapshot bất biến và không bao giờ xoá nên giá trị hỏng chỉ làm khoá này dùng cảnh mẫu, không làm khoá không đọc được. */

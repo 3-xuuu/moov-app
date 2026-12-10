@@ -134,7 +134,7 @@ class StageIT {
         // File hỏng, hay zip bomb: không có dòng nào, không tốn quota.
         long before = jdbc.queryForObject("SELECT count(*) FROM media_assets", Long.class);
         uploadStarter("a", ownerA, "không phải zip".getBytes()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("STAGE_PROJECT_INVALID"));
-        uploadStarter("a", ownerA, Sb3Fixtures.zip(Sb3Fixtures.projectJson(List.of("Mèo"), Map.of(), "[\"text2speech\"]", "{}"), Map.of(Sb3Fixtures.SVG, new byte[]{1}))).andExpect(status().isBadRequest());
+        uploadStarter("a", ownerA, Sb3Fixtures.zip(Sb3Fixtures.projectJson(List.of("Mèo"), Map.of(), "[\"videoSensing\"]", "{}"), Map.of(Sb3Fixtures.SVG, new byte[]{1}))).andExpect(status().isBadRequest());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM media_assets", Long.class)).isEqualTo(before);
         // Danh sách mặc định (ảnh và audio) không có dự án; hỏi đúng loại thì có.
         mvc.perform(get("/api/admin/media").header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));

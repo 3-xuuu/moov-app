@@ -135,6 +135,12 @@ class AppPublicationIT {
         current(anna, "a").andExpect(jsonPath("$.published").value(true)).andExpect(jsonPath("$.token").value(token));
         open(anna, "a", token).andExpect(status().isOk()).andExpect(jsonPath("$.name").value("App của An")).andExpect(jsonPath("$.design.components[0].id").value("Button1"))
                 .andExpect(jsonPath("$.blocks[0].component").value("Button1"));
+        // K9a: cảm biến thật của app đã xuất bản theo công tắc HIỆN TẠI của phụ huynh chủ app (mặc định tắt; tắt lại thì ngừng ngay).
+        open(anna, "a", token).andExpect(jsonPath("$.sensors").value(false));
+        jdbc.update("INSERT INTO student_parent_settings (student_id, sensors_enabled) VALUES (?, true)", anna.studentId());
+        open(anna, "a", token).andExpect(jsonPath("$.sensors").value(true));
+        jdbc.update("UPDATE student_parent_settings SET sensors_enabled = false WHERE student_id = ?", anna.studentId());
+        open(anna, "a", token).andExpect(jsonPath("$.sensors").value(false));
         // Em khác, trung tâm khác, và người chưa đăng nhập đều không mở được app SELF.
         open(bea, "a", token).andExpect(status().isNotFound());
         open(anna, "b", token).andExpect(status().isNotFound());

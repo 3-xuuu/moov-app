@@ -142,8 +142,8 @@ export async function apiDownload(path: string): Promise<{ blob: Blob; filename:
   return { blob: await res.blob(), filename };
 }
 
-/** Tải nhị phân kèm header của phản hồi (dự án .sb3 và `X-Project-Version`); lỗi ném `ApiError` như mọi lời gọi khác. */
-export async function apiBytes(path: string, opts: Pick<Options, 'method' | 'bytes' | 'headers' | 'signal'> = {}): Promise<{ data: ArrayBuffer; headers: Headers }> {
+/** Tải nhị phân kèm header của phản hồi (dự án .sb3 và `X-Project-Version`, audio đọc to của cầu nối Sân khấu); lỗi ném `ApiError` như mọi lời gọi khác. */
+export async function apiBytes(path: string, opts: Pick<Options, 'method' | 'bytes' | 'json' | 'headers' | 'signal'> = {}): Promise<{ data: ArrayBuffer; headers: Headers }> {
   const res = await sendChecked(path, opts);
   return { data: await res.arrayBuffer(), headers: res.headers };
 }

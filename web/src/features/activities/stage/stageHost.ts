@@ -6,6 +6,9 @@
  * Dự án đi lại bằng ArrayBuffer chuyển quyền sở hữu (không sao chép dự án vài MB).
  */
 
+import { proxyErrorCode } from '@/features/workshop/aiProxy';
+import { createAiBridge, type AiCalls } from './stageAiBridge';
+
 export type StageMode = 'edit' | 'run';
 
 export type StageHost = {
@@ -22,6 +25,11 @@ export type StageHost = {
 export type StageHandlers = {
   /** Em vừa sửa dự án (đã gom lại ở trong khung, tối đa nửa giây một lần). */
   onChanged: () => void;
+  /**
+   * Cầu nối AI cho extension `text2speech` và `translate` (K9, xem `stageAiBridge.ts`): chỉ nơi có phiên đăng nhập của em truyền `proxyCalls`. Không truyền thì yêu cầu của khung bị trả
+   * `STAGE_AI_UNAVAILABLE` (trưng bày, link chạy thử).
+   */
+  ai?: AiCalls;
 };
 
 type FromFrame =
@@ -66,8 +74,12 @@ export function connectStage(frame: HTMLIFrameElement, handlers: StageHandlers):
   let destroyed = false;
   const failers = new Set<(error: Error) => void>();
 
+  // Cầu nối AI: trả lời bằng `postMessage` về đúng khung đã hỏi (`post` định nghĩa bên dưới; chỉ gọi lúc nhận tin nên đã có).
+  const aiBridge = createAiBridge({ calls: handlers.ai, reply: (message, transfer) => post(message, transfer), errorCode: proxyErrorCode });
+
   const onMessage = (event: MessageEvent) => {
     if (event.source !== frame.contentWindow) return;
+    if (aiBridge.handle(event.data)) return;
     const message = parse(event.data);
     if (!message) return;
     if (message.type === 'moov:changed') {
@@ -82,6 +94,7 @@ export function connectStage(frame: HTMLIFrameElement, handlers: StageHandlers):
 
   const destroy = () => {
     destroyed = true;
+    aiBridge.destroy();
     window.removeEventListener('message', onMessage);
     for (const fail of Array.from(failers)) fail(new Error('STAGE_CLOSED'));
     waiting.clear();

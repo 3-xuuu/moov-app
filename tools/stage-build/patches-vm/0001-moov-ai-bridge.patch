@@ -1,0 +1,217 @@
+diff --git a/node_modules/scratch-vm/src/extensions/scratch3_text2speech/index.js b/node_modules/scratch-vm/src/extensions/scratch3_text2speech/index.js
+index c8fc285..2cd0fc6 100644
+--- a/node_modules/scratch-vm/src/extensions/scratch3_text2speech/index.js
++++ b/node_modules/scratch-vm/src/extensions/scratch3_text2speech/index.js
+@@ -7,7 +7,7 @@ const Cast = require('../../util/cast');
+ const MathUtil = require('../../util/math-util');
+ const Clone = require('../../util/clone');
+ const log = require('../../util/log');
+-const {fetchWithTimeout} = require('../../util/fetch-with-timeout');
++const moovAi = require('../../util/moov-ai');
+ 
+ /**
+  * Icon svg to be displayed in the blocks category menu, encoded as a data URI.
+@@ -23,12 +23,6 @@ const menuIconURI = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53M
+ // eslint-disable-next-line max-len
+ const blockIconURI = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48dGl0bGU+RXh0ZW5zaW9ucy9Tb2Z0d2FyZS9UZXh0LXRvLVNwZWVjaC1CbG9jazwvdGl0bGU+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJub256ZXJvIiBzdHJva2U9IiMwMDAiIHN0cm9rZS1vcGFjaXR5PSIuMTUiPjxwYXRoIGZpbGw9IiM0ZDRkNGQiIGQ9Ik0xNS41IDIxLjY3YzAtMS4wMTYtMS40OTQtMS41ODYtMi4zODctLjc4MmwtMi43IDIuMTYzQTUuOTYgNS45NiAwIDAgMSA2LjcgMjQuMzNoLS40Yy0xLjAzNSAwLTEuOC42OS0xLjggMS41NzN2NC4yMzVjMCAuODgzLjc2NSAxLjU3MiAxLjggMS41NzJoLjRjMS40NTggMCAyLjc1NC40MjMgMy44MiAxLjI4N2wyLjU5OCAyLjE2MWMuOTA4Ljc1IDIuMzgyLjE4OCAyLjM4Mi0uODc2eiIvPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0yNS42NDQgMjAuNWMtMS42NjcgMS45MzctNC41MzkgMy40MjktNS45NzcgMy40MjlhMS4yNSAxLjI1IDAgMCAxLS41NTctLjEzN2MtLjM3Mi0uMTg2LS42MS0uNTQyLS42MS0xLjAzcTAtLjE1Ny4wNS0uMzA4Yy4wNzYtLjIzNi42MjQtLjk4Ni43MjctMS4xNzMuMjctLjQ4NC40NjItMS4wNzUuNTY2LTEuODY1QTguNSA4LjUgMCAwIDEgMjQgMy41aDRhOC41IDguNSAwIDEgMSAwIDE3eiIvPjwvZz48L3N2Zz4=';
+ 
+-/**
+- * The url of the synthesis server.
+- * @type {string}
+- */
+-const SERVER_HOST = 'https://trampoline.turbowarp.org/tts';
+-
+ /**
+  * How long to wait in ms before timing out requests to synthesis server.
+  * @type {int}
+@@ -102,6 +96,7 @@ const SPANISH_419_ID = 'es-419';
+ const SWEDISH_ID = 'sv';
+ const TURKISH_ID = 'tr';
+ const WELSH_ID = 'cy';
++const VIETNAMESE_ID = 'vi';
+ 
+ /**
+  * Class for the text2speech blocks.
+@@ -336,6 +331,11 @@ class Scratch3Text2SpeechBlocks {
+                 locales: ['cy'],
+                 speechSynthLocale: 'cy-GB',
+                 singleGender: true
++            },
++            [VIETNAMESE_ID]: {
++                name: 'Vietnamese',
++                locales: ['vi'],
++                speechSynthLocale: 'vi-VN'
+             }
+         };
+     }
+@@ -694,14 +694,12 @@ class Scratch3Text2SpeechBlocks {
+ 
+         const state = this._getState(util.target);
+ 
+-        let gender = this.VOICE_INFO[state.voiceId].gender;
+         let playbackRate = this.VOICE_INFO[state.voiceId].playbackRate;
+ 
+         // Special case for voices where the synthesis service only provides a
+         // single gender voice. In that case, always request the female voice,
+         // and set special playback rates for the tenor and giant voices.
+         if (this.LANGUAGE_INFO[this.getCurrentLanguage()].singleGender) {
+-            gender = 'female';
+             if (state.voiceId === TENOR_ID) {
+                 playbackRate = FEMALE_TENOR_RATE;
+             }
+@@ -715,21 +713,8 @@ class Scratch3Text2SpeechBlocks {
+             locale = this.LANGUAGE_INFO[this.DEFAULT_LANGUAGE].speechSynthLocale;
+         }
+ 
+-        // Build up URL
+-        let path = `${SERVER_HOST}/synth`;
+-        path += `?locale=${locale}`;
+-        path += `&gender=${gender}`;
+-        path += `&text=${encodeURIComponent(words.substring(0, 128))}`;
+-
+-        // Perform HTTP request to get audio file
+-        return fetchWithTimeout(path, {}, SERVER_TIMEOUT)
+-            .then(res => {
+-                if (res.status !== 200) {
+-                    throw new Error(`HTTP ${res.status} error reaching translation service`);
+-                }
+-
+-                return res.arrayBuffer();
+-            })
++        // Moov: không gọi máy chủ TTS; cửa sổ cha hỏi api của Moov (xem ../../util/moov-ai.js).
++        return moovAi.speech(words.substring(0, 128), locale, SERVER_TIMEOUT)
+             .then(buffer => {
+                 // Play the sound
+                 const sound = {
+diff --git a/node_modules/scratch-vm/src/extensions/scratch3_translate/index.js b/node_modules/scratch-vm/src/extensions/scratch3_translate/index.js
+index 3fe4e02..afcbdf7 100644
+--- a/node_modules/scratch-vm/src/extensions/scratch3_translate/index.js
++++ b/node_modules/scratch-vm/src/extensions/scratch3_translate/index.js
+@@ -2,7 +2,7 @@ const ArgumentType = require('../../extension-support/argument-type');
+ const BlockType = require('../../extension-support/block-type');
+ const Cast = require('../../util/cast');
+ const log = require('../../util/log');
+-const {fetchWithTimeout} = require('../../util/fetch-with-timeout');
++const moovAi = require('../../util/moov-ai');
+ const languageNames = require('scratch-translate-extension-languages');
+ const formatMessage = require('format-message');
+ 
+@@ -20,12 +20,6 @@ const menuIconURI = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAA
+ // eslint-disable-next-line max-len
+ const blockIconURI = 'data:image/png;base64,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';
+ 
+-/**
+- * The url of the translate server.
+- * @type {string}
+- */
+-const serverURL = 'https://trampoline.turbowarp.org/translate/';
+-
+ /**
+  * How long to wait in ms before timing out requests to translate server.
+  * @type {int}
+@@ -259,16 +253,10 @@ class Scratch3TranslateBlocks {
+ 
+         const lang = this.getLanguageCodeFromArg(args.LANGUAGE);
+ 
+-        let urlBase = `${serverURL}translate?language=`;
+-        urlBase += lang;
+-        urlBase += '&text=';
+-        urlBase += encodeURIComponent(args.WORDS);
+-
++        // Moov: không gọi máy chủ dịch; cửa sổ cha hỏi api của Moov (xem ../../util/moov-ai.js).
+         const tempThis = this;
+-        const translatePromise = fetchWithTimeout(urlBase, {}, serverTimeoutMs)
+-            .then(response => response.text())
+-            .then(responseText => {
+-                const translated = JSON.parse(responseText).result;
++        const translatePromise = moovAi.translate(args.WORDS, lang, serverTimeoutMs)
++            .then(translated => {
+                 tempThis._translateResult = translated;
+                 // Cache what we just translated so we don't keep making the
+                 // same call over and over.
+@@ -277,7 +265,7 @@ class Scratch3TranslateBlocks {
+                 return translated;
+             })
+             .catch(err => {
+-                log.warn(`error fetching translate result! ${err}`);
++                log.warn(`error translating result! ${err}`);
+                 return args.WORDS;
+             });
+         return translatePromise;
+diff --git a/node_modules/scratch-vm/src/util/moov-ai.js b/node_modules/scratch-vm/src/util/moov-ai.js
+new file mode 100644
+index 0000000..86aa789
+--- /dev/null
++++ b/node_modules/scratch-vm/src/util/moov-ai.js
+@@ -0,0 +1,71 @@
++/**
++ * Moov (Nhóm 11, K9): cầu nối AI cho extension `text2speech` và `translate`.
++ *
++ * Iframe của Sân khấu Khối là origin mờ và CSP `default-src 'none'`, nên bản build này KHÔNG gọi máy chủ của TurboWarp/Scratch.
++ * Nó gửi một `postMessage` lên cửa sổ cha; cửa sổ cha (app học sinh) hỏi api của Moov — nơi giữ công tắc, hạn mức, lọc chữ
++ * và khoá của ai-service — rồi trả kết quả. Bộ chạy không bao giờ có cookie, URL api hay đường ra mạng.
++ *
++ * Giao thức khớp `web/src/features/activities/stage/stageAiBridge.ts` (đổi một bên thì đổi cả hai):
++ *   khung -> cha:  {type: 'moov:ai', id, kind: 'speech'|'translate', text, language}
++ *   cha -> khung:  {type: 'moov:ai-result', id, ok: true, kind: 'translate', text}
++ *                  {type: 'moov:ai-result', id, ok: true, kind: 'speech', buffer: ArrayBuffer, contentType}
++ *                  {type: 'moov:ai-result', id, ok: false, code}
++ */
++'use strict';
++
++let nextId = 0;
++let listening = false;
++const pending = new Map();
++
++const listen = () => {
++    if (listening || typeof window === 'undefined') return;
++    listening = true;
++    window.addEventListener('message', event => {
++        // Chỉ nhận từ cửa sổ cha: khung khác (nếu có) không được giả làm cha.
++        if (event.source !== window.parent) return;
++        const data = event.data;
++        if (!data || data.type !== 'moov:ai-result' || typeof data.id !== 'string') return;
++        const entry = pending.get(data.id);
++        if (!entry) return;
++        pending.delete(data.id);
++        clearTimeout(entry.timer);
++        if (data.ok && data.kind === 'translate' && typeof data.text === 'string') {
++            entry.resolve(data.text);
++        } else if (data.ok && data.kind === 'speech' && data.buffer instanceof ArrayBuffer) {
++            entry.resolve(data.buffer);
++        } else {
++            const error = new Error(typeof data.code === 'string' ? data.code : 'STAGE_AI_FAILED');
++            error.code = data.code;
++            entry.reject(error);
++        }
++    });
++};
++
++const call = (kind, text, language, timeoutMs) => new Promise((resolve, reject) => {
++    listen();
++    if (typeof window === 'undefined' || window.parent === window) {
++        reject(new Error('STAGE_AI_UNAVAILABLE'));
++        return;
++    }
++    const id = `moov-ai-${++nextId}`;
++    const timer = setTimeout(() => {
++        pending.delete(id);
++        reject(new Error('STAGE_AI_TIMEOUT'));
++    }, timeoutMs || 10000);
++    pending.set(id, {resolve, reject, timer});
++    try {
++        // Origin đích '*': khung là origin mờ nên không biết origin của cha; cha kiểm event.source và chỉ trả lời đúng khung.
++        window.parent.postMessage({type: 'moov:ai', id, kind, text, language}, '*');
++    } catch (error) {
++        pending.delete(id);
++        clearTimeout(timer);
++        reject(error);
++    }
++});
++
++module.exports = {
++    /** @returns {Promise<ArrayBuffer>} byte audio (wav, mp3 hay m4a) do api của Moov trả. */
++    speech: (text, language, timeoutMs) => call('speech', text, language, timeoutMs),
++    /** @returns {Promise<string>} bản dịch. */
++    translate: (text, language, timeoutMs) => call('translate', text, language, timeoutMs)
++};

@@ -114,6 +114,26 @@ class SettingValidatorTest {
     }
 
     @Test
+    void readAloudSettingsAreBoundedSoACarelessEditCannotBlowUpTheTtsBillOrTheStorage() {
+        for (String key : new String[]{"read_aloud.enabled", "read_aloud.autoplay_enabled"}) {
+            assertThatCode(() -> SettingValidator.validate(key, json("true"))).doesNotThrowAnyException();
+            assertThatCode(() -> SettingValidator.validate(key, json("false"))).doesNotThrowAnyException();
+            assertRejected(key, "1");
+            assertRejected(key, "\"true\"");
+        }
+        for (String[] rule : new String[][]{{"read_aloud.max_chars_per_text", "20", "1000"}, {"read_aloud.max_texts_per_course", "1", "2000"}, {"read_aloud.max_chars_per_course", "100", "200000"},
+                {"read_aloud.max_audio_bytes", "10000", "5242880"}, {"read_aloud.jobs_per_day", "1", "1000"}, {"read_aloud.speed_percent", "50", "150"}, {"read_aloud.reads_per_minute", "1", "100000"},
+                {"read_aloud.max_chars_per_job", "100", "400000"}, {"read_aloud.texts_per_run", "1", "100"}}) {
+            assertThatCode(() -> SettingValidator.validate(rule[0], json(rule[1]))).doesNotThrowAnyException();
+            assertThatCode(() -> SettingValidator.validate(rule[0], json(rule[2]))).doesNotThrowAnyException();
+            assertRejected(rule[0], String.valueOf(Long.parseLong(rule[2]) + 1));
+            assertRejected(rule[0], String.valueOf(Long.parseLong(rule[1]) - 1));
+            assertRejected(rule[0], "1.5");
+            assertRejected(rule[0], "\"5\"");
+        }
+    }
+
+    @Test
     void aiPacksMustBeAShortListOfDistinctPacksWithAPriceTheGatewayAccepts() {
         assertThatCode(() -> SettingValidator.validate("ai.packs", json("[{\"credits\":100,\"vnd\":79000},{\"credits\":300,\"vnd\":219000}]"))).doesNotThrowAnyException();
         assertRejected("ai.packs", "[]");

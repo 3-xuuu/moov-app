@@ -189,6 +189,13 @@ class CourseService {
         if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM code_batches WHERE course_id = :id)").param("id", courseId).query(Boolean.class).single()) {
             throw new ApiException(HttpStatus.CONFLICT, "COURSE_HAS_CODES", "Khoá đã có lô mã nên không xoá hẳn được. Hãy lưu trữ khoá.");
         }
+        // Khoá phụ của lô nhiều khoá (Combo) và khoá trong sản phẩm cửa hàng (V95) có khoá ngoại tới courses: xoá hẳn sẽ lỗi 500.
+        if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM code_batch_extra_courses WHERE course_id = :id)").param("id", courseId).query(Boolean.class).single()) {
+            throw new ApiException(HttpStatus.CONFLICT, "COURSE_HAS_CODES", "Khoá đã có lô mã nên không xoá hẳn được. Hãy lưu trữ khoá.");
+        }
+        if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM course_product_items WHERE course_id = :id)").param("id", courseId).query(Boolean.class).single()) {
+            throw new ApiException(HttpStatus.CONFLICT, "COURSE_IN_SHOP", "Khoá đang nằm trong sản phẩm của cửa hàng nên không xoá hẳn được. Hãy lưu trữ khoá.");
+        }
         if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM center_courses WHERE course_id = :id)").param("id", courseId).query(Boolean.class).single()) {
             throw new ApiException(HttpStatus.CONFLICT, "COURSE_IN_LIBRARY", "Khoá đang nằm trong kho Moov nên không xoá hẳn được.");
         }

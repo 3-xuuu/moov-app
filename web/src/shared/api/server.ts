@@ -96,6 +96,23 @@ export const getDirectoryEntry = cache(async (slug: string): Promise<DirectoryEn
   return { slug: body.slug, origin: body.origin ?? '', name: body.name, logoUrl: body.logoUrl, primaryColor: body.primaryColor, description: body.description ?? '', region: body.region ?? '', subjects: body.subjects ?? [] };
 });
 
+export type CertificateVerify = components['schemas']['CertificateVerifyView'];
+
+/** Tra chứng chỉ cho trang xác thực công khai (K6). Mã không có hay sai định dạng là null; hạn mức theo IP do api quyết (429 thì lỗi). Không cache: chứng chỉ có thể bị thu hồi bất cứ lúc nào. */
+export async function getCertificate(code: string): Promise<CertificateVerify | null | 'limited'> {
+  const clientIp = clientIpOf(await headers());
+  const res = await fetch(`${API_INTERNAL_URL}/api/public/certificates/${encodeURIComponent(code)}`, {
+    headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (res.status === 404) return null;
+  // Quá hạn mức theo IP (cả phòng máy chung một IP): báo thử lại sau, không để trang lỗi chung.
+  if (res.status === 429) return 'limited';
+  if (!res.ok) throw new Error(`/api/public/certificates/<code> trả ${res.status}`);
+  return (await res.json()) as CertificateVerify;
+}
+
 /** Origin của request đang render (giao thức và host người dùng mở), để dựng link sang subdomain trung tâm bằng `centerUrl`. */
 export async function requestOrigin(): Promise<string> {
   const h = await headers();

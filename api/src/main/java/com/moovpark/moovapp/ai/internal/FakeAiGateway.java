@@ -63,6 +63,29 @@ class FakeAiGateway implements AiGateway {
         return new CodeDebugResult("Giả lập: em xem lại dòng 1 và so với đề bài. Lỗi: " + (error.isBlank() ? "đầu ra chưa khớp" : error.lines().findFirst().orElse("")), 1);
     }
 
+    /**
+     * Dev, test: câu trả lời giả đếm được từ đầu vào (để test thấy Buddy nhận gì). Câu hỏi chứa {@code fake-fail} thì lỗi AI, {@code fake-leak:} thì trả phần chữ sau đó (đường chặn lộ lời giải),
+     * {@code fake-long} thì trả câu dài quá trần, {@code fake-empty} thì trả rỗng.
+     */
+    @Override
+    public String buddy(UUID requestId, BuddyInput input) {
+        String question = input.question() == null ? "" : input.question();
+        if (question.contains("fake-fail")) {
+            throw new AiGatewayException("UPSTREAM_ERROR", "Giả lập AI lỗi");
+        }
+        if (question.contains("fake-empty")) {
+            return "";
+        }
+        int leak = question.indexOf("fake-leak:");
+        if (leak >= 0) {
+            return question.substring(leak + "fake-leak:".length());
+        }
+        if (question.contains("fake-long")) {
+            return "Dài ".repeat(2_000);
+        }
+        return "Giả lập Buddy (" + input.tool() + "): em thử nhìn lại các khối của em nhé." + (input.image() != null ? " Buddy đã xem ảnh." : "");
+    }
+
     private static final ObjectMapper JSON = new ObjectMapper();
 
     /**
@@ -128,7 +151,24 @@ class FakeAiGateway implements AiGateway {
             throw new AiGatewayException("UPSTREAM_ERROR", "Giả lập AI lỗi");
         }
         String translated = "[" + targetLanguage + "] " + title;
-        return new GeneratedActivity(type, translated.length() > 200 ? translated.substring(0, 200) : translated, null, null, content);
+        JsonNode out = content;
+        if (com.moovpark.moovapp.content.ProjectTexts.isProjectType(type)) {
+            // Bài dự án (K9b): nhận CHỈ {prompt, explanation}; dịch giả thêm tiền tố vào chữ để test thấy đề bài thật sự được dịch. Có trường nào khác là lỗi hợp đồng.
+            if (content.has("design") || content.has("blocks") || content.has("rubric") || content.has("starterMediaId")) {
+                throw new AiGatewayException("INVALID_REQUEST", "Giả lập: bài dự án chỉ được gửi prompt và explanation");
+            }
+            com.fasterxml.jackson.databind.node.ObjectNode copy = content.deepCopy();
+            for (JsonNode block : copy.path("prompt")) {
+                if ("TEXT".equals(block.path("type").asText())) {
+                    ((com.fasterxml.jackson.databind.node.ObjectNode) block).put("markdown", "[" + targetLanguage + "] " + block.path("markdown").asText());
+                }
+            }
+            if (copy.path("explanation").isTextual()) {
+                copy.put("explanation", "[" + targetLanguage + "] " + copy.path("explanation").asText());
+            }
+            out = copy;
+        }
+        return new GeneratedActivity(type, translated.length() > 200 ? translated.substring(0, 200) : translated, null, null, out);
     }
 
     @Override
@@ -155,6 +195,31 @@ class FakeAiGateway implements AiGateway {
             throw new AiGatewayException("FILE_NO_TEXT", "Giả lập: file không có chữ");
         }
         return content;
+    }
+
+    /**
+     * TTS giả: file WAV hợp lệ rất nhỏ (PCM 16 bit mono 8 kHz, 0,1 giây), mẫu suy từ chữ và ngôn ngữ nên cùng chữ thì cùng file và chữ khác thì khác file (test không cần mạng).
+     * Chữ chứa {@code fail} giả lỗi AI; chứa {@code notaudio} trả byte không phải audio (test đường nhận diện loại); chứa {@code bigaudio} trả file WAV lớn (test trần dung lượng).
+     */
+    @Override
+    public SpeechAudio synthesizeSpeech(UUID requestId, String text, String language, SpeechOptions options) {
+        String lower = text.toLowerCase(java.util.Locale.ROOT);
+        if (lower.contains("fail")) {
+            throw new AiGatewayException("UPSTREAM_ERROR", "Giả lập AI lỗi");
+        }
+        if (lower.contains("notaudio")) {
+            return new SpeechAudio("<html>not audio</html>".getBytes(java.nio.charset.StandardCharsets.UTF_8), "audio/wav");
+        }
+        int samples = lower.contains("bigaudio") ? 200_000 : 800;
+        int seed = (language + ":" + text).hashCode();
+        java.nio.ByteBuffer wav = java.nio.ByteBuffer.allocate(44 + samples * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        wav.put("RIFF".getBytes(java.nio.charset.StandardCharsets.US_ASCII)).putInt(36 + samples * 2).put("WAVE".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        wav.put("fmt ".getBytes(java.nio.charset.StandardCharsets.US_ASCII)).putInt(16).putShort((short) 1).putShort((short) 1).putInt(8000).putInt(16000).putShort((short) 2).putShort((short) 16);
+        wav.put("data".getBytes(java.nio.charset.StandardCharsets.US_ASCII)).putInt(samples * 2);
+        for (int i = 0; i < samples; i++) {
+            wav.putShort((short) (Math.sin(i * 0.05 * (1 + Math.floorMod(seed, 7))) * 3000));
+        }
+        return new SpeechAudio(wav.array(), "audio/wav");
     }
 
     private static String esc(String text) {

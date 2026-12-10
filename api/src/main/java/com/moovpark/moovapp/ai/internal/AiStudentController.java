@@ -52,7 +52,8 @@ class AiStudentController {
 
     /** @param enabled hệ thống đang bật AI (công tắc tổng và cổng). @param hintEnabled gợi ý đang bật (đã tính cả {@code enabled}); app ẨN nút gợi ý khi false. @param pronunciationEnabled chấm phát âm đang bật (đã tính cả {@code enabled}); app chỉ cho nghe mẫu khi false. @param parentAllowed phụ huynh cho phép; @param balance AI Credit của em ở trung tâm này; @param audioMaxSeconds độ dài tối đa một lần đọc (setting {@code ai.audio_max_seconds}), app tự dừng thu âm trước mốc này @param cooldownSeconds thời gian chờ giữa hai lượt AI của một em (`ai.cooldown_seconds`): app đếm ngược ở nút xin gợi ý */
     record AiStatusView(boolean enabled, boolean hintEnabled, boolean pronunciationEnabled, boolean parentAllowed, int balance, int hintCost, int pronunciationCost, int hintMaxSteps, int audioMaxSeconds, boolean codeDebugEnabled, int codeDebugCost,
-                         int cooldownSeconds) {
+                         int cooldownSeconds, boolean buddyEnabled, int buddyCost, boolean buddyImageEnabled, int buddyImageUses, int buddyQuestionMaxChars, boolean buddyIncluded, Integer buddyUsesLeft,
+                         Integer buddyDailyCap) {
     }
 
     /** @param requestId mã do app sinh mỗi lần bấm (gửi lại khi mạng lỗi thì không trừ credit lần hai); @param step bước gợi ý em xin (1 là bước đầu, kế tiếp là số bước đã nhận cộng 1) */
@@ -77,6 +78,14 @@ class AiStudentController {
 
     /** @param hints các gợi ý em đã nhận cho bài, theo thứ tự (bước 1 trước); @param stepsLeft số bước còn lại */
     record AiHintsGivenView(List<String> hints, int stepsLeft) {
+    }
+
+    /** @param requestId mã do app sinh mỗi lần bấm; @param question câu hỏi của em (tối đa `ai.buddy_question_max_chars` ký tự; đường tải file và ảnh chụp đưa nó ở query string) */
+    record AiBuddyBody(@NotNull UUID requestId, @NotNull @Size(max = 1_000) String question) {
+    }
+
+    /** @param balance AI Credit còn lại; @param usesLeft số lượt Buddy còn lại hôm nay khi khoá kèm AI Buddy, null với khoá thường (trừ Kim cương) */
+    record AiBuddyView(UUID requestId, String answer, int balance, Integer usesLeft) {
     }
 
     /** @param stepsLeft số bước gợi ý còn lại của bài; @param balance AI Credit còn lại */
@@ -126,14 +135,22 @@ class AiStudentController {
         this.clientIp = clientIp;
     }
 
-    /** Nút AI hiện hay ẩn, giá mỗi lượt, số dư. Không gọi AI. */
+    /**
+     * Nút AI hiện hay ẩn, giá mỗi lượt, số dư. Không gọi AI. {@code courseId} (tuỳ chọn, query): khoá đang học, để biết khoá có kèm AI Buddy không (K4c) và còn bao nhiêu lượt Buddy hôm nay;
+     * bỏ trống hay khoá lạ thì {@code buddyIncluded} là false.
+     */
     @GetMapping("/ai/status")
-    AiStatusView status() {
+    AiStatusView status(@RequestParam(required = false) UUID courseId) {
         UUID studentId = currentStudent.requireId();
         // Công tắc tổng đọc MỘT lần: các cờ từng tính năng luôn khớp nó (không có `enabled=true` mà `hintEnabled` lệch vì admin vừa đổi), và bớt hai câu SELECT.
         boolean master = pipeline.enabled();
-        return new AiStatusView(master, master && pipeline.featureOn("HINT"), master && pipeline.featureOn("PRONUNCIATION"), parentSettings.rules(studentId).aiEnabled(), wallets.balance(studentId, centerId()), settings.getInt("ai.cost_hint"),
-                settings.getInt("ai.cost_pronunciation"), settings.getInt("ai.hint_max_steps"), settings.getInt("ai.audio_max_seconds"), master && pipeline.featureOn("CODE_DEBUG"), settings.getInt("ai.cost_code_debug"), settings.getInt("ai.cooldown_seconds"));
+        UUID center = centerId();
+        java.util.Optional<AiPipeline.BuddyQuota> buddy = courseId == null ? java.util.Optional.empty() : pipeline.buddyQuota(studentId, center, courseId);
+        boolean buddyOn = master && pipeline.featureOn("BUDDY");
+        return new AiStatusView(master, master && pipeline.featureOn("HINT"), master && pipeline.featureOn("PRONUNCIATION"), parentSettings.rules(studentId).aiEnabled(), wallets.balance(studentId, center), settings.getInt("ai.cost_hint"),
+                settings.getInt("ai.cost_pronunciation"), settings.getInt("ai.hint_max_steps"), settings.getInt("ai.audio_max_seconds"), master && pipeline.featureOn("CODE_DEBUG"), settings.getInt("ai.cost_code_debug"), settings.getInt("ai.cooldown_seconds"),
+                buddyOn, settings.getInt("ai.cost_buddy"), buddyOn && settings.getBoolean("ai.buddy_image_enabled"), settings.getInt("ai.buddy_image_uses"), settings.getInt("ai.buddy_question_max_chars"),
+                buddy.isPresent(), buddy.map(AiPipeline.BuddyQuota::left).orElse(null), buddy.map(AiPipeline.BuddyQuota::cap).orElse(null));
     }
 
     /** Gợi ý em đã nhận cho bài tập này, để màn học hiện lại sau khi làm lại bài. */
@@ -200,7 +217,7 @@ class AiStudentController {
     }
 
     /** Query string thành map (giá trị đầu tiên của mỗi khoá), không đụng tới {@code getParameter} (sẽ kích hoạt việc phân tích multipart). */
-    private static Map<String, String> query(HttpServletRequest request) {
+    static Map<String, String> query(HttpServletRequest request) {
         Map<String, String> out = new HashMap<>();
         UriComponentsBuilder.newInstance().query(request.getQueryString()).build().getQueryParams().forEach((key, values) -> {
             String value = values.isEmpty() ? null : values.getFirst();
@@ -211,7 +228,7 @@ class AiStudentController {
         return out;
     }
 
-    private static UUID uuid(Map<String, String> query, String name, boolean required) {
+    static UUID uuid(Map<String, String> query, String name, boolean required) {
         String value = query.get(name);
         if (value == null) {
             if (required) {
@@ -226,7 +243,7 @@ class AiStudentController {
         }
     }
 
-    private static ApiException badParam(String name) {
+    static ApiException badParam(String name) {
         return new ApiException(HttpStatus.BAD_REQUEST, "HTTP_400", "Thiếu hoặc sai tham số " + name + ".");
     }
 

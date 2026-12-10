@@ -3,6 +3,7 @@ package com.moovpark.moovapp.content.internal;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -34,14 +35,44 @@ class ExamConfigService {
     }
 
     /** @param sections theo thứ tự làm bài (rỗng: một đồng hồ chung); @param scoreTable theo tên phần */
-    record Config(List<SectionTime> sections, String scoreScale, Map<String, List<Row>> scoreTable) {
+    record Config(List<SectionTime> sections, String scoreScale, Map<String, List<Row>> scoreTable, String role, ExamRuleSet rules, ExamDrawConfig draw) {
+
+        Config(List<SectionTime> sections, String scoreScale, Map<String, List<Row>> scoreTable) {
+            this(sections, scoreScale, scoreTable, null, null, null);
+        }
+
+        Config(List<SectionTime> sections, String scoreScale, Map<String, List<Row>> scoreTable, String role, ExamRuleSet rules) {
+            this(sections, scoreScale, scoreTable, role, rules, null);
+        }
     }
+
+    /** Luật bốc đề (K5b): {@code tags} là thẻ nhóm của từng bài tập; {@code rules} là "lấy {@code count} câu từ nhóm {@code tag}". */
+    record ExamDrawConfig(Map<UUID, String> tags, List<ExamDrawRule> rules) {
+    }
+
+    record ExamDrawRule(String tag, int count) {
+    }
+
+    static final int MAX_DRAW_TAGS = 500;
+    static final int MAX_DRAW_RULES = 20;
+    private static final java.util.regex.Pattern TAG = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{1,30}");
+
+    /**
+     * Luật thi của đề (K5a). {@code maxAttempts} và {@code minLessonsDone} null là không giới hạn; {@code waitHours} là giờ chờ giữa hai lần nộp; {@code requiresMock}: phải đã
+     * nộp ít nhất một thi thử của khoá. {@code passScore} là phần trăm điểm đạt (1 đến 100).
+     */
+    record ExamRuleSet(int passScore, Integer maxAttempts, int waitHours, Integer minLessonsDone, boolean requiresMock) {
+    }
+
+    static final List<String> ROLES = List.of("CHECKPOINT", "MOCK", "CERT");
 
     private final JdbcClient jdbc;
     private final CourseTreeService tree;
     private final ObjectMapper json;
+    private final PlatformSettings settings;
 
-    ExamConfigService(JdbcClient jdbc, CourseTreeService tree, ObjectMapper json) {
+    ExamConfigService(JdbcClient jdbc, CourseTreeService tree, ObjectMapper json, PlatformSettings settings) {
+        this.settings = settings;
         this.jdbc = jdbc;
         this.tree = tree;
         this.json = json;
@@ -49,13 +80,13 @@ class ExamConfigService {
 
     @Transactional(readOnly = true)
     Config get(UUID centerId, UUID courseId, UUID lessonId) {
-        return jdbc.sql("SELECT kind, section_minutes::text AS minutes, score_scale, score_table::text AS tbl FROM lessons WHERE id = :id AND course_id = :course AND center_id = :center")
+        return jdbc.sql("SELECT kind, section_minutes::text AS minutes, score_scale, score_table::text AS tbl, exam_role, exam_rules::text AS rules, exam_draw::text AS draw FROM lessons WHERE id = :id AND course_id = :course AND center_id = :center")
                 .param("id", lessonId).param("course", courseId).param("center", centerId)
                 .query((rs, i) -> {
                     if (!"EXAM".equals(rs.getString("kind"))) {
                         throw examOnly();
                     }
-                    return read(rs.getString("minutes"), rs.getString("score_scale"), rs.getString("tbl"));
+                    return read(rs.getString("minutes"), rs.getString("score_scale"), rs.getString("tbl"), rs.getString("exam_role"), rs.getString("rules"), rs.getString("draw"));
                 }).optional().orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "LESSON_NOT_FOUND", "Không tìm thấy bài học."));
     }
 
@@ -72,14 +103,15 @@ class ExamConfigService {
         if (!"EXAM".equals(kind)) {
             throw examOnly();
         }
-        Config clean = validate(config);
+        Config clean = withDefaults(validate(config));
         Integer total = clean.sections().isEmpty() ? null : clean.sections().stream().mapToInt(SectionTime::minutes).sum();
         jdbc.sql("""
                         UPDATE lessons SET section_minutes = CAST(:minutes AS jsonb), score_scale = :scale, score_table = CAST(:tbl AS jsonb),
-                                           time_limit_minutes = COALESCE(:total, time_limit_minutes), updated_at = clock_timestamp()
+                                           exam_role = :role, exam_rules = CAST(:rules AS jsonb), exam_draw = CAST(:draw AS jsonb), time_limit_minutes = COALESCE(:total, time_limit_minutes), updated_at = clock_timestamp()
                          WHERE id = :id""")
                 .param("minutes", clean.sections().isEmpty() ? null : write(clean.sections())).param("scale", clean.scoreScale())
-                .param("tbl", clean.scoreTable().isEmpty() ? null : write(clean.scoreTable())).param("total", total).param("id", lessonId).update();
+                .param("tbl", clean.scoreTable().isEmpty() ? null : write(clean.scoreTable())).param("role", clean.role())
+                .param("rules", clean.rules() == null ? null : write(clean.rules())).param("draw", clean.draw() == null ? null : write(clean.draw())).param("total", total).param("id", lessonId).update();
         tree.touch(courseId);
         return clean;
     }
@@ -143,7 +175,76 @@ class ExamConfigService {
                 throw invalid("bảng của phần \"" + name + "\" bị trùng");
             }
         }
-        return new Config(List.copyOf(minutes), scale, table);
+        String role = config.role() == null || config.role().isBlank() ? null : config.role();
+        if (role != null && !ROLES.contains(role)) {
+            throw invalid("vai trò của đề phải là CHECKPOINT, MOCK hoặc CERT");
+        }
+        ExamRuleSet rules = config.rules();
+        if (rules != null) {
+            if (role == null) {
+                throw invalid("luật thi cần có vai trò của đề");
+            }
+            if (rules.passScore() < 1 || rules.passScore() > 100) {
+                throw invalid("điểm đạt từ 1 đến 100");
+            }
+            if (rules.maxAttempts() != null && (rules.maxAttempts() < 1 || rules.maxAttempts() > 20)) {
+                throw invalid("số lần thi tối đa từ 1 đến 20");
+            }
+            if (rules.waitHours() < 0 || rules.waitHours() > 720) {
+                throw invalid("giờ chờ giữa hai lần thi từ 0 đến 720");
+            }
+            if (rules.minLessonsDone() != null && (rules.minLessonsDone() < 0 || rules.minLessonsDone() > 200)) {
+                throw invalid("số bài phải xong trước khi thi từ 0 đến 200");
+            }
+        }
+        return new Config(List.copyOf(minutes), scale, table, role, rules, validateDraw(config.draw()));
+    }
+
+    private static ExamDrawConfig validateDraw(ExamDrawConfig draw) {
+        if (draw == null || (draw.tags() == null || draw.tags().isEmpty()) && (draw.rules() == null || draw.rules().isEmpty())) {
+            return null;
+        }
+        Map<UUID, String> tags = new LinkedHashMap<>();
+        if (draw.tags() != null) {
+            if (draw.tags().size() > MAX_DRAW_TAGS) {
+                throw invalid("tối đa " + MAX_DRAW_TAGS + " bài tập có thẻ nhóm");
+            }
+            draw.tags().forEach((id, tag) -> {
+                if (id == null || tag == null || !TAG.matcher(tag.strip()).matches()) {
+                    throw invalid("thẻ nhóm gồm chữ, số, gạch ngang hoặc gạch dưới, 1 đến 30 ký tự");
+                }
+                tags.put(id, tag.strip());
+            });
+        }
+        List<ExamDrawRule> rules = new java.util.ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (ExamDrawRule rule : draw.rules() == null ? List.<ExamDrawRule>of() : draw.rules()) {
+            if (rules.size() >= MAX_DRAW_RULES) {
+                throw invalid("tối đa " + MAX_DRAW_RULES + " luật bốc");
+            }
+            String tag = rule.tag() == null ? "" : rule.tag().strip();
+            if (!TAG.matcher(tag).matches() || !seen.add(tag)) {
+                throw invalid("luật bốc trỏ tới thẻ nhóm không hợp lệ hoặc bị trùng");
+            }
+            if (!tags.containsValue(tag)) {
+                throw invalid("luật bốc nhóm \"" + tag + "\" nhưng chưa có bài tập nào mang thẻ này");
+            }
+            if (rule.count() < 1 || rule.count() > 100) {
+                throw invalid("số câu bốc từ 1 đến 100");
+            }
+            rules.add(new ExamDrawRule(tag, rule.count()));
+        }
+        return new ExamDrawConfig(Map.copyOf(tags), List.copyOf(rules));
+    }
+
+    /** Thi chứng chỉ chưa có luật thì lấy mặc định ở setting {@code exam.cert_*} (không hardcode: AGENTS.md quy tắc 8). Chỉ lúc LƯU: bản đã xuất bản giữ luật của nó. */
+    private Config withDefaults(Config config) {
+        if (!"CERT".equals(config.role()) || config.rules() != null) {
+            return config;
+        }
+        ExamRuleSet rules = new ExamRuleSet(settings.getInt("exam.cert_pass_score"), settings.getInt("exam.cert_max_attempts"), settings.getInt("exam.cert_wait_hours"),
+                settings.getInt("exam.cert_min_lessons_done"), true);
+        return new Config(config.sections(), config.scoreScale(), config.scoreTable(), config.role(), rules, config.draw());
     }
 
     private static String name(String raw) {
@@ -154,13 +255,13 @@ class ExamConfigService {
         return name;
     }
 
-    private Config read(String minutes, String scale, String table) {
+    private Config read(String minutes, String scale, String table, String role, String rules, String draw) {
         try {
             List<SectionTime> m = minutes == null ? List.of() : json.readValue(minutes, new TypeReference<List<SectionTime>>() {
             });
             Map<String, List<Row>> t = table == null ? Map.of() : json.readValue(table, new TypeReference<LinkedHashMap<String, List<Row>>>() {
             });
-            return new Config(m, scale, t);
+            return new Config(m, scale, t, role, rules == null ? null : json.readValue(rules, ExamRuleSet.class), draw == null ? null : json.readValue(draw, ExamDrawConfig.class));
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Cấu hình đề thi đã lưu không đọc được", e);
         }

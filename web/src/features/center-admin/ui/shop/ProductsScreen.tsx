@@ -1,0 +1,201 @@
+'use client';
+
+import { useFormatter, useTranslations } from 'next-intl';
+import { useId, useState } from 'react';
+import { Button } from '@/shared/ui/Button';
+import { FormDialog } from '@/shared/ui/FormDialog';
+import { PlusIcon } from '@/shared/ui/icons';
+import { Notice } from '@/shared/ui/Notice';
+import { StatusPill } from '@/shared/ui/StatusPill';
+import { TextField } from '@/shared/ui/TextField';
+import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { useSaveProduct, useSellableCourses, useShopProducts, type ShopProduct, type ShopProductInput } from './queries';
+import { ShopFrame } from './ShopTabs';
+
+const MONTHS = [1, 3, 6, 9, 12] as const;
+const SELECT = 'block h-10 w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base focus-visible:outline-3 focus-visible:outline-offset-2';
+
+/**
+ * Sản phẩm của cửa hàng khoá (Figma V6-05): khoá lẻ (một khoá) hoặc Combo (từ hai khoá), một giá và một thời hạn. Phụ huynh chỉ thấy sản phẩm "Đang bán". Giá niêm yết
+ * chỉ để gạch ngang bên cạnh giá bán; giá PayPal tính bằng xu USD, bỏ trống thì không bán qua PayPal.
+ */
+export function ProductsScreen() {
+  const t = useTranslations('centerAdmin.shop.products');
+  const format = useFormatter();
+  const errorText = useErrorMessage();
+  const products = useShopProducts();
+  const [editing, setEditing] = useState<ShopProduct | 'new' | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const money = (vnd: number) => format.number(vnd, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
+  const rows = products.data ?? [];
+
+  return (
+    <ShopFrame>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <p className="max-w-[640px] text-sm text-muted">{t('subtitle')}</p>
+          <Button variant="primary" onClick={() => { setNotice(null); setEditing('new'); }}>
+            <PlusIcon />
+            {t('new')}
+          </Button>
+        </div>
+        {notice ? <Notice tone="success">{notice}</Notice> : null}
+        {products.isPending ? (
+          <p role="status" className="text-sm text-muted">…</p>
+        ) : products.isError ? (
+          <Notice tone="error">{errorText(products.error)}</Notice>
+        ) : rows.length === 0 ? (
+          <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-6 text-sm text-muted">{t('empty')}</p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {rows.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[var(--radius-card)] border border-control bg-surface px-4 py-3">
+                <div className="min-w-0 flex-1 basis-64">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold">{p.name}</span>
+                    <StatusPill tone="accent">{t(`kind.${(p.kind ?? 'SINGLE') as 'SINGLE'}`)}</StatusPill>
+                    <StatusPill tone={p.active ? 'positive' : 'neutral'}>{p.active ? t('active') : t('hidden')}</StatusPill>
+                  </div>
+                  <p className="mt-1 text-sm text-muted">{(p.courses ?? []).map((c) => c.title).join(', ')} · {t('duration', { months: p.durationMonths ?? 0 })}</p>
+                </div>
+                <div className="num text-right">
+                  <div className="text-base font-semibold">{p.kind === 'TRIAL' ? t('kind.TRIAL') : money(p.priceVnd ?? 0)}</div>
+                  {(p.listPriceVnd ?? 0) > (p.priceVnd ?? 0) ? <s className="text-xs text-muted">{money(p.listPriceVnd ?? 0)}</s> : null}
+                </div>
+                <Button onClick={() => { setNotice(null); setEditing(p); }}>{t('edit')}</Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {editing ? (
+        <ProductDialog
+          product={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            setNotice(t('saved'));
+          }}
+        />
+      ) : null}
+    </ShopFrame>
+  );
+}
+
+function ProductDialog({ product, onClose, onSaved }: { product: ShopProduct | null; onClose: () => void; onSaved: () => void }) {
+  const t = useTranslations('centerAdmin.shop.products.form');
+  const tKind = useTranslations('centerAdmin.shop.products.kind');
+  const errorText = useErrorMessage();
+  const id = useId();
+  const courses = useSellableCourses();
+  const save = useSaveProduct();
+  const [kind, setKind] = useState<'SINGLE' | 'COMBO' | 'TRIAL'>(product?.kind === 'COMBO' ? 'COMBO' : product?.kind === 'TRIAL' ? 'TRIAL' : 'SINGLE');
+  const [picked, setPicked] = useState<string[]>((product?.courses ?? []).map((c) => c.id!).filter(Boolean));
+  const options = courses.data?.items ?? [];
+
+  const toggle = (courseId: string) =>
+    setPicked((current) => (kind !== 'COMBO' ? [courseId] : current.includes(courseId) ? current.filter((c) => c !== courseId) : [...current, courseId]));
+  const number = (data: FormData, key: string): number | undefined => {
+    const raw = String(data.get(key) ?? '').trim();
+    return raw === '' ? undefined : Number(raw);
+  };
+
+  return (
+    <FormDialog
+      title={product ? t('editTitle') : t('createTitle')}
+      submitLabel={t('save')}
+      cancelLabel={t('cancel')}
+      pending={save.isPending}
+      submitDisabled={picked.length === 0}
+      error={save.isError ? errorText(save.error) : null}
+      onCancel={onClose}
+      onSubmit={(data) => {
+        const body: ShopProductInput = {
+          sku: product?.sku ?? String(data.get('sku') ?? '').trim(),
+          kind,
+          name: String(data.get('name') ?? '').trim(),
+          description: String(data.get('description') ?? '').trim() || undefined,
+          durationMonths: number(data, 'months'),
+          priceVnd: kind === 'TRIAL' ? 0 : number(data, 'price'),
+          listPriceVnd: kind === 'TRIAL' ? undefined : number(data, 'listPrice'),
+          priceUsdCents: kind === 'TRIAL' ? undefined : number(data, 'usd'),
+          active: data.get('active') === 'on',
+          sortOrder: number(data, 'sort') ?? 0,
+          courseIds: kind === 'COMBO' ? picked : picked.slice(0, 1),
+        };
+        save.mutate({ id: product?.id, body }, { onSuccess: onSaved });
+      }}
+    >
+      <div className="flex flex-col gap-4">
+        <TextField label={t('sku')} hint={t('skuHint')} name="sku" defaultValue={product?.sku ?? ''} readOnly={!!product} required maxLength={40} autoFocus={!product} />
+        <TextField label={t('name')} name="name" defaultValue={product?.name ?? ''} required maxLength={80} autoFocus={!!product} />
+        <TextField label={t('description')} name="description" defaultValue={product?.description ?? ''} maxLength={300} />
+        <div>
+          <label htmlFor={`${id}-kind`} className="mb-2 block text-sm font-medium">{t('kind')}</label>
+          <select
+            id={`${id}-kind`}
+            value={kind}
+            onChange={(e) => {
+              const next = e.target.value === 'COMBO' ? 'COMBO' : e.target.value === 'TRIAL' ? 'TRIAL' : 'SINGLE';
+              setKind(next);
+              if (next !== 'COMBO') setPicked((c) => c.slice(0, 1));
+            }}
+            className={SELECT}
+          >
+            <option value="SINGLE">{tKind('SINGLE')}</option>
+            <option value="COMBO">{tKind('COMBO')}</option>
+            <option value="TRIAL">{tKind('TRIAL')}</option>
+          </select>
+          {kind === 'TRIAL' ? <p className="mt-1.5 text-xs text-muted">{t('trialHint')}</p> : null}
+        </div>
+        <fieldset>
+          <legend className="mb-1 text-sm font-medium">{t('courses')}</legend>
+          <p className="mb-2 text-xs text-muted">{t('coursesHint')}</p>
+          {courses.isPending ? (
+            <p role="status" className="text-sm text-muted">…</p>
+          ) : options.length === 0 ? (
+            <p className="text-sm text-muted">{t('noCourses')}</p>
+          ) : (
+            <div className="flex max-h-48 flex-col gap-1 overflow-y-auto">
+              {options.map((c) => (
+                <label key={c.id} className="flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-2 hover:bg-raised">
+                  <input
+                    type={kind !== 'COMBO' ? 'radio' : 'checkbox'}
+                    name={`${id}-course`}
+                    checked={picked.includes(c.id!)}
+                    onChange={() => toggle(c.id!)}
+                    className="size-4 flex-none"
+                  />
+                  <span className="text-sm">{c.title}</span>
+                </label>
+              ))}
+            </div>
+          )}
+        </fieldset>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor={`${id}-months`} className="mb-2 block text-sm font-medium">{t('months')}</label>
+            <select id={`${id}-months`} name="months" defaultValue={product?.durationMonths ?? 6} className={SELECT}>
+              {MONTHS.map((m) => (
+                <option key={m} value={m}>{m}</option>
+              ))}
+            </select>
+          </div>
+          <TextField label={t('sort')} name="sort" type="number" inputMode="numeric" defaultValue={product?.sortOrder ?? 0} />
+          {kind !== 'TRIAL' ? (
+            <>
+              <TextField label={t('price')} name="price" type="number" inputMode="numeric" min={5000} step={1000} defaultValue={product?.priceVnd || ''} required />
+              <TextField label={t('listPrice')} name="listPrice" type="number" inputMode="numeric" min={0} step={1000} defaultValue={product?.listPriceVnd ?? ''} />
+            </>
+          ) : null}
+        </div>
+        {kind !== 'TRIAL' ? <TextField label={t('usd')} hint={t('usdHint')} name="usd" type="number" inputMode="numeric" min={0} defaultValue={product?.priceUsdCents ?? ''} /> : null}
+        <label className="flex min-h-10 cursor-pointer items-center gap-3 text-sm font-medium">
+          <input type="checkbox" name="active" defaultChecked={product?.active ?? true} className="size-4" />
+          {t('active')}
+        </label>
+      </div>
+    </FormDialog>
+  );
+}

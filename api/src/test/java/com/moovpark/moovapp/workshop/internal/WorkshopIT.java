@@ -163,6 +163,20 @@ class WorkshopIT {
     }
 
     @Test
+    void sensorsAreOffUntilTheParentTurnsThemOn() throws Exception {
+        // K9a: mặc định TẮT; chỉ là công tắc đồng ý (dữ liệu cảm biến chạy ở máy em); mỗi em một công tắc.
+        sensors(anna).andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false));
+        jdbc.update("INSERT INTO student_parent_settings (student_id, sensors_enabled) VALUES (?, true)", anna.studentId());
+        sensors(anna).andExpect(jsonPath("$.enabled").value(true));
+        sensors(bea).andExpect(jsonPath("$.enabled").value(false));
+        mvc.perform(get("/api/student/workshop/sensors").header("X-Forwarded-Host", host("a"))).andExpect(status().isUnauthorized());
+    }
+
+    private ResultActions sensors(StudentFixtures.Browser by) throws Exception {
+        return mvc.perform(get("/api/student/workshop/sensors").header("X-Forwarded-Host", host("a")).cookie(by.cookies()));
+    }
+
+    @Test
     void aPreviewCodeOpensOnlyThatStudentsProjectAndExpires() throws Exception {
         String code = createCode(anna, "a").andExpect(status().isOk()).andExpect(jsonPath("$.code").value(org.hamcrest.Matchers.matchesPattern("MV-[2-9A-HJKMNP-Z]{4}"))).andReturn().getResponse().getContentAsString();
         String value = json.readTree(code).get("code").asText();

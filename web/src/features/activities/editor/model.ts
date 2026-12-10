@@ -16,18 +16,22 @@ export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
 /** Loại không có trong đề thi (api `ActivityService.checkExamRules`): lập trình Robot, lập trình bằng chữ, Xưởng App, Sân khấu Khối, Sân khấu Bé. */
 const NOT_IN_EXAMS: readonly ActivityType[] = ['CODE_GRID', 'CODE_TEXT', 'APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR'];
+/** Bài dự án: có trong đề thi CHỨNG CHỈ (phần thực hành, Nhóm 11 K5c phần B), không có ở đề khác. */
+const PROJECT_TYPES: readonly ActivityType[] = ['APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR'];
 
-/** Loại thêm được vào bài học: bài viết (WRITING, không chấm) chỉ có trong đề thi; các loại ở `NOT_IN_EXAMS` chỉ ở bài học thường. */
-export function typesFor(exam: boolean): ActivityType[] {
-  return exam ? ACTIVITY_TYPES.filter((type) => !NOT_IN_EXAMS.includes(type)) : ACTIVITY_TYPES.filter((type) => type !== 'WRITING');
+/**
+ * Loại thêm được vào bài học: bài viết (WRITING, không chấm) chỉ có trong đề thi; các loại ở `NOT_IN_EXAMS` chỉ ở bài học thường, trừ bài dự án ở đề có vai trò thi chứng chỉ (`certExam`).
+ */
+export function typesFor(exam: boolean, certExam = false): ActivityType[] {
+  return exam ? ACTIVITY_TYPES.filter((type) => !NOT_IN_EXAMS.includes(type) || (certExam && PROJECT_TYPES.includes(type))) : ACTIVITY_TYPES.filter((type) => type !== 'WRITING');
 }
 
 /**
  * Loại thêm được chia theo môn của khoá: `main` là dạng của môn (hiện sẵn), `other` là phần còn lại (sau nút "Dạng khác"). Môn chỉ GỢI Ý: api không chặn soạn tay dạng ngoài môn,
  * nên `main` và `other` cộng lại luôn bằng `typesFor(exam)`.
  */
-export function typesForSubject(exam: boolean, subject: unknown): { main: ActivityType[]; other: ActivityType[] } {
-  const all = typesFor(exam);
+export function typesForSubject(exam: boolean, subject: unknown, certExam = false): { main: ActivityType[]; other: ActivityType[] } {
+  const all = typesFor(exam, certExam);
   const suggested = subjectTypes(subject);
   return { main: all.filter((type) => suggested.includes(type)), other: all.filter((type) => !suggested.includes(type)) };
 }

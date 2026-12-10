@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>v6 · 41 Thi, chứng chỉ, trang xác thực và báo cáo phụ huynh (Nhóm 11, K0)</title>
+<!--FONTS:lexend,inter-->
+<!--CSS:v3/kit.css-->
+<!--CSS:v6/shop.css-->
+<style>
+/*
+ * v6 · 41 — Phòng thi và chứng chỉ (docs/MOOV_APP_NHOM_11_BAN_KHOA_LAP_TRINH.md, mục 3.4, 3.5 và 3.5b).
+ * Luật đã chốt 10/12: thử thách chặng sau mỗi chặng 5 bài; thi thử 1 sau chặng 2 và thi thử 2 sau chặng 4; thi chứng chỉ = 40% lý thuyết
+ * + 60% thực hành, đạt từ 70, tối đa 3 lần cách nhau 24 giờ, tính lần cao nhất, mở khi xong 16/20 bài và 1 thi thử. Dự án tốt nghiệp do
+ * giáo viên chấm trong 3 ngày làm việc; chứng chỉ cần thi đạt VÀ dự án được duyệt. Trang xác thực ở app.moovpark.com, phụ huynh chọn tên hiện
+ * và có hiện dự án hay không, không cho Google index. Báo cáo phụ huynh chỉ qua email.
+ * Tên, điểm, mã chứng chỉ, ngày là DỮ LIỆU MẪU. Giữ token v3/kit.css.
+ */
+.sd { background: var(--ground); color: var(--ink-navy); font-family: Lexend, Inter, sans-serif; }
+.m .hd { height: 64px; flex: none; background: #fff; display: flex; align-items: center; gap: 12px; padding: 0 16px; }
+.m .hd .t { flex: 1; font: 800 17px/1.2 Lexend; color: var(--ink-navy); }
+.m .hd .t small { display: block; font: 500 12px/1.2 Inter; color: var(--muted); margin-top: 2px; }
+.m .hd .back { color: var(--brand-navy); }
+.pill2 { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 99px; background: var(--paper-3); font: 700 13px/1 Lexend; color: var(--ink-navy); white-space: nowrap; }
+.bar { height: 12px; border-radius: 99px; background: var(--line-sky); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 99px; background: var(--green); }
+
+/* V6-08 thử thách chặng */
+.q { margin: 0 16px; background: #fff; border-radius: 20px; padding: 18px; }
+.q .k { display: flex; align-items: center; justify-content: space-between; font: 700 14px/1 Lexend; color: var(--muted); }
+.q h2 { font: 800 21px/1.3 Lexend; color: var(--ink-navy); margin-top: 12px; }
+.q .pic { margin-top: 14px; height: 120px; border-radius: 14px; }
+.ans { display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 10px 16px; border-radius: 16px; background: #fff; font: 700 17px/1.3 Lexend; color: var(--ink-navy); box-shadow: inset 0 0 0 2px var(--line-sky), 0 3px 0 var(--line-sky); }
+.ans .l { width: 32px; height: 32px; border-radius: 10px; background: var(--paper-3); display: grid; place-items: center; font: 800 15px/1 Lexend; flex: none; }
+.ans.on { background: var(--cyan-50); box-shadow: inset 0 0 0 3px var(--brand-cyan), 0 3px 0 var(--cyan-edge); }
+.ans.on .l { background: var(--brand-cyan); }
+.chest { display: flex; align-items: center; gap: 12px; margin: 0 16px; padding: 12px 16px; border-radius: 16px; background: var(--orange-50); color: var(--orange-ink); font: 600 14px/1.4 Inter; }
+.chest img { width: 44px; height: 44px; object-fit: contain; flex: none; }
+
+/* V6-09 sảnh phòng thi (laptop) */
+.hall { width: 1440px; height: 900px; background: var(--sky-800); color: var(--ink-navy); font-family: Lexend, Inter, sans-serif; display: grid; grid-template-columns: 1fr 520px; gap: 40px; padding: 48px 64px; }
+.hall .main { background: #fff; border-radius: 28px; padding: 40px 44px; display: flex; flex-direction: column; gap: 22px; }
+.hall h1 { font: 800 36px/1.15 Lexend; }
+.hall .sub { font: 500 17px/1.5 Inter; color: var(--ink-2); margin-top: -10px; }
+.rq { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.rq > div { border-radius: 16px; background: var(--ok-bg); padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.rq .ic { color: var(--ok-ink); }
+.rq b { font: 800 22px/1.1 Lexend; color: var(--ok-ink); }
+.rq span { font: 600 14px/1.35 Inter; color: var(--ok-ink); }
+.parts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.parts > div { border-radius: 18px; background: var(--paper-2); padding: 20px; }
+.parts .n { display: flex; align-items: center; justify-content: space-between; }
+.parts h3 { font: 800 20px/1.25 Lexend; }
+.parts .w2 { font: 800 15px/1 Lexend; color: var(--brand-navy); background: var(--cyan-50); padding: 7px 12px; border-radius: 99px; }
+.parts p { font: 400 15px/1.5 Inter; color: var(--ink-2); margin-top: 8px; }
+.parts .tm { margin-top: 12px; display: flex; gap: 8px; align-items: center; font: 700 14px/1 Lexend; color: var(--ink-navy); }
+.rules { display: flex; flex-direction: column; gap: 9px; font: 500 15px/1.45 Inter; color: var(--ink-2); }
+.rules div { display: flex; gap: 10px; align-items: flex-start; }
+.rules .ic { color: var(--brand-navy); flex: none; margin-top: 2px; }
+.hall .go { margin-top: auto; display: flex; gap: 14px; align-items: center; }
+.hall .side { display: flex; flex-direction: column; gap: 18px; }
+.hall .side .im { border-radius: 28px; overflow: hidden; height: 360px; position: relative; }
+.hall .side .im img { width: 100%; height: 100%; object-fit: cover; }
+.hall .side .try { background: rgba(255,255,255,.1); border-radius: 22px; padding: 22px 24px; color: #fff; }
+.hall .side .try h3 { font: 800 19px/1.3 Lexend; }
+.hall .side .try .row2 { display: flex; justify-content: space-between; font: 500 15px/1 Inter; color: #cfe3f5; margin-top: 14px; }
+.hall .side .try .row2 b { font: 800 16px/1 Lexend; color: #fff; }
+.dots { display: flex; gap: 8px; margin-top: 14px; }
+.dots i { width: 36px; height: 12px; border-radius: 99px; background: rgba(255,255,255,.25); display: block; }
+.dots i.u { background: var(--orange); }
+
+/* V6-10 chưa mở phòng thi (mobile) */
+.lock { margin: 0 16px; background: #fff; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.lock .tt { display: flex; align-items: center; gap: 12px; font: 800 19px/1.3 Lexend; }
+.lock .tt .ic { color: var(--muted); }
+.cond { display: flex; gap: 12px; align-items: flex-start; font: 600 15px/1.4 Inter; color: var(--ink-2); }
+.cond .ck { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; flex: none; background: var(--green); color: #fff; }
+.cond .ck.no { background: var(--paper-3); color: var(--muted); }
+.cond small { display: block; font: 500 13px/1.4 Inter; color: var(--muted); margin-top: 3px; }
+.cool { margin: 0 16px; border-radius: 16px; background: var(--warn-bg); color: var(--warn-ink); padding: 14px 16px; font: 600 14px/1.5 Inter; display: flex; gap: 12px; }
+
+/* V6-11 phần B thực hành (laptop) */
+.room { width: 1440px; height: 900px; background: var(--ground); color: var(--ink-navy); font-family: Lexend, Inter, sans-serif; display: flex; flex-direction: column; }
+.room .bar2 { height: 72px; background: #fff; display: flex; align-items: center; gap: 24px; padding: 0 32px; }
+.room .bar2 .t { font: 800 19px/1.2 Lexend; }
+.room .bar2 .t small { display: block; font: 500 13px/1.2 Inter; color: var(--muted); margin-top: 3px; }
+.steps2 { display: flex; gap: 8px; margin-left: 12px; }
+.steps2 span { height: 40px; padding: 0 16px; border-radius: 12px; display: inline-flex; align-items: center; gap: 8px; font: 700 14px/1 Lexend; background: var(--paper-3); color: var(--muted); }
+.steps2 span.done { background: var(--ok-bg); color: var(--ok-ink); }
+.steps2 span.on { background: var(--brand-navy); color: #fff; }
+.room .timer { margin-left: auto; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 20px; border-radius: 14px; background: var(--orange-50); color: var(--orange-ink); font: 800 24px/1 Lexend; font-variant-numeric: tabular-nums; }
+.room .body2 { flex: 1; display: grid; grid-template-columns: 380px 1fr; gap: 20px; padding: 20px 32px 24px; min-height: 0; }
+.room .brief { background: #fff; border-radius: 22px; padding: 26px; display: flex; flex-direction: column; gap: 14px; }
+.room .brief h2 { font: 800 24px/1.25 Lexend; }
+.room .brief p { font: 400 16px/1.55 Inter; color: var(--ink-2); }
+.room .brief .crit { display: flex; flex-direction: column; gap: 10px; }
+.room .brief .crit div { display: flex; gap: 10px; align-items: center; font: 600 15px/1.35 Inter; color: var(--ink-2); }
+.room .brief .crit .ck { width: 24px; height: 24px; border-radius: 8px; background: var(--ok); color: #fff; display: grid; place-items: center; flex: none; }
+.room .brief .crit .no { background: var(--paper-3); color: var(--muted); }
+.room .ed { background: #fff; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; }
+.room .ed .tabs { height: 52px; background: var(--paper-3); display: flex; align-items: center; gap: 6px; padding: 0 12px; }
+.room .ed .tabs span { height: 36px; padding: 0 16px; border-radius: 10px; display: inline-flex; align-items: center; font: 700 14px/1 Lexend; color: var(--ink-2); }
+.room .ed .tabs span.on { background: #fff; color: var(--ink-navy); }
+.room .ed .tabs .sv { margin-left: auto; font: 600 13px/1 Inter; color: var(--ok-ink); display: flex; gap: 6px; align-items: center; }
+.room .ed img { flex: 1; width: 100%; object-fit: cover; min-height: 0; }
+.room .foot2 { height: 76px; background: #fff; display: flex; align-items: center; gap: 16px; padding: 0 130px 0 32px; }
+.room .foot2 .note2 { font: 500 14px/1.4 Inter; color: var(--ink-2); flex: 1; }
+
+/* V6-12 kết quả (mobile) */
+.score { margin: 0 16px; background: var(--sky-900); border-radius: 22px; color: #fff; padding: 20px; display: flex; gap: 18px; align-items: center; }
+.ring { width: 104px; height: 104px; border-radius: 50%; background: conic-gradient(var(--brand-cyan) 0 84%, rgba(255,255,255,.2) 84% 100%); display: grid; place-items: center; flex: none; }
+.ring div { width: 82px; height: 82px; border-radius: 50%; background: var(--sky-900); display: grid; place-items: center; font: 800 34px/1 Lexend; font-variant-numeric: tabular-nums; }
+.score .tx b { display: block; font: 800 22px/1.2 Lexend; }
+.score .tx span { display: block; font: 500 14px/1.5 Inter; color: #cfe3f5; margin-top: 4px; }
+.sc2 { margin: 0 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sc2 > div { background: #fff; border-radius: 16px; padding: 14px 16px; }
+.sc2 small { display: block; font: 600 13px/1.3 Inter; color: var(--muted); }
+.sc2 b { display: block; font: 800 24px/1.2 Lexend; margin-top: 4px; }
+.sc2 span { font: 500 12px/1.3 Inter; color: var(--muted); }
+.path2 { margin: 0 16px; background: #fff; border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 0; }
+.path2 .st { display: flex; gap: 14px; align-items: flex-start; position: relative; padding-bottom: 16px; }
+.path2 .st:last-child { padding-bottom: 0; }
+.path2 .st::before { content: ""; position: absolute; left: 13px; top: 30px; bottom: 2px; width: 3px; background: var(--line-sky); }
+.path2 .st:last-child::before { display: none; }
+.path2 .dot { width: 28px; height: 28px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; flex: none; position: relative; }
+.path2 .dot.wt { background: var(--orange); color: var(--ink-navy); }
+.path2 .dot.no { background: var(--paper-3); color: var(--muted); }
+.path2 b { font: 800 16px/1.3 Lexend; display: block; }
+.path2 span { font: 500 14px/1.45 Inter; color: var(--ink-2); display: block; margin-top: 2px; }
+
+/* V6-13 chấm dự án (quản trị) */
+.gr { display: grid; grid-template-columns: 340px 1fr 380px; gap: 20px; align-items: start; }
+.queue .it { padding: 14px 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.queue .it:first-child { border-top: 0; }
+.queue .it.on { background: var(--info-bg); box-shadow: inset 3px 0 0 var(--brand-navy); }
+.queue .it b { font: 700 15px/1.3 Inter; }
+.queue .it small { font: 500 13px/1.3 Inter; color: var(--muted); }
+.view { background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.view .vh { padding: 14px 18px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+.view .vh b { font: 700 16px/1.3 Inter; }
+.view .vh small { font: 500 13px/1.3 Inter; color: var(--muted); display: block; }
+.view .vb { padding: 16px 18px; font: 400 14px/1.55 Inter; color: var(--ink-2); display: flex; flex-direction: column; gap: 12px; }
+.crt { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.crt:first-of-type { border-top: 0; }
+.crt .nm { flex: 1; font: 600 14px/1.3 Inter; color: var(--ink); }
+.crt .nm small { display: block; font: 400 12px/1.3 Inter; color: var(--muted); margin-top: 2px; }
+.sc { display: flex; gap: 4px; }
+.sc i { width: 30px; height: 30px; border-radius: 8px; background: var(--paper-3); display: grid; place-items: center; font: 700 13px/1 Inter; color: var(--ink-2); font-style: normal; }
+.sc i.on { background: var(--brand-navy); color: #fff; }
+.ta { min-height: 92px; border: 1px solid var(--line-2); border-radius: 8px; padding: 10px 12px; font: 400 14px/1.5 Inter; color: var(--ink); background: #fff; }
+
+/* V6-14 chứng chỉ PDF */
+.cert { width: 1123px; height: 794px; background: #fff; position: relative; font-family: Inter, sans-serif; color: var(--ink-navy); }
+.cert .bd { position: absolute; inset: 22px; border: 6px solid var(--brand-navy); }
+.cert .bd2 { position: absolute; inset: 36px; border: 2px solid var(--brand-cyan); }
+.cert .band { position: absolute; left: 36px; right: 36px; top: 36px; height: 120px; background: var(--sky-900); display: flex; align-items: center; justify-content: space-between; padding: 0 56px; color: #fff; }
+.cert .band .l { display: flex; align-items: center; gap: 16px; }
+.cert .band .fe-mark { width: 52px; height: 52px; font-size: 20px; border-radius: 14px; }
+.cert .band b { font: 800 24px/1.1 Lexend; display: block; }
+.cert .band small { font: 500 14px/1.3 Inter; color: #cfe3f5; display: block; margin-top: 4px; }
+.cert .band img { height: 44px; }
+.cert .ct { position: absolute; left: 36px; right: 36px; top: 190px; text-align: center; }
+.cert .ct h1 { font: 800 46px/1.15 Lexend; letter-spacing: .01em; }
+.cert .ct h1 small { display: block; font: 600 22px/1.3 Lexend; color: var(--brand-navy); margin-top: 6px; letter-spacing: .02em; }
+.cert .ct .lbl { font: 500 17px/1.5 Inter; color: var(--ink-2); margin-top: 30px; }
+.cert .ct .who { font: 800 52px/1.15 Lexend; color: var(--brand-navy); margin-top: 8px; }
+.cert .ct .course { font: 800 32px/1.25 Lexend; margin-top: 12px; }
+.cert .ct .course small { display: block; font: 600 20px/1.3 Lexend; color: var(--ink-2); margin-top: 2px; }
+.cert .ct .gr2 { display: inline-flex; gap: 14px; align-items: center; margin-top: 22px; padding: 10px 26px; border-radius: 99px; background: var(--cyan-50); font: 700 18px/1.2 Lexend; }
+.cert .ct .gr2 b { color: var(--brand-navy); }
+.cert .meta { position: absolute; left: 80px; right: 80px; bottom: 70px; display: flex; align-items: flex-end; justify-content: space-between; }
+.cert .sig { text-align: center; width: 250px; }
+.cert .sig .ln { height: 2px; background: var(--ink-navy); margin-bottom: 8px; }
+.cert .sig b { font: 700 16px/1.3 Lexend; display: block; }
+.cert .sig small { font: 500 13px/1.3 Inter; color: var(--muted); }
+.cert .qrb { display: flex; align-items: center; gap: 14px; }
+.cert .qrb .q2 { width: 108px; height: 108px; border: 3px solid var(--ink-navy); display: grid; place-items: center; color: var(--ink-navy); }
+.cert .qrb .tx { font: 500 12px/1.5 Inter; color: var(--ink-2); max-width: 190px; }
+.cert .qrb .tx b { display: block; font: 800 15px/1.3 Lexend; color: var(--ink-navy); letter-spacing: .03em; }
+.cert .qrb .tx u { text-decoration: none; color: var(--brand-navy); font-weight: 700; }
+
+/* V6-15 trang xác thực */
+.vf { width: 1440px; background: var(--ground); font-family: Inter, sans-serif; color: var(--ink-navy); }
+.vf .top img { height: 36px; }
+.vf .wrap { display: grid; grid-template-columns: 1fr 520px; gap: 40px; padding: 56px 80px 64px; align-items: start; }
+.vf .ok { display: flex; align-items: center; gap: 18px; }
+.vf .ok .bg { width: 72px; height: 72px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; flex: none; }
+.vf .ok h1 { font: 800 40px/1.15 Lexend; }
+.vf .ok span { font: 500 17px/1.5 Inter; color: var(--ink-2); display: block; margin-top: 4px; }
+.vf .card { background: #fff; border-radius: 24px; padding: 8px 32px; margin-top: 28px; }
+.vf .card .r { display: flex; justify-content: space-between; gap: 24px; padding: 20px 0; font: 500 16px/1.4 Inter; color: var(--ink-2); }
+.vf .card .r + .r { border-top: 2px solid var(--paper-3); }
+.vf .card .r b { font: 800 19px/1.3 Lexend; color: var(--ink-navy); text-align: right; }
+.vf .card .r b small { display: block; font: 500 14px/1.3 Inter; color: var(--muted); margin-top: 2px; }
+.vf .pj { background: #fff; border-radius: 24px; overflow: hidden; }
+.vf .pj .im { height: 300px; position: relative; background: var(--sky-800); }
+.vf .pj .im img.bgi { width: 100%; height: 100%; object-fit: cover; }
+.vf .pj .im .play { position: absolute; right: 18px; bottom: 18px; }
+.vf .pj .bd3 { padding: 22px 26px 26px; }
+.vf .pj h2 { font: 800 22px/1.25 Lexend; }
+.vf .pj p { font: 400 15px/1.5 Inter; color: var(--ink-2); margin-top: 6px; }
+.vf .priv { margin-top: 20px; font: 500 14px/1.55 Inter; color: var(--muted); display: flex; gap: 10px; }
+.vf .find { display: flex; gap: 10px; margin-top: 18px; }
+.vf .find .f { flex: 1; height: 52px; border-radius: 12px; background: #fff; display: flex; align-items: center; padding: 0 16px; font: 500 15px/1 Inter; color: var(--muted); box-shadow: inset 0 0 0 2px var(--line-sky); }
+.mv { width: 390px; height: 844px; background: var(--ground); font-family: Inter, sans-serif; color: var(--ink-navy); display: flex; flex-direction: column; }
+.mv .top { height: 56px; padding: 0 20px; }
+.mv .top img { height: 28px; }
+.mv .bd4 { flex: 1; padding: 24px 20px; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+.mv .okb { width: 72px; height: 72px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; }
+.mv .okb.bad { background: var(--red); }
+.mv h1 { font: 800 28px/1.2 Lexend; }
+.mv .lead { font: 400 16px/1.55 Inter; color: var(--ink-2); }
+.mv .info .r b { font-size: 15px; }
+
+/* V6-17 email */
+.mail { width: 640px; background: #eef2fa; padding: 28px 20px 36px; font-family: Inter, sans-serif; color: var(--ink-navy); }
+.mail .box2 { background: #fff; border-radius: 18px; overflow: hidden; }
+.mail .mh { display: flex; align-items: center; gap: 12px; padding: 22px 32px; }
+.mail .hero2 { background: var(--cyan-50); padding: 28px 32px; display: flex; align-items: center; gap: 20px; }
+.mail .hero2 img { width: 96px; height: 96px; object-fit: contain; flex: none; }
+.mail .hero2 h1 { font: 800 25px/1.25 Lexend; }
+.mail .hero2 p { font: 400 15px/1.55 Inter; color: var(--ink-2); margin-top: 6px; }
+.mail .cn { padding: 26px 32px 8px; }
+.mail .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.mail .stats > div { background: var(--paper-2); border-radius: 14px; padding: 14px 16px; }
+.mail .stats small { display: block; font: 600 13px/1.3 Inter; color: var(--muted); }
+.mail .stats b { display: block; font: 800 24px/1.2 Lexend; margin-top: 4px; }
+.mail h3 { font: 800 17px/1.3 Lexend; margin-top: 26px; }
+.mail .chips2 { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.mail .chips2 span { height: 32px; padding: 0 14px; border-radius: 99px; background: var(--cyan-50); display: inline-flex; align-items: center; font: 700 13px/1 Inter; color: var(--ink-navy); }
+.mail .pj2 { margin-top: 12px; border-radius: 14px; overflow: hidden; background: var(--paper-2); }
+.mail .pj2 div { padding: 14px 18px 16px; font: 500 14px/1.5 Inter; color: var(--ink-2); }
+.mail .pj2 b { display: block; font: 800 16px/1.3 Lexend; color: var(--ink-navy); }
+.mail .btnm { display: block; text-align: center; margin: 26px 0 6px; height: 52px; line-height: 52px; border-radius: 12px; background: var(--orange); color: var(--ink-navy); font: 800 16px/52px Lexend; }
+.mail .next { margin-top: 20px; padding: 16px 18px; border-radius: 14px; background: var(--orange-50); font: 500 14px/1.5 Inter; color: var(--orange-ink); }
+.mail .next b { font-family: Lexend; }
+.mail .ft { padding: 18px 32px 26px; font: 500 12px/1.6 Inter; color: var(--muted); }
+
+/* Khung giả của trình soạn khối (chỉ để mockup, không phải giao diện thật) */
+.fe-ed { flex: 1; min-height: 0; display: grid; grid-template-columns: 200px 1fr 400px; background: #fff; }
+.fe-ed .pal { background: var(--paper-2); padding: 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+.fe-ed .pal span { height: 38px; border-radius: 10px; display: flex; align-items: center; gap: 10px; padding: 0 12px; font: 700 14px/1 Lexend; color: var(--ink-navy); background: #fff; }
+.fe-ed .pal span i { width: 14px; height: 14px; border-radius: 50%; display: block; }
+.fe-ed .scr { padding: 24px; display: flex; flex-direction: column; gap: 22px; background: #f8fafd; }
+.stk { display: flex; flex-direction: column; width: 240px; }
+.stk b { display: flex; align-items: center; height: 40px; padding: 0 14px; font: 700 14px/1 Lexend; color: #fff; border-radius: 6px; margin-top: -2px; }
+.stk b:first-child { border-radius: 18px 18px 6px 6px; height: 46px; margin-top: 0; }
+.stk .ev { background: var(--orange-edge); } .stk .mo { background: var(--cyan-edge); } .stk .ct { background: var(--green-edge); } .stk .vr { background: #c43b3b; }
+.fe-ed .stg { background: var(--cyan-50); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.fe-ed .stg .sky { flex: 1; border-radius: 14px; overflow: hidden; position: relative; background: #7ec8f0; }
+.fe-ed .stg .sky img.bgi { width: 100%; height: 100%; object-fit: cover; }
+.fe-ed .stg .sky img.sp { position: absolute; left: 50%; bottom: 14px; width: 120px; transform: translateX(-50%); }
+.fe-ed .stg .sky span { position: absolute; left: 12px; top: 12px; background: #fff; border-radius: 99px; padding: 6px 12px; font: 800 14px/1 Lexend; }
+.fe-ed .stg .bt { display: flex; gap: 8px; }
+.fe-ed .stg .bt i { height: 36px; flex: 1; border-radius: 10px; background: #fff; display: grid; place-items: center; font: 700 13px/1 Lexend; font-style: normal; }
+.shot { position: relative; background: #7ec8f0; overflow: hidden; }
+.shot img.bgi { width: 100%; height: 100%; object-fit: cover; }
+.shot img.sp { position: absolute; left: 50%; bottom: 8%; height: 46%; transform: translateX(-50%); }
+.shot span { position: absolute; left: 12px; top: 12px; background: #fff; border-radius: 99px; padding: 6px 12px; font: 800 13px/1 Lexend; color: var(--ink-navy); }
+</style></head><body>
+
+<!-- V6-08 thử thách chặng -->
+<section class="frame m sd" id="V6-08-thu-thach-chang" data-name="V6-08 Thử thách chặng 1 mobile 390">
+  <div class="hd"><span class="back">{{i:arrow-left:24:2.5}}</span><div class="t">Thử thách chặng 1<small>Sân khấu Khối · 5 bài đầu</small></div><span class="pill2">{{i:clock:15:2.5}} 6:40</span></div>
+  <div style="padding:16px 16px 4px"><div class="bar"><i style="width:40%"></i></div><div style="display:flex;justify-content:space-between;font:700 13px Lexend;color:var(--muted);margin-top:8px"><span>Câu 4 trên 10</span><span>Làm lại thoải mái</span></div></div>
+  <div style="height:8px"></div>
+  <div class="q"><div class="k"><span>Chọn một đáp án</span><span>{{i:volume:18:2.4}}</span></div>
+    <h2>Khối nào làm nhân vật quay sang trái?</h2>
+    <div class="pic shot"><img class="bgi" src="{{img:hero-sky.jpg@600}}" alt=""><img class="sp" src="{{img:mascot-rocket.png@300}}" alt=""></div></div>
+  <div style="display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div class="ans"><span class="l">A</span>Đi tới 10 bước</div>
+    <div class="ans on"><span class="l">B</span>Quay trái 15 độ</div>
+    <div class="ans"><span class="l">C</span>Nói "Xin chào" trong 2 giây</div>
+    <div class="ans"><span class="l">D</span>Chạm vào cạnh sân khấu</div>
+  </div>
+  <div class="chest"><img src="{{img:chest.png@120}}" alt=""><div>Đạt từ 7 trên 10 câu để mở rương của chặng 1.</div></div>
+  <div style="flex:1"></div>
+  <div class="cta" style="padding:12px 16px 22px"><span class="btn-or btn-blk btn-lg">Kiểm tra</span></div>
+  <span class="mv-phase p3">Nhóm 11 · K0</span>
+</section>
+
+<!-- V6-09 sảnh phòng thi chứng chỉ -->
+<section class="frame hall" id="V6-09-sanh-thi-chung-chi" data-name="V6-09 Phòng thi chứng chỉ: sảnh 1440">
+  <div class="main">
+    <h1>Thi chứng chỉ Sân khấu Khối</h1>
+    <div class="sub">Bé đã đủ điều kiện. Hãy ngồi ở nơi yên tĩnh, dùng máy tính hoặc máy tính bảng.</div>
+    <div class="rq">
+      <div><span class="ic">{{i:check:26:3}}</span><b>18 trên 20</b><span>bài dự án đã xong (cần 16)</span></div>
+      <div><span class="ic">{{i:check:26:3}}</span><b>Thi thử 1</b><span>đã làm, đạt 76 điểm</span></div>
+      <div><span class="ic">{{i:check:26:3}}</span><b>Lần 1 trên 3</b><span>còn 3 lần thi chứng chỉ</span></div>
+    </div>
+    <div class="parts">
+      <div><div class="n"><h3>Phần A · Lý thuyết</h3><span class="w2">40%</span></div><p>25 câu: trắc nghiệm, đúng sai, sắp xếp khối, đoán kết quả khi chạy, tìm khối sai. Đề được bốc ngẫu nhiên.</p><div class="tm">{{i:clock:16:2.5}} 30 phút</div></div>
+      <div><div class="n"><h3>Phần B · Thực hành</h3><span class="w2">60%</span></div><p>Làm một dự án nhỏ ngay trong phòng thi, theo đề cho sẵn. Hệ thống chấm theo các yêu cầu của đề.</p><div class="tm">{{i:clock:16:2.5}} 45 phút</div></div>
+    </div>
+    <div class="rules">
+      <div>{{i:info:18:2.4}}<span>Đạt từ 70 điểm. Nếu thi nhiều lần, hệ thống lấy lần cao nhất.</span></div>
+      <div>{{i:clock:18:2.4}}<span>Hết giờ phần nào, phần đó tự nộp. Không quay lại phần đã nộp.</span></div>
+      <div>{{i:crown:18:2.4}}<span>Thi đạt xong, bé nộp thêm dự án tốt nghiệp. Chứng chỉ được cấp khi giáo viên duyệt dự án.</span></div>
+    </div>
+    <div class="go"><span class="btn-or btn-lg">Vào thi</span><span class="btn-ln btn-lg">Để sau</span></div>
+  </div>
+  <div class="side">
+    <div class="im"><img src="{{img:exam-hall.jpg@900}}" alt=""></div>
+    <div class="try"><h3>Số lần thi của bé</h3><div class="dots"><i></i><i></i><i></i></div><div class="row2"><span>Điểm cao nhất</span><b>chưa có</b></div><div class="row2"><span>Lần kế tiếp cách nhau</span><b>24 giờ</b></div></div>
+  </div>
+  <span class="mv-phase p3">Nhóm 11 · K0</span>
+</section>
+
+<!-- V6-10 chưa mở phòng thi -->
+<section class="frame m sd" id="V6-10-chua-mo-phong-thi" data-name="V6-10 Chưa mở phòng thi chứng chỉ mobile 390">
+  <div class="hd"><span class="back">{{i:arrow-left:24:2.5}}</span><div class="t">Thi chứng chỉ<small>Sân khấu Khối</small></div></div>
+  <div style="height:16px"></div>
+  <div class="lock">
+    <div class="tt"><span>{{i:lock:28:2.2}}</span>Chưa mở phòng thi</div>
+    <div class="cond"><span class="ck no">{{i:lock:14:2.5}}</span><div>Làm xong ít nhất 16 bài<small>Bé đã xong 14 bài. Còn 2 bài nữa.</small></div></div>
+    <div class="bar"><i style="width:70%"></i></div>
+    <div class="cond"><span class="ck no">{{i:lock:14:2.5}}</span><div>Làm ít nhất 1 bài thi thử<small>Thi thử 1 mở sau chặng 2. Bé đã mở nhưng chưa làm.</small></div></div>
+  </div>
+  <div style="height:14px"></div>
+  <div class="cool">{{i:hourglass:20:2.2}}<div>Nếu bé đã thi một lần chưa đạt, lần kế tiếp mở sau 24 giờ. Ví dụ: thi lần 1 lúc 09:30, thi lại được từ 09:30 hôm sau.</div></div>
+  <div style="flex:1"></div>
+  <div class="cta" style="padding:12px 16px 22px;display:flex;flex-direction:column;gap:10px"><span class="btn-or btn-blk btn-lg">Làm bài tiếp theo</span><span class="btn-ln btn-blk">Vào thi thử 1</span></div>
+  <span class="mv-phase p3">Nhóm 11 · K0</span>
+</section>
+
+<!-- V6-11 phần B thực hành -->
+<section class="frame room" id="V6-11-phan-b-thuc-hanh" data-name="V6-11 Phòng thi: phần B thực hành 1440">
+  <div class="bar2"><div class="t">Thi chứng chỉ Sân khấu Khối<small>Lần 1 trên 3</small></div>
+    <div class="steps2"><span class="done">{{i:check:16:3}} Phần A · 85 điểm</span><span class="on">Phần B · Thực hành</span></div>
+    <div class="timer">{{i:clock:24:2.5}} 38:12</div></div>
+  <div class="body2">
+    <div class="brief"><h2>Đề: Hứng táo</h2>
+      <p>Làm trò chơi: chiếc giỏ di chuyển trái phải bằng phím mũi tên và hứng những quả táo rơi xuống. Mỗi quả hứng được thì cộng 1 điểm.</p>
+      <div class="crit">
+        <div><span class="ck">{{i:check:14:3.5}}</span>Có nhân vật chiếc giỏ</div>
+        <div><span class="ck">{{i:check:14:3.5}}</span>Điều khiển bằng phím mũi tên</div>
+        <div><span class="ck no">{{i:lock:12:2.5}}</span>Có biến điểm số</div>
+        <div><span class="ck no">{{i:lock:12:2.5}}</span>Táo rơi từ vị trí ngẫu nhiên</div>
+        <div><span class="ck no">{{i:lock:12:2.5}}</span>Ít nhất 12 khối lệnh</div>
+      </div>
+      <p style="font-size:14px;color:var(--muted);margin-top:auto">Dấu tích là yêu cầu bé đã làm được. Hệ thống chỉ chấm bản được lưu lúc nộp.</p></div>
+    <div class="ed"><div class="tabs"><span class="on">Trình soạn</span><span>Chạy thử</span><span class="sv">{{i:check:14:3}} Đã lưu tự động 14:02</span></div>
+      <div class="fe-ed"><div class="pal"><span><i style="background:var(--orange-edge)"></i>Sự kiện</span><span><i style="background:var(--cyan-edge)"></i>Chuyển động</span><span><i style="background:var(--green-edge)"></i>Điều khiển</span><span><i style="background:#c43b3b"></i>Biến số</span><span><i style="background:var(--brand-navy)"></i>Hiển thị</span><span><i style="background:#9aa8bf"></i>Âm thanh</span></div>
+      <div class="scr"><div class="stk"><b class="ev">Khi bấm cờ xanh</b><b class="ct">Lặp lại mãi</b><b class="mo" style="margin-left:16px;width:224px">Đặt x bằng ngẫu nhiên</b><b class="mo" style="margin-left:16px;width:224px">Thay đổi y mỗi lần −5</b></div>
+        <div class="stk"><b class="ev">Khi bấm phím mũi tên phải</b><b class="mo">Thay đổi x thêm 10</b></div></div>
+      <div class="stg"><div class="sky"><img class="bgi" src="{{img:hero-sky.jpg@800}}" alt=""><img class="sp" src="{{img:mascot-rocket.png@300}}" alt=""><span>Điểm: 3</span></div><div class="bt"><i>Cờ xanh</i><i>Dừng</i></div></div></div></div>
+  </div>
+  <div class="foot2"><div class="note2">Nộp xong không sửa được. Hết giờ, hệ thống tự nộp bản đã lưu.</div><span class="btn-or btn-lg">Nộp phần thực hành</span></div>
+  <span class="mv-phase p3">Nhóm 11 · K0</span>
+</section>
+
+<!-- V6-12 kết quả thi -->
+<section class="frame m sd" id="V6-12-ket-qua-thi" data-name="V6-12 Kết quả thi chứng chỉ và dự án tốt nghiệp mobile 390">
+  <div class="hd"><span class="back">{{i:arrow-left:24:2.5}}</span><div class="t">Kết quả thi chứng chỉ<small>Sân khấu Khối · lần 1</small></div></div>
+  <div style="height:16px"></div>
+  <div class="score"><div class="ring"><div>84</div></div><div class="tx"><b>Đạt loại Giỏi</b><span>Đạt từ 70 điểm. Xếp loại Giỏi từ 80 đến 89 điểm.</span></div></div>
+  <div style="height:12px"></div>
+  <div class="sc2"><div><small>Phần A · Lý thuyết</small><b>85</b><span>chiếm 40%</span></div><div><small>Phần B · Thực hành</small><b>83</b><span>chiếm 60%</span></div></div>
+  <div style="height:12px"></div>
+  <div class="path2">
+    <div class="st"><span class="dot">{{i:check:16:3.5}}</span><div><b>Thi chứng chỉ</b><span>Đã đạt 84 điểm.</span></div></div>
+    <div class="st"><span class="dot wt">{{i:hourglass:15:2.6}}</span><div><b>Dự án tốt nghiệp</b><span>Đã nộp. Giáo viên chấm trong 3 ngày làm việc, hạn 13/12.</span></div></div>
+    <div class="st"><span class="dot no">{{i:lock:14:2.6}}</span><div><b>Chứng chỉ</b><span>Cấp khi dự án được duyệt.</span></div></div>
+  </div>
+  <div style="flex:1"></div>
+  <div class="cta" style="padding:12px 16px 22px;display:flex;flex-direction:column;gap:10px"><span class="btn-or btn-blk btn-lg">Xem dự án đã nộp</span><span class="btn-ln btn-blk">Thi lại để lấy điểm cao hơn</span></div>
+  <span class="mv-phase p3">Nhóm 11 · K0</span>
+</section>
+
+<!-- V6-13 chấm dự án tốt nghiệp -->
+<section class="frame adm" id="V6-13-cham-tot-nghiep" data-name="V6-13 Quản trị: chấm dự án tốt nghiệp 1440">
+  <aside class="ad-side"><div class="brand"><div class="fe-mark">FE</div>Future Education</div>
+    <div class="grp">Học tập</div><div class="ad-nav">{{i:home:18}}Tổng quan</div><div class="ad-nav">{{i:users:18}}Học sinh</div><div class="ad-nav">{{i:book:18}}Khóa học</div><div class="ad-nav">{{i:ticket:18}}Mã kích hoạt</div>
+    <div class="grp">Bán hàng</div><div class="ad-nav">{{i:bag:18}}Sản phẩm</div><div class="ad-nav">{{i:list:18}}Đơn mua</div><div class="ad-nav">{{i:wallet:18}}Nhận tiền</div>
+    <div class="grp">Thi và chứng chỉ</div><div class="ad-nav on">{{i:crown:18}}Chấm tốt nghiệp</div><div class="ad-nav">{{i:trophy:18}}Chứng chỉ</div>
+  </aside>
+  <div class="ad-main"><div class="ad-top"><div class="ad-h1" style="font-size:18px">Chấm dự án tốt nghiệp</div><span style="flex:1"></span><span class="chip2 wait">4 bài đang chờ</span></div>
+    <div class="ad-body"><div class="gr">
+      <div class="ad-card queue" style="padding:0;overflow:hidden">
+        <div class="it on"><b>Minh An · Sân khấu Khối</b><small>Nộp 10/12 14:20 · hạn trả 13/12</small><span class="chip2 wait" style="width:max-content">Còn 3 ngày</span></div>
+        <div class="it"><b>Gia Huy · Xưởng App</b><small>Nộp 09/12 19:05 · hạn trả 12/12</small><span class="chip2 wait" style="width:max-content">Còn 2 ngày</span></div>
+        <div class="it"><b>Bảo Ngọc · Sân khấu Bé</b><small>Nộp 08/12 10:40 · hạn trả 11/12</small><span class="chip2 bad" style="width:max-content">Còn 1 ngày</span></div>
+        <div class="it"><b>Quốc Khánh · Sân khấu Khối</b><small>Nộp 08/12 08:12 · hạn trả 11/12</small><span class="chip2 bad" style="width:max-content">Còn 1 ngày</span></div>
+      </div>
+      <div class="view"><div class="vh"><div style="flex:1"><b>Chú mèo hứng sao</b><small>Minh An · Sân khấu Khối · 52 khối lệnh, 4 nhân vật</small></div><span class="chip2 info">Đạt đủ yêu cầu tối thiểu</span></div>
+        <div class="shot" style="height:360px"><img class="bgi" src="{{img:hero-sky.jpg@1000}}" alt=""><img class="sp" src="{{img:mascot-rocket.png@400}}" alt=""><span>Điểm: 12 · 3 mạng</span></div>
+        <div class="vb"><div><b style="color:var(--ink)">Mô tả của bé:</b> "Con làm game mèo hứng sao rơi từ trên cao. Có 3 mạng và điểm cao nhất."</div>
+          <div class="warn" style="background:var(--warn-bg);color:var(--warn-ink)">{{i:alert:18:2.2}}<div>Cấu trúc khối giống 82% với bài của một bé khác trong trung tâm. Hãy xem kỹ trước khi duyệt.</div></div></div></div>
+      <div class="ad-card"><h3>Chấm điểm</h3>
+        <div style="margin-top:8px">
+          <div class="crt"><div class="nm">Ý tưởng<small>Có câu chuyện, có mục tiêu rõ</small></div><div class="sc"><i>1</i><i>2</i><i>3</i><i>4</i><i class="on">5</i></div></div>
+          <div class="crt"><div class="nm">Kỹ thuật<small>Dùng biến, điều kiện, vòng lặp</small></div><div class="sc"><i>1</i><i>2</i><i>3</i><i class="on">4</i><i>5</i></div></div>
+          <div class="crt"><div class="nm">Sáng tạo<small>Có điểm riêng của bé</small></div><div class="sc"><i>1</i><i>2</i><i>3</i><i class="on">4</i><i>5</i></div></div>
+          <div class="crt"><div class="nm">Trình bày<small>Chạy mượt, dễ chơi, có hướng dẫn</small></div><div class="sc"><i>1</i><i>2</i><i class="on">3</i><i>4</i><i>5</i></div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 14px;font:700 15px Inter">Tổng điểm<span style="font:800 24px Inter">16 trên 20</span></div>
+        <span class="ad-label">Nhận xét gửi cho bé và phụ huynh</span><div class="ta">Ý tưởng rất hay và bé dùng biến điểm đúng cách. Lần sau thử thêm âm thanh khi hứng được sao nhé.</div>
+        <div style="display:flex;gap:10px;margin-top:16px"><span class="ad-btn accent" style="flex:1;justify-content:center">Duyệt, cấp chứng chỉ</span><span class="ad-btn line" style="flex:1;justify-content:center">Yêu cầu sửa</span></div>
+      </div>
+    </div></div>
+  </div>
+  <span class="mv-phase p3">Nhóm 11 · K0</span>
+</section>
+
+<!-- V6-14 chứng chỉ PDF -->
+<section class="frame cert" id="V6-14-chung-chi-pdf" data-name="V6-14 Mẫu chứng chỉ PDF A4 ngang 1123x794">
+  <div class="bd"></div><div class="bd2"></div>
+  <div class="band"><div class="l"><div class="fe-mark">FE</div><div><b>Future Education</b><small>Chạy trên Moov App · app.moovpark.com</small></div></div><img src="{{LOGO}}" alt=""></div>
+  <div class="ct">
+    <h1>CHỨNG CHỈ HOÀN THÀNH<small>Certificate of Completion</small></h1>
+    <div class="lbl">Chứng nhận học sinh · This certifies that</div>
+    <div class="who">Nguyễn Minh An</div>
+    <div class="lbl" style="margin-top:14px">đã hoàn thành khóa học · has successfully completed</div>
+    <div class="course">Sân khấu Khối<small>Block Stage · Game Design &amp; Animation</small></div>
+    <div class="gr2"><span>Xếp loại · Grade:</span><b>Giỏi · Merit</b><span>·</span><span>Điểm · Score:</span><b>84 / 100</b></div>
+  </div>
+  <div class="meta">
+    <div class="sig"><div class="ln"></div><b>Giám đốc trung tâm</b><small>Director · 15/12/2026</small></div>
+    <div class="qrb"><div class="q2">{{i:qr:84:1.4}}</div><div class="tx"><b>MP-SK-7K3Q-9XWD</b>Quét mã hoặc mở <u>app.moovpark.com/verify</u> để kiểm tra chứng chỉ này.<br>Scan or visit the address to verify.</div></div>
+    <div class="sig"><div class="ln"></div><b>Moov App</b><small>Nền tảng học tập · Learning platform</small></div>
+  </div>
+</section>
+
+<!-- V6-15 trang xác thực công khai -->
+<section class="frame vf" id="V6-15-xac-thuc" data-name="V6-15 Trang xác thực chứng chỉ 1440">
+  <div class="top"><img src="{{LOGO}}" alt="Moov App"><div class="grow"></div><span class="link">Tiếng Việt</span><span class="link">English</span></div>
+  <div class="wrap">
+    <div>
+      <div class="ok"><span class="bg">{{i:check:40:3.2}}</span><div><h1>Chứng chỉ hợp lệ</h1><span>Chứng chỉ này do Future Education cấp trên nền tảng Moov App.</span></div></div>
+      <div class="card">
+        <div class="r"><span>Học viên</span><b>Nguyễn Minh An</b></div>
+        <div class="r"><span>Khóa học</span><b>Sân khấu Khối<small>Block Stage · Game Design &amp; Animation</small></b></div>
+        <div class="r"><span>Xếp loại</span><b>Giỏi · Merit<small>84 trên 100 điểm</small></b></div>
+        <div class="r"><span>Ngày cấp</span><b>15/12/2026</b></div>
+        <div class="r"><span>Mã chứng chỉ</span><b>MP-SK-7K3Q-9XWD</b></div>
+        <div class="r"><span>Đơn vị cấp</span><b>Future Education</b></div>
+      </div>
+      <div class="priv">{{i:shield:20:2.2}}<div>Trang này chỉ hiện những thông tin phụ huynh đồng ý công khai. Không có tuổi, trường, ảnh hay liên hệ của bé.</div></div>
+      <div class="find"><div class="f">Nhập mã chứng chỉ khác</div><span class="btn-nv">Kiểm tra</span></div>
+    </div>
+    <div class="pj"><div class="im shot"><img class="bgi" src="{{img:hero-sky.jpg@900}}" alt=""><img class="sp" src="{{img:mascot-rocket.png@400}}" alt=""><span style="left:18px;top:18px">Điểm: 12 · 3 mạng</span><span class="btn-or play" style="left:auto;top:auto;padding:0 22px;border-radius:12px;font:800 16px/48px Lexend;height:48px;position:absolute;right:18px;bottom:18px">{{i:play:18:2.6}} Chơi thử</span></div>
+      <div class="bd3"><h2>Dự án tốt nghiệp: Chú mèo hứng sao</h2><p>Trò chơi mèo hứng sao rơi từ trên cao, có 3 mạng và điểm cao nhất. Bé làm trong khóa Sân khấu Khối.</p></div></div>
+  </div>
+  <span class="mv-phase p3">Nhóm 11 · K0</span>
+</section>
+
+<!-- V6-16 xác thực: hợp lệ mobile -->
+<section class="frame mv" id="V6-16-xac-thuc-mobile" data-name="V6-16 Xác thực hợp lệ mobile 390">
+  <div class="top"><img src="{{LOGO}}" alt="Moov App"></div>
+  <div class="bd4">
+    <div class="okb">{{i:check:40:3.2}}</div>
+    <h1>Chứng chỉ hợp lệ</h1>
+    <div class="lead">Do Future Education cấp trên nền tảng Moov App.</div>
+    <div class="info">
+      <div class="r"><span>Học viên</span><b>Nguyễn Minh An</b></div>
+      <div class="r"><span>Khóa học</span><b>Sân khấu Khối</b></div>
+      <div class="r"><span>Xếp loại</span><b>Giỏi · 84 điểm</b></div>
+      <div class="r"><span>Ngày cấp</span><b>15/12/2026</b></div>
+      <div class="r"><span>Mã</span><b>MP-SK-7K3Q-9XWD</b></div>
+    </div>
+    <span class="btn-nv btn-blk">{{i:play:18:2.6}} Chơi thử dự án tốt nghiệp</span>
+  </div>
+  <span class="mv-phase p3">Nhóm 11 · K0</span>
+</section>
+
+<!-- V6-16b xác thực: đã thu hồi mobile -->
+<section class="frame mv" id="V6-16b-xac-thuc-thu-hoi" data-name="V6-16b Chứng chỉ đã thu hồi mobile 390">
+  <div class="top"><img src="{{LOGO}}" alt="Moov App"></div>
+  <div class="bd4">
+    <div class="okb bad">{{i:alert:38:2.6}}</div>
+    <h1>Chứng chỉ đã bị thu hồi</h1>
+    <div class="lead">Chứng chỉ mã MP-SK-7K3Q-9XWD không còn hiệu lực kể từ 20/12/2026. Hãy liên hệ đơn vị cấp để biết thêm.</div>
+    <div class="info">
+      <div class="r"><span>Đơn vị cấp</span><b>Future Education</b></div>
+      <div class="r"><span>Khóa học</span><b>Sân khấu Khối</b></div>
+    </div>
+    <div class="lead" style="font-size:14px;color:var(--muted)">Mã không có trong hệ thống cũng hiện một trang tương tự, để không ai dò được mã nào là thật.</div>
+    <span class="btn-ln btn-blk">Nhập mã khác</span>
+  </div>
+  <span class="mv-phase p3">Nhóm 11 · K0</span>
+</section>
+
+<!-- V6-17 email Parent Pulse -->
+<section class="frame mail" id="V6-17-email-parent-pulse" data-name="V6-17 Email báo cáo phụ huynh sau chặng 640">
+  <div class="box2">
+    <div class="mh"><div class="fe-mark">FE</div><div class="fe-name">Future Education</div></div>
+    <div class="hero2"><img src="{{img:mascot-celebrate.png@300}}" alt=""><div><h1>Minh An vừa xong Chặng 2!</h1><p>Chào phụ huynh, đây là tóm tắt tuần học vừa rồi của Minh An trong khóa Sân khấu Khối.</p></div></div>
+    <div class="cn">
+      <div class="stats"><div><small>Bài đã xong</small><b>10 / 20</b></div><div><small>Thử thách chặng</small><b>9 / 10</b></div><div><small>Thời gian học</small><b>3 giờ 20</b></div></div>
+      <h3>Khối lệnh bé đã dùng nhiều</h3>
+      <div class="chips2"><span>Tọa độ x, y</span><span>Hiệu ứng hình ảnh</span><span>Nhạc điện tử</span><span>Sự kiện phím</span></div>
+      <h3>Dự án nổi bật của bé</h3>
+      <div class="pj2"><div class="shot" style="height:170px"><img class="bgi" src="{{img:hero-sky.jpg@800}}" alt=""><img class="sp" src="{{img:mascot-rocket.png@300}}" alt=""></div><div><b>Mê cung thoát hiểm</b>Nhân vật tự tìm đường ra khỏi mê cung và đổi màu khi chạm tường.</div></div>
+      <span class="btnm">Chạy thử sản phẩm của bé</span>
+      <div style="text-align:center;font:500 12px Inter;color:var(--muted)">Link chỉ để xem và chơi, hết hạn sau 30 ngày.</div>
+      <div class="next"><b>Tiếp theo:</b> thi thử 1 (giữa khóa) mở ngay bây giờ. Đề giống hệt đề thi chứng chỉ, bé có thể làm nhiều lần.</div>
+    </div>
+    <div class="ft">Bạn nhận email này vì đã đăng ký nhận báo cáo học tập của Minh An tại Future Education. Chạy trên Moov App.<br>Hủy nhận báo cáo · Chính sách bảo mật</div>
+  </div>
+  <span class="mv-phase p3">Nhóm 11 · K0</span>
+</section>
+
+</body></html>

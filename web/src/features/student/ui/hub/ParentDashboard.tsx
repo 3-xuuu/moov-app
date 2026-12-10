@@ -11,6 +11,9 @@ import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
 import { DevicesPanel } from '../DevicesPanel';
 import { ParentAi } from './ParentAi';
+import { ParentCertificates } from './ParentCertificates';
+import { ParentContact } from './ParentContact';
+import { ParentUpgrade } from './ParentUpgrade';
 import { useLock, useLockedWatcher, useParentOverview, useParentSettings, useSaveSettings, OVERVIEW_DAYS, type FamilySettings, type OverviewDays, type ParentCourse, type ParentOverview } from './parent';
 import { BTN_NAVY, BTN_ORANGE, CARD, FOCUS, H2 } from './styles';
 
@@ -61,6 +64,9 @@ export function ParentDashboard({ emailHint }: { emailHint?: string }) {
       {overview.isError && !locked ? <Notice tone="error">{errorText(overview.error)}</Notice> : null}
       {overview.isPending ? <OverviewSkeleton /> : overview.data ? <OverviewBody data={overview.data} days={days} /> : null}
       <PushCard />
+      <ParentUpgrade emailHint={emailHint} />
+      <ParentCertificates />
+      <ParentContact />
       <ParentAi />
       <Settings />
       <DevicesPanel />
@@ -337,6 +343,7 @@ function SettingsForm({ saved }: { saved: FamilySettings }) {
   const [hidden, setHidden] = useState(saved.leaderboardHidden ?? false);
   const [ai, setAi] = useState(saved.aiEnabled ?? true);
   const [report, setReport] = useState(saved.weeklyReport ?? false);
+  const [sensors, setSensors] = useState(saved.sensorsEnabled ?? false);
 
   // Sửa thêm sau khi lưu thì "Đã lưu" không còn đúng.
   const edit = <T,>(setter: (value: T) => void) => (value: T) => {
@@ -359,7 +366,7 @@ function SettingsForm({ saved }: { saved: FamilySettings }) {
       aria-labelledby="settings-title"
       onSubmit={(event) => {
         event.preventDefault();
-        save.mutate({ dailyLimitMinutes: limit ? Number(limit) : null, curfewFrom: curfew || null, leaderboardHidden: hidden, aiEnabled: ai, weeklyReport: report });
+        save.mutate({ dailyLimitMinutes: limit ? Number(limit) : null, curfewFrom: curfew || null, leaderboardHidden: hidden, aiEnabled: ai, weeklyReport: report, sensorsEnabled: sensors });
       }}
       className={`grid gap-4 p-5 ${CARD}`}
     >
@@ -396,6 +403,7 @@ function SettingsForm({ saved }: { saved: FamilySettings }) {
         {toggle(ai, edit(setAi), t('ai'), t('aiHint'))}
         {toggle(hidden, edit(setHidden), t('hidden'), t('hiddenHint'))}
         {toggle(report, edit(setReport), t('report'), t('reportHint', { email: saved.emailHint ?? '' }))}
+        {toggle(sensors, edit(setSensors), t('sensors'), t('sensorsHint'))}
       </div>
       {save.isError && !saveLocked ? (
         <p role="alert" className="text-sm text-site-red-ink">

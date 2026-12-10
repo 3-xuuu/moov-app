@@ -44,7 +44,7 @@ class ActivationService {
     record Context(String termsVersion, boolean termsAccepted) {
     }
 
-    private record Consumed(UUID codeId, UUID courseId, int months, String validityFrom, Instant batchExpiresAt) {
+    private record Consumed(UUID codeId, UUID batchId, UUID courseId, int months, String validityFrom, Instant batchExpiresAt, boolean aiBuddy, Integer aiBuddyCap) {
     }
 
     private final JdbcClient jdbc;
@@ -148,24 +148,29 @@ class ActivationService {
                           FROM code_batches b
                          WHERE c.code = :code AND c.center_id = :center AND c.status = 'AVAILABLE' AND b.id = c.batch_id
                            AND (b.expires_at IS NULL OR b.expires_at > now())
-                        RETURNING c.id, b.course_id, b.duration_months, b.validity_from, b.expires_at""")
+                        RETURNING c.id, c.batch_id, b.course_id, b.duration_months, b.validity_from, b.expires_at, b.ai_buddy_included, b.ai_buddy_daily_cap""")
                 .param("student", studentId).param("code", code).param("center", center.id())
-                .query((rs, i) -> new Consumed(rs.getObject("id", UUID.class), rs.getObject("course_id", UUID.class),
-                        rs.getInt("duration_months"), rs.getString("validity_from"), instant(rs.getObject("expires_at", OffsetDateTime.class))))
+                .query((rs, i) -> new Consumed(rs.getObject("id", UUID.class), rs.getObject("batch_id", UUID.class), rs.getObject("course_id", UUID.class),
+                        rs.getInt("duration_months"), rs.getString("validity_from"), instant(rs.getObject("expires_at", OffsetDateTime.class)),
+                        rs.getBoolean("ai_buddy_included"), (Integer) rs.getObject("ai_buddy_daily_cap")))
                 .optional()
                 .orElseThrow(() -> whyNotUsable(center.id(), code));
 
         // Khoá đã bị Moov admin gỡ vì khiếu nại (B10): không cấp quyền học cho một khoá không còn phát được. Câu UPDATE
         // vừa chiếm mã nằm trong transaction này, nên lỗi làm mã trở lại AVAILABLE. Dùng isLive, không dùng findUsable:
         // trung tâm tự gỡ khoá khỏi app thì mã đã bán vẫn phải kích hoạt được.
-        if (!catalog.isLive(consumed.courseId())) {
+        // Lô nhiều khoá (Combo, Nhóm 11): mã cấp quyền học cho cả các khoá phụ; khoá nào bị gỡ thì cả mã không dùng được (mã trở lại AVAILABLE).
+        List<UUID> extraCourses = jdbc.sql("SELECT course_id FROM code_batch_extra_courses WHERE batch_id = :batch ORDER BY course_id")
+                .param("batch", consumed.batchId()).query(UUID.class).list();
+        if (!catalog.isLive(consumed.courseId()) || !extraCourses.stream().allMatch(catalog::isLive)) {
             throw new ApiException(HttpStatus.CONFLICT, "COURSE_NOT_AVAILABLE",
                     "Khoá học này đã tạm ngừng phát hành. Hãy liên hệ trung tâm.");
         }
 
         // Đã có khoá này và còn hạn: không dùng mã ngay, hỏi xác nhận trước (mã chưa bị dùng). Khoá đã hết hạn thì kích hoạt lại luôn, không cần hỏi.
         // Lỗi ném ở đây làm cả transaction rollback, nên mã trở lại AVAILABLE và chưa ghi gì.
-        if (!confirmRenew) {
+        // Mã nhiều khoá (Combo) luôn cộng dồn hạn, không hỏi: người mua đã nâng cấp hay mua thêm có chủ đích.
+        if (!confirmRenew && extraCourses.isEmpty()) {
             Instant current = jdbc.sql("SELECT access_end FROM enrollments WHERE student_id = :student AND center_id = :center AND course_id = :course AND access_end > now()")
                     .param("student", studentId).param("center", center.id()).param("course", consumed.courseId())
                     .query((rs, i) -> instant(rs.getObject("access_end", OffsetDateTime.class))).optional().orElse(null);
@@ -181,33 +186,51 @@ class ActivationService {
         // Gia hạn bằng mã mới cùng khoá: cộng vào access_end hiện tại, giữ nguyên dòng (và tiến độ gắn với nó). Lô "tính từ
         // lúc kích hoạt" cộng số tháng vào max(now, access_end); lô "tính từ ngày cấp" có hạn cố định của lô.
         boolean fromActivation = "ACTIVATION".equals(consumed.validityFrom());
-        record Granted(Instant start, Instant end, boolean inserted) {
+        Granted granted = grant(studentId, center.id(), consumed.courseId(), fromActivation, consumed.months(), consumed.batchExpiresAt(), consumed.aiBuddy(), consumed.aiBuddyCap());
+        for (UUID extra : extraCourses) {
+            grant(studentId, center.id(), extra, fromActivation, consumed.months(), consumed.batchExpiresAt(), consumed.aiBuddy(), consumed.aiBuddyCap());
         }
-        Granted granted = jdbc.sql("""
-                        INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end)
-                        VALUES (:student, :center, :course, now(),
-                                CASE WHEN :fromActivation THEN now() + make_interval(months => :months) ELSE CAST(:fixedEnd AS timestamptz) END)
-                        ON CONFLICT (student_id, center_id, course_id) DO UPDATE SET
-                            access_end = CASE WHEN :fromActivation
-                                              THEN GREATEST(now(), enrollments.access_end) + make_interval(months => :months)
-                                              ELSE GREATEST(enrollments.access_end, EXCLUDED.access_end) END,
-                            updated_at = now()
-                        RETURNING access_start, access_end, (xmax = 0) AS inserted""")
-                .param("student", studentId).param("center", center.id()).param("course", consumed.courseId())
-                .param("fromActivation", fromActivation).param("months", consumed.months())
-                .param("fixedEnd", consumed.batchExpiresAt() == null ? null : OffsetDateTime.ofInstant(consumed.batchExpiresAt(), java.time.ZoneOffset.UTC))
-                .query((rs, i) -> new Granted(instant(rs.getObject("access_start", OffsetDateTime.class)),
-                        instant(rs.getObject("access_end", OffsetDateTime.class)), rs.getBoolean("inserted")))
-                .single();
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("courseId", consumed.courseId());
         payload.put("accessEnd", granted.end());
         payload.put("renewed", !granted.inserted());
+        if (!extraCourses.isEmpty()) {
+            payload.put("extraCourses", extraCourses);
+        }
         audit.record(AuditLog.ACTOR_STUDENT, studentId, center.id(), "code.activate", "activation_code", consumed.codeId().toString(), payload);
 
         String title = catalog.titles(List.of(consumed.courseId())).get(consumed.courseId());
         return new Activated(consumed.courseId(), title, center.name(), granted.start(), granted.end(), !granted.inserted());
+    }
+
+    private record Granted(Instant start, Instant end, boolean inserted) {
+    }
+
+    /**
+     * Cấp hoặc gia hạn quyền học một khoá. Gia hạn bằng mã mới cùng khoá: cộng vào access_end hiện tại, giữ nguyên dòng (và tiến độ
+     * gắn với nó). Lô "tính từ lúc kích hoạt" cộng số tháng vào max(now, access_end); lô "tính từ ngày cấp" có hạn cố định của lô.
+     */
+    private Granted grant(UUID studentId, UUID centerId, UUID courseId, boolean fromActivation, int months, Instant batchExpiresAt, boolean aiBuddy, Integer aiBuddyCap) {
+        return jdbc.sql("""
+                        INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end, ai_buddy_included, ai_buddy_daily_cap)
+                        VALUES (:student, :center, :course, now(),
+                                CASE WHEN :fromActivation THEN now() + make_interval(months => :months) ELSE CAST(:fixedEnd AS timestamptz) END, :buddy, :buddyCap)
+                        ON CONFLICT (student_id, center_id, course_id) DO UPDATE SET
+                            access_end = CASE WHEN :fromActivation
+                                              THEN GREATEST(now(), enrollments.access_end) + make_interval(months => :months)
+                                              ELSE GREATEST(enrollments.access_end, EXCLUDED.access_end) END,
+                            ai_buddy_included = enrollments.ai_buddy_included OR EXCLUDED.ai_buddy_included,
+                            ai_buddy_daily_cap = GREATEST(enrollments.ai_buddy_daily_cap, EXCLUDED.ai_buddy_daily_cap),
+                            updated_at = now()
+                        RETURNING access_start, access_end, (xmax = 0) AS inserted""")
+                .param("student", studentId).param("center", centerId).param("course", courseId)
+                .param("fromActivation", fromActivation).param("months", months)
+                .param("buddy", aiBuddy).param("buddyCap", aiBuddy ? aiBuddyCap : null)
+                .param("fixedEnd", batchExpiresAt == null ? null : OffsetDateTime.ofInstant(batchExpiresAt, java.time.ZoneOffset.UTC))
+                .query((rs, i) -> new Granted(instant(rs.getObject("access_start", OffsetDateTime.class)),
+                        instant(rs.getObject("access_end", OffsetDateTime.class)), rs.getBoolean("inserted")))
+                .single();
     }
 
     /** Khoá học của học sinh ở trung tâm đang mở, còn hạn trước. */

@@ -5,6 +5,7 @@ import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.tenant.CurrentTenant;
 import com.moovpark.moovapp.student.CurrentStudent;
+import com.moovpark.moovapp.student.ParentSettings;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -42,12 +43,23 @@ class WorkshopController {
     private final CurrentStudent student;
     private final CurrentTenant tenant;
     private final CenterLookup centers;
+    private final ParentSettings parentSettings;
 
-    WorkshopController(WorkshopService service, CurrentStudent student, CurrentTenant tenant, CenterLookup centers) {
+    WorkshopController(WorkshopService service, CurrentStudent student, CurrentTenant tenant, CenterLookup centers, ParentSettings parentSettings) {
+        this.parentSettings = parentSettings;
         this.service = service;
         this.student = student;
         this.tenant = tenant;
         this.centers = centers;
+    }
+
+    record SensorStatus(boolean enabled) {
+    }
+
+    /** Phụ huynh đã bật cảm biến cho em chưa (K9a). Chỉ là công tắc đồng ý: dữ liệu cảm biến chạy ở máy em, không gửi về server. */
+    @GetMapping("/workshop/sensors")
+    SensorStatus sensors() {
+        return new SensorStatus(parentSettings.sensorsEnabled(student.requireId()));
     }
 
     @GetMapping("/courses/{courseId}/activities/{activityId}/project")

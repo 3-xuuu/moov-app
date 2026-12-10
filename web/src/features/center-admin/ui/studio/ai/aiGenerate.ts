@@ -28,8 +28,14 @@ export type AiJob = {
 export const AI_TYPES = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT', 'NUMERIC', 'PASSAGE', 'DIALOGUE', 'WRITING', 'CODE_GRID', 'CODE_TEXT', 'APP_BUILDER'] as const;
 export type AiType = (typeof AI_TYPES)[number];
 
-/** Dạng ai-service dịch được (api `StudioJobService.TRANSLATE_TYPES`, đổi một nơi thì đổi cả hai). Dạng khác (lập trình, Xưởng App) chưa có bản dịch: học sinh thấy chữ gốc. */
-export const TRANSLATE_TYPES: readonly string[] = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT', 'PASSAGE', 'DIALOGUE', 'NUMERIC', 'WRITING', 'SPEAKING'];
+/** Loại bài dự án: AI chỉ dịch hướng dẫn (api `ProjectTexts.TYPES`). */
+export const PROJECT_TYPES: readonly string[] = ['BLOCK_STAGE', 'BLOCK_JR', 'APP_BUILDER'];
+
+/**
+ * Dạng ai-service dịch được (api `StudioJobService.TRANSLATE_TYPES`, đổi một nơi thì đổi cả hai). Ba loại dự án (K9b) chỉ dịch HƯỚNG DẪN (đề bài và lời giải thích; dự án mẫu, tiêu chí giữ nguyên).
+ * Dạng khác (Robot, code chữ) chưa có bản dịch: học sinh thấy chữ gốc.
+ */
+export const TRANSLATE_TYPES: readonly string[] = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT', 'PASSAGE', 'DIALOGUE', 'NUMERIC', 'WRITING', 'SPEAKING', 'BLOCK_STAGE', 'BLOCK_JR', 'APP_BUILDER'];
 
 /** Dạng chỉ có ở bài học đề thi (EXAM) và dạng chỉ có ở bài học thường (STANDARD): khớp `StudioJobService.allowedFor`. */
 const EXAM_ONLY: readonly AiType[] = ['WRITING'];

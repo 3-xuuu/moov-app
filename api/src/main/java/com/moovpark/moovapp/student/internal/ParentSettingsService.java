@@ -19,7 +19,7 @@ import java.util.UUID;
 class ParentSettingsService implements ParentSettings {
 
     private static final DateTimeFormatter HH_MM = DateTimeFormatter.ofPattern("HH:mm");
-    private static final ParentSettingsView DEFAULTS = new ParentSettingsView(null, null, true, false);
+    private static final ParentSettingsView DEFAULTS = new ParentSettingsView(null, null, true, false, false);
 
     private final JdbcClient jdbc;
     private final PlatformSettings platform;
@@ -32,11 +32,11 @@ class ParentSettingsService implements ParentSettings {
     @Override
     @Transactional(readOnly = true)
     public ParentSettingsView get(UUID studentId) {
-        return jdbc.sql("SELECT daily_limit_minutes, curfew_from, ai_enabled, weekly_report FROM student_parent_settings WHERE student_id = :id")
+        return jdbc.sql("SELECT daily_limit_minutes, curfew_from, ai_enabled, weekly_report, sensors_enabled FROM student_parent_settings WHERE student_id = :id")
                 .param("id", studentId)
                 .query((rs, i) -> new ParentSettingsView((Integer) rs.getObject("daily_limit_minutes"),
                         rs.getObject("curfew_from", LocalTime.class) == null ? null : HH_MM.format(rs.getObject("curfew_from", LocalTime.class)),
-                        rs.getBoolean("ai_enabled"), rs.getBoolean("weekly_report")))
+                        rs.getBoolean("ai_enabled"), rs.getBoolean("weekly_report"), rs.getBoolean("sensors_enabled")))
                 .optional().orElse(DEFAULTS);
     }
 
@@ -53,11 +53,13 @@ class ParentSettingsService implements ParentSettings {
             throw new ApiException(HttpStatus.BAD_REQUEST, "SETTINGS_INVALID", "Giờ ngừng học trùng giờ bắt đầu học buổi sáng, hãy chọn giờ khác.");
         }
         jdbc.sql("""
-                        INSERT INTO student_parent_settings (student_id, daily_limit_minutes, curfew_from, ai_enabled, weekly_report)
-                        VALUES (:id, :limit, :curfew, :ai, :report)
+                        INSERT INTO student_parent_settings (student_id, daily_limit_minutes, curfew_from, ai_enabled, weekly_report, sensors_enabled)
+                        VALUES (:id, :limit, :curfew, :ai, :report, :sensors)
                         ON CONFLICT (student_id) DO UPDATE SET daily_limit_minutes = EXCLUDED.daily_limit_minutes, curfew_from = EXCLUDED.curfew_from,
-                                                               ai_enabled = EXCLUDED.ai_enabled, weekly_report = EXCLUDED.weekly_report, updated_at = now()""")
-                .param("id", studentId).param("limit", limit).param("curfew", curfew).param("ai", settings.aiEnabled()).param("report", settings.weeklyReport()).update();
+                                                               ai_enabled = EXCLUDED.ai_enabled, weekly_report = EXCLUDED.weekly_report,
+                                                               sensors_enabled = EXCLUDED.sensors_enabled, updated_at = now()""")
+                .param("id", studentId).param("limit", limit).param("curfew", curfew).param("ai", settings.aiEnabled()).param("report", settings.weeklyReport())
+                .param("sensors", settings.sensorsEnabled()).update();
         return get(studentId);
     }
 
@@ -68,6 +70,12 @@ class ParentSettingsService implements ParentSettings {
                 .param("id", studentId)
                 .query((rs, i) -> new StudyRules((Integer) rs.getObject("daily_limit_minutes"), rs.getObject("curfew_from", LocalTime.class), rs.getBoolean("ai_enabled")))
                 .optional().orElse(new StudyRules(null, null, true));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean sensorsEnabled(UUID studentId) {
+        return jdbc.sql("SELECT sensors_enabled FROM student_parent_settings WHERE student_id = :id").param("id", studentId).query(Boolean.class).optional().orElse(false);
     }
 
     @Override

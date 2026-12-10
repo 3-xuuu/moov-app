@@ -71,7 +71,19 @@ public final class TestDb {
         jdbc.update("DELETE FROM otp_challenges");
         jdbc.update("UPDATE students SET active_device_id = NULL");
         jdbc.update("DELETE FROM devices");
+        jdbc.update("DELETE FROM certificates");
+        jdbc.update("DELETE FROM capstone_submissions");
+        jdbc.update("DELETE FROM topup_orders WHERE course_order_id IS NOT NULL");
+        jdbc.update("DELETE FROM bank_feed_events");
+        jdbc.update("DELETE FROM center_bank_feeds");
+        jdbc.update("DELETE FROM center_gateway_payments");
+        jdbc.update("DELETE FROM course_orders");
         jdbc.update("DELETE FROM students");
+        // Cửa hàng khoá (V95): đơn trỏ tới sản phẩm, lô và mã; lô nhiều khoá trỏ tới lô.
+        jdbc.update("DELETE FROM center_payment_accounts");
+        jdbc.update("DELETE FROM course_product_items");
+        jdbc.update("DELETE FROM course_products");
+        jdbc.update("DELETE FROM code_batch_extra_courses");
         jdbc.update("DELETE FROM activation_codes");
         jdbc.update("DELETE FROM code_batches");
         // Bảng con trước bảng cha: activity_media trỏ tới activities và media_assets.

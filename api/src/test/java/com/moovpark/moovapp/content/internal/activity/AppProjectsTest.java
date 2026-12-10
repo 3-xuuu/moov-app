@@ -169,6 +169,54 @@ class AppProjectsTest {
         assertInvalid("{\"components\":[{\"id\":\"R1\",\"type\":\"VerticalArrangement\"},{\"id\":\"DB1\",\"type\":\"TinyDB\",\"parent\":\"R1\"}]}", "[]", "thành phần ẩn");
     }
 
+    private static final String SENSOR_DESIGN = "{\"components\":[{\"id\":\"Label1\",\"type\":\"Label\"},{\"id\":\"Accel1\",\"type\":\"AccelerometerSensor\"},"
+            + "{\"id\":\"Orient1\",\"type\":\"OrientationSensor\"},{\"id\":\"Steps1\",\"type\":\"Pedometer\"},{\"id\":\"Gps1\",\"type\":\"LocationSensor\"},"
+            + "{\"id\":\"Scan1\",\"type\":\"BarcodeScanner\"},{\"id\":\"Voice1\",\"type\":\"SpeechRecognizer\"}]}";
+
+    private static String show(String component, String prop) {
+        return "{\"type\":\"set_prop\",\"component\":\"Label1\",\"prop\":\"Text\",\"value\":{\"type\":\"get_prop\",\"component\":\"" + component + "\",\"prop\":\"" + prop + "\"}}";
+    }
+
+    @Test
+    void sensorsAreHiddenReadOnlyAtRuntimeAndListedAsSensors() throws Exception {
+        String blocks = "[" + event("Accel1", "AccelerationChanged", show("Accel1", "XAccel")) + "," + event("Orient1", "OrientationChanged", show("Orient1", "Pitch")) + ","
+                + event("Gps1", "LocationChanged", show("Gps1", "Latitude")) + "," + event("Scan1", "AfterScan", show("Scan1", "Result")) + ","
+                + event("Voice1", "AfterGettingText", show("Voice1", "Result")) + ","
+                + event("Screen1", "Initialize", "{\"type\":\"call\",\"component\":\"Steps1\",\"method\":\"Start\"},{\"type\":\"call\",\"component\":\"Scan1\",\"method\":\"DoScan\"},"
+                + "{\"type\":\"call\",\"component\":\"Voice1\",\"method\":\"GetText\"}," + show("Steps1", "SimpleSteps")) + "]";
+        AppProjects.Checked project = check(SENSOR_DESIGN, blocks);
+        assertThat(project.componentTypes()).containsAll(AppProjects.SENSORS);
+        assertThat(project.events()).contains("AccelerometerSensor.AccelerationChanged", "BarcodeScanner.AfterScan", "SpeechRecognizer.AfterGettingText");
+        // Giá trị cảm biến chỉ đọc: không đặt được, không lưu trong thiết kế (chữ quét hay nói ra có thể là tên, số điện thoại); cảm biến là thành phần ẩn, chỉ ở gốc.
+        assertInvalid(SENSOR_DESIGN, "[" + event("Screen1", "Initialize", "{\"type\":\"set_prop\",\"component\":\"Scan1\",\"prop\":\"Result\",\"value\":" + TXT + "}") + "]", "không đặt được");
+        assertInvalid("{\"components\":[{\"id\":\"Scan1\",\"type\":\"BarcodeScanner\",\"props\":{\"Result\":\"gọi 0901234567\"}}]}", "[]", "chỉ có khi chạy");
+        assertInvalid("{\"components\":[{\"id\":\"R1\",\"type\":\"VerticalArrangement\"},{\"id\":\"G1\",\"type\":\"LocationSensor\",\"parent\":\"R1\"}]}", "[]", "thành phần ẩn");
+        // Phương thức đúng số đối số; sự kiện không có thì từ chối.
+        assertInvalid(SENSOR_DESIGN, "[" + event("Screen1", "Initialize", "{\"type\":\"call\",\"component\":\"Scan1\",\"method\":\"DoScan\",\"args\":[" + TXT + "]}") + "]", "");
+        assertInvalid(SENSOR_DESIGN, "[" + event("Steps1", "Tick", show("Steps1", "SimpleSteps")) + "]", "");
+    }
+
+    private static final String TRANSLATOR_DESIGN = "{\"components\":[{\"id\":\"Label1\",\"type\":\"Label\"},{\"id\":\"Tr1\",\"type\":\"Translator\"}]}";
+
+    @Test
+    void theTranslatorIsAHiddenRuntimeOnlyComponentWithTwoArgumentsAndIsNotASensor() throws Exception {
+        String blocks = "[" + event("Screen1", "Initialize", "{\"type\":\"call\",\"component\":\"Tr1\",\"method\":\"Translate\",\"args\":[" + TXT + ",{\"type\":\"text\",\"value\":\"en\"}]}") + ","
+                + event("Tr1", "AfterTranslate", show("Tr1", "Result")) + "]";
+        AppProjects.Checked project = check(TRANSLATOR_DESIGN, blocks);
+        assertThat(project.componentTypes()).contains("Translator");
+        assertThat(project.events()).contains("Translator.AfterTranslate");
+        // Không cần phụ huynh bật cảm biến: nó không chạm cảm biến nào (phụ huynh cho dùng AI thì api kiểm mỗi lượt).
+        assertThat(AppProjects.SENSORS).doesNotContain("Translator");
+        // Kết quả chỉ có khi chạy: không đặt được, không lưu trong thiết kế (chữ dịch có thể mang liên hệ).
+        assertInvalid(TRANSLATOR_DESIGN, "[" + event("Screen1", "Initialize", "{\"type\":\"set_prop\",\"component\":\"Tr1\",\"prop\":\"Result\",\"value\":" + TXT + "}") + "]", "không đặt được");
+        assertInvalid("{\"components\":[{\"id\":\"Tr1\",\"type\":\"Translator\",\"props\":{\"Result\":\"gọi 0901234567\"}}]}", "[]", "chỉ có khi chạy");
+        assertInvalid("{\"components\":[{\"id\":\"R1\",\"type\":\"VerticalArrangement\"},{\"id\":\"Tr1\",\"type\":\"Translator\",\"parent\":\"R1\"}]}", "[]", "thành phần ẩn");
+        // Đúng hai đối số; không có sự kiện nào khác.
+        assertInvalid(TRANSLATOR_DESIGN, "[" + event("Screen1", "Initialize", "{\"type\":\"call\",\"component\":\"Tr1\",\"method\":\"Translate\",\"args\":[" + TXT + "]}") + "]", "");
+        assertInvalid(TRANSLATOR_DESIGN, "[" + event("Tr1", "Tick", show("Tr1", "Result")) + "]", "");
+        assertInvalid(TRANSLATOR_DESIGN, "[" + event("Screen1", "Initialize", "{\"type\":\"call\",\"component\":\"Tr1\",\"method\":\"Speak\",\"args\":[" + TXT + "]}") + "]", "");
+    }
+
     private static final String GAME_DESIGN = "{\"components\":[{\"id\":\"Label1\",\"type\":\"Label\"},{\"id\":\"Canvas1\",\"type\":\"Canvas\",\"props\":{\"Width\":280,\"Height\":300,\"BackgroundColor\":\"#ffffff\"}},"
             + "{\"id\":\"Ball1\",\"type\":\"Ball\",\"parent\":\"Canvas1\",\"props\":{\"X\":10,\"Y\":20,\"Speed\":120,\"Heading\":45,\"Radius\":10}},"
             + "{\"id\":\"Sprite1\",\"type\":\"ImageSprite\",\"parent\":\"Canvas1\"}]}";

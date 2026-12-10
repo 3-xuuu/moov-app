@@ -57,6 +57,15 @@ public class RateLimiter {
                 .query(Boolean.class).single();
     }
 
+    /** Số lượt đã tính trong cửa sổ hiện tại (0 nếu chưa có hay cửa sổ đã qua), KHÔNG tính thêm: cho nơi chỉ hiện "còn bao nhiêu lượt hôm nay". */
+    public int used(String key, Duration window) {
+        return jdbc.sql("""
+                        SELECT hits FROM rate_limits
+                         WHERE limit_key = :key AND window_start > now() - make_interval(secs => CAST(:secs AS double precision))""")
+                .param("key", key).param("secs", window.toSeconds())
+                .query(Integer.class).optional().orElse(0);
+    }
+
     /**
      * Trả lại một lượt đã giữ bằng {@link #tryAcquire}: dùng khi lượt đó hoá ra không đáng tính (kích hoạt đúng mã). Không
      * xuống dưới 0. Nếu cửa sổ đã sang kỳ mới giữa chừng thì kỳ mới bớt một lượt, sai số không đáng kể.

@@ -260,8 +260,8 @@ index 99f170d1..ada8c181 100644
 -        featured: true
 -    }));
 -};
-+// Moov: chỉ hai extension có sẵn trong bản build (pen, music), không có thư viện tải qua mạng và không có extension tuỳ ý.
-+const ALLOWED_EXTENSIONS = new Set(['pen', 'music']);
++// Moov: chỉ extension có sẵn trong bản build, không có thư viện tải qua mạng và không có extension tuỳ ý. text2speech và translate đi qua cầu nối AI của Moov (patches-vm), không gọi máy chủ Scratch.
++const ALLOWED_EXTENSIONS = new Set(['pen', 'music', 'text2speech', 'translate']);
  
  class ExtensionLibrary extends React.PureComponent {
      constructor (props) {

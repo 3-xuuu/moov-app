@@ -87,6 +87,25 @@ class StudioJobStore {
                 .param("max", MAX_ATTEMPTS).update();
     }
 
+    /**
+     * Trả job về hàng đợi để nhận tiếp ở lần sau, KHÔNG tính là một lần thử (job TTS lớn làm từng phần: {@link ReadAloudRunner}). {@code next_attempt_at = now()} nên job xếp SAU mọi job đã chờ
+     * lâu hơn ({@link #claim} nhận theo {@code next_attempt_at}): một job nhiều phần không giữ worker duy nhất và các job khác (của mọi trung tâm) chen vào giữa các phần.
+     */
+    void requeue(Claimed job) {
+        int updated = jdbc.sql("""
+                        UPDATE ai_studio_jobs
+                           SET status = 'PENDING', attempts = attempts - 1, locked_until = NULL, next_attempt_at = now()
+                         WHERE id = :id AND status = 'RUNNING' AND attempts = :attempts""")
+                .param("id", job.id()).param("attempts", job.attempts()).update();
+        if (updated == 0) {
+            throw new LostClaim();
+        }
+    }
+
+    /**
+     * Nhận MỘT job. Theo {@code next_attempt_at} rồi {@code created_at} (không phải {@code created_at} thuần): job nhiều phần ({@link #requeue}) và job thử lại xếp theo lúc chúng sẵn sàng, nên
+     * không job nào chặn mãi các job đến sau.
+     */
     Optional<Claimed> claim() {
         return jdbc.sql("""
                         UPDATE ai_studio_jobs
@@ -94,7 +113,7 @@ class StudioJobStore {
                          WHERE id = (SELECT id FROM ai_studio_jobs
                                       WHERE (status = 'PENDING' AND next_attempt_at <= now())
                                          OR (status = 'RUNNING' AND locked_until < now())
-                                      ORDER BY created_at
+                                      ORDER BY next_attempt_at, created_at
                                       LIMIT 1
                                       FOR UPDATE SKIP LOCKED)
                         RETURNING id, kind, center_id, requested_by, params::text AS params, source_text, result::text AS result, attempts""")

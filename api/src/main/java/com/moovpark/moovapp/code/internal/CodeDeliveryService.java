@@ -290,6 +290,14 @@ class CodeDeliveryService {
         if (!catalog.isLive(courseId.get())) {
             return Outcome.NOT_AVAILABLE;
         }
+        // Mã nhiều khoá (Combo): một khoá phụ bị gỡ thì kích hoạt sẽ thất bại (ActivationService), nên không gửi.
+        List<UUID> extraCourses = jdbc.sql("""
+                        SELECT x.course_id FROM activation_codes c JOIN code_batch_extra_courses x ON x.batch_id = c.batch_id
+                         WHERE c.id = :id AND c.center_id = :center""")
+                .param("id", item.codeId()).param("center", context.centerId()).query(UUID.class).list();
+        if (!extraCourses.stream().allMatch(catalog::isLive)) {
+            return Outcome.NOT_AVAILABLE;
+        }
 
         // Giữ chỗ hạn mức TRƯỚC, trả lại nếu hoá ra không gửi (một lượt không gửi không đáng tính).
         String centerKey = centerKey(context.centerId());

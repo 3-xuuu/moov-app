@@ -4,7 +4,7 @@ import { useStudentMe } from '@/features/student/ui/useStudentMe';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { BlockView } from '@/features/activities/BlockView';
 import type { PlayerProps } from '@/features/activities/player';
 import { ApiError, api } from '@/shared/api/http';
@@ -14,7 +14,9 @@ import { SCREEN, checkBlocks, countBlocks, screensOf, typeOf, type Project } fro
 import { CodeViewDialog } from '@/shared/codeView/CodeViewDialog';
 import { toJavaScript, toPython } from './codeView';
 import { PublishDialog } from './publish/PublishDialog';
+import { proxyTranslate } from './aiProxy';
 import { RunnerView } from './RunnerView';
+import { useSensorsAllowed } from './useSensorsAllowed';
 
 const BlocksWorkspace = dynamic(() => import('./BlocksWorkspace'), { ssr: false, loading: () => <div className="h-[420px] animate-pulse rounded-[var(--radius-card)] bg-raised motion-reduce:animate-none" /> });
 
@@ -52,7 +54,7 @@ export function rubricProgress(project: Project, rubric: { requiredComponents: s
  * (kiểm version: lưu ở nơi khác thì báo và cho tải lại), nộp bài gửi cả dự án và api chấm rubric. "Chạy trên điện thoại" cấp mã `MV-XXXX` để mở dự án ở máy thứ hai. Không có
  * `context` (xem trước ở Studio hay Kho Moov) thì chạy hoàn toàn ở máy, không lưu.
  */
-export function AppBuilderPlayer({ activity, feedback, onChange, context }: PlayerProps<'APP_BUILDER'>) {
+export function AppBuilderPlayer({ activity, feedback, onChange, context, flushRef: outFlushRef }: PlayerProps<'APP_BUILDER'> & { flushRef?: MutableRefObject<(() => Promise<void>) | null> }) {
   const t = useTranslations('student.learn.appBuilder');
   const labels = useWorkshopLabels();
   // Ngăn TinyDB theo CẢ học sinh: máy dùng chung mà phiên hết hạn (không bấm Đăng xuất) thì em sau vẫn không đọc được dữ liệu của em trước.
@@ -63,6 +65,8 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
   const courseId = context?.courseId;
   const activityId = context?.activityId;
   const online = courseId !== undefined && activityId !== undefined;
+  // Cảm biến thật của máy chỉ chạy khi phụ huynh đã bật (K9a). Bản xem trước không có `context` (Studio của giáo viên: người soạn, không phải trẻ em) thì cho dùng.
+  const sensorsAllowed = useSensorsAllowed(online) || !online;
   const [project, setProject] = useState<Project | null>(online ? null : activity.template);
   const [tab, setTab] = useState<Tab>('design');
   // Vùng khối đã mở một lần thì GIỮ SỐNG (ẩn bằng CSS khi sang tab khác): dựng lại từ dự án làm mất khối rời, ô trống và vị trí khối em đang ghép dở.
@@ -163,6 +167,19 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
     }
     if (timer.current !== null) window.clearTimeout(timer.current);
   }
+
+  // Phòng thi (K5c phần B) gọi hàm này để lưu nốt dự án trước khi sang phần kế hay nộp đề.
+  const saveNowRef = useRef(saveNow);
+  useEffect(() => {
+    saveNowRef.current = saveNow;
+  });
+  useEffect(() => {
+    if (!outFlushRef) return;
+    outFlushRef.current = () => saveNowRef.current();
+    return () => {
+      outFlushRef.current = null;
+    };
+  }, [outFlushRef]);
 
   useEffect(
     () => () => {
@@ -307,7 +324,7 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context }: Play
           </div>
         ) : null}
         {/* Chờ biết id học sinh (ngăn TinyDB theo em) rồi mới chạy: chạy trước rồi đổi ngăn thì app khởi động lại và mất việc đã làm. */}
-        {tab === 'run' && !(online && me.isPending) ? <RunnerView project={project} assets={activity.assets} storage={online && studentId ? `project:${studentId}:${courseId}:${activityId}` : undefined} /> : null}
+        {tab === 'run' && !(online && me.isPending) ? <RunnerView project={project} assets={activity.assets} sensorsAllowed={sensorsAllowed} translate={online ? proxyTranslate : undefined} storage={online && studentId ? `project:${studentId}:${courseId}:${activityId}` : undefined} /> : null}
       </div>
 
       {online && !done ? (

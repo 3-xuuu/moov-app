@@ -64,7 +64,7 @@ function ConfigForm({ courseId, lessonId, sectionNames, hasGeneralActivities, co
   const [tables, setTables] = useState<Record<string, string>>(() => Object.fromEntries(sectionNames.map((name) => [name, tableToText(config.scoreTable?.[name])])));
   const [problem, setProblem] = useState<string | null>(null);
   const save = useMutation({
-    mutationFn: (body: { sections: { name: string; minutes: number }[]; scoreScale: Scale; scoreTable: Record<string, Row[]> }) =>
+    mutationFn: (body: Config) =>
       api.put<Config>(`/api/admin/courses/${courseId}/lessons/${lessonId}/exam-config`, body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: examConfigKey(courseId, lessonId) });
@@ -94,7 +94,8 @@ function ConfigForm({ courseId, lessonId, sectionNames, hasGeneralActivities, co
         scoreTable[name] = parsed.rows;
       }
     }
-    save.mutate({ sections, scoreScale: scale, scoreTable });
+    // Gửi kèm vai trò, luật thi và luật bốc đang lưu: api ghi đè cả cấu hình, không có chúng thì bị xoá (chúng sửa ở ExamRulesPanel).
+    save.mutate({ sections, scoreScale: scale, scoreTable, role: config.role, rules: config.rules, draw: config.draw });
   }
 
   return (

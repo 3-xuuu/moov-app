@@ -179,6 +179,20 @@ class EmailTemplates {
                             + "<li>Chuỗi ngày học: <b>" + e(p, "streak") + " ngày</b></li></ul>",
                     p, "appUrl", "Mở app",
                     "Tắt email này ở cài đặt chế độ phụ huynh. " + CENTER_NAME_NOTE_VI);
+            // Parent Pulse (K7a): danh sách sự kiện ev1..evN do hệ thống dựng (chữ đã chọn theo ngôn ngữ phụ huynh), tip là gợi ý "10 phút làm cùng con". Tiêu đề không chèn tên trung tâm.
+            case "parent-pulse" -> en
+                    ? layout("Your child's progress on Moov App",
+                    "Hello,",
+                    "Here is what your child achieved at <b>" + e(p, "centerName") + "</b>:" + pulseList(p) + playList(p, true)
+                            + "<p style=\"margin:12px 0 0\"><b>10 minutes together:</b> " + e(p, "tip") + "</p>",
+                    p, "appUrl", "Open the app",
+                    "You get this email because you turned on parent reports. You can turn it off in the parent settings. " + CENTER_NAME_NOTE_EN)
+                    : layout("Tiến bộ mới của con trên Moov App",
+                    "Xin chào,",
+                    "Con vừa có những kết quả sau tại <b>" + e(p, "centerName") + "</b>:" + pulseList(p) + playList(p, false)
+                            + "<p style=\"margin:12px 0 0\"><b>10 phút làm cùng con:</b> " + e(p, "tip") + "</p>",
+                    p, "appUrl", "Mở app",
+                    "Bạn nhận email này vì đã bật báo cáo cho phụ huynh. Tắt ở cài đặt chế độ phụ huynh. " + CENTER_NAME_NOTE_VI);
             // Nhắc trung tâm chưa nạp đủ mức tối thiểu (B9). Tiêu đề không chèn tên trung tâm (người dùng nhập).
             case "min-topup-reminder" -> minTopupReminder(en, p);
             default -> throw new IllegalArgumentException("Không có mẫu email: " + email.template());
@@ -294,6 +308,26 @@ class EmailTemplates {
                     .append("</li>");
         }
         return html.append("</ul>").toString();
+    }
+
+    /** Các dòng sự kiện {@code ev1..ev30} của thư Parent Pulse (dừng ở khoá đầu tiên vắng); mỗi dòng đã qua {@link #e}. */
+    private static String pulseList(Map<String, Object> params) {
+        StringBuilder html = new StringBuilder("<ul>");
+        for (int i = 1; i <= 30 && params.get("ev" + i) != null; i++) {
+            html.append("<li>").append(e(params, "ev" + i)).append("</li>");
+        }
+        return html.append("</ul>").toString();
+    }
+
+    /** Link chạy thử sản phẩm của con (K7b): {@code play1Url, play1Title, play2Url, play2Title}; vắng thì không có phần này. Link và tên đã qua {@link #e}. */
+    private static String playList(Map<String, Object> params, boolean en) {
+        StringBuilder html = new StringBuilder();
+        for (int i = 1; i <= 2 && params.get("play" + i + "Url") != null; i++) {
+            String title = params.get("play" + i + "Title") == null ? (en ? "Open the project" : "Mở sản phẩm") : e(params, "play" + i + "Title");
+            html.append("<li><a href=\"").append(e(params, "play" + i + "Url")).append("\" style=\"color:#0b4aa0\">").append(title).append("</a></li>");
+        }
+        String days = params.get("playDays") == null ? "30" : e(params, "playDays");
+        return html.isEmpty() ? "" : "<p style=\"margin:12px 0 4px\"><b>" + (en ? "Try your child's project (play only, link valid for " + days + " days):" : "Chơi thử sản phẩm của con (chỉ chơi, link dùng được " + days + " ngày):") + "</b></p><ul>" + html + "</ul>";
     }
 
     /** Giá trong thư link trả tiền Kim cương. Thư xếp hàng từ trước V81 chỉ có {@code amountVnd}: vẫn dựng được, không làm hỏng lượt gửi. */

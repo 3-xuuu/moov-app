@@ -10,7 +10,7 @@ import { RunnerView } from '../RunnerView';
 import { appIcon, appIconUrl, APP_TOKEN } from './appIcons';
 
 export type RunAsset = { id: string; kind: 'IMAGE' | 'AUDIO'; url: string };
-export type RunView = { visibility: 'SELF' | 'LINK'; name: string; icon: string; version: number; design: Project['design']; blocks: Project['blocks']; assets: RunAsset[] };
+export type RunView = { visibility: 'SELF' | 'LINK'; name: string; icon: string; version: number; design: Project['design']; blocks: Project['blocks']; assets: RunAsset[]; sensors?: boolean };
 
 type State =
   | { phase: 'loading' }
@@ -199,7 +199,7 @@ export function PublishedAppScreen({ token }: { token: string }) {
         <img src={appIconUrl(view.icon, 192)} alt="" width={40} height={40} className="size-10 rounded-xl" style={{ backgroundColor: appIcon(view.icon).color }} />
         <h1 className="min-w-0 flex-1 truncate font-display text-lg font-bold">{view.name}</h1>
       </header>
-      <RunnerView project={project} assets={assets} storage={`app:${token}`} />
+      <RunnerView project={project} assets={assets} storage={`app:${token}`} sensorsAllowed={view.sensors === true} />
       {standalone ? null : (
         <section aria-label={t('install')} className="rounded-lg border border-control bg-surface p-3 text-sm">
           <p>{t('installHint')}</p>

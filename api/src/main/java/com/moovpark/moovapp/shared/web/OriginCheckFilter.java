@@ -37,7 +37,11 @@ public class OriginCheckFilter extends OncePerRequestFilter {
     private static final Set<String> UNSAFE_METHODS = Set.of("POST", "PUT", "PATCH", "DELETE");
 
     // Rỗng. Mỗi dòng thêm vào là một chỗ hở CSRF: chỉ thêm cho endpoint có chữ ký riêng.
-    private static final Set<String> EXEMPT_PREFIXES = Set.of("/api/public/payments/paypal/webhook");
+    private static final Set<String> EXEMPT_PREFIXES = Set.of("/api/public/payments/paypal/webhook",
+            // Webhook Stripe của cổng riêng trung tâm (K10): server gọi server, không có Origin; chữ ký bằng signing secret của trung tâm trong đường dẫn.
+            "/api/public/payments/stripe/webhook/",
+            // Webhook SePay và Casso (K11): server gọi server, không có Origin; xác thực bằng khoá của trung tâm tìm từ mã kết nối trong đường dẫn.
+            "/api/public/payments/bank-feed/");
 
     private final String appDomain;
     private final ProblemResponseWriter problems;

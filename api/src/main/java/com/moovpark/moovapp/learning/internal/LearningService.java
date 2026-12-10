@@ -237,6 +237,23 @@ class LearningService {
                 .param("student", studentId).param("center", centerId).param("course", courseId).query(UUID.class).list());
     }
 
+    /**
+     * Số bài học THƯỜNG (không phải đề thi) em đã làm hết mọi bài tập, theo bản xuất bản mới nhất: điều kiện mở thi chứng chỉ (K5a, "xong ít nhất 16/20 bài"). Đề thi, thử thách chặng và
+     * thi thử đều là bài học EXAM nên không tính.
+     */
+    int lessonsDone(UUID studentId, UUID centerId, PublishedCourses.Outline outline) {
+        Set<UUID> done = doneActivities(studentId, centerId, outline.courseId());
+        int count = 0;
+        for (PublishedCourses.ModuleOutline module : outline.modules()) {
+            for (PublishedCourses.LessonOutline lesson : module.lessons()) {
+                if (!"EXAM".equals(lesson.kind()) && !lesson.activities().isEmpty() && lesson.activities().stream().allMatch(a -> done.contains(a.id()))) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
     /** Chỉ đếm bài tập có trong bản xuất bản mới nhất: bài giáo viên đã xoá không làm tiến độ lệch. */
     static CourseSummary summary(PublishedCourses.Outline outline, StudentEnrollments.Entitlement entitlement, Set<UUID> done, Instant now) {
         int lessons = 0;

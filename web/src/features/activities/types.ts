@@ -8,7 +8,8 @@ import { ALL_BLOCKS, type BlockType, type Failure, type ProgramNode, type RunRes
  */
 
 export type Block =
-  | { type: 'TEXT'; markdown: string }
+  // `speak` (khoá đọc to, K8): hiện nút loa; `lang` ngôn ngữ chữ (cho giọng của máy); `audioUrl` audio TTS đã dựng (không có thì máy tự đọc); `autoplay` tự đọc khi mở bài. Api chỉ gửi bốn trường này cho em.
+  | { type: 'TEXT'; markdown: string; speak?: boolean; lang?: string; audioUrl?: string; autoplay?: boolean }
   | { type: 'IMAGE'; url: string | null; alt: string | null }
   | { type: 'AUDIO'; url: string | null }
   | { type: 'VIDEO'; url: string }

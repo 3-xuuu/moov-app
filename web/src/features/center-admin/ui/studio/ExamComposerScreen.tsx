@@ -15,8 +15,10 @@ import { ArrowDownIcon, ArrowUpIcon, PlusIcon } from '@/shared/ui/icons';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { ActivityRow } from './ActivityRow';
 import { ExamConfigPanel } from './ExamConfigPanel';
+import { ExamRulesPanel } from './ExamRulesPanel';
 import { LessonActions } from './LessonActions';
 import { InlineForm } from './InlineForm';
+import { useIsCertExam } from './useExamRole';
 import { SortableItem, SortableList } from './SortableList';
 import {
   SECTION_MAX,
@@ -200,6 +202,8 @@ export function ExamComposerScreen({ courseId, lessonId, initialSection }: Props
           <StatCard label={t('stat.attempts')} value={t('stat.attemptsValue')} detail={t('stat.attemptsDetail')} />
           <StatCard label={t('stat.answers')} value={t('stat.answersValue')} detail={t('stat.answersDetail')} />
         </div>
+
+        <ExamRulesPanel courseId={courseId} lessonId={lessonId} activities={activities} onSaved={() => void queryClient.invalidateQueries({ queryKey: key })} />
 
         <ExamConfigPanel
           courseId={courseId}
@@ -401,6 +405,7 @@ type PanelProps = {
 
 /** Một phần: câu kéo thả đổi thứ tự, mở câu để sửa, xoá hai bước, thêm câu theo loại (phần đang mở điền sẵn vào câu mới). */
 function SectionPanel({ courseId, lessonId, section, label, savedIndex, savedCount, pending, onMove, onReorder, onDelete }: PanelProps) {
+  const certExam = useIsCertExam(courseId, lessonId, true);
   const t = useTranslations('centerAdmin.exam');
   const tStudio = useTranslations('centerAdmin.studio');
   const tType = useTranslations('centerAdmin.activityType');
@@ -459,7 +464,7 @@ function SectionPanel({ courseId, lessonId, section, label, savedIndex, savedCou
           onChange={(event) => setNewType(event.target.value)}
           className="h-10 rounded-[var(--radius-control)] border border-control bg-surface px-2 text-base"
         >
-          {typesFor(true).map((type) => (
+          {typesFor(true, certExam).map((type) => (
             <option key={type} value={type}>
               {tType(type)}
             </option>

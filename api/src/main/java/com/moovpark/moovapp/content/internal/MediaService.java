@@ -212,8 +212,8 @@ class MediaService {
      * Ghi một file đã nhận diện và kiểm xong vào thư viện: quota, dấu file mồ côi, dòng media. Dùng chung cho ảnh, audio và dự án mẫu {@code .sb3}.
      */
     private Imported persist(UUID centerId, UUID staffId, String originalName, long size, InputStream content, MediaSniffer.Detected type, MediaStore.Origin origin) {
-        // Từ chối sớm khi chắc chắn hết chỗ, để không ghi 20MB rồi mới báo. Câu giữ chỗ ở register mới là bản quyết định.
-        if (store.usedBytes(centerId) + size > store.quotaBytes()) {
+        // Từ chối sớm khi chắc chắn hết chỗ, để không ghi 20MB rồi mới báo. Câu giữ chỗ ở register mới là bản quyết định. Audio TTS không tính quota (xem MediaStore.register).
+        if (!"TTS".equals(origin.source()) && store.usedBytes(centerId) + size > store.quotaBytes()) {
             throw quotaExceeded();
         }
 
@@ -241,6 +241,49 @@ class MediaService {
         // Lỗi khác (đứt kết nối lúc commit...) KHÔNG xoá file: không biết dòng đã commit chưa. Nếu đã commit mà xoá file thì
         // còn lại một dòng trỏ vào file không có (hỏng thật). Dấu vẫn còn: một ngày sau MediaFileJanitor xem key có dòng
         // media không rồi mới xoá.
+    }
+
+    /**
+     * Ghi audio đọc to do TTS dựng (K8) vào thư viện của trung tâm chủ khoá, qua cùng đường {@link #persist} với mọi media: loại nhận từ NỘI DUNG (phải là audio: wav, mp3, m4a),
+     * trần byte (nhỏ hơn trong {@code read_aloud.max_audio_bytes} và {@code media.max_audio_bytes}), dấu file mồ côi. KHÔNG tính vào quota của trung tâm (Moov trả tiền và giới hạn bằng các trần {@code read_aloud.*}; xem {@link MediaStore#register}). Nguồn {@code TTS}, ref theo chữ
+     * ({@link ReadAloudText#sourceRef}): đã có thì trả bản cũ ({@code created = false}), hai job chạy song song không tạo hai bản.
+     *
+     * <p>Bytes là thứ ai-service trả về: dữ liệu KHÔNG tin cậy, nên không tin Content-Type của nó.</p>
+     *
+     * @throws ApiException 400 {@code MEDIA_EMPTY}, 415 {@code MEDIA_UNSUPPORTED} (không phải audio), 413 {@code MEDIA_TOO_LARGE}, 409 {@code CENTER_NOT_EDITABLE}
+     */
+    Imported storeSpeech(UUID centerId, UUID staffId, String language, String textHash, byte[] bytes) {
+        String ref = ReadAloudText.sourceRef(language, textHash);
+        if (bytes == null || bytes.length == 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MEDIA_EMPTY", "File rỗng.");
+        }
+        MediaStore.Asset existing = store.findBySource(centerId, "TTS", ref).orElse(null);
+        if (existing != null) {
+            return new Imported(view(existing), false);
+        }
+        store.requireEditable(centerId);
+        MediaSniffer.Detected type = MediaSniffer.detect(java.util.Arrays.copyOf(bytes, Math.min(bytes.length, MediaSniffer.HEAD_BYTES)), Math.min(bytes.length, MediaSniffer.HEAD_BYTES))
+                .filter(detected -> MediaSniffer.AUDIO.equals(detected.kind()))
+                .orElseThrow(() -> new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "MEDIA_UNSUPPORTED", "Audio đọc to phải là MP3, M4A hoặc WAV."));
+        long max = store.maxSpeechBytes();
+        if (bytes.length > max) {
+            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "MEDIA_TOO_LARGE", "Audio đọc to tối đa " + max + " byte.");
+        }
+        return persist(centerId, staffId, "read-aloud." + type.extension(), bytes.length, new ByteArrayInputStream(bytes), type, new MediaStore.Origin("TTS", ref, null));
+    }
+
+    /** Audio đọc to để phát lại (đường công khai): chỉ thông tin, CHƯA mở file; {@link #openSpeechFile} mở khi thật sự phát. */
+    record Speech(String contentType, long sizeBytes, String storageKey) {
+    }
+
+    /** Thông tin audio đọc to theo id media; rỗng nếu id không phải audio đọc to (TTS hay RECORDED). Không mở file. */
+    java.util.Optional<Speech> findSpeech(UUID mediaId) {
+        return store.findSpeech(mediaId).map(asset -> new Speech(asset.contentType(), asset.sizeBytes(), asset.storageKey()));
+    }
+
+    /** Mở file của {@link #findSpeech}; người gọi PHẢI đóng luồng. Rỗng nếu file không còn trong storage. */
+    java.util.Optional<InputStream> openSpeechFile(String storageKey) {
+        return storage.openPrivate(storageKey);
     }
 
     // ── Kho ảnh chung của Moov và Pixabay (C3) ────────────────────────────────

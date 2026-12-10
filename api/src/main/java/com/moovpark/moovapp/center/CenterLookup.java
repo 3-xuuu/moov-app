@@ -40,6 +40,13 @@ public class CenterLookup {
                 .optional();
     }
 
+    /** Trung tâm bán lẻ của Moov: mã tạo từ đơn mua khoá không trừ credit (V95). false nếu không có trung tâm. */
+    @Transactional(readOnly = true)
+    public boolean shopCreditExempt(UUID id) {
+        return jdbc.sql("SELECT shop_credit_exempt FROM centers WHERE id = :id AND kind = 'CENTER'")
+                .param("id", id).query(Boolean.class).optional().orElse(false);
+    }
+
     /** Nước thanh toán của trung tâm (VN là VNPAY/VND, nước khác là PayPal/USD); null nếu không có trung tâm. */
     @Transactional(readOnly = true)
     public Optional<String> billingCountry(UUID id) {

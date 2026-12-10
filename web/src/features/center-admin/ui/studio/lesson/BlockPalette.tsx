@@ -11,10 +11,10 @@ import { BlockIcon } from './blockIcons';
  * video là khối nằm TRONG bài tập "Trang nội dung", soạn ở cột phải).
  * Môn của khoá chỉ GỢI Ý: dạng của môn hiện sẵn, các dạng còn lại nằm sau nút "Dạng khác" (soạn tay không bị chặn).
  */
-export function BlockPalette({ exam, subject, activeType, disabled, onAdd }: { exam: boolean; subject?: string; activeType: ActivityType | null; disabled: boolean; onAdd: (type: ActivityType) => void }) {
+export function BlockPalette({ exam, certExam = false, subject, activeType, disabled, onAdd }: { exam: boolean; certExam?: boolean; subject?: string; activeType: ActivityType | null; disabled: boolean; onAdd: (type: ActivityType) => void }) {
   const t = useTranslations('centerAdmin.lessonEditor');
   const tType = useTranslations('centerAdmin.activityType');
-  const { main, other } = typesForSubject(exam, subject);
+  const { main, other } = typesForSubject(exam, subject, certExam);
   const [showOther, setShowOther] = useState(false);
   const otherOpen = showOther;
   const types = otherOpen ? [...main, ...other] : main;

@@ -57,6 +57,7 @@ class StageProjectService {
 
     private final StageProjectStore store;
     private final PublishedCourses published;
+    private final com.moovpark.moovapp.learning.ExamPractical practical;
     private final StudentEnrollments enrollments;
     private final StudentLanguages languages;
     private final ProjectAttempts attempts;
@@ -65,8 +66,9 @@ class StageProjectService {
     private final PlatformSettings settings;
     private final ObjectMapper json;
 
-    StageProjectService(StageProjectStore store, PublishedCourses published, StudentEnrollments enrollments, StudentLanguages languages, ProjectAttempts attempts, FileStorage storage,
+    StageProjectService(com.moovpark.moovapp.learning.ExamPractical practical, StageProjectStore store, PublishedCourses published, StudentEnrollments enrollments, StudentLanguages languages, ProjectAttempts attempts, FileStorage storage,
                         RateLimiter limiter, PlatformSettings settings, ObjectMapper json) {
+        this.practical = practical;
         this.store = store;
         this.published = published;
         this.enrollments = enrollments;
@@ -84,7 +86,7 @@ class StageProjectService {
         if (!entitlement.activeAt(Instant.now())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "ENROLLMENT_EXPIRED", "Khoá học đã hết hạn. Nhập mã mới để học tiếp.");
         }
-        return published.stageContext(centerId, courseId, activityId).filter(c -> !"EXAM".equals(c.lessonKind()))
+        return published.stageContext(centerId, courseId, activityId).filter(c -> !"EXAM".equals(c.lessonKind()) || practical.open(studentId, centerId, courseId, c.lessonId(), activityId))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài Sân khấu Khối."));
     }
 

@@ -360,6 +360,10 @@ class CourseTreeService {
                                                                      THEN (SELECT sum((s ->> 'minutes')::int) FROM jsonb_array_elements(section_minutes) s) ELSE :limit END,
                                            section_minutes = CASE WHEN :kind = 'EXAM' THEN section_minutes END,
                                            score_table = CASE WHEN :kind = 'EXAM' THEN score_table END,
+                                           exam_role = CASE WHEN :kind = 'EXAM' THEN exam_role END,
+                                           exam_rules = CASE WHEN :kind = 'EXAM' THEN exam_rules END,
+                                           exam_draw = CASE WHEN :kind = 'EXAM' THEN exam_draw END,
+                                           capstone = CASE WHEN :kind = 'EXAM' THEN false ELSE capstone END,
                                            score_scale = CASE WHEN :kind = 'EXAM' THEN score_scale ELSE 'NONE' END,
                                            updated_at = clock_timestamp()
                          WHERE id = :id""")

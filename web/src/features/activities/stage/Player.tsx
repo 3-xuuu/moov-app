@@ -11,6 +11,7 @@ import { SavedChecksNote, useSavedChecks, type ProjectCheck } from '../projectCh
 import type { PlayerProps } from '../player';
 import type { StageRubric } from '../types';
 import { StageLicense } from './StageLicense';
+import { proxyCalls } from '@/features/workshop/aiProxy';
 import { connectStage, stageUrl, type StageHost, type StageMode } from './stageHost';
 import { loadDraft, removeDraft, storeDraft } from './localDraft';
 
@@ -235,6 +236,8 @@ function Stage({ courseId, activityId, done, onChange, flushRef, onChecks, onLoa
         onChangeRef.current({});
         scheduleAutosave();
       },
+      // Phiên của chính em: khung (extension text2speech, translate) được hỏi api qua cửa sổ này (K9).
+      ai: proxyCalls,
     });
     (async () => {
       try {

@@ -53,6 +53,24 @@ public class CourseCatalog {
                 .optional();
     }
 
+    /**
+     * Trong các khoá này, khoá nào trung tâm dùng được (cùng luật {@link #findUsable}), bằng MỘT câu SELECT: cho danh sách sản phẩm công khai, nơi hỏi từng
+     * khoá một sẽ chạy sản phẩm x khoá câu lệnh cho mỗi lượt đọc không đăng nhập.
+     */
+    @Transactional(readOnly = true)
+    public java.util.Set<UUID> usableAmong(UUID centerId, java.util.Collection<UUID> courseIds) {
+        if (courseIds.isEmpty()) {
+            return java.util.Set.of();
+        }
+        return new java.util.HashSet<>(jdbc.sql("""
+                        SELECT c.id FROM courses c
+                         WHERE c.id IN (:ids) AND c.removed_at IS NULL AND c.archived_at IS NULL
+                           AND (c.center_id = :center
+                                OR EXISTS (SELECT 1 FROM center_courses cc
+                                            WHERE cc.center_id = :center AND cc.course_id = c.id AND cc.removed_at IS NULL))""")
+                .param("ids", courseIds).param("center", centerId).query(UUID.class).list());
+    }
+
     /** Như {@link #findUsable} nhưng nhận cả khoá đã lưu trữ: để lọc báo cáo, xuất danh sách học sinh của khoá đã ẩn. */
     @Transactional(readOnly = true)
     public Optional<Course> findKnown(UUID centerId, UUID courseId) {

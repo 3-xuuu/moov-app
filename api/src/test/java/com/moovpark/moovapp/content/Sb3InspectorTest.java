@@ -109,7 +109,9 @@ class Sb3InspectorTest {
     void extensionsOutsideTheAllowListOrFromAUrlAreRejected() {
         Map<String, byte[]> files = Map.of(Sb3Fixtures.SVG, SVG);
         assertThat(inspect(Sb3Fixtures.zip(Sb3Fixtures.projectJson(List.of("Cat"), Map.of(), "[\"pen\",\"music\"]", "{}"), files)).sprites()).containsExactly("Cat");
-        rejects(Sb3Fixtures.zip(Sb3Fixtures.projectJson(List.of("Cat"), Map.of(), "[\"text2speech\"]", "{}"), files), "EXTENSION");
+        // K9: text2speech và translate đi qua cầu nối AI của Moov, không gọi máy chủ Scratch.
+        assertThat(inspect(Sb3Fixtures.zip(Sb3Fixtures.projectJson(List.of("Cat"), Map.of(), "[\"text2speech\",\"translate\"]", "{}"), files)).sprites()).containsExactly("Cat");
+        rejects(Sb3Fixtures.zip(Sb3Fixtures.projectJson(List.of("Cat"), Map.of(), "[\"videoSensing\"]", "{}"), files), "EXTENSION");
         rejects(Sb3Fixtures.zip(Sb3Fixtures.projectJson(List.of("Cat"), Map.of(), "[\"pen\"]", "{\"evil\":\"https://evil.example/x.js\"}"), files), "EXTENSION_URL");
         rejects(Sb3Fixtures.zip(Sb3Fixtures.projectJson(List.of("Cat"), Map.of(), "[\"pen\"]", "[\"https://evil.example/x.js\"]"), files), "EXTENSION_URL");
     }

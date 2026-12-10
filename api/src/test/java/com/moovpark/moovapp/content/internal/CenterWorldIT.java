@@ -142,7 +142,7 @@ class CenterWorldIT {
         mvc.perform(get(base).header("X-Forwarded-Host", host()).cookie(ownerA)).andExpect(status().isOk()).andExpect(jsonPath("$.customWorldId").value(world.toString()));
         staff(post(base + "/publish"), Map.of()).andExpect(status().isOk());
         JsonNode snapshot = json.readTree(jdbc.queryForObject("SELECT snapshot::text FROM course_versions WHERE course_id = ? ORDER BY version DESC LIMIT 1", String.class, course));
-        assertThat(snapshot.get("schema").asInt()).isEqualTo(14);
+        assertThat(snapshot.get("schema").asInt()).isEqualTo(16);
         assertThat(snapshot.get("customWorldId").asText()).isEqualTo(world.toString());
         // Cảnh không nằm trong snapshot (học sinh luôn thấy bản mới nhất của thế giới).
         assertThat(snapshot.toString()).doesNotContain("rooms");

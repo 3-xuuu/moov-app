@@ -119,6 +119,27 @@ interface AiGateway {
     /** @return giải thích lỗi và dòng lỗi (chưa qua kiểm tra lộ lời giải: việc của người gọi) */
     CodeDebugResult codeDebug(UUID requestId, CodeDebugInput input);
 
+    /** Một lượt hỏi đáp trước đó của bài này (tối đa {@link BuddyService#MAX_HISTORY} lượt gần nhất): câu hỏi của em (đã qua bộ lọc) và câu trả lời của Buddy. */
+    record BuddyTurn(String question, String answer) {
+    }
+
+    /** Ảnh chụp màn hình (K12, bước 3): đã đọc lại bằng {@code ImageProcessor}, tức bỏ siêu dữ liệu; {@code mediaType} là {@code image/png} hay {@code image/jpeg}. */
+    record BuddyImage(String mediaType, byte[] bytes) {
+    }
+
+    /**
+     * Đầu vào AI Buddy ({@code POST /api/moov-app/code/buddy}, hợp đồng ĐỀ XUẤT ở plan Nhóm 11 mục 6). CHỈ có: câu hỏi của em (chữ tự do đã qua {@code FreeTextPolicy}), tóm tắt CẤU TRÚC khối
+     * (số lần mỗi opcode, loại thành phần, sự kiện; không file dự án, lời giải, tên nhân vật hay thành phần, chữ em gõ), rubric công khai và tối đa 2 lượt trước.
+     *
+     * @param tool {@code BLOCK_STAGE}, {@code BLOCK_JR} hay {@code APP_BUILDER}; @param language ngôn ngữ trả lời (mã của khoá, vi hay en)
+     * @param projectSummary tóm tắt cấu trúc ({@code HintContexts.project}); @param rubric rubric của bài; @param image null trừ khi em gửi ảnh chụp (setting {@code ai.buddy_image_enabled})
+     */
+    record BuddyInput(String tool, String language, String question, JsonNode projectSummary, JsonNode rubric, List<BuddyTurn> history, BuddyImage image) {
+    }
+
+    /** @return câu trả lời của Buddy (chưa qua kiểm tra độ dài và lộ lời giải: việc của người gọi) */
+    String buddy(UUID requestId, BuddyInput input);
+
     /** Sinh bài được không: {@link #available()} và (bản http) đã cấu hình tài khoản của Moov ở ai-service. Thiếu thì từ chối ngay, khỏi tạo job rồi mới lỗi. */
     default boolean canGenerate() {
         return available();
@@ -169,4 +190,46 @@ interface AiGateway {
      * @throws AiGatewayException mã {@code FILE_TYPE_NOT_SUPPORTED}, {@code FILE_UNREADABLE}, {@code FILE_NO_TEXT}, {@code FILE_TOO_LARGE} (lỗi của file), còn lại là lỗi dịch vụ
      */
     String extractText(UUID requestId, byte[] file, String fileName, String contentType);
+
+    /**
+     * Dịch MỘT câu ngắn (extension {@code translate} của Sân khấu Khối, khối {@code Translator} của Xưởng App; K9). Dùng lại {@code POST /api/moov-app/texts/translate} (một ô chữ, ai-service tự nhận ra ngôn ngữ
+     * nguồn): không cần endpoint mới. CHỈ chữ và ngôn ngữ đích được gửi. Người gọi đã lọc chữ (trẻ em) và đã kiểm trần độ dài.
+     *
+     * @param max trần độ dài bản dịch (ký tự); @return bản dịch đã cắt theo {@code max}
+     * @throws AiGatewayException AI lỗi, quá giờ, hay không dịch được câu này (ai-service bỏ ô đó)
+     */
+    default String translateShort(UUID requestId, String targetLanguage, String text, int max) {
+        List<TranslatedText> out = translateTexts(requestId, targetLanguage, List.of(new TextItem("t", text, max)));
+        if (out.isEmpty() || out.getFirst().text().isBlank()) {
+            throw new AiGatewayException("BAD_RESPONSE", "AI không dịch được câu này");
+        }
+        return out.getFirst().text();
+    }
+
+    /**
+     * Audio TTS ai-service trả về. {@code contentType} là điều ai-service KHAI: người gọi không tin nó, loại thật nhận từ NỘI DUNG file khi lưu ({@code MediaSniffer}).
+     */
+    record SpeechAudio(byte[] bytes, String contentType) {
+    }
+
+    /**
+     * Tuỳ chọn tối thiểu của TTS: {@code voice} null là giọng mặc định của ai-service; {@code speedPercent} null hay 100 là tốc độ thường (trẻ nhỏ: chậm hơn một chút).
+     */
+    record SpeechOptions(String voice, Integer speedPercent) {
+        static final SpeechOptions DEFAULT = new SpeechOptions(null, null);
+    }
+
+    /** Dựng audio đọc to được không (K8): {@code off} là không. Không thì tính năng bị bỏ qua và em nghe giọng của máy ({@code speechSynthesis}). */
+    default boolean canSynthesize() {
+        return available();
+    }
+
+    /**
+     * Đọc một đoạn chữ thành audio ({@code POST /api/moov-app/tts} của ai-service, đề xuất ở plan Nhóm 11 mục 6). CHỈ chữ đề bài và câu hỏi của khoá được gửi, không dữ liệu của em hay trung tâm.
+     * Một lượt gọi tới 30 giây: chỉ gọi từ job nền, NGOÀI transaction.
+     *
+     * @param language mã ngôn ngữ của khoá (vi, en...); @param requestId mã mờ của lượt
+     * @throws AiGatewayException AI lỗi, quá giờ, ngôn ngữ chưa hỗ trợ, hoặc phản hồi không phải audio
+     */
+    SpeechAudio synthesizeSpeech(UUID requestId, String text, String language, SpeechOptions options);
 }

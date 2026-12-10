@@ -67,13 +67,29 @@ class VnPayGateway implements PaymentGateway {
 
     @Override
     public String checkoutUrl(Checkout c) {
+        return checkoutUrl(props.baseUrl(), props.tmnCode(), props.hashSecret(), c);
+    }
+
+    @Override
+    public Result verifyIpn(Map<String, String> params) {
+        if (!props.configured()) {
+            return Result.of(Kind.INVALID);
+        }
+        return verifyIpn(params, props.tmnCode(), props.hashSecret());
+    }
+
+    /**
+     * Dựng link thanh toán VNPAY với thông tin merchant truyền vào. Dùng chung cho cổng của Moov (cấu hình {@code moovapp.vnpay}) và cổng RIÊNG của trung tâm
+     * (K10, TmnCode và HashSecret của chính trung tâm): một bản logic ký, không chép lại.
+     */
+    static String checkoutUrl(String baseUrl, String tmnCode, String hashSecret, Checkout c) {
         if (!"VND".equals(c.currency()) || c.amountMinor() % 100L != 0) {
             throw new IllegalArgumentException("VNPAY chỉ nhận VND nguyên");
         }
         Map<String, String> params = new HashMap<>();
         params.put("vnp_Version", "2.1.0");
         params.put("vnp_Command", "pay");
-        params.put("vnp_TmnCode", props.tmnCode());
+        params.put("vnp_TmnCode", tmnCode);
         // VNPAY nhận số tiền nhân 100.
         params.put("vnp_Amount", String.valueOf(c.amountMinor()));
         params.put("vnp_CurrCode", "VND");
@@ -85,22 +101,22 @@ class VnPayGateway implements PaymentGateway {
         params.put("vnp_IpAddr", c.clientIp() == null || c.clientIp().isBlank() ? "127.0.0.1" : c.clientIp());
         params.put("vnp_CreateDate", vn(c.createdAt()));
         params.put("vnp_ExpireDate", vn(c.expiresAt()));
-        return props.baseUrl() + "?" + VnPayLibrary.signedQuery(params, props.hashSecret());
+        return baseUrl + "?" + VnPayLibrary.signedQuery(params, hashSecret);
     }
 
-    @Override
-    public Result verifyIpn(Map<String, String> params) {
+    /** Kiểm IPN theo merchant truyền vào (xem {@link #checkoutUrl(String, String, String, Checkout)}). */
+    static Result verifyIpn(Map<String, String> params, String tmnCode, String hashSecret) {
         String orderRef = params.get("vnp_TxnRef");
         String responseCode = params.get("vnp_ResponseCode");
-        if (!props.configured() || orderRef == null || responseCode == null) {
+        if (orderRef == null || responseCode == null) {
             return Result.of(Kind.INVALID);
         }
         // Chữ ký TRƯỚC mọi thứ khác: sai chữ ký thì không tin và không phản hồi gì về đơn (không cho dò mã đơn).
-        if (!VnPayLibrary.validate(params, props.hashSecret())) {
+        if (!VnPayLibrary.validate(params, hashSecret)) {
             log.warn("IPN VNPAY sai chữ ký");
             return Result.of(Kind.INVALID);
         }
-        if (!props.tmnCode().equals(params.get("vnp_TmnCode"))) {
+        if (!tmnCode.equals(params.get("vnp_TmnCode"))) {
             log.warn("IPN VNPAY của merchant khác");
             return Result.of(Kind.INVALID);
         }

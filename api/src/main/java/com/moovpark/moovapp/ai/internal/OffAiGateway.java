@@ -34,6 +34,11 @@ class OffAiGateway implements AiGateway {
     }
 
     @Override
+    public String buddy(UUID requestId, BuddyInput input) {
+        throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
+    }
+
+    @Override
     public GeneratedActivity generateActivity(UUID requestId, ActivityDraftInput input) {
         throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
     }
@@ -55,6 +60,11 @@ class OffAiGateway implements AiGateway {
 
     @Override
     public String extractText(UUID requestId, byte[] file, String fileName, String contentType) {
+        throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
+    }
+
+    @Override
+    public SpeechAudio synthesizeSpeech(UUID requestId, String text, String language, SpeechOptions options) {
         throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
     }
 }

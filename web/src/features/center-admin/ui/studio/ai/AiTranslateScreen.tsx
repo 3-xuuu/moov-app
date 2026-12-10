@@ -10,7 +10,7 @@ import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { useCourseTree } from '../courseTree';
 import { COURSE_LANGUAGES, type CourseLanguage } from '../languages';
 import { DEFAULT_COURSE_MAX_ACTIVITIES, useCourseJob, useStartTranslate } from './aiCourse';
-import { TRANSLATE_TYPES, useAiStatus } from './aiGenerate';
+import { PROJECT_TYPES, TRANSLATE_TYPES, useAiStatus } from './aiGenerate';
 import { CourseJobPanel } from './CourseJobPanel';
 
 /**
@@ -66,6 +66,7 @@ export function AiTranslateScreen({ courseId }: { courseId: string }) {
   const to: CourseLanguage | null = asked && asked !== from ? asked : (missing[0] ?? COURSE_LANGUAGES.find((language) => language !== from) ?? null);
   const retranslating = to != null && have.includes(to);
   const activities = (course.modules ?? []).flatMap((module) => (module.lessons ?? []).flatMap((lesson) => lesson.activities ?? []));
+  const hasProjects = activities.some((activity) => PROJECT_TYPES.includes(activity.type ?? ''));
   const translatable = activities.filter((activity) => TRANSLATE_TYPES.includes(activity.type ?? '')).length;
   const max = status.data.courseMaxActivities ?? DEFAULT_COURSE_MAX_ACTIVITIES;
   const problem = activities.length === 0 ? 'empty' : activities.length > max ? 'tooLarge' : null;
@@ -123,6 +124,7 @@ export function AiTranslateScreen({ courseId }: { courseId: string }) {
               <li>{t(instructionsOnly ? 'plan.scopeInstructions' : 'plan.scopeAll')}</li>
               <li>{t('plan.counts', { total: activities.length, translatable, kept: activities.length - translatable })}</li>
               <li>{t('plan.kept')}</li>
+              {hasProjects ? <li>{t('plan.projects')}</li> : null}
               <li>{t('plan.titles')}</li>
               <li>{t('plan.limit', { max })}</li>
             </ul>

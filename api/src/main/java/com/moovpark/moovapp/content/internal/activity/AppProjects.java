@@ -58,12 +58,19 @@ public final class AppProjects {
 
     /** Loại thành phần của màn hình. {@code CONTAINERS} chứa được thành phần khác; {@code HIDDEN} không hiện trên màn hình (chỉ ở gốc). */
     public static final Set<String> TYPES = Set.of("Button", "Label", "Image", "TextBox", "HorizontalArrangement", "VerticalArrangement", "Sound", "Timer", "ShakeSensor",
-            "Slider", "CheckBox", "Notifier", "TextToSpeech", "TinyDB", "Canvas", "ImageSprite", "Ball");
+            "Slider", "CheckBox", "Notifier", "TextToSpeech", "TinyDB", "Canvas", "ImageSprite", "Ball",
+            "AccelerometerSensor", "OrientationSensor", "Pedometer", "LocationSensor", "BarcodeScanner", "SpeechRecognizer", "Translator");
     static final Set<String> CONTAINERS = Set.of("HorizontalArrangement", "VerticalArrangement");
     /** Nhân vật trên khung vẽ: CHỈ nằm trong một {@code Canvas} (và {@code Canvas} chỉ chứa chúng), toạ độ tính trong khung đó. */
     static final Set<String> SPRITES = Set.of("ImageSprite", "Ball");
     static final int MAX_SPRITES_PER_CANVAS = 20;
-    static final Set<String> HIDDEN = Set.of("Sound", "Timer", "ShakeSensor", "Notifier", "TextToSpeech", "TinyDB");
+    static final Set<String> HIDDEN = Set.of("Sound", "Timer", "ShakeSensor", "Notifier", "TextToSpeech", "TinyDB",
+            "AccelerometerSensor", "OrientationSensor", "Pedometer", "LocationSensor", "BarcodeScanner", "SpeechRecognizer", "Translator");
+    /**
+     * Thành phần cần phụ huynh bật cảm biến (K9a): chạy trên máy em, dữ liệu KHÔNG gửi về server. Web đọc cờ {@code sensorsEnabled} của cài đặt phụ huynh;
+     * api chỉ giữ danh sách này làm nguồn sự thật cho test (web có bản sao {@code SENSOR_TYPES} ở {@code model.ts}).
+     */
+    public static final Set<String> SENSORS = Set.of("AccelerometerSensor", "OrientationSensor", "Pedometer", "LocationSensor", "BarcodeScanner", "SpeechRecognizer");
 
     private enum Kind {TEXT, HINT, BOOL, INT, COLOR, IMAGE, AUDIO}
 
@@ -91,6 +98,18 @@ public final class AppProjects {
             Map.entry("Notifier", Map.of("Choice", new Prop(Kind.TEXT, 0, MAX_TEXT, false))),
             Map.entry("TextToSpeech", Map.<String, Prop>of()),
             Map.entry("TinyDB", Map.<String, Prop>of()),
+            // Cảm biến (K9a): giá trị chỉ có khi chạy (RUNTIME_ONLY), không lưu trong thiết kế. Máy tính dùng bảng giả lập.
+            Map.entry("AccelerometerSensor", Map.of("Enabled", new Prop(Kind.BOOL, 0, 0, true), "XAccel", new Prop(Kind.INT, -100, 100, false),
+                    "YAccel", new Prop(Kind.INT, -100, 100, false), "ZAccel", new Prop(Kind.INT, -100, 100, false))),
+            Map.entry("OrientationSensor", Map.of("Enabled", new Prop(Kind.BOOL, 0, 0, true), "Azimuth", new Prop(Kind.INT, 0, 360, false),
+                    "Pitch", new Prop(Kind.INT, -180, 180, false), "Roll", new Prop(Kind.INT, -180, 180, false))),
+            Map.entry("Pedometer", Map.of("SimpleSteps", new Prop(Kind.INT, 0, 1_000_000, false))),
+            Map.entry("LocationSensor", Map.of("Enabled", new Prop(Kind.BOOL, 0, 0, true), "Latitude", new Prop(Kind.INT, -90, 90, false),
+                    "Longitude", new Prop(Kind.INT, -180, 180, false))),
+            Map.entry("BarcodeScanner", Map.of("Result", new Prop(Kind.TEXT, 0, MAX_TEXT, false))),
+            Map.entry("SpeechRecognizer", Map.of("Result", new Prop(Kind.TEXT, 0, MAX_TEXT, false))),
+            // Translator (K9): dịch qua api (proxy AI), kết quả chỉ có khi chạy. KHÔNG nằm trong SENSORS: không chạm cảm biến nào; công tắc là "phụ huynh cho dùng AI", api kiểm mỗi lượt.
+            Map.entry("Translator", Map.of("Result", new Prop(Kind.TEXT, 0, MAX_TEXT, false))),
             // Canvas (A4): kích thước đặt lúc thiết kế (vừa khung điện thoại); toạ độ chạm chỉ có khi chạy.
             Map.entry("Canvas", Map.of("Width", new Prop(Kind.INT, 100, 300, false), "Height", new Prop(Kind.INT, 100, 400, false), "BackgroundColor", new Prop(Kind.COLOR, 0, 0, true),
                     "PaintColor", new Prop(Kind.COLOR, 0, 0, true), "LineWidth", new Prop(Kind.INT, 1, 20, true), "TouchedX", new Prop(Kind.INT, -1000, 1000, false),
@@ -117,20 +136,28 @@ public final class AppProjects {
 
     /** Thuộc tính chỉ có khi chạy (khối đọc được): không được lưu trong thiết kế, nếu không chữ trong đó lọt qua phép quét liên hệ (`AppTexts` chỉ quét `Text`, `Hint`). */
     private static final Set<String> RUNTIME_ONLY = Set.of("Notifier.Choice", "Canvas.TouchedX", "Canvas.TouchedY", "ImageSprite.DragX", "ImageSprite.DragY", "ImageSprite.Edge", "ImageSprite.Other",
-            "Ball.DragX", "Ball.DragY", "Ball.Edge", "Ball.Other");
+            "Ball.DragX", "Ball.DragY", "Ball.Edge", "Ball.Other",
+            "AccelerometerSensor.XAccel", "AccelerometerSensor.YAccel", "AccelerometerSensor.ZAccel", "OrientationSensor.Azimuth", "OrientationSensor.Pitch", "OrientationSensor.Roll",
+            "Pedometer.SimpleSteps", "LocationSensor.Latitude", "LocationSensor.Longitude", "BarcodeScanner.Result", "SpeechRecognizer.Result", "Translator.Result");
 
     /** Sự kiện của từng loại thành phần ({@code Screen} là màn hình {@code Screen1}). */
     static final Map<String, Set<String>> EVENTS = Map.ofEntries(Map.entry("Button", Set.of("Click")), Map.entry("Timer", Set.of("Tick")), Map.entry("ShakeSensor", Set.of("Shaking")),
             Map.entry("Screen", Set.of("Initialize")), Map.entry("TextBox", Set.of("TextChanged")), Map.entry("Slider", Set.of("ValueChanged")), Map.entry("CheckBox", Set.of("Changed")),
-            Map.entry("Notifier", Set.of("AfterChoosing")), Map.entry("Canvas", Set.of("Touched", "Dragged")),
+            Map.entry("Notifier", Set.of("AfterChoosing")), Map.entry("AccelerometerSensor", Set.of("AccelerationChanged")),
+            Map.entry("OrientationSensor", Set.of("OrientationChanged")), Map.entry("LocationSensor", Set.of("LocationChanged")), Map.entry("BarcodeScanner", Set.of("AfterScan")),
+            Map.entry("SpeechRecognizer", Set.of("AfterGettingText")), Map.entry("Translator", Set.of("AfterTranslate")), Map.entry("Canvas", Set.of("Touched", "Dragged")),
             Map.entry("ImageSprite", Set.of("Touched", "Dragged", "CollidedWith", "EdgeReached")), Map.entry("Ball", Set.of("Touched", "Dragged", "CollidedWith", "EdgeReached")));
     /** Phương thức của từng loại thành phần, kèm SỐ ĐỐI SỐ (đúng số này, không hơn không kém). */
-    static final Map<String, Map<String, Integer>> METHODS = Map.of("Sound", Map.of("Play", 0, "Stop", 0),
-            "Notifier", Map.of("ShowAlert", 1, "ShowChooseDialog", 3), "TextToSpeech", Map.of("Speak", 1, "Stop", 0),
+    static final Map<String, Map<String, Integer>> METHODS = Map.ofEntries(Map.entry("Sound", Map.of("Play", 0, "Stop", 0)),
+            Map.entry("Notifier", Map.of("ShowAlert", 1, "ShowChooseDialog", 3)), Map.entry("TextToSpeech", Map.of("Speak", 1, "Stop", 0)),
             // TinyDB: lưu khoá-giá trị ở máy em (localStorage). Đọc bằng khối giá trị `db_get`, không phải phương thức.
-            "TinyDB", Map.of("StoreValue", 2, "ClearTag", 1, "ClearAll", 0),
+            Map.entry("TinyDB", Map.of("StoreValue", 2, "ClearTag", 1, "ClearAll", 0)),
+            // Cảm biến (K9a): Pedometer đếm bước từ cảm biến chuyển động; DoScan mở máy quét; GetText nghe một câu.
+            Map.entry("Pedometer", Map.of("Start", 0, "Stop", 0, "Reset", 0)), Map.entry("BarcodeScanner", Map.of("DoScan", 0)), Map.entry("SpeechRecognizer", Map.of("GetText", 0)),
+            // Translator (K9): Translate(chữ, ngôn ngữ đích) gọi proxy dịch; kết quả về ở Result rồi AfterTranslate.
+            Map.entry("Translator", Map.of("Translate", 2)),
             // Canvas vẽ lên khung; nhân vật dời tới (x, y) hay bật lại khi chạm cạnh (tên cạnh: left, right, top, bottom).
-            "Canvas", Map.of("Clear", 0, "DrawPoint", 2, "DrawLine", 4, "DrawCircle", 3), "ImageSprite", Map.of("MoveTo", 2, "Bounce", 1), "Ball", Map.of("MoveTo", 2, "Bounce", 1));
+            Map.entry("Canvas", Map.of("Clear", 0, "DrawPoint", 2, "DrawLine", 4, "DrawCircle", 3)), Map.entry("ImageSprite", Map.of("MoveTo", 2, "Bounce", 1)), Map.entry("Ball", Map.of("MoveTo", 2, "Bounce", 1)));
     static final String SCREEN = "Screen1";
 
     private static final Set<String> MATH = Set.of("+", "-", "*", "/", "%");

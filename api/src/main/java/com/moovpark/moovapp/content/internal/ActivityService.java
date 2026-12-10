@@ -179,7 +179,7 @@ class ActivityService {
                 .param("hint", hint).param("title", title).param("points", pointsFor(type, points, parsed.json())).param("section", section).param("content", parsed.json().toString()).param("id", activityId).update();
         saveMediaRefs(activityId, parsed.content());
         // Bản dịch lệch khung với nội dung vừa lưu thì đánh stale (V83).
-        texts.refreshStale(activityId, parsed.json());
+        texts.refreshStale(activityId, type.name(), parsed.json());
         tree.touch(courseId);
         return tree.load(centerId, courseId);
     }
@@ -218,6 +218,8 @@ class ActivityService {
      *
      * @throws ApiException 400 {@code ACTIVITY_INVALID}
      */
+    private static final java.util.Set<ActivityType> PROJECT_TYPES = java.util.Set.of(ActivityType.APP_BUILDER, ActivityType.BLOCK_STAGE, ActivityType.BLOCK_JR);
+
     private void checkExamRules(UUID lessonId, ActivityType type, String section) {
         boolean exam = "EXAM".equals(jdbc.sql("SELECT kind FROM lessons WHERE id = :id").param("id", lessonId).query(String.class).single());
         if (!exam && type == ActivityType.WRITING) {
@@ -228,9 +230,13 @@ class ActivityService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Bài lập trình Robot không dùng trong đề thi.");
         }
         // Bài lập trình bằng chữ (B27) chạy mã ở trình duyệt và chạy thử nhiều lần: không có trong đề thi.
-        if (exam && (type == ActivityType.CODE_TEXT || type == ActivityType.APP_BUILDER || type == ActivityType.BLOCK_STAGE
-                || type == ActivityType.BLOCK_JR)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Bài lập trình bằng chữ, Xưởng App, Sân khấu Khối và Sân khấu Bé không dùng trong đề thi.");
+        if (exam && type == ActivityType.CODE_TEXT) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Bài lập trình bằng chữ không dùng trong đề thi.");
+        }
+        // Phần thực hành của đề chứng chỉ (Nhóm 11, K5c phần B): Xưởng App, Sân khấu Khối và Sân khấu Bé CHỈ có trong đề vai trò CERT. Đặt vai trò của đề trước khi thêm bài dự án.
+        if (exam && PROJECT_TYPES.contains(type)
+                && !"CERT".equals(jdbc.sql("SELECT exam_role FROM lessons WHERE id = :id").param("id", lessonId).query(String.class).optional().orElse(null))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Bài dự án (Xưởng App, Sân khấu Khối, Sân khấu Bé) chỉ dùng trong đề thi chứng chỉ. Đặt vai trò \"thi chứng chỉ\" cho đề trước.");
         }
         if (!exam && section != null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Phần (kỹ năng) chỉ có trong đề thi.");

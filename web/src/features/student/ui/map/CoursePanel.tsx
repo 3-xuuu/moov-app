@@ -5,6 +5,7 @@ import { useId } from 'react';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { CheckIcon } from '../hub/icons';
 import { CARD, FOCUS } from '../hub/styles';
+import { CapstoneCard } from './CapstoneCard';
 import { lessonDone, type CourseState, type MapLesson } from './model';
 
 /**
@@ -91,6 +92,7 @@ export function CoursePanel({
           );
         })}
       </ul>
+      {course.courseId ? <CapstoneCard courseId={course.courseId} /> : null}
       {course.accessEnd ? (
         <p className="num mt-4 text-sm text-site-muted">{t('until', { date: format.dateTime(new Date(course.accessEnd), { day: '2-digit', month: '2-digit', year: 'numeric' }) })}</p>
       ) : null}

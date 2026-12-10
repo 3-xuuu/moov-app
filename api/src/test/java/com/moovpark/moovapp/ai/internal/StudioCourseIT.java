@@ -346,6 +346,99 @@ class StudioCourseIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM activity_texts", Long.class)).isEqualTo(3);
     }
 
+    // ── Dịch ba loại bài dự án (K9b): CHỈ hướng dẫn ───────────────────────────
+
+    private static final String JR = "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Cho chú mèo đi tới ngôi nhà.\"}],\"rubric\":{\"minSprites\":1,\"minPages\":1,\"requiredOpcodes\":[\"onflag\"],\"minBlocks\":1},\"explanation\":\"Dùng khối cờ xanh.\"}";
+    private static final String STAGE = "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Làm Sprite1 nói xin chào.\"}],\"rubric\":{\"requiredSprites\":[\"Mèo\"],\"requiredOpcodes\":[\"looks_say\"],\"requiredEvents\":[\"event_whenflagclicked\"],\"minBlocks\":2},\"explanation\":\"Khối Nói.\"}";
+    private static final String APP = "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Làm nút Bấm đổi chữ.\"}],"
+            + "\"design\":{\"components\":[{\"id\":\"Button1\",\"type\":\"Button\",\"parent\":null,\"props\":{\"Text\":\"Bấm vào đây\"}}]},"
+            + "\"blocks\":[{\"type\":\"event\",\"component\":\"Button1\",\"event\":\"Click\",\"body\":[{\"type\":\"set_prop\",\"component\":\"Button1\",\"prop\":\"Text\",\"value\":{\"type\":\"text\",\"value\":\"Đã bấm\"}}]}],"
+            + "\"rubric\":{\"requiredComponents\":[\"Button\"],\"requiredEvents\":[\"Button.Click\"],\"minBlocks\":1},\"explanation\":\"Khối đặt thuộc tính.\"}";
+
+    private UUID projectCourse() throws Exception {
+        return courseWithActivities(ownerA, "a", "Lập trình", List.of(activity("BLOCK_JR", "Mèo đi", JR, false), activity("BLOCK_STAGE", "Xin chào", STAGE, false), activity("APP_BUILDER", "Nút bấm", APP, false)));
+    }
+
+    @Test
+    void projectActivitiesAreTranslatedByInstructionsOnlyAndTheSampleProjectNeverLeavesTheServer() throws Exception {
+        UUID course = projectCourse();
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "vi")).andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.total").value(3))).get("id").asText());
+        processor.runOnce();
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.done").value(3)).andExpect(jsonPath("$.failed").value(0));
+        // Thứ duy nhất gửi AI: prompt và explanation (không dự án mẫu, rubric, media, id).
+        org.mockito.ArgumentCaptor<JsonNode> sent = org.mockito.ArgumentCaptor.forClass(JsonNode.class);
+        verify(gateway, org.mockito.Mockito.times(3)).translateActivity(any(), org.mockito.ArgumentMatchers.eq("vi"), any(), any(), sent.capture());
+        for (JsonNode content : sent.getAllValues()) {
+            List<String> fields = new ArrayList<>();
+            content.fieldNames().forEachRemaining(fields::add);
+            assertThat(fields).as("trường gửi AI").containsExactlyInAnyOrder("prompt", "explanation");
+        }
+        assertThat(sent.getAllValues().toString()).doesNotContain("Bấm vào đây").doesNotContain("Mèo\"").doesNotContain("onflag");
+
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated()).andExpect(jsonPath("$.activities").value(3)).andExpect(jsonPath("$.skipped").value(0));
+        // Chữ hướng dẫn đã dịch (fake thêm tiền tố), mọi thứ khác giống hệt bài gốc.
+        assertThat(jdbc.queryForList("SELECT t.content->'prompt'->0->>'markdown' FROM activity_texts t JOIN activities a ON a.id = t.activity_id WHERE a.course_id = ? AND t.lang = 'vi' ORDER BY a.position", String.class, course))
+                .containsExactly("[vi] Cho chú mèo đi tới ngôi nhà.", "[vi] Làm Sprite1 nói xin chào.", "[vi] Làm nút Bấm đổi chữ.");
+        assertThat(jdbc.queryForList("SELECT t.content->>'explanation' FROM activity_texts t JOIN activities a ON a.id = t.activity_id WHERE a.course_id = ? AND t.lang = 'vi' ORDER BY a.position", String.class, course))
+                .containsExactly("[vi] Dùng khối cờ xanh.", "[vi] Khối Nói.", "[vi] Khối đặt thuộc tính.");
+        assertThat(jdbc.queryForList("SELECT (t.content - 'prompt' - 'explanation') = (a.content - 'prompt' - 'explanation') FROM activity_texts t JOIN activities a ON a.id = t.activity_id WHERE a.course_id = ?", Boolean.class, course))
+                .as("dự án mẫu, rubric, id: không đổi").containsExactly(true, true, true);
+        assertThat(jdbc.queryForList("SELECT follows_base FROM activity_texts", Boolean.class)).containsOnly(true);
+    }
+
+    @Test
+    void anAiAnswerThatTouchesTheSampleProjectTheRubricOrThePromptShapeChangesNothingOrIsRefused() throws Exception {
+        UUID course = projectCourse();
+        // AI độc hại: kèm design và rubric mới ở Xưởng App; đổi số khối đề ở Sân khấu Bé.
+        org.mockito.Mockito.doAnswer(call -> {
+            ObjectNode hostile = (ObjectNode) json.readTree("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Làm nút nói xin chào.\"}],\"explanation\":\"Set a property.\","
+                    + "\"design\":{\"components\":[{\"id\":\"Evil1\",\"type\":\"Button\",\"parent\":null,\"props\":{\"Text\":\"Call 0912345678\"}}]},\"rubric\":{\"requiredComponents\":[],\"requiredEvents\":[],\"minBlocks\":0},\"blocks\":[]}");
+            return new AiGateway.GeneratedActivity("APP_BUILDER", "Button", null, null, hostile);
+        }).when(gateway).translateActivity(any(), any(), org.mockito.ArgumentMatchers.eq("APP_BUILDER"), any(), any());
+        org.mockito.Mockito.doAnswer(call -> new AiGateway.GeneratedActivity("BLOCK_JR", "Cat", null, null,
+                json.readTree("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Một\"},{\"type\":\"TEXT\",\"markdown\":\"Hai\"}],\"explanation\":\"x\"}")))
+                .when(gateway).translateActivity(any(), any(), org.mockito.ArgumentMatchers.eq("BLOCK_JR"), any(), any());
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "vi")).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        JsonNode done = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")));
+        assertThat(done.at("/items/0/status").asText()).as("đề lệch số khối bị từ chối").isEqualTo("FAILED");
+        assertThat(done.at("/items/0/errorCode").asText()).isEqualTo("INVALID_OUTPUT");
+        assertThat(done.at("/items/2/status").asText()).isEqualTo("DONE");
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated()).andExpect(jsonPath("$.activities").value(2));
+        UUID app = jdbc.queryForObject("SELECT id FROM activities WHERE course_id = ? AND type = 'APP_BUILDER'", UUID.class, course);
+        assertThat(jdbc.queryForObject("SELECT content->'prompt'->0->>'markdown' FROM activity_texts WHERE activity_id = ?", String.class, app)).isEqualTo("Làm nút nói xin chào.");
+        assertThat(jdbc.queryForObject("SELECT (t.content - 'prompt' - 'explanation') = (a.content - 'prompt' - 'explanation') FROM activity_texts t JOIN activities a ON a.id = t.activity_id WHERE a.id = ?", Boolean.class, app))
+                .as("design, blocks, rubric lấy từ bài gốc, không từ AI").isTrue();
+        assertThat(jdbc.queryForObject("SELECT t.content::text FROM activity_texts t WHERE t.activity_id = ?", String.class, app)).doesNotContain("Evil1").doesNotContain("0912345678");
+    }
+
+    @Test
+    void aProjectTranslationKeepsFollowingTheBaseProjectAndGoesStaleWhenThePromptShapeChanges() throws Exception {
+        UUID course = projectCourse();
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "vi")).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated());
+        UUID app = jdbc.queryForObject("SELECT id FROM activities WHERE course_id = ? AND type = 'APP_BUILDER'", UUID.class, course);
+        // Giáo viên đổi chữ nút trong dự án mẫu và một tiêu chí: bản dịch đi theo (không giữ bản chụp cũ của dự án).
+        String edited = APP.replace("Bấm vào đây", "Nhấn").replace("\"minBlocks\":1", "\"minBlocks\":2");
+        putActivity(app, course, "APP_BUILDER", "Nút bấm", edited);
+        assertThat(jdbc.queryForObject("SELECT content->'design'->'components'->0->'props'->>'Text' FROM activity_texts WHERE activity_id = ?", String.class, app)).isEqualTo("Nhấn");
+        assertThat(jdbc.queryForObject("SELECT (content->'rubric'->>'minBlocks')::int FROM activity_texts WHERE activity_id = ?", Integer.class, app)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT content->'prompt'->0->>'markdown' FROM activity_texts WHERE activity_id = ?", String.class, app)).isEqualTo("[vi] Làm nút Bấm đổi chữ.");
+        assertThat(jdbc.queryForObject("SELECT stale FROM activity_texts WHERE activity_id = ?", Boolean.class, app)).isFalse();
+        // Thêm một khối vào đề: không ghép được từng khối, bản dịch bị đánh stale (không phát) và đề gốc được giữ.
+        putActivity(app, course, "APP_BUILDER", "Nút bấm", edited.replace("\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Làm nút Bấm đổi chữ.\"}]",
+                "\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Làm nút Bấm đổi chữ.\"},{\"type\":\"TEXT\",\"markdown\":\"Thêm một bước.\"}]"));
+        assertThat(jdbc.queryForObject("SELECT stale FROM activity_texts WHERE activity_id = ?", Boolean.class, app)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT jsonb_array_length(content->'prompt') FROM activity_texts WHERE activity_id = ?", Integer.class, app)).isEqualTo(2);
+    }
+
+    private void putActivity(UUID activity, UUID course, String type, String title, String content) throws Exception {
+        mvc.perform(put("/api/admin/courses/" + course + "/activities/" + activity).header("X-Forwarded-Host", "center-a.app.moovpark.com").header("Origin", ORIGIN).cookie(ownerA)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("type", type, "title", title, "content", json.readTree(content))))).andExpect(status().isOk());
+    }
+
     @Test
     void anOutlineOfAChosenSubjectBecomesACourseOfThatSubjectWithItsWorld() throws Exception {
         Map<String, Object> request = outlineRequest("Robots", 1, 1, 1);

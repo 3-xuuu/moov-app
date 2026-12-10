@@ -4,7 +4,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { ActivityPlayer } from '@/features/activities/ActivityPlayer';
 import { parseActivity, parseAnswer, type Answer } from '@/features/activities/types';
@@ -182,6 +182,10 @@ function ExamTake({ courseId, initial, onDone, onView }: { courseId: string; ini
   const stored = useRef(new Set(Object.keys(initial.answers ?? {})));
   // Đã có kết quả (nộp xong, hoặc hết giờ api nộp thay): không gửi gì thêm.
   const finished = useRef(false);
+  // Phần thực hành (K5c phần B): hàm "lưu nốt dự án" của từng bài dự án đang hiện. Dự án lưu bằng endpoint riêng của bài (không qua `save` ở trên) và server chấm từ dự án ĐÃ LƯU, nên đề phải
+  // chờ chúng trước khi sang phần kế hay nộp.
+  const projectFlushes = useRef(new Map<string, MutableRefObject<(() => Promise<void>) | null>>());
+  const markProjectWorked = useCallback((activityId: string) => setAnswered((old) => (old.has(activityId) ? old : new Set(old).add(activityId))), []);
   // Đang nộp: câu đổi lúc này chỉ nằm chờ, vòng gửi của lệnh nộp gửi nốt (không bắn lưu nháp sau khi đã nộp).
   const submitting = useRef(false);
   // `onDone` của cha đổi mỗi lần render; giữ bản mới nhất để `save` ổn định (hàm dọn lúc unmount dùng nó).
@@ -303,6 +307,7 @@ function ExamTake({ courseId, initial, onDone, onView }: { courseId: string; ini
     submitting.current = true;
     timers.current.forEach((timer) => clearTimeout(timer));
     timers.current.clear();
+    for (const ref of projectFlushes.current.values()) await ref.current?.();
     while (pending.current.size > 0 || inflight.current.size > 0) {
       const results = await Promise.all([...inflight.current, ...[...pending.current.keys()].map((id) => save(id))]);
       if (finished.current) return false;
@@ -470,7 +475,7 @@ function ExamTake({ courseId, initial, onDone, onView }: { courseId: string; ini
               <section aria-label={t('questionsLabel')} className={`flex flex-col gap-4 ${materials.length > 0 ? '' : 'lg:col-span-2 lg:mx-auto lg:w-full lg:max-w-[880px]'}`}>
                 {items.map((activity) => {
                   const number = questions.findIndex((question) => question.activity.id === activity.id) + 1;
-                  return <Question key={activity.id} number={number} courseId={courseId} activity={activity} initial={view} answered={answered.has(activity.id ?? '')} flagged={flagged.has(activity.id ?? '')} onFlag={toggleFlag} onChange={change} />;
+                  return <Question key={activity.id} number={number} courseId={courseId} activity={activity} initial={view} answered={answered.has(activity.id ?? '')} flagged={flagged.has(activity.id ?? '')} onFlag={toggleFlag} onChange={change} projectFlushes={projectFlushes} onProjectWorked={markProjectWorked} />;
                 })}
                 {items.length === 0 ? <p className={`p-5 text-site-muted ${CARD}`}>{t('noQuestions')}</p> : null}
               </section>
@@ -557,6 +562,8 @@ function Question({
   flagged,
   onFlag,
   onChange,
+  projectFlushes,
+  onProjectWorked,
 }: {
   number: number;
   courseId: string;
@@ -566,10 +573,22 @@ function Question({
   flagged: boolean;
   onFlag: (id: string) => void;
   onChange: (id: string, answer: Answer | null) => void;
+  projectFlushes: MutableRefObject<Map<string, MutableRefObject<(() => Promise<void>) | null>>>;
+  onProjectWorked: (id: string) => void;
 }) {
   const t = useTranslations('student.exam');
   const parsed = parseActivity(activity.type, activity.content);
   const id = activity.id ?? '';
+  const isProject = activity.type === 'APP_BUILDER' || activity.type === 'BLOCK_STAGE' || activity.type === 'BLOCK_JR';
+  const flushRef = useRef<(() => Promise<void>) | null>(null);
+  useEffect(() => {
+    if (!isProject) return;
+    const map = projectFlushes.current;
+    map.set(id, flushRef);
+    return () => {
+      map.delete(id);
+    };
+  }, [id, isProject, projectFlushes]);
   return (
     <article id={`q-${id}`} aria-labelledby={`q-${id}-title`} className={`scroll-mt-28 p-5 lg:p-6 ${CARD}`}>
       <div className="mb-4 flex items-start gap-3">
@@ -594,7 +613,10 @@ function Question({
           <FlagIcon filled={flagged} />
         </button>
       </div>
-      {parsed ? <ActivityPlayer activity={parsed} initial={parseAnswer(initial.answers?.[id])} onChange={(answer) => onChange(id, answer)} speaking={{ courseId, activityId: id, examAttemptId: initial.attemptId }} /> : <Notice tone="error">{t('unsupported')}</Notice>}
+      {parsed && isProject ? (
+        // Bài dự án (K5c phần B): trình soạn thật, tự lưu ở endpoint dự án của bài; không có câu trả lời nháp để gửi (server chấm từ dự án đã lưu).
+        <ActivityPlayer activity={parsed} initial={null} onChange={() => onProjectWorked(id)} project={{ courseId, activityId: id, flushRef }} />
+      ) : parsed ? <ActivityPlayer activity={parsed} initial={parseAnswer(initial.answers?.[id])} onChange={(answer) => onChange(id, answer)} speaking={{ courseId, activityId: id, examAttemptId: initial.attemptId }} /> : <Notice tone="error">{t('unsupported')}</Notice>}
     </article>
   );
 }
@@ -736,11 +758,17 @@ function ExamResultView({
           </h2>
           <div className="mx-auto grid size-40 place-items-center rounded-[calc(32px*var(--tenant-radius-scale,1))] border-[6px] border-site-reward bg-site-navy text-white">
             <p className="text-center">
-              <span className="num block font-display text-5xl font-bold">{result.pointsEarned}</span>
-              <span className="num block text-sm text-site-sky-text">{t('ofPoints', { total: result.pointsPossible })}</span>
+              <span className="num block font-display text-5xl font-bold">{result.weighted ? Math.round(result.weighted.percent) : result.pointsEarned}</span>
+              <span className="num block text-sm text-site-sky-text">{result.weighted ? t('outOf100') : t('ofPoints', { total: result.pointsPossible })}</span>
             </p>
           </div>
           {percent !== null ? <p className="mt-3 text-center font-display text-lg font-bold text-site-ink">{t('percent', { n: percent })}</p> : null}
+          {result.weighted ? (
+            <ul aria-label={t('weightedTitle')} className="mt-3 flex flex-col gap-1 text-center text-[15px] text-site-text-2">
+              <li>{t('weightedTheory', { weight: 100 - result.weighted.practicalWeight, n: Math.round(result.weighted.theoryPercent) })}</li>
+              <li>{t('weightedPractical', { weight: result.weighted.practicalWeight, n: Math.round(result.weighted.practicalPercent) })}</li>
+            </ul>
+          ) : null}
           {/* Lời khen chỉ khi không còn bài viết chờ chấm: điểm chưa tính bài đó, khen hay nhắc cố gắng lúc này có thể sai. */}
           {percent !== null && !hasPendingWriting ? (
             <p className="text-center font-display text-base font-bold text-site-text-2">{t(percent >= 80 ? 'praise.great' : percent >= 50 ? 'praise.good' : 'praise.keep')}</p>

@@ -5,6 +5,7 @@ import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,6 +43,17 @@ class CenterAdminController {
     record StatusResponse(String status) {
     }
 
+    /** @param reason lý do, bắt buộc và vào nhật ký thao tác */
+    record ShopCreditExemptRequest(@NotNull Boolean exempt,@NotBlank @Size(min = 3, max = 500) String reason) {
+
+        ShopCreditExemptRequest {
+            reason = reason == null ? null : reason.trim();
+        }
+    }
+
+    record ShopCreditExemptResponse(boolean exempt) {
+    }
+
     /** @param q tìm theo tên hoặc slug (không phân biệt hoa thường) */
     @GetMapping
     PageResponse<CenterAdminService.Summary> search(@RequestParam(required = false) String q,
@@ -59,5 +71,11 @@ class CenterAdminController {
     @PatchMapping("/{centerId}/status")
     StatusResponse changeStatus(@PathVariable UUID centerId, @Valid @RequestBody ChangeStatusRequest request) {
         return new StatusResponse(centers.changeStatus(centerId, request.status(), request.reason(), currentStaff.requireId()));
+    }
+
+    /** Đặt cờ "trung tâm bán lẻ của Moov": mã tạo từ đơn mua khoá không trừ credit của trung tâm này. */
+    @PatchMapping("/{centerId}/shop-credit-exempt")
+    ShopCreditExemptResponse setShopCreditExempt(@PathVariable UUID centerId, @Valid @RequestBody ShopCreditExemptRequest request) {
+        return new ShopCreditExemptResponse(centers.setShopCreditExempt(centerId, request.exempt(), request.reason(), currentStaff.requireId()));
     }
 }

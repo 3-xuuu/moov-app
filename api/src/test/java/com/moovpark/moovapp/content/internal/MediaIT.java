@@ -529,7 +529,8 @@ class MediaIT {
 
     /** Bất biến của bộ đếm (V8): used_bytes = tổng size_bytes của các dòng media cùng trung tâm. */
     private void assertUsageMatchesRows(UUID centerId) {
-        long sum = jdbc.queryForObject("SELECT COALESCE(sum(size_bytes), 0) FROM media_assets WHERE center_id = ?", Long.class, centerId);
+        // Audio TTS (K8) không tính vào quota: bất biến chỉ cho các dòng khác.
+        long sum = jdbc.queryForObject("SELECT COALESCE(sum(size_bytes), 0) FROM media_assets WHERE center_id = ? AND source <> 'TTS'", Long.class, centerId);
         assertThat(usedBytes(centerId)).isEqualTo(sum);
     }
 

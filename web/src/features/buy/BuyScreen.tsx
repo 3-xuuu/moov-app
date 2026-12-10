@@ -1,0 +1,322 @@
+'use client';
+
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
+import { useId, useMemo, useState, type FormEvent } from 'react';
+import { api, ApiError } from '@/shared/api/http';
+import { Notice } from '@/shared/ui/Notice';
+import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { isUsdProvider, PROVIDER_ORDER, saveOrder, type CreatedOrder, type OrderRequest, type Provider, type PublicProduct } from './buyApi';
+
+const FOCUS = 'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy';
+const BTN = `inline-flex min-h-14 w-full items-center justify-center rounded-2xl bg-site-orange px-7 py-2 text-lg font-bold text-site-night shadow-[0_5px_0_var(--site-orange-edge)] active:translate-y-px active:shadow-[0_3px_0_var(--site-orange-edge)] disabled:opacity-60 ${FOCUS}`;
+const LOCALES = ['vi', 'en'] as const;
+
+/**
+ * Trang mua khoá của trung tâm (Figma V6-01, V6-02): phụ huynh chọn gói, điền email, chọn cách trả tiền rồi sang trang đơn. Không cần đăng nhập. Mỗi lần
+ * mở trang sinh một `requestId`: bấm đúp hay mạng lỗi gửi lại thì api trả lại đúng đơn đó, không tạo đơn thứ hai.
+ */
+export function BuyScreen() {
+  const t = useTranslations('buy');
+  const format = useFormatter();
+  const locale = useLocale();
+  const router = useRouter();
+  const errorText = useErrorMessage();
+  const formId = useId();
+  // requestId đi cùng nội dung đơn (gói, cách trả, email, ngôn ngữ thư, tên bé): đổi một trong số đó là đơn khác nên cấp requestId mới, nếu không api trả lại đơn cũ
+  // (hoặc 409 IDEMPOTENCY_KEY_REUSED) khi phụ huynh quay lại từ trang cổng thanh toán rồi đổi ý. Giữ nguyên nội dung thì gửi lại ra đúng đơn cũ.
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const renewRequest = () => setRequestId(crypto.randomUUID());
+
+  const products = useQuery({ queryKey: ['public', 'shop', 'products'], queryFn: () => api.get<PublicProduct[]>('/api/public/shop/products') });
+  const methods = useQuery({ queryKey: ['public', 'shop', 'methods'], queryFn: () => api.get<string[]>('/api/public/shop/payment-methods') });
+
+  const [selected, setSelected] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [child, setChild] = useState('');
+  const [mailLocale, setMailLocale] = useState<string>(LOCALES.includes(locale as 'vi' | 'en') ? locale : 'vi');
+  const [provider, setProvider] = useState<Provider | null>(null);
+  const [agreed, setAgreed] = useState(false);
+  const [touched, setTouched] = useState(false);
+
+  const trials = useMemo(() => (products.data ?? []).filter((p) => p.kind === 'TRIAL'), [products.data]);
+  const list = useMemo(() => (products.data ?? []).filter((p) => p.kind !== 'TRIAL'), [products.data]);
+  const product = list.find((p) => p.id === selected) ?? list[0] ?? null;
+  // Cách trả tiền dùng được cho gói đang chọn: PayPal cần giá USD của gói. Chưa chọn thì lấy cách đầu tiên còn dùng được.
+  const available = useMemo(
+    () => PROVIDER_ORDER.filter((p) => (methods.data ?? []).includes(p) && (!isUsdProvider(p) || (product?.priceUsdCents ?? 0) > 0)),
+    [methods.data, product],
+  );
+  const chosen: Provider | null = provider && available.includes(provider) ? provider : (available[0] ?? null);
+
+  const money = (vnd: number) => format.number(vnd, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
+  const usd = (cents: number) => format.number(cents / 100, { style: 'currency', currency: 'USD' });
+  const priceLabel = (p: PublicProduct, via: Provider | null) => (isUsdProvider(via) ? usd(p.priceUsdCents ?? 0) : money(p.priceVnd ?? 0));
+
+  const place = useMutation({
+    mutationFn: async () => {
+      const request: OrderRequest = {
+        productId: product!.id!,
+        email: email.trim(),
+        childName: child.trim() || undefined,
+        locale: mailLocale,
+        provider: chosen!,
+        acceptTerms: agreed,
+        requestId,
+      };
+      const created = await api.post<CreatedOrder>('/api/public/shop/orders', request);
+      return { created, request };
+    },
+    onSuccess: ({ created, request }) => {
+      saveOrder(created.id!, { token: created.accessToken!, request });
+      // Cổng thanh toán (VNPAY, PayPal, Stripe): sang trang của cổng; cổng đưa khách về trang đơn. Chuyển khoản: thẳng tới trang đơn có mã QR.
+      if (created.paymentUrl) window.location.assign(created.paymentUrl);
+      else router.push(`/buy/orders/${created.id}`);
+    },
+  });
+
+  if (products.isPending || methods.isPending) {
+    return <p role="status" className="text-site-muted">{t('order.loading')}</p>;
+  }
+  if (products.isError || methods.isError) {
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <Notice tone="error">{errorText(products.error ?? methods.error)}</Notice>
+        <button type="button" onClick={() => { void products.refetch(); void methods.refetch(); }} className={`h-11 rounded-xl px-4 font-semibold text-site-navy underline ${FOCUS}`}>
+          {t('retry')}
+        </button>
+      </div>
+    );
+  }
+  // Chưa có cách trả tiền nào và cũng không có học thử: cửa hàng đóng. Có học thử thì vẫn mở phần học thử (không cần thanh toán).
+  if ((methods.data ?? []).length === 0 && trials.length === 0) {
+    return (
+      <div className="max-w-[560px]">
+        <h1 className="font-display text-3xl font-bold">{t('closedTitle')}</h1>
+        <p className="mt-3 text-site-text-2">{t('closed')}</p>
+      </div>
+    );
+  }
+  if ((list.length === 0 || !product || (methods.data ?? []).length === 0) && trials.length > 0) {
+    return (
+      <div className="flex flex-col gap-8">
+        <h1 className="font-display text-3xl leading-tight font-bold sm:text-4xl">{t('title')}</h1>
+        <TrialSection trials={trials} />
+      </div>
+    );
+  }
+  if (list.length === 0 || !product) {
+    return <p className="text-site-text-2">{t('empty')}</p>;
+  }
+
+  const listPrice = (product.listPriceVnd ?? 0) > (product.priceVnd ?? 0) ? product.listPriceVnd! : null;
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const canPay = emailOk && agreed && chosen !== null && !place.isPending;
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    setTouched(true);
+    if (canPay) place.mutate();
+  };
+
+  return (
+    <div className="flex flex-col gap-12">
+    <form onSubmit={onSubmit} noValidate className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+      <div className="flex min-w-0 flex-col gap-8">
+        <div>
+          <h1 className="font-display text-3xl leading-tight font-bold sm:text-4xl">{t('title')}</h1>
+          <p className="mt-3 max-w-[560px] text-lg text-site-text-2">{t('lead')}</p>
+        </div>
+
+        <fieldset className="flex flex-col gap-3">
+          <legend className="mb-1 font-display text-xl font-bold">{t('product.chooseTitle')}</legend>
+          {list.map((p) => {
+            const on = p.id === product.id;
+            return (
+              <label key={p.id} className={`flex min-h-16 cursor-pointer items-center gap-4 rounded-2xl px-4 py-3 ${on ? 'bg-site-navy text-white' : 'bg-site-paper-2 text-site-text'} has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-site-navy`}>
+                <input type="radio" name={`${formId}-product`} checked={on} onChange={() => { setSelected(p.id!); renewRequest(); }} className="size-5 flex-none accent-site-orange" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-bold">{p.name}</span>
+                  <span className={`block text-sm ${on ? 'text-white/80' : 'text-site-muted'}`}>
+                    {p.kind === 'COMBO' ? `${t('product.combo')} · ` : ''}
+                    {t('product.learnFor', { months: p.durationMonths ?? 0 })}
+                    {p.kind === 'COMBO' && (p.courses ?? []).length > 0 ? ` · ${t('product.includes', { courses: (p.courses ?? []).join(', ') })}` : ''}
+                  </span>
+                  {p.description ? <span className={`mt-1 block text-sm ${on ? 'text-white/90' : 'text-site-text-2'}`}>{p.description}</span> : null}
+                </span>
+                <span className="num flex-none text-right text-lg font-bold">
+                  {priceLabel(p, null)}
+                  {(p.listPriceVnd ?? 0) > (p.priceVnd ?? 0) ? <s className={`block text-sm font-normal ${on ? 'text-white/70' : 'text-site-muted'}`}>{money(p.listPriceVnd ?? 0)}</s> : null}
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
+
+        <section className="flex flex-col gap-4">
+          <h2 className="font-display text-xl font-bold">{t('form.parentTitle')}</h2>
+          <Field label={t('form.email')} hint={t('form.emailHint')} error={touched && !emailOk ? t('errors.INVALID_EMAIL') : undefined}>
+            <input type="email" inputMode="email" autoComplete="email" required value={email} onChange={(e) => { setEmail(e.target.value); renewRequest(); }} className={INPUT} maxLength={254} />
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t('form.child')}>
+              <input type="text" autoComplete="off" value={child} onChange={(e) => { setChild(e.target.value); renewRequest(); }} className={INPUT} maxLength={60} />
+            </Field>
+            <Field label={t('form.language')}>
+              <select value={mailLocale} onChange={(e) => { setMailLocale(e.target.value); renewRequest(); }} className={INPUT}>
+                {LOCALES.map((l) => (
+                  <option key={l} value={l}>{l === 'vi' ? 'Tiếng Việt' : 'English'}</option>
+                ))}
+              </select>
+            </Field>
+          </div>
+        </section>
+
+        <fieldset className="flex flex-col gap-3">
+          <legend className="mb-1 font-display text-xl font-bold">{t('form.payTitle')}</legend>
+          {available.map((p) => {
+            const on = p === chosen;
+            return (
+              <label key={p} className={`flex min-h-16 cursor-pointer items-center gap-4 rounded-2xl px-4 py-3 ${on ? 'bg-site-navy text-white' : 'bg-site-paper-2 text-site-text'} has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-site-navy`}>
+                <input type="radio" name={`${formId}-pay`} checked={on} onChange={() => { setProvider(p); renewRequest(); }} className="size-5 flex-none accent-site-orange" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-bold">{t(`form.methods.${p}.title`)}</span>
+                  <span className={`block text-sm ${on ? 'text-white/80' : 'text-site-muted'}`}>{t(`form.methods.${p}.hint`)}</span>
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
+
+        <label className="flex cursor-pointer items-start gap-3 text-base">
+          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-6 flex-none accent-site-navy" />
+          <span>{t('form.terms')}</span>
+        </label>
+        {touched && !agreed ? <Notice tone="error">{t('form.needTerms')}</Notice> : null}
+      </div>
+
+      <aside className="flex flex-col gap-4 rounded-3xl bg-site-paper-2 p-6 lg:sticky lg:top-6" aria-label={t('form.summaryTitle')}>
+        <h2 className="font-display text-xl font-bold">{t('form.summaryTitle')}</h2>
+        <p className="text-base font-bold">{product.name}</p>
+        {listPrice && !isUsdProvider(chosen) ? (
+          <>
+            <Line label={t('form.listPrice')} value={money(listPrice)} />
+            <Line label={t('form.discount')} value={`−${money(listPrice - (product.priceVnd ?? 0))}`} />
+          </>
+        ) : null}
+        <div className="flex items-baseline justify-between gap-3 text-lg font-bold">
+          <span>{t('form.total')}</span>
+          <span className="num text-2xl">{priceLabel(product, chosen)}</span>
+        </div>
+        {place.isError ? <Notice tone="error">{place.error instanceof ApiError ? errorText(place.error) : errorText(null)}</Notice> : null}
+        <button type="submit" disabled={chosen === null || place.isPending} aria-busy={place.isPending || undefined} className={BTN}>
+          {chosen === 'BANK_QR' ? t('form.payTransfer', { amount: priceLabel(product, chosen) }) : t('form.pay', { amount: priceLabel(product, chosen) })}
+        </button>
+        <p className="text-sm text-site-muted">{t('form.fine', { months: product.durationMonths ?? 0 })}</p>
+      </aside>
+    </form>
+    {trials.length > 0 ? <TrialSection trials={trials} /> : null}
+    </div>
+  );
+}
+
+/**
+ * Học thử miễn phí (K4b): phụ huynh chỉ nhập email, không thanh toán; mã học thử gửi ngay vào email và hiện ở trang đơn. Mỗi email một lần cho mỗi sản phẩm học thử.
+ * Gửi lặp cùng `requestId` (bấm đúp, mạng lỗi) trả đúng đơn đó.
+ */
+function TrialSection({ trials }: { trials: PublicProduct[] }) {
+  const t = useTranslations('buy.trial');
+  const errorText = useErrorMessage();
+  const router = useRouter();
+  const locale = useLocale();
+  const [open, setOpen] = useState<string | null>(null);
+  // Như ở BuyScreen: đổi sản phẩm, email hay tên bé là đơn khác nên cấp requestId mới.
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const renewRequest = () => setRequestId(crypto.randomUUID());
+  const [email, setEmail] = useState('');
+  const [child, setChild] = useState('');
+  const [agreed, setAgreed] = useState(false);
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
+  const start = useMutation({
+    mutationFn: async (productId: string) => {
+      const request: OrderRequest = { productId, email: email.trim(), childName: child.trim() || undefined, locale: LOCALES.includes(locale as 'vi' | 'en') ? locale : 'vi', provider: 'FREE', acceptTerms: agreed, requestId };
+      const created = await api.post<CreatedOrder>('/api/public/shop/trials', request);
+      return { created, request };
+    },
+    onSuccess: ({ created, request }) => {
+      saveOrder(created.id!, { token: created.accessToken!, request });
+      router.push(`/buy/orders/${created.id}`);
+    },
+  });
+
+  return (
+    <section aria-labelledby="trial-title" className="flex flex-col gap-4 rounded-3xl bg-site-paper-2 p-6">
+      <div>
+        <h2 id="trial-title" className="font-display text-2xl font-bold">{t('title')}</h2>
+        <p className="mt-1 max-w-[560px] text-site-text-2">{t('lead')}</p>
+      </div>
+      {trials.map((p) => (
+        <div key={p.id} className="flex flex-col gap-3 rounded-2xl bg-white p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-lg font-bold">{p.name}</p>
+              {p.description ? <p className="text-site-text-2">{p.description}</p> : null}
+            </div>
+            <button type="button" aria-expanded={open === p.id} onClick={() => { setOpen(open === p.id ? null : p.id!); renewRequest(); }} className={`inline-flex h-12 items-center rounded-2xl border-2 border-site-lift px-5 font-semibold text-site-navy ${FOCUS}`}>
+              {t('cta')}
+            </button>
+          </div>
+          {open === p.id ? (
+            <form
+              noValidate
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (emailOk && agreed) start.mutate(p.id!);
+              }}
+              className="flex flex-col gap-3"
+            >
+              <Field label={t('email')} hint={t('emailHint')}>
+                <input type="email" inputMode="email" autoComplete="email" required value={email} onChange={(e) => { setEmail(e.target.value); renewRequest(); }} className={INPUT} maxLength={254} />
+              </Field>
+              <Field label={t('child')}>
+                <input type="text" autoComplete="off" value={child} onChange={(e) => { setChild(e.target.value); renewRequest(); }} className={INPUT} maxLength={60} />
+              </Field>
+              <label className="flex cursor-pointer items-start gap-3 text-base">
+                <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-6 flex-none accent-site-navy" />
+                <span>{t('terms')}</span>
+              </label>
+              {start.isError ? <Notice tone="error">{errorText(start.error)}</Notice> : null}
+              <button type="submit" disabled={!emailOk || !agreed || start.isPending} aria-busy={start.isPending || undefined} className={BTN}>
+                {t('submit')}
+              </button>
+            </form>
+          ) : null}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+const INPUT = `block h-12 w-full rounded-xl border-2 border-site-lift bg-white px-3 text-base ${FOCUS}`;
+
+function Line({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 text-base text-site-text-2">
+      <span>{label}</span>
+      <span className="num">{value}</span>
+    </div>
+  );
+}
+
+function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-sm font-semibold">{label}</span>
+      {children}
+      {hint ? <span className="mt-1 block text-sm text-site-muted">{hint}</span> : null}
+      {error ? <span role="alert" className="mt-1 block text-sm font-semibold text-negative">{error}</span> : null}
+    </label>
+  );
+}

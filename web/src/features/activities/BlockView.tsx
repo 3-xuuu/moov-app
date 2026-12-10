@@ -1,5 +1,10 @@
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
+import { Fragment, useEffect, useId, useMemo, useRef } from 'react';
+import { AutoReadToggle } from './readAloud/AutoReadToggle';
+import { playQueue } from './readAloud/playback';
+import { canAutoplay, releaseAudio, speak, stop, type Speakable } from './readAloud/readAloud';
+import { SpeakButton } from './readAloud/SpeakButton';
 import type { Block } from './types';
 
 // KaTeX và function-plot nặng: nạp khi cần (AGENTS.md, mục Bundle), không vào bundle chung của app học sinh.
@@ -17,19 +22,56 @@ const NEEDS_RICH = /\$\$|[*_`#>\[\]\\~|]|^\s*([-+]|\d+\.)\s/m;
  */
 export function BlockView({ blocks }: { blocks: Block[] }) {
   const t = useTranslations('student.learn');
+  const baseId = useId();
+  // Đọc to (K8): các khối chữ có `speak`, theo thứ tự hiện. `autoKey` đổi khi bộ khối tự đọc đổi (sang bài khác), nên mỗi bài đọc lại từ đầu đúng một lần.
+  const speakables = useMemo<Array<Speakable & { autoplay: boolean }>>(
+    () => blocks.flatMap((block, index) => (block.type === 'TEXT' && block.speak ? [{ id: `${baseId}-${index}`, markdown: block.markdown, lang: block.lang, audioUrl: block.audioUrl, autoplay: block.autoplay === true }] : [])),
+    [blocks, baseId],
+  );
+  const autoKey = speakables.filter((item) => item.autoplay).map((item) => `${item.id}:${item.audioUrl ?? ''}:${item.markdown}`).join('|');
+  const latest = useRef(speakables);
+  useEffect(() => {
+    latest.current = speakables;
+  });
+  useEffect(() => {
+    // Chưa có cử chỉ của em hay em đã tắt tự đọc: không tự đọc, nút loa vẫn dùng được.
+    if (!autoKey || !canAutoplay()) return;
+    const items = latest.current.filter((item) => item.autoplay);
+    let cancelled = false;
+    // `speak` báo false khi đoạn bị cắt (em bấm loa ở đoạn khác hay bấm dừng): hàng đợi dừng ngay, không đọc đè lên lựa chọn của em.
+    void playQueue(items, speak, () => cancelled);
+    return () => {
+      cancelled = true;
+      stop();
+    };
+  }, [autoKey]);
+  // Rời bài thì trả bộ nhớ của audio đã tải (blob), trừ đoạn đang phát.
+  useEffect(() => releaseAudio, []);
   return (
     <div className="flex flex-col gap-3">
+      {speakables.some((item) => item.autoplay) ? (
+        <div>
+          <AutoReadToggle />
+        </div>
+      ) : null}
       {blocks.map((block, index) => {
         // Khối không có id riêng: danh sách chỉ đọc, không đổi thứ tự trong lúc xem, nên index đủ làm key.
         switch (block.type) {
-          case 'TEXT':
-            return NEEDS_RICH.test(block.markdown) ? (
-              <RichText key={index} markdown={block.markdown} />
+          case 'TEXT': {
+            const text = NEEDS_RICH.test(block.markdown) ? (
+              <RichText markdown={block.markdown} />
             ) : (
-              <p key={index} className="whitespace-pre-line text-[length:var(--content-text)] leading-relaxed">
-                {block.markdown}
-              </p>
+              <p className="whitespace-pre-line text-[length:var(--content-text)] leading-relaxed">{block.markdown}</p>
             );
+            return block.speak ? (
+              <div key={index} className="flex items-start gap-2">
+                <SpeakButton item={{ id: `${baseId}-${index}`, markdown: block.markdown, lang: block.lang, audioUrl: block.audioUrl }} />
+                <div className="min-w-0 flex-1 pt-1.5">{text}</div>
+              </div>
+            ) : (
+              <Fragment key={index}>{text}</Fragment>
+            );
+          }
           case 'IMAGE':
             // eslint-disable-next-line @next/next/no-img-element -- URL ký đổi mỗi giờ, image optimizer không có lợi (AGENTS.md, mục Giao diện)
             return block.url ? <img key={index} src={block.url} alt={block.alt ?? ''} width={800} height={450} className="h-auto max-w-full rounded-[var(--radius-card)]" /> : null;

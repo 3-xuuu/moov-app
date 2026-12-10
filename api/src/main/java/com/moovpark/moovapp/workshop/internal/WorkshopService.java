@@ -54,6 +54,7 @@ class WorkshopService {
 
     private final WorkshopStore store;
     private final PublishedCourses published;
+    private final com.moovpark.moovapp.learning.ExamPractical practical;
     private final StudentEnrollments enrollments;
     private final StudentLanguages languages;
     private final RateLimiter limiter;
@@ -62,7 +63,8 @@ class WorkshopService {
     /** Kênh sang các kết nối đang xem (mỗi kết nối một mã người đăng ký ngẫu nhiên: cùng một em mở được nhiều máy chạy thử). */
     private final ConcurrentHashMap<String, Set<UUID>> viewers = new ConcurrentHashMap<>();
 
-    WorkshopService(WorkshopStore store, PublishedCourses published, StudentEnrollments enrollments, RateLimiter limiter, SseHub hub, ObjectMapper json, StudentLanguages languages) {
+    WorkshopService(com.moovpark.moovapp.learning.ExamPractical practical, WorkshopStore store, PublishedCourses published, StudentEnrollments enrollments, RateLimiter limiter, SseHub hub, ObjectMapper json, StudentLanguages languages) {
+        this.practical = practical;
         this.languages = languages;
         this.store = store;
         this.published = published;
@@ -82,7 +84,7 @@ class WorkshopService {
         if (!entitlement.activeAt(Instant.now())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "ENROLLMENT_EXPIRED", "Khoá học đã hết hạn. Nhập mã mới để học tiếp.");
         }
-        return published.appBuilderContext(centerId, courseId, activityId, languages.of(centerId, studentId, courseId, entitlement.language())).filter(c -> !"EXAM".equals(c.lessonKind()))
+        return published.appBuilderContext(centerId, courseId, activityId, languages.of(centerId, studentId, courseId, entitlement.language())).filter(c -> !"EXAM".equals(c.lessonKind()) || practical.open(studentId, centerId, courseId, c.lessonId(), activityId))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài Xưởng App."));
     }
 

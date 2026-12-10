@@ -22,8 +22,9 @@ public class StudentEnrollments {
     /**
      * @param accessEnd hết hạn lúc này; từ lúc đó học sinh không học được nữa nhưng tiến độ vẫn giữ
      * @param language ngôn ngữ học sinh đã chọn cho khoá (V84); null là chưa chọn
+     * @param aiBuddyIncluded khoá kèm AI Buddy (V113, K4c): gợi ý, tìm lỗi mã và Buddy của khoá không trừ Kim cương; @param aiBuddyDailyCap trần ngày riêng của quyền học, null là theo setting
      */
-    public record Entitlement(UUID courseId, Instant accessStart, Instant accessEnd, String language) {
+    public record Entitlement(UUID courseId, Instant accessStart, Instant accessEnd, String language, boolean aiBuddyIncluded, Integer aiBuddyDailyCap) {
 
         public boolean activeAt(Instant now) {
             return accessEnd.isAfter(now);
@@ -65,7 +66,7 @@ public class StudentEnrollments {
     @Transactional(readOnly = true)
     public List<Entitlement> list(UUID studentId, UUID centerId) {
         return jdbc.sql("""
-                        SELECT course_id, access_start, access_end, language FROM enrollments
+                        SELECT course_id, access_start, access_end, language, ai_buddy_included, ai_buddy_daily_cap FROM enrollments
                          WHERE student_id = :student AND center_id = :center ORDER BY access_end DESC LIMIT 100""")
                 .param("student", studentId).param("center", centerId)
                 .query((rs, i) -> entitlement(rs))
@@ -240,7 +241,7 @@ public class StudentEnrollments {
     @Transactional(readOnly = true)
     public Optional<Entitlement> find(UUID studentId, UUID centerId, UUID courseId) {
         return jdbc.sql("""
-                        SELECT course_id, access_start, access_end, language FROM enrollments
+                        SELECT course_id, access_start, access_end, language, ai_buddy_included, ai_buddy_daily_cap FROM enrollments
                          WHERE student_id = :student AND center_id = :center AND course_id = :course""")
                 .param("student", studentId).param("center", centerId).param("course", courseId)
                 .query((rs, i) -> entitlement(rs))
@@ -249,7 +250,8 @@ public class StudentEnrollments {
 
     private static Entitlement entitlement(java.sql.ResultSet rs) throws java.sql.SQLException {
         return new Entitlement(rs.getObject("course_id", UUID.class), rs.getObject("access_start", OffsetDateTime.class).toInstant(),
-                rs.getObject("access_end", OffsetDateTime.class).toInstant(), rs.getString("language"));
+                rs.getObject("access_end", OffsetDateTime.class).toInstant(), rs.getString("language"),
+                rs.getBoolean("ai_buddy_included"), (Integer) rs.getObject("ai_buddy_daily_cap"));
     }
 
     /**
