@@ -23,6 +23,7 @@ import java.util.UUID;
  * <ul>
  *   <li>{@code OUTLINE}: MỘT lần gọi lập dàn bài; chữ nguồn được giữ lại cho bước sinh bài.</li>
  *   <li>{@code COURSE}: sinh từng bài tập theo kế hoạch của dàn bài đã sửa; mỗi bài học nhận ĐOẠN nguồn của riêng nó ({@link StudioJobProcessor#segment}).</li>
+ *   <li>{@code EXAM} (Nhóm 12): sinh ngân hàng câu của MỘT đề thi theo kế hoạch độ khó đã xếp; mỗi câu một lần gọi AI, câu trùng đề bài với câu đã có bị bỏ.</li>
  *   <li>{@code TRANSLATE}: dịch tên (khoá, mô tả, chương, bài học) rồi từng bài của khoá nguồn; bài chưa dịch được (loại chưa hỗ trợ, AI lỗi) vẫn nằm trong {@code result} để khoá giữ bản
  *   gốc.</li>
  * </ul>
@@ -51,6 +52,7 @@ class CourseJobRunner {
             case "OUTLINE" -> outline(job);
             case "COURSE" -> content(job);
             case "TRANSLATE" -> translate(job);
+            case "EXAM" -> exam(job);
             default -> throw new IllegalStateException("Loại job AI lạ: " + job.kind());
         }
     }
@@ -117,15 +119,29 @@ class CourseJobRunner {
             }
             int lessonIndex = item.path("lesson").asInt();
             JsonNode lesson = lessonsInfo.path(lessonIndex);
-            String part = StudioJobProcessor.segment(job.source(), lessonIndex, totalLessons);
+            boolean examLesson = lesson.path("exam").asBoolean(false);
+            // Bài kiểm tra cuối chương không chiếm một phần nguồn riêng: nó ôn lại phần nguồn của các bài học trong chương. Chỉ bài học thường chia nguồn với nhau.
+            int regularTotal = 0;
+            int regularIndex = 0;
+            for (int i = 0; i < totalLessons; i++) {
+                if (!lessonsInfo.path(i).path("exam").asBoolean(false)) {
+                    regularTotal++;
+                    if (i < lessonIndex) {
+                        regularIndex++;
+                    }
+                }
+            }
+            String part = examLesson ? chapterSource(job.source(), lessonsInfo, lesson.path("module").asInt(), regularTotal)
+                    : StudioJobProcessor.segment(job.source(), regularIndex, regularTotal);
             List<String> used = new ArrayList<>();
             for (JsonNode other : items) {
                 if (other.path("lesson").asInt() == lessonIndex && "DONE".equals(other.path("status").asText())) {
                     used.add(other.path("activity").path("title").asText());
                 }
             }
-            String instructions = StudioJobProcessor.instructions(text(p, "instructions"), part != null && !part.equals(job.source()) ? lessonIndex + 1 : 0, totalLessons, used);
-            AiGateway.ActivityDraftInput input = new AiGateway.ActivityDraftInput(item.path("type").asText(), "STANDARD", text(p, "subject"), text(p, "level"),
+            String teacher = examLesson ? difficultyNote("medium") + (text(p, "instructions") == null ? "" : " " + text(p, "instructions")) : text(p, "instructions");
+            String instructions = StudioJobProcessor.instructions(teacher, !examLesson && part != null && !part.equals(job.source()) ? regularIndex + 1 : 0, regularTotal, used);
+            AiGateway.ActivityDraftInput input = new AiGateway.ActivityDraftInput(item.path("type").asText(), examLesson ? "EXAM" : "STANDARD", text(p, "subject"), text(p, "level"),
                     p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), p.path("contentLanguage").asText("en"),
                     item.path("topic").asText(), text(lesson, "objective"), part, instructions, null, null);
             String error = null;
@@ -160,6 +176,159 @@ class CourseJobRunner {
         } else {
             store.retryOrFail(job, lastCode, lastCode, permanent);
         }
+    }
+
+    /** Trần chữ nguồn gửi kèm mỗi câu của bài kiểm tra cuối chương: phần nguồn của cả chương có thể rất dài. */
+    static final int CHAPTER_SOURCE_MAX = 12_000;
+
+    /** Nguồn của bài kiểm tra cuối chương = các phần nguồn của những bài học thường trong chương đó (cùng cách chia như lúc sinh bài), cắt theo trần. Null nếu không có nguồn. */
+    static String chapterSource(String source, JsonNode lessonsInfo, int module, int regularTotal) {
+        if (source == null) {
+            return null;
+        }
+        StringBuilder text = new StringBuilder();
+        int regular = 0;
+        for (JsonNode info : lessonsInfo) {
+            if (info.path("exam").asBoolean(false)) {
+                continue;
+            }
+            if (info.path("module").asInt(-1) == module) {
+                String segment = StudioJobProcessor.segment(source, regular, regularTotal);
+                if (segment != null) {
+                    text.append(segment).append("\n\n");
+                }
+            }
+            regular++;
+        }
+        String joined = text.toString().strip();
+        return joined.isEmpty() ? null : joined.length() > CHAPTER_SOURCE_MAX ? joined.substring(0, CHAPTER_SOURCE_MAX) : joined;
+    }
+
+    // ── Ngân hàng câu của một đề thi ──────────────────────────────────────────
+
+    /** Lời dặn độ khó gửi tới AI qua {@code instructions} (ai-service chưa có trường {@code difficulty}: xem {@code docs/AI_SERVICE_YEU_CAU_SINH_BAI_VA_HINT.md} mục 7). Đặt ĐẦU chỉ dẫn để không bị cắt khi chỉ dẫn quá dài. */
+    static String difficultyNote(String difficulty) {
+        String base = "Write a self-contained exam question that never refers to other questions or to \"the text above\". ";
+        return base + switch (difficulty) {
+            case "easy" -> "Difficulty EASY: test recall or recognition of one basic fact, one step, no tricky wording.";
+            case "hard" -> "Difficulty HARD: test multi-step reasoning or telling apart close options, with plausible wrong answers.";
+            default -> "Difficulty MEDIUM: test understanding or applying one idea in a new situation, at most two steps.";
+        };
+    }
+
+    private static String stem(String text) {
+        return text == null ? "" : text.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", "");
+    }
+
+    /** Chữ của chính câu hỏi (đề bài hay đoạn chữ có chỗ trống), để so trùng: tên bài chỉ là nhãn ngắn và hay lặp ("Present simple quiz"). Không có thì dùng cả nội dung. */
+    static String questionText(JsonNode content) {
+        StringBuilder text = new StringBuilder();
+        JsonNode prompt = content.path("prompt");
+        if (prompt.isArray()) {
+            prompt.forEach(block -> text.append(block.path("markdown").asText("")).append(' '));
+        } else if (prompt.isTextual()) {
+            text.append(prompt.asText());
+        }
+        if (content.path("text").isTextual()) {
+            text.append(content.path("text").asText());
+        }
+        return text.isEmpty() ? content.toString() : text.toString();
+    }
+
+    private void exam(StudioJobStore.Claimed job) {
+        JsonNode p = store.parse(job.params());
+        ObjectNode result = (ObjectNode) store.parse(job.result());
+        ArrayNode items = (ArrayNode) result.path("items");
+        int total = items.size();
+        int done = 0;
+        boolean permanent = true;
+        String lastCode = "FAILED";
+        int streak = 0;
+        for (JsonNode node : items) {
+            ObjectNode item = (ObjectNode) node;
+            if ("DONE".equals(item.path("status").asText())) {
+                done++;
+                continue;
+            }
+            // Ba lần liền cùng một lỗi của nhà cung cấp: dừng lượt này, các câu còn lại thử lại ở lượt sau (không gọi nốt hàng trăm lần vô ích).
+            if (streak >= 3) {
+                break;
+            }
+            int index = item.path("index").asInt();
+            String part = StudioJobProcessor.segment(job.source(), index, total);
+            List<String> used = new ArrayList<>();
+            for (JsonNode other : items) {
+                if ("DONE".equals(other.path("status").asText())) {
+                    used.add(other.path("activity").path("title").asText());
+                }
+            }
+            String teacher = difficultyNote(item.path("difficulty").asText()) + (text(p, "instructions") == null ? "" : " " + text(p, "instructions"));
+            String instructions = StudioJobProcessor.instructions(teacher, part != null && !part.equals(job.source()) ? index + 1 : 0, total, used);
+            AiGateway.ActivityDraftInput input = new AiGateway.ActivityDraftInput(item.path("type").asText(), "EXAM", text(p, "subject"), text(p, "level"),
+                    p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), p.path("contentLanguage").asText("en"),
+                    text(p, "topic"), text(p, "objective"), part, instructions, null, null);
+            String error = null;
+            AiGateway.GeneratedActivity activity = null;
+            try {
+                activity = gateway.generateActivity(UUID.randomUUID(), input);
+            } catch (AiGatewayException e) {
+                error = e.code();
+            } catch (RuntimeException e) {
+                log.warn("Job tạo đề {} câu {} lỗi: {}", job.id(), index, e.getClass().getSimpleName());
+                error = "FAILED";
+            }
+            if (activity != null) {
+                Optional<JsonNode> normalized = drafts.normalize(activity.type(), activity.content());
+                if (normalized.isEmpty() || !activity.type().equals(item.path("type").asText())) {
+                    error = "INVALID_OUTPUT";
+                } else if (duplicate(items, normalized.get())) {
+                    // Ngân hàng không có hai câu cùng đề bài: câu trùng bỏ đi (nhóm đó ít hơn một câu, luật bốc tự co lại lúc dựng đề).
+                    error = "DUPLICATE";
+                } else {
+                    item.put("status", "DONE").remove("errorCode");
+                    item.set("activity", StudioJobProcessor.savedDraft(json, activity, normalized.get()));
+                    done++;
+                }
+            }
+            if (error != null) {
+                item.put("status", "FAILED").put("errorCode", error);
+                // Chỉ lỗi của nhà cung cấp mới nối thành chuỗi: câu bị loại vì không hợp lệ hay trùng là chuyện của từng câu.
+                streak = Set.of("DUPLICATE", "INVALID_OUTPUT").contains(error) ? 0 : error.equals(lastCode) ? streak + 1 : 1;
+                lastCode = error;
+                permanent &= StudioJobStore.PERMANENT.contains(error);
+            } else {
+                streak = 0;
+            }
+            store.save(job, result);
+        }
+        // Câu lỗi TẠM (dịch vụ AI lỗi, hết giờ) hay chưa kịp gọi thì thử lại cả job ở lượt sau (giữ câu đã xong); câu bị loại vì không hợp lệ hay trùng thì không đáng gọi lại.
+        boolean retryable = false;
+        for (JsonNode node : items) {
+            String status = node.path("status").asText();
+            String code = node.path("errorCode").asText("");
+            if ("PENDING".equals(status) || "FAILED".equals(status) && !Set.of("DUPLICATE", "INVALID_OUTPUT").contains(code) && !StudioJobStore.PERMANENT.contains(code)) {
+                retryable = true;
+            }
+        }
+        if (done > 0 && !(retryable && job.attempts() < StudioJobStore.MAX_ATTEMPTS)) {
+            store.finish(job, result, "DONE", null, false);
+        } else {
+            store.retryOrFail(job, lastCode, lastCode, done == 0 && permanent);
+        }
+    }
+
+    private static boolean duplicate(ArrayNode items, JsonNode content) {
+        String stem = stem(questionText(content));
+        for (JsonNode other : items) {
+            if (!"DONE".equals(other.path("status").asText())) {
+                continue;
+            }
+            JsonNode saved = other.path("activity").path("content");
+            if (content.equals(saved) || !stem.isEmpty() && stem.equals(stem(questionText(saved)))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ── Dịch khoá ─────────────────────────────────────────────────────────────

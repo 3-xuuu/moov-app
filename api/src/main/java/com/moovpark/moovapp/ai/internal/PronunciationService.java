@@ -77,7 +77,7 @@ class PronunciationService {
         try {
             AiGateway.PronunciationResult result = json.treeToValue(stored, AiGateway.PronunciationResult.class);
             return new AiStudentController.AiPronunciationView(requestId, result.score(), stored.path("best").asInt(), stored.path("attempts").asInt(), result.words(), result.tips(),
-                    wallets.balance(studentId, centerId));
+                    wallets.balance(studentId));
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Kết quả chấm phát âm đã lưu không đọc được", e);
         }

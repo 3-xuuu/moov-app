@@ -249,7 +249,7 @@ class CodeDebugIT {
     // ── Giúp việc ─────────────────────────────────────────────────────────────
 
     private long balance() {
-        return wallets.balance(anna.studentId(), centerA);
+        return wallets.balance(anna.studentId());
     }
 
     private void setSwitch(boolean on) {

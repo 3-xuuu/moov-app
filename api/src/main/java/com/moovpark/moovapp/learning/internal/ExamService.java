@@ -54,7 +54,15 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
      */
     record ExamState(UUID attemptId, String status, boolean autoSubmitted, String lessonTitle, Integer timeLimitMinutes, Instant startedAt,
                      Instant deadlineAt, Instant serverNow, List<Section> sections, Map<UUID, JsonNode> answers, JsonNode result,
-                     List<SectionPlan> plan, Integer currentSection, JsonNode scale, JsonNode writing) {
+                     List<SectionPlan> plan, Integer currentSection, JsonNode scale, JsonNode writing, Verdict verdict) {
+    }
+
+    /**
+     * Kết luận của một lần thi ĐÃ NỘP theo luật của đề (Nhóm 12, E1); null nếu đề không có luật. {@code passed}: lần này đạt hay chưa; {@code attemptsLeft} null là không giới hạn;
+     * {@code retakeAt} là lúc được thi lại nếu đang phải chờ; {@code answersShown} false thì {@code result} đã bị bỏ đáp án và kết quả từng câu (luật {@code showAnswers}).
+     */
+    record Verdict(boolean passed, String passMode, int passScore, Integer passCount, Integer correctCount, Integer gradableCount, Double percent, int attemptsUsed, Integer maxAttempts,
+                   Integer attemptsLeft, Instant retakeAt, boolean answersShown) {
     }
 
     /**
@@ -74,7 +82,7 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
      * chưa thi được thì {@code lockedCode} ({@code EXAM_LOCKED}, {@code EXAM_WAIT}, {@code EXAM_ATTEMPTS_EXHAUSTED}) cùng {@code lockedReason} (câu cho em đọc). Null với đề thường.
      */
     record ExamRulesView(String role, Integer passScore, Integer maxAttempts, int waitHours, Integer minLessonsDone, boolean requiresMock, int attemptsUsed, Double bestPercent, Boolean passed,
-                 String lockedCode, String lockedReason) {
+                 String lockedCode, String lockedReason, String passMode, Integer passCount, Integer bestCorrect, Integer attemptsLeft, String showAnswers, String scoreCounts, Integer drawAll) {
     }
 
     /** Lý do em chưa bắt đầu được lần thi mới (K5a). */
@@ -269,7 +277,7 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
             listings.addAll(published.examListings(centerId, entitlement.courseId(), perCourse.get(entitlement.courseId())));
         }
         Map<UUID, ExamStore.Attempt> latest = store.latestByLesson(studentId, centerId, listings.stream().map(PublishedCourses.ExamListing::lessonId).toList());
-        Map<UUID, ExamStore.Stats> stats = store.statsByLesson(studentId, centerId, listings.stream().filter(l -> l.config().role() != null).map(PublishedCourses.ExamListing::lessonId).toList());
+        Map<UUID, ExamStore.Stats> stats = store.statsByLesson(studentId, centerId, listings.stream().filter(l -> l.config().role() != null || l.config().rules() != null).map(PublishedCourses.ExamListing::lessonId).toList());
         Map<UUID, PublishedCourses.Outline> outlines = new java.util.HashMap<>();
         List<ExamListItem> items = new ArrayList<>();
         for (PublishedCourses.ExamListing listing : listings) {
@@ -283,21 +291,24 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
         return items;
     }
 
-    /** Phần luật của một mục trong danh sách; null với đề không có vai trò. Đang có lần thi dở thì không bị chặn (mở lại lần đó). */
+    /** Phần luật của một mục trong danh sách; null với đề không có vai trò và không có luật. Đang có lần thi dở thì không bị chặn (mở lại lần đó). */
     private ExamRulesView rulesView(UUID studentId, UUID centerId, PublishedCourses.ExamListing listing, Map<UUID, ExamStore.Stats> stats, boolean inProgress, Instant now,
                             Map<UUID, PublishedCourses.Outline> outlines) {
         PublishedCourses.ExamConfig config = listing.config();
-        if (config.role() == null) {
+        PublishedCourses.ExamRules rules = config.rules();
+        if (config.role() == null && rules == null) {
             return null;
         }
-        PublishedCourses.ExamRules rules = config.rules();
         ExamStore.Stats stat = stats.getOrDefault(listing.lessonId(), ExamStore.Stats.NONE);
         Gate gate = inProgress || rules == null ? null : gate(studentId, centerId, listing.courseId(), listing.lessonId(), config, stat, outlines);
-        Double best = stat.bestPercent();
-        Boolean passed = rules == null || best == null ? null : best >= rules.passScore();
+        boolean last = rules != null && "LAST".equals(rules.scoreCounts());
+        Double counted = last ? stat.lastPercent() : stat.bestPercent();
+        Boolean passed = rules == null ? null : ExamPass.passedByStats(rules, stat);
         return new ExamRulesView(config.role(), rules == null ? null : rules.passScore(), rules == null ? null : rules.maxAttempts(), rules == null ? 0 : rules.waitHours(),
-                rules == null ? null : rules.minLessonsDone(), rules != null && rules.requiresMock(), stat.submitted(), best, passed, gate == null ? null : gate.code(),
-                gate == null ? null : gate.message());
+                rules == null ? null : rules.minLessonsDone(), rules != null && rules.requiresMock(), stat.submitted(), counted, passed, gate == null ? null : gate.code(),
+                gate == null ? null : gate.message(), rules == null ? null : rules.passMode(), rules == null ? null : rules.passCount(), last ? stat.lastCorrect() : stat.bestCorrect(),
+                rules == null || rules.maxAttempts() == null ? null : Math.max(0, rules.maxAttempts() - stat.submitted()), rules == null ? null : rules.showAnswers(), rules == null ? null : rules.scoreCounts(),
+                config.draw() == null ? null : config.draw().all());
     }
 
     /**
@@ -434,8 +445,11 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
 
     private ExamState state(ExamStore.Attempt attempt) {
         if (attempt.submitted()) {
+            Verdict verdict = verdict(attempt);
+            // Luật showAnswers: chưa được xem đáp án thì kết quả chỉ còn điểm tổng và điểm từng phần (không đúng sai, không đáp án từng câu).
+            JsonNode result = verdict != null && !verdict.answersShown() ? withoutAnswers(attempt.result()) : attempt.result();
             return new ExamState(attempt.id(), "SUBMITTED", attempt.autoSubmitted(), null, null, attempt.startedAt(), attempt.deadlineAt(),
-                    attempt.serverNow(), null, null, attempt.result(), null, null, scaleOf(attempt), writingOf(attempt));
+                    attempt.serverNow(), null, null, result, null, null, scaleOf(attempt), writingOf(attempt), verdict);
         }
         PublishedCourses.DeliveredExam exam = published.deliverExam(attempt.versionId(), attempt.courseId(), attempt.lessonId(), attempt.language(), attempt.activityIds())
                 .orElseThrow(() -> new IllegalStateException("Bản " + attempt.versionId() + " không còn đề thi " + attempt.lessonId()));
@@ -444,7 +458,10 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
         for (PublishedCourses.ExamActivity activity : exam.activities()) {
             bySection.computeIfAbsent(activity.section() == null ? "" : activity.section(), k -> new ArrayList<>()).add(activity);
         }
-        List<Section> sections = bySection.entrySet().stream().map(e -> new Section(e.getKey().isEmpty() ? null : e.getKey(), e.getValue())).toList();
+        PublishedCourses.ExamRules rules = exam.config().rules();
+        boolean shuffleQuestions = rules != null && rules.shuffleQuestions();
+        boolean shuffleOptions = rules != null && rules.shuffleOptions();
+        List<Section> sections = bySection.entrySet().stream().map(e -> new Section(e.getKey().isEmpty() ? null : e.getKey(), arrange(e.getValue(), attempt.id(), shuffleQuestions, shuffleOptions))).toList();
         Map<UUID, JsonNode> answers = attempt.answers();
         List<SectionPlan> plan = null;
         Integer current = null;
@@ -460,6 +477,57 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
             answers = answers.entrySet().stream().filter(e -> visible.contains(e.getKey())).collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         }
         return new ExamState(attempt.id(), "IN_PROGRESS", false, exam.title(), exam.timeLimitMinutes(), attempt.startedAt(), attempt.deadlineAt(),
-                attempt.serverNow(), sections, answers, null, plan, current, null, null);
+                attempt.serverNow(), sections, answers, null, plan, current, null, null, null);
+    }
+
+    /** Đảo câu và đáp án theo luật đề (E1); hạt giống là id lần thi nên mở lại ra đúng thứ tự cũ. */
+    private static List<PublishedCourses.ExamActivity> arrange(List<PublishedCourses.ExamActivity> activities, UUID attemptId, boolean questions, boolean options) {
+        List<PublishedCourses.ExamActivity> out = questions ? ExamShuffle.questions(activities, attemptId) : activities;
+        return options ? out.stream().map(a -> ExamShuffle.options(a, attemptId)).toList() : out;
+    }
+
+    /** Kết luận của lần đã nộp theo luật của đề; null nếu đề không có luật. */
+    private Verdict verdict(ExamStore.Attempt attempt) {
+        PublishedCourses.ExamRules rules = published.examConfig(attempt.versionId(), attempt.courseId(), attempt.lessonId()).rules();
+        // Lần thi đã nộp luôn có result; kiểm cho chắc để một dòng lệch không làm hỏng cả màn kết quả (kết quả cũ vẫn trả được, chỉ thiếu kết luận).
+        if (rules == null || attempt.result() == null) {
+            return null;
+        }
+        ExamStore.Stats stats = store.statsByLesson(attempt.studentId(), attempt.centerId(), List.of(attempt.lessonId())).getOrDefault(attempt.lessonId(), ExamStore.Stats.NONE);
+        JsonNode result = attempt.result();
+        double possible = result.path("pointsPossible").asDouble();
+        Double percent = possible > 0 ? Math.round(result.path("pointsEarned").asDouble() * 10_000 / possible) / 100.0 : null;
+        Integer correct = result.has("correctCount") ? result.path("correctCount").asInt() : null;
+        Integer gradable = result.has("gradableCount") ? result.path("gradableCount").asInt() : null;
+        boolean passed = ExamPass.passed(rules, percent, correct);
+        Integer left = rules.maxAttempts() == null ? null : Math.max(0, rules.maxAttempts() - stats.submitted());
+        Instant retakeAt = null;
+        if (rules.waitHours() > 0 && stats.lastSubmittedAt() != null) {
+            Instant next = stats.lastSubmittedAt().plus(Duration.ofHours(rules.waitHours()));
+            retakeAt = next.isAfter(Instant.now()) ? next : null;
+        }
+        boolean shown = switch (rules.showAnswers()) {
+            case "NEVER" -> false;
+            case "AFTER_PASS" -> Boolean.TRUE.equals(ExamPass.passedByStats(rules, stats));
+            case "AFTER_LAST_ATTEMPT" -> rules.maxAttempts() != null && stats.submitted() >= rules.maxAttempts();
+            default -> true;
+        };
+        return new Verdict(passed, rules.passMode(), rules.passScore(), rules.passCount(), correct, gradable, percent, stats.submitted(), rules.maxAttempts(), left, retakeAt, shown);
+    }
+
+    /** Kết quả không có đáp án: chỉ điểm tổng, điểm từng phần và xem từng bài đã trả lời hay chưa (không đúng sai, không điểm từng bài, không đáp án đúng). */
+    private JsonNode withoutAnswers(JsonNode result) {
+        com.fasterxml.jackson.databind.node.ObjectNode copy = result.deepCopy();
+        ArrayNode slim = json.createArrayNode();
+        for (JsonNode activity : result.path("activities")) {
+            com.fasterxml.jackson.databind.node.ObjectNode node = slim.addObject();
+            for (String field : List.of("id", "type", "section", "answered", "graded")) {
+                if (activity.has(field)) {
+                    node.set(field, activity.get(field));
+                }
+            }
+        }
+        copy.set("activities", slim);
+        return copy;
     }
 }

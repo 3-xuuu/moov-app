@@ -10,6 +10,7 @@ import { api } from '@/shared/api/http';
 import { CenterAvatar } from '@/shared/ui/CenterAvatar';
 import { InstallGuide } from '../auth/InstallGuide';
 import { DevicesPanel } from '../DevicesPanel';
+import { SwitchProfile } from '../family/SwitchProfile';
 import { setSfxEnabled, useSfxEnabled } from '../fx/sfx';
 import { STUDENT_ME_KEY, useStudentMe } from '../useStudentMe';
 import { centerName, useCenterHome } from './centerLinks';
@@ -54,6 +55,7 @@ export function MeScreen({ center }: { center: { name: string; logoUrl: string |
       <ParentLink />
       <CentersSection />
       <SettingsSection />
+      <SwitchProfile />
       <DevicesPanel />
       <SignOutButton />
     </div>

@@ -24,7 +24,7 @@ export type JobItem = { index: number; module: number; lesson: number; type: str
 
 export type CourseJob = {
   id: string;
-  kind: 'OUTLINE' | 'COURSE' | 'TRANSLATE';
+  kind: 'OUTLINE' | 'COURSE' | 'TRANSLATE' | 'EXAM';
   status: JobStatus;
   outline: Outline | null;
   structure: JobStructure | null;
@@ -42,8 +42,10 @@ export type CourseJob = {
   errorCode: string | null;
   /** Giờ api nhận job (ISO); đồng hồ "đã chạy" tính từ đây. */
   createdAt?: string;
+  /** Chỉ job EXAM đã áp dụng: bài học đề vừa tạo (`courseId` là khoá đích). */
+  lessonId?: string | null;
 };
-export type AppliedCourse = { courseId: string; activities: number; skipped: number; titles: number };
+export type AppliedCourse = { courseId: string; activities: number; skipped: number; titles: number; lessonId?: string | null };
 
 /** Trần của api (`CourseOutlines`): số chương, bài học mỗi chương, bài tập mỗi bài học, và bài học cho cả một lượt soạn. */
 export const MAX_PER_LEVEL = 30;
@@ -137,12 +139,84 @@ export function useStartOutline() {
 
 /** Sinh bài tập cho dàn bài đã sửa. Mỗi dàn bài chỉ dùng được MỘT lần (409 OUTLINE_USED). */
 export function useStartContent(outlineJobId: string) {
-  return useMutation({ mutationFn: (outline: Outline) => api.post<CourseJob>(`/api/admin/ai/course/${outlineJobId}/generate`, { outline }) });
+  return useMutation({
+    mutationFn: ({ outline, chapterExamQuestions }: { outline: Outline; chapterExamQuestions?: number | null }) =>
+      api.post<CourseJob>(`/api/admin/ai/course/${outlineJobId}/generate`, { outline, chapterExamQuestions: chapterExamQuestions ?? undefined }),
+  });
 }
 
 /** "Nhờ AI điền theo mẫu" (C2): job COURSE thẳng từ khung của mẫu, không qua bước dàn bài. */
 export function useStartFromTemplate(templateId: string) {
   return useMutation({ mutationFn: () => api.post<CourseJob>('/api/admin/ai/course/from-template', { templateId }) });
+}
+
+/** Luật thi của đề AI tạo (khớp `StudioCourseController.ExamRulesRequest`); bỏ trống là đề không có luật. */
+export type ExamRulesInput = {
+  passScore: number;
+  maxAttempts: number | null;
+  waitHours: number;
+  passMode: 'PERCENT' | 'CORRECT_COUNT';
+  passCount: number | null;
+  shuffleQuestions: boolean;
+  shuffleOptions: boolean;
+  showAnswers: 'AFTER_SUBMIT' | 'AFTER_PASS' | 'AFTER_LAST_ATTEMPT' | 'NEVER';
+  scoreCounts: 'BEST' | 'LAST';
+};
+
+/** Yêu cầu AI tạo trọn một đề thi (api `POST /api/admin/ai/exam`, Nhóm 12 lát X). */
+export type ExamInput = {
+  courseId: string;
+  moduleId: string;
+  title: string;
+  topic: string;
+  instructions: string;
+  sourceText: string;
+  sourceUrl: string;
+  file: File | null;
+  language: ContentLanguage;
+  perAttempt: number;
+  bankFactor: number;
+  easyPercent: number;
+  mediumPercent: number;
+  hardPercent: number;
+  types: AiType[];
+  minutes: number;
+  rules: ExamRulesInput | null;
+};
+
+/** Ngân hàng câu = số câu mỗi lần thi nhân hệ số; trần chung của một lượt AI là `ai.studio_course_max_activities` (api từ chối khi vượt). */
+export const bankSize = (input: Pick<ExamInput, 'perAttempt' | 'bankFactor'>) => input.perAttempt * input.bankFactor;
+
+export function useStartExam() {
+  const instructionLanguage = useInstructionLanguage();
+  return useMutation({
+    mutationFn: (input: ExamInput) => {
+      const body = {
+        courseId: input.courseId,
+        moduleId: input.moduleId,
+        title: input.title.trim(),
+        topic: input.topic.trim() || undefined,
+        instructions: input.instructions.trim() || undefined,
+        sourceText: input.sourceText.trim() || undefined,
+        sourceUrl: input.sourceUrl.trim() || undefined,
+        instructionLanguage,
+        contentLanguage: input.language,
+        perAttempt: input.perAttempt,
+        bankFactor: input.bankFactor,
+        easyPercent: input.easyPercent,
+        mediumPercent: input.mediumPercent,
+        hardPercent: input.hardPercent,
+        activityTypes: input.types,
+        minutes: input.minutes,
+        rules: input.rules ?? undefined,
+      };
+      if (!input.file) return api.post<CourseJob>('/api/admin/ai/exam', body);
+      const form = new FormData();
+      form.append('request', new Blob([JSON.stringify(body)], { type: 'application/json' }));
+      form.append('file', input.file);
+      return api.postForm<CourseJob>('/api/admin/ai/exam', form);
+    },
+  });
 }
 
 export function useStartTranslate(courseId: string) {
@@ -173,6 +247,8 @@ export function useApplyCourse(jobId: string) {
     mutationFn: () => api.post<AppliedCourse>(`/api/admin/ai/course-jobs/${jobId}/apply`),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: COURSES_KEY });
+      // Job EXAM thêm một đề vào khoá đã có: cây của khoá phải tải lại để thấy đề mới.
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'course'] });
       void queryClient.invalidateQueries({ queryKey: jobKey(jobId) });
     },
   });

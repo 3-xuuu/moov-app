@@ -27,7 +27,9 @@ public class EmailOutbox {
     public static final String OTP_TEMPLATE = "student-otp";
     /** OTP đặt hoặc đặt lại PIN phụ huynh (B16), gửi tới email tài khoản học sinh: cũng là mã còn hiệu lực nên cũng mã hoá và dọn nhanh. */
     public static final String PARENT_PIN_OTP_TEMPLATE = "parent-pin-otp";
-    public static final Set<String> OTP_TEMPLATES = Set.of(OTP_TEMPLATE, PARENT_PIN_OTP_TEMPLATE);
+    /** OTP gắn tài khoản có sẵn của anh chị em vào gia đình (Nhóm 12, F5): gửi tới CẢ HAI email nên cũng mã hoá và dọn nhanh như OTP khác. */
+    public static final String FAMILY_ATTACH_OTP_TEMPLATE = "family-attach-otp";
+    public static final Set<String> OTP_TEMPLATES = Set.of(OTP_TEMPLATE, PARENT_PIN_OTP_TEMPLATE, FAMILY_ATTACH_OTP_TEMPLATE);
     /**
      * Mẫu gửi mã kích hoạt cho phụ huynh (B7). {@code code} là bí mật (ai có mã là dùng được), nên cũng lưu bản mã hoá.
      * Link kích hoạt KHÔNG nằm trong payload: mẫu ghép từ {@code activateUrl} (không có mã) và {@code code} lúc dựng thư.
@@ -56,6 +58,7 @@ public class EmailOutbox {
     private static final Map<String, Set<String>> SECRET_PARAMS = Map.of(
             OTP_TEMPLATE, Set.of("code"),
             PARENT_PIN_OTP_TEMPLATE, Set.of("code"),
+            FAMILY_ATTACH_OTP_TEMPLATE, Set.of("code"),
             AI_PAY_LINK_TEMPLATE, Set.of("payUrl"),
             CODE_TEMPLATE, Set.of("code"),
             // Link chạy thử dự án của con (K7b) mang token dùng được 30 ngày: mã hoá như mọi link có token.

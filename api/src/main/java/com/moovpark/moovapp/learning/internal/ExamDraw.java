@@ -23,6 +23,12 @@ final class ExamDraw {
     /** @return các bài đã bốc (tập có thứ tự đề không bảo đảm: chỉ dùng để lọc), hay null nếu không có luật bốc */
     static Set<UUID> pick(PublishedCourses.ExamConfig config, List<UUID> allActivityIds, Random random) {
         PublishedCourses.ExamDraw draw = config.draw();
+        if (draw != null && draw.all() != null) {
+            // Bốc ngẫu nhiên cả đề (Nhóm 12): n câu bất kỳ, không cần thẻ.
+            List<UUID> shuffled = new ArrayList<>(allActivityIds);
+            Collections.shuffle(shuffled, random);
+            return new LinkedHashSet<>(shuffled.subList(0, Math.min(draw.all(), shuffled.size())));
+        }
         if (draw == null || draw.rules().isEmpty()) {
             return null;
         }

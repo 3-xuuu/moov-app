@@ -228,6 +228,17 @@ class CourseTreeController {
                 .map(a -> new ActivityService.NewActivity(a.type(), a.title(), a.points(), a.section(), a.content(), a.hintEnabled())).toList());
     }
 
+    /** @param lessonId bỏ trống là cả khoá; có là chỉ bài học đó */
+    record HintsRequest(@NotNull Boolean enabled, UUID lessonId) {
+    }
+
+    /** Bật hay tắt Auto-Hint cho mọi bài tập có gợi ý của khoá (hay của một bài học): nút "Bật gợi ý cho tất cả" ở Studio. Trả cây mới. */
+    @PutMapping("/hints")
+    CourseTreeService.CourseTree setHints(@PathVariable UUID courseId, @Valid @RequestBody HintsRequest request) {
+        CenterAccess.Context context = access.require(CenterRole.TEACHER);
+        return activities.setHints(context.centerId(), courseId, request.lessonId(), request.enabled());
+    }
+
     @PutMapping("/lessons/{lessonId}/activities/order")
     CourseTreeService.CourseTree reorderActivities(@PathVariable UUID courseId, @PathVariable UUID lessonId, @Valid @RequestBody OrderRequest request) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);

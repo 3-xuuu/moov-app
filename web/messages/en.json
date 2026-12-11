@@ -318,7 +318,16 @@
     "STRIPE_KEY_INVALID": "A Stripe restricted key must start with rk_live_ or rk_test_.",
     "STRIPE_WEBHOOK_SECRET_INVALID": "The webhook signing secret must start with whsec_.",
     "GATEWAY_HAS_PENDING_ORDERS": "Orders are still waiting for payment through this gateway. Wait until they are paid or expired, then change or disconnect the keys.",
-    "GATEWAY_NOT_FOUND": "No such gateway."
+    "GATEWAY_NOT_FOUND": "No such gateway.",
+    "CHILD_NAME_INVALID": "Your child's name must be 2 to 30 characters and contain no links, emails or phone numbers.",
+    "AVATAR_INVALID": "This avatar can't be used. Pick another one.",
+    "FAMILY_FULL": "The family already has the maximum number of profiles. Lock one you no longer use, then add again.",
+    "PROFILE_PROTECTED": "The main profile and the profile in use can't be locked. Switch to another profile first.",
+    "PIN_REQUIRED": "Enter the parent PIN to switch profiles.",
+    "FAMILY_HAS_CHILDREN": "This account already has several child profiles, so it can't be attached.",
+    "ALREADY_IN_FAMILY": "This account is already in your family.",
+    "ATTACH_NOT_POSSIBLE": "This account can't be attached. Check the email and both verification codes, then try again.",
+    "ATTACH_SAME_EMAIL": "Enter the email of a different account, not the family email."
   },
   "platform": {
     "title": "Moov App",
@@ -588,6 +597,8 @@
       "toMap": "Map",
       "lessonKicker": "Lesson {n}: {title}",
       "question": "Question {n}/{total}",
+      "gemsLabel": "Your diamonds",
+      "gemsTitle": "Diamonds you can spend on AI hints",
       "sessionXp": "XP this session",
       "types": {
         "CONTENT": "Lesson",
@@ -1599,7 +1610,31 @@
       "outOf100": "out of 100",
       "weightedTitle": "How the score is worked out",
       "weightedTheory": "Theory ({weight}%): {n}/100",
-      "weightedPractical": "Practical ({weight}%): {n}/100"
+      "weightedPractical": "Practical ({weight}%): {n}/100",
+      "intro": {
+        "passPercent": "Pass with {n}% of the points or more.",
+        "passCount": "Pass with {n} correct answers or more.",
+        "attemptsLeft": "You have {n} of {max} attempts left.",
+        "attemptsUnlimited": "You can retake it freely.",
+        "wait": "Attempts must be at least {n} hours apart.",
+        "answers": {
+          "DEFAULT": "Answers show after you submit. You can retake it; the first attempt counts.",
+          "AFTER_SUBMIT": "Answers show right after you submit.",
+          "AFTER_PASS": "Answers show only once you have passed.",
+          "AFTER_LAST_ATTEMPT": "Answers show only after the last attempt.",
+          "NEVER": "This exam never shows answers: you only see your score."
+        }
+      },
+      "verdict": {
+        "passed": "You passed!",
+        "failed": "Not passed yet",
+        "needPercent": "You need {need}% of the points; you got {got}%.",
+        "needCorrect": "You need {need} correct answers; you got {got} of {total}.",
+        "attempts": "Attempt {used} of {max}.",
+        "noAttemptsLeft": "You have used all your attempts.",
+        "retakeAt": "You can retake it from {date}",
+        "answersHidden": "This exam does not show answers and per-question results yet."
+      }
     },
     "nickname": {
       "label": "Nickname",
@@ -2169,8 +2204,10 @@
           "PURCHASE": "Top-up",
           "USE": "Used by your child",
           "REFUND": "Refund",
-          "ADJUST": "Adjustment"
+          "ADJUST": "Adjustment",
+          "MERGE": "Merged from an old wallet"
         },
+        "at": "At {center}",
         "balanceAfter": "{count} left",
         "paid": "Paid {amount}"
       },
@@ -2317,7 +2354,10 @@
       "attemptsOf": "Taken {used}/{max} times",
       "best": "Best {n} points",
       "passed": "Passed",
-      "seeResult": "See the latest result"
+      "seeResult": "See the latest result",
+      "passCount": "Pass with {n} correct",
+      "bestCorrect": "Best: {n} correct",
+      "drawn": "{n} questions each time"
     },
     "push": {
       "title": "Notifications on this device",
@@ -2487,6 +2527,56 @@
       "describeHint": "10 to 600 characters. What did you make, how does it work? Remember to save the project before submitting.",
       "submit": "Submit project",
       "resubmit": "Submit again"
+    },
+    "family": {
+      "pickTitle": "Who is learning?",
+      "pickLead": "Choose your profile to start.",
+      "unnamed": "Kid {n}",
+      "pinLabel": "Parent PIN (4 digits) to switch profile",
+      "pinSubmit": "Start learning",
+      "pinNotSet": "The family has no parent PIN yet. Sign in again with the email to switch profiles.",
+      "switchTitle": "Switch to someone else",
+      "switchButton": "Switch profile",
+      "cancel": "Cancel",
+      "title": "Children's profiles",
+      "lead": "One parent email, one profile per child (progress, scores, courses). Diamonds and the PIN are shared by the whole family.",
+      "current": "(in use)",
+      "edit": "Edit",
+      "remove": "Lock",
+      "removeConfirm": "Lock the profile \"{name}\"? Learning data is kept, but this profile can no longer sign in.",
+      "name": "Child's name",
+      "avatar": "Avatar",
+      "save": "Save",
+      "add": "Add a child profile",
+      "ownDeviceTitle": "Child's own device",
+      "ownDeviceLead": "Tap this on your child's device so it cannot switch to a sibling's profile. To undo, sign in with the parent email.",
+      "ownDeviceButton": "Make this the child's own device",
+      "ownDeviceDone": "Done: this device only learns with the current profile.",
+      "avatars": {
+        "fox": "Fox",
+        "owl": "Owl",
+        "cat": "Cat",
+        "dog": "Dog",
+        "panda": "Panda",
+        "lion": "Lion",
+        "koala": "Koala",
+        "frog": "Frog",
+        "bear": "Bear",
+        "robot": "Robot",
+        "bunny": "Bunny",
+        "penguin": "Penguin"
+      },
+      "attach": {
+        "open": "Link an existing account of a sibling",
+        "title": "Link an existing account",
+        "lead": "A separate learning account (signed in with another email) becomes a profile in this family and keeps its progress. A code is sent to both emails. After linking, that email also signs in to this family, so only link an email of someone you trust.",
+        "email": "Email of the account to link",
+        "send": "Send codes to both emails",
+        "codeOwn": "Code sent to the family email",
+        "codeOther": "Code sent to the email to link",
+        "confirm": "Link to the family",
+        "done": "Linked. This profile is now in the family."
+      }
     }
   },
   "moovAdmin": {
@@ -3928,6 +4018,17 @@
       "capstone": {
         "label": "This is the course's graduation project",
         "hint": "Students submit the project from this lesson with a short description, teachers grade four criteria and approve. The certificate is issued only after approval. One lesson per course; it needs at least one project activity."
+      },
+      "aiExam": "Create exam with AI",
+      "hintsAll": {
+        "turnOn": "Turn on AI hints for all ({on}/{total} on)",
+        "turnOff": "Turn off AI hints for all ({count})",
+        "course": {
+          "hint": "Turn AI hints on or off for every activity that can have one in the course (MCQ, fill in the blank, numeric, project tasks). Exams have no hints."
+        },
+        "lesson": {
+          "hint": "Turn AI hints on or off for every activity that can have one in this lesson."
+        }
       }
     },
     "media": {
@@ -4694,7 +4795,24 @@
         "attemptsDetail": "Only the first attempt counts for points, XP and badges",
         "answers": "Answers shown",
         "answersValue": "After submitting",
-        "answersDetail": "Students see answers and explanations after submitting"
+        "answersDetail": "Students see answers and explanations after submitting",
+        "attemptsN": "{n} attempts",
+        "attemptsCounted": {
+          "BEST": "Best attempt counts; XP and badges only on the first",
+          "LAST": "Most recent attempt counts; XP and badges only on the first"
+        },
+        "answersOpt": {
+          "AFTER_SUBMIT": "After submitting",
+          "AFTER_PASS": "Once passed",
+          "AFTER_LAST_ATTEMPT": "After the last attempt",
+          "NEVER": "Never shown"
+        },
+        "answersDetailOpt": {
+          "AFTER_SUBMIT": "Students see answers and explanations right after submitting",
+          "AFTER_PASS": "Answers show only once the student has passed",
+          "AFTER_LAST_ATTEMPT": "Answers show only when the student has no attempts left",
+          "NEVER": "Students see only the score, not which questions were right"
+        }
       },
       "minutes": "{n} min",
       "minutesUnit": "minutes",
@@ -4763,8 +4881,8 @@
           "CERT": "End-of-course certificate exam. The server checks opening conditions, attempts and waiting time; the certificate uses the best attempt."
         },
         "limits": "Exam rules",
-        "limitsHint": "Leave \"Max attempts\" and \"Must finish\" empty for no limit.",
-        "limitsHintCert": "Leave the pass score empty and save to use the platform defaults (70 points, 3 attempts, 24 hours apart, 16 lessons done, a mock taken).",
+        "limitsHint": "Turn on exam rules to set the pass condition, retakes, waiting time and when answers are shown. Off means students can retake freely and see answers after submitting. Leave \"Max attempts\" empty for unlimited.",
+        "limitsHintCert": "A certificate exam without rules uses the platform defaults (70 points, 3 attempts, 24 hours apart, 16 lessons done, a mock taken).",
         "pass": "Pass score (%)",
         "attempts": "Max attempts",
         "wait": "Hours between attempts",
@@ -4777,7 +4895,7 @@
         "waitInvalid": "Waiting hours from 0 to 720.",
         "minDoneInvalid": "Lessons to finish from 0 to 200, or empty.",
         "draw": "Question bank and draw",
-        "drawHint": "Tag each question with a group (letters, digits, dashes), then choose how many to draw from each group per attempt. Untagged questions are always included. Write about 3 times as many as you draw.",
+        "drawHint": "Write more questions than each attempt needs (about 2 to 3 times) so every attempt is a different exam. Drawing by group: tag each question (letters, digits, dashes) then choose how many to take from each group; untagged questions are always included.",
         "noActivities": "The exam has no questions yet.",
         "tag": "Group tag",
         "tagFor": "Group tag of question {n}",
@@ -4786,8 +4904,40 @@
         "ofPool": "of {n}",
         "tagInvalid": "A group tag has only letters, digits, dashes or underscores, up to 30 characters.",
         "countInvalid": "The draw count for group \"{tag}\" is 1 to 100, or empty to take all.",
-        "save": "Save role and rules",
-        "saved": "Saved the role, rules and draw."
+        "save": "Save role, exam rules and drawing",
+        "saved": "Saved the role, rules and draw.",
+        "rulesOn": "Set exam rules for this exam",
+        "passMode": "Pass condition",
+        "passModes": {
+          "PERCENT": "Pass by score %",
+          "CORRECT_COUNT": "Pass by correct answers"
+        },
+        "passCount": "Minimum correct answers",
+        "passCountInvalid": "Minimum correct answers must be 1 to 1000.",
+        "showAnswers": "Show answers",
+        "showAnswersOpt": {
+          "AFTER_SUBMIT": "Right after submitting",
+          "AFTER_PASS": "Once passed",
+          "AFTER_LAST_ATTEMPT": "After the last attempt",
+          "NEVER": "Never"
+        },
+        "lastNeedsAttempts": "Showing answers after the last attempt needs a maximum number of attempts.",
+        "scoreCounts": "Attempt that counts",
+        "scoreCountsOpt": {
+          "BEST": "Best attempt",
+          "LAST": "Most recent attempt"
+        },
+        "shuffleQuestions": "Shuffle question order",
+        "shuffleOptions": "Shuffle answer order (multiple choice)",
+        "drawMode": "How the exam is drawn",
+        "drawModes": {
+          "NONE": "Use every question",
+          "ALL": "Draw n random questions from the whole exam",
+          "TAGS": "Draw by group (group tags)"
+        },
+        "drawAllCount": "Questions drawn per attempt",
+        "drawAllInvalid": "Questions drawn must be 1 to 500.",
+        "drawAllTooMany": "The exam only has {n} questions: you cannot draw more."
       }
     },
     "aiGenerate": {
@@ -4985,7 +5135,13 @@
         },
         "generate": "Create activities",
         "generating": "Sending…",
-        "once": "An outline can create activities only once. To redo, create a new outline. The course is not created until you press \"Create course\" in the next step."
+        "once": "An outline can create activities only once. To redo, create a new outline. The course is not created until you press \"Create course\" in the next step.",
+        "chapterExam": {
+          "label": "Add an end-of-chapter test to every chapter",
+          "questions": "Questions per test",
+          "hint": "AI writes review questions for the whole chapter (auto-graded). They count toward the activity limit of this run.",
+          "invalid": "Between 1 and 20 questions."
+        }
       },
       "job": {
         "progress": "AI progress",
@@ -4995,39 +5151,46 @@
         "stay": "This usually takes a few minutes. You can stay on this page or come back later with the page link.",
         "running": {
           "COURSE": "The AI is writing activities: {done}/{total}",
-          "TRANSLATE": "The AI is translating: {done}/{total} activities"
+          "TRANSLATE": "The AI is translating: {done}/{total} activities",
+          "EXAM": "AI is writing the question bank: {done}/{total}"
         },
         "done": {
           "COURSE": "The AI wrote {done}/{total} activities. The course is not created until you press \"Create course\".",
-          "TRANSLATE": "The AI processed {done}/{total} activities. The translation is not added until you press \"Apply translation\"."
+          "TRANSLATE": "The AI processed {done}/{total} activities. The translation is not added until you press \"Apply translation\".",
+          "EXAM": "AI wrote {done}/{total} questions. The exam is not created until you press \"Create exam\"."
         },
         "someFailed": {
           "COURSE": "The AI could not write {n} activities. The course is still created, without them; add them again in Studio.",
-          "TRANSLATE": "{n} activities the AI could not translate. They have no translation yet (students see the original text): translate them by hand on the translation screen."
+          "TRANSLATE": "{n} activities the AI could not translate. They have no translation yet (students see the original text): translate them by hand on the translation screen.",
+          "EXAM": "{n} questions could not be written or repeated another one. The exam is still created with the rest; the draw rules shrink to the questions each group has."
         },
         "kept": "{n} activities are of a type the AI cannot translate yet (Robot coding, text coding): no translation yet, students see the original text.",
         "applied": {
           "COURSE": "The draft course has been created.",
-          "TRANSLATE": "The translation has been added to the course."
+          "TRANSLATE": "The translation has been added to the course.",
+          "EXAM": "The draft exam has been created."
         },
         "item": {
           "PENDING": "Waiting",
           "DONE": {
             "COURSE": "Written",
-            "TRANSLATE": "Translated"
+            "TRANSLATE": "Translated",
+            "EXAM": "Written"
           },
           "KEPT": "Kept as is",
           "FAILED": "Failed"
         },
         "apply": {
           "COURSE": "Create course",
-          "TRANSLATE": "Apply translation"
+          "TRANSLATE": "Apply translation",
+          "EXAM": "Create exam"
         },
         "applying": "Creating the course…",
         "open": "Open the created course",
         "applyHint": {
           "COURSE": "The new course is a draft: edit and publish it in Studio.",
-          "TRANSLATE": "The translation is added to this course; you edit it on the translation screen, then publish."
+          "TRANSLATE": "The translation is added to this course; you edit it on the translation screen, then publish.",
+          "EXAM": "The new exam is a draft in the module you chose: review it, adjust the rules, then publish."
         },
         "stop": "Stop",
         "titles": "Course, chapter and lesson titles: the AI translated {done}/{total}.",
@@ -5656,6 +5819,83 @@
       "previous": "Previous page",
       "next": "Next page",
       "pageOf": "Page {page} of {pages}"
+    },
+    "aiExam": {
+      "title": "Create an exam with AI",
+      "subtitle": "Pick a module, enter a topic or a document, set the number of questions and the exam rules. AI writes a question bank by difficulty; each attempt draws a random part of it. The result is a draft exam you review and edit before publishing.",
+      "unavailable": "AI is turned off. Contact Moov if you need it.",
+      "backToCourses": "Back to courses",
+      "backToCourse": "Back to the course",
+      "wrongJob": "This job does not belong to the exam screen. You can create a new exam below.",
+      "restart": "Create another exam",
+      "about": {
+        "title": "Exam",
+        "name": "Exam name",
+        "module": "Module for the exam",
+        "minutes": "Time limit (minutes)"
+      },
+      "source": {
+        "title": "What the exam covers",
+        "hint": "Give AI at least one of: a topic, instructions, pasted text, a link or a file.",
+        "topic": "Topic",
+        "instructions": "Extra instructions for AI",
+        "text": "Pasted text",
+        "url": "Link (https)",
+        "file": "Document file",
+        "fileInvalid": "The file must be PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML and at most 20MB.",
+        "language": "Question language",
+        "languageAuto": "Follow the source"
+      },
+      "bank": {
+        "title": "Questions and difficulty",
+        "hint": "A bank larger than one attempt gives each student a different set of questions.",
+        "perAttempt": "Questions per attempt",
+        "factor": "Question bank",
+        "factorOption": "{n}x",
+        "total": "AI will write {total} questions; each attempt draws {per}.",
+        "mix": "Difficulty mix (%)",
+        "easy": "Easy",
+        "medium": "Medium",
+        "hard": "Hard",
+        "mixSum": "Total: {sum}/100",
+        "types": "Question types"
+      },
+      "rules": {
+        "title": "Set exam rules",
+        "hint": "Pass condition, retakes, waiting time, shuffling and when answers are shown. You can change them later in the exam editor.",
+        "passMode": "Pass when",
+        "percent": "Score reaches a %",
+        "count": "Correct answers reach a number",
+        "passScore": "Pass score (%)",
+        "passCount": "Minimum correct answers (out of {per})",
+        "attempts": "Maximum attempts",
+        "attemptsHint": "Leave empty for unlimited.",
+        "wait": "Hours between attempts",
+        "show": "Show answers",
+        "showAfterSubmit": "Right after submitting",
+        "showAfterPass": "Only after passing",
+        "showAfterLast": "After the last attempt",
+        "showNever": "Never",
+        "shuffleQuestions": "Shuffle question order",
+        "shuffleOptions": "Shuffle answer order"
+      },
+      "problem": {
+        "title": "Enter the exam name.",
+        "module": "Choose a module for the exam.",
+        "source": "Give AI a topic, instructions or a source.",
+        "perAttempt": "Questions per attempt must be 1 to 100.",
+        "tooLarge": "A bank of {total} questions is over the {max}-question limit per run: lower the questions or the multiplier.",
+        "mix": "The difficulty mix must add up to exactly 100.",
+        "types": "Choose at least one question type.",
+        "minutes": "Time limit must be 1 to 300 minutes.",
+        "passScore": "Pass score must be 1 to 100.",
+        "passCount": "Minimum correct answers must be 1 to {per}.",
+        "attempts": "Attempts must be 1 to 20, or empty.",
+        "lastAttempt": "Showing answers after the last attempt needs a maximum number of attempts."
+      },
+      "start": "Write the exam with AI",
+      "starting": "Sending…",
+      "startHint": "Usually takes a few minutes. Each run counts toward the daily AI course limit."
     }
   },
   "site": {

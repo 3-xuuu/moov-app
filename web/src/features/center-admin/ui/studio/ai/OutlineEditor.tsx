@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
-import { useId, useState, type ComponentProps } from 'react';
+import { useId, useState, type ComponentProps, type ReactNode } from 'react';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
@@ -65,8 +65,43 @@ export function OutlineEditor({ jobId, outline, maxActivities }: { jobId: string
   const router = useRouter();
   const pathname = usePathname();
   const start = useStartContent(jobId);
+  const t = useTranslations('centerAdmin.aiCourse.editor');
+  // Bài kiểm tra cuối mỗi chương (Nhóm 12): bật thì mỗi chương có thêm một đề CHECKPOINT do AI soạn từ nội dung chương.
+  const [examOn, setExamOn] = useState(false);
+  const [examQuestions, setExamQuestions] = useState('5');
+  const questions = Number.parseInt(examQuestions, 10);
+  const examValid = !examOn || (Number.isInteger(questions) && questions >= 1 && questions <= 20);
   return (
     <OutlineForm
+      extra={
+        <div className="flex flex-col gap-2 border-t border-control pt-3">
+          <label className="flex items-start gap-2 text-sm font-medium">
+            <input type="checkbox" className="mt-0.5 size-4 accent-[var(--color-accent)]" checked={examOn} disabled={start.isPending} onChange={(e) => setExamOn(e.target.checked)} />
+            {t('chapterExam.label')}
+          </label>
+          {examOn ? (
+            <div>
+              <label htmlFor="chapter-exam-questions" className="block text-xs text-muted">
+                {t('chapterExam.questions')}
+              </label>
+              <input
+                id="chapter-exam-questions"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={20}
+                value={examQuestions}
+                disabled={start.isPending}
+                aria-invalid={!examValid || undefined}
+                onChange={(e) => setExamQuestions(e.target.value)}
+                className="mt-1 block h-9 w-24 rounded-[var(--radius-control)] border border-control bg-surface px-2 text-base outline-none focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent"
+              />
+              <p className="mt-1 text-xs text-muted">{examValid ? t('chapterExam.hint') : t('chapterExam.invalid')}</p>
+            </div>
+          ) : null}
+        </div>
+      }
+      extraInvalid={!examValid}
       outline={outline}
       maxActivities={maxActivities}
       types={typesOf(outline)}
@@ -74,7 +109,7 @@ export function OutlineEditor({ jobId, outline, maxActivities }: { jobId: string
       error={start.isError ? start.error : null}
       reset={start.reset}
       submit={async (edited) => {
-        const created = await start.mutateAsync(edited);
+        const created = await start.mutateAsync({ outline: edited, chapterExamQuestions: examOn ? questions : null });
         router.replace(`${pathname}?job=${created.id}`, { scroll: false });
       }}
     />
@@ -105,7 +140,12 @@ export function OutlineForm({
   error,
   reset,
   copy = {},
+  extra,
+  extraInvalid = false,
 }: {
+  /** Phần tuỳ chọn thêm trên nút gửi (bài kiểm tra cuối chương); `extraInvalid` khoá nút khi phần đó chưa hợp lệ. */
+  extra?: ReactNode;
+  extraInvalid?: boolean;
   outline: Outline;
   maxActivities: number;
   types: string[];
@@ -190,8 +230,9 @@ export function OutlineForm({
             {t(`problem.${problem}`, { maxLessons: MAX_LESSONS, maxActivities })}
           </p>
         ) : null}
+        {extra}
         {error ? <Notice tone="error">{errorText(error)}</Notice> : null}
-        <Button variant="primary" pending={pending} disabled={problem != null} onClick={() => void generate().catch(() => undefined)}>
+        <Button variant="primary" pending={pending} disabled={problem != null || extraInvalid} onClick={() => void generate().catch(() => undefined)}>
           {pending ? (copy.pending ?? t('generating')) : (copy.submit ?? t('generate'))}
         </Button>
         {copy.once === null ? null : <p className="text-xs text-muted">{copy.once ?? t('once')}</p>}

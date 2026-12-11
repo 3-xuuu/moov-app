@@ -14,11 +14,18 @@ type Config = components['schemas']['Config'];
 type Draw = components['schemas']['ExamDrawConfig'];
 const ROLES = ['', 'CHECKPOINT', 'MOCK', 'CERT'] as const;
 type Role = (typeof ROLES)[number];
+const PASS_MODES = ['PERCENT', 'CORRECT_COUNT'] as const;
+const SHOW_ANSWERS = ['AFTER_SUBMIT', 'AFTER_PASS', 'AFTER_LAST_ATTEMPT', 'NEVER'] as const;
+const SCORE_COUNTS = ['BEST', 'LAST'] as const;
+const DRAW_MODES = ['NONE', 'ALL', 'TAGS'] as const;
+function pick<T extends string>(list: readonly T[], value: string | undefined, fallback: T): T {
+  return list.find((item) => item === value) ?? fallback;
+}
 const TAG = /^[A-Za-z0-9_-]{1,30}$/;
 
 /**
- * Vai trò và luật của đề trong khung khoá bán lẻ (Nhóm 11, K5a, K5b): thử thách chặng, thi thử, thi chứng chỉ; điểm đạt, số lần, giờ chờ, điều kiện mở; thẻ nhóm của từng bài và luật bốc "lấy n câu
- * từ nhóm này". Lưu bằng CÙNG endpoint `exam-config` với bảng giờ và thang điểm (api ghi đè cả cấu hình), nên luôn gửi kèm phần giờ, thang điểm đang lưu: lưu ở đây không làm mất chúng, và
+ * Vai trò và luật của đề (Nhóm 11, K5a, K5b; Nhóm 12, E2): vai trò trong khung khoá bán lẻ (thử thách chặng, thi thử, thi chứng chỉ, không bắt buộc); luật thi cho MỌI đề: điều kiện đạt (% điểm hay số
+ * câu đúng), số lần, giờ chờ, đảo câu và đáp án, lúc cho xem đáp án, lần nào được tính; cách bốc đề (cả đề, bốc n câu ngẫu nhiên, hay theo thẻ nhóm). Lưu bằng CÙNG endpoint `exam-config` với bảng giờ và thang điểm (api ghi đè cả cấu hình), nên luôn gửi kèm phần giờ, thang điểm đang lưu: lưu ở đây không làm mất chúng, và
  * `ExamConfigPanel` cũng gửi kèm vai trò, luật, bốc.
  */
 export function ExamRulesPanel({ courseId, lessonId, activities, onSaved }: { courseId: string; lessonId: string; activities: { id?: string; title?: string }[]; onSaved: () => void }) {
@@ -38,11 +45,21 @@ function RulesForm({ courseId, lessonId, activities, config, onSaved }: { course
   const queryClient = useQueryClient();
   const [role, setRole] = useState<Role>(ROLES.find((item) => item === config.role) ?? '');
   const rules = config.rules;
-  const [pass, setPass] = useState(String(rules?.passScore ?? ''));
+  // Đề CERT chưa có luật thì api tự điền mặc định lúc lưu; các đề khác chỉ có luật khi giáo viên bật.
+  const [rulesOn, setRulesOn] = useState(rules != null);
+  const [passMode, setPassMode] = useState<(typeof PASS_MODES)[number]>(pick(PASS_MODES, rules?.passMode, 'PERCENT'));
+  const [passCount, setPassCount] = useState(rules?.passCount != null ? String(rules.passCount) : '');
+  const [showAnswers, setShowAnswers] = useState<(typeof SHOW_ANSWERS)[number]>(pick(SHOW_ANSWERS, rules?.showAnswers, 'AFTER_SUBMIT'));
+  const [scoreCounts, setScoreCounts] = useState<(typeof SCORE_COUNTS)[number]>(pick(SCORE_COUNTS, rules?.scoreCounts, 'BEST'));
+  const [shuffleQuestions, setShuffleQuestions] = useState(rules?.shuffleQuestions ?? false);
+  const [shuffleOptions, setShuffleOptions] = useState(rules?.shuffleOptions ?? false);
+  const [pass, setPass] = useState(String(rules?.passScore ?? '70'));
   const [attempts, setAttempts] = useState(rules?.maxAttempts != null ? String(rules.maxAttempts) : '');
-  const [wait, setWait] = useState(String(rules?.waitHours ?? (role === 'CERT' ? '' : '0')));
+  const [wait, setWait] = useState(String(rules?.waitHours ?? '0'));
   const [minDone, setMinDone] = useState(rules?.minLessonsDone != null ? String(rules.minLessonsDone) : '');
   const [needMock, setNeedMock] = useState(rules?.requiresMock ?? false);
+  const [drawMode, setDrawMode] = useState<(typeof DRAW_MODES)[number]>(config.draw?.all != null ? 'ALL' : Object.keys(config.draw?.tags ?? {}).length > 0 ? 'TAGS' : 'NONE');
+  const [drawAll, setDrawAll] = useState(config.draw?.all != null ? String(config.draw.all) : '');
   const [tags, setTags] = useState<Record<string, string>>(() => ({ ...(config.draw?.tags ?? {}) }));
   const [counts, setCounts] = useState<Record<string, string>>(() => Object.fromEntries((config.draw?.rules ?? []).map((rule) => [rule.tag ?? '', String(rule.count ?? '')])));
   const [problem, setProblem] = useState<string | null>(null);
@@ -63,39 +80,60 @@ function RulesForm({ courseId, lessonId, activities, config, onSaved }: { course
   function submit() {
     setProblem(null);
     let nextRules: Config['rules'];
-    // Có điền giới hạn mà bỏ trống điểm đạt: báo thay vì để api lặng lẽ điền mặc định đè lên số vừa nhập (đề CERT).
-    if (role !== '' && pass.trim() === '' && (attempts.trim() !== '' || minDone.trim() !== '' || needMock || (wait.trim() !== '' && wait.trim() !== '0'))) return setProblem(t('passInvalid'));
-    if (role !== '' && pass.trim() !== '') {
+    if (rulesOn) {
       const intOr = (text: string, min: number, max: number): number | null | undefined => {
         if (text.trim() === '') return null;
         return /^\d+$/.test(text.trim()) && Number(text) >= min && Number(text) <= max ? Number(text) : undefined;
       };
       const passScore = intOr(pass, 1, 100);
+      const count = intOr(passCount, 1, 1000);
       const maxAttempts = intOr(attempts, 1, 20);
       const waitHours = intOr(wait, 0, 720);
       const minLessonsDone = intOr(minDone, 0, 200);
-      if (passScore == null) return setProblem(t('passInvalid'));
+      if (passMode === 'PERCENT' && passScore == null) return setProblem(t('passInvalid'));
+      if (passMode === 'CORRECT_COUNT' && (count == null)) return setProblem(t('passCountInvalid'));
       if (maxAttempts === undefined) return setProblem(t('attemptsInvalid'));
       if (waitHours == null) return setProblem(t('waitInvalid'));
       if (minLessonsDone === undefined) return setProblem(t('minDoneInvalid'));
-      nextRules = { passScore, maxAttempts: maxAttempts ?? undefined, waitHours, minLessonsDone: minLessonsDone ?? undefined, requiresMock: needMock };
+      if (showAnswers === 'AFTER_LAST_ATTEMPT' && maxAttempts == null) return setProblem(t('lastNeedsAttempts'));
+      nextRules = {
+        passScore: passScore ?? 70,
+        maxAttempts: maxAttempts ?? undefined,
+        waitHours,
+        minLessonsDone: role === '' ? undefined : (minLessonsDone ?? undefined),
+        requiresMock: role === '' ? false : needMock,
+        passMode,
+        passCount: passMode === 'CORRECT_COUNT' ? (count ?? undefined) : undefined,
+        shuffleQuestions,
+        shuffleOptions,
+        showAnswers,
+        scoreCounts,
+      };
     }
     const cleanTags: Record<string, string> = {};
-    for (const [id, raw] of liveTags) {
-      const tag = raw.trim();
-      if (tag === '') continue;
-      if (!TAG.test(tag)) return setProblem(t('tagInvalid'));
-      cleanTags[id] = tag;
-    }
     const drawRules: { tag: string; count: number }[] = [];
-    for (const tag of new Set(Object.values(cleanTags))) {
-      const text = (counts[tag] ?? '').trim();
-      if (text === '') continue;
-      const n = Number(text);
-      if (!/^\d+$/.test(text) || n < 1 || n > 100) return setProblem(t('countInvalid', { tag }));
-      drawRules.push({ tag, count: n });
+    let draw: Draw | undefined;
+    if (drawMode === 'ALL') {
+      const n = Number(drawAll.trim());
+      if (!/^\d+$/.test(drawAll.trim()) || n < 1 || n > 500) return setProblem(t('drawAllInvalid'));
+      if (n > activities.length) return setProblem(t('drawAllTooMany', { n: activities.length }));
+      draw = { all: n };
+    } else if (drawMode === 'TAGS') {
+      for (const [id, raw] of liveTags) {
+        const tag = raw.trim();
+        if (tag === '') continue;
+        if (!TAG.test(tag)) return setProblem(t('tagInvalid'));
+        cleanTags[id] = tag;
+      }
+      for (const tag of new Set(Object.values(cleanTags))) {
+        const text = (counts[tag] ?? '').trim();
+        if (text === '') continue;
+        const n = Number(text);
+        if (!/^\d+$/.test(text) || n < 1 || n > 100) return setProblem(t('countInvalid', { tag }));
+        drawRules.push({ tag, count: n });
+      }
+      draw = Object.keys(cleanTags).length > 0 ? { tags: cleanTags, rules: drawRules } : undefined;
     }
-    const draw: Draw | undefined = Object.keys(cleanTags).length > 0 ? { tags: cleanTags, rules: drawRules } : undefined;
     save.mutate({ sections: config.sections ?? [], scoreScale: config.scoreScale ?? 'NONE', scoreTable: config.scoreTable ?? {}, role: role === '' ? undefined : role, rules: nextRules, draw });
   }
 
@@ -114,27 +152,78 @@ function RulesForm({ courseId, lessonId, activities, config, onSaved }: { course
           <p className="mt-1 text-xs text-muted">{t(`roleHint.${role === '' ? 'NONE' : role}`)}</p>
         </div>
 
-        {role !== '' ? (
-          <fieldset className="flex flex-col gap-3">
-            <legend className="text-sm font-medium">{t('limits')}</legend>
-            <p className="text-xs text-muted">{t(role === 'CERT' ? 'limitsHintCert' : 'limitsHint')}</p>
-            <div className="flex flex-wrap gap-x-6 gap-y-3">
-              <label className="flex flex-col gap-1 text-sm">{t('pass')}<input inputMode="numeric" maxLength={3} value={pass} onChange={(e) => setPass(e.target.value)} className={inputClass} /></label>
-              <label className="flex flex-col gap-1 text-sm">{t('attempts')}<input inputMode="numeric" maxLength={2} value={attempts} onChange={(e) => setAttempts(e.target.value)} placeholder={t('unlimited')} className={inputClass} /></label>
-              <label className="flex flex-col gap-1 text-sm">{t('wait')}<input inputMode="numeric" maxLength={3} value={wait} onChange={(e) => setWait(e.target.value)} className={inputClass} /></label>
-              <label className="flex flex-col gap-1 text-sm">{t('minDone')}<input inputMode="numeric" maxLength={3} value={minDone} onChange={(e) => setMinDone(e.target.value)} placeholder={t('none')} className={inputClass} /></label>
-            </div>
-            <label className="flex min-h-10 items-center gap-2 text-sm font-medium">
-              <input type="checkbox" checked={needMock} onChange={(e) => setNeedMock(e.target.checked)} className="size-5 accent-[var(--accent)]" />
-              {t('needMock')}
-            </label>
-          </fieldset>
-        ) : null}
+        <fieldset className="flex flex-col gap-3">
+          <legend className="text-sm font-medium">{t('limits')}</legend>
+          <label className="flex min-h-10 items-center gap-2 text-sm font-medium">
+            <input type="checkbox" checked={rulesOn} onChange={(e) => setRulesOn(e.target.checked)} className="size-5 accent-[var(--accent)]" />
+            {t('rulesOn')}
+          </label>
+          <p className="text-xs text-muted">{t(role === 'CERT' ? 'limitsHintCert' : 'limitsHint')}</p>
+          {rulesOn ? (
+            <>
+              <div className="flex flex-wrap gap-x-6 gap-y-3">
+                <label className="flex flex-col gap-1 text-sm">{t('passMode')}
+                  <select value={passMode} onChange={(e) => setPassMode(pick(PASS_MODES, e.target.value, 'PERCENT'))} className="h-10 min-w-52 rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none focus:border-accent">
+                    {PASS_MODES.map((item) => <option key={item} value={item}>{t(`passModes.${item}`)}</option>)}
+                  </select>
+                </label>
+                {passMode === 'PERCENT' ? (
+                  <label className="flex flex-col gap-1 text-sm">{t('pass')}<input inputMode="numeric" maxLength={3} value={pass} onChange={(e) => setPass(e.target.value)} className={inputClass} /></label>
+                ) : (
+                  <label className="flex flex-col gap-1 text-sm">{t('passCount')}<input inputMode="numeric" maxLength={4} value={passCount} onChange={(e) => setPassCount(e.target.value)} className={inputClass} /></label>
+                )}
+                <label className="flex flex-col gap-1 text-sm">{t('attempts')}<input inputMode="numeric" maxLength={2} value={attempts} onChange={(e) => setAttempts(e.target.value)} placeholder={t('unlimited')} className={inputClass} /></label>
+                <label className="flex flex-col gap-1 text-sm">{t('wait')}<input inputMode="numeric" maxLength={3} value={wait} onChange={(e) => setWait(e.target.value)} className={inputClass} /></label>
+                {role !== '' ? <label className="flex flex-col gap-1 text-sm">{t('minDone')}<input inputMode="numeric" maxLength={3} value={minDone} onChange={(e) => setMinDone(e.target.value)} placeholder={t('none')} className={inputClass} /></label> : null}
+              </div>
+              <div className="flex flex-wrap gap-x-6 gap-y-3">
+                <label className="flex flex-col gap-1 text-sm">{t('showAnswers')}
+                  <select value={showAnswers} onChange={(e) => setShowAnswers(pick(SHOW_ANSWERS, e.target.value, 'AFTER_SUBMIT'))} className="h-10 min-w-56 rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none focus:border-accent">
+                    {SHOW_ANSWERS.map((item) => <option key={item} value={item}>{t(`showAnswersOpt.${item}`)}</option>)}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-sm">{t('scoreCounts')}
+                  <select value={scoreCounts} onChange={(e) => setScoreCounts(pick(SCORE_COUNTS, e.target.value, 'BEST'))} className="h-10 min-w-48 rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none focus:border-accent">
+                    {SCORE_COUNTS.map((item) => <option key={item} value={item}>{t(`scoreCountsOpt.${item}`)}</option>)}
+                  </select>
+                </label>
+              </div>
+              <div className="flex flex-wrap gap-x-6 gap-y-1">
+                <label className="flex min-h-10 items-center gap-2 text-sm font-medium">
+                  <input type="checkbox" checked={shuffleQuestions} onChange={(e) => setShuffleQuestions(e.target.checked)} className="size-5 accent-[var(--accent)]" />
+                  {t('shuffleQuestions')}
+                </label>
+                <label className="flex min-h-10 items-center gap-2 text-sm font-medium">
+                  <input type="checkbox" checked={shuffleOptions} onChange={(e) => setShuffleOptions(e.target.checked)} className="size-5 accent-[var(--accent)]" />
+                  {t('shuffleOptions')}
+                </label>
+                {role !== '' ? (
+                  <label className="flex min-h-10 items-center gap-2 text-sm font-medium">
+                    <input type="checkbox" checked={needMock} onChange={(e) => setNeedMock(e.target.checked)} className="size-5 accent-[var(--accent)]" />
+                    {t('needMock')}
+                  </label>
+                ) : null}
+              </div>
+            </>
+          ) : null}
+        </fieldset>
 
         <fieldset className="flex flex-col gap-3">
           <legend className="text-sm font-medium">{t('draw')}</legend>
           <p className="text-xs text-muted">{t('drawHint')}</p>
-          {activities.length === 0 ? (
+          <label className="flex flex-col gap-1 text-sm">{t('drawMode')}
+            <select value={drawMode} onChange={(e) => setDrawMode(pick(DRAW_MODES, e.target.value, 'NONE'))} className="h-10 min-w-64 rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none focus:border-accent">
+              {DRAW_MODES.map((item) => <option key={item} value={item}>{t(`drawModes.${item}`)}</option>)}
+            </select>
+          </label>
+          {drawMode === 'ALL' ? (
+            <label className="flex items-center gap-3 text-sm">
+              <span className="font-medium">{t('drawAllCount')}</span>
+              <input inputMode="numeric" maxLength={3} value={drawAll} onChange={(e) => setDrawAll(e.target.value)} className={inputClass} />
+              <span className="text-muted">{t('ofPool', { n: activities.length })}</span>
+            </label>
+          ) : null}
+          {drawMode !== 'TAGS' ? null : activities.length === 0 ? (
             <p className="text-sm text-muted">{t('noActivities')}</p>
           ) : (
             <ul className="flex flex-col gap-2">
@@ -148,7 +237,7 @@ function RulesForm({ courseId, lessonId, activities, config, onSaved }: { course
               ))}
             </ul>
           )}
-          {usedTags.length > 0 ? (
+          {drawMode === 'TAGS' && usedTags.length > 0 ? (
             <div className="flex flex-col gap-2">
               <p className="text-sm font-medium">{t('pick')}</p>
               {usedTags.map((tag) => {

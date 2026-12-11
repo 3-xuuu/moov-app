@@ -9,10 +9,12 @@ import { flushSync } from 'react-dom';
 import { ActivityPlayer } from '@/features/activities/ActivityPlayer';
 import { parseActivity, parseAnswer, type Answer } from '@/features/activities/types';
 import { api, isApiError } from '@/shared/api/http';
+import type { components } from '@/shared/api/schema';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
 import { ArrowLeftIcon, CheckIcon, HomeIcon, Slashes } from '../hub/icons';
+import { EXAMS_KEY } from '../hub/ExamsScreen';
 import { BTN_ORANGE, CARD, FOCUS } from '../hub/styles';
 import { flattenLessons, type CourseState } from '../map/model';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
@@ -52,6 +54,15 @@ export function ExamScreen({ courseId, lessonId }: { courseId: string; lessonId:
     queryFn: () => api.get<CourseState>(`/api/student/courses/${courseId}`),
     enabled: me.data != null,
   });
+  // Luật của đề (điều kiện đạt, lượt còn lại, giờ chờ, lúc xem đáp án) cho sảnh: cùng nguồn với màn Phòng thi. Lỗi tải thì sảnh vẫn dùng được (server kiểm lại lúc bắt đầu).
+  const exams = useQuery({
+    queryKey: EXAMS_KEY,
+    queryFn: () => api.get<components['schemas']['ExamListItem'][]>('/api/student/exams'),
+    enabled: me.data != null,
+    staleTime: 0,
+  });
+  const rules = exams.data?.find((entry) => entry.lessonId === lessonId)?.rules ?? null;
+  const inProgress = exams.data?.find((entry) => entry.lessonId === lessonId)?.last?.status === 'IN_PROGRESS';
   const start = useMutation({
     mutationFn: () => api.post<ExamState>(`/api/student/courses/${courseId}/lessons/${lessonId}/exam/start`),
     onSuccess: receive,
@@ -111,15 +122,19 @@ export function ExamScreen({ courseId, lessonId }: { courseId: string; lessonId:
         </div>
         <ul className="flex flex-wrap justify-center gap-2 font-display text-[15px] font-semibold text-site-text-2">
           <li className="rounded-xl bg-site-paper-2 px-3 py-1.5">{t('minutes', { n: item?.lesson.timeLimitMinutes ?? 0 })}</li>
-          <li className="rounded-xl bg-site-paper-2 px-3 py-1.5">{t('questions', { n: questions })}</li>
+          <li className="rounded-xl bg-site-paper-2 px-3 py-1.5">{t('questions', { n: rules?.drawAll != null ? Math.min(rules.drawAll, questions || rules.drawAll) : questions })}</li>
         </ul>
         <ul className="w-full list-disc rounded-2xl bg-site-orange-soft py-3 pr-4 pl-8 text-left text-[15px] text-site-orange-ink">
           <li>{t('rule1')}</li>
           <li>{t('rule2')}</li>
-          <li>{t('rule3')}</li>
+          {rules?.passMode === 'CORRECT_COUNT' && rules.passCount != null ? <li>{t('intro.passCount', { n: rules.passCount })}</li> : rules?.passScore != null ? <li>{t('intro.passPercent', { n: rules.passScore })}</li> : null}
+          {rules ? <li>{rules.maxAttempts != null ? t('intro.attemptsLeft', { n: rules.attemptsLeft ?? rules.maxAttempts, max: rules.maxAttempts }) : t('intro.attemptsUnlimited')}</li> : null}
+          {rules && (rules.waitHours ?? 0) > 0 ? <li>{t('intro.wait', { n: rules.waitHours ?? 0 })}</li> : null}
+          <li>{t(`intro.answers.${rules?.showAnswers === 'AFTER_PASS' || rules?.showAnswers === 'AFTER_LAST_ATTEMPT' || rules?.showAnswers === 'NEVER' ? rules.showAnswers : rules ? 'AFTER_SUBMIT' : 'DEFAULT'}`)}</li>
         </ul>
+        {!inProgress && rules?.lockedReason ? <p role="status" className="w-full rounded-xl bg-site-paper-2 p-3 text-[15px] text-site-text-2">{rules.lockedReason}</p> : null}
         {start.isError ? <StudentError error={start.error} onResolved={() => start.reset()} /> : null}
-        <button type="button" disabled={start.isPending} aria-busy={start.isPending} onClick={() => start.mutate()} className={`${BTN_ORANGE} w-full disabled:opacity-60`}>
+        <button type="button" disabled={start.isPending || (!inProgress && rules?.lockedCode != null)} aria-busy={start.isPending} onClick={() => start.mutate()} className={`${BTN_ORANGE} w-full disabled:opacity-60`}>
           {t('start')}
         </button>
       </div>
@@ -724,6 +739,7 @@ function ExamResultView({
   const result: ExamResult | null = parseResult(state.result);
   const scale: ExamScale | null = parseScale(state.scale);
   const grades = parseWriting(state.writing);
+  const verdict = state.verdict ?? null;
   if (!result) return <Frame courseId={courseId}><p>{t('noResult')}</p></Frame>;
   const percent = result.pointsPossible > 0 ? Math.round((result.pointsEarned / result.pointsPossible) * 100) : null;
   const sectionName = (name: string, index: number) => name || t('sectionDefault', { n: index + 1 });
@@ -738,9 +754,15 @@ function ExamResultView({
           <HomeIcon size={20} />
           {t('toMap')}
         </Link>
-        <button type="button" disabled={retaking} onClick={onRetake} className={`${BTN_ORANGE} h-12 px-5 text-base disabled:opacity-60`}>
-          {t('retake')}
-        </button>
+        {verdict?.attemptsLeft === 0 ? (
+          <p className="font-display text-[15px] font-semibold text-site-muted">{t('verdict.noAttemptsLeft')}</p>
+        ) : verdict?.retakeAt ? (
+          <p className="font-display text-[15px] font-semibold text-site-muted">{t('verdict.retakeAt', { date: format.dateTime(new Date(verdict.retakeAt), { dateStyle: 'medium', timeStyle: 'short' }) })}</p>
+        ) : (
+          <button type="button" disabled={retaking} onClick={onRetake} className={`${BTN_ORANGE} h-12 px-5 text-base disabled:opacity-60`}>
+            {t('retake')}
+          </button>
+        )}
       </div>
       {retakeError}
       <div className="flex items-center gap-3 rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-site-navy px-6 py-4 text-white shadow-[0_5px_0_var(--site-navy-deep)]">
@@ -750,6 +772,20 @@ function ExamResultView({
           {state.autoSubmitted ? <p className="text-sm text-site-sky-text">{t('autoSubmitted')}</p> : null}
         </div>
       </div>
+      {verdict ? (
+        <section aria-labelledby="verdict-title" className={`flex flex-col gap-1 p-5 ${CARD} ${verdict.passed ? 'border-site-green' : ''}`}>
+          <h2 id="verdict-title" className={`font-display text-2xl font-bold ${verdict.passed ? 'text-pill-positive-ink' : 'text-site-ink'}`}>
+            {verdict.passed ? <CheckIcon size={20} className="mr-2 inline" /> : null}
+            {t(verdict.passed ? 'verdict.passed' : 'verdict.failed')}
+          </h2>
+          <p className="num text-[15px] text-site-text-2">
+            {verdict.passMode === 'CORRECT_COUNT'
+              ? t('verdict.needCorrect', { need: verdict.passCount ?? 0, got: verdict.correctCount ?? 0, total: verdict.gradableCount ?? 0 })
+              : t('verdict.needPercent', { need: verdict.passScore ?? 0, got: Math.round(verdict.percent ?? 0) })}
+          </p>
+          {verdict.maxAttempts != null ? <p className="num text-[15px] text-site-text-2">{t('verdict.attempts', { used: verdict.attemptsUsed ?? 0, max: verdict.maxAttempts })}</p> : null}
+        </section>
+      ) : null}
       {scale ? <ScaleCard scale={scale} /> : null}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
         <section aria-labelledby="score-title" className={`p-6 ${CARD}`}>
@@ -799,7 +835,8 @@ function ExamResultView({
           <h2 id="review-title" className="font-display text-xl font-bold text-site-ink">
             {t('review')}
           </h2>
-          <ol className="mt-4 flex flex-col gap-2">
+          {verdict && verdict.answersShown === false ? <p role="status" className="mt-4 rounded-xl bg-site-paper-2 p-4 text-[15px] text-site-text-2">{t('verdict.answersHidden')}</p> : null}
+          <ol className={`mt-4 flex flex-col gap-2 ${verdict && verdict.answersShown === false ? 'hidden' : ''}`}>
             {result.items
               .filter((item) => !isMaterial(item.type))
               .map((item, index) => {

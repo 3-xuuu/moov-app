@@ -112,10 +112,19 @@ function ExamCard({ exam }: { exam: ExamItem }) {
       </ul>
       {rules ? (
         <ul className="flex flex-wrap gap-2 font-display text-sm font-semibold text-site-text-2">
-          <li className="rounded-lg bg-site-navy px-2.5 py-1 text-white">{t(`role.${rules.role as 'CHECKPOINT' | 'MOCK' | 'CERT'}`)}</li>
-          {rules.passScore != null ? <li className="rounded-lg bg-site-paper-2 px-2.5 py-1">{t('passScore', { n: rules.passScore })}</li> : null}
+          {rules.role ? <li className="rounded-lg bg-site-navy px-2.5 py-1 text-white">{t(`role.${rules.role as 'CHECKPOINT' | 'MOCK' | 'CERT'}`)}</li> : null}
+          {rules.passMode === 'CORRECT_COUNT' && rules.passCount != null ? (
+            <li className="rounded-lg bg-site-paper-2 px-2.5 py-1">{t('passCount', { n: rules.passCount })}</li>
+          ) : rules.passScore != null ? (
+            <li className="rounded-lg bg-site-paper-2 px-2.5 py-1">{t('passScore', { n: rules.passScore })}</li>
+          ) : null}
+          {rules.drawAll != null ? <li className="num rounded-lg bg-site-paper-2 px-2.5 py-1">{t('drawn', { n: rules.drawAll })}</li> : null}
           {rules.maxAttempts != null ? <li className="num rounded-lg bg-site-paper-2 px-2.5 py-1">{t('attemptsOf', { used: rules.attemptsUsed ?? 0, max: rules.maxAttempts })}</li> : null}
-          {rules.bestPercent != null ? <li className="num rounded-lg bg-site-paper-2 px-2.5 py-1">{t('best', { n: Math.round(rules.bestPercent) })}</li> : null}
+          {rules.passMode === 'CORRECT_COUNT' ? (
+            rules.bestCorrect != null ? <li className="num rounded-lg bg-site-paper-2 px-2.5 py-1">{t('bestCorrect', { n: rules.bestCorrect })}</li> : null
+          ) : rules.bestPercent != null ? (
+            <li className="num rounded-lg bg-site-paper-2 px-2.5 py-1">{t('best', { n: Math.round(rules.bestPercent) })}</li>
+          ) : null}
           {rules.passed === true ? <li className="rounded-lg bg-site-cyan-soft px-2.5 py-1 text-site-ink">{t('passed')}</li> : null}
         </ul>
       ) : null}

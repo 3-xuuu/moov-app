@@ -2,7 +2,7 @@
 
 Ngày 10/12/2026. Người gửi: nhóm moov-app. Người nhận: dev `moovpark-ai-service`.
 
-Tài liệu này gồm ba phần: việc mới cần làm (mục 2 và 3), lỗi tìm thấy khi review logic hiện tại (mục 4), và danh sách nghiệm thu (mục 6). Mọi cấu trúc dữ liệu bên dưới lấy từ code của moov-app ngày 10/12 (`ActivityContent.java`, `ActivityScorer.java`, `HintContexts.java`, `HttpAiGateway.java`, `JrInspector.java`, `Sb3Inspector.java`), nên dev ai-service làm theo là khớp, không cần hỏi lại.
+Tài liệu này gồm ba phần: việc mới cần làm (mục 2, 3 và 7), lỗi tìm thấy khi review logic hiện tại (mục 4), và danh sách nghiệm thu (mục 6). Mọi cấu trúc dữ liệu bên dưới lấy từ code của moov-app ngày 10/12 (`ActivityContent.java`, `ActivityScorer.java`, `HintContexts.java`, `HttpAiGateway.java`, `JrInspector.java`, `Sb3Inspector.java`), nên dev ai-service làm theo là khớp, không cần hỏi lại.
 
 ## 1. Hiện trạng đã đối chiếu
 
@@ -275,3 +275,33 @@ Sau mỗi bước báo cho nhóm moov-app để mở phía api tương ứng (c�
 - [ ] Hint MATCH, ORDER: không có gợi ý nào nêu cặp đúng hay vị trí đúng trong eval.
 - [ ] L1 đến L7 đã sửa, mỗi lỗi có test hay ghi chú trong CHANGELOG.
 - [ ] `CLAUDE.md` của ai-service cập nhật mục "Moov App": loại bài sinh được, loại có hint, các biến deadline mới.
+
+## 7. Việc 3 (Nhóm 12, 11/12): sinh câu cho đề thi theo độ khó
+
+Người gửi: nhóm moov-app. Người nhận: dev `moovpark-ai-service`. Phần phía api, web và job của moov-app do nhóm moov-app tự làm (plan `MOOV_APP_GIAI_DOAN_3_PLAN.md` mục 4.13, lát X); dev ai-service chỉ làm phần dưới đây.
+
+**Bối cảnh.** Giáo viên sẽ bấm "AI tạo đề thi": moov-app gọi `POST /api/moov-app/activities/generate` nhiều lần (mỗi câu một lần, như sinh bài hiện nay) với `lesson_kind = EXAM`, để dựng NGÂN HÀNG câu lớn gấp 2 đến 3 lần số câu mỗi lần thi. Mỗi lần thi, moov-app bốc ngẫu nhiên một phần ngân hàng theo độ khó. Nên mỗi câu phải đứng một mình được và ngân hàng phải đa dạng.
+
+**Thay đổi request (tuỳ chọn, tương thích ngược).** Thêm hai trường vào body của `activities/generate`:
+
+| Trường | Kiểu | Ý nghĩa |
+|---|---|---|
+| `difficulty` | `"EASY"`, `"MEDIUM"` hoặc `"HARD"`, vắng là như hiện nay | Độ khó của câu. EASY: nhớ, nhận biết. MEDIUM: áp dụng một bước. HARD: nhiều bước, suy luận, phân biệt đáp án gây nhiễu. Giá trị khác là 400 `INVALID_REQUEST`. |
+| `avoid` | mảng chuỗi, tối đa 30 phần tử, mỗi phần tử tối đa 200 ký tự, vắng là rỗng | Đề bài các câu đã sinh trong cùng ngân hàng. Model không được sinh câu trùng ý hay gần giống các câu này. |
+
+Phản hồi giữ nguyên `{ activity, meta }`; nếu tiện, thêm `meta.difficulty` echo lại giá trị đã dùng.
+
+**Luật chất lượng (viết vào prompt, và kiểm bằng code nếu được).**
+- Câu của đề thi KHÔNG được phụ thuộc câu khác ("như câu trên", "theo đoạn ở phần 1"): đề thi bốc ngẫu nhiên và có thể không có câu đó. `PASSAGE` thì đoạn văn nằm trong chính bài.
+- Cùng một nguồn (`source`) và cùng độ khó thì các câu phải hỏi các ý khác nhau.
+- `difficulty` không làm đổi độ dài hay ngôn ngữ: vẫn theo `learner_age`, `level`, `content_language` của request.
+- Loại bài trong đề thi: MCQ, FILL_BLANK, NUMERIC, MATCH, ORDER, PASSAGE, WRITING (như `allowedFor` của moov-app); `lesson_kind = EXAM` vẫn trả 400 `ACTIVITY_TYPE_NOT_SUPPORTED` cho các loại không cho vào đề.
+
+**Không chặn moov-app.** Khi ai-service chưa có hai trường này, moov-app viết độ khó vào chỉ dẫn (`instructions`) bằng lời và tự loại câu trùng đề bài sau khi sinh (so chuỗi đã chuẩn hoá), nên việc bên ai-service là cải thiện chất lượng chứ không phải điều kiện chạy. Khi xong, báo nhóm moov-app để chuyển sang gửi `difficulty` và `avoid`.
+
+**Nghiệm thu.**
+- [ ] Request không có `difficulty` và `avoid` cho kết quả như trước (eval hiện có không tụt điểm).
+- [ ] `difficulty` sai giá trị trả 400 `INVALID_REQUEST`; `avoid` quá 30 phần tử hay phần tử quá 200 ký tự trả 400.
+- [ ] Eval mới: với cùng một nguồn, 10 câu `HARD` có điểm khó cao hơn 10 câu `EASY` (đánh giá bằng rubric của eval) và không câu nào trùng ý với `avoid`.
+- [ ] Không câu nào trong eval tham chiếu câu khác.
+

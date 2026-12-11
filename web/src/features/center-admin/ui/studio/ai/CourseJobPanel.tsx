@@ -27,7 +27,9 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
   const errorText = useErrorMessage();
   const router = useRouter();
   const apply = useApplyCourse(job.id);
-  const kind = job.kind === 'TRANSLATE' ? 'TRANSLATE' : 'COURSE';
+  const kind = job.kind === 'TRANSLATE' ? 'TRANSLATE' : job.kind === 'EXAM' ? 'EXAM' : 'COURSE';
+  // Đề AI tạo mở thẳng ở màn soạn đề; các loại khác mở khoá (hay nơi `openHref` chỉ).
+  const examHref = (courseId: string, lessonId: string | null | undefined) => (lessonId ? `/admin/courses/${courseId}/exams/${lessonId}` : `/admin/courses/${courseId}`);
   const running = job.status === 'PENDING' || job.status === 'RUNNING';
   const kept = job.items.filter((item) => item.status === 'KEPT').length;
   const failure = job.status === 'FAILED' ? (job.errorCode ?? 'FAILED') : null;
@@ -45,7 +47,7 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
 
   async function create() {
     const result = await apply.mutateAsync();
-    router.push(openHref ?? `/admin/courses/${result.courseId}`);
+    router.push(openHref ?? (kind === 'EXAM' ? examHref(result.courseId, result.lessonId) : `/admin/courses/${result.courseId}`));
   }
 
   const modules = job.structure?.modules ?? [];
@@ -140,7 +142,7 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
 
       <div className="flex flex-wrap items-center gap-3">
         {job.status === 'DONE' && job.courseId ? (
-          <Link href={openHref ?? `/admin/courses/${job.courseId}`} className={`inline-flex h-10 items-center justify-center rounded-[var(--radius-control)] px-4 text-sm font-medium ${SECONDARY_BUTTON}`}>
+          <Link href={openHref ?? (kind === 'EXAM' ? examHref(job.courseId, job.lessonId) : `/admin/courses/${job.courseId}`)} className={`inline-flex h-10 items-center justify-center rounded-[var(--radius-control)] px-4 text-sm font-medium ${SECONDARY_BUTTON}`}>
             {t('open')}
           </Link>
         ) : null}

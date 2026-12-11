@@ -21,6 +21,7 @@ import { CourseCustomWorld } from './CourseCustomWorld';
 import { CourseDetailsForm, type CourseDetails } from './CourseDetailsForm';
 import { LanguagesBar } from './LanguagesBar';
 import { useAiStatus } from './ai/aiGenerate';
+import { HintsAllButton } from './HintsAllButton';
 import { InlineForm } from './InlineForm';
 import { courseStatus, useCourseEdit, useCourseTree, type CourseTree } from './courseTree';
 import { ModuleCard } from './ModuleCard';
@@ -156,6 +157,19 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
         <StatusPill tone={status === 'published' ? 'positive' : status === 'changed' ? 'warning' : 'neutral'}>
           {t(`status.${status}`, { version: tree.publishedVersion ?? 0 })}
         </StatusPill>
+        {ai.data?.available ? (
+          <HintsAllButton
+            courseId={courseId}
+            activities={modules.flatMap((module) => (module.lessons ?? []).filter((lesson) => lesson.kind !== 'EXAM').flatMap((lesson) => lesson.activities ?? []))}
+            busy={busy}
+            run={run}
+          />
+        ) : null}
+        {ai.data?.available && modules.length > 0 ? (
+          <Link href={`/admin/courses/${courseId}/ai-exam`} className={`inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent ${SECONDARY_BUTTON}`}>
+            {t('aiExam')}
+          </Link>
+        ) : null}
         {ai.data?.available && activityCount > 0 ? (
           <Link href={`/admin/courses/${courseId}/translate`} className={`inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent ${SECONDARY_BUTTON}`}>
             {t('translateWithAi')}

@@ -5949,6 +5949,8 @@ export interface components {
                 [key: string]: string;
             };
             rules?: components["schemas"]["DrawRuleRequest"][];
+            /** Format: int32 */
+            all?: number;
         };
         DrawRuleRequest: {
             tag: string;
@@ -5971,6 +5973,13 @@ export interface components {
             /** Format: int32 */
             minLessonsDone?: number;
             requiresMock?: boolean;
+            passMode?: string;
+            /** Format: int32 */
+            passCount?: number;
+            shuffleQuestions?: boolean;
+            shuffleOptions?: boolean;
+            showAnswers?: string;
+            scoreCounts?: string;
         };
         SectionRequest: {
             name: string;
@@ -5992,6 +6001,8 @@ export interface components {
                 [key: string]: string;
             };
             rules?: components["schemas"]["ExamDrawRule"][];
+            /** Format: int32 */
+            all?: number;
         };
         ExamDrawRule: {
             tag?: string;
@@ -6008,6 +6019,13 @@ export interface components {
             /** Format: int32 */
             minLessonsDone?: number;
             requiresMock?: boolean;
+            passMode?: string;
+            /** Format: int32 */
+            passCount?: number;
+            shuffleQuestions?: boolean;
+            shuffleOptions?: boolean;
+            showAnswers?: string;
+            scoreCounts?: string;
         };
         Row: {
             /** Format: int32 */
@@ -6324,6 +6342,30 @@ export interface components {
             currentSection?: number;
             scale?: components["schemas"]["JsonNode"];
             writing?: components["schemas"]["JsonNode"];
+            verdict?: components["schemas"]["Verdict"];
+        };
+        Verdict: {
+            passed?: boolean;
+            passMode?: string;
+            /** Format: int32 */
+            passScore?: number;
+            /** Format: int32 */
+            passCount?: number;
+            /** Format: int32 */
+            correctCount?: number;
+            /** Format: int32 */
+            gradableCount?: number;
+            /** Format: double */
+            percent?: number;
+            /** Format: int32 */
+            attemptsUsed?: number;
+            /** Format: int32 */
+            maxAttempts?: number;
+            /** Format: int32 */
+            attemptsLeft?: number;
+            /** Format: date-time */
+            retakeAt?: string;
+            answersShown?: boolean;
         };
         Section: {
             name?: string;
@@ -6524,8 +6566,16 @@ export interface components {
             locale?: string;
         };
         Session: {
-            student?: components["schemas"]["StudentView"];
+            student?: components["schemas"]["StudentView"] | null;
             deviceRegistered?: boolean;
+            /** Gia đình nhiều con sau OTP: danh sách hồ sơ để chọn (student rỗng, chưa có phiên học). */
+            profiles?: components["schemas"]["ProfileView"][] | null;
+        };
+        ProfileView: {
+            /** Format: uuid */
+            id?: string;
+            name?: string | null;
+            avatar?: string | null;
         };
         StudentView: {
             /** Format: uuid */
@@ -7728,6 +7778,8 @@ export interface components {
             amountMinor?: number;
             /** Format: date-time */
             createdAt?: string;
+            centerName?: string;
+            legacy?: boolean;
         };
         PageResponseAiLedgerEntry: {
             items?: components["schemas"]["AiLedgerEntry"][];
@@ -7875,6 +7927,17 @@ export interface components {
             passed?: boolean;
             lockedCode?: string;
             lockedReason?: string;
+            passMode?: string;
+            /** Format: int32 */
+            passCount?: number;
+            /** Format: int32 */
+            bestCorrect?: number;
+            /** Format: int32 */
+            attemptsLeft?: number;
+            showAnswers?: string;
+            scoreCounts?: string;
+            /** Format: int32 */
+            drawAll?: number;
         };
         LastAttempt: {
             /** Format: uuid */

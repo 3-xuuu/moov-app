@@ -147,7 +147,7 @@ class AiStudentController {
         UUID center = centerId();
         java.util.Optional<AiPipeline.BuddyQuota> buddy = courseId == null ? java.util.Optional.empty() : pipeline.buddyQuota(studentId, center, courseId);
         boolean buddyOn = master && pipeline.featureOn("BUDDY");
-        return new AiStatusView(master, master && pipeline.featureOn("HINT"), master && pipeline.featureOn("PRONUNCIATION"), parentSettings.rules(studentId).aiEnabled(), wallets.balance(studentId, center), settings.getInt("ai.cost_hint"),
+        return new AiStatusView(master, master && pipeline.featureOn("HINT"), master && pipeline.featureOn("PRONUNCIATION"), parentSettings.rules(studentId).aiEnabled(), wallets.balance(studentId), settings.getInt("ai.cost_hint"),
                 settings.getInt("ai.cost_pronunciation"), settings.getInt("ai.hint_max_steps"), settings.getInt("ai.audio_max_seconds"), master && pipeline.featureOn("CODE_DEBUG"), settings.getInt("ai.cost_code_debug"), settings.getInt("ai.cooldown_seconds"),
                 buddyOn, settings.getInt("ai.cost_buddy"), buddyOn && settings.getBoolean("ai.buddy_image_enabled"), settings.getInt("ai.buddy_image_uses"), settings.getInt("ai.buddy_question_max_chars"),
                 buddy.isPresent(), buddy.map(AiPipeline.BuddyQuota::left).orElse(null), buddy.map(AiPipeline.BuddyQuota::cap).orElse(null));

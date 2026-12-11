@@ -143,11 +143,12 @@ export function addNotification(slug: string, kind: 'CONTENT_NEW' | 'RANK_UP' | 
  */
 export function grantAiCredit(slug: string, credits: number): void {
   if (!/^[a-z0-9-]+$/.test(slug) || !Number.isInteger(credits) || credits <= 0) throw new Error('slug hoặc credits lạ');
+  // Ví Kim cương là MỘT ví cho mỗi học sinh (V114): cộng vào student_ai_balances, dòng sổ có center_id là trung tâm `slug` (nơi phát sinh).
   sql(`WITH p AS (SELECT p.student_id, c.id AS center_id FROM student_center_profiles p JOIN centers c ON c.id = p.center_id WHERE c.slug = '${slug}'),
-            w AS (INSERT INTO student_ai_wallets (student_id, center_id, balance) SELECT student_id, center_id, ${credits} FROM p
-                  ON CONFLICT (student_id, center_id) DO UPDATE SET balance = student_ai_wallets.balance + ${credits} RETURNING student_id, center_id, balance)
+            w AS (INSERT INTO student_ai_balances (student_id, balance) SELECT student_id, ${credits} FROM p
+                  ON CONFLICT (student_id) DO UPDATE SET balance = student_ai_balances.balance + ${credits} RETURNING student_id, balance)
        INSERT INTO ai_credit_ledger (student_id, center_id, entry_type, delta, balance_after, idempotency_key)
-       SELECT student_id, center_id, 'ADJUST', ${credits}, balance, 'e2e:' || gen_random_uuid() FROM w`);
+       SELECT w.student_id, p.center_id, 'ADJUST', ${credits}, w.balance, 'e2e:' || gen_random_uuid() FROM w JOIN p ON p.student_id = w.student_id`);
 }
 
 /** Đặt tổng XP của học sinh ở trung tâm `slug` (cấp là hàm của XP; cửa hàng khoá món theo cấp, V79). Học sinh phải đã có dòng thống kê (đã làm một bài). */

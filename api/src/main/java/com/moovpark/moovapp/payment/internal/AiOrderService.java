@@ -131,14 +131,15 @@ class AiOrderService {
     }
 
     @Transactional(readOnly = true)
-    PageResponse<AiOrder> ordersOf(UUID studentId, UUID centerId, Paging paging) {
-        long total = jdbc.sql("SELECT count(*) FROM topup_orders WHERE student_id = :student AND center_id = :center AND kind = 'STUDENT_AI'")
-                .param("student", studentId).param("center", centerId).query(Long.class).single();
+    PageResponse<AiOrder> ordersOf(UUID studentId, Paging paging) {
+        // Ví Kim cương là MỘT ví chung mọi trung tâm (V114): phụ huynh thấy đơn nạp của em ở mọi trung tâm.
+        long total = jdbc.sql("SELECT count(*) FROM topup_orders WHERE student_id = :student AND kind = 'STUDENT_AI'")
+                .param("student", studentId).query(Long.class).single();
         List<AiOrder> items = jdbc.sql("""
                         SELECT id, credits, amount_vnd, provider, currency, amount_minor, status, created_at, expires_at, paid_at FROM topup_orders
-                         WHERE student_id = :student AND center_id = :center AND kind = 'STUDENT_AI'
+                         WHERE student_id = :student AND kind = 'STUDENT_AI'
                          ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset""")
-                .param("student", studentId).param("center", centerId).param("limit", paging.size()).param("offset", paging.offset())
+                .param("student", studentId).param("limit", paging.size()).param("offset", paging.offset())
                 .query((rs, i) -> order(rs)).list();
         return new PageResponse<>(items, paging.page(), paging.size(), total);
     }
@@ -159,7 +160,7 @@ class AiOrderService {
         Price price = price(provider, pack.vnd(), pack.usdCents());
         CenterLookup.Brand center = activeCenter(centerId);
         requireProfile(studentId, centerId);
-        wallets.lock(studentId, centerId);
+        wallets.lock(studentId);
         limiter.check("ai-order:" + studentId, settings.getInt("ai.orders_per_hour"), Duration.ofHours(1));
         String token = TokenCodec.newRawToken();
         Instant expiresAt = Instant.now().plus(Duration.ofHours(settings.getInt("ai.pay_link_hours")));
@@ -254,7 +255,7 @@ class AiOrderService {
         activeCenter(centerId);
         requireProfile(studentId, centerId);
         // Khoá dòng ví TRƯỚC khi tra requestId: hai request song song cùng requestId đi lần lượt, bên sau thấy đơn của bên trước (như nạp credit của trung tâm).
-        wallets.lock(studentId, centerId);
+        wallets.lock(studentId);
         record Existing(UUID id, String kind, UUID studentId, int credits) {
         }
         // KHÔNG lọc theo kind: UNIQUE (center_id, request_id) dùng chung với đơn nạp credit của trung tâm, nên requestId của đơn kia cũng phải ra 409 chứ không phải 500.
@@ -377,8 +378,9 @@ class AiOrderService {
     }
 
     /**
-     * Em phải có khoá ở trung tâm này (như bảng xếp hạng, biệt danh): đổi Host sang trung tâm em chưa vào thì không tạo ví, link hay đơn, nếu không phụ huynh
-     * trả tiền thật vào một ví em không dùng được và 20% chảy vào doanh thu của một trung tâm lạ.
+     * Em phải có khoá ở trung tâm này (như bảng xếp hạng, biệt danh): đổi Host sang trung tâm em chưa vào thì không tạo link hay đơn. Ví Kim cương là ví CHUNG
+     * (V114) nên tiền không mất nơi nào, nhưng cổng thanh toán, tiền tệ, thương hiệu và Điều khoản của đơn là của trung tâm ở Host: không để người ngoài tạo đơn
+     * qua trung tâm tuỳ ý (và đơn ghi nhận mua ở trung tâm nào).
      */
     private void requireProfile(UUID studentId, UUID centerId) {
         if (enrollments.list(studentId, centerId).isEmpty()) {

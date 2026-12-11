@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityRunner, type AttemptSummary } from '@/features/activities/ActivityRunner';
@@ -122,6 +122,9 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
   const aiStatus = useAiStatus();
   const hintColumn = !!current?.hintAvailable && !!aiStatus.data?.hintEnabled && !!aiStatus.data.parentAllowed;
   const total = activities.length;
+  const format = useFormatter();
+  // Kim cương chỉ hiện khi AI bật và phụ huynh cho dùng (như HUD ở trang chủ); số dư đổi ngay khi em xin gợi ý (HintPanel làm mới trạng thái AI).
+  const showGems = !!aiStatus.data?.enabled && !!aiStatus.data.parentAllowed;
 
   const record = (summary: AttemptSummary) =>
     setStats((old) => ({
@@ -182,6 +185,16 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
               </p>
             ) : null}
           </div>
+          {showGems ? (
+            <span className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-site-paper-2 px-2.5 font-display text-base font-bold text-site-ink" title={t('gemsTitle')}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh trong public/site */}
+              <img src="/site/icon-gem.webp" alt="" width={28} height={28} className="size-7" />
+              <span className="num" aria-live="polite">
+                {format.number(aiStatus.data?.balance ?? 0)}
+              </span>
+              <span className="sr-only">{t('gemsLabel')}</span>
+            </span>
+          ) : null}
           <span className="flex shrink-0 items-center gap-1 font-display text-base font-bold text-site-orange-edge" title={t('sessionXp')}>
             {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh trong public/site */}
             <img src="/site/icon-energy.webp" alt="" width={36} height={36} className="size-9" />

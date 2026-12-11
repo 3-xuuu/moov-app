@@ -46,22 +46,48 @@ class ExamConfigService {
         }
     }
 
-    /** Luật bốc đề (K5b): {@code tags} là thẻ nhóm của từng bài tập; {@code rules} là "lấy {@code count} câu từ nhóm {@code tag}". */
-    record ExamDrawConfig(Map<UUID, String> tags, List<ExamDrawRule> rules) {
+    /**
+     * Luật bốc đề (K5b): {@code tags} là thẻ nhóm của từng bài tập; {@code rules} là "lấy {@code count} câu từ nhóm {@code tag}". {@code all} (Nhóm 12, E1): bốc {@code all} câu ngẫu nhiên từ
+     * CẢ đề, không cần thẻ; loại trừ với {@code tags}/{@code rules}.
+     */
+    record ExamDrawConfig(Map<UUID, String> tags, List<ExamDrawRule> rules, Integer all) {
+
+        ExamDrawConfig(Map<UUID, String> tags, List<ExamDrawRule> rules) {
+            this(tags, rules, null);
+        }
     }
 
     record ExamDrawRule(String tag, int count) {
     }
 
     static final int MAX_DRAW_TAGS = 500;
+    static final int MAX_DRAW_ALL = 500;
+    static final List<String> PASS_MODES = List.of("PERCENT", "CORRECT_COUNT");
+    static final List<String> SHOW_ANSWERS = List.of("AFTER_SUBMIT", "AFTER_PASS", "AFTER_LAST_ATTEMPT", "NEVER");
+    static final List<String> SCORE_COUNTS = List.of("BEST", "LAST");
     static final int MAX_DRAW_RULES = 20;
     private static final java.util.regex.Pattern TAG = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{1,30}");
 
     /**
      * Luật thi của đề (K5a). {@code maxAttempts} và {@code minLessonsDone} null là không giới hạn; {@code waitHours} là giờ chờ giữa hai lần nộp; {@code requiresMock}: phải đã
      * nộp ít nhất một thi thử của khoá. {@code passScore} là phần trăm điểm đạt (1 đến 100).
+     *
+     * <p>Nhóm 12 (E1) thêm: {@code passMode} {@code PERCENT} (đạt khi điểm >= {@code passScore}) hay {@code CORRECT_COUNT} (đạt khi đúng >= {@code passCount} câu); {@code shuffleQuestions},
+     * {@code shuffleOptions} (đảo thứ tự câu và đáp án MCQ, mỗi lần thi một thứ tự cố định); {@code showAnswers} lúc nào cho xem đáp án; {@code scoreCounts} lần nào tính (cao nhất hay lần cuối).
+     * Luật lưu trước E1 thiếu các trường này: bộ dựng chuẩn hoá về mặc định (như trước E1).</p>
      */
-    record ExamRuleSet(int passScore, Integer maxAttempts, int waitHours, Integer minLessonsDone, boolean requiresMock) {
+    record ExamRuleSet(int passScore, Integer maxAttempts, int waitHours, Integer minLessonsDone, boolean requiresMock, String passMode, Integer passCount, boolean shuffleQuestions,
+                       boolean shuffleOptions, String showAnswers, String scoreCounts) {
+
+        ExamRuleSet {
+            passMode = passMode == null ? "PERCENT" : passMode;
+            showAnswers = showAnswers == null ? "AFTER_SUBMIT" : showAnswers;
+            scoreCounts = scoreCounts == null ? "BEST" : scoreCounts;
+        }
+
+        ExamRuleSet(int passScore, Integer maxAttempts, int waitHours, Integer minLessonsDone, boolean requiresMock) {
+            this(passScore, maxAttempts, waitHours, minLessonsDone, requiresMock, null, null, false, false, null, null);
+        }
     }
 
     static final List<String> ROLES = List.of("CHECKPOINT", "MOCK", "CERT");
@@ -181,9 +207,7 @@ class ExamConfigService {
         }
         ExamRuleSet rules = config.rules();
         if (rules != null) {
-            if (role == null) {
-                throw invalid("luật thi cần có vai trò của đề");
-            }
+            // Từ Nhóm 12 luật thi dùng được ở MỌI đề, không cần vai trò (vai trò chỉ để khoá khung khoá bán lẻ: chứng chỉ, thi thử, chặng).
             if (rules.passScore() < 1 || rules.passScore() > 100) {
                 throw invalid("điểm đạt từ 1 đến 100");
             }
@@ -196,13 +220,37 @@ class ExamConfigService {
             if (rules.minLessonsDone() != null && (rules.minLessonsDone() < 0 || rules.minLessonsDone() > 200)) {
                 throw invalid("số bài phải xong trước khi thi từ 0 đến 200");
             }
+            if (!PASS_MODES.contains(rules.passMode())) {
+                throw invalid("cách tính đạt phải là PERCENT hoặc CORRECT_COUNT");
+            }
+            if ("CORRECT_COUNT".equals(rules.passMode()) && (rules.passCount() == null || rules.passCount() < 1 || rules.passCount() > 1000)) {
+                throw invalid("đạt theo số câu đúng thì phải đặt số câu đúng tối thiểu từ 1 đến 1000");
+            }
+            if (!SHOW_ANSWERS.contains(rules.showAnswers())) {
+                throw invalid("lúc cho xem đáp án không hợp lệ");
+            }
+            if ("AFTER_LAST_ATTEMPT".equals(rules.showAnswers()) && rules.maxAttempts() == null) {
+                throw invalid("xem đáp án sau lần thi cuối cần đặt số lần thi tối đa");
+            }
+            if (!SCORE_COUNTS.contains(rules.scoreCounts())) {
+                throw invalid("lần thi được tính điểm phải là BEST hoặc LAST");
+            }
         }
         return new Config(List.copyOf(minutes), scale, table, role, rules, validateDraw(config.draw()));
     }
 
     private static ExamDrawConfig validateDraw(ExamDrawConfig draw) {
-        if (draw == null || (draw.tags() == null || draw.tags().isEmpty()) && (draw.rules() == null || draw.rules().isEmpty())) {
+        if (draw == null || draw.all() == null && (draw.tags() == null || draw.tags().isEmpty()) && (draw.rules() == null || draw.rules().isEmpty())) {
             return null;
+        }
+        if (draw.all() != null) {
+            if (draw.all() < 1 || draw.all() > MAX_DRAW_ALL) {
+                throw invalid("số câu bốc ngẫu nhiên từ " + 1 + " đến " + MAX_DRAW_ALL);
+            }
+            if (draw.rules() != null && !draw.rules().isEmpty()) {
+                throw invalid("bốc ngẫu nhiên cả đề không đi cùng luật bốc theo nhóm: chọn một trong hai");
+            }
+            return new ExamDrawConfig(Map.of(), List.of(), draw.all());
         }
         Map<UUID, String> tags = new LinkedHashMap<>();
         if (draw.tags() != null) {
@@ -234,7 +282,7 @@ class ExamConfigService {
             }
             rules.add(new ExamDrawRule(tag, rule.count()));
         }
-        return new ExamDrawConfig(Map.copyOf(tags), List.copyOf(rules));
+        return new ExamDrawConfig(Map.copyOf(tags), List.copyOf(rules), null);
     }
 
     /** Thi chứng chỉ chưa có luật thì lấy mặc định ở setting {@code exam.cert_*} (không hardcode: AGENTS.md quy tắc 8). Chỉ lúc LƯU: bản đã xuất bản giữ luật của nó. */

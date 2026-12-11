@@ -6,6 +6,7 @@ import com.moovpark.moovapp.aicredit.AiWallets;
 import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.shared.crypto.TokenCodec;
 import com.moovpark.moovapp.testsupport.QueryCounter;
+import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -39,6 +40,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
@@ -80,6 +82,8 @@ class AiIT {
     TransactionTemplate tx;
     @Autowired
     AiMaintenance maintenance;
+    @Autowired
+    AiPipeline pipeline;
     @MockitoSpyBean
     AiGateway gateway;
     final ObjectMapper json = new ObjectMapper();
@@ -246,8 +250,10 @@ class AiIT {
         assertThat(balance()).isEqualTo(50);
         Map<String, Object> row = jdbc.queryForMap("SELECT status, credits, refunded, error_code FROM ai_requests WHERE request_id = ?", request);
         assertThat(row).containsEntry("status", "FAILED").containsEntry("credits", 1).containsEntry("refunded", true).containsEntry("error_code", "HINT_LEAK");
+        // Khoá sổ theo id dòng ai_requests (V114), không theo requestId của client.
+        UUID requestRow = jdbc.queryForObject("SELECT id FROM ai_requests WHERE request_id = ?", UUID.class, request);
         assertThat(jdbc.queryForList("SELECT entry_type || ':' || idempotency_key FROM ai_credit_ledger ORDER BY id", String.class))
-                .contains("USE:ai-use:" + request, "REFUND:ai-refund:" + request);
+                .contains("USE:ai-use:" + requestRow, "REFUND:ai-refund:" + requestRow);
         // Gửi lại cùng mã vẫn lỗi như cũ (không chạy lại).
         hint(anna, "a", fill, request, 1).andExpect(status().isBadGateway());
         verify(gateway, times(1)).hint(any(), any());
@@ -271,6 +277,47 @@ class AiIT {
         // Em thử lại như lời nhắn: chờ 30 giây và trần 1 lượt mỗi ngày đã được trả lại, nên không vướng AI_COOLDOWN hay AI_DAILY_CAP.
         doReturn("Thử đọc kỹ chủ ngữ của câu.").when(gateway).hint(any(), any());
         hint(anna, "a", fill, UUID.randomUUID(), 1).andExpect(status().isOk());
+    }
+
+    // ── Ví và hạn mức dùng chung mọi trung tâm (V114) ────────────────────────
+
+    /** Một lượt gọi thẳng cổng của pipeline ở trung tâm tuỳ ý (em có thể đang dùng app của trung tâm khác); AI luôn trả lời xong. */
+    private void runAt(UUID center, UUID request) {
+        pipeline.run(new AiPipeline.Ask(anna.studentId(), center, request, "HINT", fill, "x", 1, "10.0.0.1"), new AiPipeline.Job<Void>() {
+            @Override
+            public Void prepare() {
+                return null;
+            }
+
+            @Override
+            public com.fasterxml.jackson.databind.JsonNode call(Void prepared) {
+                return json.createObjectNode().put("hint", "ok");
+            }
+        });
+    }
+
+    @Test
+    void theCooldownAndTheDailyCapAreSharedByEveryCenterSoSwitchingCenterDoesNotDoubleThem() {
+        jdbc.update("UPDATE platform_settings SET value = '30' WHERE key = 'ai.cooldown_seconds'");
+        runAt(centerA, UUID.randomUUID());
+        assertThatThrownBy(() -> runAt(centerB, UUID.randomUUID())).isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("AI_COOLDOWN"));
+
+        jdbc.update("UPDATE platform_settings SET value = '0' WHERE key = 'ai.cooldown_seconds'");
+        jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'ai.daily_cap'");
+        // Lượt thứ hai ở trung tâm B là lượt cuối của trần chung (lượt đầu ở A đã tính); lượt thứ ba ở A bị chặn.
+        runAt(centerB, UUID.randomUUID());
+        assertThatThrownBy(() -> runAt(centerA, UUID.randomUUID())).isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("AI_DAILY_CAP"));
+    }
+
+    @Test
+    void oneWalletPaysForAiAtAnyCenterAndTheSameRequestIdAtTwoCentersIsNotAnError() {
+        jdbc.update("UPDATE platform_settings SET value = '0' WHERE key = 'ai.cooldown_seconds'");
+        UUID same = UUID.randomUUID();
+        runAt(centerA, same);
+        runAt(centerB, same);
+        assertThat(balance()).isEqualTo(48);
+        assertThat(jdbc.queryForList("SELECT center_id FROM ai_credit_ledger WHERE entry_type = 'USE' ORDER BY id", UUID.class)).containsExactly(centerA, centerB);
+        assertThat(count("ai_credit_ledger WHERE entry_type = 'USE' AND idempotency_key LIKE 'ai-use:%'")).isEqualTo(2);
     }
 
     @Test
@@ -336,6 +383,36 @@ class AiIT {
         // Không có dự án mẫu, lời giải thích, tên thành phần hay chữ em gõ.
         String all = input.content().toString() + input.studentAnswer();
         assertThat(all).doesNotContain("EXPL-APP-secret").doesNotContain("0912345678").doesNotContain("NutCuaNa").doesNotContain("design");
+    }
+
+    @Test
+    void oneButtonTurnsAutoHintOnOrOffForEveryAnswerableActivityOfTheCourseOrOfOneLesson() throws Exception {
+        UUID module = jdbc.queryForObject("SELECT module_id FROM lessons WHERE id = ?", UUID.class, lesson);
+        UUID second = lesson(module, "Bài hai", "STANDARD");
+        UUID mcq2 = activity(second, "MCQ", MCQ, false);
+        UUID reading = activity(second, "CONTENT", "{\"blocks\":[" + TEXT + "]}", false);
+        UUID inExam = activity(examLesson, "MCQ", MCQ, false);
+
+        staff(put(base("/hints")), Map.of("enabled", true)).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT hint_enabled FROM activities WHERE id = ?", Boolean.class, plain)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT hint_enabled FROM activities WHERE id = ?", Boolean.class, mcq2)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT hint_enabled FROM activities WHERE id = ?", Boolean.class, reading)).as("loại bài không có gợi ý giữ nguyên").isFalse();
+        assertThat(jdbc.queryForObject("SELECT hint_enabled FROM activities WHERE id = ?", Boolean.class, inExam)).as("đề thi không có gợi ý").isFalse();
+
+        // Chỉ một bài học.
+        staff(put(base("/hints")), Map.of("enabled", false, "lessonId", second.toString())).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT hint_enabled FROM activities WHERE id = ?", Boolean.class, mcq2)).isFalse();
+        assertThat(jdbc.queryForObject("SELECT hint_enabled FROM activities WHERE id = ?", Boolean.class, plain)).as("bài học khác giữ nguyên").isTrue();
+
+        // Không đổi gì thì không đánh dấu khoá có thay đổi chưa xuất bản.
+        jdbc.update("UPDATE courses SET updated_at = now() - interval '1 day'");
+        java.sql.Timestamp before = jdbc.queryForObject("SELECT updated_at FROM courses LIMIT 1", java.sql.Timestamp.class);
+        staff(put(base("/hints")), Map.of("enabled", false, "lessonId", second.toString())).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT updated_at FROM courses LIMIT 1", java.sql.Timestamp.class)).isEqualTo(before);
+
+        // Thiếu cờ, hay bài học của khoá khác.
+        staff(put(base("/hints")), Map.of()).andExpect(status().isBadRequest());
+        staff(put(base("/hints")), Map.of("enabled", true, "lessonId", UUID.randomUUID().toString())).andExpect(status().isNotFound());
     }
 
     @Test
@@ -680,8 +757,8 @@ class AiIT {
         UUID fresh = UUID.randomUUID();
         for (UUID request : List.of(stale, fresh)) {
             tx.executeWithoutResult(s -> {
-                jdbc.update("INSERT INTO ai_requests (request_id, student_id, center_id, feature, status, credits) VALUES (?, ?, ?, 'HINT', 'PENDING', 2)", request, anna.studentId(), centerA);
-                wallets.charge(anna.studentId(), centerA, 2, "ai-use:" + request, "AI_REQUEST", request.toString());
+                UUID row = jdbc.queryForObject("INSERT INTO ai_requests (request_id, student_id, center_id, feature, status, credits) VALUES (?, ?, ?, 'HINT', 'PENDING', 2) RETURNING id", UUID.class, request, anna.studentId(), centerA);
+                wallets.charge(anna.studentId(), centerA, 2, "ai-use:" + row, "AI_REQUEST", request.toString());
             });
         }
         assertThat(balance()).isEqualTo(46);
@@ -784,7 +861,7 @@ class AiIT {
     }
 
     private int balance() {
-        return wallets.balance(anna.studentId(), centerA);
+        return wallets.balance(anna.studentId());
     }
 
     private long count(String tableAndWhere) {

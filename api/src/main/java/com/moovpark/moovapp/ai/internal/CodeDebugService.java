@@ -73,7 +73,7 @@ class CodeDebugService {
             stored = pipeline.run(ask, job(studentId, centerId, courseId, activityId, requestId, code, error == null ? "" : error, failedTests == null ? List.of() : failedTests));
         }
         JsonNode line = stored.path("line");
-        return new AiStudentController.AiCodeDebugView(requestId, stored.path("explanation").asText(), line.isInt() ? line.asInt() : null, wallets.balance(studentId, centerId));
+        return new AiStudentController.AiCodeDebugView(requestId, stored.path("explanation").asText(), line.isInt() ? line.asInt() : null, wallets.balance(studentId));
     }
 
     /** @return tên bài (làm tóm tắt cho phụ huynh) */

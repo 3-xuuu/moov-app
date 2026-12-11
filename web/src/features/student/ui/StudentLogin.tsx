@@ -10,6 +10,7 @@ import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { SegmentedCode } from './auth/SegmentedCode';
 import { BTN_ORANGE, FOCUS, KID_INPUT } from './hub/styles';
+import { ProfilePicker } from './family/ProfilePicker';
 
 type OtpSent = components['schemas']['OtpSent'];
 type Session = components['schemas']['Session'];
@@ -38,7 +39,11 @@ export function StudentLogin({ onLoggedIn }: { onLoggedIn: (session: Session) =>
   });
   const verify = useMutation({
     mutationFn: () => api.post<Session>('/api/student/auth/otp/verify', { identifier: identifier.trim(), code, locale }),
-    onSuccess: onLoggedIn,
+    // Gia đình nhiều con: api chưa cấp phiên học, chỉ trả danh sách hồ sơ (student rỗng) để chọn.
+    onSuccess: (session) => {
+      if (!session.student && session.profiles && session.profiles.length > 0) return;
+      onLoggedIn(session);
+    },
   });
 
   // Đếm ngược để mở lại nút gửi mã. Chỉ chạy khi còn thời gian chờ.
@@ -56,6 +61,10 @@ export function StudentLogin({ onLoggedIn }: { onLoggedIn: (session: Session) =>
   function submitCode(event: FormEvent) {
     event.preventDefault();
     verify.mutate();
+  }
+
+  if (verify.data && !verify.data.student && verify.data.profiles && verify.data.profiles.length > 0) {
+    return <ProfilePicker profiles={verify.data.profiles.map((p) => ({ id: p.id ?? '', name: p.name ?? null, avatar: p.avatar ?? null }))} onPicked={onLoggedIn} />;
   }
 
   if (!sent) {

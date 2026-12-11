@@ -30,7 +30,7 @@ class StudentContactDirectory implements StudentContacts {
         if (studentIds.isEmpty()) {
             return masked;
         }
-        jdbc.sql("SELECT id, email_enc FROM students WHERE id IN (:ids) AND email_enc IS NOT NULL").param("ids", studentIds)
+        jdbc.sql("SELECT s.id, COALESCE(s.email_enc, f.email_enc) AS email_enc FROM students s LEFT JOIN family_accounts f ON f.id = s.family_id WHERE s.id IN (:ids) AND COALESCE(s.email_enc, f.email_enc) IS NOT NULL").param("ids", studentIds)
                 .query((rs, i) -> masked.put(rs.getObject("id", UUID.class), new Identifier(Identifier.Channel.EMAIL, pii.decrypt(StudentAccounts.EMAIL_CONTEXT, rs.getBytes("email_enc"))).masked()))
                 .list();
         return masked;
@@ -43,7 +43,7 @@ class StudentContactDirectory implements StudentContacts {
         if (studentIds.isEmpty()) {
             return masked;
         }
-        jdbc.sql("SELECT id, phone_enc, email_enc FROM students WHERE id IN (:ids)")
+        jdbc.sql("SELECT s.id, s.phone_enc, COALESCE(s.email_enc, f.email_enc) AS email_enc FROM students s LEFT JOIN family_accounts f ON f.id = s.family_id WHERE s.id IN (:ids)")
                 .param("ids", studentIds)
                 .query((rs, i) -> {
                     byte[] phone = rs.getBytes("phone_enc");

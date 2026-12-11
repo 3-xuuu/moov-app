@@ -32,7 +32,11 @@ class StudentMailDirectory implements StudentMailAddresses {
         if (studentIds.isEmpty()) {
             return out;
         }
-        jdbc.sql("SELECT id, email_enc, locale FROM students WHERE id IN (:ids) AND email_enc IS NOT NULL AND disabled_at IS NULL")
+        // Hồ sơ con thêm sau (V117) không có email riêng: thư của em gửi tới email của gia đình.
+        jdbc.sql("""
+                        SELECT s.id, COALESCE(s.email_enc, f.email_enc) AS email_enc, s.locale
+                          FROM students s LEFT JOIN family_accounts f ON f.id = s.family_id
+                         WHERE s.id IN (:ids) AND COALESCE(s.email_enc, f.email_enc) IS NOT NULL AND s.disabled_at IS NULL""")
                 .param("ids", studentIds)
                 .query((rs, i) -> {
                     UUID id = rs.getObject("id", UUID.class);

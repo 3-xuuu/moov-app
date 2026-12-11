@@ -99,11 +99,18 @@ class FakeAiGateway implements AiGateway {
             throw new AiGatewayException("UPSTREAM_ERROR", "Giả lập AI lỗi");
         }
         String word = seed.length() > 40 ? seed.substring(0, 40) : seed;
+        if ("EXAM".equals(input.lessonKind()) && input.instructions() != null) {
+            // Đề thi cần ngân hàng nhiều câu khác nhau từ cùng một chủ đề: chỉ dẫn có danh sách câu đã tạo (và độ khó) nên băm nó cho mỗi câu một dấu riêng.
+            word = word + " #" + Math.floorMod(input.instructions().hashCode(), 100_000);
+        }
+        // Chỉ ở đề thi (word có dấu "#n"): MATCH và ORDER cũng mang dấu riêng, không thì mọi câu của hai loại này giống hệt nhau và bị coi là câu trùng.
+        String tag = word.contains(" #") ? word.substring(word.lastIndexOf(" #")) : "";
         String json = switch (input.requestedType()) {
             case "MCQ" -> "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Câu hỏi về " + esc(word) + "?\"}],\"options\":[{\"id\":\"a\",\"text\":\"Đúng\",\"correct\":true},{\"id\":\"b\",\"text\":\"Sai\",\"correct\":false}],\"multiple\":false,\"explanation\":\"Giải thích.\"}";
             case "FILL_BLANK" -> "{\"text\":\"" + esc(word) + " là {{1}}.\",\"blanks\":[{\"answers\":[\"đáp án\"],\"caseSensitive\":false}],\"explanation\":\"Giải thích.\"}";
-            case "MATCH" -> "{\"pairs\":[{\"id\":\"p1\",\"left\":\"Một\",\"leftImageMediaId\":null,\"right\":\"One\"},{\"id\":\"p2\",\"left\":\"Hai\",\"leftImageMediaId\":null,\"right\":\"Two\"}],\"explanation\":\"Giải thích.\"}";
-            case "ORDER" -> "{\"items\":[{\"id\":\"w1\",\"text\":\"The\"},{\"id\":\"w2\",\"text\":\"cat\"},{\"id\":\"w3\",\"text\":\"sleeps\"}],\"explanation\":\"Giải thích.\"}";
+            case "MATCH" -> "{\"pairs\":[{\"id\":\"p1\",\"left\":\"Một"+tag+"\",\"leftImageMediaId\":null,\"right\":\"One\"},{\"id\":\"p2\",\"left\":\"Hai\",\"leftImageMediaId\":null,\"right\":\"Two\"}],\"explanation\":\"Giải thích.\"}";
+            case "ORDER" -> "{\"items\":[{\"id\":\"w1\",\"text\":\"The\"},{\"id\":\"w2\",\"text\":\"cat\"},{\"id\":\"w3\",\"text\":\"sleeps"+tag+"\"}],\"explanation\":\"Giải thích.\"}";
+            case "NUMERIC" -> "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Đáp số của câu hỏi về " + esc(word) + "?\"}],\"answer\":42,\"tolerance\":0,\"explanation\":\"Giải thích.\"}";
             case "FLASHCARD" -> "{\"cards\":[{\"front\":\"" + esc(word) + "\",\"back\":\"nghĩa\",\"imageMediaId\":null,\"audioMediaId\":null}]}";
             default -> throw new AiGatewayException("ACTIVITY_TYPE_NOT_SUPPORTED", "Chưa hỗ trợ loại " + input.requestedType());
         };

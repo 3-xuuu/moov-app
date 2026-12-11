@@ -169,7 +169,7 @@ class StageAiIT {
     }
 
     @Test
-    void anotherCenterSeesNoEnrollmentOfTheStudentAndItsCapsAreCountedApart() throws Exception {
+    void anotherCenterSeesNoEnrollmentOfTheStudentAndTheCapsAreCountedPerStudent() throws Exception {
         on();
         jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'stage_ai.per_minute'");
         // Ở trung tâm B em không có khoá nào: bị từ chối, không gọi AI, và không ăn lượt của em ở A.
@@ -177,7 +177,7 @@ class StageAiIT {
         translate("a", "Hello", "vi", null).andExpect(status().isOk());
         translate("a", "Hello", "vi", null).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("STAGE_AI_RATE_LIMITED"));
         verify(gateway, times(1)).translateTexts(any(), anyString(), any());
-        // Bộ đếm theo (học sinh, trung tâm): khoá có id trung tâm.
+        // Bộ đếm theo HỌC SINH, chung mọi trung tâm (V114): khoá chỉ có id học sinh.
         assertThat(jdbc.queryForObject("SELECT count(*) FROM rate_limits WHERE limit_key LIKE 'stage-ai-min:%'", Long.class)).isEqualTo(1);
     }
 

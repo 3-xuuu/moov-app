@@ -620,11 +620,31 @@ public class PublishedCourses {
      * Luật thi của đề trong khung khoá bán lẻ (K5a, snapshot schema 15). {@code maxAttempts} và {@code minLessonsDone} null là không giới hạn; {@code waitHours} là giờ chờ giữa hai lần nộp;
      * {@code requiresMock}: phải đã nộp ít nhất một thi thử của khoá; {@code passScore} là phần trăm điểm đạt.
      */
-    public record ExamRules(int passScore, Integer maxAttempts, int waitHours, Integer minLessonsDone, boolean requiresMock) {
+    public record ExamRules(int passScore, Integer maxAttempts, int waitHours, Integer minLessonsDone, boolean requiresMock, String passMode, Integer passCount, boolean shuffleQuestions,
+                            boolean shuffleOptions, String showAnswers, String scoreCounts) {
+
+        public ExamRules {
+            passMode = passMode == null ? "PERCENT" : passMode;
+            showAnswers = showAnswers == null ? "AFTER_SUBMIT" : showAnswers;
+            scoreCounts = scoreCounts == null ? "BEST" : scoreCounts;
+        }
+
+        public ExamRules(int passScore, Integer maxAttempts, int waitHours, Integer minLessonsDone, boolean requiresMock) {
+            this(passScore, maxAttempts, waitHours, minLessonsDone, requiresMock, null, null, false, false, null, null);
+        }
+
+        /** Đạt theo số câu đúng (Nhóm 12, E1) thay vì phần trăm điểm. */
+        public boolean byCorrectCount() {
+            return "CORRECT_COUNT".equals(passMode);
+        }
     }
 
-    /** Luật bốc đề (K5b): thẻ nhóm của từng bài tập và các luật "lấy {@code count} câu từ nhóm {@code tag}". Bài không có thẻ luôn có mặt; thẻ không có luật thì lấy hết. */
-    public record ExamDraw(Map<UUID, String> tags, List<DrawRule> rules) {
+    /** Luật bốc đề (K5b): thẻ nhóm của từng bài tập và các luật "lấy {@code count} câu từ nhóm {@code tag}". Bài không có thẻ luôn có mặt; thẻ không có luật thì lấy hết. {@code all} (Nhóm 12): bốc ngẫu nhiên từng đó câu từ cả đề, thay cho thẻ. */
+    public record ExamDraw(Map<UUID, String> tags, List<DrawRule> rules, Integer all) {
+
+        public ExamDraw(Map<UUID, String> tags, List<DrawRule> rules) {
+            this(tags, rules, null);
+        }
     }
 
     public record DrawRule(String tag, int count) {
@@ -947,7 +967,9 @@ public class PublishedCourses {
         String role = lesson.path("examRole").isTextual() ? lesson.path("examRole").asText() : null;
         JsonNode r = lesson.path("examRules");
         ExamRules rules = r.isObject() ? new ExamRules(r.path("passScore").asInt(), r.path("maxAttempts").isInt() ? r.path("maxAttempts").asInt() : null, r.path("waitHours").asInt(),
-                r.path("minLessonsDone").isInt() ? r.path("minLessonsDone").asInt() : null, r.path("requiresMock").asBoolean()) : null;
+                r.path("minLessonsDone").isInt() ? r.path("minLessonsDone").asInt() : null, r.path("requiresMock").asBoolean(),
+                r.path("passMode").isTextual() ? r.path("passMode").asText() : null, r.path("passCount").isInt() ? r.path("passCount").asInt() : null, r.path("shuffleQuestions").asBoolean(),
+                r.path("shuffleOptions").asBoolean(), r.path("showAnswers").isTextual() ? r.path("showAnswers").asText() : null, r.path("scoreCounts").isTextual() ? r.path("scoreCounts").asText() : null) : null;
         JsonNode d = lesson.path("examDraw");
         ExamDraw draw = null;
         if (d.isObject()) {
@@ -955,7 +977,7 @@ public class PublishedCourses {
             d.path("tags").fields().forEachRemaining(e -> tags.put(UUID.fromString(e.getKey()), e.getValue().asText()));
             List<DrawRule> drawRules = new ArrayList<>();
             d.path("rules").forEach(node -> drawRules.add(new DrawRule(node.path("tag").asText(), node.path("count").asInt())));
-            draw = new ExamDraw(java.util.Collections.unmodifiableMap(tags), List.copyOf(drawRules));
+            draw = new ExamDraw(java.util.Collections.unmodifiableMap(tags), List.copyOf(drawRules), d.path("all").isInt() ? d.path("all").asInt() : null);
         }
         return new ExamConfig(List.copyOf(sections), scale, java.util.Collections.unmodifiableMap(table), role, rules, draw);
     }

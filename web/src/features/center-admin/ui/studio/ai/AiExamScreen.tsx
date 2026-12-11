@@ -1,0 +1,368 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useRef, useState } from 'react';
+import { Button } from '@/shared/ui/Button';
+import { Notice } from '@/shared/ui/Notice';
+import { TextField } from '@/shared/ui/TextField';
+import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { useShellCrumb } from '@/shared/ui/shellCrumb';
+import { useLeaveGuard } from '@/shared/useLeaveGuard';
+import { subjectOf } from '@/shared/courseSubjects';
+import { useCourseTree } from '../courseTree';
+import { bankSize, cancelAiJob, DEFAULT_COURSE_MAX_ACTIVITIES, useCourseJob, useStartExam, type ExamRulesInput } from './aiCourse';
+import { aiTypesFor, FILE_ACCEPT, isSupportedFile, useAiStatus, type AiType, type ContentLanguage } from './aiGenerate';
+import { CourseJobPanel } from './CourseJobPanel';
+
+const SELECT =
+  'block h-10 w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none transition-colors focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60';
+const TEXTAREA =
+  'block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none transition-colors placeholder:text-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent';
+
+/** Câu AI soạn cho đề thi phải chấm tự động được: bỏ bài viết, tài liệu đọc và thẻ ghi nhớ (khớp `StudioCourseService.examTypes`). */
+const NOT_FOR_EXAMS: readonly AiType[] = ['WRITING', 'CONTENT', 'FLASHCARD'];
+const DEFAULT_TYPES: readonly AiType[] = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC'];
+
+const num = (value: string, fallback: number) => {
+  const n = Number.parseInt(value, 10);
+  return Number.isFinite(n) ? n : fallback;
+};
+
+/**
+ * AI tạo trọn một đề thi (Nhóm 12, lát X): giáo viên chọn chương, nhập chủ đề hay nguồn, số câu mỗi lần thi, hệ số ngân hàng câu, tỉ lệ độ khó, giờ làm bài và luật thi.
+ * AI soạn ngân hàng câu ở nền (job EXAM, mã job trên URL `?job=` nên tải lại trang không mất); xong thì bấm "Tạo đề" để dựng MỘT bài học đề thi nháp kèm luật bốc theo độ khó.
+ * Đề mở ra ở màn soạn đề để giáo viên sửa, rồi xuất bản như mọi đề.
+ */
+export function AiExamScreen({ courseId }: { courseId: string }) {
+  const t = useTranslations('centerAdmin.aiExam');
+  const tType = useTranslations('centerAdmin.activityType');
+  const tLeave = useTranslations('centerAdmin.aiLeave');
+  const tCommon = useTranslations('common');
+  const errorText = useErrorMessage();
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const tree = useCourseTree(courseId);
+  const status = useAiStatus();
+  const start = useStartExam();
+  const jobId = params.get('job');
+  const job = useCourseJob(jobId);
+  useShellCrumb(tree.data?.title);
+
+  const [moduleId, setModuleId] = useState('');
+  const [title, setTitle] = useState('');
+  const [topic, setTopic] = useState('');
+  const [instructions, setInstructions] = useState('');
+  const [text, setText] = useState('');
+  const [url, setUrl] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [language, setLanguage] = useState<ContentLanguage>('auto');
+  const [perAttempt, setPerAttempt] = useState('10');
+  const [bankFactor, setBankFactor] = useState('2');
+  const [easy, setEasy] = useState('30');
+  const [medium, setMedium] = useState('50');
+  const [hard, setHard] = useState('20');
+  const [minutes, setMinutes] = useState('30');
+  const [types, setTypes] = useState<Set<AiType>>(new Set(DEFAULT_TYPES));
+  const [rulesOn, setRulesOn] = useState(true);
+  const [passMode, setPassMode] = useState<ExamRulesInput['passMode']>('PERCENT');
+  const [passScore, setPassScore] = useState('70');
+  const [passCount, setPassCount] = useState('7');
+  const [maxAttempts, setMaxAttempts] = useState('');
+  const [waitHours, setWaitHours] = useState('0');
+  const [showAnswers, setShowAnswers] = useState<ExamRulesInput['showAnswers']>('AFTER_SUBMIT');
+  const [shuffleQuestions, setShuffleQuestions] = useState(true);
+  const [shuffleOptions, setShuffleOptions] = useState(true);
+
+  const running = start.isPending || (jobId != null && job.isPending) || job.data?.status === 'PENDING' || job.data?.status === 'RUNNING';
+  // AI đang soạn thì không được rời trang: hỏi lại, và rời thì dừng job (cùng luật với các màn AI khác).
+  const leftEarly = useRef(false);
+  useLeaveGuard(running, tLeave('warning'), () => {
+    if (jobId) cancelAiJob(jobId);
+    else leftEarly.current = true;
+  });
+
+  if (tree.isPending || status.isPending) return <p className="text-sm text-muted">{tCommon('loading')}</p>;
+  if (tree.isError || !tree.data) {
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <Notice tone="error">{errorText(tree.error)}</Notice>
+        <Link href="/admin/courses" className="text-sm font-medium text-accent-ink underline-offset-2 hover:underline">
+          {t('backToCourses')}
+        </Link>
+      </div>
+    );
+  }
+  const course = tree.data;
+  const back = `/admin/courses/${courseId}`;
+  if (!status.data?.available) {
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <Notice tone="info">{t('unavailable')}</Notice>
+        <Link href={back} className="text-sm font-medium text-accent-ink underline-offset-2 hover:underline">
+          {t('backToCourse')}
+        </Link>
+      </div>
+    );
+  }
+
+  const modules = course.modules ?? [];
+  const chosenModule = moduleId || modules[0]?.id || '';
+  const examTypes = aiTypesFor('EXAM', subjectOf(course.subject)).filter((type) => !NOT_FOR_EXAMS.includes(type));
+  const per = num(perAttempt, 0);
+  const factor = num(bankFactor, 2);
+  const mixSum = num(easy, 0) + num(medium, 0) + num(hard, 0);
+  const total = bankSize({ perAttempt: per, bankFactor: factor });
+  const maxTotal = status.data.courseMaxActivities ?? DEFAULT_COURSE_MAX_ACTIVITIES;
+  const attempts = maxAttempts.trim() === '' ? null : num(maxAttempts, 0);
+  const hasInput = file != null || url.trim() !== '' || text.trim() !== '' || topic.trim() !== '' || instructions.trim() !== '';
+
+  // Cùng luật với api (`StudioCourseService.requestExam`): chặn nút thay vì để api trả 400.
+  let problem: string | null = null;
+  if (title.trim() === '') problem = 'title';
+  else if (chosenModule === '') problem = 'module';
+  else if (!hasInput) problem = 'source';
+  else if (per < 1 || per > 100) problem = 'perAttempt';
+  else if (total > maxTotal) problem = 'tooLarge';
+  else if (mixSum !== 100) problem = 'mix';
+  else if (types.size === 0) problem = 'types';
+  else if (num(minutes, 0) < 1 || num(minutes, 0) > 300) problem = 'minutes';
+  else if (rulesOn && passMode === 'PERCENT' && (num(passScore, 0) < 1 || num(passScore, 0) > 100)) problem = 'passScore';
+  else if (rulesOn && passMode === 'CORRECT_COUNT' && (num(passCount, 0) < 1 || num(passCount, 0) > per)) problem = 'passCount';
+  else if (rulesOn && attempts != null && (attempts < 1 || attempts > 20)) problem = 'attempts';
+  else if (rulesOn && showAnswers === 'AFTER_LAST_ATTEMPT' && attempts == null) problem = 'lastAttempt';
+
+  function toggleType(type: AiType) {
+    setTypes((current) => {
+      const next = new Set(current);
+      if (next.has(type)) next.delete(type);
+      else next.add(type);
+      return next;
+    });
+  }
+
+  function pickFile(next: File | null) {
+    setFileError(false);
+    if (fileInput.current) fileInput.current.value = '';
+    if (next && !isSupportedFile(next)) {
+      setFileError(true);
+      setFile(null);
+      return;
+    }
+    setFile(next);
+  }
+
+  function submit() {
+    if (problem) return;
+    start.mutate(
+      {
+        courseId,
+        moduleId: chosenModule,
+        title,
+        topic,
+        instructions,
+        sourceText: text,
+        sourceUrl: url,
+        file,
+        language,
+        perAttempt: per,
+        bankFactor: factor,
+        easyPercent: num(easy, 0),
+        mediumPercent: num(medium, 0),
+        hardPercent: num(hard, 0),
+        types: examTypes.filter((type) => types.has(type)),
+        minutes: num(minutes, 30),
+        rules: rulesOn
+          ? { passScore: passMode === 'PERCENT' ? num(passScore, 70) : 70, maxAttempts: attempts, waitHours: num(waitHours, 0), passMode, passCount: passMode === 'CORRECT_COUNT' ? num(passCount, 1) : null, shuffleQuestions, shuffleOptions, showAnswers, scoreCounts: 'BEST' }
+          : null,
+      },
+      {
+        onSuccess: (created) => {
+          if (leftEarly.current) {
+            cancelAiJob(created.id);
+            return;
+          }
+          router.replace(`${pathname}?job=${created.id}`, { scroll: false });
+        },
+      },
+    );
+  }
+
+  function restart() {
+    start.reset();
+    router.replace(pathname, { scroll: false });
+  }
+
+  const wrongJob = job.data != null && job.data.kind !== 'EXAM';
+  const showJob = jobId != null && job.data != null && !wrongJob;
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-5">
+      <div>
+        <Link href={back} className="text-sm text-muted underline-offset-2 hover:underline">
+          {t('backToCourse')}
+        </Link>
+        <h1 className="mt-2 text-2xl leading-8 font-semibold tracking-[-0.01em]">{t('title')}</h1>
+        <p className="mt-1 text-sm text-muted">{t('subtitle')}</p>
+      </div>
+
+      {wrongJob ? <Notice tone="info">{t('wrongJob')}</Notice> : null}
+      {job.isError && jobId ? <Notice tone="error">{errorText(job.error)}</Notice> : null}
+
+      {showJob && job.data ? (
+        <CourseJobPanel job={job.data} onRestart={restart} restartLabel={t('restart')} />
+      ) : (
+        <form
+          className="flex flex-col gap-6"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+        >
+          <section className="rounded-[var(--radius-card)] border border-control bg-surface p-4">
+            <h2 className="text-base font-semibold">{t('about.title')}</h2>
+            <TextField className="mt-3" label={t('about.name')} maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} disabled={running} />
+            <label htmlFor="exam-module" className="mt-3 block text-sm font-medium">
+              {t('about.module')}
+            </label>
+            <select id="exam-module" className={`${SELECT} mt-1`} value={chosenModule} disabled={running} onChange={(e) => setModuleId(e.target.value)}>
+              {modules.map((module) => (
+                <option key={module.id} value={module.id}>
+                  {module.title}
+                </option>
+              ))}
+            </select>
+            <TextField className="mt-3" label={t('about.minutes')} type="number" inputMode="numeric" min={1} max={300} value={minutes} onChange={(e) => setMinutes(e.target.value)} disabled={running} />
+          </section>
+
+          <section className="rounded-[var(--radius-card)] border border-control bg-surface p-4">
+            <h2 className="text-base font-semibold">{t('source.title')}</h2>
+            <p className="mt-1 text-sm text-muted">{t('source.hint')}</p>
+            <TextField className="mt-3" label={t('source.topic')} maxLength={300} value={topic} onChange={(e) => setTopic(e.target.value)} disabled={running} />
+            <label htmlFor="exam-instructions" className="mt-3 block text-sm font-medium">
+              {t('source.instructions')}
+            </label>
+            <textarea id="exam-instructions" rows={3} className={`${TEXTAREA} mt-1`} maxLength={1000} value={instructions} onChange={(e) => setInstructions(e.target.value)} disabled={running} />
+            <label htmlFor="exam-text" className="mt-3 block text-sm font-medium">
+              {t('source.text')}
+            </label>
+            <textarea id="exam-text" rows={4} className={`${TEXTAREA} mt-1`} maxLength={status.data.sourceMaxChars} value={text} onChange={(e) => setText(e.target.value)} disabled={running} />
+            <TextField className="mt-3" label={t('source.url')} type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} disabled={running} />
+            <label htmlFor="exam-file" className="mt-3 block text-sm font-medium">
+              {t('source.file')}
+            </label>
+            <input id="exam-file" ref={fileInput} type="file" accept={FILE_ACCEPT} className="mt-1 block w-full text-sm" disabled={running} onChange={(e) => pickFile(e.target.files?.[0] ?? null)} />
+            {fileError ? <p className="mt-1 text-sm text-negative">{t('source.fileInvalid')}</p> : null}
+            <label htmlFor="exam-language" className="mt-3 block text-sm font-medium">
+              {t('source.language')}
+            </label>
+            <select id="exam-language" className={`${SELECT} mt-1`} value={language} disabled={running} onChange={(e) => setLanguage(e.target.value as ContentLanguage)}>
+              <option value="auto">{t('source.languageAuto')}</option>
+              <option value="en">English</option>
+              <option value="vi">Tiếng Việt</option>
+            </select>
+          </section>
+
+          <section className="rounded-[var(--radius-card)] border border-control bg-surface p-4">
+            <h2 className="text-base font-semibold">{t('bank.title')}</h2>
+            <p className="mt-1 text-sm text-muted">{t('bank.hint')}</p>
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <TextField label={t('bank.perAttempt')} type="number" inputMode="numeric" min={1} max={100} value={perAttempt} onChange={(e) => setPerAttempt(e.target.value)} disabled={running} />
+              <div>
+                <label htmlFor="exam-factor" className="block text-sm font-medium">
+                  {t('bank.factor')}
+                </label>
+                <select id="exam-factor" className={`${SELECT} mt-1`} value={bankFactor} disabled={running} onChange={(e) => setBankFactor(e.target.value)}>
+                  <option value="1">{t('bank.factorOption', { n: 1 })}</option>
+                  <option value="2">{t('bank.factorOption', { n: 2 })}</option>
+                  <option value="3">{t('bank.factorOption', { n: 3 })}</option>
+                </select>
+              </div>
+            </div>
+            <p className="mt-2 text-sm">{t('bank.total', { total, per })}</p>
+            <h3 className="mt-4 text-sm font-medium">{t('bank.mix')}</h3>
+            <div className="mt-1 grid grid-cols-3 gap-3">
+              <TextField label={t('bank.easy')} type="number" inputMode="numeric" min={0} max={100} value={easy} onChange={(e) => setEasy(e.target.value)} disabled={running} />
+              <TextField label={t('bank.medium')} type="number" inputMode="numeric" min={0} max={100} value={medium} onChange={(e) => setMedium(e.target.value)} disabled={running} />
+              <TextField label={t('bank.hard')} type="number" inputMode="numeric" min={0} max={100} value={hard} onChange={(e) => setHard(e.target.value)} disabled={running} />
+            </div>
+            <p className={`mt-1 text-xs ${mixSum === 100 ? 'text-muted' : 'text-negative'}`}>{t('bank.mixSum', { sum: mixSum })}</p>
+            <fieldset className="mt-4" disabled={running}>
+              <legend className="text-sm font-medium">{t('bank.types')}</legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {examTypes.map((type) => (
+                  <label key={type} className="inline-flex items-center gap-2 rounded-[var(--radius-control)] border border-control bg-surface px-3 py-1.5 text-sm">
+                    <input type="checkbox" checked={types.has(type)} onChange={() => toggleType(type)} />
+                    {tType.has(type) ? tType(type) : type}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </section>
+
+          <section className="rounded-[var(--radius-card)] border border-control bg-surface p-4">
+            <label className="flex items-center gap-2 text-base font-semibold">
+              <input type="checkbox" checked={rulesOn} onChange={(e) => setRulesOn(e.target.checked)} disabled={running} />
+              {t('rules.title')}
+            </label>
+            <p className="mt-1 text-sm text-muted">{t('rules.hint')}</p>
+            {rulesOn ? (
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="exam-passmode" className="block text-sm font-medium">
+                    {t('rules.passMode')}
+                  </label>
+                  <select id="exam-passmode" className={`${SELECT} mt-1`} value={passMode} disabled={running} onChange={(e) => setPassMode(e.target.value as ExamRulesInput['passMode'])}>
+                    <option value="PERCENT">{t('rules.percent')}</option>
+                    <option value="CORRECT_COUNT">{t('rules.count')}</option>
+                  </select>
+                </div>
+                {passMode === 'PERCENT' ? (
+                  <TextField label={t('rules.passScore')} type="number" inputMode="numeric" min={1} max={100} value={passScore} onChange={(e) => setPassScore(e.target.value)} disabled={running} />
+                ) : (
+                  <TextField label={t('rules.passCount', { per })} type="number" inputMode="numeric" min={1} max={per} value={passCount} onChange={(e) => setPassCount(e.target.value)} disabled={running} />
+                )}
+                <TextField label={t('rules.attempts')} hint={t('rules.attemptsHint')} type="number" inputMode="numeric" min={1} max={20} value={maxAttempts} onChange={(e) => setMaxAttempts(e.target.value)} disabled={running} />
+                <TextField label={t('rules.wait')} type="number" inputMode="numeric" min={0} max={720} value={waitHours} onChange={(e) => setWaitHours(e.target.value)} disabled={running} />
+                <div>
+                  <label htmlFor="exam-show" className="block text-sm font-medium">
+                    {t('rules.show')}
+                  </label>
+                  <select id="exam-show" className={`${SELECT} mt-1`} value={showAnswers} disabled={running} onChange={(e) => setShowAnswers(e.target.value as ExamRulesInput['showAnswers'])}>
+                    <option value="AFTER_SUBMIT">{t('rules.showAfterSubmit')}</option>
+                    <option value="AFTER_PASS">{t('rules.showAfterPass')}</option>
+                    <option value="AFTER_LAST_ATTEMPT">{t('rules.showAfterLast')}</option>
+                    <option value="NEVER">{t('rules.showNever')}</option>
+                  </select>
+                </div>
+                <div className="flex flex-col justify-end gap-2 text-sm">
+                  <label className="inline-flex items-center gap-2">
+                    <input type="checkbox" checked={shuffleQuestions} onChange={(e) => setShuffleQuestions(e.target.checked)} disabled={running} />
+                    {t('rules.shuffleQuestions')}
+                  </label>
+                  <label className="inline-flex items-center gap-2">
+                    <input type="checkbox" checked={shuffleOptions} onChange={(e) => setShuffleOptions(e.target.checked)} disabled={running} />
+                    {t('rules.shuffleOptions')}
+                  </label>
+                </div>
+              </div>
+            ) : null}
+          </section>
+
+          {problem && hasInput ? <Notice tone="warning">{t(`problem.${problem}`, { total, max: maxTotal, per })}</Notice> : null}
+          {start.isError ? <Notice tone="error">{errorText(start.error)}</Notice> : null}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" variant="primary" pending={start.isPending} disabled={problem != null || running}>
+              {start.isPending ? t('starting') : t('start')}
+            </Button>
+            <span className="text-xs text-muted">{t('startHint')}</span>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

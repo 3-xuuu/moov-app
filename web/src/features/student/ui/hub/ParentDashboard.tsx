@@ -1,6 +1,7 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
+import { FamilyPanel } from '../family/FamilyPanel';
 import { PushCard } from '../../push/PushCard';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -66,6 +67,7 @@ export function ParentDashboard({ emailHint }: { emailHint?: string }) {
       <PushCard />
       <ParentUpgrade emailHint={emailHint} />
       <ParentCertificates />
+      <FamilyPanel />
       <ParentContact />
       <ParentAi />
       <Settings />

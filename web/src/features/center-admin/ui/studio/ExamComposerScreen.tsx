@@ -1,12 +1,13 @@
 'use client';
 
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { isActivityType, isGraded, typesFor } from '@/features/activities/editor/model';
 import { api } from '@/shared/api/http';
+import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
@@ -14,7 +15,7 @@ import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon } from '@/shared/ui/icons';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { ActivityRow } from './ActivityRow';
-import { ExamConfigPanel } from './ExamConfigPanel';
+import { ExamConfigPanel, examConfigKey } from './ExamConfigPanel';
 import { ExamRulesPanel } from './ExamRulesPanel';
 import { LessonActions } from './LessonActions';
 import { InlineForm } from './InlineForm';
@@ -54,8 +55,8 @@ type Props = {
  * câu nào chỉ sống trên màn hình này. Thứ tự hiện ở đây là thứ tự học sinh thấy: đổi chỗ câu hay phần gửi lại thứ tự cả bài học,
  * xếp theo phần (gom luôn câu cùng phần đang nằm rải rác). Phần không tên gọi "Phần N" như phòng thi.
  *
- * Khác Figma: không có ngân hàng câu, thời gian riêng từng phần, chia "Part" trong phần, thang điểm cố định, giới hạn số lần làm
- * (api chưa có). Thi lại luôn được, chỉ lần đầu tính điểm; đáp án hiện sau khi nộp.
+ * Khác Figma: không chia "Part" trong phần, thang điểm cố định. Giờ riêng từng phần, ngân hàng câu và bốc đề, luật thi (điều kiện đạt theo % hay số câu đúng, số lần thi,
+ * giờ chờ, đảo câu, lúc xem đáp án) ở hai bảng bên dưới; không đặt luật thì thi lại thoải mái, đáp án hiện sau khi nộp.
  */
 export function ExamComposerScreen({ courseId, lessonId, initialSection }: Props) {
   const t = useTranslations('centerAdmin.exam');
@@ -63,6 +64,10 @@ export function ExamComposerScreen({ courseId, lessonId, initialSection }: Props
   const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
+  // Cùng khoá truy vấn với ExamRulesPanel nên chỉ một lượt tải; hai thẻ "Số lần làm" và "Hiện đáp án" đọc luật đang lưu thay vì ghi chữ cố định.
+  const examConfig = useQuery({ queryKey: examConfigKey(courseId, lessonId), queryFn: () => api.get<components['schemas']['Config']>(`/api/admin/courses/${courseId}/lessons/${lessonId}/exam-config`) });
+  const rules = examConfig.data?.rules;
+  const answersMode = (['AFTER_SUBMIT', 'AFTER_PASS', 'AFTER_LAST_ATTEMPT', 'NEVER'] as const).find((mode) => mode === rules?.showAnswers) ?? 'AFTER_SUBMIT';
   const router = useRouter();
   const course = useCourseTree(courseId);
   // Thanh trên: "Khoá học & Studio / <tên đề>".
@@ -199,8 +204,16 @@ export function ExamComposerScreen({ courseId, lessonId, initialSection }: Props
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <TimeCard key={lesson.timeLimitMinutes ?? 0} minutes={lesson.timeLimitMinutes ?? null} pending={editing} disabled={busy} onSave={saveMinutes} />
           <StatCard label={t('stat.points')} value={t('pointsValue', { n: pointsOf(activities) })} detail={t('stat.pointsDetail', { n: graded.length })} />
-          <StatCard label={t('stat.attempts')} value={t('stat.attemptsValue')} detail={t('stat.attemptsDetail')} />
-          <StatCard label={t('stat.answers')} value={t('stat.answersValue')} detail={t('stat.answersDetail')} />
+          <StatCard
+            label={t('stat.attempts')}
+            value={rules?.maxAttempts != null ? t('stat.attemptsN', { n: rules.maxAttempts }) : t('stat.attemptsValue')}
+            detail={rules ? t(`stat.attemptsCounted.${rules.scoreCounts === 'LAST' ? 'LAST' : 'BEST'}`) : t('stat.attemptsDetail')}
+          />
+          <StatCard
+            label={t('stat.answers')}
+            value={t(`stat.answersOpt.${answersMode}`)}
+            detail={t(`stat.answersDetailOpt.${answersMode}`)}
+          />
         </div>
 
         <ExamRulesPanel courseId={courseId} lessonId={lessonId} activities={activities} onSaved={() => void queryClient.invalidateQueries({ queryKey: key })} />

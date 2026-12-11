@@ -318,7 +318,16 @@
     "STRIPE_KEY_INVALID": "Restricted key của Stripe phải bắt đầu bằng rk_live_ hay rk_test_.",
     "STRIPE_WEBHOOK_SECRET_INVALID": "Signing secret của webhook phải bắt đầu bằng whsec_.",
     "GATEWAY_HAS_PENDING_ORDERS": "Còn đơn đang chờ thanh toán qua cổng này. Đợi các đơn đó trả xong hay hết hạn rồi hãy đổi hoặc gỡ khoá.",
-    "GATEWAY_NOT_FOUND": "Không có cổng này."
+    "GATEWAY_NOT_FOUND": "Không có cổng này.",
+    "CHILD_NAME_INVALID": "Tên của con dài 2 đến 30 ký tự, không chứa đường dẫn, email hay số điện thoại.",
+    "AVATAR_INVALID": "Hình đại diện này không dùng được. Hãy chọn một hình khác.",
+    "FAMILY_FULL": "Gia đình đã đủ số hồ sơ tối đa. Hãy khoá một hồ sơ không dùng nữa rồi thêm lại.",
+    "PROFILE_PROTECTED": "Không khoá được hồ sơ chính của gia đình hay hồ sơ đang dùng. Hãy đổi sang hồ sơ khác trước.",
+    "PIN_REQUIRED": "Cần nhập PIN phụ huynh để đổi hồ sơ.",
+    "FAMILY_HAS_CHILDREN": "Tài khoản này đã có nhiều hồ sơ con nên không gắn thêm được.",
+    "ALREADY_IN_FAMILY": "Tài khoản này đã ở trong gia đình của bạn rồi.",
+    "ATTACH_NOT_POSSIBLE": "Không gắn được tài khoản này. Hãy kiểm tra email và hai mã xác minh rồi thử lại.",
+    "ATTACH_SAME_EMAIL": "Hãy nhập email của tài khoản khác, không phải email của gia đình."
   },
   "platform": {
     "title": "Moov App",
@@ -588,6 +597,8 @@
       "toMap": "Bản đồ",
       "lessonKicker": "Bài {n}: {title}",
       "question": "Câu {n}/{total}",
+      "gemsLabel": "Kim cương của em",
+      "gemsTitle": "Kim cương dùng được cho gợi ý AI",
       "sessionXp": "XP trong buổi học này",
       "types": {
         "CONTENT": "Lý thuyết",
@@ -1599,7 +1610,31 @@
       "outOf100": "trên 100 điểm",
       "weightedTitle": "Cách tính điểm",
       "weightedTheory": "Lý thuyết ({weight}%): {n}/100",
-      "weightedPractical": "Thực hành ({weight}%): {n}/100"
+      "weightedPractical": "Thực hành ({weight}%): {n}/100",
+      "intro": {
+        "passPercent": "Đạt khi được từ {n}% điểm.",
+        "passCount": "Đạt khi đúng từ {n} câu.",
+        "attemptsLeft": "Em còn {n}/{max} lần thi.",
+        "attemptsUnlimited": "Thi lại thoải mái.",
+        "wait": "Hai lần thi cách nhau ít nhất {n} giờ.",
+        "answers": {
+          "DEFAULT": "Đáp án hiện sau khi nộp. Thi lại được, điểm tính lần đầu.",
+          "AFTER_SUBMIT": "Đáp án hiện ngay sau khi nộp.",
+          "AFTER_PASS": "Đáp án chỉ hiện khi em đã đạt.",
+          "AFTER_LAST_ATTEMPT": "Đáp án chỉ hiện sau lần thi cuối.",
+          "NEVER": "Đề này không hiện đáp án, em chỉ thấy điểm."
+        }
+      },
+      "verdict": {
+        "passed": "Em đã đạt!",
+        "failed": "Chưa đạt",
+        "needPercent": "Cần từ {need}% điểm, em được {got}%.",
+        "needCorrect": "Cần đúng từ {need} câu, em đúng {got}/{total} câu.",
+        "attempts": "Đã thi {used}/{max} lần.",
+        "noAttemptsLeft": "Em đã dùng hết lượt thi.",
+        "retakeAt": "Thi lại được từ {date}",
+        "answersHidden": "Đề này chưa cho xem đáp án và kết quả từng câu."
+      }
     },
     "nickname": {
       "label": "Biệt danh",
@@ -2169,8 +2204,10 @@
           "PURCHASE": "Nạp Kim cương",
           "USE": "Con dùng AI",
           "REFUND": "Hoàn Kim cương",
-          "ADJUST": "Điều chỉnh"
+          "ADJUST": "Điều chỉnh",
+          "MERGE": "Gộp từ ví cũ"
         },
+        "at": "Tại {center}",
         "balanceAfter": "còn {count}",
         "paid": "Đã trả {amount}"
       },
@@ -2317,7 +2354,10 @@
       "attemptsOf": "Đã thi {used}/{max} lần",
       "best": "Cao nhất {n} điểm",
       "passed": "Đã đạt",
-      "seeResult": "Xem kết quả lần thi gần nhất"
+      "seeResult": "Xem kết quả lần thi gần nhất",
+      "passCount": "Đạt khi đúng từ {n} câu",
+      "bestCorrect": "Cao nhất đúng {n} câu",
+      "drawn": "Bốc {n} câu mỗi lần"
     },
     "push": {
       "title": "Thông báo trên máy",
@@ -2487,6 +2527,56 @@
       "describeHint": "Từ 10 đến 600 ký tự. Em làm gì, dự án chạy thế nào? Nhớ lưu dự án trước khi nộp.",
       "submit": "Nộp dự án",
       "resubmit": "Nộp lại dự án"
+    },
+    "family": {
+      "pickTitle": "Ai đang học nào?",
+      "pickLead": "Chọn hồ sơ của bạn để vào học.",
+      "unnamed": "Bạn nhỏ {n}",
+      "pinLabel": "PIN phụ huynh (4 số) để đổi hồ sơ",
+      "pinSubmit": "Vào học",
+      "pinNotSet": "Gia đình chưa đặt PIN phụ huynh. Hãy đăng nhập lại bằng email để đổi hồ sơ.",
+      "switchTitle": "Đổi sang bạn khác",
+      "switchButton": "Đổi hồ sơ",
+      "cancel": "Huỷ",
+      "title": "Hồ sơ của các con",
+      "lead": "Một email phụ huynh, mỗi con một hồ sơ riêng (tiến độ, điểm, khoá học). Kim cương và PIN dùng chung cả nhà.",
+      "current": "(đang dùng)",
+      "edit": "Sửa",
+      "remove": "Khoá",
+      "removeConfirm": "Khoá hồ sơ \"{name}\"? Dữ liệu học vẫn được giữ, nhưng hồ sơ này không đăng nhập được nữa.",
+      "name": "Tên của con",
+      "avatar": "Hình đại diện",
+      "save": "Lưu",
+      "add": "Thêm hồ sơ con",
+      "ownDeviceTitle": "Máy riêng của con",
+      "ownDeviceLead": "Bấm trên máy của con để máy này không đổi được sang hồ sơ của anh chị em. Muốn đổi lại thì đăng nhập bằng email phụ huynh.",
+      "ownDeviceButton": "Đặt máy này là máy riêng của con",
+      "ownDeviceDone": "Xong: máy này chỉ học bằng hồ sơ hiện tại.",
+      "avatars": {
+        "fox": "Cáo",
+        "owl": "Cú",
+        "cat": "Mèo",
+        "dog": "Chó",
+        "panda": "Gấu trúc",
+        "lion": "Sư tử",
+        "koala": "Koala",
+        "frog": "Ếch",
+        "bear": "Gấu",
+        "robot": "Rô-bốt",
+        "bunny": "Thỏ",
+        "penguin": "Cánh cụt"
+      },
+      "attach": {
+        "open": "Gắn tài khoản có sẵn của anh chị em",
+        "title": "Gắn tài khoản có sẵn",
+        "lead": "Tài khoản học riêng (đăng nhập bằng email khác) sẽ thành một hồ sơ trong gia đình này, giữ nguyên tiến độ. Cần mã gửi tới cả hai email. Sau khi gắn, email kia cũng đăng nhập vào gia đình này, nên chỉ gắn email của người tin tưởng.",
+        "email": "Email của tài khoản cần gắn",
+        "send": "Gửi mã tới cả hai email",
+        "codeOwn": "Mã gửi tới email của gia đình",
+        "codeOther": "Mã gửi tới email cần gắn",
+        "confirm": "Gắn vào gia đình",
+        "done": "Đã gắn. Hồ sơ này giờ nằm trong gia đình."
+      }
     }
   },
   "moovAdmin": {
@@ -3928,6 +4018,17 @@
       "capstone": {
         "label": "Đây là dự án tốt nghiệp của khoá",
         "hint": "Học sinh nộp dự án trong bài này kèm mô tả, giáo viên chấm bốn tiêu chí và duyệt. Chứng chỉ chỉ cấp khi dự án được duyệt. Mỗi khoá một bài; bài cần có ít nhất một bài dự án."
+      },
+      "aiExam": "Tạo đề thi bằng AI",
+      "hintsAll": {
+        "turnOn": "Bật gợi ý AI cho tất cả ({on}/{total} đang bật)",
+        "turnOff": "Tắt gợi ý AI cho tất cả ({count} bài)",
+        "course": {
+          "hint": "Bật hay tắt gợi ý AI cho mọi bài tập có gợi ý trong khoá (MCQ, điền chỗ trống, đáp số, bài dự án). Đề thi không có gợi ý."
+        },
+        "lesson": {
+          "hint": "Bật hay tắt gợi ý AI cho mọi bài tập có gợi ý trong bài học này."
+        }
       }
     },
     "media": {
@@ -4694,7 +4795,24 @@
         "attemptsDetail": "Chỉ lần làm đầu tính điểm, XP và huy hiệu",
         "answers": "Hiện đáp án",
         "answersValue": "Sau khi nộp",
-        "answersDetail": "Học sinh thấy đáp án và lời giải sau khi nộp"
+        "answersDetail": "Học sinh thấy đáp án và lời giải sau khi nộp",
+        "attemptsN": "{n} lần",
+        "attemptsCounted": {
+          "BEST": "Tính lần cao nhất; XP và huy hiệu chỉ lần đầu",
+          "LAST": "Tính lần làm gần nhất; XP và huy hiệu chỉ lần đầu"
+        },
+        "answersOpt": {
+          "AFTER_SUBMIT": "Sau khi nộp",
+          "AFTER_PASS": "Khi đã đạt",
+          "AFTER_LAST_ATTEMPT": "Sau lần thi cuối",
+          "NEVER": "Không hiện"
+        },
+        "answersDetailOpt": {
+          "AFTER_SUBMIT": "Học sinh thấy đáp án và lời giải ngay sau khi nộp",
+          "AFTER_PASS": "Chỉ hiện đáp án khi học sinh đã đạt",
+          "AFTER_LAST_ATTEMPT": "Chỉ hiện đáp án khi học sinh hết lượt thi",
+          "NEVER": "Học sinh chỉ thấy điểm, không thấy đúng sai từng câu"
+        }
       },
       "minutes": "{n} phút",
       "minutesUnit": "phút",
@@ -4763,8 +4881,8 @@
           "CERT": "Thi chứng chỉ cuối khoá. Server kiểm điều kiện mở, số lần và giờ chờ; chứng chỉ tính lần cao nhất."
         },
         "limits": "Luật thi",
-        "limitsHint": "Để trống ô \"Số lần tối đa\" và \"Phải xong\" là không giới hạn.",
-        "limitsHintCert": "Để trống điểm đạt rồi lưu thì dùng giá trị mặc định của nền tảng (70 điểm, 3 lần, cách nhau 24 giờ, xong 16 bài, đã làm thi thử).",
+        "limitsHint": "Bật luật thi để đặt điều kiện đạt, số lần thi lại, giờ chờ, lúc cho xem đáp án. Không bật thì học sinh thi lại thoải mái, đáp án hiện sau khi nộp. Để trống ô \"Số lần tối đa\" là không giới hạn.",
+        "limitsHintCert": "Đề chứng chỉ không bật luật thì dùng mặc định của nền tảng (70 điểm, 3 lần, cách nhau 24 giờ, xong 16 bài, đã làm thi thử).",
         "pass": "Điểm đạt (%)",
         "attempts": "Số lần tối đa",
         "wait": "Giờ chờ giữa 2 lần",
@@ -4777,7 +4895,7 @@
         "waitInvalid": "Giờ chờ từ 0 đến 720.",
         "minDoneInvalid": "Số bài phải xong từ 0 đến 200, hoặc để trống.",
         "draw": "Ngân hàng câu và bốc đề",
-        "drawHint": "Gắn thẻ nhóm (chữ, số, gạch ngang) cho từng câu, rồi chọn mỗi lần thi lấy bao nhiêu câu từ mỗi nhóm. Câu không gắn thẻ luôn có mặt. Nên soạn gấp khoảng 3 lần số câu cần bốc.",
+        "drawHint": "Soạn nhiều câu hơn số câu mỗi lần thi (khoảng 2 đến 3 lần) để mỗi lần thi ra một đề khác nhau. Bốc theo nhóm: gắn thẻ nhóm (chữ, số, gạch ngang) cho từng câu rồi chọn lấy bao nhiêu câu mỗi nhóm; câu không gắn thẻ luôn có mặt.",
         "noActivities": "Đề chưa có câu nào.",
         "tag": "Thẻ nhóm",
         "tagFor": "Thẻ nhóm của câu {n}",
@@ -4786,8 +4904,40 @@
         "ofPool": "trên {n} câu",
         "tagInvalid": "Thẻ nhóm chỉ gồm chữ, số, gạch ngang hoặc gạch dưới, tối đa 30 ký tự.",
         "countInvalid": "Số câu bốc của nhóm \"{tag}\" từ 1 đến 100, hoặc để trống để lấy hết.",
-        "save": "Lưu vai trò và luật",
-        "saved": "Đã lưu vai trò, luật thi và luật bốc."
+        "save": "Lưu vai trò, luật thi và cách bốc",
+        "saved": "Đã lưu vai trò, luật thi và luật bốc.",
+        "rulesOn": "Đặt luật thi cho đề này",
+        "passMode": "Điều kiện đạt",
+        "passModes": {
+          "PERCENT": "Đạt theo % điểm",
+          "CORRECT_COUNT": "Đạt theo số câu đúng"
+        },
+        "passCount": "Số câu đúng tối thiểu",
+        "passCountInvalid": "Số câu đúng tối thiểu từ 1 đến 1000.",
+        "showAnswers": "Cho xem đáp án",
+        "showAnswersOpt": {
+          "AFTER_SUBMIT": "Ngay sau khi nộp",
+          "AFTER_PASS": "Khi đã đạt",
+          "AFTER_LAST_ATTEMPT": "Sau lần thi cuối",
+          "NEVER": "Không bao giờ"
+        },
+        "lastNeedsAttempts": "Xem đáp án sau lần thi cuối cần đặt số lần thi tối đa.",
+        "scoreCounts": "Lần thi được tính",
+        "scoreCountsOpt": {
+          "BEST": "Lần cao nhất",
+          "LAST": "Lần làm gần nhất"
+        },
+        "shuffleQuestions": "Đảo thứ tự câu hỏi",
+        "shuffleOptions": "Đảo thứ tự đáp án (câu trắc nghiệm)",
+        "drawMode": "Cách bốc đề",
+        "drawModes": {
+          "NONE": "Dùng toàn bộ câu của đề",
+          "ALL": "Bốc ngẫu nhiên n câu từ cả đề",
+          "TAGS": "Bốc theo nhóm (thẻ nhóm)"
+        },
+        "drawAllCount": "Số câu bốc mỗi lần thi",
+        "drawAllInvalid": "Số câu bốc từ 1 đến 500.",
+        "drawAllTooMany": "Đề chỉ có {n} câu: không bốc nhiều hơn."
       }
     },
     "aiGenerate": {
@@ -4985,7 +5135,13 @@
         },
         "generate": "Tạo bài tập",
         "generating": "Đang gửi…",
-        "once": "Mỗi dàn bài chỉ tạo bài tập được một lần. Muốn làm lại thì lập dàn bài mới. Khoá chưa được tạo cho tới khi bạn bấm \"Tạo khoá\" ở bước sau."
+        "once": "Mỗi dàn bài chỉ tạo bài tập được một lần. Muốn làm lại thì lập dàn bài mới. Khoá chưa được tạo cho tới khi bạn bấm \"Tạo khoá\" ở bước sau.",
+        "chapterExam": {
+          "label": "Thêm bài kiểm tra cuối mỗi chương",
+          "questions": "Số câu mỗi bài kiểm tra",
+          "hint": "AI soạn các câu ôn lại nội dung của cả chương (chấm tự động). Tính vào số bài tập tối đa của lượt này.",
+          "invalid": "Số câu từ 1 đến 20."
+        }
       },
       "job": {
         "progress": "Tiến độ của AI",
@@ -4995,39 +5151,46 @@
         "stay": "Thường mất vài phút. Bạn có thể ở lại trang này hoặc quay lại sau bằng đường dẫn của trang.",
         "running": {
           "COURSE": "AI đang soạn bài tập: {done}/{total}",
-          "TRANSLATE": "AI đang dịch: {done}/{total} bài"
+          "TRANSLATE": "AI đang dịch: {done}/{total} bài",
+          "EXAM": "AI đang soạn ngân hàng câu: {done}/{total}"
         },
         "done": {
           "COURSE": "AI đã soạn {done}/{total} bài tập. Khoá chưa được tạo cho tới khi bạn bấm \"Tạo khoá\".",
-          "TRANSLATE": "AI đã xử lý {done}/{total} bài. Bản dịch chưa được thêm cho tới khi bạn bấm \"Áp dụng bản dịch\"."
+          "TRANSLATE": "AI đã xử lý {done}/{total} bài. Bản dịch chưa được thêm cho tới khi bạn bấm \"Áp dụng bản dịch\".",
+          "EXAM": "AI đã soạn {done}/{total} câu. Đề chưa được tạo cho tới khi bạn bấm \"Tạo đề\"."
         },
         "someFailed": {
           "COURSE": "{n} bài AI không soạn được. Khoá vẫn được tạo, nhưng không có các bài đó; bạn thêm lại ở Studio.",
-          "TRANSLATE": "{n} bài AI không dịch được. Các bài đó chưa có bản dịch (học sinh thấy chữ gốc): bạn dịch tay ở màn bản dịch."
+          "TRANSLATE": "{n} bài AI không dịch được. Các bài đó chưa có bản dịch (học sinh thấy chữ gốc): bạn dịch tay ở màn bản dịch.",
+          "EXAM": "{n} câu AI không soạn được hoặc trùng câu khác. Đề vẫn được tạo với các câu còn lại; luật bốc tự co theo số câu mỗi nhóm có."
         },
         "kept": "{n} bài thuộc loại AI chưa dịch được (lập trình Robot, lập trình bằng chữ): chưa có bản dịch, học sinh thấy chữ gốc.",
         "applied": {
           "COURSE": "Khoá nháp đã được tạo.",
-          "TRANSLATE": "Bản dịch đã được thêm vào khoá."
+          "TRANSLATE": "Bản dịch đã được thêm vào khoá.",
+          "EXAM": "Đề thi nháp đã được tạo."
         },
         "item": {
           "PENDING": "Đang chờ",
           "DONE": {
             "COURSE": "Đã soạn",
-            "TRANSLATE": "Đã dịch"
+            "TRANSLATE": "Đã dịch",
+            "EXAM": "Đã soạn"
           },
           "KEPT": "Giữ nguyên",
           "FAILED": "Lỗi"
         },
         "apply": {
           "COURSE": "Tạo khoá",
-          "TRANSLATE": "Áp dụng bản dịch"
+          "TRANSLATE": "Áp dụng bản dịch",
+          "EXAM": "Tạo đề"
         },
         "applying": "Đang tạo khoá…",
         "open": "Mở khoá đã tạo",
         "applyHint": {
           "COURSE": "Khoá mới là bản nháp: bạn sửa và xuất bản ở Studio.",
-          "TRANSLATE": "Bản dịch được thêm vào khoá này; bạn sửa ở màn bản dịch rồi xuất bản."
+          "TRANSLATE": "Bản dịch được thêm vào khoá này; bạn sửa ở màn bản dịch rồi xuất bản.",
+          "EXAM": "Đề mới là bản nháp trong chương bạn chọn: bạn xem, sửa luật rồi xuất bản."
         },
         "stop": "Dừng lại",
         "titles": "Tên khoá, chương, bài học: AI đã dịch {done}/{total}.",
@@ -5656,6 +5819,83 @@
       "previous": "Trang trước",
       "next": "Trang sau",
       "pageOf": "Trang {page} / {pages}"
+    },
+    "aiExam": {
+      "title": "Tạo đề thi bằng AI",
+      "subtitle": "Chọn chương, nhập chủ đề hoặc tài liệu, đặt số câu và luật thi. AI soạn một ngân hàng câu theo độ khó; mỗi lần thi bốc ngẫu nhiên một phần. Kết quả là một đề nháp, bạn xem và sửa trước khi xuất bản.",
+      "unavailable": "Tính năng AI đang tắt. Liên hệ Moov nếu bạn cần dùng.",
+      "backToCourses": "Về danh sách khoá học",
+      "backToCourse": "Về khoá học",
+      "wrongJob": "Công việc này không phải của màn tạo đề. Bạn có thể tạo đề mới bên dưới.",
+      "restart": "Tạo đề khác",
+      "about": {
+        "title": "Đề thi",
+        "name": "Tên đề",
+        "module": "Chương chứa đề",
+        "minutes": "Thời gian làm bài (phút)"
+      },
+      "source": {
+        "title": "Nội dung ra đề",
+        "hint": "Cho AI ít nhất một trong: chủ đề, hướng dẫn, chữ dán, link hay file.",
+        "topic": "Chủ đề",
+        "instructions": "Hướng dẫn thêm cho AI",
+        "text": "Chữ dán",
+        "url": "Link (https)",
+        "file": "File tài liệu",
+        "fileInvalid": "File phải là PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML và không quá 20MB.",
+        "language": "Ngôn ngữ câu hỏi",
+        "languageAuto": "Theo nội dung nguồn"
+      },
+      "bank": {
+        "title": "Số câu và độ khó",
+        "hint": "Ngân hàng câu lớn hơn số câu mỗi lần thi thì mỗi em nhận một bộ câu khác nhau.",
+        "perAttempt": "Số câu mỗi lần thi",
+        "factor": "Ngân hàng câu",
+        "factorOption": "Gấp {n} lần",
+        "total": "AI sẽ soạn {total} câu; mỗi lần thi bốc {per} câu.",
+        "mix": "Tỉ lệ độ khó (%)",
+        "easy": "Dễ",
+        "medium": "Vừa",
+        "hard": "Khó",
+        "mixSum": "Cộng lại: {sum}/100",
+        "types": "Loại câu"
+      },
+      "rules": {
+        "title": "Đặt luật thi",
+        "hint": "Điều kiện đạt, số lần thi lại, giờ chờ, đảo câu và lúc cho xem đáp án. Có thể sửa lại ở màn soạn đề.",
+        "passMode": "Đạt khi",
+        "percent": "Điểm từ mức %",
+        "count": "Đúng từ số câu",
+        "passScore": "Điểm đạt (%)",
+        "passCount": "Số câu đúng tối thiểu (trên {per})",
+        "attempts": "Số lần thi tối đa",
+        "attemptsHint": "Để trống là không giới hạn.",
+        "wait": "Giờ chờ giữa 2 lần",
+        "show": "Cho xem đáp án",
+        "showAfterSubmit": "Ngay sau khi nộp",
+        "showAfterPass": "Chỉ khi đã đạt",
+        "showAfterLast": "Sau lần thi cuối",
+        "showNever": "Không bao giờ",
+        "shuffleQuestions": "Đảo thứ tự câu",
+        "shuffleOptions": "Đảo thứ tự đáp án"
+      },
+      "problem": {
+        "title": "Nhập tên đề.",
+        "module": "Chọn chương cho đề.",
+        "source": "Cho AI chủ đề, hướng dẫn hoặc nguồn.",
+        "perAttempt": "Số câu mỗi lần thi từ 1 đến 100.",
+        "tooLarge": "Ngân hàng {total} câu vượt trần {max} câu mỗi lượt: giảm số câu hoặc hệ số.",
+        "mix": "Tỉ lệ độ khó phải cộng lại đúng 100.",
+        "types": "Chọn ít nhất một loại câu.",
+        "minutes": "Thời gian làm bài từ 1 đến 300 phút.",
+        "passScore": "Điểm đạt từ 1 đến 100.",
+        "passCount": "Số câu đúng tối thiểu từ 1 đến {per}.",
+        "attempts": "Số lần thi từ 1 đến 20, hoặc để trống.",
+        "lastAttempt": "Chỉ cho xem đáp án sau lần cuối thì phải đặt số lần thi tối đa."
+      },
+      "start": "AI soạn đề",
+      "starting": "Đang gửi…",
+      "startHint": "Thường mất vài phút. Mỗi lượt tính vào hạn mức AI tạo khoá trong ngày."
     }
   },
   "site": {

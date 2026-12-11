@@ -26,6 +26,7 @@ public final class TestDb {
         jdbc.update("DELETE FROM speaking_scores");
         jdbc.update("DELETE FROM ai_credit_ledger");
         jdbc.update("DELETE FROM student_ai_wallets");
+        jdbc.update("DELETE FROM student_ai_balances");
         jdbc.update("DELETE FROM topup_orders WHERE student_id IS NOT NULL");
         jdbc.update("DELETE FROM ai_pay_links");
         jdbc.update("DELETE FROM ai_payout_requests");
@@ -78,7 +79,14 @@ public final class TestDb {
         jdbc.update("DELETE FROM center_bank_feeds");
         jdbc.update("DELETE FROM center_gateway_payments");
         jdbc.update("DELETE FROM course_orders");
+        // Gia đình (V117): hồ sơ chủ và gia đình trỏ vào nhau, gỡ liên kết trước khi xoá.
+        jdbc.update("DELETE FROM family_sessions");
+        jdbc.update("UPDATE family_accounts SET owner_student_id = NULL");
+        // Hồ sơ con không có email hay SĐT riêng (ck_students_contact chỉ cho khi còn family_id): xoá trước khi gỡ liên kết của các hồ sơ còn lại.
+        jdbc.update("DELETE FROM students WHERE email_idx IS NULL AND phone_idx IS NULL");
+        jdbc.update("UPDATE students SET family_id = NULL");
         jdbc.update("DELETE FROM students");
+        jdbc.update("DELETE FROM family_accounts");
         // Cửa hàng khoá (V95): đơn trỏ tới sản phẩm, lô và mã; lô nhiều khoá trỏ tới lô.
         jdbc.update("DELETE FROM center_payment_accounts");
         jdbc.update("DELETE FROM course_product_items");

@@ -32,9 +32,11 @@ class StudentAuthController {
     private final CurrentStudent currentStudent;
     private final DeviceService devices;
     private final ClientIp clientIp;
+    private final FamilyService families;
 
     StudentAuthController(OtpService otp, StudentAuthService auth, StudentCookies cookies, CurrentStudent currentStudent,
-                          DeviceService devices, ClientIp clientIp) {
+                          DeviceService devices, ClientIp clientIp, FamilyService families) {
+        this.families = families;
         this.otp = otp;
         this.auth = auth;
         this.cookies = cookies;
@@ -54,7 +56,15 @@ class StudentAuthController {
     }
 
     /** @param deviceRegistered false nếu tài khoản đã đủ máy: app hiện danh sách để xoá một máy rồi {@code POST /devices/current} */
-    record Session(StudentView student, boolean deviceRegistered) {
+    record Session(StudentView student, boolean deviceRegistered, java.util.List<ProfileView> profiles) {
+
+        Session(StudentView student, boolean deviceRegistered) {
+            this(student, deviceRegistered, null);
+        }
+    }
+
+    /** Hồ sơ con để chọn sau OTP (gia đình nhiều con): {@code student} rỗng và chưa có phiên học. */
+    record ProfileView(UUID id, String name, String avatar) {
     }
 
     record StudentView(UUID id, String contact, String locale) {
@@ -73,8 +83,16 @@ class StudentAuthController {
     Session verify(@Valid @RequestBody VerifyRequest request, HttpServletRequest http, HttpServletResponse response) {
         StudentAuthService.Login login = auth.verifyOtp(parse(request.identifier()), request.code(),
                 request.locale() == null ? "vi" : request.locale(), cookies.readDevice(http), http.getHeader(HttpHeaders.USER_AGENT), clientIp.of(http));
-        cookies.writeSession(response, login.accessToken(), login.refreshToken());
+        // Phiên gia đình cũ của trình duyệt này (nếu có) hết hiệu lực khi có phiên mới: bảng không phình và cookie cũ bị chép không dùng được.
+        cookies.read(http, StudentCookies.FAMILY).ifPresent(families::leave);
+        cookies.writeFamily(response, login.familyToken(), families.sessionTtl());
         cookies.writeDevice(response, login.deviceUid());
+        if (login.needsPick()) {
+            // Nhiều con: chưa cấp phiên học, nhưng xoá phiên học cũ còn sót của trình duyệt này (không để hồ sơ trước tiếp tục đăng nhập).
+            cookies.clearSession(response);
+            return new Session(null, false, login.profiles().stream().map(c -> new ProfileView(c.id(), c.name(), c.avatar())).toList());
+        }
+        cookies.writeSession(response, login.accessToken(), login.refreshToken());
         return new Session(view(login.account()), login.deviceId().isPresent());
     }
 
@@ -100,7 +118,10 @@ class StudentAuthController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void logout(HttpServletRequest http, HttpServletResponse response) {
         cookies.read(http, StudentCookies.REFRESH).ifPresent(auth::logout);
+        // Đăng xuất là hết: phiên gia đình cũng bị thu hồi, không để người dùng máy sau đổi sang hồ sơ của anh chị em chỉ bằng cookie còn sót.
+        cookies.read(http, StudentCookies.FAMILY).ifPresent(families::leave);
         cookies.clearSession(response);
+        cookies.clearFamily(response);
     }
 
     @GetMapping("/me")

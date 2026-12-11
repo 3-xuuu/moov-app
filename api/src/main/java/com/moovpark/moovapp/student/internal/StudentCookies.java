@@ -30,6 +30,8 @@ class StudentCookies {
     /** Phiên chế độ phụ huynh (B16): chỉ đi kèm request tới /api/student/parent, sống theo setting {@code parent.session_minutes}. */
     static final String PARENT = "moov_pm";
     static final String PARENT_PATH = "/api/student/parent";
+    /** Phiên gia đình (Nhóm 12, lát F): chỉ đi kèm request tới /api/student/auth, cho phép chọn và đổi hồ sơ con. */
+    static final String FAMILY = "moov_fs";
 
     /** Refresh cookie chỉ đi kèm request tới /api/student/auth. */
     static final String REFRESH_PATH = "/api/student/auth";
@@ -72,6 +74,14 @@ class StudentCookies {
 
     void writeParent(HttpServletResponse response, String token, Duration ttl) {
         add(response, build(PARENT, token, PARENT_PATH, ttl));
+    }
+
+    void writeFamily(HttpServletResponse response, String token, Duration ttl) {
+        add(response, build(FAMILY, token, REFRESH_PATH, ttl));
+    }
+
+    void clearFamily(HttpServletResponse response) {
+        add(response, build(FAMILY, "", REFRESH_PATH, Duration.ZERO));
     }
 
     void clearParent(HttpServletResponse response) {

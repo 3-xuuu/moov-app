@@ -36,8 +36,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Ví AI Credit (plan GĐ2 B17): số dư và sổ luôn khớp (kể cả khi trừ song song), khoá chống lặp theo sự kiện gốc, không bao giờ âm, ví tách theo (học sinh,
- * trung tâm), gói đọc từ setting, các endpoint đọc của học sinh và phụ huynh.
+ * Ví Kim cương (plan GĐ2 B17; Nhóm 12 W1 từ V114): số dư và sổ luôn khớp (kể cả khi trừ song song), khoá chống lặp theo sự kiện gốc, không bao giờ âm, MỘT ví
+ * cho mỗi học sinh dùng ở mọi trung tâm, gói đọc từ setting, các endpoint đọc của học sinh và phụ huynh.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -86,11 +86,11 @@ class AiWalletIT {
         UUID order = UUID.randomUUID();
         Integer after = tx.execute(s -> wallets.purchase(anna.studentId(), centerA, 300, 219_000, order));
         assertThat(after).isEqualTo(300);
-        assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(300);
+        assertThat(wallets.balance(anna.studentId())).isEqualTo(300);
         assertThat(jdbc.queryForMap("SELECT entry_type, delta, balance_after, amount_vnd, ref_type, ref_id, idempotency_key FROM ai_credit_ledger"))
                 .containsEntry("entry_type", "PURCHASE").containsEntry("delta", 300).containsEntry("balance_after", 300).containsEntry("amount_vnd", 219_000L)
                 .containsEntry("ref_type", "topup_order").containsEntry("ref_id", order.toString()).containsEntry("idempotency_key", "ai-topup:" + order);
-        assertLedgerMatches(anna.studentId(), centerA);
+        assertLedgerMatches(anna.studentId());
     }
 
     @Test
@@ -98,7 +98,7 @@ class AiWalletIT {
         UUID order = UUID.randomUUID();
         tx.executeWithoutResult(s -> wallets.purchase(anna.studentId(), centerA, 100, 79_000, order));
         assertThatThrownBy(() -> tx.executeWithoutResult(s -> wallets.purchase(anna.studentId(), centerA, 100, 79_000, order))).isInstanceOf(DuplicateKeyException.class);
-        assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(100);
+        assertThat(wallets.balance(anna.studentId())).isEqualTo(100);
         assertThat(count("ai_credit_ledger")).isEqualTo(1);
     }
 
@@ -111,7 +111,7 @@ class AiWalletIT {
         assertThat(refunded).isEqualTo(100);
         assertThat(jdbc.queryForList("SELECT entry_type || ':' || delta || ':' || balance_after FROM ai_credit_ledger ORDER BY id", String.class))
                 .containsExactly("PURCHASE:100:100", "USE:-30:70", "REFUND:30:100");
-        assertLedgerMatches(anna.studentId(), centerA);
+        assertLedgerMatches(anna.studentId());
     }
 
     @Test
@@ -121,7 +121,7 @@ class AiWalletIT {
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("AI_CREDIT_INSUFFICIENT"));
         assertThatThrownBy(() -> tx.executeWithoutResult(s -> wallets.charge(bob.studentId(), centerA, 1, "ai-use:y", "ai_request", "y")))
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("AI_CREDIT_INSUFFICIENT")); // chưa có ví
-        assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(10);
+        assertThat(wallets.balance(anna.studentId())).isEqualTo(10);
         assertThat(count("ai_credit_ledger")).isEqualTo(1);
     }
 
@@ -153,16 +153,63 @@ class AiWalletIT {
             pool.shutdownNow();
         }
         assertThat(results.stream().filter(r -> r).count()).isEqualTo(10);
-        assertThat(wallets.balance(anna.studentId(), centerA)).isZero();
-        assertLedgerMatches(anna.studentId(), centerA);
+        assertThat(wallets.balance(anna.studentId())).isZero();
+        assertLedgerMatches(anna.studentId());
     }
 
     @Test
-    void aWalletBelongsToOneStudentAtOneCenter() {
+    void oneWalletPerStudentIsSharedByEveryCenterAndNeverByAnotherStudent() {
         tx.executeWithoutResult(s -> wallets.purchase(anna.studentId(), centerA, 100, 79_000, UUID.randomUUID()));
-        assertThat(wallets.balance(anna.studentId(), centerB)).isZero();
-        assertThat(wallets.balance(bob.studentId(), centerA)).isZero();
-        assertThatThrownBy(() -> tx.executeWithoutResult(s -> wallets.charge(anna.studentId(), centerB, 1, "ai-use:z", "ai_request", "z"))).isInstanceOf(ApiException.class);
+        assertThat(wallets.balance(anna.studentId())).isEqualTo(100);
+        assertThat(wallets.balance(bob.studentId())).isZero();
+        // Mua ở A, dùng ở B: cùng một ví; dòng sổ ghi center_id là nơi phát sinh.
+        Integer left = tx.execute(s -> wallets.charge(anna.studentId(), centerB, 30, "ai-use:z", "ai_request", "z"));
+        assertThat(left).isEqualTo(70);
+        assertThat(jdbc.queryForList("SELECT center_id FROM ai_credit_ledger WHERE entry_type = 'USE'", UUID.class)).containsExactly(centerB);
+        // Em khác không dùng được ví của Anna, ở bất kỳ trung tâm nào.
+        assertThatThrownBy(() -> tx.executeWithoutResult(s -> wallets.charge(bob.studentId(), centerA, 1, "ai-use:y", "ai_request", "y"))).isInstanceOf(ApiException.class);
+        assertThat(wallets.balance(anna.studentId())).isEqualTo(70);
+    }
+
+    @Test
+    void theSameIdempotencyKeyCannotBeUsedTwiceEvenAtAnotherCenter() {
+        tx.executeWithoutResult(s -> wallets.purchase(anna.studentId(), centerA, 100, 79_000, UUID.randomUUID()));
+        tx.executeWithoutResult(s -> wallets.charge(anna.studentId(), centerA, 10, "ai-use:same", "ai_request", "same"));
+        assertThatThrownBy(() -> tx.executeWithoutResult(s -> wallets.charge(anna.studentId(), centerB, 10, "ai-use:same", "ai_request", "same")))
+                .isInstanceOf(DuplicateKeyException.class);
+        assertThat(wallets.balance(anna.studentId())).isEqualTo(90);
+    }
+
+    @Test
+    void concurrentChargesFromTwoCentersNeverGoNegative() throws Exception {
+        tx.executeWithoutResult(s -> wallets.purchase(anna.studentId(), centerA, 10, 7_900, UUID.randomUUID()));
+        ExecutorService pool = Executors.newFixedThreadPool(8);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Boolean>> futures = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            UUID center = i % 2 == 0 ? centerA : centerB;
+            String key = "ai-use:c" + i;
+            futures.add(pool.submit(() -> {
+                start.await();
+                try {
+                    tx.executeWithoutResult(s -> wallets.charge(anna.studentId(), center, 1, key, "ai_request", key));
+                    return true;
+                } catch (ApiException e) {
+                    return false;
+                }
+            }));
+        }
+        start.countDown();
+        long ok = 0;
+        for (Future<Boolean> f : futures) {
+            if (f.get()) {
+                ok++;
+            }
+        }
+        pool.shutdownNow();
+        assertThat(ok).isEqualTo(10);
+        assertThat(wallets.balance(anna.studentId())).isZero();
+        assertLedgerMatches(anna.studentId());
     }
 
     @Test
@@ -180,7 +227,7 @@ class AiWalletIT {
                 .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update("INSERT INTO ai_credit_ledger (student_id, center_id, entry_type, delta, balance_after, idempotency_key) VALUES (?, ?, 'PURCHASE', 5, 15, 'bad2')", anna.studentId(), centerA))
                 .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class); // PURCHASE phải có số tiền đã thu
-        assertThatThrownBy(() -> jdbc.update("UPDATE student_ai_wallets SET balance = -1 WHERE student_id = ?", anna.studentId())).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("UPDATE student_ai_balances SET balance = -1 WHERE student_id = ?", anna.studentId())).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
     }
 
     // ── Gói ───────────────────────────────────────────────────────────────────
@@ -202,12 +249,13 @@ class AiWalletIT {
     // ── Đọc ───────────────────────────────────────────────────────────────────
 
     @Test
-    void theStudentSeesOnlyTheirOwnBalanceAtThisCenterWithThePacks() throws Exception {
+    void theStudentSeesTheirOwnBalanceAtEveryCenterWithThePacks() throws Exception {
         tx.executeWithoutResult(s -> wallets.purchase(anna.studentId(), centerA, 100, 79_000, UUID.randomUUID()));
         mvc.perform(get("/api/student/ai-credit").header("X-Forwarded-Host", HOST_A).cookie(anna.cookies())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.balance").value(100)).andExpect(jsonPath("$.packs.length()").value(3)).andExpect(jsonPath("$.packs[1].credits").value(300)).andExpect(jsonPath("$.packs[1].vnd").value(219_000));
         mvc.perform(get("/api/student/ai-credit").header("X-Forwarded-Host", HOST_A).cookie(bob.cookies())).andExpect(jsonPath("$.balance").value(0));
-        mvc.perform(get("/api/student/ai-credit").header("X-Forwarded-Host", "center-b.app.moovpark.com").cookie(anna.cookies())).andExpect(jsonPath("$.balance").value(0));
+        // MỘT ví chung mọi trung tâm (V114): cùng số dư ở trung tâm B.
+        mvc.perform(get("/api/student/ai-credit").header("X-Forwarded-Host", "center-b.app.moovpark.com").cookie(anna.cookies())).andExpect(jsonPath("$.balance").value(100));
         mvc.perform(get("/api/student/ai-credit").header("X-Forwarded-Host", HOST_A)).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/student/ai-credit").header("X-Forwarded-Host", "nope.app.moovpark.com").cookie(anna.cookies())).andExpect(status().isNotFound());
     }
@@ -230,6 +278,57 @@ class AiWalletIT {
         mvc.perform(get("/api/student/parent/ai-credit/ledger").header("X-Forwarded-Host", HOST_A).cookie(bob.access(), bob.device(), unlocked(bob))).andExpect(jsonPath("$.total").value(0));
     }
 
+    @Test
+    void theParentLedgerCoversEveryCenterAndNamesWhereEachLineHappened() throws Exception {
+        tx.executeWithoutResult(s -> wallets.purchase(anna.studentId(), centerA, 100, 79_000, UUID.randomUUID()));
+        tx.executeWithoutResult(s -> wallets.charge(anna.studentId(), centerB, 5, "ai-use:l1", "ai_request", "l1"));
+        Cookie pm = unlocked(anna);
+        // Phụ huynh xem ở host của trung tâm A vẫn thấy dòng phát sinh ở B (một ví chung).
+        mvc.perform(get("/api/student/parent/ai-credit/ledger").header("X-Forwarded-Host", HOST_A).cookie(anna.access(), anna.device(), pm)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2)).andExpect(jsonPath("$.items[0].type").value("USE")).andExpect(jsonPath("$.items[0].balanceAfter").value(95))
+                .andExpect(jsonPath("$.items[0].centerName").isNotEmpty()).andExpect(jsonPath("$.items[0].legacy").value(false))
+                .andExpect(jsonPath("$.items[1].type").value("PURCHASE")).andExpect(jsonPath("$.items[1].centerName").isNotEmpty());
+        String names = jdbc.queryForObject("SELECT string_agg(name, ',' ORDER BY name) FROM centers WHERE id IN (?, ?)", String.class, centerA, centerB);
+        assertThat(names.split(",")).hasSize(2);
+    }
+
+    /**
+     * Gộp ví cũ (V114): chạy lại ĐÚNG hai câu INSERT của migration trên dữ liệu kiểu trước V114 (bảng cũ bị trigger đóng băng nên tắt trigger để dựng dữ liệu).
+     */
+    @Test
+    void theV114MergeSumsTheOldPerCenterWalletsAndKeepsTheLedgerBalanceChainContinuous() throws Exception {
+        String migration = new String(new org.springframework.core.io.ClassPathResource("db/migration/V114__ai_wallet_per_student.sql").getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        java.util.regex.Matcher ledgerInsert = java.util.regex.Pattern.compile("INSERT INTO ai_credit_ledger \\(.*?;", java.util.regex.Pattern.DOTALL).matcher(migration);
+        java.util.regex.Matcher balanceInsert = java.util.regex.Pattern.compile("INSERT INTO student_ai_balances \\(.*?;", java.util.regex.Pattern.DOTALL).matcher(migration);
+        assertThat(ledgerInsert.find()).isTrue();
+        assertThat(balanceInsert.find()).isTrue();
+
+        jdbc.execute("ALTER TABLE student_ai_wallets DISABLE TRIGGER trg_student_ai_wallets_frozen");
+        try {
+            jdbc.update("INSERT INTO student_ai_wallets (student_id, center_id, balance) VALUES (?, ?, 100), (?, ?, 50), (?, ?, 0)", anna.studentId(), centerA, anna.studentId(), centerB, bob.studentId(), centerA);
+            jdbc.update("INSERT INTO ai_credit_ledger (student_id, center_id, entry_type, delta, balance_after, amount_vnd, currency, amount_minor, idempotency_key, scope) VALUES (?, ?, 'PURCHASE', 100, 100, 79000, 'VND', 7900000, 'ai-topup:old-a', 'CENTER')", anna.studentId(), centerA);
+            jdbc.update("INSERT INTO ai_credit_ledger (student_id, center_id, entry_type, delta, balance_after, amount_vnd, currency, amount_minor, idempotency_key, scope) VALUES (?, ?, 'PURCHASE', 50, 50, 40000, 'VND', 4000000, 'ai-topup:old-b', 'CENTER')", anna.studentId(), centerB);
+            jdbc.update(ledgerInsert.group());
+            jdbc.update(balanceInsert.group());
+        } finally {
+            jdbc.execute("ALTER TABLE student_ai_wallets ENABLE TRIGGER trg_student_ai_wallets_frozen");
+        }
+
+        assertThat(wallets.balance(anna.studentId())).isEqualTo(150);
+        assertThat(wallets.balance(bob.studentId())).isZero();
+        // Hai dòng MERGE (ví số dư 0 của Bob không có dòng), cộng dồn liền mạch tới đúng số dư mới.
+        // Thứ tự cộng dồn là theo center_id theo Postgres (không theo UUID.compareTo của Java, so có dấu).
+        Integer first = jdbc.queryForObject("SELECT balance FROM student_ai_wallets WHERE student_id = ? ORDER BY center_id LIMIT 1", Integer.class, anna.studentId());
+        assertThat(jdbc.queryForList("SELECT balance_after FROM ai_credit_ledger WHERE scope = 'STUDENT' AND student_id = ? ORDER BY id", Integer.class, anna.studentId())).containsExactly(first, 150);
+        assertThat(count("ai_credit_ledger WHERE student_id = '" + bob.studentId() + "'")).isZero();
+        // Dòng cũ nguyên vẹn (scope CENTER). Ví mới không còn đụng bảng cũ: bảng cũ bị đóng băng.
+        assertThat(count("ai_credit_ledger WHERE scope = 'CENTER'")).isEqualTo(2);
+        assertThatThrownBy(() -> jdbc.update("UPDATE student_ai_wallets SET balance = 1 WHERE student_id = ?", anna.studentId())).hasMessageContaining("đóng băng");
+        // Sau gộp, dùng tiếp bình thường ở bất kỳ trung tâm nào.
+        tx.executeWithoutResult(s -> wallets.charge(anna.studentId(), centerB, 150, "ai-use:after", "ai_request", "after"));
+        assertThat(wallets.balance(anna.studentId())).isZero();
+    }
+
     // ── Giúp việc ─────────────────────────────────────────────────────────────
 
     private long count(String table) {
@@ -237,15 +336,15 @@ class AiWalletIT {
     }
 
     /** Số dư bằng tổng delta của sổ, mỗi dòng balance_after là tổng chạy tới dòng đó. */
-    private void assertLedgerMatches(UUID student, UUID center) {
-        List<Integer> deltas = jdbc.queryForList("SELECT delta FROM ai_credit_ledger WHERE student_id = ? AND center_id = ? ORDER BY id", Integer.class, student, center);
-        List<Integer> after = jdbc.queryForList("SELECT balance_after FROM ai_credit_ledger WHERE student_id = ? AND center_id = ? ORDER BY id", Integer.class, student, center);
+    private void assertLedgerMatches(UUID student) {
+        List<Integer> deltas = jdbc.queryForList("SELECT delta FROM ai_credit_ledger WHERE student_id = ? ORDER BY id", Integer.class, student);
+        List<Integer> after = jdbc.queryForList("SELECT balance_after FROM ai_credit_ledger WHERE student_id = ? ORDER BY id", Integer.class, student);
         int running = 0;
         for (int i = 0; i < deltas.size(); i++) {
             running += deltas.get(i);
             assertThat(after.get(i)).isEqualTo(running);
         }
-        assertThat(wallets.balance(student, center)).isEqualTo(running);
+        assertThat(wallets.balance(student)).isEqualTo(running);
     }
 
     private Cookie unlocked(StudentFixtures.Browser student) {

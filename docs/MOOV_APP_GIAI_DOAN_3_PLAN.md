@@ -29,6 +29,7 @@
 Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi khi xong một lát.
 
 **Đang ở:** 2/12. Lát 0: G0b và phần dev của G0f xong (commit `af7bce2`). Nhóm 1 (Đấu trường): B22, B23, U13, U14 và A10 xong. Nhóm 2 (lập trình Robot): B24, U15, A11 xong. Nhóm 3 (đề IELTS/TOEIC): B25, U16, A12 xong. Nhóm 4: U17 (offline), B26 và U18 (web push) xong. Nhóm 5: B27, U19, A13 (lập trình bằng chữ, AI Code Debugger) xong. Nhóm 6: B28, U20, A14 (Xưởng App) xong. Nhóm 6b: C1–C7 xong. Tất cả đã review, commit, push. Đã deploy prod 2/12 (`manual-bb34d85`).
+- Nhóm 12 (11/12), lát W (ví Kim cương chung, V114): api, web và test xong, chưa commit. `student_ai_balances` thay `student_ai_wallets` (đóng băng), sổ có `scope` và dòng `MERGE`, trần ngày và giờ chờ AI chung mọi trung tâm (`ai.daily_cap_zone`), khoá sổ theo id dòng `ai_requests`; sổ phụ huynh và đơn nạp gồm mọi trung tâm. Kiểm: `AiWalletIT` (có test chạy lại câu gộp của V114), `AiIT`, `AiTopupIT`, `StageAiIT`, `CodeDebugIT`, `SettingValidatorTest`, `ModularityTests`. Còn: review, chạy đủ bộ test, deploy (dừng api rồi migrate). Lát E (phòng thi linh hoạt, V115): api, web, review xong, chưa commit. Lát X (AI tạo trọn đề, V116): api (job `EXAM`, `POST /api/admin/ai/exam`, `StudioDrafts.addExamLesson`), web (`/admin/courses/<khoá>/ai-exam`) và test `StudioExamIT` xong, chưa review, chưa commit; phần ai-service (`difficulty`, `avoid`) ghi ở `AI_SERVICE_YEU_CAU_SINH_BAI_VA_HINT.md` mục 7, chưa chờ nó vì độ khó đang đi qua `instructions`; ô "bài kiểm tra cuối mỗi chương" khi AI tạo cả khoá (`chapterExamQuestions`) xong. Lát F (tài khoản gia đình, V117): api (`FamilyService`, đăng nhập chọn hồ sơ, PIN chung, quản lý con), web (`ProfilePicker`, `SwitchProfile`, `FamilyPanel`) và `FamilyIT` xong, chưa review, chưa commit; F5 (gắn tài khoản có sẵn bằng OTP của cả hai email) xong; dọn `students.email_*` (V118) để lần phát hành sau theo đúng plan. Chi tiết ở mục 4.13 và `AGENTS.md`, mục "Tài khoản gia đình".
 - Prod 2/12 chạy web `manual-bb34d85` (commit `bb34d85`), api `manual-b185ee9`, schema V80: có B19b, B21, U7–A9, B22–B28, C1–C7. Trước deploy prod ở V73/B28; backup trước deploy ở `gs://moov-app-backups/db/moovapp-2026-12-02T0650Z-12c8121c.dump`.
 - 3/12, chưa commit: (1) Studio mở 13 dạng bài AI sinh được (trừ SPEAKING), có luật theo loại bài học (WRITING chỉ EXAM, CODE_GRID, CODE_TEXT, APP_BUILDER chỉ STANDARD), dàn bài gửi `activity_types`, web gửi `instruction_language` theo ngôn ngữ giao diện, thông báo riêng cho `SOURCE_UNSUITABLE` và `SOURCE_NO_CONTENT` (xem AGENTS.md, mục "AI sinh bài cho Studio"); (2) Kim cương quốc tế bằng PayPal (V81): gói `ai.packs` có `usd_cents`, trung tâm nước ngoài trả USD qua PayPal, admin sửa giá USD ở Cài đặt (xem AGENTS.md, mục "Ví AI Credit"). Test: `StudioIT`, `StudioCourseIT`, `AiTopupIT`, `SettingValidatorTest`. Còn lại: bật `ai.code_debug_enabled` trên prod, đối chiếu luật DIALOGUE của `ActivityCodec` với ai-service, định dạng in của `runner.js`. Màn admin giá nạp credit (`topup.vnd_per_credit`, `topup.usd_cents_per_credit`, `topup.packages`) xong ở Cài đặt, mục "Giá nạp credit".
 - G0b xong 29/11 (V60): ba công tắc `ai.hint_enabled` (mặc định bật), `ai.pronunciation_enabled` và `ai.code_debug_enabled` (mặc định tắt). `AiPipeline` bước 1 xét công tắc của đúng tính năng; `GET /api/student/ai/status` có thêm `hintEnabled`, `pronunciationEnabled`; nhiệm vụ luyện nói ẩn khi chấm phát âm tắt; màn Cài đặt Moov admin có nhóm "Công tắc AI". Kiểm tra: `AiIT`, `SettingValidatorTest`, `SettingsAndAuditIT`, `EnergyQuestsIT`, `ModularityTests` xanh; lint, typecheck, e2e `ai`, `speaking`, `moov-admin` 28/28. `ai.code_debug_enabled` chưa có tính năng nào dùng, B27 sẽ dùng.
@@ -1078,6 +1079,217 @@ Chi tiết từng lát: `docs/MOOV_APP_NHOM_10_CHI_TIET.md`; xong lát nào thì
 - **H1, H2** Gợi ý: phần tất định (so `facts` với rubric) rồi AI qua `AiPipeline` (`ai.hint_enabled`); giữ 10 bản lưu gần nhất, giáo viên xem dòng thời gian.
   - **H1 xong 9/12 (V93):** phần tất định: `PUT` và `GET .../stage|jr/project` trả `checks` của bản đã lưu (`PublishedCourses.projectChecks`, chấm thử không ghi lần nộp, không kèm lời giải thích); app hiện ✓ ✗ ở danh sách tiêu chí và câu "còn n tiêu chí". Xưởng App đã tự tính tiêu chí ở máy từ B28 nên không thêm. Phần AI: ba loại dự án vào `ActivityType.hintable` (giáo viên bật Auto-Hint từng bài, gợi ý chỉ sau lần nộp chưa đạt, như bài trắc nghiệm), AI chỉ nhận đề, rubric và tóm tắt khối (`HintContexts.project`). Khác plan: thêm công tắc riêng `ai.project_hint_enabled` (mặc định tắt) vì ai-service chưa có loại prompt này (mục 7, điểm 3); tắt thì khung gợi ý ẩn ở bài dự án.
   - **H2 xong 10/12 (V94):** bảng `project_history` giữ các bản CŨ của dự án (APP: `design`, `blocks`; STAGE, JR: key file riêng tư và `facts`); `ProjectHistoryStore.keep` chạy trong transaction lưu của cả ba loại, giữ bản vừa bị thay nếu bản lịch sử mới nhất cũ hơn nó ít nhất `workshop.history_interval_minutes` (10) phút (tự lưu chạy mỗi phút, giữ hết thì 10 bản chỉ là 10 phút gần nhất); `StageFileJanitor` xoá các bản ngoài `workshop.history_keep` (10); trigger đặt file của bản bị xoá vào `stage_file_trash`. Giáo viên xem dòng thời gian và mở lại bản bất kỳ (chỉ đọc) ở Studio, thuộc tính bài: Sân khấu Bé xem được ngay, Sân khấu Khối tải .sb3, Xưởng App chạy lại trong bộ chạy (không có ảnh và âm thanh vì api trả `design` và `blocks`). Khác plan: giữ theo khoảng cách thời gian chứ không phải 10 lần lưu liền nhau (tự lưu mỗi phút sẽ đẩy hết bản cũ ra sau 10 phút); hai setting `workshop.history_keep`, `workshop.history_interval_minutes` có ở Moov admin (Cài đặt, hạn mức Xưởng App). Kiểm tra: api `ProjectHistoryIT`, `JrIT`, `StageIT` (hai test dọn file sửa theo: v1 vào lịch sử), `WorkshopIT`, `SettingsAndAuditIT` (155 setting), `SettingValidatorTest`, `ModularityTests`; web typecheck và lint sạch. Đã `/code-review` high (6 nit, đã sửa 6: file bản lịch sử bị dọn có hạn 10 phút, timeline bỏ bản trùng, ghi chú Auto-Hint cho bài dự án, bảng module của `AGENTS.md`, Javadoc, Player không làm mới tiêu chí sau khi huỷ nạp), commit `5f71747` cùng H1. Chưa chạy e2e (stack dev đang tắt).
+
+### 4.13. Nhóm 12 — Ví Kim cương chung, phòng thi linh hoạt, AI tạo đề, tài khoản gia đình (chủ dự án 11/12)
+
+#### Context
+
+Chủ dự án yêu cầu (11/12) bốn việc cho moov-app:
+
+1. **Kim cương:** hiện mỗi (học sinh, trung tâm) có một ví riêng (`student_ai_wallets` PK `(student_id, center_id)`, V46). Lý do cũ là trung tâm được chia 20%, nhưng phần chia này đã bỏ ở V74. Chủ dự án muốn một ví dùng ở mọi trung tâm.
+2. **Phòng thi:** giáo viên phải đặt được thời gian, số câu, điều kiện đạt và số lần thi lại.
+   - Phần lớn đã có (`exam_rules`, `exam_draw`, `time_limit_minutes`), nhưng chỉ chạy khi đề có `exam_role`.
+   - Chưa có: đạt theo số câu đúng, đảo câu, chọn lúc hiện đáp án, bốc N câu không cần gắn thẻ.
+   - Màn của em không báo đạt/không đạt và số lần còn lại. Hai thẻ ở Studio đang ghi chữ cố định.
+3. **AI tạo đề:** AI chỉ thêm câu vào đề đã có. AI chưa tạo được đề, luật thi hay ngân hàng câu.
+4. **Nhiều con:** `students.email` là duy nhất. Hai con dùng chung một email thành MỘT tài khoản, chung tiến độ, XP và Kim cương. Hiện chưa có tài khoản phụ huynh hay bảng liên kết anh chị em.
+
+Chủ dự án đã chốt bốn điểm:
+
+- Một ví, giới hạn AI tính chung.
+- Tài khoản gia đình: một email, chọn hồ sơ con.
+- Đạt theo % hoặc theo số câu đúng.
+- AI tạo trọn đề.
+
+Thứ tự làm: Kim cương (W), rồi phòng thi (E), rồi AI tạo đề (X), rồi tài khoản gia đình (F).
+
+Mỗi lát làm theo cùng một vòng ([[phase-review-then-full-tests]]):
+
+1. Viết code.
+2. Chạy /code-review và sửa hết các điểm tìm được.
+3. Chạy toàn bộ test một lần.
+4. Chỉ commit khi người dùng bảo, và commit thẳng trên `main`.
+
+**Plan doc:** gộp nội dung này vào `docs/MOOV_APP_GIAI_DOAN_3_PLAN.md` thành mục mới "4.13. Nhóm 12", cập nhật bảng Tiến độ và mục 8 "Cần sếp xác nhận". Không tạo file plan mới ([[single-plan-doc]]). Sửa `AGENTS.md`: mục "Ví AI Credit", "AI cho học sinh", "Luật phòng thi", bảng module `student`/`aicredit`. Migration mới bắt đầu từ V114.
+
+
+#### W. Ví Kim cương chung (làm trước)
+
+**W1 api, V114**
+
+- Bảng mới `student_ai_balances (student_id PK, balance >= 0, timestamps)`. `student_ai_wallets` giữ nguyên làm lịch sử, như `center_ai_revenue`.
+- Thay đổi ở `ai_credit_ledger`:
+  - Thêm `scope` (`CENTER` cho dòng cũ, `STUDENT` cho dòng mới).
+  - Thêm loại `MERGE`.
+  - Thêm chỉ mục duy nhất từng phần `(student_id, idempotency_key) WHERE scope='STUDENT'`.
+  - `center_id` giữ NOT NULL, nghĩa mới là "phát sinh ở trung tâm nào".
+- Gộp số dư: mỗi ví cũ có số dư > 0 thành một dòng `MERGE`, khoá `ai-merge:<center>`. `balance_after` là tổng cộng dồn theo `center_id`, nên sổ liền mạch. Sau đó `INSERT student_ai_balances` bằng tổng.
+- Sửa `aicredit/AiWallets` và `internal/AiWalletService`:
+  - Thêm `balance(studentId)`, `lock(studentId)`.
+  - Bản cũ `(s, c)` thành `@Deprecated` và gọi sang bản mới.
+  - `purchase/charge/refund` giữ tham số `centerId` làm "nơi phát sinh".
+  - `history` gộp mọi trung tâm, kèm tên trung tâm qua MỘT câu `CenterLookup`.
+- Sửa `ai/internal/AiPipeline`:
+  - Khoá chờ: `ai-cd:<student>`.
+  - Trần ngày: `ai-day:<student>:<ngày>`, ngày theo setting mới `ai.daily_cap_zone` (seed `Asia/Ho_Chi_Minh`).
+  - Khoá trừ và hoàn dùng id dòng `ai_requests`, không dùng `requestId` của client. Nếu dùng `requestId`, cùng một id gửi ở hai trung tâm sẽ đụng chỉ mục duy nhất và trả 500.
+  - Trần Buddy theo khoá học giữ nguyên.
+- Vẫn giữ theo trung tâm: `ai_requests` và `topup_orders.center_id`.
+- Mua vẫn đòi em có khoá ở trung tâm của host (`AiOrderService.requireProfile`). Cổng thanh toán, tiền tệ và thương hiệu theo trung tâm đó.
+- Sửa thêm:
+  - `AiOrderService.ordersOf` trả đơn của mọi trung tâm.
+  - `AiCreditStudentController` trả số dư chung và sổ phụ huynh có nhãn trung tâm.
+  - Đổi các chỗ đọc số dư sang `balance(student)`: `HintService`, `PronunciationService`, `CodeDebugService`, `BuddyService`, `AiStudentController.status`.
+- Deploy: dừng api, chạy migration, rồi bật lại. Không chạy cuốn chiếu, vì instance cũ còn ghi vào bảng cũ sẽ làm mất Kim cương. Kèm một câu SQL kiểm tổng sau khi gộp.
+
+**W2 web.** Chỉ đổi chữ. `HubTopBar`, `GameHud`, `ParentAi` vẫn dùng endpoint cũ. Sổ phụ huynh hiện thêm cột trung tâm và dòng "Gộp từ <trung tâm>".
+
+**Test:** `AiWalletIT`, `AiIT`, `AiTopupIT`, `StageAiIT`, `ModularityTests`. Ca cần có:
+
+- Gộp hai trung tâm và `balance_after` liền mạch.
+- Mua ở A, dùng ở B.
+- Trừ song song ở A và B không âm.
+- Trần ngày và thời gian chờ dùng chung ở hai trung tâm khác múi giờ.
+- Cùng `requestId` ở hai trung tâm không trả 500.
+- Đơn tạo trước deploy, trả sau deploy, vào ví mới.
+
+
+#### E. Phòng thi linh hoạt
+
+**E1 api, V115** (`content` giữ cấu hình, `learning` chấm và mở cửa)
+
+- `exam_rules` cho phép ở MỌI bài học EXAM, kể cả không có vai trò. Đề không có rules thì không giới hạn như hiện nay.
+- Thêm vào `ExamConfigService.ExamRuleSet`, `PublishedCourses.ExamRules`, `ExamConfigController.RulesRequest`:
+  - `passMode`: `PERCENT` hoặc `CORRECT_COUNT`.
+  - `passCount`: số câu đúng tối thiểu.
+  - `shuffleQuestions`, `shuffleOptions`: đảo thứ tự câu và đảo lựa chọn MCQ.
+  - `showAnswers`: `AFTER_SUBMIT` (mặc định, như hiện nay), `AFTER_PASS`, `AFTER_LAST_ATTEMPT` hoặc `NEVER`.
+  - `scoreCounts`: `BEST` (mặc định) hoặc `LAST`.
+- Đã có và giữ nguyên: `maxAttempts`, `waitHours`, `minLessonsDone`, `requiresMock`, `time_limit_minutes`.
+- `exam_draw` thêm `drawAll: {count}`: bốc N câu ngẫu nhiên từ cả đề, không cần gắn thẻ. Xuất bản kiểm đủ câu (`CoursePublishService`, 409 `EXAM_CONFIG_MISMATCH`). Thêm kiểm `passCount` ≤ số câu bốc.
+- "Câu đúng" là bài tập chấm tự động đạt điểm tối đa. `PASSAGE` tính từng câu con. WRITING và SPEAKING không tính.
+  - `ExamStore.finalizeAttempt` ghi `result.correctCount` và `gradableCount`.
+  - Đạt/không đạt tính lúc đọc theo rules đã chụp trong bản xuất bản: một hàm thuần `ExamPass` dùng chung cho list, state, `CertificateEvidence` và Parent Pulse.
+- Đảo câu: thứ tự lưu ở `exam_attempts.activity_ids`, nên mở lại vẫn đúng thứ tự cũ. Đảo lựa chọn MCQ: dùng lại cơ chế xáo trộn của `ActivityDelivery`, có hạt giống theo lần thi.
+- `showAnswers`: `ExamService` bỏ phần feedback có đáp án khỏi `ExamState` khi chưa đủ điều kiện hiện.
+
+**E2 web**
+
+- Studio, `ExamRulesPanel` và `ExamComposerScreen`:
+  - Bảng luật hiện ở mọi đề.
+  - Chọn kiểu đạt: % hay số câu.
+  - Ô "bốc N câu ngẫu nhiên".
+  - Công tắc đảo câu và đảo lựa chọn; chọn lúc hiện đáp án.
+  - Sửa hai thẻ đang ghi chữ cố định "Không giới hạn" và "Sau khi nộp" cho đúng theo luật.
+- Phòng thi của em, `ExamScreen` và `hub/ExamsScreen`:
+  - Màn vào: số câu là số câu bốc, kèm điều kiện đạt, số lần còn lại và giờ chờ.
+  - Kết quả: Đạt hoặc Chưa đạt, số câu đúng trên tổng.
+  - Ẩn nút "Thi lại" khi hết lượt; khi phải chờ thì hiện giờ chờ.
+
+**Test:** `ExamRulesIT`, `ExamDrawIT`, `ExamIT`, `CertificateIT`; e2e `exam.spec.ts`, `exam-rules-studio.spec.ts`. Ca cần có:
+
+- Đạt theo số câu.
+- `drawAll`.
+- Đảo câu giữ nguyên khi mở lại lần thi.
+- `NEVER` không lộ đáp án.
+- Đề không vai trò vẫn chạy được luật.
+
+
+#### X. AI tạo trọn đề
+
+**X1 api, V116** (module `ai`, dùng lại `ai_studio_jobs` và worker sẵn có)
+
+- Job mới `kind = 'EXAM'`, endpoint `POST /api/admin/ai/exam` (TEACHER). Đầu vào gồm:
+  - chủ đề hoặc file;
+  - khoá và chương đích;
+  - số câu mỗi lần thi;
+  - hệ số ngân hàng câu (2 hoặc 3);
+  - tỉ lệ dễ, vừa, khó;
+  - các loại câu;
+  - giờ thi, điều kiện đạt, số lần thi.
+- Runner gọi `activities/generate` cho từng câu với `lesson_kind = EXAM`, kèm độ khó trong chỉ dẫn. Kết quả dựng bằng `StudioDrafts`:
+  - MỘT bài học EXAM, nháp;
+  - `exam_draw.tags` theo độ khó cùng các luật bốc;
+  - `exam_rules`.
+  - Tất cả trong một transaction, như `CourseBuilder`.
+- Tạo cả khoá bằng AI (`StudioCourseService`): thêm tuỳ chọn "bài kiểm tra cuối mỗi chương". Mỗi chương có thêm một bài học EXAM, vai trò `CHECKPOINT`, câu hỏi lấy từ nội dung của chương.
+- Hạn mức: tính vào `ai.studio_course_jobs_per_day`.
+- Phụ thuộc ai-service: nhờ thêm trường `difficulty` cho `activities/generate`. Khi chưa có thì chỉ ghi độ khó vào chỉ dẫn. Ghi việc này vào plan mục 7.
+
+**X2 web:** nút "AI tạo đề thi" ở `ExamComposerScreen` và ở danh sách bài học (form mới, dùng lại `CourseJobPanel` để xem tiến độ), cùng ô "bài kiểm tra cuối chương" ở `AiCourseScreen`.
+
+**Test:** `StudioExamIT` (cổng `fake`) và e2e `ai-exam.spec.ts`.
+
+
+#### F. Tài khoản gia đình
+
+Mô hình (module `student` sở hữu): bảng `family_accounts` giữ email đăng nhập và PIN. Mỗi con vẫn là một dòng `students` (có `family_id`, `display_name_enc` mã hoá, `avatar` chọn từ bộ có sẵn), không email riêng. Phiên đăng nhập vẫn cấp cho `student_id` của con, nên mọi code đang dùng `student_id` (khoá học, XP, thi, dự án, Kim cương) không đổi.
+
+| Lát | Việc |
+|---|---|
+| F0, V117 | `family_accounts` và `family_sessions`. Tạo gia đình cho mọi tài khoản có email; tài khoản cũ thành con đầu (bytes email chép sang, cùng ngữ cảnh mã hoá). OTP đi qua `family_accounts`. Gia đình một con thì tự chọn con đó: hành vi không đổi. |
+| F1 | `/otp/verify` đặt cookie `moov_fs` và trả danh sách hồ sơ. `POST /api/student/auth/profiles/{id}/select` cấp `moov_at/rt` của con; con không thuộc gia đình thì 404. Web có màn chọn con sau OTP, kèm đổi con ở menu Em. |
+| F2 | PIN theo gia đình; PIN cũ chép sang. Đổi con: không cần PIN trong `family.pick_without_pin_minutes` sau OTP, sau đó phải nhập PIN. `ParentMode.requireUnlocked` giữ chữ ký, kiểm cùng gia đình. |
+| F3 | Thêm và xoá con trong chế độ phụ huynh. Trần `family.max_children`. Tên con qua `FreeTextPolicy`, không chứa liên hệ. |
+| F4 | "Máy riêng của con": xoá `moov_fs` trên máy đó, nên con không tự đổi sang anh chị em. |
+| F5 | Gắn tài khoản email riêng sẵn có của anh chị em vào gia đình. Cần OTP của cả hai email. Chỉ gắn, không gộp tiến độ. |
+| F6 | Mọi email (báo cáo tuần, nhắc hết hạn, link trả Kim cương, OTP của PIN) gửi tới email gia đình. Một lần phát hành sau đó: V118 xoá `students.email_*` đã chuyển sang gia đình. |
+
+**Quyền riêng tư:**
+
+- Tên con mã hoá AES-GCM, chỉ trả cho chính gia đình đó.
+- Không gửi tên con tới giáo viên, AI hay log. Bảng xếp hạng vẫn dùng biệt danh.
+- Mỗi con vẫn có thiết bị riêng (tối đa 2, một máy học một lúc). Hai con dùng chung một máy tính bảng thì mỗi con tốn một chỗ thiết bị của mình.
+
+**Test:** `StudentAuthIT`, `ParentModeIT`, `ActivationIT`, `StudentDeviceIT`, `WeeklyReportJobIT`, `ModularityTests`; e2e `family-profiles.spec.ts`. Ca cần có:
+
+- Hai lần OTP cùng lúc chỉ tạo một gia đình.
+- Con của gia đình khác trả 404.
+- Thêm con song song không vượt trần.
+- Tên con không xuất hiện ở API giáo viên.
+
+
+#### Cần chủ dự án chốt (ghi vào plan mục 8, chưa coi là đã chốt)
+
+1. Số lượt đọc to/dịch của Sân khấu Khối (`stage_ai.per_minute`, `per_day`): review W1 chỉ ra giữ theo trung tâm thì em nhân hạn mức bằng cách đổi trung tâm, nên đã tính theo HỌC SINH, chung mọi trung tâm (cùng `ai.daily_cap_zone`). Bộ đếm vẫn RIÊNG với trần gợi ý `ai.daily_cap`.
+2. Em có khoá ở cả trung tâm VN và trung tâm nước ngoài thì chọn được giá VND hay USD rẻ hơn. Có chấp nhận không.
+3. Học thử miễn phí hiện là một lần mỗi email. Với tài khoản gia đình, có đổi thành một lần mỗi con không.
+4. Giáo viên có thấy tên con không. Mặc định: không, chỉ biệt danh.
+5. `family.max_children` (đề xuất 5, bằng `parent.contacts_per_email`) và `family.pick_without_pin_minutes` (đề xuất 10).
+
+#### Ý tưởng nâng cấp (đề xuất, ngoài yêu cầu)
+
+- **Kim cương:**
+  - Phụ huynh đặt trần Kim cương mỗi tuần cho từng con.
+  - Chuyển Kim cương giữa các con trong cùng gia đình (cần PIN).
+  - Thưởng Kim cương khi con thi đạt đề `CERT`.
+- **Phòng thi:**
+  - Khung giờ mở và đóng đề (thi theo lịch lớp).
+  - "Sổ câu sai" để em ôn lại câu đã sai.
+  - Thống kê từng câu cho giáo viên (tỉ lệ đúng, câu gây nhiễu).
+  - Ghi số lần rời tab cho người chấm xem (plan Nhóm 11 đã nêu, chưa làm).
+- **Gia đình:**
+  - Một màn tổng quan cho tất cả các con.
+  - Parent Pulse gộp các con vào một thư.
+  - Giảm giá từ con thứ hai (Nhóm 11 mục 4 đã nêu).
+  - Mua khoá ở `/buy` chọn luôn con nhận mã: mã tự kích hoạt cho con đó, giống luồng nâng cấp.
+
+#### Kiểm tra cuối mỗi lát
+
+```bash
+cd api && bash ./gradlew test
+cd web && npm run lint && npm run typecheck && npm run build
+cd web && npm run e2e   # DB dev, api bootRun, APP_DOMAIN=app.localhost npm run dev
+```
+
+Kiểm tay trên dev:
+
+- W: mua Kim cương ở trung tâm A, dùng gợi ý ở trung tâm B. Số dư trên `HubTopBar` khớp ở cả hai host.
+- E: soạn đề "đúng 7/10 câu, 2 lần, chờ 1 giờ" và thi đủ ba lần.
+- X: AI (`fake`) tạo đề 10 câu từ ngân hàng 30 câu.
+- F: một email, hai con, đổi con bằng PIN. Tiến độ của hai con tách nhau.
+
+Trước khi deploy W lên prod: hỏi người dùng, chạy câu SQL kiểm tổng Kim cương trước và sau migration.
 
 ## 5. Lát cuối — Đóng project
 

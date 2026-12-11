@@ -89,6 +89,7 @@ final class SettingValidator {
             case "ai.enabled", "ai.hint_enabled", "ai.pronunciation_enabled", "ai.code_debug_enabled", "ai.buddy_enabled", "ai.buddy_image_enabled", "ai.project_hint_enabled", "ai.stage_speech_enabled", "ai.stage_translate_enabled" -> bool(key, value);
             case "ai.cooldown_seconds" -> integer(key, value, 0, 3_600);
             case "ai.daily_cap" -> integer(key, value, 1, 10_000);
+            case "ai.daily_cap_zone" -> zoneId(key, value);
             case "ai.cost_hint", "ai.cost_pronunciation", "ai.cost_code_debug", "ai.cost_buddy" -> integer(key, value, 0, 1_000);
             // K4c, K12 (V113): AI Buddy. Trần ngày của gói kèm Buddy; câu hỏi của em; file tải lên (trần 10485760 byte = trần Caddy 11MB của đường /buddy/upload); ảnh chụp (trần 2,5MB dưới trần chung 3MB của Caddy).
             case "ai.buddy_included_daily_cap" -> integer(key, value, 1, 500);
@@ -189,6 +190,10 @@ final class SettingValidator {
             case "parent.pulse_max_events" -> integer(key, value, 1, 30);
             case "parent.contact_changes_per_hour" -> integer(key, value, 1, 1_000);
             case "parent.contacts_per_email" -> integer(key, value, 1, 100);
+            // Tài khoản gia đình (Nhóm 12, lát F): số hồ sơ con tối đa, cửa sổ đổi con không cần PIN sau OTP, và hạn của phiên gia đình.
+            case "family.max_children" -> integer(key, value, 1, 20);
+            case "family.pick_without_pin_minutes" -> integer(key, value, 0, 1_440);
+            case "family.session_days" -> integer(key, value, 1, 90);
             case "workshop.share_days" -> integer(key, value, 1, 365);
             case "exam.practical_weight" -> integer(key, value, 1, 99);
             case "workshop.share_reads_per_minute" -> integer(key, value, 1, 10_000);
@@ -363,6 +368,18 @@ final class SettingValidator {
         if (value == null || !value.isIntegralNumber() || !value.canConvertToLong()
                 || value.longValue() < min || value.longValue() > max) {
             throw invalid(name + " phải là số nguyên từ " + min + " đến " + max + ".");
+        }
+    }
+
+    /** Mã múi giờ IANA có thật (V114: "ngày" của trần lượt AI chung mọi trung tâm). */
+    private static void zoneId(String name, JsonNode value) {
+        if (value == null || !value.isTextual()) {
+            throw invalid(name + " phải là mã múi giờ, ví dụ Asia/Ho_Chi_Minh.");
+        }
+        try {
+            java.time.ZoneId.of(value.textValue());
+        } catch (java.time.DateTimeException e) {
+            throw invalid(name + " không phải múi giờ hợp lệ.");
         }
     }
 

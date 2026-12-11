@@ -119,7 +119,13 @@ class ExamRulesIT {
     @Test
     void theConfigIsValidatedAndRolesBelongOnlyToExamLessons() throws Exception {
         for (String bad : List.of("{\"sections\":[],\"scoreScale\":\"NONE\",\"role\":\"BOSS\"}",
-                "{\"sections\":[],\"scoreScale\":\"NONE\",\"rules\":{\"passScore\":70,\"waitHours\":0,\"requiresMock\":false}}",
+                // Nhóm 12: luật không cần vai trò nữa; các luật mới phải hợp lệ.
+                "{\"sections\":[],\"scoreScale\":\"NONE\",\"rules\":{\"passScore\":70,\"waitHours\":0,\"requiresMock\":false,\"passMode\":\"CORRECT_COUNT\"}}",
+                "{\"sections\":[],\"scoreScale\":\"NONE\",\"rules\":{\"passScore\":70,\"waitHours\":0,\"requiresMock\":false,\"passMode\":\"MAYBE\"}}",
+                "{\"sections\":[],\"scoreScale\":\"NONE\",\"rules\":{\"passScore\":70,\"waitHours\":0,\"requiresMock\":false,\"showAnswers\":\"AFTER_LAST_ATTEMPT\"}}",
+                "{\"sections\":[],\"scoreScale\":\"NONE\",\"rules\":{\"passScore\":70,\"waitHours\":0,\"requiresMock\":false,\"scoreCounts\":\"WORST\"}}",
+                "{\"sections\":[],\"scoreScale\":\"NONE\",\"draw\":{\"all\":0}}",
+                "{\"sections\":[],\"scoreScale\":\"NONE\",\"draw\":{\"all\":2,\"tags\":{\"" + certQ1 + "\":\"a\"},\"rules\":[{\"tag\":\"a\",\"count\":1}]}}",
                 "{\"sections\":[],\"scoreScale\":\"NONE\",\"role\":\"CERT\",\"rules\":{\"passScore\":0,\"waitHours\":0,\"requiresMock\":false}}",
                 "{\"sections\":[],\"scoreScale\":\"NONE\",\"role\":\"CERT\",\"rules\":{\"passScore\":70,\"maxAttempts\":0,\"waitHours\":0,\"requiresMock\":false}}",
                 "{\"sections\":[],\"scoreScale\":\"NONE\",\"role\":\"CERT\",\"rules\":{\"passScore\":70,\"waitHours\":-1,\"requiresMock\":false}}")) {
@@ -189,6 +195,147 @@ class ExamRulesIT {
         examConfig(certLesson, "{\"sections\":[],\"scoreScale\":\"NONE\"}").andExpect(status().isOk()).andExpect(jsonPath("$.role").doesNotExist());
         staff(post(base("/publish")), Map.of()).andExpect(status().isOk());
         start(certLesson).andExpect(status().isOk());
+    }
+
+    // ── Nhóm 12 (E1): luật thi cho mọi đề, đạt theo số câu đúng, bốc cả đề, đảo câu, xem đáp án ─────────
+
+    private static String rules(String extra) {
+        return "{\"sections\":[],\"scoreScale\":\"NONE\",\"rules\":{\"passScore\":70,\"waitHours\":0,\"requiresMock\":false," + extra + "}}";
+    }
+
+    @Test
+    void anExamWithoutARoleCanPassByCorrectAnswersWithRetakesAndHidesAnswersUntilPassed() throws Exception {
+        configure(rules("\"maxAttempts\":2,\"passMode\":\"CORRECT_COUNT\",\"passCount\":2,\"showAnswers\":\"AFTER_PASS\""));
+        // Lần 1: một câu đúng, một câu sai: chưa đạt (cần đúng 2), còn 1 lần, đáp án chưa hiện.
+        UUID first = UUID.fromString(body(start(certLesson).andExpect(status().isOk())).get("attemptId").asText());
+        save(first, certQ1, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
+        save(first, certQ2, "{\"optionIds\":[\"b\"]}").andExpect(status().isNoContent());
+        submit(first).andExpect(status().isOk()).andExpect(jsonPath("$.verdict.passed").value(false)).andExpect(jsonPath("$.verdict.correctCount").value(1))
+                .andExpect(jsonPath("$.verdict.gradableCount").value(2)).andExpect(jsonPath("$.verdict.attemptsLeft").value(1)).andExpect(jsonPath("$.verdict.answersShown").value(false))
+                .andExpect(jsonPath("$.result.activities[0].feedback").doesNotExist()).andExpect(jsonPath("$.result.activities[0].correct").doesNotExist())
+                .andExpect(jsonPath("$.result.pointsPossible").value(2));
+        // Mở lại kết quả lần 1 vẫn ẩn đáp án.
+        mvc.perform(MockMvcRequestBuilders.get("/api/student/exams/" + first).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.activities[0].feedback").doesNotExist());
+        // Đề không có vai trò nhưng vẫn có luật: danh sách đề báo điều kiện đạt theo số câu và lượt còn lại.
+        listed().andExpect(jsonPath("$[?(@.lessonId == '" + certLesson + "')].rules.passMode").value("CORRECT_COUNT")).andExpect(jsonPath("$[?(@.lessonId == '" + certLesson + "')].rules.passCount").value(2))
+                .andExpect(jsonPath("$[?(@.lessonId == '" + certLesson + "')].rules.attemptsLeft").value(1)).andExpect(jsonPath("$[?(@.lessonId == '" + certLesson + "')].rules.passed").value(false));
+        // Lần 2: đúng cả hai câu: đạt, và đáp án hiện.
+        UUID second = UUID.fromString(body(start(certLesson).andExpect(status().isOk())).get("attemptId").asText());
+        save(second, certQ1, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
+        save(second, certQ2, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
+        submit(second).andExpect(status().isOk()).andExpect(jsonPath("$.verdict.passed").value(true)).andExpect(jsonPath("$.verdict.correctCount").value(2)).andExpect(jsonPath("$.verdict.attemptsLeft").value(0))
+                .andExpect(jsonPath("$.verdict.answersShown").value(true)).andExpect(jsonPath("$.result.activities[0].correct").value(true));
+        // Hết lượt: không thi nữa.
+        start(certLesson).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXAM_ATTEMPTS_EXHAUSTED"));
+    }
+
+    @Test
+    void theLastAttemptCountsWhenConfiguredAndAnswersShowOnlyAfterTheLastAttempt() throws Exception {
+        configure(rules("\"maxAttempts\":2,\"passMode\":\"PERCENT\",\"showAnswers\":\"AFTER_LAST_ATTEMPT\",\"scoreCounts\":\"LAST\""));
+        UUID first = UUID.fromString(body(start(certLesson).andExpect(status().isOk())).get("attemptId").asText());
+        save(first, certQ1, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
+        save(first, certQ2, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
+        submit(first).andExpect(status().isOk()).andExpect(jsonPath("$.verdict.passed").value(true)).andExpect(jsonPath("$.verdict.answersShown").value(false));
+        // Lần 2 nộp trắng: 0 điểm. Luật tính LẦN CUỐI nên em KHÔNG còn được tính là đạt dù lần 1 đạt, và hết lượt nên đáp án hiện.
+        UUID second = UUID.fromString(body(start(certLesson).andExpect(status().isOk())).get("attemptId").asText());
+        submit(second).andExpect(status().isOk()).andExpect(jsonPath("$.verdict.passed").value(false)).andExpect(jsonPath("$.verdict.answersShown").value(true));
+        listed().andExpect(jsonPath("$[?(@.lessonId == '" + certLesson + "')].rules.passed").value(false)).andExpect(jsonPath("$[?(@.lessonId == '" + certLesson + "')].rules.bestPercent").value(0.0))
+                .andExpect(jsonPath("$[?(@.lessonId == '" + certLesson + "')].rules.scoreCounts").value("LAST"));
+    }
+
+    @Test
+    void neverShowingAnswersLeavesOnlyTheScoreAndTheVerdict() throws Exception {
+        configure(rules("\"passMode\":\"PERCENT\",\"showAnswers\":\"NEVER\""));
+        UUID attempt = UUID.fromString(body(start(certLesson).andExpect(status().isOk())).get("attemptId").asText());
+        save(attempt, certQ1, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
+        String result = submit(attempt).andExpect(status().isOk()).andExpect(jsonPath("$.verdict.answersShown").value(false)).andExpect(jsonPath("$.result.pointsEarned").value(1))
+                .andReturn().getResponse().getContentAsString();
+        // Không lộ đúng sai từng câu, điểm từng câu, đáp án hay lời giải ở bất kỳ chỗ nào của kết quả.
+        assertThat(result).doesNotContain("\"feedback\"").doesNotContain("\"correct\":").doesNotContain("\"fraction\"");
+    }
+
+    @Test
+    void anExamAttemptCannotBeReplayedThroughTheLessonSubmitEndpointToReadTheHiddenAnswers() throws Exception {
+        configure(rules("\"passMode\":\"PERCENT\",\"showAnswers\":\"NEVER\""));
+        UUID attempt = UUID.fromString(body(start(certLesson).andExpect(status().isOk())).get("attemptId").asText());
+        save(attempt, certQ1, "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
+        submit(attempt).andExpect(status().isOk());
+        // Id cũ suy ra được từ (lần thi, bài): không còn khớp lần nộp nào đã lưu, nên không có gì để phát lại.
+        UUID guessed = UUID.nameUUIDFromBytes(("exam:" + attempt + ":" + certQ1).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM activity_attempts WHERE client_attempt_id = ?", Long.class, guessed)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM activity_attempts WHERE activity_id = ?", Long.class, certQ1)).isEqualTo(1);
+    }
+
+    @Test
+    void drawingNRandomQuestionsFromTheWholeExamNeedsNoTagsAndKeepsTheSameSetWhenReopened() throws Exception {
+        UUID module = jdbc.queryForObject("SELECT id FROM course_modules WHERE course_id = ? LIMIT 1", UUID.class, course);
+        UUID bank = lessonIn(module, "Ngân hàng", "EXAM");
+        for (int i = 0; i < 5; i++) {
+            activity(bank, "MCQ", MCQ, null, 1);
+        }
+        configure("{\"sections\":[],\"scoreScale\":\"NONE\"}");
+        examConfig(bank, "{\"sections\":[],\"scoreScale\":\"NONE\",\"draw\":{\"all\":3}}").andExpect(status().isOk()).andExpect(jsonPath("$.draw.all").value(3));
+        staff(post(base("/publish")), Map.of()).andExpect(status().isOk());
+        JsonNode started = body(start(bank).andExpect(status().isOk()));
+        assertThat(started.at("/sections/0/activities").size()).isEqualTo(3);
+        // Mở lại giữa chừng: cùng 3 câu.
+        JsonNode reopened = body(start(bank).andExpect(status().isOk()));
+        assertThat(ids(reopened)).isEqualTo(ids(started));
+        submit(UUID.fromString(started.get("attemptId").asText())).andExpect(status().isOk()).andExpect(jsonPath("$.result.activities.length()").value(3));
+    }
+
+    @Test
+    void drawingMoreQuestionsThanTheExamHasOrWithSectionTimesCannotBePublished() throws Exception {
+        UUID module = jdbc.queryForObject("SELECT id FROM course_modules WHERE course_id = ? LIMIT 1", UUID.class, course);
+        UUID bank = lessonIn(module, "Ngân hàng", "EXAM");
+        activity(bank, "MCQ", MCQ, "Part 1", 1);
+        activity(bank, "MCQ", MCQ, "Part 1", 1);
+        configure("{\"sections\":[],\"scoreScale\":\"NONE\"}");
+        examConfig(bank, "{\"sections\":[],\"scoreScale\":\"NONE\",\"draw\":{\"all\":5}}").andExpect(status().isOk());
+        staff(post(base("/publish")), Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXAM_CONFIG_MISMATCH"));
+        // Đề có giờ theo phần không dùng bốc cả đề.
+        examConfig(bank, "{\"sections\":[{\"name\":\"Part 1\",\"minutes\":10}],\"scoreScale\":\"NONE\",\"draw\":{\"all\":1}}").andExpect(status().isOk());
+        staff(post(base("/publish")), Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXAM_CONFIG_MISMATCH"));
+        // Bốc làm giảm trần: bốc 1 câu nhưng đòi đúng 2 câu thì không ai đạt được.
+        examConfig(bank, "{\"sections\":[],\"scoreScale\":\"NONE\",\"draw\":{\"all\":1},\"rules\":{\"passScore\":70,\"waitHours\":0,\"requiresMock\":false,\"passMode\":\"CORRECT_COUNT\",\"passCount\":2}}").andExpect(status().isOk());
+        staff(post(base("/publish")), Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXAM_CONFIG_MISMATCH"));
+        // Đạt theo số câu quá số câu đề có: không ai đạt được nên không xuất bản.
+        examConfig(bank, rules("\"passMode\":\"CORRECT_COUNT\",\"passCount\":9")).andExpect(status().isOk());
+        staff(post(base("/publish")), Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXAM_CONFIG_MISMATCH"));
+    }
+
+    @Test
+    void shufflingKeepsTheSameQuestionAndOptionOrderWhenTheAttemptIsReopened() throws Exception {
+        UUID module = jdbc.queryForObject("SELECT id FROM course_modules WHERE course_id = ? LIMIT 1", UUID.class, course);
+        UUID bank = lessonIn(module, "Đảo", "EXAM");
+        for (int i = 0; i < 6; i++) {
+            activity(bank, "MCQ", "{\"prompt\":[" + TEXT + "],\"options\":[{\"id\":\"a\",\"text\":\"A\",\"correct\":true},{\"id\":\"b\",\"text\":\"B\"},{\"id\":\"c\",\"text\":\"C\"},{\"id\":\"d\",\"text\":\"D\"}]}", null, 1);
+        }
+        configure("{\"sections\":[],\"scoreScale\":\"NONE\"}");
+        examConfig(bank, rules("\"shuffleQuestions\":true,\"shuffleOptions\":true")).andExpect(status().isOk());
+        staff(post(base("/publish")), Map.of()).andExpect(status().isOk());
+        JsonNode first = body(start(bank).andExpect(status().isOk()));
+        JsonNode again = body(start(bank).andExpect(status().isOk()));
+        assertThat(ids(again)).isEqualTo(ids(first));
+        assertThat(first.at("/sections/0/activities").size()).isEqualTo(6);
+        assertThat(optionOrder(again)).isEqualTo(optionOrder(first));
+    }
+
+    private static List<String> ids(JsonNode state) {
+        List<String> out = new java.util.ArrayList<>();
+        state.at("/sections/0/activities").forEach(a -> out.add(a.get("id").asText()));
+        return out;
+    }
+
+    private static List<String> optionOrder(JsonNode state) {
+        List<String> out = new java.util.ArrayList<>();
+        state.at("/sections/0/activities").forEach(a -> {
+            StringBuilder order = new StringBuilder();
+            a.at("/content/options").forEach(o -> order.append(o.get("id").asText()));
+            out.add(order.toString());
+        });
+        return out;
     }
 
     // ── Trợ giúp ──────────────────────────────────────────────────────────────

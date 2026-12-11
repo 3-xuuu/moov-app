@@ -16,6 +16,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -28,11 +29,11 @@ import java.util.UUID;
  *   <li>{@code ai.enabled} (công tắc toàn hệ thống), công tắc của đúng tính năng ({@link #featureSwitch}) và cổng AI có sẵn.</li>
  *   <li>Phụ huynh cho dùng AI.</li>
  *   <li>Chặn IP bất thường ({@link AiIpGuard}).</li>
- *   <li>Chờ {@code ai.cooldown_seconds} giữa hai lượt của một em.</li>
- *   <li>Trần {@code ai.daily_cap} lượt mỗi ngày (ngày theo múi giờ trung tâm).</li>
- *   <li>Transaction: ghi lượt PENDING rồi trừ credit ({@code ai-use:<requestId>}).</li>
+ *   <li>Chờ {@code ai.cooldown_seconds} giữa hai lượt của một em (chung mọi trung tâm, V114).</li>
+ *   <li>Trần {@code ai.daily_cap} lượt mỗi ngày, chung mọi trung tâm (ngày theo {@code ai.daily_cap_zone}, V114).</li>
+ *   <li>Transaction: ghi lượt PENDING rồi trừ Kim cương ({@code ai-use:<id dòng ai_requests>}; ví là MỘT ví chung mọi trung tâm).</li>
  *   <li>Gọi AI NGOÀI transaction (không giữ kết nối DB lúc chờ mạng).</li>
- *   <li>Transaction: ghi DONE; hoặc FAILED, hoàn credit ({@code ai-refund:<requestId>}) và trả lượt hạn mức ({@link RateLimiter#release}).</li>
+ *   <li>Transaction: ghi DONE; hoặc FAILED, hoàn credit ({@code ai-refund:<id dòng ai_requests>}) và trả lượt hạn mức ({@link RateLimiter#release}).</li>
  * </ol>
  * Lượt bị chặn ở bước 1 đến 5 hay hết credit (6) vẫn ghi nhật ký, 0 credit, và KHÔNG ăn hạn mức (trả lại các lượt đã giữ). Lỗi đầu vào của chính lượt ({@code prepare}
  * ném) cũng trả hạn mức và không ghi nhật ký: đó là request sai, không phải một lượt dùng AI.
@@ -212,6 +213,28 @@ class AiPipeline {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm.")).zone()));
     }
 
+    /**
+     * Khoá trần lượt AI mỗi ngày của em, CHUNG mọi trung tâm (V114): "ngày" theo {@code ai.daily_cap_zone}, không theo múi giờ từng trung tâm (nếu không em đổi
+     * trung tâm quanh nửa đêm để dùng hai lần trần). Trần Buddy theo gói của khoá học vẫn tính theo trung tâm: {@link #dayKey}.
+     */
+    private String globalDayKey(Ask ask) {
+        return RateLimiter.key("ai-day", ask.studentId() + ":" + globalToday(settings));
+    }
+
+    /** Múi giờ mặc định nếu setting thiếu hay hỏng (SettingValidator chặn sửa sai, nhưng một dòng bị xoá tay không được làm mọi lượt AI trả 500). */
+    private static final ZoneId DEFAULT_CAP_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
+    /** Ngày hôm nay của trần AI chung mọi trung tâm ({@code ai.daily_cap_zone}); dùng chung với {@link StageAiService}. */
+    static LocalDate globalToday(PlatformSettings settings) {
+        ZoneId zone = DEFAULT_CAP_ZONE;
+        try {
+            zone = ZoneId.of(settings.get("ai.daily_cap_zone").asText());
+        } catch (RuntimeException e) {
+            log.warn("ai.daily_cap_zone thiếu hay không hợp lệ: dùng {}", DEFAULT_CAP_ZONE);
+        }
+        return LocalDate.now(zone);
+    }
+
     /** @param cap trần lượt mỗi ngày của quyền học này; @param left số lượt còn lại hôm nay (không tính thêm lượt nào) */
     record BuddyQuota(int cap, int left) {
     }
@@ -243,7 +266,8 @@ class AiPipeline {
         List<String> held = new ArrayList<>();
         int cooldown = settings.getInt("ai.cooldown_seconds");
         if (cooldown > 0) {
-            String key = RateLimiter.key("ai-cd", ask.studentId() + ":" + ask.centerId());
+            // Chung mọi trung tâm (V114): em không nhân đôi nhịp dùng AI bằng cách đổi trung tâm.
+            String key = RateLimiter.key("ai-cd", ask.studentId().toString());
             if (!limiter.tryAcquire(key, 1, Duration.ofSeconds(cooldown))) {
                 throw blocked(ask, Block.COOLDOWN);
             }
@@ -264,7 +288,7 @@ class AiPipeline {
             }
             held.addAll(taken);
         } else {
-            String dayKey = dayKey(ask, "ai-day");
+            String dayKey = globalDayKey(ask);
             int cap = settings.getInt("ai.daily_cap");
             List<String> taken = new ArrayList<>();
             for (int i = 0; i < Math.max(1, ask.uses()); i++) {
@@ -295,7 +319,9 @@ class AiPipeline {
                     throw pendingError();
                 }
                 if (ask.cost() > 0) {
-                    wallets.charge(ask.studentId(), ask.centerId(), ask.cost(), "ai-use:" + ask.requestId(), "AI_REQUEST", ask.requestId().toString());
+                    // Khoá sổ theo id DÒNG ai_requests (sự kiện gốc), không theo requestId của client: ví chung có khoá chống lặp theo học sinh, mà cùng requestId có thể
+                    // được gửi ở hai trung tâm.
+                    wallets.charge(ask.studentId(), ask.centerId(), ask.cost(), "ai-use:" + claimed, "AI_REQUEST", ask.requestId().toString());
                 }
                 return claimed;
             });
@@ -361,7 +387,7 @@ class AiPipeline {
     void refundFailed(UUID studentId, UUID centerId, UUID requestId, UUID id, String errorCode) {
         int credits = store.markFailed(id, errorCode);
         if (credits > 0) {
-            wallets.refund(studentId, centerId, credits, "ai-refund:" + requestId, "AI_REQUEST", requestId.toString());
+            wallets.refund(studentId, centerId, credits, "ai-refund:" + id, "AI_REQUEST", requestId.toString());
         }
     }
 

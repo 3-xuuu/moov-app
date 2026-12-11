@@ -184,6 +184,30 @@ class ActivityService {
         return tree.load(centerId, courseId);
     }
 
+    /**
+     * Bật hay tắt Auto-Hint (gợi ý AI) cho MỌI bài tập có thể có gợi ý trong khoá, hoặc trong một bài học nếu {@code lessonId} khác null. Chỉ đụng bài thuộc loại có gợi ý
+     * ({@link ActivityType#hintable}) và nằm ngoài đề thi (đề thi không có gợi ý); bài đã đúng trạng thái giữ nguyên. Một câu UPDATE trong transaction của khoá nên không bao giờ
+     * để lại nửa vời, và chỉ đánh dấu "có thay đổi chưa xuất bản" khi thật sự đổi gì đó.
+     */
+    @Transactional
+    CourseTreeService.CourseTree setHints(UUID centerId, UUID courseId, UUID lessonId, boolean enabled) {
+        tree.lockCourse(centerId, courseId);
+        if (lessonId != null) {
+            tree.requireLesson(courseId, lessonId);
+        }
+        List<String> types = java.util.Arrays.stream(ActivityType.values()).filter(ActivityType::hintable).map(Enum::name).toList();
+        int changed = jdbc.sql("""
+                        UPDATE activities a SET hint_enabled = :enabled, updated_at = clock_timestamp()
+                          FROM lessons l
+                         WHERE l.id = a.lesson_id AND a.course_id = :course AND l.kind <> 'EXAM' AND a.type IN (:types) AND a.hint_enabled <> :enabled
+                           AND (CAST(:lesson AS uuid) IS NULL OR a.lesson_id = CAST(:lesson AS uuid))""")
+                .param("enabled", enabled).param("course", courseId).param("types", types).param("lesson", lessonId).update();
+        if (changed > 0) {
+            tree.touch(courseId);
+        }
+        return tree.load(centerId, courseId);
+    }
+
     @Transactional
     CourseTreeService.CourseTree delete(UUID centerId, UUID courseId, UUID activityId, UUID actorStaffId) {
         tree.lockCourse(centerId, courseId);

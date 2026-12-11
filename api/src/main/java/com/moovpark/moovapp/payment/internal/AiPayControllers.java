@@ -108,7 +108,7 @@ class AiPayControllers {
         @GetMapping
         PageResponse<AiOrderService.AiOrder> listParentAiOrders(HttpServletRequest http, @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
             UUID studentId = parentMode.requireUnlocked(http);
-            return orders.ordersOf(studentId, centerId(), Paging.of(page, size));
+            return orders.ordersOf(studentId, Paging.of(page, size));
         }
 
         private UUID centerId() {

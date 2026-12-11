@@ -1,6 +1,5 @@
 package com.moovpark.moovapp.ai.internal;
 
-import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
@@ -15,7 +14,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -34,7 +32,7 @@ import java.util.UUID;
  *   <li>em còn ít nhất một khoá trong hạn ({@link StudentEnrollments}); đăng nhập và máy đang học do controller kiểm trước;</li>
  *   <li>phụ huynh cho dùng AI ({@code ParentSettings.rules().aiEnabled()});</li>
  *   <li>kiểm chữ và ngôn ngữ (trước các bộ đếm: lượt sai đầu vào không tốn hạn mức);</li>
- *   <li>trần theo IP mỗi phút (khoá HMAC của IP), theo em mỗi phút và mỗi ngày (múi giờ trung tâm);</li>
+ *   <li>trần theo IP mỗi phút (khoá HMAC của IP), theo em mỗi phút và mỗi ngày (chung mọi trung tâm: em không nhân đôi hạn mức bằng cách đổi trung tâm; ngày theo {@code ai.daily_cap_zone});</li>
  *   <li>gọi AI (không có transaction DB); lỗi thì trả lại lượt của em (trần IP giữ nguyên: máy dò gọi lỗi liên tục vẫn bị chặn).</li>
  * </ol>
  * Không có dữ liệu cá nhân nào đi tới AI: chỉ chữ đã lọc và mã ngôn ngữ; {@code requestId} là uuid ngẫu nhiên mỗi lượt, không gắn với em. Chữ không được ghi vào log.
@@ -62,17 +60,15 @@ class StageAiService {
     private final ParentSettings parents;
     private final StudentEnrollments enrollments;
     private final RateLimiter limiter;
-    private final CenterLookup centers;
     private final PiiCipher pii;
 
-    StageAiService(AiPipeline pipeline, AiGateway gateway, PlatformSettings settings, ParentSettings parents, StudentEnrollments enrollments, RateLimiter limiter, CenterLookup centers, PiiCipher pii) {
+    StageAiService(AiPipeline pipeline, AiGateway gateway, PlatformSettings settings, ParentSettings parents, StudentEnrollments enrollments, RateLimiter limiter, PiiCipher pii) {
         this.pipeline = pipeline;
         this.gateway = gateway;
         this.settings = settings;
         this.parents = parents;
         this.enrollments = enrollments;
         this.limiter = limiter;
-        this.centers = centers;
         this.pii = pii;
     }
 
@@ -139,16 +135,15 @@ class StageAiService {
         if (!limiter.tryAcquire(ipKey, settings.getInt("stage_ai.ip_per_minute"), Duration.ofMinutes(1))) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "STAGE_AI_IP_LIMITED", "Mạng này gửi quá nhiều yêu cầu. Hãy thử lại sau một chút.");
         }
-        String minuteKey = RateLimiter.key("stage-ai-min", studentId + ":" + centerId);
+        String minuteKey = RateLimiter.key("stage-ai-min", studentId.toString());
         if (!limiter.tryAcquire(minuteKey, settings.getInt("stage_ai.per_minute"), Duration.ofMinutes(1))) {
             // tryAcquire đã đếm cả lượt bị từ chối: trả lại, để lượt bị chặn không kéo dài thời gian chờ của em hay làm hạn mức nới ra rồi vẫn thiếu.
             limiter.release(minuteKey);
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "STAGE_AI_RATE_LIMITED", "Em chờ một chút rồi thử tiếp nhé.");
         }
         held.add(minuteKey);
-        // Khoá có ngày (múi giờ trung tâm) nên sang ngày mới là bộ đếm mới; cửa sổ 26 giờ chỉ để dòng đếm tự hết hạn (như AiPipeline).
-        String dayKey = RateLimiter.key("stage-ai-day", studentId + ":" + centerId + ":" + LocalDate.now(centers.learningSettings(centerId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm.")).zone()));
+        // Khoá có ngày (múi giờ chung ai.daily_cap_zone, V114) nên sang ngày mới là bộ đếm mới; cửa sổ 26 giờ chỉ để dòng đếm tự hết hạn (như AiPipeline).
+        String dayKey = RateLimiter.key("stage-ai-day", studentId + ":" + AiPipeline.globalToday(settings));
         if (!limiter.tryAcquire(dayKey, settings.getInt("stage_ai.per_day"), Duration.ofHours(26))) {
             limiter.release(dayKey);
             release(held);

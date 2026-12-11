@@ -30,7 +30,9 @@ class CertificateEvidenceService implements CertificateEvidence {
                     // Đề chưa đặt luật, hay luật thiếu điểm đạt (đọc ra 0: mọi lần nộp sẽ "đạt"), thì dùng điểm đạt mặc định của nền tảng, không hardcode.
                     int pass = rules != null && rules.passScore() > 0 ? rules.passScore() : settings.getInt("exam.cert_pass_score");
                     ExamStore.Stats stats = store.statsByLesson(studentId, centerId, List.of(lesson.id())).getOrDefault(lesson.id(), ExamStore.Stats.NONE);
-                    return new CertResult(lesson.id(), pass, stats.bestPercent(), stats.submitted());
+                    // Đề có luật hợp lệ: ExamPass quyết định, cùng một nơi với danh sách đề. Luật thiếu điểm đạt (dữ liệu trước khi có kiểm tra) dùng điểm đạt mặc định của nền tảng, như trên.
+                    boolean custom = rules != null && (rules.byCorrectCount() || rules.passScore() > 0);
+                    return new CertResult(lesson.id(), pass, stats.bestPercent(), stats.submitted(), custom ? ExamPass.passedByStats(rules, stats) : null);
                 }));
     }
 }

@@ -14,10 +14,17 @@ public interface CertificateEvidence {
      * @param bestPercent  điểm phần trăm CAO NHẤT trong các lần đã nộp; null nếu chưa nộp lần nào hay đề không có điểm tối đa
      * @param attempts     số lần đã nộp
      */
-    record CertResult(UUID examLessonId, int passScore, Double bestPercent, int attempts) {
+    record CertResult(UUID examLessonId, int passScore, Double bestPercent, int attempts, Boolean passedByRule) {
 
+        public CertResult(UUID examLessonId, int passScore, Double bestPercent, int attempts) {
+            this(examLessonId, passScore, bestPercent, attempts, null);
+        }
+
+        /**
+         * {@code passedByRule} (Nhóm 12): đề đạt theo SỐ CÂU ĐÚNG hay tính lần cuối thì luật của đề quyết định (một chỗ: {@code ExamPass}); null là luật cũ (điểm cao nhất so điểm đạt).
+         */
         public boolean passed() {
-            return bestPercent != null && bestPercent >= passScore;
+            return passedByRule != null ? passedByRule : bestPercent != null && bestPercent >= passScore;
         }
     }
 

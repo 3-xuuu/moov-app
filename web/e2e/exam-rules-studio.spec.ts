@@ -26,11 +26,13 @@ test('giáo viên đặt vai trò thi chứng chỉ, luật thi và luật bốc
   await page.goto(adminUrl(center.slug, `/courses/${course.id}/exams/${lessonId}`));
   await page.getByLabel('Vai trò của đề').selectOption('CERT');
   // Điểm đạt để trống: dùng mặc định của nền tảng khi lưu.
+  // Luật bốc theo nhóm (Nhóm 12): chọn cách bốc trước, rồi mới có ô thẻ nhóm của từng câu.
+  await page.getByLabel('Cách bốc đề').selectOption('TAGS');
   await page.getByLabel('Thẻ nhóm của câu 1').fill('de');
   await page.getByLabel('Thẻ nhóm của câu 2').fill('de');
   await page.getByLabel('Thẻ nhóm của câu 3').fill('de');
   await page.getByText('trên 3 câu').locator('xpath=preceding-sibling::input').fill('2');
-  await page.getByRole('button', { name: 'Lưu vai trò và luật' }).click();
+  await page.getByRole('button', { name: 'Lưu vai trò, luật thi và cách bốc' }).click();
   await expect(page.getByText('Đã lưu vai trò, luật thi và luật bốc.')).toBeVisible();
 
   const url = `${origin}/api/admin/courses/${course.id}/lessons/${lessonId}/exam-config`;
@@ -48,12 +50,12 @@ test('giáo viên đặt vai trò thi chứng chỉ, luật thi và luật bốc
   expect(config.role).toBe('CERT');
   expect(config.draw.rules).toEqual([{ tag: 'de', count: 2 }]);
 
-  // Đổi về đề thường rồi lưu: vai trò và luật bị xoá.
+  // Bỏ vai trò rồi lưu: vai trò mất, nhưng luật thi giữ nguyên vì từ Nhóm 12 luật áp cho MỌI đề, không cần vai trò.
   await page.reload();
   await page.getByLabel('Vai trò của đề').selectOption('');
-  await page.getByRole('button', { name: 'Lưu vai trò và luật' }).click();
+  await page.getByRole('button', { name: 'Lưu vai trò, luật thi và cách bốc' }).click();
   await expect(page.getByText('Đã lưu vai trò, luật thi và luật bốc.')).toBeVisible();
   config = await (await page.request.get(url)).json();
   expect(config.role ?? null).toBeNull();
-  expect(config.rules ?? null).toBeNull();
+  expect(config.rules).toMatchObject({ passMode: 'PERCENT', passScore: 70, maxAttempts: 3 });
 });

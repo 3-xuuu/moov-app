@@ -122,7 +122,7 @@ class BuddyService {
             String answerLanguage = served.code() == null ? "vi" : served.code();
             stored = pipeline.run(ask, job(request, mode, studentId, centerId, courseId, activityId, requestId, question, answerLanguage, served.lang(), context));
         }
-        return new AiStudentController.AiBuddyView(requestId, stored.path("answer").asText(), wallets.balance(studentId, centerId), pipeline.buddyQuota(studentId, centerId, courseId).map(AiPipeline.BuddyQuota::left).orElse(null));
+        return new AiStudentController.AiBuddyView(requestId, stored.path("answer").asText(), wallets.balance(studentId), pipeline.buddyQuota(studentId, centerId, courseId).map(AiPipeline.BuddyQuota::left).orElse(null));
     }
 
     private AiPipeline.Job<Prepared> job(HttpServletRequest request, Mode mode, UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID requestId, String question,

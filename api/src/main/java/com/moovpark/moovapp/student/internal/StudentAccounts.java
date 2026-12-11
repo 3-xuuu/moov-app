@@ -53,13 +53,15 @@ class StudentAccounts {
     /** Email bản rõ của tài khoản để gửi OTP đặt PIN (B16); rỗng nếu tài khoản cũ chỉ có SĐT. Không trả ra ngoài service. */
     @Transactional(readOnly = true)
     Optional<Identifier> emailOf(UUID studentId) {
-        return jdbc.sql("SELECT email_enc FROM students WHERE id = :id AND email_enc IS NOT NULL").param("id", studentId)
+        // Hồ sơ con thêm sau không có email riêng: dùng email của gia đình (V117).
+        return jdbc.sql("SELECT COALESCE(s.email_enc, f.email_enc) AS email_enc FROM students s LEFT JOIN family_accounts f ON f.id = s.family_id WHERE s.id = :id AND COALESCE(s.email_enc, f.email_enc) IS NOT NULL")
+                .param("id", studentId)
                 .query((rs, i) -> new Identifier(Identifier.Channel.EMAIL, pii.decrypt(EMAIL_CONTEXT, rs.getBytes("email_enc")))).optional();
     }
 
     @Transactional(readOnly = true)
     Account require(UUID studentId) {
-        return jdbc.sql("SELECT id, locale, disabled_at IS NOT NULL AS disabled, phone_enc, email_enc FROM students WHERE id = :id")
+        return jdbc.sql("SELECT s.id, s.locale, s.disabled_at IS NOT NULL AS disabled, s.phone_enc, COALESCE(s.email_enc, f.email_enc) AS email_enc FROM students s LEFT JOIN family_accounts f ON f.id = s.family_id WHERE s.id = :id")
                 .param("id", studentId)
                 .query(this::map)
                 .optional()

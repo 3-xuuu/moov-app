@@ -197,12 +197,13 @@ function Ledger() {
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold text-site-ink">{t(`type.${entry.type ?? 'ADJUST'}`)}</span>
                 <span className="block text-[13px] text-site-muted">{entry.createdAt ? format.dateTime(new Date(entry.createdAt), { dateStyle: 'short', timeStyle: 'short' }) : ''}</span>
+                {entry.centerName ? <span className="block text-[13px] text-site-muted">{t('at', { center: entry.centerName })}</span> : null}
                 {entry.type === 'PURCHASE' && money(entry) ? <span className="num block text-[13px] font-semibold text-site-text-2">{t('paid', { amount: money(entry) ?? '' })}</span> : null}
               </span>
               <span className="num shrink-0 text-right font-display font-bold text-site-ink">
                 {(entry.delta ?? 0) > 0 ? '+' : ''}
                 {entry.delta}
-                <span className="block text-xs font-semibold text-site-muted">{t('balanceAfter', { count: entry.balanceAfter ?? 0 })}</span>
+                {entry.legacy ? null : <span className="block text-xs font-semibold text-site-muted">{t('balanceAfter', { count: entry.balanceAfter ?? 0 })}</span>}
               </span>
             </li>
           ))}

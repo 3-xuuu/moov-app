@@ -41,7 +41,7 @@ class OtpService {
      * không đặt được PIN và ngược lại. {@code LOGIN} giữ nguyên tiền tố cũ nên hạn mức đăng nhập không đổi.
      */
     enum Purpose {
-        LOGIN("student-otp", "student-otp"), PARENT_PIN("parent-pin-otp", "parent-pin-otp");
+        LOGIN("student-otp", "student-otp"), PARENT_PIN("parent-pin-otp", "parent-pin-otp"), FAMILY_ATTACH("family-attach-otp", "family-attach-otp");
 
         final String template;
         final String keyPrefix;

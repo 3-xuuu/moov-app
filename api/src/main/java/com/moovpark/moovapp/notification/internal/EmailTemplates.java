@@ -111,6 +111,14 @@ class EmailTemplates {
                     : otp("Mã đặt PIN phụ huynh Moov App: " + e(p, "code"),
                     "Mã để đặt hoặc đặt lại PIN phụ huynh của bạn là:", p,
                     "Mã hết hạn sau " + e(p, "minutes") + " phút. Không chia sẻ mã này cho ai, kể cả con. Nếu bạn không yêu cầu, hãy bỏ qua email này.");
+            // OTP gắn hai tài khoản học vào một gia đình (Nhóm 12, F5): gửi tới email của cả hai bên, nói rõ mã dùng để làm gì.
+            case "family-attach-otp" -> en
+                    ? otp("Your Moov App family code: " + e(p, "code"),
+                    "Your code to link two Moov App accounts into one family is:", p,
+                    "The code expires in " + e(p, "minutes") + " minutes. Never share it with anyone, including your child. If you did not ask for it, ignore this email.")
+                    : otp("Mã gắn gia đình Moov App: " + e(p, "code"),
+                    "Mã để gắn hai tài khoản Moov App vào cùng một gia đình là:", p,
+                    "Mã hết hạn sau " + e(p, "minutes") + " phút. Không chia sẻ mã này cho ai, kể cả con. Nếu bạn không yêu cầu, hãy bỏ qua email này.");
             // Mã kích hoạt trung tâm gửi cho phụ huynh (B7). Tiêu đề không chèn tên trung tâm (người dùng nhập, và là header
             // thư): trung tâm có thể đặt tên để lừa phụ huynh. Mã dạng XXXX-XXXX-XXXX-XXXX, link ghép từ activateUrl + mã.
             case "activation-code" -> en

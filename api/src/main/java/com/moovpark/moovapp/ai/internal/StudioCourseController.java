@@ -60,10 +60,27 @@ class StudioCourseController {
     record FromTemplateRequest(@NotNull UUID templateId, JsonNode outline) {
     }
 
-    record GenerateRequest(@NotNull JsonNode outline) {
+    /** @param chapterExamQuestions có số (1 đến 20) thì mỗi chương có thêm một bài kiểm tra cuối chương (đề vai trò CHECKPOINT) với ngần ấy câu AI soạn từ nội dung chương; bỏ trống là không có */
+    record GenerateRequest(@NotNull JsonNode outline, @Min(1) @Max(20) Integer chapterExamQuestions) {
     }
 
     record TranslateRequest(@NotNull UUID courseId, @NotNull @Pattern(regexp = "en|vi") String targetLanguage) {
+    }
+
+    /** Luật thi của đề AI tạo: cùng nghĩa với màn "luật thi" của Studio; giá trị kiểm lại ở {@link StudioCourseService#requestExam} bằng bộ kiểm của Studio. */
+    record ExamRulesRequest(@Min(1) @Max(100) int passScore, @Min(1) @Max(20) Integer maxAttempts, @Min(0) @Max(720) int waitHours, @Size(max = 20) String passMode, @Min(1) @Max(1000) Integer passCount,
+                            boolean shuffleQuestions, boolean shuffleOptions, @Size(max = 20) String showAnswers, @Size(max = 10) String scoreCounts) {
+    }
+
+    /**
+     * Tạo trọn một đề thi bằng AI vào một chương của khoá nháp. Số câu mỗi lần thi {@code perAttempt} (1 đến 100), hệ số ngân hàng {@code bankFactor} (1 đến 3, mặc định 2), tỉ lệ độ khó
+     * ({@code easyPercent} + {@code mediumPercent} + {@code hardPercent} = 100; bỏ cả ba là 30, 50, 20), giờ làm bài {@code minutes}, luật thi {@code rules} (bỏ trống là thi lại thoải mái).
+     */
+    record ExamRequest(@NotNull UUID courseId, @NotNull UUID moduleId, @NotNull @Size(min = 1, max = 200) String title, @Size(max = 20) String level, @Min(2) @Max(99) Integer learnerAge,
+                       @Pattern(regexp = "en|vi") String instructionLanguage, @Pattern(regexp = "auto|en|vi") String contentLanguage, @Size(max = 300) String topic, @Size(max = 1000) String objective,
+                       @Size(max = 1000) String instructions, @Size(max = 100_000) String sourceText, @Size(max = 2000) String sourceUrl, @Min(1) @Max(100) int perAttempt, @Min(1) @Max(3) Integer bankFactor,
+                       @Min(0) @Max(100) Integer easyPercent, @Min(0) @Max(100) Integer mediumPercent, @Min(0) @Max(100) Integer hardPercent, @Size(max = 12) List<@NotNull @Size(max = 16) String> activityTypes,
+                       @Min(1) @Max(300) int minutes, @Valid ExamRulesRequest rules) {
     }
 
     private final CenterAccess access;
@@ -110,11 +127,43 @@ class StudioCourseController {
         }
     }
 
+    @PostMapping(value = "/exam", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    StudioCourseService.CourseJob exam(@Valid @RequestBody ExamRequest request) {
+        return startExam(access.require(CenterRole.TEACHER), request, null);
+    }
+
+    /** Có file nguồn: như {@link #outlineWithFile}. */
+    @PostMapping(value = "/exam", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    StudioCourseService.CourseJob examWithFile(HttpServletRequest http) {
+        CenterAccess.Context center = access.require(CenterRole.TEACHER);
+        MultipartFile part = UploadedFile.require(http, "request");
+        MultipartFile file = UploadedFile.require(http, "file");
+        if (file.getSize() > StudioSources.MAX_FILE_BYTES) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "File phải có dung lượng từ 1 byte tới 20MB.");
+        }
+        ExamRequest request;
+        try {
+            request = json.readValue(part.getBytes(), ExamRequest.class);
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Phần request không phải JSON hợp lệ.");
+        }
+        if (request == null || !validator.validate(request).isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Phần request không hợp lệ.");
+        }
+        try {
+            return startExam(center, request, new StudioJobService.SourceFile(file.getBytes(), file.getOriginalFilename(), file.getContentType()));
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "Không đọc được file.");
+        }
+    }
+
     @PostMapping("/course/{outlineJobId}/generate")
     @ResponseStatus(HttpStatus.ACCEPTED)
     StudioCourseService.CourseJob generate(@PathVariable UUID outlineJobId, @Valid @RequestBody GenerateRequest request) {
         CenterAccess.Context center = access.require(CenterRole.TEACHER);
-        return courses.requestContent(center.centerId(), center.staffId(), outlineJobId, request.outline());
+        return courses.requestContent(center.centerId(), center.staffId(), outlineJobId, request.outline(), request.chapterExamQuestions());
     }
 
     /** "Nhờ AI điền theo mẫu" (C2): tạo job COURSE thẳng từ khung của mẫu; sau đó theo dõi và áp dụng như job tạo khoá. */
@@ -143,6 +192,15 @@ class StudioCourseController {
     StudioCourseService.Applied apply(@PathVariable UUID jobId) {
         CenterAccess.Context center = access.require(CenterRole.TEACHER);
         return courses.apply(center.centerId(), center.staffId(), jobId);
+    }
+
+    private StudioCourseService.CourseJob startExam(CenterAccess.Context center, ExamRequest r, StudioJobService.SourceFile file) {
+        ExamRulesRequest q = r.rules();
+        com.moovpark.moovapp.content.StudioDrafts.ExamRulesDraft rules = q == null ? null : new com.moovpark.moovapp.content.StudioDrafts.ExamRulesDraft(q.passScore(), q.maxAttempts(), q.waitHours(),
+                q.passMode(), q.passCount(), q.shuffleQuestions(), q.shuffleOptions(), q.showAnswers(), q.scoreCounts());
+        return courses.requestExam(center.centerId(), center.staffId(), new StudioCourseService.ExamCommand(r.courseId(), r.moduleId(), r.title(), r.learnerAge(), r.instructionLanguage(), r.contentLanguage(),
+                r.level(), r.topic(), r.objective(), r.instructions(), r.sourceText(), r.sourceUrl(), file, r.perAttempt(), r.bankFactor(), r.easyPercent(), r.mediumPercent(), r.hardPercent(),
+                r.activityTypes(), r.minutes(), rules));
     }
 
     private StudioCourseService.CourseJob startOutline(CenterAccess.Context center, OutlineRequest r, StudioJobService.SourceFile file) {

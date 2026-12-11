@@ -203,7 +203,7 @@ class AiTopupIT {
         ipn(VnPayTestSupport.success(order, 219_000)).andExpect(status().isOk()).andExpect(jsonPath("$.RspCode").value("00"));
 
         assertThat(jdbc.queryForObject("SELECT status FROM topup_orders WHERE id = ?", String.class, order)).isEqualTo("PAID");
-        assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(300);
+        assertThat(wallets.balance(anna.studentId())).isEqualTo(300);
         assertThat(jdbc.queryForMap("SELECT entry_type, delta, amount_vnd, idempotency_key FROM ai_credit_ledger")).containsEntry("entry_type", "PURCHASE").containsEntry("delta", 300)
                 .containsEntry("amount_vnd", 219_000L).containsEntry("idempotency_key", "ai-topup:" + order);
         // C1: Moov giữ 100%, trung tâm không có doanh thu AI.
@@ -218,7 +218,7 @@ class AiTopupIT {
         for (int i = 0; i < 3; i++) {
             ipn(VnPayTestSupport.success(order, 219_000)).andExpect(jsonPath("$.RspCode").value("02"));
         }
-        assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(300);
+        assertThat(wallets.balance(anna.studentId())).isEqualTo(300);
         assertThat(count("ai_credit_ledger")).isEqualTo(1);
         assertThat(count("center_ai_revenue_ledger")).isZero();
     }
@@ -245,7 +245,7 @@ class AiTopupIT {
         } finally {
             pool.shutdownNow();
         }
-        assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(300);
+        assertThat(wallets.balance(anna.studentId())).isEqualTo(300);
         assertThat(count("ai_credit_ledger")).isEqualTo(1);
         assertThat(count("center_ai_revenue_ledger")).isZero();
     }
@@ -257,7 +257,7 @@ class AiTopupIT {
         Map<String, String> forged = VnPayTestSupport.success(order, 219_000);
         forged.put("vnp_Amount", "100");
         ipn(forged).andExpect(jsonPath("$.RspCode").value("97"));
-        assertThat(wallets.balance(anna.studentId(), centerA)).isZero();
+        assertThat(wallets.balance(anna.studentId())).isZero();
         assertThat(count("ai_credit_ledger")).isZero();
         assertThat(count("center_ai_revenue_ledger")).isZero();
         assertThat(jdbc.queryForMap("SELECT status, failure_code FROM topup_orders WHERE id = ?", order)).containsEntry("status", "FAILED").containsEntry("failure_code", "AMOUNT");
@@ -268,9 +268,9 @@ class AiTopupIT {
         UUID order = orderId(buy(anna, annaPm, 100, UUID.randomUUID()).andExpect(status().isCreated()));
         ipn(VnPayTestSupport.signed(order, 7_900_000L, "24", "02")).andExpect(jsonPath("$.RspCode").value("00")); // khách huỷ
         assertThat(jdbc.queryForObject("SELECT status FROM topup_orders WHERE id = ?", String.class, order)).isEqualTo("CANCELLED");
-        assertThat(wallets.balance(anna.studentId(), centerA)).isZero();
+        assertThat(wallets.balance(anna.studentId())).isZero();
         ipn(VnPayTestSupport.success(order, 79_000)).andExpect(jsonPath("$.RspCode").value("00"));
-        assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(100);
+        assertThat(wallets.balance(anna.studentId())).isEqualTo(100);
     }
 
     @Test
@@ -280,7 +280,7 @@ class AiTopupIT {
         org.mockito.Mockito.doReturn(new PaymentGateway.Result(Kind.SUCCESS, VnPayTestSupport.ref(order), "1400002", 7_900_000L, "00")).when(gateway).query(
                 org.mockito.ArgumentMatchers.eq(VnPayTestSupport.ref(order)), org.mockito.ArgumentMatchers.any());
         assertThat(reconciler.runOnce()).isEqualTo(1);
-        assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(100);
+        assertThat(wallets.balance(anna.studentId())).isEqualTo(100);
         assertThat(jdbc.queryForMap("SELECT payload->>'source' AS source FROM audit_log WHERE action = 'ai.topup'")).containsEntry("source", "RECONCILE");
         assertThat(reconciler.runOnce()).isZero();
         assertThat(count("ai_credit_ledger")).isEqualTo(1);
@@ -293,14 +293,14 @@ class AiTopupIT {
         // Moov đổi giá gói sau khi đơn đã tạo: đơn cũ giữ giá đã báo.
         jdbc.update("UPDATE platform_settings SET value = '[{\"credits\": 50, \"vnd\": 99999}]' WHERE key = 'ai.packs'");
         ipn(VnPayTestSupport.success(order, 10_001)).andExpect(jsonPath("$.RspCode").value("00"));
-        assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(50);
+        assertThat(wallets.balance(anna.studentId())).isEqualTo(50);
         // Đơn tạo trước khi bỏ chia vẫn có center_share_percent cũ: chốt đơn KHÔNG chia (áp cho mọi đơn trả sau khi deploy).
         jdbc.update("UPDATE platform_settings SET value = '[{\"credits\": 50, \"vnd\": 10001}]' WHERE key = 'ai.packs'");
         UUID legacy = orderId(buy(anna, annaPm, 50, UUID.randomUUID()).andExpect(status().isCreated()));
         jdbc.update("UPDATE topup_orders SET center_share_percent = 20 WHERE id = ?", legacy);
         ipn(VnPayTestSupport.success(legacy, 10_001)).andExpect(jsonPath("$.RspCode").value("00"));
         assertThat(count("center_ai_revenue_ledger")).isZero();
-        assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(100);
+        assertThat(wallets.balance(anna.studentId())).isEqualTo(100);
     }
 
 
@@ -333,7 +333,7 @@ class AiTopupIT {
         doReturn(new PaymentGateway.Result(Kind.SUCCESS, order.toString().replace("-", ""), "CAP1", 899L, "COMPLETED")).when(paypal).capture(PAYPAL_ORDER);
         mvc.perform(get("/api/public/payments/paypal/return/" + order).param("token", PAYPAL_ORDER)).andExpect(status().isFound())
                 .andExpect(header().string("Location", "https://app.moovpark.com/payments/ai/" + order));
-        assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(300);
+        assertThat(wallets.balance(anna.studentId())).isEqualTo(300);
         assertThat(jdbc.queryForMap("SELECT currency, amount_minor, amount_vnd FROM ai_credit_ledger WHERE entry_type = 'PURCHASE'")).containsEntry("currency", "USD").containsEntry("amount_minor", 899L)
                 .containsEntry("amount_vnd", null);
         assertThat(jdbc.queryForObject("SELECT status FROM topup_orders WHERE id = ?", String.class, order)).isEqualTo("PAID");
@@ -341,7 +341,7 @@ class AiTopupIT {
         UUID wrong = orderId(buy(anna, annaPm, 100, UUID.randomUUID()).andExpect(status().isCreated()));
         doReturn(new PaymentGateway.Result(Kind.SUCCESS, wrong.toString().replace("-", ""), "CAP2", 1L, "COMPLETED")).when(paypal).capture(PAYPAL_ORDER);
         mvc.perform(get("/api/public/payments/paypal/return/" + wrong).param("token", PAYPAL_ORDER)).andExpect(status().isFound());
-        assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(300);
+        assertThat(wallets.balance(anna.studentId())).isEqualTo(300);
     }
 
     @Test
@@ -436,7 +436,7 @@ class AiTopupIT {
         UUID paid = UUID.fromString(second.at("/order/id").asText());
         ipn(VnPayTestSupport.success(paid, 219_000)).andExpect(jsonPath("$.RspCode").value("00"));
         assertThat(jdbc.queryForObject("SELECT paid_at IS NOT NULL FROM ai_pay_links", Boolean.class)).isTrue();
-        assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(300);
+        assertThat(wallets.balance(anna.studentId())).isEqualTo(300);
         checkout(token).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("LINK_USED"));
         assertThat(count("topup_orders")).isEqualTo(2);
         // Đơn còn lại của link vẫn là PENDING và trả muộn thì vẫn được cộng (tiền đã thu): đây là hành vi chung của mọi đơn.
@@ -485,7 +485,7 @@ class AiTopupIT {
         buy(anna, annaPm, 300, UUID.randomUUID()).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
         assertThat(count("ai_pay_links")).isZero();
         assertThat(count("topup_orders")).isZero();
-        assertThat(count("student_ai_wallets")).isZero();
+        assertThat(count("student_ai_balances")).isZero();
         // Hết hạn thì vẫn là học sinh của trung tâm (xem sổ, nạp tiếp): chỉ chưa từng vào mới bị từ chối.
         jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) SELECT ?, ?, id, now() - interval '10 days', now() - interval '1 day' FROM courses LIMIT 1", anna.studentId(), centerA);
         payLink(anna, 300).andExpect(status().isCreated());
@@ -606,7 +606,7 @@ class AiTopupIT {
         doReturn(new PaymentGateway.Result(Kind.SUCCESS, VnPayTestSupport.ref(aiOrder), "1400003", 21_900_000L, "00")).when(gateway).query(
                 org.mockito.ArgumentMatchers.eq(VnPayTestSupport.ref(aiOrder)), org.mockito.ArgumentMatchers.any());
         mvc.perform(post("/api/moov-admin/topups/" + aiOrder + "/reconcile").header("Origin", ORIGIN).cookie(admin.cookie())).andExpect(jsonPath("$.outcome").value("CONFIRMED"));
-        assertThat(wallets.balance(anna.studentId(), centerA)).isEqualTo(300);
+        assertThat(wallets.balance(anna.studentId())).isEqualTo(300);
     }
 
     @Test

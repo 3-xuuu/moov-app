@@ -5,6 +5,8 @@ import java.util.UUID;
 
 /**
  * API công khai của module {@code aicredit}: ví AI Credit của học sinh (B17). Credit AI là số nguyên, không phải tiền, và KHÁC credit của trung tâm.
+ * Ví là MỘT ví cho mỗi học sinh, dùng ở mọi trung tâm (V114, Nhóm 12); tham số {@code centerId} của các hàm ghi chỉ là "nơi phát sinh" (trung tâm nơi
+ * mua hay dùng AI), ghi vào sổ để phụ huynh biết, không phải khoá ví.
  * Mọi thay đổi số dư đi qua đây (AGENTS.md, mục "Ví AI Credit"): một câu UPDATE có điều kiện không âm kèm một dòng sổ có {@code balance_after} và khoá
  * chống lặp gắn với sự kiện gốc, cùng transaction của người gọi (bắt buộc có).
  */
@@ -26,14 +28,14 @@ public interface AiWallets {
      */
     Pack requirePack(int credits);
 
-    /** Số dư của em ở trung tâm này; 0 nếu chưa có ví. */
-    int balance(UUID studentId, UUID centerId);
+    /** Số dư Kim cương của em: MỘT ví dùng ở mọi trung tâm (V114); 0 nếu chưa có ví. */
+    int balance(UUID studentId);
 
     /**
-     * Khoá dòng ví (tạo nếu chưa có) tới hết transaction của người gọi: tạo đơn nạp AI khoá dòng ví của em, KHÔNG khoá dòng {@code centers} (khoá
+     * Khoá dòng ví của em (tạo nếu chưa có) tới hết transaction của người gọi: tạo đơn nạp AI khoá dòng ví của em, KHÔNG khoá dòng {@code centers} (khoá
      * {@code centers} sẽ bắt mọi học sinh của trung tâm xếp hàng).
      */
-    void lock(UUID studentId, UUID centerId);
+    void lock(UUID studentId);
 
     /**
      * Cộng AI credit cho một đơn nạp đã thanh toán (dòng sổ {@code PURCHASE}, khoá {@code ai-topup:<orderId>}); {@code amountVnd} là số tiền đã thu.

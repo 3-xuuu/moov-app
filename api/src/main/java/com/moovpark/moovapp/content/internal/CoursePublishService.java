@@ -180,6 +180,33 @@ class CoursePublishService {
         }
     }
 
+    /** Số câu đúng nhiều nhất một lần thi có thể có (PASSAGE tối đa 15 câu con; WRITING, CONTENT, FLASHCARD không chấm), có tính luật bốc. */
+    static int upperBoundOfCorrect(List<CourseTreeService.ActivityNode> activities, ExamConfigService.ExamDrawConfig draw) {
+        java.util.function.ToIntFunction<CourseTreeService.ActivityNode> weight = a -> "PASSAGE".equals(a.type()) ? 15 : java.util.Set.of("WRITING", "CONTENT", "FLASHCARD").contains(a.type()) ? 0 : 1;
+        if (draw != null && draw.all() != null) {
+            return activities.stream().map(weight::applyAsInt).sorted(java.util.Comparator.reverseOrder()).limit(draw.all()).mapToInt(Integer::intValue).sum();
+        }
+        if (draw == null || draw.rules().isEmpty()) {
+            return activities.stream().mapToInt(weight).sum();
+        }
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        draw.rules().forEach(rule -> counts.put(rule.tag(), rule.count()));
+        int total = 0;
+        Map<String, List<Integer>> pools = new LinkedHashMap<>();
+        for (CourseTreeService.ActivityNode activity : activities) {
+            String tag = draw.tags().get(activity.id());
+            if (tag == null || !counts.containsKey(tag)) {
+                total += weight.applyAsInt(activity);
+            } else {
+                pools.computeIfAbsent(tag, k -> new java.util.ArrayList<>()).add(weight.applyAsInt(activity));
+            }
+        }
+        for (Map.Entry<String, List<Integer>> pool : pools.entrySet()) {
+            total += pool.getValue().stream().sorted(java.util.Comparator.reverseOrder()).limit(counts.get(pool.getKey())).mapToInt(Integer::intValue).sum();
+        }
+        return total;
+    }
+
     /**
      * Đề có giờ theo phần: mọi bài tập phải thuộc một phần, và các phần phải khớp đúng với tên phần có giờ (thiếu thì có phần không có đồng hồ, thừa thì có giờ của phần
      * không tồn tại). Bảng quy đổi chỉ cho phần có trong đề. Kiểm lúc xuất bản vì bản xuất bản sai thì không sửa được (course_versions bất biến).
@@ -216,7 +243,25 @@ class CoursePublishService {
                         throw mismatch(lesson.title(), "các phần có giờ phải khớp đúng, theo đúng thứ tự, với các phần của bài tập (" + String.join(", ", sections) + ")");
                     }
                 }
-                if (config.draw() != null) {
+                if (config.rules() != null && "CORRECT_COUNT".equals(config.rules().passMode())) {
+                    // Chặn trần trên: đạt theo số câu mà đề không thể có đủ số câu đúng thì không ai đạt. PASSAGE tính tối đa 15 câu con (trần của loại bài); WRITING, CONTENT, FLASHCARD không chấm.
+                    // Bốc đề làm giảm trần: mỗi lần thi chỉ có các câu được bốc (bốc cả đề: n câu nhiều điểm nhất; bốc theo nhóm: câu không thẻ cộng n câu nhiều nhất của từng nhóm).
+                    int upper = upperBoundOfCorrect(lesson.activities(), config.draw());
+                    if (config.rules().passCount() > upper) {
+                        throw mismatch(lesson.title(), "đạt khi đúng " + config.rules().passCount() + " câu nhưng đề chỉ có tối đa " + upper + " câu chấm được");
+                    }
+                }
+                if (config.draw() != null && config.draw().all() != null) {
+                    if (!config.sections().isEmpty()) {
+                        throw mismatch(lesson.title(), "bốc ngẫu nhiên cả đề không dùng được với đề có giờ theo phần (một lần bốc có thể rút hết câu của một phần có đồng hồ)");
+                    }
+                    if (lesson.activities().stream().anyMatch(a -> com.moovpark.moovapp.content.PublishedCourses.PROJECT_TYPES.contains(a.type()))) {
+                        throw mismatch(lesson.title(), "đề có bài dự án không bốc ngẫu nhiên cả đề được (phần thực hành sẽ bị bốc mất)");
+                    }
+                    if (config.draw().all() > lesson.activities().size()) {
+                        throw mismatch(lesson.title(), "bốc " + config.draw().all() + " câu nhưng đề chỉ có " + lesson.activities().size() + " câu");
+                    }
+                } else if (config.draw() != null) {
                     java.util.Set<UUID> present = lesson.activities().stream().map(CourseTreeService.ActivityNode::id).collect(java.util.stream.Collectors.toSet());
                     Map<String, Long> pool = config.draw().tags().entrySet().stream().filter(e -> present.contains(e.getKey()))
                             .collect(java.util.stream.Collectors.groupingBy(Map.Entry::getValue, java.util.stream.Collectors.counting()));
@@ -337,7 +382,13 @@ class CoursePublishService {
                             tags.put(id, tag);
                         }
                     });
-                    l.put("examDraw", Map.of("tags", tags, "rules", config.draw().rules()));
+                    Map<String, Object> draw = new LinkedHashMap<>();
+                    draw.put("tags", tags);
+                    draw.put("rules", config.draw().rules());
+                    if (config.draw().all() != null) {
+                        draw.put("all", config.draw().all());
+                    }
+                    l.put("examDraw", draw);
                 }
             }
             List<Map<String, Object>> lessonActivities = activities.getOrDefault(lesson.id(), List.of());

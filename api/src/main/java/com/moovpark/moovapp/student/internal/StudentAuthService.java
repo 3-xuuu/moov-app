@@ -13,7 +13,12 @@ import java.util.UUID;
 class StudentAuthService {
 
     /** @param deviceId rỗng nếu tài khoản đã đủ máy: học sinh phải xoá một máy rồi đăng ký lại */
-    record Login(StudentAccounts.Account account, String accessToken, String refreshToken, UUID deviceUid, Optional<UUID> deviceId) {
+    record Login(StudentAccounts.Account account, String accessToken, String refreshToken, UUID deviceUid, Optional<UUID> deviceId, String familyToken, java.util.List<FamilyService.Child> profiles) {
+
+        /** Gia đình nhiều con: chưa có phiên học (account và token rỗng), người dùng chọn hồ sơ ở {@link FamilyService#select}. */
+        boolean needsPick() {
+            return profiles != null;
+        }
     }
 
     record Refreshed(String accessToken, String refreshToken) {
@@ -25,9 +30,11 @@ class StudentAuthService {
     private final StudentJwt jwt;
     private final DeviceService devices;
     private final TransactionTemplate tx;
+    private final FamilyService families;
 
     StudentAuthService(OtpService otp, StudentAccounts accounts, StudentSessions sessions, StudentJwt jwt, DeviceService devices,
-                       TransactionTemplate tx) {
+                       TransactionTemplate tx, FamilyService families) {
+        this.families = families;
         this.otp = otp;
         this.accounts = accounts;
         this.sessions = sessions;
@@ -47,8 +54,16 @@ class StudentAuthService {
             if (account.disabled()) {
                 throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_DISABLED", "Tài khoản đã bị khoá, hãy liên hệ trung tâm.");
             }
-            Optional<UUID> deviceId = devices.register(account.id(), uid, userAgent);
-            return new Login(account, jwt.issueAccessToken(account.id()), sessions.issueNewFamily(account.id()), uid, deviceId);
+            // Gia đình (Nhóm 12): mỗi lần OTP đúng mở một phiên gia đình để chọn và đổi hồ sơ con. Một con thì vào thẳng như trước; nhiều con thì trả danh sách để chọn.
+            UUID familyId = families.ensureFamily(account.id());
+            String familyToken = families.startSession(familyId);
+            java.util.List<FamilyService.Child> children = families.childrenOf(account.id());
+            if (children.size() > 1) {
+                return new Login(null, null, null, uid, Optional.empty(), familyToken, children);
+            }
+            StudentAccounts.Account only = children.isEmpty() || children.get(0).id().equals(account.id()) ? account : accounts.require(children.get(0).id());
+            Optional<UUID> deviceId = devices.register(only.id(), uid, userAgent);
+            return new Login(only, jwt.issueAccessToken(only.id()), sessions.issueNewFamily(only.id()), uid, deviceId, familyToken, null);
         });
     }
 

@@ -70,6 +70,18 @@ class StudioCourseService {
         }
     }
 
+    /**
+     * Yêu cầu AI tạo trọn một đề thi (Nhóm 12, lát X): ngân hàng câu gấp {@code bankFactor} lần số câu mỗi lần thi, chia theo độ khó, kèm luật thi và luật bốc. Chỉ loại bài chấm tự động.
+     *
+     * @param perAttempt số câu mỗi lần thi (1 đến 100); @param bankFactor 1 đến 3 (mặc định 2): ngân hàng có {@code perAttempt * bankFactor} câu
+     * @param easyPercent, mediumPercent, hardPercent tỉ lệ độ khó (cộng lại 100); null cả ba là 30, 50, 20
+     * @param rules null là đề không có luật (thi lại thoải mái); @param minutes giờ làm bài (1 đến 300)
+     */
+    record ExamCommand(UUID courseId, UUID moduleId, String title, Integer learnerAge, String instructionLanguage, String contentLanguage, String level, String topic, String objective, String instructions,
+                       String sourceText, String sourceUrl, StudioJobService.SourceFile file, int perAttempt, Integer bankFactor, Integer easyPercent, Integer mediumPercent, Integer hardPercent,
+                       List<String> activityTypes, int minutes, StudioDrafts.ExamRulesDraft rules) {
+    }
+
     /** Một bài tập của job cả khoá, KHÔNG kèm nội dung (xem ở khoá đã tạo): {@code module}, {@code lesson} là số thứ tự (từ 0) trong {@code structure}. */
     record Item(int index, int module, int lesson, String type, String title, String status, String errorCode) {
     }
@@ -82,16 +94,21 @@ class StudioCourseService {
      * @param courseId khoá nháp đã tạo bằng {@link #apply}, null nếu chưa; @param sourceCourseId chỉ job dịch; @param targetLanguage chỉ job dịch
      * @param titles, titlesDone chỉ job dịch: số ô tên (tên khoá, mô tả, chương, bài học) cần dịch và số ô AI đã dịch
      * @param errorCode chỉ khi FAILED
+     * @param lessonId chỉ job EXAM đã áp dụng: bài học đề vừa tạo (cùng {@code courseId} là khoá đích)
      */
     record CourseJob(UUID id, String kind, String status, JsonNode outline, JsonNode structure, int total, int done, int failed, List<Item> items, UUID sourceCourseId, String targetLanguage,
-                     int titles, int titlesDone, UUID courseId, String errorCode, Instant createdAt, Instant finishedAt) {
+                     int titles, int titlesDone, UUID courseId, String errorCode, Instant createdAt, Instant finishedAt, UUID lessonId) {
     }
 
     /**
      * @param activities số bài tập đã tạo; @param skipped bài không tạo được: COURSE bỏ hẳn, TRANSLATE giữ bản gốc chưa dịch
      * @param titles chỉ TRANSLATE: số ô tên đã ghi (chỉ ô còn trống lúc áp dụng)
      */
-    record Applied(UUID courseId, int activities, int skipped, int titles) {
+    record Applied(UUID courseId, int activities, int skipped, int titles, UUID lessonId) {
+
+        Applied(UUID courseId, int activities, int skipped, int titles) {
+            this(courseId, activities, skipped, titles, null);
+        }
     }
 
     private final JdbcClient jdbc;
@@ -174,7 +191,7 @@ class StudioCourseService {
      * @throws ApiException 404 {@code JOB_NOT_FOUND}; 409 {@code JOB_NOT_READY} (dàn bài chưa xong), {@code OUTLINE_USED}, {@code STUDIO_JOB_IN_PROGRESS}; 400 {@code OUTLINE_INVALID},
      *                      {@code OUTLINE_TOO_LARGE}, {@code ACTIVITY_TYPE_NOT_SUPPORTED}; 429 {@code RATE_LIMITED}; 503 {@code AI_OFF}
      */
-    CourseJob requestContent(UUID centerId, UUID staffId, UUID outlineJobId, JsonNode edited) {
+    CourseJob requestContent(UUID centerId, UUID staffId, UUID outlineJobId, JsonNode edited, Integer chapterExamQuestions) {
         requireAi();
         record Row(String status, String params, String source) {
         }
@@ -201,7 +218,24 @@ class StudioCourseService {
         }
         limiter.check(RateLimiter.key("ai-studio-course:center", centerId.toString()), settings.getInt("ai.studio_course_jobs_per_day"), DAY);
 
-        Plan plan = plan(outline);
+        String courseSubject = p.path("courseSubject").asText(CourseSubjects.GENERAL);
+        ChapterExam chapter = null;
+        if (chapterExamQuestions != null) {
+            if (chapterExamQuestions < 1 || chapterExamQuestions > 20) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Bài kiểm tra cuối chương có từ 1 đến 20 câu.");
+            }
+            int maxLessons = settings.getInt("content.max_lessons_per_module");
+            for (JsonNode module : outline.path("modules")) {
+                if (module.path("lessons").size() + 1 > maxLessons) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "LESSON_LIMIT", "Chương \"" + module.path("title").asText() + "\" đã đủ " + maxLessons + " bài học nên không thêm được bài kiểm tra cuối chương.");
+                }
+            }
+            chapter = new ChapterExam(chapterExamQuestions, chapterExamTypes(allowed, courseSubject), Math.min(300, Math.max(5, chapterExamQuestions * 2)), "vi".equals(p.path("contentLanguage").asText()));
+        }
+        Plan plan = plan(outline, chapter);
+        if (plan.total() > settings.getInt("ai.studio_course_max_activities")) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "OUTLINE_TOO_LARGE", "Cả khoá có " + plan.total() + " bài tập kể cả bài kiểm tra cuối chương, vượt trần " + settings.getInt("ai.studio_course_max_activities") + " mỗi lượt.");
+        }
         ArrayNode items = plan.items();
         ArrayNode lessons = plan.lessons();
         ObjectNode params = json.createObjectNode();
@@ -210,6 +244,14 @@ class StudioCourseService {
         }
         params.set("outline", outline);
         params.set("lessons", lessons);
+        if (chapter != null) {
+            ObjectNode info = params.putObject("chapterExam");
+            info.put("questions", chapter.questions()).put("minutes", chapter.minutes());
+            ArrayNode titles = info.putArray("titles");
+            for (JsonNode m : outline.path("modules")) {
+                titles.add(chapterExamTitle(m.path("title").asText(), chapter.vi()));
+            }
+        }
         int total = plan.total();
         UUID id;
         try {
@@ -233,15 +275,32 @@ class StudioCourseService {
     private record Plan(ArrayNode items, ArrayNode lessons, int total) {
     }
 
-    private Plan plan(ObjectNode outline) {
+    /** Bài kiểm tra cuối chương của khoá AI tạo: {@code types} là loại câu chấm tự động được; {@code vi} chọn ngôn ngữ của tên bài. */
+    private record ChapterExam(int questions, List<String> types, int minutes, boolean vi) {
+    }
+
+    private static String chapterExamTitle(String module, boolean vi) {
+        String title = (vi ? "Kiểm tra cuối chương: " : "Chapter check: ") + module;
+        return title.length() > 200 ? title.substring(0, 200) : title;
+    }
+
+    /** Loại câu của bài kiểm tra cuối chương: dạng dàn bài đã chọn mà đề thi chấm tự động được; không còn dạng nào thì dùng mọi dạng của môn. */
+    private List<String> chapterExamTypes(Set<String> outlineTypes, String subject) {
+        List<String> picked = examTypes(null, subject).stream().filter(outlineTypes::contains).toList();
+        return picked.isEmpty() ? examTypes(null, subject) : picked;
+    }
+
+    private Plan plan(ObjectNode outline, ChapterExam chapter) {
         ArrayNode items = json.createArrayNode();
         ArrayNode lessons = json.createArrayNode();
         int index = 0;
         int lessonIndex = 0;
         for (int m = 0; m < outline.path("modules").size(); m++) {
             int slot = 0;
+            List<String> titles = new ArrayList<>();
             for (JsonNode lesson : outline.path("modules").get(m).path("lessons")) {
-                lessons.addObject().set("objective", lesson.path("objective"));
+                titles.add(lesson.path("title").asText());
+                lessons.addObject().put("module", m).set("objective", lesson.path("objective"));
                 for (JsonNode entry : lesson.path("plan")) {
                     // lesson: số thứ tự bài học trong CẢ dàn bài (worker chia nguồn theo nó); slot: số thứ tự trong chương (giao diện nhóm theo nó).
                     items.addObject().put("index", index++).put("module", m).put("lesson", lessonIndex).put("slot", slot).put("type", entry.path("type").asText())
@@ -249,6 +308,17 @@ class StudioCourseService {
                 }
                 lessonIndex++;
                 slot++;
+            }
+            if (chapter != null) {
+                // Bài kiểm tra cuối chương: câu hỏi ôn cả chương (tên các bài học là chủ đề), loại câu xoay vòng.
+                String moduleTitle = outline.path("modules").get(m).path("title").asText();
+                String review = "Review of the whole chapter \"" + moduleTitle + "\": " + String.join("; ", titles);
+                lessons.addObject().put("module", m).put("exam", true).put("objective", review.length() > 1000 ? review.substring(0, 1000) : review);
+                for (int q = 0; q < chapter.questions(); q++) {
+                    items.addObject().put("index", index++).put("module", m).put("lesson", lessonIndex).put("slot", slot).put("type", chapter.types().get(q % chapter.types().size()))
+                            .put("topic", review.length() > 300 ? review.substring(0, 300) : review).put("status", "PENDING");
+                }
+                lessonIndex++;
             }
         }
         return new Plan(items, lessons, index);
@@ -312,7 +382,7 @@ class StudioCourseService {
         }
         limiter.check(RateLimiter.key("ai-studio-course:center", centerId.toString()), settings.getInt("ai.studio_course_jobs_per_day"), DAY);
 
-        Plan plan = plan(outline);
+        Plan plan = plan(outline, null);
         ObjectNode params = json.createObjectNode();
         String level = template.levels().isEmpty() ? null : template.levels().get(0);
         params.put("courseSubject", template.subject());
@@ -340,6 +410,157 @@ class StudioCourseService {
             throw StudioJobService.inProgress();
         }
         return get(centerId, id);
+    }
+
+    /**
+     * Yêu cầu AI tạo trọn một đề thi vào một chương của khoá nháp (Nhóm 12, lát X). Job nền EXAM sinh ngân hàng câu (mỗi câu một lần gọi AI, kèm độ khó), xong thì {@link #apply} dựng bài học đề kèm luật
+     * thi và luật bốc. Chi phí do Moov trả nên tính chung hạn mức {@code ai.studio_course_jobs_per_day} và {@code ai.studio_course_max_activities} với tạo cả khoá.
+     *
+     * @throws ApiException 503 {@code AI_OFF}; 404 {@code COURSE_NOT_FOUND}, {@code MODULE_NOT_FOUND}; 400 {@code INVALID_REQUEST}, {@code EXAM_TOO_LARGE}, {@code ACTIVITY_TYPE_NOT_SUPPORTED},
+     *                      {@code EXAM_CONFIG_INVALID}, các lỗi nguồn như sinh bài; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code RATE_LIMITED}
+     */
+    CourseJob requestExam(UUID centerId, UUID staffId, ExamCommand c) {
+        requireAi();
+        StudioDrafts.SourceCourse course = drafts.course(centerId, c.courseId()).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học."));
+        int room = drafts.examRoom(centerId, c.courseId(), c.moduleId());
+        String title = StudioJobService.trimToNull(c.title(), 200);
+        if (title == null || c.perAttempt() < 1 || c.perAttempt() > 100 || c.minutes() < 1 || c.minutes() > 300) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Cần tên đề, số câu mỗi lần thi từ 1 đến 100 và giờ làm bài từ 1 đến 300 phút.");
+        }
+        int factor = c.bankFactor() == null ? 2 : c.bankFactor();
+        if (factor < 1 || factor > 3) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Ngân hàng câu gấp từ 1 đến 3 lần số câu mỗi lần thi.");
+        }
+        int total = c.perAttempt() * factor;
+        // Trần của lượt AI VÀ chỗ còn lại của một bài học trong khoá: ngân hàng quá lớn thì apply sẽ bị từ chối sau khi đã tốn tiền AI.
+        int max = Math.min(settings.getInt("ai.studio_course_max_activities"), room);
+        if (total > max) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "EXAM_TOO_LARGE", "Một đề tối đa " + max + " câu (ngân hàng đang yêu cầu " + total + " câu): giảm số câu mỗi lần thi hay hệ số.");
+        }
+        int[] mix = mix(c.easyPercent(), c.mediumPercent(), c.hardPercent());
+        List<String> types = examTypes(c.activityTypes(), course.subject());
+        if (StudioJobService.isBlank(c.topic()) && StudioJobService.isBlank(c.instructions()) && StudioJobService.isBlank(c.sourceText()) && StudioJobService.isBlank(c.sourceUrl()) && c.file() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Cần chủ đề, hướng dẫn hoặc nguồn (chữ, link, file).");
+        }
+        if (c.rules() != null) {
+            drafts.validateExamRules(c.rules());
+            if ("CORRECT_COUNT".equals(c.rules().passMode()) && c.rules().passCount() != null && c.rules().passCount() > c.perAttempt()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "EXAM_CONFIG_INVALID", "Số câu đúng để đạt (" + c.rules().passCount() + ") lớn hơn số câu mỗi lần thi (" + c.perAttempt() + ").");
+            }
+        }
+        if (jobs.active(centerId)) {
+            throw StudioJobService.inProgress();
+        }
+        limiter.check(RateLimiter.key("ai-studio-course:center", centerId.toString()), settings.getInt("ai.studio_course_jobs_per_day"), DAY);
+        String source = jobs.joinSources(c.file(), c.sourceUrl(), c.sourceText(), settings.getInt("ai.studio_source_max_chars"));
+
+        ObjectNode params = json.createObjectNode();
+        params.put("courseSubject", course.subject());
+        params.put("subject", CourseSubjects.aiLabel(course.subject()));
+        String level = StudioJobService.trimToNull(c.level(), 20);
+        params.put("level", level != null ? level : course.levels().isEmpty() ? null : course.levels().get(0));
+        if (c.learnerAge() != null) {
+            params.put("learnerAge", c.learnerAge());
+        }
+        String content = "en".equals(c.contentLanguage()) || "vi".equals(c.contentLanguage()) ? c.contentLanguage() : course.teachingLanguage();
+        params.put("contentLanguage", content);
+        params.put("instructionLanguage", StudioJobService.isBlank(c.instructionLanguage()) ? content : c.instructionLanguage());
+        params.put("topic", StudioJobService.trimToNull(c.topic(), 300));
+        params.put("objective", StudioJobService.trimToNull(c.objective(), 1000));
+        params.put("instructions", StudioJobService.trimToNull(c.instructions(), 1000));
+        ObjectNode exam = params.putObject("exam");
+        exam.put("moduleId", c.moduleId().toString()).put("title", title).put("minutes", c.minutes()).put("perAttempt", c.perAttempt()).put("bankFactor", factor);
+        // Số câu mỗi độ khó trong ngân hàng và trong một lần bốc (cùng tỉ lệ; phần dư dồn vào nhóm vừa).
+        ObjectNode draw = exam.putObject("draw");
+        ObjectNode bank = exam.putObject("bank");
+        int[] bankCounts = split(total, mix);
+        int[] drawCounts = split(c.perAttempt(), mix);
+        for (int i = 0; i < DIFFICULTIES.size(); i++) {
+            bank.put(DIFFICULTIES.get(i), bankCounts[i]);
+            draw.put(DIFFICULTIES.get(i), drawCounts[i]);
+        }
+        if (c.rules() != null) {
+            exam.set("rules", json.valueToTree(c.rules()));
+        }
+        ArrayNode items = json.createArrayNode();
+        List<String> order = interleave(bankCounts);
+        // Loại câu xoay vòng RIÊNG trong từng độ khó: xoay theo vị trí chung thì hai thứ có thể gắn chặt vào nhau (mỗi nhóm khó chỉ còn một loại câu).
+        int[] perDifficulty = new int[DIFFICULTIES.size()];
+        for (int i = 0; i < order.size(); i++) {
+            int d = DIFFICULTIES.indexOf(order.get(i));
+            items.addObject().put("index", i).put("module", 0).put("lesson", 0).put("type", types.get(perDifficulty[d]++ % types.size())).put("difficulty", order.get(i)).put("status", "PENDING");
+        }
+        UUID id;
+        try {
+            id = tx.execute(status -> insertRow(centerId, staffId, "EXAM", c.courseId(), params, source, json.createObjectNode().set("items", items), "ai.studio_exam",
+                    Map.of("courseId", c.courseId().toString(), "questions", total, "perAttempt", c.perAttempt(), "sourceChars", source == null ? 0 : source.length())));
+        } catch (DuplicateKeyException e) {
+            throw StudioJobService.inProgress();
+        }
+        return get(centerId, id);
+    }
+
+    static final List<String> DIFFICULTIES = List.of("easy", "medium", "hard");
+
+    /** Tỉ lệ độ khó dễ, vừa, khó (cộng lại 100). Cả ba null là 30, 50, 20; chỉ điền một phần hay cộng khác 100 là 400. */
+    static int[] mix(Integer easy, Integer medium, Integer hard) {
+        if (easy == null && medium == null && hard == null) {
+            return new int[]{30, 50, 20};
+        }
+        if (easy == null || medium == null || hard == null || easy < 0 || medium < 0 || hard < 0 || easy + medium + hard != 100) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Tỉ lệ dễ, vừa, khó phải đủ cả ba và cộng lại bằng 100.");
+        }
+        return new int[]{easy, medium, hard};
+    }
+
+    /** Chia {@code total} câu theo tỉ lệ: nhóm dễ và khó làm tròn, nhóm vừa nhận phần dư (không âm). */
+    static int[] split(int total, int[] mix) {
+        int easy = (int) Math.round(total * mix[0] / 100.0);
+        int hard = (int) Math.round(total * mix[2] / 100.0);
+        if (easy + hard > total) {
+            hard = total - easy;
+        }
+        return new int[]{easy, total - easy - hard, hard};
+    }
+
+    /** Xếp độ khó xen kẽ theo tỉ lệ (nhóm còn thiếu nhiều nhất đi trước): job làm hỏng giữa chừng vẫn giữ gần đúng tỉ lệ độ khó. */
+    static List<String> interleave(int[] counts) {
+        int total = counts[0] + counts[1] + counts[2];
+        int[] left = counts.clone();
+        List<String> order = new ArrayList<>(total);
+        for (int i = 0; i < total; i++) {
+            int best = -1;
+            double bestDeficit = -1;
+            for (int d = 0; d < 3; d++) {
+                if (left[d] == 0) {
+                    continue;
+                }
+                double deficit = (double) left[d] / (total - i);
+                if (deficit > bestDeficit) {
+                    bestDeficit = deficit;
+                    best = d;
+                }
+            }
+            left[best]--;
+            order.add(DIFFICULTIES.get(best));
+        }
+        return order;
+    }
+
+    /** Dạng bài cho đề: AI sinh được cho đề thi VÀ chấm tự động được (không WRITING, CONTENT, FLASHCARD) VÀ thuộc môn; bỏ trống là mọi dạng như vậy. */
+    private List<String> examTypes(List<String> requested, String subject) {
+        Set<String> allowed = new TreeSet<>();
+        StudioJobService.TYPES.stream().filter(t -> StudioJobService.allowedFor(t, "EXAM") && !Set.of("WRITING", "CONTENT", "FLASHCARD").contains(t) && CourseSubjects.typesFor(subject).contains(t)).forEach(allowed::add);
+        List<String> types = requested == null || requested.isEmpty() ? new ArrayList<>(allowed) : new ArrayList<>(new TreeSet<>(requested));
+        if (types.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_TYPE_NOT_SUPPORTED", "AI chưa sinh được loại câu nào cho đề thi của môn này.");
+        }
+        for (String type : types) {
+            if (!allowed.contains(type)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_TYPE_NOT_SUPPORTED", "AI chưa sinh loại " + type + " cho đề thi. Hiện có: " + String.join(", ", allowed) + ".");
+            }
+        }
+        return types;
     }
 
     /**
@@ -430,7 +651,7 @@ class StudioCourseService {
     CourseJob get(UUID centerId, UUID jobId) {
         return jdbc.sql("""
                         SELECT id, kind, status, course_id, params::text AS params, result::text AS result, error_code, created_at, finished_at
-                          FROM ai_studio_jobs WHERE id = :id AND center_id = :center AND kind IN ('OUTLINE', 'COURSE', 'TRANSLATE')""")
+                          FROM ai_studio_jobs WHERE id = :id AND center_id = :center AND kind IN ('OUTLINE', 'COURSE', 'TRANSLATE', 'EXAM')""")
                 .param("id", jobId).param("center", centerId).query(this::map).optional().orElseThrow(StudioCourseService::notFound);
     }
 
@@ -456,13 +677,29 @@ class StudioCourseService {
             items.add(new Item(item.path("index").asInt(), item.path("module").asInt(), item.path(item.has("slot") ? "slot" : "lesson").asInt(), item.path("type").asText(), title, status,
                     over && "FAILED".equals(status) ? item.path("errorCode").asText("FAILED") : null));
         }
-        JsonNode structure = "COURSE".equals(kind) ? params.path("outline") : "TRANSLATE".equals(kind) ? params.path("tree") : null;
+        JsonNode structure = "COURSE".equals(kind) ? withChapterExams(params) : "TRANSLATE".equals(kind) ? params.path("tree") : null;
         JsonNode outline = "OUTLINE".equals(kind) && result.has("outline") ? result.path("outline") : null;
         String applied = result.path("applied").asText(null);
         return new CourseJob(rs.getObject("id", UUID.class), kind, rs.getString("status"), outline, structure, items.size(), done, over ? failed : 0, items,
                 "TRANSLATE".equals(kind) ? rs.getObject("course_id", UUID.class) : null, "TRANSLATE".equals(kind) ? params.path("targetLanguage").asText() : null,
                 params.path("titles").size(), result.path("titles").size(),
-                applied == null ? null : UUID.fromString(applied), rs.getString("error_code"), rs.getTimestamp("created_at").toInstant(), over ? finished.toInstant() : null);
+                applied == null ? null : UUID.fromString(applied), rs.getString("error_code"), rs.getTimestamp("created_at").toInstant(), over ? finished.toInstant() : null,
+                result.hasNonNull("appliedLesson") ? UUID.fromString(result.path("appliedLesson").asText()) : null);
+    }
+
+    /** Cấu trúc để nhóm các bài theo chương và bài học: dàn bài kèm bài kiểm tra cuối chương (nếu có) ở cuối mỗi chương, khớp số thứ tự ô {@code slot} của các câu. */
+    private JsonNode withChapterExams(JsonNode params) {
+        JsonNode outline = params.path("outline");
+        JsonNode chapter = params.path("chapterExam");
+        if (!chapter.isObject() || !outline.isObject()) {
+            return outline;
+        }
+        ObjectNode copy = ((ObjectNode) outline).deepCopy();
+        int m = 0;
+        for (JsonNode module : copy.path("modules")) {
+            ((ArrayNode) module.path("lessons")).addObject().put("title", chapter.path("titles").path(m++).asText());
+        }
+        return copy;
     }
 
     // ── Tạo khoá ──────────────────────────────────────────────────────────────
@@ -476,7 +713,7 @@ class StudioCourseService {
         Applied result = tx.execute(status -> {
             record Row(String kind, String status, String params, String result) {
             }
-            Row row = jdbc.sql("SELECT kind, status, params::text AS params, result::text AS result FROM ai_studio_jobs WHERE id = :id AND center_id = :center AND kind IN ('COURSE', 'TRANSLATE') FOR UPDATE")
+            Row row = jdbc.sql("SELECT kind, status, params::text AS params, result::text AS result FROM ai_studio_jobs WHERE id = :id AND center_id = :center AND kind IN ('COURSE', 'TRANSLATE', 'EXAM') FOR UPDATE")
                     .param("id", jobId).param("center", centerId).query((rs, i) -> new Row(rs.getString("kind"), rs.getString("status"), rs.getString("params"), rs.getString("result"))).optional()
                     .orElseThrow(StudioCourseService::notFound);
             if (!"DONE".equals(row.status())) {
@@ -485,10 +722,20 @@ class StudioCourseService {
             JsonNode p = read(row.params());
             ObjectNode r = (ObjectNode) read(row.result());
             if (r.hasNonNull("applied")) {
-                return new Applied(UUID.fromString(r.path("applied").asText()), r.path("appliedActivities").asInt(), r.path("appliedSkipped").asInt(), r.path("appliedTitles").asInt());
+                return new Applied(UUID.fromString(r.path("applied").asText()), r.path("appliedActivities").asInt(), r.path("appliedSkipped").asInt(), r.path("appliedTitles").asInt(),
+                        r.hasNonNull("appliedLesson") ? UUID.fromString(r.path("appliedLesson").asText()) : null);
             }
             int[] counts = new int[3];
             UUID courseId;
+            if ("EXAM".equals(row.kind())) {
+                UUID target = jdbc.sql("SELECT course_id FROM ai_studio_jobs WHERE id = :id").param("id", jobId).query(UUID.class).single();
+                StudioDrafts.ExamCreated created = drafts.addExamLesson(centerId, target, UUID.fromString(p.path("exam").path("moduleId").asText()), examDraft(p, r, counts));
+                r.put("applied", target.toString()).put("appliedActivities", counts[0]).put("appliedSkipped", counts[1]).put("appliedTitles", 0).put("appliedLesson", created.lessonId().toString());
+                jdbc.sql("UPDATE ai_studio_jobs SET result = CAST(:result AS jsonb) WHERE id = :id").param("result", r.toString()).param("id", jobId).update();
+                audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "ai.studio_exam_apply", "ai_studio_job", jobId.toString(),
+                        Map.of("courseId", target.toString(), "lessonId", created.lessonId().toString(), "activities", counts[0], "skipped", counts[1]));
+                return new Applied(target, counts[0], counts[1], 0, created.lessonId());
+            }
             if ("TRANSLATE".equals(row.kind())) {
                 // Dịch là THÊM ngôn ngữ vào chính khoá (V83), không tạo khoá mới: ghi bản dịch vào khoá nguồn.
                 courseId = applyTranslation(centerId, staffId, jobId, p, r, counts);
@@ -504,6 +751,90 @@ class StudioCourseService {
         return result;
     }
 
+    /**
+     * Đề dựng từ ngân hàng câu AI đã sinh xong: mỗi câu mang thẻ độ khó ({@code easy}, {@code medium}, {@code hard}); luật bốc lấy tối đa số câu đã định mỗi nhóm nhưng không quá số câu SINH ĐƯỢC
+     * của nhóm (câu lỗi hay trùng bị bỏ), nhóm không có câu nào thì không có luật. Ngân hàng không lớn hơn số câu mỗi lần thi thì khỏi bốc (mỗi lần thi dùng mọi câu).
+     */
+    private StudioDrafts.ExamDraft examDraft(JsonNode p, JsonNode result, int[] counts) {
+        JsonNode exam = p.path("exam");
+        List<StudioDrafts.ExamQuestion> questions = new ArrayList<>();
+        Map<String, Integer> available = new LinkedHashMap<>();
+        for (JsonNode item : result.path("items")) {
+            if ("DONE".equals(item.path("status").asText())) {
+                String tag = item.path("difficulty").asText();
+                questions.add(new StudioDrafts.ExamQuestion(activity(item.path("activity"), false), tag));
+                available.merge(tag, 1, Integer::sum);
+                counts[0]++;
+            } else {
+                counts[1]++;
+            }
+        }
+        if (questions.isEmpty()) {
+            throw new ApiException(HttpStatus.CONFLICT, "EXAM_EMPTY", "AI chưa tạo được câu nào cho đề này. Hãy thử tạo lại.");
+        }
+        int perAttempt = exam.path("perAttempt").asInt();
+        Map<String, Integer> draw = drawCounts(perAttempt, available, exam.path("draw"));
+        // Nhóm không được bốc câu nào thì câu của nó KHÔNG vào đề: câu có thẻ mà không có luật thì lần thi nào cũng lấy hết nhóm (ExamDraw), làm đề dài hơn số câu đã định.
+        int skipped = 0;
+        List<StudioDrafts.ExamQuestion> kept = new ArrayList<>();
+        for (StudioDrafts.ExamQuestion q : questions) {
+            if (draw.containsKey(q.tag())) {
+                kept.add(q);
+            } else {
+                skipped++;
+            }
+        }
+        counts[0] -= skipped;
+        counts[1] += skipped;
+        int target = draw.values().stream().mapToInt(Integer::intValue).sum();
+        // Ngân hàng vừa đúng số câu mỗi lần thi thì khỏi bốc: mỗi lần thi dùng mọi câu.
+        boolean drawing = kept.size() > target;
+        StudioDrafts.ExamRulesDraft rules = exam.path("rules").isObject() ? examRules(exam.path("rules"), target) : null;
+        return new StudioDrafts.ExamDraft(exam.path("title").asText(), exam.path("minutes").asInt(), rules, kept, drawing ? draw : Map.of(), null);
+    }
+
+    /**
+     * Số câu bốc mỗi độ khó theo số câu SINH ĐƯỢC: bắt đầu từ kế hoạch ({@code planned}) kẹp theo số câu có, rồi phần thiếu (nhóm sinh thiếu câu) bù cho nhóm còn câu, vừa trước, dễ, khó, mỗi lần một câu,
+     * để tổng bằng số câu mỗi lần thi (hoặc toàn bộ câu nếu ít hơn). Nhóm có 0 câu bốc không có mặt trong kết quả.
+     */
+    static Map<String, Integer> drawCounts(int perAttempt, Map<String, Integer> available, JsonNode planned) {
+        int target = Math.min(perAttempt, available.values().stream().mapToInt(Integer::intValue).sum());
+        Map<String, Integer> take = new LinkedHashMap<>();
+        for (String tag : DIFFICULTIES) {
+            take.put(tag, Math.min(planned.path(tag).asInt(0), available.getOrDefault(tag, 0)));
+        }
+        int missing = target - take.values().stream().mapToInt(Integer::intValue).sum();
+        List<String> fillOrder = List.of("medium", "easy", "hard");
+        while (missing > 0) {
+            boolean moved = false;
+            for (String tag : fillOrder) {
+                if (missing > 0 && take.get(tag) < available.getOrDefault(tag, 0)) {
+                    take.merge(tag, 1, Integer::sum);
+                    missing--;
+                    moved = true;
+                }
+            }
+            if (!moved) {
+                break;
+            }
+        }
+        Map<String, Integer> result = new LinkedHashMap<>();
+        take.forEach((tag, n) -> {
+            if (n > 0) {
+                result.put(tag, n);
+            }
+        });
+        return result;
+    }
+
+    /** {@code achievable}: số câu mỗi lần thi THỰC SỰ có; số câu đúng để đạt kẹp theo nó, không thì xuất bản bị từ chối ({@code EXAM_CONFIG_MISMATCH}) khi AI sinh thiếu câu. */
+    private static StudioDrafts.ExamRulesDraft examRules(JsonNode r, int achievable) {
+        Integer passCount = r.path("passCount").isInt() ? Math.min(r.path("passCount").asInt(), Math.max(1, achievable)) : null;
+        return new StudioDrafts.ExamRulesDraft(r.path("passScore").asInt(), r.path("maxAttempts").isInt() ? r.path("maxAttempts").asInt() : null, r.path("waitHours").asInt(0),
+                r.path("passMode").asText("PERCENT"), passCount, r.path("shuffleQuestions").asBoolean(false),
+                r.path("shuffleOptions").asBoolean(false), r.path("showAnswers").asText("AFTER_SUBMIT"), r.path("scoreCounts").asText("BEST"));
+    }
+
     private StudioDrafts.CourseDraft fromCourseJob(JsonNode p, JsonNode result, int[] counts) {
         Map<Integer, List<StudioDrafts.ActivityDraft>> byLesson = new LinkedHashMap<>();
         for (JsonNode item : result.path("items")) {
@@ -516,6 +847,8 @@ class StudioCourseService {
         }
         List<StudioDrafts.ModuleDraft> modules = new ArrayList<>();
         int lessonIndex = 0;
+        int moduleIndex = 0;
+        JsonNode chapterExam = p.path("chapterExam");
         for (JsonNode module : p.path("outline").path("modules")) {
             List<StudioDrafts.LessonDraft> lessons = new ArrayList<>();
             for (JsonNode lesson : module.path("lessons")) {
@@ -524,6 +857,14 @@ class StudioCourseService {
                 lessons.add(new StudioDrafts.LessonDraft(lesson.path("title").asText(), "STANDARD", null, leftover.isArray() ? leftover : null,
                         byLesson.getOrDefault(lessonIndex++, List.of())));
             }
+            if (chapterExam.isObject()) {
+                // Bài kiểm tra cuối chương (CHECKPOINT): chỉ tạo khi AI soạn được ít nhất một câu, không có đề rỗng.
+                List<StudioDrafts.ActivityDraft> questions = byLesson.getOrDefault(lessonIndex++, List.of());
+                if (!questions.isEmpty()) {
+                    lessons.add(new StudioDrafts.LessonDraft(chapterExam.path("titles").path(moduleIndex).asText(), "EXAM", chapterExam.path("minutes").asInt(), null, questions, "CHECKPOINT"));
+                }
+            }
+            moduleIndex++;
             modules.add(new StudioDrafts.ModuleDraft(module.path("title").asText(), lessons));
         }
         List<String> levels = new ArrayList<>();

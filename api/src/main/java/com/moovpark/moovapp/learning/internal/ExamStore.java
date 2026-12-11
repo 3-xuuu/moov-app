@@ -66,9 +66,11 @@ class ExamStore {
     private final Gamification gamification;
     private final SpeakingScoreStore speaking;
     private final com.moovpark.moovapp.learning.ExamProjects projects;
+    private final com.moovpark.moovapp.shared.crypto.PiiCipher pii;
 
     ExamStore(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, PublishedCourses published, AttemptStore attempts, Gamification gamification,
-              SpeakingScoreStore speaking, com.moovpark.moovapp.learning.ExamProjects projects) {
+              SpeakingScoreStore speaking, com.moovpark.moovapp.learning.ExamProjects projects, com.moovpark.moovapp.shared.crypto.PiiCipher pii) {
+        this.pii = pii;
         this.speaking = speaking;
         this.projects = projects;
         this.jdbc = jdbc;
@@ -176,9 +178,10 @@ class ExamStore {
     /**
      * Số lần đã nộp, lần nộp gần nhất và điểm phần trăm CAO NHẤT của học sinh ở một đề (K5a). Lần đang làm dở không tính. Điểm phần trăm = điểm đạt / điểm tối đa, tính trên điểm
      * của bài chấm tự động (bài viết giáo viên chấm sau không nằm trong {@code points_earned}); đề không có điểm tối đa không có điểm phần trăm.
+     * Nhóm 12: thêm số câu đúng cao nhất, và điểm, số câu đúng của lần nộp GẦN NHẤT (luật {@code scoreCounts = LAST}); lần thi lưu trước E1 không có số câu đúng (null).
      */
-    record Stats(int submitted, Instant lastSubmittedAt, Double bestPercent) {
-        static final Stats NONE = new Stats(0, null, null);
+    record Stats(int submitted, Instant lastSubmittedAt, Double bestPercent, Integer bestCorrect, Double lastPercent, Integer lastCorrect) {
+        static final Stats NONE = new Stats(0, null, null, null, null, null);
     }
 
     @Transactional(readOnly = true)
@@ -189,7 +192,10 @@ class ExamStore {
         }
         jdbc.sql("""
                         SELECT lesson_id, count(*) AS submitted, max(submitted_at) AS last_at,
-                               max(CASE WHEN points_possible > 0 THEN points_earned * 100.0 / points_possible END) AS best
+                               max(CASE WHEN points_possible > 0 THEN points_earned * 100.0 / points_possible END) AS best,
+                               max((result ->> 'correctCount')::int) AS best_correct,
+                               (array_agg(CASE WHEN points_possible > 0 THEN points_earned * 100.0 / points_possible END ORDER BY submitted_at DESC))[1] AS last_percent,
+                               (array_agg((result ->> 'correctCount')::int ORDER BY submitted_at DESC))[1] AS last_correct
                           FROM exam_attempts
                          WHERE student_id = :student AND center_id = :center AND lesson_id IN (:lessons) AND status = 'SUBMITTED'
                          GROUP BY lesson_id""")
@@ -197,7 +203,9 @@ class ExamStore {
                 .query((rs, i) -> {
                     java.sql.Timestamp last = rs.getTimestamp("last_at");
                     java.math.BigDecimal best = rs.getBigDecimal("best");
-                    out.put(rs.getObject("lesson_id", UUID.class), new Stats(rs.getInt("submitted"), last == null ? null : last.toInstant(), best == null ? null : best.doubleValue()));
+                    java.math.BigDecimal lastPercent = rs.getBigDecimal("last_percent");
+                    out.put(rs.getObject("lesson_id", UUID.class), new Stats(rs.getInt("submitted"), last == null ? null : last.toInstant(), best == null ? null : best.doubleValue(),
+                            (Integer) rs.getObject("best_correct"), lastPercent == null ? null : lastPercent.doubleValue(), (Integer) rs.getObject("last_correct")));
                     return null;
                 }).list();
         return out;
@@ -260,6 +268,8 @@ class ExamStore {
         int theoryPossible = 0;
         int practicalEarned = 0;
         int practicalPossible = 0;
+        int correctCount = 0;
+        int gradableCount = 0;
         List<String> newBadges = new ArrayList<>();
         for (PublishedCourses.ExamScore score : scores) {
             // Chỉ bài ĐÃ TRẢ LỜI mới ghi lần nộp và tiến độ. Bài bỏ trống không được ghi: ghi thì nó đốt luôn "lần làm đầu" (XP về sau
@@ -268,7 +278,9 @@ class ExamStore {
             AttemptStore.Outcome outcome = null;
             if (score.answered()) {
                 // Id lần nộp suy ra từ (lần thi, bài tập): chạy lại cũng ra đúng id đó, nên không bao giờ tính hai lần.
-                UUID clientId = UUID.nameUUIDFromBytes(("exam:" + attemptId + ":" + score.activityId()).getBytes(StandardCharsets.UTF_8));
+                // KHÔNG đoán được (HMAC của server): nếu suy ra được từ id lần thi và id bài, em gửi id đó vào đường nộp bài thường và `findReplay` trả lại kết quả đã lưu CÓ đáp án,
+                // vượt luật `showAnswers` của đề (Nhóm 12). Vẫn tất định theo (lần thi, bài) nên chạy lại ra đúng id đó và không tính hai lần.
+                UUID clientId = UUID.nameUUIDFromBytes(pii.blindIndex("exam-attempt", attemptId + ":" + score.activityId()).getBytes(StandardCharsets.UTF_8));
                 outcome = attempts.record(studentId, centerId, locked.courseId(), score.activityId(), clientId,
                         answers.getOrDefault(score.activityId(), json.createObjectNode()), score.scored(), 0);
             }
@@ -296,6 +308,23 @@ class ExamStore {
             }
             if (score.graded() && fraction < 1.0) {
                 allGradedRight = false;
+            }
+            if (score.graded()) {
+                // "Câu đúng" (E1): bài chấm tự động đạt điểm tối đa; bài PASSAGE tính TỪNG CÂU CON (đề IELTS/TOEIC đếm câu con, không đếm bài đọc).
+                JsonNode results = node.path("feedback").path("results");
+                if ("PASSAGE".equals(score.scored().type()) && results.isObject() && results.size() > 0) {
+                    gradableCount += results.size();
+                    for (JsonNode sub : results) {
+                        if (sub.asBoolean()) {
+                            correctCount++;
+                        }
+                    }
+                } else {
+                    gradableCount++;
+                    if (fraction >= 1.0) {
+                        correctCount++;
+                    }
+                }
             }
 
             // Điểm phần: chỉ bài chấm được. Bài viết đã nộp đếm riêng (chờ giáo viên xem), không vào điểm.
@@ -352,6 +381,8 @@ class ExamStore {
         }
         result.put("pointsEarned", earnedTotal);
         result.put("pointsPossible", possibleTotal);
+        result.put("correctCount", correctCount);
+        result.put("gradableCount", gradableCount);
         // Đề thi điểm tuyệt đối: có bài chấm điểm và đúng hết (bài bỏ trống tính là sai vì fraction 0).
         // Chỉ lần thi ĐẦU của bài này: sau lần đầu học sinh đã thấy đáp án, nên thi lại đúng hết không còn nói lên điều gì (như XP).
         boolean firstExam = jdbc.sql("SELECT NOT EXISTS (SELECT 1 FROM exam_attempts WHERE student_id = :student AND center_id = :center AND lesson_id = :lesson AND status = 'SUBMITTED')")

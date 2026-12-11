@@ -51,8 +51,9 @@ export function AppShell({ product, navLabel, menuLabels, items, footer, topRigh
   );
 
   const nav = (
-    <nav aria-label={navLabel} className="flex flex-1 flex-col">
-      <ul className="flex flex-col gap-1">
+    // Danh sách mục cuộn riêng (`min-h-0` + `overflow-y-auto`) để chân menu (đăng xuất, tài khoản) luôn nằm trong màn hình: sidebar cao đúng một màn, màn 768px không chứa hết các mục quản trị.
+    <nav aria-label={navLabel} className="flex min-h-0 flex-1 flex-col">
+      <ul className="-mx-1 flex min-h-0 flex-col gap-1 overflow-y-auto px-1 py-0.5">
         {items.map((item) => {
           const Icon = item.icon;
           return (

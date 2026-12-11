@@ -27,6 +27,7 @@ import java.util.UUID;
 class AiCreditStudentController {
 
     /**
+     * @param balance số dư MỘT ví chung mọi trung tâm (V114)
      * @param packs các gói đang bán, giá hiện hành (đơn nạp chụp lại lúc tạo)
      * @param currency tiền tệ trung tâm này trả: VND (VNPAY, trung tâm ở Việt Nam) hay USD (PayPal); gói không có {@code usdCents} thì không bán được khi USD
      */
@@ -51,14 +52,14 @@ class AiCreditStudentController {
     AiCreditView aiCredit() {
         UUID center = centerId();
         String currency = "VN".equals(centers.billingCountry(center).orElse(null)) ? "VND" : "USD";
-        return new AiCreditView(wallets.balance(student.requireId(), center), currency, wallets.packs());
+        return new AiCreditView(wallets.balance(student.requireId()), currency, wallets.packs());
     }
 
-    /** Nhật ký nạp và dùng AI Credit của con ở trung tâm này (mới nhất trước), sau khi phụ huynh mở khoá bằng PIN. */
+    /** Nhật ký nạp và dùng Kim cương của con ở MỌI trung tâm (mới nhất trước; mỗi dòng có tên trung tâm nơi phát sinh), sau khi phụ huynh mở khoá bằng PIN. */
     @GetMapping("/parent/ai-credit/ledger")
     PageResponse<AiWalletService.AiLedgerEntry> parentAiLedger(HttpServletRequest request, @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
         UUID studentId = parentMode.requireUnlocked(request);
-        return wallets.history(studentId, centerId(), Paging.of(page, size));
+        return wallets.history(studentId, Paging.of(page, size));
     }
 
     private UUID centerId() {

@@ -16,6 +16,7 @@ import { courseStatus, examHref, findLesson, sectionNames, useCourseEdit, useCou
 import { CapstoneToggle } from '../CapstoneToggle';
 import { LessonActions } from '../LessonActions';
 import { useAiStatus } from '../ai/aiGenerate';
+import { HintsAllButton } from '../HintsAllButton';
 import { ActivityListPanel } from './ActivityListPanel';
 import { ActivityProperties, type SaveState } from './ActivityProperties';
 import { BlockPalette } from './BlockPalette';
@@ -185,6 +186,7 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
             {t('backToExam')}
           </Link>
         ) : null}
+        {ai.data?.available && !exam ? <HintsAllButton courseId={courseId} lessonId={lessonId} activities={activities} busy={busy} run={run} /> : null}
         {ai.data?.available ? (
           <Link href={`${pathname}/ai`} className="inline-flex h-10 items-center rounded-[var(--radius-control)] border border-control bg-surface px-4 text-sm font-medium text-ink hover:bg-raised">
             {t('createWithAi')}

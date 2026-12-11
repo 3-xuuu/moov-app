@@ -24,12 +24,56 @@ public class CourseBuilder {
     private final CourseService courses;
     private final CourseTreeService tree;
     private final ActivityService activities;
+    private final ExamConfigService examConfigs;
 
-    CourseBuilder(JdbcClient jdbc, CourseService courses, CourseTreeService tree, ActivityService activities) {
+    CourseBuilder(JdbcClient jdbc, CourseService courses, CourseTreeService tree, ActivityService activities, ExamConfigService examConfigs) {
         this.jdbc = jdbc;
         this.courses = courses;
         this.tree = tree;
         this.activities = activities;
+        this.examConfigs = examConfigs;
+    }
+
+    /** Kiểm luật thi bằng ĐÚNG bộ kiểm khi lưu tay ({@link ExamConfigService#validate}), để từ chối sớm lúc xếp job AI, trước khi tốn tiền. */
+    public static void checkExamRules(StudioDrafts.ExamRulesDraft r) {
+        ExamConfigService.ExamRuleSet rules = new ExamConfigService.ExamRuleSet(r.passScore(), r.maxAttempts(), r.waitHours(), null, false, r.passMode(), r.passCount(), r.shuffleQuestions(),
+                r.shuffleOptions(), r.showAnswers(), r.scoreCounts());
+        ExamConfigService.validate(new ExamConfigService.Config(List.of(), "NONE", java.util.Map.of(), null, rules, null));
+    }
+
+    /**
+     * Dựng một đề thi nháp (Nhóm 12, lát X) vào chương đã có: bài học EXAM với giờ làm bài, các câu, rồi cấu hình đề (luật thi, luật bốc theo thẻ hoặc bốc cả đề) qua {@link ExamConfigService#put}, nên
+     * luật kiểm cấu hình như khi lưu tay. MỘT transaction: câu sai hay cấu hình sai thì không còn bài học nào được tạo.
+     */
+    @Transactional
+    public StudioDrafts.ExamCreated addExam(UUID centerId, UUID courseId, UUID moduleId, StudioDrafts.ExamDraft draft) {
+        List<CourseTreeService.ModuleNode> after = tree.addLesson(centerId, courseId, moduleId, draft.title(), "EXAM", draft.minutes()).modules();
+        List<CourseTreeService.LessonNode> lessons = after.stream().filter(m -> m.id().equals(moduleId)).findFirst().orElseThrow().lessons();
+        UUID lessonId = lessons.get(lessons.size() - 1).id();
+        List<ActivityService.NewActivity> items = new ArrayList<>();
+        for (StudioDrafts.ExamQuestion q : draft.questions()) {
+            StudioDrafts.ActivityDraft a = q.activity();
+            items.add(new ActivityService.NewActivity(a.type(), a.title(), a.points(), a.section(), a.content(), false));
+        }
+        CourseTreeService.CourseTree saved = activities.createBatch(centerId, courseId, lessonId, items);
+        List<CourseTreeService.ActivityNode> nodes = saved.modules().stream().flatMap(m -> m.lessons().stream()).filter(l -> l.id().equals(lessonId)).findFirst().orElseThrow().activities();
+        ExamConfigService.ExamDrawConfig draw = null;
+        if (draft.drawAll() != null) {
+            draw = new ExamConfigService.ExamDrawConfig(java.util.Map.of(), List.of(), draft.drawAll());
+        } else if (draft.drawPerTag() != null && !draft.drawPerTag().isEmpty()) {
+            java.util.Map<UUID, String> tags = new java.util.LinkedHashMap<>();
+            for (int i = 0; i < nodes.size() && i < draft.questions().size(); i++) {
+                tags.put(nodes.get(i).id(), draft.questions().get(i).tag());
+            }
+            List<ExamConfigService.ExamDrawRule> rules = new ArrayList<>();
+            draft.drawPerTag().forEach((tag, count) -> rules.add(new ExamConfigService.ExamDrawRule(tag, count)));
+            draw = new ExamConfigService.ExamDrawConfig(tags, rules, null);
+        }
+        StudioDrafts.ExamRulesDraft r = draft.rules();
+        ExamConfigService.ExamRuleSet rules = r == null ? null : new ExamConfigService.ExamRuleSet(r.passScore(), r.maxAttempts(), r.waitHours(), null, false, r.passMode(), r.passCount(),
+                r.shuffleQuestions(), r.shuffleOptions(), r.showAnswers(), r.scoreCounts());
+        examConfigs.put(centerId, courseId, lessonId, new ExamConfigService.Config(List.of(), "NONE", java.util.Map.of(), null, rules, draw));
+        return new StudioDrafts.ExamCreated(lessonId, nodes.size());
     }
 
     /**
@@ -61,6 +105,10 @@ public class CourseBuilder {
                         items.add(new ActivityService.NewActivity(a.type(), a.title(), a.points(), a.section(), a.content(), a.hintEnabled()));
                     }
                     activities.createBatch(centerId, courseId, lessonId, items);
+                }
+                // Đề của khoá AI tạo mang vai trò trong khung khoá (bài kiểm tra cuối chương: CHECKPOINT); không luật riêng nên thi lại thoải mái như đề thường.
+                if ("EXAM".equals(lesson.kind()) && lesson.examRole() != null) {
+                    examConfigs.put(centerId, courseId, lessonId, new ExamConfigService.Config(List.of(), "NONE", java.util.Map.of(), lesson.examRole(), null, null));
                 }
             }
         }

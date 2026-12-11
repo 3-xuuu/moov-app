@@ -51,10 +51,37 @@ public class StudioDrafts {
     }
 
     /** @param plan gợi ý của mẫu khoá học ({@code [{type, topic}]}, đã qua {@link CourseOutlines#normalize}); null nếu không có */
-    public record LessonDraft(String title, String kind, Integer timeLimitMinutes, JsonNode plan, List<ActivityDraft> activities) {
+    public record LessonDraft(String title, String kind, Integer timeLimitMinutes, JsonNode plan, List<ActivityDraft> activities, String examRole) {
+
+        public LessonDraft(String title, String kind, Integer timeLimitMinutes, JsonNode plan, List<ActivityDraft> activities) {
+            this(title, kind, timeLimitMinutes, plan, activities, null);
+        }
     }
 
     public record ModuleDraft(String title, List<LessonDraft> lessons) {
+    }
+
+    /**
+     * Luật thi của một đề AI tạo (Nhóm 12): cùng nghĩa với {@code ExamRuleSet} của Studio, kiểm bằng cùng bộ kiểm khi lưu. null là đề không có luật (thi lại thoải mái).
+     *
+     * @param passMode PERCENT hay CORRECT_COUNT; @param showAnswers AFTER_SUBMIT, AFTER_PASS, AFTER_LAST_ATTEMPT hay NEVER; @param scoreCounts BEST hay LAST
+     */
+    public record ExamRulesDraft(int passScore, Integer maxAttempts, int waitHours, String passMode, Integer passCount, boolean shuffleQuestions, boolean shuffleOptions, String showAnswers, String scoreCounts) {
+    }
+
+    /** Một câu của đề AI tạo kèm thẻ nhóm (độ khó) dùng cho luật bốc. */
+    public record ExamQuestion(ActivityDraft activity, String tag) {
+    }
+
+    /**
+     * Một bài học đề thi cần dựng ({@link #addExamLesson}): {@code drawPerTag} là luật bốc "lấy n câu từ nhóm", theo thứ tự thẻ; {@code drawAll} (loại trừ với {@code drawPerTag}) bốc n câu từ cả đề.
+     * Cả hai rỗng: mỗi lần thi dùng mọi câu.
+     */
+    public record ExamDraft(String title, int minutes, ExamRulesDraft rules, List<ExamQuestion> questions, Map<String, Integer> drawPerTag, Integer drawAll) {
+    }
+
+    /** @param lessonId bài học đề vừa tạo; @param activities số câu đã lưu */
+    public record ExamCreated(UUID lessonId, int activities) {
     }
 
     /** @param levels tối đa 6 nhãn; @param world null để khoá tự chọn theo id (hay theo môn); @param teachingLanguage en hoặc vi; @param subject môn (V82), null là GENERAL */
@@ -92,8 +119,10 @@ public class StudioDrafts {
     private final ActivityCodec codec;
     private final CourseBuilder builder;
     private final CourseTextService texts;
+    private final com.moovpark.moovapp.platform.PlatformSettings settings;
 
-    StudioDrafts(JdbcClient jdbc, ActivityCodec codec, CourseBuilder builder, CourseTextService texts) {
+    StudioDrafts(JdbcClient jdbc, ActivityCodec codec, CourseBuilder builder, CourseTextService texts, com.moovpark.moovapp.platform.PlatformSettings settings) {
+        this.settings = settings;
         this.jdbc = jdbc;
         this.codec = codec;
         this.builder = builder;
@@ -194,6 +223,49 @@ public class StudioDrafts {
     @Transactional
     public UUID createCourse(UUID centerId, UUID staffId, CourseDraft draft) {
         return builder.build(centerId, staffId, draft);
+    }
+
+    /**
+     * Dựng MỘT đề thi nháp (bài học EXAM, câu hỏi, luật thi và luật bốc) vào một chương của khoá nháp CỦA CHÍNH trung tâm, MỘT transaction: đi qua đúng các dịch vụ Studio dùng cho thao tác tay
+     * ({@link CourseBuilder#addExam}), nên hạn mức, luật đề thi, kiểm tra media, {@code ActivityCodec} và kiểm cấu hình đề đều áp dụng.
+     *
+     * @throws ApiException các lỗi của Studio ({@code CENTER_NOT_EDITABLE}, {@code LESSON_LIMIT}, {@code ACTIVITY_LIMIT}, {@code ACTIVITY_INVALID}, {@code EXAM_CONFIG_INVALID})
+     */
+    @Transactional
+    public ExamCreated addExamLesson(UUID centerId, UUID courseId, UUID moduleId, ExamDraft draft) {
+        return builder.addExam(centerId, courseId, moduleId, draft);
+    }
+
+    /** Kiểm luật thi như khi giáo viên lưu tay (400 {@code EXAM_CONFIG_INVALID}); không lưu gì. */
+    public void validateExamRules(ExamRulesDraft rules) {
+        CourseBuilder.checkExamRules(rules);
+    }
+
+    /**
+     * Chương {@code moduleId} có nhận thêm được một đề không, và đề tối đa bao nhiêu câu: từ chối SỚM lúc xếp job AI, trước khi tốn tiền (apply dùng đúng các luật này nên một ngân hàng đã trả tiền
+     * không thể bị từ chối ở bước tạo đề vì hạn mức). Số câu tối đa là phần nhỏ hơn của chỗ còn lại trong một bài học và trong cả khoá (đề mới là bài học trống).
+     *
+     * @throws ApiException 404 {@code MODULE_NOT_FOUND}; 409 {@code COURSE_ARCHIVED}, {@code LESSON_LIMIT}
+     */
+    @Transactional(readOnly = true)
+    public int examRoom(UUID centerId, UUID courseId, UUID moduleId) {
+        Boolean archived = jdbc.sql("""
+                        SELECT c.archived_at IS NOT NULL FROM course_modules m JOIN courses c ON c.id = m.course_id
+                         WHERE m.id = :module AND c.id = :course AND c.center_id = :center AND c.removed_at IS NULL""")
+                .param("module", moduleId).param("course", courseId).param("center", centerId).query(Boolean.class).optional().orElse(null);
+        if (archived == null) {
+            throw new ApiException(org.springframework.http.HttpStatus.NOT_FOUND, "MODULE_NOT_FOUND", "Không tìm thấy chương.");
+        }
+        if (archived) {
+            throw new ApiException(org.springframework.http.HttpStatus.CONFLICT, "COURSE_ARCHIVED", "Khoá đã lưu trữ: khôi phục khoá trước khi thêm đề.");
+        }
+        int lessons = jdbc.sql("SELECT count(*) FROM lessons WHERE module_id = :module").param("module", moduleId).query(Integer.class).single();
+        int maxLessons = settings.getInt("content.max_lessons_per_module");
+        if (lessons >= maxLessons) {
+            throw new ApiException(org.springframework.http.HttpStatus.CONFLICT, "LESSON_LIMIT", "Mỗi chương tối đa " + maxLessons + " bài học.");
+        }
+        int inCourse = jdbc.sql("SELECT count(*) FROM activities WHERE course_id = :course").param("course", courseId).query(Integer.class).single();
+        return Math.max(0, Math.min(settings.getInt("content.max_activities_per_lesson"), settings.getInt("content.max_activities_per_course") - inCourse));
     }
 
     private static JsonNode read(String text) {

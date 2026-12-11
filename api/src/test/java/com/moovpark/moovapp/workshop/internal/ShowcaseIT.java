@@ -966,6 +966,9 @@ class ShowcaseIT {
         List<Map<String, Object>> blockers = jdbc.queryForList("""
                 SELECT c.conrelid::regclass::text AS tbl, a.attname AS col FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
                  WHERE c.contype = 'f' AND c.confrelid = 'students'::regclass AND c.confdeltype = 'a'""");
+        // Gia đình (V117): phiên gia đình trỏ vào gia đình, và hồ sơ trỏ vào gia đình: gỡ cả hai trước khi vòng dưới xoá dòng gia đình của em này.
+        jdbc.update("DELETE FROM family_sessions WHERE family_id = (SELECT family_id FROM students WHERE id = ?)", by.studentId());
+        jdbc.update("UPDATE students SET family_id = NULL WHERE id = ?", by.studentId());
         for (Map<String, Object> blocker : blockers) {
             jdbc.update("DELETE FROM " + blocker.get("tbl") + " WHERE " + blocker.get("col") + " = ?", by.studentId());
         }

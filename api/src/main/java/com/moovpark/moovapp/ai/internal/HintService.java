@@ -68,7 +68,7 @@ class HintService {
         }
         int max = settings.getInt("ai.hint_max_steps");
         int given = stored.path("step").asInt();
-        return new AiStudentController.AiHintView(requestId, given, stored.path("hint").asText(), Math.max(0, max - given), wallets.balance(studentId, centerId));
+        return new AiStudentController.AiHintView(requestId, given, stored.path("hint").asText(), Math.max(0, max - given), wallets.balance(studentId));
     }
 
     /** Các gợi ý em đã nhận cho bài này (app dựng lại bảng gợi ý khi làm lại bài hay mở lại bài) và số bước còn lại. Không gọi AI, không trừ credit. */
