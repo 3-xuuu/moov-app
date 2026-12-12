@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { UserIcon } from './icons';
-import { frameBox, MIN_FRAME_SIZE } from './frameGeometry';
+import { frameBox, frameOverhang, MIN_FRAME_SIZE } from './frameGeometry';
 import { itemImage } from './shop';
 
 /**
@@ -27,8 +27,9 @@ export function AvatarFace({
   const outfitSrc = itemImage(outfit);
   const frameSrc = size >= MIN_FRAME_SIZE ? itemImage(frame) : null;
   const frameStyle = frameSrc ? frameBox(frame, size) : null;
+  const room = frameSrc ? frameOverhang(frame, size) : null;
   const full = size >= 96;
-  return (
+  const face = (
     <span aria-hidden="true" style={{ width: size, height: size, fontSize: size * 0.42 }} className="relative grid shrink-0 place-items-center">
       <span className={`relative grid size-full place-items-center overflow-hidden rounded-full border-[3px] bg-site-navy font-display font-bold text-white ${borderClass}`}>
         {outfitSrc ? (
@@ -44,5 +45,13 @@ export function AvatarFace({
       </span>
       {frameSrc ? <img src={frameSrc} alt="" style={frameStyle ?? undefined} className="pointer-events-none absolute max-w-none" /> : null}
     </span>
+  );
+  // Khung nhô ra ngoài avatar: để dành chỗ (padding) cho bố cục, không để khung đè lên chữ bên cạnh.
+  return room ? (
+    <span aria-hidden="true" className="inline-block shrink-0" style={{ padding: `${room.top}px ${room.right}px ${room.bottom}px ${room.left}px` }}>
+      {face}
+    </span>
+  ) : (
+    face
   );
 }

@@ -1,5 +1,5 @@
 /** Cỡ avatar nhỏ nhất còn vẽ khung (nhỏ hơn thì nét khung nhoè thành vệt). */
-export const MIN_FRAME_SIZE = 40;
+export const MIN_FRAME_SIZE = 56;
 
 /**
  * Hình học của khung: kích thước ảnh và LỖ tròn bên trong (đường kính, tâm theo tỉ lệ ảnh), đo từ kênh trong suốt của ảnh. Mỗi khung có lỗ lệch tâm khác nhau (rồng đứng ở trên nên lỗ thấp hơn
@@ -22,3 +22,18 @@ export function frameBox(frame: string | undefined, size: number): { width: numb
   return { width, height, left: size / 2 - g.cx * width, top: size / 2 - g.cy * height };
 }
 
+
+/**
+ * Phần khung nhô ra ngoài avatar ở bốn phía (px, không âm). Khung lớn hơn avatar (lỗ chỉ bằng khoảng 60% ảnh), nên phải để dành chỗ này trong bố cục:
+ * không thì khung đè lên chữ và biểu tượng bên cạnh (cúp, tên, hạng).
+ */
+export function frameOverhang(frame: string | undefined, size: number): { top: number; right: number; bottom: number; left: number } | null {
+  const box = frameBox(frame, size);
+  if (!box) return null;
+  return {
+    top: Math.max(0, -box.top),
+    left: Math.max(0, -box.left),
+    right: Math.max(0, box.left + box.width - size),
+    bottom: Math.max(0, box.top + box.height - size),
+  };
+}
