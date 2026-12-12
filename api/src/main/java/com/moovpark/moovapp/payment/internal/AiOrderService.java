@@ -119,14 +119,14 @@ class AiOrderService {
      * Tạo đơn nạp {@code credits} AI Credit theo giá gói hiện hành. {@code requestId} do giao diện sinh mỗi lần mở form: gửi lặp thì trả đơn cũ, không tạo đơn thứ
      * hai (UNIQUE theo trung tâm).
      *
-     * Cổng theo nước của trung tâm: VN trả VNPAY (VND), nước khác trả PayPal (USD). PayPal là lời gọi HTTP ra ngoài nên chạy SAU transaction tạo đơn (không giữ khoá ví
+     * Cổng: phụ huynh chọn {@code provider} (VNPAY trả VND, PAYPAL trả USD); không chọn thì theo nước của trung tâm (VN trả VNPAY, nước khác trả PayPal). PayPal là lời gọi HTTP ra ngoài nên chạy SAU transaction tạo đơn (không giữ khoá ví
      * trong lúc chờ PayPal).
      *
      * @throws ApiException 400 {@code INVALID_PACK}, {@code PACK_NOT_AVAILABLE}, 409 {@code IDEMPOTENCY_KEY_REUSED}, 409 {@code CENTER_NOT_ACTIVE}, 503 {@code PAYMENT_NOT_CONFIGURED}, 429
      */
-    AiOrderCreated buyNow(UUID studentId, UUID centerId, int credits, UUID requestId, String locale, String clientIp) {
+    AiOrderCreated buyNow(UUID studentId, UUID centerId, int credits, UUID requestId, String provider, String locale, String clientIp) {
         AiWallets.Pack pack = wallets.requirePack(credits);
-        Placed placed = tx.execute(status -> createOrder(studentId, centerId, pack.credits(), pack.vnd(), pack.usdCents(), null, requestId));
+        Placed placed = tx.execute(status -> createOrder(studentId, centerId, pack.credits(), pack.vnd(), pack.usdCents(), null, requestId, provider));
         return finish(placed, locale, clientIp);
     }
 
@@ -231,7 +231,7 @@ class AiOrderService {
                 throw new ApiException(HttpStatus.CONFLICT, "LINK_USED", "Link này đã được thanh toán.");
             }
             limiter.check("ai-checkout:link:" + link.id(), settings.getInt("ai.checkouts_per_hour"), Duration.ofHours(1));
-            return createOrder(link.studentId(), link.centerId(), link.credits(), link.amountVnd(), usdOf(link), link.id(), UUID.randomUUID());
+            return createOrder(link.studentId(), link.centerId(), link.credits(), link.amountVnd(), usdOf(link), link.id(), UUID.randomUUID(), null);
         });
         return finish(placed, locale, clientIp);
     }
@@ -249,22 +249,23 @@ class AiOrderService {
     // ── Tạo đơn ───────────────────────────────────────────────────────────────
 
     /** Chạy trong transaction của người gọi (khoá ví tới hết transaction). Dựng link thanh toán là việc của {@link #finish}, SAU transaction. */
-    private Placed createOrder(UUID studentId, UUID centerId, int credits, long amountVnd, Long amountUsdCents, UUID payLinkId, UUID requestId) {
-        String provider = providerOf(centerId);
+    private Placed createOrder(UUID studentId, UUID centerId, int credits, long amountVnd, Long amountUsdCents, UUID payLinkId, UUID requestId, String providerChoice) {
+        String provider = providerChoice != null ? providerChoice : providerOf(centerId);
         requireGateway(provider);
         activeCenter(centerId);
         requireProfile(studentId, centerId);
         // Khoá dòng ví TRƯỚC khi tra requestId: hai request song song cùng requestId đi lần lượt, bên sau thấy đơn của bên trước (như nạp credit của trung tâm).
         wallets.lock(studentId);
-        record Existing(UUID id, String kind, UUID studentId, int credits) {
+        record Existing(UUID id, String kind, UUID studentId, int credits, String provider) {
         }
         // KHÔNG lọc theo kind: UNIQUE (center_id, request_id) dùng chung với đơn nạp credit của trung tâm, nên requestId của đơn kia cũng phải ra 409 chứ không phải 500.
-        Optional<Existing> existing = jdbc.sql("SELECT id, kind, student_id, credits FROM topup_orders WHERE center_id = :center AND request_id = :request")
+        Optional<Existing> existing = jdbc.sql("SELECT id, kind, student_id, credits, provider FROM topup_orders WHERE center_id = :center AND request_id = :request")
                 .param("center", centerId).param("request", requestId)
-                .query((rs, i) -> new Existing(rs.getObject("id", UUID.class), rs.getString("kind"), rs.getObject("student_id", UUID.class), rs.getInt("credits"))).optional();
+                .query((rs, i) -> new Existing(rs.getObject("id", UUID.class), rs.getString("kind"), rs.getObject("student_id", UUID.class), rs.getInt("credits"), rs.getString("provider"))).optional();
         if (existing.isPresent()) {
             // requestId của người khác hay đơn nạp credit của trung tâm cùng khoá: không trả đơn đó ra.
-            if (!"STUDENT_AI".equals(existing.get().kind()) || !studentId.equals(existing.get().studentId()) || existing.get().credits() != credits) {
+            if (!"STUDENT_AI".equals(existing.get().kind()) || !studentId.equals(existing.get().studentId()) || existing.get().credits() != credits
+                    || (providerChoice != null && !providerChoice.equals(existing.get().provider()))) {
                 throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "requestId này đã được dùng cho một yêu cầu khác.");
             }
             AiOrder order = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE id = :id").param("id", existing.get().id()).query((rs, i) -> order(rs)).single();

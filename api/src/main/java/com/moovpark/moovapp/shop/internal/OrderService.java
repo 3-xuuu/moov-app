@@ -182,7 +182,7 @@ class OrderService implements CourseOrderSettlement {
 
     /**
      * Đăng ký học thử miễn phí (K4b): không thanh toán, đơn được chốt ngay trong cùng transaction (tạo mã và gửi email như một đơn đã trả). Mỗi email một lần cho
-     * mỗi sản phẩm học thử (chỉ mục duy nhất), và hạn mức theo IP chặt hơn đơn mua. Trung tâm trả credit cho mã như mọi mã bán ra (trừ trung tâm bán lẻ của Moov).
+     * mỗi con và mỗi sản phẩm học thử (chỉ mục duy nhất theo email và tên con), và hạn mức theo IP chặt hơn đơn mua. Trung tâm trả credit cho mã như mọi mã bán ra (trừ trung tâm bán lẻ của Moov).
      *
      * @throws ApiException 404 {@code PRODUCT_NOT_FOUND}; 400 {@code TERMS_REQUIRED}, {@code INVALID_EMAIL}, {@code NOT_A_TRIAL}; 409 {@code TRIAL_ALREADY_USED},
      *                      {@code SHOP_UNAVAILABLE}; 429
@@ -237,9 +237,10 @@ class OrderService implements CourseOrderSettlement {
                 if (winner.isPresent()) {
                     return replayTrial(winner.get(), request, email);
                 }
-                if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM course_orders WHERE center_id = :center AND product_id = :product AND kind = 'TRIAL' AND status <> 'CANCELLED' AND buyer_email_bi = :bi)")
-                        .param("center", center.id()).param("product", product.id()).param("bi", cipher.blindIndex(EMAIL_CONTEXT, email)).query(Boolean.class).single()) {
-                    throw new ApiException(HttpStatus.CONFLICT, "TRIAL_ALREADY_USED", "Email này đã học thử khoá này rồi. Hãy xem email đã nhận mã.");
+                if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM course_orders WHERE center_id = :center AND product_id = :product AND kind = 'TRIAL' AND status <> 'CANCELLED' AND buyer_email_bi = :bi AND lower(btrim(coalesce(child_name, ''))) = lower(btrim(:child)))")
+                        .param("center", center.id()).param("product", product.id()).param("bi", cipher.blindIndex(EMAIL_CONTEXT, email))
+                        .param("child", childName == null ? "" : childName).query(Boolean.class).single()) {
+                    throw new ApiException(HttpStatus.CONFLICT, "TRIAL_ALREADY_USED", "Bạn đã đăng ký học thử khoá này cho bé này rồi. Hãy xem email đã nhận mã.");
                 }
                 if (attempt >= 5) {
                     throw e;

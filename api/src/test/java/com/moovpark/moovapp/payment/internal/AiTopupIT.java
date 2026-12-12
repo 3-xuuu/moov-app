@@ -315,6 +315,20 @@ class AiTopupIT {
     }
 
     @Test
+    void aParentMayChooseVndOrUsdWhateverTheCountryOfTheCenterAndTheChoiceIsPartOfTheRequestKey() throws Exception {
+        centerAbroad();
+        UUID request = UUID.randomUUID();
+        buyVia(anna, annaPm, 300, request, "VNPAY").andExpect(status().isCreated()).andExpect(jsonPath("$.order.provider").value("VNPAY")).andExpect(jsonPath("$.order.currency").value("VND"));
+        buyVia(anna, annaPm, 300, request, "VNPAY").andExpect(status().isOk()).andExpect(jsonPath("$.order.provider").value("VNPAY"));
+        buyVia(anna, annaPm, 300, request, "PAYPAL").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
+        buyVia(anna, annaPm, 300, UUID.randomUUID(), "PAYPAL").andExpect(status().isCreated()).andExpect(jsonPath("$.order.provider").value("PAYPAL")).andExpect(jsonPath("$.order.currency").value("USD"));
+        jdbc.update("UPDATE centers SET billing_country = 'VN' WHERE id = ?", centerA);
+        buyVia(anna, annaPm, 300, UUID.randomUUID(), "PAYPAL").andExpect(status().isCreated()).andExpect(jsonPath("$.order.currency").value("USD"));
+        mvc.perform(post("/api/student/parent/ai-credit/orders").header("X-Forwarded-Host", HOST_A).header("Origin", ORIGIN).cookie(anna.access(), anna.device(), annaPm)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"credits\":300,\"requestId\":\"" + UUID.randomUUID() + "\",\"provider\":\"STRIPE\"}")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void aParentAtAnForeignCenterBuysDiamondsInUsdThroughPaypalAndTheSettledOrderIsBookedInUsd() throws Exception {
         centerAbroad();
         UUID request = UUID.randomUUID();
@@ -638,6 +652,11 @@ class AiTopupIT {
     private ResultActions buy(StudentFixtures.Browser by, Cookie pm, int credits, UUID requestId) throws Exception {
         return mvc.perform(post("/api/student/parent/ai-credit/orders").header("X-Forwarded-Host", HOST_A).header("Origin", ORIGIN).cookie(by.access(), by.device(), pm)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"credits\":" + credits + ",\"requestId\":\"" + requestId + "\"}"));
+    }
+
+    private ResultActions buyVia(StudentFixtures.Browser by, Cookie pm, int credits, UUID requestId, String provider) throws Exception {
+        return mvc.perform(post("/api/student/parent/ai-credit/orders").header("X-Forwarded-Host", HOST_A).header("Origin", ORIGIN).cookie(by.access(), by.device(), pm)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"credits\":" + credits + ",\"requestId\":\"" + requestId + "\",\"provider\":\"" + provider + "\"}"));
     }
 
     private ResultActions payLink(StudentFixtures.Browser by, int credits) throws Exception {

@@ -131,6 +131,14 @@ class TrialIT {
     }
 
     @Test
+    void oneTrialPerChildSoTwoSiblingsOnOneEmailBothGetOne() throws Exception {
+        trialOrder(trial, "ba@example.com", UUID.randomUUID(), true, "Minh An").andExpect(status().isCreated());
+        trialOrder(trial, "ba@example.com", UUID.randomUUID(), true, "  minh an ").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TRIAL_ALREADY_USED"));
+        trialOrder(trial, "ba@example.com", UUID.randomUUID(), true, "Bảo Nam").andExpect(status().isCreated());
+        assertThat(count("activation_codes")).isEqualTo(2);
+    }
+
+    @Test
     void oneTrialPerEmailPerProductAndTheRulesOfTheEndpointHold() throws Exception {
         trialOrder(trial, "phuhuynh@example.com", UUID.randomUUID(), true).andExpect(status().isCreated());
         trialOrder(trial, "PhuHuynh@Example.com", UUID.randomUUID(), true).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TRIAL_ALREADY_USED"));
@@ -172,10 +180,14 @@ class TrialIT {
     // ── Trợ giúp ──────────────────────────────────────────────────────────────
 
     private ResultActions trialOrder(UUID product, String email, UUID requestId, boolean terms) throws Exception {
+        return trialOrder(product, email, requestId, terms, "Minh An");
+    }
+
+    private ResultActions trialOrder(UUID product, String email, UUID requestId, boolean terms, String childName) throws Exception {
         Map<String, Object> body = new HashMap<>();
         body.put("productId", product);
         body.put("email", email);
-        body.put("childName", "Minh An");
+        body.put("childName", childName);
         body.put("locale", "vi");
         body.put("acceptTerms", terms);
         body.put("requestId", requestId);

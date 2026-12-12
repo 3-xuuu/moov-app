@@ -41,7 +41,7 @@ class AiPayControllers {
     }
 
     /** @param requestId do giao diện sinh mỗi lần mở form; gửi lại cùng giá trị thì chỉ có một đơn */
-    record AiBuyRequest(@Min(1) int credits, @NotNull UUID requestId, @Pattern(regexp = "vi|en") String locale) {
+    record AiBuyRequest(@Min(1) int credits, @NotNull UUID requestId, @Pattern(regexp = "VNPAY|PAYPAL") String provider, @Pattern(regexp = "vi|en") String locale) {
     }
 
     record AiCheckoutRequest(@Pattern(regexp = "vi|en") String locale) {
@@ -100,7 +100,7 @@ class AiPayControllers {
         @PostMapping
         ResponseEntity<AiOrderService.AiOrderCreated> buyAiCredit(HttpServletRequest http, @Valid @RequestBody AiBuyRequest request) {
             UUID studentId = parentMode.requireUnlocked(http);
-            AiOrderService.AiOrderCreated created = orders.buyNow(studentId, centerId(), request.credits(), request.requestId(), localeOf(request.locale()), clientIp.exact(http));
+            AiOrderService.AiOrderCreated created = orders.buyNow(studentId, centerId(), request.credits(), request.requestId(), request.provider(), localeOf(request.locale()), clientIp.exact(http));
             return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).body(created);
         }
 

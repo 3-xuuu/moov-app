@@ -6273,6 +6273,7 @@ export interface components {
             credits?: number;
             /** Format: uuid */
             requestId: string;
+            provider?: string;
             locale?: string;
         };
         AiOrder: {
