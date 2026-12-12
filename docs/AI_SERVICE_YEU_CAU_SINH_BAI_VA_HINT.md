@@ -1,8 +1,31 @@
-# Yêu cầu cho moovpark-ai-service: sinh bài, gợi ý (hint) và lỗi cần sửa
+# Yêu cầu cho moovpark-ai-service: sinh bài, gợi ý (hint), TTS, Buddy, chấm phát âm và lỗi cần sửa
 
-Ngày 10/12/2026. Người gửi: nhóm moov-app. Người nhận: dev `moovpark-ai-service`.
+Ngày 10/12/2026, cập nhật 12/12/2026 (thêm mục 8, 9, 10 và bảng tổng hợp). Người gửi: nhóm moov-app. Người nhận: dev `moovpark-ai-service`.
 
-Tài liệu này gồm ba phần: việc mới cần làm (mục 2, 3 và 7), lỗi tìm thấy khi review logic hiện tại (mục 4), và danh sách nghiệm thu (mục 6). Mọi cấu trúc dữ liệu bên dưới lấy từ code của moov-app ngày 10/12 (`ActivityContent.java`, `ActivityScorer.java`, `HintContexts.java`, `HttpAiGateway.java`, `JrInspector.java`, `Sb3Inspector.java`), nên dev ai-service làm theo là khớp, không cần hỏi lại.
+Tài liệu này gồm: bảng tổng hợp mọi việc cần ai-service (ngay dưới), việc mới cần làm (mục 2, 3, 7, 8, 9, 10), lỗi tìm thấy khi review logic hiện tại (mục 4), thứ tự làm (mục 5) và danh sách nghiệm thu (mục 6). Mọi cấu trúc dữ liệu bên dưới lấy từ code của moov-app (`ActivityContent.java`, `ActivityScorer.java`, `HintContexts.java`, `HttpAiGateway.java`, `JrInspector.java`, `Sb3Inspector.java`), nên dev ai-service làm theo là khớp, không cần hỏi lại.
+
+## 0. Bảng tổng hợp: mọi việc moov-app đang chờ ai-service
+
+Trạng thái kiểm trên `main` của `moovpark-ai-service` ngày 12/12 (commit mới nhất `70aa3c5`). Cột "Chặn" ghi tính năng nào của moov-app đang TẮT hay chạy bản giả vì thiếu việc này.
+
+| # | Việc | Mục | Ưu tiên | Chặn (công tắc ở moov-app) |
+|---|---|---|---|---|
+| 1 | Sinh bài `BLOCK_STAGE` và `BLOCK_JR` | 2 | Cao | Studio không cho AI sinh hai loại này |
+| 2 | Gợi ý bài dự án (`APP_BUILDER`, `BLOCK_STAGE`, `BLOCK_JR`) | 3.1 | Cao | `ai.project_hint_enabled` (tắt) |
+| 3 | Gợi ý MATCH và ORDER | 3.2 | Cao | moov-app tắt hint hai loại này từ 26/11 |
+| 4 | **TTS**: `POST /api/moov-app/tts` | 8.1 | Cao (bán 3 khoá) | Đọc to cho Scratch Jr (`read_aloud`), extension `text2speech` (`ai.stage_speech_enabled`, tắt) |
+| 5 | **AI Coding Buddy**: `POST /api/moov-app/code/buddy` | 8.2 | Cao (bán 3 khoá) | `ai.buddy_enabled` (tắt), gói bán có kèm Buddy |
+| 6 | **Chấm phát âm**: thống nhất hợp đồng | 9 | Cao (luyện nói) | `ai.pronunciation_enabled` (tắt); nhiệm vụ "luyện nói" |
+| 7 | Dịch bài dự án `BLOCK_STAGE`, `BLOCK_JR` (`activities/translate`) | 8.3 | Trung bình | Dịch khoá sang ngôn ngữ khác: hai loại này giữ bản gốc |
+| 8 | Dịch câu ngắn cho `translate` của Sân khấu Khối và khối `Translator` của Xưởng App | 8.4 | Trung bình (đã có endpoint, chỉ cần kiểm) | `ai.stage_translate_enabled` (tắt) |
+| 9 | Sinh câu thi theo độ khó (`difficulty`, `avoid`) | 7 | Trung bình | Không chặn: moov-app tự xử lý bằng chỉ dẫn |
+| 10 | Gợi ý PASSAGE, DIALOGUE | 3.3, 3.4 | Trung bình, thấp | Hint các loại này tắt |
+| 11 | Đọc ảnh chụp khối lệnh cho Buddy | 8.2 (cuối mục) | Thấp, làm sau cùng | `ai.buddy_image_enabled` (tắt) |
+| 12 | Lời nhận xét Parent Pulse theo ngôn ngữ phụ huynh | 10 | Tuỳ chọn | Không chặn: dùng mẫu cố định |
+| 13 | Lỗi L1 tới L7 | 4 | L1, L7 làm trước | L1 làm hỏng sinh bài loại nặng |
+| 14 | `code/debug` (`CODE_TEXT`): ai-service ĐÃ có endpoint | 10 | Chỉ cần kiểm | `ai.code_debug_enabled` (tắt, moov-app bật sau khi ai-service xác nhận) |
+
+Đã có trên `main` của ai-service (moov-app chưa kiểm lại từng cái trên môi trường prod), KHÔNG cần làm lại: `activities/generate` (14 loại), `activities/translate` (14 loại), `texts/translate`, `sources/extract`, `courses/outline`, `activities/hint` (MCQ, FILL_BLANK, NUMERIC), `code/debug`.
 
 ## 1. Hiện trạng đã đối chiếu
 
@@ -258,12 +281,16 @@ Review ngày 10/12 trên `main` của `moovpark-ai-service`: đọc `src/evaluat
 ## 5. Gợi ý thứ tự làm
 
 1. L7, L1 (nhanh, sửa trước khi làm tiếp).
-2. Việc 1 (mục 2): sinh BLOCK_STAGE và BLOCK_JR, kèm L2.
-3. Việc 2, mục 3.1 (hint bài dự án), kèm L6.
-4. Mục 3.2 (MATCH, ORDER), kèm L3, L5.
-5. L4, rồi 3.3 (PASSAGE), 3.4 (DIALOGUE).
+2. TTS (mục 8.1): nhỏ, ít rủi ro, mở ngay đọc to Scratch Jr và `text2speech`.
+3. Chốt hợp đồng chấm phát âm (mục 9) rồi làm: mở lại luyện nói.
+4. Việc 1 (mục 2): sinh BLOCK_STAGE và BLOCK_JR, kèm L2.
+5. Việc 2, mục 3.1 (hint bài dự án), kèm L6. Cùng lúc làm Buddy (mục 8.2): dùng chung tóm tắt dự án của mục 3.1.
+6. Mục 3.2 (MATCH, ORDER), kèm L3, L5.
+7. Mục 8.3 (dịch bài dự án), mục 8.4 (kiểm dịch câu ngắn), mục 7 (độ khó đề thi).
+8. L4, rồi 3.3 (PASSAGE), 3.4 (DIALOGUE).
+9. Đọc ảnh cho Buddy (cuối mục 8.2) và Parent Pulse (mục 10): chỉ khi còn thời gian.
 
-Sau mỗi bước báo cho nhóm moov-app để mở phía api tương ứng (cờ `ai.project_hint_enabled`, thêm loại vào danh sách hint và danh sách sinh bài). Phần phía api do nhóm moov-app tự làm, dev ai-service không cần đụng.
+Sau mỗi bước báo cho nhóm moov-app để mở phía api tương ứng (bật công tắc ở bảng mục 0, thêm loại vào danh sách hint và danh sách sinh bài). Phần phía api do nhóm moov-app tự làm, dev ai-service không cần đụng.
 
 ## 6. Nghiệm thu
 
@@ -275,6 +302,16 @@ Sau mỗi bước báo cho nhóm moov-app để mở phía api tương ứng (c�
 - [ ] Hint MATCH, ORDER: không có gợi ý nào nêu cặp đúng hay vị trí đúng trong eval.
 - [ ] L1 đến L7 đã sửa, mỗi lỗi có test hay ghi chú trong CHANGELOG.
 - [ ] `CLAUDE.md` của ai-service cập nhật mục "Moov App": loại bài sinh được, loại có hint, các biến deadline mới.
+
+Bổ sung 12/12 cho mục 8, 9, 10:
+
+- [ ] TTS: tiếng Việt và tiếng Anh đọc rõ, chậm, tự nhiên cho trẻ; file wav, mp3 hoặc m4a dưới 5 MiB; chữ rỗng, quá 1000 ký tự và ngôn ngữ lạ trả đúng mã 400; một đoạn 200 ký tự trả trong dưới 10 giây.
+- [ ] Buddy: eval có ca hỏi đúng chủ đề, hỏi lệch chủ đề và hỏi thông tin cá nhân; không câu trả lời nào dán nguyên lời giải hay chương trình hoàn chỉnh; chỉ dùng tên khối có thật của công cụ (kiểm bằng danh sách opcode); câu trả lời không quá 1500 ký tự.
+- [ ] Dịch bài dự án: `prompt` giữ số khối và loại khối; tên khối trong dấu huyền không bị dịch; `rubric` và id không đổi.
+- [ ] Dịch câu ngắn: các ô kiểm ở mục 8.4 đạt.
+- [ ] Chấm phát âm: hai bên đã thống nhất thiết kế (mục 9) và có tài liệu hợp đồng cuối cùng.
+- [ ] `code/debug`: đã xác nhận hợp đồng với bản hiện tại.
+- [ ] `CLAUDE.md` của ai-service ghi thêm các endpoint mới (`tts`, `code/buddy`) và loại bài dịch được.
 
 ## 7. Việc 3 (Nhóm 12, 11/12): sinh câu cho đề thi theo độ khó
 
@@ -305,3 +342,93 @@ Phản hồi giữ nguyên `{ activity, meta }`; nếu tiện, thêm `meta.diffi
 - [ ] Eval mới: với cùng một nguồn, 10 câu `HARD` có điểm khó cao hơn 10 câu `EASY` (đánh giá bằng rubric của eval) và không câu nào trùng ý với `avoid`.
 - [ ] Không câu nào trong eval tham chiếu câu khác.
 
+
+## 8. Việc 4 (Nhóm 11, bán 3 khoá lập trình, 10/12 và 12/12): TTS, Buddy, dịch bài dự án, dịch câu ngắn
+
+Người gửi: nhóm moov-app. Phần api và web của moov-app đã viết xong theo hợp đồng dưới đây và đang chạy với bản giả (`fake`) hoặc công tắc TẮT; chưa lần nào gọi ai-service thật. Vì vậy tên trường, mã lỗi, loại audio và độ dài dưới đây là hợp đồng ĐỀ XUẤT: dev ai-service cần đổi gì thì báo, nhóm moov-app sửa `HttpAiGateway` cho khớp.
+
+Quy ước chung cho mọi endpoint mới: đường dẫn `/api/moov-app/*`, cùng khoá và header như các endpoint hiện có (`X-Api-Key`, `x-ai-service-key`), `X-Request-Id` là uuid mờ của lượt (không chứa id học sinh, khoá hay trung tâm), lỗi dạng `{"error": {"code": "...", "message": "..."}}`. moov-app chỉ gửi CHỮ và mã ngôn ngữ; không gửi tên, email hay id người dùng. Chữ của em đã qua bộ lọc chữ trẻ em ở moov-app trước khi tới đây.
+
+### 8.1 TTS: `POST /api/moov-app/tts` (ưu tiên cao)
+
+Dùng cho: (a) đọc to hướng dẫn và câu hỏi của khoá Scratch Jr (trẻ 5 đến 8 tuổi chưa đọc thạo); moov-app dựng audio một lần sau khi xuất bản khoá rồi lưu, không gọi lại cho chữ đã có audio; (b) extension `text2speech` của Sân khấu Khối (từng câu ngắn, lúc em chạy dự án).
+
+- Request JSON: `{"text": "...", "language": "vi", "voice": "tuỳ chọn", "speed": 0.9}`.
+  - `text`: chữ thuần một đoạn (moov-app đã bỏ markdown và công thức), tối đa 1000 ký tự.
+  - `language`: `vi` hoặc `en` cho khoá; extension `text2speech` còn gửi `ja`, `ko`, `zh` (danh sách theo setting `stage_ai.languages`, hiện `vi,en,ja,ko,zh`). Mã ngôn ngữ không hỗ trợ trả 400 `LANGUAGE_NOT_SUPPORTED`.
+  - `voice`: bỏ trống là giọng mặc định (moov-app hiện không gửi).
+  - `speed`: hệ số so với tốc độ thường, 0.5 đến 1.5. moov-app gửi 0.9 (trẻ nhỏ đọc chậm hơn một chút).
+- Phản hồi 200: BYTE audio trong thân, `Content-Type: audio/wav`, `audio/mpeg` hoặc `audio/mp4`. moov-app không tin Content-Type: nó nhận loại thật từ nội dung file (wav, mp3, m4a). KHÔNG dùng ogg (iOS không phát). Tối đa 5 MiB; nên trả file ngắn, mono, 22 kHz trở xuống.
+- Lỗi: 400 `INVALID_REQUEST` (chữ rỗng hay quá dài), 400 `LANGUAGE_NOT_SUPPORTED`, 400 `VOICE_NOT_FOUND`; 402 hết credit của tài khoản Moov (moov-app dừng job, không thử lại); 401 hoặc 403 sai khoá. Mã khác hay 5xx: moov-app thử lại tối đa 3 lần (chờ 2, 4 phút).
+- Thời gian: moov-app chờ tối đa 30 giây mỗi lượt (kết nối 3 giây). Gọi tuần tự, MỘT lượt mỗi đoạn chữ. Mỗi khoá Scratch Jr tối đa 300 đoạn và 30.000 ký tự mỗi lần xuất bản. Extension `text2speech` gọi theo từng câu khi em chạy dự án, tối đa 2 lượt cùng lúc, nên nên nhanh (vài giây) và nên cache theo (chữ, ngôn ngữ, giọng, tốc độ).
+- Chưa cần: dịch, lọc chữ trẻ em, nhiều giọng, SSML.
+- Giọng đọc tiếng Việt cho trẻ nhỏ cần rõ, chậm, tự nhiên; đây là chỗ chất lượng quyết định (ba khoá bán cho phụ huynh).
+
+### 8.2 AI Coding Buddy: `POST /api/moov-app/code/buddy` (ưu tiên cao)
+
+Em đang làm bài dự án trong Sân khấu Bé (`BLOCK_JR`), Sân khấu Khối (`BLOCK_STAGE`) hoặc Xưởng App (`APP_BUILDER`) bấm "Hỏi Buddy" và gõ một câu hỏi tự do ("làm sao cho con mèo đi tới?", "sao nhân vật không nhảy?"). Khác `activities/hint` ở chỗ em hỏi tự do, không phải "em làm sai thì gợi ý bậc 1 tới 3". Dùng chung tóm tắt dự án với mục 3.1.
+
+- Request JSON:
+```json
+{
+  "tool": "BLOCK_STAGE",
+  "language": "vi",
+  "question": "làm sao cho nhân vật đi theo chuột?",
+  "project_summary": { "blocks": 12, "sprites": 2, "opcodes": {"event_whenflagclicked": 1, "motion_movesteps": 3}, "events": ["event_whenflagclicked"], "checks": [{"kind": "opcode", "name": "motion_movesteps", "ok": true}] },
+  "rubric": { },
+  "history": [ {"question": "...", "answer": "..."} ],
+  "image": { "media_type": "image/png", "data": "<base64>" }
+}
+```
+  - `tool`: `BLOCK_STAGE`, `BLOCK_JR` hoặc `APP_BUILDER`. `language`: ngôn ngữ trả lời (`vi` hoặc `en`).
+  - `question`: chữ em gõ, tối đa 300 ký tự (`ai.buddy_question_max_chars`), đã qua bộ lọc chữ trẻ em.
+  - `project_summary` và `rubric`: cùng hình dạng như `student_answer.project` và `activity.content.rubric` ở mục 3.1 (tóm tắt CẤU TRÚC: số lần mỗi opcode, loại thành phần, sự kiện, tiêu chí đạt hay chưa). KHÔNG có file dự án, lời giải, tên nhân vật hay chữ em gõ trong dự án.
+  - `history`: tối đa 2 lượt hỏi đáp gần nhất của bài này.
+  - `image`: chỉ có khi em gửi ảnh chụp màn hình và setting `ai.buddy_image_enabled` bật (mặc định TẮT). Là ảnh png hoặc jpeg đã bỏ siêu dữ liệu, tối đa 2 MiB. Làm phần ảnh SAU CÙNG; bản không ảnh dùng được ngay.
+- Phản hồi 200: `{"answer": "..."}`, tối đa 1500 ký tự (moov-app cắt nếu dài hơn).
+- Quy tắc cho model:
+  - Dạy em tự làm: giải thích khái niệm và chỉ KHỐI nào cần dùng (tên khối đúng theo công cụ: opcode ScratchJr trong `JrInspector.OPCODES`, opcode Scratch trong `Sb3Inspector`, thành phần và sự kiện của Xưởng App), không dán nguyên chương trình hoàn chỉnh và không đưa lời giải của bài.
+  - Câu ngắn, xưng "em", khuyến khích; trẻ 5 đến 8 tuổi (Sân khấu Bé) thì câu cực ngắn.
+  - Câu hỏi ngoài chủ đề (không liên quan dự án hay lập trình) thì từ chối lịch sự và quay lại bài. Câu hỏi hỏi thông tin cá nhân, địa chỉ, liên hệ thì không trả lời.
+  - moov-app tự chặn câu trả lời lặp lại lời giải thích của bài gốc và tự hoàn credit khi lỗi; dev ai-service không cần làm phần này.
+- Lỗi: như `activities/hint` (400 `INVALID_REQUEST`, 422 khi model hai lần đều hỏng, 402, 401/403). moov-app chờ tối đa như hint (`hintDeadlineMs`).
+
+### 8.3 Dịch bài dự án: mở rộng `POST /api/moov-app/activities/translate` cho `BLOCK_STAGE`, `BLOCK_JR` (ưu tiên trung bình)
+
+Hiện `SUPPORTED_TYPES` có `APP_BUILDER` nhưng không có `BLOCK_STAGE` và `BLOCK_JR`, nên dịch khoá sang ngôn ngữ khác thì hai loại này giữ nguyên bản gốc. Khi thêm loại vào mục 2 (sinh bài), thêm luôn vào dịch.
+
+- moov-app CHỈ gửi `content` rút gọn: `{"prompt": [khối...], "explanation": "..."}` (đề bài và lời giải thích); dự án mẫu, rubric, id và media ở lại moov-app, AI không thấy và không được đổi. Với `type` là `BLOCK_STAGE`, `BLOCK_JR`, `APP_BUILDER`.
+- Phản hồi giữ nguyên hình `{ activity: { title, content: { prompt, explanation } } }`: cùng số khối `prompt`, cùng loại khối, chỉ dịch khối `TEXT`. moov-app bỏ mọi trường khác và giữ đề gốc nếu số khối hay loại khối lệch.
+- Giữ nguyên tên khối lệnh, tên opcode và tên thành phần trong dấu huyền (ví dụ `motion_movesteps`, `Button.Click`), vì em vẫn tìm khối đó trong công cụ (giao diện công cụ có bản Việt và Anh, xem tên khối theo ngôn ngữ giao diện). Nếu tên khối có bản dịch chính thức trong giao diện thì ghi tên dịch kèm tên gốc trong ngoặc.
+
+### 8.4 Dịch câu ngắn cho `translate` của Sân khấu Khối và `Translator` của Xưởng App (chỉ cần kiểm)
+
+Không cần endpoint mới: moov-app gọi lại `POST /api/moov-app/texts/translate` với MỘT ô (`key = "t"`, `max` là trần độ dài, ai-service tự nhận ra ngôn ngữ nguồn), ngôn ngữ đích trong `vi, en, ja, ko, zh` (setting `stage_ai.languages`). Cần dev ai-service kiểm:
+
+- [ ] Ô một câu rất ngắn ("hello", "con mèo") dịch đúng và nhanh (vài giây). moov-app gọi từ request của em khi chạy dự án, nên chậm là em phải chờ.
+- [ ] `ja`, `ko`, `zh` được nhận làm ngôn ngữ đích (moov-app khoá hiện chỉ dịch `vi`, `en`, nhưng extension dịch cho phép năm ngôn ngữ).
+- [ ] Ô không dịch được (ví dụ chữ vô nghĩa) vắng trong `translations` và có trong `skipped`, như hợp đồng hiện tại (moov-app báo "không dịch được").
+- [ ] Cache theo (ngôn ngữ đích, chữ gốc) vẫn đúng khi một em chạy lại dự án nhiều lần.
+
+## 9. Chấm phát âm: cần thống nhất hợp đồng (ưu tiên cao, đang chặn luyện nói)
+
+Hiện hai bên làm hai kiểu khác nhau, nên luyện nói trên prod chưa chạy (`ai.pronunciation_enabled` tắt):
+
+- **moov-app đã viết** (plan GĐ2 mục 6.1, `HttpAiGateway.pronounce`): em ghi âm trong app, moov-app nhận audio (tối đa 1 MB, 15 giây) và gọi `POST /v1/pronunciation` multipart với `text`, `language` và file `audio`; mong nhận `{"score": 0..100, "words": [{"text", "score", "phonemes": [{"ipa", "score"}]}], "tips": [{"word", "ipa", "text"}]}`. Audio không lưu.
+- **ai-service đã viết** (`src/http/moov-app.ts`): `POST /api/moov-app/pronunciation/warrant` cấp vé cho app gọi máy chấm Alibaba bằng SDK ngay từ trình duyệt, rồi `POST /api/moov-app/pronunciation/feedback` nhận kết quả chấm của Alibaba và trả lời nhận xét dễ hiểu cùng danh sách từ cần sửa (`focus_words`).
+
+Hai thiết kế không nối được với nhau: đường `/v1/pronunciation` mà moov-app gọi không tồn tại ở ai-service.
+
+**Đề nghị.** Dùng thiết kế đã có của ai-service (vé và nhận xét), vì audio không đi qua máy chủ moov-app (tốt cho dữ liệu trẻ em) và không phải dựng thêm máy chấm. Nếu dev ai-service đồng ý, nhóm moov-app sửa phía mình:
+
+1. Web gọi `warrant` qua api của moov-app (moov-app chuyển tiếp, không để lộ khoá), nhận vé, chấm bằng SDK Alibaba trong trình duyệt.
+2. Web gửi kết quả chấm cho moov-app, moov-app gọi `feedback` rồi trả điểm, từ cần sửa và lời nhận xét cho em.
+3. moov-app bỏ nhánh `/v1/pronunciation` và phần nhận audio.
+
+Việc dev ai-service cần trả lời: (a) có đồng ý thiết kế vé và nhận xét không; (b) tài liệu hợp đồng cuối cùng của `warrant` và `feedback` (trường, giới hạn, mã lỗi, thời hạn vé, ngôn ngữ hỗ trợ ngoài `en`) để nhóm moov-app viết đúng; (c) chi phí mỗi lượt để moov-app đặt giá `ai.cost_pronunciation`. Nếu không đồng ý, nói rõ để hai bên chọn lại.
+
+## 10. Việc tuỳ chọn và việc chỉ cần kiểm
+
+- **Lời nhận xét Parent Pulse (tuỳ chọn).** moov-app gửi email báo cáo tiến độ cho phụ huynh (khi em xong chặng, nộp thử thách chặng, thi thử hay thi chứng chỉ). Hiện dùng mẫu chữ cố định. Nếu muốn lời nhận xét viết tự nhiên theo ngôn ngữ phụ huynh, cần một endpoint kiểu `POST /api/moov-app/reports/comment` nhận số liệu tổng hợp (không tên em) và trả 2 đến 3 câu. KHÔNG chặn gì; làm sau cùng hoặc bỏ.
+- **`code/debug` (đã có endpoint).** ai-service đã có `POST /api/moov-app/code/debug` cho bài `CODE_TEXT` (Python, JavaScript). moov-app giữ `ai.code_debug_enabled` TẮT cho tới khi dev ai-service xác nhận hợp đồng `{language, code, error, task, failedTests}` và `{explanation, line}` đúng với bản ai-service hiện tại (`failedTests` tối đa 5 test không ẩn, mỗi test `{input, expected, actual}`). Chỉ cần xác nhận hoặc báo khác biệt.
+- **Không bắt buộc, làm sau:** chấm bài viết IELTS (`WRITING`) tự động; dịch giao diện sang `fr`, `ja`, `ko` (AI dịch nháp, người bản ngữ duyệt); đọc ảnh chụp khối lệnh (xem mục 8.2).
