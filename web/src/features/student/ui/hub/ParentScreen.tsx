@@ -57,7 +57,7 @@ function Shell({ title, text, children }: { title: string; text: string; childre
         {t('backToApp')}
       </Link>
       <div className={`flex flex-col items-center gap-4 p-6 text-center lg:p-8 ${CARD}`}>
-        <img src="/site/mascot-hint.webp" alt="" width={120} height={120} className="size-28" />
+        <img src="/site/mascot-hint.webp" alt="" width={268} height={480} className="h-32 w-auto" />
         <h1 className={H2}>{title}</h1>
         <p className="text-[15px] text-site-text-2">{text}</p>
         <div className="w-full">{children}</div>

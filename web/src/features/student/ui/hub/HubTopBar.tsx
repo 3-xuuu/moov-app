@@ -33,7 +33,7 @@ export function HubTopBar({ name, logoUrl }: { slug?: string; name: string; logo
             <nav aria-label={t('nav')} className="hidden flex-1 items-center gap-1 lg:flex">
               <HubNavLinks />
             </nav>
-            <div className="ml-auto flex items-center gap-2 lg:ml-0">
+            <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
               {/* Điện thoại (Figma V3-07) chỉ có chuỗi ngày, năng lượng và avatar; chuông nằm ở menu "Em", avatar mang chấm chưa đọc. */}
               <span className="max-sm:hidden">
                 <NotificationBell />
@@ -167,7 +167,7 @@ export function StatChips({ compact = false }: { compact?: boolean } = {}) {
   const quests = useStudentQuests();
   const ai = useAiStatus();
   if (!progress.data) return null;
-  const chip = 'flex h-11 items-center gap-1.5 rounded-xl border-2 border-site-lift bg-site-paper-2 pr-3 pl-1.5 font-display text-[15px] font-bold text-site-ink';
+  const chip = 'flex h-11 shrink-0 items-center gap-1.5 rounded-xl border-2 border-site-lift bg-site-paper-2 pr-3 pl-1.5 font-display text-[15px] font-bold whitespace-nowrap text-site-ink';
   const energy = quests.data?.energyBalance;
   // Điện thoại trong khung game (GameFrame): chỉ năng lượng, để ribbon tiêu đề còn chỗ.
   if (compact) {
@@ -200,7 +200,7 @@ export function StatChips({ compact = false }: { compact?: boolean } = {}) {
       ) : null}
       {/* Kim cương chỉ hiện khi AI bật và phụ huynh cho dùng; tiền là của bố mẹ nên chip dẫn tới chế độ phụ huynh (nạp ở đó) và nút "+" mở hộp "Xin bố mẹ". */}
       {ai.data?.enabled && ai.data.parentAllowed ? (
-        <div className="flex items-center gap-1 max-sm:hidden lg:max-xl:hidden">
+        <div className="flex shrink-0 items-center gap-1 max-sm:hidden lg:max-xl:hidden">
           <Link href="/parent" className={`${chip} ${FOCUS}`} title={t('aiCreditTitle')}>
             <img src="/site/icon-gem.webp" alt="" width={30} height={30} className="size-[30px]" />
             <span className="num">{format.number(ai.data.balance ?? 0)}</span>

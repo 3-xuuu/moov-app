@@ -223,7 +223,7 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
           // Vùng bấm cả dòng, tối thiểu 44px (AGENTS.md, mục Giao diện).
           <label className="flex min-h-11 items-start gap-3 text-[15px] text-site-text">
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 size-6 shrink-0 accent-site-green" />
-            <span>{t('terms', { center: center.name, version: context.data?.termsVersion ?? '' })}</span>
+            <span>{t('terms', { center: center.name })}</span>
           </label>
         ) : null}
         <button
