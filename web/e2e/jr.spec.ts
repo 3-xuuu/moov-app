@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { expect, test, type Frame, type Page } from '@playwright/test';
 import { resetRateLimits } from './devDb';
 import { jrProject } from './jr';
+import { showBrief } from './helpers';
 import { studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
@@ -46,7 +47,7 @@ async function setup(page: Page, browser: Parameters<typeof studentWithCourse>[1
 async function openJr(student: Page, home: string) {
   await student.goto(`${home}/map`);
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
-  await expect(student.getByRole('region', { name: 'Em cần làm được' })).toBeVisible({ timeout: 30_000 });
+  await showBrief(student, 'Em cần làm được');
   await expect(student.getByText('Đang mở Sân khấu Bé…')).toBeHidden({ timeout: 90_000 });
 }
 
@@ -74,6 +75,7 @@ test('Sân khấu Bé: mở dự án đã lưu, sửa, lưu, nộp được đi�
   await editorReady(student);
 
   // Rubric công khai: tên khối thân thiện. Chưa nộp đã thấy từng tiêu chí theo bản đã lưu (gợi ý tất định, H1): bản đã lưu đủ hết.
+  await showBrief(student, 'Em cần làm được');
   const rubric = student.getByRole('region', { name: 'Em cần làm được' });
   await expect(rubric.getByText('Dùng khối “Khi bấm cờ xanh”')).toBeVisible();
   await expect(rubric.getByText('Dùng ít nhất 3 khối')).toBeVisible();
@@ -116,7 +118,7 @@ test('Sân khấu Bé: mở dự án đã lưu, sửa, lưu, nộp được đi�
 
   // Tải lại: dự án đã lưu vẫn mở, nộp được ngay (không phải sửa gì).
   await student.reload();
-  await expect(student.getByRole('region', { name: 'Em cần làm được' })).toBeVisible({ timeout: 30_000 });
+  await showBrief(student, 'Em cần làm được');
   await expect(student.getByText('Đang mở Sân khấu Bé…')).toBeHidden({ timeout: 90_000 });
   await expect(student.getByRole('button', { name: 'Kiểm tra đáp án' })).toBeEnabled();
 

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetRateLimits } from './devDb';
+import { showBrief } from './helpers';
 import { studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
@@ -17,6 +18,7 @@ test('Xưởng App: thiết kế, tự lưu, chạy app, rubric hiện tiến đ
   await openApp(student, home);
 
   // Rubric công khai: chưa có Hẹn giờ.
+  await showBrief(student, 'Đề bài đòi');
   const rubric = student.getByRole('region', { name: 'Đề bài đòi' });
   await expect(rubric.getByText('Có thành phần Nút')).toBeVisible();
   await expect(rubric.locator('li').filter({ hasText: 'Có thành phần Hẹn giờ' }).getByText('chưa đạt')).toBeAttached();

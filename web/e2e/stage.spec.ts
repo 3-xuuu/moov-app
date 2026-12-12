@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { resetRateLimits } from './devDb';
 import { stageProject } from './sb3';
+import { showBrief } from './helpers';
 import { studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
@@ -46,7 +47,7 @@ async function setup(page: Page, browser: Parameters<typeof studentWithCourse>[1
 async function openStage(student: Page, home: string) {
   await student.goto(`${home}/map`);
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
-  await expect(student.getByRole('region', { name: 'Em cần làm được' })).toBeVisible({ timeout: 30_000 });
+  await showBrief(student, 'Em cần làm được');
   await expect(student.getByText('Đang mở sân khấu…')).toBeHidden({ timeout: 90_000 });
 }
 
@@ -58,6 +59,7 @@ test('Sân khấu Khối: mở dự án đã lưu, lưu, nộp được điểm,
   await openStage(student, home);
 
   // Rubric công khai: chưa nộp thì chưa có kết quả từng tiêu chí.
+  await showBrief(student, 'Em cần làm được');
   const rubric = student.getByRole('region', { name: 'Em cần làm được' });
   await expect(rubric.getByText('Có nhân vật “Sprite1”')).toBeVisible();
   await expect(rubric.getByText('Khi bấm cờ xanh')).toBeVisible();
@@ -92,7 +94,7 @@ test('Sân khấu Khối: mở dự án đã lưu, lưu, nộp được điểm,
 
   // Tải lại: dự án đã lưu vẫn mở, nộp được ngay (không phải sửa gì).
   await student.reload();
-  await expect(student.getByRole('region', { name: 'Em cần làm được' })).toBeVisible({ timeout: 30_000 });
+  await showBrief(student, 'Em cần làm được');
   await expect(student.getByText('Đang mở sân khấu…')).toBeHidden({ timeout: 90_000 });
   await expect(student.getByRole('button', { name: 'Kiểm tra đáp án' })).toBeEnabled();
 
@@ -169,7 +171,7 @@ test('Sân khấu Khối: lưu lỗi mạng thì giữ bản nháp trên máy, m
 
   // Mở lại trang (vẫn chưa có đường lưu): bản nháp được nạp lại, hiện "Chưa lưu".
   await student.reload();
-  await expect(student.getByRole('region', { name: 'Em cần làm được' })).toBeVisible({ timeout: 30_000 });
+  await showBrief(student, 'Em cần làm được');
   await expect(student.getByText('Đang mở sân khấu…')).toBeHidden({ timeout: 90_000 });
   await expect(student.getByText('Chưa lưu', { exact: true })).toBeVisible();
   await expect(student.getByText('Bản nháp được giữ trên máy này.')).toBeVisible();

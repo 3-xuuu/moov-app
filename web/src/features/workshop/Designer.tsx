@@ -120,18 +120,18 @@ export function Designer({ project, onChange, assets, selected, onSelect, picked
       ) : null}
     </div>
     <div className="grid min-w-0 gap-4 @3xl:grid-cols-[220px_minmax(0,1fr)_260px]">
-      <div className="flex flex-col gap-4">
-        <section aria-label={t('palette')}>
+      <div className="contents @3xl:flex @3xl:flex-col @3xl:gap-4">
+        <section aria-label={t('palette')} className="order-1 min-w-0 @3xl:order-none">
           <h3 className="mb-1.5 text-sm font-semibold">{t('palette')}</h3>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex gap-1.5 overflow-x-auto pb-1 @3xl:flex-wrap @3xl:overflow-visible @3xl:pb-0">
             {COMPONENT_TYPES.map((type) => (
-              <button key={type} type="button" disabled={SPRITES.includes(type) && !onScreen.components.some((c) => c.type === 'Canvas')} onClick={() => add(type)} className="min-h-11 disabled:opacity-40 rounded-lg border border-control bg-surface px-2.5 text-sm font-medium hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
+              <button key={type} type="button" disabled={SPRITES.includes(type) && !onScreen.components.some((c) => c.type === 'Canvas')} onClick={() => add(type)} className="min-h-11 shrink-0 whitespace-nowrap disabled:opacity-40 rounded-lg border border-control bg-surface px-2.5 text-sm font-medium hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
                 {t(`type.${type}`)}
               </button>
             ))}
           </div>
         </section>
-        <section aria-label={t('tree')}>
+        <section aria-label={t('tree')} className="order-3 min-w-0 @3xl:order-none">
           <h3 className="mb-1.5 text-sm font-semibold">{t('tree')}</h3>
           <ul className="rounded-lg border border-control bg-surface p-1">
             <li className="px-2 py-1 text-sm font-semibold">{screen}</li>
@@ -140,9 +140,11 @@ export function Designer({ project, onChange, assets, selected, onSelect, picked
         </section>
       </div>
 
-      <ScreenPreview design={onScreen} screen={screen} propsOf={(component) => ({ ...Object.fromEntries(COMPONENT_DEFS[component.type].props.map((def) => [def.name, def.initial])), ...component.props })} assets={assetUrls} selected={selected} onSelect={onSelect} />
+      <div className="order-2 min-w-0 @3xl:order-none">
+        <ScreenPreview design={onScreen} screen={screen} propsOf={(component) => ({ ...Object.fromEntries(COMPONENT_DEFS[component.type].props.map((def) => [def.name, def.initial])), ...component.props })} assets={assetUrls} selected={selected} onSelect={onSelect} />
+      </div>
 
-      <section aria-label={t('properties')} className="rounded-lg border border-control bg-surface p-3">
+      <section aria-label={t('properties')} className="order-4 rounded-lg border border-control bg-surface p-3 @3xl:order-none">
         <h3 className="mb-2 text-sm font-semibold">{current ? t('propertiesOf', { name: current.id }) : t('properties')}</h3>
         {current ? (
           <div className="flex flex-col gap-3">

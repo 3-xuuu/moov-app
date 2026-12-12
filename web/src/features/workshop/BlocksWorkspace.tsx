@@ -47,7 +47,8 @@ export default function BlocksWorkspace({ design, blocks, labels, readOnly, onBl
       theme: workshopTheme,
       renderer: 'zelos',
       readOnly: locked === true,
-      trashcan: !locked,
+      // Điện thoại: thùng rác nổi đè lên khối; kéo khối thả vào hộp công cụ ở đáy là xoá (hành vi sẵn của Blockly).
+      trashcan: !locked && !phone,
       sounds: false,
       media: '/blockly/',
       scrollbars: true,
@@ -80,5 +81,5 @@ export default function BlocksWorkspace({ design, blocks, labels, readOnly, onBl
     workspace.updateToolbox(toolboxFor(design, labelsRef.current) as unknown as Blockly.utils.toolbox.ToolboxDefinition);
   }, [design]);
 
-  return <div ref={host} role="application" aria-label={ariaLabel} className="h-[clamp(420px,calc(100dvh-16rem),760px)] w-full overflow-hidden rounded-[var(--radius-card)] border-2 border-control bg-white" />;
+  return <div ref={host} role="application" aria-label={ariaLabel} className="h-[clamp(320px,calc(100dvh-27rem),760px)] w-full sm:h-[clamp(420px,calc(100dvh-16rem),760px)] overflow-hidden rounded-[var(--radius-card)] border-2 border-control bg-white" />;
 }

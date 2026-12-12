@@ -116,3 +116,16 @@ export async function openCenterAsMoovAdmin(page: Page, center: Center) {
   await page.getByRole('link', { name: center.name }).filter({ visible: true }).first().click();
   await expect(page.getByRole('heading', { level: 1, name: center.name })).toBeVisible();
 }
+
+/**
+ * Đợi phần "Em cần làm được" của bài thực hành hiện ra. Trên điện thoại đề bài gập sẵn (`ProjectWorkspace`): mở nó ra.
+ *
+ * @param name tên vùng tiêu chí (khác nhau giữa Sân khấu Bé, Sân khấu Khối và Xưởng App)
+ */
+export async function showBrief(page: Page, name: string): Promise<void> {
+  const region = page.getByRole('region', { name });
+  const summary = page.locator('summary', { hasText: 'Đề bài và tiêu chí' });
+  await expect(region.or(summary).first()).toBeVisible({ timeout: 30_000 });
+  if (!(await region.isVisible())) await summary.click();
+  await expect(region).toBeVisible();
+}
