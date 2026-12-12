@@ -62,7 +62,7 @@ export function Designer({ project, onChange, assets, selected, onSelect, picked
           onClick={() => onSelect(component.id)}
           aria-current={selected === component.id ? 'true' : undefined}
           style={{ paddingLeft: 8 + depth * 16 }}
-          className={`flex min-h-10 w-full items-center gap-2 rounded-lg py-1 pr-2 text-left text-sm ${selected === component.id ? 'bg-accent-soft font-semibold text-accent-ink' : 'hover:bg-raised'}`}
+          className={`flex min-h-11 w-full items-center gap-2 rounded-lg py-1 pr-2 text-left text-sm ${selected === component.id ? 'bg-accent-soft font-semibold text-accent-ink' : 'hover:bg-raised'}`}
         >
           <span className="truncate">{component.id}</span>
           <span className="truncate text-xs text-muted">{t(`type.${component.type}`)}</span>
@@ -163,15 +163,15 @@ export function Designer({ project, onChange, assets, selected, onSelect, picked
               <PropField key={def.name} component={current} def={def} assets={assets} onChange={(value) => setProp(current, def, value)} />
             ))}
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => onChange(moveComponent(project, current.id, -1))} className="min-h-10 rounded-lg border border-control px-3 text-sm hover:bg-raised">{t('moveUp')}</button>
-              <button type="button" onClick={() => onChange(moveComponent(project, current.id, 1))} className="min-h-10 rounded-lg border border-control px-3 text-sm hover:bg-raised">{t('moveDown')}</button>
+              <button type="button" onClick={() => onChange(moveComponent(project, current.id, -1))} className="min-h-11 rounded-lg border border-control px-3 text-sm hover:bg-raised">{t('moveUp')}</button>
+              <button type="button" onClick={() => onChange(moveComponent(project, current.id, 1))} className="min-h-11 rounded-lg border border-control px-3 text-sm hover:bg-raised">{t('moveDown')}</button>
               <button
                 type="button"
                 onClick={() => {
                   onChange(removeComponent(project, current.id));
                   onSelect(null);
                 }}
-                className="min-h-10 rounded-lg border border-control px-3 text-sm text-negative hover:bg-raised"
+                className="min-h-11 rounded-lg border border-control px-3 text-sm text-negative hover:bg-raised"
               >
                 {t('delete')}
               </button>

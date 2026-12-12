@@ -10,7 +10,7 @@ const UPSTREAM_URL = process.env.NEXT_PUBLIC_STAGE_UPSTREAM ?? '';
 
 export function StageLicense() {
   const t = useTranslations('student.learn.stage');
-  const link = 'font-semibold text-accent-ink underline';
+  const link = 'inline-flex min-h-11 items-center font-semibold text-accent-ink underline';
   return (
     <details className="rounded-lg border border-control px-3 py-2 text-sm">
       <summary className="cursor-pointer font-medium">{t('licenseTitle')}</summary>

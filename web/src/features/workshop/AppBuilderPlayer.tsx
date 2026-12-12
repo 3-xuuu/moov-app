@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { ProjectWorkspace } from '../activities/ProjectWorkspace';
 import { BlockView } from '@/features/activities/BlockView';
 import type { PlayerProps } from '@/features/activities/player';
 import { ApiError, api } from '@/shared/api/http';
@@ -252,23 +253,28 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context, flushR
   const tabs: Tab[] = ['design', 'blocks', 'run'];
 
   return (
-    <div className="flex flex-col gap-4">
-      <BlockView blocks={activity.prompt} />
-
-      {progress.length > 0 ? (
-        <section aria-label={t('rubric')} className="rounded-lg border border-control bg-surface p-3">
-          <h3 className="mb-1.5 text-sm font-semibold">{t('rubric')}</h3>
-          <ul className="flex flex-col gap-1 text-sm">
-            {progress.map((item) => (
-              <li key={`${item.kind}:${item.name}`} className="flex items-start gap-2">
-                <span aria-hidden="true" className={item.ok ? 'text-positive' : 'text-muted'}>{item.ok ? '✓' : '○'}</span>
-                <span>{t(`need.${item.kind}`, { name: item.kind === 'component' ? t(`type.${item.name}`) : item.name })}</span>
-                <span className="sr-only">{item.ok ? t('ok') : t('notYet')}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+    <ProjectWorkspace
+      live={Boolean(context)}
+      aside={
+        <>
+          <BlockView blocks={activity.prompt} />
+          {progress.length > 0 ? (
+            <section aria-label={t('rubric')} className="rounded-lg border border-control bg-surface p-3">
+              <h3 className="mb-1.5 text-sm font-semibold">{t('rubric')}</h3>
+              <ul className="flex flex-col gap-1 text-sm">
+                {progress.map((item) => (
+                  <li key={`${item.kind}:${item.name}`} className="flex items-start gap-2">
+                    <span aria-hidden="true" className={item.ok ? 'text-positive' : 'text-muted'}>{item.ok ? '✓' : '○'}</span>
+                    <span>{t(`need.${item.kind}`, { name: item.kind === 'component' ? t(`type.${item.name}`) : item.name })}</span>
+                    <span className="sr-only">{item.ok ? t('ok') : t('notYet')}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </>
+      }
+    >
 
       <div className="flex flex-wrap items-center gap-2">
       <div role="tablist" aria-label={t('tabs')} className="flex flex-1 gap-1 sm:flex-none">
@@ -282,7 +288,7 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context, flushR
               setTab(id);
               if (id === 'blocks') setBlocksOpened(true);
             }}
-            className={`min-h-11 flex-1 rounded-lg border-b-4 px-3 text-sm font-semibold sm:flex-none sm:px-6 ${tab === id ? 'border-primary bg-accent-soft text-accent-ink' : 'border-transparent bg-surface hover:bg-raised'}`}
+            className={`min-h-11 flex-1 whitespace-nowrap rounded-lg border-b-4 px-3 text-sm font-semibold sm:flex-none sm:px-6 ${tab === id ? 'border-primary bg-accent-soft text-accent-ink' : 'border-transparent bg-surface hover:bg-raised'}`}
           >
             {t(`tab.${id}`)}
           </button>
@@ -329,7 +335,7 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context, flushR
 
       {online && !done ? (
         <section aria-label={t('phone')} className="rounded-lg border border-control bg-surface p-3 text-sm">
-          <button type="button" onClick={() => void phoneCode()} className="min-h-10 rounded-lg border border-control px-3 font-medium hover:bg-raised">
+          <button type="button" onClick={() => void phoneCode()} className="min-h-11 rounded-lg border border-control px-3 font-medium hover:bg-raised">
             {t('phoneButton')}
           </button>
           {code ? (
@@ -347,12 +353,11 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context, flushR
       {online && courseId && activityId ? (
         <section aria-label={t('publish.section')} className="rounded-lg border border-control bg-surface p-3 text-sm">
           <p className="mb-2 text-muted">{t('publish.intro')}</p>
-          <button type="button" onClick={() => setPublishOpen(true)} className="min-h-10 rounded-lg border border-control px-3 font-medium hover:bg-raised">
+          <button type="button" onClick={() => setPublishOpen(true)} className="min-h-11 rounded-lg border border-control px-3 font-medium hover:bg-raised">
             {t('publish.open')}
           </button>
           {publishOpen ? <PublishDialog courseId={courseId} activityId={activityId} defaultName={t('publish.defaultName')} prepare={prepareToPublish} onClose={() => setPublishOpen(false)} /> : null}
         </section>
-      ) : null}
-    </div>
+      ) : null}    </ProjectWorkspace>
   );
 }

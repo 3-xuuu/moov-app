@@ -283,7 +283,7 @@
     "ACCOUNT_NAME_INVALID": "The account holder name is 2 to 60 characters, with no links or phone numbers.",
     "COURSE_IN_SHOP": "This course is in a shop product. Remove it from the product before deleting.",
     "COURSE_HAS_CODES": "This course already has activation codes, so it cannot be deleted.",
-    "TRIAL_ALREADY_USED": "This email already tried this course. Check your inbox for the code.",
+    "TRIAL_ALREADY_USED": "This child already tried this course. Check your inbox for the code.",
     "PRODUCT_IS_TRIAL": "A trial product cannot be bought: sign up for the trial instead.",
     "NOT_A_TRIAL": "This product is not a trial.",
     "UPGRADE_NOT_AVAILABLE": "This bundle is not an upgrade for your child.",
@@ -451,7 +451,7 @@
       "intro": "Enter the code on your card. Scanning the QR code fills it in for you.",
       "code": "Activation code",
       "codeHint": "16 characters. Lowercase and missing dashes are fine.",
-      "terms": "I accept the Terms of Use and Privacy Policy of {center} (version {version}).",
+      "terms": "I accept the Terms of Use and Privacy Policy of {center}.",
       "submit": "Activate",
       "doneTitle": "Course unlocked!",
       "renew": {
@@ -518,6 +518,7 @@
       "next": "Continue",
       "finish": "Finish lesson",
       "retry": "Try again",
+      "projectBrief": "Task and checklist",
       "unsupported": "This activity can't be shown in this version of the app. Reload the page.",
       "audio": "Play audio",
       "video": "Lesson video",
@@ -5611,7 +5612,7 @@
           "save": "Save",
           "cancel": "Cancel",
           "noCourses": "No course to choose from yet.",
-          "trialHint": "Free trial: one trial course you prepared (the first few lessons), price 0. One trial per email; each code costs credit like a sold code."
+          "trialHint": "Free trial: one trial course you prepared (the first few lessons), price 0. One trial per child (by email and child name); each code costs credit like a sold code."
         },
         "saved": "Product saved.",
         "duration": "{months} months"
@@ -6890,8 +6891,8 @@
       "lead": "Let your child try the first lessons before buying, no payment needed. The trial code is emailed right away.",
       "cta": "Try for free",
       "email": "Parent's email",
-      "emailHint": "The trial code is sent to this address. One trial per email.",
-      "child": "Child's name (optional)",
+      "emailHint": "The trial code is sent to this address. One trial per child: with several children, enter each child's name.",
+      "child": "Child's name (one trial per child)",
       "terms": "I agree to the Terms and the Privacy Policy.",
       "submit": "Get the trial code",
       "title2": "Your trial code is ready",

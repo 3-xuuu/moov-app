@@ -19,6 +19,9 @@ import { StudentError } from './StudentError';
 import { useAiStatus } from './ai/ai';
 import { useStudentMe } from './useStudentMe';
 
+/** Bài thực hành có khung làm bài riêng (Sân khấu Bé, Sân khấu Khối, Xưởng App). */
+const PROJECT_TYPES = new Set(['BLOCK_JR', 'BLOCK_STAGE', 'APP_BUILDER']);
+
 type LessonView = components['schemas']['LessonView'];
 
 /** Khoá cache của một bài học: `ActivityRunner` cập nhật cờ `done` ở đây sau mỗi lần nộp. */
@@ -217,8 +220,12 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
         ) : null}
         {current ? (
           <div className={hintColumn ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_408px] lg:items-start lg:gap-6' : undefined}>
-          <section aria-labelledby="activity-title" className={`min-w-0 px-5 pt-5 pb-6 lg:px-10 lg:pt-8 lg:pb-10 ${CARD}`}>
-            <div className="mb-5 flex items-start justify-between gap-3">
+          <section
+            aria-labelledby="activity-title"
+            // Bài thực hành chiếm hết bề ngang từ 1280 px (đề bài ở cột trái, khung làm bài bên phải: `ProjectWorkspace`): bỏ khung thẻ để khung làm bài không bị thẻ cắt ngang.
+            className={`min-w-0 px-5 pt-5 pb-6 lg:px-10 lg:pt-8 lg:pb-10 ${CARD} ${PROJECT_TYPES.has(current.type ?? '') ? 'min-[1280px]:border-0 min-[1280px]:bg-transparent min-[1280px]:px-0 min-[1280px]:pt-0 min-[1280px]:pb-4 min-[1280px]:shadow-none' : ''}`}
+          >
+            <div className={`mb-5 flex items-start justify-between gap-3 ${PROJECT_TYPES.has(current.type ?? '') ? 'min-[1280px]:relative min-[1280px]:left-1/2 min-[1280px]:w-[min(1400px,calc(100vw-3rem))] min-[1280px]:-translate-x-1/2' : ''}`}>
               <div className="min-w-0">
                 <p className="font-display text-[13px] font-semibold text-site-muted lg:hidden">
                   {t(`types.${current.type ?? 'CONTENT'}`)} · {t('question', { n: index + 1, total })}

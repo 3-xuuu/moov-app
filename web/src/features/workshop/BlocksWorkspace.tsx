@@ -51,7 +51,7 @@ export default function BlocksWorkspace({ design, blocks, labels, readOnly, onBl
       sounds: false,
       media: '/blockly/',
       scrollbars: true,
-      zoom: { controls: false, wheel: false, startScale: phone ? 0.85 : 1, minScale: 0.5, maxScale: 1.4 },
+      zoom: { controls: false, wheel: false, startScale: phone ? 0.7 : 1, minScale: 0.5, maxScale: 1.4 },
       move: { scrollbars: true, drag: true, wheel: false },
       horizontalLayout: phone,
       toolboxPosition: phone ? 'end' : 'start',
@@ -80,5 +80,5 @@ export default function BlocksWorkspace({ design, blocks, labels, readOnly, onBl
     workspace.updateToolbox(toolboxFor(design, labelsRef.current) as unknown as Blockly.utils.toolbox.ToolboxDefinition);
   }, [design]);
 
-  return <div ref={host} role="application" aria-label={ariaLabel} className="h-[420px] w-full overflow-hidden rounded-[var(--radius-card)] border-2 border-control bg-white sm:h-[480px]" />;
+  return <div ref={host} role="application" aria-label={ariaLabel} className="h-[clamp(420px,calc(100dvh-16rem),760px)] w-full overflow-hidden rounded-[var(--radius-card)] border-2 border-control bg-white" />;
 }

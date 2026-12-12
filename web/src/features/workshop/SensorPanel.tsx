@@ -6,8 +6,8 @@ import type { AppRuntime } from './interpreter';
 import type { ComponentType } from './model';
 import { cameraAvailable, createFrameReader, speechRecognitionCtor, type SpeechRecognitionLike } from './sensors';
 
-const BUTTON = 'min-h-10 rounded-lg border border-control bg-surface px-3 text-sm font-medium hover:bg-raised';
-const INPUT = 'min-h-10 w-full rounded-lg border border-control bg-white px-3 text-sm';
+const BUTTON = 'min-h-11 rounded-lg border border-control bg-surface px-3 text-sm font-medium hover:bg-raised';
+const INPUT = 'min-h-11 w-full rounded-lg border border-control bg-white px-3 text-sm';
 
 /**
  * Bảng cảm biến dưới khung chạy (K9a). Hai phần:
@@ -42,7 +42,7 @@ export function SensorPanel({
   const slider = (id: string, label: string, value: number, min: number, max: number, step: number, set: (n: number) => void) => (
     <label key={id} className="flex items-center gap-2 text-sm">
       <span className="w-20 shrink-0">{label}</span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => set(Number(e.target.value))} className="min-h-10 flex-1" />
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => set(Number(e.target.value))} className="min-h-11 flex-1" />
       <output className="w-12 shrink-0 text-right tabular-nums">{value}</output>
     </label>
   );
@@ -70,7 +70,7 @@ export function SensorPanel({
         </p>
       ) : null}
       <details>
-        <summary className="min-h-10 cursor-pointer py-2 text-sm font-medium">{t('simulator')}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">{t('simulator')}</summary>
         <div className="flex flex-col gap-2 pb-1">
           {types.has('AccelerometerSensor') ? (
             <fieldset className="flex flex-col gap-1">

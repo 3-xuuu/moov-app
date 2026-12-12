@@ -7,6 +7,7 @@ import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { useOnline } from '@/features/student/ui/pwa/pwa';
 import { useOfflineStudentId } from '@/features/student/offline/useOfflineStudent';
 import { BlockView } from '../BlockView';
+import { ProjectWorkspace } from '../ProjectWorkspace';
 import { SavedChecksNote, useSavedChecks, type ProjectCheck } from '../projectChecks';
 import type { PlayerProps } from '../player';
 import type { JrRubric } from '../types';
@@ -92,11 +93,17 @@ export function BlockJrPlayer({ activity, feedback, onChange, context, flushRef 
   // Sau khi nộp: kết quả chấm; trước đó: tiêu chí theo bản đã lưu gần nhất (gợi ý tất định, H1).
   const checks = feedback?.appChecks ?? saved.checks;
   return (
-    <div className="flex flex-col gap-4">
-      <BlockView blocks={activity.prompt} />
-      <JrRubricList rubric={activity.rubric} checks={checks} saved={!feedback?.appChecks} />
+    <ProjectWorkspace
+      live={Boolean(context)}
+      aside={
+        <>
+          <BlockView blocks={activity.prompt} />
+          <JrRubricList rubric={activity.rubric} checks={checks} saved={!feedback?.appChecks} />
+        </>
+      }
+    >
       {context ? <Jr courseId={context.courseId} activityId={context.activityId} done={feedback !== null} onChange={onChange} flushRef={flushRef} onChecks={saved.report} onLoaded={saved.refresh} /> : <p className="text-sm text-muted">{t('previewOnly')}</p>}
-    </div>
+    </ProjectWorkspace>
   );
 }
 

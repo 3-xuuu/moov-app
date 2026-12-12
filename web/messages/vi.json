@@ -283,7 +283,7 @@
     "ACCOUNT_NAME_INVALID": "Tên chủ tài khoản từ 2 đến 60 ký tự, không có liên kết hay số điện thoại.",
     "COURSE_IN_SHOP": "Khoá này đang nằm trong sản phẩm của cửa hàng. Gỡ khỏi sản phẩm rồi mới xoá được.",
     "COURSE_HAS_CODES": "Khoá này đã có mã kích hoạt nên không xoá được.",
-    "TRIAL_ALREADY_USED": "Email này đã học thử khoá này rồi. Hãy xem email đã nhận mã.",
+    "TRIAL_ALREADY_USED": "Bạn đã đăng ký học thử khoá này cho bé này rồi. Hãy xem email đã nhận mã.",
     "PRODUCT_IS_TRIAL": "Sản phẩm học thử không mua được: hãy đăng ký học thử.",
     "NOT_A_TRIAL": "Sản phẩm này không phải học thử.",
     "UPGRADE_NOT_AVAILABLE": "Combo này không phải là nâng cấp của bé.",
@@ -451,7 +451,7 @@
       "intro": "Nhập mã trên thẻ của bạn. Quét mã QR sẽ tự điền sẵn.",
       "code": "Mã kích hoạt",
       "codeHint": "16 ký tự, có thể gõ chữ thường hoặc bỏ dấu gạch.",
-      "terms": "Tôi đồng ý Điều khoản sử dụng và Chính sách bảo mật của {center} (phiên bản {version}).",
+      "terms": "Tôi đồng ý Điều khoản sử dụng và Chính sách bảo mật của {center}.",
       "submit": "Kích hoạt",
       "doneTitle": "Mở khoá thành công!",
       "renew": {
@@ -518,6 +518,7 @@
       "next": "Tiếp tục",
       "finish": "Hoàn thành bài học",
       "retry": "Làm lại",
+      "projectBrief": "Đề bài và tiêu chí",
       "unsupported": "Bài tập này chưa hiển thị được trên bản app này. Hãy tải lại trang.",
       "audio": "Nghe audio",
       "video": "Video bài học",
@@ -5611,7 +5612,7 @@
           "save": "Lưu",
           "cancel": "Huỷ",
           "noCourses": "Chưa có khoá nào để chọn.",
-          "trialHint": "Học thử miễn phí: một khoá học thử bạn soạn sẵn (vài bài đầu), giá 0. Mỗi email học thử một lần; mỗi mã trừ credit như mã bán."
+          "trialHint": "Học thử miễn phí: một khoá học thử bạn soạn sẵn (vài bài đầu), giá 0. Mỗi bé học thử một lần (tính theo email và tên bé); mỗi mã trừ credit như mã bán."
         },
         "saved": "Đã lưu sản phẩm.",
         "duration": "{months} tháng"
@@ -6890,8 +6891,8 @@
       "lead": "Cho bé học thử vài bài đầu trước khi mua, không cần thanh toán. Mã học thử gửi ngay vào email của phụ huynh.",
       "cta": "Học thử miễn phí",
       "email": "Email phụ huynh",
-      "emailHint": "Mã học thử gửi vào email này. Mỗi email học thử một lần.",
-      "child": "Tên của bé (không bắt buộc)",
+      "emailHint": "Mã học thử gửi vào email này. Mỗi bé học thử một lần: nhà có nhiều bé thì nhập đúng tên từng bé.",
+      "child": "Tên của bé (nhà có nhiều bé: mỗi bé một lần đăng ký)",
       "terms": "Tôi đồng ý với Điều khoản và Chính sách bảo mật.",
       "submit": "Nhận mã học thử",
       "title2": "Mã học thử đã sẵn sàng",

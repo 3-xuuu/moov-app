@@ -311,16 +311,16 @@ export function RunnerView({ project, assets, restartKey = 0, storage, sensorsAl
       ) : null}
       {usesSensors ? <SensorPanel types={sensorTypes} runtime={current} allowed={sensorsAllowed} deviceOn={deviceOn} needsGesture={needsMotionPermission()} onEnable={() => void enableDevice()} onSimSteps={addSteps} message={deviceMessage} /> : null}
       <div className="flex flex-wrap justify-center gap-2">
-        <button type="button" onClick={() => setRun((n) => n + 1)} className="min-h-10 rounded-lg border border-control bg-surface px-3 text-sm font-medium hover:bg-raised">
+        <button type="button" onClick={() => setRun((n) => n + 1)} className="min-h-11 rounded-lg border border-control bg-surface px-3 text-sm font-medium hover:bg-raised">
           {t('restart')}
         </button>
         {hasShake ? (
-          <button type="button" onClick={() => project.design.components.filter((c) => c.type === 'ShakeSensor' && screenOf(c) === current?.screen && current?.get(c.id, 'Enabled') === true).forEach((c) => current?.fire(c.id, 'Shaking'))} className="min-h-10 rounded-lg border border-control bg-surface px-3 text-sm font-medium hover:bg-raised">
+          <button type="button" onClick={() => project.design.components.filter((c) => c.type === 'ShakeSensor' && screenOf(c) === current?.screen && current?.get(c.id, 'Enabled') === true).forEach((c) => current?.fire(c.id, 'Shaking'))} className="min-h-11 rounded-lg border border-control bg-surface px-3 text-sm font-medium hover:bg-raised">
             {t('shakeTest')}
           </button>
         ) : null}
         {hasShake && needsPermission ? (
-          <button type="button" onClick={() => void enableMotion()} className="min-h-10 rounded-lg border border-control bg-surface px-3 text-sm font-medium hover:bg-raised">
+          <button type="button" onClick={() => void enableMotion()} className="min-h-11 rounded-lg border border-control bg-surface px-3 text-sm font-medium hover:bg-raised">
             {t('enableMotion')}
           </button>
         ) : null}

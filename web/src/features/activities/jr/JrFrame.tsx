@@ -68,7 +68,7 @@ export function JrFrame({
     };
   }, [mode, reloadKey, hostRef]);
 
-  const size = mode === 'edit' ? { width: 'min(100%, 1000px, max(560px, calc((100dvh - 8rem) * 4 / 3)))' } : { width: 'min(100%, 640px)' };
+  const size = mode === 'edit' ? { width: 'min(100%, 1000px, max(560px, calc((100dvh - 14rem) * 4 / 3)))' } : { width: 'min(100%, 640px)' };
   return (
     <div className="relative mx-auto aspect-[4/3] max-w-full overflow-hidden rounded-[var(--radius-card)] border border-control bg-surface" style={size}>
       {phase === 'loading' ? <div className="absolute inset-0 z-10 flex items-center justify-center bg-surface text-sm text-muted motion-safe:animate-pulse">{t('loading')}</div> : null}

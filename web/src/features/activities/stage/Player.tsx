@@ -7,6 +7,7 @@ import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { useOnline } from '@/features/student/ui/pwa/pwa';
 import { useOfflineStudentId } from '@/features/student/offline/useOfflineStudent';
 import { BlockView } from '../BlockView';
+import { ProjectWorkspace } from '../ProjectWorkspace';
 import { SavedChecksNote, useSavedChecks, type ProjectCheck } from '../projectChecks';
 import type { PlayerProps } from '../player';
 import type { StageRubric } from '../types';
@@ -86,11 +87,17 @@ export function BlockStagePlayer({ activity, feedback, onChange, context, flushR
   // Sau khi nộp: kết quả chấm; trước đó: tiêu chí theo bản đã lưu gần nhất (gợi ý tất định, H1).
   const checks = feedback?.appChecks ?? saved.checks;
   return (
-    <div className="flex flex-col gap-4">
-      <BlockView blocks={activity.prompt} />
-      <StageRubricList rubric={activity.rubric} checks={checks} saved={!feedback?.appChecks} />
+    <ProjectWorkspace
+      live={Boolean(context)}
+      aside={
+        <>
+          <BlockView blocks={activity.prompt} />
+          <StageRubricList rubric={activity.rubric} checks={checks} saved={!feedback?.appChecks} />
+        </>
+      }
+    >
       {context ? <Stage courseId={context.courseId} activityId={context.activityId} done={feedback !== null} onChange={onChange} flushRef={flushRef} onChecks={saved.report} onLoaded={saved.refresh} /> : <p className="text-sm text-muted">{t('previewOnly')}</p>}
-    </div>
+    </ProjectWorkspace>
   );
 }
 
@@ -327,7 +334,7 @@ function Stage({ courseId, activityId, done, onChange, flushRef, onChecks, onLoa
   return (
     <section
       aria-label={t('stage')}
-      className={`flex flex-col gap-2 ${mode === 'edit' ? 'min-[1100px]:relative min-[1100px]:left-1/2 min-[1100px]:w-[min(1240px,calc(100vw-3rem))] min-[1100px]:-translate-x-1/2' : ''}`}
+      className="flex flex-col gap-2"
     >
       {mode === 'run' ? <p className="rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent-ink">{t('runOnly')}</p> : null}
       <div role="status" aria-live="polite" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -356,7 +363,7 @@ function Stage({ courseId, activityId, done, onChange, flushRef, onChecks, onLoa
             type="button"
             disabled={save === 'saving' || !online}
             onClick={() => void flush().catch(() => undefined)}
-            className="ml-auto min-h-10 rounded-lg border border-control px-3 font-medium hover:bg-raised disabled:opacity-50"
+            className="ml-auto min-h-11 rounded-lg border border-control px-4 font-medium hover:bg-raised disabled:opacity-50"
           >
             {t('saveNow')}
           </button>
@@ -373,12 +380,12 @@ function Stage({ courseId, activityId, done, onChange, flushRef, onChecks, onLoa
           sandbox="allow-scripts"
           allow=""
           referrerPolicy="no-referrer"
-          className={`block w-full ${mode === 'edit' ? 'h-[min(78vh,760px)] min-h-[520px] min-w-[1024px]' : 'h-[min(70vh,520px)] min-h-[320px]'}`}
+          className={`block w-full ${mode === 'edit' ? 'h-[calc(100dvh-15rem)] max-h-[900px] min-h-[520px] min-w-[1024px]' : 'h-[min(70vh,520px)] min-h-[320px]'}`}
         />
       </div>
       {mode === 'edit' && phase === 'ready' ? (
         <div className="flex justify-end">
-          <button type="button" onClick={() => host.current?.flag()} className="min-h-10 rounded-lg border border-control px-3 text-sm font-medium hover:bg-raised">
+          <button type="button" onClick={() => host.current?.flag()} className="min-h-11 rounded-lg border border-control px-4 text-sm font-medium hover:bg-raised">
             {t('runFlag')}
           </button>
         </div>

@@ -30,6 +30,17 @@ export const workshopTheme = Blockly.Theme.defineTheme('moov-workshop', {
     ws_var: { colourPrimary: '#ef4444' },
     ws_component: { colourPrimary: '#0891b2' },
   },
+  // Danh mục của hộp công cụ lấy màu từ `categoryStyles` (toolbox khai `categorystyle`): thiếu thì cả danh sách chỉ là chữ xám, em khó nhận ra nhóm khối.
+  categoryStyles: {
+    ws_event: { colour: '#0b1d4d' },
+    ws_control: { colour: '#10b981' },
+    ws_logic: { colour: '#3b82f6' },
+    ws_math: { colour: '#8b5cf6' },
+    ws_text: { colour: '#ec4899' },
+    ws_list: { colour: '#f59e0b' },
+    ws_var: { colour: '#ef4444' },
+    ws_component: { colour: '#0891b2' },
+  },
 });
 
 const NONE: [string, string] = ['—', ''];

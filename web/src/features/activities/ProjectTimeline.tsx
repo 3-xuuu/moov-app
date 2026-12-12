@@ -20,7 +20,7 @@ export function ProjectTimeline({ base, actions }: { base: string; actions: (ent
   const timeline = useQuery({ queryKey: ['admin', 'project-history', base], queryFn: () => api.get<TimelineEntry[]>(`${base}/history`), enabled: open, staleTime: 15_000 });
   return (
     <div className="flex flex-col gap-2">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="min-h-10 self-start font-semibold text-accent-ink underline">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="min-h-11 self-start font-semibold text-accent-ink underline">
         {t(open ? 'hide' : 'show')}
       </button>
       {open ? (
