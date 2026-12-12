@@ -29,7 +29,7 @@
 Chỉ ghi việc đã xong và đã kiểm tra. Cập nhật mục này mỗi khi xong một lát.
 
 **Đang ở:** 2/12. Lát 0: G0b và phần dev của G0f xong (commit `af7bce2`). Nhóm 1 (Đấu trường): B22, B23, U13, U14 và A10 xong. Nhóm 2 (lập trình Robot): B24, U15, A11 xong. Nhóm 3 (đề IELTS/TOEIC): B25, U16, A12 xong. Nhóm 4: U17 (offline), B26 và U18 (web push) xong. Nhóm 5: B27, U19, A13 (lập trình bằng chữ, AI Code Debugger) xong. Nhóm 6: B28, U20, A14 (Xưởng App) xong. Nhóm 6b: C1–C7 xong. Tất cả đã review, commit, push. Đã deploy prod 2/12 (`manual-bb34d85`).
-- Nhóm 12 (11/12), lát W (ví Kim cương chung, V114): api, web và test xong, chưa commit. `student_ai_balances` thay `student_ai_wallets` (đóng băng), sổ có `scope` và dòng `MERGE`, trần ngày và giờ chờ AI chung mọi trung tâm (`ai.daily_cap_zone`), khoá sổ theo id dòng `ai_requests`; sổ phụ huynh và đơn nạp gồm mọi trung tâm. Kiểm: `AiWalletIT` (có test chạy lại câu gộp của V114), `AiIT`, `AiTopupIT`, `StageAiIT`, `CodeDebugIT`, `SettingValidatorTest`, `ModularityTests`. Còn: review, chạy đủ bộ test, deploy (dừng api rồi migrate). Lát E (phòng thi linh hoạt, V115): api, web, review xong, chưa commit. Lát X (AI tạo trọn đề, V116): api (job `EXAM`, `POST /api/admin/ai/exam`, `StudioDrafts.addExamLesson`), web (`/admin/courses/<khoá>/ai-exam`) và test `StudioExamIT` xong, chưa review, chưa commit; phần ai-service (`difficulty`, `avoid`) ghi ở `AI_SERVICE_YEU_CAU_SINH_BAI_VA_HINT.md` mục 7, chưa chờ nó vì độ khó đang đi qua `instructions`; ô "bài kiểm tra cuối mỗi chương" khi AI tạo cả khoá (`chapterExamQuestions`) xong. Lát F (tài khoản gia đình, V117): api (`FamilyService`, đăng nhập chọn hồ sơ, PIN chung, quản lý con), web (`ProfilePicker`, `SwitchProfile`, `FamilyPanel`) và `FamilyIT` xong, chưa review, chưa commit; F5 (gắn tài khoản có sẵn bằng OTP của cả hai email) xong; dọn `students.email_*` (V118) để lần phát hành sau theo đúng plan. Chi tiết ở mục 4.13 và `AGENTS.md`, mục "Tài khoản gia đình".
+- Nhóm 12 (11/12) xong code, đã commit và push lên main (`2930894`, gồm V114 tới V117); đã deploy prod 11/12 (`2930894`, schema V117). Lát W (ví Kim cương chung, V114): `student_ai_balances` thay `student_ai_wallets` (đóng băng), sổ có `scope` và dòng `MERGE`, trần ngày và giờ chờ AI chung mọi trung tâm (`ai.daily_cap_zone`), khoá sổ theo id dòng `ai_requests`; sổ phụ huynh và đơn nạp gồm mọi trung tâm. Kiểm: `AiWalletIT` (có test chạy lại câu gộp của V114), `AiIT`, `AiTopupIT`, `StageAiIT`, `CodeDebugIT`, `SettingValidatorTest`, `ModularityTests`. Lát E (phòng thi linh hoạt, V115): api, web, đã review. Lát X (AI tạo trọn đề, V116): api (job `EXAM`, `POST /api/admin/ai/exam`, `StudioDrafts.addExamLesson`), web (`/admin/courses/<khoá>/ai-exam`) và test `StudioExamIT`; phần ai-service (`difficulty`, `avoid`) ghi ở `AI_SERVICE_YEU_CAU_SINH_BAI_VA_HINT.md` mục 7, chưa chờ nó vì độ khó đang đi qua `instructions`; ô "bài kiểm tra cuối mỗi chương" khi AI tạo cả khoá (`chapterExamQuestions`) xong. Lát F (tài khoản gia đình, V117): api (`FamilyService`, đăng nhập chọn hồ sơ, PIN chung, quản lý con), web (`ProfilePicker`, `SwitchProfile`, `FamilyPanel`), `FamilyIT`; F5 (gắn tài khoản có sẵn bằng OTP của cả hai email) xong. Khi deploy: dừng api rồi mới migrate V114. việc xoá `students.email_*` cố ý để lần phát hành sau, khi bản này chạy ổn ở prod (V118 đã dùng cho học thử theo con, nên việc xoá lấy số kế tiếp); V114 tới V117 đã ở main nên không được sửa. 12/12 (chưa commit): học thử một lần mỗi con (V118, `TrialIT`) và phụ huynh chọn VND hay USD khi mua Kim cương (`provider` ở `POST /api/student/parent/ai-credit/orders`, nút chọn ở `ParentAi.tsx`, `AiTopupIT`); link trả tiền của con (`/ai-pay`) vẫn theo nước trung tâm. Việc còn lại: deploy V118 (V118 là migration mới của Nhóm 12, nên xoá `students.email_*` sẽ là V119 trở đi). Chi tiết ở mục 4.13 và `AGENTS.md`, mục "Tài khoản gia đình".
 - Prod 2/12 chạy web `manual-bb34d85` (commit `bb34d85`), api `manual-b185ee9`, schema V80: có B19b, B21, U7–A9, B22–B28, C1–C7. Trước deploy prod ở V73/B28; backup trước deploy ở `gs://moov-app-backups/db/moovapp-2026-12-02T0650Z-12c8121c.dump`.
 - 3/12, chưa commit: (1) Studio mở 13 dạng bài AI sinh được (trừ SPEAKING), có luật theo loại bài học (WRITING chỉ EXAM, CODE_GRID, CODE_TEXT, APP_BUILDER chỉ STANDARD), dàn bài gửi `activity_types`, web gửi `instruction_language` theo ngôn ngữ giao diện, thông báo riêng cho `SOURCE_UNSUITABLE` và `SOURCE_NO_CONTENT` (xem AGENTS.md, mục "AI sinh bài cho Studio"); (2) Kim cương quốc tế bằng PayPal (V81): gói `ai.packs` có `usd_cents`, trung tâm nước ngoài trả USD qua PayPal, admin sửa giá USD ở Cài đặt (xem AGENTS.md, mục "Ví AI Credit"). Test: `StudioIT`, `StudioCourseIT`, `AiTopupIT`, `SettingValidatorTest`. Còn lại: bật `ai.code_debug_enabled` trên prod, đối chiếu luật DIALOGUE của `ActivityCodec` với ai-service, định dạng in của `runner.js`. Màn admin giá nạp credit (`topup.vnd_per_credit`, `topup.usd_cents_per_credit`, `topup.packages`) xong ở Cài đặt, mục "Giá nạp credit".
 - G0b xong 29/11 (V60): ba công tắc `ai.hint_enabled` (mặc định bật), `ai.pronunciation_enabled` và `ai.code_debug_enabled` (mặc định tắt). `AiPipeline` bước 1 xét công tắc của đúng tính năng; `GET /api/student/ai/status` có thêm `hintEnabled`, `pronunciationEnabled`; nhiệm vụ luyện nói ẩn khi chấm phát âm tắt; màn Cài đặt Moov admin có nhóm "Công tắc AI". Kiểm tra: `AiIT`, `SettingValidatorTest`, `SettingsAndAuditIT`, `EnergyQuestsIT`, `ModularityTests` xanh; lint, typecheck, e2e `ai`, `speaking`, `moov-admin` 28/28. `ai.code_debug_enabled` chưa có tính năng nào dùng, B27 sẽ dùng.
@@ -1249,13 +1249,13 @@ Mô hình (module `student` sở hữu): bảng `family_accounts` giữ email đ
 - Tên con không xuất hiện ở API giáo viên.
 
 
-#### Cần chủ dự án chốt (ghi vào plan mục 8, chưa coi là đã chốt)
+#### Chủ dự án đã chốt (12/12, ghi ở mục 8 điểm 17)
 
-1. Số lượt đọc to/dịch của Sân khấu Khối (`stage_ai.per_minute`, `per_day`): review W1 chỉ ra giữ theo trung tâm thì em nhân hạn mức bằng cách đổi trung tâm, nên đã tính theo HỌC SINH, chung mọi trung tâm (cùng `ai.daily_cap_zone`). Bộ đếm vẫn RIÊNG với trần gợi ý `ai.daily_cap`.
-2. Em có khoá ở cả trung tâm VN và trung tâm nước ngoài thì chọn được giá VND hay USD rẻ hơn. Có chấp nhận không.
-3. Học thử miễn phí hiện là một lần mỗi email. Với tài khoản gia đình, có đổi thành một lần mỗi con không.
-4. Giáo viên có thấy tên con không. Mặc định: không, chỉ biệt danh.
-5. `family.max_children` (đề xuất 5, bằng `parent.contacts_per_email`) và `family.pick_without_pin_minutes` (đề xuất 10).
+1. Số lượt đọc to/dịch của Sân khấu Khối (`stage_ai.per_minute`, `per_day`): tính theo HỌC SINH, chung mọi trung tâm (cùng `ai.daily_cap_zone`), vì giữ theo trung tâm thì em nhân hạn mức bằng cách đổi trung tâm. Bộ đếm vẫn RIÊNG với trần gợi ý `ai.daily_cap`. Giữ như code hiện tại.
+2. Em có khoá ở cả trung tâm VN và trung tâm nước ngoài: phụ huynh được CHỌN giá VND (VNPAY) hay USD (PayPal) khi nạp Kim cương.
+3. Học thử miễn phí: một lần MỖI CON (trước là một lần mỗi email). Đã làm ở V118.
+4. Giáo viên chỉ thấy biệt danh của con, không thấy tên thật.
+5. `family.max_children` = 5 và `family.pick_without_pin_minutes` = 10 (đúng giá trị V117 đã seed).
 
 #### Ý tưởng nâng cấp (đề xuất, ngoài yêu cầu)
 
@@ -1384,6 +1384,13 @@ Các điểm dưới đây không chặn việc code. Dev làm theo mặc địn
     - Ảnh thế giới trung tâm tải lên nằm ở URL công khai không hết hạn (để cache, chạy offline); trình soạn nhắc "không dùng ảnh có học sinh".
     - Sân khấu Khối chỉ cho extension pen và music.
     - Tên "Sân khấu Khối" là tạm.
+
+17. **Nhóm 12 (12/12), đã chốt:**
+    - Kim cương dùng một ví chung mỗi em; số lượt đọc to/dịch của Sân khấu Khối tính theo học sinh, chung mọi trung tâm.
+    - Em có khoá ở cả trung tâm VN và nước ngoài thì phụ huynh chọn giá VND hay USD khi nạp (đã làm 12/12 cho mua ngay trong chế độ phụ huynh; link trả tiền của con vẫn theo nước trung tâm).
+    - Học thử miễn phí một lần mỗi con (đã làm 12/12, V118).
+    - Giáo viên chỉ thấy biệt danh của con.
+    - `family.max_children` = 5, `family.pick_without_pin_minutes` = 10.
 
 Còn 27 điểm mặc định chưa ai xác nhận: GĐ1 mục 2 và GĐ2 mục 8. Lát cuối liệt kê lại.
 
