@@ -120,7 +120,6 @@ jobs:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
-          script_stop: true
           script: |
             set -euo pipefail
             cd /home/moovpark/moov-app
@@ -143,7 +142,21 @@ jobs:
             docker compose up -d --no-recreate db
             docker compose up -d --no-deps api web caddy
             # Caddyfile là bind mount: đổi nội dung không làm container tạo lại, phải reload.
-            docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile
+            # Caddy vừa start thì admin API (localhost:2019) chưa lên: reload ngay sẽ "connection refused" và `set -e` dừng cả deploy
+            # trước bước chờ health (lỗi đã gặp 14/12). Thử lại tới 10 lần, mỗi lần cách 3 giây.
+            reloaded=false
+            for i in $(seq 1 10); do
+              if docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile; then
+                reloaded=true
+                break
+              fi
+              sleep 3
+            done
+            if [ "$reloaded" != "true" ]; then
+              echo "::error::Caddy không reload được sau 10 lần thử."
+              docker compose logs --tail 50 caddy || true
+              exit 1
+            fi
 
             # Flyway chạy lúc api khởi động. Chờ tối đa 5 phút.
             healthy=false
