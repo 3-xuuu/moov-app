@@ -48,8 +48,8 @@ class StudioJobService {
     /** Dạng chỉ có ở bài học đề thi (EXAM). */
     private static final Set<String> EXAM_ONLY = Set.of("WRITING");
 
-    /** Dạng chỉ có ở bài học thường (STANDARD). */
-    private static final Set<String> STANDARD_ONLY = Set.of("CODE_GRID", "CODE_TEXT", "APP_BUILDER");
+    /** Bài học EXAM chỉ nhận 7 loại này (ai-service PR #43; loại khác trả 400 {@code ACTIVITY_TYPE_NOT_SUPPORTED}). */
+    static final Set<String> EXAM_TYPES = Set.of("MCQ", "FILL_BLANK", "NUMERIC", "MATCH", "ORDER", "PASSAGE", "WRITING");
 
     /**
      * Loại bài ai-service sinh được: 13 trong 14 dạng. SPEAKING chưa mở vì chưa có máy chấm phát âm. Từ chối sớm để khỏi tạo job vô ích; dạng nào hợp với loại bài
@@ -61,13 +61,13 @@ class StudioJobService {
     /** Dạng bài AI sinh được khi tạo cả khoá: mọi bài học của khoá AI tạo đều là STANDARD. */
     static final Set<String> COURSE_TYPES = TYPES.stream().filter(t -> allowedFor(t, "STANDARD")).collect(java.util.stream.Collectors.toUnmodifiableSet());
 
-    /** Dạng bài AI sinh được ở bài học loại {@code lessonKind}: WRITING chỉ ở EXAM, mã và APP_BUILDER chỉ ở STANDARD. */
+    /** Dạng bài AI sinh được ở bài học loại {@code lessonKind}: EXAM chỉ {@link #EXAM_TYPES}; STANDARD là mọi dạng trừ WRITING. */
     static boolean allowedFor(String type, String lessonKind) {
         if (!TYPES.contains(type)) {
             return false;
         }
         boolean exam = "EXAM".equals(lessonKind);
-        return exam ? !STANDARD_ONLY.contains(type) : !EXAM_ONLY.contains(type);
+        return exam ? EXAM_TYPES.contains(type) : !EXAM_ONLY.contains(type);
     }
 
     private static final Duration DAY = Duration.ofDays(1);

@@ -143,7 +143,7 @@ class CourseJobRunner {
             String instructions = StudioJobProcessor.instructions(teacher, !examLesson && part != null && !part.equals(job.source()) ? regularIndex + 1 : 0, regularTotal, used);
             AiGateway.ActivityDraftInput input = new AiGateway.ActivityDraftInput(item.path("type").asText(), examLesson ? "EXAM" : "STANDARD", text(p, "subject"), text(p, "level"),
                     p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), p.path("contentLanguage").asText("en"),
-                    item.path("topic").asText(), text(lesson, "objective"), part, instructions, null, null);
+                    item.path("topic").asText(), text(lesson, "objective"), part, instructions, null, null, examLesson ? "MEDIUM" : null, examLesson ? avoid(items, lessonIndex) : null);
             String error = null;
             AiGateway.GeneratedActivity activity = null;
             try {
@@ -266,7 +266,7 @@ class CourseJobRunner {
             String instructions = StudioJobProcessor.instructions(teacher, part != null && !part.equals(job.source()) ? index + 1 : 0, total, used);
             AiGateway.ActivityDraftInput input = new AiGateway.ActivityDraftInput(item.path("type").asText(), "EXAM", text(p, "subject"), text(p, "level"),
                     p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), p.path("contentLanguage").asText("en"),
-                    text(p, "topic"), text(p, "objective"), part, instructions, null, null);
+                    text(p, "topic"), text(p, "objective"), part, instructions, null, null, item.path("difficulty").asText("medium").toUpperCase(java.util.Locale.ROOT), avoid(items, -1));
             String error = null;
             AiGateway.GeneratedActivity activity = null;
             try {
@@ -315,6 +315,22 @@ class CourseJobRunner {
         } else {
             store.retryOrFail(job, lastCode, lastCode, done == 0 && permanent);
         }
+    }
+
+    /** Đề bài các câu ĐÃ có (mới nhất trước; {@code lessonIndex} >= 0 chỉ lấy bài học đó; tối đa {@link AiGateway#MAX_AVOID}) để AI không viết lại; gateway cắt mỗi câu còn {@link AiGateway#MAX_AVOID_CHARS} ký tự Unicode. */
+    private static List<String> avoid(JsonNode items, int lessonIndex) {
+        List<String> out = new ArrayList<>();
+        for (int i = items.size() - 1; i >= 0 && out.size() < AiGateway.MAX_AVOID; i--) {
+            JsonNode item = items.get(i);
+            if (!"DONE".equals(item.path("status").asText()) || lessonIndex >= 0 && item.path("lesson").asInt() != lessonIndex) {
+                continue;
+            }
+            String text = questionText(item.path("activity").path("content")).strip();
+            if (!text.isEmpty()) {
+                out.add(text); // gateway cắt độ dài (theo ký tự Unicode)
+            }
+        }
+        return out;
     }
 
     private static boolean duplicate(ArrayNode items, JsonNode content) {

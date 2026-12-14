@@ -41,12 +41,24 @@ interface AiGateway {
     /**
      * Đầu vào sinh một bài (đã bỏ định danh: không tên, email hay id trung tâm). {@code sourceText}, {@code topic}, {@code instructions}: ít nhất một cái có chữ.
      *
-     * @param requestedType loại bài (ai-service hiện làm MCQ, FILL_BLANK, MATCH, ORDER, FLASHCARD); @param lessonKind STANDARD hoặc EXAM; @param section chỉ khi EXAM
+     * @param requestedType loại bài (bài học EXAM chỉ MCQ, FILL_BLANK, NUMERIC, MATCH, ORDER, PASSAGE, WRITING; ai-service PR #43); @param lessonKind STANDARD hoặc EXAM; @param section chỉ khi EXAM
      * @param points null là điểm mặc định của loại bài
+     * @param difficulty EASY, MEDIUM, HARD hoặc null (ngân hàng đề thi); @param avoid tối đa {@link #MAX_AVOID} câu đã có, mỗi câu tối đa {@link #MAX_AVOID_CHARS} ký tự, hoặc null/rỗng
      */
     record ActivityDraftInput(String requestedType, String lessonKind, String subject, String level, Integer learnerAge, String instructionLanguage,
-                              String contentLanguage, String topic, String objective, String sourceText, String instructions, Integer points, String section) {
+                              String contentLanguage, String topic, String objective, String sourceText, String instructions, Integer points, String section,
+                              String difficulty, List<String> avoid) {
+
+        /** Bản không độ khó và không danh sách tránh (bài học thường): chạy như cũ. */
+        ActivityDraftInput(String requestedType, String lessonKind, String subject, String level, Integer learnerAge, String instructionLanguage,
+                           String contentLanguage, String topic, String objective, String sourceText, String instructions, Integer points, String section) {
+            this(requestedType, lessonKind, subject, level, learnerAge, instructionLanguage, contentLanguage, topic, objective, sourceText, instructions, points, section, null, null);
+        }
     }
+
+    /** Hạn của {@code avoid} bên ai-service (PR #43). */
+    int MAX_AVOID = 30;
+    int MAX_AVOID_CHARS = 200;
 
     /** Một bài AI viết, CHƯA qua {@code ActivityCodec} (việc của người gọi). {@code content} đúng hình dạng {@code ActivityContent} của loại. */
     record GeneratedActivity(String type, String title, Integer points, String section, JsonNode content) {

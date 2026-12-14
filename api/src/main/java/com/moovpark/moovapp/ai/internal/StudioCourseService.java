@@ -547,10 +547,10 @@ class StudioCourseService {
         return order;
     }
 
-    /** Dạng bài cho đề: AI sinh được cho đề thi VÀ chấm tự động được (không WRITING, CONTENT, FLASHCARD) VÀ thuộc môn; bỏ trống là mọi dạng như vậy. */
+    /** Dạng bài cho đề: AI sinh được cho đề thi (7 loại của {@link StudioJobService#EXAM_TYPES}) VÀ chấm tự động được (không WRITING) VÀ thuộc môn; bỏ trống là mọi dạng như vậy. */
     private List<String> examTypes(List<String> requested, String subject) {
         Set<String> allowed = new TreeSet<>();
-        StudioJobService.TYPES.stream().filter(t -> StudioJobService.allowedFor(t, "EXAM") && !Set.of("WRITING", "CONTENT", "FLASHCARD").contains(t) && CourseSubjects.typesFor(subject).contains(t)).forEach(allowed::add);
+        StudioJobService.TYPES.stream().filter(t -> StudioJobService.allowedFor(t, "EXAM") && !"WRITING".equals(t) && CourseSubjects.typesFor(subject).contains(t)).forEach(allowed::add);
         List<String> types = requested == null || requested.isEmpty() ? new ArrayList<>(allowed) : new ArrayList<>(new TreeSet<>(requested));
         if (types.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_TYPE_NOT_SUPPORTED", "AI chưa sinh được loại câu nào cho đề thi của môn này.");

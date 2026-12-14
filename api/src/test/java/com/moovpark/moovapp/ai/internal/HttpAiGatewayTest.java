@@ -31,12 +31,14 @@ class HttpAiGatewayTest {
     /** Khác null thì trả byte này (audio) với loại {@code replyType} thay cho JSON {@code reply}. */
     private final AtomicReference<byte[]> replyBytes = new AtomicReference<>();
     private final AtomicReference<String> replyType = new AtomicReference<>("application/json");
+    private final java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
     private final ObjectMapper json = new ObjectMapper();
 
     @BeforeEach
     void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.createContext("/", exchange -> {
+            calls.incrementAndGet();
             seenHeaders.set(exchange.getRequestHeaders());
             seenPath.set(exchange.getRequestURI().getPath());
             seenBody.set(exchange.getRequestBody().readAllBytes());
@@ -298,6 +300,25 @@ class HttpAiGatewayTest {
     }
 
     @Test
+    void generatingForAnExamBankSendsDifficultyAndAtMostThirtyClippedAvoidEntries() throws Exception {
+        reply.set("{\"activity\":{\"type\":\"MCQ\",\"title\":\"Cats\",\"points\":10,\"section\":null,\"content\":{\"options\":[]}}}");
+        List<String> avoid = new java.util.ArrayList<>();
+        for (int i = 0; i < 40; i++) {
+            avoid.add(i == 0 ? "x".repeat(500) : "Question " + i);
+        }
+        generator().generateActivity(UUID.randomUUID(), new AiGateway.ActivityDraftInput("MCQ", "EXAM", null, "A1", 9, "vi", "en", "Animals", null, "Cats like milk.", null, null, null, "HARD", avoid));
+        JsonNode sent = json.readTree(new String(seenBody.get(), StandardCharsets.UTF_8));
+        assertThat(sent.get("difficulty").asText()).isEqualTo("HARD");
+        assertThat(sent.get("avoid")).hasSize(30);
+        assertThat(sent.get("avoid").get(0).asText()).hasSize(200);
+        // Không gửi hai trường khi ngân hàng chưa có gì: chạy như cũ.
+        generator().generateActivity(UUID.randomUUID(), draft());
+        JsonNode plain = json.readTree(new String(seenBody.get(), StandardCharsets.UTF_8));
+        assertThat(plain.has("difficulty")).isFalse();
+        assertThat(plain.has("avoid")).isFalse();
+    }
+
+    @Test
     void generatingSendsTheAiServiceContractWithTheServiceKeyAndReadsTheActivity() throws Exception {
         reply.set("{\"activity\":{\"type\":\"MCQ\",\"title\":\"Cats\",\"points\":10,\"section\":null,\"content\":{\"options\":[]}},\"meta\":{\"model\":\"m\"}}");
         UUID request = UUID.randomUUID();
@@ -373,6 +394,23 @@ class HttpAiGatewayTest {
         // Không tuỳ chọn thì không gửi voice, speed: ai-service dùng mặc định.
         gateway().synthesizeSpeech(request, "Hi", "en", AiGateway.SpeechOptions.DEFAULT);
         assertThat(json.readTree(seenBody.get()).fieldNames()).toIterable().containsExactlyInAnyOrder("text", "language");
+    }
+
+    @Test
+    void speechRetriesOnceOn502Or503ButNeverOnTtsFailed() {
+        reply.set("{\"error\":{\"code\":\"TTS_FAILED\"}}");
+        replyStatus.set(422);
+        calls.set(0);
+        assertThatThrownBy(() -> gateway().synthesizeSpeech(UUID.randomUUID(), "Chào", "vi", AiGateway.SpeechOptions.DEFAULT))
+                .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("TTS_FAILED"));
+        assertThat(calls.get()).isEqualTo(1);
+        for (int status : new int[] {502, 503}) {
+            replyStatus.set(status);
+            reply.set("{\"error\":{\"code\":\"UPSTREAM_ERROR\"}}");
+            calls.set(0);
+            assertThatThrownBy(() -> gateway().synthesizeSpeech(UUID.randomUUID(), "Chào", "vi", AiGateway.SpeechOptions.DEFAULT)).isInstanceOf(AiGatewayException.class);
+            assertThat(calls.get()).as("HTTP %d: đúng 2 lần gọi", status).isEqualTo(2);
+        }
     }
 
     @Test

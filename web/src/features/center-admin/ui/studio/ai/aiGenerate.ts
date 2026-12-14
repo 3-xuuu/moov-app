@@ -37,18 +37,17 @@ export const PROJECT_TYPES: readonly string[] = ['BLOCK_STAGE', 'BLOCK_JR', 'APP
  */
 export const TRANSLATE_TYPES: readonly string[] = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT', 'PASSAGE', 'DIALOGUE', 'NUMERIC', 'WRITING', 'SPEAKING', 'BLOCK_STAGE', 'BLOCK_JR', 'APP_BUILDER'];
 
-/** Dạng chỉ có ở bài học đề thi (EXAM) và dạng chỉ có ở bài học thường (STANDARD): khớp `StudioJobService.allowedFor`. */
+/** Bài học EXAM chỉ nhận 7 loại này (ai-service PR #43), WRITING chỉ có ở EXAM: khớp `StudioJobService.allowedFor`. */
+const EXAM_TYPES: readonly AiType[] = ['MCQ', 'FILL_BLANK', 'NUMERIC', 'MATCH', 'ORDER', 'PASSAGE', 'WRITING'];
 const EXAM_ONLY: readonly AiType[] = ['WRITING'];
-const STANDARD_ONLY: readonly AiType[] = ['CODE_GRID', 'CODE_TEXT', 'APP_BUILDER'];
 
 /**
  * Dạng AI sinh được ở bài học loại `kind` (EXAM hay STANDARD) của khoá môn `subject` (api V82: AI chỉ sinh dạng của môn; bỏ trống `subject` là không lọc theo môn).
  * Khớp `StudioJobService.allowedFor` cộng `CourseSubjects.typesFor`.
  */
 export function aiTypesFor(kind: string | undefined, subject?: string): AiType[] {
-  const hidden = kind === 'EXAM' ? STANDARD_ONLY : EXAM_ONLY;
   const suggested = subject === undefined ? null : subjectTypes(subject);
-  return AI_TYPES.filter((type) => !hidden.includes(type) && (suggested === null || suggested.includes(type)));
+  return AI_TYPES.filter((type) => (kind === 'EXAM' ? EXAM_TYPES.includes(type) : !EXAM_ONLY.includes(type)) && (suggested === null || suggested.includes(type)));
 }
 
 /** Dạng cho AI tạo cả khoá môn `subject` (mọi bài học của khoá đều STANDARD). */

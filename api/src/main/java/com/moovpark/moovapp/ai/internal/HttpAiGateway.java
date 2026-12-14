@@ -58,6 +58,8 @@ class HttpAiGateway implements AiGateway {
     private static final java.time.Duration TTS_READ_TIMEOUT = java.time.Duration.ofSeconds(30);
     private static final String TTS_PATH = "/api/moov-app/tts";
     /** Phản hồi TTS đọc tối đa ngần này byte (phản hồi là dữ liệu không tin cậy: không để một engine lỗi đổ cả file lớn vào bộ nhớ). Trần lưu thật là setting {@code read_aloud.max_audio_bytes} (tối đa 5 MiB). */
+    /** Nghỉ trước lần thử lại duy nhất của TTS (502/503 thường là dịch vụ đang khởi động lại: gọi lại ngay thì vẫn lỗi). */
+    private static final long TTS_RETRY_DELAY_MS = 500;
     private static final int MAX_SPEECH_BYTES = 6 * 1024 * 1024;
 
     private final RestClient client;
@@ -260,6 +262,12 @@ class HttpAiGateway implements AiGateway {
         body.put("instructions", input.instructions());
         body.put("points", input.points());
         body.put("section", input.section());
+        if (input.difficulty() != null && !input.difficulty().isBlank()) {
+            body.put("difficulty", input.difficulty());
+        }
+        if (input.avoid() != null && !input.avoid().isEmpty()) {
+            body.put("avoid", input.avoid().stream().filter(a -> a != null && !a.isBlank()).limit(MAX_AVOID).map(a -> clipCodePoints(a.strip(), MAX_AVOID_CHARS)).toList());
+        }
         JsonNode response = post(slowClient, GENERATE_PATH, requestId, body);
         JsonNode activity = response.path("activity");
         JsonNode type = activity.path("type");
@@ -385,7 +393,7 @@ class HttpAiGateway implements AiGateway {
     }
 
     /**
-     * {@code POST /api/moov-app/tts} (đề xuất, ai-service chưa có): thân JSON {@code {text, language, voice?, speed?}}, phản hồi là BYTE audio với {@code Content-Type: audio/*}; lỗi 4xx/5xx là
+     * {@code POST /api/moov-app/tts} (ai-service có từ 14/12, PR #43): thân JSON {@code {text, language, voice?, speed?}}, phản hồi là BYTE audio với {@code Content-Type: audio/*}; lỗi 4xx/5xx là
      * {@code {"error": {"code"}}} như các endpoint khác. Chỉ chữ được gửi. Phản hồi không phải audio, rỗng hay quá {@value #MAX_SPEECH_BYTES} byte là {@code BAD_RESPONSE}.
      */
     @Override
@@ -399,10 +407,31 @@ class HttpAiGateway implements AiGateway {
         if (options != null && options.speedPercent() != null) {
             body.put("speed", options.speedPercent() / 100.0);
         }
+        // ai-service PR #43: 422 TTS_FAILED không thử lại (chữ đó hỏng, thử lại chỉ tốn tiền); 502/503 thử lại đúng 1 lần.
+        java.util.concurrent.atomic.AtomicInteger lastHttp = new java.util.concurrent.atomic.AtomicInteger();
+        try {
+            return speak(requestId, body, lastHttp);
+        } catch (AiGatewayException e) {
+            if (lastHttp.get() == 502 || lastHttp.get() == 503) {
+                try {
+                    Thread.sleep(TTS_RETRY_DELAY_MS);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+                return speak(requestId, body, lastHttp);
+            }
+            throw e;
+        }
+    }
+
+    private SpeechAudio speak(UUID requestId, Map<String, Object> body, java.util.concurrent.atomic.AtomicInteger lastHttp) {
+        lastHttp.set(0);
         try {
             return speechClient.post().uri(TTS_PATH).header("X-Request-Id", requestId.toString()).contentType(MediaType.APPLICATION_JSON).accept(MediaType.parseMediaType("audio/*"), MediaType.APPLICATION_JSON)
                     .body(body).exchange((request, response) -> {
                         int http = response.getStatusCode().value();
+                        lastHttp.set(http);
                         if (response.getStatusCode().isError()) {
                             // Chỉ lấy MÃ lỗi của ai-service, không lấy thông điệp hay thân (như `send`); 402 và 401/403 thử lại không đổi được gì.
                             String code = http == 402 ? "NO_CREDIT" : http == 401 || http == 403 ? "NOT_CONFIGURED" : errorCode(new String(response.getBody().readNBytes(4_096), java.nio.charset.StandardCharsets.UTF_8));
@@ -431,6 +460,11 @@ class HttpAiGateway implements AiGateway {
         } catch (org.springframework.util.InvalidMimeTypeException e) {
             return MediaType.APPLICATION_OCTET_STREAM;
         }
+    }
+
+    /** Cắt theo ký tự Unicode (không cắt đôi cặp thay thế UTF-16 của emoji). */
+    private static String clipCodePoints(String text, int max) {
+        return text.codePointCount(0, text.length()) <= max ? text : text.substring(0, text.offsetByCodePoints(0, max));
     }
 
     private static String clip(JsonNode value, int max) {

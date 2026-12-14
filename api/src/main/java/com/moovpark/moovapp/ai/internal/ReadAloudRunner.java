@@ -40,7 +40,7 @@ class ReadAloudRunner {
     /** Lỗi thử lại không đổi được gì và dừng cả job (thiếu cấu hình, hết credit của Moov, trung tâm bị khoá, hết trần ký tự của job). */
     private static final Set<String> STOP = Set.of("AI_OFF", "NOT_CONFIGURED", "NO_CREDIT", "CENTER_NOT_EDITABLE", "QUOTA_EXCEEDED", "CHAR_BUDGET");
     /** Lỗi của MỘT chữ mà thử lại cho kết quả y hệt (và tốn tiền): chữ đó bị bỏ, không thử lại. */
-    static final Set<String> PERMANENT_TEXT = Set.of("MEDIA_TOO_LARGE", "MEDIA_UNSUPPORTED", "MEDIA_EMPTY", "BAD_RESPONSE");
+    static final Set<String> PERMANENT_TEXT = Set.of("MEDIA_TOO_LARGE", "MEDIA_UNSUPPORTED", "MEDIA_EMPTY", "BAD_RESPONSE", "TTS_FAILED");
 
     private final StudioJobStore store;
     private final com.fasterxml.jackson.databind.ObjectMapper json;
