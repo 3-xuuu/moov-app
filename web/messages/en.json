@@ -5529,7 +5529,36 @@
         "changeArt": "Change image",
         "duplicate": "Duplicate",
         "remove": "Remove"
-      }
+      },
+      "trail": {
+        "title": "Trail map",
+        "hint": "The background image repeats top to bottom and lessons sit on the dots in order. When the dots run out the image repeats.",
+        "pinsTitle": "Lesson dots",
+        "pinLabel": "Dot {n}",
+        "pinHelp": "Drag a dot along the road in the image, or select it and use the arrow keys (Shift for bigger steps).",
+        "addPin": "Add dot",
+        "removePin": "Remove dot",
+        "spread": "Spread evenly down the image",
+        "pinLimit": "At most {n} dots.",
+        "artTitle": "Background image",
+        "moovArt": "Moov sample image",
+        "upload": "Upload your own image",
+        "uploadHint": "PNG or JPEG, up to 5MB, height 0.9 to 1.6 times the width (for example 1024×1280). Keep the road in the middle and in the same place at the top and bottom edges. Moov blends the bottom strip so the edges join; do not use photos of students.",
+        "own": "Uploaded images",
+        "ownItem": "Image {n}",
+        "seamWarn": "The top and bottom edges of this image differ quite a lot (difference {n}): the join may be visible when it repeats. Make the road sit in the same place and width at both edges.",
+        "seamPreview": "Check the join",
+        "seamPreviewOff": "Back to editing dots",
+        "seamLine": "Where two images meet",
+        "sky": "Side colour",
+        "chapter": "Image {n}"
+      },
+      "createKind": {
+        "label": "Map style",
+        "trail": "Trail (default)",
+        "rooms": "Rooms"
+      },
+      "stats_trail": "{pins} lesson dots · {courses} courses"
     },
     "shop": {
       "title": "Course shop",

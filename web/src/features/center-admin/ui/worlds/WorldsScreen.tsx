@@ -115,7 +115,7 @@ function WorldCard({ world, busy, onDuplicate, onArchive }: { world: WorldSummar
           <StatusPill tone={status === 'published' ? 'positive' : status === 'changes' ? 'warning' : 'neutral'}>{t(`status.${status}`)}</StatusPill>
           <span className="text-xs text-muted">{info ? t('basedOn', { world: tWorld(info.slug) }) : null}</span>
         </div>
-        <p className="num text-[13px] text-muted">{t('stats', { rooms: world.rooms, courses: world.courses })}</p>
+        <p className="num text-[13px] text-muted">{world.kind === 'trail' ? t('stats_trail', { pins: world.pins, courses: world.courses }) : t('stats', { rooms: world.rooms, courses: world.courses })}</p>
         <div className="mt-auto flex flex-wrap gap-2 pt-2">
           <Link href={`/admin/worlds/${world.id}`} className={`inline-flex h-10 items-center rounded-[var(--radius-control)] px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent ${SECONDARY_BUTTON}`}>
             {t('edit')}
@@ -146,8 +146,12 @@ function CreateDialog({ onCancel }: { onCancel: () => void }) {
   const template = available.some((world) => world.slug === picked) ? picked! : (available[0]?.slug ?? WORLDS[0].slug);
   // Tên gợi ý theo mẫu, cho tới khi người dùng tự gõ.
   const [typed, setTyped] = useState<string | null>(null);
+  // Mặc định đường mòn khi mẫu của thế giới có; thế giới chưa có mẫu đường mòn thì chỉ còn kiểu phòng.
+  const hasTrail = templates.data?.find((item) => item.slug === template)?.trail ?? false;
+  const [kindPicked, setKindPicked] = useState<'rooms' | 'trail' | null>(null);
+  const kind: 'rooms' | 'trail' = hasTrail ? (kindPicked ?? 'trail') : 'rooms';
   const create = useMutation({
-    mutationFn: (body: { baseWorld: string; name: string }) => api.post<WorldDetail>('/api/admin/worlds', body),
+    mutationFn: (body: { baseWorld: string; name: string; kind: 'rooms' | 'trail' }) => api.post<WorldDetail>('/api/admin/worlds', body),
     onSuccess: async (created) => {
       await queryClient.invalidateQueries({ queryKey: worldsKey });
       router.push(`/admin/worlds/${created.id}`);
@@ -160,10 +164,10 @@ function CreateDialog({ onCancel }: { onCancel: () => void }) {
       description={t('createDescription')}
       submitLabel={t('createSubmit')}
       cancelLabel={t('cancel')}
-      pending={create.isPending}
+      pending={create.isPending || templates.isPending}
       error={create.isError ? errorText(create.error) : null}
       onCancel={onCancel}
-      onSubmit={(data) => create.mutate({ baseWorld: template, name: String(data.get('name') ?? '').trim() })}
+      onSubmit={(data) => create.mutate({ baseWorld: template, name: String(data.get('name') ?? '').trim(), kind })}
     >
       <TextField label={t('nameLabel')} name="name" required maxLength={60} autoFocus autoComplete="off" value={typed ?? tWorld(template)} onChange={(event) => setTyped(event.target.value)} />
       <fieldset>
@@ -178,6 +182,19 @@ function CreateDialog({ onCancel }: { onCancel: () => void }) {
           ))}
         </div>
       </fieldset>
+      {hasTrail ? (
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">{t('createKind.label')}</legend>
+          <div role="radiogroup" className="flex flex-wrap gap-2">
+            {(['trail', 'rooms'] as const).map((value) => (
+              <label key={value} className={`flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border-2 px-4 text-sm font-semibold focus-within:outline-2 focus-within:outline-accent ${kind === value ? 'border-accent' : 'border-border'}`}>
+                <input type="radio" name="kind" value={value} checked={kind === value} onChange={() => setKindPicked(value)} className="sr-only" />
+                {t(`createKind.${value}`)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
     </FormDialog>
   );
 }

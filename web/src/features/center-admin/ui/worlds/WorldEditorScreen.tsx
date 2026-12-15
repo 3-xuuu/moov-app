@@ -11,8 +11,9 @@ import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { Notice } from '@/shared/ui/Notice';
 import { SECONDARY_BUTTON } from '@/shared/ui/Button';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
-import { checkScene, MAX_NAME, ROOM_W, type WorldArt, type WorldRoom, type WorldScene } from '@/shared/worldScene';
+import { checkScene, isTrailScene, MAX_NAME, ROOM_W, type WorldArt, type WorldRoom, type WorldScene } from '@/shared/worldScene';
 import { ArtPicker } from './ArtPicker';
+import { TrailEditorBody } from './TrailEditor';
 import { ObjectProperties } from './ObjectProperties';
 import { RoomCanvasEditor } from './RoomCanvasEditor';
 import { RoomList } from './RoomList';
@@ -75,6 +76,10 @@ export function WorldEditorScreen({ id }: { id: string }) {
         </div>
       </div>
     );
+  }
+
+  if (isTrailScene(world.data.scene)) {
+    return <TrailEditorBody key={`${world.data.id}-${reload}`} detail={world.data} assets={assets.data} onReload={async () => { await world.refetch(); setReload((n) => n + 1); }} />;
   }
 
   return (

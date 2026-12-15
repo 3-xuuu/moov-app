@@ -7,7 +7,7 @@ import type { WorldScene } from '@/shared/worldScene';
  * Thế giới riêng của trung tâm (Nhóm 9, W4): kiểu và truy vấn của màn quản trị. Schema OpenAPI chỉ biết `scene` là JSON tự do và mọi trường là tuỳ chọn (springdoc), nên kiểu viết tay theo
  * `WorldAdminService` của api; cảnh được kiểm lại bằng `checkScene` (bản sao luật của api) trước khi gửi.
  */
-export type WorldTemplate = { slug: string; nameVi: string; nameEn: string; rooms: number };
+export type WorldTemplate = { slug: string; nameVi: string; nameEn: string; rooms: number; /** Có mẫu bản đồ đường mòn (Nhóm 13). */ trail: boolean };
 
 export type WorldSummary = {
   id: string;
@@ -20,6 +20,9 @@ export type WorldSummary = {
   unpublishedChanges: boolean;
   courses: number;
   rooms: number;
+  /** `rooms` hay `trail`, và số chấm bài của đường mòn. */
+  kind: 'rooms' | 'trail';
+  pins: number;
 };
 
 export type WorldDetail = {
@@ -37,8 +40,8 @@ export type WorldDetail = {
   scene: WorldScene;
 };
 
-export type WorldAssetKind = 'ROOM' | 'STICKER';
-export type WorldAsset = { id: string; kind: WorldAssetKind; url: string; urlSm: string | null; createdAt: string };
+export type WorldAssetKind = 'ROOM' | 'STICKER' | 'TILE';
+export type WorldAsset = { id: string; kind: WorldAssetKind; url: string; urlSm: string | null; createdAt: string; ratioW?: number | null; ratioH?: number | null; seamScore?: number | null };
 
 export const worldsKey = ['admin', 'worlds'] as const;
 export const worldKey = (id: string) => ['admin', 'worlds', id] as const;

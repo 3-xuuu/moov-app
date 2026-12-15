@@ -71,8 +71,8 @@ Cảnh có thêm trường `kind`: `"rooms"` (mặc định, thiếu là rooms: 
 | T0 | Duyệt plan này; chủ dự án quyết hai việc cuối trang | ⏸ |
 | T1 | V119, `kind` trong `WorldScenes` + `worldScene.ts` + `cases.json`, `WorldArtProcessor.tile` + `SeamBlender` (+ test: ảnh mẫu, mép), endpoint asset tile; `gradlew test` | /code-review |
 | T2 | Mẫu trail Kim Tự Tháp (ảnh phóng 2048, 2 file json), `WorldTemplates.trail`, byte-identical test | |
-| T3 | Student `TrailMap` + `layoutTrail` + unit test; rẽ nhánh `CourseMap`; so với mockup; chụp 375/820/1440/1920 | /code-review |
-| T4 | Editor `TrailEditor` trên `/admin/worlds`; e2e (cắm chấm, lưu, publish, học sinh thấy) | /code-review |
+| T3 | Student `TrailMap` + `layoutTrail` + unit test; rẽ nhánh `CourseMap`; so với mockup; chụp 375/820/1440/1920 | /code-review | ✅ xong 15/12 (dd04d38) |
+| T4 | Editor `TrailEditor` trên `/admin/worlds`; e2e (cắm chấm, lưu, publish, học sinh thấy) | /code-review | ✅ xong 15/12 (chưa chụp 1920; học sinh thấy: có ở trail-map.spec) |
 | T5 | 7 mẫu trail còn lại (Figma, mỗi cái duyệt ảnh), mẫu thành mặc định cho khoá mới | ⏸ duyệt từng ảnh |
 | T6 | Phần còn lại của Nhóm 13 (intro, bài dẫn chuyện, Bí kíp, xem lại bài): giữ nguyên plan P2, P4–P6 đã duyệt, chỉ đổi chỗ gắn vào `TrailMap` | |
 

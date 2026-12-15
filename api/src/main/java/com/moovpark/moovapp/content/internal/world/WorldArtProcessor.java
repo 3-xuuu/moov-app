@@ -97,7 +97,9 @@ public final class WorldArtProcessor {
             throw tooLarge(TILE_MAX_BYTES);
         }
         BufferedImage source = decode(upload, TILE_MIN_W, TILE_MIN_H, TILE_MAX_BYTES);
-        if (source.getHeight() * 100.0 / source.getWidth() > WorldScenes.MAX_TILE_ASPECT) {
+        double sourceAspect = source.getHeight() * 100.0 / source.getWidth();
+        // Nguồn phải cao ít nhất 0,9 lần rộng: dải đáy bị cắt để nối mép nên ảnh lưu mới còn qua mức 0,8 của cảnh.
+        if (sourceAspect > WorldScenes.MAX_TILE_ASPECT || sourceAspect < 90) {
             throw tileShape();
         }
         double factor = Math.min(1.0, (double) TILE_MAX_W / source.getWidth());

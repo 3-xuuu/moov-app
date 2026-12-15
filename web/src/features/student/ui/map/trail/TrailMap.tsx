@@ -60,8 +60,8 @@ export function TrailMap({
       // Chặng của nút đang nằm ngay dưới banner dính (tối đa ~200 px từ đỉnh màn), không phải giữa màn: nút giữa màn là chặng KẾ nếu banner đã đổi.
       const probe = 200;
       let found = lessons[0]?.moduleIndex ?? 0;
-      for (const item of lessons) {
-        const el = nodeRefs.current.get(item.lesson.id ?? '');
+      for (const [i, item] of lessons.entries()) {
+        const el = nodeRefs.current.get(item.lesson.id ?? String(i));
         if (el && el.getBoundingClientRect().top <= probe) found = item.moduleIndex;
       }
       setBannerModule(found);
@@ -224,7 +224,7 @@ export function TrailMap({
             onPickModule={(index) => {
               panelRef.current?.close();
               const first = lessons.find((item) => item.moduleIndex === index);
-              const el = first ? nodeRefs.current.get(first.lesson.id ?? '') : undefined;
+              const el = first ? nodeRefs.current.get(first.lesson.id ?? String(lessons.indexOf(first))) : undefined;
               el?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
             }}
           />

@@ -5529,7 +5529,36 @@
         "changeArt": "Đổi ảnh",
         "duplicate": "Nhân đôi",
         "remove": "Xoá"
-      }
+      },
+      "trail": {
+        "title": "Bản đồ đường mòn",
+        "hint": "Ảnh nền lặp từ trên xuống, bài học đặt theo thứ tự lên các chấm. Hết chấm thì ảnh lặp lại.",
+        "pinsTitle": "Chấm bài học",
+        "pinLabel": "Chấm {n}",
+        "pinHelp": "Kéo chấm theo con đường trong ảnh, hoặc chọn chấm rồi dùng phím mũi tên (Shift: bước lớn).",
+        "addPin": "Thêm chấm",
+        "removePin": "Bớt chấm",
+        "spread": "Rải đều theo chiều dọc",
+        "pinLimit": "Tối đa {n} chấm.",
+        "artTitle": "Ảnh nền",
+        "moovArt": "Ảnh mẫu của Moov",
+        "upload": "Tải ảnh của trung tâm",
+        "uploadHint": "PNG hoặc JPEG, tối đa 5MB, cao 0,9 đến 1,6 lần rộng (ví dụ 1024×1280). Con đường nên nằm giữa ảnh và cùng chỗ ở mép trên và mép dưới. Moov làm mờ dải đáy để nối liền mép; không dùng ảnh có học sinh.",
+        "own": "Ảnh đã tải lên",
+        "ownItem": "Ảnh {n}",
+        "seamWarn": "Mép trên và mép dưới của ảnh này khác nhau khá nhiều (độ lệch {n}): chỗ nối khi lặp có thể thấy rõ. Nên chỉnh để con đường ở hai mép cùng vị trí, cùng bề rộng.",
+        "seamPreview": "Xem chỗ nối",
+        "seamPreviewOff": "Về chế độ sửa chấm",
+        "seamLine": "Chỗ nối của hai ảnh",
+        "sky": "Màu nền hai bên",
+        "chapter": "Ảnh {n}"
+      },
+      "createKind": {
+        "label": "Kiểu bản đồ",
+        "trail": "Đường mòn (mặc định)",
+        "rooms": "Phòng"
+      },
+      "stats_trail": "{pins} chấm bài · {courses} khoá"
     },
     "shop": {
       "title": "Cửa hàng khoá học",
