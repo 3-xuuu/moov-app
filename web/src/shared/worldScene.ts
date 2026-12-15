@@ -6,6 +6,7 @@ import pyramid from '../features/student/ui/map/rooms/templates/pyramid.json';
 import robot from '../features/student/ui/map/rooms/templates/robot.json';
 import sky from '../features/student/ui/map/rooms/templates/sky.json';
 import space from '../features/student/ui/map/rooms/templates/space.json';
+import trailPyramid from '../features/student/ui/map/rooms/templates/trail-pyramid.json';
 
 /**
  * Luật cảnh của thế giới riêng (Nhóm 9, W4): kiểm CHẶT và chuẩn hoá JSON cảnh, để trình soạn báo lỗi tức thì. Đây là BẢN SAO của `WorldScenes.java` (api,
@@ -370,6 +371,10 @@ export const MAX_PINS = 12;
 export const MIN_TILE_ASPECT = 80;
 export const MAX_TILE_ASPECT = 160;
 export const PIN_MAX = 1000;
+
+/** Mẫu đường mòn của Moov (như `WorldTemplates.trail*` của api): slug thế giới sang cảnh, và danh sách ảnh tile cho phép. */
+export const TRAIL_TEMPLATES: Readonly<Record<string, TrailScene>> = { pyramid: trailPyramid as TrailScene };
+export const MOOV_TRAIL_ART: ReadonlySet<string> = new Set(Object.values(TRAIL_TEMPLATES).map((t) => (t.tile.art as { moov: string }).moov));
 
 export function isTrailScene(raw: unknown): boolean {
   return isObject(raw) && field(raw, 'kind') === 'trail';

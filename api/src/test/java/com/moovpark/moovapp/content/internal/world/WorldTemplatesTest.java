@@ -72,4 +72,27 @@ class WorldTemplatesTest {
         assertThat(WorldTemplates.roomArt()).contains("castle/gate").doesNotContain("castle/nope");
         assertThat(WorldTemplates.objectArt()).contains("icon-star");
     }
+
+    @Test
+    void trailTemplatesAreIdenticalOnBothSidesPassTheRulesAndHaveTheirImages() throws Exception {
+        assertThat(WorldTemplates.trailSlugs()).contains("pyramid");
+        for (String slug : WorldTemplates.trailSlugs()) {
+            assertThat(Files.readString(API.resolve("trail-" + slug + ".json"))).as("mẫu đường mòn %s", slug).isEqualTo(Files.readString(WEB.resolve("trail-" + slug + ".json")));
+            JsonNode scene = WorldTemplates.trail(slug);
+            WorldScenes.Assets none = new WorldScenes.Assets() {
+                public boolean isRoom(UUID id) {
+                    return false;
+                }
+
+                public boolean isSticker(UUID id) {
+                    return false;
+                }
+            };
+            assertThat(WorldScenes.normalize(scene, slug, WorldScenes.MAX_ROOMS, none).scene()).isEqualTo(scene);
+            String art = scene.at("/tile/art/moov").asText();
+            Path dir = Path.of("..", "web", "public", "site", "trail");
+            assertThat(dir.resolve(art + ".webp")).exists();
+            assertThat(dir.resolve(art + "-sm.webp")).exists();
+        }
+    }
 }
