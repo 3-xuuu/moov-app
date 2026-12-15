@@ -197,7 +197,7 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
               {t('toMap')}
             </span>
           </Link>
-          {project && index > 0 ? (
+          {index > 0 ? (
             <button
               type="button"
               onClick={() => setIndex(index - 1)}
@@ -294,26 +294,13 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
               </h2>
             ) : (
               <div className="mb-5 flex items-start justify-between gap-3">
-                <div className="flex min-w-0 items-start gap-3">
-                  {index > 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => setIndex(index - 1)}
-                      aria-label={t('previousActivity')}
-                      className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border-2 border-site-lift bg-white px-3 font-display text-sm font-bold text-site-ink shadow-[0_3px_0_var(--site-lift)] ${FOCUS}`}
-                    >
-                      <ArrowLeftIcon size={18} />
-                      <span className="hidden sm:inline">{t('previousActivity')}</span>
-                    </button>
-                  ) : null}
-                  <div className="min-w-0">
-                    <p className="font-display text-[13px] font-semibold text-site-muted lg:hidden">
-                      {t(`types.${current.type ?? 'CONTENT'}`)} · {t('question', { n: index + 1, total })}
-                    </p>
-                    <h2 id="activity-title" className="font-display text-[22px] leading-tight font-bold text-site-ink lg:text-[28px]">
-                      {current.title}
-                    </h2>
-                  </div>
+                <div className="min-w-0">
+                  <p className="font-display text-[13px] font-semibold text-site-muted lg:hidden">
+                    {t(`types.${current.type ?? 'CONTENT'}`)} · {t('question', { n: index + 1, total })}
+                  </p>
+                  <h2 id="activity-title" className="font-display text-[22px] leading-tight font-bold text-site-ink lg:text-[28px]">
+                    {current.title}
+                  </h2>
                 </div>
                 <span className="num hidden shrink-0 rounded-xl bg-site-paper-2 px-3 py-1.5 font-display text-sm font-bold text-site-text-2 lg:block">
                   {t('question', { n: index + 1, total })}

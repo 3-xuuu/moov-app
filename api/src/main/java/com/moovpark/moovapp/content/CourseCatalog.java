@@ -221,6 +221,52 @@ public class CourseCatalog {
                 .param("center", centerId).query(Long.class).single();
     }
 
+    /** Thông tin công khai của một khoá để trang bán/giới thiệu cho phụ huynh (không có đáp án, không có id học sinh). */
+    public record PublicCourse(UUID id, String title, String description, String world, Integer ageMin, Integer ageMax, Integer durationWeeks,
+                               int modules, int lessons, int activities) {
+    }
+
+    /**
+     * Thông tin công khai của các khoá đã xuất bản mà trung tâm dùng được (cùng luật {@link #findUsable}). Dùng cho trang giới thiệu khoá học
+     * của trung tâm: một câu SELECT, số chặng/bài/bài tập đếm từ bản xuất bản mới nhất.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, PublicCourse> publicDetails(UUID centerId, Collection<UUID> courseIds) {
+        Map<UUID, PublicCourse> out = new HashMap<>();
+        if (courseIds.isEmpty()) {
+            return out;
+        }
+        List<PublicCourse> rows = jdbc.sql("""
+                        SELECT c.id, c.title, COALESCE(c.description, '') AS description, c.world, c.age_min, c.age_max, c.duration_weeks,
+                               COALESCE(jsonb_array_length(COALESCE(v.snapshot -> 'modules', '[]'::jsonb)), 0) AS modules,
+                               COALESCE((SELECT sum(jsonb_array_length(COALESCE(m -> 'lessons', '[]'::jsonb)))
+                                           FROM jsonb_array_elements(COALESCE(v.snapshot -> 'modules', '[]'::jsonb)) m), 0) AS lessons,
+                               COALESCE((SELECT sum(jsonb_array_length(COALESCE(l -> 'activities', '[]'::jsonb)))
+                                           FROM jsonb_array_elements(COALESCE(v.snapshot -> 'modules', '[]'::jsonb)) m
+                                           CROSS JOIN LATERAL jsonb_array_elements(COALESCE(m -> 'lessons', '[]'::jsonb)) l), 0) AS activities
+                          FROM courses c
+                          LEFT JOIN LATERAL (
+                              SELECT snapshot FROM course_versions cv WHERE cv.course_id = c.id ORDER BY cv.version DESC LIMIT 1
+                          ) v ON true
+                         WHERE c.id IN (:ids) AND c.removed_at IS NULL AND c.archived_at IS NULL AND c.published_at IS NOT NULL
+                           AND (c.center_id = :center
+                                OR EXISTS (SELECT 1 FROM center_courses cc
+                                            WHERE cc.center_id = :center AND cc.course_id = c.id AND cc.removed_at IS NULL))""")
+                .param("ids", courseIds).param("center", centerId)
+                .query((rs, i) -> {
+                    Integer ageMin = (Integer) rs.getObject("age_min");
+                    Integer ageMax = (Integer) rs.getObject("age_max");
+                    Integer weeks = (Integer) rs.getObject("duration_weeks");
+                    return new PublicCourse(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("description"), rs.getString("world"),
+                            ageMin, ageMax, weeks, rs.getInt("modules"), rs.getInt("lessons"), rs.getInt("activities"));
+                })
+                .list();
+        for (PublicCourse row : rows) {
+            out.put(row.id(), row);
+        }
+        return out;
+    }
+
     /** @param hasCourse có khoá riêng (chưa gỡ, chưa lưu trữ); @param hasPublished có khoá riêng đã xuất bản ít nhất một lần */
     public record OwnCourses(boolean hasCourse, boolean hasPublished) {
     }

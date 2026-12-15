@@ -42,6 +42,27 @@ const SOUNDS = {
   'moov-bubble': () => render(0.34, (t) => {
     const a = t % 0.17, ph = sweep(380, 1100, 0.1);
     return Math.sin(ph(Math.min(a, 0.1))) * Math.exp(-a * 18) * Math.min(1, a / 0.004) * (t < 0.34 ? 0.8 : 0); }),
+  'moov-bell': () => render(0.82, (t) => (Math.sin(TAU * 660 * t) + 0.45 * Math.sin(TAU * 1320 * t) * Math.exp(-4 * t) + 0.25 * Math.sin(TAU * 1980 * t) * Math.exp(-7 * t)) * env(t, 0.003, 3.8) * 0.55),
+  'moov-chime': () => { const notes = [880, 1108.73, 1318.51]; return render(0.85, (t) => {
+    let v = 0; notes.forEach((f, i) => { const s = t - i * 0.12; if (s >= 0) v += Math.sin(TAU * f * s) * env(s, 0.003, 5) * 0.5; }); return v; }); },
+  'moov-clap': () => { const r = rng(23); let lp = 0; return render(0.36, (t) => {
+    const burst = Math.max(0, 1 - Math.abs(t - 0.02) * 90) + Math.max(0, 1 - Math.abs(t - 0.1) * 90) + Math.max(0, 1 - Math.abs(t - 0.18) * 90);
+    const n = r(); lp += 0.35 * (n - lp); return lp * burst * 1.5; }); },
+  'moov-click': () => render(0.09, (t) => (Math.sin(TAU * 1400 * t) * 0.6 + square(TAU * 700 * t) * 0.25) * Math.exp(-t * 70) * Math.min(1, t / 0.002)),
+  'moov-coin': () => render(0.36, (t) => {
+    const f = t < 0.12 ? 1318.51 : 1760; const s = t < 0.12 ? t : t - 0.12;
+    return (Math.sin(TAU * f * s) + 0.3 * square(TAU * f * s)) * env(s, 0.002, 14) * 0.45 * Math.min(1, s / 0.002); }),
+  'moov-fanfare': () => { const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51]; return render(0.84, (t) => {
+    let v = 0; notes.forEach((f, i) => { const s = t - i * 0.1; if (s >= 0) v += (Math.sin(TAU * f * s) + 0.35 * square(TAU * f * s)) * env(s, 0.004, i === notes.length - 1 ? 4 : 8) * 0.28; }); return v; }); },
+  'moov-jump': () => { const ph = sweep(280, 920, 0.28); return render(0.34, (t) => Math.sin(ph(t)) * env(t, 0.006, 5) * 0.75); },
+  'moov-meow': () => { const f = (t) => 620 + 260 * Math.sin(Math.PI * Math.min(1, t / 0.58)) - 120 * Math.min(1, t / 0.58); return render(0.62, (t) => {
+    const ph = TAU * (620 * t + (260 * 0.58 / Math.PI) * (1 - Math.cos(Math.PI * Math.min(1, t / 0.58))) - 60 * t * t / 0.58);
+    return (0.65 * Math.sin(ph) + 0.25 * saw(ph) + 0.1 * Math.sin(2 * ph)) * env(t, 0.03, 4) * (1 - Math.max(0, (t - 0.45) / 0.17) * 0.6); }); },
+  'moov-splash': () => { const r = rng(37); let lp = 0; return render(0.72, (t) => {
+    const x = Math.min(1, t / 0.72); const cut = 0.35 * Math.exp(-t * 5) + 0.02;
+    lp += cut * (r() - lp); return lp * Math.exp(-t * 5) * (1 - x) * 2.8 + Math.sin(TAU * 180 * t) * Math.exp(-t * 16) * 0.2; }); },
+  'moov-powerup': () => { const notes = [392, 523.25, 659.25, 783.99, 1046.5, 1318.51]; return render(0.84, (t) => {
+    let v = 0; notes.forEach((f, i) => { const s = t - i * 0.08; if (s >= 0 && s < 0.24) v += (Math.sin(TAU * f * s) + 0.3 * saw(TAU * f * s)) * env(s, 0.002, 12) * 0.32; }); return v; }); },
 };
 
 export const SOUND_NAMES = Object.keys(SOUNDS);

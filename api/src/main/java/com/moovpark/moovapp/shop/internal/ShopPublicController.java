@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.shop.internal;
 
 import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.error.ApiException;
@@ -36,16 +37,18 @@ class ShopPublicController {
 
     private final ProductService products;
     private final OrderService orders;
+    private final CourseCatalog catalog;
     private final CurrentTenant tenant;
     private final CenterLookup centers;
     private final ClientIp clientIp;
     private final RateLimiter limiter;
     private final PlatformSettings settings;
 
-    ShopPublicController(ProductService products, OrderService orders, CurrentTenant tenant, CenterLookup centers, ClientIp clientIp,
+    ShopPublicController(ProductService products, OrderService orders, CourseCatalog catalog, CurrentTenant tenant, CenterLookup centers, ClientIp clientIp,
                          RateLimiter limiter, PlatformSettings settings) {
         this.products = products;
         this.orders = orders;
+        this.catalog = catalog;
         this.tenant = tenant;
         this.centers = centers;
         this.clientIp = clientIp;
@@ -53,9 +56,15 @@ class ShopPublicController {
         this.settings = settings;
     }
 
+    /** Thông tin công khai của một khoá trong sản phẩm (trang giới thiệu cho phụ huynh); không có dữ liệu học sinh. */
+    record ShopPublicCourse(UUID id, String title, String description, String world, Integer ageMin, Integer ageMax, Integer durationWeeks,
+                            int modules, int lessons, int activities) {
+    }
+
     /** Sản phẩm phụ huynh thấy: không có SKU nội bộ, thứ tự bán, trạng thái. */
     record ShopPublicProduct(UUID id, String kind, String name, String description, int durationMonths, long priceVnd, Long listPriceVnd,
-                         Integer priceUsdCents, List<String> courses, boolean aiBuddyIncluded, Integer aiBuddyDailyCap) {
+                         Integer priceUsdCents, List<String> courses, boolean aiBuddyIncluded, Integer aiBuddyDailyCap,
+                         List<ShopPublicCourse> courseDetails) {
     }
 
     record ShopTrialRequest(@NotNull UUID productId, @NotBlank @Size(max = 254) String email, @Size(max = 60) String childName, @Size(max = 5) String locale,
@@ -69,12 +78,33 @@ class ShopPublicController {
     @GetMapping("/products")
     ResponseEntity<List<ShopPublicProduct>> products(HttpServletRequest http) {
         limit(http);
-        CenterLookup.CenterRef center = center();
-        List<ShopPublicProduct> items = products.listBuyable(center.id()).stream()
-                .map(p -> new ShopPublicProduct(p.id(), p.kind(), p.name(), p.description(), p.durationMonths(), p.priceVnd(), p.listPriceVnd(),
-                        p.priceUsdCents(), p.courses().stream().map(ProductService.ShopCourseRef::title).toList(), p.aiBuddyIncluded(), products.buddyDailyCap(p)))
-                .toList();
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(items);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(publicProducts(center()));
+    }
+
+    /**
+     * Sản phẩm công khai của một trung tâm theo slug, cho trang giới thiệu trung tâm ở app.moovpark.com (không theo Host, không cần đăng nhập).
+     * Chỉ trung tâm ACTIVE; cùng dữ liệu với {@link #products} của app trung tâm.
+     */
+    @GetMapping("/centers/{slug}/products")
+    ResponseEntity<List<ShopPublicProduct>> centerProducts(@PathVariable String slug, HttpServletRequest http) {
+        limit(http);
+        CenterLookup.CenterRef center = centers.findBySlug(slug).filter(CenterLookup.CenterRef::active)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không tìm thấy trung tâm."));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(publicProducts(center));
+    }
+
+    private List<ShopPublicProduct> publicProducts(CenterLookup.CenterRef center) {
+        List<ProductService.ShopProductView> buyable = products.listBuyable(center.id());
+        List<UUID> courseIds = buyable.stream().flatMap(p -> p.courses().stream()).map(ProductService.ShopCourseRef::id).distinct().toList();
+        var details = catalog.publicDetails(center.id(), courseIds);
+        return buyable.stream().map(p -> new ShopPublicProduct(p.id(), p.kind(), p.name(), p.description(), p.durationMonths(), p.priceVnd(), p.listPriceVnd(),
+                p.priceUsdCents(), p.courses().stream().map(ProductService.ShopCourseRef::title).toList(), p.aiBuddyIncluded(), products.buddyDailyCap(p),
+                p.courses().stream().map(c -> {
+                    var d = details.get(c.id());
+                    return d == null
+                            ? new ShopPublicCourse(c.id(), c.title(), null, null, null, null, null, 0, 0, 0)
+                            : new ShopPublicCourse(d.id(), d.title(), d.description(), d.world(), d.ageMin(), d.ageMax(), d.durationWeeks(), d.modules(), d.lessons(), d.activities());
+                }).toList())).toList();
     }
 
     /** Cách thanh toán đang dùng được ở trung tâm này; rỗng thì trang mua báo cửa hàng chưa mở. */

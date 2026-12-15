@@ -4,8 +4,11 @@
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlagIcon, PlayIcon, StarIcon } from '../../hub/icons';
+import { useStudentProgress } from '../../hub/queries';
 import { CoursePanel } from '../CoursePanel';
+import { characterSrc } from '../rooms/character';
 import { isExam, lessonDone, type CourseState, type MapLesson } from '../model';
+import { worldOfCourse } from '@/shared/worlds';
 import type { TrailSpec } from '../rooms/customWorld';
 import { layoutTrail, midpoint, nodeState, type NodeState } from './layout';
 
@@ -38,6 +41,10 @@ export function TrailMap({
   const { tiles, nodes } = useMemo(() => layoutTrail(lessons.length, trail.pins, horizontal), [lessons.length, trail.pins, horizontal]);
   const scroller = useRef<HTMLDivElement>(null);
   const current = lessons.find((item) => item.lesson.id === currentId) ?? null;
+  const currentIndexForCharacter = current ? lessons.indexOf(current) : -1;
+  const currentNode = currentIndexForCharacter >= 0 ? nodes[currentIndexForCharacter] : undefined;
+  const world = worldOfCourse(course.courseId ?? '', course.world);
+  const character = characterSrc(useStudentProgress().data?.outfit, world.slug);
   const picked = lessons.find((item) => item.lesson.id === selectedId);
   const reviewBar = !!picked && !isExam(picked.lesson) && lessonDone(picked.lesson);
   const currentIndex = current ? lessons.indexOf(current) : -1;
@@ -226,6 +233,19 @@ export function TrailMap({
             );
           })}
         </ol>
+        {current && currentNode ? (
+          <img
+            src={character}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="rooms-hop pointer-events-none absolute z-[2] w-[clamp(56px,calc(var(--u)*17),108px)] max-w-none -translate-x-1/2 -translate-y-1/2 object-contain drop-shadow-[0_8px_12px_rgba(15,23,42,0.28)] select-none"
+            style={{
+              left: `${Math.min(94, Math.max(6, currentNode.x + (currentNode.x > 52 ? -7 : 7)))}%`,
+              top: `${Math.min(96, Math.max(4, currentNode.y + (currentNode.y > 60 ? -3 : 3)))}%`,
+            }}
+          />
+        ) : null}
       </div>
       </div>
 
@@ -260,7 +280,7 @@ export function TrailMap({
         onClick={(event) => {
           if (event.target === event.currentTarget) panelRef.current?.close();
         }}
-        className="m-auto max-h-[85dvh] w-[min(92vw,420px)] overflow-y-auto rounded-3xl bg-transparent p-0 backdrop:bg-black/50"
+        className="m-auto max-h-[90dvh] w-[min(94vw,470px)] overflow-y-auto rounded-[28px] bg-transparent p-0 backdrop:bg-black/50"
       >
         <div className="relative">
           <CoursePanel

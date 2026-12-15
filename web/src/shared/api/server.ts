@@ -38,6 +38,32 @@ export function safeColor(color: string | undefined): string | undefined {
 /** `origin`: origin của app học sinh của trung tâm (không có / cuối): tên miền riêng đã xác minh (C5) nếu có, không thì subdomain; rỗng khi api cũ chưa trả. */
 export type DirectoryEntry = { slug: string; origin: string; name: string; logoUrl?: string; primaryColor?: string; description: string; region: string; subjects: string[] };
 export type DirectoryPage = { items: DirectoryEntry[]; total: number; size: number; regions: string[]; subjects: string[] };
+export type PublicCourseDetail = {
+  id: string;
+  title: string;
+  description?: string | null;
+  world?: string | null;
+  ageMin?: number | null;
+  ageMax?: number | null;
+  durationWeeks?: number | null;
+  modules?: number;
+  lessons?: number;
+  activities?: number;
+};
+export type CenterShopProduct = {
+  id: string;
+  kind: string;
+  name: string;
+  description?: string | null;
+  durationMonths: number;
+  priceVnd: number;
+  listPriceVnd?: number | null;
+  priceUsdCents?: number | null;
+  courses: string[];
+  courseDetails?: PublicCourseDetail[];
+  aiBuddyIncluded?: boolean;
+  aiBuddyDailyCap?: number | null;
+};
 
 export type DirectoryQuery = { q?: string; region?: string; subject?: string; page?: number };
 
@@ -94,6 +120,26 @@ export const getDirectoryEntry = cache(async (slug: string): Promise<DirectoryEn
   const body = (await res.json()) as Partial<DirectoryEntry>;
   if (!body.slug || !body.name) return null;
   return { slug: body.slug, origin: body.origin ?? '', name: body.name, logoUrl: body.logoUrl, primaryColor: body.primaryColor, description: body.description ?? '', region: body.region ?? '', subjects: body.subjects ?? [] };
+});
+
+/**
+ * Sản phẩm/khoá đang bán của một trung tâm trên danh bạ, cho trang giới thiệu `/parents/<slug>`: gọi api theo slug (không theo Host).
+ * Lỗi mạng hay api cũ không có endpoint thì trả rỗng để trang trung tâm vẫn mở bình thường.
+ */
+export const getCenterShopProducts = cache(async (slug: string): Promise<CenterShopProduct[]> => {
+  const clientIp = clientIpOf(await headers());
+  try {
+    const res = await fetch(`${API_INTERNAL_URL}/api/public/shop/centers/${encodeURIComponent(slug)}/products`, {
+      headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!res.ok) return [];
+    const body = (await res.json()) as CenterShopProduct[];
+    return Array.isArray(body) ? body.filter((item) => item.id && item.name && item.kind !== 'TRIAL') : [];
+  } catch {
+    return [];
+  }
 });
 
 export type CertificateVerify = components['schemas']['CertificateVerifyView'];
