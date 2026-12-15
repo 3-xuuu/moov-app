@@ -21,7 +21,11 @@ export default defineConfig({
     permissions: ['microphone'],
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } } },
-    { name: 'phone', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } },
+    { name: 'desktop', testIgnore: /jr-tablet\.spec\.ts/, use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } } },
+    { name: 'phone', testIgnore: /jr-tablet\.spec\.ts/, use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } },
+    // Máy tính bảng (gốc lỗi Sân khấu Bé 15/12: không có khổ nào giữa 390 và 1366 nên không ai thấy). Dọc 744 là iPad mini; 600x960 là tablet Android 8".
+    { name: 'tablet-portrait', testMatch: /jr-tablet\.spec\.ts/, use: { ...devices['iPad Mini'], browserName: 'chromium', viewport: { width: 744, height: 1133 }, screen: { width: 744, height: 1133 } } },
+    { name: 'tablet-small', testMatch: /jr-tablet\.spec\.ts/, use: { ...devices['Pixel 7'], viewport: { width: 600, height: 960 }, screen: { width: 600, height: 960 }, isMobile: true, hasTouch: true } },
+    { name: 'tablet-landscape', testMatch: /jr-tablet\.spec\.ts/, use: { ...devices['iPad Mini landscape'], browserName: 'chromium', viewport: { width: 1024, height: 768 }, screen: { width: 1024, height: 768 } } },
   ],
 });

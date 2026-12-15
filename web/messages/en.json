@@ -1198,6 +1198,10 @@
         "notOk": "Not yet",
         "previewOnly": "Students do this activity on Little Stage. The preview only shows the task and its checks.",
         "lookOnly": "Phones can only play the project. Use a tablet or computer to snap blocks together.",
+        "rotateOnly": "Your tablet is upright, so there is not enough room to snap blocks. Turn it sideways! You can still play and watch for now.",
+        "narrowOnly": "The window is narrow, so there is not enough room to snap blocks. Make the window wider! You can still play and watch for now.",
+        "emptyPhone": "This lesson has no project to play yet. Open it on a tablet or computer to start snapping blocks!",
+        "emptyTablet": "This lesson has no project to play yet. Turn the tablet sideways or widen the window to start snapping blocks!",
         "saveState": {
           "idle": "No changes",
           "dirty": "Not saved",

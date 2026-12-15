@@ -10,8 +10,7 @@ import { daysLeft, preparingCourses, type Enrollment, type StudentHomeData } fro
 import { CARD, FOCUS, H2 } from './styles';
 
 /**
- * "Thế giới của em" (V1-01, V3-07): mỗi khoá đã kích hoạt ở trung tâm này là một thế giới. Máy tính lưới 3 cột, điện thoại
- * cuộn ngang. Khoá hết hạn vẫn hiện (cuối danh sách, api đã xếp) để em biết mà nhập mã gia hạn.
+ * "Thế giới của em" (V1-01, V3-07): mỗi khoá đã kích hoạt ở trung tâm này là một thế giới. Máy tính lưới 3 cột, tablet 2 cột (từ 640 px: hàng vuốt ngang làm thẻ thứ 3 bị cắt mép, 15/12), điện thoại cuộn ngang. Khoá hết hạn vẫn hiện (cuối danh sách, api đã xếp) để em biết mà nhập mã gia hạn.
  */
 export function WorldCards({ home, enrollments, centerName }: { home: StudentHomeData; enrollments: Enrollment[]; centerName: string }) {
   const t = useTranslations('student.hub');
@@ -30,16 +29,16 @@ export function WorldCards({ home, enrollments, centerName }: { home: StudentHom
           {t('newCode')}
         </Link>
       </div>
-      <ul className="-mx-4 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pt-1 pb-3 sm:-mx-7 sm:px-7 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:px-0">
+      <ul className="-mx-4 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pt-1 pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-3 lg:gap-5">
         {courses.map((item) =>
           item.course?.courseId ? (
-            <li key={item.course.courseId} className="w-[68%] max-w-[17rem] shrink-0 snap-start sm:w-[42%] lg:w-auto lg:max-w-none">
+            <li key={item.course.courseId} className="w-[68%] max-w-[17rem] shrink-0 snap-start sm:w-auto sm:max-w-none">
               <WorldCard course={item.course} current={item.course.courseId === home.resume?.courseId} />
             </li>
           ) : null,
         )}
         {preparing.map((item) => (
-          <li key={item.courseId} className="w-[68%] max-w-[17rem] shrink-0 snap-start sm:w-[42%] lg:w-auto lg:max-w-none">
+          <li key={item.courseId} className="w-[68%] max-w-[17rem] shrink-0 snap-start sm:w-auto sm:max-w-none">
             <PreparingCard enrollment={item} />
           </li>
         ))}

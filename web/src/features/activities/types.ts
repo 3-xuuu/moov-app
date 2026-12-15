@@ -125,7 +125,14 @@ function parseBlock(value: unknown): Block | null {
   switch (value.type) {
     case 'TEXT': {
       const markdown = str(value.markdown);
-      return markdown === null ? null : { type: 'TEXT', markdown };
+      if (markdown === null) return null;
+      // Giữ bốn trường đọc to của api (K8): trước đây bị bỏ nên nút loa trong bài không bao giờ hiện (phát hiện 15/12).
+      const block: Block = { type: 'TEXT', markdown };
+      if (value.speak === true) block.speak = true;
+      if (typeof value.lang === 'string') block.lang = value.lang;
+      if (typeof value.audioUrl === 'string') block.audioUrl = value.audioUrl;
+      if (value.autoplay === true) block.autoplay = true;
+      return block;
     }
     case 'IMAGE':
       return { type: 'IMAGE', url: str(value.url), alt: str(value.alt) };

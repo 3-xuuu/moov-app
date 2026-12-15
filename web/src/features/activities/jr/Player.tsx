@@ -15,6 +15,7 @@ import { loadDraft, removeDraft, storeDraft } from '../stage/localDraft';
 import { JrLicense } from './JrLicense';
 import { JrFrame, type JrPhase } from './JrFrame';
 import type { JrHost, JrMode } from './jrHost';
+import { jrDeviceFor, jrFrameMode, type JrDevice } from './jrDevice';
 import { exportBytes, importProject, type JrState } from './jrProject';
 
 /** Tự lưu khi có thay đổi: mỗi 60 giây (như Sân khấu Khối). Lưu tay và lưu trước khi nộp thì lưu ngay. */
@@ -28,6 +29,22 @@ const subscribeWide = (onChange: () => void) => {
   query.addEventListener('change', onChange);
   return () => query.removeEventListener('change', onChange);
 };
+
+const subscribeDevice = (onChange: () => void) => {
+  window.addEventListener('resize', onChange);
+  window.addEventListener('orientationchange', onChange);
+  return () => {
+    window.removeEventListener('resize', onChange);
+    window.removeEventListener('orientationchange', onChange);
+  };
+};
+// Chuỗi nguyên thuỷ cho useSyncExternalStore (object mới mỗi lần đọc sẽ lặp vô hạn).
+const readDevice = (): JrDevice => jrDeviceFor({ width: window.innerWidth, screenShortSide: Math.min(window.screen.width, window.screen.height) || 0, touch: navigator.maxTouchPoints > 0 });
+
+/** Thiết bị của em theo cỡ cửa sổ VÀ cỡ màn hình (không theo user-agent: iPadOS Safari báo là Mac). Xem `jrDevice.ts`. */
+export function useJrDevice(): JrDevice {
+  return useSyncExternalStore(subscribeDevice, readDevice, () => 'edit');
+}
 
 /** Từ 768 px trở lên mới sửa được (điện thoại chỉ chơi: chủ dự án chốt; kéo khối bằng ngón tay trên màn nhỏ không dùng được). */
 export function useWide(): boolean {
@@ -107,6 +124,30 @@ export function BlockJrPlayer({ activity, feedback, onChange, context, flushRef 
   );
 }
 
+/** Thẻ báo vì sao chưa sửa được, chữ riêng cho điện thoại, tablet dọc, cửa sổ hẹp (không còn "điện thoại" trên tablet). Icon + chữ, nền tương phản AA. */
+function DeviceNotice({ device, hasDraft }: { device: JrDevice; hasDraft: boolean }) {
+  const t = useTranslations('student.learn.jr');
+  const key = hasDraft ? 'lookDraft' : device === 'rotate' ? 'rotateOnly' : device === 'narrow' ? 'narrowOnly' : 'lookOnly';
+  return (
+    <p role="note" className="flex items-start gap-3 rounded-lg bg-accent-soft px-4 py-3 text-base text-accent-ink">
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 size-6 shrink-0 motion-safe:animate-pulse" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        {device === 'narrow' ? <path d="M4 4h6v16H4zM14 8h6M14 12h6M14 16h6" /> : <path d="M3 9a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM12 5v14" />}
+      </svg>
+      <span>{t(key)}</span>
+    </p>
+  );
+}
+
+/** Thay sân khấu trống: nói rõ chưa có gì để chơi và em làm gì tiếp (xoay máy, đổi máy). */
+function EmptyStage({ device }: { device: JrDevice }) {
+  const t = useTranslations('student.learn.jr');
+  return (
+    <div className="grid min-h-48 place-items-center rounded-lg border-2 border-dashed border-control bg-surface px-4 py-8 text-center text-base text-ink">
+      <p className="max-w-sm font-medium">{t(device === 'look' ? 'emptyPhone' : 'emptyTablet')}</p>
+    </div>
+  );
+}
+
 function Jr({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded }: {
   courseId: string;
   activityId: string;
@@ -119,7 +160,8 @@ function Jr({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded
 }) {
   const t = useTranslations('student.learn.jr');
   const online = useOnline();
-  const wide = useWide();
+  const device = useJrDevice();
+  const wide = device === 'edit';
   // Đổi chế độ (xoay máy tính bảng qua 768 px) dựng lại khung: lưu nốt phần em vừa sửa TRƯỚC khi đổi.
   const [mode, setMode] = useState<JrMode>(wide ? 'edit' : 'look');
   const studentId = useOfflineStudentId();
@@ -139,6 +181,8 @@ function Jr({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded
   const [saveError, setSaveError] = useState<string | null>(null);
   const [reloads, setReloads] = useState(0);
   const [hasDraft, setHasDraft] = useState(false);
+  // Chưa có dự án nào (em chưa lưu, bài không có dự án mẫu): chế độ chỉ chơi không có gì để chơi, báo rõ thay vì để sân khấu trống.
+  const [noProject, setNoProject] = useState(false);
   const [exited, setExited] = useState(false);
   // Bản của em khi lưu bị xung đột: giữ để em tải về trước khi bỏ nó và lấy bản mới.
   const [mine, setMine] = useState<ArrayBuffer | null>(null);
@@ -179,6 +223,7 @@ function Jr({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded
       setHasDraft(false);
       setMine(null);
       setSave(dirty.current ? 'dirty' : 'saved');
+      setNoProject(false);
       onChangeRef.current({});
     } catch (error) {
       dirty.current = true;
@@ -261,6 +306,7 @@ function Jr({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded
       if (draftState) state = draftState;
       dirty.current = draftState !== null;
       setHasDraft(draftState !== null);
+      setNoProject(state === null);
       setSave(draftState ? 'dirty' : loaded.saved ? 'saved' : 'idle');
       setExited(false);
       if (draftState && mode === 'edit') scheduleAutosave();
@@ -292,7 +338,7 @@ function Jr({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded
 
   // Chuyển chế độ: lưu nốt rồi mới dựng lại khung. Lưu lỗi thì bản nháp trên máy đã giữ phần sửa (performSave).
   useEffect(() => {
-    const target: JrMode = wide ? 'edit' : 'look';
+    const target: JrMode = jrFrameMode(device);
     if (target === mode) return;
     let cancelled = false;
     const switchNow = () => {
@@ -303,7 +349,7 @@ function Jr({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded
     return () => {
       cancelled = true;
     };
-  }, [wide, mode, flush]);
+  }, [device, mode, flush]);
 
   // Bật suốt phiên soạn (một mục lịch sử cho cả phiên) và chỉ hỏi khi còn phần chưa lưu: bật tắt theo từng lần sửa sẽ thêm một mục lịch sử mỗi lần.
   useLeaveGuard(mode === 'edit' && !done && phase === 'ready', t('leaveConfirm'), () => undefined, () => dirty.current || inflight.current !== null);
@@ -345,7 +391,7 @@ function Jr({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded
 
   return (
     <section aria-label={t('stage')} className="flex flex-col gap-2">
-      {mode === 'look' ? <p className="rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent-ink">{t(hasDraft ? 'lookDraft' : 'lookOnly')}</p> : null}
+      {mode === 'look' ? <DeviceNotice device={device} hasDraft={hasDraft} /> : null}
       <div role="status" aria-live="polite" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         {mode === 'edit' ? <span className="text-muted">{t(`saveState.${save}`)}</span> : null}
         {saveError ? <span className="text-negative">{saveError}</span> : null}
@@ -379,7 +425,10 @@ function Jr({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded
           </button>
         ) : null}
       </div>
-      <JrFrame mode={mode} load={loadProject} handlers={handlers} hostRef={host} reloadKey={reloads} onPhase={setPhase} />
+      {mode === 'look' && noProject && phase === 'ready' ? <EmptyStage device={device} /> : null}
+      <div hidden={mode === 'look' && noProject && phase === 'ready'}>
+        <JrFrame mode={mode} load={loadProject} handlers={handlers} hostRef={host} reloadKey={reloads} onPhase={setPhase} />
+      </div>
       <JrLicense />
     </section>
   );

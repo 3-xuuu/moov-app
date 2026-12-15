@@ -1198,6 +1198,10 @@
         "notOk": "Chưa đạt",
         "previewOnly": "Học sinh sẽ làm bài này ở Sân khấu Bé. Xem trước chỉ hiện đề và tiêu chí.",
         "lookOnly": "Điện thoại chỉ chơi xem dự án. Em dùng máy tính bảng hoặc máy tính để ghép khối nhé.",
+        "rotateOnly": "Máy tính bảng của em đang để dọc nên chưa đủ chỗ ghép khối. Em xoay ngang máy nhé! Bây giờ em vẫn chơi xem được.",
+        "narrowOnly": "Cửa sổ đang hẹp nên chưa đủ chỗ ghép khối. Em mở rộng cửa sổ nhé! Bây giờ em vẫn chơi xem được.",
+        "emptyPhone": "Bài này chưa có dự án để chơi. Em mở trên máy tính bảng hoặc máy tính để bắt đầu ghép khối nhé!",
+        "emptyTablet": "Bài này chưa có dự án để chơi. Em xoay ngang máy hoặc mở rộng cửa sổ để bắt đầu ghép khối nhé!",
         "saveState": {
           "idle": "Chưa có thay đổi",
           "dirty": "Chưa lưu",
