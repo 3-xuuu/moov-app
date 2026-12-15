@@ -68,6 +68,11 @@ public final class WorldScenes {
         default boolean isTile(UUID id) {
             return false;
         }
+
+        /** Cỡ thật {@code [rộng, cao]} của ảnh tile đã xử lý, hoặc null nếu không biết. Cảnh lấy tỉ lệ từ đây, không tin số client gửi (sai thì ảnh bị méo, chấm lệch khỏi đường). */
+        default int[] tileRatio(UUID id) {
+            return null;
+        }
     }
 
     /** Cảnh đã chuẩn hoá và các id ảnh trung tâm nó dùng. */
@@ -326,6 +331,13 @@ public final class WorldScenes {
         if (w < 1 || w > 4096 || h < 1 || h > 8192 || h * 100 < w * MIN_TILE_ASPECT || h * 100 > w * MAX_TILE_ASPECT) {
             throw new Invalid("Tỉ lệ ảnh nằm ngoài khoảng cho phép (cao bằng 0,8 đến 1,6 lần rộng).");
         }
+        if (art(out).hasNonNull("asset")) {
+            int[] real = assets.tileRatio(UUID.fromString(art(out).get("asset").asText()));
+            if (real != null) {
+                w = real[0];
+                h = real[1];
+            }
+        }
         out.set("ratio", F.arrayNode().add(w).add(h));
         JsonNode sky = tile.get("sky");
         if (sky == null || !sky.isTextual() || !COLOR.matcher(sky.asText()).matches()) {
@@ -353,6 +365,10 @@ public final class WorldScenes {
             throw new Invalid("Cảnh quá lớn (tối đa " + MAX_BYTES / 1024 + " KB).");
         }
         return new Checked(scene, assetIds);
+    }
+
+    private static JsonNode art(ObjectNode tile) {
+        return tile.path("art");
     }
 
     private static ObjectNode trailArt(JsonNode raw, Assets assets, Set<UUID> assetIds) throws Invalid {

@@ -1251,7 +1251,7 @@
           "forever": "Lặp mãi",
           "gotopage": "Sang trang"
         },
-        "lookDraft": "Điện thoại chỉ chơi xem. Máy này còn bản nháp chưa lưu lên máy chủ: em mở bài trên máy tính bảng hoặc máy tính để lưu rồi mới nộp nhé.",
+        "lookDraft": "Máy này chưa sửa được bài, và còn bản nháp chưa lưu lên máy chủ: em mở bài trên máy tính bảng (xoay ngang) hoặc máy tính để lưu rồi mới nộp nhé.",
         "licenseTitle": "Giấy phép",
         "licenseBody": "Sân khấu Bé là bản sửa của ScratchJr (MIT và Đại học Tufts), phát hành theo giấy phép BSD 3 điều khoản. Hình, nhân vật và âm thanh là của Moov. Sân khấu Bé không do MIT hay Scratch Foundation làm hay bảo trợ.",
         "licenseText": "Toàn văn giấy phép (tiếng Anh)",
@@ -1393,6 +1393,13 @@
     "map": {
       "path": "Đường học",
       "module": "Chặng {n} · {title}",
+      "trailPath": "Đường học",
+      "trailBanner": "Chặng {n} · {title}",
+      "trailBackCurrent": "Về bài đang học",
+      "trailLockedHint": "Xong bài {n} là mở nhé",
+      "trailChapter": "Chặng {n}",
+      "trailBackpack": "Khoá học",
+      "trailClose": "Đóng",
       "lessonNumber": "Bài {n}",
       "lessonTag": "Bài {n} · {title}",
       "exam": "Đề thi",

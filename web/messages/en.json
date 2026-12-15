@@ -1251,7 +1251,7 @@
           "forever": "Repeat forever",
           "gotopage": "Go to page"
         },
-        "lookDraft": "Phones can only play. This device has a draft not yet saved to the server: open the activity on a tablet or computer to save it before you submit.",
+        "lookDraft": "This device can't edit the project, and it still holds an unsaved draft: open the lesson on a tablet (turned sideways) or a computer to save it before submitting.",
         "licenseTitle": "License",
         "licenseBody": "Little Stage is a modified version of ScratchJr (MIT and Tufts University), released under the 3-clause BSD license. The art, characters and sounds are by Moov. Little Stage is not made or endorsed by MIT or the Scratch Foundation.",
         "licenseText": "Full license text",
@@ -1393,6 +1393,13 @@
     "map": {
       "path": "Learning path",
       "module": "Stage {n} · {title}",
+      "trailPath": "Learning path",
+      "trailBanner": "Stage {n} · {title}",
+      "trailBackCurrent": "Back to my lesson",
+      "trailLockedHint": "Finish lesson {n} to unlock",
+      "trailChapter": "Stage {n}",
+      "trailBackpack": "My course",
+      "trailClose": "Close",
       "lessonNumber": "Lesson {n}",
       "lessonTag": "Lesson {n} · {title}",
       "exam": "Exam",

@@ -18,6 +18,7 @@ import { CoursePanel } from './CoursePanel';
 import { WorldStage } from './WorldStage';
 import { LessonPath } from './LessonPath';
 import { RoomsPath } from './rooms/RoomsPath';
+import { TrailMap } from './trail/TrailMap';
 import { useCustomWorld } from './rooms/customWorld';
 import { sceneOf } from './rooms/scenes';
 import { lessonHref, startLabel } from './LessonPreview';
@@ -89,6 +90,13 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
       <MapTopBar course={course} world={world} moduleLabel={t('module', { n: shownModule + 1, title: shownTitle })} />
       {custom.pending ? (
         <p className="px-4 pt-28 text-center text-site-muted">…</p>
+      ) : custom.trail ? (
+        <>
+          {/* Thế giới riêng kiểu đường mòn (Nhóm 13): ảnh lặp dọc, bài đặt theo chấm. Chỉ có bản đồ và thanh vào bài; Hành trang, Ba mẹ làm sau. */}
+          <div className="lg:pt-24">
+            <TrailMap course={course} trail={custom.trail} lessons={lessons} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} />
+          </div>
+        </>
       ) : ownWorld && scene ? (
         <>
           {/* Thế giới riêng: bản đồ phòng ở mọi khổ; máy tính chừa cột phải cho bảng khoá học. */}
@@ -141,7 +149,7 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
           </div>
         </>
       )}
-      {selected ? <MobileLessonBar courseId={courseId} item={selected} world={world} current={selected === current} always={ownWorld} /> : null}
+      {selected ? <MobileLessonBar courseId={courseId} item={selected} world={world} current={selected === current} always={ownWorld} trail={custom.trail !== null} /> : null}
     </div>
   );
 }
@@ -207,11 +215,11 @@ function MapTopBar({ course, world, moduleLabel }: { course: CourseState; world:
 }
 
 /** Thẻ đáy trên điện thoại (V3-08): bài đang chọn, tiến độ bài, nút vào bài. */
-function MobileLessonBar({ courseId, item, world, current, always }: { courseId: string; item: MapLesson; world: WorldInfo; current: boolean; always: boolean }) {
+function MobileLessonBar({ courseId, item, world, current, always, trail }: { courseId: string; item: MapLesson; world: WorldInfo; current: boolean; always: boolean; trail?: boolean }) {
   const t = useTranslations('student.map');
   const href = lessonHref(courseId, item);
   return (
-    <div className={`fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] ${always ? 'lg:pr-[380px]' : 'lg:hidden'}`}>
+    <div className={`fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] ${trail ? '' : always ? 'lg:pr-[380px]' : 'lg:hidden'}`}>
       <section aria-label={t('selectedLesson')} className={`mx-auto flex max-w-xl items-center gap-3 px-3 py-3 ${CARD}`}>
         <img src={planetImage(world)} alt="" width={56} height={56} className="hidden size-14 shrink-0 min-[400px]:block" />
         <div className="min-w-0 flex-1">

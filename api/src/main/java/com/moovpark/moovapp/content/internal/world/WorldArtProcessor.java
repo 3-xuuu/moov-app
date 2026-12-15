@@ -97,20 +97,24 @@ public final class WorldArtProcessor {
             throw tooLarge(TILE_MAX_BYTES);
         }
         BufferedImage source = decode(upload, TILE_MIN_W, TILE_MIN_H, TILE_MAX_BYTES);
-        int aspect = (int) Math.round(source.getHeight() * 100.0 / source.getWidth());
-        if (aspect < WorldScenes.MIN_TILE_ASPECT || aspect > WorldScenes.MAX_TILE_ASPECT) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IMAGE", "Ảnh bản đồ cần cao bằng 0,8 đến 1,6 lần rộng (ví dụ 1024×1280).");
+        if (source.getHeight() * 100.0 / source.getWidth() > WorldScenes.MAX_TILE_ASPECT) {
+            throw tileShape();
         }
         double factor = Math.min(1.0, (double) TILE_MAX_W / source.getWidth());
         BufferedImage fitted = factor >= 1.0 ? flatten(source) : flatten(scale(source, TILE_MAX_W, Math.max(1, (int) Math.round(source.getHeight() * factor))));
+        int seamScore = SeamBlender.score(fitted);
         BufferedImage seamless = SeamBlender.blend(fitted);
         // Kiểm lại SAU khi trộn (bị cắt một dải hàng): ảnh lưu phải qua được luật tỉ lệ của cảnh.
         int blendedAspect = (int) Math.floor(seamless.getHeight() * 100.0 / seamless.getWidth());
         if (blendedAspect < WorldScenes.MIN_TILE_ASPECT) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IMAGE", "Ảnh bản đồ quá dẹt: cần cao ít nhất 0,9 lần rộng (ví dụ 1024×1280).");
+            throw tileShape();
         }
         int smH = Math.max(1, (int) Math.round(seamless.getHeight() * (double) TILE_SM_W / seamless.getWidth()));
-        return new TileResult(sha256(upload), jpeg(seamless), jpeg(flatten(scale(seamless, Math.min(TILE_SM_W, seamless.getWidth()), smH))), seamless.getWidth(), seamless.getHeight(), SeamBlender.score(seamless));
+        return new TileResult(sha256(upload), jpeg(seamless), jpeg(flatten(scale(seamless, Math.min(TILE_SM_W, seamless.getWidth()), smH))), seamless.getWidth(), seamless.getHeight(), seamScore);
+    }
+
+    private static ApiException tileShape() {
+        return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IMAGE", "Ảnh bản đồ cần cao từ 0,9 đến 1,6 lần rộng (ví dụ 1024×1280): ảnh bị cắt bớt một dải ở đáy để nối liền mép.");
     }
 
     /** @throws ApiException 400 {@code INVALID_IMAGE}, 413 {@code IMAGE_TOO_LARGE} */

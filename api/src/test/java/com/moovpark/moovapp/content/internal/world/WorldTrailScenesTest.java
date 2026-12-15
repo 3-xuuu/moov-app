@@ -66,6 +66,33 @@ class WorldTrailScenesTest {
     }
 
     @Test
+    void ratioComesFromTheRealUploadNotFromTheClient() throws Exception {
+        WorldScenes.Assets real = new WorldScenes.Assets() {
+            @Override
+            public boolean isRoom(UUID id) {
+                return false;
+            }
+
+            @Override
+            public boolean isSticker(UUID id) {
+                return false;
+            }
+
+            @Override
+            public boolean isTile(UUID id) {
+                return true;
+            }
+
+            @Override
+            public int[] tileRatio(UUID id) {
+                return new int[] {1024, 1184};
+            }
+        };
+        JsonNode checked = WorldScenes.normalize(scene(good().replace("[1024,1184]", "[1024,1638]")), "pyramid", 12, real).scene();
+        assertThat(checked.at("/tile/ratio/1").asInt()).isEqualTo(1184);
+    }
+
+    @Test
     void roomsAndTrailDoNotMix() throws Exception {
         assertThatThrownBy(() -> WorldScenes.normalize(JSON.readTree("{\"kind\":\"trail\",\"rooms\":[],\"tile\":" + good() + "}"), "pyramid", 12, ASSETS)).isInstanceOf(WorldScenes.Invalid.class);
         assertThatThrownBy(() -> WorldScenes.normalize(JSON.readTree("{\"kind\":\"x\",\"rooms\":[]}"), "pyramid", 12, ASSETS)).isInstanceOf(WorldScenes.Invalid.class);
@@ -94,7 +121,8 @@ class WorldTrailScenesTest {
         assertThat(out.getHeight()).isEqualTo(304);
         // Hàng đầu = hàng 304 của ảnh gốc (màu cuối), hàng cuối = hàng 303 (màu giữa): hai hàng liền nhau trong ảnh gốc nên nối khít.
         assertThat(out.getRGB(0, 0) & 0xffffff).isEqualTo(0xe0a040);
-        assertThat(SeamBlender.score(out)).isGreaterThan(0);
+        // Ảnh gốc có hai dải khác màu hẳn nhau: điểm khớp cao. Ảnh phẳng thì thấp.
+        assertThat(SeamBlender.score(src)).isGreaterThan(SeamBlender.WARN_ABOVE);
     }
 
     @Test
@@ -105,7 +133,7 @@ class WorldTrailScenesTest {
         assertThat(ok.small()).isNotEmpty();
         WorldArtProcessor.TileResult big = WorldArtProcessor.tile(png(3000, 3600));
         assertThat(big.width()).isEqualTo(2048);
-        assertThatThrownBy(() -> WorldArtProcessor.tile(png(1000, 700))).hasMessageContaining("0,8");
+        assertThatThrownBy(() -> WorldArtProcessor.tile(png(1000, 700))).hasMessageContaining("0,9");
         assertThatThrownBy(() -> WorldArtProcessor.tile(png(300, 400))).isInstanceOf(com.moovpark.moovapp.shared.error.ApiException.class);
     }
 

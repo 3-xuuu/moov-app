@@ -54,7 +54,7 @@ class WorldAdminController {
         this.settings = settings;
     }
 
-    record WorldCreateRequest(@NotBlank @Size(max = 20) String baseWorld, @NotBlank @Size(max = 200) String name) {
+    record WorldCreateRequest(@NotBlank @Size(max = 20) String baseWorld, @NotBlank @Size(max = 200) String name, @jakarta.validation.constraints.Pattern(regexp = "rooms|trail") String kind) {
     }
 
     /**
@@ -80,7 +80,7 @@ class WorldAdminController {
     @ResponseStatus(HttpStatus.CREATED)
     WorldAdminService.WorldDetail create(@Valid @RequestBody WorldCreateRequest request) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        return service.create(context.centerId(), context.staffId(), request.baseWorld(), request.name());
+        return service.create(context.centerId(), context.staffId(), request.baseWorld(), request.name(), "trail".equals(request.kind()));
     }
 
     @PostMapping("/{id}/duplicate")

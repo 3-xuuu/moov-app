@@ -35,17 +35,25 @@ public final class SeamBlender {
         return out;
     }
 
-    /** Độ lệch trung bình (0 đến 255) giữa hàng cuối và hàng đầu của ảnh đã nối: càng thấp càng khớp. Cảnh báo khi trên {@value #WARN_ABOVE}. */
-    public static int score(BufferedImage seamless) {
-        int w = seamless.getWidth();
-        int h = seamless.getHeight();
+    /**
+     * Độ khớp của ảnh GỐC (chưa nối), 0 đến 255, càng thấp càng khớp: so các hàng đầu với các hàng tương ứng trong dải cuối {@code h - band + k}, chính là hai hàng mà {@link #blend} pha vào
+     * nhau. Con đường ở hai chỗ lệch nhau thì điểm cao. Cảnh báo khi trên {@value #WARN_ABOVE}.
+     */
+    public static int score(BufferedImage src) {
+        int w = src.getWidth();
+        int h = src.getHeight();
+        int band = Math.min(BAND, h / 4);
         long sum = 0;
-        for (int x = 0; x < w; x++) {
-            int a = seamless.getRGB(x, h - 1);
-            int b = seamless.getRGB(x, 0);
-            sum += Math.abs(((a >> 16) & 255) - ((b >> 16) & 255)) + Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)) + Math.abs((a & 255) - (b & 255));
+        int rows = 0;
+        for (int k : new int[] {0, band / 2, band - 1}) {
+            for (int x = 0; x < w; x++) {
+                int a = src.getRGB(x, k);
+                int b = src.getRGB(x, h - band + k);
+                sum += Math.abs(((a >> 16) & 255) - ((b >> 16) & 255)) + Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)) + Math.abs((a & 255) - (b & 255));
+            }
+            rows++;
         }
-        return (int) Math.round(sum / (3.0 * w));
+        return (int) Math.round(sum / (3.0 * w * rows));
     }
 
     public static final int WARN_ABOVE = 24;

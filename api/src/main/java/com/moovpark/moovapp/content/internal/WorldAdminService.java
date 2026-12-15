@@ -41,10 +41,10 @@ class WorldAdminService {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     /** Mẫu Moov chép được (đang hiện và có file mẫu). */
-    record WorldTemplate(String slug, String nameVi, String nameEn, int rooms) {
+    record WorldTemplate(String slug, String nameVi, String nameEn, int rooms, boolean trail) {
     }
 
-    record WorldSummary(UUID id, String name, String baseWorld, int draftVersion, int publishedVersion, Instant publishedAt, Instant updatedAt, boolean unpublishedChanges, int courses, int rooms) {
+    record WorldSummary(UUID id, String name, String baseWorld, int draftVersion, int publishedVersion, Instant publishedAt, Instant updatedAt, boolean unpublishedChanges, int courses, int rooms, String kind, int pins) {
     }
 
     /**
@@ -80,7 +80,7 @@ class WorldAdminService {
 
     List<WorldTemplate> templates() {
         return worlds.list(true).stream().filter(w -> WorldTemplates.slugs().contains(w.slug()))
-                .map(w -> new WorldTemplate(w.slug(), w.nameVi(), w.nameEn(), WorldTemplates.scene(w.slug()).path("rooms").size())).toList();
+                .map(w -> new WorldTemplate(w.slug(), w.nameVi(), w.nameEn(), WorldTemplates.scene(w.slug()).path("rooms").size(), WorldTemplates.trail(w.slug()) != null)).toList();
     }
 
     /**
@@ -99,13 +99,15 @@ class WorldAdminService {
                         SELECT w.id, w.name, w.base_world, w.draft_version, w.published_version, w.published_at, w.updated_at,
                                w.published_scene IS DISTINCT FROM w.draft_scene AS changed,
                                jsonb_array_length(w.draft_scene -> 'rooms') AS rooms,
+                               coalesce(w.draft_scene ->> 'kind', 'rooms') AS kind,
+                               coalesce(jsonb_array_length(w.draft_scene -> 'tile' -> 'pins'), 0) AS pins,
                                %s AS courses
                           FROM center_worlds w
                          WHERE w.center_id = :center AND w.archived_at IS NULL
                          ORDER BY w.updated_at DESC, w.id""".formatted(COURSES_USING))
                 .param("center", centerId)
                 .query((rs, n) -> new WorldSummary(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("base_world"), rs.getInt("draft_version"), rs.getInt("published_version"),
-                        instant(rs.getObject("published_at", OffsetDateTime.class)), instant(rs.getObject("updated_at", OffsetDateTime.class)), rs.getBoolean("changed"), rs.getInt("courses"), rs.getInt("rooms")))
+                        instant(rs.getObject("published_at", OffsetDateTime.class)), instant(rs.getObject("updated_at", OffsetDateTime.class)), rs.getBoolean("changed"), rs.getInt("courses"), rs.getInt("rooms"), rs.getString("kind"), rs.getInt("pins")))
                 .list();
     }
 
@@ -131,14 +133,18 @@ class WorldAdminService {
 
     /** Chép một mẫu Moov thành thế giới riêng (nháp, chưa xuất bản). */
     @Transactional
-    WorldDetail create(UUID centerId, UUID staffId, String baseWorld, String rawName) {
+    WorldDetail create(UUID centerId, UUID staffId, String baseWorld, String rawName, boolean trail) {
         centerStatus.lockEditable(centerId);
         String name = name(rawName);
         if (!worlds.isActive(baseWorld) || !WorldTemplates.slugs().contains(baseWorld)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "WORLD_UNAVAILABLE", "Thế giới mẫu không tồn tại hoặc đang ẩn.");
         }
-        JsonNode scene = check(WorldTemplates.scene(baseWorld), baseWorld, centerId).scene();
-        return insert(centerId, staffId, baseWorld, name, scene, "content.world_create", Map.of("baseWorld", baseWorld));
+        JsonNode template = trail ? WorldTemplates.trail(baseWorld) : WorldTemplates.scene(baseWorld);
+        if (template == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "WORLD_UNAVAILABLE", "Thế giới này chưa có bản đồ đường mòn mẫu.");
+        }
+        JsonNode scene = check(template, baseWorld, centerId).scene();
+        return insert(centerId, staffId, baseWorld, name, scene, "content.world_create", Map.of("baseWorld", baseWorld, "kind", trail ? "trail" : "rooms"));
     }
 
     @Transactional
@@ -307,8 +313,16 @@ class WorldAdminService {
     /** Kiểm và chuẩn hoá cảnh; ảnh trung tâm phải là của CHÍNH trung tâm này và đúng loại. */
     private WorldScenes.Checked check(JsonNode raw, String baseWorld, UUID centerId) {
         Map<UUID, String> kinds = new HashMap<>();
-        jdbc.sql("SELECT id, kind FROM center_world_assets WHERE center_id = :center").param("center", centerId)
-                .query((rs, n) -> kinds.put(rs.getObject("id", UUID.class), rs.getString("kind"))).list();
+        Map<UUID, int[]> ratios = new HashMap<>();
+        jdbc.sql("SELECT id, kind, ratio_w, ratio_h FROM center_world_assets WHERE center_id = :center").param("center", centerId)
+                .query((rs, n) -> {
+                    UUID id = rs.getObject("id", UUID.class);
+                    kinds.put(id, rs.getString("kind"));
+                    if (rs.getObject("ratio_w") != null) {
+                        ratios.put(id, new int[] {rs.getInt("ratio_w"), rs.getInt("ratio_h")});
+                    }
+                    return id;
+                }).list();
         try {
             return WorldScenes.normalize(raw, baseWorld, settings.getInt("world.max_rooms"), new WorldScenes.Assets() {
                 @Override
@@ -324,6 +338,11 @@ class WorldAdminService {
                 @Override
                 public boolean isTile(UUID id) {
                     return "TILE".equals(kinds.get(id));
+                }
+
+                @Override
+                public int[] tileRatio(UUID id) {
+                    return ratios.get(id);
                 }
             });
         } catch (WorldScenes.Invalid e) {
