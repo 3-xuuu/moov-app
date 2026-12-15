@@ -123,6 +123,18 @@ diff --git a/src/lib/storage.js b/src/lib/storage.js
 index 6f781c9..e74fceb 100644
 --- a/src/lib/storage.js
 +++ b/src/lib/storage.js
+@@ -9,6 +9,11 @@ class Storage extends ScratchStorage {
+ class Storage extends ScratchStorage {
+     constructor () {
+         super();
++        // Moov: tự đăng ký nguồn tài sản cục bộ. moov.jsx truyền onStorageInit rỗng nên không có kho Scratch nào được thêm.
++        this.addWebStore(
++            [this.AssetType.ImageVector, this.AssetType.ImageBitmap, this.AssetType.Sound, this.AssetType.Font],
++            this.getAssetGetConfig.bind(this)
++        );
+         this.cacheDefaultProject();
+     }
+     addOfficialScratchWebStores () {
 @@ -55,7 +55,8 @@ class Storage extends ScratchStorage {
          this.assetHost = assetHost;
      }

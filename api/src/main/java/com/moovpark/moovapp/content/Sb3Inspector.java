@@ -42,8 +42,8 @@ public final class Sb3Inspector {
     /** Số sprite (kể cả sân khấu) và độ dài tên: trần của chính {@link Facts}, để dòng lưu không phình. */
     public static final int MAX_TARGETS = 100;
     public static final int MAX_NAME = 100;
-    /** Extension được phép (mặc định của plan: vẽ và nhạc). Mọi extension khác cần mã từ ngoài hay mạng. */
-    public static final Set<String> ALLOWED_EXTENSIONS = Set.of("pen", "music", "text2speech", "translate");
+    /** Extension được phép: các extension có sẵn trong bản build (vẽ, nhạc, đọc to, dịch, Makey Makey, khối TurboWarp, khối báo cáo tự tạo). Mọi extension khác cần mã từ ngoài hay mạng. */
+    public static final Set<String> ALLOWED_EXTENSIONS = Set.of("pen", "music", "text2speech", "translate", "makeymakey", "tw", "procedures_enable_return");
 
     private static final Pattern ENTRY = Pattern.compile("[0-9a-f]{32}\\.(png|svg|jpg|wav|mp3)");
     private static final String PROJECT_JSON = "project.json";

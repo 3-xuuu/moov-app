@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" stroke="none">
+<rect fill="#4B3F7A" x="0" y="0" width="480" height="360"/>
+  <rect fill="#6B4C8E" x="0" y="70" width="480" height="90"/>
+  <rect fill="#B65A78" x="0" y="160" width="480" height="70"/>
+  <rect fill="#FF8A5B" x="0" y="230" width="480" height="130"/>
+  <circle fill="#FFD43B" cx="90" cy="94" r="34"/>
+  <circle fill="#FFE58A" cx="90" cy="94" r="22"/>
+  <path fill="#FFFFFF" d="M296 92 Q296 76 312 76 Q322 64 338 70 Q356 68 360 82 Q374 84 372 94 Q372 100 364 100 L304 100 Q296 100 296 92 Z"/>
+  <path fill="#3B3560" d="M0 254 Q90 224 190 246 Q300 226 400 250 Q450 240 480 250 L480 360 L0 360 Z"/>
+  <polygon fill="#4A3F63" points="118,300 240,150 360,300"/>
+  <polygon fill="#5B4F7A" points="240,150 204,224 230,208 246,238 266,204 282,224"/>
+  <path fill="#FF5252" d="M218 168 Q240 148 262 166 Q256 180 248 188 L244 224 L234 206 L228 228 L222 190 Z"/>
+  <path fill="#FFC933" d="M228 184 Q240 170 252 182 Q246 196 242 208 L237 198 L234 214 L230 194 Z"/>
+  <path fill="#FF5252" d="M238 182 L252 196 Q300 236 280 276 Q264 296 300 300 Q240 312 210 300 Q268 286 244 252 Q228 226 238 182 Z"/>
+  <path fill="#FF8A3D" d="M244 200 Q268 232 256 264 Q248 284 270 292 Q234 294 236 262 Q246 236 244 200 Z"/>
+  <rect fill="#8A829E" x="218" y="110" width="44" height="24" rx="12"/>
+  <rect fill="#A39CB8" x="200" y="82" width="72" height="36" rx="18"/>
+  <rect fill="#BDB6D0" x="226" y="56" width="60" height="34" rx="17"/>
+  <circle fill="#FF8A3D" cx="238" cy="120" r="5"/>
+  <circle fill="#FFC933" cx="272" cy="74" r="5"/>
+  <path fill="#2E294E" d="M0 302 Q80 286 160 304 Q240 320 340 300 Q420 284 480 302 L480 360 L0 360 Z"/>
+  <polygon fill="#2E294E" points="36,360 58,286 82,360"/>
+  <polygon fill="#2E294E" points="66,360 80,310 96,360"/>
+  <polygon fill="#2E294E" points="400,360 424,280 450,360"/>
+  <polygon fill="#2E294E" points="442,360 458,312 476,360"/>
+  <ellipse fill="#FF5252" cx="380" cy="302" rx="22" ry="8"/>
+  <ellipse fill="#FFC933" cx="380" cy="298" rx="12" ry="4"/>
+  <ellipse fill="#FF5252" cx="130" cy="288" rx="18" ry="6"/>
+  <circle fill="#FFC933" cx="300" cy="318" r="4"/>
+  <circle fill="#FF8A3D" cx="360" cy="338" r="4"/>
+  <circle fill="#FFFFFF" cx="60" cy="48" r="2"/>
+  <circle fill="#FFFFFF" cx="160" cy="70" r="2"/>
+  <circle fill="#FFFFFF" cx="420" cy="40" r="2.5"/>
+</svg>

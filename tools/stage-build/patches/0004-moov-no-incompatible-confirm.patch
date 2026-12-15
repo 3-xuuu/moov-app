@@ -1,0 +1,42 @@
+diff --git a/src/containers/library-item.jsx b/src/containers/library-item.jsx
+index 0000000..0000000 100644
+--- a/src/containers/library-item.jsx
++++ b/src/containers/library-item.jsx
+@@ -1,19 +1,10 @@
+ import bindAll from 'lodash.bindall';
+ import PropTypes from 'prop-types';
+ import React from 'react';
+-import {injectIntl, intlShape, defineMessages} from 'react-intl';
++import {injectIntl, intlShape} from 'react-intl';
+ 
+ import LibraryItemComponent from '../components/library-item/library-item.jsx';
+ 
+-const messages = defineMessages({
+-    incompatible: {
+-        // eslint-disable-next-line max-len
+-        defaultMessage: 'This extension is incompatible with Scratch. Projects made with it cannot be uploaded to the Scratch website. Are you sure you want to enable it?',
+-        description: 'Confirm loading Scratch-incompatible extension',
+-        id: 'tw.confirmIncompatibleExtension'
+-    }
+-});
+-
+ class LibraryItem extends React.PureComponent {
+     constructor (props) {
+         super(props);
+@@ -48,15 +39,7 @@ class LibraryItem extends React.PureComponent {
+             return;
+         }
+ 
+-        if (
+-            !this.props.favorite &&
+-            this.props.incompatibleWithScratch &&
+-            !e.shiftKey &&
+-            // eslint-disable-next-line no-alert
+-            !confirm(this.props.intl.formatMessage(messages.incompatible))
+-        ) {
+-            return;
+-        }
++        // Moov: khung chạy trong iframe sandbox (không có allow-modals) nên confirm() luôn bị bỏ qua; chỉ có extension cục bộ đã duyệt nên không cần hỏi.
+ 
+         if (!this.props.disabled) {
+             if (this.props.href) {

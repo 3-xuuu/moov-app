@@ -206,5 +206,213 @@
     "md5ext": "56ab3de61c23c60d94ab187e3d639000.svg",
     "rotationCenterX": 240,
     "rotationCenterY": 180
+  },
+  {
+    "name": "Lớp học",
+    "tags": [
+      "backgrounds",
+      "moov"
+    ],
+    "assetId": "766ef545149ef2b8fb30bbb5ead21f0f",
+    "bitmapResolution": 1,
+    "dataFormat": "svg",
+    "md5ext": "766ef545149ef2b8fb30bbb5ead21f0f.svg",
+    "rotationCenterX": 240,
+    "rotationCenterY": 180
+  },
+  {
+    "name": "Thư viện",
+    "tags": [
+      "backgrounds",
+      "moov"
+    ],
+    "assetId": "36591d7380950a8992b8d2db834208f0",
+    "bitmapResolution": 1,
+    "dataFormat": "svg",
+    "md5ext": "36591d7380950a8992b8d2db834208f0.svg",
+    "rotationCenterX": 240,
+    "rotationCenterY": 180
+  },
+  {
+    "name": "Nhà bếp",
+    "tags": [
+      "backgrounds",
+      "moov"
+    ],
+    "assetId": "a4e9088a7771baccc091368caf791c01",
+    "bitmapResolution": 1,
+    "dataFormat": "svg",
+    "md5ext": "a4e9088a7771baccc091368caf791c01.svg",
+    "rotationCenterX": 240,
+    "rotationCenterY": 180
+  },
+  {
+    "name": "Phòng ngủ",
+    "tags": [
+      "backgrounds",
+      "moov"
+    ],
+    "assetId": "7bc45ddf50a5e8d4eb978b4ef8e7c3c8",
+    "bitmapResolution": 1,
+    "dataFormat": "svg",
+    "md5ext": "7bc45ddf50a5e8d4eb978b4ef8e7c3c8.svg",
+    "rotationCenterX": 240,
+    "rotationCenterY": 180
+  },
+  {
+    "name": "Vườn hoa",
+    "tags": [
+      "backgrounds",
+      "moov"
+    ],
+    "assetId": "db2760433b8aa23b0b21bcbba0e92e02",
+    "bitmapResolution": 1,
+    "dataFormat": "svg",
+    "md5ext": "db2760433b8aa23b0b21bcbba0e92e02.svg",
+    "rotationCenterX": 240,
+    "rotationCenterY": 180
+  },
+  {
+    "name": "Núi cao",
+    "tags": [
+      "backgrounds",
+      "moov"
+    ],
+    "assetId": "8e390d985169d4dd4f301d72a852575b",
+    "bitmapResolution": 1,
+    "dataFormat": "svg",
+    "md5ext": "8e390d985169d4dd4f301d72a852575b.svg",
+    "rotationCenterX": 240,
+    "rotationCenterY": 180
+  },
+  {
+    "name": "Bờ sông",
+    "tags": [
+      "backgrounds",
+      "moov"
+    ],
+    "assetId": "33210395b3ec2c6b5298e1930122a753",
+    "bitmapResolution": 1,
+    "dataFormat": "svg",
+    "md5ext": "33210395b3ec2c6b5298e1930122a753.svg",
+    "rotationCenterX": 240,
+    "rotationCenterY": 180
+  },
+  {
+    "name": "Đảo nhỏ",
+    "tags": [
+      "backgrounds",
+      "moov"
+    ],
+    "assetId": "25708ebd1d4f1b4a27e641b12e2a5de7",
+    "bitmapResolution": 1,
+    "dataFormat": "svg",
+    "md5ext": "25708ebd1d4f1b4a27e641b12e2a5de7.svg",
+    "rotationCenterX": 240,
+    "rotationCenterY": 180
+  },
+  {
+    "name": "Đồng cỏ",
+    "tags": [
+      "backgrounds",
+      "moov"
+    ],
+    "assetId": "29aa014ab3877f370f8366e88fe74430",
+    "bitmapResolution": 1,
+    "dataFormat": "svg",
+    "md5ext": "29aa014ab3877f370f8366e88fe74430.svg",
+    "rotationCenterX": 240,
+    "rotationCenterY": 180
+  },
+  {
+    "name": "Hang động",
+    "tags": [
+      "backgrounds",
+      "moov"
+    ],
+    "assetId": "5252201cd0b7cb14baf34635efeee222",
+    "bitmapResolution": 1,
+    "dataFormat": "svg",
+    "md5ext": "5252201cd0b7cb14baf34635efeee222.svg",
+    "rotationCenterX": 240,
+    "rotationCenterY": 180
+  },
+  {
+    "name": "Núi lửa",
+    "tags": [
+      "backgrounds",
+      "moov"
+    ],
+    "assetId": "289f96b19ebc870cd1e3462422c57503",
+    "bitmapResolution": 1,
+    "dataFormat": "svg",
+    "md5ext": "289f96b19ebc870cd1e3462422c57503.svg",
+    "rotationCenterX": 240,
+    "rotationCenterY": 180
+  },
+  {
+    "name": "Sân vận động",
+    "tags": [
+      "backgrounds",
+      "moov"
+    ],
+    "assetId": "3dd8990b25fda34021609fb90f0012ac",
+    "bitmapResolution": 1,
+    "dataFormat": "svg",
+    "md5ext": "3dd8990b25fda34021609fb90f0012ac.svg",
+    "rotationCenterX": 240,
+    "rotationCenterY": 180
+  },
+  {
+    "name": "Nhà ga",
+    "tags": [
+      "backgrounds",
+      "moov"
+    ],
+    "assetId": "d694686dcb9ad1531dcbd37ade5ddf62",
+    "bitmapResolution": 1,
+    "dataFormat": "svg",
+    "md5ext": "d694686dcb9ad1531dcbd37ade5ddf62.svg",
+    "rotationCenterX": 240,
+    "rotationCenterY": 180
+  },
+  {
+    "name": "Bến cảng",
+    "tags": [
+      "backgrounds",
+      "moov"
+    ],
+    "assetId": "e91c754ce67ea144e588006d74f48b09",
+    "bitmapResolution": 1,
+    "dataFormat": "svg",
+    "md5ext": "e91c754ce67ea144e588006d74f48b09.svg",
+    "rotationCenterX": 240,
+    "rotationCenterY": 180
+  },
+  {
+    "name": "Phòng thí nghiệm",
+    "tags": [
+      "backgrounds",
+      "moov"
+    ],
+    "assetId": "6f47f062b482e90826f50fb97a08cc83",
+    "bitmapResolution": 1,
+    "dataFormat": "svg",
+    "md5ext": "6f47f062b482e90826f50fb97a08cc83.svg",
+    "rotationCenterX": 240,
+    "rotationCenterY": 180
+  },
+  {
+    "name": "Hoàng hôn",
+    "tags": [
+      "backgrounds",
+      "moov"
+    ],
+    "assetId": "292bc51e26c8d07c12f0b0159143ef46",
+    "bitmapResolution": 1,
+    "dataFormat": "svg",
+    "md5ext": "292bc51e26c8d07c12f0b0159143ef46.svg",
+    "rotationCenterX": 240,
+    "rotationCenterY": 180
   }
 ]

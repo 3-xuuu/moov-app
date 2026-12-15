@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" stroke="#243447" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 160 150">
+<path fill="#FF8A3D" d="M92 76 C112 36 144 34 154 56 C136 58 128 70 132 86 C116 78 104 82 96 94 Z"/>
+  <path fill="#FFC933" stroke="none" d="M104 74 C118 50 136 46 144 54 C130 60 124 70 126 82 C116 78 108 80 104 84 Z"/>
+  <path fill="#4DB051" d="M40 104 C18 112 10 132 16 144 C26 130 38 128 50 132 Z"/>
+  <polygon fill="#4DB051" points="90,116 100,134 78,130"/>
+  <rect fill="#3E9A43" x="50" y="116" width="16" height="26" rx="6"/>
+  <rect fill="#3E9A43" x="88" y="116" width="16" height="26" rx="6"/>
+  <ellipse fill="#4DB051" cx="34" cy="142" rx="11" ry="5"/>
+  <ellipse fill="#4DB051" cx="94" cy="142" rx="11" ry="5"/>
+  <path fill="#4DB051" d="M54 76 C54 58 72 48 94 50 C112 52 120 66 114 80 C124 84 128 94 124 102 L58 102 C48 94 46 84 54 76 Z"/>
+  <ellipse fill="#FFF0B3" stroke="none" cx="88" cy="94" rx="24" ry="16"/>
+  <path fill="none" stroke="#3E9A43" stroke-width="2.5" d="M68 86 L104 86 M66 94 L108 94"/>
+  <polygon fill="#FFC933" points="96,52 104,34 112,54"/>
+  <polygon fill="#FFC933" points="108,60 122,48 120,68"/>
+  <ellipse fill="#4DB051" cx="110" cy="64" rx="24" ry="20"/>
+  <ellipse fill="#7CC776" stroke="none" cx="116" cy="70" rx="14" ry="10"/>
+  <circle fill="#FFFFFF" cx="102" cy="56" r="7"/>
+  <circle fill="#243447" stroke="none" cx="103" cy="57" r="3.2"/>
+  <circle fill="#FFFFFF" stroke="none" cx="102" cy="55.5" r="1.2"/>
+  <circle fill="#243447" stroke="none" cx="126" cy="64" r="2.5"/>
+  <path fill="none" stroke-width="2.5" d="M112 74 Q120 80 128 74"/>
+  <path fill="#FF8A3D" d="M118 82 Q130 96 142 88 Q134 102 118 92 Z"/>
+  <circle fill="#FFC933" stroke="none" cx="140" cy="90" r="4"/>
+  <path fill="#FF8A3D" d="M116 44 L124 36 L120 48 Z"/>
+</svg>

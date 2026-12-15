@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" stroke="#243447" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 150 130">
+<polygon fill="#8C5A2B" points="60,64 54,20 82,48"/>
+  <polygon fill="#8C5A2B" points="76,56 84,12 102,50"/>
+  <polygon fill="#8C5A2B" points="94,58 112,18 118,58"/>
+  <polygon fill="#8C5A2B" points="110,68 134,36 130,78"/>
+  <polygon fill="#A66D38" points="50,74 34,42 68,56"/>
+  <ellipse fill="#C98A52" cx="82" cy="86" rx="54" ry="36"/>
+  <path fill="#8C5A2B" d="M34 88 Q44 66 64 62 L58 86 Z"/>
+  <ellipse fill="#F3D2A8" cx="52" cy="92" rx="28" ry="24"/>
+  <circle fill="#4B2E16" cx="108" cy="82" r="5"/>
+  <circle fill="#4B2E16" cx="92" cy="78" r="5"/>
+  <path fill="none" stroke-width="2.5" d="M88 96 Q98 102 108 96"/>
+  <ellipse fill="#243447" cx="42" cy="84" rx="4.5" ry="5"/>
+  <circle fill="#FFFFFF" stroke="none" cx="41" cy="82.5" r="1.5"/>
+  <ellipse fill="#FF9DB0" stroke="none" cx="38" cy="96" rx="5" ry="4"/>
+  <ellipse fill="#243447" cx="40" cy="104" rx="6" ry="4"/>
+  <ellipse fill="#C98A52" cx="44" cy="118" rx="13" ry="6"/>
+  <ellipse fill="#C98A52" cx="96" cy="118" rx="13" ry="6"/>
+  <circle fill="#E53935" cx="98" cy="122" r="10"/>
+  <path fill="#4DB051" d="M98 113 Q104 104 110 108 Q104 112 98 113 Z"/>
+</svg>

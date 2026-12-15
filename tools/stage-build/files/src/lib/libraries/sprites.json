@@ -1598,5 +1598,1605 @@
       }
     ],
     "blocks": {}
+  },
+  {
+    "name": "Ngựa",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "3e177e0aefbe65a8f26d711249f3e346",
+        "name": "Ngựa",
+        "bitmapResolution": 1,
+        "md5ext": "3e177e0aefbe65a8f26d711249f3e346.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 75,
+        "rotationCenterY": 75
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "de725bb0386e26c78ef5efe65ccccf3d",
+        "name": "tick",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 11025,
+        "md5ext": "de725bb0386e26c78ef5efe65ccccf3d.wav"
+      },
+      {
+        "assetId": "815d475c37edacc72b572c0293a2bcbe",
+        "name": "drum",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 9923,
+        "md5ext": "815d475c37edacc72b572c0293a2bcbe.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Bò sữa",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "1caca55ee6e632a177767d3cd8cfc910",
+        "name": "Bò sữa",
+        "bitmapResolution": 1,
+        "md5ext": "1caca55ee6e632a177767d3cd8cfc910.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 75,
+        "rotationCenterY": 75
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "eef14440cbe9d3c7dc9ec818a9ec0bfd",
+        "name": "bell",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 18081,
+        "md5ext": "eef14440cbe9d3c7dc9ec818a9ec0bfd.wav"
+      },
+      {
+        "assetId": "69376acf9d65065c2aa342de1cab0054",
+        "name": "bloop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 9261,
+        "md5ext": "69376acf9d65065c2aa342de1cab0054.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Cừu",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "2d0363cd0895c1bb76686d114cacbd10",
+        "name": "Cừu",
+        "bitmapResolution": 1,
+        "md5ext": "2d0363cd0895c1bb76686d114cacbd10.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 75,
+        "rotationCenterY": 75
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "ca52454291c19eb75284f4ed87249e93",
+        "name": "flute",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 17640,
+        "md5ext": "ca52454291c19eb75284f4ed87249e93.wav"
+      },
+      {
+        "assetId": "eef14440cbe9d3c7dc9ec818a9ec0bfd",
+        "name": "bell",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 18081,
+        "md5ext": "eef14440cbe9d3c7dc9ec818a9ec0bfd.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Khỉ",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "8a9ee76f4d2ad3f2acfae7d44bbf85ba",
+        "name": "Khỉ",
+        "bitmapResolution": 1,
+        "md5ext": "8a9ee76f4d2ad3f2acfae7d44bbf85ba.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 70,
+        "rotationCenterY": 75
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "4b3ab97f87158f7ecdf4fddb39dd7b30",
+        "name": "xylophone",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 16758,
+        "md5ext": "4b3ab97f87158f7ecdf4fddb39dd7b30.wav"
+      },
+      {
+        "assetId": "69376acf9d65065c2aa342de1cab0054",
+        "name": "bloop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 9261,
+        "md5ext": "69376acf9d65065c2aa342de1cab0054.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Hổ",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "f061d9c63c436309bc89c1fde759b743",
+        "name": "Hổ",
+        "bitmapResolution": 1,
+        "md5ext": "f061d9c63c436309bc89c1fde759b743.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 75,
+        "rotationCenterY": 75
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "815d475c37edacc72b572c0293a2bcbe",
+        "name": "drum",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 9923,
+        "md5ext": "815d475c37edacc72b572c0293a2bcbe.wav"
+      },
+      {
+        "assetId": "4929c07952d3e76c5abbaf43dde76bf6",
+        "name": "buzz",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 9923,
+        "md5ext": "4929c07952d3e76c5abbaf43dde76bf6.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Gấu trúc",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "63a642b428959b066b9d88dbc0d2d775",
+        "name": "Gấu trúc",
+        "bitmapResolution": 1,
+        "md5ext": "63a642b428959b066b9d88dbc0d2d775.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 70,
+        "rotationCenterY": 70
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "ca52454291c19eb75284f4ed87249e93",
+        "name": "flute",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 17640,
+        "md5ext": "ca52454291c19eb75284f4ed87249e93.wav"
+      },
+      {
+        "assetId": "bb1fdfae9a79c82bd73c50b9b0928627",
+        "name": "chime",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 18743,
+        "md5ext": "bb1fdfae9a79c82bd73c50b9b0928627.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Cáo",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "057fc1ca79a7be1b378956a891cec337",
+        "name": "Cáo",
+        "bitmapResolution": 1,
+        "md5ext": "057fc1ca79a7be1b378956a891cec337.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 75,
+        "rotationCenterY": 70
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "0b6246bd109819e9fd076d8c87da52d7",
+        "name": "click",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 1985,
+        "md5ext": "0b6246bd109819e9fd076d8c87da52d7.wav"
+      },
+      {
+        "assetId": "5a2b54a22522e071132309c8536880bb",
+        "name": "sparkle",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 14553,
+        "md5ext": "5a2b54a22522e071132309c8536880bb.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Hươu",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "ed5d72946ac6e4448651cb067cbc7bbd",
+        "name": "Hươu",
+        "bitmapResolution": 1,
+        "md5ext": "ed5d72946ac6e4448651cb067cbc7bbd.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 70,
+        "rotationCenterY": 75
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "eef14440cbe9d3c7dc9ec818a9ec0bfd",
+        "name": "bell",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 18081,
+        "md5ext": "eef14440cbe9d3c7dc9ec818a9ec0bfd.wav"
+      },
+      {
+        "assetId": "182c301f8008a700f7eddf1d935ae223",
+        "name": "twinkle",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 17199,
+        "md5ext": "182c301f8008a700f7eddf1d935ae223.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Sóc",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "ab6812a134438bbd1e73a1b7924079ba",
+        "name": "Sóc",
+        "bitmapResolution": 1,
+        "md5ext": "ab6812a134438bbd1e73a1b7924079ba.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 70,
+        "rotationCenterY": 75
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "de725bb0386e26c78ef5efe65ccccf3d",
+        "name": "tick",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 11025,
+        "md5ext": "de725bb0386e26c78ef5efe65ccccf3d.wav"
+      },
+      {
+        "assetId": "4b3ab97f87158f7ecdf4fddb39dd7b30",
+        "name": "xylophone",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 16758,
+        "md5ext": "4b3ab97f87158f7ecdf4fddb39dd7b30.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Nhím",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "a47abe61865727917d5270f42fc9513e",
+        "name": "Nhím",
+        "bitmapResolution": 1,
+        "md5ext": "a47abe61865727917d5270f42fc9513e.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 75,
+        "rotationCenterY": 65
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "4b61e15fc87904fac2330e33619f8d28",
+        "name": "boing",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 15435,
+        "md5ext": "4b61e15fc87904fac2330e33619f8d28.wav"
+      },
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Dơi",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "bb52a7b24886d75ed3d127dbe5d02daf",
+        "name": "Dơi",
+        "bitmapResolution": 1,
+        "md5ext": "bb52a7b24886d75ed3d127dbe5d02daf.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 75,
+        "rotationCenterY": 60
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "185f337d1a824edfee90bfaf68adfdd4",
+        "name": "swoosh",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 7717,
+        "md5ext": "185f337d1a824edfee90bfaf68adfdd4.wav"
+      },
+      {
+        "assetId": "45b43f763544358e338f4aa6cdd0429c",
+        "name": "whoosh",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 15435,
+        "md5ext": "45b43f763544358e338f4aa6cdd0429c.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Cá mập",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "e060a7a799cb696f68b1805c9b5628cf",
+        "name": "Cá mập",
+        "bitmapResolution": 1,
+        "md5ext": "e060a7a799cb696f68b1805c9b5628cf.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 85,
+        "rotationCenterY": 55
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "009996bb3e1caf7a7d97babb7a1995ef",
+        "name": "splash",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 15876,
+        "md5ext": "009996bb3e1caf7a7d97babb7a1995ef.wav"
+      },
+      {
+        "assetId": "185f337d1a824edfee90bfaf68adfdd4",
+        "name": "swoosh",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 7717,
+        "md5ext": "185f337d1a824edfee90bfaf68adfdd4.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Bạch tuộc",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "575e4a3293ddc9212f8bd9d0dca2b7bd",
+        "name": "Bạch tuộc",
+        "bitmapResolution": 1,
+        "md5ext": "575e4a3293ddc9212f8bd9d0dca2b7bd.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 70,
+        "rotationCenterY": 75
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "86a97b4833bd7557894dc2c9d5a5fa90",
+        "name": "bubble",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 7497,
+        "md5ext": "86a97b4833bd7557894dc2c9d5a5fa90.wav"
+      },
+      {
+        "assetId": "69376acf9d65065c2aa342de1cab0054",
+        "name": "bloop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 9261,
+        "md5ext": "69376acf9d65065c2aa342de1cab0054.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Cua",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "532ad2d5d02473955b2d10302d5acebd",
+        "name": "Cua",
+        "bitmapResolution": 1,
+        "md5ext": "532ad2d5d02473955b2d10302d5acebd.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 75,
+        "rotationCenterY": 65
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "0b6246bd109819e9fd076d8c87da52d7",
+        "name": "click",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 1985,
+        "md5ext": "0b6246bd109819e9fd076d8c87da52d7.wav"
+      },
+      {
+        "assetId": "86a97b4833bd7557894dc2c9d5a5fa90",
+        "name": "bubble",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 7497,
+        "md5ext": "86a97b4833bd7557894dc2c9d5a5fa90.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Cá ngựa",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "ff23f394d458c34ee9be13b9283360eb",
+        "name": "Cá ngựa",
+        "bitmapResolution": 1,
+        "md5ext": "ff23f394d458c34ee9be13b9283360eb.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 65,
+        "rotationCenterY": 80
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "182c301f8008a700f7eddf1d935ae223",
+        "name": "twinkle",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 17199,
+        "md5ext": "182c301f8008a700f7eddf1d935ae223.wav"
+      },
+      {
+        "assetId": "86a97b4833bd7557894dc2c9d5a5fa90",
+        "name": "bubble",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 7497,
+        "md5ext": "86a97b4833bd7557894dc2c9d5a5fa90.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Cá sấu",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "ad330dc997e5d53764aff0949e5b4771",
+        "name": "Cá sấu",
+        "bitmapResolution": 1,
+        "md5ext": "ad330dc997e5d53764aff0949e5b4771.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 85,
+        "rotationCenterY": 55
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "815d475c37edacc72b572c0293a2bcbe",
+        "name": "drum",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 9923,
+        "md5ext": "815d475c37edacc72b572c0293a2bcbe.wav"
+      },
+      {
+        "assetId": "009996bb3e1caf7a7d97babb7a1995ef",
+        "name": "splash",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 15876,
+        "md5ext": "009996bb3e1caf7a7d97babb7a1995ef.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Rắn",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "d42c93c6dbd06065ad567f583bd8b1ce",
+        "name": "Rắn",
+        "bitmapResolution": 1,
+        "md5ext": "d42c93c6dbd06065ad567f583bd8b1ce.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 75,
+        "rotationCenterY": 70
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "4929c07952d3e76c5abbaf43dde76bf6",
+        "name": "buzz",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 9923,
+        "md5ext": "4929c07952d3e76c5abbaf43dde76bf6.wav"
+      },
+      {
+        "assetId": "185f337d1a824edfee90bfaf68adfdd4",
+        "name": "swoosh",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 7717,
+        "md5ext": "185f337d1a824edfee90bfaf68adfdd4.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Ốc sên",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "d9988336d6c4398e479c2c0ff9ba5d87",
+        "name": "Ốc sên",
+        "bitmapResolution": 1,
+        "md5ext": "d9988336d6c4398e479c2c0ff9ba5d87.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 75,
+        "rotationCenterY": 65
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "de725bb0386e26c78ef5efe65ccccf3d",
+        "name": "tick",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 11025,
+        "md5ext": "de725bb0386e26c78ef5efe65ccccf3d.wav"
+      },
+      {
+        "assetId": "69376acf9d65065c2aa342de1cab0054",
+        "name": "bloop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 9261,
+        "md5ext": "69376acf9d65065c2aa342de1cab0054.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Bọ rùa",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "da54fef850512c3cccb15b2d4967593c",
+        "name": "Bọ rùa",
+        "bitmapResolution": 1,
+        "md5ext": "da54fef850512c3cccb15b2d4967593c.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 70,
+        "rotationCenterY": 65
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "182c301f8008a700f7eddf1d935ae223",
+        "name": "twinkle",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 17199,
+        "md5ext": "182c301f8008a700f7eddf1d935ae223.wav"
+      },
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Nhện",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "b36d1625198023c3e75ea1ab6a1d5ae8",
+        "name": "Nhện",
+        "bitmapResolution": 1,
+        "md5ext": "b36d1625198023c3e75ea1ab6a1d5ae8.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 70,
+        "rotationCenterY": 65
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "de725bb0386e26c78ef5efe65ccccf3d",
+        "name": "tick",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 11025,
+        "md5ext": "de725bb0386e26c78ef5efe65ccccf3d.wav"
+      },
+      {
+        "assetId": "0b6246bd109819e9fd076d8c87da52d7",
+        "name": "click",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 1985,
+        "md5ext": "0b6246bd109819e9fd076d8c87da52d7.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Rồng",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "b78843012e5fd2134edf1611256018e6",
+        "name": "Rồng",
+        "bitmapResolution": 1,
+        "md5ext": "b78843012e5fd2134edf1611256018e6.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 80,
+        "rotationCenterY": 75
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "fc30b4293ecd48583751a4dc858f4838",
+        "name": "thunder",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 17640,
+        "md5ext": "fc30b4293ecd48583751a4dc858f4838.wav"
+      },
+      {
+        "assetId": "d43bb4d3aedf4a60f8bea00d9717c1c6",
+        "name": "powerup",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 18522,
+        "md5ext": "d43bb4d3aedf4a60f8bea00d9717c1c6.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Tiên",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "e96877a0ac38acd02ea32cf58ef364ec",
+        "name": "Tiên",
+        "bitmapResolution": 1,
+        "md5ext": "e96877a0ac38acd02ea32cf58ef364ec.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 65,
+        "rotationCenterY": 80
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "5a2b54a22522e071132309c8536880bb",
+        "name": "sparkle",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 14553,
+        "md5ext": "5a2b54a22522e071132309c8536880bb.wav"
+      },
+      {
+        "assetId": "182c301f8008a700f7eddf1d935ae223",
+        "name": "twinkle",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 17199,
+        "md5ext": "182c301f8008a700f7eddf1d935ae223.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Cướp biển",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "55132defc57cdfb0f609d366e74567fd",
+        "name": "Cướp biển",
+        "bitmapResolution": 1,
+        "md5ext": "55132defc57cdfb0f609d366e74567fd.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 55,
+        "rotationCenterY": 80
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "0c8cb0dcee4c8a8c3c33c18ad39da2e7",
+        "name": "boom",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 17640,
+        "md5ext": "0c8cb0dcee4c8a8c3c33c18ad39da2e7.wav"
+      },
+      {
+        "assetId": "8e43be4e468eac18b2c6f47932b9261e",
+        "name": "clap",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 7938,
+        "md5ext": "8e43be4e468eac18b2c6f47932b9261e.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Phi hành gia",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "09d6205eed3fcc7a19ecc30cd202112e",
+        "name": "Phi hành gia",
+        "bitmapResolution": 1,
+        "md5ext": "09d6205eed3fcc7a19ecc30cd202112e.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 60,
+        "rotationCenterY": 80
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "888db6fd19bff94c5665fbc1a9132d65",
+        "name": "laser",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 7056,
+        "md5ext": "888db6fd19bff94c5665fbc1a9132d65.wav"
+      },
+      {
+        "assetId": "45b43f763544358e338f4aa6cdd0429c",
+        "name": "whoosh",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 15435,
+        "md5ext": "45b43f763544358e338f4aa6cdd0429c.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Đầu bếp",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "db379832d8864b031506e9b212fd6905",
+        "name": "Đầu bếp",
+        "bitmapResolution": 1,
+        "md5ext": "db379832d8864b031506e9b212fd6905.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 55,
+        "rotationCenterY": 80
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "0b6246bd109819e9fd076d8c87da52d7",
+        "name": "click",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 1985,
+        "md5ext": "0b6246bd109819e9fd076d8c87da52d7.wav"
+      },
+      {
+        "assetId": "a83990b4759a61a5c5c3e9c88e5caab6",
+        "name": "ding",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 19845,
+        "md5ext": "a83990b4759a61a5c5c3e9c88e5caab6.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Bác sĩ",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "d79d03bc70dfd70879d8c57583a0c088",
+        "name": "Bác sĩ",
+        "bitmapResolution": 1,
+        "md5ext": "d79d03bc70dfd70879d8c57583a0c088.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 55,
+        "rotationCenterY": 80
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "bb1fdfae9a79c82bd73c50b9b0928627",
+        "name": "chime",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 18743,
+        "md5ext": "bb1fdfae9a79c82bd73c50b9b0928627.wav"
+      },
+      {
+        "assetId": "a83990b4759a61a5c5c3e9c88e5caab6",
+        "name": "ding",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 19845,
+        "md5ext": "a83990b4759a61a5c5c3e9c88e5caab6.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Nhà thám hiểm",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "d693053c31e41a327890200e995eb81d",
+        "name": "Nhà thám hiểm",
+        "bitmapResolution": 1,
+        "md5ext": "d693053c31e41a327890200e995eb81d.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 60,
+        "rotationCenterY": 80
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "ca52454291c19eb75284f4ed87249e93",
+        "name": "flute",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 17640,
+        "md5ext": "ca52454291c19eb75284f4ed87249e93.wav"
+      },
+      {
+        "assetId": "da3dad522a1ed0ee8e2db7b0c84cf949",
+        "name": "bird",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 13671,
+        "md5ext": "da3dad522a1ed0ee8e2db7b0c84cf949.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Hoạ sĩ",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "86b0b21427c1a547bd05f44d61936bb6",
+        "name": "Hoạ sĩ",
+        "bitmapResolution": 1,
+        "md5ext": "86b0b21427c1a547bd05f44d61936bb6.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 55,
+        "rotationCenterY": 80
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "4b3ab97f87158f7ecdf4fddb39dd7b30",
+        "name": "xylophone",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 16758,
+        "md5ext": "4b3ab97f87158f7ecdf4fddb39dd7b30.wav"
+      },
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Tàu hoả",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "010dfaef20376635dd3c0d6adba732ed",
+        "name": "Tàu hoả",
+        "bitmapResolution": 1,
+        "md5ext": "010dfaef20376635dd3c0d6adba732ed.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 85,
+        "rotationCenterY": 55
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "7e3920028754e0a05bac4708876ed4d1",
+        "name": "alarm",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 15876,
+        "md5ext": "7e3920028754e0a05bac4708876ed4d1.wav"
+      },
+      {
+        "assetId": "45b43f763544358e338f4aa6cdd0429c",
+        "name": "whoosh",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 15435,
+        "md5ext": "45b43f763544358e338f4aa6cdd0429c.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Thuyền",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "5cb21d1ad329199f23d92d7042530980",
+        "name": "Thuyền",
+        "bitmapResolution": 1,
+        "md5ext": "5cb21d1ad329199f23d92d7042530980.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 75,
+        "rotationCenterY": 70
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "080bb9b1f6118332ad1c7c81591bf7d7",
+        "name": "wind",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 17640,
+        "md5ext": "080bb9b1f6118332ad1c7c81591bf7d7.wav"
+      },
+      {
+        "assetId": "009996bb3e1caf7a7d97babb7a1995ef",
+        "name": "splash",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 15876,
+        "md5ext": "009996bb3e1caf7a7d97babb7a1995ef.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Máy bay",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "745b6dacaaa70cf3b73f8b146237983c",
+        "name": "Máy bay",
+        "bitmapResolution": 1,
+        "md5ext": "745b6dacaaa70cf3b73f8b146237983c.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 85,
+        "rotationCenterY": 55
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "185f337d1a824edfee90bfaf68adfdd4",
+        "name": "swoosh",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 7717,
+        "md5ext": "185f337d1a824edfee90bfaf68adfdd4.wav"
+      },
+      {
+        "assetId": "45b43f763544358e338f4aa6cdd0429c",
+        "name": "whoosh",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 15435,
+        "md5ext": "45b43f763544358e338f4aa6cdd0429c.wav"
+      }
+    ],
+    "blocks": {}
+  },
+  {
+    "name": "Xe đạp",
+    "tags": [
+      "characters",
+      "moov"
+    ],
+    "isStage": false,
+    "variables": {},
+    "costumes": [
+      {
+        "assetId": "6d430db253aba36a76203a0fa2e51fd9",
+        "name": "Xe đạp",
+        "bitmapResolution": 1,
+        "md5ext": "6d430db253aba36a76203a0fa2e51fd9.svg",
+        "dataFormat": "svg",
+        "rotationCenterX": 80,
+        "rotationCenterY": 55
+      }
+    ],
+    "sounds": [
+      {
+        "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+        "name": "pop",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 3528,
+        "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav"
+      },
+      {
+        "assetId": "de725bb0386e26c78ef5efe65ccccf3d",
+        "name": "tick",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 11025,
+        "md5ext": "de725bb0386e26c78ef5efe65ccccf3d.wav"
+      },
+      {
+        "assetId": "eef14440cbe9d3c7dc9ec818a9ec0bfd",
+        "name": "bell",
+        "dataFormat": "wav",
+        "format": "",
+        "rate": 22050,
+        "sampleCount": 18081,
+        "md5ext": "eef14440cbe9d3c7dc9ec818a9ec0bfd.wav"
+      }
+    ],
+    "blocks": {}
   }
 ]

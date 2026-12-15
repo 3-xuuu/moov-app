@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" stroke="#243447" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 150 150">
+<path fill="none" stroke-width="10" d="M118 98 C140 96 140 118 130 126"/>
+  <path fill="none" stroke="#FFFFFF" stroke-width="5" d="M118 98 C138 98 136 116 128 122"/>
+  <rect fill="#FFFFFF" x="48" y="112" width="13" height="32" rx="5"/>
+  <rect fill="#FFFFFF" x="66" y="116" width="13" height="28" rx="5"/>
+  <rect fill="#FFFFFF" x="98" y="116" width="13" height="28" rx="5"/>
+  <rect fill="#FFFFFF" x="114" y="112" width="13" height="32" rx="5"/>
+  <ellipse fill="#243447" stroke="none" cx="54" cy="145" rx="8" ry="4"/>
+  <ellipse fill="#243447" stroke="none" cx="72" cy="145" rx="8" ry="4"/>
+  <ellipse fill="#243447" stroke="none" cx="104" cy="145" rx="8" ry="4"/>
+  <ellipse fill="#243447" stroke="none" cx="120" cy="145" rx="8" ry="4"/>
+  <ellipse fill="#FFFFFF" cx="86" cy="96" rx="40" ry="27"/>
+  <path fill="#243447" stroke="none" d="M56 82 Q72 74 82 86 Q76 104 60 104 Q50 96 56 82 Z"/>
+  <path fill="#243447" stroke="none" d="M100 76 Q120 72 124 88 Q116 100 100 94 Q94 86 100 76 Z"/>
+  <path fill="#FFFFFF" d="M52 44 C36 34 28 48 34 58"/>
+  <path fill="#F5D6B0" d="M48 34 L44 14 L60 28 Z"/>
+  <path fill="#F5D6B0" d="M100 32 L108 14 L112 36 Z"/>
+  <ellipse fill="#FFFFFF" cx="76" cy="58" rx="34" ry="29"/>
+  <path fill="#243447" stroke="none" d="M52 48 Q68 36 78 48 Q74 60 58 60 Z"/>
+  <ellipse fill="#FFB3C7" cx="76" cy="72" rx="22" ry="15"/>
+  <circle fill="#243447" stroke="none" cx="62" cy="56" r="4.5"/>
+  <circle fill="#243447" stroke="none" cx="90" cy="56" r="4.5"/>
+  <circle fill="#FFFFFF" stroke="none" cx="63.5" cy="54.5" r="1.7"/>
+  <circle fill="#FFFFFF" stroke="none" cx="91.5" cy="54.5" r="1.7"/>
+  <ellipse fill="#243447" stroke="none" cx="68" cy="68" rx="3" ry="2.2"/>
+  <ellipse fill="#243447" stroke="none" cx="84" cy="68" rx="3" ry="2.2"/>
+  <path fill="none" stroke-width="2.5" d="M68 77 Q76 82 84 77"/>
+  <path fill="none" d="M62 96 Q76 108 90 96"/>
+  <circle fill="#FFC933" cx="76" cy="106" r="7"/>
+</svg>

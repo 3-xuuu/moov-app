@@ -257,6 +257,262 @@
         "moov-whoosh",
         "moov-splash"
       ]
+    },
+    {
+      "id": "moov-horse",
+      "vi": "Ngựa",
+      "sounds": [
+        "moov-tick",
+        "moov-drum"
+      ]
+    },
+    {
+      "id": "moov-cow",
+      "vi": "Bò sữa",
+      "sounds": [
+        "moov-bell",
+        "moov-bloop"
+      ]
+    },
+    {
+      "id": "moov-sheep",
+      "vi": "Cừu",
+      "sounds": [
+        "moov-flute",
+        "moov-bell"
+      ]
+    },
+    {
+      "id": "moov-monkey",
+      "vi": "Khỉ",
+      "sounds": [
+        "moov-xylophone",
+        "moov-bloop"
+      ]
+    },
+    {
+      "id": "moov-tiger",
+      "vi": "Hổ",
+      "sounds": [
+        "moov-drum",
+        "moov-buzz"
+      ]
+    },
+    {
+      "id": "moov-panda",
+      "vi": "Gấu trúc",
+      "sounds": [
+        "moov-flute",
+        "moov-chime"
+      ]
+    },
+    {
+      "id": "moov-fox",
+      "vi": "Cáo",
+      "sounds": [
+        "moov-click",
+        "moov-sparkle"
+      ]
+    },
+    {
+      "id": "moov-deer",
+      "vi": "Hươu",
+      "sounds": [
+        "moov-bell",
+        "moov-twinkle"
+      ]
+    },
+    {
+      "id": "moov-squirrel",
+      "vi": "Sóc",
+      "sounds": [
+        "moov-tick",
+        "moov-xylophone"
+      ]
+    },
+    {
+      "id": "moov-hedgehog",
+      "vi": "Nhím",
+      "sounds": [
+        "moov-boing",
+        "moov-pop"
+      ]
+    },
+    {
+      "id": "moov-bat",
+      "vi": "Dơi",
+      "sounds": [
+        "moov-swoosh",
+        "moov-whoosh"
+      ]
+    },
+    {
+      "id": "moov-shark",
+      "vi": "Cá mập",
+      "sounds": [
+        "moov-splash",
+        "moov-swoosh"
+      ]
+    },
+    {
+      "id": "moov-octopus",
+      "vi": "Bạch tuộc",
+      "sounds": [
+        "moov-bubble",
+        "moov-bloop"
+      ]
+    },
+    {
+      "id": "moov-crab",
+      "vi": "Cua",
+      "sounds": [
+        "moov-click",
+        "moov-bubble"
+      ]
+    },
+    {
+      "id": "moov-seahorse",
+      "vi": "Cá ngựa",
+      "sounds": [
+        "moov-twinkle",
+        "moov-bubble"
+      ]
+    },
+    {
+      "id": "moov-crocodile",
+      "vi": "Cá sấu",
+      "sounds": [
+        "moov-drum",
+        "moov-splash"
+      ]
+    },
+    {
+      "id": "moov-snake",
+      "vi": "Rắn",
+      "sounds": [
+        "moov-buzz",
+        "moov-swoosh"
+      ]
+    },
+    {
+      "id": "moov-snail",
+      "vi": "Ốc sên",
+      "sounds": [
+        "moov-tick",
+        "moov-bloop"
+      ]
+    },
+    {
+      "id": "moov-ladybug",
+      "vi": "Bọ rùa",
+      "sounds": [
+        "moov-twinkle",
+        "moov-pop"
+      ]
+    },
+    {
+      "id": "moov-spider",
+      "vi": "Nhện",
+      "sounds": [
+        "moov-tick",
+        "moov-click"
+      ]
+    },
+    {
+      "id": "moov-dragon",
+      "vi": "Rồng",
+      "sounds": [
+        "moov-thunder",
+        "moov-powerup"
+      ]
+    },
+    {
+      "id": "moov-fairy",
+      "vi": "Tiên",
+      "sounds": [
+        "moov-sparkle",
+        "moov-twinkle"
+      ]
+    },
+    {
+      "id": "moov-pirate",
+      "vi": "Cướp biển",
+      "sounds": [
+        "moov-boom",
+        "moov-clap"
+      ]
+    },
+    {
+      "id": "moov-astronaut",
+      "vi": "Phi hành gia",
+      "sounds": [
+        "moov-laser",
+        "moov-whoosh"
+      ]
+    },
+    {
+      "id": "moov-chef",
+      "vi": "Đầu bếp",
+      "sounds": [
+        "moov-click",
+        "moov-ding"
+      ]
+    },
+    {
+      "id": "moov-doctor",
+      "vi": "Bác sĩ",
+      "sounds": [
+        "moov-chime",
+        "moov-ding"
+      ]
+    },
+    {
+      "id": "moov-explorer",
+      "vi": "Nhà thám hiểm",
+      "sounds": [
+        "moov-flute",
+        "moov-bird"
+      ]
+    },
+    {
+      "id": "moov-artist",
+      "vi": "Hoạ sĩ",
+      "sounds": [
+        "moov-xylophone",
+        "moov-pop"
+      ]
+    },
+    {
+      "id": "moov-train",
+      "vi": "Tàu hoả",
+      "sounds": [
+        "moov-alarm",
+        "moov-whoosh"
+      ]
+    },
+    {
+      "id": "moov-boat",
+      "vi": "Thuyền",
+      "sounds": [
+        "moov-wind",
+        "moov-splash"
+      ]
+    },
+    {
+      "id": "moov-plane",
+      "vi": "Máy bay",
+      "sounds": [
+        "moov-swoosh",
+        "moov-whoosh"
+      ]
+    },
+    {
+      "id": "moov-bicycle",
+      "vi": "Xe đạp",
+      "sounds": [
+        "moov-tick",
+        "moov-bell"
+      ]
     }
   ],
   "backgrounds": [
@@ -323,6 +579,70 @@
     {
       "id": "moov-rainbow",
       "vi": "Cầu vồng"
+    },
+    {
+      "id": "moov-classroom",
+      "vi": "Lớp học"
+    },
+    {
+      "id": "moov-library",
+      "vi": "Thư viện"
+    },
+    {
+      "id": "moov-kitchen",
+      "vi": "Nhà bếp"
+    },
+    {
+      "id": "moov-bedroom",
+      "vi": "Phòng ngủ"
+    },
+    {
+      "id": "moov-garden",
+      "vi": "Vườn hoa"
+    },
+    {
+      "id": "moov-mountain",
+      "vi": "Núi cao"
+    },
+    {
+      "id": "moov-river",
+      "vi": "Bờ sông"
+    },
+    {
+      "id": "moov-island",
+      "vi": "Đảo nhỏ"
+    },
+    {
+      "id": "moov-savanna",
+      "vi": "Đồng cỏ"
+    },
+    {
+      "id": "moov-cave",
+      "vi": "Hang động"
+    },
+    {
+      "id": "moov-volcano",
+      "vi": "Núi lửa"
+    },
+    {
+      "id": "moov-stadium",
+      "vi": "Sân vận động"
+    },
+    {
+      "id": "moov-station",
+      "vi": "Nhà ga"
+    },
+    {
+      "id": "moov-harbor",
+      "vi": "Bến cảng"
+    },
+    {
+      "id": "moov-lab",
+      "vi": "Phòng thí nghiệm"
+    },
+    {
+      "id": "moov-sunset",
+      "vi": "Hoàng hôn"
     }
   ]
 }

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" stroke="none">
+<rect fill="#2D3142" x="0" y="0" width="480" height="360"/>
+  <path fill="#3B4057" d="M0 0 L0 360 L70 360 L86 290 L54 250 L92 214 L60 168 L98 128 L72 82 L96 0 Z"/>
+  <path fill="#3B4057" d="M480 0 L480 360 L410 360 L394 290 L426 250 L388 214 L420 168 L382 128 L408 82 L384 0 Z"/>
+  <path fill="#454B66" d="M0 300 Q110 268 220 292 Q330 316 480 286 L480 360 L0 360 Z"/>
+  <rect fill="#505776" x="0" y="336" width="480" height="24"/>
+  <polygon fill="#3B4057" points="74,0 106,64 128,0"/>
+  <polygon fill="#3B4057" points="158,0 188,80 216,0"/>
+  <polygon fill="#3B4057" points="256,0 280,58 306,0"/>
+  <polygon fill="#3B4057" points="336,0 364,76 392,0"/>
+  <polygon fill="#3B4057" points="420,0 444,52 460,0"/>
+  <polygon fill="#4B5169" points="108,360 134,306 160,360"/>
+  <polygon fill="#4B5169" points="330,360 362,292 394,360"/>
+  <polygon fill="#4B5169" points="424,360 442,318 462,360"/>
+  <polygon fill="#3B4057" points="58,360 78,314 96,360"/>
+  <polygon fill="#5CE1E6" points="226,312 242,252 262,312 244,326"/>
+  <polygon fill="#B9F6FF" points="236,306 242,270 250,306"/>
+  <polygon fill="#9A7BF0" points="312,322 326,272 344,322 328,334"/>
+  <polygon fill="#D8C8FF" points="320,316 326,286 334,316"/>
+  <polygon fill="#FFD43B" points="168,326 178,286 192,326 180,334"/>
+  <polygon fill="#FFF0A8" points="174,320 178,298 184,320"/>
+  <polygon fill="#5CE1E6" points="408,338 416,310 428,338 418,344"/>
+  <circle fill="#5CE1E6" cx="256" cy="238" r="4"/>
+  <circle fill="#9A7BF0" cx="338" cy="256" r="3"/>
+  <circle fill="#FFD43B" cx="188" cy="272" r="3"/>
+  <circle fill="#FFFFFF" cx="120" cy="120" r="2"/>
+  <circle fill="#FFFFFF" cx="380" cy="104" r="2"/>
+  <path fill="#3B4057" d="M200 360 Q224 330 250 342 Q274 324 300 360 Z"/>
+  <path fill="none" stroke="#7A82A6" stroke-width="3" d="M80 90 Q96 100 112 90 M360 120 Q378 132 396 120"/>
+</svg>

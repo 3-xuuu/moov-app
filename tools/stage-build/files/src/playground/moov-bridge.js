@@ -18,7 +18,8 @@
 // ── Cầu nối ─────────────────────────────────────────────────────────────────
 import {vmInitialState as vm} from '../reducers/vm';
 
-const ALLOWED_EXTENSIONS = new Set(['pen', 'music']);
+// Chỉ các extension cục bộ đã duyệt mới được nạp; procedures_enable_return là tính năng khối tự tạo (không nạp VM).
+const ALLOWED_EXTENSIONS = new Set(['pen', 'music', 'text2speech', 'translate', 'makeymakey', 'tw']);
 const post = (message, transfer) => window.parent.postMessage(message, '*', transfer || []);
 
 // Chốt thứ hai (CSP đã chặn mạng): dự án có extensionURLs lạ không được nạp. Server cũng từ chối lúc lưu (`Sb3Inspector`).
