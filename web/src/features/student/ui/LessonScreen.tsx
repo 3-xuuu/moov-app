@@ -13,7 +13,7 @@ import { getLesson, putLesson } from '../offline/store';
 import { useOfflineStudentId } from '../offline/useOfflineStudent';
 import type { components } from '@/shared/api/schema';
 import { WORLD_MAP_THEME, worldOfCourse } from '@/shared/worlds';
-import { MapIcon } from './hub/icons';
+import { ArrowLeftIcon, MapIcon } from './hub/icons';
 import { CARD, FOCUS } from './hub/styles';
 import { LessonComplete, type SessionStats } from './lesson/LessonComplete';
 import { StageBar } from './lesson/StageBar';
@@ -142,8 +142,9 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
   );
   const staged = hasStages(stages);
   // Bài có gợi ý AI và AI dùng được thì chừa sẵn cột gợi ý ngay từ đầu (Figma V3-09): để khung hiện sau câu sai khỏi làm thẻ câu hỏi hẹp lại giữa lúc em đang đọc.
+  // Bài thực hành (Stage/JR/App) chiếm hết bề ngang và khung làm bài rộng hơn cột còn lại, nên gợi ý nằm dưới kết quả thay vì cột phải (tránh đè lên trình soạn).
   const aiStatus = useAiStatus();
-  const hintColumn = !!current?.hintAvailable && !!aiStatus.data?.hintEnabled && !!aiStatus.data.parentAllowed;
+  const hintColumn = !PROJECT_TYPES.has(current?.type ?? '') && !!current?.hintAvailable && !!aiStatus.data?.hintEnabled && !!aiStatus.data.parentAllowed;
   const total = activities.length;
   const format = useFormatter();
   // Kim cương chỉ hiện khi AI bật và phụ huynh cho dùng (như HUD ở trang chủ); số dư đổi ngay khi em xin gợi ý (HintPanel làm mới trạng thái AI).
@@ -178,12 +179,13 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
 
   // Khung theo màu thế giới (`--map-*`, như bản đồ): chỉ bài dẫn chuyện, để bài cũ giữ nguyên. Vùng nội dung vẫn là thẻ trắng.
   const theme = staged && world ? WORLD_MAP_THEME[world.slug] : null;
+  const project = !!current && PROJECT_TYPES.has(current.type ?? '');
   return (
     <div
-      className={`flex min-h-dvh flex-col ${theme ? 'bg-[var(--map-bg)]' : ''}`}
+      className={`flex ${project ? 'h-dvh overflow-hidden' : 'min-h-dvh'} flex-col ${theme ? 'bg-[var(--map-bg)]' : ''}`}
       style={theme ? ({ '--map-bg': theme.bg, '--map-main': theme.main, '--map-edge': theme.edge, '--map-soft': theme.soft } as CSSProperties) : undefined}
     >
-      <header className={`sticky top-0 z-20 border-b-2 bg-white pt-[env(safe-area-inset-top)] ${theme ? 'border-[var(--map-main)]' : 'border-site-lift'}`}>
+      <header className={`sticky top-0 z-20 shrink-0 border-b-2 bg-white pt-[env(safe-area-inset-top)] ${theme ? 'border-[var(--map-main)]' : 'border-site-lift'}`}>
         <div className="mx-auto flex w-full max-w-[1440px] items-center gap-3 px-3 py-2.5 sm:px-7 lg:gap-6 lg:py-3">
           <Link
             href={`/courses/${courseId}`}
@@ -195,25 +197,47 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
               {t('toMap')}
             </span>
           </Link>
+          {project && index > 0 ? (
+            <button
+              type="button"
+              onClick={() => setIndex(index - 1)}
+              aria-label={t('previousActivity')}
+              className={`inline-flex h-12 shrink-0 items-center gap-1.5 rounded-2xl border-2 border-site-lift bg-white px-3 font-display text-sm font-bold text-site-ink shadow-[0_3px_0_var(--site-lift)] ${FOCUS}`}
+            >
+              <ArrowLeftIcon size={18} />
+              <span className="hidden sm:inline">{t('previousActivity')}</span>
+            </button>
+          ) : null}
           <div className="min-w-0 flex-1">
-            <p className="hidden truncate text-sm text-site-muted lg:block">{kicker}</p>
-            <h1 className="sr-only">{lesson.title}</h1>
-            {staged && current ? <StageBar stage={stageOf(stages[index]?.type, stages[index]?.phase)} finished={false} /> : null}
-            {staged && !current && total > 0 ? <StageBar stage="CLOSE" finished /> : null}
-            {total > 0 && !staged ? (
-              <ProgressBar
-                done={Math.min(index, total)}
-                total={total}
-                label={t('lessonProgress')}
-                trackClass="h-3.5 bg-site-lift lg:mt-1.5"
-                fillClass="bg-site-cyan"
-              />
-            ) : null}
-            {current && !staged ? (
-              <p className="num mt-1 hidden font-display text-[13px] font-bold text-site-ink lg:block">
-                {t('step', { n: index + 1, total })} · {t(`types.${current.type ?? 'CONTENT'}`)}
-              </p>
-            ) : null}
+            {project && current ? (
+              <>
+                <p className="truncate font-display text-base leading-tight font-bold text-site-ink">{current.title}</p>
+                <p className="num truncate text-xs font-semibold text-site-muted">
+                  {t(`types.${current.type ?? 'CONTENT'}`)} · {t('question', { n: index + 1, total })}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="hidden truncate text-sm text-site-muted lg:block">{kicker}</p>
+                <h1 className="sr-only">{lesson.title}</h1>
+                {staged && current ? <StageBar stage={stageOf(stages[index]?.type, stages[index]?.phase)} finished={false} /> : null}
+                {staged && !current && total > 0 ? <StageBar stage="CLOSE" finished /> : null}
+                {total > 0 && !staged ? (
+                  <ProgressBar
+                    done={Math.min(index, total)}
+                    total={total}
+                    label={t('lessonProgress')}
+                    trackClass="h-3.5 bg-site-lift lg:mt-1.5"
+                    fillClass="bg-site-cyan"
+                  />
+                ) : null}
+                {current && !staged ? (
+                  <p className="num mt-1 hidden font-display text-[13px] font-bold text-site-ink lg:block">
+                    {t('step', { n: index + 1, total })} · {t(`types.${current.type ?? 'CONTENT'}`)}
+                  </p>
+                ) : null}
+              </>
+            )}
           </div>
           {showGems ? (
             <span className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-site-paper-2 px-2.5 font-display text-base font-bold text-site-ink" title={t('gemsTitle')}>
@@ -234,7 +258,13 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
         </div>
       </header>
 
-      <main className={`mx-auto w-full flex-1 px-4 pt-5 pb-[calc(var(--action-bar,0px)+2rem)] lg:pt-8 ${hintColumn ? 'max-w-[920px] lg:max-w-[1180px]' : 'max-w-[920px]'}`}>
+      <main
+        className={
+          project
+            ? 'mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden px-3 pt-2 pb-[var(--action-bar,0px)] sm:px-4'
+            : `mx-auto w-full flex-1 px-4 pt-5 pb-[calc(var(--action-bar,0px)+2rem)] lg:pt-8 ${hintColumn ? 'max-w-[920px] lg:max-w-[1180px]' : 'max-w-[920px]'}`
+        }
+      >
         {total === 0 ? <p className={`p-5 ${CARD}`}>{t('emptyLesson')}</p> : null}
         {total > 0 && !current ? (
           <LessonComplete
@@ -248,26 +278,62 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
           />
         ) : null}
         {current ? (
-          <div className={hintColumn ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_408px] lg:items-start lg:gap-6' : undefined}>
+          <div className={project ? 'flex min-h-0 flex-1 flex-col' : hintColumn ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_408px] lg:items-start lg:gap-6' : undefined}>
           <section
             aria-labelledby="activity-title"
-            // Bài thực hành chiếm hết bề ngang từ 1280 px (đề bài ở cột trái, khung làm bài bên phải: `ProjectWorkspace`): bỏ khung thẻ để khung làm bài không bị thẻ cắt ngang.
-            className={`min-w-0 px-5 pt-5 pb-6 lg:px-10 lg:pt-8 lg:pb-10 ${CARD} ${PROJECT_TYPES.has(current.type ?? '') ? 'min-[1280px]:border-0 min-[1280px]:bg-transparent min-[1280px]:px-0 min-[1280px]:pt-0 min-[1280px]:pb-4 min-[1280px]:shadow-none' : ''}`}
+            // Bài lập trình thực hành chiếm toàn bộ khung nhìn: bỏ khung thẻ, cột đề bài gập lại phía trên trình soạn.
+            className={
+              project
+                ? 'flex min-h-0 min-w-0 flex-1 flex-col'
+                : `min-w-0 px-5 pt-5 pb-6 lg:px-10 lg:pt-8 lg:pb-10 ${CARD}`
+            }
           >
-            <div className={`mb-5 flex items-start justify-between gap-3 ${PROJECT_TYPES.has(current.type ?? '') ? 'min-[1280px]:relative min-[1280px]:left-1/2 min-[1280px]:w-[min(1400px,calc(100vw-3rem))] min-[1280px]:-translate-x-1/2' : ''}`}>
-              <div className="min-w-0">
-                <p className="font-display text-[13px] font-semibold text-site-muted lg:hidden">
-                  {t(`types.${current.type ?? 'CONTENT'}`)} · {t('question', { n: index + 1, total })}
-                </p>
-                <h2 id="activity-title" className="font-display text-[22px] leading-tight font-bold text-site-ink lg:text-[28px]">
-                  {current.title}
-                </h2>
+            {project ? (
+              <h2 id="activity-title" className="sr-only">
+                {current.title}
+              </h2>
+            ) : (
+              <div className="mb-5 flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-start gap-3">
+                  {index > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setIndex(index - 1)}
+                      aria-label={t('previousActivity')}
+                      className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border-2 border-site-lift bg-white px-3 font-display text-sm font-bold text-site-ink shadow-[0_3px_0_var(--site-lift)] ${FOCUS}`}
+                    >
+                      <ArrowLeftIcon size={18} />
+                      <span className="hidden sm:inline">{t('previousActivity')}</span>
+                    </button>
+                  ) : null}
+                  <div className="min-w-0">
+                    <p className="font-display text-[13px] font-semibold text-site-muted lg:hidden">
+                      {t(`types.${current.type ?? 'CONTENT'}`)} · {t('question', { n: index + 1, total })}
+                    </p>
+                    <h2 id="activity-title" className="font-display text-[22px] leading-tight font-bold text-site-ink lg:text-[28px]">
+                      {current.title}
+                    </h2>
+                  </div>
+                </div>
+                <span className="num hidden shrink-0 rounded-xl bg-site-paper-2 px-3 py-1.5 font-display text-sm font-bold text-site-text-2 lg:block">
+                  {t('question', { n: index + 1, total })}
+                </span>
               </div>
-              <span className="num hidden shrink-0 rounded-xl bg-site-paper-2 px-3 py-1.5 font-display text-sm font-bold text-site-text-2 lg:block">
-                {t('question', { n: index + 1, total })}
-              </span>
+            )}
+            <div className={project ? 'min-h-0 flex-1' : undefined}>
+              <ActivityRunner
+                key={current.id}
+                courseId={courseId}
+                lessonId={lessonId}
+                activity={current}
+                isLast={index === total - 1}
+                onNext={next}
+                onResult={record}
+                language={lesson.language}
+                hintSlot={hintColumn ? hintSlot : null}
+                fullHeight={project}
+              />
             </div>
-            <ActivityRunner key={current.id} courseId={courseId} lessonId={lessonId} activity={current} isLast={index === total - 1} onNext={next} onResult={record} language={lesson.language} hintSlot={hintColumn ? hintSlot : null} />
           </section>
           {/* Cột gợi ý AI (Figma V3-09): chỉ có khi bài có gợi ý và AI dùng được; máy tính để bên phải thẻ câu hỏi, điện thoại xếp dưới thẻ. */}
           {hintColumn ? <aside ref={setHintSlot} className="lg:sticky lg:top-24" /> : null}

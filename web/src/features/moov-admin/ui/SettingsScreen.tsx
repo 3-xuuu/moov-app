@@ -148,7 +148,17 @@ export function SettingsScreen() {
 
             <SettingsRow title={t('aiSwitches.title')} hint={t('aiSwitches.hint')}>
               <SettingForm
-                updatedAt={updatedAt('ai.enabled', 'ai.hint_enabled', 'ai.pronunciation_enabled', 'ai.code_debug_enabled', 'ai.project_hint_enabled')}
+                updatedAt={updatedAt(
+                  'ai.enabled',
+                  'ai.hint_enabled',
+                  'ai.pronunciation_enabled',
+                  'ai.code_debug_enabled',
+                  'ai.project_hint_enabled',
+                  'ai.buddy_enabled',
+                  'ai.buddy_image_enabled',
+                  'ai.stage_speech_enabled',
+                  'ai.stage_translate_enabled',
+                )}
                 // Chỉ gửi công tắc admin vừa đổi (so với giá trị đang lưu): lưu một công tắc không ghi đè công tắc tổng mà admin khác vừa tắt để cắt chi phí AI, và
                 // nhật ký không có thêm dòng "đổi" giữa hai giá trị giống nhau.
                 save={(form) =>
@@ -159,17 +169,38 @@ export function SettingsScreen() {
                       ['ai.pronunciation_enabled', form.get('pronunciation') === 'true'],
                       ['ai.code_debug_enabled', form.get('codeDebug') === 'true'],
                       ['ai.project_hint_enabled', form.get('projectHint') === 'true'],
+                      ['ai.buddy_enabled', form.get('buddy') === 'true'],
+                      ['ai.buddy_image_enabled', form.get('buddyImage') === 'true'],
+                      ['ai.stage_speech_enabled', form.get('stageSpeech') === 'true'],
+                      ['ai.stage_translate_enabled', form.get('stageTranslate') === 'true'],
                     ] satisfies Array<[string, boolean]>
                   ).filter(([key, next]) => next !== (value(key) === true))
                 }
               >
                 {/* `key` theo mốc cập nhật: giá trị mới từ máy chủ (admin khác vừa đổi) dựng lại các ô, vì `defaultValue` của ô không điều khiển bị bỏ qua sau lần dựng đầu. */}
-                <div key={updatedAt('ai.enabled', 'ai.hint_enabled', 'ai.pronunciation_enabled', 'ai.code_debug_enabled', 'ai.project_hint_enabled')} className="grid gap-4 sm:grid-cols-2">
+                <div
+                  key={updatedAt(
+                    'ai.enabled',
+                    'ai.hint_enabled',
+                    'ai.pronunciation_enabled',
+                    'ai.code_debug_enabled',
+                    'ai.project_hint_enabled',
+                    'ai.buddy_enabled',
+                    'ai.buddy_image_enabled',
+                    'ai.stage_speech_enabled',
+                    'ai.stage_translate_enabled',
+                  )}
+                  className="grid gap-4 sm:grid-cols-2"
+                >
                   <SwitchSelect name="enabled" label={t('aiSwitches.enabled')} hint={t('aiSwitches.enabledHint')} defaultValue={value('ai.enabled') === true} />
                   <SwitchSelect name="hint" label={t('aiSwitches.hintLabel')} hint={t('aiSwitches.hintHint')} defaultValue={value('ai.hint_enabled') === true} />
                   <SwitchSelect name="pronunciation" label={t('aiSwitches.pronunciation')} hint={t('aiSwitches.pronunciationHint')} defaultValue={value('ai.pronunciation_enabled') === true} />
                   <SwitchSelect name="codeDebug" label={t('aiSwitches.codeDebug')} hint={t('aiSwitches.codeDebugHint')} defaultValue={value('ai.code_debug_enabled') === true} />
                   <SwitchSelect name="projectHint" label={t('aiSwitches.projectHint')} hint={t('aiSwitches.projectHintHint')} defaultValue={value('ai.project_hint_enabled') === true} />
+                  <SwitchSelect name="buddy" label={t('aiSwitches.buddy')} hint={t('aiSwitches.buddyHint')} defaultValue={value('ai.buddy_enabled') === true} />
+                  <SwitchSelect name="buddyImage" label={t('aiSwitches.buddyImage')} hint={t('aiSwitches.buddyImageHint')} defaultValue={value('ai.buddy_image_enabled') === true} />
+                  <SwitchSelect name="stageSpeech" label={t('aiSwitches.stageSpeech')} hint={t('aiSwitches.stageSpeechHint')} defaultValue={value('ai.stage_speech_enabled') === true} />
+                  <SwitchSelect name="stageTranslate" label={t('aiSwitches.stageTranslate')} hint={t('aiSwitches.stageTranslateHint')} defaultValue={value('ai.stage_translate_enabled') === true} />
                 </div>
               </SettingForm>
             </SettingsRow>

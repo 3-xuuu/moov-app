@@ -122,9 +122,7 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
       ) : trail ? (
         <>
           {/* Thế giới riêng kiểu đường mòn (Nhóm 13): ảnh lặp dọc, bài đặt theo chấm. Chỉ có bản đồ và thanh vào bài; Hành trang, Ba mẹ làm sau. */}
-          <div className="lg:pt-24">
-            <TrailMap course={course} trail={trail} lessons={lessons} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} onReplayIntro={() => setIntroOpen(true)} />
-          </div>
+          <TrailMap course={course} trail={trail} lessons={lessons} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} onReplayIntro={() => setIntroOpen(true)} />
         </>
       ) : ownWorld && scene ? (
         <>

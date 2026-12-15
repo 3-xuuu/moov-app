@@ -553,7 +553,9 @@
       "next": "Continue",
       "finish": "Finish lesson",
       "retry": "Try again",
+      "previousActivity": "Previous activity",
       "projectBrief": "Task and checklist",
+      "aiHint": "AI hint",
       "unsupported": "This activity can't be shown in this version of the app. Reload the page.",
       "audio": "Play audio",
       "video": "Lesson video",
@@ -915,6 +917,7 @@
         "ok": "done",
         "notYet": "not yet",
         "tabs": "Steps to make the app",
+        "extras": "Phone & publish",
         "tab": {
           "design": "Design",
           "blocks": "Blocks",
@@ -3107,7 +3110,15 @@
         "on": "On",
         "off": "Off",
         "projectHint": "Hints for project activities",
-        "projectHintHint": "Block stage, Little Stage, App workshop: hints toward the missing goals; also needs \"Hints for students\". Turn on only once ai-service accepts project types."
+        "projectHintHint": "Block stage, Little Stage, App workshop: hints toward the missing goals; also needs \"Hints for students\". Turn on only once ai-service accepts project types.",
+        "buddy": "AI Buddy",
+        "buddyHint": "Students ask free-form questions about their saved block projects. Needs the ai-service Buddy endpoint.",
+        "buddyImage": "AI Buddy screenshot images",
+        "buddyImageHint": "Lets students send a screenshot to Buddy (each image costs several turns). Turn on only once ai-service accepts images.",
+        "stageSpeech": "Block Stage: read aloud",
+        "stageSpeechHint": "The Block Stage Text to Speech extension and lesson read-aloud audio (TTS). Free for students.",
+        "stageTranslate": "Block Stage: translate",
+        "stageTranslateHint": "The Block Stage Translate extension and the App Workshop Translate block. Free for students."
       },
       "workshopLink": {
         "title": "App Workshop: public links",
@@ -4751,7 +4762,7 @@
         "starterHint": "Students start from this project. Build it here with the student editor, or upload a project file (for example a student work downloaded under Student work).",
         "composeNew": "Build starter project",
         "compose": "Edit starter project",
-        "composeNarrow": "The screen is too narrow to build (768 px or wider needed). Open Studio on a computer or tablet.",
+        "composeNarrow": "The screen is too narrow to build (600 px or wider needed). Open Studio on a computer or tablet.",
         "upload": "Upload project file",
         "starterRemove": "Remove starter project",
         "uploadFailed": "The project could not be uploaded. Please try again.",

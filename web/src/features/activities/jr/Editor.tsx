@@ -15,7 +15,7 @@ import { JrLicense } from './JrLicense';
 import type { JrHost } from './jrHost';
 import { exportBytes, importProject, type JrState } from './jrProject';
 import { JR_OPCODES } from './opcodes';
-import { useWide } from './Player';
+import { useJrDevice } from './Player';
 
 type MediaPage = components['schemas']['PageResponseMediaView'];
 type Media = components['schemas']['MediaView'];
@@ -180,7 +180,7 @@ function StarterPicker({ value, onChange }: { value: string; onChange: (id: stri
   const t = useTranslations('centerAdmin.activityEditor.jr');
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
-  const wide = useWide();
+  const wide = useJrDevice() === 'edit';
   const [composing, setComposing] = useState(false);
   const queryClient = useQueryClient();
   const projects = useQuery({ queryKey: ['admin', 'media', 'picker', 'JR_PROJECT'], queryFn: () => api.get<MediaPage>('/api/admin/media', { kind: 'JR_PROJECT', size: 100 }), staleTime: 60_000 });

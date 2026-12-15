@@ -1,8 +1,9 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { ApiError, apiBytes, apiRequest } from '@/shared/api/http';
+import { useJrDevice } from '../jr/Player';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { useOnline } from '@/features/student/ui/pwa/pwa';
 import { useOfflineStudentId } from '@/features/student/offline/useOfflineStudent';
@@ -20,18 +21,6 @@ import { loadDraft, removeDraft, storeDraft } from './localDraft';
 const AUTOSAVE_MS = 60_000;
 
 type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'conflict' | 'error' | 'offline';
-
-const WIDE = '(min-width: 768px)';
-const subscribeWide = (onChange: () => void) => {
-  const query = window.matchMedia(WIDE);
-  query.addEventListener('change', onChange);
-  return () => query.removeEventListener('change', onChange);
-};
-
-/** Từ 768 px trở lên mới sửa được khối (điện thoại chỉ chạy xem: kéo khối bằng ngón tay trên màn nhỏ không dùng được). */
-function useWide(): boolean {
-  return useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => true);
-}
 
 /** Các tiêu chí của bài (công khai) kèm kết quả sau khi nộp. */
 export function StageRubricList({ rubric, checks, saved = false }: { rubric: StageRubric; checks: ProjectCheck[] | null; saved?: boolean }) {
@@ -79,9 +68,9 @@ async function fetchProject(base: string): Promise<Loaded> {
 /**
  * Bài Sân khấu Khối (loại `BLOCK_STAGE`, S2). Trình soạn khối chạy trong iframe cách ly (`stageHost`); app nạp dự án .sb3 của em (đã lưu, hay dự án mẫu của bài), tự lưu
  * và lưu lại khi em bấm Lưu. Nộp bài do `ActivityRunner` làm: nó gọi `flushRef` (lưu nốt) rồi `POST .../stage/submit`; server chấm trên chính file đã lưu, không tin gì từ trình duyệt.
- * Điện thoại (dưới 768 px) chỉ chạy xem dự án, không sửa. Không có `context` (xem trước ở Studio) thì chỉ hiện đề và tiêu chí.
+ * Điện thoại chỉ chạy xem dự án, không sửa; tablet từ 600 px và laptop nhỏ sửa được (khung rộng 1024 px cuộn ngang trong hộp nếu thiếu chỗ). Không có `context` (xem trước ở Studio) thì chỉ hiện đề và tiêu chí.
  */
-export function BlockStagePlayer({ activity, feedback, onChange, context, flushRef }: PlayerProps<'BLOCK_STAGE'> & { flushRef?: MutableRefObject<(() => Promise<void>) | null> }) {
+export function BlockStagePlayer({ activity, feedback, onChange, context, flushRef, fill }: PlayerProps<'BLOCK_STAGE'> & { flushRef?: MutableRefObject<(() => Promise<void>) | null> }) {
   const t = useTranslations('student.learn.stage');
   const saved = useSavedChecks();
   // Sau khi nộp: kết quả chấm; trước đó: tiêu chí theo bản đã lưu gần nhất (gợi ý tất định, H1).
@@ -89,6 +78,7 @@ export function BlockStagePlayer({ activity, feedback, onChange, context, flushR
   return (
     <ProjectWorkspace
       live={Boolean(context)}
+      fill={fill}
       aside={
         <>
           <BlockView blocks={activity.prompt} />
@@ -96,12 +86,12 @@ export function BlockStagePlayer({ activity, feedback, onChange, context, flushR
         </>
       }
     >
-      {context ? <Stage courseId={context.courseId} activityId={context.activityId} done={feedback !== null} onChange={onChange} flushRef={flushRef} onChecks={saved.report} onLoaded={saved.refresh} /> : <p className="text-sm text-muted">{t('previewOnly')}</p>}
+      {context ? <Stage courseId={context.courseId} activityId={context.activityId} done={feedback !== null} onChange={onChange} flushRef={flushRef} onChecks={saved.report} onLoaded={saved.refresh} fill={fill} /> : <p className="text-sm text-muted">{t('previewOnly')}</p>}
     </ProjectWorkspace>
   );
 }
 
-function Stage({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded }: {
+function Stage({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded, fill }: {
   courseId: string;
   activityId: string;
   done: boolean;
@@ -110,12 +100,13 @@ function Stage({ courseId, activityId, done, onChange, flushRef, onChecks, onLoa
   onChecks: (checks: ProjectCheck[] | undefined) => void;
   /** Đã nạp dự án từ máy chủ (mở bài, thử lại, lấy bản mới): đọc lại tiêu chí theo bản đã lưu. */
   onLoaded: (base: string) => void;
+  fill?: boolean;
 }) {
   const t = useTranslations('student.learn.stage');
   const locale = useLocale();
   const online = useOnline();
-  const wide = useWide();
-  // Đổi chế độ (xoay iPad qua 768 px) dựng lại khung: lưu nốt phần em vừa sửa TRƯỚC khi đổi, không để mất tới 60 giây làm việc.
+  const wide = useJrDevice() === 'edit';
+  // Đổi chế độ (xoay iPad / đổi cỡ cửa sổ) dựng lại khung: lưu nốt phần em vừa sửa TRƯỚC khi đổi, không để mất tới 60 giây làm việc.
   const [mode, setMode] = useState<StageMode>(wide ? 'edit' : 'run');
   const studentId = useOfflineStudentId();
   const studentRef = useRef(studentId);
@@ -228,7 +219,7 @@ function Stage({ courseId, activityId, done, onChange, flushRef, onChecks, onLoa
     arm();
   }, [flush]);
 
-  // Nạp dự án và nối với trình soạn. Dựng lại khi đổi chế độ (xoay iPad qua 768 px) hay bấm "Tải bản mới".
+  // Nạp dự án và nối với trình soạn. Dựng lại khi đổi chế độ (xoay iPad / đổi cỡ cửa sổ) hay bấm "Tải bản mới".
   useEffect(() => {
     const element = frame.current;
     if (!element) return;
@@ -334,10 +325,10 @@ function Stage({ courseId, activityId, done, onChange, flushRef, onChecks, onLoa
   return (
     <section
       aria-label={t('stage')}
-      className="flex flex-col gap-2"
+      className={fill ? 'flex h-full min-h-0 flex-col gap-2' : 'flex flex-col gap-2'}
     >
-      {mode === 'run' ? <p className="rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent-ink">{t('runOnly')}</p> : null}
-      <div role="status" aria-live="polite" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+      {mode === 'run' ? <p className="shrink-0 rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent-ink">{t('runOnly')}</p> : null}
+      <div role="status" aria-live="polite" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         {mode === 'edit' ? <span className="text-muted">{t(`saveState.${save}`)}</span> : null}
         {saveError ? <span className="text-negative">{saveError}</span> : null}
         {hasDraft && save !== 'saving' ? <span className="text-muted">{t('draftKept')}</span> : null}
@@ -369,7 +360,7 @@ function Stage({ courseId, activityId, done, onChange, flushRef, onChecks, onLoa
           </button>
         ) : null}
       </div>
-      <div className={`relative rounded-[var(--radius-card)] border border-control bg-surface ${mode === 'edit' ? 'overflow-x-auto overflow-y-hidden' : 'overflow-hidden'}`}>
+      <div className={`relative rounded-[var(--radius-card)] border border-control bg-surface ${fill ? 'min-h-0 flex-1' : ''} ${mode === 'edit' ? 'overflow-x-auto overflow-y-hidden' : 'overflow-hidden'}`}>
         {phase === 'loading' ? <div className="absolute inset-0 z-10 flex items-center justify-center bg-surface text-sm text-muted motion-safe:animate-pulse">{t('loading')}</div> : null}
         {/* sandbox="allow-scripts" KHÔNG kèm allow-same-origin: origin mờ, không cookie, không chạm được trang này (CSP của /stage/ cũng đặt `sandbox`). Không cấp camera hay micro. */}
         <iframe
@@ -380,17 +371,25 @@ function Stage({ courseId, activityId, done, onChange, flushRef, onChecks, onLoa
           sandbox="allow-scripts"
           allow=""
           referrerPolicy="no-referrer"
-          className={`block w-full ${mode === 'edit' ? 'h-[calc(100dvh-15rem)] max-h-[900px] min-h-[520px] min-w-[1024px]' : 'h-[min(70vh,520px)] min-h-[320px]'}`}
+          className={`block w-full ${
+            fill
+              ? `h-full min-h-0 ${mode === 'edit' ? 'min-w-[1024px]' : ''}`
+              : mode === 'edit'
+                ? 'h-[calc(100dvh-15rem)] max-h-[900px] min-h-[520px] min-w-[1024px]'
+                : 'h-[min(70vh,520px)] min-h-[320px]'
+          }`}
         />
       </div>
       {mode === 'edit' && phase === 'ready' ? (
-        <div className="flex justify-end">
+        <div className="flex shrink-0 justify-end">
           <button type="button" onClick={() => host.current?.flag()} className="min-h-11 rounded-lg border border-control px-4 text-sm font-medium hover:bg-raised">
             {t('runFlag')}
           </button>
         </div>
       ) : null}
-      <StageLicense />
+      <div className="shrink-0">
+        <StageLicense />
+      </div>
     </section>
   );
 }

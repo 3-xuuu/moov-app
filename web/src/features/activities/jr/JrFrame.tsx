@@ -19,6 +19,7 @@ export function JrFrame({
   hostRef,
   reloadKey = 0,
   onPhase,
+  fill = false,
 }: {
   mode: JrMode;
   load: (cancelled: () => boolean) => Promise<JrState | null>;
@@ -26,6 +27,8 @@ export function JrFrame({
   hostRef?: MutableRefObject<JrHost | null>;
   reloadKey?: number;
   onPhase?: (phase: JrPhase) => void;
+  /** Khung bài thực hành toàn màn hình: rộng tối đa theo chiều cao còn lại (giữ tỉ lệ 4:3 của trình soạn). */
+  fill?: boolean;
 }) {
   const t = useTranslations('student.learn.jr');
   const frame = useRef<HTMLIFrameElement>(null);
@@ -68,9 +71,13 @@ export function JrFrame({
     };
   }, [mode, reloadKey, hostRef]);
 
-  const size = mode === 'edit' ? { width: 'min(100%, 1000px, max(560px, calc((100dvh - 14rem) * 4 / 3)))' } : { width: 'min(100%, 640px)' };
+  const size = fill
+    ? { width: 'min(100cqw, calc(100cqh * 4 / 3))' }
+    : mode === 'edit'
+      ? { width: 'min(100%, 1000px, max(560px, calc((100dvh - 14rem) * 4 / 3)))' }
+      : { width: 'min(100%, 640px)' };
   return (
-    <div className="relative mx-auto aspect-[4/3] max-w-full overflow-hidden rounded-[var(--radius-card)] border border-control bg-surface" style={size}>
+    <div className={`relative mx-auto aspect-[4/3] max-w-full overflow-hidden rounded-[var(--radius-card)] border border-control bg-surface ${fill ? 'max-h-full' : ''}`} style={size}>
       {phase === 'loading' ? <div className="absolute inset-0 z-10 flex items-center justify-center bg-surface text-sm text-muted motion-safe:animate-pulse">{t('loading')}</div> : null}
       {/* Không cấp camera hay micro (`allow=""`); trình soạn cũng tắt thu âm và camera. */}
       <iframe

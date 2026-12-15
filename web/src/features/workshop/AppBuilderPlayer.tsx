@@ -55,7 +55,7 @@ export function rubricProgress(project: Project, rubric: { requiredComponents: s
  * (kiểm version: lưu ở nơi khác thì báo và cho tải lại), nộp bài gửi cả dự án và api chấm rubric. "Chạy trên điện thoại" cấp mã `MV-XXXX` để mở dự án ở máy thứ hai. Không có
  * `context` (xem trước ở Studio hay Kho Moov) thì chạy hoàn toàn ở máy, không lưu.
  */
-export function AppBuilderPlayer({ activity, feedback, onChange, context, flushRef: outFlushRef }: PlayerProps<'APP_BUILDER'> & { flushRef?: MutableRefObject<(() => Promise<void>) | null> }) {
+export function AppBuilderPlayer({ activity, feedback, onChange, context, flushRef: outFlushRef, fill }: PlayerProps<'APP_BUILDER'> & { flushRef?: MutableRefObject<(() => Promise<void>) | null> }) {
   const t = useTranslations('student.learn.appBuilder');
   const labels = useWorkshopLabels();
   // Ngăn TinyDB theo CẢ học sinh: máy dùng chung mà phiên hết hạn (không bấm Đăng xuất) thì em sau vẫn không đọc được dữ liệu của em trước.
@@ -246,93 +246,13 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context, flushR
   }
 
   if (loadError) return <p role="alert" className="text-negative">{t('loadFailed')}</p>;
-  if (!project) return <div className="h-64 animate-pulse rounded-[var(--radius-card)] bg-raised motion-reduce:animate-none" aria-busy="true" />;
+  if (!project) return <div className={fill ? 'h-full min-h-0 animate-pulse rounded-[var(--radius-card)] bg-raised motion-reduce:animate-none' : 'h-64 animate-pulse rounded-[var(--radius-card)] bg-raised motion-reduce:animate-none'} aria-busy="true" />;
 
   const progress = feedback?.appChecks ?? rubricProgress(project, activity.rubric);
   const total = check.warnings + info.loose + info.holes;
   const tabs: Tab[] = ['design', 'blocks', 'run'];
-
-  return (
-    <ProjectWorkspace
-      live={Boolean(context)}
-      aside={
-        <>
-          <BlockView blocks={activity.prompt} />
-          {progress.length > 0 ? (
-            <section aria-label={t('rubric')} className="rounded-lg border border-control bg-surface p-3">
-              <h3 className="mb-1.5 text-sm font-semibold">{t('rubric')}</h3>
-              <ul className="flex flex-col gap-1 text-sm">
-                {progress.map((item) => (
-                  <li key={`${item.kind}:${item.name}`} className="flex items-start gap-2">
-                    <span aria-hidden="true" className={item.ok ? 'text-positive' : 'text-muted'}>{item.ok ? '✓' : '○'}</span>
-                    <span>{t(`need.${item.kind}`, { name: item.kind === 'component' ? t(`type.${item.name}`) : item.name })}</span>
-                    <span className="sr-only">{item.ok ? t('ok') : t('notYet')}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-        </>
-      }
-    >
-
-      <div className="flex flex-wrap items-center gap-2">
-      <div role="tablist" aria-label={t('tabs')} className="flex flex-1 gap-1 sm:flex-none">
-        {tabs.map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => {
-              setTab(id);
-              if (id === 'blocks') setBlocksOpened(true);
-            }}
-            className={`min-h-11 flex-1 whitespace-nowrap rounded-lg border-b-4 px-3 text-sm font-semibold sm:flex-none sm:px-6 ${tab === id ? 'border-primary bg-accent-soft text-accent-ink' : 'border-transparent bg-surface hover:bg-raised'}`}
-          >
-            {t(`tab.${id}`)}
-          </button>
-        ))}
-      </div>
-      <button type="button" onClick={() => setCodeOpen(true)} className="min-h-11 rounded-lg border border-control bg-surface px-4 text-sm font-semibold hover:bg-raised sm:ml-auto">
-        {tCode('open')}
-      </button>
-      {codeOpen ? <CodeViewDialog title={tCode('titleApp')} sources={{ javascript: toJavaScript(project), python: toPython(project) }} onClose={() => setCodeOpen(false)} /> : null}
-      </div>
-
-      <div role="status" aria-live="polite" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        {online ? <span className="text-muted">{t(`saveState.${save}`)}</span> : null}
-        {saveError ? <span className="text-negative">{saveError}</span> : null}
-        {save === 'conflict' ? (
-          <button type="button" onClick={() => void reload()} className="font-semibold text-accent-ink underline">
-            {t('reload')}
-          </button>
-        ) : null}
-        {done ? null : <span className="num text-muted">{t('checkSummary', { errors: check.errors, warnings: total })}</span>}
-        {check.errors > 0 && !done ? <span className="text-negative">{t('fixErrors')}</span> : null}
-      </div>
-
-      <div inert={done}>
-        {tab === 'design' ? <Designer project={project} onChange={update} assets={activity.assets} selected={selected} onSelect={setSelected} picked={screen} onPickScreen={setScreen} /> : null}
-        {blocksOpened ? (
-          <div hidden={tab !== 'blocks'}>
-          <BlocksWorkspace
-            key={`blocks:${reloads}:${project.design.components.map((component) => `${component.id}/${component.type}`).join(',')}:${screensOf(project.design).join('+')}`}
-            design={project.design}
-            blocks={project.blocks}
-            labels={labels}
-            onBlocks={(blocks, extra) => {
-              setInfo(extra);
-              if (JSON.stringify(blocks) !== JSON.stringify(latest.current?.blocks)) update({ design: (latest.current ?? project).design, blocks });
-            }}
-            ariaLabel={t('blocksWorkspace')}
-          />
-          </div>
-        ) : null}
-        {/* Chờ biết id học sinh (ngăn TinyDB theo em) rồi mới chạy: chạy trước rồi đổi ngăn thì app khởi động lại và mất việc đã làm. */}
-        {tab === 'run' && !(online && me.isPending) ? <RunnerView project={project} assets={activity.assets} sensorsAllowed={sensorsAllowed} translate={online ? proxyTranslate : undefined} storage={online && studentId ? `project:${studentId}:${courseId}:${activityId}` : undefined} /> : null}
-      </div>
-
+  const extras = (
+    <>
       {online && !done ? (
         <section aria-label={t('phone')} className="rounded-lg border border-control bg-surface p-3 text-sm">
           <button type="button" onClick={() => void phoneCode()} className="min-h-11 rounded-lg border border-control px-3 font-medium hover:bg-raised">
@@ -358,6 +278,110 @@ export function AppBuilderPlayer({ activity, feedback, onChange, context, flushR
           </button>
           {publishOpen ? <PublishDialog courseId={courseId} activityId={activityId} defaultName={t('publish.defaultName')} prepare={prepareToPublish} onClose={() => setPublishOpen(false)} /> : null}
         </section>
-      ) : null}    </ProjectWorkspace>
+      ) : null}
+    </>
+  );
+
+  return (
+    <ProjectWorkspace
+      live={Boolean(context)}
+      fill={fill}
+      aside={
+        <>
+          <BlockView blocks={activity.prompt} />
+          {progress.length > 0 ? (
+            <section aria-label={t('rubric')} className="rounded-lg border border-control bg-surface p-3">
+              <h3 className="mb-1.5 text-sm font-semibold">{t('rubric')}</h3>
+              <ul className="flex flex-col gap-1 text-sm">
+                {progress.map((item) => (
+                  <li key={`${item.kind}:${item.name}`} className="flex items-start gap-2">
+                    <span aria-hidden="true" className={item.ok ? 'text-positive' : 'text-muted'}>{item.ok ? '✓' : '○'}</span>
+                    <span>{t(`need.${item.kind}`, { name: item.kind === 'component' ? t(`type.${item.name}`) : item.name })}</span>
+                    <span className="sr-only">{item.ok ? t('ok') : t('notYet')}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </>
+      }
+    >
+      <div className={fill ? 'flex h-full min-h-0 flex-col gap-2' : 'flex flex-col gap-4'}>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div role="tablist" aria-label={t('tabs')} className="flex flex-1 gap-1 sm:flex-none">
+            {tabs.map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                onClick={() => {
+                  setTab(id);
+                  if (id === 'blocks') setBlocksOpened(true);
+                }}
+                className={`min-h-11 flex-1 whitespace-nowrap rounded-lg border-b-4 px-3 text-sm font-semibold sm:flex-none sm:px-6 ${tab === id ? 'border-primary bg-accent-soft text-accent-ink' : 'border-transparent bg-surface hover:bg-raised'}`}
+              >
+                {t(`tab.${id}`)}
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={() => setCodeOpen(true)} className="min-h-11 rounded-lg border border-control bg-surface px-4 text-sm font-semibold hover:bg-raised sm:ml-auto">
+            {tCode('open')}
+          </button>
+          {codeOpen ? <CodeViewDialog title={tCode('titleApp')} sources={{ javascript: toJavaScript(project), python: toPython(project) }} onClose={() => setCodeOpen(false)} /> : null}
+        </div>
+
+        <div role="status" aria-live="polite" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          {online ? <span className="text-muted">{t(`saveState.${save}`)}</span> : null}
+          {saveError ? <span className="text-negative">{saveError}</span> : null}
+          {save === 'conflict' ? (
+            <button type="button" onClick={() => void reload()} className="font-semibold text-accent-ink underline">
+              {t('reload')}
+            </button>
+          ) : null}
+          {done ? null : <span className="num text-muted">{t('checkSummary', { errors: check.errors, warnings: total })}</span>}
+          {check.errors > 0 && !done ? <span className="text-negative">{t('fixErrors')}</span> : null}
+        </div>
+
+        <div inert={done} className={fill ? 'min-h-0 flex-1 overflow-hidden' : undefined}>
+          {tab === 'design' ? (
+            <div className={fill ? 'h-full overflow-y-auto' : undefined}>
+              <Designer project={project} onChange={update} assets={activity.assets} selected={selected} onSelect={setSelected} picked={screen} onPickScreen={setScreen} />
+            </div>
+          ) : null}
+          {blocksOpened ? (
+            <div hidden={tab !== 'blocks'} className={fill ? 'h-full' : undefined}>
+              <BlocksWorkspace
+                key={`blocks:${reloads}:${project.design.components.map((component) => `${component.id}/${component.type}`).join(',')}:${screensOf(project.design).join('+')}`}
+                design={project.design}
+                blocks={project.blocks}
+                labels={labels}
+                fill={fill}
+                onBlocks={(blocks, extra) => {
+                  setInfo(extra);
+                  if (JSON.stringify(blocks) !== JSON.stringify(latest.current?.blocks)) update({ design: (latest.current ?? project).design, blocks });
+                }}
+                ariaLabel={t('blocksWorkspace')}
+              />
+            </div>
+          ) : null}
+          {/* Chờ biết id học sinh (ngăn TinyDB theo em) rồi mới chạy: chạy trước rồi đổi ngăn thì app khởi động lại và mất việc đã làm. */}
+          {tab === 'run' && !(online && me.isPending) ? (
+            <div className={fill ? 'h-full overflow-y-auto' : undefined}>
+              <RunnerView project={project} assets={activity.assets} sensorsAllowed={sensorsAllowed} translate={online ? proxyTranslate : undefined} storage={online && studentId ? `project:${studentId}:${courseId}:${activityId}` : undefined} />
+            </div>
+          ) : null}
+        </div>
+
+        {fill ? (
+          <details className="shrink-0 rounded-lg border border-control bg-surface px-3 text-sm">
+            <summary className="cursor-pointer py-2 font-semibold">{t('extras')}</summary>
+            <div className="flex flex-col gap-2 pb-2">{extras}</div>
+          </details>
+        ) : (
+          extras
+        )}
+      </div>
+    </ProjectWorkspace>
   );
 }

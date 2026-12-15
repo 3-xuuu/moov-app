@@ -9,9 +9,9 @@ const cases = [
   ['iPhone SE', 375, 375, 'look'],
   ['Pixel 7', 412, 412, 'look'],
   ['điện thoại gập mở (Fold)', 600, 360, 'look'],
-  ['iPad mini dọc', 744, 744, 'rotate'],
-  ['tablet Android 8" dọc', 600, 600, 'rotate'],
-  ['tablet Android 10" dọc', 753, 753, 'rotate'],
+  ['iPad mini dọc', 744, 744, 'edit'],
+  ['tablet Android 8" dọc', 600, 600, 'edit'],
+  ['tablet Android 10" dọc', 753, 753, 'edit'],
   ['iPad mini ngang', 1133, 744, 'edit'],
   ['iPad Air dọc', 820, 820, 'edit'],
   ['iPad Air ngang', 1180, 820, 'edit'],
@@ -19,7 +19,7 @@ const cases = [
   ['iPad Split View (1/3)', 320, 820, 'narrow'],
   ['iPad Split View (1/2 dọc)', 410, 820, 'narrow'],
   ['máy tính', 1366, 768, 'edit', false],
-  ['cửa sổ máy tính kéo hẹp (laptop 1366x768)', 700, 768, 'narrow', false],
+  ['cửa sổ máy tính kéo hẹp (laptop 1366x768)', 700, 768, 'edit', false],
   ['cửa sổ máy tính kéo hẹp (màn 1080)', 500, 1080, 'narrow', false],
 ];
 

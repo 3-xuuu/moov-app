@@ -66,6 +66,7 @@ export function ActivityRunner({
   onResult,
   language,
   hintSlot,
+  fullHeight = false,
 }: {
   courseId: string;
   lessonId: string;
@@ -77,6 +78,8 @@ export function ActivityRunner({
   isLast: boolean;
   onNext: () => void;
   onResult?: (summary: AttemptSummary) => void;
+  /** Bài lập trình thực hành: cho trình soạn chiếm hết chiều cao khung làm bài. */
+  fullHeight?: boolean;
 }) {
   const [round, setRound] = useState(0);
   const parsed = parseActivity(activity.type, activity.content);
@@ -100,6 +103,7 @@ export function ActivityRunner({
         onResult={onResult}
         language={language}
         hintSlot={hintSlot}
+        fullHeight={fullHeight}
       />
     </GuideGate>
   );
@@ -118,6 +122,7 @@ function Attempt({
   onResult,
   language,
   hintSlot,
+  fullHeight,
 }: {
   courseId: string;
   lessonId: string;
@@ -132,6 +137,7 @@ function Attempt({
   onNext: () => void;
   onRetry: () => void;
   onResult?: (summary: AttemptSummary) => void;
+  fullHeight?: boolean;
 }) {
   const t = useTranslations('student.learn');
   const queryClient = useQueryClient();
@@ -223,7 +229,7 @@ function Attempt({
   const guide = guideOf(activity);
   const guideKind = GUIDE_TYPES.find((type) => type === activity.type);
   return (
-    <div className="flex flex-col gap-5">
+    <div className={fullHeight ? 'flex h-full min-h-0 flex-col gap-2' : 'flex flex-col gap-5'}>
       {guide && guideKind ? <ProjectHint guide={guide} kind={guideKind} id={activityId} hintAvailable={hintAvailable} wrong={!!result && graded && !result.correct} /> : null}
       {activity.type === 'CONTENT' ? <ContentPlayer {...props} activity={activity} storyFinished={Boolean(result || queued)} onStoryDone={() => (!result && !queued && !submit.isPending ? submit.mutate({}) : undefined)} /> : null}
       {activity.type === 'FLASHCARD' ? <FlashcardPlayer {...props} activity={activity} rating /> : null}
@@ -236,9 +242,9 @@ function Attempt({
       {activity.type === 'SPEAKING' ? <SpeakingPlayer {...props} activity={activity} speaking={{ courseId, activityId }} /> : null}
       {activity.type === 'CODE_GRID' ? <CodeGridPlayer {...props} activity={activity} /> : null}
       {activity.type === 'PASSAGE' ? <PassagePlayer {...props} activity={activity} /> : null}
-      {activity.type === 'APP_BUILDER' ? <AppBuilderPlayer {...props} activity={activity} context={{ courseId, activityId }} /> : null}
-      {activity.type === 'BLOCK_STAGE' ? <BlockStagePlayer {...props} activity={activity} context={{ courseId, activityId }} flushRef={flushStage} /> : null}
-      {activity.type === 'BLOCK_JR' ? <BlockJrPlayer {...props} activity={activity} context={{ courseId, activityId }} flushRef={flushStage} /> : null}
+      {activity.type === 'APP_BUILDER' ? <AppBuilderPlayer {...props} activity={activity} context={{ courseId, activityId }} fill={fullHeight} /> : null}
+      {activity.type === 'BLOCK_STAGE' ? <BlockStagePlayer {...props} activity={activity} context={{ courseId, activityId }} flushRef={flushStage} fill={fullHeight} /> : null}
+      {activity.type === 'BLOCK_JR' ? <BlockJrPlayer {...props} activity={activity} context={{ courseId, activityId }} flushRef={flushStage} fill={fullHeight} /> : null}
       {activity.type === 'CODE_TEXT' ? <CodeTextPlayer {...props} activity={activity} context={{ courseId, activityId }} /> : null}
 
       {submit.isError && !queued ? <StudentError error={submit.error} onResolved={() => submit.reset()} /> : null}
@@ -250,11 +256,20 @@ function Attempt({
       </p>
 
       {/* Gợi ý AI (U12): chỉ sau khi làm SAI, ở bài giáo viên bật gợi ý. Ẩn khi AI chưa bật hay phụ huynh không cho dùng. */}
-      {result && graded && !result.correct && hintAvailable
-        ? hintSlot
-          ? createPortal(<HintPanel courseId={courseId} activityId={activityId} />, hintSlot)
-          : <HintPanel courseId={courseId} activityId={activityId} />
-        : null}
+      {result && graded && !result.correct && hintAvailable ? (
+        fullHeight ? (
+          <details className="fixed right-3 bottom-[calc(var(--action-bar,0px)+0.75rem)] z-30 w-[min(380px,calc(100vw-1.5rem))] rounded-2xl border border-control bg-white shadow-xl">
+            <summary className="min-h-11 cursor-pointer px-4 py-3 font-display text-base font-bold text-site-ink">{t('aiHint')}</summary>
+            <div className="max-h-[55dvh] overflow-y-auto px-2 pb-2">
+              <HintPanel courseId={courseId} activityId={activityId} />
+            </div>
+          </details>
+        ) : hintSlot ? (
+          createPortal(<HintPanel courseId={courseId} activityId={activityId} />, hintSlot)
+        ) : (
+          <HintPanel courseId={courseId} activityId={activityId} />
+        )
+      ) : null}
 
       {/* Pháo giấy khi đúng: nằm ngoài dải kết quả (dải tự cuộn nên cắt mất mảnh bay lên), bung ngay trên mép dải. */}
       {result && graded && result.correct ? (

@@ -15,6 +15,8 @@ export type PlayerProps<K extends Activity['type']> = {
   speaking?: SpeakingContext;
   /** Khoá và bài tập đang làm (chỉ khi làm bài thật, không phải xem trước): CODE_TEXT cần để nhờ AI tìm lỗi. */
   context?: { courseId: string; activityId: string };
+  /** Bài lập trình thực hành chiếm toàn bộ màn hình (Sân khấu Bé/Khối, Xưởng App): trình soạn cao theo khung nhìn thay vì hộp nhỏ trong trang. */
+  fill?: boolean;
 };
 
 /**

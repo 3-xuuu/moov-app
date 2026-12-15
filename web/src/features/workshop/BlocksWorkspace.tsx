@@ -13,11 +13,12 @@ import type { Design, TopBlock } from './model';
  * workspace dựng lại từ dự án mới nhất); mỗi lần khối đổi gọi `onBlocks` với danh sách khối cấp cao và số khối rời, ô trống. Như `code-grid/BlocklyEditor`: không cần
  * `unsafe-eval`, hình lấy ở `/blockly/`, không âm thanh.
  */
-export default function BlocksWorkspace({ design, blocks, labels, readOnly, onBlocks, ariaLabel }: {
+export default function BlocksWorkspace({ design, blocks, labels, readOnly, fill = false, onBlocks, ariaLabel }: {
   design: Design;
   blocks: readonly TopBlock[];
   labels: BlockLabels;
   readOnly?: boolean;
+  fill?: boolean;
   onBlocks: (blocks: TopBlock[], info: { loose: number; holes: number }) => void;
   ariaLabel: string;
 }) {
@@ -81,5 +82,5 @@ export default function BlocksWorkspace({ design, blocks, labels, readOnly, onBl
     workspace.updateToolbox(toolboxFor(design, labelsRef.current) as unknown as Blockly.utils.toolbox.ToolboxDefinition);
   }, [design]);
 
-  return <div ref={host} role="application" aria-label={ariaLabel} className="h-[clamp(320px,calc(100dvh-27rem),760px)] w-full sm:h-[clamp(420px,calc(100dvh-16rem),760px)] overflow-hidden rounded-[var(--radius-card)] border-2 border-control bg-white" />;
+  return <div ref={host} role="application" aria-label={ariaLabel} className={`${fill ? 'h-full min-h-0' : 'h-[clamp(320px,calc(100dvh-27rem),760px)] sm:h-[clamp(420px,calc(100dvh-16rem),760px)]'} w-full overflow-hidden rounded-[var(--radius-card)] border-2 border-control bg-white`} />;
 }

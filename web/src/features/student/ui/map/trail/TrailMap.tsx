@@ -13,7 +13,7 @@ import { layoutTrail, midpoint, nodeState, type NodeState } from './layout';
  * Bản đồ đường mòn (Nhóm 13, kiểu Flyer): MỘT ảnh tile nhìn từ trên xuống, con đường vẽ sẵn, mép trên khớp mép dưới, lặp theo chiều dọc; nút bài đặt theo chấm của trung tâm (THEO THỨ
  * TỰ, hết chấm thì ảnh lặp lại). Đi từ trên xuống. Banner chặng dính ở trên cho biết đang ở chặng nào. Khoá mềm: bài sau bài đang học chưa làm thì khoá, bấm chỉ báo "xong bài X là mở".
  * Nút cỡ theo bề rộng bản đồ (container query), nên tablet và máy tính không bị nút nhỏ xíu. Ảnh chỉ tải khi gần màn hình (trừ ảnh có bài đang học). Giảm chuyển động tắt nhịp và cuộn mượt.
- * Máy rộng hơn 1440 px: bản đồ dừng ở 1440 px, hai mép mờ dần vào màu nền của ảnh.
+ * Bản đồ trải hết bề ngang màn hình (tối đa theo ảnh gốc 2048 px), không còn dải nền hai bên.
  */
 export function TrailMap({
   course,
@@ -159,7 +159,7 @@ export function TrailMap({
         className={
           horizontal
             ? 'relative h-full [container-type:size]'
-            : 'relative mx-auto mt-2 w-full max-w-[1440px] [container-type:inline-size] min-[1441px]:[mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)]'
+            : 'relative w-full [container-type:inline-size]'
         }
         style={{ aspectRatio: horizontal ? `${w * tiles} / ${h}` : `${w} / ${h * tiles}`, '--u': horizontal ? '1cqh' : '1cqi' } as React.CSSProperties}
       >
@@ -170,7 +170,7 @@ export function TrailMap({
                 <img
                   src={trail.src}
                   srcSet={trail.srcSm ? `${trail.srcSm} 512w, ${trail.src} 2048w` : undefined}
-                  sizes={horizontal ? '100vw' : '(min-width: 1440px) 1440px, 100vw'}
+                  sizes="100vw"
                   alt=""
                   width={w}
                   height={h}

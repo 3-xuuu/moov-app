@@ -553,7 +553,9 @@
       "next": "Tiếp tục",
       "finish": "Hoàn thành bài học",
       "retry": "Làm lại",
+      "previousActivity": "Bài trước",
       "projectBrief": "Đề bài và tiêu chí",
+      "aiHint": "Gợi ý AI",
       "unsupported": "Bài tập này chưa hiển thị được trên bản app này. Hãy tải lại trang.",
       "audio": "Nghe audio",
       "video": "Video bài học",
@@ -915,6 +917,7 @@
         "ok": "đã đạt",
         "notYet": "chưa đạt",
         "tabs": "Các bước làm app",
+        "extras": "Chạy trên điện thoại & xuất bản",
         "tab": {
           "design": "Thiết kế",
           "blocks": "Khối",
@@ -3107,7 +3110,15 @@
         "on": "Bật",
         "off": "Tắt",
         "projectHint": "Gợi ý cho bài dự án",
-        "projectHintHint": "Sân khấu Khối, Sân khấu Bé, Xưởng App: gợi ý theo tiêu chí còn thiếu, cần cả công tắc \"Gợi ý cho học sinh\". Chỉ bật khi ai-service nhận loại dự án."
+        "projectHintHint": "Sân khấu Khối, Sân khấu Bé, Xưởng App: gợi ý theo tiêu chí còn thiếu, cần cả công tắc \"Gợi ý cho học sinh\". Chỉ bật khi ai-service nhận loại dự án.",
+        "buddy": "AI Buddy",
+        "buddyHint": "Học sinh hỏi tự do về dự án khối đã lưu. Cần ai-service có endpoint Buddy.",
+        "buddyImage": "AI Buddy xem ảnh chụp",
+        "buddyImageHint": "Cho phép gửi ảnh chụp màn hình cho Buddy (mỗi ảnh tính nhiều lượt). Chỉ bật khi ai-service nhận ảnh.",
+        "stageSpeech": "Sân khấu Khối: đọc to",
+        "stageSpeechHint": "Extension Đọc to của Sân khấu Khối và audio đọc bài (TTS). Miễn Kim cương cho học sinh.",
+        "stageTranslate": "Sân khấu Khối: dịch câu",
+        "stageTranslateHint": "Extension Dịch của Sân khấu Khối và khối Dịch của Xưởng App. Miễn Kim cương cho học sinh."
       },
       "workshopLink": {
         "title": "Xưởng App: link công khai",
@@ -4751,7 +4762,7 @@
         "starterHint": "Học sinh bắt đầu từ dự án này. Soạn ngay ở đây bằng trình soạn của học sinh, hoặc tải lên file dự án (ví dụ bài làm của một em tải về ở mục Bài làm).",
         "composeNew": "Soạn dự án mẫu",
         "compose": "Sửa dự án mẫu",
-        "composeNarrow": "Màn hình hẹp quá để soạn (cần từ 768 px). Mở Studio trên máy tính hoặc máy tính bảng.",
+        "composeNarrow": "Màn hình hẹp quá để soạn (cần từ 600 px). Mở Studio trên máy tính hoặc máy tính bảng.",
         "upload": "Tải file dự án lên",
         "starterRemove": "Bỏ dự án mẫu",
         "uploadFailed": "Chưa tải được dự án. Bạn thử lại nhé.",

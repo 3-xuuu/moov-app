@@ -23,13 +23,6 @@ const AUTOSAVE_MS = 60_000;
 
 type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'conflict' | 'error' | 'offline';
 
-const WIDE = '(min-width: 768px)';
-const subscribeWide = (onChange: () => void) => {
-  const query = window.matchMedia(WIDE);
-  query.addEventListener('change', onChange);
-  return () => query.removeEventListener('change', onChange);
-};
-
 const subscribeDevice = (onChange: () => void) => {
   window.addEventListener('resize', onChange);
   window.addEventListener('orientationchange', onChange);
@@ -44,11 +37,6 @@ const readDevice = (): JrDevice => jrDeviceFor({ width: window.innerWidth, scree
 /** Thiết bị của em theo cỡ cửa sổ VÀ cỡ màn hình (không theo user-agent: iPadOS Safari báo là Mac). Xem `jrDevice.ts`. */
 export function useJrDevice(): JrDevice {
   return useSyncExternalStore(subscribeDevice, readDevice, () => 'edit');
-}
-
-/** Từ 768 px trở lên mới sửa được (điện thoại chỉ chơi: chủ dự án chốt; kéo khối bằng ngón tay trên màn nhỏ không dùng được). */
-export function useWide(): boolean {
-  return useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => true);
 }
 
 /** Các tiêu chí của bài (công khai) kèm kết quả sau khi nộp. */
@@ -102,9 +90,9 @@ const REJECTED = new Set(['JR_PROJECT_INVALID', 'JR_PROJECT_TOO_LARGE', 'JR_PROJ
 /**
  * Bài Sân khấu Bé (loại `BLOCK_JR`, Nhóm 10 J2). Trình soạn chạy trong iframe cách ly (`JrFrame`, `jrHost`); app nạp dự án của em (đã lưu, hay dự án mẫu của bài) dạng "moov-jr v1" (`jrProject`),
  * tự lưu và lưu lại khi em bấm Lưu. Nộp bài do `ActivityRunner` làm: nó gọi `flushRef` (lưu nốt) rồi `POST .../jr/submit`; server chấm trên chính file đã lưu, không tin gì từ trình duyệt.
- * Dưới 768 px chỉ chơi (mode `look`), không sửa. Không có `context` (xem trước ở Studio) thì chỉ hiện đề và tiêu chí.
+ * Trình soạn sửa được từ 600 px (tablet dọc/ngang, laptop nhỏ); điện thoại chỉ chơi (mode `look`). Không có `context` (xem trước ở Studio) thì chỉ hiện đề và tiêu chí.
  */
-export function BlockJrPlayer({ activity, feedback, onChange, context, flushRef }: PlayerProps<'BLOCK_JR'> & { flushRef?: MutableRefObject<(() => Promise<void>) | null> }) {
+export function BlockJrPlayer({ activity, feedback, onChange, context, flushRef, fill }: PlayerProps<'BLOCK_JR'> & { flushRef?: MutableRefObject<(() => Promise<void>) | null> }) {
   const t = useTranslations('student.learn.jr');
   const saved = useSavedChecks();
   // Sau khi nộp: kết quả chấm; trước đó: tiêu chí theo bản đã lưu gần nhất (gợi ý tất định, H1).
@@ -112,6 +100,7 @@ export function BlockJrPlayer({ activity, feedback, onChange, context, flushRef 
   return (
     <ProjectWorkspace
       live={Boolean(context)}
+      fill={fill}
       aside={
         <>
           <BlockView blocks={activity.prompt} />
@@ -119,7 +108,7 @@ export function BlockJrPlayer({ activity, feedback, onChange, context, flushRef 
         </>
       }
     >
-      {context ? <Jr courseId={context.courseId} activityId={context.activityId} done={feedback !== null} onChange={onChange} flushRef={flushRef} onChecks={saved.report} onLoaded={saved.refresh} /> : <p className="text-sm text-muted">{t('previewOnly')}</p>}
+      {context ? <Jr courseId={context.courseId} activityId={context.activityId} done={feedback !== null} onChange={onChange} flushRef={flushRef} onChecks={saved.report} onLoaded={saved.refresh} fill={fill} /> : <p className="text-sm text-muted">{t('previewOnly')}</p>}
     </ProjectWorkspace>
   );
 }
@@ -148,7 +137,7 @@ function EmptyStage({ device }: { device: JrDevice }) {
   );
 }
 
-function Jr({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded }: {
+function Jr({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded, fill }: {
   courseId: string;
   activityId: string;
   done: boolean;
@@ -157,12 +146,13 @@ function Jr({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded
   onChecks: (checks: ProjectCheck[] | undefined) => void;
   /** Đã nạp dự án từ máy chủ (mở bài, thử lại, lấy bản mới): đọc lại tiêu chí theo bản đã lưu. */
   onLoaded: (base: string) => void;
+  fill?: boolean;
 }) {
   const t = useTranslations('student.learn.jr');
   const online = useOnline();
   const device = useJrDevice();
   const wide = device === 'edit';
-  // Đổi chế độ (xoay máy tính bảng qua 768 px) dựng lại khung: lưu nốt phần em vừa sửa TRƯỚC khi đổi.
+  // Đổi chế độ (xoay máy tính bảng / đổi cỡ cửa sổ) dựng lại khung: lưu nốt phần em vừa sửa TRƯỚC khi đổi.
   const [mode, setMode] = useState<JrMode>(wide ? 'edit' : 'look');
   const studentId = useOfflineStudentId();
   const studentRef = useRef(studentId);
@@ -390,9 +380,9 @@ function Jr({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded
   const action = 'min-h-11 rounded-lg border border-control px-3 font-semibold text-accent-ink hover:bg-raised';
 
   return (
-    <section aria-label={t('stage')} className="flex flex-col gap-2">
+    <section aria-label={t('stage')} className={fill ? 'flex h-full min-h-0 flex-col gap-2' : 'flex flex-col gap-2'}>
       {mode === 'look' ? <DeviceNotice device={device} hasDraft={hasDraft} /> : null}
-      <div role="status" aria-live="polite" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+      <div role="status" aria-live="polite" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         {mode === 'edit' ? <span className="text-muted">{t(`saveState.${save}`)}</span> : null}
         {saveError ? <span className="text-negative">{saveError}</span> : null}
         {hasDraft && save !== 'saving' ? <span className="text-muted">{t('draftKept')}</span> : null}
@@ -426,10 +416,15 @@ function Jr({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded
         ) : null}
       </div>
       {mode === 'look' && noProject && phase === 'ready' ? <EmptyStage device={device} /> : null}
-      <div hidden={mode === 'look' && noProject && phase === 'ready'}>
-        <JrFrame mode={mode} load={loadProject} handlers={handlers} hostRef={host} reloadKey={reloads} onPhase={setPhase} />
+      <div
+        hidden={mode === 'look' && noProject && phase === 'ready'}
+        className={fill && !(mode === 'look' && noProject && phase === 'ready') ? 'flex min-h-0 flex-1 items-center justify-center [container-type:size]' : undefined}
+      >
+        <JrFrame mode={mode} load={loadProject} handlers={handlers} hostRef={host} reloadKey={reloads} onPhase={setPhase} fill={fill} />
       </div>
-      <JrLicense />
+      <div className="shrink-0">
+        <JrLicense />
+      </div>
     </section>
   );
 }

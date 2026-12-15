@@ -36,10 +36,27 @@ function usePhone() {
  * @param aside đề bài và danh sách tiêu chí
  * @param live có khung làm bài thật (không có thì là xem trước ở Studio: giữ cột đơn, không tràn khỏi khung của Studio)
  */
-export function ProjectWorkspace({ aside, children, live = true }: { aside: ReactNode; children: ReactNode; live?: boolean }) {
+export function ProjectWorkspace({ aside, children, live = true, fill = false }: { aside: ReactNode; children: ReactNode; live?: boolean; fill?: boolean }) {
   const t = useTranslations('student.learn');
   const split = useSplit();
   const phone = usePhone();
+  // Bài thực hành đang làm: trình soạn chiếm hết chiều ngang/cao còn lại, đề bài và tiêu chí gập trên đầu (như Scratch).
+  if (fill && live) {
+    return (
+      <div className="relative flex min-h-0 flex-1 flex-col gap-2">
+        <details className="group shrink-0 rounded-lg border border-control bg-surface">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            {t('projectBrief')}
+            <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-180">
+              ▾
+            </span>
+          </summary>
+          <div className="flex max-h-[40dvh] flex-col gap-3 overflow-y-auto px-3 pb-3">{aside}</div>
+        </details>
+        <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+      </div>
+    );
+  }
   if (split && live) {
     return (
       <div className="relative left-1/2 grid w-[min(1400px,calc(100vw-3rem))] -translate-x-1/2 grid-cols-[260px_minmax(0,1fr)] items-start gap-5">
