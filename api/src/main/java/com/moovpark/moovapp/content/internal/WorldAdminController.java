@@ -54,7 +54,7 @@ class WorldAdminController {
         this.settings = settings;
     }
 
-    record WorldCreateRequest(@NotBlank @Size(max = 20) String baseWorld, @NotBlank @Size(max = 200) String name, @jakarta.validation.constraints.Pattern(regexp = "rooms|trail") String kind, @jakarta.validation.constraints.Pattern(regexp = "v|h") String dir) {
+    record WorldCreateRequest(@NotBlank @Size(max = 20) String baseWorld, @NotBlank @Size(max = 200) String name, @Pattern(regexp = "rooms|trail") String kind, @Pattern(regexp = "v|h") String dir) {
     }
 
     /**

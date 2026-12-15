@@ -354,6 +354,14 @@ public final class WorldScenes {
                 }
             }
         }
+        if (art(out).hasNonNull("moov")) {
+            // Ảnh Moov: tỉ lệ là của mẫu, không tin số client gửi (sai thì ảnh bị méo, chấm lệch khỏi đường).
+            int[] real = WorldTemplates.trailRatio(art(out).get("moov").asText());
+            if (real != null) {
+                w = real[0];
+                h = real[1];
+            }
+        }
         out.set("ratio", F.arrayNode().add(w).add(h));
         JsonNode sky = tile.get("sky");
         if (sky == null || !sky.isTextual() || !COLOR.matcher(sky.asText()).matches()) {

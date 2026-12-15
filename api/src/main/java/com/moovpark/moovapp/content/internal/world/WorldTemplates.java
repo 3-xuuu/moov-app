@@ -55,6 +55,17 @@ public final class WorldTemplates {
         return TRAILS.keySet();
     }
 
+    /** Tỉ lệ thật {@code [rộng, cao]} của ảnh tile Moov (theo mẫu), hoặc {@code null} nếu không có ảnh đó. */
+    public static int[] trailRatio(String moovArt) {
+        for (ObjectNode scene : TRAILS.values()) {
+            JsonNode tile = scene.path("tile");
+            if (moovArt.equals(tile.path("art").path("moov").asText()) && tile.path("ratio").size() == 2) {
+                return new int[] {tile.path("ratio").get(0).asInt(), tile.path("ratio").get(1).asInt()};
+            }
+        }
+        return null;
+    }
+
     /** Ảnh tile của Moov dùng được, dạng {@code pyramid/tile}. */
     public static Set<String> trailArt() {
         return TRAIL_ART;
