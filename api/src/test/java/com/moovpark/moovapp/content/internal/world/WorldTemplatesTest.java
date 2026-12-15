@@ -75,7 +75,7 @@ class WorldTemplatesTest {
 
     @Test
     void trailTemplatesAreIdenticalOnBothSidesPassTheRulesAndHaveTheirImages() throws Exception {
-        assertThat(WorldTemplates.trailSlugs()).contains("pyramid", "jungle");
+        assertThat(WorldTemplates.trailSlugs()).contains("pyramid", "jungle", "ocean", "space");
         for (String slug : WorldTemplates.trailSlugs()) {
             assertThat(Files.readString(API.resolve("trail-" + slug + ".json"))).as("mẫu đường mòn %s", slug).isEqualTo(Files.readString(WEB.resolve("trail-" + slug + ".json")));
             JsonNode scene = WorldTemplates.trail(slug);
