@@ -27,6 +27,8 @@ test('trung tâm tạo thế giới từ mẫu, kéo bài, đổi ảnh phòng, 
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Tên thế giới').fill('Lâu đài của lớp');
   await dialog.getByText('Lâu Đài Cổ Tích').click();
+  // Lâu Đài đã có mẫu đường mòn (mặc định): test này kiểm bản đồ kiểu phòng nên chọn lại kiểu Phòng.
+  await dialog.getByText('Phòng', { exact: true }).click();
   await dialog.getByRole('button', { name: 'Tạo và mở trình soạn' }).click();
   await expect(page).toHaveURL(/\/admin\/worlds\/[0-9a-f-]{36}$/);
   const id = worldId(page);

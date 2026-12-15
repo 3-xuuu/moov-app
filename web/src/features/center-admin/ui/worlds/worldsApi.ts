@@ -7,7 +7,7 @@ import type { WorldScene } from '@/shared/worldScene';
  * Thế giới riêng của trung tâm (Nhóm 9, W4): kiểu và truy vấn của màn quản trị. Schema OpenAPI chỉ biết `scene` là JSON tự do và mọi trường là tuỳ chọn (springdoc), nên kiểu viết tay theo
  * `WorldAdminService` của api; cảnh được kiểm lại bằng `checkScene` (bản sao luật của api) trước khi gửi.
  */
-export type WorldTemplate = { slug: string; nameVi: string; nameEn: string; rooms: number; /** Có mẫu bản đồ đường mòn (Nhóm 13). */ trail: boolean };
+export type WorldTemplate = { slug: string; nameVi: string; nameEn: string; rooms: number; /** Có mẫu bản đồ đường mòn (Nhóm 13). */ trail: boolean; /** Có mẫu đi ngang. */ trailH?: boolean };
 
 export type WorldSummary = {
   id: string;

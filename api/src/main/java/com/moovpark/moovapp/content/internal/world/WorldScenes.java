@@ -315,12 +315,19 @@ public final class WorldScenes {
         if (tile == null || !tile.isObject()) {
             throw new Invalid("Cảnh đường mòn thiếu ảnh nền.");
         }
-        rejectUnknown(tile, Set.of("art", "ratio", "sky", "pins"), "Ảnh đường mòn");
+        rejectUnknown(tile, Set.of("art", "ratio", "sky", "pins", "dir"), "Ảnh đường mòn");
+        boolean horizontal = horizontal(tile);
         Set<UUID> assetIds = new LinkedHashSet<>();
         ObjectNode scene = F.objectNode();
         scene.put("kind", "trail");
         ObjectNode out = scene.putObject("tile");
+        if (horizontal) {
+            out.put("dir", "h");
+        }
         out.set("art", trailArt(tile.get("art"), assets, assetIds));
+        if (out.path("art").has("moov") && out.path("art").get("moov").asText().endsWith("-h") != horizontal) {
+            throw new Invalid("Ảnh nền Moov không hợp hướng đi của bản đồ.");
+        }
         JsonNode ratio = tile.get("ratio");
         if (ratio == null || !ratio.isArray() || ratio.size() != 2 || !ratio.get(0).isIntegralNumber() || !ratio.get(1).isIntegralNumber()
                 || !ratio.get(0).canConvertToInt() || !ratio.get(1).canConvertToInt()) {
@@ -328,14 +335,23 @@ public final class WorldScenes {
         }
         int w = ratio.get(0).asInt();
         int h = ratio.get(1).asInt();
-        if (w < 1 || w > 4096 || h < 1 || h > 8192 || h * 100 < w * MIN_TILE_ASPECT || h * 100 > w * MAX_TILE_ASPECT) {
-            throw new Invalid("Tỉ lệ ảnh nằm ngoài khoảng cho phép (cao bằng 0,8 đến 1,6 lần rộng).");
+        // Hướng ngang: ảnh xoay 90 độ, nên "dài" là chiều rộng (dài bằng 0,8 đến 1,6 lần cao).
+        int along = horizontal ? w : h;
+        int across = horizontal ? h : w;
+        if (w < 1 || w > (horizontal ? 8192 : 4096) || h < 1 || h > 8192 || along * 100 < across * MIN_TILE_ASPECT || along * 100 > across * MAX_TILE_ASPECT) {
+            throw new Invalid(horizontal ? "Tỉ lệ ảnh nằm ngoài khoảng cho phép (rộng bằng 0,8 đến 1,6 lần cao)." : "Tỉ lệ ảnh nằm ngoài khoảng cho phép (cao bằng 0,8 đến 1,6 lần rộng).");
         }
         if (art(out).hasNonNull("asset")) {
             int[] real = assets.tileRatio(UUID.fromString(art(out).get("asset").asText()));
             if (real != null) {
                 w = real[0];
                 h = real[1];
+                // Tỉ lệ thật của ảnh phải hợp hướng đang chọn (ảnh dọc không dùng cho bản đồ ngang và ngược lại).
+                int realAlong = horizontal ? w : h;
+                int realAcross = horizontal ? h : w;
+                if (realAlong * 100 < realAcross * MIN_TILE_ASPECT || realAlong * 100 > realAcross * MAX_TILE_ASPECT) {
+                    throw new Invalid("Ảnh nền không hợp hướng đi của bản đồ.");
+                }
             }
         }
         out.set("ratio", F.arrayNode().add(w).add(h));
@@ -365,6 +381,18 @@ public final class WorldScenes {
             throw new Invalid("Cảnh quá lớn (tối đa " + MAX_BYTES / 1024 + " KB).");
         }
         return new Checked(scene, assetIds);
+    }
+
+    /** {@code dir}: vắng hay {@code "v"} là đi dọc (mặc định), {@code "h"} là đi ngang (từ trái sang phải). */
+    private static boolean horizontal(JsonNode tile) throws Invalid {
+        JsonNode dir = tile.get("dir");
+        if (dir == null || dir.isNull()) {
+            return false;
+        }
+        if (!dir.isTextual() || !("h".equals(dir.asText()) || "v".equals(dir.asText()))) {
+            throw new Invalid("Hướng đi phải là \"v\" (dọc) hoặc \"h\" (ngang).");
+        }
+        return "h".equals(dir.asText());
     }
 
     private static JsonNode art(ObjectNode tile) {
@@ -408,6 +436,7 @@ public final class WorldScenes {
                 t.putObject("art").put("src", url.url()).put("srcSm", url.urlSm());
             }
         }
+        t.put("dir", "h".equals(tile.path("dir").asText()) ? "h" : "v");
         t.set("ratio", tile.path("ratio").deepCopy());
         t.set("sky", tile.path("sky").deepCopy());
         t.set("pins", tile.path("pins").deepCopy());

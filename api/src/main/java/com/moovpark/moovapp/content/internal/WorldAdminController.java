@@ -54,7 +54,7 @@ class WorldAdminController {
         this.settings = settings;
     }
 
-    record WorldCreateRequest(@NotBlank @Size(max = 20) String baseWorld, @NotBlank @Size(max = 200) String name, @jakarta.validation.constraints.Pattern(regexp = "rooms|trail") String kind) {
+    record WorldCreateRequest(@NotBlank @Size(max = 20) String baseWorld, @NotBlank @Size(max = 200) String name, @jakarta.validation.constraints.Pattern(regexp = "rooms|trail") String kind, @jakarta.validation.constraints.Pattern(regexp = "v|h") String dir) {
     }
 
     /**
@@ -80,7 +80,7 @@ class WorldAdminController {
     @ResponseStatus(HttpStatus.CREATED)
     WorldAdminService.WorldDetail create(@Valid @RequestBody WorldCreateRequest request) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        return service.create(context.centerId(), context.staffId(), request.baseWorld(), request.name(), "trail".equals(request.kind()));
+        return service.create(context.centerId(), context.staffId(), request.baseWorld(), request.name(), "trail".equals(request.kind()), "h".equals(request.dir()));
     }
 
     @PostMapping("/{id}/duplicate")
@@ -145,7 +145,9 @@ class WorldAdminController {
             throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGE_TOO_LARGE", "Ảnh tối đa " + max / (1024 * 1024) + " MB.");
         }
         try {
-            return service.upload(context.centerId(), context.staffId(), assetKind, file.getBytes());
+            // Hướng của ảnh tile đọc tay từ query (`?dir=h`): endpoint multipart không được khai @RequestParam (xem AGENTS.md).
+            boolean horizontal = "TILE".equals(assetKind) && request.getQueryString() != null && java.util.Arrays.asList(request.getQueryString().split("&")).contains("dir=h");
+            return service.upload(context.centerId(), context.staffId(), assetKind, file.getBytes(), horizontal);
         } catch (IOException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IMAGE", "Không đọc được ảnh tải lên.");
         }

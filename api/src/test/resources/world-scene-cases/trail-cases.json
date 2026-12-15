@@ -423,6 +423,120 @@
    "scene": {
     "kind": "trail"
    }
+  },
+  {
+   "name": "đạt: đi ngang",
+   "valid": true,
+   "scene": {
+    "kind": "trail",
+    "tile": {
+     "art": {
+      "asset": "11111111-1111-1111-1111-111111111111"
+     },
+     "ratio": [
+      1280,
+      1024
+     ],
+     "sky": "#fcc15e",
+     "pins": [
+      [
+       500,
+       60
+      ],
+      [
+       480,
+       300
+      ]
+     ],
+     "dir": "h"
+    }
+   }
+  },
+  {
+   "name": "đạt: dir v là dọc",
+   "valid": true,
+   "scene": {
+    "kind": "trail",
+    "tile": {
+     "art": {
+      "asset": "11111111-1111-1111-1111-111111111111"
+     },
+     "ratio": [
+      1024,
+      1184
+     ],
+     "sky": "#fcc15e",
+     "pins": [
+      [
+       500,
+       60
+      ],
+      [
+       480,
+       300
+      ]
+     ],
+     "dir": "v"
+    }
+   }
+  },
+  {
+   "name": "hỏng: đi ngang nhưng ảnh quá cao",
+   "valid": false,
+   "scene": {
+    "kind": "trail",
+    "tile": {
+     "art": {
+      "asset": "11111111-1111-1111-1111-111111111111"
+     },
+     "ratio": [
+      1000,
+      1500
+     ],
+     "sky": "#fcc15e",
+     "pins": [
+      [
+       500,
+       60
+      ],
+      [
+       480,
+       300
+      ]
+     ],
+     "dir": "h"
+    }
+   },
+   "error": "rộng bằng"
+  },
+  {
+   "name": "hỏng: dir lạ",
+   "valid": false,
+   "scene": {
+    "kind": "trail",
+    "tile": {
+     "art": {
+      "asset": "11111111-1111-1111-1111-111111111111"
+     },
+     "ratio": [
+      1024,
+      1184
+     ],
+     "sky": "#fcc15e",
+     "pins": [
+      [
+       500,
+       60
+      ],
+      [
+       480,
+       300
+      ]
+     ],
+     "dir": "x"
+    }
+   },
+   "error": "hướng đi"
   }
  ]
 }

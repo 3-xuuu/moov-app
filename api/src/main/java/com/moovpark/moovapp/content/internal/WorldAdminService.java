@@ -41,7 +41,7 @@ class WorldAdminService {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     /** Mẫu Moov chép được (đang hiện và có file mẫu). */
-    record WorldTemplate(String slug, String nameVi, String nameEn, int rooms, boolean trail) {
+    record WorldTemplate(String slug, String nameVi, String nameEn, int rooms, boolean trail, boolean trailH) {
     }
 
     record WorldSummary(UUID id, String name, String baseWorld, int draftVersion, int publishedVersion, Instant publishedAt, Instant updatedAt, boolean unpublishedChanges, int courses, int rooms, String kind, int pins) {
@@ -80,7 +80,7 @@ class WorldAdminService {
 
     List<WorldTemplate> templates() {
         return worlds.list(true).stream().filter(w -> WorldTemplates.slugs().contains(w.slug()))
-                .map(w -> new WorldTemplate(w.slug(), w.nameVi(), w.nameEn(), WorldTemplates.scene(w.slug()).path("rooms").size(), WorldTemplates.trail(w.slug()) != null)).toList();
+                .map(w -> new WorldTemplate(w.slug(), w.nameVi(), w.nameEn(), WorldTemplates.scene(w.slug()).path("rooms").size(), WorldTemplates.trail(w.slug()) != null, WorldTemplates.trail(w.slug(), true) != null)).toList();
     }
 
     /**
@@ -133,18 +133,18 @@ class WorldAdminService {
 
     /** Chép một mẫu Moov thành thế giới riêng (nháp, chưa xuất bản). */
     @Transactional
-    WorldDetail create(UUID centerId, UUID staffId, String baseWorld, String rawName, boolean trail) {
+    WorldDetail create(UUID centerId, UUID staffId, String baseWorld, String rawName, boolean trail, boolean horizontal) {
         centerStatus.lockEditable(centerId);
         String name = name(rawName);
         if (!worlds.isActive(baseWorld) || !WorldTemplates.slugs().contains(baseWorld)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "WORLD_UNAVAILABLE", "Thế giới mẫu không tồn tại hoặc đang ẩn.");
         }
-        JsonNode template = trail ? WorldTemplates.trail(baseWorld) : WorldTemplates.scene(baseWorld);
+        JsonNode template = trail ? WorldTemplates.trail(baseWorld, horizontal) : WorldTemplates.scene(baseWorld);
         if (template == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "WORLD_UNAVAILABLE", "Thế giới này chưa có bản đồ đường mòn mẫu.");
         }
         JsonNode scene = check(template, baseWorld, centerId).scene();
-        return insert(centerId, staffId, baseWorld, name, scene, "content.world_create", Map.of("baseWorld", baseWorld, "kind", trail ? "trail" : "rooms"));
+        return insert(centerId, staffId, baseWorld, name, scene, "content.world_create", Map.of("baseWorld", baseWorld, "kind", trail ? (horizontal ? "trail-h" : "trail") : "rooms"));
     }
 
     @Transactional
@@ -224,8 +224,8 @@ class WorldAdminService {
      *
      * @param kind {@code ROOM}, {@code STICKER} hay {@code TILE}
      */
-    WorldAsset upload(UUID centerId, UUID staffId, String kind, byte[] bytes) {
-        String sha = WorldArtProcessor.sha256(bytes);
+    WorldAsset upload(UUID centerId, UUID staffId, String kind, byte[] bytes, boolean horizontal) {
+        String sha = "TILE".equals(kind) ? WorldArtProcessor.tileSha(bytes, horizontal) : WorldArtProcessor.sha256(bytes);
         Optional<WorldAsset> existing = findAsset(centerId, kind, sha);
         if (existing.isPresent()) {
             return existing.get();
@@ -235,7 +235,7 @@ class WorldAdminService {
         if (countAssets(centerId) >= max) {
             throw assetLimit(max);
         }
-        WorldArtProcessor.TileResult tile = "TILE".equals(kind) ? WorldArtProcessor.tile(bytes) : null;
+        WorldArtProcessor.TileResult tile = "TILE".equals(kind) ? WorldArtProcessor.tile(bytes, horizontal) : null;
         WorldArtProcessor.Result processed = tile != null ? new WorldArtProcessor.Result(tile.sha256(), tile.main(), tile.small())
                 : "ROOM".equals(kind) ? WorldArtProcessor.room(bytes) : WorldArtProcessor.sticker(bytes);
         String base = "center-worlds/" + centerId + "/" + sha.substring(0, 32) + "/";

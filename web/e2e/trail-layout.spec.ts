@@ -40,3 +40,13 @@ test('trạng thái bài: khoá mềm', () => {
   expect(nodeState({ ...base, number: 1 })).toBe('open');
   expect(nodeState({ ...base, number: 9, currentNumber: null })).toBe('open');
 });
+
+test('đi ngang: các ảnh xếp ngang, x chạy dọc theo đường, y là vị trí trên đường', () => {
+  const horizontal: [number, number][] = [[125, 480], [375, 400], [625, 550], [875, 450]];
+  const { tiles, nodes } = layoutTrail(6, horizontal, true);
+  expect(tiles).toBe(2);
+  expect(nodes[0]).toMatchObject({ x: 6.25, y: 48 });
+  // Bài 5 dùng lại chấm 1 ở ảnh thứ hai: x = (1 + 0.125) / 2.
+  expect(nodes[4]).toMatchObject({ x: 56.25, y: 48 });
+  expect(nodes[5]!.y).toBe(40);
+});

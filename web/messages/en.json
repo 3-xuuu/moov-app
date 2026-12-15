@@ -5558,6 +5558,11 @@
         "trail": "Trail (default)",
         "rooms": "Rooms"
       },
+      "createDir": {
+        "label": "Direction",
+        "v": "Vertical (top to bottom)",
+        "h": "Horizontal (left to right)"
+      },
       "stats_trail": "{pins} lesson dots · {courses} courses"
     },
     "shop": {

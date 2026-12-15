@@ -5,6 +5,8 @@ Cùng phép với `SeamBlender` của api: trộn 96 hàng cuối vào 96 hàng 
 `public/site/trail/<slug>/tile.webp` (2048 px) và `tile-sm.webp` (512 px), và in cảnh mẫu (mẫu `trail-<slug>.json`): chấm bài đặt theo tâm con đường ở bốn mức cao 12,5%, 37,5%,
 62,5%, 87,5%.
 
+Hướng ngang: đặt slug có hậu tố `-h` (ví dụ `pyramid-h`): ảnh được hoán đổi hàng cột để dùng cùng phép nối dọc, ra `tile-h.webp`, `tile-h-sm.webp`, cảnh có `dir: "h"`.
+
 Dùng: python3 scripts/build-trail-tile.py <slug> <ảnh-gốc.png> [màu-đường: r,g,b]
 Cần Pillow. Màu đường mặc định lấy ở giữa ảnh.
 """
@@ -43,20 +45,33 @@ def road_center(im: Image.Image, y: int, ref: tuple[int, int, int]) -> int:
 
 def main() -> None:
     slug, src = sys.argv[1], Path(sys.argv[2])
+    horizontal = slug.endswith("-h")
+    world = slug[:-2] if horizontal else slug
+    suffix = "-h" if horizontal else ""
     im = Image.open(src).convert("RGB")
-    out = blend(im)
+    if horizontal:
+        im = im.transpose(Image.TRANSPOSE)
+    out = blend(im)  # luôn làm việc ở dạng dọc
     w, h = out.size
     ref = tuple(int(v) for v in sys.argv[3].split(",")) if len(sys.argv) > 3 else out.getpixel((w // 2, h // 2))
-    dest = Path(__file__).resolve().parent.parent / "public" / "site" / "trail" / slug
-    dest.mkdir(parents=True, exist_ok=True)
-    big = out.resize((w * 2, h * 2), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.5, percent=60, threshold=2))
-    big.save(dest / "tile.webp", quality=72, method=6)
-    out.resize((512, round(h * 512 / w)), Image.LANCZOS).save(dest / "tile-sm.webp", quality=80, method=6)
     pins = [[road_center(out, round(h * f), ref), round(f * 1000)] for f in (0.125, 0.375, 0.625, 0.875)]
-    # Màu hai bên: trung vị màu của hai dải mép trái và phải.
     strip = [out.getpixel((x, y)) for x in (4, 12, w - 12, w - 4) for y in range(0, h, 40)]
     sky = "#%02x%02x%02x" % tuple(sorted(c[i] for c in strip)[len(strip) // 2] for i in range(3))
-    print(json.dumps({"kind": "trail", "tile": {"art": {"moov": f"{slug}/tile"}, "ratio": [w, h], "sky": sky, "pins": pins}}, indent=1))
+    if horizontal:
+        out = out.transpose(Image.TRANSPOSE)
+        pins = [[y, x] for x, y in pins]
+        w, h = out.size
+    dest = Path(__file__).resolve().parent.parent / "public" / "site" / "trail" / world
+    dest.mkdir(parents=True, exist_ok=True)
+    big = out.resize((w * 2, h * 2), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.5, percent=60, threshold=2))
+    big.save(dest / f"tile{suffix}.webp", quality=72, method=6)
+    long_side = max(w, h)
+    small = out.resize((round(w * 512 / long_side), round(h * 512 / long_side)), Image.LANCZOS) if horizontal else out.resize((512, round(h * 512 / w)), Image.LANCZOS)
+    small.save(dest / f"tile{suffix}-sm.webp", quality=80, method=6)
+    tile = {"art": {"moov": f"{world}/tile{suffix}"}, "ratio": [w, h], "sky": sky, "pins": pins}
+    if horizontal:
+        tile = {"dir": "h", **tile}
+    print(json.dumps({"kind": "trail", "tile": tile}, indent=1))
 
 
 if __name__ == "__main__":

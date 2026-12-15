@@ -43,3 +43,32 @@ test('thế giới riêng kiểu đường mòn: ảnh lặp dọc, nút bài th
   await expect(student.getByRole('dialog')).toHaveCount(0);
   await student.screenshot({ path: process.env.E2E_SHOT ? `${process.env.E2E_SHOT}-${test.info().project.name}.png` : test.info().outputPath('trail.png') });
 });
+
+test('đường mòn đi ngang: khung cuộn ngang, ảnh xếp ngang, nút theo chấm, không tràn trang', async ({ page, browser }) => {
+  const { center, student, home, courseId } = await studentWithCourse(page, browser, 1, false, false, false, false, false, false, false, 'pyramid', 5);
+  const horizontalScene = {
+    kind: 'trail',
+    tile: { dir: 'h', art: { moov: 'pyramid/tile-h' }, ratio: [1184, 1024], sky: '#f8b64b', pins: [[125, 482], [375, 400], [625, 553], [875, 456]] },
+  };
+  attachPublishedWorld(center.slug, courseId, 'pyramid', 'Kim tự tháp ngang', horizontalScene);
+  const origin = new URL(page.url()).origin;
+  const headers = { Origin: origin };
+  expect((await page.request.patch(`${origin}/api/admin/courses/${courseId}`, { headers, data: { title: 'Cambridge Movers 3' } })).ok()).toBeTruthy();
+  expect((await page.request.post(`${origin}/api/admin/courses/${courseId}/publish`, { headers, data: {} })).ok()).toBeTruthy();
+
+  await student.goto(`${home}/courses/${courseId}`);
+  const scroller = student.getByRole('region', { name: 'Đường học' });
+  await expect(scroller.locator('img')).toHaveCount(2);
+  const nodes = scroller.getByRole('button');
+  await expect(nodes).toHaveCount(6);
+  // Hai ảnh nằm cạnh nhau (ngang), khung cuộn ngang được, trang không tràn ngang.
+  const [a, b] = await scroller.locator('img').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()));
+  expect(b!.left).toBeGreaterThan(a!.left);
+  expect(Math.abs(b!.top - a!.top)).toBeLessThan(2);
+  expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  for (const w of await nodes.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width))) expect(w).toBeGreaterThanOrEqual(44);
+  await nodes.nth(0).click();
+  await expect(student.getByRole('region', { name: 'Bài đang chọn' }).getByRole('link')).toBeVisible();
+  await student.screenshot({ path: process.env.E2E_SHOT ? `${process.env.E2E_SHOT}-h-${test.info().project.name}.png` : test.info().outputPath('trail-h.png') });
+});

@@ -143,7 +143,7 @@ export function TrailEditorBody({ detail, assets, onReload }: { detail: WorldDet
     mutationFn: (file: File) => {
       const form = new FormData();
       form.append('file', file);
-      return api.postForm<WorldAsset>('/api/admin/worlds/assets/tile', form);
+      return api.postForm<WorldAsset>(`/api/admin/worlds/assets/tile${latest.current.scene.tile.dir === 'h' ? '?dir=h' : ''}`, form);
     },
     onSuccess: async (asset) => {
       await queryClient.invalidateQueries({ queryKey: assetsKey });
@@ -152,6 +152,7 @@ export function TrailEditorBody({ detail, assets, onReload }: { detail: WorldDet
     },
   });
   const fileInput = useRef<HTMLInputElement>(null);
+  const horizontal = scene.tile.dir === 'h';
 
   function pickArt(art: WorldArt, ratio?: [number, number]) {
     // Dựng từ cảnh MỚI NHẤT (ref), không từ cảnh lúc render: tải ảnh lên mất vài giây, kéo chấm trong lúc đó không được bị ghi đè.
@@ -208,10 +209,10 @@ export function TrailEditorBody({ detail, assets, onReload }: { detail: WorldDet
       <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
           {seamView ? (
-            <div data-testid="trail-seam" className="mx-auto w-full max-w-[420px] overflow-hidden rounded-[var(--radius-card)] border border-border">
-              <img src={src} alt={tTrail('chapter', { n: 1 })} draggable={false} className="block w-full" style={{ aspectRatio: `${tile.ratio[0]} / ${tile.ratio[1]}` }} />
-              <div role="separator" aria-label={tTrail('seamLine')} className="h-0.5 bg-accent" />
-              <img src={src} alt={tTrail('chapter', { n: 2 })} draggable={false} className="block w-full" style={{ aspectRatio: `${tile.ratio[0]} / ${tile.ratio[1]}` }} />
+            <div data-testid="trail-seam" className={`mx-auto w-full overflow-hidden rounded-[var(--radius-card)] border border-border ${horizontal ? 'flex max-w-[720px]' : 'max-w-[420px]'}`}>
+              <img src={src} alt={tTrail('chapter', { n: 1 })} draggable={false} className="block w-full min-w-0" style={{ aspectRatio: `${tile.ratio[0]} / ${tile.ratio[1]}` }} />
+              <div role="separator" aria-label={tTrail('seamLine')} className={horizontal ? 'w-0.5 shrink-0 bg-accent' : 'h-0.5 bg-accent'} />
+              <img src={src} alt={tTrail('chapter', { n: 2 })} draggable={false} className="block w-full min-w-0" style={{ aspectRatio: `${tile.ratio[0]} / ${tile.ratio[1]}` }} />
             </div>
           ) : (
             <PinCanvas src={src} ratio={tile.ratio} pins={pins} selected={selected} onSelect={setSelected} onMove={(index, x, y) => edit({ scene: moveTrailPin(scene, index, x, y) })} label={(n) => tTrail('pinLabel', { n })} />
@@ -280,11 +281,11 @@ export function TrailEditorBody({ detail, assets, onReload }: { detail: WorldDet
           <section aria-label={tTrail('artTitle')} className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-4">
             <h3 className="text-sm font-semibold">{tTrail('artTitle')}</h3>
             <ul className="grid grid-cols-3 gap-2">
-              {[...MOOV_TRAIL_ART].sort().map((id) => (
+              {[...MOOV_TRAIL_ART].filter((id) => id.endsWith('-h') === horizontal).sort().map((id) => (
                 <ArtTile key={id} src={tileSrc({ moov: id }, assets)} label={tTrail('moovArt')} pressed={'moov' in tile.art && tile.art.moov === id} onPick={() => pickArt({ moov: id })} />
               ))}
               {assets
-                .filter((a) => a.kind === 'TILE')
+                .filter((a) => a.kind === 'TILE' && fitsDir(a, horizontal))
                 .map((asset, i) => (
                   <ArtTile key={asset.id} src={asset.urlSm ?? asset.url} label={tTrail('ownItem', { n: i + 1 })} pressed={'asset' in tile.art && tile.art.asset === asset.id} onPick={() => pickArt({ asset: asset.id }, asset.ratioW && asset.ratioH ? [asset.ratioW, asset.ratioH] : undefined)} />
                 ))}
@@ -404,4 +405,13 @@ function PinCanvas({
       ))}
     </div>
   );
+}
+
+/** Ảnh tự tải lên dùng được cho hướng đang chọn không (cùng luật tỉ lệ với `checkTrail`: chiều dài so với chiều ngang của đường). */
+function fitsDir(asset: WorldAsset, horizontal: boolean): boolean {
+  const w = asset.ratioW ?? 0;
+  const h = asset.ratioH ?? 0;
+  const along = horizontal ? w : h;
+  const across = horizontal ? h : w;
+  return along * 100 >= across * 80 && along * 100 <= across * 160;
 }

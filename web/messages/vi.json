@@ -5558,6 +5558,11 @@
         "trail": "Đường mòn (mặc định)",
         "rooms": "Phòng"
       },
+      "createDir": {
+        "label": "Hướng đi",
+        "v": "Dọc (từ trên xuống)",
+        "h": "Ngang (từ trái sang phải)"
+      },
       "stats_trail": "{pins} chấm bài · {courses} khoá"
     },
     "shop": {

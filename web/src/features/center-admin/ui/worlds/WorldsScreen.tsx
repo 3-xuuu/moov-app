@@ -150,8 +150,11 @@ function CreateDialog({ onCancel }: { onCancel: () => void }) {
   const hasTrail = templates.data?.find((item) => item.slug === template)?.trail ?? false;
   const [kindPicked, setKindPicked] = useState<'rooms' | 'trail' | null>(null);
   const kind: 'rooms' | 'trail' = hasTrail ? (kindPicked ?? 'trail') : 'rooms';
+  const hasTrailH = templates.data?.find((item) => item.slug === template)?.trailH ?? false;
+  const [dirPicked, setDirPicked] = useState<'v' | 'h'>('v');
+  const dir: 'v' | 'h' = kind === 'trail' && hasTrailH ? dirPicked : 'v';
   const create = useMutation({
-    mutationFn: (body: { baseWorld: string; name: string; kind: 'rooms' | 'trail' }) => api.post<WorldDetail>('/api/admin/worlds', body),
+    mutationFn: (body: { baseWorld: string; name: string; kind: 'rooms' | 'trail'; dir: 'v' | 'h' }) => api.post<WorldDetail>('/api/admin/worlds', body),
     onSuccess: async (created) => {
       await queryClient.invalidateQueries({ queryKey: worldsKey });
       router.push(`/admin/worlds/${created.id}`);
@@ -167,7 +170,7 @@ function CreateDialog({ onCancel }: { onCancel: () => void }) {
       pending={create.isPending || templates.isPending}
       error={create.isError ? errorText(create.error) : null}
       onCancel={onCancel}
-      onSubmit={(data) => create.mutate({ baseWorld: template, name: String(data.get('name') ?? '').trim(), kind })}
+      onSubmit={(data) => create.mutate({ baseWorld: template, name: String(data.get('name') ?? '').trim(), kind, dir })}
     >
       <TextField label={t('nameLabel')} name="name" required maxLength={60} autoFocus autoComplete="off" value={typed ?? tWorld(template)} onChange={(event) => setTyped(event.target.value)} />
       <fieldset>
@@ -190,6 +193,19 @@ function CreateDialog({ onCancel }: { onCancel: () => void }) {
               <label key={value} className={`flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border-2 px-4 text-sm font-semibold focus-within:outline-2 focus-within:outline-accent ${kind === value ? 'border-accent' : 'border-border'}`}>
                 <input type="radio" name="kind" value={value} checked={kind === value} onChange={() => setKindPicked(value)} className="sr-only" />
                 {t(`createKind.${value}`)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+      {kind === 'trail' && hasTrailH ? (
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">{t('createDir.label')}</legend>
+          <div role="radiogroup" className="flex flex-wrap gap-2">
+            {(['v', 'h'] as const).map((value) => (
+              <label key={value} className={`flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border-2 px-4 text-sm font-semibold focus-within:outline-2 focus-within:outline-accent ${dir === value ? 'border-accent' : 'border-border'}`}>
+                <input type="radio" name="dir" value={value} checked={dir === value} onChange={() => setDirPicked(value)} className="sr-only" />
+                {t(`createDir.${value}`)}
               </label>
             ))}
           </div>

@@ -12,6 +12,7 @@ import trailSpace from '../features/student/ui/map/rooms/templates/trail-space.j
 import trailRobot from '../features/student/ui/map/rooms/templates/trail-robot.json';
 import trailIce from '../features/student/ui/map/rooms/templates/trail-ice.json';
 import trailCastle from '../features/student/ui/map/rooms/templates/trail-castle.json';
+import trailPyramidH from '../features/student/ui/map/rooms/templates/trail-pyramid-h.json';
 import trailPyramid from '../features/student/ui/map/rooms/templates/trail-pyramid.json';
 
 /**
@@ -368,7 +369,7 @@ function rejectUnknown(raw: Obj, allowed: readonly string[], what: string): void
 
 export type TrailScene = {
   kind: 'trail';
-  tile: { art: WorldArt; ratio: [number, number]; sky: string; pins: [number, number][] };
+  tile: { art: WorldArt; ratio: [number, number]; sky: string; pins: [number, number][]; /** Vắng là đi dọc; `h` là đi ngang (trái sang phải). */ dir?: 'h' };
 };
 export type TrailCheck = { ok: true; scene: TrailScene } | { ok: false; error: string };
 
@@ -379,7 +380,7 @@ export const MAX_TILE_ASPECT = 160;
 export const PIN_MAX = 1000;
 
 /** Mẫu đường mòn của Moov (như `WorldTemplates.trail*` của api): slug thế giới sang cảnh, và danh sách ảnh tile cho phép. */
-export const TRAIL_TEMPLATES: Readonly<Record<string, TrailScene>> = { pyramid: trailPyramid as TrailScene, jungle: trailJungle as TrailScene, ocean: trailOcean as TrailScene, space: trailSpace as TrailScene, robot: trailRobot as TrailScene, ice: trailIce as TrailScene, castle: trailCastle as TrailScene };
+export const TRAIL_TEMPLATES: Readonly<Record<string, TrailScene>> = { pyramid: trailPyramid as TrailScene, 'pyramid-h': trailPyramidH as TrailScene, jungle: trailJungle as TrailScene, ocean: trailOcean as TrailScene, space: trailSpace as TrailScene, robot: trailRobot as TrailScene, ice: trailIce as TrailScene, castle: trailCastle as TrailScene };
 /** Tỉ lệ `[rộng, cao]` của từng ảnh tile Moov (theo mẫu), để trình soạn không phải đoán. */
 export const MOOV_TRAIL_RATIO: ReadonlyMap<string, [number, number]> = new Map(Object.values(TRAIL_TEMPLATES).map((t) => [(t.tile.art as { moov: string }).moov, t.tile.ratio]));
 export const MOOV_TRAIL_ART: ReadonlySet<string> = new Set(Object.values(TRAIL_TEMPLATES).map((t) => (t.tile.art as { moov: string }).moov));
@@ -411,7 +412,12 @@ function normalizeTrail(raw: unknown, opts: { tileAssets: ReadonlySet<string>; m
   if (!isObject(tile)) {
     throw new Invalid('Cảnh đường mòn thiếu ảnh nền.');
   }
-  rejectUnknown(tile, ['art', 'ratio', 'sky', 'pins'], 'Ảnh đường mòn');
+  rejectUnknown(tile, ['art', 'ratio', 'sky', 'pins', 'dir'], 'Ảnh đường mòn');
+  const dirRaw = Object.hasOwn(tile, 'dir') ? tile.dir : undefined;
+  if (dirRaw !== undefined && dirRaw !== null && dirRaw !== 'v' && dirRaw !== 'h') {
+    throw new Invalid('Hướng đi phải là "v" (dọc) hoặc "h" (ngang).');
+  }
+  const horizontal = dirRaw === 'h';
   const artRaw = field(tile, 'art');
   if (!isObject(artRaw) || Object.keys(artRaw).length !== 1) {
     throw new Invalid('Ảnh nền không hợp lệ.');
@@ -421,6 +427,9 @@ function normalizeTrail(raw: unknown, opts: { tileAssets: ReadonlySet<string>; m
     const value = artRaw.moov;
     if (typeof value !== 'string' || !opts.moovTrailArt.has(value)) {
       throw new Invalid('Ảnh nền Moov không có trong danh sách.');
+    }
+    if (value.endsWith('-h') !== horizontal) {
+      throw new Invalid('Ảnh nền Moov không hợp hướng đi của bản đồ.');
     }
     art = { moov: value };
   } else {
@@ -438,8 +447,11 @@ function normalizeTrail(raw: unknown, opts: { tileAssets: ReadonlySet<string>; m
     throw new Invalid('Tỉ lệ ảnh phải là cặp số nguyên.');
   }
   const [w, h] = ratio as [number, number];
-  if (w < 1 || w > 4096 || h < 1 || h > 8192 || h * 100 < w * MIN_TILE_ASPECT || h * 100 > w * MAX_TILE_ASPECT) {
-    throw new Invalid('Tỉ lệ ảnh nằm ngoài khoảng cho phép (cao bằng 0,8 đến 1,6 lần rộng).');
+  // Đi ngang: ảnh xoay 90 độ, nên chiều "dài" là chiều rộng.
+  const along = horizontal ? w : h;
+  const across = horizontal ? h : w;
+  if (w < 1 || w > (horizontal ? 8192 : 4096) || h < 1 || h > 8192 || along * 100 < across * MIN_TILE_ASPECT || along * 100 > across * MAX_TILE_ASPECT) {
+    throw new Invalid(horizontal ? 'Tỉ lệ ảnh nằm ngoài khoảng cho phép (rộng bằng 0,8 đến 1,6 lần cao).' : 'Tỉ lệ ảnh nằm ngoài khoảng cho phép (cao bằng 0,8 đến 1,6 lần rộng).');
   }
   const sky = field(tile, 'sky');
   if (typeof sky !== 'string' || !COLOR.test(sky)) {
@@ -459,5 +471,5 @@ function normalizeTrail(raw: unknown, opts: { tileAssets: ReadonlySet<string>; m
     }
     outPins.push([pin[0], pin[1]]);
   }
-  return { kind: 'trail', tile: { art, ratio: [w, h], sky: sky.toLowerCase(), pins: outPins } };
+  return { kind: 'trail', tile: { ...(horizontal ? { dir: 'h' as const } : {}), art, ratio: [w, h], sky: sky.toLowerCase(), pins: outPins } };
 }

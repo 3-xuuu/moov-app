@@ -31,7 +31,9 @@ export function TrailMap({
   onSelect: (id: string) => void;
 }) {
   const t = useTranslations('student.map');
-  const { tiles, nodes } = useMemo(() => layoutTrail(lessons.length, trail.pins), [lessons.length, trail.pins]);
+  const horizontal = trail.dir === 'h';
+  const { tiles, nodes } = useMemo(() => layoutTrail(lessons.length, trail.pins, horizontal), [lessons.length, trail.pins, horizontal]);
+  const scroller = useRef<HTMLDivElement>(null);
   const current = lessons.find((item) => item.lesson.id === currentId) ?? null;
   const currentIndex = current ? lessons.indexOf(current) : -1;
   const currentTile = currentIndex >= 0 ? nodes[currentIndex]?.tile ?? 0 : 0;
@@ -49,8 +51,8 @@ export function TrailMap({
     if (!node) return;
     scrolled.current = true;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    node.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
-  }, [currentId, trail]);
+    reveal(node, horizontal, calm);
+  }, [currentId, trail, horizontal]);
 
   // Banner chặng theo vị trí cuộn: chặng của nút cuối cùng đã lên tới 45% chiều cao màn.
   useEffect(() => {
@@ -58,11 +60,15 @@ export function TrailMap({
     const update = () => {
       frame = 0;
       // Chặng của nút đang nằm ngay dưới banner dính (tối đa ~200 px từ đỉnh màn), không phải giữa màn: nút giữa màn là chặng KẾ nếu banner đã đổi.
-      const probe = 200;
+      // Đi ngang: mốc là 30% bề rộng khung cuộn tính từ mép trái.
+      const box = scroller.current?.getBoundingClientRect();
+      const probe = horizontal && box ? box.left + box.width * 0.3 : 200;
       let found = lessons[0]?.moduleIndex ?? 0;
       for (const [i, item] of lessons.entries()) {
         const el = nodeRefs.current.get(item.lesson.id ?? String(i));
-        if (el && el.getBoundingClientRect().top <= probe) found = item.moduleIndex;
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if ((horizontal ? r.left + r.width / 2 : r.top) <= probe) found = item.moduleIndex;
       }
       setBannerModule(found);
     };
@@ -72,12 +78,32 @@ export function TrailMap({
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
+    const box = scroller.current;
+    box?.addEventListener('scroll', onScroll, { passive: true });
     return () => {
+      box?.removeEventListener('scroll', onScroll);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
       if (frame) window.cancelAnimationFrame(frame);
     };
-  }, [lessons]);
+  }, [lessons, horizontal]);
+
+  // Chuột có bánh xe dọc: cuộn bản đồ ngang theo bánh xe (không cần giữ Shift). Chạm và bàn phím cuộn ngang tự nhiên.
+  useEffect(() => {
+    const box = scroller.current;
+    if (!horizontal || !box) return;
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      // Hết đường cuộn ở hai đầu thì nhường cho trang cuộn dọc, không giữ chân người dùng.
+      const atStart = box.scrollLeft <= 0 && event.deltaY < 0;
+      const atEnd = box.scrollLeft + box.clientWidth >= box.scrollWidth - 1 && event.deltaY > 0;
+      if (atStart || atEnd) return;
+      event.preventDefault();
+      box.scrollLeft += event.deltaY;
+    };
+    box.addEventListener('wheel', onWheel, { passive: false });
+    return () => box.removeEventListener('wheel', onWheel);
+  }, [horizontal]);
 
   // Nút "Về bài đang học" hiện khi nút hiện tại ra khỏi màn.
   useEffect(() => {
@@ -98,8 +124,9 @@ export function TrailMap({
   const backToCurrent = useCallback(() => {
     if (!currentId) return;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    nodeRefs.current.get(currentId)?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
-  }, [currentId]);
+    const el = nodeRefs.current.get(currentId);
+    if (el) reveal(el, horizontal, calm);
+  }, [currentId, horizontal]);
 
   const bannerTitle = lessons.find((item) => item.moduleIndex === bannerModule)?.module.title ?? '';
   const [w, h] = trail.ratio;
@@ -107,7 +134,7 @@ export function TrailMap({
   const tileList = Array.from({ length: tiles }, (_, i) => i);
 
   return (
-    <div className="relative pb-40" style={{ backgroundColor: trail.sky }}>
+    <div className={horizontal ? 'relative pb-28' : 'relative pb-40'} style={{ backgroundColor: trail.sky }}>
       <div className="sticky top-[4.75rem] z-10 flex justify-center px-3 lg:top-24">
         <p className="max-w-full truncate rounded-2xl bg-[var(--map-main)] px-4 py-2 text-center font-display text-base font-bold text-white shadow-[0_4px_0_var(--map-edge)] sm:text-lg" aria-live="polite">
           <span className="block text-[11px] font-semibold text-white/85">{t('trailChapter', { n: bannerModule + 1 })}</span>
@@ -116,17 +143,29 @@ export function TrailMap({
       </div>
 
       <div
-        className="relative mx-auto mt-2 w-full max-w-[1440px] [container-type:inline-size] min-[1441px]:[mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)]"
-        style={{ aspectRatio: `${w} / ${h * tiles}` }}
+        ref={scroller}
+        // Đi ngang: khung cao vừa màn hình, cuộn ngang; focus được để bàn phím (mũi tên) cuộn.
+        tabIndex={horizontal ? 0 : undefined}
+        role={horizontal ? 'region' : undefined}
+        aria-label={horizontal ? t('trailPath') : undefined}
+        className={horizontal ? 'mt-2 h-[calc(100dvh-11rem)] min-h-[420px] overflow-x-auto overflow-y-hidden overscroll-x-contain focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-site-navy' : undefined}
       >
-        <ol aria-label={t('trailPath')} className="contents">
+      <div
+        className={
+          horizontal
+            ? 'relative h-full [container-type:size]'
+            : 'relative mx-auto mt-2 w-full max-w-[1440px] [container-type:inline-size] min-[1441px]:[mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)]'
+        }
+        style={{ aspectRatio: horizontal ? `${w * tiles} / ${h}` : `${w} / ${h * tiles}`, '--u': horizontal ? '1cqh' : '1cqi' } as React.CSSProperties}
+      >
+        <ol aria-label={horizontal ? undefined : t('trailPath')} className="contents">
           {tileList.map((tile) => (
-            <li key={tile} aria-hidden="true" className="absolute inset-x-0" style={{ top: `${(tile / tiles) * 100}%`, height: `${100 / tiles}%` }}>
+            <li key={tile} aria-hidden="true" className={horizontal ? 'absolute inset-y-0' : 'absolute inset-x-0'} style={horizontal ? { left: `${(tile / tiles) * 100}%`, width: `${100 / tiles}%` } : { top: `${(tile / tiles) * 100}%`, height: `${100 / tiles}%` }}>
               {trail.src ? (
                 <img
                   src={trail.src}
                   srcSet={trail.srcSm ? `${trail.srcSm} 512w, ${trail.src} 2048w` : undefined}
-                  sizes="(min-width: 1440px) 1440px, 100vw"
+                  sizes={horizontal ? '100vw' : '(min-width: 1440px) 1440px, 100vw'}
                   alt=""
                   width={w}
                   height={h}
@@ -183,6 +222,7 @@ export function TrailMap({
           })}
         </ol>
       </div>
+      </div>
 
       <div className="pointer-events-none fixed inset-x-0 bottom-[7.5rem] z-20 flex flex-col items-center gap-2 px-3">
         <button
@@ -225,7 +265,7 @@ export function TrailMap({
               panelRef.current?.close();
               const first = lessons.find((item) => item.moduleIndex === index);
               const el = first ? nodeRefs.current.get(first.lesson.id ?? String(lessons.indexOf(first))) : undefined;
-              el?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+              if (el) reveal(el, horizontal, window.matchMedia('(prefers-reduced-motion: reduce)').matches);
             }}
           />
           <button
@@ -276,7 +316,7 @@ function NodeButton({
         : state === 'done'
           ? 'bg-[var(--map-main)] text-white'
           : 'bg-white text-site-ink';
-  const size = exam ? 'w-[clamp(64px,19cqi,104px)]' : 'w-[clamp(52px,14cqi,80px)]';
+  const size = exam ? 'w-[clamp(64px,calc(var(--u)*19),104px)]' : 'w-[clamp(52px,calc(var(--u)*14),80px)]';
   return (
     <button
       ref={ref}
@@ -286,7 +326,7 @@ function NodeButton({
       aria-current={state === 'current' ? 'step' : undefined}
       aria-pressed={selected}
       data-state={state}
-      className={`trail-node absolute z-[3] grid aspect-square -translate-x-1/2 -translate-y-1/2 touch-manipulation place-items-center font-display text-[clamp(18px,5cqi,28px)] font-extrabold shadow-[0_5px_0_var(--map-edge)] transition-transform focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-site-navy active:scale-95 ${size} ${exam ? 'rounded-[28%]' : 'rounded-full'} ${face} ${selected ? 'ring-4 ring-site-navy' : ''}`}
+      className={`trail-node absolute z-[3] grid aspect-square -translate-x-1/2 -translate-y-1/2 touch-manipulation place-items-center font-display text-[clamp(18px,calc(var(--u)*5),28px)] font-extrabold shadow-[0_5px_0_var(--map-edge)] transition-transform focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-site-navy active:scale-95 ${size} ${exam ? 'rounded-[28%]' : 'rounded-full'} ${face} ${selected ? 'ring-4 ring-site-navy' : ''}`}
       style={{ left: `${x}%`, top: `${y}%`, minWidth: 48, minHeight: 48 }}
     >
       {state === 'locked' ? (
@@ -313,4 +353,9 @@ function LockIcon({ className }: { className?: string }) {
       <path d="M8 11V7a4 4 0 0 1 8 0v4" />
     </svg>
   );
+}
+
+/** Đưa nút vào giữa khung nhìn: đi dọc cuộn trang theo chiều dọc, đi ngang cuộn khung theo chiều ngang (không đụng cuộn dọc của trang). */
+function reveal(el: HTMLElement, horizontal: boolean, calm: boolean) {
+  el.scrollIntoView(horizontal ? { block: 'nearest', inline: 'center', behavior: calm ? 'auto' : 'smooth' } : { block: 'center', behavior: calm ? 'auto' : 'smooth' });
 }

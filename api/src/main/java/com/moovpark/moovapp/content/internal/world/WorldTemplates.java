@@ -45,7 +45,12 @@ public final class WorldTemplates {
         return scene == null ? null : scene.deepCopy();
     }
 
-    /** Slug các thế giới đã có mẫu đường mòn. */
+    /** Cảnh đường mòn mẫu theo hướng (bản sao): ngang là file {@code trail-<slug>-h.json}, khoá {@code <slug>-h}. */
+    public static ObjectNode trail(String slug, boolean horizontal) {
+        return trail(horizontal && slug != null ? slug + "-h" : slug);
+    }
+
+    /** Slug các thế giới đã có mẫu đường mòn (kèm hậu tố {@code -h} cho mẫu đi ngang). */
     public static Set<String> trailSlugs() {
         return TRAILS.keySet();
     }
@@ -87,13 +92,15 @@ public final class WorldTemplates {
 
     private static Map<String, ObjectNode> loadTrails() {
         Map<String, ObjectNode> out = new LinkedHashMap<>();
-        for (String slug : WorldCollectibles.WORLD_ORDER) {
-            try (InputStream in = WorldTemplates.class.getResourceAsStream("/worlds/trail-" + slug + ".json")) {
-                if (in != null) {
-                    out.put(slug, (ObjectNode) JSON.readTree(in));
+        for (String world : WorldCollectibles.WORLD_ORDER) {
+            for (String slug : new String[] {world, world + "-h"}) {
+                try (InputStream in = WorldTemplates.class.getResourceAsStream("/worlds/trail-" + slug + ".json")) {
+                    if (in != null) {
+                        out.put(slug, (ObjectNode) JSON.readTree(in));
+                    }
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
                 }
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
             }
         }
         return java.util.Collections.unmodifiableMap(out);

@@ -93,10 +93,19 @@ public final class WorldArtProcessor {
      * @throws ApiException 400 {@code INVALID_IMAGE}, 413 {@code IMAGE_TOO_LARGE}
      */
     public static TileResult tile(byte[] upload) {
+        return tile(upload, false);
+    }
+
+    /**
+     * Như {@link #tile(byte[])}; {@code horizontal} là bản đồ đi ngang: ảnh được xoay 90 độ để dùng đúng bộ nối dọc rồi xoay lại, nên luật tỉ lệ đổi chỗ rộng và cao (rộng bằng
+     * 0,9 đến 1,6 lần cao) và dải bị cắt là dải bên phải. Khoá chống trùng của ảnh ngang có thêm hậu tố, để cùng một file tải lên theo hai hướng ra hai ảnh khác nhau.
+     */
+    public static TileResult tile(byte[] upload, boolean horizontal) {
         if (upload.length > TILE_MAX_BYTES) {
             throw tooLarge(TILE_MAX_BYTES);
         }
-        BufferedImage source = decode(upload, TILE_MIN_W, TILE_MIN_H, TILE_MAX_BYTES);
+        BufferedImage decoded = decode(upload, horizontal ? TILE_MIN_H : TILE_MIN_W, horizontal ? TILE_MIN_W : TILE_MIN_H, TILE_MAX_BYTES);
+        BufferedImage source = horizontal ? transpose(decoded) : decoded;
         double sourceAspect = source.getHeight() * 100.0 / source.getWidth();
         // Nguồn phải cao ít nhất 0,9 lần rộng: dải đáy bị cắt để nối mép nên ảnh lưu mới còn qua mức 0,8 của cảnh.
         if (sourceAspect > WorldScenes.MAX_TILE_ASPECT || sourceAspect < 90) {
@@ -112,11 +121,38 @@ public final class WorldArtProcessor {
             throw tileShape();
         }
         int smH = Math.max(1, (int) Math.round(seamless.getHeight() * (double) TILE_SM_W / seamless.getWidth()));
-        return new TileResult(sha256(upload), jpeg(seamless), jpeg(flatten(scale(seamless, Math.min(TILE_SM_W, seamless.getWidth()), smH))), seamless.getWidth(), seamless.getHeight(), seamScore);
+        BufferedImage small = flatten(scale(seamless, Math.min(TILE_SM_W, seamless.getWidth()), smH));
+        if (horizontal) {
+            seamless = transpose(seamless);
+            small = transpose(small);
+        }
+        return new TileResult(tileSha(upload, horizontal), jpeg(seamless), jpeg(small), seamless.getWidth(), seamless.getHeight(), seamScore);
+    }
+
+    /** Khoá chống trùng của ảnh tile: ảnh ngang thêm hậu tố. */
+    public static String tileSha(byte[] upload, boolean horizontal) {
+        if (!horizontal) {
+            return sha256(upload);
+        }
+        byte[] salted = java.util.Arrays.copyOf(upload, upload.length + 2);
+        salted[upload.length] = '|';
+        salted[upload.length + 1] = 'h';
+        return sha256(salted);
+    }
+
+    /** Hoán đổi hàng và cột (xoay 90 độ kèm lật): tính chất tile chỉ phụ thuộc trục nên không cần xoay đúng chiều, miễn hai lần là về lại ảnh gốc. */
+    private static BufferedImage transpose(BufferedImage in) {
+        BufferedImage out = new BufferedImage(in.getHeight(), in.getWidth(), BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < in.getHeight(); y++) {
+            for (int x = 0; x < in.getWidth(); x++) {
+                out.setRGB(y, x, in.getRGB(x, y));
+            }
+        }
+        return out;
     }
 
     private static ApiException tileShape() {
-        return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IMAGE", "Ảnh bản đồ cần cao từ 0,9 đến 1,6 lần rộng (ví dụ 1024×1280): ảnh bị cắt bớt một dải ở đáy để nối liền mép.");
+        return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IMAGE", "Ảnh bản đồ cần dài từ 0,9 đến 1,6 lần bề ngang của đường (đi dọc: cao 0,9 đến 1,6 lần rộng, ví dụ 1024×1280; đi ngang: rộng 0,9 đến 1,6 lần cao, ví dụ 1280×1024): ảnh bị cắt bớt một dải ở cuối để nối liền mép.");
     }
 
     /** @throws ApiException 400 {@code INVALID_IMAGE}, 413 {@code IMAGE_TOO_LARGE} */

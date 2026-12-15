@@ -75,3 +75,33 @@ test('tạo bản đồ đường mòn từ mẫu Kim Tự Tháp, kéo chấm, t
   await page.goto(adminUrl(center.slug, '/worlds'));
   await expect(page.getByText('4 chấm bài')).toBeVisible();
 });
+
+test('tạo bản đồ đi ngang từ mẫu Kim Tự Tháp: lưu hướng ngang, xem chỗ nối cạnh nhau, tải ảnh ngang lên', async ({ page, browser }) => {
+  const { center } = await studentWithCourse(page, browser, 1, false, false, false, false, false, false, false, 'pyramid', 1);
+  await page.goto(adminUrl(center.slug, '/worlds'));
+  await page.getByRole('button', { name: 'Tạo thế giới' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Tên thế giới').fill('Đường ngang');
+  await dialog.getByText('Kim Tự Tháp Số').click();
+  await expect(dialog.getByRole('radio', { name: 'Dọc (từ trên xuống)' })).toBeChecked();
+  await dialog.getByText('Ngang (từ trái sang phải)').click();
+  await dialog.getByRole('button', { name: 'Tạo và mở trình soạn' }).click();
+  await expect(page).toHaveURL(/\/admin\/worlds\/[0-9a-f-]{36}$/);
+  const id = worldId(page);
+  const world = (await getWorld(page, id)).scene.tile as unknown as { dir: string; art: { moov: string }; ratio: number[] };
+  expect(world.dir).toBe('h');
+  expect(world.art.moov).toBe('pyramid/tile-h');
+  expect(world.ratio).toEqual([1184, 1024]);
+
+  // Chỉ hiện ảnh mẫu ngang; xem chỗ nối: hai ảnh cạnh nhau.
+  await page.getByRole('button', { name: /chỗ nối/i }).first().click();
+  const seam = page.getByTestId('trail-seam');
+  const [a, b] = await seam.locator('img').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()));
+  expect(b!.left).toBeGreaterThan(a!.left);
+  expect(Math.abs(b!.top - a!.top)).toBeLessThan(2);
+
+  // Tải ảnh ngang lên: api xoay, nối, cắt dải bên phải.
+  await page.locator('input[type=file]').setInputFiles({ name: 'ngang.png', mimeType: 'image/png', buffer: solidPng(1280, 1024, [200, 150, 60]) });
+  await expect.poll(async () => 'asset' in (await getWorld(page, id)).scene.tile.art).toBe(true);
+  expect((await getWorld(page, id)).scene.tile.ratio).toEqual([1184, 1024]);
+});

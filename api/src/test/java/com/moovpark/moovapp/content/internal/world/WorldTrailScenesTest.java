@@ -137,6 +137,25 @@ class WorldTrailScenesTest {
         assertThatThrownBy(() -> WorldArtProcessor.tile(png(300, 400))).isInstanceOf(com.moovpark.moovapp.shared.error.ApiException.class);
     }
 
+    @Test
+    void horizontalTileUsesTheSameBlendOnTheOtherAxis() throws Exception {
+        // Ảnh ngang 1280x1024: dải cắt ở bên phải, ra ảnh rộng 1184, cao 1024; bản ngang và dọc của cùng một file là hai ảnh khác nhau (khoá chống trùng).
+        byte[] file = png(1280, 1024);
+        WorldArtProcessor.TileResult h = WorldArtProcessor.tile(file, true);
+        assertThat(h.width()).isEqualTo(1280 - 96);
+        assertThat(h.height()).isEqualTo(1024);
+        assertThat(h.small()).isNotEmpty();
+        assertThat(h.sha256()).isNotEqualTo(WorldArtProcessor.sha256(file)).isEqualTo(WorldArtProcessor.tileSha(file, true));
+        // Ảnh dọc không phải ảnh ngang.
+        assertThatThrownBy(() -> WorldArtProcessor.tile(png(1024, 1280), true)).isInstanceOf(com.moovpark.moovapp.shared.error.ApiException.class);
+    }
+
+    @Test
+    void horizontalTemplateExistsAndViewCarriesTheDirection() throws Exception {
+        assertThat(WorldTemplates.trail("pyramid", true)).isNotNull();
+        assertThat(WorldTemplates.trail("pyramid", true).at("/tile/dir").asText()).isEqualTo("h");
+    }
+
     private static byte[] png(int w, int h) throws Exception {
         BufferedImage image = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
