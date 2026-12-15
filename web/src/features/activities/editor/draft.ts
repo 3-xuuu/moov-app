@@ -52,7 +52,8 @@ export function buildSaveBody(args: { type: ActivityType; title: string; points:
   if (content.type === 'NUMERIC' && (parseDecimal(content.answer) === null || (parseDecimal(content.tolerance) ?? -1) < 0)) return { error: t('numericInvalid') };
   if (hasInvalidGraph(content)) return { error: t('graphInvalid') };
   const incomplete = incompleteProblem(content);
-  if (incomplete) return { error: t(`problem.${incomplete.code}`, { n: incomplete.n ?? 0 }) };
+  // Lỗi của khối dẫn chuyện và Bí kíp (Nhóm 13) có thông báo riêng ở `guideProblem.*`.
+  if (incomplete) return { error: t(`${/^(story|guide)/.test(incomplete.code) ? 'guideProblem' : 'problem'}.${incomplete.code}`, { n: incomplete.n ?? 0 }) };
   if (content.type === 'DIALOGUE') {
     const problem = dialogueProblem(content);
     if (problem) return { error: t(`dialogue.problem.${problem.code}`, { n: 'turn' in problem ? problem.turn : 0 }) };

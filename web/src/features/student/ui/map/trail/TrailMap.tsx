@@ -22,6 +22,7 @@ export function TrailMap({
   currentId,
   selectedId,
   onSelect,
+  onReplayIntro,
 }: {
   course: CourseState;
   trail: TrailSpec;
@@ -29,12 +30,16 @@ export function TrailMap({
   currentId: string | null;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Bấm "Xem lại truyện" trong bảng Khoá học: đóng bảng rồi mở truyện mở đầu. */
+  onReplayIntro?: () => void;
 }) {
   const t = useTranslations('student.map');
   const horizontal = trail.dir === 'h';
   const { tiles, nodes } = useMemo(() => layoutTrail(lessons.length, trail.pins, horizontal), [lessons.length, trail.pins, horizontal]);
   const scroller = useRef<HTMLDivElement>(null);
   const current = lessons.find((item) => item.lesson.id === currentId) ?? null;
+  const picked = lessons.find((item) => item.lesson.id === selectedId);
+  const reviewBar = !!picked && !isExam(picked.lesson) && lessonDone(picked.lesson);
   const currentIndex = current ? lessons.indexOf(current) : -1;
   const currentTile = currentIndex >= 0 ? nodes[currentIndex]?.tile ?? 0 : 0;
   const nodeRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -224,7 +229,8 @@ export function TrailMap({
       </div>
       </div>
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-[7.5rem] z-20 flex flex-col items-center gap-2 px-3">
+      {/* Bài đã xong có thêm hàng nút "Xem lại bài" ở thanh dưới (CourseMap.MobileLessonBar): nâng nút nổi lên cho khỏi đè. */}
+      <div className={`pointer-events-none fixed inset-x-0 z-20 flex flex-col items-center gap-2 px-3 ${reviewBar ? 'bottom-[11.5rem]' : 'bottom-[7.5rem]'}`}>
         <button
           type="button"
           onClick={() => panelRef.current?.showModal()}
@@ -261,6 +267,14 @@ export function TrailMap({
             course={course}
             lessons={lessons}
             currentModule={bannerModule}
+            onReplayIntro={
+              onReplayIntro
+                ? () => {
+                    panelRef.current?.close();
+                    onReplayIntro();
+                  }
+                : undefined
+            }
             onPickModule={(index) => {
               panelRef.current?.close();
               const first = lessons.find((item) => item.moduleIndex === index);

@@ -17,6 +17,7 @@ import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useAiStatus } from './ai/aiGenerate';
 import { useCourseTree } from './courseTree';
+import { INTRO_SAY_MAX, introTranslationPayload, introTranslationProblem } from './journey';
 import { useActivityText, usePutActivityText, usePutTitles, useRemoveLanguage, useTexts, type ActivityStatus, type TextsView } from './languages';
 
 const TONE = { MISSING: 'neutral', STALE: 'warning', TRANSLATED: 'positive' } as const;
@@ -147,6 +148,7 @@ function ActivityLine({ activity, onOpen }: { activity: ActivityStatus; onOpen: 
 /** Tên khoá, mô tả, tên chương và bài học. Ô trống là chưa dịch (app phát chữ gốc, hiện ở placeholder). AI dịch các ô còn trống cùng lượt dịch khoá (nút "Dịch lại bằng AI"). */
 function TitlesForm({ courseId, lang, view }: { courseId: string; lang: string; view: TextsView }) {
   const t = useTranslations('centerAdmin.translation');
+  const tg = useTranslations('centerAdmin.studio.guide');
   const errorText = useErrorMessage();
   const put = usePutTitles(courseId, lang);
   const [title, setTitle] = useState(view.title ?? '');
@@ -154,11 +156,23 @@ function TitlesForm({ courseId, lang, view }: { courseId: string; lang: string; 
   const [modules, setModules] = useState<Record<string, string>>(() => Object.fromEntries(view.modules.map((node) => [node.id, node.title ?? ''])));
   const [lessons, setLessons] = useState<Record<string, string>>(() => Object.fromEntries(view.lessons.map((node) => [node.id, node.title ?? ''])));
   const [saved, setSaved] = useState(false);
+  // Lời mở đầu của khoá (Nhóm 13): mỗi khung một ô, theo thứ tự khung của bản gốc.
+  const baseIntro = view.baseIntro ?? [];
+  const [intro, setIntro] = useState<string[]>(() => baseIntro.map((_, index) => view.intro?.[index] ?? ''));
+  const [introError, setIntroError] = useState<string | null>(null);
 
   function save() {
     setSaved(false);
+    // Lời mở đầu: dịch đủ mọi khung hoặc để trống hết (api đòi đúng số khung của bản gốc); trống hết thì không gửi.
+    const problem = introTranslationProblem(intro);
+    if (problem) {
+      setIntroError(tg(`translation.problem.${problem.code}`, { n: problem.n ?? 0 }));
+      return;
+    }
+    setIntroError(null);
+    const introPayload = introTranslationPayload(intro, view.intro);
     put.mutate(
-      { title, description, modules: view.modules.map((node) => ({ id: node.id, title: modules[node.id] ?? '' })), lessons: view.lessons.map((node) => ({ id: node.id, title: lessons[node.id] ?? '' })) },
+      { ...(introPayload ? { intro: introPayload } : {}), title, description, modules: view.modules.map((node) => ({ id: node.id, title: modules[node.id] ?? '' })), lessons: view.lessons.map((node) => ({ id: node.id, title: lessons[node.id] ?? '' })) },
       // Form giữ nguyên sau khi lưu (key theo ngôn ngữ, không theo dữ liệu): gõ dở không bị xoá khi dữ liệu tải lại, và dòng "Đã lưu" hiện được.
       { onSuccess: () => setSaved(true) },
     );
@@ -178,6 +192,16 @@ function TitlesForm({ courseId, lang, view }: { courseId: string; lang: string; 
       {view.lessons.map((node) => (
         <TextInput key={node.id} label={t('lessonTitle')} value={lessons[node.id] ?? ''} maxLength={200} hint={t('original', { text: node.baseTitle })} onChange={(value) => { setLessons({ ...lessons, [node.id]: value }); setSaved(false); }} />
       ))}
+      {baseIntro.length > 0 ? (
+        <fieldset className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border p-4">
+          <legend className="px-1 text-sm font-medium">{tg('translation.intro')}</legend>
+          <p className="text-xs text-muted">{tg('translation.hint')}</p>
+          {baseIntro.map((say, index) => (
+            <TextInput key={index} label={tg('translation.frame', { n: index + 1 })} value={intro[index] ?? ''} maxLength={INTRO_SAY_MAX} hint={t('original', { text: say })} onChange={(value) => { setIntro(intro.map((entry, i) => (i === index ? value : entry))); setSaved(false); setIntroError(null); }} />
+          ))}
+          {introError ? <Notice tone="error">{introError}</Notice> : null}
+        </fieldset>
+      ) : null}
       {put.isError ? <Notice tone="error">{errorText(put.error)}</Notice> : null}
       {saved ? <Notice tone="success">{t('saved')}</Notice> : null}
       <div className="flex flex-wrap items-center gap-3">

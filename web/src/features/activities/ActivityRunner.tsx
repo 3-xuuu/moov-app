@@ -31,7 +31,9 @@ import { OrderPlayer } from './order/Player';
 import { PassagePlayer } from './passage/Player';
 import { SpeakingPlayer } from './speaking/Player';
 import { defaultAnswer } from './player';
-import { parseActivity, parseFeedback, type Activity, type Answer, type Feedback } from './types';
+import { isStory } from './story/scenes';
+import { GuideGate, ProjectHint } from './story/GuideGate';
+import { guideOf, GUIDE_TYPES, parseActivity, parseFeedback, type Activity, type Answer, type Feedback } from './types';
 import { Confetti } from '@/features/student/ui/fx/Confetti';
 import { sfx } from '@/features/student/ui/fx/sfx';
 
@@ -80,22 +82,26 @@ export function ActivityRunner({
   const parsed = parseActivity(activity.type, activity.content);
   const t = useTranslations('student.learn');
   if (!parsed || !activity.id) return <Notice tone="error">{t('unsupported')}</Notice>;
+  const guideKind = GUIDE_TYPES.find((type) => type === parsed.type) ?? null;
   return (
-    <Attempt
-      key={round}
-      courseId={courseId}
-      lessonId={lessonId}
-      activityId={activity.id}
-      activity={parsed}
-      points={activity.points ?? 0}
-      hintAvailable={activity.hintAvailable ?? false}
-      isLast={isLast}
-      onNext={onNext}
-      onRetry={() => setRound(round + 1)}
-      onResult={onResult}
-      language={language}
-      hintSlot={hintSlot}
-    />
+    // Bí kíp (Nhóm 13): bài thực hành có `guide` hiện thẻ "Bí kíp" trước khi vào bài; không có `guide` thì đi thẳng như cũ.
+    <GuideGate courseId={courseId} activityId={activity.id} guide={guideOf(parsed)} kind={guideKind}>
+      <Attempt
+        key={round}
+        courseId={courseId}
+        lessonId={lessonId}
+        activityId={activity.id}
+        activity={parsed}
+        points={activity.points ?? 0}
+        hintAvailable={activity.hintAvailable ?? false}
+        isLast={isLast}
+        onNext={onNext}
+        onRetry={() => setRound(round + 1)}
+        onResult={onResult}
+        language={language}
+        hintSlot={hintSlot}
+      />
+    </GuideGate>
   );
 }
 
@@ -138,6 +144,8 @@ function Attempt({
   // Sân khấu Khối và Sân khấu Bé: player đăng ký hàm "lưu nốt" ở đây; nộp bài lưu dự án rồi mới nộp (server chấm trên file đã lưu, không nhận gì từ trình duyệt).
   const flushStage = useRef<(() => Promise<void>) | null>(null);
   const graded = activity.type !== 'CONTENT' && activity.type !== 'FLASHCARD';
+  // Bài dẫn chuyện (CONTENT có SAY, STEP): nút ở màn cuối của truyện là nút "xong" (không chấm), nên không có thanh Xong ghim đáy cho tới khi nộp.
+  const story = activity.type === 'CONTENT' && isStory(activity.blocks);
   const online = useOnline();
 
   const submit = useMutation({
@@ -211,9 +219,13 @@ function Attempt({
   };
   const props = { feedback, onChange: changeAnswer };
 
+  // Nút bóng đèn "Gợi ý" (thang gợi ý của Bí kíp): chỉ bài thực hành có `guide`.
+  const guide = guideOf(activity);
+  const guideKind = GUIDE_TYPES.find((type) => type === activity.type);
   return (
     <div className="flex flex-col gap-5">
-      {activity.type === 'CONTENT' ? <ContentPlayer {...props} activity={activity} /> : null}
+      {guide && guideKind ? <ProjectHint guide={guide} kind={guideKind} id={activityId} hintAvailable={hintAvailable} wrong={!!result && graded && !result.correct} /> : null}
+      {activity.type === 'CONTENT' ? <ContentPlayer {...props} activity={activity} storyFinished={Boolean(result || queued)} onStoryDone={() => (!result && !queued && !submit.isPending ? submit.mutate({}) : undefined)} /> : null}
       {activity.type === 'FLASHCARD' ? <FlashcardPlayer {...props} activity={activity} rating /> : null}
       {activity.type === 'MCQ' ? <McqPlayer {...props} activity={activity} /> : null}
       {activity.type === 'FILL_BLANK' ? <FillBlankPlayer {...props} activity={activity} /> : null}
@@ -272,7 +284,7 @@ function Attempt({
             {isLast ? t('finish') : t('next')}
           </button>
         </ActionBar>
-      ) : (
+      ) : story ? null : (
         <ActionBar>
           {/* Mất mạng (U17): vẫn nộp được. Lần nộp được giữ trên máy và gửi lại với cùng `clientAttemptId` khi có mạng; nút không chặn nữa. */}
           <button

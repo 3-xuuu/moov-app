@@ -4,6 +4,8 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
+import { NarratorBubble } from '@/features/activities/story/NarratorBubble';
+import { BookIcon } from '@/features/activities/story/icons';
 import { Confetti } from '../fx/Confetti';
 import { sfx } from '../fx/sfx';
 import { ChestOpenCard } from '../hub/ChestOpenCard';
@@ -33,12 +35,15 @@ export function LessonComplete({
   number,
   stats,
   next,
+  reviewHref = null,
 }: {
   courseId: string;
   lessonTitle: string;
   number: number | null;
   stats: SessionStats;
   next: MapLesson | null;
+  /** Đường tới màn xem lại bài (P6 làm route `.../lessons/<id>/review`). Chưa có route thì không đưa: nút "Xem lại bài" ẩn. */
+  reviewHref?: string | null;
 }) {
   const t = useTranslations('student.learn.complete');
   const format = useFormatter();
@@ -78,6 +83,10 @@ export function LessonComplete({
           <p className="mt-1 text-base text-site-text-2">
             {stats.graded > 0 ? t('sentence', { correct: stats.correct, total: stats.graded }) : t('sentenceNoGrade')}
           </p>
+          {/* Lời robot kết chuyện (Nhóm 13). Máy rộng đã có robot lớn ở cột trái nên ẩn robot nhỏ. */}
+          <div className="mt-4">
+            <NarratorBubble id="lesson-complete-robot" narration={{ text: t('robot'), mood: 'PROUD' }} robotClassName="lg:hidden" />
+          </div>
           <ul className="mt-5 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
             {tiles.map((tile) => (
               <li key={tile.key} className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-3 ${tile.tone}`}>
@@ -100,6 +109,15 @@ export function LessonComplete({
               <MapIcon size={20} />
               {t('toMap')}
             </Link>
+            {reviewHref ? (
+              <Link
+                href={reviewHref}
+                className={`inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-site-lift bg-white px-5 font-display text-lg font-bold text-site-ink shadow-[0_4px_0_var(--site-lift)] sm:flex-none ${FOCUS}`}
+              >
+                <BookIcon size={20} />
+                {t('review')}
+              </Link>
+            ) : null}
             {next ? (
               <Link href={lessonHref(courseId, next)} className={`${BTN_ORANGE} flex-[2]`}>
                 {t('next')}

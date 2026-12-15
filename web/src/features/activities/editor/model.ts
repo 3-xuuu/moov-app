@@ -1,6 +1,8 @@
 import { checkBlocks, type ComponentType, type Project } from '../../workshop/model';
 import { subjectTypes } from '@/shared/courseSubjects';
-import { isRecord } from '../types';
+import { isRecord, MOODS, PHASES, type Mood, type Phase } from '../types';
+import { guideProblem, isGuideBlank, type GuideProblem } from '../story/guide';
+import { storyProblem, type StoryCode } from './storyRules';
 import { ALL_BLOCKS, countBlocks, countCoins, runGrid, type BlockType, type ProgramNode } from '../code-grid/gridRunner';
 
 /**
@@ -74,10 +76,20 @@ export type EBlock = Keyed &
     | { type: 'VIDEO'; url: string }
     // Biểu thức mỗi dòng một cái; khoảng giữ dạng chuỗi lúc gõ, đổi thành số khi gửi.
     | { type: 'GRAPH'; expressions: string; xMin: string; xMax: string; yMin: string; yMax: string }
+    // Khối dẫn chuyện (Nhóm 13, chỉ ở trang CONTENT): lời robot kèm cảm xúc, và một bước "thử tay" kèm ảnh tuỳ chọn (id media, trống là không có). Luật ở `storyRules.ts`.
+    | { type: 'SAY'; text: string; mood: Mood }
+    | { type: 'STEP'; text: string; mediaId: string }
   );
 
+/**
+ * Bí kíp của bài thực hành (Nhóm 13): lời robot, tối đa 6 khối cần dùng (tên theo loại bài), ảnh ví dụ (id media, trống là không có), tối đa 3 gợi ý. Công khai với học sinh: gợi ý không được chứa đáp án.
+ * Trống hoàn toàn thì không gửi `guide` (`wireGuide`).
+ */
+export type EGuide = { say: string; blocks: string[]; demoMediaId: string; hints: string[] };
+export const blankGuide = (): EGuide => ({ say: '', blocks: [], demoMediaId: '', hints: [] });
+
 export type EContent =
-  | { type: 'CONTENT'; blocks: EBlock[] }
+  | { type: 'CONTENT'; blocks: EBlock[]; phase?: Phase | '' }
   | { type: 'FLASHCARD'; cards: (Keyed & { id: string; front: string; back: string; phonetic: string; example: string; imageMediaId: string; audioMediaId: string })[] }
   | { type: 'MCQ'; prompt: EBlock[]; options: (Keyed & { id: string; text: string; correct: boolean })[]; multiple: boolean; explanation: string }
   | { type: 'FILL_BLANK'; text: string; blanks: (Keyed & { answers: string[]; caseSensitive: boolean })[]; explanation: string }
@@ -95,12 +107,12 @@ export type EContent =
   // Lập trình bằng chữ (B27): đề, ngôn ngữ, mã khởi đầu, giờ mỗi test (chuỗi lúc gõ), bộ test (đầu vào, đầu ra mong đợi, ẩn), lời giải mẫu (ĐÁP ÁN, chỉ Studio thấy).
   // `verified`: lời giải mẫu đã chạy ĐÚNG hết bộ test ở trình duyệt này (server không chạy mã nên không kiểm được); chỉ ở editor, không gửi lên api; sửa bất cứ gì liên quan thì về false.
   // Xưởng App (B28, A14): dự án mẫu (điểm xuất phát của học sinh), rubric (thành phần, sự kiện bắt buộc, số khối tối thiểu giữ dạng chuỗi lúc gõ) và media của bài (id; học sinh chỉ chọn được những media này).
-  | { type: 'APP_BUILDER'; prompt: EBlock[]; project: Project; requiredComponents: ComponentType[]; requiredEvents: string[]; minBlocks: string; imageMediaIds: string[]; audioMediaIds: string[]; explanation: string }
+  | { type: 'APP_BUILDER'; prompt: EBlock[]; project: Project; requiredComponents: ComponentType[]; requiredEvents: string[]; minBlocks: string; imageMediaIds: string[]; audioMediaIds: string[]; explanation: string; guide: EGuide }
   // Sân khấu Khối (S3): đề, dự án mẫu (id media loại PROJECT, trống là sân khấu trống), rubric (tên sprite mỗi dòng một tên; khối và sự kiện là mã opcode của Scratch; số khối giữ chuỗi lúc gõ).
-  | { type: 'BLOCK_STAGE'; prompt: EBlock[]; starterMediaId: string; requiredSprites: string; requiredOpcodes: string[]; requiredEvents: string[]; minBlocks: string; explanation: string }
-  | { type: 'BLOCK_JR'; prompt: EBlock[]; starterMediaId: string; minSprites: string; minPages: string; requiredOpcodes: string[]; minBlocks: string; explanation: string }
+  | { type: 'BLOCK_STAGE'; prompt: EBlock[]; starterMediaId: string; requiredSprites: string; requiredOpcodes: string[]; requiredEvents: string[]; minBlocks: string; explanation: string; guide: EGuide }
+  | { type: 'BLOCK_JR'; prompt: EBlock[]; starterMediaId: string; minSprites: string; minPages: string; requiredOpcodes: string[]; minBlocks: string; explanation: string; guide: EGuide }
   | { type: 'CODE_TEXT'; prompt: EBlock[]; language: 'PYTHON' | 'JAVASCRIPT'; starterCode: string; timeLimitSeconds: string; tests: ECodeTest[]; sampleSolution: string; explanation: string; verified: boolean }
-  | { type: 'CODE_GRID'; prompt: EBlock[]; rows: string[]; allowedBlocks: BlockType[]; maxBlocks: string; starBlocks: string; sampleSolution: ProgramNode[]; explanation: string };
+  | { type: 'CODE_GRID'; prompt: EBlock[]; rows: string[]; allowedBlocks: BlockType[]; maxBlocks: string; starBlocks: string; sampleSolution: ProgramNode[]; explanation: string; guide: EGuide };
 
 /**
  * Một lượt của hội thoại (api `ActivityContent.Dialogue.Turn`). Lời nhân vật có `text` và audio tuỳ chọn; lượt học sinh chỉ có các
@@ -214,10 +226,10 @@ export function blankContent(type: ActivityType): EContent {
     case 'PASSAGE':
       return { type, blocks: [newTextBlock()], questions: [newPassageQuestion('MCQ')], explanation: '' };
     case 'BLOCK_STAGE':
-      return { type, prompt: [newTextBlock()], starterMediaId: '', requiredSprites: '', requiredOpcodes: [], requiredEvents: ['event_whenflagclicked'], minBlocks: '2', explanation: '' };
+      return { type, prompt: [newTextBlock()], starterMediaId: '', requiredSprites: '', requiredOpcodes: [], requiredEvents: ['event_whenflagclicked'], minBlocks: '2', explanation: '', guide: blankGuide() };
     // Bài mẫu: một nhân vật, bấm cờ xanh cho nó đi (giáo viên sửa theo bài).
     case 'BLOCK_JR':
-      return { type, prompt: [newTextBlock()], starterMediaId: '', minSprites: '1', minPages: '1', requiredOpcodes: ['onflag', 'forward'], minBlocks: '2', explanation: '' };
+      return { type, prompt: [newTextBlock()], starterMediaId: '', minSprites: '1', minPages: '1', requiredOpcodes: ['onflag', 'forward'], minBlocks: '2', explanation: '', guide: blankGuide() };
     // Bài mẫu chạy được ngay: cộng hai số bằng Python. `verified: false`: giáo viên phải chạy lời giải mẫu một lần trước khi lưu.
     // Dự án mẫu có sẵn một nút và một nhãn; rubric đòi nút, nhãn và sự kiện bấm nút (giáo viên sửa theo bài).
     case 'APP_BUILDER':
@@ -239,6 +251,7 @@ export function blankContent(type: ActivityType): EContent {
         imageMediaIds: [],
         audioMediaIds: [],
         explanation: '',
+        guide: blankGuide(),
       };
     case 'CODE_TEXT':
       return {
@@ -263,6 +276,7 @@ export function blankContent(type: ActivityType): EContent {
         starBlocks: '3',
         sampleSolution: [{ id: 'b1', type: 'REPEAT', times: 4, body: [{ id: 'b2', type: 'FORWARD' }] }],
         explanation: '',
+        guide: blankGuide(),
       };
   }
 }
@@ -295,6 +309,10 @@ function parseBlock(entry: Record<string, unknown>): EBlock | null {
       return { _k, type: 'AUDIO', mediaId: str(entry.mediaId) };
     case 'VIDEO':
       return { _k, type: 'VIDEO', url: str(entry.url) };
+    case 'SAY':
+      return { _k, type: 'SAY', text: str(entry.text), mood: MOODS.find((mood) => mood === entry.mood) ?? 'HAPPY' };
+    case 'STEP':
+      return { _k, type: 'STEP', text: str(entry.text), mediaId: str(entry.imageMediaId) };
     case 'GRAPH': {
       const { expressions, xMin, xMax, yMin, yMax } = entry;
       if (!Array.isArray(expressions) || typeof xMin !== 'number' || typeof xMax !== 'number' || typeof yMin !== 'number' || typeof yMax !== 'number') return null;
@@ -314,7 +332,8 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
   switch (type) {
     case 'CONTENT': {
       const blocks = items(raw.blocks, parseBlock);
-      return blocks ? { type, blocks } : null;
+      const phase = PHASES.find((value) => value === raw.phase);
+      return blocks ? (phase ? { type, blocks, phase } : { type, blocks }) : null;
     }
     case 'FLASHCARD': {
       const cards = items(raw.cards, (c) => ({ _k: newKey(), id: str(c.id), front: str(c.front), back: str(c.back), phonetic: str(c.phonetic), example: str(c.example), imageMediaId: str(c.imageMediaId), audioMediaId: str(c.audioMediaId) }));
@@ -386,6 +405,7 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
         imageMediaIds: strings(raw.imageMediaIds),
         audioMediaIds: strings(raw.audioMediaIds),
         explanation,
+        guide: readGuide(raw.guide),
       };
     }
     case 'BLOCK_STAGE': {
@@ -402,6 +422,7 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
         requiredEvents: strings(rubric.requiredEvents),
         minBlocks: num(rubric.minBlocks),
         explanation,
+        guide: readGuide(raw.guide),
       };
     }
     case 'BLOCK_JR': {
@@ -417,6 +438,7 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
         requiredOpcodes: Array.isArray(rubric.requiredOpcodes) ? rubric.requiredOpcodes.filter((entry): entry is string => typeof entry === 'string') : [],
         minBlocks: num(rubric.minBlocks),
         explanation,
+        guide: readGuide(raw.guide),
       };
     }
     case 'CODE_TEXT': {
@@ -431,7 +453,7 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
       const rows = Array.isArray(raw.rows) ? raw.rows.filter((row): row is string => typeof row === 'string') : null;
       const allowed = Array.isArray(raw.allowedBlocks) ? ALL_BLOCKS.filter((block) => (raw.allowedBlocks as unknown[]).includes(block)) : null;
       const sample = parseProgram(raw.sampleSolution);
-      return prompt && rows && rows.length > 0 && allowed && sample ? { type, prompt, rows, allowedBlocks: allowed, maxBlocks: num(raw.maxBlocks), starBlocks: num(raw.starBlocks), sampleSolution: sample, explanation } : null;
+      return prompt && rows && rows.length > 0 && allowed && sample ? { type, prompt, rows, allowedBlocks: allowed, maxBlocks: num(raw.maxBlocks), starBlocks: num(raw.starBlocks), sampleSolution: sample, explanation, guide: readGuide(raw.guide) } : null;
     }
   }
 }
@@ -458,6 +480,13 @@ function parseProgram(value: unknown): ProgramNode[] | null {
   return out;
 }
 
+/** Bí kíp đã lưu (api trả `{say, blocks, demoMediaId?, hints: [chữ]}`); không có thì bản trống. */
+function readGuide(value: unknown): EGuide {
+  if (!isRecord(value)) return blankGuide();
+  const strings = (list: unknown): string[] => (Array.isArray(list) ? list.filter((entry): entry is string => typeof entry === 'string') : []);
+  return { say: str(value.say), blocks: strings(value.blocks), demoMediaId: str(value.demoMediaId), hints: strings(value.hints) };
+}
+
 function parseTurn(entry: Record<string, unknown>): ETurn | null {
   const speaker = entry.speaker;
   if (speaker !== 'PARTNER' && speaker !== 'STUDENT') return null;
@@ -479,6 +508,12 @@ export function parseDecimal(raw: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+/** `guide` gửi lên: bỏ hẳn khi Bí kíp còn trống (bài không có Bí kíp); chữ giữ nguyên, api tự bỏ khoảng trắng hai đầu. */
+function wireGuide(guide: EGuide) {
+  if (isGuideBlank(guide)) return undefined;
+  return { say: guide.say, blocks: guide.blocks, demoMediaId: orUndefined(guide.demoMediaId), hints: guide.hints };
+}
+
 function wireBlocks(blocks: EBlock[]) {
   return blocks.map((block) => {
     switch (block.type) {
@@ -490,6 +525,10 @@ function wireBlocks(blocks: EBlock[]) {
         return { type: block.type, mediaId: block.mediaId };
       case 'VIDEO':
         return { type: block.type, url: block.url.trim() };
+      case 'SAY':
+        return { type: block.type, text: block.text, mood: block.mood };
+      case 'STEP':
+        return { type: block.type, text: block.text, imageMediaId: orUndefined(block.mediaId) };
       case 'GRAPH':
         return {
           type: block.type,
@@ -507,7 +546,7 @@ function wireBlocks(blocks: EBlock[]) {
 export function serialize(content: EContent): Record<string, unknown> {
   switch (content.type) {
     case 'CONTENT':
-      return { blocks: wireBlocks(content.blocks) };
+      return { blocks: wireBlocks(content.blocks), phase: content.phase ? content.phase : undefined };
     case 'FLASHCARD':
       // id giữ nguyên khi sửa thẻ (api suy id từ mặt trước nếu để trống): học sinh gửi id này khi bấm "Ôn lại".
       return { cards: content.cards.map((c) => ({ id: orUndefined(c.id), front: c.front, back: c.back, phonetic: orUndefined(c.phonetic), example: orUndefined(c.example), imageMediaId: orUndefined(c.imageMediaId), audioMediaId: orUndefined(c.audioMediaId) })) };
@@ -574,6 +613,7 @@ export function serialize(content: EContent): Record<string, unknown> {
         imageMediaIds: content.imageMediaIds.filter((id) => id !== ''),
         audioMediaIds: content.audioMediaIds.filter((id) => id !== ''),
         explanation: orUndefined(content.explanation),
+        guide: wireGuide(content.guide),
       };
     case 'BLOCK_STAGE':
       return {
@@ -581,6 +621,7 @@ export function serialize(content: EContent): Record<string, unknown> {
         starterMediaId: orUndefined(content.starterMediaId),
         rubric: { requiredSprites: stageSprites(content.requiredSprites), requiredOpcodes: content.requiredOpcodes, requiredEvents: content.requiredEvents, minBlocks: Number(content.minBlocks.trim() || '0') },
         explanation: orUndefined(content.explanation),
+        guide: wireGuide(content.guide),
       };
     case 'BLOCK_JR':
       return {
@@ -588,6 +629,7 @@ export function serialize(content: EContent): Record<string, unknown> {
         starterMediaId: orUndefined(content.starterMediaId),
         rubric: { minSprites: Number(content.minSprites.trim() || '0'), minPages: Number(content.minPages.trim() || '0'), requiredOpcodes: content.requiredOpcodes, minBlocks: Number(content.minBlocks.trim() || '0') },
         explanation: orUndefined(content.explanation),
+        guide: wireGuide(content.guide),
       };
     case 'CODE_TEXT':
       return {
@@ -608,6 +650,7 @@ export function serialize(content: EContent): Record<string, unknown> {
         starBlocks: Number(content.starBlocks.trim()),
         sampleSolution: content.sampleSolution,
         explanation: orUndefined(content.explanation),
+        guide: wireGuide(content.guide),
       };
   }
 }
@@ -692,13 +735,30 @@ export function maxWordsValid(raw: string): boolean {
  * empty"). Cùng luật với `ActivityCodec` và Bean Validation ở api (api vẫn kiểm tra lại); đổi luật ở đó thì sửa cả hàm này.
  * Trả mã lỗi và số thứ tự (từ 1) của mục sai, nếu có.
  */
-export type IncompleteProblem = { code: 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingCount' | 'gridRows' | 'gridAllowed' | 'gridMax' | 'gridStars' | 'gridSampleEmpty' | 'gridSampleBlocks' | 'gridSampleLimit' | 'gridUnsolvable' | 'passageCount' | 'passagePrompt' | 'passageOption' | 'passageNoCorrect' | 'passageOneCorrect' | 'passageDuplicate' | 'passageFill' | 'codeTime' | 'codeTests' | 'codeNoVisible' | 'codeExpected' | 'codeSize' | 'codeSampleEmpty' | 'codeUnverified' | 'appErrors' | 'appMinBlocks' | 'appMedia' | 'appEmptyDesign' | 'stageMinBlocks' | 'stageSprites' | 'stageSpriteCount' | 'stageSpriteLength' | 'stageOpcodes' | 'jrMinSprites' | 'jrMinPages' | 'jrMinBlocks' | 'jrOpcodes'; n?: number };
+export type IncompleteProblem = { code: 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingCount' | 'gridRows' | 'gridAllowed' | 'gridMax' | 'gridStars' | 'gridSampleEmpty' | 'gridSampleBlocks' | 'gridSampleLimit' | 'gridUnsolvable' | 'passageCount' | 'passagePrompt' | 'passageOption' | 'passageNoCorrect' | 'passageOneCorrect' | 'passageDuplicate' | 'passageFill' | 'codeTime' | 'codeTests' | 'codeNoVisible' | 'codeExpected' | 'codeSize' | 'codeSampleEmpty' | 'codeUnverified' | 'appErrors' | 'appMinBlocks' | 'appMedia' | 'appEmptyDesign' | 'stageMinBlocks' | 'stageSprites' | 'stageSpriteCount' | 'stageSpriteLength' | 'stageOpcodes' | 'jrMinSprites' | 'jrMinPages' | 'jrMinBlocks' | 'jrOpcodes' | StoryCode | GuideCode; n?: number };
 
 const blank = (text: string): boolean => text.trim() === '';
 /** Khoá so trùng như api: NFKC, bỏ hoa thường và khoảng trắng thừa. */
 const sameKey = (text: string): string => text.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 
+/** Lỗi của khối dẫn chuyện (`storyRules.ts`) và của Bí kíp (`guide.ts`) ở dạng mã của editor (thông báo ở `centerAdmin.activityEditor.guideProblem.<mã>`). */
+export type GuideCode = `guide${Capitalize<GuideProblem>}`;
+const guideCode = (problem: GuideProblem): GuideCode => `guide${problem[0]!.toUpperCase()}${problem.slice(1)}` as GuideCode;
+
+/** Kiểm trang dẫn chuyện (SAY, STEP) và Bí kíp trước, rồi luật riêng của từng loại bài. */
 export function incompleteProblem(content: EContent): IncompleteProblem | null {
+  const story = storyProblem(blocksOf(content), content.type === 'CONTENT');
+  if (story) return { code: story.code, n: story.n };
+  const base = loadProblem(content);
+  if (base) return base;
+  if (content.type === 'APP_BUILDER' || content.type === 'BLOCK_STAGE' || content.type === 'BLOCK_JR' || content.type === 'CODE_GRID') {
+    const problem = guideProblem(content.guide);
+    if (problem) return { code: guideCode(problem) };
+  }
+  return null;
+}
+
+function loadProblem(content: EContent): IncompleteProblem | null {
   if (blocksOf(content).some((block) => block.type === 'TEXT' && blank(block.markdown))) return { code: 'blockText' };
   switch (content.type) {
     case 'MCQ': {

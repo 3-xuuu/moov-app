@@ -4,7 +4,17 @@ import { isMaterial } from '@/features/activities/types';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 
-export type CourseTree = components['schemas']['CourseTree'];
+/**
+ * Hành trình của khoá (Nhóm 13, api V120): độ tuổi, số tuần, lời mở đầu. Khai tay vì `schema.d.ts` (gen:api) chưa có các trường này; khi sinh lại, kiểu sinh ra sẽ khớp và phép giao này vô hại.
+ */
+type CourseJourney = {
+  ageMin?: number | null;
+  ageMax?: number | null;
+  durationWeeks?: number | null;
+  intro?: { say?: string | null; imageMediaId?: string | null; mood?: string | null }[] | null;
+};
+
+export type CourseTree = components['schemas']['CourseTree'] & CourseJourney;
 export type ModuleNode = components['schemas']['ModuleNode'];
 export type LessonNode = components['schemas']['LessonNode'];
 export type ActivityNode = components['schemas']['ActivityNode'];

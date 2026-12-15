@@ -6,6 +6,8 @@ import { Button } from '@/shared/ui/Button';
 import { subjectOf, type CourseSubject } from '@/shared/courseSubjects';
 import { TextField } from '@/shared/ui/TextField';
 import { SubjectPicker } from '../SubjectPicker';
+import { CourseJourneyFields } from './CourseJourneyFields';
+import { journeyFromTree, journeyPatch, journeyProblem, type JourneyPatch } from './journey';
 import type { CourseTree } from './courseTree';
 
 const TITLE_MAX = 200;
@@ -15,7 +17,8 @@ const LEVELS_MAX = 6;
 const LEVEL_LENGTH = 20;
 const LANGUAGES = ['en', 'vi'] as const;
 
-export type CourseDetails = { title: string; description: string; teachingLanguage: string; subject: CourseSubject; levels: string[] };
+/** Phần hành trình (`JourneyPatch`: độ tuổi, số tuần, lời mở đầu) chỉ có khi giáo viên đã đổi chúng. */
+export type CourseDetails = { title: string; description: string; teachingLanguage: string; subject: CourseSubject; levels: string[] } & JourneyPatch;
 
 /**
  * Tên, mô tả, ngôn ngữ dạy và cấp độ hiển thị của khoá (Figma V6-02). Lưu một lần bằng nút Lưu; thế giới của khoá chọn riêng và lưu
@@ -28,6 +31,9 @@ export function CourseDetailsForm({ tree, pending, onSave }: { tree: CourseTree;
   const [levels, setLevels] = useState<string[]>(tree.levels ?? []);
   const [draft, setDraft] = useState('');
   const [levelError, setLevelError] = useState<string | null>(null);
+  // Độ tuổi, số tuần và lời mở đầu của khoá (Nhóm 13).
+  const [journey, setJourney] = useState(() => journeyFromTree(tree, () => crypto.randomUUID()));
+  const [journeyError, setJourneyError] = useState(false);
 
   /** Thêm nhãn đang gõ vào danh sách; trả danh sách mới, hoặc null và báo lỗi nếu nhãn trùng. */
   function withDraft(): string[] | null {
@@ -54,7 +60,13 @@ export function CourseDetailsForm({ tree, pending, onSave }: { tree: CourseTree;
     // Nhãn đang gõ dở mà chưa bấm Thêm vẫn được lưu, thay vì lặng lẽ mất.
     const next = withDraft();
     if (!next) return;
-    onSave({ title: String(form.get('title')).trim(), description: String(form.get('description')), teachingLanguage: language, subject, levels: next });
+    // Hành trình sai thì không lưu (hộp lỗi ở phần đó đã nói rõ chỗ sai); chỉ gửi phần đã đổi để khoá cũ lưu y như trước.
+    if (journeyProblem(journey)) {
+      setJourneyError(true);
+      return;
+    }
+    setJourneyError(false);
+    onSave({ title: String(form.get('title')).trim(), description: String(form.get('description')), teachingLanguage: language, subject, levels: next, ...journeyPatch(journey, tree) });
   }
 
   return (
@@ -150,6 +162,9 @@ export function CourseDetailsForm({ tree, pending, onSave }: { tree: CourseTree;
           </p>
         ) : null}
       </fieldset>
+
+      <CourseJourneyFields draft={journey} onChange={(next) => { setJourney(next); setJourneyError(false); }} newKey={() => crypto.randomUUID()} />
+      {journeyError ? <p role="alert" className="mt-2 text-sm text-negative">{t('guide.journey.saveBlocked')}</p> : null}
 
       <div className="mt-5 flex justify-end">
         <Button type="submit" variant="primary" pending={pending}>

@@ -3,17 +3,22 @@
 import { useQuery } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ActivityRunner, type AttemptSummary } from '@/features/activities/ActivityRunner';
+import { hasStages, stageOf } from '@/features/activities/story/scenes';
+import { parseActivity } from '@/features/activities/types';
 import { ApiError, api } from '@/shared/api/http';
 import { getLesson, putLesson } from '../offline/store';
 import { useOfflineStudentId } from '../offline/useOfflineStudent';
 import type { components } from '@/shared/api/schema';
-import { worldOfCourse } from '@/shared/worlds';
+import { WORLD_MAP_THEME, worldOfCourse } from '@/shared/worlds';
 import { MapIcon } from './hub/icons';
 import { CARD, FOCUS } from './hub/styles';
 import { LessonComplete, type SessionStats } from './lesson/LessonComplete';
+import { StageBar } from './lesson/StageBar';
 import { flattenLessons, type CourseState } from './map/model';
+import { reviewPath, startIndex } from './review/model';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { StudentError } from './StudentError';
 import { useAiStatus } from './ai/ai';
@@ -33,6 +38,8 @@ export const lessonKey = (courseId: string, lessonId: string) => ['student', 'le
  * không cần tải lại trong một buổi làm bài.
  */
 export function LessonScreen({ courseId, lessonId }: { courseId: string; lessonId: string }) {
+  // Đọc bằng useSearchParams (không bằng window.location: chuyển trang bằng Link dựng màn trước khi địa chỉ đổi); trang cha bọc Suspense.
+  const startId = useSearchParams().get('activity');
   const t = useTranslations('student.learn');
   const me = useStudentMe();
   const studentId = useOfflineStudentId();
@@ -83,7 +90,7 @@ export function LessonScreen({ courseId, lessonId }: { courseId: string; lessonI
     );
   }
   if (!lesson.data) return null;
-  return <LessonPlayer courseId={courseId} lessonId={lessonId} lesson={lesson.data} />;
+  return <LessonPlayer courseId={courseId} lessonId={lessonId} lesson={lesson.data} startId={startId} />;
 }
 
 /**
@@ -91,10 +98,13 @@ export function LessonScreen({ courseId, lessonId }: { courseId: string; lessonI
  * cờ `done` thì sau khi nộp, cờ đổi và màn hình nhảy sang bài kế ngay, mất phần kết quả. Cũng gom số liệu của buổi làm bài
  * (XP, số câu đúng, thời gian) cho màn hoàn thành.
  */
-function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lessonId: string; lesson: LessonView }) {
+function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: string; lessonId: string; lesson: LessonView; startId: string | null }) {
   const t = useTranslations('student.learn');
-  const activities = lesson.activities ?? [];
-  const [index, setIndex] = useState(() => Math.max(0, activities.findIndex((activity) => !activity.done)));
+  const activities = useMemo(() => lesson.activities ?? [], [lesson.activities]);
+  // `?activity=<id>` (nút "Làm lại" của màn xem lại) bắt đầu ở bài tập đó. Chọn MỘT lần lúc mount, như bài đầu tiên chưa làm.
+  const [index, setIndex] = useState(
+    () => startIndex(activities.map((activity) => activity.id), startId) ?? Math.max(0, activities.findIndex((activity) => !activity.done)),
+  );
   const [hintSlot, setHintSlot] = useState<HTMLElement | null>(null);
   const [stats, setStats] = useState<SessionStats>({ xp: 0, graded: 0, correct: 0, streak: null, seconds: null, chests: [] });
   // Giờ bắt đầu đọc trong effect, không lúc render (AGENTS.md, mục Hydration).
@@ -121,6 +131,16 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
   }, [studentId, course.data, courseId, lessonId]);
 
   const current = activities[index];
+  // Chặng của từng bài tập (Nhóm 13): CONTENT theo `phase`, loại khác là Nhiệm vụ. Không CONTENT nào có `phase` thì giữ header cũ "bước n/tổng · loại".
+  const stages = useMemo(
+    () =>
+      activities.map((activity) => {
+        const parsed = activity.type === 'CONTENT' ? parseActivity(activity.type, activity.content) : null;
+        return { type: activity.type, phase: parsed?.type === 'CONTENT' ? parsed.phase : undefined };
+      }),
+    [activities],
+  );
+  const staged = hasStages(stages);
   // Bài có gợi ý AI và AI dùng được thì chừa sẵn cột gợi ý ngay từ đầu (Figma V3-09): để khung hiện sau câu sai khỏi làm thẻ câu hỏi hẹp lại giữa lúc em đang đọc.
   const aiStatus = useAiStatus();
   const hintColumn = !!current?.hintAvailable && !!aiStatus.data?.hintEnabled && !!aiStatus.data.parentAllowed;
@@ -156,9 +176,14 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
     .filter(Boolean)
     .join(' · ');
 
+  // Khung theo màu thế giới (`--map-*`, như bản đồ): chỉ bài dẫn chuyện, để bài cũ giữ nguyên. Vùng nội dung vẫn là thẻ trắng.
+  const theme = staged && world ? WORLD_MAP_THEME[world.slug] : null;
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-20 border-b-2 border-site-lift bg-white pt-[env(safe-area-inset-top)]">
+    <div
+      className={`flex min-h-dvh flex-col ${theme ? 'bg-[var(--map-bg)]' : ''}`}
+      style={theme ? ({ '--map-bg': theme.bg, '--map-main': theme.main, '--map-edge': theme.edge, '--map-soft': theme.soft } as CSSProperties) : undefined}
+    >
+      <header className={`sticky top-0 z-20 border-b-2 bg-white pt-[env(safe-area-inset-top)] ${theme ? 'border-[var(--map-main)]' : 'border-site-lift'}`}>
         <div className="mx-auto flex w-full max-w-[1440px] items-center gap-3 px-3 py-2.5 sm:px-7 lg:gap-6 lg:py-3">
           <Link
             href={`/courses/${courseId}`}
@@ -173,7 +198,9 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
           <div className="min-w-0 flex-1">
             <p className="hidden truncate text-sm text-site-muted lg:block">{kicker}</p>
             <h1 className="sr-only">{lesson.title}</h1>
-            {total > 0 ? (
+            {staged && current ? <StageBar stage={stageOf(stages[index]?.type, stages[index]?.phase)} finished={false} /> : null}
+            {staged && !current && total > 0 ? <StageBar stage="CLOSE" finished /> : null}
+            {total > 0 && !staged ? (
               <ProgressBar
                 done={Math.min(index, total)}
                 total={total}
@@ -182,7 +209,7 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
                 fillClass="bg-site-cyan"
               />
             ) : null}
-            {current ? (
+            {current && !staged ? (
               <p className="num mt-1 hidden font-display text-[13px] font-bold text-site-ink lg:block">
                 {t('step', { n: index + 1, total })} · {t(`types.${current.type ?? 'CONTENT'}`)}
               </p>
@@ -215,6 +242,8 @@ function LessonPlayer({ courseId, lessonId, lesson }: { courseId: string; lesson
             lessonTitle={lesson.title ?? ''}
             number={position >= 0 ? position + 1 : null}
             stats={stats}
+            // Xem lại bài vừa nộp (không có với đề thi: api không cho xem lại).
+            reviewHref={lesson.kind === 'EXAM' ? null : reviewPath(courseId, lessonId)}
             next={position >= 0 ? (lessons.slice(position + 1).find((item) => (item.lesson.activitiesTotal ?? 0) > 0) ?? null) : null}
           />
         ) : null}

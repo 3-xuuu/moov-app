@@ -20,13 +20,18 @@ const NEEDS_RICH = /\$\$|[*_`#>\[\]\\~|]|^\s*([-+]|\d+\.)\s/m;
  * Khối nội dung của bài (chữ, ảnh, audio, video, đồ thị). KHÔNG dùng dangerouslySetInnerHTML với nội dung soạn trong Studio
  * (AGENTS.md, mục Bảo mật): chữ qua `RichText` (Markdown, KaTeX `trust: false`, HTML thô bị bỏ), chữ thường là văn bản thuần.
  */
-export function BlockView({ blocks }: { blocks: Block[] }) {
+export function BlockView({ blocks, noAutoplay = false }: { blocks: Block[]; /** Trong cảnh truyện, `NarratorBubble` đã tự đọc SAY: BlockView không tự đọc (tránh hai nguồn cắt nhau) và không hiện công tắc "Tự đọc" lần hai. */ noAutoplay?: boolean }) {
   const t = useTranslations('student.learn');
   const baseId = useId();
   // Đọc to (K8): các khối chữ có `speak`, theo thứ tự hiện. `autoKey` đổi khi bộ khối tự đọc đổi (sang bài khác), nên mỗi bài đọc lại từ đầu đúng một lần.
   const speakables = useMemo<Array<Speakable & { autoplay: boolean }>>(
-    () => blocks.flatMap((block, index) => (block.type === 'TEXT' && block.speak ? [{ id: `${baseId}-${index}`, markdown: block.markdown, lang: block.lang, audioUrl: block.audioUrl, autoplay: block.autoplay === true }] : [])),
-    [blocks, baseId],
+    () =>
+      blocks.flatMap((block, index) =>
+        (block.type === 'TEXT' || block.type === 'SAY' || block.type === 'STEP') && block.speak
+          ? [{ id: `${baseId}-${index}`, markdown: block.type === 'TEXT' ? block.markdown : block.text, lang: block.lang, audioUrl: block.audioUrl, autoplay: !noAutoplay && block.type !== 'STEP' && block.autoplay === true }]
+          : [],
+      ),
+    [blocks, baseId, noAutoplay],
   );
   const autoKey = speakables.filter((item) => item.autoplay).map((item) => `${item.id}:${item.audioUrl ?? ''}:${item.markdown}`).join('|');
   const latest = useRef(speakables);
@@ -57,15 +62,19 @@ export function BlockView({ blocks }: { blocks: Block[] }) {
       {blocks.map((block, index) => {
         // Khối không có id riêng: danh sách chỉ đọc, không đổi thứ tự trong lúc xem, nên index đủ làm key.
         switch (block.type) {
-          case 'TEXT': {
-            const text = NEEDS_RICH.test(block.markdown) ? (
-              <RichText markdown={block.markdown} />
+          // SAY và STEP ngoài `StoryPlayer` (xem trước ở Studio, đề thi, Kho Moov) hiện như chữ thường.
+          case 'TEXT':
+          case 'SAY':
+          case 'STEP': {
+            const markdown = block.type === 'TEXT' ? block.markdown : block.text;
+            const text = NEEDS_RICH.test(markdown) ? (
+              <RichText markdown={markdown} />
             ) : (
-              <p className="whitespace-pre-line text-[length:var(--content-text)] leading-relaxed">{block.markdown}</p>
+              <p className="whitespace-pre-line text-[length:var(--content-text)] leading-relaxed">{markdown}</p>
             );
             return block.speak ? (
               <div key={index} className="flex items-start gap-2">
-                <SpeakButton item={{ id: `${baseId}-${index}`, markdown: block.markdown, lang: block.lang, audioUrl: block.audioUrl }} />
+                <SpeakButton item={{ id: `${baseId}-${index}`, markdown, lang: block.lang, audioUrl: block.audioUrl }} />
                 <div className="min-w-0 flex-1 pt-1.5">{text}</div>
               </div>
             ) : (

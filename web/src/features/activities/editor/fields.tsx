@@ -9,7 +9,9 @@ import { ImageSourceDialog } from '@/features/media/ImageSourceDialog';
 import { Button } from '@/shared/ui/Button';
 import { TextField } from '@/shared/ui/TextField';
 import { ArrowDownIcon, ArrowUpIcon, CloseIcon } from '@/shared/ui/icons';
+import { MOODS, type Mood } from '../types';
 import { newKey, newTextBlock, type EBlock } from './model';
+import { SAY_MAX, STEP_MAX } from './storyRules';
 
 type MediaPage = components['schemas']['PageResponseMediaView'];
 
@@ -153,8 +155,10 @@ export function MediaPicker({ kind, value, onChange, label }: { kind: 'IMAGE' | 
  * Soạn danh sách khối (đề bài, trang lý thuyết): chữ (Markdown và công thức KaTeX), ảnh, audio, link video, đồ thị. Api kiểm tra
  * lại tất cả (biểu thức chỉ nhận ký tự và hàm toán học, khoảng hữu hạn).
  */
-export function BlocksEditor({ label, blocks, onChange }: { label: string; blocks: EBlock[]; onChange: (blocks: EBlock[]) => void }) {
+export function BlocksEditor({ label, blocks, onChange, story = false }: { label: string; blocks: EBlock[]; onChange: (blocks: EBlock[]) => void; /** Trang CONTENT: thêm được khối dẫn chuyện SAY (lời robot) và STEP (bước thử tay). */ story?: boolean }) {
   const t = useTranslations('centerAdmin.activityEditor');
+  const tg = useTranslations('centerAdmin.studio.guide');
+  const titleOf = (block: EBlock) => (block.type === 'SAY' ? tg('say.title') : block.type === 'STEP' ? tg('step.title') : t(`block.${block.type}`));
   // Mỗi trường một hàm có kiểm tra loại khối: spread một union với Partial của nó thì TypeScript không giữ được liên hệ type-trường.
   const map = (key: string, change: (block: EBlock) => EBlock) => onChange(blocks.map((block) => (block._k === key ? change(block) : block)));
   const setMarkdown = (key: string, markdown: string) => map(key, (block) => (block.type === 'TEXT' ? { ...block, markdown } : block));
@@ -162,7 +166,9 @@ export function BlocksEditor({ label, blocks, onChange }: { label: string; block
   const setAlt = (key: string, alt: string) => map(key, (block) => (block.type === 'IMAGE' ? { ...block, alt } : block));
   const setGraph = (key: string, patch: Partial<Record<'expressions' | 'xMin' | 'xMax' | 'yMin' | 'yMax', string>>) =>
     map(key, (block) => (block.type === 'GRAPH' ? { ...block, ...patch } : block));
-  const setMedia = (key: string, mediaId: string) => map(key, (block) => (block.type === 'IMAGE' || block.type === 'AUDIO' ? { ...block, mediaId } : block));
+  const setMedia = (key: string, mediaId: string) => map(key, (block) => (block.type === 'IMAGE' || block.type === 'AUDIO' || block.type === 'STEP' ? { ...block, mediaId } : block));
+  const setSay = (key: string, text: string) => map(key, (block) => (block.type === 'SAY' || block.type === 'STEP' ? { ...block, text } : block));
+  const setMood = (key: string, mood: Mood) => map(key, (block) => (block.type === 'SAY' ? { ...block, mood } : block));
   const add = (block: EBlock) => onChange([...blocks, block]);
 
   return (
@@ -172,10 +178,22 @@ export function BlocksEditor({ label, blocks, onChange }: { label: string; block
         {blocks.map((block, index) => (
           <ItemCard
             key={block._k}
-            title={t(`block.${block.type}`)}
-            controls={<RowControls index={index} length={blocks.length} label={t(`block.${block.type}`)} onMove={(from, to) => onChange(moved(blocks, from, to))} onRemove={() => onChange(blocks.filter((entry) => entry._k !== block._k))} />}
+            title={titleOf(block)}
+            controls={<RowControls index={index} length={blocks.length} label={titleOf(block)} onMove={(from, to) => onChange(moved(blocks, from, to))} onRemove={() => onChange(blocks.filter((entry) => entry._k !== block._k))} />}
           >
             {block.type === 'TEXT' ? <TextArea label={t('blockText')} hint={t('blockTextHint')} value={block.markdown} maxLength={4000} rows={4} onChange={(markdown) => setMarkdown(block._k, markdown)} /> : null}
+            {block.type === 'SAY' ? (
+              <>
+                <TextArea label={tg('say.label')} hint={<>{tg('say.hint')} <span className="num">{tg('count', { n: block.text.length, max: SAY_MAX })}</span></>} value={block.text} maxLength={SAY_MAX} rows={2} onChange={(text) => setSay(block._k, text)} />
+                <MoodSelect value={block.mood} onChange={(mood) => setMood(block._k, mood)} />
+              </>
+            ) : null}
+            {block.type === 'STEP' ? (
+              <>
+                <TextArea label={tg('step.label')} hint={<>{tg('step.hint')} <span className="num">{tg('count', { n: block.text.length, max: STEP_MAX })}</span></>} value={block.text} maxLength={STEP_MAX} rows={3} onChange={(text) => setSay(block._k, text)} />
+                <MediaPicker kind="IMAGE" label={tg('step.image')} value={block.mediaId} onChange={(mediaId) => setMedia(block._k, mediaId)} />
+              </>
+            ) : null}
             {block.type === 'VIDEO' ? <TextInput label={t('blockVideo')} hint={t('blockVideoHint')} value={block.url} maxLength={300} onChange={(url) => setUrl(block._k, url)} /> : null}
             {block.type === 'IMAGE' ? (
               <>
@@ -204,7 +222,25 @@ export function BlocksEditor({ label, blocks, onChange }: { label: string; block
         <Button onClick={() => add({ _k: newKey(), type: 'AUDIO', mediaId: '' })}>{t('addAudio')}</Button>
         <Button onClick={() => add({ _k: newKey(), type: 'VIDEO', url: '' })}>{t('addVideo')}</Button>
         <Button onClick={() => add({ _k: newKey(), type: 'GRAPH', expressions: 'x^2', xMin: '-5', xMax: '5', yMin: '-5', yMax: '25' })}>{t('addGraph')}</Button>
+        {story ? <Button onClick={() => add({ _k: newKey(), type: 'SAY', text: '', mood: 'HAPPY' })}>{tg('say.add')}</Button> : null}
+        {story ? <Button onClick={() => add({ _k: newKey(), type: 'STEP', text: '', mediaId: '' })}>{tg('step.add')}</Button> : null}
       </div>
     </fieldset>
+  );
+}
+
+/** Chọn cảm xúc của robot cho một khối SAY (7 cảm xúc của api); chọn bằng chữ, không bằng hình. */
+export function MoodSelect({ value, onChange }: { value: Mood; onChange: (mood: Mood) => void }) {
+  const t = useTranslations('centerAdmin.studio.guide');
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium">{t('mood.label')}</label>
+      <select id={id} value={value} onChange={(event) => onChange(MOODS.find((mood) => mood === event.target.value) ?? 'HAPPY')} className={`${CONTROL} h-10 sm:max-w-xs`}>
+        {MOODS.map((mood) => (
+          <option key={mood} value={mood}>{t(`mood.${mood}`)}</option>
+        ))}
+      </select>
+    </div>
   );
 }

@@ -13,10 +13,21 @@ export type Block =
   | { type: 'IMAGE'; url: string | null; alt: string | null }
   | { type: 'AUDIO'; url: string | null }
   | { type: 'VIDEO'; url: string }
-  | { type: 'GRAPH'; expressions: string[]; xMin: number; xMax: number; yMin: number; yMax: number };
+  | { type: 'GRAPH'; expressions: string[]; xMin: number; xMax: number; yMin: number; yMax: number }
+  // Khối dẫn chuyện (Nhóm 13): SAY là lời robot (mở một cảnh mới), STEP là một bước "Thử tay". Chỉ có ở CONTENT; ngoài `StoryPlayer` hiện như chữ thường (BlockView). Giữ cùng các trường đọc to như TEXT.
+  | { type: 'SAY'; text: string; mood: Mood; speak?: boolean; lang?: string; audioUrl?: string; autoplay?: boolean }
+  | { type: 'STEP'; text: string; imageUrl?: string; speak?: boolean; lang?: string; audioUrl?: string };
+
+/** Cảm xúc của robot khi nói một câu SAY: chỉ đổi biểu cảm và nhãn đọc, không đổi nội dung. */
+export const MOODS = ['HAPPY', 'EXCITED', 'CURIOUS', 'THINKING', 'PROUD', 'SURPRISED', 'WAVE'] as const;
+export type Mood = (typeof MOODS)[number];
+
+/** Chặng của bài dẫn chuyện (trang CONTENT): Mở chuyện, Khám phá, Thử tay, Kết chuyện. */
+export const PHASES = ['OPEN', 'EXPLORE', 'TRY', 'CLOSE'] as const;
+export type Phase = (typeof PHASES)[number];
 
 export type Activity =
-  | { type: 'CONTENT'; blocks: Block[] }
+  | { type: 'CONTENT'; blocks: Block[]; phase?: Phase }
   | { type: 'FLASHCARD'; cards: { id: string; front: string; back: string; phonetic: string | null; example: string | null; imageUrl: string | null; audioUrl: string | null }[] }
   | { type: 'MCQ'; prompt: Block[]; multiple: boolean; options: { id: string; text: string }[] }
   | { type: 'FILL_BLANK'; text: string; blankCount: number }
@@ -26,11 +37,11 @@ export type Activity =
   | { type: 'DIALOGUE'; partnerName: string; turns: DialogueTurn[] }
   | { type: 'WRITING'; prompt: Block[]; maxWords: number | null }
   | { type: 'SPEAKING'; prompt: Block[]; sentences: { id: string; text: string; audioUrl: string | null }[] }
-  | { type: 'CODE_GRID'; prompt: Block[]; rows: string[]; allowedBlocks: BlockType[]; maxBlocks: number; starBlocks: number }
+  | { type: 'CODE_GRID'; prompt: Block[]; rows: string[]; allowedBlocks: BlockType[]; maxBlocks: number; starBlocks: number; guide?: Guide }
   | { type: 'PASSAGE'; blocks: Block[]; questions: PassageQuestion[] }
-  | { type: 'APP_BUILDER'; prompt: Block[]; template: Project; rubric: AppRubric; assets: AppAsset[] }
-  | { type: 'BLOCK_STAGE'; prompt: Block[]; hasStarter: boolean; rubric: StageRubric }
-  | { type: 'BLOCK_JR'; prompt: Block[]; hasStarter: boolean; rubric: JrRubric }
+  | { type: 'APP_BUILDER'; prompt: Block[]; template: Project; rubric: AppRubric; assets: AppAsset[]; guide?: Guide }
+  | { type: 'BLOCK_STAGE'; prompt: Block[]; hasStarter: boolean; rubric: StageRubric; guide?: Guide }
+  | { type: 'BLOCK_JR'; prompt: Block[]; hasStarter: boolean; rubric: JrRubric; guide?: Guide }
   | { type: 'CODE_TEXT'; prompt: Block[]; language: CodeLanguage; starterCode: string; timeLimitSeconds: number; tests: CodeTest[] };
 
 /** Tiêu chí chấm của Xưởng App (công khai với em) và ảnh, âm thanh của bài. */
@@ -120,7 +131,16 @@ function list<T>(value: unknown, item: (entry: unknown) => T | null): T[] | null
   return out;
 }
 
-function parseBlock(value: unknown): Block | null {
+/** Cảm xúc không biết (api mới thêm sau này) thì coi như vui, không làm hỏng cả bài. */
+export function parseMood(value: unknown): Mood {
+  return MOODS.find((mood) => mood === value) ?? 'HAPPY';
+}
+
+export function parsePhase(value: unknown): Phase | undefined {
+  return PHASES.find((phase) => phase === value);
+}
+
+export function parseBlock(value: unknown): Block | null {
   if (!isRecord(value)) return null;
   switch (value.type) {
     case 'TEXT': {
@@ -132,6 +152,26 @@ function parseBlock(value: unknown): Block | null {
       if (typeof value.lang === 'string') block.lang = value.lang;
       if (typeof value.audioUrl === 'string') block.audioUrl = value.audioUrl;
       if (value.autoplay === true) block.autoplay = true;
+      return block;
+    }
+    case 'SAY': {
+      const text = str(value.text);
+      if (text === null) return null;
+      const block: Block = { type: 'SAY', text, mood: parseMood(value.mood) };
+      if (value.speak === true) block.speak = true;
+      if (typeof value.lang === 'string') block.lang = value.lang;
+      if (typeof value.audioUrl === 'string') block.audioUrl = value.audioUrl;
+      if (value.autoplay === true) block.autoplay = true;
+      return block;
+    }
+    case 'STEP': {
+      const text = str(value.text);
+      if (text === null) return null;
+      const block: Block = { type: 'STEP', text };
+      if (typeof value.imageUrl === 'string') block.imageUrl = value.imageUrl;
+      if (value.speak === true) block.speak = true;
+      if (typeof value.lang === 'string') block.lang = value.lang;
+      if (typeof value.audioUrl === 'string') block.audioUrl = value.audioUrl;
       return block;
     }
     case 'IMAGE':
@@ -160,12 +200,67 @@ function idText(value: unknown): { id: string; text: string } | null {
   return id === null || text === null ? null : { id, text };
 }
 
+/** Một gợi ý tĩnh của Bí kíp (cờ đọc to như khối TEXT: `speak` hiện nút loa, `audioUrl` là audio dựng sẵn). */
+export type GuideHint = { text: string; speak?: boolean; lang?: string; audioUrl?: string };
+
+/**
+ * Bí kíp (Nhóm 13) của bài thực hành BLOCK_JR, BLOCK_STAGE, APP_BUILDER, CODE_GRID (`content.guide`, công khai với em): lời robot, tối đa 6 khối nên dùng (tên theo loại bài: opcode
+ * Jr, opcode Scratch, loại thành phần của Xưởng App, khối Robot), ví dụ động `demoUrl` (ảnh), tối đa 3 gợi ý tĩnh. Cờ đọc to của `say` nằm ngay trên đối tượng này.
+ */
+export type Guide = { say: string; blocks: string[]; demoUrl?: string; hints: GuideHint[]; speak?: boolean; lang?: string; audioUrl?: string; autoplay?: boolean };
+
+/** Bốn loại bài thực hành có thể có Bí kíp. */
+export const GUIDE_TYPES = ['BLOCK_JR', 'BLOCK_STAGE', 'APP_BUILDER', 'CODE_GRID'] as const;
+
+function optStr(value: unknown): string | undefined {
+  return typeof value === 'string' && value !== '' ? value : undefined;
+}
+
+/** Bí kíp sai hình dạng thì bỏ (bài vẫn chạy như không có Bí kíp), không làm hỏng cả bài. */
+export function parseGuide(value: unknown): Guide | undefined {
+  if (!isRecord(value) || typeof value.say !== 'string' || value.say.trim() === '' || !Array.isArray(value.blocks)) return undefined;
+  const hints: GuideHint[] = [];
+  if (Array.isArray(value.hints)) {
+    for (const entry of value.hints) {
+      if (isRecord(entry) && typeof entry.text === 'string' && entry.text.trim() !== '') {
+        hints.push({ text: entry.text, ...(entry.speak === true ? { speak: true } : {}), ...(optStr(entry.lang) ? { lang: optStr(entry.lang) } : {}), ...(optStr(entry.audioUrl) ? { audioUrl: optStr(entry.audioUrl) } : {}) });
+      }
+    }
+  }
+  return {
+    say: value.say,
+    blocks: value.blocks.filter((block): block is string => typeof block === 'string' && block !== ''),
+    hints,
+    ...(optStr(value.demoUrl) ? { demoUrl: optStr(value.demoUrl) } : {}),
+    ...(value.speak === true ? { speak: true } : {}),
+    ...(optStr(value.lang) ? { lang: optStr(value.lang) } : {}),
+    ...(optStr(value.audioUrl) ? { audioUrl: optStr(value.audioUrl) } : {}),
+    ...(value.autoplay === true ? { autoplay: true } : {}),
+  };
+}
+
+/** Bí kíp của bài (chỉ bốn loại thực hành có). */
+export function guideOf(activity: Activity): Guide | undefined {
+  return activity.type === 'BLOCK_JR' || activity.type === 'BLOCK_STAGE' || activity.type === 'APP_BUILDER' || activity.type === 'CODE_GRID' ? activity.guide : undefined;
+}
+
+/** Đọc `content` của bài; bốn loại thực hành thêm `guide` (Bí kíp) khi có. */
 export function parseActivity(type: string | undefined, content: unknown): Activity | null {
+  const parsed = parseActivityBody(type, content);
+  if (!parsed || !isRecord(content)) return parsed;
+  if (parsed.type !== 'BLOCK_JR' && parsed.type !== 'BLOCK_STAGE' && parsed.type !== 'APP_BUILDER' && parsed.type !== 'CODE_GRID') return parsed;
+  const guide = parseGuide(content.guide);
+  return guide ? { ...parsed, guide } : parsed;
+}
+
+function parseActivityBody(type: string | undefined, content: unknown): Activity | null {
   if (!isRecord(content)) return null;
   switch (type) {
     case 'CONTENT': {
       const blocks = list(content.blocks, parseBlock);
-      return blocks ? { type, blocks } : null;
+      if (!blocks) return null;
+      const phase = parsePhase(content.phase);
+      return phase ? { type, blocks, phase } : { type, blocks };
     }
     case 'FLASHCARD': {
       const cards = list(content.cards, (card) => {

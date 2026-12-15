@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useQuery } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { useState, type CSSProperties } from 'react';
@@ -12,6 +12,8 @@ import { StatChips } from '../hub/HubTopBar';
 import { ArrowLeftIcon, HomeIcon, PlayIcon, Slashes } from '../hub/icons';
 import { CARD, FOCUS } from '../hub/styles';
 import { CourseLanguageSwitch, CourseLanguageToggle } from '../CourseLanguage';
+import { CourseIntro } from '../intro/CourseIntro';
+import { introOf, introSeenKey, readIntroSeen, worldFrames, writeIntroSeen } from '../intro/frames';
 import { StudentError } from '../StudentError';
 import { useStudentMe } from '../useStudentMe';
 import { CoursePanel } from './CoursePanel';
@@ -22,7 +24,9 @@ import { TrailMap } from './trail/TrailMap';
 import { builtinTrail, useCustomWorld } from './rooms/customWorld';
 import { sceneOf } from './rooms/scenes';
 import { lessonHref, startLabel } from './LessonPreview';
-import { currentLesson, flattenLessons, type CourseState, type MapLesson } from './model';
+import { BookIcon } from '@/features/activities/story/icons';
+import { currentLesson, flattenLessons, isExam, lessonDone, type CourseState, type MapLesson } from './model';
+import { reviewPath } from '../review/model';
 
 /**
  * Bản đồ khoá học (Figma V1-03, V1-04 máy tính; V3-08 điện thoại), trả lời "Mình đang ở đâu trong khoá?". Vẽ bằng code kiểu
@@ -84,11 +88,34 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
   const shownModule = view?.module ?? current?.moduleIndex ?? 0;
   const shownTitle = course.modules?.[shownModule]?.title ?? '';
 
+  // Truyện mở đầu (Nhóm 13): CHỈ tự hiện khi khoá có truyện riêng (`course.intro`) và em chưa xem; khoá chưa có thì không chặn màn nào. Nút "Xem lại truyện" ở bảng Khoá học dùng truyện riêng, không có thì
+  // truyện chung của thế giới (i18n). Đã xem nhớ ở localStorage; chặn lưu trữ thì nhớ trong phiên (`seenInSession` ở `frames.ts`).
+  const tIntro = useTranslations('student.intro.world');
+  const locale = useLocale();
+  const me = useStudentMe();
+  const ownIntro = introOf(course);
+  // Chưa có mã em thì CHƯA quyết định hiện truyện (không dựng khoá 'guest' cố định); `introOpen` suy ra từ khoá hiện có, nên khi mã tới thì tự quyết.
+  const studentId = me.data?.student?.id ?? null;
+  const seenKey = ownIntro && studentId ? introSeenKey(studentId, courseId, ownIntro) : null;
+  const [replay, setReplay] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const introOpen = replay || (seenKey !== null && !dismissed && !readIntroSeen(seenKey));
+  const setIntroOpen = (open: boolean) => {
+    setReplay(open);
+    if (!open) setDismissed(true);
+  };
+  const introFrames = ownIntro ?? worldFrames(tIntro, world.slug, locale);
+  const closeIntro = () => {
+    if (seenKey) writeIntroSeen(seenKey);
+    setIntroOpen(false);
+  };
+
   return (
     <div
       className="relative isolate min-h-dvh bg-[var(--map-bg)]"
       style={{ '--map-bg': theme.bg, '--map-main': theme.main, '--map-edge': theme.edge, '--map-soft': theme.soft } as CSSProperties}
     >
+      {introOpen ? <CourseIntro frames={introFrames} onClose={closeIntro} /> : null}
       <MapTopBar course={course} world={world} moduleLabel={t('module', { n: shownModule + 1, title: shownTitle })} />
       {custom.pending ? (
         <p className="px-4 pt-28 text-center text-site-muted">…</p>
@@ -96,7 +123,7 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
         <>
           {/* Thế giới riêng kiểu đường mòn (Nhóm 13): ảnh lặp dọc, bài đặt theo chấm. Chỉ có bản đồ và thanh vào bài; Hành trang, Ba mẹ làm sau. */}
           <div className="lg:pt-24">
-            <TrailMap course={course} trail={trail} lessons={lessons} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} />
+            <TrailMap course={course} trail={trail} lessons={lessons} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} onReplayIntro={() => setIntroOpen(true)} />
           </div>
         </>
       ) : ownWorld && scene ? (
@@ -105,11 +132,11 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
           <div className="mx-auto w-full max-w-[1440px] px-4 pb-44 sm:px-7 lg:pt-24 lg:pr-[380px]">
             <RoomsPath scene={scene} lessons={lessons} world={world.slug} courseId={courseId} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} />
             <div className="lg:hidden">
-              <CoursePanel course={course} lessons={lessons} currentModule={current?.moduleIndex ?? -1} compact />
+              <CoursePanel course={course} lessons={lessons} currentModule={current?.moduleIndex ?? -1} onReplayIntro={() => setIntroOpen(true)} compact />
             </div>
           </div>
           <aside className="fixed right-6 bottom-6 z-20 hidden max-h-[calc(100dvh-8rem)] w-[340px] overflow-y-auto rounded-[calc(24px*var(--tenant-radius-scale,1))] lg:block">
-            <CoursePanel course={course} lessons={lessons} currentModule={current?.moduleIndex ?? -1} onPickModule={() => undefined} />
+            <CoursePanel course={course} lessons={lessons} currentModule={current?.moduleIndex ?? -1} onPickModule={() => undefined} onReplayIntro={() => setIntroOpen(true)} />
           </aside>
         </>
       ) : (
@@ -136,6 +163,7 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
                   setView({ module, page: 0 });
                   setStagePick(null);
                 }}
+                onReplayIntro={() => setIntroOpen(true)}
               />
             </aside>
           </div>
@@ -147,7 +175,7 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
             ) : (
               <LessonPath lessons={lessons} world={world} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} />
             )}
-            <CoursePanel course={course} lessons={lessons} currentModule={current?.moduleIndex ?? -1} compact />
+            <CoursePanel course={course} lessons={lessons} currentModule={current?.moduleIndex ?? -1} onReplayIntro={() => setIntroOpen(true)} compact />
           </div>
         </>
       )}
@@ -219,10 +247,14 @@ function MapTopBar({ course, world, moduleLabel }: { course: CourseState; world:
 /** Thẻ đáy trên điện thoại (V3-08): bài đang chọn, tiến độ bài, nút vào bài. */
 function MobileLessonBar({ courseId, item, world, current, always, trail }: { courseId: string; item: MapLesson; world: WorldInfo; current: boolean; always: boolean; trail?: boolean }) {
   const t = useTranslations('student.map');
+  const tr = useTranslations('student.review');
   const href = lessonHref(courseId, item);
+  // Bài đã xong (không phải đề thi) xem lại được từng bài tập: nút phụ cạnh "Ôn lại" (Nhóm 13, P6).
+  const canReview = !isExam(item.lesson) && lessonDone(item.lesson);
+  const mainLink = `inline-flex h-12 touch-manipulation items-center justify-center gap-1.5 rounded-2xl bg-site-orange px-3.5 font-display text-[15px] font-bold text-site-night shadow-[0_4px_0_var(--site-orange-edge)] active:translate-y-0.5 active:shadow-[0_2px_0_var(--site-orange-edge)] ${FOCUS}`;
   return (
     <div className={`fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] ${trail ? '' : always ? 'lg:pr-[380px]' : 'lg:hidden'}`}>
-      <section aria-label={t('selectedLesson')} className={`mx-auto flex max-w-xl items-center gap-3 px-3 py-3 ${CARD}`}>
+      <section aria-label={t('selectedLesson')} className={`mx-auto flex max-w-xl flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3 ${CARD}`}>
         <img src={planetImage(world)} alt="" width={56} height={56} className="hidden size-14 shrink-0 min-[400px]:block" />
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-[13px] font-semibold text-site-orange-edge">
@@ -231,13 +263,26 @@ function MobileLessonBar({ courseId, item, world, current, always, trail }: { co
           </p>
           <p className="line-clamp-2 font-display text-base leading-snug font-bold text-site-ink">{item.lesson.title}</p>
         </div>
-        <Link
-          href={href}
-          className={`inline-flex h-12 shrink-0 touch-manipulation items-center gap-1.5 rounded-2xl bg-site-orange px-3.5 font-display text-[15px] font-bold text-site-night shadow-[0_4px_0_var(--site-orange-edge)] active:translate-y-0.5 active:shadow-[0_2px_0_var(--site-orange-edge)] ${FOCUS}`}
-          >
-          {startLabel(item, t)}
-          <PlayIcon size={14} />
-        </Link>
+        {canReview ? (
+          <div className="flex w-full gap-2">
+            <Link
+              href={reviewPath(courseId, item.lesson.id ?? '')}
+              className={`inline-flex h-12 flex-1 touch-manipulation items-center justify-center gap-1.5 rounded-2xl border-2 border-site-lift bg-white px-3 font-display text-[15px] font-bold text-site-ink shadow-[0_3px_0_var(--site-lift)] ${FOCUS}`}
+            >
+              <BookIcon size={18} />
+              {tr('open')}
+            </Link>
+            <Link href={href} className={`${mainLink} flex-1`}>
+              {startLabel(item, t)}
+              <PlayIcon size={14} />
+            </Link>
+          </div>
+        ) : (
+          <Link href={href} className={`${mainLink} shrink-0`}>
+            {startLabel(item, t)}
+            <PlayIcon size={14} />
+          </Link>
+        )}
       </section>
     </div>
   );

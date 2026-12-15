@@ -19,6 +19,9 @@ export type TextsView = {
   modules: NodeText[];
   lessons: NodeText[];
   activities: ActivityStatus[];
+  /** Lời các khung mở đầu của bản gốc và bản dịch cùng thứ tự khung (Nhóm 13; vắng hay null khi khoá không có lời mở đầu hay chưa dịch). */
+  baseIntro?: string[] | null;
+  intro?: string[] | null;
 };
 export type ActivityText = { id: string; type: string; title: string; content: unknown; status: ActivityStatus['status']; baseTitle: string };
 
@@ -32,7 +35,7 @@ export function useTexts(courseId: string, lang: string) {
 export function usePutTitles(courseId: string, lang: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: { title: string; description: string; modules: { id: string; title: string }[]; lessons: { id: string; title: string }[] }) =>
+    mutationFn: (body: { title: string; description: string; modules: { id: string; title: string }[]; lessons: { id: string; title: string }[]; intro?: string[] }) =>
       api.put<TextsView>(`/api/admin/courses/${courseId}/texts/${lang}`, body),
     onSuccess: (view) => {
       queryClient.setQueryData(textsKey(courseId, lang), view);

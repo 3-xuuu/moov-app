@@ -8,6 +8,7 @@ import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { BlocksEditor, Checkbox, ExplanationField, TextArea, TextInput } from '../editor/fields';
+import { GuideEditor } from '../editor/GuideEditor';
 import type { EditorProps } from '../editor/model';
 import { STAGE_BLOCK_OPCODES, STAGE_EVENT_OPCODES } from './opcodes';
 
@@ -114,6 +115,7 @@ export function StageEditor({ content, onChange }: EditorProps<'BLOCK_STAGE'>) {
         </div>
       </section>
 
+      <GuideEditor kind="BLOCK_STAGE" guide={content.guide} onChange={(guide) => onChange({ ...content, guide })} />
       <ExplanationField value={content.explanation} onChange={(explanation) => onChange({ ...content, explanation })} />
     </div>
   );

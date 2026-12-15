@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import { useId } from 'react';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
+import { BookIcon } from '@/features/activities/story/icons';
 import { CheckIcon } from '../hub/icons';
 import { CARD, FOCUS } from '../hub/styles';
 import { CapstoneCard } from './CapstoneCard';
@@ -18,6 +19,7 @@ export function CoursePanel({
   currentModule,
   compact = false,
   onPickModule,
+  onReplayIntro,
 }: {
   course: CourseState;
   lessons: MapLesson[];
@@ -25,6 +27,8 @@ export function CoursePanel({
   compact?: boolean;
   /** Bản đồ máy tính: bấm chặng là đổi chặng đang xem (thay cho cuộn tới nhãn chặng). */
   onPickModule?: (index: number) => void;
+  /** Nút "Xem lại truyện" (truyện mở đầu của khoá, hay của thế giới nếu khoá chưa có): không đưa thì không hiện. */
+  onReplayIntro?: () => void;
 }) {
   const t = useTranslations('student.map');
   const format = useFormatter();
@@ -92,6 +96,16 @@ export function CoursePanel({
           );
         })}
       </ul>
+      {onReplayIntro ? (
+        <button
+          type="button"
+          onClick={onReplayIntro}
+          className={`mt-4 inline-flex min-h-12 w-full touch-manipulation items-center justify-center gap-2 rounded-xl border-2 border-site-lift bg-white px-4 font-display text-[15px] font-bold text-site-ink ${FOCUS}`}
+        >
+          <BookIcon size={18} />
+          {t('replayStory')}
+        </button>
+      ) : null}
       {course.courseId ? <CapstoneCard courseId={course.courseId} /> : null}
       {course.accessEnd ? (
         <p className="num mt-4 text-sm text-site-muted">{t('until', { date: format.dateTime(new Date(course.accessEnd), { day: '2-digit', month: '2-digit', year: 'numeric' }) })}</p>

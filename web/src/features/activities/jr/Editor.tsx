@@ -8,6 +8,7 @@ import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { BlocksEditor, Checkbox, ExplanationField, TextInput } from '../editor/fields';
+import { GuideEditor } from '../editor/GuideEditor';
 import type { EditorProps } from '../editor/model';
 import { JrFrame, type JrPhase } from './JrFrame';
 import { JrLicense } from './JrLicense';
@@ -263,6 +264,7 @@ export function JrEditor({ content, onChange }: EditorProps<'BLOCK_JR'>) {
         </fieldset>
       </section>
 
+      <GuideEditor kind="BLOCK_JR" guide={content.guide} onChange={(guide) => onChange({ ...content, guide })} />
       <ExplanationField value={content.explanation} onChange={(explanation) => onChange({ ...content, explanation })} />
     </div>
   );

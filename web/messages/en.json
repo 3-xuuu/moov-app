@@ -428,6 +428,33 @@
     }
   },
   "student": {
+    "guide": {
+      "title": "Cheat sheet",
+      "start": "Start building",
+      "blocks": "Blocks you need",
+      "demo": "See it work",
+      "demoAlt": "Example for this task",
+      "demoLabel": "Blocks snapping together in order",
+      "hintButton": "Hint",
+      "hintButtonCount": "Hint ({n}/{total})",
+      "sheetTitle": "Hints for this task",
+      "close": "Close hints",
+      "rung": {
+        "guide": "Cheat sheet",
+        "hints": "Small hint",
+        "ai": "Ask Moov AI"
+      },
+      "more": {
+        "guide": "See the cheat sheet",
+        "hints": "I need another hint",
+        "ai": "Anything else?"
+      },
+      "allShown": "You have seen every hint. You can do it!",
+      "ai": {
+        "before": "Try submitting first. If it is not right yet, Moov AI will give another hint right under the result (it costs Diamonds).",
+        "after": "Moov AI's hint is under the result. Scroll down to see it."
+      }
+    },
     "title": "Activate a course",
     "login": {
       "title": "Sign in",
@@ -513,6 +540,14 @@
       "signIn": "Sign in to start",
       "step": "Activity {n}/{total}",
       "lessonProgress": "Lesson progress",
+      "stagesLabel": "Lesson stages",
+      "stages": {
+        "OPEN": "Story start",
+        "EXPLORE": "Explore",
+        "TRY": "Try it",
+        "TASK": "Mission",
+        "CLOSE": "Story end"
+      },
       "submit": "Check answer",
       "done": "Done, continue",
       "next": "Continue",
@@ -630,7 +665,9 @@
         "streak": "Learning streak",
         "days": "{count, plural, one {# day} other {# days}}",
         "toMap": "Back to map",
-        "next": "Next lesson"
+        "next": "Next lesson",
+        "robot": "You did it! I am so proud of you.",
+        "review": "Review lesson"
       },
       "waitingNetwork": "Waiting for connection…",
       "dialogue": {
@@ -1272,6 +1309,109 @@
       "ice": "Ice Kingdom",
       "castle": "Fairy-tale Castle"
     },
+    "review": {
+      "kicker": "Review your work",
+      "open": "Review lesson",
+      "list": "Activities in this lesson",
+      "counts": "Result summary",
+      "status": {
+        "right": "Correct",
+        "partial": "Partly correct",
+        "wrong": "Wrong",
+        "seen": "Viewed",
+        "todo": "Not done"
+      },
+      "pending": "Waiting to send",
+      "pendingAgain": "Your latest try is waiting to be sent when you are online. Below is the result of the previous try.",
+      "pendingFirst": "Your try is waiting to be sent when you are online. Once sent, the result will show here.",
+      "stars": "{count} of 3 stars",
+      "noStars": "No stars yet",
+      "close": "Close",
+      "yourAnswer": "Your answer",
+      "explanation": "Explanation",
+      "notAttempted": "You have not done this activity yet.",
+      "noAnswer": "This one is just for reading or watching, so there is no answer to review.",
+      "retry": "Try again",
+      "doIt": "Do this activity",
+      "summary": "Result summary",
+      "percent": "{percent}%",
+      "percentLong": "You got {percent}% right",
+      "checksDone": "{ok}/{total} requirements met",
+      "testsDone": "{ok}/{total} tests passed",
+      "test": "Test {n}",
+      "hiddenTest": "Hidden test {n}",
+      "gridReached": "Robot reached the goal",
+      "gridNotReached": "Robot did not reach the goal",
+      "gridCoins": "Collected {coins}/{total} coins",
+      "gridBlocks": "{blocks} blocks",
+      "unavailable": "Exams cannot be reviewed here.",
+      "empty": "This lesson has no activities yet."
+    },
+    "story": {
+      "scene": "Story scene",
+      "progress": "Scene {n} of {total}",
+      "next": "Next",
+      "back": "Back",
+      "done": "Done",
+      "stepDone": "I did it",
+      "step": "Step {n} of {total}",
+      "mood": {
+        "HAPPY": "The robot says happily",
+        "EXCITED": "The robot says excitedly",
+        "CURIOUS": "The robot says curiously",
+        "THINKING": "The robot thinks, then says",
+        "PROUD": "The robot says proudly",
+        "SURPRISED": "The robot says in surprise",
+        "WAVE": "The robot waves hello and says"
+      }
+    },
+    "intro": {
+      "label": "Course opening story",
+      "skip": "Skip",
+      "start": "Let us start",
+      "world": {
+        "sky": {
+          "1": "Hi there! I am your guide robot. Today we fly up to the Cloud Garden.",
+          "2": "Up there are soft clouds and lots of fun lessons waiting for you.",
+          "3": "Each lesson you finish takes us higher. Ready?"
+        },
+        "jungle": {
+          "1": "Hi there! I am your guide robot. Let us enter the Adventure Jungle.",
+          "2": "The jungle has many little paths. Each lesson is a footprint to find.",
+          "3": "Take it one step at a time and I will walk with you. Let us explore!"
+        },
+        "ocean": {
+          "1": "Hi there! I am your guide robot. Let us dive into the Blue Ocean.",
+          "2": "Down below are coral, little fish and secrets waiting for you.",
+          "3": "After each lesson we dive a little deeper. Are you ready?"
+        },
+        "pyramid": {
+          "1": "Hi there! I am your guide robot. Let us visit the Number Pyramid.",
+          "2": "Inside are many secret rooms. Each lesson opens one of them.",
+          "3": "Learn one lesson at a time and I will lead you to the top. Let us go!"
+        },
+        "space": {
+          "1": "Hi there! I am your guide robot. Let us fly to the Space Station.",
+          "2": "Out there are stars, planets and strange things waiting for you.",
+          "3": "Each lesson is one leg of the flight. Buckle up, here we go!"
+        },
+        "robot": {
+          "1": "Hi there! I am your guide robot. Let us enter Robot City.",
+          "2": "Every robot here needs your help. Each lesson is a fun job to do.",
+          "3": "Finish each job and the city lights up. Let us begin!"
+        },
+        "ice": {
+          "1": "Hi there! I am your guide robot. Let us visit the Ice Kingdom.",
+          "2": "It is sparkly and quiet here. Each lesson melts one layer of ice.",
+          "3": "Take it slow, one step at a time, and I will be right beside you. Let us go!"
+        },
+        "castle": {
+          "1": "Hi there! I am your guide robot. Let us enter the Fairy-Tale Castle.",
+          "2": "The castle has many magical rooms. Each lesson opens one room.",
+          "3": "Finish a lesson and we go deeper inside. Are you ready?"
+        }
+      }
+    },
     "hub": {
       "title": "{center} home",
       "nav": "Navigation",
@@ -1399,6 +1539,7 @@
       "trailLockedHint": "Finish lesson {n} to unlock",
       "trailChapter": "Stage {n}",
       "trailBackpack": "My course",
+      "replayStory": "Watch the story again",
       "trailClose": "Close",
       "lessonNumber": "Lesson {n}",
       "lessonTag": "Lesson {n} · {title}",
@@ -3905,6 +4046,93 @@
       "otherTypesHide": "Hide other types"
     },
     "studio": {
+      "guide": {
+        "count": "{n}/{max} characters",
+        "title": "Cheat sheet (learners read it before the task)",
+        "intro": "Learners read the cheat sheet before they open the hands-on task. Leave this whole section empty if the task does not need one.",
+        "warning": "Hints must not contain the answer or the solution. The cheat sheet is public to learners and the system cannot check this part: please check it yourself before saving.",
+        "sayLabel": "Robot's words",
+        "sayHint": "One short idea a child can hear in one breath.",
+        "blocks": "Blocks to use ({n}/{max})",
+        "blocksHint": "Pick the blocks learners should use in this task, up to 6.",
+        "demo": "Example image (optional)",
+        "demoHint": "Pick an image or animation from the library. If you pick none, the app snaps the blocks above together as the example.",
+        "hints": "Step-by-step hints ({n}/{max})",
+        "hintsHint": "Hints appear gradually when the learner taps Hint: gentle first, clearer later. The first two share one step, the third comes in the next.",
+        "hint": "Hint {n}",
+        "hintText": "Hint {n} text",
+        "addHint": "Add a hint",
+        "say": {
+          "title": "Robot line",
+          "label": "Robot's words",
+          "hint": "Starts a new scene. Up to 160 characters.",
+          "add": "Add robot line"
+        },
+        "step": {
+          "title": "Try-it step",
+          "label": "What the learner does in this step",
+          "hint": "One step per screen. Up to 300 characters.",
+          "image": "Illustration (optional)",
+          "add": "Add try-it step"
+        },
+        "mood": {
+          "label": "Robot's mood",
+          "HAPPY": "Happy",
+          "EXCITED": "Excited",
+          "CURIOUS": "Curious",
+          "THINKING": "Thinking",
+          "PROUD": "Proud",
+          "SURPRISED": "Surprised",
+          "WAVE": "Waving hello"
+        },
+        "phase": {
+          "label": "Stage of this page",
+          "none": "Plain page (no stage)",
+          "hint": "Pick one when the page is part of a story lesson: Open, Explore, Try or Close.",
+          "OPEN": "Open the story",
+          "EXPLORE": "Explore",
+          "TRY": "Try it",
+          "CLOSE": "Close the story"
+        },
+        "journey": {
+          "title": "The learner's journey",
+          "hint": "Age range, duration and the opening story show on the course card and on the first screen of the course in the learner's app.",
+          "ageMin": "Minimum age",
+          "ageMax": "Maximum age",
+          "ageRange": "From {min} to {max} years old. Fill in both boxes.",
+          "clearAge": "Clear age range",
+          "weeks": "Number of weeks",
+          "weeksRange": "From 1 to {max} weeks.",
+          "clearWeeks": "Clear weeks",
+          "saveBlocked": "Something in The learner's journey is not valid yet. Fix it and save again.",
+          "problem": {
+            "ageBoth": "Fill in both the minimum and the maximum age, or clear both.",
+            "ageRange": "Age must be a number from 3 to 18.",
+            "ageOrder": "The minimum age cannot be above the maximum age.",
+            "weeks": "Weeks must be from 1 to 104.",
+            "introCount": "The opening story has at most 4 frames.",
+            "introSayEmpty": "The words of frame {n} are empty.",
+            "introSayLong": "The words of frame {n} are over 160 characters."
+          }
+        },
+        "intro": {
+          "title": "Opening story ({n}/{max} frames)",
+          "hint": "3 to 4 frames work best, one idea each. A learner sees it once, the first time they open the course.",
+          "frame": "Frame {n}",
+          "say": "Robot's words in frame {n}",
+          "image": "Frame image (optional)",
+          "add": "Add a frame"
+        },
+        "translation": {
+          "intro": "Opening story",
+          "hint": "Translate every frame, or leave them all empty if not translated yet (the app plays the original). Images and moods stay as in the original.",
+          "frame": "Frame {n}",
+          "problem": {
+            "introPartial": "Translate every frame of the opening story, or leave them all empty.",
+            "introLong": "The words of frame {n} are over 160 characters."
+          }
+        }
+      },
       "readAloud": {
         "off": "AI read-aloud is off: the learner's device reads the text instead.",
         "running": "Building the read-aloud voice for young learners: {voiced}/{texts} passages. Learners can already study; the device reads what is not ready yet.",
@@ -4123,6 +4351,21 @@
       "BLOCK_JR": "Little Stage"
     },
     "activityEditor": {
+      "guideProblem": {
+        "guideSayEmpty": "The robot line of the cheat sheet is empty.",
+        "guideSayLong": "The robot line of the cheat sheet is over 160 characters.",
+        "guideBlocksMax": "The cheat sheet can list at most 6 blocks.",
+        "guideBlocksDuplicate": "The cheat sheet lists the same block twice.",
+        "guideHintsMax": "The cheat sheet has at most 3 hints.",
+        "guideHintEmpty": "A hint of the cheat sheet is empty.",
+        "guideHintLong": "A hint of the cheat sheet is over 160 characters.",
+        "storySayEmpty": "The robot line in block {n} is empty.",
+        "storySayLong": "The robot line in block {n} is over 160 characters.",
+        "storyStepEmpty": "The try-it step in block {n} is empty.",
+        "storyStepLong": "The try-it step in block {n} is over 300 characters.",
+        "storyStepFirst": "The try-it step in block {n} comes before the first robot line. Put a robot line first.",
+        "storyOnlyContent": "Robot lines and try-it steps are only for theory pages."
+      },
       "problem": {
         "blockText": "A text block is empty.",
         "mcqOptionEmpty": "Answer {n} is empty.",

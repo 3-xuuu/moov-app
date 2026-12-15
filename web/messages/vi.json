@@ -428,6 +428,33 @@
     }
   },
   "student": {
+    "guide": {
+      "title": "Bí kíp",
+      "start": "Bắt đầu làm",
+      "blocks": "Khối cần dùng",
+      "demo": "Xem thử",
+      "demoAlt": "Ví dụ minh hoạ cho bài này",
+      "demoLabel": "Các khối ghép lần lượt theo thứ tự",
+      "hintButton": "Gợi ý",
+      "hintButtonCount": "Gợi ý ({n}/{total})",
+      "sheetTitle": "Gợi ý cho bài này",
+      "close": "Đóng gợi ý",
+      "rung": {
+        "guide": "Bí kíp",
+        "hints": "Gợi ý nhỏ",
+        "ai": "Hỏi Moov AI"
+      },
+      "more": {
+        "guide": "Xem Bí kíp",
+        "hints": "Cần thêm gợi ý",
+        "ai": "Còn cách nào nữa?"
+      },
+      "allShown": "Đã xem hết các gợi ý rồi. Cố lên nhé!",
+      "ai": {
+        "before": "Nộp bài thử trước nhé. Nếu chưa đúng, Moov AI sẽ gợi ý thêm ngay dưới phần kết quả (tốn Kim cương).",
+        "after": "Gợi ý của Moov AI đang ở dưới phần kết quả. Kéo xuống để xem nhé."
+      }
+    },
     "title": "Kích hoạt khoá học",
     "login": {
       "title": "Đăng nhập",
@@ -513,6 +540,14 @@
       "signIn": "Đăng nhập để làm bài",
       "step": "Bài tập {n}/{total}",
       "lessonProgress": "Tiến độ bài học",
+      "stagesLabel": "Các chặng của bài học",
+      "stages": {
+        "OPEN": "Mở chuyện",
+        "EXPLORE": "Khám phá",
+        "TRY": "Thử tay",
+        "TASK": "Nhiệm vụ",
+        "CLOSE": "Kết chuyện"
+      },
       "submit": "Kiểm tra đáp án",
       "done": "Đã xong, tiếp tục",
       "next": "Tiếp tục",
@@ -630,7 +665,9 @@
         "streak": "Chuỗi ngày học",
         "days": "{count} ngày",
         "toMap": "Về bản đồ",
-        "next": "Bài tiếp theo"
+        "next": "Bài tiếp theo",
+        "robot": "Cậu làm được rồi! Tớ tự hào về cậu lắm.",
+        "review": "Xem lại bài"
       },
       "waitingNetwork": "Đang chờ mạng…",
       "dialogue": {
@@ -1272,6 +1309,109 @@
       "ice": "Vương Quốc Băng",
       "castle": "Lâu Đài Cổ Tích"
     },
+    "review": {
+      "kicker": "Xem lại bài làm",
+      "open": "Xem lại bài",
+      "list": "Các bài tập của bài học",
+      "counts": "Tóm tắt kết quả",
+      "status": {
+        "right": "Đúng",
+        "partial": "Đúng một phần",
+        "wrong": "Sai",
+        "seen": "Đã xem",
+        "todo": "Chưa làm"
+      },
+      "pending": "Đang chờ gửi",
+      "pendingAgain": "Lần làm mới nhất của em đang chờ gửi khi có mạng. Dưới đây là kết quả của lần gửi trước.",
+      "pendingFirst": "Lần làm của em đang chờ gửi khi có mạng. Gửi xong, kết quả sẽ có ở đây.",
+      "stars": "{count} trên 3 sao",
+      "noStars": "Chưa có sao",
+      "close": "Đóng",
+      "yourAnswer": "Câu trả lời của em",
+      "explanation": "Giải thích",
+      "notAttempted": "Em chưa làm bài tập này.",
+      "noAnswer": "Bài này chỉ để đọc hoặc xem, không có câu trả lời để xem lại.",
+      "retry": "Làm lại",
+      "doIt": "Làm bài này",
+      "summary": "Tóm tắt kết quả",
+      "percent": "{percent}%",
+      "percentLong": "Em làm đúng {percent}%",
+      "checksDone": "Đạt {ok}/{total} điều kiện",
+      "testsDone": "Qua {ok}/{total} bài thử",
+      "test": "Bài thử {n}",
+      "hiddenTest": "Bài thử ẩn {n}",
+      "gridReached": "Robot về tới đích",
+      "gridNotReached": "Robot chưa tới đích",
+      "gridCoins": "Nhặt {coins}/{total} xu",
+      "gridBlocks": "{blocks} khối",
+      "unavailable": "Đề thi không xem lại được ở đây.",
+      "empty": "Bài học này chưa có bài tập."
+    },
+    "story": {
+      "scene": "Cảnh truyện",
+      "progress": "Cảnh {n}/{total}",
+      "next": "Tiếp",
+      "back": "Quay lại",
+      "done": "Xong",
+      "stepDone": "Tớ làm xong rồi",
+      "step": "Bước {n}/{total}",
+      "mood": {
+        "HAPPY": "Robot đang vui vẻ nói",
+        "EXCITED": "Robot đang háo hức nói",
+        "CURIOUS": "Robot đang tò mò nói",
+        "THINKING": "Robot đang suy nghĩ rồi nói",
+        "PROUD": "Robot đang tự hào nói",
+        "SURPRISED": "Robot đang ngạc nhiên nói",
+        "WAVE": "Robot vẫy tay chào và nói"
+      }
+    },
+    "intro": {
+      "label": "Truyện mở đầu của khoá học",
+      "skip": "Bỏ qua",
+      "start": "Bắt đầu học",
+      "world": {
+        "sky": {
+          "1": "Chào cậu! Tớ là robot dẫn đường. Hôm nay mình bay lên Vườn Trên Mây nhé.",
+          "2": "Trên đó có những đám mây mềm và nhiều bài học vui đang chờ cậu.",
+          "3": "Cậu học xong từng bài, chúng mình sẽ bay cao hơn. Sẵn sàng chưa nào?"
+        },
+        "jungle": {
+          "1": "Chào cậu! Tớ là robot dẫn đường. Mình cùng vào Rừng Phiêu Lưu nhé.",
+          "2": "Trong rừng có nhiều con đường nhỏ. Mỗi bài học là một dấu chân cần tìm.",
+          "3": "Cậu cứ đi từng bước, tớ đi cùng cậu. Mình khám phá thôi!"
+        },
+        "ocean": {
+          "1": "Chào cậu! Tớ là robot dẫn đường. Mình lặn xuống Đại Dương Xanh nhé.",
+          "2": "Dưới nước có san hô, cá nhỏ và những bí mật đang chờ cậu.",
+          "3": "Học xong mỗi bài, mình lặn sâu thêm một chút. Cậu sẵn sàng chưa?"
+        },
+        "pyramid": {
+          "1": "Chào cậu! Tớ là robot dẫn đường. Mình đến Kim Tự Tháp Số nhé.",
+          "2": "Trong kim tự tháp có nhiều căn phòng bí mật. Mỗi bài học mở một căn.",
+          "3": "Cậu cứ học từng bài, tớ sẽ dẫn cậu lên tới đỉnh. Đi thôi!"
+        },
+        "space": {
+          "1": "Chào cậu! Tớ là robot dẫn đường. Mình bay tới Trạm Vũ Trụ nhé.",
+          "2": "Ngoài kia có sao, hành tinh và nhiều điều lạ đang chờ cậu.",
+          "3": "Mỗi bài học là một chặng bay. Cậu cài dây an toàn nhé, mình xuất phát!"
+        },
+        "robot": {
+          "1": "Chào cậu! Tớ là robot dẫn đường. Mình vào Thành Phố Robot nhé.",
+          "2": "Ở đây robot nào cũng cần cậu giúp. Mỗi bài học là một việc thú vị.",
+          "3": "Cậu làm xong từng việc, thành phố sẽ sáng đèn. Bắt đầu thôi!"
+        },
+        "ice": {
+          "1": "Chào cậu! Tớ là robot dẫn đường. Mình đến Vương Quốc Băng nhé.",
+          "2": "Nơi này lấp lánh và yên tĩnh. Mỗi bài học làm tan một lớp băng.",
+          "3": "Cậu cứ đi từng bước chậm rãi, tớ đi cùng cậu. Mình đi nào!"
+        },
+        "castle": {
+          "1": "Chào cậu! Tớ là robot dẫn đường. Mình vào Lâu Đài Cổ Tích nhé.",
+          "2": "Trong lâu đài có nhiều căn phòng kỳ diệu. Mỗi bài học mở ra một phòng.",
+          "3": "Cậu học xong từng bài, mình đi sâu thêm. Cậu sẵn sàng chưa?"
+        }
+      }
+    },
     "hub": {
       "title": "Trang chủ {center}",
       "nav": "Điều hướng",
@@ -1399,6 +1539,7 @@
       "trailLockedHint": "Xong bài {n} là mở nhé",
       "trailChapter": "Chặng {n}",
       "trailBackpack": "Khoá học",
+      "replayStory": "Xem lại truyện",
       "trailClose": "Đóng",
       "lessonNumber": "Bài {n}",
       "lessonTag": "Bài {n} · {title}",
@@ -3905,6 +4046,93 @@
       "otherTypesHide": "Ẩn dạng khác"
     },
     "studio": {
+      "guide": {
+        "count": "{n}/{max} ký tự",
+        "title": "Bí kíp (bé xem trước khi làm bài)",
+        "intro": "Bé đọc Bí kíp trước khi vào bài thực hành. Để trống cả phần này nếu bài không cần.",
+        "warning": "Gợi ý không được chứa đáp án hay lời giải. Bí kíp hiện công khai với bé và máy không kiểm được chỗ này: thầy cô tự kiểm trước khi lưu.",
+        "sayLabel": "Lời của robot",
+        "sayHint": "Một ý ngắn, bé nghe hết trong một hơi.",
+        "blocks": "Khối cần dùng ({n}/{max})",
+        "blocksHint": "Chọn các khối bé nên dùng ở bài này, tối đa 6.",
+        "demo": "Ảnh ví dụ (tuỳ chọn)",
+        "demoHint": "Chọn ảnh hay ảnh động từ thư viện. Không chọn thì app tự ghép các khối ở trên cho bé xem.",
+        "hints": "Gợi ý từng bậc ({n}/{max})",
+        "hintsHint": "Gợi ý hiện dần khi bé bấm nút Gợi ý: nhẹ trước, rõ dần. Hai gợi ý đầu hiện cùng bậc, gợi ý thứ ba hiện ở bậc sau.",
+        "hint": "Gợi ý {n}",
+        "hintText": "Lời gợi ý {n}",
+        "addHint": "Thêm gợi ý",
+        "say": {
+          "title": "Lời robot",
+          "label": "Lời của robot",
+          "hint": "Mở một cảnh mới. Tối đa 160 ký tự.",
+          "add": "Thêm lời robot"
+        },
+        "step": {
+          "title": "Bước thử tay",
+          "label": "Việc bé làm ở bước này",
+          "hint": "Một bước một màn. Tối đa 300 ký tự.",
+          "image": "Ảnh minh hoạ (tuỳ chọn)",
+          "add": "Thêm bước thử tay"
+        },
+        "mood": {
+          "label": "Cảm xúc của robot",
+          "HAPPY": "Vui vẻ",
+          "EXCITED": "Háo hức",
+          "CURIOUS": "Tò mò",
+          "THINKING": "Đang nghĩ",
+          "PROUD": "Tự hào",
+          "SURPRISED": "Ngạc nhiên",
+          "WAVE": "Vẫy tay chào"
+        },
+        "phase": {
+          "label": "Chặng của trang này",
+          "none": "Trang thường (không chặng)",
+          "hint": "Chọn khi trang là một phần của bài dẫn chuyện: Mở chuyện, Khám phá, Thử tay hay Kết chuyện.",
+          "OPEN": "Mở chuyện",
+          "EXPLORE": "Khám phá",
+          "TRY": "Thử tay",
+          "CLOSE": "Kết chuyện"
+        },
+        "journey": {
+          "title": "Hành trình của bé",
+          "hint": "Độ tuổi, thời lượng và lời mở đầu hiện ở thẻ khoá và ở màn đầu của khoá trong app của bé.",
+          "ageMin": "Tuổi tối thiểu",
+          "ageMax": "Tuổi tối đa",
+          "ageRange": "Từ {min} đến {max} tuổi. Nhập đủ cả hai ô.",
+          "clearAge": "Xoá độ tuổi",
+          "weeks": "Số tuần học",
+          "weeksRange": "Từ 1 đến {max} tuần.",
+          "clearWeeks": "Xoá số tuần",
+          "saveBlocked": "Còn chỗ chưa hợp lệ ở phần Hành trình của bé. Sửa rồi lưu lại.",
+          "problem": {
+            "ageBoth": "Nhập đủ tuổi tối thiểu và tuổi tối đa, hoặc xoá cả hai.",
+            "ageRange": "Tuổi phải là số từ 3 đến 18.",
+            "ageOrder": "Tuổi tối thiểu không được lớn hơn tuổi tối đa.",
+            "weeks": "Số tuần phải từ 1 đến 104.",
+            "introCount": "Lời mở đầu có tối đa 4 khung.",
+            "introSayEmpty": "Lời của khung {n} còn trống.",
+            "introSayLong": "Lời của khung {n} dài quá 160 ký tự."
+          }
+        },
+        "intro": {
+          "title": "Lời mở đầu của khoá ({n}/{max} khung)",
+          "hint": "Nên có 3 đến 4 khung, mỗi khung một ý. Bé xem một lần khi vào khoá lần đầu.",
+          "frame": "Khung {n}",
+          "say": "Lời của robot ở khung {n}",
+          "image": "Ảnh của khung (tuỳ chọn)",
+          "add": "Thêm khung"
+        },
+        "translation": {
+          "intro": "Lời mở đầu của khoá",
+          "hint": "Dịch đủ mọi khung, hoặc để trống hết nếu chưa dịch (app phát lời gốc). Ảnh và cảm xúc giữ như bản gốc.",
+          "frame": "Khung {n}",
+          "problem": {
+            "introPartial": "Hãy dịch đủ mọi khung của lời mở đầu, hoặc để trống hết.",
+            "introLong": "Lời của khung {n} dài quá 160 ký tự."
+          }
+        }
+      },
       "readAloud": {
         "off": "Giọng đọc AI đang tắt: máy của em sẽ đọc thay.",
         "running": "Đang dựng giọng đọc cho em nhỏ: {voiced}/{texts} đoạn. Em vẫn học được, máy đọc thay chỗ chưa xong.",
@@ -4123,6 +4351,21 @@
       "BLOCK_JR": "Sân khấu Bé"
     },
     "activityEditor": {
+      "guideProblem": {
+        "guideSayEmpty": "Lời robot của Bí kíp còn trống.",
+        "guideSayLong": "Lời robot của Bí kíp dài quá 160 ký tự.",
+        "guideBlocksMax": "Bí kíp chọn tối đa 6 khối.",
+        "guideBlocksDuplicate": "Bí kíp có khối bị chọn hai lần.",
+        "guideHintsMax": "Bí kíp có tối đa 3 gợi ý.",
+        "guideHintEmpty": "Một gợi ý của Bí kíp đang để trống.",
+        "guideHintLong": "Một gợi ý của Bí kíp dài quá 160 ký tự.",
+        "storySayEmpty": "Lời robot ở khối {n} còn trống.",
+        "storySayLong": "Lời robot ở khối {n} dài quá 160 ký tự.",
+        "storyStepEmpty": "Bước thử tay ở khối {n} còn trống.",
+        "storyStepLong": "Bước thử tay ở khối {n} dài quá 300 ký tự.",
+        "storyStepFirst": "Bước thử tay ở khối {n} đứng trước lời robot đầu tiên. Hãy đặt một lời robot lên trước.",
+        "storyOnlyContent": "Lời robot và bước thử tay chỉ dùng trong trang lý thuyết."
+      },
       "problem": {
         "blockText": "Một khối chữ đang để trống.",
         "mcqOptionEmpty": "Đáp án {n} còn trống.",

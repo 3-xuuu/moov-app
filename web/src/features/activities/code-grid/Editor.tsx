@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import type { ProgramExport } from '../blocks/robotBlocks';
 import { BlocksEditor, Checkbox, ExplanationField, TextInput } from '../editor/fields';
+import { GuideEditor } from '../editor/GuideEditor';
 import { GRID_MAX_BLOCKS, GRID_MAX_HEIGHT, GRID_MAX_WIDTH, validGrid, type EditorProps } from '../editor/model';
 import { GridBoard } from './GridBoard';
 import { ResultLine, boardAt, useBlockLabels } from './Player';
@@ -148,6 +149,7 @@ export function CodeGridEditor({ content, onChange }: EditorProps<'CODE_GRID'>) 
         {tested ? <GridBoard rows={content.rows} state={boardAt(content.rows, tested.trace, tested.trace.length - 1)} failure={tested.result.error ? { x: tested.result.error.x, y: tested.result.error.y } : null} label={t('testBoardLabel')} /> : null}
       </section>
 
+      <GuideEditor kind="CODE_GRID" guide={content.guide} onChange={(guide) => onChange({ ...content, guide })} />
       <ExplanationField value={content.explanation} onChange={(explanation) => onChange({ ...content, explanation })} />
     </div>
   );

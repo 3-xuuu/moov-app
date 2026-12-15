@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { BlocksEditor, Checkbox, ExplanationField, MediaPicker, TextInput } from '@/features/activities/editor/fields';
+import { GuideEditor } from '@/features/activities/editor/GuideEditor';
 import type { EditorProps } from '@/features/activities/editor/model';
 import { useWorkshopLabels } from './AppBuilderPlayer';
 import { Designer } from './Designer';
@@ -125,6 +126,7 @@ export function AppBuilderEditor({ content, onChange }: EditorProps<'APP_BUILDER
         })}
       </section>
 
+      <GuideEditor kind="APP_BUILDER" guide={content.guide} onChange={(guide) => onChange({ ...content, guide })} />
       <ExplanationField value={content.explanation} onChange={(explanation) => onChange({ ...content, explanation })} />
     </div>
   );
