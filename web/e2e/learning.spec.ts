@@ -216,7 +216,11 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
   await student.getByRole('link', { name: 'Về bản đồ' }).click();
   await expect(student.getByText(/7\/7 bài tập/).locator('visible=true').first()).toBeVisible();
   // Bản đồ khoá: bài duy nhất đã xong, tiến độ khoá 1/1 bài (thanh ở bảng bên phải hoặc thẻ trên của điện thoại).
+  // Máy tính: thanh tiến độ nằm trong bảng "Khoá học" của đường mòn (mở bằng nút); điện thoại: ở thẻ trên.
+  const wide = (student.viewportSize()?.width ?? 0) >= 1024;
+  if (wide) await student.getByRole('button', { name: 'Khoá học' }).click();
   await expect(student.getByRole('progressbar', { name: 'Tiến độ khoá học' })).toHaveAttribute('aria-valuenow', '1');
+  if (wide) await student.keyboard.press('Escape');
   await expect(student.getByRole('button', { name: /Bài 1: .*đã xong/ })).toBeVisible();
   expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(violations).toEqual([]);
