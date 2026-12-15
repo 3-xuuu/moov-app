@@ -1,10 +1,10 @@
 {
-  "version": "b644dd6-d0b52d8d",
-  "sha256": "d24244d56ddedaec12e7249ca79b34b2cf5b9b77c5428cf86332672b0cdba546",
-  "url": "https://storage.googleapis.com/moov-app-public/stage/stage-b644dd6-d0b52d8d.tar.gz",
+  "version": "b644dd6-0d369fa8",
+  "sha256": "7b3d6ffa29ef9de6d1c9b4c3517e628b7ec6dcc6a1f9c905ab67fb09fd30123e",
+  "url": "https://storage.googleapis.com/moov-app-public/stage/stage-b644dd6-0d369fa8.tar.gz",
   "source": {
-    "url": "https://storage.googleapis.com/moov-app-public/stage/stage-b644dd6-d0b52d8d-source.tar.gz",
-    "sha256": "1ab5bd681064ba41f9e5ac5d45842d0b0c188c37556b54e3ab6ef1c8bf874d36"
+    "url": "https://storage.googleapis.com/moov-app-public/stage/stage-b644dd6-0d369fa8-source.tar.gz",
+    "sha256": "06dc74fdd9833e5cf84951f79a35f8a4fe6d2ecf30da3aed068f734bb67f366c"
   },
   "upstream": {
     "url": "https://github.com/TurboWarp/scratch-gui",

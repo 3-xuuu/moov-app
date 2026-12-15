@@ -325,7 +325,7 @@ function Stage({ courseId, activityId, done, onChange, flushRef, onChecks, onLoa
   return (
     <section
       aria-label={t('stage')}
-      className={fill ? 'flex h-full min-h-0 flex-col gap-2' : 'flex flex-col gap-2'}
+      className={fill ? 'flex min-h-full flex-col gap-2' : 'flex flex-col gap-2'}
     >
       {mode === 'run' ? <p className="shrink-0 rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent-ink">{t('runOnly')}</p> : null}
       <div role="status" aria-live="polite" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -349,18 +349,25 @@ function Stage({ courseId, activityId, done, onChange, flushRef, onChecks, onLoa
             {t('loadFailed')}
           </button>
         ) : null}
-        {mode === 'edit' && !done && phase === 'ready' ? (
-          <button
-            type="button"
-            disabled={save === 'saving' || !online}
-            onClick={() => void flush().catch(() => undefined)}
-            className="ml-auto min-h-11 rounded-lg border border-control px-4 font-medium hover:bg-raised disabled:opacity-50"
-          >
-            {t('saveNow')}
-          </button>
+        {mode === 'edit' && phase === 'ready' ? (
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            {!done ? (
+              <button
+                type="button"
+                disabled={save === 'saving' || !online}
+                onClick={() => void flush().catch(() => undefined)}
+                className="min-h-11 rounded-lg border border-control px-4 font-medium hover:bg-raised disabled:opacity-50"
+              >
+                {t('saveNow')}
+              </button>
+            ) : null}
+            <button type="button" onClick={() => host.current?.flag()} className="min-h-11 rounded-lg border border-control px-4 font-medium hover:bg-raised">
+              {t('runFlag')}
+            </button>
+          </div>
         ) : null}
       </div>
-      <div className={`relative rounded-[var(--radius-card)] border border-control bg-surface ${fill ? 'min-h-0 flex-1' : ''} ${mode === 'edit' ? 'overflow-x-auto overflow-y-hidden' : 'overflow-hidden'}`}>
+      <div className={`relative rounded-[var(--radius-card)] border border-control bg-surface ${fill ? `flex-1 ${mode === 'edit' ? 'min-h-[640px]' : 'min-h-0'}` : ''} ${mode === 'edit' ? 'overflow-x-auto overflow-y-hidden' : 'overflow-hidden'}`}>
         {phase === 'loading' ? <div className="absolute inset-0 z-10 flex items-center justify-center bg-surface text-sm text-muted motion-safe:animate-pulse">{t('loading')}</div> : null}
         {/* sandbox="allow-scripts" KHÔNG kèm allow-same-origin: origin mờ, không cookie, không chạm được trang này (CSP của /stage/ cũng đặt `sandbox`). Không cấp camera hay micro. */}
         <iframe
@@ -380,15 +387,8 @@ function Stage({ courseId, activityId, done, onChange, flushRef, onChecks, onLoa
           }`}
         />
       </div>
-      {mode === 'edit' && phase === 'ready' ? (
-        <div className="flex shrink-0 justify-end">
-          <button type="button" onClick={() => host.current?.flag()} className="min-h-11 rounded-lg border border-control px-4 text-sm font-medium hover:bg-raised">
-            {t('runFlag')}
-          </button>
-        </div>
-      ) : null}
       <div className="shrink-0">
-        <StageLicense />
+        <StageLicense compact={fill} />
       </div>
     </section>
   );

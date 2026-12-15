@@ -8,11 +8,11 @@ import { useTranslations } from 'next-intl';
 const SOURCE_URL = process.env.NEXT_PUBLIC_STAGE_SOURCE_URL ?? '';
 const UPSTREAM_URL = process.env.NEXT_PUBLIC_STAGE_UPSTREAM ?? '';
 
-export function StageLicense() {
+export function StageLicense({ compact = false }: { compact?: boolean }) {
   const t = useTranslations('student.learn.stage');
   const link = 'inline-flex min-h-11 items-center font-semibold text-accent-ink underline';
   return (
-    <details className="rounded-lg border border-control px-3 py-2 text-sm">
+    <details className={`rounded-lg border border-control px-3 ${compact ? 'py-1 text-xs' : 'py-2 text-sm'}`}>
       <summary className="cursor-pointer font-medium">{t('licenseTitle')}</summary>
       <div className="mt-2 flex flex-col gap-2 text-muted">
         <p>{t('licenseBody')}</p>

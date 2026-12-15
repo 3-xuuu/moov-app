@@ -10,14 +10,14 @@ const COPYRIGHT = 'Copyright (c) 2016, Massachusetts Institute of Technology. Al
  * nhãn hiệu). Theo BSD không phải công bố mã nguồn (khác GPL của Sân khấu Khối), nhưng vẫn ghi nguồn gốc. Không dùng tên "ScratchJr" để quảng bá (điều 3 của giấy phép): chỉ nêu trong
  * phần ghi công này.
  */
-export function JrLicense() {
+export function JrLicense({ compact = false }: { compact?: boolean }) {
   const t = useTranslations('student.learn.jr');
   // Vùng bấm tối thiểu 44px (giao diện trẻ em, AGENTS.md mục Web).
   const link = 'inline-flex min-h-11 items-center font-semibold text-accent-ink underline';
   const base = jrBase();
   return (
-    <details className="rounded-lg border border-control px-3 text-sm">
-      <summary className="cursor-pointer py-3 font-medium">{t('licenseTitle')}</summary>
+    <details className={`rounded-lg border border-control px-3 ${compact ? 'text-xs' : 'text-sm'}`}>
+      <summary className={`cursor-pointer font-medium ${compact ? 'py-1' : 'py-3'}`}>{t('licenseTitle')}</summary>
       <div className="flex flex-col gap-2 pb-3 text-muted">
         <p>{t('licenseBody')}</p>
         {/* Thông báo bản quyền giữ NGUYÊN VĂN (điều kiện của BSD-3), không dịch. */}

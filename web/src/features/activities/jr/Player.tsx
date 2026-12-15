@@ -423,7 +423,7 @@ function Jr({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded
         <JrFrame mode={mode} load={loadProject} handlers={handlers} hostRef={host} reloadKey={reloads} onPhase={setPhase} fill={fill} />
       </div>
       <div className="shrink-0">
-        <JrLicense />
+        <JrLicense compact={fill} />
       </div>
     </section>
   );

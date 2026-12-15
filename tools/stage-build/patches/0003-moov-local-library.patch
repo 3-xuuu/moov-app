@@ -1,0 +1,135 @@
+diff --git a/src/components/sprite-selector/sprite-selector.jsx b/src/components/sprite-selector/sprite-selector.jsx
+index 68b5151..742c73c 100644
+--- a/src/components/sprite-selector/sprite-selector.jsx
++++ b/src/components/sprite-selector/sprite-selector.jsx
+@@ -112,10 +112,10 @@ const SpriteSelectorComponent = function (props) {
+                 onExportSprite={onExportSprite}
+                 onSelectSprite={onSelectSprite}
+             />
+-            {/* Moov: không có thư viện nhân vật (ảnh nằm trên máy chủ ngoài): chỉ vẽ mới hoặc tải ảnh lên. */}
++            {/* Moov: thư viện nhân vật nằm sẵn trong gói (static/assets), không gọi mạng ngoài. */}
+             <ActionMenu
+                 className={styles.addButton}
+-                img={paintIcon}
++                img={spriteIcon}
+                 moreButtons={[
+                     {
+                         title: intl.formatMessage(messages.addSpriteFromFile),
+@@ -125,11 +125,19 @@ const SpriteSelectorComponent = function (props) {
+                         fileChange: onSpriteUpload,
+                         fileInput: spriteFileInput,
+                         fileMultiple: true
++                    }, {
++                        title: intl.formatMessage(messages.addSpriteFromSurprise),
++                        img: surpriseIcon,
++                        onClick: onSurpriseSpriteClick
++                    }, {
++                        title: intl.formatMessage(messages.addSpriteFromPaint),
++                        img: paintIcon,
++                        onClick: onPaintSpriteClick
+                     }
+                 ]}
+-                title={intl.formatMessage(messages.addSpriteFromPaint)}
++                title={intl.formatMessage(messages.addSpriteFromLibrary)}
+                 tooltipPlace={isRtl(intl.locale) ? 'right' : 'left'}
+-                onClick={onPaintSpriteClick}
++                onClick={onNewSpriteClick}
+             />
+         </Box>
+     );
+diff --git a/src/containers/costume-tab.jsx b/src/containers/costume-tab.jsx
+index b29c327..34dfbe3 100644
+--- a/src/containers/costume-tab.jsx
++++ b/src/containers/costume-tab.jsx
+@@ -276,11 +276,11 @@ class CostumeTab extends React.Component {
+         return (
+             <AssetPanel
+                 buttons={[
+-                    // Moov: không có thư viện hình (ảnh nằm trên máy chủ ngoài): chỉ vẽ mới hoặc tải ảnh lên.
++                    // Moov: thư viện hình nằm sẵn trong gói (static/assets).
+                     {
+-                        title: intl.formatMessage(messages.addBlankCostumeMsg),
+-                        img: paintIcon,
+-                        onClick: this.handleNewBlankCostume
++                        title: intl.formatMessage(addLibraryMessage),
++                        img: addLibraryIcon,
++                        onClick: addLibraryFunc
+                     },
+                     {
+                         title: intl.formatMessage(addFileMessage),
+@@ -290,6 +290,16 @@ class CostumeTab extends React.Component {
+                         fileChange: this.handleCostumeUpload,
+                         fileInput: this.setFileInput,
+                         fileMultiple: true
++                    },
++                    {
++                        title: intl.formatMessage(messages.addSurpriseCostumeMsg),
++                        img: surpriseIcon,
++                        onClick: addSurpriseFunc
++                    },
++                    {
++                        title: intl.formatMessage(messages.addBlankCostumeMsg),
++                        img: paintIcon,
++                        onClick: this.handleNewBlankCostume
+                     }
+                 ]}
+                 dragType={DragConstants.COSTUME}
+diff --git a/src/containers/library-item.jsx b/src/containers/library-item.jsx
+index 65ad50d..b54b894 100644
+--- a/src/containers/library-item.jsx
++++ b/src/containers/library-item.jsx
+@@ -139,7 +139,7 @@ class LibraryItem extends React.PureComponent {
+     render () {
+         const iconMd5 = this.curIconMd5();
+         const iconURL = iconMd5 ?
+-            `https://cdn.assets.scratch.mit.edu/internalapi/asset/${iconMd5}/get/` :
++            new URL(`assets/${iconMd5}`, window.location.href).href :
+             this.props.iconRawURL;
+         return (
+             <LibraryItemComponent
+diff --git a/src/containers/sound-tab.jsx b/src/containers/sound-tab.jsx
+index 7223bd8..010a6b2 100644
+--- a/src/containers/sound-tab.jsx
++++ b/src/containers/sound-tab.jsx
+@@ -226,11 +226,11 @@ class SoundTab extends React.Component {
+ 
+         return (
+             <AssetPanel
+-                // Moov: không có thư viện âm thanh (nằm trên máy chủ ngoài) và không ghi âm (không cấp micro): chỉ tải file lên.
++                // Moov: thư viện âm thanh nằm sẵn trong gói (static/assets); không ghi âm (không cấp micro).
+                 buttons={isSupported ? [{
+-                    title: intl.formatMessage(messages.fileUploadSound),
+-                    img: fileUploadIcon,
+-                    onClick: this.handleFileUploadClick
++                    title: intl.formatMessage(messages.addSound),
++                    img: addSoundFromLibraryIcon,
++                    onClick: onNewSoundFromLibraryClick
+                 }, {
+                     title: intl.formatMessage(messages.fileUploadSound),
+                     img: fileUploadIcon,
+diff --git a/src/containers/sprite-library.jsx b/src/containers/sprite-library.jsx
+index 9c715db..c5b04a4 100644
+--- a/src/containers/sprite-library.jsx
++++ b/src/containers/sprite-library.jsx
+@@ -49,7 +49,6 @@ class SpriteLibrary extends React.PureComponent {
+                 id="spriteLibrary"
+                 tags={spriteTags}
+                 title={this.props.intl.formatMessage(messages.libraryTitle)}
+-                removedTrademarks
+                 onItemSelected={this.handleItemSelect}
+                 onRequestClose={this.props.onRequestClose}
+             />
+diff --git a/src/lib/storage.js b/src/lib/storage.js
+index 6f781c9..e74fceb 100644
+--- a/src/lib/storage.js
++++ b/src/lib/storage.js
+@@ -55,7 +55,8 @@ class Storage extends ScratchStorage {
+         this.assetHost = assetHost;
+     }
+     getAssetGetConfig (asset) {
+-        return `${this.assetHost}/internalapi/asset/${asset.assetId}.${asset.dataFormat}/get/`;
++        // Moov: tài sản của thư viện và dự án nằm trong gói /stage/<phiên bản>/static/assets.
++        return new URL(`assets/${asset.assetId}.${asset.dataFormat}`, window.location.href).href;
+     }
+     getAssetCreateConfig (asset) {
+         return {

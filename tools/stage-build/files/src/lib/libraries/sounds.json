@@ -1,0 +1,242 @@
+[
+  {
+    "name": "beep",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "0ba6ad13f7f72c5130f9369bace19e4c",
+    "dataFormat": "",
+    "md5ext": "0ba6ad13f7f72c5130f9369bace19e4c.wav",
+    "sampleCount": 7497,
+    "rate": 22050
+  },
+  {
+    "name": "bell",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "eef14440cbe9d3c7dc9ec818a9ec0bfd",
+    "dataFormat": "",
+    "md5ext": "eef14440cbe9d3c7dc9ec818a9ec0bfd.wav",
+    "sampleCount": 18081,
+    "rate": 22050
+  },
+  {
+    "name": "boing",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "4b61e15fc87904fac2330e33619f8d28",
+    "dataFormat": "",
+    "md5ext": "4b61e15fc87904fac2330e33619f8d28.wav",
+    "sampleCount": 15435,
+    "rate": 22050
+  },
+  {
+    "name": "bubble",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "86a97b4833bd7557894dc2c9d5a5fa90",
+    "dataFormat": "",
+    "md5ext": "86a97b4833bd7557894dc2c9d5a5fa90.wav",
+    "sampleCount": 7497,
+    "rate": 22050
+  },
+  {
+    "name": "cheer",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "1e9f2c4defd0f669923275f54a5fb7b2",
+    "dataFormat": "",
+    "md5ext": "1e9f2c4defd0f669923275f54a5fb7b2.wav",
+    "sampleCount": 19845,
+    "rate": 22050
+  },
+  {
+    "name": "chime",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "bb1fdfae9a79c82bd73c50b9b0928627",
+    "dataFormat": "",
+    "md5ext": "bb1fdfae9a79c82bd73c50b9b0928627.wav",
+    "sampleCount": 18743,
+    "rate": 22050
+  },
+  {
+    "name": "clap",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "8e43be4e468eac18b2c6f47932b9261e",
+    "dataFormat": "",
+    "md5ext": "8e43be4e468eac18b2c6f47932b9261e.wav",
+    "sampleCount": 7938,
+    "rate": 22050
+  },
+  {
+    "name": "click",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "0b6246bd109819e9fd076d8c87da52d7",
+    "dataFormat": "",
+    "md5ext": "0b6246bd109819e9fd076d8c87da52d7.wav",
+    "sampleCount": 1985,
+    "rate": 22050
+  },
+  {
+    "name": "coin",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "4b66f7ca021f7a00a2c19821303d866c",
+    "dataFormat": "",
+    "md5ext": "4b66f7ca021f7a00a2c19821303d866c.wav",
+    "sampleCount": 7938,
+    "rate": 22050
+  },
+  {
+    "name": "ding",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "a83990b4759a61a5c5c3e9c88e5caab6",
+    "dataFormat": "",
+    "md5ext": "a83990b4759a61a5c5c3e9c88e5caab6.wav",
+    "sampleCount": 19845,
+    "rate": 22050
+  },
+  {
+    "name": "drum",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "815d475c37edacc72b572c0293a2bcbe",
+    "dataFormat": "",
+    "md5ext": "815d475c37edacc72b572c0293a2bcbe.wav",
+    "sampleCount": 9923,
+    "rate": 22050
+  },
+  {
+    "name": "fanfare",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "521108863b537b56ab59121468c00177",
+    "dataFormat": "",
+    "md5ext": "521108863b537b56ab59121468c00177.wav",
+    "sampleCount": 18522,
+    "rate": 22050
+  },
+  {
+    "name": "honk",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "82ccb8eaa46ca993a0f1a06fbef9c983",
+    "dataFormat": "",
+    "md5ext": "82ccb8eaa46ca993a0f1a06fbef9c983.wav",
+    "sampleCount": 9261,
+    "rate": 22050
+  },
+  {
+    "name": "jump",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "8151259aac197d0dba9a4fb01ce6340b",
+    "dataFormat": "",
+    "md5ext": "8151259aac197d0dba9a4fb01ce6340b.wav",
+    "sampleCount": 7497,
+    "rate": 22050
+  },
+  {
+    "name": "laser",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "888db6fd19bff94c5665fbc1a9132d65",
+    "dataFormat": "",
+    "md5ext": "888db6fd19bff94c5665fbc1a9132d65.wav",
+    "sampleCount": 7056,
+    "rate": 22050
+  },
+  {
+    "name": "meow",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "dae72dcdd69456e962fce683a1c8d672",
+    "dataFormat": "",
+    "md5ext": "dae72dcdd69456e962fce683a1c8d672.wav",
+    "sampleCount": 13671,
+    "rate": 22050
+  },
+  {
+    "name": "pop",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "efa8a6f6de1ec372758f6d0c1b7ae420",
+    "dataFormat": "",
+    "md5ext": "efa8a6f6de1ec372758f6d0c1b7ae420.wav",
+    "sampleCount": 3528,
+    "rate": 22050
+  },
+  {
+    "name": "powerup",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "d43bb4d3aedf4a60f8bea00d9717c1c6",
+    "dataFormat": "",
+    "md5ext": "d43bb4d3aedf4a60f8bea00d9717c1c6.wav",
+    "sampleCount": 18522,
+    "rate": 22050
+  },
+  {
+    "name": "splash",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "009996bb3e1caf7a7d97babb7a1995ef",
+    "dataFormat": "",
+    "md5ext": "009996bb3e1caf7a7d97babb7a1995ef.wav",
+    "sampleCount": 15876,
+    "rate": 22050
+  },
+  {
+    "name": "whoosh",
+    "tags": [
+      "effects",
+      "music"
+    ],
+    "assetId": "45b43f763544358e338f4aa6cdd0429c",
+    "dataFormat": "",
+    "md5ext": "45b43f763544358e338f4aa6cdd0429c.wav",
+    "sampleCount": 15435,
+    "rate": 22050
+  }
+]

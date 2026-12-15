@@ -261,7 +261,7 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
       <main
         className={
           project
-            ? 'mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden px-3 pt-2 pb-[var(--action-bar,0px)] sm:px-4'
+            ? 'mx-auto flex min-h-0 w-full flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 pt-2 pb-[var(--action-bar,0px)] sm:px-4'
             : `mx-auto w-full flex-1 px-4 pt-5 pb-[calc(var(--action-bar,0px)+2rem)] lg:pt-8 ${hintColumn ? 'max-w-[920px] lg:max-w-[1180px]' : 'max-w-[920px]'}`
         }
       >

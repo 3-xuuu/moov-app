@@ -239,10 +239,11 @@ export function TrailMap({
             alt=""
             aria-hidden="true"
             draggable={false}
-            className="rooms-hop pointer-events-none absolute z-[2] w-[clamp(56px,calc(var(--u)*17),108px)] max-w-none -translate-x-1/2 -translate-y-1/2 object-contain drop-shadow-[0_8px_12px_rgba(15,23,42,0.28)] select-none"
+            className="rooms-hop pointer-events-none absolute z-[2] w-[clamp(56px,calc(var(--u)*17),108px)] max-w-none object-contain drop-shadow-[0_8px_12px_rgba(15,23,42,0.28)] select-none"
             style={{
-              left: `${Math.min(94, Math.max(6, currentNode.x + (currentNode.x > 52 ? -7 : 7)))}%`,
-              top: `${Math.min(96, Math.max(4, currentNode.y + (currentNode.y > 60 ? -3 : 3)))}%`,
+              left: `${currentNode.x}%`,
+              top: `${currentNode.y}%`,
+              transform: `translate(${currentNode.x > 52 ? 'calc(-100% - var(--u)*9)' : 'var(--u)*9'}, -50%)`,
             }}
           />
         ) : null}
