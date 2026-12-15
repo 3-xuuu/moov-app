@@ -36,16 +36,25 @@ class LearningService {
      * @param languages ngôn ngữ của khoá, ngôn ngữ gốc trước (V83); từ hai ngôn ngữ thì app cho em chọn
      * @param language ngôn ngữ chữ đang phát cho em (V84)
      * @param languageChosen em đã tự chọn ngôn ngữ cho khoá này (chưa chọn thì {@code language} là mặc định theo ngôn ngữ app)
+     * @param modulesTotal số chặng; @param ageMin độ tuổi của khoá (Nhóm 13; null nếu khoá không ghi), cùng {@code ageMax}; @param durationWeeks thời lượng gợi ý, tuần (null nếu không ghi)
      */
     record CourseSummary(UUID courseId, String title, String description, String world, Instant accessEnd, boolean expired,
-                         int lessonsTotal, int lessonsDone, int activitiesTotal, int activitiesDone, List<String> languages, String language, boolean languageChosen) {
+                         int lessonsTotal, int lessonsDone, int activitiesTotal, int activitiesDone, List<String> languages, String language, boolean languageChosen,
+                         int modulesTotal, Integer ageMin, Integer ageMax, Integer durationWeeks) {
     }
 
     record ActivityState(UUID id, String type, String title, int points, boolean done) {
     }
 
-    /** @param timeLimitMinutes giờ làm bài của đề thi (kind EXAM); null với bài học thường */
-    record LessonState(UUID id, String title, String kind, Integer timeLimitMinutes, int activitiesTotal, int activitiesDone, List<ActivityState> activities) {
+    /**
+     * @param timeLimitMinutes giờ làm bài của đề thi (kind EXAM); null với bài học thường
+     * @param examRole vai trò của đề thi ({@code CHECKPOINT}, {@code MOCK}, {@code CERT}); null với bài học thường hay đề không có vai trò
+     * @param capstone bài học là dự án tốt nghiệp (K5c)
+     * @param score điểm tốt nhất của em cho bài học, 0 đến 1 (Nhóm 13: tính sao): trung bình {@code best_fraction} của các bài tập CHẤM ĐƯỢC (điểm lớn hơn 0), bài chưa làm tính 0;
+     *              null nếu bài học không có bài chấm được hay em chưa làm bài chấm được nào
+     */
+    record LessonState(UUID id, String title, String kind, Integer timeLimitMinutes, int activitiesTotal, int activitiesDone, List<ActivityState> activities,
+                       String examRole, boolean capstone, Double score) {
     }
 
     record ModuleState(UUID id, String title, List<LessonState> lessons) {
@@ -58,8 +67,25 @@ class LearningService {
     record CustomWorld(UUID id, int version, String name) {
     }
 
+    /**
+     * @param intro lời mở đầu kể chuyện của khoá (Nhóm 13): mảng 1 đến 4 khung {@code {say, mood, imageUrl?, speak?, lang?, audioUrl?, autoplay?}} theo ngôn ngữ em học (chữ gốc nếu chưa dịch); null nếu khoá không có
+     *              (app dùng lời mở đầu chung của thế giới)
+     * @param modulesTotal, ageMin, ageMax, durationWeeks như {@link CourseSummary}
+     */
     record CourseState(UUID courseId, String title, String description, String world, CustomWorld customWorld, Instant accessEnd, int version,
-                       int lessonsTotal, int lessonsDone, int activitiesTotal, int activitiesDone, List<ModuleState> modules, List<String> languages, String language, boolean languageChosen) {
+                       int lessonsTotal, int lessonsDone, int activitiesTotal, int activitiesDone, List<ModuleState> modules, List<String> languages, String language, boolean languageChosen,
+                       int modulesTotal, Integer ageMin, Integer ageMax, Integer durationWeeks, JsonNode intro) {
+    }
+
+    /**
+     * Một bài tập ở màn xem lại (Nhóm 13) theo lần nộp GẦN NHẤT của em. Bài chưa nộp: {@code attempted} false, {@code fraction}, {@code answer}, {@code feedback} đều null (không lộ đáp án trước khi nộp, quy tắc 6).
+     *
+     * @param feedback phản hồi đã trả lúc nộp (đáp án đúng, lời giải): đúng bản đã lưu của lần nộp đó
+     */
+    record ReviewItem(UUID activityId, String type, String title, boolean attempted, Double fraction, JsonNode answer, JsonNode feedback) {
+    }
+
+    record ReviewView(UUID lessonId, String title, List<ReviewItem> activities) {
     }
 
     /** @param hintAvailable giáo viên đã bật Auto-Hint cho bài này (B18); em chỉ xin được gợi ý khi lần nộp gần nhất sai và AI đang bật */
@@ -128,19 +154,55 @@ class LearningService {
 
     CourseState course(UUID studentId, UUID centerId, UUID courseId) {
         StudentEnrollments.Entitlement entitlement = requireAccess(studentId, centerId, courseId);
-        PublishedCourses.Outline outline = published.outline(centerId, courseId, languages.of(centerId, studentId, courseId, entitlement.language())).orElseThrow(LearningService::courseNotFound);
-        Set<UUID> done = doneActivities(studentId, centerId, courseId);
+        String lang = languages.of(centerId, studentId, courseId, entitlement.language());
+        PublishedCourses.Outline outline = published.outline(centerId, courseId, lang).orElseThrow(LearningService::courseNotFound);
+        Map<UUID, Double> best = bestFractions(studentId, centerId, courseId);
+        Set<UUID> done = best.keySet();
         List<ModuleState> modules = outline.modules().stream().map(module -> new ModuleState(module.id(), module.title(),
                 module.lessons().stream().map(lesson -> {
                     List<ActivityState> states = lesson.activities().stream()
                             .map(a -> new ActivityState(a.id(), a.type(), a.title(), a.points(), done.contains(a.id()))).toList();
-                    return new LessonState(lesson.id(), lesson.title(), lesson.kind(), lesson.timeLimitMinutes(), states.size(), (int) states.stream().filter(ActivityState::done).count(), states);
+                    return new LessonState(lesson.id(), lesson.title(), lesson.kind(), lesson.timeLimitMinutes(), states.size(), (int) states.stream().filter(ActivityState::done).count(), states,
+                            lesson.examConfig() == null ? null : lesson.examConfig().role(), lesson.capstone(), score(lesson, best));
                 }).toList())).toList();
         CourseSummary totals = summary(outline, entitlement, done, Instant.now());
         CustomWorld customWorld = outline.customWorldId() == null ? null
                 : worlds.published(centerId, outline.customWorldId()).map(w -> new CustomWorld(w.id(), w.version(), w.name())).orElse(null);
         return new CourseState(courseId, outline.title(), outline.description(), outline.world(), customWorld, entitlement.accessEnd(), outline.version(),
-                totals.lessonsTotal(), totals.lessonsDone(), totals.activitiesTotal(), totals.activitiesDone(), modules, totals.languages(), totals.language(), totals.languageChosen());
+                totals.lessonsTotal(), totals.lessonsDone(), totals.activitiesTotal(), totals.activitiesDone(), modules, totals.languages(), totals.language(), totals.languageChosen(),
+                totals.modulesTotal(), totals.ageMin(), totals.ageMax(), totals.durationWeeks(), published.intro(centerId, courseId, lang).orElse(null));
+    }
+
+    /** Điểm của bài học để tính sao (xem {@link LessonState#score}); null nếu không có bài chấm được hay chưa làm bài nào trong số đó. */
+    static Double score(PublishedCourses.LessonOutline lesson, Map<UUID, Double> best) {
+        List<PublishedCourses.ActivityOutline> scored = lesson.activities().stream().filter(a -> a.points() > 0).toList();
+        if (scored.isEmpty() || scored.stream().noneMatch(a -> best.containsKey(a.id()))) {
+            return null;
+        }
+        return scored.stream().mapToDouble(a -> best.getOrDefault(a.id(), 0.0)).sum() / scored.size();
+    }
+
+    /**
+     * Xem lại bài đã làm (Nhóm 13): mỗi bài tập của bài học kèm lần nộp GẦN NHẤT của em. Chỉ bài học thường: đề thi (kind EXAM) có luật {@code showAnswers} riêng ở phòng thi nên không xem lại ở đây
+     * (404 {@code REVIEW_NOT_AVAILABLE}). Bài chưa nộp không có phản hồi nào. Một câu SELECT cho cả bài học.
+     *
+     * @throws ApiException 404 {@code COURSE_NOT_FOUND}, 403 {@code ENROLLMENT_EXPIRED}, 404 {@code LESSON_NOT_FOUND}, 404 {@code REVIEW_NOT_AVAILABLE}
+     */
+    ReviewView review(UUID studentId, UUID centerId, UUID courseId, UUID lessonId) {
+        StudentEnrollments.Entitlement entitlement = requireAccess(studentId, centerId, courseId);
+        PublishedCourses.Outline outline = published.outline(centerId, courseId, languages.of(centerId, studentId, courseId, entitlement.language())).orElseThrow(LearningService::courseNotFound);
+        PublishedCourses.LessonOutline lesson = outline.modules().stream().flatMap(m -> m.lessons().stream()).filter(l -> l.id().equals(lessonId)).findFirst()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "LESSON_NOT_FOUND", "Không tìm thấy bài học."));
+        if ("EXAM".equals(lesson.kind())) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "REVIEW_NOT_AVAILABLE", "Đề thi không xem lại ở đây.");
+        }
+        Map<UUID, AttemptStore.Latest> latest = attempts.latest(studentId, centerId, lesson.activities().stream().map(PublishedCourses.ActivityOutline::id).toList());
+        List<ReviewItem> items = lesson.activities().stream().map(a -> {
+            AttemptStore.Latest last = latest.get(a.id());
+            return last == null ? new ReviewItem(a.id(), a.type(), a.title(), false, null, null, null)
+                    : new ReviewItem(a.id(), a.type(), a.title(), true, last.fraction(), last.answer(), last.feedback());
+        }).toList();
+        return new ReviewView(lesson.id(), lesson.title(), items);
     }
 
     LessonView lesson(UUID studentId, UUID centerId, UUID courseId, UUID lessonId) {
@@ -237,6 +299,15 @@ class LearningService {
                 .param("student", studentId).param("center", centerId).param("course", courseId).query(UUID.class).list());
     }
 
+    /** Điểm tốt nhất (0 đến 1) của mọi bài tập em đã làm ở khoá này: một câu SELECT trên bảng cộng dồn như {@link #doneActivities}; khoá của map là các bài tập đã làm. */
+    private Map<UUID, Double> bestFractions(UUID studentId, UUID centerId, UUID courseId) {
+        Map<UUID, Double> best = new java.util.HashMap<>();
+        jdbc.sql("SELECT activity_id, best_fraction FROM activity_progress WHERE student_id = :student AND center_id = :center AND course_id = :course")
+                .param("student", studentId).param("center", centerId).param("course", courseId)
+                .query((rs, i) -> best.put(rs.getObject("activity_id", UUID.class), rs.getBigDecimal("best_fraction").doubleValue())).list();
+        return best;
+    }
+
     /**
      * Số bài học THƯỜNG (không phải đề thi) em đã làm hết mọi bài tập, theo bản xuất bản mới nhất: điều kiện mở thi chứng chỉ (K5a, "xong ít nhất 16/20 bài"). Đề thi, thử thách chặng và
      * thi thử đều là bài học EXAM nên không tính.
@@ -273,7 +344,8 @@ class LearningService {
         }
         List<String> courseLanguages = outline.languages();
         return new CourseSummary(outline.courseId(), outline.title(), outline.description(), outline.world(), entitlement.accessEnd(), !entitlement.activeAt(now),
-                lessons, lessonsDone, activities, activitiesDone, courseLanguages, outline.language(), entitlement.language() != null && courseLanguages.contains(entitlement.language()));
+                lessons, lessonsDone, activities, activitiesDone, courseLanguages, outline.language(), entitlement.language() != null && courseLanguages.contains(entitlement.language()),
+                outline.modules().size(), outline.ageMin(), outline.ageMax(), outline.durationWeeks());
     }
 
     /** Ngôn ngữ đã chọn theo khoá, cho {@link StudentLanguages#outlines}. */

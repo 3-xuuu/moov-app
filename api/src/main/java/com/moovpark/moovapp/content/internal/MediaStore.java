@@ -62,7 +62,7 @@ class MediaStore {
 
     /**
      * Điều kiện "đang dùng" của media {@code m}, MỘT chỗ cho cả lệnh xoá và danh sách (nhãn "Chưa dùng" không được nói an toàn để
-     * xoá khi lệnh xoá sẽ từ chối). Đang dùng: có trong bản nháp của một bài, hoặc trong bản xuất bản MỚI NHẤT của một khoá (học
+     * xoá khi lệnh xoá sẽ từ chối). Đang dùng: có trong bản nháp của một bài (hay lời mở đầu của một khoá, V120), hoặc trong bản xuất bản MỚI NHẤT của một khoá (học
      * sinh đang đọc bản đó). Khoá đã bị Moov admin gỡ vì khiếu nại không tính: nếu tính, media của khoá bị gỡ sẽ không bao giờ xoá
      * được và không lấy lại được quota.
      */
@@ -71,6 +71,9 @@ class MediaStore {
                        JOIN activities a ON a.id = am.activity_id
                        JOIN courses c ON c.id = a.course_id AND c.removed_at IS NULL
                       WHERE am.media_id = m.id)
+             OR EXISTS (SELECT 1 FROM courses c
+                         WHERE c.center_id = m.center_id AND c.removed_at IS NULL AND c.intro IS NOT NULL
+                           AND jsonb_path_exists(c.intro, '$[*] ? (@.imageMediaId == $id)', jsonb_build_object('id', m.id::text)))
              OR EXISTS (SELECT 1 FROM course_version_media vm
                           JOIN course_versions v ON v.id = vm.version_id
                           JOIN courses c ON c.id = v.course_id AND c.removed_at IS NULL

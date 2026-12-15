@@ -113,18 +113,30 @@ public class ReadAloudService {
                         if (!content.isObject()) {
                             continue;
                         }
-                        for (String markdown : ReadAloudText.markdowns(activity.path("type").asText(), content)) {
-                            String plain = ReadAloudText.plain(markdown);
-                            if (!plain.isEmpty()) {
-                                String hash = ReadAloudText.hash(plain);
-                                out.putIfAbsent(language + ":" + hash, new Text(language, hash, plain));
-                            }
-                        }
+                        add(out, language, ReadAloudText.texts(activity.path("type").asText(), content));
                     }
                 }
             }
+            // Lời mở đầu của khoá (Nhóm 13): bản gốc ở gốc snapshot, bản dịch ở texts.<ngôn ngữ>.intro (chỉ khi cùng số khung với bản gốc, như lúc phát).
+            JsonNode baseIntro = root.path("intro");
+            JsonNode translated = root.path("texts").path(language).path("intro");
+            if (i == 0) {
+                add(out, language, ReadAloudText.introTexts(baseIntro));
+            } else if (translated.isArray() && translated.size() == baseIntro.size()) {
+                add(out, language, ReadAloudText.introTexts(translated));
+            }
         }
         return List.copyOf(out.values());
+    }
+
+    private static void add(Map<String, Text> out, String language, List<String> markdowns) {
+        for (String markdown : markdowns) {
+            String plain = ReadAloudText.plain(markdown);
+            if (!plain.isEmpty()) {
+                String hash = ReadAloudText.hash(plain);
+                out.putIfAbsent(language + ":" + hash, new Text(language, hash, plain));
+            }
+        }
     }
 
     /** Trong {@code texts} (mọi ngôn ngữ), khoá {@link Text#key()} của những chữ đã có audio (TTS hay giọng thu): MỘT câu SELECT cho tất cả. */

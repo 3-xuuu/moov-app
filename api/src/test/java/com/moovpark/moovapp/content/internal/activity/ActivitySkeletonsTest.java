@@ -35,4 +35,18 @@ class ActivitySkeletonsTest {
         assertThat(ActivitySkeletons.sameAs(j(fill), j("{\"text\":\"Con {{1}}\",\"blanks\":[{\"answers\":[\"mèo\",\"con mèo\"],\"caseSensitive\":false}]}"))).isTrue();
         assertThat(ActivitySkeletons.sameAs(j(fill), j("{\"text\":\"Con {{1}}\",\"blanks\":[{\"answers\":[\"mèo\"],\"caseSensitive\":true}]}"))).isFalse();
     }
+
+    /** Nhóm 13: lời SAY, STEP và chữ của Bí kíp dịch được; mood, phase, tên khối của Bí kíp, ảnh và media thì không. */
+    @Test
+    void storyAndGuideTextsMayDifferButMoodPhaseBlocksAndMediaMayNot() throws Exception {
+        String page = "{\"phase\":\"OPEN\",\"blocks\":[{\"type\":\"SAY\",\"text\":\"Chào cậu\",\"mood\":\"WAVE\"},{\"type\":\"STEP\",\"text\":\"Bấm cờ\",\"imageMediaId\":\"11111111-1111-1111-1111-111111111111\"}]}";
+        assertThat(ActivitySkeletons.sameAs(j(page), j(page.replace("Chào cậu", "Hello").replace("Bấm cờ", "Press the flag")))).isTrue();
+        assertThat(ActivitySkeletons.sameAs(j(page), j(page.replace("WAVE", "PROUD")))).isFalse();
+        assertThat(ActivitySkeletons.sameAs(j(page), j(page.replace("OPEN", "CLOSE")))).isFalse();
+        assertThat(ActivitySkeletons.sameAs(j(page), j(page.replace("11111111", "22222222")))).isFalse();
+        String jr = "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Làm\"}],\"rubric\":{\"minBlocks\":1},\"guide\":{\"say\":\"Cần cờ\",\"blocks\":[\"onflag\"],\"hints\":[\"Kéo cờ\",\"Thêm khối\"]}}";
+        assertThat(ActivitySkeletons.sameAs(j(jr), j(jr.replace("Cần cờ", "Need flag").replace("Kéo cờ", "Drag").replace("Thêm khối", "Add")))).isTrue();
+        assertThat(ActivitySkeletons.sameAs(j(jr), j(jr.replace("\"onflag\"", "\"forward\"")))).as("tên khối là mã máy").isFalse();
+        assertThat(ActivitySkeletons.sameAs(j(jr), j(jr.replace(",\"Thêm khối\"", "")))).as("số gợi ý phải giữ").isFalse();
+    }
 }

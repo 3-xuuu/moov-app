@@ -28,8 +28,8 @@ class CoursePublishService {
     /** Phiên bản của chính định dạng snapshot, để player sau này đọc được cả bản cũ khi định dạng đổi. */
     // 2: mỗi bài học có danh sách `activities` kèm nội dung đầy đủ (có đáp án). Bản 1 chưa có bài tập.
     /** 11: khoá nhiều ngôn ngữ (V83): {@code languages} (ngôn ngữ gốc trước) ở gốc, và {@code texts: {<ngôn ngữ>: {...}}} ở khoá, chương, bài học (tên) và bài tập (tên, nội dung đầy đủ cùng khung bài gốc, không bản stale); bản cũ coi như chỉ có ngôn ngữ gốc. 10: loại bài {@code APP_BUILDER} (Xưởng App, B28: dự án mẫu, rubric, ảnh và âm thanh của bài). 9: loại bài {@code CODE_TEXT} (lập trình bằng chữ, B27: ngôn ngữ, mã khởi đầu, bộ test, lời giải mẫu). 8: loại bài {@code PASSAGE} và cấu hình đề thi của bài học EXAM ({@code sectionMinutes}, {@code scoreScale}, {@code scoreTable}, B25). 7: loại bài {@code CODE_GRID} (lập trình Robot, B24: lưới, khối cho phép, lời giải mẫu). 6: bài tập có {@code hintEnabled} (Auto-Hint, B18; bài lưu trước đó coi là tắt). 5: thẻ từ vựng có {@code id}, {@code phonetic}, {@code example} (B14; bài lưu trước B14 chưa có id thì id suy từ mặt trước lúc đọc). 4: thêm {@code world} (V27). 3: giờ làm bài và phần của đề thi. */
-    /** 16: khoá đọc to (Nhóm 11, K8): {@code readAloud: true} ở gốc khi khoá có bài Sân khấu Bé ({@code BLOCK_JR}). Snapshot bất biến nên KHÔNG chứa id audio (xuất bản đi trước, audio TTS dựng sau): audio tra lúc phát theo chữ ({@code ReadAloudText}); bản cũ không có cờ: phát y như trước. 15: đề thi có {@code examRole} (CHECKPOINT, MOCK, CERT) và {@code examRules} (điểm đạt, số lần, giờ chờ, điều kiện mở; K5a, V100) và {@code examDraw} (thẻ nhóm và luật bốc câu; K5b, V101); bản cũ không có: đề thường, không giới hạn. 14: loại bài {@code BLOCK_JR} (Sân khấu Bé, J1: đề, dự án mẫu {@code starterMediaId}, rubric; snapshot không đổi hình dạng). 13: loại bài {@code BLOCK_STAGE} (Sân khấu Khối, S1: đề, dự án mẫu {@code starterMediaId}, rubric; snapshot không đổi hình dạng). 12: thế giới riêng của trung tâm (V87): {@code customWorldId} ở gốc (chỉ id: học sinh luôn thấy bản xuất bản MỚI NHẤT của thế giới; cảnh không nằm trong snapshot). */
-    private static final int SNAPSHOT_SCHEMA = 16;
+    /** 17: hành trình của bé (Nhóm 13, V120): ở gốc {@code ageMin}, {@code ageMax}, {@code durationWeeks}, {@code intro} (mảng 1 đến 4 khung {@code {say, imageMediaId?, mood}}) khi khoá có, và {@code texts.<ngôn ngữ>.intro} (mảng {@code {say}}) ở bản dịch; nội dung bài có thêm khối CONTENT {@code SAY}, {@code STEP}, {@code phase} của trang CONTENT và {@code guide} (Bí kíp) của bài thực hành ({@code BLOCK_JR}, {@code BLOCK_STAGE}, {@code APP_BUILDER}, {@code CODE_GRID}); {@code readAloud} cũng bật cho khoá có dẫn chuyện (SAY, Bí kíp, lời mở đầu). {@code examRole} và {@code capstone} của bài học đã có từ 15 và 10: bản cũ (16 trở xuống) đọc ra rỗng cho mọi trường mới. 16: khoá đọc to (Nhóm 11, K8): {@code readAloud: true} ở gốc khi khoá có bài Sân khấu Bé ({@code BLOCK_JR}). Snapshot bất biến nên KHÔNG chứa id audio (xuất bản đi trước, audio TTS dựng sau): audio tra lúc phát theo chữ ({@code ReadAloudText}); bản cũ không có cờ: phát y như trước. 15: đề thi có {@code examRole} (CHECKPOINT, MOCK, CERT) và {@code examRules} (điểm đạt, số lần, giờ chờ, điều kiện mở; K5a, V100) và {@code examDraw} (thẻ nhóm và luật bốc câu; K5b, V101); bản cũ không có: đề thường, không giới hạn. 14: loại bài {@code BLOCK_JR} (Sân khấu Bé, J1: đề, dự án mẫu {@code starterMediaId}, rubric; snapshot không đổi hình dạng). 13: loại bài {@code BLOCK_STAGE} (Sân khấu Khối, S1: đề, dự án mẫu {@code starterMediaId}, rubric; snapshot không đổi hình dạng). 12: thế giới riêng của trung tâm (V87): {@code customWorldId} ở gốc (chỉ id: học sinh luôn thấy bản xuất bản MỚI NHẤT của thế giới; cảnh không nằm trong snapshot). */
+    private static final int SNAPSHOT_SCHEMA = 17;
 
     /** Loại bài làm một khoá thành khoá "đọc to" (em nhỏ, phần lớn chưa biết đọc). */
     private static final String READ_ALOUD_TYPE = "BLOCK_JR";
@@ -96,7 +96,7 @@ class CoursePublishService {
         int version = jdbc.sql("SELECT COALESCE(max(version), 0) + 1 FROM course_versions WHERE course_id = :course")
                 .param("course", courseId).query(Integer.class).single();
         Map<UUID, List<Map<String, Object>>> activities = loadActivities(courseId);
-        boolean readAloud = activities.values().stream().flatMap(List::stream).anyMatch(a -> READ_ALOUD_TYPE.equals(a.get("type")));
+        boolean readAloud = activities.values().stream().flatMap(List::stream).anyMatch(a -> READ_ALOUD_TYPE.equals(a.get("type")) || narrated(a)) || (draft.intro() != null && !draft.intro().isEmpty());
         UUID versionId = jdbc.sql("""
                         INSERT INTO course_versions (center_id, course_id, version, snapshot, published_by)
                         VALUES (:center, :course, :version, CAST(:snapshot AS jsonb), :actor)
@@ -108,6 +108,14 @@ class CoursePublishService {
                         INSERT INTO course_version_media (version_id, media_id)
                         SELECT DISTINCT :version, am.media_id FROM activity_media am JOIN activities a ON a.id = am.activity_id
                          WHERE a.course_id = :course""")
+                .param("version", versionId).param("course", courseId).update();
+        // Ảnh của lời mở đầu khoá cũng nằm trong bản này (không có activity_media): cùng luật MEDIA_IN_USE.
+        jdbc.sql("""
+                        INSERT INTO course_version_media (version_id, media_id)
+                        SELECT DISTINCT :version, CAST(f.frame ->> 'imageMediaId' AS uuid)
+                          FROM courses c, jsonb_array_elements(c.intro) AS f(frame)
+                         WHERE c.id = :course AND c.intro IS NOT NULL AND f.frame ->> 'imageMediaId' IS NOT NULL
+                        ON CONFLICT DO NOTHING""")
                 .param("version", versionId).param("course", courseId).update();
         // clock_timestamp(): xem CourseTreeService.touch. Lần sửa nào sau đây cũng có updated_at lớn hơn published_at.
         Instant publishedAt = jdbc.sql("UPDATE courses SET published_at = clock_timestamp() WHERE id = :id RETURNING published_at")
@@ -322,6 +330,22 @@ class CoursePublishService {
         return byLesson;
     }
 
+    /** Bài có dẫn chuyện (Nhóm 13): trang CONTENT có khối SAY, hay bài thực hành có Bí kíp. Khoá có bài như vậy là khoá cho em nhỏ nên được đọc to như khoá Scratch Jr. */
+    private static boolean narrated(Map<String, Object> activity) {
+        if (!(activity.get("content") instanceof com.fasterxml.jackson.databind.JsonNode content)) {
+            return false;
+        }
+        if (content.path("guide").isObject()) {
+            return true;
+        }
+        for (com.fasterxml.jackson.databind.JsonNode block : "CONTENT".equals(activity.get("type")) ? content.path("blocks") : com.fasterxml.jackson.databind.node.MissingNode.getInstance()) {
+            if ("SAY".equals(block.path("type").asText())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private String snapshotJson(CourseTreeService.CourseTree draft, Map<UUID, List<Map<String, Object>>> activities, Map<UUID, ExamConfigService.Config> examConfigs,
                                 java.util.Set<UUID> capstones, Map<String, Object> texts, boolean readAloud) {
         Map<String, Object> snapshot = new LinkedHashMap<>();
@@ -334,6 +358,16 @@ class CoursePublishService {
             snapshot.put("customWorldId", draft.customWorldId().toString());
         }
         snapshot.put("languages", draft.languages());
+        if (draft.ageMin() != null) {
+            snapshot.put("ageMin", draft.ageMin());
+            snapshot.put("ageMax", draft.ageMax());
+        }
+        if (draft.durationWeeks() != null) {
+            snapshot.put("durationWeeks", draft.durationWeeks());
+        }
+        if (draft.intro() != null) {
+            snapshot.put("intro", draft.intro());
+        }
         if (readAloud) {
             snapshot.put("readAloud", true);
         }

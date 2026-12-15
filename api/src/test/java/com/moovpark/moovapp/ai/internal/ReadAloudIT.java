@@ -148,7 +148,7 @@ class ReadAloudIT {
     void publishingAReadAloudCourseQueuesOneJobAfterCommitAndFlagsTheSnapshotButBuildsNothingYet() throws Exception {
         publish(course);
         JsonNode snapshot = json.readTree(jdbc.queryForObject("SELECT snapshot::text FROM course_versions WHERE course_id = ?", String.class, course));
-        assertThat(snapshot.get("schema").asInt()).isEqualTo(16);
+        assertThat(snapshot.get("schema").asInt()).isEqualTo(17);
         assertThat(snapshot.get("readAloud").asBoolean()).isTrue();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs WHERE kind = 'TTS' AND status = 'PENDING' AND center_id = ?", Long.class, centerA)).isEqualTo(1);
         // Snapshot bất biến: không có id audio trong đó, audio tra lúc phát theo chữ.
@@ -589,6 +589,64 @@ class ReadAloudIT {
     }
 
     // ── Giúp việc ──────────────────────────────────────────────────────────────
+
+    // ── Hành trình của bé (Nhóm 13): SAY, STEP, Bí kíp, lời mở đầu ──────────────
+
+    @Test
+    void sayStepGuideAndIntroTextsAreSpokenBuiltAndCarriedWithTheirAudio() throws Exception {
+        String base = "/api/admin/courses/" + course + "/lessons/" + lesson + "/activities";
+        staff(post(base), ownerA, Map.of("type", "CONTENT", "title", "Kể chuyện", "content", json.readTree(
+                "{\"phase\":\"OPEN\",\"blocks\":[{\"type\":\"SAY\",\"text\":\"Chào cậu, tớ là Moo!\",\"mood\":\"WAVE\"},{\"type\":\"STEP\",\"text\":\"Bấm vào cờ xanh nhé.\"}]}"))).andExpect(status().isCreated());
+        staff(post(base), ownerA, Map.of("type", "BLOCK_JR", "title", "Thực hành", "content", json.readTree(
+                "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Làm mèo chạy\"}],\"rubric\":{\"minSprites\":1,\"minPages\":1,\"requiredOpcodes\":[\"onflag\"],\"minBlocks\":1},"
+                        + "\"guide\":{\"say\":\"Tớ cần khối cờ xanh.\",\"blocks\":[\"onflag\",\"forward\"],\"hints\":[\"Kéo khối cờ ra trước.\",\"Thêm khối đi tới.\"]}}"))).andExpect(status().isCreated());
+        staff(patch("/api/admin/courses/" + course), ownerA, Map.of("title", "Sân khấu Bé", "intro", List.of(Map.of("say", "Mình cùng làm phim nhé."), Map.of("say", "Cậu sẵn sàng chưa?")))).andExpect(status().isOk());
+        publish(course);
+
+        // 9 chữ khác nhau cần giọng: đề cũ, SAY, STEP, đề bài thực hành, lời Bí kíp, 2 gợi ý, 2 lời mở đầu.
+        assertThat(stateOf(course, ownerA, "a").get("texts").asInt()).isEqualTo(9);
+        runJobs();
+        assertThat(stateOf(course, ownerA, "a").get("voiced").asInt()).isEqualTo(9);
+
+        JsonNode lessonJson = lessonOf(course, lesson);
+        JsonNode story = lessonJson.at("/activities/1/content");
+        assertThat(story.get("phase").asText()).isEqualTo("OPEN");
+        for (String path : List.of("/blocks/0", "/blocks/1")) {
+            JsonNode block = story.at(path);
+            assertThat(block.get("speak").asBoolean()).as(path).isTrue();
+            assertThat(block.get("lang").asText()).isEqualTo("en");
+            assertThat(block.get("audioUrl").asText()).startsWith("/api/public/read-aloud/");
+        }
+        assertThat(story.at("/blocks/0/mood").asText()).isEqualTo("WAVE");
+        // Bí kíp công khai: lời, khối, gợi ý {text}; mỗi chữ có cờ và audio riêng.
+        JsonNode guide = lessonJson.at("/activities/2/content/guide");
+        assertThat(guide.get("say").asText()).isEqualTo("Tớ cần khối cờ xanh.");
+        assertThat(guide.get("blocks")).hasSize(2);
+        assertThat(guide.get("speak").asBoolean()).isTrue();
+        assertThat(guide.get("audioUrl").asText()).startsWith("/api/public/read-aloud/");
+        assertThat(guide.at("/hints/1/text").asText()).isEqualTo("Thêm khối đi tới.");
+        assertThat(guide.at("/hints/1/audioUrl").asText()).startsWith("/api/public/read-aloud/");
+        // Lời mở đầu ở trạng thái khoá của học sinh.
+        JsonNode intro = body(mvc.perform(get("/api/student/courses/" + course).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isOk())).get("intro");
+        assertThat(intro).hasSize(2);
+        assertThat(intro.at("/0/say").asText()).isEqualTo("Mình cùng làm phim nhé.");
+        assertThat(intro.at("/1/speak").asBoolean()).isTrue();
+        assertThat(intro.at("/1/audioUrl").asText()).startsWith("/api/public/read-aloud/");
+    }
+
+    @Test
+    void aCourseWithStoryBlocksIsReadAloudEvenWithoutAJrActivity() throws Exception {
+        UUID plain = createCourse("Câu hỏi", TEXT, "MCQ");
+        publish(plain);
+        assertThat(json.readTree(jdbc.queryForObject("SELECT snapshot::text FROM course_versions WHERE course_id = ?", String.class, plain)).has("readAloud")).isFalse();
+
+        UUID story = createCourse("Câu chuyện", TEXT, "MCQ");
+        UUID storyLesson = jdbc.queryForObject("SELECT id FROM lessons WHERE course_id = ?", UUID.class, story);
+        staff(post("/api/admin/courses/" + story + "/lessons/" + storyLesson + "/activities"), ownerA, Map.of("type", "CONTENT", "title", "Kể", "content", json.readTree(
+                "{\"blocks\":[{\"type\":\"SAY\",\"text\":\"Chào cậu!\"}]}"))).andExpect(status().isCreated());
+        publish(story);
+        assertThat(json.readTree(jdbc.queryForObject("SELECT snapshot::text FROM course_versions WHERE course_id = ?", String.class, story)).get("readAloud").asBoolean()).isTrue();
+    }
 
     private static String host(String suffix) {
         return "center-" + suffix + ".app.moovpark.com";

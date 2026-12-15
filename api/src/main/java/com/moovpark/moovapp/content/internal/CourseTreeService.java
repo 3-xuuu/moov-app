@@ -1,6 +1,13 @@
 package com.moovpark.moovapp.content.internal;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.center.CenterStatusGuard;
+import com.moovpark.moovapp.content.internal.activity.Block;
+import com.moovpark.moovapp.shared.text.FreeTextPolicy;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.error.ApiException;
@@ -62,9 +69,23 @@ class CourseTreeService {
      * @param teachingLanguage {@code en} hoặc {@code vi} (V35, thông tin mô tả, chưa vào bản xuất bản)
      * @param levels           nhãn cấp độ hiển thị, tối đa 6 (V35, như trên)
      * @param archivedAt       lúc trung tâm lưu trữ khoá (V85); null là khoá đang dùng. Khoá lưu trữ đọc được nhưng không sửa được
+     * @param ageMin           độ tuổi của khoá (V120, Nhóm 13), cùng {@code ageMax}; null là không ghi. @param durationWeeks thời lượng gợi ý, tuần; null là không ghi
+     * @param intro            lời mở đầu kể chuyện 1 đến 4 khung (V120); null là khoá dùng lời mở đầu chung của thế giới ở app
      */
     record CourseTree(UUID id, String title, String description, String world, UUID customWorldId, String teachingLanguage, String subject, List<String> languages, List<String> levels,
-                      Integer publishedVersion, Instant publishedAt, boolean hasUnpublishedChanges, boolean library, Instant archivedAt, List<ModuleNode> modules) {
+                      Integer ageMin, Integer ageMax, Integer durationWeeks, List<IntroFrame> intro, Integer publishedVersion, Instant publishedAt, boolean hasUnpublishedChanges, boolean library, Instant archivedAt, List<ModuleNode> modules) {
+    }
+
+    /**
+     * Một khung của lời mở đầu khoá (V120): {@code say} chữ thuần của robot (≤ 160 ký tự, đã qua {@code FreeTextPolicy}), {@code imageMediaId} ảnh của thư viện media (tuỳ chọn), {@code mood} cảm xúc
+     * của robot (vắng là {@code HAPPY}).
+     */
+    record IntroFrame(@NotBlank @Size(max = Block.MAX_SAY) String say, UUID imageMediaId, Block.Mood mood) {
+
+        IntroFrame {
+            say = say == null ? null : say.strip();
+            mood = mood == null ? Block.Mood.HAPPY : mood;
+        }
     }
 
     private final JdbcClient jdbc;
@@ -72,8 +93,10 @@ class CourseTreeService {
     private final PlatformSettings settings;
     private final AuditLog audit;
     private final WorldService worlds;
+    private final ObjectMapper json;
 
-    CourseTreeService(JdbcClient jdbc, CenterStatusGuard centerStatus, PlatformSettings settings, AuditLog audit, WorldService worlds) {
+    CourseTreeService(JdbcClient jdbc, CenterStatusGuard centerStatus, PlatformSettings settings, AuditLog audit, WorldService worlds, ObjectMapper json) {
+        this.json = json;
         this.jdbc = jdbc;
         this.centerStatus = centerStatus;
         this.settings = settings;
@@ -92,10 +115,11 @@ class CourseTreeService {
     /** Dùng chung với việc xuất bản, nên không đóng gói thêm transaction. */
     CourseTree load(UUID centerId, UUID courseId) {
         record Head(String title, String description, String world, UUID customWorldId, String teachingLanguage, String subject, List<String> extraLanguages, List<String> levels, Instant publishedAt, boolean changed,
-                    Integer version, boolean library, Instant archivedAt) {
+                    Integer version, boolean library, Instant archivedAt, Details details) {
         }
         Head head = jdbc.sql("""
                         SELECT c.title, c.description, c.world, c.custom_world_id, c.teaching_language, c.subject, c.extra_languages, c.levels, c.published_at, c.is_library, c.archived_at,
+                               c.age_min, c.age_max, c.duration_weeks, c.intro::text AS intro,
                                (c.published_at IS NULL OR c.updated_at > c.published_at) AS changed,
                                (SELECT max(v.version) FROM course_versions v WHERE v.course_id = c.id) AS version
                           FROM courses c WHERE c.id = :id AND c.center_id = :center AND c.removed_at IS NULL""")
@@ -105,7 +129,7 @@ class CourseTreeService {
                     return new Head(rs.getString("title"), rs.getString("description"), rs.getString("world"), rs.getObject("custom_world_id", UUID.class), rs.getString("teaching_language"), rs.getString("subject"), textArray(rs, "extra_languages"),
                             levelsOf(rs), publishedAt == null ? null : publishedAt.toInstant(), rs.getBoolean("changed"),
                             (Integer) rs.getObject("version"), rs.getBoolean("is_library"),
-                            rs.getObject("archived_at", OffsetDateTime.class) == null ? null : rs.getObject("archived_at", OffsetDateTime.class).toInstant());
+                            rs.getObject("archived_at", OffsetDateTime.class) == null ? null : rs.getObject("archived_at", OffsetDateTime.class).toInstant(), details(rs));
                 })
                 .optional()
                 .orElseThrow(CourseTreeService::courseNotFound);
@@ -132,8 +156,24 @@ class CourseTreeService {
                 .list()
                 .forEach(e -> lessons.get(e.getKey()).activities().add(e.getValue()));
 
-        return new CourseTree(courseId, head.title(), head.description(), head.world(), head.customWorldId(), head.teachingLanguage(), head.subject(), languagesOf(head.teachingLanguage(), head.extraLanguages()), head.levels(), head.version(),
+        return new CourseTree(courseId, head.title(), head.description(), head.world(), head.customWorldId(), head.teachingLanguage(), head.subject(), languagesOf(head.teachingLanguage(), head.extraLanguages()), head.levels(),
+                head.details().ageMin(), head.details().ageMax(), head.details().durationWeeks(), head.details().intro(), head.version(),
                 head.publishedAt(), head.changed(), head.library(), head.archivedAt(), List.copyOf(modules.values()));
+    }
+
+    /** Độ tuổi, thời lượng, lời mở đầu của khoá (V120). */
+    private record Details(Integer ageMin, Integer ageMax, Integer durationWeeks, List<IntroFrame> intro) {
+    }
+
+    private Details details(ResultSet rs) throws SQLException {
+        String intro = rs.getString("intro");
+        try {
+            return new Details((Integer) rs.getObject("age_min"), (Integer) rs.getObject("age_max"), (Integer) rs.getObject("duration_weeks"),
+                    intro == null ? null : json.readValue(intro, new TypeReference<List<IntroFrame>>() {
+                    }));
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Lời mở đầu đã lưu của khoá không đọc được", e);
+        }
     }
 
     /** Ngôn ngữ của khoá: ngôn ngữ gốc trước, rồi các ngôn ngữ thêm (V83). */
@@ -165,9 +205,21 @@ class CourseTreeService {
 
     // ── Khoá học ──────────────────────────────────────────────────────────────
 
+    /**
+     * Thông tin hành trình của khoá (V120, Nhóm 13), mỗi phần tuỳ chọn: {@code null} là giữ nguyên.
+     *
+     * @param ageMin       tuổi nhỏ nhất; phải đi cùng {@code ageMax}, 3 đến 18, không lớn hơn {@code ageMax}
+     * @param clearAge     true: bỏ cả độ tuổi (không đi kèm {@code ageMin}, {@code ageMax})
+     * @param durationWeeks số tuần gợi ý, 1 đến 104; @param clearDuration true: bỏ thời lượng (không đi kèm {@code durationWeeks})
+     * @param intro        lời mở đầu 1 đến 4 khung; danh sách rỗng là bỏ lời mở đầu
+     */
+    record JourneyInfo(Integer ageMin, Integer ageMax, boolean clearAge, Integer durationWeeks, boolean clearDuration, List<IntroFrame> intro) {
+        static final JourneyInfo KEEP = new JourneyInfo(null, null, false, null, false, null);
+    }
+
     @Transactional
     CourseTree updateCourse(UUID centerId, UUID courseId, String title, String description, String world, String teachingLanguage, String subject,
-                            List<String> levels, UUID customWorldId, boolean clearCustomWorld) {
+                            List<String> levels, UUID customWorldId, boolean clearCustomWorld, JourneyInfo journey) {
         lockCourse(centerId, courseId);
         if (world != null && !worlds.isActive(world)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "WORLD_UNAVAILABLE", "Thế giới không tồn tại hoặc đang ẩn.");
@@ -210,10 +262,88 @@ class CourseTreeService {
                 .param("title", title).param("description", description).param("world", world).param("language", teachingLanguage).param("subject", subject)
                 .param("setLevels", levels != null).param("levels", levels == null ? new String[0] : levels.toArray(String[]::new))
                 .param("id", courseId).update();
-        if (publishedFieldsChanged) {
+        boolean journeyChanged = updateJourney(centerId, courseId, journey);
+        if (publishedFieldsChanged || journeyChanged) {
             touch(courseId);
         }
         return load(centerId, courseId);
+    }
+
+    /**
+     * Ghi độ tuổi, thời lượng, lời mở đầu (V120). Luật kiểm ở đây (và CHECK của DB giữ lại): tuổi đủ cặp, thời lượng trong khoảng, 1 đến 4 khung, chữ qua {@code FreeTextPolicy} (hiện cho trẻ em), ảnh là ảnh
+     * của thư viện media của chính trung tâm. Cả ba phần đều nằm trong bản xuất bản (snapshot 17) nên đổi thật sự mới đánh dấu "có thay đổi chưa xuất bản".
+     *
+     * @return có đổi gì không
+     */
+    private boolean updateJourney(UUID centerId, UUID courseId, JourneyInfo journey) {
+        if (journey.equals(JourneyInfo.KEEP)) {
+            return false;
+        }
+        if (journey.clearAge() && (journey.ageMin() != null || journey.ageMax() != null) || journey.clearDuration() && journey.durationWeeks() != null) {
+            throw invalidJourney("Chọn giá trị mới hoặc bỏ nó, không cả hai.");
+        }
+        Details current = jdbc.sql("SELECT age_min, age_max, duration_weeks, intro::text AS intro FROM courses WHERE id = :id").param("id", courseId).query((rs, i) -> details(rs)).single();
+        Integer ageMin = current.ageMin();
+        Integer ageMax = current.ageMax();
+        if (journey.clearAge()) {
+            ageMin = null;
+            ageMax = null;
+        } else if (journey.ageMin() != null || journey.ageMax() != null) {
+            if (journey.ageMin() == null || journey.ageMax() == null || journey.ageMin() < 3 || journey.ageMax() > 18 || journey.ageMin() > journey.ageMax()) {
+                throw invalidJourney("Độ tuổi phải có cả hai đầu, từ 3 đến 18, đầu dưới không lớn hơn đầu trên.");
+            }
+            ageMin = journey.ageMin();
+            ageMax = journey.ageMax();
+        }
+        Integer weeks = journey.clearDuration() ? null : journey.durationWeeks() != null ? journey.durationWeeks() : current.durationWeeks();
+        if (weeks != null && (weeks < 1 || weeks > 104)) {
+            throw invalidJourney("Thời lượng từ 1 đến 104 tuần.");
+        }
+        List<IntroFrame> intro = current.intro();
+        if (journey.intro() != null) {
+            intro = journey.intro().isEmpty() ? null : checkIntro(centerId, journey.intro());
+        }
+        boolean changed = !java.util.Objects.equals(ageMin, current.ageMin()) || !java.util.Objects.equals(ageMax, current.ageMax())
+                || !java.util.Objects.equals(weeks, current.durationWeeks()) || !java.util.Objects.equals(intro, current.intro());
+        if (changed) {
+            String introJson;
+            try {
+                introJson = intro == null ? null : json.writeValueAsString(intro);
+            } catch (JsonProcessingException e) {
+                throw new IllegalStateException("Không ghi được lời mở đầu", e);
+            }
+            jdbc.sql("UPDATE courses SET age_min = :min, age_max = :max, duration_weeks = :weeks, intro = CAST(:intro AS jsonb) WHERE id = :id")
+                    .param("min", ageMin).param("max", ageMax).param("weeks", weeks).param("intro", introJson).param("id", courseId).update();
+        }
+        return changed;
+    }
+
+    private List<IntroFrame> checkIntro(UUID centerId, List<IntroFrame> frames) {
+        if (frames.size() > 4) {
+            throw invalidJourney("Lời mở đầu tối đa 4 khung.");
+        }
+        List<IntroFrame> out = new ArrayList<>();
+        for (IntroFrame frame : frames) {
+            String say = frame.say() == null ? null : FreeTextPolicy.accept(frame.say(), 1, Block.MAX_SAY);
+            if (say == null) {
+                throw invalidJourney("Lời của mỗi khung từ 1 đến 160 ký tự, không có đường dẫn, email, số điện thoại hay ký tự ẩn.");
+            }
+            out.add(new IntroFrame(say, frame.imageMediaId(), frame.mood()));
+        }
+        Set<UUID> images = out.stream().map(IntroFrame::imageMediaId).filter(java.util.Objects::nonNull).collect(Collectors.toCollection(java.util.LinkedHashSet::new));
+        if (!images.isEmpty()) {
+            // Ảnh phải là IMAGE của chính trung tâm; khoá SHARE như ActivityService.checkMedia: xoá ảnh cùng lúc phải chờ lần lưu này. Trung tâm khác và không tồn tại cùng một câu.
+            long found = jdbc.sql("SELECT count(*) FROM (SELECT id FROM media_assets WHERE center_id = :center AND kind = 'IMAGE' AND id IN (:ids) FOR SHARE) m")
+                    .param("center", centerId).param("ids", images).query(Long.class).single();
+            if (found != images.size()) {
+                throw invalidJourney("Ảnh của lời mở đầu không có trong thư viện media của trung tâm.");
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    private static ApiException invalidJourney(String detail) {
+        return new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", detail);
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.content.internal.activity;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.content.JrInspector;
 import com.moovpark.moovapp.content.Sb3Inspector;
@@ -40,12 +41,37 @@ public sealed interface ActivityContent {
         return blocks.stream().flatMap(block -> switch (block) {
             case Block.Image image -> Stream.of(new MediaRef(image.mediaId(), "IMAGE"));
             case Block.Audio audio -> Stream.of(new MediaRef(audio.mediaId(), "AUDIO"));
+            case Block.Step step when step.imageMediaId() != null -> Stream.of(new MediaRef(step.imageMediaId(), "IMAGE"));
             default -> Stream.empty();
         });
     }
 
-    /** Trang lý thuyết, không chấm điểm. */
-    record Page(@NotEmpty @Size(max = 30) List<@NotNull @Valid Block> blocks) implements ActivityContent {
+    /**
+     * Bí kíp (Nhóm 13) của bài thực hành ({@code BLOCK_JR}, {@code BLOCK_STAGE}, {@code APP_BUILDER}, {@code CODE_GRID}): lời robot, các khối cần dùng, ví dụ động và gợi ý tăng dần. CÔNG KHAI với học sinh
+     * ({@link com.moovpark.moovapp.content.internal.ActivityDelivery}): đó là gợi ý, không phải đáp án, nên giáo viên không được ghi lời giải vào đây.
+     *
+     * @param say lời robot; @param blocks tên khối cần dùng (opcode hay loại khối, ≤ 6; luật theo loại bài do {@link ActivityCodec} kiểm); @param demoMediaId ví dụ động (ảnh động của thư viện media);
+     *            @param hints gợi ý từng bậc (≤ 3)
+     */
+    record Guide(@NotBlank @Size(max = Block.MAX_SAY) String say,
+                 @Size(max = 6) List<@NotBlank @Pattern(regexp = "[A-Za-z][A-Za-z0-9_.]{0,59}") String> blocks,
+                 @JsonInclude(JsonInclude.Include.NON_NULL) UUID demoMediaId,
+                 @Size(max = 3) List<@NotBlank @Size(max = Block.MAX_SAY) String> hints) {
+
+        List<MediaRef> mediaRefs() {
+            return demoMediaId == null ? List.of() : List.of(new MediaRef(demoMediaId, "IMAGE"));
+        }
+    }
+
+    /** Chặng của một bài dẫn chuyện (Nhóm 13): app dựng thanh 5 chặng của bài học từ đây. Vắng là CONTENT thường. */
+    enum Phase {OPEN, EXPLORE, TRY, CLOSE}
+
+    /** Trang lý thuyết, không chấm điểm. {@code phase} tuỳ chọn (Nhóm 13): trang dẫn chuyện (khối SAY, STEP) thuộc chặng nào của bài học. */
+    record Page(@NotEmpty @Size(max = 30) List<@NotNull @Valid Block> blocks, @JsonInclude(JsonInclude.Include.NON_NULL) Phase phase) implements ActivityContent {
+        public Page(List<Block> blocks) {
+            this(blocks, null);
+        }
+
         @Override
         public List<MediaRef> mediaRefs() {
             return refsOf(blocks).toList();
@@ -191,10 +217,11 @@ public sealed interface ActivityContent {
                     @Min(1) @Max(GridPrograms.MAX_BLOCKS) int maxBlocks,
                     @Min(1) @Max(GridPrograms.MAX_BLOCKS) int starBlocks,
                     @NotEmpty @Size(max = 200) List<GridRunner.@NotNull Node> sampleSolution,
-                    @Size(max = 1000) String explanation) implements ActivityContent {
+                    @Size(max = 1000) String explanation,
+                    @JsonInclude(JsonInclude.Include.NON_NULL) @Valid Guide guide) implements ActivityContent {
         @Override
         public List<MediaRef> mediaRefs() {
-            return refsOf(prompt).toList();
+            return Stream.concat(refsOf(prompt), guide == null ? Stream.empty() : guide.mediaRefs().stream()).toList();
         }
     }
 
@@ -242,7 +269,8 @@ public sealed interface ActivityContent {
                       @NotNull @Valid Rubric rubric,
                       @Size(max = 10) List<@NotNull UUID> imageMediaIds,
                       @Size(max = 10) List<@NotNull UUID> audioMediaIds,
-                      @Size(max = 1000) String explanation) implements ActivityContent {
+                      @Size(max = 1000) String explanation,
+                      @JsonInclude(JsonInclude.Include.NON_NULL) @Valid Guide guide) implements ActivityContent {
 
         /** @param requiredComponents loại thành phần bắt buộc ({@code Button}); @param requiredEvents sự kiện bắt buộc ({@code Button.Click}); @param minBlocks số khối tối thiểu (0 là không đòi) */
         public record Rubric(@Size(max = 20) List<@NotBlank @Pattern(regexp = "[A-Za-z]{1,30}") String> requiredComponents,
@@ -255,6 +283,9 @@ public sealed interface ActivityContent {
             List<MediaRef> refs = new java.util.ArrayList<>(refsOf(prompt).toList());
             imageMediaIds.forEach(id -> refs.add(new MediaRef(id, "IMAGE")));
             audioMediaIds.forEach(id -> refs.add(new MediaRef(id, "AUDIO")));
+            if (guide != null) {
+                refs.addAll(guide.mediaRefs());
+            }
             return refs;
         }
     }
@@ -267,7 +298,8 @@ public sealed interface ActivityContent {
     record Stage(@NotEmpty @Size(max = 10) List<@NotNull @Valid Block> prompt,
                  UUID starterMediaId,
                  @NotNull @Valid Rubric rubric,
-                 @Size(max = 1000) String explanation) implements ActivityContent {
+                 @Size(max = 1000) String explanation,
+                 @JsonInclude(JsonInclude.Include.NON_NULL) @Valid Guide guide) implements ActivityContent {
 
         /**
          * @param requiredSprites tên sprite bắt buộc (không phân biệt hoa thường); @param requiredOpcodes opcode bắt buộc ({@code motion_movesteps}); @param requiredEvents
@@ -285,6 +317,9 @@ public sealed interface ActivityContent {
             if (starterMediaId != null) {
                 refs.add(new MediaRef(starterMediaId, "PROJECT"));
             }
+            if (guide != null) {
+                refs.addAll(guide.mediaRefs());
+            }
             return refs;
         }
     }
@@ -297,7 +332,8 @@ public sealed interface ActivityContent {
     record Jr(@NotEmpty @Size(max = 10) List<@NotNull @Valid Block> prompt,
               UUID starterMediaId,
               @NotNull @Valid Rubric rubric,
-              @Size(max = 1000) String explanation) implements ActivityContent {
+              @Size(max = 1000) String explanation,
+              @JsonInclude(JsonInclude.Include.NON_NULL) @Valid Guide guide) implements ActivityContent {
 
         /**
          * @param minSprites       số nhân vật tối thiểu trên MỘT trang (trang đông nhất; chép một nhân vật sang nhiều trang không tăng số này; 0 là không đòi); @param minPages số trang tối thiểu; @param requiredOpcodes opcode ScratchJr bắt buộc
@@ -314,6 +350,9 @@ public sealed interface ActivityContent {
             List<MediaRef> refs = new java.util.ArrayList<>(refsOf(prompt).toList());
             if (starterMediaId != null) {
                 refs.add(new MediaRef(starterMediaId, "JR_PROJECT"));
+            }
+            if (guide != null) {
+                refs.addAll(guide.mediaRefs());
             }
             return refs;
         }

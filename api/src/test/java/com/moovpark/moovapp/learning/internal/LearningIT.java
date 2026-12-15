@@ -617,6 +617,151 @@ class LearningIT {
                 .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
     }
 
+    // ── Hành trình của bé (Nhóm 13) ───────────────────────────────────────────
+
+    @Test
+    void reviewShowsFeedbackOnlyForSubmittedActivitiesAndFromTheLatestAttempt() throws Exception {
+        String url = "/api/student/courses/" + courseA + "/lessons/" + lessonA + "/review";
+        // Chưa nộp gì: mọi bài tập có mặt nhưng KHÔNG có phản hồi, đáp án hay lời giải nào (quy tắc 6).
+        String before = mvc.perform(getS(url, anna, "a")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.activities.length()").value(7))
+                .andExpect(jsonPath("$.activities[2].type").value("MCQ")).andExpect(jsonPath("$.activities[2].attempted").value(false))
+                .andExpect(jsonPath("$.activities[2].fraction").doesNotExist()).andExpect(jsonPath("$.activities[2].feedback").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        for (String leaked : List.of("secret", "\"correct\"", "explanation")) {
+            assertThat(before).as("không được lộ %s trước khi nộp", leaked).doesNotContain(leaked);
+        }
+
+        // Sai rồi đúng: xem lại lấy lần nộp GẦN NHẤT (đúng, kèm lời giải); bài khác vẫn chưa có gì.
+        submit(anna, "a", courseA, activity.get("MCQ").toString(), UUID.randomUUID(), "{\"optionIds\":[\"b\"]}").andExpect(status().isOk());
+        submit(anna, "a", courseA, activity.get("MCQ").toString(), UUID.randomUUID(), "{\"optionIds\":[\"a\"]}").andExpect(status().isOk());
+        String after = mvc.perform(getS(url, anna, "a")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.lessonId").value(lessonA.toString()))
+                .andExpect(jsonPath("$.activities[2].attempted").value(true)).andExpect(jsonPath("$.activities[2].fraction").value(1.0))
+                .andExpect(jsonPath("$.activities[2].answer.optionIds[0]").value("a"))
+                .andExpect(jsonPath("$.activities[2].feedback.explanation").value("EXPL-MCQ-secret"))
+                .andExpect(jsonPath("$.activities[3].attempted").value(false)).andExpect(jsonPath("$.activities[3].feedback").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(after).doesNotContain("go-secret").doesNotContain("school-secret").doesNotContain("EXPL-FILL").doesNotContain("EXPL-NUM");
+
+        // Em khác cùng trung tâm có quyền học nhưng chưa nộp gì: không thấy lần nộp của Anna.
+        StudentFixtures.Browser bob = students.login(EMAIL_2, null);
+        enroll(bob, courseA, "now() + interval '30 days'");
+        mvc.perform(getS(url, bob, "a")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.activities[2].attempted").value(false)).andExpect(jsonPath("$.activities[2].feedback").doesNotExist());
+    }
+
+    @Test
+    void reviewIsNotAvailableForExamLessonsNorForStrangersNorForOtherCenters() throws Exception {
+        UUID module = UUID.fromString(body(sendStaff(get("/api/admin/courses/" + courseA), "a", ownerA).andExpect(status().isOk())).at("/modules/0/id").asText());
+        JsonNode lessons = body(sendStaff(post("/api/admin/courses/" + courseA + "/modules/" + module + "/lessons"), "a", ownerA, Map.of("title", "Mock", "kind", "EXAM")).andExpect(status().isCreated())).at("/modules/0/lessons");
+        UUID exam = UUID.fromString(lessons.get(lessons.size() - 1).get("id").asText());
+        sendStaff(post("/api/admin/courses/" + courseA + "/lessons/" + exam + "/activities"), "a", ownerA,
+                Map.of("type", "MCQ", "title", "Q", "content", json.readTree("{\"prompt\":[" + TEXT + "],\"options\":[{\"id\":\"a\",\"text\":\"Một\",\"correct\":true},{\"id\":\"b\",\"text\":\"Hai\"}]}"))).andExpect(status().isCreated());
+        publish("a", ownerA, courseA);
+
+        // Đề thi có luật showAnswers riêng ở phòng thi: không xem lại từng bài.
+        mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + exam + "/review", anna, "a")).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("REVIEW_NOT_AVAILABLE"));
+        // Bài học không có trong khoá: 404.
+        mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + UUID.randomUUID() + "/review", anna, "a")).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("LESSON_NOT_FOUND"));
+        // Học sinh chưa có quyền học khoá, và học sinh có quyền ở trung tâm khác: 404 như khoá không tồn tại.
+        StudentFixtures.Browser stranger = students.login(EMAIL_2, null);
+        mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lessonA + "/review", stranger, "a")).andExpect(status().isNotFound());
+        mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lessonA + "/review", anna, "b")).andExpect(status().isNotFound());
+        // Chưa đăng nhập: 401.
+        mvc.perform(get("/api/student/courses/" + courseA + "/lessons/" + lessonA + "/review").header("X-Forwarded-Host", host("a"))).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void courseStateCarriesTheJourneyFieldsAndAGradedScoreOnlyOnceTheStudentHasDoneAGradedActivity() throws Exception {
+        // Khoá chưa ghi tuổi, thời lượng, lời mở đầu: trường vắng là null (app không hiện số liệu bịa).
+        mvc.perform(getS("/api/student/courses/" + courseA, anna, "a")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.modulesTotal").value(1)).andExpect(jsonPath("$.ageMin").value((Object) null)).andExpect(jsonPath("$.durationWeeks").value((Object) null))
+                .andExpect(jsonPath("$.intro").value((Object) null))
+                .andExpect(jsonPath("$.modules[0].lessons[0].examRole").value((Object) null)).andExpect(jsonPath("$.modules[0].lessons[0].capstone").value(false))
+                .andExpect(jsonPath("$.modules[0].lessons[0].score").value((Object) null));
+        mvc.perform(getS("/api/student/courses", anna, "a")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].modulesTotal").value(1)).andExpect(jsonPath("$[0].ageMin").value((Object) null));
+        // Làm đúng 1 trong 5 bài chấm được (CONTENT, FLASHCARD không chấm): điểm bài học là 1/5, bài chưa làm tính 0.
+        submit(anna, "a", courseA, activity.get("MCQ").toString(), UUID.randomUUID(), "{\"optionIds\":[\"a\"]}").andExpect(status().isOk());
+        submit(anna, "a", courseA, activity.get("CONTENT").toString(), UUID.randomUUID(), "{}").andExpect(status().isOk());
+        mvc.perform(getS("/api/student/courses/" + courseA, anna, "a")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules[0].lessons[0].score").value(org.hamcrest.Matchers.closeTo(0.2, 0.0001)));
+    }
+
+    @Test
+    void courseJourneyDetailsAreValidatedPublishedInSnapshot17AndTranslatedForTheStudent() throws Exception {
+        String course = "/api/admin/courses/" + courseA;
+        // Luật: tuổi phải đủ cặp, 3 đến 18, không ngược; thời lượng 1 đến 104; tối đa 4 khung; lời có đường dẫn bị từ chối; ảnh phải là ảnh của trung tâm.
+        sendStaff(patch(course), "a", ownerA, Map.of("title", "Cambridge Starters", "ageMin", 5)).andExpect(status().isBadRequest());
+        sendStaff(patch(course), "a", ownerA, Map.of("title", "Cambridge Starters", "ageMin", 9, "ageMax", 5)).andExpect(status().isBadRequest());
+        sendStaff(patch(course), "a", ownerA, Map.of("title", "Cambridge Starters", "ageMin", 2, "ageMax", 5)).andExpect(status().isBadRequest());
+        sendStaff(patch(course), "a", ownerA, Map.of("title", "Cambridge Starters", "durationWeeks", 105)).andExpect(status().isBadRequest());
+        sendStaff(patch(course), "a", ownerA, Map.of("title", "Cambridge Starters", "intro", List.of(Map.of("say", "Xem www.example.com nhé")))).andExpect(status().isBadRequest());
+        sendStaff(patch(course), "a", ownerA, Map.of("title", "Cambridge Starters", "intro", List.of(Map.of("say", "x".repeat(161))))).andExpect(status().isBadRequest());
+        sendStaff(patch(course), "a", ownerA, Map.of("title", "Cambridge Starters", "intro", java.util.Collections.nCopies(5, Map.of("say", "Chào")))).andExpect(status().isBadRequest());
+        sendStaff(patch(course), "a", ownerA, Map.of("title", "Cambridge Starters", "intro", List.of(Map.of("say", "Chào", "imageMediaId", UUID.randomUUID().toString())))).andExpect(status().isBadRequest());
+        sendStaff(patch(course), "a", ownerA, Map.of("title", "Cambridge Starters", "intro", List.of(Map.of("say", "Chào", "mood", "ANGRY")))).andExpect(status().isBadRequest());
+
+        // Đúng luật: ghi, đọc lại ở cây nháp.
+        sendStaff(patch(course), "a", ownerA, Map.of("title", "Cambridge Starters", "ageMin", 5, "ageMax", 8, "durationWeeks", 24,
+                "intro", List.of(Map.of("say", "Chào cậu, tớ là Moo!", "mood", "WAVE", "imageMediaId", mediaA.toString()), Map.of("say", "Cùng tớ đi phiêu lưu nào."))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.ageMin").value(5)).andExpect(jsonPath("$.ageMax").value(8)).andExpect(jsonPath("$.durationWeeks").value(24))
+                .andExpect(jsonPath("$.intro.length()").value(2)).andExpect(jsonPath("$.intro[1].mood").value("HAPPY")).andExpect(jsonPath("$.hasUnpublishedChanges").value(true));
+        // Ảnh của lời mở đầu đang dùng: không xoá được.
+        sendStaff(delete("/api/admin/media/" + mediaA), "a", ownerA).andExpect(status().isConflict());
+        // Gửi lại đúng giá trị cũ, hay PATCH không nhắc tới hành trình: giữ nguyên.
+        sendStaff(patch(course), "a", ownerA, Map.of("title", "Cambridge Starters")).andExpect(status().isOk()).andExpect(jsonPath("$.ageMin").value(5)).andExpect(jsonPath("$.intro.length()").value(2));
+
+        // Thêm tiếng Việt, dịch tên và lời mở đầu (đúng số khung).
+        sendStaff(post(course + "/languages"), "a", ownerA, Map.of("language", "vi")).andExpect(status().isCreated());
+        sendStaff(put(course + "/texts/vi"), "a", ownerA, Map.of("title", "Khởi động", "intro", List.of("Chào cậu!"))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INTRO_TRANSLATION_INVALID"));
+        sendStaff(put(course + "/texts/vi"), "a", ownerA, Map.of("title", "Khởi động", "intro", List.of("Chào cậu, tớ là Moo!", "Cùng tớ đi phiêu lưu nào.")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.baseIntro.length()").value(2)).andExpect(jsonPath("$.intro[0]").value("Chào cậu, tớ là Moo!"));
+        publish("a", ownerA, courseA);
+
+        // Snapshot 17: tuổi, thời lượng, lời mở đầu ở gốc; bản dịch lời mở đầu ở texts.vi.intro; ảnh nằm trong media của bản xuất bản.
+        JsonNode snapshot = json.readTree(jdbc.queryForObject("SELECT snapshot::text FROM course_versions WHERE course_id = ? ORDER BY version DESC LIMIT 1", String.class, courseA));
+        assertThat(snapshot.get("schema").asInt()).isEqualTo(17);
+        assertThat(snapshot.get("ageMin").asInt()).isEqualTo(5);
+        assertThat(snapshot.get("ageMax").asInt()).isEqualTo(8);
+        assertThat(snapshot.get("durationWeeks").asInt()).isEqualTo(24);
+        assertThat(snapshot.at("/intro/0/mood").asText()).isEqualTo("WAVE");
+        assertThat(snapshot.at("/texts/vi/intro/1/say").asText()).isEqualTo("Cùng tớ đi phiêu lưu nào.");
+        assertThat(snapshot.get("readAloud").asBoolean()).as("khoá có lời mở đầu thì đọc to").isTrue();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM course_version_media vm JOIN course_versions v ON v.id = vm.version_id WHERE v.course_id = ? AND vm.media_id = ?", Long.class, courseA, mediaA)).isPositive();
+
+        // Học sinh: chữ gốc khi chưa chọn tiếng Việt, kèm ảnh có URL ký và cờ đọc to.
+        String firstUrl = "/api/student/courses/" + courseA;
+        mvc.perform(getS(firstUrl, anna, "a")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ageMin").value(5)).andExpect(jsonPath("$.ageMax").value(8)).andExpect(jsonPath("$.durationWeeks").value(24))
+                .andExpect(jsonPath("$.intro.length()").value(2)).andExpect(jsonPath("$.intro[0].say").value("Chào cậu, tớ là Moo!")).andExpect(jsonPath("$.intro[0].mood").value("WAVE"))
+                .andExpect(jsonPath("$.intro[0].imageUrl").isNotEmpty()).andExpect(jsonPath("$.intro[0].speak").value(true)).andExpect(jsonPath("$.intro[1].imageUrl").doesNotExist());
+        // Chọn tiếng Việt: lời mở đầu theo bản dịch, ngôn ngữ của cờ đọc to là vi; ảnh và cảm xúc vẫn của bản gốc.
+        mvc.perform(put(firstUrl + "/language").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies()).contentType(MediaType.APPLICATION_JSON).content("{\"language\":\"vi\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(getS(firstUrl, anna, "a")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.intro[1].say").value("Cùng tớ đi phiêu lưu nào.")).andExpect(jsonPath("$.intro[1].lang").value("vi")).andExpect(jsonPath("$.intro[0].mood").value("WAVE"));
+
+        // Bỏ lời mở đầu, tuổi, thời lượng: xoá sạch (không còn bản dịch phát ra).
+        sendStaff(patch(course), "a", ownerA, Map.of("title", "Cambridge Starters", "clearAge", true, "clearDuration", true, "intro", List.of()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.ageMin").value((Object) null)).andExpect(jsonPath("$.durationWeeks").value((Object) null)).andExpect(jsonPath("$.intro").value((Object) null));
+    }
+
+    @Test
+    void anOlderSnapshotWithoutTheJourneyFieldsReadsAsEmptyValuesAndStillPlays() throws Exception {
+        // Bản xuất bản trước schema 17 (không có tuổi, thời lượng, lời mở đầu, readAloud): đọc ra giá trị rỗng, bài vẫn phát và xem lại được.
+        jdbc.update("UPDATE course_versions SET snapshot = (snapshot - 'ageMin' - 'ageMax' - 'durationWeeks' - 'intro') || '{\"schema\":16}'::jsonb WHERE course_id = ?", courseA);
+        mvc.perform(getS("/api/student/courses/" + courseA, anna, "a")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ageMin").value((Object) null)).andExpect(jsonPath("$.ageMax").value((Object) null)).andExpect(jsonPath("$.durationWeeks").value((Object) null))
+                .andExpect(jsonPath("$.intro").value((Object) null)).andExpect(jsonPath("$.modulesTotal").value(1));
+        mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lessonA, anna, "a")).andExpect(status().isOk());
+        mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lessonA + "/review", anna, "a")).andExpect(status().isOk());
+    }
+
     // ── Hỗ trợ ────────────────────────────────────────────────────────────────
 
     private static String host(String suffix) {

@@ -56,4 +56,27 @@ class ProjectTextsTest {
         assertThat(ProjectTexts.isProjectType("CODE_GRID")).isFalse();
         assertThat(ProjectTexts.isProjectType(null)).isFalse();
     }
+
+    private static final String WITH_GUIDE = "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Làm mèo chạy\"}],\"rubric\":{},\"guide\":{\"say\":\"Cần khối cờ.\",\"blocks\":[\"onflag\",\"forward\"],"
+            + "\"demoMediaId\":\"11111111-1111-1111-1111-111111111111\",\"hints\":[\"Kéo cờ ra.\",\"Thêm khối đi.\"]}}";
+
+    /** Nhóm 13: chữ của Bí kíp (lời và gợi ý) dịch được; tên khối và media là mã máy nên không đi qua AI và không bị AI đổi. */
+    @Test
+    void theGuideTextsAreTranslatedButItsBlocksAndDemoNeverLeaveOrChange() throws Exception {
+        JsonNode sent = ProjectTexts.projection(node(WITH_GUIDE));
+        assertThat(sent.at("/guide").fieldNames()).toIterable().containsExactlyInAnyOrder("say", "hints");
+        assertThat(sent.toString()).doesNotContain("onflag").doesNotContain("11111111");
+
+        JsonNode merged = ProjectTexts.overlay(node(WITH_GUIDE), node("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Make the cat run\"}],"
+                + "\"guide\":{\"say\":\"I need the flag block.\",\"blocks\":[\"evil\"],\"demoMediaId\":\"22222222-2222-2222-2222-222222222222\",\"hints\":[\"Drag the flag out.\",\"Add a move block.\"]}}"));
+        assertThat(merged.at("/guide/say").asText()).isEqualTo("I need the flag block.");
+        assertThat(merged.at("/guide/hints/1").asText()).isEqualTo("Add a move block.");
+        assertThat(merged.at("/guide/blocks")).isEqualTo(node(WITH_GUIDE).at("/guide/blocks"));
+        assertThat(merged.at("/guide/demoMediaId").asText()).isEqualTo("11111111-1111-1111-1111-111111111111");
+
+        // Số gợi ý khác, chữ rỗng hay quá dài: giữ nguyên chữ gốc của Bí kíp; bản gốc không có Bí kíp thì AI không bịa ra được.
+        assertThat(ProjectTexts.overlay(node(WITH_GUIDE), node("{\"guide\":{\"say\":\"Hi\",\"hints\":[\"one\"]}}")).at("/guide/say").asText()).isEqualTo("Cần khối cờ.");
+        assertThat(ProjectTexts.overlay(node(WITH_GUIDE), node("{\"guide\":{\"say\":\"" + "x".repeat(161) + "\",\"hints\":[\"a\",\"b\"]}}")).at("/guide/say").asText()).isEqualTo("Cần khối cờ.");
+        assertThat(ProjectTexts.overlay(node(BASE), node("{\"guide\":{\"say\":\"invented\",\"hints\":[]}}")).has("guide")).isFalse();
+    }
 }

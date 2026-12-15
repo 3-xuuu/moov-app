@@ -33,7 +33,8 @@ class CourseTextController {
     record LanguageRequest(@NotNull @Pattern(regexp = "en|vi", message = "Ngôn ngữ phải là en hoặc vi.") String language) {
     }
 
-    record TitlesRequest(@Size(max = 200) String title, @Size(max = 2000) String description, @Size(max = 1000) List<@Valid TitleItem> modules, @Size(max = 1000) List<@Valid TitleItem> lessons) {
+    record TitlesRequest(@Size(max = 200) String title, @Size(max = 2000) String description, @Size(max = 1000) List<@Valid TitleItem> modules, @Size(max = 1000) List<@Valid TitleItem> lessons,
+                          @Size(max = 4) List<@Size(max = 160) String> intro) {
     }
 
     record TitleItem(@NotNull UUID id, @Size(max = 200) String title) {
@@ -74,7 +75,8 @@ class CourseTextController {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
         return texts.putTitles(context.centerId(), courseId, language, request.title(), request.description(),
                 request.modules() == null ? null : request.modules().stream().map(i -> new CourseTextService.TitleEntry(i.id(), i.title())).toList(),
-                request.lessons() == null ? null : request.lessons().stream().map(i -> new CourseTextService.TitleEntry(i.id(), i.title())).toList());
+                request.lessons() == null ? null : request.lessons().stream().map(i -> new CourseTextService.TitleEntry(i.id(), i.title())).toList(),
+                request.intro());
     }
 
     @GetMapping("/activities/{activityId}/texts/{language}")

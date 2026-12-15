@@ -63,6 +63,9 @@ class CourseTreeController {
      * @param levels           nhãn cấp độ theo thứ tự; null = giữ nguyên, danh sách rỗng = bỏ hết
      * @param customWorldId    thế giới riêng của trung tâm (đã xuất bản, chép từ đúng thế giới mẫu của khoá); null = giữ nguyên
      * @param clearCustomWorld true = gỡ thế giới riêng (khoá về cảnh mẫu); không đi kèm {@code customWorldId}
+     * @param ageMin           độ tuổi của khoá (V120, Nhóm 13), cùng {@code ageMax}: cả hai hoặc không; null = giữ nguyên; @param clearAge true = bỏ độ tuổi
+     * @param durationWeeks    số tuần gợi ý (1 đến 104); null = giữ nguyên; @param clearDuration true = bỏ thời lượng
+     * @param intro            lời mở đầu kể chuyện, 1 đến 4 khung {@code {say, imageMediaId?, mood?}}; null = giữ nguyên, danh sách rỗng = bỏ
      */
     record UpdateCourseRequest(@NotBlank @Size(max = 200) String title, @Size(max = 2000) String description,
                                @Pattern(regexp = "[a-z][a-z0-9-]{1,19}", message = "Thế giới không hợp lệ.") String world,
@@ -70,7 +73,10 @@ class CourseTreeController {
                                @Pattern(regexp = CourseSubjects.PATTERN, message = "Môn không hợp lệ.") String subject,
                                @Size(max = MAX_LEVELS, message = "Tối đa 6 cấp độ.")
                                List<@NotBlank(message = "Cấp độ không được để trống.") @Size(max = MAX_LEVEL_LENGTH, message = "Mỗi cấp độ tối đa 20 ký tự.") String> levels,
-                               UUID customWorldId, Boolean clearCustomWorld) {
+                               UUID customWorldId, Boolean clearCustomWorld,
+                               @Min(3) @Max(18) Integer ageMin, @Min(3) @Max(18) Integer ageMax, Boolean clearAge,
+                               @Min(1) @Max(104) Integer durationWeeks, Boolean clearDuration,
+                               @Size(max = 4, message = "Lời mở đầu tối đa 4 khung.") List<CourseTreeService.@NotNull @Valid IntroFrame> intro) {
 
         UpdateCourseRequest {
             title = title == null ? null : title.trim();
@@ -128,7 +134,8 @@ class CourseTreeController {
     @PatchMapping
     CourseTreeService.CourseTree update(@PathVariable UUID courseId, @Valid @RequestBody UpdateCourseRequest request) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        return tree.updateCourse(context.centerId(), courseId, request.title(), request.description(), request.world(), request.teachingLanguage(), request.subject(), request.levels(), request.customWorldId(), Boolean.TRUE.equals(request.clearCustomWorld()));
+        return tree.updateCourse(context.centerId(), courseId, request.title(), request.description(), request.world(), request.teachingLanguage(), request.subject(), request.levels(), request.customWorldId(), Boolean.TRUE.equals(request.clearCustomWorld()),
+                new CourseTreeService.JourneyInfo(request.ageMin(), request.ageMax(), Boolean.TRUE.equals(request.clearAge()), request.durationWeeks(), Boolean.TRUE.equals(request.clearDuration()), request.intro()));
     }
 
     @PostMapping("/modules")

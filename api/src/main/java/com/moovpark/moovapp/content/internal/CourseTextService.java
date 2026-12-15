@@ -46,9 +46,12 @@ public class CourseTextService {
     public record ActivityStatus(UUID id, UUID lessonId, String type, String baseTitle, String title, String status) {
     }
 
-    /** Chữ của một khoá ở một ngôn ngữ thêm; {@code title}, {@code description} null là chưa dịch (phát chữ gốc). */
+    /**
+     * Chữ của một khoá ở một ngôn ngữ thêm; {@code title}, {@code description} null là chưa dịch (phát chữ gốc). {@code baseIntro}: lời của các khung mở đầu bản gốc (Nhóm 13; null nếu khoá không có lời mở đầu),
+     * {@code intro}: bản dịch theo cùng thứ tự khung (null là chưa dịch).
+     */
     public record TextsView(String language, String baseLanguage, String baseTitle, String baseDescription, String title, String description, List<NodeText> modules, List<NodeText> lessons,
-                            List<ActivityStatus> activities) {
+                            List<ActivityStatus> activities, List<String> baseIntro, List<String> intro) {
     }
 
     /** Bài tập ở một ngôn ngữ: bản dịch nếu có, không thì bản sao của bản gốc ({@code status} MISSING) để giáo viên dịch tại chỗ. */
@@ -163,14 +166,15 @@ public class CourseTextService {
     }
 
     private TextsView view(UUID centerId, UUID courseId, String language, Languages languages) {
-        record Head(String title, String description, String ctitle, String cdescription) {
+        record Head(String title, String description, String ctitle, String cdescription, List<String> baseIntro, List<String> intro) {
         }
         Head head = jdbc.sql("""
-                        SELECT c.title, c.description, t.title AS ctitle, t.description AS cdescription
+                        SELECT c.title, c.description, t.title AS ctitle, t.description AS cdescription, c.intro::text AS base_intro, t.intro::text AS intro
                           FROM courses c LEFT JOIN course_texts t ON t.course_id = c.id AND t.lang = :lang
                          WHERE c.id = :id AND c.center_id = :center""")
                 .param("id", courseId).param("center", centerId).param("lang", language)
-                .query((rs, i) -> new Head(rs.getString("title"), rs.getString("description"), rs.getString("ctitle"), rs.getString("cdescription"))).single();
+                .query((rs, i) -> new Head(rs.getString("title"), rs.getString("description"), rs.getString("ctitle"), rs.getString("cdescription"),
+                        sayList(rs.getString("base_intro")), sayList(rs.getString("intro")))).single();
         List<NodeText> modules = jdbc.sql("""
                         SELECT m.id, m.title, t.title AS ttitle FROM course_modules m LEFT JOIN module_texts t ON t.module_id = m.id AND t.lang = :lang
                          WHERE m.course_id = :id ORDER BY m.position""")
@@ -187,7 +191,7 @@ public class CourseTextService {
                 .param("id", courseId).param("lang", language)
                 .query((rs, i) -> new ActivityStatus(rs.getObject("id", UUID.class), rs.getObject("lesson_id", UUID.class), rs.getString("type"), rs.getString("title"), rs.getString("ttitle"),
                         !rs.getBoolean("has_text") ? MISSING : rs.getBoolean("stale") ? STALE : TRANSLATED)).list();
-        return new TextsView(language, languages.base(), head.title(), head.description(), head.ctitle(), head.cdescription(), modules, lessons, activities);
+        return new TextsView(language, languages.base(), head.title(), head.description(), head.ctitle(), head.cdescription(), modules, lessons, activities, head.baseIntro(), head.intro());
     }
 
     /**
@@ -264,19 +268,32 @@ public class CourseTextService {
      */
     @Transactional
     public TextsView putTitles(UUID centerId, UUID courseId, String language, String title, String description, List<TitleEntry> modules, List<TitleEntry> lessons) {
+        return putTitles(centerId, courseId, language, title, description, modules, lessons, null);
+    }
+
+    /**
+     * Như {@link #putTitles(UUID, UUID, String, String, String, List, List)}, kèm bản dịch lời mở đầu của khoá (Nhóm 13): {@code intro} là lời của từng khung theo thứ tự khung của bản gốc (chỉ chữ; ảnh và
+     * cảm xúc lấy từ bản gốc). {@code null} là giữ nguyên bản dịch hiện có, danh sách rỗng là xoá. Phải cùng số khung với bản gốc và qua cùng luật chữ với bản gốc (400 {@code INTRO_TRANSLATION_INVALID}).
+     * Bản dịch gắn với dòng tên khoá: tên khoá rỗng thì cả dòng (kể cả lời mở đầu) bị xoá.
+     */
+    @Transactional
+    public TextsView putTitles(UUID centerId, UUID courseId, String language, String title, String description, List<TitleEntry> modules, List<TitleEntry> lessons, List<String> intro) {
         tree.lockCourse(centerId, courseId);
         requireExtra(centerId, courseId, language);
         String courseTitle = clean(title, 200);
         if (courseTitle == null && clean(description, 2000) != null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Nhập tên khoá trước khi nhập mô tả.");
         }
+        String introJson = intro == null || intro.isEmpty() ? null : introJson(courseId, intro);
         if (courseTitle == null) {
             jdbc.sql("DELETE FROM course_texts WHERE course_id = :id AND lang = :lang").param("id", courseId).param("lang", language).update();
         } else {
             jdbc.sql("""
-                            INSERT INTO course_texts (course_id, lang, title, description) VALUES (:id, :lang, :title, :description)
-                            ON CONFLICT (course_id, lang) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description, updated_at = now()""")
-                    .param("id", courseId).param("lang", language).param("title", courseTitle).param("description", clean(description, 2000)).update();
+                            INSERT INTO course_texts (course_id, lang, title, description, intro) VALUES (:id, :lang, :title, :description, CAST(:intro AS jsonb))
+                            ON CONFLICT (course_id, lang) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description,
+                                   intro = CASE WHEN :setIntro THEN EXCLUDED.intro ELSE course_texts.intro END, updated_at = now()""")
+                    .param("id", courseId).param("lang", language).param("title", courseTitle).param("description", clean(description, 2000))
+                    .param("intro", introJson).param("setIntro", intro != null).update();
         }
         for (TitleEntry entry : modules == null ? List.<TitleEntry>of() : modules) {
             upsertNodeTitle("module_texts", "module_id", "course_modules", courseId, language, entry);
@@ -286,6 +303,34 @@ public class CourseTextService {
         }
         tree.touch(courseId);
         return texts(centerId, courseId, language);
+    }
+
+    /** Bản dịch lời mở đầu thành JSON {@code [{say}]}: đúng số khung của bản gốc, mỗi lời qua {@code FreeTextPolicy} và không quá 160 ký tự. */
+    private String introJson(UUID courseId, List<String> intro) {
+        String base = jdbc.sql("SELECT intro::text FROM courses WHERE id = :id").param("id", courseId).query(String.class).optional().orElse(null);
+        List<String> baseSays = sayList(base);
+        if (baseSays == null || baseSays.size() != intro.size()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INTRO_TRANSLATION_INVALID", "Bản dịch lời mở đầu phải có đúng " + (baseSays == null ? 0 : baseSays.size()) + " khung như bản gốc.");
+        }
+        com.fasterxml.jackson.databind.node.ArrayNode frames = json.createArrayNode();
+        for (String say : intro) {
+            String accepted = say == null ? null : com.moovpark.moovapp.shared.text.FreeTextPolicy.accept(say, 1, com.moovpark.moovapp.content.internal.activity.Block.MAX_SAY);
+            if (accepted == null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "INTRO_TRANSLATION_INVALID", "Lời của mỗi khung từ 1 đến 160 ký tự, không có đường dẫn, email, số điện thoại hay ký tự ẩn.");
+            }
+            frames.addObject().put("say", accepted);
+        }
+        return frames.toString();
+    }
+
+    /** Lời ({@code say}) của từng khung trong JSON lời mở đầu; null nếu không có. */
+    private List<String> sayList(String text) {
+        if (text == null) {
+            return null;
+        }
+        List<String> out = new java.util.ArrayList<>();
+        read(text).forEach(frame -> out.add(frame.path("say").asText("")));
+        return List.copyOf(out);
     }
 
     private void upsertNodeTitle(String table, String idColumn, String parentTable, UUID courseId, String language, TitleEntry entry) {
@@ -491,11 +536,14 @@ public class CourseTextService {
         Map<String, Object> out = new LinkedHashMap<>();
         // Mỗi loại một câu SELECT cho cả khoá, gom theo (loại, id, ngôn ngữ).
         Map<String, Map<UUID, Map<String, Object>>> byKind = new LinkedHashMap<>();
-        jdbc.sql("SELECT lang, title, description FROM course_texts WHERE course_id = :id").param("id", courseId)
+        jdbc.sql("SELECT lang, title, description, intro::text AS intro FROM course_texts WHERE course_id = :id").param("id", courseId)
                 .query((rs, i) -> {
                     Map<String, Object> entry = new LinkedHashMap<>();
                     entry.put("title", rs.getString("title"));
                     entry.put("description", rs.getString("description"));
+                    if (rs.getString("intro") != null) {
+                        entry.put("intro", read(rs.getString("intro")));
+                    }
                     byKind.computeIfAbsent("course", k -> new LinkedHashMap<>()).computeIfAbsent(courseId, k -> new LinkedHashMap<>()).put(rs.getString("lang"), entry);
                     return null;
                 }).list();

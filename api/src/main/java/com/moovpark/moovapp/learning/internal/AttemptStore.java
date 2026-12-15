@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -153,6 +154,36 @@ class AttemptStore {
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Kết quả đã lưu của lần nộp " + clientAttemptId + " không phải JSON", e);
         }
+    }
+
+    /** Lần nộp gần nhất của một bài tập: tỉ lệ, câu trả lời của em và phản hồi đã trả lúc nộp. */
+    record Latest(double fraction, JsonNode answer, JsonNode feedback) {
+    }
+
+    /**
+     * Lần nộp GẦN NHẤT của em cho từng bài tập trong {@code activityIds} (xem lại bài, Nhóm 13): một câu SELECT theo {@code ix_activity_attempts_student}; bài chưa nộp vắng trong kết quả.
+     * Lọc theo CẢ học sinh và trung tâm: id bài tập của người khác không đọc được gì.
+     */
+    @Transactional(readOnly = true)
+    Map<UUID, Latest> latest(UUID studentId, UUID centerId, java.util.Collection<UUID> activityIds) {
+        Map<UUID, Latest> out = new java.util.HashMap<>();
+        if (activityIds.isEmpty()) {
+            return out;
+        }
+        jdbc.sql("""
+                        SELECT DISTINCT ON (activity_id) activity_id, fraction, answer::text AS answer, result::text AS result
+                          FROM activity_attempts
+                         WHERE student_id = :student AND center_id = :center AND activity_id IN (:activities)
+                         ORDER BY activity_id, created_at DESC, id DESC""")
+                .param("student", studentId).param("center", centerId).param("activities", activityIds)
+                .query((rs, i) -> {
+                    try {
+                        return out.put(rs.getObject("activity_id", UUID.class), new Latest(rs.getBigDecimal("fraction").doubleValue(), json.readTree(rs.getString("answer")), json.readTree(rs.getString("result"))));
+                    } catch (JsonProcessingException e) {
+                        throw new IllegalStateException("Lần nộp đã lưu không phải JSON", e);
+                    }
+                }).list();
+        return out;
     }
 
     private String text(JsonNode node) {

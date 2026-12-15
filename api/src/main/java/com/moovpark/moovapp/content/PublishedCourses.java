@@ -63,8 +63,18 @@ public class PublishedCourses {
      * @param customWorldId thế giới riêng của trung tâm (snapshot schema 12); null với bản cũ hoặc khi khoá dùng cảnh mẫu
      * @param languages ngôn ngữ của khoá, ngôn ngữ gốc trước (snapshot schema 11; bản cũ chỉ có một, rỗng nếu không rõ). Chữ trong sườn này đã theo ngôn ngữ yêu cầu (thiếu bản thì chữ gốc)
      * @param language ngôn ngữ của chữ trong sườn này (ngôn ngữ gốc nếu phát chữ gốc); null nếu bản cũ không ghi ngôn ngữ
+     * @param ageMin độ tuổi, thời lượng và lời mở đầu của khoá (snapshot schema 17; Nhóm 13); null ({@code intro} rỗng) với bản cũ hay khoá không ghi. {@code ageMin} đi cùng {@code ageMax}
      */
-    public record Outline(UUID courseId, int version, String title, String description, String world, UUID customWorldId, List<ModuleOutline> modules, List<String> languages, String language) {
+    public record Outline(UUID courseId, int version, String title, String description, String world, UUID customWorldId, List<ModuleOutline> modules, List<String> languages, String language,
+                          Integer ageMin, Integer ageMax, Integer durationWeeks, List<IntroFrame> intro) {
+    }
+
+    /**
+     * Một khung lời mở đầu của khoá (snapshot schema 17); {@code say} đã theo ngôn ngữ của sườn khi có bản dịch cùng số khung.
+     *
+     * @param imageMediaId ảnh của thư viện media của trung tâm soạn khoá; null là không có ảnh. @param mood {@code Block.Mood} dạng chữ
+     */
+    public record IntroFrame(String say, UUID imageMediaId, String mood) {
     }
 
     /** @param content đã bỏ đáp án, đã xáo (ORDER, MATCH), ảnh và audio đã có URL ký */
@@ -110,7 +120,8 @@ public class PublishedCourses {
 
     /** @param ownerCenterId trung tâm soạn khoá (với khoá kho là trung tâm MOOV): media của bài thuộc trung tâm này */
     /** @param readAloud khoá đọc to (snapshot schema 16 có {@code readAloud: true}; bản cũ là false: phát y như trước) */
-    private record Snapshot(UUID versionId, UUID ownerCenterId, int version, Outline outline, Map<UUID, PublishedActivity> activities, boolean readAloud) {
+    /** @param introLanguage ngôn ngữ của chữ trong {@code outline.intro()}: ngôn ngữ em chọn khi có bản dịch lời mở đầu, không thì ngôn ngữ gốc */
+    private record Snapshot(UUID versionId, UUID ownerCenterId, int version, Outline outline, Map<UUID, PublishedActivity> activities, boolean readAloud, String introLanguage) {
     }
 
     /** Khoá cache: bản xuất bản và ngôn ngữ ({@code ""} là ngôn ngữ gốc; mỗi ngôn ngữ thêm là một bản parse riêng, chữ đã thay). */
@@ -248,6 +259,34 @@ public class PublishedCourses {
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * Lời mở đầu của khoá cho học sinh (Nhóm 13): mảng khung {@code {say, mood, imageUrl?, speak?, lang?, audioUrl?, autoplay?}} theo ngôn ngữ {@code lang} (chữ gốc nếu chưa dịch), ảnh là URL ký, cờ đọc to
+     * như khối chữ của bài (khoá có bật đọc to). Rỗng nếu khoá không có lời mở đầu: app dùng lời mở đầu chung của thế giới.
+     */
+    public Optional<JsonNode> intro(UUID centerId, UUID courseId, String lang) {
+        Snapshot snapshot = latest(centerId, courseId, lang).orElse(null);
+        if (snapshot == null || snapshot.outline().intro().isEmpty()) {
+            return Optional.empty();
+        }
+        Set<UUID> imageIds = snapshot.outline().intro().stream().map(IntroFrame::imageMediaId).filter(java.util.Objects::nonNull).collect(Collectors.toSet());
+        Map<UUID, String> urls = imageIds.isEmpty() ? Map.of() : delivery.signedUrls(snapshot.ownerCenterId(), imageIds);
+        com.fasterxml.jackson.databind.node.ArrayNode frames = json.createArrayNode();
+        List<com.fasterxml.jackson.databind.node.ObjectNode> nodes = new ArrayList<>();
+        for (IntroFrame frame : snapshot.outline().intro()) {
+            com.fasterxml.jackson.databind.node.ObjectNode node = frames.addObject();
+            node.put("say", frame.say());
+            node.put("mood", frame.mood());
+            if (frame.imageMediaId() != null && urls.get(frame.imageMediaId()) != null) {
+                node.put("imageUrl", urls.get(frame.imageMediaId()));
+            }
+            nodes.add(node);
+        }
+        if (snapshot.readAloud()) {
+            delivery.attachIntroReadAloud(snapshot.ownerCenterId(), nodes, new ActivityDelivery.ReadAloud(snapshot.introLanguage(), settings.getBoolean("read_aloud.autoplay_enabled")));
+        }
+        return Optional.of(frames);
     }
 
     /**
@@ -935,10 +974,31 @@ public class PublishedCourses {
         }
         JsonNode courseTexts = texts(root, lang);
         String description = courseTexts.path("description").isTextual() ? courseTexts.path("description").asText() : root.path("description").isNull() ? null : root.path("description").asText(null);
+        // Lời mở đầu (schema 17): bản dịch chỉ có chữ và chỉ dùng khi cùng số khung với bản gốc; ảnh và cảm xúc luôn của bản gốc.
+        JsonNode baseIntro = root.path("intro");
+        JsonNode translatedIntro = courseTexts.path("intro");
+        boolean introTranslated = baseIntro.isArray() && translatedIntro.isArray() && translatedIntro.size() == baseIntro.size();
+        List<IntroFrame> intro = new ArrayList<>();
+        for (int i = 0; baseIntro.isArray() && i < baseIntro.size(); i++) {
+            JsonNode frame = baseIntro.get(i);
+            String say = introTranslated && translatedIntro.get(i).path("say").isTextual() ? translatedIntro.get(i).path("say").asText() : frame.path("say").asText();
+            intro.add(new IntroFrame(say, uuidOrNull(frame.path("imageMediaId")), frame.path("mood").asText("HAPPY")));
+        }
+        String baseLanguage = languages.isEmpty() ? null : languages.get(0);
         Outline outline = new Outline(courseId, row.version(), textOr(courseTexts, "title", root.path("title").asText()), description,
                 root.path("world").isTextual() ? root.path("world").asText() : null, customWorldId(root), List.copyOf(modules), List.copyOf(languages),
-                lang != null ? lang : languages.isEmpty() ? null : languages.get(0));
-        return new Snapshot(versionId, row.centerId(), row.version(), outline, Map.copyOf(activities), root.path("readAloud").asBoolean(false));
+                lang != null ? lang : baseLanguage,
+                root.path("ageMin").isInt() ? root.path("ageMin").asInt() : null, root.path("ageMax").isInt() ? root.path("ageMax").asInt() : null,
+                root.path("durationWeeks").isInt() ? root.path("durationWeeks").asInt() : null, List.copyOf(intro));
+        return new Snapshot(versionId, row.centerId(), row.version(), outline, Map.copyOf(activities), root.path("readAloud").asBoolean(false), introTranslated ? lang : baseLanguage);
+    }
+
+    private static UUID uuidOrNull(JsonNode node) {
+        try {
+            return node.isTextual() ? UUID.fromString(node.asText()) : null;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** Bản chữ của một đối tượng trong snapshot ở ngôn ngữ {@code lang}; rỗng nếu không có (hay {@code lang} null). */

@@ -173,6 +173,12 @@ class FakeAiGateway implements AiGateway {
             if (copy.path("explanation").isTextual()) {
                 copy.put("explanation", "[" + targetLanguage + "] " + copy.path("explanation").asText());
             }
+            // Bí kíp (Nhóm 13): chỉ chữ {say, hints}, không có khối hay media.
+            if (copy.path("guide") instanceof com.fasterxml.jackson.databind.node.ObjectNode guide) {
+                guide.put("say", "[" + targetLanguage + "] " + guide.path("say").asText());
+                com.fasterxml.jackson.databind.node.ArrayNode hints = guide.putArray("hints");
+                content.path("guide").path("hints").forEach(hint -> hints.add("[" + targetLanguage + "] " + hint.asText()));
+            }
             out = copy;
         }
         return new GeneratedActivity(type, translated.length() > 200 ? translated.substring(0, 200) : translated, null, null, out);

@@ -88,49 +88,62 @@ public class ActivityDelivery {
         return delivered;
     }
 
+    /** Một đoạn chữ đã dựng cho em cần gắn cờ đọc to: nơi gắn, chữ thuần, ngôn ngữ của chữ. */
+    private record Spoken(ObjectNode node, String plain, String language) {
+    }
+
     /** Gắn cờ đọc to và audio vào các khối chữ đã dựng (JSON của học sinh, không đụng nội dung gốc). Cùng quy tắc chọn khối và băm với job dựng ({@link ReadAloudText}). */
     private void attachReadAloud(UUID centerId, List<Delivered> delivered, ReadAloud readAloud) {
-        List<ObjectNode> nodes = new ArrayList<>();
-        List<String> languages = new ArrayList<>();
-        List<String> hashes = new ArrayList<>();
+        List<Spoken> spoken = new ArrayList<>();
         for (Delivered activity : delivered) {
             String language = readAloud.languageOf(activity.id());
-            for (JsonNode block : ReadAloudText.textBlocks(activity.type(), activity.content())) {
-                String plain = ReadAloudText.plain(block.path("markdown").asText());
-                if (!plain.isEmpty() && block instanceof ObjectNode node) {
-                    nodes.add(node);
-                    languages.add(language);
-                    hashes.add(ReadAloudText.hash(plain));
+            for (ReadAloudText.Speakable speakable : ReadAloudText.speakables(activity.type(), activity.content())) {
+                String plain = ReadAloudText.plain(speakable.text());
+                if (!plain.isEmpty() && speakable.node() instanceof ObjectNode node) {
+                    spoken.add(new Spoken(node, plain, language));
                 }
             }
         }
-        if (nodes.isEmpty()) {
+        attach(centerId, spoken, readAloud.autoplay());
+    }
+
+    /**
+     * Lời mở đầu của khoá (Nhóm 13): gắn cờ đọc to vào các khung {@code {say, ...}} đã dựng, cùng quy tắc với bài ({@code readAloud.language()} là ngôn ngữ của chữ trong các khung).
+     */
+    public void attachIntroReadAloud(UUID centerId, List<ObjectNode> frames, ReadAloud readAloud) {
+        List<Spoken> spoken = new ArrayList<>();
+        for (ObjectNode frame : frames) {
+            String plain = ReadAloudText.plain(frame.path("say").asText());
+            if (!plain.isEmpty()) {
+                spoken.add(new Spoken(frame, plain, readAloud.language()));
+            }
+        }
+        attach(centerId, spoken, readAloud.autoplay());
+    }
+
+    private void attach(UUID centerId, List<Spoken> spoken, boolean autoplay) {
+        if (spoken.isEmpty()) {
             return;
         }
         // Khoá tra audio gồm ngôn ngữ: tối đa hai ngôn ngữ trong một bài học (ngôn ngữ em chọn và ngôn ngữ gốc cho bài chưa dịch), mỗi ngôn ngữ một câu SELECT.
         java.util.Map<String, java.util.Map<String, UUID>> audio = new java.util.HashMap<>();
-        for (String language : new java.util.LinkedHashSet<>(languages)) {
+        for (String language : spoken.stream().map(Spoken::language).collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new))) {
             if (ReadAloudText.validLanguage(language)) {
-                List<String> forLanguage = new ArrayList<>();
-                for (int i = 0; i < nodes.size(); i++) {
-                    if (language.equals(languages.get(i))) {
-                        forLanguage.add(hashes.get(i));
-                    }
-                }
+                List<String> forLanguage = spoken.stream().filter(item -> language.equals(item.language())).map(item -> ReadAloudText.hash(item.plain())).toList();
                 audio.put(language, readAloudAudio.audioIds(centerId, language, forLanguage));
             }
         }
-        for (int i = 0; i < nodes.size(); i++) {
-            ObjectNode node = nodes.get(i);
+        for (Spoken item : spoken) {
+            ObjectNode node = item.node();
             node.put("speak", true);
-            if (languages.get(i) != null) {
-                node.put("lang", languages.get(i));
+            if (item.language() != null) {
+                node.put("lang", item.language());
             }
-            UUID id = audio.getOrDefault(languages.get(i), java.util.Map.of()).get(hashes.get(i));
+            UUID id = audio.getOrDefault(item.language(), java.util.Map.of()).get(ReadAloudText.hash(item.plain()));
             if (id != null) {
                 node.put("audioUrl", AUDIO_PATH + id);
             }
-            if (readAloud.autoplay()) {
+            if (autoplay) {
                 node.put("autoplay", true);
             }
         }
@@ -145,7 +158,12 @@ public class ActivityDelivery {
     JsonNode deliver(ActivityContent content, Function<UUID, String> urlOf, BiFunction<String, String, String> tokenOf) {
         ObjectNode out = mapper.createObjectNode();
         switch (content) {
-            case ActivityContent.Page page -> out.set("blocks", blocks(page.blocks(), urlOf));
+            case ActivityContent.Page page -> {
+                out.set("blocks", blocks(page.blocks(), urlOf));
+                if (page.phase() != null) {
+                    out.put("phase", page.phase().name());
+                }
+            }
             // Bài đọc kèm câu con (B25): phần đề và câu hỏi công khai; đáp án đúng (correct, answer, answers), caseSensitive và lời giải thích KHÔNG đi.
             case ActivityContent.Passage passage -> {
                 out.set("blocks", blocks(passage.blocks(), urlOf));
@@ -188,6 +206,7 @@ public class ActivityDelivery {
                     node.put("kind", "AUDIO");
                     putUrl(node, "url", id, urlOf);
                 }
+                putGuide(out, app.guide(), urlOf);
             }
             // Sân khấu Khối (S1): đề, có dự án mẫu hay không (file mẫu do workshop phát qua endpoint riêng, không có URL ký ở đây) và rubric (công khai). Lời giải thích KHÔNG đi.
             case ActivityContent.Stage stage -> {
@@ -201,6 +220,7 @@ public class ActivityDelivery {
                 ArrayNode events = rubric.putArray("requiredEvents");
                 stage.rubric().requiredEvents().forEach(events::add);
                 rubric.put("minBlocks", stage.rubric().minBlocks());
+                putGuide(out, stage.guide(), urlOf);
             }
             // Sân khấu Bé (J1): như Sân khấu Khối: đề, có dự án mẫu hay không và rubric (công khai). Lời giải thích và starterMediaId KHÔNG đi.
             case ActivityContent.Jr jr -> {
@@ -212,6 +232,7 @@ public class ActivityDelivery {
                 ArrayNode opcodes = rubric.putArray("requiredOpcodes");
                 jr.rubric().requiredOpcodes().forEach(opcodes::add);
                 rubric.put("minBlocks", jr.rubric().minBlocks());
+                putGuide(out, jr.guide(), urlOf);
             }
             // Lập trình bằng chữ (B27): đề, ngôn ngữ, mã khởi đầu, giờ mỗi test và MỌI đầu vào; đầu ra mong đợi chỉ của test không ẩn. Lời giải mẫu và lời giải thích KHÔNG đi.
             case ActivityContent.CodeText code -> {
@@ -239,6 +260,7 @@ public class ActivityDelivery {
                 grid.allowedBlocks().forEach(allowed::add);
                 out.put("maxBlocks", grid.maxBlocks());
                 out.put("starBlocks", grid.starBlocks());
+                putGuide(out, grid.guide(), urlOf);
             }
             case ActivityContent.Flashcards flashcards -> {
                 ArrayNode cards = out.putArray("cards");
@@ -358,6 +380,11 @@ public class ActivityDelivery {
                     putUrl(node, "url", audio.mediaId(), urlOf);
                 }
                 case Block.Video video -> node.put("type", "VIDEO").put("url", video.url());
+                case Block.Say say -> node.put("type", "SAY").put("text", say.text()).put("mood", say.mood().name());
+                case Block.Step step -> {
+                    node.put("type", "STEP").put("text", step.text());
+                    putUrl(node, "imageUrl", step.imageMediaId(), urlOf);
+                }
                 case Block.Graph graph -> {
                     node.put("type", "GRAPH");
                     ArrayNode expressions = node.putArray("expressions");
@@ -367,6 +394,23 @@ public class ActivityDelivery {
             }
         }
         return array;
+    }
+
+    /**
+     * Bí kíp (Nhóm 13) CÔNG KHAI: lời, tên khối, ví dụ động (URL ký) và gợi ý, mỗi gợi ý là {@code {text}} để gắn cờ đọc to. Không có gì ngoài các trường này; không bao giờ kèm lời giải.
+     * {@code say} ở đây có cờ đọc to gắn ngay trên chính đối tượng {@code guide}.
+     */
+    private void putGuide(ObjectNode out, ActivityContent.Guide guide, Function<UUID, String> urlOf) {
+        if (guide == null) {
+            return;
+        }
+        ObjectNode node = out.putObject("guide");
+        node.put("say", guide.say());
+        ArrayNode blocks = node.putArray("blocks");
+        guide.blocks().forEach(blocks::add);
+        putUrl(node, "demoUrl", guide.demoMediaId(), urlOf);
+        ArrayNode hints = node.putArray("hints");
+        guide.hints().forEach(hint -> hints.addObject().put("text", hint));
     }
 
     private static void putUrl(ObjectNode node, String field, UUID mediaId, Function<UUID, String> urlOf) {

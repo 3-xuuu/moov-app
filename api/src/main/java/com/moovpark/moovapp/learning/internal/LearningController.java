@@ -79,6 +79,16 @@ class LearningController {
         return learning.lesson(studentId, centerId(), courseId, lessonId);
     }
 
+    /**
+     * Xem lại bài đã làm (Nhóm 13): cùng cổng thiết bị và giờ học với GET bài học. Bài chưa nộp không có phản hồi (không lộ đáp án trước khi nộp); đề thi là 404 {@code REVIEW_NOT_AVAILABLE}.
+     */
+    @GetMapping("/{courseId}/lessons/{lessonId}/review")
+    LearningService.ReviewView review(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID lessonId) {
+        gate.require(currentStudent.requireId(), centerId());
+        UUID studentId = devices.requireActive(request);
+        return learning.review(studentId, centerId(), courseId, lessonId);
+    }
+
     /** Nộp một bài tập. Trả kết quả chấm kèm đáp án đúng và lời giải: chỉ lộ SAU khi đã nộp. */
     @PostMapping("/{courseId}/activities/{activityId}/attempts")
     LearningService.AttemptResult submit(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId,

@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
  * Chữ đọc to (K8): MỘT nơi quyết định khối chữ nào được đọc, chữ thuần gửi cho TTS là gì và khoá tra audio của nó. Dùng chung cho job dựng audio (đọc snapshot) và cho
  * {@link ActivityDelivery} (gắn audio vào bài phát cho em), nên hai bên luôn khớp nhau: lệch một ký tự là em không nghe thấy audio đã dựng.
  *
- * <p>Khối chữ nào: các khối {@code TEXT} của {@code prompt} (đề bài, câu hỏi: mọi loại bài), và của {@code blocks} ở bài đọc ({@code CONTENT}, {@code PASSAGE}). Với Xưởng App
+ * <p>Khối chữ nào: các khối {@code TEXT}, {@code SAY}, {@code STEP} của {@code prompt} (đề bài, câu hỏi: mọi loại bài), và của {@code blocks} ở bài đọc ({@code CONTENT}, {@code PASSAGE}). Với Xưởng App
  * {@code blocks} là chương trình khối của dự án, không phải đề bài, nên KHÔNG đọc. Không đọc đáp án, lựa chọn, hay chữ nào khác: chỉ chữ em vốn đã thấy ngay trong đề.</p>
  */
 public final class ReadAloudText {
@@ -39,28 +39,67 @@ public final class ReadAloudText {
     private ReadAloudText() {
     }
 
-    /** Các khối {@code TEXT} được đọc trong nội dung một bài (đã bỏ đáp án hay chưa đều được: chỉ đọc {@code prompt} và {@code blocks}), theo thứ tự hiện. */
-    public static List<JsonNode> textBlocks(String activityType, JsonNode content) {
-        List<JsonNode> out = new ArrayList<>();
+    /**
+     * Một đoạn chữ được đọc to: {@code node} là nơi gắn cờ {@code speak}, {@code lang}, {@code audioUrl} (null nếu chữ nằm trong dữ liệu gốc không có chỗ gắn, như gợi ý là chuỗi trong snapshot),
+     * {@code text} là chữ (markdown với khối TEXT, chữ thuần với SAY, STEP, Bí kíp, lời mở đầu).
+     */
+    public record Speakable(JsonNode node, String text) {
+    }
+
+    /**
+     * Các đoạn chữ được đọc trong nội dung một bài (đã bỏ đáp án hay chưa đều được), theo thứ tự hiện: khối {@code TEXT}, {@code SAY}, {@code STEP} của {@code prompt} (và của {@code blocks} ở bài đọc),
+     * rồi chữ của Bí kíp ({@code guide.say}, từng gợi ý; Nhóm 13). Bí kíp ở bản phát cho em có gợi ý dạng {@code {text}} để gắn cờ; ở snapshot gợi ý là chuỗi.
+     */
+    public static List<Speakable> speakables(String activityType, JsonNode content) {
+        List<Speakable> out = new ArrayList<>();
         collect(content.path("prompt"), out);
         if (BLOCKS_TYPES.contains(activityType)) {
             collect(content.path("blocks"), out);
         }
+        JsonNode guide = content.path("guide");
+        if (guide.isObject()) {
+            if (guide.path("say").isTextual()) {
+                out.add(new Speakable(guide, guide.path("say").asText()));
+            }
+            for (JsonNode hint : guide.path("hints")) {
+                if (hint.isTextual()) {
+                    out.add(new Speakable(null, hint.asText()));
+                } else if (hint.path("text").isTextual()) {
+                    out.add(new Speakable(hint, hint.path("text").asText()));
+                }
+            }
+        }
         return out;
     }
 
-    /** Markdown của {@link #textBlocks}. */
-    public static List<String> markdowns(String activityType, JsonNode content) {
-        return textBlocks(activityType, content).stream().map(block -> block.path("markdown").asText()).toList();
+    /** Chữ của {@link #speakables}. */
+    public static List<String> texts(String activityType, JsonNode content) {
+        return speakables(activityType, content).stream().map(Speakable::text).toList();
     }
 
-    private static void collect(JsonNode blocks, List<JsonNode> out) {
+    /** Chữ của lời mở đầu khoá (mảng khung {@code {say}}), theo thứ tự khung. */
+    public static List<String> introTexts(JsonNode intro) {
+        List<String> out = new ArrayList<>();
+        if (intro != null && intro.isArray()) {
+            intro.forEach(frame -> {
+                if (frame.path("say").isTextual()) {
+                    out.add(frame.path("say").asText());
+                }
+            });
+        }
+        return out;
+    }
+
+    private static void collect(JsonNode blocks, List<Speakable> out) {
         if (!blocks.isArray()) {
             return;
         }
         for (JsonNode block : blocks) {
-            if ("TEXT".equals(block.path("type").asText()) && block.path("markdown").isTextual()) {
-                out.add(block);
+            String type = block.path("type").asText();
+            if ("TEXT".equals(type) && block.path("markdown").isTextual()) {
+                out.add(new Speakable(block, block.path("markdown").asText()));
+            } else if (("SAY".equals(type) || "STEP".equals(type)) && block.path("text").isTextual()) {
+                out.add(new Speakable(block, block.path("text").asText()));
             }
         }
     }

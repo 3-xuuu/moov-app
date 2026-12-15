@@ -32,6 +32,8 @@ public class ActivityCodec {
     // nên không có truy cập thuộc tính (x.constructor), và không có tên nào ngoài danh sách nên không gọi được gì khác.
     private static final Pattern GRAPH_TOKEN = Pattern.compile(
             "\\s+|\\d+(?:\\.\\d+)?|asin|acos|atan|sin|cos|tan|sqrt|abs|log|ln|exp|floor|ceil|pi|x|e|[-+*/^(),]");
+    // Opcode Scratch trong Bí kíp: cùng dạng với opcode của rubric Sân khấu Khối.
+    private static final Pattern STAGE_OPCODE = Pattern.compile("[a-z]{1,20}_[A-Za-z0-9_]{1,60}");
     // Trần khoảng giá trị: tràn số (xMax - xMin) ở trình duyệt khi cả hai gần 1e308.
     private static final double GRAPH_MAX_BOUND = 1e6;
 
@@ -69,7 +71,7 @@ public class ActivityCodec {
             throw invalid(violations);
         }
         content = switch (content) {
-            case ActivityContent.Page page -> new ActivityContent.Page(canonicalBlocks(page.blocks()));
+            case ActivityContent.Page page -> new ActivityContent.Page(canonicalPageBlocks(page.blocks()), page.phase());
             case ActivityContent.Mcq mcq -> checkMcq(mcq);
             case ActivityContent.Numeric numeric -> checkNumeric(numeric);
             case ActivityContent.FillBlank fill -> checkFillBlank(fill);
@@ -195,8 +197,60 @@ public class ActivityCodec {
         return new ActivityContent.Dialogue(dialogue.partnerName().trim(), turns, blankToNull(dialogue.explanation()));
     }
 
+    /** Đề của mọi loại bài trừ CONTENT: không có khối dẫn chuyện (SAY, STEP chỉ có ở trang CONTENT, nơi app dựng cảnh từ chúng). */
     private List<Block> canonicalBlocks(List<Block> blocks) {
+        for (Block block : blocks) {
+            if (block instanceof Block.Say || block instanceof Block.Step) {
+                throw invalid("khối SAY và STEP chỉ dùng trong trang CONTENT");
+            }
+        }
         return blocks.stream().map(this::canonicalBlock).toList();
+    }
+
+    /**
+     * Trang CONTENT (Nhóm 13): thêm khối SAY, STEP. Lời robot và bước tay chỉ là chữ thuần: bỏ khoảng trắng hai đầu, không còn gì khác để chuẩn hoá. Một cảnh dẫn chuyện mở bằng SAY nên STEP
+     * không đứng trước SAY đầu tiên của trang có dùng SAY (app dựng cảnh theo SAY; STEP mồ côi không có cảnh nào chứa nó).
+     */
+    private List<Block> canonicalPageBlocks(List<Block> blocks) {
+        boolean usesSay = blocks.stream().anyMatch(b -> b instanceof Block.Say);
+        boolean seenSay = false;
+        List<Block> out = new java.util.ArrayList<>();
+        for (Block block : blocks) {
+            if (block instanceof Block.Say say) {
+                seenSay = true;
+                out.add(new Block.Say(say.text().strip(), say.mood()));
+            } else if (block instanceof Block.Step step) {
+                if (usesSay && !seenSay) {
+                    throw invalid("khối STEP không được đứng trước khối SAY đầu tiên của trang");
+                }
+                out.add(new Block.Step(step.text().strip(), step.imageMediaId()));
+            } else {
+                out.add(canonicalBlock(block));
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    /**
+     * Bí kíp (Nhóm 13): lời và gợi ý bỏ khoảng trắng hai đầu và không trống, khối không trùng nhau và đúng luật của loại bài ({@code blockOk}: ScratchJr, lưới Robot có danh sách cố định; Sân khấu Khối
+     * và Xưởng App chỉ theo dạng tên vì tập opcode quá lớn để liệt kê). Danh sách vắng thì thành rỗng. Server không biết lời giải của bài dự án nên KHÔNG kiểm được gợi ý có lộ đáp án không: người soạn tự giữ.
+     */
+    private ActivityContent.Guide checkGuide(ActivityContent.Guide guide, java.util.function.Predicate<String> blockOk, String blockRule) {
+        if (guide == null) {
+            return null;
+        }
+        List<String> blocks = guide.blocks() == null ? List.of() : guide.blocks().stream().map(String::strip).toList();
+        for (String block : blocks) {
+            if (!blockOk.test(block)) {
+                throw invalid("Bí kíp có khối không hợp lệ \"" + block + "\" (" + blockRule + ")");
+            }
+        }
+        requireDistinct("khối của Bí kíp", blocks);
+        List<String> hints = guide.hints() == null ? List.of() : guide.hints().stream().map(String::strip).toList();
+        if (guide.say().isBlank() || hints.stream().anyMatch(String::isEmpty)) {
+            throw invalid("lời và gợi ý của Bí kíp không được để trống");
+        }
+        return new ActivityContent.Guide(guide.say().strip(), blocks, guide.demoMediaId(), hints);
     }
 
     private Block canonicalBlock(Block block) {
@@ -339,7 +393,8 @@ public class ActivityCodec {
             }
         }
         return new ActivityContent.AppBuilder(canonicalBlocks(app.prompt()), checked.design(), checked.blocks(), new ActivityContent.AppBuilder.Rubric(components, events, app.rubric().minBlocks()),
-                images, audios, blankToNull(app.explanation()));
+                images, audios, blankToNull(app.explanation()),
+                checkGuide(app.guide(), block -> AppProjects.TYPES.contains(block.split("\\.", 2)[0]), "thành phần của Xưởng App, hay Thành phần.Thuộc tính"));
     }
 
     /**
@@ -357,7 +412,7 @@ public class ActivityCodec {
         requireDistinct("khối bắt buộc", opcodes);
         requireDistinct("sự kiện bắt buộc", events);
         return new ActivityContent.Stage(canonicalBlocks(stage.prompt()), stage.starterMediaId(), new ActivityContent.Stage.Rubric(sprites, opcodes, events, stage.rubric().minBlocks()),
-                blankToNull(stage.explanation()));
+                blankToNull(stage.explanation()), checkGuide(stage.guide(), block -> STAGE_OPCODE.matcher(block).matches(), "opcode dạng motion_movesteps"));
     }
 
     /**
@@ -372,7 +427,8 @@ public class ActivityCodec {
         }
         requireDistinct("khối bắt buộc", opcodes);
         return new ActivityContent.Jr(canonicalBlocks(jr.prompt()), jr.starterMediaId(),
-                new ActivityContent.Jr.Rubric(jr.rubric().minSprites(), jr.rubric().minPages(), opcodes, jr.rubric().minBlocks()), blankToNull(jr.explanation()));
+                new ActivityContent.Jr.Rubric(jr.rubric().minSprites(), jr.rubric().minPages(), opcodes, jr.rubric().minBlocks()), blankToNull(jr.explanation()),
+                checkGuide(jr.guide(), JrInspector.OPCODES::contains, "khối của Sân khấu Bé"));
     }
 
     /**
@@ -413,7 +469,7 @@ public class ActivityCodec {
             throw invalid("lời giải mẫu không giải được bài (phải về đích và nhặt đủ xu)");
         }
         return new ActivityContent.CodeGrid(canonicalBlocks(grid.prompt()), List.copyOf(grid.rows()), List.copyOf(grid.allowedBlocks()), grid.maxBlocks(), grid.starBlocks(),
-                grid.sampleSolution(), blankToNull(grid.explanation()));
+                grid.sampleSolution(), blankToNull(grid.explanation()), checkGuide(grid.guide(), GridRunner.ALL_BLOCKS::contains, "khối của lập trình Robot"));
     }
 
     /** Luyện nói (B18): id câu và nội dung câu không trùng (hai câu giống hệt nhau thì chấm hai lần cùng một thứ). */

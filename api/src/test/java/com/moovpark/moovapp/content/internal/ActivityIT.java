@@ -319,6 +319,25 @@ class ActivityIT {
         assertThat(count("activity_media")).isEqualTo(4);
     }
 
+    /** Nhóm 13: ảnh của bước STEP và ví dụ động (demoMediaId) của Bí kíp là media của bài: đúng trung tâm, đúng loại, và chặn xoá. */
+    @Test
+    void storyStepImagesAndGuideDemosFollowTheSameMediaRules() throws Exception {
+        UUID image = uploadMedia("a", ownerA, "i.png", PNG_HEAD);
+        UUID audio = uploadMedia("a", ownerA, "a.mp3", MP3_HEAD);
+        UUID imageOfB = uploadMedia("b", ownerB, "b.png", PNG_HEAD);
+        String rubric = "\"rubric\":{\"minSprites\":1,\"minPages\":1,\"requiredOpcodes\":[\"onflag\"],\"minBlocks\":1}";
+
+        create("a", ownerA, courseA, lessonA, "CONTENT", "Kể", null, "{\"blocks\":[{\"type\":\"SAY\",\"text\":\"Chào\"},{\"type\":\"STEP\",\"text\":\"Bấm\",\"imageMediaId\":\"" + image + "\"}]}").andExpect(status().isCreated());
+        create("a", ownerA, courseA, lessonA, "BLOCK_JR", "Làm", null, "{\"prompt\":[" + TEXT + "]," + rubric + ",\"guide\":{\"say\":\"Cờ nhé\",\"demoMediaId\":\"" + image + "\"}}").andExpect(status().isCreated());
+        for (UUID bad : List.of(audio, imageOfB, UUID.randomUUID())) {
+            create("a", ownerA, courseA, lessonA, "CONTENT", "bad", null, "{\"blocks\":[{\"type\":\"SAY\",\"text\":\"Chào\"},{\"type\":\"STEP\",\"text\":\"Bấm\",\"imageMediaId\":\"" + bad + "\"}]}")
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_INVALID"));
+            create("a", ownerA, courseA, lessonA, "BLOCK_JR", "bad", null, "{\"prompt\":[" + TEXT + "]," + rubric + ",\"guide\":{\"say\":\"Cờ nhé\",\"demoMediaId\":\"" + bad + "\"}}")
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_INVALID"));
+        }
+        deleteMedia("a", ownerA, image).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("MEDIA_IN_USE"));
+    }
+
     @Test
     void mediaInUseCannotBeDeletedUntilItIsRemovedFromEveryDraftAndTheLatestPublishedVersion() throws Exception {
         UUID image = uploadMedia("a", ownerA, "i.png", PNG_HEAD);

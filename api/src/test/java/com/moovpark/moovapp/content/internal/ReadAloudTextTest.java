@@ -50,14 +50,32 @@ class ReadAloudTextTest {
     void onlyThePromptAndReadingBlocksAreSpokenNeverTheProgramBlocksOrTheAnswers() {
         // Đề dạng prompt: chỉ khối TEXT, theo thứ tự; ảnh, audio bị bỏ; đáp án (options) không bao giờ.
         JsonNode mcq = json("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Câu một\"},{\"type\":\"IMAGE\",\"mediaId\":\"x\"},{\"type\":\"TEXT\",\"markdown\":\"Câu hai\"}],\"options\":[{\"id\":\"a\",\"text\":\"ĐÁP-ÁN\",\"correct\":true}]}");
-        assertThat(ReadAloudText.markdowns("MCQ", mcq)).containsExactly("Câu một", "Câu hai");
+        assertThat(ReadAloudText.texts("MCQ", mcq)).containsExactly("Câu một", "Câu hai");
         // Bài đọc dùng `blocks`.
         JsonNode page = json("{\"blocks\":[{\"type\":\"TEXT\",\"markdown\":\"Đọc đi\"}]}");
-        assertThat(ReadAloudText.markdowns("CONTENT", page)).containsExactly("Đọc đi");
-        assertThat(ReadAloudText.markdowns("PASSAGE", page)).containsExactly("Đọc đi");
+        assertThat(ReadAloudText.texts("CONTENT", page)).containsExactly("Đọc đi");
+        assertThat(ReadAloudText.texts("PASSAGE", page)).containsExactly("Đọc đi");
         // Xưởng App: `blocks` là chương trình khối của dự án, KHÔNG phải đề bài.
         JsonNode app = json("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Làm app\"}],\"blocks\":[{\"type\":\"TEXT\",\"markdown\":\"khối-chương-trình\"}]}");
-        assertThat(ReadAloudText.markdowns("APP_BUILDER", app)).containsExactly("Làm app");
-        assertThat(ReadAloudText.markdowns("BLOCK_JR", json("{}"))).isEmpty();
+        assertThat(ReadAloudText.texts("APP_BUILDER", app)).containsExactly("Làm app");
+        assertThat(ReadAloudText.texts("BLOCK_JR", json("{}"))).isEmpty();
+    }
+
+    /** Nhóm 13: SAY, STEP, Bí kíp (lời và từng gợi ý) và lời mở đầu của khoá là chữ đọc to, theo thứ tự hiện. */
+    @Test
+    void sayStepGuideAndIntroTextsAreSpokenInOrder() {
+        JsonNode story = json("{\"blocks\":[{\"type\":\"SAY\",\"text\":\"Chào cậu\",\"mood\":\"WAVE\"},{\"type\":\"TEXT\",\"markdown\":\"**Đọc** đi\"},{\"type\":\"STEP\",\"text\":\"Bấm cờ\"},{\"type\":\"IMAGE\",\"mediaId\":\"x\"}]}");
+        assertThat(ReadAloudText.texts("CONTENT", story)).containsExactly("Chào cậu", "**Đọc** đi", "Bấm cờ");
+        // Bí kíp ở snapshot: gợi ý là chuỗi (không có chỗ gắn cờ); ở bản phát cho em gợi ý là {text} có chỗ gắn cờ.
+        JsonNode raw = json("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Làm mèo chạy\"}],\"guide\":{\"say\":\"Cần cờ\",\"blocks\":[\"onflag\"],\"hints\":[\"Kéo cờ\",\"Thêm khối\"]}}");
+        assertThat(ReadAloudText.texts("BLOCK_JR", raw)).containsExactly("Làm mèo chạy", "Cần cờ", "Kéo cờ", "Thêm khối");
+        assertThat(ReadAloudText.speakables("BLOCK_JR", raw).stream().filter(s -> s.node() == null)).hasSize(2);
+        JsonNode delivered = json("{\"prompt\":[],\"guide\":{\"say\":\"Cần cờ\",\"blocks\":[],\"hints\":[{\"text\":\"Kéo cờ\"}]}}");
+        assertThat(ReadAloudText.speakables("BLOCK_JR", delivered)).extracting(ReadAloudText.Speakable::text).containsExactly("Cần cờ", "Kéo cờ");
+        assertThat(ReadAloudText.speakables("BLOCK_JR", delivered)).allSatisfy(s -> assertThat(s.node()).isNotNull());
+        // Tên khối của Bí kíp (mã máy) không bao giờ đọc.
+        assertThat(ReadAloudText.texts("BLOCK_JR", raw)).doesNotContain("onflag");
+        assertThat(ReadAloudText.introTexts(json("[{\"say\":\"Mình đi nào\",\"mood\":\"HAPPY\"},{\"say\":\"Sẵn sàng chưa?\"}]"))).containsExactly("Mình đi nào", "Sẵn sàng chưa?");
+        assertThat(ReadAloudText.introTexts(null)).isEmpty();
     }
 }

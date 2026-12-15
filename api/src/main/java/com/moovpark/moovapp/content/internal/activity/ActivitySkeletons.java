@@ -19,13 +19,16 @@ import java.util.Set;
 public final class ActivitySkeletons {
 
     /** Trường chữ bắt buộc: giá trị chữ bị che (số lượng giữ nguyên). Trường là mảng khối ({@code prompt}, {@code passage}) thì che các chữ bên trong. */
-    private static final Set<String> TEXT = Set.of("markdown", "text", "front", "back", "left", "right", "partnerName", "prompt");
+    private static final Set<String> TEXT = Set.of("markdown", "text", "front", "back", "left", "right", "partnerName", "prompt", "say");
 
     /** Trường chữ tuỳ chọn: có hay không, dài ngắn thế nào cũng không tính. */
     private static final Set<String> OPTIONAL = Set.of("explanation", "phonetic", "example", "alt", "unit");
 
     /** Danh sách chữ chấp nhận được (đáp án điền từ): số lượng đáp án đổi theo ngôn ngữ nên chỉ còn "có đáp án". */
     private static final Set<String> ANSWER_LISTS = Set.of("answers");
+
+    /** Danh sách chữ cùng số phần tử ở hai bản (gợi ý của Bí kíp, Nhóm 13): từng phần tử bị che. */
+    private static final Set<String> TEXT_LISTS = Set.of("hints");
 
     private ActivitySkeletons() {
     }
@@ -48,6 +51,9 @@ public final class ActivitySkeletons {
                 if (ANSWER_LISTS.contains(key) && value.isArray()) {
                     ArrayNode masked = out.putArray(key);
                     masked.add("");
+                } else if (TEXT_LISTS.contains(key) && value.isArray()) {
+                    ArrayNode masked = out.putArray(key);
+                    value.forEach(item -> masked.add(""));
                 } else if (TEXT.contains(key) && value.isTextual()) {
                     out.put(key, "");
                 } else {
