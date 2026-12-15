@@ -6,6 +6,7 @@ import pyramid from '../features/student/ui/map/rooms/templates/pyramid.json';
 import robot from '../features/student/ui/map/rooms/templates/robot.json';
 import sky from '../features/student/ui/map/rooms/templates/sky.json';
 import space from '../features/student/ui/map/rooms/templates/space.json';
+import trailJungle from '../features/student/ui/map/rooms/templates/trail-jungle.json';
 import trailPyramid from '../features/student/ui/map/rooms/templates/trail-pyramid.json';
 
 /**
@@ -373,7 +374,7 @@ export const MAX_TILE_ASPECT = 160;
 export const PIN_MAX = 1000;
 
 /** Mẫu đường mòn của Moov (như `WorldTemplates.trail*` của api): slug thế giới sang cảnh, và danh sách ảnh tile cho phép. */
-export const TRAIL_TEMPLATES: Readonly<Record<string, TrailScene>> = { pyramid: trailPyramid as TrailScene };
+export const TRAIL_TEMPLATES: Readonly<Record<string, TrailScene>> = { pyramid: trailPyramid as TrailScene, jungle: trailJungle as TrailScene };
 /** Tỉ lệ `[rộng, cao]` của từng ảnh tile Moov (theo mẫu), để trình soạn không phải đoán. */
 export const MOOV_TRAIL_RATIO: ReadonlyMap<string, [number, number]> = new Map(Object.values(TRAIL_TEMPLATES).map((t) => [(t.tile.art as { moov: string }).moov, t.tile.ratio]));
 export const MOOV_TRAIL_ART: ReadonlySet<string> = new Set(Object.values(TRAIL_TEMPLATES).map((t) => (t.tile.art as { moov: string }).moov));
