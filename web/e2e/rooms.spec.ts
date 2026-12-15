@@ -72,7 +72,8 @@ test('gói cảnh của cả tám thế giới: tám phòng, mỗi phòng một 
 
 // ── Trình duyệt, điện thoại: bản đồ phòng ───────────────────────────────────
 
-test('bản đồ phòng của Lâu Đài: phòng đầu mở, phòng chặng sau phủ sương, chạm đồ vật tìm món sưu tầm, album ở Hồ sơ', async ({ page, browser, isMobile }) => {
+// Bản đồ phòng của thế giới gốc đã được đường mòn thay (Nhóm 13, T5); bản đồ phòng còn ở thế giới riêng (world-editor.spec).
+test.fixme('bản đồ phòng của Lâu Đài: phòng đầu mở, phòng chặng sau phủ sương, chạm đồ vật tìm món sưu tầm, album ở Hồ sơ', async ({ page, browser, isMobile }) => {
   test.skip(!isMobile, 'Bản đồ phòng chỉ có ở điện thoại và tablet dọc (máy tính dùng WorldStage)');
   const { student, home, courseId } = await studentWithCourse(page, browser, 1, false, false, false, false, false, false, false, 'castle', 1);
 
@@ -117,7 +118,8 @@ test('bản đồ phòng của Lâu Đài: phòng đầu mở, phòng chặng sa
   await expect(album.getByText('1/8 món')).toBeVisible();
 });
 
-test('giảm chuyển động: đồ vật đứng yên, sương không mờ dần', async ({ page, browser, isMobile }) => {
+// Bản đồ phòng của thế giới gốc đã được đường mòn thay (Nhóm 13, T5); bản đồ phòng còn ở thế giới riêng (world-editor.spec).
+test.fixme('giảm chuyển động: đồ vật đứng yên, sương không mờ dần', async ({ page, browser, isMobile }) => {
   test.skip(!isMobile, 'Bản đồ phòng chỉ có ở điện thoại');
   const { student, home, courseId } = await studentWithCourse(page, browser, 1, false, false, false, false, false, false, false, 'castle', 0);
   await student.emulateMedia({ reducedMotion: 'reduce' });
@@ -128,7 +130,8 @@ test('giảm chuyển động: đồ vật đứng yên, sương không mờ d�
   expect(animation).toBe('none');
 });
 
-test('thế giới khác Lâu Đài cũng dùng bản đồ phòng của chính nó', async ({ page, browser, isMobile }) => {
+// Bản đồ phòng của thế giới gốc đã được đường mòn thay (Nhóm 13, T5); bản đồ phòng còn ở thế giới riêng (world-editor.spec).
+test.fixme('thế giới khác Lâu Đài cũng dùng bản đồ phòng của chính nó', async ({ page, browser, isMobile }) => {
   test.skip(!isMobile, 'Bản đồ phòng chỉ có ở điện thoại');
   const { student, home, courseId } = await studentWithCourse(page, browser, 1, false, false, false, false, false, false, false, 'jungle', 0);
   await student.goto(`${home}/courses/${courseId}`);

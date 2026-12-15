@@ -73,7 +73,7 @@ Cảnh có thêm trường `kind`: `"rooms"` (mặc định, thiếu là rooms: 
 | T2 | Mẫu trail Kim Tự Tháp (ảnh phóng 2048, 2 file json), `WorldTemplates.trail`, byte-identical test | |
 | T3 | Student `TrailMap` + `layoutTrail` + unit test; rẽ nhánh `CourseMap`; so với mockup; chụp 375/820/1440/1920 | /code-review | ✅ xong 15/12 (dd04d38) |
 | T4 | Editor `TrailEditor` trên `/admin/worlds`; e2e (cắm chấm, lưu, publish, học sinh thấy) | /code-review | ✅ xong 15/12 (chưa chụp 1920; học sinh thấy: có ở trail-map.spec) |
-| T5 | 7 mẫu trail còn lại (Figma, mỗi cái duyệt ảnh), mẫu thành mặc định cho khoá mới | 🔄 15/12: đủ 7 mẫu dọc (Rừng, Đại dương, Vũ trụ, Robot, Băng giá, Lâu đài công chúa tím; Kim Tự Tháp làm lại nhiều chi tiết hơn) + mẫu NGANG cho Kim Tự Tháp (`dir: "h"`, mỗi thế giới một hướng); còn: mẫu thành mặc định cho khoá mới, ngang cho 6 thế giới còn lại nếu chủ dự án duyệt |
+| T5 | 7 mẫu trail còn lại (Figma, mỗi cái duyệt ảnh), mẫu thành mặc định cho khoá mới | 🔄 15/12: đủ 7 mẫu dọc (Rừng, Đại dương, Vũ trụ, Robot, Băng giá, Lâu đài công chúa tím; Kim Tự Tháp làm lại nhiều chi tiết hơn) + mẫu NGANG cho Kim Tự Tháp (`dir: "h"`, mỗi thế giới một hướng); khoá không gắn thế giới riêng dùng đường mòn mẫu của thế giới gốc (`builtinTrail`); bản đồ phòng chỉ còn ở thế giới riêng. Ngang cho 6 thế giới còn lại: hoãn (chủ dự án 15/12) |
 | T6 | Phần còn lại của Nhóm 13 (intro, bài dẫn chuyện, Bí kíp, xem lại bài): giữ nguyên plan P2, P4–P6 đã duyệt, chỉ đổi chỗ gắn vào `TrailMap` | |
 
 Mỗi lát: lint, typecheck, i18n, test:unit, build, e2e (+ `gradlew test`), cập nhật AGENTS.md mục "Thế giới riêng", commit `main`, không push, không deploy.

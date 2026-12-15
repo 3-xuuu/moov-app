@@ -19,7 +19,7 @@ import { WorldStage } from './WorldStage';
 import { LessonPath } from './LessonPath';
 import { RoomsPath } from './rooms/RoomsPath';
 import { TrailMap } from './trail/TrailMap';
-import { useCustomWorld } from './rooms/customWorld';
+import { builtinTrail, useCustomWorld } from './rooms/customWorld';
 import { sceneOf } from './rooms/scenes';
 import { lessonHref, startLabel } from './LessonPreview';
 import { currentLesson, flattenLessons, type CourseState, type MapLesson } from './model';
@@ -70,6 +70,8 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
   const custom = useCustomWorld(course.customWorld);
   const scene = custom.scene ?? sceneOf(world.slug);
   const ownWorld = custom.scene !== null;
+  // Không có thế giới riêng (hay nó là kiểu phòng) thì dùng đường mòn mẫu của thế giới gốc.
+  const trail = custom.trail ?? (ownWorld || custom.pending ? null : builtinTrail(world.slug));
   const current = currentLesson(lessons);
   const [picked, setPicked] = useState<string | null>(null);
   const selected = lessons.find((item) => item.lesson.id === picked) ?? current ?? lessons[0] ?? null;
@@ -90,11 +92,11 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
       <MapTopBar course={course} world={world} moduleLabel={t('module', { n: shownModule + 1, title: shownTitle })} />
       {custom.pending ? (
         <p className="px-4 pt-28 text-center text-site-muted">…</p>
-      ) : custom.trail ? (
+      ) : trail ? (
         <>
           {/* Thế giới riêng kiểu đường mòn (Nhóm 13): ảnh lặp dọc, bài đặt theo chấm. Chỉ có bản đồ và thanh vào bài; Hành trang, Ba mẹ làm sau. */}
           <div className="lg:pt-24">
-            <TrailMap course={course} trail={custom.trail} lessons={lessons} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} />
+            <TrailMap course={course} trail={trail} lessons={lessons} currentId={current?.lesson.id ?? null} selectedId={selected?.lesson.id ?? null} onSelect={setPicked} />
           </div>
         </>
       ) : ownWorld && scene ? (
@@ -149,7 +151,7 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
           </div>
         </>
       )}
-      {selected ? <MobileLessonBar courseId={courseId} item={selected} world={world} current={selected === current} always={ownWorld} trail={custom.trail !== null} /> : null}
+      {selected ? <MobileLessonBar courseId={courseId} item={selected} world={world} current={selected === current} always={ownWorld} trail={trail !== null} /> : null}
     </div>
   );
 }

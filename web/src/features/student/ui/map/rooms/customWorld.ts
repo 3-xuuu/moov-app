@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/shared/api/http';
+import { TRAIL_TEMPLATES } from '@/shared/worldScene';
 import { skyCss, type Motion, type RoomSpec, type Scene } from './scenes';
 
 /**
@@ -13,6 +14,17 @@ export type CustomWorldView = { id: string; version: number; name: string; baseW
 
 /** Cảnh đường mòn (Nhóm 13) đã đổi ảnh ra đường dẫn: một ảnh tile lặp dọc, chấm bài theo thứ tự (phần mười phần trăm của ảnh). */
 export type TrailSpec = { /** `h` đi ngang (trái sang phải), `v` đi dọc. */ dir: 'v' | 'h'; src: string | null; srcSm: string | null; ratio: readonly [number, number]; sky: string; pins: readonly (readonly [number, number])[] };
+
+/**
+ * Đường mòn mẫu của thế giới gốc (Nhóm 13, T5): khoá KHÔNG gắn thế giới riêng thì bản đồ là đường mòn của thế giới mà khoá thuộc về, không còn bản đồ phòng hay sân khấu 16:9.
+ * Thế giới chưa có mẫu thì null (rơi về bản đồ cũ). Ảnh là ảnh tĩnh của web (`/site/trail/...`), nên không cần gọi api.
+ */
+export function builtinTrail(slug: string): TrailSpec | null {
+  const template = TRAIL_TEMPLATES[slug];
+  if (!template || !('moov' in template.tile.art)) return null;
+  const { moov } = template.tile.art;
+  return { dir: template.tile.dir === 'h' ? 'h' : 'v', src: `/site/trail/${moov}.webp`, srcSm: `/site/trail/${moov}-sm.webp`, ratio: template.tile.ratio, sky: template.tile.sky, pins: template.tile.pins };
+}
 
 export function toTrail(view: CustomWorldView): TrailSpec | null {
   const tile = view.scene?.kind === 'trail' ? view.scene.tile : undefined;

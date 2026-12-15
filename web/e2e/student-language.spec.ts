@@ -25,7 +25,7 @@ test('em chọn ngôn ngữ học sau khi kích hoạt và đổi lại ở bả
   const phone = (student.viewportSize()?.width ?? 1280) < 1024;
   const mapGroup = student.getByRole('radiogroup', { name: 'Học bằng' });
   if (!phone) await expect(mapGroup.getByRole('radio', { name: 'English' })).toBeChecked();
-  await expect(student.getByRole('heading', { name: 'Cambridge Movers', exact: true }).first()).toBeVisible();
+  await expect(student.getByRole('heading', { name: /^Cambridge Movers(?! bản Việt)/ }).first()).toBeVisible();
   if (phone) await student.getByRole('button', { name: 'Đổi sang Tiếng Việt' }).click();
   else await mapGroup.getByRole('radio', { name: 'Tiếng Việt' }).click();
   if (!phone) await expect(mapGroup.getByRole('radio', { name: 'Tiếng Việt' })).toBeChecked();
