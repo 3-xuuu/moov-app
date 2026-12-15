@@ -26,6 +26,9 @@ public final class WorldTemplates {
     private static final Map<String, ObjectNode> SCENES = load();
     private static final Set<String> ROOM_ART = collect("art");
     private static final Set<String> OBJECT_ART = collectObjectArt();
+    /** Mẫu bản đồ đường mòn (Nhóm 13): file tuỳ chọn {@code worlds/trail-<slug>.json}, mỗi thế giới một ảnh tile. */
+    private static final Map<String, ObjectNode> TRAILS = loadTrails();
+    private static final Set<String> TRAIL_ART = collectTrailArt();
 
     private WorldTemplates() {
     }
@@ -34,6 +37,22 @@ public final class WorldTemplates {
     public static ObjectNode scene(String slug) {
         ObjectNode scene = slug == null ? null : SCENES.get(slug);
         return scene == null ? null : scene.deepCopy();
+    }
+
+    /** Cảnh đường mòn mẫu của một thế giới (bản sao), hoặc {@code null} nếu thế giới chưa có. */
+    public static ObjectNode trail(String slug) {
+        ObjectNode scene = slug == null ? null : TRAILS.get(slug);
+        return scene == null ? null : scene.deepCopy();
+    }
+
+    /** Slug các thế giới đã có mẫu đường mòn. */
+    public static Set<String> trailSlugs() {
+        return TRAILS.keySet();
+    }
+
+    /** Ảnh tile của Moov dùng được, dạng {@code pyramid/tile}. */
+    public static Set<String> trailArt() {
+        return TRAIL_ART;
     }
 
     /** Slug các thế giới có mẫu, theo thứ tự hành trình. */
@@ -64,6 +83,32 @@ public final class WorldTemplates {
             }
         }
         return java.util.Collections.unmodifiableMap(out);
+    }
+
+    private static Map<String, ObjectNode> loadTrails() {
+        Map<String, ObjectNode> out = new LinkedHashMap<>();
+        for (String slug : WorldCollectibles.WORLD_ORDER) {
+            try (InputStream in = WorldTemplates.class.getResourceAsStream("/worlds/trail-" + slug + ".json")) {
+                if (in != null) {
+                    out.put(slug, (ObjectNode) JSON.readTree(in));
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+        return java.util.Collections.unmodifiableMap(out);
+    }
+
+    private static Set<String> collectTrailArt() {
+        Set<String> out = new LinkedHashSet<>();
+        for (ObjectNode scene : TRAILS.values()) {
+            String art = scene.path("tile").path("art").path("moov").asText();
+            if (art.isBlank()) {
+                throw new IllegalStateException("Mẫu đường mòn thiếu tile.art.moov");
+            }
+            out.add(art);
+        }
+        return java.util.Collections.unmodifiableSet(out);
     }
 
     private static Set<String> collect(String field) {

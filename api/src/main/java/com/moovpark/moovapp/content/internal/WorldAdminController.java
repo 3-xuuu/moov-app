@@ -116,7 +116,7 @@ class WorldAdminController {
     }
 
     @GetMapping("/assets")
-    List<WorldAdminService.WorldAsset> assets(@org.springframework.web.bind.annotation.RequestParam(required = false) @Pattern(regexp = "ROOM|STICKER") String kind) {
+    List<WorldAdminService.WorldAsset> assets(@org.springframework.web.bind.annotation.RequestParam(required = false) @Pattern(regexp = "ROOM|STICKER|TILE") String kind) {
         return service.assets(access.require(CenterRole.TEACHER).centerId(), kind);
     }
 
@@ -131,11 +131,16 @@ class WorldAdminController {
         String assetKind = switch (kind) {
             case "room" -> "ROOM";
             case "sticker" -> "STICKER";
-            default -> throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Loại ảnh phải là room hoặc sticker.");
+            case "tile" -> "TILE";
+            default -> throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Loại ảnh phải là room, sticker hoặc tile.");
         };
         limiter.check(RateLimiter.key("world-asset:center", context.centerId().toString()), settings.getInt(UPLOADS_PER_HOUR), Duration.ofHours(1));
         MultipartFile file = UploadedFile.require(request, "file");
-        int max = "ROOM".equals(assetKind) ? WorldArtProcessor.ROOM_MAX_BYTES : WorldArtProcessor.STICKER_MAX_BYTES;
+        int max = switch (assetKind) {
+            case "ROOM" -> WorldArtProcessor.ROOM_MAX_BYTES;
+            case "TILE" -> WorldArtProcessor.TILE_MAX_BYTES;
+            default -> WorldArtProcessor.STICKER_MAX_BYTES;
+        };
         if (file.getSize() > max) {
             throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGE_TOO_LARGE", "Ảnh tối đa " + max / (1024 * 1024) + " MB.");
         }

@@ -54,7 +54,8 @@ class WorldAdminService {
     record WorldDetail(UUID id, String name, String baseWorld, int draftVersion, int publishedVersion, Instant publishedAt, boolean unpublishedChanges, int courses, int maxRooms, JsonNode scene, JsonNode preview) {
     }
 
-    record WorldAsset(UUID id, String kind, String url, String urlSm, Instant createdAt) {
+    record WorldAsset(UUID id, String kind, String url, String urlSm, Instant createdAt, Integer ratioW, Integer ratioH, Integer seamScore) {
+
     }
 
     private final JdbcClient jdbc;
@@ -119,7 +120,7 @@ class WorldAdminService {
     @Transactional(readOnly = true)
     List<WorldAsset> assets(UUID centerId, String kind) {
         return jdbc.sql("""
-                        SELECT id, kind, url, url_sm, created_at FROM center_world_assets
+                        SELECT id, kind, url, url_sm, created_at, ratio_w, ratio_h, seam_score FROM center_world_assets
                          WHERE center_id = :center AND (CAST(:kind AS varchar) IS NULL OR kind = :kind)
                          ORDER BY created_at DESC, id LIMIT :cap""")
                 .param("center", centerId).param("kind", kind).param("cap", ASSET_LIST_CAP)
@@ -180,7 +181,7 @@ class WorldAdminService {
                 .param("scene", scene).param("id", worldId).param("center", centerId).update();
         if (changed > 0) {
             audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "content.world_publish", "center_world", worldId.toString(),
-                    Map.of("version", row.publishedVersion() + 1, "rooms", checked.scene().path("rooms").size()));
+                    Map.of("version", row.publishedVersion() + 1, "kind", checked.scene().path("kind").asText("rooms"), "rooms", checked.scene().path("rooms").size(), "pins", checked.scene().path("tile").path("pins").size()));
         }
         return detail(centerId, worldId);
     }
@@ -215,7 +216,7 @@ class WorldAdminService {
      * Tải một ảnh phòng hay đồ vật. Cùng ảnh gốc (SHA-256) tải lại thì trả bản đã có, không tốn quota. Xử lý và ghi storage ngoài transaction; quota đếm lại trong transaction dưới khoá tư vấn
      * theo trung tâm (hai lần tải song song không cùng vượt trần).
      *
-     * @param kind {@code ROOM} hay {@code STICKER}
+     * @param kind {@code ROOM}, {@code STICKER} hay {@code TILE}
      */
     WorldAsset upload(UUID centerId, UUID staffId, String kind, byte[] bytes) {
         String sha = WorldArtProcessor.sha256(bytes);
@@ -228,11 +229,14 @@ class WorldAdminService {
         if (countAssets(centerId) >= max) {
             throw assetLimit(max);
         }
-        WorldArtProcessor.Result processed = "ROOM".equals(kind) ? WorldArtProcessor.room(bytes) : WorldArtProcessor.sticker(bytes);
+        WorldArtProcessor.TileResult tile = "TILE".equals(kind) ? WorldArtProcessor.tile(bytes) : null;
+        WorldArtProcessor.Result processed = tile != null ? new WorldArtProcessor.Result(tile.sha256(), tile.main(), tile.small())
+                : "ROOM".equals(kind) ? WorldArtProcessor.room(bytes) : WorldArtProcessor.sticker(bytes);
         String base = "center-worlds/" + centerId + "/" + sha.substring(0, 32) + "/";
-        String key = base + ("ROOM".equals(kind) ? "room.jpg" : "sticker.png");
-        String url = storage.putPublic(key, processed.main(), "ROOM".equals(kind) ? "image/jpeg" : "image/png");
-        String urlSm = processed.small() == null ? null : storage.putPublic(base + "room-sm.jpg", processed.small(), "image/jpeg");
+        boolean jpeg = !"STICKER".equals(kind);
+        String key = base + ("ROOM".equals(kind) ? "room.jpg" : tile != null ? "tile.jpg" : "sticker.png");
+        String url = storage.putPublic(key, processed.main(), jpeg ? "image/jpeg" : "image/png");
+        String urlSm = processed.small() == null ? null : storage.putPublic(base + (tile != null ? "tile-sm.jpg" : "room-sm.jpg"), processed.small(), "image/jpeg");
         WorldAsset saved = tx.execute(status -> {
             centerStatus.lockEditable(centerId);
             lockQuota(centerId);
@@ -244,9 +248,10 @@ class WorldAdminService {
                 throw assetLimit(max);
             }
             UUID id = jdbc.sql("""
-                            INSERT INTO center_world_assets (center_id, kind, url, url_sm, key, sha256, bytes) VALUES (:center, :kind, :url, :urlSm, :key, :sha, :bytes)
+                            INSERT INTO center_world_assets (center_id, kind, url, url_sm, key, sha256, bytes, ratio_w, ratio_h, seam_score) VALUES (:center, :kind, :url, :urlSm, :key, :sha, :bytes, :rw, :rh, :seam)
                             RETURNING id""")
                     .param("center", centerId).param("kind", kind).param("url", url).param("urlSm", urlSm).param("key", key).param("sha", sha).param("bytes", processed.main().length)
+                    .param("rw", tile == null ? null : tile.width()).param("rh", tile == null ? null : tile.height()).param("seam", tile == null ? null : tile.seamScore())
                     .query(UUID.class).single();
             audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "content.world_asset_upload", "center_world_asset", id.toString(), Map.of("kind", kind, "bytes", processed.main().length));
             return findAsset(centerId, kind, sha).orElseThrow();
@@ -315,6 +320,11 @@ class WorldAdminService {
                 public boolean isSticker(UUID id) {
                     return "STICKER".equals(kinds.get(id));
                 }
+
+                @Override
+                public boolean isTile(UUID id) {
+                    return "TILE".equals(kinds.get(id));
+                }
             });
         } catch (WorldScenes.Invalid e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "WORLD_SCENE_INVALID", e.getMessage());
@@ -334,7 +344,7 @@ class WorldAdminService {
     }
 
     private Optional<WorldAsset> findAsset(UUID centerId, String kind, String sha) {
-        return jdbc.sql("SELECT id, kind, url, url_sm, created_at FROM center_world_assets WHERE center_id = :center AND kind = :kind AND sha256 = :sha")
+        return jdbc.sql("SELECT id, kind, url, url_sm, created_at, ratio_w, ratio_h, seam_score FROM center_world_assets WHERE center_id = :center AND kind = :kind AND sha256 = :sha")
                 .param("center", centerId).param("kind", kind).param("sha", sha).query((rs, n) -> asset(rs)).optional();
     }
 
@@ -343,7 +353,7 @@ class WorldAdminService {
     }
 
     private static WorldAsset asset(java.sql.ResultSet rs) throws java.sql.SQLException {
-        return new WorldAsset(rs.getObject("id", UUID.class), rs.getString("kind"), rs.getString("url"), rs.getString("url_sm"), instant(rs.getObject("created_at", OffsetDateTime.class)));
+        return new WorldAsset(rs.getObject("id", UUID.class), rs.getString("kind"), rs.getString("url"), rs.getString("url_sm"), instant(rs.getObject("created_at", OffsetDateTime.class)), (Integer) rs.getObject("ratio_w"), (Integer) rs.getObject("ratio_h"), (Integer) rs.getObject("seam_score"));
     }
 
     private static ApiException assetLimit(int max) {

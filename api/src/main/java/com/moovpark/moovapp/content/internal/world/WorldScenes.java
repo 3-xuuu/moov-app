@@ -40,6 +40,10 @@ public final class WorldScenes {
     public static final int MAX_SLOTS = 6;
     public static final int MAX_OBJECTS = 12;
     public static final int MAX_NAME = 40;
+    /** Bản đồ đường mòn: số chấm bài trên một ảnh, và khoảng tỉ lệ cao/rộng của ảnh (nhân 100). */
+    public static final int MAX_PINS = 12;
+    public static final int MIN_TILE_ASPECT = 80;
+    public static final int MAX_TILE_ASPECT = 160;
     /** Cùng số với {@code ck_center_worlds_size} (V87). */
     public static final int MAX_BYTES = 65_536;
     static final int MIN_OBJECT_WIDTH = 16;
@@ -59,6 +63,11 @@ public final class WorldScenes {
         boolean isRoom(UUID id);
 
         boolean isSticker(UUID id);
+
+        /** Ảnh tile (bản đồ đường mòn) của chính trung tâm. */
+        default boolean isTile(UUID id) {
+            return false;
+        }
     }
 
     /** Cảnh đã chuẩn hoá và các id ảnh trung tâm nó dùng. */
@@ -90,7 +99,20 @@ public final class WorldScenes {
         if (raw == null || !raw.isObject()) {
             throw new Invalid("Cảnh phải là một đối tượng.");
         }
-        rejectUnknown(raw, Set.of("rooms"), "Cảnh");
+        rejectUnknown(raw, Set.of("rooms", "kind", "tile"), "Cảnh");
+        JsonNode kind = raw.get("kind");
+        if (kind != null && !kind.isNull() && "trail".equals(kind.asText())) {
+            if (raw.has("rooms")) {
+                throw new Invalid("Cảnh đường mòn không có phòng.");
+            }
+            return trail(raw.get("tile"), assets);
+        }
+        if (kind != null && !kind.isNull() && !"rooms".equals(kind.asText())) {
+            throw new Invalid("Kiểu cảnh không có.");
+        }
+        if (raw.has("tile")) {
+            throw new Invalid("Cảnh phòng không có ảnh đường mòn.");
+        }
         List<String> catalog = WorldCollectibles.items(baseWorld);
         if (catalog == null) {
             throw new Invalid("Thế giới gốc không hợp lệ.");
@@ -199,6 +221,9 @@ public final class WorldScenes {
      */
     public static ObjectNode view(JsonNode scene, Map<UUID, AssetUrl> urls) {
         ObjectNode out = F.objectNode();
+        if (scene.hasNonNull("tile")) {
+            return trailView(scene.get("tile"), urls);
+        }
         ArrayNode rooms = out.putArray("rooms");
         for (JsonNode room : scene.path("rooms")) {
             ObjectNode r = rooms.addObject();
@@ -237,6 +262,7 @@ public final class WorldScenes {
     /** Id ảnh trung tâm mà một cảnh (đã chuẩn hoá) nhắc tới. */
     public static Set<UUID> assetIds(JsonNode scene) {
         Set<UUID> out = new LinkedHashSet<>();
+        addAsset(scene.path("tile").path("art"), out);
         for (JsonNode room : scene.path("rooms")) {
             addAsset(room.path("art"), out);
             for (JsonNode object : room.path("objects")) {
@@ -274,6 +300,102 @@ public final class WorldScenes {
         }
         AssetUrl url = art.hasNonNull("asset") ? urls.get(UUID.fromString(art.get("asset").asText())) : null;
         return url == null ? null : url.url();
+    }
+
+    /**
+     * Cảnh đường mòn: {@code {kind: "trail", tile: {art, ratio: [w, h], sky, pins: [[x, y]...]}}}. Chấm bài theo THỨ TỰ (chấm n là bài n; hết chấm thì ảnh lặp lại), toạ độ là phần mười phần trăm của ảnh
+     * (0 đến 1000, nên một chữ số lẻ sau khi chia 10). {@code ratio} chỉ để dựng khung đúng tỉ lệ trước khi ảnh tải xong; tỉ lệ cao/rộng phải trong khoảng cho phép.
+     */
+    private static Checked trail(JsonNode tile, Assets assets) throws Invalid {
+        if (tile == null || !tile.isObject()) {
+            throw new Invalid("Cảnh đường mòn thiếu ảnh nền.");
+        }
+        rejectUnknown(tile, Set.of("art", "ratio", "sky", "pins"), "Ảnh đường mòn");
+        Set<UUID> assetIds = new LinkedHashSet<>();
+        ObjectNode scene = F.objectNode();
+        scene.put("kind", "trail");
+        ObjectNode out = scene.putObject("tile");
+        out.set("art", trailArt(tile.get("art"), assets, assetIds));
+        JsonNode ratio = tile.get("ratio");
+        if (ratio == null || !ratio.isArray() || ratio.size() != 2 || !ratio.get(0).isIntegralNumber() || !ratio.get(1).isIntegralNumber()
+                || !ratio.get(0).canConvertToInt() || !ratio.get(1).canConvertToInt()) {
+            throw new Invalid("Tỉ lệ ảnh phải là cặp số nguyên.");
+        }
+        int w = ratio.get(0).asInt();
+        int h = ratio.get(1).asInt();
+        if (w < 1 || w > 4096 || h < 1 || h > 8192 || h * 100 < w * MIN_TILE_ASPECT || h * 100 > w * MAX_TILE_ASPECT) {
+            throw new Invalid("Tỉ lệ ảnh nằm ngoài khoảng cho phép (cao bằng 0,8 đến 1,6 lần rộng).");
+        }
+        out.set("ratio", F.arrayNode().add(w).add(h));
+        JsonNode sky = tile.get("sky");
+        if (sky == null || !sky.isTextual() || !COLOR.matcher(sky.asText()).matches()) {
+            throw new Invalid("Màu nền phải dạng #rrggbb.");
+        }
+        out.put("sky", sky.asText().toLowerCase(java.util.Locale.ROOT));
+        JsonNode pins = tile.get("pins");
+        if (pins == null || !pins.isArray() || pins.isEmpty() || pins.size() > MAX_PINS) {
+            throw new Invalid("Cần từ 1 đến " + MAX_PINS + " chấm bài trên ảnh.");
+        }
+        ArrayNode outPins = out.putArray("pins");
+        for (JsonNode pin : pins) {
+            if (!pin.isArray() || pin.size() != 2 || !pin.get(0).isIntegralNumber() || !pin.get(1).isIntegralNumber()
+                    || !pin.get(0).canConvertToInt() || !pin.get(1).canConvertToInt()) {
+                throw new Invalid("Chấm bài phải là cặp số nguyên.");
+            }
+            int x = pin.get(0).asInt();
+            int y = pin.get(1).asInt();
+            if (x < 0 || x > 1000 || y < 0 || y > 1000) {
+                throw new Invalid("Chấm bài nằm ngoài ảnh.");
+            }
+            outPins.add(F.arrayNode().add(x).add(y));
+        }
+        if (storedSize(scene) > MAX_BYTES) {
+            throw new Invalid("Cảnh quá lớn (tối đa " + MAX_BYTES / 1024 + " KB).");
+        }
+        return new Checked(scene, assetIds);
+    }
+
+    private static ObjectNode trailArt(JsonNode raw, Assets assets, Set<UUID> assetIds) throws Invalid {
+        if (raw == null || !raw.isObject() || raw.size() != 1) {
+            throw new Invalid("Ảnh nền không hợp lệ.");
+        }
+        ObjectNode out = F.objectNode();
+        if (raw.has("moov")) {
+            JsonNode value = raw.get("moov");
+            if (!value.isTextual() || !WorldTemplates.trailArt().contains(value.asText())) {
+                throw new Invalid("Ảnh nền Moov không có trong danh sách.");
+            }
+            return out.put("moov", value.asText());
+        }
+        JsonNode value = raw.get("asset");
+        if (value == null || !value.isTextual() || !UUID_PATTERN.matcher(value.asText()).matches()) {
+            throw new Invalid("Ảnh nền không hợp lệ.");
+        }
+        UUID id = UUID.fromString(value.asText());
+        if (!assets.isTile(id)) {
+            throw new Invalid("Ảnh nền không dùng được (chưa tải lên hoặc sai loại).");
+        }
+        assetIds.add(id);
+        return out.put("asset", id.toString());
+    }
+
+    private static ObjectNode trailView(JsonNode tile, Map<UUID, AssetUrl> urls) {
+        ObjectNode out = F.objectNode();
+        out.put("kind", "trail");
+        ObjectNode t = out.putObject("tile");
+        JsonNode art = tile.path("art");
+        if (art.hasNonNull("moov")) {
+            t.putObject("art").put("src", "/site/trail/" + art.get("moov").asText() + ".webp").put("srcSm", "/site/trail/" + art.get("moov").asText() + "-sm.webp");
+        } else {
+            AssetUrl url = art.hasNonNull("asset") ? urls.get(UUID.fromString(art.get("asset").asText())) : null;
+            if (url != null && url.urlSm() != null) {
+                t.putObject("art").put("src", url.url()).put("srcSm", url.urlSm());
+            }
+        }
+        t.set("ratio", tile.path("ratio").deepCopy());
+        t.set("sky", tile.path("sky").deepCopy());
+        t.set("pins", tile.path("pins").deepCopy());
+        return out;
     }
 
     private static ObjectNode object(JsonNode raw, String where, List<String> catalog, Assets assets, Set<UUID> assetIds) throws Invalid {

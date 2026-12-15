@@ -354,3 +354,97 @@ function rejectUnknown(raw: Obj, allowed: readonly string[], what: string): void
     }
   }
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Cảnh đường mòn (Nhóm 13): bản sao `WorldScenes.trail` của api. Chấm bài theo THỨ TỰ; toạ độ là phần mười phần trăm của ảnh (0 đến 1000).
+// ---------------------------------------------------------------------------------------------------------------------
+
+export type TrailScene = {
+  kind: 'trail';
+  tile: { art: WorldArt; ratio: [number, number]; sky: string; pins: [number, number][] };
+};
+export type TrailCheck = { ok: true; scene: TrailScene } | { ok: false; error: string };
+
+/** Số chấm bài tối đa trên một ảnh, và khoảng tỉ lệ cao/rộng của ảnh (nhân 100). Cùng số với `WorldScenes` ở api. */
+export const MAX_PINS = 12;
+export const MIN_TILE_ASPECT = 80;
+export const MAX_TILE_ASPECT = 160;
+export const PIN_MAX = 1000;
+
+export function isTrailScene(raw: unknown): boolean {
+  return isObject(raw) && field(raw, 'kind') === 'trail';
+}
+
+export function checkTrail(raw: unknown, opts: { tileAssets: ReadonlySet<string>; moovTrailArt: ReadonlySet<string> }): TrailCheck {
+  try {
+    return { ok: true, scene: normalizeTrail(raw, opts) };
+  } catch (error) {
+    if (error instanceof Invalid) {
+      return { ok: false, error: error.message };
+    }
+    throw error;
+  }
+}
+
+function normalizeTrail(raw: unknown, opts: { tileAssets: ReadonlySet<string>; moovTrailArt: ReadonlySet<string> }): TrailScene {
+  if (!isObject(raw)) {
+    throw new Invalid('Cảnh phải là một đối tượng.');
+  }
+  rejectUnknown(raw, ['rooms', 'kind', 'tile'], 'Cảnh');
+  if (Object.hasOwn(raw, 'rooms')) {
+    throw new Invalid('Cảnh đường mòn không có phòng.');
+  }
+  const tile = field(raw, 'tile');
+  if (!isObject(tile)) {
+    throw new Invalid('Cảnh đường mòn thiếu ảnh nền.');
+  }
+  rejectUnknown(tile, ['art', 'ratio', 'sky', 'pins'], 'Ảnh đường mòn');
+  const artRaw = field(tile, 'art');
+  if (!isObject(artRaw) || Object.keys(artRaw).length !== 1) {
+    throw new Invalid('Ảnh nền không hợp lệ.');
+  }
+  let art: WorldArt;
+  if (Object.hasOwn(artRaw, 'moov')) {
+    const value = artRaw.moov;
+    if (typeof value !== 'string' || !opts.moovTrailArt.has(value)) {
+      throw new Invalid('Ảnh nền Moov không có trong danh sách.');
+    }
+    art = { moov: value };
+  } else {
+    const value = field(artRaw, 'asset');
+    if (typeof value !== 'string' || !UUID_PATTERN.test(value)) {
+      throw new Invalid('Ảnh nền không hợp lệ.');
+    }
+    if (!opts.tileAssets.has(value)) {
+      throw new Invalid('Ảnh nền không dùng được (chưa tải lên hoặc sai loại).');
+    }
+    art = { asset: value };
+  }
+  const ratio = field(tile, 'ratio');
+  if (!Array.isArray(ratio) || ratio.length !== 2 || !isInt(ratio[0]) || !isInt(ratio[1])) {
+    throw new Invalid('Tỉ lệ ảnh phải là cặp số nguyên.');
+  }
+  const [w, h] = ratio as [number, number];
+  if (w < 1 || w > 4096 || h < 1 || h > 8192 || h * 100 < w * MIN_TILE_ASPECT || h * 100 > w * MAX_TILE_ASPECT) {
+    throw new Invalid('Tỉ lệ ảnh nằm ngoài khoảng cho phép (cao bằng 0,8 đến 1,6 lần rộng).');
+  }
+  const sky = field(tile, 'sky');
+  if (typeof sky !== 'string' || !COLOR.test(sky)) {
+    throw new Invalid('Màu nền phải dạng #rrggbb.');
+  }
+  const pins = field(tile, 'pins');
+  if (!Array.isArray(pins) || pins.length === 0 || pins.length > MAX_PINS) {
+    throw new Invalid(`Cần từ 1 đến ${MAX_PINS} chấm bài trên ảnh.`);
+  }
+  const outPins: [number, number][] = [];
+  for (const pin of pins as unknown[]) {
+    if (!Array.isArray(pin) || pin.length !== 2 || !isInt(pin[0]) || !isInt(pin[1])) {
+      throw new Invalid('Chấm bài phải là cặp số nguyên.');
+    }
+    if (pin[0] < 0 || pin[0] > PIN_MAX || pin[1] < 0 || pin[1] > PIN_MAX) {
+      throw new Invalid('Chấm bài nằm ngoài ảnh.');
+    }
+    outPins.push([pin[0], pin[1]]);
+  }
+  return { kind: 'trail', tile: { art, ratio: [w, h], sky: sky.toLowerCase(), pins: outPins } };
+}

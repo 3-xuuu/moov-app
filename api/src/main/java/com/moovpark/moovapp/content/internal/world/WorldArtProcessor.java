@@ -54,6 +54,16 @@ public final class WorldArtProcessor {
     public record Result(String sha256, byte[] main, byte[] small) {
     }
 
+    /** Ảnh tile đã xử lý: {@code width}×{@code height} là cỡ ảnh chính; {@code seamScore} là độ lệch hai mép (0 đến 255) để trình soạn cảnh báo. */
+    public record TileResult(String sha256, byte[] main, byte[] small, int width, int height, int seamScore) {
+    }
+
+    public static final int TILE_MAX_BYTES = 5 * 1024 * 1024;
+    static final int TILE_MIN_W = 720;
+    static final int TILE_MIN_H = 576;
+    static final int TILE_MAX_W = 2048;
+    static final int TILE_SM_W = 512;
+
     private WorldArtProcessor() {
     }
 
@@ -74,6 +84,33 @@ public final class WorldArtProcessor {
         BufferedImage source = decode(upload, ROOM_MIN_W, ROOM_MIN_H, ROOM_MAX_BYTES);
         BufferedImage cropped = cropToRoom(source);
         return new Result(sha256(upload), jpeg(flatten(scale(cropped, 720, 1080))), jpeg(flatten(scale(cropped, 360, 540))));
+    }
+
+    /**
+     * Ảnh tile của bản đồ đường mòn: thu về tối đa 2048 px rộng (không phóng to), tự nối liền mép trên với mép dưới ({@link SeamBlender}), ra JPEG và bản nhỏ 512 px rộng. Tỉ lệ cao/rộng
+     * của ảnh gốc phải trong khoảng 0,8 đến 1,6.
+     *
+     * @throws ApiException 400 {@code INVALID_IMAGE}, 413 {@code IMAGE_TOO_LARGE}
+     */
+    public static TileResult tile(byte[] upload) {
+        if (upload.length > TILE_MAX_BYTES) {
+            throw tooLarge(TILE_MAX_BYTES);
+        }
+        BufferedImage source = decode(upload, TILE_MIN_W, TILE_MIN_H, TILE_MAX_BYTES);
+        int aspect = (int) Math.round(source.getHeight() * 100.0 / source.getWidth());
+        if (aspect < WorldScenes.MIN_TILE_ASPECT || aspect > WorldScenes.MAX_TILE_ASPECT) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IMAGE", "Ảnh bản đồ cần cao bằng 0,8 đến 1,6 lần rộng (ví dụ 1024×1280).");
+        }
+        double factor = Math.min(1.0, (double) TILE_MAX_W / source.getWidth());
+        BufferedImage fitted = factor >= 1.0 ? flatten(source) : flatten(scale(source, TILE_MAX_W, Math.max(1, (int) Math.round(source.getHeight() * factor))));
+        BufferedImage seamless = SeamBlender.blend(fitted);
+        // Kiểm lại SAU khi trộn (bị cắt một dải hàng): ảnh lưu phải qua được luật tỉ lệ của cảnh.
+        int blendedAspect = (int) Math.floor(seamless.getHeight() * 100.0 / seamless.getWidth());
+        if (blendedAspect < WorldScenes.MIN_TILE_ASPECT) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IMAGE", "Ảnh bản đồ quá dẹt: cần cao ít nhất 0,9 lần rộng (ví dụ 1024×1280).");
+        }
+        int smH = Math.max(1, (int) Math.round(seamless.getHeight() * (double) TILE_SM_W / seamless.getWidth()));
+        return new TileResult(sha256(upload), jpeg(seamless), jpeg(flatten(scale(seamless, Math.min(TILE_SM_W, seamless.getWidth()), smH))), seamless.getWidth(), seamless.getHeight(), SeamBlender.score(seamless));
     }
 
     /** @throws ApiException 400 {@code INVALID_IMAGE}, 413 {@code IMAGE_TOO_LARGE} */
