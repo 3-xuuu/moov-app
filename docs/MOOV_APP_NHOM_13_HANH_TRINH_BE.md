@@ -1,29 +1,92 @@
-# Nhóm 13: Hành trình của bé (bản đồ cuộn dọc, bài dẫn chuyện, Bí kíp, xem lại bài)
+# Nhóm 13: Hành trình của bé (bản đồ đường mòn kiểu Flyer, bài dẫn chuyện, Bí kíp, xem lại bài)
 
-Chủ dự án duyệt plan 15/12/2026. Bản đầy đủ: `~/.claude-partner/plans/encapsulated-bubbling-valiant.md`. Mockup: `docs/design/v7/60-hanh-trinh-be.html` (9 khung V7-01 đến V7-09, dựng bằng `docs/design/tools/build.py`, chụp bằng `shot.mjs`).
+> BẢN NHÁP CHỜ CHỦ DỰ ÁN DUYỆT (15/12). Chưa viết code. Phần bản đồ thay thế plan cũ (`AdventureMap` mới): làm TRÊN world editor và rooms engine đã có, không viết lại.
 
 ## Chốt với chủ dự án (15/12)
 
-- Viết lại nội dung dẫn chuyện cho cả 3 khoá (Scratch Jr, Scratch 3.0, App Inventor).
-- Khoá node: khoá mềm ở web, server không đổi.
-- Ảnh nền chặng: AI tạo, chủ dự án duyệt phong cách trước khi làm hàng loạt.
-- Truyện mở đầu: theo từng khoá, soạn ở Studio; khoá chưa có thì dùng truyện chung của thế giới.
+- Bản đồ kiểu A (Flyer): MỘT ảnh "tile" mỗi thế giới, nhìn từ trên xuống, con đường vẽ sẵn trong ảnh, mép trên khớp mép dưới; lặp ảnh theo chiều dọc. Chấm bài do code đặt. Banner chặng dính ở trên.
+- Trung tâm (bán phần mềm) tải ảnh riêng hoặc dùng ảnh mẫu của Moov, rồi đặt chấm bài. Chấm đặt THEO THỨ TỰ: chấm 1, 2, 3… trên một ảnh; hết chấm thì ảnh lặp lại. Một thế giới dùng được cho nhiều khoá.
+- Giữ cả hai kiểu: kiểu mới `trail` thành mặc định cho mẫu mới; thế giới phòng (`rooms`) cũ chạy nguyên.
+- Làm Kim Tự Tháp trước (Figma `gpt-image-2.5-sunburst`). Hướng đi từ trên xuống như Flyer. Ảnh tạm phóng 2048px bằng thuật toán thường; sau thay file bằng ảnh phóng AI không cần đổi code.
+- Mockup đã duyệt: `output/moov-app-trail-map/mockup/` (artifact "Bản đồ Kim Tự Tháp").
 
-## Tiến độ
+## Hiện trạng (đã đọc code)
 
-| Phase | Việc | Trạng thái |
+- Cảnh thế giới riêng `{rooms: [...]}` kiểm ở `WorldScenes.java` và `web/src/shared/worldScene.ts` (chung `cases.json`); lưu ở `center_worlds.draft_scene/published_scene` (jsonb ≤ 64 KB); ảnh ở `center_world_assets` (`kind` ROOM|STICKER, CHECK `ck_center_world_assets_kind`); `WorldArtProcessor` cắt ảnh phòng 2:3.
+- Học sinh đọc cảnh qua `GET /api/student/worlds/{id}` (`CenterWorldReader`, `WorldScenes.view`); `CourseMap.tsx` dùng `RoomsPath` cho thế giới riêng ở mọi khổ, `WorldStage` ≥lg và `RoomsPath` dưới lg cho 8 mẫu Moov.
+- `RoomsPath` đã có: khoá mềm, robot đi, đồ sưu tầm, tự cuộn tới phòng hiện tại, lazy load, giảm chuyển động. `placeLessons(modules, slotsPerRoom[])` đặt bài vào chỗ.
+- Migration kế tiếp: V119.
+
+## Thiết kế
+
+### Dữ liệu cảnh (`kind`)
+
+Cảnh có thêm trường `kind`: `"rooms"` (mặc định, thiếu là rooms: cảnh cũ không đổi) hoặc `"trail"`.
+
+```json
+{ "kind": "trail",
+  "tile": { "art": {"moov":"trail/pyramid"} | {"asset":"<uuid>"}, "ratio": [1024, 1184],
+            "sky": "#fcc15e", "pins": [[50,6],[48,30],...], "chest": [x,y] } }
+```
+
+- `pins`: 1 đến 12 điểm `[x%, y%]` (phần trăm của ảnh, 0 đến 100, một chữ số lẻ), THỨ TỰ là thứ tự bài. Bài thứ n dùng `pins[(n-1) % len]` ở tile thứ `floor((n-1)/len)`; mọi tile lặp lại cùng ảnh.
+- Không còn rooms/objects/collectibles trong `trail` (bản đầu): đồ sưu tầm giữ ở rooms.
+- `ratio` do api chuẩn hoá từ ảnh đã xử lý (không tin client). `sky` màu nền khi ảnh chưa tải và hai bên khi màn rộng hơn 1440px.
+- `WorldScenes.normalize` rẽ nhánh theo `kind`; `view` đổi ảnh ra `{src, srcSm}`; chấm `WorldScenes`/`worldScene.ts`/`cases.json` thêm ca mẫu (cả hai bên). Cỡ cảnh trail rất nhỏ (<2 KB).
+
+### Ảnh tile (`WorldArtProcessor.tile`, asset `kind = 'TILE'`)
+
+- V119: nới `ck_center_world_assets_kind` thêm `TILE`; `url_sm` có cả ở TILE; thêm cột `ratio_w`, `ratio_h` (smallint).
+- Tải lên PNG/JPEG, ≥ 720 rộng, tỉ lệ cao/rộng 0,8 đến 1,6; không cắt, chỉ thu về tối đa 2048 rộng; ra WebP q86 + bản nhỏ 512 rộng (giữ cách đặt key `center-worlds/<center>/<sha32>/tile.webp|tile-sm.webp`; WebP cần thư viện ghi: nếu JDK chưa có thì giữ JPEG q86, quyết ở lát T1).
+- Làm liền mạch tự động (`SeamBlender`, hàm thuần): trộn 96 hàng cuối vào 96 hàng đầu bằng đường cong smoothstep rồi cắt đuôi (đúng cách đã làm cho Kim Tự Tháp, kết quả tốt khi hai đầu có đường cùng vị trí và bề rộng). Trả thêm `seamScore` (độ lệch trung bình hai mép) để editor cảnh báo "mép chưa khớp, nên sửa ảnh" khi cao.
+- Hạn mức dùng lại `world.uploads_per_hour`, `world.max_assets_per_center`; Caddy `@world_upload` đã cho 5MB.
+
+### Ảnh mẫu Moov
+
+- `api/src/main/resources/worlds/trail-<slug>.json` + bản y hệt ở `web/.../rooms/templates/` (cùng test byte-identical); ảnh ở `web/public/site/trail/<slug>/tile.webp` + `tile-sm.webp`. `WorldTemplates` thêm `trailArt()` (danh sách cho phép) và `slugs` mẫu trail. Làm Kim Tự Tháp trước, 7 thế giới còn lại theo bộ ảnh Figma (mỗi thế giới 1 đến 2 lần gọi).
+
+### Api
+
+- `WorldScenes` (rẽ nhánh `kind`), `WorldArtProcessor.tile`, `WorldAdminService` (POST asset `tile`, tạo thế giới từ mẫu trail, nhân đôi/publish giữ nguyên), `CenterWorldReader/view`. Endpoint admin giữ nguyên; thêm `POST /api/admin/worlds/assets/tile`.
+- `courses.world` vẫn là mẫu gốc (theme, đồ sưu tầm, hành tinh); thế giới trail gắn khoá như thế giới rooms (kiểm `base_world` như cũ).
+- Không đổi snapshot khoá (cảnh không nằm trong snapshot).
+
+### Student `TrailMap` (`web/src/features/student/ui/map/trail/`)
+
+- Dùng khi `scene.kind === 'trail'` (thế giới riêng, và mẫu Moov trail làm mặc định). Thay `WorldStage` + `CoursePanel` cố định cho kiểu này; rooms vẫn dùng `RoomsPath`.
+- `layoutTrail(lessons, pins, tiles)` (hàm thuần, có unit test): chấm bài, chấm Thử thách chặng, vị trí banner/milestone.
+- `TrailMap`: nền `repeat-y`, `container-type:inline-size`, nút cỡ `clamp()` theo `cqi`, 4 trạng thái (khoá mềm, hiện tại, đang làm dở, xong + sao), robot, popover cạnh nút ≥640px / bottom sheet <640px (Esc, focus trap), banner chặng dính, nút "Về bài đang học", tự cuộn tới bài hiện tại, FAB "Hành trang" và "Dành cho ba mẹ" (thay panel khoá). Ảnh `<img>` lazy từng tile; tile của bài đang học ưu tiên. Giảm chuyển động tắt nhịp, cuộn mượt.
+- Máy rộng >1440px: map dừng ở 1440px, hai mép mờ dần vào màu `sky` (đã chạy ổn ở mockup). Nút Hành trang, Ba mẹ làm đúng như mockup.
+- Dùng lại: `placeLessons`, `nodeState` logic của `RoomsPath` (tách hàm thuần dùng chung), nhân vật robot, tiến độ, khoá mềm, `CapstoneCard`, `CoursePanel` (đưa vào sheet Hành trang).
+
+### Editor (`/admin/worlds`)
+
+- `WorldsScreen`: nút tạo "Bản đồ đường mòn" (mặc định) hoặc "Bản đồ phòng" (kiểu cũ).
+- `TrailEditor` (mới, theo mockup tab "Trung tâm cắm chấm"): chọn ảnh mẫu Moov hoặc tải ảnh lên; chấm đánh số kéo bằng Pointer Events (đã có mẫu ở `RoomCanvasEditor`) + bàn phím (mũi tên 1%, Shift 5%); "+ Thêm chấm", "− Bớt chấm", "Rải đều theo đường" (lấy đường từ ảnh bằng dò màu đường: gợi ý, chủ trung tâm sửa tay); xem trước ghép 2 tile cạnh nhau để thấy chỗ nối; xem trước student map thu nhỏ; cảnh báo `seamScore`; hướng dẫn tải ảnh (đường thẳng đứng, ở giữa, cùng bề rộng hai mép, chừa cát hai đầu). Tự lưu nháp, xung đột version, xuất bản: dùng lại khung `WorldEditorScreen`.
+
+## Thứ tự làm
+
+| Lát | Nội dung | Kiểm |
 |---|---|---|
-| G0 | Bug Jr tablet: gốc là cổng sửa chỉ xét bề ngang >= 768 (`jr/jrDevice.ts`), thẻ báo theo máy, thẻ rỗng, parser đọc to, thẻ Thế giới lưới từ 640px, 3 khổ Playwright tablet | Xong (f318c92). Chưa đo trình soạn ScratchJr ở 744/600 px dọc; iPad Safari thật chưa kiểm |
-| P1 | Mockup v7 | Xong, chờ chủ dự án duyệt. Ảnh nền AI mẫu chưa làm (cần đăng nhập IMG.LY); mockup dùng `map-desert.jpg` làm chỗ giữ |
-| P2 | API: V119, snapshot 17, SAY/STEP/phase, `guide`, `LessonState` mới, endpoint review | Chưa |
-| P3 | Bản đồ cuộn dọc | Chưa |
-| P4 | Truyện mở đầu, cảnh truyện, zoom vào bài | Chưa |
-| P5 | Bí kíp + bậc gợi ý, Studio | Chưa |
-| P6 | Xem lại bài | Chưa |
-| P7 | Nội dung 3 khoá + ảnh nền; xuất bản prod (hỏi trước) | Chưa |
+| T0 | Duyệt plan này; chủ dự án quyết hai việc cuối trang | ⏸ |
+| T1 | V119, `kind` trong `WorldScenes` + `worldScene.ts` + `cases.json`, `WorldArtProcessor.tile` + `SeamBlender` (+ test: ảnh mẫu, mép), endpoint asset tile; `gradlew test` | /code-review |
+| T2 | Mẫu trail Kim Tự Tháp (ảnh phóng 2048, 2 file json), `WorldTemplates.trail`, byte-identical test | |
+| T3 | Student `TrailMap` + `layoutTrail` + unit test; rẽ nhánh `CourseMap`; so với mockup; chụp 375/820/1440/1920 | /code-review |
+| T4 | Editor `TrailEditor` trên `/admin/worlds`; e2e (cắm chấm, lưu, publish, học sinh thấy) | /code-review |
+| T5 | 7 mẫu trail còn lại (Figma, mỗi cái duyệt ảnh), mẫu thành mặc định cho khoá mới | ⏸ duyệt từng ảnh |
+| T6 | Phần còn lại của Nhóm 13 (intro, bài dẫn chuyện, Bí kíp, xem lại bài): giữ nguyên plan P2, P4–P6 đã duyệt, chỉ đổi chỗ gắn vào `TrailMap` | |
 
-## Việc cần chủ dự án quyết ở P1
+Mỗi lát: lint, typecheck, i18n, test:unit, build, e2e (+ `gradlew test`), cập nhật AGENTS.md mục "Thế giới riêng", commit `main`, không push, không deploy.
 
-1. Duyệt bố cục mockup (bản đồ 3 khổ, popup neo cạnh node, bottom sheet, Hành trang, Dành cho ba mẹ, truyện, Bí kíp, xem lại).
-2. Duyệt phong cách ảnh nền AI (sẽ tạo sau khi đăng nhập IMG.LY).
-3. Xác nhận thời lượng khoá (tuần) để hiện trên thẻ Thế giới.
+## Rủi ro
+
+- Ảnh AI khó ra đường khớp hai đầu: đã chứng minh được với prompt ép đường thẳng đứng ở hai mép (chi phí 2 lần Figma). Ảnh tải lên của trung tâm khác mép sẽ có `seamScore` cao: chỉ cảnh báo, không chặn.
+- Ảnh 1024px hiện mềm ở 1440px: thay bằng ảnh 2048px (T2, đổi file).
+- WebP ghi bằng JDK có thể chưa có: fallback JPEG q86 (nặng hơn ~2x, vẫn dưới 400 KB).
+- Số bài một chặng lớn hơn số chấm: bài dồn lên tile kế tiếp, đường lặp đúng như Flyer; chặng quá dài không có điểm dừng: banner chặng vẫn dính nên không mất ngữ cảnh.
+- Không còn đồ sưu tầm trên trail ở bản đầu (mất một niềm vui nhỏ): thêm sau nếu chủ dự án muốn (chấm ẩn theo thứ tự).
+
+## Việc cần chủ dự án quyết
+
+1. Duyệt cách làm trên (T1 đến T5), hay sửa.
+2. Hai commit local chưa push: `f318c92` (sửa Jr tablet: nên GIỮ, độc lập) và `8f0d0a6` (mockup v7 + bản plan cũ của file này: nên bỏ phần mockup v7; file này đã được viết lại).
