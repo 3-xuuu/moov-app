@@ -1,8 +1,7 @@
 [
   {
-    "name": "Trống",
+    "name": "Blank",
     "tags": [
-      "backgrounds",
       "moov"
     ],
     "assetId": "8d5e3c92ae2e5e9eaeb68fd5d9c7134f",
@@ -13,9 +12,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Đồng quê",
+    "name": "Farm",
     "tags": [
-      "backgrounds",
+      "outdoors",
       "moov"
     ],
     "assetId": "8df9cbed42b53439f798daf5851fa3ef",
@@ -26,9 +25,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Trong nhà",
+    "name": "Room",
     "tags": [
-      "backgrounds",
+      "indoors",
       "moov"
     ],
     "assetId": "92fa61013d8e4c2afd78b602208244bd",
@@ -39,9 +38,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Bãi biển",
+    "name": "Beach",
     "tags": [
-      "backgrounds",
+      "outdoors",
       "moov"
     ],
     "assetId": "1d42c3bb3a0d835056e1b79136d08977",
@@ -52,9 +51,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Vũ trụ",
+    "name": "Space",
     "tags": [
-      "backgrounds",
+      "space",
       "moov"
     ],
     "assetId": "2e80c478f3c9b05ffcb9b1bb545edaf7",
@@ -65,9 +64,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Khu rừng",
+    "name": "Forest",
     "tags": [
-      "backgrounds",
+      "outdoors",
       "moov"
     ],
     "assetId": "eacfd51f4221fc195a72e390c151575b",
@@ -78,9 +77,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Thành phố",
+    "name": "City",
     "tags": [
-      "backgrounds",
+      "outdoors",
       "moov"
     ],
     "assetId": "df8b0e7d78cbcedebbc03d3c14511ff7",
@@ -91,9 +90,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Sân chơi",
+    "name": "Playground",
     "tags": [
-      "backgrounds",
+      "outdoors",
       "moov"
     ],
     "assetId": "56c2eb7b48b8e13eb4bf929e664cef4d",
@@ -104,9 +103,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Sa mạc",
+    "name": "Desert",
     "tags": [
-      "backgrounds",
+      "outdoors",
       "moov"
     ],
     "assetId": "93f65f5cecb996816c95be9cb5f7546e",
@@ -117,9 +116,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Tuyết",
+    "name": "Snow",
     "tags": [
-      "backgrounds",
+      "outdoors",
       "moov"
     ],
     "assetId": "fe8ac1d00795ff39588ef75395bf4e38",
@@ -130,9 +129,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Dưới biển",
+    "name": "Underwater",
     "tags": [
-      "backgrounds",
+      "underwater",
       "moov"
     ],
     "assetId": "47aa8b6fb1b40b9387ba0af1bf01a153",
@@ -143,9 +142,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Mặt trăng",
+    "name": "Moon",
     "tags": [
-      "backgrounds",
+      "space",
       "moov"
     ],
     "assetId": "f2fea24fe9ccb4888bc1c5a4391435fe",
@@ -156,9 +155,10 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Lâu đài",
+    "name": "Castle",
     "tags": [
-      "backgrounds",
+      "fantasy",
+      "outdoors",
       "moov"
     ],
     "assetId": "1c7becf7ab347e8515fc928bdd896ef9",
@@ -169,9 +169,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Rừng nhiệt đới",
+    "name": "Jungle",
     "tags": [
-      "backgrounds",
+      "outdoors",
       "moov"
     ],
     "assetId": "57753487cc7f2fbd35edec8657250607",
@@ -182,9 +182,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Phố đêm",
+    "name": "Night City",
     "tags": [
-      "backgrounds",
+      "outdoors",
       "moov"
     ],
     "assetId": "23a313a580d152f3882d0e6315ea11cf",
@@ -195,9 +195,10 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Cầu vồng",
+    "name": "Rainbow",
     "tags": [
-      "backgrounds",
+      "fantasy",
+      "outdoors",
       "moov"
     ],
     "assetId": "56ab3de61c23c60d94ab187e3d639000",
@@ -208,9 +209,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Lớp học",
+    "name": "Classroom",
     "tags": [
-      "backgrounds",
+      "indoors",
       "moov"
     ],
     "assetId": "766ef545149ef2b8fb30bbb5ead21f0f",
@@ -221,9 +222,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Thư viện",
+    "name": "Library",
     "tags": [
-      "backgrounds",
+      "indoors",
       "moov"
     ],
     "assetId": "36591d7380950a8992b8d2db834208f0",
@@ -234,9 +235,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Nhà bếp",
+    "name": "Kitchen",
     "tags": [
-      "backgrounds",
+      "indoors",
       "moov"
     ],
     "assetId": "a4e9088a7771baccc091368caf791c01",
@@ -247,9 +248,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Phòng ngủ",
+    "name": "Bedroom",
     "tags": [
-      "backgrounds",
+      "indoors",
       "moov"
     ],
     "assetId": "7bc45ddf50a5e8d4eb978b4ef8e7c3c8",
@@ -260,9 +261,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Vườn hoa",
+    "name": "Garden",
     "tags": [
-      "backgrounds",
+      "outdoors",
       "moov"
     ],
     "assetId": "db2760433b8aa23b0b21bcbba0e92e02",
@@ -273,9 +274,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Núi cao",
+    "name": "Mountain",
     "tags": [
-      "backgrounds",
+      "outdoors",
       "moov"
     ],
     "assetId": "8e390d985169d4dd4f301d72a852575b",
@@ -286,9 +287,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Bờ sông",
+    "name": "River",
     "tags": [
-      "backgrounds",
+      "outdoors",
       "moov"
     ],
     "assetId": "33210395b3ec2c6b5298e1930122a753",
@@ -299,9 +300,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Đảo nhỏ",
+    "name": "Island",
     "tags": [
-      "backgrounds",
+      "outdoors",
       "moov"
     ],
     "assetId": "25708ebd1d4f1b4a27e641b12e2a5de7",
@@ -312,9 +313,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Đồng cỏ",
+    "name": "Savanna",
     "tags": [
-      "backgrounds",
+      "outdoors",
       "moov"
     ],
     "assetId": "29aa014ab3877f370f8366e88fe74430",
@@ -325,9 +326,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Hang động",
+    "name": "Cave",
     "tags": [
-      "backgrounds",
+      "outdoors",
       "moov"
     ],
     "assetId": "5252201cd0b7cb14baf34635efeee222",
@@ -338,9 +339,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Núi lửa",
+    "name": "Volcano",
     "tags": [
-      "backgrounds",
+      "outdoors",
       "moov"
     ],
     "assetId": "289f96b19ebc870cd1e3462422c57503",
@@ -351,9 +352,10 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Sân vận động",
+    "name": "Stadium",
     "tags": [
-      "backgrounds",
+      "sports",
+      "outdoors",
       "moov"
     ],
     "assetId": "3dd8990b25fda34021609fb90f0012ac",
@@ -364,9 +366,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Nhà ga",
+    "name": "Train Station",
     "tags": [
-      "backgrounds",
+      "outdoors",
       "moov"
     ],
     "assetId": "d694686dcb9ad1531dcbd37ade5ddf62",
@@ -377,9 +379,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Bến cảng",
+    "name": "Harbor",
     "tags": [
-      "backgrounds",
+      "outdoors",
       "moov"
     ],
     "assetId": "e91c754ce67ea144e588006d74f48b09",
@@ -390,9 +392,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Phòng thí nghiệm",
+    "name": "Lab",
     "tags": [
-      "backgrounds",
+      "indoors",
       "moov"
     ],
     "assetId": "6f47f062b482e90826f50fb97a08cc83",
@@ -403,9 +405,9 @@
     "rotationCenterY": 180
   },
   {
-    "name": "Hoàng hôn",
+    "name": "Sunset",
     "tags": [
-      "backgrounds",
+      "outdoors",
       "moov"
     ],
     "assetId": "292bc51e26c8d07c12f0b0159143ef46",

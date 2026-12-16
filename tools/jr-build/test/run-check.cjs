@@ -105,7 +105,7 @@ function seedState() {
     const after = await probe();
     if (after.x !== 432) fail(`nhân vật phải tới x=432, đang ở ${after.x}`);
 
-    // ---- 3. Bộ chọn nhân vật: đủ 16 hình, ảnh tải được ----
+    // ---- 3. Bộ chọn nhân vật: đủ theo manifest, ảnh tải được ----
     await p.mouse.click(106, 186); await sleep(2500);
     const lib = await frame().evaluate(() => {
       const boxes = Array.from(document.querySelectorAll('#scrollarea .assetbox')).filter((b) => /^moov-.*\.svg$/.test(b.id));
@@ -128,7 +128,7 @@ function seedState() {
     if (dogSounds.md5 !== 'moov-dog.svg' || dogSounds.sounds[0] !== 'moov-pop.wav' || dogSounds.sounds.length !== 3) fail('Chó sai: ' + JSON.stringify(dogSounds));
     await shot('4-two-sprites');
 
-    // ---- 4. Bộ chọn nền: đủ 8 ----
+    // ---- 4. Bộ chọn nền: đủ theo manifest ----
     await p.mouse.click(497, 36); await sleep(2000);
     const bgs = await frame().evaluate(() => Array.from(document.querySelectorAll('#scrollarea .assetbox')).filter((b) => /^moov-.*\.svg$/.test(b.id)).map((b) => b.id).sort());
     if (JSON.stringify(bgs) !== JSON.stringify(BGS)) fail('bộ chọn nền sai: ' + bgs.join(','));

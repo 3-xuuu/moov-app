@@ -1,8 +1,8 @@
 [
   {
-    "name": "Mèo",
+    "name": "Cat",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -10,7 +10,7 @@
     "costumes": [
       {
         "assetId": "ed426a9d4ac5b08fa93f94d18f8500e3",
-        "name": "Mèo",
+        "name": "Cat",
         "bitmapResolution": 1,
         "md5ext": "ed426a9d4ac5b08fa93f94d18f8500e3.svg",
         "dataFormat": "svg",
@@ -50,9 +50,9 @@
     "blocks": {}
   },
   {
-    "name": "Chó",
+    "name": "Dog",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -60,7 +60,7 @@
     "costumes": [
       {
         "assetId": "822a05da9f0d1df8f462f2aa99a1dbdb",
-        "name": "Chó",
+        "name": "Dog",
         "bitmapResolution": 1,
         "md5ext": "822a05da9f0d1df8f462f2aa99a1dbdb.svg",
         "dataFormat": "svg",
@@ -100,9 +100,9 @@
     "blocks": {}
   },
   {
-    "name": "Thỏ",
+    "name": "Rabbit",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -110,7 +110,7 @@
     "costumes": [
       {
         "assetId": "dffe78fce216a4723dbfdb4611a62bbb",
-        "name": "Thỏ",
+        "name": "Rabbit",
         "bitmapResolution": 1,
         "md5ext": "dffe78fce216a4723dbfdb4611a62bbb.svg",
         "dataFormat": "svg",
@@ -150,9 +150,9 @@
     "blocks": {}
   },
   {
-    "name": "Ếch",
+    "name": "Frog",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -160,7 +160,7 @@
     "costumes": [
       {
         "assetId": "6880158172b5abe0661891396e03df01",
-        "name": "Ếch",
+        "name": "Frog",
         "bitmapResolution": 1,
         "md5ext": "6880158172b5abe0661891396e03df01.svg",
         "dataFormat": "svg",
@@ -200,9 +200,9 @@
     "blocks": {}
   },
   {
-    "name": "Cá",
+    "name": "Fish",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -210,7 +210,7 @@
     "costumes": [
       {
         "assetId": "05dae7428aa075965dd5d702996b5912",
-        "name": "Cá",
+        "name": "Fish",
         "bitmapResolution": 1,
         "md5ext": "05dae7428aa075965dd5d702996b5912.svg",
         "dataFormat": "svg",
@@ -250,9 +250,9 @@
     "blocks": {}
   },
   {
-    "name": "Vịt",
+    "name": "Duck",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -260,7 +260,7 @@
     "costumes": [
       {
         "assetId": "9f16a02db286fb5357c1c20f300dbe59",
-        "name": "Vịt",
+        "name": "Duck",
         "bitmapResolution": 1,
         "md5ext": "9f16a02db286fb5357c1c20f300dbe59.svg",
         "dataFormat": "svg",
@@ -300,9 +300,9 @@
     "blocks": {}
   },
   {
-    "name": "Heo",
+    "name": "Pig",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -310,7 +310,7 @@
     "costumes": [
       {
         "assetId": "76f614bea88f5c31d27f76f33c6ce35e",
-        "name": "Heo",
+        "name": "Pig",
         "bitmapResolution": 1,
         "md5ext": "76f614bea88f5c31d27f76f33c6ce35e.svg",
         "dataFormat": "svg",
@@ -350,9 +350,9 @@
     "blocks": {}
   },
   {
-    "name": "Gấu",
+    "name": "Bear",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -360,7 +360,7 @@
     "costumes": [
       {
         "assetId": "ff0bac6c1591a68aa237d41c9b15966b",
-        "name": "Gấu",
+        "name": "Bear",
         "bitmapResolution": 1,
         "md5ext": "ff0bac6c1591a68aa237d41c9b15966b.svg",
         "dataFormat": "svg",
@@ -400,9 +400,9 @@
     "blocks": {}
   },
   {
-    "name": "Bé gái",
+    "name": "Girl",
     "tags": [
-      "characters",
+      "people",
       "moov"
     ],
     "isStage": false,
@@ -410,7 +410,7 @@
     "costumes": [
       {
         "assetId": "fd00133581a0cf8600d76c95ed08e723",
-        "name": "Bé gái",
+        "name": "Girl",
         "bitmapResolution": 1,
         "md5ext": "fd00133581a0cf8600d76c95ed08e723.svg",
         "dataFormat": "svg",
@@ -450,9 +450,9 @@
     "blocks": {}
   },
   {
-    "name": "Bé trai",
+    "name": "Boy",
     "tags": [
-      "characters",
+      "people",
       "moov"
     ],
     "isStage": false,
@@ -460,7 +460,7 @@
     "costumes": [
       {
         "assetId": "e9ac11aea60a6ad17ffc5502971841e8",
-        "name": "Bé trai",
+        "name": "Boy",
         "bitmapResolution": 1,
         "md5ext": "e9ac11aea60a6ad17ffc5502971841e8.svg",
         "dataFormat": "svg",
@@ -500,9 +500,9 @@
     "blocks": {}
   },
   {
-    "name": "Rô-bốt",
+    "name": "Robot",
     "tags": [
-      "characters",
+      "fantasy",
       "moov"
     ],
     "isStage": false,
@@ -510,7 +510,7 @@
     "costumes": [
       {
         "assetId": "938eca8f8367547b4615b9515c0963d7",
-        "name": "Rô-bốt",
+        "name": "Robot",
         "bitmapResolution": 1,
         "md5ext": "938eca8f8367547b4615b9515c0963d7.svg",
         "dataFormat": "svg",
@@ -550,9 +550,8 @@
     "blocks": {}
   },
   {
-    "name": "Tên lửa",
+    "name": "Rocket",
     "tags": [
-      "characters",
       "moov"
     ],
     "isStage": false,
@@ -560,7 +559,7 @@
     "costumes": [
       {
         "assetId": "e94fc2727b76619b8d6ede4b40a60cf9",
-        "name": "Tên lửa",
+        "name": "Rocket",
         "bitmapResolution": 1,
         "md5ext": "e94fc2727b76619b8d6ede4b40a60cf9.svg",
         "dataFormat": "svg",
@@ -600,9 +599,8 @@
     "blocks": {}
   },
   {
-    "name": "Ô tô",
+    "name": "Car",
     "tags": [
-      "characters",
       "moov"
     ],
     "isStage": false,
@@ -610,7 +608,7 @@
     "costumes": [
       {
         "assetId": "67dec8b5b2b5be8feebe943e56a94a7d",
-        "name": "Ô tô",
+        "name": "Car",
         "bitmapResolution": 1,
         "md5ext": "67dec8b5b2b5be8feebe943e56a94a7d.svg",
         "dataFormat": "svg",
@@ -650,9 +648,9 @@
     "blocks": {}
   },
   {
-    "name": "Quả bóng",
+    "name": "Ball",
     "tags": [
-      "characters",
+      "sports",
       "moov"
     ],
     "isStage": false,
@@ -660,7 +658,7 @@
     "costumes": [
       {
         "assetId": "0ad290743fd86c9d7774a88415d618aa",
-        "name": "Quả bóng",
+        "name": "Ball",
         "bitmapResolution": 1,
         "md5ext": "0ad290743fd86c9d7774a88415d618aa.svg",
         "dataFormat": "svg",
@@ -700,9 +698,8 @@
     "blocks": {}
   },
   {
-    "name": "Ngôi sao",
+    "name": "Star",
     "tags": [
-      "characters",
       "moov"
     ],
     "isStage": false,
@@ -710,7 +707,7 @@
     "costumes": [
       {
         "assetId": "8f7ac9011e045c94fc0531c241e4a626",
-        "name": "Ngôi sao",
+        "name": "Star",
         "bitmapResolution": 1,
         "md5ext": "8f7ac9011e045c94fc0531c241e4a626.svg",
         "dataFormat": "svg",
@@ -750,9 +747,8 @@
     "blocks": {}
   },
   {
-    "name": "Cây",
+    "name": "Tree",
     "tags": [
-      "characters",
       "moov"
     ],
     "isStage": false,
@@ -760,7 +756,7 @@
     "costumes": [
       {
         "assetId": "b71afba227d7e85c459aabea31f90209",
-        "name": "Cây",
+        "name": "Tree",
         "bitmapResolution": 1,
         "md5ext": "b71afba227d7e85c459aabea31f90209.svg",
         "dataFormat": "svg",
@@ -800,9 +796,9 @@
     "blocks": {}
   },
   {
-    "name": "Sư tử",
+    "name": "Lion",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -810,7 +806,7 @@
     "costumes": [
       {
         "assetId": "1db751f870f2ba3c7591504856545768",
-        "name": "Sư tử",
+        "name": "Lion",
         "bitmapResolution": 1,
         "md5ext": "1db751f870f2ba3c7591504856545768.svg",
         "dataFormat": "svg",
@@ -850,9 +846,9 @@
     "blocks": {}
   },
   {
-    "name": "Voi",
+    "name": "Elephant",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -860,7 +856,7 @@
     "costumes": [
       {
         "assetId": "103f1544920e3f672c4862ea4f9fee71",
-        "name": "Voi",
+        "name": "Elephant",
         "bitmapResolution": 1,
         "md5ext": "103f1544920e3f672c4862ea4f9fee71.svg",
         "dataFormat": "svg",
@@ -900,9 +896,9 @@
     "blocks": {}
   },
   {
-    "name": "Cánh cụt",
+    "name": "Penguin",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -910,7 +906,7 @@
     "costumes": [
       {
         "assetId": "bec975a389ed8a8212617cbe27e79ff4",
-        "name": "Cánh cụt",
+        "name": "Penguin",
         "bitmapResolution": 1,
         "md5ext": "bec975a389ed8a8212617cbe27e79ff4.svg",
         "dataFormat": "svg",
@@ -950,9 +946,9 @@
     "blocks": {}
   },
   {
-    "name": "Cú",
+    "name": "Owl",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -960,7 +956,7 @@
     "costumes": [
       {
         "assetId": "534824c756d6029552910fd1096533aa",
-        "name": "Cú",
+        "name": "Owl",
         "bitmapResolution": 1,
         "md5ext": "534824c756d6029552910fd1096533aa.svg",
         "dataFormat": "svg",
@@ -1000,9 +996,9 @@
     "blocks": {}
   },
   {
-    "name": "Bướm",
+    "name": "Butterfly",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -1010,7 +1006,7 @@
     "costumes": [
       {
         "assetId": "cee5ed46f5901bd601d79b9a92e526a1",
-        "name": "Bướm",
+        "name": "Butterfly",
         "bitmapResolution": 1,
         "md5ext": "cee5ed46f5901bd601d79b9a92e526a1.svg",
         "dataFormat": "svg",
@@ -1050,9 +1046,9 @@
     "blocks": {}
   },
   {
-    "name": "Ong",
+    "name": "Bee",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -1060,7 +1056,7 @@
     "costumes": [
       {
         "assetId": "db71e13a252b8baec9f26283aa11dca2",
-        "name": "Ong",
+        "name": "Bee",
         "bitmapResolution": 1,
         "md5ext": "db71e13a252b8baec9f26283aa11dca2.svg",
         "dataFormat": "svg",
@@ -1100,9 +1096,9 @@
     "blocks": {}
   },
   {
-    "name": "Rùa",
+    "name": "Turtle",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -1110,7 +1106,7 @@
     "costumes": [
       {
         "assetId": "2a2bc05d1be08420535dfb7eef2ed23e",
-        "name": "Rùa",
+        "name": "Turtle",
         "bitmapResolution": 1,
         "md5ext": "2a2bc05d1be08420535dfb7eef2ed23e.svg",
         "dataFormat": "svg",
@@ -1150,9 +1146,9 @@
     "blocks": {}
   },
   {
-    "name": "Cá heo",
+    "name": "Dolphin",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -1160,7 +1156,7 @@
     "costumes": [
       {
         "assetId": "1fc1752fdf4a95d861a620187d5dba54",
-        "name": "Cá heo",
+        "name": "Dolphin",
         "bitmapResolution": 1,
         "md5ext": "1fc1752fdf4a95d861a620187d5dba54.svg",
         "dataFormat": "svg",
@@ -1200,9 +1196,9 @@
     "blocks": {}
   },
   {
-    "name": "Khủng long",
+    "name": "Dinosaur",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -1210,7 +1206,7 @@
     "costumes": [
       {
         "assetId": "4d087e6c58b2f705f491a299e4fd1898",
-        "name": "Khủng long",
+        "name": "Dinosaur",
         "bitmapResolution": 1,
         "md5ext": "4d087e6c58b2f705f491a299e4fd1898.svg",
         "dataFormat": "svg",
@@ -1250,9 +1246,10 @@
     "blocks": {}
   },
   {
-    "name": "Kỳ lân",
+    "name": "Unicorn",
     "tags": [
-      "characters",
+      "animals",
+      "fantasy",
       "moov"
     ],
     "isStage": false,
@@ -1260,7 +1257,7 @@
     "costumes": [
       {
         "assetId": "cad1c0ea2285209d125bb28e1952207f",
-        "name": "Kỳ lân",
+        "name": "Unicorn",
         "bitmapResolution": 1,
         "md5ext": "cad1c0ea2285209d125bb28e1952207f.svg",
         "dataFormat": "svg",
@@ -1300,9 +1297,11 @@
     "blocks": {}
   },
   {
-    "name": "Công chúa",
+    "name": "Princess",
     "tags": [
-      "characters",
+      "people",
+      "fantasy",
+      "fashion",
       "moov"
     ],
     "isStage": false,
@@ -1310,7 +1309,7 @@
     "costumes": [
       {
         "assetId": "ab97daed852c68a276e32be60f131ef8",
-        "name": "Công chúa",
+        "name": "Princess",
         "bitmapResolution": 1,
         "md5ext": "ab97daed852c68a276e32be60f131ef8.svg",
         "dataFormat": "svg",
@@ -1350,9 +1349,11 @@
     "blocks": {}
   },
   {
-    "name": "Hiệp sĩ",
+    "name": "Knight",
     "tags": [
-      "characters",
+      "people",
+      "fantasy",
+      "fashion",
       "moov"
     ],
     "isStage": false,
@@ -1360,7 +1361,7 @@
     "costumes": [
       {
         "assetId": "27c8adeb946ce01581c1baf9490cceab",
-        "name": "Hiệp sĩ",
+        "name": "Knight",
         "bitmapResolution": 1,
         "md5ext": "27c8adeb946ce01581c1baf9490cceab.svg",
         "dataFormat": "svg",
@@ -1400,9 +1401,11 @@
     "blocks": {}
   },
   {
-    "name": "Phù thuỷ",
+    "name": "Wizard",
     "tags": [
-      "characters",
+      "people",
+      "fantasy",
+      "fashion",
       "moov"
     ],
     "isStage": false,
@@ -1410,7 +1413,7 @@
     "costumes": [
       {
         "assetId": "2145fba05cb8f89d7eaec8e091e3d104",
-        "name": "Phù thuỷ",
+        "name": "Wizard",
         "bitmapResolution": 1,
         "md5ext": "2145fba05cb8f89d7eaec8e091e3d104.svg",
         "dataFormat": "svg",
@@ -1450,9 +1453,9 @@
     "blocks": {}
   },
   {
-    "name": "Người ngoài hành tinh",
+    "name": "Alien",
     "tags": [
-      "characters",
+      "fantasy",
       "moov"
     ],
     "isStage": false,
@@ -1460,7 +1463,7 @@
     "costumes": [
       {
         "assetId": "63defa0d62bdc16463b203dfbfff66b2",
-        "name": "Người ngoài hành tinh",
+        "name": "Alien",
         "bitmapResolution": 1,
         "md5ext": "63defa0d62bdc16463b203dfbfff66b2.svg",
         "dataFormat": "svg",
@@ -1500,9 +1503,8 @@
     "blocks": {}
   },
   {
-    "name": "Hành tinh",
+    "name": "Planet",
     "tags": [
-      "characters",
       "moov"
     ],
     "isStage": false,
@@ -1510,7 +1512,7 @@
     "costumes": [
       {
         "assetId": "ba6ca1022f57e01cde044a86ea07c086",
-        "name": "Hành tinh",
+        "name": "Planet",
         "bitmapResolution": 1,
         "md5ext": "ba6ca1022f57e01cde044a86ea07c086.svg",
         "dataFormat": "svg",
@@ -1550,9 +1552,8 @@
     "blocks": {}
   },
   {
-    "name": "Mây",
+    "name": "Cloud",
     "tags": [
-      "characters",
       "moov"
     ],
     "isStage": false,
@@ -1560,7 +1561,7 @@
     "costumes": [
       {
         "assetId": "a5671aca3fe3d05b47764f014b2f6271",
-        "name": "Mây",
+        "name": "Cloud",
         "bitmapResolution": 1,
         "md5ext": "a5671aca3fe3d05b47764f014b2f6271.svg",
         "dataFormat": "svg",
@@ -1600,9 +1601,9 @@
     "blocks": {}
   },
   {
-    "name": "Ngựa",
+    "name": "Horse",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -1610,7 +1611,7 @@
     "costumes": [
       {
         "assetId": "3e177e0aefbe65a8f26d711249f3e346",
-        "name": "Ngựa",
+        "name": "Horse",
         "bitmapResolution": 1,
         "md5ext": "3e177e0aefbe65a8f26d711249f3e346.svg",
         "dataFormat": "svg",
@@ -1650,9 +1651,9 @@
     "blocks": {}
   },
   {
-    "name": "Bò sữa",
+    "name": "Cow",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -1660,7 +1661,7 @@
     "costumes": [
       {
         "assetId": "1caca55ee6e632a177767d3cd8cfc910",
-        "name": "Bò sữa",
+        "name": "Cow",
         "bitmapResolution": 1,
         "md5ext": "1caca55ee6e632a177767d3cd8cfc910.svg",
         "dataFormat": "svg",
@@ -1700,9 +1701,9 @@
     "blocks": {}
   },
   {
-    "name": "Cừu",
+    "name": "Sheep",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -1710,7 +1711,7 @@
     "costumes": [
       {
         "assetId": "2d0363cd0895c1bb76686d114cacbd10",
-        "name": "Cừu",
+        "name": "Sheep",
         "bitmapResolution": 1,
         "md5ext": "2d0363cd0895c1bb76686d114cacbd10.svg",
         "dataFormat": "svg",
@@ -1750,9 +1751,9 @@
     "blocks": {}
   },
   {
-    "name": "Khỉ",
+    "name": "Monkey",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -1760,7 +1761,7 @@
     "costumes": [
       {
         "assetId": "8a9ee76f4d2ad3f2acfae7d44bbf85ba",
-        "name": "Khỉ",
+        "name": "Monkey",
         "bitmapResolution": 1,
         "md5ext": "8a9ee76f4d2ad3f2acfae7d44bbf85ba.svg",
         "dataFormat": "svg",
@@ -1800,9 +1801,9 @@
     "blocks": {}
   },
   {
-    "name": "Hổ",
+    "name": "Tiger",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -1810,7 +1811,7 @@
     "costumes": [
       {
         "assetId": "f061d9c63c436309bc89c1fde759b743",
-        "name": "Hổ",
+        "name": "Tiger",
         "bitmapResolution": 1,
         "md5ext": "f061d9c63c436309bc89c1fde759b743.svg",
         "dataFormat": "svg",
@@ -1850,9 +1851,9 @@
     "blocks": {}
   },
   {
-    "name": "Gấu trúc",
+    "name": "Panda",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -1860,7 +1861,7 @@
     "costumes": [
       {
         "assetId": "63a642b428959b066b9d88dbc0d2d775",
-        "name": "Gấu trúc",
+        "name": "Panda",
         "bitmapResolution": 1,
         "md5ext": "63a642b428959b066b9d88dbc0d2d775.svg",
         "dataFormat": "svg",
@@ -1900,9 +1901,9 @@
     "blocks": {}
   },
   {
-    "name": "Cáo",
+    "name": "Fox",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -1910,7 +1911,7 @@
     "costumes": [
       {
         "assetId": "057fc1ca79a7be1b378956a891cec337",
-        "name": "Cáo",
+        "name": "Fox",
         "bitmapResolution": 1,
         "md5ext": "057fc1ca79a7be1b378956a891cec337.svg",
         "dataFormat": "svg",
@@ -1950,9 +1951,9 @@
     "blocks": {}
   },
   {
-    "name": "Hươu",
+    "name": "Deer",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -1960,7 +1961,7 @@
     "costumes": [
       {
         "assetId": "ed5d72946ac6e4448651cb067cbc7bbd",
-        "name": "Hươu",
+        "name": "Deer",
         "bitmapResolution": 1,
         "md5ext": "ed5d72946ac6e4448651cb067cbc7bbd.svg",
         "dataFormat": "svg",
@@ -2000,9 +2001,9 @@
     "blocks": {}
   },
   {
-    "name": "Sóc",
+    "name": "Squirrel",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -2010,7 +2011,7 @@
     "costumes": [
       {
         "assetId": "ab6812a134438bbd1e73a1b7924079ba",
-        "name": "Sóc",
+        "name": "Squirrel",
         "bitmapResolution": 1,
         "md5ext": "ab6812a134438bbd1e73a1b7924079ba.svg",
         "dataFormat": "svg",
@@ -2050,9 +2051,9 @@
     "blocks": {}
   },
   {
-    "name": "Nhím",
+    "name": "Hedgehog",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -2060,7 +2061,7 @@
     "costumes": [
       {
         "assetId": "a47abe61865727917d5270f42fc9513e",
-        "name": "Nhím",
+        "name": "Hedgehog",
         "bitmapResolution": 1,
         "md5ext": "a47abe61865727917d5270f42fc9513e.svg",
         "dataFormat": "svg",
@@ -2100,9 +2101,9 @@
     "blocks": {}
   },
   {
-    "name": "Dơi",
+    "name": "Bat",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -2110,7 +2111,7 @@
     "costumes": [
       {
         "assetId": "bb52a7b24886d75ed3d127dbe5d02daf",
-        "name": "Dơi",
+        "name": "Bat",
         "bitmapResolution": 1,
         "md5ext": "bb52a7b24886d75ed3d127dbe5d02daf.svg",
         "dataFormat": "svg",
@@ -2150,9 +2151,9 @@
     "blocks": {}
   },
   {
-    "name": "Cá mập",
+    "name": "Shark",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -2160,7 +2161,7 @@
     "costumes": [
       {
         "assetId": "e060a7a799cb696f68b1805c9b5628cf",
-        "name": "Cá mập",
+        "name": "Shark",
         "bitmapResolution": 1,
         "md5ext": "e060a7a799cb696f68b1805c9b5628cf.svg",
         "dataFormat": "svg",
@@ -2200,9 +2201,9 @@
     "blocks": {}
   },
   {
-    "name": "Bạch tuộc",
+    "name": "Octopus",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -2210,7 +2211,7 @@
     "costumes": [
       {
         "assetId": "575e4a3293ddc9212f8bd9d0dca2b7bd",
-        "name": "Bạch tuộc",
+        "name": "Octopus",
         "bitmapResolution": 1,
         "md5ext": "575e4a3293ddc9212f8bd9d0dca2b7bd.svg",
         "dataFormat": "svg",
@@ -2250,9 +2251,9 @@
     "blocks": {}
   },
   {
-    "name": "Cua",
+    "name": "Crab",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -2260,7 +2261,7 @@
     "costumes": [
       {
         "assetId": "532ad2d5d02473955b2d10302d5acebd",
-        "name": "Cua",
+        "name": "Crab",
         "bitmapResolution": 1,
         "md5ext": "532ad2d5d02473955b2d10302d5acebd.svg",
         "dataFormat": "svg",
@@ -2300,9 +2301,9 @@
     "blocks": {}
   },
   {
-    "name": "Cá ngựa",
+    "name": "Seahorse",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -2310,7 +2311,7 @@
     "costumes": [
       {
         "assetId": "ff23f394d458c34ee9be13b9283360eb",
-        "name": "Cá ngựa",
+        "name": "Seahorse",
         "bitmapResolution": 1,
         "md5ext": "ff23f394d458c34ee9be13b9283360eb.svg",
         "dataFormat": "svg",
@@ -2350,9 +2351,9 @@
     "blocks": {}
   },
   {
-    "name": "Cá sấu",
+    "name": "Crocodile",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -2360,7 +2361,7 @@
     "costumes": [
       {
         "assetId": "ad330dc997e5d53764aff0949e5b4771",
-        "name": "Cá sấu",
+        "name": "Crocodile",
         "bitmapResolution": 1,
         "md5ext": "ad330dc997e5d53764aff0949e5b4771.svg",
         "dataFormat": "svg",
@@ -2400,9 +2401,9 @@
     "blocks": {}
   },
   {
-    "name": "Rắn",
+    "name": "Snake",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -2410,7 +2411,7 @@
     "costumes": [
       {
         "assetId": "d42c93c6dbd06065ad567f583bd8b1ce",
-        "name": "Rắn",
+        "name": "Snake",
         "bitmapResolution": 1,
         "md5ext": "d42c93c6dbd06065ad567f583bd8b1ce.svg",
         "dataFormat": "svg",
@@ -2450,9 +2451,9 @@
     "blocks": {}
   },
   {
-    "name": "Ốc sên",
+    "name": "Snail",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -2460,7 +2461,7 @@
     "costumes": [
       {
         "assetId": "d9988336d6c4398e479c2c0ff9ba5d87",
-        "name": "Ốc sên",
+        "name": "Snail",
         "bitmapResolution": 1,
         "md5ext": "d9988336d6c4398e479c2c0ff9ba5d87.svg",
         "dataFormat": "svg",
@@ -2500,9 +2501,9 @@
     "blocks": {}
   },
   {
-    "name": "Bọ rùa",
+    "name": "Ladybug",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -2510,7 +2511,7 @@
     "costumes": [
       {
         "assetId": "da54fef850512c3cccb15b2d4967593c",
-        "name": "Bọ rùa",
+        "name": "Ladybug",
         "bitmapResolution": 1,
         "md5ext": "da54fef850512c3cccb15b2d4967593c.svg",
         "dataFormat": "svg",
@@ -2550,9 +2551,9 @@
     "blocks": {}
   },
   {
-    "name": "Nhện",
+    "name": "Spider",
     "tags": [
-      "characters",
+      "animals",
       "moov"
     ],
     "isStage": false,
@@ -2560,7 +2561,7 @@
     "costumes": [
       {
         "assetId": "b36d1625198023c3e75ea1ab6a1d5ae8",
-        "name": "Nhện",
+        "name": "Spider",
         "bitmapResolution": 1,
         "md5ext": "b36d1625198023c3e75ea1ab6a1d5ae8.svg",
         "dataFormat": "svg",
@@ -2600,9 +2601,9 @@
     "blocks": {}
   },
   {
-    "name": "Rồng",
+    "name": "Dragon",
     "tags": [
-      "characters",
+      "fantasy",
       "moov"
     ],
     "isStage": false,
@@ -2610,7 +2611,7 @@
     "costumes": [
       {
         "assetId": "b78843012e5fd2134edf1611256018e6",
-        "name": "Rồng",
+        "name": "Dragon",
         "bitmapResolution": 1,
         "md5ext": "b78843012e5fd2134edf1611256018e6.svg",
         "dataFormat": "svg",
@@ -2650,9 +2651,10 @@
     "blocks": {}
   },
   {
-    "name": "Tiên",
+    "name": "Fairy",
     "tags": [
-      "characters",
+      "people",
+      "fantasy",
       "moov"
     ],
     "isStage": false,
@@ -2660,7 +2662,7 @@
     "costumes": [
       {
         "assetId": "e96877a0ac38acd02ea32cf58ef364ec",
-        "name": "Tiên",
+        "name": "Fairy",
         "bitmapResolution": 1,
         "md5ext": "e96877a0ac38acd02ea32cf58ef364ec.svg",
         "dataFormat": "svg",
@@ -2700,9 +2702,10 @@
     "blocks": {}
   },
   {
-    "name": "Cướp biển",
+    "name": "Pirate",
     "tags": [
-      "characters",
+      "people",
+      "fashion",
       "moov"
     ],
     "isStage": false,
@@ -2710,7 +2713,7 @@
     "costumes": [
       {
         "assetId": "55132defc57cdfb0f609d366e74567fd",
-        "name": "Cướp biển",
+        "name": "Pirate",
         "bitmapResolution": 1,
         "md5ext": "55132defc57cdfb0f609d366e74567fd.svg",
         "dataFormat": "svg",
@@ -2750,9 +2753,9 @@
     "blocks": {}
   },
   {
-    "name": "Phi hành gia",
+    "name": "Astronaut",
     "tags": [
-      "characters",
+      "people",
       "moov"
     ],
     "isStage": false,
@@ -2760,7 +2763,7 @@
     "costumes": [
       {
         "assetId": "09d6205eed3fcc7a19ecc30cd202112e",
-        "name": "Phi hành gia",
+        "name": "Astronaut",
         "bitmapResolution": 1,
         "md5ext": "09d6205eed3fcc7a19ecc30cd202112e.svg",
         "dataFormat": "svg",
@@ -2800,9 +2803,9 @@
     "blocks": {}
   },
   {
-    "name": "Đầu bếp",
+    "name": "Chef",
     "tags": [
-      "characters",
+      "people",
       "moov"
     ],
     "isStage": false,
@@ -2810,7 +2813,7 @@
     "costumes": [
       {
         "assetId": "db379832d8864b031506e9b212fd6905",
-        "name": "Đầu bếp",
+        "name": "Chef",
         "bitmapResolution": 1,
         "md5ext": "db379832d8864b031506e9b212fd6905.svg",
         "dataFormat": "svg",
@@ -2850,9 +2853,9 @@
     "blocks": {}
   },
   {
-    "name": "Bác sĩ",
+    "name": "Doctor",
     "tags": [
-      "characters",
+      "people",
       "moov"
     ],
     "isStage": false,
@@ -2860,7 +2863,7 @@
     "costumes": [
       {
         "assetId": "d79d03bc70dfd70879d8c57583a0c088",
-        "name": "Bác sĩ",
+        "name": "Doctor",
         "bitmapResolution": 1,
         "md5ext": "d79d03bc70dfd70879d8c57583a0c088.svg",
         "dataFormat": "svg",
@@ -2900,9 +2903,9 @@
     "blocks": {}
   },
   {
-    "name": "Nhà thám hiểm",
+    "name": "Explorer",
     "tags": [
-      "characters",
+      "people",
       "moov"
     ],
     "isStage": false,
@@ -2910,7 +2913,7 @@
     "costumes": [
       {
         "assetId": "d693053c31e41a327890200e995eb81d",
-        "name": "Nhà thám hiểm",
+        "name": "Explorer",
         "bitmapResolution": 1,
         "md5ext": "d693053c31e41a327890200e995eb81d.svg",
         "dataFormat": "svg",
@@ -2950,9 +2953,9 @@
     "blocks": {}
   },
   {
-    "name": "Hoạ sĩ",
+    "name": "Artist",
     "tags": [
-      "characters",
+      "people",
       "moov"
     ],
     "isStage": false,
@@ -2960,7 +2963,7 @@
     "costumes": [
       {
         "assetId": "86b0b21427c1a547bd05f44d61936bb6",
-        "name": "Hoạ sĩ",
+        "name": "Artist",
         "bitmapResolution": 1,
         "md5ext": "86b0b21427c1a547bd05f44d61936bb6.svg",
         "dataFormat": "svg",
@@ -3000,9 +3003,8 @@
     "blocks": {}
   },
   {
-    "name": "Tàu hoả",
+    "name": "Train",
     "tags": [
-      "characters",
       "moov"
     ],
     "isStage": false,
@@ -3010,7 +3012,7 @@
     "costumes": [
       {
         "assetId": "010dfaef20376635dd3c0d6adba732ed",
-        "name": "Tàu hoả",
+        "name": "Train",
         "bitmapResolution": 1,
         "md5ext": "010dfaef20376635dd3c0d6adba732ed.svg",
         "dataFormat": "svg",
@@ -3050,9 +3052,8 @@
     "blocks": {}
   },
   {
-    "name": "Thuyền",
+    "name": "Boat",
     "tags": [
-      "characters",
       "moov"
     ],
     "isStage": false,
@@ -3060,7 +3061,7 @@
     "costumes": [
       {
         "assetId": "5cb21d1ad329199f23d92d7042530980",
-        "name": "Thuyền",
+        "name": "Boat",
         "bitmapResolution": 1,
         "md5ext": "5cb21d1ad329199f23d92d7042530980.svg",
         "dataFormat": "svg",
@@ -3100,9 +3101,8 @@
     "blocks": {}
   },
   {
-    "name": "Máy bay",
+    "name": "Airplane",
     "tags": [
-      "characters",
       "moov"
     ],
     "isStage": false,
@@ -3110,7 +3110,7 @@
     "costumes": [
       {
         "assetId": "745b6dacaaa70cf3b73f8b146237983c",
-        "name": "Máy bay",
+        "name": "Airplane",
         "bitmapResolution": 1,
         "md5ext": "745b6dacaaa70cf3b73f8b146237983c.svg",
         "dataFormat": "svg",
@@ -3150,9 +3150,9 @@
     "blocks": {}
   },
   {
-    "name": "Xe đạp",
+    "name": "Bicycle",
     "tags": [
-      "characters",
+      "sports",
       "moov"
     ],
     "isStage": false,
@@ -3160,7 +3160,7 @@
     "costumes": [
       {
         "assetId": "6d430db253aba36a76203a0fa2e51fd9",
-        "name": "Xe đạp",
+        "name": "Bicycle",
         "bitmapResolution": 1,
         "md5ext": "6d430db253aba36a76203a0fa2e51fd9.svg",
         "dataFormat": "svg",
