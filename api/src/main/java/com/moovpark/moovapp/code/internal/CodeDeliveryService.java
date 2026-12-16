@@ -298,6 +298,9 @@ class CodeDeliveryService {
         if (!extraCourses.stream().allMatch(catalog::isLive)) {
             return Outcome.NOT_AVAILABLE;
         }
+        List<UUID> courseIds = new ArrayList<>();
+        courseIds.add(courseId.get());
+        courseIds.addAll(extraCourses);
 
         // Giữ chỗ hạn mức TRƯỚC, trả lại nếu hoá ra không gửi (một lượt không gửi không đáng tính).
         String centerKey = centerKey(context.centerId());
@@ -332,6 +335,7 @@ class CodeDeliveryService {
 
         outbox.enqueue(email, EmailOutbox.CODE_TEMPLATE, context.locale(), EmailOutbox.branded(Map.of(
                 "centerName", context.name(),
+                "courseTitle", catalog.joinedTitles(courseIds),
                 "code", CodeFormat.display(code.get()),
                 "activateUrl", activateUrl), hideMoov));
         return Outcome.SENT;

@@ -472,7 +472,10 @@ export function SendCodesScreen({ batchId }: { batchId: string }) {
         </div>
 
         <div className="flex flex-col gap-4 lg:sticky lg:top-6">
-          <EmailPreview code={codes[0]?.code ?? SAMPLE_CODE} />
+          <EmailPreview
+            code={codes[0]?.code ?? SAMPLE_CODE}
+            course={b.courseTitle ?? ""}
+          />
           {exportedAt && !results ? (
             <div className="rounded-[var(--radius-card)] bg-pill-warning-bg px-4 py-3 text-sm text-pill-warning-ink">
               <p>
@@ -613,7 +616,7 @@ function Results({
 }
 
 /** Thư phụ huynh nhận, đúng mẫu `activation-code` của api (`EmailTemplates`): tiêu đề không có tên trung tâm (chống giả mạo). */
-function EmailPreview({ code }: { code: string }) {
+function EmailPreview({ code, course }: { code: string; course: string }) {
   const t = useTranslations("centerAdmin.codes.send.preview");
   const { name } = useAdminSession();
   return (
@@ -648,7 +651,11 @@ function EmailPreview({ code }: { code: string }) {
         </div>
         <p className="mt-4">{t("greeting")}</p>
         <p className="mt-2">
-          {t.rich("intro", { center: name, b: (chunks) => <b>{chunks}</b> })}
+          {t.rich("intro", {
+            center: name,
+            course,
+            b: (chunks) => <b>{chunks}</b>,
+          })}
         </p>
         <div className="mt-4 rounded-[10px] border border-site-orange-line bg-site-orange-soft p-4">
           <p className="text-xs font-semibold text-site-orange-ink">

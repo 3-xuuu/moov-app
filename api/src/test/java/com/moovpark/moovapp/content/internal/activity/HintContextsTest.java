@@ -102,12 +102,33 @@ class HintContextsTest {
         assertThat(ActivityType.CONTENT.hintable()).isFalse();
         assertThat(ActivityType.SPEAKING.hintable()).isFalse();
         assertThat(ActivityType.WRITING.hintable()).isFalse();
-        assertThat(List.of(ActivityType.MCQ, ActivityType.FILL_BLANK, ActivityType.NUMERIC)).allMatch(ActivityType::hintable);
-        // ai-service chưa gợi ý được nối cặp và sắp xếp (26/11).
-        assertThat(List.of(ActivityType.MATCH, ActivityType.ORDER)).noneMatch(ActivityType::hintable);
+        assertThat(List.of(ActivityType.MCQ, ActivityType.FILL_BLANK, ActivityType.NUMERIC, ActivityType.MATCH, ActivityType.ORDER, ActivityType.PASSAGE, ActivityType.DIALOGUE))
+                .allMatch(ActivityType::hintable);
         // Bài dự án (H1) gợi ý theo tiêu chí còn thiếu.
         assertThat(List.of(ActivityType.APP_BUILDER, ActivityType.BLOCK_STAGE, ActivityType.BLOCK_JR)).allMatch(ActivityType::hintable).allMatch(ActivityType::project);
         assertThat(HintContexts.project(content(ActivityType.MCQ, "{\"prompt\":[" + TEXT + "],\"options\":[{\"id\":\"a\",\"text\":\"Mèo\",\"correct\":true},{\"id\":\"b\",\"text\":\"Chó\"}]}"), null, null)).isNull();
+    }
+
+    @Test
+    void passageAndDialogueKeepThePassageAndPartnerLinesAsPromptAndTheCorrectRepliesAsLeakTerms() throws Exception {
+        String passageJson = "{\"blocks\":[" + TEXT + "],\"questions\":["
+                + "{\"id\":\"q1\",\"kind\":\"MCQ\",\"prompt\":\"Con gì kêu meo?\",\"options\":[{\"id\":\"a\",\"text\":\"Con mèo\",\"correct\":true},{\"id\":\"b\",\"text\":\"Con chó\",\"correct\":false}]},"
+                + "{\"id\":\"q2\",\"kind\":\"TFNG\",\"prompt\":\"Bài nói về mèo.\",\"answer\":\"TRUE\"},"
+                + "{\"id\":\"q3\",\"kind\":\"FILL\",\"prompt\":\"Con ___ kêu meo.\",\"answers\":[\"mèo\",\"miu\"]}]}";
+        HintContexts.Built passage = HintContexts.build(content(ActivityType.PASSAGE, passageJson), null);
+        assertThat(passage.question()).contains("Chọn đáp án đúng").contains("Con gì kêu meo?").contains("Con ___ kêu meo.");
+        assertThat(passage.correctAnswer()).isEqualTo("Con mèo; TRUE; mèo");
+        assertThat(passage.leakTerms()).containsExactly("Con mèo", "mèo", "miu");
+        assertThat(HintContexts.leaks(false, "Đáp án là con mèo nhé", passage.leakTerms())).isTrue();
+
+        String dialogueJson = "{\"partnerName\":\"Bin\",\"turns\":["
+                + "{\"id\":\"t1\",\"speaker\":\"PARTNER\",\"text\":\"Xin chào, bạn tên gì?\"},"
+                + "{\"id\":\"t2\",\"speaker\":\"STUDENT\",\"options\":[{\"id\":\"a\",\"text\":\"Mình tên Na\",\"correct\":true},{\"id\":\"b\",\"text\":\"Tạm biệt\",\"correct\":false}]}]}";
+        HintContexts.Built dialogue = HintContexts.build(content(ActivityType.DIALOGUE, dialogueJson), null);
+        assertThat(dialogue.question()).isEqualTo("Xin chào, bạn tên gì?");
+        assertThat(dialogue.correctAnswer()).isEqualTo("Mình tên Na");
+        assertThat(dialogue.leakTerms()).containsExactly("Mình tên Na");
+        assertThat(HintContexts.leaks(false, "Em hãy nói mình tên Na nhé", dialogue.leakTerms())).isTrue();
     }
 
     /** H1: tóm tắt Sân khấu Khối chỉ có số đếm và opcode đúng dạng; tên nhân vật em đặt (có thể là tên, số điện thoại) không đi tới AI. */
@@ -127,6 +148,16 @@ class HintContextsTest {
         assertThat(project.summary().path("opcodes").toString()).isEqualTo("{\"motion_movesteps\":2}");
         assertThat(project.summary().path("checks").get(0).path("ok").asBoolean()).isFalse();
         assertThat(project.content().toString() + project.summary()).doesNotContain("0912345678").doesNotContain("Bé Na").doesNotContain("EXPL-secret");
+    }
+
+    @Test
+    void aStageSummaryCarriesTheScrubbedBlockTreeWhenPresent() throws Exception {
+        ActivityContent stage = content(ActivityType.BLOCK_STAGE, "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Cho mèo chạy\"}],"
+                + "\"rubric\":{\"requiredSprites\":[\"Mèo\"],\"requiredOpcodes\":[\"motion_movesteps\"],\"requiredEvents\":[],\"minBlocks\":0}}");
+        var facts = mapper.readTree("{\"sprites\":[\"Mèo\"],\"opcodes\":{\"motion_movesteps\":1},\"blocks\":1,\"block_tree\":{\"format\":\"moov-block-tree-v1\",\"truncated\":false,\"targets\":[{\"id\":\"sprite_1\",\"kind\":\"sprite\",\"scripts\":[{\"opcode\":\"motion_movesteps\"}]}]}}");
+        HintContexts.Project project = HintContexts.project(stage, facts, null);
+        assertThat(project.summary().path("block_tree").path("format").asText()).isEqualTo("moov-block-tree-v1");
+        assertThat(project.summary().at("/block_tree/targets/0/scripts/0/opcode").asText()).isEqualTo("motion_movesteps");
     }
 
     @Test

@@ -1,6 +1,8 @@
 package com.moovpark.moovapp.ai.internal;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.ai.ParentPulseAi;
 
 import java.util.List;
 import java.util.UUID;
@@ -68,7 +70,16 @@ interface AiGateway {
     record OutlinePlanEntry(String type, String topic) {
     }
 
-    record OutlineLesson(String title, String objective, List<OutlinePlanEntry> plan) {
+    /** Vị trí ký tự (bắt đầu tính từ 0, kết thúc không tính) của bài học trong nguồn chữ giáo viên gửi lên. */
+    record SourceRange(int start, int end) {
+    }
+
+    record OutlineLesson(String title, String objective, List<OutlinePlanEntry> plan,
+                         @JsonProperty("source_range") SourceRange sourceRange) {
+
+        OutlineLesson(String title, String objective, List<OutlinePlanEntry> plan) {
+            this(title, objective, plan, null);
+        }
     }
 
     record OutlineModule(String title, List<OutlineLesson> lessons) {
@@ -101,6 +112,9 @@ interface AiGateway {
 
     /** Bản này có gọi được AI không ({@code off} là không): cùng công tắc {@code ai.enabled} quyết định nút AI có hiện hay không. */
     boolean available();
+
+    /** Tóm tắt tiến độ cho phụ huynh (Parent Pulse, pilot có cờ tắt); vào {@code POST /api/moov-app/parent-pulse}. */
+    ParentPulseAi.Result parentPulse(UUID requestId, ParentPulseAi.Request input);
 
     /**
      * @param requestId mã mờ của lượt (uuid, không gắn với học sinh)

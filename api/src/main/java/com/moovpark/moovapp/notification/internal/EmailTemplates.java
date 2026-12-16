@@ -15,11 +15,7 @@ import java.util.Map;
 @Component
 class EmailTemplates {
 
-    // Tên trung tâm do trung tâm tự đặt và hiện đậm trong thư gửi từ địa chỉ của Moov (mã kích hoạt, lời mời): nói rõ Moov không xác
-    // minh nó, để câu chữ trong tên không mượn uy tín của Moov (rà soát bảo mật 16/11).
-    private static final String CENTER_NAME_NOTE_VI = "Tên trung tâm do trung tâm tự đặt, Moov không xác minh.";
-    private static final String CENTER_NAME_NOTE_EN = "The center name is set by the center itself; Moov does not verify it.";
-    // Lời mời còn có tên người mời và tên người được mời, cũng do người dùng tự nhập.
+    // Lời mời còn có tên người mời, tên người được mời và tên trung tâm do người dùng tự nhập.
     private static final String INVITE_NAMES_NOTE_VI = "Tên trung tâm và tên người trong email này do người dùng tự đặt, Moov không xác minh.";
     private static final String INVITE_NAMES_NOTE_EN = "The center name and the people's names in this email are entered by users; Moov does not verify them.";
 
@@ -124,14 +120,14 @@ class EmailTemplates {
             case "activation-code" -> en
                     ? activationCode("Your learning code on Moov App",
                     "Hello,",
-                    "<b>" + e(p, "centerName") + "</b> sent you a code to start the course. Open the link below, or enter the code in the app:",
+                    activationIntro(p, true),
                     p, "Start learning",
-                    "The code works once. Do not share it. If you were not expecting this email, ignore it. " + CENTER_NAME_NOTE_EN)
+                    "The code works once. Do not share it. If you were not expecting this email, ignore it.")
                     : activationCode("Mã học của bạn trên Moov App",
                     "Xin chào,",
-                    "<b>" + e(p, "centerName") + "</b> gửi bạn mã để bắt đầu khoá học. Hãy mở link bên dưới, hoặc nhập mã trong app:",
+                    activationIntro(p, false),
                     p, "Bắt đầu học",
-                    "Mã chỉ dùng được một lần. Không chia sẻ mã này. Nếu bạn không mong đợi email này, hãy bỏ qua. " + CENTER_NAME_NOTE_VI);
+                    "Mã chỉ dùng được một lần. Không chia sẻ mã này. Nếu bạn không mong đợi email này, hãy bỏ qua.");
             // Nhắc khoá sắp hết hạn (B15) gửi tới email tài khoản học sinh, liệt kê các khoá của một trung tâm. Tiêu đề không chèn tên khoá hay trung tâm (người dùng nhập, và là
             // header thư). Gia hạn = nhập mã mới ở app trung tâm (activateUrl).
             case "course-expiring" -> en
@@ -140,13 +136,13 @@ class EmailTemplates {
                     "Your access to the following at <b>" + e(p, "centerName") + "</b> is about to end:" + expiryList(true, p)
                             + "Your progress is kept. To keep learning, enter a renewal code from your center:",
                     p, "activateUrl", "Enter a code",
-                    "If you do not want to renew, ignore this email. " + CENTER_NAME_NOTE_EN)
+                    "If you do not want to renew, ignore this email.")
                     : layout("Khoá học của bạn trên Moov App sắp hết hạn",
                     "Xin chào,",
                     "Quyền học sau tại <b>" + e(p, "centerName") + "</b> sắp hết hạn:" + expiryList(false, p)
                             + "Tiến độ học vẫn được giữ. Để học tiếp, hãy nhập mã gia hạn của trung tâm:",
                     p, "activateUrl", "Nhập mã gia hạn",
-                    "Nếu không muốn gia hạn, hãy bỏ qua email này. " + CENTER_NAME_NOTE_VI);
+                    "Nếu không muốn gia hạn, hãy bỏ qua email này.");
             // Link trả tiền AI Credit (B17) gửi tới email tài khoản học sinh. Tiêu đề không chèn tên trung tâm (người dùng nhập, và là header thư).
             case "ai-pay-link" -> en
                     ? layout("Your child asked for Diamonds on Moov App",
@@ -154,13 +150,13 @@ class EmailTemplates {
                     "Your child chose <b>" + e(p, "credits") + " Diamonds</b> (" + price(p, true) + ") at <b>" + e(p, "centerName") + "</b>. Open the link to pay; it works for "
                             + e(p, "hours") + " hours:",
                     p, "payUrl", "Pay now",
-                    "Do not share this link. If you were not expecting this email, ignore it. " + CENTER_NAME_NOTE_EN)
+                    "Do not share this link. If you were not expecting this email, ignore it.")
                     : layout("Con bạn muốn nạp Kim cương trên Moov App",
                     "Xin chào,",
                     "Con bạn chọn gói <b>" + e(p, "credits") + " Kim cương</b> (" + price(p, false) + ") tại <b>" + e(p, "centerName") + "</b>. Mở link để trả tiền, link dùng được trong "
                             + e(p, "hours") + " giờ:",
                     p, "payUrl", "Trả tiền ngay",
-                    "Không chia sẻ link này. Nếu bạn không mong đợi email này, hãy bỏ qua. " + CENTER_NAME_NOTE_VI);
+                    "Không chia sẻ link này. Nếu bạn không mong đợi email này, hãy bỏ qua.");
             // Báo PIN phụ huynh vừa đổi (B16): không có link hay mã, chỉ thông báo.
             case "parent-pin-changed" -> en
                     ? simple("The parent PIN on Moov App was changed", "Hello,",
@@ -177,7 +173,7 @@ class EmailTemplates {
                             + "<li>First-try accuracy: <b>" + e(p, "accuracy") + "</b></li>"
                             + "<li>Current streak: <b>" + e(p, "streak") + " day(s)</b></li></ul>",
                     p, "appUrl", "Open the app",
-                    "Turn this email off in the parent settings. " + CENTER_NAME_NOTE_EN)
+                    "Turn this email off in the parent settings.")
                     : layout("Báo cáo học tập tuần của con trên Moov App",
                     "Xin chào,",
                     "Tuần " + e(p, "weekLabel") + ", con học tại <b>" + e(p, "centerName") + "</b> như sau:<ul>"
@@ -186,21 +182,21 @@ class EmailTemplates {
                             + "<li>Tỉ lệ đúng lần đầu: <b>" + e(p, "accuracy") + "</b></li>"
                             + "<li>Chuỗi ngày học: <b>" + e(p, "streak") + " ngày</b></li></ul>",
                     p, "appUrl", "Mở app",
-                    "Tắt email này ở cài đặt chế độ phụ huynh. " + CENTER_NAME_NOTE_VI);
+                    "Tắt email này ở cài đặt chế độ phụ huynh.");
             // Parent Pulse (K7a): danh sách sự kiện ev1..evN do hệ thống dựng (chữ đã chọn theo ngôn ngữ phụ huynh), tip là gợi ý "10 phút làm cùng con". Tiêu đề không chèn tên trung tâm.
             case "parent-pulse" -> en
                     ? layout("Your child's progress on Moov App",
                     "Hello,",
-                    "Here is what your child achieved at <b>" + e(p, "centerName") + "</b>:" + pulseList(p) + playList(p, true)
+                    "Here is what your child achieved at <b>" + e(p, "centerName") + "</b>:" + pulseList(p) + playList(p, true) + aiPulseBox(p, true)
                             + "<p style=\"margin:12px 0 0\"><b>10 minutes together:</b> " + e(p, "tip") + "</p>",
                     p, "appUrl", "Open the app",
-                    "You get this email because you turned on parent reports. You can turn it off in the parent settings. " + CENTER_NAME_NOTE_EN)
+                    "You get this email because you turned on parent reports. You can turn it off in the parent settings.")
                     : layout("Tiến bộ mới của con trên Moov App",
                     "Xin chào,",
-                    "Con vừa có những kết quả sau tại <b>" + e(p, "centerName") + "</b>:" + pulseList(p) + playList(p, false)
+                    "Con vừa có những kết quả sau tại <b>" + e(p, "centerName") + "</b>:" + pulseList(p) + playList(p, false) + aiPulseBox(p, false)
                             + "<p style=\"margin:12px 0 0\"><b>10 phút làm cùng con:</b> " + e(p, "tip") + "</p>",
                     p, "appUrl", "Mở app",
-                    "Bạn nhận email này vì đã bật báo cáo cho phụ huynh. Tắt ở cài đặt chế độ phụ huynh. " + CENTER_NAME_NOTE_VI);
+                    "Bạn nhận email này vì đã bật báo cáo cho phụ huynh. Tắt ở cài đặt chế độ phụ huynh.");
             // Nhắc trung tâm chưa nạp đủ mức tối thiểu (B9). Tiêu đề không chèn tên trung tâm (người dùng nhập).
             case "min-topup-reminder" -> minTopupReminder(en, p);
             default -> throw new IllegalArgumentException("Không có mẫu email: " + email.template());
@@ -260,6 +256,19 @@ class EmailTemplates {
     private static String codeBox(String code, int fontPx, int spacingPx) {
         return "<p style=\"margin:4px 0 20px;padding:16px;background:#e6f8fb;border-radius:12px;text-align:center;font-size:" + fontPx
                 + "px;font-weight:700;letter-spacing:" + spacingPx + "px;color:#0b2551\">" + code + "</p>";
+    }
+
+    /** Câu mở đầu thư mã kích hoạt, nêu tên khoá học khi payload có {@code courseTitle} (thư xếp hàng từ trước có thể thiếu). */
+    private static String activationIntro(Map<String, Object> p, boolean en) {
+        Object raw = p.get("courseTitle");
+        String course = raw == null ? "" : raw.toString().strip();
+        String intro = en
+                ? "<b>" + e(p, "centerName") + "</b> sent you a code to start the course"
+                : "<b>" + e(p, "centerName") + "</b> gửi bạn mã để bắt đầu khoá học";
+        if (!course.isEmpty()) {
+            intro += " <b>" + e(p, "courseTitle") + "</b>";
+        }
+        return intro + (en ? ". Open the link below, or enter the code in the app:" : ". Hãy mở link bên dưới, hoặc nhập mã trong app:");
     }
 
     /** Mã hiển thị ({@code code}) và link {@code activateUrl?code=<mã không gạch>}; cả hai đã qua {@link #e}. */
@@ -336,6 +345,30 @@ class EmailTemplates {
         }
         String days = params.get("playDays") == null ? "30" : e(params, "playDays");
         return html.isEmpty() ? "" : "<p style=\"margin:12px 0 4px\"><b>" + (en ? "Try your child's project (play only, link valid for " + days + " days):" : "Chơi thử sản phẩm của con (chỉ chơi, link dùng được " + days + " ngày):") + "</b></p><ul>" + html + "</ul>";
+    }
+
+    /** Phần tóm tắt AI của Parent Pulse (pilot): chỉ có khi job đã gọi AI thành công và đặt {@code aiSummary}; thiếu thì thư giữ mẫu cũ. */
+    private static String aiPulseBox(Map<String, Object> params, boolean en) {
+        Object summary = params.get("aiSummary");
+        if (summary == null || summary.toString().isBlank()) {
+            return "";
+        }
+        StringBuilder html = new StringBuilder("<div style=\"margin:16px 0 0;padding:14px 16px;background:#f2f6fb;border-radius:12px\">")
+                .append("<p style=\"margin:0 0 8px\"><b>").append(en ? "This period at a glance:" : "Tóm tắt kỳ này:").append("</b></p>")
+                .append("<p style=\"margin:0\">").append(e(params, "aiSummary").replace("\n", "<br>")).append("</p>");
+        appendPulseItems(html, params, "aiStrength", 3, en ? "What went well" : "Điểm tốt");
+        appendPulseItems(html, params, "aiNext", 2, en ? "Suggested next steps" : "Bước tiếp theo");
+        return html.append("</div>").toString();
+    }
+
+    private static void appendPulseItems(StringBuilder html, Map<String, Object> params, String prefix, int max, String title) {
+        StringBuilder items = new StringBuilder();
+        for (int i = 1; i <= max && params.get(prefix + i) != null; i++) {
+            items.append("<li>").append(e(params, prefix + i)).append("</li>");
+        }
+        if (!items.isEmpty()) {
+            html.append("<p style=\"margin:10px 0 4px\"><b>").append(title).append("</b></p><ul style=\"margin:0;padding-left:20px\">").append(items).append("</ul>");
+        }
     }
 
     /** Giá trong thư link trả tiền Kim cương. Thư xếp hàng từ trước V81 chỉ có {@code amountVnd}: vẫn dựng được, không làm hỏng lượt gửi. */

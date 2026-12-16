@@ -1,9 +1,13 @@
 package com.moovpark.moovapp.content;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.xml.sax.Attributes;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
@@ -17,6 +21,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +60,12 @@ public final class AiaInspector {
     static final int MAX_DEPTH = 400;
     /** Tối đa bấy nhiêu loại thành phần, sự kiện và loại khối khác nhau trong bản tóm tắt: dự án lạ không làm bản tóm tắt phình. */
     public static final int MAX_KEYS = 80;
+    /** Trần cây khối chi tiết gửi Buddy (cùng trần với Sân khấu Khối). */
+    public static final int MAX_TREE_NODES = 400;
+    public static final int MAX_TREE_DEPTH = 64;
+    private static final JsonNodeFactory F = JsonNodeFactory.instance;
+    private static final Pattern SAFE_INPUT = Pattern.compile("[A-Za-z0-9_]{1,40}");
+    private static final Pattern SAFE_FIELD = Pattern.compile("[A-Za-z][A-Za-z0-9_]{0,39}");
 
     /** Nhỏ hơn mức này thì tỉ lệ nén không có nghĩa (mục vài chục byte nén ra vài nghìn không phải bom). */
     private static final long RATIO_FLOOR_BYTES = 64 * 1024;
@@ -77,9 +88,14 @@ public final class AiaInspector {
 
     /**
      * @param screens số màn hình ({@code .scm}); @param blocks tổng số khối; @param components số thành phần theo loại ({@code Button=3}); @param events sự kiện đã xử lý dạng
-     *                {@code Button.Click} (cùng dạng với rubric của bài Xưởng App); @param blockTypes số khối theo kiểu ({@code controls_if=2})
+     *                {@code Button.Click} (cùng dạng với rubric của bài Xưởng App); @param blockTypes số khối theo kiểu ({@code controls_if=2}); @param blockTree cây khối chi tiết đã lọc
+     *                chữ/số, ẩn danh màn hình ({@code block_tree})
      */
-    public record Summary(int screens, int blocks, Map<String, Integer> components, List<String> events, Map<String, Integer> blockTypes) {
+    public record Summary(int screens, int blocks, Map<String, Integer> components, List<String> events, Map<String, Integer> blockTypes,
+                          @JsonProperty("block_tree") JsonNode blockTree) {
+        public Summary(int screens, int blocks, Map<String, Integer> components, List<String> events, Map<String, Integer> blockTypes) {
+            this(screens, blocks, components, events, blockTypes, F.objectNode());
+        }
     }
 
     /** File không hợp lệ; {@code reason} là mã ngắn cho log và test, {@code getMessage()} là câu cho người dùng. */
@@ -102,6 +118,10 @@ public final class AiaInspector {
         Map<String, Integer> components = new TreeMap<>();
         Set<String> events = new TreeSet<>();
         Map<String, Integer> blockTypes = new TreeMap<>();
+        ArrayNode treeTargets = F.arrayNode();
+        int[] treeNodes = {0};
+        boolean[] treeTruncated = {false};
+        int blockFiles = 0;
         int screens = 0;
         int blocks = 0;
         long total = 0;
@@ -152,7 +172,9 @@ public final class AiaInspector {
                     }
                     readScreen(kept.toByteArray(), components);
                 } else if (bky) {
-                    blocks += readBlocks(kept.toByteArray(), blockTypes, events, MAX_BLOCKS - blocks);
+                    ArrayNode scripts = F.arrayNode();
+                    blocks += readBlocks(kept.toByteArray(), blockTypes, events, MAX_BLOCKS - blocks, scripts, treeNodes, treeTruncated);
+                    treeTargets.addObject().put("id", "screen_" + (++blockFiles)).put("kind", "screen").set("scripts", scripts);
                 }
             }
         } catch (IOException e) {
@@ -165,7 +187,9 @@ public final class AiaInspector {
         if (compressedSize > 0 && total > RATIO_FLOOR_BYTES && total / compressedSize > MAX_RATIO) {
             throw new Invalid("RATIO", "Dự án nén bất thường.");
         }
-        return new Summary(screens, blocks, cap(components), List.copyOf(events.stream().limit(MAX_KEYS).toList()), cap(blockTypes));
+        ObjectNode tree = F.objectNode().put("format", "moov-block-tree-v1").put("truncated", treeTruncated[0]);
+        tree.set("targets", treeTargets);
+        return new Summary(screens, blocks, cap(components), List.copyOf(events.stream().limit(MAX_KEYS).toList()), cap(blockTypes), tree);
     }
 
     /** Zip-slip: tên mục có đường dẫn tuyệt đối, {@code ..}, dấu {@code \} hay NUL bị từ chối ngay cả khi ta không ghi file nào. */
@@ -221,9 +245,9 @@ public final class AiaInspector {
         target.merge(key, 1, Integer::sum);
     }
 
-    /** {@code .bky}: XML của Blockly. Đếm khối theo kiểu và gom sự kiện {@code component_event} thành {@code Type.Event}. @return số khối đã đọc */
-    private static int readBlocks(byte[] bky, Map<String, Integer> blockTypes, Set<String> events, int budget) {
-        BlockCounter handler = new BlockCounter(blockTypes, events, budget);
+    /** {@code .bky}: XML của Blockly. Đếm khối theo kiểu, gom sự kiện thành {@code Type.Event}, và dựng cây khối đã lọc chữ/số. @return số khối đã đọc */
+    private static int readBlocks(byte[] bky, Map<String, Integer> blockTypes, Set<String> events, int budget, ArrayNode scripts, int[] treeNodes, boolean[] treeTruncated) {
+        BlockCounter handler = new BlockCounter(blockTypes, events, budget, scripts, treeNodes, treeTruncated);
         try {
             SAXParserFactory factory = SAXParserFactory.newInstance();
             factory.setNamespaceAware(false);
@@ -256,18 +280,218 @@ public final class AiaInspector {
         return Map.copyOf(out);
     }
 
-    /** Bộ đếm khối theo luồng: không dựng cây, nên XML lớn không ăn bộ nhớ ngoài số bộ đếm. */
+    /**
+     * Cây khối của dự án Xưởng App đã chuẩn hoá ({@code AppProjects.Checked.blocks}): chỉ giữ loại khối/opcode, tên input cố định và quan hệ cha-con; KHÔNG giữ
+     * tên thành phần, tên biến, chữ, số hay giá trị em gõ. Dùng chung cho bản đã lưu và file .aia.
+     */
+    public static ObjectNode blockTree(JsonNode blocks) {
+        ArrayNode scripts = F.arrayNode();
+        int[] nodes = {0};
+        boolean[] truncated = {false};
+        if (blocks != null && blocks.isArray()) {
+            for (JsonNode block : blocks) {
+                if (nodes[0] >= MAX_TREE_NODES) {
+                    truncated[0] = true;
+                    break;
+                }
+                JsonNode node = appNode(block, nodes, truncated, 0);
+                if (node != null) {
+                    scripts.add(node);
+                }
+            }
+        }
+        ObjectNode root = F.objectNode().put("format", "moov-block-tree-v1").put("truncated", truncated[0]);
+        root.set("targets", F.arrayNode().add(F.objectNode().put("id", "screen_1").put("kind", "screen").set("scripts", scripts)));
+        return root;
+    }
+
+    private static JsonNode appNode(JsonNode block, int[] nodes, boolean[] truncated, int depth) {
+        if (block == null || !block.isObject() || depth > MAX_TREE_DEPTH || nodes[0] >= MAX_TREE_NODES) {
+            truncated[0] = true;
+            return null;
+        }
+        nodes[0]++;
+        String type = block.path("type").asText("");
+        ObjectNode out = F.objectNode();
+        if (type.equals("declare")) {
+            out.put("opcode", "declare");
+            JsonNode value = block.get("value");
+            if (value != null && value.isObject()) {
+                JsonNode child = appStatementOrExpr(value, nodes, truncated, depth + 1);
+                if (child != null) {
+                    out.putObject("inputs").set("value", child);
+                }
+            }
+        } else if (type.equals("proc_def")) {
+            out.put("opcode", "proc_def");
+            JsonNode body = appBlocks(block.get("body"), nodes, truncated, depth + 1);
+            if (body != null) {
+                out.set("inputs", F.objectNode().set("body", body));
+            }
+        } else if (type.equals("event")) {
+            out.put("opcode", "event");
+            String event = block.path("event").asText("");
+            if (EVENT_ID.matcher(event).matches()) {
+                out.put("event", event);
+            }
+            JsonNode body = appBlocks(block.get("body"), nodes, truncated, depth + 1);
+            if (body != null) {
+                out.set("inputs", F.objectNode().set("body", body));
+            }
+        } else {
+            return appStatementOrExpr(block, nodes, truncated, depth);
+        }
+        return out;
+    }
+
+    private static JsonNode appBlocks(JsonNode list, int[] nodes, boolean[] truncated, int depth) {
+        if (list == null || !list.isArray()) {
+            return null;
+        }
+        ObjectNode container = F.objectNode();
+        ArrayNode blocks = container.putArray("blocks");
+        for (JsonNode block : list) {
+            if (nodes[0] >= MAX_TREE_NODES) {
+                truncated[0] = true;
+                break;
+            }
+            JsonNode node = appStatementOrExpr(block, nodes, truncated, depth + 1);
+            if (node != null) {
+                blocks.add(node);
+            }
+        }
+        return container;
+    }
+
+    private static JsonNode appStatementOrExpr(JsonNode block, int[] nodes, boolean[] truncated, int depth) {
+        if (block == null || !block.isObject() || depth > MAX_TREE_DEPTH || nodes[0] >= MAX_TREE_NODES) {
+            truncated[0] = true;
+            return null;
+        }
+        nodes[0]++;
+        String type = block.path("type").asText("");
+        if (!BLOCK_TYPE.matcher(type).matches()) {
+            return F.objectNode().put("opcode", "other");
+        }
+        ObjectNode out = F.objectNode().put("opcode", type);
+        switch (type) {
+            case "num" -> out.removeAll().put("kind", "number");
+            case "text" -> out.removeAll().put("kind", "text");
+            case "bool" -> out.removeAll().put("kind", "bool");
+            case "get_var" -> out.removeAll().put("kind", "variable");
+            case "set_prop" -> copySafeName(out, "prop", block.path("prop"));
+            case "call" -> copySafeName(out, "method", block.path("method"));
+            case "get_prop" -> copySafeName(out, "prop", block.path("prop"));
+            case "math", "compare", "logic" -> copySafeName(out, "op", block.path("op"));
+            case "event" -> {
+                String event = block.path("event").asText("");
+                if (EVENT_ID.matcher(event).matches()) {
+                    out.put("event", event);
+                }
+            }
+            case "declare" -> { }
+            case "proc_def" -> {
+                JsonNode body = appBlocks(block.get("body"), nodes, truncated, depth + 1);
+                if (body != null) {
+                    out.set("body", body);
+                }
+            }
+            default -> { }
+        }
+        ObjectNode inputs = F.objectNode();
+        copyAppInput(inputs, "value", block.get("value"), nodes, truncated, depth + 1);
+        copyAppInput(inputs, "cond", block.get("cond"), nodes, truncated, depth + 1);
+        copyAppInput(inputs, "times", block.get("times"), nodes, truncated, depth + 1);
+        copyAppInput(inputs, "a", block.get("a"), nodes, truncated, depth + 1);
+        copyAppInput(inputs, "b", block.get("b"), nodes, truncated, depth + 1);
+        copyAppInput(inputs, "item", block.get("item"), nodes, truncated, depth + 1);
+        copyAppInput(inputs, "index", block.get("index"), nodes, truncated, depth + 1);
+        copyAppInput(inputs, "tag", block.get("tag"), nodes, truncated, depth + 1);
+        copyAppInput(inputs, "fallback", block.get("fallback"), nodes, truncated, depth + 1);
+        copyAppInput(inputs, "from", block.get("from"), nodes, truncated, depth + 1);
+        copyAppInput(inputs, "to", block.get("to"), nodes, truncated, depth + 1);
+        copyAppList(inputs, "args", block.get("args"), nodes, truncated, depth + 1);
+        copyAppList(inputs, "parts", block.get("parts"), nodes, truncated, depth + 1);
+        copyAppList(inputs, "items", block.get("items"), nodes, truncated, depth + 1);
+        for (String key : List.of("then", "else")) {
+            JsonNode body = appBlocks(block.get(key), nodes, truncated, depth + 1);
+            if (body != null) {
+                inputs.set(key, body);
+            }
+        }
+        JsonNode body = appBlocks(block.get("body"), nodes, truncated, depth + 1);
+        if (body != null) {
+            inputs.set("body", body);
+        }
+        if (!inputs.isEmpty()) {
+            out.set("inputs", inputs);
+        }
+        return out;
+    }
+
+    private static void copySafeName(ObjectNode out, String key, JsonNode value) {
+        if (value.isTextual() && SAFE_FIELD.matcher(value.asText()).matches()) {
+            out.put(key, value.asText());
+        }
+    }
+
+    private static void copyAppInput(ObjectNode inputs, String name, JsonNode value, int[] nodes, boolean[] truncated, int depth) {
+        if (value == null || !value.isObject()) {
+            return;
+        }
+        JsonNode node = appStatementOrExpr(value, nodes, truncated, depth);
+        if (node != null) {
+            inputs.set(name, node);
+        }
+    }
+
+    private static void copyAppList(ObjectNode inputs, String name, JsonNode list, int[] nodes, boolean[] truncated, int depth) {
+        if (list == null || !list.isArray()) {
+            return;
+        }
+        ArrayNode out = F.arrayNode();
+        for (JsonNode item : list) {
+            JsonNode node = appStatementOrExpr(item, nodes, truncated, depth);
+            if (node != null) {
+                out.add(node);
+            }
+        }
+        if (!out.isEmpty()) {
+            inputs.set(name, out);
+        }
+    }
+
+    /** Bộ đếm khối và dựng cây khối theo luồng SAX; cây bị chặn trần nên XML lớn không ăn bộ nhớ ngoài số nút. */
     private static final class BlockCounter extends DefaultHandler {
         private final Map<String, Integer> blockTypes;
         private final Set<String> events;
         private final int budget;
+        private final ArrayNode scripts;
+        private final int[] treeNodes;
+        private final boolean[] treeTruncated;
+        private final List<Elem> elements = new ArrayList<>();
+        private final List<ObjectNode> blockStack = new ArrayList<>();
         private int blocks;
         private int depth;
 
-        BlockCounter(Map<String, Integer> blockTypes, Set<String> events, int budget) {
+        private static final class Elem {
+            final String tag;
+            final String name;
+            final ObjectNode block;
+            Elem(String tag, String name, ObjectNode block) {
+                this.tag = tag;
+                this.name = name;
+                this.block = block;
+            }
+        }
+
+        BlockCounter(Map<String, Integer> blockTypes, Set<String> events, int budget, ArrayNode scripts, int[] treeNodes, boolean[] treeTruncated) {
             this.blockTypes = blockTypes;
             this.events = events;
             this.budget = budget;
+            this.scripts = scripts;
+            this.treeNodes = treeNodes;
+            this.treeTruncated = treeTruncated;
         }
 
         @Override
@@ -276,6 +500,8 @@ public final class AiaInspector {
                 throw new SAXException(new Invalid("BKY_DEPTH", "Một tệp khối (.bky) lồng quá sâu."));
             }
             String tag = qName == null ? "" : qName;
+            String name = attributes.getValue("name");
+            ObjectNode created = null;
             if (tag.equals("block")) {
                 if (++blocks > budget) {
                     throw new SAXException(new Invalid("BLOCKS", "Dự án có quá nhiều khối (tối đa " + MAX_BLOCKS + ")."));
@@ -285,17 +511,96 @@ public final class AiaInspector {
                 if (type != null && BLOCK_TYPE.matcher(type).matches()) {
                     blockTypes.merge(type, 1, Integer::sum);
                 }
+                created = startBlock(type, attributes);
+            }
+            elements.add(new Elem(tag, name, created));
+            if (tag.equals("block")) {
+                blockStack.add(created);
             } else if (tag.equals("mutation")) {
-                String component = attributes.getValue("component_type");
-                String event = attributes.getValue("event_name");
-                if (component != null && event != null && TYPE_ID.matcher(component).matches() && EVENT_ID.matcher(event).matches()) {
-                    events.add(component + "." + event);
+                mutation(attributes);
+            }
+        }
+
+        private ObjectNode startBlock(String type, Attributes attributes) {
+            if (treeNodes[0] >= MAX_TREE_NODES || blockStack.size() > MAX_TREE_DEPTH) {
+                treeTruncated[0] = true;
+                return null;
+            }
+            ObjectNode node = F.objectNode().put("opcode", type != null && BLOCK_TYPE.matcher(type).matches() ? type : "other");
+            String parentTag = elements.isEmpty() ? "" : elements.getLast().tag;
+            ObjectNode owner = blockStack.isEmpty() ? null : blockStack.getLast();
+            if (owner != null && parentTag.equals("value")) {
+                String key = elements.getLast().name;
+                if (key != null && SAFE_INPUT.matcher(key).matches()) {
+                    ObjectNode inputs = objectChild(owner, "inputs");
+                    inputs.set(key, node);
+                }
+            } else if (owner != null && parentTag.equals("statement")) {
+                String key = elements.getLast().name;
+                if (key != null && SAFE_INPUT.matcher(key).matches()) {
+                    ObjectNode inputs = objectChild(owner, "inputs");
+                    ObjectNode container = objectChild(inputs, key);
+                    arrayChild(container, "blocks").add(node);
+                }
+            } else if (owner != null && parentTag.equals("next")) {
+                owner.set("next", node);
+            } else if (owner == null && (parentTag.isEmpty() || parentTag.equals("xml"))) {
+                scripts.add(node);
+            }
+            treeNodes[0]++;
+            return node;
+        }
+
+        private void mutation(Attributes attributes) {
+            if (blockStack.isEmpty()) {
+                return;
+            }
+            ObjectNode block = blockStack.getLast();
+            if (block == null) {
+                return;
+            }
+            String component = attributes.getValue("component_type");
+            String event = attributes.getValue("event_name");
+            if (component != null && event != null && TYPE_ID.matcher(component).matches() && EVENT_ID.matcher(event).matches()) {
+                events.add(component + "." + event);
+            }
+            ObjectNode mutation = F.objectNode();
+            for (String key : List.of("component_type", "event_name", "method_name", "property_name", "set_or_get")) {
+                String value = attributes.getValue(key);
+                if (value != null && SAFE_FIELD.matcher(value).matches()) {
+                    mutation.put(key, value);
                 }
             }
+            if (!mutation.isEmpty()) {
+                block.set("mutation", mutation);
+            }
+        }
+
+        private static ObjectNode objectChild(ObjectNode parent, String key) {
+            JsonNode existing = parent.get(key);
+            if (existing != null && existing.isObject()) {
+                return (ObjectNode) existing;
+            }
+            return parent.putObject(key);
+        }
+
+        private static ArrayNode arrayChild(ObjectNode parent, String key) {
+            JsonNode existing = parent.get(key);
+            if (existing != null && existing.isArray()) {
+                return (ArrayNode) existing;
+            }
+            return parent.putArray(key);
         }
 
         @Override
         public void endElement(String uri, String localName, String qName) {
+            String tag = qName == null ? "" : qName;
+            if (!elements.isEmpty()) {
+                elements.removeLast();
+            }
+            if (tag.equals("block") && !blockStack.isEmpty()) {
+                blockStack.removeLast();
+            }
             depth--;
         }
     }

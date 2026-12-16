@@ -46,6 +46,47 @@ class StudioPlanningTest {
     }
 
     @Test
+    void sourceRangeSlicesTheSourceAndAnInvalidRangeFallsBackToTheEqualParts() {
+        String source = "0123456789abcdefghij";
+        var range = new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode().put("start", 2).put("end", 7);
+        assertThat(StudioJobProcessor.sourcePart(source, range, 0, 2)).isEqualTo("23456");
+        var beyond = new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode().put("start", 15).put("end", 99);
+        assertThat(StudioJobProcessor.sourcePart(source, beyond, 0, 1)).isEqualTo("fghij");
+        var empty = new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode().put("start", 5).put("end", 5);
+        assertThat(StudioJobProcessor.sourcePart(source, empty, 1, 2)).isEqualTo(source);
+        assertThat(StudioJobProcessor.sourcePart(null, range, 0, 2)).isNull();
+    }
+
+    @Test
+    void courseOutlinesKeepAValidSourceRangeAndDropAnInvalidOne() throws Exception {
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        var raw = json.readTree("{\"title\":\"T\",\"modules\":[{\"title\":\"M\",\"lessons\":["
+                + "{\"title\":\"L1\",\"objective\":\"O\",\"source_range\":{\"start\":0,\"end\":100},\"plan\":[{\"type\":\"MCQ\",\"topic\":\"x\"}]},"
+                + "{\"title\":\"L2\",\"objective\":\"O\",\"source_range\":{\"start\":100,\"end\":0},\"plan\":[{\"type\":\"MCQ\",\"topic\":\"y\"}]},"
+                + "{\"title\":\"L3\",\"objective\":\"O\",\"plan\":[{\"type\":\"MCQ\",\"topic\":\"z\"}]}]}]}");
+        var normalized = com.moovpark.moovapp.content.CourseOutlines.normalize(json, raw, java.util.Set.of("MCQ"), 10);
+        assertThat(normalized.at("/modules/0/lessons/0/source_range/start").asInt()).isZero();
+        assertThat(normalized.at("/modules/0/lessons/0/source_range/end").asInt()).isEqualTo(100);
+        assertThat(normalized.at("/modules/0/lessons/1").has("source_range")).isFalse();
+        assertThat(normalized.at("/modules/0/lessons/2").has("source_range")).isFalse();
+    }
+
+    @Test
+    void passagePointsFollowTheNumberOfQuestionsReturned() throws Exception {
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        var content = json.readTree("{\"blocks\":[],\"questions\":[{\"id\":\"q1\"},{\"id\":\"q2\"}]}");
+        var activity = new AiGateway.GeneratedActivity("PASSAGE", "Đọc hiểu", 7, null, content);
+        var draft = StudioJobProcessor.savedDraft(json, activity, content);
+        assertThat(draft.path("points").asInt()).isEqualTo(2);
+        // Loại khác giữ điểm AI trả về.
+        var mcq = new AiGateway.GeneratedActivity("MCQ", "Trắc nghiệm", 7, null, json.readTree("{\"questions\":[]}"));
+        assertThat(StudioJobProcessor.savedDraft(json, mcq, mcq.content()).path("points").asInt()).isEqualTo(7);
+        // Dịch khoá PASSAGE giữ nguyên điểm của bài gốc, không lấy số câu con đè lên.
+        var translated = new AiGateway.GeneratedActivity("PASSAGE", "Đọc hiểu", 20, null, content);
+        assertThat(StudioJobProcessor.savedDraft(json, translated, content, false).path("points").asInt()).isEqualTo(20);
+    }
+
+    @Test
     void instructionsCarryTheExcerptNoteAndTheTitlesAlreadyUsedWithinTheLimit() {
         assertThat(StudioJobProcessor.instructions(null, 0, 1, List.of())).isNull();
         assertThat(StudioJobProcessor.instructions("  Dùng từ dễ  ", 0, 1, List.of())).isEqualTo("Dùng từ dễ");

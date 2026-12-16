@@ -2,7 +2,15 @@
  * Khối hay gặp để giáo viên chọn làm tiêu chí (mã opcode của Scratch; tên hiển thị ở i18n `student.learn.stage.opcode.<mã>`, đổi một bên thì đổi cả hai).
  * Tiêu chí ngoài danh sách vẫn giữ nguyên khi mở lại bài (api nhận mọi opcode), chỉ là không có ô chọn sẵn.
  */
-export const STAGE_EVENT_OPCODES = ['event_whenflagclicked', 'event_whenkeypressed', 'event_whenthisspriteclicked', 'event_whenbroadcastreceived'] as const;
+export const STAGE_EVENT_OPCODES = [
+  'event_whenflagclicked',
+  'event_whenkeypressed',
+  'event_whenthisspriteclicked',
+  'event_whenbroadcastreceived',
+  'event_whenbackdropswitchesto',
+  'event_whentouchingobject',
+  'control_start_as_clone',
+] as const;
 
 /** Chỉ mũ sự kiện (api nhận `event_when…` cho requiredEvents); `event_broadcast` là khối thường nên nằm ở đây. */
 export const STAGE_BLOCK_OPCODES = [
@@ -16,6 +24,8 @@ export const STAGE_BLOCK_OPCODES = [
   'motion_changexby',
   'motion_changeyby',
   'motion_ifonedgebounce',
+  'motion_xposition',
+  'motion_yposition',
   'looks_say',
   'looks_sayforsecs',
   'looks_think',
@@ -32,9 +42,12 @@ export const STAGE_BLOCK_OPCODES = [
   'control_if',
   'control_if_else',
   'control_repeat_until',
+  'control_delete_this_clone',
   'sensing_touchingobject',
   'sensing_keypressed',
   'sensing_askandwait',
+  'sensing_mousex',
+  'sensing_mousey',
   'operator_add',
   'operator_subtract',
   'operator_multiply',

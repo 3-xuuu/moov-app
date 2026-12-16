@@ -11,8 +11,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -132,6 +137,34 @@ class AiRequestStore implements AiRequestLog {
                         rs.getInt("credits"), rs.getBoolean("refunded"), rs.getObject("created_at", OffsetDateTime.class).toInstant()))
                 .list();
         return new PageResponse<>(items, paging.page(), paging.size(), total);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, Integer> hintCounts(UUID studentId, UUID centerId, Collection<UUID> activityIds) {
+        if (activityIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, Integer> counts = new HashMap<>();
+        jdbc.sql("""
+                        SELECT activity_id, count(*) AS n FROM ai_requests
+                         WHERE student_id = :student AND center_id = :center AND feature = 'HINT' AND status = 'DONE' AND activity_id IN (:ids)
+                         GROUP BY activity_id""")
+                .param("student", studentId).param("center", centerId).param("ids", activityIds)
+                .query((rs, i) -> counts.put(rs.getObject("activity_id", UUID.class), rs.getInt("n"))).list();
+        return counts;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public int buddyCount(UUID studentId, UUID centerId, Instant since, Instant until) {
+        return jdbc.sql("""
+                        SELECT count(*) FROM ai_requests
+                         WHERE student_id = :student AND center_id = :center AND feature = 'BUDDY' AND status = 'DONE'
+                           AND created_at > :since AND created_at <= :until""")
+                .param("student", studentId).param("center", centerId)
+                .param("since", OffsetDateTime.ofInstant(since, ZoneOffset.UTC)).param("until", OffsetDateTime.ofInstant(until, ZoneOffset.UTC))
+                .query(Integer.class).single();
     }
 
     private static String summary(String summary) {

@@ -19,6 +19,11 @@ class OffAiGateway implements AiGateway {
     }
 
     @Override
+    public com.moovpark.moovapp.ai.ParentPulseAi.Result parentPulse(UUID requestId, com.moovpark.moovapp.ai.ParentPulseAi.Request input) {
+        throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
+    }
+
+    @Override
     public PronunciationResult pronounce(UUID requestId, String text, String language, byte[] audio, String contentType) {
         throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
     }

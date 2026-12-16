@@ -45,14 +45,31 @@ class EmailTemplatesTest {
             // Mặc định (không có cờ) vẫn đủ thương hiệu Moov.
             assertThat(templates.render(email("student-otp", locale, Map.of("code", "123456", "minutes", 5))).html()).contains(">Moov App</div>");
         }
-        Map<String, Object> code = Map.of("centerName", "Bee <b>English</b>", "code", "ABCD-EFGH", "activateUrl", "https://bee.app.moovpark.com/activate?code=1", EmailOutbox.HIDE_MOOV_BADGE, true);
+        Map<String, Object> code = Map.of("centerName", "Bee <b>English</b>", "courseTitle", "Starters", "code", "ABCD-EFGH", "activateUrl", "https://bee.app.moovpark.com/activate?code=1", EmailOutbox.HIDE_MOOV_BADGE, true);
         EmailTemplates.Rendered activation = templates.render(email("activation-code", "vi", code));
         assertThat(activation.subject()).doesNotContain("Moov App");
-        // Dòng "tên trung tâm do trung tâm tự đặt, Moov không xác minh" KHÔNG phải trang trí: giữ lại (rà soát bảo mật 16/11).
-        assertThat(activation.html()).contains("Moov không xác minh").doesNotContain(">Moov App</div>");
-        assertThat(templates.render(email("activation-code", "en", code)).html()).contains("Moov does not verify it");
+        assertThat(activation.html()).doesNotContain("Moov không xác minh").doesNotContain(">Moov App</div>");
+        assertThat(templates.render(email("activation-code", "en", code)).html()).doesNotContain("Moov does not verify it");
         // Các thư của nhân sự (không phải học sinh hay phụ huynh) không bao giờ mang cờ này: vẫn đủ thương hiệu.
         assertThat(templates.render(email("owner-welcome", "vi", WELCOME)).html()).contains(">Moov App</div>");
+    }
+
+    @Test
+    void activationCodeNamesTheCourseWhenPresentAndStillRendersOldPayloadsWithoutDisclaimer() {
+        Map<String, Object> params = Map.of("centerName", "Bee <b>English</b>", "courseTitle", "Starters <i>A1</i>",
+                "code", "ABCD-EFGH-JKLM-NPQR", "activateUrl", "https://bee.app.moovpark.com/activate");
+        EmailTemplates.Rendered vi = templates.render(email("activation-code", "vi", params));
+        EmailTemplates.Rendered en = templates.render(email("activation-code", "en", params));
+
+        assertThat(vi.subject()).doesNotContain("Starters").doesNotContain("Bee");
+        assertThat(en.subject()).doesNotContain("Starters").doesNotContain("Bee");
+        assertThat(vi.html()).contains("gửi bạn mã để bắt đầu khoá học <b>Starters &lt;i&gt;A1&lt;/i&gt;</b>")
+                .doesNotContain("<i>A1</i>").doesNotContain("không xác minh").contains("Bee &lt;b&gt;English&lt;/b&gt;");
+        assertThat(en.html()).contains("sent you a code to start the course <b>Starters &lt;i&gt;A1&lt;/i&gt;</b>")
+                .doesNotContain("<i>A1</i>").doesNotContain("does not verify");
+        Map<String, Object> old = Map.of("centerName", "Bee", "code", "ABCD-EFGH", "activateUrl", "https://bee.app.moovpark.com/activate");
+        assertThat(templates.render(email("activation-code", "vi", old)).html())
+                .contains("gửi bạn mã để bắt đầu khoá học. Hãy mở link").doesNotContain("không xác minh").doesNotContain("khoá học <b>");
     }
 
     /** C4: cờ ẩn Moov phải phủ MỌI thư gửi học sinh và phụ huynh, cả tiêu đề lẫn thân thư (trước đây thân thư "PIN phụ huynh đã đổi" vẫn nhắc "tài khoản Moov App"). */
@@ -115,8 +132,8 @@ class EmailTemplatesTest {
         assertThat(vi.subject()).contains("sắp hết hạn").doesNotContain("Starters").doesNotContain("Bee");
         assertThat(en.subject()).contains("about to expire").doesNotContain("Starters").doesNotContain("Bee");
         assertThat(vi.html()).contains("hết hạn 30/11/2026 (còn 7 ngày)").contains("<b>Movers</b>: hết hạn 26/11/2026 (còn 3 ngày)")
-                .contains("Nhập mã gia hạn").contains("https://bee.app.moovpark.com/activate").contains("không xác minh");
-        assertThat(en.html()).contains("ends 30/11/2026 (7 day(s) left)").contains("Enter a code").contains("does not verify");
+                .contains("Nhập mã gia hạn").contains("https://bee.app.moovpark.com/activate").doesNotContain("không xác minh");
+        assertThat(en.html()).contains("ends 30/11/2026 (7 day(s) left)").contains("Enter a code").doesNotContain("does not verify");
         assertThat(vi.html()).doesNotContain("<b>English</b>").doesNotContain("<i>A1</i>").contains("Bee &lt;b&gt;English&lt;/b&gt;").contains("Starters &lt;i&gt;A1&lt;/i&gt;");
         assertThatThrownBy(() -> templates.render(email("course-expiring", "vi", Map.of("centerName", "A", "activateUrl", "u", "courses", java.util.List.of()))))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -132,8 +149,8 @@ class EmailTemplatesTest {
         assertThat(vi.subject()).contains("Báo cáo học tập tuần").doesNotContain("Bee");
         assertThat(en.subject()).contains("weekly learning report").doesNotContain("Bee");
         assertThat(vi.html()).contains("90 phút").contains("(+30 phút so với tuần trước)").contains("Bài học đã xong: <b>4</b>").contains("80%").contains("3 ngày")
-                .contains("https://bee.app.moovpark.com/").contains("không xác minh").contains("Bee &lt;b&gt;English&lt;/b&gt;");
-        assertThat(en.html()).contains("90 min").contains("Lessons completed").contains("does not verify");
+                .contains("https://bee.app.moovpark.com/").doesNotContain("không xác minh").contains("Bee &lt;b&gt;English&lt;/b&gt;");
+        assertThat(en.html()).contains("90 min").contains("Lessons completed").doesNotContain("does not verify");
         assertThat(vi.html()).doesNotContain("<b>English</b>");
     }
 
@@ -163,9 +180,9 @@ class EmailTemplatesTest {
 
         assertThat(vi.subject()).contains("Kim cương").doesNotContain("Bee");
         assertThat(en.subject()).contains("Diamonds").doesNotContain("Bee");
-        assertThat(vi.html()).contains("300 Kim cương").contains("219000 đồng").contains("24 giờ").contains("https://app.moovpark.com/pay/ai/abc_-123").contains("Trả tiền ngay").contains("không xác minh")
+        assertThat(vi.html()).contains("300 Kim cương").contains("219000 đồng").contains("24 giờ").contains("https://app.moovpark.com/pay/ai/abc_-123").contains("Trả tiền ngay").doesNotContain("không xác minh")
                 .contains("Bee &lt;b&gt;English&lt;/b&gt;");
-        assertThat(en.html()).contains("300 Diamonds").contains("Pay now").contains("does not verify");
+        assertThat(en.html()).contains("300 Diamonds").contains("Pay now").doesNotContain("does not verify");
         assertThat(vi.html()).doesNotContain("<b>English</b>");
     }
 

@@ -147,6 +147,18 @@ class HttpAiGatewayTest {
     }
 
     @Test
+    void anOutlineKeepsTheOptionalSourceRangeOfEachLesson() throws Exception {
+        reply.set("{\"outline\":{\"title\":\"T\",\"description\":\"D\",\"modules\":[{\"title\":\"M\",\"lessons\":[{\"title\":\"L\",\"objective\":\"O\",\"source_range\":{\"start\":10,\"end\":40},\"plan\":[{\"type\":\"MCQ\",\"topic\":\"x\"}]},{\"title\":\"L2\",\"objective\":\"O2\",\"source_range\":{\"start\":40,\"end\":40},\"plan\":[{\"type\":\"MCQ\",\"topic\":\"y\"}]}]}]}}");
+        AiGateway.GeneratedOutline outline = gateway().generateOutline(UUID.randomUUID(),
+                new AiGateway.OutlineInput("English", null, null, "vi", "en", "Animals", null, null, null, List.of(new AiGateway.ModuleSize(2, 1)), List.of("MCQ")));
+        assertThat(outline.modules().getFirst().lessons().get(0).sourceRange()).isEqualTo(new AiGateway.SourceRange(10, 40));
+        assertThat(outline.modules().getFirst().lessons().get(1).sourceRange()).as("khoảng rỗng bị bỏ").isNull();
+        JsonNode serialized = json.valueToTree(outline);
+        assertThat(serialized.at("/modules/0/lessons/0/source_range/start").asInt()).isEqualTo(10);
+        assertThat(serialized.at("/modules/0/lessons/0/source_range/end").asInt()).isEqualTo(40);
+    }
+
+    @Test
     void anEvenOutlineKeepsTheOldScaleFieldsAndAnUnevenOneSendsTheSizeOfEachModule() throws Exception {
         reply.set("{\"outline\":{\"title\":\"T\",\"description\":\"D\",\"modules\":[{\"title\":\"M\",\"lessons\":[{\"title\":\"L\",\"objective\":\"O\",\"plan\":[{\"type\":\"MCQ\",\"topic\":\"x\"}]}]}]}}");
         List<AiGateway.ModuleSize> even = List.of(new AiGateway.ModuleSize(2, 3), new AiGateway.ModuleSize(2, 3));
@@ -220,9 +232,39 @@ class HttpAiGatewayTest {
     }
 
     @Test
+    void parentPulseSendsOnlyFilteredStatsAndReadsTheSummaryLists() throws Exception {
+        reply.set("{\"summary\":\" Con tiến bộ đều. \",\"strengths\":[\"a\",\"b\",\"c\",\"d\"],\"next_steps\":[\"x\",\"y\",\"z\"]}");
+        com.moovpark.moovapp.ai.ParentPulseAi.Request request = new com.moovpark.moovapp.ai.ParentPulseAi.Request("vi", "STAGE", "Khoá Mẫu", "Chặng 1",
+                List.of(new com.moovpark.moovapp.ai.ParentPulseAi.Lesson("Bài 1", true, 85, 2, 1)),
+                List.of(new com.moovpark.moovapp.ai.ParentPulseAi.ExamSection("Đọc", 8, 10)), 3);
+        com.moovpark.moovapp.ai.ParentPulseAi.Result result = gateway().parentPulse(UUID.randomUUID(), request);
+        assertThat(seenPath.get()).isEqualTo("/api/moov-app/parent-pulse");
+        JsonNode sent = json.readTree(new String(seenBody.get(), StandardCharsets.UTF_8));
+        assertThat(sent.path("language").asText()).isEqualTo("vi");
+        assertThat(sent.path("milestone").asText()).isEqualTo("STAGE");
+        assertThat(sent.path("course_title").asText()).isEqualTo("Khoá Mẫu");
+        assertThat(sent.path("lessons").get(0).path("title").asText()).isEqualTo("Bài 1");
+        assertThat(sent.path("lessons").get(0).path("score_percent").asInt()).isEqualTo(85);
+        assertThat(sent.path("lessons").get(0).path("attempts").asInt()).isEqualTo(2);
+        assertThat(sent.path("lessons").get(0).path("hints").asInt()).isEqualTo(1);
+        assertThat(sent.path("exam_sections").get(0).path("points_earned").asInt()).isEqualTo(8);
+        assertThat(sent.path("buddy_questions").asInt()).isEqualTo(3);
+        assertThat(result.summary()).isEqualTo("Con tiến bộ đều.");
+        assertThat(result.strengths()).containsExactly("a", "b", "c");
+        assertThat(result.nextSteps()).containsExactly("x", "y");
+        reply.set("{\"strengths\":[]}");
+        assertThatThrownBy(() -> gateway().parentPulse(UUID.randomUUID(), request)).isInstanceOfSatisfying(AiGatewayException.class,
+                e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
+    }
+
+    @Test
     void theStudentAnswerIsRenamedPerTypeAndOnlyTheLastTwoHintsAreSent() throws Exception {
         assertThat(json.valueToTree(HttpAiGateway.studentAnswer("MCQ", json.readTree("{\"optionIds\":[\"b\"]}"))).toString()).isEqualTo("{\"selected\":[\"b\"]}");
         assertThat(json.valueToTree(HttpAiGateway.studentAnswer("NUMERIC", json.readTree("{\"value\":12.5}"))).toString()).isEqualTo("{\"value\":12.5}");
+        assertThat(json.valueToTree(HttpAiGateway.studentAnswer("MATCH", json.readTree("{\"pairs\":{\"p1\":\"p2\"}}"))).toString()).isEqualTo("{\"pairs\":{\"p1\":\"p2\"}}");
+        assertThat(json.valueToTree(HttpAiGateway.studentAnswer("ORDER", json.readTree("{\"itemIds\":[\"i1\",\"i2\"]}"))).toString()).isEqualTo("{\"itemIds\":[\"i1\",\"i2\"]}");
+        assertThat(json.valueToTree(HttpAiGateway.studentAnswer("PASSAGE", json.readTree("{\"answers\":{\"q1\":{\"optionIds\":[\"a\"]}}}"))).toString()).isEqualTo("{\"answers\":{\"q1\":{\"optionIds\":[\"a\"]}}}");
+        assertThat(json.valueToTree(HttpAiGateway.studentAnswer("DIALOGUE", json.readTree("{\"choices\":{\"t2\":\"a\"}}"))).toString()).isEqualTo("{\"choices\":{\"t2\":\"a\"}}");
         reply.set("{\"hint\":\"Gợi ý ba\"}");
         gateway().hint(UUID.randomUUID(), fillHint(List.of("một", "hai", "ba"), 3));
         JsonNode sent = json.readTree(new String(seenBody.get(), StandardCharsets.UTF_8));

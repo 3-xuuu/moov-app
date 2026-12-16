@@ -124,7 +124,7 @@ class HintService {
                 JsonNode answer = context.project()
                         ? published.projectHintSummary(centerId, courseId, activityId, last.answer(), languages.of(centerId, studentId, courseId)).orElseThrow(
                                 () -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."))
-                        : last.answer();
+                        : context.answer();
                 return new Prepared(context, answer, store.previousHints(studentId, centerId, activityId));
             }
 

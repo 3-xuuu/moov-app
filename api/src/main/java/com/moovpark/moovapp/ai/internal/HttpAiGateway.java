@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.ai.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.ai.ParentPulseAi;
 import com.moovpark.moovapp.shared.web.OutboundHttp;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.ByteArrayResource;
@@ -41,6 +42,7 @@ class HttpAiGateway implements AiGateway {
     private static final String HINT_PATH = "/api/moov-app/activities/hint";
     private static final String CODE_DEBUG_PATH = "/api/moov-app/code/debug";
     private static final String BUDDY_PATH = "/api/moov-app/code/buddy";
+    private static final String PARENT_PULSE_PATH = "/api/moov-app/parent-pulse";
     /** Trần độ dài câu trả lời Buddy (ký tự): phản hồi là dữ liệu không tin cậy. Cắt ở đây là lớp thứ nhất, {@link BuddyService} cắt lớp thứ hai. */
     private static final int MAX_BUDDY_ANSWER = 1_500;
     /** Giới hạn độ dài lời giải thích AI trả về (ký tự). */
@@ -236,6 +238,61 @@ class HttpAiGateway implements AiGateway {
         return text.length() > MAX_BUDDY_ANSWER ? text.substring(0, MAX_BUDDY_ANSWER) : text;
     }
 
+    /**
+     * {@code POST /api/moov-app/parent-pulse}: tóm tắt tiến độ cho phụ huynh (Parent Pulse pilot). Chỉ gửi số liệu học tập đã lọc và chữ do giáo viên
+     * đặt; không gửi tên thật hay email. Trả {@code {summary, strengths, next_steps}}; dùng chung timeout với gợi ý.
+     */
+    @Override
+    public ParentPulseAi.Result parentPulse(UUID requestId, ParentPulseAi.Request input) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("language", input.language());
+        body.put("milestone", input.milestone());
+        body.put("course_title", input.courseTitle());
+        body.put("stage_title", input.stageTitle());
+        List<Map<String, Object>> lessons = new ArrayList<>();
+        for (ParentPulseAi.Lesson lesson : input.lessons()) {
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("title", lesson.title());
+            entry.put("passed", lesson.passed());
+            entry.put("score_percent", lesson.scorePercent());
+            entry.put("attempts", lesson.attempts());
+            entry.put("hints", lesson.hints());
+            lessons.add(entry);
+        }
+        body.put("lessons", lessons);
+        List<Map<String, Object>> sections = new ArrayList<>();
+        for (ParentPulseAi.ExamSection section : input.examSections()) {
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("name", section.name());
+            entry.put("points_earned", section.pointsEarned());
+            entry.put("points_possible", section.pointsPossible());
+            sections.add(entry);
+        }
+        body.put("exam_sections", sections);
+        body.put("buddy_questions", input.buddyQuestions());
+        JsonNode response = post(hintClient, PARENT_PULSE_PATH, requestId, body);
+        JsonNode summary = response.path("summary");
+        if (!summary.isTextual() || summary.asText().isBlank()) {
+            throw new AiGatewayException("BAD_RESPONSE", "Phản hồi Parent Pulse thiếu summary");
+        }
+        String text = summary.asText().strip();
+        if (text.length() > 2_000) {
+            text = text.substring(0, 2_000);
+        }
+        return new ParentPulseAi.Result(text, pulseItems(response.path("strengths"), 3), pulseItems(response.path("next_steps"), 2));
+    }
+
+    private static List<String> pulseItems(JsonNode array, int max) {
+        List<String> out = new ArrayList<>();
+        for (JsonNode item : limited(array, max)) {
+            if (item.isTextual() && !item.asText().isBlank()) {
+                String text = item.asText().strip();
+                out.add(text.length() > 300 ? text.substring(0, 300) : text);
+            }
+        }
+        return out;
+    }
+
     @Override
     public boolean canGenerate() {
         return rootId >= 1 && partnerId >= 1;
@@ -313,11 +370,22 @@ class HttpAiGateway implements AiGateway {
                 for (JsonNode entry : lesson.path("plan")) {
                     plan.add(new OutlinePlanEntry(entry.path("type").asText(""), clip(entry.path("topic"), 300)));
                 }
-                lessons.add(new OutlineLesson(clip(lesson.path("title"), 200), clip(lesson.path("objective"), MAX_OUTLINE_TEXT), plan));
+                lessons.add(new OutlineLesson(clip(lesson.path("title"), 200), clip(lesson.path("objective"), MAX_OUTLINE_TEXT), plan, sourceRange(lesson.path("source_range"))));
             }
             modules.add(new OutlineModule(clip(module.path("title"), 200), lessons));
         }
         return new GeneratedOutline(clip(outline.path("title"), 200), clip(outline.path("description"), 2_000), modules);
+    }
+
+    /** {@code source_range} tuỳ chọn của một bài trong dàn bài: bỏ nếu thiếu, sai kiểu hay khoảng rỗng/âm. */
+    private static AiGateway.SourceRange sourceRange(JsonNode node) {
+        if (!node.isObject() || !node.path("start").isIntegralNumber() || !node.path("end").isIntegralNumber()
+                || !node.path("start").canConvertToInt() || !node.path("end").canConvertToInt()) {
+            return null;
+        }
+        int start = node.path("start").asInt();
+        int end = node.path("end").asInt();
+        return start >= 0 && end > start ? new AiGateway.SourceRange(start, end) : null;
     }
 
     /** Ai-service nhận thêm trường lạ của bài (id, điểm...) và trả nguyên, nhưng bên này chỉ gửi {@code type}, {@code title}, {@code content}: phần còn lại người gọi giữ của bài gốc. */
@@ -492,7 +560,7 @@ class HttpAiGateway implements AiGateway {
         });
     }
 
-    /** Câu trả lời dạng nộp bài của moov-app sang dạng của ai-service: MCQ {@code optionIds} thành {@code selected}, FILL_BLANK {@code answers} thành {@code blanks}. */
+    /** Câu trả lời dạng nộp bài của moov-app sang dạng của ai-service: MCQ {@code optionIds} thành {@code selected}, FILL_BLANK {@code answers} thành {@code blanks}; MATCH/ORDER/PASSAGE/DIALOGUE giữ đúng tên trường ai-service chấm. */
     static Map<String, Object> studentAnswer(String type, JsonNode answer) {
         JsonNode value = answer == null ? com.fasterxml.jackson.databind.node.MissingNode.getInstance() : answer;
         return switch (type) {
@@ -500,6 +568,10 @@ class HttpAiGateway implements AiGateway {
             case "FILL_BLANK" -> Map.of("blanks", value.path("answers"));
             // Bài dự án (H1): tóm tắt khối và tiêu chí còn thiếu ({@code HintContexts.Project.summary}), không phải câu trả lời thô.
             case "APP_BUILDER", "BLOCK_STAGE", "BLOCK_JR" -> Map.of("project", value);
+            case "MATCH" -> Map.of("pairs", value.path("pairs"));
+            case "ORDER" -> Map.of("itemIds", value.path("itemIds"));
+            case "PASSAGE" -> Map.of("answers", value.path("answers"));
+            case "DIALOGUE" -> Map.of("choices", value.path("choices"));
             default -> Map.of("value", value.path("value"));
         };
     }

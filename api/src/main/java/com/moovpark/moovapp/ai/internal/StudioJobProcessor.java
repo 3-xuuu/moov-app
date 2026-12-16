@@ -125,13 +125,25 @@ class StudioJobProcessor {
      * Dùng chung với {@link CourseJobRunner}.
      */
     static ObjectNode savedDraft(ObjectMapper json, AiGateway.GeneratedActivity activity, JsonNode content) {
+        return savedDraft(json, activity, content, true);
+    }
+
+    /**
+     * @param passagePointsFromQuestions true khi AI vừa sinh bài: PASSAGE lấy điểm = số câu con AI thực sự trả về (mỗi câu 1 điểm; AI có thể bỏ câu đúng/sai không chắc).
+     *                                  false khi dịch khoá: giữ nguyên điểm của bài gốc, AI chỉ đổi chữ.
+     */
+    static ObjectNode savedDraft(ObjectMapper json, AiGateway.GeneratedActivity activity, JsonNode content, boolean passagePointsFromQuestions) {
         String title = activity.title().strip();
         title = title.isEmpty() ? "Bài " + activity.type() : title.length() > 200 ? title.substring(0, 200).strip() : title;
         ObjectNode saved = json.createObjectNode().put("type", activity.type()).put("title", title);
-        if (activity.points() == null || activity.points() < 0 || activity.points() > 1000) {
+        Integer points = activity.points();
+        if (passagePointsFromQuestions && "PASSAGE".equals(activity.type()) && content.path("questions").isArray() && !content.path("questions").isEmpty()) {
+            points = content.path("questions").size();
+        }
+        if (points == null || points < 0 || points > 1000) {
             saved.putNull("points");
         } else {
-            saved.put("points", activity.points());
+            saved.put("points", points);
         }
         if (activity.section() == null || activity.section().isBlank() || activity.section().length() > 60) {
             saved.putNull("section");
@@ -177,6 +189,27 @@ class StudioJobProcessor {
         int start = boundary(text, (int) ((long) text.length() * index / total));
         int end = index == total - 1 ? text.length() : boundary(text, (int) ((long) text.length() * (index + 1) / total));
         return text.substring(start, Math.max(start, end)).strip();
+    }
+
+    /**
+     * Phần nguồn của một bài học: cắt theo {@code source_range {start, end}} trong nguồn giáo viên gửi (vị trí ký tự, ai-service trả kèm dàn bài) nếu có;
+     * không có hay khoảng không hợp lệ thì quay về {@link #segment} như cũ. Khoảng vượt quá độ dài nguồn được kẹp lại, không làm hỏng job.
+     */
+    static String sourcePart(String text, JsonNode range, int index, int total) {
+        if (text != null && range != null && range.isObject() && range.path("start").isIntegralNumber() && range.path("end").isIntegralNumber()) {
+            int length = text.length();
+            long rawStart = range.path("start").asLong();
+            long rawEnd = range.path("end").asLong();
+            int start = (int) Math.max(0, Math.min(length, rawStart));
+            int end = (int) Math.max(0, Math.min(length, rawEnd));
+            if (start < end) {
+                String part = text.substring(start, end).strip();
+                if (!part.isEmpty()) {
+                    return part;
+                }
+            }
+        }
+        return segment(text, index, total);
     }
 
     /** Dời vị trí {@code at} tới ký tự ngay sau dòng xuống kế tiếp trong 400 ký tự; không có thì tới sau khoảng trắng kế tiếp trong 200 ký tự (không cắt giữa từ); không có nữa thì giữ nguyên. Vị trí 0 giữ 0. */

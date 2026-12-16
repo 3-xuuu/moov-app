@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.code.CodeIssuing;
+import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.credit.CreditQuery;
 import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.payment.CourseOrderSettlement;
@@ -134,11 +135,13 @@ class OrderService implements CourseOrderSettlement {
     private final CenterGateways centerGateways;
     private final BankAccounts bankAccounts;
     private final UpgradeService upgrades;
+    private final CourseCatalog catalog;
 
     OrderService(JdbcClient jdbc, TransactionTemplate tx, ProductService products, CenterLookup centers, CodeIssuing codes, CreditQuery credit,
                  EmailOutbox outbox, PlatformSettings settings, RateLimiter limiter, PiiCipher cipher, AuditLog audit, AppUrls urls, ObjectMapper json,
-                 CoursePayments payments, CenterGateways centerGateways, BankAccounts bankAccounts, UpgradeService upgrades) {
+                 CoursePayments payments, CenterGateways centerGateways, BankAccounts bankAccounts, UpgradeService upgrades, CourseCatalog catalog) {
         this.upgrades = upgrades;
+        this.catalog = catalog;
         this.centerGateways = centerGateways;
         this.payments = payments;
         this.bankAccounts = bankAccounts;
@@ -527,6 +530,7 @@ class OrderService implements CourseOrderSettlement {
         String email = cipher.decrypt(EMAIL_CONTEXT, row.emailEnc());
         outbox.enqueue(email, EmailOutbox.CODE_TEMPLATE, row.locale(), EmailOutbox.branded(Map.of(
                 "centerName", center.name(),
+                "courseTitle", catalog.joinedTitles(row.courseIds()),
                 "code", displayCode,
                 "activateUrl", urls.student(center.slug(), "/activate")), centers.hidesMoovBadge(center.id())));
     }

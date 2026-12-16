@@ -44,7 +44,7 @@ import java.util.UUID;
  * của một cặp được ghi log rồi bỏ qua; dòng chiếm quá {@link #KEEP_WEEKS} tuần được dọn ở cuối mỗi lượt.</p>
  *
  * <p>Địa chỉ nhận là email tài khoản học sinh ({@link StudentMailAddresses}); tài khoản chỉ có SĐT, bị khoá hay có email hỏng thì bỏ qua (không làm hỏng lô).
- * Thư có tên trung tâm do người dùng nhập nên có lời "Moov không xác minh tên trung tâm" và không đưa tên vào tiêu đề.</p>
+ * Thư có tên trung tâm do người dùng nhập nên không đưa tên vào tiêu đề.</p>
  */
 @Component
 class WeeklyReportJob {

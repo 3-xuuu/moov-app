@@ -132,7 +132,7 @@ class CourseJobRunner {
                 }
             }
             String part = examLesson ? chapterSource(job.source(), lessonsInfo, lesson.path("module").asInt(), regularTotal)
-                    : StudioJobProcessor.segment(job.source(), regularIndex, regularTotal);
+                    : StudioJobProcessor.sourcePart(job.source(), lesson.path("source_range"), regularIndex, regularTotal);
             List<String> used = new ArrayList<>();
             for (JsonNode other : items) {
                 if (other.path("lesson").asInt() == lessonIndex && "DONE".equals(other.path("status").asText())) {
@@ -193,7 +193,7 @@ class CourseJobRunner {
                 continue;
             }
             if (info.path("module").asInt(-1) == module) {
-                String segment = StudioJobProcessor.segment(source, regular, regularTotal);
+                String segment = StudioJobProcessor.sourcePart(source, info.path("source_range"), regular, regularTotal);
                 if (segment != null) {
                     text.append(segment).append("\n\n");
                 }
@@ -401,7 +401,7 @@ class CourseJobRunner {
                     // Điểm, phần, Auto-Hint giữ của bài gốc: AI chỉ dịch chữ.
                     AiGateway.GeneratedActivity merged = new AiGateway.GeneratedActivity(type, translated.title(),
                             source.path("points").isInt() ? source.path("points").asInt() : null, source.path("section").isTextual() ? source.path("section").asText() : null, finalContent);
-                    ObjectNode saved = StudioJobProcessor.savedDraft(json, merged, finalContent);
+                    ObjectNode saved = StudioJobProcessor.savedDraft(json, merged, finalContent, false);
                     saved.put("hintEnabled", source.path("hintEnabled").asBoolean(false));
                     item.put("status", "DONE").remove("errorCode");
                     item.remove("source");

@@ -12,7 +12,7 @@ export type JobStatus = 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED';
 
 /** Một mục kế hoạch của dàn bài: MỘT bài tập, `topic` là chủ đề riêng của bài đó. */
 export type PlanEntry = { type: string; topic: string };
-export type OutlineLesson = { title: string; objective: string | null; plan: PlanEntry[] };
+export type OutlineLesson = { title: string; objective: string | null; plan: PlanEntry[]; source_range?: { start: number; end: number } | null };
 export type OutlineModule = { title: string; lessons: OutlineLesson[] };
 export type Outline = { title: string; description: string | null; modules: OutlineModule[] };
 
@@ -258,7 +258,7 @@ export function useApplyCourse(jobId: string) {
 
 /** Dàn bài trên màn hình: mỗi mục có `k` (khoá React ổn định khi xoá hay thêm); `k` bỏ đi trước khi gửi (api từ chối trường lạ không, nhưng không cần). */
 export type DraftPlan = PlanEntry & { k: string };
-export type DraftLesson = { k: string; title: string; objective: string; plan: DraftPlan[] };
+export type DraftLesson = { k: string; title: string; objective: string; plan: DraftPlan[]; sourceRange?: { start: number; end: number } };
 export type DraftModule = { k: string; title: string; lessons: DraftLesson[] };
 export type DraftOutline = { title: string; description: string; modules: DraftModule[] };
 
@@ -277,6 +277,7 @@ export function toDraft(outline: Outline): DraftOutline {
         title: lesson.title,
         objective: lesson.objective ?? '',
         plan: lesson.plan.map((entry) => ({ k: nextKey(), type: entry.type, topic: entry.topic })),
+        ...(lesson.source_range ? { sourceRange: lesson.source_range } : {}),
       })),
     })),
   };
@@ -292,6 +293,7 @@ export function fromDraft(draft: DraftOutline): Outline {
         title: lesson.title.trim(),
         objective: lesson.objective.trim() || null,
         plan: lesson.plan.map((entry) => ({ type: entry.type, topic: entry.topic.trim() })),
+        ...(lesson.sourceRange ? { source_range: lesson.sourceRange } : {}),
       })),
     })),
   };

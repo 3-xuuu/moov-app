@@ -147,8 +147,8 @@ class EmailOutboxIT {
 
     @Test
     void activationCodeIsEncryptedAtRestRevealedForSendingAndRenderedEscaped() {
-        Map<String, Object> params = Map.of("centerName", "Lớp <b>Vui</b> & Bạn", "code", "ABCD-EFGH-JKLM-NPQR",
-                "activateUrl", "https://center-a.app.moovpark.com/activate");
+        Map<String, Object> params = Map.of("centerName", "Lớp <b>Vui</b> & Bạn", "courseTitle", "Starters <i>A1</i>",
+                "code", "ABCD-EFGH-JKLM-NPQR", "activateUrl", "https://center-a.app.moovpark.com/activate");
         tx.executeWithoutResult(s -> outbox.enqueue("parent@example.com", EmailOutbox.CODE_TEMPLATE, "vi", params));
 
         String stored = jdbc.queryForObject("SELECT payload::text FROM email_outbox", String.class);
@@ -162,13 +162,14 @@ class EmailOutboxIT {
 
         for (String locale : List.of("vi", "en")) {
             EmailTemplates.Rendered rendered = templates.render(new OutgoingEmail(email.id(), email.to(), email.template(), locale, email.params()));
-            // Tiêu đề không chứa tên trung tâm (người dùng nhập, và là header thư).
-            assertThat(rendered.subject()).doesNotContain("Vui").doesNotContain("ABCD");
+            // Tiêu đề không chứa tên trung tâm hay tên khoá (người dùng nhập, và là header thư).
+            assertThat(rendered.subject()).doesNotContain("Vui").doesNotContain("ABCD").doesNotContain("A1");
             assertThat(rendered.html()).contains("ABCD-EFGH-JKLM-NPQR")
                     .contains("href=\"https://center-a.app.moovpark.com/activate?code=ABCDEFGHJKLMNPQR\"")
                     .contains("Lớp &lt;b&gt;Vui&lt;/b&gt; &amp; Bạn").doesNotContain("<b>Vui</b>")
-                    .contains("vi".equals(locale) ? "Tên trung tâm do trung tâm tự đặt, Moov không xác minh."
-                            : "The center name is set by the center itself; Moov does not verify it.");
+                    .contains("Starters &lt;i&gt;A1&lt;/i&gt;").doesNotContain("<i>A1</i>")
+                    .doesNotContain("Tên trung tâm do trung tâm tự đặt, Moov không xác minh.")
+                    .doesNotContain("The center name is set by the center itself; Moov does not verify it.");
         }
     }
 

@@ -81,6 +81,12 @@ public final class CourseOutlines {
                 } else {
                     l.put("objective", objective);
                 }
+                JsonNode range = lesson.path("source_range");
+                if (range.isObject() && range.path("start").isIntegralNumber() && range.path("end").isIntegralNumber()
+                        && range.path("start").canConvertToInt() && range.path("end").canConvertToInt()
+                        && range.path("start").asInt() >= 0 && range.path("end").asInt() > range.path("start").asInt()) {
+                    l.putObject("source_range").put("start", range.path("start").asInt()).put("end", range.path("end").asInt());
+                }
                 JsonNode plan = lesson.path("plan");
                 if (!plan.isArray() || plan.size() > MAX_PER_LEVEL) {
                     throw new Invalid("OUTLINE_INVALID", "Mỗi bài học tối đa " + MAX_PER_LEVEL + " bài tập.");

@@ -174,6 +174,28 @@ public class CourseCatalog {
         return titles;
     }
 
+    /** Tên các khoá nối bằng dấu phẩy, giữ thứ tự truyền vào và bỏ id trùng/khoá không còn; dùng cho thư nêu tên khoá học. */
+    @Transactional(readOnly = true)
+    public String joinedTitles(Collection<UUID> courseIds) {
+        Map<UUID, String> titles = titles(courseIds);
+        StringBuilder out = new StringBuilder();
+        java.util.Set<UUID> seen = new java.util.HashSet<>();
+        for (UUID id : courseIds) {
+            if (!seen.add(id)) {
+                continue;
+            }
+            String title = titles.get(id);
+            if (title == null || title.isBlank()) {
+                continue;
+            }
+            if (out.length() > 0) {
+                out.append(", ");
+            }
+            out.append(title.strip());
+        }
+        return out.toString();
+    }
+
     /**
      * Thế giới của các khoá, KỂ CẢ khoá đã bị gỡ (danh sách lô mã vẫn phải hiện ảnh khoá của lô cũ). Khoá chưa chọn thế giới hay không
      * có thì vắng trong kết quả.

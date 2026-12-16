@@ -300,7 +300,11 @@ class StudioCourseService {
             List<String> titles = new ArrayList<>();
             for (JsonNode lesson : outline.path("modules").get(m).path("lessons")) {
                 titles.add(lesson.path("title").asText());
-                lessons.addObject().put("module", m).set("objective", lesson.path("objective"));
+                ObjectNode lessonInfo = lessons.addObject().put("module", m);
+                lessonInfo.set("objective", lesson.path("objective"));
+                if (lesson.path("source_range").isObject()) {
+                    lessonInfo.set("source_range", lesson.path("source_range"));
+                }
                 for (JsonNode entry : lesson.path("plan")) {
                     // lesson: số thứ tự bài học trong CẢ dàn bài (worker chia nguồn theo nó); slot: số thứ tự trong chương (giao diện nhóm theo nó).
                     items.addObject().put("index", index++).put("module", m).put("lesson", lessonIndex).put("slot", slot).put("type", entry.path("type").asText())
@@ -326,7 +330,7 @@ class StudioCourseService {
 
     /**
      * "Nhờ AI điền theo mẫu" (C2): tạo thẳng job COURSE từ khung của một mẫu đã xuất bản (hoặc khung giáo viên đã sửa), không cần job OUTLINE và không có chữ nguồn. Giữ đủ cổng của
-     * {@link #requestContent}: AI bật, một job một lúc, {@code ai.studio_course_jobs_per_day}, {@code ai.studio_course_max_activities}. AI sinh được 12 dạng bài ({@link StudioJobService#COURSE_TYPES}; không có WRITING của bài thi và SPEAKING):
+     * {@link #requestContent}: AI bật, một job một lúc, {@code ai.studio_course_jobs_per_day}, {@code ai.studio_course_max_activities}. AI sinh được 14 dạng bài ({@link StudioJobService#COURSE_TYPES}; không có WRITING của bài thi và SPEAKING):
      * gợi ý loại khác bị tách ra, KHÔNG sinh, và nằm lại ở khoá nháp làm gợi ý "Làm theo mẫu" cho giáo viên tự soạn. Thế giới, ngôn ngữ dạy và cấp độ lấy từ mẫu.
      *
      * @param edited khung đã sửa (cùng hình với {@code outline} của mẫu), null là dùng khung gốc

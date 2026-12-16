@@ -116,7 +116,8 @@ class CodeDeliveryIT {
         String payload = (String) row.get("payload");
         // Mã là bí mật: không nằm bản rõ trong payload, cả ở trường code lẫn trong link.
         assertThat(payload).contains("\"code\": \"enc:").doesNotContain(plain).doesNotContain(CodeFormat.display(plain))
-                .contains("center-a").contains("/activate\"").doesNotContain("?code=");
+                .contains("center-a").contains("/activate\"").doesNotContain("?code=")
+                .contains("\"courseTitle\": \"Cambridge Starters\"");
 
         assertThat(jdbc.queryForMap("SELECT sent_count, sent_at IS NOT NULL AS has_time FROM activation_codes WHERE id = ?", code))
                 .containsEntry("sent_count", 1).containsEntry("has_time", true);

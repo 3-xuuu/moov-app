@@ -3115,6 +3115,14 @@
         "linkHours": "Pay link valid for (hours)",
         "linkHoursHint": "The link a child sends to a parent expires after this long."
       },
+      "parentPulseAi": {
+        "title": "Parent Pulse: AI summary (pilot)",
+        "hint": "Turn on for test centers only. When off, Parent Pulse emails keep the old template and do not call AI.",
+        "switch": "Enable AI summary",
+        "switchHint": "Off by default. Also needs AI on and the center listed next to it.",
+        "centers": "Test center UUIDs",
+        "centersHint": "Comma-separated; empty means no center uses AI."
+      },
       "aiSwitches": {
         "title": "AI switches",
         "hint": "The master switch must be on for any feature to run. Turn a feature on only once the AI team has its endpoint ready; a feature that is off is hidden from students.",
@@ -4010,7 +4018,7 @@
           "subjectLabel": "Subject",
           "subject": "Your learning code on Moov App",
           "greeting": "Hello,",
-          "intro": "<b>{center}</b> sent you a code to start the course. Open the link below, or enter the code in the app:",
+          "intro": "<b>{center}</b> sent you a code to start the course <b>{course}</b>. Open the link below, or enter the code in the app:",
           "button": "Start learning",
           "footer": "The code works once. Do not share it. If you were not expecting this email, ignore it.",
           "languageNote": "The email is written in the center's language. The subject has no center name so it is harder to fake; the link opens activation with the code filled in."

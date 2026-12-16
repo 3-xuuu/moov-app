@@ -45,12 +45,12 @@ public enum ActivityType {
     }
 
     /**
-     * Loại có gợi ý AI (Auto-Hint, B18): đáp án đúng máy chấm được và gợi ý nói được về một câu. Không có cho bài đọc, thẻ, hội thoại, bài viết hay luyện
-     * nói (luyện nói đã có AI chấm riêng). Nối cặp và sắp xếp chưa có: {@code moovpark-ai-service} chỉ gợi ý MCQ, FILL_BLANK, NUMERIC (26/11).
-     * Bài dự án (Nhóm 10, H1: {@link #project}) gợi ý theo tiêu chí còn thiếu, có công tắc riêng {@code ai.project_hint_enabled} vì ai-service chưa có loại prompt này.
+     * Loại có gợi ý AI (Auto-Hint, B18): đáp án đúng máy chấm được và gợi ý nói được về một câu. Không có cho trang nội dung, thẻ, bài viết hay luyện
+     * nói (luyện nói đã có AI chấm riêng). Từ 16/12, ai-service gợi ý được cả MATCH, ORDER, PASSAGE, DIALOGUE.
+     * Bài dự án (Nhóm 10, H1: {@link #project}) gợi ý theo tiêu chí còn thiếu, có công tắc riêng {@code ai.project_hint_enabled}.
      */
     public boolean hintable() {
-        return this == MCQ || this == FILL_BLANK || this == NUMERIC || project();
+        return this == MCQ || this == FILL_BLANK || this == NUMERIC || this == MATCH || this == ORDER || this == PASSAGE || this == DIALOGUE || project();
     }
 
     /** Bài dự án chấm theo rubric công khai (Xưởng App, Sân khấu Khối, Sân khấu Bé): gợi ý chỉ nói tiêu chí còn thiếu, không có đáp án để lộ. */

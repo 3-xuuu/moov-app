@@ -1,10 +1,14 @@
 package com.moovpark.moovapp.family.internal;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.ai.AiRequestLog;
+import com.moovpark.moovapp.ai.ParentPulseAi;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.PublishedCourses;
 import com.moovpark.moovapp.learning.ParentPulseSource;
 import com.moovpark.moovapp.learning.ParentReports;
+import com.moovpark.moovapp.learning.StudentReports;
 import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.AppUrls;
@@ -49,7 +53,11 @@ class ParentPulseJob {
     /** Khoá advisory của job (chữ "PPLS"). */
     static final long LOCK_KEY = 0x50504C53L;
 
-    private record Event(String kind, Instant at, String line) {
+    /** Dữ liệu đã lọc của sự kiện mới nhất để AI tóm tắt (chữ giáo viên đặt đã qua {@link #safe}). */
+    private record AiContext(String courseTitle, String stageTitle, List<ParentPulseAi.Lesson> lessons, List<ParentPulseAi.ExamSection> examSections) {
+    }
+
+    private record Event(String kind, Instant at, String line, AiContext context) {
     }
 
     /** Link chạy thử đã tạo cho một sự kiện chặng xong; tối đa {@link #MAX_PLAY_LINKS} link mỗi thư. */
@@ -65,27 +73,34 @@ class ParentPulseJob {
     private final CenterLookup centers;
     private final ParentPulseSource exams;
     private final ParentReports reports;
+    private final StudentReports studentReports;
     private final ProjectShares shares;
     private final PublishedCourses published;
     private final EmailOutbox outbox;
     private final PlatformSettings settings;
     private final AppUrls urls;
+    private final ParentPulseAi parentPulseAi;
+    private final AiRequestLog aiLog;
     private final TransactionTemplate tx;
     private final TransactionTemplate perPair;
 
-    ParentPulseJob(JdbcClient jdbc, ParentContacts contacts, StudentEnrollments enrollments, CenterLookup centers, ParentPulseSource exams, ParentReports reports, ProjectShares shares, PublishedCourses published,
-                   EmailOutbox outbox, PlatformSettings settings, AppUrls urls, TransactionTemplate tx) {
+    ParentPulseJob(JdbcClient jdbc, ParentContacts contacts, StudentEnrollments enrollments, CenterLookup centers, ParentPulseSource exams, ParentReports reports, StudentReports studentReports,
+                   ProjectShares shares, PublishedCourses published, EmailOutbox outbox, PlatformSettings settings, AppUrls urls, ParentPulseAi parentPulseAi, AiRequestLog aiLog,
+                   TransactionTemplate tx) {
         this.jdbc = jdbc;
         this.contacts = contacts;
         this.enrollments = enrollments;
         this.centers = centers;
         this.exams = exams;
         this.reports = reports;
+        this.studentReports = studentReports;
         this.shares = shares;
         this.published = published;
         this.outbox = outbox;
         this.settings = settings;
         this.urls = urls;
+        this.parentPulseAi = parentPulseAi;
+        this.aiLog = aiLog;
         this.tx = tx;
         this.perPair = new TransactionTemplate(tx.getTransactionManager());
         this.perPair.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -189,9 +204,53 @@ class ParentPulseJob {
         params.put("tip", tip(shown.get(shown.size() - 1).kind(), en));
         params.put("playDays", settings.getInt("workshop.share_days"));
         params.put("appUrl", urls.student(center.slug(), "/"));
+        // Parent Pulse AI (pilot): chỉ bật khi có cờ và trung tâm nằm trong danh sách test; AI lỗi thì vẫn gửi thư mẫu cũ.
+        if (aiEnabledFor(centerId)) {
+            Event latest = shown.get(shown.size() - 1);
+            AiContext context = latest.context();
+            try {
+                ParentPulseAi.Result ai = parentPulseAi.summarize(UUID.randomUUID(), new ParentPulseAi.Request(en ? "en" : "vi", latest.kind(), context.courseTitle(),
+                        context.stageTitle(), context.lessons(), context.examSections(), aiLog.buddyCount(studentId, centerId, since, now)));
+                if (ai != null && ai.summary() != null && !ai.summary().isBlank()) {
+                    params.put("aiSummary", ai.summary().strip().length() > 2_000 ? ai.summary().strip().substring(0, 2_000) : ai.summary().strip());
+                    List<String> strengths = ai.strengths() == null ? List.of() : ai.strengths();
+                    List<String> nextSteps = ai.nextSteps() == null ? List.of() : ai.nextSteps();
+                    for (int i = 0; i < Math.min(3, strengths.size()); i++) {
+                        params.put("aiStrength" + (i + 1), strengths.get(i));
+                    }
+                    for (int i = 0; i < Math.min(2, nextSteps.size()); i++) {
+                        params.put("aiNext" + (i + 1), nextSteps.get(i));
+                    }
+                }
+            } catch (RuntimeException e) {
+                log.warn("Parent Pulse AI của một học sinh ở trung tâm {} lỗi: {}", centerId, e.getClass().getSimpleName());
+            }
+        }
         outbox.enqueue(to.email(), EmailOutbox.PARENT_PULSE_TEMPLATE, en ? "en" : "vi", EmailOutbox.branded(params, center.hideMoovBadge()));
         advance(studentId, centerId, now, true);
         return true;
+    }
+
+    /** Cờ tổng AI tắt, cờ pilot tắt, AI chưa sẵn sàng, hoặc trung tâm không nằm trong danh sách UUID test thì không gọi AI. */
+    private boolean aiEnabledFor(UUID centerId) {
+        if (!settings.getBoolean("ai.enabled") || !settings.getBoolean("parent.pulse_ai_enabled") || !parentPulseAi.available()) {
+            return false;
+        }
+        String raw = settings.get("parent.pulse_ai_center_ids").asText("");
+        for (String part : raw.split(",")) {
+            String value = part.strip();
+            if (value.isEmpty()) {
+                continue;
+            }
+            try {
+                if (UUID.fromString(value).equals(centerId)) {
+                    return true;
+                }
+            } catch (IllegalArgumentException ignored) {
+                // Setting đã được kiểm lúc lưu; phần hỏng thì bỏ qua, không mở AI cho trung tâm khác.
+            }
+        }
+        return false;
     }
 
     private void advance(UUID studentId, UUID centerId, Instant now, boolean sent) {
@@ -200,6 +259,7 @@ class ParentPulseJob {
     }
 
     private List<Event> collect(UUID studentId, UUID centerId, Instant since, Instant until, boolean en, List<Play> plays) {
+        boolean aiOn = aiEnabledFor(centerId);
         List<Event> out = new ArrayList<>();
         for (ParentPulseSource.ExamResult result : exams.examResults(studentId, centerId, since, until)) {
             String title = safe(result.title(), en ? "the test" : "bài kiểm tra");
@@ -209,7 +269,21 @@ class ParentPulseJob {
                 case "MOCK" -> en ? "Mock exam" : "Thi thử";
                 default -> en ? "Certificate exam" : "Thi chứng chỉ";
             };
-            out.add(new Event(result.role(), result.submittedAt(), label + " \"" + title + "\"" + score));
+            String courseTitle = aiOn ? safe(published.outline(centerId, result.courseId()).map(PublishedCourses.Outline::title).orElse(""), en ? "the course" : "khoá học") : "";
+            List<ParentPulseAi.ExamSection> sections = new ArrayList<>();
+            if (aiOn && result.sections() != null && result.sections().isArray()) {
+                for (JsonNode section : result.sections()) {
+                    if (!section.isObject()) {
+                        continue;
+                    }
+                    String name = safe(section.path("name").asText(""), en ? "the section" : "phần thi");
+                    Integer earned = section.path("pointsEarned").isNumber() ? section.path("pointsEarned").asInt() : null;
+                    Integer possible = section.path("pointsPossible").isNumber() ? section.path("pointsPossible").asInt() : null;
+                    sections.add(new ParentPulseAi.ExamSection(name, earned, possible));
+                }
+            }
+            out.add(new Event(result.role(), result.submittedAt(), label + " \"" + title + "\"" + score,
+                    new AiContext(courseTitle, null, List.of(), sections)));
         }
         List<UUID> courseIds = enrollments.list(studentId, centerId).stream().filter(e -> e.activeAt(until)).map(StudentEnrollments.Entitlement::courseId).toList();
         Map<UUID, ParentReports.CourseCompletion> completion = reports.completion(studentId, centerId, courseIds);
@@ -220,6 +294,14 @@ class ParentPulseJob {
                 continue;
             }
             Map<UUID, Instant> doneAt = done.doneLessons().stream().collect(Collectors.toMap(ParentReports.LessonDone::lessonId, ParentReports.LessonDone::completedAt, (a, b) -> a));
+            Map<UUID, List<StudentReports.ActivityScore>> scoresByLesson = Map.of();
+            Map<UUID, Integer> hintCounts = Map.of();
+            if (aiOn) {
+                List<StudentReports.ActivityScore> scores = studentReports.activityScores(centerId, studentId, courseId);
+                scoresByLesson = scores.stream().collect(Collectors.groupingBy(StudentReports.ActivityScore::lessonId));
+                List<UUID> allActivityIds = outline.get().modules().stream().flatMap(m -> m.lessons().stream()).flatMap(l -> l.activities().stream()).map(PublishedCourses.ActivityOutline::id).toList();
+                hintCounts = aiLog.hintCounts(studentId, centerId, allActivityIds);
+            }
             for (PublishedCourses.ModuleOutline module : outline.get().modules()) {
                 // Chặng xong khi mọi bài học thường có bài tập đều xong; đề thi không tính (có lời nhắn riêng khi nộp).
                 List<PublishedCourses.LessonOutline> required = module.lessons().stream().filter(l -> !"EXAM".equals(l.kind()) && !l.activities().isEmpty()).toList();
@@ -228,7 +310,8 @@ class ParentPulseJob {
                 }
                 Instant finished = required.stream().map(l -> doneAt.get(l.id())).max(Instant::compareTo).orElseThrow();
                 if (finished.isAfter(since) && !finished.isAfter(until)) {
-                    out.add(new Event("STAGE", finished, (en ? "Finished the stage \"" : "Hoàn thành chặng \"") + safe(module.title(), en ? "a stage" : "một chặng") + "\""));
+                    out.add(new Event("STAGE", finished, (en ? "Finished the stage \"" : "Hoàn thành chặng \"") + safe(module.title(), en ? "a stage" : "một chặng") + "\"",
+                            aiOn ? stageContext(outline.get(), module, required, scoresByLesson, hintCounts, en) : new AiContext("", "", List.of(), List.of())));
                     // Sản phẩm em đã lưu trong chặng này: link chạy thử cho phụ huynh (chỉ tạo khi sắp gửi thư, tối đa MAX_PLAY_LINKS).
                     for (PublishedCourses.LessonOutline lesson : required) {
                         for (PublishedCourses.ActivityOutline activity : lesson.activities()) {
@@ -242,6 +325,20 @@ class ParentPulseJob {
         }
         out.sort(java.util.Comparator.comparing(Event::at));
         return out;
+    }
+
+    /** Số liệu học tập của chặng đã xong cho AI: tên bài, điểm trung bình lần tốt nhất, số lần làm, số gợi ý; không có tên hay mã học sinh. */
+    private static AiContext stageContext(PublishedCourses.Outline outline, PublishedCourses.ModuleOutline module, List<PublishedCourses.LessonOutline> required,
+                                          Map<UUID, List<StudentReports.ActivityScore>> scoresByLesson, Map<UUID, Integer> hintCounts, boolean en) {
+        List<ParentPulseAi.Lesson> lessons = new ArrayList<>();
+        for (PublishedCourses.LessonOutline lesson : required) {
+            List<StudentReports.ActivityScore> scores = scoresByLesson.getOrDefault(lesson.id(), List.of());
+            int attempts = scores.stream().mapToInt(StudentReports.ActivityScore::attempts).sum();
+            int hints = lesson.activities().stream().mapToInt(a -> hintCounts.getOrDefault(a.id(), 0)).sum();
+            Integer percent = scores.isEmpty() ? null : (int) Math.round(scores.stream().mapToDouble(StudentReports.ActivityScore::bestFraction).average().orElse(0) * 100);
+            lessons.add(new ParentPulseAi.Lesson(safe(lesson.title(), en ? "a lesson" : "một bài học"), true, percent, attempts, hints));
+        }
+        return new AiContext(safe(outline.title(), en ? "the course" : "khoá học"), safe(module.title(), en ? "a stage" : "một chặng"), lessons, List.of());
     }
 
     /** Chữ giáo viên đặt chỉ vào thư khi không mang liên hệ; không thì dùng nhãn chung. */

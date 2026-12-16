@@ -188,6 +188,8 @@ final class SettingValidator {
             case "certificate.issues_per_hour" -> integer(key, value, 1, 1_000);
             case "parent.pulse_min_interval_hours" -> integer(key, value, 1, 168);
             case "parent.pulse_max_events" -> integer(key, value, 1, 30);
+            case "parent.pulse_ai_enabled" -> bool(key, value);
+            case "parent.pulse_ai_center_ids" -> centerIdList(key, value);
             case "parent.contact_changes_per_hour" -> integer(key, value, 1, 1_000);
             case "parent.contacts_per_email" -> integer(key, value, 1, 100);
             // Tài khoản gia đình (Nhóm 12, lát F): số hồ sơ con tối đa, cửa sổ đổi con không cần PIN sau OTP, và hạn của phiên gia đình.
@@ -244,6 +246,28 @@ final class SettingValidator {
 
     /** Danh sách các mức credit được nạp: 1 đến 50 số nguyên dương không trùng. */
     /** Danh sách mã ngôn ngữ hai chữ thường cách nhau dấu phẩy ({@code vi,en,ja}), 1 đến 10 mã, không trùng. */
+    /** Danh sách UUID trung tâm cách nhau bằng dấu phẩy (rỗng = không trung tâm nào); tối đa 100 UUID. */
+    private static void centerIdList(String name, JsonNode value) {
+        if (!value.isTextual() || value.asText().length() > 4_000) {
+            throw invalid(name + " phải là danh sách UUID trung tâm cách nhau bằng dấu phẩy.");
+        }
+        String text = value.asText().strip();
+        if (text.isEmpty()) {
+            return;
+        }
+        String[] parts = text.split(",");
+        if (parts.length > 100) {
+            throw invalid(name + " có tối đa 100 trung tâm.");
+        }
+        for (String part : parts) {
+            try {
+                java.util.UUID.fromString(part.strip());
+            } catch (IllegalArgumentException e) {
+                throw invalid(name + " có UUID trung tâm không hợp lệ.");
+            }
+        }
+    }
+
     private static void languageList(JsonNode value) {
         if (value == null || !value.isTextual() || !value.asText().matches("[a-z]{2}(,[a-z]{2}){0,9}")) {
             throw invalid("stage_ai.languages phải là danh sách mã hai chữ cái thường cách nhau dấu phẩy, ví dụ vi,en,ja (tối đa 10).");

@@ -3,6 +3,8 @@ package com.moovpark.moovapp.content;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.moovpark.moovapp.content.internal.ActivityDelivery;
 import com.moovpark.moovapp.content.internal.activity.ActivityCodec;
 import com.moovpark.moovapp.content.internal.activity.ActivityContent;
@@ -368,7 +370,7 @@ public class PublishedCourses {
      * @param project bài dự án (H1): {@code content} chỉ có đề và rubric; tóm tắt khối gửi AI thay câu trả lời lấy bằng {@link #projectHintSummary}
      */
     public record HintContext(UUID lessonId, String lessonKind, String type, String title, boolean hintAvailable, String question, String correctAnswer,
-                              List<String> leakTerms, boolean numeric, String studentAnswer, JsonNode content, boolean project) {
+                              List<String> leakTerms, boolean numeric, String studentAnswer, JsonNode content, boolean project, JsonNode answer) {
 
         /** Gợi ý có chứa đáp án không (quy tắc 6: không lộ đáp án, kể cả qua AI). So theo từ nguyên vẹn; đáp án dưới 3 ký tự không so được. */
         public boolean leaks(String hint) {
@@ -387,12 +389,58 @@ public class PublishedCourses {
         if (activity == null) {
             return Optional.empty();
         }
-        HintContexts.Built built = HintContexts.build(activity.content(), studentAnswer);
+        JsonNode answer = hintAnswer(activity.content(), snapshot.get().versionId(), activityId, studentAnswer);
+        HintContexts.Built built = HintContexts.build(activity.content(), answer);
         boolean available = hintAvailable(activity) && !"EXAM".equals(activity.lessonKind());
         JsonNode project = HintContexts.projectContent(activity.content());
         String question = project == null ? built.question() : project.path("prompt").asText();
         return Optional.of(new HintContext(activity.lessonId(), activity.lessonKind(), activity.type().name(), activity.title(), available, question, built.correctAnswer(),
-                built.leakTerms(), activity.type() == ActivityType.NUMERIC, built.studentAnswer(), project == null ? json.valueToTree(activity.content()) : project, project != null));
+                built.leakTerms(), activity.type() == ActivityType.NUMERIC, built.studentAnswer(), project == null ? json.valueToTree(activity.content()) : project, project != null, answer));
+    }
+
+    /**
+     * Câu trả lời của em ở dạng id gốc của bài để AI chấm lại: MATCH và ORDER phát cho em token mờ (đổi theo bản xuất bản + bài + id), nên đổi ngược token
+     * về id gốc trước khi gửi. Các loại khác dùng nguyên câu trả lời đã nộp.
+     */
+    private JsonNode hintAnswer(ActivityContent content, UUID versionId, UUID activityId, JsonNode answer) {
+        if (answer == null || answer.isNull()) {
+            return answer;
+        }
+        if (content instanceof ActivityContent.Match match) {
+            Map<String, String> lefts = new HashMap<>();
+            Map<String, String> rights = new HashMap<>();
+            for (ActivityContent.Match.Pair pair : match.pairs()) {
+                lefts.put(tokens.token(ActivityTokens.MATCH_LEFT, versionId, activityId, pair.id()), pair.id());
+                rights.put(tokens.token(ActivityTokens.MATCH_RIGHT, versionId, activityId, pair.id()), pair.id());
+            }
+            ObjectNode out = json.createObjectNode();
+            ObjectNode pairs = out.putObject("pairs");
+            answer.path("pairs").fields().forEachRemaining(entry -> {
+                String left = lefts.get(entry.getKey());
+                String right = entry.getValue().isTextual() ? rights.get(entry.getValue().asText()) : null;
+                if (left != null && right != null) {
+                    pairs.put(left, right);
+                }
+            });
+            return out;
+        }
+        if (content instanceof ActivityContent.Order order) {
+            Map<String, String> items = new HashMap<>();
+            for (ActivityContent.Order.Item item : order.items()) {
+                items.put(tokens.token(ActivityTokens.ORDER_ITEM, versionId, activityId, item.id()), item.id());
+            }
+            ObjectNode out = json.createObjectNode();
+            ArrayNode ids = out.putArray("itemIds");
+            for (JsonNode token : answer.path("itemIds")) {
+                String id = token.isTextual() ? items.get(token.asText()) : null;
+                if (id == null) {
+                    return answer;
+                }
+                ids.add(id);
+            }
+            return out;
+        }
+        return answer;
     }
 
     /**

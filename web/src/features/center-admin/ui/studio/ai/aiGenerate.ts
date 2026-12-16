@@ -24,8 +24,8 @@ export type AiJob = {
   createdAt?: string;
 };
 
-/** Loại bài AI sinh được (api `StudioJobService.TYPES`, 13 trong 14 dạng: SPEAKING chờ máy chấm phát âm); khớp `activityType` trong messages. */
-export const AI_TYPES = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT', 'NUMERIC', 'PASSAGE', 'DIALOGUE', 'WRITING', 'CODE_GRID', 'CODE_TEXT', 'APP_BUILDER'] as const;
+/** Loại bài AI sinh được (api `StudioJobService.TYPES`, 15 trong 16 dạng: SPEAKING chờ máy chấm phát âm); khớp `activityType` trong messages. */
+export const AI_TYPES = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT', 'NUMERIC', 'PASSAGE', 'DIALOGUE', 'WRITING', 'CODE_GRID', 'CODE_TEXT', 'APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR'] as const;
 export type AiType = (typeof AI_TYPES)[number];
 
 /** Loại bài dự án: AI chỉ dịch hướng dẫn (api `ProjectTexts.TYPES`). */

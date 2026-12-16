@@ -41,7 +41,7 @@ export function typesForSubject(exam: boolean, subject: unknown, certExam = fals
 /** Loại giáo viên bật được Auto-Hint (gợi ý AI khi em làm sai): chỉ loại có đáp án máy chấm được, và chỉ ngoài đề thi (api `ActivityService.checkHint`). */
 export function isHintable(type: ActivityType, exam: boolean): boolean {
   // Bài dự án (Nhóm 10, H1) gợi ý theo tiêu chí còn thiếu; cùng danh sách với `ActivityType.hintable` của api.
-  return !exam && (type === 'MCQ' || type === 'FILL_BLANK' || type === 'NUMERIC' || type === 'APP_BUILDER' || type === 'BLOCK_STAGE' || type === 'BLOCK_JR');
+  return !exam && (type === 'MCQ' || type === 'FILL_BLANK' || type === 'NUMERIC' || type === 'MATCH' || type === 'ORDER' || type === 'PASSAGE' || type === 'DIALOGUE' || type === 'APP_BUILDER' || type === 'BLOCK_STAGE' || type === 'BLOCK_JR');
 }
 
 export function isActivityType(value: unknown): value is ActivityType {

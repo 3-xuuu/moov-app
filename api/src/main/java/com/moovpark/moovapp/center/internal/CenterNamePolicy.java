@@ -7,7 +7,7 @@ import org.springframework.http.HttpStatus;
 /**
  * Luật tên trung tâm và tên người (rà soát bảo mật 16/11): các tên này hiện trong email gửi từ địa chỉ của Moov (mã kích hoạt gửi
  * phụ huynh, mời giáo viên). Luật chung ở {@link FreeTextPolicy}; ở đây chỉ là độ dài và mã lỗi. Chỉ áp cho nhập mới (đăng ký, lời
- * mời); email còn có dòng chú thích "tên do người dùng tự đặt, Moov không xác minh".
+ * mời).
  */
 final class CenterNamePolicy {
 

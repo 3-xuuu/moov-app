@@ -257,7 +257,8 @@ class ShopIT {
         Map<String, Object> mail = jdbc.queryForMap("SELECT to_email, template, locale, payload::text AS payload FROM email_outbox");
         String plain = jdbc.queryForObject("SELECT code FROM activation_codes", String.class);
         assertThat(mail).containsEntry("to_email", PARENT).containsEntry("template", "activation-code").containsEntry("locale", "vi");
-        assertThat((String) mail.get("payload")).contains("\"code\": \"enc:").doesNotContain(plain).contains("center-a");
+        assertThat((String) mail.get("payload")).contains("\"code\": \"enc:").doesNotContain(plain).contains("center-a")
+                .contains("\"courseTitle\": \"Sân khấu Bé\"");
 
         // Trang cảm ơn hiện mã cho đúng token; token sai hay thiếu thì 404.
         orderStatus("a", orderId, token).andExpect(jsonPath("$.status").value("PAID")).andExpect(jsonPath("$.code").value(display(plain)));

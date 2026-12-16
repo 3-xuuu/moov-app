@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.moovpark.moovapp.content.AiaInspector;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -56,6 +57,8 @@ public final class HintContexts {
             case ActivityContent.Numeric numeric -> numeric(numeric, studentAnswer);
             case ActivityContent.Match match -> match(match);
             case ActivityContent.Order order -> order(order);
+            case ActivityContent.Passage passage -> passage(passage);
+            case ActivityContent.Dialogue dialogue -> dialogue(dialogue);
             default -> new Built("", "", List.of(), "");
         };
     }
@@ -115,6 +118,10 @@ public final class HintContexts {
                 List<String> required = new ArrayList<>(stage.rubric().requiredOpcodes());
                 required.addAll(stage.rubric().requiredEvents());
                 opcodes(summary.putObject("opcodes"), value.path("opcodes"), STAGE_OPCODE, required);
+                JsonNode tree = safeBlockTree(value.path("block_tree"));
+                if (tree != null) {
+                    summary.set("block_tree", tree);
+                }
             }
             case ActivityContent.Jr jr -> {
                 summary.put("blocks", value.path("blocks").asInt(0));
@@ -130,6 +137,7 @@ public final class HintContexts {
                     summary.put("blocks", checked.blockCount());
                     strings(summary.putArray("componentTypes"), sorted(checked.componentTypes()));
                     strings(summary.putArray("events"), sorted(checked.events()));
+                    summary.set("block_tree", AiaInspector.blockTree(checked.blocks()));
                     for (AppProjects.RubricCheck check : AppProjects.rubric(checked, app.rubric().requiredComponents(), app.rubric().requiredEvents(), app.rubric().minBlocks())) {
                         list.addObject().put("kind", check.kind()).put("name", check.name()).put("ok", check.ok());
                     }
@@ -142,6 +150,15 @@ public final class HintContexts {
         }
         summary.set("checks", list);
         return new Project(out, summary);
+    }
+
+    /** Cây khối đã lọc của Sân khấu Khối (chỉ nhận đúng định dạng inspector sinh ra và có cỡ an toàn); dữ liệu cũ không có thì bỏ. */
+    private static JsonNode safeBlockTree(JsonNode tree) {
+        if (!tree.isObject() || !"moov-block-tree-v1".equals(tree.path("format").asText()) || tree.path("targets").size() > 100) {
+            return null;
+        }
+        String text = tree.toString();
+        return text.length() > 80_000 ? null : tree.deepCopy();
     }
 
     private static void strings(ArrayNode target, java.util.Collection<String> values) {
@@ -209,6 +226,61 @@ public final class HintContexts {
         String sequence = order.items().stream().map(ActivityContent.Order.Item::text).collect(Collectors.joining(" "));
         // Từng mục có sẵn trong đề; chỉ nguyên chuỗi đúng thứ tự là đáp án.
         return new Built("Sắp xếp các mục: " + order.items().stream().map(ActivityContent.Order.Item::text).sorted().collect(Collectors.joining(" | ")), sequence, List.of(sequence), "");
+    }
+
+    /**
+     * Bài đọc kèm câu con: đề gồm bài đọc và câu hỏi; đáp án đúng là đáp án từng câu con. Chỉ đáp án chữ của câu điền và câu trắc nghiệm mới đưa vào
+     * {@code leakTerms}; TRUE/FALSE/NOT_GIVEN là nhãn chung, chặn sẽ chặn nhầm gợi ý bình thường.
+     */
+    private static Built passage(ActivityContent.Passage passage) {
+        StringBuilder question = new StringBuilder(text(passage.blocks()));
+        List<String> correct = new ArrayList<>();
+        List<String> terms = new ArrayList<>();
+        for (ActivityContent.Passage.Question q : passage.questions()) {
+            if (!question.isEmpty()) {
+                question.append('\n');
+            }
+            question.append(q.prompt());
+            switch (q.kind()) {
+                case MCQ -> q.options().stream().filter(ActivityContent.Passage.Option::correct).forEach(o -> {
+                    correct.add(o.text());
+                    terms.add(o.text());
+                });
+                case TFNG -> {
+                    if (q.answer() != null) {
+                        correct.add(q.answer().name());
+                    }
+                }
+                case FILL -> {
+                    List<String> answers = q.answers() == null ? List.of() : q.answers();
+                    if (!answers.isEmpty()) {
+                        correct.add(answers.get(0));
+                        terms.addAll(answers);
+                    }
+                }
+            }
+        }
+        return new Built(question.toString().strip(), String.join("; ", correct), terms, "");
+    }
+
+    /** Hội thoại: lời nhân vật là đề; đáp án là câu trả lời đúng ở các lượt của em. */
+    private static Built dialogue(ActivityContent.Dialogue dialogue) {
+        List<String> lines = new ArrayList<>();
+        List<String> correct = new ArrayList<>();
+        List<String> terms = new ArrayList<>();
+        for (ActivityContent.Dialogue.Turn turn : dialogue.turns()) {
+            if (turn.speaker() == ActivityContent.Dialogue.Speaker.PARTNER) {
+                if (turn.text() != null && !turn.text().isBlank()) {
+                    lines.add(turn.text().trim());
+                }
+            } else if (turn.options() != null) {
+                turn.options().stream().filter(ActivityContent.Dialogue.Option::correct).forEach(o -> {
+                    correct.add(o.text());
+                    terms.add(o.text());
+                });
+            }
+        }
+        return new Built(String.join("\n", lines), String.join("; ", correct), terms, "");
     }
 
     /** Chữ thuần của các khối văn bản (bỏ định dạng markdown, giữ công thức); ảnh, âm thanh, video, đồ thị bị bỏ. */

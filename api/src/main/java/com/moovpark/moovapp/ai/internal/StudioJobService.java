@@ -52,11 +52,11 @@ class StudioJobService {
     static final Set<String> EXAM_TYPES = Set.of("MCQ", "FILL_BLANK", "NUMERIC", "MATCH", "ORDER", "PASSAGE", "WRITING");
 
     /**
-     * Loại bài ai-service sinh được: 13 trong 14 dạng. SPEAKING chưa mở vì chưa có máy chấm phát âm. Từ chối sớm để khỏi tạo job vô ích; dạng nào hợp với loại bài
+     * Loại bài ai-service sinh được: 15 trong 16 dạng. SPEAKING chưa mở vì chưa có máy chấm phát âm. Từ chối sớm để khỏi tạo job vô ích; dạng nào hợp với loại bài
      * học nào xem {@link #allowedFor}.
      */
     static final Set<String> TYPES = Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "FLASHCARD", "CONTENT", "NUMERIC", "PASSAGE", "DIALOGUE", "WRITING", "CODE_GRID", "CODE_TEXT",
-            "APP_BUILDER");
+            "APP_BUILDER", "BLOCK_STAGE", "BLOCK_JR");
 
     /** Dạng bài AI sinh được khi tạo cả khoá: mọi bài học của khoá AI tạo đều là STANDARD. */
     static final Set<String> COURSE_TYPES = TYPES.stream().filter(t -> allowedFor(t, "STANDARD")).collect(java.util.stream.Collectors.toUnmodifiableSet());

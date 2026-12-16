@@ -40,7 +40,7 @@ import java.util.stream.Collectors;
  * lại theo hạn mới. Một transaction giữ {@code pg_try_advisory_xact_lock}.</p>
  *
  * <p>Thông báo trong app luôn có (mỗi quyền học một thông báo); thư gộp theo (học sinh, trung tâm) trong một lượt, liệt kê các khoá; thư chỉ khi tài khoản có email ({@link StudentMailAddresses}: tài khoản cũ chỉ có SĐT thì không). Thông báo
- * không ghi tên giáo viên; thư ghi tên khoá và tên trung tâm, kèm lời nhắc "Moov không xác minh tên trung tâm" như mọi thư có tên trung tâm.</p>
+ * không ghi tên giáo viên; thư ghi tên khoá và tên trung tâm.</p>
  */
 @Component
 class EnrollmentExpiryReminder {

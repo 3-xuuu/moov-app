@@ -4,6 +4,8 @@ import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -21,4 +23,10 @@ public interface AiRequestLog {
 
     /** Mới nhất trước. Hai câu SELECT cố định. */
     PageResponse<AiLogEntry> history(UUID studentId, UUID centerId, Paging paging);
+
+    /** Số lượt gợi ý đã trả (DONE) theo từng bài tập trong {@code activityIds}, cho Parent Pulse AI. */
+    Map<UUID, Integer> hintCounts(UUID studentId, UUID centerId, Collection<UUID> activityIds);
+
+    /** Số câu em đã hỏi Buddy (DONE) trong (since, until], cho Parent Pulse AI. */
+    int buddyCount(UUID studentId, UUID centerId, Instant since, Instant until);
 }

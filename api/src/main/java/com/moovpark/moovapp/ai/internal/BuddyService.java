@@ -210,6 +210,9 @@ class BuddyService {
                 summary.events().forEach(events::add);
                 ObjectNode blockTypes = out.putObject("blockTypes");
                 summary.blockTypes().forEach(blockTypes::put);
+                if (summary.blockTree() != null && summary.blockTree().isObject()) {
+                    out.set("block_tree", summary.blockTree());
+                }
                 var checks = out.putArray("checks");
                 JsonNode rubric = context.content().path("rubric");
                 for (JsonNode type : rubric.path("requiredComponents")) {

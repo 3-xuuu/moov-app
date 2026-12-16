@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.content;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.testsupport.Sb3Fixtures;
 import org.junit.jupiter.api.Test;
 
@@ -31,6 +32,37 @@ class Sb3InspectorTest {
         assertThat(facts.sprites()).containsExactly("Cat", "Dog");
         assertThat(facts.opcodes()).containsEntry("event_whenflagclicked", 1).containsEntry("motion_movesteps", 3);
         assertThat(facts.blocks()).isEqualTo(4);
+    }
+
+    @Test
+    void theBlockTreeKeepsStructureAndScrubsNamesTextNumbersAndVariables() {
+        String blocks = "{\"a\":{\"opcode\":\"event_whenflagclicked\",\"next\":\"b\",\"parent\":null,\"topLevel\":true},"
+                + "\"b\":{\"opcode\":\"looks_sayforsecs\",\"parent\":\"a\",\"next\":\"c\",\"inputs\":{\"MESSAGE\":[1,[10,\"Xin chào Na 0901234567\"]],\"SECS\":[1,[4,\"10\"]]}},"
+                + "\"c\":{\"opcode\":\"motion_movesteps\",\"parent\":\"b\",\"next\":\"e\",\"inputs\":{\"STEPS\":[3,\"d\",[4,\"10\"]]}},"
+                + "\"d\":{\"opcode\":\"operator_add\",\"parent\":\"c\",\"inputs\":{\"NUM1\":[1,[4,\"2\"]],\"NUM2\":[1,[4,\"3\"]]}},"
+                + "\"e\":{\"opcode\":\"control_if\",\"parent\":\"c\",\"inputs\":{\"CONDITION\":[3,\"f\",[12,\"myVar\",\"v1\"]],\"SUBSTACK\":[2,\"g\"]}},"
+                + "\"f\":{\"opcode\":\"data_variable\",\"parent\":\"e\",\"shadow\":true,\"fields\":{\"VARIABLE\":[\"myVar\",\"v1\"]}},"
+                + "\"g\":{\"opcode\":\"looks_say\",\"parent\":\"e\",\"inputs\":{\"MESSAGE\":[1,[10,\"Bí mật\"]]}}}";
+        String json = Sb3Fixtures.projectJson(List.of("Na"), Map.of(), "[]", "{}")
+                .replace("\"isStage\":false,\"name\":\"Na\",\"blocks\":{}", "\"isStage\":false,\"name\":\"Na\",\"blocks\":" + blocks);
+        Sb3Inspector.Facts facts = inspect(Sb3Fixtures.zip(json, Map.of(Sb3Fixtures.SVG, SVG)));
+        JsonNode tree = facts.blockTree();
+        assertThat(tree.path("format").asText()).isEqualTo("moov-block-tree-v1");
+        assertThat(tree.path("truncated").asBoolean()).isFalse();
+        assertThat(tree.at("/targets/0/id").asText()).isEqualTo("stage");
+        assertThat(tree.at("/targets/1/id").asText()).isEqualTo("sprite_1");
+        JsonNode script = tree.at("/targets/1/scripts/0");
+        assertThat(script.path("opcode").asText()).isEqualTo("event_whenflagclicked");
+        assertThat(script.at("/next/opcode").asText()).isEqualTo("looks_sayforsecs");
+        assertThat(script.at("/next/inputs/MESSAGE/kind").asText()).isEqualTo("text");
+        assertThat(script.at("/next/inputs/SECS/kind").asText()).isEqualTo("number");
+        assertThat(script.at("/next/next/inputs/STEPS/opcode").asText()).isEqualTo("operator_add");
+        assertThat(script.at("/next/next/next/inputs/CONDITION/kind").asText()).isEqualTo("variable");
+        assertThat(script.at("/next/next/next/inputs/SUBSTACK/blocks/0/opcode").asText()).isEqualTo("looks_say");
+        String all = tree.toString();
+        assertThat(all).doesNotContain("Na").doesNotContain("0901234567").doesNotContain("Xin chào").doesNotContain("Bí mật").doesNotContain("myVar")
+                .doesNotContain("\"10\"").doesNotContain("\"2\"");
+        assertThat(new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(facts).at("/block_tree/format").asText()).isEqualTo("moov-block-tree-v1");
     }
 
     @Test

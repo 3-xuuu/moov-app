@@ -73,9 +73,39 @@ class AiaInspectorTest {
         assertThat(summary.events()).containsExactly("Button.Click");
         assertThat(summary.blocks()).isEqualTo(4);
         assertThat(summary.blockTypes()).containsEntry("component_event", 1).containsEntry("text", 1).containsEntry("controls_if", 1);
+        com.fasterxml.jackson.databind.JsonNode tree = summary.blockTree();
+        assertThat(tree.path("format").asText()).isEqualTo("moov-block-tree-v1");
+        assertThat(tree.at("/targets/0/id").asText()).isEqualTo("screen_1");
+        assertThat(tree.at("/targets/0/scripts/0/opcode").asText()).isEqualTo("component_event");
+        assertThat(tree.at("/targets/0/scripts/0/mutation/component_type").asText()).isEqualTo("Button");
+        assertThat(tree.at("/targets/0/scripts/0/inputs/DO/blocks/0/opcode").asText()).isEqualTo("component_set_get");
+        assertThat(tree.at("/targets/0/scripts/0/inputs/DO/blocks/0/inputs/VALUE/opcode").asText()).isEqualTo("text");
+        assertThat(tree.at("/targets/0/scripts/1/opcode").asText()).isEqualTo("controls_if");
         String all = summary.toString();
         assertThat(all).doesNotContain("0901234567").doesNotContain("NutCuaNa").doesNotContain("Nhan1").doesNotContain("na@example.com").doesNotContain("BiMat").doesNotContain("anh-cua-na")
                 .doesNotContain("ai_na").doesNotContain("Gọi Na").doesNotContain("com.example");
+    }
+
+    @Test
+    void theSavedProjectBlockTreeKeepsStructureAndScrubsNamesTextAndNumbers() throws Exception {
+        com.fasterxml.jackson.databind.JsonNode blocks = new com.fasterxml.jackson.databind.ObjectMapper().readTree("["
+                + "{\"type\":\"declare\",\"name\":\"mySecret\",\"value\":{\"type\":\"text\",\"value\":\"Xin chào Na 0901234567\"}},"
+                + "{\"type\":\"event\",\"component\":\"NutCuaNa\",\"event\":\"Click\",\"body\":["
+                + "{\"type\":\"if\",\"cond\":{\"type\":\"compare\",\"op\":\"EQ\",\"a\":{\"type\":\"get_var\",\"name\":\"mySecret\"},\"b\":{\"type\":\"num\",\"value\":42}},"
+                + "\"then\":[{\"type\":\"set_prop\",\"component\":\"Nhan1\",\"prop\":\"Text\",\"value\":{\"type\":\"text\",\"value\":\"Bí mật\"}}],\"else\":[]}]}]");
+        com.fasterxml.jackson.databind.JsonNode tree = AiaInspector.blockTree(blocks);
+        assertThat(tree.path("format").asText()).isEqualTo("moov-block-tree-v1");
+        assertThat(tree.at("/targets/0/scripts/0/opcode").asText()).isEqualTo("declare");
+        assertThat(tree.at("/targets/0/scripts/0/inputs/value/kind").asText()).isEqualTo("text");
+        assertThat(tree.at("/targets/0/scripts/1/opcode").asText()).isEqualTo("event");
+        assertThat(tree.at("/targets/0/scripts/1/event").asText()).isEqualTo("Click");
+        assertThat(tree.at("/targets/0/scripts/1/inputs/body/blocks/0/opcode").asText()).isEqualTo("if");
+        assertThat(tree.at("/targets/0/scripts/1/inputs/body/blocks/0/inputs/cond/inputs/a/kind").asText()).isEqualTo("variable");
+        assertThat(tree.at("/targets/0/scripts/1/inputs/body/blocks/0/inputs/cond/inputs/b/kind").asText()).isEqualTo("number");
+        assertThat(tree.at("/targets/0/scripts/1/inputs/body/blocks/0/inputs/then/blocks/0/prop").asText()).isEqualTo("Text");
+        String all = tree.toString();
+        assertThat(all).doesNotContain("mySecret").doesNotContain("0901234567").doesNotContain("Xin chào").doesNotContain("Bí mật").doesNotContain("NutCuaNa")
+                .doesNotContain("Nhan1").doesNotContain("42");
     }
 
     @Test

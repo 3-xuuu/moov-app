@@ -23,6 +23,15 @@ class FakeAiGateway implements AiGateway {
         return true;
     }
 
+    /** Dev, test: tóm tắt giả cố định để kiểm thư Parent Pulse có phần AI. */
+    @Override
+    public com.moovpark.moovapp.ai.ParentPulseAi.Result parentPulse(UUID requestId, com.moovpark.moovapp.ai.ParentPulseAi.Request input) {
+        String lang = input.language() == null ? "vi" : input.language();
+        return "en".equals(lang)
+                ? new com.moovpark.moovapp.ai.ParentPulseAi.Result("Your child is making steady progress.", List.of("Finished the stage"), List.of("Review the hardest part together"))
+                : new com.moovpark.moovapp.ai.ParentPulseAi.Result("Con đang tiến bộ đều.", List.of("Hoàn thành chặng"), List.of("Cùng con xem lại phần khó nhất"));
+    }
+
     @Override
     public PronunciationResult pronounce(UUID requestId, String text, String language, byte[] audio, String contentType) {
         int sum = 0;

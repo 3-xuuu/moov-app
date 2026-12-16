@@ -3115,6 +3115,14 @@
         "linkHours": "Link trả tiền dùng được (giờ)",
         "linkHoursHint": "Link con gửi cho bố mẹ hết hạn sau chừng này."
       },
+      "parentPulseAi": {
+        "title": "Parent Pulse: tóm tắt bằng AI (pilot)",
+        "hint": "Chỉ bật cho trung tâm test. Tắt là email Parent Pulse giữ mẫu cũ, không gọi AI.",
+        "switch": "Bật tóm tắt AI",
+        "switchHint": "Mặc định tắt. Cần cả AI bật và trung tâm nằm trong danh sách bên cạnh.",
+        "centers": "UUID trung tâm test",
+        "centersHint": "Cách nhau bằng dấu phẩy; để trống là không trung tâm nào dùng AI."
+      },
       "aiSwitches": {
         "title": "Công tắc AI",
         "hint": "Công tắc tổng phải bật thì từng tính năng mới chạy. Bật đúng tính năng bên AI đã làm xong endpoint; tính năng tắt thì nút của nó ẩn với học sinh.",
@@ -4010,7 +4018,7 @@
           "subjectLabel": "Tiêu đề",
           "subject": "Mã học của bạn trên Moov App",
           "greeting": "Xin chào,",
-          "intro": "<b>{center}</b> gửi bạn mã để bắt đầu khoá học. Hãy mở link bên dưới, hoặc nhập mã trong app:",
+          "intro": "<b>{center}</b> gửi bạn mã để bắt đầu khoá học <b>{course}</b>. Hãy mở link bên dưới, hoặc nhập mã trong app:",
           "button": "Bắt đầu học",
           "footer": "Mã chỉ dùng được một lần. Không chia sẻ mã này. Nếu bạn không mong đợi email này, hãy bỏ qua.",
           "languageNote": "Thư viết bằng ngôn ngữ của trung tâm. Tiêu đề không có tên trung tâm để kẻ gian khó giả mạo; link mở màn kích hoạt với mã điền sẵn."
