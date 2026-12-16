@@ -109,7 +109,7 @@ class StudioCourseController {
         MultipartFile part = UploadedFile.require(http, "request");
         MultipartFile file = UploadedFile.require(http, "file");
         if (file.getSize() > StudioSources.MAX_FILE_BYTES) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "File phải có dung lượng từ 1 byte tới 20MB.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "File phải có dung lượng từ 1 byte tới 30MB.");
         }
         OutlineRequest request;
         try {
@@ -141,7 +141,7 @@ class StudioCourseController {
         MultipartFile part = UploadedFile.require(http, "request");
         MultipartFile file = UploadedFile.require(http, "file");
         if (file.getSize() > StudioSources.MAX_FILE_BYTES) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "File phải có dung lượng từ 1 byte tới 20MB.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "File phải có dung lượng từ 1 byte tới 30MB.");
         }
         ExamRequest request;
         try {

@@ -31,8 +31,8 @@ import java.util.regex.Pattern;
 @Component
 class StudioSources {
 
-    /** Dung lượng file giáo án tối đa; khớp trần multipart của api và của ai-service (20MB). */
-    static final long MAX_FILE_BYTES = 20L * 1024 * 1024;
+    /** Dung lượng file giáo án tối đa; khớp trần multipart của api và của ai-service (30MB). */
+    static final long MAX_FILE_BYTES = 30L * 1024 * 1024;
     static final int MAX_FETCH_BYTES = 2 * 1024 * 1024;
     static final int MAX_REDIRECTS = 3;
 

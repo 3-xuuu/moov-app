@@ -136,7 +136,7 @@
     "FILE_EXTRACT_FAILED": "Không đọc được file lúc này. Hãy thử lại sau ít phút.",
     "JOB_NOT_FOUND": "Không tìm thấy công việc AI này.",
     "INVALID_REQUEST": "Cần chủ đề, hướng dẫn hoặc nguồn (chữ, link, file), và chọn ít nhất một bài.",
-    "FILE_INVALID": "Không đọc được file (hỏng, có mật khẩu hoặc quá 20MB).",
+    "FILE_INVALID": "Không đọc được file (hỏng, có mật khẩu hoặc quá 30MB).",
     "FILE_TYPE_UNSUPPORTED": "Chưa đọc được loại file này. Dùng PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML. Ảnh, Word và PowerPoint cũ thì lưu lại thành PDF hay DOCX.",
     "OUTLINE_TOO_LARGE": "Dàn bài quá lớn. Một lần tạo khoá tối đa 60 bài học và số bài tập theo giới hạn hiện hành. Hãy giảm bớt rồi thử lại.",
     "OUTLINE_INVALID": "Dàn bài chưa hợp lệ: mỗi chương cần ít nhất một bài học, mọi tên và chủ đề không được để trống, và cần ít nhất một bài tập.",
@@ -5255,8 +5255,8 @@
         "urlHint": "Chỉ nhận link https công khai.",
         "text": "Hoặc dán nội dung bài đọc",
         "file": "Tải file lên",
-        "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV hoặc HTML, tối đa 20MB, có chữ (ảnh và bản scan thành ảnh không đọc được).",
-        "fileInvalid": "Chọn file PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML không quá 20MB."
+        "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV hoặc HTML, tối đa 30MB, có chữ (ảnh và bản scan thành ảnh không đọc được).",
+        "fileInvalid": "Chọn file PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML không quá 30MB."
       },
       "request": {
         "title": "2. Yêu cầu",
@@ -6172,7 +6172,7 @@
         "text": "Chữ dán",
         "url": "Link (https)",
         "file": "File tài liệu",
-        "fileInvalid": "File phải là PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML và không quá 20MB.",
+        "fileInvalid": "File phải là PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML và không quá 30MB.",
         "language": "Ngôn ngữ câu hỏi",
         "languageAuto": "Theo nội dung nguồn"
       },

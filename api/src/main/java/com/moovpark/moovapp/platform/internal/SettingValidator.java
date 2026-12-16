@@ -18,7 +18,7 @@ final class SettingValidator {
     private static final Set<String> CREDIT_SOURCES = Set.of("OWN", "LIBRARY");
     private static final Set<String> CREDIT_MONTHS = Set.of("1", "3", "6", "9", "12");
     private static final long MAX_QUOTA_BYTES = 1L << 40; // 1 TiB
-    private static final long MAX_UPLOAD_BYTES = 20L * 1024 * 1024; // = spring.servlet.multipart.max-file-size
+    private static final long MAX_UPLOAD_BYTES = 30L * 1024 * 1024; // = spring.servlet.multipart.max-file-size
     private static final long MAX_IMAGE_PIXELS = 40_000_000L;
 
     private SettingValidator() {
