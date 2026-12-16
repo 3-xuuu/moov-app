@@ -17,6 +17,7 @@ import { ArrowLeftIcon, MapIcon } from './hub/icons';
 import { CARD, FOCUS } from './hub/styles';
 import { LessonComplete, type SessionStats } from './lesson/LessonComplete';
 import { StageBar } from './lesson/StageBar';
+import { TheoryPanel, theoryOf } from './lesson/TheoryPanel';
 import { flattenLessons, type CourseState } from './map/model';
 import { reviewPath, startIndex } from './review/model';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
@@ -180,12 +181,20 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
   // Khung theo màu thế giới (`--map-*`, như bản đồ): chỉ bài dẫn chuyện, để bài cũ giữ nguyên. Vùng nội dung vẫn là thẻ trắng.
   const theme = staged && world ? WORLD_MAP_THEME[world.slug] : null;
   const project = !!current && PROJECT_TYPES.has(current.type ?? '');
+  const theory = useMemo(() => theoryOf(activities), [activities]);
+  const [theoryOpen, setTheoryOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const [headerH, setHeaderH] = useState(72);
+  useEffect(() => {
+    if (headerRef.current) setHeaderH(headerRef.current.getBoundingClientRect().height);
+  }, [theoryOpen, project]);
+  const showTheory = project && theoryOpen && theory.length > 0;
   return (
     <div
       className={`flex ${project ? 'h-dvh overflow-hidden' : 'min-h-dvh'} flex-col ${theme ? 'bg-[var(--map-bg)]' : ''}`}
-      style={theme ? ({ '--map-bg': theme.bg, '--map-main': theme.main, '--map-edge': theme.edge, '--map-soft': theme.soft } as CSSProperties) : undefined}
+      style={{ ...(theme ? { '--map-bg': theme.bg, '--map-main': theme.main, '--map-edge': theme.edge, '--map-soft': theme.soft } : {}), '--lesson-header': `${headerH}px` } as CSSProperties}
     >
-      <header className={`sticky top-0 z-20 shrink-0 border-b-2 bg-white pt-[env(safe-area-inset-top)] ${theme ? 'border-[var(--map-main)]' : 'border-site-lift'}`}>
+      <header ref={headerRef} className={`sticky top-0 z-20 shrink-0 border-b-2 bg-white pt-[env(safe-area-inset-top)] ${theme ? 'border-[var(--map-main)]' : 'border-site-lift'}`}>
         <div className="mx-auto flex w-full max-w-[1440px] items-center gap-3 px-3 py-2.5 sm:px-7 lg:gap-6 lg:py-3">
           <Link
             href={`/courses/${courseId}`}
@@ -249,6 +258,16 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
               <span className="sr-only">{t('gemsLabel')}</span>
             </span>
           ) : null}
+          {project && theory.length > 0 ? (
+            <button
+              type="button"
+              aria-pressed={theoryOpen}
+              onClick={() => setTheoryOpen((open) => !open)}
+              className={`inline-flex h-12 shrink-0 items-center gap-1.5 rounded-2xl border-2 px-3 font-display text-sm font-bold shadow-[0_3px_0_var(--site-lift)] ${theoryOpen ? 'border-site-orange-edge bg-site-paper-2 text-site-orange-edge' : 'border-site-lift bg-white text-site-ink'} ${FOCUS}`}
+            >
+              {theoryOpen ? t('theoryHide') : t('theoryShow')}
+            </button>
+          ) : null}
           <span className="flex shrink-0 items-center gap-1 font-display text-base font-bold text-site-orange-edge" title={t('sessionXp')}>
             {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh trong public/site */}
             <img src="/site/icon-energy.webp" alt="" width={36} height={36} className="size-9" />
@@ -261,7 +280,7 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
       <main
         className={
           project
-            ? 'mx-auto flex min-h-0 w-full flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 pt-2 pb-[var(--action-bar,0px)] sm:px-4'
+            ? `mx-auto flex min-h-0 w-full flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 pt-2 pb-[var(--action-bar,0px)] sm:px-4 ${showTheory ? 'xl:pr-[436px]' : ''}`
             : `mx-auto w-full flex-1 px-4 pt-5 pb-[calc(var(--action-bar,0px)+2rem)] lg:pt-8 ${hintColumn ? 'max-w-[920px] lg:max-w-[1180px]' : 'max-w-[920px]'}`
         }
       >
@@ -327,6 +346,7 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
           </div>
         ) : null}
       </main>
+      {showTheory ? <TheoryPanel items={theory} onClose={() => setTheoryOpen(false)} /> : null}
     </div>
   );
 }

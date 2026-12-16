@@ -239,15 +239,24 @@ public class ActivityScorer {
      * từ chối loại này, chỉ {@code learning.ProjectAttempts} (gọi từ {@code workshop}) chấm. Điểm là tỉ lệ điều kiện rubric đạt (mỗi sprite, mỗi khối, mỗi sự kiện bắt buộc và "đủ số khối"
      * nếu {@code minBlocks > 0}; không có điều kiện thì 1). Phản hồi liệt kê từng điều kiện (rubric công khai với em) và số khối.
      */
+    /**
+     * Khoá so tên nhân vật: không phân biệt hoa thường, dấu tiếng Việt, dấu gạch và khoảng trắng. Sân Khấu Khối đặt tên tiếng Việt cho nhân vật thư viện ("Robot" thành "Rô-bốt"),
+     * nên em làm đúng đề mà tên không khớp từng chữ thì không được tính.
+     */
+    static String spriteKey(String name) {
+        String plain = Normalizer.normalize(name.strip().toLowerCase(Locale.ROOT).replace('đ', 'd'), Normalizer.Form.NFD);
+        return plain.replaceAll("[^\\p{L}\\p{N}]|\\p{M}", "");
+    }
+
     private Result scoreStage(ActivityContent.Stage stage, Sb3Inspector.Facts facts) {
         ActivityContent.Stage.Rubric rubric = stage.rubric();
         ObjectNode feedback = feedback(stage.explanation());
         ArrayNode list = feedback.putArray("checks");
         int total = 0;
         int ok = 0;
-        java.util.Set<String> sprites = facts.sprites().stream().map(n -> n.strip().toLowerCase(java.util.Locale.ROOT)).collect(Collectors.toSet());
+        java.util.Set<String> sprites = facts.sprites().stream().map(ActivityScorer::spriteKey).collect(Collectors.toSet());
         for (String sprite : rubric.requiredSprites()) {
-            boolean passed = sprites.contains(sprite.strip().toLowerCase(java.util.Locale.ROOT));
+            boolean passed = sprites.contains(spriteKey(sprite));
             ok += check(list, "SPRITE", sprite, passed);
             total++;
         }

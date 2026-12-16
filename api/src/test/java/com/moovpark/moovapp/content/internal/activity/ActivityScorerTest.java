@@ -301,4 +301,12 @@ class ActivityScorerTest {
         assertInvalid(speaking, "[]");
         assertThat(scorer.unanswered(ActivityType.SPEAKING).fraction()).isZero();
     }
+
+    @Test
+    void spriteKeyBoQuaDauVaGachNoi() {
+        assertThat(ActivityScorer.spriteKey("Rô-bốt")).isEqualTo(ActivityScorer.spriteKey("Robot"));
+        assertThat(ActivityScorer.spriteKey(" Mèo ")).isEqualTo(ActivityScorer.spriteKey("mèo"));
+        assertThat(ActivityScorer.spriteKey("Đạn")).isEqualTo("dan");
+        assertThat(ActivityScorer.spriteKey("Cá mập")).isNotEqualTo(ActivityScorer.spriteKey("Cá heo"));
+    }
 }
