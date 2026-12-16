@@ -44,12 +44,12 @@ for (const c of manifest.characters) {
   if (ids.has(c.id)) problems.push('trùng id ' + c.id); ids.add(c.id);
   const r = load('sprite', 'characters', c);
   for (const s of c.sounds) if (!SOUND_NAMES.includes(s)) problems.push(`${c.id}: không có âm thanh ${s}`);
-  if (r) assets.sprites.push({ md5: `${c.id}.svg`, width: r.width, height: r.height, ext: 'svg', name: c.vi, order: 'characters,01', tags: ['characters'], sounds: [`${manifest.defaultSound}.wav`, ...c.sounds.map((s) => `${s}.wav`)] });
+  if (r) assets.sprites.push({ md5: `${c.id}.svg`, width: r.width, height: r.height, ext: 'svg', name: c.en, order: 'characters,01', tags: ['characters'], sounds: [`${manifest.defaultSound}.wav`, ...c.sounds.map((s) => `${s}.wav`)] });
 }
 for (const b of manifest.backgrounds) {
   if (ids.has(b.id)) problems.push('trùng id ' + b.id); ids.add(b.id);
   const r = load('bg', 'backgrounds', b);
-  if (r) assets.backgrounds.push({ md5: `${b.id}.svg`, width: r.width, height: r.height, ext: 'svg', name: b.vi });
+  if (r) assets.backgrounds.push({ md5: `${b.id}.svg`, width: r.width, height: r.height, ext: 'svg', name: b.en });
 }
 if (!manifest.characters.some((c) => c.id === manifest.defaultCharacter)) problems.push('defaultCharacter không có trong characters');
 // patches/0002 ghi cứng tên 'moov-pop.wav' (ScratchAudio, BlockSpecs, UI.mascotData, Page.addSprite): defaultSound phải khớp với nó.

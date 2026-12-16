@@ -36,7 +36,7 @@ Kết quả: `dist/jr/` (sẵn sàng chép vào `web/public/jr/`) và `dist/jr-<
 | `0005-moov-exit-present-loading` | Nút nhà lưu rồi báo `jr-exit` cho trang cha (không điều hướng); chế độ chỉ chơi vào thẳng toàn màn hình; màn nạp có chữ "Sân khấu Bé". |
 | `0006-moov-no-eval-no-inline` | CSP của `/jr/` (web) không có `unsafe-eval` hay `unsafe-inline`: bỏ script inline `window.scratchJrPage` của `editor.html` (shim đặt thay) và thay `eval` của `lib.js` `preprocess` (biểu thức `${...}` trong CSS) bằng bộ tính chỉ nhận năm dạng có trong `css/*.css` (`css_vh(n)`, `css_vw(n)`, `n * scaleMultiplier`, `[-]scaleMultiplier`, `Math.max(n, Math.ceil(n * scaleMultiplier))`); dạng khác ném lỗi. |
 
-Tiếng Việt: `settings.json` chỉ khai `vi` nên không còn màn chọn ngôn ngữ; chuỗi giao diện còn lại nằm ở `art/i18n/vi.base.json` (ghi chú của khối, tên mặc định, "Đang lưu...") cộng tên nhân vật và nền sinh từ `art/manifest.json`; `build-art.mjs` ghi `localizations/vi.json`. `verify-dist.mjs` báo lỗi nếu thiếu khoá tên.
+Tiếng Việt: `settings.json` chỉ khai `vi` nên không còn màn chọn ngôn ngữ; chuỗi giao diện còn lại nằm ở `art/i18n/vi.base.json` (ghi chú của khối, tên mặc định, "Đang lưu...") cộng tên nhân vật và nền (tiếng Anh, dùng chung) sinh từ `art/manifest.json`; `build-art.mjs` ghi `localizations/vi.json`. `verify-dist.mjs` báo lỗi nếu thiếu khoá tên.
 
 ## Bộ hình (J0)
 
