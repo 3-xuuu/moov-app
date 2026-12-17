@@ -257,6 +257,7 @@ function Insights({ strengths, needsWork }: { strengths: { lessonId?: string; le
 
 function Courses({ courses }: { courses: ParentCourse[] }) {
   const t = useTranslations('student.parent.overview');
+  const tOverview = useTranslations('student.courseOverview');
   return (
     <section aria-labelledby="courses-title" className={`p-5 ${CARD}`}>
       <h2 id="courses-title" className="font-display text-lg font-bold text-site-ink">
@@ -278,6 +279,11 @@ function Courses({ courses }: { courses: ParentCourse[] }) {
                     <ProgressBar done={course.lessonsDone ?? 0} total={Math.max(1, course.lessonsTotal ?? 0)} label={course.title ?? ''} trackClass="h-2.5 bg-site-lift" fillClass="bg-site-green" />
                     <span className="num shrink-0 text-[13px] font-bold text-site-text-2">{t('lessonsCount', { done: course.lessonsDone ?? 0, total: course.lessonsTotal ?? 0 })}</span>
                   </div>
+                  {course.courseId && !course.expired ? (
+                    <Link href={`/courses/${course.courseId}/overview?from=parent`} className={`inline-flex min-h-11 items-center rounded-lg text-sm font-bold text-site-navy underline ${FOCUS}`}>
+                      {tOverview('parentLink')}
+                    </Link>
+                  ) : null}
                 </div>
                 <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold ${course.expired ? 'bg-pill-negative-bg text-pill-negative-ink' : urgent ? 'bg-site-orange-soft text-site-orange-ink' : 'bg-site-paper text-site-text-2'}`}>
                   {course.expired ? t('expired') : t('daysLeft', { count: course.daysLeft ?? 0 })}

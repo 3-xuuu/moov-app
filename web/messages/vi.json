@@ -1431,6 +1431,46 @@
         "WAVE": "Robot vẫy tay chào và nói"
       }
     },
+    "courseOverview": {
+      "eyebrow": "Giới thiệu khóa học",
+      "backHome": "Về trang học",
+      "backMap": "Về bản đồ",
+      "backParent": "Về góc phụ huynh",
+      "parentLink": "Xem nội dung khóa học",
+      "loading": "Đang tải giới thiệu khóa học…",
+      "topics": "Con sẽ học gì?",
+      "method": "Con sẽ học như thế nào?",
+      "methodLead": "Các bài được xếp theo chặng trên bản đồ. Con mở từng bài để xem và hoàn thành các hoạt động trong bài.",
+      "noTopics": "Khóa học chưa có nội dung được công bố.",
+      "modules": "{n} chặng",
+      "lessons": "{n} bài",
+      "weeks": "{n} tuần",
+      "ages": "{min}–{max} tuổi",
+      "ageFrom": "Từ {n} tuổi",
+      "ageTo": "Đến {n} tuổi",
+      "module": "Chặng {n}",
+      "lesson": "Bài {n}",
+      "openMap": "Vào bản đồ học",
+      "startLesson": "Bắt đầu làm bài",
+      "formats": {
+        "explore": {
+          "title": "Khám phá kiến thức",
+          "description": "Đọc, quan sát ví dụ hoặc theo dõi phần hướng dẫn trong bài."
+        },
+        "practice": {
+          "title": "Luyện tập",
+          "description": "Ôn lại kiến thức qua các hoạt động và câu hỏi trong bài."
+        },
+        "build": {
+          "title": "Thực hành và sáng tạo",
+          "description": "Áp dụng kiến thức vào bài lập trình hoặc dự án."
+        },
+        "exam": {
+          "title": "Kiểm tra kiến thức",
+          "description": "Làm bài kiểm tra trong khóa để xem mình đã nắm được nội dung nào."
+        }
+      }
+    },
     "intro": {
       "label": "Truyện mở đầu của khoá học",
       "skip": "Bỏ qua",

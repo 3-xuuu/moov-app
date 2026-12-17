@@ -520,6 +520,7 @@ class LearningIT {
 
         mvc.perform(getS("/api/student/courses", stranger, "a")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(getS("/api/student/courses/" + courseA, stranger, "a")).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("COURSE_NOT_FOUND"));
+        mvc.perform(getS("/api/student/courses/" + courseA + "/overview", stranger, "a")).andExpect(status().isNotFound());
         mvc.perform(getS("/api/student/courses/" + courseA + "/lessons/" + lessonA, stranger, "a")).andExpect(status().isNotFound());
         submit(stranger, "a", courseA, activity.get("MCQ").toString(), UUID.randomUUID(), "{\"optionIds\":[\"a\"]}").andExpect(status().isNotFound());
         assertThat(count("activity_attempts")).isZero();
@@ -605,6 +606,8 @@ class LearningIT {
         StudentFixtures.Browser laptop = students.login(EMAIL, null);
 
         mvc.perform(getS("/api/student/courses", anna, "a")).andExpect(status().isOk());
+        mvc.perform(getS("/api/student/courses/" + courseA + "/overview", laptop, "a"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.modules[0].lessons[0].id").value(lessonA.toString()));
         mvc.perform(getS("/api/student/courses", laptop, "a")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OTHER_DEVICE_ACTIVE"));
         submit(laptop, "a", courseA, activity.get("MCQ").toString(), UUID.randomUUID(), "{\"optionIds\":[\"a\"]}").andExpect(status().isConflict());
         assertThat(count("activity_attempts")).isZero();

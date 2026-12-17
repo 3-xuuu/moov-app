@@ -48,6 +48,7 @@ test('xếp hạng tuần và hồ sơ: đặt biệt danh, lên bục, huy hi�
   await student.getByLabel(/Tôi đồng ý/).check();
   await student.getByRole('button', { name: 'Kích hoạt', exact: true }).click();
   await student.getByRole('link', { name: 'Vào thế giới' }).click();
+  await student.getByRole('button', { name: 'Vào bản đồ học' }).click();
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   await student.getByRole('radio', { name: 'Blue' }).check();
   await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();

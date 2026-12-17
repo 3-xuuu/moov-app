@@ -13,6 +13,7 @@ import { ArrowLeftIcon, HomeIcon, PlayIcon, Slashes } from '../hub/icons';
 import { CARD, FOCUS } from '../hub/styles';
 import { CourseLanguageSwitch, CourseLanguageToggle } from '../CourseLanguage';
 import { CourseIntro } from '../intro/CourseIntro';
+import { CourseWelcome } from '../intro/CourseOverview';
 import { introOf, introSeenKey, readIntroSeen, worldFrames, writeIntroSeen } from '../intro/frames';
 import { StudentError } from '../StudentError';
 import { useStudentMe } from '../useStudentMe';
@@ -62,7 +63,13 @@ export function CourseMap({ courseId }: { courseId: string }) {
     );
   }
   if (!course.data) return null;
-  return <MapView courseId={courseId} course={course.data} />;
+  const studentId = me.data.student?.id;
+  const map = <MapView courseId={courseId} course={course.data} />;
+  return studentId ? (
+    <CourseWelcome key={`${studentId}:${courseId}`} courseId={courseId} course={course.data} studentId={studentId} destination="map">
+      {map}
+    </CourseWelcome>
+  ) : map;
 }
 
 function MapView({ courseId, course }: { courseId: string; course: CourseState }) {
@@ -116,7 +123,7 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
       style={{ '--map-bg': theme.bg, '--map-main': theme.main, '--map-edge': theme.edge, '--map-soft': theme.soft } as CSSProperties}
     >
       {introOpen ? <CourseIntro frames={introFrames} onClose={closeIntro} /> : null}
-      <MapTopBar course={course} world={world} moduleLabel={t('module', { n: shownModule + 1, title: shownTitle })} />
+      <MapTopBar courseId={courseId} course={course} world={world} moduleLabel={t('module', { n: shownModule + 1, title: shownTitle })} />
       {custom.pending ? (
         <p className="px-4 pt-28 text-center text-site-muted">…</p>
       ) : trail ? (
@@ -186,9 +193,15 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
  * Thanh trên của bản đồ. Máy tính (V1-03): nút "Thế giới" về trang chủ, bảng tên thế giới ở giữa, chuỗi ngày và XP bên
  * phải. Điện thoại (V3-08): thẻ trắng có nút quay lại, tên khoá và tiến độ.
  */
-function MapTopBar({ course, world, moduleLabel }: { course: CourseState; world: WorldInfo; moduleLabel: string }) {
+function MapTopBar({ courseId, course, world, moduleLabel }: { courseId: string; course: CourseState; world: WorldInfo; moduleLabel: string }) {
   const t = useTranslations('student.map');
   const tw = useTranslations('student.worlds');
+  const tOverview = useTranslations('student.courseOverview');
+  const overviewLink = (
+    <Link href={`/courses/${courseId}/overview`} aria-label={tOverview('eyebrow')} title={tOverview('eyebrow')} className={`grid size-12 shrink-0 place-items-center rounded-xl bg-site-paper-2 text-site-ink ${FOCUS}`}>
+      <BookIcon size={21} />
+    </Link>
+  );
   const done = course.lessonsDone ?? 0;
   const total = course.lessonsTotal ?? 0;
   // Khoá nhiều ngôn ngữ (V84): ô đổi "Học bằng" ngay trên bản đồ, chỉ hiện khi khoá có từ hai ngôn ngữ.
@@ -213,6 +226,7 @@ function MapTopBar({ course, world, moduleLabel }: { course: CourseState; world:
           </div>
         </div>
         <div className="flex items-center gap-2 rounded-2xl bg-white/85 p-1.5">
+          {overviewLink}
           {multi ? (
             <div className="w-[320px]">
               <CourseLanguageSwitch courseId={course.courseId ?? ''} languages={course.languages ?? []} language={course.language ?? ''} compact />
@@ -234,6 +248,7 @@ function MapTopBar({ course, world, moduleLabel }: { course: CourseState; world:
           </p>
         </div>
         {multi ? <CourseLanguageToggle courseId={course.courseId ?? ''} languages={course.languages ?? []} language={course.language ?? ''} /> : null}
+        {overviewLink}
         <span className="num font-display text-[15px] font-bold text-site-ink">
           {done}/{total}
         </span>

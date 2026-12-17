@@ -58,6 +58,7 @@ test('nhiệm vụ và rương: làm đúng 5 câu, nhận thưởng nhiệm v�
 
   // Học bài: 5 câu đúng.
   await student.goto(`${home}/map`);
+  await student.getByRole('button', { name: 'Vào bản đồ học' }).click();
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   for (let i = 1; i <= 5; i++) {
     await student.getByRole('radio', { name: 'Blue' }).check();

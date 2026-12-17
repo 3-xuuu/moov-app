@@ -15,6 +15,8 @@ import type { components } from '@/shared/api/schema';
 import { WORLD_MAP_THEME, worldOfCourse } from '@/shared/worlds';
 import { ArrowLeftIcon, MapIcon } from './hub/icons';
 import { CARD, FOCUS } from './hub/styles';
+import { CourseWelcome, courseOverviewKey } from './intro/CourseOverview';
+import { readIntroSeen } from './intro/frames';
 import { LessonComplete, type SessionStats } from './lesson/LessonComplete';
 import { StageBar } from './lesson/StageBar';
 import { TheoryPanel, theoryOf } from './lesson/TheoryPanel';
@@ -46,6 +48,7 @@ export function LessonScreen({ courseId, lessonId }: { courseId: string; lessonI
   const studentId = useOfflineStudentId();
   // Bản đọc từ máy (mất mạng) hết hạn ngay: có mạng lại thì tải bản mới.
   const fromHeld = useRef(false);
+  const [openedOffline, setOpenedOffline] = useState(false);
   const signedIn = me.data != null || (me.isError && studentId !== undefined);
   const lesson = useQuery({
     networkMode: 'always',
@@ -62,6 +65,7 @@ export function LessonScreen({ courseId, lessonId }: { courseId: string; lessonI
           const held = await getLesson(studentId, courseId, lessonId);
           if (held) {
             fromHeld.current = true;
+            setOpenedOffline(true);
             return held as LessonView;
           }
         }
@@ -71,6 +75,13 @@ export function LessonScreen({ courseId, lessonId }: { courseId: string; lessonI
     enabled: signedIn,
     staleTime: () => (fromHeld.current ? 0 : 30 * 60_000),
     refetchOnWindowFocus: false,
+  });
+  const overviewStudentId = me.data?.student?.id;
+  const needsOverview = !openedOffline && !!overviewStudentId && !readIntroSeen(courseOverviewKey(overviewStudentId, courseId));
+  const course = useQuery({
+    queryKey: ['student', 'course', courseId],
+    queryFn: () => api.get<CourseState>(`/api/student/courses/${courseId}`),
+    enabled: needsOverview && lesson.isSuccess,
   });
 
   if (me.isPending || (signedIn && lesson.isPending)) return <p className="px-4 pt-[max(env(safe-area-inset-top),1.5rem)] text-site-muted">…</p>;
@@ -91,7 +102,12 @@ export function LessonScreen({ courseId, lessonId }: { courseId: string; lessonI
     );
   }
   if (!lesson.data) return null;
-  return <LessonPlayer courseId={courseId} lessonId={lessonId} lesson={lesson.data} startId={startId} />;
+  if (needsOverview && course.isPending && course.fetchStatus === 'fetching') return <p className="p-4 text-site-muted">…</p>;
+  return (
+    <CourseWelcome key={courseId} courseId={courseId} course={openedOffline ? undefined : course.data} studentId={overviewStudentId} destination="lesson">
+      <LessonPlayer courseId={courseId} lessonId={lessonId} lesson={lesson.data} startId={startId} />
+    </CourseWelcome>
+  );
 }
 
 /**

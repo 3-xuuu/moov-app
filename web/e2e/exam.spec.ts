@@ -86,6 +86,7 @@ test('hội thoại và phòng thi: chọn từng lượt, thi có giờ, lưu n
   await student.getByLabel(/Tôi đồng ý/).check();
   await student.getByRole('button', { name: 'Kích hoạt', exact: true }).click();
   await student.getByRole('link', { name: 'Vào thế giới' }).click();
+  await student.getByRole('button', { name: 'Vào bản đồ học' }).click();
 
   // ── Hội thoại: lời nhân vật hiện tới lượt em, chọn xong mới hiện tiếp ──
   const lessonResponse = student.waitForResponse((res) => /\/lessons\/[0-9a-f-]+$/.test(res.url()) && res.request().method() === 'GET');

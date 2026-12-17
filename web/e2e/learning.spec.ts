@@ -114,9 +114,14 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
   await student.getByRole('button', { name: 'Kích hoạt', exact: true }).click();
   await expect(student.getByRole('heading', { name: 'Mở khoá thành công!' })).toBeVisible();
 
-  // ── Sườn khoá: "Vào thế giới" mở thẳng bản đồ khoá vừa kích hoạt ──
+  // ── Giới thiệu khoá vừa kích hoạt trước khi mở bản đồ ──
   await student.getByRole('link', { name: 'Vào thế giới' }).click();
   await expect(student.getByRole('heading', { name: 'Cambridge Starters', level: 1 })).toBeVisible();
+  await expect(student.getByRole('heading', { name: 'Con sẽ học gì?' })).toBeVisible();
+  await expect(student.getByRole('heading', { name: 'Con sẽ học như thế nào?' })).toBeVisible();
+  await expect(student.getByRole('link', { name: 'Bắt đầu học' })).toHaveCount(0);
+  expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await student.getByRole('button', { name: 'Vào bản đồ học' }).click();
   const csp = (await student.request.get(student.url())).headers()['content-security-policy'];
   expect(csp).toContain("frame-ancestors 'none'");
   expect(csp).not.toContain("script-src 'self' 'unsafe-inline'");

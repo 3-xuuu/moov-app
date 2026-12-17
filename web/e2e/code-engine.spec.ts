@@ -142,6 +142,7 @@ test('tạo khoá và lô mã, tải Excel và PDF thẻ in, huỷ một mã; h�
 
   // Trang chủ có khoá vừa kích hoạt. Khoá tối thiểu của Code Engine chưa xuất bản bài nên là thẻ "Sắp mở".
   await phone.getByRole('link', { name: 'Vào thế giới' }).click();
+  await phone.getByRole('button', { name: 'Vào bản đồ học' }).click();
   await expect(phone.getByRole('heading', { name: 'Cambridge Starters' })).toBeVisible();
   await expect(phone.getByText('Sắp mở', { exact: true })).toBeVisible();
   await expect(phone.getByRole('heading', { name: 'Khoá học sắp mở' })).toBeVisible();

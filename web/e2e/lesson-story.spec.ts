@@ -218,8 +218,14 @@ test('truyện mở đầu khoá, bài dẫn chuyện 5 chặng, thử tay, kế
   await expect(student.getByRole('dialog')).toHaveCount(0);
 
   // 2) Bài dẫn chuyện: thanh 5 chặng, robot nói, từng cảnh một ý.
+  await student.evaluate(() => {
+    for (const key of Object.keys(localStorage)) if (key.startsWith('moov:course-overview:')) localStorage.removeItem(key);
+  });
   await student.goto(`${home}/courses/${courseId}/lessons/${lessonId}`);
   const stages = student.getByRole('list', { name: 'Các chặng của bài học' });
+  await expect(student.getByRole('heading', { name: 'Con sẽ học gì?' })).toBeVisible();
+  await expect(stages).toHaveCount(0);
+  await student.getByRole('button', { name: 'Bắt đầu làm bài' }).click();
   await expect(stages.getByRole('listitem')).toHaveCount(5); // 4 gạch nối giữa các chặng ẩn với trình đọc màn hình
   await expect(stages.locator('[aria-current=step]')).toContainText('Mở chuyện');
   const scene = student.getByRole('region', { name: 'Cảnh truyện' });

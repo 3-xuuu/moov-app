@@ -70,6 +70,12 @@ class LearningController {
         return learning.course(studentId, centerId(), courseId);
     }
 
+    /** Đọc đề cương của khoá đã kích hoạt mà không giành chỗ thiết bị đang học. */
+    @GetMapping("/{courseId}/overview")
+    LearningService.CourseState overview(@PathVariable UUID courseId) {
+        return learning.course(currentStudent.requireId(), centerId(), courseId);
+    }
+
     @GetMapping("/{courseId}/lessons/{lessonId}")
     LearningService.LessonView lesson(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID lessonId) {
         // Giới hạn của phụ huynh (B16) xét TRƯỚC requireActive: requireActive giành chỗ "máy đang học" và đánh dấu máy đã học (tính vào hạn mức tự xoá máy), mà
