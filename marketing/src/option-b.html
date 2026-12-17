@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Moov App · Phương án B · Luồng sử dụng</title>
+<style>
+/*FONTS*/
+:root{--navy:#074694;--ink:#0b2551;--paper:#f2f6fb;--lift:#e1ebf5;--cyan:#50cddf;--cyan-ink:#0e6f7f;--orange:#f58440;--night:#0b1f44;--muted:#41506b}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden}
+body{background:#fff;font-family:Inter,system-ui,sans-serif;color:var(--ink);position:relative}
+.band{position:absolute;left:0;right:0;top:700px;bottom:0;background:var(--paper)}
+header{position:absolute;left:120px;right:120px;top:72px;display:flex;justify-content:space-between;align-items:flex-start}
+.logo{height:60px}
+.url{font-family:Lexend,sans-serif;font-weight:600;font-size:28px;color:var(--navy);margin-top:14px}
+h1{position:absolute;left:120px;top:176px;font-family:Lexend,sans-serif;font-weight:800;font-size:84px;line-height:1.04;letter-spacing:-0.035em;white-space:nowrap}
+.lead{position:absolute;left:120px;top:292px;font-size:30px;line-height:1.45;max-width:1300px}
+.steps{position:absolute;left:120px;right:120px;top:384px;display:flex;justify-content:space-between}
+.step{display:flex;align-items:flex-start;gap:26px;width:556px}
+.phone{flex:none;padding:12px;background:#0d1730;border-radius:52px}
+.phone img{display:block;width:276px;border-radius:41px}
+.cap{width:230px;padding-top:150px}
+.num{width:68px;height:68px;border-radius:50%;background:var(--orange);color:var(--night);font-family:Lexend,sans-serif;font-weight:800;font-size:36px;display:grid;place-items:center}
+.cap h2{margin-top:22px;font-family:Lexend,sans-serif;font-weight:700;font-size:34px;line-height:1.12;letter-spacing:-0.02em;white-space:nowrap}
+.cap p{margin-top:14px;font-size:22px;line-height:1.45;color:var(--ink)}
+.arrow{margin-top:28px;display:block}
+</style>
+</head>
+<body>
+<div class="band"></div>
+<header><img class="logo" src="assets/moov-logo.png" alt="Moov App"><span class="url">app.moovpark.com</span></header>
+<h1>Một mã thẻ, mở cả thế giới học</h1>
+<p class="lead">Trung tâm phát mã cho phụ huynh. Em nhập mã là vào học ngay, trên điện thoại hay laptop.</p>
+<div class="steps">
+  <div class="step">
+    <div class="phone"><img src="screens/phone-activate.png" alt="Màn nhập mã thẻ"></div>
+    <div class="cap"><div class="num">1</div><h2>Nhập mã thẻ</h2><p>Mã 16 ký tự trên thẻ của trung tâm, hoặc quét QR.</p>
+      <svg class="arrow" width="150" height="40" viewBox="0 0 150 40" aria-hidden="true"><path d="M4 20H136M118 4l18 16-18 16" fill="none" stroke="#1b9fb4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  </div>
+  <div class="step">
+    <div class="phone"><img src="screens/phone-map.png" alt="Bản đồ khoá học"></div>
+    <div class="cap"><div class="num">2</div><h2>Theo bản đồ</h2><p>Mỗi khoá là một thế giới, mỗi bài là một chặng.</p>
+      <svg class="arrow" width="150" height="40" viewBox="0 0 150 40" aria-hidden="true"><path d="M4 20H136M118 4l18 16-18 16" fill="none" stroke="#1b9fb4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  </div>
+  <div class="step">
+    <div class="phone"><img src="screens/phone-correct.png" alt="Bài nối cặp đã trả lời đúng"></div>
+    <div class="cap"><div class="num">3</div><h2>Chơi mà học</h2><p>Mỗi bài là một mini-game. Làm đúng, nhận XP.</p></div>
+  </div>
+</div>
+</body>
+</html>

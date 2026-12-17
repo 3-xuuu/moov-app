@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Moov App · Phương án B · Con tự tin nói tiếng Anh</title>
+<style>
+/*FONTS*/
+:root{
+  --night:#0b1f44; --raised:#17336e; --night-text:#c9d6f2; --white:#fff;
+  --cyan:#50cddf; --orange:#f58440; --good:#5fdc8f;
+  /* Màu nhấn AI: họ tím của app (khung gợi ý AI dùng site-violet-soft, site-violet-edge). */
+  --ai:#5b3fd6; --ai-soft:#f3efff; --ai-edge:#c7b8f5;
+  --lift-shadow:0 30px 70px rgb(0 0 0 / .38);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden}
+body{position:relative;background:var(--night);font-family:Inter,sans-serif;color:var(--white);-webkit-font-smoothing:antialiased}
+
+.logo{position:absolute;left:870px;top:120px;height:46px;filter:brightness(0) invert(1)}
+h1{position:absolute;left:0;right:0;top:206px;text-align:center;font:800 116px/1.0 Lexend,sans-serif;letter-spacing:-.035em;white-space:nowrap}
+.sub{position:absolute;left:0;right:0;top:350px;text-align:center;font:500 36px/1.35 Inter,sans-serif;color:var(--night-text)}
+.sub b{color:var(--white);font-weight:700}
+
+/* Sân khấu nghe: câu bé vừa đọc, tô màu đúng như kết quả chấm của app (xanh: đúng, cam: cần luyện). */
+.stage{position:absolute;left:120px;top:460px;width:1680px;height:500px;border-radius:40px;background:var(--raised)}
+.mascot{position:absolute;left:190px;top:600px;width:174px}
+.said{position:absolute;left:430px;top:528px;width:860px;font:800 88px/1.12 Lexend,sans-serif;letter-spacing:-.025em;color:var(--good)}
+.said .w{color:var(--orange);text-decoration:underline;text-decoration-thickness:8px;text-underline-offset:14px}
+.wave{position:absolute;left:430px;top:796px;width:860px;height:120px}
+
+.card{position:absolute;left:1352px;top:560px;width:400px;border-radius:24px;overflow:hidden;background:#fff;box-shadow:var(--lift-shadow)} /* taste-skill-ignore: mảnh UI thật nổi trên sân khấu */
+.card img{display:block;width:100%}
+.chip{position:absolute;left:1328px;top:500px;display:flex;align-items:center;gap:12px;height:60px;padding:0 22px 0 16px;border-radius:30px;background:var(--ai-soft);border:2px solid var(--ai-edge);font:700 25px Lexend;color:var(--ai);white-space:nowrap}
+.chip svg{width:28px;height:28px}
+.new{font:700 17px Inter;color:#fff;background:var(--ai);border-radius:12px;padding:4px 10px}
+.bubble{position:absolute;left:160px;top:510px;height:64px;display:flex;align-items:center;padding:0 24px;border-radius:32px 32px 32px 8px;background:#fff;color:#0b2551;font:700 25px Lexend;white-space:nowrap}
+</style>
+</head>
+<body>
+<img class="logo" src="assets/moov-logo.png" alt="Moov App">
+<h1>Con tự tin nói tiếng Anh</h1>
+<p class="sub">Con đọc to, <b>AI chấm từng từ</b>, ngay trong app của trung tâm.</p>
+
+<div class="stage"></div>
+<img class="mascot" src="assets/mascot-speak.png" alt="Robot Moov đeo tai nghe đang lắng nghe">
+<div class="bubble" data-oneline>Giỏi lắm!</div>
+
+<p class="said" lang="en">The monkey can <span class="w">jump</span> <span class="w">very</span> high</p>
+<svg class="wave" viewBox="0 0 860 120" aria-hidden="true" id="wave"></svg>
+
+<div class="card"><img src="assets/crop-speak-result.png" alt="Kết quả chấm phát âm thật trong app: điểm 86, từ jump và very cần luyện"></div>
+<div class="chip" data-oneline>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6z"/></svg>
+  AI chấm phát âm <span class="new">Mới</span>
+</div>
+
+<script>
+// Sóng âm tĩnh, tất định (không ngẫu nhiên) để mỗi lần render ra cùng một ảnh. Hai đoạn cam ứng với hai từ cần luyện.
+const svg = document.getElementById('wave');
+const n = 54, gap = 860 / n;
+let out = '';
+for (let i = 0; i < n; i++) {
+  const h = 18 + Math.abs(Math.sin(i * 0.55) * 52 + Math.sin(i * 1.7) * 22);
+  const warm = (i >= 26 && i <= 33) || (i >= 36 && i <= 41);
+  out += `<rect x="${(i * gap + 3).toFixed(1)}" y="${(60 - h / 2).toFixed(1)}" width="${(gap - 6).toFixed(1)}" height="${h.toFixed(1)}" rx="${((gap - 6) / 2).toFixed(1)}" fill="${warm ? '#f58440' : '#50cddf'}"/>`;
+}
+svg.innerHTML = out;
+</script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Moov App · Phương án A · Biến trang sách thành trò chơi</title>
+<style>
+/*FONTS*/
+:root{
+  --navy:#074694; --ink:#0b2551; --paper:#f2f6fb; --lift:#e1ebf5; --text:#0f172a;
+  --cyan:#50cddf; --orange:#f58440;
+  /* Màu nhấn AI: cùng họ tím của app (site-violet-soft, site-violet-edge ở khung gợi ý AI), thêm một sắc đậm để đủ tương phản. */
+  --ai:#5b3fd6; --ai-soft:#f3efff; --ai-edge:#c7b8f5;
+  --lift-shadow:0 28px 60px rgb(11 37 81 / .20);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden}
+body{position:relative;background:var(--paper);font-family:Inter,sans-serif;color:var(--text);-webkit-font-smoothing:antialiased}
+
+.logo{position:absolute;left:120px;top:120px;height:46px}
+h1{position:absolute;left:120px;top:196px;font:800 112px/1.0 Lexend,sans-serif;letter-spacing:-.035em;color:var(--ink);white-space:nowrap}
+.sub{position:absolute;left:120px;top:440px;width:880px;font:500 34px/1.38 Inter,sans-serif;color:var(--text)}
+.sub b{font-weight:700;color:var(--ai)}
+
+/* Cổng vào thế giới game: tranh đường mòn rừng gốc 2048 px, hiển thị ở đúng hoặc nhỏ hơn độ phân giải gốc. */
+.portal{position:absolute;left:1236px;top:120px;width:564px;height:840px;border-radius:282px 282px 48px 48px;overflow:hidden;background:#2f6b2f}
+.portal img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
+
+.phone{position:absolute;left:1352px;top:176px;padding:12px;background:#050d1f;border-radius:56px;box-shadow:var(--lift-shadow)} /* taste-skill-ignore: thiết bị nổi trên tranh nền */
+.phone img{display:block;width:332px;border-radius:44px}
+
+/* Trang sách của giáo viên: vẽ bằng HTML, tràn mép dưới có chủ đích (tờ giấy đặt trên bàn). */
+.sheet{position:absolute;left:132px;top:612px;width:500px;height:560px;background:#fff;border-radius:10px;transform:rotate(-4deg);transform-origin:0 0;padding:40px 44px 0 64px;box-shadow:var(--lift-shadow)} /* taste-skill-ignore: tờ giấy nổi trên mặt bàn */
+.sheet .holes{position:absolute;left:22px;top:40px;display:flex;flex-direction:column;gap:120px}
+.sheet .holes i{width:16px;height:16px;border-radius:50%;background:var(--paper)}
+.sheet .unit{font:600 15px Inter;color:#5b6478}
+.sheet .title{font:800 34px/1.1 Lexend;color:var(--ink);margin-top:4px}
+.sheet .q{font:700 16px Inter;color:var(--ink);margin-top:22px}
+.sheet .read{font:400 18px/1.7 Inter;color:var(--text);margin-top:6px}
+.sheet .match{display:grid;grid-template-columns:120px 1fr 120px;row-gap:12px;margin-top:10px;font:500 18px Inter;align-items:center}
+.sheet .match span:nth-child(3n+2){border-bottom:2px dotted #9aa8c0;height:0;margin:0 14px}
+.sheet .fill{font:400 18px Inter;margin-top:10px}
+.sheet .fill u{display:inline-block;width:110px;border-bottom:2px solid var(--text);text-decoration:none;vertical-align:-2px}
+
+/* Đường AI: một vệt sao chạy từ tờ giấy qua thẻ đề xuất tới điện thoại. */
+.flow{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
+
+.drafts{position:absolute;left:704px;top:612px;width:430px;border-radius:20px;overflow:hidden;background:#fff;box-shadow:var(--lift-shadow)} /* taste-skill-ignore: mảnh UI nổi */
+.drafts img{display:block;width:100%}
+
+.chip{position:absolute;left:680px;top:548px;display:flex;align-items:center;gap:12px;height:62px;padding:0 24px 0 18px;border-radius:31px;background:var(--ai-soft);border:2px solid var(--ai-edge);font:700 26px Lexend;color:var(--ai);white-space:nowrap}
+.chip svg{width:30px;height:30px}
+.new{font:700 17px Inter;color:#fff;background:var(--ai);border-radius:12px;padding:4px 10px;letter-spacing:0}
+
+.mascot{position:absolute;left:1150px;top:636px;width:178px}
+.url{position:absolute;right:120px;top:976px;font:600 22px Inter;color:#5b6478;display:none}
+</style>
+</head>
+<body>
+<img class="logo" src="assets/moov-logo.png" alt="Moov App">
+<h1>Biến trang sách<br>thành trò chơi</h1>
+<p class="sub">Đưa tài liệu có sẵn, <b>AI sinh bài</b> thành mini-game.<br>Con học vui như chơi.</p>
+
+<div class="sheet" aria-label="Trang bài tập tiếng Anh của giáo viên">
+  <div class="holes"><i></i><i></i><i></i></div>
+  <div class="unit">Unit 4 · Worksheet</div>
+  <div class="title">At the zoo</div>
+  <div class="q">A. Read.</div>
+  <p class="read">I can see a lion. The lion is big.<br>The monkey can jump. The giraffe is tall.</p>
+  <div class="q">B. Match.</div>
+  <div class="match"><span>lion</span><span></span><span>con khỉ</span><span>monkey</span><span></span><span>sư tử</span><span>giraffe</span><span></span><span>con voi</span></div>
+  <div class="q">C. Fill in.</div>
+  <p class="fill">The giraffe is <u></u> .</p>
+</div>
+
+<div class="portal"><img src="assets/trail-jungle.webp" alt=""></div>
+<div class="phone"><img src="../screens/phone-ai-match.png" alt="Bé chơi bài nối từ vừa được AI sinh ra"></div>
+
+<svg class="flow" viewBox="0 0 1920 1080" aria-hidden="true">
+  <path d="M600 760 C 640 740, 660 720, 690 700" fill="none" stroke="#5b3fd6" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 14"/>
+  <path d="M1134 660 C 1200 640, 1290 600, 1352 560" fill="none" stroke="#5b3fd6" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 14"/>
+  <g fill="#5b3fd6">
+    <path d="M1262 588 l7 18 18 7 -18 7 -7 18 -7 -18 -18 -7 18 -7z"/>
+    <path d="M650 722 l5 12 12 5 -12 5 -5 12 -5 -12 -12 -5 12 -5z"/>
+  </g>
+</svg>
+
+<div class="drafts"><img src="assets/crop-ai-drafts.png" alt="4 bài tập AI vừa đề xuất: nối cặp, trắc nghiệm, điền từ, xếp câu"></div>
+<img class="mascot" src="assets/mascot-hint.png" alt="Robot Moov chỉ vào bài vừa tạo">
+<div class="chip" data-oneline>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6z"/></svg>
+  AI sinh bài <span class="new">Mới</span>
+</div>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Moov App · Một mã thẻ, mở cả thế giới học tập</title>
+<!--
+  Hero v3 (1920x1080): một hình chính kể chuyện "quét thẻ, thế giới bung ra".
+  Nguồn: src/hero-v3/hero.html. Build tự chứa: python3 src/final/build.py src/hero-v3/hero.html hero-v3/hero.html
+  Tranh thế giới: hero-v3/img/worlds.jpg, cắt từ web/public/site/hero-worlds-hd.webp (tranh vẽ liền, có sẵn mascot cưỡi tên lửa).
+  Không dùng planet-sky.png, mascot-rocket.png: bản tách nền của hai ảnh này bị rách (mây, tay robot), lộ rõ trên nền tối.
+  MOCKUP (thay khi tính năng xong): bong bóng chấm phát âm (.bubble) và trang sách hoá chặng (.page).
+-->
+<style>/*FONTS*/
+:root{
+  --navy:#074694;--navy-deep:#052c5f;--ink:#0b2551;--cyan:#50cddf;--cyan-edge:#1b9fb4;
+  --orange:#f58440;--orange-edge:#c8571a;--green:#22a55b;--green-ink:#157a41;
+  --ai:#7ff0ff;--ai-2:#50cddf; /* màu nhấn AI: cyan kính (chủ dự án chọn 17/12) */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden}
+/* nền đặt ở html (không ở body): mở trong cửa sổ nhỏ, khung bị thu nhỏ nhưng nền vẫn phủ kín cửa sổ, không lộ dải màu ở mép */
+html{min-height:100%;background:
+    radial-gradient(700px 520px at 1180px 560px,rgba(80,205,223,.18),transparent 70%),
+    radial-gradient(900px 600px at 160px 1080px,rgba(90,70,200,.22),transparent 70%),
+    linear-gradient(180deg,#010f3f 0%,#011650 100%)}
+body{position:relative;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased;color:#fff;transform-origin:0 0}
+.stars i{position:absolute;border-radius:50%;background:#fff}
+
+/* chữ */
+.copy{position:absolute;left:100px;top:96px;z-index:6}
+h1{font:800 106px/1.02 Lexend;letter-spacing:-.04em;color:#f6f9ff;text-shadow:0 6px 30px rgba(2,10,40,.5)}
+h1 span{display:block}
+h1 em{font-style:normal;color:#ff9a57}
+.col{position:absolute;left:100px;top:352px;width:780px;z-index:6}
+.sub{font:500 36px/1.32 Inter;color:#dfe8fb;letter-spacing:-.01em}
+.center{margin-top:30px;padding:18px 26px;border-radius:22px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2);font:500 28px/1.4 Inter;color:#fff;width:fit-content}
+.pills{margin-top:30px;display:flex;gap:14px}
+.pill{display:inline-flex;align-items:center;gap:10px;padding:12px 22px 12px 18px;border-radius:999px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 2px rgba(127,240,255,.75),0 0 22px -6px rgba(127,240,255,.6);font:600 26px/1 Lexend;color:#fff;white-space:nowrap}
+.pill svg{width:24px;height:24px}
+.foot{margin-top:34px;display:flex;align-items:center;gap:26px}
+.foot .logo{height:46px;filter:brightness(0) invert(1)}
+.cta{display:inline-block;padding:16px 30px;border-radius:999px;background:var(--orange);box-shadow:0 5px 0 var(--orange-edge),0 18px 30px -14px rgba(0,0,0,.6);font:700 28px/1 Lexend;color:#fff;letter-spacing:-.01em}
+
+/* thế giới: tranh vẽ liền, mép trái và mép dưới tan vào nền */
+.worlds{position:absolute;left:1090px;top:300px;width:794px;height:753px;z-index:1;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 120px,#000 calc(100% - 50px),transparent),linear-gradient(180deg,transparent 0,#000 50px,#000 calc(100% - 60px),transparent);
+  -webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 0,#000 120px,#000 calc(100% - 50px),transparent),linear-gradient(180deg,transparent 0,#000 50px,#000 calc(100% - 60px),transparent);mask-composite:intersect}
+.flare{position:absolute;z-index:2;border-radius:50%;background:radial-gradient(closest-side,rgba(190,245,255,.55),rgba(120,200,255,.18) 55%,transparent);filter:blur(4px)}
+.tag{position:absolute;z-index:3;white-space:nowrap;padding:8px 15px;border-radius:999px;background:rgba(3,16,60,.72);box-shadow:inset 0 0 0 1.5px rgba(160,220,255,.35);font:600 18px/1 Lexend;color:#fff}
+
+/* điện thoại */
+.phone{position:absolute;z-index:4;width:250px;height:500px;border-radius:42px;background:linear-gradient(145deg,#2a3c5c,#0b1424);padding:11px;
+  box-shadow:inset 0 0 0 2px #41557a,0 0 60px -10px rgba(120,220,255,.45),-24px 36px 50px -16px rgba(0,4,24,.75)}
+.screen{position:relative;width:100%;height:100%;border-radius:32px;overflow:hidden;background:#cfeaf7}
+.screen .map{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:46% 70%}
+.screen .glow{position:absolute;inset:0;background:linear-gradient(180deg,rgba(220,248,255,.75) 0%,rgba(220,248,255,.15) 30%,transparent 50%)}
+.notch{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:80px;height:22px;border-radius:12px;background:#0b1424;z-index:2}
+.node{position:absolute;z-index:5;width:56px;height:56px;border-radius:50%;background:#fff;display:grid;place-items:center;font:800 25px/1 Lexend;color:var(--navy);
+  box-shadow:0 5px 0 #c7d6ea,0 12px 18px -8px rgba(0,10,40,.6)}
+.node.ai{box-shadow:0 0 0 4px #fff,0 0 0 8px var(--ai),0 0 22px 6px rgba(127,240,255,.45),0 12px 24px -6px rgba(0,10,40,.6)}
+.node.play{background:var(--orange);box-shadow:0 5px 0 var(--orange-edge),0 0 0 7px rgba(255,170,110,.25),0 12px 22px -8px rgba(0,0,0,.6)}
+.node.play svg{width:24px;height:24px;margin-left:4px}
+
+/* thẻ học */
+.card{position:absolute;z-index:3;width:344px;height:216px;border-radius:24px;overflow:hidden;
+  background:radial-gradient(420px 260px at 105% -10%,rgba(80,205,223,.5),transparent 60%),linear-gradient(140deg,#1666c4 0%,#0a51a8 45%,#073d86 100%);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22),-24px 36px 46px -18px rgba(0,4,24,.75)}
+.card .logo{position:absolute;left:22px;top:22px;height:32px;filter:brightness(0) invert(1)}
+.card .code{position:absolute;left:22px;bottom:22px;font:600 19px/1 Inter;letter-spacing:.06em;color:#fff;font-variant-numeric:tabular-nums}
+.card .qr{position:absolute;right:20px;top:50%;transform:translateY(-50%);width:116px;height:116px;padding:9px;border-radius:16px;background:#fff;padding:12px}
+.card .qr img{width:100%;height:100%;display:block}
+.scanframe{position:absolute;inset:-9px;border-radius:22px}
+.scanframe i{position:absolute;width:30px;height:30px;border:4px solid #7ff0ff;filter:drop-shadow(0 0 6px rgba(127,240,255,.9))}
+.scanframe i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:12px 0 0 0}
+.scanframe i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 12px 0 0}
+.scanframe i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 12px}
+.scanframe i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 12px 0}
+.scanline{position:absolute;left:4px;right:4px;top:46%;height:3px;border-radius:2px;background:#9ff6ff;box-shadow:0 0 14px 4px rgba(127,240,255,.75)}
+
+/* AI sinh bài: trang sách tan thành chặng 1 (mockup) */
+.page{position:absolute;z-index:4;width:150px;height:190px;border-radius:10px;background:#fffdf6;padding:12px;
+  box-shadow:-12px 20px 28px -12px rgba(0,4,24,.7);
+  -webkit-mask-image:linear-gradient(120deg,#000 50%,rgba(0,0,0,.35) 72%,transparent 90%);mask-image:linear-gradient(120deg,#000 50%,rgba(0,0,0,.35) 72%,transparent 90%)}
+.page b{display:block;font:700 12px/1 Lexend;color:#a0561d}
+.page img{display:block;width:100%;height:66px;object-fit:cover;border-radius:5px;margin-top:8px}
+.page p{margin-top:9px;height:6px;border-radius:3px;background:#e7dcc6}
+.bits i{position:absolute;z-index:4;border-radius:2px}
+
+/* AI chấm phát âm: bong bóng cạnh mascot (mockup) */
+.bubble{position:absolute;z-index:6;width:300px;padding:16px 18px;border-radius:24px;background:#fff;color:var(--ink);box-shadow:0 22px 40px -16px rgba(0,4,24,.8)}
+.bubble:after{content:"";position:absolute;left:124px;bottom:-11px;width:26px;height:26px;background:#fff;transform:rotate(45deg);border-radius:4px}
+.bubble .row{display:flex;align-items:center;gap:14px}
+.ring{flex:none;width:68px;height:68px;border-radius:50%;background:conic-gradient(var(--green) 0 86%,#e1ebf5 86% 100%);display:grid;place-items:center}
+.ring div{width:54px;height:54px;border-radius:50%;background:#fff;display:grid;place-items:center;font:800 24px/1 Lexend;color:var(--green-ink)}
+.say{font:700 26px/1.1 Lexend;color:var(--green);letter-spacing:-.01em}
+.bars{display:flex;align-items:center;gap:3px;height:30px;margin-top:8px}
+.bars i{display:block;width:4px;border-radius:3px;background:var(--cyan-edge)}
+.praise{margin-top:12px;display:flex;align-items:center;gap:8px;font:700 22px/1 Lexend;color:var(--orange-edge)}
+.praise svg{width:20px;height:20px}
+.spark{position:absolute;top:12px;right:14px;width:22px;height:22px}
+
+svg.fx{position:absolute;inset:0;z-index:4;overflow:visible;pointer-events:none}
+</style></head><body>
+
+<div class="stars" id="stars"></div>
+<img class="worlds" src="../../hero-v3/img/worlds.jpg" alt="Các thế giới phiêu lưu của Moov App">
+
+<div class="flare" id="flare"></div>
+<svg class="fx" id="fx" width="1920" height="1080"></svg>
+
+<!-- điện thoại -->
+<div class="phone" id="phone" style="left:1004px;top:464px;transform:rotate(-6deg)">
+  <div class="notch"></div>
+  <div class="screen">
+    <img class="map" src="../../hero-v3/img/map-sky-l.jpg" alt="">
+    <div class="glow"></div>
+  </div>
+</div>
+<div class="node ai" id="n1" data-local="168,392">1</div>
+<div class="node" id="n2" data-local="76,262">2</div>
+<div class="node play" id="n3" style="left:1218px;top:404px"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l12-7.5z"/></svg></div>
+
+<!-- trang sách hoá chặng 1 -->
+<div class="page" id="page" style="left:806px;top:404px;transform:rotate(-10deg)">
+  <b>Unit 4 · At the zoo</b><img src="../../hero-v3/img/page-photo.jpg" alt="">
+  <p></p><p style="width:82%"></p><p style="width:90%"></p><p style="width:64%"></p>
+</div>
+<div class="bits" id="bits"></div>
+
+<!-- thẻ học -->
+<div class="card" id="card" style="left:618px;top:748px;transform:perspective(1400px) rotateX(24deg) rotateZ(-7deg)">
+  <img class="logo" src="../../hero-v3/img/moov-logo.png" alt="Moov App">
+  <div class="qr" id="qr"><img src="../../hero-v3/img/qr.svg" alt=""><div class="scanframe"><i></i><i></i><i></i><i></i></div><span class="scanline"></span></div>
+  <div class="code">K7QM-4TPA-9XRB-2HWE</div>
+</div>
+
+<!-- bong bóng chấm phát âm, chỉ vào mascot trong tranh -->
+<div class="bubble" style="left:1360px;top:318px">
+  <svg class="spark" viewBox="0 0 24 24"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ff0ff"/><stop offset="1" stop-color="#1fb2c9"/></linearGradient></defs><path fill="url(#sg)" d="M12 1.5c.6 5 4.5 8.9 9.5 9.5v2c-5 .6-8.9 4.5-9.5 9.5h-2c-.6-5-4.5-8.9-9.5-9.5v-2c5-.6 8.9-4.5 9.5-9.5z" transform="translate(1 0)"/></svg>
+  <div class="row"><div class="ring"><div>86</div></div><div><div class="say">I can jump!</div><div class="bars" id="bars"></div></div></div>
+  <div class="praise"><svg viewBox="0 0 24 24" fill="#ffc21a"><path d="m12 2.5 2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5-4.9-4.6 6.6-.8z"/></svg>Giỏi lắm!</div>
+</div>
+
+<!-- chữ -->
+<div class="copy"><h1><span>Một mã thẻ,</span><span>mở cả <em>thế giới học tập</em></span></h1></div>
+<div class="col">
+  <p class="sub">Quét thẻ là vào học, mỗi khoá là<br>một thế giới phiêu lưu.</p>
+  <p class="center">App học mang tên trung tâm của bạn.<br>Sẵn sàng trong 24 giờ, không cần lập trình.</p>
+  <div class="pills">
+    <span class="pill"><svg viewBox="0 0 24 24" fill="#7ff0ff"><path d="M12 1.5c.6 5 4.5 8.9 9.5 9.5v2c-5 .6-8.9 4.5-9.5 9.5h-2c-.6-5-4.5-8.9-9.5-9.5v-2c5-.6 8.9-4.5 9.5-9.5z" transform="translate(1 0)"/></svg>AI sinh bài</span>
+    <span class="pill"><svg viewBox="0 0 24 24" fill="#7ff0ff"><path d="M12 1.5c.6 5 4.5 8.9 9.5 9.5v2c-5 .6-8.9 4.5-9.5 9.5h-2c-.6-5-4.5-8.9-9.5-9.5v-2c5-.6 8.9-4.5 9.5-9.5z" transform="translate(1 0)"/></svg>AI chấm phát âm</span>
+  </div>
+  <div class="foot"><img class="logo" src="../../hero-v3/img/moov-logo.png" alt="Moov App"><span class="cta">app.moovpark.com</span></div>
+</div>
+
+<script>
+// hạt ngẫu nhiên nhưng cố định, để render lặp lại ra cùng ảnh
+let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+const st=document.getElementById('stars');
+for(let i=0;i<90;i++){const x=r()*1300,y=r()*1080,o=.12+r()*.45,z=1+r()*2;st.insertAdjacentHTML('beforeend',`<i style="left:${x}px;top:${y}px;opacity:${o};width:${z}px;height:${z}px"></i>`)}
+document.getElementById('bars').innerHTML=[8,14,22,28,16,24,30,20,10,18,28,30,22,14,8,18,26,16,10,6,14,22,16,8].map(v=>`<i style="height:${v}px"></i>`).join('');
+
+// chặng 1, 2 nằm trong màn hình: đổi toạ độ trong điện thoại (đã xoay) ra toạ độ khung
+const P=document.getElementById('phone'),an=-6*Math.PI/180,cx=P.offsetLeft+P.offsetWidth/2,cy=P.offsetTop+P.offsetHeight/2;
+const toStage=(lx,ly)=>{const x=lx-P.offsetWidth/2,y=ly-P.offsetHeight/2;return[cx+x*Math.cos(an)-y*Math.sin(an),cy+x*Math.sin(an)+y*Math.cos(an)]};
+document.querySelectorAll('[data-local]').forEach(n=>{const [x,y]=toStage(...n.dataset.local.split(',').map(Number));n.style.left=(x-28)+'px';n.style.top=(y-28)+'px'});
+
+// vầng sáng ở mép trên màn hình: thế giới bung ra từ đây
+{const [x,y]=toStage(125,20),F=document.getElementById('flare');F.style.cssText=`left:${x-260}px;top:${y-200}px;width:520px;height:360px`;}
+
+// đường chặng: 1 → 2 → ra khỏi màn hình tới nút chơi, nối vào đường sáng của tranh
+const c=id=>{const b=document.getElementById(id).getBoundingClientRect();return[b.left+b.width/2,b.top+b.height/2]};
+const [a,b2,b3]=[c('n1'),c('n2'),c('n3')];
+const fx=document.getElementById('fx');
+fx.innerHTML=`<path d="M${a[0]} ${a[1]} C ${a[0]-20} ${a[1]-70}, ${b2[0]+40} ${b2[1]+60}, ${b2[0]} ${b2[1]} S ${b3[0]-70} ${b3[1]+90}, ${b3[0]} ${b3[1]}" fill="none" stroke="rgba(255,255,255,.95)" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 18"/>`;
+
+// tia quét: từ cạnh dưới điện thoại xuống mã QR
+const q=document.getElementById('qr').getBoundingClientRect();
+const p0=toStage(10,400),p1=toStage(40,490);
+fx.insertAdjacentHTML('afterbegin',`<defs><linearGradient id="beam" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ff6ff" stop-opacity=".7"/><stop offset="1" stop-color="#9ff6ff" stop-opacity=".08"/></linearGradient></defs>
+<polygon points="${p0} ${p1} ${q.right-6},${q.bottom-6} ${q.left+6},${q.top+6}" fill="url(#beam)"/>`);
+
+// hạt sáng: trang sách tan dần thành chặng 1
+const pg=document.getElementById('page').getBoundingClientRect(),bits=document.getElementById('bits');
+for(let i=0;i<26;i++){const t=r();const x=pg.right-40+(a[0]-pg.right+40)*t+(r()-.5)*40*(1-t),y=pg.top+90+(a[1]-pg.top-90)*t+(r()-.5)*90*(1-t);
+ const z=4+r()*7,ai=r()<.55;bits.insertAdjacentHTML('beforeend',`<i style="left:${x}px;top:${y}px;width:${z}px;height:${z}px;opacity:${.5+.5*(1-t)};background:${ai?'linear-gradient(135deg,#bff8ff,#50cddf)':'#fffdf6'};transform:rotate(${r()*60}deg)"></i>`)}
+// mở file trong trình duyệt nhỏ hơn 1920x1080 thì thu cả khung cho vừa cửa sổ; làm SAU cùng vì các toạ độ ở trên đo bằng getBoundingClientRect
+{const k=Math.min(1,innerWidth/1920,innerHeight/1080);if(k<1)document.body.style.transform=`translateX(${(innerWidth-1920*k)/2}px) scale(${k})`;}
+</script>
+</body></html>

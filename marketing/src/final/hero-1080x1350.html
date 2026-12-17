@@ -1,0 +1,104 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>hero-1080x1350</title>
+<!-- Nguồn của final/hero-1080x1350.html: cùng token và ảnh với hero.html, lưới xếp lại cho kích thước này. -->
+<style>/*FONTS*/</style><style>
+:root{
+  --navy:#074694; --navy-deep:#052c5f; --ink:#0b2551; --text-2:#334155; --muted:#5b6478;
+  --cyan:#50cddf; --cyan-edge:#1b9fb4; --orange:#f58440; --orange-edge:#c8571a; --green:#22a55b;
+  --canvas:#e4ecf6; --tile:#fbfdff;
+  --ai:#5b45e0; --ai-ink:#3b2aa8; --ai-grad:linear-gradient(135deg,#6a52ee 0%,#3f8fe0 100%);
+  --ai-tile:linear-gradient(150deg,#e4dbff 0%,#dde6fd 55%,#d5eef8 100%);
+  --gap:28px; --r:28px;
+}
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px}
+body{background:var(--canvas);font-family:Inter,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;padding:80px;display:flex;flex-direction:column;gap:30px;overflow:hidden}
+/* Dải chữ */
+header{display:flex;justify-content:space-between;align-items:flex-end}
+h1{font:800 92px/1 Lexend;letter-spacing:-.035em;white-space:nowrap}
+h1 em{font-style:normal;color:var(--orange)}
+.sub{font:500 27px/1.3 Inter;color:var(--text-2);margin-top:16px;white-space:nowrap}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:26px;padding-bottom:2px}
+.logo{height:54px;width:auto;display:block}
+.url{font:700 24px/1 Lexend;color:#fff;background:var(--orange);border-bottom:4px solid var(--orange-edge);border-radius:16px;padding:16px 24px 14px;white-space:nowrap}
+/* Lưới 8 cột */
+main{flex:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:424px 1fr;gap:var(--gap)}
+.tile{position:relative;border-radius:var(--r);background:var(--tile);overflow:hidden;padding:28px 28px 0}
+.t{font:700 31px/1.2 Lexend;letter-spacing:-.015em;white-space:nowrap}
+.d{font:400 22px/1.36 Inter;color:var(--text-2);margin-top:6px;text-wrap:balance}
+.ai{grid-column:span 3;background:var(--ai-tile);padding:30px 32px 0}
+.ai .t{font-size:42px;display:flex;align-items:center;gap:12px}
+.ai .t svg{width:38px;height:38px;flex:none}
+.tags{position:absolute;top:32px;right:32px;display:flex;gap:8px}
+.tag{font:700 18px/1 Lexend;border-radius:99px;padding:9px 14px 8px;white-space:nowrap}
+.tag.a{color:#fff;background:var(--ai-grad)}
+.tag.n{color:var(--ai-ink);background:#fff}
+.ai .shot{position:absolute;left:32px;bottom:26px;width:580px;height:284px}
+/* Ô phát âm: thẻ chấm điểm bên trái, mascot đứng bên phải */
+.speak .d{max-width:360px}
+.speak .shot{width:360px}
+.speak .mascot{position:absolute;right:28px;bottom:0;height:330px}
+.bubble{position:absolute;right:196px;top:132px;font:700 21px/1.2 Lexend;color:var(--ai-ink);background:#fff;border-radius:18px 18px 4px 18px;padding:12px 16px;white-space:nowrap}
+/* Bản đồ */
+.map{grid-column:span 2;padding:0;background:#bfe1f7}
+.map img.art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:52% 60%}
+.map .txt{position:absolute;left:0;right:0;top:0;padding:28px 28px 70px;background:linear-gradient(180deg,rgba(251,253,255,.97) 0%,rgba(251,253,255,.9) 55%,rgba(251,253,255,0) 100%)}
+.node{position:absolute;box-shadow:0 6px 14px -6px rgba(5,44,95,.6);width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:800 22px/1 Lexend}
+.node.done{background:#fff;color:var(--navy);border-bottom:4px solid #c9d6e6}
+.node.play{width:68px;height:68px;background:var(--orange);border-bottom:5px solid var(--orange-edge);color:#fff}
+/* Hàng dưới */
+.sm{grid-column:span 2}
+.game{grid-column:7/9;grid-row:2}
+.game .shot{position:absolute;left:28px;width:363px;top:124px;border-radius:16px 16px 0 0}
+.xp{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;z-index:1;font:800 22px/1 Lexend;color:#fff;background:var(--green);border-bottom:4px solid #167a40;border-radius:14px;padding:11px 14px 9px}
+.code .pass{position:absolute;left:28px;height:131px;bottom:18px;border-radius:12px}
+.rank .podium{position:absolute;right:24px;bottom:-14px;width:158px;border-radius:18px 18px 0 0}
+.streak{position:absolute;left:28px;bottom:26px;display:flex;align-items:center;gap:12px;background:var(--navy);color:#fff;border-radius:20px;padding:12px 18px 12px 12px;white-space:nowrap}
+.streak img{width:54px;height:54px}
+.streak b{display:block;font:800 30px/1 Lexend}.streak small{display:block;font:500 16px/1.2 Inter;color:#cfe3f5;margin-top:4px}
+.studio .shot{position:absolute;left:28px;width:391px;top:122px;border-radius:14px 0 0 0;box-shadow:0 0 0 2px #dfe6ef}
+
+html,body{width:1080px;height:1350px}
+body{padding:64px;gap:30px}
+header{flex-direction:column;align-items:flex-start;gap:0;position:relative}
+header .side{position:absolute;right:0;top:0;flex-direction:row;align-items:center}
+header .url{display:none}
+.logo{height:46px}
+h1{font-size:84px;line-height:1.04;margin-top:70px;white-space:normal}
+.sub{font-size:25px;margin-top:14px}
+main{grid-template-columns:1fr 1fr;grid-template-rows:440px 300px 1fr;gap:24px}
+.tile{padding:24px 24px 0;border-radius:26px}
+.t{font-size:28px}.d{font-size:19px;margin-top:4px}
+.ai{grid-column:auto;padding:26px 26px 0}
+.ai .t{font-size:34px;gap:10px}.ai .t svg{width:30px;height:30px}
+.tags{top:26px;right:24px;gap:6px}.tag{font-size:15px;padding:7px 11px 6px}
+.ai .d{margin-top:52px}
+.ai .shot{left:22px;bottom:30px;width:420px;height:auto}
+.speak .shot{width:270px;bottom:30px;left:22px}
+.speak .mascot{right:10px;height:250px}
+.bubble{right:128px;top:170px;font-size:18px;padding:9px 12px}
+.map{grid-column:auto}
+.map .txt{padding:24px 24px 60px}
+.n1{left:70px;bottom:70px}.n2{left:160px;bottom:112px}.n3{left:265px;bottom:150px}
+.game{grid-column:auto;grid-row:auto}
+.game .shot{left:24px;width:416px;top:104px}
+.sm{grid-column:auto}
+main .row3{grid-column:1/3;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.sm .t{font-size:24px}.sm .d{font-size:17px}
+.code .pass{left:20px;height:66px;bottom:16px}
+.rank .podium{right:14px;width:92px;bottom:-10px}
+.streak{left:20px;bottom:16px;padding:8px 12px 8px 8px;gap:8px;border-radius:16px}.streak img{width:36px;height:36px}.streak b{font-size:21px}.streak small{font-size:13px}
+.studio .shot{left:20px;width:270px;top:96px}
+.foot{display:none}</style></head><body><header><div><h1 data-one-line>AI soạn bài,<br>bé học <em>như chơi</em></h1><p class="sub" data-one-line>App học tiếng Anh dạng game cho bé, mang tên trung tâm bạn.</p></div>
+<div class="side"><img class="logo" src="../../final/img/moov-logo.png" alt="Moov App"><span class="url">app.moovpark.com</span></div></header><main><section class="tile ai " data-tile><h2 class="t" data-one-line><svg viewBox="0 0 24 24"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6a52ee"/><stop offset="1" stop-color="#3f8fe0"/></linearGradient></defs><path fill="url(#g1)" d="M11 1.5c.6 5.2 3 8 8.6 8.9-5.6.9-8 3.7-8.6 8.9-.6-5.2-3-8-8.6-8.9 5.6-.9 8-3.7 8.6-8.9z"/><path fill="url(#g1)" d="M19.5 14.5c.25 2.1 1.2 3.2 3.3 3.5-2.1.3-3.05 1.4-3.3 3.5-.25-2.1-1.2-3.2-3.3-3.5 2.1-.3 3.05-1.4 3.3-3.5z"/></svg>AI sinh bài</h2>
+<p class="d" data-one-line>Chụp trang sách, AI tạo ngay mini-game.</p>
+<img class="shot" data-fit="ai-generate" src="../../final/img/ai-generate.png" alt="AI sinh bài"></section><section class="tile ai speak" data-tile><h2 class="t" data-one-line><svg viewBox="0 0 24 24"><path fill="url(#g1)" d="M11 1.5c.6 5.2 3 8 8.6 8.9-5.6.9-8 3.7-8.6 8.9-.6-5.2-3-8-8.6-8.9 5.6-.9 8-3.7 8.6-8.9z"/><path fill="url(#g1)" d="M19.5 14.5c.25 2.1 1.2 3.2 3.3 3.5-2.1.3-3.05 1.4-3.3 3.5-.25-2.1-1.2-3.2-3.3-3.5 2.1-.3 3.05-1.4 3.3-3.5z"/></svg>AI chấm phát âm</h2>
+<p class="d" data-one-line>Bé đọc to, AI chấm từng từ.</p>
+<img class="shot" data-fit="ai-pronunciation" src="../../final/img/ai-pronunciation.png" alt="AI chấm phát âm">
+<img class="mascot" data-fit="mascot" src="../../final/img/mascot-speak.png" alt="Moov"><span class="bubble" data-fit="bubble">Giỏi lắm!</span></section><section class="tile map" data-tile><img class="art" src="../../final/img/map-sky-l.jpg" alt="Thế giới trên mây">
+<div class="txt"><h2 class="t" data-one-line>Bản đồ phiêu lưu</h2><p class="d">Mỗi khoá một thế giới, mỗi bài một chặng.</p></div>
+<span class="node done n1">1</span><span class="node done n2">2</span><span class="node play n3"><svg width="28" height="28" viewBox="0 0 24 24" fill="#fff"><path d="M8 5.5v13l10.5-6.5z"/></svg></span></section><section class="tile game" data-tile><h2 class="t" data-one-line>Mini-game mỗi bài</h2><p class="d" data-one-line>Làm đúng là nhận XP ngay.</p>
+<span class="xp">+10 XP</span><img class="shot" src="../../final/img/match-correct.png" alt="Mini-game nối từ"></section><div class="row3"><section class="tile sm code" data-tile><h2 class="t" data-one-line>Nhập mã, vào học</h2><p class="d" data-one-line>Mã thẻ do trung tâm phát.</p>
+<img class="pass" data-fit="pass" src="../../final/img/pass-code.png" alt="Ô nhập mã thẻ"></section><section class="tile sm rank" data-tile><h2 class="t" data-one-line>Học đều, lên hạng</h2><p class="d" data-one-line>Chuỗi ngày học, xếp hạng tuần.</p>
+<div class="streak" data-fit="streak"><img src="../../final/img/badge-streak.png" alt=""><span><b>12 ngày</b><small>liên tiếp</small></span></div>
+<img class="podium" src="../../final/img/podium.png" alt="Bảng xếp hạng tuần"></section><section class="tile sm studio" data-tile><h2 class="t" data-one-line>Tự soạn khoá học</h2><p class="d" data-one-line>Không cần biết lập trình.</p>
+<img class="shot" src="../../final/img/studio-tree.png" alt="Studio soạn khoá"></section></div></main><footer class="foot"><span class="url">app.moovpark.com</span></footer></body></html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Moov App · Phương án A · Sản phẩm là trung tâm</title>
+<style>
+/*FONTS*/
+:root{--navy:#074694;--navy-deep:#052c5f;--ink:#0b2551;--paper:#f2f6fb;--cyan:#50cddf;--orange:#f58440;--night:#0b1f44;--muted:#41506b}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden}
+body{background:var(--paper);font-family:Inter,system-ui,sans-serif;color:var(--ink);position:relative}
+.field{position:absolute;left:1040px;top:0;width:880px;overflow:hidden;height:1080px;background:var(--navy)}
+.field .ring{position:absolute;border-radius:50%;border:56px solid #0a52a8}
+.logo{position:absolute;left:120px;top:88px;height:68px;z-index:2}
+.copy{position:absolute;left:120px;top:0;height:1080px;width:880px;display:flex;flex-direction:column;justify-content:center}
+h1{font-family:Lexend,sans-serif;font-weight:800;font-size:88px;line-height:1.04;letter-spacing:-0.035em}
+.lead{margin-top:40px;font-size:32px;line-height:1.45;max-width:740px}
+.actions{margin-top:56px;display:flex;align-items:center;gap:32px}
+.btn{background:var(--orange);color:var(--night);font-family:Lexend,sans-serif;font-weight:700;font-size:30px;padding:26px 44px;border-radius:999px}
+.url{font-family:Lexend,sans-serif;font-weight:600;font-size:28px;color:var(--navy)}
+.facts{position:absolute;left:120px;bottom:96px;display:flex;gap:56px;font-size:24px;font-weight:600;color:var(--muted)}
+.facts b{display:block;font-family:Lexend,sans-serif;font-size:30px;color:var(--ink);font-weight:700;margin-bottom:6px}
+.phone{position:absolute;padding:14px;background:#0d1730;border-radius:64px;box-shadow:0 48px 96px rgb(5 20 50 / .35)} /* taste-skill-ignore: thiết bị và mảnh UI nổi trên lớp nền, brief yêu cầu "điện thoại nổi phía trước" */
+.phone img{display:block;border-radius:50px}
+.p-back{left:1096px;top:96px}.p-back img{width:360px}
+.p-front{left:1424px;top:150px}.p-front img{width:372px}
+</style>
+</head>
+<body>
+<div class="field">
+  <div class="ring" style="width:900px;height:900px;left:260px;top:-300px"></div>
+  <div class="ring" style="width:520px;height:520px;left:420px;top:760px"></div>
+</div>
+<img class="logo" src="assets/moov-logo.png" alt="Moov App">
+<div class="copy">
+  <h1>App học riêng cho<br>trung tâm của bạn</h1>
+  <p class="lead">Soạn khoá, phát mã cho phụ huynh. Học sinh học như chơi game ngay trên điện thoại. Không cần lập trình.</p>
+  <div class="actions"><span class="btn">Đăng ký trung tâm miễn phí</span><span class="url">app.moovpark.com</span></div>
+</div>
+<div class="phone p-back"><img src="screens/phone-map.png" alt="Bản đồ khoá học Cambridge Starters"></div>
+<div class="phone p-front"><img src="screens/phone-home.png" alt="Màn chính app học của trung tâm Bé Vui Học"></div>
+</body>
+</html>
