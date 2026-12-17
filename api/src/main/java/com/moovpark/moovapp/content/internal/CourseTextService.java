@@ -399,13 +399,21 @@ public class CourseTextService {
         }
         // Bài dự án (K9b): chỉ đề bài và lời giải thích dịch được; dự án mẫu, rubric, media luôn lấy từ bài gốc.
         JsonNode normalized = codec.parse(ActivityType.valueOf(base.type()), project ? ProjectTexts.overlay(base.content(), content) : alignIds(base.type(), base.content(), content)).json();
-        if (!ActivitySkeletons.sameAs(base.content(), normalized)) {
+        if (!ActivitySkeletons.sameAs(normalizedBase(base), normalized)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "TRANSLATION_SKELETON_MISMATCH",
                     "Bản dịch phải giữ nguyên cấu trúc của bài gốc (số lựa chọn, đáp án đúng, id, đáp số, lưới, test...): chỉ đổi chữ.");
         }
         upsertActivity(activityId, language, cleanTitle, normalized, source, project);
         tree.touch(courseId);
         return new ActivityText(activityId, base.type(), cleanTitle, normalized, TRANSLATED, base.title());
+    }
+
+    /**
+     * Bài gốc đã lưu từ trước có thể thiếu trường mà bộ kiểm mới thêm (ví dụ {@code minSprites} của rubric Sân khấu Khối, mặc định 0), còn bản dịch luôn đi qua bộ kiểm nên có trường đó:
+     * so khung trực tiếp sẽ báo lệch oan với mọi bài cũ. Đưa bài gốc qua cùng bộ kiểm trước khi so.
+     */
+    private JsonNode normalizedBase(Base base) {
+        return codec.parse(ActivityType.valueOf(base.type()), base.content()).json();
     }
 
     /**
@@ -474,7 +482,7 @@ public class CourseTextService {
                 // Bài dự án (K9b): ghép lại chữ dịch vào bài gốc HIỆN TẠI (bỏ mọi trường khác), kể cả khi bài gốc đã đổi từ lúc job bắt đầu.
                 JsonNode normalized = codec.parse(ActivityType.valueOf(base.type()),
                         project ? ProjectTexts.overlay(base.content(), item.content()) : alignIds(base.type(), base.content(), item.content())).json();
-                if (!ActivitySkeletons.sameAs(base.content(), normalized)) {
+                if (!ActivitySkeletons.sameAs(normalizedBase(base), normalized)) {
                     skipped++;
                     continue;
                 }

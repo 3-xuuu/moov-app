@@ -82,6 +82,16 @@ class CourseLanguagesIT {
         fill = addActivity("FILL_BLANK", "The cat", FILL_EN);
     }
 
+    /** Bài Sân khấu Khối lưu trước khi rubric có {@code minSprites} vẫn dịch được: bài gốc cũ thiếu trường đó, bản dịch (qua bộ kiểm) thì có. */
+    @Test
+    void aStageProjectSavedBeforeMinSpritesStillTranslates() throws Exception {
+        UUID stage = addActivity("BLOCK_STAGE", "Phim", "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Làm phim.\"}],\"rubric\":{\"minBlocks\":3,\"requiredEvents\":[\"event_whenflagclicked\"]}}");
+        jdbc.update("UPDATE activities SET content = content #- '{rubric,minSprites}' WHERE id = ?", stage);
+        call(post(base() + "/languages"), ownerA, "a", Map.of("language", "vi")).andExpect(status().isCreated());
+        call(put(base() + "/activities/" + stage + "/texts/vi"), ownerA, "a",
+                Map.of("title", "Film", "content", json.readTree("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Make a movie.\"}]}"))).andExpect(status().isOk());
+    }
+
     @AfterEach
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
