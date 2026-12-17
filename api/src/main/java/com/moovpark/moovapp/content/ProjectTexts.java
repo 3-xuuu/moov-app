@@ -67,6 +67,14 @@ public final class ProjectTexts {
                 if ("TEXT".equals(basePrompt.get(i).path("type").asText()) && !markdown.isBlank() && markdown.length() <= MAX_MARKDOWN) {
                     ((ObjectNode) out.path("prompt").get(i)).put("markdown", markdown);
                 }
+                // Ảnh có chữ theo ngôn ngữ: bản dịch dùng ảnh khác (CourseTextService kiểm ảnh thuộc trung tâm sau khi ghép) và chú thích của nó.
+                if ("IMAGE".equals(basePrompt.get(i).path("type").asText()) && prompt.get(i).path("mediaId").isTextual()) {
+                    ObjectNode image = (ObjectNode) out.path("prompt").get(i);
+                    image.put("mediaId", prompt.get(i).path("mediaId").asText());
+                    if (prompt.get(i).path("alt").isTextual() && prompt.get(i).path("alt").asText().length() <= MAX_MARKDOWN) {
+                        image.put("alt", prompt.get(i).path("alt").asText());
+                    }
+                }
             }
         }
         String explanation = translated.path("explanation").asText("");

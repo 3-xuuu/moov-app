@@ -27,11 +27,12 @@ class ProjectTextsTest {
     }
 
     @Test
-    void theOverlayTakesOnlyTheTextBlocksAndTheExplanationAndIgnoresEverythingElseTheAnswerCarries() throws Exception {
+    void theOverlayTakesOnlyTheTextAndImageBlocksAndTheExplanationAndIgnoresEverythingElseTheAnswerCarries() throws Exception {
         JsonNode merged = ProjectTexts.overlay(node(BASE), node("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Make the button\"},{\"type\":\"IMAGE\",\"mediaId\":\"22222222-2222-2222-2222-222222222222\",\"alt\":\"x\"}],"
                 + "\"explanation\":\"Use blocks\",\"design\":{\"evil\":true},\"rubric\":{\"minBlocks\":0},\"blocks\":[1]}"));
         assertThat(merged.at("/prompt/0/markdown").asText()).isEqualTo("Make the button");
-        assertThat(merged.at("/prompt/1/mediaId").asText()).as("khối ảnh giữ của bài gốc").isEqualTo("11111111-1111-1111-1111-111111111111");
+        assertThat(merged.at("/prompt/1/mediaId").asText()).as("ảnh theo ngôn ngữ của bản dịch (CourseTextService kiểm ảnh thuộc trung tâm)").isEqualTo("22222222-2222-2222-2222-222222222222");
+        assertThat(merged.at("/prompt/1/alt").asText()).isEqualTo("x");
         assertThat(merged.get("explanation").asText()).isEqualTo("Use blocks");
         assertThat(merged.get("design")).isEqualTo(node(BASE).get("design"));
         assertThat(merged.get("rubric")).isEqualTo(node(BASE).get("rubric"));
