@@ -118,11 +118,14 @@ function DomainDetails(props: {
   const t = useTranslations('centerAdmin.domain');
   const { domain, lastCheck } = props;
   const status = domain.status ?? 'PENDING';
-  const records: Array<{ key: string; type: string; name: string; value: string }> = [
-    { key: 'txt', type: 'TXT', name: domain.txtName ?? '', value: domain.txtValue ?? '' },
-    domain.apex
-      ? { key: 'a', type: 'A', name: domain.host ?? '', value: (domain.ips ?? []).join(', ') }
-      : { key: 'cname', type: 'CNAME', name: domain.host ?? '', value: domain.cnameTarget ?? '' },
+  const host = domain.host ?? '';
+  const txtName = domain.txtName ?? '';
+  const txtHost = txtName.endsWith(`.${host}`) ? txtName.slice(0, -(host.length + 1)) : txtName;
+  const records = [
+    { key: 'txt', type: 'TXT', host: domain.apex ? txtHost : txtName, fullName: txtName, value: domain.txtValue ?? '' },
+    ...(domain.apex
+      ? (domain.ips ?? []).map((ip) => ({ key: `a-${ip}`, type: 'A', host: '@', fullName: host, value: ip }))
+      : [{ key: 'cname', type: 'CNAME', host, fullName: host, value: domain.cnameTarget ?? '' }]),
   ];
 
   return (
@@ -142,12 +145,13 @@ function DomainDetails(props: {
         <>
           {status === 'LAPSED' ? <Notice tone="warning">{t('lapsedNote')}</Notice> : null}
           <p className="text-sm">{t('stepsIntro')}</p>
+          <p className="rounded-[var(--radius-control)] bg-raised px-3 py-2 text-sm">{domain.apex ? t('rootHostHint', { host, txtHost }) : t('subdomainHostHint')}</p>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[420px] border-collapse text-left text-sm">
+            <table className="w-full table-fixed border-collapse text-left text-sm">
               <thead>
                 <tr className="text-xs text-muted">
-                  <th className="py-1 pr-3 font-medium">{t('recordType')}</th>
-                  <th className="py-1 pr-3 font-medium">{t('recordName')}</th>
+                  <th className="w-16 py-1 pr-3 font-medium">{t('recordType')}</th>
+                  <th className="w-[40%] py-1 pr-3 font-medium">{t(domain.apex ? 'recordHost' : 'recordName')}</th>
                   <th className="py-1 font-medium">{t('recordValue')}</th>
                 </tr>
               </thead>
@@ -155,22 +159,25 @@ function DomainDetails(props: {
                 {records.map((record) => (
                   <tr key={record.key} className="border-t border-border align-top">
                     <td className="py-2 pr-3 font-semibold">{record.type}</td>
-                    <td className="py-2 pr-3 break-all font-mono text-xs">{record.name}</td>
+                    <td className="py-2 pr-3 text-xs">
+                      <code className="break-all">{record.host}</code>
+                      {domain.apex ? <span className="mt-1 block break-words text-muted">{t('checkedName', { name: record.fullName })}</span> : null}
+                    </td>
                     <td className="py-2 break-all font-mono text-xs">{record.value}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-muted">{domain.apex ? t('apexHint') : t('cnameHint')}</p>
+          <p className="text-xs text-muted">{t('txtInputHint')} {domain.apex ? null : t('cnameHint')}</p>
         </>
       )}
       <p className="text-xs text-muted">{t('keepTxt')}</p>
 
       {lastCheck && status !== 'VERIFIED' ? (
-        <ul className="flex flex-col gap-1 text-sm" aria-label={t('checkResult')}>
-          <li>{lastCheck.txtOk ? t('txtOk') : t('txtMissing')}</li>
-          <li>{lastCheck.pointsOk ? t('pointsOk') : t('pointsMissing')}</li>
+        <ul className="flex flex-col gap-1 text-sm" aria-label={t('checkResult')} aria-live="polite">
+          <li>{lastCheck.txtOk ? t('txtOk') : t('txtMissing', { name: txtName })}</li>
+          <li>{lastCheck.pointsOk ? t('pointsOk') : t('pointsMissing', { host })}</li>
         </ul>
       ) : null}
       {props.checkError ? <Notice tone="error">{props.checkError}</Notice> : null}
