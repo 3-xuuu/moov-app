@@ -4,6 +4,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { ActivityPlayer } from '@/features/activities/ActivityPlayer';
@@ -11,7 +12,9 @@ import { parseActivity, parseAnswer, type Answer } from '@/features/activities/t
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Notice } from '@/shared/ui/Notice';
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
 import { ArrowLeftIcon, CheckIcon, HomeIcon, Slashes } from '../hub/icons';
 import { EXAMS_KEY } from '../hub/ExamsScreen';
@@ -135,7 +138,7 @@ export function ExamScreen({ courseId, lessonId }: { courseId: string; lessonId:
         {!inProgress && rules?.lockedReason ? <p role="status" className="w-full rounded-xl bg-site-paper-2 p-3 text-[15px] text-site-text-2">{rules.lockedReason}</p> : null}
         {start.isError ? <StudentError error={start.error} onResolved={() => start.reset()} /> : null}
         <button type="button" disabled={start.isPending || (!inProgress && rules?.lockedCode != null)} aria-busy={start.isPending} onClick={() => start.mutate()} className={`${BTN_ORANGE} w-full disabled:opacity-60`}>
-          {t('start')}
+          {t(inProgress ? 'keepGoing' : 'start')}
         </button>
       </div>
     </Frame>
@@ -167,6 +170,7 @@ const SAVE_DELAY = 700;
 function ExamTake({ courseId, initial, onDone, onView }: { courseId: string; initial: ExamState; onDone: (state: ExamState) => void; onView: (state: ExamState) => void }) {
   const t = useTranslations('student.exam');
   const errorText = useErrorMessage();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const online = useOnline();
   // Đề chia phần (B25): `view` đổi theo từng phần (api chỉ gửi bài của phần hiện tại); đề thường thì `view` luôn là `initial`.
@@ -209,6 +213,12 @@ function ExamTake({ courseId, initial, onDone, onView }: { courseId: string; ini
     onDoneRef.current = onDone;
   });
   const [saveError, setSaveError] = useState<unknown>(null);
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
+  const [confirmExit, setConfirmExit] = useState(false);
+
+  const updateSaveStatus = useCallback(() => {
+    setSaveStatus(timers.current.size || inflight.current.size ? 'saving' : pending.current.size ? 'unsaved' : 'saved');
+  }, []);
 
   const finish = useCallback((state: ExamState) => {
     // Tiếng hoàn thành một lần (nộp tay, hết giờ tự nộp, hay thấy đề đã nộp ở lần đọc lại giữa chừng).
@@ -280,10 +290,13 @@ function ExamTake({ courseId, initial, onDone, onView }: { courseId: string; ini
       };
       const promise = run();
       inflight.current.add(promise);
-      void promise.finally(() => inflight.current.delete(promise));
+      void promise.finally(() => {
+        inflight.current.delete(promise);
+        updateSaveStatus();
+      });
       return promise;
     },
-    [attemptId, finish],
+    [attemptId, finish, updateSaveStatus],
   );
 
   const schedule = (activityId: string) => {
@@ -300,11 +313,20 @@ function ExamTake({ courseId, initial, onDone, onView }: { courseId: string; ini
     // Chưa đủ định dạng mà api chưa có nháp nào của bài này: không có gì để xoá.
     if (!answer && !stored.current.has(activityId)) {
       pending.current.delete(activityId);
+      updateSaveStatus();
       return;
     }
     pending.current.set(activityId, answer);
     if (!submitting.current) schedule(activityId);
+    updateSaveStatus();
   };
+
+  useLeaveGuard(true, t('leaveWarning'), () => {
+    pending.current.forEach((_, id) => {
+      clearTimeout(timers.current.get(id));
+      void save(id);
+    });
+  }, () => !finished.current);
 
   // Rời trang giữa lúc thi (nút Back, chuyển trang): dừng hẹn giờ và gửi ngay các câu đang chờ, không để mất.
   useEffect(() => {
@@ -500,6 +522,19 @@ function ExamTake({ courseId, initial, onDone, onView }: { courseId: string; ini
       </main>
 
       <ExamBar>
+        <div className="flex w-full items-center justify-between gap-3 text-white">
+          <p role="status" className="text-sm">
+            {t(!online ? 'answerSave.offline' : `answerSave.${saveStatus}`)}
+          </p>
+          <button
+            type="button"
+            disabled={submit.isPending || nextSection.isPending || advancing}
+            onClick={() => setConfirmExit(true)}
+            className={`min-h-11 shrink-0 rounded-xl border border-white/40 px-3 font-display text-sm font-bold disabled:opacity-60 ${FOCUS}`}
+          >
+            {t('leave')}
+          </button>
+        </div>
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <span className="hidden font-display text-sm font-semibold text-site-sky-text sm:inline">{t('questionsShort')}</span>
           <ol className="flex min-w-0 gap-1.5 overflow-x-auto py-1">
@@ -510,8 +545,15 @@ function ExamTake({ courseId, initial, onDone, onView }: { courseId: string; ini
                 <li key={id}>
                   <a
                     href={`#q-${id}`}
-                    // Hiện phần của câu NGAY (flushSync) để trình duyệt cuộn tới `#q-…` khi xử lý link: phần đang ẩn thì không cuộn được.
-                    onClick={() => flushSync(() => setSectionIndex(question.section))}
+                    // Nhảy tới câu nhưng không thêm mục lịch sử, để nút Back vẫn hỏi trước khi thoát đề.
+                    onClick={(event) => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                      event.preventDefault();
+                      flushSync(() => setSectionIndex(question.section));
+                      const target = document.getElementById(`q-${id}`);
+                      target?.focus({ preventScroll: true });
+                      target?.scrollIntoView();
+                    }}
                     aria-label={t('jump', { n: index + 1, state: `${done ? t('saved') : t('notAnswered')}${flagged.has(id) ? `, ${t('flagged')}` : ''}` })}
                     className={`num relative grid size-10 shrink-0 place-items-center rounded-lg border-2 font-display text-sm font-bold ${FOCUS} ${
                       done ? 'border-site-cyan bg-site-cyan text-site-night' : 'border-white/30 text-white'
@@ -564,6 +606,18 @@ function ExamTake({ courseId, initial, onDone, onView }: { courseId: string; ini
           </div>
         ) : null}
       </ExamBar>
+      {confirmExit ? (
+        <ConfirmDialog
+          title={t('leaveTitle')}
+          confirmLabel={t('leaveConfirm')}
+          cancelLabel={t('keepGoing')}
+          pending={false}
+          onConfirm={() => router.replace(`/courses/${courseId}`)}
+          onCancel={() => setConfirmExit(false)}
+        >
+          <p>{t('leaveWarning')}</p>
+        </ConfirmDialog>
+      ) : null}
     </div>
   );
 }
@@ -605,7 +659,7 @@ function Question({
     };
   }, [id, isProject, projectFlushes]);
   return (
-    <article id={`q-${id}`} aria-labelledby={`q-${id}-title`} className={`scroll-mt-28 p-5 lg:p-6 ${CARD}`}>
+    <article id={`q-${id}`} tabIndex={-1} aria-labelledby={`q-${id}-title`} className={`scroll-mt-28 p-5 lg:p-6 ${CARD}`}>
       <div className="mb-4 flex items-start gap-3">
         <span className={`num grid size-9 shrink-0 place-items-center rounded-lg font-display text-sm font-bold ${answered ? 'bg-site-cyan text-site-night' : 'bg-site-paper-2 text-site-text-2'}`}>{number}</span>
         <div className="min-w-0 flex-1">

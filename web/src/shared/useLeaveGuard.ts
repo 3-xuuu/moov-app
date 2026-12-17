@@ -14,12 +14,16 @@ import { useEffect, useRef } from 'react';
  */
 export function useLeaveGuard(active: boolean, message: string, onLeave: () => void, needsConfirm?: () => boolean): void {
   const latest = useRef({ message, onLeave, needsConfirm });
+  const hasHistoryEntry = useRef(false);
   useEffect(() => {
     latest.current = { message, onLeave, needsConfirm };
   });
 
   useEffect(() => {
-    if (!active) return;
+    if (!active) {
+      hasHistoryEntry.current = false;
+      return;
+    }
     let stopped = false;
     const stop = () => {
       if (stopped) return;
@@ -52,7 +56,10 @@ export function useLeaveGuard(active: boolean, message: string, onLeave: () => v
       }
     };
 
-    window.history.pushState(null, '', window.location.href);
+    if (!hasHistoryEntry.current) {
+      window.history.pushState(null, '', window.location.href);
+      hasHistoryEntry.current = true;
+    }
     const popState = () => {
       if (!confirmNeeded() || window.confirm(latest.current.message)) {
         stop();

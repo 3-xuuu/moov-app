@@ -1768,6 +1768,16 @@
       "rule2": "Câu trả lời tự lưu. Hết giờ, bài được nộp với các câu đã lưu.",
       "rule3": "Đáp án hiện sau khi nộp. Thi lại được, điểm tính lần đầu.",
       "start": "Bắt đầu thi",
+      "leave": "Thoát",
+      "leaveTitle": "Thoát bài kiểm tra?",
+      "leaveConfirm": "Thoát về bản đồ",
+      "leaveWarning": "Đồng hồ vẫn chạy khi em thoát. Đáp án chưa lưu có thể mất. Nếu quay lại trước khi hết giờ, em có thể làm tiếp.",
+      "answerSave": {
+        "saved": "Đáp án đã được lưu",
+        "saving": "Đang lưu đáp án…",
+        "unsaved": "Có đáp án chưa lưu. Hãy ở lại và kiểm tra kết nối.",
+        "offline": "Mất mạng. Thay đổi mới chưa được lưu."
+      },
       "sections": "Các phần của đề",
       "sectionDefault": "Phần {n}",
       "material": "Tài liệu của phần",

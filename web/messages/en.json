@@ -1768,6 +1768,16 @@
       "rule2": "Answers save automatically. When time is up, the saved answers are submitted.",
       "rule3": "Answers show after you submit. You can retake; the first attempt counts.",
       "start": "Start exam",
+      "leave": "Exit",
+      "leaveTitle": "Leave the exam?",
+      "leaveConfirm": "Return to map",
+      "leaveWarning": "The clock keeps running when you leave. Unsaved answers may be lost. You can resume if you return before time runs out.",
+      "answerSave": {
+        "saved": "Answers saved",
+        "saving": "Saving answers…",
+        "unsaved": "Some answers are unsaved. Stay here and check your connection.",
+        "offline": "Offline. New changes are not saved."
+      },
       "sections": "Exam parts",
       "sectionDefault": "Part {n}",
       "material": "Part material",
