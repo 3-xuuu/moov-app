@@ -101,10 +101,10 @@ export function LessonComplete({
           {stats.chests.map((chest) => (
             <ChestOpenCard key={chest.moduleId} moduleId={chest.moduleId} energy={chest.energy} />
           ))}
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Link
               href={`/courses/${courseId}`}
-              className={`inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-site-lift bg-white px-5 font-display text-lg font-bold text-site-ink shadow-[0_4px_0_var(--site-lift)] sm:flex-none ${FOCUS}`}
+              className={`inline-flex h-14 items-center justify-center gap-2 rounded-2xl border-2 border-site-lift bg-white px-5 font-display text-lg font-bold text-site-ink shadow-[0_4px_0_var(--site-lift)] ${FOCUS}`}
             >
               <MapIcon size={20} />
               {t('toMap')}
@@ -112,14 +112,14 @@ export function LessonComplete({
             {reviewHref ? (
               <Link
                 href={reviewHref}
-                className={`inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-site-lift bg-white px-5 font-display text-lg font-bold text-site-ink shadow-[0_4px_0_var(--site-lift)] sm:flex-none ${FOCUS}`}
+                className={`inline-flex h-14 items-center justify-center gap-2 rounded-2xl border-2 border-site-lift bg-white px-5 font-display text-lg font-bold text-site-ink shadow-[0_4px_0_var(--site-lift)] ${FOCUS}`}
               >
                 <BookIcon size={20} />
                 {t('review')}
               </Link>
             ) : null}
             {next ? (
-              <Link href={lessonHref(courseId, next)} className={`${BTN_ORANGE} flex-[2]`}>
+              <Link href={lessonHref(courseId, next)} className={`${BTN_ORANGE} sm:flex-[2]`}>
                 {t('next')}
                 <ArrowRightIcon size={20} stroke={2.5} />
               </Link>
