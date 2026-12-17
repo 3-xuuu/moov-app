@@ -16,7 +16,7 @@ COPY src ./src
 RUN ./gradlew bootJar --offline --no-daemon
 
 # Run stage: chỉ JRE, user không phải root.
-FROM eclipse-temurin:21-jre-jammy
+FROM eclipse-temurin:22-jre-jammy
 WORKDIR /app
 
 RUN apt-get update \
