@@ -11,6 +11,7 @@ export type AiStatus = components['schemas']['AiStatusView'];
 export type AiHint = components['schemas']['AiHintView'];
 export type AiHintsGiven = components['schemas']['AiHintsGivenView'];
 export type AiCodeDebug = components['schemas']['AiCodeDebugView'];
+export type AiBuddy = components['schemas']['AiBuddyView'];
 export type AiPronunciation = components['schemas']['AiPronunciationView'];
 export type AiCredit = components['schemas']['AiCreditView'];
 export type AiPack = components['schemas']['Pack'];
@@ -68,6 +69,38 @@ export function useAiCodeDebug(courseId: string, activityId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: { requestId: string; code: string; error: string; failedTests?: { testId: string; output: string }[] }) => api.post<AiCodeDebug>(`/api/student/courses/${courseId}/activities/${activityId}/debug`, input),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),
+  });
+}
+
+/**
+ * Trạng thái AI kèm khoá đang học (`?courseId=`): chỉ lúc đó api mới nói khoá có kèm AI Buddy không (`buddyIncluded`, gói của em) và còn bao nhiêu lượt Buddy hôm nay
+ * (`buddyUsesLeft`). Khoá khác key khác; mọi lượt dùng AI làm mới cả nhóm `AI_KEY`.
+ */
+export function useAiBuddyStatus(courseId: string) {
+  const me = useStudentMe();
+  return useQuery({ queryKey: [...AI_KEY, 'status', courseId], queryFn: () => api.get<AiStatus>(`/api/student/ai/status?courseId=${courseId}`), enabled: !!me.data, staleTime: 30_000, retry: false });
+}
+
+/** Thứ em gửi kèm câu hỏi Buddy: file làm ngoài app (`.sb3`, `.aia`) hay ảnh chụp màn hình. Không có thì Buddy đọc bản dự án em ĐÃ LƯU trong app. */
+export type BuddyAttachment = { kind: 'file' | 'image'; file: File };
+
+/**
+ * Hỏi Buddy (K12) về dự án ở bài này. `requestId` do người gọi giữ: gửi lại CÙNG mã khi mạng lỗi trả đúng câu trả lời cũ (không tính lượt hai lần), còn mã mới cho mọi câu hỏi khác. File và ảnh đi theo multipart
+ * (tham số ở query như chấm phát âm: api đọc tay để không ghi đĩa trước các cổng); api không lưu chúng.
+ */
+export function useAiBuddy(courseId: string, activityId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ requestId, question, attachment }: { requestId: string; question: string; attachment?: BuddyAttachment }) => {
+      const base = `/api/student/courses/${courseId}/activities/${activityId}/buddy`;
+      if (!attachment) return api.post<AiBuddy>(base, { requestId, question });
+      const form = new FormData();
+      form.append(attachment.kind === 'image' ? 'image' : 'file', attachment.file, attachment.file.name);
+      // encodeURIComponent (dấu cách là %20), không URLSearchParams (dấu cách là +): hai bên cùng hiểu, và câu hỏi không dính liền bằng dấu cộng.
+      const query = `requestId=${encodeURIComponent(requestId)}&question=${encodeURIComponent(question)}`;
+      return api.postForm<AiBuddy>(`${base}/${attachment.kind === 'image' ? 'image' : 'upload'}?${query}`, form);
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),
   });
 }

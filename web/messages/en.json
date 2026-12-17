@@ -169,6 +169,14 @@
     "AI_DAILY_CAP": "You used all of today’s AI turns.",
     "AI_CREDIT_INSUFFICIENT": "You are out of Diamonds.",
     "AI_FAILED": "Moov AI is busy; your Diamonds were refunded. Try again later.",
+    "BUDDY_QUESTION_INVALID": "That question cannot be used. Try a shorter one.",
+    "BUDDY_CONTACT_REFUSED": "Please do not type phone numbers, emails or links. Write block names with a space, like Button1 Click, without a dot.",
+    "BUDDY_FILE_INVALID": "Buddy could not read this file. Check the file and try again.",
+    "BUDDY_FILE_TOO_LARGE": "The file is too big for Buddy to read.",
+    "BUDDY_IMAGE_INVALID": "Buddy could not look at this picture. Try another one.",
+    "BUDDY_IMAGE_TOO_LARGE": "The picture is too big. Take a smaller one.",
+    "BUDDY_IMAGE_OFF": "Buddy cannot look at screenshots yet.",
+    "BUDDY_UPLOAD_NOT_SUPPORTED": "This task does not take uploaded files.",
     "HINT_STEP_INVALID": "That hint is not available.",
     "HINT_LIMIT": "You used all hints for this question.",
     "AI_REQUEST_PENDING": "Moov AI is thinking. One moment.",
@@ -1138,6 +1146,7 @@
         "rubric": "You need to",
         "need": {
           "SPRITE": "Have a sprite named “{name}”",
+          "SPRITES": "Have at least {name} sprites",
           "BLOCK": "Use the “{name}” block",
           "EVENT": "Use the “{name}” event",
           "MIN_BLOCKS": "Use at least {name} blocks"
@@ -2563,6 +2572,31 @@
         "perHint": "Each hint costs {cost} Diamonds · you have {balance}",
         "wait": "Wait {n} seconds for the next hint",
         "allUsed": "You have used all the hints for this activity."
+      },
+      "buddy": {
+        "button": "Ask Buddy",
+        "title": "Ask Buddy",
+        "intro": "Buddy looks at the project you saved and suggests what to do next. Buddy does not do the work for you.",
+        "included": "Your plan includes Buddy · {left} turns left today",
+        "perAsk": "Each question costs {cost} Diamonds · you have {balance}",
+        "noUses": "Buddy has no turns left today. Ask again tomorrow.",
+        "noCredit": "You are out of Diamonds. Ask a parent to top up to ask Buddy.",
+        "you": "You asked",
+        "buddy": "Buddy says",
+        "label": "Your question",
+        "privacy": "Please do not type names, phone numbers or your home address. Write block names with a space, like Button1 Click.",
+        "attach": "Ask about a project made outside the app (optional)",
+        "attachFile": "Choose a {ext} file or a screenshot",
+        "attachFileOnly": "Choose a {ext} file",
+        "attachImageOnly": "Choose a screenshot",
+        "attachNote": "Buddy only reads how your blocks fit together and does not keep your file.",
+        "imageNote": "A screenshot counts as {n} turns. Please do not photograph faces or your name.",
+        "wrongFile": "This is the wrong kind of file. Choose a {ext} file.",
+        "remove": "Remove file",
+        "send": "Ask Buddy",
+        "sendCost": "Ask Buddy · {cost}",
+        "thinking": "Buddy is thinking…",
+        "close": "Close"
       },
       "noCredit": {
         "title": "Out of Diamonds",
@@ -4547,6 +4581,7 @@
         "appMedia": "The sample project uses an image or sound that is not in the activity list. Add it under \"Images and sounds of the activity\" or unselect it.",
         "appEmptyDesign": "The sample project needs at least one component.",
         "stageMinBlocks": "Minimum blocks must be a whole number from 0 to 5000.",
+        "stageMinSprites": "Minimum sprites must be a whole number from 0 to 10.",
         "stageSprites": "Two required sprites have the same name (case-insensitive).",
         "stageSpriteCount": "At most {n} required sprites.",
         "stageSpriteLength": "A required sprite name can be at most {n} characters.",
@@ -4855,6 +4890,8 @@
         "requiredBlocks": "Required blocks",
         "minBlocks": "Minimum blocks",
         "minBlocksHint": "0 to 500 (0 means none required). Every block counts.",
+        "minSprites": "Minimum sprites",
+        "minSpritesHint": "0 to 10 (0 means none required). Counts sprites and does not compare names: use it in multi-language courses, because students name sprites in their own language.",
         "worksTitle": "Student work",
         "worksHint": "Read-only. Shows nicknames; download the .sb3 and open it in any block editor.",
         "worksEmpty": "No student has saved a project yet.",
@@ -6058,6 +6095,10 @@
           "usd": "USD price for PayPal and Stripe (USD cents, optional)",
           "usdHint": "2400 means 24 USD. Leave empty if not sold through PayPal or Stripe.",
           "sort": "Order",
+          "buddy": "Includes AI Buddy",
+          "buddyHint": "The child can ask the AI in the project editor and get hints and code-error help without spending Diamonds, in this plan's courses. Parents must still allow AI and the platform must have AI Buddy switched on.",
+          "buddyCap": "Daily use limit (optional)",
+          "buddyCapHint": "1 to 500. Leave empty to use the platform default.",
           "active": "On sale",
           "save": "Save",
           "cancel": "Cancel",
@@ -6065,6 +6106,7 @@
           "trialHint": "Free trial: one trial course you prepared (the first few lessons), price 0. One trial per child (by email and child name); each code costs credit like a sold code."
         },
         "saved": "Product saved.",
+        "buddyTag": "Includes AI Buddy",
         "duration": "{months} months"
       },
       "payments": {
@@ -7266,6 +7308,7 @@
       "learnFor": "{months} months of access",
       "combo": "Bundle",
       "includes": "Includes: {courses}",
+      "buddy": "Includes AI Buddy: unlimited with fair use (up to {cap} uses a day)",
       "save": "List price {price}"
     },
     "form": {

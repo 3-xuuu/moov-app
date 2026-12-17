@@ -1,10 +1,12 @@
 'use client';
 
 import 'katex/dist/katex.min.css';
+import { useTranslations } from 'next-intl';
 import type { ComponentProps } from 'react';
 import ReactMarkdown from 'react-markdown';
 import rehypeKatex from 'rehype-katex';
 import remarkMath from 'remark-math';
+import { resolveBlockTokens } from './blockTokens';
 
 /**
  * Chữ của bài: Markdown cơ bản và công thức `$...$` / `$$...$$` (KaTeX). Nội dung do giáo viên gõ nên KHÔNG tin:
@@ -42,6 +44,9 @@ const COMPONENTS: ComponentProps<typeof ReactMarkdown>['components'] = {
 const safeUrl = (url: string): string => (/^(https?:|mailto:)/i.test(url) ? url : '');
 
 export default function RichText({ markdown }: { markdown: string }) {
+  const t = useTranslations('student.learn.stage');
+  // Mã tên khối `{{block:opcode}}` đổi sang tên khối ở ngôn ngữ của người học (xem blockTokens.ts).
+  const text = markdown.includes('{{block:') ? resolveBlockTokens(markdown, (opcode) => (t.has(`opcode.${opcode}`) ? t(`opcode.${opcode}`) : null)) : markdown;
   return (
     <div className="flex flex-col gap-3">
       <ReactMarkdown
@@ -54,7 +59,7 @@ export default function RichText({ markdown }: { markdown: string }) {
         disallowedElements={['img']}
         components={COMPONENTS}
       >
-        {markdown}
+        {text}
       </ReactMarkdown>
     </div>
   );

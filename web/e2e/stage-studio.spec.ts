@@ -69,7 +69,7 @@ test('giáo viên soạn bài Sân khấu Khối: đề, dự án mẫu .sb3, ti
   const stored = await (await page.request.get(`${origin}/api/admin/courses/${course.id}/activities/${id}`)).json();
   expect(stored.type).toBe('BLOCK_STAGE');
   expect(stored.content.starterMediaId).toMatch(/^[0-9a-f-]{36}$/);
-  expect(stored.content.rubric).toEqual({ requiredSprites: ['Sprite1'], requiredOpcodes: ['motion_movesteps'], requiredEvents: ['event_whenflagclicked'], minBlocks: 4 });
+  expect(stored.content.rubric).toEqual({ requiredSprites: ['Sprite1'], requiredOpcodes: ['motion_movesteps'], requiredEvents: ['event_whenflagclicked'], minBlocks: 4, minSprites: 0 });
 
   // Đề thi không nhận loại này.
   const exam = await post(`/courses/${course.id}/modules/${withModule.modules[0].id}/lessons`, { title: 'Đề thi thử', kind: 'EXAM', timeLimitMinutes: 30 });

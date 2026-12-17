@@ -110,8 +110,9 @@ export function StageEditor({ content, onChange }: EditorProps<'BLOCK_STAGE'>) {
             ))}
           </div>
         </fieldset>
-        <div className="sm:max-w-xs">
+        <div className="grid gap-3 sm:max-w-xl sm:grid-cols-2">
           <TextInput label={t('minBlocks')} hint={t('minBlocksHint')} inputMode="numeric" maxLength={4} value={content.minBlocks} onChange={(minBlocks) => onChange({ ...content, minBlocks })} />
+          <TextInput label={t('minSprites')} hint={t('minSpritesHint')} inputMode="numeric" maxLength={2} value={content.minSprites} onChange={(minSprites) => onChange({ ...content, minSprites })} />
         </div>
       </section>
 

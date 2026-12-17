@@ -32,6 +32,7 @@ import { PassagePlayer } from './passage/Player';
 import { SpeakingPlayer } from './speaking/Player';
 import { defaultAnswer } from './player';
 import { isStory } from './story/scenes';
+import { BuddyButton } from './buddy/BuddyButton';
 import { GuideGate, ProjectHint } from './story/GuideGate';
 import { guideOf, GUIDE_TYPES, parseActivity, parseFeedback, type Activity, type Answer, type Feedback } from './types';
 import { Confetti } from '@/features/student/ui/fx/Confetti';
@@ -228,9 +229,16 @@ function Attempt({
   // Nút bóng đèn "Gợi ý" (thang gợi ý của Bí kíp): chỉ bài thực hành có `guide`.
   const guide = guideOf(activity);
   const guideKind = GUIDE_TYPES.find((type) => type === activity.type);
+  // "Hỏi Buddy" (K12): ba loại bài dự án, không có trong phòng thi (phòng thi dùng ActivityPlayer, api cũng từ chối bài thuộc đề thi).
+  const buddyKind = activity.type === 'BLOCK_STAGE' || activity.type === 'BLOCK_JR' || activity.type === 'APP_BUILDER' ? activity.type : null;
   return (
     <div className={fullHeight ? 'flex h-full min-h-0 flex-col gap-2' : 'flex flex-col gap-5'}>
-      {guide && guideKind ? <ProjectHint guide={guide} kind={guideKind} id={activityId} hintAvailable={hintAvailable} wrong={!!result && graded && !result.correct} /> : null}
+      {guide || buddyKind ? (
+        <div className="flex flex-wrap items-end justify-end gap-2 empty:hidden">
+          {guide && guideKind ? <ProjectHint guide={guide} kind={guideKind} id={activityId} hintAvailable={hintAvailable} wrong={!!result && graded && !result.correct} /> : null}
+          {buddyKind ? <BuddyButton courseId={courseId} activityId={activityId} type={buddyKind} /> : null}
+        </div>
+      ) : null}
       {activity.type === 'CONTENT' ? <ContentPlayer {...props} activity={activity} storyFinished={Boolean(result || queued)} onStoryDone={() => (!result && !queued && !submit.isPending ? submit.mutate({}) : undefined)} /> : null}
       {activity.type === 'FLASHCARD' ? <FlashcardPlayer {...props} activity={activity} rating /> : null}
       {activity.type === 'MCQ' ? <McqPlayer {...props} activity={activity} /> : null}

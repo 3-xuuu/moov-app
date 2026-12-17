@@ -109,7 +109,7 @@ export type EContent =
   // Xưởng App (B28, A14): dự án mẫu (điểm xuất phát của học sinh), rubric (thành phần, sự kiện bắt buộc, số khối tối thiểu giữ dạng chuỗi lúc gõ) và media của bài (id; học sinh chỉ chọn được những media này).
   | { type: 'APP_BUILDER'; prompt: EBlock[]; project: Project; requiredComponents: ComponentType[]; requiredEvents: string[]; minBlocks: string; imageMediaIds: string[]; audioMediaIds: string[]; explanation: string; guide: EGuide }
   // Sân khấu Khối (S3): đề, dự án mẫu (id media loại PROJECT, trống là sân khấu trống), rubric (tên sprite mỗi dòng một tên; khối và sự kiện là mã opcode của Scratch; số khối giữ chuỗi lúc gõ).
-  | { type: 'BLOCK_STAGE'; prompt: EBlock[]; starterMediaId: string; requiredSprites: string; requiredOpcodes: string[]; requiredEvents: string[]; minBlocks: string; explanation: string; guide: EGuide }
+  | { type: 'BLOCK_STAGE'; prompt: EBlock[]; starterMediaId: string; requiredSprites: string; requiredOpcodes: string[]; requiredEvents: string[]; minBlocks: string; minSprites: string; explanation: string; guide: EGuide }
   | { type: 'BLOCK_JR'; prompt: EBlock[]; starterMediaId: string; minSprites: string; minPages: string; requiredOpcodes: string[]; minBlocks: string; explanation: string; guide: EGuide }
   | { type: 'CODE_TEXT'; prompt: EBlock[]; language: 'PYTHON' | 'JAVASCRIPT'; starterCode: string; timeLimitSeconds: string; tests: ECodeTest[]; sampleSolution: string; explanation: string; verified: boolean }
   | { type: 'CODE_GRID'; prompt: EBlock[]; rows: string[]; allowedBlocks: BlockType[]; maxBlocks: string; starBlocks: string; sampleSolution: ProgramNode[]; explanation: string; guide: EGuide };
@@ -226,7 +226,7 @@ export function blankContent(type: ActivityType): EContent {
     case 'PASSAGE':
       return { type, blocks: [newTextBlock()], questions: [newPassageQuestion('MCQ')], explanation: '' };
     case 'BLOCK_STAGE':
-      return { type, prompt: [newTextBlock()], starterMediaId: '', requiredSprites: '', requiredOpcodes: [], requiredEvents: ['event_whenflagclicked'], minBlocks: '2', explanation: '', guide: blankGuide() };
+      return { type, prompt: [newTextBlock()], starterMediaId: '', requiredSprites: '', requiredOpcodes: [], requiredEvents: ['event_whenflagclicked'], minBlocks: '2', minSprites: '0', explanation: '', guide: blankGuide() };
     // Bài mẫu: một nhân vật, bấm cờ xanh cho nó đi (giáo viên sửa theo bài).
     case 'BLOCK_JR':
       return { type, prompt: [newTextBlock()], starterMediaId: '', minSprites: '1', minPages: '1', requiredOpcodes: ['onflag', 'forward'], minBlocks: '2', explanation: '', guide: blankGuide() };
@@ -421,6 +421,7 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
         requiredOpcodes: strings(rubric.requiredOpcodes),
         requiredEvents: strings(rubric.requiredEvents),
         minBlocks: num(rubric.minBlocks),
+        minSprites: num(rubric.minSprites),
         explanation,
         guide: readGuide(raw.guide),
       };
@@ -619,7 +620,7 @@ export function serialize(content: EContent): Record<string, unknown> {
       return {
         prompt: wireBlocks(content.prompt),
         starterMediaId: orUndefined(content.starterMediaId),
-        rubric: { requiredSprites: stageSprites(content.requiredSprites), requiredOpcodes: content.requiredOpcodes, requiredEvents: content.requiredEvents, minBlocks: Number(content.minBlocks.trim() || '0') },
+        rubric: { requiredSprites: stageSprites(content.requiredSprites), requiredOpcodes: content.requiredOpcodes, requiredEvents: content.requiredEvents, minBlocks: Number(content.minBlocks.trim() || '0'), minSprites: Number(content.minSprites.trim() || '0') },
         explanation: orUndefined(content.explanation),
         guide: wireGuide(content.guide),
       };
@@ -735,7 +736,7 @@ export function maxWordsValid(raw: string): boolean {
  * empty"). Cùng luật với `ActivityCodec` và Bean Validation ở api (api vẫn kiểm tra lại); đổi luật ở đó thì sửa cả hàm này.
  * Trả mã lỗi và số thứ tự (từ 1) của mục sai, nếu có.
  */
-export type IncompleteProblem = { code: 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingCount' | 'gridRows' | 'gridAllowed' | 'gridMax' | 'gridStars' | 'gridSampleEmpty' | 'gridSampleBlocks' | 'gridSampleLimit' | 'gridUnsolvable' | 'passageCount' | 'passagePrompt' | 'passageOption' | 'passageNoCorrect' | 'passageOneCorrect' | 'passageDuplicate' | 'passageFill' | 'codeTime' | 'codeTests' | 'codeNoVisible' | 'codeExpected' | 'codeSize' | 'codeSampleEmpty' | 'codeUnverified' | 'appErrors' | 'appMinBlocks' | 'appMedia' | 'appEmptyDesign' | 'stageMinBlocks' | 'stageSprites' | 'stageSpriteCount' | 'stageSpriteLength' | 'stageOpcodes' | 'jrMinSprites' | 'jrMinPages' | 'jrMinBlocks' | 'jrOpcodes' | StoryCode | GuideCode; n?: number };
+export type IncompleteProblem = { code: 'stageMinSprites' | 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingCount' | 'gridRows' | 'gridAllowed' | 'gridMax' | 'gridStars' | 'gridSampleEmpty' | 'gridSampleBlocks' | 'gridSampleLimit' | 'gridUnsolvable' | 'passageCount' | 'passagePrompt' | 'passageOption' | 'passageNoCorrect' | 'passageOneCorrect' | 'passageDuplicate' | 'passageFill' | 'codeTime' | 'codeTests' | 'codeNoVisible' | 'codeExpected' | 'codeSize' | 'codeSampleEmpty' | 'codeUnverified' | 'appErrors' | 'appMinBlocks' | 'appMedia' | 'appEmptyDesign' | 'stageMinBlocks' | 'stageSprites' | 'stageSpriteCount' | 'stageSpriteLength' | 'stageOpcodes' | 'jrMinSprites' | 'jrMinPages' | 'jrMinBlocks' | 'jrOpcodes' | StoryCode | GuideCode; n?: number };
 
 const blank = (text: string): boolean => text.trim() === '';
 /** Khoá so trùng như api: NFKC, bỏ hoa thường và khoảng trắng thừa. */
@@ -859,12 +860,14 @@ export function stageSprites(text: string): string[] {
 }
 
 /** Giới hạn của `ActivityContent.Stage.Rubric` (api vẫn kiểm tra lại). */
-export const STAGE_LIMITS = { sprites: 10, spriteLength: 100, opcodes: 20, events: 10, minBlocks: 5000 } as const;
+export const STAGE_LIMITS = { sprites: 10, spriteLength: 100, opcodes: 20, events: 10, minBlocks: 5000, minSprites: 10 } as const;
 
 /** Cùng luật với `ActivityCodec.checkStage` và `ActivityContent.Stage.Rubric`: số khối hợp lệ, tên sprite không trùng (không phân biệt hoa thường) và không quá giới hạn. Bài không có tiêu chí nào vẫn lưu được. */
 function stageProblem(content: Extract<EContent, { type: 'BLOCK_STAGE' }>): IncompleteProblem | null {
   const minBlocks = content.minBlocks.trim() || '0';
   if (!/^\d{1,4}$/.test(minBlocks) || Number(minBlocks) > STAGE_LIMITS.minBlocks) return { code: 'stageMinBlocks' };
+  const minSprites = content.minSprites.trim() || '0';
+  if (!/^\d{1,2}$/.test(minSprites) || Number(minSprites) > STAGE_LIMITS.minSprites) return { code: 'stageMinSprites' };
   const sprites = stageSprites(content.requiredSprites);
   if (sprites.length > STAGE_LIMITS.sprites) return { code: 'stageSpriteCount', n: STAGE_LIMITS.sprites };
   if (sprites.some((name) => name.length > STAGE_LIMITS.spriteLength)) return { code: 'stageSpriteLength', n: STAGE_LIMITS.spriteLength };

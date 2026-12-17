@@ -411,7 +411,7 @@ public class ActivityCodec {
         requireDistinct("sprite bắt buộc", sprites.stream().map(s -> s.toLowerCase(java.util.Locale.ROOT)).toList());
         requireDistinct("khối bắt buộc", opcodes);
         requireDistinct("sự kiện bắt buộc", events);
-        return new ActivityContent.Stage(canonicalBlocks(stage.prompt()), stage.starterMediaId(), new ActivityContent.Stage.Rubric(sprites, opcodes, events, stage.rubric().minBlocks()),
+        return new ActivityContent.Stage(canonicalBlocks(stage.prompt()), stage.starterMediaId(), new ActivityContent.Stage.Rubric(sprites, opcodes, events, stage.rubric().minBlocks(), stage.rubric().minSprites()),
                 blankToNull(stage.explanation()), checkGuide(stage.guide(), block -> STAGE_OPCODE.matcher(block).matches(), "opcode dạng motion_movesteps"));
     }
 

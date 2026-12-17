@@ -50,7 +50,7 @@ export type AppAsset = { id: string; kind: 'IMAGE' | 'AUDIO'; url: string | null
 export type AppCheck = { kind: string; name: string; ok: boolean };
 
 /** Tiêu chí chấm của Sân khấu Khối (công khai với em): nhân vật, khối (opcode), sự kiện bắt buộc và số khối tối thiểu. */
-export type StageRubric = { requiredSprites: string[]; requiredOpcodes: string[]; requiredEvents: string[]; minBlocks: number };
+export type StageRubric = { requiredSprites: string[]; requiredOpcodes: string[]; requiredEvents: string[]; minBlocks: number; minSprites: number };
 
 /** Tiêu chí chấm của Sân khấu Bé (công khai với em): số nhân vật và trang tối thiểu, khối (opcode ScratchJr) bắt buộc, số khối tối thiểu. */
 export type JrRubric = { minSprites: number; minPages: number; requiredOpcodes: string[]; minBlocks: number };
@@ -345,7 +345,7 @@ function parseActivityBody(type: string | undefined, content: unknown): Activity
       const opcodes = rubric ? list(rubric.requiredOpcodes, str) : null;
       const events = rubric ? list(rubric.requiredEvents, str) : null;
       return prompt && rubric && sprites && opcodes && events && typeof rubric.minBlocks === 'number'
-        ? { type, prompt, hasStarter: content.hasStarter === true, rubric: { requiredSprites: sprites, requiredOpcodes: opcodes, requiredEvents: events, minBlocks: rubric.minBlocks } }
+        ? { type, prompt, hasStarter: content.hasStarter === true, rubric: { requiredSprites: sprites, requiredOpcodes: opcodes, requiredEvents: events, minBlocks: rubric.minBlocks, minSprites: typeof rubric.minSprites === 'number' ? rubric.minSprites : 0 } }
         : null;
     }
     case 'BLOCK_JR': {

@@ -74,6 +74,7 @@ public final class HintContexts {
                 strings(rubric.putArray("requiredOpcodes"), stage.rubric().requiredOpcodes());
                 strings(rubric.putArray("requiredEvents"), stage.rubric().requiredEvents());
                 rubric.put("minBlocks", stage.rubric().minBlocks());
+                rubric.put("minSprites", stage.rubric().minSprites());
             }
             case ActivityContent.Jr jr -> {
                 out.put("prompt", text(jr.prompt()));

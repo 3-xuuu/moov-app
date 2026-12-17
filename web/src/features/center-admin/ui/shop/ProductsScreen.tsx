@@ -56,6 +56,7 @@ export function ProductsScreen() {
                     <span className="font-semibold">{p.name}</span>
                     <StatusPill tone="accent">{t(`kind.${(p.kind ?? 'SINGLE') as 'SINGLE'}`)}</StatusPill>
                     <StatusPill tone={p.active ? 'positive' : 'neutral'}>{p.active ? t('active') : t('hidden')}</StatusPill>
+                    {p.aiBuddyIncluded ? <StatusPill tone="accent">{t('buddyTag')}</StatusPill> : null}
                   </div>
                   <p className="mt-1 text-sm text-muted">{(p.courses ?? []).map((c) => c.title).join(', ')} · {t('duration', { months: p.durationMonths ?? 0 })}</p>
                 </div>
@@ -92,6 +93,7 @@ function ProductDialog({ product, onClose, onSaved }: { product: ShopProduct | n
   const save = useSaveProduct();
   const [kind, setKind] = useState<'SINGLE' | 'COMBO' | 'TRIAL'>(product?.kind === 'COMBO' ? 'COMBO' : product?.kind === 'TRIAL' ? 'TRIAL' : 'SINGLE');
   const [picked, setPicked] = useState<string[]>((product?.courses ?? []).map((c) => c.id!).filter(Boolean));
+  const [buddy, setBuddy] = useState(product?.aiBuddyIncluded ?? false);
   const options = courses.data?.items ?? [];
 
   const toggle = (courseId: string) =>
@@ -122,6 +124,9 @@ function ProductDialog({ product, onClose, onSaved }: { product: ShopProduct | n
           priceUsdCents: kind === 'TRIAL' ? undefined : number(data, 'usd'),
           active: data.get('active') === 'on',
           sortOrder: number(data, 'sort') ?? 0,
+          // Học thử (giá 0) không kèm Buddy: mỗi mã học thử sẽ cho em dùng AI miễn phí cả thời hạn, mà trung tâm chỉ trả credit một mã.
+          aiBuddyIncluded: kind !== 'TRIAL' && buddy,
+          aiBuddyDailyCap: kind !== 'TRIAL' && buddy ? number(data, 'buddyCap') : undefined,
           courseIds: kind === 'COMBO' ? picked : picked.slice(0, 1),
         };
         save.mutate({ id: product?.id, body }, { onSuccess: onSaved });
@@ -191,6 +196,16 @@ function ProductDialog({ product, onClose, onSaved }: { product: ShopProduct | n
           ) : null}
         </div>
         {kind !== 'TRIAL' ? <TextField label={t('usd')} hint={t('usdHint')} name="usd" type="number" inputMode="numeric" min={0} defaultValue={product?.priceUsdCents ?? ''} /> : null}
+        {kind !== 'TRIAL' ? (
+        <div className="flex flex-col gap-3">
+          <label className="flex min-h-10 cursor-pointer items-center gap-3 text-sm font-medium">
+            <input type="checkbox" checked={buddy} onChange={(e) => setBuddy(e.target.checked)} aria-describedby={`${id}-buddy-hint`} className="size-4" />
+            {t('buddy')}
+          </label>
+          <p id={`${id}-buddy-hint`} className="-mt-2 text-xs text-muted">{t('buddyHint')}</p>
+          {buddy ? <TextField label={t('buddyCap')} hint={t('buddyCapHint')} name="buddyCap" type="number" inputMode="numeric" min={1} max={500} step={1} defaultValue={product?.aiBuddyDailyCap ?? ''} /> : null}
+        </div>
+        ) : null}
         <label className="flex min-h-10 cursor-pointer items-center gap-3 text-sm font-medium">
           <input type="checkbox" name="active" defaultChecked={product?.active ?? true} className="size-4" />
           {t('active')}

@@ -27,6 +27,7 @@ export function StageRubricList({ rubric, checks, saved = false }: { rubric: Sta
   const t = useTranslations('student.learn.stage');
   const items: { kind: string; name: string }[] = [
     ...rubric.requiredSprites.map((name) => ({ kind: 'SPRITE', name })),
+    ...(rubric.minSprites > 0 ? [{ kind: 'SPRITES', name: String(rubric.minSprites) }] : []),
     ...rubric.requiredOpcodes.map((name) => ({ kind: 'BLOCK', name })),
     ...rubric.requiredEvents.map((name) => ({ kind: 'EVENT', name })),
     ...(rubric.minBlocks > 0 ? [{ kind: 'MIN_BLOCKS', name: String(rubric.minBlocks) }] : []),

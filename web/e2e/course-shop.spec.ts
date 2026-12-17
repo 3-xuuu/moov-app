@@ -29,9 +29,14 @@ test('chủ trung tâm đặt tài khoản nhận tiền và sản phẩm; phụ
   await dialog.getByText('Khoa hoc lap trinh thu').click();
   await dialog.getByLabel('Giá (đồng)').fill('599000');
   await dialog.getByLabel('Giá niêm yết (đồng, không bắt buộc)').fill('999000');
+  // K4c: ô trần ngày chỉ hiện khi gói kèm AI Buddy.
+  await expect(dialog.getByLabel('Trần lượt mỗi ngày (không bắt buộc)')).toHaveCount(0);
+  await dialog.getByLabel('Kèm AI Buddy').check();
+  await dialog.getByLabel('Trần lượt mỗi ngày (không bắt buộc)').fill('12');
   await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByText('Đã lưu sản phẩm.')).toBeVisible();
   await expect(page.getByText('Sân khấu thử')).toBeVisible();
+  await expect(page.getByText('Kèm AI Buddy', { exact: true })).toBeVisible();
 
   // 3) Phụ huynh (không đăng nhập, trình duyệt khác) mua bằng chuyển khoản.
   const parentContext = await browser.newContext({ locale: 'vi-VN' });
@@ -39,6 +44,7 @@ test('chủ trung tâm đặt tài khoản nhận tiền và sản phẩm; phụ
   await parent.goto(`http://${center.slug}.app.localhost:3000/buy`);
   await expect(parent.getByRole('heading', { level: 1, name: 'Mua khoá học cho bé' })).toBeVisible();
   await expect(parent.getByText('Sân khấu thử').first()).toBeVisible();
+  await expect(parent.getByText('Kèm AI Buddy: không giới hạn, dùng hợp lý (tối đa 12 lượt mỗi ngày)')).toBeVisible();
   // Chưa điền gì: không gửi được, báo thiếu điều khoản.
   await parent.getByRole('button', { name: /^Chuyển khoản \d/ }).click();
   await expect(parent.getByText('Hãy đồng ý điều khoản để tiếp tục.')).toBeVisible();
@@ -116,12 +122,12 @@ test('trung tâm tạo sản phẩm học thử; phụ huynh chỉ nhập email,
   await expect(parent.getByText(/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/)).toBeVisible();
   await expect(parent.getByRole('link', { name: 'Kích hoạt cho bé' })).toHaveAttribute('href', /\/activate\?code=/);
 
-  // Cùng email học thử lần nữa: bị chặn.
+  // Cùng email và cùng bé (ở đây không nhập tên) học thử lần nữa: bị chặn (V118: một lần mỗi bé).
   await parent.goto(`http://${center.slug}.app.localhost:3000/buy`);
   await parent.getByRole('button', { name: 'Học thử miễn phí' }).click();
   await parent.getByLabel('Email phụ huynh').fill('phuhuynh.thu@example.com');
   await parent.getByLabel(/Tôi đồng ý/).check();
   await parent.getByRole('button', { name: 'Nhận mã học thử' }).click();
-  await expect(parent.getByText('Email này đã học thử khoá này rồi')).toBeVisible();
+  await expect(parent.getByText('Bạn đã đăng ký học thử khoá này cho bé này rồi.')).toBeVisible();
   await parentContext.close();
 });

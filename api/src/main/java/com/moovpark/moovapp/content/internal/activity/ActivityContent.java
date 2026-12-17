@@ -303,12 +303,15 @@ public sealed interface ActivityContent {
 
         /**
          * @param requiredSprites tên sprite bắt buộc (không phân biệt hoa thường); @param requiredOpcodes opcode bắt buộc ({@code motion_movesteps}); @param requiredEvents
-         *                        khối sự kiện bắt buộc ({@code event_whenflagclicked}); @param minBlocks số khối tối thiểu (0 là không đòi)
+         *                        khối sự kiện bắt buộc ({@code event_whenflagclicked}); @param minBlocks số khối tối thiểu (0 là không đòi);
+         *                        @param minSprites số nhân vật tối thiểu (0 là không đòi; KHÔNG phụ thuộc ngôn ngữ, khác {@code requiredSprites}: khoá bán nhiều ngôn ngữ nên dùng điều kiện này,
+         *                        vì em đặt tên nhân vật theo ngôn ngữ của mình; thiếu trường là 0)
          */
         public record Rubric(@Size(max = 10) List<@NotBlank @Size(max = Sb3Inspector.MAX_NAME) String> requiredSprites,
                              @Size(max = 20) List<@NotBlank @Pattern(regexp = "[a-z]{1,20}_[A-Za-z0-9_]{1,60}") String> requiredOpcodes,
                              @Size(max = 10) List<@NotBlank @Pattern(regexp = "event_when[a-z]{1,40}") String> requiredEvents,
-                             @Min(0) @Max(5000) int minBlocks) {
+                             @Min(0) @Max(5000) int minBlocks,
+                             @Min(0) @Max(10) int minSprites) {
         }
 
         @Override

@@ -14,7 +14,7 @@ Trạng thái kiểm trên `main` của `moovpark-ai-service` ngày 12/12 (commi
 | 2 | Gợi ý bài dự án (`APP_BUILDER`, `BLOCK_STAGE`, `BLOCK_JR`) | 3.1 | Cao | `ai.project_hint_enabled` (tắt) |
 | 3 | Gợi ý MATCH và ORDER | 3.2 | Cao | moov-app tắt hint hai loại này từ 26/11 |
 | 4 | **TTS**: `POST /api/moov-app/tts` | 8.1 | Cao (bán 3 khoá) | Đọc to cho Scratch Jr (`read_aloud`), extension `text2speech` (`ai.stage_speech_enabled`, tắt) |
-| 5 | **AI Coding Buddy**: `POST /api/moov-app/code/buddy` | 8.2 | Cao (bán 3 khoá) | `ai.buddy_enabled` (tắt), gói bán có kèm Buddy |
+| 5 | **AI Coding Buddy**: `POST /api/moov-app/code/buddy` | 8.2 | Cao (bán 3 khoá) | `ai.buddy_enabled` (tắt), gói bán có kèm Buddy. **17/12: ai-service ĐÃ có endpoint (từ 12/12), còn thử thật từ moov-app** |
 | 6 | **Chấm phát âm**: thống nhất hợp đồng | 9 | Cao (luyện nói) | `ai.pronunciation_enabled` (tắt); nhiệm vụ "luyện nói" |
 | 7 | Dịch bài dự án `BLOCK_STAGE`, `BLOCK_JR` (`activities/translate`) | 8.3 | Trung bình | Dịch khoá sang ngôn ngữ khác: hai loại này giữ bản gốc |
 | 8 | Dịch câu ngắn cho `translate` của Sân khấu Khối và khối `Translator` của Xưởng App | 8.4 | Trung bình (đã có endpoint, chỉ cần kiểm) | `ai.stage_translate_enabled` (tắt) |

@@ -222,7 +222,8 @@ class AiStudentController {
         UriComponentsBuilder.newInstance().query(request.getQueryString()).build().getQueryParams().forEach((key, values) -> {
             String value = values.isEmpty() ? null : values.getFirst();
             if (value != null) {
-                out.putIfAbsent(UriUtils.decode(key, StandardCharsets.UTF_8), UriUtils.decode(value, StandardCharsets.UTF_8));
+                // `+` là dấu cách của query string dạng form (URLSearchParams, URLEncoder); UriUtils.decode giữ nguyên `+`, nên đổi trước khi giải mã (`%2B` vẫn ra dấu cộng).
+                out.putIfAbsent(UriUtils.decode(key.replace('+', ' '), StandardCharsets.UTF_8), UriUtils.decode(value.replace('+', ' '), StandardCharsets.UTF_8));
             }
         });
         return out;

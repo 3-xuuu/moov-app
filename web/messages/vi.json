@@ -169,6 +169,14 @@
     "AI_DAILY_CAP": "Hôm nay em đã dùng hết lượt AI.",
     "AI_CREDIT_INSUFFICIENT": "Em hết Kim cương.",
     "AI_FAILED": "Moov AI đang bận, Kim cương đã được hoàn. Thử lại sau nhé.",
+    "BUDDY_QUESTION_INVALID": "Câu hỏi chưa dùng được. Em viết lại ngắn hơn nhé.",
+    "BUDDY_CONTACT_REFUSED": "Em đừng ghi số điện thoại, email hay đường link nhé. Tên khối em viết cách nhau bằng dấu cách, ví dụ Button1 Click, không có dấu chấm.",
+    "BUDDY_FILE_INVALID": "Buddy chưa đọc được file này. Em kiểm tra lại file nhé.",
+    "BUDDY_FILE_TOO_LARGE": "File to quá, Buddy chưa đọc được.",
+    "BUDDY_IMAGE_INVALID": "Buddy chưa xem được ảnh này. Em thử ảnh khác nhé.",
+    "BUDDY_IMAGE_TOO_LARGE": "Ảnh to quá. Em chụp lại nhỏ hơn nhé.",
+    "BUDDY_IMAGE_OFF": "Buddy chưa xem được ảnh chụp.",
+    "BUDDY_UPLOAD_NOT_SUPPORTED": "Bài này chưa nhận file tải lên.",
     "HINT_STEP_INVALID": "Chưa xin được gợi ý này.",
     "HINT_LIMIT": "Em đã dùng hết các gợi ý của câu này.",
     "AI_REQUEST_PENDING": "Moov AI đang nghĩ, đợi một chút.",
@@ -1138,6 +1146,7 @@
         "rubric": "Em cần làm được",
         "need": {
           "SPRITE": "Có nhân vật “{name}”",
+          "SPRITES": "Có ít nhất {name} nhân vật",
           "BLOCK": "Dùng khối “{name}”",
           "EVENT": "Dùng sự kiện “{name}”",
           "MIN_BLOCKS": "Dùng ít nhất {name} khối"
@@ -2563,6 +2572,31 @@
         "perHint": "Mỗi gợi ý trừ {cost} Kim cương · em còn {balance}",
         "wait": "Chờ {n} giây để xin gợi ý tiếp",
         "allUsed": "Em đã dùng hết gợi ý của bài này."
+      },
+      "buddy": {
+        "button": "Hỏi Buddy",
+        "title": "Hỏi Buddy",
+        "intro": "Buddy xem dự án em đã lưu và gợi ý cách làm tiếp. Buddy không làm bài giúp em.",
+        "included": "Gói của em có Buddy · hôm nay còn {left} lượt",
+        "perAsk": "Mỗi câu hỏi trừ {cost} Kim cương · em còn {balance}",
+        "noUses": "Hôm nay Buddy hết lượt rồi. Mai em hỏi tiếp nhé.",
+        "noCredit": "Em hết Kim cương. Nhờ bố mẹ nạp thêm để hỏi Buddy nhé.",
+        "you": "Em hỏi",
+        "buddy": "Buddy trả lời",
+        "label": "Câu hỏi của em",
+        "privacy": "Em đừng gõ tên, số điện thoại hay địa chỉ nhà nhé. Tên khối viết cách nhau bằng dấu cách, ví dụ Button1 Click.",
+        "attach": "Hỏi về dự án làm ngoài app (không bắt buộc)",
+        "attachFile": "Chọn file {ext} hoặc ảnh chụp",
+        "attachFileOnly": "Chọn file {ext}",
+        "attachImageOnly": "Chọn ảnh chụp màn hình",
+        "attachNote": "Buddy chỉ đọc cách em ghép khối, không giữ file của em.",
+        "imageNote": "Ảnh chụp tính {n} lượt. Em đừng chụp mặt hay tên mình nhé.",
+        "wrongFile": "File này không đúng loại. Em chọn file {ext} nhé.",
+        "remove": "Bỏ file",
+        "send": "Hỏi Buddy",
+        "sendCost": "Hỏi Buddy · {cost}",
+        "thinking": "Buddy đang nghĩ…",
+        "close": "Đóng"
       },
       "noCredit": {
         "title": "Hết Kim cương rồi",
@@ -4547,6 +4581,7 @@
         "appMedia": "Dự án mẫu dùng ảnh hay âm thanh không nằm trong danh sách của bài. Thêm vào phần \"Ảnh và âm thanh của bài\" hoặc bỏ chọn.",
         "appEmptyDesign": "Dự án mẫu cần ít nhất một thành phần.",
         "stageMinBlocks": "Số khối tối thiểu phải là số nguyên từ 0 đến 5000.",
+        "stageMinSprites": "Số nhân vật tối thiểu phải là số nguyên từ 0 đến 10.",
         "stageSprites": "Hai nhân vật bắt buộc trùng tên (không phân biệt hoa thường).",
         "stageSpriteCount": "Tối đa {n} nhân vật bắt buộc.",
         "stageSpriteLength": "Tên nhân vật bắt buộc tối đa {n} ký tự.",
@@ -4855,6 +4890,8 @@
         "requiredBlocks": "Khối bắt buộc",
         "minBlocks": "Số khối tối thiểu",
         "minBlocksHint": "Từ 0 đến 500 (0 là không đòi). Mọi khối đều tính.",
+        "minSprites": "Số nhân vật tối thiểu",
+        "minSpritesHint": "Từ 0 đến 10 (0 là không đòi). Đếm nhân vật, không so tên: dùng cho khoá nhiều ngôn ngữ, vì em đặt tên nhân vật theo ngôn ngữ của mình.",
         "worksTitle": "Bài làm của học sinh",
         "worksHint": "Chỉ đọc. Hiện biệt danh; tải file .sb3 về mở bằng trình soạn khối bất kỳ.",
         "worksEmpty": "Chưa có học sinh nào lưu dự án.",
@@ -6058,6 +6095,10 @@
           "usd": "Giá USD cho PayPal và Stripe (xu USD, không bắt buộc)",
           "usdHint": "Ví dụ 2400 là 24 USD. Để trống nếu không bán qua PayPal hay Stripe.",
           "sort": "Thứ tự",
+          "buddy": "Kèm AI Buddy",
+          "buddyHint": "Con hỏi AI trong trình soạn bài và xin gợi ý, tìm lỗi mã mà không tốn Kim cương, trong các khoá của gói này. Vẫn cần phụ huynh cho phép AI và nền tảng bật AI Buddy.",
+          "buddyCap": "Trần lượt mỗi ngày (không bắt buộc)",
+          "buddyCapHint": "Từ 1 đến 500. Để trống thì dùng mức chung của nền tảng.",
           "active": "Đang bán",
           "save": "Lưu",
           "cancel": "Huỷ",
@@ -6065,7 +6106,8 @@
           "trialHint": "Học thử miễn phí: một khoá học thử bạn soạn sẵn (vài bài đầu), giá 0. Mỗi bé học thử một lần (tính theo email và tên bé); mỗi mã trừ credit như mã bán."
         },
         "saved": "Đã lưu sản phẩm.",
-        "duration": "{months} tháng"
+        "duration": "{months} tháng",
+        "buddyTag": "Kèm AI Buddy"
       },
       "payments": {
         "subtitle": "Nơi tiền của phụ huynh về: chuyển khoản ngân hàng (VietQR) và cổng thanh toán riêng của trung tâm. Tiền không đi qua Moov.",
@@ -7266,6 +7308,7 @@
       "learnFor": "học trong {months} tháng",
       "combo": "Combo",
       "includes": "Gồm: {courses}",
+      "buddy": "Kèm AI Buddy: không giới hạn, dùng hợp lý (tối đa {cap} lượt mỗi ngày)",
       "save": "Giá niêm yết {price}"
     },
     "form": {

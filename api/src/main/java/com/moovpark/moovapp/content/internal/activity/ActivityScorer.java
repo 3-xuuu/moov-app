@@ -260,6 +260,11 @@ public class ActivityScorer {
             ok += check(list, "SPRITE", sprite, passed);
             total++;
         }
+        if (rubric.minSprites() > 0) {
+            // Đếm nhân vật, không so tên: đúng cho mọi ngôn ngữ của khoá (em đặt tên theo ngôn ngữ của mình).
+            ok += check(list, "SPRITES", String.valueOf(rubric.minSprites()), facts.sprites().size() >= rubric.minSprites());
+            total++;
+        }
         for (String opcode : rubric.requiredOpcodes()) {
             ok += check(list, "BLOCK", opcode, facts.opcodes().getOrDefault(opcode, 0) > 0);
             total++;

@@ -220,6 +220,7 @@ public class ActivityDelivery {
                 ArrayNode events = rubric.putArray("requiredEvents");
                 stage.rubric().requiredEvents().forEach(events::add);
                 rubric.put("minBlocks", stage.rubric().minBlocks());
+                rubric.put("minSprites", stage.rubric().minSprites());
                 putGuide(out, stage.guide(), urlOf);
             }
             // Sân khấu Bé (J1): như Sân khấu Khối: đề, có dự án mẫu hay không và rubric (công khai). Lời giải thích và starterMediaId KHÔNG đi.

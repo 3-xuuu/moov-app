@@ -179,8 +179,23 @@ class StageIT {
         String delivered = mvc.perform(get("/api/student/courses/" + course + "/lessons/" + lesson).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.activities[0].type").value("BLOCK_STAGE")).andExpect(jsonPath("$.activities[0].content.hasStarter").value(true))
                 .andExpect(jsonPath("$.activities[0].content.rubric.requiredOpcodes[0]").value("motion_movesteps")).andExpect(jsonPath("$.activities[0].content.rubric.minBlocks").value(3))
+                .andExpect(jsonPath("$.activities[0].content.rubric.minSprites").value(0))
                 .andReturn().getResponse().getContentAsString();
         assertThat(delivered).doesNotContain("EXPL-STAGE").doesNotContain("explanation").doesNotContain(starter.toString());
+    }
+
+    @Test
+    void aMinSpritesRubricIsStoredDeliveredAndScoredByCountingSprites() throws Exception {
+        Map<String, Object> request = new HashMap<>();
+        request.put("type", "BLOCK_STAGE");
+        request.put("title", "Hai nhân vật");
+        request.put("content", json.readTree("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Làm hai nhân vật.\"}],\"rubric\":{\"requiredSprites\":[],\"requiredOpcodes\":[],\"requiredEvents\":[],\"minBlocks\":0,\"minSprites\":2}}"));
+        staff("a", ownerA, post(base("/lessons/" + lesson + "/activities")), request).andExpect(status().isCreated());
+        UUID two = jdbc.queryForObject("SELECT id FROM activities WHERE title = 'Hai nhân vật'", UUID.class);
+        assertThat(jdbc.queryForObject("SELECT content->'rubric'->>'minSprites' FROM activities WHERE id = ?", String.class, two)).isEqualTo("2");
+        // Quá trần của api (10) bị từ chối ngay lúc lưu.
+        ((Map<String, Object>) request).put("content", json.readTree("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"x\"}],\"rubric\":{\"requiredSprites\":[],\"requiredOpcodes\":[],\"requiredEvents\":[],\"minBlocks\":0,\"minSprites\":11}}"));
+        staff("a", ownerA, post(base("/lessons/" + lesson + "/activities")), request).andExpect(status().isBadRequest());
     }
 
     // ── Lưu, tải, version ─────────────────────────────────────────────────────

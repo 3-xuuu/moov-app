@@ -154,7 +154,7 @@ interface AiGateway {
     }
 
     /**
-     * Đầu vào AI Buddy ({@code POST /api/moov-app/code/buddy}, hợp đồng ĐỀ XUẤT ở plan Nhóm 11 mục 6). CHỈ có: câu hỏi của em (chữ tự do đã qua {@code FreeTextPolicy}), tóm tắt CẤU TRÚC khối
+     * Đầu vào AI Buddy ({@code POST /api/moov-app/code/buddy}, hợp đồng ở plan Nhóm 11 mục 6, ai-service đã cài từ 12/12). CHỈ có: câu hỏi của em (chữ tự do đã qua {@code FreeTextPolicy}), tóm tắt CẤU TRÚC khối
      * (số lần mỗi opcode, loại thành phần, sự kiện; không file dự án, lời giải, tên nhân vật hay thành phần, chữ em gõ), rubric công khai và tối đa 2 lượt trước.
      *
      * @param tool {@code BLOCK_STAGE}, {@code BLOCK_JR} hay {@code APP_BUILDER}; @param language ngôn ngữ trả lời (mã của khoá, vi hay en)

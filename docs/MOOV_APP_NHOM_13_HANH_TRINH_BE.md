@@ -92,3 +92,29 @@ Mỗi lát: lint, typecheck, i18n, test:unit, build, e2e (+ `gradlew test`), c�
 
 1. Duyệt cách làm trên (T1 đến T5), hay sửa.
 2. (Đã xong) Hai commit `f318c92` và `8f0d0a6` đã nằm trong lịch sử main và đã push; không còn việc dọn.
+
+## P7: khoá bán toàn cầu (làm từng khoá, bắt đầu từ Scratch 3.0)
+
+Phạm vi hiện tại (chủ dự án chốt 17/12): chỉ tiếng Việt và tiếng Anh; các ngôn ngữ khác (Pháp, Trung...) bổ sung sau bằng cùng quy trình.
+
+**Kiểm khoá Scratch 3.0 trên prod 17/12 (chỉ đọc):** 32 bài học, 342 hoạt động. Khoá khai `extra_languages = {en}` nhưng chưa có bản dịch nào (0 hoạt động, 0 bài học có bản `en`). 296 ảnh khác nhau (319 lượt dùng, `khung-N.M.png`) ở 30 bài, chú thích ảnh (alt) chỉ có tiếng Việt, khoảng 107 chú thích nói về phần giao diện (khối, bảng, thẻ, nút). Không có dự án mẫu `.sb3` (không `starterMediaId`). Chưa xem được ảnh thật (bucket riêng tư), nên chưa biết ảnh nào có chữ Việt.
+
+**Chỗ chấm điểm và đáp án phụ thuộc chữ Việt:**
+- Rubric hai bài đòi tên nhân vật bằng tiếng Việt: "Phim hoạt hình song ngữ" (`Mèo`, `Robot`) và "Thám hiểm hệ Mặt Trời" (`Tàu vũ trụ`, `Sao Mộc`): em học bản Anh đặt tên khác sẽ bị chấm sai.
+- 47 câu điền chỗ trống có đáp án chữ Việt; 86 câu trắc nghiệm, xếp thứ tự, nối cặp nhắc tên khối bằng chữ Việt.
+
+**Nguyên tắc:** tách phần không đổi theo ngôn ngữ khỏi phần đổi, máy sinh phần đổi; không chụp lại tay cho từng ngôn ngữ.
+1. Ảnh cảnh chạy (không có chữ giao diện): dùng chung mọi ngôn ngữ; nhân vật và nền không có chữ trong ảnh.
+2. Ảnh kịch bản, khối lệnh: thay bằng khối nội dung `SCRIPT` (danh sách opcode kèm giá trị) vẽ bằng bộ vẽ khối của Scratch theo ngôn ngữ người học (Sân khấu Khối đã có bản dịch khối nhiều ngôn ngữ). Thêm ngôn ngữ thì không thêm ảnh.
+3. Ảnh giao diện (4 khu, thẻ Trang phục...): kịch bản Playwright tự chụp với `?lang=xx` theo một bảng khai báo (bài, bước, vùng cắt); thêm ngôn ngữ thì chạy lại lệnh.
+4. Chữ và tên khối: mã `{{block:opcode}}` hiện đúng tên khối của ngôn ngữ người học (danh mục `student.learn.stage.opcode`), AI dịch không phải đoán tên khối.
+5. Đáp án điền chỗ trống: ưu tiên số hay mã (không phụ thuộc ngôn ngữ); câu nào cần chữ thì bản dịch có đáp án riêng.
+6. Rubric chỉ dùng điều kiện không phụ thuộc ngôn ngữ: opcode, sự kiện, số khối, số nhân vật.
+
+**Quy trình thêm một ngôn ngữ:** bấm dịch AI cho khoá, chạy lệnh chụp ảnh giao diện, người bản ngữ (hay AI) rà một lượt, xuất bản.
+
+**Tiến độ (17/12):**
+- Xong: rubric `minSprites` (số nhân vật tối thiểu, đếm không so tên) cho Sân khấu Khối: api (`ActivityContent.Stage.Rubric`, `ActivityScorer`, `ActivityDelivery`, `HintContexts`; bài cũ thiếu trường đọc ra 0), Studio (ô "Số nhân vật tối thiểu"), màn học sinh (dòng "Có ít nhất N nhân vật"); test `ActivityScorerTest`, `StageIT`. Xong: mã `{{block:opcode}}` ở `RichText` (`features/activities/blockTokens.ts`, test `e2e/block-tokens.spec.ts`); chỉ ở chữ Markdown, KHÔNG dùng trong bài điền chỗ trống.
+- Việc chủ dự án làm trên prod (Studio, không cần code): ở hai bài trên, đặt "Số nhân vật tối thiểu" = 2 và xoá "Nhân vật bắt buộc" rồi xuất bản lại khoá.
+- Chưa làm: đổi tên khối bằng chữ trong 86 câu hỏi và các bài nội dung sang mã `{{block:...}}` (cần sửa dữ liệu prod, và mã tên khối ở `PromptText`/đường chữ thường chưa hiện, chỉ `RichText`); khối `SCRIPT` (api, Studio, bộ vẽ); kịch bản chụp ảnh giao diện; phân loại 296 ảnh (cần xem ảnh); dịch AI cả khoá sang tiếng Anh và rà đáp án điền chỗ trống; hai khoá còn lại (Scratch Jr, App Inventor).
+

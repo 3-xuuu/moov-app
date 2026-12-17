@@ -35,6 +35,30 @@ class ActivityScorerTest {
         assertThatThrownBy(() -> score(content, answer)).isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("ANSWER_INVALID"));
     }
 
+    // ── Sân khấu Khối: số nhân vật không phụ thuộc ngôn ngữ ────────────────────
+
+    @Test
+    void stageMinSpritesCountsSpritesWhateverTheyAreCalled() throws Exception {
+        // Khoá nhiều ngôn ngữ: em đặt tên nhân vật theo ngôn ngữ của mình, nên rubric đếm nhân vật thay vì buộc tên ("Mèo", "Cat", "猫").
+        ActivityContent stage = content(ActivityType.BLOCK_STAGE, "{\"prompt\":[" + TEXT + "],\"rubric\":{\"requiredSprites\":[],\"requiredOpcodes\":[\"motion_movesteps\"],\"requiredEvents\":[],\"minBlocks\":0,\"minSprites\":2}}");
+
+        ActivityScorer.Result one = score(stage, "{\"sprites\":[\"Cat\"],\"opcodes\":{\"motion_movesteps\":1},\"blocks\":1}");
+        assertThat(one.fraction()).isEqualTo(0.5);
+        assertThat(one.feedback().at("/checks").toString()).contains("\"kind\":\"SPRITES\"").contains("\"name\":\"2\"");
+
+        assertThat(score(stage, "{\"sprites\":[\"Cat\",\"猫\"],\"opcodes\":{\"motion_movesteps\":1},\"blocks\":1}").fraction()).isEqualTo(1);
+        assertThat(score(stage, "{\"sprites\":[\"Mèo\",\"Robot\"],\"opcodes\":{\"motion_movesteps\":1},\"blocks\":1}").fraction()).isEqualTo(1);
+    }
+
+    @Test
+    void stageRubricWithoutMinSpritesStaysAsItWasAndTheLimitIsChecked() throws Exception {
+        // Bài đã lưu trước khi có trường này đọc ra 0 (không đòi): chấm như cũ.
+        ActivityContent old = content(ActivityType.BLOCK_STAGE, "{\"prompt\":[" + TEXT + "],\"rubric\":{\"requiredSprites\":[\"mèo\"],\"requiredOpcodes\":[],\"requiredEvents\":[],\"minBlocks\":0}}");
+        assertThat(score(old, "{\"sprites\":[\"Mèo\"],\"opcodes\":{},\"blocks\":0}").fraction()).isEqualTo(1);
+        assertThatThrownBy(() -> content(ActivityType.BLOCK_STAGE, "{\"prompt\":[" + TEXT + "],\"rubric\":{\"requiredSprites\":[],\"requiredOpcodes\":[],\"requiredEvents\":[],\"minBlocks\":0,\"minSprites\":11}}"))
+                .isInstanceOf(ApiException.class);
+    }
+
     // ── MCQ ───────────────────────────────────────────────────────────────────
 
     @Test

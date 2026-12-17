@@ -151,6 +151,12 @@ export function grantAiCredit(slug: string, credits: number): void {
        SELECT w.student_id, p.center_id, 'ADJUST', ${credits}, w.balance, 'e2e:' || gen_random_uuid() FROM w JOIN p ON p.student_id = w.student_id`);
 }
 
+/** Quyền học của học sinh ở trung tâm `slug` kèm AI Buddy (K4c), trần ngày `cap` (null là theo setting). e2e chỉ có một học sinh mỗi trung tâm. */
+export function includeBuddy(slug: string, cap: number | null): void {
+  if (!/^[a-z0-9-]+$/.test(slug) || (cap !== null && (!Number.isInteger(cap) || cap < 1 || cap > 500))) throw new Error('slug hoặc cap lạ');
+  sql(`UPDATE enrollments SET ai_buddy_included = true, ai_buddy_daily_cap = ${cap ?? 'NULL'} WHERE center_id = (SELECT id FROM centers WHERE slug = '${slug}')`);
+}
+
 /** Đặt tổng XP của học sinh ở trung tâm `slug` (cấp là hàm của XP; cửa hàng khoá món theo cấp, V79). Học sinh phải đã có dòng thống kê (đã làm một bài). */
 export function setStudentXp(slug: string, xp: number): void {
   if (!/^[a-z0-9-]+$/.test(slug) || !Number.isInteger(xp) || xp < 0) throw new Error('slug hoặc xp lạ');

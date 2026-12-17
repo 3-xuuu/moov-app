@@ -205,7 +205,7 @@ class HttpAiGateway implements AiGateway {
     }
 
     /**
-     * {@code POST /api/moov-app/code/buddy} (ĐỀ XUẤT, plan Nhóm 11 mục 6; ai-service chưa có): vào {@code {tool, language, question, project_summary, rubric, history, image?}}, ra
+     * {@code POST /api/moov-app/code/buddy} (hợp đồng ở plan Nhóm 11 mục 6; ai-service có từ 12/12, commit {@code a4382ae}, schema ở {@code BuddyRequest} của {@code src/evaluation/buddy.ts}; moov-app chưa gọi nó thật lần nào): vào {@code {tool, language, question, project_summary, rubric, history, image?}}, ra
      * {@code {answer}}. Dùng cùng client và thời gian chờ với gợi ý. {@code image} chỉ có khi em gửi ảnh chụp: {@code {media_type, data}} với {@code data} là base64 của ảnh đã bỏ siêu dữ liệu.
      */
     @Override

@@ -44,6 +44,8 @@ class BuddyService {
 
     static final int MAX_HISTORY = 2;
     static final int MAX_ANSWER = 1_200;
+    /** Trần ảnh gửi ai-service (`buddyImage` bên đó: 2 MB sau giải mã). */
+    static final int MAX_SENT_IMAGE = 2 * 1024 * 1024;
 
     enum Mode {
         /** Bản đã lưu trong app. */
@@ -194,7 +196,12 @@ class BuddyService {
             private AiGateway.BuddyImage image() {
                 limiter.check(RateLimiter.key("buddy-upload:student", studentId + ":" + centerId), settings.getInt("ai.buddy_uploads_per_hour"), Duration.ofHours(1));
                 byte[] upload = bytes(part("image"), settings.getInt("ai.buddy_image_max_bytes"), "BUDDY_IMAGE_TOO_LARGE");
-                return new AiGateway.BuddyImage("image/png", BuddyImages.reencode(upload));
+                byte[] png = BuddyImages.reencode(upload);
+                // ai-service nhận ảnh tối đa 2 MB sau giải mã; PNG vẽ lại của ảnh nhiều chi tiết có thể lớn hơn ảnh gốc nén JPEG: báo ngay thay vì để AI từ chối rồi hoàn credit.
+                if (png.length > MAX_SENT_IMAGE) {
+                    throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "BUDDY_IMAGE_TOO_LARGE", "Ảnh chụp quá nhiều chi tiết. Em chụp lại một phần màn hình nhé.");
+                }
+                return new AiGateway.BuddyImage("image/png", png);
             }
 
             /** Tóm tắt của file .aia theo hình dạng tóm tắt dự án Xưởng App của H1 ({@code componentTypes}, {@code events}, {@code blocks}, {@code checks}), cộng số đếm theo loại. */
