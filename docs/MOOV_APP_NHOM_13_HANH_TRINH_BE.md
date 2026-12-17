@@ -1,6 +1,6 @@
 # Nhóm 13: Hành trình của bé (bản đồ đường mòn kiểu Flyer, bài dẫn chuyện, Bí kíp, xem lại bài)
 
-> BẢN NHÁP CHỜ CHỦ DỰ ÁN DUYỆT (15/12). Chưa viết code. Phần bản đồ thay thế plan cũ (`AdventureMap` mới): làm TRÊN world editor và rooms engine đã có, không viết lại.
+> Cập nhật 17/12: T1 đến T4 xong, T5 xong mẫu dọc, T6 xong code (P2, P4, P5, P6), đã commit trên main. `gen:api` xong 17/12. Còn: P7 (nội dung 3 khoá), mẫu ngang cho 6 thế giới (hoãn). Bản nháp gốc (15/12): chưa viết code. Phần bản đồ thay thế plan cũ (`AdventureMap` mới): làm TRÊN world editor và rooms engine đã có, không viết lại.
 
 ## Chốt với chủ dự án (15/12)
 
@@ -74,7 +74,9 @@ Cảnh có thêm trường `kind`: `"rooms"` (mặc định, thiếu là rooms: 
 | T3 | Student `TrailMap` + `layoutTrail` + unit test; rẽ nhánh `CourseMap`; so với mockup; chụp 375/820/1440/1920 | /code-review | ✅ xong 15/12 (dd04d38) |
 | T4 | Editor `TrailEditor` trên `/admin/worlds`; e2e (cắm chấm, lưu, publish, học sinh thấy) | /code-review | ✅ xong 15/12 (chưa chụp 1920; học sinh thấy: có ở trail-map.spec) |
 | T5 | 7 mẫu trail còn lại (Figma, mỗi cái duyệt ảnh), mẫu thành mặc định cho khoá mới | 🔄 15/12: đủ 7 mẫu dọc (Rừng, Đại dương, Vũ trụ, Robot, Băng giá, Lâu đài công chúa tím; Kim Tự Tháp làm lại nhiều chi tiết hơn) + mẫu NGANG cho Kim Tự Tháp (`dir: "h"`, mỗi thế giới một hướng); khoá không gắn thế giới riêng dùng đường mòn mẫu của thế giới gốc (`builtinTrail`); bản đồ phòng chỉ còn ở thế giới riêng. Ngang cho 6 thế giới còn lại: hoãn (chủ dự án 15/12) |
-| T6 | Phần còn lại của Nhóm 13 (intro, bài dẫn chuyện, Bí kíp, xem lại bài): giữ nguyên plan P2, P4–P6 đã duyệt, chỉ đổi chỗ gắn vào `TrailMap` | 🔄 15/12: **P2 (api) xong**, chưa commit: `V120__kid_journey.sql` (V119 đã dùng cho tile), snapshot 17, khối `SAY`/`STEP`/`phase`, `guide`, `LessonState` (`examRole`, `capstone`, `score`), `modulesTotal`/`ageMin`/`ageMax`/`durationWeeks`, `CourseState.intro`, `GET .../lessons/{l}/review`, đọc to + dịch cho chữ mới (xem AGENTS.md mục "Hành trình (Nhóm 13)"). **P4 (web) xong 15/12, chưa commit**: `features/activities/story/` (`NarratorBubble`, `StoryScene`, `GuidedStep`, `StoryPlayer`, `scenes.ts`), `StageBar` 5 chặng ở header bài học, lời robot ở `LessonComplete`, `CourseIntro` và nút "Xem lại truyện" ở bảng Khoá học (xem AGENTS.md mục "Hành trình (Nhóm 13)"); **P6 (web) xong 15/12, chưa commit**: route `.../lessons/<l>/review`, `LessonReviewScreen`, sheet/cột phải, nút "Xem lại bài" ở `LessonComplete` và thanh dưới bản đồ, `?activity=` ở `LessonScreen` (xem AGENTS.md mục "Hành trình (Nhóm 13)"). Còn: `gen:api`, P5 (Bí kíp, Studio, nếu chưa xong), P7 (nội dung 3 khoá) |
+| T6 | Phần còn lại của Nhóm 13 (intro, bài dẫn chuyện, Bí kíp, xem lại bài): giữ nguyên plan P2, P4–P6 đã duyệt, chỉ đổi chỗ gắn vào `TrailMap` | ✅ code xong 15/12, đã commit: P2 api `0f2899b` (`V120__kid_journey.sql`, snapshot 17, khối `SAY`/`STEP`/`phase`, `guide`, `LessonState`, `GET .../lessons/{l}/review`, đọc to và dịch cho chữ mới); P4, P5, P6 web `a63733f` (`features/activities/story/`, `StageBar`, `CourseIntro`, Bí kíp và bậc gợi ý, Studio hành trình, `LessonReviewScreen`); sửa tiếp `ebd5b32`, `fa597ff`, `cd6a3db` (xem AGENTS.md mục "Hành trình (Nhóm 13)"). `gen:api` xong 17/12 (`schema.d.ts` có `examRole`, `modulesTotal`). **Còn:** P7 nội dung 3 khoá. Kiểm khoá Scratch 3.0 cho bản global (17/12): chữ trung tính văn hoá, nhưng chưa có bản EN trên prod; bài học chỉ có khối `TEXT`, không có ảnh; 16/20 dự án mẫu `.sb3` có tên nhân vật tiếng Việt và mọi ảnh nền có chữ Việt vẽ cứng trong SVG; 141 chỗ tên khối dạng "tên Việt (tên Anh)" cần đối chiếu nhãn EN của Scratch sau khi dịch; đáp án FILL_BLANK cần biến thể EN; nhãn hiệu tên khoá chưa chốt |
+
+Ghi chú 17/12: T5 ngang cho 6 thế giới còn lại vẫn hoãn.
 
 Mỗi lát: lint, typecheck, i18n, test:unit, build, e2e (+ `gradlew test`), cập nhật AGENTS.md mục "Thế giới riêng", commit `main`, không push, không deploy.
 
@@ -89,4 +91,4 @@ Mỗi lát: lint, typecheck, i18n, test:unit, build, e2e (+ `gradlew test`), c�
 ## Việc cần chủ dự án quyết
 
 1. Duyệt cách làm trên (T1 đến T5), hay sửa.
-2. Hai commit local chưa push: `f318c92` (sửa Jr tablet: nên GIỮ, độc lập) và `8f0d0a6` (mockup v7 + bản plan cũ của file này: nên bỏ phần mockup v7; file này đã được viết lại).
+2. (Đã xong) Hai commit `f318c92` và `8f0d0a6` đã nằm trong lịch sử main và đã push; không còn việc dọn.
