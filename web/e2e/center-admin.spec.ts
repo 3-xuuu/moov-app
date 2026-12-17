@@ -12,6 +12,32 @@ async function openNav(page: Page, isMobile: boolean, name: string) {
   await page.getByRole('navigation').getByRole('link', { name }).click();
 }
 
+test('chủ trung tâm xem doanh thu theo tháng và giữ riêng từng loại tiền', async ({ page, isMobile }) => {
+  await ownerOfNewCenter(page);
+  await page.route('**/api/admin/shop/orders/revenue*', async (route) => {
+    const month = new URL(route.request().url()).searchParams.get('month') ?? '2025-08';
+    await route.fulfill({ json: {
+      month,
+      currentMonth: '2025-08',
+      products: month === '2025-08' ? [
+        { productId: 'a', productName: 'Lập trình Scratch', currency: 'VND', orderCount: 2, amountMinor: 119800000 },
+        { productId: 'a', productName: 'Lập trình Scratch', currency: 'USD', orderCount: 1, amountMinor: 1500 },
+      ] : [],
+    } });
+  });
+
+  await openNav(page, isMobile, 'Doanh thu');
+  const report = page.getByRole('region', { name: 'Doanh thu', exact: true });
+  await expect(report.getByText(/1\.198\.000/).first()).toBeVisible();
+  await expect(report.getByText(/15,00.*(?:US\$|USD|\$)/).first()).toBeVisible();
+  await expect(report.getByRole('row', { name: /Lập trình Scratch/ })).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await report.getByLabel('Tháng báo cáo').fill('2025-07');
+  await report.getByRole('button', { name: 'Xem báo cáo' }).click();
+  await expect(report.getByText('Tháng này chưa có đơn hàng trả phí đã thanh toán.')).toBeVisible();
+});
+
 test('chủ trung tâm mời giáo viên; giáo viên đặt mật khẩu, vào trung tâm với quyền giáo viên', async ({ page, browser, isMobile }) => {
   const center = await ownerOfNewCenter(page);
   const teacherEmail = `${unique('gv')}@example.com`;

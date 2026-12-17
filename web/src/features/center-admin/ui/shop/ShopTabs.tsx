@@ -7,11 +7,12 @@ import type { ReactNode } from 'react';
 
 const TABS = [
   { href: '/admin/shop', key: 'orders' },
+  { href: '/admin/shop/revenue', key: 'revenue' },
   { href: '/admin/shop/products', key: 'products' },
   { href: '/admin/shop/payments', key: 'payments' },
 ] as const;
 
-/** Khung chung ba màn của cửa hàng khoá: tiêu đề cùng thanh chuyển giữa Đơn mua, Sản phẩm, Nhận tiền. */
+/** Khung chung của cửa hàng khoá: tiêu đề và thanh chuyển giữa các màn. */
 export function ShopFrame({ children }: { children: ReactNode }) {
   const t = useTranslations('centerAdmin.shop');
   const pathname = usePathname();

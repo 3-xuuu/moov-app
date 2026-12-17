@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -231,6 +232,37 @@ class ShopIT {
     }
 
     // ── Xác nhận đã nhận tiền ─────────────────────────────────────────────────
+
+    @Test
+    void revenueUsesVietnamPaymentMonthAndKeepsCurrenciesAndCentersSeparate() throws Exception {
+        UUID productA = productId(createProduct("a", ownerA, single("JR-6", courseJr, true)));
+        UUID productB = productId(createProduct("b", ownerB, single("B-6", courseB, true)));
+        UUID first = UUID.fromString(body(createOrder("a", productA, PARENT, UUID.randomUUID())).path("id").asText());
+        UUID dollars = UUID.fromString(body(createOrder("a", productA, PARENT, UUID.randomUUID())).path("id").asText());
+        UUID nextMonth = UUID.fromString(body(createOrder("a", productA, PARENT, UUID.randomUUID())).path("id").asText());
+        UUID free = UUID.fromString(body(createOrder("a", productA, PARENT, UUID.randomUUID())).path("id").asText());
+        createOrder("a", productA, PARENT, UUID.randomUUID()).andExpect(status().isCreated()); // chưa trả tiền
+        UUID otherCenter = UUID.fromString(body(createOrder("b", productB, PARENT, UUID.randomUUID())).path("id").asText());
+
+        markPaid("a", ownerA, first).andExpect(status().isOk());
+        OffsetDateTime monthStart = OffsetDateTime.parse("2025-07-31T17:00:00Z"); // 00:00 ngày 1/8 ở Việt Nam
+        jdbc.update("UPDATE course_orders SET paid_at = ? WHERE id = ?", monthStart, first);
+        jdbc.update("UPDATE course_orders SET status = 'PAID', paid_at = ?, currency = 'USD', amount_minor = 1500 WHERE id = ?", monthStart, dollars);
+        jdbc.update("UPDATE course_orders SET status = 'PAID', paid_at = ?, provider = 'FREE', kind = 'TRIAL', amount_minor = 0 WHERE id = ?", monthStart, free);
+        jdbc.update("UPDATE course_orders SET status = 'PAID', paid_at = ? WHERE id = ?", monthStart, otherCenter);
+        jdbc.update("UPDATE course_orders SET status = 'PAID', paid_at = ? WHERE id = ?", OffsetDateTime.parse("2025-08-31T17:00:00Z"), nextMonth);
+
+        String path = "/api/admin/shop/orders/revenue";
+        mvc.perform(get(path).param("month", "2025-08").header("X-Forwarded-Host", host("a")).cookie(ownerA))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.month").value("2025-08"))
+                .andExpect(jsonPath("$.products.length()").value(2))
+                .andExpect(jsonPath("$.products[0].currency").value("USD")).andExpect(jsonPath("$.products[0].amountMinor").value(1500))
+                .andExpect(jsonPath("$.products[1].productId").value(productA.toString())).andExpect(jsonPath("$.products[1].currency").value("VND"))
+                .andExpect(jsonPath("$.products[1].amountMinor").value(59900000)).andExpect(jsonPath("$.products[1].orderCount").value(1));
+        mvc.perform(get(path).param("month", "2025-08").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isForbidden());
+        mvc.perform(get(path).param("month", "2025-08").header("X-Forwarded-Host", host("a")).cookie(ownerB)).andExpect(status().isForbidden());
+        mvc.perform(get(path).param("month", "2025-99").header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(status().isBadRequest());
+    }
 
     @Test
     void markingPaidIssuesOneCodeChargesCreditAndEmailsItEncrypted() throws Exception {

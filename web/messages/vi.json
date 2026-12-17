@@ -3512,6 +3512,7 @@
       "worlds": "Thế giới",
       "showcase": "Phòng trưng bày",
       "shop": "Cửa hàng khoá",
+      "revenue": "Doanh thu",
       "capstones": "Dự án tốt nghiệp",
       "certificates": "Chứng chỉ"
     },
@@ -5951,8 +5952,26 @@
       "title": "Cửa hàng khoá học",
       "tabs": {
         "orders": "Đơn mua",
+        "revenue": "Doanh thu",
         "products": "Sản phẩm",
         "payments": "Nhận tiền"
+      },
+      "revenue": {
+        "title": "Doanh thu",
+        "scope": "Tổng tiền đơn hàng qua Cửa hàng khóa học, tính theo ngày xác nhận thanh toán (giờ Việt Nam), trước phí thanh toán.",
+        "month": "Tháng báo cáo",
+        "reportPeriod": "Đang xem số liệu {month}",
+        "apply": "Xem báo cáo",
+        "received": "Tổng tiền đã thanh toán",
+        "paidOrders": "Đơn có thanh toán",
+        "byProduct": "Doanh thu theo sản phẩm",
+        "ordersLink": "Xem đơn mua",
+        "product": "Sản phẩm",
+        "orders": "Số đơn",
+        "amount": "Doanh thu",
+        "empty": "Tháng này chưa có đơn hàng trả phí đã thanh toán.",
+        "loading": "Đang tải doanh thu…",
+        "retry": "Thử lại"
       },
       "orders": {
         "subtitle": "Đơn của phụ huynh. Đơn chuyển khoản chờ bạn bấm “Đã nhận tiền” sau khi kiểm sao kê.",

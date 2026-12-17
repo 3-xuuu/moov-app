@@ -24,11 +24,19 @@ class OrderAdminController {
     private final CenterAccess access;
     private final OrderService orders;
     private final CurrentStaff currentStaff;
+    private final ShopRevenue revenue;
 
-    OrderAdminController(CenterAccess access, OrderService orders, CurrentStaff currentStaff) {
+    OrderAdminController(CenterAccess access, OrderService orders, CurrentStaff currentStaff, ShopRevenue revenue) {
         this.access = access;
         this.orders = orders;
         this.currentStaff = currentStaff;
+        this.revenue = revenue;
+    }
+
+    @GetMapping("/revenue")
+    ShopRevenue.MonthRevenue revenue(@RequestParam(required = false) String month) {
+        CenterAccess.Context context = access.require(CenterRole.OWNER);
+        return revenue.report(context.centerId(), month);
     }
 
     /** @param status PENDING, PAID, EXPIRED hoặc CANCELLED (trạng thái hiển thị); bỏ trống là tất cả; @param q mã đơn hay một phần của nó */

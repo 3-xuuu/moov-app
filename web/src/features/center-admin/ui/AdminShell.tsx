@@ -11,7 +11,7 @@ import { useOrigin } from '@/shared/useOrigin';
 import { AppShell } from '@/shared/ui/AppShell';
 import { CenterAvatar } from '@/shared/ui/CenterAvatar';
 import { LocaleSelect } from '@/shared/ui/LocaleSelect';
-import { BookIcon, BrushIcon, ChevronDownIcon, GlobeIcon, HomeIcon, ImageIcon, LibraryIcon, ListIcon, StageIcon, StudentIcon, ReceiptIcon, TicketIcon, UsersIcon, WalletIcon } from '@/shared/ui/icons';
+import { BookIcon, BrushIcon, ChartIcon, ChevronDownIcon, GlobeIcon, HomeIcon, ImageIcon, LibraryIcon, ListIcon, StageIcon, StudentIcon, ReceiptIcon, TicketIcon, UsersIcon, WalletIcon } from '@/shared/ui/icons';
 import { useAdminSession, type CenterRole } from './AdminContext';
 import { useIssueOptions } from './issueOptions';
 
@@ -19,7 +19,7 @@ import { useIssueOptions } from './issueOptions';
 /** `centersOnly`: không hiện ở trung tâm MOOV (mẫu khoá học do Moov admin soạn ở khu Moov admin, trung tâm MOOV không dùng mẫu). */
 type NavItem = {
   href: string;
-  label: 'overview' | 'courses' | 'templates' | 'media' | 'codes' | 'students' | 'writings' | 'capstones' | 'certificates' | 'teachers' | 'wallet' | 'branding' | 'directory' | 'worlds' | 'showcase' | 'shop';
+  label: 'overview' | 'courses' | 'templates' | 'media' | 'codes' | 'students' | 'writings' | 'capstones' | 'certificates' | 'teachers' | 'wallet' | 'branding' | 'directory' | 'worlds' | 'showcase' | 'shop' | 'revenue';
   icon: () => ReactNode;
   minRole: CenterRole;
   centersOnly?: boolean;
@@ -41,6 +41,7 @@ const NAV: NavItem[] = [
   { href: '/admin/wallet', label: 'wallet', icon: WalletIcon, minRole: 'OWNER', centersOnly: true },
   // Cửa hàng khoá cho phụ huynh (Nhóm 11): tiền của phụ huynh về tài khoản của trung tâm, nên chỉ chủ trung tâm; trung tâm MOOV là kho giáo trình, không bán.
   { href: '/admin/shop', label: 'shop', icon: ReceiptIcon, minRole: 'OWNER', centersOnly: true },
+  { href: '/admin/shop/revenue', label: 'revenue', icon: ChartIcon, minRole: 'OWNER', centersOnly: true },
   { href: '/admin/media', label: 'media', icon: ImageIcon, minRole: 'TEACHER' },
   { href: '/admin/branding', label: 'branding', icon: BrushIcon, minRole: 'OWNER' },
   { href: '/admin/directory', label: 'directory', icon: ListIcon, minRole: 'OWNER' },
@@ -61,7 +62,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     label: t(`nav.${item.label}`),
     icon: item.icon,
     // Trang con (/admin/codes/<lô>) vẫn sáng mục cha, trừ Tổng quan: /admin là tiền tố của mọi trang.
-    active: pathname === item.href || pathname.endsWith(item.href) || (item.href !== '/admin' && pathname.includes(`${item.href}/`)),
+    active: pathname.endsWith(item.href) || (item.href !== '/admin' && pathname.includes(`${item.href}/`) && !(item.label === 'shop' && pathname.endsWith('/admin/shop/revenue'))),
   }));
 
   return (

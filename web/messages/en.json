@@ -3512,6 +3512,7 @@
       "worlds": "Worlds",
       "showcase": "Showcase",
       "shop": "Course shop",
+      "revenue": "Revenue",
       "capstones": "Graduation projects",
       "certificates": "Certificates"
     },
@@ -5951,8 +5952,26 @@
       "title": "Course shop",
       "tabs": {
         "orders": "Orders",
+        "revenue": "Revenue",
         "products": "Products",
         "payments": "Get paid"
+      },
+      "revenue": {
+        "title": "Revenue",
+        "scope": "Course shop orders by payment confirmation date (Vietnam time), before payment fees.",
+        "month": "Reporting month",
+        "reportPeriod": "Showing {month}",
+        "apply": "View report",
+        "received": "Total payments",
+        "paidOrders": "Paid orders",
+        "byProduct": "Revenue by product",
+        "ordersLink": "View orders",
+        "product": "Product",
+        "orders": "Orders",
+        "amount": "Revenue",
+        "empty": "No paid orders for this month.",
+        "loading": "Loading revenue…",
+        "retry": "Retry"
       },
       "orders": {
         "subtitle": "Parents' orders. Bank-transfer orders wait for you to press “Money received” after checking your statement.",
