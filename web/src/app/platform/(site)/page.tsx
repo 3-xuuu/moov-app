@@ -31,14 +31,14 @@ const STRIP = [
  * app.moovpark.com: trang chủ của khu gia đình (phụ huynh, học sinh), theo frame "V0-07 Landing" (1440) và "V0-08 Landing
  * mobile" (390) của bộ Figma v3 (nguồn docs/design/v3/00-nen-tang.html). Màn đầu có ô Pass Code tra mã toàn hệ thống
  * (POST /api/public/codes/lookup). Phần của trung tâm (khối navy B2B, ba bước credit, bảng giá) đã chuyển sang khu
- * /educators: phụ huynh chỉ gặp link "Dành cho trung tâm" ở chân trang (plan mục "Web công khai", tách hai khu).
+ * /educators: nút "Dành cho trung tâm" ở thanh trên và chân trang dẫn sang khu này.
  *
  * Khác thiết kế có chủ đích: nhãn GĐ2/GĐ3 đổi thành "Sắp ra mắt", bỏ nhãn GĐ1; chỉ VI/EN (app chưa có FR/JA/KO); chữ trên
  * nút cam màu navy đậm (tương phản); chân trang chưa có Điều khoản, Chính sách bảo mật, Liên hệ (chưa có nội dung).
  */
 export default async function PlatformHomePage() {
   const t = await getTranslations('site.home');
-  const [tp, ts, to] = await Promise.all([getTranslations('site.pages'), getTranslations('site.start'), getTranslations('site.offline')]);
+  const [tp, ts, to, tf] = await Promise.all([getTranslations('site.pages'), getTranslations('site.start'), getTranslations('site.offline'), getTranslations('site.footer')]);
   const offline = siteWithoutApi();
   const worlds = WORLDS.map((world) => ({ key: world.key, img: world.planet, href: `/worlds/${world.slug}`, name: t(world.key), sub: t(`${world.key}Sub`) }));
 
@@ -62,7 +62,7 @@ export default async function PlatformHomePage() {
           ],
         }}
       />
-      <SiteHeader area="family" overlay />
+      <SiteHeader area="family" overlay familyAction={{ href: '/educators', label: tf('forCenters') }} />
       <main>
         {/* Màn đầu (.lp-hero / .m-hero): điện thoại để ảnh ở trên rồi chữ chồng lên phần chuyển dần sang navy. */}
         {/* Máy tính: khung hero theo đúng tỉ lệ 16:9 của ảnh nên ảnh hiện đủ, không bị cắt trên dưới ở màn rộng (từ xl; dưới đó dùng min-h, vì min-h kết hợp tỉ lệ sẽ kéo rộng khung quá màn hình). */}

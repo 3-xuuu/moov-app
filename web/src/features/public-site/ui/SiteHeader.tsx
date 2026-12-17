@@ -16,11 +16,16 @@ export const PASS_CODE_HREF = '/#pass-code';
 
 /**
  * Thanh trên của trang công khai, theo `.lp-top` (V0-07, máy tính) và `.m-top` (V0-08, điện thoại). Mỗi khu có menu và nút
- * riêng: khu gia đình không có Studio, Đăng ký trung tâm hay Bảng giá, để phụ huynh không gặp phần của trung tâm. `current`
+ * riêng: khu gia đình có thể chỉ định nút chính qua `familyAction`. `current`
  * là trang đang mở; `overlay` (trang có màn đầu tràn màn hình: `/`, `/start`, `/educators`) cho thanh trên trong suốt đè
  * lên ảnh lúc ở đầu trang (xem `HeaderFrame`); màu chữ, nút và logo đổi bằng biến thể `group-data-[top=true]/header:`.
  */
-export async function SiteHeader({ area, current, overlay = false }: { area: SiteArea; current?: SitePage; overlay?: boolean }) {
+export async function SiteHeader({ area, current, overlay = false, familyAction }: {
+  area: SiteArea;
+  current?: SitePage;
+  overlay?: boolean;
+  familyAction?: Pick<MenuLink, 'href' | 'label'>;
+}) {
   const t = await getTranslations('site.header');
   const item = (href: string, label: string, page: SitePage): MenuLink => ({ href, label, current: current === page });
   const links: MenuLink[] =
@@ -30,10 +35,11 @@ export async function SiteHeader({ area, current, overlay = false }: { area: Sit
   // Chưa có backend (apiMode.ts): không có Studio, nút đăng ký thành nhắn Zalo tư vấn.
   const offline = siteWithoutApi();
   const register = await registerCta(t('register'));
-  const actions =
-    area === 'family'
-      ? [{ href: PASS_CODE_HREF, label: t('enterCode'), primary: true }]
-      : [...(offline ? [] : [{ href: '/login', label: t('studio') }]), { href: register.href, label: register.label, primary: true }];
+  const primaryAction = area === 'family' ? (familyAction ?? { href: PASS_CODE_HREF, label: t('enterCode') }) : register;
+  const actions = [
+    ...(area === 'educators' && !offline ? [{ href: '/login', label: t('studio') }] : []),
+    { href: primaryAction.href, label: primaryAction.label, primary: true },
+  ];
 
   return (
     <HeaderFrame overlay={overlay}>
@@ -64,8 +70,8 @@ export async function SiteHeader({ area, current, overlay = false }: { area: Sit
               {t('studio')}
             </Link>
           ) : null}
-          <Link href={area === 'family' ? PASS_CODE_HREF : register.href} className={`${BTN_ORANGE} ${FOCUS}`}>
-            {area === 'family' ? t('enterCode') : register.label}
+          <Link href={primaryAction.href} className={`${BTN_ORANGE} ${FOCUS}`}>
+            {primaryAction.label}
           </Link>
         </div>
         <div className="ml-auto flex items-center gap-2.5 xl:hidden">

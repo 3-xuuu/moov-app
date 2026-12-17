@@ -16,12 +16,12 @@ import { claimableCount, useStudentQuests } from './quests';
 import { FOCUS } from './styles';
 import { StudentAvatar } from './StudentAvatar';
 
-/** Thanh trên của các màn chính (V1-01 máy tính, V3-07 điện thoại). Chưa đăng nhập thì chỉ có tên trung tâm. */
+/** Thanh trên của các màn chính (V1-01 máy tính, V3-07 điện thoại). Chưa đăng nhập thì chỉ có logo trung tâm. */
 export function HubTopBar({ name, logoUrl }: { slug?: string; name: string; logoUrl: string | null }) {
   const t = useTranslations('student.hub');
   const me = useStudentMe();
   const pathname = usePathname();
-  // Chế độ phụ huynh (C6): thanh trên chỉ có logo và tên trung tâm, không nav hay chip của em (người dùng là bố mẹ).
+  // Chế độ phụ huynh (C6): thanh trên chỉ có logo trung tâm, không nav hay chip của em (người dùng là bố mẹ).
   const signedIn = !!me.data && !(pathname === '/parent' || pathname.startsWith('/parent/'));
 
   return (
@@ -58,9 +58,8 @@ function HubNavLinks() {
   // Mở thẳng đường dẫn ở trung tâm tắt thì api trả `enabled: false` và màn báo đã tắt.
   const showLeaderboard = useStudentProgress().data?.leaderboardEnabled === true;
   // Sáu mục (kể cả Xếp hạng) cộng bốn chip chật hơn bề ngang thanh trên, nên chữ từng bị bẻ dòng ("Trang / chủ"). Mục không bao giờ xuống dòng
-  // (`whitespace-nowrap shrink-0`, chữ 14px); chỗ thiếu do tên trung tâm ở `CenterBrand` co lại (cắt chữ). Nén theo bề ngang: dưới xl đệm
-  // hẹp và cấp, AI Credit ẩn (xem `StatChips`), từ xl đệm rộng hơn, icon chỉ hiện từ 2xl (1536px): với icon, sáu mục rộng khoảng 710px, còn lại
-  // cho tên trung tâm khoảng 230px ở khung 1440px (đo 30/11 bằng bản sao tĩnh của thanh trên). Thêm mục nav thì đo lại, đừng chỉ nhìn một cỡ màn.
+  // (`whitespace-nowrap shrink-0`, chữ 14px). Dưới xl dùng đệm hẹp và ẩn cấp, AI Credit (xem `StatChips`); icon chỉ hiện từ 2xl (1536px).
+  // Thêm mục nav thì đo lại, đừng chỉ nhìn một cỡ màn.
   const item = (active: boolean) =>
     `flex h-11 shrink-0 items-center gap-1.5 rounded-xl border-b-[3px] px-1.5 font-display text-sm font-semibold whitespace-nowrap transition-colors duration-150 xl:px-2.5 ${FOCUS} ${
       active ? 'border-site-cyan bg-site-cyan-soft text-site-ink' : 'border-transparent text-site-text-2 hover:bg-site-paper'
