@@ -398,14 +398,47 @@ public class CourseTextService {
                     "Bản dịch phải giữ nguyên cấu trúc của bài gốc (số lựa chọn, đáp án đúng, id, đáp số, lưới, test...): chỉ đổi chữ.");
         }
         // Bài dự án (K9b): chỉ đề bài và lời giải thích dịch được; dự án mẫu, rubric, media luôn lấy từ bài gốc.
-        JsonNode normalized = codec.parse(ActivityType.valueOf(base.type()), project ? ProjectTexts.overlay(base.content(), content) : alignIds(base.type(), base.content(), content)).json();
+        ActivityCodec.Parsed parsed = codec.parse(ActivityType.valueOf(base.type()), project ? ProjectTexts.overlay(base.content(), content) : alignIds(base.type(), base.content(), content));
+        JsonNode normalized = parsed.json();
         if (!ActivitySkeletons.sameAs(normalizedBase(base), normalized)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "TRANSLATION_SKELETON_MISMATCH",
-                    "Bản dịch phải giữ nguyên cấu trúc của bài gốc (số lựa chọn, đáp án đúng, id, đáp số, lưới, test...): chỉ đổi chữ.");
+                    "Bản dịch phải giữ nguyên cấu trúc của bài gốc (số lựa chọn, đáp án đúng, id, đáp số, lưới, test...): chỉ đổi chữ và ảnh.");
+        }
+        if (!imagesBelongToCenter(centerId, parsed)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Nội dung bài không hợp lệ: ảnh không có trong thư viện media của trung tâm.");
         }
         upsertActivity(activityId, language, cleanTitle, normalized, source, project);
+        linkImages(activityId, parsed);
         tree.touch(courseId);
         return new ActivityText(activityId, base.type(), cleanTitle, normalized, TRANSLATED, base.title());
+    }
+
+    /** Ảnh của bản dịch có thể khác ảnh bài gốc (ảnh có chữ theo ngôn ngữ), nhưng phải là ảnh của chính trung tâm chủ khoá: không dò được ảnh trung tâm khác. */
+    private boolean imagesBelongToCenter(UUID centerId, ActivityCodec.Parsed parsed) {
+        Set<UUID> ids = imageIds(parsed);
+        if (ids.isEmpty()) {
+            return true;
+        }
+        long found = jdbc.sql("SELECT count(*) FROM media_assets WHERE center_id = :center AND kind = 'IMAGE' AND id IN (:ids)")
+                .param("center", centerId).param("ids", ids).query(Long.class).single();
+        return found == ids.size();
+    }
+
+    /**
+     * Ảnh bản dịch dùng được ghi vào {@code activity_media} như ảnh của bài gốc: bản xuất bản gom ảnh từ đó ({@code course_version_media}) và việc xoá media bị chặn khi còn dùng.
+     * Chỉ thêm, không bớt: ảnh cũ của bản dịch (đã đổi đi) còn dòng liên kết tới lần lưu bài gốc kế tiếp ({@code ActivityService#saveMediaRefs} dựng lại từ đầu).
+     */
+    private void linkImages(UUID activityId, ActivityCodec.Parsed parsed) {
+        for (UUID mediaId : imageIds(parsed)) {
+            jdbc.sql("INSERT INTO activity_media (activity_id, media_id) VALUES (:activity, :media) ON CONFLICT DO NOTHING")
+                    .param("activity", activityId).param("media", mediaId).update();
+        }
+    }
+
+    private static Set<UUID> imageIds(ActivityCodec.Parsed parsed) {
+        Set<UUID> ids = new java.util.LinkedHashSet<>();
+        parsed.content().mediaRefs().stream().filter(r -> "IMAGE".equals(r.kind())).forEach(r -> ids.add(r.id()));
+        return ids;
     }
 
     /**
@@ -480,13 +513,16 @@ public class CourseTextService {
                     continue;
                 }
                 // Bài dự án (K9b): ghép lại chữ dịch vào bài gốc HIỆN TẠI (bỏ mọi trường khác), kể cả khi bài gốc đã đổi từ lúc job bắt đầu.
-                JsonNode normalized = codec.parse(ActivityType.valueOf(base.type()),
-                        project ? ProjectTexts.overlay(base.content(), item.content()) : alignIds(base.type(), base.content(), item.content())).json();
-                if (!ActivitySkeletons.sameAs(normalizedBase(base), normalized)) {
+                ActivityCodec.Parsed parsed = codec.parse(ActivityType.valueOf(base.type()),
+                        project ? ProjectTexts.overlay(base.content(), item.content()) : alignIds(base.type(), base.content(), item.content()));
+                JsonNode normalized = parsed.json();
+                // AI trả id ảnh bừa thì không lọt qua khung (ảnh không còn bị so id): kiểm ảnh có thật của trung tâm.
+                if (!ActivitySkeletons.sameAs(normalizedBase(base), normalized) || !imagesBelongToCenter(centerId, parsed)) {
                     skipped++;
                     continue;
                 }
                 upsertActivity(item.activityId(), language, title.length() > 200 ? title.substring(0, 200) : title, normalized, "AI", project || item.followsBase());
+                linkImages(item.activityId(), parsed);
                 applied++;
             } catch (ApiException e) {
                 skipped++;

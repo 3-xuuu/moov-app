@@ -11,7 +11,7 @@ import java.util.Set;
 
 /**
  * "Khung" của một bài tập (khoá nhiều ngôn ngữ, V83): mọi thứ KHÔNG phải chữ người học đọc. Hai bản của cùng một bài (gốc và bản dịch) phải cùng khung: cùng id, cùng cờ đúng, cùng số lựa
- * chọn, chỗ trống, cặp, lượt; cùng đáp số, sai số, lưới, khối, test và lời giải của bài lập trình; cùng media. Chỉ chữ được khác. So sánh bằng cách che chữ ở hai bản rồi so cây JSON.
+ * chọn, chỗ trống, cặp, lượt; cùng đáp số, sai số, lưới, khối, test và lời giải của bài lập trình; cùng audio và dự án mẫu; ảnh của khối {@code IMAGE} thì chỉ cần có ở cả hai bản (bản dịch được thay bằng ảnh theo ngôn ngữ). Chỉ chữ và ảnh được khác. So sánh bằng cách che chữ ở hai bản rồi so cây JSON.
  *
  * <p>Chữ được che theo TÊN TRƯỜNG (không theo loại bài), nên thêm loại bài mới có trường chữ mới thì thêm tên trường vào {@link #TEXT} hay {@link #OPTIONAL}; quên thì bản dịch bị coi là
  * lệch khung (an toàn: bị từ chối, không lọt đáp án sai).</p>
@@ -41,11 +41,17 @@ public final class ActivitySkeletons {
     private static JsonNode mask(JsonNode node) {
         if (node.isObject()) {
             ObjectNode out = JsonNodeFactory.instance.objectNode();
+            boolean image = "IMAGE".equals(node.path("type").asText());
             for (Iterator<Map.Entry<String, JsonNode>> it = node.fields(); it.hasNext(); ) {
                 Map.Entry<String, JsonNode> field = it.next();
                 String key = field.getKey();
                 JsonNode value = field.getValue();
                 if (OPTIONAL.contains(key)) {
+                    continue;
+                }
+                // Ảnh trong đề bài có thể có chữ (tên khối, lời thoại): bản dịch được dùng ảnh khác của chính trung tâm. Còn ảnh phải CÓ ở cả hai bản. Audio, dự án mẫu vẫn phải giống hệt.
+                if (image && "mediaId".equals(key)) {
+                    out.put(key, "");
                     continue;
                 }
                 if (ANSWER_LISTS.contains(key) && value.isArray()) {

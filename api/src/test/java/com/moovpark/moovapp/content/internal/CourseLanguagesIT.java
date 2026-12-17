@@ -92,6 +92,38 @@ class CourseLanguagesIT {
                 Map.of("title", "Film", "content", json.readTree("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Make a movie.\"}]}"))).andExpect(status().isOk());
     }
 
+    /** Ảnh có chữ theo ngôn ngữ: bản dịch dùng ảnh khác của chính trung tâm, được ghi vào activity_media (xuất bản và chặn xoá), ảnh lạ hay của trung tâm khác bị từ chối. */
+    @Test
+    void aTranslationMayUseItsOwnImageOfTheSameCenterOnly() throws Exception {
+        UUID staff = jdbc.queryForObject("SELECT id FROM staff_users LIMIT 1", UUID.class);
+        UUID viImage = media(centerA, staff, "vi.png");
+        UUID enImage = media(centerA, staff, "en.png");
+        UUID otherCenter = jdbc.queryForObject("SELECT id FROM centers WHERE id <> ? LIMIT 1", UUID.class, centerA);
+        UUID foreign = media(otherCenter, staff, "foreign.png");
+        String base = "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Nhìn ảnh.\"},{\"type\":\"IMAGE\",\"mediaId\":\"" + viImage + "\",\"alt\":\"ảnh\"}],\"options\":[{\"id\":\"a\",\"text\":\"Mèo\",\"correct\":true},{\"id\":\"b\",\"text\":\"Chó\",\"correct\":false}],\"multiple\":false}";
+        UUID quiz = addActivity("MCQ", "Ảnh", base);
+        call(post(base() + "/languages"), ownerA, "a", Map.of("language", "vi")).andExpect(status().isCreated());
+        String en = base.replace("Nhìn ảnh.", "Look at the picture.").replace("Mèo", "Cat").replace("Chó", "Dog").replace("\"alt\":\"ảnh\"", "\"alt\":\"picture\"");
+        call(put(base() + "/activities/" + quiz + "/texts/vi"), ownerA, "a", Map.of("title", "Picture", "content", json.readTree(en.replace(viImage.toString(), enImage.toString())))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.prompt[1].mediaId").value(enImage.toString()));
+        Integer linked = jdbc.queryForObject("SELECT count(*) FROM activity_media WHERE activity_id = ? AND media_id IN (?, ?)", Integer.class, quiz, viImage, enImage);
+        org.assertj.core.api.Assertions.assertThat(linked).isEqualTo(2);
+        // Lưu lại bài gốc không làm mất liên kết ảnh của bản dịch.
+        call(put(base() + "/activities/" + quiz), ownerA, "a", activityBody("MCQ", "Ảnh", json.readTree(base))).andExpect(status().isOk());
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("SELECT count(*) FROM activity_media WHERE activity_id = ? AND media_id = ?", Integer.class, quiz, enImage)).isEqualTo(1);
+        // Ảnh của trung tâm khác hay id lạ: 400 ACTIVITY_INVALID. Đổi số ảnh hay thêm lựa chọn vẫn lệch khung.
+        call(put(base() + "/activities/" + quiz + "/texts/vi"), ownerA, "a", Map.of("title", "x", "content", json.readTree(en.replace(viImage.toString(), foreign.toString())))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_INVALID"));
+        call(put(base() + "/activities/" + quiz + "/texts/vi"), ownerA, "a", Map.of("title", "x", "content", json.readTree(en.replace(viImage.toString(), UUID.randomUUID().toString())))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_INVALID"));
+        call(put(base() + "/activities/" + quiz + "/texts/vi"), ownerA, "a", Map.of("title", "x", "content", json.readTree(en.replace("{\"type\":\"IMAGE\",\"mediaId\":\"" + viImage + "\",\"alt\":\"picture\"}", "{\"type\":\"TEXT\",\"markdown\":\"x\"}")))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("TRANSLATION_SKELETON_MISMATCH"));
+    }
+
+    private UUID media(UUID center, UUID staff, String name) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("INSERT INTO media_assets (id, center_id, kind, content_type, size_bytes, original_name, storage_key, created_by) VALUES (?, ?, 'IMAGE', 'image/png', 10, ?, ?, ?)", id, center, name, "test/" + id + ".png", staff);
+        return id;
+    }
+
     @AfterEach
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);

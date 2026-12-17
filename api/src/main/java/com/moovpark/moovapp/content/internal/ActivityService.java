@@ -313,9 +313,31 @@ class ActivityService {
         jdbc.sql("DELETE FROM activity_media WHERE activity_id = :id").param("id", activityId).update();
         Set<UUID> ids = new LinkedHashSet<>();
         content.mediaRefs().forEach(ref -> ids.add(ref.id()));
+        // Ảnh của các bản dịch (ảnh có chữ theo ngôn ngữ) cũng là ảnh đang dùng: không để mất liên kết mỗi lần lưu bài gốc.
+        jdbc.sql("SELECT content FROM activity_texts WHERE activity_id = :id").param("id", activityId).query(String.class).list()
+                .forEach(text -> collectImageIds(text, ids));
         for (UUID mediaId : ids) {
             jdbc.sql("INSERT INTO activity_media (activity_id, media_id) VALUES (:activity, :media)")
                     .param("activity", activityId).param("media", mediaId).update();
+        }
+    }
+
+    private void collectImageIds(String contentJson, Set<UUID> into) {
+        try {
+            walkImages(json.readTree(contentJson), into);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void walkImages(JsonNode node, Set<UUID> into) {
+        if (node.isObject()) {
+            if ("IMAGE".equals(node.path("type").asText()) && node.path("mediaId").isTextual()) {
+                into.add(UUID.fromString(node.path("mediaId").asText()));
+            }
+            node.elements().forEachRemaining(child -> walkImages(child, into));
+        } else if (node.isArray()) {
+            node.elements().forEachRemaining(child -> walkImages(child, into));
         }
     }
 
