@@ -66,6 +66,15 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// Docker tải các file cần cho bootJar trước khi chép src. Task dependencies chỉ in cây, không tải JAR.
+tasks.register('resolveBootJarDependencies') {
+    def artifacts = files(configurations.compileClasspath, configurations.runtimeClasspath, configurations.annotationProcessor)
+    inputs.files(artifacts)
+    doLast {
+        logger.lifecycle("Resolved ${artifacts.files.size()} bootJar dependencies")
+    }
+}
+
 // CI chia test thành nhóm chạy song song (.github/workflows/api.yml): `./gradlew test -PtestGroup=<nhóm>`.
 // Mỗi nhóm là một danh sách package test. `rest` là mọi thứ ngoài các nhóm trên (gồm ModularityTests, ApplicationIT), nên thêm package test mới không làm mất test.
 // Không đặt -PtestGroup thì chạy tất cả. Đổi nhóm thì đổi cả matrix ở api.yml. Nhóm nào chạy lâu thì tách bớt package sang nhóm mới.

@@ -1,14 +1,19 @@
 # Build stage. Copy file Gradle trước để cache layer dependencies, chỉ đổi khi build.gradle đổi.
 FROM gradle:jdk21-corretto AS build
 WORKDIR /app
+# Đặt cache trong layer build để CI dùng lại được trên runner mới.
+ENV GRADLE_USER_HOME=/app/.gradle-user-home
 
 COPY build.gradle settings.gradle gradlew ./
 COPY gradle ./gradle
 RUN chmod +x gradlew
-RUN ./gradlew dependencies --no-daemon || true
+RUN for delay in 0 30 90; do \
+      sleep "$delay"; \
+      if ./gradlew resolveBootJarDependencies --no-daemon --max-workers=2; then exit 0; fi; \
+    done; exit 1
 
 COPY src ./src
-RUN ./gradlew bootJar --no-daemon
+RUN ./gradlew bootJar --offline --no-daemon
 
 # Run stage: chỉ JRE, user không phải root.
 FROM eclipse-temurin:21-jre-jammy
