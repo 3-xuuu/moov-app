@@ -94,8 +94,7 @@ function CourseOverview({ courseId, course, fromParent = false, destination, onC
         <BackLink href={fromParent ? '/parent' : onContinue ? '/' : `/courses/${courseId}`} label={t(fromParent ? 'backParent' : onContinue ? 'backHome' : 'backMap')} />
         <header className="mt-2 grid items-center gap-4 rounded-[28px] p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-8 sm:p-8" style={{ backgroundColor: WORLD_MAP_THEME[world.slug].bg }}>
           <div className="min-w-0">
-            <p className="font-display text-sm font-bold text-site-text-2">{t('eyebrow')}</p>
-            <h1 className="mt-1 font-display text-3xl font-extrabold leading-tight break-words sm:text-4xl">{course.title || t('eyebrow')}</h1>
+            <h1 className="font-display text-3xl font-extrabold leading-tight break-words sm:text-4xl">{course.title || t('eyebrow')}</h1>
             {course.description?.trim() ? <p className="mt-3 max-w-prose whitespace-pre-line break-words text-base leading-relaxed text-site-text-2">{course.description}</p> : null}
             {facts.length ? <ul className="mt-4 flex flex-wrap gap-2">{facts.map((fact) => <li key={fact} className="rounded-xl bg-white px-3 py-1.5 text-sm font-semibold">{fact}</li>)}</ul> : null}
           </div>

@@ -289,6 +289,59 @@ public class CourseCatalog {
         return out;
     }
 
+    /** Một chặng của trang giới thiệu: tên và tên các bài học thường (không có bài thi, dự án tốt nghiệp). */
+    public record LandingChapter(String title, List<String> lessons) {
+    }
+
+    /**
+     * Trang giới thiệu khoá cho phụ huynh, phần TỰ DỰNG từ bản xuất bản mới nhất: thông tin chung ({@link PublicCourse}), các chặng và tên bài học,
+     * và khoá có bài thi chứng chỉ, dự án tốt nghiệp hay không. Chỉ tên, KHÔNG có nội dung bài, đáp án hay id học sinh.
+     */
+    public record Landing(PublicCourse course, List<LandingChapter> chapters, boolean hasCertificate, boolean hasCapstone) {
+    }
+
+    /** Rỗng nếu khoá không dùng được ở trung tâm (cùng luật với {@link #publicDetails}: chưa xuất bản, đã gỡ hay lưu trữ, không của trung tâm). */
+    @Transactional(readOnly = true)
+    public Optional<Landing> landing(UUID centerId, UUID courseId) {
+        PublicCourse course = publicDetails(centerId, List.of(courseId)).get(courseId);
+        if (course == null) {
+            return Optional.empty();
+        }
+        record Row(int module, String moduleTitle, String lessonTitle, String kind, String examRole, boolean capstone) {
+        }
+        List<Row> rows = jdbc.sql("""
+                        SELECT m.ord::int AS module, m.val ->> 'title' AS module_title, l.val ->> 'title' AS lesson_title,
+                               COALESCE(l.val ->> 'kind', '') AS kind, l.val ->> 'examRole' AS exam_role,
+                               COALESCE((l.val ->> 'capstone')::boolean, false) AS capstone
+                          FROM (SELECT snapshot FROM course_versions WHERE course_id = :id ORDER BY version DESC LIMIT 1) v
+                          CROSS JOIN LATERAL jsonb_array_elements(COALESCE(v.snapshot -> 'modules', '[]'::jsonb)) WITH ORDINALITY AS m(val, ord)
+                          CROSS JOIN LATERAL jsonb_array_elements(COALESCE(m.val -> 'lessons', '[]'::jsonb)) WITH ORDINALITY AS l(val, ord)
+                         ORDER BY m.ord, l.ord""")
+                .param("id", courseId)
+                .query((rs, i) -> new Row(rs.getInt("module"), rs.getString("module_title"), rs.getString("lesson_title"), rs.getString("kind"),
+                        rs.getString("exam_role"), rs.getBoolean("capstone")))
+                .list();
+        java.util.LinkedHashMap<Integer, String> titles = new java.util.LinkedHashMap<>();
+        java.util.Map<Integer, List<String>> lessons = new HashMap<>();
+        boolean cert = false;
+        boolean capstone = false;
+        for (Row row : rows) {
+            titles.putIfAbsent(row.module(), row.moduleTitle());
+            lessons.computeIfAbsent(row.module(), k -> new java.util.ArrayList<>());
+            cert |= "CERT".equals(row.examRole());
+            capstone |= row.capstone();
+            // Bài thi (EXAM) và dự án tốt nghiệp không phải "bài học" của chặng.
+            if (!"EXAM".equals(row.kind()) && !row.capstone() && row.lessonTitle() != null) {
+                lessons.get(row.module()).add(row.lessonTitle());
+            }
+        }
+        List<LandingChapter> chapters = titles.entrySet().stream()
+                .map(e -> new LandingChapter(e.getValue(), lessons.getOrDefault(e.getKey(), List.of())))
+                .filter(c -> !c.lessons().isEmpty())
+                .toList();
+        return Optional.of(new Landing(course, chapters, cert, capstone));
+    }
+
     /** @param hasCourse có khoá riêng (chưa gỡ, chưa lưu trữ); @param hasPublished có khoá riêng đã xuất bản ít nhất một lần */
     public record OwnCourses(boolean hasCourse, boolean hasPublished) {
     }

@@ -1,0 +1,142 @@
+package com.moovpark.moovapp.shop.internal;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.testsupport.StaffFixtures;
+import com.moovpark.moovapp.testsupport.TestDb;
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+
+import org.springframework.http.HttpMethod;
+import org.springframework.mock.web.MockMultipartFile;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Trang giới thiệu khoá (phần tự dựng): chặng và tên bài từ bản xuất bản mới nhất, không có bài thi; khoá chưa xuất bản và trung tâm khác là 404. */
+@SpringBootTest
+@AutoConfigureMockMvc
+class CourseLandingIT {
+
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    JdbcTemplate jdbc;
+    @Autowired
+    PasswordEncoder encoder;
+    final ObjectMapper json = new ObjectMapper();
+
+    UUID course;
+    Cookie owner;
+    static final String HOST = "center-a.app.moovpark.com";
+    UUID staffId;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        TestDb.resetStaffAndCenters(jdbc);
+        jdbc.update("DELETE FROM rate_limits");
+        StaffFixtures staff = new StaffFixtures(mvc, jdbc, encoder);
+        UUID center = staff.createCenter("center-a");
+        staff.createCenter("center-b");
+        staffId = staff.createStaff("owner-a@example.com", "NONE");
+        staff.addMember(center, staffId, "OWNER", "ACTIVE");
+        owner = staff.login("owner-a@example.com");
+        String body = mvc.perform(post("/api/admin/courses").header("X-Forwarded-Host", "center-a.app.moovpark.com").header("Origin", StaffFixtures.ORIGIN).cookie(owner)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("title", "Scratch"))))
+                .andReturn().getResponse().getContentAsString();
+        course = UUID.fromString(json.readTree(body).get("id").asText());
+        jdbc.update("UPDATE courses SET published_at = now(), age_min = 8, age_max = 12 WHERE id = ?", course);
+        String snapshot = """
+                {"modules":[{"title":"Chặng 1","lessons":[{"title":"Tên nhảy múa","kind":"STANDARD"},{"title":"Thi thử","kind":"EXAM"},
+                {"title":"Thi chứng chỉ","kind":"EXAM","examRole":"CERT"},{"title":"Dự án tốt nghiệp","kind":"STANDARD","capstone":true}]},
+                {"title":"Chỉ có bài thi","lessons":[{"title":"Thi","kind":"EXAM"}]}]}""";
+        jdbc.update("INSERT INTO course_versions (center_id, course_id, version, snapshot, published_by) VALUES (?, ?, 1, CAST(? AS jsonb), ?)", center, course, snapshot, staffId);
+    }
+
+    @AfterEach
+    void cleanUp() {
+        TestDb.resetStaffAndCenters(jdbc);
+    }
+
+    @Test
+    void theLandingListsLessonsWithoutExamsAndFlagsCertificateAndCapstone() throws Exception {
+        mvc.perform(get("/api/public/shop/centers/center-a/courses/" + course + "/landing").header("X-Forwarded-Host", "app.moovpark.com"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Scratch")).andExpect(jsonPath("$.ageMin").value(8))
+                .andExpect(jsonPath("$.hasCertificate").value(true)).andExpect(jsonPath("$.hasCapstone").value(true))
+                .andExpect(jsonPath("$.chapters.length()").value(1)).andExpect(jsonPath("$.chapters[0].lessons.length()").value(1))
+                .andExpect(jsonPath("$.chapters[0].lessons[0]").value("Tên nhảy múa"));
+    }
+
+    @Test
+    void anUnpublishedCourseOrAnotherCenterIs404() throws Exception {
+        mvc.perform(get("/api/public/shop/centers/center-b/courses/" + course + "/landing").header("X-Forwarded-Host", "app.moovpark.com")).andExpect(status().isNotFound());
+        jdbc.update("UPDATE courses SET published_at = NULL WHERE id = ?", course);
+        mvc.perform(get("/api/public/shop/centers/center-a/courses/" + course + "/landing").header("X-Forwarded-Host", "app.moovpark.com")).andExpect(status().isNotFound());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions save(String body) throws Exception {
+        return mvc.perform(put("/api/admin/shop/landings/" + course).header("X-Forwarded-Host", HOST).header("Origin", StaffFixtures.ORIGIN).cookie(owner)
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private byte[] png(int w, int h) throws Exception {
+        BufferedImage image = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", out);
+        return out.toByteArray();
+    }
+
+    @Test
+    void theOwnerAddsTheirOwnContentAndItShowsOnThePublicPage() throws Exception {
+        save("""
+                {"intro":"Khoá học cho bé thích làm game","phone":"+84 912 345 678","zaloUrl":"https://zalo.me/0912345678","graderName":"Cô Lan","graderBio":"Giáo viên tin học lâu năm",
+                 "testimonials":[{"quote":"Con em rất thích học và tự làm được game","author":"Mẹ bé An"}]}""").andExpect(status().isOk()).andExpect(jsonPath("$.content.intro").value("Khoá học cho bé thích làm game"));
+        mvc.perform(multipart(HttpMethod.PUT, "/api/admin/shop/landings/" + course + "/images/hero").file(new MockMultipartFile("file", "a.png", "image/png", png(800, 500)))
+                .header("X-Forwarded-Host", HOST).header("Origin", StaffFixtures.ORIGIN).cookie(owner)).andExpect(status().isOk()).andExpect(jsonPath("$.content.images.hero").isNotEmpty());
+        mvc.perform(get("/api/public/shop/centers/center-a/courses/" + course + "/landing").header("X-Forwarded-Host", "app.moovpark.com"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.custom.graderName").value("Cô Lan")).andExpect(jsonPath("$.custom.testimonials[0].author").value("Mẹ bé An"))
+                .andExpect(jsonPath("$.custom.images.hero").isNotEmpty());
+    }
+
+    @Test
+    void textWithAContactImagesThatAreNotImagesAndBadSlotsAreRejected() throws Exception {
+        save("{\"intro\":\"Gọi ngay 0912345678 để được giảm giá\"}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("LANDING_TEXT_INVALID"));
+        save("{\"zaloUrl\":\"https://evil.example/x\"}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ZALO_INVALID"));
+        mvc.perform(multipart(HttpMethod.PUT, "/api/admin/shop/landings/" + course + "/images/hero").file(new MockMultipartFile("file", "a.png", "image/png", "not an image".getBytes()))
+                .header("X-Forwarded-Host", HOST).header("Origin", StaffFixtures.ORIGIN).cookie(owner)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_IMAGE"));
+        mvc.perform(multipart(HttpMethod.PUT, "/api/admin/shop/landings/" + course + "/images/evil").file(new MockMultipartFile("file", "a.png", "image/png", png(400, 400)))
+                .header("X-Forwarded-Host", HOST).header("Origin", StaffFixtures.ORIGIN).cookie(owner)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SLOT_INVALID"));
+    }
+
+    @Test
+    void turningThePageOffOrBlockingItMakesThePublicPage404() throws Exception {
+        save("{\"enabled\":false}").andExpect(status().isOk());
+        mvc.perform(get("/api/public/shop/centers/center-a/courses/" + course + "/landing").header("X-Forwarded-Host", "app.moovpark.com")).andExpect(status().isNotFound());
+        save("{\"enabled\":true}").andExpect(status().isOk());
+        jdbc.update("UPDATE course_landings SET blocked = true WHERE course_id = ?", course);
+        mvc.perform(get("/api/public/shop/centers/center-a/courses/" + course + "/landing").header("X-Forwarded-Host", "app.moovpark.com")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anotherCenterCannotReadOrEditTheLanding() throws Exception {
+        mvc.perform(get("/api/admin/shop/landings/" + course).header("X-Forwarded-Host", "center-b.app.moovpark.com").cookie(owner)).andExpect(status().isForbidden());
+    }
+}

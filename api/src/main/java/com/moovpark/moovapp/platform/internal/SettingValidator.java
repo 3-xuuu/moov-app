@@ -65,6 +65,10 @@ final class SettingValidator {
             case "payment.stripe_webhook_tolerance_seconds" -> integer(key, value, 30, 3_600);
             case "shop.trials_per_day_per_ip" -> integer(key, value, 1, 1000);
             case "shop.public_reads_per_minute" -> integer(key, value, 1, 100_000);
+            // Đăng ký tư vấn ở trang giới thiệu khoá (V123): có số điện thoại và tên trẻ, nên giữ có hạn.
+            case "shop.inquiries_per_hour_per_ip", "shop.inquiries_per_day_per_phone", "shop.inquiry_emails_per_hour_per_center" -> integer(key, value, 1, 1_000);
+            case "shop.landing_edits_per_hour", "shop.landing_uploads_per_hour" -> integer(key, value, 1, 1_000);
+            case "shop.inquiries_keep_days" -> integer(key, value, 7, 730);
             // Nhóm 10 (G1): Phòng trưng bày. Công tắc mặc định tắt (dữ liệu của trẻ em); tắt là nút dừng khẩn. Ngưỡng tự ẩn tính theo số em báo cáo khác nhau.
             case "showcase.enabled" -> bool(key, value);
             case "showcase.max_items_per_student" -> integer(key, value, 1, 100);

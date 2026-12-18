@@ -142,6 +142,49 @@ export const getCenterShopProducts = cache(async (slug: string): Promise<CenterS
   }
 });
 
+export type CourseLanding = {
+  id: string;
+  title: string;
+  description?: string | null;
+  world?: string | null;
+  ageMin?: number | null;
+  ageMax?: number | null;
+  durationWeeks?: number | null;
+  lessons: number;
+  hasCertificate: boolean;
+  hasCapstone: boolean;
+  chapters: { title: string; lessons: string[] }[];
+  products: CenterShopProduct[];
+  custom?: LandingCustom;
+};
+
+/** Phần riêng của trung tâm trên trang giới thiệu khoá (Studio, V124): mục nào trống thì trang ẩn. */
+export type LandingCustom = {
+  enabled: boolean;
+  intro?: string | null;
+  phone?: string | null;
+  zaloUrl?: string | null;
+  graderName?: string | null;
+  graderBio?: string | null;
+  testimonials: { quote: string; author: string }[];
+  images: Record<string, string>;
+};
+
+/** Trang giới thiệu một khoá cho phụ huynh: phần tự dựng từ khoá đã xuất bản (chặng, bài, tuổi) và các gói đang bán. Không có khoá, lỗi mạng hay api cũ thì null. */
+export const getCourseLanding = cache(async (slug: string, courseId: string): Promise<CourseLanding | null> => {
+  const clientIp = clientIpOf(await headers());
+  try {
+    const res = await fetch(`${API_INTERNAL_URL}/api/public/shop/centers/${encodeURIComponent(slug)}/courses/${encodeURIComponent(courseId)}/landing`, {
+      headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5_000),
+    });
+    return res.ok ? ((await res.json()) as CourseLanding) : null;
+  } catch {
+    return null;
+  }
+});
+
 export type CertificateVerify = components['schemas']['CertificateVerifyView'];
 
 /** Tra chứng chỉ cho trang xác thực công khai (K6). Mã không có hay sai định dạng là null; hạn mức theo IP do api quyết (429 thì lỗi). Không cache: chứng chỉ có thể bị thu hồi bất cứ lúc nào. */

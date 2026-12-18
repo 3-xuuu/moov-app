@@ -377,12 +377,22 @@ function Jr({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
+  // Toàn màn hình: trình soạn Sân khấu Bé co theo CHIỀU CAO khung ở lúc nạp (không đổi theo cỡ cửa sổ sau đó), nên vào hay ra toàn màn hình thì lưu nốt rồi dựng lại khung.
+  // Đây là cách DUY NHẤT làm sân khấu to hơn khi màn thấp: chiều cao khung bị header, đề bài và thanh nộp bài của trang ăn mất.
+  const box = useRef<HTMLDivElement>(null);
+  const canFullscreen = typeof document !== 'undefined' && document.fullscreenEnabled;
+  useEffect(() => {
+    if (mode !== 'edit') return;
+    const onChange = () => {
+      void flush().catch(() => undefined).finally(() => setReloads((n) => n + 1));
+    };
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, [mode, flush]);
   const action = 'min-h-11 rounded-lg border border-control px-3 font-semibold text-accent-ink hover:bg-raised';
 
-  return (
-    <section aria-label={t('stage')} className={fill ? 'flex h-full min-h-0 flex-col gap-2' : 'flex flex-col gap-2'}>
-      {mode === 'look' ? <DeviceNotice device={device} hasDraft={hasDraft} /> : null}
-      <div role="status" aria-live="polite" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+  const statusRow = (
+      <div role="status" aria-live="polite" className="flex shrink-0 min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         {mode === 'edit' ? <span className="text-muted">{t(`saveState.${save}`)}</span> : null}
         {saveError ? <span className="text-negative">{saveError}</span> : null}
         {hasDraft && save !== 'saving' ? <span className="text-muted">{t('draftKept')}</span> : null}
@@ -414,16 +424,32 @@ function Jr({ courseId, activityId, done, onChange, flushRef, onChecks, onLoaded
             {t('saveNow')}
           </button>
         ) : null}
+        {mode === 'edit' && phase === 'ready' && canFullscreen ? (
+          <button type="button" onClick={() => void box.current?.requestFullscreen().catch(() => undefined)} className="min-h-11 rounded-lg border border-control px-4 font-medium hover:bg-raised">
+            {t('fullscreen')}
+          </button>
+        ) : null}
       </div>
+  );
+
+  return (
+    <section aria-label={t('stage')} className={fill ? 'flex h-full min-h-0 flex-col gap-2' : 'flex flex-col gap-2'}>
+      {mode === 'look' ? <DeviceNotice device={device} hasDraft={hasDraft} /> : null}
+      {fill ? null : statusRow}
       {mode === 'look' && noProject && phase === 'ready' ? <EmptyStage device={device} /> : null}
       <div
+        ref={box}
         hidden={mode === 'look' && noProject && phase === 'ready'}
-        className={fill && !(mode === 'look' && noProject && phase === 'ready') ? 'flex min-h-0 flex-1 items-center justify-center [container-type:size]' : undefined}
+        className={fill && !(mode === 'look' && noProject && phase === 'ready') ? 'flex min-h-0 flex-1 items-center justify-center bg-surface [container-type:size]' : undefined}
       >
         <JrFrame mode={mode} load={loadProject} handlers={handlers} hostRef={host} reloadKey={reloads} onPhase={setPhase} fill={fill} />
       </div>
-      <div className="shrink-0">
-        <JrLicense compact={fill} />
+      {/* Toàn màn hình: trạng thái lưu, nút Lưu và Giấy phép chung MỘT dòng dưới khung, nhường chiều cao cho sân khấu. */}
+      <div className={fill ? 'flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1' : 'shrink-0'}>
+        {fill ? statusRow : null}
+        <div className={fill ? 'ml-auto' : undefined}>
+          <JrLicense compact={fill} />
+        </div>
       </div>
     </section>
   );

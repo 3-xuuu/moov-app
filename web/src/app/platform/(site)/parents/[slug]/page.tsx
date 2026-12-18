@@ -11,6 +11,7 @@ import { ArrowRightIcon, CheckIcon, ClockIcon, GamepadIcon, GlobeLinkIcon, MapPi
 import { SiteFooter } from '@/features/public-site/ui/SiteFooter';
 import { SiteHeader } from '@/features/public-site/ui/SiteHeader';
 import { BTN_ORANGE, BTN_OUTLINE, BTN_OUTLINE_LIGHT, FOCUS, FOCUS_LIGHT, H2, LEAD } from '@/features/public-site/ui/styles';
+import { COURSE_CENTER_SLUG, courseByKeyOrId } from '@/features/public-site/courses/data';
 import { worldForCenter } from '@/features/public-site/worlds';
 import { getCenterShopProducts, getDirectoryEntry, requestOrigin, safeColor, type CenterShopProduct } from '@/shared/api/server';
 import { centerUrl } from '@/shared/urls';
@@ -55,6 +56,14 @@ export default async function CenterProfilePage({ params }: { params: Promise<Pa
   const p = await getTranslations('site.directory.profile');
   const [products, locale] = await Promise.all([getCenterShopProducts(center.slug), getLocale()]);
   const money = (vnd: number) => new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(vnd);
+  // Mỗi khoá đang bán có một trang giới thiệu (Future Education dùng bản viết tay, trung tâm khác dùng trang tự dựng từ dữ liệu khoá).
+  const seen = new Set<string>();
+  const courseLinks = products.flatMap((product) => product.courseDetails ?? []).flatMap((detail) => {
+    if (seen.has(detail.id)) return [];
+    seen.add(detail.id);
+    const own = center.slug === COURSE_CENTER_SLUG ? courseByKeyOrId(detail.id) : null;
+    return [{ href: `/parents/${center.slug}/courses/${own?.key ?? detail.id}`, title: own?.name ?? detail.title, pitch: own?.shortPitch ?? '', planet: own?.planet ?? 'planet-robot' }];
+  });
   const color = safeColor(center.primaryColor) ?? DEFAULT_COLOR;
   const world = worldForCenter(center.subjects, center.slug);
   // Tên miền riêng đã xác minh của trung tâm (C5) nếu có, không thì subdomain.
@@ -170,6 +179,28 @@ export default async function CenterProfilePage({ params }: { params: Promise<Pa
                 <CourseProductCard key={product.id} product={product} appBase={appBase} money={money} />
               ))}
             </div>
+          </section>
+        ) : null}
+
+        {courseLinks.length > 0 ? (
+          <section id="khoa-hoc" className="site-reveal mx-auto max-w-[1440px] px-4 pt-14 sm:px-8 lg:px-20">
+            <h2 className={`${H2} max-w-[720px]`}>Tìm hiểu từng khoá học</h2>
+            <p className={`${LEAD} max-w-[720px]`}>Con học gì, làm được gì, nhận chứng chỉ nào: ba mẹ xem kỹ trước khi đăng ký.</p>
+            <ul className="mt-8 grid gap-4 md:grid-cols-3">
+              {courseLinks.map((course) => (
+                <li key={course.href}>
+                  <Link href={course.href} className={`flex h-full flex-col gap-3 rounded-3xl bg-site-paper-2 p-5 transition-transform hover:-translate-y-0.5 sm:p-6 ${FOCUS}`}>
+                    <img src={`/site/${course.planet}.webp`} alt="" width={190} height={190} className="size-20 object-contain" />
+                    <span className="font-display text-xl leading-[1.25] font-extrabold">{course.title}</span>
+                    {course.pitch ? <span className="text-[15px] leading-[1.55] text-site-text-2">{course.pitch}</span> : null}
+                    <span className="mt-auto inline-flex items-center gap-2 pt-2 font-display text-sm font-extrabold text-site-navy">
+                      Xem chi tiết khoá học
+                      <ArrowRightIcon size={16} stroke={2.4} />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </section>
         ) : null}
 

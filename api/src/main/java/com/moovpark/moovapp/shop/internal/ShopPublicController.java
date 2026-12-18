@@ -43,9 +43,10 @@ class ShopPublicController {
     private final ClientIp clientIp;
     private final RateLimiter limiter;
     private final PlatformSettings settings;
+    private final LandingService landingContent;
 
     ShopPublicController(ProductService products, OrderService orders, CourseCatalog catalog, CurrentTenant tenant, CenterLookup centers, ClientIp clientIp,
-                         RateLimiter limiter, PlatformSettings settings) {
+                         RateLimiter limiter, PlatformSettings settings, LandingService landingContent) {
         this.products = products;
         this.orders = orders;
         this.catalog = catalog;
@@ -54,6 +55,7 @@ class ShopPublicController {
         this.clientIp = clientIp;
         this.limiter = limiter;
         this.settings = settings;
+        this.landingContent = landingContent;
     }
 
     /** Thông tin công khai của một khoá trong sản phẩm (trang giới thiệu cho phụ huynh); không có dữ liệu học sinh. */
@@ -91,6 +93,33 @@ class ShopPublicController {
         CenterLookup.CenterRef center = centers.findBySlug(slug).filter(CenterLookup.CenterRef::active)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không tìm thấy trung tâm."));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(publicProducts(center));
+    }
+
+    record ShopLandingChapter(String title, List<String> lessons) {
+    }
+
+    /** Trang giới thiệu một khoá cho phụ huynh: phần tự dựng từ khoá (chặng, bài, tuổi) cộng các gói đang bán có khoá này. */
+    record ShopCourseLanding(UUID id, String title, String description, String world, Integer ageMin, Integer ageMax, Integer durationWeeks,
+                             int lessons, boolean hasCertificate, boolean hasCapstone, List<ShopLandingChapter> chapters, List<ShopPublicProduct> products,
+                             LandingService.ShopLandingContent custom) {
+    }
+
+    @GetMapping("/centers/{slug}/courses/{courseId}/landing")
+    ResponseEntity<ShopCourseLanding> courseLanding(@PathVariable String slug, @PathVariable UUID courseId, HttpServletRequest http) {
+        limit(http);
+        CenterLookup.CenterRef center = centers.findBySlug(slug).filter(CenterLookup.CenterRef::active)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không tìm thấy trung tâm."));
+        CourseCatalog.Landing landing = catalog.landing(center.id(), courseId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học."));
+        // Trung tâm tắt trang, hay Moov admin gỡ: như không có khoá.
+        if (!landingContent.visible(center.id(), courseId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học.");
+        }
+        CourseCatalog.PublicCourse c = landing.course();
+        List<ShopPublicProduct> mine = publicProducts(center).stream().filter(p -> p.courseDetails().stream().anyMatch(d -> courseId.equals(d.id()))).toList();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new ShopCourseLanding(c.id(), c.title(), c.description(), c.world(), c.ageMin(), c.ageMax(),
+                c.durationWeeks(), c.lessons(), landing.hasCertificate(), landing.hasCapstone(),
+                landing.chapters().stream().map(ch -> new ShopLandingChapter(ch.title(), ch.lessons())).toList(), mine, landingContent.content(center.id(), courseId)));
     }
 
     private List<ShopPublicProduct> publicProducts(CenterLookup.CenterRef center) {

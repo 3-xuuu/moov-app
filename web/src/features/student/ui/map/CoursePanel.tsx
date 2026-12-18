@@ -2,10 +2,11 @@
 
 /* eslint-disable @next/next/no-img-element -- hành tinh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useFormatter, useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useId, type CSSProperties } from 'react';
 import { BookIcon } from '@/features/activities/story/icons';
 import { planetImage, WORLD_MAP_THEME, worldOfCourse } from '@/shared/worlds';
-import { CheckIcon, PlayIcon, StarIcon, TrophyIcon } from '../hub/icons';
+import { CheckIcon, PlayIcon, TrophyIcon } from '../hub/icons';
 import { CARD, FOCUS } from '../hub/styles';
 import { CapstoneCard } from './CapstoneCard';
 import { lessonDone, type CourseState, type MapLesson } from './model';
@@ -32,6 +33,7 @@ export function CoursePanel({
   onReplayIntro?: () => void;
 }) {
   const t = useTranslations('student.map');
+  const tOverview = useTranslations('student.courseOverview');
   const format = useFormatter();
   // Bảng này có hai bản cùng lúc (điện thoại dưới con đường, máy tính ở cột phải): id phải khác nhau.
   const titleId = useId();
@@ -41,6 +43,13 @@ export function CoursePanel({
   const percent = total > 0 ? Math.round((done / total) * 100) : 0;
   const world = worldOfCourse(course.courseId ?? '', course.world);
   const theme = WORLD_MAP_THEME[world.slug];
+  // Cùng chữ với trang giới thiệu khoá (CourseOverview): hai nơi nói về cùng một khoá thì dùng cùng một cách nói.
+  const meta = [
+    course.ageMin && course.ageMax ? tOverview('ages', { min: course.ageMin, max: course.ageMax }) : null,
+    (course.modulesTotal ?? course.modules?.length ?? 0) > 0 ? tOverview('modules', { n: course.modulesTotal ?? course.modules?.length ?? 0 }) : null,
+    total > 0 ? tOverview('lessons', { n: total }) : null,
+    course.durationWeeks ? tOverview('weeks', { n: course.durationWeeks }) : null,
+  ].filter((item): item is string => Boolean(item));
   const themeVars = { '--map-main': theme.main, '--map-edge': theme.edge, '--map-soft': theme.soft, '--map-bg': theme.bg } as CSSProperties;
 
   // Điện thoại (Figma V3-08 không có bảng này): chỉ giữ hạn học, chặng đã có nhãn ngay trên con đường.
@@ -58,27 +67,31 @@ export function CoursePanel({
       style={themeVars}
       className="overflow-hidden rounded-[28px] border-2 border-site-line bg-white shadow-[0_6px_0_var(--site-lift)]"
     >
-      <div className="relative overflow-hidden px-5 pt-5 pb-4 sm:px-6" style={{ backgroundColor: theme.bg }}>
-        <span aria-hidden="true" className="absolute -top-10 -left-8 size-28 rounded-full bg-white/45" />
-        <span aria-hidden="true" className="absolute right-24 -bottom-10 size-24 rounded-full bg-white/35" />
-        <img
-          src={planetImage(world)}
-          alt=""
-          width={190}
-          height={190}
-          className="site-float pointer-events-none absolute -right-3 -bottom-5 size-28 object-contain drop-shadow-[0_10px_14px_rgba(15,23,42,0.18)] sm:size-32"
-        />
-        <div className="relative max-w-[calc(100%-6.5rem)]">
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 font-display text-xs font-extrabold tracking-[0.08em] text-site-ink uppercase">
-            <StarIcon size={14} className="text-site-orange-edge" />
-            {t('panelKicker')}
-          </p>
-          <h2 id={titleId} className="mt-2 font-display text-[24px] leading-[1.15] font-extrabold text-site-ink sm:text-[26px]">
-            {course.title}
-          </h2>
-          {course.description ? <p className="mt-1.5 line-clamp-3 text-[14px] leading-[1.55] text-site-text-2 sm:text-[15px]">{course.description}</p> : null}
+      <div className="px-5 pt-5 pb-4 sm:px-6" style={{ backgroundColor: theme.bg }}>
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 id={titleId} className="font-display text-[24px] leading-[1.15] font-extrabold text-site-ink sm:text-[26px]">
+              {course.title}
+            </h2>
+            {meta.length > 0 ? (
+              <ul className="mt-2.5 flex flex-wrap gap-1.5">
+                {meta.map((item) => (
+                  <li key={item} className="rounded-full bg-white/85 px-3 py-1 font-display text-xs font-extrabold text-site-ink">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+          <img src={planetImage(world)} alt="" width={190} height={190} className="site-float pointer-events-none size-20 shrink-0 object-contain sm:size-24" />
         </div>
-        <div className="relative mt-4 rounded-2xl bg-white/90 p-3 shadow-[0_3px_0_rgba(15,23,42,0.08)]">
+        {course.courseId ? (
+          <Link href={`/courses/${course.courseId}/overview`} className={`mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white/85 px-3.5 font-display text-sm font-extrabold text-site-ink ${FOCUS}`}>
+            {t('panelAbout')}
+            <span aria-hidden="true">→</span>
+          </Link>
+        ) : null}
+        <div className="mt-4 rounded-2xl bg-white/90 p-3">
           <div className="flex items-center justify-between gap-3">
             <span className="flex items-center gap-1.5 font-display text-sm font-extrabold text-site-ink">
               <TrophyIcon size={18} className="text-site-orange-edge" />
@@ -138,7 +151,7 @@ export function CoursePanel({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-display text-xs font-extrabold tracking-[0.04em] text-site-text-2 uppercase">{t('trailChapter', { n: index + 1 })}</span>
+                    <span className="font-display text-xs font-extrabold text-site-text-2">{t('trailChapter', { n: index + 1 })}</span>
                     {current ? (
                       <span className="rounded-full bg-site-orange px-2 py-0.5 font-display text-[11px] font-extrabold text-site-night">{t('panelCurrent')}</span>
                     ) : complete ? (

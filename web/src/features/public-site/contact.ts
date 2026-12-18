@@ -4,6 +4,9 @@
  */
 export const CONTACT = {
   email: 'contact@moovpark.com',
+  /** Số điện thoại Moov Park trên brochure in (brochure/03_copy.md). */
+  phone: '+84 915 014 120',
+  phoneHref: 'tel:+84915014120',
   zalo: 'https://zalo.me/2379765010781665224',
   facebook: 'https://www.facebook.com/moovpark',
   instagram: 'https://www.instagram.com/future.education.group/',

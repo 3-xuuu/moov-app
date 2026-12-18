@@ -44,7 +44,7 @@ export function ProjectWorkspace({ aside, children, live = true, fill = false }:
   if (fill && live) {
     return (
       <div className="relative flex min-h-0 flex-1 flex-col gap-2">
-        <details className="group shrink-0 rounded-lg border border-control bg-surface">
+        <details className="group shrink-0 rounded-lg border border-control bg-surface md:mr-[var(--tools-w,0px)]">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
             {t('projectBrief')}
             <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-180">

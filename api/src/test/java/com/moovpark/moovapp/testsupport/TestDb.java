@@ -78,6 +78,9 @@ public final class TestDb {
         jdbc.update("DELETE FROM bank_feed_events");
         jdbc.update("DELETE FROM center_bank_feeds");
         jdbc.update("DELETE FROM center_gateway_payments");
+        jdbc.update("DELETE FROM course_landing_images");
+        jdbc.update("DELETE FROM course_landings");
+        jdbc.update("DELETE FROM course_inquiries");
         jdbc.update("DELETE FROM course_orders");
         // Gia đình (V117): hồ sơ chủ và gia đình trỏ vào nhau, gỡ liên kết trước khi xoá.
         jdbc.update("DELETE FROM family_sessions");

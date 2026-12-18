@@ -199,6 +199,14 @@ class EmailTemplates {
                     "Bạn nhận email này vì đã bật báo cáo cho phụ huynh. Tắt ở cài đặt chế độ phụ huynh.");
             // Nhắc trung tâm chưa nạp đủ mức tối thiểu (B9). Tiêu đề không chèn tên trung tâm (người dùng nhập).
             case "min-topup-reminder" -> minTopupReminder(en, p);
+            // Có phụ huynh để lại thông tin ở trang giới thiệu khoá. Thư KHÔNG chứa dữ liệu của phụ huynh hay của con, chỉ link tới trang quản trị.
+            case "course-inquiry" -> new Rendered(
+                    en ? "New course inquiry" : "Có phụ huynh vừa để lại thông tin tư vấn",
+                    paragraph(en
+                            ? "A parent has just left their details to " + (Boolean.TRUE.equals(p.get("register")) ? "enrol" : "get advice") + " at <b>" + e(p, "centerName") + "</b>."
+                            : "Có phụ huynh vừa " + (Boolean.TRUE.equals(p.get("register")) ? "đăng ký học" : "xin tư vấn") + " tại <b>" + e(p, "centerName") + "</b>.")
+                            + paragraph(en ? "Please call them back soon: parents usually decide in the first day." : "Ba mẹ thường quyết định trong ngày đầu, nên hãy gọi lại sớm.")
+                            + button(e(p, "adminUrl"), en ? "Open the list" : "Xem danh sách"));
             default -> throw new IllegalArgumentException("Không có mẫu email: " + email.template());
         };
     }

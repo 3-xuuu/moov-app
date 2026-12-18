@@ -231,10 +231,12 @@ function Attempt({
   const guideKind = GUIDE_TYPES.find((type) => type === activity.type);
   // "Hỏi Buddy" (K12): ba loại bài dự án, không có trong phòng thi (phòng thi dùng ActivityPlayer, api cũng từ chối bài thuộc đề thi).
   const buddyKind = activity.type === 'BLOCK_STAGE' || activity.type === 'BLOCK_JR' || activity.type === 'APP_BUILDER' ? activity.type : null;
+  const toolCount = (guide && guideKind ? 1 : 0) + (buddyKind ? 1 : 0);
   return (
-    <div className={fullHeight ? 'flex h-full min-h-0 flex-col gap-2' : 'flex flex-col gap-5'}>
+    <div className={fullHeight ? `relative flex h-full min-h-0 flex-col gap-2 ${toolCount === 2 ? 'md:[--tools-w:22rem]' : toolCount === 1 ? 'md:[--tools-w:11rem]' : ''}` : 'flex flex-col gap-5'}>
       {guide || buddyKind ? (
-        <div className="flex flex-wrap items-end justify-end gap-2 empty:hidden">
+        // Bài thực hành toàn màn hình: nút Gợi ý, Hỏi Buddy nằm cùng dòng với "Đề bài" (ProjectWorkspace chừa chỗ qua --tools-w), không chiếm thêm một dòng cao.
+        <div className={`flex flex-wrap items-end justify-end gap-2 empty:hidden ${fullHeight ? 'md:absolute md:top-0 md:right-0 md:z-10 md:flex-nowrap' : ''}`}>
           {guide && guideKind ? <ProjectHint guide={guide} kind={guideKind} id={activityId} hintAvailable={hintAvailable} wrong={!!result && graded && !result.correct} /> : null}
           {buddyKind ? <BuddyButton courseId={courseId} activityId={activityId} type={buddyKind} /> : null}
         </div>

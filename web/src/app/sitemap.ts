@@ -1,3 +1,4 @@
+import { COURSE_CENTER_SLUG, COURSES } from '@/features/public-site/courses/data';
 import type { MetadataRoute } from 'next';
 import { siteWithoutApi } from '@/features/public-site/apiMode';
 import { WORLDS } from '@/features/public-site/worlds';
@@ -38,6 +39,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/`, changeFrequency: 'weekly', priority: 1 },
     { url: `${base}/parents`, changeFrequency: 'daily', priority: 0.9 },
     ...centers,
+    ...COURSES.map((course) => ({ url: `${base}/parents/${COURSE_CENTER_SLUG}/courses/${course.key}`, changeFrequency: 'monthly' as const, priority: 0.7 })),
     { url: `${base}/worlds`, changeFrequency: 'monthly', priority: 0.8 },
     ...WORLDS.map((world) => ({ url: `${base}/worlds/${world.slug}`, changeFrequency: 'monthly' as const, priority: 0.6 })),
     { url: `${base}/start`, changeFrequency: 'monthly', priority: 0.8 },
