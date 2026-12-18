@@ -100,7 +100,7 @@ test('hội thoại và phòng thi: chọn từng lượt, thi có giờ, lưu n
   await student.getByRole('button', { name: /Yes, I am/ }).click();
   await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
   await expect(student.getByRole('status').filter({ hasText: 'Gần đúng rồi' })).toBeVisible();
-  await expect(student.getByText('Câu đúng: Strawberry, please.')).toBeVisible();
+  await expect(student.locator('[data-correct-answer]', { hasText: 'Strawberry, please.' })).toBeVisible();
   await expect(student.getByText(SECRET)).toBeVisible();
   await student.getByRole('button', { name: 'Hoàn thành bài học' }).click();
   await student.getByRole('link', { name: 'Bài tiếp theo' }).click();

@@ -6766,6 +6766,9 @@ export interface components {
             /** Format: int32 */
             pointsEarned?: number;
             counted?: boolean;
+            improved?: boolean;
+            /** Format: int32 */
+            bestPoints?: number;
             replay?: boolean;
             feedback?: components["schemas"]["JsonNode"];
             /** Format: int32 */

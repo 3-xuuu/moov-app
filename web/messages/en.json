@@ -577,7 +577,8 @@
         "partial": "Almost there!",
         "wrong": "Not quite",
         "points": "You earned {earned}/{total} points",
-        "notCounted": "Retries don't earn more points",
+        "newBest": "New best score: {earned}/{total}",
+        "keptBest": "This try {earned}/{total} · your best is still {best}/{total}",
         "explanation": "Explanation:",
         "done": "Done!",
         "xp": "+{xp} XP"
@@ -601,6 +602,7 @@
       },
       "fill": {
         "blank": "Blank {n}",
+        "blankLabel": "Blank {n}",
         "rightBlank": "Blank {n}: correct",
         "wrongBlank": "Blank {n}: the answer is {answer}"
       },
@@ -620,6 +622,9 @@
         "right": "In the right place",
         "wrong": "In the wrong place",
         "correctOrder": "Correct order:"
+      },
+      "correctAnswer": {
+        "title": "Correct answer"
       },
       "numeric": {
         "answer": "Answer",
@@ -693,7 +698,7 @@
         "choose": "Choose a reply below…",
         "right": "correct",
         "wrong": "wrong",
-        "correctIs": "Correct reply: {text}"
+        "correctLabel": "Correct reply"
       },
       "writing": {
         "label": "Your writing",

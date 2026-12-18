@@ -2,6 +2,7 @@
 
 import { Fragment, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { CorrectAnswer } from '../CorrectAnswer';
 import type { PlayerProps } from '../player';
 import { boolList, stringList } from '../types';
 
@@ -56,10 +57,10 @@ export function FillBlankPlayer({ activity, feedback, onChange, initial }: Playe
       </p>
       {feedback ? (
         // key theo vị trí chỗ trống: kết quả trả về theo thứ tự chỗ trống, không có id.
-        <ul className="flex flex-col gap-1 text-sm">
+        <ul className="flex flex-col gap-2">
           {results.map((ok, index) => (
-            <li key={index} className={ok ? 'text-positive' : 'text-negative'}>
-              {ok ? t('rightBlank', { n: index + 1 }) : t('wrongBlank', { n: index + 1, answer: correct[index] ?? '' })}
+            <li key={index} className={ok ? 'text-sm text-positive' : ''}>
+              {ok ? t('rightBlank', { n: index + 1 }) : <CorrectAnswer compact label={t('blankLabel', { n: index + 1 })}>{correct[index] ?? ''}</CorrectAnswer>}
             </li>
           ))}
         </ul>

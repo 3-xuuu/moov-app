@@ -3,6 +3,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Choice, type Verdict } from '../Choice';
+import { CorrectAnswer } from '../CorrectAnswer';
 import type { PlayerProps } from '../player';
 import { boolMap, isRecord } from '../types';
 
@@ -149,7 +150,7 @@ export function MatchPlayer({ activity, feedback, onChange, initial }: PlayerPro
                 </Choice>
                 <span ref={plugRef(`l:${left.id}`)} aria-hidden="true" className={`absolute top-1/2 -right-3 z-20 size-5 -translate-y-1/2 rounded-full border-4 ${plugTone(selected === left.id || paired !== undefined, verdict)}`} />
                 </div>
-                {done && verdict === 'wrong' ? <p className="px-1 text-sm text-negative">{t('correctIs', { text: rightText(typeof correctRight === 'string' ? correctRight : undefined) })}</p> : null}
+                {done && verdict === 'wrong' ? <CorrectAnswer compact>{rightText(typeof correctRight === 'string' ? correctRight : undefined)}</CorrectAnswer> : null}
               </div>
             );
           })}

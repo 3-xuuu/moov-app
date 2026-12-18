@@ -25,6 +25,7 @@ import { builtinTrail, useCustomWorld } from './rooms/customWorld';
 import { sceneOf } from './rooms/scenes';
 import { lessonHref, startLabel } from './LessonPreview';
 import { BookIcon } from '@/features/activities/story/icons';
+import { CourseLanguageToggle } from '../CourseLanguage';
 import { currentLesson, flattenLessons, isExam, lessonDone, type CourseState, type MapLesson } from './model';
 import { reviewPath } from '../review/model';
 
@@ -202,6 +203,9 @@ function MapTopBar({ courseId, course, world, moduleLabel }: { courseId: string;
       <BookIcon size={21} />
     </Link>
   );
+  // Khoá nhiều ngôn ngữ (V84): đổi ngôn ngữ học sau khi đã kích hoạt; chỉ đổi chữ, tiến độ giữ nguyên.
+  const languageToggle =
+    (course.languages?.length ?? 0) >= 2 && course.language ? <CourseLanguageToggle courseId={courseId} languages={course.languages ?? []} language={course.language} /> : null;
   const done = course.lessonsDone ?? 0;
   const total = course.lessonsTotal ?? 0;
   return (
@@ -224,6 +228,7 @@ function MapTopBar({ courseId, course, world, moduleLabel }: { courseId: string;
           </div>
         </div>
         <div className="flex items-center gap-2 rounded-2xl bg-white/85 p-1.5">
+          {languageToggle}
           {overviewLink}
           <StatChips />
         </div>
@@ -240,6 +245,7 @@ function MapTopBar({ courseId, course, world, moduleLabel }: { courseId: string;
             {done >= total && total > 0 ? t('goalHeaderReached', { goal: t(`goal.${world.slug}`) }) : t('goalHeader', { count: total - done, goal: t(`goal.${world.slug}`) })}
           </p>
         </div>
+        {languageToggle}
         {overviewLink}
         <span className="num font-display text-[15px] font-bold text-site-ink">
           {done}/{total}

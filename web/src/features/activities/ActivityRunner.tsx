@@ -265,19 +265,20 @@ function Attempt({
         {result ? resultTitle(result, graded, t) : ''}
       </p>
 
-      {/* Gợi ý AI (U12): chỉ sau khi làm SAI, ở bài giáo viên bật gợi ý. Ẩn khi AI chưa bật hay phụ huynh không cho dùng. */}
-      {result && graded && !result.correct && hintAvailable ? (
+      {/* Gợi ý AI (U12): ở bài giáo viên bật gợi ý, ẩn khi AI chưa bật hay phụ huynh không cho dùng. Trắc nghiệm, điền chỗ trống, nhập số: hiện ngay từ đầu
+          (em xin gợi ý trước khi nộp, api nhận) và ẩn khi đã đúng; các loại khác chỉ hiện sau khi làm SAI (cần bài làm để chỉ chỗ sai). */}
+      {hintAvailable && (EARLY_HINT_TYPES.has(activity.type) ? !(result && graded && result.correct) : !!result && graded && !result.correct) ? (
         fullHeight ? (
           <details className="fixed right-3 bottom-[calc(var(--action-bar,0px)+0.75rem)] z-30 w-[min(380px,calc(100vw-1.5rem))] rounded-2xl border border-control bg-white shadow-xl">
             <summary className="min-h-11 cursor-pointer px-4 py-3 font-display text-base font-bold text-site-ink">{t('aiHint')}</summary>
             <div className="max-h-[55dvh] overflow-y-auto px-2 pb-2">
-              <HintPanel courseId={courseId} activityId={activityId} />
+              <HintPanel courseId={courseId} activityId={activityId} reveal={!!result} />
             </div>
           </details>
         ) : hintSlot ? (
-          createPortal(<HintPanel courseId={courseId} activityId={activityId} />, hintSlot)
+          createPortal(<HintPanel courseId={courseId} activityId={activityId} reveal={!!result} />, hintSlot)
         ) : (
-          <HintPanel courseId={courseId} activityId={activityId} />
+          <HintPanel courseId={courseId} activityId={activityId} reveal={!!result} />
         )
       ) : null}
 
@@ -354,6 +355,9 @@ function ActionBar({ children, tone = 'bg-white border-site-lift', motion = '' }
   );
 }
 
+/** Loại bài xin gợi ý AI được ngay từ đầu, chưa cần nộp (khớp `HintService.EARLY_TYPES` của api). */
+const EARLY_HINT_TYPES: ReadonlySet<string> = new Set(['MCQ', 'FILL_BLANK', 'NUMERIC']);
+
 const TONES = {
   right: { bar: 'bg-pill-positive-bg border-positive', title: 'text-pill-positive-ink', button: 'bg-positive text-white shadow-[0_5px_0_var(--site-edge-ink)]', mascot: '/site/mascot-celebrate.webp' },
   partial: { bar: 'bg-site-orange-soft border-site-orange', title: 'text-site-orange-ink', button: 'bg-site-orange text-site-night shadow-[0_5px_0_var(--site-orange-edge)]', mascot: '/site/mascot-hint.webp' },
@@ -407,7 +411,11 @@ function FeedbackBar({
           </p>
           {graded ? (
             <p className="num mt-0.5 text-[15px] text-site-text">
-              {result.counted ? t('result.points', { earned: result.pointsEarned ?? 0, total: result.pointsPossible ?? points }) : t('result.notCounted')}
+              {result.counted
+                ? t('result.points', { earned: result.pointsEarned ?? 0, total: result.pointsPossible ?? points })
+                : result.improved
+                  ? t('result.newBest', { earned: result.pointsEarned ?? 0, total: result.pointsPossible ?? points })
+                  : t('result.keptBest', { earned: result.pointsEarned ?? 0, best: result.bestPoints ?? 0, total: result.pointsPossible ?? points })}
               {(result.xpGained ?? 0) > 0 ? ` · ${t('result.xp', { xp: result.xpGained ?? 0 })}` : ''}
             </p>
           ) : null}

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowDownIcon, ArrowUpIcon } from '@/shared/ui/icons';
+import { CorrectAnswer } from '../CorrectAnswer';
 import type { PlayerProps } from '../player';
 import { boolList, stringList } from '../types';
 
@@ -65,14 +66,16 @@ export function OrderPlayer({ activity, feedback, onChange, initial }: PlayerPro
         })}
       </ol>
       {done && results.some((ok) => !ok) ? (
-        <div className="rounded-[var(--radius-card)] bg-raised px-4 py-3 text-sm">
-          <p className="font-medium">{t('correctOrder')}</p>
-          <ol className="mt-1 list-decimal pl-5">
-            {stringList(feedback?.correct?.itemIds).map((id) => (
-              <li key={id}>{textOf(id)}</li>
+        <CorrectAnswer label={t('correctOrder')}>
+          <ol className="mt-1 flex flex-col gap-1">
+            {stringList(feedback?.correct?.itemIds).map((id, index) => (
+              <li key={id} className="flex items-center gap-2 text-base">
+                <span aria-hidden="true" className="num flex size-6 shrink-0 items-center justify-center rounded-full bg-positive text-xs text-white">{index + 1}</span>
+                {textOf(id)}
+              </li>
             ))}
           </ol>
-        </div>
+        </CorrectAnswer>
       ) : null}
     </div>
   );

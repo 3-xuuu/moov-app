@@ -11,14 +11,14 @@ import { AskParents } from './AskParents';
 import { useAiHint, useAiHints, useAiStatus } from './ai';
 
 /**
- * Gợi ý từ Moov AI (Figma V2-08, V3-09): hiện sau khi em làm SAI một bài trắc nghiệm, điền chỗ trống hay nhập số mà giáo viên bật gợi ý
- * (`hintAvailable`). Mỗi gợi ý trừ Kim cương; gợi ý đi từng bậc (nhẹ trước, rõ dần), không bao giờ nói thẳng đáp án (api kiểm). Ẩn hẳn khi AI
+ * Gợi ý từ Moov AI (Figma V2-08, V3-09): hiện ngay từ đầu ở bài trắc nghiệm, điền chỗ trống hay nhập số mà giáo viên bật gợi ý
+ * (`hintAvailable`; em xin được cả khi chưa nộp), và `reveal` cuộn khung vào tầm nhìn khi nó hiện sau câu sai. Mỗi gợi ý trừ Kim cương; gợi ý đi từng bậc (nhẹ trước, rõ dần), không bao giờ nói thẳng đáp án (api kiểm). Ẩn hẳn khi AI
  * chưa bật hay phụ huynh không cho dùng. Hết Kim cương thì em nhờ bố mẹ nạp bằng một link.
  *
  * Giao diện theo Figma V3-09: đầu thẻ xanh navy có robot, mỗi bậc là một thẻ (đã mở: trắng, bậc mới nhất: tím nhạt; chưa mở: xám có ổ khoá), dòng "không đưa đáp án",
  * dòng Kim cương đã trừ và còn lại, nút "Gợi ý tiếp" kèm vòng đếm ngược thời gian chờ giữa hai lượt AI (`cooldownSeconds` của api; api vẫn là bên chặn, nút chỉ báo trước).
  */
-export function HintPanel({ courseId, activityId }: { courseId: string; activityId: string }) {
+export function HintPanel({ courseId, activityId, reveal = true }: { courseId: string; activityId: string; reveal?: boolean }) {
   const t = useTranslations('student.ai');
   const status = useAiStatus();
   const errorText = useErrorMessage();
@@ -87,7 +87,7 @@ export function HintPanel({ courseId, activityId }: { courseId: string; activity
   const canAsk = !done && !noCredit;
 
   return (
-    <section ref={revealOnce} aria-label={t('hint.title')} className={`${SHELL} scroll-mb-[calc(var(--action-bar,140px)+1rem)]`}>
+    <section ref={reveal ? revealOnce : undefined} aria-label={t('hint.title')} className={`${SHELL} scroll-mb-[calc(var(--action-bar,140px)+1rem)]`}>
       <header className="relative min-h-[88px] rounded-t-[20px] bg-gradient-to-b from-site-navy to-site-navy-deep px-5 pt-4 pb-4 pr-28 text-white">
         <p className="text-[11px] font-bold tracking-[0.16em] text-site-cyan uppercase">{t('hint.brand')}</p>
         <h3 className="mt-0.5 font-display text-2xl leading-tight font-bold">{t('hint.heading')}</h3>

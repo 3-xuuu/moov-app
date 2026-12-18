@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { BlockView } from '../BlockView';
+import { CorrectAnswer } from '../CorrectAnswer';
 import type { PlayerProps } from '../player';
 
 // Chỉ số thập phân thường. `Number()` một mình nhận cả "0x1F", "0b101", "1e3": học sinh gõ nhầm sẽ bị nộp thành số khác mà không
@@ -48,7 +49,7 @@ export function NumericPlayer({ activity, feedback, onChange, initial }: PlayerP
         {activity.unit ? <span className="text-base text-muted">{activity.unit}</span> : null}
       </div>
       {text.trim() !== '' && value === null ? <p className="text-sm text-negative">{t('notNumber')}</p> : null}
-      {done && typeof correctValue === 'number' ? <p className="text-sm font-medium">{t('correctIs', { value: correctValue, unit: activity.unit ?? '' })}</p> : null}
+      {done && typeof correctValue === 'number' && !(value !== null && Math.abs(value - correctValue) < 1e-9) ? <CorrectAnswer>{`${correctValue} ${activity.unit ?? ''}`.trim()}</CorrectAnswer> : null}
     </div>
   );
 }

@@ -4,6 +4,7 @@
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { Choice } from '../Choice';
+import { CorrectAnswer } from '../CorrectAnswer';
 import type { PlayerProps } from '../player';
 import { boolMap, isRecord, stringMap, type DialogueTurn } from '../types';
 
@@ -134,7 +135,7 @@ function StudentLine({
         ) : (
           <p className="rounded-2xl border-2 border-dashed border-control px-4 py-3 font-display text-[length:var(--content-text)] text-muted">{t('choose')}</p>
         )}
-        {correctText ? <p className="text-[15px] font-semibold text-pill-positive-ink">{t('correctIs', { text: correctText })}</p> : null}
+        {correctText ? <CorrectAnswer compact label={t('correctLabel')}>{correctText}</CorrectAnswer> : null}
       </div>
       <img src="/site/avatar-2.webp" alt="" width={48} height={48} className="size-12 shrink-0 rounded-full border-2 border-white shadow-[0_3px_0_var(--site-lift)]" />
     </div>

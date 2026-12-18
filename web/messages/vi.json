@@ -577,7 +577,8 @@
         "partial": "Gần đúng rồi!",
         "wrong": "Chưa đúng rồi",
         "points": "Bạn được {earned}/{total} điểm",
-        "notCounted": "Lần làm lại không tính thêm điểm",
+        "newBest": "Điểm cao nhất mới: {earned}/{total}",
+        "keptBest": "Lần này {earned}/{total} · điểm cao nhất của em vẫn là {best}/{total}",
         "explanation": "Giải thích:",
         "done": "Đã xong!",
         "xp": "+{xp} XP"
@@ -601,6 +602,7 @@
       },
       "fill": {
         "blank": "Chỗ trống {n}",
+        "blankLabel": "Chỗ trống {n}",
         "rightBlank": "Chỗ trống {n}: đúng",
         "wrongBlank": "Chỗ trống {n}: đáp án là {answer}"
       },
@@ -620,6 +622,9 @@
         "right": "Đúng vị trí",
         "wrong": "Sai vị trí",
         "correctOrder": "Thứ tự đúng:"
+      },
+      "correctAnswer": {
+        "title": "Đáp án đúng"
       },
       "numeric": {
         "answer": "Đáp số",
@@ -693,7 +698,7 @@
         "choose": "Chọn câu trả lời bên dưới…",
         "right": "đúng",
         "wrong": "sai",
-        "correctIs": "Câu đúng: {text}"
+        "correctLabel": "Câu đúng"
       },
       "writing": {
         "label": "Bài viết của em",
