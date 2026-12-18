@@ -350,8 +350,8 @@ class ExamRulesIT {
     }
 
     private void done(UUID activityId) {
-        jdbc.update("INSERT INTO activity_progress (student_id, center_id, course_id, lesson_id, activity_id, first_fraction, first_points, best_fraction) "
-                        + "SELECT ?, ?, course_id, lesson_id, id, 1, 1, 1 FROM activities WHERE id = ?", anna.studentId(), centerA, activityId);
+        jdbc.update("INSERT INTO activity_progress (student_id, center_id, course_id, lesson_id, activity_id, first_fraction, first_points, best_fraction, best_points) "
+                        + "SELECT ?, ?, course_id, lesson_id, id, 1, 1, 1, 1 FROM activities WHERE id = ?", anna.studentId(), centerA, activityId);
     }
 
     private ResultActions listed() throws Exception {

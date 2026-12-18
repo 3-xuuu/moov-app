@@ -37,7 +37,8 @@ class StudyDays {
     /** Cộng một lần nộp vào ngày học. Chạy trong transaction nộp bài: một câu upsert, không đọc trước. */
     @Transactional(propagation = Propagation.MANDATORY)
     void record(Entry entry) {
-        // Làm lại (không phải lần đầu) chỉ cộng thời gian; số bài, điểm và XP chỉ ở lần làm đầu (V40).
+        // Làm lại (không phải lần đầu): cộng thời gian và XP (phần chênh so với điểm cao nhất, nếu có); số bài, điểm và độ chính xác chỉ ở lần làm đầu (V40, ràng buộc
+        // `ck_study_days_counts`: điểm không vượt mẫu số, đúng không vượt số bài chấm).
         // Bài không chấm điểm (điểm tối đa 0) đếm vào activities_done nhưng không vào scored_done và first_correct.
         boolean scored = entry.pointsPossible() > 0;
         int done = entry.first() ? 1 : 0;

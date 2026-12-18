@@ -282,7 +282,7 @@ class ExamStore {
                 // vượt luật `showAnswers` của đề (Nhóm 12). Vẫn tất định theo (lần thi, bài) nên chạy lại ra đúng id đó và không tính hai lần.
                 UUID clientId = UUID.nameUUIDFromBytes(pii.blindIndex("exam-attempt", attemptId + ":" + score.activityId()).getBytes(StandardCharsets.UTF_8));
                 outcome = attempts.record(studentId, centerId, locked.courseId(), score.activityId(), clientId,
-                        answers.getOrDefault(score.activityId(), json.createObjectNode()), score.scored(), 0);
+                        answers.getOrDefault(score.activityId(), json.createObjectNode()), score.scored(), 0, false);
             }
             double fraction = outcome != null ? outcome.fraction() : 0;
             int pointsPossible = outcome != null ? outcome.pointsPossible() : score.scored().pointsPossible();

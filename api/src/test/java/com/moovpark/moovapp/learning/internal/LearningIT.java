@@ -405,15 +405,25 @@ class LearningIT {
     }
 
     @Test
-    void onlyTheFirstAttemptCountsAndLaterOnesAreKeptButNotCounted() throws Exception {
+    void everyAttemptIsScoredAndTheBestOneCountsWithXpOnlyForTheImprovement() throws Exception {
         String mcq = activity.get("MCQ").toString();
 
-        submit(anna, "a", courseA, mcq, UUID.randomUUID(), "{\"optionIds\":[\"b\"]}").andExpect(jsonPath("$.counted").value(true)).andExpect(jsonPath("$.pointsEarned").value(0));
-        submit(anna, "a", courseA, mcq, UUID.randomUUID(), "{\"optionIds\":[\"a\"]}").andExpect(jsonPath("$.counted").value(false)).andExpect(jsonPath("$.correct").value(true));
+        // Lần 1 sai: tính (lần đầu), 0 điểm.
+        submit(anna, "a", courseA, mcq, UUID.randomUUID(), "{\"optionIds\":[\"b\"]}").andExpect(jsonPath("$.counted").value(true)).andExpect(jsonPath("$.pointsEarned").value(0))
+                .andExpect(jsonPath("$.bestPoints").value(0)).andExpect(jsonPath("$.xpGained").value(0));
+        // Lần 2 đúng: điểm cao hơn điểm cao nhất nên điểm bài tăng (improved), XP là phần chênh (10).
+        submit(anna, "a", courseA, mcq, UUID.randomUUID(), "{\"optionIds\":[\"a\"]}").andExpect(jsonPath("$.counted").value(false)).andExpect(jsonPath("$.improved").value(true)).andExpect(jsonPath("$.correct").value(true))
+                .andExpect(jsonPath("$.pointsEarned").value(10)).andExpect(jsonPath("$.bestPoints").value(10)).andExpect(jsonPath("$.xpGained").value(10));
+        // Lần 3 đúng nữa: không cao hơn nên không tính, không thêm XP, điểm cao nhất giữ nguyên.
+        submit(anna, "a", courseA, mcq, UUID.randomUUID(), "{\"optionIds\":[\"a\"]}").andExpect(jsonPath("$.improved").value(false)).andExpect(jsonPath("$.bestPoints").value(10)).andExpect(jsonPath("$.xpGained").value(0));
+        // Lần 4 sai: thấp hơn, không làm điểm cao nhất tụt.
+        submit(anna, "a", courseA, mcq, UUID.randomUUID(), "{\"optionIds\":[\"b\"]}").andExpect(jsonPath("$.improved").value(false)).andExpect(jsonPath("$.bestPoints").value(10)).andExpect(jsonPath("$.xpGained").value(0));
 
-        assertThat(jdbc.queryForMap("SELECT first_points, attempts, best_fraction FROM activity_progress"))
-                .containsEntry("first_points", 0).containsEntry("attempts", 2).containsEntry("best_fraction", new java.math.BigDecimal("1.0000"));
-        assertThat(jdbc.queryForList("SELECT counted FROM activity_attempts ORDER BY created_at", Boolean.class)).containsExactly(true, false);
+        assertThat(jdbc.queryForMap("SELECT first_points, best_points, attempts, best_fraction FROM activity_progress"))
+                .containsEntry("first_points", 0).containsEntry("best_points", 10).containsEntry("attempts", 4).containsEntry("best_fraction", new java.math.BigDecimal("1.0000"));
+        assertThat(jdbc.queryForList("SELECT counted FROM activity_attempts ORDER BY created_at", Boolean.class)).containsExactly(true, false, false, false);
+        // XP tổng chỉ có phần chênh của lần 2, không phải 10 mỗi lần đúng.
+        assertThat(jdbc.queryForObject("SELECT xp_total FROM student_stats", Integer.class)).isEqualTo(10);
     }
 
     @Test

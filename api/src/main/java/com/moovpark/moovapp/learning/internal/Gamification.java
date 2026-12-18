@@ -142,21 +142,22 @@ class Gamification {
     // ── Ghi: gọi trong transaction của AttemptStore.record ────────────────────
 
     /**
-     * Cộng dồn sau một lần nộp MỚI (không phải gửi lại). Streak tính cho mọi lần nộp (học lại cũng là một ngày học); XP, số bài đã
-     * làm và huy hiệu theo bài chỉ ở lần làm đầu.
+     * Cộng dồn sau một lần nộp MỚI (không phải gửi lại). Streak tính cho mọi lần nộp (học lại cũng là một ngày học); số bài đã
+     * làm, nhiệm vụ, rương và huy hiệu theo bài chỉ ở lần làm đầu. XP: lần đầu là cả điểm; làm lại thì chỉ phần CHÊNH khi điểm cao hơn điểm cao nhất trước đó (`improvement`).
      *
      * <p>Cũng cộng vào {@code study_days} (B11) với đúng ngày vừa tính cho streak, và vào tiến độ nhiệm vụ hằng ngày và rương chặng (B12):
      * thêm tối đa một câu upsert cho mỗi lần làm đầu, thêm một câu nữa chỉ ở lần xong bài học, và một câu ở lần xong chặng.</p>
      *
-     * @param earned điểm của lần nộp (chỉ cộng vào XP khi {@code first})
+     * @param earned điểm của lần nộp (cộng vào XP khi {@code first}); @param improvement phần điểm tăng so với điểm cao nhất khi làm lại (XP của lần làm lại)
      * @param activeMs thời gian app đo cho lần nộp này, đã chặn trong khoảng cho phép
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    Gain onAttempt(UUID studentId, UUID centerId, UUID courseId, UUID lessonId, UUID activityId, String activityType, int earned, int possible, boolean correct, int activeMs, boolean first) {
+    Gain onAttempt(UUID studentId, UUID centerId, UUID courseId, UUID lessonId, UUID activityId, String activityType, int earned, int possible, boolean correct, int activeMs, boolean first, int improvement) {
         // Không đoán múi giờ khi không tìm thấy trung tâm (ngày và tuần ghi ở đây phải là ngày và tuần mà đường đọc tính): báo lỗi như đường đọc.
         ZoneId zone = settings(centerId).zone();
         LocalDate today = LocalDate.now(zone);
-        int xp = first ? earned : 0;
+        // Lần làm lại cao hơn điểm cao nhất: chỉ cộng phần chênh (cùng điểm hay thấp hơn thì 0), nên làm đi làm lại không cày được XP.
+        int xp = first ? earned : improvement;
 
         // Một câu upsert: streak nối tiếp nếu hôm qua có học, giữ nguyên nếu hôm nay đã học (hay ngày học gần nhất còn ở tương lai, khi
         // múi giờ trung tâm bị đổi lùi), ngược lại về 1. Câu tự khoá dòng nên hai

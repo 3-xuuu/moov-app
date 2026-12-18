@@ -109,7 +109,7 @@ class GamificationIT {
     // ── XP ────────────────────────────────────────────────────────────────────
 
     @Test
-    void xpComesOnlyFromTheFirstAttemptAndRetakesOrReplaysAddNothing() throws Exception {
+    void xpComesFromTheFirstAttemptAndOnlyAnImprovementOnARetakeAndReplaysAddNothing() throws Exception {
         UUID attempt = UUID.randomUUID();
         submit(anna, activities.get(0), attempt, "a").andExpect(status().isOk())
                 .andExpect(jsonPath("$.xpGained").value(10)).andExpect(jsonPath("$.streak").value(1))
@@ -117,14 +117,16 @@ class GamificationIT {
         // Làm lại (đúng lần hai) và gửi lại cùng id: không cộng thêm.
         submit(anna, activities.get(0), UUID.randomUUID(), "a").andExpect(jsonPath("$.xpGained").value(0)).andExpect(jsonPath("$.newBadges.length()").value(0));
         submit(anna, activities.get(0), attempt, "a").andExpect(jsonPath("$.replay").value(true)).andExpect(jsonPath("$.xpGained").value(0)).andExpect(jsonPath("$.streak").doesNotExist());
-        // Làm sai ở lần đầu: không XP, nhưng vẫn là một ngày học; làm đúng sau đó cũng không có XP (chỉ lần đầu tính).
+        // Làm sai ở lần đầu: không XP, nhưng vẫn là một ngày học; làm đúng sau đó được điểm cao hơn nên cộng XP phần chênh (10), không phải làm lần đầu nên không tính vào số bài đã làm.
         submit(anna, activities.get(1), UUID.randomUUID(), "b").andExpect(jsonPath("$.xpGained").value(0));
+        submit(anna, activities.get(1), UUID.randomUUID(), "a").andExpect(jsonPath("$.xpGained").value(10));
+        // Lần nữa cùng điểm: không thêm.
         submit(anna, activities.get(1), UUID.randomUUID(), "a").andExpect(jsonPath("$.xpGained").value(0));
 
         progress(anna).andExpect(status().isOk())
-                .andExpect(jsonPath("$.xp").value(10)).andExpect(jsonPath("$.activitiesCompleted").value(2))
-                .andExpect(jsonPath("$.weekXp").value(10)).andExpect(jsonPath("$.streak").value(1)).andExpect(jsonPath("$.activeToday").value(true));
-        assertThat(jdbc.queryForObject("SELECT xp_total FROM student_stats WHERE student_id = ?", Integer.class, anna.studentId())).isEqualTo(10);
+                .andExpect(jsonPath("$.xp").value(20)).andExpect(jsonPath("$.activitiesCompleted").value(2))
+                .andExpect(jsonPath("$.weekXp").value(20)).andExpect(jsonPath("$.streak").value(1)).andExpect(jsonPath("$.activeToday").value(true));
+        assertThat(jdbc.queryForObject("SELECT xp_total FROM student_stats WHERE student_id = ?", Integer.class, anna.studentId())).isEqualTo(20);
         // Bob không bị ảnh hưởng.
         progress(bob).andExpect(jsonPath("$.xp").value(0)).andExpect(jsonPath("$.streak").value(0)).andExpect(jsonPath("$.badges.length()").value(0));
     }
