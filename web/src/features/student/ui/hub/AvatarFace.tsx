@@ -2,7 +2,7 @@
 import { UserIcon } from './icons';
 import { FRAME_RING, frameBox, frameOverhang, MIN_FRAME_SIZE } from './frameGeometry';
 import { avatarImage } from './avatars';
-import { itemImage } from './shop';
+import { itemImage, outfitBust } from './shop';
 
 /**
  * Mặt avatar dùng chung (thanh trên, menu Em, hồ sơ, bảng xếp hạng): Moov AI mặc trang phục em đã mua trong vòng tròn, kèm khung
@@ -17,6 +17,7 @@ export function AvatarFace({
   frame,
   avatar,
   borderClass = 'border-site-cyan',
+  fallbackRing,
 }: {
   size: number;
   /** Chữ đầu của biệt danh; không có thì hình người. */
@@ -27,15 +28,16 @@ export function AvatarFace({
   /** Avatar miễn phí em đã chọn (`progress.avatar`): hiện khi em chưa mặc trang phục nào. */
   avatar?: string;
   borderClass?: string;
+  /** Vòng viền nền CSS (màu hay gradient) dùng khi em chưa có khung: bục xếp hạng dùng vàng, bạc, đồng cho hạng 1, 2, 3. Có khung thì khung thắng. */
+  fallbackRing?: string;
 }) {
-  const outfitSrc = itemImage(outfit);
+  const outfitSrc = outfitBust(outfit);
   const avatarSrc = outfitSrc ? null : avatarImage(avatar);
   const frameSrc = size >= MIN_FRAME_SIZE ? itemImage(frame) : null;
   const frameStyle = frameSrc ? frameBox(frame, size) : null;
   const room = frameSrc ? frameOverhang(frame, size) : null;
-  const full = size >= 96;
   // Avatar nhỏ: vòng viền cùng tông với khung thay cho ảnh khung (xem `FRAME_RING`).
-  const ring = !frameSrc && frame ? (FRAME_RING[frame] ?? null) : null;
+  const ring = frameSrc ? null : ((frame ? FRAME_RING[frame] : undefined) ?? fallbackRing ?? null);
   const face = (
     <span aria-hidden="true" style={{ width: size, height: size, fontSize: size * 0.42 }} className="relative grid shrink-0 place-items-center">
       <span
@@ -43,12 +45,8 @@ export function AvatarFace({
         style={ring ? { backgroundImage: `linear-gradient(var(--site-navy, #074694), var(--site-navy, #074694)), ${ring}`, backgroundOrigin: 'border-box', backgroundClip: 'padding-box, border-box' } : undefined}
       >
         {outfitSrc ? (
-          full ? (
-            <img src={outfitSrc} alt="" className="h-[96%] w-auto max-w-none object-contain" />
-          ) : (
-            // Cắt đầu và ngực: ảnh cao 190% vòng tròn, đặt sát trên.
-            <img src={outfitSrc} alt="" className="absolute top-[4%] left-1/2 h-[190%] w-auto max-w-none -translate-x-1/2 object-contain" />
-          )
+          // Ảnh đầu và vai đã cắt vuông, nhân vật ở giữa (`outfitBust`): lấp đầy vòng tròn ở mọi cỡ.
+          <img src={outfitSrc} alt="" className="size-full object-cover" />
         ) : avatarSrc ? (
           <img src={avatarSrc} alt="" className="size-full object-cover" />
         ) : (

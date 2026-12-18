@@ -2835,6 +2835,8 @@
     },
     "exams": {
       "title": "Phòng thi",
+      "filterByCourse": "Lọc theo khoá",
+      "allCourses": "Tất cả khoá",
       "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập.",
       "signIn": "Đăng nhập",
       "track": {

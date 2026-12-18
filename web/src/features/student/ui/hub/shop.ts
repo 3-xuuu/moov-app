@@ -30,6 +30,14 @@ export function themeImage(key: string | undefined): string | null {
   return key?.startsWith('theme-') ? itemImage(key) : null;
 }
 
+/**
+ * Ảnh đầu và vai của một trang phục (vuông, nhân vật nằm giữa: `<key>-bust.webp`, cắt từ ảnh toàn thân) cho avatar tròn. Ảnh toàn thân đặt vào vòng tròn thì nhân vật nhỏ, lệch và mất đầu hay chân.
+ * Làm lại ảnh cắt khi thêm trang phục mới (xem `docs/design/tools/bust.py`).
+ */
+export function outfitBust(key: string | undefined): string | null {
+  return key?.startsWith('outfit-') && IMAGES.has(key) ? `/site/shop/${key}-bust.webp` : null;
+}
+
 export function itemImage(key: string | undefined): string | null {
   return key && IMAGES.has(key) ? `/site/shop/${key}.webp` : null;
 }

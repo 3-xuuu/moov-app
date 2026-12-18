@@ -2835,6 +2835,8 @@
     },
     "exams": {
       "title": "Exams",
+      "filterByCourse": "Filter by course",
+      "allCourses": "All courses",
       "signedOut": "You are not signed in. Go to the home page to sign in.",
       "signIn": "Sign in",
       "track": {

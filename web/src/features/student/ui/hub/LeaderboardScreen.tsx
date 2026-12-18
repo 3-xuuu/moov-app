@@ -164,6 +164,13 @@ const STANDS: Record<number, string> = {
   3: 'h-[64px] bg-site-bronze shadow-[0_6px_0_var(--site-bronze-edge)] text-white lg:h-[88px]',
 };
 
+/** Vòng huy chương của bục khi em chưa có khung: vàng, bạc, đồng cho hạng 1, 2, 3. Có khung thì khung thắng. */
+const MEDALS: Record<number, string> = {
+  1: 'linear-gradient(135deg,#fde68a,#d97706)',
+  2: 'linear-gradient(135deg,#f1f5f9,#94a3b8)',
+  3: 'linear-gradient(135deg,#fdba74,#9a3412)',
+};
+
 function Podium({ entry }: { entry: LeaderboardEntry }) {
   const t = useTranslations('student.leaderboard');
   const format = useFormatter();
@@ -173,7 +180,7 @@ function Podium({ entry }: { entry: LeaderboardEntry }) {
       <span className="sr-only">{t('rank', { rank })}</span>
       <div className="relative">
         {rank === 1 ? <img src="/site/icon-leaderboard.webp" alt="" width={56} height={58} className="absolute -top-11 left-1/2 w-12 -translate-x-1/2 lg:-top-14 lg:w-16" /> : null}
-        <NickAvatar entry={entry} me={entry.me === true} size={rank === 1 ? 84 : 68} />
+        <NickAvatar entry={entry} me={entry.me === true} size={rank === 1 ? 84 : 68} ring={MEDALS[rank]} />
       </div>
       <p className="mt-2 w-full truncate font-display text-[15px] font-bold lg:text-[17px]">
         {entry.nickname}
@@ -216,7 +223,7 @@ function Row({ entry }: { entry: LeaderboardEntry }) {
 }
 
 /** Avatar trên bảng xếp hạng: trang phục và khung của chính em đó (api trả `outfit`, `frame`), chưa có thì chữ đầu của biệt danh. Dòng của em viền cam. */
-function NickAvatar({ entry, me, size }: { entry: LeaderboardEntry; me: boolean; size: number }) {
+function NickAvatar({ entry, me, size, ring }: { entry: LeaderboardEntry; me: boolean; size: number; ring?: string }) {
   const initial = Array.from((entry.nickname ?? '').trim())[0]?.toLocaleUpperCase() ?? '?';
-  return <AvatarFace size={size} initial={initial} outfit={entry.outfit} frame={entry.frame} avatar={entry.avatar} borderClass={me ? 'border-site-orange' : 'border-site-cyan'} />;
+  return <AvatarFace size={size} initial={initial} outfit={entry.outfit} frame={entry.frame} avatar={entry.avatar} borderClass={me ? 'border-site-orange' : 'border-site-cyan'} fallbackRing={ring} />;
 }

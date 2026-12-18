@@ -28,6 +28,7 @@ export function ExamsScreen() {
   const me = useStudentMe();
   const exams = useQuery({ queryKey: EXAMS_KEY, queryFn: () => api.get<ExamItem[]>('/api/student/exams'), enabled: !!me.data, staleTime: 0 });
   const [picked, setPicked] = useState<Track | null>(null);
+  const [pickedCourse, setPickedCourse] = useState<string | null>(null);
 
   if (me.isPending) return null;
   if (!me.data) {
@@ -47,7 +48,11 @@ export function ExamsScreen() {
   const byTrack = (track: Track) => all.filter((exam) => exam.track === track);
   // Mở đúng nhóm có đề: có đề IELTS·TOEIC mà không có Cambridge thì mở thẳng nhóm đó.
   const track: Track = picked ?? (byTrack('CAMBRIDGE').length === 0 && byTrack('IELTS_TOEIC').length > 0 ? 'IELTS_TOEIC' : 'CAMBRIDGE');
-  const shown = byTrack(track);
+  const inTrack = byTrack(track);
+  // Lọc theo khoá: mỗi khoá có đề trong nhóm này là một lựa chọn (chỉ hiện khi có từ hai khoá trở lên). Khoá đã chọn mà nhóm mới không có đề thì quay về "Tất cả".
+  const courses: [string, string][] = [...new Map(inTrack.flatMap((exam): [string, string][] => (exam.courseId ? [[exam.courseId, exam.courseTitle ?? '']] : []))).entries()];
+  const course = courses.some(([id]) => id === pickedCourse) ? pickedCourse : null;
+  const shown = course ? inTrack.filter((exam) => exam.courseId === course) : inTrack;
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
@@ -68,6 +73,22 @@ export function ExamsScreen() {
           </button>
         ))}
       </div>
+      {courses.length > 1 ? (
+        <div role="group" aria-label={t('filterByCourse')} className="flex flex-wrap items-center gap-2">
+          {([[null, t('allCourses')], ...courses] as [string | null, string][]).map(([id, title]) => (
+            <button
+              key={id ?? 'all'}
+              type="button"
+              aria-pressed={course === id}
+              onClick={() => setPickedCourse(id)}
+              className={`min-h-10 touch-manipulation rounded-full border-2 px-4 py-1.5 text-left font-display text-sm font-bold ${FOCUS} ${course === id ? 'border-site-navy bg-site-navy text-white' : 'border-site-lift bg-white text-site-ink'}`}
+            >
+              {title}
+              <span className="num ml-1.5 font-semibold opacity-80">({id === null ? inTrack.length : inTrack.filter((exam) => exam.courseId === id).length})</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div id="exams-panel" role="tabpanel" aria-labelledby={`exams-tab-${track}`} className="flex flex-col gap-4">
         {shown.length === 0 ? (
           <div className={`flex flex-col items-center gap-3 p-8 text-center ${CARD}`}>
