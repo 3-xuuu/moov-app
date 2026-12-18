@@ -39,7 +39,7 @@ class ArenaController {
     }
 
     /** @param questionNo số thứ tự câu (1 trở đi) em đang trả lời; @param optionId lựa chọn 0 đến 3 (chỉ số trong danh sách lựa chọn của câu đó) */
-    record AnswerRequest(@Min(1) @Max(100) int questionNo, @Min(0) @Max(100) int optionId) {
+    record AnswerRequest(@Min(1) @Max(100) int questionNo, @Min(0) @Max(AnswerCode.MAX_ANSWER) int optionId) {
     }
 
     /** @param topic khoá chủ đề ({@code quick-math}) */

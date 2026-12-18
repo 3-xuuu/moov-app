@@ -38,8 +38,23 @@ final class LiveMatch {
         COUNTDOWN, QUESTION, REVEAL, DONE
     }
 
-    /** @param options đúng 4 lựa chọn, ĐÃ XÁO; @param correct chỉ số (0 đến 3) của đáp án đúng trong {@code options} */
-    record Question(String prompt, List<String> options, int correct) {
+    /**
+     * Một câu của trận, ĐÃ XÁO. Mọi loại câu trả lời bằng MỘT số nguyên {@code answer} và chấm bằng {@code answer == correct}:
+     * <ul>
+     * <li>{@code CHOICE}: {@code options} đúng 4 lựa chọn, {@code answer} và {@code correct} là chỉ số lựa chọn (0 đến 3).</li>
+     * <li>{@code ORDER}, {@code MATCH}, {@code FILL}: {@code options} là kho các mục đã xáo (mã 0 đến n-1), {@code slots} là số ô trả lời (ORDER: n vị trí; MATCH: n vế trái; FILL: số chỗ trống);
+     * em chọn mã mục cho từng ô, {@code answer} = tổng (mã ô i) nhân n mũ i (xem {@link AnswerCode}); {@code lefts} là vế trái của MATCH (theo thứ tự hiển thị).</li>
+     * </ul>
+     */
+    record Question(String prompt, List<String> options, int correct, String kind, List<String> lefts, int slots) {
+        Question(String prompt, List<String> options, int correct) {
+            this(prompt, options, correct, "CHOICE", null, 1);
+        }
+
+        /** Số câu trả lời hợp lệ: câu trả lời nằm trong [0, answerSpace). */
+        int answerSpace() {
+            return AnswerCode.space(options.size(), slots);
+        }
     }
 
     /** @param questionNanos thời gian một câu; @param speedMax điểm thưởng tối đa theo phần thời gian còn lại; @param comboStreak số câu đúng liền nhau để bắt đầu có combo */
@@ -63,7 +78,7 @@ final class LiveMatch {
     }
 
     /** @param myChoice lựa chọn của CHÍNH người xem (null nếu chưa trả lời); người khác không bao giờ thấy lựa chọn của nhau trước khi câu đóng */
-    record ArenaQuestionView(int no, String prompt, List<ArenaOptionView> options, Integer myChoice) {
+    record ArenaQuestionView(int no, String prompt, List<ArenaOptionView> options, Integer myChoice, String kind, List<String> lefts, int slots) {
     }
 
     record ArenaTierView(String key, int division) {
@@ -217,7 +232,7 @@ final class LiveMatch {
     }
 
     /**
-     * Ghi câu trả lời của một em. Từ chối khi: lựa chọn ngoài 0 đến 3 (400 {@code ARENA_OPTION_INVALID}); câu chưa mở (409 {@code ARENA_QUESTION_NOT_OPEN}); câu đã đóng, quá hạn
+     * Ghi câu trả lời của một em. Từ chối khi: lựa chọn âm hay ngoài khoảng của loại câu đang mở (400 {@code ARENA_OPTION_INVALID}); câu chưa mở (409 {@code ARENA_QUESTION_NOT_OPEN}); câu đã đóng, quá hạn
      * hoặc trận đã xong (409 {@code ARENA_ANSWER_LATE}); em đã trả lời câu này (409 {@code ARENA_ALREADY_ANSWERED}). Hạn là đồng hồ của server: tới đúng hạn là đã quá.
      */
     synchronized void answer(UUID studentId, int questionNo, int option, long now) {
@@ -225,7 +240,7 @@ final class LiveMatch {
         if (player == null) {
             throw new IllegalArgumentException("Không phải người chơi của trận này.");
         }
-        if (option < 0 || option > 3) {
+        if (option < 0) {
             throw reject(HttpStatus.BAD_REQUEST, "ARENA_OPTION_INVALID", "Lựa chọn không hợp lệ.");
         }
         int current = questionIndex + 1;
@@ -241,6 +256,10 @@ final class LiveMatch {
         }
         if (player.choice[questionIndex] != -1) {
             throw reject(HttpStatus.CONFLICT, "ARENA_ALREADY_ANSWERED", "Em đã trả lời câu này rồi.");
+        }
+        // Khoảng hợp lệ theo loại của CÂU ĐANG MỞ (trắc nghiệm 0 đến 3; ORDER, MATCH, FILL là n mũ số ô).
+        if (option >= questions.get(questionIndex).answerSpace()) {
+            throw reject(HttpStatus.BAD_REQUEST, "ARENA_OPTION_INVALID", "Lựa chọn không hợp lệ.");
         }
         player.choice[questionIndex] = option;
         player.answeredAt[questionIndex] = now;
@@ -321,7 +340,7 @@ final class LiveMatch {
             }
             Player me = find(viewer);
             int mine = me == null ? -1 : me.choice[questionIndex];
-            question = new ArenaQuestionView(current, q.prompt(), options, mine == -1 ? null : mine);
+            question = new ArenaQuestionView(current, q.prompt(), options, mine == -1 ? null : mine, q.kind(), q.lefts(), q.slots());
         }
         List<ArenaPlayerView> views = new ArrayList<>();
         for (Player player : players) {

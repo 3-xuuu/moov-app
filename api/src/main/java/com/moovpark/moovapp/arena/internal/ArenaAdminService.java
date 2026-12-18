@@ -48,7 +48,7 @@ class ArenaAdminService {
     }
 
     /** @param correctIndex 0 đến 3, chỉ số của đáp án đúng trong {@code options} */
-    record QuestionAdmin(UUID id, String prompt, List<String> options, int correctIndex, boolean enabled, Instant createdAt) {
+    record QuestionAdmin(UUID id, String prompt, List<String> options, int correctIndex, boolean enabled, Instant createdAt, String kind, List<String> lefts, Integer slots) {
     }
 
     /** @param line số dòng trong file (từ 1); @param reason COLUMNS, PROMPT, OPTION, OPTIONS_DUPLICATE, CORRECT, DUPLICATE */
@@ -171,7 +171,7 @@ class ArenaAdminService {
         long total = jdbc.sql("SELECT count(*) FROM arena_questions WHERE topic_id = :topic AND (CAST(:like AS text) IS NULL OR lower(prompt) LIKE :like)")
                 .param("topic", topicId).param("like", like).query(Long.class).single();
         List<QuestionAdmin> items = jdbc.sql("""
-                        SELECT id, prompt, options, correct_index, enabled, created_at FROM arena_questions
+                        SELECT id, prompt, options, correct_index, enabled, created_at, kind, lefts, slots FROM arena_questions
                          WHERE topic_id = :topic AND (CAST(:like AS text) IS NULL OR lower(prompt) LIKE :like)
                          ORDER BY created_at DESC, id LIMIT :size OFFSET :offset""")
                 .param("topic", topicId).param("like", like).param("size", size).param("offset", (long) page * size)
@@ -180,23 +180,25 @@ class ArenaAdminService {
     }
 
     @Transactional
-    QuestionAdmin createQuestion(UUID topicId, String prompt, List<String> options, int correctIndex, UUID actor) {
+    QuestionAdmin createQuestion(UUID topicId, String kind, String prompt, List<String> options, int correctIndex, List<String> lefts, Integer slots, UUID actor) {
         TopicAdmin topic = bankTopicForUpdate(topicId);
-        ValidQuestion question = validate(prompt, options, correctIndex);
+        ValidQuestion question = validate(kind, prompt, options, correctIndex, lefts, slots);
         if (topic.questions() >= MAX_QUESTIONS_PER_TOPIC) {
             throw new ApiException(HttpStatus.CONFLICT, "TOPIC_FULL", "Chủ đề đã đủ số câu tối đa.");
         }
-        UUID id = jdbc.sql("INSERT INTO arena_questions (topic_id, prompt, options, correct_index) VALUES (:topic, :prompt, CAST(:options AS jsonb), :correct) RETURNING id")
-                .param("topic", topicId).param("prompt", question.prompt()).param("options", write(question.options())).param("correct", question.correctIndex()).query(UUID.class).single();
+        UUID id = jdbc.sql("INSERT INTO arena_questions (topic_id, prompt, options, correct_index, kind, lefts, slots) VALUES (:topic, :prompt, CAST(:options AS jsonb), :correct, :kind, CAST(:lefts AS jsonb), :slots) RETURNING id")
+                .param("topic", topicId).param("prompt", question.prompt()).param("options", write(question.options())).param("correct", question.correctIndex()).param("kind", question.kind())
+                .param("lefts", question.lefts() == null ? null : write(question.lefts())).param("slots", question.slots()).query(UUID.class).single();
         audit.record(AuditLog.ACTOR_STAFF, actor, null, "arena.question_create", "arena_question", id.toString(), Map.of("topic", topic.key()));
         return questionById(id);
     }
 
     @Transactional
-    QuestionAdmin updateQuestion(UUID id, String prompt, List<String> options, int correctIndex, boolean enabled, UUID actor) {
-        ValidQuestion question = validate(prompt, options, correctIndex);
-        int updated = jdbc.sql("UPDATE arena_questions SET prompt = :prompt, options = CAST(:options AS jsonb), correct_index = :correct, enabled = :enabled WHERE id = :id")
-                .param("prompt", question.prompt()).param("options", write(question.options())).param("correct", question.correctIndex()).param("enabled", enabled).param("id", id).update();
+    QuestionAdmin updateQuestion(UUID id, String kind, String prompt, List<String> options, int correctIndex, List<String> lefts, Integer slots, boolean enabled, UUID actor) {
+        ValidQuestion question = validate(kind, prompt, options, correctIndex, lefts, slots);
+        int updated = jdbc.sql("UPDATE arena_questions SET prompt = :prompt, options = CAST(:options AS jsonb), correct_index = :correct, kind = :kind, lefts = CAST(:lefts AS jsonb), slots = :slots, enabled = :enabled WHERE id = :id")
+                .param("prompt", question.prompt()).param("options", write(question.options())).param("correct", question.correctIndex()).param("kind", question.kind())
+                .param("lefts", question.lefts() == null ? null : write(question.lefts())).param("slots", question.slots()).param("enabled", enabled).param("id", id).update();
         if (updated == 0) {
             throw questionNotFound();
         }
@@ -286,7 +288,10 @@ class ArenaAdminService {
         return cells.subList(0, end);
     }
 
-    private record ValidQuestion(String prompt, List<String> options, int correctIndex) {
+    private record ValidQuestion(String kind, String prompt, List<String> options, int correctIndex, List<String> lefts, Integer slots) {
+        ValidQuestion(String prompt, List<String> options, int correctIndex) {
+            this("CHOICE", prompt, options, correctIndex, null, null);
+        }
     }
 
     /** {@code reason} dùng chung mã với {@link QuestionImportError}. */
@@ -303,12 +308,65 @@ class ArenaAdminService {
         }
     }
 
-    private ValidQuestion validate(String prompt, List<String> options, int correctIndex) {
+    private ValidQuestion validate(String kind, String prompt, List<String> options, int correctIndex, List<String> lefts, Integer slots) {
         try {
-            return check(prompt, options, correctIndex);
+            return checkKind(kind, prompt, options, correctIndex, lefts, slots);
         } catch (QuestionInvalid e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "QUESTION_" + e.reason(), "Câu hỏi không hợp lệ (" + e.reason() + ").");
         }
+    }
+
+    /** Mỗi loại câu có luật riêng (xem V130); trắc nghiệm đi đường {@link #check} như trước (cũng là đường của nhập CSV). */
+    private static ValidQuestion checkKind(String rawKind, String prompt, List<String> options, int correctIndex, List<String> lefts, Integer slots) {
+        String kind = rawKind == null || rawKind.isBlank() ? "CHOICE" : rawKind;
+        if ("CHOICE".equals(kind)) {
+            return check(prompt, options, correctIndex);
+        }
+        String cleanPrompt = clean(prompt);
+        if (cleanPrompt.isEmpty() || cleanPrompt.length() > PROMPT_MAX) {
+            throw new QuestionInvalid("PROMPT");
+        }
+        return switch (kind) {
+            case "ORDER" -> new ValidQuestion(kind, cleanPrompt, distinctTexts(options, 3, 5), 0, null, null);
+            case "MATCH" -> {
+                List<String> rights = distinctTexts(options, 3, 4);
+                List<String> cleanLefts = distinctTexts(lefts, rights.size(), rights.size());
+                yield new ValidQuestion(kind, cleanPrompt, rights, 0, cleanLefts, null);
+            }
+            case "FILL" -> {
+                List<String> bank = distinctTexts(options, 3, 6);
+                if (slots == null || slots < 1 || slots > 3 || slots >= bank.size()) {
+                    throw new QuestionInvalid("SLOTS");
+                }
+                // Số chỗ trống ghi trong câu phải đúng bằng số đáp án (ba gạch dưới liền nhau là một chỗ).
+                int blanks = (cleanPrompt.length() - cleanPrompt.replace("___", "").length()) / 3;
+                if (blanks != slots) {
+                    throw new QuestionInvalid("BLANKS");
+                }
+                yield new ValidQuestion(kind, cleanPrompt, bank, 0, null, slots);
+            }
+            default -> throw new QuestionInvalid("KIND");
+        };
+    }
+
+    /** Danh sách chữ đã làm sạch: {@code min} đến {@code max} mục, mỗi mục không trống, không quá {@link #OPTION_MAX} ký tự, không trùng nhau (so không phân biệt dấu và hoa thường). */
+    private static List<String> distinctTexts(List<String> raw, int min, int max) {
+        if (raw == null || raw.size() < min || raw.size() > max) {
+            throw new QuestionInvalid("OPTION");
+        }
+        List<String> out = new ArrayList<>(raw.size());
+        Set<String> distinct = new HashSet<>();
+        for (String item : raw) {
+            String cleaned = clean(item);
+            if (cleaned.isEmpty() || cleaned.length() > OPTION_MAX) {
+                throw new QuestionInvalid("OPTION");
+            }
+            if (!distinct.add(fold(cleaned))) {
+                throw new QuestionInvalid("OPTIONS_DUPLICATE");
+            }
+            out.add(cleaned);
+        }
+        return List.copyOf(out);
     }
 
     private static ValidQuestion check(String prompt, List<String> options, int correctIndex) {
@@ -423,7 +481,7 @@ class ArenaAdminService {
     }
 
     private QuestionAdmin questionById(UUID id) {
-        return jdbc.sql("SELECT id, prompt, options, correct_index, enabled, created_at FROM arena_questions WHERE id = :id").param("id", id).query((rs, i) -> question(rs)).optional()
+        return jdbc.sql("SELECT id, prompt, options, correct_index, enabled, created_at, kind, lefts, slots FROM arena_questions WHERE id = :id").param("id", id).query((rs, i) -> question(rs)).optional()
                 .orElseThrow(ArenaAdminService::questionNotFound);
     }
 
@@ -448,8 +506,11 @@ class ArenaAdminService {
     private QuestionAdmin question(java.sql.ResultSet rs) throws java.sql.SQLException {
         try {
             List<String> options = json.readValue(rs.getString("options"), json.getTypeFactory().constructCollectionType(List.class, String.class));
+            String rawLefts = rs.getString("lefts");
+            List<String> lefts = rawLefts == null ? null : json.readValue(rawLefts, json.getTypeFactory().constructCollectionType(List.class, String.class));
+            int slots = rs.getInt("slots");
             return new QuestionAdmin(rs.getObject("id", UUID.class), rs.getString("prompt"), options, rs.getInt("correct_index"), rs.getBoolean("enabled"),
-                    rs.getObject("created_at", OffsetDateTime.class).toInstant());
+                    rs.getObject("created_at", OffsetDateTime.class).toInstant(), rs.getString("kind"), lefts, rs.wasNull() ? null : slots);
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Câu hỏi Đấu trường có options không đọc được", e);
         }

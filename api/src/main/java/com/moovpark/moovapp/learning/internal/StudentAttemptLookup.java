@@ -25,6 +25,18 @@ class StudentAttemptLookup implements StudentAttempts {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<BestSince> bestSince(UUID studentId, UUID centerId, UUID activityId, java.time.Instant since) {
+        return jdbc.sql("""
+                        SELECT fraction, created_at FROM activity_attempts
+                         WHERE student_id = :student AND center_id = :center AND activity_id = :activity AND created_at >= :since
+                         ORDER BY fraction DESC, created_at ASC LIMIT 1""")
+                .param("student", studentId).param("center", centerId).param("activity", activityId).param("since", java.sql.Timestamp.from(since))
+                .query((rs, i) -> new BestSince(rs.getBigDecimal("fraction").doubleValue(), rs.getTimestamp("created_at").toInstant()))
+                .optional();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<LastAttempt> last(UUID studentId, UUID centerId, UUID activityId) {
         return jdbc.sql("""
                         SELECT fraction, answer::text AS answer FROM activity_attempts

@@ -2366,6 +2366,66 @@
       "saveFailedNote": "We couldn't save this match, so there is no rating change or reward. Try another match.",
       "challengeLink": "Challenge a friend with a code",
       "challengeLinkHint": "Send a code to a friend at your center, play a friendly match",
+      "slots": {
+        "hint": {
+          "ORDER": "Tap the items in the right order, top to bottom",
+          "MATCH": "Match each item on the left with one on the right",
+          "FILL": "Pick a word for each blank"
+        },
+        "position": "Spot {n}",
+        "blank": "Blank {n}",
+        "emptySlot": "{label}: not chosen yet",
+        "removeItem": "Remove \"{text}\" from the slot",
+        "correctIs": "Correct answer: {text}",
+        "pool": "Items to choose from",
+        "confirm": "Lock in answer"
+      },
+      "practiceLink": "Practice duel",
+      "practiceLinkHint": "Build the same Scratch or App project as a friend; whoever meets more goals wins",
+      "practice": {
+        "title": "Practice duel",
+        "signIn": "Sign in to play",
+        "createTitle": "Start a practice duel",
+        "createText": "Pick a project, then send the code to a friend who studies the same course. You both build the same project, and whoever meets more goals wins.",
+        "pickTask": "Pick a project to duel on",
+        "noTasks": "You have no project to duel on yet. Practice projects are in the Scratch, ScratchJr and App Inventor courses.",
+        "create": "Start duel",
+        "joinTitle": "Join your friend",
+        "joinText": "Got a code from a friend? Enter it to build the same project and race.",
+        "joinLabel": "Your friend's code (6 characters)",
+        "join": "Join duel",
+        "codeLabel": "Duel code",
+        "waitingExpires": "The code works for about {count, plural, one {# more minute} other {# more minutes}}",
+        "copy": "Copy code",
+        "copied": "Copied",
+        "share": "Send to a friend",
+        "shareText": "Practice duel with me! Duel code: {code}",
+        "waiting": "Waiting for your friend to join...",
+        "leave": "Cancel duel",
+        "timeLeft": "Time left",
+        "you": "you",
+        "progress": "Goals met",
+        "percent": "{percent}% of goals met",
+        "raceText": "Open the project, build it and submit. Every submission counts and your best one is the one compared. Meeting every goal first wins right away.",
+        "openTask": "Open project",
+        "result": {
+          "WIN": "You win!",
+          "LOSE": "Your friend wins this one",
+          "DRAW": "It's a draw"
+        },
+        "resultText": {
+          "WIN": "Great job! You met more goals.",
+          "LOSE": "No worries, play again right away.",
+          "DRAW": "You two are evenly matched."
+        },
+        "energy": "You earned {count} energy.",
+        "again": "Pick another project",
+        "type": {
+          "BLOCK_STAGE": "Scratch",
+          "BLOCK_JR": "ScratchJr",
+          "APP_BUILDER": "App Inventor"
+        }
+      },
       "challenge": {
         "title": "Challenge a friend",
         "back": "Back to Arena",
@@ -3565,7 +3625,32 @@
         "previous": "Previous page",
         "next": "Next page",
         "pageOf": "Page {page} of {pages}",
+        "kind": {
+          "ORDER": "Order",
+          "MATCH": "Match",
+          "FILL": "Fill in"
+        },
         "dialog": {
+          "kind": "Question type",
+          "kinds": {
+            "CHOICE": "Multiple choice (4 answers)",
+            "ORDER": "Put in order",
+            "MATCH": "Match pairs",
+            "FILL": "Fill in the blanks"
+          },
+          "kindHint": {
+            "ORDER": "Students put the items back in the right order (3 to 5 items).",
+            "MATCH": "Students match each item on the left with its partner on the right (3 to 4 pairs).",
+            "FILL": "The question has 1 to 3 blanks written as ___ ; students pick a word for each blank."
+          },
+          "items": "Items in the RIGHT order",
+          "itemsHint": "One item per line, 3 to 5 lines. The order is shuffled when students see it.",
+          "pairs": "Pairs",
+          "pairsHint": "One pair per line as \"left | right\", 3 to 4 lines. The right side is shuffled when students see it.",
+          "answers": "Correct words, in blank order",
+          "answersHint": "One word per line. The number of lines must equal the number of ___ blanks in the question (1 to 3).",
+          "decoys": "Decoy words",
+          "decoysHint": "One wrong word per line to tempt students. The total (correct and decoys) must be 3 to 6 words.",
           "createTitle": "Add question",
           "editTitle": "Edit question",
           "prompt": "Question",

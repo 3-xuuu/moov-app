@@ -11,6 +11,7 @@ import { CheckIcon, XIcon } from '../hub/icons';
 import { answerArena, type ArenaSnapshot } from './arena';
 import { initialOf, orderPlayers, PlayerCard, TimerRing } from './MatchParts';
 import { ShotOverlay } from './ShotOverlay';
+import { SlotsAnswer } from './SlotsAnswer';
 
 type OptionState = 'idle' | 'picked' | 'correct' | 'wrong' | 'dim';
 
@@ -36,6 +37,8 @@ export function QuestionStage({ matchId, snapshot, receivedAt }: { matchId: stri
   const [error, setError] = useState<unknown>(null);
   const chosen = question?.myChoice ?? (picked && picked.no === no ? picked.id : null);
   const options = useMemo(() => question?.options ?? [], [question?.options]);
+  // Loại câu nhiều ô (xếp thứ tự, nối cặp, điền chỗ trống) trả lời bằng `SlotsAnswer`; trắc nghiệm giữ bốn nút như trước.
+  const kind = question?.kind === 'ORDER' || question?.kind === 'MATCH' || question?.kind === 'FILL' ? question.kind : null;
 
   const pick = useCallback(
     (id: number) => {
@@ -54,7 +57,7 @@ export function QuestionStage({ matchId, snapshot, receivedAt }: { matchId: stri
   );
 
   useEffect(() => {
-    if (!open || chosen !== null) return;
+    if (!open || chosen !== null || kind) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const index = Number(event.key) - 1;
@@ -63,7 +66,7 @@ export function QuestionStage({ matchId, snapshot, receivedAt }: { matchId: stri
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, chosen, options, pick]);
+  }, [open, chosen, options, pick, kind]);
 
   const mine = reveal?.answers?.find((answer) => answer.nickname === me?.nickname);
   const outcome = !reveal ? null : mine?.correct ? 'right' : mine?.optionId !== undefined && mine.optionId !== null ? 'wrong' : 'none';
@@ -124,20 +127,34 @@ export function QuestionStage({ matchId, snapshot, receivedAt }: { matchId: stri
       {error ? <Notice tone="error">{errorText(error)}</Notice> : null}
 
       {/* Lựa chọn nằm sát đáy (Figma V2-12; vùng ngón cái trên điện thoại), phần giữa màn để trống cho hiệu ứng bắn trên nền đấu trường. */}
-      <ul className="mt-auto grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {options.map((option, index) => (
-          <li key={option.id ?? index} className="min-w-0">
-            <OptionButton
-              letter={LETTERS[index] ?? String(index + 1)}
-              text={option.text ?? ''}
-              state={stateOf(option.id)}
-              disabled={!open || chosen !== null}
-              onPick={() => option.id !== undefined && pick(option.id)}
-              pickers={reveal?.answers?.filter((answer) => answer.optionId === option.id) ?? []}
-            />
-          </li>
-        ))}
-      </ul>
+      {kind ? (
+        <SlotsAnswer
+          key={`slots-${no}`}
+          kind={kind}
+          options={options}
+          lefts={question.lefts}
+          slots={question.slots ?? options.length}
+          chosen={chosen}
+          correct={reveal?.correctOptionId}
+          open={open}
+          onSubmit={pick}
+        />
+      ) : (
+        <ul className="mt-auto grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {options.map((option, index) => (
+            <li key={option.id ?? index} className="min-w-0">
+              <OptionButton
+                letter={LETTERS[index] ?? String(index + 1)}
+                text={option.text ?? ''}
+                state={stateOf(option.id)}
+                disabled={!open || chosen !== null}
+                onPick={() => option.id !== undefined && pick(option.id)}
+                pickers={reveal?.answers?.filter((answer) => answer.optionId === option.id) ?? []}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
       {reveal && firedSeat >= 0 ? <ShotOverlay key={`shot-${no}`} fromSeat={firedSeat} toSeats={hitSeats} /> : null}
     </main>
   );

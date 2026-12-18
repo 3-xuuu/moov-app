@@ -108,9 +108,10 @@ class ArenaStore {
     /** {@code count} câu đang bật của chủ đề BANK, ngẫu nhiên, theo thứ tự soạn của lựa chọn (người gọi xáo). */
     @Transactional(readOnly = true)
     List<QuestionFactory.Bank> bankQuestions(UUID topicId, int count) {
-        return jdbc.sql("SELECT prompt, options::text AS options, correct_index FROM arena_questions WHERE topic_id = :topic AND enabled ORDER BY random() LIMIT :count")
+        return jdbc.sql("SELECT prompt, options::text AS options, correct_index, kind, lefts::text AS lefts, slots FROM arena_questions WHERE topic_id = :topic AND enabled ORDER BY random() LIMIT :count")
                 .param("topic", topicId).param("count", count)
-                .query((rs, i) -> new QuestionFactory.Bank(rs.getString("prompt"), read(rs.getString("options")), rs.getInt("correct_index"))).list();
+                .query((rs, i) -> new QuestionFactory.Bank(rs.getString("kind"), rs.getString("prompt"), read(rs.getString("options")), rs.getInt("correct_index"),
+                        rs.getString("lefts") == null ? null : read(rs.getString("lefts")), rs.getInt("slots"))).list();
     }
 
     /**

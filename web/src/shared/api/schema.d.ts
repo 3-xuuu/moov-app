@@ -5774,6 +5774,10 @@ export interface components {
             /** Format: int32 */
             correctIndex?: number;
             enabled?: boolean;
+            kind?: string;
+            lefts?: string[];
+            /** Format: int32 */
+            slots?: number;
         };
         QuestionAdmin: {
             /** Format: uuid */
@@ -5785,6 +5789,10 @@ export interface components {
             enabled?: boolean;
             /** Format: date-time */
             createdAt?: string;
+            kind?: string;
+            lefts?: string[];
+            /** Format: int32 */
+            slots?: number;
         };
         WorldDraftRequest: {
             /** Format: int32 */
@@ -7080,6 +7088,10 @@ export interface components {
             options: string[];
             /** Format: int32 */
             correctIndex?: number;
+            kind?: string;
+            lefts?: string[];
+            /** Format: int32 */
+            slots?: number;
         };
         ImportRequest: {
             csv: string;
@@ -8575,6 +8587,10 @@ export interface components {
             options?: components["schemas"]["ArenaOptionView"][];
             /** Format: int32 */
             myChoice?: number;
+            kind?: string;
+            lefts?: string[];
+            /** Format: int32 */
+            slots?: number;
         };
         ArenaResult: {
             saved?: boolean;

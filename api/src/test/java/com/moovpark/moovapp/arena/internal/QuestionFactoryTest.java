@@ -25,6 +25,47 @@ class QuestionFactoryTest {
         }
     }
 
+    /** Từ đáp án đúng đã mã hoá, đọc lại từng ô: mục mà ô i chọn phải là mục gốc thứ i. */
+    private static List<String> chosenBy(LiveMatch.Question question) {
+        int[] digits = AnswerCode.decode(question.correct(), question.options().size(), question.slots());
+        List<String> chosen = new java.util.ArrayList<>();
+        for (int digit : digits) {
+            chosen.add(question.options().get(digit));
+        }
+        return chosen;
+    }
+
+    @Test
+    void orderMatchAndFillQuestionsAreShuffledButTheEncodedAnswerStillPointsAtTheRightItems() {
+        QuestionFactory.Bank order = new QuestionFactory.Bank("ORDER", "Xếp lại", List.of("một", "hai", "ba", "bốn"), 0, null, 1);
+        QuestionFactory.Bank match = new QuestionFactory.Bank("MATCH", "Nối", List.of("R1", "R2", "R3"), 0, List.of("L1", "L2", "L3"), 1);
+        QuestionFactory.Bank fill = new QuestionFactory.Bank("FILL", "A ___ B ___ C", List.of("đúng-1", "đúng-2", "nhiễu-1", "nhiễu-2"), 0, null, 2);
+        Random random = new Random(5);
+        HashSet<List<String>> orders = new HashSet<>();
+        for (int i = 0; i < 100; i++) {
+            LiveMatch.Question q = QuestionFactory.shuffled(order, random);
+            assertThat(q.kind()).isEqualTo("ORDER");
+            assertThat(q.slots()).isEqualTo(4);
+            assertThat(chosenBy(q)).containsExactly("một", "hai", "ba", "bốn");
+            assertThat(q.answerSpace()).isEqualTo(256);
+            assertThat(q.correct()).isBetween(0, 255);
+            orders.add(q.options());
+
+            LiveMatch.Question m = QuestionFactory.shuffled(match, random);
+            assertThat(m.lefts()).containsExactly("L1", "L2", "L3");
+            assertThat(chosenBy(m)).containsExactly("R1", "R2", "R3");
+            assertThat(m.options()).containsExactlyInAnyOrder("R1", "R2", "R3");
+
+            LiveMatch.Question f = QuestionFactory.shuffled(fill, random);
+            assertThat(f.slots()).isEqualTo(2);
+            assertThat(f.options()).containsExactlyInAnyOrder("đúng-1", "đúng-2", "nhiễu-1", "nhiễu-2");
+            assertThat(chosenBy(f)).containsExactly("đúng-1", "đúng-2");
+            assertThat(f.answerSpace()).isEqualTo(16);
+        }
+        assertThat(orders.size()).isGreaterThan(5);
+        assertThat(AnswerCode.decode(AnswerCode.encode(new int[]{2, 0, 3}, 4), 4, 3)).containsExactly(2, 0, 3);
+    }
+
     @Test
     void harderLevelsUseBiggerNumbers() {
         Random random = new Random(7);

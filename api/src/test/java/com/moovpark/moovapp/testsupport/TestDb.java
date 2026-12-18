@@ -44,6 +44,7 @@ public final class TestDb {
         jdbc.update("DELETE FROM student_items");
         jdbc.update("DELETE FROM week_top_awards");
         jdbc.update("DELETE FROM arena_challenges");
+        jdbc.update("DELETE FROM practice_duels");
         jdbc.update("DELETE FROM referrals");
         jdbc.update("DELETE FROM referral_codes");
         jdbc.update("DELETE FROM arena_match_players");

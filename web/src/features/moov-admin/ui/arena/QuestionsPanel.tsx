@@ -121,16 +121,24 @@ export function QuestionsPanel({ topicId, onTopic }: { topicId: string | null; o
                   <p className="min-w-0 flex-1 text-[15px] font-medium">{question.prompt}</p>
                   {question.enabled ? null : <StatusPill tone="neutral">{t('disabled')}</StatusPill>}
                 </div>
+                {question.kind && question.kind !== 'CHOICE' ? <StatusPill tone="neutral">{t(`kind.${question.kind as 'ORDER' | 'MATCH' | 'FILL'}`)}</StatusPill> : null}
                 <ol className="mt-2 grid gap-1 sm:grid-cols-2">
-                  {(question.options ?? []).map((option, index) => (
-                    <li key={`${index}-${option}`} className={`flex items-center gap-2 rounded-md px-2 py-1 text-sm ${index === question.correctIndex ? 'bg-pill-positive-bg font-medium text-pill-positive-ink' : 'text-muted'}`}>
-                      <span aria-hidden="true" className="num w-4 font-semibold">
-                        {'ABCD'[index]}
-                      </span>
-                      <span>{option}</span>
-                      {index === question.correctIndex ? <span className="sr-only">{t('correct')}</span> : null}
-                    </li>
-                  ))}
+                  {(question.options ?? []).map((option, index) => {
+                    // Trắc nghiệm: một đáp án đúng. ORDER, MATCH: mọi mục đều là đáp án (theo thứ tự soạn). FILL: các từ đầu là đáp án (số chỗ trống = slots), còn lại là từ gây nhiễu.
+                    const choice = !question.kind || question.kind === 'CHOICE';
+                    const right = choice ? index === question.correctIndex : question.kind === 'FILL' ? index < (question.slots ?? 0) : true;
+                    const lead = question.kind === 'MATCH' ? (question.lefts?.[index] ?? '') : choice ? 'ABCD'[index] : String(index + 1);
+                    return (
+                      <li key={`${index}-${option}`} className={`flex items-center gap-2 rounded-md px-2 py-1 text-sm ${right ? 'bg-pill-positive-bg font-medium text-pill-positive-ink' : 'text-muted'}`}>
+                        <span aria-hidden="true" className="num font-semibold">
+                          {lead}
+                          {question.kind === 'MATCH' ? ' →' : ''}
+                        </span>
+                        <span>{option}</span>
+                        {right && choice ? <span className="sr-only">{t('correct')}</span> : null}
+                      </li>
+                    );
+                  })}
                 </ol>
                 <div className="mt-3 flex gap-2">
                   <Button onClick={() => setDialog({ kind: 'edit', question })}>{t('edit')}</Button>
@@ -182,10 +190,11 @@ function QuestionDialog({ topicId, question, onClose, resetPage }: { topicId: st
   const radioName = useId();
   const [pickedCorrect, setPickedCorrect] = useState<number | null>(null);
   const [missingCorrect, setMissingCorrect] = useState(false);
+  const [kind, setKind] = useState<QuestionKind>((question?.kind as QuestionKind | undefined) ?? 'CHOICE');
   const save = useMutation({
-    mutationFn: (body: { prompt: string; options: string[]; correctIndex: number; enabled: boolean }) =>
+    mutationFn: (body: { kind: QuestionKind; prompt: string; options: string[]; correctIndex: number; lefts?: string[]; slots?: number; enabled: boolean }) =>
       creating
-        ? api.post<Question>(`/api/moov-admin/arena/topics/${topicId}/questions`, { prompt: body.prompt, options: body.options, correctIndex: body.correctIndex })
+        ? api.post<Question>(`/api/moov-admin/arena/topics/${topicId}/questions`, { kind: body.kind, prompt: body.prompt, options: body.options, correctIndex: body.correctIndex, lefts: body.lefts, slots: body.slots })
         : api.put<Question>(`/api/moov-admin/arena/questions/${question.id}`, body),
     onSuccess: () => {
       refresh();
@@ -195,16 +204,38 @@ function QuestionDialog({ topicId, question, onClose, resetPage }: { topicId: st
   const correct = pickedCorrect ?? question?.correctIndex ?? null;
 
   function submit(form: FormData) {
+    const prompt = String(form.get('prompt') ?? '').trim();
+    const enabled = creating ? true : form.get('enabled') === 'on';
+    if (kind !== 'CHOICE') {
+      setMissingCorrect(false);
+      const lines = (name: string) =>
+        String(form.get(name) ?? '')
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean);
+      if (kind === 'ORDER') {
+        save.mutate({ kind, prompt, options: lines('items'), correctIndex: 0, enabled });
+      } else if (kind === 'MATCH') {
+        // Mỗi dòng "vế trái | vế phải".
+        const pairs = lines('pairs').map((line) => line.split('|').map((part) => part.trim()));
+        save.mutate({ kind, prompt, options: pairs.map((pair) => pair[1] ?? ''), lefts: pairs.map((pair) => pair[0] ?? ''), correctIndex: 0, enabled });
+      } else {
+        const answers = lines('answers');
+        save.mutate({ kind, prompt, options: [...answers, ...lines('decoys')], slots: answers.length, correctIndex: 0, enabled });
+      }
+      return;
+    }
     if (correct === null) {
       setMissingCorrect(true);
       return;
     }
     setMissingCorrect(false);
     save.mutate({
-      prompt: String(form.get('prompt') ?? '').trim(),
+      kind,
+      prompt,
       options: [0, 1, 2, 3].map((index) => String(form.get(`option${index}`) ?? '').trim()),
       correctIndex: correct,
-      enabled: creating ? true : form.get('enabled') === 'on',
+      enabled,
     });
   }
 
@@ -218,7 +249,41 @@ function QuestionDialog({ topicId, question, onClose, resetPage }: { topicId: st
       onSubmit={submit}
       onCancel={onClose}
     >
+      <div>
+        <label htmlFor={`${radioName}-kind`} className="mb-2 block text-sm font-medium">
+          {t('kind')}
+        </label>
+        <select
+          id={`${radioName}-kind`}
+          value={kind}
+          onChange={(event) => setKind(event.target.value as QuestionKind)}
+          className="block h-10 w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent-track"
+        >
+          {KINDS.map((item) => (
+            <option key={item} value={item}>
+              {t(`kinds.${item}`)}
+            </option>
+          ))}
+        </select>
+        {kind !== 'CHOICE' ? <p className="mt-1.5 text-xs text-muted">{t(`kindHint.${kind}`)}</p> : null}
+      </div>
       <TextField label={t('prompt')} name="prompt" required maxLength={300} defaultValue={question?.prompt ?? ''} autoFocus autoComplete="off" />
+      {kind === 'ORDER' ? <LinesField name="items" label={t('items')} hint={t('itemsHint')} defaultValue={question?.kind === 'ORDER' ? (question.options ?? []).join('\n') : ''} /> : null}
+      {kind === 'MATCH' ? (
+        <LinesField
+          name="pairs"
+          label={t('pairs')}
+          hint={t('pairsHint')}
+          defaultValue={question?.kind === 'MATCH' ? (question.options ?? []).map((right, index) => `${question.lefts?.[index] ?? ''} | ${right}`).join('\n') : ''}
+        />
+      ) : null}
+      {kind === 'FILL' ? (
+        <>
+          <LinesField name="answers" label={t('answers')} hint={t('answersHint')} defaultValue={question?.kind === 'FILL' ? (question.options ?? []).slice(0, question.slots ?? 0).join('\n') : ''} />
+          <LinesField name="decoys" label={t('decoys')} hint={t('decoysHint')} required={false} defaultValue={question?.kind === 'FILL' ? (question.options ?? []).slice(question.slots ?? 0).join('\n') : ''} />
+        </>
+      ) : null}
+      {kind === 'CHOICE' ? (
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1 text-sm font-medium">{t('options')}</legend>
         <p className="-mt-1 text-xs text-muted">{t('optionsHint')}</p>
@@ -232,6 +297,7 @@ function QuestionDialog({ topicId, question, onClose, resetPage }: { topicId: st
           </div>
         ))}
       </fieldset>
+      ) : null}
       {!creating ? (
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="enabled" defaultChecked={question.enabled ?? true} className="size-4 accent-[var(--color-accent)]" />
@@ -239,6 +305,33 @@ function QuestionDialog({ topicId, question, onClose, resetPage }: { topicId: st
         </label>
       ) : null}
     </FormDialog>
+  );
+}
+
+type QuestionKind = 'CHOICE' | 'ORDER' | 'MATCH' | 'FILL';
+const KINDS: QuestionKind[] = ['CHOICE', 'ORDER', 'MATCH', 'FILL'];
+
+/** Ô nhiều dòng: mỗi dòng một mục (xem gợi ý của từng loại câu). */
+function LinesField({ name, label, hint, defaultValue, required = true }: { name: string; label: string; hint: string; defaultValue: string; required?: boolean }) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="mb-2 block text-sm font-medium">
+        {label}
+      </label>
+      <textarea
+        id={id}
+        name={name}
+        required={required}
+        rows={5}
+        defaultValue={defaultValue}
+        aria-describedby={`${id}-hint`}
+        className="block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none transition-colors placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent-track"
+      />
+      <p id={`${id}-hint`} className="mt-1.5 text-xs text-muted">
+        {hint}
+      </p>
+    </div>
   );
 }
 

@@ -16,12 +16,21 @@ final class QuestionFactory {
     private QuestionFactory() {
     }
 
-    /** Câu của một bộ câu do Moov soạn: {@code options} theo thứ tự soạn, {@code correct} là chỉ số đáp án đúng trong đó. */
-    record Bank(String prompt, List<String> options, int correct) {
+    /**
+     * Câu của một bộ câu do Moov soạn, theo thứ tự soạn (xem V130): CHOICE có {@code correct} là chỉ số đáp án đúng; ORDER {@code options} là các mục theo thứ tự đúng; MATCH {@code options} là vế phải
+     * ĐÚNG hàng với {@code lefts}; FILL {@code options} là kho từ mà {@code slots} từ đầu là đáp án theo thứ tự chỗ trống.
+     */
+    record Bank(String kind, String prompt, List<String> options, int correct, List<String> lefts, int slots) {
+        Bank(String prompt, List<String> options, int correct) {
+            this("CHOICE", prompt, options, correct, null, 1);
+        }
     }
 
-    /** Xáo lựa chọn của một câu soạn sẵn và dò lại chỉ số đáp án đúng. */
+    /** Xáo một câu soạn sẵn và dò lại đáp án đúng ở dạng số nguyên của loại câu đó. */
     static LiveMatch.Question shuffled(Bank bank, Random random) {
+        if (!"CHOICE".equals(bank.kind())) {
+            return shuffledPool(bank, random);
+        }
         List<Integer> order = new ArrayList<>(List.of(0, 1, 2, 3));
         Collections.shuffle(order, random);
         List<String> options = new ArrayList<>();
@@ -33,6 +42,32 @@ final class QuestionFactory {
             }
         }
         return new LiveMatch.Question(bank.prompt(), List.copyOf(options), correct);
+    }
+
+    /**
+     * ORDER, MATCH, FILL: xáo kho mục. Ô i (vị trí i của thứ tự, vế trái i, hay chỗ trống i) có đáp án đúng là mục gốc i; mã của nó trong kho đã xáo là vị trí nó rơi vào. Cả ba loại cùng một công thức.
+     */
+    private static LiveMatch.Question shuffledPool(Bank bank, Random random) {
+        int n = bank.options().size();
+        int slots = switch (bank.kind()) {
+            case "FILL" -> bank.slots();
+            default -> n;
+        };
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            order.add(i);
+        }
+        Collections.shuffle(order, random);
+        List<String> pool = new ArrayList<>(n);
+        int[] digits = new int[slots];
+        for (int position = 0; position < n; position++) {
+            int original = order.get(position);
+            pool.add(bank.options().get(original));
+            if (original < slots) {
+                digits[original] = position;
+            }
+        }
+        return new LiveMatch.Question(bank.prompt(), List.copyOf(pool), AnswerCode.encode(digits, n), bank.kind(), bank.lefts() == null ? null : List.copyOf(bank.lefts()), slots);
     }
 
     /**

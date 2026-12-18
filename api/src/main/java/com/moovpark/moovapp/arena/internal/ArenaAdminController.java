@@ -45,12 +45,16 @@ class ArenaAdminController {
     record TopicUpdateRequest(@Size(min = 1, max = 60) @Pattern(regexp = ".*\\S.*") String name, Boolean enabled, @Min(0) @Max(10_000) Integer sortOrder) {
     }
 
-    record QuestionRequest(@NotBlank @Size(max = ArenaAdminService.PROMPT_MAX * 2) String prompt, @NotEmpty @Size(min = 4, max = 4) List<@NotNull @Size(max = ArenaAdminService.OPTION_MAX * 2) String> options,
-                           @Min(0) @Max(3) int correctIndex) {
+    /**
+     * @param kind CHOICE (mặc định), ORDER, MATCH hay FILL (xem V130); @param options CHOICE 4 lựa chọn, ORDER các mục theo thứ tự đúng, MATCH vế phải đúng hàng với {@code lefts},
+     * FILL kho từ (các từ đầu là đáp án theo thứ tự chỗ trống); @param correctIndex chỉ dùng cho CHOICE; @param slots chỉ dùng cho FILL: số chỗ trống ___ trong câu. Luật đầy đủ kiểm ở service.
+     */
+    record QuestionRequest(@NotBlank @Size(max = ArenaAdminService.PROMPT_MAX * 2) String prompt, @NotEmpty @Size(min = 3, max = 6) List<@NotNull @Size(max = ArenaAdminService.OPTION_MAX * 2) String> options,
+                           @Min(0) @Max(3) int correctIndex, @Size(max = 6) String kind, @Size(max = 4) List<@NotNull @Size(max = ArenaAdminService.OPTION_MAX * 2) String> lefts, @Min(1) @Max(3) Integer slots) {
     }
 
-    record QuestionUpdateRequest(@NotBlank @Size(max = ArenaAdminService.PROMPT_MAX * 2) String prompt, @NotEmpty @Size(min = 4, max = 4) List<@NotNull @Size(max = ArenaAdminService.OPTION_MAX * 2) String> options,
-                                 @Min(0) @Max(3) int correctIndex, boolean enabled) {
+    record QuestionUpdateRequest(@NotBlank @Size(max = ArenaAdminService.PROMPT_MAX * 2) String prompt, @NotEmpty @Size(min = 3, max = 6) List<@NotNull @Size(max = ArenaAdminService.OPTION_MAX * 2) String> options,
+                                 @Min(0) @Max(3) int correctIndex, boolean enabled, @Size(max = 6) String kind, @Size(max = 4) List<@NotNull @Size(max = ArenaAdminService.OPTION_MAX * 2) String> lefts, @Min(1) @Max(3) Integer slots) {
     }
 
     /** Nội dung file CSV dạng chuỗi (trình duyệt đọc file rồi gửi JSON: không dùng multipart). */
@@ -113,7 +117,7 @@ class ArenaAdminController {
     @PostMapping("/topics/{id}/questions")
     @ResponseStatus(HttpStatus.CREATED)
     ArenaAdminService.QuestionAdmin createQuestion(@PathVariable UUID id, @Valid @RequestBody QuestionRequest body) {
-        return admin.createQuestion(id, body.prompt(), body.options(), body.correctIndex(), staff.requireId());
+        return admin.createQuestion(id, body.kind(), body.prompt(), body.options(), body.correctIndex(), body.lefts(), body.slots(), staff.requireId());
     }
 
     @PostMapping("/topics/{id}/questions/import")
@@ -123,7 +127,7 @@ class ArenaAdminController {
 
     @PutMapping("/questions/{id}")
     ArenaAdminService.QuestionAdmin updateQuestion(@PathVariable UUID id, @Valid @RequestBody QuestionUpdateRequest body) {
-        return admin.updateQuestion(id, body.prompt(), body.options(), body.correctIndex(), body.enabled(), staff.requireId());
+        return admin.updateQuestion(id, body.kind(), body.prompt(), body.options(), body.correctIndex(), body.lefts(), body.slots(), body.enabled(), staff.requireId());
     }
 
     @DeleteMapping("/questions/{id}")

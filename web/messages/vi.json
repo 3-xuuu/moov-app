@@ -2366,6 +2366,66 @@
       "saveFailedNote": "Không lưu được kết quả trận này nên không có điểm hạng và phần thưởng. Em thử trận khác nhé.",
       "challengeLink": "Thách đấu bạn bằng mã",
       "challengeLinkHint": "Gửi mã cho một bạn cùng trung tâm, đấu giao hữu",
+      "slots": {
+        "hint": {
+          "ORDER": "Chạm các mục theo đúng thứ tự, từ trên xuống",
+          "MATCH": "Nối mỗi mục bên trái với một mục bên phải",
+          "FILL": "Chọn từ để điền vào từng chỗ trống"
+        },
+        "position": "Vị trí {n}",
+        "blank": "Chỗ trống {n}",
+        "emptySlot": "{label}: chưa chọn",
+        "removeItem": "Bỏ \"{text}\" ra khỏi ô",
+        "correctIs": "Đáp án đúng: {text}",
+        "pool": "Các mục để chọn",
+        "confirm": "Chốt đáp án"
+      },
+      "practiceLink": "Đấu thực hành",
+      "practiceLinkHint": "Cùng một bạn làm một bài Scratch hay App, ai làm đúng nhiều tiêu chí hơn sẽ thắng",
+      "practice": {
+        "title": "Đấu thực hành",
+        "signIn": "Đăng nhập để chơi",
+        "createTitle": "Tạo trận thực hành",
+        "createText": "Chọn một bài dự án rồi gửi mã cho một bạn cùng học khoá đó. Hai bạn làm cùng một bài, ai đạt nhiều tiêu chí hơn thì thắng.",
+        "pickTask": "Chọn bài để đấu",
+        "noTasks": "Em chưa có bài dự án nào để đấu. Bài thực hành có trong các khoá Scratch, ScratchJr và App Inventor.",
+        "create": "Tạo trận",
+        "joinTitle": "Vào trận của bạn",
+        "joinText": "Bạn đã gửi mã? Nhập mã để cùng làm bài và đua.",
+        "joinLabel": "Mã của bạn (6 ký tự)",
+        "join": "Vào trận",
+        "codeLabel": "Mã trận",
+        "waitingExpires": "Mã còn dùng được khoảng {count, plural, other {# phút}} nữa",
+        "copy": "Chép mã",
+        "copied": "Đã chép",
+        "share": "Gửi cho bạn",
+        "shareText": "Đấu thực hành với mình nhé! Mã trận: {code}",
+        "waiting": "Đang chờ bạn vào trận...",
+        "leave": "Huỷ trận",
+        "timeLeft": "Thời gian còn lại",
+        "you": "em",
+        "progress": "Số tiêu chí đã đạt",
+        "percent": "Đạt {percent}% tiêu chí",
+        "raceText": "Mở bài, làm và nộp bài. Mỗi lần nộp đều được tính, bài tốt nhất của em là bài được so. Đạt đủ tiêu chí trước sẽ thắng ngay.",
+        "openTask": "Mở bài",
+        "result": {
+          "WIN": "Em thắng!",
+          "LOSE": "Bạn thắng lần này",
+          "DRAW": "Hoà nhau"
+        },
+        "resultText": {
+          "WIN": "Giỏi lắm! Em đạt nhiều tiêu chí hơn.",
+          "LOSE": "Không sao, đấu lại ngay nhé.",
+          "DRAW": "Hai bạn ngang tài ngang sức."
+        },
+        "energy": "Em nhận được {count} năng lượng.",
+        "again": "Chọn bài khác",
+        "type": {
+          "BLOCK_STAGE": "Scratch",
+          "BLOCK_JR": "ScratchJr",
+          "APP_BUILDER": "App Inventor"
+        }
+      },
       "challenge": {
         "title": "Thách đấu bạn",
         "back": "Về Đấu trường",
@@ -3565,7 +3625,32 @@
         "previous": "Trang trước",
         "next": "Trang sau",
         "pageOf": "Trang {page} / {pages}",
+        "kind": {
+          "ORDER": "Xếp thứ tự",
+          "MATCH": "Nối cặp",
+          "FILL": "Điền chỗ trống"
+        },
         "dialog": {
+          "kind": "Loại câu",
+          "kinds": {
+            "CHOICE": "Trắc nghiệm 4 đáp án",
+            "ORDER": "Xếp thứ tự",
+            "MATCH": "Nối cặp",
+            "FILL": "Điền chỗ trống"
+          },
+          "kindHint": {
+            "ORDER": "Em phải xếp các mục về đúng thứ tự (3 đến 5 mục).",
+            "MATCH": "Em nối mỗi mục bên trái với mục bên phải đúng của nó (3 đến 4 cặp).",
+            "FILL": "Câu có từ 1 đến 3 chỗ trống ghi là ___ ; em chọn từ điền vào từng chỗ."
+          },
+          "items": "Các mục, theo thứ tự ĐÚNG",
+          "itemsHint": "Mỗi dòng một mục, 3 đến 5 dòng. Hệ thống tự xáo thứ tự khi hiện cho học sinh.",
+          "pairs": "Các cặp",
+          "pairsHint": "Mỗi dòng một cặp dạng \"vế trái | vế phải\", 3 đến 4 dòng. Vế phải được xáo khi hiện cho học sinh.",
+          "answers": "Từ đúng, theo thứ tự các chỗ trống",
+          "answersHint": "Mỗi dòng một từ. Số dòng phải bằng số chỗ trống ___ trong câu (1 đến 3).",
+          "decoys": "Từ gây nhiễu",
+          "decoysHint": "Mỗi dòng một từ sai để học sinh dễ chọn nhầm. Tổng số từ (đúng và nhiễu) từ 3 đến 6.",
           "createTitle": "Thêm câu hỏi",
           "editTitle": "Sửa câu hỏi",
           "prompt": "Câu hỏi",

@@ -16,4 +16,11 @@ public interface StudentAttempts {
     }
 
     Optional<LastAttempt> last(UUID studentId, UUID centerId, UUID activityId);
+
+    /** @param fraction tỉ lệ cao nhất em đạt từ mốc {@code since}; @param at lúc lần nộp ĐẦU TIÊN đạt tỉ lệ đó */
+    record BestSince(double fraction, java.time.Instant at) {
+    }
+
+    /** Lần nộp tốt nhất của em cho bài tập này từ {@code since} trở đi (đấu thực hành so các em bằng cái này); rỗng nếu em chưa nộp lần nào từ mốc đó. */
+    Optional<BestSince> bestSince(UUID studentId, UUID centerId, UUID activityId, java.time.Instant since);
 }

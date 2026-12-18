@@ -36,6 +36,31 @@ class LiveMatchTest {
     }
 
     @Test
+    void anOrderQuestionTakesAnyNumberInItsAnswerSpaceAndOnlyTheExactEncodedOrderIsRight() {
+        LiveMatch.Question order = new LiveMatch.Question("Xếp", List.of("b", "c", "a"), AnswerCode.encode(new int[]{2, 0, 1}, 3), "ORDER", null, 3);
+        LiveMatch match = new LiveMatch(UUID.randomUUID(), LiveMatch.Mode.DUEL, true, List.of(order), List.of(new LiveMatch.Seat(anna, "Anna", 3, 0), new LiveMatch.Seat(bob, "Bob", 5, 250)), RULES, 0);
+        match.advance(SECOND);
+        LiveMatch.ArenaQuestionView view = match.snapshot(anna, 2 * SECOND).question();
+        assertThat(view.kind()).isEqualTo("ORDER");
+        assertThat(view.slots()).isEqualTo(3);
+        assertThat(view.options()).extracting(LiveMatch.ArenaOptionView::text).containsExactly("b", "c", "a");
+        // 27 là ngoài khoảng (3 mũ 3 = 27 giá trị, 0 đến 26): bị từ chối, trả lời đúng khoảng thì nhận.
+        assertThatThrownBy(() -> match.answer(anna, 1, 27, 2 * SECOND)).isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("ARENA_OPTION_INVALID"));
+        match.answer(anna, 1, AnswerCode.encode(new int[]{2, 0, 1}, 3), 2 * SECOND);
+        match.answer(bob, 1, AnswerCode.encode(new int[]{0, 1, 2}, 3), 2 * SECOND);
+        LiveMatch.ArenaReveal reveal = match.snapshot(anna, 3 * SECOND).reveal();
+        assertThat(reveal.correctOptionId()).isEqualTo(AnswerCode.encode(new int[]{2, 0, 1}, 3));
+        assertThat(reveal.answers()).extracting(LiveMatch.ArenaAnswerView::correct).containsExactly(true, false);
+    }
+
+    @Test
+    void aChoiceQuestionStillRefusesAnythingAboveThree() {
+        LiveMatch match = match(1);
+        match.advance(SECOND);
+        assertThatThrownBy(() -> match.answer(anna, 1, 4, 2 * SECOND)).isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("ARENA_OPTION_INVALID"));
+    }
+
+    @Test
     void countsDownThenOpensTheFirstQuestionWithFourOptions() {
         LiveMatch match = match(3);
         LiveMatch.ArenaSnapshot start = match.snapshot(anna, 0);

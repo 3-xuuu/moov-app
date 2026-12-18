@@ -172,6 +172,28 @@ class ArenaAdminIT {
     }
 
     @Test
+    void orderMatchAndFillQuestionsAreCheckedByTheirOwnRulesAndAnythingElseIsRefused() throws Exception {
+        UUID topic = idOf(send(post(BASE + "/topics"), "{\"key\":\"adm-k\",\"name\":\"Loại câu\"}", HttpStatusMatcher.CREATED));
+        String url = BASE + "/topics/" + topic + "/questions";
+        send(post(url), "{\"kind\":\"ORDER\",\"prompt\":\"Xếp các bước\",\"options\":[\"Mở\",\"Viết\",\"Chạy\"],\"correctIndex\":0}").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.kind").value("ORDER")).andExpect(jsonPath("$.options[0]").value("Mở"));
+        send(post(url), "{\"kind\":\"MATCH\",\"prompt\":\"Nối khối với nhóm\",\"options\":[\"Xanh\",\"Vàng\",\"Tím\"],\"lefts\":[\"Chuyển động\",\"Sự kiện\",\"Hiển thị\"],\"correctIndex\":0}")
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.kind").value("MATCH")).andExpect(jsonPath("$.lefts[1]").value("Sự kiện"));
+        send(post(url), "{\"kind\":\"FILL\",\"prompt\":\"Khối ___ chạy khi bấm ___\",\"options\":[\"cờ xanh\",\"lá cờ\",\"nhảy\",\"nói\"],\"slots\":2,\"correctIndex\":0}")
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.slots").value(2));
+        // Sai luật từng loại.
+        send(post(url), "{\"kind\":\"ORDER\",\"prompt\":\"Hai mục\",\"options\":[\"a\",\"b\"],\"correctIndex\":0}").andExpect(status().isBadRequest());
+        send(post(url), "{\"kind\":\"MATCH\",\"prompt\":\"Lệch\",\"options\":[\"a\",\"b\",\"c\"],\"lefts\":[\"x\",\"y\"],\"correctIndex\":0}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("QUESTION_OPTION"));
+        send(post(url), "{\"kind\":\"FILL\",\"prompt\":\"Một chỗ ___ nhưng khai hai\",\"options\":[\"a\",\"b\",\"c\"],\"slots\":2,\"correctIndex\":0}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("QUESTION_BLANKS"));
+        send(post(url), "{\"kind\":\"FILL\",\"prompt\":\"Hết ___\",\"options\":[\"a\",\"b\",\"c\"],\"slots\":3,\"correctIndex\":0}").andExpect(status().isBadRequest());
+        send(post(url), "{\"kind\":\"ORDER\",\"prompt\":\"Trùng\",\"options\":[\"a\",\"A\",\"c\"],\"correctIndex\":0}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("QUESTION_OPTIONS_DUPLICATE"));
+        send(post(url), "{\"kind\":\"DRAW\",\"prompt\":\"Lạ\",\"options\":[\"a\",\"b\",\"c\"],\"correctIndex\":0}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("QUESTION_KIND"));
+        // Trắc nghiệm vẫn đòi đúng 4 lựa chọn.
+        send(post(url), "{\"prompt\":\"Ba lựa chọn\",\"options\":[\"a\",\"b\",\"c\"],\"correctIndex\":0}").andExpect(status().isBadRequest());
+        assertThat(count("arena_questions WHERE topic_id = '" + topic + "'")).isEqualTo(3);
+    }
+
+    @Test
     void importingACsvIsAllOrNothingAndReportsEveryBadLine() throws Exception {
         UUID topic = idOf(send(post(BASE + "/topics"), "{\"key\":\"adm-csv\",\"name\":\"CSV\"}", HttpStatusMatcher.CREATED));
         send(post(BASE + "/topics/" + topic + "/questions"), question("Existing question", "a", "b", "c", "d", 0)).andExpect(status().isCreated());

@@ -163,6 +163,12 @@ final class SettingValidator {
             case "arena.challenge_creates_per_hour" -> integer(key, value, 1, 600);
             case "arena.challenge_joins_per_minute" -> integer(key, value, 1, 120);
             case "arena.challenge_keep_days" -> integer(key, value, 1, 90);
+            // Đấu thực hành: thời gian làm bài, hạn chờ bạn vào, năng lượng thắng và hoà, hạn mức tạo, thời gian giữ màn kết quả.
+            case "arena.practice_minutes" -> integer(key, value, 1, 120);
+            case "arena.practice_wait_minutes" -> integer(key, value, 1, 120);
+            case "arena.practice_energy_win", "arena.practice_energy_draw" -> integer(key, value, 0, 1_000);
+            case "arena.practice_creates_per_hour" -> integer(key, value, 1, 600);
+            case "arena.practice_result_minutes" -> integer(key, value, 1, 120);
             // Huy hiệu Chiến Thần Đấu Trường (U14): số trận thắng có điểm hạng trong một mùa.
             case "arena.badge_wins" -> integer(key, value, 1, 1_000);
             // Mời bạn (B23).
