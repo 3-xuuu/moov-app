@@ -562,7 +562,11 @@ class HttpAiGateway implements AiGateway {
 
     /** Câu trả lời dạng nộp bài của moov-app sang dạng của ai-service: MCQ {@code optionIds} thành {@code selected}, FILL_BLANK {@code answers} thành {@code blanks}; MATCH/ORDER/PASSAGE/DIALOGUE giữ đúng tên trường ai-service chấm. */
     static Map<String, Object> studentAnswer(String type, JsonNode answer) {
-        JsonNode value = answer == null ? com.fasterxml.jackson.databind.node.MissingNode.getInstance() : answer;
+        // Chưa làm bài (gợi ý trước khi nộp): ai-service nhận student_answer rỗng.
+        if (answer == null || answer.isNull() || answer.isMissingNode()) {
+            return Map.of();
+        }
+        JsonNode value = answer;
         return switch (type) {
             case "MCQ" -> Map.of("selected", value.path("optionIds"));
             case "FILL_BLANK" -> Map.of("blanks", value.path("answers"));

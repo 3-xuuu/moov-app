@@ -185,8 +185,6 @@ class AiIT {
     @Test
     void hintsNeedAWrongAttemptAndGoStepByStepEachStepCostingCredits() throws Exception {
         UUID request = UUID.randomUUID();
-        hint(anna, "a", fill, request, 1).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("HINT_NEEDS_WRONG_ATTEMPT"));
-        assertThat(count("ai_requests")).isZero();
 
         attempt(fill, "{\"answers\":[\"went\"]}").andExpect(status().isOk()).andExpect(jsonPath("$.correct").value(false));
         String first = hint(anna, "a", fill, request, 1).andExpect(status().isOk()).andExpect(jsonPath("$.step").value(1)).andExpect(jsonPath("$.stepsLeft").value(2))
@@ -224,6 +222,11 @@ class AiIT {
         // Nhật ký: tên bài, không có câu trả lời hay đáp án.
         assertThat(jdbc.queryForList("SELECT summary FROM ai_requests WHERE status = 'DONE'", String.class)).containsOnly("Gợi ý: Bài tập");
         assertThat(jdbc.queryForObject("SELECT string_agg(summary || coalesce(result::text, ''), ' ') FROM ai_requests", String.class)).doesNotContain("went").doesNotContain("go-secret");
+    }
+
+    @Test
+    void multipleChoiceHintCanBeAskedBeforeAnyAttempt() throws Exception {
+        hint(anna, "a", mcq, UUID.randomUUID(), 1).andExpect(status().isOk()).andExpect(jsonPath("$.step").value(1));
     }
 
     @Test

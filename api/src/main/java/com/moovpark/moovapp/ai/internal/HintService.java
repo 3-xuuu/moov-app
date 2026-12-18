@@ -54,6 +54,9 @@ class HintService {
     private record Prepared(PublishedCourses.HintContext context, JsonNode answer, List<String> previous) {
     }
 
+    /** Loại bài cho xin gợi ý trước khi nộp (ai-service nhận {@code student_answer} rỗng). */
+    static final java.util.Set<String> EARLY_TYPES = java.util.Set.of("MCQ", "FILL_BLANK", "NUMERIC");
+
     /**
      * @throws ApiException 404 {@code COURSE_NOT_FOUND}, 403 {@code ENROLLMENT_EXPIRED}, 404 {@code ACTIVITY_NOT_FOUND}, 409 {@code HINT_NOT_AVAILABLE} (bài không bật gợi ý hoặc
      *                      thuộc đề thi), 409 {@code HINT_NEEDS_WRONG_ATTEMPT}, 409 {@code HINT_LIMIT} (hết bước), 409 {@code HINT_STEP_INVALID}; và các lỗi của
@@ -92,8 +95,13 @@ class HintService {
         if (!context.hintAvailable()) {
             throw new ApiException(HttpStatus.CONFLICT, "HINT_NOT_AVAILABLE", "Bài này không có gợi ý.");
         }
-        if (last == null || last.fraction() >= 1.0) {
+        // Trắc nghiệm, điền chỗ trống, nhập số: xin gợi ý ngay từ đầu, chưa cần nộp. Các loại khác (cần bài làm để chỉ chỗ sai) vẫn đợi bài làm sai.
+        boolean early = last == null && EARLY_TYPES.contains(context.type());
+        if (!early && (last == null || last.fraction() >= 1.0)) {
             throw new ApiException(HttpStatus.CONFLICT, "HINT_NEEDS_WRONG_ATTEMPT", "Em hãy thử làm bài trước. Gợi ý chỉ có khi em làm chưa đúng.");
+        }
+        if (last != null && last.fraction() >= 1.0) {
+            throw new ApiException(HttpStatus.CONFLICT, "HINT_NEEDS_WRONG_ATTEMPT", "Em đã làm đúng rồi, không cần gợi ý.");
         }
         int done = store.doneHints(studentId, centerId, activityId);
         if (done >= settings.getInt("ai.hint_max_steps")) {
@@ -117,14 +125,14 @@ class HintService {
                 StudentAttempts.LastAttempt last = attempts.last(studentId, centerId, activityId).orElse(null);
                 PublishedCourses.HintContext context = published.hintContext(centerId, courseId, activityId, last == null ? null : last.answer(), languages.of(centerId, studentId, courseId))
                         .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."));
-                if (last == null) {
+                if (last == null && !EARLY_TYPES.contains(context.type())) {
                     throw new ApiException(HttpStatus.CONFLICT, "HINT_NEEDS_WRONG_ATTEMPT", "Em hãy thử làm bài trước. Gợi ý chỉ có khi em làm chưa đúng.");
                 }
                 // Bài dự án (H1): gửi tóm tắt khối và tiêu chí còn thiếu THAY cho câu trả lời (file dự án, chữ em gõ không đi tới AI).
                 JsonNode answer = context.project()
                         ? published.projectHintSummary(centerId, courseId, activityId, last.answer(), languages.of(centerId, studentId, courseId)).orElseThrow(
                                 () -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."))
-                        : context.answer();
+                        : (last == null ? null : context.answer());
                 return new Prepared(context, answer, store.previousHints(studentId, centerId, activityId));
             }
 
