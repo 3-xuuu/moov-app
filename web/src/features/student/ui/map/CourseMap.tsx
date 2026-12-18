@@ -11,7 +11,6 @@ import { planetImage, WORLD_MAP_THEME, worldOfCourse, type WorldInfo } from '@/s
 import { StatChips } from '../hub/HubTopBar';
 import { ArrowLeftIcon, HomeIcon, PlayIcon, Slashes } from '../hub/icons';
 import { CARD, FOCUS } from '../hub/styles';
-import { CourseLanguageSwitch, CourseLanguageToggle } from '../CourseLanguage';
 import { CourseIntro } from '../intro/CourseIntro';
 import { CourseWelcome } from '../intro/CourseOverview';
 import { introOf, introSeenKey, readIntroSeen, worldFrames, writeIntroSeen } from '../intro/frames';
@@ -103,7 +102,9 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
   const ownIntro = introOf(course);
   // Chưa có mã em thì CHƯA quyết định hiện truyện (không dựng khoá 'guest' cố định); `introOpen` suy ra từ khoá hiện có, nên khi mã tới thì tự quyết.
   const studentId = me.data?.student?.id ?? null;
-  const seenKey = ownIntro && studentId ? introSeenKey(studentId, courseId, ownIntro) : null;
+  // Khoá chưa có truyện riêng thì lần đầu vào bản đồ em xem truyện chung của thế giới (cũng chỉ một lần).
+  const introFrames = ownIntro ?? worldFrames(tIntro, world.slug, locale);
+  const seenKey = studentId ? introSeenKey(studentId, courseId, introFrames) : null;
   const [replay, setReplay] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const introOpen = replay || (seenKey !== null && !dismissed && !readIntroSeen(seenKey));
@@ -111,7 +112,6 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
     setReplay(open);
     if (!open) setDismissed(true);
   };
-  const introFrames = ownIntro ?? worldFrames(tIntro, world.slug, locale);
   const closeIntro = () => {
     if (seenKey) writeIntroSeen(seenKey);
     setIntroOpen(false);
@@ -204,8 +204,6 @@ function MapTopBar({ courseId, course, world, moduleLabel }: { courseId: string;
   );
   const done = course.lessonsDone ?? 0;
   const total = course.lessonsTotal ?? 0;
-  // Khoá nhiều ngôn ngữ (V84): ô đổi "Học bằng" ngay trên bản đồ, chỉ hiện khi khoá có từ hai ngôn ngữ.
-  const multi = (course.languages?.length ?? 0) >= 2 && !!course.language;
   return (
     <header className="sticky top-0 z-20 px-3 lg:fixed lg:inset-x-0 pt-[max(env(safe-area-inset-top),0.75rem)] sm:px-7 lg:pt-4">
       <div className="mx-auto hidden max-w-[1440px] items-start justify-between gap-4 lg:flex">
@@ -227,11 +225,6 @@ function MapTopBar({ courseId, course, world, moduleLabel }: { courseId: string;
         </div>
         <div className="flex items-center gap-2 rounded-2xl bg-white/85 p-1.5">
           {overviewLink}
-          {multi ? (
-            <div className="w-[320px]">
-              <CourseLanguageSwitch courseId={course.courseId ?? ''} languages={course.languages ?? []} language={course.language ?? ''} compact />
-            </div>
-          ) : null}
           <StatChips />
         </div>
       </div>
@@ -247,7 +240,6 @@ function MapTopBar({ courseId, course, world, moduleLabel }: { courseId: string;
             {done >= total && total > 0 ? t('goalHeaderReached', { goal: t(`goal.${world.slug}`) }) : t('goalHeader', { count: total - done, goal: t(`goal.${world.slug}`) })}
           </p>
         </div>
-        {multi ? <CourseLanguageToggle courseId={course.courseId ?? ''} languages={course.languages ?? []} language={course.language ?? ''} /> : null}
         {overviewLink}
         <span className="num font-display text-[15px] font-bold text-site-ink">
           {done}/{total}

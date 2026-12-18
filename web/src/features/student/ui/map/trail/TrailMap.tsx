@@ -160,7 +160,7 @@ export function TrailMap({
           : {}),
       }}
     >
-      <div className="pointer-events-none sticky top-[4.75rem] z-10 flex h-0 justify-center px-3 lg:top-24">
+      <div className="pointer-events-none sticky top-[4.75rem] z-10 flex h-0 justify-center px-3 lg:top-32">
         <p className="pointer-events-auto max-w-full truncate rounded-2xl bg-[var(--map-main)] px-4 py-2 text-center font-display text-base font-bold text-white shadow-[0_4px_0_var(--map-edge)] sm:text-lg" aria-live="polite">
           <span className="block text-[11px] font-semibold text-white/85">{t('trailChapter', { n: bannerModule + 1 })}</span>
           {bannerTitle}
