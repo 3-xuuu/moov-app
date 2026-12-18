@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNow } from '@/shared/useNow';
+import { AvatarFace } from '../hub/AvatarFace';
+import { lookProps } from '../hub/avatars';
 import { NicknameForm } from '../hub/NicknameForm';
 import { useStudentQuests } from '../hub/quests';
 import { BTN_NAVY, BTN_ORANGE, FOCUS_LIGHT } from '../hub/styles';
@@ -218,6 +220,7 @@ function SeasonCard({ data, topic, onTopic, locked }: { data: LobbyData; topic: 
     <ArenaPanel>
       <div className="flex items-center gap-4">
         <img src="/site/badge-trophy.webp" alt="" width={78} height={78} className="size-16 shrink-0 sm:size-[78px]" />
+        {data.me ? <AvatarFace size={64} initial={Array.from(data.me.nickname ?? '?')[0]?.toLocaleUpperCase()} {...lookProps(data.me.look)} borderClass="border-site-orange" /> : null}
         <div className="min-w-0 flex-1">
           <p className="font-display text-sm font-semibold text-site-night-text">
             {data.season.name}

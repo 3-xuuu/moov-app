@@ -33,6 +33,15 @@ export function useNickname() {
   return { save, clear };
 }
 
+/** Chọn avatar miễn phí (`PUT /api/student/avatar`): làm mới tiến độ để mọi avatar đang hiện đổi theo. */
+export function useAvatar() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (avatar: string) => api.put<void>('/api/student/avatar', { avatar }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['student', 'progress'] }),
+  });
+}
+
 /** Huy hiệu của api (`Gamification.Badge`) theo thứ tự hiện, kèm hình. Thêm huy hiệu ở api thì thêm vào đây và i18n `student.badges`. */
 export const BADGES = [
   { id: 'FIRST_ACTIVITY', image: '/site/badge-book.webp' },

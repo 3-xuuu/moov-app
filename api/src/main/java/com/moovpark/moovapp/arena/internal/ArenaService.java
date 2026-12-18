@@ -43,7 +43,7 @@ class ArenaService {
     }
 
     /** @param rating điểm hạng; @param tier bậc; @param level cấp của em */
-    record ArenaMeView(String nickname, int level, int rating, ArenaTierView tier, int wins, int losses, int draws) {
+    record ArenaMeView(String nickname, int level, int rating, ArenaTierView tier, int wins, int losses, int draws, StudentCards.Look look) {
     }
 
     /** @param ranked false là trận giao hữu (thách đấu bằng mã): không đổi điểm hạng, không thưởng năng lượng */
@@ -61,7 +61,7 @@ class ArenaService {
                           int questionSeconds) {
     }
 
-    record ArenaBoardEntry(int rank, String nickname, int level, long gained, long wins, long played, boolean me) {
+    record ArenaBoardEntry(int rank, String nickname, int level, long gained, long wins, long played, boolean me, StudentCards.Look look) {
     }
 
     /** @param enabled false khi trung tâm tắt bảng xếp hạng (cùng cờ với bảng XP tuần) */
@@ -107,7 +107,7 @@ class ArenaService {
         if (card != null && card.nickname() != null && season != null) {
             ArenaStore.Standing standing = store.standing(studentId, centerId, season.id());
             Tiers tier = Tiers.of(standing.rating(), tierPoints);
-            me = new ArenaMeView(card.nickname(), card.level(), standing.rating(), new ArenaTierView(tier.key(), tier.division()), standing.wins(), standing.losses(), standing.draws());
+            me = new ArenaMeView(card.nickname(), card.level(), standing.rating(), new ArenaTierView(tier.key(), tier.division()), standing.wins(), standing.losses(), standing.draws(), card.look());
         }
         int needed = settings.getInt("arena.questions_per_match");
         List<ArenaTopicView> topics = store.topics().stream().filter(topic -> topic.playable(needed)).map(topic -> new ArenaTopicView(topic.key(), topic.name())).toList();
@@ -138,7 +138,7 @@ class ArenaService {
             // Đang trong một thách đấu bằng mã: xếp hàng ghép trận cùng lúc sẽ kéo em vào trận khác trước khi bạn kịp bấm sẵn sàng.
             throw new ApiException(HttpStatus.CONFLICT, "ARENA_IN_CHALLENGE", "Em đang trong một thách đấu. Rời thách đấu trước khi xếp hàng ghép trận.");
         }
-        ArenaEngine.QueueState state = engine.join(studentId, centerId, topic, mode, eligible.rating(), eligible.card().nickname(), eligible.card().level());
+        ArenaEngine.QueueState state = engine.join(studentId, centerId, topic, mode, eligible.rating(), eligible.card().nickname(), eligible.card().level(), eligible.card().look());
         return new ArenaQueueView(state.state(), state.matchId(), state.waitedSeconds());
     }
 
@@ -220,7 +220,7 @@ class ArenaService {
             if (card == null || card.nickname() == null || (card.hidden() && !me)) {
                 continue;
             }
-            entries.add(new ArenaBoardEntry(entries.size() + 1, card.nickname(), card.level(), row.gained(), row.wins(), row.played(), me));
+            entries.add(new ArenaBoardEntry(entries.size() + 1, card.nickname(), card.level(), row.gained(), row.wins(), row.played(), me, card.look()));
             if (entries.size() == size) {
                 break;
             }

@@ -90,7 +90,7 @@ class ShopIT {
     void theCatalogListsTheSeededItemsInOrderWithBalanceAndLocks() throws Exception {
         mvc.perform(getS("/api/student/shop", anna, "a")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.energyBalance").value(1000))
-                .andExpect(jsonPath("$.items.length()").value(7))
+                .andExpect(jsonPath("$.items.length()").value(38))
                 .andExpect(jsonPath("$.items[0].key").value("outfit-knight")).andExpect(jsonPath("$.items[0].price").value(600))
                 .andExpect(jsonPath("$.items[0].category").value("OUTFIT")).andExpect(jsonPath("$.items[0].owned").value(false))
                 .andExpect(jsonPath("$.items[0].locked").value(false))
@@ -104,7 +104,7 @@ class ShopIT {
         jdbc.update("UPDATE shop_items SET enabled = false WHERE key IN ('outfit-dj', 'outfit-explorer')");
         try {
             mvc.perform(getS("/api/student/shop", anna, "a")).andExpect(status().isOk())
-                    .andExpect(jsonPath("$.items.length()").value(6))
+                    .andExpect(jsonPath("$.items.length()").value(37))
                     .andExpect(jsonPath("$.items[?(@.key == 'outfit-dj')].owned").value(true))
                     .andExpect(jsonPath("$.items[?(@.key == 'outfit-explorer')]").isEmpty());
             buy(anna, "a", "outfit-explorer").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("ITEM_NOT_FOUND"));

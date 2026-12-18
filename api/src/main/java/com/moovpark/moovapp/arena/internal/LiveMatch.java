@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.arena.internal;
 
+import com.moovpark.moovapp.learning.StudentCards;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.http.HttpStatus;
 
@@ -46,7 +47,10 @@ final class LiveMatch {
     }
 
     /** Một người chơi lúc ghép xong. {@code seat} là thứ tự trong trận (0 trở đi). */
-    record Seat(UUID studentId, String nickname, int level, int ratingBefore) {
+    record Seat(UUID studentId, String nickname, int level, int ratingBefore, StudentCards.Look look) {
+        Seat(UUID studentId, String nickname, int level, int ratingBefore) {
+            this(studentId, nickname, level, ratingBefore, StudentCards.Look.NONE);
+        }
     }
 
     /** Kết quả lưu của một em: điểm hạng sau trận (đã tính sàn 0) và năng lượng thật sự cộng. */
@@ -65,7 +69,7 @@ final class LiveMatch {
     record ArenaTierView(String key, int division) {
     }
 
-    record ArenaPlayerView(String nickname, int level, ArenaTierView tier, int score, int streak, boolean answered, boolean me) {
+    record ArenaPlayerView(String nickname, int level, ArenaTierView tier, int score, int streak, boolean answered, boolean me, StudentCards.Look look) {
     }
 
     /** @param fired em đúng và nhanh nhất câu này ("bắn"); UI vẽ thành lượt */
@@ -76,7 +80,7 @@ final class LiveMatch {
     }
 
     /** @param ratingDelta, energy null cho tới khi kết quả được lưu ({@code saved}) */
-    record ArenaResultRow(String nickname, int placement, String result, int score, int correctCount, Integer ratingDelta, ArenaTierView tier, Integer energy, boolean me) {
+    record ArenaResultRow(String nickname, int placement, String result, int score, int correctCount, Integer ratingDelta, ArenaTierView tier, Integer energy, boolean me, StudentCards.Look look) {
     }
 
     /**
@@ -323,7 +327,7 @@ final class LiveMatch {
         for (Player player : players) {
             boolean answered = (open || phase == Phase.REVEAL) && player.choice[questionIndex] != -1;
             int rating = phase == Phase.DONE && saved ? player.ratingAfter : player.seat.ratingBefore();
-            views.add(new ArenaPlayerView(player.seat.nickname(), player.seat.level(), tier(rating), player.score, player.streak, answered, player.seat.studentId().equals(viewer)));
+            views.add(new ArenaPlayerView(player.seat.nickname(), player.seat.level(), tier(rating), player.score, player.streak, answered, player.seat.studentId().equals(viewer), player.seat.look()));
         }
         ArenaReveal reveal = null;
         if (phase == Phase.REVEAL || phase == Phase.DONE) {
@@ -340,7 +344,7 @@ final class LiveMatch {
             List<ArenaResultRow> rows = new ArrayList<>();
             players.stream().sorted(Comparator.comparingInt((Player p) -> p.placement).thenComparingInt(p -> p.index)).forEach(player -> rows.add(new ArenaResultRow(player.seat.nickname(),
                     player.placement, player.result, player.score, player.correct, saved ? player.ratingDelta : null, tier(saved ? player.ratingAfter : player.seat.ratingBefore()),
-                    saved ? player.energy : null, player.seat.studentId().equals(viewer))));
+                    saved ? player.energy : null, player.seat.studentId().equals(viewer), player.seat.look())));
             result = new ArenaResult(saved, saveFailed, noContestLocked(), ranked, rows);
         }
         long endsIn = phase == Phase.DONE ? 0 : Math.max(0, (phaseEnd - now) / 1_000_000);

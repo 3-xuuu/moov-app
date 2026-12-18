@@ -11,6 +11,7 @@ import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { useStudentMe } from '../useStudentMe';
 import { BADGES, useNickname } from './gamification';
 import { PencilIcon } from './icons';
+import { AvatarPicker } from './AvatarPicker';
 import { NicknameForm } from './NicknameForm';
 import { studentCourses, useStudentHome, useStudentProgress, type StudentProgress } from './queries';
 import { CARD, FOCUS, H2 } from './styles';
@@ -63,6 +64,11 @@ function IdentityCard({ contact, progress }: { contact: string; progress: Studen
         {nickname ?? t('noNickname')}
       </h2>
       <p className="num text-sm text-site-muted">{contact}</p>
+      {progress ? (
+        <div className="mt-2 w-full rounded-2xl bg-site-paper-2 p-4 text-left">
+          <AvatarPicker current={progress.avatar} />
+        </div>
+      ) : null}
       {progress ? (
         editing || !nickname ? (
           <div className="mt-2 w-full rounded-2xl bg-site-paper-2 p-4 text-left">

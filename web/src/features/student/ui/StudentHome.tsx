@@ -7,6 +7,7 @@ import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { CodeCard } from './hub/CodeCard';
 import { QuestCard } from './hub/QuestCard';
 import { useStudentEnrollments, useStudentHome } from './hub/queries';
+import { AvatarPrompt } from './hub/AvatarPrompt';
 import { ResumeHero } from './hub/ResumeHero';
 import { StreakCard } from './hub/StreakCard';
 import { WorldCards } from './hub/WorldCards';
@@ -53,6 +54,8 @@ function SignedInHome({ slug, centerName, logoUrl }: { slug: string; centerName:
       <h1 className="sr-only">{t('title', { center: centerName })}</h1>
       {/* Ảnh bìa, lời chào và linh vật của trung tâm (C4); trung tâm chưa đặt gì thì không có khối này. */}
       <BrandBanner />
+      {/* Em mới vào: chọn avatar miễn phí (không cần cấp độ); chọn rồi thẻ này tự ẩn. */}
+      <AvatarPrompt />
       {/* Gợi ý cài app: chỉ điện thoại, chưa cài, và em chưa bấm "Để sau" (InstallGuide tự quyết). */}
       <div className="mb-6 empty:hidden lg:hidden">
         <InstallGuide center={{ name: centerName, logoUrl }} dismissSlug={slug} />

@@ -86,7 +86,7 @@ class Gamification {
      */
     record Progress(int xp, int activitiesCompleted, int streak, int streakBest, boolean activeToday, int weekXp, String nickname,
                     boolean leaderboardEnabled, int level, int levelXp, int nextLevelXp, List<LocalDate> weekDays, String outfit, String frame, String theme,
-                    List<BadgeView> badges) {
+                    List<BadgeView> badges, String avatar) {
     }
 
     /** Cấp của một mức XP. */
@@ -94,7 +94,7 @@ class Gamification {
     }
 
     /** {@code outfit}, {@code frame}: trang phục và khung đang dùng của em đó (B13), null nếu không có. */
-    record LeaderboardEntry(int rank, String nickname, long xp, boolean me, String outfit, String frame) {
+    record LeaderboardEntry(int rank, String nickname, long xp, boolean me, String outfit, String frame, String avatar) {
     }
 
     /**
@@ -306,13 +306,13 @@ class Gamification {
     Progress progress(UUID studentId, UUID centerId) {
         CenterLookup.LearningSettings settings = settings(centerId);
         LocalDate today = LocalDate.now(settings.zone());
-        record Stats(int xp, int completed, int streak, int best, LocalDate last, String nickname) {
+        record Stats(int xp, int completed, int streak, int best, LocalDate last, String nickname, String avatar) {
         }
-        Stats stats = jdbc.sql("SELECT xp_total, activities_completed, streak_current, streak_best, last_active_date, nickname FROM student_stats WHERE student_id = :student AND center_id = :center")
+        Stats stats = jdbc.sql("SELECT xp_total, activities_completed, streak_current, streak_best, last_active_date, nickname, avatar FROM student_stats WHERE student_id = :student AND center_id = :center")
                 .param("student", studentId).param("center", centerId)
                 .query((rs, i) -> new Stats(rs.getInt("xp_total"), rs.getInt("activities_completed"), rs.getInt("streak_current"), rs.getInt("streak_best"),
-                        rs.getObject("last_active_date", LocalDate.class), rs.getString("nickname")))
-                .optional().orElse(new Stats(0, 0, 0, 0, null, null));
+                        rs.getObject("last_active_date", LocalDate.class), rs.getString("nickname"), rs.getString("avatar")))
+                .optional().orElse(new Stats(0, 0, 0, 0, null, null, null));
         // Chuỗi còn sống nếu hôm nay hoặc hôm qua có học; đứt thì hiện 0 (bản ghi giữ số cũ tới lần học sau).
         boolean alive = stats.last() != null && !stats.last().isBefore(today.minusDays(1));
         boolean activeToday = stats.last() != null && !stats.last().isBefore(today);
@@ -329,7 +329,7 @@ class Gamification {
                 .param("student", studentId).param("center", centerId).query((rs, i) -> equipped.put(rs.getString("category"), rs.getString("item_key"))).list();
         return new Progress(stats.xp(), stats.completed(), alive ? stats.streak() : 0, stats.best(), activeToday, weekXp, stats.nickname(),
                 settings.leaderboardEnabled(), level.level(), level.into(), level.span(), weekDays,
-                equipped.get("OUTFIT"), equipped.get("FRAME"), equipped.get("THEME"), badges);
+                equipped.get("OUTFIT"), equipped.get("FRAME"), equipped.get("THEME"), badges, stats.avatar());
     }
 
     /**
@@ -380,7 +380,7 @@ class Gamification {
         }
         // Hạng đánh theo XP giảm dần, cùng XP thì theo biệt danh: ổn định giữa các lần tải. Lấy top 20 và dòng của chính học sinh trong một câu.
         List<LeaderboardEntry> rows = jdbc.sql("""
-                        SELECT r.student_id, r.nickname, r.xp, r.rnk, o.item_key AS outfit, f.item_key AS frame FROM (
+                        SELECT r.student_id, r.nickname, r.xp, r.rnk, o.item_key AS outfit, f.item_key AS frame, st.avatar AS avatar FROM (
                             SELECT student_id, nickname, xp, rnk FROM (
                                 SELECT w.student_id, s.nickname, sum(w.xp) AS xp,
                                        row_number() OVER (ORDER BY sum(w.xp) DESC, lower(s.nickname)) AS rnk
@@ -392,12 +392,13 @@ class Gamification {
                                  GROUP BY w.student_id, s.nickname
                                 HAVING sum(w.xp) > 0) ranked
                              WHERE rnk <= :top OR student_id = :me) r
+                          LEFT JOIN student_stats st ON st.student_id = r.student_id AND st.center_id = :center
                           LEFT JOIN student_items o ON o.student_id = r.student_id AND o.center_id = :center AND o.category = 'OUTFIT' AND o.equipped
                           LEFT JOIN student_items f ON f.student_id = r.student_id AND f.center_id = :center AND f.category = 'FRAME' AND f.equipped
                          ORDER BY r.rnk""")
                 .param("center", centerId).param("week", week).param("course", courseId).param("top", TOP).param("me", studentId)
                 .query((rs, i) -> new LeaderboardEntry(rs.getInt("rnk"), rs.getString("nickname"), rs.getLong("xp"), rs.getObject("student_id", UUID.class).equals(studentId),
-                        rs.getString("outfit"), rs.getString("frame")))
+                        rs.getString("outfit"), rs.getString("frame"), rs.getString("avatar")))
                 .list();
         return new Leaderboard(true, week, rows.stream().filter(e -> e.rank() <= TOP).toList(), rows.stream().filter(LeaderboardEntry::me).findFirst().orElse(null));
     }
@@ -424,6 +425,23 @@ class Gamification {
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "NICKNAME_TAKEN", "Biệt danh này đã có người dùng. Chọn tên khác.");
         }
+    }
+
+    /** Avatar miễn phí em được chọn (khớp `web/public/site/avatars/<khoá>.webp`; thêm avatar thì thêm cả hai chỗ). */
+    static final java.util.Set<String> AVATARS = java.util.Set.of("kid-girl-pigtails", "kid-boy-glasses", "kid-girl-hijab", "kid-boy-cap", "kid-girl-bob", "kid-boy-freckles");
+
+    /** Chọn avatar miễn phí: không cần cấp độ, XP hay mua; chỉ cần em có khoá học ở trung tâm này. Đổi lúc nào cũng được. */
+    void setAvatar(UUID studentId, UUID centerId, String avatar) {
+        if (avatar == null || !AVATARS.contains(avatar)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "AVATAR_INVALID", "Avatar này không có trong danh sách.");
+        }
+        if (enrollments.list(studentId, centerId).isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "PROFILE_NOT_FOUND", "Em chưa có khoá học nào ở trung tâm này.");
+        }
+        jdbc.sql("""
+                        INSERT INTO student_stats (student_id, center_id, avatar) VALUES (:student, :center, :avatar)
+                        ON CONFLICT (student_id, center_id) DO UPDATE SET avatar = :avatar, updated_at = now()""")
+                .param("student", studentId).param("center", centerId).param("avatar", avatar).update();
     }
 
     /** Rút khỏi bảng xếp hạng (xoá biệt danh). XP và huy hiệu giữ nguyên. */

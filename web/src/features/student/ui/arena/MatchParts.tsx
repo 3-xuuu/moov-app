@@ -2,6 +2,7 @@
 
 import { useFormatter, useTranslations } from 'next-intl';
 import { AvatarFace } from '../hub/AvatarFace';
+import { lookProps } from '../hub/avatars';
 import { useTierName } from './ArenaShell';
 import type { ArenaPlayer } from './arena';
 import { useRemainingMs } from './useArenaMatch';
@@ -36,7 +37,7 @@ export function PlayerCard({ player, seat, maxScore, answeredHint, hit }: { play
         me ? 'bg-site-navy text-white' : 'bg-site-orange text-site-night'
       } ${hit ? 'ring-4 ring-site-gold' : ''}`}
     >
-      <AvatarFace size={52} initial={initialOf(player.nickname)} borderClass={me ? 'border-white' : 'border-site-night'} />
+      <AvatarFace size={52} initial={initialOf(player.nickname)} {...lookProps(player.look)} borderClass={me ? 'border-white' : 'border-site-night'} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-display text-base font-bold sm:text-lg">
           {player.nickname}

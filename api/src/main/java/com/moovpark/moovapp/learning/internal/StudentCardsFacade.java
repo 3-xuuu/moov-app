@@ -32,10 +32,16 @@ class StudentCardsFacade implements StudentCards {
         }
         int base = settings.getInt("gamification.level_base_xp");
         int step = settings.getInt("gamification.level_step_xp");
-        jdbc.sql("SELECT student_id, nickname, xp_total, leaderboard_hidden FROM student_stats WHERE center_id = :center AND student_id IN (:students)")
+        jdbc.sql("""
+                        SELECT s.student_id, s.nickname, s.xp_total, s.leaderboard_hidden, s.avatar, o.item_key AS outfit, f.item_key AS frame
+                          FROM student_stats s
+                          LEFT JOIN student_items o ON o.student_id = s.student_id AND o.center_id = s.center_id AND o.category = 'OUTFIT' AND o.equipped
+                          LEFT JOIN student_items f ON f.student_id = s.student_id AND f.center_id = s.center_id AND f.category = 'FRAME' AND f.equipped
+                         WHERE s.center_id = :center AND s.student_id IN (:students)""")
                 .param("center", centerId).param("students", studentIds)
                 .query((rs, i) -> Map.entry(rs.getObject("student_id", UUID.class),
-                        new Card(rs.getString("nickname"), Gamification.levelOf(rs.getLong("xp_total"), base, step).level(), rs.getBoolean("leaderboard_hidden"))))
+                        new Card(rs.getString("nickname"), Gamification.levelOf(rs.getLong("xp_total"), base, step).level(), rs.getBoolean("leaderboard_hidden"),
+                                new Look(rs.getString("avatar"), rs.getString("outfit"), rs.getString("frame")))))
                 .list().forEach(entry -> cards.put(entry.getKey(), entry.getValue()));
         return cards;
     }

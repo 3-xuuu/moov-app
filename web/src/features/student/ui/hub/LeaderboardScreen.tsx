@@ -218,5 +218,5 @@ function Row({ entry }: { entry: LeaderboardEntry }) {
 /** Avatar trên bảng xếp hạng: trang phục và khung của chính em đó (api trả `outfit`, `frame`), chưa có thì chữ đầu của biệt danh. Dòng của em viền cam. */
 function NickAvatar({ entry, me, size }: { entry: LeaderboardEntry; me: boolean; size: number }) {
   const initial = Array.from((entry.nickname ?? '').trim())[0]?.toLocaleUpperCase() ?? '?';
-  return <AvatarFace size={size} initial={initial} outfit={entry.outfit} frame={entry.frame} borderClass={me ? 'border-site-orange' : 'border-site-cyan'} />;
+  return <AvatarFace size={size} initial={initial} outfit={entry.outfit} frame={entry.frame} avatar={entry.avatar} borderClass={me ? 'border-site-orange' : 'border-site-cyan'} />;
 }

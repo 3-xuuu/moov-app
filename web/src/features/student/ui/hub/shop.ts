@@ -20,7 +20,16 @@ export type ShopCategory = (typeof SHOP_CATEGORIES)[number];
  * Ảnh của mỗi vật phẩm (`public/site/shop/<key>.webp`, chuyển từ `docs/design/assets`). Api chỉ trả `key`; tên và mô tả ở i18n.
  * Món lạ (Moov thêm vật phẩm mới mà web chưa có ảnh) vẫn hiện được, chỉ không có ảnh.
  */
-const IMAGES = new Set(['outfit-knight', 'outfit-explorer', 'outfit-dj', 'frame-neon', 'frame-fire-dragon', 'theme-ocean', 'theme-space']);
+const IMAGES = new Set([
+  'outfit-knight', 'outfit-explorer', 'outfit-dj', 'outfit-chef', 'outfit-cowboy', 'outfit-astronaut', 'outfit-pirate', 'outfit-firefighter', 'outfit-scientist', 'outfit-painter', 'outfit-ninja', 'outfit-wizard', 'outfit-hero', 'outfit-doctor', 'outfit-police', 'outfit-soccer', 'outfit-racer', 'outfit-santa', 'outfit-king',
+  'frame-neon', 'frame-fire-dragon', 'frame-flower', 'frame-ice', 'frame-rainbow', 'frame-ocean', 'frame-circuit', 'frame-galaxy', 'frame-gold',
+  'theme-ocean', 'theme-space', 'theme-desert', 'theme-jungle', 'theme-candy', 'theme-fairy', 'theme-winter', 'theme-dino', 'theme-city', 'theme-sky',
+]);
+/** Ảnh nền của theme phòng học đang dùng (`progress.theme`), hoặc null. */
+export function themeImage(key: string | undefined): string | null {
+  return key?.startsWith('theme-') ? itemImage(key) : null;
+}
+
 export function itemImage(key: string | undefined): string | null {
   return key && IMAGES.has(key) ? `/site/shop/${key}.webp` : null;
 }

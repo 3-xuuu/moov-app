@@ -2,6 +2,7 @@ package com.moovpark.moovapp.arena.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.learning.StudentCards;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.realtime.SseHub;
 import jakarta.annotation.PostConstruct;
@@ -50,13 +51,13 @@ class ArenaEngine {
 
     /** Một em đang xếp hàng. {@code rating} đọc lúc vào hàng (mùa hiện tại). */
     /** @param enqueuedAt lúc vào hàng (mốc tính thời gian chờ); @param lastSeen lần cuối máy khách của em còn hỏi trạng thái hàng chờ (mục im lặng quá {@code arena.queue_idle_seconds} bị loại) */
-    record Waiting(UUID studentId, UUID centerId, ArenaStore.Topic topic, LiveMatch.Mode mode, int rating, String nickname, int level, long enqueuedAt, long lastSeen) {
-        Waiting(UUID studentId, UUID centerId, ArenaStore.Topic topic, LiveMatch.Mode mode, int rating, String nickname, int level, long enqueuedAt) {
-            this(studentId, centerId, topic, mode, rating, nickname, level, enqueuedAt, enqueuedAt);
+    record Waiting(UUID studentId, UUID centerId, ArenaStore.Topic topic, LiveMatch.Mode mode, int rating, String nickname, int level, StudentCards.Look look, long enqueuedAt, long lastSeen) {
+        Waiting(UUID studentId, UUID centerId, ArenaStore.Topic topic, LiveMatch.Mode mode, int rating, String nickname, int level, StudentCards.Look look, long enqueuedAt) {
+            this(studentId, centerId, topic, mode, rating, nickname, level, look, enqueuedAt, enqueuedAt);
         }
 
         Waiting seen(long now) {
-            return new Waiting(studentId, centerId, topic, mode, rating, nickname, level, enqueuedAt, now);
+            return new Waiting(studentId, centerId, topic, mode, rating, nickname, level, look, enqueuedAt, now);
         }
     }
 
@@ -180,7 +181,7 @@ class ArenaEngine {
      * @throws ApiException 409 {@code ARENA_IN_MATCH} khi em đang trong một trận ở trung tâm khác; 503 {@code ARENA_BUSY} khi instance đã đủ {@code arena.max_live_players}
      *                      người chơi và xếp hàng
      */
-    QueueState join(UUID studentId, UUID centerId, ArenaStore.Topic topic, LiveMatch.Mode mode, int rating, String nickname, int level) {
+    QueueState join(UUID studentId, UUID centerId, ArenaStore.Topic topic, LiveMatch.Mode mode, int rating, String nickname, int level, StudentCards.Look look) {
         Tuning t = tuning();
         long now = clock.getAsLong();
         synchronized (queueLock) {
@@ -200,7 +201,7 @@ class ArenaEngine {
             }
             // Yêu cầu mới thay yêu cầu cũ: gỡ trước khi đặt, nếu không LinkedHashMap giữ chỗ cũ của em ở đầu hàng dù mốc chờ đã tính lại.
             waiting.remove(studentId);
-            waiting.put(studentId, new Waiting(studentId, centerId, topic, mode, rating, nickname, level, now));
+            waiting.put(studentId, new Waiting(studentId, centerId, topic, mode, rating, nickname, level, look, now));
             return new QueueState("WAITING", null, 0);
         }
     }
@@ -426,7 +427,7 @@ class ArenaEngine {
             List<LiveMatch.Seat> seats = new ArrayList<>();
             for (int i = 0; i < group.size(); i++) {
                 Waiting member = group.get(i);
-                seats.add(new LiveMatch.Seat(member.studentId(), member.nickname(), member.level(), ratings.get(i)));
+                seats.add(new LiveMatch.Seat(member.studentId(), member.nickname(), member.level(), ratings.get(i), member.look()));
             }
             matches.put(pending.matchId(), new Live(pending.matchId(), first.centerId(), season.id(), new LiveMatch(pending.matchId(), mode, pending.ranked(), questions, seats, t.rules(), clock.getAsLong()), t));
         } catch (RuntimeException e) {

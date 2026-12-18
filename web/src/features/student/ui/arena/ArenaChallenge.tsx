@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useNow } from '@/shared/useNow';
+import { AvatarFace } from '../hub/AvatarFace';
+import { lookProps } from '../hub/avatars';
 import { BTN_NAVY, BTN_ORANGE, FOCUS_LIGHT, KID_INPUT } from '../hub/styles';
 import { StudentError } from '../StudentError';
 import { useStudentMe } from '../useStudentMe';
@@ -244,9 +246,7 @@ function ActiveChallenge({ challenge }: { challenge: Challenge }) {
         ) : (
           <>
             <div className="flex items-center gap-3 rounded-2xl bg-white/10 p-3">
-              <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-site-green font-display text-lg font-bold text-white">
-                {Array.from(other.nickname ?? '?')[0]?.toUpperCase()}
-              </span>
+              <AvatarFace size={48} initial={Array.from(other.nickname ?? '?')[0]?.toUpperCase()} {...lookProps(other.look)} borderClass="border-site-green" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-display text-lg font-bold">{creator ? t('opponentJoined', { name: other.nickname ?? '' }) : t('joinedMine', { name: other.nickname ?? '' })}</p>
                 <p className="text-sm text-site-night-text">

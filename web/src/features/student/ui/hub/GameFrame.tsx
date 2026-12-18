@@ -8,12 +8,8 @@ import { StatChips } from './HubTopBar';
 import { type GameTitle } from './gameRoutes';
 import { FOCUS } from './styles';
 import { useStudentProgress } from './queries';
+import { themeImage } from './shop';
 
-/** Nền theo theme đã mua ở Cửa hàng (`progress.theme`): ảnh theme phủ nền, phủ lớp navy để chữ trắng vẫn đọc được. Chưa mua theme thì chỉ nền navy. */
-const THEME_BACKGROUNDS: Record<string, string> = {
-  'theme-ocean': '/site/shop/theme-ocean.webp',
-  'theme-space': '/site/shop/theme-space.webp',
-};
 
 /**
  * Khung màn game (C6, Figma V2-01, V2-02): nền navy (đổi theo theme đã mua), ribbon tiêu đề màu xanh lá, và nội dung nằm trong một khung trắng nổi. Máy tính: ribbon nằm giữa phía trên khung (HUD ở thanh trên). Điện thoại:
@@ -22,7 +18,7 @@ const THEME_BACKGROUNDS: Record<string, string> = {
 export function GameFrame({ title, children }: { title: GameTitle; children: ReactNode }) {
   const t = useTranslations('student.game');
   const progress = useStudentProgress();
-  const theme = progress.data?.theme ? THEME_BACKGROUNDS[progress.data.theme] : undefined;
+  const theme = themeImage(progress.data?.theme) ?? undefined;
   return (
     <div
       className="relative isolate min-h-dvh bg-site-navy bg-cover bg-center px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-7 lg:min-h-[calc(100dvh-76px)] lg:pt-8 lg:pb-12"

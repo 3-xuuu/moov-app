@@ -12,7 +12,7 @@ export function StudentAvatar({ size, showLevel = false }: { size: number; showL
   const t = useTranslations('student.hub');
   const progress = useStudentProgress();
   const initial = progress.data?.nickname ? Array.from(progress.data.nickname.trim())[0]?.toLocaleUpperCase() : undefined;
-  const face = <AvatarFace size={size} initial={initial} outfit={progress.data?.outfit} frame={progress.data?.frame} />;
+  const face = <AvatarFace size={size} initial={initial} outfit={progress.data?.outfit} frame={progress.data?.frame} avatar={progress.data?.avatar} />;
   if (!showLevel || !progress.data) return face;
   // Vòng tiến độ tới cấp kế (`levelXp` trên `nextLevelXp`, hai số của /progress) quanh avatar và nhãn "Lv N" ở đáy (Figma V1-01, V2-01).
   const span = progress.data.nextLevelXp ?? 0;

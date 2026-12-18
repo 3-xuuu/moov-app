@@ -436,6 +436,11 @@
     }
   },
   "student": {
+    "avatar": {
+      "label": "Chọn avatar của em",
+      "intro": "Chọn một hình em thích nhé. Miễn phí, đổi lúc nào cũng được. Trang phục Robot ở Cửa hàng thì em cần mua.",
+      "option": "Avatar {n}"
+    },
     "guide": {
       "title": "Bí kíp",
       "start": "Bắt đầu làm",
@@ -2128,6 +2133,130 @@
         "theme-space": {
           "name": "Theme Vũ trụ",
           "text": "Phòng học giữa các vì sao"
+        },
+        "outfit-chef": {
+          "name": "Đầu bếp Robot",
+          "text": "Mũ đầu bếp cao, tạp dề trắng và muỗng gỗ"
+        },
+        "outfit-astronaut": {
+          "name": "Phi hành gia",
+          "text": "Mũ bảo hiểm trong suốt và bộ đồ du hành"
+        },
+        "outfit-pirate": {
+          "name": "Cướp biển",
+          "text": "Mũ ba góc đầu lâu, khăn đỏ và kiếm đồ chơi"
+        },
+        "outfit-scientist": {
+          "name": "Nhà khoa học",
+          "text": "Áo choàng trắng, kính bảo hộ và bình thí nghiệm"
+        },
+        "outfit-ninja": {
+          "name": "Ninja",
+          "text": "Khăn trùm xanh đậm, khăn quàng đỏ và phi tiêu"
+        },
+        "outfit-wizard": {
+          "name": "Phù thủy nhí",
+          "text": "Mũ nhọn sao vàng, áo choàng tím và đũa phép"
+        },
+        "outfit-hero": {
+          "name": "Siêu anh hùng",
+          "text": "Áo choàng đỏ, mặt nạ và biểu tượng tia chớp"
+        },
+        "outfit-doctor": {
+          "name": "Bác sĩ Robot",
+          "text": "Áo choàng trắng, ống nghe và gương soi"
+        },
+        "outfit-police": {
+          "name": "Cảnh sát",
+          "text": "Mũ cảnh sát, đồng phục xanh và còi"
+        },
+        "outfit-soccer": {
+          "name": "Cầu thủ bóng đá",
+          "text": "Áo đấu số 10, giày đá bóng và quả bóng"
+        },
+        "outfit-racer": {
+          "name": "Tay đua",
+          "text": "Mũ bảo hiểm đỏ, đồ đua và cờ caro"
+        },
+        "outfit-santa": {
+          "name": "Ông già Noel",
+          "text": "Mũ đỏ, áo choàng lông trắng và hộp quà"
+        },
+        "outfit-king": {
+          "name": "Nhà vua",
+          "text": "Vương miện vàng, áo choàng đỏ và quyền trượng"
+        },
+        "theme-jungle": {
+          "name": "Theme Rừng nhiệt đới",
+          "text": "Phòng học trên cây giữa rừng, đom đóm lấp lánh"
+        },
+        "theme-candy": {
+          "name": "Theme Xứ kẹo ngọt",
+          "text": "Phòng học giữa kẹo mút và cầu vồng"
+        },
+        "theme-winter": {
+          "name": "Theme Mùa đông",
+          "text": "Phòng học trong làng tuyết dưới cực quang"
+        },
+        "theme-city": {
+          "name": "Theme Thành phố Robot",
+          "text": "Phòng học trong thành phố tương lai đầy đèn neon"
+        },
+        "outfit-cowboy": {
+          "name": "Cao bồi",
+          "text": "Mũ cao bồi, khăn quàng đỏ và huy hiệu cảnh sát trưởng"
+        },
+        "outfit-firefighter": {
+          "name": "Lính cứu hỏa",
+          "text": "Mũ bảo hộ đỏ, áo phản quang và vòi nước"
+        },
+        "outfit-painter": {
+          "name": "Hoạ sĩ nhí",
+          "text": "Mũ nồi đỏ, bảng màu và cọ vẽ"
+        },
+        "frame-flower": {
+          "name": "Khung Hoa xuân",
+          "text": "Vòng hoa hồng và hoa trắng quanh hình đại diện"
+        },
+        "frame-ice": {
+          "name": "Khung Băng",
+          "text": "Viền tinh thể băng và bông tuyết"
+        },
+        "frame-rainbow": {
+          "name": "Khung Cầu vồng",
+          "text": "Viền kẹo xoắn bảy sắc cầu vồng"
+        },
+        "frame-ocean": {
+          "name": "Khung Đại dương",
+          "text": "Sóng biển, bong bóng và sao biển"
+        },
+        "frame-circuit": {
+          "name": "Khung Mạch điện",
+          "text": "Viền kim loại với đường mạch xanh phát sáng"
+        },
+        "frame-galaxy": {
+          "name": "Khung Thiên hà",
+          "text": "Viền tím đầy sao, trăng và hành tinh"
+        },
+        "frame-gold": {
+          "name": "Khung Vương miện",
+          "text": "Viền vàng với vương miện và đá quý"
+        },
+        "theme-desert": {
+          "name": "Theme Sa mạc",
+          "text": "Phòng học bên kim tự tháp và ốc đảo"
+        },
+        "theme-fairy": {
+          "name": "Theme Lâu đài cổ tích",
+          "text": "Phòng học dưới tòa lâu đài trên đồi xanh"
+        },
+        "theme-dino": {
+          "name": "Theme Thung lũng khủng long",
+          "text": "Phòng học giữa rừng dương xỉ và núi lửa"
+        },
+        "theme-sky": {
+          "name": "Theme Đảo trên mây",
+          "text": "Phòng học trên những hòn đảo bay giữa mây"
         }
       },
       "unlocksAt": "Mở ở cấp {level}",

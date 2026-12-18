@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import { sfx } from '../fx/sfx';
 import { AvatarFace } from '../hub/AvatarFace';
+import { lookProps } from '../hub/avatars';
 import { useTierName } from './ArenaShell';
 import type { ArenaPlayer, ArenaSnapshot } from './arena';
 import { initialOf, orderPlayers } from './MatchParts';
@@ -76,7 +77,7 @@ function Fighter({ player, tone }: { player: ArenaPlayer | undefined; tone: 'me'
   if (!player) return null;
   return (
     <div className="flex min-w-0 flex-col items-center gap-2 text-center">
-      <AvatarFace size={96} initial={initialOf(player.nickname)} borderClass={tone === 'me' ? 'border-site-cyan' : 'border-site-orange'} />
+      <AvatarFace size={96} initial={initialOf(player.nickname)} {...lookProps(player.look)} borderClass={tone === 'me' ? 'border-site-cyan' : 'border-site-orange'} />
       <p className="max-w-full truncate font-display text-xl font-bold text-white sm:text-3xl">
         {player.nickname}
         {player.me ? <span className="sr-only"> ({t('you')})</span> : null}

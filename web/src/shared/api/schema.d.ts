@@ -6851,6 +6851,7 @@ export interface components {
             /** Format: int32 */
             level?: number;
             tier?: components["schemas"]["ArenaTierView"];
+            look?: components["schemas"]["Look"];
         };
         ArenaChallengeState: {
             challenge?: components["schemas"]["ArenaChallengeView"];
@@ -7882,6 +7883,7 @@ export interface components {
             frame?: string;
             theme?: string;
             badges?: components["schemas"]["BadgeView"][];
+            avatar?: string;
         };
         Practice: {
             type?: string;
@@ -8147,6 +8149,7 @@ export interface components {
             me?: boolean;
             outfit?: string;
             frame?: string;
+            avatar?: string;
         };
         Home: {
             courses?: components["schemas"]["HomeCourse"][];
@@ -8495,6 +8498,7 @@ export interface components {
             /** Format: int32 */
             rating?: number;
             tier?: components["schemas"]["ArenaTierView"];
+            look?: components["schemas"]["Look"];
             /** Format: int32 */
             wins?: number;
             /** Format: int32 */
@@ -8546,6 +8550,11 @@ export interface components {
             id?: number;
             text?: string;
         };
+        Look: {
+            avatar?: string;
+            outfit?: string;
+            frame?: string;
+        };
         ArenaPlayerView: {
             nickname?: string;
             /** Format: int32 */
@@ -8557,6 +8566,7 @@ export interface components {
             streak?: number;
             answered?: boolean;
             me?: boolean;
+            look?: components["schemas"]["Look"];
         };
         ArenaQuestionView: {
             /** Format: int32 */
@@ -8588,6 +8598,7 @@ export interface components {
             /** Format: int32 */
             energy?: number;
             me?: boolean;
+            look?: components["schemas"]["Look"];
         };
         ArenaReveal: {
             /** Format: int32 */
@@ -8630,6 +8641,7 @@ export interface components {
             /** Format: int64 */
             played?: number;
             me?: boolean;
+            look?: components["schemas"]["Look"];
         };
         ArenaBoardView: {
             enabled?: boolean;

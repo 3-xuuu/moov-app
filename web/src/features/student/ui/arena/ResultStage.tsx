@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { Confetti } from '../fx/Confetti';
 import { sfx } from '../fx/sfx';
 import { AvatarFace } from '../hub/AvatarFace';
+import { lookProps } from '../hub/avatars';
 import { BTN_ORANGE, CARD, FOCUS } from '../hub/styles';
 import { useTierName } from './ArenaShell';
 import {
@@ -87,7 +88,7 @@ export function ResultStage({ snapshot, previousTier }: { snapshot: ArenaSnapsho
                   </span>
                 ) : null}
                 <div className={`flex min-w-0 flex-col items-center gap-1 ${row.me ? '' : 'opacity-80'}`}>
-                  <AvatarFace size={56} initial={initialOf(row.nickname)} borderClass={row.me ? 'border-site-navy' : 'border-site-orange'} />
+                  <AvatarFace size={56} initial={initialOf(row.nickname)} {...lookProps(row.look)} borderClass={row.me ? 'border-site-navy' : 'border-site-orange'} />
                   <p className="max-w-[9rem] truncate font-display text-sm font-bold">{row.nickname}</p>
                   <p className="num font-display text-4xl font-bold sm:text-5xl">{format.number(row.score ?? 0)}</p>
                   <p className="text-sm text-site-text-2">{t('correctOf', { correct: row.correctCount ?? 0, total: snapshot.totalQuestions ?? 0 })}</p>
@@ -185,7 +186,7 @@ export function ResultStage({ snapshot, previousTier }: { snapshot: ArenaSnapsho
               {(board.data?.entries ?? []).slice(0, 8).map((entry) => (
                 <li key={`${entry.rank}-${entry.nickname}`} className={`flex items-center gap-3 rounded-xl px-3 py-2 ${entry.me ? 'bg-site-cyan-soft' : ''}`}>
                   <span className="num w-6 shrink-0 text-center font-display text-base font-bold">{entry.rank}</span>
-                  <AvatarFace size={32} initial={initialOf(entry.nickname)} borderClass="border-site-cyan" />
+                  <AvatarFace size={32} initial={initialOf(entry.nickname)} {...lookProps(entry.look)} borderClass="border-site-cyan" />
                   <span className="min-w-0 flex-1 truncate font-display text-[15px] font-semibold">
                     {entry.nickname}
                     {entry.me ? ` (${t('you')})` : ''}
@@ -213,7 +214,7 @@ function ResultRow({ row, total }: { row: ArenaResultRow; total: number }) {
   return (
     <li className={`flex items-center gap-3 rounded-xl px-3 py-2 ${row.me ? 'bg-site-cyan-soft' : 'bg-site-paper-2'}`}>
       <span className="num w-6 shrink-0 text-center font-display text-lg font-bold">{row.placement}</span>
-      <AvatarFace size={36} initial={initialOf(row.nickname)} borderClass={row.me ? 'border-site-navy' : 'border-site-orange'} />
+      <AvatarFace size={36} initial={initialOf(row.nickname)} {...lookProps(row.look)} borderClass={row.me ? 'border-site-navy' : 'border-site-orange'} />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-display text-[15px] font-bold">{row.nickname}</span>
         <span className="block text-sm text-site-text-2">{t('correctOf', { correct: row.correctCount ?? 0, total })}</span>

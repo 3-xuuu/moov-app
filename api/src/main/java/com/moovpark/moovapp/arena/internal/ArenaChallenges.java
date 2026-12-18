@@ -30,7 +30,7 @@ class ArenaChallenges {
     private static final Pattern CODE = Pattern.compile("[A-Z2-9]{6}");
     private static final int CODE_ATTEMPTS = 8;
 
-    record ArenaChallengePlayer(String nickname, int level, ArenaService.ArenaTierView tier) {
+    record ArenaChallengePlayer(String nickname, int level, ArenaService.ArenaTierView tier, StudentCards.Look look) {
     }
 
     /**
@@ -191,7 +191,7 @@ class ArenaChallenges {
         StudentCards.Card card = byId.get(studentId);
         int rating = season == null ? 0 : arenaStore.standing(studentId, centerId, season.id()).rating();
         Tiers tier = Tiers.of(rating, tierPoints);
-        return new ArenaChallengePlayer(card == null ? null : card.nickname(), card == null ? 1 : card.level(), new ArenaService.ArenaTierView(tier.key(), tier.division()));
+        return new ArenaChallengePlayer(card == null ? null : card.nickname(), card == null ? 1 : card.level(), new ArenaService.ArenaTierView(tier.key(), tier.division()), card == null ? StudentCards.Look.NONE : card.look());
     }
 
     /** Cả hai đã sẵn sàng và câu chiếm đã thắng: tạo trận giao hữu. Không tạo được thì huỷ thách đấu (không để nó kẹt STARTED không có trận). */
@@ -215,7 +215,7 @@ class ArenaChallenges {
             throw new ApiException(HttpStatus.CONFLICT, "NICKNAME_REQUIRED", "Em cần đặt biệt danh trước khi vào Đấu trường.");
         }
         int rating = arenaStore.standing(studentId, row.centerId(), season.id()).rating();
-        return new ArenaEngine.Waiting(studentId, row.centerId(), topic, LiveMatch.Mode.DUEL, rating, card.nickname(), card.level(), 0);
+        return new ArenaEngine.Waiting(studentId, row.centerId(), topic, LiveMatch.Mode.DUEL, rating, card.nickname(), card.level(), card.look(), 0);
     }
 
     /** Em đang xếp hàng ghép trận thì rời hàng chờ; đang trong trận thì không tạo hay vào thách đấu được. Rồi bỏ mọi thách đấu mở của em. */

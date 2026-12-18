@@ -63,6 +63,17 @@ class GamificationController {
         gamification.setNickname(studentId, centerId(), request.nickname());
     }
 
+    record AvatarRequest(@NotNull String avatar) {
+    }
+
+    /** Chọn avatar miễn phí (không cần cấp độ hay mua). */
+    @PutMapping("/avatar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void setAvatar(@Valid @RequestBody AvatarRequest request) {
+        UUID studentId = student.requireId();
+        gamification.setAvatar(studentId, centerId(), request.avatar());
+    }
+
     @DeleteMapping("/nickname")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void clearNickname() {

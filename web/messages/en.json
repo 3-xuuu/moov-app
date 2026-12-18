@@ -436,6 +436,11 @@
     }
   },
   "student": {
+    "avatar": {
+      "label": "Pick your avatar",
+      "intro": "Pick the picture you like. It is free and you can change it any time. Robot outfits in the Shop need to be bought.",
+      "option": "Avatar {n}"
+    },
     "guide": {
       "title": "Cheat sheet",
       "start": "Start building",
@@ -2128,6 +2133,130 @@
         "theme-space": {
           "name": "Space theme",
           "text": "A classroom among the stars"
+        },
+        "outfit-chef": {
+          "name": "Robot Chef",
+          "text": "Tall chef hat, white apron and a wooden spoon"
+        },
+        "outfit-astronaut": {
+          "name": "Astronaut",
+          "text": "Clear helmet and a space suit"
+        },
+        "outfit-pirate": {
+          "name": "Pirate",
+          "text": "Skull tricorn hat, red bandana and a toy sword"
+        },
+        "outfit-scientist": {
+          "name": "Scientist",
+          "text": "White lab coat, goggles and a potion flask"
+        },
+        "outfit-ninja": {
+          "name": "Ninja",
+          "text": "Dark blue hood, red scarf and a shuriken"
+        },
+        "outfit-wizard": {
+          "name": "Little Wizard",
+          "text": "Pointed hat with gold stars, purple cape and a magic wand"
+        },
+        "outfit-hero": {
+          "name": "Superhero",
+          "text": "Red cape, mask and a lightning emblem"
+        },
+        "outfit-doctor": {
+          "name": "Robot Doctor",
+          "text": "White coat, stethoscope and head mirror"
+        },
+        "outfit-police": {
+          "name": "Police Officer",
+          "text": "Police cap, navy uniform and a whistle"
+        },
+        "outfit-soccer": {
+          "name": "Soccer Player",
+          "text": "Number 10 jersey, cleats and a ball"
+        },
+        "outfit-racer": {
+          "name": "Race Driver",
+          "text": "Red helmet, racing suit and a checkered flag"
+        },
+        "outfit-santa": {
+          "name": "Santa Claus",
+          "text": "Red hat, fur-trimmed coat and a gift box"
+        },
+        "outfit-king": {
+          "name": "The King",
+          "text": "Golden crown, red cape and a scepter"
+        },
+        "theme-jungle": {
+          "name": "Jungle Theme",
+          "text": "A treehouse classroom in the jungle with glowing fireflies"
+        },
+        "theme-candy": {
+          "name": "Candy Land Theme",
+          "text": "A classroom among lollipops and rainbows"
+        },
+        "theme-winter": {
+          "name": "Winter Theme",
+          "text": "A classroom in a snowy village under the aurora"
+        },
+        "theme-city": {
+          "name": "Robot City Theme",
+          "text": "A classroom in a neon future city"
+        },
+        "outfit-cowboy": {
+          "name": "Cowboy",
+          "text": "Cowboy hat, red neckerchief and a sheriff star"
+        },
+        "outfit-firefighter": {
+          "name": "Firefighter",
+          "text": "Red helmet, reflective jacket and a hose"
+        },
+        "outfit-painter": {
+          "name": "Little Painter",
+          "text": "Red beret, color palette and a paintbrush"
+        },
+        "frame-flower": {
+          "name": "Spring Flower Frame",
+          "text": "A wreath of pink and white blossoms"
+        },
+        "frame-ice": {
+          "name": "Ice Frame",
+          "text": "Ice crystals and snowflakes"
+        },
+        "frame-rainbow": {
+          "name": "Rainbow Frame",
+          "text": "A twisted rainbow candy ring"
+        },
+        "frame-ocean": {
+          "name": "Ocean Frame",
+          "text": "Waves, bubbles and a starfish"
+        },
+        "frame-circuit": {
+          "name": "Circuit Frame",
+          "text": "Metal ring with glowing cyan circuits"
+        },
+        "frame-galaxy": {
+          "name": "Galaxy Frame",
+          "text": "A purple ring full of stars, moons and planets"
+        },
+        "frame-gold": {
+          "name": "Crown Frame",
+          "text": "A gold ring with a crown and gems"
+        },
+        "theme-desert": {
+          "name": "Desert Theme",
+          "text": "A classroom by the pyramids and the oasis"
+        },
+        "theme-fairy": {
+          "name": "Fairy Castle Theme",
+          "text": "A classroom beneath a castle on a green hill"
+        },
+        "theme-dino": {
+          "name": "Dino Valley Theme",
+          "text": "A classroom among ferns and a volcano"
+        },
+        "theme-sky": {
+          "name": "Sky Islands Theme",
+          "text": "A classroom on floating islands among the clouds"
         }
       },
       "unlocksAt": "Unlocks at level {level}",

@@ -204,6 +204,17 @@ class GamificationIT {
     // ── Biệt danh ─────────────────────────────────────────────────────────────
 
     @Test
+    void anAvatarIsFreeToPickAtLevelOneAndOnlyFromTheList() throws Exception {
+        progress(anna).andExpect(jsonPath("$.avatar").doesNotExist()).andExpect(jsonPath("$.level").value(1));
+        avatar(anna, "kid-girl-hijab").andExpect(status().isNoContent());
+        progress(anna).andExpect(jsonPath("$.avatar").value("kid-girl-hijab"));
+        avatar(anna, "kid-boy-cap").andExpect(status().isNoContent());
+        progress(anna).andExpect(jsonPath("$.avatar").value("kid-boy-cap"));
+        avatar(anna, "not-an-avatar").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("AVATAR_INVALID"));
+        progress(bob).andExpect(jsonPath("$.avatar").doesNotExist());
+    }
+
+    @Test
     void nicknamesAreSafeUniquePerCenterAndNeedAnEnrollment() throws Exception {
         // Số điện thoại viết bằng chữ số rộng, số tròn ①, chữ số mũ ² cũng là số (Character.isDigit chỉ biết loại Nd).
         for (String bad : List.of("a", "x".repeat(21), "an@example.com", "Gọi 0912345678", "a<b>", "   ", "123", "Tên!", "Em/Anh",
@@ -355,6 +366,11 @@ class GamificationIT {
 
     private ResultActions leaderboard(StudentFixtures.Browser by, String suffix, UUID courseId) throws Exception {
         return mvc.perform(getS("/api/student/leaderboard" + (courseId == null ? "" : "?courseId=" + courseId), by, suffix));
+    }
+
+    private ResultActions avatar(StudentFixtures.Browser by, String avatar) throws Exception {
+        return mvc.perform(put("/api/student/avatar").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(by.cookies())
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("avatar", avatar))));
     }
 
     private ResultActions nickname(StudentFixtures.Browser by, String nickname) throws Exception {
