@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.code.internal;
 
 import com.moovpark.moovapp.center.CenterAccess;
+import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.staff.CenterRole;
@@ -33,7 +34,6 @@ import java.util.concurrent.Semaphore;
 class CodeExportController {
 
     /** Cũng là hạn mức xem danh sách mã bản rõ (CodeAdminController): mã là bí mật, xem hay tải đều tính một lượt. */
-    static final int EXPORTS_PER_CENTER_PER_HOUR = 30;
     // Dựng PDF tốn CPU và RAM trên VM 1 vCPU (AGENTS.md, mục Hiệu năng). Giới hạn trong từng instance api là đủ: nó
     // chỉ bảo vệ chính instance đó khỏi hết RAM, không phải một bộ đếm nghiệp vụ nên không cần nằm trong DB.
     private static final Semaphore PDF_SLOTS = new Semaphore(1);
@@ -49,8 +49,10 @@ class CodeExportController {
     private final CodeBatchService batches;
     private final CodeExportWriter writer;
     private final RateLimiter limiter;
+    private final PlatformSettings settings;
 
-    CodeExportController(CenterAccess access, CodeBatchService batches, CodeExportWriter writer, RateLimiter limiter) {
+    CodeExportController(CenterAccess access, CodeBatchService batches, CodeExportWriter writer, RateLimiter limiter, PlatformSettings settings) {
+        this.settings = settings;
         this.access = access;
         this.batches = batches;
         this.writer = writer;
@@ -60,7 +62,7 @@ class CodeExportController {
     @GetMapping("/export.xlsx")
     void excel(@PathVariable UUID batchId, HttpServletResponse response) throws IOException {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        limiter.check("code-export:" + context.centerId(), EXPORTS_PER_CENTER_PER_HOUR, Duration.ofHours(1));
+        limiter.check("code-export:" + context.centerId(), settings.getInt("code.exports_per_center_per_hour"), Duration.ofHours(1));
         byte[] file = build(EXCEL_SLOTS, "Hệ thống đang dựng nhiều file Excel, hãy thử lại sau ít phút.", () -> {
             CodeBatchService.ExportData data = batches.exportData(context.centerId(), batchId, "xlsx", context.staffId());
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -92,7 +94,7 @@ class CodeExportController {
         if (line != null && line.codePointCount(0, line.length()) > INSTRUCTION_MAX) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Dòng hướng dẫn tối đa " + INSTRUCTION_MAX + " ký tự.");
         }
-        limiter.check("code-export:" + context.centerId(), EXPORTS_PER_CENTER_PER_HOUR, Duration.ofHours(1));
+        limiter.check("code-export:" + context.centerId(), settings.getInt("code.exports_per_center_per_hour"), Duration.ofHours(1));
         CodeExportWriter.PrintOptions options = new CodeExportWriter.PrintOptions(world, cutLines, "en".equals(lang), line);
         byte[] file = build(PDF_SLOTS, "Hệ thống đang dựng một file PDF khác, hãy thử lại sau ít phút.", () -> {
             CodeBatchService.ExportData data = batches.exportData(context.centerId(), batchId, "pdf", context.staffId());

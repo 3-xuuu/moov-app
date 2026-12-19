@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.code.internal;
 
 import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.RateLimiter;
@@ -30,8 +31,6 @@ import java.util.UUID;
 class ActivationService {
 
     /** Sai tối đa 5 lần trong 15 phút, tính theo học sinh và theo IP (plan mục 4.7). */
-    private static final int MAX_FAILURES = 5;
-    private static final Duration FAILURE_WINDOW = Duration.ofMinutes(15);
     /** Lỗi đoán mã. Các lỗi khác (chưa đồng ý điều khoản, trung tâm đã đóng) không phải đoán mã nên không tính. */
     private static final Set<String> GUESS_ERRORS = Set.of("CODE_INVALID", "CODE_ALREADY_USED", "CODE_CANCELLED", "CODE_EXPIRED");
 
@@ -54,9 +53,11 @@ class ActivationService {
     private final CourseCatalog catalog;
     private final StudentProfiles profiles;
     private final AuditLog audit;
+    private final PlatformSettings settings;
 
     ActivationService(JdbcClient jdbc, TransactionTemplate tx, RateLimiter limiter, CenterLookup centers, CourseCatalog catalog,
-                      StudentProfiles profiles, AuditLog audit) {
+                      StudentProfiles profiles, AuditLog audit, PlatformSettings settings) {
+        this.settings = settings;
         this.jdbc = jdbc;
         this.tx = tx;
         this.limiter = limiter;
@@ -82,15 +83,17 @@ class ActivationService {
      */
     Activated activate(UUID studentId, String slug, String rawCode, boolean acceptTerms, boolean confirmRenew, String clientIp) {
         // Các bộ đếm chạy NGOÀI transaction: thất bại rollback transaction kích hoạt nhưng lượt sai vẫn được tính.
+        int maxFailures = settings.getInt("code.activation_max_failures");
+        Duration failureWindow = Duration.ofMinutes(settings.getInt("code.activation_failure_window_minutes"));
         String studentKey = "code-activate-fail:student:" + studentId;
         String ipKey = RateLimiter.key("code-activate-fail:ip", clientIp);
         // Theo học sinh: GIỮ chỗ trước khi thử, một câu UPDATE nguyên tử. Hỏi "đã quá chưa" rồi mới đếm sau khi sai thì 200
         // request song song đều qua cửa trước khi lượt nào được tính. Thử đúng hoặc lỗi không phải đoán mã thì trả chỗ.
-        if (!limiter.tryAcquire(studentKey, MAX_FAILURES, FAILURE_WINDOW)) {
+        if (!limiter.tryAcquire(studentKey, maxFailures, failureWindow)) {
             throw locked();
         }
         // Theo IP: chỉ hỏi trước, đếm sau khi sai. Giữ chỗ ở đây sẽ khoá cả lớp học kích hoạt đúng cùng lúc qua một router.
-        if (limiter.isExceeded(ipKey, MAX_FAILURES, FAILURE_WINDOW)) {
+        if (limiter.isExceeded(ipKey, maxFailures, failureWindow)) {
             limiter.release(studentKey);
             throw locked();
         }
@@ -100,7 +103,7 @@ class ActivationService {
             return activated;
         } catch (ApiException e) {
             if (GUESS_ERRORS.contains(e.code())) {
-                limiter.tryAcquire(ipKey, MAX_FAILURES, FAILURE_WINDOW);
+                limiter.tryAcquire(ipKey, maxFailures, failureWindow);
             } else {
                 limiter.release(studentKey);
             }

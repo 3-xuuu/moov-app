@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.staff.internal;
 
 import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.security.CurrentStaff;
 import com.moovpark.moovapp.shared.web.ClientIp;
@@ -34,9 +35,11 @@ class AuthController {
     private final InvitationService invitations;
     private final RateLimiter limiter;
     private final ClientIp clientIp;
+    private final PlatformSettings settings;
 
     AuthController(AuthService auth, AuthCookies cookies, CurrentStaff currentStaff, PasswordService passwords,
-                   InvitationService invitations, RateLimiter limiter, ClientIp clientIp) {
+                   InvitationService invitations, RateLimiter limiter, ClientIp clientIp, PlatformSettings settings) {
+        this.settings = settings;
         this.auth = auth;
         this.cookies = cookies;
         this.currentStaff = currentStaff;
@@ -47,8 +50,12 @@ class AuthController {
     }
 
     // Hạn mức đặt ở đây (không phải trong service): tính cả lượt bị từ chối, và tách khỏi transaction nghiệp vụ.
-    private static final Duration LOGIN_WINDOW = Duration.ofMinutes(15);
     private static final Duration HOUR = Duration.ofHours(1);
+
+    /** Cửa sổ đếm của đăng nhập đọc từ setting mỗi lần: Moov admin nới hay siết được mà không cần deploy. */
+    private Duration loginWindow() {
+        return Duration.ofMinutes(settings.getInt("auth.login_window_minutes"));
+    }
 
     record LoginRequest(@NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 128) String password) {
     }
@@ -77,8 +84,8 @@ class AuthController {
     @PostMapping("/login")
     StaffProfile login(@Valid @RequestBody LoginRequest request, HttpServletRequest http, HttpServletResponse response) {
         // Giới hạn theo email chặn dò mật khẩu một tài khoản; theo IP chặn quét nhiều tài khoản.
-        limiter.check(RateLimiter.key("login:email", request.email().trim().toLowerCase(Locale.ROOT)), 10, LOGIN_WINDOW);
-        limiter.check(RateLimiter.key("login:ip", clientIp.of(http)), 60, LOGIN_WINDOW);
+        limiter.check(RateLimiter.key("login:email", request.email().trim().toLowerCase(Locale.ROOT)), settings.getInt("auth.login_per_email"), loginWindow());
+        limiter.check(RateLimiter.key("login:ip", clientIp.of(http)), settings.getInt("auth.login_per_ip"), loginWindow());
         AuthService.Session session = auth.login(request.email(), request.password());
         cookies.write(response, session.accessToken(), session.refreshToken());
         return StaffProfile.of(session.user());
@@ -110,8 +117,8 @@ class AuthController {
     @PostMapping("/forgot-password")
     @ResponseStatus(HttpStatus.ACCEPTED)
     void forgotPassword(@Valid @RequestBody ForgotPasswordRequest request, HttpServletRequest http) {
-        limiter.check(RateLimiter.key("forgot:ip", clientIp.of(http)), 20, HOUR);
-        if (limiter.tryAcquire(RateLimiter.key("forgot:email", request.email().trim().toLowerCase(Locale.ROOT)), 3, HOUR)) {
+        limiter.check(RateLimiter.key("forgot:ip", clientIp.of(http)), settings.getInt("auth.forgot_per_ip_per_hour"), HOUR);
+        if (limiter.tryAcquire(RateLimiter.key("forgot:email", request.email().trim().toLowerCase(Locale.ROOT)), settings.getInt("auth.forgot_per_email_per_hour"), HOUR)) {
             passwords.requestReset(request.email());
         }
     }
@@ -119,14 +126,14 @@ class AuthController {
     @PostMapping("/set-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void setPassword(@Valid @RequestBody SetPasswordRequest request, HttpServletRequest http) {
-        limiter.check(RateLimiter.key("setpw:ip", clientIp.of(http)), 30, HOUR);
+        limiter.check(RateLimiter.key("setpw:ip", clientIp.of(http)), settings.getInt("auth.set_password_per_ip_per_hour"), HOUR);
         passwords.setPassword(request.token(), request.password());
     }
 
     @PostMapping("/accept-invite")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void acceptInvite(@Valid @RequestBody AcceptInviteRequest request, HttpServletRequest http) {
-        limiter.check(RateLimiter.key("acceptinv:ip", clientIp.of(http)), 30, HOUR);
+        limiter.check(RateLimiter.key("acceptinv:ip", clientIp.of(http)), settings.getInt("auth.accept_invite_per_ip_per_hour"), HOUR);
         invitations.accept(request.token(), request.password());
     }
 

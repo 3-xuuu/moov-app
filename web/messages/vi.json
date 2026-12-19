@@ -3115,7 +3115,8 @@
       "menu": "Mở menu",
       "close": "Đóng menu",
       "arena": "Đấu trường",
-      "templates": "Mẫu khoá học"
+      "templates": "Mẫu khoá học",
+      "limits": "Giới hạn và hạn mức"
     },
     "worlds": {
       "title": "Thư viện thế giới",
@@ -3758,6 +3759,358 @@
           "hint": "Chương, bài học, mục tiêu và gợi ý loại bài tập. Bài học không cần có gợi ý.",
           "actionTitle": "Lưu mẫu",
           "titleLabel": "Tên mẫu"
+        }
+      }
+    },
+    "limits": {
+      "title": "Giới hạn và hạn mức",
+      "subtitle": "Các con số chặn lạm dụng và giới hạn nội dung. Mỗi nhóm một nút Lưu; chỉ ô nào bạn đổi mới được gửi. Máy chủ kiểm tra lại giá trị và từ chối giá trị ngoài khoảng cho phép. Hạn mức đếm theo cửa sổ thời gian áp dụng từ lần kiểm tra kế tiếp, không cần deploy.",
+      "search": "Tìm giới hạn",
+      "searchHint": "Gõ một phần tên, ví dụ \"đăng nhập\" hay \"login\".",
+      "empty": "Không có giới hạn nào khớp.",
+      "unit": "Đơn vị",
+      "invalid": "Có ô trống hoặc không phải số.",
+      "groups": {
+        "access": {
+          "title": "Đăng nhập, đăng ký và thiết bị",
+          "hint": "Hạn mức đăng nhập nhân sự, đăng ký trung tâm, mời giáo viên, tên miền riêng, thiết bị và gia đình. Hạn mức đếm theo email hay IP: nới khi nhiều người dùng chung một mạng, siết khi bị dò mật khẩu."
+        },
+        "codes": {
+          "title": "Mã kích hoạt",
+          "hint": "Tra mã, nhập sai mã, xuất và gửi mã cho phụ huynh."
+        },
+        "parent": {
+          "title": "Chế độ phụ huynh",
+          "hint": "PIN, phiên, giờ ngừng học, email phụ huynh và thư Parent Pulse."
+        },
+        "media": {
+          "title": "Ảnh, audio và nội dung",
+          "hint": "Dung lượng từng file, số lần tải lên và giới hạn nội dung của khoá. Hạn mức tổng của trung tâm ở mục \"Cài đặt\"."
+        },
+        "projects": {
+          "title": "Dự án của học sinh",
+          "hint": "Xưởng App, Sân khấu Khối, Sân khấu Bé và phòng trưng bày."
+        },
+        "ai": {
+          "title": "AI",
+          "hint": "Hạn mức gọi AI, nhật ký và giới hạn của Buddy, Studio AI và Sân khấu. Giá Kim cương và công tắc ở mục \"Cài đặt\"."
+        },
+        "arena": {
+          "title": "Đấu trường",
+          "hint": "Điểm, năng lượng, thời gian và hạn mức của trận. Đổi xong có hiệu lực sau vài giây."
+        },
+        "learning": {
+          "title": "Học tập và thưởng",
+          "hint": "Nộp bài, thi, chứng chỉ, rương, năng lượng, mời bạn, bảng xếp hạng và sổ từ."
+        },
+        "shop": {
+          "title": "Cửa hàng và thanh toán",
+          "hint": "Hạn mức đặt mua, học thử, webhook cổng thanh toán và đơn nạp."
+        },
+        "ops": {
+          "title": "Báo cáo, thông báo và danh bạ",
+          "hint": "Xuất báo cáo, giữ thông báo và tìm kiếm danh bạ."
+        }
+      },
+      "units": {
+        "perHour": "lần/giờ",
+        "perMinute": "lần/phút",
+        "perDay": "lần/ngày",
+        "per10Minutes": "lần/10 phút",
+        "perYear": "lần/năm",
+        "perMonth": "lần/tháng",
+        "perWeek": "lần/tuần",
+        "perQuarterHour": "lần/15 phút",
+        "seconds": "giây",
+        "minutes": "phút",
+        "hours": "giờ",
+        "days": "ngày",
+        "weeks": "tuần",
+        "percent": "%",
+        "hourOfDay": "giờ (0 đến 23)",
+        "mb": "MB",
+        "kb": "KB"
+      },
+      "items": {
+        "ai": {
+          "audio_max_bytes": "Dung lượng tối đa file giọng nói chấm phát âm",
+          "blocked_log_per_hour": "Số dòng nhật ký lượt AI bị chặn mỗi em mỗi giờ",
+          "buddy_image_max_bytes": "Dung lượng tối đa ảnh gửi cho Buddy",
+          "buddy_image_uses": "Số lần dùng ảnh trong một cuộc hỏi Buddy",
+          "buddy_question_max_chars": "Độ dài tối đa câu hỏi Buddy",
+          "buddy_upload_max_bytes": "Dung lượng tối đa dự án gửi cho Buddy (.sb3, .aia)",
+          "buddy_uploads_per_hour": "Số lần gửi dự án cho Buddy mỗi giờ",
+          "checkouts_per_hour": "Số lần bấm Trả tiền Kim cương mỗi giờ",
+          "ip_block_minutes": "Thời gian khoá IP gọi AI bất thường",
+          "ip_max_per_minute": "Số lượt AI tối đa mỗi IP mỗi phút",
+          "log_keep_days": "Số ngày giữ nhật ký AI",
+          "orders_per_hour": "Số đơn nạp Kim cương mỗi giờ",
+          "pending_timeout_minutes": "Sau bao lâu lượt AI treo bị huỷ và hoàn credit",
+          "public_requests_per_hour": "Số lần xem trang trả tiền Kim cương mỗi IP mỗi giờ",
+          "studio_course_jobs_per_day": "Số lần AI tạo cả khoá hay dịch khoá mỗi trung tâm mỗi ngày",
+          "studio_course_max_activities": "Số bài tập tối đa AI sinh trong một lượt tạo khoá",
+          "studio_job_keep_days": "Số ngày giữ lượt AI sinh bài của Studio",
+          "studio_source_max_chars": "Độ dài tối đa nguồn đưa cho AI sinh bài"
+        },
+        "arena": {
+          "answers_per_minute": "Số câu trả lời mỗi em mỗi phút",
+          "badge_wins": "Số trận thắng để nhận huy hiệu Nhà vô địch",
+          "band_points": "Điểm mỗi bậc hạng",
+          "board_size": "Số em hiện trên bảng xếp hạng tuần",
+          "challenge_creates_per_hour": "Số lần tạo thách đấu mỗi em mỗi giờ",
+          "challenge_joins_per_minute": "Số lần nhập mã thách đấu mỗi em mỗi phút",
+          "challenge_keep_days": "Số ngày giữ thách đấu",
+          "challenge_minutes": "Thời gian chờ của một thách đấu",
+          "combo_bonus": "Điểm thưởng combo",
+          "combo_streak": "Số câu đúng liên tiếp để có combo",
+          "countdown_seconds": "Đếm ngược trước trận",
+          "energy_daily_cap": "Trần năng lượng nhận từ Đấu trường mỗi ngày",
+          "energy_draw": "Năng lượng khi hoà",
+          "energy_loss": "Năng lượng khi thua",
+          "energy_win": "Năng lượng khi thắng",
+          "group_wait_seconds": "Thời gian chờ ghép trận nhóm",
+          "max_live_players": "Số người chơi trực tuyến tối đa",
+          "points_correct": "Điểm mỗi câu đúng",
+          "points_speed_max": "Điểm thưởng tốc độ tối đa",
+          "practice_creates_per_hour": "Số lần tạo đấu thực hành mỗi em mỗi giờ",
+          "practice_energy_draw": "Năng lượng đấu thực hành khi hoà",
+          "practice_energy_win": "Năng lượng đấu thực hành khi thắng",
+          "practice_minutes": "Thời gian làm bài đấu thực hành",
+          "practice_result_minutes": "Thời gian giữ kết quả đấu thực hành",
+          "practice_wait_minutes": "Thời gian chờ đối thủ đấu thực hành",
+          "question_seconds": "Thời gian mỗi câu hỏi",
+          "questions_per_match": "Số câu mỗi trận",
+          "queue_idle_seconds": "Sau bao lâu bỏ khỏi hàng chờ nếu không hoạt động",
+          "queue_per_minute": "Số lần vào hàng chờ mỗi em mỗi phút",
+          "recent_matches": "Số trận gần nhất được hiện",
+          "result_keep_seconds": "Thời gian giữ màn kết quả trận",
+          "reveal_seconds": "Thời gian hiện đáp án sau mỗi câu",
+          "tier_points": "Điểm mỗi hạng",
+          "widen_after_seconds": "Sau bao lâu mở rộng khoảng điểm ghép trận"
+        },
+        "branding": {
+          "uploads_per_hour": "Số lần tải logo hay ảnh bìa mỗi trung tâm mỗi giờ"
+        },
+        "capstone": {
+          "submits_per_hour": "Số lần nộp dự án tốt nghiệp mỗi em mỗi giờ",
+          "working_days": "Số ngày làm việc để duyệt dự án tốt nghiệp"
+        },
+        "certificate": {
+          "excellent_from": "Điểm từ mức Xuất sắc",
+          "good_from": "Điểm từ mức Giỏi",
+          "issues_per_hour": "Số lần phụ huynh nhận chứng chỉ mỗi giờ",
+          "verifies_per_minute": "Số lần xác thực chứng chỉ mỗi IP mỗi phút"
+        },
+        "chest": {
+          "module_energy": "Năng lượng rương cuối chặng",
+          "week_days": "Số ngày học đủ để mở rương tuần",
+          "week_energy": "Năng lượng rương tuần"
+        },
+        "code": {
+          "lookups_per_minute": "Số lần tra Pass Code mỗi IP mỗi phút",
+          "send_cooldown_seconds": "Chờ giữa hai lần gửi mã cho phụ huynh",
+          "send_max_per_request": "Số mã gửi tối đa trong một lần bấm",
+          "sends_per_hour": "Số email mã gửi mỗi trung tâm mỗi giờ",
+          "sends_per_recipient_per_day": "Số email mã tới một người nhận mỗi ngày",
+          "activation_max_failures": "Số lần nhập sai mã kích hoạt trong cửa sổ",
+          "activation_failure_window_minutes": "Cửa sổ đếm lần nhập sai mã kích hoạt",
+          "exports_per_center_per_hour": "Số lần xuất hay xem mã mỗi trung tâm mỗi giờ"
+        },
+        "content": {
+          "default_activity_points": "Điểm mặc định của một bài tập",
+          "max_activities_per_course": "Số bài tập tối đa mỗi khoá",
+          "max_activities_per_lesson": "Số bài tập tối đa mỗi bài học",
+          "max_activity_bytes": "Dung lượng tối đa một bài tập",
+          "max_lessons_per_module": "Số bài học tối đa mỗi chương",
+          "max_modules_per_course": "Số chương tối đa mỗi khoá"
+        },
+        "device": {
+          "center_reset_hours": "Chờ giữa hai lần trung tâm reset thiết bị của một em"
+        },
+        "directory": {
+          "max_subjects": "Số môn tối đa một trung tâm chọn ở danh bạ",
+          "searches_per_minute": "Số lần tìm danh bạ mỗi IP mỗi phút"
+        },
+        "domain": {
+          "changes_per_day": "Số lần đổi hay gỡ tên miền riêng mỗi ngày",
+          "checks_per_hour": "Số lần bấm Kiểm tra tên miền mỗi giờ"
+        },
+        "exam": {
+          "cert_max_attempts": "Đề chứng chỉ: số lần thi tối đa mặc định",
+          "cert_min_lessons_done": "Đề chứng chỉ: số bài học phải xong mặc định",
+          "cert_pass_score": "Đề chứng chỉ: điểm đạt mặc định",
+          "cert_wait_hours": "Đề chứng chỉ: giờ chờ giữa hai lần thi mặc định",
+          "default_minutes": "Thời gian làm đề mặc định",
+          "grace_seconds": "Dung sai nộp bài sau khi hết giờ",
+          "practical_weight": "Tỉ trọng phần thực hành trong đề chứng chỉ",
+          "saves_per_hour": "Số lần lưu nháp mỗi em mỗi giờ",
+          "starts_per_hour": "Số lần bắt đầu thi mỗi em mỗi giờ"
+        },
+        "family": {
+          "max_children": "Số hồ sơ con tối đa mỗi gia đình",
+          "pick_without_pin_minutes": "Đổi hồ sơ con không cần PIN trong",
+          "session_days": "Hạn phiên gia đình"
+        },
+        "gamification": {
+          "level_base_xp": "XP để lên cấp 2",
+          "level_step_xp": "XP tăng thêm cho mỗi cấp",
+          "nickname_changes_per_hour": "Số lần đổi biệt danh mỗi em mỗi giờ"
+        },
+        "jr": {
+          "max_project_bytes": "Dung lượng tối đa dự án Sân khấu Bé",
+          "saves_per_minute": "Số lần lưu Sân khấu Bé mỗi em mỗi phút",
+          "starter_uploads_per_hour": "Số lần giáo viên tải dự án mẫu Sân khấu Bé mỗi giờ",
+          "submits_per_hour": "Số lần nộp Sân khấu Bé mỗi em mỗi giờ"
+        },
+        "leaderboard": {
+          "keep_weeks": "Số tuần giữ bảng xếp hạng",
+          "rank_up_min": "Số bậc tăng tối thiểu để báo lên hạng",
+          "week_top_count": "Số em đứng đầu tuần được trao thưởng"
+        },
+        "learning": {
+          "attempts_per_hour": "Số lần nộp bài mỗi em mỗi giờ",
+          "history_max_days": "Số ngày tối đa của lịch sử học",
+          "max_active_ms": "Thời gian học tối đa tính cho một lần nộp",
+          "max_active_ms_per_day": "Thời gian học tối đa tính mỗi ngày",
+          "study_days_keep_days": "Số ngày giữ bản ghi ngày học",
+          "big_answers_per_hour": "Số lần nộp câu trả lời lớn (mã, dự án) mỗi em mỗi giờ"
+        },
+        "media": {
+          "max_audio_bytes": "Dung lượng tối đa một file audio",
+          "max_image_bytes": "Dung lượng tối đa một ảnh",
+          "max_image_pixels": "Số điểm ảnh tối đa một ảnh",
+          "stock_searches_per_hour": "Số lần tìm ảnh kho mỗi trung tâm mỗi giờ",
+          "uploads_per_hour": "Số lần tải ảnh hay audio mỗi trung tâm mỗi giờ"
+        },
+        "notification": {
+          "keep_days": "Số ngày giữ thông báo",
+          "new_content_days": "Số ngày coi nội dung là mới"
+        },
+        "parent": {
+          "contact_changes_per_hour": "Số lần đổi email phụ huynh mỗi em mỗi giờ",
+          "contacts_per_email": "Số em tối đa dùng chung một email phụ huynh",
+          "curfew_until_hour": "Giờ kết thúc giờ ngừng học buổi sáng",
+          "pin_lock_failures": "Số lần sai PIN để khoá tạm",
+          "pin_lock_minutes": "Thời gian khoá khi sai PIN",
+          "pin_max_failures": "Số lần sai PIN tối đa trước khi khoá lâu",
+          "pulse_max_events": "Số sự kiện tối đa trong một thư Parent Pulse",
+          "pulse_min_interval_hours": "Giờ tối thiểu giữa hai thư Parent Pulse",
+          "session_minutes": "Hạn phiên chế độ phụ huynh",
+          "weekly_report_hour": "Giờ gửi báo cáo tuần"
+        },
+        "payment": {
+          "bank_account_changes_per_hour": "Số lần đổi tài khoản ngân hàng mỗi giờ",
+          "bank_feed_changes_per_hour": "Số lần đổi kết nối SePay hay Casso mỗi giờ",
+          "bank_feed_events_keep_days": "Số ngày giữ giao dịch ngân hàng đã nhận",
+          "bank_feed_webhooks_per_minute": "Số webhook ngân hàng mỗi IP mỗi phút",
+          "center_gateway_changes_per_hour": "Số lần đổi khoá cổng thanh toán riêng mỗi giờ",
+          "center_gateway_key_lock_grace_minutes": "Chờ sau đơn cuối trước khi cho đổi khoá cổng",
+          "center_gateway_window_minutes": "Thời gian khách có để trả qua cổng riêng",
+          "center_webhooks_per_minute": "Số webhook cổng riêng mỗi IP mỗi phút",
+          "paypal_webhooks_per_minute": "Số webhook PayPal mỗi IP mỗi phút",
+          "stripe_webhook_tolerance_seconds": "Dung sai thời gian chữ ký webhook Stripe"
+        },
+        "quest": {
+          "keep_days": "Số ngày giữ nhiệm vụ ngày"
+        },
+        "read_aloud": {
+          "autoplay_enabled": "Tự đọc to khi vào bài",
+          "enabled": "Bật đọc to",
+          "jobs_per_day": "Số lần dựng audio đọc to mỗi trung tâm mỗi ngày",
+          "max_audio_bytes": "Dung lượng tối đa một file đọc to",
+          "max_chars_per_course": "Số ký tự đọc to tối đa mỗi khoá",
+          "max_chars_per_job": "Số ký tự tối đa mỗi lần dựng",
+          "max_chars_per_text": "Số ký tự tối đa một đoạn đọc",
+          "max_texts_per_course": "Số đoạn đọc tối đa mỗi khoá",
+          "reads_per_minute": "Số lần nghe đọc to mỗi IP mỗi phút",
+          "speed_percent": "Tốc độ đọc",
+          "texts_per_run": "Số đoạn dựng mỗi lượt chạy"
+        },
+        "referral": {
+          "claims_per_hour": "Số lần nhập mã mời mỗi giờ",
+          "energy": "Năng lượng thưởng khi mời bạn",
+          "max_per_month": "Số lời mời được thưởng mỗi tháng"
+        },
+        "report": {
+          "export_ttl_hours": "Giờ giữ file báo cáo đã xuất",
+          "exports_per_hour": "Số lần xuất báo cáo mỗi trung tâm mỗi giờ",
+          "max_export_rows": "Số dòng tối đa một file báo cáo"
+        },
+        "shop": {
+          "inquiries_keep_days": "Số ngày giữ liên hệ từ trang bán khoá",
+          "inquiries_per_day_per_phone": "Số liên hệ mỗi số điện thoại mỗi ngày",
+          "inquiries_per_hour_per_ip": "Số liên hệ mỗi IP mỗi giờ",
+          "inquiry_emails_per_hour_per_center": "Số email báo liên hệ mỗi trung tâm mỗi giờ",
+          "landing_edits_per_hour": "Số lần sửa trang bán khoá mỗi giờ",
+          "landing_uploads_per_hour": "Số lần tải ảnh trang bán khoá mỗi giờ",
+          "max_products_per_center": "Số sản phẩm tối đa mỗi trung tâm",
+          "orders_per_day_per_email": "Số đơn mua mỗi email mỗi ngày",
+          "orders_per_hour_per_ip": "Số đơn mua mỗi IP mỗi giờ",
+          "pending_order_hours": "Giờ giữ đơn chờ thanh toán",
+          "public_reads_per_minute": "Số lần xem trang mua mỗi IP mỗi phút",
+          "resends_per_hour_per_order": "Số lần gửi lại email mã mỗi đơn mỗi giờ",
+          "trials_per_day_per_ip": "Số lần học thử mỗi IP mỗi ngày"
+        },
+        "showcase": {
+          "enabled": "Bật phòng trưng bày",
+          "free_projects_max": "Số dự án tự do tối đa mỗi em",
+          "max_items_per_student": "Số bài trưng bày tối đa mỗi em",
+          "page_size_max": "Số bài tối đa một trang trưng bày",
+          "reactions_per_minute": "Số lần thả cảm xúc mỗi em mỗi phút",
+          "remixes_per_hour": "Số lần remix mỗi em mỗi giờ",
+          "report_hide_threshold": "Số báo cáo để tự ẩn một bài",
+          "reports_per_hour": "Số lần báo cáo mỗi em mỗi giờ",
+          "submits_per_hour": "Số lần gửi bài trưng bày mỗi em mỗi giờ"
+        },
+        "stage": {
+          "max_project_bytes": "Dung lượng tối đa dự án Sân khấu Khối",
+          "saves_per_minute": "Số lần lưu Sân khấu Khối mỗi em mỗi phút",
+          "starter_uploads_per_hour": "Số lần giáo viên tải dự án mẫu Sân khấu Khối mỗi giờ",
+          "submits_per_hour": "Số lần nộp Sân khấu Khối mỗi em mỗi giờ"
+        },
+        "stage_ai": {
+          "ip_per_minute": "Số lần đọc to hay dịch trong Sân khấu mỗi IP mỗi phút",
+          "max_chars": "Độ dài tối đa một lần đọc to hay dịch",
+          "per_day": "Số lần đọc to hay dịch mỗi em mỗi ngày",
+          "per_minute": "Số lần đọc to hay dịch mỗi em mỗi phút"
+        },
+        "topup": {
+          "country_lock_grace_minutes": "Phút khoá đổi nước thanh toán sau đơn nạp",
+          "orders_per_hour": "Số đơn nạp credit mỗi trung tâm mỗi giờ"
+        },
+        "vocab": {
+          "mastery_streak": "Số lần đúng liên tiếp để thuộc một từ",
+          "own_max": "Số từ tự thêm tối đa mỗi em",
+          "own_writes_per_hour": "Số lần thêm, sửa, xoá từ tự thêm mỗi giờ"
+        },
+        "workshop": {
+          "share_days": "Số ngày sống của link chạy thử cho phụ huynh",
+          "share_reads_per_minute": "Số lần mở link chạy thử mỗi IP mỗi phút",
+          "shares_per_student": "Số link chạy thử còn sống tối đa mỗi em",
+          "app_saves_per_minute": "Số lần tự lưu Xưởng App mỗi em mỗi phút",
+          "preview_codes_per_hour": "Số mã chạy thử Xưởng App mỗi em mỗi giờ",
+          "preview_opens_per_10_minutes": "Số lần mở chạy thử trên máy thứ hai mỗi 10 phút"
+        },
+        "world": {
+          "max_assets_per_center": "Số ảnh tối đa của thế giới riêng mỗi trung tâm",
+          "max_per_center": "Số thế giới riêng tối đa mỗi trung tâm",
+          "max_rooms": "Số phòng tối đa mỗi thế giới riêng",
+          "uploads_per_hour": "Số lần tải ảnh thế giới riêng mỗi giờ"
+        },
+        "auth": {
+          "login_per_email": "Số lần đăng nhập nhân sự mỗi email trong cửa sổ",
+          "login_per_ip": "Số lần đăng nhập nhân sự mỗi IP trong cửa sổ",
+          "login_window_minutes": "Cửa sổ đếm lần đăng nhập",
+          "forgot_per_ip_per_hour": "Số lần quên mật khẩu mỗi IP mỗi giờ",
+          "forgot_per_email_per_hour": "Số thư quên mật khẩu mỗi email mỗi giờ",
+          "set_password_per_ip_per_hour": "Số lần đặt mật khẩu mỗi IP mỗi giờ",
+          "accept_invite_per_ip_per_hour": "Số lần nhận lời mời mỗi IP mỗi giờ"
+        },
+        "center": {
+          "register_per_ip_per_hour": "Số lần đăng ký trung tâm mỗi IP mỗi giờ",
+          "register_per_email_per_day": "Số lần đăng ký trung tâm mỗi email mỗi ngày",
+          "invites_per_center_per_hour": "Số lời mời giáo viên mỗi trung tâm mỗi giờ",
+          "invites_per_recipient_per_day": "Số lời mời tới một email mỗi ngày"
         }
       }
     }

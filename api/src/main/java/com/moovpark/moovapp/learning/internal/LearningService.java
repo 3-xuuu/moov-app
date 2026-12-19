@@ -115,7 +115,6 @@ class LearningService {
      * {@link #MAX_ANSWER_CHARS}; bộ chấm của từng loại còn kiểm kỹ hơn.
      */
     private static final int MAX_CODE_ANSWER_CHARS = 260_000;
-    private static final int BIG_ANSWERS_PER_HOUR = 60;
     /** Số câu trả lời lớn (trên {@link #MAX_ANSWER_CHARS}) tối đa mỗi giờ của một em. */
 
     private final JdbcClient jdbc;
@@ -264,7 +263,7 @@ class LearningService {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "ANSWER_INVALID", "Câu trả lời không hợp lệ: thiếu hoặc quá dài.");
             }
             // Câu trả lời lớn được lưu nguyên: hạn mức riêng và thấp, để một tài khoản tự động hoá không đổ hàng trăm MB mỗi giờ vào activity_attempts.
-            limiter.check(RateLimiter.key("attempt-big:student", studentId.toString()), BIG_ANSWERS_PER_HOUR, ATTEMPT_WINDOW);
+            limiter.check(RateLimiter.key("attempt-big:student", studentId.toString()), settings.getInt("learning.big_answers_per_hour"), ATTEMPT_WINDOW);
         }
         // Bài luyện nói chấm theo điểm AI đã lưu của từng câu, không theo `answer` (client chỉ báo "em đã xong").
         scored = speaking.applyToLesson(scored, studentId, centerId, activityId);

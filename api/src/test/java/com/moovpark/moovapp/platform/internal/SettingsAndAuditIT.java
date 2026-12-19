@@ -53,6 +53,8 @@ class SettingsAndAuditIT {
             Map.entry("vocab.mastery_streak", "3"),
             Map.entry("vocab.own_max", "200"),
             Map.entry("vocab.own_writes_per_hour", "60"),
+            Map.entry("auth.login_per_email", "10"),
+            Map.entry("code.activation_failure_window_minutes", "15"),
             Map.entry("ai.packs", "[{\"credits\": 100, \"vnd\": 79000}, {\"credits\": 300, \"vnd\": 219000}, {\"credits\": 1000, \"vnd\": 649000}]"),
             Map.entry("ai.pay_link_hours", "24"),
             Map.entry("ai.orders_per_hour", "10"),
@@ -134,7 +136,7 @@ class SettingsAndAuditIT {
     void listReturnsEverySeededSettingSortedByKey() throws Exception {
         mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(235))
+                .andExpect(jsonPath("$.length()").value(254))
                 // ai.* (B17 8 khoá, B18 13 khoá) đứng đầu theo thứ tự khoá. Tìm theo khoá, không theo chỉ số: thêm khoá không làm lệch.
                 .andExpect(jsonPath("$[0].key").value("ai.audio_max_bytes"))
                 .andExpect(jsonPath("$[0].value").value(1048576));
@@ -203,7 +205,16 @@ class SettingsAndAuditIT {
     void unknownSettingsAreNotFoundAndCannotBeCreated() throws Exception {
         put("made.up_key", "1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SETTING_NOT_FOUND"));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(235);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(254);
+    }
+
+    @Test
+    void theNewLimitSettingsAreEditableAndRangeChecked() throws Exception {
+        put("auth.login_per_email", "0").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SETTING_INVALID"));
+        put("auth.login_per_email", "\"ten\"").andExpect(status().isBadRequest());
+        put("auth.login_per_email", "20").andExpect(status().isOk()).andExpect(jsonPath("$.value").value(20));
+        put("code.activation_failure_window_minutes", "5000").andExpect(status().isBadRequest());
+        put("code.activation_failure_window_minutes", "30").andExpect(status().isOk());
     }
 
     @Test

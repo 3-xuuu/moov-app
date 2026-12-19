@@ -117,7 +117,7 @@ class CodeAdminController {
     /**
      * Danh sách mã BẢN RÕ cho giáo viên (để phát cho phụ huynh). Mã là bí mật như khi tải file, nên lần xem đầu của một giáo viên
      * với một lô trong một giờ tính như MỘT lượt xuất: có {@code audit_log} ({@code code.list}) và tính vào hạn mức
-     * {@link CodeExportController#EXPORTS_PER_CENTER_PER_HOUR} mỗi giờ mỗi trung tâm. Các trang sau của cùng lô trong giờ đó không
+     * setting {@code code.exports_per_center_per_hour} mỗi giờ mỗi trung tâm. Các trang sau của cùng lô trong giờ đó không
      * tính nữa, nếu không lô 1.000 mã (nhiều trang) tự đụng hạn mức.
      */
     @GetMapping("/code-batches/{batchId}/codes")
@@ -135,7 +135,7 @@ class CodeAdminController {
         if (!limiter.isExceeded(view, 1, Duration.ofHours(1))) {
             // Thứ tự: lô có thật (404 không tốn hạn mức), hạn mức (429 không để lại dòng "đã xem"), nhật ký, rồi mới giữ lease.
             batches.requireBatchExists(context.centerId(), batchId);
-            limiter.check("code-export:" + context.centerId(), CodeExportController.EXPORTS_PER_CENTER_PER_HOUR, Duration.ofHours(1));
+            limiter.check("code-export:" + context.centerId(), settings.getInt("code.exports_per_center_per_hour"), Duration.ofHours(1));
             batches.recordCodeView(context.centerId(), batchId, context.staffId());
             limiter.tryAcquire(view, 1, Duration.ofHours(1));
         }

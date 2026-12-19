@@ -3115,7 +3115,8 @@
       "menu": "Open menu",
       "close": "Close menu",
       "arena": "Arena",
-      "templates": "Course templates"
+      "templates": "Course templates",
+      "limits": "Limits and quotas"
     },
     "worlds": {
       "title": "World library",
@@ -3758,6 +3759,358 @@
           "hint": "Chapters, lessons, goals and suggested activity types. A lesson does not need hints.",
           "actionTitle": "Save template",
           "titleLabel": "Template name"
+        }
+      }
+    },
+    "limits": {
+      "title": "Limits and quotas",
+      "subtitle": "Numbers that stop abuse and cap content. One Save button per group; only the fields you changed are sent. The server re-validates and rejects values out of range. Rate limits apply from the next check, no deploy needed.",
+      "search": "Find a limit",
+      "searchHint": "Type part of a name, e.g. \"login\".",
+      "empty": "No limit matches.",
+      "unit": "Unit",
+      "invalid": "A field is empty or not a number.",
+      "groups": {
+        "access": {
+          "title": "Sign-in, registration and devices",
+          "hint": "Limits for staff login, center registration, teacher invites, custom domains, devices and families. Counted per email or IP: raise them when many people share a network, lower them under password guessing."
+        },
+        "codes": {
+          "title": "Activation codes",
+          "hint": "Code lookups, wrong attempts, exports and emails to parents."
+        },
+        "parent": {
+          "title": "Parent mode",
+          "hint": "PIN, session, study curfew, parent email and Parent Pulse emails."
+        },
+        "media": {
+          "title": "Images, audio and content",
+          "hint": "Per-file sizes, upload counts and course content limits. The per-center total is under \"Settings\"."
+        },
+        "projects": {
+          "title": "Student projects",
+          "hint": "App Workshop, Stage, Stage Jr and the showcase."
+        },
+        "ai": {
+          "title": "AI",
+          "hint": "AI request limits, logs, and limits for Buddy, Studio AI and Stage. Diamond prices and switches are under \"Settings\"."
+        },
+        "arena": {
+          "title": "Arena",
+          "hint": "Points, energy, timing and rate limits of matches. Changes apply within a few seconds."
+        },
+        "learning": {
+          "title": "Learning and rewards",
+          "hint": "Submissions, exams, certificates, chests, energy, invites, leaderboard and word notebook."
+        },
+        "shop": {
+          "title": "Shop and payments",
+          "hint": "Order and trial limits, payment gateway webhooks and top-ups."
+        },
+        "ops": {
+          "title": "Reports, notifications and directory",
+          "hint": "Report exports, notification retention and directory search."
+        }
+      },
+      "units": {
+        "perHour": "per hour",
+        "perMinute": "per minute",
+        "perDay": "per day",
+        "per10Minutes": "per 10 min",
+        "perYear": "per year",
+        "perMonth": "per month",
+        "perWeek": "per week",
+        "perQuarterHour": "per 15 min",
+        "seconds": "seconds",
+        "minutes": "minutes",
+        "hours": "hours",
+        "days": "days",
+        "weeks": "weeks",
+        "percent": "%",
+        "hourOfDay": "hour (0 to 23)",
+        "mb": "MB",
+        "kb": "KB"
+      },
+      "items": {
+        "ai": {
+          "audio_max_bytes": "Max size of a pronunciation audio file",
+          "blocked_log_per_hour": "Blocked-AI log rows per student per hour",
+          "buddy_image_max_bytes": "Max size of an image sent to Buddy",
+          "buddy_image_uses": "Image uses per Buddy question",
+          "buddy_question_max_chars": "Max Buddy question length",
+          "buddy_upload_max_bytes": "Max size of a project sent to Buddy (.sb3, .aia)",
+          "buddy_uploads_per_hour": "Project uploads to Buddy per hour",
+          "checkouts_per_hour": "Diamond checkout clicks per hour",
+          "ip_block_minutes": "Block time for abusive AI IPs",
+          "ip_max_per_minute": "Max AI requests per IP per minute",
+          "log_keep_days": "Days to keep the AI log",
+          "orders_per_hour": "Diamond top-up orders per hour",
+          "pending_timeout_minutes": "Minutes before a stuck AI request is cancelled and refunded",
+          "public_requests_per_hour": "Diamond pay-page views per IP per hour",
+          "studio_course_jobs_per_day": "AI whole-course or translation jobs per center per day",
+          "studio_course_max_activities": "Max activities AI generates per course job",
+          "studio_job_keep_days": "Days to keep Studio AI jobs",
+          "studio_source_max_chars": "Max source length given to AI generation"
+        },
+        "arena": {
+          "answers_per_minute": "Answers per student per minute",
+          "badge_wins": "Wins needed for the Champion badge",
+          "band_points": "Rating points per band",
+          "board_size": "Students shown on the weekly board",
+          "challenge_creates_per_hour": "Challenges created per student per hour",
+          "challenge_joins_per_minute": "Challenge code joins per student per minute",
+          "challenge_keep_days": "Days to keep challenges",
+          "challenge_minutes": "Challenge waiting time",
+          "combo_bonus": "Combo bonus points",
+          "combo_streak": "Correct answers in a row for a combo",
+          "countdown_seconds": "Pre-match countdown",
+          "energy_daily_cap": "Daily energy cap from Arena",
+          "energy_draw": "Energy for a draw",
+          "energy_loss": "Energy for a loss",
+          "energy_win": "Energy for a win",
+          "group_wait_seconds": "Group match waiting time",
+          "max_live_players": "Max live players",
+          "points_correct": "Points per correct answer",
+          "points_speed_max": "Max speed bonus points",
+          "practice_creates_per_hour": "Practice duels created per student per hour",
+          "practice_energy_draw": "Energy for a practice draw",
+          "practice_energy_win": "Energy for a practice win",
+          "practice_minutes": "Practice duel working time",
+          "practice_result_minutes": "Practice duel result retention",
+          "practice_wait_minutes": "Practice duel waiting time",
+          "question_seconds": "Time per question",
+          "questions_per_match": "Questions per match",
+          "queue_idle_seconds": "Idle time before leaving the queue",
+          "queue_per_minute": "Queue joins per student per minute",
+          "recent_matches": "Recent matches shown",
+          "result_keep_seconds": "Match result screen retention",
+          "reveal_seconds": "Answer reveal time after each question",
+          "tier_points": "Rating points per tier",
+          "widen_after_seconds": "Time before widening the matchmaking range"
+        },
+        "branding": {
+          "uploads_per_hour": "Logo or cover uploads per center per hour"
+        },
+        "capstone": {
+          "submits_per_hour": "Capstone submissions per student per hour",
+          "working_days": "Working days to review a capstone"
+        },
+        "certificate": {
+          "excellent_from": "Score for Excellent",
+          "good_from": "Score for Good",
+          "issues_per_hour": "Certificate claims per hour",
+          "verifies_per_minute": "Certificate verifications per IP per minute"
+        },
+        "chest": {
+          "module_energy": "Module chest energy",
+          "week_days": "Study days needed for the weekly chest",
+          "week_energy": "Weekly chest energy"
+        },
+        "code": {
+          "lookups_per_minute": "Pass Code lookups per IP per minute",
+          "send_cooldown_seconds": "Wait between two code emails to a parent",
+          "send_max_per_request": "Max codes sent per request",
+          "sends_per_hour": "Code emails per center per hour",
+          "sends_per_recipient_per_day": "Code emails per recipient per day",
+          "activation_max_failures": "Wrong activation code attempts per window",
+          "activation_failure_window_minutes": "Wrong-code attempt window",
+          "exports_per_center_per_hour": "Code exports or views per center per hour"
+        },
+        "content": {
+          "default_activity_points": "Default activity points",
+          "max_activities_per_course": "Max activities per course",
+          "max_activities_per_lesson": "Max activities per lesson",
+          "max_activity_bytes": "Max size of one activity",
+          "max_lessons_per_module": "Max lessons per module",
+          "max_modules_per_course": "Max modules per course"
+        },
+        "device": {
+          "center_reset_hours": "Wait between center resets of a student's devices"
+        },
+        "directory": {
+          "max_subjects": "Max subjects a center lists in the directory",
+          "searches_per_minute": "Directory searches per IP per minute"
+        },
+        "domain": {
+          "changes_per_day": "Custom domain changes per day",
+          "checks_per_hour": "Domain check clicks per hour"
+        },
+        "exam": {
+          "cert_max_attempts": "Certificate exam: default max attempts",
+          "cert_min_lessons_done": "Certificate exam: default lessons to finish first",
+          "cert_pass_score": "Certificate exam: default passing score",
+          "cert_wait_hours": "Certificate exam: default wait between attempts",
+          "default_minutes": "Default exam time",
+          "grace_seconds": "Grace period after time is up",
+          "practical_weight": "Practical weight in certificate exams",
+          "saves_per_hour": "Draft saves per student per hour",
+          "starts_per_hour": "Exam starts per student per hour"
+        },
+        "family": {
+          "max_children": "Max child profiles per family",
+          "pick_without_pin_minutes": "Switch profile without PIN for",
+          "session_days": "Family session lifetime"
+        },
+        "gamification": {
+          "level_base_xp": "XP to reach level 2",
+          "level_step_xp": "Extra XP per level",
+          "nickname_changes_per_hour": "Nickname changes per student per hour"
+        },
+        "jr": {
+          "max_project_bytes": "Max Stage Jr project size",
+          "saves_per_minute": "Stage Jr saves per student per minute",
+          "starter_uploads_per_hour": "Stage Jr starter uploads per hour",
+          "submits_per_hour": "Stage Jr submissions per student per hour"
+        },
+        "leaderboard": {
+          "keep_weeks": "Weeks of leaderboard history",
+          "rank_up_min": "Min rank gain to notify",
+          "week_top_count": "Weekly top students awarded"
+        },
+        "learning": {
+          "attempts_per_hour": "Activity submissions per student per hour",
+          "history_max_days": "Max days of study history",
+          "max_active_ms": "Max active study time counted per submission",
+          "max_active_ms_per_day": "Max active study time counted per day",
+          "study_days_keep_days": "Days to keep study-day records",
+          "big_answers_per_hour": "Large answers (code, projects) per student per hour"
+        },
+        "media": {
+          "max_audio_bytes": "Max audio file size",
+          "max_image_bytes": "Max image file size",
+          "max_image_pixels": "Max pixels per image",
+          "stock_searches_per_hour": "Stock photo searches per center per hour",
+          "uploads_per_hour": "Image or audio uploads per center per hour"
+        },
+        "notification": {
+          "keep_days": "Days to keep notifications",
+          "new_content_days": "Days content counts as new"
+        },
+        "parent": {
+          "contact_changes_per_hour": "Parent email changes per student per hour",
+          "contacts_per_email": "Max students per parent email",
+          "curfew_until_hour": "Morning end of the study curfew",
+          "pin_lock_failures": "PIN failures before a lock",
+          "pin_lock_minutes": "PIN lock duration",
+          "pin_max_failures": "Max PIN failures before a long lock",
+          "pulse_max_events": "Max events in one Parent Pulse email",
+          "pulse_min_interval_hours": "Min hours between Parent Pulse emails",
+          "session_minutes": "Parent mode session lifetime",
+          "weekly_report_hour": "Hour to send weekly reports"
+        },
+        "payment": {
+          "bank_account_changes_per_hour": "Bank account changes per hour",
+          "bank_feed_changes_per_hour": "Bank-feed changes per hour",
+          "bank_feed_events_keep_days": "Days to keep bank-feed events",
+          "bank_feed_webhooks_per_minute": "Bank-feed webhooks per IP per minute",
+          "center_gateway_changes_per_hour": "Own-gateway key changes per hour",
+          "center_gateway_key_lock_grace_minutes": "Wait after the last order before a gateway key change",
+          "center_gateway_window_minutes": "Customer window to pay via an own gateway",
+          "center_webhooks_per_minute": "Own-gateway webhooks per IP per minute",
+          "paypal_webhooks_per_minute": "PayPal webhooks per IP per minute",
+          "stripe_webhook_tolerance_seconds": "Stripe webhook signature tolerance"
+        },
+        "quest": {
+          "keep_days": "Days to keep daily quests"
+        },
+        "read_aloud": {
+          "autoplay_enabled": "Autoplay read-aloud",
+          "enabled": "Enable read-aloud",
+          "jobs_per_day": "Read-aloud builds per center per day",
+          "max_audio_bytes": "Max read-aloud audio size",
+          "max_chars_per_course": "Max read-aloud characters per course",
+          "max_chars_per_job": "Max characters per build",
+          "max_chars_per_text": "Max characters per passage",
+          "max_texts_per_course": "Max passages per course",
+          "reads_per_minute": "Read-aloud plays per IP per minute",
+          "speed_percent": "Read-aloud speed",
+          "texts_per_run": "Passages built per run"
+        },
+        "referral": {
+          "claims_per_hour": "Invite code claims per hour",
+          "energy": "Energy reward per invite",
+          "max_per_month": "Rewarded invites per month"
+        },
+        "report": {
+          "export_ttl_hours": "Hours to keep exported reports",
+          "exports_per_hour": "Report exports per center per hour",
+          "max_export_rows": "Max rows per report export"
+        },
+        "shop": {
+          "inquiries_keep_days": "Days to keep shop inquiries",
+          "inquiries_per_day_per_phone": "Inquiries per phone number per day",
+          "inquiries_per_hour_per_ip": "Inquiries per IP per hour",
+          "inquiry_emails_per_hour_per_center": "Inquiry notification emails per center per hour",
+          "landing_edits_per_hour": "Shop landing edits per hour",
+          "landing_uploads_per_hour": "Shop landing uploads per hour",
+          "max_products_per_center": "Max products per center",
+          "orders_per_day_per_email": "Orders per email per day",
+          "orders_per_hour_per_ip": "Orders per IP per hour",
+          "pending_order_hours": "Hours an unpaid order stays pending",
+          "public_reads_per_minute": "Shop page reads per IP per minute",
+          "resends_per_hour_per_order": "Code email resends per order per hour",
+          "trials_per_day_per_ip": "Free trials per IP per day"
+        },
+        "showcase": {
+          "enabled": "Enable the showcase",
+          "free_projects_max": "Max free projects per student",
+          "max_items_per_student": "Max showcase items per student",
+          "page_size_max": "Max showcase page size",
+          "reactions_per_minute": "Reactions per student per minute",
+          "remixes_per_hour": "Remixes per student per hour",
+          "report_hide_threshold": "Reports to auto-hide an item",
+          "reports_per_hour": "Reports per student per hour",
+          "submits_per_hour": "Showcase submissions per student per hour"
+        },
+        "stage": {
+          "max_project_bytes": "Max Stage project size",
+          "saves_per_minute": "Stage saves per student per minute",
+          "starter_uploads_per_hour": "Stage starter uploads per hour",
+          "submits_per_hour": "Stage submissions per student per hour"
+        },
+        "stage_ai": {
+          "ip_per_minute": "Stage speech or translate calls per IP per minute",
+          "max_chars": "Max length per speech or translate call",
+          "per_day": "Stage speech or translate calls per student per day",
+          "per_minute": "Stage speech or translate calls per student per minute"
+        },
+        "topup": {
+          "country_lock_grace_minutes": "Minutes billing country stays locked after a top-up",
+          "orders_per_hour": "Credit top-up orders per center per hour"
+        },
+        "vocab": {
+          "mastery_streak": "Correct streak to master a word",
+          "own_max": "Max self-added words per student",
+          "own_writes_per_hour": "Self-added word edits per hour"
+        },
+        "workshop": {
+          "share_days": "Days a parent preview link stays valid",
+          "share_reads_per_minute": "Preview link opens per IP per minute",
+          "shares_per_student": "Max live preview links per student",
+          "app_saves_per_minute": "App Workshop autosaves per student per minute",
+          "preview_codes_per_hour": "App Workshop preview codes per student per hour",
+          "preview_opens_per_10_minutes": "Second-device preview opens per 10 minutes"
+        },
+        "world": {
+          "max_assets_per_center": "Max custom-world images per center",
+          "max_per_center": "Max custom worlds per center",
+          "max_rooms": "Max rooms per custom world",
+          "uploads_per_hour": "Custom-world uploads per hour"
+        },
+        "auth": {
+          "login_per_email": "Staff login attempts per email per window",
+          "login_per_ip": "Staff login attempts per IP per window",
+          "login_window_minutes": "Login attempt window",
+          "forgot_per_ip_per_hour": "Forgot-password requests per IP per hour",
+          "forgot_per_email_per_hour": "Forgot-password emails per address per hour",
+          "set_password_per_ip_per_hour": "Set-password attempts per IP per hour",
+          "accept_invite_per_ip_per_hour": "Accept-invite attempts per IP per hour"
+        },
+        "center": {
+          "register_per_ip_per_hour": "Center registrations per IP per hour",
+          "register_per_email_per_day": "Center registrations per email per day",
+          "invites_per_center_per_hour": "Teacher invites per center per hour",
+          "invites_per_recipient_per_day": "Invites to one email per day"
         }
       }
     }

@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.center.internal;
 
 import com.moovpark.moovapp.center.CenterAccess;
+import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
@@ -36,14 +37,14 @@ class CenterTeamController {
 
     // Mời gửi email tới địa chỉ do người dùng nhập, mà ai cũng đăng ký trung tâm được: giới hạn chặt để một trung tâm
     // không thành máy gửi thư rác (theo trung tâm), và để không dồn thư vào một hộp thư (theo người nhận).
-    private static final int INVITES_PER_CENTER_PER_HOUR = 20;
-    private static final int INVITES_PER_RECIPIENT_PER_DAY = 3;
 
     private final CenterAccess access;
     private final StaffMembers members;
     private final RateLimiter limiter;
+    private final PlatformSettings settings;
 
-    CenterTeamController(CenterAccess access, StaffMembers members, RateLimiter limiter) {
+    CenterTeamController(CenterAccess access, StaffMembers members, RateLimiter limiter, PlatformSettings settings) {
+        this.settings = settings;
         this.access = access;
         this.members = members;
         this.limiter = limiter;
@@ -82,8 +83,8 @@ class CenterTeamController {
         CenterAccess.Context context = access.require(CenterRole.OWNER);
         // Tên người được mời hiện trong email gửi từ địa chỉ của Moov: kiểm trước các bộ đếm (lượt bị từ chối vì tên không tốn hạn mức).
         String fullName = CenterNamePolicy.requirePerson(request.fullName());
-        limiter.check(RateLimiter.key("invite:center", context.centerId().toString()), INVITES_PER_CENTER_PER_HOUR, Duration.ofHours(1));
-        limiter.check(RateLimiter.key("invite:email", request.email().toLowerCase(Locale.ROOT)), INVITES_PER_RECIPIENT_PER_DAY, Duration.ofDays(1));
+        limiter.check(RateLimiter.key("invite:center", context.centerId().toString()), settings.getInt("center.invites_per_center_per_hour"), Duration.ofHours(1));
+        limiter.check(RateLimiter.key("invite:email", request.email().toLowerCase(Locale.ROOT)), settings.getInt("center.invites_per_recipient_per_day"), Duration.ofDays(1));
         return members.invite(context.centerId(), context.slug(), context.name(), context.staffId(),
                 new StaffMembers.Invitation(request.email(), fullName, request.locale() == null ? "vi" : request.locale()));
     }

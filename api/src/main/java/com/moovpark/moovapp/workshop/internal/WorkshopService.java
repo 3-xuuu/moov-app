@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.workshop.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.platform.PlatformSettings;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.moovpark.moovapp.code.StudentEnrollments;
@@ -32,8 +33,6 @@ class WorkshopService {
     /** Số mã chạy thử còn sống tối đa của một em, và thời gian sống của một mã. */
     static final int MAX_ACTIVE_CODES = 5;
     static final Duration CODE_TTL = Duration.ofMinutes(10);
-    /** Tự lưu: tối đa số lần ghi mỗi phút của một em (app lưu sau khi dừng gõ chừng một giây). */
-    private static final int SAVES_PER_MINUTE = 90;
     /** Bảng chữ cái của mã: bỏ chữ dễ nhầm (0 O, 1 I L). */
     private static final String ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -60,10 +59,12 @@ class WorkshopService {
     private final RateLimiter limiter;
     private final SseHub hub;
     private final ObjectMapper json;
+    private final PlatformSettings settings;
     /** Kênh sang các kết nối đang xem (mỗi kết nối một mã người đăng ký ngẫu nhiên: cùng một em mở được nhiều máy chạy thử). */
     private final ConcurrentHashMap<String, Set<UUID>> viewers = new ConcurrentHashMap<>();
 
-    WorkshopService(com.moovpark.moovapp.learning.ExamPractical practical, WorkshopStore store, PublishedCourses published, StudentEnrollments enrollments, RateLimiter limiter, SseHub hub, ObjectMapper json, StudentLanguages languages) {
+    WorkshopService(com.moovpark.moovapp.learning.ExamPractical practical, WorkshopStore store, PublishedCourses published, StudentEnrollments enrollments, RateLimiter limiter, SseHub hub, ObjectMapper json, StudentLanguages languages, PlatformSettings settings) {
+        this.settings = settings;
         this.practical = practical;
         this.languages = languages;
         this.store = store;
@@ -103,7 +104,7 @@ class WorkshopService {
      * @throws ApiException 400 {@code PROJECT_INVALID}, 409 {@code PROJECT_VERSION_CONFLICT}, và lỗi khoá học
      */
     int save(UUID studentId, UUID centerId, UUID courseId, UUID activityId, int version, JsonNode design, JsonNode blocks) {
-        limiter.check(RateLimiter.key("app-save:student", studentId.toString()), SAVES_PER_MINUTE, Duration.ofMinutes(1));
+        limiter.check(RateLimiter.key("app-save:student", studentId.toString()), settings.getInt("workshop.app_saves_per_minute"), Duration.ofMinutes(1));
         PublishedCourses.AppBuilderContext context = context(studentId, centerId, courseId, activityId);
         PublishedCourses.AppProject project = context.check(design, blocks);
         int saved = store.save(studentId, centerId, activityId, version, project.design(), project.blocks())
@@ -120,7 +121,7 @@ class WorkshopService {
     /** Cấp mã chạy thử {@code MV-XXXX} (sống 10 phút). Tối đa {@link #MAX_ACTIVE_CODES} mã còn sống mỗi em. */
     AppPreviewCodeView createCode(UUID studentId, UUID centerId, UUID courseId, UUID activityId) {
         context(studentId, centerId, courseId, activityId);
-        limiter.check(RateLimiter.key("app-code:student", studentId.toString()), 20, Duration.ofHours(1));
+        limiter.check(RateLimiter.key("app-code:student", studentId.toString()), settings.getInt("workshop.preview_codes_per_hour"), Duration.ofHours(1));
         store.purgeExpired();
         if (store.activeCodes(studentId, centerId) >= MAX_ACTIVE_CODES) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "PREVIEW_CODE_LIMIT", "Em đang có quá nhiều mã chạy thử. Đợi mã cũ hết hạn nhé.");
@@ -144,7 +145,7 @@ class WorkshopService {
      */
     SseEmitter subscribe(UUID studentId, UUID centerId, String rawCode) {
         String code = rawCode == null ? "" : rawCode.trim().toUpperCase(java.util.Locale.ROOT);
-        limiter.check(RateLimiter.key("app-preview:student", studentId.toString()), 30, Duration.ofMinutes(10));
+        limiter.check(RateLimiter.key("app-preview:student", studentId.toString()), settings.getInt("workshop.preview_opens_per_10_minutes"), Duration.ofMinutes(10));
         WorkshopStore.PreviewCode row = store.findCode(code).filter(c -> c.studentId().equals(studentId) && c.centerId().equals(centerId))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PREVIEW_CODE_INVALID", "Mã chạy thử không đúng hoặc đã hết hạn."));
         PublishedCourses.AppBuilderContext context = context(studentId, centerId, row.courseId(), row.activityId());

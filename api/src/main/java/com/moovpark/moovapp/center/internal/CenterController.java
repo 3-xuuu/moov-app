@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.center.internal;
 
 import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.AppUrls;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.tenant.CurrentTenant;
@@ -32,8 +33,10 @@ class CenterController {
     private final RateLimiter limiter;
     private final ClientIp clientIp;
     private final AppUrls urls;
+    private final PlatformSettings settings;
 
-    CenterController(CenterRegistrationService registration, CurrentTenant tenant, RateLimiter limiter, ClientIp clientIp, AppUrls urls) {
+    CenterController(CenterRegistrationService registration, CurrentTenant tenant, RateLimiter limiter, ClientIp clientIp, AppUrls urls, PlatformSettings settings) {
+        this.settings = settings;
         this.registration = registration;
         this.tenant = tenant;
         this.limiter = limiter;
@@ -72,9 +75,9 @@ class CenterController {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_COUNTRY", "Mã quốc gia không hợp lệ.");
         }
         // Mỗi lượt tạo một trung tâm và gửi một email: giới hạn chặt để không bị dùng làm máy gửi thư rác.
-        limiter.check(RateLimiter.key("register:ip", clientIp.of(http)), 5, Duration.ofHours(1));
+        limiter.check(RateLimiter.key("register:ip", clientIp.of(http)), settings.getInt("center.register_per_ip_per_hour"), Duration.ofHours(1));
         // Đổi IP vẫn không dùng được làm máy gửi thư tới một người: mỗi email tối đa 3 lần đăng ký một ngày.
-        limiter.check(RateLimiter.key("register:email", request.ownerEmail().toLowerCase(java.util.Locale.ROOT)), 3, Duration.ofDays(1));
+        limiter.check(RateLimiter.key("register:email", request.ownerEmail().toLowerCase(java.util.Locale.ROOT)), settings.getInt("center.register_per_email_per_day"), Duration.ofDays(1));
         // Slug do hệ thống sinh từ tên (C1), ngôn ngữ theo nước: người đăng ký chỉ chọn nước.
         String slug = registration.register(new CenterRegistrationService.Command(
                 centerName, ownerFullName, request.ownerEmail(), request.billingCountry()));

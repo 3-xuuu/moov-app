@@ -194,6 +194,20 @@ class PasswordFlowIT {
         login(EMAIL, "right-password-1").andExpect(status().isTooManyRequests());
     }
 
+    @Test
+    void theLoginLimitFollowsTheMoovAdminSetting() throws Exception {
+        insertStaff(EMAIL, "right-password-1", false);
+        jdbc.update("UPDATE platform_settings SET value = '3' WHERE key = 'auth.login_per_email'");
+        try {
+            for (int i = 0; i < 3; i++) {
+                login(EMAIL, "wrong-" + i).andExpect(status().isUnauthorized());
+            }
+            login(EMAIL, "right-password-1").andExpect(status().isTooManyRequests());
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '10' WHERE key = 'auth.login_per_email'");
+        }
+    }
+
     // ── helpers ───────────────────────────────────────────────────────────────
 
     private ResultActions forgot(String email) throws Exception {

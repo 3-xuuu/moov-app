@@ -13,7 +13,7 @@ import { loginUrl } from '@/shared/urls';
 import { AppShell } from '@/shared/ui/AppShell';
 import { Button } from '@/shared/ui/Button';
 import { LocaleSelect } from '@/shared/ui/LocaleSelect';
-import { ChartIcon, HomeIcon, LibraryIcon, ListIcon, ReceiptIcon, PlanetIcon, SettingsIcon, SwordsIcon } from '@/shared/ui/icons';
+import { ChartIcon, HomeIcon, LibraryIcon, ListIcon, ReceiptIcon, PlanetIcon, SettingsIcon, ShieldIcon, SwordsIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 
 type StaffProfile = components['schemas']['StaffProfile'];
@@ -26,6 +26,7 @@ const NAV = [
   { href: '/moov-admin/worlds', label: 'worlds', icon: PlanetIcon },
   { href: '/moov-admin/arena', label: 'arena', icon: SwordsIcon },
   { href: '/moov-admin/settings', label: 'settings', icon: SettingsIcon },
+  { href: '/moov-admin/limits', label: 'limits', icon: ShieldIcon },
   { href: '/moov-admin/audit-log', label: 'auditLog', icon: ListIcon },
 ] as const;
 

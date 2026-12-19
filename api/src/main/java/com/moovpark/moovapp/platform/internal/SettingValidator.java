@@ -91,6 +91,17 @@ final class SettingValidator {
             case "vocab.mastery_streak" -> integer(key, value, 1, 20);
             case "vocab.own_max" -> integer(key, value, 1, 1000);
             case "vocab.own_writes_per_hour" -> integer(key, value, 1, 1000);
+            // Hạn mức đăng nhập, đăng ký, mời, kích hoạt mã và các đường ghi hay bị lạm dụng (chuyển từ hằng số trong code, V137).
+            // Các hạn mức chống dò mật khẩu và spam đăng ký có trần thấp: đặt quá cao là tắt luôn lớp chặn.
+            case "auth.login_per_email", "auth.login_per_ip", "auth.forgot_per_ip_per_hour", "auth.forgot_per_email_per_hour",
+                 "auth.set_password_per_ip_per_hour", "auth.accept_invite_per_ip_per_hour" -> integer(key, value, 1, 1_000);
+            case "center.register_per_ip_per_hour", "center.register_per_email_per_day",
+                 "center.invites_per_center_per_hour", "center.invites_per_recipient_per_day",
+                 "code.exports_per_center_per_hour", "workshop.app_saves_per_minute", "workshop.preview_codes_per_hour",
+                 "workshop.preview_opens_per_10_minutes", "learning.big_answers_per_hour",
+                 "gamification.nickname_changes_per_hour" -> integer(key, value, 1, 100_000);
+            case "auth.login_window_minutes", "code.activation_failure_window_minutes" -> integer(key, value, 1, 1_440);
+            case "code.activation_max_failures" -> integer(key, value, 1, 1_000);
             case "ai.packs" -> aiPacks(value);
             case "ai.enabled", "ai.hint_enabled", "ai.pronunciation_enabled", "ai.code_debug_enabled", "ai.buddy_enabled", "ai.buddy_image_enabled", "ai.project_hint_enabled", "ai.stage_speech_enabled", "ai.stage_translate_enabled" -> bool(key, value);
             case "ai.cooldown_seconds" -> integer(key, value, 0, 3_600);

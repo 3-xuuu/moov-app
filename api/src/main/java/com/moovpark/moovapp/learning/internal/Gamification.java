@@ -111,7 +111,6 @@ class Gamification {
     private static final int STREAK_30 = 30;
     private static final int[] COURSE_STEPS = {25, 50, 100};
     private static final Duration WINDOW = Duration.ofHours(1);
-    private static final int NICKNAME_CHANGES_PER_HOUR = 20;
     private static final Pattern NICKNAME = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{N} _-]*");
 
     private final JdbcClient jdbc;
@@ -412,7 +411,7 @@ class Gamification {
      * @throws ApiException 400 {@code NICKNAME_INVALID}, 409 {@code NICKNAME_TAKEN}, 404 {@code PROFILE_NOT_FOUND}, 429 {@code RATE_LIMITED}
      */
     void setNickname(UUID studentId, UUID centerId, String raw) {
-        limiter.check(RateLimiter.key("nickname:student", studentId.toString()), NICKNAME_CHANGES_PER_HOUR, WINDOW);
+        limiter.check(RateLimiter.key("nickname:student", studentId.toString()), platform.getInt("gamification.nickname_changes_per_hour"), WINDOW);
         String nickname = normalizeNickname(raw);
         if (enrollments.list(studentId, centerId).isEmpty()) {
             throw new ApiException(HttpStatus.NOT_FOUND, "PROFILE_NOT_FOUND", "Em chưa có khoá học nào ở trung tâm này.");
