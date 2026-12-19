@@ -537,7 +537,7 @@ public class CourseTextService {
      * Gọi SAU khi nội dung bài gốc đổi (cùng transaction): bản dịch nào còn cùng khung thì giữ, lệch thì đánh {@code stale} (không phát, giáo viên sửa lại), và bản stale mà nay
      * khớp lại (giáo viên hoàn tác) thì bỏ stale.
      */
-    void refreshStale(UUID activityId, String type, JsonNode newBaseContent) {
+    void refreshStale(UUID activityId, String type, JsonNode newBaseContent, String previousBaseContent) {
         record Variant(String lang, JsonNode content, boolean stale, boolean followsBase) {
         }
         List<Variant> variants = jdbc.sql("SELECT lang, content::text AS content, stale, follows_base FROM activity_texts WHERE activity_id = :id").param("id", activityId)
@@ -547,7 +547,15 @@ public class CourseTextService {
                 // Bài dự án (K9b): dự án mẫu, rubric, media LUÔN theo bài gốc; chỉ đề bài (khối chữ) và lời giải thích là của bản dịch. Đề đổi cấu trúc (thêm, bớt, đổi loại khối)
                 // thì không ghép được từng khối: giữ đề gốc và đánh stale để giáo viên dịch lại.
                 boolean aligned = ProjectTexts.sameShape(newBaseContent.path("prompt"), variant.content().path("prompt"));
-                com.fasterxml.jackson.databind.node.ObjectNode followed = ProjectTexts.overlay(newBaseContent, variant.content());
+                // Chữ mẫu trong design và blocks (V132 trở đi bản dịch có chữ mẫu riêng) chỉ giữ khi giáo viên không đụng tới dự án mẫu; đã sửa thì chữ gốc mới thắng, vì bản dịch cũ
+                // không còn là bản dịch của chữ vừa sửa.
+                JsonNode previousBase = read(previousBaseContent);
+                boolean projectEdited = !previousBase.path("design").equals(newBaseContent.path("design")) || !previousBase.path("blocks").equals(newBaseContent.path("blocks"));
+                JsonNode translated = variant.content();
+                if (projectEdited && translated instanceof com.fasterxml.jackson.databind.node.ObjectNode object) {
+                    translated = object.deepCopy().without(java.util.List.of("design", "blocks"));
+                }
+                com.fasterxml.jackson.databind.node.ObjectNode followed = ProjectTexts.overlay(newBaseContent, translated);
                 if (!newBaseContent.path("explanation").isTextual()) {
                     followed.remove("explanation");
                 }

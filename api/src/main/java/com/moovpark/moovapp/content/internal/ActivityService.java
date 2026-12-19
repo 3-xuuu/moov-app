@@ -172,6 +172,7 @@ class ActivityService {
         ActivityCodec.Parsed parsed = codec.parse(type, content);
         checkSize(parsed);
         checkMedia(centerId, parsed.content());
+        String previousContent = jdbc.sql("SELECT content::text FROM activities WHERE id = :id").param("id", activityId).query(String.class).single();
         jdbc.sql("""
                         UPDATE activities SET title = :title, points = :points, section = :section, content = CAST(:content AS jsonb), hint_enabled = :hint,
                                updated_at = clock_timestamp()
@@ -179,7 +180,7 @@ class ActivityService {
                 .param("hint", hint).param("title", title).param("points", pointsFor(type, points, parsed.json())).param("section", section).param("content", parsed.json().toString()).param("id", activityId).update();
         saveMediaRefs(activityId, parsed.content());
         // Bản dịch lệch khung với nội dung vừa lưu thì đánh stale (V83).
-        texts.refreshStale(activityId, type.name(), parsed.json());
+        texts.refreshStale(activityId, type.name(), parsed.json(), previousContent);
         tree.touch(courseId);
         return tree.load(centerId, courseId);
     }
